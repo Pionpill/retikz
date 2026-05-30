@@ -62,7 +62,8 @@
     "react-dom": ">=18"
   },
   "dependencies": {
-    "@retikz/core": "workspace:*"
+    "@retikz/core": "workspace:*",
+    "@retikz/svg": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",
