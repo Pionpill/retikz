@@ -12,7 +12,7 @@ const Demo: FC = () => (
       <Axis dimension="y" grid />
     </Plot>
     <Plot data={revenue} width={300} height={220} transforms={[{ kind: 'translate', x: 320, y: 20 }]}>
-      <BarMark x="quarter" y="value" color="quarter" />
+      <BarMark x="quarter" y="value" />
       <Axis dimension="x" />
       <Axis dimension="y" grid />
     </Plot>
