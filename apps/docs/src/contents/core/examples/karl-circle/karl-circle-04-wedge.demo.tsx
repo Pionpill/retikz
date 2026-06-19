@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import type { FC } from 'react';
-import { Circle, Coordinate, Draw, Grid, Layout, Sector } from '@retikz/react';
-import { TexNode, useLowerTex } from '@retikz/tex/react';
+import { Circle, Coordinate, Draw, Grid, Layout, Node, Sector } from '@retikz/react';
+import { useLowerTex } from '@retikz/tex/react';
 
 const Demo: FC = () => {
   const lowerTex = useLowerTex();
@@ -15,50 +15,50 @@ const Demo: FC = () => {
 
       {/* 坐标轴 */}
       <Draw way={[[-150, 0], [150, 0]]} arrow="->" />
-      <TexNode position={[162, 0]} stroke="none" padding={0}>
-        {'x'}
-      </TexNode>
+      <Node position={[162, 0]} stroke="none" padding={0}>
+        {'$x$'}
+      </Node>
       <Coordinate id="x-axis" position={[150, 0]} />
       <Draw way={[[0, 150], [0, -150]]} arrow="->" />
-      <TexNode position={[0, -162]} stroke="none" padding={0}>
-        {'y'}
-      </TexNode>
+      <Node position={[0, -162]} stroke="none" padding={0}>
+        {'$y$'}
+      </Node>
       <Coordinate id="y-axis" position={[0, -150]} />
 
       {/* 刻度 */}
       {[
-        { x: -100, tex: '-1' },
-        { x: -50, tex: '-\\frac{1}{2}' },
-        { x: 100, tex: '1' },
+        { x: -100, tex: '$-1$' },
+        { x: -50, tex: '$-\\frac{1}{2}$' },
+        { x: 100, tex: '$1$' },
       ].map(({ x, tex }) => (
         <Fragment key={`tx-${x}`}>
           <Draw way={[[x, -3], [x, 3]]} />
-          <TexNode position={[x - 10, 14]} stroke="none" padding={1}>
+          <Node position={[x - 10, 14]} stroke="none" padding={1}>
             {tex}
-          </TexNode>
+          </Node>
         </Fragment>
       ))}
       {[
-        { y: 100, tex: '-1' },
-        { y: 50, tex: '-\\frac{1}{2}' },
-        { y: -50, tex: '\\frac{1}{2}' },
-        { y: -100, tex: '1' },
+        { y: 100, tex: '$-1$' },
+        { y: 50, tex: '$-\\frac{1}{2}$' },
+        { y: -50, tex: '$\\frac{1}{2}$' },
+        { y: -100, tex: '$1$' },
       ].map(({ y, tex }) => (
         <Fragment key={`ty-${y}`}>
           <Draw way={[[-3, y], [3, y]]} />
-          <TexNode position={[-18, y + 10]} stroke="none" padding={1}>
+          <Node position={[-18, y + 10]} stroke="none" padding={1}>
             {tex}
-          </TexNode>
+          </Node>
         </Fragment>
       ))}
 
       {/* 30° 扇形：直接用 Sector sugar，圆心闭合更贴近“画一个扇形”的直觉 */}
       <Sector center={[0, 0]} radius={30} startAngle={0} endAngle={-30} fill="lightgray" stroke="green" />
 
-      {/* α 标签：极坐标定位（screen 角 -15°、距原点 22px）+ TexNode 渲染希腊字母，textColor 给整块字形上色 */}
-      <TexNode position={{ angle: -15, radius: 22 }} stroke="none" textColor="green" padding={1}>
-        {'\\alpha'}
-      </TexNode>
+      {/* α 标签：极坐标定位（screen 角 -15°、距原点 22px）+ `$\alpha$` 行内公式，textColor 给字形上色 */}
+      <Node position={{ angle: -15, radius: 22 }} stroke="none" textColor="green" padding={1}>
+        {'$\\alpha$'}
+      </Node>
     </Layout>
   );
 };
