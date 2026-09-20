@@ -127,13 +127,27 @@ console.log(svg);
 
 ## Data and composition
 
-Use `entries` for text: `key` and `value` accept strings directly; use `{ content: string, id?, style?, layout? }` only for customized cells. Use MapEntry, MapKey, and MapValue for complex content. Choose either `entries` or `children`; data arrays do not contain JSX.
+Use `entries` for text: `key` and `value` accept strings directly; use `{ content: string, id?, style?, layout? }` only for customized cells. Use MapEntry, MapKey, and MapValue for complex content. Choose one of `data`, `entries` or `children`; data arrays do not contain JSX.
 
 Each cell accepts either `text` or exactly one drawable child. IR preserves strings; Standard expands them during compilation into text nodes with zero padding and margin, no background, and no stroke; cell font and text color still apply. Wrap multiple drawables in a Scope.
 
 Each MapEntry requires exactly one MapKey and one MapValue; each slot carries its own cell props.
 
 <ComponentPreview files="map-composition" size="sm" />
+
+## Display JSON data directly
+
+`data` accepts a JSON object, mutually exclusive with `entries` and React `children`. Objects render recursively as Map and arrays as List, without handwritten nested components.
+
+<ComponentPreview files="map-data" />
+
+Object keys display their original text without added quotes. String values use quoted, escaped JSON literals, distinguishing `"null"` from `null`. Numbers, booleans and null remain visible. Nested empty containers display `{}` or `[]`; empty root structures retain zero natural size. Objects follow own enumerable string-key order, with integer-index keys first. Use entries for custom order or repeated display keys.
+
+Data never infers cell ids, so repeated values and empty strings are valid. Fields such as `id`, `style` and `type` are ordinary data. Use explicit cells for references and per-cell styling, optionally nesting a component with data inside them.
+
+Style and layout affect only the current cells; nested structures use their own defaults while fonts and text colors inherit through content. Fixed dimensions clip the whole nested drawing without resizing each descendant cell. Pass JSON value trees, excluding instances, cycles and functions; project data before rendering when only selected fields matter.
+
+React and Vanilla assemble nested dependencies automatically. Direct IR with data requires `ListDefinition`, `MapDefinition` and `PathClipDefinition`. Vanilla and persisted Source IR retain the same data property.
 
 ## Style the structure and individual cells
 
@@ -163,14 +177,37 @@ Defaults are gap 2, padding 8, and no stroke or corner radius. Automatic cells d
 
 Direct IR content also accepts a string or one drawable child. Nested composites need their definitions, or their Vanilla adapters. JSON contains neither callbacks nor JSX. Root `style` is specific to cell visuals; other Scope props apply to the root container. General matrices, merged cells, and data processing belong to table capabilities.
 
+## Container labels
+
+`label` attaches text to the whole container. It accepts one object or an array and shares the defaults, positioning, distance, rotation, and leader-line rules of [Node labels](/kernel/components/node/labels). The data example above omits label styling and uses the Core defaults.
+
+```tsx
+<Map data={{ a: 1 }} label={{ text: 'record', position: 'bottom' }} />
+```
+
+Labels attach to the container allocation rectangle without enlarging cells or allocation, but contribute to the final drawing bounds. Empty containers can also display labels. List includes its index strip in the attachment rectangle. Container transforms and root clipping apply to labels; cell clipping does not.
+
+Shared `style.font`, `style.textColor`, `style.color`, and `style.opacity` supply the label host appearance. `defaults.label` and explicit label styles follow Node rules. Role and cell styles do not affect container labels, and `defaults.node` does not apply to the label host. Nested containers generated from `data` do not inherit the root label.
+
 ## Related props
 
 <ComponentProps
   items={[
     {
+      name: 'label',
+      type: 'IRNodeLabel | Array<IRNodeLabel>',
+      description: 'Container labels with Node defaults; one object or an array, excluded from allocation.',
+    },
+    {
+      name: 'data',
+      type: 'JsonObject',
+      description: 'Recursive JSON presentation, mutually exclusive with entries / children; no inferred ids.',
+    },
+    {
       name: 'children',
       type: 'ReactNode',
-      description: 'MapEntry composition, mutually exclusive with entries; each entry has one MapKey and MapValue.',
+      description:
+        'MapEntry composition, mutually exclusive with data / entries; each entry has one MapKey and MapValue.',
     },
     {
       name: 'MapKey / MapValue',
