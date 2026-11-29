@@ -204,7 +204,7 @@ export const calculateBoundsOfPrimitives = (
   return finalizeVisualBounds(bounds);
 };
 
-/** 查询分组裁剪资源并保持路径的保守包络语义 */
+/** 查询分组裁剪资源的几何边界；空裁剪路径不保留任何内容 */
 const resolveGroupClipBounds = (
   clipRef: string,
   resources: ReadonlyMap<string, ClipResource>,
@@ -213,7 +213,7 @@ const resolveGroupClipBounds = (
   if (resource === undefined) {
     throw createCompileInvariantError(`Cannot resolve clip resource '${clipRef}' for canonical visual bounds`);
   }
-  return calculatePathBounds(resource.path.commands);
+  return calculatePathBounds(resource.path.commands) ?? { x: 0, y: 0, width: 0, height: 0 };
 };
 
 /** 验证可见边界及派生边沿，统一冻结与负零规范化 */
