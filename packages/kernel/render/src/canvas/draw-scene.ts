@@ -1,3 +1,4 @@
+import { calculatePathBounds, getPathArrowPlacement } from '@retikz/core';
 import type {
   BlendMode,
   IRDropShadow,
@@ -11,15 +12,7 @@ import type {
   TextPrimitive,
 } from '@retikz/core';
 
-import {
-  resolveSceneResourceMap,
-  countScenePrimitiveOccurrences,
-  startArrowPlacement,
-  endArrowPlacement,
-  firstLineDy,
-  parseHexColor,
-  pathBounds,
-} from '../shared';
+import { resolveSceneResourceMap, countScenePrimitiveOccurrences, firstLineDy, parseHexColor } from '../shared';
 import { RenderTracePhase, RenderTraceUnit } from '../trace';
 import { applyPrimAnimations } from './animate';
 import { applySceneCamera } from './camera';
@@ -650,7 +643,12 @@ const drawPrim = (
             if (p.lineCap !== undefined) ctx.lineCap = p.lineCap;
             if (p.lineJoin !== undefined) ctx.lineJoin = p.lineJoin;
 
-            const bbox = pathBounds(p.commands);
+            // 只有资源画笔可能使用几何盒；空路径仍走退化画笔的诊断分支
+            const geometry =
+              typeof p.fill === 'object' || typeof p.stroke === 'object' ? calculatePathBounds(p.commands) : undefined;
+            const bbox = geometry
+              ? { x: geometry.x, y: geometry.y, w: geometry.width, h: geometry.height }
+              : { x: 0, y: 0, w: 0, h: 0 };
             fillCurrentPath(ctx, p.fill, p.stroke, p.fillOpacity, p.fillRule, options, resources, bbox);
             strokeCurrentPath(
               ctx,
@@ -669,7 +667,7 @@ const drawPrim = (
               const strokeWidth = p.strokeWidth ?? 1;
               const pathStroke = p.stroke;
               if (p.arrowStart) {
-                const placement = startArrowPlacement(p.commands);
+                const placement = getPathArrowPlacement(p.commands, 'start');
                 if (placement)
                   drawArrowMarker(
                     ctx,
@@ -685,7 +683,7 @@ const drawPrim = (
               }
 
               if (p.arrowEnd) {
-                const placement = endArrowPlacement(p.commands);
+                const placement = getPathArrowPlacement(p.commands, 'end');
                 if (placement)
                   drawArrowMarker(
                     ctx,

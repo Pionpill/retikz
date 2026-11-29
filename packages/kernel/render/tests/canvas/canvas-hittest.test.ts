@@ -514,3 +514,32 @@ it('普通标记命中宿主，局部 id 不创建独立目标，禁用内容可
   expect(hitTest(compile(false), { x: 50, y: 3 }, { context2d: createGeometryContext() })).toBe('edge');
   expect(hitTest(compile(true), { x: 50, y: 3 }, { context2d: createGeometryContext() })).toBeNull();
 });
+
+it('闭合边箭头可命中，闭合前的顶点不产生幽灵箭头', () => {
+  const scene: Scene = {
+    layout: { x: 0, y: 0, width: 80, height: 80 },
+    primitives: [
+      {
+        type: 'path',
+        id: 'host',
+        commands: [
+          { kind: 'move', to: [20, 20] },
+          { kind: 'line', to: [40, 20] },
+          { kind: 'line', to: [20, 40] },
+          { kind: 'close' },
+        ],
+        arrowEnd: {
+          shape: 'test',
+          baseSize: 10,
+          refX: 0,
+          markerWidth: 10,
+          markerHeight: 10,
+          marker: [{ type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: 'red' }],
+        },
+      },
+    ],
+  };
+  const options = { context2d: createGeometryContext() };
+  expect(hitTest(scene, { x: 20, y: 15 }, options)).toBe('host');
+  expect(hitTest(scene, { x: 16, y: 44 }, options)).toBeNull();
+});

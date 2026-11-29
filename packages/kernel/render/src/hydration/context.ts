@@ -7,13 +7,13 @@
  *   Scene-派生字段（meta / geometry / scene）在无 scene 时缺省、animation 在无 runtime 时 no-op
  */
 import type { Scene, ScenePrimitive } from '@retikz/core';
+import { calculatePathBounds, allocationPointsOf } from '@retikz/core';
 import type { PropertyPath, JsonObject } from '@retikz/foundation';
 import type { AffineMatrix, BoundsRect } from '@retikz/math';
 import { AFFINE_IDENTITY, applyAffine, multiplyAffine } from '@retikz/math';
 
 import type { IdClockRegistry } from '../animation';
 import type { RenderMode } from '../runtime';
-import { pathControlPoints } from '../shared';
 
 /**
  * handler 内的动画控制（缺省作用于命中元素，传 id 控别的元素）
@@ -168,7 +168,7 @@ const includePoints = (
   return out;
 };
 
-/** 单个叶子图元（rect/ellipse/text/path）的局部角点（path 用控制点松包围，足够作聚合几何） */
+/** 单个叶子图元（rect/ellipse/text/path）的局部角点 */
 const leafCorners = (prim: ScenePrimitive): Array<[number, number]> => {
   switch (prim.type) {
     case 'rect':
@@ -220,9 +220,10 @@ const leafCorners = (prim: ScenePrimitive): Array<[number, number]> => {
         [left, top + prim.measuredHeight],
       ];
     }
-    case 'path':
-      // path 叶子保留控制点松包围（足够作 hydration 聚合几何）；gradient 映射另用精确 pathBounds
-      return pathControlPoints(prim.commands);
+    case 'path': {
+      const bounds = calculatePathBounds(prim.commands);
+      return bounds ? allocationPointsOf(bounds) : [];
+    }
     default:
       return [];
   }

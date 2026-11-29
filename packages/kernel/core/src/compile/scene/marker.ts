@@ -1,7 +1,13 @@
-import type { CurveSegmentSample } from '@retikz/math';
 import { RAD_TO_DEG } from '@retikz/math';
 
-import type { CompiledArrowEnd, GroupPrimitive, PaintValue, ScenePrimitive, Transform } from '../../contract';
+import type {
+  PathArrowPlacement,
+  CompiledArrowEnd,
+  GroupPrimitive,
+  PaintValue,
+  ScenePrimitive,
+  Transform,
+} from '../../contract';
 import { combineOpacity } from '../../resolve';
 
 /** marker 放置所需上下文 */
@@ -48,16 +54,16 @@ export const materializeMarkerPrimitive = (
  */
 export const buildMarkerGroup = (
   spec: CompiledArrowEnd,
-  sample: CurveSegmentSample,
+  placement: PathArrowPlacement,
   context: MarkerPlacementContext,
 ): GroupPrimitive => {
   const { strokeWidth, round, contextStroke, rotate, scale, hostOpacity } = context;
-  const angleDeg = typeof rotate === 'number' ? rotate : Math.atan2(sample.tangent[1], sample.tangent[0]) * RAD_TO_DEG;
+  const angleDeg = typeof rotate === 'number' ? rotate : placement.angle * RAD_TO_DEG;
   const scaleX = (spec.markerWidth * strokeWidth * (scale ?? 1)) / spec.baseSize;
   const scaleY = (spec.markerHeight * strokeWidth * (scale ?? 1)) / spec.baseSize;
   const refY = spec.baseSize / 2;
   const transforms: Array<Transform> = [
-    { kind: 'translate', x: round(sample.point[0]), y: round(sample.point[1]) },
+    { kind: 'translate', x: round(placement.vertex[0]), y: round(placement.vertex[1]) },
     { kind: 'rotate', degrees: round(angleDeg) },
     { kind: 'scale', x: round(scaleX), y: round(scaleY) },
     { kind: 'translate', x: round(-spec.refX), y: round(-refY) },

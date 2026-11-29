@@ -107,6 +107,8 @@ The handler's second arg `context` fills in "the semantic element that was hit" 
 | `animation` | Animation controls: `play` / `pause` / `restart` / `stop` / `seek` (default target is the hit element; pass an id to control another) |
 | `scene`     | The view’s current Scene                                                                                                              |
 
+Paths contribute the local geometry bounds of the actual curves and arc segments; an isolated move contributes nothing. Rotating a group transforms all four box corners, so the resulting bounds can extend beyond the rotated curve. These bounds do not determine pointer hits.
+
 **Triggering animation from a callback**: give an element a `trigger: 'manual'` animation (no autoplay, waits for a command), then call `context.animation.restart()` inside the handler to replay it on click:
 
 <ComponentPreview files="hydration-context" size="md" />

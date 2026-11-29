@@ -1,4 +1,5 @@
-import type { Scene, ScenePrimitive } from '@retikz/core';
+import { calculatePathBounds } from '@retikz/core';
+import type { PathCommand, Scene, ScenePrimitive } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { encodePropertyPath, readPropertyPath } from '@retikz/foundation';
 import type { ReconcilerPreparedCommit } from '@retikz/reconciler';
@@ -27,7 +28,7 @@ import {
 import { recoverHydrationSetupFailure } from '../hydration/internal';
 import type { RuntimeScenePrimitive, SceneIdentity, ScenePatch, SceneRuntimeSnapshot } from '../scene';
 import { sceneIdentityEquals } from '../scene';
-import { computeDisplaySize, pathBounds, prepareRuntimeSceneContent } from '../shared';
+import { computeDisplaySize, prepareRuntimeSceneContent } from '../shared';
 import type { RenderRuntimeConfig } from './config';
 import { mergeRenderHandlers } from './handlers';
 import type { CanvasRenderer, CanvasRendererImmutableOptions } from './renderer';
@@ -476,8 +477,9 @@ const primitiveBounds = (primitive: RuntimeScenePrimitive): CanvasBounds | undef
       break;
     }
     case 'path': {
-      const path = pathBounds(primitive.commands as unknown as Parameters<typeof pathBounds>[0]);
-      bounds = { x: path.x, y: path.y, width: path.w, height: path.h };
+      const path = calculatePathBounds(primitive.commands as ReadonlyArray<PathCommand>);
+      if (!path) return undefined;
+      bounds = path;
       break;
     }
   }

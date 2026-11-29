@@ -75,13 +75,7 @@ export class SceneView<TRoot extends RendererHost = RendererHost> {
     this.size = { width, height };
     this.currentAnimation = { animate, snapshotAt };
     if (handlers !== undefined) this.handlerContributions = [{ registration: this.nextRegistration++, handlers }];
-    const canvas =
-      renderer.backend === 'canvas'
-        ? {
-            width: typeof width === 'number' ? width : undefined,
-            height: typeof height === 'number' ? height : undefined,
-          }
-        : undefined;
+    const canvas = renderer.backend === 'canvas' ? { width, height } : undefined;
 
     this.runtime = new SceneRuntime(ir, {
       compile,
@@ -165,9 +159,10 @@ export class SceneView<TRoot extends RendererHost = RendererHost> {
       renderer.host.setAttribute('width', String(displaySize.width));
       renderer.host.setAttribute('height', String(displaySize.height));
     } else {
-      renderer.host.style.width = typeof displaySize.width === 'number' ? `${displaySize.width}px` : displaySize.width;
-      renderer.host.style.height =
-        typeof displaySize.height === 'number' ? `${displaySize.height}px` : displaySize.height;
+      // 独立于 DPR 位图设置固有尺寸，不占用作者样式的 width 和 height
+      renderer.host.style.contain = 'size';
+      renderer.host.style.containIntrinsicSize = `${displaySize.width}px ${displaySize.height}px`;
+      renderer.host.style.aspectRatio = `${displaySize.width} / ${displaySize.height}`;
     }
   }
 
