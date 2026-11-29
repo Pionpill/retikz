@@ -266,7 +266,6 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       this.context.execution,
       this.context.shared,
     );
-    const keyOf = (path: PropertyPath) => JSON.stringify(path);
 
     /** 建立作者条目、继承上下文与名称索引，不展开 Composite 生成树，也不执行图元计算 */
     const visit = (
@@ -316,15 +315,23 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       );
     // ⚡首帧建树只建立声明；最终地址索引统一生成路径，不再逐条复制临时索引
     batch.addresses ??= new WeaveAddressIndex(root, transaction);
-    const { entries, paths } = batch.addresses;
+    const { paths } = batch.addresses;
 
     /** 将读取路径归属到最近的作者条目；别名和 Composite 生成内容不另建条目身份 */
     const findProducer = (path: PropertyPath): WeaveEntry | undefined => {
-      for (let length = path.length; length > 0; length--) {
-        const entry = entries.get(keyOf(path.slice(0, length)));
-        if (entry !== undefined) return entry;
+      // ⚡沿候选作者树读取直接子项，无需序列化路径或维护反向索引
+      let parent: WeaveRoot | WeaveScopeEntry = root;
+      let producer: WeaveEntry | undefined;
+      for (let offset = 0; offset < path.length; offset += 2) {
+        const index = path[offset + 1];
+        if (path[offset] !== 'children' || typeof index !== 'number' || index < 0 || !Number.isInteger(index)) break;
+        const child: WeaveEntry | undefined = transaction.readState(parent).children.at(index);
+        if (!child) break;
+        producer = child;
+        if (child.type !== 'scope') break;
+        parent = child;
       }
-      return undefined;
+      return producer;
     };
 
     /** 按作者身份去重实际计算计数，避免同一条目的多个阶段重复增加 visited */
@@ -466,7 +473,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
 
     /** 挂载或声明索引变化后补齐 Scope 对子布局的聚合依赖，仅属性更新时沿用既有结构依赖 */
     if (!batch.updating || batch.indexesChanged)
-      for (const entry of batch.updating ? tracker.requestedEntries : entries.values()) {
+      for (const entry of batch.updating ? tracker.requestedEntries : paths.keys()) {
         if (entry.type === 'scope') tracker.updateScopeLayoutDependencies(entry);
       }
     return compilation;
