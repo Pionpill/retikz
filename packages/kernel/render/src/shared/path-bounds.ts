@@ -1,8 +1,7 @@
 import type { ArcPathCommand, EllipseArcPathCommand, PathCommand } from '@retikz/core';
-
-import { commandArcStart, commandArcSweep, commandEndpoint, ellipseArcPointAt } from './path-command';
-
-type Point = [number, number];
+import { commandArcStart, commandArcSweep, commandEndpoint, commandArcPointAt } from '@retikz/core';
+import { DEG_TO_RAD, RAD_TO_DEG } from '@retikz/math';
+import type { Position } from '@retikz/math';
 
 type ArcCommand = ArcPathCommand | EllipseArcPathCommand;
 
@@ -20,14 +19,14 @@ type PathBounds = {
   h: number;
 };
 
-const addPoint = (points: Array<Point>, point: Point): void => {
+const addPoint = (points: Array<Position>, point: Position): void => {
   if (Number.isFinite(point[0]) && Number.isFinite(point[1])) points.push(point);
 };
 
-const samePoint = (a: Point, b: Point): boolean =>
+const samePoint = (a: Position, b: Position): boolean =>
   Math.abs(a[0] - b[0]) <= ROOT_EPSILON && Math.abs(a[1] - b[1]) <= ROOT_EPSILON;
 
-const quadraticPoint = (from: Point, control: Point, to: Point, t: number): Point => {
+const quadraticPoint = (from: Position, control: Position, to: Position, t: number): Position => {
   const remainder = 1 - t;
   return [
     remainder * remainder * from[0] + 2 * remainder * t * control[0] + t * t * to[0],
@@ -35,7 +34,7 @@ const quadraticPoint = (from: Point, control: Point, to: Point, t: number): Poin
   ];
 };
 
-const collectQuadraticBounds = (points: Array<Point>, from: Point, control: Point, to: Point): void => {
+const collectQuadraticBounds = (points: Array<Position>, from: Position, control: Position, to: Position): void => {
   addPoint(points, from);
   addPoint(points, to);
 
@@ -48,7 +47,7 @@ const collectQuadraticBounds = (points: Array<Point>, from: Point, control: Poin
   }
 };
 
-const cubicPoint = (from: Point, control1: Point, control2: Point, to: Point, t: number): Point => {
+const cubicPoint = (from: Position, control1: Position, control2: Position, to: Position, t: number): Position => {
   const remainder = 1 - t;
   return [
     remainder ** 3 * from[0] +
@@ -84,7 +83,13 @@ const unitQuadraticRoots = (a: number, b: number, c: number): Array<number> => {
   return roots.filter(root => root > 0 && root < 1);
 };
 
-const collectCubicBounds = (points: Array<Point>, from: Point, control1: Point, control2: Point, to: Point): void => {
+const collectCubicBounds = (
+  points: Array<Position>,
+  from: Position,
+  control1: Position,
+  control2: Position,
+  to: Position,
+): void => {
   addPoint(points, from);
   addPoint(points, to);
   const roots = new Set<number>();
@@ -100,12 +105,6 @@ const collectCubicBounds = (points: Array<Point>, from: Point, control1: Point, 
   for (const root of roots) addPoint(points, cubicPoint(from, control1, control2, to, root));
 };
 
-const arcPointAt = (command: ArcCommand, angleDeg: number): Point => {
-  if (command.kind === 'ellipseArc') return ellipseArcPointAt(command, angleDeg);
-  const angle = (angleDeg * Math.PI) / 180;
-  return [command.center[0] + command.radius * Math.cos(angle), command.center[1] + command.radius * Math.sin(angle)];
-};
-
 const alignedCandidates = (baseAngle: number, start: number, end: number): Array<number> => {
   const low = Math.min(start, end);
   const high = Math.max(start, end);
@@ -118,23 +117,24 @@ const alignedCandidates = (baseAngle: number, start: number, end: number): Array
   return candidates;
 };
 
-const collectArcBounds = (points: Array<Point>, command: ArcCommand): void => {
+const collectArcBounds = (points: Array<Position>, command: ArcCommand): void => {
   const sweep = commandArcSweep(command);
-  addPoint(points, arcPointAt(command, sweep.start));
-  addPoint(points, arcPointAt(command, sweep.end));
+  addPoint(points, commandArcPointAt(command, sweep.start));
+  addPoint(points, commandArcPointAt(command, sweep.end));
 
   const radiusX = command.kind === 'arc' ? command.radius : command.radiusX;
   const radiusY = command.kind === 'arc' ? command.radius : command.radiusY;
-  const rotation = ((command.kind === 'ellipseArc' ? (command.rotation ?? 0) : 0) * Math.PI) / 180;
-  const xExtreme = (Math.atan2(-radiusY * Math.sin(rotation), radiusX * Math.cos(rotation)) * 180) / Math.PI;
-  const yExtreme = (Math.atan2(radiusY * Math.cos(rotation), radiusX * Math.sin(rotation)) * 180) / Math.PI;
+  const rotation = (command.kind === 'ellipseArc' ? (command.rotation ?? 0) : 0) * DEG_TO_RAD;
+  const xExtreme = Math.atan2(-radiusY * Math.sin(rotation), radiusX * Math.cos(rotation)) * RAD_TO_DEG;
+  const yExtreme = Math.atan2(radiusY * Math.cos(rotation), radiusX * Math.sin(rotation)) * RAD_TO_DEG;
 
   for (const base of [xExtreme, xExtreme + 180, yExtreme, yExtreme + 180]) {
-    for (const angle of alignedCandidates(base, sweep.start, sweep.end)) addPoint(points, arcPointAt(command, angle));
+    for (const angle of alignedCandidates(base, sweep.start, sweep.end))
+      addPoint(points, commandArcPointAt(command, angle));
   }
 };
 
-const boundsOf = (points: ReadonlyArray<Point>): PathBounds => {
+const boundsOf = (points: ReadonlyArray<Position>): PathBounds => {
   if (points.length === 0) return { x: 0, y: 0, w: 0, h: 0 };
 
   let minX = Number.POSITIVE_INFINITY;
@@ -154,9 +154,9 @@ const boundsOf = (points: ReadonlyArray<Point>): PathBounds => {
 
 /** 按 renderer 统一的 cursor 与有向 sweep 语义计算 path 真实几何 bbox */
 export const pathBounds = (commands: ReadonlyArray<PathCommand>): PathBounds => {
-  const points: Array<Point> = [];
-  let cursor: Point | null = null;
-  let subpathStart: Point | null = null;
+  const points: Array<Position> = [];
+  let cursor: Position | null = null;
+  let subpathStart: Position | null = null;
 
   for (const command of commands) {
     switch (command.kind) {
