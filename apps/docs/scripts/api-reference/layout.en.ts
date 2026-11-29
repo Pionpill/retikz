@@ -50,10 +50,10 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   'retikz 顶层绘制 IR，可序列化 JSON 形式的绘制描述': 'Root drawing IR, a JSON-serializable description of a drawing',
   '显式视框 IR 类型 `{ x, y, width, height }`': 'Explicit viewport IR: `{ x, y, width, height }`',
 
-  'SVG 或 Canvas CSS 宽度；缺省按内容尺寸计算，单轴数值尺寸按内容比例补齐另一轴，CSS 字符串尺寸由浏览器排版':
-    'CSS width of SVG or Canvas; derived from content dimensions when omitted. A single numeric dimension determines the other from the content aspect ratio; CSS strings use browser layout',
-  'SVG 或 Canvas CSS 高度；缺省按内容尺寸计算，单轴数值尺寸按内容比例补齐另一轴，CSS 字符串尺寸由浏览器排版':
-    'CSS height of SVG or Canvas; derived from content dimensions when omitted. A single numeric dimension determines the other from the content aspect ratio; CSS strings use browser layout',
+  'SVG 或 Canvas 默认显示宽度；缺省按内容尺寸计算，单轴数值尺寸按内容比例补齐另一轴':
+    'Default display width of SVG or Canvas; derived from content dimensions when omitted. A single numeric dimension determines the other from the content aspect ratio',
+  'SVG 或 Canvas 默认显示高度；缺省按内容尺寸计算，单轴数值尺寸按内容比例补齐另一轴':
+    'Default display height of SVG or Canvas; derived from content dimensions when omitted. A single numeric dimension determines the other from the content aspect ratio',
   '显式视框，使用绘图坐标；优先于 ir.viewBox，省略时沿用场景视框，场景未指定时按内容计算':
     'Explicit viewport in drawing coordinates; overrides ir.viewBox. When omitted, uses the scene viewport or derives it from content if the scene has none',
   '动画采样时刻，单位为毫秒；指定后定格在该时刻，不播放动画，优先于 animate':
