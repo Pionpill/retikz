@@ -1,7 +1,3 @@
-/*
- * 渐变几何（renderer 无关纯函数）：SVG 与 Canvas 后端共用，避免线端点公式两处漂移
- */
-
 /** 单位方框（objectBoundingBox，0..1）内的渐变线端点 */
 type GradientLine = {
   /** 渐变起点在单位包围盒中的横坐标 */
