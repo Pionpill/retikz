@@ -147,15 +147,18 @@ describe('规范的视觉边界', () => {
     expect(ellipse.y).toBeCloseTo(-10);
     expect(ellipse.width).toBeCloseTo(10);
     expect(ellipse.height).toBeCloseTo(20);
-    expect(ellipseArc.width).toBeCloseTo(
-      2 * Math.sqrt((10 * Math.cos(Math.PI / 6)) ** 2 + (5 * Math.sin(Math.PI / 6)) ** 2),
-    );
-    expect(ellipseArc.height).toBeCloseTo(
-      2 * Math.sqrt((10 * Math.sin(Math.PI / 6)) ** 2 + (5 * Math.cos(Math.PI / 6)) ** 2),
-    );
+    // 0° 到 15° 这段弧的 x 单调递减、y 单调递增，边界由两个端点决定
+    const end = Math.PI / 12;
+    const rotation = Math.PI / 6;
+    const endX = 10 * Math.cos(end) * Math.cos(rotation) - 5 * Math.sin(end) * Math.sin(rotation);
+    const endY = 10 * Math.cos(end) * Math.sin(rotation) + 5 * Math.sin(end) * Math.cos(rotation);
+    expect(ellipseArc.x).toBeCloseTo(endX);
+    expect(ellipseArc.y).toBeCloseTo(5);
+    expect(ellipseArc.width).toBeCloseTo(10 * Math.cos(rotation) - endX);
+    expect(ellipseArc.height).toBeCloseTo(endY - 5);
   });
 
-  it('采用曲线控制船体和规范斜接限制', () => {
+  it('采用曲线极值和规范斜接限制', () => {
     expect(
       boundsOf([
         {
@@ -172,7 +175,7 @@ describe('规范的视觉边界', () => {
           fill: '#f00',
         },
       ]),
-    ).toEqual({ x: 0, y: 0, width: 100, height: 100 });
+    ).toEqual({ x: 0, y: 0, width: 100, height: 75 });
 
     expect(
       boundsOf([
@@ -364,6 +367,10 @@ describe('规范的视觉边界', () => {
   });
 
   it.each([
+    {
+      name: 'move only',
+      commands: [{ kind: 'move', to: [1, 2] }],
+    },
     {
       name: 'zero width',
       commands: [

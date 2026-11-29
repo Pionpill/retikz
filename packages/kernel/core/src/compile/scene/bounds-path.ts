@@ -1,7 +1,9 @@
-import type { BoundsRect } from '@retikz/math';
-import { DEG_TO_RAD, boundsToRect } from '@retikz/math';
+import type { BoundsRect, Position } from '@retikz/math';
+import { DEG_TO_RAD, boundsToRect, curve } from '@retikz/math';
 
 import type { PathCommand } from '../../contract';
+import { commandArcStart, commandEndpoint } from '../../contract';
+import { toPathCurveSegment } from '../../shared/geometry';
 
 /** 计算旋转椭圆的轴对齐边界 */
 export const calculateEllipseBounds = (
@@ -25,58 +27,55 @@ export const calculateEllipseBounds = (
   };
 };
 
-/** 单次遍历汇总命令的保守边界，曲线仍使用控制点包络，不物化中间点集 */
+/** 计算路径实际绘制段的局部几何边界，不含描边和箭头；无绘制段时返回 undefined */
 export const calculatePathBounds = (commands: ReadonlyArray<PathCommand>): BoundsRect | undefined => {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
-  let pointCount = 0;
-
-  /** 保持boundsOf的比较顺序、负零与非有限数语义，仅将点提取和扫描融合 */
-  const includePoint = (x: number, y: number): void => {
-    if (x < minX) minX = x;
-    if (y < minY) minY = y;
-    if (x > maxX) maxX = x;
-    if (y > maxY) maxY = y;
-    pointCount++;
+  let cursor: Position | undefined;
+  let subpathStart: Position | undefined;
+  let active = false;
+  const include = ([x, y]: Position): void => {
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
   };
-
   for (const command of commands) {
-    switch (command.kind) {
-      case 'move':
-      case 'line':
-        includePoint(command.to[0], command.to[1]);
-        break;
-      case 'quad':
-        includePoint(command.control[0], command.control[1]);
-        includePoint(command.to[0], command.to[1]);
-        break;
-      case 'cubic':
-        includePoint(command.control1[0], command.control1[1]);
-        includePoint(command.control2[0], command.control2[1]);
-        includePoint(command.to[0], command.to[1]);
-        break;
-      case 'arc':
-        includePoint(command.center[0] - command.radius, command.center[1] - command.radius);
-        includePoint(command.center[0] + command.radius, command.center[1] + command.radius);
-        break;
-      case 'ellipseArc': {
-        const rect = calculateEllipseBounds(
-          command.center[0],
-          command.center[1],
-          command.radiusX,
-          command.radiusY,
-          command.rotation,
-        );
-        includePoint(rect.x, rect.y);
-        includePoint(rect.x + rect.width, rect.y + rect.height);
-        break;
-      }
-      case 'close':
-        break;
+    if (command.kind === 'move') {
+      cursor = subpathStart = command.to;
+      active = true;
+      continue;
+    }
+    if (command.kind === 'close') {
+      // 闭合直线的两端已在已绘制段中；孤立 move 后的 close 不贡献边界
+      cursor = subpathStart;
+      active = false;
+      continue;
+    }
+    if (command.kind === 'arc' || command.kind === 'ellipseArc') {
+      const start = commandArcStart(command);
+      if (!active) subpathStart = start;
+      else if (cursor) include(cursor); // 当前点到弧起点的隐式连线
+      cursor = start;
+    } else {
+      cursor ??= command.kind === 'quad' ? command.control : command.kind === 'cubic' ? command.control1 : command.to;
+      subpathStart ??= cursor;
+    }
+    active = true;
+    if (command.kind === 'line') {
+      include(cursor);
+      include(command.to);
+      cursor = command.to;
+    } else {
+      const segment = toPathCurveSegment(command, cursor);
+      const x = curve.projectedRange(segment, [1, 0]);
+      const y = curve.projectedRange(segment, [0, 1]);
+      include([x.min, y.min]);
+      include([x.max, y.max]);
+      cursor = commandEndpoint(command) ?? undefined;
     }
   }
-
-  return pointCount === 0 ? undefined : boundsToRect({ minX, minY, maxX, maxY });
+  return minX === Infinity ? undefined : boundsToRect({ minX, minY, maxX, maxY });
 };
