@@ -320,6 +320,33 @@ describe('createRenderTarget', () => {
     expect(renderer.read).toHaveBeenCalledTimes(1);
   });
 
+  it('接管同一宿主时保留具名身份，匿名身份绑定新宿主提交版本', () => {
+    const input: IRScene = {
+      ...scene('A'),
+      children: [...scene('A').children, { type: 'node', position: [40, 0] }],
+    };
+    const first = createHarness('entity', input);
+    const previous = first.handle.read().snapshot;
+    const handle = createRenderTarget({
+      backend: 'svg',
+      host: svgHost,
+      rendererLease: first.handle.lease,
+      rendererFactory: first.factory,
+      immutableOptions: { backend: 'svg', idPrefix: 'test' },
+      configuration: () => ({}),
+    });
+    const session = new SceneReconciler({}, { target: handle.target, captureProvenance: true });
+    expect(session.mount(input).revision).toBe(0);
+    const next = handle.read().snapshot;
+    expect(next.revision).toBe(previous.revision + 1);
+    expect(next.topology[0].identity).toEqual(previous.topology[0].identity);
+    const anonymous = next.topology.at(-1)!;
+    expect(anonymous.semanticOwner.path).toEqual(['root', 'candidate', String(next.revision), 'node', '1']);
+    expect(anonymous.identity).not.toEqual(previous.topology.at(-1)!.identity);
+    first.session.dispose();
+    session.dispose();
+  });
+
   it('Core update 原子提交 Patch 与 next snapshot', () => {
     const trace = vi.fn();
     const initial = {

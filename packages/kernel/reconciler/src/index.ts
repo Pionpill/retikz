@@ -1,9 +1,12 @@
 export {
   CompileProvenanceTracker,
+  createSceneIdentity,
   createSharedCompileContext,
   createWorkspaceCompileState,
   formatCompileOccurrence,
   formatCompileWarning,
+  resolveSceneTopology,
+  sceneIdentityEquals,
 } from './compile';
 export type {
   CompileCompositeOptions,
@@ -21,10 +24,13 @@ export type {
   CompileProvenanceSnapshot,
   CompileProviderOptions,
   CompileResult,
+  CompileSceneProvenance,
   CompositeArtifact,
   CompositeArtifactOf,
   ExecuteOptions,
   SceneCompilationSnapshot,
+  SceneIdentity,
+  SceneOccurrence,
   SharedCompileContext,
   SharedCompileContextOptions,
   WorkspaceCompileState,

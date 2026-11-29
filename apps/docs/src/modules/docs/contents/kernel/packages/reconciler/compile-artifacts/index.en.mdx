@@ -67,3 +67,5 @@ The snapshot’s <ApiSourceLink label="CompileProvenanceSnapshot" path="packages
 | `node:text`            | `['primitives', 0, 'children', 1]`            |
 
 Ownership is recorded at emission time; final positions are recorded after grouping and sorting. An artifact’s `occurrence` points to the **input instance that produced a domain value**. A `primitivePath` points to a **primitive in this output**. Owner keys and primitive positions are valid only within this snapshot.
+
+To obtain primitive identities and parent relationships in drawing order, call `resolveSceneTopology(compilation.provenance, revision)` from `@retikz/reconciler` when provenance is present. Use the target’s commit revision: unnamed, generated and ambiguously named owners are local to that revision. Resolving identities does not traverse the Scene again.

@@ -1,4 +1,4 @@
-export { createSceneIdentity, sceneIdentityEquals } from './identity';
-export type { SceneIdentity } from './identity';
+export { createSceneIdentity, sceneIdentityEquals } from '@retikz/reconciler';
+export type { SceneIdentity } from '@retikz/reconciler';
 export * from './snapshot';
 export * from './types';

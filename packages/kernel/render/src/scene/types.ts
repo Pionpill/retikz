@@ -1,7 +1,6 @@
 import type { Scene, ScenePrimitive, SceneResource, SceneResources } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
-
-import type { SceneIdentity } from './identity';
+import type { SceneIdentity, SceneOccurrence } from '@retikz/reconciler';
 
 /**
  * 把 Runtime 公开 DTO 递归收窄为只读结构，同时保留 callback identity
@@ -31,18 +30,7 @@ export type RuntimeScenePrimitive = RuntimeDeepReadonly<ScenePrimitive>;
 export type RuntimeSceneResource = RuntimeDeepReadonly<SceneResource>;
 
 /** 完整 Scene 中一个 primitive occurrence 的 Runtime topology */
-export type SceneRuntimeNode = Readonly<{
-  /** primitive occurrence 的稳定 identity */
-  identity: SceneIdentity;
-  /** 产生该 primitive 的语义 owner */
-  semanticOwner: SceneIdentity;
-  /** document root 或父 Group occurrence */
-  parent: SceneIdentity;
-  /** 相对完整 Scene 的属性路径，如 ['primitives', 0, 'children', 1] */
-  primitivePath: PropertyPath;
-  /** 可选用户公开 id */
-  publicId?: string;
-}>;
+export type SceneRuntimeNode = SceneOccurrence;
 
 /** Patch subtree 中一个相对 primitive occurrence 的 Runtime topology */
 export type SceneRuntimeSubtreeNode = Readonly<{

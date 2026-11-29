@@ -30,7 +30,7 @@ Import these session APIs from `@retikz/render/runtime`; they are not exported f
 
 ### Scene snapshots
 
-Render owns runtime Scene identities, topology, snapshots and Patch contracts. Import their types, including `SceneIdentity`, `SceneRuntimeSnapshot` and `ScenePatch`, from `@retikz/render/runtime`. Reconciler delivers the complete compilation result, provenance and candidate revision; the Render commit target uses them to build the rendering snapshot. Identity or topology construction failures are reported as `RetikzRenderError`.
+Reconciler supplies primitive identities and their parent and owner relationships. Render binds them to host objects and owns runtime snapshots and patches. Import the runtime types, including `SceneIdentity`, `SceneRuntimeSnapshot` and `ScenePatch`, from `@retikz/render/runtime`.
 
 A `SceneIdentity` contains only a `path`. Paths are compared segment by segment, in order, rather than joined into a string. A topology node’s `identity` identifies a specific primitive, while its `semanticOwner` identifies the entity that produced it. Multiple primitives from the same entity share the latter.
 

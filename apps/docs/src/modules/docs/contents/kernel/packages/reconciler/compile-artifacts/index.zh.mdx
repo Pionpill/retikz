@@ -67,3 +67,5 @@ description: 沿着节点 B 的图元读取 Scene、绘制资源、领域产物�
 | `node:text`        | `['primitives', 0, 'children', 1]`     |
 
 图元发出时先登记来源，等分组和排序完成后才记录最终位置。因此，`artifacts` 中的 `occurrence` 指向**产生领域值的输入实例**，这里的 `primitivePath` 指向**本次输出中的图元**。来源键和图元位置都只对这份快照有效。
+
+需要按绘制顺序读取图元身份和父子关系时，在来源存在的情况下调用 `@retikz/reconciler` 的 `resolveSceneTopology(compilation.provenance, revision)`。这里传目标的实际提交版本：匿名、生成或同名歧义实体的身份只在该版本有效。此步骤不再遍历 Scene。
