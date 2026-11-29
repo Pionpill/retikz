@@ -1,8 +1,8 @@
 import type { Scene } from '@retikz/core';
+import type { PerformanceTraceRecord } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 
 import { drawScene, RenderTracePhase, RenderTraceUnit } from '../../src/canvas';
-import type { RenderTraceRecord } from '../../src/trace';
 import { createSpyCanvasContext } from './draw-scene/helpers';
 
 const scene: Scene = {
@@ -20,13 +20,14 @@ const scene: Scene = {
 
 describe('drawScene 性能跟踪', () => {
   it('每次完整 Canvas draw 递归统计 Group 与 child occurrence', () => {
-    const records: Array<RenderTraceRecord> = [];
-    const trace = { report: (record: RenderTraceRecord) => records.push(record) };
+    const records: Array<PerformanceTraceRecord> = [];
+    const trace = (record: PerformanceTraceRecord) => records.push(record);
 
     drawScene(createSpyCanvasContext() as unknown as CanvasRenderingContext2D, scene, { trace });
 
     expect(records).toEqual([
       {
+        owner: 'kernel/render/canvas',
         phase: RenderTracePhase.Commit,
         unit: RenderTraceUnit.ScenePrimitive,
         outcome: 'full',

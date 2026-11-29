@@ -1,10 +1,14 @@
 import { getPathArrowPlacement } from '@retikz/core';
 import type { PaintValue, Scene } from '@retikz/core';
+import type { PerformanceTraceSink } from '@retikz/foundation';
 import { RAD_TO_DEG } from '@retikz/math';
 
-import { resolveSceneResourceMap, countScenePrimitiveOccurrences } from '../../shared';
-import type { RenderTraceReporter } from '../../trace';
-import { RenderTracePhase, RenderTraceUnit } from '../../trace';
+import {
+  resolveSceneResourceMap,
+  countScenePrimitiveOccurrences,
+  RenderTracePhase,
+  RenderTraceUnit,
+} from '../../shared';
 import { createSvgAnimationCollector } from '../animation';
 import { toSafeSvgToken } from '../safe-token';
 import type { SvgNode } from '../types';
@@ -38,7 +42,7 @@ export type SvgDocumentOptions = {
    */
   snapshotAt?: number;
   /** 记录完整 SVG document build 消费的 Scene primitive occurrence */
-  trace?: RenderTraceReporter;
+  trace?: PerformanceTraceSink;
 };
 
 /**
@@ -162,7 +166,8 @@ export const buildSvgDocument = (scene: Scene, options: SvgDocumentOptions): Svg
   if (options.trace !== undefined) {
     const visited = countScenePrimitiveOccurrences(scene.primitives);
     try {
-      options.trace.report({
+      options.trace({
+        owner: 'kernel/render/svg',
         phase: RenderTracePhase.Commit,
         unit: RenderTraceUnit.ScenePrimitive,
         outcome: 'full',
