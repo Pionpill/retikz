@@ -1,5 +1,4 @@
-export * from './color';
 export * from './display-size';
-export * from './gradient';
+export * from './paint';
 export * from './scene';
 export * from './text';
