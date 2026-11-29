@@ -7,6 +7,7 @@ import {
   BendAngleSchema,
   BuiltinPath,
   SmoothTensionSchema,
+  StrokePathSchema,
   PathLabelSchema,
   PathMarkPlacementSchema,
 } from '../../schemas';
@@ -83,8 +84,11 @@ const assertPathLabelInterruptionPolicy = (path: PathColorSource, irPath: Proper
     }
   }
 
-  for (const [index, step] of (path.children ?? []).entries()) {
-    if ('label' in step && step.label !== undefined) {
+  // ⚡仅显式断线配置需要诊断路径，普通步骤标签不构造路径数组
+  const steps = path.children ?? [];
+  for (let index = 0; index < steps.length; index++) {
+    const step = steps[index];
+    if ('label' in step && step.label?.interrupt !== undefined) {
       assertPathLabelInterruption(step.label, path, [...irPath, 'children', index, 'label']);
     }
   }
@@ -151,10 +155,10 @@ const canonicalizeLabel = (
   context: ReturnType<typeof createLabelTextContext>,
 ): CanonicalPathLabel => {
   const { text, font, textColor, textAlign, lineHeight, maxTextWidth, ...host } = label;
-  return {
-    ...canonicalizeLabelPlacement(host, canAutomaticallyInterrupt),
+  // ⚡直接在本次新建的放置结果上补入文本，避免再复制整份标签
+  return Object.assign(canonicalizeLabelPlacement(host, canAutomaticallyInterrupt), {
     text: resolveTextBlock({ text, font, textColor, textAlign, lineHeight, maxTextWidth }, context),
-  };
+  });
 };
 
 /** 为已解析颜色的标签补齐放置与断线默认值 */
@@ -385,6 +389,7 @@ const resolvePathContextualColors = (
   context: PathResolveContext,
   irPath: PropertyPath,
   labelMasterColor: string | undefined,
+  resolvedSteps?: PathColorSource['children'],
 ): PathColorSource => {
   const { style, children, label, marks, arrow, ...source } = path;
   const { fill, stroke, ...visual } = style ?? {};
@@ -434,9 +439,9 @@ const resolvePathContextualColors = (
     ...(children === undefined
       ? {}
       : {
-          children: children.map((step, index) =>
-            resolveStepLabelColors(step, labelMasterColor, context, irPath, index),
-          ),
+          children:
+            resolvedSteps ??
+            children.map((step, index) => resolveStepLabelColors(step, labelMasterColor, context, irPath, index)),
         }),
     ...(resolvedHostLabel === undefined ? {} : { label: resolvedHostLabel }),
     ...(marks === undefined
@@ -467,7 +472,15 @@ export const resolvePath = (path: IRPathBase, context: PathResolveContext): Path
   assertPathEndpointOverlapHost(colorsResolved, irPath);
   assertPathLabelInterruptionPolicy(colorsResolved, irPath);
   const pathDefinition = resolvePathDefinition(colorsResolved, context, irPath);
-  const providerColorsResolved = resolvePathContextualColors(pathDefinition.path, context, irPath, labelMasterColor);
+  // ⚡内置描边 schema 保留步骤元素，仅复用已解析的步骤；其它 schema 的变换结果仍重新解析
+  const resolvedSteps = pathDefinition.definition.schema === StrokePathSchema ? colorsResolved.children : undefined;
+  const providerColorsResolved = resolvePathContextualColors(
+    pathDefinition.path,
+    context,
+    irPath,
+    labelMasterColor,
+    resolvedSteps,
+  );
   const canonicalPath = canonicalizePath(providerColorsResolved, canAutomaticallyInterrupt, context);
   const paintContext = {
     patternRegistry: context.patternRegistry,
