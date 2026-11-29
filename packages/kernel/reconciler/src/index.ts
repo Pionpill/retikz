@@ -37,5 +37,5 @@ export type {
 } from './compile';
 export * from './error';
 export * from './reconcile';
-export { WeaveOperationKind } from './weave';
-export type { WeaveBatch, WeaveOperation, WeaveTarget } from './weave';
+export { WeaveElementPatchKind } from './weave';
+export type { WeaveBatch, WeaveElementPatch, WeaveTarget } from './weave';

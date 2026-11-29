@@ -59,8 +59,8 @@ export const createUpdateBenchmark = (
   try {
     probe.mount(workload.states[0]);
     const batches = workload.batches(probe.getScopeId(), path => probe.getScopeId(path));
-    observations.operationsForward = batches[0].operations.length;
-    observations.operationsBackward = batches[1].operations.length;
+    observations.patchesForward = batches[0].patches.length;
+    observations.patchesBackward = batches[1].patches.length;
     verifyOutput(probe.update(batches[0]), 1, probe.diagnostics());
     observations.compiledForward = compiled;
     compiled = 0;

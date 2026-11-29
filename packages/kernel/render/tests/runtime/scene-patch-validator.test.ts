@@ -40,7 +40,7 @@ const createIncrementalPair = () => {
   const patch: ScenePatch = {
     baseRevision: current.revision,
     nextRevision: next.revision,
-    operations: [{ kind: 'replaceScene', snapshot: next }],
+    patches: [{ kind: 'replaceScene', snapshot: next }],
   };
   return { current, next, patch };
 };
@@ -147,7 +147,7 @@ describe('Scene 补丁验证器', () => {
         {
           baseRevision: current.revision,
           nextRevision: next.revision,
-          operations: [{ kind: 'setResources', resources: oldResources }],
+          patches: [{ kind: 'setResources', resources: oldResources }],
         } as unknown as ScenePatch,
         next,
       ),
@@ -164,7 +164,7 @@ describe('Scene 补丁验证器', () => {
         {
           baseRevision: current.revision,
           nextRevision: next.revision,
-          operations: [{ kind: 'replaceScene', snapshot: invalidReplacement }],
+          patches: [{ kind: 'replaceScene', snapshot: invalidReplacement }],
         },
         invalidReplacement,
       ),
@@ -190,7 +190,7 @@ describe('Scene 补丁验证器', () => {
         Object.freeze({
           baseRevision: current.revision,
           nextRevision: configOnly.revision,
-          operations: Object.freeze([]),
+          patches: Object.freeze([]),
         }),
         configOnly,
       ),
@@ -228,7 +228,7 @@ describe('Scene 补丁验证器', () => {
         {
           baseRevision: current.revision,
           nextRevision: populated.revision,
-          operations: [{ kind: 'setResources', resources }],
+          patches: [{ kind: 'setResources', resources }],
         },
         populated,
       ),
@@ -246,7 +246,7 @@ describe('Scene 补丁验证器', () => {
         {
           baseRevision: populated.revision,
           nextRevision: cleared.revision,
-          operations: [{ kind: 'setResources', resources: empty }],
+          patches: [{ kind: 'setResources', resources: empty }],
         },
         cleared,
       ),
@@ -265,7 +265,7 @@ describe('Scene 补丁验证器', () => {
     );
   });
 
-  it('拒绝 revision gap、未知 operation 与非独占 replace', () => {
+  it('拒绝 revision gap、未知 patch 与非独占 replace', () => {
     const { current, next, patch } = createIncrementalPair();
 
     expect(() => assertScenePatch(current, { ...patch, nextRevision: next.revision + 1 }, next)).toThrowError(
@@ -273,7 +273,7 @@ describe('Scene 补丁验证器', () => {
     );
 
     expect(() =>
-      assertScenePatch(current, { ...patch, operations: [{ kind: 'unknown' }] } as unknown as ScenePatch, next),
+      assertScenePatch(current, { ...patch, patches: [{ kind: 'unknown' }] } as unknown as ScenePatch, next),
     ).toThrowError(expect.objectContaining({ code: RetikzRenderErrorCode.RuntimeScenePatchInvalid }));
 
     expect(() =>
@@ -281,7 +281,7 @@ describe('Scene 补丁验证器', () => {
         current,
         {
           ...patch,
-          operations: [
+          patches: [
             { kind: 'replaceScene', snapshot: next },
             { kind: 'setLayout', layout: next.scene.layout },
           ],
@@ -291,7 +291,7 @@ describe('Scene 补丁验证器', () => {
     ).toThrowError(expect.objectContaining({ code: RetikzRenderErrorCode.RuntimeScenePatchInvalid }));
   });
 
-  it('拒绝 operation 固定顺序错误与 Patch/next coherence 漏项', () => {
+  it('拒绝 patch 固定顺序错误与 Patch/next coherence 漏项', () => {
     const { current, next, patch } = createIncrementalPair();
 
     expect(() =>
@@ -300,7 +300,7 @@ describe('Scene 补丁验证器', () => {
         {
           baseRevision: current.revision,
           nextRevision: next.revision,
-          operations: [
+          patches: [
             { kind: 'setLayout', layout: next.scene.layout },
             { kind: 'setResources', resources: next.scene.resources },
           ],
@@ -329,7 +329,7 @@ describe('Scene 补丁验证器', () => {
     const insertPatch: ScenePatch = {
       baseRevision: initial.revision,
       nextRevision: inserted.revision,
-      operations: [
+      patches: [
         {
           kind: 'insert',
           parent: inserted.root,
@@ -355,7 +355,7 @@ describe('Scene 补丁验证器', () => {
     const movePatch: ScenePatch = {
       baseRevision: inserted.revision,
       nextRevision: moved.revision,
-      operations: [
+      patches: [
         {
           kind: 'move',
           identity: insertedIdentity,
@@ -371,7 +371,7 @@ describe('Scene 补丁验证器', () => {
     const removePatch: ScenePatch = {
       baseRevision: moved.revision,
       nextRevision: removed.revision,
-      operations: [{ kind: 'remove', identity: moved.topology[1].identity }],
+      patches: [{ kind: 'remove', identity: moved.topology[1].identity }],
     };
 
     expect(() => assertScenePatch(moved, removePatch, removed)).not.toThrow();
@@ -430,7 +430,7 @@ describe('Scene 补丁验证器', () => {
         {
           baseRevision: valid.revision,
           nextRevision: next.revision,
-          operations: [{ kind: 'setResources', resources: sparseResources }],
+          patches: [{ kind: 'setResources', resources: sparseResources }],
         },
         next,
       ),
@@ -481,7 +481,7 @@ describe('Scene 补丁验证器', () => {
     expect(() => assertSceneRuntimeSnapshot(decorated)).not.toThrow();
   });
 
-  it('以单次 identity index 重放多个独立 update operation', () => {
+  it('以单次 identity index 重放多个独立 update patch', () => {
     const current = createRectSnapshot(0, ['a', 'b', 'c']);
     const baseNext = createRectSnapshot(1, ['a', 'b', 'c']);
     const next = {
@@ -497,7 +497,7 @@ describe('Scene 补丁验证器', () => {
     const patch: ScenePatch = {
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: next.topology.map((node, index) => ({
+      patches: next.topology.map((node, index) => ({
         kind: 'update' as const,
         subtree: {
           root: node.identity,

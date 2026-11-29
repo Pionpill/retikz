@@ -117,7 +117,7 @@ export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => 
             : {
                 baseRevision: prior.revision,
                 nextRevision: revision,
-                operations: sameCompilation ? [] : [{ kind: 'replaceScene', snapshot: primary }],
+                patches: sameCompilation ? [] : [{ kind: 'replaceScene', snapshot: primary }],
               };
         // 本目标只为同一 compilation 构造空补丁：根、Scene 和拓扑沿用已提交帧，仅推进版本
         const reusesValidatedPrimary =

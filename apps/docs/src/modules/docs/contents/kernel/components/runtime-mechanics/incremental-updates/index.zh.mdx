@@ -48,7 +48,7 @@ Weave 节点的 current / pending 分别保存已提交和候选状态，包含�
 
 查询仅允许在已挂载、空闲的增量会话中进行；`expected` 默认为当前结果，传入旧结果或其它会话的结果会报错。路径按当前已发布结构解释，不进入 Composite 生成内容。Scope 存续期间标识稳定，插入兄弟元素可能改变查询路径；删除 Scope 或完整替换场景后，旧标识失效。失败事务成功回滚后，原标识仍可使用。
 
-生命周期由 `ReconcilerLifecyclePhase` 定义，包含挂载、更新和卸载；一批内容变化发生在更新阶段，其中 `WeaveOperationKind.Insert`、`Update` 和 `Remove` 分别表示插入、修改和删除。两个常量均可从 `@retikz/reconciler` 导入，内容操作的 payload 保持原有契约。
+生命周期由 `ReconcilerLifecyclePhase` 定义，包含挂载、更新和卸载；一批内容变化发生在更新阶段，其中 `WeaveElementPatchKind.Insert`、`Update` 和 `Remove` 分别表示插入、修改和删除。两个常量均可从 `@retikz/reconciler` 导入，内容操作的 payload 保持原有契约。
 
 通过 `SceneReconciler` 的 `trace` 选项可观察这些阶段：首次成功发布结果报告 `mount`，包括直接调用 `replace()` 建立会话；已有结果后的完整替换、非空批次和强制全量更新报告 `update`。编译工作量仍按 `element-compile` 或 `scene-compile` 计数，auto 策略的空批次与仅更新输出目标不报告编译记录。已挂载会话成功清理后报告一次 `unmount`，使用 `ReconcilerTraceUnit.Session`（`session`）和 `outcome: 'dispose'`，计数为 `visited: 1`、`reused: 0`、`changed: 1`。清理失败时不报告成功，重试成功后补报；重复清理和未挂载会话的清理不报告卸载记录。trace 回调异常记录为诊断，不影响已完成的发布或清理。
 

@@ -70,11 +70,11 @@ When `ctx.canPatch` is true, select either by `{parent, target}` (explicit scope
 return { patches: [{ kind: 'replace', parent: 'B', target: 'body', content: redNode }] };
 ```
 
-- **Delete, replace, move from:** `parent + target` selects a direct child; `target` alone selects a root child; `parent` alone selects that scope itself. You cannot select the output root itself. Replace supplies one child and preserves the slot key.
+- **Remove, replace, move from:** `parent + target` selects a direct child; `target` alone selects a root child; `parent` alone selects that scope itself. You cannot select the output root itself. Replace supplies one child and preserves the slot key.
 - **Insert, move to:** Use `{ parent: 'B' }` to append inside scope B, or `{}` to append at the output root. By contrast, `{ id: 'B', position: 'after' }` inserts a sibling after the element with drawing ID B. You can also identify the anchor by its sibling key (`target`). Both kinds of anchor require `before` or `after`. Insert takes an ordered array. For example, `{ kind: 'move', from: { parent: 'B' }, to: {} }` moves the whole cell to the end of the root.
 - Operations see the results of earlier operations in the batch. Default keys follow the current index; use explicit keys for stable identity across reordering. You cannot move a scope into itself or its descendants or address a nested author's internals. Any failure discards the batch.
 
-Only delete accepts an array of IDs or target keys. All addresses resolve before that deletion changes any indices; repeated matches are removed once.
+Only `remove` accepts an array of IDs or target keys. All addresses resolve before that deletion changes any indices; repeated matches are removed once.
 
 Unmentioned declarations still respond to name, layout and inherited context changes; empty patches do not suppress dependency checks. Authors computing absolute positions must declare displaced siblings. Return full children if the affected range is unknown.
 

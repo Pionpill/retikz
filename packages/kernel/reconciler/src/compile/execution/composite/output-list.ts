@@ -346,7 +346,7 @@ export const applyOutputPatches = (
           slot,
           patch.content.map(child => capture(child)),
         );
-    } else if (patch.kind === 'delete') {
+    } else if (patch.kind === 'remove') {
       const { id, parent, target } = patch;
       if (id === undefined && target === undefined) {
         remove(select({ parent }));

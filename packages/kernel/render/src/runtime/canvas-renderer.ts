@@ -531,22 +531,22 @@ const prepareDisplayListUpdate = (
   current: ReadonlyArray<CanvasDisplayItem> | undefined,
   patch: ScenePatch | undefined,
 ): Readonly<{ items: ReadonlyArray<CanvasDisplayItem>; dirty: CanvasBounds }> | undefined => {
-  if (current === undefined || patch === undefined || patch.operations.length === 0) return undefined;
-  if (!patch.operations.every(operation => operation.kind === 'update')) return undefined;
+  if (current === undefined || patch === undefined || patch.patches.length === 0) return undefined;
+  if (!patch.patches.every(outputPatch => outputPatch.kind === 'update')) return undefined;
 
   const byIdentity = createSceneIdentityMap(current.map((item, index) => [item.identity, index] as const));
   const candidate = [...current];
   let dirty: CanvasBounds | undefined;
 
-  for (const operation of patch.operations) {
-    const index = byIdentity.get(operation.subtree.root);
-    const bounds = primitiveBounds(operation.subtree.primitive);
+  for (const outputPatch of patch.patches) {
+    const index = byIdentity.get(outputPatch.subtree.root);
+    const bounds = primitiveBounds(outputPatch.subtree.primitive);
     if (index === undefined || bounds === undefined) return undefined;
 
     const previous = candidate[index];
     candidate[index] = Object.freeze({
-      identity: operation.subtree.root,
-      primitive: operation.subtree.primitive,
+      identity: outputPatch.subtree.root,
+      primitive: outputPatch.subtree.primitive,
       bounds,
     });
     dirty = unionBounds(dirty, unionBounds(previous.bounds, bounds));
@@ -1513,7 +1513,7 @@ export const createBuiltinCanvasRenderer = (
 
     try {
       const animationDiff = diffSceneAnimationDescriptors(currentSnapshot, snapshot);
-      const replaceScene = patch?.operations.some(operation => operation.kind === 'replaceScene') === true;
+      const replaceScene = patch?.patches.some(outputPatch => outputPatch.kind === 'replaceScene') === true;
       const reuseAnimation =
         currentAnimation !== undefined &&
         config.animation?.enabled !== false &&
@@ -1534,7 +1534,7 @@ export const createBuiltinCanvasRenderer = (
         host.height === targetSize.height;
       const hostStyle = readCanvasHostStyle(host);
       const reuseBitmap =
-        patch?.operations.length === 0 &&
+        patch?.patches.length === 0 &&
         currentBitmap !== undefined &&
         bitmapSizeStable &&
         currentSnapshot?.scene === snapshot.scene &&
