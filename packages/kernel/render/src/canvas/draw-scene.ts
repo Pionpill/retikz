@@ -1,3 +1,4 @@
+import { getPathArrowPlacement } from '@retikz/core';
 import type {
   BlendMode,
   IRDropShadow,
@@ -14,8 +15,6 @@ import type {
 import {
   resolveSceneResourceMap,
   countScenePrimitiveOccurrences,
-  startArrowPlacement,
-  endArrowPlacement,
   firstLineDy,
   parseHexColor,
   pathBounds,
@@ -669,7 +668,7 @@ const drawPrim = (
               const strokeWidth = p.strokeWidth ?? 1;
               const pathStroke = p.stroke;
               if (p.arrowStart) {
-                const placement = startArrowPlacement(p.commands);
+                const placement = getPathArrowPlacement(p.commands, 'start');
                 if (placement)
                   drawArrowMarker(
                     ctx,
@@ -685,7 +684,7 @@ const drawPrim = (
               }
 
               if (p.arrowEnd) {
-                const placement = endArrowPlacement(p.commands);
+                const placement = getPathArrowPlacement(p.commands, 'end');
                 if (placement)
                   drawArrowMarker(
                     ctx,

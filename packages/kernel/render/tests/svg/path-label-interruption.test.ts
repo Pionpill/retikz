@@ -68,12 +68,10 @@ describe('SVG 行程 Path 标签中断', () => {
     expect(svg).toMatch(/stroke-dashoffset="(?!3")[^"]+"/);
   });
 
-  it('将标记端保留在原始终端可绘制上，而不是关闭边缘片段', () => {
+  it('标签打断闭合边后在返回起点的片段截短线身并沿闭合边放置末端箭头', () => {
     const svg = render(closedPath({ arrow: { end: {} } }));
-
-    expect(svg).toContain('d="M 0 0 L 100 0 L 100 94.9"');
-    expect(svg).toContain('transform="translate(100 94.9) rotate(90)');
-    expect(svg).toContain('d="M 100 100 L 37.42 37.42"');
-    expect(svg).toContain('d="M 22.58 22.58 L 0 0"');
+    expect(svg).toContain('d="M 0 0 L 100 0 L 100 100 L 37.42 37.42"');
+    expect(svg).toContain('d="M 22.58 22.58 L 3.61 3.61"');
+    expect(svg).toContain('transform="translate(3.61 3.61) rotate(-135)');
   });
 });

@@ -46,7 +46,6 @@ export const calculateStrokeEndpointContact = (
   return {
     shrinkStart: shrinkOf('start', endpointSource.firstAutoBoundary),
     shrinkEnd: shrinkOf('end', endpointSource.lastAutoBoundary),
-    hasEndArrow: resolution.canon.arrow?.end !== undefined,
   };
 };
 

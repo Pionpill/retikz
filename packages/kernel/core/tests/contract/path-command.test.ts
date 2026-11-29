@@ -1,13 +1,15 @@
-import type { PathCommand } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
+import { calculateBoundsOfPrimitives } from '../../src/compile/scene/bounds-visual';
+import { getPathArrowPlacement } from '../../src/contract';
+import type { PathCommand } from '../../src/contract';
 import {
   commandArcStart,
   commandArcSweep,
   commandEndpoint,
   commandEndTangent,
   commandStartTangent,
-} from '../../src/shared/path-command';
+} from '../../src/contract/scene/path-command';
 
 describe('commandEndpoint', () => {
   it('返回类似线的命令的 `to` 点', () => {
@@ -191,4 +193,44 @@ describe('路径命令切线', () => {
       commandEndTangent({ kind: 'arc', center: [0, 0], radius: 10, startAngle: 45, endAngle: 45 }, null),
     ).toBeNull();
   });
+});
+
+it('闭合边只返回当前子路径的起点，零长度闭合沿用最近的非零入射方向', () => {
+  const commands: Array<PathCommand> = [
+    { kind: 'move', to: [0, 0] },
+    { kind: 'line', to: [10, 0] },
+    { kind: 'move', to: [20, 20] },
+    { kind: 'line', to: [40, 20] },
+    { kind: 'line', to: [20, 40] },
+    { kind: 'close' },
+  ];
+  expect(getPathArrowPlacement(commands, 'end')).toEqual({ vertex: [20, 20], angle: -Math.PI / 2 });
+  commands.splice(-1, 0, { kind: 'line', to: [20, 20] }, { kind: 'line', to: [20, 20] });
+  expect(getPathArrowPlacement(commands, 'end')).toEqual({ vertex: [20, 20], angle: -Math.PI / 2 });
+});
+
+it('视觉包围盒只包含沿闭合边放置的可见箭头', () => {
+  const bounds = calculateBoundsOfPrimitives(
+    [
+      {
+        type: 'path',
+        commands: [
+          { kind: 'move', to: [20, 20] },
+          { kind: 'line', to: [40, 20] },
+          { kind: 'line', to: [20, 40] },
+          { kind: 'close' },
+        ],
+        arrowEnd: {
+          shape: 'test',
+          baseSize: 10,
+          refX: 0,
+          markerWidth: 10,
+          markerHeight: 10,
+          marker: [{ type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: 'red' }],
+        },
+      },
+    ],
+    { paints: [], clips: [] },
+  );
+  expect(bounds).toEqual({ x: 15, y: 10, width: 10, height: 10 });
 });

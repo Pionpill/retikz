@@ -49,6 +49,29 @@ describe('drawScene 箭头 marker', () => {
     expect(context.calls.some(c => c.name === 'lineTo' && c.args[0] === 10 && c.args[1] === 5)).toBe(true);
   });
 
+  it('闭合边末端箭头平移到子路径起点并沿闭合边旋转', () => {
+    const context = createSpyCanvasContext();
+    const scene: Scene = {
+      layout: { x: 0, y: 0, width: 80, height: 80 },
+      primitives: [
+        {
+          type: 'path',
+          stroke: '#222',
+          arrowEnd: stealthSpec,
+          commands: [
+            { kind: 'move', to: [20, 20] },
+            { kind: 'line', to: [40, 20] },
+            { kind: 'line', to: [20, 40] },
+            { kind: 'close' },
+          ],
+        },
+      ],
+    };
+    drawScene(context as unknown as CanvasRenderingContext2D, scene);
+    expect(context.calls.find(call => call.name === 'translate')?.args).toEqual([20, 20]);
+    expect(context.calls.find(call => call.name === 'rotate')?.args[0]).toBeCloseTo(-Math.PI / 2);
+  });
+
   it('arrow-start-reverse：起点 marker 朝向反向（auto-start-reverse）', () => {
     const context = createSpyCanvasContext();
     const arrowScene: Scene = {

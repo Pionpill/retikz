@@ -9,6 +9,8 @@ Use `arrow.start` / `arrow.end` for endpoint arrows and `marks` for content alon
 
 React, Vanilla, and JSON IR share the same object structure. Declare only the endpoints you need. An empty endpoint object creates the default `stealth` arrow; an omitted endpoint creates nothing.
 
+When the last subpath ends with `cycle`, the end arrow points back to the start of that subpath along the closing edge. If the path has already returned to its start, the arrow keeps the last nonzero incoming direction.
+
 React and Vanilla also accept direction shorthands: `arrow="->"` equals `{ end: {} }`, `arrow="<-"` equals `{ start: {} }`, and `arrow="<->"` equals `{ start: {}, end: {} }`. Vanilla normalizes these into endpoint objects; JSON IR uses the object form. Use endpoint objects to configure shape, dimensions, or overlap.
 
 ```tsx
