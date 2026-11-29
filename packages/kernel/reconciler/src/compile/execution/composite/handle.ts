@@ -3,8 +3,9 @@ import type {
   CompositeCompileChild,
   CompositeCompileScopeProps,
   CompositeInputScope,
-  CompositeReplayWrapper,
   IRChild,
+  CompositeReplayWrapper,
+  CompositeOutputChild,
 } from '@retikz/core';
 import { createContractViolationError, guardProviderOutput } from '@retikz/core';
 
@@ -84,10 +85,11 @@ export const createCompositeScopeChild = (
   session: CompositeCompileState,
   owner: CompositeCompileOwner,
   props: CompositeCompileScopeProps,
-  children: ReadonlyArray<IRChild | CompositeCompileChild | CompositeBoundChild>,
+  children: ReadonlyArray<CompositeOutputChild>,
 ): CompositeCompileChild =>
   guardProviderOutput(owner.label, () => {
     for (const [index, child] of children.entries()) {
+      if (owner.keys?.has(child)) continue;
       const entry = session.outputChildren.get(child);
       if (entry === undefined) readCompositeChild(owner.label, child, `output child at index ${index}`);
       else if (entry.owner !== owner)

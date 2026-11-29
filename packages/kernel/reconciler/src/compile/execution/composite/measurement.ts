@@ -1,4 +1,4 @@
-import type { CanonicalTheme, CompositeCompileContext } from '@retikz/core';
+import type { CanonicalTheme, CompositeCompileContext, IRScopeProps } from '@retikz/core';
 import {
   CompileExpansionKind,
   LayoutChildProbeKind,
@@ -108,6 +108,7 @@ const createLayoutChild = (
   frame: SubtreeCompileRuntime,
   probeSequence: CompositeProbeSequence,
   theme: CanonicalTheme,
+  themes: ReadonlyArray<NonNullable<IRScopeProps['theme']>>,
 ): CompositeCompileContext['layoutChild'] => {
   const { runtime, owner, key, occurrence } = probeContext;
   return (nextChild, proposal) => {
@@ -146,6 +147,13 @@ const createLayoutChild = (
         probeInputs,
       );
       const { layoutResult, transaction } = probed;
+      transaction.declaration = {
+        child,
+        proposal: clonedProposal,
+        themes,
+        inputs: probeInputs,
+        index: probeOccurrence.expansionPath.at(-1)!.index,
+      };
 
       /** 重放环境变化时，根据新的继承配置、主题和变换重新生成事务 */
       transaction.materialize = ({
@@ -198,7 +206,8 @@ export const createCompositeMeasurementMethods = (
   frame: SubtreeCompileRuntime,
   probeSequence: CompositeProbeSequence,
   theme: CanonicalTheme,
+  themes: ReadonlyArray<NonNullable<IRScopeProps['theme']>> = [],
 ): Pick<CompositeCompileContext, 'measureChild' | 'layoutChild'> => ({
   measureChild: createMeasureChild(probeContext, frame, probeSequence, theme),
-  layoutChild: createLayoutChild(probeContext, frame, probeSequence, theme),
+  layoutChild: createLayoutChild(probeContext, frame, probeSequence, theme, themes),
 });

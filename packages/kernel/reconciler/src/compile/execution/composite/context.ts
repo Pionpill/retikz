@@ -1,9 +1,11 @@
 import type {
   CanonicalTheme,
   CompositeBoundChild,
+  CompositeCompileChild,
   CompositeCompileContext,
   CompositeRuntimeInputContext,
   IRChild,
+  IRScopeProps,
 } from '@retikz/core';
 import {
   captureCompositeInputScope,
@@ -29,6 +31,7 @@ export const createCompositeCallbackContext = (
   compositeIrPath: PropertyPath,
   probeContext: CompositeProbeContext,
   evaluation: CompositeCompileContext['evaluation'],
+  canPatch = false,
 ) => {
   const { runtime, owner } = probeContext;
   const sourceInputs = frame.context.compositeInput ?? { source: child, bindings: [] };
@@ -56,8 +59,17 @@ export const createCompositeCallbackContext = (
   /** 当前作者回调的探测序号，所有派生主题共用 */
   const probeSequence: CompositeProbeSequence = { index: 0 };
   /** 装配继承指定主题的作者能力视图 */
-  const createLayoutContext = (theme: CanonicalTheme): CompositeCompileContext => ({
+  const createLayoutContext = (
+    theme: CanonicalTheme,
+    themes: ReadonlyArray<NonNullable<IRScopeProps['theme']>> = [],
+  ): CompositeCompileContext => ({
     ...runtimeInputContext,
+    canPatch,
+    keyed: (key, output) => {
+      const handle = Object.freeze({}) as CompositeCompileChild;
+      (owner.keys ??= new WeakMap()).set(handle, { key, child: output });
+      return handle;
+    },
     theme,
     withTheme: override =>
       createLayoutContext(
@@ -67,11 +79,12 @@ export const createCompositeCallbackContext = (
           formatPropertyPath([...compositeIrPath, 'theme']),
           runtime.context.registries.themeRegistry,
         ),
+        [...themes, override],
       ),
     /** 复用入口已校验并冻结的提案，派生主题不改变布局约束 */
     proposal: frame.context.layout?.childProposal ?? naturalLayoutProposal,
     evaluation: { ...evaluation },
-    ...createCompositeMeasurementMethods(probeContext, frame, probeSequence, theme),
+    ...createCompositeMeasurementMethods(probeContext, frame, probeSequence, theme, themes),
     resolvePathTargets: (result, query) => {
       const entry = runtime.state.composite.layoutResults.get(result);
       if (entry === undefined || entry.owner !== owner)

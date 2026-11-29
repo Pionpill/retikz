@@ -97,6 +97,10 @@ Reconciler 按以下能力依赖顺序推进；各阶段共同构成本版本目
 
 Composite 与布局试算进入同一 Reconciler 执行链路，Core 与领域包提供 Definition 和原子阶段；Weave 保存可安全复用的实际产物，不另建简化编译模型：[080](./080-unified-reconciler-compilation.md)。
 
+Composite 以稳定 key 关联前后输出，允许作者只返回已知变化的子项：[091](./091-composite-keyed-output-changes.md)。
+
+- [ ] 增量更新产物生成策略优化：当前 Composite 按顺序遍历输出页（pages），复用未失效页的编译产物。后续对比按稳定槽位精确更新及其他方案，分别评估局部改动和拓扑变化时的依赖处理与最终组装成本。
+
 Composite 可自行管理 pipeline 状态，Kernel 保留实例提交和现有局部输出语义：[089](./089-incremental-composite-contract.md)。
 
 第二阶段对接 Core 时建立 Scope 定位能力：增量模式下所有 Scope 均具备同一 Weave 树 内唯一的 id，未提供时自动分配，并在对应 Scope 生命周期内保持稳定；WeaveRoot 维护 Scope id 注册表，root 提供同等定位入口。自动 id 属于 Weave 运行时信息，不回写用户 IR，不额外触发包络计算，也不受子元素局部命名空间影响。为后续水合与 API 更新保留“所属 Scope id + 直接 children 索引”的元素定位关联；索引只对对应结构版本有效，新旧 Scope 的匹配及结构变化后的地址有效性须在接入时明确。上层可直接定位并更新 Scope，由 Weave 传播上下文，无需上层逐元素提交修改；水合交互与 Plot 实际接入仍按各自后续范围推进。

@@ -1,5 +1,5 @@
 import { selectCompositeInputScope } from '@retikz/core';
-import { compareProperties } from '@retikz/foundation';
+import { compareProperties, jsonStructuralEquals } from '@retikz/foundation';
 
 import { createExecutionInvariantError, prepareScopeExecution } from '../../compile';
 import type { CompileElementExecutor, CompileOwnerKey } from '../../compile';
@@ -15,6 +15,7 @@ export const prepareScheduledScope = (
   { transaction, paths, runtime }: Pick<WeaveExecutionContext, 'transaction' | 'paths' | 'runtime'>,
   ownerOf: (entry: WeaveScopeEntry) => CompileOwnerKey | undefined,
   canReuse: (entry: WeaveEntry) => boolean,
+  isolatedEdit: boolean,
   contextMatches: (entry: WeaveEntry, finalParent: boolean, inheritance: boolean) => boolean,
 ): boolean => {
   const { frame, executor } = execution;
@@ -41,6 +42,23 @@ export const prepareScheduledScope = (
     scopeFrame.context,
     canReuse(entry) ? transaction.readState(entry) : undefined,
   );
+  const previous = entry.current;
+  const snapshot = previous?.publishedChildren;
+  let selected: typeof snapshot;
+  if (
+    isolatedEdit &&
+    snapshot &&
+    snapshot.entries === transaction.readState(entry).children &&
+    !previous.referenceReads.length &&
+    canReuse(entry) &&
+    contextMatches(entry, false, false) &&
+    compareProperties(previous.resolve?.value.inheritance, canon.inheritance, { depth: 2 })
+  ) {
+    const { clip: oldClip, ...oldProps } = previous.origin.own;
+    const { clip, ...props } = own;
+    // ⚡子贡献写入时会使快照失效；只改裁剪无需再逐项比较或复制 children
+    if (clip !== oldClip && jsonStructuralEquals(oldProps, props)) selected = snapshot;
+  }
   const scopeReads: Array<WeaveReferenceRead> = [];
   execution.scopeReads = scopeReads;
   execution.scope = execution.runtime.state.execution.namespaceStack.observeReferences(
@@ -57,7 +75,25 @@ export const prepareScheduledScope = (
         { ...own, children: [] },
         index,
         scopeFrame,
-        { semanticOwner: owner, resolvedScope: canon },
+        {
+          semanticOwner: owner,
+          resolvedScope: canon,
+          selectChildren:
+            selected &&
+            (preparation => {
+              if (
+                scopeReads.length ||
+                !compareProperties(
+                  previous?.compile?.context.preparation.preliminaryTransforms,
+                  preparation.preliminaryTransforms,
+                  { depth: 2 },
+                )
+              )
+                return;
+              execution.retainedChildren = true;
+              return selected.state;
+            }),
+        },
       ),
   );
   execution.scopeDiagnostics = runtime.state.workspace.diagnosticCollector.warnings.slice(warningCount);
@@ -106,22 +142,43 @@ export const publishScheduledScope = (
   outputOf: (entry: WeaveEntry) => WeaveAssembledOutput,
 ): void => {
   const steps = execution.scope!;
-  // 包络已完成；此后只替换输出收集，不改变其布局事实
-  steps.childFrame.state.primitives.length = 0;
-  steps.childFrame.state.bounds.length = 0;
-  steps.childFrame.state.allocations.length = 0;
-  steps.childFrame.state.alignmentGuides.length = 0;
-  for (const child of transaction.readState(entry).children) {
-    const childState = outputOf(child);
-    steps.childFrame.state.primitives.push(...childState.primitives);
-    steps.childFrame.state.bounds.push(...childState.bounds);
-    steps.childFrame.state.allocations.push(...childState.allocations);
-    steps.childFrame.state.alignmentGuides.push(...childState.alignmentGuides);
-    for (const primitive of childState.primitives) {
-      if (primitive.type === 'path-placeholder') continue;
-      const zIndex = rootExecutor.output.zIndexMap.get(primitive);
-      if (zIndex !== undefined) execution.executor.output.zIndexMap.set(primitive, zIndex);
+  const state = transaction.editState(entry);
+  if (!execution.retainedChildren) {
+    // 包络已完成；此后只替换输出收集，不改变其布局事实
+    steps.childFrame.state.primitives.length = 0;
+    steps.childFrame.state.bounds.length = 0;
+    steps.childFrame.state.allocations.length = 0;
+    steps.childFrame.state.alignmentGuides.length = 0;
+    for (const child of transaction.readState(entry).children) {
+      const childState = outputOf(child);
+      steps.childFrame.state.primitives.push(...childState.primitives);
+      steps.childFrame.state.bounds.push(...childState.bounds);
+      steps.childFrame.state.allocations.push(...childState.allocations);
+      steps.childFrame.state.alignmentGuides.push(...childState.alignmentGuides);
+      for (const primitive of childState.primitives) {
+        if (primitive.type === 'path-placeholder') continue;
+        const zIndex = rootExecutor.output.zIndexMap.get(primitive);
+        if (zIndex !== undefined) execution.executor.output.zIndexMap.set(primitive, zIndex);
+      }
     }
+    const closed =
+      state.origin.own.clip !== undefined &&
+      state.parent.type === 'root' &&
+      !runtime.state.execution.provenanceTracker &&
+      state.children.length > 0 &&
+      state.children.every(child => {
+        const leaf = child.type === 'node' ? transaction.readState(child) : undefined;
+        const contribution = leaf?.contribution;
+        return (
+          !!contribution &&
+          !leaf.referenceReads.length &&
+          !contribution.bindings.length &&
+          !contribution.resources.paints.length &&
+          !contribution.resources.clips.length &&
+          !contribution.diagnostics.length
+        );
+      });
+    state.publishedChildren = closed ? { entries: state.children, state: steps.childFrame.state } : undefined;
   }
   steps.paths();
   steps.dispose();
@@ -130,7 +187,6 @@ export const publishScheduledScope = (
   steps.publish();
   const outputDiagnostics = warnings.slice(warningCount);
   const result = execution.scopeResult!;
-  const state = transaction.editState(entry);
   state.resolve = result.resolve;
   state.compile = { ...result.compile, value: steps.compiled, outputDiagnostics };
   recordComputed(
