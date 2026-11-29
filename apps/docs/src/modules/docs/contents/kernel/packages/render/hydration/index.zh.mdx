@@ -107,6 +107,8 @@ handler 第二参 `context` 把「命中的那个语义元素」补齐成一个 
 | `animation` | 动画控制：`play` / `pause` / `restart` / `stop` / `seek`（缺省作用于命中元素，传 id 控别的元素） |
 | `scene`     | 视图当前的 Scene                                                                                 |
 
+路径按实际曲线和弧段的局部几何包围盒参与聚合，单独的移动命令不贡献边界。分组旋转时取该盒四角变换后的外包盒，因此结果可能略大于曲线本身。这个范围不参与指针命中判断。
+
 **回调触发动画**：给图元配 `trigger: 'manual'` 的动画（不自播、等命令），handler 内 `context.animation.restart()` 即可点一下重播：
 
 <ComponentPreview files="hydration-context" size="md" />

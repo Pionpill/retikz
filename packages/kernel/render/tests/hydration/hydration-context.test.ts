@@ -146,7 +146,7 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
     expect(geometry?.bbox.height).toBeCloseTo(40, 6);
   });
 
-  it('path 内旋转 ellipseArc 使用旋转后的保守投影 bbox', () => {
+  it('旋转椭圆弧的聚合边界只包含实际扫过的四分之一圈', () => {
     const scene: Scene = {
       layout: { x: -20, y: -20, width: 40, height: 40 },
       primitives: [
@@ -161,7 +161,7 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
               radiusY: 2,
               rotation: 90,
               startAngle: 0,
-              endAngle: 360,
+              endAngle: 90,
             },
           ],
         },
@@ -171,9 +171,9 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
     const geometry = geometryOf(scene, 'arc');
 
     expect(geometry?.bbox.x).toBeCloseTo(-2, 8);
-    expect(geometry?.bbox.y).toBeCloseTo(-10, 8);
-    expect(geometry?.bbox.width).toBeCloseTo(4, 8);
-    expect(geometry?.bbox.height).toBeCloseTo(20, 8);
+    expect(geometry?.bbox.y).toBeCloseTo(0, 8);
+    expect(geometry?.bbox.width).toBeCloseTo(2, 8);
+    expect(geometry?.bbox.height).toBeCloseTo(10, 8);
   });
 
   it('无匹配 id → undefined', () => {

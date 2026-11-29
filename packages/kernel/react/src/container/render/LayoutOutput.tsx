@@ -73,7 +73,7 @@ export const LayoutOutput: FC<LayoutOutputProps> = props => {
   const hostProps = { ...displaySize, className, style };
 
   return backend === 'canvas' ? (
-    <CanvasHost {...hostProps} canvasRef={canvasRef} scene={result.scene} />
+    <CanvasHost {...hostProps} canvasRef={canvasRef} />
   ) : (
     <SvgHost {...hostProps} svgRef={svgRef} />
   );

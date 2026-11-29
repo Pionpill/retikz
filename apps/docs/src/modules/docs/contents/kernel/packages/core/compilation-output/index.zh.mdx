@@ -45,6 +45,8 @@ Scene 不要求所有图元摊平成世界坐标。Scope 或 Node 可以保留 G
 
 纯色可以直接写在图元上。渐变、图案或图片由填充或描边按 ID 引用 `resources.paints` 中的定义；组的 `clipRef` 则指向 `resources.clips` 中的裁剪路径。资源 ID 用来关联同一份 Scene 中的引用和定义，不是业务标识。
 
+需要按 ID 查询资源时，调用 Core 的 `visitSceneContent(scene)`。它检查图元的资源引用，并返回包含全部绘制和裁剪定义的只读索引；未被图元引用的定义也可以查到。
+
 下图左侧是图元保存的引用，右侧是对应的资源定义。镜头轨道独立保存在根的 `animations` 中，它描述随时间变化的 `viewBox`，不是资源表的一项。
 
 <ComponentPreview
@@ -57,6 +59,8 @@ Scene 不要求所有图元摊平成世界坐标。Scope 或 Node 可以保留 G
 ## layout 与边界
 
 Scope 几何包络供连接与放置，Composite allocationBounds 供父布局，visualBounds 是静态图元树的保守视觉包络。最终 Scene.layout 则是编译输出边界经视口策略处理的结果。
+
+路径的几何边界取贝塞尔曲线实际达到的极值和圆弧或椭圆弧实际扫过的部分。孤立的移动命令不贡献几何边界。描边、箭头和阴影可能扩大图元的可见边界。自动视口采用这类可见边界时会更贴近曲线；普通路径还可以提供独立的布局点。
 
 没有显式 viewBox 时，Reconciler 汇总的布局贡献经 Core 边界计算，再加 padding 并舍入。默认 padding 为 10；完全没有边界时返回 [0, 0, 100, 100] 所表示的默认画布，而不是从未知几何推导尺寸。显式 viewBox 直接决定 layout，仍需满足取整后的有限坐标和正宽高要求。
 

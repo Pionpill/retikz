@@ -1,7 +1,8 @@
-import type { AxisAlignedBounds, BoundsRect, CurveSegmentSample } from '@retikz/math';
+import type { AxisAlignedBounds, BoundsRect } from '@retikz/math';
 
 import { createRound } from '../src/compile/scene';
 import type { MarkerPlacementContext } from '../src/compile/scene';
+import type { PathArrowPlacement } from '../src/contract';
 import type {
   CompiledArrowEnd,
   GroupPrimitive,
@@ -155,7 +156,7 @@ export type SceneMarkerWorkload = {
   /** 已编译标记 */
   spec: CompiledArrowEnd;
   /** 预置路径位置与切线，不计入曲线采样成本 */
-  sample: CurveSegmentSample;
+  sample: PathArrowPlacement;
   /** 已准备的宿主外观与取整能力 */
   context: MarkerPlacementContext;
   /** 预期放置变换和物化后的图元 */
@@ -251,7 +252,7 @@ export const createSceneMarkerWorkload = (count: number, fixedRotation: boolean)
       opacity: 0.5,
       marker: sourceChildren,
     },
-    sample: { point: [30.125, 40.375], tangent: [0, 1] },
+    sample: { vertex: [30.125, 40.375], angle: Math.PI / 2 },
     context: {
       strokeWidth: 2,
       scale: 1.5,

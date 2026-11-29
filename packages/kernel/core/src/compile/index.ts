@@ -30,6 +30,7 @@ export {
   DEFAULT_PRECISION,
   allocationPointsOf,
   calculateBoundsOfPrimitives,
+  calculatePathBounds,
   calculateLayoutFromBounds,
   canonicalizeBoundsRect,
   createRound,

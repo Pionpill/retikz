@@ -45,6 +45,8 @@ A local rectangle at x=0 inside a group translated by 20 has world x=20. Writing
 
 A primitive can carry a solid color directly. For a gradient, pattern or image, fill or stroke references a definition in `resources.paints` by ID. A group’s `clipRef` references a path in `resources.clips`. These IDs link uses to definitions within one Scene; they are not business identifiers.
 
+To look up resources by ID, call Core’s `visitSceneContent(scene)`. It checks primitive resource references and returns a read-only index of all declared paints and clips, including unused definitions.
+
 The diagram pairs primitive references on the left with definitions on the right. Camera tracks live separately in the root’s `animations` field: they describe a changing `viewBox`, not a resource in either table.
 
 <ComponentPreview
@@ -57,6 +59,8 @@ The diagram pairs primitive references on the left with definitions on the right
 ## Layout and the Different Bounds
 
 A Scope envelope serves connection and placement. Composite allocationBounds serves parent layout. VisualBounds conservatively encloses the static primitive tree. Scene.layout applies viewport policy to compilation output bounds.
+
+Path geometry bounds use the actual extrema of Bézier curves and only the swept portion of circular or elliptical arcs. An isolated move contributes no geometry. Strokes, arrowheads, and shadows can extend the primitive’s visible bounds. An automatic viewport based on these bounds fits curves more tightly; ordinary paths can also supply separate layout points.
 
 Without viewBox, collected layout contributions are processed by Core bounds helpers, expanded by padding and rounded. Padding defaults to 10. No bounds produces the default canvas x=0, y=0, width=100, height=100. An explicit viewBox directly determines layout and must retain finite coordinates and positive dimensions after rounding.
 
