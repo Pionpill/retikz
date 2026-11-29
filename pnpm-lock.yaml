@@ -687,6 +687,12 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 25.6.0
+      '@vitest/browser-playwright':
+        specifier: 'catalog:'
+        version: 5.0.0(playwright@1.62.0)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4))(vitest@5.0.0)
+      playwright:
+        specifier: 'catalog:'
+        version: 1.62.0
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
