@@ -1,6 +1,6 @@
 import type { AnyCompositeDefinition, IRChild } from '@retikz/core';
 import { createContractViolationError, projectPublishedReference } from '@retikz/core';
-import { createIdAllocator } from '@retikz/foundation';
+import { createIdAllocator, jsonStructuralEquals } from '@retikz/foundation';
 
 import {
   assembleCompileSubtree,
@@ -12,7 +12,7 @@ import {
   finalizeSceneCompilation,
   queuePathChild,
 } from '../../compile';
-import type { CompileNamespaceKey, CompileOwnerKey } from '../../compile';
+import type { CompositeMemoSlot, CompileNamespaceKey, CompileOwnerKey } from '../../compile';
 import { captureWeaveContribution, materializeWeaveContribution, materializeWeaveOutput } from '../contribution';
 import { executeWeaveCoordinate, executeWeaveNode, executeWeavePath } from '../element';
 import type { WeaveEntry, WeaveReferenceRead, WeaveRoot, WeaveScopeEntry } from '../shared';
@@ -39,6 +39,13 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
 ) => {
   const { source, runtime, recordComputed, writeContribution, root, transaction, paths, names } = executionContext;
   const { canReuse, retained, pending } = selection;
+  const isolatedScope =
+    pending.size === 1 &&
+    retained.size === 0 &&
+    !executionContext.indexesChanged &&
+    !runtime.state.execution.provenanceTracker
+      ? pending.keys().next().value
+      : undefined;
   const executions = new Map<WeaveEntry, WeaveElementExecution>();
   const namespaces = new Map<WeaveRoot | WeaveScopeEntry, CompileNamespaceKey>();
   const owners = new Map<WeaveScopeEntry, CompileOwnerKey>();
@@ -141,12 +148,53 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
     const current = compatible ? previous.stage : undefined;
     const next = createWeaveCompositeStage();
     candidate.stage = next;
-    execution.executor.output.compositeDispatcher = createCompositeElementDispatcher(current, next);
+    execution.executor.output.compositeDispatcher = createCompositeElementDispatcher(
+      current,
+      next,
+      state.parent.type === 'root' ? 'root' : 'nested',
+    );
     const reads: Array<WeaveReferenceRead> = [];
     execution.reads = reads;
     execution.retained = undefined;
     const namespace = execution.runtime.state.execution.namespaceStack;
-    const slot = {
+    const rootContext = () => {
+      const frame = execution.frame.context;
+      return [frame.transformChains, frame.inheritance, frame.layout, frame.pathPrefix, frame.skipGeometries === true];
+    };
+    const warningCount = runtime.state.workspace.diagnosticCollector.warnings.length;
+    execution.sharedOutput = undefined;
+    const slot: CompositeMemoSlot = {
+      reuseChildren: (tree, artifact) => {
+        const prior = previous?.contribution;
+        if (
+          !current?.closedContext ||
+          !prior ||
+          tree !== previous.declarations ||
+          state.parent.type !== 'root' ||
+          tracker ||
+          reads.length ||
+          previous.referenceReads.length ||
+          next.roots.size ||
+          next.pages.size ||
+          prior.diagnostics.length ||
+          runtime.state.workspace.diagnosticCollector.warnings.length !== warningCount ||
+          !jsonStructuralEquals(rootContext(), current.closedContext) ||
+          prior.bindings.some(binding => namespace.hasLocalName(binding.id))
+        )
+          return false;
+        // ⚡闭合页组成的根输出不再逐页登记；作者回调、memo 和本轮 artifact 仍独立提交
+        const publication =
+          artifact === undefined && prior.output.artifacts.length === 0
+            ? prior
+            : {
+                ...prior,
+                output: { ...prior.output, artifacts: artifact === undefined ? [] : [artifact] },
+              };
+        materializeWeaveContribution(execution.runtime, rootExecutor.output, publication);
+        candidate.stage = current;
+        execution.sharedOutput = publication;
+        return true;
+      },
       memo: candidate.memo,
       declarations: candidate.declarations,
       checkOutputOwner: (id: string) => {
@@ -173,6 +221,8 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
           }),
       ),
     );
+    if (slot.closedChildren && state.parent.type === 'root' && !tracker && !reads.length)
+      next.closedContext = rootContext();
     candidate.memo = slot.memo;
     candidate.declarations = slot.declarations;
   };
@@ -256,6 +306,11 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
           namespace.setPhase('registering');
         }
       }
+      if (execution.sharedOutput) {
+        writeContribution(entry, { ...execution.sharedOutput, bindings: execution.bindings }, execution.reads ?? []);
+        consume(entry);
+        return;
+      }
       if (entry.type === 'composite' && execution.reads !== undefined) {
         const reads = execution.reads;
         execution.runtime.state.execution.namespaceStack.observeReferences(
@@ -295,15 +350,16 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
       queue.require(prepareAddress(entry));
       const execution = executions.get(entry)!;
       const steps = execution.scope!;
-      for (const child of transaction.readState(entry).children) {
-        if (child.type === 'path') continue;
-        if (child.type === 'scope') requireProjection(child);
-        else ensure(child);
-        const includeLayouts = !steps.childFrame.context.skipGeometries;
-        if (executions.has(child))
-          append(steps.childFrame.state, executions.get(child)!, execution.executor.output, includeLayouts);
-        else appendWeaveOutput(steps.childFrame.state, layoutOf(child, includeLayouts), includeLayouts);
-      }
+      if (!execution.retainedChildren)
+        for (const child of transaction.readState(entry).children) {
+          if (child.type === 'path') continue;
+          if (child.type === 'scope') requireProjection(child);
+          else ensure(child);
+          const includeLayouts = !steps.childFrame.context.skipGeometries;
+          if (executions.has(child))
+            append(steps.childFrame.state, executions.get(child)!, execution.executor.output, includeLayouts);
+          else appendWeaveOutput(steps.childFrame.state, layoutOf(child, includeLayouts), includeLayouts);
+        }
       projectScheduledScope(entry, execution, transaction, canReuse);
       return;
     }
@@ -312,7 +368,17 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
     const { executor, frame } = execution;
     const state = transaction.readState(entry);
     if (entry.type === 'scope') {
-      if (prepareScheduledScope(entry, execution, executionContext, ownerOf, canReuse, contextMatches)) {
+      if (
+        prepareScheduledScope(
+          entry,
+          execution,
+          executionContext,
+          ownerOf,
+          canReuse,
+          entry === isolatedScope,
+          contextMatches,
+        )
+      ) {
         for (const child of transaction.readState(entry).children) notify(child);
       }
       return;

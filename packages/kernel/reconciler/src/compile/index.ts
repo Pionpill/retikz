@@ -29,6 +29,7 @@ export type {
   RetainedProbeOutput,
   TreeOutputState,
 } from './execution';
+export type { CompositeMemoSlot } from './execution/composite';
 export * from './provenance';
 export {
   NamespaceStack,

@@ -152,6 +152,9 @@ export class WeaveEditor {
         break;
       }
     }
+    const parent = changes.structure?.parent;
+    if (parent?.type === 'scope' && this.transaction.readState(parent).publishedChildren)
+      this.transaction.editState(parent).publishedChildren = undefined;
     return changes;
   }
 

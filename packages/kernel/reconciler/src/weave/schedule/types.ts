@@ -39,7 +39,11 @@ export type WeaveElementExecution = {
   bindingsReady?: boolean;
   /** 只确认准备读取的 Composite 旧结果，输出读取在输出边界核对 */
   retained?: WeaveContribution;
+  /** 已重新发布名称、资源与作者产物的闭合根贡献 */
+  sharedOutput?: WeaveContribution;
   scope?: ScopeExecutionSteps;
+  /** 仅裁剪变化，子状态已在准备边界核验 */
+  retainedChildren?: boolean;
   /** 包络已就绪但尚未与最终输出一起提交的 Scope 结果 */
   scopeResult?: ReturnType<typeof executeWeaveScope>;
   /** 后代计算前的确定化与准备诊断 */

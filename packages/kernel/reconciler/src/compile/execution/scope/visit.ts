@@ -149,7 +149,8 @@ export const prepareScopeExecution = (
   // ⚡匿名普通分组不读取自身包络；只有命名、显式外框或自身锚点才需要它
   const needsEnvelope = needsScopeEnvelope(ir, preparation);
   const skipChildGeometries = frame.context.skipGeometries === true && !needsEnvelope;
-  const state: SubtreeCompileState = {
+  const retainedChildren = options.selectChildren?.(preparation);
+  const state: SubtreeCompileState = retainedChildren ?? {
     primitives: [],
     geometries: [],
     paths: [],
@@ -284,6 +285,7 @@ export const prepareScopeExecution = (
     for (const warning of bound.diagnostics) runtime.state.workspace.diagnosticCollector.collect(warning);
     const clipRef = emitScopeGroup(runtime, output, compiledScope, {
       scopePrimitives: state.primitives,
+      ordered: retainedChildren !== undefined,
       frame,
       ...(semanticOwner === undefined ? {} : { semanticOwner }),
     });
