@@ -8,6 +8,7 @@
  */
 import type { Scene, ScenePrimitive } from '@retikz/core';
 import { calculatePathBounds, allocationPointsOf } from '@retikz/core';
+import { readPropertyPath } from '@retikz/foundation';
 import type { PropertyPath, JsonObject } from '@retikz/foundation';
 import type { AffineMatrix, BoundsRect } from '@retikz/math';
 import { AFFINE_IDENTITY, applyAffine, multiplyAffine } from '@retikz/math';
@@ -308,7 +309,8 @@ const primitiveAtPath = (
 /** 按 topology 选定的 occurrence paths 读取首个 provenance */
 const metaAtPaths = (scene: Scene, paths: ReadonlyArray<PropertyPath>): JsonObject | undefined => {
   for (const path of paths) {
-    const meta = primitiveAtPath(scene, path)?.primitive.meta;
+    const primitive = readPropertyPath(scene, path) as ScenePrimitive | undefined;
+    const meta = primitive?.meta;
     if (meta !== undefined) return meta;
   }
 

@@ -23,12 +23,11 @@ import {
   createContextBuilder,
   createHydrationController,
   isCanvasAnimationIdVisible,
-  withCanvasAnimationEventHandlers,
 } from '../hydration';
-import { recoverHydrationSetupFailure } from '../hydration/internal';
+import { mergeCanvasAnimationEventHandlers, recoverHydrationSetupFailure } from '../hydration/internal';
 import type { SceneIdentity, ScenePatch, SceneRuntimeSnapshot } from '../scene';
 import { sceneIdentityEquals } from '../scene';
-import { computeDisplaySize, prepareRuntimeSceneContent } from '../shared';
+import { computeDisplaySize, prepareRuntimeSceneContent, readOccurrenceAnimationIndex } from '../shared';
 import type { InputRenderRuntimeConfig } from './config';
 import { mergeRenderHandlers } from './handlers';
 import type { CanvasRenderer, CanvasRendererImmutableOptions } from './renderer';
@@ -808,41 +807,34 @@ const createCanvasHydration = (
   config: InputRenderRuntimeConfig,
   animation: CanvasAnimationState | undefined,
 ): HydrationController | undefined => {
-  const scene = prepareCanvasScene(snapshot);
+  const scene = snapshot.scene;
+  const tracksByPrimitive = readOccurrenceAnimationIndex(scene);
+  const userHandlers = mergeRenderHandlers(config);
+  if (tracksByPrimitive.size === 0 && Object.keys(userHandlers).length === 0) return undefined;
+
   const topologyByPath = new Map(snapshot.topology.map(node => [encodePropertyPath(node.primitivePath), node]));
   const publicIdByOwner = createSemanticOwnerPublicIdMap(snapshot.topology);
-  const primitivePathsByPublicId = createPublicIdPrimitivePathMap(snapshot.topology, publicIdByOwner);
-
-  /** 给内部 trigger collector 注入与 hydration target 相同的 semantic-owner public id 口径 */
-  const stampAnimationOwners = (primitive: ScenePrimitive, path: PropertyPath): ScenePrimitive => {
-    const topology = topologyByPath.get(encodePropertyPath(path));
-    if (topology === undefined)
-      throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'Canvas hydration topology is incomplete');
-
-    const publicId = topology.publicId ?? publicIdByOwner.get(topology.semanticOwner);
-
-    return {
-      ...primitive,
-      ...(publicId === undefined ? {} : { id: publicId }),
-      ...(primitive.type === 'group'
-        ? {
-            children: primitive.children.map((child, index) =>
-              stampAnimationOwners(child, [...path, 'children', index]),
-            ),
-          }
-        : {}),
-    };
-  };
-
-  const animationOwnerScene = prepareRuntimeSceneContent({
-    ...scene,
-    primitives: snapshot.scene.primitives.map((primitive, index) =>
-      stampAnimationOwners(primitive, ['primitives', index]),
-    ),
+  // ⚡复用 Scene 的轨道索引，不为事件收集复制图元或改写 id
+  const handlers = mergeCanvasAnimationEventHandlers(userHandlers, visit => {
+    if (tracksByPrimitive.size === 0) return;
+    for (const node of snapshot.topology) {
+      const primitive = primitiveAtPath(snapshot, node.primitivePath);
+      if (primitive === undefined) continue;
+      const tracks = tracksByPrimitive.get(primitive);
+      if (tracks === undefined) continue;
+      let hostId = node.publicId ?? publicIdByOwner.get(node.semanticOwner) ?? primitive.id;
+      // 无有效 id 的子图元沿用最近的组宿主；资源中的局部 id 不覆盖使用处
+      for (let length = node.primitivePath.length - 2; hostId === undefined && length > 0; length -= 2) {
+        const path = node.primitivePath.slice(0, length);
+        const parent = topologyByPath.get(encodePropertyPath(path))!;
+        hostId = parent.publicId ?? publicIdByOwner.get(parent.semanticOwner) ?? primitiveAtPath(snapshot, path)?.id;
+      }
+      visit(hostId, tracks);
+    }
   });
-  const handlers = withCanvasAnimationEventHandlers(animationOwnerScene, mergeRenderHandlers(config));
   if (Object.keys(handlers).length === 0) return undefined;
 
+  const primitivePathsByPublicId = createPublicIdPrimitivePathMap(snapshot.topology, publicIdByOwner);
   const targets = new Map<string, HydrationTarget>();
 
   const stamp = (primitive: ScenePrimitive, path: PropertyPath): ScenePrimitive => {

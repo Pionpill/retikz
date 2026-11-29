@@ -1,4 +1,4 @@
-import type { Scene, SceneContentVisitContext, ScenePrimitive, SceneResource } from '@retikz/core';
+import type { IRAnimationTrack, Scene, SceneContentVisitContext, ScenePrimitive, SceneResource } from '@retikz/core';
 import { visitSceneContent } from '@retikz/core';
 
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
@@ -9,6 +9,8 @@ type PreparedSceneContent = {
   resourceMap: ReadonlyMap<string, SceneResource>;
   /** 含动画的图元使用处，共享资源按宿主分别保存 */
   animations: Array<{ primitive: ScenePrimitive; context: SceneContentVisitContext }>;
+  /** 按普通图元归集自身及所用资源的轨道，共享资源按使用处登记 */
+  tracksByPrimitive: Map<ScenePrimitive, Array<IRAnimationTrack>>;
 };
 
 /** 仅保存显式接收的 Runtime 快照或私有副本；普通可变 Scene 不进入此缓存 */
@@ -30,16 +32,37 @@ const readSceneResources = (
   }
 };
 
-/** 接收 Runtime 的不可变快照或私有稳定副本，校验完成后复用资源索引和动画使用处 */
-export const prepareRuntimeSceneContent = (scene: Scene): Scene => {
-  if (runtimeContentCache.has(scene)) return scene;
+/** ⚡仅对稳定 Scene 建索引，在资源遍历中同时记录动画使用处与所属图元 */
+const preparedSceneContent = (scene: Scene): PreparedSceneContent => {
+  const cached = runtimeContentCache.get(scene);
+  if (cached !== undefined) return cached;
   const animations: PreparedSceneContent['animations'] = [];
+  const tracksByPrimitive: PreparedSceneContent['tracksByPrimitive'] = new Map();
+  let owner: ScenePrimitive;
   const resourceMap = readSceneResources(scene, (primitive, context) => {
-    if (primitive.animations !== undefined) animations.push({ primitive, context });
+    // Core 先访问普通图元，再访问该图元使用的 marker / pattern 内容
+    if (!context.isResourceContent) owner = primitive;
+    if (primitive.animations === undefined) return;
+    animations.push({ primitive, context });
+    if (primitive.animations.length === 0) return;
+    const tracks = tracksByPrimitive.get(owner);
+    if (tracks === undefined) tracksByPrimitive.set(owner, [...primitive.animations]);
+    else tracks.push(...primitive.animations);
   });
-  runtimeContentCache.set(scene, { resourceMap, animations });
+  const content = { resourceMap, animations, tracksByPrimitive };
+  runtimeContentCache.set(scene, content);
+  return content;
+};
+
+/** 准备 Runtime 借用的稳定场景或私有副本 */
+export const prepareRuntimeSceneContent = (scene: Scene): Scene => {
+  preparedSceneContent(scene);
   return scene;
 };
+
+/** 同一稳定 Scene 跨提交复用图元动画索引 */
+export const readOccurrenceAnimationIndex = (scene: Scene): ReadonlyMap<ScenePrimitive, Array<IRAnimationTrack>> =>
+  preparedSceneContent(scene).tracksByPrimitive;
 
 /** 访问动画使用处，Runtime 内容复用已校验的归属，直接 Scene 保持实时读取 */
 export const visitSceneAnimations = (
