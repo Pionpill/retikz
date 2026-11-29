@@ -5,6 +5,5 @@
 export * from './color';
 export * from './display-size';
 export * from './gradient';
-export * from './scene-count';
+export * from './scene';
 export * from './text';
-export * from './scene-content';

@@ -14,38 +14,30 @@ type PreparedSceneContent = {
 /** 仅保存显式接收的 Runtime 快照或私有副本；普通可变 Scene 不进入此缓存 */
 const runtimeContentCache = new WeakMap<Scene, PreparedSceneContent>();
 
-/** 从分类资源建立当前消费者使用的查询索引 */
-const indexSceneResources = (scene: Scene): ReadonlyMap<string, SceneResource> => {
-  const resources = new Map<string, SceneResource>();
-  for (const resource of scene.resources?.paints ?? []) resources.set(resource.id, resource);
-  for (const resource of scene.resources?.clips ?? []) resources.set(resource.id, resource);
-  return resources;
-};
-
-/** 将内容检查错误归属到渲染器的拓扑错误边界 */
-const throwSceneContentError = (cause: unknown): never => {
-  throw new RetikzRenderError(
-    RetikzRenderErrorCode.SceneTopologyInvalid,
-    `Invalid Scene resource content: ${cause instanceof Error ? cause.message : String(cause)}`,
-    { cause },
-  );
+/** 取得 Core 遍历时建立的资源索引，将内容错误归属到渲染器 */
+const readSceneResources = (
+  scene: Scene,
+  visit?: (primitive: ScenePrimitive, context: SceneContentVisitContext) => void,
+): ReadonlyMap<string, SceneResource> => {
+  try {
+    return visitSceneContent(scene, visit);
+  } catch (cause) {
+    throw new RetikzRenderError(
+      RetikzRenderErrorCode.SceneTopologyInvalid,
+      `Invalid Scene resource content: ${cause instanceof Error ? cause.message : String(cause)}`,
+      { cause },
+    );
+  }
 };
 
 /** 接收 Runtime 的不可变快照或私有稳定副本，校验完成后复用资源索引和动画使用处 */
 export const prepareRuntimeSceneContent = (scene: Scene): Scene => {
   if (runtimeContentCache.has(scene)) return scene;
   const animations: PreparedSceneContent['animations'] = [];
-  try {
-    visitSceneContent(scene, (primitive, context) => {
-      if (primitive.animations !== undefined) animations.push({ primitive, context });
-    });
-  } catch (cause) {
-    throwSceneContentError(cause);
-  }
-  runtimeContentCache.set(scene, {
-    resourceMap: indexSceneResources(scene),
-    animations,
+  const resourceMap = readSceneResources(scene, (primitive, context) => {
+    if (primitive.animations !== undefined) animations.push({ primitive, context });
   });
+  runtimeContentCache.set(scene, { resourceMap, animations });
   return scene;
 };
 
@@ -66,17 +58,21 @@ export const visitSceneAnimations = (
 
 /** 取得当前场景的有效资源索引，普通可变输入每次重新检查 */
 export const resolveSceneResourceMap = (scene: Scene): ReadonlyMap<string, SceneResource> => {
-  const content = runtimeContentCache.get(scene);
-  if (content !== undefined) return content.resourceMap;
-  assertSceneContent(scene);
-  return indexSceneResources(scene);
+  return runtimeContentCache.get(scene)?.resourceMap ?? readSceneResources(scene);
 };
 
-/** 在渲染器发布任何输出前检查 Scene 的资源引用闭包 */
-const assertSceneContent = (scene: Scene): void => {
-  try {
-    visitSceneContent(scene);
-  } catch (cause) {
-    throwSceneContentError(cause);
-  }
+/** 递归统计 Scene primitive occurrence，Group 本身与每个 child 都计一次 */
+export const countScenePrimitiveOccurrences = (primitives: ReadonlyArray<ScenePrimitive>): number => {
+  let count = 0;
+
+  const visit = (primitive: ScenePrimitive): void => {
+    count += 1;
+    if (primitive.type === 'group') {
+      for (const child of primitive.children) visit(child);
+    }
+  };
+
+  for (const primitive of primitives) visit(primitive);
+
+  return count;
 };
