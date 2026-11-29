@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { GroupPrimitive, Scene, SceneContentVisitContext } from '../../src';
+import type { GroupPrimitive, Scene, SceneResources, SceneContentVisitContext } from '../../src';
 import { RetikzCoreError, RetikzCoreErrorCode, visitSceneContent } from '../../src';
 
 describe('Scene 内容遍历契约', () => {
@@ -36,6 +36,16 @@ describe('Scene 内容遍历契约', () => {
       { hostId: 'B', isResourceContent: true, scenePath: 'primitives[1].fill.resource(tile).motif[0]' },
     ]);
     expect(motif.id).toBe('local');
+  });
+
+  it('资源索引可按 ID 查到未被图元引用的绘制与裁剪定义', () => {
+    const resources: SceneResources = {
+      paints: [{ kind: 'paint', id: 'image', spec: { kind: 'image', href: 'tile.png' } }],
+      clips: [{ kind: 'clip', id: 'window', path: { commands: [], fillRule: 'nonzero' } }],
+    };
+    const index = visitSceneContent({ primitives: [], resources });
+    expect(index.get('image')).toBe(resources.paints[0]);
+    expect(index.get('window')).toBe(resources.clips[0]);
   });
 
   it('拒绝重复资源 ID 而不采用静默覆盖', () => {

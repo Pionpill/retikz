@@ -11,11 +11,13 @@ export type SceneContentVisitContext = Readonly<{
   scenePath: string;
 }>;
 
-/** 遍历完整场景及其使用的资源内容，同时检查引用闭包和活动路径循环 */
+/** 遍历完整场景及其使用的资源内容，同时检查引用闭包和活动路径循环
+ * @returns 当前 Scene 声明的全部绘制与裁剪资源，以资源 ID 索引
+ */
 export const visitSceneContent = (
   scene: Pick<Scene, 'primitives' | 'resources'>,
   visit?: (primitive: ScenePrimitive, context: SceneContentVisitContext) => void,
-): void => {
+): ReadonlyMap<string, SceneResource> => {
   /** 本次遍历的资源索引 Map，键为资源 id，值为资源对象 */
   const resourceMap = new Map<string, SceneResource>();
   /** 当前递归链上的对象 Set，进入时加入、退出时移除，用于检测循环引用 */
@@ -107,4 +109,5 @@ export const visitSceneContent = (
   scene.primitives.forEach((primitive, index) =>
     visitPrimitive(primitive, { hostId: undefined, isResourceContent: false, scenePath: `primitives[${index}]` }),
   );
+  return resourceMap;
 };

@@ -45,6 +45,8 @@ A local rectangle at x=0 inside a group translated by 20 has world x=20. Writing
 
 A primitive can carry a solid color directly. For a gradient, pattern or image, fill or stroke references a definition in `resources.paints` by ID. A group’s `clipRef` references a path in `resources.clips`. These IDs link uses to definitions within one Scene; they are not business identifiers.
 
+To look up resources by ID, call Core’s `visitSceneContent(scene)`. It checks primitive resource references and returns a read-only index of all declared paints and clips, including unused definitions.
+
 The diagram pairs primitive references on the left with definitions on the right. Camera tracks live separately in the root’s `animations` field: they describe a changing `viewBox`, not a resource in either table.
 
 <ComponentPreview
