@@ -12,6 +12,7 @@ import type {
 import {
   bindScopeOutputAnimations,
   createDuplicateWarning,
+  visitDuplicateSiblingKeys,
   createTreePositionContext,
   importSceneResources,
   NamespaceStack,
@@ -271,7 +272,20 @@ export const createWeaveOutputFlow = ({
       },
     });
     const collectDeclarations = (container: WeaveRoot | WeaveScopeEntry) => {
-      for (const entry of transaction.readState(container).children) {
+      const children = transaction.readState(container).children;
+      visitDuplicateSiblingKeys(
+        children,
+        entry => transaction.readState(entry).origin.own.key,
+        (key, index) => {
+          unique = false;
+          runtime.state.workspace.diagnosticCollector.collect({
+            code: BuiltinCompileWarningCode.DuplicateSiblingKey,
+            message: 'duplicate sibling key: ' + key,
+            path: paths.get(children[index])!,
+          });
+        },
+      );
+      for (const entry of children) {
         if (entry.type === 'scope') {
           const own = transaction.readState(entry).origin.own;
           if (own.id !== undefined)

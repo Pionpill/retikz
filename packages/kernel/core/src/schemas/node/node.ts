@@ -5,7 +5,7 @@ import {
   NonBlankStringSchema,
   JsonObjectSchema,
 } from '@retikz/foundation';
-import { strictObject, union, preprocess, NEVER, boolean, literal, array, number } from 'zod';
+import { strictObject, union, preprocess, NEVER, boolean, literal, array, number, string } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { AnchorPositionSchema } from '../position/anchor';
@@ -134,6 +134,7 @@ export const NodeLayoutSchema = strictObject({
 
 /** 组合节点自身字段与共用样式，供最终节点校验复用 */
 const NodeBaseSchema = strictObject({
+  key: string().optional().describe('Sibling identity for reconciliation, defaulting to the string index.'),
   type: literal('node'),
   id: NonBlankStringSchema.optional().describe('Unique ID for referencing this node.'),
   aliasIds: array(NonBlankStringSchema)

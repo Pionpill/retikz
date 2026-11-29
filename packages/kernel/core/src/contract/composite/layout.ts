@@ -1,7 +1,16 @@
-import type { JsonValue, OpenString, PropertyPath, ValueOf } from '@retikz/foundation';
+import type { JsonValue, OpenString, PropertyPath, RequireExactlyOne, ValueOf } from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 
-import type { IRAnimationTrack, IRChild, IRClip, IRPosition, IRScopeProps, IRTarget, IRTransform } from '../../schemas';
+import type {
+  IRAnimationTrack,
+  IRChild,
+  IRClip,
+  IRComposite,
+  IRPosition,
+  IRScopeProps,
+  IRTarget,
+  IRTransform,
+} from '../../schemas';
 import type { CanonicalTheme } from '../../shared';
 import type { Transform } from '../scene';
 import type { CompositeBoundChild, CompositeRuntimeInputContext } from './input';
@@ -244,12 +253,50 @@ export type LayoutMeasurementProbe =
  * @template TMemo 组件在两次编译间保留的私有数据
  */
 export type CompositeEvaluationResult<TArtifact extends JsonValue = never, TMemo extends object = never> =
-  | CompositeCompileResult<TArtifact, TMemo>
+  | (Omit<CompositeCompileResult<TArtifact, TMemo>, 'children'> &
+      RequireExactlyOne<{
+        readonly children: CompositeCompileResult['children'];
+        patches: ReadonlyArray<CompositeOutputPatch>;
+      }>)
   | CompositeContributionResult;
+
+/** 作者可返回普通图元、嵌套组件或本次回调创建的句柄 */
+export type CompositeOutputChild = IRChild | CompositeBoundChild | CompositeCompileChild;
+
+/** id 在场景中取最后一个同名声明；否则 parent 为 Scope 的绘图 id，target 为同父 key，两种寻址不能混用 */
+type OutputSelection = Readonly<
+  | { id: string | ReadonlyArray<string>; parent?: never; target?: never }
+  | { id?: never; parent: string; target?: string | ReadonlyArray<string> }
+  | { id?: never; parent?: string; target: string | ReadonlyArray<string> }
+>;
+
+/** 插入或移动的落点：id 或同父 target 指定锚点，position 指定前后；无锚点时追加到 parent 指定的 Scope 或输出根 */
+type OutputPlacement = Readonly<
+  | { id: string; parent?: never; target?: never; position: 'before' | 'after' }
+  | ({ id?: never; parent?: string } & (
+      | { target?: never; position?: never }
+      | { target: string; position: 'before' | 'after' }
+    ))
+>;
+
+/** 在同一组件的候选输出上按顺序应用，全部成功才提交；replace 保留目标槽位的 key */
+export type CompositeOutputPatch =
+  | (Readonly<{ kind: 'insert'; content: ReadonlyArray<CompositeOutputChild> }> & OutputPlacement)
+  | (Readonly<{ kind: 'delete' }> & OutputSelection)
+  | (Readonly<{ kind: 'replace'; id?: string; target?: string; content: CompositeOutputChild }> & OutputSelection)
+  | Readonly<{
+      kind: 'move';
+      from: OutputSelection & Readonly<{ id?: string; target?: string }>;
+      to: OutputPlacement;
+    }>;
 
 /** 复合组件可见的受限编译上下文 */
 export type CompositeCompileContext = CompositeRuntimeInputContext &
   Readonly<{
+    /** 本轮允许相对已提交输出返回 patches */
+    canPatch: boolean;
+    /** 指定同父字符串 key；省略标记时使用 String(index)，同父重复时告警并按最后声明定位 */
+    keyed: (key: string, child: IRComposite | CompositeBoundChild | CompositeCompileChild) => CompositeCompileChild;
     /** 当前复合组件位置完整、只读的有效主题 */
     theme: CanonicalTheme;
     /** 当前求值需要完整布局或指定轴的布局尺寸贡献 */
@@ -300,7 +347,7 @@ export type CompositeCompileContext = CompositeRuntimeInputContext &
      */
     createScope: (
       props: CompositeCompileScopeProps,
-      children: ReadonlyArray<IRChild | CompositeCompileChild | CompositeBoundChild>,
+      children: ReadonlyArray<CompositeOutputChild>,
     ) => CompositeCompileChild;
   }>;
 
@@ -311,7 +358,7 @@ export type CompositeCompileContext = CompositeRuntimeInputContext &
  */
 export type CompositeCompileResult<TArtifact extends JsonValue = never, TMemo extends object = never> = Readonly<{
   /** 普通 IR、绑定子项或当前回调创建的运行时输出 */
-  children: ReadonlyArray<IRChild | CompositeCompileChild | CompositeBoundChild>;
+  children: ReadonlyArray<CompositeOutputChild>;
   /** 供同一作者实例下一轮使用的私有状态；不可原地修改已提交状态或保存回调句柄 */
   memo?: TMemo;
   /** 组件对父布局声明的布局占用；省略时合并最终子项 */
