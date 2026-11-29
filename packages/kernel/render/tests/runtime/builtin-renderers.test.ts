@@ -14,7 +14,7 @@ import type { HydrationAnimationControls, HydrationContext } from '../../src/hyd
 import type { RenderMode, InputRenderRuntimeConfig } from '../../src/runtime';
 import { builtinRendererFactory, createRenderTarget } from '../../src/runtime';
 import { getRendererExecutor } from '../../src/runtime/renderer';
-import type { ScenePatch, ScenePatchOperation, SceneRuntimeSnapshot } from '../../src/scene';
+import type { ScenePatch, SceneOutputPatch, SceneRuntimeSnapshot } from '../../src/scene';
 import { createSceneIdentity } from '../../src/scene';
 import { compileTestSnapshot } from '../helpers/compilation';
 
@@ -196,15 +196,15 @@ const createCorePair = (currentSource: IRScene, nextSource: IRScene) => {
     return { scene: compiled.result.scene, revision, ...resolveSceneTopology(compiled.provenance!, revision) };
   });
   // Renderer 的 entity patch 测试显式构造固定拓扑更新，不依赖编译器 diff 策略
-  const operations: Array<ScenePatchOperation> = [];
+  const patches: Array<SceneOutputPatch> = [];
   if (JSON.stringify(current.topology) !== JSON.stringify(next.topology)) {
-    operations.push({ kind: 'replaceScene', snapshot: next });
+    patches.push({ kind: 'replaceScene', snapshot: next });
   } else {
     for (const [index, primitive] of next.scene.primitives.entries()) {
       if (JSON.stringify(primitive) === JSON.stringify(current.scene.primitives[index])) continue;
       const nodes = next.topology.filter(node => node.primitivePath[1] === index);
       const root = nodes.find(node => node.primitivePath.length === 2)!;
-      operations.push({
+      patches.push({
         kind: 'update',
         subtree: {
           root: root.identity,
@@ -218,13 +218,13 @@ const createCorePair = (currentSource: IRScene, nextSource: IRScene) => {
       });
     }
     if (JSON.stringify(current.scene.layout) !== JSON.stringify(next.scene.layout))
-      operations.push({ kind: 'setLayout', layout: next.scene.layout });
+      patches.push({ kind: 'setLayout', layout: next.scene.layout });
     if (JSON.stringify(current.scene.resources) !== JSON.stringify(next.scene.resources))
-      operations.push({ kind: 'setResources', resources: next.scene.resources });
+      patches.push({ kind: 'setResources', resources: next.scene.resources });
     if (JSON.stringify(current.scene.animations) !== JSON.stringify(next.scene.animations))
-      operations.push({ kind: 'setAnimations', animations: next.scene.animations });
+      patches.push({ kind: 'setAnimations', animations: next.scene.animations });
   }
-  const patch: ScenePatch = { baseRevision: current.revision, nextRevision: next.revision, operations };
+  const patch: ScenePatch = { baseRevision: current.revision, nextRevision: next.revision, patches };
   return { current, next, patch };
 };
 
@@ -360,7 +360,7 @@ it('共享 Pattern 文本在 session 提交与回滚时对所有宿主原子生�
     {
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: [{ kind: 'setResources', resources: next.scene.resources }],
+      patches: [{ kind: 'setResources', resources: next.scene.resources }],
     },
     next,
     {},
@@ -1526,7 +1526,7 @@ describe('内置保留渲染器', () => {
     const patch: ScenePatch = {
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: [],
+      patches: [],
     };
     let frameSequence = 0;
     const controlsRef: { current?: Readonly<{ dispose: () => void }> } = {};
@@ -2013,7 +2013,7 @@ describe('内置保留渲染器', () => {
     const patch: ScenePatch = {
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: [],
+      patches: [],
     };
     let frameSequence = 0;
     let rejectPause = false;
@@ -2144,7 +2144,7 @@ describe('内置保留渲染器', () => {
     const patch: ScenePatch = {
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: [],
+      patches: [],
     };
     let frameSequence = 0;
     const visibilityFrameRef: { current?: number } = {};
@@ -2362,7 +2362,7 @@ describe('内置保留渲染器', () => {
       {
         baseRevision: current.revision,
         nextRevision: next.revision,
-        operations: [{ kind: 'setAnimations', animations: next.scene.animations }],
+        patches: [{ kind: 'setAnimations', animations: next.scene.animations }],
       },
       next,
       config,
@@ -3106,7 +3106,7 @@ describe('内置保留渲染器', () => {
       const stablePatch: ScenePatch = {
         baseRevision: current.revision,
         nextRevision: stableSnapshot.revision,
-        operations: [],
+        patches: [],
       };
       const preparedStable = executor.prepare(stablePatch, stableSnapshot, {});
       preparedStable.commit();
@@ -3117,7 +3117,7 @@ describe('内置保留渲染器', () => {
       const update: ScenePatch = {
         baseRevision: stableSnapshot.revision,
         nextRevision: changed.revision,
-        operations: [
+        patches: [
           {
             kind: 'update',
             subtree: {
@@ -3149,7 +3149,7 @@ describe('内置保留渲染器', () => {
       const remove: ScenePatch = {
         baseRevision: changed.revision,
         nextRevision: removed.revision,
-        operations: [{ kind: 'remove', identity: identities[1] }],
+        patches: [{ kind: 'remove', identity: identities[1] }],
       };
       const preparedRemove = executor.prepare(remove, removed, {});
       preparedRemove.commit();
@@ -3161,7 +3161,7 @@ describe('内置保留渲染器', () => {
       const replace: ScenePatch = {
         baseRevision: removed.revision,
         nextRevision: replaced.revision,
-        operations: [{ kind: 'replaceScene', snapshot: replaced }],
+        patches: [{ kind: 'replaceScene', snapshot: replaced }],
       };
       const preparedReplace = executor.prepare(replace, replaced, {});
       preparedReplace.commit();
@@ -3257,7 +3257,7 @@ describe('内置保留渲染器', () => {
         {
           baseRevision: current.revision,
           nextRevision: next.revision,
-          operations: [
+          patches: [
             {
               kind: 'update',
               subtree: {
@@ -3319,7 +3319,7 @@ describe('内置保留渲染器', () => {
       expect(animate).toHaveBeenCalledTimes(1);
 
       const prepared = executor.prepare(
-        { baseRevision: pair.current.revision, nextRevision: next.revision, operations: [] },
+        { baseRevision: pair.current.revision, nextRevision: next.revision, patches: [] },
         next,
         { animation: { enabled: false } },
       );
@@ -3374,7 +3374,7 @@ describe('内置保留渲染器', () => {
       target?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       rejectPause = true;
       const prepared = executor.prepare(
-        { baseRevision: pair.current.revision, nextRevision: next.revision, operations: [] },
+        { baseRevision: pair.current.revision, nextRevision: next.revision, patches: [] },
         next,
         { animation: { enabled: false } },
       );
@@ -3474,7 +3474,7 @@ describe('内置保留渲染器', () => {
       {
         baseRevision: canvasPair.current.revision,
         nextRevision: nextCanvasSnapshot.revision,
-        operations: [],
+        patches: [],
       },
       nextCanvasSnapshot,
       { animation: { enabled: false } },
@@ -3614,7 +3614,7 @@ describe('内置保留渲染器', () => {
         {
           baseRevision: current.revision,
           nextRevision: next.revision,
-          operations: [{ kind: 'setLayout', layout: next.scene.layout }],
+          patches: [{ kind: 'setLayout', layout: next.scene.layout }],
         },
         next,
         {},
@@ -3912,7 +3912,7 @@ describe('内置保留渲染器', () => {
     const replacePatch: ScenePatch = Object.freeze({
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: Object.freeze([Object.freeze({ kind: 'replaceScene', snapshot: next })]),
+      patches: Object.freeze([Object.freeze({ kind: 'replaceScene', snapshot: next })]),
     });
     const prepared = executor.prepare(replacePatch, next, runtimeConfig);
     prepared.commit();
@@ -4079,7 +4079,7 @@ describe('内置保留渲染器', () => {
   it('Canvas display list 按 primitivePath 建索引，不依赖 topology 数组顺序', () => {
     const pair = createCorePair(scene('#ef4444'), scene('#22c55e'));
 
-    expect(pair.patch.operations.every(operation => operation.kind === 'update')).toBe(true);
+    expect(pair.patch.patches.every(patch => patch.kind === 'update')).toBe(true);
 
     const reverseTopology = (snapshot: SceneRuntimeSnapshot): SceneRuntimeSnapshot =>
       Object.freeze({ ...snapshot, topology: Object.freeze([...snapshot.topology].reverse()) });
@@ -4151,7 +4151,7 @@ describe('内置保留渲染器', () => {
     });
     const pair = createCorePair(overlapScene('#ef4444'), overlapScene('#22c55e'));
 
-    expect(pair.patch.operations.every(operation => operation.kind === 'update')).toBe(true);
+    expect(pair.patch.patches.every(patch => patch.kind === 'update')).toBe(true);
 
     const fillStyles: Array<unknown> = [];
     const clip = vi.fn();
@@ -4513,7 +4513,7 @@ describe('内置保留渲染器', () => {
     const patch: ScenePatch = {
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: [0, 1].map(index => ({
+      patches: [0, 1].map(index => ({
         kind: 'update' as const,
         subtree: {
           root: identities[index],
@@ -4994,7 +4994,7 @@ describe('内置保留渲染器', () => {
     const patch: ScenePatch = {
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: [
+      patches: [
         {
           kind: 'update',
           subtree: {
@@ -5157,7 +5157,7 @@ describe('内置保留渲染器', () => {
     const patch: ScenePatch = {
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: [
+      patches: [
         {
           kind: 'update',
           subtree: {
@@ -5250,7 +5250,7 @@ describe('内置保留渲染器', () => {
       {
         baseRevision: current.revision,
         nextRevision: next.revision,
-        operations: [
+        patches: [
           {
             kind: 'update',
             subtree: {
@@ -5348,7 +5348,7 @@ describe('内置保留渲染器', () => {
       {
         baseRevision: current.revision,
         nextRevision: next.revision,
-        operations: [
+        patches: [
           {
             kind: 'update',
             subtree: {
@@ -5448,7 +5448,7 @@ describe('内置保留渲染器', () => {
     const patch: ScenePatch = {
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: [
+      patches: [
         {
           kind: 'update',
           subtree: {
@@ -5565,7 +5565,7 @@ describe('内置保留渲染器', () => {
     const patch: ScenePatch = {
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: [
+      patches: [
         {
           kind: 'update',
           subtree: {

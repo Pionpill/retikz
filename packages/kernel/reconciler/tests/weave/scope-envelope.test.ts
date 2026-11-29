@@ -64,7 +64,7 @@ describe('Scope 子贡献事务', () => {
         inner = { ...inner, children: [...background, node] };
         scope = { ...scope, children: [inner] };
         const batch = {
-          operations: [
+          patches: [
             { kind: 'update' as const, target: { kind: 'id' as const, scopeId: innerId, id: 'body' }, input: node },
           ],
         };
@@ -77,13 +77,13 @@ describe('Scope 子贡献事务', () => {
         verify();
         expect(initial.compilation).toEqual(saved);
       }
-      session.update({ operations: [{ kind: 'remove', target: { kind: 'id', scopeId: innerId, id: 'body' } }] });
+      session.update({ patches: [{ kind: 'remove', target: { kind: 'id', scopeId: innerId, id: 'body' } }] });
       inner = { ...inner, children: background };
       scope = { ...scope, children: [inner] };
       verify();
       for (const boundingShape of ['circle', 'rectangle'] as const) {
         scope = { ...scope, boundingShape };
-        session.update({ operations: [{ kind: 'update', target: { kind: 'scope', scopeId: outerId }, input: scope }] });
+        session.update({ patches: [{ kind: 'update', target: { kind: 'scope', scopeId: outerId }, input: scope }] });
         verify();
       }
       session.dispose();
@@ -176,7 +176,7 @@ it('内部移动、外扩和回缩连续更新后，Scope 外部连接与全量�
   const scopeId = session.getScopeId([0]);
   for (const x of [100, 2000, 200, -2000, 0]) {
     node = { ...node, position: [x, 100] };
-    session.update({ operations: [{ kind: 'update', target: { kind: 'id', scopeId, id: 'body' }, input: node }] });
+    session.update({ patches: [{ kind: 'update', target: { kind: 'id', scopeId, id: 'body' }, input: node }] });
     expect(session.read().compilation).toEqual(compileTestSnapshot(scene()));
     expect(initial.compilation).toEqual(saved);
   }

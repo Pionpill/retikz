@@ -2,7 +2,7 @@ export * from '../error';
 export type {
   SceneIdentity,
   ScenePatch,
-  ScenePatchOperation,
+  SceneOutputPatch,
   SceneRuntimeSnapshot,
   SceneRuntimeSubtree,
   SceneRuntimeSubtreeNode,

@@ -32,9 +32,7 @@ describe('Path 三层复用', () => {
     ] as const) {
       const next: IRPathBase = { ...path, cornerRadius };
       const update = session.prepareUpdate({
-        operations: [
-          { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'corner' }, input: next },
-        ],
+        patches: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'corner' }, input: next }],
       });
       expect(update.compilation.result).toEqual(compileTestResult({ ...source, children: [next] }));
       if (commit) {
@@ -82,7 +80,7 @@ describe('Path 三层复用', () => {
     session.mount();
     const next = { ...path, cornerRadius: 0 };
     const update = session.prepareUpdate({
-      operations: [
+      patches: [
         { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'conditional' }, input: next },
       ],
     });
@@ -122,7 +120,7 @@ describe('Path 三层复用', () => {
     ]) {
       const next: IRPathBase = { ...path, marks };
       const update = session.prepareUpdate({
-        operations: [
+        patches: [
           { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'painted' }, input: next },
         ],
       });
@@ -156,15 +154,13 @@ describe('Path 三层复用', () => {
     session.mount();
     const next: IRPathBase = { ...path, marks: [{ shape: 'star', pos: 0.8 }] };
     const placement = session.prepareUpdate({
-      operations: [
-        { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'linked' }, input: next },
-      ],
+      patches: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'linked' }, input: next }],
     });
     placement.commit();
     placement.finish();
     const coordinate = { type: 'coordinate', id: 'endpoint', position: [200, 50] } as const;
     const update = session.prepareUpdate({
-      operations: [
+      patches: [
         {
           kind: 'update',
           target: { kind: 'id', scopeId: session.root.scopeId, id: 'endpoint' },
@@ -208,9 +204,7 @@ describe('Path 三层复用', () => {
     ] as const) {
       const next: IRPathBase = { ...path, marks: [{ shape: 'star', pos, positionMode, positionGeometry }] };
       const update = session.prepareUpdate({
-        operations: [
-          { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'moving' }, input: next },
-        ],
+        patches: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'moving' }, input: next }],
       });
       expect(update.compilation.result).toEqual(compileTestResult({ ...source, children: [next] }));
       update.commit();
@@ -245,9 +239,7 @@ describe('Path 三层复用', () => {
     for (const text of ['label', 'renamed']) {
       const next: IRPathBase = { ...path, label: [{ text, position: 0.8 }] };
       const update = session.prepareUpdate({
-        operations: [
-          { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'line' }, input: next },
-        ],
+        patches: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'line' }, input: next }],
       });
       expect(update.compilation.result).toEqual(compileTestResult({ ...source, children: [next] }));
       update.commit();
@@ -275,7 +267,7 @@ describe('Path 三层复用', () => {
     if (node.type !== 'path') throw new Error('Expected path');
     const previous = readWeaveCurrent(node).compile?.value;
     const update = session.prepareUpdate({
-      operations: [
+      patches: [
         {
           kind: 'update',
           target: { kind: 'id', scopeId: session.root.scopeId, id: 'line' },
@@ -326,7 +318,7 @@ describe('Path 三层复用', () => {
       },
     };
     const update = session.prepareUpdate({
-      operations: [
+      patches: [
         {
           kind: 'update',
           target: { kind: 'id', scopeId: session.root.scopeId, id: 'line' },

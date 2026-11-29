@@ -30,7 +30,7 @@ Core 在 full 与 incremental final assembly 中都产出 deeply immutable 的 `
 
 `SceneRuntimeSubtree` 使用相对 topology：subtree root 的 `primitivePath=[]`、`parent` 缺省、`order=0`；descendant 只能引用 subtree 内 parent。Insert 的外部 parent/before 决定接入点，update 保留外部 parent/order，但可以替换整个 primitive type 与 descendants。
 
-`ScenePatch` 包含连续 `baseRevision` / `nextRevision` 和以下 runtime-only operation：
+`ScenePatch` 包含连续的 `baseRevision` / `nextRevision`，以及有序的 `patches` 列表。单条 `SceneOutputPatch` 支持以下变更：
 
 - `insert`、`update`、`remove`、`move`
 - `setLayout`、`setResources`、`setAnimations`

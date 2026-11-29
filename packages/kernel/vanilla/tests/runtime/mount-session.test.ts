@@ -431,7 +431,7 @@ describe('mountSceneView 会话生命周期', () => {
     view.replace(source('#22c55e'));
 
     expect(patches).toEqual([
-      expect.objectContaining({ operations: [expect.objectContaining({ kind: 'replaceScene' })] }),
+      expect.objectContaining({ patches: [expect.objectContaining({ kind: 'replaceScene' })] }),
     ]);
     expect(view.diagnostics()).toEqual([]);
   });
@@ -547,7 +547,7 @@ describe('mountSceneView 会话生命周期', () => {
     view.replace(source('#22c55e'));
 
     expect(patches).toEqual([
-      expect.objectContaining({ operations: [expect.objectContaining({ kind: 'replaceScene' })] }),
+      expect.objectContaining({ patches: [expect.objectContaining({ kind: 'replaceScene' })] }),
     ]);
     expect(view.diagnostics()).toEqual([]);
   });

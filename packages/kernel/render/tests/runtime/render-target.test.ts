@@ -388,7 +388,7 @@ describe('createRenderTarget', () => {
     expect(renderer.prepare).toHaveBeenCalledTimes(1);
     expect(renderer.read).toHaveBeenCalledTimes(2);
     expect(renderer.patches[0]).toMatchObject({ baseRevision: 0, nextRevision: 1 });
-    expect(renderer.patches[0]?.operations[0]?.kind).toBe('replaceScene');
+    expect(renderer.patches[0]?.patches[0]?.kind).toBe('replaceScene');
   });
 
   it('config-only update 以 empty Patch 连续推进 lineage，prepare 前不调用 read', () => {
@@ -405,7 +405,7 @@ describe('createRenderTarget', () => {
       renderer.read.mock.invocationCallOrder.at(-1) ?? 0,
     );
     expect(renderer.read).toHaveBeenCalledTimes(callsBefore + 1);
-    expect(renderer.patches[0]).toEqual({ baseRevision: 0, nextRevision: 1, operations: [] });
+    expect(renderer.patches[0]).toEqual({ baseRevision: 0, nextRevision: 1, patches: [] });
     expect(handle.read().snapshot.revision).toBe(1);
   });
 

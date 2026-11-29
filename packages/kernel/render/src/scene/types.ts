@@ -28,7 +28,7 @@ export type SceneRuntimeSnapshot = Readonly<{
   topology: ReadonlyArray<SceneOccurrence>;
 }>;
 
-/** insert/update operation 携带的相对 Scene subtree */
+/** insert/update patch 携带的相对 Scene subtree */
 export type SceneRuntimeSubtree = Readonly<{
   /** 对应 subtree primitive 的 root identity */
   root: SceneIdentity;
@@ -38,10 +38,10 @@ export type SceneRuntimeSubtree = Readonly<{
   topology: ReadonlyArray<SceneRuntimeSubtreeNode>;
 }>;
 
-/** Scene Patch 的规范化原子 operation */
-export type ScenePatchOperation =
+/** 对场景输出的一条原子变更 */
+export type SceneOutputPatch =
   | Readonly<{
-      /** operation 判别符 */
+      /** patch 判别符 */
       kind: 'insert';
       /** 接收 subtree root 的 next parent identity */
       parent: SceneIdentity;
@@ -51,19 +51,19 @@ export type ScenePatchOperation =
       subtree: SceneRuntimeSubtree;
     }>
   | Readonly<{
-      /** operation 判别符 */
+      /** patch 判别符 */
       kind: 'update';
       /** 替换 primitive 与 descendants 的完整相对 Scene subtree */
       subtree: SceneRuntimeSubtree;
     }>
   | Readonly<{
-      /** operation 判别符 */
+      /** patch 判别符 */
       kind: 'remove';
       /** 被移除的现有 subtree root identity */
       identity: SceneIdentity;
     }>
   | Readonly<{
-      /** operation 判别符 */
+      /** patch 判别符 */
       kind: 'move';
       /** 保持自身与 descendants identity 不变的现有 subtree root */
       identity: SceneIdentity;
@@ -73,27 +73,27 @@ export type ScenePatchOperation =
       before?: SceneIdentity;
     }>
   | Readonly<{
-      /** operation 判别符 */
+      /** patch 判别符 */
       kind: 'setLayout';
       /** 完整 next Scene layout */
       layout: Scene['layout'];
     }>
   | Readonly<{
-      /** operation 判别符 */
+      /** patch 判别符 */
       kind: 'setResources';
       /** 完整分类资源，两个空集合表示清除全部资源 */
       resources: Scene['resources'];
     }>
   | Readonly<{
-      /** operation 判别符 */
+      /** patch 判别符 */
       kind: 'setAnimations';
       /** 完整 next root animation tracks，空数组表示清除全部根动画 */
       animations: Scene['animations'];
     }>
   | Readonly<{
-      /** operation 判别符 */
+      /** patch 判别符 */
       kind: 'replaceScene';
-      /** 替换 current 的完整 next snapshot，必须是 Patch 中唯一 operation */
+      /** 替换 current 的完整 next snapshot，必须是 Patch 中唯一 patch */
       snapshot: SceneRuntimeSnapshot;
     }>;
 
@@ -103,6 +103,6 @@ export type ScenePatch = Readonly<{
   baseRevision: number;
   /** Patch 应发布的 candidate revision */
   nextRevision: number;
-  /** 按规范化顺序执行的 operations */
-  operations: ReadonlyArray<ScenePatchOperation>;
+  /** 按规范化顺序执行的场景输出补丁 */
+  patches: ReadonlyArray<SceneOutputPatch>;
 }>;

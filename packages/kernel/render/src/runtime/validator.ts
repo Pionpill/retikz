@@ -6,7 +6,7 @@ import type { SceneOccurrence } from '@retikz/reconciler';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
 import type {
   ScenePatch,
-  ScenePatchOperation,
+  SceneOutputPatch,
   SceneRuntimeSnapshot,
   SceneRuntimeSubtree,
   SceneRuntimeSubtreeNode,
@@ -481,31 +481,31 @@ const materializeTopology = (root: MutableSceneRoot): Array<SceneOccurrence> => 
   return result;
 };
 
-const operationRank = (operation: ScenePatchOperation): number => {
-  if (operation.kind === 'setResources') return 0;
-  if (['insert', 'update', 'move'].includes(operation.kind)) return 1;
-  if (operation.kind === 'setLayout') return 2;
-  if (operation.kind === 'setAnimations') return 3;
-  if (operation.kind === 'remove') return 4;
+const patchRank = (patch: SceneOutputPatch): number => {
+  if (patch.kind === 'setResources') return 0;
+  if (['insert', 'update', 'move'].includes(patch.kind)) return 1;
+  if (patch.kind === 'setLayout') return 2;
+  if (patch.kind === 'setAnimations') return 3;
+  if (patch.kind === 'remove') return 4;
 
   return 5;
 };
 
-const operationTarget = (operation: ScenePatchOperation): SceneIdentity | undefined => {
-  if (operation.kind === 'insert' || operation.kind === 'update') return operation.subtree.root;
-  if (operation.kind === 'remove' || operation.kind === 'move') return operation.identity;
+const patchTarget = (patch: SceneOutputPatch): SceneIdentity | undefined => {
+  if (patch.kind === 'insert' || patch.kind === 'update') return patch.subtree.root;
+  if (patch.kind === 'remove' || patch.kind === 'move') return patch.identity;
 
   return undefined;
 };
 
-const assertOperationShape = (operation: ScenePatchOperation): void => {
-  const candidate: unknown = operation;
-  if (typeof candidate !== 'object' || candidate === null) return patchError(operation);
+const assertPatchShape = (patch: SceneOutputPatch): void => {
+  const candidate: unknown = patch;
+  if (typeof candidate !== 'object' || candidate === null) return patchError(patch);
 
   const kind = Reflect.get(candidate, 'kind');
   if (kind === 'setLayout') {
     if (typeof Reflect.get(candidate, 'layout') !== 'object' || Reflect.get(candidate, 'layout') === null) {
-      return patchError(operation);
+      return patchError(patch);
     }
 
     return;
@@ -517,7 +517,7 @@ const assertOperationShape = (operation: ScenePatchOperation): void => {
   }
 
   if (kind === 'setAnimations') {
-    if (!isDenseArray(Reflect.get(candidate, 'animations'), () => true)) return patchError(operation);
+    if (!isDenseArray(Reflect.get(candidate, 'animations'), () => true)) return patchError(patch);
 
     return;
   }
@@ -527,7 +527,7 @@ const assertOperationShape = (operation: ScenePatchOperation): void => {
     const before = Reflect.get(candidate, 'before');
     const subtree = Reflect.get(candidate, 'subtree');
     if (!isSceneIdentity(parent) || (before !== undefined && !isSceneIdentity(before))) {
-      return patchError(operation);
+      return patchError(patch);
     }
 
     assertSubtree(subtree as SceneRuntimeSubtree);
@@ -544,7 +544,7 @@ const assertOperationShape = (operation: ScenePatchOperation): void => {
   }
 
   if (kind === 'remove') {
-    if (!isSceneIdentity(Reflect.get(candidate, 'identity'))) return patchError(operation);
+    if (!isSceneIdentity(Reflect.get(candidate, 'identity'))) return patchError(patch);
     return;
   }
 
@@ -553,7 +553,7 @@ const assertOperationShape = (operation: ScenePatchOperation): void => {
     const parent = Reflect.get(candidate, 'parent');
     const before = Reflect.get(candidate, 'before');
     if (!isSceneIdentity(identity) || !isSceneIdentity(parent) || (before !== undefined && !isSceneIdentity(before))) {
-      return patchError(operation);
+      return patchError(patch);
     }
 
     return;
@@ -562,14 +562,14 @@ const assertOperationShape = (operation: ScenePatchOperation): void => {
   // replacement 的完整快照由 patch 分支统一校验
   if (kind === 'replaceScene') return;
 
-  return patchError({ reason: 'unknown-operation-kind', operation });
+  return patchError({ reason: 'unknown-patch-kind', patch });
 };
 
 const pathContains = (ancestor: PropertyPath, descendant: PropertyPath): boolean =>
   ancestor.length < descendant.length && ancestor.every((segment, index) => segment === descendant[index]);
 
 const assertNonOverlappingTargets = (
-  operations: ReadonlyArray<ScenePatchOperation>,
+  patches: ReadonlyArray<SceneOutputPatch>,
   current: SceneRuntimeSnapshot,
   next: SceneRuntimeSnapshot,
 ): void => {
@@ -589,8 +589,8 @@ const assertNonOverlappingTargets = (
   };
 
   const targets = createSceneIdentityMap<true>(
-    operations
-      .map(operationTarget)
+    patches
+      .map(patchTarget)
       .filter(identity => identity !== undefined)
       .map(identity => [identity, true] as const),
   );
@@ -598,23 +598,23 @@ const assertNonOverlappingTargets = (
   assertSnapshotTargetOverlap(next, targets);
 };
 
-const assertOperationOrder = (operations: ReadonlyArray<ScenePatchOperation>): void => {
+const assertPatchOrder = (patches: ReadonlyArray<SceneOutputPatch>): void => {
   let rank = -1;
   const singletonKinds = new Set<string>();
   const targets = createSceneIdentityMap<true>([]);
 
-  for (const operation of operations) {
-    const nextRank = operationRank(operation);
-    if (nextRank < rank) patchError({ reason: 'operation-order', operation });
+  for (const patch of patches) {
+    const nextRank = patchRank(patch);
+    if (nextRank < rank) patchError({ reason: 'patch-order', patch });
     rank = nextRank;
-    if (['setResources', 'setLayout', 'setAnimations'].includes(operation.kind)) {
-      if (singletonKinds.has(operation.kind)) patchError({ reason: 'duplicate-operation-kind', operation });
-      singletonKinds.add(operation.kind);
+    if (['setResources', 'setLayout', 'setAnimations'].includes(patch.kind)) {
+      if (singletonKinds.has(patch.kind)) patchError({ reason: 'duplicate-patch-kind', patch });
+      singletonKinds.add(patch.kind);
     }
 
-    const target = operationTarget(operation);
+    const target = patchTarget(patch);
     if (target !== undefined) {
-      if (!targets.set(target, true)) patchError({ reason: 'duplicate-target', operation });
+      if (!targets.set(target, true)) patchError({ reason: 'duplicate-target', patch });
     }
   }
 };
@@ -723,33 +723,33 @@ export const assertSceneRuntimeSnapshot = (snapshot: SceneRuntimeSnapshot): void
 /** 校验 Patch 规范化、revision lineage，并证明重放结果与 next snapshot coherent */
 const assertScenePatchInternal = (
   current: SceneRuntimeSnapshot,
-  patch: ScenePatch,
+  scenePatch: ScenePatch,
   next: SceneRuntimeSnapshot,
 ): void => {
   assertSceneRuntimeSnapshot(current);
   assertSceneRuntimeSnapshot(next);
   if (
-    !Number.isSafeInteger(patch.baseRevision) ||
-    !Number.isSafeInteger(patch.nextRevision) ||
-    patch.baseRevision !== current.revision ||
-    patch.nextRevision !== next.revision ||
-    patch.nextRevision !== patch.baseRevision + 1
+    !Number.isSafeInteger(scenePatch.baseRevision) ||
+    !Number.isSafeInteger(scenePatch.nextRevision) ||
+    scenePatch.baseRevision !== current.revision ||
+    scenePatch.nextRevision !== next.revision ||
+    scenePatch.nextRevision !== scenePatch.baseRevision + 1
   ) {
-    revisionError({ current: current.revision, patch, next: next.revision });
+    revisionError({ current: current.revision, patch: scenePatch, next: next.revision });
   }
 
-  if (!sceneIdentityEquals(current.root, next.root) || !Array.isArray(patch.operations)) {
-    patchError({ reason: 'root-or-operations', patch });
+  if (!sceneIdentityEquals(current.root, next.root) || !Array.isArray(scenePatch.patches)) {
+    patchError({ reason: 'root-or-patches', patch: scenePatch });
   }
 
-  if (!isDenseArray(patch.operations, operation => typeof operation === 'object' && operation !== null)) {
-    patchError({ reason: 'sparse-or-malformed-operations', patch });
+  if (!isDenseArray(scenePatch.patches, patch => typeof patch === 'object' && patch !== null)) {
+    patchError({ reason: 'sparse-or-malformed-patches', patch: scenePatch });
   }
 
-  for (const operation of patch.operations) assertOperationShape(operation);
-  const replacements = patch.operations.filter(operation => operation.kind === 'replaceScene');
+  for (const patch of scenePatch.patches) assertPatchShape(patch);
+  const replacements = scenePatch.patches.filter(patch => patch.kind === 'replaceScene');
   if (replacements.length > 0) {
-    if (patch.operations.length !== 1 || replacements.length !== 1) patchError({ reason: 'replace-not-exclusive' });
+    if (scenePatch.patches.length !== 1 || replacements.length !== 1) patchError({ reason: 'replace-not-exclusive' });
     const replacement = replacements[0];
     if (replacement.snapshot !== next && replacement.snapshot !== current) {
       assertSceneRuntimeSnapshot(replacement.snapshot);
@@ -759,104 +759,104 @@ const assertScenePatchInternal = (
     return;
   }
 
-  assertOperationOrder(patch.operations);
-  assertNonOverlappingTargets(patch.operations, current, next);
+  assertPatchOrder(scenePatch.patches);
+  assertNonOverlappingTargets(scenePatch.patches, current, next);
 
   const tree = buildMutableTree(current);
   const index = indexMutableTree(tree);
   const nextPlacements = createNextPlacementIndex(next);
   let scene: Scene = current.scene;
 
-  for (const operation of patch.operations) {
-    if (operation.kind === 'setResources') {
-      scene = { ...scene, resources: operation.resources };
+  for (const patch of scenePatch.patches) {
+    if (patch.kind === 'setResources') {
+      scene = { ...scene, resources: patch.resources };
       continue;
     }
 
-    if (operation.kind === 'setLayout') {
-      scene = { ...scene, layout: operation.layout };
+    if (patch.kind === 'setLayout') {
+      scene = { ...scene, layout: patch.layout };
       continue;
     }
 
-    if (operation.kind === 'setAnimations') {
-      scene = { ...scene, animations: operation.animations };
+    if (patch.kind === 'setAnimations') {
+      scene = { ...scene, animations: patch.animations };
       continue;
     }
 
-    if (operation.kind === 'insert') {
-      assertSubtree(operation.subtree);
-      if (index.has(operation.subtree.root)) patchError({ reason: 'insert-existing', operation });
-      const parent = sceneIdentityEquals(operation.parent, tree.identity) ? tree : index.get(operation.parent);
-      if (parent === undefined) return patchError({ reason: 'insert-parent', operation });
+    if (patch.kind === 'insert') {
+      assertSubtree(patch.subtree);
+      if (index.has(patch.subtree.root)) patchError({ reason: 'insert-existing', patch });
+      const parent = sceneIdentityEquals(patch.parent, tree.identity) ? tree : index.get(patch.parent);
+      if (parent === undefined) return patchError({ reason: 'insert-parent', patch });
       if (isMutableSceneNode(parent) && parent.basePrimitive.type !== 'group') {
-        return patchError({ reason: 'insert-parent', operation });
+        return patchError({ reason: 'insert-parent', patch });
       }
 
-      const node = buildMutableSubtree(operation.subtree, parent);
-      const before = operation.before === undefined ? undefined : index.get(operation.before);
-      if (operation.before !== undefined && before === undefined) {
-        return patchError({ reason: 'before-not-sibling', before: operation.before });
+      const node = buildMutableSubtree(patch.subtree, parent);
+      const before = patch.before === undefined ? undefined : index.get(patch.before);
+      if (patch.before !== undefined && before === undefined) {
+        return patchError({ reason: 'before-not-sibling', before: patch.before });
       }
 
       insertNodeBefore(parent, node, before);
       addMutableSubtreeToIndex(node, index);
-      assertBeforeAgainstNext(nextPlacements, node.identity, operation.parent, operation.before);
+      assertBeforeAgainstNext(nextPlacements, node.identity, patch.parent, patch.before);
       continue;
     }
 
-    if (operation.kind === 'update') {
-      assertSubtree(operation.subtree);
-      const previous = index.get(operation.subtree.root);
-      if (previous === undefined) return patchError({ reason: 'update-missing', operation });
+    if (patch.kind === 'update') {
+      assertSubtree(patch.subtree);
+      const previous = index.get(patch.subtree.root);
+      if (previous === undefined) return patchError({ reason: 'update-missing', patch });
 
       const parent = previous.parent;
       const before = previous.next;
       detach(previous);
       removeMutableSubtreeFromIndex(previous, index);
-      const replacement = buildMutableSubtree(operation.subtree, parent);
+      const replacement = buildMutableSubtree(patch.subtree, parent);
       insertNodeBefore(parent, replacement, before);
       addMutableSubtreeToIndex(replacement, index);
       continue;
     }
 
-    if (operation.kind === 'remove') {
-      const node = index.get(operation.identity);
-      if (node === undefined) return patchError({ reason: 'remove-missing', operation });
+    if (patch.kind === 'remove') {
+      const node = index.get(patch.identity);
+      if (node === undefined) return patchError({ reason: 'remove-missing', patch });
 
       detach(node);
       removeMutableSubtreeFromIndex(node, index);
       continue;
     }
 
-    if (operation.kind === 'move') {
-      const node = index.get(operation.identity);
-      const parent = sceneIdentityEquals(operation.parent, tree.identity) ? tree : index.get(operation.parent);
-      if (node === undefined || parent === undefined) return patchError({ reason: 'move-target-parent', operation });
+    if (patch.kind === 'move') {
+      const node = index.get(patch.identity);
+      const parent = sceneIdentityEquals(patch.parent, tree.identity) ? tree : index.get(patch.parent);
+      if (node === undefined || parent === undefined) return patchError({ reason: 'move-target-parent', patch });
       if (isMutableSceneNode(parent) && parent.basePrimitive.type !== 'group') {
-        return patchError({ reason: 'move-target-parent', operation });
+        return patchError({ reason: 'move-target-parent', patch });
       }
 
       let cursor: MutableSceneNode | MutableSceneRoot = parent;
 
       while ('parent' in cursor) {
-        if (cursor === node) patchError({ reason: 'move-cycle', operation });
+        if (cursor === node) patchError({ reason: 'move-cycle', patch });
         cursor = cursor.parent;
       }
 
       detach(node);
-      const before = operation.before === undefined ? undefined : index.get(operation.before);
-      if (operation.before !== undefined && before === undefined) {
-        return patchError({ reason: 'before-not-sibling', before: operation.before });
+      const before = patch.before === undefined ? undefined : index.get(patch.before);
+      if (patch.before !== undefined && before === undefined) {
+        return patchError({ reason: 'before-not-sibling', before: patch.before });
       }
 
       insertNodeBefore(parent, node, before);
-      assertBeforeAgainstNext(nextPlacements, node.identity, operation.parent, operation.before);
+      assertBeforeAgainstNext(nextPlacements, node.identity, patch.parent, patch.before);
     }
   }
 
   scene = { ...scene, primitives: materializeChildren(tree) };
   const replayed = {
-    revision: patch.nextRevision,
+    revision: scenePatch.nextRevision,
     scene,
     root: tree.identity,
     topology: materializeTopology(tree),
@@ -867,11 +867,11 @@ const assertScenePatchInternal = (
 /** 校验 Patch 规范化、revision lineage，并证明重放结果与 next snapshot coherent */
 export const assertScenePatch = (
   current: SceneRuntimeSnapshot,
-  patch: ScenePatch,
+  scenePatch: ScenePatch,
   next: SceneRuntimeSnapshot,
 ): void => {
   try {
-    assertScenePatchInternal(current, patch, next);
+    assertScenePatchInternal(current, scenePatch, next);
   } catch (cause) {
     if (isRetikzRenderError(cause)) throw cause;
     return patchError(cause);

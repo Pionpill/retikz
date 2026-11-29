@@ -19,13 +19,7 @@ import {
   resolvePointViaLayout,
 } from '../hydration';
 import { recoverHydrationSetupFailure } from '../hydration/internal';
-import type {
-  SceneIdentity,
-  ScenePatch,
-  ScenePatchOperation,
-  SceneRuntimeSnapshot,
-  SceneRuntimeSubtree,
-} from '../scene';
+import type { SceneIdentity, ScenePatch, SceneOutputPatch, SceneRuntimeSnapshot, SceneRuntimeSubtree } from '../scene';
 import { prepareRuntimeSceneContent } from '../shared';
 import type { SvgNode } from '../svg';
 import { buildSvgDocument } from '../svg';
@@ -488,12 +482,12 @@ const canApplyEntityPatch = (
   patch !== undefined &&
   supportsEntityPatch(current) &&
   supportsEntityPatch(next) &&
-  patch.operations.every(
-    operation =>
-      operation.kind === 'insert' ||
-      operation.kind === 'update' ||
-      operation.kind === 'remove' ||
-      operation.kind === 'move',
+  patch.patches.every(
+    outputPatch =>
+      outputPatch.kind === 'insert' ||
+      outputPatch.kind === 'update' ||
+      outputPatch.kind === 'remove' ||
+      outputPatch.kind === 'move',
   );
 
 const topologyPathKey = (path: PropertyPath): string => encodePropertyPath(path);
@@ -1111,13 +1105,10 @@ const createSvgAnimationState = (
   }
 };
 
-type EntityScenePatchOperation = Extract<
-  ScenePatchOperation,
-  Readonly<{ kind: 'insert' | 'update' | 'remove' | 'move' }>
->;
+type EntitySceneOutputPatch = Extract<SceneOutputPatch, Readonly<{ kind: 'insert' | 'update' | 'remove' | 'move' }>>;
 
 /** prepare 已解析完成、commit 无需再判断字段是否存在的 entity mutation plan */
-type PreparedEntityOperation =
+type PreparedEntityPatch =
   | Readonly<
       ({ kind: 'remove' } | { kind: 'move' } | { kind: 'insert' }) & {
         element: SVGElement;
@@ -1251,7 +1242,7 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
       buildFullElementIndex(stagedHost, descriptor, snapshot, config);
     }
 
-    const entityOperations = entityPatch?.operations as ReadonlyArray<EntityScenePatchOperation> | undefined;
+    const entityPatches = entityPatch?.patches as ReadonlyArray<EntitySceneOutputPatch> | undefined;
     const canAdopt = mode === 'adopt' && descriptor !== undefined && descriptorMatchesElement(host, descriptor, true);
     const replaceAdoptedSeed = mode === 'adopt' && descriptor !== undefined && !canAdopt;
     const previousSnapshot = currentSnapshot;
@@ -1266,9 +1257,9 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
       descriptor === undefined ? currentOwnedAttributes : descriptorOwnedAttributes(descriptor);
     const nextOwnedStyles = descriptor === undefined ? currentOwnedStyles : descriptorOwnedStyles(descriptor);
     const targeted = createSceneIdentityMap<true>(
-      (entityPatch?.operations ?? []).flatMap(operation =>
-        operation.kind === 'insert' || operation.kind === 'update'
-          ? operation.subtree.topology.map(node => [node.identity, true] as const)
+      (entityPatch?.patches ?? []).flatMap(outputPatch =>
+        outputPatch.kind === 'insert' || outputPatch.kind === 'update'
+          ? outputPatch.subtree.topology.map(node => [node.identity, true] as const)
           : [],
       ),
     );
@@ -1282,32 +1273,32 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
     ]);
 
     /** 在 prepare 阶段完成 entity target 解析与 detached subtree materialization */
-    const preparedOperations: ReadonlyArray<PreparedEntityOperation> =
-      entityOperations?.map(operation => {
-        if (operation.kind === 'remove') {
-          const element = currentElements.get(operation.identity);
+    const preparedPatches: ReadonlyArray<PreparedEntityPatch> =
+      entityPatches?.map(outputPatch => {
+        if (outputPatch.kind === 'remove') {
+          const element = currentElements.get(outputPatch.identity);
           if (element === undefined || element.parentNode === null)
             throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG remove target is missing');
 
           return Object.freeze({
-            kind: operation.kind,
+            kind: outputPatch.kind,
             element,
             parent: element.parentNode,
             before: element.nextSibling,
           });
         }
 
-        if (operation.kind === 'move') {
-          const element = currentElements.get(operation.identity);
-          const parent = candidateElements.get(operation.parent) ?? currentElements.get(operation.parent);
+        if (outputPatch.kind === 'move') {
+          const element = currentElements.get(outputPatch.identity);
+          const parent = candidateElements.get(outputPatch.parent) ?? currentElements.get(outputPatch.parent);
           const beforeCandidate =
-            operation.before === undefined
+            outputPatch.before === undefined
               ? null
-              : (candidateElements.get(operation.before) ?? currentElements.get(operation.before));
+              : (candidateElements.get(outputPatch.before) ?? currentElements.get(outputPatch.before));
           if (
             element === undefined ||
             parent === undefined ||
-            (operation.before !== undefined && beforeCandidate === undefined)
+            (outputPatch.before !== undefined && beforeCandidate === undefined)
           ) {
             throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG move topology is missing');
           }
@@ -1315,46 +1306,46 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
           const before = beforeCandidate ?? null;
 
           return Object.freeze({
-            kind: operation.kind,
+            kind: outputPatch.kind,
             element,
             parent,
             before,
           });
         }
 
-        const subtreeDescriptor = buildSubtreeDescriptor(snapshot, operation.subtree, config, options);
-        if (operation.kind === 'insert') {
-          const parent = candidateElements.get(operation.parent) ?? currentElements.get(operation.parent);
+        const subtreeDescriptor = buildSubtreeDescriptor(snapshot, outputPatch.subtree, config, options);
+        if (outputPatch.kind === 'insert') {
+          const parent = candidateElements.get(outputPatch.parent) ?? currentElements.get(outputPatch.parent);
           const beforeCandidate =
-            operation.before === undefined
+            outputPatch.before === undefined
               ? null
-              : (candidateElements.get(operation.before) ?? currentElements.get(operation.before));
-          if (parent === undefined || (operation.before !== undefined && beforeCandidate === undefined)) {
+              : (candidateElements.get(outputPatch.before) ?? currentElements.get(outputPatch.before));
+          if (parent === undefined || (outputPatch.before !== undefined && beforeCandidate === undefined)) {
             throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG insert parent is missing');
           }
 
           const before = beforeCandidate ?? null;
           const element = createSvgElement(host.ownerDocument, subtreeDescriptor);
-          indexSubtreeElements(element, operation.subtree, candidateElements);
+          indexSubtreeElements(element, outputPatch.subtree, candidateElements);
 
           return Object.freeze({
-            kind: operation.kind,
+            kind: outputPatch.kind,
             element,
             parent,
             before,
           });
         }
 
-        const existing = currentElements.get(operation.subtree.root);
+        const existing = currentElements.get(outputPatch.subtree.root);
         if (existing === undefined || existing.parentNode === null)
           throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG update target is missing');
         if (existing.localName !== subtreeDescriptor.tag) {
           const element = createSvgElement(host.ownerDocument, subtreeDescriptor);
-          indexSubtreeElements(element, operation.subtree, candidateElements);
+          indexSubtreeElements(element, outputPatch.subtree, candidateElements);
 
           return Object.freeze({
-            kind: operation.kind,
-            subtree: operation.subtree,
+            kind: outputPatch.kind,
+            subtree: outputPatch.subtree,
             descriptor: subtreeDescriptor,
             element,
             existing,
@@ -1364,8 +1355,8 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
         }
 
         return Object.freeze({
-          kind: operation.kind,
-          subtree: operation.subtree,
+          kind: outputPatch.kind,
+          subtree: outputPatch.subtree,
           descriptor: subtreeDescriptor,
           element: existing,
           existing,
@@ -1394,14 +1385,14 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
     let rolledBack = false;
     let previousHydrationDisposeAttempted = false;
     const animationDiff = diffSceneAnimationDescriptors(currentSnapshot, snapshot);
-    const replaceScene = patch?.operations.some(operation => operation.kind === 'replaceScene') === true;
+    const replaceScene = patch?.patches.some(outputPatch => outputPatch.kind === 'replaceScene') === true;
     const preserveAnimation = !replaceScene && runtimeStructuralEquals(currentAnimationConfig, config.animation);
 
     return Object.freeze({
       commit: () => {
         journal = createMutationJournal();
         if (entityPatch !== undefined) {
-          for (const prepared of preparedOperations) {
+          for (const prepared of preparedPatches) {
             if (prepared.kind === 'remove') {
               const element = prepared.element;
               const parent = prepared.parent;
