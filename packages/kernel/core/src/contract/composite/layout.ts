@@ -263,7 +263,7 @@ export type CompositeEvaluationResult<TArtifact extends JsonValue = never, TMemo
 /** 作者可返回普通图元、嵌套组件或本次回调创建的句柄 */
 export type CompositeOutputChild = IRChild | CompositeBoundChild | CompositeCompileChild;
 
-/** id 在场景中取最后一个同名声明；否则 parent 为 Scope 的绘图 id，target 为同父 key，两种寻址不能混用 */
+/** id 在场景中取最后一个同名声明；否则 parent 为当前作者输出树中唯一的显式 Scope key，target 为同父 key，两种寻址不能混用 */
 type OutputSelection = Readonly<
   | { id: string | ReadonlyArray<string>; parent?: never; target?: never }
   | { id?: never; parent: string; target?: string | ReadonlyArray<string> }
@@ -295,7 +295,7 @@ export type CompositeCompileContext = CompositeRuntimeInputContext &
   Readonly<{
     /** 本轮允许相对已提交输出返回 patches */
     canPatch: boolean;
-    /** 指定同父字符串 key；省略标记时使用 String(index)，同父重复时告警并按最后声明定位 */
+    /** 指定同父字符串 key；省略标记时使用 String(index)，同父重复时告警并按最后声明定位，但同一作者输出树内重复的显式 Scope key 会报错 */
     keyed: (key: string, child: IRComposite | CompositeBoundChild | CompositeCompileChild) => CompositeCompileChild;
     /** 当前复合组件位置完整、只读的有效主题 */
     theme: CanonicalTheme;

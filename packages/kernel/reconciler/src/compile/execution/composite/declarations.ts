@@ -144,7 +144,10 @@ export const createCompositeDeclarations = (
     return item;
   };
   const list = (children: ReadonlyArray<CompositeOutputChild>): CompositeOutputList =>
-    packOutputList(children.map(child => capture(child)));
+    packOutputList(
+      children.map(child => capture(child)),
+      fail,
+    );
   return {
     list,
     patch: (previous, patches) =>

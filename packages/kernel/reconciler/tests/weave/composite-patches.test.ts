@@ -15,7 +15,7 @@ it('普通输出的 key 不进入图元编译，嵌套作者可读取自身 key'
     type: 'domain-key',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('domain-key'), key: string() }),
     compile: ({ key }) => ({
-      children: [{ type: 'scope', id: 'shared', children: [{ type: 'node', text: key }] }],
+      children: [{ type: 'scope', id: 'shared', key: 'same-scope', children: [{ type: 'node', text: key }] }],
     }),
   });
   const parent = defineComposite({
@@ -24,7 +24,12 @@ it('普通输出的 key 不进入图元编译，嵌套作者可读取自身 key'
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('inline') }),
     compile: () => ({
       children: [
-        { type: 'scope', id: 'shared', children: [body, { namespace: 'test', type: 'domain-key', key: 'body' }] },
+        {
+          type: 'scope',
+          id: 'shared',
+          key: 'same-scope',
+          children: [body, { namespace: 'test', type: 'domain-key', key: 'body' }],
+        },
       ],
     }),
   });
@@ -54,7 +59,7 @@ it('按同父 key 更新嵌套正文；回滚后仍基于上次成功输出', ()
       return {
         children: [
           { type: 'node', key: 'A', text: 'A' },
-          { type: 'scope', key: 'B', id: 'B', children: [{ ...body, key: 'body' }] },
+          { type: 'scope', key: 'B', id: 'drawing-id', children: [{ ...body, key: 'body' }] },
         ],
       };
     },
@@ -142,12 +147,12 @@ it.each(['missing', 'cycle', 'missing-anchor', 'boundary', 'no-baseline', 'repla
         if (!invalid)
           return {
             children: [
-              ctx.keyed('0', ctx.createScope({ id: 'outer' }, [ctx.createScope({ id: 'inner' }, [child])])),
+              ctx.createScope({ key: 'outer' }, [ctx.createScope({ key: 'inner' }, [child])]),
               { namespace: 'test', type: 'nested' },
             ],
           };
         if (reason === 'replacement-key')
-          return { patches: [{ kind: 'replace', target: '0', content: { ...child, key: 'other' } }] };
+          return { patches: [{ kind: 'replace', target: 'outer', content: { ...child, key: 'other' } }] };
         if (reason === 'cycle')
           return { patches: [{ kind: 'move', from: { parent: 'outer' }, to: { parent: 'inner' } }] };
         if (reason === 'missing-anchor')
@@ -166,7 +171,7 @@ it.each(['missing', 'cycle', 'missing-anchor', 'boundary', 'no-baseline', 'repla
       type: 'nested',
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('nested') }),
       compile: () => ({
-        children: [{ type: 'scope', id: 'nested-only', children: [{ type: 'node', text: 'private' }] }],
+        children: [{ type: 'scope', key: 'nested-only', children: [{ type: 'node', text: 'private' }] }],
       }),
     });
     const manager = new WeaveManager(
@@ -208,23 +213,25 @@ it.each(['context', 'raw-keyed', 'raw-index'])('%s：首次深层替换只访问
       const nodes = Array.from({ length: count }, (_, i) => node(i));
       if (mode === 'context') {
         const group = ctx.createScope(
-          { id: parent },
+          {},
           nodes.map((child, i) => ({ ...child, key: String(i) })),
         );
-        return { children: [ctx.keyed('group', group)] };
+        return { children: [ctx.keyed(parent, group)] };
       }
       return {
         children: [
           {
             type: 'scope',
-            id: parent,
-            ...(mode === 'raw-keyed' ? { key: 'group' } : {}),
-            children: new Proxy(nodes, {
-              get(items, field, receiver) {
-                if (typeof field === 'string' && /^\d+$/.test(field)) originalChildReads++;
-                return Reflect.get(items, field, receiver);
+            key: parent,
+            children: new Proxy(
+              mode === 'raw-keyed' ? nodes.map((child, i) => ({ ...child, key: String(i) })) : nodes,
+              {
+                get(items, field, receiver) {
+                  if (typeof field === 'string' && /^\d+$/.test(field)) originalChildReads++;
+                  return Reflect.get(items, field, receiver);
+                },
               },
-            }),
+            ),
           },
         ],
       };
@@ -363,9 +370,10 @@ it('重排后默认 key 与相同的显式 key 匹配，不混用其它父级的
 
 it('结构补丁按候选树顺序寻址；跨父移动继承目标布局，失败或回滚不污染下一轮', () => {
   const node = (text: string, key?: string): IRChild => ({ type: 'node', text, key, id: key });
-  const scope = (id: string, children: Array<IRChild>): IRChild => ({
+  const scope = (id: string, children: Array<IRChild>, key = id): IRChild => ({
     type: 'scope',
     id,
+    key,
     children,
   });
   const input = (step: string) => ({ namespace: 'test', type: 'structural', step });
@@ -377,7 +385,7 @@ it('结构补丁按候选树顺序寻址；跨父移动继承目标布局，失�
     compile: ({ step }, ctx) => {
       const original = step === 'start';
       const destination = (children: Array<IRChild>) =>
-        ctx.createScope({ id: 'right', transforms: [{ kind: 'translate', x: 17, y: 8 }] }, children);
+        ctx.createScope({ id: 'right', key: 'right', transforms: [{ kind: 'translate', x: 17, y: 8 }] }, children);
       if (!ctx.canPatch)
         return {
           children: original
@@ -402,9 +410,9 @@ it('结构补丁按候选树顺序寻址；跨父移动继承目标布局，失�
           to: { id: 'y', position: 'before' },
         },
         { kind: 'insert', parent: 'right', target: 'x', position: 'after', content: [scope('temporary', [])] },
-        { kind: 'replace', parent: 'temporary', content: scope('renamed', [node('tmp')]) },
+        { kind: 'replace', parent: 'temporary', content: scope('renamed', [node('tmp')], 'temporary') },
         { kind: 'delete', id: 'renamed' },
-        { kind: 'move', from: { target: 'end' }, to: { target: '0', position: 'before' } },
+        { kind: 'move', from: { target: 'end' }, to: { target: 'left', position: 'before' } },
         { kind: 'delete', parent: 'left' },
         { kind: 'insert', id: 'right', position: 'after', content: [node('last')] },
         { kind: 'replace', target: '3', content: node('draft') },
@@ -533,7 +541,7 @@ it.each(['source', 'other-author', 'nested', 'insert-nested', 'replay', 'bound',
             { kind: 'update', target: { kind: 'child', scopeId: manager.root.scopeId, index: 0 }, input: input(true) },
           ],
         }),
-      ).toThrow(/another author|nested author|not a scope/);
+      ).toThrow(/another author|nested author|unknown output scope key/);
   },
 );
 
@@ -570,7 +578,12 @@ it('多选删除按操作开始时的地址去重，各容器的下标互不漂�
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('batch-delete'), mode: string() }),
     compile: ({ mode }, ctx) => {
       const node = (id: string) => ({ type: 'node' as const, id, text: id });
-      const group = (id: string, ids: Array<string>) => ({ type: 'scope' as const, id, children: ids.map(node) });
+      const group = (id: string, ids: Array<string>) => ({
+        type: 'scope' as const,
+        id,
+        key: id,
+        children: ids.map(node),
+      });
       if (!ctx.canPatch)
         return {
           children:
@@ -606,4 +619,41 @@ it('多选删除按操作开始时的地址去重，各容器的下标互不漂�
   const next = update('done');
   expect(next.compilation).toEqual(compileTestSnapshot(scene('done'), options));
   next.rollback();
+});
+
+it('Scope key 跨父重复时拒绝完整输出和补丁，不以绘图 id 或默认下标查找父级', () => {
+  const input = (step: string) => ({ namespace: 'test', type: 'scope-keys', step });
+  const def = defineComposite({
+    namespace: 'test',
+    type: 'scope-keys',
+    schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('scope-keys'), step: string() }),
+    compile: ({ step }, ctx) => {
+      const scope: IRChild = { type: 'scope', key: 'cell', children: [] };
+      if (!ctx.canPatch)
+        return {
+          children: [
+            { type: 'scope', id: 'drawing-only', children: [scope] },
+            { type: 'scope', key: 'row', children: step === 'duplicate' ? [scope] : [] },
+          ],
+        };
+      if (step === 'duplicate') return { patches: [{ kind: 'insert', parent: 'row', content: [scope] }] };
+      return { patches: [{ kind: 'insert', parent: step, content: [] }] };
+    },
+  });
+  const scene = (step: string): IRScene => ({ type: 'scene', version: 1, children: [input(step), input('start')] });
+  const options = { composites: [def] };
+  expect(() => compileTestSnapshot(scene('duplicate'), options)).toThrow(/duplicate output scope key: cell/);
+  const manager = new WeaveManager(scene('start'), options);
+  manager.mount();
+  const update = (step: string) =>
+    manager.prepareUpdate({
+      operations: [
+        { kind: 'update', target: { kind: 'child', scopeId: manager.root.scopeId, index: 0 }, input: input(step) },
+      ],
+    });
+  expect(() => update('duplicate')).toThrow(/duplicate output scope key: cell/);
+  for (const parent of ['drawing-only', '0']) expect(() => update(parent)).toThrow(/unknown output scope key/);
+  const valid = update('cell');
+  expect(valid.compilation).toEqual(compileTestSnapshot(scene('cell'), options));
+  valid.rollback();
 });
