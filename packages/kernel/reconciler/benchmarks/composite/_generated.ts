@@ -47,7 +47,7 @@ const collection = (mode: 'plain' | 'keyed' | 'patches') =>
         const endpoint: IRCoordinate = { type: 'coordinate', id: 'end', position: [x, 0] };
         const node = mode === 'plain' ? slot.node : { ...slot.node, key: 'body' };
         const group = ctx.createScope(
-          { id: String(i), ...(mode === 'plain' ? {} : { key: String(i) }) },
+          mode === 'plain' ? {} : { key: String(i) },
           i === input.count - 1 ? [node, slot.path, endpoint] : [node, slot.path],
         );
         return group;

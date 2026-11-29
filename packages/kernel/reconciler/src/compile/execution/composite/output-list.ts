@@ -33,6 +33,8 @@ export type CompositeOutputList = {
   authors?: ReadonlySet<number>;
   length: number;
   keys: ReadonlyMap<string, number>;
+  // 当前作者子树内的显式 Scope key → 通往该 Scope 的直接子项
+  scopeKeys: ReadonlyMap<string, number>;
   // 子树中的绘图 id → 通往最后声明的直接子项，不穿透嵌套组件
   ids: ReadonlyMap<string, number>;
 };
@@ -43,7 +45,7 @@ const scopeOf = ({ value }: Declaration): Scope | undefined =>
   value.kind === 'scope' || value.kind === 'irScope' ? value : undefined;
 const itemAt = ({ pages }: CompositeOutputList, index: number) =>
   pages[Math.floor(index / compositePageSize)][index % compositePageSize];
-const emptyIds: ReadonlyMap<string, number> = new Map();
+const emptyIndex: ReadonlyMap<string, number> = new Map();
 const idOf = ({ value }: Declaration) => {
   if (value.kind === 'scope' || value.kind === 'irScope') return value.props.id;
   return value.kind === 'replay' ? value.probe.child.id : value.child.id;
@@ -81,12 +83,32 @@ const indexIds = (pages: ReadonlyArray<ReadonlyArray<Declaration>>) => {
       }
       index++;
     }
-  return ids ?? emptyIds;
+  return ids ?? emptyIndex;
+};
+
+// Scope 的结构身份仅在当前作者的输出树内传播，不穿透绑定、重放或嵌套作者
+const indexScopeKeys = (pages: CompositeOutputList['pages'], fail: Fail): ReadonlyMap<string, number> => {
+  let keys: Map<string, number> | undefined;
+  const add = (key: string, index: number) => {
+    if (keys?.has(key)) fail('duplicate output scope key: ' + key);
+    (keys ??= new Map()).set(key, index);
+  };
+  for (const [pageIndex, page] of pages.entries()) {
+    for (const [offset, item] of page.entries()) {
+      const scope = scopeOf(item);
+      if (!scope) continue;
+      const index = pageIndex * compositePageSize + offset;
+      if (item.key !== undefined) add(item.key, index);
+      for (const key of scope.children.scopeKeys.keys()) add(key, index);
+    }
+  }
+  return keys ?? emptyIndex;
 };
 
 // 结构改动只重排当前容器；相同位置、相同声明的完整页继续复用
 export const packOutputList = (
   items: ReadonlyArray<Declaration>,
+  fail: Fail,
   previous?: CompositeOutputList,
 ): CompositeOutputList => {
   const pages: Array<Array<Declaration>> = [];
@@ -117,6 +139,7 @@ export const packOutputList = (
     hasDuplicateKeys: !!duplicates || items.some(item => scopeOf(item)?.children.hasDuplicateKeys),
     length: items.length,
     ids: indexIds(pages),
+    scopeKeys: indexScopeKeys(pages, fail),
   };
 };
 
@@ -194,16 +217,21 @@ export const applyOutputPatches = (
   };
   const write = (list: CompositeOutputList, index: number, next: Declaration): CompositeOutputList => {
     const before = itemAt(list, index);
+    const oldScope = scopeOf(before);
+    const newScope = scopeOf(next);
+    const scopeKeysChanged =
+      (oldScope && before.key) !== (newScope && next.key) ||
+      (oldScope?.children.scopeKeys ?? emptyIndex) !== (newScope?.children.scopeKeys ?? emptyIndex);
     const idsChanged =
       idOf(before) !== idOf(next) ||
-      (scopeOf(before)?.children.ids ?? before.nestedIds ?? emptyIds) !==
-        (scopeOf(next)?.children.ids ?? next.nestedIds ?? emptyIds);
+      (oldScope?.children.ids ?? before.nestedIds ?? emptyIndex) !==
+        (newScope?.children.ids ?? next.nestedIds ?? emptyIndex);
     const pages = writable(list.pages);
     const page = Math.floor(index / compositePageSize);
     pages[page] = writable(pages[page]);
     pages[page][index % compositePageSize] = next;
     const hasDuplicateKeys =
-      scopeOf(before)?.children.hasDuplicateKeys === scopeOf(next)?.children.hasDuplicateKeys
+      oldScope?.children.hasDuplicateKeys === newScope?.children.hasDuplicateKeys
         ? list.hasDuplicateKeys
         : !!list.duplicates || pages.some(group => group.some(item => scopeOf(item)?.children.hasDuplicateKeys));
     let authors = list.authors;
@@ -213,7 +241,14 @@ export const applyOutputPatches = (
       else updated.delete(index);
       authors = updated.size ? updated : undefined;
     }
-    return { ...list, pages, authors, hasDuplicateKeys, ids: idsChanged ? indexIds(pages) : list.ids };
+    return {
+      ...list,
+      pages,
+      authors,
+      hasDuplicateKeys,
+      scopeKeys: scopeKeysChanged ? indexScopeKeys(pages, fail) : list.scopeKeys,
+      ids: idsChanged ? indexIds(pages) : list.ids,
+    };
   };
   const edit = (path: Array<number>, transform: (list: CompositeOutputList) => CompositeOutputList) => {
     const descend = (list: CompositeOutputList, depth: number): CompositeOutputList => {
@@ -258,21 +293,27 @@ export const applyOutputPatches = (
     }
     return fail('unknown or unowned output id: ' + id);
   };
-  const container = (id?: string) => {
-    if (id === undefined) return { list: root, path: [] };
-    const slot = findId(id);
-    const scope = scopeOf(itemAt(slot.list, slot.index)) ?? fail('output id is not a scope: ' + id);
-    return { list: scope.children, path: [...slot.path, slot.index] };
+  const findScope = (key: string): Slot => {
+    let list = root;
+    const path: Array<number> = [];
+    for (;;) {
+      const index = list.scopeKeys.get(key) ?? fail('unknown output scope key: ' + key);
+      const item = itemAt(list, index);
+      if (item.key === key) return { list, path, index };
+      path.push(index);
+      list = scopeOf(item)!.children;
+    }
+  };
+  const container = (parent?: string) => {
+    if (parent === undefined) return { list: root, path: [] };
+    const slot = findScope(parent);
+    return { list: scopeOf(itemAt(slot.list, slot.index))!.children, path: [...slot.path, slot.index] };
   };
   const keyedIndex = (list: CompositeOutputList, key: string) =>
     list.keys.get(key) ?? fail('unknown output key: ' + key);
   const select = ({ id, parent, target }: Selection): Slot => {
     if (id !== undefined) return findId(id);
-    if (target === undefined) {
-      const slot = findId(parent);
-      if (!scopeOf(itemAt(slot.list, slot.index))) fail('parent is not a scope: ' + parent);
-      return slot;
-    }
+    if (target === undefined) return findScope(parent);
     const slot = container(parent);
     return { ...slot, index: keyedIndex(slot.list, target) };
   };
@@ -289,13 +330,13 @@ export const applyOutputPatches = (
   const insert = (slot: Slot, items: Array<Declaration>) =>
     edit(slot.path, list => {
       const old = list.pages.flat();
-      return packOutputList(old.slice(0, slot.index).concat(items, old.slice(slot.index)), list);
+      return packOutputList(old.slice(0, slot.index).concat(items, old.slice(slot.index)), fail, list);
     });
   const remove = (slot: Slot) =>
     edit(slot.path, list => {
       const items = list.pages.flat();
       items.splice(slot.index, 1);
-      return packOutputList(items, list);
+      return packOutputList(items, fail, list);
     });
   for (const patch of patches) {
     if (patch.kind === 'insert') {
@@ -329,6 +370,7 @@ export const applyOutputPatches = (
         edit(group.path, list =>
           packOutputList(
             list.pages.flat().filter((_, index) => !group.indices.has(index)),
+            fail,
             list,
           ),
         );
@@ -352,7 +394,7 @@ export const applyOutputPatches = (
           const items = list.pages.flat();
           items.splice(from.index, 1);
           items.splice(index, 0, item);
-          return packOutputList(items, list);
+          return packOutputList(items, fail, list);
         });
       } else {
         const source = [...from.path, from.index];
