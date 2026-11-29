@@ -436,7 +436,12 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
     /** 首轮、full 与 auto 共用调度器；仅 auto 可复用与当前声明位置兼容的阶段产物 */
     const compilation = executeWeaveCompilation<TComposite>(context, {
       canReuse: entry => {
-        if (!batch.updating || batch.forceFull) return false;
+        if (
+          !batch.updating ||
+          batch.forceFull ||
+          entry.current?.origin.own.key !== transaction.readState(entry).origin.own.key
+        )
+          return false;
         if (isPropertyPathEqual(batch.previousEntryIrPaths.get(entry) ?? [], paths.get(entry)!)) return true;
         if (entry.type !== 'node') return false;
         const state = transaction.readState(entry);

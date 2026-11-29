@@ -86,6 +86,7 @@ export class WeaveEditor {
               'Weave input type does not match target',
             );
           const state = this.transaction.editState(entry);
+          changes.indexesChanged = state.origin.own.key !== operation.input.key;
           state.origin = { ...state.origin, own: operation.input };
           state.bindings = operation.bindings?.length
             ? captureCompositeInputScope(operation.input, operation.bindings).bindings
@@ -106,6 +107,7 @@ export class WeaveEditor {
           ('localNamespace' in before ? before.localNamespace : undefined) !==
             ('localNamespace' in after ? after.localNamespace : undefined);
         changes.indexesChanged =
+          before.key !== after.key ||
           before.id !== after.id ||
           !compareProperties(
             'aliasIds' in before ? before.aliasIds : undefined,

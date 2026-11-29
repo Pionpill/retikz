@@ -53,6 +53,7 @@ export {
   compileWarningOccurrenceOf,
   createCompileChildPath,
   createDuplicateWarning,
+  visitDuplicateSiblingKeys,
   formatCompileOccurrence,
   formatCompileWarning,
   importSceneResources,

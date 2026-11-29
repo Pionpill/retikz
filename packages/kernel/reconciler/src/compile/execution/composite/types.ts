@@ -1,9 +1,18 @@
-import type { CompileOccurrenceLocator, CompositeReplay, IRChild, IRScope, SceneClipPath } from '@retikz/core';
+import type {
+  Transform,
+  CompileOccurrenceLocator,
+  CompositeReplay,
+  IRChild,
+  IRScope,
+  SceneClipPath,
+} from '@retikz/core';
 
 import type { CompileOwnerKey } from '../../provenance';
 import type { CompileRuntime, CompositeReplayTransaction, CompositeRuntimeOutputChild } from '../../runtime';
 import type { ScopeExecutionOptions } from '../scope';
+import type { TreeOutputState } from '../shared';
 import type { SubtreeCompileRuntime, SubtreeOutputContribution, SubtreeCompileHost } from '../subtree';
+import type { CompositeOutputList } from './output-list';
 
 /** 完成预检的重放事务及外层裁剪 */
 export type PreparedReplay = Readonly<{
@@ -31,6 +40,9 @@ export type PreparedCompositeOutputs = Readonly<{
 
 /** Composite 执行所需的遍历操作，不持有遍历器的私有状态 */
 export type CompositeCompileHost = SubtreeCompileHost & {
+  output: TreeOutputState;
+  /** 将普通生成 Scope 的子项遍历绑定到本轮声明页 */
+  registerScopeChildren: (scope: IRScope, compile: NonNullable<ScopeExecutionOptions['compileNested']>) => void;
   /** 接受已选择的子树贡献，输出容器由宿主维护 */
   acceptContribution: (frame: SubtreeCompileRuntime, contribution: SubtreeOutputContribution) => void;
   /** 编译一个已绑定输入或生成的子项 */
@@ -54,6 +66,11 @@ export type CompositeCompileHost = SubtreeCompileHost & {
 
 /** 重放与输出提交的显式依赖 */
 export type CompositeExecutionContext = {
+  /** 大型已提交 Scope 延迟到实际执行该 Scope 时按页提交 */
+  scopes?: WeakMap<
+    CompositeRuntimeOutputChild,
+    (frame: SubtreeCompileRuntime, owner?: CompileOwnerKey, transforms?: ReadonlyArray<Transform>) => void
+  >;
   /** 当前编译的工作区与名称环境 */
   runtime: CompileRuntime;
   /** 递归与诊断调度能力 */
@@ -61,4 +78,8 @@ export type CompositeExecutionContext = {
 };
 
 /** 单个作者实例的一轮领域状态交换，不传递给生成的子项 */
-export type CompositeMemoSlot = { memo?: object };
+export type CompositeMemoSlot = {
+  checkOutputOwner?: (id: string) => void;
+  memo?: object;
+  declarations?: CompositeOutputList;
+};

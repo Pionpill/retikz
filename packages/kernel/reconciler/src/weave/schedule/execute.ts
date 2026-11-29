@@ -1,5 +1,5 @@
 import type { AnyCompositeDefinition, IRChild } from '@retikz/core';
-import { projectPublishedReference } from '@retikz/core';
+import { createContractViolationError, projectPublishedReference } from '@retikz/core';
 import { createIdAllocator } from '@retikz/foundation';
 
 import {
@@ -125,6 +125,7 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
     requireProjection,
   });
   /** 计算作者 Composite，并将本次读取事实留在候选工作区 */
+  const addressed = new Map<WeaveEntry, Set<string>>();
   const executeComposite = (entry: Extract<WeaveEntry, { type: 'composite' }>, execution: WeaveElementExecution) => {
     const state = transaction.readState(entry);
     const path = paths.get(entry)!;
@@ -135,6 +136,7 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
       previous.origin.own.type === state.origin.own.type;
     const candidate = transaction.editState(entry);
     candidate.memo = compatible ? previous.memo : undefined;
+    candidate.declarations = compatible ? previous.declarations : undefined;
     // 仅从兼容实例的已提交阶段读取旧记录；本轮记录写入候选状态，回滚不影响旧记录
     const current = compatible ? previous.stage : undefined;
     const next = createWeaveCompositeStage();
@@ -144,6 +146,15 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
     execution.reads = reads;
     execution.retained = undefined;
     const namespace = execution.runtime.state.execution.namespaceStack;
+    const slot = {
+      memo: candidate.memo,
+      declarations: candidate.declarations,
+      checkOutputOwner: (id: string) => {
+        let ids = addressed.get(entry);
+        if (!ids) addressed.set(entry, (ids = new Set()));
+        ids.add(id);
+      },
+    };
     execution.bindings = namespace.captureFrameChanges(() =>
       namespace.observeReferences(
         (name, referenceEntry, kind) => reads.push({ name, entry: referenceEntry, kind, readiness: 'prepare' }),
@@ -157,11 +168,13 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
               undefined,
               undefined,
               { source: state.origin.own, sourcePath: path, bindings: state.bindings ?? [] },
-              candidate,
+              slot,
             );
           }),
       ),
     );
+    candidate.memo = slot.memo;
+    candidate.declarations = slot.declarations;
   };
 
   const queue = new WeaveTaskQueue(task => {
@@ -414,6 +427,12 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
   queue.flush();
   for (const entry of executions.keys()) queue.require(outputAddress(entry));
   queue.flush();
+  // 校验时所有作者的候选输出都已就绪，不让任务执行顺序决定同名遮蔽
+  for (const [entry, ids] of addressed)
+    for (const id of ids) {
+      if (names.shadowsOutput(entry, id))
+        throw createContractViolationError('output id belongs to another author: ' + id);
+    }
   collectDeclarationsIfChanged(root, executionContext.indexesChanged);
   const blocks = collectWeaveRootBlocks(executionContext, executions.keys(), rootFrame.state, entry =>
     appendWeaveOutput(rootFrame.state, outputOf(entry)),
