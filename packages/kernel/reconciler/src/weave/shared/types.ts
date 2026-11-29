@@ -33,7 +33,7 @@ import type { AxisAlignedBounds } from '@retikz/math';
 
 import type { RetainedProbeOutput, SharedCompileContext, SubtreeCompileState } from '../../compile';
 import type { CompositeOutputList } from '../../compile/execution/composite';
-import type { WeaveChangeKind, WeaveChangeSource, WeaveOperationKind } from './constants';
+import type { WeaveChangeKind, WeaveChangeSource, WeaveElementPatchKind } from './constants';
 import type { WeaveContribution } from './contribution';
 import type { WeaveReferenceRead } from './reference';
 
@@ -437,9 +437,9 @@ type WeaveChildTarget = {
 export type WeaveTarget = WeaveScopeTarget | WeaveIdTarget | WeaveChildTarget;
 
 /** 在候选容器中按数组顺序连续插入基础元素或 Scope 子树 */
-type WeaveInsertOperation = {
+type WeaveInsertPatch = {
   /** 插入操作 */
-  kind: typeof WeaveOperationKind.Insert;
+  kind: typeof WeaveElementPatchKind.Insert;
   /** Scope 或 root 的容器定位 id */
   parentId: string;
   /** 插入前的位置，等于 children 长度时追加 */
@@ -449,9 +449,9 @@ type WeaveInsertOperation = {
 };
 
 /** 完整替换已有元素自身输入，不改变类别或 Scope children */
-type WeaveUpdateOperation = {
+type WeaveUpdatePatch = {
   /** 修改操作 */
-  kind: typeof WeaveOperationKind.Update;
+  kind: typeof WeaveElementPatchKind.Update;
   /** 已有元素的地址 */
   target: WeaveTarget;
   /** 类别必须与目标一致，省略旧覆盖字段表示移除覆盖 */
@@ -461,18 +461,18 @@ type WeaveUpdateOperation = {
 };
 
 /** 删除元素；Scope 连同其声明子树删除 */
-type WeaveRemoveOperation = {
+type WeaveRemovePatch = {
   /** 删除操作 */
-  kind: typeof WeaveOperationKind.Remove;
+  kind: typeof WeaveElementPatchKind.Remove;
   /** 待删除元素的地址 */
   target: WeaveTarget;
 };
 
 /** 显式声明的基础增删改操作 */
-export type WeaveOperation = WeaveInsertOperation | WeaveUpdateOperation | WeaveRemoveOperation;
+export type WeaveElementPatch = WeaveInsertPatch | WeaveUpdatePatch | WeaveRemovePatch;
 
 /** 顺序应用输入、统一计算与提交的一批操作 */
 export type WeaveBatch = {
   /** 后续操作读取前序操作形成的候选结构 */
-  operations: Array<WeaveOperation>;
+  patches: Array<WeaveElementPatch>;
 };

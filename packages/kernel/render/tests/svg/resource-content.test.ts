@@ -9,6 +9,7 @@ import { compileTestResult } from '../helpers/compilation';
 describe('资源中的基础图元', () => {
   it('带箭头的路径绘制动画只在宿主容器应用一次透明度', () => {
     const scene: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       resources: { paints: [], clips: [] },
       primitives: [
@@ -71,6 +72,7 @@ describe('资源中的基础图元', () => {
       ],
     };
     const scene: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [
         {
@@ -111,6 +113,7 @@ describe('资源中的基础图元', () => {
 
 it('隔离 Pattern 播放所属模块并将本地 ID 保留在 DOM 宿主索引之外', () => {
   const scene: Scene = {
+    animations: [],
     layout: { x: 0, y: 0, width: 100, height: 100 },
     primitives: ['A', 'B'].map(id => ({
       type: 'rect',
@@ -168,6 +171,7 @@ it('隔离 Pattern 播放所属模块并将本地 ID 保留在 DOM 宿主索引�
 
 it('单击一台宿主仅重新启动其图案动画', () => {
   const scene: Scene = {
+    animations: [],
     layout: { x: 0, y: 0, width: 100, height: 100 },
     primitives: ['A', 'B'].map(id => ({
       type: 'rect',

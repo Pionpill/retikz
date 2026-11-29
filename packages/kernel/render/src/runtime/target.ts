@@ -1,10 +1,10 @@
 import type { Scene } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 import type { ReconcilerCommitTarget } from '@retikz/reconciler';
+import { resolveSceneTopology } from '@retikz/reconciler';
 
 import type { AnimationControls } from '../animation';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
-import { createFullSceneRuntimeSnapshot } from '../scene';
 import type { ScenePatch, SceneRuntimeSnapshot } from '../scene';
 import { prepareRuntimeConfig } from './config';
 import type { InputRenderRuntimeConfig } from './config';
@@ -101,15 +101,13 @@ export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => 
         const primary =
           sameCompilation && prior !== undefined
             ? Object.freeze({ ...prior, revision })
-            : createFullSceneRuntimeSnapshot(candidate.compilation.result.scene, revision, provenance!);
+            : Object.freeze({
+                revision,
+                scene: candidate.compilation.result.scene,
+                ...resolveSceneTopology(provenance!, revision),
+              });
         if (previous === undefined && options.backend === 'svg' && options.expectedInitialScene !== undefined) {
-          const expected = options.expectedInitialScene;
-          const normalized = {
-            ...expected,
-            resources: expected.resources ?? { paints: [], clips: [] },
-            animations: expected.animations ?? [],
-          };
-          if (!runtimeStructuralEquals(normalized, primary.scene))
+          if (!runtimeStructuralEquals(options.expectedInitialScene, primary.scene))
             throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInitialFrameMismatch });
         }
         const config = prepareRuntimeConfig(options.configuration());
@@ -119,7 +117,7 @@ export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => 
             : {
                 baseRevision: prior.revision,
                 nextRevision: revision,
-                operations: sameCompilation ? [] : [{ kind: 'replaceScene', snapshot: primary }],
+                patches: sameCompilation ? [] : [{ kind: 'replaceScene', snapshot: primary }],
               };
         // 本目标只为同一 compilation 构造空补丁：根、Scene 和拓扑沿用已提交帧，仅推进版本
         const reusesValidatedPrimary =

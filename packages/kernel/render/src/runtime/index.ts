@@ -1,19 +1,13 @@
 export * from '../error';
 export type {
-  RuntimeDeepReadonly,
-  RuntimeScene,
-  RuntimeScenePrimitive,
-  RuntimeSceneResource,
   SceneIdentity,
   ScenePatch,
-  ScenePatchOperation,
-  SceneRuntimeNode,
+  SceneOutputPatch,
   SceneRuntimeSnapshot,
   SceneRuntimeSubtree,
   SceneRuntimeSubtreeNode,
 } from '../scene';
-export { computeDisplaySize } from '../shared';
-export * from '../trace';
+export { computeDisplaySize, RenderTracePhase, RenderTraceUnit } from '../shared';
 export * from './builtin';
 export * from './config';
 export type {

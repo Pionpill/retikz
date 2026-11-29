@@ -39,14 +39,14 @@ describe('统一编译模式', () => {
       const first = session.mount(source);
       const scopeId = session.getScopeId();
       const after = session.update({
-        operations: [{ kind: 'insert', parentId: scopeId, index: 0, elements: [inserted] }],
+        patches: [{ kind: 'insert', parentId: scopeId, index: 0, elements: [inserted] }],
       });
       expect(computed).toBe(1);
       expect(after.compilation).toEqual(
         compileTestSnapshot({ ...source, children: [inserted, ...source.children] }, {}, execution),
       );
       const restored = session.update({
-        operations: [{ kind: 'remove', target: { kind: 'child', scopeId, index: 0 } }],
+        patches: [{ kind: 'remove', target: { kind: 'child', scopeId, index: 0 } }],
       });
       expect(computed).toBe(1);
       expect(restored.compilation).toEqual(first.compilation);
@@ -71,7 +71,7 @@ describe('统一编译模式', () => {
   it('非增量会话支持完整替换但拒绝批次更新，拒绝后仍保留已发布结果', () => {
     const session = new SceneReconciler();
     const initial = session.mount(input);
-    expect(() => session.update({ operations: [] })).toThrow();
+    expect(() => session.update({ patches: [] })).toThrow();
     expect(session.read()).toBe(initial);
     const replacement: IRScene = { version: 1, type: 'scene', children: [] };
     expect(session.replace(replacement).compilation.result).toEqual(compileTestResult(replacement));
@@ -103,7 +103,7 @@ describe('统一编译模式', () => {
       children: [{ type: 'coordinate', id: 'origin', position: [25, 30] }, ...source.children.slice(1)],
     };
     const updated = session.update({
-      operations: [
+      patches: [
         {
           kind: 'update',
           target: { kind: 'id', scopeId: session.getScopeId(), id: 'origin' },
@@ -143,19 +143,19 @@ describe('统一编译模式', () => {
       const scopeId = session.getScopeId();
       expect(() =>
         session.update({
-          operations: [{ kind: 'remove', target: { kind: 'child', scopeId, index: 1 } }],
+          patches: [{ kind: 'remove', target: { kind: 'child', scopeId, index: 1 } }],
         }),
       ).toThrow();
       expect(session.read()).toBe(first);
       expect(() =>
         session.update({
-          operations: [{ kind: 'remove', target: { kind: 'id', scopeId, id: 'generated' } }],
+          patches: [{ kind: 'remove', target: { kind: 'id', scopeId, id: 'generated' } }],
         }),
       ).toThrow();
       expect(session.read()).toBe(first);
       const replacement = { type: 'coordinate' as const, id: 'origin', position: [70, 80] as [number, number] };
       const next = session.update({
-        operations: [{ kind: 'update', target: { kind: 'id', scopeId, id: 'origin' }, input: replacement }],
+        patches: [{ kind: 'update', target: { kind: 'id', scopeId, id: 'origin' }, input: replacement }],
       });
       expect(next.compilation).toEqual(
         compileTestSnapshot({ ...source, children: [replacement, source.children[1]] }, options, {

@@ -1,9 +1,12 @@
 export {
   CompileProvenanceTracker,
+  createSceneIdentity,
   createSharedCompileContext,
   createWorkspaceCompileState,
   formatCompileOccurrence,
   formatCompileWarning,
+  resolveSceneTopology,
+  sceneIdentityEquals,
 } from './compile';
 export type {
   CompileCompositeOptions,
@@ -21,15 +24,18 @@ export type {
   CompileProvenanceSnapshot,
   CompileProviderOptions,
   CompileResult,
+  CompileSceneProvenance,
   CompositeArtifact,
   CompositeArtifactOf,
   ExecuteOptions,
   SceneCompilationSnapshot,
+  SceneIdentity,
+  SceneOccurrence,
   SharedCompileContext,
   SharedCompileContextOptions,
   WorkspaceCompileState,
 } from './compile';
 export * from './error';
 export * from './reconcile';
-export { WeaveOperationKind } from './weave';
-export type { WeaveBatch, WeaveOperation, WeaveTarget } from './weave';
+export { WeaveElementPatchKind } from './weave';
+export type { WeaveBatch, WeaveElementPatch, WeaveTarget } from './weave';

@@ -45,6 +45,8 @@ describe('SVG renderer 忽略 meta', () => {
   it('fragment-parity：含 meta 的整场景 → SVG 字符串与剥掉 meta 版逐字节一致', () => {
     const layout = { x: 0, y: 0, width: 100, height: 100 };
     const withMeta: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout,
       primitives: [
         { type: 'rect', id: 'a', x: 0, y: 0, width: 10, height: 10, fill: '#f00', meta: { source: 'plot', datum: 1 } },
@@ -57,6 +59,8 @@ describe('SVG renderer 忽略 meta', () => {
       ],
     };
     const without: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout,
       primitives: [
         { type: 'rect', id: 'a', x: 0, y: 0, width: 10, height: 10, fill: '#f00' },

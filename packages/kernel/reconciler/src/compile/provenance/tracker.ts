@@ -3,7 +3,9 @@ import type { PropertyPath } from '@retikz/foundation';
 import { formatPropertyPath, readPropertyPath } from '@retikz/foundation';
 
 import { createExecutionInvariantError } from '../runtime';
+import { createOwnerPathResolver } from './identity';
 import type {
+  CompileSceneProvenance,
   CompileNamespaceKey,
   CompileOwnerKey,
   CompileProvenanceEmission,
@@ -135,6 +137,30 @@ export class CompileProvenanceTracker {
     return this.captureOwners(primitives, this.root, this.ownerMap);
   }
 
+  /** 在完整 Scene 分组排序后确定身份与父子位置，不为局部试算或缓存生成身份 */
+  captureScene(primitives: ReadonlyArray<ScenePrimitive>): CompileSceneProvenance {
+    const occurrences: Array<CompileSceneProvenance['occurrences'][number]> = [];
+    const ownerPathOf = createOwnerPathResolver(this.ownerMap);
+    const provenance = this.captureOwners(
+      primitives,
+      this.root,
+      this.ownerMap,
+      (owner, emission, primitive, parentIndex) => {
+        const index = occurrences.length;
+        occurrences.push(
+          Object.freeze({
+            ownerPath: ownerPathOf(owner),
+            emission,
+            ...(parentIndex === undefined ? {} : { parentIndex }),
+            ...(primitive.id === undefined ? {} : { publicId: primitive.id }),
+          }),
+        );
+        return index;
+      },
+    );
+    return Object.freeze({ ...provenance, occurrences: Object.freeze(occurrences) });
+  }
+
   /** ⚡基础元素不会创建子来源；只快照自身，避免为每份叶子贡献复制整张来源表 */
   [captureLeafProvenance](
     primitives: ReadonlyArray<ScenePrimitive>,
@@ -148,6 +174,12 @@ export class CompileProvenanceTracker {
     primitives: ReadonlyArray<ScenePrimitive>,
     root: CompileOwnerKey,
     owners: Iterable<readonly [CompileOwnerKey, Omit<CompileProvenanceOwner, 'emissions'>]>,
+    recordOccurrence?: (
+      owner: CompileOwnerKey,
+      emission: CompileProvenanceEmission,
+      primitive: ScenePrimitive,
+      parentIndex?: number,
+    ) => number,
   ): CompileProvenanceSnapshot {
     /** 当前快照按来源聚合图元，保留没有发射图元的实体 */
     const ownerMap = new Map<
@@ -156,7 +188,7 @@ export class CompileProvenanceTracker {
     >();
     for (const [key, owner] of owners) ownerMap.set(key, { ...owner, emissions: [] });
 
-    const visit = (items: ReadonlyArray<ScenePrimitive>, prefix: PropertyPath): void => {
+    const visit = (items: ReadonlyArray<ScenePrimitive>, prefix: PropertyPath, parentIndex?: number): void => {
       items.forEach((primitive, index) => {
         const primitivePath = Object.freeze([...prefix, index]);
         const record = this.primitiveRecordMap.get(primitive);
@@ -164,8 +196,10 @@ export class CompileProvenanceTracker {
           throw createExecutionInvariantError(`Missing compile provenance at ${formatPropertyPath(primitivePath)}`);
         const owner = ownerMap.get(record.owner);
         if (owner === undefined) throw createExecutionInvariantError('Missing compile provenance owner');
-        owner.emissions.push(Object.freeze({ primitivePath, role: record.role, ordinal: record.ordinal }));
-        if (primitive.type === 'group') visit(primitive.children, [...primitivePath, 'children']);
+        const emission = Object.freeze({ primitivePath, role: record.role, ordinal: record.ordinal });
+        owner.emissions.push(emission);
+        const occurrenceIndex = recordOccurrence?.(record.owner, emission, primitive, parentIndex);
+        if (primitive.type === 'group') visit(primitive.children, [...primitivePath, 'children'], occurrenceIndex);
       });
     };
     visit(primitives, ['primitives']);

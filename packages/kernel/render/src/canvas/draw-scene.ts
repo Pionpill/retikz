@@ -12,8 +12,14 @@ import type {
   TextPrimitive,
 } from '@retikz/core';
 
-import { resolveSceneResourceMap, countScenePrimitiveOccurrences, firstLineDy, parseHexColor } from '../shared';
-import { RenderTracePhase, RenderTraceUnit } from '../trace';
+import {
+  resolveSceneResourceMap,
+  countScenePrimitiveOccurrences,
+  firstLineDy,
+  parseHexColor,
+  RenderTracePhase,
+  RenderTraceUnit,
+} from '../shared';
 import { applyPrimAnimations } from './animate';
 import { applySceneCamera } from './camera';
 import { buildGradientStrokeStyle, fillObjectGradient } from './gradient-paint';
@@ -734,7 +740,7 @@ export const drawScene = (ctx: CanvasRenderingContext2D, scene: Scene, options: 
 
   // 镜头：给定 time 且 scene 根有 viewBox track 时，先叠一层取景变换（包住全部 prim）
   const rootAnimationTime = options.rootAnimationTime ?? options.time;
-  const hasCamera = rootAnimationTime !== undefined && (scene.animations ?? []).some(t => t.property === 'viewBox');
+  const hasCamera = rootAnimationTime !== undefined && scene.animations.some(t => t.property === 'viewBox');
   if (hasCamera) {
     ctx.save();
     applySceneCamera(ctx, scene, rootAnimationTime);
@@ -745,7 +751,8 @@ export const drawScene = (ctx: CanvasRenderingContext2D, scene: Scene, options: 
   if (options.trace !== undefined) {
     const visited = countScenePrimitiveOccurrences(scene.primitives);
     try {
-      options.trace.report({
+      options.trace({
+        owner: 'kernel/render/canvas',
         phase: RenderTracePhase.Commit,
         unit: RenderTraceUnit.ScenePrimitive,
         outcome: 'full',

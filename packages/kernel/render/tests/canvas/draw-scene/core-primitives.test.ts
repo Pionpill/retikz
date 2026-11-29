@@ -8,6 +8,8 @@ describe('drawScene 规格', () => {
   it('圆角矩形使用圆形四分之一圆弧，因此 Canvas 与 SVG 圆角匹配', () => {
     const context = createSpyCanvasContext();
     const roundedScene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 60, height: 40 },
       primitives: [{ type: 'rect', x: 0, y: 0, width: 40, height: 20, cornerRadius: 10, fill: '#f00' }],
     };
@@ -77,6 +79,8 @@ describe('drawScene 规格', () => {
   it('stroke-style-state-leak：独立图元不会继承前一个图元的 strokeWidth', () => {
     const context = createSpyCanvasContext();
     const isolatedScene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 80, height: 40 },
       primitives: [
         { type: 'rect', x: 0, y: 0, width: 20, height: 20, stroke: '#111', strokeWidth: 20 },
@@ -94,6 +98,8 @@ describe('drawScene 规格', () => {
   it('path-linecap-linejoin-state-leak：独立 path 不继承前一个 path 的 lineCap / lineJoin', () => {
     const context = createSpyCanvasContext();
     const isolatedScene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 80, height: 40 },
       primitives: [
         {
@@ -128,6 +134,8 @@ describe('drawScene 规格', () => {
   it('dash-offset-state-leak：独立图元不继承前一个图元的 lineDashOffset', () => {
     const context = createSpyCanvasContext();
     const isolatedScene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 80, height: 40 },
       primitives: [
         {
@@ -162,6 +170,8 @@ describe('drawScene 规格', () => {
   it('text-default-font-family：当文本没有 fontFamily 时使用 DrawOptions.defaultFontFamily', () => {
     const context = createSpyCanvasContext();
     const textScene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 80, height: 40 },
       primitives: [
         {
@@ -189,6 +199,8 @@ describe('drawScene 规格', () => {
   it('文本显式字体系列：文本 fontFamily 胜过 DrawOptions.defaultFontFamily', () => {
     const context = createSpyCanvasContext();
     const textScene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 80, height: 40 },
       primitives: [
         {

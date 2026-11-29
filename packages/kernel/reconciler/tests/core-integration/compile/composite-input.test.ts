@@ -69,17 +69,17 @@ describe('复合实例运行时输入', () => {
       session.mount(source);
       const target = { kind: 'child' as const, index: 0, scopeId: session.getScopeId() };
       const updated = session.update({
-        operations: [{ kind: 'update', target, input, bindings: [{ path: [], input: 'new' }] }],
+        patches: [{ kind: 'update', target, input, bindings: [{ path: [], input: 'new' }] }],
       });
       expect(JSON.stringify(updated.compilation.result.scene)).toContain('new');
       expect(() =>
         session.update({
-          operations: [{ kind: 'update', target, input, bindings: [{ path: ['missing'], input: 'invalid' }] }],
+          patches: [{ kind: 'update', target, input, bindings: [{ path: ['missing'], input: 'invalid' }] }],
         }),
       ).toThrow();
       expect(session.read()).toBe(updated);
       expect(
-        JSON.stringify(session.update({ operations: [{ kind: 'update', target, input }] }).compilation.result.scene),
+        JSON.stringify(session.update({ patches: [{ kind: 'update', target, input }] }).compilation.result.scene),
       ).toContain('unbound');
     } finally {
       session.dispose();

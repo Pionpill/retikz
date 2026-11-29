@@ -240,7 +240,7 @@ describe('ADV — dedup / override / 交叉', () => {
     const scene = compileTestResult(
       patternNodeIR({ kind: 'pattern', shape: 'lines', size: 6 }, { kind: 'pattern', shape: 'lines', size: 10 }),
     ).scene;
-    const pats = scene.resources?.paints.filter((r): r is PatternResource => r.spec.kind === 'pattern') ?? [];
+    const pats = scene.resources.paints.filter((r): r is PatternResource => r.spec.kind === 'pattern');
 
     expect(pats).toHaveLength(2);
     expect(pats.map(p => p.tile.size).sort((a, b) => a - b)).toEqual([6, 10]);
@@ -305,12 +305,12 @@ describe('ADV — dedup / override / 交叉', () => {
       ],
     };
     const scene = compileTestResult(ir).scene;
-    const ids = [...(scene.resources?.paints ?? []), ...(scene.resources?.clips ?? [])].map(r => r.id);
+    const ids = [...scene.resources.paints, ...scene.resources.clips].map(r => r.id);
 
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.length).toBe(3);
 
-    const withTile = scene.resources?.paints.filter((r): r is PatternResource => 'tile' in r) ?? [];
+    const withTile = scene.resources.paints.filter((r): r is PatternResource => 'tile' in r);
 
     expect(withTile).toHaveLength(1);
     expect(withTile[0].spec.kind).toBe('pattern');

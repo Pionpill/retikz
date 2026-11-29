@@ -111,9 +111,9 @@ describe('Hydration 控制器', () => {
 
   it('同一 semantic owner 的多个 occurrence 之间移动不重复触发 enter/leave', () => {
     const root = document.createElement('div');
-    const owner = createSceneIdentity('hydration-owner', ['owner']);
+    const owner = createSceneIdentity(['owner']);
     const targets: ReadonlyArray<HydrationTarget> = ['shape', 'label'].map(segment => ({
-      identity: createSceneIdentity('hydration-owner', ['owner', segment]),
+      identity: createSceneIdentity(['owner', segment]),
       semanticOwner: owner,
       publicId: 'owner',
     }));

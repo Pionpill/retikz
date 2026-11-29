@@ -78,6 +78,8 @@ describe('SVG 发出 data-retikz-id', () => {
 
   it('fragment-emits-data-id：经 buildSvgFragment 整树产出 → 带 id 图元含 data-retikz-id', () => {
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout,
       primitives: [
         { type: 'rect', id: 'a', x: 0, y: 0, width: 10, height: 10, fill: '#f00' },

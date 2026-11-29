@@ -1,40 +1,21 @@
-import type { IRAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
-import { visitSceneContent } from '@retikz/core';
+import type { IRAnimationTrack, ScenePrimitive } from '@retikz/core';
 import { readPropertyPath } from '@retikz/foundation';
 import type { PropertyPath, ValueOf } from '@retikz/foundation';
 
-import type { RuntimeScenePrimitive, SceneRuntimeSnapshot, SceneIdentity } from '../scene';
+import type { SceneRuntimeSnapshot, SceneIdentity } from '../scene';
+import { readOccurrenceAnimationIndex } from '../shared';
 import { createSceneIdentityMap, runtimeStructuralEquals } from './shared';
 
 /** 沿 canonical primitivePath 读取 occurrence 对应 primitive */
-const primitiveAtPath = (snapshot: SceneRuntimeSnapshot, path: PropertyPath): RuntimeScenePrimitive | undefined =>
-  readPropertyPath(snapshot.scene, path) as RuntimeScenePrimitive | undefined;
+const primitiveAtPath = (snapshot: SceneRuntimeSnapshot, path: PropertyPath): ScenePrimitive | undefined =>
+  readPropertyPath(snapshot.scene, path) as ScenePrimitive | undefined;
 
-/** 按不可变 Runtime 快照复用图元动画索引，不跨快照保留派生状态 */
-const occurrenceAnimationCache = new WeakMap<SceneRuntimeSnapshot, Map<ScenePrimitive, Array<IRAnimationTrack>>>();
-
-/** 收集当前 occurrence 及资源内容的轨道，不纳入独立 authoring 子节点 */
+/** 读取该图元及其资源使用处的动画，不包含独立子图元 */
 export const occurrenceAnimationTracks = (
-  primitive: RuntimeScenePrimitive | undefined,
+  primitive: ScenePrimitive | undefined,
   snapshot: SceneRuntimeSnapshot,
-): Array<IRAnimationTrack> => {
-  if (!primitive) return [];
-  let tracksByPrimitive = occurrenceAnimationCache.get(snapshot);
-  if (tracksByPrimitive === undefined) {
-    tracksByPrimitive = new Map();
-    let ownerTracks: Array<IRAnimationTrack> = [];
-    const index = tracksByPrimitive;
-    visitSceneContent(snapshot.scene as unknown as Scene, (current, context) => {
-      if (!context.isResourceContent) {
-        ownerTracks = [];
-        index.set(current, ownerTracks);
-      }
-      if (current.animations !== undefined) ownerTracks.push(...current.animations);
-    });
-    occurrenceAnimationCache.set(snapshot, tracksByPrimitive);
-  }
-  return tracksByPrimitive.get(primitive as unknown as ScenePrimitive) ?? [];
-};
+): Array<IRAnimationTrack> =>
+  primitive === undefined ? [] : (readOccurrenceAnimationIndex(snapshot.scene).get(primitive) ?? []);
 
 /** Animated occurrence descriptor 变化类型 */
 export const SceneAnimationOccurrenceChangeKind = {

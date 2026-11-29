@@ -300,7 +300,12 @@ describe('createRenderTarget', () => {
   });
 
   it('拒绝与主图不匹配的 SVG 初始 Scene', () => {
-    const expected: Scene = { layout: { x: 0, y: 0, width: 1, height: 1 }, primitives: [] };
+    const expected: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 1, height: 1 },
+      primitives: [],
+    };
     expect(() => createHarness('entity', scene('A'), undefined, expected)).toThrowError(
       expect.objectContaining({ code: RetikzRenderErrorCode.RuntimeRendererInitialFrameMismatch }),
     );
@@ -318,6 +323,43 @@ describe('createRenderTarget', () => {
     expect(first.snapshot.revision).toBe(0);
     expect(handle.read()).toBe(first);
     expect(renderer.read).toHaveBeenCalledTimes(1);
+  });
+
+  it('接管同一宿主时保留具名身份，匿名身份绑定新宿主提交版本', () => {
+    const input: IRScene = {
+      ...scene('A'),
+      children: [...scene('A').children, { type: 'node', position: [40, 0] }],
+    };
+    const first = createHarness('entity', input);
+    const previous = first.handle.read().snapshot;
+    const handle = createRenderTarget({
+      backend: 'svg',
+      host: svgHost,
+      rendererLease: first.handle.lease,
+      rendererFactory: first.factory,
+      immutableOptions: { backend: 'svg', idPrefix: 'test' },
+      configuration: () => ({}),
+    });
+    const session = new SceneReconciler({}, { target: handle.target, captureProvenance: true });
+    expect(session.mount(input).revision).toBe(0);
+    const next = handle.read().snapshot;
+    expect(next.revision).toBe(previous.revision + 1);
+    expect(next.topology[0].identity).toEqual(previous.topology[0].identity);
+    const anonymous = next.topology.at(-1)!;
+    expect(anonymous.semanticOwner.path).toEqual(['root', 'candidate', String(next.revision), 'node', '1']);
+    expect(anonymous.identity).not.toEqual(previous.topology.at(-1)!.identity);
+    first.session.dispose();
+    session.dispose();
+  });
+
+  it('空场景也有完整的资源与动画字段，渲染快照直接借用编译结果', () => {
+    const { session, handle } = createHarness('entity', { version: 1, type: 'scene', children: [] });
+    const compiled = session.read().compilation.result.scene;
+    expect(handle.read().snapshot.scene).toBe(compiled);
+    expect(compiled.resources).toEqual({ paints: [], clips: [] });
+    expect(compiled.animations).toEqual([]);
+    expect(Object.isFrozen(compiled.layout)).toBe(false);
+    session.dispose();
   });
 
   it('Core update 原子提交 Patch 与 next snapshot', () => {
@@ -338,7 +380,7 @@ describe('createRenderTarget', () => {
 
     expect(next).not.toBe(previous);
     expect(next.snapshot.revision).toBe(1);
-    expect(next.snapshot.root).toEqual({ owner: 'kernel', path: ['root'] });
+    expect(next.snapshot.root).toEqual({ path: ['root'] });
     expect(trace.mock.calls.map(([record]) => [record.owner, record.phase])).toEqual([
       ['kernel/render/svg', 'commit'],
       ['kernel/render/svg', 'update'],
@@ -346,7 +388,7 @@ describe('createRenderTarget', () => {
     expect(renderer.prepare).toHaveBeenCalledTimes(1);
     expect(renderer.read).toHaveBeenCalledTimes(2);
     expect(renderer.patches[0]).toMatchObject({ baseRevision: 0, nextRevision: 1 });
-    expect(renderer.patches[0]?.operations[0]?.kind).toBe('replaceScene');
+    expect(renderer.patches[0]?.patches[0]?.kind).toBe('replaceScene');
   });
 
   it('config-only update 以 empty Patch 连续推进 lineage，prepare 前不调用 read', () => {
@@ -363,7 +405,7 @@ describe('createRenderTarget', () => {
       renderer.read.mock.invocationCallOrder.at(-1) ?? 0,
     );
     expect(renderer.read).toHaveBeenCalledTimes(callsBefore + 1);
-    expect(renderer.patches[0]).toEqual({ baseRevision: 0, nextRevision: 1, operations: [] });
+    expect(renderer.patches[0]).toEqual({ baseRevision: 0, nextRevision: 1, patches: [] });
     expect(handle.read().snapshot.revision).toBe(1);
   });
 
@@ -454,7 +496,7 @@ describe('createRenderTarget', () => {
 
     expect(read.snapshot).not.toBe(exposedClone);
     expect(read.snapshot.scene.layout.width).not.toBe(999);
-    expect(Object.isFrozen(read.snapshot.scene.layout)).toBe(true);
+    expect(read.snapshot.scene.layout).toBe(session.read().compilation.result.scene.layout);
   });
 
   it('invalid renderer cleanup throw 不覆盖稳定 primary error', () => {

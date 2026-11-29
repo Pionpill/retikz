@@ -6,6 +6,7 @@ import { createSpyCanvasContext } from './helpers';
 
 describe('drawScene 图片填充', () => {
   const imageScene = (fit?: 'fill' | 'contain' | 'cover'): Scene => ({
+    animations: [],
     layout: { x: 0, y: 0, width: 200, height: 200 },
     resources: {
       paints: [{ kind: 'paint', id: 'img', spec: { kind: 'image', href: 'pic.png', ...(fit ? { fit } : {}) } }],

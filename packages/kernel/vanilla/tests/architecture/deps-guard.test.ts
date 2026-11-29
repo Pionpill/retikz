@@ -56,7 +56,12 @@ describe('@retikz/vanilla 架构守卫', () => {
     expect(typeof mod.renderToSvg).toBe('function');
     expect('mountSceneView' in mod).toBe(false);
 
-    const scene = { layout: { x: 0, y: 0, width: 10, height: 10 }, primitives: [] };
+    const scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 10, height: 10 },
+      primitives: [],
+    };
 
     expect(() => mod.renderToSvg(scene as never)).not.toThrow();
   }, 15_000);

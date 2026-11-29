@@ -406,6 +406,13 @@ export const kernelV05: Release = {
       },
       highlights: [
         {
+          label: { zh: '移除仅用于 IR 转 JSX 的类型', en: 'Removed types for IR-to-JSX conversion' },
+          content: {
+            zh: 'Core 不再导出 IRKernelScene、IRKernelChild 和 IRKernelScope。它们描述旧 React 转换入口使用的不含复合组件的 IR 子集。渲染已有 IRScene 仍可直接使用 <Layout ir={ir} />。',
+            en: 'Core no longer exports IRKernelScene, IRKernelChild, or IRKernelScope. They described the composite-free IR subset used by the former React conversion API. To render an existing IRScene, continue to use <Layout ir={ir} />.',
+          },
+        },
+        {
           label: { zh: '移除 CompileOutput 类型导出', en: 'Removed the CompileOutput type export' },
           content: {
             zh: 'Core 不再导出测试辅助代码使用的 CompileOutput 类型。普通编译结果仍通过 Reconciler 的 CompileResult 读取，Scene 与 artifacts 不变。',
