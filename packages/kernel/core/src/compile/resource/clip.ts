@@ -8,7 +8,7 @@ import {
   safeThrownDetail,
 } from '../../resolve';
 import type { ClipResolution } from '../../resolve';
-import { formatResourceId, storeSceneResource } from './identity';
+import { formatResourceId, createSceneResourceStore } from './identity';
 import { encodePathCommandSequence } from './path';
 
 /** 生成裁剪路径并登记可复用资源 */
@@ -21,8 +21,8 @@ export type ClipRegistry = {
   registerPath: (path: SceneClipPath) => string;
   /** 导入完整资源并保留内容身份 */
   importResource: (resource: ClipResource) => string;
-  /** 按首次登记顺序返回裁剪资源 */
-  getResources: () => Array<ClipResource>;
+  /** 按登记顺序读取资源；给定 id 集合时只返回匹配项 */
+  getResources: (ids?: ReadonlySet<string>) => Array<ClipResource>;
 };
 
 /** 一次裁剪转换允许访问的声明数量 */
@@ -154,7 +154,7 @@ export const createClipRegistry = (
   };
 
   /** 本次编译按内容身份去重的裁剪资源，保持首次登记顺序 */
-  const resourceMap = new Map<string, ClipResource>();
+  const resources = createSceneResourceStore<ClipResource>();
 
   /** 降解当前裁剪并递归消费子声明，成功或异常退出均清理当前递归链 */
   const lowerClip = (resolution: ClipResolution, guard: ClipTraversalGuard): SceneClipPath => {
@@ -205,7 +205,7 @@ export const createClipRegistry = (
   };
 
   const importResource = (resource: ClipResource): string => {
-    storeSceneResource(resource, resourceMap);
+    resources.store(resource);
     return resource.id;
   };
 
@@ -220,5 +220,5 @@ export const createClipRegistry = (
   const lower = (clip: ClipResolution): SceneClipPath =>
     lowerClip(clip, { visitedCount: 0, maxCount: maxClipDepth, activeObjects: new WeakSet() });
   const register = (clip: ClipResolution): string => registerPath(lower(clip));
-  return { lower, register, registerPath, importResource, getResources: () => [...resourceMap.values()] };
+  return { lower, register, registerPath, importResource, getResources: resources.getResources };
 };

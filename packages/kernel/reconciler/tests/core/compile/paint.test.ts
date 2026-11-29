@@ -535,3 +535,15 @@ describe('stroke IRPaint → 资源表 + resourceRef', () => {
     expect(path.arrowEnd?.marker[0]).toMatchObject({ fill: '#111' });
   });
 });
+
+it('按 id 取实际绘制资源，子集保持首次登记顺序，缺失 id 不进入结果', () => {
+  const registry = createPaintRegistry(n => n);
+  for (const angle of [0, 45, 90]) registry.register({ kind: 'paint', spec: { ...grad, angle } });
+  const [first, second, third] = registry.getResources();
+  registry.importResource(first);
+  const subset = registry.getResources(new Set([third.id, 'missing', first.id]));
+  expect(subset).toEqual([first, third]);
+  expect(subset[0]).toBe(first);
+  expect(registry.getResources(new Set([second.id]))[0]).toBe(second);
+  expect(registry.getResources(new Set())).toEqual([]);
+});
