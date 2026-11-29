@@ -5,14 +5,18 @@ import type {
   CompiledReferenceGeometry,
   CompositeBoundChild,
   CompositeCompileChild,
+  CompositeOutputChild,
+  IRComposite,
   CompositeCompileContext,
   CompositeCompileScopeProps,
   CompositeInputScope,
   CompositeReplay,
   CompositeReplayWrapper,
   IRChild,
+  IRScopeProps,
   LayoutBoundsContribution,
   LayoutContribution,
+  LayoutProposal,
   MergedScopeDefaults,
   ScenePrimitive,
   SceneResources,
@@ -35,6 +39,16 @@ export type CompositeReplayMaterializeContext = Readonly<{
 
 /** 保存布局探测的完整副作用快照，使成功结果可在最终位置仅重放一次 */
 export type CompositeReplayTransaction = {
+  // 只有被选中重放时才参与补丁 id 的所有权判断
+  nestedIds?: ReadonlyMap<string, number>;
+  /** 可跨提交保存的重放声明；不含句柄、事务或运行时闭包 */
+  declaration?: {
+    child: IRChild;
+    proposal: LayoutProposal;
+    themes: ReadonlyArray<NonNullable<IRScopeProps['theme']>>;
+    inputs?: CompositeInputScope;
+    index: number;
+  };
   /** 已验证的独立布局快照身份；输出块不持有回调凭证 */
   layoutIdentity?: object;
   /** 创建 transaction 的 layout-aware composite callback owner */
@@ -99,14 +113,16 @@ export type CompositeRuntimeOutputChild =
       /** 生成作用域的继承、变换与布局属性 */
       props: CompositeCompileScopeProps;
       /** 按输出顺序排列的作用域子项 */
-      children: ReadonlyArray<IRChild | CompositeCompileChild | CompositeBoundChild>;
+      children: ReadonlyArray<CompositeOutputChild>;
     }>;
 
 /** 单个 layout-aware composite callback 的 context owner */
-export type CompositeCompileOwner = Readonly<{
+export type CompositeCompileOwner = {
   /** 错误消息使用的 composite key 与 occurrence */
   label: string;
-}>;
+  /** 当前回调创建的 keyed 包装与原始子项 */
+  keys?: WeakMap<object, { key: string; child: IRComposite | CompositeBoundChild | CompositeCompileChild }>;
+};
 
 /** opaque output handle 对应的 callback-local context entry */
 type CompositeRuntimeOutputEntry = Readonly<{

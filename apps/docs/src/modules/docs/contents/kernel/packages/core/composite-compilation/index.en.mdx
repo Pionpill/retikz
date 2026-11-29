@@ -7,7 +7,7 @@ The preceding pages cover coordinate, node, path and Scope compilation. Composit
 
 ## Overall Flow
 
-A domain declaration binds a definition and resolves to <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={41}>`CompositeResolution`</ApiSourceLink>. Its callback returns <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={247}>`CompositeEvaluationResult`</ApiSourceLink>; a full-layout <ApiSourceLink label="CompositeCompileResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={309}>`CompositeCompileResult`</ApiSourceLink> then feeds child compilation or selected-result commit.
+A domain declaration binds a definition and resolves to <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={41}>`CompositeResolution`</ApiSourceLink>. Its callback returns <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={255}>`CompositeEvaluationResult`</ApiSourceLink>; a full-layout <ApiSourceLink label="CompositeCompileResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={355}>`CompositeCompileResult`</ApiSourceLink> then feeds child compilation or selected-result commit.
 
 <ComponentPreview files="composite-flow" size="lg" hideCode type="flow" />
 
@@ -20,7 +20,7 @@ The type <ApiSourceLink label="CompositeNodeSchema" path="packages/kernel/core/s
 | Shared declaration | `{ namespace, type, ...domainFields }`                                                                                                                                                  | Selects the definition, schema and compile callback by namespace and type                 |
 | Domain schema      | Definition-owned fields and branches                                                                                                                                                    | Resolves domain parameters and defaults; the result becomes the callback's first argument |
 | Runtime binding    | <ApiSourceLink label="CompositeBoundChild" path="packages/kernel/core/src/contract/composite/input.ts" startLine={27}>`CompositeBoundChild`</ApiSourceLink> and its input contract      | Supplies functions or host objects through context, separately from persistent JSON       |
-| Evaluation request | layout or contribution in <ApiSourceLink label="CompositeEvaluation" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={226}>`CompositeEvaluation`</ApiSourceLink> | layout requests children; contribution requests sizes on selected axes                    |
+| Evaluation request | layout or contribution in <ApiSourceLink label="CompositeEvaluation" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={233}>`CompositeEvaluation`</ApiSourceLink> | layout requests children; contribution requests sizes on selected axes                    |
 
 For example, a pair definition can accept `{ namespace: 'example', type: 'pair', gap: 24 }`. Its schema supplies a default gap, which the callback uses when generating two nodes. Definitions that need child sizes use the layout services provided by the compile context.
 
@@ -61,34 +61,39 @@ An unknown key produces `kind: 'unregistered'`. Normal compilation collects a wa
 
 ## Compilation
 
-The type <ApiSourceLink label="CompositeCompiler" path="packages/kernel/reconciler/src/compile/execution/composite/compile.ts" startLine={57}>`CompositeCompiler`</ApiSourceLink> creates <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={252}>`CompositeCompileContext`</ApiSourceLink> and invokes the resolved compile callback. Its actual return type is <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={247}>`CompositeEvaluationResult`</ApiSourceLink>: full layout returns <ApiSourceLink label="CompositeCompileResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={309}>`CompositeCompileResult`</ApiSourceLink>, while axis measurement can return <ApiSourceLink label="CompositeContributionResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={231}>`CompositeContributionResult`</ApiSourceLink>. Ordinary children continue through compilation; runtime handles go through preflight and commit. Domain artifacts are collected separately. The complete fields follow, with source comments omitted.
+The type <ApiSourceLink label="CompositeCompiler" path="packages/kernel/reconciler/src/compile/execution/composite/compile.ts" startLine={57}>`CompositeCompiler`</ApiSourceLink> creates <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={290}>`CompositeCompileContext`</ApiSourceLink> and invokes the resolved compile callback. Its actual return type is <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={255}>`CompositeEvaluationResult`</ApiSourceLink>: full layout returns <ApiSourceLink label="CompositeCompileResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={355}>`CompositeCompileResult`</ApiSourceLink>, while axis measurement can return <ApiSourceLink label="CompositeContributionResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={238}>`CompositeContributionResult`</ApiSourceLink>. Ordinary children continue through compilation; runtime handles go through preflight and commit. Domain artifacts are collected separately. An incremental update can instead return `patches`. Patches insert, delete, replace or move output declarations; they do not merge individual style fields. The three alternatives are shown below.
 
 ```ts
-export type CompositeEvaluationResult<TArtifact extends JsonValue = never> =
-  CompositeCompileResult<TArtifact> | CompositeContributionResult;
+type Child = CompositeOutputChild;
 
-export type CompositeCompileResult<TArtifact extends JsonValue = never> = Readonly<{
-  children: ReadonlyArray<IRChild | CompositeCompileChild | CompositeBoundChild>;
-  allocationBounds?: Readonly<BoundsRect>;
-  alignmentGuides?: ReadonlyArray<LayoutAlignmentGuide>;
-}> &
-  ([TArtifact] extends [never] ? { artifact?: never } : { artifact?: TArtifact });
+type LayoutOutput =
+  | { children: ReadonlyArray<Child>; patches?: never }
+  | { patches: ReadonlyArray<CompositeOutputPatch>; children?: never };
 
+type Result<TArtifact extends JsonValue, TMemo extends object> =
+  | (LayoutOutput & {
+      memo?: TMemo;
+      artifact?: TArtifact;
+      allocationBounds?: Readonly<BoundsRect>;
+      alignmentGuides?: ReadonlyArray<LayoutAlignmentGuide>;
+    })
+  | CompositeContributionResult;
 export type CompositeContributionResult = Readonly<{
   kind: 'contribution';
   contribution: LayoutContribution;
 }>;
 ```
 
-| <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={252}>`CompositeCompileContext`</ApiSourceLink> member | What compilation receives                                                                              |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `evaluation`, `proposal`                                                                                                                                                     | Full-layout or axis-measurement request and parent slot constraints                                    |
-| `measureChild`, `layoutChild`                                                                                                                                                | Size queries or a complete isolated layout with a replay token                                         |
-| `replay`, `createScope`                                                                                                                                                      | Selection of a layout result or an output child carrying authored Scope properties                     |
-| `resolvePathTargets`                                                                                                                                                         | Reads source and ordered target points from an existing layout result                                  |
-| `theme`, `withTheme`                                                                                                                                                         | Effective theme and a themed measurement/query context                                                 |
-| `runtimeInput`, `selectSourceChild`, `bindChild`                                                                                                                             | Current runtime input, transfer of authored child bindings and explicit binding for generated children |
-| `warn`, `raise`                                                                                                                                                              | Diagnostics or propagation of an unusable layout failure                                               |
+| <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={290}>`CompositeCompileContext`</ApiSourceLink> member | What compilation receives                                                                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `keyed(key, child)`, `canPatch`                                                                                                                                              | Key a handle; primitives, scopes and nested composites accept `key` directly. Check whether a committed baseline can be patched |
+| `evaluation`, `proposal`                                                                                                                                                     | Full-layout or axis-measurement request and parent slot constraints                                                             |
+| `measureChild`, `layoutChild`                                                                                                                                                | Size queries or a complete isolated layout with a replay token                                                                  |
+| `replay`, `createScope`                                                                                                                                                      | Selection of a layout result or an output child carrying authored Scope properties                                              |
+| `resolvePathTargets`                                                                                                                                                         | Reads source and ordered target points from an existing layout result                                                           |
+| `theme`, `withTheme`                                                                                                                                                         | Effective theme and a themed measurement/query context                                                                          |
+| `runtimeInput`, `selectSourceChild`, `bindChild`                                                                                                                             | Current runtime input, transfer of authored child bindings and explicit binding for generated children                          |
+| `warn`, `raise`                                                                                                                                                              | Diagnostics or propagation of an unusable layout failure                                                                        |
 
 The diagram follows the callback result: after it returns children and selected probe results, the scheduler preflights and commits the final drawing contributions.
 

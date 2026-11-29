@@ -58,6 +58,14 @@ export const commitCompositeReplay = (
         })
       : preparedTransaction;
 
+  if (transaction.nestedIds || preparedTransaction.nestedIds)
+    execution.host.compositeDispatcher?.publishNestedIds?.(
+      {
+        ...occurrence,
+        expansionPath: [...occurrence.expansionPath, { kind: CompileExpansionKind.Output, index: outputIndex }],
+      },
+      transaction.nestedIds ?? new Map(),
+    );
   /** 导入试算资源并登记放置裁剪；重新生成事务时已应用的 Scope 变换不再重复计入 */
   const transforms = wrapper?.transforms;
   const authoredPreliminary = transaction.scopeChainApplied ? undefined : authoredPreliminaryTransforms;

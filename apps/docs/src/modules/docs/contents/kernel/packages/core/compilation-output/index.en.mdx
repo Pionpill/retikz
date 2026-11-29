@@ -47,6 +47,8 @@ A primitive can carry a solid color directly. For a gradient, pattern or image, 
 
 To look up resources by ID, call Core’s `visitSceneContent(scene)`. It checks primitive resource references and returns a read-only index of all declared paints and clips, including unused definitions.
 
+During compilation, use `getResources(ids)` on the active paint or clip registry to read a known subset without exporting the whole registry. It returns the registered objects in first-registration order, ignoring unknown IDs. Calling it without arguments still returns the complete list.
+
 The diagram pairs primitive references on the left with definitions on the right. Camera tracks live separately in the root’s `animations` field: they describe a changing `viewBox`, not a resource in either table.
 
 <ComponentPreview

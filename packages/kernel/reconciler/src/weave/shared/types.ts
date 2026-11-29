@@ -1,5 +1,7 @@
 import type {
   CompileWarning,
+  CompileOccurrenceLocator,
+  CompileExpansionKind,
   CompositeInputBinding,
   ReferenceReadKind,
   CompiledNode,
@@ -29,7 +31,8 @@ import type {
 } from '@retikz/core';
 import type { AxisAlignedBounds } from '@retikz/math';
 
-import type { RetainedProbeOutput, SharedCompileContext } from '../../compile';
+import type { RetainedProbeOutput, SharedCompileContext, SubtreeCompileState } from '../../compile';
+import type { CompositeOutputList } from '../../compile/execution/composite';
 import type { WeaveChangeKind, WeaveChangeSource, WeaveOperationKind } from './constants';
 import type { WeaveContribution } from './contribution';
 import type { WeaveReferenceRead } from './reference';
@@ -232,6 +235,8 @@ export type WeaveScopeState = WeaveElementStateBase & {
       /** 最终输出绑定后的诊断，与编译阶段诊断分开回放 */
       outputDiagnostics?: ReadonlyArray<CompileWarning>;
     }>;
+  /** 上次裁剪分组已发布且封闭的子输出，贡献身份变化即失效 */
+  publishedChildren?: { entries: ReadonlyArray<WeaveEntry>; state: SubtreeCompileState };
   /** 有序子节点 */
   children: ReadonlyArray<WeaveEntry>;
   /** 仅局部命名空间持有的用户 id 索引 */
@@ -286,28 +291,34 @@ export type WeaveStages<T extends WeaveNodeState | WeavePathState | WeaveCoordin
   'resolve' | 'compile' | 'referenceReads'
 >;
 
-/** 同一作者实例中本轮执行的各类生成元素，按输出或试算位置隔离 */
+/** 可整体复用的输出只在相同物理位置重放 */
+type WeaveCompositeBlock = {
+  input: ReadonlyArray<unknown>;
+  layouts: ReadonlyArray<object>;
+  context: ReadonlyArray<unknown>;
+  contribution: WeaveContribution;
+};
+
+type WeaveCompositeProbe = { elements: WeaveCompositeStage; output?: RetainedProbeOutput };
+
+/** 同父稳定槽位；生成元素阶段与其子项索引按需写入 */
+export type WeaveCompositeSlot = {
+  children?: Partial<Record<CompileExpansionKind, Map<string, WeaveCompositeSlot>>>;
+  scopeBlock?: { position: CompileOccurrenceLocator['expansionPath']; block: WeaveCompositeBlock };
+  probe?: WeaveCompositeProbe;
+  replay?: WeaveCompositeProbe;
+  node?: WeaveStages<WeaveNodeState>;
+  coordinate?: WeaveStages<WeaveCoordinateState>;
+  path?: WeaveStages<WeavePathState>;
+  scope?: WeaveStages<WeaveScopeState>;
+};
+
+/** 一个作者实例或隔离试算的来源根；分页贡献仍按物理位置寻址 */
 export type WeaveCompositeStage = {
-  // 按生成位置保存整个 Scope 的输出；与仅记录 Scope 自身编译阶段的 scopes 分开
-  scopeBlocks: Map<
-    string,
-    {
-      // 按结构比较的块声明，保留子项及重放包装的顺序
-      input: ReadonlyArray<unknown>;
-      // 按顺序逐项比较身份的布局结果，不保存回调的 replay 句柄
-      layouts: ReadonlyArray<object>;
-      // 影响整块输出的变换、继承、布局、路径前缀及几何收集设置
-      context: ReadonlyArray<unknown>;
-      // 命中后重新装配的输出及需要在当前作用域发布的名称绑定
-      contribution: WeaveContribution;
-    }
-  >;
-  /** 完整试算命中时，连同内部元素阶段一起保留；局部失效时仍可复用 */
-  probes: Map<string, { elements: WeaveCompositeStage; output?: RetainedProbeOutput }>;
-  nodes: Map<string, WeaveStages<WeaveNodeState>>;
-  coordinates: Map<string, WeaveStages<WeaveCoordinateState>>;
-  paths: Map<string, WeaveStages<WeavePathState>>;
-  scopes: Map<string, WeaveStages<WeaveScopeState>>;
+  /** 根子输出可独立重放时的环境，存于候选阶段以支持回滚 */
+  closedContext?: ReadonlyArray<unknown>;
+  roots: Map<string, WeaveCompositeSlot>;
+  pages: Map<string, WeaveCompositeBlock>;
 };
 
 /** Composite 独立保存实例状态与输出贡献，生成元素阶段仅在该实例内部可见 */
@@ -316,6 +327,8 @@ type WeaveCompositeState = WeaveElementStateBase & {
   origin: Readonly<InputWeave<IRComposite>>;
   /** 本实例上次提交的领域私有状态 */
   memo?: object;
+  /** 已提交的声明，不持有回调句柄 */
+  declarations?: CompositeOutputList;
   /** 上一次提交的生成元素阶段 */
   stage?: WeaveCompositeStage;
   /** 本实例的相对输入绑定 */

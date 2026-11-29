@@ -77,38 +77,62 @@ export const formatResourceId = (kind: SceneResource['kind'], content: string): 
   return `${kind}-${word7.toString(16).padStart(4, '0')}${word6.toString(16).padStart(4, '0')}${word5.toString(16).padStart(4, '0')}${word4.toString(16).padStart(4, '0')}${word3.toString(16).padStart(4, '0')}${word2.toString(16).padStart(4, '0')}${word1.toString(16).padStart(4, '0')}${word0.toString(16).padStart(4, '0')}`;
 };
 
-/** 保留资源身份并去重；摘要冲突不能静默覆盖已有内容 */
-export const storeSceneResource = <T extends SceneResource>(resource: T, resources: Map<string, T>): void => {
-  /** 比较已类型化 JSON 内容，保持序列化对负零、可选 undefined 和数组空位的语义 */
-  const isResourceContentEqual = (left: unknown, right: unknown): boolean => {
-    if (left === right) return true;
-    if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object') return false;
-    if (Array.isArray(left)) {
-      if (!Array.isArray(right) || left.length !== right.length) return false;
-      for (let index = 0; index < left.length; index++) {
-        if (!isResourceContentEqual(left[index] ?? null, right[index] ?? null)) return false;
-      }
-      return true;
+/** 比较已类型化 JSON 内容，保持序列化对负零、可选 undefined 和数组空位的语义 */
+const isResourceContentEqual = (left: unknown, right: unknown): boolean => {
+  if (left === right) return true;
+  if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object') return false;
+  if (Array.isArray(left)) {
+    if (!Array.isArray(right) || left.length !== right.length) return false;
+    for (let index = 0; index < left.length; index++) {
+      if (!isResourceContentEqual(left[index] ?? null, right[index] ?? null)) return false;
     }
-    if (Array.isArray(right)) return false;
-    let leftCount = 0;
-    for (const field of Object.keys(left)) {
-      const entry: unknown = Reflect.get(left, field);
-      if (entry === undefined) continue;
-      if (!Object.hasOwn(right, field) || !isResourceContentEqual(entry, Reflect.get(right, field))) return false;
-      leftCount++;
-    }
-    let rightCount = 0;
-    for (const field of Object.keys(right)) {
-      if (Reflect.get(right, field) !== undefined) rightCount++;
-    }
-    return leftCount === rightCount;
-  };
-
-  const existing = resources.get(resource.id);
-  if (existing === undefined) {
-    resources.set(resource.id, resource);
-  } else if (!isResourceContentEqual(existing, resource)) {
-    throw createCompileInvariantError(`Resource '${resource.id}' has conflicting content`);
+    return true;
   }
+  if (Array.isArray(right)) return false;
+  let leftCount = 0;
+  for (const field of Object.keys(left)) {
+    const entry: unknown = Reflect.get(left, field);
+    if (entry === undefined) continue;
+    if (!Object.hasOwn(right, field) || !isResourceContentEqual(entry, Reflect.get(right, field))) return false;
+    leftCount++;
+  }
+  let rightCount = 0;
+  for (const field of Object.keys(right)) {
+    if (Reflect.get(right, field) !== undefined) rightCount++;
+  }
+  return leftCount === rightCount;
+};
+
+/** 按首次登记顺序保存实际资源；按 id 读取时不枚举无关资源 */
+export const createSceneResourceStore = <T extends SceneResource>() => {
+  const positions = new Map<string, number>();
+  const resources: Array<T> = [];
+  const store = (resource: T): void => {
+    const index = positions.get(resource.id);
+    if (index === undefined) {
+      positions.set(resource.id, resources.length);
+      resources.push(resource);
+    } else if (!isResourceContentEqual(resources[index], resource)) {
+      throw createCompileInvariantError(`Resource '${resource.id}' has conflicting content`);
+    }
+  };
+  const getResources = (ids?: ReadonlySet<string>): Array<T> => {
+    if (!ids) return resources.slice();
+    // ⚡单资源直接取已登记的对象；多资源子集仍按登记顺序交付
+    if (ids.size === 1) {
+      for (const id of ids) {
+        const index = positions.get(id);
+        if (index !== undefined) return [resources[index]];
+      }
+      return [];
+    }
+    if (ids.size >= resources.length) return resources.filter(resource => ids.has(resource.id));
+    const selected: Array<number> = [];
+    for (const id of ids) {
+      const index = positions.get(id);
+      if (index !== undefined) selected.push(index);
+    }
+    return selected.sort((a, b) => a - b).map(index => resources[index]);
+  };
+  return { store, getResources };
 };
