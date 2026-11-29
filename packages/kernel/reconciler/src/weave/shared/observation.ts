@@ -38,10 +38,14 @@ export const createWeaveObservation = (
       return value;
     },
     // ⚡未登记资源的计算不枚举其它元素已经登记的全局资源
-    getResources: () =>
-      resourceIds === undefined
-        ? []
-        : workspace.paintRegistry.getResources().filter(resource => resourceIds!.has(resource.id)),
+    getResources: () => {
+      if (!resourceIds) return [];
+      const resources = workspace.paintRegistry.getResources();
+      const last = resources.at(-1);
+      // ⚡唯一命中新登记的资源时保留注册表实际对象，无需对快照再做全表过滤
+      if (resourceIds.size === 1 && last && resourceIds.has(last.id)) return [last];
+      return resources.filter(resource => resourceIds!.has(resource.id));
+    },
   };
   const clipRegistry: ClipRegistry = {
     lower: workspace.clipRegistry.lower,
