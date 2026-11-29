@@ -249,6 +249,7 @@ export const createWeaveDependencyFlow = ({
     if (
       producer.type === 'scope' &&
       task.phase === 'project' &&
+      !executions.get(producer)?.retainedChildren &&
       !compareProperties(
         producer.current?.compile?.value.layout.overall.transforms,
         executions.get(producer)!.scope!.transforms,

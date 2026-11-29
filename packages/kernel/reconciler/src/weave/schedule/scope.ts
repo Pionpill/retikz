@@ -1,12 +1,25 @@
+import type { IRScope } from '@retikz/core';
 import { selectCompositeInputScope } from '@retikz/core';
 import { compareProperties, jsonStructuralEquals } from '@retikz/foundation';
 
 import { createExecutionInvariantError, prepareScopeExecution } from '../../compile';
 import type { CompileElementExecutor, CompileOwnerKey } from '../../compile';
-import { executeWeaveScope, resolveWeaveScope } from '../element';
+import { executeWeaveScope, isLocalPolyline, resolveWeaveScope } from '../element';
 import type { WeaveEntry, WeaveReferenceRead, WeaveScopeEntry } from '../shared';
 import type { WeaveTransaction } from '../state';
 import type { WeaveAssembledOutput, WeaveElementExecution, WeaveExecutionContext } from './types';
+
+// 局部端点和偏移各不超过 2^52 时，整数平移及其反投影不会丢失精度
+const exactComponent = (value: number) =>
+  Number.isInteger(value) && !Object.is(value, -0) && Math.abs(value) <= 2 ** 52;
+const exactPlacement = (scope: Omit<IRScope, 'children'>) =>
+  (scope.position === undefined || (Array.isArray(scope.position) && scope.position.every(exactComponent))) &&
+  (!scope.transforms?.length ||
+    (scope.position === undefined &&
+      scope.transforms.length === 1 &&
+      scope.transforms[0].kind === 'translate' &&
+      exactComponent(scope.transforms[0].x) &&
+      exactComponent(scope.transforms[0].y)));
 
 /** 准备 Scope 子执行环境，返回是否需要通知子项重新检查上下文 */
 export const prepareScheduledScope = (
@@ -45,6 +58,7 @@ export const prepareScheduledScope = (
   const previous = entry.current;
   const snapshot = previous?.publishedChildren;
   let selected: typeof snapshot;
+  let moved = false;
   if (
     isolatedEdit &&
     snapshot &&
@@ -58,6 +72,14 @@ export const prepareScheduledScope = (
     const { clip, ...props } = own;
     // ⚡子贡献写入时会使快照失效；只改裁剪无需再逐项比较或复制 children
     if (clip !== oldClip && jsonStructuralEquals(oldProps, props)) selected = snapshot;
+    else if (snapshot.localPlacement && clip === oldClip && exactPlacement(own)) {
+      const { position: _oldPosition, transforms: _oldTransforms, ...oldRest } = oldProps;
+      const { position: _position, transforms: _transforms, ...rest } = props;
+      if (jsonStructuralEquals(oldRest, rest)) {
+        moved = true;
+        selected = snapshot;
+      }
+    }
   }
   const scopeReads: Array<WeaveReferenceRead> = [];
   execution.scopeReads = scopeReads;
@@ -83,11 +105,12 @@ export const prepareScheduledScope = (
             (preparation => {
               if (
                 scopeReads.length ||
-                !compareProperties(
-                  previous?.compile?.context.preparation.preliminaryTransforms,
-                  preparation.preliminaryTransforms,
-                  { depth: 2 },
-                )
+                (!moved &&
+                  !compareProperties(
+                    previous?.compile?.context.preparation.preliminaryTransforms,
+                    preparation.preliminaryTransforms,
+                    { depth: 2 },
+                  ))
               )
                 return;
               execution.retainedChildren = true;
@@ -98,6 +121,7 @@ export const prepareScheduledScope = (
   );
   execution.scopeDiagnostics = runtime.state.workspace.diagnosticCollector.warnings.slice(warningCount);
 
+  if (execution.retainedChildren) return false;
   return (
     !contextMatches(entry, false, false) ||
     !compareProperties(entry.current?.resolve?.value.inheritance, execution.scope.childFrame.context.inheritance, {
@@ -161,24 +185,35 @@ export const publishScheduledScope = (
         if (zIndex !== undefined) execution.executor.output.zIndexMap.set(primitive, zIndex);
       }
     }
+    let localPlacement = exactPlacement(state.origin.own);
     const closed =
-      state.origin.own.clip !== undefined &&
+      (state.origin.own.clip !== undefined || localPlacement) &&
       state.parent.type === 'root' &&
       !runtime.state.execution.provenanceTracker &&
       state.children.length > 0 &&
       state.children.every(child => {
-        const leaf = child.type === 'node' ? transaction.readState(child) : undefined;
-        const contribution = leaf?.contribution;
-        return (
-          !!contribution &&
-          !leaf.referenceReads.length &&
-          !contribution.bindings.length &&
-          !contribution.resources.paints.length &&
-          !contribution.resources.clips.length &&
-          !contribution.diagnostics.length
-        );
+        if (child.type !== 'node' && child.type !== 'path') return false;
+        const leaf = transaction.readState(child);
+        const contribution = leaf.contribution;
+        if (
+          !contribution ||
+          leaf.referenceReads.length ||
+          contribution.bindings.length ||
+          contribution.resources.paints.length ||
+          contribution.resources.clips.length ||
+          contribution.diagnostics.length
+        )
+          return false;
+        if (child.type === 'node') {
+          localPlacement &&= Array.isArray(transaction.readState(child).resolve?.value.layout.position);
+          return localPlacement || state.origin.own.clip !== undefined;
+        }
+        const resolved = transaction.readState(child).resolve?.value;
+        return localPlacement && !!resolved && isLocalPolyline(resolved, exactComponent);
       });
-    state.publishedChildren = closed ? { entries: state.children, state: steps.childFrame.state } : undefined;
+    state.publishedChildren = closed
+      ? { entries: state.children, state: steps.childFrame.state, localPlacement }
+      : undefined;
   }
   steps.paths();
   steps.dispose();

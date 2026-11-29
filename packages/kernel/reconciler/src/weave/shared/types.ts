@@ -235,8 +235,8 @@ export type WeaveScopeState = WeaveElementStateBase & {
       /** 最终输出绑定后的诊断，与编译阶段诊断分开回放 */
       outputDiagnostics?: ReadonlyArray<CompileWarning>;
     }>;
-  /** 上次裁剪分组已发布且封闭的子输出，贡献身份变化即失效 */
-  publishedChildren?: { entries: ReadonlyArray<WeaveEntry>; state: SubtreeCompileState };
+  /** 已发布且封闭的子输出；子贡献或结构变化即失效 */
+  publishedChildren?: { entries: ReadonlyArray<WeaveEntry>; state: SubtreeCompileState; localPlacement: boolean };
   /** 有序子节点 */
   children: ReadonlyArray<WeaveEntry>;
   /** 仅局部命名空间持有的用户 id 索引 */
