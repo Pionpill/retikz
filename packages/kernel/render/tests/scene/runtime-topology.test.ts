@@ -19,11 +19,11 @@ import {
 import type { AnyCompositeDefinition } from '@retikz/core';
 import { readPropertyPath } from '@retikz/foundation';
 import type { CompileOptions } from '@retikz/reconciler';
+import { resolveSceneTopology } from '@retikz/reconciler';
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
 import type { SceneIdentity } from '../../src/scene';
-import { createFullSceneRuntimeSnapshot } from '../../src/scene';
 import { compileTestResult, compileTestSnapshot } from '../helpers/compilation';
 
 type PrimitiveRecords = WeakMap<ScenePrimitive, Readonly<{ identity: SceneIdentity; semanticOwner: SceneIdentity }>>;
@@ -34,11 +34,7 @@ const compileWithTopology = <const TComposite extends AnyCompositeDefinition>(
 ) => {
   const compiled = compileTestSnapshot(ir, options, { captureProvenance: true });
   if (compiled.provenance === undefined) throw new Error('Missing provenance');
-  const snapshot = createFullSceneRuntimeSnapshot(
-    compiled.result.scene,
-    execution.candidateRevision,
-    compiled.provenance,
-  );
+  const snapshot = resolveSceneTopology(compiled.provenance, execution.candidateRevision);
   const primitiveRecords: PrimitiveRecords = new WeakMap();
   for (const node of snapshot.topology) {
     const primitive = readPropertyPath(compiled.result.scene, node.primitivePath) as ScenePrimitive | undefined;
