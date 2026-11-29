@@ -44,12 +44,9 @@ export const emitScopeGroup = (
     )
   )
     return;
-  const group: GroupPrimitive = {
-    ...attributes,
-    children: (scopePrimitives as Array<ScenePrimitive>).sort(
-      (a, b) => (output.zIndexMap.get(a) ?? 0) - (output.zIndexMap.get(b) ?? 0),
-    ),
-  };
+  const children = scopePrimitives as Array<ScenePrimitive>;
+  if (!input.ordered) children.sort((a, b) => (output.zIndexMap.get(a) ?? 0) - (output.zIndexMap.get(b) ?? 0));
+  const group: GroupPrimitive = { ...attributes, children };
   primitives.push(group);
   if (semanticOwner !== undefined)
     runtime.state.execution.provenanceTracker?.recordPrimitives([group], semanticOwner, 'scope');

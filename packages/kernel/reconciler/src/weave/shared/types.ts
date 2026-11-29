@@ -31,7 +31,7 @@ import type {
 } from '@retikz/core';
 import type { AxisAlignedBounds } from '@retikz/math';
 
-import type { RetainedProbeOutput, SharedCompileContext } from '../../compile';
+import type { RetainedProbeOutput, SharedCompileContext, SubtreeCompileState } from '../../compile';
 import type { CompositeOutputList } from '../../compile/execution/composite';
 import type { WeaveChangeKind, WeaveChangeSource, WeaveOperationKind } from './constants';
 import type { WeaveContribution } from './contribution';
@@ -235,6 +235,8 @@ export type WeaveScopeState = WeaveElementStateBase & {
       /** 最终输出绑定后的诊断，与编译阶段诊断分开回放 */
       outputDiagnostics?: ReadonlyArray<CompileWarning>;
     }>;
+  /** 上次裁剪分组已发布且封闭的子输出，贡献身份变化即失效 */
+  publishedChildren?: { entries: ReadonlyArray<WeaveEntry>; state: SubtreeCompileState };
   /** 有序子节点 */
   children: ReadonlyArray<WeaveEntry>;
   /** 仅局部命名空间持有的用户 id 索引 */
@@ -313,6 +315,8 @@ export type WeaveCompositeSlot = {
 
 /** 一个作者实例或隔离试算的来源根；分页贡献仍按物理位置寻址 */
 export type WeaveCompositeStage = {
+  /** 根子输出可独立重放时的环境，存于候选阶段以支持回滚 */
+  closedContext?: ReadonlyArray<unknown>;
   roots: Map<string, WeaveCompositeSlot>;
   pages: Map<string, WeaveCompositeBlock>;
 };

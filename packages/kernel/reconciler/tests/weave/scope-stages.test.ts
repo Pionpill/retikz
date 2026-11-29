@@ -78,3 +78,51 @@ describe('Scope 三层复用', () => {
     expect(readWeaveCurrent(child).compile?.value).toBe(previous);
   });
 });
+
+it('只改裁剪时共享已发布子数组；回滚和随后更新子项均不改写旧快照', () => {
+  const node: IRNode = { type: 'node', text: 'old' };
+  const props = (width: number) => ({
+    type: 'scope' as const,
+    id: 'box',
+    clip: { kind: 'rect', params: { x: -5, y: -5, width, height: 20 } },
+  });
+  const scene = (width: number, body: IRNode): IRScene => ({
+    type: 'scene',
+    version: 1,
+    children: [{ ...props(width), children: [body, { type: 'node', text: 'sibling', zIndex: -1 }] }],
+  });
+  const manager = new WeaveManager(scene(50, node));
+  const old = manager.mount().compilation.result;
+  const initial = old.scene.primitives[0];
+  if (initial.type !== 'group') throw new Error('expected group');
+  const own = {
+    kind: 'update' as const,
+    target: { kind: 'scope' as const, scopeId: manager.getScopeId([0]) },
+    input: props(10),
+  };
+  for (const commit of [false, true]) {
+    const update = manager.prepareUpdate({ operations: [own] });
+    const result = update.compilation.result;
+    expect(result).toEqual(compileTestResult(scene(10, node)));
+    const group = result.scene.primitives[0];
+    if (group.type !== 'group') throw new Error('expected group');
+    expect(group.children).toBe(initial.children);
+    if (commit) {
+      update.commit();
+      update.finish();
+    } else update.rollback();
+  }
+  const changed = { ...node, text: 'changed' };
+  const edit = manager.prepareUpdate({
+    operations: [
+      { kind: 'update', target: { kind: 'child', scopeId: manager.getScopeId([0]), index: 0 }, input: changed },
+    ],
+  });
+  expect(edit.compilation.result).toEqual(compileTestResult(scene(10, changed)));
+  edit.commit();
+  edit.finish();
+  const next = manager.prepareUpdate({ operations: [{ ...own, input: props(20) }] });
+  expect(next.compilation.result).toEqual(compileTestResult(scene(20, changed)));
+  next.rollback();
+  expect(old).toEqual(compileTestResult(scene(50, node)));
+});

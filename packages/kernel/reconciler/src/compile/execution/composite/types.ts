@@ -9,6 +9,7 @@ import type {
 
 import type { CompileOwnerKey } from '../../provenance';
 import type { CompileRuntime, CompositeReplayTransaction, CompositeRuntimeOutputChild } from '../../runtime';
+import type { CompositeArtifact } from '../../shared';
 import type { ScopeExecutionOptions } from '../scope';
 import type { TreeOutputState } from '../shared';
 import type { SubtreeCompileRuntime, SubtreeOutputContribution, SubtreeCompileHost } from '../subtree';
@@ -79,6 +80,10 @@ export type CompositeExecutionContext = {
 
 /** 单个作者实例的一轮领域状态交换，不传递给生成的子项 */
 export type CompositeMemoSlot = {
+  /** 全部根页均已闭合，不含作者的显式布局覆盖 */
+  closedChildren?: boolean;
+  /** 作者回调完成后尝试共享已提交的子输出；artifact 单独更新 */
+  reuseChildren?: (tree: CompositeOutputList, artifact?: CompositeArtifact) => boolean;
   checkOutputOwner?: (id: string) => void;
   memo?: object;
   declarations?: CompositeOutputList;

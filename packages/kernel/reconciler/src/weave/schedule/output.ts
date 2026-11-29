@@ -100,6 +100,8 @@ export const createWeaveOutputFlow = ({
     const execution = executions.get(entry);
     if (execution !== undefined) {
       requireTask(outputAddress(entry));
+      // 闭合根贡献已在本批重放名称与资源，其只读输出直接供父级收集
+      if (execution.sharedOutput) return execution.sharedOutput.output;
       for (const primitive of execution.frame.state.primitives) {
         if (primitive.type === 'path-placeholder') continue;
         const zIndex = execution.executor.output.zIndexMap.get(primitive);

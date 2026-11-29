@@ -1,4 +1,5 @@
 import type { CompileExpansionKind, CompileOccurrenceLocator } from '@retikz/core';
+import { mergeLayoutBounds } from '@retikz/core';
 import { jsonStructuralEquals } from '@retikz/foundation';
 
 import type { CompositeElementDispatcher } from '../../compile/execution/shared';
@@ -30,7 +31,7 @@ type SlotCursor = {
 export const createCompositeElementDispatcher = (
   current: WeaveCompositeStage | undefined,
   next: WeaveCompositeStage,
-  inProbe = false,
+  placement: 'root' | 'nested' | 'probe' = 'nested',
 ): CompositeElementDispatcher => {
   const roots = new Map<string, SlotCursor>();
   let lastSource: CompileOccurrenceLocator['sourcePath'] | undefined;
@@ -67,82 +68,106 @@ export const createCompositeElementDispatcher = (
   };
   return {
     identify: slotOf,
-    block: inProbe
-      ? undefined
-      : (runtime, output, frame, occurrence, input, layouts, compile, page) => {
-          const pageKey = page ? JSON.stringify(occurrence) : undefined;
-          const slot = pageKey === undefined ? slotOf(occurrence) : undefined;
-          const scopeBlock = slot?.current?.scopeBlock;
-          const prior =
-            pageKey !== undefined
-              ? current?.pages.get(pageKey)
-              : scopeBlock && jsonStructuralEquals(scopeBlock.position, occurrence.expansionPath)
-                ? scopeBlock.block
-                : undefined;
-          const store = (block: NonNullable<typeof prior>) => {
-            if (pageKey !== undefined) next.pages.set(pageKey, block);
-            else slot!.next.scopeBlock = { position: occurrence.expansionPath, block };
-          };
-          const { namespaceStack } = runtime.state.execution;
-          const { workspace } = runtime.state;
-          const context = [
-            frame.context.transformChains,
-            frame.context.inheritance,
-            frame.context.layout,
-            frame.context.pathPrefix,
-            frame.context.skipGeometries === true,
-          ];
-          let result;
-          if (
-            prior &&
-            prior.layouts.length === layouts.length &&
-            layouts.every((layout, i) => layout === prior.layouts[i]) &&
-            (page ? prior.input[0] === page : jsonStructuralEquals(prior.input, input)) &&
-            jsonStructuralEquals(prior.context, context) &&
-            !prior.contribution.bindings.some(binding => namespaceStack.hasLocalName(binding.id))
-          ) {
-            result = materializeWeaveContribution(runtime, output, prior.contribution);
-            store(prior);
-          } else {
-            const state = createWeaveOutputState();
-            const warnings = workspace.diagnosticCollector.warnings.length;
-            const observed = { reference: false };
-            const bindings = namespaceStack.captureFrameChanges(() =>
-              namespaceStack.observeReferences(
-                () => {
-                  observed.reference = true;
-                },
-                () => compile({ context: frame.context, state }),
-              ),
-            );
-            const resources = {
-              paints: workspace.paintRegistry.getResources(),
-              clips: workspace.clipRegistry.getResources(),
+    block:
+      placement === 'probe'
+        ? undefined
+        : (runtime, output, frame, occurrence, input, layouts, compile, page) => {
+            const pageKey = page ? JSON.stringify(occurrence) : undefined;
+            const slot = pageKey === undefined ? slotOf(occurrence) : undefined;
+            const scopeBlock = slot?.current?.scopeBlock;
+            const prior =
+              pageKey !== undefined
+                ? current?.pages.get(pageKey)
+                : scopeBlock && jsonStructuralEquals(scopeBlock.position, occurrence.expansionPath)
+                  ? scopeBlock.block
+                  : undefined;
+            const store = (block: NonNullable<typeof prior>) => {
+              if (pageKey !== undefined) next.pages.set(pageKey, block);
+              else slot!.next.scopeBlock = { position: occurrence.expansionPath, block };
             };
+            const { namespaceStack } = runtime.state.execution;
+            const { workspace } = runtime.state;
+            const context = [
+              frame.context.transformChains,
+              frame.context.inheritance,
+              frame.context.layout,
+              frame.context.pathPrefix,
+              frame.context.skipGeometries === true,
+            ];
+            let result;
+            let reusable = false;
             if (
-              !state.paths.length &&
-              !observed.reference &&
-              !state.artifacts.length &&
-              warnings === workspace.diagnosticCollector.warnings.length &&
-              !resources.paints.length &&
-              !resources.clips.length
+              prior &&
+              prior.layouts.length === layouts.length &&
+              layouts.every((layout, i) => layout === prior.layouts[i]) &&
+              (page ? prior.input[0] === page : jsonStructuralEquals(prior.input, input)) &&
+              jsonStructuralEquals(prior.context, context) &&
+              !prior.contribution.bindings.some(binding => namespaceStack.hasLocalName(binding.id))
             ) {
-              const contribution = captureWeaveContribution(
-                runtime,
-                output,
-                state,
-                bindings,
-                resources,
-                occurrence,
-                false,
+              result = materializeWeaveContribution(runtime, output, prior.contribution);
+              store(prior);
+              reusable = true;
+            } else {
+              const state = createWeaveOutputState();
+              const warnings = workspace.diagnosticCollector.warnings.length;
+              const observed = { reference: false };
+              const bindings = namespaceStack.captureFrameChanges(() =>
+                namespaceStack.observeReferences(
+                  () => {
+                    observed.reference = true;
+                  },
+                  () => compile({ context: frame.context, state }),
+                ),
               );
-              store({ input, layouts, context, contribution });
+              const resources = {
+                paints: workspace.paintRegistry.getResources(),
+                clips: workspace.clipRegistry.getResources(),
+              };
+              if (
+                !state.paths.length &&
+                !observed.reference &&
+                !state.artifacts.length &&
+                warnings === workspace.diagnosticCollector.warnings.length &&
+                !resources.paints.length &&
+                !resources.clips.length
+              ) {
+                // ⚡源树根上的闭合输出页只向最终 Scene 交付可见包围盒；嵌套 Scope 仍保留逐项裁剪/投影输入
+                if (
+                  placement === 'root' &&
+                  page &&
+                  occurrence.expansionPath.length === 1 &&
+                  occurrence.expansionPath[0].kind === 'output' &&
+                  state.bounds.length > 1
+                ) {
+                  let bounds;
+                  for (const item of state.bounds) bounds = mergeLayoutBounds(bounds, item.boundsPoints, item.shadow);
+                  state.bounds.length = 0;
+                  if (bounds)
+                    state.bounds.push({
+                      boundsPoints: [
+                        [bounds.minX, bounds.minY],
+                        [bounds.maxX, bounds.maxY],
+                      ],
+                    });
+                }
+                const contribution = captureWeaveContribution(
+                  runtime,
+                  output,
+                  state,
+                  bindings,
+                  resources,
+                  occurrence,
+                  false,
+                );
+                store({ input, layouts, context, contribution });
+                reusable = true;
+              }
+              frame.state.paths.push(...state.paths);
+              result = state;
             }
-            frame.state.paths.push(...state.paths);
-            result = state;
-          }
-          appendWeaveOutput(frame.state, result);
-        },
+            appendWeaveOutput(frame.state, result);
+            return reusable;
+          },
     probe(occurrence, replay) {
       const slot = slotOf(occurrence);
       const kind = replay ? 'replay' : 'probe';
@@ -156,7 +181,7 @@ export const createCompositeElementDispatcher = (
         begin: () => {
           if (prior) record.elements = createWeaveCompositeStage();
           record.output = undefined;
-          return createCompositeElementDispatcher(prior?.elements, record.elements, true);
+          return createCompositeElementDispatcher(prior?.elements, record.elements, 'probe');
         },
         store: output => {
           record.output = output;

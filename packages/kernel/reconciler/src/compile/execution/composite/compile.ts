@@ -245,6 +245,7 @@ const compileCompositeLayout = (
   frame: SubtreeCompileRuntime,
   context: CompositeExecutionContext & CompositeProbeContext,
   semanticOwner?: CompileOwnerKey,
+  slot?: CompositeMemoSlot,
 ): void => {
   const { runtime, host, owner, occurrence, compositeDepth } = context;
   const { children, explicitAllocation, explicitAlignmentGuides, compositeArtifact } = result;
@@ -374,6 +375,7 @@ const compileCompositeLayout = (
       parentOwner?: CompileOwnerKey,
       transforms?: ReadonlyArray<Transform>,
     ) => {
+      let closed = true;
       for (const [pageIndex, page] of list.pages.entries()) {
         const offset = pageIndex * compositePageSize;
         const position = (index: number) => ({
@@ -400,20 +402,28 @@ const compileCompositeLayout = (
           !runtime.state.execution.provenanceTracker &&
           cacheablePage(page)
         )
-          host.compositeDispatcher.block(
-            runtime,
-            host.output,
-            targetFrame,
-            position(offset),
-            [page],
-            [],
-            compile,
-            page,
-          );
-        else compile(targetFrame);
+          closed =
+            host.compositeDispatcher.block(
+              runtime,
+              host.output,
+              targetFrame,
+              position(offset),
+              [page],
+              [],
+              compile,
+              page,
+            ) && closed;
+        else {
+          closed = false;
+          compile(targetFrame);
+        }
       }
+      return closed;
     };
-    runPages(tree, outputFrame, occurrence, 'output', semanticOwner);
+    const closed = runPages(tree, outputFrame, occurrence, 'output', semanticOwner);
+    if (slot)
+      slot.closedChildren =
+        closed && !tree.authors && explicitAllocation === undefined && explicitAlignmentGuides === undefined;
   }
 
   /** 子项输出完成后，将组件显式声明的占位边界和对齐线汇入父级布局 */
@@ -463,6 +473,13 @@ export const compileComposite = (
     return;
   }
   const tree = result.tree;
+  if (
+    !parentPublisher &&
+    result.explicitAllocation === undefined &&
+    result.explicitAlignmentGuides === undefined &&
+    slot.reuseChildren?.(tree, result.compositeArtifact)
+  )
+    return;
   const publications = new Map<Declaration, ReadonlyMap<string, number>>();
   dispatcher.publishNestedIds = (nested, ids) => {
     const item = nestedOwnerAt(tree, nested.expansionPath, occurrence.expansionPath.length);
@@ -474,7 +491,7 @@ export const compileComposite = (
     } else publications.set(item, ids);
   };
   try {
-    compileCompositeLayout(result, frame, context, semanticOwner);
+    compileCompositeLayout(result, frame, context, semanticOwner, slot);
   } finally {
     dispatcher.publishNestedIds = parentPublisher;
   }

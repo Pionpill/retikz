@@ -57,7 +57,8 @@ export type CompositeElementDispatcher = {
     layouts: ReadonlyArray<object>,
     compile: (frame: SubtreeCompileRuntime) => void,
     page?: object,
-  ) => void;
+    range?: boolean,
+  ) => boolean;
   /** 在变换后的环境重新物化试算结果，不覆盖原始试算阶段 */
   probe: (
     occurrence: CompileOccurrenceLocator,

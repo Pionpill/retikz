@@ -373,6 +373,9 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
     ): void => {
       if (entry.type === 'scope') return;
       const state = transaction.editState(entry);
+      const parent = state.parent;
+      if (parent.type === 'scope' && transaction.readState(parent).publishedChildren)
+        transaction.editState(parent).publishedChildren = undefined;
       state.contribution = contribution;
       state.referenceReads = referenceReads;
       if (entry.type !== 'composite') return;
