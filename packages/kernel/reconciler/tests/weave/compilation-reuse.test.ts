@@ -1,4 +1,5 @@
 import type { IRScene } from '@retikz/core';
+import { resolveSceneTopology } from '@retikz/reconciler';
 import { assert, describe, expect, it } from 'vitest';
 
 import type { InputWeaveElement, WeaveBatch } from '../../src/weave';
@@ -114,16 +115,16 @@ describe('Weave 编译产物复用', () => {
         },
       ],
     });
-    expect(moved.compilation).toEqual(
-      compileTestSnapshot(
-        {
-          ...source,
-          children: [{ type: 'coordinate', id: 'new', position: [0, 0] }, replacement, ...source.children.slice(1)],
-        },
-        {},
-        { captureProvenance: true },
-      ),
+    const full = compileTestSnapshot(
+      {
+        ...source,
+        children: [{ type: 'coordinate', id: 'new', position: [0, 0] }, replacement, ...source.children.slice(1)],
+      },
+      {},
+      { captureProvenance: true },
     );
+    expect(moved.compilation).toEqual(full);
+    expect(resolveSceneTopology(moved.compilation.provenance!, 2)).toEqual(resolveSceneTopology(full.provenance!, 2));
   });
 
   it('删除同资源兄弟后，缓存元素仍携带完整资源', () => {

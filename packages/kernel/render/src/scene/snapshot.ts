@@ -1,9 +1,8 @@
 import type { Scene } from '@retikz/core';
-import type { CompileProvenanceSnapshot } from '@retikz/reconciler';
+import { resolveSceneTopology } from '@retikz/reconciler';
+import type { CompileSceneProvenance } from '@retikz/reconciler';
 
-import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
-import { createPrimitiveIdentityIndex, createSceneIdentity } from './identity';
-import type { RuntimeScene, RuntimeScenePrimitive, SceneRuntimeNode, SceneRuntimeSnapshot } from './types';
+import type { RuntimeScene, SceneRuntimeSnapshot } from './types';
 
 /**
  * 递归冻结 Computation 新创建且尚未对外暴露的 plain output
@@ -20,48 +19,11 @@ const freezeComputationOutput = <T>(value: T): T => {
   return Object.isFrozen(value) ? value : Object.freeze(value);
 };
 
-const rootIdentity = createSceneIdentity(['root']);
-
-/** 为 full mount 创建 primitive occurrence topology */
-const createFullTopology = (
-  primitives: ReadonlyArray<RuntimeScenePrimitive>,
-  metadata: ReturnType<typeof createPrimitiveIdentityIndex>,
-): ReadonlyArray<SceneRuntimeNode> => {
-  const topology: Array<SceneRuntimeNode> = [];
-
-  const visit = (items: ReadonlyArray<RuntimeScenePrimitive>, parent: SceneRuntimeNode['parent']): void => {
-    items.forEach(primitive => {
-      const record = metadata.get(primitive);
-      if (record === undefined) {
-        throw new RetikzRenderError(
-          RetikzRenderErrorCode.SceneTopologyInvalid,
-          'createFullSceneRuntimeSnapshot: missing primitive identity',
-        );
-      }
-
-      topology.push(
-        Object.freeze({
-          identity: record.identity,
-          semanticOwner: record.semanticOwner,
-          parent,
-          primitivePath: record.primitivePath,
-          ...(primitive.id === undefined ? {} : { publicId: primitive.id }),
-        }),
-      );
-      if (primitive.type === 'group') visit(primitive.children, record.identity);
-    });
-  };
-
-  visit(primitives, rootIdentity);
-
-  return Object.freeze(topology);
-};
-
 /** 把 full compile Scene 规范化为 Runtime snapshot */
 export const createFullSceneRuntimeSnapshot = (
   scene: Scene,
   revision: number,
-  provenance: CompileProvenanceSnapshot,
+  provenance: CompileSceneProvenance,
 ): SceneRuntimeSnapshot => {
   const runtimeScene = freezeComputationOutput({
     ...scene,
@@ -72,10 +34,6 @@ export const createFullSceneRuntimeSnapshot = (
   return Object.freeze({
     revision,
     scene: runtimeScene,
-    root: rootIdentity,
-    topology: createFullTopology(
-      runtimeScene.primitives,
-      createPrimitiveIdentityIndex(runtimeScene.primitives, provenance, revision),
-    ),
+    ...resolveSceneTopology(provenance, revision),
   });
 };
