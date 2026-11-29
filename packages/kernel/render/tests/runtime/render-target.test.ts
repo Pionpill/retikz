@@ -338,7 +338,7 @@ describe('createRenderTarget', () => {
 
     expect(next).not.toBe(previous);
     expect(next.snapshot.revision).toBe(1);
-    expect(next.snapshot.root).toEqual({ owner: 'kernel', path: ['root'] });
+    expect(next.snapshot.root).toEqual({ path: ['root'] });
     expect(trace.mock.calls.map(([record]) => [record.owner, record.phase])).toEqual([
       ['kernel/render/svg', 'commit'],
       ['kernel/render/svg', 'update'],

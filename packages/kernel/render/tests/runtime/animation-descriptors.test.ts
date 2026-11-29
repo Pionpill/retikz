@@ -14,9 +14,9 @@ it('共享 Pattern 的动画按使用处归属，资源更新和回滚不串用�
       { at: 1, value: 1 },
     ],
   });
-  const root = createSceneIdentity('animation-resource', ['root']);
-  const groupIdentity = createSceneIdentity('animation-resource', ['group']);
-  const childIdentities = ['A', 'B'].map(id => createSceneIdentity('animation-resource', [id]));
+  const root = createSceneIdentity(['root']);
+  const groupIdentity = createSceneIdentity(['group']);
+  const childIdentities = ['A', 'B'].map(id => createSceneIdentity([id]));
   const children: Array<RuntimeScenePrimitive> = ['A', 'B'].map(id => ({
     type: 'rect',
     id,

@@ -44,7 +44,7 @@ const createIncrementalPair = () => {
 };
 
 const createRectSnapshot = (revision: number, identifiers: ReadonlyArray<string>): SceneRuntimeSnapshot => {
-  const root = createSceneIdentity('validator', ['root']);
+  const root = createSceneIdentity(['root']);
   return {
     revision,
     root,
@@ -62,7 +62,7 @@ const createRectSnapshot = (revision: number, identifiers: ReadonlyArray<string>
       })),
     },
     topology: identifiers.map((identifier, index) => {
-      const identity = createSceneIdentity('validator', ['entity', identifier]);
+      const identity = createSceneIdentity(['entity', identifier]);
       return {
         identity,
         semanticOwner: identity,
@@ -379,7 +379,7 @@ describe('Scene 补丁验证器', () => {
     const valid = createRectSnapshot(0, ['a']);
     const invalidRoot = {
       ...createRectSnapshot(0, []),
-      root: { owner: 'validator', path: [] },
+      root: { path: [] },
     } as unknown as SceneRuntimeSnapshot;
     const sparseTopology = Array<SceneRuntimeNode>(1);
     const invalidTopology = { ...valid, topology: sparseTopology } as SceneRuntimeSnapshot;
@@ -436,10 +436,34 @@ describe('Scene 补丁验证器', () => {
     expect(runtimeStructuralEquals(Array(1), [undefined])).toBe(false);
   });
 
+  it('区分拼接后相同的路径，拒绝逐段相同的图元身份', () => {
+    const snapshot = createRectSnapshot(0, ['a', 'b']);
+    const withPaths = (paths: ReadonlyArray<ReadonlyArray<string>>): SceneRuntimeSnapshot => ({
+      ...snapshot,
+      topology: snapshot.topology.map((node, index) => ({ ...node, identity: { path: paths[index] } })),
+    });
+
+    expect(() =>
+      assertSceneRuntimeSnapshot(
+        withPaths([
+          ['a/b', 'c'],
+          ['a', 'b/c'],
+        ]),
+      ),
+    ).not.toThrow();
+    expect(() =>
+      assertSceneRuntimeSnapshot(
+        withPaths([
+          ['a/b', 'c'],
+          ['a/b', 'c'],
+        ]),
+      ),
+    ).toThrowError(expect.objectContaining({ code: RetikzRenderErrorCode.SceneTopologyInvalid }));
+  });
+
   it('identity 的 toJSON 与额外 own property 不参与 Runtime identity 语义', () => {
     const snapshot = createRectSnapshot(0, ['a', 'b']);
     const decorate = (identity: SceneRuntimeSnapshot['root']) => ({
-      owner: identity.owner,
       path: [...identity.path],
       extra: 'ignored',
       toJSON: () => ({ collision: true }),

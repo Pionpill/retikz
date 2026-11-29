@@ -147,22 +147,8 @@ const assertSceneResources = (resources: unknown, fail: (cause: unknown) => neve
 const isSceneIdentity = (value: unknown): value is SceneIdentity => {
   if (typeof value !== 'object' || value === null) return false;
 
-  const owner = Reflect.get(value, 'owner');
   const path = Reflect.get(value, 'path');
-  if (
-    typeof owner !== 'string' ||
-    owner.length === 0 ||
-    !isDenseArray(path, segment => typeof segment === 'string' && segment.length > 0) ||
-    path.length === 0
-  ) {
-    return false;
-  }
-
-  try {
-    return sceneIdentityEquals(value as SceneIdentity, value as SceneIdentity);
-  } catch {
-    return false;
-  }
+  return isDenseArray(path, segment => typeof segment === 'string' && segment.length > 0) && path.length > 0;
 };
 
 const primitiveKinds = new Set(['rect', 'ellipse', 'text', 'path', 'group']);
