@@ -45,10 +45,11 @@ This returns the reconciler’s original `CompileResult`: read `result.scene` an
 import { mountSceneView } from '@retikz/vanilla/dom';
 
 const view = mountSceneView(document.querySelector('#diagram')!, input, {
-  width: '100%',
   compile: { padding: 12 },
   reconciler: { mode: 'full' },
 });
+view.root.style.width = '100%';
+view.root.style.height = 'auto';
 view.replace(input);
 view.dispose();
 ```
