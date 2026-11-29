@@ -104,7 +104,8 @@
     "preview": "vite preview",
     "test": "vitest",
     "test:run": "vitest run",
-    "test:changed": "vitest run --changed --passWithNoTests"
+    "test:changed": "vitest run --changed --passWithNoTests",
+    "bench:browser": "vitest bench --run --config vitest.browser.bench.config.ts"
   },
   "dependencies": {
     "@retikz/core": "workspace:*",
@@ -123,6 +124,8 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "playwright": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plugin-dts": "catalog:",

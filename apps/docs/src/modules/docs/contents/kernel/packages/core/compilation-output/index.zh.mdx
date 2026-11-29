@@ -11,8 +11,8 @@ Core 的 <ApiSourceLink label="Scene" path="packages/kernel/core/src/contract/sc
 export type Scene = {
   primitives: Array<ScenePrimitive>;
   layout: BoundsRect;
-  resources?: SceneResources;
-  animations?: Array<IRAnimationTrack>;
+  resources: SceneResources;
+  animations: Array<IRAnimationTrack>;
 };
 ```
 
@@ -20,8 +20,8 @@ export type Scene = {
 | ------------ | -------- | ------------------------------------------------------------------------------------ |
 | `primitives` | 是       | 按绘制顺序排列的图元。节点 B 的矩形和文字都在这棵图元树中。                          |
 | `layout`     | 是       | 整张图的布局边界。指定了根 `viewBox` 时使用该范围，否则由可见边界和 `padding` 算出。 |
-| `resources`  | 否       | 图元引用的绘制资源（如渐变）和裁剪资源。两类资源都为空时省略。                       |
-| `animations` | 否       | 整张图的镜头动画轨道，用于随时间改变 `viewBox`。没有根动画轨道时省略。               |
+| `resources`  | 是       | 图元引用的绘制资源（如渐变）和裁剪资源。无资源时两张表均为空数组。                   |
+| `animations` | 是       | 整张图的镜头动画轨道，用于随时间改变 `viewBox`。没有根动画轨道时为空数组。           |
 
 ## 图元
 

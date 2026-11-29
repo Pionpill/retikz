@@ -109,7 +109,7 @@ describe('布局感知的复合事务和产物', () => {
       paints: [
         {
           kind: 'paint',
-          id: (result.scene.resources?.paints ?? [])[0].id,
+          id: result.scene.resources.paints[0].id,
           spec: gradient('#500', '#600'),
         },
       ],
@@ -157,7 +157,7 @@ describe('布局感知的复合事务和产物', () => {
       paints: [
         {
           kind: 'paint',
-          id: (result.scene.resources?.paints ?? [])[0].id,
+          id: result.scene.resources.paints[0].id,
           spec: selected,
         },
       ],
@@ -245,7 +245,7 @@ describe('布局感知的复合事务和产物', () => {
     });
 
     expect(result.scene.primitives).toEqual([]);
-    expect(result.scene.resources ?? { paints: [], clips: [] }).toEqual({ paints: [], clips: [] });
+    expect(result.scene.resources).toEqual({ paints: [], clips: [] });
     expect(result.artifacts).toEqual([]);
     expect(warnings).toEqual([]);
     expect(JSON.stringify(result)).not.toContain('discarded-side-effects');

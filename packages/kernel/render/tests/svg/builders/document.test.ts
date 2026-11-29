@@ -33,7 +33,7 @@ const childByTag = (doc: SvgNode, tag: string): SvgNode | undefined =>
 
 describe('buildSvgDocument —— 边界', () => {
   it('默认字体进入 SVG 根属性和字符串输出，省略时不强制字体', () => {
-    const scene: Scene = { primitives: [], layout };
+    const scene: Scene = { resources: { paints: [], clips: [] }, animations: [], primitives: [], layout };
     expect(buildSvgDocument(scene, { idPrefix: 'font', defaultFontFamily: 'serif' }).attrs['font-family']).toBe(
       'serif',
     );
@@ -41,7 +41,7 @@ describe('buildSvgDocument —— 边界', () => {
     expect(buildSvgDocument(scene, { idPrefix: 'font' }).attrs).not.toHaveProperty('font-family');
   });
   it('empty-scene：无 primitive / 无 resource → <svg> 不含 <defs>', () => {
-    const scene: Scene = { primitives: [], layout };
+    const scene: Scene = { resources: { paints: [], clips: [] }, animations: [], primitives: [], layout };
     const doc = buildSvgDocument(scene, { idPrefix: 'd1' });
 
     expect(doc.tag).toBe('svg');
@@ -62,7 +62,7 @@ describe('buildSvgDocument —— 交互', () => {
       arrowStart: arrowSpec,
       arrowEnd: arrowSpec,
     };
-    const scene: Scene = { primitives: [path], layout };
+    const scene: Scene = { resources: { paints: [], clips: [] }, animations: [], primitives: [path], layout };
     const doc = buildSvgDocument(scene, { idPrefix: 'd1' });
     const group = childByTag(doc, 'g');
     const children = group?.children?.filter((child): child is SvgNode => typeof child !== 'string');
@@ -92,7 +92,7 @@ describe('buildSvgDocument —— 交互', () => {
       height: 5,
       fill: { kind: 'resourceRef', id: 'paint-1' },
     };
-    const scene: Scene = { primitives: [rect], layout, resources: { paints: [gradient], clips: [] } };
+    const scene: Scene = { animations: [], primitives: [rect], layout, resources: { paints: [gradient], clips: [] } };
 
     const a1 = renderToSvgString(scene, { idPrefix: 'a' });
     const a2 = renderToSvgString(scene, { idPrefix: 'a' });
@@ -131,7 +131,7 @@ describe('buildSvgDocument —— 交互', () => {
     };
     const unsafePrefix = 'bad prefix:foo.bar)';
     const out = renderToSvgString(
-      { primitives: [rect], layout, resources: { paints: [gradient], clips: [] } },
+      { animations: [], primitives: [rect], layout, resources: { paints: [gradient], clips: [] } },
       { idPrefix: unsafePrefix },
     );
     const id = out.match(/id="(retikz-paint-[^"]+)"/)?.[1];
@@ -144,7 +144,7 @@ describe('buildSvgDocument —— 交互', () => {
 });
 
 describe('renderToSvgString —— 尺寸注入', () => {
-  const sized = (): Scene => ({ primitives: [], layout });
+  const sized = (): Scene => ({ resources: { paints: [], clips: [] }, animations: [], primitives: [], layout });
 
   it('给定 width/height → 根 <svg> 写入显示尺寸属性', () => {
     const out = renderToSvgString(sized(), { idPrefix: 's', width: 320, height: 240 });

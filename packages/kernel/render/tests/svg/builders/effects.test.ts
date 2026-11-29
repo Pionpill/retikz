@@ -31,6 +31,8 @@ const arrowEndSpec: CompiledArrowEnd = {
  */
 
 const sceneOf = (primitives: Scene['primitives']): Scene => ({
+  resources: { paints: [], clips: [] },
+  animations: [],
   primitives,
   layout: { x: 0, y: 0, width: 100, height: 100 },
 });

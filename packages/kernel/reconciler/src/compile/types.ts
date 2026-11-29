@@ -9,7 +9,7 @@ import type {
   TexLowerer,
 } from '@retikz/core';
 
-import type { CompileProvenanceSnapshot } from './provenance';
+import type { CompileSceneProvenance } from './provenance';
 import type { CompositeArtifact, CompositeArtifactOf } from './shared';
 
 /** 宿主环境注入的 compile 能力 */
@@ -130,7 +130,7 @@ export type SceneCompilationSnapshot<TComposite extends AnyCompositeDefinition> 
   /** 仅在完整 compile 成功后可提交的 canonical warnings */
   diagnostics: ReadonlyArray<CompileWarning>;
   /** 按需收集的编译来源信息 */
-  provenance?: CompileProvenanceSnapshot;
+  provenance?: CompileSceneProvenance;
 }>;
 
 /** 编译执行时的运行配置项 */

@@ -30,7 +30,13 @@ description: 把渲染目标无关的 Scene 落到 SVG / Canvas，并以 session
 
 ### Scene 快照
 
-运行时 Scene 身份、拓扑、快照和 Patch 契约由 Render 拥有，相关类型从 `@retikz/render/runtime` 导入，包括 `SceneIdentity`、`SceneRuntimeSnapshot` 和 `ScenePatch`。Reconciler 交付完整编译结果、来源信息和候选版本；Render 提交目标据此建立渲染快照。身份或拓扑构造失败使用 `RetikzRenderError` 报告。
+Reconciler 提供图元身份、父子关系及语义归属；Render 将这些身份绑定到宿主对象，负责运行时快照和补丁。运行时类型从 `@retikz/render/runtime` 导入，包括 `SceneIdentity`、`SceneRuntimeSnapshot` 和 `ScenePatch`。批次的 `patches` 字段按顺序保存单条 `SceneOutputPatch`。
+
+`SceneIdentity` 只包含 `path`。比较身份时按顺序逐段比较，不把路径拼成字符串。拓扑节点的 `identity` 标识具体图元，`semanticOwner` 标识生成它的语义实体；同一实体生成的多个图元共享后者。
+
+图元和资源类型直接从 `@retikz/core` 导入 `ScenePrimitive`、`SceneResource`；拓扑节点类型从 `@retikz/reconciler` 导入 `SceneOccurrence`。
+
+渲染快照按只读契约借用编译后的 Scene，不递归冻结图元、布局或资源。快照仍在使用时，不要原地修改这些共享对象。
 
 拓扑节点在同级图元中的顺序由 `primitivePath` 的末尾索引决定，相对子树的根路径为 `[]`。构造 update patch 时，用 `subtree.root` 指定替换目标，不另传 `identity`；move 和 remove 仍通过 `identity` 指定目标。
 

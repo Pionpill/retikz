@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import type { Canvas as NapiCanvas } from '@napi-rs/canvas';
-import type { IRScene, Scene } from '@retikz/core';
-import { SceneReconciler, RetikzReconcilerErrorCode } from '@retikz/reconciler';
+import type { ScenePrimitive, IRScene } from '@retikz/core';
+import { resolveSceneTopology, SceneReconciler, RetikzReconcilerErrorCode } from '@retikz/reconciler';
 import type { ReconcilerCommitTarget } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -14,8 +14,8 @@ import type { HydrationAnimationControls, HydrationContext } from '../../src/hyd
 import type { RenderMode, InputRenderRuntimeConfig } from '../../src/runtime';
 import { builtinRendererFactory, createRenderTarget } from '../../src/runtime';
 import { getRendererExecutor } from '../../src/runtime/renderer';
-import type { RuntimeScenePrimitive, ScenePatch, ScenePatchOperation, SceneRuntimeSnapshot } from '../../src/scene';
-import { createSceneIdentity, createFullSceneRuntimeSnapshot } from '../../src/scene';
+import type { ScenePatch, SceneOutputPatch, SceneRuntimeSnapshot } from '../../src/scene';
+import { createSceneIdentity } from '../../src/scene';
 import { compileTestSnapshot } from '../helpers/compilation';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
@@ -193,18 +193,18 @@ const createSession = (
 const createCorePair = (currentSource: IRScene, nextSource: IRScene) => {
   const [current, next] = [currentSource, nextSource].map((source, revision) => {
     const compiled = compileTestSnapshot(source, {}, { captureProvenance: true });
-    return createFullSceneRuntimeSnapshot(compiled.result.scene, revision, compiled.provenance!);
+    return { scene: compiled.result.scene, revision, ...resolveSceneTopology(compiled.provenance!, revision) };
   });
   // Renderer 的 entity patch 测试显式构造固定拓扑更新，不依赖编译器 diff 策略
-  const operations: Array<ScenePatchOperation> = [];
+  const patches: Array<SceneOutputPatch> = [];
   if (JSON.stringify(current.topology) !== JSON.stringify(next.topology)) {
-    operations.push({ kind: 'replaceScene', snapshot: next });
+    patches.push({ kind: 'replaceScene', snapshot: next });
   } else {
     for (const [index, primitive] of next.scene.primitives.entries()) {
       if (JSON.stringify(primitive) === JSON.stringify(current.scene.primitives[index])) continue;
       const nodes = next.topology.filter(node => node.primitivePath[1] === index);
       const root = nodes.find(node => node.primitivePath.length === 2)!;
-      operations.push({
+      patches.push({
         kind: 'update',
         subtree: {
           root: root.identity,
@@ -218,13 +218,13 @@ const createCorePair = (currentSource: IRScene, nextSource: IRScene) => {
       });
     }
     if (JSON.stringify(current.scene.layout) !== JSON.stringify(next.scene.layout))
-      operations.push({ kind: 'setLayout', layout: next.scene.layout });
+      patches.push({ kind: 'setLayout', layout: next.scene.layout });
     if (JSON.stringify(current.scene.resources) !== JSON.stringify(next.scene.resources))
-      operations.push({ kind: 'setResources', resources: next.scene.resources });
+      patches.push({ kind: 'setResources', resources: next.scene.resources });
     if (JSON.stringify(current.scene.animations) !== JSON.stringify(next.scene.animations))
-      operations.push({ kind: 'setAnimations', animations: next.scene.animations });
+      patches.push({ kind: 'setAnimations', animations: next.scene.animations });
   }
-  const patch: ScenePatch = { baseRevision: current.revision, nextRevision: next.revision, operations };
+  const patch: ScenePatch = { baseRevision: current.revision, nextRevision: next.revision, patches };
   return { current, next, patch };
 };
 
@@ -360,7 +360,7 @@ it('共享 Pattern 文本在 session 提交与回滚时对所有宿主原子生�
     {
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: [{ kind: 'setResources', resources: next.scene.resources }],
+      patches: [{ kind: 'setResources', resources: next.scene.resources }],
     },
     next,
     {},
@@ -600,12 +600,12 @@ describe('内置保留渲染器', () => {
   });
 
   it('SVG 与 Canvas hydration 接受同一 semantic owner 发射多个 primitive，并为匿名 occurrence 继承唯一 public id', () => {
-    const root = createSceneIdentity('multi-primitive-owner', ['root']);
-    const owner = createSceneIdentity('multi-primitive-owner', ['owner']);
+    const root = createSceneIdentity(['root']);
+    const owner = createSceneIdentity(['owner']);
     const identities = [
-      createSceneIdentity('multi-primitive-owner', ['owner', 'shape']),
-      createSceneIdentity('multi-primitive-owner', ['owner', 'label']),
-      createSceneIdentity('multi-primitive-owner', ['owner', 'anonymous']),
+      createSceneIdentity(['owner', 'shape']),
+      createSceneIdentity(['owner', 'label']),
+      createSceneIdentity(['owner', 'anonymous']),
     ];
     const animation = {
       property: 'opacity' as const,
@@ -828,8 +828,8 @@ describe('内置保留渲染器', () => {
   });
 
   it('Canvas 合成 pointerLeave context 按 previous public id 控制 occurrence', () => {
-    const root = createSceneIdentity('canvas-leave-animation', ['root']);
-    const identities = ['a', 'b'].map(id => createSceneIdentity('canvas-leave-animation', [id]));
+    const root = createSceneIdentity(['root']);
+    const identities = ['a', 'b'].map(id => createSceneIdentity([id]));
     const animation = {
       property: 'opacity' as const,
       keyframes: [
@@ -1526,7 +1526,7 @@ describe('内置保留渲染器', () => {
     const patch: ScenePatch = {
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: [],
+      patches: [],
     };
     let frameSequence = 0;
     const controlsRef: { current?: Readonly<{ dispose: () => void }> } = {};
@@ -2013,7 +2013,7 @@ describe('内置保留渲染器', () => {
     const patch: ScenePatch = {
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: [],
+      patches: [],
     };
     let frameSequence = 0;
     let rejectPause = false;
@@ -2144,7 +2144,7 @@ describe('内置保留渲染器', () => {
     const patch: ScenePatch = {
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: [],
+      patches: [],
     };
     let frameSequence = 0;
     const visibilityFrameRef: { current?: number } = {};
@@ -2260,9 +2260,9 @@ describe('内置保留渲染器', () => {
         },
       });
     });
-    const root = createSceneIdentity('canvas-root-animation', ['root']);
-    const identity = createSceneIdentity('canvas-root-animation', ['node']);
-    const primitive: RuntimeScenePrimitive = {
+    const root = createSceneIdentity(['root']);
+    const identity = createSceneIdentity(['node']);
+    const primitive: ScenePrimitive = {
       type: 'rect',
       id: 'node',
       x: 0,
@@ -2282,14 +2282,14 @@ describe('内置保留渲染器', () => {
         },
       ],
     };
-    const rootAnimation = (duration: number) => ({
-      property: 'viewBox' as const,
+    const rootAnimation = (duration: number): SceneRuntimeSnapshot['scene']['animations'][number] => ({
+      property: 'viewBox',
       keyframes: [
-        { at: 0, value: [0, 0, 100, 40] as const },
-        { at: 1, value: [25, 10, 50, 20] as const },
+        { at: 0, value: [0, 0, 100, 40] },
+        { at: 1, value: [25, 10, 50, 20] },
       ],
       duration,
-      trigger: 'load' as const,
+      trigger: 'load',
     });
     const snapshot = (revision: number, duration: number): SceneRuntimeSnapshot => ({
       revision,
@@ -2362,7 +2362,7 @@ describe('内置保留渲染器', () => {
       {
         baseRevision: current.revision,
         nextRevision: next.revision,
-        operations: [{ kind: 'setAnimations', animations: next.scene.animations }],
+        patches: [{ kind: 'setAnimations', animations: next.scene.animations }],
       },
       next,
       config,
@@ -3026,9 +3026,9 @@ describe('内置保留渲染器', () => {
   });
 
   it('SVG 按 RuntimeIdentity 保留未变 WAAPI binding，并在 change/remove/replace 后释放旧 binding', () => {
-    const root = createSceneIdentity('svg-animation', ['root']);
-    const identities = ['node-a', 'node-b'].map(id => createSceneIdentity('svg-animation', [id]));
-    const primitive = (id: string, index: number, duration: number): RuntimeScenePrimitive => ({
+    const root = createSceneIdentity(['root']);
+    const identities = ['node-a', 'node-b'].map(id => createSceneIdentity([id]));
+    const primitive = (id: string, index: number, duration: number): ScenePrimitive => ({
       type: 'rect',
       id,
       x: index * 40,
@@ -3048,7 +3048,7 @@ describe('内置保留渲染器', () => {
         },
       ],
     });
-    const snapshot = (revision: number, primitives: ReadonlyArray<RuntimeScenePrimitive>): SceneRuntimeSnapshot => ({
+    const snapshot = (revision: number, primitives: Array<ScenePrimitive>): SceneRuntimeSnapshot => ({
       revision,
       root,
       scene: {
@@ -3106,7 +3106,7 @@ describe('内置保留渲染器', () => {
       const stablePatch: ScenePatch = {
         baseRevision: current.revision,
         nextRevision: stableSnapshot.revision,
-        operations: [],
+        patches: [],
       };
       const preparedStable = executor.prepare(stablePatch, stableSnapshot, {});
       preparedStable.commit();
@@ -3117,7 +3117,7 @@ describe('内置保留渲染器', () => {
       const update: ScenePatch = {
         baseRevision: stableSnapshot.revision,
         nextRevision: changed.revision,
-        operations: [
+        patches: [
           {
             kind: 'update',
             subtree: {
@@ -3149,7 +3149,7 @@ describe('内置保留渲染器', () => {
       const remove: ScenePatch = {
         baseRevision: changed.revision,
         nextRevision: removed.revision,
-        operations: [{ kind: 'remove', identity: identities[1] }],
+        patches: [{ kind: 'remove', identity: identities[1] }],
       };
       const preparedRemove = executor.prepare(remove, removed, {});
       preparedRemove.commit();
@@ -3161,7 +3161,7 @@ describe('内置保留渲染器', () => {
       const replace: ScenePatch = {
         baseRevision: removed.revision,
         nextRevision: replaced.revision,
-        operations: [{ kind: 'replaceScene', snapshot: replaced }],
+        patches: [{ kind: 'replaceScene', snapshot: replaced }],
       };
       const preparedReplace = executor.prepare(replace, replaced, {});
       preparedReplace.commit();
@@ -3180,8 +3180,8 @@ describe('内置保留渲染器', () => {
   });
 
   it('SVG 同 identity primitive 换元素类型时把未变动画 descriptor 重新绑定到新元素', () => {
-    const root = createSceneIdentity('svg-animation-element', ['root']);
-    const identity = createSceneIdentity('svg-animation-element', ['node']);
+    const root = createSceneIdentity(['root']);
+    const identity = createSceneIdentity(['node']);
     const animation = {
       property: 'opacity' as const,
       keyframes: [
@@ -3191,7 +3191,7 @@ describe('内置保留渲染器', () => {
       duration: 300,
       trigger: 'manual' as const,
     };
-    const currentPrimitive: RuntimeScenePrimitive = {
+    const currentPrimitive: ScenePrimitive = {
       type: 'rect',
       id: 'node',
       x: 0,
@@ -3200,7 +3200,7 @@ describe('内置保留渲染器', () => {
       height: 20,
       animations: [animation],
     };
-    const nextPrimitive: RuntimeScenePrimitive = {
+    const nextPrimitive: ScenePrimitive = {
       type: 'path',
       id: 'node',
       commands: [
@@ -3209,7 +3209,7 @@ describe('内置保留渲染器', () => {
       ],
       animations: [animation],
     };
-    const snapshot = (revision: number, primitive: RuntimeScenePrimitive): SceneRuntimeSnapshot => ({
+    const snapshot = (revision: number, primitive: ScenePrimitive): SceneRuntimeSnapshot => ({
       revision,
       root,
       scene: {
@@ -3257,7 +3257,7 @@ describe('内置保留渲染器', () => {
         {
           baseRevision: current.revision,
           nextRevision: next.revision,
-          operations: [
+          patches: [
             {
               kind: 'update',
               subtree: {
@@ -3319,7 +3319,7 @@ describe('内置保留渲染器', () => {
       expect(animate).toHaveBeenCalledTimes(1);
 
       const prepared = executor.prepare(
-        { baseRevision: pair.current.revision, nextRevision: next.revision, operations: [] },
+        { baseRevision: pair.current.revision, nextRevision: next.revision, patches: [] },
         next,
         { animation: { enabled: false } },
       );
@@ -3374,7 +3374,7 @@ describe('内置保留渲染器', () => {
       target?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       rejectPause = true;
       const prepared = executor.prepare(
-        { baseRevision: pair.current.revision, nextRevision: next.revision, operations: [] },
+        { baseRevision: pair.current.revision, nextRevision: next.revision, patches: [] },
         next,
         { animation: { enabled: false } },
       );
@@ -3474,7 +3474,7 @@ describe('内置保留渲染器', () => {
       {
         baseRevision: canvasPair.current.revision,
         nextRevision: nextCanvasSnapshot.revision,
-        operations: [],
+        patches: [],
       },
       nextCanvasSnapshot,
       { animation: { enabled: false } },
@@ -3537,9 +3537,9 @@ describe('内置保留渲染器', () => {
   });
 
   it('SVG full reconcile 保留未变 WAAPI binding 接管的 transform styles', () => {
-    const root = createSceneIdentity('svg-animation-style', ['root']);
-    const identity = createSceneIdentity('svg-animation-style', ['node']);
-    const primitive: RuntimeScenePrimitive = {
+    const root = createSceneIdentity(['root']);
+    const identity = createSceneIdentity(['node']);
+    const primitive: ScenePrimitive = {
       type: 'rect',
       id: 'node',
       x: 0,
@@ -3614,7 +3614,7 @@ describe('内置保留渲染器', () => {
         {
           baseRevision: current.revision,
           nextRevision: next.revision,
-          operations: [{ kind: 'setLayout', layout: next.scene.layout }],
+          patches: [{ kind: 'setLayout', layout: next.scene.layout }],
         },
         next,
         {},
@@ -3636,9 +3636,9 @@ describe('内置保留渲染器', () => {
   });
 
   it('SVG animation binding 分组创建中途失败会释放先前已创建 controls', () => {
-    const root = createSceneIdentity('svg-animation-failure', ['root']);
-    const identities = ['a', 'b'].map(id => createSceneIdentity('svg-animation-failure', [id]));
-    const primitives: ReadonlyArray<RuntimeScenePrimitive> = [200, 300].map((duration, index) => ({
+    const root = createSceneIdentity(['root']);
+    const identities = ['a', 'b'].map(id => createSceneIdentity([id]));
+    const primitives: Array<ScenePrimitive> = [200, 300].map((duration, index) => ({
       type: 'rect',
       id: `node-${index}`,
       x: index * 30,
@@ -3846,20 +3846,18 @@ describe('内置保留渲染器', () => {
       };
     };
 
-    const duplicatePrimitiveIds = (primitive: RuntimeScenePrimitive): RuntimeScenePrimitive =>
+    const duplicatePrimitiveIds = (primitive: ScenePrimitive): ScenePrimitive =>
       Object.freeze({
         ...primitive,
         ...(primitive.id === undefined ? {} : { id: 'duplicate' }),
-        ...(primitive.type === 'group'
-          ? { children: Object.freeze(primitive.children.map(duplicatePrimitiveIds)) }
-          : {}),
+        ...(primitive.type === 'group' ? { children: primitive.children.map(duplicatePrimitiveIds) } : {}),
       });
     const duplicatePublicIds = (snapshot: SceneRuntimeSnapshot): SceneRuntimeSnapshot =>
       Object.freeze({
         ...snapshot,
         scene: Object.freeze({
           ...snapshot.scene,
-          primitives: Object.freeze(snapshot.scene.primitives.map(duplicatePrimitiveIds)),
+          primitives: snapshot.scene.primitives.map(duplicatePrimitiveIds),
         }),
         topology: Object.freeze(
           snapshot.topology
@@ -3914,7 +3912,7 @@ describe('内置保留渲染器', () => {
     const replacePatch: ScenePatch = Object.freeze({
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: Object.freeze([Object.freeze({ kind: 'replaceScene', snapshot: next })]),
+      patches: Object.freeze([Object.freeze({ kind: 'replaceScene', snapshot: next })]),
     });
     const prepared = executor.prepare(replacePatch, next, runtimeConfig);
     prepared.commit();
@@ -4081,7 +4079,7 @@ describe('内置保留渲染器', () => {
   it('Canvas display list 按 primitivePath 建索引，不依赖 topology 数组顺序', () => {
     const pair = createCorePair(scene('#ef4444'), scene('#22c55e'));
 
-    expect(pair.patch.operations.every(operation => operation.kind === 'update')).toBe(true);
+    expect(pair.patch.patches.every(patch => patch.kind === 'update')).toBe(true);
 
     const reverseTopology = (snapshot: SceneRuntimeSnapshot): SceneRuntimeSnapshot =>
       Object.freeze({ ...snapshot, topology: Object.freeze([...snapshot.topology].reverse()) });
@@ -4153,7 +4151,7 @@ describe('内置保留渲染器', () => {
     });
     const pair = createCorePair(overlapScene('#ef4444'), overlapScene('#22c55e'));
 
-    expect(pair.patch.operations.every(operation => operation.kind === 'update')).toBe(true);
+    expect(pair.patch.patches.every(patch => patch.kind === 'update')).toBe(true);
 
     const fillStyles: Array<unknown> = [];
     const clip = vi.fn();
@@ -4449,7 +4447,7 @@ describe('内置保留渲染器', () => {
       });
     });
 
-    const currentPath: Extract<RuntimeScenePrimitive, Readonly<{ type: 'path' }>> = {
+    const currentPath: Extract<ScenePrimitive, Readonly<{ type: 'path' }>> = {
       type: 'path',
       id: 'miter',
       commands: [
@@ -4461,7 +4459,7 @@ describe('内置保留渲染器', () => {
       strokeWidth: 10,
       lineJoin: 'miter',
     };
-    const currentText: Extract<RuntimeScenePrimitive, Readonly<{ type: 'text' }>> = {
+    const currentText: Extract<ScenePrimitive, Readonly<{ type: 'text' }>> = {
       type: 'text',
       id: 'italic',
       x: 42,
@@ -4476,7 +4474,7 @@ describe('内置保留渲染器', () => {
       measuredWidth: 52,
       measuredHeight: 28,
     };
-    const overlay: Extract<RuntimeScenePrimitive, Readonly<{ type: 'rect' }>> = {
+    const overlay: Extract<ScenePrimitive, Readonly<{ type: 'rect' }>> = {
       type: 'rect',
       id: 'overlay',
       x: 70,
@@ -4485,17 +4483,15 @@ describe('内置保留渲染器', () => {
       height: 30,
       fill: '#22c55e',
     };
-    const currentPrimitives: ReadonlyArray<RuntimeScenePrimitive> = [currentPath, currentText, overlay];
-    const nextPrimitives: ReadonlyArray<RuntimeScenePrimitive> = [
+    const currentPrimitives: Array<ScenePrimitive> = [currentPath, currentText, overlay];
+    const nextPrimitives: Array<ScenePrimitive> = [
       { ...currentPath, stroke: '#f59e0b', commands: [...currentPath.commands] },
       { ...currentText, x: 46, lines: [{ text: 'Italic!', fontStyle: 'italic' }] },
       overlay,
     ];
-    const root = createSceneIdentity('canvas-oracle', ['root']);
-    const identities = currentPrimitives.map((_, index) =>
-      createSceneIdentity('canvas-oracle', ['item', String(index)]),
-    );
-    const snapshot = (revision: number, primitives: ReadonlyArray<RuntimeScenePrimitive>): SceneRuntimeSnapshot => ({
+    const root = createSceneIdentity(['root']);
+    const identities = currentPrimitives.map((_, index) => createSceneIdentity(['item', String(index)]));
+    const snapshot = (revision: number, primitives: Array<ScenePrimitive>): SceneRuntimeSnapshot => ({
       revision,
       root,
       scene: {
@@ -4517,7 +4513,7 @@ describe('内置保留渲染器', () => {
     const patch: ScenePatch = {
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: [0, 1].map(index => ({
+      patches: [0, 1].map(index => ({
         kind: 'update' as const,
         subtree: {
           root: identities[index],
@@ -4556,7 +4552,7 @@ describe('内置保留渲染器', () => {
     const oracle = document.createElement('canvas');
     oracle.width = 120;
     oracle.height = 80;
-    renderToCanvas(oracle, next.scene as unknown as Scene, { devicePixelRatio: 1 });
+    renderToCanvas(oracle, next.scene, { devicePixelRatio: 1 });
     const actual = backingOf(host).getContext('2d').getImageData(0, 0, 120, 80).data;
     const expected = backingOf(oracle).getContext('2d').getImageData(0, 0, 120, 80).data;
 
@@ -4953,9 +4949,9 @@ describe('内置保留渲染器', () => {
   });
 
   it('Canvas duplicate public id 仍按 identity 重启单 timeline，并刷新 coarse clock envelope', () => {
-    const root = createSceneIdentity('canvas-animation', ['root']);
-    const identities = ['node-a', 'node-b'].map(id => createSceneIdentity('canvas-animation', [id]));
-    const primitive = (id: string, index: number, duration: number): RuntimeScenePrimitive => ({
+    const root = createSceneIdentity(['root']);
+    const identities = ['node-a', 'node-b'].map(id => createSceneIdentity([id]));
+    const primitive = (id: string, index: number, duration: number): ScenePrimitive => ({
       type: 'rect',
       id,
       x: index * 80,
@@ -4976,7 +4972,7 @@ describe('内置保留渲染器', () => {
     });
     const currentPrimitives = [primitive('duplicate', 0, 300), primitive('duplicate', 1, 300)];
     const nextPrimitives = [currentPrimitives[0], primitive('duplicate', 1, 600)];
-    const snapshot = (revision: number, primitives: ReadonlyArray<RuntimeScenePrimitive>): SceneRuntimeSnapshot => ({
+    const snapshot = (revision: number, primitives: Array<ScenePrimitive>): SceneRuntimeSnapshot => ({
       revision,
       root,
       scene: {
@@ -4998,7 +4994,7 @@ describe('内置保留渲染器', () => {
     const patch: ScenePatch = {
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: [
+      patches: [
         {
           kind: 'update',
           subtree: {
@@ -5085,9 +5081,9 @@ describe('内置保留渲染器', () => {
   });
 
   it('Canvas anonymous occurrence descriptor 变化只重启自身 timeline', () => {
-    const root = createSceneIdentity('canvas-anonymous-animation', ['root']);
-    const identities = ['a', 'b'].map(id => createSceneIdentity('canvas-anonymous-animation', [id]));
-    const primitive = (index: number, duration: number): RuntimeScenePrimitive => ({
+    const root = createSceneIdentity(['root']);
+    const identities = ['a', 'b'].map(id => createSceneIdentity([id]));
+    const primitive = (index: number, duration: number): ScenePrimitive => ({
       type: 'rect',
       x: index * 40,
       y: 0,
@@ -5106,7 +5102,7 @@ describe('内置保留渲染器', () => {
     });
     const currentPrimitives = [primitive(0, 300), primitive(1, 300)];
     const nextPrimitives = [currentPrimitives[0], primitive(1, 600)];
-    const snapshot = (revision: number, primitives: ReadonlyArray<RuntimeScenePrimitive>): SceneRuntimeSnapshot => ({
+    const snapshot = (revision: number, primitives: Array<ScenePrimitive>): SceneRuntimeSnapshot => ({
       revision,
       root,
       scene: {
@@ -5161,7 +5157,7 @@ describe('内置保留渲染器', () => {
     const patch: ScenePatch = {
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: [
+      patches: [
         {
           kind: 'update',
           subtree: {
@@ -5185,9 +5181,9 @@ describe('内置保留渲染器', () => {
   });
 
   it('Canvas finite coarse clock 为重启 occurrence 保留完整 descriptor 时长', () => {
-    const root = createSceneIdentity('canvas-animation-envelope', ['root']);
-    const identity = createSceneIdentity('canvas-animation-envelope', ['node']);
-    const primitive = (duration: number): RuntimeScenePrimitive => ({
+    const root = createSceneIdentity(['root']);
+    const identity = createSceneIdentity(['node']);
+    const primitive = (duration: number): ScenePrimitive => ({
       type: 'rect',
       x: 0,
       y: 0,
@@ -5254,7 +5250,7 @@ describe('内置保留渲染器', () => {
       {
         baseRevision: current.revision,
         nextRevision: next.revision,
-        operations: [
+        patches: [
           {
             kind: 'update',
             subtree: {
@@ -5279,9 +5275,9 @@ describe('内置保留渲染器', () => {
   });
 
   it('Canvas 已结束 autoplay occurrence 变更后重启 coarse clock', () => {
-    const root = createSceneIdentity('canvas-ended-autoplay', ['root']);
-    const identity = createSceneIdentity('canvas-ended-autoplay', ['node']);
-    const primitive = (duration: number): RuntimeScenePrimitive => ({
+    const root = createSceneIdentity(['root']);
+    const identity = createSceneIdentity(['node']);
+    const primitive = (duration: number): ScenePrimitive => ({
       type: 'rect',
       x: 0,
       y: 0,
@@ -5352,7 +5348,7 @@ describe('内置保留渲染器', () => {
       {
         baseRevision: current.revision,
         nextRevision: next.revision,
-        operations: [
+        patches: [
           {
             kind: 'update',
             subtree: {
@@ -5376,8 +5372,8 @@ describe('内置保留渲染器', () => {
   });
 
   it('Canvas descriptor 改为 visible 时重建可见性触发集合', () => {
-    const root = createSceneIdentity('canvas-visible-rebind', ['root']);
-    const identity = createSceneIdentity('canvas-visible-rebind', ['node']);
+    const root = createSceneIdentity(['root']);
+    const identity = createSceneIdentity(['node']);
     const snapshot = (revision: number, trigger: 'manual' | 'visible'): SceneRuntimeSnapshot => ({
       revision,
       root,
@@ -5452,7 +5448,7 @@ describe('内置保留渲染器', () => {
     const patch: ScenePatch = {
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: [
+      patches: [
         {
           kind: 'update',
           subtree: {
@@ -5473,9 +5469,9 @@ describe('内置保留渲染器', () => {
   });
 
   it('Canvas Scene commit 立即按 committed per-identity clock 绘制 host', () => {
-    const root = createSceneIdentity('canvas-candidate-clock', ['root']);
-    const identity = createSceneIdentity('canvas-candidate-clock', ['node']);
-    const primitive = (fill: string): RuntimeScenePrimitive => ({
+    const root = createSceneIdentity(['root']);
+    const identity = createSceneIdentity(['node']);
+    const primitive = (fill: string): ScenePrimitive => ({
       type: 'rect',
       id: 'node',
       x: 0,
@@ -5569,7 +5565,7 @@ describe('内置保留渲染器', () => {
     const patch: ScenePatch = {
       baseRevision: current.revision,
       nextRevision: next.revision,
-      operations: [
+      patches: [
         {
           kind: 'update',
           subtree: {

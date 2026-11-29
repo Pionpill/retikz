@@ -51,6 +51,8 @@ const fakeAnimation = (): {
 describe('metaOf（按 id 取 provenance）', () => {
   it('返回首个同 id 图元的 meta；嵌套 group 内也能找到', () => {
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [
         { type: 'rect', id: 'm', meta: { series: 'sales', i: 3 }, x: 0, y: 0, width: 10, height: 10 },
@@ -71,6 +73,8 @@ describe('metaOf（按 id 取 provenance）', () => {
 describe('geometryOf（同 id 全部图元并集 bbox）', () => {
   it('多平铺 shape 共享 id → 并集 bbox + 中心', () => {
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [
         { type: 'rect', id: 'm', x: 0, y: 0, width: 10, height: 10 },
@@ -85,6 +89,8 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
 
   it('id 落在带 transform 的 group → 子树叶子角点经 group transform 折算到 scene 帧', () => {
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 200, height: 200 },
       primitives: [
         {
@@ -102,6 +108,8 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
 
   it('嵌套 translate + scale/rotate 按父帧 × 子帧顺序聚合 geometry', () => {
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 200, height: 200 },
       primitives: [
         {
@@ -134,6 +142,8 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
 
   it('旋转椭圆 → 角点绕中心旋转后聚合 bbox（不偏小）', () => {
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [{ type: 'ellipse', id: 'e', cx: 50, cy: 50, rx: 20, ry: 10, rotate: 90 }],
     };
@@ -148,6 +158,8 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
 
   it('旋转椭圆弧的聚合边界只包含实际扫过的四分之一圈', () => {
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: -20, y: -20, width: 40, height: 40 },
       primitives: [
         {
@@ -177,7 +189,12 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
   });
 
   it('无匹配 id → undefined', () => {
-    const scene: Scene = { layout: { x: 0, y: 0, width: 10, height: 10 }, primitives: [] };
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 10, height: 10 },
+      primitives: [],
+    };
 
     expect(geometryOf(scene, 'x')).toBeUndefined();
   });
@@ -187,6 +204,8 @@ describe('createContextBuilder 经控制器注入 (event, context)', () => {
   it('svg 点击 → handler 收到 id / meta / geometry / element / point / renderer', () => {
     const { root, element } = setupRoot();
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [{ type: 'rect', id: 'm', meta: { datum: 7 }, x: 0, y: 0, width: 10, height: 10 }],
     };
@@ -225,6 +244,8 @@ describe('createContextBuilder 经控制器注入 (event, context)', () => {
   it('命中无 meta 的图元 → context.meta undefined、不抛', () => {
     const { root, element } = setupRoot();
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [{ type: 'rect', id: 'm', x: 0, y: 0, width: 10, height: 10 }],
     };

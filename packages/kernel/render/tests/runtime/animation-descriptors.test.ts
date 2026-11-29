@@ -1,8 +1,8 @@
-import type { IRAnimationTrack } from '@retikz/core';
+import type { ScenePrimitive, IRAnimationTrack } from '@retikz/core';
 import { expect, it } from 'vitest';
 
 import { diffSceneAnimationDescriptors, occurrenceAnimationTracks } from '../../src/runtime/runtime-options';
-import type { RuntimeScenePrimitive, SceneRuntimeSnapshot } from '../../src/scene';
+import type { SceneRuntimeSnapshot } from '../../src/scene';
 import { createSceneIdentity } from '../../src/scene';
 
 it('共享 Pattern 的动画按使用处归属，资源更新和回滚不串用快照', () => {
@@ -14,10 +14,10 @@ it('共享 Pattern 的动画按使用处归属，资源更新和回滚不串用�
       { at: 1, value: 1 },
     ],
   });
-  const root = createSceneIdentity('animation-resource', ['root']);
-  const groupIdentity = createSceneIdentity('animation-resource', ['group']);
-  const childIdentities = ['A', 'B'].map(id => createSceneIdentity('animation-resource', [id]));
-  const children: Array<RuntimeScenePrimitive> = ['A', 'B'].map(id => ({
+  const root = createSceneIdentity(['root']);
+  const groupIdentity = createSceneIdentity(['group']);
+  const childIdentities = ['A', 'B'].map(id => createSceneIdentity([id]));
+  const children: Array<ScenePrimitive> = ['A', 'B'].map(id => ({
     type: 'rect',
     id,
     x: 0,
@@ -26,7 +26,7 @@ it('共享 Pattern 的动画按使用处归属，资源更新和回滚不串用�
     height: 10,
     fill: { kind: 'resourceRef', id: 'tile' },
   }));
-  const group: RuntimeScenePrimitive = { type: 'group', animations: [track(25)], children };
+  const group: ScenePrimitive = { type: 'group', animations: [track(25)], children };
   const snapshot = (revision: number, duration: number): SceneRuntimeSnapshot => ({
     revision,
     root,
@@ -76,6 +76,8 @@ it('共享 Pattern 的动画按使用处归属，资源更新和回滚不串用�
   });
   const current = snapshot(0, 100);
   const next = snapshot(1, 200);
+  const configOnly = { ...current, revision: 1 };
+  expect(occurrenceAnimationTracks(children[0], configOnly)).toBe(occurrenceAnimationTracks(children[0], current));
   expect(occurrenceAnimationTracks(group, current)).toEqual([track(25)]);
   expect(children.map(child => occurrenceAnimationTracks(child, current))).toEqual([[track(100)], [track(100)]]);
   expect(diffSceneAnimationDescriptors(current, next).occurrences.map(change => change.kind)).toEqual([

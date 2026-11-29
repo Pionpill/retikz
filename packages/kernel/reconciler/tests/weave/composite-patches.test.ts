@@ -72,7 +72,7 @@ it('按同父 key 更新嵌套正文；回滚后仍基于上次成功输出', ()
   manager.mount();
   for (const rollback of [true, false]) {
     const update = manager.prepareUpdate({
-      operations: [
+      patches: [
         { kind: 'update', target: { kind: 'child', scopeId: manager.root.scopeId, index: 0 }, input: input(true) },
       ],
     });
@@ -114,7 +114,7 @@ it('同父重排使用显式身份，后续补丁仍写入原来的 B', () => {
   for (const patch of [false, true]) {
     const compiled = vi.spyOn(core, 'compileNode');
     const changed = manager.prepareUpdate({
-      operations: [
+      patches: [
         {
           kind: 'update',
           target: { kind: 'child', scopeId: manager.root.scopeId, index: 0 },
@@ -157,11 +157,11 @@ it.each(['missing', 'cycle', 'missing-anchor', 'boundary', 'no-baseline', 'repla
           return { patches: [{ kind: 'move', from: { parent: 'outer' }, to: { parent: 'inner' } }] };
         if (reason === 'missing-anchor')
           return { patches: [{ kind: 'insert', parent: 'inner', target: 'absent', position: 'after', content: [] }] };
-        if (reason === 'boundary') return { patches: [{ kind: 'delete', parent: 'nested-only', target: '0' }] };
+        if (reason === 'boundary') return { patches: [{ kind: 'remove', parent: 'nested-only', target: '0' }] };
         return {
           patches: [
-            { kind: 'delete', parent: 'outer' },
-            { kind: 'delete', parent: 'inner' },
+            { kind: 'remove', parent: 'outer' },
+            { kind: 'remove', parent: 'inner' },
           ],
         };
       },
@@ -185,7 +185,7 @@ it.each(['missing', 'cycle', 'missing-anchor', 'boundary', 'no-baseline', 'repla
     manager.mount();
     expect(() =>
       manager.prepareUpdate({
-        operations: [
+        patches: [
           { kind: 'update', target: { kind: 'child', scopeId: manager.root.scopeId, index: 0 }, input: input(true) },
         ],
       }),
@@ -247,7 +247,7 @@ it.each(['context', 'raw-keyed', 'raw-index'])('%s：首次深层替换只访问
   const visit = vi.spyOn(CompileElementExecutor.prototype, 'compilePreparedChild');
   try {
     const next = manager.prepareUpdate({
-      operations: [
+      patches: [
         { kind: 'update', target: { kind: 'child', scopeId: manager.root.scopeId, index: 0 }, input: input(true) },
       ],
     });
@@ -290,7 +290,7 @@ it('空补丁沿用声明，但重新解析外部锚点；重放不保存上次�
   const manager = new WeaveManager(scene(0), options);
   manager.mount();
   const next = manager.prepareUpdate({
-    operations: [
+    patches: [
       { kind: 'update', target: { kind: 'child', scopeId: manager.root.scopeId, index: 0 }, input: anchor(40) },
     ],
   });
@@ -323,7 +323,7 @@ it('位置地址可替换未标记子项并改变类型；强制全算不暴露�
   for (const full of [false, true]) {
     const attempt = manager.prepareUpdate(
       {
-        operations: [
+        patches: [
           { kind: 'update', target: { kind: 'child', scopeId: manager.root.scopeId, index: 0 }, input: input(true) },
         ],
       },
@@ -356,7 +356,7 @@ it('重排后默认 key 与相同的显式 key 匹配，不混用其它父级的
   const compiled = vi.spyOn(core, 'compileNode');
   try {
     const changed = manager.prepareUpdate({
-      operations: [
+      patches: [
         { kind: 'update', target: { kind: 'child', scopeId: manager.root.scopeId, index: 0 }, input: input(true) },
       ],
     });
@@ -411,16 +411,16 @@ it('结构补丁按候选树顺序寻址；跨父移动继承目标布局，失�
         },
         { kind: 'insert', parent: 'right', target: 'x', position: 'after', content: [scope('temporary', [])] },
         { kind: 'replace', parent: 'temporary', content: scope('renamed', [node('tmp')], 'temporary') },
-        { kind: 'delete', id: 'renamed' },
+        { kind: 'remove', id: 'renamed' },
         { kind: 'move', from: { target: 'end' }, to: { target: 'left', position: 'before' } },
-        { kind: 'delete', parent: 'left' },
+        { kind: 'remove', parent: 'left' },
         { kind: 'insert', id: 'right', position: 'after', content: [node('last')] },
         { kind: 'replace', target: '3', content: node('draft') },
         { kind: 'move', from: { target: '3' }, to: { target: 'end', position: 'before' } },
         { kind: 'replace', target: '0', content: node('final') },
         { kind: 'move', from: { target: '0' }, to: {} },
       ];
-      if (step === 'invalid') patches.push({ kind: 'delete', id: 'renamed' });
+      if (step === 'invalid') patches.push({ kind: 'remove', id: 'renamed' });
       return { patches };
     },
   });
@@ -429,7 +429,7 @@ it('结构补丁按候选树顺序寻址；跨父移动继承目标布局，失�
   manager.mount();
   const update = (step: string) =>
     manager.prepareUpdate({
-      operations: [
+      patches: [
         { kind: 'update', target: { kind: 'child', scopeId: manager.root.scopeId, index: 0 }, input: input(step) },
       ],
     });
@@ -458,9 +458,9 @@ it('重复 key 只告警；局部 key 和全局 id 均取最后一项，删除�
       return {
         patches: [
           { kind: 'replace', target: 'k', content: { ...node('edited'), id: 'edited' } },
-          { kind: 'delete', id: 'edited' },
+          { kind: 'remove', id: 'edited' },
           { kind: 'insert', content: [node('inserted')] },
-          { kind: 'delete', id: 'same' },
+          { kind: 'remove', id: 'same' },
           { kind: 'replace', id: 'same', content: node('final') },
           { kind: 'insert', content: [node('new')] },
         ],
@@ -471,7 +471,7 @@ it('重复 key 只告警；局部 key 和全局 id 均取最后一项，删除�
   const manager = new WeaveManager(scene(false), options);
   expect(manager.mount().compilation.diagnostics.some(w => w.code === 'DUPLICATE_SIBLING_KEY')).toBe(true);
   const update = manager.prepareUpdate({
-    operations: [
+    patches: [
       { kind: 'update', target: { kind: 'child', scopeId: manager.root.scopeId, index: 0 }, input: input(true) },
     ],
   });
@@ -499,7 +499,7 @@ it.each(['source', 'other-author', 'nested', 'insert-nested', 'replay', 'bound',
           return {
             patches: [
               { kind: 'insert', content: [other] },
-              { kind: 'delete', id: 'shared' },
+              { kind: 'remove', id: 'shared' },
             ],
           };
         if (edit && ctx.canPatch)
@@ -507,7 +507,7 @@ it.each(['source', 'other-author', 'nested', 'insert-nested', 'replay', 'bound',
             patches:
               mode === 'not-scope'
                 ? [{ kind: 'insert', parent: 'shared', content: [] }]
-                : [{ kind: 'delete', id: 'shared' }],
+                : [{ kind: 'remove', id: 'shared' }],
           };
         if (mode === 'replay') {
           const probe = ctx.layoutChild(other, naturalLayoutProposal);
@@ -537,7 +537,7 @@ it.each(['source', 'other-author', 'nested', 'insert-nested', 'replay', 'bound',
     for (let attempt = 0; attempt < 2; attempt++)
       expect(() =>
         manager.prepareUpdate({
-          operations: [
+          patches: [
             { kind: 'update', target: { kind: 'child', scopeId: manager.root.scopeId, index: 0 }, input: input(true) },
           ],
         }),
@@ -557,7 +557,7 @@ it('源树只在同父 key 冲突时告警，修正后不沿用旧诊断', () =>
   expect(mounted.diagnostics).toEqual(compileTestSnapshot(scene).diagnostics);
   expect(mounted.diagnostics.filter(w => w.code === 'DUPLICATE_SIBLING_KEY')).toHaveLength(1);
   const next = manager.prepareUpdate({
-    operations: [
+    patches: [
       {
         kind: 'update',
         target: { kind: 'child', scopeId: manager.root.scopeId, index: 0 },
@@ -599,9 +599,9 @@ it('多选删除按操作开始时的地址去重，各容器的下标互不漂�
         };
       return {
         patches: [
-          { kind: 'delete', parent: 'keep', target: ['0', '1', '0'] },
-          { kind: 'delete', target: ['1', '3'] },
-          { kind: 'delete', id: ['drop', 'nested', 'D', mode === 'invalid' ? 'missing' : 'root4'] },
+          { kind: 'remove', parent: 'keep', target: ['0', '1', '0'] },
+          { kind: 'remove', target: ['1', '3'] },
+          { kind: 'remove', id: ['drop', 'nested', 'D', mode === 'invalid' ? 'missing' : 'root4'] },
         ],
       };
     },
@@ -611,7 +611,7 @@ it('多选删除按操作开始时的地址去重，各容器的下标互不漂�
   manager.mount();
   const update = (mode: string) =>
     manager.prepareUpdate({
-      operations: [
+      patches: [
         { kind: 'update', target: { kind: 'child', scopeId: manager.root.scopeId, index: 0 }, input: input(mode) },
       ],
     });
@@ -647,7 +647,7 @@ it('Scope key 跨父重复时拒绝完整输出和补丁，不以绘图 id 或�
   manager.mount();
   const update = (step: string) =>
     manager.prepareUpdate({
-      operations: [
+      patches: [
         { kind: 'update', target: { kind: 'child', scopeId: manager.root.scopeId, index: 0 }, input: input(step) },
       ],
     });
@@ -690,7 +690,7 @@ it('空补丁保留子输出但提交新的 artifact，显式布局变化或后�
   const initialOutput = entry.current!.contribution!.output;
   for (const step of ['artifact', 'layout', 'fresh', 'paint']) {
     const next = manager.prepareUpdate({
-      operations: [
+      patches: [
         { kind: 'update', target: { kind: 'child', scopeId: manager.root.scopeId, index: 0 }, input: input(step) },
       ],
     });
@@ -726,7 +726,7 @@ it('更新外部锚点时空补丁不会遮蔽既有的连接依赖', () => {
   const m = new WeaveManager(scene(0, 'first'), options);
   m.mount();
   const update = m.prepareUpdate({
-    operations: [
+    patches: [
       { kind: 'update', target: { kind: 'child', scopeId: m.root.scopeId, index: 0 }, input: anchor(200) },
       { kind: 'update', target: { kind: 'child', scopeId: m.root.scopeId, index: 1 }, input: input('second') },
     ],
@@ -772,7 +772,7 @@ it('跨页单点替换与全量输出一致，新出现的外部引用随后仍�
   m.mount();
   for (const step of ['first', 'second', 'link', 'move']) {
     const edit = m.prepareUpdate({
-      operations: [
+      patches: [
         { kind: 'update', target: { kind: 'child', scopeId: m.root.scopeId, index: 1 }, input: input(step) },
         ...(step === 'move'
           ? [
@@ -828,7 +828,7 @@ it.each([false, true])('页包围盒保持阴影极值；位于旋转及裁剪 S
   const old = m.mount().compilation;
   expect(old).toEqual(compileTestSnapshot(scene(false), options));
   const update = m.prepareUpdate({
-    operations: [
+    patches: [
       {
         kind: 'update',
         target: { kind: 'child', scopeId: nested ? m.getScopeId([0]) : m.root.scopeId, index: 0 },

@@ -18,6 +18,7 @@ describe('drawScene 图案填充', () => {
     },
   ];
   const patternScene = (tileExtra: { background?: string; rotation?: number } = {}): Scene => ({
+    animations: [],
     layout: { x: 0, y: 0, width: 100, height: 100 },
     resources: {
       paints: [

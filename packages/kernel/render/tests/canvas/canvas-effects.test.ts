@@ -91,6 +91,8 @@ const arrowPathScene = (extra: Partial<PathPrimitive>): Scene =>
  */
 
 const sceneOf = (primitives: Scene['primitives']): Scene => ({
+  resources: { paints: [], clips: [] },
+  animations: [],
   primitives,
   layout: { x: 0, y: 0, width: 20, height: 20 },
 });

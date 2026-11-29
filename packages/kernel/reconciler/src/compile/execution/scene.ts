@@ -49,10 +49,10 @@ export const finalizeSceneCompilation = <TComposite extends AnyCompositeDefiniti
       root.viewBox === undefined
         ? calculateLayoutFromBounds(subtree.visualBounds, padding, round)
         : viewBoxToLayout(root.viewBox, round),
-    ...(resources.paints.length === 0 && resources.clips.length === 0 ? {} : { resources }),
-    ...(animations === undefined ? {} : { animations }),
+    resources,
+    animations: animations ?? [],
   };
-  const provenance = runtime.state.execution.provenanceTracker?.capture(primitives);
+  const provenance = runtime.state.execution.provenanceTracker?.captureScene(primitives);
 
   return Object.freeze({
     result: Object.freeze({

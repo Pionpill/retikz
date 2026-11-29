@@ -1,4 +1,5 @@
 import type { IRScene } from '@retikz/core';
+import { resolveSceneTopology } from '@retikz/reconciler';
 import { assert, describe, expect, it } from 'vitest';
 
 import type { InputWeaveElement, WeaveBatch } from '../../src/weave';
@@ -61,9 +62,7 @@ describe('Weave 编译产物复用', () => {
     for (const identity of ['same', 'shallow', 'nested'] as const) {
       const next = identity === 'same' ? input : identity === 'shallow' ? { ...input } : structuredClone(input);
       const update = commitUpdate(session, {
-        operations: [
-          { kind: 'update', target: { kind: 'child', scopeId: session.root.scopeId, index: 0 }, input: next },
-        ],
+        patches: [{ kind: 'update', target: { kind: 'child', scopeId: session.root.scopeId, index: 0 }, input: next }],
       });
       expect(update.compilation.result, identity).toEqual(compileTestResult(source));
       const current = readWeaveCurrent(entry);
@@ -82,7 +81,7 @@ describe('Weave 编译产物复用', () => {
     const entry = readWeaveCurrent(manager.root).children[0];
     const target = { kind: 'child' as const, scopeId: manager.root.scopeId, index: 0 };
     const equal = structuredClone(node);
-    const attempt = manager.prepareUpdate({ operations: [{ kind: 'update', target, input: equal }] });
+    const attempt = manager.prepareUpdate({ patches: [{ kind: 'update', target, input: equal }] });
     attempt.commit();
     expect(readWeaveCurrent(entry).origin.own).toBe(equal);
     attempt.rollback();
@@ -90,7 +89,7 @@ describe('Weave 编译产物复用', () => {
     const changed = { ...node, text: 'new' };
     const last = structuredClone(changed);
     const next = commitUpdate(manager, {
-      operations: [
+      patches: [
         { kind: 'update', target, input: changed },
         { kind: 'update', target, input: last },
       ],
@@ -122,7 +121,7 @@ describe('Weave 编译产物复用', () => {
       position: [50, 30] as [number, number],
     };
     const next = commitUpdate(session, {
-      operations: [{ kind: 'update', target: { kind: 'id', scopeId: root.scopeId, id: 'anchor' }, input: replacement }],
+      patches: [{ kind: 'update', target: { kind: 'id', scopeId: root.scopeId, id: 'anchor' }, input: replacement }],
     });
     expect(next.compilation.result).toEqual(
       compileTestResult({ ...source, children: [replacement, ...source.children.slice(1)] }),
@@ -130,7 +129,7 @@ describe('Weave 编译产物复用', () => {
     expect(stable.current!.compile?.value).toBe(product);
     expect(root.current!.children[1].current!.dependencies.has(root.current!.children[0])).toBe(true);
     const moved = commitUpdate(session, {
-      operations: [
+      patches: [
         {
           kind: 'insert',
           parentId: root.scopeId,
@@ -139,16 +138,16 @@ describe('Weave 编译产物复用', () => {
         },
       ],
     });
-    expect(moved.compilation).toEqual(
-      compileTestSnapshot(
-        {
-          ...source,
-          children: [{ type: 'coordinate', id: 'new', position: [0, 0] }, replacement, ...source.children.slice(1)],
-        },
-        {},
-        { captureProvenance: true },
-      ),
+    const full = compileTestSnapshot(
+      {
+        ...source,
+        children: [{ type: 'coordinate', id: 'new', position: [0, 0] }, replacement, ...source.children.slice(1)],
+      },
+      {},
+      { captureProvenance: true },
     );
+    expect(moved.compilation).toEqual(full);
+    expect(resolveSceneTopology(moved.compilation.provenance!, 2)).toEqual(resolveSceneTopology(full.provenance!, 2));
   });
 
   it('删除同资源兄弟后，缓存元素仍携带完整资源', () => {
@@ -174,13 +173,13 @@ describe('Weave 编译产物复用', () => {
     assert(keep.type === 'node');
     const product = keep.current!.compile?.value;
     const updated = commitUpdate(session, {
-      operations: [{ kind: 'remove', target: { kind: 'id', scopeId: session.root.scopeId, id: 'remove' } }],
+      patches: [{ kind: 'remove', target: { kind: 'id', scopeId: session.root.scopeId, id: 'remove' } }],
     });
     expect(keep.current!.compile?.value).toBe(product);
     expect(updated.compilation.result).toEqual(compileTestResult({ ...source, children: source.children.slice(0, 1) }));
     expect([
-      ...(updated.compilation.result.scene.resources?.paints ?? []),
-      ...(updated.compilation.result.scene.resources?.clips ?? []),
+      ...updated.compilation.result.scene.resources.paints,
+      ...updated.compilation.result.scene.resources.clips,
     ]).toHaveLength(1);
   });
 
@@ -205,7 +204,7 @@ describe('Weave 编译产物复用', () => {
     const compilation = stable.current!.compile?.value;
     const replacement = { type: 'node' as const, id: 'moving', position: [80, 0] as [number, number] };
     const batch: WeaveBatch = {
-      operations: [
+      patches: [
         { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'moving' }, input: replacement },
       ],
     };
@@ -216,8 +215,8 @@ describe('Weave 编译产物复用', () => {
 
     const retried = commitUpdate(session, batch);
     expect(retried.compilation.result).toEqual(expected);
-    expect(retried.compilation.result.scene.resources?.paints).toHaveLength(1);
-    expect(retried.compilation.result.scene.resources?.clips).toHaveLength(1);
+    expect(retried.compilation.result.scene.resources.paints).toHaveLength(1);
+    expect(retried.compilation.result.scene.resources.clips).toHaveLength(1);
     expect(stable.current!.compile?.value).toBe(compilation);
   });
 });

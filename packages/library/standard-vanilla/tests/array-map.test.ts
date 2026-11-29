@@ -63,7 +63,7 @@ describe('Array / Map 提供者集', () => {
       },
     });
     expect(JSON.stringify(normalized.ir)).toContain('"key":"key"');
-    expect((result.scene.resources?.clips.length ?? 0) > 0).toBe(true);
+    expect(result.scene.resources.clips.length > 0).toBe(true);
     expect(JSON.stringify(normalized.ir)).not.toContain('providerDependencies');
     expect(JSON.stringify(normalized.ir)).not.toContain('authoring-map');
   });
@@ -79,7 +79,7 @@ it('从任一根适配器组装数据定义和裁剪', () => {
     const result = compileTestResult(normalized.ir, options);
 
     expect(result.scene.primitives.length).toBeGreaterThan(0);
-    expect((result.scene.resources?.clips.length ?? 0) > 0).toBe(true);
+    expect(result.scene.resources.clips.length > 0).toBe(true);
     expect(normalized.ir.children[0]).toHaveProperty('data');
     expect(normalized.ir.children[0]).not.toHaveProperty('entries');
     expect(normalized.ir.children[0]).not.toHaveProperty('items');

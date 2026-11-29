@@ -78,8 +78,8 @@ for (const count of [100, 1000])
         const { runtime } = host;
         expect(samePicture(picture(host.root), expected)).toBe(false);
         const target = { kind: 'id' as const, id: original.id!, scopeId: runtime.getScopeId([], runtime.current) };
-        const forward: WeaveBatch = { operations: [{ kind: 'update', target, input: moved }] };
-        const reverse: WeaveBatch = { operations: [{ kind: 'update', target, input: original }] };
+        const forward: WeaveBatch = { patches: [{ kind: 'update', target, input: moved }] };
+        const reverse: WeaveBatch = { patches: [{ kind: 'update', target, input: original }] };
         let changed = false;
         return {
           beforeEach: () => {

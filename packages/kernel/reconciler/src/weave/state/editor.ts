@@ -4,12 +4,12 @@ import type { IdAllocator } from '@retikz/foundation';
 import { compareProperties, jsonStructuralEquals } from '@retikz/foundation';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../error';
-import { WeaveOperationKind } from '../shared';
+import { WeaveElementPatchKind } from '../shared';
 import type {
   WeaveDependencyKind,
   InputWeaveElement,
   WeaveEntry,
-  WeaveOperation,
+  WeaveElementPatch,
   InputWeaveOwn,
   WeaveRoot,
   WeaveScopeEntry,
@@ -48,8 +48,8 @@ export class WeaveEditor {
    * 将一条增删改操作应用到候选声明树，并返回需由协调器处理的变化事实
    * @description 此处只维护候选条目、容器结构和受影响名称；依赖传播、编译及最终提交留给调用方。空插入仍校验位置，但不产生变化
    */
-  applyOperation(
-    operation: WeaveOperation,
+  applyPatch(
+    patch: WeaveElementPatch,
     context: CanonicalScopeInheritance,
     canReuseEqual: boolean,
   ): WeaveEditResult | undefined {
@@ -59,53 +59,53 @@ export class WeaveEditor {
       changedEntries: [],
       insertedEntries: [],
       removedEntries: [],
-      indexesChanged: operation.kind !== WeaveOperationKind.Update,
+      indexesChanged: patch.kind !== WeaveElementPatchKind.Update,
     };
-    switch (operation.kind) {
-      case WeaveOperationKind.Insert: {
-        const parent = this.findScope(operation.parentId);
+    switch (patch.kind) {
+      case WeaveElementPatchKind.Insert: {
+        const parent = this.findScope(patch.parentId);
         const length = this.transaction.readState(parent).children.length;
-        if (!Number.isInteger(operation.index) || operation.index < 0 || operation.index > length)
+        if (!Number.isInteger(patch.index) || patch.index < 0 || patch.index > length)
           throw new RetikzReconcilerError(RetikzReconcilerErrorCode.Contract, 'Weave insertion index is out of bounds');
-        if (operation.elements.length === 0) return;
-        changes.structure = { parent, index: operation.index };
-        const inserted = operation.elements.map(input =>
+        if (patch.elements.length === 0) return;
+        changes.structure = { parent, index: patch.index };
+        const inserted = patch.elements.map(input =>
           this.insertSubtree(input, parent, context, changes.insertedEntries),
         );
         const children = this.transaction.editStateAttribute(parent, 'children');
         /** 创建条目时先追加到容器尾部，此处移除临时尾段并按指定索引放入 */
         children.splice(length, inserted.length);
-        children.splice(operation.index, 0, ...inserted);
+        children.splice(patch.index, 0, ...inserted);
         changes.changedEntries.push(...inserted);
         for (const entry of inserted) this.collectIndexChanges(entry, changes);
         if (parent.type === 'scope') changes.changedEntries.push(parent);
         break;
       }
-      case WeaveOperationKind.Update: {
-        const entry = this.requireTargetEntry(operation.target);
-        if ('namespace' in operation.input) {
+      case WeaveElementPatchKind.Update: {
+        const entry = this.requireTargetEntry(patch.target);
+        if ('namespace' in patch.input) {
           if (entry.type !== 'composite')
             throw new RetikzReconcilerError(
               RetikzReconcilerErrorCode.Contract,
               'Weave input type does not match target',
             );
           const state = this.transaction.editState(entry);
-          changes.indexesChanged = state.origin.own.key !== operation.input.key;
-          state.origin = { ...state.origin, own: operation.input };
-          state.bindings = operation.bindings?.length
-            ? captureCompositeInputScope(operation.input, operation.bindings).bindings
+          changes.indexesChanged = state.origin.own.key !== patch.input.key;
+          state.origin = { ...state.origin, own: patch.input };
+          state.bindings = patch.bindings?.length
+            ? captureCompositeInputScope(patch.input, patch.bindings).bindings
             : undefined;
           changes.changedEntries.push(entry);
           break;
         }
         changes.changedEntries.push(entry);
-        if (operation.bindings !== undefined)
+        if (patch.bindings !== undefined)
           throw new RetikzReconcilerError(
             RetikzReconcilerErrorCode.Contract,
             'Only a Composite accepts runtime input bindings',
           );
         const before = this.transaction.readState(entry).origin.own;
-        const after = operation.input;
+        const after = patch.input;
         // ⚡保留新输入对象和候选事务；纯等值基础元素无需让未变输出重新进入调度
         if (canReuseEqual && entry.type !== 'composite' && jsonStructuralEquals(before, after)) {
           this.replaceEntryInput(entry, after);
@@ -125,15 +125,15 @@ export class WeaveEditor {
           namespaceChanged;
         /** 名称或空间变化需分别收集替换前后的声明，供后续重建索引与失效订阅 */
         if (changes.indexesChanged) this.collectIndexChanges(entry, changes, namespaceChanged);
-        this.replaceEntryInput(entry, operation.input);
+        this.replaceEntryInput(entry, patch.input);
         this.transaction
           .editStateAttribute(entry, 'pendingInputs')
           .push({ source: 'own', changes: new Set(['style', 'layout']) });
         if (changes.indexesChanged) this.collectIndexChanges(entry, changes, namespaceChanged);
         break;
       }
-      case WeaveOperationKind.Remove: {
-        const entry = this.requireTargetEntry(operation.target);
+      case WeaveElementPatchKind.Remove: {
+        const entry = this.requireTargetEntry(patch.target);
         if (entry.type === 'composite')
           throw new RetikzReconcilerError(
             RetikzReconcilerErrorCode.Contract,

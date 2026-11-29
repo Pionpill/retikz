@@ -18,7 +18,7 @@ describe('Scope 三层复用', () => {
     expect(previous.compile?.value).toBeDefined();
     const moved: IRNode = { ...node, position: [50, 20] };
     const update = session.prepareUpdate({
-      operations: [{ kind: 'update', target: { kind: 'id', scopeId: entry.scopeId, id: 'body' }, input: moved }],
+      patches: [{ kind: 'update', target: { kind: 'id', scopeId: entry.scopeId, id: 'body' }, input: moved }],
     });
     expect(update.compilation.result).toEqual(
       compileTestResult({ ...source, children: [{ ...scope, children: [moved] }] }),
@@ -50,7 +50,7 @@ describe('Scope 三层复用', () => {
     const previous = readWeaveCurrent(child).compile?.value;
     const explicit: IRScope = { ...scope, transforms: [{ kind: 'offset-translate', of: 'origin', offset: [0, 0] }] };
     const equivalent = session.prepareUpdate({
-      operations: [
+      patches: [
         {
           kind: 'update',
           target: { kind: 'id', scopeId: session.root.scopeId, id: 'box' },
@@ -64,7 +64,7 @@ describe('Scope 三层复用', () => {
     expect(readWeaveCurrent(child).compile?.value).toBe(previous);
     const moved: IRCoordinate = { type: 'coordinate', id: 'origin', position: [40, 50] };
     const changed = session.prepareUpdate({
-      operations: [
+      patches: [
         {
           kind: 'update',
           target: { kind: 'id', scopeId: session.root.scopeId, id: 'origin' },
@@ -101,7 +101,7 @@ it('只改裁剪时共享已发布子数组；回滚和随后更新子项均不�
     input: props(10),
   };
   for (const commit of [false, true]) {
-    const update = manager.prepareUpdate({ operations: [own] });
+    const update = manager.prepareUpdate({ patches: [own] });
     const result = update.compilation.result;
     expect(result).toEqual(compileTestResult(scene(10, node)));
     const group = result.scene.primitives[0];
@@ -114,14 +114,14 @@ it('只改裁剪时共享已发布子数组；回滚和随后更新子项均不�
   }
   const changed = { ...node, text: 'changed' };
   const edit = manager.prepareUpdate({
-    operations: [
+    patches: [
       { kind: 'update', target: { kind: 'child', scopeId: manager.getScopeId([0]), index: 0 }, input: changed },
     ],
   });
   expect(edit.compilation.result).toEqual(compileTestResult(scene(10, changed)));
   edit.commit();
   edit.finish();
-  const next = manager.prepareUpdate({ operations: [{ ...own, input: props(20) }] });
+  const next = manager.prepareUpdate({ patches: [{ ...own, input: props(20) }] });
   expect(next.compilation.result).toEqual(compileTestResult(scene(20, changed)));
   next.rollback();
   expect(old).toEqual(compileTestResult(scene(50, node)));

@@ -282,7 +282,7 @@ type OutputPlacement = Readonly<
 /** 在同一组件的候选输出上按顺序应用，全部成功才提交；replace 保留目标槽位的 key */
 export type CompositeOutputPatch =
   | (Readonly<{ kind: 'insert'; content: ReadonlyArray<CompositeOutputChild> }> & OutputPlacement)
-  | (Readonly<{ kind: 'delete' }> & OutputSelection)
+  | (Readonly<{ kind: 'remove' }> & OutputSelection)
   | (Readonly<{ kind: 'replace'; id?: string; target?: string; content: CompositeOutputChild }> & OutputSelection)
   | Readonly<{
       kind: 'move';

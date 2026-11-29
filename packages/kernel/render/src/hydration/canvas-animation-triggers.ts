@@ -1,4 +1,4 @@
-import type { Scene } from '@retikz/core';
+import type { IRAnimationTrack, Scene } from '@retikz/core';
 
 import { visitSceneAnimations } from '../shared';
 import { geometryOf } from './context';
@@ -9,36 +9,26 @@ const EVENT_NAMES = new Set<string>(Object.values(RetikzEvent));
 
 const isRetikzEventName = (event: string): event is RetikzEvent => EVENT_NAMES.has(event);
 
-/** Scene 中含 canvas `{ onEvent }` trigger 的 id → 事件名集合 */
-const collectCanvasAnimationEventTriggers = (scene: Scene): Map<string, Set<RetikzEvent>> => {
+/** 从动画使用处合并 Canvas 事件；同一宿主和事件只安装一次 restart */
+export const mergeCanvasAnimationEventHandlers = (
+  handlers: HydrationHandlers | undefined,
+  visitTracks: (visit: (hostId: string | undefined, tracks: ReadonlyArray<IRAnimationTrack>) => void) => void,
+): HydrationHandlers => {
   const triggers = new Map<string, Set<RetikzEvent>>();
-  visitSceneAnimations(scene, (primitive, { hostId }) => {
-    if (hostId === undefined || primitive.animations === undefined) return;
-
-    for (const track of primitive.animations) {
-      const trigger = track.trigger;
-      if (typeof trigger !== 'object') continue;
-      if (!isRetikzEventName(trigger.onEvent)) continue;
-
-      const set = triggers.get(hostId) ?? new Set<RetikzEvent>();
-      set.add(trigger.onEvent);
-      triggers.set(hostId, set);
+  visitTracks((hostId, tracks) => {
+    if (hostId === undefined) return;
+    for (const { trigger } of tracks) {
+      if (typeof trigger !== 'object' || !isRetikzEventName(trigger.onEvent)) continue;
+      let events = triggers.get(hostId);
+      if (events === undefined) triggers.set(hostId, (events = new Set()));
+      events.add(trigger.onEvent);
     }
   });
 
-  return triggers;
-};
-
-/** 合并用户 handlers 与 canvas onEvent 动画内部 handler：命中时先 restart 该 id，再调用用户 handler */
-export const withCanvasAnimationEventHandlers = (
-  scene: Scene,
-  handlers: HydrationHandlers | undefined,
-): HydrationHandlers => {
   const merged = new Map<string, ElementHandlers>(
     Object.entries(handlers ?? {}).map(([id, elementHandlers]) => [id, { ...elementHandlers }]),
   );
-
-  for (const [id, events] of collectCanvasAnimationEventTriggers(scene)) {
+  for (const [id, events] of triggers) {
     const target = merged.get(id) ?? {};
 
     for (const eventName of events) {
@@ -54,6 +44,17 @@ export const withCanvasAnimationEventHandlers = (
 
   return Object.fromEntries(merged);
 };
+
+/** 为普通 Scene 合并用户 handlers 与事件触发的动画 */
+export const withCanvasAnimationEventHandlers = (
+  scene: Scene,
+  handlers: HydrationHandlers | undefined,
+): HydrationHandlers =>
+  mergeCanvasAnimationEventHandlers(handlers, visit => {
+    visitSceneAnimations(scene, (primitive, { hostId }) => {
+      if (primitive.animations !== undefined) visit(hostId, primitive.animations);
+    });
+  });
 
 /** Scene 中含 `visible` trigger 的 id 集合 */
 export const collectCanvasVisibleAnimationIds = (scene: Scene): Set<string> => {

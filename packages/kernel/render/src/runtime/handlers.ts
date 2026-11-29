@@ -1,5 +1,5 @@
 import type { HydrationContext, HydrationHandler, HydrationHandlers } from '../hydration';
-import type { RenderRuntimeConfig } from './config';
+import type { InputRenderRuntimeConfig } from './config';
 
 /** 隔离 hydration handler failure，并交给宿主浏览器错误出口异步报告 */
 const reportHandlerError = (error: unknown): void => {
@@ -12,7 +12,7 @@ const reportHandlerError = (error: unknown): void => {
 };
 
 /** 按 registration 合并 handler contributions，并隔离单个 callback failure */
-export const mergeRenderHandlers = (config: RenderRuntimeConfig): HydrationHandlers => {
+export const mergeRenderHandlers = (config: InputRenderRuntimeConfig): HydrationHandlers => {
   const registrations = new Map<string, Map<string, Array<HydrationHandler>>>();
 
   for (const contribution of config.handlerContributions ?? []) {

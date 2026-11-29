@@ -28,11 +28,11 @@ compile(composite, context, memo?) 仍接收本轮完整输入、编译上下文
 | 操作    | 寻址                                                                     | 内容                                               |
 | ------- | ------------------------------------------------------------------------ | -------------------------------------------------- |
 | insert  | id 或同父 target 指定锚点时必须给 position；无锚点时在 parent 或根内尾插 | 按顺序插入 content 数组                            |
-| delete  | target 选直接子项；省 target 选 parent 指定的整个 Scope，两者不能都省    | 删除选中子树                                       |
-| replace | 同 delete                                                                | 用单个 content 替换，保留原槽位身份及顺序          |
-| move    | from 同 delete，to 同 insert                                             | 移动原声明；同父重排保留显式 key，跨父按新环境编译 |
+| remove  | target 选直接子项；省 target 选 parent 指定的整个 Scope，两者不能都省    | 删除选中子树                                       |
+| replace | 同 remove                                                                | 用单个 content 替换，保留原槽位身份及顺序          |
+| move    | from 同 remove，to 同 insert                                             | 移动原声明；同父重排保留显式 key，跨父按新环境编译 |
 
-delete 的 id 或 target 也可传字符串数组：先按本条操作开始时的候选树定位，再去重删除；不是逐次解释下标。replace 和 move.from 仍只接受单选。
+remove 的 id 或 target 也可传字符串数组：先按本条操作开始时的候选树定位，再去重删除；不是逐次解释下标。replace 和 move.from 仍只接受单选。
 
 例如单格改色只需 `{ kind: 'replace', parent: 'B', target: 'body', content: redNode }`。只写 parent 的目标含义取决于角色：from 选 Scope 本身，to 选其子列表末尾。不能选中或移动输出根，不能把 Scope 移入自身或后代。指向自身前后的同父移动不改变顺序。
 
