@@ -60,6 +60,8 @@ The same `handlers` table works under SVG and Canvas; the locating implementatio
   description="@retikz/render/canvas exposes renderToCanvas(canvas, scene) (paints straight into an HTMLCanvasElement), drawScene (paints into a 2D context), and hitTest(scene, point) (coordinate → primitive id). Reach for this when managing the canvas, offscreen rendering, or hit-testing yourself; for ordinary mounting, use the DOM API shown above."
 />
 
+To count primitives in a full draw, pass a `trace: record => …` callback in the options for `drawScene`. It receives a Foundation `PerformanceTraceRecord` with `owner` set to `kernel/render/canvas`; `visited` counts groups as well as their children.
+
 ## Known limits
 
 Canvas support depends on the 2D APIs and resource loaders supplied by the host. Low-level `drawScene` accepts `warnUnsupported` for diagnostics; without it, diagnostics go to `console.warn`.
