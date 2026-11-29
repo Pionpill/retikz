@@ -12,14 +12,14 @@ type RgbBytes = {
 
 /**
  * 解析 `#rgb` / `#rrggbb` hex 颜色串 → sRGB 字节通道（0..255）；非 hex（rgb()/命名色/oklch 等）返回 null
- * @description hex3 先展开成 hex6 再逐通道 parseInt。仅覆盖 hex，调用方各自处理非 hex 分支
+ * @description 只接受不带 alpha 的 hex 写法，由 Foundation 解析后换算到字节通道
  */
 export const parseHexColor = (color: string): RgbBytes | null => {
   const value = color.trim();
-  if (!/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value)) return null;
+  if (!value.startsWith('#') || (value.length !== 4 && value.length !== 7)) return null;
 
   const parsed = parseStaticCssColor(value);
-  if (parsed === null || parsed.a !== 1) return null;
+  if (parsed === null) return null;
 
   return {
     r: Math.round(parsed.r * 255),
