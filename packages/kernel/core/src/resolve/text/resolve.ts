@@ -23,12 +23,24 @@ export const resolveTextBlock = (
   const { scale = { x: 1, y: 1 } } = context;
   const inheritedFont = resolveFont(sourceFont, context);
   const fontScale = Math.min(scale.x, scale.y);
-  const font = { ...inheritedFont, size: inheritedFont.size * fontScale };
-  const lines = (typeof text === 'string' ? [text] : text).map(line => {
+  const font = fontScale === 1 ? inheritedFont : { ...inheritedFont, size: inheritedFont.size * fontScale };
+  // ⚡单行正文直接写入最终行数组，不为 map 构造单元素输入数组
+  const resolveLine = (line: ColorResolvedTextLine): CanonicalTextLine => {
     // 普通字符串直接构造单个片段，片段字体仍独立于块字体
     if (typeof line === 'string' && fontScale === 1 && (!context.gatingOn || !line.includes('$'))) {
       return {
-        segments: [{ text: line, font: resolveFont(undefined, { rootFontSize: context.rootFontSize, inheritedFont }) }],
+        segments: [
+          {
+            text: line,
+            font: {
+              ...inheritedFont,
+              size: resolveFontSize(undefined, {
+                rootFontSize: context.rootFontSize,
+                inheritedFontSize: inheritedFont.size,
+              }),
+            },
+          },
+        ],
         plainText: line,
         mixed: false,
       };
@@ -49,7 +61,8 @@ export const resolveTextBlock = (
             style: { ...resolved.style, font: { ...resolved.style.font, size: resolved.style.font.size * fontScale } },
           }),
     };
-  });
+  };
+  const lines = typeof text === 'string' ? [resolveLine(text)] : text.map(resolveLine);
   return {
     font,
     lines,
