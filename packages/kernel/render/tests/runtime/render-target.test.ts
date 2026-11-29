@@ -352,6 +352,16 @@ describe('createRenderTarget', () => {
     session.dispose();
   });
 
+  it('空场景也有完整的资源与动画字段，渲染快照直接借用编译结果', () => {
+    const { session, handle } = createHarness('entity', { version: 1, type: 'scene', children: [] });
+    const compiled = session.read().compilation.result.scene;
+    expect(handle.read().snapshot.scene).toBe(compiled);
+    expect(compiled.resources).toEqual({ paints: [], clips: [] });
+    expect(compiled.animations).toEqual([]);
+    expect(Object.isFrozen(compiled.layout)).toBe(false);
+    session.dispose();
+  });
+
   it('Core update 原子提交 Patch 与 next snapshot', () => {
     const trace = vi.fn();
     const initial = {

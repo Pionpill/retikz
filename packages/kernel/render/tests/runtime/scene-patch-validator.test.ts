@@ -1,4 +1,5 @@
 import type { ScenePrimitive, IRScene } from '@retikz/core';
+import { resolveSceneTopology } from '@retikz/reconciler';
 import type { SceneOccurrence } from '@retikz/reconciler';
 import { describe, expect, it } from 'vitest';
 
@@ -6,7 +7,7 @@ import { RetikzRenderErrorCode } from '../../src/runtime';
 import { runtimeStructuralEquals } from '../../src/runtime/shared';
 import { assertScenePatch, assertSceneRuntimeSnapshot } from '../../src/runtime/validator';
 import type { ScenePatch, SceneRuntimeSnapshot } from '../../src/scene';
-import { createFullSceneRuntimeSnapshot, createSceneIdentity } from '../../src/scene';
+import { createSceneIdentity } from '../../src/scene';
 import { compileTestSnapshot } from '../helpers/compilation';
 
 const source = (fill: string): IRScene => ({
@@ -33,7 +34,7 @@ const source = (fill: string): IRScene => ({
 const createIncrementalPair = () => {
   const snapshots = ['#ef4444', '#22c55e'].map((fill, revision) => {
     const compiled = compileTestSnapshot(source(fill), {}, { captureProvenance: true });
-    return createFullSceneRuntimeSnapshot(compiled.result.scene, revision, compiled.provenance!);
+    return { scene: compiled.result.scene, revision, ...resolveSceneTopology(compiled.provenance!, revision) };
   });
   const [current, next] = snapshots;
   const patch: ScenePatch = {

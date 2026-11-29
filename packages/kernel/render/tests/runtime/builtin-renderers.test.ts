@@ -2,7 +2,7 @@
 
 import type { Canvas as NapiCanvas } from '@napi-rs/canvas';
 import type { ScenePrimitive, IRScene } from '@retikz/core';
-import { SceneReconciler, RetikzReconcilerErrorCode } from '@retikz/reconciler';
+import { resolveSceneTopology, SceneReconciler, RetikzReconcilerErrorCode } from '@retikz/reconciler';
 import type { ReconcilerCommitTarget } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,7 +15,7 @@ import type { RenderMode, InputRenderRuntimeConfig } from '../../src/runtime';
 import { builtinRendererFactory, createRenderTarget } from '../../src/runtime';
 import { getRendererExecutor } from '../../src/runtime/renderer';
 import type { ScenePatch, ScenePatchOperation, SceneRuntimeSnapshot } from '../../src/scene';
-import { createSceneIdentity, createFullSceneRuntimeSnapshot } from '../../src/scene';
+import { createSceneIdentity } from '../../src/scene';
 import { compileTestSnapshot } from '../helpers/compilation';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
@@ -193,7 +193,7 @@ const createSession = (
 const createCorePair = (currentSource: IRScene, nextSource: IRScene) => {
   const [current, next] = [currentSource, nextSource].map((source, revision) => {
     const compiled = compileTestSnapshot(source, {}, { captureProvenance: true });
-    return createFullSceneRuntimeSnapshot(compiled.result.scene, revision, compiled.provenance!);
+    return { scene: compiled.result.scene, revision, ...resolveSceneTopology(compiled.provenance!, revision) };
   });
   // Renderer 的 entity patch 测试显式构造固定拓扑更新，不依赖编译器 diff 策略
   const operations: Array<ScenePatchOperation> = [];
