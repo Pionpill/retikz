@@ -48,8 +48,7 @@ const compileWithTopology = <const TComposite extends AnyCompositeDefinition>(
   return { ...compiled, primitiveRecords, snapshot };
 };
 
-const identityKey = (identity: { owner: string; path: ReadonlyArray<string> }): string =>
-  `${identity.owner}:${identity.path.join('/')}`;
+const identityKey = (identity: SceneIdentity): string => JSON.stringify(identity.path);
 
 const flattenPrimitives = (primitives: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> => {
   const flattened: Array<ScenePrimitive> = [];

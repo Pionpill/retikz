@@ -2,7 +2,6 @@ import type { Scene } from '@retikz/core';
 import type { CompileProvenanceSnapshot } from '@retikz/reconciler';
 
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
-import { CORE_SOURCE_KEY } from './constants';
 import { createPrimitiveIdentityIndex, createSceneIdentity } from './identity';
 import type { RuntimeScene, RuntimeScenePrimitive, SceneRuntimeNode, SceneRuntimeSnapshot } from './types';
 
@@ -21,7 +20,7 @@ const freezeComputationOutput = <T>(value: T): T => {
   return Object.isFrozen(value) ? value : Object.freeze(value);
 };
 
-const rootIdentity = createSceneIdentity(CORE_SOURCE_KEY, ['root']);
+const rootIdentity = createSceneIdentity(['root']);
 
 /** 为 full mount 创建 primitive occurrence topology */
 const createFullTopology = (

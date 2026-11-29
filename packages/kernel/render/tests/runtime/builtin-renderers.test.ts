@@ -600,12 +600,12 @@ describe('内置保留渲染器', () => {
   });
 
   it('SVG 与 Canvas hydration 接受同一 semantic owner 发射多个 primitive，并为匿名 occurrence 继承唯一 public id', () => {
-    const root = createSceneIdentity('multi-primitive-owner', ['root']);
-    const owner = createSceneIdentity('multi-primitive-owner', ['owner']);
+    const root = createSceneIdentity(['root']);
+    const owner = createSceneIdentity(['owner']);
     const identities = [
-      createSceneIdentity('multi-primitive-owner', ['owner', 'shape']),
-      createSceneIdentity('multi-primitive-owner', ['owner', 'label']),
-      createSceneIdentity('multi-primitive-owner', ['owner', 'anonymous']),
+      createSceneIdentity(['owner', 'shape']),
+      createSceneIdentity(['owner', 'label']),
+      createSceneIdentity(['owner', 'anonymous']),
     ];
     const animation = {
       property: 'opacity' as const,
@@ -828,8 +828,8 @@ describe('内置保留渲染器', () => {
   });
 
   it('Canvas 合成 pointerLeave context 按 previous public id 控制 occurrence', () => {
-    const root = createSceneIdentity('canvas-leave-animation', ['root']);
-    const identities = ['a', 'b'].map(id => createSceneIdentity('canvas-leave-animation', [id]));
+    const root = createSceneIdentity(['root']);
+    const identities = ['a', 'b'].map(id => createSceneIdentity([id]));
     const animation = {
       property: 'opacity' as const,
       keyframes: [
@@ -2260,8 +2260,8 @@ describe('内置保留渲染器', () => {
         },
       });
     });
-    const root = createSceneIdentity('canvas-root-animation', ['root']);
-    const identity = createSceneIdentity('canvas-root-animation', ['node']);
+    const root = createSceneIdentity(['root']);
+    const identity = createSceneIdentity(['node']);
     const primitive: RuntimeScenePrimitive = {
       type: 'rect',
       id: 'node',
@@ -3026,8 +3026,8 @@ describe('内置保留渲染器', () => {
   });
 
   it('SVG 按 RuntimeIdentity 保留未变 WAAPI binding，并在 change/remove/replace 后释放旧 binding', () => {
-    const root = createSceneIdentity('svg-animation', ['root']);
-    const identities = ['node-a', 'node-b'].map(id => createSceneIdentity('svg-animation', [id]));
+    const root = createSceneIdentity(['root']);
+    const identities = ['node-a', 'node-b'].map(id => createSceneIdentity([id]));
     const primitive = (id: string, index: number, duration: number): RuntimeScenePrimitive => ({
       type: 'rect',
       id,
@@ -3180,8 +3180,8 @@ describe('内置保留渲染器', () => {
   });
 
   it('SVG 同 identity primitive 换元素类型时把未变动画 descriptor 重新绑定到新元素', () => {
-    const root = createSceneIdentity('svg-animation-element', ['root']);
-    const identity = createSceneIdentity('svg-animation-element', ['node']);
+    const root = createSceneIdentity(['root']);
+    const identity = createSceneIdentity(['node']);
     const animation = {
       property: 'opacity' as const,
       keyframes: [
@@ -3537,8 +3537,8 @@ describe('内置保留渲染器', () => {
   });
 
   it('SVG full reconcile 保留未变 WAAPI binding 接管的 transform styles', () => {
-    const root = createSceneIdentity('svg-animation-style', ['root']);
-    const identity = createSceneIdentity('svg-animation-style', ['node']);
+    const root = createSceneIdentity(['root']);
+    const identity = createSceneIdentity(['node']);
     const primitive: RuntimeScenePrimitive = {
       type: 'rect',
       id: 'node',
@@ -3636,8 +3636,8 @@ describe('内置保留渲染器', () => {
   });
 
   it('SVG animation binding 分组创建中途失败会释放先前已创建 controls', () => {
-    const root = createSceneIdentity('svg-animation-failure', ['root']);
-    const identities = ['a', 'b'].map(id => createSceneIdentity('svg-animation-failure', [id]));
+    const root = createSceneIdentity(['root']);
+    const identities = ['a', 'b'].map(id => createSceneIdentity([id]));
     const primitives: ReadonlyArray<RuntimeScenePrimitive> = [200, 300].map((duration, index) => ({
       type: 'rect',
       id: `node-${index}`,
@@ -4491,10 +4491,8 @@ describe('内置保留渲染器', () => {
       { ...currentText, x: 46, lines: [{ text: 'Italic!', fontStyle: 'italic' }] },
       overlay,
     ];
-    const root = createSceneIdentity('canvas-oracle', ['root']);
-    const identities = currentPrimitives.map((_, index) =>
-      createSceneIdentity('canvas-oracle', ['item', String(index)]),
-    );
+    const root = createSceneIdentity(['root']);
+    const identities = currentPrimitives.map((_, index) => createSceneIdentity(['item', String(index)]));
     const snapshot = (revision: number, primitives: ReadonlyArray<RuntimeScenePrimitive>): SceneRuntimeSnapshot => ({
       revision,
       root,
@@ -4953,8 +4951,8 @@ describe('内置保留渲染器', () => {
   });
 
   it('Canvas duplicate public id 仍按 identity 重启单 timeline，并刷新 coarse clock envelope', () => {
-    const root = createSceneIdentity('canvas-animation', ['root']);
-    const identities = ['node-a', 'node-b'].map(id => createSceneIdentity('canvas-animation', [id]));
+    const root = createSceneIdentity(['root']);
+    const identities = ['node-a', 'node-b'].map(id => createSceneIdentity([id]));
     const primitive = (id: string, index: number, duration: number): RuntimeScenePrimitive => ({
       type: 'rect',
       id,
@@ -5085,8 +5083,8 @@ describe('内置保留渲染器', () => {
   });
 
   it('Canvas anonymous occurrence descriptor 变化只重启自身 timeline', () => {
-    const root = createSceneIdentity('canvas-anonymous-animation', ['root']);
-    const identities = ['a', 'b'].map(id => createSceneIdentity('canvas-anonymous-animation', [id]));
+    const root = createSceneIdentity(['root']);
+    const identities = ['a', 'b'].map(id => createSceneIdentity([id]));
     const primitive = (index: number, duration: number): RuntimeScenePrimitive => ({
       type: 'rect',
       x: index * 40,
@@ -5185,8 +5183,8 @@ describe('内置保留渲染器', () => {
   });
 
   it('Canvas finite coarse clock 为重启 occurrence 保留完整 descriptor 时长', () => {
-    const root = createSceneIdentity('canvas-animation-envelope', ['root']);
-    const identity = createSceneIdentity('canvas-animation-envelope', ['node']);
+    const root = createSceneIdentity(['root']);
+    const identity = createSceneIdentity(['node']);
     const primitive = (duration: number): RuntimeScenePrimitive => ({
       type: 'rect',
       x: 0,
@@ -5279,8 +5277,8 @@ describe('内置保留渲染器', () => {
   });
 
   it('Canvas 已结束 autoplay occurrence 变更后重启 coarse clock', () => {
-    const root = createSceneIdentity('canvas-ended-autoplay', ['root']);
-    const identity = createSceneIdentity('canvas-ended-autoplay', ['node']);
+    const root = createSceneIdentity(['root']);
+    const identity = createSceneIdentity(['node']);
     const primitive = (duration: number): RuntimeScenePrimitive => ({
       type: 'rect',
       x: 0,
@@ -5376,8 +5374,8 @@ describe('内置保留渲染器', () => {
   });
 
   it('Canvas descriptor 改为 visible 时重建可见性触发集合', () => {
-    const root = createSceneIdentity('canvas-visible-rebind', ['root']);
-    const identity = createSceneIdentity('canvas-visible-rebind', ['node']);
+    const root = createSceneIdentity(['root']);
+    const identity = createSceneIdentity(['node']);
     const snapshot = (revision: number, trigger: 'manual' | 'visible'): SceneRuntimeSnapshot => ({
       revision,
       root,
@@ -5473,8 +5471,8 @@ describe('内置保留渲染器', () => {
   });
 
   it('Canvas Scene commit 立即按 committed per-identity clock 绘制 host', () => {
-    const root = createSceneIdentity('canvas-candidate-clock', ['root']);
-    const identity = createSceneIdentity('canvas-candidate-clock', ['node']);
+    const root = createSceneIdentity(['root']);
+    const identity = createSceneIdentity(['node']);
     const primitive = (fill: string): RuntimeScenePrimitive => ({
       type: 'rect',
       id: 'node',

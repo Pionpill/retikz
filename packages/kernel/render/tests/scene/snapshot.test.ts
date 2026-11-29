@@ -3,11 +3,10 @@ import type { ReconcilerResult } from '@retikz/reconciler';
 import { SceneReconciler } from '@retikz/reconciler';
 import { expect, it } from 'vitest';
 
-import type { RuntimeScenePrimitive } from '../../src/scene';
+import type { RuntimeScenePrimitive, SceneIdentity } from '../../src/scene';
 import { createFullSceneRuntimeSnapshot } from '../../src/scene';
 
-const identityKey = (identity: { owner: string; path: ReadonlyArray<string> }): string =>
-  `${identity.owner}:${identity.path.join('/')}`;
+const identityKey = (identity: SceneIdentity): string => JSON.stringify(identity.path);
 
 const primitivePaths = (
   primitives: ReadonlyArray<RuntimeScenePrimitive>,
@@ -76,7 +75,7 @@ it('为 topology 建立 primitive 双射、真实 semantic owner 与稳定 emiss
 
     if (node.primitivePath.length > 2 && parentNode !== undefined) expectedParent = parentNode.identity;
 
-    expect(identityKey(node.parent)).toBe(identityKey(expectedParent));
+    expect(node.parent).toEqual(expectedParent);
   }
 });
 
