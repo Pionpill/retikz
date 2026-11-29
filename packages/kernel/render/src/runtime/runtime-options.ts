@@ -1,21 +1,21 @@
-import type { IRAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
+import type { IRAnimationTrack, ScenePrimitive } from '@retikz/core';
 import { visitSceneContent } from '@retikz/core';
 import { readPropertyPath } from '@retikz/foundation';
 import type { PropertyPath, ValueOf } from '@retikz/foundation';
 
-import type { RuntimeScenePrimitive, SceneRuntimeSnapshot, SceneIdentity } from '../scene';
+import type { SceneRuntimeSnapshot, SceneIdentity } from '../scene';
 import { createSceneIdentityMap, runtimeStructuralEquals } from './shared';
 
 /** 沿 canonical primitivePath 读取 occurrence 对应 primitive */
-const primitiveAtPath = (snapshot: SceneRuntimeSnapshot, path: PropertyPath): RuntimeScenePrimitive | undefined =>
-  readPropertyPath(snapshot.scene, path) as RuntimeScenePrimitive | undefined;
+const primitiveAtPath = (snapshot: SceneRuntimeSnapshot, path: PropertyPath): ScenePrimitive | undefined =>
+  readPropertyPath(snapshot.scene, path) as ScenePrimitive | undefined;
 
 /** 按不可变 Runtime 快照复用图元动画索引，不跨快照保留派生状态 */
 const occurrenceAnimationCache = new WeakMap<SceneRuntimeSnapshot, Map<ScenePrimitive, Array<IRAnimationTrack>>>();
 
 /** 收集当前 occurrence 及资源内容的轨道，不纳入独立 authoring 子节点 */
 export const occurrenceAnimationTracks = (
-  primitive: RuntimeScenePrimitive | undefined,
+  primitive: ScenePrimitive | undefined,
   snapshot: SceneRuntimeSnapshot,
 ): Array<IRAnimationTrack> => {
   if (!primitive) return [];
@@ -24,7 +24,7 @@ export const occurrenceAnimationTracks = (
     tracksByPrimitive = new Map();
     let ownerTracks: Array<IRAnimationTrack> = [];
     const index = tracksByPrimitive;
-    visitSceneContent(snapshot.scene as unknown as Scene, (current, context) => {
+    visitSceneContent(snapshot.scene, (current, context) => {
       if (!context.isResourceContent) {
         ownerTracks = [];
         index.set(current, ownerTracks);
@@ -33,7 +33,7 @@ export const occurrenceAnimationTracks = (
     });
     occurrenceAnimationCache.set(snapshot, tracksByPrimitive);
   }
-  return tracksByPrimitive.get(primitive as unknown as ScenePrimitive) ?? [];
+  return tracksByPrimitive.get(primitive) ?? [];
 };
 
 /** Animated occurrence descriptor 变化类型 */

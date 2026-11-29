@@ -1,5 +1,5 @@
 import { calculatePathBounds } from '@retikz/core';
-import type { PathCommand, Scene, ScenePrimitive } from '@retikz/core';
+import type { Scene, ScenePrimitive } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { encodePropertyPath, readPropertyPath } from '@retikz/foundation';
 import type { ReconcilerPreparedCommit } from '@retikz/reconciler';
@@ -26,10 +26,10 @@ import {
   withCanvasAnimationEventHandlers,
 } from '../hydration';
 import { recoverHydrationSetupFailure } from '../hydration/internal';
-import type { RuntimeScenePrimitive, SceneIdentity, ScenePatch, SceneRuntimeSnapshot } from '../scene';
+import type { SceneIdentity, ScenePatch, SceneRuntimeSnapshot } from '../scene';
 import { sceneIdentityEquals } from '../scene';
 import { computeDisplaySize, prepareRuntimeSceneContent } from '../shared';
-import type { RenderRuntimeConfig } from './config';
+import type { InputRenderRuntimeConfig } from './config';
 import { mergeRenderHandlers } from './handlers';
 import type { CanvasRenderer, CanvasRendererImmutableOptions } from './renderer';
 import { defineRenderer } from './renderer';
@@ -49,18 +49,14 @@ import {
   runtimeStructuralEquals,
 } from './shared';
 
-const prepareCanvasScene = (snapshot: SceneRuntimeSnapshot): Scene =>
-  prepareRuntimeSceneContent(snapshot.scene as unknown as Scene);
+const prepareCanvasScene = (snapshot: SceneRuntimeSnapshot): Scene => prepareRuntimeSceneContent(snapshot.scene);
 
 /** 按 snapshot primitive path 读取 exact occurrence */
-const primitiveAtPath = (snapshot: SceneRuntimeSnapshot, path: PropertyPath): RuntimeScenePrimitive | undefined =>
-  readPropertyPath(snapshot.scene, path) as RuntimeScenePrimitive | undefined;
+const primitiveAtPath = (snapshot: SceneRuntimeSnapshot, path: PropertyPath): ScenePrimitive | undefined =>
+  readPropertyPath(snapshot.scene, path) as ScenePrimitive | undefined;
 
 /** 读取单个 occurrence 自身动画 descriptor 的有限结束时刻 */
-const primitiveAnimationDurationMs = (
-  primitive: RuntimeScenePrimitive,
-  snapshot: SceneRuntimeSnapshot,
-): number | null =>
+const primitiveAnimationDurationMs = (primitive: ScenePrimitive, snapshot: SceneRuntimeSnapshot): number | null =>
   sceneAnimationDurationMs({
     layout: { x: 0, y: 0, width: 0, height: 0 },
     resources: { paints: [], clips: [] },
@@ -70,7 +66,7 @@ const primitiveAnimationDurationMs = (
 
 /** 判断 readonly Runtime descriptor 集合是否含 load / 缺省自动播放 track */
 const runtimeAnimationsHaveAutoplay = (
-  animations: RuntimeScenePrimitive['animations'] | SceneRuntimeSnapshot['scene']['animations'],
+  animations: ScenePrimitive['animations'] | SceneRuntimeSnapshot['scene']['animations'],
 ): boolean => animations?.some(track => track.trigger === undefined || track.trigger === 'load') === true;
 
 /** Canvas 局部重绘使用的 Scene 坐标包围盒 */
@@ -81,7 +77,7 @@ type CanvasDisplayItem = Readonly<{
   /** 顶层 occurrence 的稳定 Runtime identity */
   identity: SceneIdentity;
   /** 当前 lineage 中的顶层 primitive */
-  primitive: RuntimeScenePrimitive;
+  primitive: ScenePrimitive;
   /** 覆盖 stroke、shadow 与 transform 的保守失效范围 */
   bounds: CanvasBounds;
 }>;
@@ -124,7 +120,7 @@ type CanvasAnimationState = Readonly<{
   /** 构造不触碰 committed state 的 candidate Scene/registry */
   stage: (
     snapshot: SceneRuntimeSnapshot,
-    config: RenderRuntimeConfig,
+    config: InputRenderRuntimeConfig,
     diff: SceneAnimationDescriptorDiff,
   ) => CanvasAnimationCandidate;
   /** 以当前 clock state 重绘 committed Scene */
@@ -415,8 +411,8 @@ const expandBounds = (bounds: CanvasBounds, amount: number): CanvasBounds => ({
 });
 
 /** 计算可安全局部重绘的保守 ink bounds，不可证明时返回 undefined 触发 full */
-const primitiveBounds = (primitive: RuntimeScenePrimitive): CanvasBounds | undefined => {
-  const candidate = primitive as RuntimeScenePrimitive & Readonly<Record<string, unknown>>;
+const primitiveBounds = (primitive: ScenePrimitive): CanvasBounds | undefined => {
+  const candidate = primitive as ScenePrimitive & Readonly<Record<string, unknown>>;
   if (
     Reflect.get(candidate, 'shadow') !== undefined ||
     Reflect.get(candidate, 'clipRef') !== undefined ||
@@ -477,7 +473,7 @@ const primitiveBounds = (primitive: RuntimeScenePrimitive): CanvasBounds | undef
       break;
     }
     case 'path': {
-      const path = calculatePathBounds(primitive.commands as ReadonlyArray<PathCommand>);
+      const path = calculatePathBounds(primitive.commands);
       if (!path) return undefined;
       bounds = path;
       break;
@@ -566,7 +562,7 @@ type CanvasBitmapSize = Readonly<{ width: number; height: number }>;
 /** 按 committed Scene 与 transaction config 解析目标设备像素尺寸 */
 const resolveCanvasBitmapSize = (
   snapshot: SceneRuntimeSnapshot,
-  config: RenderRuntimeConfig,
+  config: InputRenderRuntimeConfig,
   options: CanvasRendererImmutableOptions,
 ): CanvasBitmapSize => {
   const ratio = resolvedDevicePixelRatio(options);
@@ -583,7 +579,7 @@ const createBitmap = (
   host: HTMLCanvasElement,
   size: CanvasBitmapSize,
   snapshot: SceneRuntimeSnapshot,
-  config: RenderRuntimeConfig,
+  config: InputRenderRuntimeConfig,
   options: CanvasRendererImmutableOptions,
   hostStyle: CanvasHostStyle,
   time: number | undefined,
@@ -638,7 +634,7 @@ const createIncrementalBitmap = (
   host: HTMLCanvasElement,
   committedBitmap: HTMLCanvasElement,
   snapshot: SceneRuntimeSnapshot,
-  config: RenderRuntimeConfig,
+  config: InputRenderRuntimeConfig,
   options: CanvasRendererImmutableOptions,
   hostStyle: CanvasHostStyle,
   time: number | undefined,
@@ -686,10 +682,10 @@ const createIncrementalBitmap = (
 
   const primitives = update.items
     .filter(item => boundsIntersect(item.bounds, update.dirty))
-    .map(item => item.primitive as unknown as ScenePrimitive);
+    .map(item => item.primitive);
   renderToCanvas(
     bitmap,
-    { ...(snapshot.scene as unknown as Scene), primitives },
+    { ...snapshot.scene, primitives },
     {
       clear: false,
       devicePixelRatio: options.devicePixelRatio,
@@ -809,7 +805,7 @@ const resolveCanvasPoint = (
 const createCanvasHydration = (
   host: HTMLCanvasElement,
   snapshot: SceneRuntimeSnapshot,
-  config: RenderRuntimeConfig,
+  config: InputRenderRuntimeConfig,
   animation: CanvasAnimationState | undefined,
 ): HydrationController | undefined => {
   const scene = prepareCanvasScene(snapshot);
@@ -818,7 +814,7 @@ const createCanvasHydration = (
   const primitivePathsByPublicId = createPublicIdPrimitivePathMap(snapshot.topology, publicIdByOwner);
 
   /** 给内部 trigger collector 注入与 hydration target 相同的 semantic-owner public id 口径 */
-  const stampAnimationOwners = (primitive: RuntimeScenePrimitive, path: PropertyPath): ScenePrimitive => {
+  const stampAnimationOwners = (primitive: ScenePrimitive, path: PropertyPath): ScenePrimitive => {
     const topology = topologyByPath.get(encodePropertyPath(path));
     if (topology === undefined)
       throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'Canvas hydration topology is incomplete');
@@ -826,7 +822,7 @@ const createCanvasHydration = (
     const publicId = topology.publicId ?? publicIdByOwner.get(topology.semanticOwner);
 
     return {
-      ...(primitive as unknown as ScenePrimitive),
+      ...primitive,
       ...(publicId === undefined ? {} : { id: publicId }),
       ...(primitive.type === 'group'
         ? {
@@ -849,7 +845,7 @@ const createCanvasHydration = (
 
   const targets = new Map<string, HydrationTarget>();
 
-  const stamp = (primitive: RuntimeScenePrimitive, path: PropertyPath): ScenePrimitive => {
+  const stamp = (primitive: ScenePrimitive, path: PropertyPath): ScenePrimitive => {
     const token = encodePropertyPath(path);
     const topology = topologyByPath.get(token);
     if (topology === undefined)
@@ -867,7 +863,7 @@ const createCanvasHydration = (
     );
 
     return {
-      ...(primitive as unknown as ScenePrimitive),
+      ...primitive,
       id: token,
       ...(primitive.type === 'group'
         ? { children: primitive.children.map((child, index) => stamp(child, [...path, 'children', index])) }
@@ -933,13 +929,13 @@ const createCanvasAnimationOccurrenceIndex = (
     }
   }
 
-  const stamp = (primitive: RuntimeScenePrimitive, path: PropertyPath): ScenePrimitive => {
+  const stamp = (primitive: ScenePrimitive, path: PropertyPath): ScenePrimitive => {
     const token = tokenByPath.get(encodePropertyPath(path));
     if (token === undefined)
       throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'Canvas animation topology is incomplete');
 
     return {
-      ...(primitive as unknown as ScenePrimitive),
+      ...primitive,
       id: token,
       ...(primitive.type === 'group'
         ? { children: primitive.children.map((child, index) => stamp(child, [...path, 'children', index])) }
@@ -949,7 +945,7 @@ const createCanvasAnimationOccurrenceIndex = (
 
   return Object.freeze({
     scene: prepareRuntimeSceneContent({
-      ...(snapshot.scene as unknown as Scene),
+      ...snapshot.scene,
       primitives: snapshot.scene.primitives.map((primitive, index) => stamp(primitive, ['primitives', index])),
     }),
     tokenByIdentity,
@@ -963,7 +959,7 @@ const createCanvasAnimationOccurrenceIndex = (
 const createCanvasAnimation = (
   host: HTMLCanvasElement,
   snapshot: SceneRuntimeSnapshot,
-  config: RenderRuntimeConfig,
+  config: InputRenderRuntimeConfig,
   options: CanvasRendererImmutableOptions,
   getImage: CanvasImageResolver,
 ): CanvasAnimationState | undefined => {
@@ -1476,9 +1472,9 @@ export const createBuiltinCanvasRenderer = (
   let currentBitmap: HTMLCanvasElement | undefined;
   let currentAnimation: CanvasAnimationState | undefined;
   let currentHydration: HydrationController | undefined;
-  let currentPaintConfig: RenderRuntimeConfig['animation'];
+  let currentPaintConfig: InputRenderRuntimeConfig['animation'];
   let currentDisplayList: ReadonlyArray<CanvasDisplayItem> | undefined;
-  let currentConfig: RenderRuntimeConfig | undefined;
+  let currentConfig: InputRenderRuntimeConfig | undefined;
   let currentHostStyle: CanvasHostStyle | undefined;
   const candidateHydrationCleanup = createHydrationCleanupQueue();
   const candidateAnimationCleanup = createCanvasAnimationCleanupQueue();
@@ -1519,7 +1515,7 @@ export const createBuiltinCanvasRenderer = (
   const prepare = (
     patch: ScenePatch | undefined,
     snapshot: SceneRuntimeSnapshot,
-    config: RenderRuntimeConfig,
+    config: InputRenderRuntimeConfig,
   ): ReconcilerPreparedCommit => {
     const imageStage = imageLoader.stage(collectCanvasImageHrefs(snapshot));
 

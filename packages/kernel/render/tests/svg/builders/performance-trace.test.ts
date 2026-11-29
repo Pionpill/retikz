@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { buildSvgDocument, RenderTracePhase, RenderTraceUnit } from '../../../src/svg';
 
 const scene: Scene = {
+  resources: { paints: [], clips: [] },
+  animations: [],
   layout: { x: 0, y: 0, width: 40, height: 20 },
   primitives: [
     {

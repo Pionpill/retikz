@@ -155,8 +155,8 @@ describe('Weave 编译产物复用', () => {
     expect(keep.current!.compile?.value).toBe(product);
     expect(updated.compilation.result).toEqual(compileTestResult({ ...source, children: source.children.slice(0, 1) }));
     expect([
-      ...(updated.compilation.result.scene.resources?.paints ?? []),
-      ...(updated.compilation.result.scene.resources?.clips ?? []),
+      ...updated.compilation.result.scene.resources.paints,
+      ...updated.compilation.result.scene.resources.clips,
     ]).toHaveLength(1);
   });
 
@@ -192,8 +192,8 @@ describe('Weave 编译产物复用', () => {
 
     const retried = commitUpdate(session, batch);
     expect(retried.compilation.result).toEqual(expected);
-    expect(retried.compilation.result.scene.resources?.paints).toHaveLength(1);
-    expect(retried.compilation.result.scene.resources?.clips).toHaveLength(1);
+    expect(retried.compilation.result.scene.resources.paints).toHaveLength(1);
+    expect(retried.compilation.result.scene.resources.clips).toHaveLength(1);
     expect(stable.current!.compile?.value).toBe(compilation);
   });
 });

@@ -8,6 +8,8 @@ describe('drawScene 填充/描边 "none"', () => {
   it('none-no-paint：fill/stroke="none" 不绘制，且不继承前一个图元的样式', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 80, height: 40 },
       primitives: [
         { type: 'rect', x: 0, y: 0, width: 20, height: 20, fill: '#000', stroke: '#000' },
@@ -25,6 +27,8 @@ describe('drawScene 填充/描边 "none"', () => {
   it('text-fill-none：文本 fill="none" 不绘制文字', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 80, height: 40 },
       primitives: [
         { type: 'rect', x: 0, y: 0, width: 20, height: 20, fill: '#123456' },

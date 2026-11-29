@@ -34,6 +34,10 @@ Reconciler 提供图元身份、父子关系及语义归属；Render 将这些�
 
 `SceneIdentity` 只包含 `path`。比较身份时按顺序逐段比较，不把路径拼成字符串。拓扑节点的 `identity` 标识具体图元，`semanticOwner` 标识生成它的语义实体；同一实体生成的多个图元共享后者。
 
+图元和资源类型直接从 `@retikz/core` 导入 `ScenePrimitive`、`SceneResource`；拓扑节点类型从 `@retikz/reconciler` 导入 `SceneOccurrence`。
+
+渲染快照按只读契约借用编译后的 Scene，不递归冻结图元、布局或资源。快照仍在使用时，不要原地修改这些共享对象。
+
 拓扑节点在同级图元中的顺序由 `primitivePath` 的末尾索引决定，相对子树的根路径为 `[]`。构造 update patch 时，用 `subtree.root` 指定替换目标，不另传 `identity`；move 和 remove 仍通过 `identity` 指定目标。
 
 静态 API 接收 `Scene`。自定义 renderer 接收 `SceneRuntimeSnapshot`，成功提交后通过 `read().snapshot` 返回该快照。

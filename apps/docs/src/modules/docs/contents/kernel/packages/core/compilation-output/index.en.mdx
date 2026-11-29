@@ -11,8 +11,8 @@ Core’s <ApiSourceLink label="Scene" path="packages/kernel/core/src/contract/sc
 export type Scene = {
   primitives: Array<ScenePrimitive>;
   layout: BoundsRect;
-  resources?: SceneResources;
-  animations?: Array<IRAnimationTrack>;
+  resources: SceneResources;
+  animations: Array<IRAnimationTrack>;
 };
 ```
 
@@ -20,8 +20,8 @@ export type Scene = {
 | ------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `primitives` | Yes      | Primitives in drawing order. Both B’s rectangle and its text belong to this primitive tree.                                               |
 | `layout`     | Yes      | Bounds of the whole drawing. An explicit root `viewBox` sets these bounds; otherwise they are computed from visible bounds and `padding`. |
-| `resources`  | No       | Paint resources (such as gradients) and clipping resources referenced by primitives. Omitted when both collections are empty.             |
-| `animations` | No       | Camera animation tracks that change the root `viewBox` over time. Omitted when there are no root animation tracks.                        |
+| `resources`  | Yes      | Paint resources (such as gradients) and clipping resources referenced by primitives. Both collections are present even when empty.        |
+| `animations` | Yes      | Camera animation tracks that change the root `viewBox` over time. An empty array means there are no root tracks.                          |
 
 ## Primitives
 

@@ -43,12 +43,8 @@ export const createUpdateBenchmark = (
     changedElements: workload.changedElements,
     primitivesA: inspectBenchmarkScene(expected[0].result).leaves.length,
     primitivesB: inspectBenchmarkScene(expected[1].result).leaves.length,
-    resourcesA:
-      (expected[0].result.scene.resources?.paints.length ?? 0) +
-      (expected[0].result.scene.resources?.clips.length ?? 0),
-    resourcesB:
-      (expected[1].result.scene.resources?.paints.length ?? 0) +
-      (expected[1].result.scene.resources?.clips.length ?? 0),
+    resourcesA: expected[0].result.scene.resources.paints.length + expected[0].result.scene.resources.clips.length,
+    resourcesB: expected[1].result.scene.resources.paints.length + expected[1].result.scene.resources.clips.length,
     compiledForward: 0,
     compiledBackward: 0,
   };

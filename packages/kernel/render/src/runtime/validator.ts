@@ -1,14 +1,12 @@
-import type { SceneClipPath } from '@retikz/core';
+import type { Scene, ScenePrimitive, SceneClipPath } from '@retikz/core';
 import { comparePropertyPaths, encodePropertyPath, readPropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
+import type { SceneOccurrence } from '@retikz/reconciler';
 
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
 import type {
-  RuntimeScene,
-  RuntimeScenePrimitive,
   ScenePatch,
   ScenePatchOperation,
-  SceneRuntimeNode,
   SceneRuntimeSnapshot,
   SceneRuntimeSubtree,
   SceneRuntimeSubtreeNode,
@@ -155,7 +153,7 @@ const primitiveKinds = new Set(['rect', 'ellipse', 'text', 'path', 'group']);
 
 const assertPrimitiveArray: (
   primitives: unknown,
-) => asserts primitives is ReadonlyArray<RuntimeScenePrimitive> = primitives => {
+) => asserts primitives is ReadonlyArray<ScenePrimitive> = primitives => {
   if (!Array.isArray(primitives)) {
     return topologyError({ reason: 'invalid-primitive-array', primitives });
   }
@@ -175,13 +173,11 @@ const assertPrimitiveArray: (
   }
 };
 
-const primitiveAtPath = (
-  primitives: ReadonlyArray<RuntimeScenePrimitive>,
-  path: PropertyPath,
-): RuntimeScenePrimitive | undefined => readPropertyPath({ primitives }, path) as RuntimeScenePrimitive | undefined;
+const primitiveAtPath = (primitives: ReadonlyArray<ScenePrimitive>, path: PropertyPath): ScenePrimitive | undefined =>
+  readPropertyPath({ primitives }, path) as ScenePrimitive | undefined;
 
 const primitivePaths = (
-  primitives: ReadonlyArray<RuntimeScenePrimitive>,
+  primitives: ReadonlyArray<ScenePrimitive>,
   prefix: PropertyPath = ['primitives'],
 ): Array<PropertyPath> => {
   const paths: Array<PropertyPath> = [];
@@ -195,14 +191,14 @@ const primitivePaths = (
 };
 
 const assertTopology = (
-  primitives: ReadonlyArray<RuntimeScenePrimitive>,
+  primitives: ReadonlyArray<ScenePrimitive>,
   root: SceneIdentity,
-  topology: ReadonlyArray<SceneRuntimeNode>,
+  topology: ReadonlyArray<SceneOccurrence>,
 ): void => {
   if (!isSceneIdentity(root) || !Array.isArray(topology)) topologyError({ root, topology });
   const expectedPaths = primitivePaths(primitives);
   if (expectedPaths.length !== topology.length) topologyError({ reason: 'primitive-topology-cardinality' });
-  const byPath = new Map<string, SceneRuntimeNode>();
+  const byPath = new Map<string, SceneOccurrence>();
   const identities = createSceneIdentityMap<true>([]);
 
   for (const node of topology) {
@@ -309,7 +305,7 @@ const assertSubtree = (subtree: SceneRuntimeSubtree): void => {
   }
 };
 
-const clonePrimitiveBase = (primitive: RuntimeScenePrimitive): Record<string, unknown> => {
+const clonePrimitiveBase = (primitive: ScenePrimitive): Record<string, unknown> => {
   const base = { ...(primitive as unknown as Record<string, unknown>) };
   delete base.children;
   return base;
@@ -448,26 +444,26 @@ const removeMutableSubtreeFromIndex = (node: MutableSceneNode, index: SceneIdent
   forEachChild(node, child => removeMutableSubtreeFromIndex(child, index));
 };
 
-const materializePrimitive = (node: MutableSceneNode): RuntimeScenePrimitive => {
-  if (node.basePrimitive.type !== 'group') return node.basePrimitive as unknown as RuntimeScenePrimitive;
+const materializePrimitive = (node: MutableSceneNode): ScenePrimitive => {
+  if (node.basePrimitive.type !== 'group') return node.basePrimitive as unknown as ScenePrimitive;
 
-  const children: Array<RuntimeScenePrimitive> = [];
+  const children: Array<ScenePrimitive> = [];
   forEachChild(node, child => children.push(materializePrimitive(child)));
 
   return {
     ...node.basePrimitive,
     children,
-  } as unknown as RuntimeScenePrimitive;
+  } as unknown as ScenePrimitive;
 };
 
-const materializeChildren = (parent: MutableSceneParent): Array<RuntimeScenePrimitive> => {
-  const primitives: Array<RuntimeScenePrimitive> = [];
+const materializeChildren = (parent: MutableSceneParent): Array<ScenePrimitive> => {
+  const primitives: Array<ScenePrimitive> = [];
   forEachChild(parent, child => primitives.push(materializePrimitive(child)));
   return primitives;
 };
 
-const materializeTopology = (root: MutableSceneRoot): Array<SceneRuntimeNode> => {
-  const result: Array<SceneRuntimeNode> = [];
+const materializeTopology = (root: MutableSceneRoot): Array<SceneOccurrence> => {
+  const result: Array<SceneOccurrence> = [];
 
   const visit = (node: MutableSceneNode, path: PropertyPath): void => {
     result.push({
@@ -629,7 +625,7 @@ type NextPlacement = Readonly<{
 }>;
 
 const createNextPlacementIndex = (next: SceneRuntimeSnapshot): SceneIdentityMap<NextPlacement> => {
-  const siblingsByParent = createSceneIdentityMap<Array<SceneRuntimeNode>>([]);
+  const siblingsByParent = createSceneIdentityMap<Array<SceneOccurrence>>([]);
 
   for (const node of next.topology) {
     const siblings = siblingsByParent.get(node.parent) ?? [];
@@ -769,7 +765,7 @@ const assertScenePatchInternal = (
   const tree = buildMutableTree(current);
   const index = indexMutableTree(tree);
   const nextPlacements = createNextPlacementIndex(next);
-  let scene: RuntimeScene = current.scene;
+  let scene: Scene = current.scene;
 
   for (const operation of patch.operations) {
     if (operation.kind === 'setResources') {

@@ -28,7 +28,7 @@ const runQueries = (query: (context: CompositeCompileContext) => void) => {
     { composites: [definition] },
   );
   expect(result.scene.primitives).toEqual([]);
-  expect(result.scene.resources).toBeUndefined();
+  expect(result.scene.resources).toEqual({ paints: [], clips: [] });
 };
 
 it('同一布局结果隔离查询游标并保持快照，重新布局后观察输入变化', () => {

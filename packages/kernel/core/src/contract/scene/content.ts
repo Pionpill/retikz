@@ -30,8 +30,8 @@ export const visitSceneContent = (
     throw new RetikzCoreError(RetikzCoreErrorCode.Compile, `Scene content ${scenePath}: ${reason}`);
   };
 
-  for (const category of [scene.resources?.paints, scene.resources?.clips]) {
-    for (const resource of category ?? []) {
+  for (const category of [scene.resources.paints, scene.resources.clips]) {
+    for (const resource of category) {
       if (resourceMap.has(resource.id)) throwSceneContentError(`resources.${resource.id}`, 'duplicate resource id');
       resourceMap.set(resource.id, resource);
     }

@@ -1,8 +1,8 @@
-import type { IRAnimationTrack } from '@retikz/core';
+import type { ScenePrimitive, IRAnimationTrack } from '@retikz/core';
 import { expect, it } from 'vitest';
 
 import { diffSceneAnimationDescriptors, occurrenceAnimationTracks } from '../../src/runtime/runtime-options';
-import type { RuntimeScenePrimitive, SceneRuntimeSnapshot } from '../../src/scene';
+import type { SceneRuntimeSnapshot } from '../../src/scene';
 import { createSceneIdentity } from '../../src/scene';
 
 it('共享 Pattern 的动画按使用处归属，资源更新和回滚不串用快照', () => {
@@ -17,7 +17,7 @@ it('共享 Pattern 的动画按使用处归属，资源更新和回滚不串用�
   const root = createSceneIdentity(['root']);
   const groupIdentity = createSceneIdentity(['group']);
   const childIdentities = ['A', 'B'].map(id => createSceneIdentity([id]));
-  const children: Array<RuntimeScenePrimitive> = ['A', 'B'].map(id => ({
+  const children: Array<ScenePrimitive> = ['A', 'B'].map(id => ({
     type: 'rect',
     id,
     x: 0,
@@ -26,7 +26,7 @@ it('共享 Pattern 的动画按使用处归属，资源更新和回滚不串用�
     height: 10,
     fill: { kind: 'resourceRef', id: 'tile' },
   }));
-  const group: RuntimeScenePrimitive = { type: 'group', animations: [track(25)], children };
+  const group: ScenePrimitive = { type: 'group', animations: [track(25)], children };
   const snapshot = (revision: number, duration: number): SceneRuntimeSnapshot => ({
     revision,
     root,

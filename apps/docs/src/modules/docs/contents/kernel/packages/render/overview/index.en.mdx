@@ -34,6 +34,10 @@ Reconciler supplies primitive identities and their parent and owner relationship
 
 A `SceneIdentity` contains only a `path`. Paths are compared segment by segment, in order, rather than joined into a string. A topology node’s `identity` identifies a specific primitive, while its `semanticOwner` identifies the entity that produced it. Multiple primitives from the same entity share the latter.
 
+For primitive and resource types, import `ScenePrimitive` and `SceneResource` from `@retikz/core`; for a topology node, import `SceneOccurrence` from `@retikz/reconciler`.
+
+Render snapshots borrow the compiled Scene as read-only; they do not recursively freeze primitives, layout or resources. Do not mutate these shared objects while a snapshot is in use.
+
 A topology node’s sibling order comes from the final index in its `primitivePath`; the subtree root has the relative path `[]`. An update patch targets `subtree.root` without a separate `identity`. Move and remove operations still take an `identity`.
 
 Static APIs consume a `Scene`. A custom renderer receives a `SceneRuntimeSnapshot` and returns it as `read().snapshot` after a successful commit.

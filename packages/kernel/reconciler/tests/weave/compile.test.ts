@@ -282,7 +282,7 @@ it('新环境的测量服务生效，空树不携带旧资源或读取记录', (
   expect(readWeaveCurrent(emptyManager.root).records.size).toBe(0);
   expect(readWeaveCurrent(emptyManager.root).ids.size).toBe(0);
   expect(readWeaveCurrent(emptyManager.root).scopeIds.size).toBe(1);
-  expect(empty.compilation.result.scene.resources).toBeUndefined();
+  expect(empty.compilation.result.scene.resources).toEqual({ paints: [], clips: [] });
 });
 
 it('祖先 Scope 几何引用失败，未来声明不会提前对 Node 可见', () => {

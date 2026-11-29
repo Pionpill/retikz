@@ -7,6 +7,7 @@ describe('Scene 内容遍历契约', () => {
   it('共享 Pattern 在每个使用处保留宿主、资源标记和路径', () => {
     const motif = { type: 'rect' as const, id: 'local', x: 0, y: 0, width: 1, height: 1 };
     const scene: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 10, height: 10 },
       primitives: ['A', 'B'].map(id => ({
         type: 'rect',
@@ -50,6 +51,7 @@ describe('Scene 内容遍历契约', () => {
 
   it('拒绝重复资源 ID 而不采用静默覆盖', () => {
     const scene: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 10, height: 10 },
       primitives: [],
       resources: {
@@ -71,6 +73,7 @@ describe('Scene 内容遍历契约', () => {
   });
   it('不同资源分类也不能使用同一个 ID', () => {
     const scene: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 10, height: 10 },
       primitives: [],
       resources: {
@@ -84,6 +87,8 @@ describe('Scene 内容遍历契约', () => {
 
   it('拒绝丢失和错误类型的资源引用及其使用路径', () => {
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 10, height: 10 },
       primitives: [{ type: 'rect', x: 0, y: 0, width: 1, height: 1, fill: { kind: 'resourceRef', id: 'missing' } }],
     };
@@ -105,6 +110,7 @@ describe('Scene 内容遍历契约', () => {
       fill: { kind: 'resourceRef' as const, id: 'tile' },
     };
     const scene: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 10, height: 10 },
       primitives: [primitive],
       resources: {
@@ -122,12 +128,14 @@ describe('Scene 内容遍历契约', () => {
     expect(() => visitSceneContent(scene)).toThrow(/cyclic/);
     const group: GroupPrimitive = { type: 'group', children: [] };
     group.children.push(group);
-    expect(() => visitSceneContent({ primitives: [group] })).toThrow(/cyclic/);
+    expect(() => visitSceneContent({ primitives: [group], resources: { paints: [], clips: [] } })).toThrow(/cyclic/);
   });
 
   it('访问每个宿主的共享内容，而不将重用视为循环', () => {
     const content = { type: 'rect' as const, id: 'local', x: 0, y: 0, width: 1, height: 1 };
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 10, height: 10 },
       primitives: ['A', 'B'].map(id => ({
         type: 'path',

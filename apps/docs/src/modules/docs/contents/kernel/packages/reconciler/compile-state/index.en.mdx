@@ -131,7 +131,7 @@ For example, node A has a gradient fill inside a clipped Scope. Compilation regi
 - `paintRegistry: PaintRegistry` registers the gradient and returns a paint reference for A’s fill. A solid color can be used directly.
 - `clipRegistry: ClipRegistry` registers the clip path and returns a resource ID for the Scope group’s `clipRef`.
 
-At finalization, <ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/compile/execution/scene.ts" startLine={21}>`finalizeSceneCompilation`</ApiSourceLink> reads both registries into `scene.resources.paints` and `scene.resources.clips`. The renderer uses these collections to resolve the references. If both are empty, the Scene omits `resources`.
+At finalization, <ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/compile/execution/scene.ts" startLine={21}>`finalizeSceneCompilation`</ApiSourceLink> reads both registries into `scene.resources.paints` and `scene.resources.clips`. The renderer uses these collections to resolve the references. Both collections are empty arrays when no resources were registered.
 
 ### diagnosticCollector: gather warnings for this computation
 

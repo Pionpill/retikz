@@ -63,14 +63,14 @@ describe('裁剪递归防护', () => {
 
   it('对每个裁剪转换计数一次', () => {
     expect([
-      ...(compileTestResult(clippedIr({ kind: 'recursive', params: { depth: 2 } }), {
+      ...compileTestResult(clippedIr({ kind: 'recursive', params: { depth: 2 } }), {
         clips: [RecursiveClipDefinition],
         maxClipDepth: 3,
-      }).scene.resources?.paints ?? []),
-      ...(compileTestResult(clippedIr({ kind: 'recursive', params: { depth: 2 } }), {
+      }).scene.resources.paints,
+      ...compileTestResult(clippedIr({ kind: 'recursive', params: { depth: 2 } }), {
         clips: [RecursiveClipDefinition],
         maxClipDepth: 3,
-      }).scene.resources?.clips ?? []),
+      }).scene.resources.clips,
     ]).toHaveLength(1);
 
     expect(() =>
@@ -104,16 +104,16 @@ describe('裁剪递归防护', () => {
     };
 
     expect([
-      ...(compileTestResult(scene, {
+      ...compileTestResult(scene, {
         clips: [RecursiveClipDefinition],
         composites: [runtimeScope],
         maxClipDepth: 3,
-      }).scene.resources?.paints ?? []),
-      ...(compileTestResult(scene, {
+      }).scene.resources.paints,
+      ...compileTestResult(scene, {
         clips: [RecursiveClipDefinition],
         composites: [runtimeScope],
         maxClipDepth: 3,
-      }).scene.resources?.clips ?? []),
+      }).scene.resources.clips,
     ]).toHaveLength(1);
     expect(() =>
       compileTestResult(scene, {
@@ -126,12 +126,12 @@ describe('裁剪递归防护', () => {
 
   it('使用 32 个裁剪转换的默认预算', () => {
     expect([
-      ...(compileTestResult(clippedIr({ kind: 'recursive', params: { depth: 31 } }), {
+      ...compileTestResult(clippedIr({ kind: 'recursive', params: { depth: 31 } }), {
         clips: [RecursiveClipDefinition],
-      }).scene.resources?.paints ?? []),
-      ...(compileTestResult(clippedIr({ kind: 'recursive', params: { depth: 31 } }), {
+      }).scene.resources.paints,
+      ...compileTestResult(clippedIr({ kind: 'recursive', params: { depth: 31 } }), {
         clips: [RecursiveClipDefinition],
-      }).scene.resources?.clips ?? []),
+      }).scene.resources.clips,
     ]).toHaveLength(1);
     expect(() =>
       compileTestResult(clippedIr({ kind: 'recursive', params: { depth: 32 } }), { clips: [RecursiveClipDefinition] }),

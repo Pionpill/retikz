@@ -4,7 +4,7 @@ import type { ReconcilerPreparedCommit } from '@retikz/reconciler';
 import type {
   InputRendererFactory,
   SceneRuntimeSnapshot,
-  RenderRuntimeConfig,
+  InputRenderRuntimeConfig,
   RendererFactory,
 } from '@retikz/render/runtime';
 import { defineRenderer, RetikzRenderErrorCode } from '@retikz/render/runtime';
@@ -62,7 +62,7 @@ const createRecordingContext = (): CanvasRenderingContext2D => {
 const createMemoryRendererFactory = (
   capability: 'none' | 'entity',
   failUpdate: boolean | (() => boolean) = false,
-  onConfig?: (config: RenderRuntimeConfig) => void,
+  onConfig?: (config: InputRenderRuntimeConfig) => void,
   onPatch?: (patch: unknown) => void,
   onDispose?: () => void,
   onFrame?: (snapshot: SceneRuntimeSnapshot) => void,
@@ -95,7 +95,7 @@ const createMemoryRendererFactory = (
 
     const definition = {
       capability,
-      prepareMount: (snapshot: SceneRuntimeSnapshot, config: RenderRuntimeConfig) => {
+      prepareMount: (snapshot: SceneRuntimeSnapshot, config: InputRenderRuntimeConfig) => {
         const shouldFail = typeof failMount === 'function' ? failMount() : failMount;
         if (shouldFail) throw new Error('expected mount failure');
 
@@ -103,7 +103,7 @@ const createMemoryRendererFactory = (
 
         return prepare(snapshot);
       },
-      prepare: (patch: unknown, snapshot: SceneRuntimeSnapshot, config: RenderRuntimeConfig) => {
+      prepare: (patch: unknown, snapshot: SceneRuntimeSnapshot, config: InputRenderRuntimeConfig) => {
         onPatch?.(patch);
         onConfig?.(config);
         return prepare(snapshot);
@@ -350,7 +350,7 @@ describe('mountSceneView 会话生命周期', () => {
   });
 
   it('重新水合不改变 renderer 缺省配置', () => {
-    const observedCachePolicies: Array<RenderRuntimeConfig['cachePolicy']> = [];
+    const observedCachePolicies: Array<InputRenderRuntimeConfig['cachePolicy']> = [];
     const view = mountSceneView(
       document.createElement('div'),
       { type: 'scene', children: source('#fff').children },
@@ -453,7 +453,7 @@ describe('mountSceneView 会话生命周期', () => {
 
   it('session hydrate 添加失败不泄漏 contribution', () => {
     const container = document.createElement('div');
-    const observedConfigs: Array<RenderRuntimeConfig> = [];
+    const observedConfigs: Array<InputRenderRuntimeConfig> = [];
     let rejectNextUpdate = true;
     const rendererFactory = createMemoryRendererFactory(
       'entity',

@@ -4,7 +4,7 @@ import type { ReconcilerPreparedCommit } from '@retikz/reconciler';
 import type { AnimationControls } from '../animation';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
 import type { ScenePatch, SceneRuntimeSnapshot } from '../scene';
-import type { RenderRuntimeConfig } from './config';
+import type { InputRenderRuntimeConfig } from './config';
 
 /** renderer 增量能力等级 */
 export const RendererCapability = {
@@ -55,11 +55,15 @@ export type RendererDefinitionBase = Readonly<{
   /** staging 首次 materialization */
   prepareMount: (
     snapshot: SceneRuntimeSnapshot,
-    config: RenderRuntimeConfig,
+    config: InputRenderRuntimeConfig,
     mode: 'create' | 'adopt',
   ) => ReconcilerPreparedCommit;
   /** staging 一次 Patch 与 config 原子更新 */
-  prepare: (patch: ScenePatch, snapshot: SceneRuntimeSnapshot, config: RenderRuntimeConfig) => ReconcilerPreparedCommit;
+  prepare: (
+    patch: ScenePatch,
+    snapshot: SceneRuntimeSnapshot,
+    config: InputRenderRuntimeConfig,
+  ) => ReconcilerPreparedCommit;
   /** 读取已 commit 的 renderer state */
   read: () => RendererRead;
   /** 释放 renderer 与 host 资源 */

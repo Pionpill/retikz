@@ -740,7 +740,7 @@ export const drawScene = (ctx: CanvasRenderingContext2D, scene: Scene, options: 
 
   // 镜头：给定 time 且 scene 根有 viewBox track 时，先叠一层取景变换（包住全部 prim）
   const rootAnimationTime = options.rootAnimationTime ?? options.time;
-  const hasCamera = rootAnimationTime !== undefined && (scene.animations ?? []).some(t => t.property === 'viewBox');
+  const hasCamera = rootAnimationTime !== undefined && scene.animations.some(t => t.property === 'viewBox');
   if (hasCamera) {
     ctx.save();
     applySceneCamera(ctx, scene, rootAnimationTime);

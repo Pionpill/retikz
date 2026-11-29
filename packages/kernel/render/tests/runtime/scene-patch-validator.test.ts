@@ -1,10 +1,11 @@
-import type { IRScene } from '@retikz/core';
+import type { ScenePrimitive, IRScene } from '@retikz/core';
+import type { SceneOccurrence } from '@retikz/reconciler';
 import { describe, expect, it } from 'vitest';
 
 import { RetikzRenderErrorCode } from '../../src/runtime';
 import { runtimeStructuralEquals } from '../../src/runtime/shared';
 import { assertScenePatch, assertSceneRuntimeSnapshot } from '../../src/runtime/validator';
-import type { RuntimeScenePrimitive, ScenePatch, SceneRuntimeNode, SceneRuntimeSnapshot } from '../../src/scene';
+import type { ScenePatch, SceneRuntimeSnapshot } from '../../src/scene';
 import { createFullSceneRuntimeSnapshot, createSceneIdentity } from '../../src/scene';
 import { compileTestSnapshot } from '../helpers/compilation';
 
@@ -381,19 +382,19 @@ describe('Scene 补丁验证器', () => {
       ...createRectSnapshot(0, []),
       root: { path: [] },
     } as unknown as SceneRuntimeSnapshot;
-    const sparseTopology = Array<SceneRuntimeNode>(1);
+    const sparseTopology = Array<SceneOccurrence>(1);
     const invalidTopology = { ...valid, topology: sparseTopology } as SceneRuntimeSnapshot;
     const nullTopology = { ...valid, topology: [null] } as unknown as SceneRuntimeSnapshot;
     const malformedGroup = {
       ...valid,
       scene: { ...valid.scene, primitives: [{ type: 'group', children: undefined }] },
     } as unknown as SceneRuntimeSnapshot;
-    const sparsePrimitives = Array<RuntimeScenePrimitive>(1);
+    const sparsePrimitives = Array<ScenePrimitive>(1);
     const sparsePrimitiveSnapshot = {
       ...valid,
       scene: { ...valid.scene, primitives: sparsePrimitives },
     } as SceneRuntimeSnapshot;
-    const sparseChildren = Array<RuntimeScenePrimitive>(1);
+    const sparseChildren = Array<ScenePrimitive>(1);
     const sparseGroupSnapshot = {
       ...valid,
       scene: { ...valid.scene, primitives: [{ type: 'group', children: sparseChildren }] },
