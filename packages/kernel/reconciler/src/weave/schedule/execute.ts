@@ -260,11 +260,12 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
         const reads = execution.reads;
         execution.runtime.state.execution.namespaceStack.observeReferences(
           (name, referenceEntry, kind) => reads.push({ name, entry: referenceEntry, kind, readiness: 'output' }),
-          () => execution.executor.finish(execution.frame.state),
+          // ⚡调度器直接消费局部状态，只完成图元，不构造随即被丢弃的子树布局快照
+          () => execution.executor.finishPrimitives(execution.frame.state),
         );
       } else if (entry.type !== 'node' || execution.frame.state.primitives.length > 1) {
         // ⚡Node 不排队延迟路径；至多一个图元无需排序，贡献捕获直接使用已组装的状态
-        execution.executor.finish(execution.frame.state);
+        execution.executor.finishPrimitives(execution.frame.state);
       }
       if (entry.type !== 'scope' && execution.retained === undefined) {
         writeContribution(

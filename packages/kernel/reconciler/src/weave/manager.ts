@@ -157,6 +157,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
         const changes = editor.applyOperation(
           operation,
           resolveScopeInheritance(batch.source, this.context.shared.registries.themeRegistry),
+          !forceFull && completed.compilation.diagnostics.length === 0,
         );
         if (changes === undefined) continue;
         batch.indexesChanged ||= changes.indexesChanged;

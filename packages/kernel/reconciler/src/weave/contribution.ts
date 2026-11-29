@@ -1,5 +1,5 @@
 import type { ScenePrimitive, SceneResources, CompileOccurrenceLocator } from '@retikz/core';
-import { isPropertyPathEqual } from '@retikz/foundation';
+import type { CompileWarning } from '@retikz/core';
 
 import type {
   CompileNamespaceKey,
@@ -13,6 +13,28 @@ import type {
 import { captureLeafProvenance, compileWarningOccurrenceOf, importSceneResources } from '../compile';
 import { collectContributionResources } from './shared';
 import type { WeaveContribution } from './shared';
+
+// ⚡工作区诊断只通过 collect 追加；同一候选中每条警告只按来源分组一次
+const indexedWarnings = new WeakMap<
+  ReadonlyArray<CompileWarning>,
+  { length: number; bySource: Map<string, Array<CompileWarning>> }
+>();
+const warningsForOccurrence = (warnings: ReadonlyArray<CompileWarning>, occurrence: CompileOccurrenceLocator) => {
+  if (!warnings.length) return [];
+  let index = indexedWarnings.get(warnings);
+  if (!index) {
+    index = { length: 0, bySource: new Map() };
+    indexedWarnings.set(warnings, index);
+  }
+  while (index.length < warnings.length) {
+    const warning = warnings[index.length++];
+    const key = JSON.stringify(compileWarningOccurrenceOf(warning).sourcePath);
+    const group = index.bySource.get(key);
+    if (group) group.push(warning);
+    else index.bySource.set(key, [warning]);
+  }
+  return index.bySource.get(JSON.stringify(occurrence.sourcePath))?.slice() ?? [];
+};
 
 /** 从已完成的局部输出捕获可复用贡献，不执行领域计算 */
 export const captureWeaveContribution = (
@@ -52,9 +74,7 @@ export const captureWeaveContribution = (
     bindings,
     // ⚡基础元素只扫描已记录的局部资源，避免逐元素重建全局资源索引
     resources: collectContributionResources(primitives, resources),
-    diagnostics: workspace.diagnosticCollector.warnings.filter(warning =>
-      isPropertyPathEqual(compileWarningOccurrenceOf(warning).sourcePath, occurrence.sourcePath),
-    ),
+    diagnostics: warningsForOccurrence(workspace.diagnosticCollector.warnings, occurrence),
     provenance: captureProvenance(),
   };
 };

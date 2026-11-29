@@ -74,6 +74,31 @@ describe('Weave 编译产物复用', () => {
     }
   });
 
+  it('等值编辑仍提交最新声明对象；回滚恢复原输入，同批等值编辑也不会抹掉先前的真实修改', () => {
+    const node = { type: 'node' as const, id: 'body', text: 'old' };
+    const source: IRScene = { type: 'scene', version: 1, children: [node] };
+    const manager = new WeaveManager(source);
+    manager.mount();
+    const entry = readWeaveCurrent(manager.root).children[0];
+    const target = { kind: 'child' as const, scopeId: manager.root.scopeId, index: 0 };
+    const equal = structuredClone(node);
+    const attempt = manager.prepareUpdate({ operations: [{ kind: 'update', target, input: equal }] });
+    attempt.commit();
+    expect(readWeaveCurrent(entry).origin.own).toBe(equal);
+    attempt.rollback();
+    expect(readWeaveCurrent(entry).origin.own).toBe(node);
+    const changed = { ...node, text: 'new' };
+    const last = structuredClone(changed);
+    const next = commitUpdate(manager, {
+      operations: [
+        { kind: 'update', target, input: changed },
+        { kind: 'update', target, input: last },
+      ],
+    });
+    expect(readWeaveCurrent(entry).origin.own).toBe(last);
+    expect(next.compilation).toEqual(compileTestSnapshot({ ...source, children: [last] }));
+  });
+
   it('别名引用更新与声明移动保留当前来源，并复用独立元素的阶段产物', () => {
     const source: IRScene = {
       version: 1,

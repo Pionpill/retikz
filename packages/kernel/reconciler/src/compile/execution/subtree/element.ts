@@ -110,14 +110,9 @@ export class CompileElementExecutor {
     return frame.state;
   }
 
-  /** 完成绘制输出；根 Scene 无需父布局测量与重放数据 */
-  finishDrawing(state: SubtreeCompileState) {
+  /** 回填延迟路径、校验占位项并按层级排列图元 */
+  finishPrimitives(state: SubtreeCompileState) {
     flushPendingPathEmissions(this.runtime, this.output, state.paths);
-
-    let visualBounds: SubtreeCompilation['visualBounds'];
-    for (const contribution of state.bounds) {
-      visualBounds = mergeLayoutBounds(visualBounds, contribution.boundsPoints, contribution.shadow);
-    }
 
     if (this.output.pendingPathCount !== 0) {
       const detail = __DEV__ ? ` at ${this.collectPlaceholderLocators(state.primitives).join(', ')}` : '';
@@ -127,10 +122,18 @@ export class CompileElementExecutor {
     }
 
     // 延迟路径已回填，输出容器中不再包含占位项
-    const primitives = (state.primitives as Array<ScenePrimitive>).sort(
+    return (state.primitives as Array<ScenePrimitive>).sort(
       (a, b) => (this.output.zIndexMap.get(a) ?? 0) - (this.output.zIndexMap.get(b) ?? 0),
     );
+  }
 
+  /** 完成绘制输出；根 Scene 无需父布局测量与重放数据 */
+  finishDrawing(state: SubtreeCompileState) {
+    const primitives = this.finishPrimitives(state);
+    let visualBounds: SubtreeCompilation['visualBounds'];
+    for (const contribution of state.bounds) {
+      visualBounds = mergeLayoutBounds(visualBounds, contribution.boundsPoints, contribution.shadow);
+    }
     return { primitives, visualBounds, artifacts: orderCompileArtifacts(state.artifacts) };
   }
 
