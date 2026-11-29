@@ -73,6 +73,7 @@ describe('canvas 降级与边界规格', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const context = createSpyCanvasContext();
     const scene: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 40, height: 20 },
       resources: {
         paints: [

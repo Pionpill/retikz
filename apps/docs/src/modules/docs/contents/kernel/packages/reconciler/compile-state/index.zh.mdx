@@ -131,7 +131,7 @@ export type WorkspaceCompileState = Readonly<{
 - `paintRegistry: PaintRegistry`：登记渐变后返回绘制资源引用，写入 A 的填充。纯色可以直接作为绘制值使用。
 - `clipRegistry: ClipRegistry`：登记裁剪路径后返回资源 ID，写入该 Scope 对应分组的 `clipRef`。
 
-收尾时，<ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/compile/execution/scene.ts" startLine={21}>`finalizeSceneCompilation`</ApiSourceLink> 从两张表读取资源，分别放进 `scene.resources.paints` 和 `scene.resources.clips`。渲染器据此解析图元上的引用。整张图都没有登记资源时，Scene 省略 `resources`。
+收尾时，<ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/compile/execution/scene.ts" startLine={21}>`finalizeSceneCompilation`</ApiSourceLink> 从两张表读取资源，分别放进 `scene.resources.paints` 和 `scene.resources.clips`。渲染器据此解析图元上的引用。没有登记资源时，两张表均为空数组。
 
 ### diagnosticCollector：汇总本次警告
 

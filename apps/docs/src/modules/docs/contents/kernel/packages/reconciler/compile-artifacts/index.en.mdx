@@ -13,12 +13,12 @@ The subtree delivers ordered primitives, visible bounds and domain data from com
 
 Given the <ApiSourceLink label="SceneCompilationSnapshot" path="packages/kernel/reconciler/src/compile/types.ts" startLine={127}>`SceneCompilationSnapshot`</ApiSourceLink> in the session result, choose the entry point by question:
 
-| Question                                             | Read from `compilation` | On successful compilation                                                        |
-| ---------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------- |
-| How do I draw the complete picture?                  | `result.scene`          | Always present; the Scene omits `resources` when no drawing resources are needed |
-| What else did a composite compute?                   | `result.artifacts`      | Always an array; `[]` if no instance returned a domain artifact                  |
-| What warnings did this run produce?                  | `diagnostics`           | Always an array; `[]` if there were no warnings                                  |
-| Which declaration directly emitted these primitives? | `provenance`            | Present only with `captureProvenance: true`; the field is omitted by default     |
+| Question                                             | Read from `compilation` | On successful compilation                                                    |
+| ---------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------- |
+| How do I draw the complete picture?                  | `result.scene`          | Always present; empty resource tables and an empty root track list are valid |
+| What else did a composite compute?                   | `result.artifacts`      | Always an array; `[]` if no instance returned a domain artifact              |
+| What warnings did this run produce?                  | `diagnostics`           | Always an array; `[]` if there were no warnings                              |
+| Which declaration directly emitted these primitives? | `provenance`            | Present only with `captureProvenance: true`; the field is omitted by default |
 
 ## Compiled primitives
 
@@ -34,9 +34,9 @@ Compilation collects primitives and visible bounds from the subtrees and assembl
 
 ### Resources and animations
 
-These optional fields tell Render **what to paint or clip with** and **how the view changes over time**. Compilation registers resources and resolves tracks; it does not draw gradients or play animation frames.
+These fields tell Render **what to paint or clip with** and **how the view changes over time**. Compilation registers resources and resolves tracks; it does not draw gradients or play animation frames.
 
-- **`resources`**: As primitives are compiled, paints such as gradients, patterns and images enter the paint registry; clipping paths enter the clip registry. Primitives keep references. Scene assembly collects both tables from this workspace and omits the field if both are empty.
+- **`resources`**: As primitives are compiled, paints such as gradients, patterns and images enter the paint registry; clipping paths enter the clip registry. Primitives keep references. Scene assembly collects both tables from this workspace even when both are empty.
 - **`animations`**: Scene assembly resolves animations on the root declaration and includes the valid camera tracks. They describe keyframes for the root `viewBox`, not a list of animations gathered from child primitives. Render uses the tracks during playback; without a root track it can use the static `layout`.
 
 ## Domain artifacts

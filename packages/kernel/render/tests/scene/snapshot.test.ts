@@ -1,15 +1,15 @@
-import type { IRScene } from '@retikz/core';
+import type { ScenePrimitive, IRScene } from '@retikz/core';
 import type { ReconcilerResult } from '@retikz/reconciler';
 import { SceneReconciler } from '@retikz/reconciler';
 import { expect, it } from 'vitest';
 
-import type { RuntimeScenePrimitive, SceneIdentity } from '../../src/scene';
+import type { SceneIdentity } from '../../src/scene';
 import { createFullSceneRuntimeSnapshot } from '../../src/scene';
 
 const identityKey = (identity: SceneIdentity): string => JSON.stringify(identity.path);
 
 const primitivePaths = (
-  primitives: ReadonlyArray<RuntimeScenePrimitive>,
+  primitives: ReadonlyArray<ScenePrimitive>,
   prefix: ReadonlyArray<string | number> = ['primitives'],
 ): Array<ReadonlyArray<string | number>> => {
   const paths: Array<ReadonlyArray<string | number>> = [];
@@ -82,3 +82,14 @@ it('为 topology 建立 primitive 双射、真实 semantic owner 与稳定 emiss
 /** 从本次已捕获的编译来源生成渲染快照，计算会话不默认持有此投影 */
 const snapshotOf = (result: ReconcilerResult) =>
   createFullSceneRuntimeSnapshot(result.compilation.result.scene, result.revision, result.compilation.provenance!);
+
+it('空场景也有完整的资源与动画字段，渲染快照直接借用编译结果', () => {
+  const session = new SceneReconciler({}, { captureProvenance: true });
+  const result = session.mount({ version: 1, type: 'scene', children: [] });
+  const scene = result.compilation.result.scene;
+  expect(scene.resources).toEqual({ paints: [], clips: [] });
+  expect(scene.animations).toEqual([]);
+  expect(snapshotOf(result).scene).toBe(scene);
+  expect(Object.isFrozen(scene.layout)).toBe(false);
+  session.dispose();
+});

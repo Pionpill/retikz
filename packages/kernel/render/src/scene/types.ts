@@ -1,36 +1,6 @@
-import type { Scene, ScenePrimitive, SceneResource, SceneResources } from '@retikz/core';
+import type { Scene, ScenePrimitive } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import type { SceneIdentity, SceneOccurrence } from '@retikz/reconciler';
-
-/**
- * 把 Runtime 公开 DTO 递归收窄为只读结构，同时保留 callback identity
- * @template T 递归映射为只读对象及数组的原始类型，函数签名保持不变
- */
-export type RuntimeDeepReadonly<T> = T extends (...args: infer TArgs) => infer TResult
-  ? (...args: TArgs) => TResult
-  : T extends ReadonlyArray<infer TItem>
-    ? ReadonlyArray<RuntimeDeepReadonly<TItem>>
-    : T extends object
-      ? { readonly [TKey in keyof T]: RuntimeDeepReadonly<T[TKey]> }
-      : T;
-
-/** Runtime 持有的 deeply immutable Scene */
-export type RuntimeScene = RuntimeDeepReadonly<Omit<Scene, 'resources' | 'animations'>> &
-  Readonly<{
-    /** 按绘制与裁剪分类的只读资源 */
-    resources: RuntimeDeepReadonly<SceneResources>;
-    /** 规范化后的根动画轨道 */
-    animations: RuntimeDeepReadonly<NonNullable<Scene['animations']>>;
-  }>;
-
-/** Runtime Patch 携带的 deeply immutable Scene primitive */
-export type RuntimeScenePrimitive = RuntimeDeepReadonly<ScenePrimitive>;
-
-/** Runtime Patch 携带的 deeply immutable Scene resource */
-export type RuntimeSceneResource = RuntimeDeepReadonly<SceneResource>;
-
-/** 完整 Scene 中一个 primitive occurrence 的 Runtime topology */
-export type SceneRuntimeNode = SceneOccurrence;
 
 /** Patch subtree 中一个相对 primitive occurrence 的 Runtime topology */
 export type SceneRuntimeSubtreeNode = Readonly<{
@@ -50,12 +20,12 @@ export type SceneRuntimeSubtreeNode = Readonly<{
 export type SceneRuntimeSnapshot = Readonly<{
   /** snapshot 所属 session revision */
   revision: number;
-  /** deeply immutable 完整 Scene */
-  scene: RuntimeScene;
+  /** 按只读契约消费的完整 Scene */
+  scene: Scene;
   /** 不对应 Scene primitive 的 document root identity */
   root: SceneIdentity;
   /** 与 Scene primitive occurrences 严格双射的 topology */
-  topology: ReadonlyArray<SceneRuntimeNode>;
+  topology: ReadonlyArray<SceneOccurrence>;
 }>;
 
 /** insert/update operation 携带的相对 Scene subtree */
@@ -63,7 +33,7 @@ export type SceneRuntimeSubtree = Readonly<{
   /** 对应 subtree primitive 的 root identity */
   root: SceneIdentity;
   /** 子树根图元 */
-  primitive: RuntimeScenePrimitive;
+  primitive: ScenePrimitive;
   /** 以 subtree root 为原点的相对 topology */
   topology: ReadonlyArray<SceneRuntimeSubtreeNode>;
 }>;
@@ -106,19 +76,19 @@ export type ScenePatchOperation =
       /** operation 判别符 */
       kind: 'setLayout';
       /** 完整 next Scene layout */
-      layout: RuntimeDeepReadonly<Scene['layout']>;
+      layout: Scene['layout'];
     }>
   | Readonly<{
       /** operation 判别符 */
       kind: 'setResources';
       /** 完整分类资源，两个空集合表示清除全部资源 */
-      resources: RuntimeScene['resources'];
+      resources: Scene['resources'];
     }>
   | Readonly<{
       /** operation 判别符 */
       kind: 'setAnimations';
       /** 完整 next root animation tracks，空数组表示清除全部根动画 */
-      animations: RuntimeDeepReadonly<NonNullable<Scene['animations']>>;
+      animations: Scene['animations'];
     }>
   | Readonly<{
       /** operation 判别符 */

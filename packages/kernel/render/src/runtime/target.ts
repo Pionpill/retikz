@@ -103,13 +103,7 @@ export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => 
             ? Object.freeze({ ...prior, revision })
             : createFullSceneRuntimeSnapshot(candidate.compilation.result.scene, revision, provenance!);
         if (previous === undefined && options.backend === 'svg' && options.expectedInitialScene !== undefined) {
-          const expected = options.expectedInitialScene;
-          const normalized = {
-            ...expected,
-            resources: expected.resources ?? { paints: [], clips: [] },
-            animations: expected.animations ?? [],
-          };
-          if (!runtimeStructuralEquals(normalized, primary.scene))
+          if (!runtimeStructuralEquals(options.expectedInitialScene, primary.scene))
             throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInitialFrameMismatch });
         }
         const config = prepareRuntimeConfig(options.configuration());

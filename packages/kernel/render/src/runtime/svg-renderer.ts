@@ -1,7 +1,7 @@
 import type { IRAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { encodePropertyPath } from '@retikz/foundation';
-import type { ReconcilerPreparedCommit } from '@retikz/reconciler';
+import type { SceneOccurrence, ReconcilerPreparedCommit } from '@retikz/reconciler';
 
 import type { AnimationControls } from '../animation';
 import { classifyProperty, evaluateTrack, isAutoplayTrigger, sceneHasAnimations } from '../animation';
@@ -20,18 +20,16 @@ import {
 } from '../hydration';
 import { recoverHydrationSetupFailure } from '../hydration/internal';
 import type {
-  RuntimeScenePrimitive,
   SceneIdentity,
   ScenePatch,
   ScenePatchOperation,
-  SceneRuntimeNode,
   SceneRuntimeSnapshot,
   SceneRuntimeSubtree,
 } from '../scene';
 import { prepareRuntimeSceneContent } from '../shared';
 import type { SvgNode } from '../svg';
 import { buildSvgDocument } from '../svg';
-import type { RenderRuntimeConfig } from './config';
+import type { InputRenderRuntimeConfig } from './config';
 import { mergeRenderHandlers } from './handlers';
 import type { SvgRenderer, SvgRendererImmutableOptions } from './renderer';
 import { defineRenderer } from './renderer';
@@ -453,12 +451,12 @@ const descriptorOwnedStyles = (node: SvgNode): Set<string> =>
     Object.entries(node.style ?? {}).flatMap(([key, value]) => (value === undefined || value === null ? [] : [key])),
   );
 
-const primitiveHasAnimation = (primitive: RuntimeScenePrimitive): boolean =>
+const primitiveHasAnimation = (primitive: ScenePrimitive): boolean =>
   (primitive.animations?.length ?? 0) > 0 ||
   (primitive.type === 'group' && primitive.children.some(child => primitiveHasAnimation(child)));
 
-const primitiveNeedsDerivedResource = (primitive: RuntimeScenePrimitive): boolean => {
-  const candidate = primitive as RuntimeScenePrimitive & Readonly<Record<string, unknown>>;
+const primitiveNeedsDerivedResource = (primitive: ScenePrimitive): boolean => {
+  const candidate = primitive as ScenePrimitive & Readonly<Record<string, unknown>>;
   if (
     Reflect.get(candidate, 'shadow') !== undefined ||
     Reflect.get(candidate, 'clipRef') !== undefined ||
@@ -502,12 +500,12 @@ const topologyPathKey = (path: PropertyPath): string => encodePropertyPath(path)
 
 /** 统计当前播放或截帧配置下实际会物化的动画 wrapper */
 const animationWrapperCount = (
-  tracks: RuntimeScenePrimitive['animations'] | Scene['animations'],
-  config: RenderRuntimeConfig,
+  tracks: ScenePrimitive['animations'] | Scene['animations'],
+  config: InputRenderRuntimeConfig,
   matches: (track: IRAnimationTrack) => boolean,
 ): number => {
   // Runtime snapshot 只把同一 JSON track 深度只读化；求值器不改写输入
-  const candidates = tracks?.map(track => track as unknown as IRAnimationTrack).filter(matches) ?? [];
+  const candidates = tracks?.map(track => track).filter(matches) ?? [];
   const snapshotAt = config.animation?.snapshotAt;
   if (snapshotAt !== undefined) {
     return candidates.filter(track => isAutoplayTrigger(track) && evaluateTrack(track, snapshotAt) !== null).length;
@@ -518,10 +516,10 @@ const animationWrapperCount = (
 
 /** 定位 transform 动画 wrapper 内真正承载 primitive children 的 descriptor 与元素 */
 const unwrapPrimitiveContent = (
-  primitive: RuntimeScenePrimitive,
+  primitive: ScenePrimitive,
   descriptor: SvgNode,
   element: SVGElement,
-  config: RenderRuntimeConfig,
+  config: InputRenderRuntimeConfig,
 ): Readonly<{ descriptor: SvgNode; element: SVGElement }> => {
   const wrapperCount = animationWrapperCount(
     primitive.animations,
@@ -562,7 +560,7 @@ type SvgRootDescriptorPlan = Readonly<{
 const buildRootDescriptorPlan = (
   snapshot: SceneRuntimeSnapshot,
   descriptor: SvgNode,
-  config: RenderRuntimeConfig,
+  config: InputRenderRuntimeConfig,
 ): SvgRootDescriptorPlan => {
   const children = (descriptor.children ?? []).filter((child): child is SvgNode => typeof child !== 'string');
   const wrapperCount = animationWrapperCount(snapshot.scene.animations, config, track => track.property === 'viewBox');
@@ -603,13 +601,13 @@ const buildRootDescriptorPlan = (
 const buildSubtreeDescriptor = (
   snapshot: SceneRuntimeSnapshot,
   subtree: SceneRuntimeSubtree,
-  config: RenderRuntimeConfig,
+  config: InputRenderRuntimeConfig,
   options: SvgRendererImmutableOptions,
 ): SvgNode => {
   const descriptor = buildSvgDocument(
     {
-      ...(snapshot.scene as unknown as Scene),
-      primitives: [subtree.primitive as unknown as ScenePrimitive],
+      ...snapshot.scene,
+      primitives: [subtree.primitive],
       resources: { paints: [], clips: [] },
       animations: [],
     },
@@ -631,7 +629,7 @@ const buildFullElementIndex = (
   host: SVGSVGElement,
   descriptor: SvgNode,
   snapshot: SceneRuntimeSnapshot,
-  config: RenderRuntimeConfig,
+  config: InputRenderRuntimeConfig,
 ): SceneIdentityMap<SVGElement> => {
   const entries: Array<readonly [SceneIdentity, SVGElement]> = [[snapshot.root, host]];
   const topologyByPath = new Map(snapshot.topology.map(node => [topologyPathKey(node.primitivePath), node]));
@@ -656,7 +654,7 @@ const buildFullElementIndex = (
   }
 
   const visit = (
-    primitive: RuntimeScenePrimitive,
+    primitive: ScenePrimitive,
     primitiveDescriptor: SvgNode,
     element: SVGElement,
     path: PropertyPath,
@@ -706,9 +704,9 @@ const buildFullElementIndex = (
 const reconcilePrimitiveSubtree = (
   element: SVGElement,
   descriptor: SvgNode,
-  primitive: RuntimeScenePrimitive,
+  primitive: ScenePrimitive,
   subtree: SceneRuntimeSubtree,
-  config: RenderRuntimeConfig,
+  config: InputRenderRuntimeConfig,
   currentElements: SceneIdentityMap<SVGElement>,
   journal: MutationJournal,
   path: PropertyPath = [],
@@ -774,7 +772,7 @@ const indexSubtreeElements = (
 ): void => {
   const topologyByPath = new Map(subtree.topology.map(node => [topologyPathKey(node.primitivePath), node]));
 
-  const visit = (primitive: RuntimeScenePrimitive, element: SVGElement, path: PropertyPath): void => {
+  const visit = (primitive: ScenePrimitive, element: SVGElement, path: PropertyPath): void => {
     const topology = topologyByPath.get(topologyPathKey(path));
     if (topology === undefined || !target.set(topology.identity, element)) {
       throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG candidate topology index is invalid');
@@ -799,7 +797,7 @@ const indexSubtreeElements = (
 const buildRootSubtree = (
   snapshot: SceneRuntimeSnapshot,
   index: number,
-  rootTopology: ReadonlyArray<SceneRuntimeNode>,
+  rootTopology: ReadonlyArray<SceneOccurrence>,
 ): SceneRuntimeSubtree => {
   const topology = rootTopology.map(node =>
     Object.freeze({
@@ -817,7 +815,7 @@ const buildRootSubtree = (
 
   return Object.freeze({
     root: root.identity,
-    primitive: primitive as RuntimeScenePrimitive,
+    primitive: primitive as ScenePrimitive,
     topology: Object.freeze(topology),
   });
 };
@@ -831,7 +829,7 @@ const reconcileFullIdentityDocument = (
   host: SVGSVGElement,
   descriptor: SvgNode,
   snapshot: SceneRuntimeSnapshot,
-  config: RenderRuntimeConfig,
+  config: InputRenderRuntimeConfig,
   currentElements: SceneIdentityMap<SVGElement>,
   journal: MutationJournal,
   previouslyOwnedAttributes: ReadonlySet<string>,
@@ -839,7 +837,7 @@ const reconcileFullIdentityDocument = (
 ): void => {
   reconcileElement(host, descriptor, journal, true, previouslyOwnedAttributes, previouslyOwnedStyles, false);
   const plan = buildRootDescriptorPlan(snapshot, descriptor, config);
-  const topologyByRoot = new Map<number, Array<SceneRuntimeNode>>();
+  const topologyByRoot = new Map<number, Array<SceneOccurrence>>();
   for (const node of snapshot.topology) {
     const rootIndex = node.primitivePath[1] as number;
     const topology = topologyByRoot.get(rootIndex);
@@ -1141,13 +1139,13 @@ type PreparedEntityOperation =
 const createSvgHydration = (
   host: SVGSVGElement,
   snapshot: SceneRuntimeSnapshot,
-  config: RenderRuntimeConfig,
+  config: InputRenderRuntimeConfig,
   elements: SceneIdentityMap<SVGElement>,
 ): HydrationController | undefined => {
   const handlers = mergeRenderHandlers(config);
   if (Object.keys(handlers).length === 0) return undefined;
 
-  const scene = snapshot.scene as unknown as Scene;
+  const scene = snapshot.scene;
   const targets = new WeakMap<Element, HydrationTarget>();
   const publicIdByOwner = createSemanticOwnerPublicIdMap(snapshot.topology);
   const primitivePathsByPublicId = createPublicIdPrimitivePathMap(snapshot.topology, publicIdByOwner);
@@ -1214,10 +1212,10 @@ const createSvgHydration = (
 /** 生成一次完整 SVG 候选 descriptor */
 const buildDescriptor = (
   snapshot: SceneRuntimeSnapshot,
-  config: RenderRuntimeConfig,
+  config: InputRenderRuntimeConfig,
   options: SvgRendererImmutableOptions,
 ): SvgNode =>
-  buildSvgDocument(prepareRuntimeSceneContent(snapshot.scene as unknown as Scene), {
+  buildSvgDocument(prepareRuntimeSceneContent(snapshot.scene), {
     idPrefix: options.idPrefix,
     animate: config.animation?.enabled,
     snapshotAt: config.animation?.snapshotAt,
@@ -1231,15 +1229,15 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
   let currentOwnedAttributes = new Set<string>();
   let currentOwnedStyles = new Set<string>();
   let currentElements = createSceneIdentityMap<SVGElement>([]);
-  let currentAnimationConfig: RenderRuntimeConfig['animation'];
-  let currentConfig: RenderRuntimeConfig | undefined;
+  let currentAnimationConfig: InputRenderRuntimeConfig['animation'];
+  let currentConfig: InputRenderRuntimeConfig | undefined;
   const candidateHydrationCleanup = createHydrationCleanupQueue();
   const candidateAnimationCleanup = createSvgAnimationCleanupQueue();
 
   const prepare = (
     patch: ScenePatch | undefined,
     snapshot: SceneRuntimeSnapshot,
-    config: RenderRuntimeConfig,
+    config: InputRenderRuntimeConfig,
     mode: 'create' | 'adopt' = 'create',
   ): ReconcilerPreparedCommit => {
     const entityPatch = canApplyEntityPatch(currentSnapshot, patch, snapshot) ? patch : undefined;
@@ -1514,7 +1512,7 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
         if (
           config.animation?.enabled !== false &&
           config.animation?.snapshotAt === undefined &&
-          sceneHasAnimations(snapshot.scene as unknown as Scene)
+          sceneHasAnimations(snapshot.scene)
         ) {
           const transition = createSvgAnimationState(
             host,

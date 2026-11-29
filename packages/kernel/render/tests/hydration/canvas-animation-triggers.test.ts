@@ -10,6 +10,8 @@ import {
 } from '../../src/hydration';
 
 const scene: Scene = {
+  resources: { paints: [], clips: [] },
+  animations: [],
   layout: { x: 0, y: 0, width: 100, height: 100 },
   primitives: [
     {

@@ -300,7 +300,12 @@ describe('createRenderTarget', () => {
   });
 
   it('拒绝与主图不匹配的 SVG 初始 Scene', () => {
-    const expected: Scene = { layout: { x: 0, y: 0, width: 1, height: 1 }, primitives: [] };
+    const expected: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 1, height: 1 },
+      primitives: [],
+    };
     expect(() => createHarness('entity', scene('A'), undefined, expected)).toThrowError(
       expect.objectContaining({ code: RetikzRenderErrorCode.RuntimeRendererInitialFrameMismatch }),
     );
@@ -481,7 +486,7 @@ describe('createRenderTarget', () => {
 
     expect(read.snapshot).not.toBe(exposedClone);
     expect(read.snapshot.scene.layout.width).not.toBe(999);
-    expect(Object.isFrozen(read.snapshot.scene.layout)).toBe(true);
+    expect(read.snapshot.scene.layout).toBe(session.read().compilation.result.scene.layout);
   });
 
   it('invalid renderer cleanup throw 不覆盖稳定 primary error', () => {

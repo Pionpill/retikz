@@ -6,6 +6,8 @@ import { drawScene, RenderTracePhase, RenderTraceUnit } from '../../src/canvas';
 import { createSpyCanvasContext } from './draw-scene/helpers';
 
 const scene: Scene = {
+  resources: { paints: [], clips: [] },
+  animations: [],
   layout: { x: 0, y: 0, width: 40, height: 20 },
   primitives: [
     {

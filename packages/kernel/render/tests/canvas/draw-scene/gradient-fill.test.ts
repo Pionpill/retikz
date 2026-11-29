@@ -9,6 +9,7 @@ describe('drawScene 渐变填充', () => {
   it('非方形径向渐变使用 bbox 变换下的单位坐标', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 80 },
       resources: {
         paints: [
@@ -42,6 +43,7 @@ describe('drawScene 渐变填充', () => {
     const canvas = createCanvas(100, 60);
     const context = canvas.getContext('2d');
     const s: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 60 },
       resources: {
         paints: [
@@ -77,6 +79,7 @@ describe('drawScene 渐变填充', () => {
   it('对角线性渐变也在单元 bbox 中创建', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 80 },
       resources: {
         paints: [
@@ -113,6 +116,7 @@ describe('drawScene 渐变填充', () => {
   it('使用真实路径几何 bbox 进行渐变映射', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 220, height: 120 },
       resources: {
         paints: [
@@ -151,6 +155,7 @@ describe('drawScene 渐变填充', () => {
     const context = createSpyCanvasContext();
     context.setTransform(2, 0, 0, 3, 5, 7);
     const s: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 80 },
       resources: {
         paints: [
@@ -186,6 +191,7 @@ describe('drawScene 渐变填充', () => {
       const context = createSpyCanvasContext();
       const warnings: Array<string> = [];
       const s: Scene = {
+        animations: [],
         layout: { x: 0, y: 0, width: 20, height: 20 },
         resources: {
           paints: [
@@ -221,6 +227,7 @@ describe('drawScene 渐变填充', () => {
     const context = createSpyCanvasContext();
     const warnings: Array<string> = [];
     const s: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 50 },
       resources: {
         paints: [
@@ -259,6 +266,7 @@ describe('drawScene 渐变填充', () => {
   it('linear-gradient-angle：angle=90 沿 +y 方向映射渐变线', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 50 },
       resources: {
         paints: [
@@ -293,6 +301,7 @@ describe('drawScene 渐变填充', () => {
   it('radial-gradient：rect 径向渐变映射 createRadialGradient（中心 bbox 相对、半径 cover）', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 80, height: 80 },
       resources: {
         paints: [
@@ -322,6 +331,7 @@ describe('drawScene 渐变填充', () => {
   it('圆锥梯度：矩形填充将 bbox 中心映射到 createConicGradient', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 50 },
       resources: {
         paints: [
@@ -358,6 +368,7 @@ describe('drawScene 渐变填充', () => {
   it('gradient-stop-opacity：带 opacity 的 stop 烘焙成 rgba', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 50 },
       resources: {
         paints: [
@@ -389,6 +400,7 @@ describe('drawScene 渐变填充', () => {
   it('gradient-stop-opacity-named：命名色 stop 经 resolveCssColor 归一后烘焙 alpha（否则退化纯色）', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 50 },
       resources: {
         paints: [

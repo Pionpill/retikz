@@ -26,7 +26,7 @@ describe('Core 的 rect 裁剪定义', () => {
       clips: [
         {
           kind: 'clip',
-          id: (scene.resources?.clips ?? [])[0].id,
+          id: scene.resources.clips[0].id,
           path: { commands: rectCommands, fillRule: 'nonzero' },
         },
       ],
@@ -41,7 +41,7 @@ describe('Core 的 rect 裁剪定义', () => {
       clips: [
         {
           kind: 'clip',
-          id: (scene.resources?.clips ?? [])[0].id,
+          id: scene.resources.clips[0].id,
           path: {
             commands: [
               { kind: 'move', to: [1, 2] },

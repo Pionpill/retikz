@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { Canvas as NapiCanvas } from '@napi-rs/canvas';
-import type { IRScene, Scene } from '@retikz/core';
+import type { ScenePrimitive, IRScene } from '@retikz/core';
 import { SceneReconciler, RetikzReconcilerErrorCode } from '@retikz/reconciler';
 import type { ReconcilerCommitTarget } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -14,7 +14,7 @@ import type { HydrationAnimationControls, HydrationContext } from '../../src/hyd
 import type { RenderMode, InputRenderRuntimeConfig } from '../../src/runtime';
 import { builtinRendererFactory, createRenderTarget } from '../../src/runtime';
 import { getRendererExecutor } from '../../src/runtime/renderer';
-import type { RuntimeScenePrimitive, ScenePatch, ScenePatchOperation, SceneRuntimeSnapshot } from '../../src/scene';
+import type { ScenePatch, ScenePatchOperation, SceneRuntimeSnapshot } from '../../src/scene';
 import { createSceneIdentity, createFullSceneRuntimeSnapshot } from '../../src/scene';
 import { compileTestSnapshot } from '../helpers/compilation';
 
@@ -2262,7 +2262,7 @@ describe('内置保留渲染器', () => {
     });
     const root = createSceneIdentity(['root']);
     const identity = createSceneIdentity(['node']);
-    const primitive: RuntimeScenePrimitive = {
+    const primitive: ScenePrimitive = {
       type: 'rect',
       id: 'node',
       x: 0,
@@ -2282,14 +2282,14 @@ describe('内置保留渲染器', () => {
         },
       ],
     };
-    const rootAnimation = (duration: number) => ({
-      property: 'viewBox' as const,
+    const rootAnimation = (duration: number): SceneRuntimeSnapshot['scene']['animations'][number] => ({
+      property: 'viewBox',
       keyframes: [
-        { at: 0, value: [0, 0, 100, 40] as const },
-        { at: 1, value: [25, 10, 50, 20] as const },
+        { at: 0, value: [0, 0, 100, 40] },
+        { at: 1, value: [25, 10, 50, 20] },
       ],
       duration,
-      trigger: 'load' as const,
+      trigger: 'load',
     });
     const snapshot = (revision: number, duration: number): SceneRuntimeSnapshot => ({
       revision,
@@ -3028,7 +3028,7 @@ describe('内置保留渲染器', () => {
   it('SVG 按 RuntimeIdentity 保留未变 WAAPI binding，并在 change/remove/replace 后释放旧 binding', () => {
     const root = createSceneIdentity(['root']);
     const identities = ['node-a', 'node-b'].map(id => createSceneIdentity([id]));
-    const primitive = (id: string, index: number, duration: number): RuntimeScenePrimitive => ({
+    const primitive = (id: string, index: number, duration: number): ScenePrimitive => ({
       type: 'rect',
       id,
       x: index * 40,
@@ -3048,7 +3048,7 @@ describe('内置保留渲染器', () => {
         },
       ],
     });
-    const snapshot = (revision: number, primitives: ReadonlyArray<RuntimeScenePrimitive>): SceneRuntimeSnapshot => ({
+    const snapshot = (revision: number, primitives: Array<ScenePrimitive>): SceneRuntimeSnapshot => ({
       revision,
       root,
       scene: {
@@ -3191,7 +3191,7 @@ describe('内置保留渲染器', () => {
       duration: 300,
       trigger: 'manual' as const,
     };
-    const currentPrimitive: RuntimeScenePrimitive = {
+    const currentPrimitive: ScenePrimitive = {
       type: 'rect',
       id: 'node',
       x: 0,
@@ -3200,7 +3200,7 @@ describe('内置保留渲染器', () => {
       height: 20,
       animations: [animation],
     };
-    const nextPrimitive: RuntimeScenePrimitive = {
+    const nextPrimitive: ScenePrimitive = {
       type: 'path',
       id: 'node',
       commands: [
@@ -3209,7 +3209,7 @@ describe('内置保留渲染器', () => {
       ],
       animations: [animation],
     };
-    const snapshot = (revision: number, primitive: RuntimeScenePrimitive): SceneRuntimeSnapshot => ({
+    const snapshot = (revision: number, primitive: ScenePrimitive): SceneRuntimeSnapshot => ({
       revision,
       root,
       scene: {
@@ -3539,7 +3539,7 @@ describe('内置保留渲染器', () => {
   it('SVG full reconcile 保留未变 WAAPI binding 接管的 transform styles', () => {
     const root = createSceneIdentity(['root']);
     const identity = createSceneIdentity(['node']);
-    const primitive: RuntimeScenePrimitive = {
+    const primitive: ScenePrimitive = {
       type: 'rect',
       id: 'node',
       x: 0,
@@ -3638,7 +3638,7 @@ describe('内置保留渲染器', () => {
   it('SVG animation binding 分组创建中途失败会释放先前已创建 controls', () => {
     const root = createSceneIdentity(['root']);
     const identities = ['a', 'b'].map(id => createSceneIdentity([id]));
-    const primitives: ReadonlyArray<RuntimeScenePrimitive> = [200, 300].map((duration, index) => ({
+    const primitives: Array<ScenePrimitive> = [200, 300].map((duration, index) => ({
       type: 'rect',
       id: `node-${index}`,
       x: index * 30,
@@ -3846,20 +3846,18 @@ describe('内置保留渲染器', () => {
       };
     };
 
-    const duplicatePrimitiveIds = (primitive: RuntimeScenePrimitive): RuntimeScenePrimitive =>
+    const duplicatePrimitiveIds = (primitive: ScenePrimitive): ScenePrimitive =>
       Object.freeze({
         ...primitive,
         ...(primitive.id === undefined ? {} : { id: 'duplicate' }),
-        ...(primitive.type === 'group'
-          ? { children: Object.freeze(primitive.children.map(duplicatePrimitiveIds)) }
-          : {}),
+        ...(primitive.type === 'group' ? { children: primitive.children.map(duplicatePrimitiveIds) } : {}),
       });
     const duplicatePublicIds = (snapshot: SceneRuntimeSnapshot): SceneRuntimeSnapshot =>
       Object.freeze({
         ...snapshot,
         scene: Object.freeze({
           ...snapshot.scene,
-          primitives: Object.freeze(snapshot.scene.primitives.map(duplicatePrimitiveIds)),
+          primitives: snapshot.scene.primitives.map(duplicatePrimitiveIds),
         }),
         topology: Object.freeze(
           snapshot.topology
@@ -4449,7 +4447,7 @@ describe('内置保留渲染器', () => {
       });
     });
 
-    const currentPath: Extract<RuntimeScenePrimitive, Readonly<{ type: 'path' }>> = {
+    const currentPath: Extract<ScenePrimitive, Readonly<{ type: 'path' }>> = {
       type: 'path',
       id: 'miter',
       commands: [
@@ -4461,7 +4459,7 @@ describe('内置保留渲染器', () => {
       strokeWidth: 10,
       lineJoin: 'miter',
     };
-    const currentText: Extract<RuntimeScenePrimitive, Readonly<{ type: 'text' }>> = {
+    const currentText: Extract<ScenePrimitive, Readonly<{ type: 'text' }>> = {
       type: 'text',
       id: 'italic',
       x: 42,
@@ -4476,7 +4474,7 @@ describe('内置保留渲染器', () => {
       measuredWidth: 52,
       measuredHeight: 28,
     };
-    const overlay: Extract<RuntimeScenePrimitive, Readonly<{ type: 'rect' }>> = {
+    const overlay: Extract<ScenePrimitive, Readonly<{ type: 'rect' }>> = {
       type: 'rect',
       id: 'overlay',
       x: 70,
@@ -4485,15 +4483,15 @@ describe('内置保留渲染器', () => {
       height: 30,
       fill: '#22c55e',
     };
-    const currentPrimitives: ReadonlyArray<RuntimeScenePrimitive> = [currentPath, currentText, overlay];
-    const nextPrimitives: ReadonlyArray<RuntimeScenePrimitive> = [
+    const currentPrimitives: Array<ScenePrimitive> = [currentPath, currentText, overlay];
+    const nextPrimitives: Array<ScenePrimitive> = [
       { ...currentPath, stroke: '#f59e0b', commands: [...currentPath.commands] },
       { ...currentText, x: 46, lines: [{ text: 'Italic!', fontStyle: 'italic' }] },
       overlay,
     ];
     const root = createSceneIdentity(['root']);
     const identities = currentPrimitives.map((_, index) => createSceneIdentity(['item', String(index)]));
-    const snapshot = (revision: number, primitives: ReadonlyArray<RuntimeScenePrimitive>): SceneRuntimeSnapshot => ({
+    const snapshot = (revision: number, primitives: Array<ScenePrimitive>): SceneRuntimeSnapshot => ({
       revision,
       root,
       scene: {
@@ -4554,7 +4552,7 @@ describe('内置保留渲染器', () => {
     const oracle = document.createElement('canvas');
     oracle.width = 120;
     oracle.height = 80;
-    renderToCanvas(oracle, next.scene as unknown as Scene, { devicePixelRatio: 1 });
+    renderToCanvas(oracle, next.scene, { devicePixelRatio: 1 });
     const actual = backingOf(host).getContext('2d').getImageData(0, 0, 120, 80).data;
     const expected = backingOf(oracle).getContext('2d').getImageData(0, 0, 120, 80).data;
 
@@ -4953,7 +4951,7 @@ describe('内置保留渲染器', () => {
   it('Canvas duplicate public id 仍按 identity 重启单 timeline，并刷新 coarse clock envelope', () => {
     const root = createSceneIdentity(['root']);
     const identities = ['node-a', 'node-b'].map(id => createSceneIdentity([id]));
-    const primitive = (id: string, index: number, duration: number): RuntimeScenePrimitive => ({
+    const primitive = (id: string, index: number, duration: number): ScenePrimitive => ({
       type: 'rect',
       id,
       x: index * 80,
@@ -4974,7 +4972,7 @@ describe('内置保留渲染器', () => {
     });
     const currentPrimitives = [primitive('duplicate', 0, 300), primitive('duplicate', 1, 300)];
     const nextPrimitives = [currentPrimitives[0], primitive('duplicate', 1, 600)];
-    const snapshot = (revision: number, primitives: ReadonlyArray<RuntimeScenePrimitive>): SceneRuntimeSnapshot => ({
+    const snapshot = (revision: number, primitives: Array<ScenePrimitive>): SceneRuntimeSnapshot => ({
       revision,
       root,
       scene: {
@@ -5085,7 +5083,7 @@ describe('内置保留渲染器', () => {
   it('Canvas anonymous occurrence descriptor 变化只重启自身 timeline', () => {
     const root = createSceneIdentity(['root']);
     const identities = ['a', 'b'].map(id => createSceneIdentity([id]));
-    const primitive = (index: number, duration: number): RuntimeScenePrimitive => ({
+    const primitive = (index: number, duration: number): ScenePrimitive => ({
       type: 'rect',
       x: index * 40,
       y: 0,
@@ -5104,7 +5102,7 @@ describe('内置保留渲染器', () => {
     });
     const currentPrimitives = [primitive(0, 300), primitive(1, 300)];
     const nextPrimitives = [currentPrimitives[0], primitive(1, 600)];
-    const snapshot = (revision: number, primitives: ReadonlyArray<RuntimeScenePrimitive>): SceneRuntimeSnapshot => ({
+    const snapshot = (revision: number, primitives: Array<ScenePrimitive>): SceneRuntimeSnapshot => ({
       revision,
       root,
       scene: {
@@ -5185,7 +5183,7 @@ describe('内置保留渲染器', () => {
   it('Canvas finite coarse clock 为重启 occurrence 保留完整 descriptor 时长', () => {
     const root = createSceneIdentity(['root']);
     const identity = createSceneIdentity(['node']);
-    const primitive = (duration: number): RuntimeScenePrimitive => ({
+    const primitive = (duration: number): ScenePrimitive => ({
       type: 'rect',
       x: 0,
       y: 0,
@@ -5279,7 +5277,7 @@ describe('内置保留渲染器', () => {
   it('Canvas 已结束 autoplay occurrence 变更后重启 coarse clock', () => {
     const root = createSceneIdentity(['root']);
     const identity = createSceneIdentity(['node']);
-    const primitive = (duration: number): RuntimeScenePrimitive => ({
+    const primitive = (duration: number): ScenePrimitive => ({
       type: 'rect',
       x: 0,
       y: 0,
@@ -5473,7 +5471,7 @@ describe('内置保留渲染器', () => {
   it('Canvas Scene commit 立即按 committed per-identity clock 绘制 host', () => {
     const root = createSceneIdentity(['root']);
     const identity = createSceneIdentity(['node']);
-    const primitive = (fill: string): RuntimeScenePrimitive => ({
+    const primitive = (fill: string): ScenePrimitive => ({
       type: 'rect',
       id: 'node',
       x: 0,

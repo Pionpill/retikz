@@ -1,13 +1,8 @@
 export * from '../error';
 export type {
-  RuntimeDeepReadonly,
-  RuntimeScene,
-  RuntimeScenePrimitive,
-  RuntimeSceneResource,
   SceneIdentity,
   ScenePatch,
   ScenePatchOperation,
-  SceneRuntimeNode,
   SceneRuntimeSnapshot,
   SceneRuntimeSubtree,
   SceneRuntimeSubtreeNode,

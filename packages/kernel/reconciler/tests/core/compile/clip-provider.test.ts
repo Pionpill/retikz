@@ -83,17 +83,17 @@ describe('裁剪提供者', () => {
       },
     ).scene;
 
-    expect([...(scene.resources?.paints ?? []), ...(scene.resources?.clips ?? [])]).toHaveLength(1);
-    expect(scene.resources?.clips[0]).toMatchObject({
+    expect([...scene.resources.paints, ...scene.resources.clips]).toHaveLength(1);
+    expect(scene.resources.clips[0]).toMatchObject({
       kind: 'clip',
-      id: (scene.resources?.clips ?? [])[0].id,
+      id: scene.resources.clips[0].id,
       path: {
         fillRule: 'evenodd' as const,
       },
     });
     expect(scene.primitives[0]).toMatchObject({
       type: 'group',
-      clipRef: (scene.resources?.clips ?? [])[0].id,
+      clipRef: scene.resources.clips[0].id,
     });
   });
 

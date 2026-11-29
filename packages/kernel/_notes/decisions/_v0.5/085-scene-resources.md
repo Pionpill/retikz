@@ -34,11 +34,11 @@ type SceneResources = Readonly<{
 
 type Scene = {
   // 其余既有字段保持不变
-  resources?: SceneResources;
+  resources: SceneResources;
 };
 ```
 
-资源容器出现时，paints 与 clips 两个集合均存在；无该类资源时使用空集合。没有资源的 Scene 可以省略整个 resources。运行时快照始终具有完整的分类资源容器，以两个空集合表示无资源；完整资源替换以相同空容器清除资源。
+编译完成的 Scene 始终含有 resources，paints 与 clips 两个集合均存在。没有资源时两者均为空数组，运行时快照直接借用该 Scene；完整资源替换以相同空容器清除资源。
 
 资源集合以单一只读契约交付，不按可变性另立类型。构建端可以持有并传入普通数组；只读标注不代表运行时自动冻结资源，也不改变既有对象所有权与隔离规则。
 

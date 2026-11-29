@@ -34,11 +34,8 @@ export type Scene = {
   primitives: Array<ScenePrimitive>;
   /** 整个场景的布局边界 */
   layout: BoundsRect;
-  /**
-   * 按绘制与裁剪分类的后端中立资源；无资源时省略
-   * @default undefined
-   */
-  resources?: SceneResources;
-  /** scene 根（镜头）时间轴动画 tracks（viewBox property）：compile 从 IR 根 animations 原样透传；renderer 能播则播、不能则用静态 layout 并 warn。无则省略 */
-  animations?: Array<IRAnimationTrack>;
+  /** 按绘制与裁剪分类的资源，无资源时两张表均为空 */
+  resources: SceneResources;
+  /** 已解析的根镜头动画轨道，无根轨道时为空数组 */
+  animations: Array<IRAnimationTrack>;
 };
