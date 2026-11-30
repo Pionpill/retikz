@@ -1,6 +1,7 @@
 import type { CompileWarning, IRScene } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 
+import type { finalizeSceneCompilation } from '../../compile';
 import type {
   CompileElementExecutor,
   CompileOwnerKey,
@@ -56,6 +57,10 @@ export type WeaveElementExecution = {
 
 /** 一个候选批次的执行能力与条目事实 */
 export type WeaveExecutionContext = {
+  /** 输出收尾时提交受影响贡献，无输出目标时不接线 */
+  capture?: Parameters<typeof finalizeSceneCompilation>[3];
+  /** 完整来源快照需要重放全部条目的来源 */
+  captureProvenance: boolean;
   /** 结构、名称或命名空间已变动，旧声明与输出地址不可复用 */
   indexesChanged: boolean;
   /** 本批作者输入 */

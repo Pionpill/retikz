@@ -32,10 +32,10 @@ export const integrationTimingPlugin = (): Plugin => {
       if (id.endsWith('/vanilla/src/runtime/runtime.ts')) {
         // 无 DOM 目标的 SSR 会话不应把空提交计作渲染
         const calls = [
-          ['target ??= createTarget?.()', 'if(createTarget)target ??= timeRender(()=>createTarget())'],
-          ['target?.prepare(candidate, previous)', 'target && timeRender(()=>target!.prepare(candidate, previous))'],
-          ['token?.commit()', 'token && timeRender(()=>token.commit())'],
-          ['token?.dispose()', 'token && timeRender(()=>token.dispose())'],
+          ['target ??= createTarget()', 'target ??= timeRender(()=>createTarget())'],
+          ['target.prepare(message)', 'timeRender(()=>target!.prepare(message))'],
+          ['token.commit()', 'timeRender(()=>token.commit())'],
+          ['token.dispose()', 'timeRender(()=>token.dispose())'],
         ] as const;
         let result = source;
         for (const [call, wrapped] of calls) result = inject(result, call, wrapped);

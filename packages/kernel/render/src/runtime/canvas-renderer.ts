@@ -2,6 +2,7 @@ import { calculatePathBounds } from '@retikz/core';
 import type { Scene, ScenePrimitive } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { encodePropertyPath, readPropertyPath } from '@retikz/foundation';
+import type { SceneCommit } from '@retikz/reconciler';
 import type { ReconcilerPreparedCommit } from '@retikz/reconciler';
 
 import type { AnimationControls, IdClockRegistry } from '../animation';
@@ -25,19 +26,20 @@ import {
   isCanvasAnimationIdVisible,
 } from '../hydration';
 import { mergeCanvasAnimationEventHandlers, recoverHydrationSetupFailure } from '../hydration/internal';
-import type { SceneIdentity, ScenePatch, SceneRuntimeSnapshot } from '../scene';
+import type { SceneIdentity, SceneRuntimeSnapshot } from '../scene';
 import { sceneIdentityEquals } from '../scene';
 import { computeDisplaySize, prepareRuntimeSceneContent, readOccurrenceAnimationIndex } from '../shared';
 import type { InputRenderRuntimeConfig } from './config';
 import { mergeRenderHandlers } from './handlers';
 import type { CanvasRenderer, CanvasRendererImmutableOptions } from './renderer';
-import { defineRenderer } from './renderer';
+import { defineBuiltinRenderer } from './renderer';
 import type { SceneAnimationDescriptorDiff } from './runtime-options';
 import {
   SceneAnimationOccurrenceChangeKind,
-  diffSceneAnimationDescriptors,
+  resolveCommitAnimationDiff,
   occurrenceAnimationTracks,
 } from './runtime-options';
+import type { RenderSceneFrame } from './scene-frame';
 import type { SceneIdentityMap } from './shared';
 import {
   createHydrationCleanupQueue,
@@ -529,7 +531,8 @@ const boundsIntersect = (left: CanvasBounds, right: CanvasBounds): boolean =>
 /** 把稳定顶层 update Patch 解释为候选 display list 与新旧 dirty union */
 const prepareDisplayListUpdate = (
   current: ReadonlyArray<CanvasDisplayItem> | undefined,
-  patch: ScenePatch | undefined,
+  patch: Extract<SceneCommit, { kind: 'patch' }> | undefined,
+  rootOf: ReturnType<RenderSceneFrame['prepare']>['rootOf'],
 ): Readonly<{ items: ReadonlyArray<CanvasDisplayItem>; dirty: CanvasBounds }> | undefined => {
   if (current === undefined || patch === undefined || patch.patches.length === 0) return undefined;
   if (!patch.patches.every(outputPatch => outputPatch.kind === 'update')) return undefined;
@@ -539,14 +542,15 @@ const prepareDisplayListUpdate = (
   let dirty: CanvasBounds | undefined;
 
   for (const outputPatch of patch.patches) {
-    const index = byIdentity.get(outputPatch.subtree.root);
-    const bounds = primitiveBounds(outputPatch.subtree.primitive);
+    const { binding, primitive } = rootOf(outputPatch.identity);
+    const index = byIdentity.get(binding.identity);
+    const bounds = primitiveBounds(primitive);
     if (index === undefined || bounds === undefined) return undefined;
 
     const previous = candidate[index];
     candidate[index] = Object.freeze({
-      identity: outputPatch.subtree.root,
-      primitive: outputPatch.subtree.primitive,
+      identity: binding.identity,
+      primitive,
       bounds,
     });
     dirty = unionBounds(dirty, unionBounds(previous.bounds, bounds));
@@ -1505,15 +1509,41 @@ export const createBuiltinCanvasRenderer = (
   });
 
   const prepare = (
-    patch: ScenePatch | undefined,
+    patch: Extract<SceneCommit, { kind: 'patch' }> | undefined,
     snapshot: SceneRuntimeSnapshot,
     config: InputRenderRuntimeConfig,
+    frame: Pick<ReturnType<RenderSceneFrame['prepare']>, 'rootOf' | 'visitChanges'>,
   ): ReconcilerPreparedCommit => {
+    if (
+      patch &&
+      !patch.patches.length &&
+      currentSnapshot &&
+      currentBitmap &&
+      runtimeStructuralEquals(currentConfig, config)
+    ) {
+      const size = resolveCanvasBitmapSize(snapshot, config, immutableOptions);
+      if (
+        host.width === size.width &&
+        host.height === size.height &&
+        runtimeStructuralEquals(currentHostStyle, readCanvasHostStyle(host))
+      ) {
+        const before = currentSnapshot;
+        return {
+          commit: () => {
+            currentSnapshot = snapshot;
+          },
+          rollback: () => {
+            currentSnapshot = before;
+          },
+          dispose: () => undefined,
+        };
+      }
+    }
     const imageStage = imageLoader.stage(collectCanvasImageHrefs(snapshot));
 
     try {
-      const animationDiff = diffSceneAnimationDescriptors(currentSnapshot, snapshot);
-      const replaceScene = patch?.patches.some(outputPatch => outputPatch.kind === 'replaceScene') === true;
+      const animationDiff = resolveCommitAnimationDiff(currentSnapshot, snapshot, patch, frame);
+      const replaceScene = patch === undefined;
       const reuseAnimation =
         currentAnimation !== undefined &&
         config.animation?.enabled !== false &&
@@ -1542,7 +1572,9 @@ export const createBuiltinCanvasRenderer = (
         runtimeStructuralEquals(currentHostStyle, hostStyle);
 
       const displayUpdate =
-        reuseBitmap || !bitmapSizeStable ? undefined : prepareDisplayListUpdate(currentDisplayList, patch);
+        reuseBitmap || !bitmapSizeStable
+          ? undefined
+          : prepareDisplayListUpdate(currentDisplayList, patch, frame.rootOf);
 
       // display list 会拒绝任意层级的 animation，dirty rollback 因而可安全读取 committed bitmap
       const incrementalBitmap =
@@ -1805,45 +1837,47 @@ export const createBuiltinCanvasRenderer = (
     }
   };
 
-  return defineRenderer({
-    backend: 'canvas',
-    host,
-    capability: 'entity',
-    prepareMount: (snapshot, config) => prepare(undefined, snapshot, config),
-    prepare,
-    read: () => {
-      if (currentSnapshot === undefined)
-        throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'Canvas renderer is not committed');
+  return defineBuiltinRenderer(
+    {
+      backend: 'canvas',
+      host,
+      capability: 'entity',
+      read: () => {
+        if (currentSnapshot === undefined)
+          throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'Canvas renderer is not committed');
 
-      return Object.freeze({
-        snapshot: currentSnapshot,
-        ...(currentAnimation === undefined ? {} : { animation: currentAnimation.controls }),
-      });
+        return Object.freeze({
+          revision: currentSnapshot.revision,
+          ...(currentAnimation === undefined ? {} : { animation: currentAnimation.controls }),
+        });
+      },
+      dispose: () => {
+        const hydration = currentHydration;
+        const animation = currentAnimation;
+        runBestEffortCleanup([
+          () => {
+            hydration?.dispose();
+            if (currentHydration === hydration) currentHydration = undefined;
+          },
+          () => candidateHydrationCleanup.disposePending(),
+          () => {
+            if (animation !== undefined) candidateAnimationCleanup.dispose(animation);
+            if (currentAnimation === animation) currentAnimation = undefined;
+          },
+          () => candidateAnimationCleanup.disposePending(),
+          () => themeObserver?.disconnect(),
+          () => imageLoader.dispose(),
+          () => {
+            currentBitmap = undefined;
+            currentSnapshot = undefined;
+            currentPaintConfig = undefined;
+            currentDisplayList = undefined;
+            currentConfig = undefined;
+          },
+        ]);
+      },
     },
-    dispose: () => {
-      const hydration = currentHydration;
-      const animation = currentAnimation;
-      runBestEffortCleanup([
-        () => {
-          hydration?.dispose();
-          if (currentHydration === hydration) currentHydration = undefined;
-        },
-        () => candidateHydrationCleanup.disposePending(),
-        () => {
-          if (animation !== undefined) candidateAnimationCleanup.dispose(animation);
-          if (currentAnimation === animation) currentAnimation = undefined;
-        },
-        () => candidateAnimationCleanup.disposePending(),
-        () => themeObserver?.disconnect(),
-        () => imageLoader.dispose(),
-        () => {
-          currentBitmap = undefined;
-          currentSnapshot = undefined;
-          currentPaintConfig = undefined;
-          currentDisplayList = undefined;
-          currentConfig = undefined;
-        },
-      ]);
-    },
-  });
+    (message, snapshot, config, _mode, frame) =>
+      prepare(message.kind === 'patch' ? message : undefined, snapshot, config, frame),
+  );
 };

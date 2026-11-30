@@ -2,6 +2,7 @@ import type { AnyCompositeDefinition } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 
 import type { ExecuteOptions, SceneCompilationSnapshot } from '../compile';
+import type { SceneCommit } from '../scene';
 import type { ReconcilerMode, ReconcilerUpdateStrategy } from './constants';
 
 /** 同一会话发布的完整编译结果 */
@@ -23,57 +24,50 @@ export type ReconcilerPreparedCommit = Readonly<{
 }>;
 
 /** 可选的单个输出提交目标，由 Render 或其它结果消费者实现 */
-export type ReconcilerCommitTarget<TComposite extends AnyCompositeDefinition = AnyCompositeDefinition> = Readonly<{
+export type ReconcilerCommitTarget = Readonly<{
   /** 准备本次完整输出，不发布宿主修改 */
-  prepare: (
-    candidate: ReconcilerResult<TComposite>,
-    previous: ReconcilerResult<TComposite> | undefined,
-  ) => ReconcilerPreparedCommit;
+  prepare: (message: SceneCommit) => ReconcilerPreparedCommit;
   /** 释放目标拥有的长期资源 */
   dispose?: () => void;
 }>;
 
 /** 两种编译模式共用的执行与输出接线 */
-type SceneReconcilerBaseOptions<TComposite extends AnyCompositeDefinition> = ExecuteOptions &
+type SceneReconcilerBaseOptions = ExecuteOptions &
   Readonly<{
     /** 可选宿主目标；省略时仅提交计算状态 */
-    target?: ReconcilerCommitTarget<TComposite>;
+    target?: ReconcilerCommitTarget;
     /** 首次发布与后续更新的编译工作量，以及成功清理的已挂载会话数；失败操作不报告成功记录 */
     trace?: PerformanceTraceSink;
   }>;
 
 /** 不保留 Weave 缓存的完整编译模式 */
-export type FullSceneReconcilerOptions<TComposite extends AnyCompositeDefinition = AnyCompositeDefinition> =
-  SceneReconcilerBaseOptions<TComposite> &
-    Readonly<{
-      /**
-       * 不保留 Weave 阶段缓存
-       * @default ReconcilerMode.Full
-       */
-      mode?: typeof ReconcilerMode.Full;
-      /** 完整编译模式不接受批次更新策略 */
-      updateStrategy?: never;
-    }>;
+export type FullSceneReconcilerOptions = SceneReconcilerBaseOptions &
+  Readonly<{
+    /**
+     * 不保留 Weave 阶段缓存
+     * @default ReconcilerMode.Full
+     */
+    mode?: typeof ReconcilerMode.Full;
+    /** 完整编译模式不接受批次更新策略 */
+    updateStrategy?: never;
+  }>;
 
 /** 保留 Weave 缓存并支持批次更新的增量编译模式 */
-export type IncrementalSceneReconcilerOptions<TComposite extends AnyCompositeDefinition = AnyCompositeDefinition> =
-  SceneReconcilerBaseOptions<TComposite> &
-    Readonly<{
-      /**
-       * 保留用于后续更新的 Weave 阶段缓存，不表示当前调用只执行局部计算
-       */
-      mode: typeof ReconcilerMode.Incremental;
-      /**
-       * 增量会话的批次计算策略，完整输入替换始终完整编译
-       * @default ReconcilerUpdateStrategy.Auto
-       */
-      updateStrategy?: ReconcilerUpdateStrategy;
-    }>;
+export type IncrementalSceneReconcilerOptions = SceneReconcilerBaseOptions &
+  Readonly<{
+    /**
+     * 保留用于后续更新的 Weave 阶段缓存，不表示当前调用只执行局部计算
+     */
+    mode: typeof ReconcilerMode.Incremental;
+    /**
+     * 增量会话的批次计算策略，完整输入替换始终完整编译
+     * @default ReconcilerUpdateStrategy.Auto
+     */
+    updateStrategy?: ReconcilerUpdateStrategy;
+  }>;
 
 /** 编译会话的输出接线；仅增量模式允许配置批次更新策略 */
-export type SceneReconcilerOptions<TComposite extends AnyCompositeDefinition = AnyCompositeDefinition> =
-  | FullSceneReconcilerOptions<TComposite>
-  | IncrementalSceneReconcilerOptions<TComposite>;
+export type SceneReconcilerOptions = FullSceneReconcilerOptions | IncrementalSceneReconcilerOptions;
 
 /** 执行层非致命诊断 */
 export type ReconcilerDiagnostic = Readonly<{

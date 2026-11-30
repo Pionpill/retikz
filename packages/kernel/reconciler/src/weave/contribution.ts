@@ -10,7 +10,12 @@ import type {
   SubtreeCompileState,
   TreeOutputState,
 } from '../compile';
-import { captureLeafProvenance, compileWarningOccurrenceOf, importSceneResources } from '../compile';
+import {
+  captureLeafProvenance,
+  sceneOutputCapture,
+  compileWarningOccurrenceOf,
+  importSceneResources,
+} from '../compile';
 import { collectContributionResources } from './shared';
 import type { WeaveContribution } from './shared';
 
@@ -51,6 +56,11 @@ export const captureWeaveContribution = (
   const workspace = runtime.state.workspace;
   const captureProvenance = () => {
     const tracker = runtime.state.execution.provenanceTracker;
+    const capture = tracker?.[sceneOutputCapture]?.capture;
+    if (capture) {
+      capture(primitives);
+      return;
+    }
     if (semanticOwner === undefined || tracker === undefined) return;
     if (isLeaf) return tracker[captureLeafProvenance](primitives, semanticOwner);
     const snapshot = tracker.capture(primitives);
@@ -90,6 +100,14 @@ export const materializeWeaveOutput = (
   const { provenanceTracker } = runtime.state.execution;
   const { paintRegistry, clipRegistry } = runtime.state.workspace;
   importSceneResources(contribution.resources, paintRegistry, clipRegistry);
+  // 已为本次或先前贡献登记身份，保留原有图元对象，无需克隆后再导入来源。
+  if (provenanceTracker?.[sceneOutputCapture]?.capture && !contribution.provenance) {
+    for (const [i, primitive] of contribution.output.primitives.entries()) {
+      const z = contribution.zIndices[i];
+      if (z !== undefined) output.zIndexMap.set(primitive, z);
+    }
+    return contribution.output;
+  }
   const primitives =
     provenanceTracker?.materializePrimitives(contribution.output.primitives) ?? contribution.output.primitives;
   if (semanticOwner !== undefined && contribution.provenance !== undefined)

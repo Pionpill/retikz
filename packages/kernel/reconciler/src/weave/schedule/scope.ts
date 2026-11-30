@@ -137,7 +137,12 @@ export const projectScheduledScope = (
 export const publishScheduledScope = (
   entry: WeaveScopeEntry,
   execution: WeaveElementExecution,
-  { transaction, runtime, recordComputed }: Pick<WeaveExecutionContext, 'transaction' | 'runtime' | 'recordComputed'>,
+  {
+    transaction,
+    runtime,
+    recordComputed,
+    captureProvenance,
+  }: Pick<WeaveExecutionContext, 'transaction' | 'runtime' | 'recordComputed' | 'captureProvenance'>,
   rootExecutor: CompileElementExecutor,
   outputOf: (entry: WeaveEntry) => WeaveAssembledOutput,
 ): void => {
@@ -164,7 +169,7 @@ export const publishScheduledScope = (
     const closed =
       state.origin.own.clip !== undefined &&
       state.parent.type === 'root' &&
-      !runtime.state.execution.provenanceTracker &&
+      !captureProvenance &&
       state.children.length > 0 &&
       state.children.every(child => {
         const leaf = child.type === 'node' ? transaction.readState(child) : undefined;
