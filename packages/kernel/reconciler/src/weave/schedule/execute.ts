@@ -489,8 +489,11 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
     queue.request(outputAddress(entry));
   }
   queue.flush();
-  for (const entry of executions.keys()) queue.require(outputAddress(entry));
-  queue.flush();
+  // 首屏已为每个作者请求输出；只有局部更新可能为依赖临时准备未请求输出的条目
+  if (root.current !== null) {
+    for (const entry of executions.keys()) queue.require(outputAddress(entry));
+    queue.flush();
+  }
   // 校验时所有作者的候选输出都已就绪，不让任务执行顺序决定同名遮蔽
   for (const [entry, ids] of addressed)
     for (const id of ids) {
