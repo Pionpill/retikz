@@ -1,5 +1,7 @@
+import { RAD_TO_DEG } from '@retikz/math';
 import { curve, point, vector2 } from '@retikz/math';
 
+import { getPathArrowPlacement } from '../../../../contract';
 import type { CompiledArrowEnd, PathCommand } from '../../../../contract';
 import type { IRPosition } from '../../../../schemas';
 import type { StrokeCommandOccurrence } from '../geometry';
@@ -127,7 +129,7 @@ export const placeEndpointArrow = (
         transforms: [
           { kind: 'translate', x: spec.refX, y: spec.baseSize / 2 },
           { kind: 'scale', x: 1 / sx, y: 1 / sy },
-          { kind: 'rotate', degrees: (angle * 180) / Math.PI },
+          { kind: 'rotate', degrees: angle * RAD_TO_DEG },
           { kind: 'scale', x: sx, y: sy },
           { kind: 'translate', x: -spec.refX, y: -spec.baseSize / 2 },
         ],
@@ -158,7 +160,7 @@ export const shortenEndpointContacts = (
   const occurrences = createStrokePathGeometry(
     commands,
     commands.map(() => 0),
-  ).occurrences.filter(item => item.command.kind !== 'close');
+  ).occurrences.filter(item => item.command.kind !== 'close' || item.logicalEnd > item.logicalStart);
   if (occurrences.length === 0) return { start: null, end: null };
   if (occurrences.every(item => item.logicalEnd - item.logicalStart <= 1e-10)) return { start: null, end: null };
   let startDistance = shrinkStart * strokeWidth;
@@ -185,9 +187,6 @@ export const shortenEndpointContacts = (
   start.scale *= startScale;
   end.scale *= endScale;
   const output: Array<PathCommand> = [];
-  let startTangent: IRPosition | undefined;
-  let endTangent: IRPosition | undefined;
-  let terminalPoint: IRPosition | undefined;
   for (let index = start.index; index <= end.index; index++) {
     const occurrence = occurrences[index];
     const fromParameter = index === start.index ? start.parameter : 0;
@@ -200,28 +199,24 @@ export const shortenEndpointContacts = (
       output.push(...commands.slice(occurrences[index - 1].commandIndex + 1, occurrence.commandIndex));
     }
     const command = sliceOccurrenceCommand(occurrence, fromParameter, toParameter, round);
-    output.push(command);
-    if (index === start.index || index === end.index) {
-      // 从最终圆整后的端点段取切线，无需再次建立整条路径的弧长模型
-      const position = curve.sampleAt(curveSegmentOfOccurrence(occurrence), fromParameter).point;
-      const from: IRPosition = [round(position[0]), round(position[1])];
-      const segment = curveSegmentOfOccurrence({ command, from, to: 'to' in command ? command.to : from });
-      startTangent ??= curve.sampleAt(segment, 0).tangent;
-      const terminalSample = curve.sampleAt(segment, 1);
-      endTangent = terminalSample.tangent;
-      terminalPoint = terminalSample.point;
-    }
+    // 未截短的其他子路径保留闭合接缝；发生截短的子路径使用显式线段，避免重新封住缺口
+    const keepClose =
+      occurrence.command.kind === 'close' &&
+      !(occurrence.subPathIndex === first.subPathIndex && startDistance !== 0) &&
+      !(index === end.index && endDistance !== 0);
+    output.push(keepClose ? occurrence.command : command);
   }
-  if (endDistance === 0) output.push(...commands.slice(last.commandIndex + 1));
-  if (startTangent === undefined || endTangent === undefined || terminalPoint === undefined)
-    return { start: null, end: null };
+  if (endDistance === 0) {
+    const suffix = commands.slice(last.commandIndex + 1);
+    if (startDistance !== 0 && first.subPathIndex === last.subPathIndex) {
+      // 原起点已移动，紧随末段的零长度 close 不能再闭回新的起点
+      const nextMove = suffix.findIndex(command => command.kind === 'move');
+      if (nextMove >= 0) output.push(...suffix.slice(nextMove));
+    } else output.push(...suffix);
+  }
   if (startDistance < 0) {
     const move = output[0];
     if (move.kind === 'move') {
-      startTangent = curve.sampleAt(
-        { kind: 'line', from: [round(start.position[0]), round(start.position[1])], to: move.to },
-        0,
-      ).tangent;
       output.splice(
         0,
         1,
@@ -233,17 +228,18 @@ export const shortenEndpointContacts = (
   if (endDistance < 0) {
     const to: IRPosition = [round(end.position[0]), round(end.position[1])];
     output.push({ kind: 'line', to });
-    endTangent = curve.sampleAt({ kind: 'line', from: terminalPoint, to }, 1).tangent;
   }
+  const startPlacement = getPathArrowPlacement(output, 'start');
+  const endPlacement = getPathArrowPlacement(output, 'end');
+  if (!startPlacement || !endPlacement) return { start: null, end: null };
   commands.splice(0, commands.length, ...output);
   return {
     start: {
-      angle:
-        Math.atan2(start.direction[1], start.direction[0]) - Math.atan2(startTangent[1], startTangent[0]) - Math.PI,
+      angle: Math.atan2(start.direction[1], start.direction[0]) - startPlacement.angle,
       scale: start.scale,
     },
     end: {
-      angle: Math.atan2(end.direction[1], end.direction[0]) - Math.atan2(endTangent[1], endTangent[0]),
+      angle: Math.atan2(end.direction[1], end.direction[0]) - endPlacement.angle,
       scale: end.scale,
     },
   };

@@ -39,23 +39,23 @@ export type StrokeCommandFragment = {
   logicalEnd: number;
   /** fragment 包含原 path 首个可绘制 command 的逻辑起点 */
   hasPathStart: boolean;
-  /** fragment 包含原 path 末个非 close 可绘制 command 的逻辑终点 */
+  /** fragment 包含原 path 末个非零长度 command 的逻辑终点 */
   hasPathEnd: boolean;
 };
 
-/** interruption split 的可选终端输出语义 */
-type SplitStrokePathOptions = {
-  /** 末端箭头需要单独以最后一个非 close drawable command 结束 fragment */
-  separateTerminalDrawable?: boolean;
+/** 已定位的断线标签及实际视觉边界 */
+export type StrokeInterruptionLabel = {
+  /** 标签在路径上的逻辑位置 */
+  sample: StrokeLabelSample;
+  /** 绘制位置在视觉空间的边界点 */
+  visualBoundsPoints: ReadonlyArray<IRPosition>;
+  /** 每侧额外留白 */
+  gap: number;
 };
 
 /** 从一个已物化标签的视觉 bbox 构造并合并可见 Stroke 断口 */
 export const createStrokeInterruptionIntervals = (
-  labels: ReadonlyArray<{
-    sample: StrokeLabelSample;
-    visualBoundsPoints: ReadonlyArray<IRPosition>;
-    gap: number;
-  }>,
+  labels: ReadonlyArray<StrokeInterruptionLabel>,
   strokeWidth: number,
   protectedRanges: ReadonlyArray<StrokeInterruptionProtectedRange> = [],
 ): Array<StrokeInterruptionInterval> => {
@@ -189,7 +189,6 @@ export const splitStrokePathAtInterruptions = (
   geometry: StrokePathGeometry,
   intervals: ReadonlyArray<StrokeInterruptionInterval>,
   round: (value: number) => number,
-  options: SplitStrokePathOptions = {},
 ): Array<StrokeCommandFragment> => {
   if (intervals.length === 0) return [];
 
@@ -202,24 +201,11 @@ export const splitStrokePathAtInterruptions = (
   }
 
   const fragments: Array<StrokeCommandFragment> = [];
-  const firstDrawableCommandIndex = geometry.occurrences.find(
-    occurrence => occurrence.command.kind !== 'close',
+  const firstDrawableCommandIndex = geometry.occurrences[0]?.commandIndex;
+  const lastSubPath = geometry.occurrences.at(-1)?.subPathIndex;
+  const lastDrawableCommandIndex = geometry.occurrences.findLast(
+    item => item.subPathIndex === lastSubPath && item.logicalEnd > item.logicalStart,
   )?.commandIndex;
-  let lastDrawableCommandIndex: number | undefined;
-
-  for (let index = geometry.occurrences.length - 1; index >= 0; index -= 1) {
-    if (geometry.occurrences[index].command.kind !== 'close') {
-      lastDrawableCommandIndex = geometry.occurrences[index].commandIndex;
-      break;
-    }
-  }
-
-  const hasClosingOccurrenceAfterTerminalDrawable = geometry.occurrences.some(
-    occurrence =>
-      occurrence.command.kind === 'close' &&
-      lastDrawableCommandIndex !== undefined &&
-      occurrence.commandIndex > lastDrawableCommandIndex,
-  );
   let current:
     | {
         subPathIndex: number;
@@ -317,14 +303,6 @@ export const splitStrokePathAtInterruptions = (
 
       if (occurrence.commandIndex === lastDrawableCommandIndex && toParameter >= 1 - DISTANCE_EPSILON) {
         fragment.hasPathEnd = true;
-      }
-
-      if (
-        options.separateTerminalDrawable === true &&
-        hasClosingOccurrenceAfterTerminalDrawable &&
-        occurrence.commandIndex === lastDrawableCommandIndex
-      ) {
-        finishCurrentFragment();
       }
     }
 

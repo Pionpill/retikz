@@ -1,6 +1,7 @@
 import type { CompileWarning, IRScene } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 
+import type { finalizeSceneCompilation } from '../../compile';
 import type {
   CompileElementExecutor,
   CompileOwnerKey,
@@ -39,7 +40,11 @@ export type WeaveElementExecution = {
   bindingsReady?: boolean;
   /** 只确认准备读取的 Composite 旧结果，输出读取在输出边界核对 */
   retained?: WeaveContribution;
+  /** 已重新发布名称、资源与作者产物的闭合根贡献 */
+  sharedOutput?: WeaveContribution;
   scope?: ScopeExecutionSteps;
+  /** 仅裁剪变化，子状态已在准备边界核验 */
+  retainedChildren?: boolean;
   /** 包络已就绪但尚未与最终输出一起提交的 Scope 结果 */
   scopeResult?: ReturnType<typeof executeWeaveScope>;
   /** 后代计算前的确定化与准备诊断 */
@@ -52,6 +57,10 @@ export type WeaveElementExecution = {
 
 /** 一个候选批次的执行能力与条目事实 */
 export type WeaveExecutionContext = {
+  /** 输出收尾时提交受影响贡献，无输出目标时不接线 */
+  capture?: Parameters<typeof finalizeSceneCompilation>[3];
+  /** 完整来源快照需要重放全部条目的来源 */
+  captureProvenance: boolean;
   /** 结构、名称或命名空间已变动，旧声明与输出地址不可复用 */
   indexesChanged: boolean;
   /** 本批作者输入 */

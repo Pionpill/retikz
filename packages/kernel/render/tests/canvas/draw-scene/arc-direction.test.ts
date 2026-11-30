@@ -8,6 +8,8 @@ describe('drawScene 弧扫描方向（缺省按 startAngle/endAngle 推断，与
   it('ellipseArc-sweep-ccw：endAngle < startAngle（如 0→-30 扇形）→ 逆时针短弧而非绕远', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [
         {
@@ -37,6 +39,8 @@ describe('drawScene 弧扫描方向（缺省按 startAngle/endAngle 推断，与
   it('ellipseArc-sweep-cw：endAngle > startAngle → 顺时针（anticlockwise=false）', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [
         {
@@ -58,6 +62,8 @@ describe('drawScene 弧扫描方向（缺省按 startAngle/endAngle 推断，与
   it('arc-sweep-ccw：arc 命令 endAngle < startAngle → 逆时针短弧', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [
         {

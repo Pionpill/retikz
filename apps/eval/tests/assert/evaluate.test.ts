@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { evaluateAssertions } from '../../src/assert/evaluate';
 
 const scene: Scene = {
+  resources: { paints: [], clips: [] },
+  animations: [],
   primitives: [
     { type: 'rect', x: 0, y: 0, width: 10, height: 10 },
     {

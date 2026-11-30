@@ -2,8 +2,9 @@ import type { AnyCompositeDefinition, IRScene } from '@retikz/core';
 import { RetikzError } from '@retikz/foundation';
 
 import type { CompileOptions } from '../compile';
-import { compileScene, createCompileRuntime, formatCompileWarning } from '../compile';
+import { compileScene, createCompileRuntime, createSceneBindingResolver, formatCompileWarning } from '../compile';
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../error';
+import type { SceneCommit } from '../scene';
 import type { WeaveBatch, WeavePreparedUpdate } from '../weave';
 import { WeaveManager } from '../weave';
 import {
@@ -14,6 +15,8 @@ import {
   ReconcilerUpdateStrategy,
 } from './constants';
 import type { ReconcilerPreparedCommit, ReconcilerResult, SceneReconcilerOptions } from './types';
+
+let nextOutputBaseline = 0;
 
 /** 同步协调编译与一个输出目标，不依赖 DOM 或 Runtime 注册图 */
 export class SceneReconciler<const TComposite extends AnyCompositeDefinition = AnyCompositeDefinition> {
@@ -34,7 +37,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
 
   constructor(
     private options: CompileOptions<TComposite> = {},
-    private readonly execution: SceneReconcilerOptions<TComposite> = {},
+    private readonly execution: SceneReconcilerOptions = {},
   ) {}
 
   /** 首次建立计算状态并发布完整结果 */
@@ -54,14 +57,28 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
       let compilation: ReconcilerResult<TComposite>['compilation'];
       let traceUnit: ReconcilerTraceUnit;
       let visited: number;
+      let message: SceneCommit | undefined;
+      const execution = this.execution.target ? { ...this.execution, captureProvenance: true } : this.execution;
       if (this.mode === ReconcilerMode.Full) {
-        compilation = compileScene<TComposite>(source, createCompileRuntime(source, options, this.execution));
+        compilation = compileScene<TComposite>(source, createCompileRuntime(source, options, execution));
+        if (this.execution.target) {
+          const { provenance, ...result } = compilation;
+          if (!provenance) throw this.contractError('Missing scene bindings for the output target');
+          message = {
+            kind: 'snapshot',
+            revision: this.nextRevision(),
+            scene: result.result.scene,
+            identities: provenance.occurrences.map(createSceneBindingResolver('snapshot-' + ++nextOutputBaseline)),
+          };
+          if (!this.execution.captureProvenance) compilation = result;
+        }
         traceUnit = ReconcilerTraceUnit.SceneCompile;
         visited = 1;
       } else {
         weave = new WeaveManager(source, options, this.execution);
-        const prepared = weave.mount();
+        const prepared = weave.mount(this.execution.target ? this.nextRevision() : undefined);
         compilation = prepared.compilation;
+        message = prepared.message;
         traceUnit = ReconcilerTraceUnit.ElementCompile;
         visited = prepared.visited;
       }
@@ -69,7 +86,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
         revision: this.nextRevision(),
         compilation,
       };
-      const published = this.publish(candidate, weave, undefined, options);
+      const published = this.publish(candidate, weave, undefined, options, message);
       this.options = options;
       this.reportTrace(phase, 'full', traceUnit, visited);
       return published;
@@ -90,11 +107,14 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
     this.assertIdle();
     if (expected !== this.current) throw this.contractError('The update belongs to a stale session result');
     if (this.weave === undefined) throw this.contractError('Non-incremental sessions do not support Weave batches');
-    if (batch.operations.length === 0 && this.execution.updateStrategy !== ReconcilerUpdateStrategy.Full)
-      return expected;
+    if (batch.patches.length === 0 && this.execution.updateStrategy !== ReconcilerUpdateStrategy.Full) return expected;
     this.status = ReconcilerStatus.Preparing;
     try {
-      const prepared = this.weave.prepareUpdate(batch, this.execution.updateStrategy === ReconcilerUpdateStrategy.Full);
+      const prepared = this.weave.prepareUpdate(
+        batch,
+        this.execution.updateStrategy === ReconcilerUpdateStrategy.Full,
+        this.execution.target ? this.nextRevision() : undefined,
+      );
       const published = this.publish(
         { revision: this.nextRevision(), compilation: prepared.compilation },
         this.weave,
@@ -187,10 +207,22 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
     weave: WeaveManager<TComposite> | undefined,
     prepared?: WeavePreparedUpdate<TComposite>,
     options = this.options,
+    output = prepared?.message,
   ): ReconcilerResult<TComposite> {
     let target: ReconcilerPreparedCommit | undefined;
     try {
-      target = this.execution.target?.prepare(candidate, this.current);
+      if (this.execution.target !== undefined) {
+        const previous = this.current;
+        if (!output && (!previous || previous.compilation !== candidate.compilation))
+          throw this.contractError('Missing scene output commit');
+        const message = output ?? {
+          kind: 'patch',
+          baseRevision: previous!.revision,
+          revision: candidate.revision,
+          patches: [],
+        };
+        target = this.execution.target.prepare(message);
+      }
       this.status = ReconcilerStatus.Committing;
       prepared?.commit();
       target?.commit();

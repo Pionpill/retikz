@@ -68,8 +68,8 @@ for (const count of [100, 1000, 10000])
             for (const [index, text] of texts.entries())
               expect(text.lines.map(line => line.text).join('')).toBe(`label-${index % labels}`);
             expect([
-              ...(result.compilation.result.scene.resources?.paints ?? []),
-              ...(result.compilation.result.scene.resources?.clips ?? []),
+              ...result.compilation.result.scene.resources.paints,
+              ...result.compilation.result.scene.resources.clips,
             ]).toEqual([]);
             expect(JSON.stringify(batches)).toBe(batchesBefore);
             expect(result.compilation.result.artifacts).toEqual([]);

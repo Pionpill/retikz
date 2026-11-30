@@ -59,7 +59,7 @@ const createCacheTiming = (
   const createBatch = (step: CacheStep): WeaveBatch => {
     if (step.update.id === undefined) throw new Error('Cache benchmarks require authored IDs');
     return {
-      operations: [
+      patches: [
         {
           kind: 'update',
           target: { kind: 'id', scopeId: reconciler!.getScopeId(step.parentPath ?? []), id: step.update.id },

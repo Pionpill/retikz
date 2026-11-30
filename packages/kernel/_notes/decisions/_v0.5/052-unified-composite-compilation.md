@@ -43,7 +43,7 @@ CompositeCompileResult 必须包含 children，可返回普通 IR 子项、绑�
 
 删除 expand 及对应上下文、返回值和分支类型；不保留旧名别名或双分支适配。统一的定义类型为 CompositeDefinition 与异构容器 AnyCompositeDefinition。
 
-移除 lowerIRToKernel 及独立展开选项。完整编译输出 Scene，不承诺从任意复合组件恢复可持久化 Kernel IR。convertIRToReactNode 仅接受递归不含 composite 的 IRKernelScene，去除 definitions 和展开选项；IRKernelChild 与 IRKernelScope 表达同一受限结构。它继续生成 Kernel React children，根级属性由调用方传给 Layout。包含复合组件的场景通过完整编译宿主接入。
+完整编译输出 Scene，不承诺从任意复合组件恢复可持久化 Kernel IR。React 宿主通过 `<Layout ir={ir} />` 接收已有 IR；包含复合组件的场景同样走完整编译路径，不需要先把 IR 转回 JSX。
 
 ## 行为、失败语义与兼容性
 

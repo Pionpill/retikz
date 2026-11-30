@@ -1,9 +1,9 @@
 import type { PropertyPath } from '@retikz/foundation';
+import { createSceneIdentity } from '@retikz/reconciler';
+import type { SceneIdentity } from '@retikz/reconciler';
 
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
 import type { HydrationController } from '../hydration';
-import type { SceneIdentity } from '../scene';
-import { assertUniqueSceneIdentities, sceneIdentityEquals } from '../scene';
 
 /** 判断动态值是否为普通对象 */
 const isPlainObject = (value: object): boolean => {
@@ -13,7 +13,7 @@ const isPlainObject = (value: object): boolean => {
 
 type SceneIdentityMapNode<TValue> = {
   children: Map<string, SceneIdentityMapNode<TValue>>;
-  entry?: Readonly<{ identity: SceneIdentity; value: TValue }>;
+  entry?: Readonly<{ value: TValue }>;
 };
 
 /**
@@ -38,26 +38,10 @@ export type SceneIdentityMap<TValue> = Readonly<{
 export const createSceneIdentityMap = <TValue>(
   entries: ReadonlyArray<readonly [SceneIdentity, TValue]>,
 ): SceneIdentityMap<TValue> => {
-  const roots = new Map<string, SceneIdentityMapNode<TValue>>();
-  const byOwner = new Map<string, Array<SceneIdentity>>();
-
-  for (const [identity] of entries) {
-    const identities = byOwner.get(identity.owner) ?? [];
-    identities.push(identity);
-    byOwner.set(identity.owner, identities);
-  }
-
-  for (const [owner, identities] of byOwner) assertUniqueSceneIdentities(owner, identities);
+  const root: SceneIdentityMapNode<TValue> = { children: new Map() };
 
   const locate = (identity: SceneIdentity, create: boolean): SceneIdentityMapNode<TValue> | undefined => {
-    const existingRoot = roots.get(identity.owner);
-    let current: SceneIdentityMapNode<TValue>;
-    if (existingRoot === undefined) {
-      if (!create) return undefined;
-      current = { children: new Map() };
-      roots.set(identity.owner, current);
-    } else current = existingRoot;
-
+    let current = root;
     for (const segment of identity.path) {
       let child: SceneIdentityMapNode<TValue> | undefined = current.children.get(segment);
       if (child === undefined) {
@@ -72,23 +56,20 @@ export const createSceneIdentityMap = <TValue>(
     return current;
   };
 
-  const get = (identity: SceneIdentity): TValue | undefined => {
-    const entry = locate(identity, false)?.entry;
-    return entry !== undefined && sceneIdentityEquals(entry.identity, identity) ? entry.value : undefined;
-  };
+  const get = (identity: SceneIdentity): TValue | undefined => locate(identity, false)?.entry?.value;
 
   const set = (identity: SceneIdentity, value: TValue): boolean => {
     const node = locate(identity, true);
     if (node === undefined || node.entry !== undefined) return false;
 
-    node.entry = Object.freeze({ identity, value });
+    node.entry = { value };
 
     return true;
   };
 
   const remove = (identity: SceneIdentity): boolean => {
     const node = locate(identity, false);
-    if (node?.entry === undefined || !sceneIdentityEquals(node.entry.identity, identity)) return false;
+    if (node?.entry === undefined) return false;
 
     delete node.entry;
 
@@ -97,7 +78,11 @@ export const createSceneIdentityMap = <TValue>(
 
   for (const [identity, value] of entries) {
     if (!set(identity, value))
-      throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'Runtime identity map received a duplicate identity');
+      throw new RetikzRenderError({
+        code: RetikzRenderErrorCode.SceneIdentityInvalid,
+        message: 'Duplicate runtime identity path',
+        cause: createSceneIdentity(identity.path),
+      });
   }
 
   return Object.freeze({ get, has: identity => get(identity) !== undefined, set, delete: remove });

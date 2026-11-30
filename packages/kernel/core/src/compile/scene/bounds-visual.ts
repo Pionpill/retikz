@@ -2,7 +2,7 @@ import type { BoundsRect } from '@retikz/math';
 import { boundsToRect, rectToBounds } from '@retikz/math';
 
 import type { ClipResource, GroupPrimitive, PathPrimitive, ScenePrimitive, SceneResources } from '../../contract';
-import { computeSceneTextBounds } from '../../contract';
+import { getPathArrowPlacement, computeSceneTextBounds } from '../../contract';
 import { createCompileInvariantError } from '../shared';
 import {
   canonicalizeBoundsRect,
@@ -11,7 +11,7 @@ import {
   projectBoundsRect,
   unionBoundsRects,
 } from './bounds';
-import { calculateEllipseBounds, calculatePathBounds, samplePathEndpoints } from './bounds-path';
+import { calculateEllipseBounds, calculatePathBounds } from './bounds-path';
 import { buildMarkerGroup } from './marker';
 
 /** canonical visual bounds 对 miter join 使用的保守上限 */
@@ -42,36 +42,39 @@ const calculateMarkerBounds = (
   )
     return undefined;
 
-  const samples = samplePathEndpoints(path.commands);
   const strokeWidth = path.strokeWidth ?? 1;
   const contextStroke = typeof path.stroke === 'string' ? path.stroke : 'currentColor';
   let bounds: BoundsRect | undefined;
-  if (path.arrowStart !== undefined && path.arrowStart.opacity !== 0 && samples.start !== undefined) {
-    bounds = unionBoundsRects(
-      bounds,
-      calculatePrimitiveBounds(
-        buildMarkerGroup(path.arrowStart, samples.start, {
-          strokeWidth,
-          round: value => value,
-          contextStroke,
-        }),
-        resolveClipBounds,
-      ),
-    );
+  if (path.arrowStart !== undefined && path.arrowStart.opacity !== 0) {
+    const placement = getPathArrowPlacement(path.commands, 'start');
+    if (placement)
+      bounds = unionBoundsRects(
+        bounds,
+        calculatePrimitiveBounds(
+          buildMarkerGroup(path.arrowStart, placement, {
+            strokeWidth,
+            round: value => value,
+            contextStroke,
+          }),
+          resolveClipBounds,
+        ),
+      );
   }
 
-  if (path.arrowEnd !== undefined && path.arrowEnd.opacity !== 0 && samples.end !== undefined) {
-    bounds = unionBoundsRects(
-      bounds,
-      calculatePrimitiveBounds(
-        buildMarkerGroup(path.arrowEnd, samples.end, {
-          strokeWidth,
-          round: value => value,
-          contextStroke,
-        }),
-        resolveClipBounds,
-      ),
-    );
+  if (path.arrowEnd !== undefined && path.arrowEnd.opacity !== 0) {
+    const placement = getPathArrowPlacement(path.commands, 'end');
+    if (placement)
+      bounds = unionBoundsRects(
+        bounds,
+        calculatePrimitiveBounds(
+          buildMarkerGroup(path.arrowEnd, placement, {
+            strokeWidth,
+            round: value => value,
+            contextStroke,
+          }),
+          resolveClipBounds,
+        ),
+      );
   }
 
   return bounds;
@@ -201,7 +204,7 @@ export const calculateBoundsOfPrimitives = (
   return finalizeVisualBounds(bounds);
 };
 
-/** 查询分组裁剪资源并保持路径的保守包络语义 */
+/** 查询分组裁剪资源的几何边界；空裁剪路径不保留任何内容 */
 const resolveGroupClipBounds = (
   clipRef: string,
   resources: ReadonlyMap<string, ClipResource>,
@@ -210,7 +213,7 @@ const resolveGroupClipBounds = (
   if (resource === undefined) {
     throw createCompileInvariantError(`Cannot resolve clip resource '${clipRef}' for canonical visual bounds`);
   }
-  return calculatePathBounds(resource.path.commands);
+  return calculatePathBounds(resource.path.commands) ?? { x: 0, y: 0, width: 0, height: 0 };
 };
 
 /** 验证可见边界及派生边沿，统一冻结与负零规范化 */

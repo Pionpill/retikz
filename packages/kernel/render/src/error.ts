@@ -5,10 +5,8 @@ import { RetikzError } from '@retikz/foundation';
 export const RetikzRenderErrorCode = {
   /** 未被更精确分类覆盖的 Render 错误 */
   Default: 'RENDER_ERROR',
-
   /** WAAPI binding 初始化失败 */
   AnimationWaapiBindingSetupFailed: 'RENDER_ANIMATION_WAAPI_BINDING_SETUP_FAILED',
-
   /** Canvas 渲染失败 */
   Canvas: 'RENDER_CANVAS_ERROR',
   /** Canvas 节点渲染失败 */
@@ -19,10 +17,8 @@ export const RetikzRenderErrorCode = {
   CanvasAnimationSetupFailed: 'RENDER_CANVAS_ANIMATION_SETUP_FAILED',
   /** Canvas animation commit 恢复失败 */
   CanvasAnimationCommitRecoveryFailed: 'RENDER_CANVAS_ANIMATION_COMMIT_RECOVERY_FAILED',
-
   /** Hydration controller 初始化失败 */
   HydrationControllerSetupFailed: 'RENDER_HYDRATION_CONTROLLER_SETUP_FAILED',
-
   /** Render runtime 失败 */
   Runtime: 'RENDER_RUNTIME_ERROR',
   /** Scene Patch 无效 */

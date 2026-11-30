@@ -150,7 +150,7 @@ describe('协调器编译跟踪', () => {
     const session = new SceneReconciler({}, { mode: ReconcilerMode.Incremental, trace });
     const mounted = session.mount(input);
     const traced = mounted.compilation.result;
-    expect(session.update({ operations: [] })).toBe(mounted);
+    expect(session.update({ patches: [] })).toBe(mounted);
     const plain = compileTestResult(input);
 
     expect(traced).toEqual(plain);

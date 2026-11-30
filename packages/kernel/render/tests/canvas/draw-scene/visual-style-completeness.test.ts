@@ -38,10 +38,10 @@ it('箭头绘制资源渲染为范围 SVG 引用和 Canvas 渐变', () => {
     ],
   });
   const scene = compileTestResult(source).scene;
-  const resource = scene.resources?.paints[0];
+  const resource = scene.resources.paints[0];
   expect(resource).toBeDefined();
   const svg = renderToSvgString(scene, { idPrefix: 'style-test' });
-  expect(svg).toContain(`fill="url(#retikz-paint-style-test-${resource?.id})"`);
+  expect(svg).toContain(`fill="url(#retikz-paint-style-test-${resource.id})"`);
   expect(svg).toContain('stroke-linecap="round"');
   expect(svg).toContain('stroke-linejoin="bevel"');
   const context = createSpyCanvasContext();
@@ -55,6 +55,8 @@ it('箭头绘制资源渲染为范围 SVG 引用和 Canvas 渐变', () => {
 
 it('矩形和椭圆保留破折号大写并跨渲染器连接', () => {
   const scene: Scene = {
+    resources: { paints: [], clips: [] },
+    animations: [],
     layout: { x: 0, y: 0, width: 100, height: 100 },
     primitives: [
       {

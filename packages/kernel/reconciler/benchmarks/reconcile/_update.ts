@@ -43,12 +43,8 @@ export const createUpdateBenchmark = (
     changedElements: workload.changedElements,
     primitivesA: inspectBenchmarkScene(expected[0].result).leaves.length,
     primitivesB: inspectBenchmarkScene(expected[1].result).leaves.length,
-    resourcesA:
-      (expected[0].result.scene.resources?.paints.length ?? 0) +
-      (expected[0].result.scene.resources?.clips.length ?? 0),
-    resourcesB:
-      (expected[1].result.scene.resources?.paints.length ?? 0) +
-      (expected[1].result.scene.resources?.clips.length ?? 0),
+    resourcesA: expected[0].result.scene.resources.paints.length + expected[0].result.scene.resources.clips.length,
+    resourcesB: expected[1].result.scene.resources.paints.length + expected[1].result.scene.resources.clips.length,
     compiledForward: 0,
     compiledBackward: 0,
   };
@@ -63,8 +59,8 @@ export const createUpdateBenchmark = (
   try {
     probe.mount(workload.states[0]);
     const batches = workload.batches(probe.getScopeId(), path => probe.getScopeId(path));
-    observations.operationsForward = batches[0].operations.length;
-    observations.operationsBackward = batches[1].operations.length;
+    observations.patchesForward = batches[0].patches.length;
+    observations.patchesBackward = batches[1].patches.length;
     verifyOutput(probe.update(batches[0]), 1, probe.diagnostics());
     observations.compiledForward = compiled;
     compiled = 0;

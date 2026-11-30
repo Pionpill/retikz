@@ -57,7 +57,7 @@ This example uses the explicit incremental mode to compile the drawing and then 
 
 ```ts
 import type { IRScene } from '@retikz/core';
-import { ReconcilerMode, SceneReconciler, WeaveOperationKind } from '@retikz/reconciler';
+import { ReconcilerMode, SceneReconciler, WeaveElementPatchKind } from '@retikz/reconciler';
 
 const ir: IRScene = {
   type: 'scene',
@@ -79,9 +79,9 @@ const session = new SceneReconciler({}, { mode: ReconcilerMode.Incremental });
 try {
   const first = session.mount(ir);
   const next = session.update({
-    operations: [
+    patches: [
       {
-        kind: WeaveOperationKind.Update,
+        kind: WeaveElementPatchKind.Update,
         target: { kind: 'id', scopeId: session.getScopeId(), id: 'B' },
         input: { type: 'node', id: 'B', position: [180, 60], text: 'B' },
       },

@@ -64,6 +64,8 @@ SVG 图元渲染时会带上元素 `id`（写成 `data-retikz-id` 属性），�
   description="@retikz/render/svg 暴露 renderer 无关的描述层：buildSvgDocument / buildSvgFragment 产 SvgNode 描述树，renderToSvgString 序列化成字符串。把 SVG 描述接进其它框架、或自己控制序列化时用这层；普通用法用上面三个入口即可。"
 />
 
+要统计一次完整绘制处理的图元数，在 `buildSvgDocument` 的选项中传入 `trace: record => …`。回调接收 Foundation 的 `PerformanceTraceRecord`；其中 `owner` 为 `kernel/render/svg`，`visited` 包含分组及其子图元。
+
 ## SVG 还是 Canvas
 
 |              | SVG            | Canvas                   |

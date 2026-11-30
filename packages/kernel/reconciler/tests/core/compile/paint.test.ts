@@ -104,15 +104,15 @@ describe('node IRPaint fill → 资源表 + resourceRef', () => {
 
     expect(rect.fill).toEqual({
       kind: 'resourceRef',
-      id: (scene.resources?.paints ?? [])[0].id,
+      id: scene.resources.paints[0].id,
     });
     expect(scene.resources).toEqual({
-      paints: [{ kind: 'paint', id: (scene.resources?.paints ?? [])[0].id, spec: grad }],
+      paints: [{ kind: 'paint', id: scene.resources.paints[0].id, spec: grad }],
       clips: [],
     });
   });
 
-  it('纯色 string → primitive.fill 原样、resources 省略', () => {
+  it('纯色 string → primitive.fill 原样、资源表为空', () => {
     const ir: IRScene = {
       version: 1,
       type: 'scene',
@@ -129,7 +129,7 @@ describe('node IRPaint fill → 资源表 + resourceRef', () => {
     const scene = compileTestResult(ir).scene;
 
     expect(rectsOf(scene.primitives)[0].fill).toBe('lightblue');
-    expect(scene.resources).toBeUndefined();
+    expect(scene.resources).toEqual({ paints: [], clips: [] });
   });
 });
 
@@ -160,13 +160,13 @@ describe('去重 + 稳定 id', () => {
 
     expect(rects[0].fill).toEqual({
       kind: 'resourceRef',
-      id: (scene.resources?.paints ?? [])[0].id,
+      id: scene.resources.paints[0].id,
     });
     expect(rects[1].fill).toEqual({
       kind: 'resourceRef',
-      id: (scene.resources?.paints ?? [])[0].id,
+      id: scene.resources.paints[0].id,
     });
-    expect([...(scene.resources?.paints ?? []), ...(scene.resources?.clips ?? [])]).toHaveLength(1);
+    expect([...scene.resources.paints, ...scene.resources.clips]).toHaveLength(1);
   });
 
   it('不同 gradient → 多条、不同 id', () => {
@@ -193,10 +193,10 @@ describe('去重 + 稳定 id', () => {
     };
     const scene = compileTestResult(ir).scene;
 
-    expect([...(scene.resources?.paints ?? []), ...(scene.resources?.clips ?? [])]).toHaveLength(2);
-    expect([...(scene.resources?.paints ?? []), ...(scene.resources?.clips ?? [])].map(r => r.id)).toEqual([
-      (scene.resources?.paints ?? [])[0].id,
-      (scene.resources?.paints ?? [])[1].id,
+    expect([...scene.resources.paints, ...scene.resources.clips]).toHaveLength(2);
+    expect([...scene.resources.paints, ...scene.resources.clips].map(r => r.id)).toEqual([
+      scene.resources.paints[0].id,
+      scene.resources.paints[1].id,
     ]);
   });
 
@@ -242,9 +242,9 @@ describe('IRPaint 填充路径', () => {
 
     expect(path?.type === 'path' && path.fill).toEqual({
       kind: 'resourceRef',
-      id: (scene.resources?.paints ?? [])[0].id,
+      id: scene.resources.paints[0].id,
     });
-    expect([...(scene.resources?.paints ?? []), ...(scene.resources?.clips ?? [])]).toHaveLength(1);
+    expect([...scene.resources.paints, ...scene.resources.clips]).toHaveLength(1);
   });
 });
 
@@ -269,14 +269,14 @@ describe('交互：scope 级联 + 纯色/渐变共存', () => {
 
     expect(rects[0].fill).toEqual({
       kind: 'resourceRef',
-      id: (scene.resources?.paints ?? [])[0].id,
+      id: scene.resources.paints[0].id,
     });
     expect(rects[1].fill).toEqual({
       kind: 'resourceRef',
-      id: (scene.resources?.paints ?? [])[0].id,
+      id: scene.resources.paints[0].id,
     });
     expect(scene.resources).toEqual({
-      paints: [{ kind: 'paint', id: (scene.resources?.paints ?? [])[0].id, spec: grad }],
+      paints: [{ kind: 'paint', id: scene.resources.paints[0].id, spec: grad }],
       clips: [],
     });
   });
@@ -308,10 +308,10 @@ describe('交互：scope 级联 + 纯色/渐变共存', () => {
     expect(rects[0].fill).toBe('lightblue');
     expect(rects[1].fill).toEqual({
       kind: 'resourceRef',
-      id: (scene.resources?.paints ?? [])[0].id,
+      id: scene.resources.paints[0].id,
     });
     expect(scene.resources).toEqual({
-      paints: [{ kind: 'paint', id: (scene.resources?.paints ?? [])[0].id, spec: grad }],
+      paints: [{ kind: 'paint', id: scene.resources.paints[0].id, spec: grad }],
       clips: [],
     });
   });
@@ -337,10 +337,10 @@ describe('stroke IRPaint → 资源表 + resourceRef', () => {
 
     expect(pathsOf(scene.primitives)[0].stroke).toEqual({
       kind: 'resourceRef',
-      id: (scene.resources?.paints ?? [])[0].id,
+      id: scene.resources.paints[0].id,
     });
     expect(scene.resources).toEqual({
-      paints: [{ kind: 'paint', id: (scene.resources?.paints ?? [])[0].id, spec: grad }],
+      paints: [{ kind: 'paint', id: scene.resources.paints[0].id, spec: grad }],
       clips: [],
     });
   });
@@ -364,10 +364,10 @@ describe('stroke IRPaint → 资源表 + resourceRef', () => {
 
     expect(rectsOf(scene.primitives)[0].stroke).toEqual({
       kind: 'resourceRef',
-      id: (scene.resources?.paints ?? [])[0].id,
+      id: scene.resources.paints[0].id,
     });
     expect(scene.resources).toEqual({
-      paints: [{ kind: 'paint', id: (scene.resources?.paints ?? [])[0].id, spec: radial }],
+      paints: [{ kind: 'paint', id: scene.resources.paints[0].id, spec: radial }],
       clips: [],
     });
   });
@@ -397,13 +397,13 @@ describe('stroke IRPaint → 资源表 + resourceRef', () => {
 
     expect(rectsOf(scene.primitives)[0].stroke).toEqual({
       kind: 'resourceRef',
-      id: (scene.resources?.paints ?? [])[0].id,
+      id: scene.resources.paints[0].id,
     });
     expect(pathsOf(scene.primitives)[0].stroke).toEqual({
       kind: 'resourceRef',
-      id: (scene.resources?.paints ?? [])[0].id,
+      id: scene.resources.paints[0].id,
     });
-    expect([...(scene.resources?.paints ?? []), ...(scene.resources?.clips ?? [])]).toHaveLength(1);
+    expect([...scene.resources.paints, ...scene.resources.clips]).toHaveLength(1);
   });
 
   it('fill 与 stroke 使用同一 IRPaint → 资源去重', () => {
@@ -428,13 +428,13 @@ describe('stroke IRPaint → 资源表 + resourceRef', () => {
 
     expect(path.fill).toEqual({
       kind: 'resourceRef',
-      id: (scene.resources?.paints ?? [])[0].id,
+      id: scene.resources.paints[0].id,
     });
     expect(path.stroke).toEqual({
       kind: 'resourceRef',
-      id: (scene.resources?.paints ?? [])[0].id,
+      id: scene.resources.paints[0].id,
     });
-    expect([...(scene.resources?.paints ?? []), ...(scene.resources?.clips ?? [])]).toHaveLength(1);
+    expect([...scene.resources.paints, ...scene.resources.clips]).toHaveLength(1);
   });
 
   it('纯色 stroke 保持原样、不进入 resources', () => {
@@ -455,7 +455,7 @@ describe('stroke IRPaint → 资源表 + resourceRef', () => {
     const scene = compileTestResult(ir).scene;
 
     expect(pathsOf(scene.primitives)[0].stroke).toBe('#333');
-    expect(scene.resources).toBeUndefined();
+    expect(scene.resources).toEqual({ paints: [], clips: [] });
   });
 
   it('stroke undefined 不生成 paint resource', () => {
@@ -475,7 +475,7 @@ describe('stroke IRPaint → 资源表 + resourceRef', () => {
     const scene = compileTestResult(ir).scene;
 
     expect(pathsOf(scene.primitives)[0].stroke).toBe('currentColor');
-    expect(scene.resources).toBeUndefined();
+    expect(scene.resources).toEqual({ paints: [], clips: [] });
   });
 
   it('arrow × gradient stroke：未覆盖箭头颜色时复用路径绘制资源', () => {
@@ -500,11 +500,11 @@ describe('stroke IRPaint → 资源表 + resourceRef', () => {
 
     expect(path.stroke).toEqual({
       kind: 'resourceRef',
-      id: (scene.resources?.paints ?? [])[0].id,
+      id: scene.resources.paints[0].id,
     });
     expect(path.arrowEnd?.marker[0]).toMatchObject({ fill: { kind: 'contextStroke' } });
     expect(scene.resources).toEqual({
-      paints: [{ kind: 'paint', id: (scene.resources?.paints ?? [])[0].id, spec: grad }],
+      paints: [{ kind: 'paint', id: scene.resources.paints[0].id, spec: grad }],
       clips: [],
     });
   });
@@ -530,8 +530,20 @@ describe('stroke IRPaint → 资源表 + resourceRef', () => {
 
     expect(path.stroke).toEqual({
       kind: 'resourceRef',
-      id: (scene.resources?.paints ?? [])[0].id,
+      id: scene.resources.paints[0].id,
     });
     expect(path.arrowEnd?.marker[0]).toMatchObject({ fill: '#111' });
   });
+});
+
+it('按 id 取实际绘制资源，子集保持首次登记顺序，缺失 id 不进入结果', () => {
+  const registry = createPaintRegistry(n => n);
+  for (const angle of [0, 45, 90]) registry.register({ kind: 'paint', spec: { ...grad, angle } });
+  const [first, second, third] = registry.getResources();
+  registry.importResource(first);
+  const subset = registry.getResources(new Set([third.id, 'missing', first.id]));
+  expect(subset).toEqual([first, third]);
+  expect(subset[0]).toBe(first);
+  expect(registry.getResources(new Set([second.id]))[0]).toBe(second);
+  expect(registry.getResources(new Set())).toEqual([]);
 });

@@ -297,7 +297,7 @@ describe('三层布局提案关闭', () => {
       paints: [
         {
           kind: 'paint',
-          id: (run.result.scene.resources?.paints ?? [])[0].id,
+          id: run.result.scene.resources.paints[0].id,
           spec: selectedPaint,
         },
       ],

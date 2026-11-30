@@ -174,7 +174,7 @@ describe('布局感知复合运行时包装树', () => {
       type: 'group',
       id: 'cell',
       meta: { role: 'cell' },
-      clipRef: (result.scene.resources?.clips ?? [])[0].id,
+      clipRef: result.scene.resources.clips[0].id,
     });
     expect(outer).not.toHaveProperty('transforms');
 
@@ -193,7 +193,7 @@ describe('布局感知复合运行时包装树', () => {
       clips: [
         {
           kind: 'clip',
-          id: (result.scene.resources?.clips ?? [])[0].id,
+          id: result.scene.resources.clips[0].id,
           path: {
             commands: [
               { kind: 'move', to: [0, 0] },
@@ -613,9 +613,7 @@ describe('布局感知复合运行时包装树', () => {
 
     expect(committed.scene.primitives).toHaveLength(2);
     expect(
-      [...(committed.scene.resources?.paints ?? []), ...(committed.scene.resources?.clips ?? [])].map(
-        resource => resource.kind,
-      ),
+      [...committed.scene.resources.paints, ...committed.scene.resources.clips].map(resource => resource.kind),
     ).toEqual(['paint', 'clip']);
     expect(warnings.map(warning => warning.code)).toContain(BuiltinCompileWarningCode.DuplicateNodeId);
     expect(clipLowerCalls).toBe(2);
@@ -785,7 +783,7 @@ describe('布局感知复合运行时包装树', () => {
     const result = compileTestResult(scene([{ namespace: 'test', type: 'resourceWrapper' }]), {
       composites: [definition],
     });
-    const resources = result.scene.resources ?? { paints: [], clips: [] };
+    const resources = result.scene.resources;
     const ids = [...resources.paints.map(resource => resource.id), ...resources.clips.map(resource => resource.id)];
 
     expect(new Set(ids).size).toBe(ids.length);
@@ -1020,7 +1018,7 @@ describe('布局感知复合运行时包装树', () => {
 
     expect(outer).toMatchObject({
       type: 'group',
-      clipRef: (result.scene.resources?.clips ?? [])[0].id,
+      clipRef: result.scene.resources.clips[0].id,
     });
     expect(outer).not.toHaveProperty('transforms');
 
@@ -1119,7 +1117,7 @@ describe('布局感知复合运行时包装树', () => {
         type: 'group',
         id: 'cell-0-0',
         meta: { row: 0, column: 0 },
-        clipRef: (result.scene.resources?.clips ?? [])[0].id,
+        clipRef: result.scene.resources.clips[0].id,
       }),
     );
     expect(JSON.stringify(root.children).match(/content/g)).toHaveLength(1);

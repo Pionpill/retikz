@@ -41,6 +41,14 @@ describe('内置形状的外接尺寸', () => {
     });
   });
 
+  it('旋转正五边形分别按边法线和顶点确定窄内框的两轴极值', () => {
+    const angle = Math.PI / 10;
+    const radius = (20 * Math.cos(angle) + Math.sin(angle)) / Math.cos(Math.PI / 5);
+    const box = BUILTIN_SHAPES.get('polygon')!.computeCircumscribedGeometry(20, 1, { sides: 5, rotate: 18 });
+    expect(box.halfWidth).toBeCloseTo(radius * Math.cos(angle), 10);
+    expect(box.halfHeight).toBeCloseTo(radius, 10);
+  });
+
   it('diamond (= polygon 4/0) 外接 AABB：顶点在坐标轴上，AABB 半轴相等', () => {
     // polygon{4,0} 是视觉菱形：外接圆 R = (hw + hh)，顶点在东西南北方向。
     const r = BUILTIN_SHAPES.get('polygon')!.computeCircumscribedGeometry(10, 6, DIAMOND_PARAMS);

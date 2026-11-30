@@ -1,6 +1,6 @@
 import type { IRScene, IRNode } from '@retikz/core';
 import type { WeaveBatch } from '@retikz/reconciler';
-import { builtinRendererFactory, createRenderTarget } from '@retikz/render/runtime';
+import { createBuiltinRenderer, createRenderTarget } from '@retikz/render/runtime';
 import type { RenderMode } from '@retikz/render/runtime';
 import { SceneRuntime } from '@retikz/vanilla';
 import { expect } from 'vitest';
@@ -27,7 +27,7 @@ const attach = (ir: IRScene, backend: RenderMode) => {
     createTarget: () =>
       createRenderTarget({
         ...renderer,
-        rendererFactory: builtinRendererFactory,
+        rendererFactory: createBuiltinRenderer,
         configuration: () => ({ animation: { enabled: false } }),
       }).target,
   });
@@ -78,8 +78,8 @@ for (const count of [100, 1000])
         const { runtime } = host;
         expect(samePicture(picture(host.root), expected)).toBe(false);
         const target = { kind: 'id' as const, id: original.id!, scopeId: runtime.getScopeId([], runtime.current) };
-        const forward: WeaveBatch = { operations: [{ kind: 'update', target, input: moved }] };
-        const reverse: WeaveBatch = { operations: [{ kind: 'update', target, input: original }] };
+        const forward: WeaveBatch = { patches: [{ kind: 'update', target, input: moved }] };
+        const reverse: WeaveBatch = { patches: [{ kind: 'update', target, input: original }] };
         let changed = false;
         return {
           beforeEach: () => {

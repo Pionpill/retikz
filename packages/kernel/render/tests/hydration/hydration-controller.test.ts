@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { isRetikzError } from '@retikz/foundation';
+import { createSceneIdentity } from '@retikz/reconciler';
 import { describe, expect, it, vi } from 'vitest';
 
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../src/error';
 import type { HydrationHandlers, HydrationTarget } from '../../src/hydration';
 import type { HydrationController } from '../../src/hydration';
 import { createHydrationController, locateSvg } from '../../src/hydration';
-import { createSceneIdentity } from '../../src/scene';
 
 /*
  * 水合 renderer 无关控制器：根级委托 + enter/leave 合成 + dispose
@@ -111,9 +111,9 @@ describe('Hydration 控制器', () => {
 
   it('同一 semantic owner 的多个 occurrence 之间移动不重复触发 enter/leave', () => {
     const root = document.createElement('div');
-    const owner = createSceneIdentity('hydration-owner', ['owner']);
+    const owner = createSceneIdentity(['owner']);
     const targets: ReadonlyArray<HydrationTarget> = ['shape', 'label'].map(segment => ({
-      identity: createSceneIdentity('hydration-owner', ['owner', segment]),
+      identity: createSceneIdentity(['owner', segment]),
       semanticOwner: owner,
       publicId: 'owner',
     }));

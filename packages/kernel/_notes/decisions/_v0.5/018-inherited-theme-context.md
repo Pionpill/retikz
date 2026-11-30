@@ -105,7 +105,7 @@ Opaque replay child 已在 `layoutChild()` probe 时物化，runtime Scope 不�
 
 React `<Layout theme>` 写入根 `IRScene.theme`，`<Scope theme>` 写入 `IRScope.theme`。Vanilla Figure / Scope 表达同一 IR。`Layout` 同时接收持久化 `ir` 与显式 `theme` 时，宿主 prop 按字段覆盖根 IR Theme；未覆盖字段保留持久化值，输入对象本身不被修改。
 
-`convertIRToReactNode()` 继续是只把 Scene children 还原成 Kernel JSX 的 children-only bridge，不承诺携带 `IRScene` 的 `theme`、`viewBox` 或根 animation 等字段，也不得静默伪装成完整 Scene 往返。需要保留根 Theme 时，调用方应优先直接使用 `<Layout ir={ir}>`；确需反向生成 children 时，必须把同一 `ir.theme` 显式传给外层 `<Layout theme={ir.theme}>`。Scope Theme 仍随 `<Scope theme>` 正常往返。该限制属于公开入口契约，不在实现阶段改成隐式合成根 Scope 或新的返回容器。
+React 通过 `<Layout ir={ir} />` 接收完整 Scene IR，保留根级 `theme`、`viewBox` 和动画。使用 JSX 编写时，根主题由 Layout 声明，局部主题由 Scope 声明，不用隐式根 Scope 模拟 Scene 主题。
 
 ## 行为、失败语义与兼容性
 
@@ -119,7 +119,7 @@ React `<Layout theme>` 写入根 `IRScene.theme`，`<Scope theme>` 写入 `IRSco
 - 重置语义：不新增 `resetTheme`。需要回到基线时显式写入完整 `neutral + light`
 - Core 兼容性：Scene / Scope 的可选字段和 Composite callback 的只读上下文是可忽略的新增能力，IR major version 保持不变
 - 领域兼容性：Chart、Table 等后续迁移会在各自版本 ADR 中移除重复的 Style / ThemeMode 常量与 spec 字段；`0.x` 不保留别名或双读桥接。本 ADR 不修改任何领域公开 schema，也不选择首个迁移领域
-- React / Vanilla 等价性：两套 authoring 都生成同一 Theme IR；standalone 入口可把 Theme 作为 Layout 宿主属性，嵌入现有 Layout 时通过外层 Layout / Scope 选择局部 Theme。React 的 children-only `convertIRToReactNode()` 不代表 Scene 根字段，根 Theme 由 `<Layout ir>` 保留，或由调用方同时传入 `<Layout theme={ir.theme}>`
+- React / Vanilla 等价性：两套 authoring 都生成同一 Theme IR；standalone 入口可把 Theme 作为 Layout 宿主属性，嵌入现有 Layout 时通过外层 Layout / Scope 选择局部 Theme
 
 ## 功能与包边界
 
