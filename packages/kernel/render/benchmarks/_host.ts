@@ -1,7 +1,7 @@
 import { resolveSceneTopology } from '@retikz/reconciler';
 import type { ReconcilerResult } from '@retikz/reconciler';
 import { renderToCanvas } from '@retikz/render/canvas';
-import { createRenderTarget, builtinRendererFactory } from '@retikz/render/runtime';
+import { createRenderTarget, createBuiltinRenderer } from '@retikz/render/runtime';
 import type { RenderTarget, RenderMode } from '@retikz/render/runtime';
 import { expect } from 'vitest';
 
@@ -21,7 +21,7 @@ const targetFor = (host: ReturnType<typeof createHost>) =>
           host,
           immutableOptions: { backend: 'canvas', idPrefix: 'bench', devicePixelRatio: 1 },
         } as const)),
-    rendererFactory: builtinRendererFactory,
+    rendererFactory: createBuiltinRenderer,
     configuration: () => ({ animation: { snapshotAt: 100 }, canvas: { width: 900, height: 450 } }),
   });
 const submit = (target: RenderTarget, frame: ReconcilerResult, previous?: ReconcilerResult) => {

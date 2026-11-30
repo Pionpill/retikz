@@ -1,6 +1,6 @@
 import type { IRScene, IRNode } from '@retikz/core';
 import type { WeaveBatch } from '@retikz/reconciler';
-import { builtinRendererFactory, createRenderTarget } from '@retikz/render/runtime';
+import { createBuiltinRenderer, createRenderTarget } from '@retikz/render/runtime';
 import type { RenderMode } from '@retikz/render/runtime';
 import { SceneRuntime } from '@retikz/vanilla';
 import { expect } from 'vitest';
@@ -27,7 +27,7 @@ const attach = (ir: IRScene, backend: RenderMode) => {
     createTarget: () =>
       createRenderTarget({
         ...renderer,
-        rendererFactory: builtinRendererFactory,
+        rendererFactory: createBuiltinRenderer,
         configuration: () => ({ animation: { enabled: false } }),
       }).target,
   });

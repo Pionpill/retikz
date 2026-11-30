@@ -5,7 +5,7 @@ import { ReconcilerMode, SceneReconciler, SCENE_ROOT_IDENTITY, createSceneIdenti
 import { expect, it } from 'vitest';
 import { literal, string } from 'zod';
 
-import { builtinRendererFactory, createRenderTarget } from '../../src/runtime';
+import { createBuiltinRenderer, createRenderTarget } from '../../src/runtime';
 import { getRendererExecutor } from '../../src/runtime/renderer';
 import { RenderSceneFrame } from '../../src/runtime/scene-frame';
 
@@ -70,7 +70,7 @@ it('分页组件局部替换、重排和失败后的重试保持完整编译画�
 
 it('SVG 在同批引用新宿主，逆序撤销移动和删除时使用删除当刻的后继', () => {
   const host = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  const renderer = builtinRendererFactory({
+  const renderer = createBuiltinRenderer({
     backend: 'svg',
     host,
     immutableOptions: { backend: 'svg', idPrefix: 'order' },
@@ -131,7 +131,7 @@ it('根镜头下前插图元并仅更改采样时刻时，图元仍在当前镜�
     backend: 'svg',
     host,
     immutableOptions: { backend: 'svg', idPrefix: 'cam' },
-    rendererFactory: builtinRendererFactory,
+    rendererFactory: createBuiltinRenderer,
     configuration: () => ({ animation: { enabled: false, snapshotAt } }),
   });
   const session = new SceneReconciler({}, { mode: ReconcilerMode.Incremental, target: target.target });
@@ -177,7 +177,7 @@ it('移动节点会同步更新依赖连线，保留无关 SVG 宿主', () => {
     backend: 'svg',
     host,
     immutableOptions: { backend: 'svg', idPrefix: 'local' },
-    rendererFactory: builtinRendererFactory,
+    rendererFactory: createBuiltinRenderer,
     configuration: () => ({}),
   });
   const session = new SceneReconciler({}, { mode: ReconcilerMode.Incremental, target: target.target });

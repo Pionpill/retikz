@@ -3,8 +3,8 @@ import type { ReconcilerPreparedCommit, SceneCommit } from '@retikz/reconciler';
 
 import type { AnimationControls } from '../animation';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
-import type { SceneRuntimeSnapshot } from '../scene';
 import type { InputRenderRuntimeConfig } from './config';
+import type { SceneRuntimeSnapshot } from './scene-frame';
 import { RenderSceneFrame } from './scene-frame';
 
 /** renderer 增量能力等级 */

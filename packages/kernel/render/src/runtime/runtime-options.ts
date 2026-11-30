@@ -1,11 +1,10 @@
 import type { IRAnimationTrack, ScenePrimitive } from '@retikz/core';
 import { visitSceneContent } from '@retikz/core';
 import type { ValueOf } from '@retikz/foundation';
-import type { SceneCommit } from '@retikz/reconciler';
+import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 
-import type { SceneRuntimeSnapshot, SceneIdentity } from '../scene';
 import { readOccurrenceAnimationIndex } from '../shared';
-import type { RenderSceneFrame } from './scene-frame';
+import type { RenderSceneFrame, SceneRuntimeSnapshot } from './scene-frame';
 import { usesPaintContent } from './scene-frame';
 import { runtimeStructuralEquals } from './shared';
 
