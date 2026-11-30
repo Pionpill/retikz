@@ -7,6 +7,8 @@ import { createSpyCanvasContext } from '../canvas/draw-scene/helpers';
 import { compileTestResult } from '../helpers/compilation';
 
 const scene: Scene = {
+  resources: { paints: [], clips: [] },
+  animations: [],
   layout: { x: 0, y: 0, width: 20, height: 20 },
   primitives: [
     {

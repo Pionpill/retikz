@@ -7,3 +7,5 @@ export type * from './path';
 export type * from './rect';
 export type * from './scene';
 export * from './text';
+export * from './arrow-placement';
+export { commandArcStart, commandArcSweep, commandEndpoint, commandArcPointAt } from './path-command';

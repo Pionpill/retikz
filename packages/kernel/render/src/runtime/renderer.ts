@@ -1,10 +1,11 @@
 import type { ValueOf } from '@retikz/foundation';
-import type { ReconcilerPreparedCommit } from '@retikz/reconciler';
+import type { ReconcilerPreparedCommit, SceneCommit } from '@retikz/reconciler';
 
 import type { AnimationControls } from '../animation';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
-import type { ScenePatch, SceneRuntimeSnapshot } from '../scene';
-import type { RenderRuntimeConfig } from './config';
+import type { InputRenderRuntimeConfig } from './config';
+import type { SceneRuntimeSnapshot } from './scene-frame';
+import { RenderSceneFrame } from './scene-frame';
 
 /** renderer 增量能力等级 */
 export const RendererCapability = {
@@ -40,9 +41,17 @@ export type CanvasRendererImmutableOptions = Readonly<{
 /** renderer 的 session-lifetime immutable options */
 export type RendererImmutableOptions = SvgRendererImmutableOptions | CanvasRendererImmutableOptions;
 
-/** 与一次 committed renderer state 对应的 immutable public read */
+/** 后端提交回执；完整帧由 Render 持有，不要求第三方重放补丁以供读回 */
+export type RendererReceipt = Readonly<{
+  /** 最近成功应用到宿主的版本 */
+  revision: number;
+  /** 与该版本配套的动画控制器 */
+  animation?: AnimationControls;
+}>;
+
+/** 宿主可读取的完整已提交帧 */
 export type RendererRead = Readonly<{
-  /** renderer 最近一次成功提交的主图快照 */
+  /** Render 持有的权威快照 */
   snapshot: SceneRuntimeSnapshot;
   /** 与同一 revision 对应的动画控制器 */
   animation?: AnimationControls;
@@ -52,16 +61,14 @@ export type RendererRead = Readonly<{
 export type RendererDefinitionBase = Readonly<{
   /** renderer 支持的最大增量粒度 */
   capability: RendererCapability;
-  /** staging 首次 materialization */
-  prepareMount: (
-    snapshot: SceneRuntimeSnapshot,
-    config: RenderRuntimeConfig,
-    mode: 'create' | 'adopt',
+  /** 准备一次快照或局部更新；mode 仅用于首次接入宿主 */
+  prepare: (
+    message: SceneCommit,
+    config: InputRenderRuntimeConfig,
+    mode?: 'create' | 'adopt',
   ) => ReconcilerPreparedCommit;
-  /** staging 一次 Patch 与 config 原子更新 */
-  prepare: (patch: ScenePatch, snapshot: SceneRuntimeSnapshot, config: RenderRuntimeConfig) => ReconcilerPreparedCommit;
   /** 读取已 commit 的 renderer state */
-  read: () => RendererRead;
+  read: () => RendererReceipt;
   /** 释放 renderer 与 host 资源 */
   dispose: () => void;
 }>;
@@ -149,7 +156,22 @@ export type RendererFactory = {
 };
 
 /** Render 私有 renderer executor */
-type RendererExecutor = Pick<RendererDefinitionBase, 'prepareMount' | 'prepare' | 'read' | 'dispose'>;
+type RendererExecutor = Pick<RendererDefinitionBase, 'dispose'> & {
+  read: () => RendererRead;
+  prepare: (...args: Parameters<RendererDefinitionBase['prepare']>) => ReconcilerPreparedCommit;
+};
+
+type PrepareFrame = (
+  message: SceneCommit,
+  snapshot: SceneRuntimeSnapshot,
+  config: InputRenderRuntimeConfig,
+  mode: 'create' | 'adopt' | undefined,
+  frame: Pick<ReturnType<RenderSceneFrame['prepare']>, 'rootOf' | 'visitChanges'>,
+) => ReconcilerPreparedCommit;
+
+type RendererRegistration =
+  | Omit<InputSvgRendererDefinition, 'prepare'>
+  | Omit<InputCanvasRendererDefinition, 'prepare'>;
 
 const rendererExecutors = new WeakMap<object, RendererExecutor>();
 
@@ -189,8 +211,9 @@ export type DefineRenderer = {
   (input: InputCanvasRendererDefinition): CanvasRenderer;
 };
 
-const defineRendererUnsafe = (input: InputRendererDefinition): Renderer => {
-  const { backend, host, capability, prepareMount, prepare, read, dispose } = input;
+const registerRenderer = (input: RendererRegistration, prepareFrame: PrepareFrame): Renderer => {
+  const frame = new RenderSceneFrame();
+  const { backend, host, capability, read, dispose } = input;
   const runtimeBackend: unknown = backend;
   const validHost = runtimeBackend === 'svg' ? isSvgHost(host) : runtimeBackend === 'canvas' && isCanvasHost(host);
   if (!validHost) {
@@ -211,23 +234,48 @@ const defineRendererUnsafe = (input: InputRendererDefinition): Renderer => {
   rendererExecutors.set(
     token,
     Object.freeze({
-      prepareMount: (...arguments_) => {
+      prepare: (message, config, mode) => {
         assertLive();
-        return prepareMount(...arguments_);
-      },
-      prepare: (...arguments_) => {
-        assertLive();
-        return prepare(...arguments_);
+        const baseline = frame.snapshot;
+        const candidate = frame.prepare(message);
+        const hostCommit = prepareFrame(message, candidate.snapshot, config, mode, candidate);
+        return {
+          commit: () => {
+            assertLive();
+            if (frame.snapshot !== baseline)
+              throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeScenePatchRevisionMismatch });
+            hostCommit.commit();
+            candidate.commit();
+          },
+          rollback: () => {
+            candidate.rollback();
+            hostCommit.rollback();
+          },
+          dispose: () => hostCommit.dispose(),
+        };
       },
       read: () => {
         assertLive();
-        return read();
+        try {
+          const receipt = read();
+          const snapshot = frame.snapshot;
+          if (!snapshot || receipt.revision !== snapshot.revision)
+            throw new RetikzRenderError({
+              code: RetikzRenderErrorCode.RuntimeScenePatchSnapshotMismatch,
+              cause: receipt,
+            });
+          return { snapshot, animation: receipt.animation };
+        } catch (cause) {
+          if (isRetikzRenderError(cause)) throw cause;
+          throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeScenePatchSnapshotMismatch, cause });
+        }
       },
       dispose: () => {
         if (state === 'disposed') return;
 
         state = 'disposing';
         dispose();
+        frame.clear();
         state = 'disposed';
       },
     }),
@@ -238,7 +286,7 @@ const defineRendererUnsafe = (input: InputRendererDefinition): Renderer => {
 
 const defineRendererImplementation = (input: InputRendererDefinition): Renderer => {
   try {
-    return defineRendererUnsafe(input);
+    return registerRenderer(input, (message, _snapshot, config, mode) => input.prepare(message, config, mode));
   } catch (cause) {
     if (isRetikzRenderError(cause)) throw cause;
     throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInvalid, cause });
@@ -255,3 +303,9 @@ export const isRenderer = (value: unknown): value is Renderer =>
 /** 读取 nominal renderer 的 Render 私有 executor */
 export const getRendererExecutor = (renderer: Renderer): RendererExecutor | undefined =>
   rendererExecutors.get(renderer);
+
+/** 内置后端直接借用已应用消息的帧，不再次解释或比对补丁 */
+export const defineBuiltinRenderer = registerRenderer as {
+  (input: Omit<InputSvgRendererDefinition, 'prepare'>, prepare: PrepareFrame): SvgRenderer;
+  (input: Omit<InputCanvasRendererDefinition, 'prepare'>, prepare: PrepareFrame): CanvasRenderer;
+};

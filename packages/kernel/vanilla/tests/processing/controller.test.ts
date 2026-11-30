@@ -17,7 +17,7 @@ describe('Vanilla 处理', () => {
       runtime.replace(normalizeScene(input).ir);
       const expected = runtime.current;
       const remove = {
-        operations: [
+        patches: [
           {
             kind: 'remove' as const,
             target: { kind: 'id' as const, id: 'point', scopeId: runtime.getScopeId([], expected) },

@@ -26,7 +26,7 @@ describe('Node 阶段复用', () => {
     const moved: IRNode = { ...node, label: [{ text: 'label', position: 'bottom' }] };
     measured.length = 0;
     const move = session.prepareUpdate({
-      operations: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'body' }, input: moved }],
+      patches: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'body' }, input: moved }],
     });
     expect(measured).toEqual([]);
     expect(move.compilation.result).toEqual(compileTestResult({ ...source, children: [moved] }, options));
@@ -35,9 +35,7 @@ describe('Node 阶段复用', () => {
     const renamed: IRNode = { ...moved, label: [{ text: 'renamed', position: 'bottom' }] };
     measured.length = 0;
     const rename = session.prepareUpdate({
-      operations: [
-        { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'body' }, input: renamed },
-      ],
+      patches: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'body' }, input: renamed }],
     });
     expect(measured).toEqual(['renamed']);
     expect(rename.compilation.result).toEqual(compileTestResult({ ...source, children: [renamed] }, options));
@@ -63,7 +61,7 @@ describe('Node 阶段复用', () => {
     const beforeMove = measurements;
     const moved: IRNode = { ...node, position: [50, 30] };
     const move = session.prepareUpdate({
-      operations: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'body' }, input: moved }],
+      patches: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'body' }, input: moved }],
     });
     expect(measurements).toBe(beforeMove);
     expect(move.compilation.result).toEqual(compileTestResult({ ...source, children: [moved] }, options));
@@ -74,9 +72,7 @@ describe('Node 阶段复用', () => {
     const narrower: IRNode = { ...moved, layout: { width: 80 } };
     const beforeResize = measurements;
     const resize = session.prepareUpdate({
-      operations: [
-        { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'body' }, input: narrower },
-      ],
+      patches: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'body' }, input: narrower }],
     });
     expect(measurements).toBeGreaterThan(beforeResize);
     expect(resize.compilation.result).toEqual(compileTestResult({ ...source, children: [narrower] }, options));
@@ -124,7 +120,7 @@ describe('Node 阶段复用', () => {
     const before = { ...calls };
     const resized: IRNode = { ...node, layout: { minimumSize: 80 } };
     const update = session.prepareUpdate({
-      operations: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'a' }, input: resized }],
+      patches: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'a' }, input: resized }],
     });
     expect(calls.center).toBe(before.center);
     expect(calls.boundary).toBe(before.boundary + 1);
@@ -160,7 +156,7 @@ describe('Node 阶段复用', () => {
     const before = measurements;
     const repainted = { ...body, style: { textColor: 'blue' } };
     const paint = session.prepareUpdate({
-      operations: [
+      patches: [
         { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'body' }, input: repainted },
       ],
     });
@@ -174,9 +170,7 @@ describe('Node 阶段复用', () => {
     const origin: IRCoordinate = { type: 'coordinate', id: 'origin', position: [50, 0] };
     const beforeMove = measurements;
     const moved = session.prepareUpdate({
-      operations: [
-        { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'origin' }, input: origin },
-      ],
+      patches: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'origin' }, input: origin }],
     });
     expect(measurements).toBe(beforeMove);
     expect(moved.compilation.result).toEqual(
@@ -204,7 +198,7 @@ describe('Node 阶段复用', () => {
     expect(previous).toBeDefined();
     const next: IRScope = { ...scope, defaults: { node: { style: { fill: 'blue' } } } };
     const update = session.prepareUpdate({
-      operations: [
+      patches: [
         { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'container' }, input: next },
       ],
     });

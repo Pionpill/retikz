@@ -64,6 +64,8 @@ SVG primitives carry the element `id` when rendered (as a `data-retikz-id` attri
   description="@retikz/render/svg exposes a renderer-agnostic descriptor layer: buildSvgDocument / buildSvgFragment produce an SvgNode tree, and renderToSvgString serializes it. Reach for this when wiring SVG descriptors into another framework or controlling serialization yourself; ordinary usage only needs the three entries top."
 />
 
+To count primitives in a full draw, pass a `trace: record => …` callback in the options for `buildSvgDocument`. It receives a Foundation `PerformanceTraceRecord` with `owner` set to `kernel/render/svg`; `visited` counts groups as well as their children.
+
 ## SVG or Canvas
 
 |                 | SVG                          | Canvas                       |

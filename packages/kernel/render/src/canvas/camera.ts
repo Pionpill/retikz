@@ -16,7 +16,7 @@ import { evaluateTrack, isAutoplayTrigger } from '../animation';
 export const applySceneCamera = (ctx: CanvasRenderingContext2D, scene: Scene, time: number): void => {
   const { x: lx, y: ly, width: lw, height: lh } = scene.layout;
 
-  for (const track of scene.animations ?? []) {
+  for (const track of scene.animations) {
     if (track.property !== 'viewBox' || !isAutoplayTrigger(track)) continue;
 
     const result = evaluateTrack(track, time);

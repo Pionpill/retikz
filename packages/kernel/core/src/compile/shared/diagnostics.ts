@@ -17,6 +17,8 @@ export const BuiltinCompileWarningCode = {
   AtTargetUnresolved: 'AT_TARGET_UNRESOLVED',
   /** 同一命名空间内重复注册 ID，后声明的绑定覆盖先声明的绑定 */
   DuplicateNodeId: 'DUPLICATE_NODE_ID',
+  /** 同父 key 冲突，按最后声明定位但不共享编译槽位 */
+  DuplicateSiblingKey: 'DUPLICATE_SIBLING_KEY',
   /** 待编译的复合组件未在当前注册表中注册 */
   CompositeNotRegistered: 'COMPOSITE_NOT_REGISTERED',
   /** 动画属性不适用于当前层级：场景根仅接受 viewBox，元素不接受 viewBox，非法轨道被丢弃 */

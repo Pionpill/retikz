@@ -1,5 +1,6 @@
+import { sceneIdentityEquals } from '@retikz/reconciler';
+
 import type { RenderMode } from '../runtime';
-import { sceneIdentityEquals } from '../scene';
 import type { HydrationContextBuilder, HydrationContext } from './context';
 import { noopAnimationControls } from './context';
 import type { ElementHandlers, HydrationHandlers, Locate, HydrationTarget } from './events';

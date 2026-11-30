@@ -21,8 +21,8 @@ for (const count of [100, 1000]) {
       };
       const runtime = new SceneRuntime(ir, { reconciler: { mode: 'incremental' } });
       const target = { kind: 'id' as const, id: current.id!, scopeId: runtime.getScopeId([], runtime.current) };
-      const forward: WeaveBatch = { operations: [{ kind: 'update', target, input: moved }] };
-      const reverse: WeaveBatch = { operations: [{ kind: 'update', target, input: current }] };
+      const forward: WeaveBatch = { patches: [{ kind: 'update', target, input: moved }] };
+      const reverse: WeaveBatch = { patches: [{ kind: 'update', target, input: current }] };
       const before = runtime.current.compilation.result.scene.primitives;
       const changedIds = new Set([current.id, 'edge-' + (index - 1), 'edge-' + index]);
       return {

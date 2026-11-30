@@ -2,10 +2,10 @@
  * oklch 颜色插值（renderer 无关、纯数学）
  * @description fill / stroke 动画在 oklch 空间插值（感知均匀，避免 sRGB 直插的灰带）。SVG 端编译期预采样成
  *   keyframe 颜色串（CSS 不赌 color-mix(in oklch) 兼容性），Canvas 端逐帧真 lerp——两端共用本模块。
- *   解析支持 hex（#rgb / #rrggbb）/ rgb(a) / oklch(...)；无法解析的颜色串（命名色 / hsl）回退为两端点直插
+ *   解析支持 hex（含 alpha）/ rgb(a) / oklch(...)；无法解析的颜色串（命名色 / hsl）回退为两端点直插
  */
 
-import { parseHexColor } from '../shared';
+import { parseStaticCssColor } from '@retikz/foundation';
 
 /** 线性 sRGB 三元组（各 0..1）+ alpha（0..1） */
 type LinearRgb = { r: number; g: number; b: number; alpha: number };
@@ -31,26 +31,14 @@ const parseAlpha = (raw: string | undefined): number => {
 /** 解析 hex（含 `#rgba` / `#rrggbbaa`）/ rgb(a) 颜色串 → 线性 sRGB + alpha；无法解析返回 null */
 const parseToLinear = (color: string): LinearRgb | null => {
   const value = color.trim();
-  const hex8 = /^#([0-9a-fA-F]{4}|[0-9a-fA-F]{8})$/.exec(value);
-  if (hex8) {
-    let h = hex8[1];
-    if (h.length === 4) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2] + h[3] + h[3];
-
+  if (value.startsWith('#')) {
+    const parsed = parseStaticCssColor(value);
+    if (!parsed) return null;
     return {
-      r: gammaToLinear(parseInt(h.slice(0, 2), 16) / 255),
-      g: gammaToLinear(parseInt(h.slice(2, 4), 16) / 255),
-      b: gammaToLinear(parseInt(h.slice(4, 6), 16) / 255),
-      alpha: parseInt(h.slice(6, 8), 16) / 255,
-    };
-  }
-
-  const bytes = parseHexColor(value);
-  if (bytes) {
-    return {
-      r: gammaToLinear(bytes.r / 255),
-      g: gammaToLinear(bytes.g / 255),
-      b: gammaToLinear(bytes.b / 255),
-      alpha: 1,
+      r: gammaToLinear(parsed.r),
+      g: gammaToLinear(parsed.g),
+      b: gammaToLinear(parsed.b),
+      alpha: parsed.a,
     };
   }
 

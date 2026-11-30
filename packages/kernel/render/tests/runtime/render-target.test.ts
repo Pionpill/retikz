@@ -3,9 +3,10 @@ import type { PerformanceTraceSink } from '@retikz/foundation';
 import { isRetikzError } from '@retikz/foundation';
 import { SceneReconciler } from '@retikz/reconciler';
 import type { ReconcilerPreparedCommit } from '@retikz/reconciler';
+import type { SceneCommit } from '@retikz/reconciler';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { SceneRuntimeSnapshot, InputRenderRuntimeConfig, RendererFactory, RendererRead } from '../../src/runtime';
+import type { RendererReceipt, InputRenderRuntimeConfig, RendererFactory, RendererRead } from '../../src/runtime';
 import {
   createRenderTarget,
   defineRenderer,
@@ -15,7 +16,6 @@ import {
   RetikzRenderError,
   RetikzRenderErrorCode,
 } from '../../src/runtime';
-import type { ScenePatch } from '../../src/scene';
 
 const scene = (text: string): IRScene => ({
   version: 1,
@@ -35,48 +35,35 @@ const noopToken = (): ReconcilerPreparedCommit =>
   });
 
 const createRendererHarness = (capability: 'none' | 'group' | 'entity' = 'entity') => {
-  let current: SceneRuntimeSnapshot | undefined;
-  const patches: Array<ScenePatch> = [];
-  const prepareMount = vi.fn((snapshot: SceneRuntimeSnapshot) => {
+  let current: SceneCommit | undefined;
+  const messages: Array<SceneCommit> = [];
+  const prepare = vi.fn((message: SceneCommit) => {
     const previous = current;
-    return Object.freeze({
+    return {
       commit: () => {
-        current = snapshot;
+        messages.push(message);
+        current = message;
       },
       rollback: () => {
         current = previous;
       },
       dispose: () => undefined,
-    });
-  });
-  const prepare = vi.fn((patch: ScenePatch, snapshot: SceneRuntimeSnapshot) => {
-    const previous = current;
-    return Object.freeze({
-      commit: () => {
-        patches.push(patch);
-        current = snapshot;
-      },
-      rollback: () => {
-        current = previous;
-      },
-      dispose: () => undefined,
-    });
+    };
   });
   const read = vi.fn(() => {
     if (current === undefined) throw new Error('renderer is not committed');
-    return Object.freeze({ snapshot: current });
+    return Object.freeze({ revision: current.revision });
   });
   const renderer = defineRenderer({
     backend: 'svg',
     host: svgHost,
     capability,
-    prepareMount,
     prepare,
     read,
     dispose: vi.fn(),
   });
 
-  return { renderer, prepareMount, prepare, read, patches };
+  return { renderer, prepare, read, messages };
 };
 
 const createHarness = (
@@ -159,7 +146,6 @@ describe('@retikz/render/runtime 公共契约', () => {
       backend: 'svg',
       host: svgHost,
       capability: RendererCapability.Entity,
-      prepareMount: noopToken,
       prepare: noopToken,
       read: () => {
         throw new Error('unused');
@@ -183,7 +169,6 @@ describe('@retikz/render/runtime 公共契约', () => {
         backend: 'webgl',
         host: canvasHost,
         capability: 'entity',
-        prepareMount: noopToken,
         prepare: noopToken,
         read: () => {
           throw new Error('unused');
@@ -276,10 +261,9 @@ describe('createRenderTarget', () => {
       backend: 'svg',
       host: svgHost,
       capability: 'none',
-      prepareMount: () => {
+      prepare: () => {
         throw new Error('prepare failed');
       },
-      prepare: () => noopToken(),
       read: () => {
         throw new Error('not mounted');
       },
@@ -300,7 +284,12 @@ describe('createRenderTarget', () => {
   });
 
   it('拒绝与主图不匹配的 SVG 初始 Scene', () => {
-    const expected: Scene = { layout: { x: 0, y: 0, width: 1, height: 1 }, primitives: [] };
+    const expected: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 1, height: 1 },
+      primitives: [],
+    };
     expect(() => createHarness('entity', scene('A'), undefined, expected)).toThrowError(
       expect.objectContaining({ code: RetikzRenderErrorCode.RuntimeRendererInitialFrameMismatch }),
     );
@@ -310,7 +299,7 @@ describe('createRenderTarget', () => {
     const { renderer, handle, factory } = createHarness();
 
     expect(factory).toHaveBeenCalledTimes(1);
-    expect(renderer.prepareMount).toHaveBeenCalledTimes(1);
+    expect(renderer.prepare).toHaveBeenCalledTimes(1);
     expect(renderer.read).toHaveBeenCalledTimes(1);
 
     const first = handle.read();
@@ -318,6 +307,42 @@ describe('createRenderTarget', () => {
     expect(first.snapshot.revision).toBe(0);
     expect(handle.read()).toBe(first);
     expect(renderer.read).toHaveBeenCalledTimes(1);
+  });
+
+  it('接管同一宿主时保留具名身份，匿名身份绑定新宿主提交版本', () => {
+    const input: IRScene = {
+      ...scene('A'),
+      children: [...scene('A').children, { type: 'node', position: [40, 0] }],
+    };
+    const first = createHarness('entity', input);
+    const previous = first.handle.read().snapshot;
+    const handle = createRenderTarget({
+      backend: 'svg',
+      host: svgHost,
+      rendererLease: first.handle.lease,
+      rendererFactory: first.factory,
+      immutableOptions: { backend: 'svg', idPrefix: 'test' },
+      configuration: () => ({}),
+    });
+    const session = new SceneReconciler({}, { target: handle.target, captureProvenance: true });
+    expect(session.mount(input).revision).toBe(0);
+    const next = handle.read().snapshot;
+    expect(next.revision).toBe(previous.revision + 1);
+    expect(next.topology[0].identity).toEqual(previous.topology[0].identity);
+    const anonymous = next.topology.at(-1)!;
+    expect(anonymous.identity).not.toEqual(previous.topology.at(-1)!.identity);
+    first.session.dispose();
+    session.dispose();
+  });
+
+  it('空场景也有完整的资源与动画字段，渲染快照直接借用编译结果', () => {
+    const { session, handle } = createHarness('entity', { version: 1, type: 'scene', children: [] });
+    const compiled = session.read().compilation.result.scene;
+    expect(handle.read().snapshot.scene).toBe(compiled);
+    expect(compiled.resources).toEqual({ paints: [], clips: [] });
+    expect(compiled.animations).toEqual([]);
+    expect(Object.isFrozen(compiled.layout)).toBe(false);
+    session.dispose();
   });
 
   it('Core update 原子提交 Patch 与 next snapshot', () => {
@@ -338,15 +363,14 @@ describe('createRenderTarget', () => {
 
     expect(next).not.toBe(previous);
     expect(next.snapshot.revision).toBe(1);
-    expect(next.snapshot.root).toEqual({ owner: 'kernel', path: ['root'] });
+    expect(next.snapshot.root).toEqual({ path: ['root'] });
     expect(trace.mock.calls.map(([record]) => [record.owner, record.phase])).toEqual([
       ['kernel/render/svg', 'commit'],
       ['kernel/render/svg', 'update'],
     ]);
-    expect(renderer.prepare).toHaveBeenCalledTimes(1);
+    expect(renderer.prepare).toHaveBeenCalledTimes(2);
     expect(renderer.read).toHaveBeenCalledTimes(2);
-    expect(renderer.patches[0]).toMatchObject({ baseRevision: 0, nextRevision: 1 });
-    expect(renderer.patches[0]?.operations[0]?.kind).toBe('replaceScene');
+    expect(renderer.messages[1]).toMatchObject({ kind: 'snapshot', revision: 1 });
   });
 
   it('config-only update 以 empty Patch 连续推进 lineage，prepare 前不调用 read', () => {
@@ -358,12 +382,12 @@ describe('createRenderTarget', () => {
       cachePolicy: 'dynamic',
     });
 
-    expect(renderer.prepare).toHaveBeenCalledTimes(1);
+    expect(renderer.prepare).toHaveBeenCalledTimes(2);
     expect(renderer.prepare.mock.invocationCallOrder[0]).toBeLessThan(
       renderer.read.mock.invocationCallOrder.at(-1) ?? 0,
     );
     expect(renderer.read).toHaveBeenCalledTimes(callsBefore + 1);
-    expect(renderer.patches[0]).toEqual({ baseRevision: 0, nextRevision: 1, operations: [] });
+    expect(renderer.messages[1]).toEqual({ kind: 'patch', baseRevision: 0, revision: 1, patches: [] });
     expect(handle.read().snapshot.revision).toBe(1);
   });
 
@@ -372,19 +396,18 @@ describe('createRenderTarget', () => {
     const originalRead = renderer.renderer;
     void originalRead;
 
-    let stale: SceneRuntimeSnapshot | undefined;
+    let stale: SceneCommit | undefined;
     const mismatching = defineRenderer({
       backend: 'svg',
       host: svgHost,
       capability: 'entity',
-      prepareMount: snapshot => {
-        stale = snapshot;
+      prepare: message => {
+        stale ??= message;
         return noopToken();
       },
-      prepare: () => noopToken(),
       read: () => {
         if (stale === undefined) throw new Error('missing snapshot');
-        return Object.freeze({ snapshot: stale });
+        return Object.freeze({ revision: stale.revision });
       },
       dispose: () => undefined,
     });
@@ -412,49 +435,11 @@ describe('createRenderTarget', () => {
     expect(handle.read()).toBe(before);
   });
 
-  it('结构等价但可变的第三方 snapshot 不会泄漏到 committed public read', () => {
-    let committed: SceneRuntimeSnapshot | undefined;
-    let exposedClone: SceneRuntimeSnapshot | undefined;
-    const renderer = defineRenderer({
-      backend: 'svg',
-      host: svgHost,
-      capability: 'entity',
-      prepareMount: snapshot => {
-        committed = snapshot;
-        return noopToken();
-      },
-      prepare: (_patch, snapshot) => {
-        committed = snapshot;
-        return noopToken();
-      },
-      read: () => {
-        if (committed === undefined) throw new Error('missing committed snapshot');
-        exposedClone = structuredClone(committed);
-        return { snapshot: exposedClone };
-      },
-      dispose: () => undefined,
-    });
-    const handle = createRenderTarget({
-      backend: 'svg',
-      host: svgHost,
-      rendererFactory: (() => renderer) as unknown as RendererFactory,
-      immutableOptions: { backend: 'svg', idPrefix: 'mutable-read' },
-      configuration: () => ({}),
-    });
-
-    const session = new SceneReconciler(
-      { onWarn: () => undefined },
-      { target: handle.target, captureProvenance: true },
-    );
-    session.mount(scene('A'));
-    const read = handle.read();
-    if (exposedClone === undefined) throw new Error('expected renderer clone');
-
-    (exposedClone as unknown as { scene: { layout: { width: number } } }).scene.layout.width = 999;
-
-    expect(read.snapshot).not.toBe(exposedClone);
-    expect(read.snapshot.scene.layout.width).not.toBe(999);
-    expect(Object.isFrozen(read.snapshot.scene.layout)).toBe(true);
+  it('后端只返回版本，宿主完整帧由 Render 维护', () => {
+    const { renderer, handle, session } = createHarness();
+    expect(renderer.read()).toEqual({ revision: 0 });
+    expect(handle.read().snapshot.scene).toBe(session.read().compilation.result.scene);
+    session.dispose();
   });
 
   it('invalid renderer cleanup throw 不覆盖稳定 primary error', () => {
@@ -463,7 +448,6 @@ describe('createRenderTarget', () => {
       backend: 'canvas',
       host: canvasHost,
       capability: 'entity',
-      prepareMount: noopToken,
       prepare: noopToken,
       read: () => {
         throw new Error('unused');
@@ -501,9 +485,9 @@ describe('createRenderTarget', () => {
         throw disposeFailure;
       }
     });
-    let current: SceneRuntimeSnapshot | undefined;
+    let current: SceneCommit | undefined;
 
-    const prepare = (snapshot: SceneRuntimeSnapshot): ReconcilerPreparedCommit => {
+    const prepare = (snapshot: SceneCommit): ReconcilerPreparedCommit => {
       const previous = current;
       return Object.freeze({
         commit: () => {
@@ -520,11 +504,10 @@ describe('createRenderTarget', () => {
       backend: 'svg',
       host: svgHost,
       capability: 'entity',
-      prepareMount: prepare,
-      prepare: (_patch, snapshot) => prepare(snapshot),
+      prepare,
       read: () => {
         if (current === undefined) throw new Error('renderer is not committed');
-        return Object.freeze({ snapshot: current });
+        return Object.freeze({ revision: current.revision });
       },
       dispose,
     });
@@ -593,10 +576,9 @@ describe('createRenderTarget', () => {
       backend: 'svg',
       host: svgHost,
       capability: 'entity',
-      prepareMount: () => {
+      prepare: () => {
         throw new Error('renderer failed');
       },
-      prepare: noopToken,
       read: () => {
         throw new Error('unused');
       },
@@ -635,10 +617,9 @@ describe('createRenderTarget', () => {
       backend: 'svg',
       host: svgHost,
       capability: 'entity',
-      prepareMount: () => {
+      prepare: () => {
         throw expected;
       },
-      prepare: noopToken,
       read: () => {
         throw new Error('unused');
       },
@@ -670,10 +651,9 @@ describe('createRenderTarget', () => {
       backend: 'svg',
       host: svgHost,
       capability: 'entity',
-      prepareMount: noopToken,
       prepare: noopToken,
       read: () =>
-        new Proxy({} as RendererRead, {
+        new Proxy({ revision: 0 } satisfies RendererReceipt, {
           get: () => {
             throw getterFailure;
           },
@@ -704,19 +684,18 @@ describe('createRenderTarget', () => {
   });
 
   it('在 publish 前拒绝 malformed AnimationControls', () => {
-    let committed: SceneRuntimeSnapshot | undefined;
+    let committed: SceneCommit | undefined;
     const renderer = defineRenderer({
       backend: 'svg',
       host: svgHost,
       capability: 'entity',
-      prepareMount: snapshot => {
+      prepare: snapshot => {
         committed = snapshot;
         return noopToken();
       },
-      prepare: noopToken,
       read: () => {
         if (committed === undefined) throw new Error('missing snapshot');
-        return { snapshot: committed, animation: {} as NonNullable<RendererRead['animation']> };
+        return { revision: committed.revision, animation: {} as NonNullable<RendererRead['animation']> };
       },
       dispose: () => undefined,
     });
@@ -740,7 +719,7 @@ describe('createRenderTarget', () => {
   });
 
   it('固定捕获 AnimationControls callback 与 data state，不保留可变容器 alias', () => {
-    let committed: SceneRuntimeSnapshot | undefined;
+    let committed: SceneCommit | undefined;
     const originalPlay = vi.fn();
     const replacementPlay = vi.fn();
     const controls = {
@@ -755,14 +734,13 @@ describe('createRenderTarget', () => {
       backend: 'svg',
       host: svgHost,
       capability: 'entity',
-      prepareMount: snapshot => {
+      prepare: snapshot => {
         committed = snapshot;
         return noopToken();
       },
-      prepare: noopToken,
       read: () => {
         if (committed === undefined) throw new Error('missing snapshot');
-        return { snapshot: committed, animation: controls };
+        return { revision: committed.revision, animation: controls };
       },
       dispose: () => undefined,
     });

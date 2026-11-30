@@ -190,7 +190,6 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
 
   const wrapCamera = (children: Array<SvgNode>, scene: Scene): Array<SvgNode> => {
     const tracks = scene.animations;
-    if (!tracks || tracks.length === 0) return children;
 
     let current = children;
 
@@ -304,7 +303,7 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
 
   const wrapCameraSnapshot = (children: Array<SvgNode>, scene: Scene): Array<SvgNode> => {
     const tracks = scene.animations;
-    if (snapshotAt === undefined || !tracks || tracks.length === 0) return children;
+    if (snapshotAt === undefined) return children;
 
     let current = children;
 

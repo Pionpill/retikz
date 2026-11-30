@@ -82,3 +82,13 @@ describe('工作区裁剪复用', () => {
     expect(resource.id).toBe(id);
   });
 });
+
+it('裁剪缓存透传选择性读取，不改变登记顺序', () => {
+  const { registry, resolve } = setup();
+  const a = registry.register(resolve({ kind: 'cached', params: { x: 1 } }));
+  const b = registry.register(resolve({ kind: 'cached', params: { x: 2 } }));
+  const full = registry.getResources();
+  expect(registry.getResources(new Set([b, a]))).toEqual(full);
+  expect(registry.getResources(new Set([b]))[0]).toBe(full[1]);
+  expect(registry.getResources(new Set(['missing']))).toEqual([]);
+});

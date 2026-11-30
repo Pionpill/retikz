@@ -1,6 +1,5 @@
 import type { PathCommand, SceneClipPath, Transform } from '@retikz/core';
-
-import { commandArcStart } from '../shared';
+import { commandArcStart } from '@retikz/core';
 
 /** 将角度值换算为 Canvas 弧度值的倍率 */
 export const DEG_TO_RAD = Math.PI / 180;

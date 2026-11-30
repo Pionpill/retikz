@@ -104,8 +104,7 @@ export class SceneRuntime {
     this.baseCompile = options.compile ?? {};
     this.reconciler = new SceneReconciler(undefined, {
       ...options.reconciler,
-      captureProvenance: options.createTarget !== undefined || options.reconciler?.captureProvenance,
-      target: this.createCommitTarget(options.createTarget),
+      target: options.createTarget === undefined ? undefined : this.createCommitTarget(options.createTarget),
     });
     try {
       this.compileIR(ir, bindInputCompileOptions(ir, options.bindings, this.baseCompile));
@@ -194,22 +193,22 @@ export class SceneRuntime {
   }
 
   /** 首次提交时接入宿主目标；实际提交与回滚由目标执行 */
-  private createCommitTarget(createTarget?: () => ReconcilerCommitTarget): ReconcilerCommitTarget {
+  private createCommitTarget(createTarget: () => ReconcilerCommitTarget): ReconcilerCommitTarget {
     let target: ReconcilerCommitTarget | undefined;
     return {
-      prepare: (candidate, previous) => {
+      prepare: message => {
         this.assertActive();
-        target ??= createTarget?.();
+        target ??= createTarget();
         this.assertActive();
-        const token = target?.prepare(candidate, previous);
+        const token = target.prepare(message);
         return {
           commit: () => {
             this.assertActive();
-            token?.commit();
+            token.commit();
             this.assertActive();
           },
-          rollback: () => token?.rollback(),
-          dispose: () => token?.dispose(),
+          rollback: () => token.rollback(),
+          dispose: () => token.dispose(),
         };
       },
       dispose: () => target?.dispose?.(),

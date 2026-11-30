@@ -6,6 +6,7 @@ import { createSpyCanvasContext } from './helpers';
 
 /** 构造非正方形 rect 的 gradient stroke 场景 */
 const gradientRectScene = (kind: 'linearGradient' | 'radialGradient' | 'conicGradient'): Scene => ({
+  animations: [],
   layout: { x: 0, y: 0, width: 120, height: 80 },
   resources: {
     paints: [
@@ -42,6 +43,7 @@ describe('drawScene 渐变描边', () => {
     const context = createSpyCanvasContext();
     const offscreen = createSpyCanvasContext();
     const s: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 120, height: 80 },
       resources: {
         paints: [
@@ -106,6 +108,7 @@ describe('drawScene 渐变描边', () => {
     const context = createSpyCanvasContext();
     const warnings: Array<string> = [];
     const s: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 120, height: 80 },
       resources: {
         paints: [
@@ -165,6 +168,7 @@ describe('drawScene 渐变描边', () => {
       strokeWidth: 4,
     };
     const s: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 120, height: 80 },
       resources: {
         paints: [
@@ -202,6 +206,7 @@ describe('drawScene 渐变描边', () => {
     const context = createSpyCanvasContext();
     const sizes: Array<[number, number]> = [];
     const s: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 100000, height: 50000 },
       resources: {
         paints: [
@@ -330,6 +335,7 @@ describe('drawScene 渐变描边', () => {
   it('path stroke resourceRef：Canvas stroke 使用同源 linearGradient', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 50 },
       resources: {
         paints: [

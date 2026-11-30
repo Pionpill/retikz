@@ -129,8 +129,8 @@ describe('独立元素编译', () => {
     const mounted = new WeaveManager(source).mount();
     expect(mounted.compilation.result).toEqual(compileTestResult(source));
     expect([
-      ...(mounted.compilation.result.scene.resources?.paints ?? []),
-      ...(mounted.compilation.result.scene.resources?.clips ?? []),
+      ...mounted.compilation.result.scene.resources.paints,
+      ...mounted.compilation.result.scene.resources.clips,
     ]).toHaveLength(1);
   });
 

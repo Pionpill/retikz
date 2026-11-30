@@ -1,10 +1,6 @@
+import type { SceneCommit } from '@retikz/reconciler';
 import { defineRenderer } from '@retikz/render/runtime';
-import type {
-  RendererFactory,
-  InputRendererFactory,
-  SceneRuntimeSnapshot,
-  RenderRuntimeConfig,
-} from '@retikz/render/runtime';
+import type { RendererFactory, InputRendererFactory, InputRenderRuntimeConfig } from '@retikz/render/runtime';
 import { mountSceneView } from '@retikz/vanilla/dom';
 import type { SceneView } from '@retikz/vanilla/dom';
 import { expect } from 'vitest';
@@ -13,10 +9,10 @@ import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
 import { pathScene } from '../_scene-workloads';
 
 /** 只接收已提交帧，不执行 SVG 或 Canvas 绘制 */
-const recordingFactory = (observe: (config: RenderRuntimeConfig) => void): RendererFactory =>
+const recordingFactory = (observe: (config: InputRenderRuntimeConfig) => void): RendererFactory =>
   ((input: InputRendererFactory) => {
-    let snapshot: SceneRuntimeSnapshot;
-    const prepare = (next: SceneRuntimeSnapshot, config: RenderRuntimeConfig) => {
+    let snapshot: SceneCommit;
+    const prepare = (next: SceneCommit, config: InputRenderRuntimeConfig) => {
       const previous = snapshot;
       return {
         commit: () => {
@@ -31,9 +27,8 @@ const recordingFactory = (observe: (config: RenderRuntimeConfig) => void): Rende
     };
     const renderer = {
       capability: 'none' as const,
-      prepareMount: prepare,
-      prepare: (_: unknown, next: SceneRuntimeSnapshot, config: RenderRuntimeConfig) => prepare(next, config),
-      read: () => ({ snapshot }),
+      prepare,
+      read: () => ({ revision: snapshot.revision }),
       dispose: () => {},
     };
     return input.backend === 'svg'

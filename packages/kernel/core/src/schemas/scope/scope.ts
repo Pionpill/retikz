@@ -1,6 +1,6 @@
 import type { ValueOf } from '@retikz/foundation';
 import { NonBlankStringSchema, JsonObjectSchema } from '@retikz/foundation';
-import { union, strictObject, literal, boolean, array, number, enum as zodEnum, lazy } from 'zod';
+import { union, strictObject, literal, boolean, array, number, enum as zodEnum, lazy, string } from 'zod';
 import type { input as ZodInput, infer as ZodInfer } from 'zod';
 
 import type { IRCoordinate } from '../node/coordinate';
@@ -54,6 +54,7 @@ export const ScopePositionSchema = union([PositionSchema, ScopeAnchorPositionSch
 
 /** 校验容器变换、样式继承、命名空间与最终放置等作用域属性 */
 export const ScopePropsSchema = strictObject({
+  key: string().optional().describe('Sibling identity for reconciliation, defaulting to the string index.'),
   theme: ThemeSchema.optional().describe('Sparse Theme override inherited by this Scope descendants.'),
   id: NonBlankStringSchema.optional().describe(
     'Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.',

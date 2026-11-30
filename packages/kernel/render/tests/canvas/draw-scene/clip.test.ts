@@ -9,6 +9,7 @@ describe('drawScene clip 裁剪', () => {
     const context = createSpyCanvasContext();
     const warnings: Array<string> = [];
     const s: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       resources: {
         paints: [],
@@ -54,6 +55,7 @@ describe('drawScene clip 裁剪', () => {
   it('clip-after-transform：裁剪在 group transform 之后应用（与子图元同帧）', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       resources: {
         paints: [],
@@ -98,6 +100,7 @@ describe('drawScene clip 裁剪', () => {
   it('clip-polygon：polygon 裁剪用 moveTo/lineTo/closePath 构建', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       resources: {
         paints: [],
@@ -129,6 +132,8 @@ describe('drawScene clip 裁剪', () => {
   it('在绘制任何基元之前缺少裁剪失败', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [{ type: 'group', clipRef: 'nope', children: [{ type: 'rect', x: 0, y: 0, width: 10, height: 10 }] }],
     };
@@ -139,6 +144,7 @@ describe('drawScene clip 裁剪', () => {
   it('同一可变 Scene 修改资源后重新检查，失败时不绘制新图元', () => {
     const clips: Array<ClipResource> = [{ kind: 'clip', id: 'window', path: { fillRule: 'nonzero', commands: [] } }];
     const scene: Scene = {
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       resources: { paints: [], clips },
       primitives: [
