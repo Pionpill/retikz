@@ -48,7 +48,7 @@ Weave 节点的 current / pending 分别保存已提交和候选状态，包含�
 
 查询仅允许在已挂载、空闲的增量会话中进行；`expected` 默认为当前结果，传入旧结果或其它会话的结果会报错。路径按当前已发布结构解释，不进入 Composite 生成内容。Scope 存续期间标识稳定，插入兄弟元素可能改变查询路径；删除 Scope 或完整替换场景后，旧标识失效。失败事务成功回滚后，原标识仍可使用。
 
-生命周期由 `ReconcilerLifecyclePhase` 定义，包含挂载、更新和卸载；一批内容变化发生在更新阶段，其中 `WeaveOperationKind.Insert`、`Update` 和 `Remove` 分别表示插入、修改和删除。两个常量均可从 `@retikz/reconciler` 导入，内容操作的 payload 保持原有契约。
+生命周期由 `ReconcilerLifecyclePhase` 定义，包含挂载、更新和卸载；一批内容变化发生在更新阶段，其中 `WeaveElementPatchKind.Insert`、`Update` 和 `Remove` 分别表示插入、修改和删除。两个常量均可从 `@retikz/reconciler` 导入，内容操作的 payload 保持原有契约。
 
 通过 `SceneReconciler` 的 `trace` 选项可观察这些阶段：首次成功发布结果报告 `mount`，包括直接调用 `replace()` 建立会话；已有结果后的完整替换、非空批次和强制全量更新报告 `update`。编译工作量仍按 `element-compile` 或 `scene-compile` 计数，auto 策略的空批次与仅更新输出目标不报告编译记录。已挂载会话成功清理后报告一次 `unmount`，使用 `ReconcilerTraceUnit.Session`（`session`）和 `outcome: 'dispose'`，计数为 `visited: 1`、`reused: 0`、`changed: 1`。清理失败时不报告成功，重试成功后补报；重复清理和未挂载会话的清理不报告卸载记录。trace 回调异常记录为诊断，不影响已完成的发布或清理。
 
@@ -72,7 +72,7 @@ Scope 先准备继承环境，再从子布局计算包络和最终投影，最�
 
 ## 宿主提交
 
-Vanilla DOM 通过 `createRenderTarget` 把 renderer 接入会话输出目标，并将 `ReconcilerResult` 的发布与宿主提交组合起来。目标准备新的 frame 和配置；编译结果变化时生成 `replaceScene`，仅配置更新时生成空操作 Patch。当前接线不会从完整结果差异自动生成逐图元 Patch。
+Vanilla DOM 通过 `createRenderTarget` 接入 Reconciler 的单目标提交事务。首次挂载或显式替换递交 `snapshot`；增量更新递交 `patch`，按当前基线版本有序应用最终图元与根状态的变化。只改配置时补丁列表为空，不重算图元。
 
 Scene 快照根据编译 provenance 记录图元身份、owner 与拓扑，供 Render 验证和水合使用。这些身份不等于 Weave 批次中的节点地址，也不保证宿主进行局部更新。
 
@@ -82,7 +82,7 @@ React Layout 将已挂载的根元素传给 DOM 渲染目标，并订阅成功�
   sources={[
     { label: 'Vanilla DOM 目标装配', path: 'packages/kernel/vanilla/src/dom/view.ts' },
     { label: '候选帧、Patch 与提交', path: 'packages/kernel/render/src/runtime/target.ts' },
-    { label: 'Scene 快照与身份', path: 'packages/kernel/render/src/scene/snapshot.ts' },
+    { label: '图元身份与拓扑', path: 'packages/kernel/reconciler/src/compile/provenance/identity.ts' },
     { label: 'React 显示处理结果', path: 'packages/kernel/react/src/container/render/LayoutOutput.tsx' },
   ]}
 />

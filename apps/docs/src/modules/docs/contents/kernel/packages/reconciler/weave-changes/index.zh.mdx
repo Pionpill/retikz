@@ -12,7 +12,7 @@ description: 跟随一次批次编辑，理解候选树如何维护地址、登�
 ```ts
 const scopeId = session.getScopeId();
 const next = session.update({
-  operations: [
+  patches: [
     {
       kind: 'insert',
       parentId: scopeId,
@@ -42,7 +42,7 @@ const next = session.update({
 | 按元素 ID     | `{ kind: 'id', scopeId, id: 'B' }`     | 从指定容器查名称索引，未命中则向父级查找。示例中仍能找到 B。                                 |
 | 按 Scope 标识 | `{ kind: 'scope', scopeId }`           | 定位该标识对应的 Scope 本身。根不能作为更新或删除目标，但其标识可用作插入操作的 `parentId`。 |
 
-每步都通过 <ApiSourceLink label="applyOperation" path="packages/kernel/reconciler/src/weave/state/editor.ts" startLine={50}>`applyOperation`</ApiSourceLink> 修改声明。`insert` 把元素放在指定位置，`remove` 删除目标（Scope 连同子树一起删除），`update` 则替换同一类别元素的**完整自身输入**。所以示例第二步仍写出 X 的 ID；省略的旧字段不会被合并回来。更新 Scope 自身时，其子项保留。这两次编辑只触发一次批次编译，X 的中间位置不会生成一个单独的会话快照。
+每步都通过 <ApiSourceLink label="applyPatch" path="packages/kernel/reconciler/src/weave/state/editor.ts" startLine={50}>`applyPatch`</ApiSourceLink> 修改声明。`insert` 把元素放在指定位置，`remove` 删除目标（Scope 连同子树一起删除），`update` 则替换同一类别元素的**完整自身输入**。所以示例第二步仍写出 X 的 ID；省略的旧字段不会被合并回来。更新 Scope 自身时，其子项保留。这两次编辑只触发一次批次编译，X 的中间位置不会生成一个单独的会话快照。
 
 ## 地址与名称索引
 

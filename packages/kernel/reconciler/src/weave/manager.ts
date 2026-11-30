@@ -4,8 +4,16 @@ import type { PropertyPath } from '@retikz/foundation';
 import { createIdAllocator, isPropertyPathEqual } from '@retikz/foundation';
 
 import type { CompileOptions, ExecuteOptions } from '../compile';
-import { createCompileChildPath, createCompileRuntime, createSharedCompileContext } from '../compile';
+import {
+  createCompileChildPath,
+  createCompileRuntime,
+  createSharedCompileContext,
+  sceneOutputCapture,
+} from '../compile';
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../error';
+import type { SceneCommit } from '../scene';
+import type { PreparedWeaveSceneOutput } from './scene-output';
+import { WeaveSceneOutput } from './scene-output';
 import { executeWeaveCompilation } from './schedule';
 import type { WeaveExecutionContext, WeaveUpdateRequest } from './schedule';
 import type {
@@ -23,6 +31,8 @@ import type { WeaveBatchState, WeaveCompilation, WeaveCompileContext, WeaveCompi
 /** 已准备的批次结果，发布者负责提交、最终确认或恢复 */
 export type WeavePreparedUpdate<TComposite extends AnyCompositeDefinition = AnyCompositeDefinition> =
   WeaveCompilation<TComposite> & {
+    /** 仅有输出目标且产生新编译时提供本批消息 */
+    message?: SceneCommit;
     /** 切换本批条目状态，仍保留恢复依据 */
     commit: () => void;
     /** 发布成功后释放恢复依据 */
@@ -36,6 +46,7 @@ let nextTreeId = 0;
 
 /** 管理 Weave 声明树、阶段缓存、依赖记录与候选事务；每次准备独占可变状态 */
 export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyCompositeDefinition> {
+  private publication?: WeaveSceneOutput;
   /** 会话稳定配置，与可变批次分离 */
   private readonly context: WeaveCompileContext;
   /** 跨批次事实源与当前候选状态 */
@@ -88,13 +99,16 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
   }
 
   /** 首次编译基础树并组装可提交产物 */
-  mount(): WeaveCompilation<TComposite> {
+  mount(revision?: number): WeaveCompilation<TComposite> & { message?: SceneCommit } {
     const persistent = this.state.persistent;
     if (persistent.completed !== undefined)
       throw new RetikzReconcilerError(RetikzReconcilerErrorCode.Contract, 'Weave is already mounted');
     const batch = this.batch;
     try {
-      const compilation = this.execute();
+      if (revision !== undefined) this.publication = new WeaveSceneOutput();
+      const { compilation, publication } = this.execute(revision);
+      const message = publication?.message;
+      publication?.publish();
       // 新树尚未对外发布；Runtime 再原子发布整棵树及输出
       batch.transaction.commit();
       batch.transaction.finish();
@@ -103,7 +117,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       // 作者树接管声明；后续只在需要完整 Source 配对时才物化子数组
       persistent.source = { ...batch.source, children: [] };
       this.state.batch = undefined;
-      return persistent.completed;
+      return { ...persistent.completed, message };
     } catch (error) {
       batch.transaction.rollback();
       batch.tracker.pruneUncommittedBindings();
@@ -135,7 +149,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
    * @param forceFull 是否强制计算全部作者条目并禁用旧阶段产物复用，默认 false
    * @returns 编译快照及事务控制；commit 切换状态但保留恢复依据，finish 最终确认，rollback 放弃或恢复
    */
-  prepareUpdate(input: WeaveBatch, forceFull = false): WeavePreparedUpdate<TComposite> {
+  prepareUpdate(input: WeaveBatch, forceFull = false, revision?: number): WeavePreparedUpdate<TComposite> {
     const persistent = this.state.persistent;
     const completed = persistent.completed;
     if (completed === undefined)
@@ -147,16 +161,18 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
     const batch = createWeaveBatchState(persistent, true, forceFull);
     this.state.batch = batch;
     const { transaction, editor, tracker } = batch;
+    const changedOutputs = new Set<WeaveEntry>();
 
     try {
       let modified = false;
       const changedNames = new Set<string>();
 
       /** 此处只编辑声明，不编译图元；每步同步候选输入和索引，保证后续操作看到最新结构 */
-      for (const operation of input.operations) {
-        const changes = editor.applyOperation(
-          operation,
+      for (const patch of input.patches) {
+        const changes = editor.applyPatch(
+          patch,
           resolveScopeInheritance(batch.source, this.context.shared.registries.themeRegistry),
+          !forceFull && completed.compilation.diagnostics.length === 0,
         );
         if (changes === undefined) continue;
         batch.indexesChanged ||= changes.indexesChanged;
@@ -179,6 +195,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
         for (const name of changes.names) changedNames.add(name);
         for (const entry of changes.insertedEntries) tracker.registerEntryBinding(entry);
         for (const entry of [...changes.changedEntries, ...changes.insertedEntries, ...changes.removedEntries]) {
+          if (this.publication) changedOutputs.add(entry);
           tracker.invalidateEntry(entry);
         }
 
@@ -216,19 +233,23 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
         });
 
       /** 没有声明编辑且未强制全量时沿用已有快照，否则只在此统一启动一次编译调度 */
+      let publication: PreparedWeaveSceneOutput | undefined;
       let prepared = { ...completed, visited: 0 };
       if (modified || forceFull) {
-        const compilation = this.execute();
-        prepared = { visited: batch.visited, compilation };
+        const output = this.execute(revision, changedOutputs);
+        publication = output.publication;
+        prepared = { visited: batch.visited, compilation: output.compilation };
       }
 
       /** commit 后仍可恢复；只有发布成功后的 finish 才保存本批输入、索引和结果并释放候选 */
       let closed = false;
       return {
         ...prepared,
+        message: publication?.message,
         commit: () => transaction.commit(),
         finish: () => {
           transaction.finish();
+          publication?.publish();
           persistent.completed = prepared;
           persistent.addresses = batch.addresses;
           closed = true;
@@ -256,17 +277,32 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
    * @description 从活动批次读取挂载或更新状态及 forceFull 策略，准备作者树、任务与复用资格，
    * 委托调度器推进实际计算，并通过回调回写候选缓存、输出贡献和依赖；本方法不提交或发布结果
    */
-  private execute(): WeaveCompilation<TComposite>['compilation'] {
+  private execute(revision?: number, changedOutputs = new Set<WeaveEntry>()) {
+    let publication: PreparedWeaveSceneOutput | undefined;
     const batch = this.batch;
     const { transaction, editor, tracker } = batch;
     const root = this.state.persistent.root;
     const runtime = createCompileRuntime(
       batch.source,
       batch.updating ? this.context.output : this.options,
-      this.context.execution,
+      this.publication ? { ...this.context.execution, captureProvenance: true } : this.context.execution,
       this.context.shared,
     );
-    const keyOf = (path: PropertyPath) => JSON.stringify(path);
+    const output =
+      revision === undefined
+        ? undefined
+        : this.publication?.begin(
+            root,
+            revision,
+            changedOutputs,
+            this.state.persistent.completed?.compilation.result.scene,
+          );
+    const outputTracker = runtime.state.execution.provenanceTracker;
+    if (output && outputTracker) {
+      outputTracker[sceneOutputCapture] = this.context.execution.captureProvenance
+        ? {}
+        : { capture: items => output.bindContribution(items, outputTracker) };
+    }
 
     /** 建立作者条目、继承上下文与名称索引，不展开 Composite 生成树，也不执行图元计算 */
     const visit = (
@@ -316,15 +352,23 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       );
     // ⚡首帧建树只建立声明；最终地址索引统一生成路径，不再逐条复制临时索引
     batch.addresses ??= new WeaveAddressIndex(root, transaction);
-    const { entries, paths } = batch.addresses;
+    const { paths } = batch.addresses;
 
     /** 将读取路径归属到最近的作者条目；别名和 Composite 生成内容不另建条目身份 */
     const findProducer = (path: PropertyPath): WeaveEntry | undefined => {
-      for (let length = path.length; length > 0; length--) {
-        const entry = entries.get(keyOf(path.slice(0, length)));
-        if (entry !== undefined) return entry;
+      // ⚡沿候选作者树读取直接子项，无需序列化路径或维护反向索引
+      let parent: WeaveRoot | WeaveScopeEntry = root;
+      let producer: WeaveEntry | undefined;
+      for (let offset = 0; offset < path.length; offset += 2) {
+        const index = path[offset + 1];
+        if (path[offset] !== 'children' || typeof index !== 'number' || index < 0 || !Number.isInteger(index)) break;
+        const child: WeaveEntry | undefined = transaction.readState(parent).children.at(index);
+        if (!child) break;
+        producer = child;
+        if (child.type !== 'scope') break;
+        parent = child;
       }
-      return undefined;
+      return producer;
     };
 
     /** 按作者身份去重实际计算计数，避免同一条目的多个阶段重复增加 visited */
@@ -332,6 +376,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
 
     /** 分别保存缓存和条目读取事实，再重建实际依赖；仅更新输出诊断时显式沿用旧读取数组 */
     const recordComputed: WeaveExecutionContext['recordComputed'] = (entry, metadata, reused, referenceReads) => {
+      if (output) changedOutputs.add(entry);
       if (!reused && !counted.has(entry)) {
         counted.add(entry);
         batch.visited++;
@@ -364,7 +409,11 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       referenceReads: ReadonlyArray<WeaveReferenceRead>,
     ): void => {
       if (entry.type === 'scope') return;
+      if (output) changedOutputs.add(entry);
       const state = transaction.editState(entry);
+      const parent = state.parent;
+      if (parent.type === 'scope' && transaction.readState(parent).publishedChildren)
+        transaction.editState(parent).publishedChildren = undefined;
       state.contribution = contribution;
       state.referenceReads = referenceReads;
       if (entry.type !== 'composite') return;
@@ -421,7 +470,29 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
     }
 
     /** 调度器通过这些能力读取候选状态并回写结果，不在此切换已提交状态槽 */
-    const context = {
+    const context: WeaveExecutionContext = {
+      captureProvenance: this.context.execution.captureProvenance === true,
+      capture:
+        output && revision !== undefined
+          ? (scene, provenance) => {
+              const previous = this.state.persistent.completed?.compilation.result.scene;
+              const direct =
+                !batch.indexesChanged &&
+                previous &&
+                this.publication?.prepareRetained(changedOutputs, previous, scene, revision);
+              if (direct) {
+                publication = direct;
+                return this.context.execution.captureProvenance ? provenance.captureScene(scene.primitives) : undefined;
+              }
+              if (batch.indexesChanged || !previous || !output.collectRegion(provenance))
+                output.collect(scene.primitives, provenance);
+              const result = this.context.execution.captureProvenance
+                ? provenance.captureScene(scene.primitives)
+                : undefined;
+              publication = output.finish(scene);
+              return result;
+            }
+          : undefined,
       indexesChanged: batch.indexesChanged,
       source: batch.source,
       runtime,
@@ -436,7 +507,12 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
     /** 首轮、full 与 auto 共用调度器；仅 auto 可复用与当前声明位置兼容的阶段产物 */
     const compilation = executeWeaveCompilation<TComposite>(context, {
       canReuse: entry => {
-        if (!batch.updating || batch.forceFull) return false;
+        if (
+          !batch.updating ||
+          batch.forceFull ||
+          entry.current?.origin.own.key !== transaction.readState(entry).origin.own.key
+        )
+          return false;
         if (isPropertyPathEqual(batch.previousEntryIrPaths.get(entry) ?? [], paths.get(entry)!)) return true;
         if (entry.type !== 'node') return false;
         const state = transaction.readState(entry);
@@ -461,9 +537,9 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
 
     /** 挂载或声明索引变化后补齐 Scope 对子布局的聚合依赖，仅属性更新时沿用既有结构依赖 */
     if (!batch.updating || batch.indexesChanged)
-      for (const entry of batch.updating ? tracker.requestedEntries : entries.values()) {
+      for (const entry of batch.updating ? tracker.requestedEntries : paths.keys()) {
         if (entry.type === 'scope') tracker.updateScopeLayoutDependencies(entry);
       }
-    return compilation;
+    return { compilation, publication };
   }
 }

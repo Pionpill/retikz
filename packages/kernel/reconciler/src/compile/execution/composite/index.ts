@@ -1,4 +1,5 @@
 export * from './compile';
+export type { CompositeOutputList } from './output-list';
 export * from './context';
 export * from './failure';
 export * from './handle';

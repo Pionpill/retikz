@@ -123,16 +123,20 @@ export const compileCompositeOutput = (
     sourcePath: parentOccurrence.sourcePath,
     expansionPath: [...parentOccurrence.expansionPath, { kind: scopeSegment, index }],
   };
+  const retainedScope = execution.scopes?.get(output);
   execution.host.compileScopeChild(runtimeScopeChild, index, frame, {
     generatedOccurrence: scopeOccurrence,
     // 子项由 compileNested 提交，不能只比较 Scope 外壳；整块复用还需核对预检后的子项声明与布局身份
     blockStage:
-      execution.host.compositeDispatcher?.block && !execution.runtime.state.execution.provenanceTracker
+      !retainedScope &&
+      execution.host.compositeDispatcher?.block &&
+      !execution.runtime.state.execution.provenanceTracker
         ? describeOutputBlock(output, prepared)
         : undefined,
     compositeDepth,
     semanticOwner: scopeSemanticOwner,
     compileNested: (scopeFrame, scopePreliminaryTransforms) => {
+      if (retainedScope) return retainedScope(scopeFrame, scopeSemanticOwner, scopePreliminaryTransforms);
       for (const [childIndex, child] of output.children.entries()) {
         if (!isCompositeOutputHandle(execution.runtime, child)) {
           const childOccurrence: CompileOccurrenceLocator = {

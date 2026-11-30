@@ -1,6 +1,6 @@
 ---
 description: 定义 WeaveBatch 的有序增删改输入、目标定位、候选结构应用与整批计算提交边界
-keywords: WeaveBatch、WeaveOperation、增删改、候选状态、批处理、定位、变化标记、依赖就绪
+keywords: WeaveBatch、WeaveElementPatch、增删改、候选状态、批处理、定位、变化标记、依赖就绪
 ---
 
 # ADR-059：Weave 批次操作与更新计算
@@ -17,14 +17,14 @@ keywords: WeaveBatch、WeaveOperation、增删改、候选状态、批处理、�
 
 ## 批次与操作
 
-外层命名为 WeaveBatch，单条命名为 WeaveOperation；Update 仅表示修改已有元素。批次承载操作数据，不等同于 Runtime 的事务执行对象。查询是独立读取能力，不进入计算批次。
+外层命名为 WeaveBatch，单条命名为 WeaveElementPatch；Update 仅表示修改已有元素。批次承载操作数据，不等同于 Runtime 的事务执行对象。查询是独立读取能力，不进入计算批次。
 
 ```ts
 type WeaveBatch = {
-  operations: Array<WeaveOperation>;
+  patches: Array<WeaveElementPatch>;
 };
 
-type WeaveOperation = WeaveInsertOperation | WeaveUpdateOperation | WeaveRemoveOperation;
+type WeaveElementPatch = WeaveInsertPatch | WeaveUpdatePatch | WeaveRemovePatch;
 ```
 
 插入与修改复用 Core 的基础元素输入，区别仅在 Scope 是否携带声明子树：
@@ -40,20 +40,20 @@ type WeaveTarget =
   | { kind: 'id'; scopeId: string; id: string }
   | { kind: 'child'; scopeId: string; index: number };
 
-type WeaveInsertOperation = {
+type WeaveInsertPatch = {
   kind: 'insert';
   parentId: string;
   index: number;
   elements: Array<WeaveElementInput>;
 };
 
-type WeaveUpdateOperation = {
+type WeaveUpdatePatch = {
   kind: 'update';
   target: WeaveTarget;
   input: WeaveOwnInput;
 };
 
-type WeaveRemoveOperation = {
+type WeaveRemovePatch = {
   kind: 'remove';
   target: WeaveTarget;
 };

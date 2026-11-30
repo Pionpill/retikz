@@ -1,13 +1,14 @@
+import { getPathArrowPlacement } from '@retikz/core';
 import type { PaintValue, Scene } from '@retikz/core';
+import type { PerformanceTraceSink } from '@retikz/foundation';
+import { RAD_TO_DEG } from '@retikz/math';
 
 import {
   resolveSceneResourceMap,
   countScenePrimitiveOccurrences,
-  startArrowPlacement,
-  endArrowPlacement,
+  RenderTracePhase,
+  RenderTraceUnit,
 } from '../../shared';
-import type { RenderTraceReporter } from '../../trace';
-import { RenderTracePhase, RenderTraceUnit } from '../../trace';
 import { createSvgAnimationCollector } from '../animation';
 import { toSafeSvgToken } from '../safe-token';
 import type { SvgNode } from '../types';
@@ -41,7 +42,7 @@ export type SvgDocumentOptions = {
    */
   snapshotAt?: number;
   /** 记录完整 SVG document build 消费的 Scene primitive occurrence */
-  trace?: RenderTraceReporter;
+  trace?: PerformanceTraceSink;
 };
 
 /**
@@ -86,12 +87,12 @@ export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Arr
       clipRefUrl: id => `url(#${clipIdFor(id)})`,
       arrowContentFor: primitive => {
         const children: Array<SvgNode> = [];
-        for (const [spec, getPlacement] of [
-          [primitive.arrowStart, startArrowPlacement],
-          [primitive.arrowEnd, endArrowPlacement],
+        for (const [spec, end] of [
+          [primitive.arrowStart, 'start'],
+          [primitive.arrowEnd, 'end'],
         ] as const) {
           if (!spec) continue;
-          const placement = getPlacement(primitive.commands);
+          const placement = getPathArrowPlacement(primitive.commands, end);
           if (!placement) continue;
           const strokeWidth = primitive.strokeWidth ?? 1;
           const stroke =
@@ -101,7 +102,7 @@ export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Arr
           children.push({
             tag: 'g',
             attrs: {
-              transform: `translate(${placement.vertex[0]} ${placement.vertex[1]}) rotate(${(placement.angle * 180) / Math.PI}) scale(${(spec.markerWidth * strokeWidth) / spec.baseSize} ${(spec.markerHeight * strokeWidth) / spec.baseSize}) translate(${-spec.refX} ${-spec.baseSize / 2})`,
+              transform: `translate(${placement.vertex[0]} ${placement.vertex[1]}) rotate(${placement.angle * RAD_TO_DEG}) scale(${(spec.markerWidth * strokeWidth) / spec.baseSize} ${(spec.markerHeight * strokeWidth) / spec.baseSize}) translate(${-spec.refX} ${-spec.baseSize / 2})`,
               ...(spec.opacity === undefined ? {} : { opacity: spec.opacity }),
             },
             children: spec.marker.map(child => buildPrim(child, contextFor(hostId, true, stroke ?? 'none'))),
@@ -165,7 +166,8 @@ export const buildSvgDocument = (scene: Scene, options: SvgDocumentOptions): Svg
   if (options.trace !== undefined) {
     const visited = countScenePrimitiveOccurrences(scene.primitives);
     try {
-      options.trace.report({
+      options.trace({
+        owner: 'kernel/render/svg',
         phase: RenderTracePhase.Commit,
         unit: RenderTraceUnit.ScenePrimitive,
         outcome: 'full',

@@ -41,7 +41,7 @@ describe('Weave 批次更新', () => {
     const changed = { ...children[75], position: [500, 0] as [number, number], zIndex: -1 };
     const update = (index: number, input: typeof changed | (typeof children)[number]) =>
       session.prepareUpdate({
-        operations: [{ kind: 'update', target: { kind: 'child', scopeId: root.scopeId, index }, input }],
+        patches: [{ kind: 'update', target: { kind: 'child', scopeId: root.scopeId, index }, input }],
       });
     const rejected = update(75, changed);
     expect(rejected.compilation.result).toEqual(compileTestResult({ ...source, children: children.with(75, changed) }));
@@ -80,7 +80,7 @@ describe('Weave 批次更新', () => {
     if (scope.type !== 'scope') throw new Error('Expected scope');
     const defaults = { node: { style: { font: { size: '2em', weight: 'bold' } } } } as const;
     const prepared = session.prepareUpdate({
-      operations: [
+      patches: [
         {
           kind: 'update',
           target: { kind: 'scope', scopeId: scope.scopeId },
@@ -111,7 +111,7 @@ describe('Weave 批次更新', () => {
     expect(before[0].path).toEqual(['children', 2, 'id']);
     const remove = () =>
       session.prepareUpdate({
-        operations: [{ kind: 'remove', target: { kind: 'child', scopeId: session.root.scopeId, index: 0 } }],
+        patches: [{ kind: 'remove', target: { kind: 'child', scopeId: session.root.scopeId, index: 0 } }],
       });
     const first = remove();
     expect(first.compilation.diagnostics).toEqual(
@@ -137,7 +137,7 @@ describe('Weave 批次更新', () => {
     const initialId = initial.scopeId;
     const insert = () =>
       session.prepareUpdate({
-        operations: [{ kind: 'insert', parentId: root.scopeId, index: 0, elements: [{ type: 'scope', children: [] }] }],
+        patches: [{ kind: 'insert', parentId: root.scopeId, index: 0, elements: [{ type: 'scope', children: [] }] }],
       });
     const first = insert();
     first.commit();
@@ -183,7 +183,7 @@ describe('Weave 批次更新', () => {
     const nestedScope = originalScope.children[0];
     const originalNestedScope = readWeaveCurrent(nestedScope);
     const prepared = session.prepareUpdate({
-      operations: [{ kind: 'remove', target: { kind: 'scope', scopeId: scope.scopeId } }],
+      patches: [{ kind: 'remove', target: { kind: 'scope', scopeId: scope.scopeId } }],
     });
     expect(prepared.compilation.result).toEqual(compileTestResult({ ...input, children: [input.children[1]] }));
     prepared.commit();
@@ -202,7 +202,7 @@ describe('Weave 批次更新', () => {
     session.mount();
     const { root } = session;
     const prepared = session.prepareUpdate({
-      operations: [
+      patches: [
         {
           kind: 'insert',
           parentId: root.scopeId,
@@ -217,7 +217,7 @@ describe('Weave 批次更新', () => {
     expect(prepared.compilation.result).toEqual(compileTestResult(scene));
     expect(readWeaveCurrent(root).scopeIds.size).toBe(1);
     expect(() =>
-      session.prepareUpdate({ operations: [{ kind: 'insert', parentId: root.scopeId, index: -1, elements: [] }] }),
+      session.prepareUpdate({ patches: [{ kind: 'insert', parentId: root.scopeId, index: -1, elements: [] }] }),
     ).toThrow();
   });
 
@@ -244,7 +244,7 @@ describe('Weave 批次更新', () => {
     const scope = readWeaveCurrent(root).children[1];
     if (scope.type !== 'scope') throw new Error('Expected scope');
     const prepared = session.prepareUpdate({
-      operations: [
+      patches: [
         {
           kind: 'update',
           target: { kind: 'scope', scopeId: scope.scopeId },
@@ -293,7 +293,7 @@ describe('Weave 批次更新', () => {
     const scope = readWeaveCurrent(root).children[1];
     if (scope.type !== 'scope') throw new Error('Expected scope');
     const prepared = session.prepareUpdate({
-      operations: [
+      patches: [
         {
           kind: 'update',
           target: { kind: 'scope', scopeId: scope.scopeId },
@@ -315,7 +315,7 @@ describe('Weave 批次更新', () => {
     prepared.finish();
     expect(() =>
       session.prepareUpdate({
-        operations: [
+        patches: [
           {
             kind: 'update',
             target: { kind: 'id', scopeId: scope.scopeId, id: 'a' },
@@ -326,7 +326,7 @@ describe('Weave 批次更新', () => {
     ).toThrow(/ancestor Scope/);
     expect(() =>
       session.prepareUpdate({
-        operations: [
+        patches: [
           {
             kind: 'insert',
             parentId: root.scopeId,
@@ -343,7 +343,7 @@ describe('Weave 批次更新', () => {
     session.mount();
     const { root } = session;
     const first = session.prepareUpdate({
-      operations: [
+      patches: [
         {
           kind: 'update',
           target: { kind: 'id', scopeId: root.scopeId, id: 'a' },
@@ -351,11 +351,11 @@ describe('Weave 批次更新', () => {
         },
       ],
     });
-    expect(() => session.prepareUpdate({ operations: [] })).toThrow(/candidate/);
+    expect(() => session.prepareUpdate({ patches: [] })).toThrow(/candidate/);
     first.commit();
     first.finish();
     const second = session.prepareUpdate({
-      operations: [
+      patches: [
         {
           kind: 'update',
           target: { kind: 'id', scopeId: root.scopeId, id: 'a' },
@@ -381,7 +381,7 @@ describe('Weave 批次更新', () => {
     const oldOutput = JSON.stringify(mounted.compilation.result);
     const own = { type: 'node' as const, id: 'a', position: [60, 20] as [number, number] };
     const prepared = session.prepareUpdate({
-      operations: [{ kind: 'update', target: { kind: 'id', scopeId: root.scopeId, id: 'a' }, input: own }],
+      patches: [{ kind: 'update', target: { kind: 'id', scopeId: root.scopeId, id: 'a' }, input: own }],
     });
     expect(readWeaveCurrent(a)).toBe(oldState);
     expect(prepared.compilation.result).toEqual(
@@ -401,7 +401,7 @@ describe('Weave 批次更新', () => {
     const root = session.root;
     const before = readWeaveCurrent(root);
     const prepared = session.prepareUpdate({
-      operations: [
+      patches: [
         { kind: 'insert', parentId: root.scopeId, index: 0, elements: [{ type: 'node', id: 'new', position: [9, 9] }] },
         {
           kind: 'update',
@@ -421,7 +421,7 @@ describe('Weave 批次更新', () => {
     expect(readWeaveCurrent(root).ids.has('new')).toBe(true);
     prepared.rollback();
     expect(readWeaveCurrent(root)).toBe(before);
-    const retried = session.prepareUpdate({ operations: [] });
+    const retried = session.prepareUpdate({ patches: [] });
     expect(retried.compilation.result).toBe(mounted.compilation.result);
     retried.commit();
     retried.finish();
@@ -441,7 +441,7 @@ describe('Weave 批次更新', () => {
     const outer = readWeaveCurrent(root).children[0];
     if (outer.type !== 'scope') throw new Error('Expected scope');
     const prepared = session.prepareUpdate({
-      operations: [
+      patches: [
         {
           kind: 'update',
           target: { kind: 'id', scopeId: outer.scopeId, id: 'child' },
@@ -478,13 +478,13 @@ describe('Weave 批次更新', () => {
     const original = readWeaveCurrent(root);
     expect(() =>
       session.prepareUpdate({
-        operations: [{ kind: 'remove', target: { kind: 'id', scopeId: root.scopeId, id: 'a' } }],
+        patches: [{ kind: 'remove', target: { kind: 'id', scopeId: root.scopeId, id: 'a' } }],
       }),
     ).toThrow();
     expect(readWeaveCurrent(root)).toBe(original);
     const replacement = { type: 'node' as const, id: 'a', text: 'replacement' };
     const prepared = session.prepareUpdate({
-      operations: [
+      patches: [
         { kind: 'remove', target: { kind: 'id', scopeId: root.scopeId, id: 'a' } },
         { kind: 'insert', parentId: root.scopeId, index: 0, elements: [replacement] },
       ],
@@ -529,7 +529,7 @@ it('宿主装饰默认更新与完整编译一致，并保留提交前结果', (
     },
   };
   const updated = session.prepareUpdate({
-    operations: [{ kind: 'update', target: { kind: 'scope', scopeId: scope.scopeId }, input: properties }],
+    patches: [{ kind: 'update', target: { kind: 'scope', scopeId: scope.scopeId }, input: properties }],
   });
   expect(updated.compilation.result).toEqual(compileTestResult({ ...input, children: [{ ...properties, children }] }));
   expect(mounted.compilation.result).toEqual(before);
@@ -572,7 +572,7 @@ it('普通标记参数和路径更新与完整编译保持一致', () => {
     marks: [{ pos: 0.75, shape: 'dot', params: { radius: 6 } }],
   };
   const update = session.prepareUpdate({
-    operations: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'host' }, input: path }],
+    patches: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'host' }, input: path }],
   });
   expect(update.compilation.result).toEqual(compileTestResult({ ...input, children: [path] }, options));
   expect(mounted.compilation.result).toEqual(before);

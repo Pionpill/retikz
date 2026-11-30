@@ -1,3 +1,4 @@
+import { calculatePathBounds, getPathArrowPlacement } from '@retikz/core';
 import type {
   BlendMode,
   IRDropShadow,
@@ -14,13 +15,11 @@ import type {
 import {
   resolveSceneResourceMap,
   countScenePrimitiveOccurrences,
-  startArrowPlacement,
-  endArrowPlacement,
   firstLineDy,
   parseHexColor,
-  pathBounds,
+  RenderTracePhase,
+  RenderTraceUnit,
 } from '../shared';
-import { RenderTracePhase, RenderTraceUnit } from '../trace';
 import { applyPrimAnimations } from './animate';
 import { applySceneCamera } from './camera';
 import { buildGradientStrokeStyle, fillObjectGradient } from './gradient-paint';
@@ -650,7 +649,12 @@ const drawPrim = (
             if (p.lineCap !== undefined) ctx.lineCap = p.lineCap;
             if (p.lineJoin !== undefined) ctx.lineJoin = p.lineJoin;
 
-            const bbox = pathBounds(p.commands);
+            // 只有资源画笔可能使用几何盒；空路径仍走退化画笔的诊断分支
+            const geometry =
+              typeof p.fill === 'object' || typeof p.stroke === 'object' ? calculatePathBounds(p.commands) : undefined;
+            const bbox = geometry
+              ? { x: geometry.x, y: geometry.y, w: geometry.width, h: geometry.height }
+              : { x: 0, y: 0, w: 0, h: 0 };
             fillCurrentPath(ctx, p.fill, p.stroke, p.fillOpacity, p.fillRule, options, resources, bbox);
             strokeCurrentPath(
               ctx,
@@ -669,7 +673,7 @@ const drawPrim = (
               const strokeWidth = p.strokeWidth ?? 1;
               const pathStroke = p.stroke;
               if (p.arrowStart) {
-                const placement = startArrowPlacement(p.commands);
+                const placement = getPathArrowPlacement(p.commands, 'start');
                 if (placement)
                   drawArrowMarker(
                     ctx,
@@ -685,7 +689,7 @@ const drawPrim = (
               }
 
               if (p.arrowEnd) {
-                const placement = endArrowPlacement(p.commands);
+                const placement = getPathArrowPlacement(p.commands, 'end');
                 if (placement)
                   drawArrowMarker(
                     ctx,
@@ -736,7 +740,7 @@ export const drawScene = (ctx: CanvasRenderingContext2D, scene: Scene, options: 
 
   // 镜头：给定 time 且 scene 根有 viewBox track 时，先叠一层取景变换（包住全部 prim）
   const rootAnimationTime = options.rootAnimationTime ?? options.time;
-  const hasCamera = rootAnimationTime !== undefined && (scene.animations ?? []).some(t => t.property === 'viewBox');
+  const hasCamera = rootAnimationTime !== undefined && scene.animations.some(t => t.property === 'viewBox');
   if (hasCamera) {
     ctx.save();
     applySceneCamera(ctx, scene, rootAnimationTime);
@@ -747,7 +751,8 @@ export const drawScene = (ctx: CanvasRenderingContext2D, scene: Scene, options: 
   if (options.trace !== undefined) {
     const visited = countScenePrimitiveOccurrences(scene.primitives);
     try {
-      options.trace.report({
+      options.trace({
+        owner: 'kernel/render/canvas',
         phase: RenderTracePhase.Commit,
         unit: RenderTraceUnit.ScenePrimitive,
         outcome: 'full',

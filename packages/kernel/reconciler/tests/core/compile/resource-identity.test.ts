@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createClipRegistry } from '../../../../core/src/compile/resource';
-import {
-  formatResourceId,
-  serializeResourceContent,
-  storeSceneResource,
-} from '../../../../core/src/compile/resource/identity';
+import { formatResourceId, serializeResourceContent } from '../../../../core/src/compile/resource/identity';
 import type { SceneClipPath, ClipResource } from '../../../../core/src/contract';
 
 /** 直接按 FNV-1a 定义计算，作为固定宽度整数实现的独立参考 */
@@ -118,11 +114,11 @@ describe('资源内容身份', () => {
         fillRule: 'nonzero',
       },
     };
-    const resources = new Map<string, ClipResource>();
-    storeSceneResource(resource, resources);
-    expect(() => storeSceneResource(equivalent, resources)).not.toThrow();
-    expect(resources.get(resource.id)).toBe(resource);
-    expect(() => storeSceneResource({ ...equivalent, path: { ...equivalent.path, commands: [] } }, resources)).toThrow(
+    const registry = createClipRegistry(value => value);
+    registry.importResource(resource);
+    expect(() => registry.importResource(equivalent)).not.toThrow();
+    expect(registry.getResources(new Set([resource.id]))[0]).toBe(resource);
+    expect(() => registry.importResource({ ...equivalent, path: { ...equivalent.path, commands: [] } })).toThrow(
       /conflicting content/,
     );
   });

@@ -51,7 +51,7 @@ Session results contain only the revision and compilation output. Query scope id
 
 Queries require a mounted, idle incremental session. `expected` defaults to the current result; an older result or one from another session is rejected. Paths refer to the currently published structure and cannot enter Composite-generated content. An identifier stays stable for the lifetime of its Scope, although inserting siblings can change the query path. Removing the Scope or replacing the complete scene invalidates its identifier. A failed transaction that rolls back successfully preserves the original identifiers.
 
-`ReconcilerLifecyclePhase` defines mount, update, and unmount. A content batch runs during the update phase; `WeaveOperationKind.Insert`, `Update`, and `Remove` identify insertion, modification, and removal. Both constants are available from `@retikz/reconciler`, and operation payloads keep their existing contracts.
+`ReconcilerLifecyclePhase` defines mount, update, and unmount. A content batch runs during the update phase; `WeaveElementPatchKind.Insert`, `Update`, and `Remove` identify insertion, modification, and removal. Both constants are available from `@retikz/reconciler`, and patch payloads keep their existing contracts.
 
 The `SceneReconciler` `trace` option reports these phases: the first successful publication reports `mount`, including a direct `replace()` that establishes the session; subsequent complete replacements, non-empty batch updates, and forced full updates report `update`. Compilation work retains the `element-compile` or `scene-compile` unit. Empty auto batches and output-target-only updates emit no compilation record. Successful cleanup of a mounted session reports `unmount` once, with `ReconcilerTraceUnit.Session` (`session`), `outcome: 'dispose'`, and counts of `visited: 1`, `reused: 0`, and `changed: 1`. Failed cleanup emits no success record; a successful retry emits it. Repeated cleanup and cleanup of a session that was never mounted emit no unmount record. Trace callback exceptions become diagnostics without affecting completed publication or cleanup.
 
@@ -81,7 +81,7 @@ Ordinary property updates retain address and name indexes. Insertions and remova
 
 ## Host commits
 
-Vanilla DOM connects a renderer through `createRenderTarget`, combining host commits with `ReconcilerResult` publication in the session's output target. The target prepares a new frame and configuration. Changed compilation output produces `replaceScene`; configuration-only updates produce an empty-operation Patch. This integration does not derive per-primitive Patches automatically from complete-result differences.
+Vanilla DOM uses `createRenderTarget` to participate in the Reconciler commit. Mounting or explicitly replacing a tree sends a `snapshot`; an incremental update sends a `patch` with the ordered changes to primitives and root state against the current revision. Configuration-only updates send an empty patch list without recompiling primitives.
 
 Scene snapshots record primitive identities, owners and topology from compilation provenance for Render validation and hydration. These identities are not Weave batch node addresses and do not guarantee local host updates.
 
@@ -91,7 +91,10 @@ React Layout passes the mounted root to the DOM render target and subscribes to 
   sources={[
     { label: 'Vanilla DOM target assembly', path: 'packages/kernel/vanilla/src/dom/view.ts' },
     { label: 'Candidate frames, Patches and commits', path: 'packages/kernel/render/src/runtime/target.ts' },
-    { label: 'Scene snapshots and identities', path: 'packages/kernel/render/src/scene/snapshot.ts' },
+    {
+      label: 'Primitive identities and topology',
+      path: 'packages/kernel/reconciler/src/compile/provenance/identity.ts',
+    },
     {
       label: 'React displays processing results',
       path: 'packages/kernel/react/src/container/render/LayoutOutput.tsx',

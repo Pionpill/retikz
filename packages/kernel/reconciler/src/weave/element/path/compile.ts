@@ -29,6 +29,20 @@ import {
   retainPathResolution,
 } from './compare';
 
+/** 不含引用、装饰或自定义定义的局部折线；整组复用可额外限定坐标精度 */
+export const isLocalPolyline = (path: PathResolution, component?: (value: number) => boolean): boolean =>
+  !!path.stroke &&
+  !path.canon.arrow &&
+  !path.canon.label?.length &&
+  !path.canon.marks?.length &&
+  !!path.canon.children?.every(
+    step =>
+      (step.kind === 'line' || step.kind === 'move') &&
+      !('label' in step && step.label) &&
+      Array.isArray(step.to) &&
+      (!component || step.to.every(component)),
+  );
+
 /** 选择仍有效的标准描边原子产物；Definition 回调始终由 Core 执行 */
 export const preparePathCompilation = (
   previous: { canon: PathResolution; compiled: CompiledPath },
@@ -174,10 +188,33 @@ export const executeWeavePath = (
   const canRetain =
     previousCompile?.diagnostics.length === 0 &&
     jsonStructuralEquals(previousCompile.context.scopeChain, compileInputs.scopeChain);
+  // 刷新世界参考点；只有本轮反投影后的局部点仍相等，才复用已有描边
+  let placed: CompiledPath | undefined;
+  if (
+    !canRetain &&
+    before === canon &&
+    previousCompile?.diagnostics.length === 0 &&
+    !previousReads.length &&
+    previousCompile.value.targets &&
+    isLocalPolyline(canon)
+  ) {
+    const { targetResolver } = createPathCompileContext(runtime, pending);
+    const targets = new Map(previousCompile.value.targets);
+    let same = true;
+    for (const [key, prior] of targets) {
+      const bound = targetResolver.bindTarget?.(prior.target, pending.scopeChain);
+      if (!bound || !jsonStructuralEquals(bound.point, prior.point)) {
+        same = false;
+        break;
+      }
+      targets.set(key, bound);
+    }
+    if (same) placed = { ...previousCompile.value, targets };
+  }
   if (
     before != null &&
-    previous?.compile?.value != null &&
-    canRetain &&
+    previousCompile?.value != null &&
+    (canRetain || placed !== undefined) &&
     referencesValid &&
     !observation?.diagnostics.length &&
     comparePathResolutions(before, canon)
@@ -189,7 +226,7 @@ export const executeWeavePath = (
         context: { pathDefaults: resolveInputs.pathDefaults, mode: resolveInputs.mode },
         value: canon,
       },
-      compile: { ...previousCompile, context: compileInputs },
+      compile: { ...previousCompile, context: compileInputs, value: placed ?? previousCompile.value },
       referenceReads: previousReads,
       reused: true,
     };
@@ -198,8 +235,8 @@ export const executeWeavePath = (
   observation ??= createWeaveObservation(runtime, 'output');
   // 3. 整体不能复用时，选择有效 prepared 槽位并恢复其使用的绘制资源
   const selected =
-    before != null && previous?.compile?.value != null && canRetain
-      ? preparePathCompilation({ canon: before, compiled: previous.compile.value }, canon, referencesValid)
+    before != null && previousCompile?.value != null && canRetain
+      ? preparePathCompilation({ canon: before, compiled: previousCompile.value }, canon, referencesValid)
       : undefined;
   if (selected !== undefined)
     restoreWeaveResources(observation.runtime, previousCompile!.resources, selected.primitives);

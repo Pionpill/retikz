@@ -1,40 +1,19 @@
-import type { IRAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
+import type { IRAnimationTrack, ScenePrimitive } from '@retikz/core';
 import { visitSceneContent } from '@retikz/core';
-import { readPropertyPath } from '@retikz/foundation';
-import type { PropertyPath, ValueOf } from '@retikz/foundation';
+import type { ValueOf } from '@retikz/foundation';
+import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 
-import type { RuntimeScenePrimitive, SceneRuntimeSnapshot, SceneIdentity } from '../scene';
-import { createSceneIdentityMap, runtimeStructuralEquals } from './shared';
+import { readOccurrenceAnimationIndex } from '../shared';
+import type { RenderSceneFrame, SceneRuntimeSnapshot } from './scene-frame';
+import { usesPaintContent } from './scene-frame';
+import { runtimeStructuralEquals } from './shared';
 
-/** 沿 canonical primitivePath 读取 occurrence 对应 primitive */
-const primitiveAtPath = (snapshot: SceneRuntimeSnapshot, path: PropertyPath): RuntimeScenePrimitive | undefined =>
-  readPropertyPath(snapshot.scene, path) as RuntimeScenePrimitive | undefined;
-
-/** 按不可变 Runtime 快照复用图元动画索引，不跨快照保留派生状态 */
-const occurrenceAnimationCache = new WeakMap<SceneRuntimeSnapshot, Map<ScenePrimitive, Array<IRAnimationTrack>>>();
-
-/** 收集当前 occurrence 及资源内容的轨道，不纳入独立 authoring 子节点 */
+/** 读取该图元及其资源使用处的动画，不包含独立子图元 */
 export const occurrenceAnimationTracks = (
-  primitive: RuntimeScenePrimitive | undefined,
+  primitive: ScenePrimitive | undefined,
   snapshot: SceneRuntimeSnapshot,
-): Array<IRAnimationTrack> => {
-  if (!primitive) return [];
-  let tracksByPrimitive = occurrenceAnimationCache.get(snapshot);
-  if (tracksByPrimitive === undefined) {
-    tracksByPrimitive = new Map();
-    let ownerTracks: Array<IRAnimationTrack> = [];
-    const index = tracksByPrimitive;
-    visitSceneContent(snapshot.scene as unknown as Scene, (current, context) => {
-      if (!context.isResourceContent) {
-        ownerTracks = [];
-        index.set(current, ownerTracks);
-      }
-      if (current.animations !== undefined) ownerTracks.push(...current.animations);
-    });
-    occurrenceAnimationCache.set(snapshot, tracksByPrimitive);
-  }
-  return tracksByPrimitive.get(primitive as unknown as ScenePrimitive) ?? [];
-};
+): Array<IRAnimationTrack> =>
+  primitive === undefined ? [] : (readOccurrenceAnimationIndex(snapshot.scene).get(primitive) ?? []);
 
 /** Animated occurrence descriptor 变化类型 */
 export const SceneAnimationOccurrenceChangeKind = {
@@ -63,52 +42,39 @@ export type SceneAnimationDescriptorDiff = Readonly<{
   occurrences: ReadonlyArray<SceneAnimationOccurrenceChange>;
 }>;
 
-/** 按 SceneIdentity 比较动画 descriptor */
-export const diffSceneAnimationDescriptors = (
+/** 局部消息中只有已修改或退役的图元需要核对轨道；整表资源替换可能改变任意使用处 */
+export const resolveCommitAnimationDiff = (
   current: SceneRuntimeSnapshot | undefined,
   next: SceneRuntimeSnapshot,
+  patch: Extract<SceneCommit, { kind: 'patch' }> | undefined,
+  frame: Pick<ReturnType<RenderSceneFrame['prepare']>, 'visitChanges'>,
 ): SceneAnimationDescriptorDiff => {
-  const currentEntries =
-    current?.topology.flatMap(node => {
-      const animations = occurrenceAnimationTracks(primitiveAtPath(current, node.primitivePath), current);
-      return animations.length === 0 ? [] : ([[node.identity, animations]] as const);
-    }) ?? [];
-  const nextEntries = next.topology.flatMap(node => {
-    const animations = occurrenceAnimationTracks(primitiveAtPath(next, node.primitivePath), next);
-    return animations.length === 0 ? [] : ([[node.identity, animations]] as const);
-  });
-  const currentByIdentity = createSceneIdentityMap(currentEntries);
-  const nextByIdentity = createSceneIdentityMap(nextEntries);
+  if (!current || !patch) return { rootChanged: true, occurrences: [] };
+  if (!patch.patches.length) return { rootChanged: false, occurrences: [] };
+  const changedPaints =
+    patch.patches.some(item => item.kind === 'setResources') &&
+    (current.scene.resources.paints.some(p => 'tile' in p) || next.scene.resources.paints.some(p => 'tile' in p));
   const occurrences: Array<SceneAnimationOccurrenceChange> = [];
-
-  for (const [identity, animations] of currentEntries) {
-    const candidate = nextByIdentity.get(identity);
-    occurrences.push(
-      Object.freeze({
-        identity,
-        kind:
-          candidate === undefined
-            ? SceneAnimationOccurrenceChangeKind.Removed
-            : runtimeStructuralEquals(animations, candidate)
-              ? SceneAnimationOccurrenceChangeKind.Unchanged
-              : SceneAnimationOccurrenceChangeKind.Changed,
-      }),
-    );
-  }
-
-  for (const [identity] of nextEntries) {
-    if (currentByIdentity.has(identity)) continue;
-
-    occurrences.push(
-      Object.freeze({
-        identity,
-        kind: SceneAnimationOccurrenceChangeKind.Added,
-      }),
-    );
-  }
-
-  return Object.freeze({
-    rootChanged: current === undefined || !runtimeStructuralEquals(current.scene.animations, next.scene.animations),
-    occurrences: Object.freeze(occurrences),
-  });
+  const tracks = (primitive: ScenePrimitive | undefined, snapshot: SceneRuntimeSnapshot) => {
+    if (!primitive || !usesPaintContent(primitive)) return primitive?.animations;
+    const result: Array<IRAnimationTrack> = [];
+    visitSceneContent({ primitives: [primitive], resources: snapshot.scene.resources }, item => {
+      if (item.animations) for (const track of item.animations) result.push(track);
+    });
+    return result;
+  };
+  frame.visitChanges((identity, before, after) => {
+    const old = tracks(before, current);
+    const candidate = tracks(after, next);
+    if ((!old?.length && !candidate?.length) || runtimeStructuralEquals(old, candidate)) return;
+    occurrences.push({
+      identity,
+      kind: !old?.length
+        ? SceneAnimationOccurrenceChangeKind.Added
+        : !candidate?.length
+          ? SceneAnimationOccurrenceChangeKind.Removed
+          : SceneAnimationOccurrenceChangeKind.Changed,
+    });
+  }, changedPaints);
+  return { rootChanged: !runtimeStructuralEquals(current.scene.animations, next.scene.animations), occurrences };
 };

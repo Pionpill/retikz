@@ -11,6 +11,7 @@ it('箭头和 Pattern 内容共用场景的裁剪与绘制资源', () => {
     children: [{ type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: { kind: 'resourceRef', id: 'green' } }],
   };
   const scene: Scene = {
+    animations: [],
     layout: { x: 0, y: 0, width: 64, height: 64 },
     primitives: [
       {

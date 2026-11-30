@@ -10,6 +10,8 @@ import { hitTest } from '../../src/canvas';
  */
 
 const scene: Scene = {
+  resources: { paints: [], clips: [] },
+  animations: [],
   layout: { x: 0, y: 0, width: 10, height: 10 },
   primitives: [{ type: 'rect', id: 'r', x: 0, y: 0, width: 10, height: 10, fill: '#000' }],
 };

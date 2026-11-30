@@ -61,8 +61,8 @@ describe('资源内容复用基础图元', () => {
         },
         { patterns: [pattern] },
       );
-      const resource = result.scene.resources?.paints[0];
-      if (resource?.kind !== 'paint' || !('tile' in resource)) throw new Error('Expected pattern resource');
+      const resource = result.scene.resources.paints[0];
+      if (!('tile' in resource)) throw new Error('Expected pattern resource');
       expect(resource.tile.motif).toEqual([path]);
       expect(resource.id).toBe(
         formatResourceId(
@@ -143,9 +143,9 @@ describe('资源内容复用基础图元', () => {
       },
       { patterns: [pattern] },
     ).scene;
-    expect([...(compiled.resources?.paints ?? []), ...(compiled.resources?.clips ?? [])]).toHaveLength(1);
-    const resource = compiled.resources?.paints[0];
-    if (resource?.kind !== 'paint' || !('tile' in resource)) throw new Error('Expected pattern resource');
+    expect([...compiled.resources.paints, ...compiled.resources.clips]).toHaveLength(1);
+    const resource = compiled.resources.paints[0];
+    if (!('tile' in resource)) throw new Error('Expected pattern resource');
     expect(resource.spec).toEqual(spec);
     const content = {
       spec,
@@ -192,7 +192,7 @@ describe('资源内容复用基础图元', () => {
       },
       { patterns: [pattern] },
     );
-    const resource = result.scene.resources?.paints.find(item => 'tile' in item);
+    const resource = result.scene.resources.paints.find(item => 'tile' in item);
     expect(resource?.tile.motif).toEqual([text]);
     expect(resource?.tile.motif[0]).not.toBe(text);
   });
@@ -228,7 +228,7 @@ describe('Scene 资源依赖关闭', () => {
     const patterns = [definePattern({ name: 'first', emit: () => [rectangle] })];
     const result = compileTestResult(input, { shapes: [valid], patterns }).scene;
     expect(() => visitSceneContent(result)).not.toThrow();
-    expect([...(result.resources?.paints ?? []), ...(result.resources?.clips ?? [])]).toHaveLength(1);
+    expect([...result.resources.paints, ...result.resources.clips]).toHaveLength(1);
     expect(() =>
       compileTestResult(
         { ...input, children: [...input.children, { type: 'node', shape: 'foreign', position: [2, 0] }] },
@@ -263,7 +263,7 @@ describe('Scene 资源依赖关闭', () => {
       patterns,
       marks: [defineMark({ name: 'custom', emit: context => [{ ...rectangle, fill: context.fill }] })],
     }).scene;
-    expect([...(result.resources?.paints ?? []), ...(result.resources?.clips ?? [])]).toHaveLength(1);
+    expect([...result.resources.paints, ...result.resources.clips]).toHaveLength(1);
     expect(() => visitSceneContent(result)).not.toThrow();
     expect(() =>
       compileTestResult(input, {
@@ -311,7 +311,7 @@ describe('Scene 资源依赖关闭', () => {
         }),
     });
     const result = compileTestResult(input, { patterns, paths: [path] }).scene;
-    expect([...(result.resources?.paints ?? []), ...(result.resources?.clips ?? [])]).toHaveLength(1);
+    expect([...result.resources.paints, ...result.resources.clips]).toHaveLength(1);
     expect(() => visitSceneContent(result)).not.toThrow();
     expect(() =>
       compileTestResult(input, {
@@ -405,7 +405,7 @@ describe('Scene 资源依赖关闭', () => {
         patterns: [definePattern({ name: 'first', emit: () => [{ ...rectangle, meta }] })],
       },
     ).scene;
-    const resource = scene.resources?.paints.find(item => 'tile' in item);
+    const resource = scene.resources.paints.find(item => 'tile' in item);
     expect(resource?.tile.motif[0].meta).toEqual(meta);
   });
 
@@ -476,8 +476,8 @@ describe('Scene 资源依赖关闭', () => {
     const red = compile('red');
     const blue = compile('blue');
     const repeated = compile('red');
-    expect(red.resources?.paints[0].id).toBe(repeated.resources?.paints[0].id);
-    expect(red.resources?.paints[0].id).not.toBe(blue.resources?.paints[0].id);
+    expect(red.resources.paints[0].id).toBe(repeated.resources.paints[0].id);
+    expect(red.resources.paints[0].id).not.toBe(blue.resources.paints[0].id);
 
     for (const scene of [red, blue, repeated]) {
       expect(() => visitSceneContent(scene)).not.toThrow();

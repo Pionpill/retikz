@@ -21,7 +21,7 @@ description: Use when an approved large or separable medium Retikz task authoriz
 | Sol   | `gpt-6.2-sol`   | 常规工程主控、跨层诊断、整体或专项评审       |
 | Terra | `gpt-6.1-terra` | 边界明确的实现、文档、视觉核验及局部评审     |
 
-- 代码范式与按需的性能 reviewer 各用独立 Sol；职责见[常规评审](../flow-development/references/review-cycle.md)。
+- 获批的代码范式和性能 reviewer 各用独立 Sol；启用条件与职责见[常规评审](../flow-development/references/review-cycle.md)。
 - 已授权最终交叉评审时，Astra 主控优先 Sol + Terra，Sol 主控优先 Astra + Terra；独立性与降级条件按 [cross-review](../cross-review/SKILL.md)。
 - 计划以当轮工具实际提供的 ID 为准。主控沿用用户的思考强度；调度时默认显式使用 `high`，用户指定时优先。记录实际角色、ID、实例与强度，不静默替换获批模型。
 

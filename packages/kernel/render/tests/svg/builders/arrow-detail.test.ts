@@ -1,7 +1,6 @@
 import type { PathPrimitive, CompiledArrowEnd, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { SvgNode } from '../../../src/svg';
 import { buildPrim } from '../../../src/svg';
 
 /** spec 转 marker id 的回调（按 detail 区分） */

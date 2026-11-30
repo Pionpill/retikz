@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type {
-  ClipResource,
-  GroupPrimitive,
-  IRPaint,
-  IRScene,
-  ScenePrimitive,
-  SceneResources,
-} from '../../../../core/src';
+import type { GroupPrimitive, IRPaint, IRScene, ScenePrimitive } from '../../../../core/src';
 import { compileTestResult } from '../../helpers/compilation';
 
 const scene = (children: IRScene['children']): IRScene => ({
@@ -19,9 +12,6 @@ const scene = (children: IRScene['children']): IRScene => ({
 /** 顶层第一个 GroupPrimitive（scope 对应的 group） */
 const firstGroup = (primitives: ReadonlyArray<ScenePrimitive>): GroupPrimitive | undefined =>
   primitives.find((p): p is GroupPrimitive => p.type === 'group');
-
-/** 从 Scene.resources 取所有 clip 资源 */
-const clipResources = (resources: SceneResources | undefined): ReadonlyArray<ClipResource> => resources?.clips ?? [];
 
 const grad: IRPaint = {
   kind: 'linearGradient',
@@ -42,7 +32,7 @@ describe('clip 资源生成 + GroupPrimitive.clipRef 挂载', () => {
       },
     ]);
     const compiled = compileTestResult(ir).scene;
-    const clips = clipResources(compiled.resources);
+    const clips = compiled.resources.clips;
 
     expect(clips).toHaveLength(1);
     expect(clips[0]).toMatchObject({
@@ -74,17 +64,17 @@ describe('clip 资源生成 + GroupPrimitive.clipRef 挂载', () => {
     ]);
     const compiled = compileTestResult(ir).scene;
 
-    expect(clipResources(compiled.resources)[0].id).toBe(clipResources(compileTestResult(ir).scene.resources)[0].id);
+    expect(compiled.resources.clips[0].id).toBe(compileTestResult(ir).scene.resources.clips[0].id);
     const reordered = compileTestResult(
       scene([
         { type: 'scope', clip: { kind: 'rect', params: { x: 0, y: 0, width: 20, height: 20 } }, children: [] },
         ...ir.children,
       ]),
     ).scene;
-    const reorderedClips = clipResources(reordered.resources);
+    const reorderedClips = reordered.resources.clips;
     expect(reorderedClips).toHaveLength(2);
     expect(reorderedClips[0].id).not.toBe(reorderedClips[1].id);
-    expect(reorderedClips[1].id).toBe(clipResources(compiled.resources)[0].id);
+    expect(reorderedClips[1].id).toBe(compiled.resources.clips[0].id);
   });
 });
 
@@ -104,7 +94,7 @@ describe('clip 去重 / 不同 clip 各自资源', () => {
       },
     ]);
     const compiled = compileTestResult(ir).scene;
-    const clips = clipResources(compiled.resources);
+    const clips = compiled.resources.clips;
 
     expect(clips).toHaveLength(1);
 
@@ -129,7 +119,7 @@ describe('clip 去重 / 不同 clip 各自资源', () => {
       },
     ]);
     const compiled = compileTestResult(ir).scene;
-    const clips = clipResources(compiled.resources);
+    const clips = compiled.resources.clips;
 
     expect(clips).toHaveLength(2);
     expect(new Set(clips.map(c => c.id)).size).toBe(2);
@@ -154,7 +144,7 @@ describe('带 clip 的 scope 不被 prune', () => {
 
     expect(group).toBeDefined();
     expect(group?.transforms).toBeUndefined();
-    expect(group?.clipRef).toBe(clipResources(compiled.resources)[0].id);
+    expect(group?.clipRef).toBe(compiled.resources.clips[0].id);
   });
 
   it('空 children 但带 clip 的 scope 仍产 GroupPrimitive（保留 clip 语义）', () => {
@@ -169,7 +159,7 @@ describe('带 clip 的 scope 不被 prune', () => {
     const group = firstGroup(compiled.primitives);
 
     expect(group).toBeDefined();
-    expect(group?.clipRef).toBe(clipResources(compiled.resources)[0].id);
+    expect(group?.clipRef).toBe(compiled.resources.clips[0].id);
   });
 });
 
@@ -190,13 +180,13 @@ describe('交互：paint + clip 资源共存 / transformed scope path ownership'
       },
     ]);
     const compiled = compileTestResult(ir).scene;
-    const paints = compiled.resources?.paints ?? [];
-    const clips = clipResources(compiled.resources);
+    const paints = compiled.resources.paints;
+    const clips = compiled.resources.clips;
 
     expect(paints).toHaveLength(1);
     expect(clips).toHaveLength(1);
 
-    const allIds = [...(compiled.resources?.paints ?? []), ...(compiled.resources?.clips ?? [])].map(r => r.id);
+    const allIds = [...compiled.resources.paints, ...compiled.resources.clips].map(r => r.id);
 
     expect(new Set(allIds).size).toBe(allIds.length);
   });
@@ -227,7 +217,7 @@ describe('交互：paint + clip 资源共存 / transformed scope path ownership'
 
     const group = firstGroup(compiled.primitives);
 
-    expect(group?.clipRef).toBe(clipResources(compiled.resources)[0].id);
+    expect(group?.clipRef).toBe(compiled.resources.clips[0].id);
 
     const innerPath = group?.children.find(c => c.type === 'path');
 
@@ -255,7 +245,7 @@ describe('交互：paint + clip 资源共存 / transformed scope path ownership'
     const compiled = compileTestResult(ir).scene;
     const group = firstGroup(compiled.primitives);
 
-    expect(group?.clipRef).toBe(clipResources(compiled.resources)[0].id);
+    expect(group?.clipRef).toBe(compiled.resources.clips[0].id);
 
     // 无 transforms scope 内 path 留在 group.children（受 clipRef 裁剪）
     const innerPath = group?.children.find(c => c.type === 'path');
