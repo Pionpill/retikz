@@ -9,8 +9,8 @@ export const text: Record<Lang, Record<string, [string, string]>> = {
     check: ['编译模式', '包含基础元素与 Composite'],
     local: ['构建 Weave', '保留实际阶段产物'],
     full: ['一次性工作区', '完成后释放阶段结果'],
-    merge: ['新树与完整输出', 'replaceScene'],
-    replace: ['替换完整 Scene', 'replaceScene'],
+    merge: ['新树与完整输出', 'snapshot'],
+    replace: ['替换完整 Scene', 'snapshot'],
   },
   en: {
     edge0: ['mode: ReconcilerMode.Incremental', ''],
@@ -19,7 +19,7 @@ export const text: Record<Lang, Record<string, [string, string]>> = {
     check: ['Compilation mode', 'Basic elements and Composites'],
     local: ['Build Weave', 'Retain actual stage products'],
     full: ['One-shot workspace', 'Release stage results after output'],
-    merge: ['New tree and output', 'replaceScene'],
-    replace: ['Replace complete Scene', 'replaceScene'],
+    merge: ['New tree and output', 'snapshot'],
+    replace: ['Replace complete Scene', 'snapshot'],
   },
 };

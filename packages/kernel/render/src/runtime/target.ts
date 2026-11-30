@@ -1,17 +1,14 @@
 import type { Scene } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 import type { ReconcilerCommitTarget } from '@retikz/reconciler';
-import { resolveSceneTopology } from '@retikz/reconciler';
 
 import type { AnimationControls } from '../animation';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
-import type { ScenePatch, SceneRuntimeSnapshot } from '../scene';
 import { prepareRuntimeConfig } from './config';
 import type { InputRenderRuntimeConfig } from './config';
 import { getRendererExecutor, isRenderer, isSvgHost, isCanvasHost } from './renderer';
 import type { Renderer, RendererFactory, RendererRead, InputRendererFactory } from './renderer';
 import { runtimeStructuralEquals } from './shared';
-import { assertSceneRuntimeSnapshot, sceneRuntimeSnapshotEquals, assertScenePatch } from './validator';
 
 /** 同一宿主重建编译会话时交接 renderer 的句柄 */
 export type RenderLease = Readonly<{ renderer: Renderer }>;
@@ -84,72 +81,51 @@ export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => 
   if (options.rendererLease === undefined) leaseOwners.set(lease, owner);
   let committedRead: RendererRead | undefined;
   let disposed = false;
-  let currentSnapshot = options.rendererLease === undefined ? undefined : executor.read().snapshot;
-  const offset = currentSnapshot === undefined ? 0 : currentSnapshot.revision + 1;
+  const leaseRevision = options.rendererLease === undefined ? undefined : executor.read().snapshot.revision;
+  const offset = leaseRevision === undefined ? 0 : leaseRevision + 1;
   const animationControlsCache = new WeakMap<object, AnimationControls>();
   const target: ReconcilerCommitTarget = {
-    prepare: (candidate, previous) => {
+    prepare: message => {
       try {
-        const prior = currentSnapshot;
+        const mounted = committedRead !== undefined || leaseRevision !== undefined;
         const priorRead = committedRead;
         const priorOwner = leaseOwners.get(lease);
-        const revision = candidate.revision + offset;
-        const sameCompilation = previous !== undefined && candidate.compilation === previous.compilation;
-        const provenance = candidate.compilation.provenance;
-        if (!sameCompilation && provenance === undefined)
-          throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeScenePatchSnapshotMismatch });
-        const primary =
-          sameCompilation && prior !== undefined
-            ? Object.freeze({ ...prior, revision })
-            : Object.freeze({
-                revision,
-                scene: candidate.compilation.result.scene,
-                ...resolveSceneTopology(provenance!, revision),
-              });
-        if (previous === undefined && options.backend === 'svg' && options.expectedInitialScene !== undefined) {
-          if (!runtimeStructuralEquals(options.expectedInitialScene, primary.scene))
-            throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInitialFrameMismatch });
+        if (disposed || (committedRead && priorOwner !== owner)) {
+          throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeScenePatchRevisionMismatch });
         }
-        const config = prepareRuntimeConfig(options.configuration());
-        const patch: ScenePatch | undefined =
-          prior === undefined
-            ? undefined
-            : {
-                baseRevision: prior.revision,
-                nextRevision: revision,
-                patches: sameCompilation ? [] : [{ kind: 'replaceScene', snapshot: primary }],
-              };
-        // 本目标只为同一 compilation 构造空补丁：根、Scene 和拓扑沿用已提交帧，仅推进版本
-        const reusesValidatedPrimary =
-          sameCompilation &&
-          prior !== undefined &&
-          priorRead?.snapshot === prior &&
-          Number.isSafeInteger(revision) &&
-          revision === prior.revision + 1;
-        if (patch !== undefined && prior !== undefined && !reusesValidatedPrimary)
-          assertScenePatch(prior, patch, primary);
-        const token =
-          patch === undefined
-            ? executor.prepareMount(primary, config, options.mountMode ?? 'create')
-            : executor.prepare(patch, primary, config);
+        const first = committedRead === undefined;
+        const revision = message.revision + offset;
+        const incoming =
+          offset === 0
+            ? message
+            : message.kind === 'snapshot'
+              ? { ...message, revision }
+              : { ...message, baseRevision: message.baseRevision + offset, revision };
+        if (
+          first &&
+          options.backend === 'svg' &&
+          options.expectedInitialScene !== undefined &&
+          (incoming.kind !== 'snapshot' || !runtimeStructuralEquals(options.expectedInitialScene, incoming.scene))
+        ) {
+          throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInitialFrameMismatch });
+        }
+        const sameCompilation = incoming.kind === 'patch' && incoming.patches.length === 0;
+        const token = executor.prepare(
+          incoming,
+          prepareRuntimeConfig(options.configuration()),
+          !mounted ? (options.mountMode ?? 'create') : undefined,
+        );
         let committed = false;
         return {
           commit: () => {
             token.commit();
-            committedRead = snapshotRendererRead(
-              executor.read(),
-              primary,
-              animationControlsCache,
-              reusesValidatedPrimary,
-            );
-            currentSnapshot = primary;
+            committedRead = snapshotRendererRead(executor.read(), animationControlsCache);
             leaseOwners.set(lease, owner);
             committed = true;
           },
           rollback: () => {
             committed = false;
             token.rollback();
-            currentSnapshot = prior;
             committedRead = priorRead;
             if (priorOwner === undefined) leaseOwners.delete(lease);
             else leaseOwners.set(lease, priorOwner);
@@ -162,9 +138,9 @@ export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => 
                 try {
                   options.trace?.({
                     owner: `kernel/render/${options.backend}`,
-                    phase: prior === undefined ? 'commit' : 'update',
+                    phase: mounted ? 'update' : 'commit',
                     unit: 'scene-change',
-                    outcome: 'full',
+                    outcome: incoming.kind === 'patch' ? 'incremental' : 'full',
                     visited: sameCompilation ? 0 : 1,
                     reused: 0,
                     changed: sameCompilation ? 0 : 1,
@@ -191,7 +167,6 @@ export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => 
         executor.dispose();
         leaseOwners.delete(lease);
       }
-      currentSnapshot = undefined;
     },
   };
   return {
@@ -310,57 +285,14 @@ const freezeAnimationControls = (
   return frozen;
 };
 
-const snapshotRendererReadUnsafe = (
-  value: RendererRead,
-  lineage: SceneRuntimeSnapshot | undefined,
-  animationControlsCache: WeakMap<object, AnimationControls>,
-  reusesValidatedPrimary: boolean,
-): RendererRead => {
-  const candidate: unknown = value;
-  if (lineage === undefined || typeof candidate !== 'object' || candidate === null) {
-    throw new RetikzRenderError({
-      code: RetikzRenderErrorCode.RuntimeScenePatchSnapshotMismatch,
-      cause: value,
-    });
-  }
-
-  const rawSnapshot: unknown = Reflect.get(candidate, 'snapshot');
-  const animation = Reflect.get(candidate, 'animation') as AnimationControls | undefined;
-  if (typeof rawSnapshot !== 'object' || rawSnapshot === null) {
-    throw new RetikzRenderError({
-      code: RetikzRenderErrorCode.RuntimeScenePatchSnapshotMismatch,
-      cause: value,
-    });
-  }
-
-  const snapshot = rawSnapshot as SceneRuntimeSnapshot;
-  // 只有原样交还的帧可复用提交目标的验证；其它读回值仍按第三方输出完整检查
-  if (!reusesValidatedPrimary || snapshot !== lineage) {
-    assertSceneRuntimeSnapshot(snapshot);
-    if (!sceneRuntimeSnapshotEquals(snapshot, lineage)) {
-      throw new RetikzRenderError({
-        code: RetikzRenderErrorCode.RuntimeScenePatchSnapshotMismatch,
-        cause: { expected: lineage, received: snapshot },
-      });
-    }
-  }
-
-  return Object.freeze({
-    snapshot: lineage,
-    ...(animation === undefined ? {} : { animation: freezeAnimationControls(animation, animationControlsCache) }),
-  });
-};
-
-const snapshotRendererRead = (
-  value: RendererRead,
-  lineage: SceneRuntimeSnapshot | undefined,
-  animationControlsCache: WeakMap<object, AnimationControls>,
-  reusesValidatedPrimary: boolean,
-): RendererRead => {
+const snapshotRendererRead = (read: RendererRead, cache: WeakMap<object, AnimationControls>): RendererRead => {
   try {
-    return snapshotRendererReadUnsafe(value, lineage, animationControlsCache, reusesValidatedPrimary);
+    return Object.freeze({
+      snapshot: read.snapshot,
+      ...(read.animation === undefined ? {} : { animation: freezeAnimationControls(read.animation, cache) }),
+    });
   } catch (cause) {
     if (isRetikzRenderError(cause)) throw cause;
-    throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeScenePatchSnapshotMismatch, cause });
+    throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInvalid, cause });
   }
 };

@@ -1,3 +1,4 @@
+import { resolveSceneTopology } from '@retikz/reconciler';
 import type { ReconcilerResult } from '@retikz/reconciler';
 import { renderToCanvas } from '@retikz/render/canvas';
 import { createRenderTarget, builtinRendererFactory } from '@retikz/render/runtime';
@@ -24,7 +25,18 @@ const targetFor = (host: ReturnType<typeof createHost>) =>
     configuration: () => ({ animation: { snapshotAt: 100 }, canvas: { width: 900, height: 450 } }),
   });
 const submit = (target: RenderTarget, frame: ReconcilerResult, previous?: ReconcilerResult) => {
-  const prepared = target.target.prepare(frame, previous);
+  const prepared = target.target.prepare(
+    previous && frame.compilation === previous.compilation
+      ? { kind: 'patch', revision: frame.revision, baseRevision: previous.revision, patches: [] }
+      : {
+          kind: 'snapshot',
+          revision: frame.revision,
+          scene: frame.compilation.result.scene,
+          identities: resolveSceneTopology(frame.compilation.provenance!, frame.revision).topology.map(
+            ({ identity, semanticOwner }) => ({ identity, semanticOwner }),
+          ),
+        },
+  );
   try {
     prepared.commit();
   } catch (error) {
