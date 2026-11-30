@@ -537,7 +537,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
 
     /** 挂载或声明索引变化后补齐 Scope 对子布局的聚合依赖，仅属性更新时沿用既有结构依赖 */
     if (!batch.updating || batch.indexesChanged)
-      for (const entry of batch.updating ? tracker.requestedEntries : paths.keys()) {
+      for (const entry of batch.updating ? tracker.requestedEntries : transaction.readState(root).scopeIds.values()) {
         if (entry.type === 'scope') tracker.updateScopeLayoutDependencies(entry);
       }
     return { compilation, publication };
