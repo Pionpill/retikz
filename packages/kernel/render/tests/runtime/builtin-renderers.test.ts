@@ -2,8 +2,10 @@
 
 import type { Canvas as NapiCanvas } from '@napi-rs/canvas';
 import type { ScenePrimitive, IRScene } from '@retikz/core';
+import { comparePropertyPaths, readPropertyPath } from '@retikz/foundation';
 import { resolveSceneTopology, SceneReconciler, RetikzReconcilerErrorCode } from '@retikz/reconciler';
 import type { ReconcilerCommitTarget } from '@retikz/reconciler';
+import type { SceneCommit, SceneOutputPatch } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { bindWaapiDescriptors } from '../../src/animation';
@@ -14,10 +16,28 @@ import type { HydrationAnimationControls, HydrationContext } from '../../src/hyd
 import type { RenderMode, InputRenderRuntimeConfig } from '../../src/runtime';
 import { builtinRendererFactory, createRenderTarget } from '../../src/runtime';
 import { getRendererExecutor } from '../../src/runtime/renderer';
-import type { ScenePatch, SceneOutputPatch, SceneRuntimeSnapshot } from '../../src/scene';
+import type { SceneRuntimeSnapshot } from '../../src/scene';
 import { createSceneIdentity } from '../../src/scene';
 import { compileTestSnapshot } from '../helpers/compilation';
 
+const snapshotMessage = (snapshot: SceneRuntimeSnapshot): Extract<SceneCommit, { kind: 'snapshot' }> => ({
+  kind: 'snapshot',
+  revision: snapshot.revision,
+  scene: snapshot.scene,
+  identities: [...snapshot.topology]
+    .sort((a, b) => comparePropertyPaths(a.primitivePath, b.primitivePath))
+    .map(({ identity, semanticOwner }) => ({ identity, semanticOwner })),
+});
+const updatePrimitive = (
+  identity: SceneRuntimeSnapshot['root'],
+  semanticOwner: SceneRuntimeSnapshot['root'],
+  primitive: ScenePrimitive,
+): SceneOutputPatch => {
+  if (primitive.type !== 'group') return { kind: 'update', identity, semanticOwner, primitive };
+  const { children, ...own } = primitive;
+  void children;
+  return { kind: 'update', identity, semanticOwner, primitive: own };
+};
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
 const scene = (fill: string, reversed = false): IRScene => {
@@ -139,11 +159,11 @@ const createSession = (
           ...(options.mountMode === undefined ? {} : { mountMode: options.mountMode }),
         });
   const target: ReconcilerCommitTarget = {
-    prepare: (candidate, previous) => {
-      const render = handle.target.prepare(candidate, previous);
+    prepare: candidate => {
+      const render = handle.target.prepare(candidate);
       let probe;
       try {
-        probe = options.probe?.prepare(candidate, previous);
+        probe = options.probe?.prepare(candidate);
       } catch (cause) {
         render.rollback();
         render.dispose();
@@ -197,35 +217,26 @@ const createCorePair = (currentSource: IRScene, nextSource: IRScene) => {
   });
   // Renderer 的 entity patch 测试显式构造固定拓扑更新，不依赖编译器 diff 策略
   const patches: Array<SceneOutputPatch> = [];
-  if (JSON.stringify(current.topology) !== JSON.stringify(next.topology)) {
-    patches.push({ kind: 'replaceScene', snapshot: next });
-  } else {
-    for (const [index, primitive] of next.scene.primitives.entries()) {
-      if (JSON.stringify(primitive) === JSON.stringify(current.scene.primitives[index])) continue;
-      const nodes = next.topology.filter(node => node.primitivePath[1] === index);
-      const root = nodes.find(node => node.primitivePath.length === 2)!;
-      patches.push({
-        kind: 'update',
-        subtree: {
-          root: root.identity,
-          primitive,
-          topology: nodes.map(node => ({
-            ...node,
-            parent: node === root ? undefined : node.parent,
-            primitivePath: node.primitivePath.slice(2),
-          })),
-        },
-      });
-    }
-    if (JSON.stringify(current.scene.layout) !== JSON.stringify(next.scene.layout))
-      patches.push({ kind: 'setLayout', layout: next.scene.layout });
-    if (JSON.stringify(current.scene.resources) !== JSON.stringify(next.scene.resources))
-      patches.push({ kind: 'setResources', resources: next.scene.resources });
-    if (JSON.stringify(current.scene.animations) !== JSON.stringify(next.scene.animations))
-      patches.push({ kind: 'setAnimations', animations: next.scene.animations });
+  for (const [index, node] of next.topology.entries()) {
+    const primitive = readPropertyPath(next.scene, node.primitivePath) as ScenePrimitive;
+    const prior = current.topology.at(index);
+    if (!prior || JSON.stringify(prior.identity) !== JSON.stringify(node.identity)) continue;
+    const previous = readPropertyPath(current.scene, prior.primitivePath) as ScenePrimitive;
+    if (JSON.stringify(previous) !== JSON.stringify(primitive))
+      patches.push(updatePrimitive(node.identity, node.semanticOwner, primitive));
   }
-  const patch: ScenePatch = { baseRevision: current.revision, nextRevision: next.revision, patches };
-  return { current, next, patch };
+  if (JSON.stringify(current.scene.layout) !== JSON.stringify(next.scene.layout))
+    patches.push({ kind: 'setLayout', layout: next.scene.layout });
+  if (JSON.stringify(current.scene.resources) !== JSON.stringify(next.scene.resources))
+    patches.push({ kind: 'setResources', resources: next.scene.resources });
+  if (JSON.stringify(current.scene.animations) !== JSON.stringify(next.scene.animations))
+    patches.push({ kind: 'setAnimations', animations: next.scene.animations });
+  const patch = { kind: 'patch' as const, baseRevision: current.revision, revision: next.revision, patches };
+  return {
+    current,
+    next,
+    patch: JSON.stringify(current.topology) === JSON.stringify(next.topology) ? patch : snapshotMessage(next),
+  };
 };
 
 afterEach(() => vi.restoreAllMocks());
@@ -274,13 +285,13 @@ it('清空分类资源时同时移除绘制与裁剪定义，回滚恢复完整�
   });
   const executor = getRendererExecutor(renderer);
   if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
-  const mount = executor.prepareMount(pair.current, {}, 'create');
+  const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
   mount.commit();
   mount.dispose();
   expect(host.querySelector('linearGradient')).not.toBeNull();
   expect(host.querySelector('clipPath')).not.toBeNull();
 
-  const update = executor.prepare(pair.patch, pair.next, {});
+  const update = executor.prepare(pair.patch, {});
   expect(host.querySelector('linearGradient')).not.toBeNull();
   expect(host.querySelector('clipPath')).not.toBeNull();
   update.commit();
@@ -351,18 +362,18 @@ it('共享 Pattern 文本在 session 提交与回滚时对所有宿主原子生�
   });
   const executor = getRendererExecutor(renderer);
   if (!executor) throw new Error('expected renderer');
-  const mount = executor.prepareMount(current, {}, 'create');
+  const mount = executor.prepare(snapshotMessage(current), {}, 'create');
   mount.commit();
   mount.dispose();
   const values = () => Array.from(host.querySelectorAll('pattern text'), element => element.textContent);
   expect(values()).toEqual(['old', 'old']);
   const update = executor.prepare(
     {
+      kind: 'patch' as const,
       baseRevision: current.revision,
-      nextRevision: next.revision,
+      revision: next.revision,
       patches: [{ kind: 'setResources', resources: next.scene.resources }],
     },
-    next,
     {},
   );
   expect(values()).toEqual(['old', 'old']);
@@ -378,6 +389,33 @@ it('共享 Pattern 文本在 session 提交与回滚时对所有宿主原子生�
 });
 
 describe('内置保留渲染器', () => {
+  it('SVG 空宿主首挂直接提交已准备的节点，回滚恢复原宿主', () => {
+    const host = document.createElementNS(SVG_NAMESPACE, 'svg');
+    host.setAttribute('class', 'external');
+    const renderer = builtinRendererFactory({
+      backend: 'svg',
+      host,
+      immutableOptions: { backend: 'svg', idPrefix: 'first' },
+    });
+    const executor = getRendererExecutor(renderer)!;
+    const { current } = createCorePair(scene('red'), scene('blue'));
+    const original = host.outerHTML;
+    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
+    expect(host.outerHTML).toBe(original);
+    const createElement = vi.spyOn(document, 'createElementNS');
+    try {
+      mount.commit();
+      expect(createElement).not.toHaveBeenCalled();
+      expect(host.querySelector('rect')).not.toBeNull();
+      mount.rollback();
+      expect(host.outerHTML).toBe(original);
+    } finally {
+      createElement.mockRestore();
+      mount.dispose();
+      executor.dispose();
+    }
+  });
+
   it('SVG 完整索引跳过 root resource head 并递归映射 group topology', () => {
     const host = document.createElementNS(SVG_NAMESPACE, 'svg');
     const { handle, session } = createSession('svg', host, {
@@ -574,9 +612,9 @@ describe('内置保留渲染器', () => {
     const first = vi.fn();
     const second = vi.fn();
     const probe: ReconcilerCommitTarget = {
-      prepare: (_candidate, previous) => ({
+      prepare: candidate => ({
         commit: () => {
-          if (previous !== undefined) {
+          if (candidate.revision !== 0) {
             host.querySelector('[data-retikz-id="node-a"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
           }
         },
@@ -700,7 +738,7 @@ describe('内置保留渲染器', () => {
     const svgExecutor = getRendererExecutor(svgRenderer);
     if (svgExecutor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-    const svgMount = svgExecutor.prepareMount(snapshot, svgConfig, 'create');
+    const svgMount = svgExecutor.prepare(snapshotMessage(snapshot), svgConfig, 'create');
     svgMount.commit();
     svgMount.dispose();
     const svgAnimations = Array.from(svgHost.querySelectorAll('[data-retikz-anim]'), element => {
@@ -799,7 +837,7 @@ describe('内置保留渲染器', () => {
     const canvasExecutor = getRendererExecutor(canvasRenderer);
     if (canvasExecutor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const canvasMount = canvasExecutor.prepareMount(snapshot, canvasConfig, 'create');
+    const canvasMount = canvasExecutor.prepare(snapshotMessage(snapshot), canvasConfig, 'create');
 
     expect(() => canvasMount.commit()).not.toThrow();
 
@@ -923,7 +961,7 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepareMount(snapshot, config, 'create');
+    const mount = executor.prepare(snapshotMessage(snapshot), config, 'create');
     mount.commit();
     mount.dispose();
 
@@ -1154,7 +1192,7 @@ describe('内置保留渲染器', () => {
     const config = {
       handlerContributions: [{ registration: 1, handlers: { 'node-a': { click: vi.fn(), doubleClick: vi.fn() } } }],
     };
-    const mount = executor.prepareMount(pair.current, config, 'create');
+    const mount = executor.prepare(snapshotMessage(pair.current), config, 'create');
     mount.commit();
     mount.dispose();
     add.mockClear();
@@ -1168,7 +1206,7 @@ describe('内置保留渲染器', () => {
 
       originalRemove(type, listener, options);
     });
-    const prepared = executor.prepare(pair.patch, pair.next, config);
+    const prepared = executor.prepare(pair.patch, config);
 
     expect(() => prepared.commit()).toThrow('old Canvas dblclick removal rejected');
     expect(() => prepared.rollback()).not.toThrow();
@@ -1353,8 +1391,8 @@ describe('内置保留渲染器', () => {
       const executor = getRendererExecutor(renderer);
       if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-      const mount = executor.prepareMount(
-        snapshot,
+      const mount = executor.prepare(
+        snapshotMessage(snapshot),
         { handlerContributions: [{ registration: 1, handlers: { 'node-a': { click: vi.fn() } } }] },
         'create',
       );
@@ -1460,7 +1498,7 @@ describe('内置保留渲染器', () => {
       const executor = getRendererExecutor(renderer);
       if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-      const mount = executor.prepareMount(snapshot, {}, 'create');
+      const mount = executor.prepare(snapshotMessage(snapshot), {}, 'create');
       mount.commit();
       mount.dispose();
       clockFrame = requestFrame.mock.results.at(-1)?.value;
@@ -1503,7 +1541,7 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepareMount(snapshot, {}, 'create');
+    const mount = executor.prepare(snapshotMessage(snapshot), {}, 'create');
     mount.commit();
     mount.dispose();
     const controls = executor.read().animation;
@@ -1523,10 +1561,11 @@ describe('内置保留渲染器', () => {
       ...current,
       revision: current.revision + 1,
     };
-    const patch: ScenePatch = {
+    const patch: Extract<SceneCommit, { kind: 'patch' }> = {
+      kind: 'patch' as const,
       baseRevision: current.revision,
-      nextRevision: next.revision,
-      patches: [],
+      revision: next.revision,
+      patches: [{ kind: 'setLayout', layout: { ...current.scene.layout, x: current.scene.layout.x + 1 } }],
     };
     let frameSequence = 0;
     const controlsRef: { current?: Readonly<{ dispose: () => void }> } = {};
@@ -1551,12 +1590,12 @@ describe('内置保留渲染器', () => {
       const executor = getRendererExecutor(renderer);
       if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-      const mount = executor.prepareMount(current, {}, 'create');
+      const mount = executor.prepare(snapshotMessage(current), {}, 'create');
       mount.commit();
       mount.dispose();
       const controls = executor.read().animation;
       controlsRef.current = controls;
-      const prepared = executor.prepare(patch, next, {});
+      const prepared = executor.prepare(patch, {});
       const requestedBeforeCommit = requestFrame.mock.calls.length;
 
       expect(() => prepared.commit()).not.toThrow();
@@ -1619,7 +1658,7 @@ describe('内置保留渲染器', () => {
       const executor = getRendererExecutor(renderer);
       if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-      const mount = executor.prepareMount(snapshot, {}, 'create');
+      const mount = executor.prepare(snapshotMessage(snapshot), {}, 'create');
       mount.commit();
       mount.dispose();
       const getBoundingClientRect = vi.spyOn(host, 'getBoundingClientRect');
@@ -1696,7 +1735,7 @@ describe('内置保留渲染器', () => {
       const executor = getRendererExecutor(renderer);
       if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-      const mount = executor.prepareMount(snapshot, {}, 'create');
+      const mount = executor.prepare(snapshotMessage(snapshot), {}, 'create');
       mount.commit();
       mount.dispose();
       const controls = executor.read().animation;
@@ -1751,7 +1790,7 @@ describe('内置保留渲染器', () => {
       const executor = getRendererExecutor(renderer);
       if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-      const mount = executor.prepareMount(snapshot, {}, 'create');
+      const mount = executor.prepare(snapshotMessage(snapshot), {}, 'create');
       mount.commit();
       mount.dispose();
 
@@ -1806,7 +1845,7 @@ describe('内置保留渲染器', () => {
       const executor = getRendererExecutor(renderer);
       if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-      const mount = executor.prepareMount(snapshot, {}, 'create');
+      const mount = executor.prepare(snapshotMessage(snapshot), {}, 'create');
 
       expect(() => mount.commit()).toThrow('visibility setup rejected');
       expect(() => mount.rollback()).toThrow('visibility cleanup rejected 3');
@@ -1848,7 +1887,7 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepareMount(pair.current, {}, 'create');
+    const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
     mount.commit();
     mount.dispose();
     const originalAdd = host.addEventListener.bind(host);
@@ -1856,7 +1895,7 @@ describe('内置保留渲染器', () => {
       if (type === 'click') throw new Error('candidate hydration rejected');
       originalAdd(type, listener, options);
     });
-    const prepared = executor.prepare(pair.patch, pair.next, {
+    const prepared = executor.prepare(pair.patch, {
       animation: { enabled: true },
       handlerContributions: [{ registration: 1, handlers: { visible: { click: vi.fn() } } }],
     });
@@ -1898,7 +1937,7 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepareMount(pair.current, {}, 'create');
+    const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
     mount.commit();
     mount.dispose();
     const previousControls = executor.read().animation;
@@ -1915,7 +1954,7 @@ describe('内置保留渲染器', () => {
 
       originalRemove(type, listener, options);
     });
-    const prepared = executor.prepare(pair.patch, pair.next, { animation: { enabled: true } });
+    const prepared = executor.prepare(pair.patch, { animation: { enabled: true } });
 
     expect(() => prepared.commit()).toThrow('previous visibility suspend rejected');
     expect(() => prepared.rollback()).not.toThrow();
@@ -1972,7 +2011,7 @@ describe('内置保留渲染器', () => {
       const executor = getRendererExecutor(renderer);
       if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-      const mount = executor.prepareMount(pair.current, {}, 'create');
+      const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
       mount.commit();
       mount.dispose();
       const previousControls = executor.read().animation;
@@ -1982,7 +2021,7 @@ describe('内置保留渲染器', () => {
         if (type === 'click') throw new Error('candidate hydration rejected');
         originalHostAdd(type, listener, options);
       });
-      const prepared = executor.prepare(pair.patch, pair.next, {
+      const prepared = executor.prepare(pair.patch, {
         animation: { enabled: true },
         handlerContributions: [{ registration: 1, handlers: { visible: { click: vi.fn() } } }],
       });
@@ -2010,9 +2049,10 @@ describe('内置保留渲染器', () => {
       ...current,
       revision: current.revision + 1,
     };
-    const patch: ScenePatch = {
+    const patch: Extract<SceneCommit, { kind: 'patch' }> = {
+      kind: 'patch' as const,
       baseRevision: current.revision,
-      nextRevision: next.revision,
+      revision: next.revision,
       patches: [],
     };
     let frameSequence = 0;
@@ -2043,7 +2083,7 @@ describe('内置保留渲染器', () => {
       const executor = getRendererExecutor(renderer);
       if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-      const mount = executor.prepareMount(current, {}, 'create');
+      const mount = executor.prepare(snapshotMessage(current), {}, 'create');
       mount.commit();
       mount.dispose();
       const controls = executor.read().animation;
@@ -2053,7 +2093,7 @@ describe('内置保留渲染器', () => {
       expect(() => controls?.pause()).toThrow('public pause rejected');
       expect(controls?.running).toBe(true);
 
-      const prepared = executor.prepare(patch, next, {});
+      const prepared = executor.prepare(patch, {});
 
       prepared.commit();
 
@@ -2104,7 +2144,7 @@ describe('内置保留渲染器', () => {
       const executor = getRendererExecutor(renderer);
       if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-      const mount = executor.prepareMount(pair.current, {}, 'create');
+      const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
       mount.commit();
       mount.dispose();
       const previousControls = executor.read().animation;
@@ -2114,7 +2154,7 @@ describe('内置保留渲染器', () => {
       const previousTick = pendingFrames.get(previousClockFrame);
       if (previousTick === undefined) throw new Error('expected pending Canvas clock callback');
 
-      const prepared = executor.prepare(pair.patch, pair.next, { animation: { enabled: true } });
+      const prepared = executor.prepare(pair.patch, { animation: { enabled: true } });
 
       expect(() => prepared.commit()).toThrow('previous clock pause rejected');
       expect(() => prepared.rollback()).not.toThrow();
@@ -2141,10 +2181,11 @@ describe('内置保留渲染器', () => {
       ...current,
       revision: current.revision + 1,
     };
-    const patch: ScenePatch = {
+    const patch: Extract<SceneCommit, { kind: 'patch' }> = {
+      kind: 'patch' as const,
       baseRevision: current.revision,
-      nextRevision: next.revision,
-      patches: [],
+      revision: next.revision,
+      patches: [{ kind: 'setLayout', layout: { ...current.scene.layout, x: current.scene.layout.x + 1 } }],
     };
     let frameSequence = 0;
     const visibilityFrameRef: { current?: number } = {};
@@ -2174,7 +2215,7 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepareMount(current, {}, 'create');
+    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
     mount.commit();
     mount.dispose();
     const previousControls = executor.read().animation;
@@ -2182,7 +2223,7 @@ describe('内置保留渲染器', () => {
     if (visibilityFrame === undefined) throw new Error('expected committed Canvas visibility frame');
 
     visibilityFrameRef.current = visibilityFrame;
-    const prepared = executor.prepare(patch, next, {});
+    const prepared = executor.prepare(patch, {});
 
     expect(() => prepared.commit()).toThrow('clock replacement cleanup rejected 1');
 
@@ -2216,12 +2257,12 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-    const mount = executor.prepareMount(pair.current, {}, 'create');
+    const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
     mount.commit();
     mount.dispose();
     host.querySelector('[data-retikz-id="node-a"]')?.remove();
 
-    expect(() => executor.prepare(pair.patch, pair.next, {})).toThrow('SVG update target is missing');
+    expect(() => executor.prepare(pair.patch, {})).toThrow('SVG update target is missing');
 
     executor.dispose();
   });
@@ -2348,7 +2389,7 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepareMount(current, config, 'create');
+    const mount = executor.prepare(snapshotMessage(current), config, 'create');
     mount.commit();
     mount.dispose();
     host.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 10, clientY: 10 }));
@@ -2360,11 +2401,11 @@ describe('内置保留渲染器', () => {
 
     const prepared = executor.prepare(
       {
+        kind: 'patch' as const,
         baseRevision: current.revision,
-        nextRevision: next.revision,
+        revision: next.revision,
         patches: [{ kind: 'setAnimations', animations: next.scene.animations }],
       },
-      next,
       config,
     );
     prepared.commit();
@@ -3092,7 +3133,7 @@ describe('内置保留渲染器', () => {
       const executor = getRendererExecutor(renderer);
       if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-      const mount = executor.prepareMount(current, {}, 'create');
+      const mount = executor.prepare(snapshotMessage(current), {}, 'create');
       mount.commit();
       mount.dispose();
       const aggregate = executor.read().animation;
@@ -3103,39 +3144,25 @@ describe('内置保留渲染器', () => {
       expect(changedOld).toBeDefined();
 
       const stableSnapshot = { ...current, revision: 1 };
-      const stablePatch: ScenePatch = {
+      const stablePatch: Extract<SceneCommit, { kind: 'patch' }> = {
+        kind: 'patch' as const,
         baseRevision: current.revision,
-        nextRevision: stableSnapshot.revision,
+        revision: stableSnapshot.revision,
         patches: [],
       };
-      const preparedStable = executor.prepare(stablePatch, stableSnapshot, {});
+      const preparedStable = executor.prepare(stablePatch, {});
       preparedStable.commit();
       preparedStable.dispose();
 
       expect(executor.read().animation).toBe(aggregate);
 
-      const update: ScenePatch = {
+      const update: Extract<SceneCommit, { kind: 'patch' }> = {
+        kind: 'patch' as const,
         baseRevision: stableSnapshot.revision,
-        nextRevision: changed.revision,
-        patches: [
-          {
-            kind: 'update',
-            subtree: {
-              root: identities[1],
-              primitive: changedPrimitives[1],
-              topology: [
-                {
-                  identity: identities[1],
-                  semanticOwner: identities[1],
-                  primitivePath: [],
-                  publicId: 'node-b',
-                },
-              ],
-            },
-          },
-        ],
+        revision: changed.revision,
+        patches: [updatePrimitive(identities[1], identities[1], changedPrimitives[1])],
       };
-      const preparedUpdate = executor.prepare(update, changed, {});
+      const preparedUpdate = executor.prepare(update, {});
       preparedUpdate.commit();
 
       expect(records.map(record => record.duration)).toEqual([200, 300, 600]);
@@ -3146,24 +3173,21 @@ describe('内置保留渲染器', () => {
       expect(changedOld?.cancel).toHaveBeenCalledTimes(1);
       expect(stable?.cancel).not.toHaveBeenCalled();
 
-      const remove: ScenePatch = {
+      const remove: Extract<SceneCommit, { kind: 'patch' }> = {
+        kind: 'patch' as const,
         baseRevision: changed.revision,
-        nextRevision: removed.revision,
+        revision: removed.revision,
         patches: [{ kind: 'remove', identity: identities[1] }],
       };
-      const preparedRemove = executor.prepare(remove, removed, {});
+      const preparedRemove = executor.prepare(remove, {});
       preparedRemove.commit();
       preparedRemove.dispose();
 
       expect(records.find(record => record.duration === 600)?.cancel).toHaveBeenCalledTimes(1);
       expect(stable?.cancel).not.toHaveBeenCalled();
 
-      const replace: ScenePatch = {
-        baseRevision: removed.revision,
-        nextRevision: replaced.revision,
-        patches: [{ kind: 'replaceScene', snapshot: replaced }],
-      };
-      const preparedReplace = executor.prepare(replace, replaced, {});
+      const replace = snapshotMessage(replaced);
+      const preparedReplace = executor.prepare(replace, {});
       preparedReplace.commit();
       preparedReplace.dispose();
 
@@ -3179,7 +3203,7 @@ describe('内置保留渲染器', () => {
     }
   });
 
-  it('SVG 同 identity primitive 换元素类型时把未变动画 descriptor 重新绑定到新元素', () => {
+  it('SVG 更换图元类别时移除旧身份并把动画绑定到新元素', () => {
     const root = createSceneIdentity(['root']);
     const identity = createSceneIdentity(['node']);
     const animation = {
@@ -3250,25 +3274,26 @@ describe('内置保留渲染器', () => {
       const executor = getRendererExecutor(renderer);
       if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-      const mount = executor.prepareMount(current, {}, 'create');
+      const mount = executor.prepare(snapshotMessage(current), {}, 'create');
       mount.commit();
       mount.dispose();
       const prepared = executor.prepare(
         {
+          kind: 'patch' as const,
           baseRevision: current.revision,
-          nextRevision: next.revision,
+          revision: next.revision,
           patches: [
+            { kind: 'remove', identity },
             {
-              kind: 'update',
+              kind: 'insert',
+              parent: root,
               subtree: {
-                root: identity,
                 primitive: nextPrimitive,
-                topology: [{ identity, semanticOwner: identity, primitivePath: [], publicId: 'node' }],
+                identities: [{ identity: createSceneIdentity(['new-path']), semanticOwner: identity }],
               },
             },
           ],
         },
-        next,
         {},
       );
       prepared.commit();
@@ -3308,7 +3333,7 @@ describe('内置保留渲染器', () => {
       const executor = getRendererExecutor(renderer);
       if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-      const mount = executor.prepareMount(pair.current, {}, 'create');
+      const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
       mount.commit();
       mount.dispose();
       const target = host.querySelector('[data-retikz-id="node-a"]');
@@ -3319,8 +3344,7 @@ describe('内置保留渲染器', () => {
       expect(animate).toHaveBeenCalledTimes(1);
 
       const prepared = executor.prepare(
-        { baseRevision: pair.current.revision, nextRevision: next.revision, patches: [] },
-        next,
+        { kind: 'patch' as const, baseRevision: pair.current.revision, revision: next.revision, patches: [] },
         { animation: { enabled: false } },
       );
       prepared.commit();
@@ -3367,15 +3391,14 @@ describe('内置保留渲染器', () => {
       const executor = getRendererExecutor(renderer);
       if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-      const mount = executor.prepareMount(pair.current, {}, 'create');
+      const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
       mount.commit();
       mount.dispose();
       const target = host.querySelector('[data-retikz-id="node-a"]');
       target?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       rejectPause = true;
       const prepared = executor.prepare(
-        { baseRevision: pair.current.revision, nextRevision: next.revision, patches: [] },
-        next,
+        { kind: 'patch' as const, baseRevision: pair.current.revision, revision: next.revision, patches: [] },
         { animation: { enabled: false } },
       );
 
@@ -3415,7 +3438,7 @@ describe('内置保留渲染器', () => {
       const svgExecutor = getRendererExecutor(svgRenderer);
       if (svgExecutor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-      const svgMount = svgExecutor.prepareMount(svgPair.current, {}, 'create');
+      const svgMount = svgExecutor.prepare(snapshotMessage(svgPair.current), {}, 'create');
       svgMount.commit();
       svgMount.dispose();
       const svgControls = svgExecutor.read().animation;
@@ -3462,7 +3485,7 @@ describe('内置保留渲染器', () => {
     const canvasExecutor = getRendererExecutor(canvasRenderer);
     if (canvasExecutor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const canvasMount = canvasExecutor.prepareMount(canvasPair.current, {}, 'create');
+    const canvasMount = canvasExecutor.prepare(snapshotMessage(canvasPair.current), {}, 'create');
     canvasMount.commit();
     canvasMount.dispose();
     const canvasControls = canvasExecutor.read().animation;
@@ -3472,11 +3495,11 @@ describe('内置保留渲染器', () => {
     };
     const retired = canvasExecutor.prepare(
       {
+        kind: 'patch' as const,
         baseRevision: canvasPair.current.revision,
-        nextRevision: nextCanvasSnapshot.revision,
+        revision: nextCanvasSnapshot.revision,
         patches: [],
       },
-      nextCanvasSnapshot,
       { animation: { enabled: false } },
     );
     retired.commit();
@@ -3525,7 +3548,7 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepareMount(pair.current, {}, 'create');
+    const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
 
     expect(() => mount.commit()).toThrow('resize listener rejected');
     expect(add).toHaveBeenCalledWith('scroll', expect.any(Function), true);
@@ -3597,7 +3620,7 @@ describe('内置保留渲染器', () => {
       const executor = getRendererExecutor(renderer);
       if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-      const mount = executor.prepareMount(current, {}, 'create');
+      const mount = executor.prepare(snapshotMessage(current), {}, 'create');
       mount.commit();
       mount.dispose();
       const element = host.querySelector('[data-retikz-anim]');
@@ -3612,11 +3635,11 @@ describe('内置保留渲染器', () => {
 
       const prepared = executor.prepare(
         {
+          kind: 'patch' as const,
           baseRevision: current.revision,
-          nextRevision: next.revision,
+          revision: next.revision,
           patches: [{ kind: 'setLayout', layout: next.scene.layout }],
         },
-        next,
         {},
       );
       prepared.commit();
@@ -3700,7 +3723,7 @@ describe('内置保留渲染器', () => {
       const executor = getRendererExecutor(renderer);
       if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-      const mount = executor.prepareMount(snapshot, {}, 'create');
+      const mount = executor.prepare(snapshotMessage(snapshot), {}, 'create');
 
       expect(() => mount.commit()).toThrow('second occurrence failed');
 
@@ -3768,7 +3791,7 @@ describe('内置保留渲染器', () => {
       const executor = getRendererExecutor(renderer);
       if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-      const mount = executor.prepareMount(snapshot, {}, 'create');
+      const mount = executor.prepare(snapshotMessage(snapshot), {}, 'create');
       mount.commit();
       mount.dispose();
 
@@ -3892,7 +3915,7 @@ describe('内置保留渲染器', () => {
         },
       ],
     } as const;
-    const mount = executor.prepareMount(current, runtimeConfig, 'create');
+    const mount = executor.prepare(snapshotMessage(current), runtimeConfig, 'create');
     mount.commit();
     mount.dispose();
     const occurrences = Array.from(host.querySelectorAll('[data-retikz-id="duplicate"]'));
@@ -3909,12 +3932,8 @@ describe('内置保留渲染器', () => {
     expect(pointerEnter).toHaveBeenCalledTimes(2);
     expect(pointerLeave).toHaveBeenCalledTimes(1);
 
-    const replacePatch: ScenePatch = Object.freeze({
-      baseRevision: current.revision,
-      nextRevision: next.revision,
-      patches: Object.freeze([Object.freeze({ kind: 'replaceScene', snapshot: next })]),
-    });
-    const prepared = executor.prepare(replacePatch, next, runtimeConfig);
+    const replacePatch = snapshotMessage(next);
+    const prepared = executor.prepare(replacePatch, runtimeConfig);
     prepared.commit();
     const nextOccurrences = Array.from(host.querySelectorAll('[data-retikz-id="duplicate"]'));
 
@@ -4079,7 +4098,7 @@ describe('内置保留渲染器', () => {
   it('Canvas display list 按 primitivePath 建索引，不依赖 topology 数组顺序', () => {
     const pair = createCorePair(scene('#ef4444'), scene('#22c55e'));
 
-    expect(pair.patch.patches.every(patch => patch.kind === 'update')).toBe(true);
+    expect(pair.patch.kind === 'patch' && pair.patch.patches.every(patch => patch.kind === 'update')).toBe(true);
 
     const reverseTopology = (snapshot: SceneRuntimeSnapshot): SceneRuntimeSnapshot =>
       Object.freeze({ ...snapshot, topology: Object.freeze([...snapshot.topology].reverse()) });
@@ -4114,11 +4133,11 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepareMount(reverseTopology(pair.current), {}, 'create');
+    const mount = executor.prepare(snapshotMessage(reverseTopology(pair.current)), {}, 'create');
     mount.commit();
     mount.dispose();
     fillStyles.length = 0;
-    const prepared = executor.prepare(pair.patch, reverseTopology(pair.next), {});
+    const prepared = executor.prepare(pair.patch, {});
     prepared.commit();
     prepared.dispose();
 
@@ -4151,7 +4170,7 @@ describe('内置保留渲染器', () => {
     });
     const pair = createCorePair(overlapScene('#ef4444'), overlapScene('#22c55e'));
 
-    expect(pair.patch.patches.every(patch => patch.kind === 'update')).toBe(true);
+    expect(pair.patch.kind === 'patch' && pair.patch.patches.every(patch => patch.kind === 'update')).toBe(true);
 
     const fillStyles: Array<unknown> = [];
     const clip = vi.fn();
@@ -4186,11 +4205,11 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepareMount(pair.current, {}, 'create');
+    const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
     mount.commit();
     mount.dispose();
     fillStyles.length = 0;
-    const prepared = executor.prepare(pair.patch, pair.next, {});
+    const prepared = executor.prepare(pair.patch, {});
     prepared.commit();
     prepared.dispose();
 
@@ -4250,12 +4269,12 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepareMount(pair.current, {}, 'create');
+    const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
     mount.commit();
     mount.dispose();
     drawImageCalls.length = 0;
 
-    const prepared = executor.prepare(pair.patch, pair.next, {});
+    const prepared = executor.prepare(pair.patch, {});
     prepared.commit();
     prepared.rollback();
     prepared.dispose();
@@ -4340,20 +4359,21 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepareMount(current, {}, 'create');
+    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
     mount.commit();
     mount.dispose();
+    const mountedFrame = executor.read().snapshot;
     drawImage.mockClear();
 
-    const prepared = executor.prepare(pair.patch, next, {});
+    const prepared = executor.prepare(pair.patch, {});
     prepared.commit();
 
-    expect(executor.read().snapshot).toBe(next);
+    expect(executor.read().snapshot.scene).toEqual(next.scene);
     expect(drawImage).not.toHaveBeenCalled();
 
     prepared.rollback();
 
-    expect(executor.read().snapshot).toBe(current);
+    expect(executor.read().snapshot).toBe(mountedFrame);
     expect(drawImage).not.toHaveBeenCalled();
 
     prepared.dispose();
@@ -4393,12 +4413,12 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepareMount(pair.current, { animation: { snapshotAt: 100 } }, 'create');
+    const mount = executor.prepare(snapshotMessage(pair.current), { animation: { snapshotAt: 100 } }, 'create');
     mount.commit();
     mount.dispose();
     drawImageArgumentCounts.length = 0;
 
-    const prepared = executor.prepare(pair.patch, pair.next, { animation: { snapshotAt: 100 } });
+    const prepared = executor.prepare(pair.patch, { animation: { snapshotAt: 100 } });
     prepared.commit();
     prepared.rollback();
     prepared.dispose();
@@ -4510,24 +4530,11 @@ describe('内置保留渲染器', () => {
     });
     const current = snapshot(0, currentPrimitives);
     const next = snapshot(1, nextPrimitives);
-    const patch: ScenePatch = {
+    const patch: Extract<SceneCommit, { kind: 'patch' }> = {
+      kind: 'patch' as const,
       baseRevision: current.revision,
-      nextRevision: next.revision,
-      patches: [0, 1].map(index => ({
-        kind: 'update' as const,
-        subtree: {
-          root: identities[index],
-          primitive: nextPrimitives[index],
-          topology: [
-            {
-              identity: identities[index],
-              semanticOwner: identities[index],
-              primitivePath: [],
-              publicId: nextPrimitives[index].id,
-            },
-          ],
-        },
-      })),
+      revision: next.revision,
+      patches: [0, 1].map(index => updatePrimitive(identities[index], identities[index], nextPrimitives[index])),
     };
 
     const host = document.createElement('canvas');
@@ -4542,10 +4549,10 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepareMount(current, {}, 'create');
+    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
     mount.commit();
     mount.dispose();
-    const prepared = executor.prepare(patch, next, {});
+    const prepared = executor.prepare(patch, {});
     prepared.commit();
     prepared.dispose();
 
@@ -4580,8 +4587,8 @@ describe('内置保留渲染器', () => {
       });
     });
     const failure: ReconcilerCommitTarget = {
-      prepare: (_candidate, previous) => {
-        if (previous !== undefined) throw new Error('late prepare failed');
+      prepare: candidate => {
+        if (candidate.revision !== 0) throw new Error('late prepare failed');
         return { commit: () => undefined, rollback: () => undefined, dispose: () => undefined };
       },
       dispose: () => undefined,
@@ -4931,13 +4938,13 @@ describe('内置保留渲染器', () => {
       immutableOptions: { backend: 'canvas', idPrefix: 'clock', devicePixelRatio: 1 },
     });
     const executor = getRendererExecutor(renderer)!;
-    const mount = executor.prepareMount(pair.current, {}, 'create');
+    const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
     mount.commit();
     mount.dispose();
     const before = executor.read().animation;
     expect(before).toBeDefined();
     before?.seek(123);
-    const token = executor.prepare(pair.patch, pair.next, {});
+    const token = executor.prepare(pair.patch, {});
     token.commit();
     token.dispose();
     expect(executor.read().animation?.time).toBe(123);
@@ -4991,26 +4998,11 @@ describe('内置保留渲染器', () => {
     });
     const current = snapshot(0, currentPrimitives);
     const next = snapshot(1, nextPrimitives);
-    const patch: ScenePatch = {
+    const patch: Extract<SceneCommit, { kind: 'patch' }> = {
+      kind: 'patch' as const,
       baseRevision: current.revision,
-      nextRevision: next.revision,
-      patches: [
-        {
-          kind: 'update',
-          subtree: {
-            root: identities[1],
-            primitive: nextPrimitives[1],
-            topology: [
-              {
-                identity: identities[1],
-                semanticOwner: identities[1],
-                primitivePath: [],
-                publicId: 'duplicate',
-              },
-            ],
-          },
-        },
-      ],
+      revision: next.revision,
+      patches: [updatePrimitive(identities[1], identities[1], nextPrimitives[1])],
     };
     let now = 0;
     const frames: Array<FrameRequestCallback> = [];
@@ -5051,12 +5043,12 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepareMount(current, {}, 'create');
+    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
     mount.commit();
     mount.dispose();
     const controls = executor.read().animation;
     controls?.seek(123);
-    const prepared = executor.prepare(patch, next, {});
+    const prepared = executor.prepare(patch, {});
     prepared.commit();
     prepared.dispose();
 
@@ -5149,26 +5141,18 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepareMount(current, {}, 'create');
+    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
     mount.commit();
     mount.dispose();
     const controls = executor.read().animation;
     controls?.seek(123);
-    const patch: ScenePatch = {
+    const patch: Extract<SceneCommit, { kind: 'patch' }> = {
+      kind: 'patch' as const,
       baseRevision: current.revision,
-      nextRevision: next.revision,
-      patches: [
-        {
-          kind: 'update',
-          subtree: {
-            root: identities[1],
-            primitive: nextPrimitives[1],
-            topology: [{ identity: identities[1], semanticOwner: identities[1], primitivePath: [] }],
-          },
-        },
-      ],
+      revision: next.revision,
+      patches: [updatePrimitive(identities[1], identities[1], nextPrimitives[1])],
     };
-    const prepared = executor.prepare(patch, next, {});
+    const prepared = executor.prepare(patch, {});
     prepared.commit();
     prepared.dispose();
     alphas.length = 0;
@@ -5241,27 +5225,18 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepareMount(current, {}, 'create');
+    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
     mount.commit();
     mount.dispose();
     const controls = executor.read().animation;
     controls?.seek(250);
     const prepared = executor.prepare(
       {
+        kind: 'patch' as const,
         baseRevision: current.revision,
-        nextRevision: next.revision,
-        patches: [
-          {
-            kind: 'update',
-            subtree: {
-              root: identity,
-              primitive: next.scene.primitives[0],
-              topology: [{ identity, semanticOwner: identity, primitivePath: [] }],
-            },
-          },
-        ],
+        revision: next.revision,
+        patches: [updatePrimitive(identity, identity, next.scene.primitives[0])],
       },
-      next,
       {},
     );
     prepared.commit();
@@ -5333,7 +5308,7 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepareMount(current, {}, 'create');
+    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
     mount.commit();
     mount.dispose();
 
@@ -5346,20 +5321,11 @@ describe('内置保留渲染器', () => {
 
     const prepared = executor.prepare(
       {
+        kind: 'patch' as const,
         baseRevision: current.revision,
-        nextRevision: next.revision,
-        patches: [
-          {
-            kind: 'update',
-            subtree: {
-              root: identity,
-              primitive: next.scene.primitives[0],
-              topology: [{ identity, semanticOwner: identity, primitivePath: [] }],
-            },
-          },
-        ],
+        revision: next.revision,
+        patches: [updatePrimitive(identity, identity, next.scene.primitives[0])],
       },
-      next,
       {},
     );
     prepared.commit();
@@ -5439,27 +5405,19 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepareMount(current, {}, 'create');
+    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
     mount.commit();
     mount.dispose();
 
     expect(requestFrame).not.toHaveBeenCalled();
 
-    const patch: ScenePatch = {
+    const patch: Extract<SceneCommit, { kind: 'patch' }> = {
+      kind: 'patch' as const,
       baseRevision: current.revision,
-      nextRevision: next.revision,
-      patches: [
-        {
-          kind: 'update',
-          subtree: {
-            root: identity,
-            primitive: next.scene.primitives[0],
-            topology: [{ identity, semanticOwner: identity, primitivePath: [], publicId: 'node' }],
-          },
-        },
-      ],
+      revision: next.revision,
+      patches: [updatePrimitive(identity, identity, next.scene.primitives[0])],
     };
-    const prepared = executor.prepare(patch, next, {});
+    const prepared = executor.prepare(patch, {});
     prepared.commit();
     prepared.dispose();
 
@@ -5556,27 +5514,19 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepareMount(current, {}, 'create');
+    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
     mount.commit();
     mount.dispose();
     host.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 10, clientY: 10 }));
     executor.read().animation?.seek(120);
     committedAlphas.length = 0;
-    const patch: ScenePatch = {
+    const patch: Extract<SceneCommit, { kind: 'patch' }> = {
+      kind: 'patch' as const,
       baseRevision: current.revision,
-      nextRevision: next.revision,
-      patches: [
-        {
-          kind: 'update',
-          subtree: {
-            root: identity,
-            primitive: next.scene.primitives[0],
-            topology: [{ identity, semanticOwner: identity, primitivePath: [], publicId: 'node' }],
-          },
-        },
-      ],
+      revision: next.revision,
+      patches: [updatePrimitive(identity, identity, next.scene.primitives[0])],
     };
-    const prepared = executor.prepare(patch, next, {});
+    const prepared = executor.prepare(patch, {});
     prepared.commit();
     prepared.dispose();
 
@@ -5726,7 +5676,7 @@ describe('内置保留渲染器', () => {
         },
       ],
     };
-    const { current, next, patch } = createCorePair(scene('#ef4444'), imageScene);
+    const { current, patch } = createCorePair(scene('#ef4444'), imageScene);
     const host = document.createElement('canvas');
     host.width = 200;
     host.height = 100;
@@ -5738,11 +5688,11 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepareMount(current, {}, 'create');
+    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
     mount.commit();
     mount.dispose();
 
-    const prepared = executor.prepare(patch, next, {});
+    const prepared = executor.prepare(patch, {});
     const image = TestImage.latest;
 
     expect(image).toBeDefined();
@@ -5802,9 +5752,9 @@ describe('内置保留渲染器', () => {
       ],
     };
     const failure: ReconcilerCommitTarget = {
-      prepare: (_candidate, previous) => ({
+      prepare: candidate => ({
         commit: () => {
-          if (previous !== undefined) throw new Error('reject image candidate');
+          if (candidate.revision !== 0) throw new Error('reject image candidate');
         },
         rollback: () => undefined,
         dispose: () => undefined,
@@ -5881,7 +5831,7 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    expect(() => executor.prepareMount(snapshot, {}, 'create')).toThrow('bitmap prepare failed');
+    expect(() => executor.prepare(snapshotMessage(snapshot), {}, 'create')).toThrow('bitmap prepare failed');
     expect(TestImage.latest?.onload).toBeNull();
 
     executor.dispose();
@@ -5939,7 +5889,7 @@ describe('内置保留渲染器', () => {
     const executor = getRendererExecutor(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    expect(() => executor.prepareMount(snapshot, {}, 'create')).toThrow('second image rejected');
+    expect(() => executor.prepare(snapshotMessage(snapshot), {}, 'create')).toThrow('second image rejected');
     expect(TestImage.instances).toHaveLength(2);
     expect(TestImage.instances.every(image => image.onload === null && image.onerror === null)).toBe(true);
 
@@ -5948,9 +5898,9 @@ describe('内置保留渲染器', () => {
 
   it('后序 participant commit 失败时恢复 SVG DOM 与旧 committed read identity', () => {
     const failure: ReconcilerCommitTarget = {
-      prepare: (_candidate, previous) => ({
+      prepare: candidate => ({
         commit: () => {
-          if (previous !== undefined) throw new Error('late commit failed');
+          if (candidate.revision !== 0) throw new Error('late commit failed');
         },
         rollback: () => undefined,
         dispose: () => undefined,

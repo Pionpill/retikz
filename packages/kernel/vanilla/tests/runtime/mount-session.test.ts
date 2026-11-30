@@ -1,12 +1,8 @@
 import type { AnyCompositeDefinition, IRScene } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite } from '@retikz/core';
+import type { SceneCommit } from '@retikz/reconciler';
 import type { ReconcilerPreparedCommit } from '@retikz/reconciler';
-import type {
-  InputRendererFactory,
-  SceneRuntimeSnapshot,
-  InputRenderRuntimeConfig,
-  RendererFactory,
-} from '@retikz/render/runtime';
+import type { InputRendererFactory, InputRenderRuntimeConfig, RendererFactory } from '@retikz/render/runtime';
 import { defineRenderer, RetikzRenderErrorCode } from '@retikz/render/runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { literal, string, enum as zodEnum } from 'zod';
@@ -65,15 +61,15 @@ const createMemoryRendererFactory = (
   onConfig?: (config: InputRenderRuntimeConfig) => void,
   onPatch?: (patch: unknown) => void,
   onDispose?: () => void,
-  onFrame?: (snapshot: SceneRuntimeSnapshot) => void,
+  onFrame?: (snapshot: SceneCommit) => void,
   failMount: boolean | (() => boolean) = false,
   onCreate?: () => void,
 ): RendererFactory =>
   ((input: InputRendererFactory) => {
     onCreate?.();
-    let current: SceneRuntimeSnapshot | undefined;
+    let current: SceneCommit | undefined;
 
-    const prepare = (snapshot: SceneRuntimeSnapshot): ReconcilerPreparedCommit => {
+    const prepare = (snapshot: SceneCommit): ReconcilerPreparedCommit => {
       if (current !== undefined) {
         const shouldFail = typeof failUpdate === 'function' ? failUpdate() : failUpdate;
         if (shouldFail) throw new Error('expected update failure');
@@ -95,22 +91,16 @@ const createMemoryRendererFactory = (
 
     const definition = {
       capability,
-      prepareMount: (snapshot: SceneRuntimeSnapshot, config: InputRenderRuntimeConfig) => {
-        const shouldFail = typeof failMount === 'function' ? failMount() : failMount;
-        if (shouldFail) throw new Error('expected mount failure');
-
+      prepare: (message: SceneCommit, config: InputRenderRuntimeConfig) => {
+        if (!current && (typeof failMount === 'function' ? failMount() : failMount))
+          throw new Error('expected mount failure');
+        if (current) onPatch?.(message);
         onConfig?.(config);
-
-        return prepare(snapshot);
-      },
-      prepare: (patch: unknown, snapshot: SceneRuntimeSnapshot, config: InputRenderRuntimeConfig) => {
-        onPatch?.(patch);
-        onConfig?.(config);
-        return prepare(snapshot);
+        return prepare(message);
       },
       read: () => {
         if (current === undefined) throw new Error('memory renderer is not committed');
-        return Object.freeze({ snapshot: current });
+        return Object.freeze({ revision: current.revision });
       },
       dispose: () => {
         current = undefined;
@@ -276,7 +266,7 @@ describe('mountSceneView 会话生命周期', () => {
   });
 
   it('Composite topology 切换复用 renderer，候选失败时保留已提交状态', () => {
-    const frames: Array<SceneRuntimeSnapshot> = [];
+    const frames: Array<SceneCommit> = [];
     const dispose = vi.fn();
     let rejectNextPrepare = false;
     let rendererFactoryCalls = 0;
@@ -421,7 +411,7 @@ describe('mountSceneView 会话生命周期', () => {
     expect(view.diagnostics()).toEqual([]);
   });
 
-  it('session full 保留 Session 但每次更新发布 replaceScene', () => {
+  it('session full 保留 Session 但显式替换发布完整快照', () => {
     const patches: Array<unknown> = [];
     const view = mountSceneView(document.createElement('div'), source('#ef4444'), {
       reconciler: { mode: 'incremental', updateStrategy: 'full' },
@@ -430,9 +420,7 @@ describe('mountSceneView 会话生命周期', () => {
 
     view.replace(source('#22c55e'));
 
-    expect(patches).toEqual([
-      expect.objectContaining({ patches: [expect.objectContaining({ kind: 'replaceScene' })] }),
-    ]);
+    expect(patches).toEqual([expect.objectContaining({ kind: 'snapshot' })]);
     expect(view.diagnostics()).toEqual([]);
   });
 
@@ -546,9 +534,7 @@ describe('mountSceneView 会话生命周期', () => {
 
     view.replace(source('#22c55e'));
 
-    expect(patches).toEqual([
-      expect.objectContaining({ patches: [expect.objectContaining({ kind: 'replaceScene' })] }),
-    ]);
+    expect(patches).toEqual([expect.objectContaining({ kind: 'snapshot' })]);
     expect(view.diagnostics()).toEqual([]);
   });
 

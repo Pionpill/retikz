@@ -1,12 +1,5 @@
 export * from '../error';
-export type {
-  SceneIdentity,
-  ScenePatch,
-  SceneOutputPatch,
-  SceneRuntimeSnapshot,
-  SceneRuntimeSubtree,
-  SceneRuntimeSubtreeNode,
-} from '../scene';
+export type { SceneIdentity, SceneRuntimeSnapshot } from '../scene';
 export { computeDisplaySize, RenderTracePhase, RenderTraceUnit } from '../shared';
 export * from './builtin';
 export * from './config';
@@ -25,6 +18,7 @@ export type {
   RendererHost,
   RendererImmutableOptions,
   RendererRead,
+  RendererReceipt,
   RendererTokenBase,
   SvgRenderer,
   SvgRendererImmutableOptions,

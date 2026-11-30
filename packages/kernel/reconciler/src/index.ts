@@ -1,5 +1,6 @@
 export {
   CompileProvenanceTracker,
+  SCENE_ROOT_IDENTITY,
   createSceneIdentity,
   createSharedCompileContext,
   createWorkspaceCompileState,
@@ -37,5 +38,6 @@ export type {
 } from './compile';
 export * from './error';
 export * from './reconcile';
+export type * from './scene';
 export { WeaveElementPatchKind } from './weave';
 export type { WeaveBatch, WeaveElementPatch, WeaveTarget } from './weave';
