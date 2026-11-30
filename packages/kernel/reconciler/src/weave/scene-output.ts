@@ -52,6 +52,31 @@ const ownPrimitive = (primitive: ScenePrimitive) => {
   return own;
 };
 
+/** 从旧顺序中保留最长的目标有序子序列；已保序的区间无需搜索 */
+const retainOrderedRows = (ranks: Array<number>, rows: Array<OutputRow>, retained: Set<SceneIdentity>) => {
+  if (ranks.every((rank, index) => !index || ranks[index - 1] < rank)) {
+    for (const rank of ranks) retained.add(rows[rank].binding.identity);
+    return;
+  }
+  // tails[length - 1] 指向该长度下末尾目标序号最小的子序列
+  const tails: Array<number> = [];
+  const previous: Array<number> = [];
+  for (const [index, rank] of ranks.entries()) {
+    let low = 0;
+    let high = tails.length;
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      if (ranks[tails[middle]] < rank) low = middle + 1;
+      else high = middle;
+    }
+    previous[index] = low ? tails[low - 1] : -1;
+    tails[low] = index;
+  }
+  for (let index = tails[tails.length - 1]; index >= 0; index = previous[index]) {
+    retained.add(rows[ranks[index]].binding.identity);
+  }
+};
+
 /** 按 Weave 作者条目隔离历史基线，只有受影响的输出参与属性比较 */
 export class WeaveSceneOutput {
   private readonly committed = new Map<WeaveEntry, Map<string, PublishedRow>>();
@@ -63,6 +88,36 @@ export class WeaveSceneOutput {
   >();
   private tails = new WeaveLookup<SceneIdentity, SceneIdentity>();
   private readonly generated = new WeakMap<object, number>();
+
+  /** 只检查变化的同级区间，未变锚点隔开的图元不能相互替代 */
+  private retainedPlacements(place: Array<OutputRow>, remove: ReadonlyMap<SceneIdentity, PublishedRow>) {
+    const retained = new Set<SceneIdentity>();
+    const needsPlacement = place.some(row => {
+      const link = this.order.get(row.binding.identity);
+      return link && (link.parent !== row.parent || link.next !== row.before);
+    });
+    if (!needsPlacement) return retained;
+    // 未参与放置的兄弟是固定锚点；只能在同父、同锚点区间内免去移动
+    const ranks = new Map(place.map((row, rank) => [row.binding.identity, rank] as const));
+    const intervals = new Map<SceneIdentity, OutputRow>();
+    for (const row of place) {
+      const interval = (row.before && intervals.get(row.before)) ?? row;
+      intervals.set(row.binding.identity, interval);
+    }
+    for (const row of place) {
+      if (intervals.get(row.binding.identity) !== row) continue;
+      let cursor = row.before ? this.order.get(row.before)?.previous : this.tails.get(row.parent);
+      const oldRanks: Array<number> = [];
+      while (cursor) {
+        const rank = ranks.get(cursor);
+        if (rank === undefined && !remove.has(cursor)) break;
+        if (rank !== undefined && intervals.get(cursor) === row) oldRanks.push(rank);
+        cursor = this.order.get(cursor)!.previous;
+      }
+      retainOrderedRows(oldRanks, place, retained);
+    }
+    return retained;
+  }
 
   private readonly captured = new WeakMap<ScenePrimitive, Pick<OutputRow, 'author' | 'slot' | 'binding'>>();
   /** 仅借用仍属于本次会话成功基线的图元 */
@@ -330,11 +385,14 @@ export class WeaveSceneOutput {
               (!row.children || row.children.every(child => collectNewSubtree(child, subtree))))
           );
         };
-        for (const row of place.sort((a, b) => a.depth - b.depth || b.index - a.index)) {
+        place.sort((a, b) => a.depth - b.depth || b.index - a.index);
+        const retained = this.retainedPlacements(place, remove);
+        for (const row of place) {
           if (included.has(row)) continue;
           const at = { parent: row.parent, before: row.before };
           if (this.committed.get(row.author)?.has(row.slot)) {
             const identity = row.binding.identity;
+            if (retained.has(identity)) continue;
             const link = order.get(identity)!;
             if (link.parent === at.parent && link.next === at.before) continue;
             detach(identity);
