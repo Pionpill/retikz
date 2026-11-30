@@ -639,8 +639,9 @@ const buildFullElementIndex = (
   descriptor: SvgNode,
   snapshot: SceneRuntimeSnapshot,
   config: InputRenderRuntimeConfig,
+  rootElement = host,
 ): SceneIdentityMap<SVGElement> => {
-  const entries: Array<readonly [SceneIdentity, SVGElement]> = [[snapshot.root, host]];
+  const entries: Array<readonly [SceneIdentity, SVGElement]> = [[snapshot.root, rootElement]];
   const topologyByPath = new Map(snapshot.topology.map(node => [topologyPathKey(node.primitivePath), node]));
   const plan = buildRootDescriptorPlan(snapshot, descriptor, config);
   let contentElement: SVGElement = host;
@@ -1348,13 +1349,17 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
         ? patch
         : undefined;
     const descriptor = entityPatch === undefined ? buildDescriptor(snapshot, config, options) : undefined;
+    let initialTree: { root: SVGSVGElement; elements: SceneIdentityMap<SVGElement> } | undefined;
     if (descriptor !== undefined) {
       const stagedHost = createSvgElement(host.ownerDocument, descriptor);
       if (!(stagedHost instanceof host.ownerDocument.defaultView!.SVGSVGElement)) {
         throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG full descriptor root is invalid');
       }
 
-      buildFullElementIndex(stagedHost, descriptor, snapshot, config);
+      const elements = buildFullElementIndex(stagedHost, descriptor, snapshot, config, host);
+      if (currentSnapshot === undefined && mode === 'create' && !host.hasChildNodes()) {
+        initialTree = { root: stagedHost, elements };
+      }
     }
 
     const entityPatches = entityPatch?.patches as ReadonlyArray<EntitySceneOutputPatch> | undefined;
@@ -1496,6 +1501,18 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
               reconcileElement(existing, prepared.descriptor, journal, false, undefined, undefined, !prepared.group);
           }
           journal.mutate(candidates.publish, candidates.restore);
+        } else if (initialTree !== undefined && descriptor !== undefined && !host.hasChildNodes()) {
+          // 空宿主首挂直接接入准备好的子树；根身份已绑定真实宿主
+          const { root, elements } = initialTree;
+          reconcileElement(host, descriptor, journal, true, previousOwnedAttributes, previousOwnedStyles, false);
+          while (root.firstChild !== null) {
+            const child = root.firstChild;
+            journal.mutate(
+              () => host.appendChild(child),
+              () => root.prepend(child),
+            );
+          }
+          currentElements = elements;
         } else if (!canAdopt && descriptor !== undefined) {
           if (replaceAdoptedSeed) {
             reconcileElement(
