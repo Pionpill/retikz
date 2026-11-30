@@ -48,11 +48,11 @@ description: 把渲染目标无关的 Scene 落到 SVG / Canvas，并以 session
 
 ### 静态 Scene API
 
-| API                                       | 导入路径                | 产物                         |
-| ----------------------------------------- | ----------------------- | ---------------------------- |
-| `buildSvgDocument(scene, options)`        | `@retikz/render/svg`    | SVG 文档描述树               |
-| `renderToSvgString(scene, options)`       | `@retikz/render/svg`    | 可用于 SSR 的完整 SVG 字符串 |
-| `renderToCanvas(canvas, scene, options?)` | `@retikz/render/canvas` | 绘制到目标 Canvas，无返回值  |
+| API                                       | 导入路径                    | 产物                         |
+| ----------------------------------------- | --------------------------- | ---------------------------- |
+| `buildSvgDocument(scene, options)`        | `@retikz/render/svg`        | SVG 文档描述树               |
+| `renderToSvgString(scene, options)`       | `@retikz/render/svg`        | 可用于 SSR 的完整 SVG 字符串 |
+| `renderToCanvas(canvas, scene, options?)` | `@retikz/render/canvas-dom` | 绘制到目标 Canvas，无返回值  |
 
 <SourceLinks
   sources={[

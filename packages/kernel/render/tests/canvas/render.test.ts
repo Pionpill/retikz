@@ -1,7 +1,7 @@
 import type { Scene } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
-import { renderToCanvas } from '../../src/canvas';
+import { renderToCanvas } from '../../src/canvas/dom';
 
 type CanvasCall = {
   /** 记录的 Canvas API 方法名 */

@@ -1,4 +1,4 @@
-import type { DrawOptions } from '../canvas';
+import type { DrawOptions } from '..';
 
 /** Node Canvas 支持的图片编码格式 */
 export type CanvasNodeImageFormat = 'png' | 'jpeg' | 'webp';
