@@ -60,6 +60,8 @@ const handle = view.hydrate({
   description="@retikz/render/canvas 暴露 renderToCanvas(canvas, scene)（直接画进 HTMLCanvasElement）、drawScene（往 2D context 画）、hitTest(scene, point)（坐标 → 图元 id）。自己管理画布 / 离屏渲染 / 命中逻辑时用这层；普通用法用上面的 mount 即可。"
 />
 
+要统计一次完整绘制处理的图元数，在 `drawScene` 的选项中传入 `trace: record => …`。回调接收 Foundation 的 `PerformanceTraceRecord`；其中 `owner` 为 `kernel/render/canvas`，`visited` 包含分组及其子图元。
+
 ## 已知边界
 
 Canvas 支持范围取决于宿主提供的 2D API 与资源加载能力。底层 `drawScene` 可用 `warnUnsupported` 接收诊断；未提供时，诊断写入 `console.warn`。

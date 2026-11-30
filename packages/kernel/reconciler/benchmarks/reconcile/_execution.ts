@@ -55,9 +55,7 @@ export const createBenchmarkWorkload = (
       expect(result.artifacts).toEqual([]);
       for (const coordinate of Object.values(result.scene.layout)) expect(Number.isFinite(coordinate)).toBe(true);
       const resources = new Set(
-        [...(result.scene.resources?.paints ?? []), ...(result.scene.resources?.clips ?? [])].map(
-          resource => resource.id,
-        ),
+        [...result.scene.resources.paints, ...result.scene.resources.clips].map(resource => resource.id),
       );
       for (const primitive of inspectBenchmarkScene(result).leaves) {
         for (const paint of [

@@ -106,24 +106,23 @@ With only a numeric width, `computeDisplaySize` derives height from the viewport
 
 Other size settings for that same `200 × 100` viewport follow these branches:
 
-| Size configuration         | Host size   | Derivation                           |
-| -------------------------- | ----------- | ------------------------------------ |
-| Neither dimension          | 200 × 100   | Use viewport dimensions              |
-| Only `width={400}`         | 400 × 200   | Derive the other axis proportionally |
-| `width={400} height={300}` | 400 × 300   | Keep both explicit values            |
-| Only `width="100%"`        | 100% × auto | Let the browser lay it out           |
+| Size configuration         | Host size | Derivation                           |
+| -------------------------- | --------- | ------------------------------------ |
+| Neither dimension          | 200 × 100 | Use viewport dimensions              |
+| Only `width={400}`         | 400 × 200 | Derive the other axis proportionally |
+| `width={400} height={300}` | 400 × 300 | Keep both explicit values            |
 
 With both dimensions supplied, Layout does not change `400 × 300` to `400 × 200`. Fitting internal content into that host belongs to SVG / Canvas presentation; host sizing is not a new layout of drawing elements.
 
-SVG and Canvas share this display-size calculation. CSS strings are not parsed as drawing coordinates.
+SVG and Canvas use the same numeric sizing rule. For responsive sizing, apply CSS such as `width: 50%; height: auto` to the host element. This changes its display size, not the scene viewport or Canvas bitmap resolution.
 
 <SourceLinks
   sources={[
     {
-      label: 'Numeric aspect-ratio completion and CSS dimensions',
+      label: 'Numeric sizing from the viewport ratio',
       path: 'packages/kernel/render/src/shared/display-size.ts',
       startLine: 1,
-      endLine: 24,
+      endLine: 13,
     },
     {
       label: 'SVG: apply size to the root element',

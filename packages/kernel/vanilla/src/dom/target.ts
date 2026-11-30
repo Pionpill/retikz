@@ -4,13 +4,13 @@ import type {
   RendererFactory,
   RenderTarget,
 } from '@retikz/render/runtime';
-import { builtinRendererFactory, createRenderTarget } from '@retikz/render/runtime';
+import { createBuiltinRenderer, createRenderTarget } from '@retikz/render/runtime';
 
 /** 将编译会话的提交接到已有 DOM 根节点，不创建元素或编译会话 */
 export const createDomRenderTarget = (
   renderer: InputRendererFactory,
   configuration: () => InputRenderRuntimeConfig,
-  rendererFactory: RendererFactory = builtinRendererFactory,
+  rendererFactory: RendererFactory = createBuiltinRenderer,
 ): RenderTarget => {
   if (renderer.backend === 'svg') return createRenderTarget({ ...renderer, configuration, rendererFactory });
   const requestedRatio = renderer.immutableOptions.devicePixelRatio;

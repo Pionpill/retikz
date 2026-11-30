@@ -2,7 +2,6 @@ import type { ValueOf } from '@retikz/foundation';
 
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
 import type { HydrationHandlers } from '../hydration';
-import type { RuntimeDeepReadonly } from '../scene';
 
 /** renderer layer cache 策略 */
 export const RenderCachePolicy = {
@@ -19,7 +18,7 @@ export type RenderHandlerContribution = Readonly<{
   /** view 内单调递增的注册序号 */
   registration: number;
   /** 本次注册贡献的 handlers */
-  handlers: RuntimeDeepReadonly<HydrationHandlers>;
+  handlers: HydrationHandlers;
 }>;
 
 /** 可随 Runtime transaction 原子更新的 renderer 配置输入 */
@@ -44,15 +43,12 @@ export type InputRenderRuntimeConfig = Readonly<{
   cachePolicy?: RenderCachePolicy;
 }>;
 
-/** 只读 renderer 配置；成员由调用方在使用期间保持稳定 */
-export type RenderRuntimeConfig = RuntimeDeepReadonly<InputRenderRuntimeConfig>;
-
 const invalidRuntimeInput = (cause: unknown): never => {
   throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeInputInvalid, cause });
 };
 
 /** 校验数值与注册关系，仅在注册项乱序时构造有序列表 */
-export const prepareRuntimeConfig = (input: InputRenderRuntimeConfig): RenderRuntimeConfig => {
+export const prepareRuntimeConfig = (input: InputRenderRuntimeConfig): InputRenderRuntimeConfig => {
   try {
     const { animation, canvas, handlerContributions } = input;
     if (animation?.snapshotAt !== undefined && (!Number.isFinite(animation.snapshotAt) || animation.snapshotAt < 0)) {

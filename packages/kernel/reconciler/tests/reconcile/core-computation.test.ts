@@ -307,7 +307,7 @@ it('宿主提交失败保留旧编译结果，重试发布完整新树', () => {
   failing = false;
   const retried = session.replace(replacement).compilation.result;
   expect(retried).toEqual(compileTestResult(replacement));
-  expect(retried.scene.resources?.paints).toHaveLength(1);
-  expect(retried.scene.resources?.clips).toHaveLength(1);
+  expect(retried.scene.resources.paints).toHaveLength(1);
+  expect(retried.scene.resources.clips).toHaveLength(1);
   session.dispose();
 });

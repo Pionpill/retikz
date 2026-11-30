@@ -45,7 +45,7 @@ describe('Vanilla 裁剪处理等价性', () => {
 
     expect(staticResult.scene).toEqual(direct);
     expect(session.current.compilation.result.scene).toEqual(direct);
-    expect(direct.resources?.clips).toEqual([
+    expect(direct.resources.clips).toEqual([
       expect.objectContaining({ kind: 'clip', path: expect.objectContaining({ fillRule: 'nonzero' }) }),
     ]);
 

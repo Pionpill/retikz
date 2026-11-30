@@ -25,7 +25,7 @@ description: 理解复合组件如何请求尺寸贡献、隔离试排子树，�
 
 一次测量有两个独立的问题：**在什么条件下排版**，以及**要读哪个方向的尺寸**。`proposal.x` 和 `proposal.y` 分别给出宽、高的条件；`measureChild` 的最后一个参数指定返回宽度（`'x'`）、高度（`'y'`）或两者（`'both'`）。
 
-每个轴都使用 <ApiSourceLink label="LayoutAxisProposal" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={79}>`LayoutAxisProposal`</ApiSourceLink>。它有三种 `kind`；其中 `intrinsic` 再用 `mode` 区分两种问法。以宽度为例：
+每个轴都使用 <ApiSourceLink label="LayoutAxisProposal" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={96}>`LayoutAxisProposal`</ApiSourceLink>。它有三种 `kind`；其中 `intrinsic` 再用 `mode` 区分两种问法。以宽度为例：
 
 | 单轴提案                                 | 父布局问什么                              | 如何理解结果                                                                                       |
 | ---------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -59,6 +59,24 @@ const probe = context.measureChild(child, proposal, 'y');
 更新作者声明的 Composite 时，按所属 Scope 与直接子项下标提交完整声明。可选的相对输入绑定只作用于该声明，省略即解除。生成的子项仍按 Scope 可见性被引用，不是独立的批次更新地址。
 
 同一个编译回调可读取第三个参数 `memo`，并通过布局结果的同名字段返回下一轮可用的数据。定义的 `TMemo` 泛型约束传入和返回的 `memo`，默认 `never` 表示不提供这项数据。首帧没有旧状态；只有同实例、同定义、位置兼容且成功提交的状态可用于后续增量计算。完整替换不继承状态。不要修改旧状态、把它写入 Scene，或保存本轮布局与 replay 句柄。不需要缓存的定义忽略这个参数即可。
+
+## 按 key 更新输出
+
+首轮返回完整 `children`。源元素和生成元素（包括 Scope、嵌套组件）都可以直接写同父 `key`；不透明句柄用 `ctx.keyed(key, handle)`。省略时使用 `String(index)`。同父 key 重复会告警，查询取最后一项，冲突项不共享缓存；不同父级可重复，但当前作者输出的显式 Scope key 在整个实例内必须唯一，重复会使编译失败；其他实例（包括嵌套作者）可复用该 key。
+
+当 `ctx.canPatch` 为真时，可按 `{parent, target}`（当前实例的显式 Scope key 和直接子项的 key）定位，也可单独传 `{id}`。全场景按声明顺序取最后一个同名项，删除后前一个重新可见，不改变绘图引用的局部命名空间。命中其他作者的声明时报错，不回退。Scope 不必为补丁寻址声明绘图 id，默认下标也不能用作 parent。例如 Scope 声明 `key: 'B'`，正文声明 `key: 'body'`，改色时返回：
+
+```ts
+return { patches: [{ kind: 'replace', parent: 'B', target: 'body', content: redNode }] };
+```
+
+- **删除、替换、移动来源**：`parent + target` 选直接子项；只写 `target` 选根子项；只写 `parent` 选该 Scope 自身。两者不能都省略，输出根不是可删除的元素。替换提供一个完整子项，保留原槽位的 key。
+- **插入、移动目的**：`{ parent: 'B' }` 追加到 Scope B 内部；`{}` 追加到输出根。`{ id: 'B', position: 'after' }` 则按绘图 id 查找元素并插在它后面，与 B 同层。锚点也可用同父的 `target`（key）指定；两种锚点都必须给出 `before` 或 `after`。插入接受有序数组。例如 `{ kind: 'move', from: { parent: 'B' }, to: {} }` 把整个格子移到根末尾。
+- 每条操作看到前一条的结果。默认 key 随当前下标变化；需要跨重排跟踪元素时用显式 key。不能把 Scope 移入自身或后代，也不能穿透嵌套组件。任一操作失败，整批不提交。
+
+只有 `remove` 支持 id 或 target 字符串数组。先按本条删除开始时的下标定位全部目标，再去重删除；不是连续执行多条单删。
+
+未提及的声明仍响应名称、布局和继承环境变化；空补丁不会跳过依赖检查。使用绝对坐标的作者还要提交被挤动的兄弟；无法确定变化范围时可以返回完整 children。
 
 ## 延伸阅读
 

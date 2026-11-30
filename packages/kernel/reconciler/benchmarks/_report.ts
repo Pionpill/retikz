@@ -64,7 +64,7 @@ export const formatReconcilerComparison = (report: BenchmarkReport): string => {
     const observation = scenario.measurement?.observations;
     if (observation)
       lines.push(
-        `| ${id} | ${['elementsA', 'elementsB', 'primitivesA', 'primitivesB', 'resourcesA', 'resourcesB', 'changedElements', 'operationsForward', 'operationsBackward', 'compiledForward', 'compiledBackward'].map(key => observation[key] ?? '—').join(' | ')} |`,
+        `| ${id} | ${['elementsA', 'elementsB', 'primitivesA', 'primitivesB', 'resourcesA', 'resourcesB', 'changedElements', 'patchesForward', 'patchesBackward', 'compiledForward', 'compiledBackward'].map(key => observation[key] ?? '—').join(' | ')} |`,
       );
   }
   return `${lines.join('\n')}\n`;

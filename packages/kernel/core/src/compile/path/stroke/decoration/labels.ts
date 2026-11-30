@@ -13,12 +13,14 @@ import type {
   StrokeLabelSlots,
   StrokePathCompileContext,
 } from '../types';
+import type { StrokeInterruptionLabel } from './interruption';
 
 /** 按当前声明计算标签测量与放置，几何记录不保存旧标签 */
 export const layoutStrokeLabels = (
   resolution: StrokePathResolution,
   positions: StrokePositionModel | undefined,
   context: StrokePathCompileContext,
+  interruptions: Array<StrokeInterruptionLabel> | undefined,
   prepared?: StrokeLabelSlots<PreparedStrokeLabelLayout>,
 ): Required<StrokeLabelSlots<PreparedStrokeLabelLayout>> => {
   const { canon: path, irPath } = resolution;
@@ -43,6 +45,14 @@ export const layoutStrokeLabels = (
       ...placePathLabel(label, located!.visual!, measurement, labelContext),
       logicalSample: located?.logical,
     };
+    // ⚡按步骤、宿主顺序收集已经定位的断线标签，避免 body 再遍历全部步骤
+    if (interruptions !== undefined && label.interrupt && placement.logicalSample !== undefined) {
+      interruptions.push({
+        sample: placement.logicalSample,
+        visualBoundsPoints: placement.boundsPoints,
+        gap: label.gap,
+      });
+    }
     return { measurement, placement };
   };
   return {
@@ -73,22 +83,29 @@ export const layoutStrokeLabels = (
 };
 
 /** 保持普通步骤、断线步骤、宿主标签的绘制顺序，源槽位仍按声明编号 */
-export const visitStrokeLabels = <TLabel>(
+const visitStrokeLabels = <TLabel>(
   resolution: StrokePathResolution,
   slots: StrokeLabelSlots<TLabel>,
   visit: (label: PathDefinitionLabel, slot: TLabel | undefined, kind: 'steps' | 'host', index: number) => void,
 ): void => {
-  for (const interrupt of [false, true])
-    for (const [index, step] of (resolution.canon.children ?? []).entries())
-      if (
-        step.kind !== 'move' &&
-        step.kind !== 'cycle' &&
-        step.kind !== 'rectangle' &&
-        'label' in step &&
-        step.label !== undefined &&
-        step.label.interrupt === interrupt
-      )
-        visit(step.label, slots.steps?.[index], 'steps', index);
+  // ⚡只扫描一次步骤，延迟派发断线标签，保持原槽位与绘制顺序
+  const children = resolution.canon.children ?? [];
+  let interrupted: Array<{ label: PathDefinitionLabel; index: number }> | undefined;
+  for (let index = 0; index < children.length; index++) {
+    const step = children[index];
+    if (
+      step.kind === 'move' ||
+      step.kind === 'rectangle' ||
+      step.kind === 'cycle' ||
+      !('label' in step) ||
+      step.label === undefined
+    )
+      continue;
+    if (step.label.interrupt) (interrupted ??= []).push({ label: step.label, index });
+    else visit(step.label, slots.steps?.[index], 'steps', index);
+  }
+  if (interrupted !== undefined)
+    for (const { label, index } of interrupted) visit(label, slots.steps?.[index], 'steps', index);
   for (const [index, label] of (resolution.canon.label ?? []).entries())
     visit(label, slots.host?.[index], 'host', index);
 };

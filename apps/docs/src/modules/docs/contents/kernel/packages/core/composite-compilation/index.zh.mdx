@@ -7,7 +7,7 @@ description: 理解领域定义怎样通过子项生成、布局提案、隔离�
 
 ## 整体流程
 
-领域声明先绑定定义并解析为 <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={41}>`CompositeResolution`</ApiSourceLink>。回调返回 <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={247}>`CompositeEvaluationResult`</ApiSourceLink>，完整布局的 <ApiSourceLink label="CompositeCompileResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={309}>`CompositeCompileResult`</ApiSourceLink> 再交给子项编译或选中结果提交。
+领域声明先绑定定义并解析为 <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={41}>`CompositeResolution`</ApiSourceLink>。回调返回 <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={255}>`CompositeEvaluationResult`</ApiSourceLink>，完整布局的 <ApiSourceLink label="CompositeCompileResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={355}>`CompositeCompileResult`</ApiSourceLink> 再交给子项编译或选中结果提交。
 
 <ComponentPreview files="composite-flow" size="lg" hideCode type="flow" />
 
@@ -20,7 +20,7 @@ Composite 的公共 IR 由 <ApiSourceLink label="CompositeNodeSchema" path="pack
 | 公共声明    | `{ namespace, type, ...领域字段 }`                                                                                                                                                      | 先按 namespace / type 查找定义，确定该用哪份 Schema 和 compile 回调 |
 | 领域 Schema | 定义提供的对象、字段和分支                                                                                                                                                              | 解析默认值及领域参数，产物作为回调的首个参数                        |
 | 运行时绑定  | <ApiSourceLink label="CompositeBoundChild" path="packages/kernel/core/src/contract/composite/input.ts" startLine={27}>`CompositeBoundChild`</ApiSourceLink> 与绑定输入契约              | 函数或宿主对象通过回调上下文传入，与持久化 JSON 声明分开            |
-| 编译请求    | <ApiSourceLink label="CompositeEvaluation" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={226}>`CompositeEvaluation`</ApiSourceLink> 的 layout 或 contribution | layout 请求完整子项；contribution 请求指定轴的布局尺寸              |
+| 编译请求    | <ApiSourceLink label="CompositeEvaluation" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={233}>`CompositeEvaluation`</ApiSourceLink> 的 layout 或 contribution | layout 请求完整子项；contribution 请求指定轴的布局尺寸              |
 
 例如 pair 定义可接收 `{ namespace: 'example', type: 'pair', gap: 24 }`，Schema 给 `gap` 设置默认值后，回调用该值生成两个节点。需要先知道子项尺寸的定义则使用编译上下文提供的布局服务。
 
@@ -61,34 +61,39 @@ export type CompositeResolution<TBinding extends RegisteredCompositeBinding = Re
 
 ## 编译过程
 
-类型 <ApiSourceLink label="CompositeCompiler" path="packages/kernel/reconciler/src/compile/execution/composite/compile.ts" startLine={57}>`CompositeCompiler`</ApiSourceLink> 创建 <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={252}>`CompositeCompileContext`</ApiSourceLink>，调用解析结果携带的 compile 回调。回调的真实返回类型是 <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={247}>`CompositeEvaluationResult`</ApiSourceLink>：完整布局返回 <ApiSourceLink label="CompositeCompileResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={309}>`CompositeCompileResult`</ApiSourceLink>，按轴测量可以返回 <ApiSourceLink label="CompositeContributionResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={231}>`CompositeContributionResult`</ApiSourceLink>。其中普通 children 继续编译，运行时句柄交给预检与提交；领域 artifact 单独汇总。下面是完整字段，省略源码注释。
+类型 <ApiSourceLink label="CompositeCompiler" path="packages/kernel/reconciler/src/compile/execution/composite/compile.ts" startLine={57}>`CompositeCompiler`</ApiSourceLink> 创建 <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={290}>`CompositeCompileContext`</ApiSourceLink>，调用解析结果携带的 compile 回调。回调的真实返回类型是 <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={255}>`CompositeEvaluationResult`</ApiSourceLink>：完整布局返回 <ApiSourceLink label="CompositeCompileResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={355}>`CompositeCompileResult`</ApiSourceLink>，按轴测量可以返回 <ApiSourceLink label="CompositeContributionResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={238}>`CompositeContributionResult`</ApiSourceLink>。其中普通 children 继续编译，运行时句柄交给预检与提交；领域 artifact 单独汇总。局部更新可改为返回 `patches`；它们支持插入、删除、替换和移动输出声明，而不是合并样式字段。下面简写三种返回形式。
 
 ```ts
-export type CompositeEvaluationResult<TArtifact extends JsonValue = never> =
-  CompositeCompileResult<TArtifact> | CompositeContributionResult;
+type Child = CompositeOutputChild;
 
-export type CompositeCompileResult<TArtifact extends JsonValue = never> = Readonly<{
-  children: ReadonlyArray<IRChild | CompositeCompileChild | CompositeBoundChild>;
-  allocationBounds?: Readonly<BoundsRect>;
-  alignmentGuides?: ReadonlyArray<LayoutAlignmentGuide>;
-}> &
-  ([TArtifact] extends [never] ? { artifact?: never } : { artifact?: TArtifact });
+type LayoutOutput =
+  | { children: ReadonlyArray<Child>; patches?: never }
+  | { patches: ReadonlyArray<CompositeOutputPatch>; children?: never };
 
+type Result<TArtifact extends JsonValue, TMemo extends object> =
+  | (LayoutOutput & {
+      memo?: TMemo;
+      artifact?: TArtifact;
+      allocationBounds?: Readonly<BoundsRect>;
+      alignmentGuides?: ReadonlyArray<LayoutAlignmentGuide>;
+    })
+  | CompositeContributionResult;
 export type CompositeContributionResult = Readonly<{
   kind: 'contribution';
   contribution: LayoutContribution;
 }>;
 ```
 
-| <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={252}>`CompositeCompileContext`</ApiSourceLink> 成员 | 编译时提供什么                                               |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `evaluation`、`proposal`                                                                                                                                                   | 当前是完整布局还是按轴测量，以及父级槽位要求                 |
-| `measureChild`、`layoutChild`                                                                                                                                              | 查询子项尺寸，或获取完整隔离布局与可重放令牌                 |
-| `replay`、`createScope`                                                                                                                                                    | 选中布局结果，或构造带完整 Scope 属性的输出子项              |
-| `resolvePathTargets`                                                                                                                                                       | 读取已有布局结果中的 source 与有序目标点                     |
-| `theme`、`withTheme`                                                                                                                                                       | 当前有效主题及局部主题下的测量、查询上下文                   |
-| `runtimeInput`、`selectSourceChild`、`bindChild`                                                                                                                           | 读取当前运行时输入，转交作者子项绑定，或为生成的子项提供绑定 |
-| `warn`、`raise`                                                                                                                                                            | 报告诊断，或重新抛出无法采用的布局失败                       |
+| <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={290}>`CompositeCompileContext`</ApiSourceLink> 成员 | 编译时提供什么                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `keyed(key, child)`、`canPatch`                                                                                                                                            | 此方法标记句柄；普通图元、Scope 和嵌套组件可直接写 `key`。检查是否有可替换的基线 |
+| `evaluation`、`proposal`                                                                                                                                                   | 当前是完整布局还是按轴测量，以及父级槽位要求                                     |
+| `measureChild`、`layoutChild`                                                                                                                                              | 查询子项尺寸，或获取完整隔离布局与可重放令牌                                     |
+| `replay`、`createScope`                                                                                                                                                    | 选中布局结果，或构造带完整 Scope 属性的输出子项                                  |
+| `resolvePathTargets`                                                                                                                                                       | 读取已有布局结果中的 source 与有序目标点                                         |
+| `theme`、`withTheme`                                                                                                                                                       | 当前有效主题及局部主题下的测量、查询上下文                                       |
+| `runtimeInput`、`selectSourceChild`、`bindChild`                                                                                                                           | 读取当前运行时输入，转交作者子项绑定，或为生成的子项提供绑定                     |
+| `warn`、`raise`                                                                                                                                                            | 报告诊断，或重新抛出无法采用的布局失败                                           |
 
 图中重点是回调产物的交接：返回子项和选中试算结果后，调度器才预检并形成最终绘图贡献。
 

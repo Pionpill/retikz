@@ -20,21 +20,29 @@ Import the `RenderMode` type from `@retikz/render/runtime` for backend selection
 
 ## Session commits
 
-`createRenderTarget()` connects a Reconciler session to a renderer. Vanilla combines it with processing-result publication into one commit target: prepare the candidate frame and configuration, commit the host, then publish the session result. The first commit materializes a complete Scene. Changed compilation output produces `replaceScene`; a configuration-only update uses an empty-operation Patch and retains compilation output. Failed commits restore host and compilation state. Failed recovery puts the Reconciler session into the broken state, requiring disposal and recreation.
+`createRenderTarget()` connects Reconciler scene commits to a renderer. Mounts and explicit tree replacements send a full snapshot. An incremental update sends only ordered patches against the last committed revision, not the next full Scene. A configuration-only update can publish an empty patch list. Preparation, commit, or readback failures roll back; dispose of the session if recovery fails.
 
 Final disposal performs reverse best-effort cleanup across hydration, animation, and the image loader. Once an SVG WAAPI binding or Canvas clock starts cleanup, public controls and event / visibility callbacks become inert immediately. Animations, observers, listeners, inline-style ownership, visibility listeners, and the clock are cleaned independently: successful items are not repeated, while failed items remain retryable by a later disposal call.
 
 `InputRenderRuntimeConfig` is a closed transaction config. `handlerContributions` merge hydration handlers in registration order, `animation` controls playback, snapshots, and extension registries, `cachePolicy` preserves a hint for future layer invalidation optimization, and `canvas.width` / `canvas.height` declare Canvas CSS user-space dimensions. The SVG and Canvas renderers do not yet use `cachePolicy` to reuse layers. Render borrows the configuration without freezing caller-owned objects. It builds a separate ordered list only when handler registrations arrive out of order. Keep them and their members stable while the renderer uses them. For updates, supply new values rather than mutating data referenced by an earlier frame. Omitted Canvas dimensions derive from the committed Scene layout and are multiplied by the session-lifetime DPR. Size changes and bitmap painting commit atomically, while dirty reuse is allowed only when the target size is stable.
 
-Import these session APIs from `@retikz/render/runtime`; they are not exported from the `@retikz/render` package root. A third-party backend uses `RendererFactory` to create a nominal SVG or Canvas renderer and declares `none`, `group`, or `entity` capability. The Render commit target validates Snapshot / Patch revisions and result consistency; invalid Patches are rejected. The current integration produces complete replacements for compilation changes. Backend capability declarations do not make the session generate fine-grained operations automatically.
+Import host integration from `@retikz/render/runtime`. A third-party `RendererFactory` creates an SVG or Canvas renderer with `none`, `group`, or `entity` capability. The backend chooses how to redraw without comparing two complete scenes to discover changes.
 
 ### Scene snapshots
 
-Render owns runtime Scene identities, topology, snapshots and Patch contracts. Import their types, including `SceneIdentity`, `SceneRuntimeSnapshot` and `ScenePatch`, from `@retikz/render/runtime`. Reconciler delivers the complete compilation result, provenance and candidate revision; the Render commit target uses them to build the rendering snapshot. Identity or topology construction failures are reported as `RetikzRenderError`.
+Import `SceneCommit`, `SceneOutputPatch`, and `SceneBinding` from `@retikz/reconciler`. A snapshot binds each primitive to an identity and semantic owner in drawing-tree preorder. Incremental messages identify the committed baseline by `baseRevision` and the next version by `revision`. The readable `SceneRuntimeSnapshot` belongs to `@retikz/render/runtime`.
 
-A topology node’s sibling order comes from the final index in its `primitivePath`; the subtree root has the relative path `[]`. An update patch targets `subtree.root` without a separate `identity`. Move and remove operations still take an `identity`.
+A `SceneIdentity` contains only a `path`. Paths are compared segment by segment, in order, rather than joined into a string. A topology node’s `identity` identifies a specific primitive, while its `semanticOwner` identifies the entity that produced it. Multiple primitives from the same entity share the latter.
 
-Static APIs consume a `Scene`. A custom renderer receives a `SceneRuntimeSnapshot` and returns it as `read().snapshot` after a successful commit.
+For primitive and resource types, import `ScenePrimitive` and `SceneResource` from `@retikz/core`; for a topology node, import `SceneOccurrence` from `@retikz/reconciler`.
+
+Render snapshots borrow the compiled Scene as read-only; they do not recursively freeze primitives, layout or resources. Do not mutate these shared objects while a snapshot is in use.
+
+`insert` carries a complete new subtree and its bindings. `move` selects a destination parent and optional following sibling; `remove` deletes a subtree. `update` carries the complete own properties of a primitive of the same kind. Updating a group transform does not send `children` or replace its children. For a top-level insertion or move, use `SCENE_ROOT_IDENTITY` from `@retikz/reconciler` as the parent.
+
+Static drawing still accepts a `Scene`. Runtime host callers can read the last successfully committed full frame through the target’s `read().snapshot`.
+
+Custom backends implement `prepare(message, config, mode?)` and return a `RendererReceipt` from `read()`: `{ revision, animation? }`. Report the revision actually applied, not a full Scene. A stale receipt after commit causes the update to roll back.
 
 Hosts can import `computeDisplaySize(scene.layout, width?, height?)` from `@retikz/render/runtime` to size an output element. Set only the width or height to preserve the scene’s aspect ratio without changing its viewBox.
 
@@ -71,15 +79,15 @@ Hosts can import `computeDisplaySize(scene.layout, width?, height?)` from `@reti
     },
     {
       label: 'SVG aggregate controls cleanup',
-      path: 'packages/kernel/render/src/runtime/svg-renderer.ts',
-      startLine: 79,
-      endLine: 116,
+      path: 'packages/kernel/render/src/runtime/svg/animation.ts',
+      startLine: 41,
+      endLine: 78,
     },
     {
       label: 'SVG animation retry queue',
-      path: 'packages/kernel/render/src/runtime/svg-renderer.ts',
-      startLine: 118,
-      endLine: 149,
+      path: 'packages/kernel/render/src/runtime/svg/animation.ts',
+      startLine: 91,
+      endLine: 113,
     },
     {
       label: 'Shared rAF frame continuation gate',
@@ -95,45 +103,45 @@ Hosts can import `computeDisplaySize(scene.layout, width?, height?)` from `@reti
     },
     {
       label: 'Canvas animation retry queue',
-      path: 'packages/kernel/render/src/runtime/canvas-renderer.ts',
-      startLine: 209,
-      endLine: 231,
+      path: 'packages/kernel/render/src/runtime/canvas/animation.ts',
+      startLine: 170,
+      endLine: 192,
     },
     {
       label: 'Canvas visibility cleanup',
-      path: 'packages/kernel/render/src/runtime/canvas-renderer.ts',
-      startLine: 1021,
-      endLine: 1163,
+      path: 'packages/kernel/render/src/runtime/canvas/animation.ts',
+      startLine: 313,
+      endLine: 455,
     },
     {
       label: 'Canvas clock replacement gate',
-      path: 'packages/kernel/render/src/runtime/canvas-renderer.ts',
-      startLine: 1178,
-      endLine: 1203,
+      path: 'packages/kernel/render/src/runtime/canvas/animation.ts',
+      startLine: 472,
+      endLine: 495,
     },
     {
       label: 'Canvas controls final cleanup',
-      path: 'packages/kernel/render/src/runtime/canvas-renderer.ts',
-      startLine: 1245,
-      endLine: 1268,
+      path: 'packages/kernel/render/src/runtime/canvas/animation.ts',
+      startLine: 528,
+      endLine: 554,
     },
     {
       label: 'Canvas candidate cleanup retention',
-      path: 'packages/kernel/render/src/runtime/canvas-renderer.ts',
-      startLine: 1606,
-      endLine: 1614,
+      path: 'packages/kernel/render/src/runtime/canvas/renderer.ts',
+      startLine: 211,
+      endLine: 219,
     },
     {
       label: 'Canvas animation rollback cleanup',
-      path: 'packages/kernel/render/src/runtime/canvas-renderer.ts',
-      startLine: 1707,
-      endLine: 1731,
+      path: 'packages/kernel/render/src/runtime/canvas/renderer.ts',
+      startLine: 320,
+      endLine: 388,
     },
     {
       label: 'Canvas renderer final dispose',
-      path: 'packages/kernel/render/src/runtime/canvas-renderer.ts',
-      startLine: 1825,
-      endLine: 1849,
+      path: 'packages/kernel/render/src/runtime/canvas/renderer.ts',
+      startLine: 433,
+      endLine: 457,
     },
     {
       label: 'Renderer capability and public read',

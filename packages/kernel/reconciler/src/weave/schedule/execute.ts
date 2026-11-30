@@ -1,6 +1,6 @@
 import type { AnyCompositeDefinition, IRChild } from '@retikz/core';
-import { projectPublishedReference } from '@retikz/core';
-import { createIdAllocator } from '@retikz/foundation';
+import { createContractViolationError, projectPublishedReference } from '@retikz/core';
+import { createIdAllocator, jsonStructuralEquals } from '@retikz/foundation';
 
 import {
   assembleCompileSubtree,
@@ -12,7 +12,7 @@ import {
   finalizeSceneCompilation,
   queuePathChild,
 } from '../../compile';
-import type { CompileNamespaceKey, CompileOwnerKey } from '../../compile';
+import type { CompositeMemoSlot, CompileNamespaceKey, CompileOwnerKey } from '../../compile';
 import { captureWeaveContribution, materializeWeaveContribution, materializeWeaveOutput } from '../contribution';
 import { executeWeaveCoordinate, executeWeaveNode, executeWeavePath } from '../element';
 import type { WeaveEntry, WeaveReferenceRead, WeaveRoot, WeaveScopeEntry } from '../shared';
@@ -39,6 +39,10 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
 ) => {
   const { source, runtime, recordComputed, writeContribution, root, transaction, paths, names } = executionContext;
   const { canReuse, retained, pending } = selection;
+  const isolatedScope =
+    pending.size === 1 && retained.size === 0 && !executionContext.indexesChanged && !executionContext.captureProvenance
+      ? pending.keys().next().value
+      : undefined;
   const executions = new Map<WeaveEntry, WeaveElementExecution>();
   const namespaces = new Map<WeaveRoot | WeaveScopeEntry, CompileNamespaceKey>();
   const owners = new Map<WeaveScopeEntry, CompileOwnerKey>();
@@ -125,6 +129,7 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
     requireProjection,
   });
   /** 计算作者 Composite，并将本次读取事实留在候选工作区 */
+  const addressed = new Map<WeaveEntry, Set<string>>();
   const executeComposite = (entry: Extract<WeaveEntry, { type: 'composite' }>, execution: WeaveElementExecution) => {
     const state = transaction.readState(entry);
     const path = paths.get(entry)!;
@@ -135,15 +140,66 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
       previous.origin.own.type === state.origin.own.type;
     const candidate = transaction.editState(entry);
     candidate.memo = compatible ? previous.memo : undefined;
+    candidate.declarations = compatible ? previous.declarations : undefined;
     // 仅从兼容实例的已提交阶段读取旧记录；本轮记录写入候选状态，回滚不影响旧记录
     const current = compatible ? previous.stage : undefined;
     const next = createWeaveCompositeStage();
     candidate.stage = next;
-    execution.executor.output.compositeDispatcher = createCompositeElementDispatcher(current, next);
+    execution.executor.output.compositeDispatcher = createCompositeElementDispatcher(
+      current,
+      next,
+      state.parent.type === 'root' ? 'root' : 'nested',
+    );
     const reads: Array<WeaveReferenceRead> = [];
     execution.reads = reads;
     execution.retained = undefined;
     const namespace = execution.runtime.state.execution.namespaceStack;
+    const rootContext = () => {
+      const frame = execution.frame.context;
+      return [frame.transformChains, frame.inheritance, frame.layout, frame.pathPrefix, frame.skipGeometries === true];
+    };
+    const warningCount = runtime.state.workspace.diagnosticCollector.warnings.length;
+    execution.sharedOutput = undefined;
+    const slot: CompositeMemoSlot = {
+      reuseChildren: (tree, artifact) => {
+        const prior = previous?.contribution;
+        if (
+          !current?.closedContext ||
+          !prior ||
+          tree !== previous.declarations ||
+          state.parent.type !== 'root' ||
+          executionContext.captureProvenance ||
+          reads.length ||
+          previous.referenceReads.length ||
+          next.roots.size ||
+          next.pages.size ||
+          prior.diagnostics.length ||
+          runtime.state.workspace.diagnosticCollector.warnings.length !== warningCount ||
+          !jsonStructuralEquals(rootContext(), current.closedContext) ||
+          prior.bindings.some(binding => namespace.hasLocalName(binding.id))
+        )
+          return false;
+        // ⚡闭合页组成的根输出不再逐页登记；作者回调、memo 和本轮 artifact 仍独立提交
+        const publication =
+          artifact === undefined && prior.output.artifacts.length === 0
+            ? prior
+            : {
+                ...prior,
+                output: { ...prior.output, artifacts: artifact === undefined ? [] : [artifact] },
+              };
+        materializeWeaveContribution(execution.runtime, rootExecutor.output, publication);
+        candidate.stage = current;
+        execution.sharedOutput = publication;
+        return true;
+      },
+      memo: candidate.memo,
+      declarations: candidate.declarations,
+      checkOutputOwner: (id: string) => {
+        let ids = addressed.get(entry);
+        if (!ids) addressed.set(entry, (ids = new Set()));
+        ids.add(id);
+      },
+    };
     execution.bindings = namespace.captureFrameChanges(() =>
       namespace.observeReferences(
         (name, referenceEntry, kind) => reads.push({ name, entry: referenceEntry, kind, readiness: 'prepare' }),
@@ -157,11 +213,15 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
               undefined,
               undefined,
               { source: state.origin.own, sourcePath: path, bindings: state.bindings ?? [] },
-              candidate,
+              slot,
             );
           }),
       ),
     );
+    if (slot.closedChildren && state.parent.type === 'root' && !executionContext.captureProvenance && !reads.length)
+      next.closedContext = rootContext();
+    candidate.memo = slot.memo;
+    candidate.declarations = slot.declarations;
   };
 
   const queue = new WeaveTaskQueue(task => {
@@ -243,15 +303,21 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
           namespace.setPhase('registering');
         }
       }
+      if (execution.sharedOutput) {
+        writeContribution(entry, { ...execution.sharedOutput, bindings: execution.bindings }, execution.reads ?? []);
+        consume(entry);
+        return;
+      }
       if (entry.type === 'composite' && execution.reads !== undefined) {
         const reads = execution.reads;
         execution.runtime.state.execution.namespaceStack.observeReferences(
           (name, referenceEntry, kind) => reads.push({ name, entry: referenceEntry, kind, readiness: 'output' }),
-          () => execution.executor.finish(execution.frame.state),
+          // ⚡调度器直接消费局部状态，只完成图元，不构造随即被丢弃的子树布局快照
+          () => execution.executor.finishPrimitives(execution.frame.state),
         );
       } else if (entry.type !== 'node' || execution.frame.state.primitives.length > 1) {
         // ⚡Node 不排队延迟路径；至多一个图元无需排序，贡献捕获直接使用已组装的状态
-        execution.executor.finish(execution.frame.state);
+        execution.executor.finishPrimitives(execution.frame.state);
       }
       if (entry.type !== 'scope' && execution.retained === undefined) {
         writeContribution(
@@ -281,15 +347,16 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
       queue.require(prepareAddress(entry));
       const execution = executions.get(entry)!;
       const steps = execution.scope!;
-      for (const child of transaction.readState(entry).children) {
-        if (child.type === 'path') continue;
-        if (child.type === 'scope') requireProjection(child);
-        else ensure(child);
-        const includeLayouts = !steps.childFrame.context.skipGeometries;
-        if (executions.has(child))
-          append(steps.childFrame.state, executions.get(child)!, execution.executor.output, includeLayouts);
-        else appendWeaveOutput(steps.childFrame.state, layoutOf(child, includeLayouts), includeLayouts);
-      }
+      if (!execution.retainedChildren)
+        for (const child of transaction.readState(entry).children) {
+          if (child.type === 'path') continue;
+          if (child.type === 'scope') requireProjection(child);
+          else ensure(child);
+          const includeLayouts = !steps.childFrame.context.skipGeometries;
+          if (executions.has(child))
+            append(steps.childFrame.state, executions.get(child)!, execution.executor.output, includeLayouts);
+          else appendWeaveOutput(steps.childFrame.state, layoutOf(child, includeLayouts), includeLayouts);
+        }
       projectScheduledScope(entry, execution, transaction, canReuse);
       return;
     }
@@ -298,7 +365,17 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
     const { executor, frame } = execution;
     const state = transaction.readState(entry);
     if (entry.type === 'scope') {
-      if (prepareScheduledScope(entry, execution, executionContext, ownerOf, canReuse, contextMatches)) {
+      if (
+        prepareScheduledScope(
+          entry,
+          execution,
+          executionContext,
+          ownerOf,
+          canReuse,
+          entry === isolatedScope,
+          contextMatches,
+        )
+      ) {
         for (const child of transaction.readState(entry).children) notify(child);
       }
       return;
@@ -414,10 +491,21 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
   queue.flush();
   for (const entry of executions.keys()) queue.require(outputAddress(entry));
   queue.flush();
+  // 校验时所有作者的候选输出都已就绪，不让任务执行顺序决定同名遮蔽
+  for (const [entry, ids] of addressed)
+    for (const id of ids) {
+      if (names.shadowsOutput(entry, id))
+        throw createContractViolationError('output id belongs to another author: ' + id);
+    }
   collectDeclarationsIfChanged(root, executionContext.indexesChanged);
   const blocks = collectWeaveRootBlocks(executionContext, executions.keys(), rootFrame.state, entry =>
     appendWeaveOutput(rootFrame.state, outputOf(entry)),
   );
   if (pending.size !== 0) throw createExecutionInvariantError('Weave computations did not reach output readiness');
-  return finalizeSceneCompilation<TComposite>(source, runtime, blocks ?? rootExecutor.finishDrawing(rootFrame.state));
+  return finalizeSceneCompilation<TComposite>(
+    source,
+    runtime,
+    blocks ?? rootExecutor.finishDrawing(rootFrame.state),
+    executionContext.capture,
+  );
 };

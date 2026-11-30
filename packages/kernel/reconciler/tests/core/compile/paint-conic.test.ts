@@ -39,10 +39,10 @@ describe('conicGradient IRPaint 编译', () => {
 
     expect(rectsOf(scene.primitives)[0].fill).toEqual({
       kind: 'resourceRef',
-      id: (scene.resources?.paints ?? [])[0].id,
+      id: scene.resources.paints[0].id,
     });
     expect(scene.resources).toEqual({
-      paints: [{ kind: 'paint', id: (scene.resources?.paints ?? [])[0].id, spec: conicGrad }],
+      paints: [{ kind: 'paint', id: scene.resources.paints[0].id, spec: conicGrad }],
       clips: [],
     });
   });

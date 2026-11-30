@@ -5,6 +5,8 @@ keywords: 'Scene、Patch、Session、Renderer、parent、rendererFactory、Vanil
 
 # ADR-014：Scene Patch 与 Renderer
 
+> [092](./092-scene-output-patches.md) 替代本文的补丁所有权、完整下一帧交接与后端读回契约。Reconciler 生成场景提交；Render 执行消息并持有权威帧，后端只回报提交版本及可选动画控制器。
+
 - 状态：Accepted
 - 决策日期：2026-07-26
 - 接受日期：2026-07-29
@@ -30,7 +32,7 @@ Core 在 full 与 incremental final assembly 中都产出 deeply immutable 的 `
 
 `SceneRuntimeSubtree` 使用相对 topology：subtree root 的 `primitivePath=[]`、`parent` 缺省、`order=0`；descendant 只能引用 subtree 内 parent。Insert 的外部 parent/before 决定接入点，update 保留外部 parent/order，但可以替换整个 primitive type 与 descendants。
 
-`ScenePatch` 包含连续 `baseRevision` / `nextRevision` 和以下 runtime-only operation：
+`ScenePatch` 包含连续的 `baseRevision` / `nextRevision`，以及有序的 `patches` 列表。单条 `SceneOutputPatch` 支持以下变更：
 
 - `insert`、`update`、`remove`、`move`
 - `setLayout`、`setResources`、`setAnimations`

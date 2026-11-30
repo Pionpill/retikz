@@ -1,15 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { array, literal, number, strictObject, tuple } from 'zod';
 
-import type {
-  ClipResource,
-  GroupPrimitive,
-  IRChild,
-  IRPaint,
-  IRScene,
-  ScenePrimitive,
-  SceneResources,
-} from '../../../../core/src';
+import type { GroupPrimitive, IRChild, IRPaint, IRScene, ScenePrimitive } from '../../../../core/src';
 import { defineClip } from '../../../../core/src';
 import { compileTestResult } from '../../helpers/compilation';
 
@@ -52,8 +44,6 @@ const firstGroup = (primitives: ReadonlyArray<ScenePrimitive>): GroupPrimitive |
 
 const allGroups = (primitives: ReadonlyArray<ScenePrimitive>): Array<GroupPrimitive> =>
   primitives.filter((p): p is GroupPrimitive => p.type === 'group');
-
-const clipResources = (resources: SceneResources | undefined): ReadonlyArray<ClipResource> => resources?.clips ?? [];
 
 const grad: IRPaint = {
   kind: 'linearGradient',
@@ -99,7 +89,7 @@ describe('finite 守卫不误伤合法值', () => {
     const compiled = compileTestResult(
       handcraftedScope({ kind: 'rect', params: { x: -50, y: -40, width: 10, height: 10 } }),
     ).scene;
-    const clips = clipResources(compiled.resources);
+    const clips = compiled.resources.clips;
 
     expect(clips).toHaveLength(1);
     expect(clips[0].path.commands[0]).toEqual({ kind: 'move', to: [-50, -40] });
@@ -111,7 +101,7 @@ describe('finite 守卫不误伤合法值', () => {
       handcraftedScope({ kind: 'rect', params: { x: 0, y: 0, width: 0, height: 0 } }),
     ).scene;
 
-    expect(clipResources(compiled.resources)).toHaveLength(1);
+    expect(compiled.resources.clips).toHaveLength(1);
   });
 });
 
@@ -157,7 +147,7 @@ describe('clip Scene JSON round-trip 不失真', () => {
     // 关键契约：序列化产物里没有 null（非 finite 会序列化成 null）
     expect(json).not.toContain('null');
 
-    const first = clipResources(compiled.resources)[0].path.commands[0];
+    const first = compiled.resources.clips[0].path.commands[0];
 
     expect(first.kind).toBe('move');
 
@@ -192,7 +182,7 @@ describe('clip dedup 边界', () => {
     ]);
     const compiled = compileTestResult(ir, polygonOptions).scene;
 
-    expect(clipResources(compiled.resources)).toHaveLength(1);
+    expect(compiled.resources.clips).toHaveLength(1);
 
     const groups = allGroups(compiled.primitives);
 
@@ -233,7 +223,7 @@ describe('clip dedup 边界', () => {
     const compiled = compileTestResult(ir, polygonOptions).scene;
 
     // 点序不同 → 不同 polygon → 2 条资源
-    expect(clipResources(compiled.resources)).toHaveLength(2);
+    expect(compiled.resources.clips).toHaveLength(2);
   });
 
   it('两个 clip round 到同一值（亚精度差）→ 合并为 1 条资源', () => {
@@ -252,7 +242,7 @@ describe('clip dedup 边界', () => {
     ]);
     const compiled = compileTestResult(ir).scene;
 
-    expect(clipResources(compiled.resources)).toHaveLength(1);
+    expect(compiled.resources.clips).toHaveLength(1);
   });
 
   it('两个不同 rect geometry 不 dedup', () => {
@@ -270,7 +260,7 @@ describe('clip dedup 边界', () => {
     ]);
     const compiled = compileTestResult(ir).scene;
 
-    expect(clipResources(compiled.resources)).toHaveLength(2);
+    expect(compiled.resources.clips).toHaveLength(2);
   });
 });
 
@@ -296,7 +286,7 @@ describe('clip 编译确定性：同 IR 编译两次产同 id', () => {
     const a = compileTestResult(ir).scene;
     const b = compileTestResult(ir).scene;
 
-    expect(clipResources(a.resources).map(c => c.id)).toEqual(clipResources(b.resources).map(c => c.id));
+    expect(a.resources.clips.map(c => c.id)).toEqual(b.resources.clips.map(c => c.id));
     expect(a.resources).toEqual(b.resources);
   });
 });
@@ -338,13 +328,13 @@ describe('clip + paint 资源命名空间：大量混合不撞、稳定', () => 
       },
     ]);
     const compiled = compileTestResult(ir).scene;
-    const paints = compiled.resources?.paints ?? [];
-    const clips = clipResources(compiled.resources);
+    const paints = compiled.resources.paints;
+    const clips = compiled.resources.clips;
 
     expect(paints).toHaveLength(2);
     expect(clips).toHaveLength(2);
 
-    const allIds = [...(compiled.resources?.paints ?? []), ...(compiled.resources?.clips ?? [])].map(r => r.id);
+    const allIds = [...compiled.resources.paints, ...compiled.resources.clips].map(r => r.id);
 
     expect(new Set(allIds).size).toBe(allIds.length);
   });
@@ -367,7 +357,7 @@ describe('clip prune / 复合 scope', () => {
 
     expect(group).toBeDefined();
     expect(group?.transforms).toBeDefined();
-    expect(group?.clipRef).toBe(clipResources(compiled.resources)[0].id);
+    expect(group?.clipRef).toBe(compiled.resources.clips[0].id);
   });
 
   it('嵌套 scope 各自带 clip → 内外两条资源、内层 GroupPrimitive 嵌在外层、各挂各的 clipRef', () => {
@@ -385,7 +375,7 @@ describe('clip prune / 复合 scope', () => {
       },
     ]);
     const compiled = compileTestResult(ir).scene;
-    const clips = clipResources(compiled.resources);
+    const clips = compiled.resources.clips;
 
     expect(clips).toHaveLength(2);
 
@@ -407,7 +397,7 @@ describe('clip prune / 复合 scope', () => {
     const group = firstGroup(compiled.primitives);
 
     expect(group).toBeDefined();
-    expect(group?.clipRef).toBe(clipResources(compiled.resources)[0].id);
+    expect(group?.clipRef).toBe(compiled.resources.clips[0].id);
   });
 });
 
@@ -418,7 +408,7 @@ describe('clip 退化几何', () => {
       Math.round(50 * Math.sin((i / 500) * 2 * Math.PI)),
     ]);
     const compiled = compileTestResult(handcraftedScope({ kind: 'polygon', params: { points } }), polygonOptions).scene;
-    const clips = clipResources(compiled.resources);
+    const clips = compiled.resources.clips;
 
     expect(clips).toHaveLength(1);
     expect(clips[0].path.commands).toHaveLength(501);
@@ -441,14 +431,14 @@ describe('clip 退化几何', () => {
       polygonOptions,
     ).scene;
 
-    expect(clipResources(compiled.resources)).toHaveLength(1);
+    expect(compiled.resources.clips).toHaveLength(1);
   });
 
   it('rect 极大坐标（finite 但巨大）→ 不抛、round-trip 等价', () => {
     const ir = handcraftedScope({ kind: 'rect', params: { x: 1e15, y: -1e15, width: 1e10, height: 1e10 } });
     const compiled = compileTestResult(ir).scene;
 
-    expect(clipResources(compiled.resources)).toHaveLength(1);
+    expect(compiled.resources.clips).toHaveLength(1);
     expect(JSON.parse(JSON.stringify(compiled))).toEqual(compiled);
   });
 });

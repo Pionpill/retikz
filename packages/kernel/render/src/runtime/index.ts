@@ -1,20 +1,7 @@
+export type { SceneRuntimeSnapshot } from './scene-frame';
+export type { SceneIdentity } from '@retikz/reconciler';
 export * from '../error';
-export type {
-  RuntimeDeepReadonly,
-  RuntimeScene,
-  RuntimeScenePrimitive,
-  RuntimeSceneResource,
-  SceneIdentity,
-  ScenePatch,
-  ScenePatchOperation,
-  SceneRuntimeNode,
-  SceneRuntimeSnapshot,
-  SceneRuntimeSubtree,
-  SceneRuntimeSubtreeNode,
-} from '../scene';
-export { computeDisplaySize } from '../shared';
-export * from '../trace';
-export * from './builtin';
+export { computeDisplaySize, RenderTracePhase, RenderTraceUnit } from '../shared';
 export * from './config';
 export type {
   CanvasRenderer,
@@ -31,6 +18,7 @@ export type {
   RendererHost,
   RendererImmutableOptions,
   RendererRead,
+  RendererReceipt,
   RendererTokenBase,
   SvgRenderer,
   SvgRendererImmutableOptions,

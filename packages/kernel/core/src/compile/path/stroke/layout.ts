@@ -7,9 +7,8 @@ import {
   createStrokeInterruptionIntervals,
   layoutStrokeLabels,
   layoutStrokeMarks,
-  visitStrokeLabels,
 } from './decoration';
-import type { StrokeInterruptionProtectedRange } from './decoration';
+import type { StrokeInterruptionLabel, StrokeInterruptionProtectedRange } from './decoration';
 import { createStrokePathGeometry, createStrokePositionModel, lowerStrokePathGeometry } from './geometry';
 import type { PreparedStrokePathLayout, StrokePathCompileContext, StrokePathLayout } from './types';
 
@@ -38,7 +37,14 @@ export const layoutStrokePath = (
   const positions =
     prepared?.positions ??
     (metrics === undefined ? undefined : createStrokePositionModel(geometry, metrics, prepared?.originalMetrics));
-  const labels = layoutStrokeLabels(resolution, positions, context, prepared?.labels);
+  const interruptions: Array<StrokeInterruptionLabel> = [];
+  const labels = layoutStrokeLabels(
+    resolution,
+    positions,
+    context,
+    prepared?.body === undefined ? interruptions : undefined,
+    prepared?.labels,
+  );
   const marks = layoutStrokeMarks(resolution, positions, context, prepared?.marks);
   let body = prepared?.body;
   if (body === undefined) {
@@ -59,16 +65,6 @@ export const layoutStrokePath = (
         start: Math.max(last.logicalStart, last.logicalEnd - contact.shrinkEnd * strokeWidth - strokeWidth / 2),
         end: last.logicalEnd,
       });
-    const interruptions: Array<Parameters<typeof createStrokeInterruptionIntervals>[0][number]> = [];
-    visitStrokeLabels(resolution, labels, (label, layout) => {
-      const placement = layout?.placement;
-      if (label.interrupt && placement?.logicalSample !== undefined)
-        interruptions.push({
-          sample: placement.logicalSample,
-          visualBoundsPoints: placement.boundsPoints,
-          gap: label.gap,
-        });
-    });
     body = lowerStrokeBody(
       geometry.commands,
       metrics,
