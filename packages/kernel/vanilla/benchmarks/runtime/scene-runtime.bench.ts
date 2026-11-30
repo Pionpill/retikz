@@ -23,7 +23,7 @@ for (const count of [32, 256]) {
             });
           }
           batch = {
-            operations: [
+            patches: [
               { kind: 'remove', target: { kind: 'id', id: 'p0', scopeId: runtime.getScopeId([], runtime.current) } },
             ],
           };

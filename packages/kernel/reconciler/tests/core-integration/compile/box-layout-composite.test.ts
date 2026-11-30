@@ -529,7 +529,7 @@ describe('盒子 Layout 综合契约', () => {
       clips: [
         expect.objectContaining({
           kind: 'clip',
-          id: (result.scene.resources?.clips ?? [])[0].id,
+          id: result.scene.resources.clips[0].id,
           path: {
             commands: [
               { kind: 'move', to: [8, 18] },
@@ -545,7 +545,7 @@ describe('盒子 Layout 综合契约', () => {
     });
     expect(primitive).toMatchObject({
       type: 'group',
-      clipRef: (result.scene.resources?.clips ?? [])[0].id,
+      clipRef: result.scene.resources.clips[0].id,
     });
     expect(primitive).not.toHaveProperty('transforms');
 
@@ -622,7 +622,7 @@ describe('盒子 Layout 综合契约', () => {
 
     expect(primitive).toMatchObject({
       type: 'group',
-      clipRef: (result.scene.resources?.clips ?? [])[0].id,
+      clipRef: result.scene.resources.clips[0].id,
     });
 
     if (primitive.type !== 'group') throw new Error('expected replay clip group');
@@ -631,7 +631,7 @@ describe('盒子 Layout 综合契约', () => {
       type: 'group',
       transforms: [{ kind: 'translate', x: 5, y: 6 }],
     });
-    expect(result.scene.resources?.clips[0]).toMatchObject({
+    expect(result.scene.resources.clips[0]).toMatchObject({
       kind: 'clip',
       path: {
         commands: [

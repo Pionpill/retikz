@@ -23,8 +23,8 @@ describe('@retikz/vanilla mount', () => {
   it('默认完整编译，显式增量模式使用元素编译', () => {
     const trace = vi.fn();
     const container = document.createElement('div');
-    const full = mountSceneView(container, sceneOf(), { reconciler: { trace }, width: '50%' });
-    expect(full.root.getAttribute('width')).toBe('50%');
+    const full = mountSceneView(container, sceneOf(), { reconciler: { trace }, width: 240 });
+    expect(full.root.getAttribute('width')).toBe('240');
     expect(trace).toHaveBeenCalledWith(expect.objectContaining({ phase: 'mount', unit: 'scene-compile' }));
     full.dispose();
     trace.mockClear();

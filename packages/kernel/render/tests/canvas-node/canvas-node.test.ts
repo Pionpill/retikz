@@ -85,6 +85,8 @@ vi.mock('@napi-rs/canvas', () => ({
 }));
 
 const scene: Scene = {
+  resources: { paints: [], clips: [] },
+  animations: [],
   layout: { x: 10, y: 20, width: 100, height: 50 },
   primitives: [{ type: 'rect', x: 10, y: 20, width: 12, height: 8, fill: '#f00' }],
 };

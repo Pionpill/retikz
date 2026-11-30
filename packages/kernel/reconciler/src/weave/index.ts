@@ -1,12 +1,12 @@
 export * from './manager';
-export { WeaveChangeKind, WeaveChangeSource, WeaveOperationKind } from './shared';
+export { WeaveChangeKind, WeaveChangeSource, WeaveElementPatchKind } from './shared';
 export type {
   InputWeaveElement,
   InputWeaveOwn,
   WeaveBatch,
   WeaveDependencyKind,
   WeaveEntry,
-  WeaveOperation,
+  WeaveElementPatch,
   WeaveRoot,
   WeaveScopeEntry,
   WeaveTarget,

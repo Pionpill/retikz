@@ -70,9 +70,10 @@ const createCtx = (): SpyCtx => {
 const layout = { x: 0, y: 0, width: 100, height: 100 };
 
 const scene = (primitives: Array<ScenePrimitive>, animations?: Array<IRAnimationTrack>): Scene => ({
+  resources: { paints: [], clips: [] },
   primitives,
   layout,
-  ...(animations ? { animations } : {}),
+  animations: animations ?? [],
 });
 
 const rect = (extra: Partial<RectPrimitive> = {}): RectPrimitive => ({

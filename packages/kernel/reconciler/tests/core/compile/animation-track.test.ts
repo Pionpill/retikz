@@ -327,7 +327,7 @@ describe('compile 校验：viewBox ⇔ 根', () => {
       ['animations', 0],
       ['animations', 2],
     ]);
-    expect(compileTestResult(scene([], { animations: [FADE] }), silent).scene.animations).toBeUndefined();
+    expect(compileTestResult(scene([], { animations: [FADE] }), silent).scene.animations).toEqual([]);
   });
 });
 

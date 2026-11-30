@@ -21,7 +21,7 @@ describe('独立编译会话', () => {
     const scopeId = session.getScopeId([0, 0], initial);
     const changed = session.update(
       {
-        operations: [
+        patches: [
           { kind: 'update', target: { kind: 'scope', scopeId }, input: { type: 'scope', position: [20, 10] } },
           {
             kind: 'update',
@@ -49,7 +49,7 @@ describe('独立编译会话', () => {
     expect(session.getScopeId([0, 0])).toBe(scopeId);
     expect(() => session.getScopeId([0, 0], initial)).toThrow('stale');
     session.update({
-      operations: [
+      patches: [
         {
           kind: 'insert',
           parentId: rootId,
@@ -60,12 +60,12 @@ describe('独立编译会话', () => {
     });
     expect(session.getScopeId([1, 0])).toBe(scopeId);
     expect(() => session.getScopeId([0])).toThrow('authored Scope');
-    session.update({ operations: [{ kind: 'remove', target: { kind: 'scope', scopeId } }] });
+    session.update({ patches: [{ kind: 'remove', target: { kind: 'scope', scopeId } }] });
     expect(() => session.getScopeId([1, 0])).toThrow('authored Scope');
     session.replace(source);
     expect(session.getScopeId()).not.toBe(rootId);
     expect(session.getScopeId([0, 0])).not.toBe(scopeId);
-    expect(() => session.update({ operations: [{ kind: 'remove', target: { kind: 'scope', scopeId } }] })).toThrow();
+    expect(() => session.update({ patches: [{ kind: 'remove', target: { kind: 'scope', scopeId } }] })).toThrow();
     session.dispose();
   });
 
@@ -111,7 +111,7 @@ describe('独立编译会话', () => {
     const initial = session.mount(source);
     const scopeId = session.getScopeId([0]);
     reject = true;
-    expect(() => session.update({ operations: [{ kind: 'remove', target: { kind: 'scope', scopeId } }] })).toThrow();
+    expect(() => session.update({ patches: [{ kind: 'remove', target: { kind: 'scope', scopeId } }] })).toThrow();
     expect(session.getScopeId([0], initial)).toBe(scopeId);
     expect(() => session.replace(scene)).toThrow();
     expect(session.getScopeId([0], initial)).toBe(scopeId);
@@ -123,7 +123,7 @@ describe('独立编译会话', () => {
     const initial = session.mount(scene);
     const scopeId = session.getScopeId([], initial);
     const first = session.update({
-      operations: [
+      patches: [
         {
           kind: 'update',
           target: { kind: 'id', scopeId, id: 'a' },
@@ -135,9 +135,9 @@ describe('独立编译会话', () => {
       compileTestResult({ ...scene, children: [{ type: 'node', id: 'a', position: [10, 0] }] }),
     );
     expect(first.revision).toBe(1);
-    expect(session.update({ operations: [] })).toBe(first);
+    expect(session.update({ patches: [] })).toBe(first);
     expect(
-      session.update({ operations: [{ kind: 'remove', target: { kind: 'id', scopeId, id: 'a' } }] }).compilation.result,
+      session.update({ patches: [{ kind: 'remove', target: { kind: 'id', scopeId, id: 'a' } }] }).compilation.result,
     ).toEqual(compileTestResult({ ...scene, children: [] }));
   });
 
@@ -146,7 +146,7 @@ describe('独立编译会话', () => {
     const initial = session.mount(scene);
     expect(() =>
       session.update({
-        operations: [{ kind: 'remove', target: { kind: 'id', scopeId: session.getScopeId(), id: 'missing' } }],
+        patches: [{ kind: 'remove', target: { kind: 'id', scopeId: session.getScopeId(), id: 'missing' } }],
       }),
     ).toThrow();
     expect(session.read()).toBe(initial);
@@ -181,14 +181,14 @@ describe('独立编译会话', () => {
     fail = true;
     expect(() =>
       session.update({
-        operations: [{ kind: 'remove', target: { kind: 'id', scopeId: session.getScopeId(), id: 'a' } }],
+        patches: [{ kind: 'remove', target: { kind: 'id', scopeId: session.getScopeId(), id: 'a' } }],
       }),
     ).toThrow();
     expect(visible).toBe(0);
     expect(session.read()).toBe(initial);
     fail = false;
     const retried = session.update({
-      operations: [{ kind: 'remove', target: { kind: 'id', scopeId: session.getScopeId(), id: 'a' } }],
+      patches: [{ kind: 'remove', target: { kind: 'id', scopeId: session.getScopeId(), id: 'a' } }],
     });
     expect(retried.revision).toBe(1);
     expect(visible).toBe(1);
@@ -204,7 +204,7 @@ describe('独立编译会话', () => {
     const configured = session.updateTarget();
     expect(configured.compilation).toBe(initial.compilation);
     expect(configured.revision).toBe(1);
-    expect(() => session.update({ operations: [] }, initial)).toThrow();
+    expect(() => session.update({ patches: [] }, initial)).toThrow();
     session.dispose();
     expect(() => session.read()).toThrow();
   });
@@ -216,7 +216,7 @@ describe('独立编译会话', () => {
       const session = new SceneReconciler({}, { mode: ReconcilerMode.Incremental, updateStrategy, trace });
       const initial = session.mount(input);
       const result = session.update({
-        operations: [
+        patches: [
           {
             kind: 'update',
             target: { kind: 'id', scopeId: session.getScopeId([], initial), id: 'a' },

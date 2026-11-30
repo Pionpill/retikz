@@ -111,6 +111,8 @@ const createCanvas = (context: CanvasRenderingContext2D | null) => {
 };
 
 const frameScene: Scene = {
+  resources: { paints: [], clips: [] },
+  animations: [],
   layout: { x: 10, y: 20, width: 100, height: 50 },
   primitives: [{ type: 'rect', x: 10, y: 20, width: 12, height: 8, fill: '#f00' }],
 };
@@ -141,6 +143,8 @@ describe('renderToCanvas 规格', () => {
     const { canvas } = createCanvas(context as unknown as CanvasRenderingContext2D);
     canvas.height = 200;
     const wideScene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 50 },
       primitives: [],
     };
@@ -154,6 +158,8 @@ describe('renderToCanvas 规格', () => {
     const context = createSpyCanvasContext();
     const { canvas } = createCanvas(context as unknown as CanvasRenderingContext2D);
     const emptyScene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 40, height: 30 },
       primitives: [],
     };
@@ -173,6 +179,8 @@ describe('renderToCanvas 规格', () => {
     const context = createSpyCanvasContext();
     const { canvas } = createCanvas(context as unknown as CanvasRenderingContext2D);
     const badFrameScene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 0, height: 50 },
       primitives: [],
     };
@@ -189,6 +197,8 @@ describe('renderToCanvas 规格', () => {
     const context = createSpyCanvasContext();
     const { canvas } = createCanvas(context as unknown as CanvasRenderingContext2D);
     const badOriginScene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: Number.NaN, y: 0, width: 100, height: 50 },
       primitives: [],
     };

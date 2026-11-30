@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { renderToSvgString } from '../../../src/svg/serialize/to-string';
 
 const sceneOf = (primitives: Scene['primitives'], resources?: Scene['resources']): Scene => ({
+  animations: [],
   primitives,
   layout: { x: 0, y: 0, width: 10, height: 10 },
-  ...(resources ? { resources } : {}),
+  resources: resources ?? { paints: [], clips: [] },
 });
 
 describe('renderToSvgString —— SvgNode → 字符串', () => {
@@ -16,7 +17,12 @@ describe('renderToSvgString —— SvgNode → 字符串', () => {
     [{ height: 60 }, 120, 60],
     [{ width: 400, height: 300 }, 400, 300],
   ])('显示尺寸默认取内容边界，单轴按比例推导：%j', (size, width, height) => {
-    const scene: Scene = { primitives: [], layout: { x: -20, y: -10, width: 240, height: 120 } };
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      primitives: [],
+      layout: { x: -20, y: -10, width: 240, height: 120 },
+    };
     const svg = renderToSvgString(scene, { idPrefix: 'size', ...size });
 
     expect(svg).toContain(`width="${width}"`);
@@ -25,7 +31,12 @@ describe('renderToSvgString —— SvgNode → 字符串', () => {
   });
 
   it('正数亚像素内容保持原尺寸，退化轴使用最小宿主尺寸', () => {
-    const scene: Scene = { primitives: [], layout: { x: 0, y: 0, width: 0.25, height: 0.5 } };
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      primitives: [],
+      layout: { x: 0, y: 0, width: 0.25, height: 0.5 },
+    };
     const svg = renderToSvgString(scene, { idPrefix: 'subpixel' });
 
     expect(svg).toContain('width="0.25"');

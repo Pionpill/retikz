@@ -132,7 +132,12 @@ describe('@retikz/vanilla renderToSvg', () => {
   });
 
   it('empty-scene-string：空 scene 产合法 <svg>、不抛', () => {
-    const empty = { layout: { x: 0, y: 0, width: 10, height: 10 }, primitives: [] };
+    const empty = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 10, height: 10 },
+      primitives: [],
+    };
 
     expect(renderToSvg(empty)).toMatch(/^<svg/);
   });

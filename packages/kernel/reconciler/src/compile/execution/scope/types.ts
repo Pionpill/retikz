@@ -27,6 +27,8 @@ export type ScopeLayoutPlaceholderContext = {
 export type EmitScopeGroupContext = {
   /** 已收集的作用域子图元及待回填占位项 */
   scopePrimitives: Array<InternalScenePrimitive>;
+  /** 子图元数组已在上次发布时排序，不能原地修改旧快照 */
+  ordered?: boolean;
   /** 接收作用域输出和布局贡献的父遍历帧 */
   frame: SubtreeCompileRuntime;
   /** Scope child 的 semantic owner */
@@ -48,6 +50,10 @@ export type ScopeVisitHost = {
 
 /** 单个 Scope 的来源、执行方式与已准备的阶段产物 */
 export type ScopeExecutionOptions = Pick<SubtreeCompileOptions, 'captureScopeTargets' | 'compositeDepth'> & {
+  /** 已验证且只读借用的子输出，不再遍历或写入 */
+  selectChildren?: (
+    preparation: ReturnType<typeof prepareScopePlacement>,
+  ) => SubtreeCompileRuntime['state'] | undefined;
   /** 生成 Scope 的出现位置，普通作者 Scope 省略 */
   generatedOccurrence?: CompileOccurrenceLocator;
   /** 经过预检的输出事实，不包含本轮句柄 */

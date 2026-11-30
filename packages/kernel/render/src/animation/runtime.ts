@@ -261,7 +261,7 @@ const trackEndMs = (track: IRAnimationTrack): number => {
 
 /** 收集 scene 全部 track（元素级 + 根镜头） */
 const collectTracks = (scene: Scene): Array<IRAnimationTrack> => {
-  const out: Array<IRAnimationTrack> = [...(scene.animations ?? [])];
+  const out: Array<IRAnimationTrack> = [...scene.animations];
 
   visitSceneAnimations(scene, primitive => {
     if (primitive.animations) out.push(...primitive.animations);

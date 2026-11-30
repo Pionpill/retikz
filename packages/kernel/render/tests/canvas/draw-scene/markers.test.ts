@@ -8,6 +8,8 @@ describe('drawScene 箭头 marker', () => {
   it('arrow-end-renders：末端 marker 贴终点、沿切线定向、按 markerUnits=strokeWidth 缩放、contextStroke 解析为线色', () => {
     const context = createSpyCanvasContext();
     const arrowScene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 80, height: 40 },
       primitives: [
         {
@@ -49,9 +51,36 @@ describe('drawScene 箭头 marker', () => {
     expect(context.calls.some(c => c.name === 'lineTo' && c.args[0] === 10 && c.args[1] === 5)).toBe(true);
   });
 
+  it('闭合边末端箭头平移到子路径起点并沿闭合边旋转', () => {
+    const context = createSpyCanvasContext();
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 80, height: 80 },
+      primitives: [
+        {
+          type: 'path',
+          stroke: '#222',
+          arrowEnd: stealthSpec,
+          commands: [
+            { kind: 'move', to: [20, 20] },
+            { kind: 'line', to: [40, 20] },
+            { kind: 'line', to: [20, 40] },
+            { kind: 'close' },
+          ],
+        },
+      ],
+    };
+    drawScene(context as unknown as CanvasRenderingContext2D, scene);
+    expect(context.calls.find(call => call.name === 'translate')?.args).toEqual([20, 20]);
+    expect(context.calls.find(call => call.name === 'rotate')?.args[0]).toBeCloseTo(-Math.PI / 2);
+  });
+
   it('arrow-start-reverse：起点 marker 朝向反向（auto-start-reverse）', () => {
     const context = createSpyCanvasContext();
     const arrowScene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 80, height: 40 },
       primitives: [
         {
@@ -83,6 +112,8 @@ describe('drawScene 箭头 marker', () => {
   it('arrow-orient-diagonal：切线为对角线时旋转角等于 atan2', () => {
     const context = createSpyCanvasContext();
     const arrowScene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 80, height: 80 },
       primitives: [
         {
@@ -106,6 +137,8 @@ describe('drawScene 箭头 marker', () => {
   it('arrow-arc-end：圆弧末端 marker 使用终点切线', () => {
     const context = createSpyCanvasContext();
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 80, height: 60 },
       primitives: [
         {
@@ -129,6 +162,8 @@ describe('drawScene 箭头 marker', () => {
   it('arrow-arc-start：圆弧起点 marker 使用反向起点切线', () => {
     const context = createSpyCanvasContext();
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 80, height: 60 },
       primitives: [
         {
@@ -152,6 +187,8 @@ describe('drawScene 箭头 marker', () => {
   it('arrow-ellipse-end：旋转椭圆弧末端 marker 使用旋转后的切线', () => {
     const context = createSpyCanvasContext();
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 40, height: 40 },
       primitives: [
         {
@@ -183,6 +220,8 @@ describe('drawScene 箭头 marker', () => {
   it('arrow-arc-first：没有 move 时仍从圆弧几何起点定位起点 marker', () => {
     const context = createSpyCanvasContext();
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 80, height: 60 },
       primitives: [
         {
@@ -223,6 +262,8 @@ describe('drawScene 箭头 marker', () => {
       ],
     };
     const arrowScene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 80, height: 40 },
       primitives: [
         {
@@ -275,6 +316,8 @@ describe('drawScene 箭头 marker', () => {
       ],
     };
     const arrowScene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 80, height: 40 },
       primitives: [
         {
@@ -307,6 +350,8 @@ describe('drawScene 箭头 marker', () => {
     const context = createSpyCanvasContext();
     const warnings: Array<string> = [];
     const arrowScene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 80, height: 40 },
       primitives: [
         {

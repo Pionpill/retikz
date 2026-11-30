@@ -246,6 +246,8 @@ export const createSpyCanvasContext = (width = 300, height = 150): SpyCanvasCont
 
 /** 覆盖基本图元、路径命令、文本与分组变换的共享绘制样例 */
 export const scene: Scene = {
+  resources: { paints: [], clips: [] },
+  animations: [],
   layout: { x: 0, y: 0, width: 120, height: 80 },
   primitives: [
     { type: 'rect', x: 1, y: 2, width: 30, height: 20, fill: '#f00', stroke: '#111', strokeWidth: 2 },

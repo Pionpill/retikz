@@ -7,7 +7,7 @@ import {
   DESCENT_FACTOR,
   calculateLabelProjectedHalfExtent,
   calculateLabelRotation,
-  tokenizeText,
+  visitTextTokens,
 } from './helpers';
 import { lowerTexSegment } from './tex';
 import type {
@@ -136,17 +136,18 @@ export const layoutTextBlock = (
     });
     /** 当前作者行按片段索引缓存公式布局，避免折行候选重复降解 */
     const texLayoutCache = new Map<number, CompiledTextLineLayout>();
+    let lineSpan = 0;
+    let tokenSpan = 0;
     /** 布局作者行的指定范围，复用本行已降解的公式 */
     const measureRange = (start: number, end: number): CompiledTextLineLayout => {
       const result: CompiledTextLineLayout = { pieces: [], width: 0, ascent: 0, descent: 0 };
       // end 按作者顺序单调不减，范围内部的零长片段也参与行高计算
-      let lower = 0;
-      let upper = spans.length;
-      while (lower < upper) {
-        const middle = Math.floor((lower + upper) / 2);
-        if (spans[middle].end <= start) lower = middle + 1;
-        else upper = middle;
-      }
+      // ⚡按行起点和 token 起点各走一个游标；回到更早位置时重新定位
+      let lower = start === lineStart ? lineSpan : tokenSpan;
+      if (lower > 0 && spans[lower - 1].end > start) lower = 0;
+      while (lower < spans.length && spans[lower].end <= start) lower++;
+      if (start === lineStart) lineSpan = lower;
+      else tokenSpan = lower;
 
       for (let spanIndex = lower; spanIndex < spans.length; spanIndex++) {
         const span = spans[spanIndex];
@@ -250,10 +251,11 @@ export const measureMaxTextTokenWidth = (
   context: Pick<TextLayoutContext, 'font' | 'measureText'>,
 ): number => {
   const { font, measureText } = context;
-  return tokenizeText(text).reduce(
-    (width, unit) => (unit === ' ' ? width : Math.max(width, measureText(unit, font).width)),
-    0,
-  );
+  let width = 0;
+  visitTextTokens(text, unit => {
+    if (unit !== ' ') width = Math.max(width, measureText(unit, font).width);
+  });
+  return width;
 };
 
 /** 将已测量文字框放在边界内外，位置和旋转独立计算 */

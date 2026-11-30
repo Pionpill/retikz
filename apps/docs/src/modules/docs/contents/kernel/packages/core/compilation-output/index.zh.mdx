@@ -11,8 +11,8 @@ Core 的 <ApiSourceLink label="Scene" path="packages/kernel/core/src/contract/sc
 export type Scene = {
   primitives: Array<ScenePrimitive>;
   layout: BoundsRect;
-  resources?: SceneResources;
-  animations?: Array<IRAnimationTrack>;
+  resources: SceneResources;
+  animations: Array<IRAnimationTrack>;
 };
 ```
 
@@ -20,8 +20,8 @@ export type Scene = {
 | ------------ | -------- | ------------------------------------------------------------------------------------ |
 | `primitives` | 是       | 按绘制顺序排列的图元。节点 B 的矩形和文字都在这棵图元树中。                          |
 | `layout`     | 是       | 整张图的布局边界。指定了根 `viewBox` 时使用该范围，否则由可见边界和 `padding` 算出。 |
-| `resources`  | 否       | 图元引用的绘制资源（如渐变）和裁剪资源。两类资源都为空时省略。                       |
-| `animations` | 否       | 整张图的镜头动画轨道，用于随时间改变 `viewBox`。没有根动画轨道时省略。               |
+| `resources`  | 是       | 图元引用的绘制资源（如渐变）和裁剪资源。无资源时两张表均为空数组。                   |
+| `animations` | 是       | 整张图的镜头动画轨道，用于随时间改变 `viewBox`。没有根动画轨道时为空数组。           |
 
 ## 图元
 
@@ -45,6 +45,10 @@ Scene 不要求所有图元摊平成世界坐标。Scope 或 Node 可以保留 G
 
 纯色可以直接写在图元上。渐变、图案或图片由填充或描边按 ID 引用 `resources.paints` 中的定义；组的 `clipRef` 则指向 `resources.clips` 中的裁剪路径。资源 ID 用来关联同一份 Scene 中的引用和定义，不是业务标识。
 
+需要按 ID 查询资源时，调用 Core 的 `visitSceneContent(scene)`。它检查图元的资源引用，并返回包含全部绘制和裁剪定义的只读索引；未被图元引用的定义也可以查到。
+
+在编译过程中，如果已经从当前绘制或裁剪注册表取得资源 id，可调用 `getResources(ids)` 读取子集，不必为查找单项先导出整个资源表。它返回首次登记顺序的资源对象，忽略未登记的 id；无参调用仍然导出完整列表。
+
 下图左侧是图元保存的引用，右侧是对应的资源定义。镜头轨道独立保存在根的 `animations` 中，它描述随时间变化的 `viewBox`，不是资源表的一项。
 
 <ComponentPreview
@@ -57,6 +61,8 @@ Scene 不要求所有图元摊平成世界坐标。Scope 或 Node 可以保留 G
 ## layout 与边界
 
 Scope 几何包络供连接与放置，Composite allocationBounds 供父布局，visualBounds 是静态图元树的保守视觉包络。最终 Scene.layout 则是编译输出边界经视口策略处理的结果。
+
+路径的几何边界取贝塞尔曲线实际达到的极值和圆弧或椭圆弧实际扫过的部分。孤立的移动命令不贡献几何边界。描边、箭头和阴影可能扩大图元的可见边界。自动视口采用这类可见边界时会更贴近曲线；普通路径还可以提供独立的布局点。
 
 没有显式 viewBox 时，Reconciler 汇总的布局贡献经 Core 边界计算，再加 padding 并舍入。默认 padding 为 10；完全没有边界时返回 [0, 0, 100, 100] 所表示的默认画布，而不是从未知几何推导尺寸。显式 viewBox 直接决定 layout，仍需满足取整后的有限坐标和正宽高要求。
 

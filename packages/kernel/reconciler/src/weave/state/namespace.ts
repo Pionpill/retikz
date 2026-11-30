@@ -98,6 +98,19 @@ export class WeaveNameIndex {
     return found;
   }
 
+  // 补丁按全场景声明顺序查找，不使用绘图名称的 localNamespace 或 alias
+  shadowsOutput(owner: WeaveEntry, id: string): boolean {
+    const path = this.paths.get(owner)!;
+    for (const entry of this.declarations.get(id) ?? []) {
+      if (readWeaveCandidate(entry).origin.own.id === id && this.compare(this.paths.get(entry)!, path) > 0) return true;
+    }
+    for (const entry of this.composites.keys()) {
+      if (this.compare(this.paths.get(entry)!, path) <= 0) continue;
+      const state = readWeaveCandidate(entry);
+      if (state.origin.own.id === id || state.declarations?.ids.has(id)) return true;
+    }
+    return false;
+  }
   /** 外部生成名称按实例准备结果查询；调用方先完成可见 Composite 的名称发布 */
   lookup(
     query: WeaveNameQuery,

@@ -182,7 +182,7 @@ Both backends accept `animate` and `snapshotAt` in update options. Read the comm
 
 The update strategy and optional renderer factory are fixed at mount. Dispose and remount to change the renderer, DPR, compile topology, or update strategy.
 
-DOM mounting and React Layout share `SceneViewOptions`. For example, `{ width: "100%", compile: { padding: 12 }, handlers }` has the same meaning on both hosts. The reconciler defaults to full compilation; use `reconciler` to request an incremental session. Initial handlers are active on the first frame; hydrate adds independent registrations.
+DOM mounting and React Layout share `SceneViewOptions`. For example, `{ width: 480, compile: { padding: 12 }, handlers }` has the same meaning on both hosts. The reconciler defaults to full compilation; use `reconciler` to request an incremental session. Initial handlers are active on the first frame; hydrate adds independent registrations.
 
 <SourceLinks
   sources={[

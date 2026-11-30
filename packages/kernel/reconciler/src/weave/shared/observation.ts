@@ -26,6 +26,8 @@ export const createWeaveObservation = (
     (resourceIds ??= new Set()).add(id);
     return id;
   };
+  const selectedIds = (ids?: ReadonlySet<string>) =>
+    ids === undefined ? resourceIds : new Set([...ids].filter(id => resourceIds?.has(id)));
   const paintRegistry: PaintRegistry = {
     register: paint => {
       const value = workspace.paintRegistry.register(paint);
@@ -37,21 +39,14 @@ export const createWeaveObservation = (
       retainResource(value.id);
       return value;
     },
-    // ⚡未登记资源的计算不枚举其它元素已经登记的全局资源
-    getResources: () =>
-      resourceIds === undefined
-        ? []
-        : workspace.paintRegistry.getResources().filter(resource => resourceIds!.has(resource.id)),
+    getResources: ids => (resourceIds ? workspace.paintRegistry.getResources(selectedIds(ids)) : []),
   };
   const clipRegistry: ClipRegistry = {
     lower: workspace.clipRegistry.lower,
     register: clip => retainResource(workspace.clipRegistry.register(clip)),
     registerPath: clip => retainResource(workspace.clipRegistry.registerPath(clip)),
     importResource: resource => retainResource(workspace.clipRegistry.importResource(resource)),
-    getResources: () =>
-      resourceIds === undefined
-        ? []
-        : workspace.clipRegistry.getResources().filter(resource => resourceIds!.has(resource.id)),
+    getResources: ids => (resourceIds ? workspace.clipRegistry.getResources(selectedIds(ids)) : []),
   };
   const local: CompileRuntime = {
     ...runtime,

@@ -1,11 +1,9 @@
 import type { ArcPathCommand, EllipseArcPathCommand, PathCommand } from '@retikz/core';
+import { commandArcStart, commandArcSweep, commandEndpoint, commandArcPointAt } from '@retikz/core';
+import type { Position } from '@retikz/math';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
-import { commandArcStart, commandArcSweep, commandEndpoint, ellipseArcPointAt } from '../shared';
-
 type ArcCommand = ArcPathCommand | EllipseArcPathCommand;
-
-type Point = [number, number];
 
 /** 默认 round：保留 2 位小数，配 compile/scene/layout 的默认 */
 const defaultRound = (n: number) => Math.round(n * 100) / 100;
@@ -26,12 +24,6 @@ const arcSvgFlags = (
   };
 };
 
-const arcPointAt = (command: ArcCommand, angleDeg: number): Point => {
-  if (command.kind === 'ellipseArc') return ellipseArcPointAt(command, angleDeg);
-  const angle = (angleDeg * Math.PI) / 180;
-  return [command.center[0] + Math.cos(angle) * command.radius, command.center[1] + Math.sin(angle) * command.radius];
-};
-
 /**
  * 把单个 ellipseArc 命令编码为 SVG d 片段（按需拆 360° 退化）
  * @description SVG A 命令在弧跨度 = 360° 时退化为零长（起点==终点 → 不画）；拆成两段半弧绕过。其他跨度直接一段。返回的字符串数组按序拼到 d
@@ -45,8 +37,8 @@ const ellipseArcTokens = (command: ArcCommand, round: (n: number) => number): Ar
   if (span >= 360 - DEFAULT_EPSILON) {
     // 拆两段半弧避 360° 退化
     const mid = startAngle + (endAngle - startAngle) / 2;
-    const midPt = arcPointAt(command, mid);
-    const endPt = arcPointAt(command, endAngle);
+    const midPt = commandArcPointAt(command, mid);
+    const endPt = commandArcPointAt(command, endAngle);
     const flags1 = arcSvgFlags(startAngle, mid, direction);
     const flags2 = arcSvgFlags(mid, endAngle, direction);
 
@@ -56,7 +48,7 @@ const ellipseArcTokens = (command: ArcCommand, round: (n: number) => number): Ar
     ];
   }
 
-  const endPt = arcPointAt(command, endAngle);
+  const endPt = commandArcPointAt(command, endAngle);
   const flags = arcSvgFlags(startAngle, endAngle, direction);
 
   return [
@@ -64,7 +56,7 @@ const ellipseArcTokens = (command: ArcCommand, round: (n: number) => number): Ar
   ];
 };
 
-const pointsEqual = (a: Point, b: Point): boolean =>
+const pointsEqual = (a: Position, b: Position): boolean =>
   Math.abs(a[0] - b[0]) <= DEFAULT_EPSILON && Math.abs(a[1] - b[1]) <= DEFAULT_EPSILON;
 
 /**
@@ -78,8 +70,8 @@ export const buildPathD = (
   if (commands.length === 0) return '';
 
   const tokens: Array<string> = [];
-  let cursor: Point | null = null;
-  let subpathStart: Point | null = null;
+  let cursor: Position | null = null;
+  let subpathStart: Position | null = null;
   let activeSubpath = false;
 
   for (const cmd of commands) {
