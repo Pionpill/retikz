@@ -24,6 +24,7 @@ const indexedWarnings = new WeakMap<
   ReadonlyArray<CompileWarning>,
   { length: number; bySource: Map<string, Array<CompileWarning>> }
 >();
+
 const warningsForOccurrence = (warnings: ReadonlyArray<CompileWarning>, occurrence: CompileOccurrenceLocator) => {
   if (!warnings.length) return [];
   let index = indexedWarnings.get(warnings);
