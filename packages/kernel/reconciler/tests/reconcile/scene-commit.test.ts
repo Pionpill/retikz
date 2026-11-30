@@ -81,7 +81,12 @@ it('复用已发布输出块后，仍能在局部改色的下一批正确定位�
   expect(last.patches.find(p => p.kind === 'insert')?.before).toEqual(first.identities[3].identity);
 });
 
-it('带 key 的生成项重排时移动原图元，不把位置当成身份', () => {
+it.each([
+  { order: 'dabc', moves: 1, removals: 0 },
+  { order: 'abc', moves: 0, removals: 1 },
+  { order: 'bdac', moves: 2, removals: 0 },
+  { order: 'dba', moves: 2, removals: 1 },
+])('带 key 的生成项变为 $order 时保留身份且只移动必要项', ({ order, moves, removals }) => {
   const component = defineComposite({
     namespace: 'commit-test',
     type: 'ordered',
@@ -91,15 +96,15 @@ it('带 key 的生成项重排时移动原图元，不把位置当成身份', ()
       reversed: boolean(),
     }),
     compile: ({ reversed }, ctx) => {
-      if (reversed && ctx.canPatch)
-        return { patches: [{ kind: 'move', from: { target: 'b' }, to: { target: 'a', position: 'before' } }] };
-      const children = ['a', 'b'].map(key => ({
+      if (order === 'dabc' && reversed && ctx.canPatch)
+        return { patches: [{ kind: 'move', from: { target: 'd' }, to: { target: 'a', position: 'before' } }] };
+      const children = Array.from(reversed ? order : 'abcd', key => ({
         type: 'node' as const,
         key,
         id: key,
         style: { fill: key === 'a' ? 'red' : 'blue' },
       }));
-      return { children: reversed ? children.reverse() : children };
+      return { children };
     },
   });
   const messages: Array<SceneCommit> = [];
@@ -124,7 +129,23 @@ it('带 key 的生成项重排时移动原图元，不把位置当成身份', ()
   });
   const [first, change] = messages;
   if (first.kind !== 'snapshot' || change.kind !== 'patch') throw new Error('expected incremental commit');
-  expect(change.patches.map(patch => patch.kind)).toEqual(['move']);
+  const initial = first.identities.map(binding => binding.identity);
+  const siblings = [...initial];
+  expect(change.patches).toHaveLength(moves + removals);
+  expect(change.patches.filter(patch => patch.kind === 'move')).toHaveLength(moves);
+  for (const patch of change.patches) {
+    if (patch.kind !== 'move' && patch.kind !== 'remove') throw new Error('unexpected structural patch');
+    const index = siblings.indexOf(patch.identity);
+    expect(index).toBeGreaterThanOrEqual(0);
+    siblings.splice(index, 1);
+    if (patch.kind === 'move') {
+      const destination = patch.before ? siblings.indexOf(patch.before) : siblings.length;
+      expect(destination).toBeGreaterThanOrEqual(0);
+      siblings.splice(destination, 0, patch.identity);
+    }
+  }
+  expect(siblings).toEqual(Array.from(order, key => initial['abcd'.indexOf(key)]));
+  session.dispose();
 });
 
 it('前插组作为一棵新子树提交，保留原有匿名同级身份；删除不携带下一帧', () => {
