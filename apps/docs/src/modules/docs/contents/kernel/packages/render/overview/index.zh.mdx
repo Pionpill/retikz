@@ -20,17 +20,17 @@ description: 把渲染目标无关的 Scene 落到 SVG / Canvas，并以 session
 
 ## Session 提交
 
-`createRenderTarget()` 创建连接 Reconciler 会话与 renderer 的提交目标。Vanilla 将它与处理结果发布组合成一个目标：先准备候选帧与配置，再提交宿主，成功后才发布会话结果。首次提交物化完整 Scene；编译结果变化时生成 `replaceScene`，仅配置变化时使用空操作 Patch 并保留编译结果。提交失败时恢复宿主与编译状态；恢复失败会使 Reconciler 会话进入 broken 状态，需要释放后重新创建。
+`createRenderTarget()` 把 Reconciler 的场景提交接入 renderer。首次挂载或显式换树传完整快照；局部更新只传相对上一成功版本的有序补丁，不附下一张完整 Scene。仅配置更新可提交空补丁。准备、提交或读回失败时回滚，恢复失败的会话只能释放。
 
 最终 dispose 会对 hydration、animation 与 image loader 做反向 best-effort cleanup。SVG WAAPI binding 或 Canvas clock 一旦开始清理，公开 controls 与事件 / 可见性回调立即失活；animation、observer、listener、inline style ownership、visibility listener 与 clock 分别清理，成功项不重复，失败项保留给后续 dispose 重试。
 
 `InputRenderRuntimeConfig` 是 closed transaction config：`handlerContributions` 按注册序合并水合 handler，`animation` 控制播放、截帧与扩展 registry，`cachePolicy` 保留未来 layer 失效优化的 hint，`canvas.width` / `canvas.height` 声明 Canvas CSS user-space 尺寸。当前 SVG / Canvas renderer 尚不按 `cachePolicy` 复用图层。Render 借用配置，不冻结调用方的对象。只有 handler 注册项乱序时，才另外建立有序列表。渲染器使用这些值期间，请保持它们及其成员稳定；更新时传入新值，而不要原地修改旧帧引用的数据。Canvas 尺寸字段省略时从 committed Scene layout 推导，再乘 session-lifetime DPR 得到设备像素；尺寸更新与位图绘制原子 commit，dirty reuse 仅在目标尺寸稳定时成立。
 
-这些 session API 从 `@retikz/render/runtime` 导入，不从 `@retikz/render` package root 导出。第三方后端通过 `RendererFactory` 创建 nominal SVG / Canvas renderer，并声明 `none` / `group` / `entity` capability。Render 提交目标校验 Snapshot / Patch 的版本与结果对应关系；无效 Patch 会被拒绝。当前接线对编译变化生成完整替换，后端能力声明不意味着会话自动产生细粒度操作。
+宿主接线从 `@retikz/render/runtime` 导入。第三方后端通过 `RendererFactory` 创建 SVG 或 Canvas renderer，声明 `none`、`group` 或 `entity` 能力。后端决定如何重绘，不需要比较两个完整场景来发现变化。
 
 ### Scene 快照
 
-Reconciler 提供图元身份、父子关系及语义归属；Render 将这些身份绑定到宿主对象，负责运行时快照和补丁。运行时类型从 `@retikz/render/runtime` 导入，包括 `SceneIdentity`、`SceneRuntimeSnapshot` 和 `ScenePatch`。批次的 `patches` 字段按顺序保存单条 `SceneOutputPatch`。
+`SceneCommit`、`SceneOutputPatch` 和 `SceneBinding` 从 `@retikz/reconciler` 导入。快照以绘制树前序绑定图元身份及语义归属；增量消息用 `baseRevision` 指定当前基线，`revision` 指定下一版本。运行时读取的 `SceneRuntimeSnapshot` 属于 `@retikz/render/runtime`。
 
 `SceneIdentity` 只包含 `path`。比较身份时按顺序逐段比较，不把路径拼成字符串。拓扑节点的 `identity` 标识具体图元，`semanticOwner` 标识生成它的语义实体；同一实体生成的多个图元共享后者。
 
@@ -38,9 +38,11 @@ Reconciler 提供图元身份、父子关系及语义归属；Render 将这些�
 
 渲染快照按只读契约借用编译后的 Scene，不递归冻结图元、布局或资源。快照仍在使用时，不要原地修改这些共享对象。
 
-拓扑节点在同级图元中的顺序由 `primitivePath` 的末尾索引决定，相对子树的根路径为 `[]`。构造 update patch 时，用 `subtree.root` 指定替换目标，不另传 `identity`；move 和 remove 仍通过 `identity` 指定目标。
+`insert` 传完整新子树及其身份表，`move` 通过目标父级和可选的后继兄弟确定位置，`remove` 删除子树。`update` 给出同类别图元自身的完整下一状态；修改组变换时不传 `children`，现有孩子保留。在场景顶层插入或移动图元时，用 `@retikz/reconciler` 导出的 `SCENE_ROOT_IDENTITY` 作为 `parent`。
 
-静态 API 接收 `Scene`。自定义 renderer 接收 `SceneRuntimeSnapshot`，成功提交后通过 `read().snapshot` 返回该快照。
+静态绘制仍直接接收 `Scene`。运行时的宿主调用者通过提交目标的 `read().snapshot` 读取最近成功提交的完整帧。
+
+自定义后端实现 `prepare(message, config, mode?)`，并在 `read()` 中返回 `RendererReceipt`：`{ revision, animation? }`。只回报已成功应用的版本，不要回传完整 Scene。若提交后仍返回旧版本，本次更新会回滚。
 
 宿主可从 `@retikz/render/runtime` 导入 `computeDisplaySize(scene.layout, width?, height?)` 计算显示尺寸。只指定宽或高时，另一轴按场景比例补齐；这不会改变场景的取景范围。
 

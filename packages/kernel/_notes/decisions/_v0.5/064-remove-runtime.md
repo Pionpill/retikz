@@ -5,7 +5,7 @@ keywords: Runtime、Reconciler、Weave、事务、Render、依赖移除
 
 # ADR-064：移除 Runtime 并收敛增量执行职责
 
-> Scene 归属修订：Reconciler 根据完整编译来源提供图元身份、语义归属与父子关系；匿名、生成与重名身份绑定实际提交版本。Render 消费该拓扑，拥有运行时快照、Patch、宿主绑定及其校验；不在宿主侧重新推导图元身份。
+> Scene 提交边界由 [092](./092-scene-output-patches.md) 修订：Reconciler 拥有跨版本身份和场景补丁；Render 消费消息，拥有宿主绑定、运行时快照和后端版本回执校验。
 
 - 状态：Accepted
 - 决策日期：2026-10-21

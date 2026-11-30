@@ -5,6 +5,8 @@ keywords: 'Scene、Patch、Session、Renderer、parent、rendererFactory、Vanil
 
 # ADR-014：Scene Patch 与 Renderer
 
+> [092](./092-scene-output-patches.md) 替代本文的补丁所有权、完整下一帧交接与后端读回契约。Reconciler 生成场景提交；Render 执行消息并持有权威帧，后端只回报提交版本及可选动画控制器。
+
 - 状态：Accepted
 - 决策日期：2026-07-26
 - 接受日期：2026-07-29

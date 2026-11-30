@@ -28,7 +28,8 @@ import {
 import type { JsonValue, PropertyPath } from '@retikz/foundation';
 import { formatPropertyPath } from '@retikz/foundation';
 
-import type { CompileOwnerKey } from '../../provenance';
+import type { CompileOwnerKey, GeneratedSceneSlot } from '../../provenance';
+import { bindGeneratedSceneChildren, sceneOutputCapture } from '../../provenance';
 import { createExecutionInvariantError } from '../../runtime';
 import type { CompileRuntime, CompositeCompileOwner } from '../../runtime';
 import type { CompositeArtifact } from '../../shared';
@@ -41,7 +42,7 @@ import { isCompositeOutputHandle } from './handle';
 import { snapshotAlignmentGuides, snapshotAllocationBounds } from './layout';
 import { createCompositeMeasurementMethods } from './measurement';
 import { compileCompositeOutput } from './output';
-import type { Declaration } from './output-list';
+import type { CompositeOutputList, Declaration } from './output-list';
 import {
   compositePageSize,
   opaqueDescendantIds,
@@ -327,6 +328,21 @@ const compileCompositeLayout = (
   const tree = result.tree;
   if (!tree) compileChildren(children, 0, outputFrame, occurrence, 'output', semanticOwner);
   else {
+    if (semanticOwner && runtime.state.execution.provenanceTracker?.[sceneOutputCapture]) {
+      const slotsOf =
+        (list: CompositeOutputList) =>
+        (index: number): GeneratedSceneSlot | undefined => {
+          if (index >= list.length) return;
+          const item = list.pages[Math.floor(index / compositePageSize)][index % compositePageSize];
+          const value = item.value;
+          return {
+            key: item.key !== undefined && !list.duplicates?.has(item.key) ? item.key : undefined,
+            declaration: item,
+            children: value.kind === 'scope' || value.kind === 'irScope' ? slotsOf(value.children) : undefined,
+          };
+        };
+      runtime.state.execution.provenanceTracker[bindGeneratedSceneChildren](semanticOwner, slotsOf(tree));
+    }
     context.scopes = new WeakMap();
     const session = runtime.state.composite;
     const operations: Parameters<typeof materializeCompositeDeclaration>[2] = {
@@ -399,7 +415,8 @@ const compileCompositeLayout = (
         if (
           list.pages.length > 1 &&
           host.compositeDispatcher?.block &&
-          !runtime.state.execution.provenanceTracker &&
+          (!runtime.state.execution.provenanceTracker ||
+            runtime.state.execution.provenanceTracker[sceneOutputCapture]?.capture) &&
           cacheablePage(page)
         )
           closed =

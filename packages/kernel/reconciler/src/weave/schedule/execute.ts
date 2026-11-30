@@ -40,10 +40,7 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
   const { source, runtime, recordComputed, writeContribution, root, transaction, paths, names } = executionContext;
   const { canReuse, retained, pending } = selection;
   const isolatedScope =
-    pending.size === 1 &&
-    retained.size === 0 &&
-    !executionContext.indexesChanged &&
-    !runtime.state.execution.provenanceTracker
+    pending.size === 1 && retained.size === 0 && !executionContext.indexesChanged && !executionContext.captureProvenance
       ? pending.keys().next().value
       : undefined;
   const executions = new Map<WeaveEntry, WeaveElementExecution>();
@@ -171,7 +168,7 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
           !prior ||
           tree !== previous.declarations ||
           state.parent.type !== 'root' ||
-          tracker ||
+          executionContext.captureProvenance ||
           reads.length ||
           previous.referenceReads.length ||
           next.roots.size ||
@@ -221,7 +218,7 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
           }),
       ),
     );
-    if (slot.closedChildren && state.parent.type === 'root' && !tracker && !reads.length)
+    if (slot.closedChildren && state.parent.type === 'root' && !executionContext.captureProvenance && !reads.length)
       next.closedContext = rootContext();
     candidate.memo = slot.memo;
     candidate.declarations = slot.declarations;
@@ -505,5 +502,10 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
     appendWeaveOutput(rootFrame.state, outputOf(entry)),
   );
   if (pending.size !== 0) throw createExecutionInvariantError('Weave computations did not reach output readiness');
-  return finalizeSceneCompilation<TComposite>(source, runtime, blocks ?? rootExecutor.finishDrawing(rootFrame.state));
+  return finalizeSceneCompilation<TComposite>(
+    source,
+    runtime,
+    blocks ?? rootExecutor.finishDrawing(rootFrame.state),
+    executionContext.capture,
+  );
 };

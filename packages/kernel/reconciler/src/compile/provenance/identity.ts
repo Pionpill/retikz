@@ -72,27 +72,39 @@ export const createOwnerPathResolver = (
   return identityOf;
 };
 
-const root = createSceneIdentity(['root']);
+/** 跨包提交协议保留的文档根身份，不对应任何绘制图元 */
+export const SCENE_ROOT_IDENTITY = createSceneIdentity(['root']);
 
-/** 将最终图元的身份绑定到提交版本；不读取 Scene 或重新遍历来源树 */
-export const resolveSceneTopology = (provenance: CompileSceneProvenance, revision: number) => {
+/** 在单次提交内复用同一来源身份，不引入渲染宿主状态 */
+export const createSceneBindingResolver = (revision: number | string) => {
   const owners = new Map<SceneOwnerPath, SceneIdentity>();
-  const topology: Array<SceneOccurrence> = [];
-  for (const { ownerPath, emission, parentIndex, publicId } of provenance.occurrences) {
+  return ({ ownerPath, emission }: CompileSceneProvenance['occurrences'][number]) => {
     let semanticOwner = owners.get(ownerPath);
     if (semanticOwner === undefined) {
       semanticOwner = createSceneIdentity(ownerPath.map(segment => segment ?? String(revision)));
       owners.set(ownerPath, semanticOwner);
     }
+    return {
+      identity: createSceneIdentity([...semanticOwner.path, 'emission', emission.role, String(emission.ordinal)]),
+      semanticOwner,
+    };
+  };
+};
+
+/** 将最终图元的身份绑定到提交版本；不读取 Scene 或重新遍历来源树 */
+export const resolveSceneTopology = (provenance: CompileSceneProvenance, revision: number) => {
+  const bind = createSceneBindingResolver(revision);
+  const topology: Array<SceneOccurrence> = [];
+  for (const occurrence of provenance.occurrences) {
+    const { emission, parentIndex, publicId } = occurrence;
     topology.push(
       Object.freeze({
-        identity: createSceneIdentity([...semanticOwner.path, 'emission', emission.role, String(emission.ordinal)]),
-        semanticOwner,
-        parent: parentIndex === undefined ? root : topology[parentIndex].identity,
+        ...bind(occurrence),
+        parent: parentIndex === undefined ? SCENE_ROOT_IDENTITY : topology[parentIndex].identity,
         primitivePath: emission.primitivePath,
         ...(publicId === undefined ? {} : { publicId }),
       }),
     );
   }
-  return Object.freeze({ root, topology: Object.freeze(topology) });
+  return Object.freeze({ root: SCENE_ROOT_IDENTITY, topology: Object.freeze(topology) });
 };

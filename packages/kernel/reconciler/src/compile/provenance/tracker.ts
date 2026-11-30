@@ -16,8 +16,51 @@ import type {
 /** Weave 内部捕获单个基础元素，不经包根导出 */
 export const captureLeafProvenance = Symbol('captureLeafProvenance');
 
+/** 输出提交器仅对确需重新绑定的图元查询局部发射记录 */
+export const readOutputEmission = Symbol('readOutputEmission');
+/** 仅提交会话关联生成槽位；未要求公开来源时直接保留局部发射 */
+export const sceneOutputCapture = Symbol('sceneOutputCapture');
+
+/** 生成项只有显式同父 key 或同一份保留声明才能跨版本匹配 */
+export type GeneratedSceneSlot = {
+  key?: string;
+  declaration: object;
+  children?: (index: number) => GeneratedSceneSlot | undefined;
+};
+const generatedSlots = new WeakMap<CompileOwnerKey, string | object>();
+const declarationKeys = new WeakMap<object, object>();
+export const bindGeneratedSceneChildren = Symbol('bindGeneratedSceneChildren');
+
+/** 未能证明关联时使用本次来源自身，不把同一位置冒认为同一实体 */
+export const generatedSceneSlot = (owner: CompileOwnerKey): string | object => generatedSlots.get(owner) ?? owner;
+
+const primitiveOrigins = new WeakMap<ScenePrimitive, ScenePrimitive>();
+/** 物化副本沿用被借用图元的身份线索，而非依靠同类图元在数组中的位置 */
+export const emittedPrimitiveOrigin = (primitive: ScenePrimitive) => primitiveOrigins.get(primitive) ?? primitive;
+
 /** 收集单次编译的来源事实，不判断跨次身份或绑定 revision */
 export class CompileProvenanceTracker {
+  [sceneOutputCapture]?: { capture?: (primitives: ReadonlyArray<ScenePrimitive>) => void };
+  private readonly childSlots = new WeakMap<CompileOwnerKey, NonNullable<GeneratedSceneSlot['children']>>();
+  [bindGeneratedSceneChildren](owner: CompileOwnerKey, select: NonNullable<GeneratedSceneSlot['children']>) {
+    this.childSlots.set(owner, select);
+  }
+  [readOutputEmission](primitive: ScenePrimitive):
+    | {
+        emission: Readonly<{ owner: CompileOwnerKey; role: string; ordinal: number }>;
+        owners: ReadonlyMap<CompileOwnerKey, Omit<CompileProvenanceOwner, 'emissions'>>;
+        repeated: boolean;
+      }
+    | undefined {
+    const emission = this.primitiveRecordMap.get(primitive);
+    return (
+      emission && {
+        emission,
+        owners: this.ownerMap,
+        repeated: (this.ordinalMap.get(emission.owner)?.get(emission.role) ?? 0) > 1,
+      }
+    );
+  }
   /** 文档根身份 */
   readonly root = Object.freeze({}) as CompileOwnerKey;
 
@@ -42,10 +85,14 @@ export class CompileProvenanceTracker {
 
   /** 为重复使用同一对象的 provider 分离实际图元 occurrence */
   materializePrimitives(primitives: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> {
-    const clonePrimitive = (primitive: ScenePrimitive): ScenePrimitive =>
-      primitive.type === 'group'
-        ? { ...primitive, children: primitive.children.map(clonePrimitive) }
-        : { ...primitive };
+    const clonePrimitive = (primitive: ScenePrimitive): ScenePrimitive => {
+      const clone =
+        primitive.type === 'group'
+          ? { ...primitive, children: primitive.children.map(clonePrimitive) }
+          : { ...primitive };
+      primitiveOrigins.set(clone, emittedPrimitiveOrigin(primitive));
+      return clone;
+    };
     return primitives.map(clonePrimitive);
   }
 
@@ -104,6 +151,7 @@ export class CompileProvenanceTracker {
         namespaceKeyMap.set(sourceOwner.namespace, namespace);
       }
       const ownerKey = ownerKeyMap.get(sourceKey)!;
+      generatedSlots.set(ownerKey, generatedSceneSlot(sourceKey));
       const { emissions, ...owner } = sourceOwner;
       const { parent: sourceOwnerParent, index: sourceOwnerIndex } = owner;
       this.ownerMap.set(ownerKey, {
@@ -220,6 +268,15 @@ export class CompileProvenanceTracker {
     namespace: CompileNamespaceKey,
   ): CompileOwnerKey {
     const key = Object.freeze({}) as CompileOwnerKey;
+    if (generated) {
+      const slot = this.childSlots.get(parent)?.(index);
+      if (slot) {
+        let identity: string | object | undefined = slot.key ?? declarationKeys.get(slot.declaration);
+        if (identity === undefined) declarationKeys.set(slot.declaration, (identity = {}));
+        generatedSlots.set(key, identity);
+        if (slot.children) this.childSlots.set(key, slot.children);
+      }
+    }
     const id =
       !('namespace' in child) && 'id' in child && child.id !== undefined && child.id.length > 0 ? child.id : undefined;
     this.ownerMap.set(

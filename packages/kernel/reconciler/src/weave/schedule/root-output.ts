@@ -11,14 +11,14 @@ const blockSize = 32;
 
 /** 声明顺序即绘制顺序且没有跨条目副作用时，从事务内的输出块交付独立的完整图元数组 */
 export const collectWeaveRootBlocks = (
-  { root, runtime, transaction, paths, indexesChanged }: WeaveExecutionContext,
+  { root, captureProvenance, transaction, paths, indexesChanged }: WeaveExecutionContext,
   executed: Iterable<WeaveEntry>,
   state: SubtreeCompileState,
   appendEntry: (entry: WeaveEntry) => void,
 ) => {
   const { children } = transaction.readState(root);
   const previous = root.current?.outputBlocks;
-  if (runtime.state.execution.provenanceTracker !== undefined || children.length < blockSize) {
+  if (captureProvenance || children.length < blockSize) {
     for (const entry of children) appendEntry(entry);
     if (previous !== undefined) transaction.editState(root).outputBlocks = undefined;
     return;
