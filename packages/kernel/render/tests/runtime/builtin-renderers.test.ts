@@ -389,6 +389,33 @@ it('共享 Pattern 文本在 session 提交与回滚时对所有宿主原子生�
 });
 
 describe('内置保留渲染器', () => {
+  it('SVG 空宿主首挂直接提交已准备的节点，回滚恢复原宿主', () => {
+    const host = document.createElementNS(SVG_NAMESPACE, 'svg');
+    host.setAttribute('class', 'external');
+    const renderer = builtinRendererFactory({
+      backend: 'svg',
+      host,
+      immutableOptions: { backend: 'svg', idPrefix: 'first' },
+    });
+    const executor = getRendererExecutor(renderer)!;
+    const { current } = createCorePair(scene('red'), scene('blue'));
+    const original = host.outerHTML;
+    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
+    expect(host.outerHTML).toBe(original);
+    const createElement = vi.spyOn(document, 'createElementNS');
+    try {
+      mount.commit();
+      expect(createElement).not.toHaveBeenCalled();
+      expect(host.querySelector('rect')).not.toBeNull();
+      mount.rollback();
+      expect(host.outerHTML).toBe(original);
+    } finally {
+      createElement.mockRestore();
+      mount.dispose();
+      executor.dispose();
+    }
+  });
+
   it('SVG 完整索引跳过 root resource head 并递归映射 group topology', () => {
     const host = document.createElementNS(SVG_NAMESPACE, 'svg');
     const { handle, session } = createSession('svg', host, {
