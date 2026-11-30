@@ -54,42 +54,32 @@ const polygonParamsSchema = strictObject({
 
 type PolygonParams = ZodInfer<typeof polygonParamsSchema>;
 
-/** 顶点角的 |cos| 最大值，用于由 AABB 半宽反推外接半径 */
-const maxAbsCos = (params: PolygonParams): number => {
-  const startDeg = params.rotate ?? 0;
-  // ⚡零自旋的首顶点就在正 x 轴，已达到 |cos| 的上界
-  if (startDeg === 0) return 1;
-  let max = 0;
-  const stepDeg = 360 / params.sides;
-
-  for (let index = 0; index < params.sides; index++) {
-    const angle = startDeg + index * stepDeg;
-    const value = Math.abs(Math.cos(angle * DEG_TO_RAD));
-    if (value > max) max = value;
+/** 均匀角网格上矩形支持函数的最大值，offset 以半边或整边为单位 */
+const maxPolygonSupport = (params: PolygonParams, hw: number, hh: number, offset: number): number => {
+  const { sides, rotate = 0 } = params;
+  const step = 360 / sides;
+  const supportAt = (index: number): number => {
+    const angle = (rotate + (index + offset) * step) * DEG_TO_RAD;
+    return hw * Math.abs(Math.cos(angle)) + hh * Math.abs(Math.sin(angle));
+  };
+  // 小多边形直接枚举；大自旋下保留原角度的浮点求值次序
+  if (sides <= 4 || Math.abs(rotate) > 360) {
+    let max = 0;
+    for (let index = 0; index < sides; index++) max = Math.max(max, supportAt(index));
+    return max;
   }
-
-  return max;
+  // ⚡四个象限各有一个连续极值，离它最近的网格点给出离散最大值
+  const peak = Math.atan2(hh, hw) / DEG_TO_RAD;
+  const nearest = (degrees: number) => {
+    const index = Math.round((degrees - rotate) / step - offset);
+    return supportAt(((index % sides) + sides) % sides);
+  };
+  return Math.max(nearest(peak), nearest(-peak), nearest(180 - peak), nearest(180 + peak));
 };
 
-/**
- * 计算能容纳内框的正多边形外接圆半径
- * @description polygon 是文本容器 shape，尺寸由内框推导而不是由 params 直接指定
- */
-const circumradiusFor = (hw: number, hh: number, params: PolygonParams): number => {
-  const { sides, rotate } = params;
-  const startDeg = rotate ?? 0;
-  const stepDeg = 360 / sides;
-  const apothemFactor = Math.cos(Math.PI / sides);
-  let maxSupport = 0;
-
-  for (let j = 0; j < sides; j++) {
-    const phi = (startDeg + (j + 0.5) * stepDeg) * DEG_TO_RAD;
-    const support = hw * Math.abs(Math.cos(phi)) + hh * Math.abs(Math.sin(phi));
-    if (support > maxSupport) maxSupport = support;
-  }
-
-  return maxSupport / apothemFactor;
-};
+/** 顶点在水平方向的最大单位投影 */
+const maxAbsCos = (params: PolygonParams): number =>
+  (params.rotate ?? 0) === 0 ? 1 : maxPolygonSupport(params, 1, 0, 0);
 
 /** 由外接 AABB（emit / boundaryPoint 收到的 rect）反推外接圆半径：R = halfWidth / max|cosθ_k| */
 const circumradiusFromRect = (bounds: CenteredBox, params: PolygonParams): number =>
@@ -153,20 +143,11 @@ export const polygon = defineShape<PolygonParams>({
   computeCircumscribedGeometry: (hw, hh, params) => {
     if (isAspectRatioDiamond(params)) return diamondHalfAxesFor(hw, hh, params.aspectRatio);
 
-    const radius = circumradiusFor(hw, hh, params);
-    const startDeg = params.rotate ?? 0;
-    const stepDeg = 360 / params.sides;
-    let halfWidth = 0;
-    let halfHeight = 0;
-
-    for (let index = 0; index < params.sides; index++) {
-      const angle = startDeg + index * stepDeg;
-      const rad = angle * DEG_TO_RAD;
-      halfWidth = Math.max(halfWidth, Math.abs(radius * Math.cos(rad)));
-      halfHeight = Math.max(halfHeight, Math.abs(radius * Math.sin(rad)));
-    }
-
-    return { halfWidth, halfHeight };
+    const radius = maxPolygonSupport(params, hw, hh, 0.5) / Math.cos(Math.PI / params.sides);
+    return {
+      halfWidth: radius * maxAbsCos(params),
+      halfHeight: radius * maxPolygonSupport(params, 0, 1, 0),
+    };
   },
   computeBoundaryPoint: (bounds: CenteredBox, toward: Position, params): Position => {
     // 带 rotate 的 rect 下取世界系顶点环；rayOrigin = 几何中心（= rect 中心 = node position）

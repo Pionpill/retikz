@@ -19,6 +19,17 @@ const path = (overrides: Partial<IRPathBase> = {}): IRPathBase => ({
 });
 
 describe('解析/路径提供者绑定', () => {
+  it('同一路径的普通标签继承相同字号，但块与片段拥有独立字体', () => {
+    const labels = resolvePathWithBuiltinProviders(path({ label: [{ text: 'A' }, { text: 'B' }] })).canon.label!;
+    const [first, second] = labels.map(label => label.text);
+    const segment = first.lines[0].segments[0];
+    expect(first.font).toEqual(second.font);
+    expect(first.font).not.toBe(second.font);
+    expect(segment).toMatchObject({ text: 'A', font: first.font });
+    if ('font' in segment) expect(segment.font).not.toBe(first.font);
+    expect(second.lines[0].plainText).toBe('B');
+  });
+
   it('有效动画保留输入身份，过滤非法轨道仍逐次报告原始位置且不修改输入', () => {
     const valid: IRPathBase = {
       type: 'path',

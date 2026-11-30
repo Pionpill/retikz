@@ -90,20 +90,22 @@ const buildProviderIndex = (
     left: ReadonlyArray<CoreProviderKey>,
     right: ReadonlyArray<CoreProviderKey>,
   ): boolean =>
-    left.length === right.length &&
-    left.every((dependency, index) => {
-      const candidate = right[index];
-      if (dependency.capability !== candidate.capability) return false;
-      if (dependency.capability === ProviderCapability.Composite) {
-        return (
-          candidate.capability === ProviderCapability.Composite &&
-          dependency.namespace === candidate.namespace &&
-          dependency.type === candidate.type
-        );
-      }
+    // ⚡同一有序依赖数组无需再逐元素比较
+    left === right ||
+    (left.length === right.length &&
+      left.every((dependency, index) => {
+        const candidate = right[index];
+        if (dependency.capability !== candidate.capability) return false;
+        if (dependency.capability === ProviderCapability.Composite) {
+          return (
+            candidate.capability === ProviderCapability.Composite &&
+            dependency.namespace === candidate.namespace &&
+            dependency.type === candidate.type
+          );
+        }
 
-      return candidate.capability !== ProviderCapability.Composite && dependency.name === candidate.name;
-    });
+        return candidate.capability !== ProviderCapability.Composite && dependency.name === candidate.name;
+      }));
 
   const index: ProviderIndex = {
     named: new Map(),

@@ -13,7 +13,7 @@ import {
 } from '../../schemas';
 import { resolvePaint } from '../resource';
 import { mergePathStyle, resolveContextualColor, resolveDropShadow, resolveGraphicOpacity } from '../style';
-import { resolveTextBlock, resolveTextLineColors } from '../text';
+import { createTextBlockResolver, resolveTextLineColors } from '../text';
 import type { LabelTextColorSource } from '../text';
 import { resolvePathDefinition, resolveStrokePathProviders } from './provider';
 import type {
@@ -143,21 +143,22 @@ export const resolvePathLabelPlacement = (
 ): CanonicalPathLabelPlacement => canonicalizeLabelPlacement(label, canAutomaticallyInterrupt);
 
 /** 构造同一路径所有标签共用的只读文本上下文 */
-const createLabelTextContext = (context: Pick<PathResolveContext, 'rootFontSize' | 'gatingOn' | 'warn'>) => ({
-  ...context,
-  inheritedFont: { size: context.rootFontSize },
-});
+const createLabelTextResolver = (context: Pick<PathResolveContext, 'rootFontSize' | 'gatingOn' | 'warn'>) =>
+  createTextBlockResolver({
+    ...context,
+    inheritedFont: { size: context.rootFontSize },
+  });
 
 /** 补齐宿主字段，使用路径继承上下文分别构造标签文本 */
 const canonicalizeLabel = (
   label: PathLabelColorSource,
   canAutomaticallyInterrupt: boolean,
-  context: ReturnType<typeof createLabelTextContext>,
+  resolveText: ReturnType<typeof createLabelTextResolver>,
 ): CanonicalPathLabel => {
   const { text, font, textColor, textAlign, lineHeight, maxTextWidth, ...host } = label;
   // ⚡直接在本次新建的放置结果上补入文本，避免再复制整份标签
   return Object.assign(canonicalizeLabelPlacement(host, canAutomaticallyInterrupt), {
-    text: resolveTextBlock({ text, font, textColor, textAlign, lineHeight, maxTextWidth }, context),
+    text: resolveText({ text, font, textColor, textAlign, lineHeight, maxTextWidth }),
   });
 };
 
@@ -166,18 +167,18 @@ export const resolvePathLabelContent = (
   label: PathLabelColorSource,
   canAutomaticallyInterrupt: boolean,
   context: Pick<PathResolveContext, 'rootFontSize' | 'gatingOn' | 'warn'>,
-): CanonicalPathLabel => canonicalizeLabel(label, canAutomaticallyInterrupt, createLabelTextContext(context));
+): CanonicalPathLabel => canonicalizeLabel(label, canAutomaticallyInterrupt, createLabelTextResolver(context));
 
 /** 为路径步骤及其标签补齐静态默认值，保留目标引用供后续解析 */
 const canonicalizeStep = (
   step: StepColorSource,
   canAutomaticallyInterrupt: boolean,
-  context: ReturnType<typeof createLabelTextContext>,
+  resolveText: ReturnType<typeof createLabelTextResolver>,
 ): CanonicalPathStep => {
   if (step.kind === 'move' || step.kind === 'cycle' || step.kind === 'rectangle') return step;
 
   const label =
-    step.label === undefined ? undefined : canonicalizeLabel(step.label, canAutomaticallyInterrupt, context);
+    step.label === undefined ? undefined : canonicalizeLabel(step.label, canAutomaticallyInterrupt, resolveText);
   if (step.kind === 'fold') {
     switch (step.via) {
       case '-|-':
@@ -210,9 +211,9 @@ const canonicalizeStep = (
 const canonicalizeSteps = (
   steps: ReadonlyArray<StepColorSource> | undefined,
   canAutomaticallyInterrupt: boolean,
-  context: ReturnType<typeof createLabelTextContext>,
+  resolveText: ReturnType<typeof createLabelTextResolver>,
 ): Array<CanonicalPathStep> | undefined =>
-  steps?.map(step => canonicalizeStep(step, canAutomaticallyInterrupt, context));
+  steps?.map(step => canonicalizeStep(step, canAutomaticallyInterrupt, resolveText));
 
 /** 合入路径样式并展开步骤、标签与阴影默认值，填充和描边资源随后解析 */
 const canonicalizePath = (
@@ -221,7 +222,7 @@ const canonicalizePath = (
   context: PathResolveContext,
 ): Omit<CanonicalPath, 'fill' | 'stroke' | 'strokeWidth'> &
   Pick<NonNullable<PathColorSource['style']>, 'fill' | 'stroke' | 'strokeWidth'> => {
-  const textContext = createLabelTextContext(context);
+  const resolveText = createLabelTextResolver(context);
   const { style, ...source } = path;
   const { children, label: pathLabel, marks } = source;
   const { opacity, ...visual } = style ?? {};
@@ -240,7 +241,7 @@ const canonicalizePath = (
     fillOpacity: 1,
     strokeOpacity: 1,
     ...resolveGraphicOpacity(opacity),
-    children: canonicalizeSteps(children, canAutomaticallyInterrupt, textContext),
+    children: canonicalizeSteps(children, canAutomaticallyInterrupt, resolveText),
     marks: marks?.map(mark => {
       const positionMode = mark.positionMode ?? PathMarkPlacementSchema.shape.positionMode.unwrap().parse(undefined);
       return {
@@ -253,7 +254,7 @@ const canonicalizePath = (
       pathLabel === undefined
         ? undefined
         : (Array.isArray(pathLabel) ? pathLabel : [pathLabel]).map(label =>
-            canonicalizeLabel(label, canAutomaticallyInterrupt, textContext),
+            canonicalizeLabel(label, canAutomaticallyInterrupt, resolveText),
           ),
     shadow: resolveDropShadow(style?.shadow),
   };
@@ -470,7 +471,8 @@ export const resolvePath = (path: IRPathBase, context: PathResolveContext): Path
   const colorsResolved = resolvePathContextualColors(styled, context, irPath, labelMasterColor);
   const canAutomaticallyInterrupt = isBuiltinStrokePath(colorsResolved) && hasNoEffectivePathFill(colorsResolved);
   assertPathEndpointOverlapHost(colorsResolved, irPath);
-  assertPathLabelInterruptionPolicy(colorsResolved, irPath);
+  // ⚡无填充的内置 Stroke 接受所有断线取值，不遍历步骤做必然通过的校验
+  if (!canAutomaticallyInterrupt) assertPathLabelInterruptionPolicy(colorsResolved, irPath);
   const pathDefinition = resolvePathDefinition(colorsResolved, context, irPath);
   // ⚡内置描边 schema 保留步骤元素，仅复用已解析的步骤；其它 schema 的变换结果仍重新解析
   const resolvedSteps = pathDefinition.definition.schema === StrokePathSchema ? colorsResolved.children : undefined;

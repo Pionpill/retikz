@@ -14,14 +14,33 @@ import type {
   TextBlockResolveContext,
 } from './types';
 
+/** 创建同一上下文的批量文本解析器，块和片段仍拥有各自的字体对象 */
+export const createTextBlockResolver = (context: TextBlockResolveContext) => {
+  let defaultFont: TextFont | undefined;
+  return (source: InputTextBlockResolution): CanonicalTextBlock => {
+    // ⚡同批未覆盖字体的文本块只解析一次继承基底，显式字号仍逐块解析
+    const inheritedFont =
+      source.font === undefined
+        ? { ...(defaultFont ??= resolveFont(undefined, context)) }
+        : resolveFont(source.font, context);
+    return resolveBlockWithFont(source, context, inheritedFont);
+  };
+};
+
 /** 统一解析文本块的作者行，硬换行保留到共享布局阶段 */
 export const resolveTextBlock = (
   source: InputTextBlockResolution,
   context: TextBlockResolveContext,
+): CanonicalTextBlock => resolveBlockWithFont(source, context, resolveFont(source.font, context));
+
+/** 从已解析的块级字体生成独立行和片段 */
+const resolveBlockWithFont = (
+  source: InputTextBlockResolution,
+  context: TextBlockResolveContext,
+  inheritedFont: TextFont,
 ): CanonicalTextBlock => {
   const { text, font: sourceFont, textColor, textAlign, lineHeight, maxTextWidth } = source;
   const { scale = { x: 1, y: 1 } } = context;
-  const inheritedFont = resolveFont(sourceFont, context);
   const fontScale = Math.min(scale.x, scale.y);
   const font = fontScale === 1 ? inheritedFont : { ...inheritedFont, size: inheritedFont.size * fontScale };
   // ⚡单行正文直接写入最终行数组，不为 map 构造单元素输入数组
@@ -33,11 +52,17 @@ export const resolveTextBlock = (
           {
             text: line,
             font: {
-              ...inheritedFont,
-              size: resolveFontSize(undefined, {
-                rootFontSize: context.rootFontSize,
-                inheritedFontSize: inheritedFont.size,
-              }),
+              // ⚡无字号覆盖时，块级验证过的继承字号可直接用于独立片段字体
+              size:
+                sourceFont?.size === undefined
+                  ? inheritedFont.size
+                  : resolveFontSize(undefined, {
+                      rootFontSize: context.rootFontSize,
+                      inheritedFontSize: inheritedFont.size,
+                    }),
+              family: inheritedFont.family,
+              weight: inheritedFont.weight,
+              style: inheritedFont.style,
             },
           },
         ],
