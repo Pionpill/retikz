@@ -57,7 +57,7 @@ const handle = view.hydrate({
 
 <ComponentAlert
   title="底层绘制 / 命中（自定义集成用）"
-  description="@retikz/render/canvas 暴露 renderToCanvas(canvas, scene)（直接画进 HTMLCanvasElement）、drawScene（往 2D context 画）、hitTest(scene, point)（坐标 → 图元 id）。自己管理画布 / 离屏渲染 / 命中逻辑时用这层；普通用法用上面的 mount 即可。"
+  description="已有 2D context 时，从 @retikz/render/canvas 调用 drawScene(ctx, scene) 或 hitTest(scene, point, { context2d: ctx })。要直接绘制到 HTML 画布，或让浏览器准备点测 context，从 @retikz/render/canvas-dom 调用 renderToCanvas(canvas, scene) 或 hitTest(scene, point)。"
 />
 
 要统计一次完整绘制处理的图元数，在 `drawScene` 的选项中传入 `trace: record => …`。回调接收 Foundation 的 `PerformanceTraceRecord`；其中 `owner` 为 `kernel/render/canvas`，`visited` 包含分组及其子图元。

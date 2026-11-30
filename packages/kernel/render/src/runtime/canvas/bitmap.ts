@@ -1,4 +1,4 @@
-import { renderToCanvas } from '../../canvas';
+import { renderToCanvas } from '../../canvas/dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import { computeDisplaySize } from '../../shared';
 import type { InputRenderRuntimeConfig } from '../config';

@@ -15,7 +15,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { bindWaapiDescriptors } from '../../src/animation';
 import { bindWaapiDescriptorElements, isWaapiAnimationStyleOwned } from '../../src/animation/binding';
-import { renderToCanvas } from '../../src/canvas';
+import { renderToCanvas } from '../../src/canvas/dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../src/error';
 import type { HydrationAnimationControls, HydrationContext } from '../../src/hydration';
 import type { RenderMode, InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../../src/runtime';

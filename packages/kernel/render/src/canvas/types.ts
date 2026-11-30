@@ -82,11 +82,3 @@ export type DrawOptions = {
    */
   resolvePrimAnimation?: (id: string | undefined) => PrimAnimationResolution;
 };
-
-/** HTMLCanvasElement 渲染选项 */
-export type RenderOptions = DrawOptions & {
-  /** 渲染前是否清空画布 */
-  clear?: boolean;
-  /** 设备像素比；缺省读取 `globalThis.devicePixelRatio`，再回退 1 */
-  devicePixelRatio?: number;
-};

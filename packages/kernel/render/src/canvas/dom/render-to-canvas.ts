@@ -1,9 +1,17 @@
 import type { Scene } from '@retikz/core';
 
-import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
-import { drawScene } from './draw-scene';
-import { createCssColorNormalizer, sceneFitMatrix } from './internal';
-import type { RenderOptions } from './types';
+import { drawScene } from '..';
+import type { DrawOptions } from '..';
+import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
+import { createCssColorNormalizer, sceneFitMatrix } from '../internal';
+
+/** HTMLCanvasElement 渲染选项 */
+export type RenderOptions = DrawOptions & {
+  /** 渲染前是否清空画布 */
+  clear?: boolean;
+  /** 设备像素比；缺省读取 `globalThis.devicePixelRatio`，再回退 1 */
+  devicePixelRatio?: number;
+};
 
 const getDevicePixelRatio = (options: RenderOptions): number => {
   if (options.devicePixelRatio !== undefined) {

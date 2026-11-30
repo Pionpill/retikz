@@ -21,29 +21,8 @@ export type HitTestOptions = {
    *   缺省按图元自身 strokeWidth/2
    */
   strokeTolerance?: number;
-  /**
-   * hitTest 复用的 2D context（路径构建 + isPointInPath / isPointInStroke）
-   * @description 即时模式无逐图元 DOM，命中靠把每个图元的几何重建进一个 2D context 后调原生点测。
-   *   生产环境由挂载方（vanilla mountSceneView / react CanvasHost）传入已有 `<canvas>` 的 context；
-   *   缺省时实现自建离屏 context（无 canvas 环境则无法点测）
-   */
-  context2d?: CanvasRenderingContext2D;
-};
-
-/** 懒建并复用的离屏 2D context（无传入 context2d 时的兜底）：避免高频 pointermove 每次新建 canvas 的 GC 压力 */
-let fallbackContext: CanvasRenderingContext2D | null | undefined;
-
-/**
- * 解析 hitTest 用的 2D context：优先用调用方传入的 context2d，否则复用模块内懒建的离屏 canvas
- * @description 无传入且无 canvas 环境（如 SSR）时返回 null，hitTest 直接判定为无命中
- */
-const resolveContext = (options: HitTestOptions | undefined): CanvasRenderingContext2D | null => {
-  if (options?.context2d !== undefined) return options.context2d;
-  if (fallbackContext === undefined) {
-    fallbackContext = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
-  }
-
-  return fallbackContext;
+  /** 路径构建与点测使用的宿主 2D context */
+  context2d: CanvasRenderingContext2D;
 };
 
 /** 在当前变换下构建图元点测路径；文本使用基础契约的已度量矩形 */
@@ -117,12 +96,9 @@ const insideClip = (ctx: CanvasRenderingContext2D, path: SceneClipPath | undefin
  *   isPointInStroke（描边线，按 strokeTolerance 加宽）判定；命中即返回该图元或其最近 id-bearing 祖先（group）
  *   的 id，空白处返回 null。函数不进 IR、纯 runtime 定位层
  */
-export const hitTest = (scene: Scene, point: HitPoint, options?: HitTestOptions): string | null => {
+export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions): string | null => {
   const resourceMap = resolveSceneResourceMap(scene);
-  const ctx = resolveContext(options);
-  if (ctx === null) return null;
-
-  const strokeTolerance = options?.strokeTolerance;
+  const { context2d: ctx, strokeTolerance } = options;
   // 逆 z-order：后画的在上，先测最后画的；命中即返回最近 id-bearing 祖先 id。
   const walk = (prim: ScenePrimitive, nearestId: string | undefined, isResourceContent = false): string | null => {
     if (prim.pointerEvents === 'none') return null;

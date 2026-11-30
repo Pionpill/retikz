@@ -12,7 +12,7 @@ import {
 } from '../../animation';
 import type { AnimationControls, IdClockRegistry } from '../../animation';
 import type { PrimAnimationResolution } from '../../canvas';
-import { renderToCanvas } from '../../canvas';
+import { renderToCanvas } from '../../canvas/dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { HydrationAnimationControls, HydrationTarget } from '../../hydration';
 import {

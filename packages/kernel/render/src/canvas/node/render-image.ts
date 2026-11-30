@@ -2,9 +2,9 @@ import type { Buffer } from 'node:buffer';
 
 import type { Scene } from '@retikz/core';
 
-import { drawScene } from '../canvas';
-import { createCssColorNormalizer, sceneFitMatrix } from '../canvas/internal';
-import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
+import { drawScene } from '..';
+import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
+import { createCssColorNormalizer, sceneFitMatrix } from '../internal';
 import type { CanvasNodeImageFormat, SceneImageRenderOptions } from './types';
 
 type NapiCanvas = {
