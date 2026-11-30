@@ -43,13 +43,19 @@ export type StrokeCommandFragment = {
   hasPathEnd: boolean;
 };
 
+/** 已定位的断线标签及实际视觉边界 */
+export type StrokeInterruptionLabel = {
+  /** 标签在路径上的逻辑位置 */
+  sample: StrokeLabelSample;
+  /** 绘制位置在视觉空间的边界点 */
+  visualBoundsPoints: ReadonlyArray<IRPosition>;
+  /** 每侧额外留白 */
+  gap: number;
+};
+
 /** 从一个已物化标签的视觉 bbox 构造并合并可见 Stroke 断口 */
 export const createStrokeInterruptionIntervals = (
-  labels: ReadonlyArray<{
-    sample: StrokeLabelSample;
-    visualBoundsPoints: ReadonlyArray<IRPosition>;
-    gap: number;
-  }>,
+  labels: ReadonlyArray<StrokeInterruptionLabel>,
   strokeWidth: number,
   protectedRanges: ReadonlyArray<StrokeInterruptionProtectedRange> = [],
 ): Array<StrokeInterruptionInterval> => {

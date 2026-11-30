@@ -172,16 +172,24 @@ export const createPaintRegistry = (round: (n: number) => number): PaintRegistry
     return { kind: 'resourceRef', id: resource.id };
   };
 
+  // ⚡连续重复声明按稳定 spec 身份命中，独立等值对象仍比较规范内容键
+  let previousSpec: PaintResolution['spec'] | undefined;
+  let previousId: string;
   const register: RegisterPaint = paint => {
     if (paint === undefined || typeof paint === 'string') return paint;
 
     const resolution: PaintResolution = paint;
+    if (resolution.spec === previousSpec) return { kind: 'resourceRef', id: previousId };
     const specKey =
       resolution.spec.kind === 'pattern'
         ? serializePatternSpec(resolution.spec)
         : serializeResourceContent(resolution.spec);
     const existingId = resourceIdBySpecMap.get(specKey);
-    if (existingId !== undefined) return { kind: 'resourceRef', id: existingId };
+    if (existingId !== undefined) {
+      previousSpec = resolution.spec;
+      previousId = existingId;
+      return { kind: 'resourceRef', id: existingId };
+    }
 
     const resource: PaintResource =
       'pattern' in resolution
@@ -192,13 +200,13 @@ export const createPaintRegistry = (round: (n: number) => number): PaintRegistry
     const id = formatResourceId(
       'paint',
       // ⚡复用登记缓存键的规范声明，图元仍走完整内容序列化，不改变字段或摘要语义
-      'tile' in resource
-        ? `{"spec":${specKey},"tile":${serializePatternTile(resource.tile)}}`
-        : serializeResourceContent({ spec: resource.spec }),
+      'tile' in resource ? `{"spec":${specKey},"tile":${serializePatternTile(resource.tile)}}` : `{"spec":${specKey}}`,
     );
     resource.id = id;
     const reference = importResource(resource);
     resourceIdBySpecMap.set(specKey, id);
+    previousSpec = resolution.spec;
+    previousId = id;
     return reference;
   };
 
