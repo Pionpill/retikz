@@ -1,5 +1,5 @@
 /* @retikz/render/canvas 公开 API */
-export * from '../trace';
+export { RenderTracePhase, RenderTraceUnit } from '../shared';
 export * from './draw-scene';
 export * from './hit-test';
 export * from './render-to-canvas';

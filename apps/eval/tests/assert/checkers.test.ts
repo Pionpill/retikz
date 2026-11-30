@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { CHECKERS } from '../../src/assert/checkers';
 
 const scene: Scene = {
+  resources: { paints: [], clips: [] },
+  animations: [],
   primitives: [
     { type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: '#f00', dashPattern: [4, 2] },
     { type: 'rect', x: 20, y: 0, width: 10, height: 10 },

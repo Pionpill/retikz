@@ -29,6 +29,8 @@ describe('drawScene currentColor 解析', () => {
   it('stroke-currentColor：path 描边 currentColor 解析为 DrawOptions.currentColor', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 40, height: 20 },
       primitives: [
         {
@@ -50,6 +52,8 @@ describe('drawScene currentColor 解析', () => {
   it('fill-currentColor：rect 填充 currentColor 解析为 DrawOptions.currentColor', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 40, height: 20 },
       primitives: [{ type: 'rect', x: 0, y: 0, width: 40, height: 20, fill: 'currentColor' }],
     };
@@ -62,6 +66,8 @@ describe('drawScene currentColor 解析', () => {
   it('text-currentColor：文本 fill currentColor 解析为 DrawOptions.currentColor', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 40, height: 20 },
       primitives: [
         {
@@ -88,6 +94,8 @@ describe('drawScene currentColor 解析', () => {
   it('arrow-currentColor：箭头 contextStroke 跟随解析后的 path 描边色', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 40, height: 20 },
       primitives: [
         {
@@ -113,6 +121,8 @@ describe('drawScene currentColor 解析', () => {
   it('no-currentColor-option：未提供 currentColor 时保持原串、不报错', () => {
     const context = createSpyCanvasContext();
     const s: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 40, height: 20 },
       primitives: [
         {

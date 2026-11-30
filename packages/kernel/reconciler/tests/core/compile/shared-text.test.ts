@@ -44,7 +44,7 @@ describe('正文和标签共享文本能力', () => {
     manager.mount();
     const next = { ...pathOf({ text: 'abcdef', font, ...layout, opacity: 0.5 }), id: 'path-text' };
     const update = manager.prepareUpdate({
-      operations: [
+      patches: [
         { kind: 'update', target: { kind: 'id', scopeId: manager.root.scopeId, id: 'path-text' }, input: next },
       ],
     });
@@ -101,9 +101,7 @@ describe('正文和标签共享文本能力', () => {
         label: { text: 'label\nnext', ...layout, maxTextWidth: width, opacity: 0.5 },
       };
       const update = manager.prepareUpdate({
-        operations: [
-          { kind: 'update', target: { kind: 'id', scopeId: manager.root.scopeId, id: 'text' }, input: next },
-        ],
+        patches: [{ kind: 'update', target: { kind: 'id', scopeId: manager.root.scopeId, id: 'text' }, input: next }],
       });
       expect(update.compilation.result).toEqual(compileTestResult({ ...input, children: [next] }, { measureText }));
       update.commit();

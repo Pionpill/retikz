@@ -1,4 +1,4 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 import type { IRScene } from '@retikz/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -79,28 +79,25 @@ describe('@retikz/vanilla mount', () => {
     const next: IRScene = { ...ir, viewBox: { x: 0, y: 0, width: 300, height: 100 } };
     const view = mountSceneView(container, ir, { renderer: 'canvas' });
 
-    expect(view.root.style.width).toBe('240px');
-    expect(view.root.style.height).toBe('120px');
+    expect(view.root.style.containIntrinsicSize).toBe('240px 120px');
+    view.root.style.width = '50%';
+    view.root.style.height = 'auto';
     expect(view.root.width).toBe(480);
 
     view.replace(next);
 
-    expect(view.root.style.width).toBe('300px');
+    expect(view.root.style.containIntrinsicSize).toBe('300px 100px');
+    expect(view.root.style.width).toBe('50%');
+    expect(view.root.style.height).toBe('auto');
     expect(view.root.width).toBe(600);
 
     view.dispose();
     const scaled = mountSceneView(container, ir, { renderer: 'canvas', width: 480 });
 
-    expect(scaled.root.style.height).toBe('240px');
+    expect(scaled.root.style.containIntrinsicSize).toBe('480px 240px');
     expect(scaled.root.height).toBe(480);
 
     scaled.dispose();
-    const responsive = mountSceneView(container, ir, { renderer: 'canvas', width: '50%' });
-    expect(responsive.root.style.width).toBe('50%');
-    expect(responsive.root.style.height).toBe('auto');
-    expect(responsive.root.width).toBe(480);
-    expect(responsive.root.height).toBe(240);
-    responsive.dispose();
   });
 
   it('mount-canvas-builds-dom：把含 id 的 IR 挂成真实 <canvas> DOM', () => {
@@ -119,8 +116,8 @@ describe('@retikz/vanilla mount', () => {
     // 名义 200×150、dpr=2 → 位图 400×300
     expect(view.root.width).toBe(400);
     expect(view.root.height).toBe(300);
-    expect(view.root.style.width).toBe('200px');
-    expect(view.root.style.height).toBe('150px');
+    expect(view.root.style.containIntrinsicSize).toBe('200px 150px');
+    expect(view.root.style.width).toBe('');
   });
 
   it('mount-canvas-draws-scene：渲染链路被走（drawScene 的 setTransform 被调）', () => {

@@ -1,7 +1,7 @@
 import type { ValueOf } from '@retikz/foundation';
 
 /** Weave 声明树的内容操作种类 */
-export const WeaveOperationKind = {
+export const WeaveElementPatchKind = {
   /** 在容器指定位置插入一个或多个声明 */
   Insert: 'insert',
   /** 替换已有元素的自身输入，不改变类别或 Scope children */
@@ -10,7 +10,7 @@ export const WeaveOperationKind = {
   Remove: 'remove',
 } as const;
 
-export type WeaveOperationKind = ValueOf<typeof WeaveOperationKind>;
+export type WeaveElementPatchKind = ValueOf<typeof WeaveElementPatchKind>;
 
 /** 节点待处理变化的来源 */
 export const WeaveChangeSource = {

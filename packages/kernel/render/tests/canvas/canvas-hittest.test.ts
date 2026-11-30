@@ -232,6 +232,8 @@ const ctx = (): CanvasRenderingContext2D => createGeometryContext();
 describe('Canvas 命中测试', () => {
   it('hit-top-of-overlap：两个重叠 rect，点落重叠区 → 返回上层（逆 z-order）id', () => {
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [
         { type: 'rect', id: 'lower', x: 0, y: 0, width: 50, height: 50, fill: '#f00' },
@@ -244,6 +246,8 @@ describe('Canvas 命中测试', () => {
 
   it('hit-only-lower-area：点落仅下层覆盖区 → 返回下层 id', () => {
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [
         { type: 'rect', id: 'lower', x: 0, y: 0, width: 50, height: 50, fill: '#f00' },
@@ -256,6 +260,8 @@ describe('Canvas 命中测试', () => {
 
   it('fill-none-stroke-only：fill=none 的 path，填充区内不命中、描边线命中（含 tolerance）', () => {
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [
         {
@@ -284,6 +290,8 @@ describe('Canvas 命中测试', () => {
 
   it('stroke-tolerance-option：strokeTolerance 加宽命中带，临界点命中', () => {
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [
         {
@@ -307,6 +315,8 @@ describe('Canvas 命中测试', () => {
 
   it('nested-group-id：命中 GroupPrimitive 子图元 → 返回最近 id-bearing 祖先（group）id', () => {
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [
         {
@@ -324,6 +334,8 @@ describe('Canvas 命中测试', () => {
 
   it('miss-returns-null：点落空白处 → null', () => {
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [{ type: 'rect', id: 'a', x: 0, y: 0, width: 20, height: 20, fill: '#f00' }],
     };
@@ -333,6 +345,8 @@ describe('Canvas 命中测试', () => {
 
   it('hit-on-unidentified-prim-returns-null：命中无 id 且无 id-bearing 祖先的图元 → null', () => {
     const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [{ type: 'rect', x: 0, y: 0, width: 20, height: 20, fill: '#f00' }],
     };
@@ -404,6 +418,8 @@ describe('Canvas 命中测试', () => {
 describe('Scene 禁用命中', () => {
   it('匿名装饰不命中祖先，禁用 group 排除整个子树并穿透到下方内容', () => {
     const base: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [
         { type: 'rect', id: 'below', x: 0, y: 0, width: 100, height: 100, fill: 'red' },
@@ -442,6 +458,8 @@ it.each<ScenePrimitive>([
   },
 ])('箭头 $type 内容命中其宿主并排除禁用的本地子树', content => {
   const scene: Scene = {
+    resources: { paints: [], clips: [] },
+    animations: [],
     layout: { x: 0, y: 0, width: 100, height: 100 },
     primitives: [
       {
@@ -513,4 +531,35 @@ it('普通标记命中宿主，局部 id 不创建独立目标，禁用内容可
     ).scene;
   expect(hitTest(compile(false), { x: 50, y: 3 }, { context2d: createGeometryContext() })).toBe('edge');
   expect(hitTest(compile(true), { x: 50, y: 3 }, { context2d: createGeometryContext() })).toBeNull();
+});
+
+it('闭合边箭头可命中，闭合前的顶点不产生幽灵箭头', () => {
+  const scene: Scene = {
+    resources: { paints: [], clips: [] },
+    animations: [],
+    layout: { x: 0, y: 0, width: 80, height: 80 },
+    primitives: [
+      {
+        type: 'path',
+        id: 'host',
+        commands: [
+          { kind: 'move', to: [20, 20] },
+          { kind: 'line', to: [40, 20] },
+          { kind: 'line', to: [20, 40] },
+          { kind: 'close' },
+        ],
+        arrowEnd: {
+          shape: 'test',
+          baseSize: 10,
+          refX: 0,
+          markerWidth: 10,
+          markerHeight: 10,
+          marker: [{ type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: 'red' }],
+        },
+      },
+    ],
+  };
+  const options = { context2d: createGeometryContext() };
+  expect(hitTest(scene, { x: 20, y: 15 }, options)).toBe('host');
+  expect(hitTest(scene, { x: 16, y: 44 }, options)).toBeNull();
 });

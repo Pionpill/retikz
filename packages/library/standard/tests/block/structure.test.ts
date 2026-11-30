@@ -253,7 +253,7 @@ describe('Block 内部结构编译', () => {
       expect(content.clipRef).not.toBe(root?.clipRef);
     }
     expect(root?.clipRef).toBeDefined();
-    expect(result.output.scene.resources?.clips).toHaveLength(2);
+    expect(result.output.scene.resources.clips).toHaveLength(2);
     expect(result.observed.allocationBounds).toEqual({ x: 0, y: 0, width: 40, height: 30 });
   });
 

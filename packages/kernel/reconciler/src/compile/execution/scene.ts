@@ -7,6 +7,7 @@ import {
   viewBoxToLayout,
 } from '@retikz/core';
 
+import type { CompileProvenanceTracker, CompileSceneProvenance } from '../provenance';
 import type { CompileRuntime } from '../runtime';
 import type { CompositeArtifactOf } from '../shared';
 import { orderCompileWarnings } from '../shared';
@@ -22,6 +23,7 @@ export const finalizeSceneCompilation = <TComposite extends AnyCompositeDefiniti
   root: IRScene,
   runtime: CompileRuntime,
   subtree: Pick<SubtreeCompilation, 'primitives' | 'visualBounds' | 'artifacts'>,
+  capture?: (scene: Scene, tracker: CompileProvenanceTracker) => CompileSceneProvenance | undefined,
 ): SceneCompilationSnapshot<TComposite> => {
   const { paintRegistry, clipRegistry, diagnosticCollector } = runtime.state.workspace;
   const primitives = subtree.primitives;
@@ -49,10 +51,11 @@ export const finalizeSceneCompilation = <TComposite extends AnyCompositeDefiniti
       root.viewBox === undefined
         ? calculateLayoutFromBounds(subtree.visualBounds, padding, round)
         : viewBoxToLayout(root.viewBox, round),
-    ...(resources.paints.length === 0 && resources.clips.length === 0 ? {} : { resources }),
-    ...(animations === undefined ? {} : { animations }),
+    resources,
+    animations: animations ?? [],
   };
-  const provenance = runtime.state.execution.provenanceTracker?.capture(primitives);
+  const tracker = runtime.state.execution.provenanceTracker;
+  const provenance = tracker && (capture ? capture(scene, tracker) : tracker.captureScene(primitives));
 
   return Object.freeze({
     result: Object.freeze({

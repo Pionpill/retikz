@@ -34,6 +34,7 @@ import { createPathResolveContext } from '../leaf';
 import { createTreePositionContext, createLayoutTargetResolver } from '../shared';
 import type { SubtreeCompileHost } from '../subtree';
 import { boundsRectOf, snapshotAllocationBounds } from './layout';
+import { opaqueDescendantIds } from './output-list';
 import { resolveLayoutSlotSize } from './proposal';
 
 /** 每次调用绑定当时的可见名称，不保存上一轮的名称环境 */
@@ -263,6 +264,14 @@ export const probeCompositeLayout = (
     };
   }
 
+  const dispatcher = probeStage?.begin();
+  let nestedIds = dispatcher ? opaqueDescendantIds(child) : undefined;
+  if (dispatcher)
+    dispatcher.publishNestedIds = (_, ids) => {
+      if (!ids.size) return;
+      nestedIds ??= new Map();
+      for (const [id, index] of ids) nestedIds.set(id, index);
+    };
   const {
     laid,
     workspace,
@@ -285,7 +294,7 @@ export const probeCompositeLayout = (
     probeTheme,
     probeInputs,
     undefined,
-    probeStage?.begin(),
+    dispatcher,
     eligible,
   );
   const resources: SceneResources = {
@@ -307,6 +316,7 @@ export const probeCompositeLayout = (
   const layoutResult = Object.freeze({ ...layout, replay: token });
 
   const contribution = {
+    nestedIds,
     primitives: laid.primitives,
     primitiveZIndices: laid.primitiveZIndices,
     geometries: laid.geometries,

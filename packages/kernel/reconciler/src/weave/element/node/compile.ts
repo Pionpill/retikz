@@ -97,7 +97,8 @@ export const executeWeaveNode = (
     previousCompile !== undefined && matchWeaveReferences(previousReads, runtime.state.execution.namespaceStack);
   const canRetain =
     previousCompile?.diagnostics.length === 0 &&
-    jsonStructuralEquals(previousCompile.context.scopeChain, compileInputs.scopeChain) &&
+    (jsonStructuralEquals(previousCompile.context.scopeChain, compileInputs.scopeChain) ||
+      (Array.isArray(before?.layout.position) && Array.isArray(canon.layout.position) && !previousReads.length)) &&
     jsonStructuralEquals(previousCompile.context.proposal, compileInputs.proposal);
   if (
     before != null &&

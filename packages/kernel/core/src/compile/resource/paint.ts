@@ -11,7 +11,7 @@ import { createContractViolationError, createLayoutProbeRecoverableError, safeTh
 import type { InputPaintResolution, PaintResolution } from '../../resolve';
 import type { IRPatternLineStyle } from '../../schemas';
 import { materializeScenePrimitives } from '../shared';
-import { formatResourceId, serializeResourceContent, storeSceneResource } from './identity';
+import { formatResourceId, serializeResourceContent, createSceneResourceStore } from './identity';
 import { encodePathCommandSequence } from './path';
 
 /** 路径图元复用命令专用序列化，其余字段保留完整 JSON 内容语义 */
@@ -100,8 +100,8 @@ export type PaintRegistry = {
   register: RegisterPaint;
   /** 导入已生成的绘制资源，不再调用 Pattern provider */
   importResource: (resource: PaintResource) => Extract<PaintValue, { kind: 'resourceRef' }>;
-  /** 读取当前已登记的绘制资源 */
-  getResources: () => Array<PaintResource>;
+  /** 按登记顺序读取资源；给定 id 集合时只返回匹配项 */
+  getResources: (ids?: ReadonlySet<string>) => Array<PaintResource>;
 };
 
 /** compile 仅消费 resolve 阶段已绑定的 pattern 并调用 provider emit */
@@ -165,23 +165,31 @@ export const createPaintRegistry = (round: (n: number) => number): PaintRegistry
   /** 当前编译内已发射的声明；导入内容不能代替本地 provider 的输出 */
   const resourceIdBySpecMap = new Map<string, string>();
   /** 按最终内容身份保存资源，保持首次登记顺序 */
-  const resourceMap = new Map<string, PaintResource>();
+  const resources = createSceneResourceStore<PaintResource>();
 
   const importResource: PaintRegistry['importResource'] = resource => {
-    storeSceneResource(resource, resourceMap);
+    resources.store(resource);
     return { kind: 'resourceRef', id: resource.id };
   };
 
+  // ⚡连续重复声明按稳定 spec 身份命中，独立等值对象仍比较规范内容键
+  let previousSpec: PaintResolution['spec'] | undefined;
+  let previousId: string;
   const register: RegisterPaint = paint => {
     if (paint === undefined || typeof paint === 'string') return paint;
 
     const resolution: PaintResolution = paint;
+    if (resolution.spec === previousSpec) return { kind: 'resourceRef', id: previousId };
     const specKey =
       resolution.spec.kind === 'pattern'
         ? serializePatternSpec(resolution.spec)
         : serializeResourceContent(resolution.spec);
     const existingId = resourceIdBySpecMap.get(specKey);
-    if (existingId !== undefined) return { kind: 'resourceRef', id: existingId };
+    if (existingId !== undefined) {
+      previousSpec = resolution.spec;
+      previousId = existingId;
+      return { kind: 'resourceRef', id: existingId };
+    }
 
     const resource: PaintResource =
       'pattern' in resolution
@@ -192,15 +200,15 @@ export const createPaintRegistry = (round: (n: number) => number): PaintRegistry
     const id = formatResourceId(
       'paint',
       // ⚡复用登记缓存键的规范声明，图元仍走完整内容序列化，不改变字段或摘要语义
-      'tile' in resource
-        ? `{"spec":${specKey},"tile":${serializePatternTile(resource.tile)}}`
-        : serializeResourceContent({ spec: resource.spec }),
+      'tile' in resource ? `{"spec":${specKey},"tile":${serializePatternTile(resource.tile)}}` : `{"spec":${specKey}}`,
     );
     resource.id = id;
     const reference = importResource(resource);
     resourceIdBySpecMap.set(specKey, id);
+    previousSpec = resolution.spec;
+    previousId = id;
     return reference;
   };
 
-  return { register, importResource, getResources: () => [...resourceMap.values()] };
+  return { register, importResource, getResources: resources.getResources };
 };

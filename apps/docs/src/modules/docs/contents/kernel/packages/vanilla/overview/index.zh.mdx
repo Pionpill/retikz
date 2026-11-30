@@ -182,7 +182,7 @@ DOM 挂载入口从 `@retikz/vanilla/dom` 导入。`mountSceneView(container, so
 
 `updateStrategy` 和可选的 `rendererFactory` 在挂载时确定。要更换渲染器、DPR、编译拓扑或更新策略，先释放视图，再重新挂载。
 
-DOM 挂载与 React Layout 共用 `SceneViewOptions`。例如 `{ width: "100%", compile: { padding: 12 }, handlers }` 在两端含义相同。协调器默认完整编译；使用 `reconciler` 显式选择增量会话。初始 handlers 从首帧生效，后续可通过 hydrate 增加独立注册。
+DOM 挂载与 React Layout 共用 `SceneViewOptions`。例如 `{ width: 480, compile: { padding: 12 }, handlers }` 在两端含义相同。协调器默认完整编译；使用 `reconciler` 显式选择增量会话。初始 handlers 从首帧生效，后续可通过 hydrate 增加独立注册。
 
 <SourceLinks
   sources={[

@@ -85,8 +85,9 @@ describe('Layout renderer 规格', () => {
       );
       const canvas = container.querySelector('canvas');
 
-      expect(canvas?.style.width).toBe('240px');
-      expect(canvas?.style.height).toBe('120px');
+      expect(canvas?.style.containIntrinsicSize).toBe('240px 120px');
+      expect(canvas?.style.width).toBe('');
+      expect(canvas?.style.height).toBe('');
       expect(canvas?.width).toBe(480);
       expect(canvas?.height).toBe(240);
 
@@ -99,7 +100,7 @@ describe('Layout renderer 规格', () => {
       );
 
       expect(container.querySelector('canvas')).toBe(canvas);
-      expect(canvas?.style.width).toBe('300px');
+      expect(canvas?.style.containIntrinsicSize).toBe('300px 100px');
       expect(canvas?.width).toBe(600);
     } finally {
       await act(() => root.unmount());

@@ -10,4 +10,3 @@ export type { IRAnimationOrigin, IRAnimationTrack, IRKeyframe } from './animatio
 export * from './scene';
 export * from './composite';
 export * from './drawable';
-export type * from './kernel';

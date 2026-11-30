@@ -102,3 +102,18 @@ export const orderCompileWarnings = (warnings: ReadonlyArray<CompileWarning>): A
 /** 把结构化编译 warning 格式化为统一的可读消息 */
 export const formatCompileWarning = (warning: CompileWarning): string =>
   `[retikz] ${warning.code} at ${formatPropertyPath(warning.path)}: ${warning.message}`;
+
+// 未声明 key 的普通源树无需建立身份集合；输出树在分页时核对同一规则
+export const visitDuplicateSiblingKeys = <T>(
+  children: ReadonlyArray<T>,
+  keyOf: (child: T) => string | undefined,
+  report: (key: string, index: number) => void,
+) => {
+  if (!children.some(child => keyOf(child) !== undefined)) return;
+  const seen = new Set<string>();
+  for (const [index, child] of children.entries()) {
+    const key = keyOf(child) ?? String(index);
+    if (seen.has(key)) report(key, index);
+    seen.add(key);
+  }
+};

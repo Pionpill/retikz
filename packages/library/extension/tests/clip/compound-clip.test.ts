@@ -92,11 +92,9 @@ describe('扩展复合裁剪定义', () => {
     const compiled = compileTestResult(scene, {
       clips: [compoundClipDefinition, circleClipDefinition, ellipseClipDefinition, roundedRectClip()],
     }).scene;
-    const resource = compiled.resources?.clips[0];
+    const resource = compiled.resources.clips[0];
 
     expect(resource).toMatchObject({ kind: 'clip', path: { fillRule: 'evenodd' } });
-
-    if (resource?.kind !== 'clip') throw new Error('Expected canonical clip resource');
 
     expect(resource.path.commands.map(command => command.kind)).toEqual([
       'move',

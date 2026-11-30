@@ -39,19 +39,17 @@ export const lowerStrokeBody = (
   commands: LoweredStrokePathGeometry['commands'],
   metrics: StrokePathGeometry | undefined,
   intervals: Array<StrokeInterruptionInterval>,
-  contact: { shrinkStart: number; shrinkEnd: number; hasEndArrow: boolean },
+  contact: { shrinkStart: number; shrinkEnd: number },
   strokeWidth: number,
   round: StrokePathCompileContext['round'],
 ): LoweredStrokeBody => {
-  const { shrinkStart, shrinkEnd, hasEndArrow } = contact;
+  const { shrinkStart, shrinkEnd } = contact;
   if (metrics === undefined || intervals.length === 0) {
     commands = commands.map(command => roundStrokeCommand(command, round));
     const contacts = shortenEndpointContacts(commands, { shrinkStart, shrinkEnd, strokeWidth, round });
     return { kind: 'continuous', commands, contacts };
   }
-  const fragments = splitStrokePathAtInterruptions(metrics, intervals, round, {
-    separateTerminalDrawable: hasEndArrow,
-  });
+  const fragments = splitStrokePathAtInterruptions(metrics, intervals, round);
   const startFragment = fragments.find(fragment => fragment.hasPathStart);
   const endFragment = fragments.find(fragment => fragment.hasPathEnd);
   let contacts: StrokeEndpointPlacements = {};

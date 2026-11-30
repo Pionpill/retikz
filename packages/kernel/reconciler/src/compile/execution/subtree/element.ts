@@ -2,12 +2,14 @@ import type {
   CompileOccurrenceLocator,
   CompositeInputScope,
   IRChild,
+  IRScope,
   LayoutContribution,
   ScenePrimitive,
   MergedScopeDefaults,
   Transform,
 } from '@retikz/core';
 import {
+  BuiltinCompileWarningCode,
   CompileExpansionKind,
   mergeLayoutBounds,
   createLayoutProbeRecoverableError,
@@ -21,11 +23,17 @@ import {
 import type { CompileOwnerKey } from '../../provenance';
 import type { CompileRuntime } from '../../runtime';
 import { createExecutionInvariantError } from '../../runtime';
-import { createCompileChildPath, enrichLayoutProbeError, orderCompileArtifacts } from '../../shared';
+import {
+  visitDuplicateSiblingKeys,
+  createCompileChildPath,
+  enrichLayoutProbeError,
+  orderCompileArtifacts,
+} from '../../shared';
 import type { CompositeMemoSlot } from '../composite';
 import { compileComposite } from '../composite';
 import { visitCoordinate, visitNode, queuePathChild, flushPendingPathEmissions } from '../leaf';
 import { visitScope } from '../scope';
+import type { ScopeExecutionOptions } from '../scope';
 import { resolveStructuralAlignmentGuides, PATH_PLACEHOLDER } from '../shared';
 import type { InternalScenePrimitive, TreeOutputState } from '../shared';
 import type {
@@ -50,6 +58,9 @@ export class CompileElementExecutor {
 
   /** 当前子树根组件在测量模式下返回的分配贡献 */
   private rootContribution: LayoutContribution | undefined;
+
+  // 仅普通生成 Scope 使用；每个外壳对应本轮自己的输出位置
+  private scopeChildren?: WeakMap<IRScope, NonNullable<ScopeExecutionOptions['compileNested']>>;
 
   constructor(
     private readonly rootChildren: ReadonlyArray<IRChild>,
@@ -99,14 +110,9 @@ export class CompileElementExecutor {
     return frame.state;
   }
 
-  /** 完成绘制输出；根 Scene 无需父布局测量与重放数据 */
-  finishDrawing(state: SubtreeCompileState) {
+  /** 回填延迟路径、校验占位项并按层级排列图元 */
+  finishPrimitives(state: SubtreeCompileState) {
     flushPendingPathEmissions(this.runtime, this.output, state.paths);
-
-    let visualBounds: SubtreeCompilation['visualBounds'];
-    for (const contribution of state.bounds) {
-      visualBounds = mergeLayoutBounds(visualBounds, contribution.boundsPoints, contribution.shadow);
-    }
 
     if (this.output.pendingPathCount !== 0) {
       const detail = __DEV__ ? ` at ${this.collectPlaceholderLocators(state.primitives).join(', ')}` : '';
@@ -116,10 +122,18 @@ export class CompileElementExecutor {
     }
 
     // 延迟路径已回填，输出容器中不再包含占位项
-    const primitives = (state.primitives as Array<ScenePrimitive>).sort(
+    return (state.primitives as Array<ScenePrimitive>).sort(
       (a, b) => (this.output.zIndexMap.get(a) ?? 0) - (this.output.zIndexMap.get(b) ?? 0),
     );
+  }
 
+  /** 完成绘制输出；根 Scene 无需父布局测量与重放数据 */
+  finishDrawing(state: SubtreeCompileState) {
+    const primitives = this.finishPrimitives(state);
+    let visualBounds: SubtreeCompilation['visualBounds'];
+    for (const contribution of state.bounds) {
+      visualBounds = mergeLayoutBounds(visualBounds, contribution.boundsPoints, contribution.shadow);
+    }
     return { primitives, visualBounds, artifacts: orderCompileArtifacts(state.artifacts) };
   }
 
@@ -152,6 +166,16 @@ export class CompileElementExecutor {
     scopeOccurrence?: CompileOccurrenceLocator,
     compositeDepth = this.options.compositeDepth ?? 0,
   ): void {
+    visitDuplicateSiblingKeys(
+      children,
+      child => child.key,
+      (key, index) =>
+        this.runtime.state.workspace.diagnosticCollector.collect({
+          code: BuiltinCompileWarningCode.DuplicateSiblingKey,
+          message: 'duplicate sibling key: ' + key,
+          path: createCompileChildPath(runtime.context.pathPrefix, index),
+        }),
+    );
     for (const [index, child] of children.entries())
       this.compileChild(child, index, runtime, isRoot, scopeOccurrence, compositeDepth);
   }
@@ -257,9 +281,11 @@ export class CompileElementExecutor {
         {
           runtime: this.runtime,
           host: {
+            output: this.output,
             compositeDispatcher: this.output.compositeDispatcher,
             compileSubtree: this.options.compileSubtree,
             acceptContribution: this.acceptContribution.bind(this),
+            registerScopeChildren: (scope, compile) => (this.scopeChildren ??= new WeakMap()).set(scope, compile),
             compilePreparedChild: (...args) => this.compilePreparedChild(...args),
             compileScopeChild: (ir, scopeIndex, scopeFrame, options) =>
               visitScope(
@@ -313,6 +339,7 @@ export class CompileElementExecutor {
           {
             captureScopeTargets: this.options.captureScopeTargets,
             generatedOccurrence: generated ? occurrence : undefined,
+            compileNested: this.scopeChildren?.get(child),
             compositeDepth,
             semanticOwner,
           },

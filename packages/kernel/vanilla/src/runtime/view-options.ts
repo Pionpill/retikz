@@ -11,15 +11,15 @@ export type SceneViewOptions = ProcessOptions & {
    */
   renderer?: RenderMode;
   /**
-   * SVG 或 Canvas CSS 宽度；缺省按内容尺寸计算，单轴数值尺寸按内容比例补齐另一轴，CSS 字符串尺寸由浏览器排版
+   * SVG 或 Canvas 默认显示宽度；缺省按内容尺寸计算，单轴数值尺寸按内容比例补齐另一轴
    * @default computeDisplaySize
    */
-  width?: number | string;
+  width?: number;
   /**
-   * SVG 或 Canvas CSS 高度；缺省按内容尺寸计算，单轴数值尺寸按内容比例补齐另一轴，CSS 字符串尺寸由浏览器排版
+   * SVG 或 Canvas 默认显示高度；缺省按内容尺寸计算，单轴数值尺寸按内容比例补齐另一轴
    * @default computeDisplaySize
    */
-  height?: number | string;
+  height?: number;
   /**
    * SVG 资源 id 前缀；省略时由宿主生成
    */

@@ -4,6 +4,7 @@ import { curve, curveMetrics } from '@retikz/math';
 import type { PathCommand } from '../../../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../../../error';
 import type { IRPosition } from '../../../../schemas';
+import { toPathCurveSegment } from '../../../../shared/geometry';
 import { applyRoundedCorners } from './rounded-corners';
 
 const DISTANCE_EPSILON = 1e-7;
@@ -75,37 +76,7 @@ export const curveSegmentOfOccurrence = ({ command, from, to }: StrokeCommandGeo
     return { kind: 'line', from, to };
   }
 
-  if (command.kind === 'quad') {
-    return { kind: 'quadraticBezier', from, control: command.control, to };
-  }
-
-  if (command.kind === 'cubic') {
-    return { kind: 'cubicBezier', from, control1: command.control1, control2: command.control2, to };
-  }
-
-  if (command.kind === 'arc') {
-    return {
-      kind: 'arc',
-      center: command.center,
-      radius: command.radius,
-      startAngleDeg: command.startAngle,
-      endAngleDeg: command.endAngle,
-      counterClockwise: command.counterClockwise,
-    };
-  }
-
-  if (command.kind === 'ellipseArc') {
-    return {
-      kind: 'ellipseArc',
-      center: command.center,
-      radiusX: command.radiusX,
-      radiusY: command.radiusY,
-      rotationDeg: command.rotation,
-      startAngleDeg: command.startAngle,
-      endAngleDeg: command.endAngle,
-      counterClockwise: command.counterClockwise,
-    };
-  }
+  if (command.kind !== 'move') return toPathCurveSegment(command, from);
 
   throw new RetikzCoreError(RetikzCoreErrorCode.Compile, 'Cannot map a non-drawable Stroke command to a curve.');
 };

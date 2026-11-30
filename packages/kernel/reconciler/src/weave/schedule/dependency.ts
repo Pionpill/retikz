@@ -131,6 +131,10 @@ export const createWeaveDependencyFlow = ({
     }
     if (executions.has(entry)) requireTask({ entry, phase: 'project' });
   };
+  const publishedOutput = (entry: WeaveEntry) => {
+    const execution = executions.get(entry)!;
+    return execution.sharedOutput?.output ?? execution.frame.state;
+  };
   const notifyConsumers = (task: WeaveTaskAddress) => {
     if (task.phase === 'output') {
       const entry = task.entry;
@@ -150,7 +154,7 @@ export const createWeaveDependencyFlow = ({
           return 1;
         return state.children.some(child => previousCount(child) > 0) ? 1 : 0;
       };
-      if (previousCount(entry) !== executions.get(entry)!.frame.state.primitives.length)
+      if (previousCount(entry) !== publishedOutput(entry).primitives.length)
         for (const parent of ancestorsOf(entry)) {
           changedOutputs.add(parent);
           assembled.delete(parent);
@@ -188,10 +192,7 @@ export const createWeaveDependencyFlow = ({
       previousKind = kind;
       previousChanged =
         kind === 'layout'
-          ? !jsonStructuralEquals(
-              previousContribution?.output.geometries,
-              executions.get(producer)!.frame.state.geometries,
-            )
+          ? !jsonStructuralEquals(previousContribution?.output.geometries, publishedOutput(producer).geometries)
           : previousBindings.length !== bindings.length ||
             bindings.some((binding, index) => {
               const previous = previousBindings[index];
@@ -233,7 +234,7 @@ export const createWeaveDependencyFlow = ({
             bounds !== undefined &&
             previous !== undefined &&
             isInteriorContribution(previous, bounds) &&
-            isInteriorContribution(executions.get(producer)!.frame.state.geometries, bounds)
+            isInteriorContribution(publishedOutput(producer).geometries, bounds)
           ) {
             if (assembled.size !== 0) {
               assembled.delete(consumer);
@@ -248,6 +249,7 @@ export const createWeaveDependencyFlow = ({
     if (
       producer.type === 'scope' &&
       task.phase === 'project' &&
+      !executions.get(producer)?.retainedChildren &&
       !compareProperties(
         producer.current?.compile?.value.layout.overall.transforms,
         executions.get(producer)!.scope!.transforms,

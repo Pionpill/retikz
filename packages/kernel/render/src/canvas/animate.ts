@@ -6,9 +6,9 @@
  */
 import type { ScenePrimitive } from '@retikz/core';
 import { AnimationProperty } from '@retikz/core';
+import { commandEndpoint } from '@retikz/core';
 
 import { animationSkipReason, evaluateTrack, isAutoplayTrigger, resolveTransformOrigin } from '../animation';
-import { commandEndpoint } from '../shared';
 import { DEG_TO_RAD } from './path-geometry';
 
 /** 应用动画所需的子集选项 */
