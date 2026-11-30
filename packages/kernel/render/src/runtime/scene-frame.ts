@@ -3,7 +3,18 @@ import type { SceneBinding, SceneCommit, SceneIdentity, SceneOccurrence } from '
 import { SCENE_ROOT_IDENTITY } from '@retikz/reconciler';
 
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
-import type { SceneRuntimeSnapshot } from '../scene';
+
+/** Runtime participant 消费的完整 Scene 与 identity topology */
+export type SceneRuntimeSnapshot = Readonly<{
+  /** snapshot 所属 session revision */
+  revision: number;
+  /** 按只读契约消费的完整 Scene */
+  scene: Scene;
+  /** 不对应 Scene primitive 的 document root identity */
+  root: SceneIdentity;
+  /** 与 Scene primitive occurrences 严格双射的 topology */
+  topology: ReadonlyArray<SceneOccurrence>;
+}>;
 
 /** 一个已布局的出现位置；旧帧与新帧共享未变化的节点 */
 type FrameNode = Readonly<{ binding: SceneBinding; primitive: ScenePrimitive; children: ReadonlyArray<FrameNode> }>;

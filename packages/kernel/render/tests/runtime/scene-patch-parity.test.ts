@@ -6,7 +6,7 @@ import type { CompileOptions, WeaveBatch } from '@retikz/reconciler';
 import { expect, it } from 'vitest';
 import { boolean, literal } from 'zod';
 
-import { builtinRendererFactory, createRenderTarget } from '../../src/runtime';
+import { createBuiltinRenderer, createRenderTarget } from '../../src/runtime';
 
 const makeHost = (mode: ReconcilerMode, options: CompileOptions) => {
   const host = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -14,7 +14,7 @@ const makeHost = (mode: ReconcilerMode, options: CompileOptions) => {
     backend: 'svg',
     host,
     immutableOptions: { backend: 'svg', idPrefix: 'parity' },
-    rendererFactory: builtinRendererFactory,
+    rendererFactory: createBuiltinRenderer,
     configuration: () => ({}),
   });
   const session = new SceneReconciler(options, { mode, target: target.target });

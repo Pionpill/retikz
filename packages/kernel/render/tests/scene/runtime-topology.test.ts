@@ -18,12 +18,11 @@ import {
 } from '@retikz/core';
 import type { AnyCompositeDefinition } from '@retikz/core';
 import { readPropertyPath } from '@retikz/foundation';
-import type { CompileOptions } from '@retikz/reconciler';
+import type { CompileOptions, SceneIdentity } from '@retikz/reconciler';
 import { resolveSceneTopology } from '@retikz/reconciler';
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
-import type { SceneIdentity } from '../../src/scene';
 import { compileTestResult, compileTestSnapshot } from '../helpers/compilation';
 
 type PrimitiveRecords = WeakMap<ScenePrimitive, Readonly<{ identity: SceneIdentity; semanticOwner: SceneIdentity }>>;

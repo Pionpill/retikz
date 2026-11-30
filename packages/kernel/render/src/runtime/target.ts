@@ -4,11 +4,19 @@ import type { ReconcilerCommitTarget } from '@retikz/reconciler';
 
 import type { AnimationControls } from '../animation';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
+import { createBuiltinCanvasRenderer } from './canvas';
 import { prepareRuntimeConfig } from './config';
 import type { InputRenderRuntimeConfig } from './config';
 import { getRendererExecutor, isRenderer, isSvgHost, isCanvasHost } from './renderer';
 import type { Renderer, RendererFactory, RendererRead, InputRendererFactory } from './renderer';
 import { runtimeStructuralEquals } from './shared';
+import { createBuiltinSvgRenderer } from './svg';
+
+/** 根据宿主后端创建对应的内置渲染器 */
+export const createBuiltinRenderer = ((input: InputRendererFactory) =>
+  input.backend === 'svg'
+    ? createBuiltinSvgRenderer(input.host, input.immutableOptions)
+    : createBuiltinCanvasRenderer(input.host, input.immutableOptions)) as RendererFactory;
 
 /** 同一宿主重建编译会话时交接 renderer 的句柄 */
 export type RenderLease = Readonly<{ renderer: Renderer }>;

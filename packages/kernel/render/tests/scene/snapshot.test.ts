@@ -1,8 +1,7 @@
 import type { ScenePrimitive, IRScene } from '@retikz/core';
+import type { SceneIdentity } from '@retikz/reconciler';
 import { resolveSceneTopology, SceneReconciler } from '@retikz/reconciler';
 import { expect, it } from 'vitest';
-
-import type { SceneIdentity } from '../../src/scene';
 
 const identityKey = (identity: SceneIdentity): string => JSON.stringify(identity.path);
 
