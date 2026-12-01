@@ -936,17 +936,16 @@ export type ParsedCssColor = {
 仅包含 `parseStaticCssColor()` 支持的命名颜色，不包含 transparent、函数和十六进制写法
 
 ```ts
-export const staticCssNamedColorHexByName: Readonly<Record<string, `#${string}`>> = Object.freeze(
-  Object.fromEntries(
-    Object.entries(CSS_NAMED_COLOR_HEX).map(([name, colorHex]): [string, `#${string}`] => [
-      name,
-      `#${colorHex.toString(16).padStart(6, '0')}`,
-    ]),
-  ),
-);
+export const staticCssNamedColorHexByName: Readonly<Record<keyof typeof CSS_NAMED_COLOR_HEX, `#${string}`>> = (() => {
+  const colors = Object.create(null) as Record<keyof typeof CSS_NAMED_COLOR_HEX, `#${string}`>;
+  for (const name of Object.keys(CSS_NAMED_COLOR_HEX) as Array<keyof typeof CSS_NAMED_COLOR_HEX>) {
+    colors[name] = `#${CSS_NAMED_COLOR_HEX[name].toString(16).padStart(6, '0')}`;
+  }
+  return Object.freeze(colors);
+})();
 ```
 
-#### <ApiSourceLink label={"compositeOpaqueColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={395}>compositeOpaqueColor</ApiSourceLink>
+#### <ApiSourceLink label={"compositeOpaqueColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={394}>compositeOpaqueColor</ApiSourceLink>
 
 前景自身 alpha 与 weight 相乘，再按 source-over sRGB 得到不含透明度的确定性颜色
 
@@ -978,7 +977,7 @@ export declare const compositeOpaqueColor: (foreground: string, backdrop: string
 
 </DocTabs>
 
-#### <ApiSourceLink label={"parseStaticCssColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={349}>parseStaticCssColor</ApiSourceLink>
+#### <ApiSourceLink label={"parseStaticCssColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={348}>parseStaticCssColor</ApiSourceLink>
 
 支持命名颜色、transparent、十六进制、逗号分隔的 rgb/rgba/hsl/hsla 和空格分隔的 rgb/hsl；不解析 currentColor 或 var 等环境相关表达式
 

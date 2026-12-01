@@ -102,3 +102,8 @@ describe('compositeOpaqueColor', () => {
     expect(error.details).toEqual({ input, value });
   });
 });
+
+it('有限 turn 先按周期折叠，公开清单不返回原型成员', () => {
+  expect(foundation.compositeOpaqueColor('hsl(1e308turn 100% 50%)', 'white', 1)).toBe('#ff0000');
+  expect(Reflect.get(foundation.staticCssNamedColorHexByName, 'constructor')).toBeUndefined();
+});

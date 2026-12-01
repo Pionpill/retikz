@@ -940,17 +940,16 @@ export type ParsedCssColor = {
 Contains only named colors supported by `parseStaticCssColor()`; excludes transparent, functions, and hexadecimal notation.
 
 ```ts
-export const staticCssNamedColorHexByName: Readonly<Record<string, `#${string}`>> = Object.freeze(
-  Object.fromEntries(
-    Object.entries(CSS_NAMED_COLOR_HEX).map(([name, colorHex]): [string, `#${string}`] => [
-      name,
-      `#${colorHex.toString(16).padStart(6, '0')}`,
-    ]),
-  ),
-);
+export const staticCssNamedColorHexByName: Readonly<Record<keyof typeof CSS_NAMED_COLOR_HEX, `#${string}`>> = (() => {
+  const colors = Object.create(null) as Record<keyof typeof CSS_NAMED_COLOR_HEX, `#${string}`>;
+  for (const name of Object.keys(CSS_NAMED_COLOR_HEX) as Array<keyof typeof CSS_NAMED_COLOR_HEX>) {
+    colors[name] = `#${CSS_NAMED_COLOR_HEX[name].toString(16).padStart(6, '0')}`;
+  }
+  return Object.freeze(colors);
+})();
 ```
 
-#### <ApiSourceLink label={"compositeOpaqueColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={395}>compositeOpaqueColor</ApiSourceLink>
+#### <ApiSourceLink label={"compositeOpaqueColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={394}>compositeOpaqueColor</ApiSourceLink>
 
 Multiplies the foreground alpha by weight, then uses source-over sRGB compositing to produce a deterministic opaque color.
 
@@ -982,7 +981,7 @@ export declare const compositeOpaqueColor: (foreground: string, backdrop: string
 
 </DocTabs>
 
-#### <ApiSourceLink label={"parseStaticCssColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={349}>parseStaticCssColor</ApiSourceLink>
+#### <ApiSourceLink label={"parseStaticCssColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={348}>parseStaticCssColor</ApiSourceLink>
 
 Supports named colors, transparent, hexadecimal notation, comma-separated rgb/rgba/hsl/hsla, and space-separated rgb/hsl; does not resolve environment-dependent expressions such as currentColor or var
 

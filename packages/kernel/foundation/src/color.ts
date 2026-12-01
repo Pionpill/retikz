@@ -13,7 +13,7 @@ export type ParsedCssColor = {
 };
 
 /** CSS Color 关键字对应的 24-bit sRGB 值 */
-const CSS_NAMED_COLOR_HEX: Readonly<Record<string, number>> = {
+const CSS_NAMED_COLOR_HEX = {
   aliceblue: 0xf0f8ff,
   antiquewhite: 0xfaebd7,
   aqua: 0x00ffff,
@@ -168,14 +168,13 @@ const CSS_NAMED_COLOR_HEX: Readonly<Record<string, number>> = {
  * 静态 CSS 命名颜色对应的小写十六进制清单
  * @description 仅包含 `parseStaticCssColor()` 支持的命名颜色，不包含 transparent、函数和十六进制写法
  */
-export const staticCssNamedColorHexByName: Readonly<Record<string, `#${string}`>> = Object.freeze(
-  Object.fromEntries(
-    Object.entries(CSS_NAMED_COLOR_HEX).map(([name, colorHex]): [string, `#${string}`] => [
-      name,
-      `#${colorHex.toString(16).padStart(6, '0')}`,
-    ]),
-  ),
-);
+export const staticCssNamedColorHexByName: Readonly<Record<keyof typeof CSS_NAMED_COLOR_HEX, `#${string}`>> = (() => {
+  const colors = Object.create(null) as Record<keyof typeof CSS_NAMED_COLOR_HEX, `#${string}`>;
+  for (const name of Object.keys(CSS_NAMED_COLOR_HEX) as Array<keyof typeof CSS_NAMED_COLOR_HEX>) {
+    colors[name] = `#${CSS_NAMED_COLOR_HEX[name].toString(16).padStart(6, '0')}`;
+  }
+  return Object.freeze(colors);
+})();
 
 const NUMBER_SOURCE = String.raw`[+-]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?`;
 
@@ -251,8 +250,8 @@ const parseHue = (token: string): number | null => {
   if (!Number.isFinite(raw)) return null;
 
   const unit = match.at(2)?.toLowerCase();
-  const degrees =
-    unit === 'turn' ? raw * 360 : unit === 'rad' ? (raw * 180) / Math.PI : unit === 'grad' ? raw * 0.9 : raw;
+  const period = unit === 'turn' ? 1 : unit === 'rad' ? 2 * Math.PI : unit === 'grad' ? 400 : 360;
+  const degrees = ((raw % period) * 360) / period;
 
   return ((degrees % 360) + 360) % 360;
 };
@@ -352,7 +351,7 @@ export const parseStaticCssColor = (input: string): ParsedCssColor | null => {
   if (value === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
   if (value.startsWith('#')) return parseHexColor(value);
   if (Object.prototype.hasOwnProperty.call(CSS_NAMED_COLOR_HEX, value)) {
-    const named = CSS_NAMED_COLOR_HEX[value];
+    const named = CSS_NAMED_COLOR_HEX[value as keyof typeof CSS_NAMED_COLOR_HEX];
     return {
       r: ((named >> 16) & 0xff) / 255,
       g: ((named >> 8) & 0xff) / 255,
