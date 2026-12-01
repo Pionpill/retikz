@@ -42,7 +42,7 @@ const ScoreTable: FC<ScoreTableProps> = props => {
     <DetailTable
       id="score-detail"
       dataRef="scores"
-      data={scoreRows}
+      rows={scoreRows}
       defaultAppearance={defaultAppearance}
       rules={[
         {

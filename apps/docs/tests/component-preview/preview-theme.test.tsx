@@ -214,7 +214,7 @@ describe('ComponentPreview 全局主题', () => {
           <PreviewDetailTable
             id="preview-table"
             dataRef="people"
-            data={[{ name: 'Ada' }]}
+            rows={[{ name: 'Ada' }]}
             columns={[{ id: 'name', field: 'name' }]}
           />
         </PreviewThemeProvider>,

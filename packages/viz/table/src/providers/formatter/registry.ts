@@ -20,7 +20,7 @@ export const resolveCellFormatterRegistry = (
 };
 
 /** 从 registry 读取具名 Cell formatter definition */
-export const cellFormatterDefinitionOf = (
+export const requireCellFormatterDefinition = (
   name: string,
   registry: ReadonlyMap<string, AnyCellFormatterDefinition>,
 ): AnyCellFormatterDefinition => {

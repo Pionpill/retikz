@@ -10,7 +10,7 @@ import { resolveTableTransaction } from './layout';
 import type { TablesLoweringOptions } from './types';
 
 /** 构造 Table 的 layout-aware composite definition，供 Core compile options 注入 */
-export const lowerTables = (
+export const createTableCompositeDefinitions = (
   datasets: ExternalDatasets,
   options: TablesLoweringOptions = {},
 ): Array<

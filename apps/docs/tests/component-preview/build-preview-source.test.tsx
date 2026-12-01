@@ -134,7 +134,7 @@ const StripChartDemo: FC = () => (
 
 const EmbeddedTableDetailDemo: FC = () => (
   <Layout width={160} height={100}>
-    <DetailTable id="scores" dataRef="scores" data={plotRows}>
+    <DetailTable id="scores" dataRef="scores" rows={plotRows}>
       <DetailColumn id="category" field="category" header="Category" />
       <DetailColumn id="value" field="value" header="Value" />
     </DetailTable>

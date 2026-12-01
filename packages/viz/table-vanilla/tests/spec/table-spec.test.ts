@@ -45,15 +45,15 @@ describe('Table Vanilla 简单编写', () => {
   it('保留匿名 Source 并重用嵌入的显式 Source id', () => {
     const spec = manualTable({ rows: [[null]] });
 
-    expect(embedTable(spec, { data: {} })).toEqual({
+    expect(embedTable(spec, { datasets: {} })).toEqual({
       type: 'embed',
       adapter: tableInputEmbedAdapter,
-      props: { table: { kind: 'manual', input: { rows: [[null]] } }, data: {} },
+      props: { table: spec, datasets: {} },
     });
 
     const named = manualTable({ id: 'panel', rows: [[null]] });
 
-    expect(embedTable(named)).toMatchObject({ id: 'panel', props: { table: { input: { id: 'panel' } } } });
+    expect(embedTable(named)).toMatchObject({ id: 'panel', props: { table: named } });
     expect(spec).not.toHaveProperty('id');
   });
 });

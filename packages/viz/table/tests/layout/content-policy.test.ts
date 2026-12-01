@@ -1,26 +1,26 @@
 import { describe, expect, it } from 'vitest';
 
-import { computeTableCellContentPlacement, computeTableCellFitScale } from '../../src/pipeline/layout';
+import { computeTableCellContentPlacement, calculateTableCellFitScale } from '../../src/pipeline/layout';
 
 describe('Table Cell 内容政策', () => {
   it('不保留任何内容作为标识并计算包含、覆盖和拉伸比例', () => {
     const source = { x: -10, y: 5, width: 20, height: 10 };
     const target = { x: 100, y: 50, width: 30, height: 30 };
 
-    expect(computeTableCellFitScale(source, target, 'none')).toEqual({ x: 1, y: 1 });
-    expect(computeTableCellFitScale(source, target, 'contain')).toEqual({ x: 1.5, y: 1.5 });
-    expect(computeTableCellFitScale(source, target, 'cover')).toEqual({ x: 3, y: 3 });
-    expect(computeTableCellFitScale(source, target, 'stretch')).toEqual({ x: 1.5, y: 3 });
+    expect(calculateTableCellFitScale(source, target, 'none')).toEqual({ x: 1, y: 1 });
+    expect(calculateTableCellFitScale(source, target, 'contain')).toEqual({ x: 1.5, y: 1.5 });
+    expect(calculateTableCellFitScale(source, target, 'cover')).toEqual({ x: 3, y: 3 });
+    expect(calculateTableCellFitScale(source, target, 'stretch')).toEqual({ x: 1.5, y: 3 });
   });
 
   it('允许包含和覆盖放大或缩小，同时保持纵横比', () => {
     const source = { x: 0, y: 0, width: 20, height: 10 };
 
-    expect(computeTableCellFitScale(source, { x: 0, y: 0, width: 40, height: 40 }, 'contain')).toEqual({
+    expect(calculateTableCellFitScale(source, { x: 0, y: 0, width: 40, height: 40 }, 'contain')).toEqual({
       x: 2,
       y: 2,
     });
-    expect(computeTableCellFitScale(source, { x: 0, y: 0, width: 5, height: 4 }, 'cover')).toEqual({
+    expect(calculateTableCellFitScale(source, { x: 0, y: 0, width: 5, height: 4 }, 'cover')).toEqual({
       x: 0.4,
       y: 0.4,
     });
@@ -30,16 +30,20 @@ describe('Table Cell 内容政策', () => {
     const verticalSource = { x: 3, y: 4, width: 0, height: 10 };
     const target = { x: 20, y: 30, width: 30, height: 20 };
 
-    expect(computeTableCellFitScale(verticalSource, target, 'contain')).toEqual({ x: 2, y: 2 });
-    expect(computeTableCellFitScale(verticalSource, target, 'cover')).toEqual({ x: 2, y: 2 });
-    expect(computeTableCellFitScale(verticalSource, target, 'stretch')).toEqual({ x: 1, y: 2 });
-    expect(computeTableCellFitScale({ x: 3, y: 4, width: 0, height: 0 }, target, 'contain')).toEqual({ x: 1, y: 1 });
-    expect(computeTableCellFitScale({ x: 3, y: 4, width: 0, height: 0 }, target, 'cover')).toEqual({ x: 1, y: 1 });
+    expect(calculateTableCellFitScale(verticalSource, target, 'contain')).toEqual({ x: 2, y: 2 });
+    expect(calculateTableCellFitScale(verticalSource, target, 'cover')).toEqual({ x: 2, y: 2 });
+    expect(calculateTableCellFitScale(verticalSource, target, 'stretch')).toEqual({ x: 1, y: 2 });
+    expect(calculateTableCellFitScale({ x: 3, y: 4, width: 0, height: 0 }, target, 'contain')).toEqual({ x: 1, y: 1 });
+    expect(calculateTableCellFitScale({ x: 3, y: 4, width: 0, height: 0 }, target, 'cover')).toEqual({ x: 1, y: 1 });
     expect(
-      computeTableCellFitScale({ x: 0, y: 0, width: 20, height: 10 }, { x: 0, y: 0, width: 0, height: 30 }, 'contain'),
+      calculateTableCellFitScale(
+        { x: 0, y: 0, width: 20, height: 10 },
+        { x: 0, y: 0, width: 0, height: 30 },
+        'contain',
+      ),
     ).toEqual({ x: 0, y: 0 });
     expect(
-      computeTableCellFitScale({ x: 0, y: 0, width: 20, height: 10 }, { x: 0, y: 0, width: 0, height: 30 }, 'cover'),
+      calculateTableCellFitScale({ x: 0, y: 0, width: 20, height: 10 }, { x: 0, y: 0, width: 0, height: 30 }, 'cover'),
     ).toEqual({ x: 3, y: 3 });
   });
 
@@ -167,12 +171,12 @@ describe('Table Cell 内容政策', () => {
     [{ x: Number.NaN, y: 0, width: 1, height: 1 }, { x: 0, y: 0, width: 1, height: 1 }, 'cover'],
     [{ x: 0, y: 0, width: 1, height: 1 }, { x: 0, y: 0, width: Infinity, height: 1 }, 'stretch'],
   ] as const)('拒绝 %# 的无效拟合边界', (source, target, fit) => {
-    expect(() => computeTableCellFitScale(source, target, fit)).toThrow(/table: Cell/);
+    expect(() => calculateTableCellFitScale(source, target, fit)).toThrow(/table: Cell/);
   });
 
   it('当有限拟合输入溢出比例或投影边界时失败', () => {
     expect(() =>
-      computeTableCellFitScale(
+      calculateTableCellFitScale(
         { x: 0, y: 0, width: Number.MIN_VALUE, height: 1 },
         { x: 0, y: 0, width: Number.MAX_VALUE, height: 1 },
         'stretch',
