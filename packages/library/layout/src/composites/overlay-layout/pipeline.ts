@@ -15,17 +15,14 @@ import {
   LayoutIntrinsicMode,
 } from '@retikz/core';
 
-import type { CanonicalOverlayLayout, CanonicalOverlayLayoutItem } from '../../resolve/overlay-layout';
+import type { CanonicalOverlayLayout } from '../../resolve/overlay-layout';
 import { resolveOverlayLayout } from '../../resolve/overlay-layout';
-import type { KeyedLayoutItem, LayoutInsets, LayoutRect } from '../internal';
+import type { LayoutInsets, LayoutRect } from '../internal';
 import {
   alignResolvedLayoutSlot,
   compensatedLayoutSum,
   contentRectOf,
   createEffectiveLayoutItems,
-  createLayoutArtifactAlignmentGuide,
-  createLayoutArtifactContainer,
-  createLayoutArtifactItem,
   layoutClipOf,
   resolveLayoutAxisSize,
   resolveKnownLayoutContribution,
@@ -34,39 +31,17 @@ import {
   measureLayoutAxis,
 } from '../internal';
 import { LayoutAlignment, LayoutAxisSizeKind, LayoutOverflow } from '../shared';
+import { createOverlayLayoutArtifact } from './artifact';
 import { LayoutSizeParticipation, OverlayPlacementKind } from './constants';
+import type { IntrinsicMode, MeasuredOverlayItem, OverlayProfileResults, PlacedOverlayItem } from './layout-state';
 import {
   overlayStructuralGuideOffset,
   placeOverlayItem,
-  resolveOverlayProfile,
+  resolveOverlayHeight,
   resolveOverlayWidth,
   sortOverlayPaintOrder,
 } from './solve';
-import type { OverlayLayoutArtifact } from './types';
-import type { IROverlayLayout } from './types';
-
-type IntrinsicMode = 'minimum' | 'natural';
-
-type MeasuredOverlayItem = Readonly<{
-  authored: KeyedLayoutItem<CanonicalOverlayLayoutItem>;
-  sourceIndex: number;
-  margin: LayoutInsets;
-}>;
-
-type OverlayProfileResults = Readonly<{
-  xResult: Readonly<{ slotSize: Readonly<{ width: number }> }>;
-  yResult: LayoutChildResult | Readonly<{ slotSize: Readonly<{ height: number }> }>;
-}>;
-
-type PlacedOverlayItem = Readonly<{
-  authored: KeyedLayoutItem<CanonicalOverlayLayoutItem>;
-  sourceIndex: number;
-  margin: LayoutInsets;
-  slotBounds: LayoutRect;
-  alignment: CanonicalOverlayLayout['alignItems'];
-  result: LayoutChildResult;
-  translation: Readonly<{ x: number; y: number }>;
-}>;
+import type { OverlayLayoutArtifact, IROverlayLayout } from './types';
 
 /** 创建 intrinsic 单轴 proposal */
 const intrinsicProposal = (mode: IntrinsicMode): LayoutAxisProposal => ({
@@ -203,23 +178,7 @@ const probeOverlayProfile = (
 const containerContribution = (content: number, start: number, end: number): number =>
   compensatedLayoutSum([start, content, end]);
 
-/** 读取已 placement item 的真实 guide 或 allocation edge */
-const placedGuideCoordinate = (
-  placed: PlacedOverlayItem,
-  name: 'first-baseline' | 'last-baseline',
-): Readonly<{ coordinate: number; real: boolean }> => {
-  const guide = placed.result.alignmentGuides?.find(
-    value => value.dimension === LayoutAlignmentGuideDimension.Y && value.name === name,
-  );
-  if (guide !== undefined) return { coordinate: guide.position + placed.translation.y, real: true };
-
-  const edge =
-    name === BuiltinLayoutAlignmentGuideName.FirstBaseline
-      ? placed.result.allocationBounds.y
-      : placed.result.allocationBounds.y + placed.result.allocationBounds.height;
-
-  return { coordinate: edge + placed.translation.y, real: false };
-};
+import { placedGuideCoordinate } from '../internal/placed-guide';
 
 /** 选择 Overlay 对父级暴露的稳定 baseline guide */
 const outgoingOverlayGuide = (
@@ -258,7 +217,7 @@ export function compileOverlayLayout(
   const finiteXLimit = finiteContentLimitOf(node, 'x', context.proposal.x, padding);
   const finiteYLimit = finiteContentLimitOf(node, 'y', context.proposal.y, padding);
   const measured: ReadonlyArray<MeasuredOverlayItem> = createEffectiveLayoutItems(node.children).map(
-    (authored, sourceIndex) => Object.freeze({ authored, sourceIndex, margin: authored.margin }),
+    (authored, sourceIndex) => ({ authored, sourceIndex, margin: authored.margin }),
   );
 
   const profileInputs = (item: MeasuredOverlayItem) => ({
@@ -269,14 +228,6 @@ export function compileOverlayLayout(
     alignment: item.authored.alignSelf ?? node.alignItems,
     sizeParticipation: item.authored.sizeParticipation,
   });
-  const profiles = new Map<IntrinsicMode, ReadonlyArray<OverlayProfileResults>>();
-  const resultsOf = (mode: IntrinsicMode) => {
-    const cached = profiles.get(mode);
-    if (cached !== undefined) return cached;
-    const results = measured.map(item => probeOverlayProfile(context, node, item, mode, finiteXLimit, finiteYLimit));
-    profiles.set(mode, results);
-    return results;
-  };
   const widthOf = (mode: IntrinsicMode) =>
     resolveOverlayWidth(
       measured.map(item => ({
@@ -284,10 +235,13 @@ export function compileOverlayLayout(
         xResult: probeOverlayWidth(context, node, item, mode, finiteYLimit),
       })),
     );
-  const profileOf = (mode: IntrinsicMode) => {
-    const results = resultsOf(mode);
-    return resolveOverlayProfile(measured.map((item, index) => ({ ...profileInputs(item), ...results[index] })));
-  };
+  const profileOf = (mode: IntrinsicMode) =>
+    resolveOverlayHeight(
+      measured.map(item => ({
+        ...profileInputs(item),
+        yResult: probeOverlayProfile(context, node, item, mode, finiteXLimit, finiteYLimit).yResult,
+      })),
+    );
   const width =
     resolveKnownLayoutAxisSize({ axis: 'x', policy: node.size.x, proposal: context.proposal.x }) ??
     resolveLayoutAxisSize({
@@ -305,8 +259,8 @@ export function compileOverlayLayout(
       axis: 'y',
       policy: node.size.y,
       proposal: context.proposal.y,
-      minimumContribution: containerContribution(profileOf('minimum').contentSize.height, padding.top, padding.bottom),
-      naturalContribution: containerContribution(profileOf('natural').contentSize.height, padding.top, padding.bottom),
+      minimumContribution: containerContribution(profileOf('minimum').height, padding.top, padding.bottom),
+      naturalContribution: containerContribution(profileOf('natural').height, padding.top, padding.bottom),
     }).allocationSize;
   if (context.evaluation.kind === 'contribution') return createLayoutContributionResult(context, width, height);
 
@@ -469,55 +423,10 @@ export function compileOverlayLayout(
     ]);
   }
 
-  const items = placedBySource.map(placed => {
-    const usesBaseline =
-      placed.authored.placement.kind === OverlayPlacementKind.Aligned &&
-      (placed.alignment === LayoutAlignment.FirstBaseline || placed.alignment === LayoutAlignment.LastBaseline);
-    return Object.freeze({
-      ...createLayoutArtifactItem({
-        key: placed.authored.key,
-        sourceIndex: placed.sourceIndex,
-        margin: placed.margin,
-        slotBounds: placed.slotBounds,
-        result: placed.result,
-        translation: placed.translation,
-        containerAllocation: allocation,
-        overflow: node.overflow,
-        ...(usesBaseline
-          ? {
-              alignmentGuide: createLayoutArtifactAlignmentGuide(placed.result, placed.translation, placed.alignment),
-            }
-          : {}),
-      }),
-      placement: placed.authored.placement.kind,
-      sizeParticipation: placed.authored.sizeParticipation,
-      zIndex: placed.authored.zIndex,
-      ...(placed.authored.placement.kind === OverlayPlacementKind.Positioned
-        ? {
-            position: Object.freeze({
-              target: Object.freeze({
-                x: content.x + placed.authored.placement.at.x + placed.authored.offset.x,
-                y: content.y + placed.authored.placement.at.y + placed.authored.offset.y,
-              }),
-              slotAnchor: Object.freeze({
-                x: placed.slotBounds.x + placed.authored.placement.anchor.x * placed.slotBounds.width,
-                y: placed.slotBounds.y + placed.authored.placement.anchor.y * placed.slotBounds.height,
-              }),
-            }),
-          }
-        : {}),
-    });
-  });
-
   return {
     children: [scope],
     allocationBounds: allocation,
     ...(alignmentGuides === undefined ? {} : { alignmentGuides }),
-    artifact: Object.freeze({
-      kind: 'overlay',
-      container: createLayoutArtifactContainer(allocation, content, items),
-      items,
-      paintOrder: paintOrder.map(sourceIndex => placedBySource[sourceIndex].authored.key),
-    }),
+    artifact: createOverlayLayoutArtifact({ placedBySource, allocation, content, node, paintOrder }),
   };
 }

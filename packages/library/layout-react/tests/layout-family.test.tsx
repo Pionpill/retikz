@@ -162,14 +162,14 @@ describe('Layout React 布局系列', () => {
           <Node position={[0, 0]} />
         </FlexLayout>,
       ),
-    ).toThrow(/expects FlexLayoutItem/i);
+    ).toThrow(/expects RetikzLayoutFlexLayoutItem/i);
     expect(() =>
       normalizeReactInput(
         <FlexLayout>
           <GridLayoutItem itemKey="wrong" ir={{ type: 'node', position: [0, 0] }} />
         </FlexLayout>,
       ),
-    ).toThrow(/expects FlexLayoutItem/i);
+    ).toThrow(/expects RetikzLayoutFlexLayoutItem/i);
     expect(() =>
       normalizeReactInput(
         <FlexLayout>
@@ -210,14 +210,14 @@ describe('Layout React 布局系列', () => {
           <OverlayLayoutItem ir={{ type: 'node', position: [0, 0] }} />
         </GridLayout>,
       ),
-    ).toThrow(/expects GridLayoutItem/i);
+    ).toThrow(/expects RetikzLayoutGridLayoutItem/i);
     expect(() =>
       normalizeReactInput(
         <OverlayLayout>
           <FlexLayoutItem ir={{ type: 'node', position: [0, 0] }} />
         </OverlayLayout>,
       ),
-    ).toThrow(/expects OverlayLayoutItem/i);
+    ).toThrow(/expects RetikzLayoutOverlayLayoutItem/i);
   });
 
   it('通过 Vanilla 转发外部 Tier 2 子输入', () => {

@@ -16,32 +16,28 @@ import {
 } from '@retikz/core';
 
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../../errors';
-import type { CanonicalGridLayout, CanonicalGridLayoutItem } from '../../resolve/grid-layout';
+import type { CanonicalGridLayout } from '../../resolve/grid-layout';
 import { resolveGridLayout } from '../../resolve/grid-layout';
-import type { KeyedLayoutItem, LayoutInsets, LayoutRect } from '../internal';
+import type { LayoutInsets, LayoutRect } from '../internal';
 import {
   alignAllocationInSlot,
   alignResolvedLayoutSlot,
-  appendLayoutSpacing,
-  appendLayoutSpacingInterval,
   compensatedLayoutSum,
   contentRectOf,
   createEffectiveLayoutItems,
-  createLayoutArtifactAlignmentGuide,
-  createLayoutArtifactContainer,
-  createLayoutArtifactItem,
   createLayoutContributionResult,
   layoutClipOf,
   layoutEpsilon,
   measureLayoutAxis,
   resolveKnownLayoutContribution,
   resolveLayoutAxisSize,
-  sortLayoutSpacing,
 } from '../internal';
-import type { LayoutSpacingArtifact } from '../shared';
-import { LayoutAlignment, LayoutAxisSizeKind, LayoutOverflow, LayoutSpacingKind } from '../shared';
-import { LayoutTrackSourceKind } from './constants';
-import { resolveGridPlacements } from './placement';
+import type { GridTrackConstraint } from '../internal/grid-tracks';
+import { solveGridTracks } from '../internal/grid-tracks';
+import { LayoutAlignment, LayoutAxisSizeKind, LayoutOverflow } from '../shared';
+import { createGridLayoutArtifact } from './artifact';
+import type { MeasuredGridItem, PlacedGridItem } from './layout-state';
+import { solveGridPlacements } from './placement';
 import {
   gridItemSlot,
   gridSpanRange,
@@ -50,41 +46,7 @@ import {
   positionGridTracks,
   resolveGridRowMetrics,
 } from './solve';
-import type { GridTrackConstraint } from './tracks';
-import { solveGridTracks } from './tracks';
-import type { GridLayoutArtifact, IRGridLayout, IRGridTrack } from './types';
-
-type MeasuredGridItem = Readonly<{
-  authored: KeyedLayoutItem<CanonicalGridLayoutItem>;
-  sourceIndex: number;
-  margin: LayoutInsets;
-  columnStart: number;
-  columnSpan: number;
-  rowStart: number;
-  rowSpan: number;
-}>;
-
-type PlacedGridItem = Readonly<{
-  sourceIndex: number;
-  columnStart: number;
-  columnSpan: number;
-  rowStart: number;
-  rowSpan: number;
-  margin: LayoutInsets;
-  slotBounds: LayoutRect;
-  alignment: CanonicalGridLayout['alignItems'];
-  result: LayoutChildResult;
-  translation: Readonly<{ x: number; y: number }>;
-}>;
-
-/** 把 Grid track 定义归一为公开 artifact 的稳定来源类别 */
-const trackSourceKindOf = (track: IRGridTrack): LayoutTrackSourceKind => {
-  if (track.kind === 'fixed') return LayoutTrackSourceKind.Fixed;
-  if (track.kind === 'fraction') return LayoutTrackSourceKind.Fraction;
-  if (track.kind === 'minmax') return LayoutTrackSourceKind.Minmax;
-
-  return track.mode === 'minimum' ? LayoutTrackSourceKind.ContentMinimum : LayoutTrackSourceKind.ContentNatural;
-};
+import type { GridLayoutArtifact, IRGridLayout } from './types';
 
 /** 创建 intrinsic 单轴 proposal */
 const intrinsicProposal = (mode: 'minimum' | 'natural'): LayoutAxisProposal => ({
@@ -170,23 +132,7 @@ const axisContribution = (
 const itemAxisProposal = (alignment: string, size: number): LayoutAxisProposal =>
   alignment === LayoutAlignment.Stretch ? exactProposal(size) : boundedProposal(size);
 
-/** 读取 placement 后的真实 guide 或 allocation edge */
-const placedGuideCoordinate = (
-  placed: PlacedGridItem,
-  name: 'first-baseline' | 'last-baseline',
-): Readonly<{ coordinate: number; real: boolean }> => {
-  const guide = placed.result.alignmentGuides?.find(
-    value => value.dimension === LayoutAlignmentGuideDimension.Y && value.name === name,
-  );
-  if (guide !== undefined) return { coordinate: guide.position + placed.translation.y, real: true };
-
-  const edge =
-    name === BuiltinLayoutAlignmentGuideName.FirstBaseline
-      ? placed.result.allocationBounds.y
-      : placed.result.allocationBounds.y + placed.result.allocationBounds.height;
-
-  return { coordinate: edge + placed.translation.y, real: false };
-};
+import { placedGuideCoordinate } from '../internal/placed-guide';
 
 /** 为物理 row 选择 participant、真实 guide 或稳定 edge fallback */
 const outgoingRowGuide = (name: 'first-baseline' | 'last-baseline', items: ReadonlyArray<PlacedGridItem>): number => {
@@ -240,7 +186,7 @@ export function compileGridLayout(
   if (knownContribution !== undefined) return knownContribution;
   const padding = node.padding;
   const authoredItems = createEffectiveLayoutItems(node.children);
-  const placements = resolveGridPlacements(
+  const placements = solveGridPlacements(
     authoredItems.map((item, sourceIndex) => ({
       key: item.key,
       sourceIndex,
@@ -259,7 +205,7 @@ export function compileGridLayout(
   const rows = materializeGridTracks(node.rows, node.implicitRow, placements.rowCount);
   const measured: ReadonlyArray<MeasuredGridItem> = authoredItems.map((authored, sourceIndex) => {
     const placement = placements.items[sourceIndex];
-    return Object.freeze({
+    return {
       authored,
       sourceIndex,
       margin: authored.margin,
@@ -267,12 +213,14 @@ export function compileGridLayout(
       columnSpan: placement.columnSpan,
       rowStart: placement.rowStart,
       rowSpan: placement.rowSpan,
-    });
+    };
   });
 
   const finiteYLimit = finiteYLimitOf(node, context.proposal.y, padding);
   const xCrossProposal = finiteYLimit === undefined ? intrinsicProposal('natural') : boundedProposal(finiteYLimit);
-  const columnItems = columns.every(track => track.kind === 'fixed') ? [] : measured;
+  const columnItems = measured.filter(item =>
+    columns.slice(item.columnStart, item.columnStart + item.columnSpan).some(track => track.kind !== 'fixed'),
+  );
   const xMinimum = columnItems.map(item =>
     measureLayoutAxis(context, item.sourceIndex, { x: intrinsicProposal('minimum'), y: xCrossProposal }, 'x'),
   );
@@ -315,7 +263,9 @@ export function compileGridLayout(
     solvedColumns.between,
   );
 
-  const rowItems = rows.every(track => track.kind === 'fixed') ? [] : measured;
+  const rowItems = measured.filter(item =>
+    rows.slice(item.rowStart, item.rowStart + item.rowSpan).some(track => track.kind !== 'fixed'),
+  );
   const rowProposal = (item: MeasuredGridItem, mode: 'minimum' | 'natural'): LayoutProposal => {
     const column = gridSpanRange(positionedColumns, item.columnStart, item.columnSpan);
     const innerWidth = Math.max(0, column.size - item.margin.left - item.margin.right);
@@ -336,15 +286,16 @@ export function compileGridLayout(
     minimum: trackTargetOf(yMinimum[index], 'y', item.margin, node.rowGap * (item.rowSpan - 1)),
     natural: trackTargetOf(yNatural[index], 'y', item.margin, node.rowGap * (item.rowSpan - 1)),
   }));
-  for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
-    const participants = rowItems.filter(
-      item =>
-        item.rowStart === rowIndex &&
-        item.rowSpan === 1 &&
-        [LayoutAlignment.FirstBaseline, LayoutAlignment.LastBaseline].some(
-          alignment => alignment === (item.authored.alignSelf ?? node.alignItems),
-        ),
-    );
+  const singleRowItems = rows.map((): Array<MeasuredGridItem> => []);
+  for (const item of measured) {
+    if (item.rowSpan === 1) singleRowItems[item.rowStart].push(item);
+  }
+  for (const [rowIndex, row] of rows.entries()) {
+    if (row.kind === 'fixed') continue;
+    const participants = singleRowItems[rowIndex].filter(item => {
+      const align = item.authored.alignSelf ?? node.alignItems;
+      return align === LayoutAlignment.FirstBaseline || align === LayoutAlignment.LastBaseline;
+    });
     if (participants.length === 0) continue;
     const metrics = (mode: 'minimum' | 'natural') =>
       resolveGridRowMetrics(
@@ -395,7 +346,7 @@ export function compileGridLayout(
     });
   });
   const finalRowMetrics = rows.map((_, rowIndex) => {
-    const singleRow = measured.filter(item => item.rowStart === rowIndex && item.rowSpan === 1);
+    const singleRow = singleRowItems[rowIndex];
     return resolveGridRowMetrics(
       singleRow.map(item => ({
         sourceIndex: item.sourceIndex,
@@ -484,10 +435,7 @@ export function compileGridLayout(
     .map((row, rowIndex) => ({
       row,
       rowIndex,
-      items: placedBySource.filter(
-        (placed): placed is PlacedGridItem =>
-          placed !== undefined && placed.rowStart === rowIndex && placed.rowSpan === 1,
-      ),
+      items: singleRowItems[rowIndex].map(item => placedBySource[item.sourceIndex]!),
     }))
     .filter(value => value.items.length > 0)
     .sort((first, second) => first.row.start - second.row.start || first.rowIndex - second.rowIndex);
@@ -507,113 +455,20 @@ export function compileGridLayout(
     ]);
   }
 
-  const items = placedBySource.map((placed, sourceIndex) => {
-    if (placed === undefined) {
-      throw new RetikzLayoutError({
-        code: RetikzLayoutErrorCode.PipelineInvariant,
-        message: 'GridLayout failed to artifact an authored item',
-        details: { layout: 'grid', phase: 'artifact' },
-      });
-    }
-
-    const authored = measured[sourceIndex].authored;
-    const usesBaseline =
-      placed.rowSpan === 1 &&
-      (placed.alignment === LayoutAlignment.FirstBaseline || placed.alignment === LayoutAlignment.LastBaseline);
-
-    return Object.freeze({
-      ...createLayoutArtifactItem({
-        key: authored.key,
-        sourceIndex,
-        margin: placed.margin,
-        slotBounds: placed.slotBounds,
-        result: placed.result,
-        translation: placed.translation,
-        containerAllocation: allocation,
-        overflow: node.overflow,
-        ...(usesBaseline
-          ? {
-              alignmentGuide: createLayoutArtifactAlignmentGuide(placed.result, placed.translation, placed.alignment),
-            }
-          : {}),
-      }),
-      column: placed.columnStart,
-      row: placed.rowStart,
-      columnSpan: placed.columnSpan,
-      rowSpan: placed.rowSpan,
-    });
-  });
-
-  const trackArtifacts = (tracks: typeof columns, positioned: typeof positionedColumns, explicitCount: number) =>
-    positioned.map((track, index) =>
-      Object.freeze({
-        index,
-        start: track.start,
-        size: track.size,
-        sourceKind: trackSourceKindOf(tracks[index]),
-        implicit: index >= explicitCount,
-      }),
-    );
-
-  const spacing: Array<LayoutSpacingArtifact> = [];
-
-  const collectTrackSpacing = (
-    axis: LayoutSpacingArtifact['axis'],
-    positioned: typeof positionedColumns,
-    gap: number,
-  ) => {
-    if (positioned.length === 0) return;
-
-    const mainStart = axis === LayoutAlignmentGuideDimension.X ? content.x : content.y;
-    const mainSize = axis === LayoutAlignmentGuideDimension.X ? content.width : content.height;
-    const crossStart = axis === LayoutAlignmentGuideDimension.X ? content.y : content.x;
-    const crossSize = axis === LayoutAlignmentGuideDimension.X ? content.height : content.width;
-    appendLayoutSpacing(spacing, {
-      kind: LayoutSpacingKind.Distributed,
-      axis,
-      mainStart,
-      mainSize: positioned[0].start - mainStart,
-      crossStart,
-      crossSize,
-    });
-
-    for (let index = 1; index < positioned.length; index += 1) {
-      const previous = positioned[index - 1];
-      appendLayoutSpacingInterval(spacing, {
-        axis,
-        start: previous.start + previous.size,
-        end: positioned[index].start,
-        gap,
-        crossStart,
-        crossSize,
-      });
-    }
-
-    const last = positioned.at(-1)!;
-    appendLayoutSpacing(spacing, {
-      kind: LayoutSpacingKind.Distributed,
-      axis,
-      mainStart: last.start + last.size,
-      mainSize: mainStart + mainSize - last.start - last.size,
-      crossStart,
-      crossSize,
-    });
-  };
-
-  collectTrackSpacing(LayoutAlignmentGuideDimension.X, positionedColumns, node.columnGap);
-  collectTrackSpacing(LayoutAlignmentGuideDimension.Y, positionedRows, node.rowGap);
-
   return {
     children: [scope],
     allocationBounds: allocation,
     ...(alignmentGuides === undefined ? {} : { alignmentGuides }),
-    artifact: Object.freeze({
-      kind: 'grid',
-      container: createLayoutArtifactContainer(allocation, content, items),
-      items,
-      columns: trackArtifacts(columns, positionedColumns, node.columns.length),
-      rows: trackArtifacts(rows, positionedRows, node.rows.length),
-      spacing: sortLayoutSpacing(spacing),
+    artifact: createGridLayoutArtifact({
+      placedBySource,
+      allocation,
+      content,
+      node,
+      measured,
+      columns,
+      rows,
+      positionedRows,
+      positionedColumns,
     }),
   };
 }

@@ -5,6 +5,7 @@ import { flexLayoutInputEmbedAdapter } from '@retikz/layout-vanilla';
 import type { ReactInputEmbedContext } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 
+import { LayoutDisplayName } from '../display-name';
 import type { LayoutEmbeddableComponent } from '../shared';
 import { createInputLayoutItems } from '../shared';
 
@@ -25,7 +26,7 @@ const createFlexLayoutInput = (props: Readonly<Record<string, unknown>>, context
   void _authoring;
   const collected = createInputLayoutItems(children, LayoutItemKind.Flex, context);
 
-  return { ...input, children: collected.items } satisfies InputFlexLayout;
+  return { ...input, children: collected } satisfies InputFlexLayout;
 };
 
 const FlexLayoutComponent: FC<FlexLayoutProps> = () => null;
@@ -33,7 +34,7 @@ const FlexLayoutComponent: FC<FlexLayoutProps> = () => null;
 /** Layout Flex 布局的 React 声明组件 */
 export const FlexLayout = FlexLayoutComponent as LayoutEmbeddableComponent<FlexLayoutProps>;
 
-FlexLayout.displayName = 'FlexLayout';
+FlexLayout.displayName = LayoutDisplayName.FlexLayout;
 FlexLayout.isTier2Embeddable = true;
 FlexLayout.inputEmbedAdapter = flexLayoutInputEmbedAdapter;
 FlexLayout.createInputEmbedProps = createFlexLayoutInput;
