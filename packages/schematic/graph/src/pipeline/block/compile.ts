@@ -15,7 +15,7 @@ const blockAxisProposal = (
   if (proposal.kind === 'exact') return proposal;
   if (width !== undefined) {
     if (proposal.kind === 'range') {
-      const value = Math.min(Math.max(width, proposal.min), proposal.max ?? width);
+      const value = Math.min(Math.max(width, proposal.min), proposal.max ?? Infinity);
       return { kind: 'exact', value };
     }
 
@@ -24,7 +24,7 @@ const blockAxisProposal = (
 
   if (minWidth === undefined) return proposal;
   if (proposal.kind === 'range') {
-    const min = Math.min(Math.max(minWidth, proposal.min), proposal.max ?? minWidth);
+    const min = Math.min(Math.max(minWidth, proposal.min), proposal.max ?? Infinity);
     return { kind: 'range', min, ...(proposal.max === undefined ? {} : { max: proposal.max }) };
   }
 
@@ -42,13 +42,20 @@ export const createCompileBlock =
   (source: IRBlock, context: CompositeCompileContext): CompositeCompileResult => {
     const block = resolveBlock(source, options, context.theme);
     const proposal = blockProposal(block, context.proposal);
-    const measuredSurface = requiredLayoutProbe(context, lowerBlockSurface(block), proposal);
+    const child = context.transferChild(
+      lowerBlockSurface(block),
+      (source.children ?? []).map((_, index) => ({
+        from: ['children', index],
+        to: ['child', 'children', index, 'child'],
+      })),
+    );
+    const measuredSurface = requiredLayoutProbe(context, child, proposal);
 
     // range 先保留内容自然增长，再把已选定的最终宽度作为 exact cross 传播到嵌套 stretch 布局
     const surface =
       proposal.x.kind === 'exact'
         ? measuredSurface
-        : requiredLayoutProbe(context, lowerBlockSurface(block), {
+        : requiredLayoutProbe(context, child, {
             ...proposal,
             x: { kind: 'exact', value: measuredSurface.slotSize.width },
           });

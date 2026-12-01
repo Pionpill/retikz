@@ -1,12 +1,16 @@
-import type { CompileWarning, IRNode, LayoutProposal } from '@retikz/core';
+import type { IRScene, CompileWarning, IRNode, LayoutProposal } from '@retikz/core';
 import {
   BuiltinCompileWarningCode,
+  CompositeBaseSchema,
+  createCompositeInputBindings,
+  defineComposite,
   defineTheme,
   LayoutAxisProposalKind,
   resolveCoreProviderDependencies,
 } from '@retikz/core';
 import type { FlexLayoutCompileArtifact } from '@retikz/layout';
 import { describe, expect, it } from 'vitest';
+import { literal } from 'zod';
 
 import * as Graph from '../../src';
 import { compileTestResult } from '../helpers/compilation';
@@ -592,7 +596,7 @@ describe('Block 系列布局感知下沉', () => {
   it('在发布 Block id 时，将回放的子 id 保留在 Block 本地命名空间内', () => {
     const warnings: Array<CompileWarning> = [];
     const definitions = resolveCoreProviderDependencies({
-      contributions: [{ roots: [Graph.GraphProviderKey], providers: Graph.createGraphProviders() }],
+      contributions: [{ roots: [Graph.graphProviderKey], providers: Graph.createGraphProviders() }],
     });
     const output = compileTestResult(
       {
@@ -668,4 +672,84 @@ describe('Block 系列布局感知下沉', () => {
     expect(rectangles.filter(rectangle => rectangle.fill === '#ef4444')).toHaveLength(3);
     expect(rectangles).toEqual(expect.arrayContaining([expect.objectContaining({ fill: '#2563eb' })]));
   });
+});
+
+it('Graph 生成多层布局包装后各作者槽位仍持有各自的实例输入', () => {
+  const leaf = defineComposite({
+    namespace: 'fixture',
+    type: 'prepared',
+    schema: CompositeBaseSchema.extend({ namespace: literal('fixture'), type: literal('prepared') }),
+    compile: (_node, ctx) => ({ children: [{ type: 'node', text: String(ctx.runtimeInput) }] }),
+  });
+  const child = { namespace: 'fixture', type: 'prepared' };
+  const definitions = resolveCoreProviderDependencies({
+    contributions: [{ roots: [Graph.graphProviderKey], providers: Graph.createGraphProviders() }],
+  });
+  const source: IRScene = {
+    type: 'scene',
+    version: 1,
+    children: [
+      Graph.createGraph({
+        children: [
+          Graph.createGroup({
+            children: [
+              Graph.createBlock({
+                children: [
+                  Graph.createBlockHeader({ title: { text: 'H' }, trail: child }),
+                  Graph.createBlockSection({
+                    title: 'section',
+                    children: [Graph.createBlockRow({ children: [child] })],
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+    ],
+  };
+  const prefix = ['children', 0, 'children', 0, 'children', 0, 'children'];
+  const result = compileTestResult(source, {
+    ...definitions,
+    composites: [...(definitions.composites ?? []), leaf],
+    compositeInputs: createCompositeInputBindings(source, [
+      { path: [...prefix, 0, 'trail'], input: 'prepared-left' },
+      { path: [...prefix, 1, 'children', 0, 'children', 0], input: 'prepared-right' },
+    ]),
+  });
+  const text = textValues(primitivesOf(result.scene.primitives));
+  expect(text).toContain('prepared-left');
+  expect(text).toContain('prepared-right');
+});
+
+it.each([{ width: 64 }, { minWidth: 64 }])('无上界范围仍尊重父级最小宽度：%j', size => {
+  const { result } = compileInHarness(
+    Graph.createBlock({ ...size, children: [textNode('X')] }),
+    { x: { kind: 'range', min: 180 }, y: naturalProposal.y },
+    Graph.createGraphDefinitions(),
+  );
+  expect(result.allocationBounds.width).toBeGreaterThanOrEqual(180);
+});
+
+it('Header、Section 与 Row 的文字对齐到达最终文字图元', () => {
+  const source = Graph.createBlock({
+    children: [
+      Graph.createBlockHeader({ title: { text: 'header', align: 'end' } }),
+      Graph.createBlockSection({
+        title: { text: 'section', align: 'start' },
+        children: [Graph.createBlockRow({ content: { text: 'row', align: 'end' } })],
+      }),
+    ],
+  });
+  const { output } = compileInHarness(source, naturalProposal, Graph.createGraphDefinitions());
+  const aligned = primitivesOf(output.scene.primitives).flatMap(p =>
+    p.type === 'text' ? p.lines.map(line => [line.text, p.align]) : [],
+  );
+  expect(aligned).toEqual(
+    expect.arrayContaining([
+      ['header', 'end'],
+      ['section', 'start'],
+      ['row', 'end'],
+    ]),
+  );
 });

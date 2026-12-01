@@ -360,7 +360,7 @@ export const apiReferenceBranchLabels: Readonly<
       label: { zh: '椭圆环扇区', en: 'Elliptical annular sector' },
     },
   ],
-  '@retikz/graph-vanilla#RelationInputEmbedProps': [
+  '@retikz/graph-vanilla#RelationOptions': [
     { value: 'route', field: 'way', type: 'never', label: { zh: '路径步骤', en: 'Route steps' } },
     { value: 'way', field: 'way', required: true, label: { zh: 'Way 路径', en: 'Way path' } },
   ],
@@ -395,7 +395,7 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'text', field: 'content', required: true, label: { zh: '文本内容', en: 'Text content' } },
     { value: 'children', field: 'content', type: 'never', label: { zh: '任意子元素', en: 'Arbitrary children' } },
   ],
-  '@retikz/graph-vanilla#BlockRowInputEmbedProps': [
+  '@retikz/graph-vanilla#BlockRowOptions': [
     { value: 'text', field: 'content', required: true, label: { zh: '文本内容', en: 'Text content' } },
     { value: 'children', field: 'content', type: 'never', label: { zh: '任意子元素', en: 'Arbitrary children' } },
   ],
@@ -492,6 +492,33 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'tangent', field: 'outAngle', type: 'number', label: { zh: '切线弯曲', en: 'Tangent bend' } },
   ],
 
+  '@retikz/graph-react#EntityProps': [
+    { value: 'text', field: 'children', type: 'never', label: { zh: '文本属性', en: 'Text prop' } },
+    { value: 'children', field: 'text', type: 'never', label: { zh: 'JSX 正文', en: 'JSX content' } },
+  ],
+  '@retikz/graph-react#RelationProps': [
+    {
+      value: 'route',
+      field: 'children',
+      type: 'never',
+      and: [{ field: 'way', type: 'never' }],
+      label: { zh: '持久化步骤', en: 'Route steps' },
+    },
+    {
+      value: 'way',
+      field: 'children',
+      type: 'never',
+      and: [{ field: 'route', type: 'never' }],
+      label: { zh: 'Way 简写', en: 'Way shorthand' },
+    },
+    {
+      value: 'children',
+      field: 'route',
+      type: 'never',
+      and: [{ field: 'way', type: 'never' }],
+      label: { zh: 'JSX 步骤或直连', en: 'JSX steps or direct connection' },
+    },
+  ],
   '@retikz/diagram-react#FlowLayoutProps': [
     { value: 'linear', field: 'kind', type: '"linear"', label: { zh: '线性排列', en: 'Linear placement' } },
     { value: 'grid', field: 'kind', type: '"grid"', label: { zh: '网格排列', en: 'Grid placement' } },

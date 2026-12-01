@@ -1401,10 +1401,10 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Direct calls',
       },
       members: [
-        'block / BlockInputEmbedProps',
-        'blockHeader / BlockHeaderInputEmbedProps',
-        'blockSection / BlockSectionInputEmbedProps',
-        'blockRow / BlockRowInputEmbedProps',
+        'block / BlockOptions',
+        'blockHeader / BlockHeaderOptions',
+        'blockSection / BlockSectionOptions',
+        'blockRow / BlockRowOptions',
         'normalizeBlock / InputBlock',
         'normalizeBlockHeader / InputBlockHeader',
         'normalizeBlockSection / InputBlockSection',
@@ -1492,7 +1492,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Direct calls',
       },
       members: [
-        'entity / EntityInputEmbedProps',
+        'entity / EntityOptions',
         'normalizeEntity / InputEntity',
         'entityInputEmbedAdapter',
         'createEntity / EntityCreateOptions',
@@ -1550,7 +1550,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Direct calls',
       },
       members: [
-        'relation / RelationInputEmbedProps',
+        'relation / RelationOptions',
         'normalizeRelation / InputRelation',
         'InputRelationEndpoint',
         'InputRelationRoute',
@@ -2588,7 +2588,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Direct calls',
       },
       members: [
-        'group / GroupInputEmbedProps',
+        'group / GroupOptions',
         'normalizeGroup / InputGroup',
         'groupInputEmbedAdapter',
         'createGroup / GroupCreateOptions',

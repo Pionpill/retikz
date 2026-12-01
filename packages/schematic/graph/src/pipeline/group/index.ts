@@ -2,4 +2,4 @@ export { groupBodyAllocationDefinition, groupBodyAllocationProvider } from './al
 export * from './composite';
 export * from './lower';
 export type { GroupShellMetrics } from './shell';
-export { createGroupBodyAllocation, measureGroupShell } from './shell';
+export { createGroupBodyAllocation, measureGroupShell, measureResolvedGroupShell } from './shell';

@@ -1,7 +1,7 @@
 import type { CompositeCompileContext } from '@retikz/core';
+import { resolveBoxSpacing } from '@retikz/core';
 import { intrinsicLayoutProposal, requiredLayoutProbe } from '@retikz/layout/compose';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
-import { resolveSurface } from '@retikz/standard/presentation';
 
 import type { GraphDefinitionOptions } from '../../contract';
 import type { GraphDefinitionRegistries } from '../../providers';
@@ -9,7 +9,7 @@ import { resolveGraphDefinitionOptions } from '../../providers';
 import type { CanonicalGroup } from '../../resolve';
 import { resolveGroup } from '../../resolve';
 import type { IRGroup } from '../../schemas';
-import { lowerGroupCaptionComposition, lowerGroupSurface } from './lower';
+import { lowerGroupCaptionComposition, groupPaddingOf } from './lower';
 
 /** Group shell 对自动布局公开的最小尺寸与 body content insets */
 export type GroupShellMetrics = Readonly<{
@@ -20,12 +20,8 @@ export type GroupShellMetrics = Readonly<{
 }>;
 
 /** Graph Group compile 与跨包测量共享的 shell 组合结果 */
-export const composeGroupShell = (
-  group: CanonicalGroup,
-  context: CompositeCompileContext,
-): Readonly<{ surface: ReturnType<typeof lowerGroupSurface>; metrics: GroupShellMetrics }> => {
-  const surface = lowerGroupSurface(group);
-  const { padding } = resolveSurface(surface);
+const groupShellMetrics = (group: CanonicalGroup, context: CompositeCompileContext): GroupShellMetrics => {
+  const padding = resolveBoxSpacing(groupPaddingOf(group), 0);
   const caption = lowerGroupCaptionComposition(group.source);
   const captionSize =
     caption === undefined
@@ -40,23 +36,20 @@ export const composeGroupShell = (
   };
 
   return {
-    surface,
-    metrics: {
-      minimumSize: {
-        width: captionSize.width + padding.left + padding.right,
-        height: captionHeightWithGap + padding.top + padding.bottom,
-      },
-      contentInsets,
+    minimumSize: {
+      width: captionSize.width + padding.left + padding.right,
+      height: captionHeightWithGap + padding.top + padding.bottom,
     },
+    contentInsets,
   };
 };
 
 /** 使用已解析 Graph registries 测量 Group shell */
-const measureResolvedGroupShell = (
+export const measureResolvedGroupShell = (
   source: IRGroup,
   context: CompositeCompileContext,
   options: GraphDefinitionRegistries,
-): GroupShellMetrics => composeGroupShell(resolveGroup(source, options, context.theme), context).metrics;
+): GroupShellMetrics => groupShellMetrics(resolveGroup(source, options, context.theme), context.withScope(source));
 
 /** 使用 Group 自身 caption、padding 与 Surface 真源测量 shell */
 export const measureGroupShell = (

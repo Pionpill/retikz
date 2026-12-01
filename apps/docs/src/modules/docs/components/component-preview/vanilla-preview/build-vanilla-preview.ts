@@ -60,7 +60,7 @@ import {
   entityDefinition,
   EntitySchema,
   graphDefinition,
-  GraphProviderKey,
+  graphProviderKey,
   GraphSchema,
   groupDefinition,
   GroupSchema,
@@ -81,10 +81,8 @@ import { flexLayout, gridLayout, overlayLayout } from '@retikz/layout-vanilla';
 import type { IRPlot, PlotProviderParams } from '@retikz/plot';
 import { PlotSchema } from '@retikz/plot';
 import { renderPlot } from '@retikz/plot-vanilla';
-import { tree, queue, stack } from '@retikz/standard-vanilla/collection';
-import { chain } from '@retikz/standard-vanilla/collection';
+import { tree, queue, stack, chain, matrix, array, map } from '@retikz/standard-vanilla/collection';
 import type { InputChainItem } from '@retikz/standard-vanilla/collection';
-import { matrix, array, map } from '@retikz/standard-vanilla/collection';
 import { axes, frame, grid, legend, surface, surfaceChild } from '@retikz/standard-vanilla/presentation';
 import { shape } from '@retikz/standard-vanilla/shape';
 import type {
@@ -98,8 +96,15 @@ import type {
   IRArray,
   IRMap,
 } from '@retikz/standard/collection';
-import { treeDefinition, queueDefinition, stackDefinition, chainDefinition } from '@retikz/standard/collection';
-import { matrixDefinition, arrayDefinition, mapDefinition } from '@retikz/standard/collection';
+import {
+  treeDefinition,
+  queueDefinition,
+  stackDefinition,
+  chainDefinition,
+  matrixDefinition,
+  arrayDefinition,
+  mapDefinition,
+} from '@retikz/standard/collection';
 import {
   axesDefinition,
   AxesSchema,
@@ -838,7 +843,7 @@ const buildLibraryPreview = (preview: PreviewIR, options: BuildVanillaPreviewOpt
     ? resolveCoreProviderDependencies({
         contributions: [
           {
-            roots: [GraphProviderKey],
+            roots: [graphProviderKey],
             providers: createGraphProviders({
               entityKinds: PreviewThemeDefinitionBundle.graphEntityKinds,
               relationKinds: PreviewThemeDefinitionBundle.graphRelationKinds,
