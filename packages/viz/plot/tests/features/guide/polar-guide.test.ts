@@ -9,7 +9,7 @@ import { measureLabel } from '../../helpers/text-measurement';
 
 /**
  * contract polar guide lowering 测试。
- * 断言 lowerPlots 产出的 core IR（scope 分层 + path step kind=arc/line + node text/position），
+ * 断言 createPlotCompositeDefinitions 产出的 core IR（scope 分层 + path step kind=arc/line + node text/position），
  * 不碰内部函数。投影约定（contract §2）：θ=angleScale(angleValue) 度、r=radiusScale(radiusValue)，
  *   返回 [cx + r·cos(θ°), cy + r·sin(θ°)]；0°=+x、90°=+y（屏幕 y 向下）。
  * polar guide：angular axis = 外圆弧 + 角向刻度 + 圆周外标签；radial axis = 沿 startAngle 辐条 + 刻度 + 标签；
@@ -105,7 +105,7 @@ const ROWS = [
   { cat: 'D', value: 6 },
 ];
 
-describe('lowerPlots 极轴 — 角度轴（契约）', () => {
+describe('createPlotCompositeDefinitions 极轴 — 角度轴（契约）', () => {
   it('离散角度轴默认使用闭合弦边界', () => {
     const outer = expandOf(polarSpec([{ type: 'axis', dimension: 'x' }]), { d: ROWS }, opts);
     const { children, markIndex } = layersOf(outer);
@@ -238,7 +238,7 @@ describe('lowerPlots 极轴 — 角度轴（契约）', () => {
   });
 });
 
-describe('lowerPlots 极轴导轨 — 径向轴（契约）', () => {
+describe('createPlotCompositeDefinitions 极轴导轨 — 径向轴（契约）', () => {
   /** 径向轴（linear）spec：dimension=y；用 linear 角向使刻度沿辐条 */
   const radialSpec = (guides: Array<Record<string, unknown>>): IRPlot =>
     PlotSchema.parse({
@@ -330,7 +330,7 @@ describe('lowerPlots 极轴导轨 — 径向轴（契约）', () => {
   });
 });
 
-describe('lowerPlots 极轴辅助线-网格（契约）', () => {
+describe('createPlotCompositeDefinitions 极轴辅助线-网格（契约）', () => {
   /** 径向轴 grid（同心环）：linear radius + grid:true */
   const radiusGridSpec: IRPlot = PlotSchema.parse({
     namespace: 'plot',
@@ -435,7 +435,7 @@ describe('lowerPlots 极轴辅助线-网格（契约）', () => {
   });
 });
 
-describe('lowerPlots 极轴导轨 — z 顺序（契约）', () => {
+describe('createPlotCompositeDefinitions 极轴导轨 — z 顺序（契约）', () => {
   it('上方标记轴下方的网格', () => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
@@ -473,7 +473,7 @@ describe('lowerPlots 极轴导轨 — z 顺序（契约）', () => {
   });
 });
 
-describe('lowerPlots polar guide — 错误路径 (contract)', () => {
+describe('createPlotCompositeDefinitions polar guide — 错误路径 (contract)', () => {
   it('重复 angle 轴抛出错误', () => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
@@ -528,7 +528,7 @@ describe('lowerPlots polar guide — 错误路径 (contract)', () => {
   });
 });
 
-describe('lowerPlots cartesian guide 回归 (contract)', () => {
+describe('createPlotCompositeDefinitions cartesian guide 回归 (contract)', () => {
   // cartesian axis / grid 产物不变：直线轴（line/move，无 arc）
   const cartGuidedSpec: IRPlot = PlotSchema.parse({
     namespace: 'plot',

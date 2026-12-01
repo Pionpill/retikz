@@ -85,5 +85,5 @@ export const ScaleDiscretizationPreview = (values: ScaleDiscretizationPreviewVal
     ],
   };
 
-  return <Plot spec={spec} data={{ d: discretizationValues }} width={400} height={280} />;
+  return <Plot spec={spec} datasets={{ d: discretizationValues }} width={400} height={280} />;
 };

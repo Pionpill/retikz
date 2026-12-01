@@ -6,7 +6,7 @@ import type { IRTable } from '../../src';
 import {
   compileTable,
   defineTableStructure,
-  lowerTables,
+  createTableCompositeDefinitions,
   TABLE_NAMESPACE,
   TableComposite,
   TableLayoutManifestSchema,
@@ -25,7 +25,7 @@ const manualSpec = (id?: string): IRTable => ({
 
 describe('Table 布局感知下沉', () => {
   it('使用公共清单产物 schema 注册编译分支', () => {
-    const definition = lowerTables({})[0];
+    const definition = createTableCompositeDefinitions({})[0];
 
     expect(definition).toMatchObject({
       namespace: TABLE_NAMESPACE,
@@ -195,8 +195,8 @@ describe('Table 布局感知下沉', () => {
     expect(() => compileTable(requiresData, {}, { lower: { structureDefinitions: [dataRequired] } })).toThrow(
       /requiresData.*external data is required/i,
     );
-    expect(() => compileTable(manualSpec(), {}, { compile: { composites: lowerTables({}) } })).toThrow(
-      /duplicate composite (definition|registration)/i,
-    );
+    expect(() =>
+      compileTable(manualSpec(), {}, { compile: { composites: createTableCompositeDefinitions({}) } }),
+    ).toThrow(/duplicate composite (definition|registration)/i);
   });
 });

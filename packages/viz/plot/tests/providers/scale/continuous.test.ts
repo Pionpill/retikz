@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { RETIKZ_POLAR_SEGMENT_SAMPLES } from '../../../src/contract';
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
-import { lowerPlots } from '../../../src/pipeline/expand';
+import { createPlotCompositeDefinitions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import type { IRPlot, IRPlotPathMark } from '../../../src/schemas';
 import { PlotSchema } from '../../../src/schemas';
@@ -64,7 +64,7 @@ const isClosedSteps = (steps: ReadonlyArray<IRStep>): boolean => {
 };
 
 // ── 笛卡尔面积：上沿与 baseline 回边组成闭合填充路径 ──
-describe('lowerPlots 笛卡尔面积路径', () => {
+describe('createPlotCompositeDefinitions 笛卡尔面积路径', () => {
   const SALES = [
     { month: 0, revenue: 10 },
     { month: 1, revenue: 14 },
@@ -209,7 +209,7 @@ describe('lowerPlots 笛卡尔面积路径', () => {
           areaSpec({ encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } }, order: 'month' } }),
         ],
       },
-      { composites: lowerPlots({ sales: SALES }, cartOpts) },
+      { composites: createPlotCompositeDefinitions({ sales: SALES }, cartOpts) },
     ).scene;
 
     expect(scene.primitives.length).toBeGreaterThan(0);
@@ -285,7 +285,7 @@ describe('lowerPlots 笛卡尔面积路径', () => {
   });
 });
 // ── 笛卡尔折线回归：不采样并保持既有产物 ──
-describe('lowerPlots 笛卡尔折线回归', () => {
+describe('createPlotCompositeDefinitions 笛卡尔折线回归', () => {
   const SALES = [
     { month: 0, revenue: 10 },
     { month: 1, revenue: 14 },
@@ -426,7 +426,7 @@ describe('lowerPlots 笛卡尔折线回归', () => {
   );
 });
 
-describe('lowerPlots 路径闭合笛卡尔', () => {
+describe('createPlotCompositeDefinitions 路径闭合笛卡尔', () => {
   const SERIES = [
     { x: 0, y: 10, y0: 0, y1: 3 },
     { x: 1, y: 14, y0: 1, y1: 4 },
@@ -550,7 +550,7 @@ describe('lowerPlots 路径闭合笛卡尔', () => {
 });
 
 // ── 极坐标折线：连续角轴段内采样，分类角轴走弦 ──
-describe('lowerPlots 极坐标折线采样', () => {
+describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
   // 两个顶点角差较大：linear 角轴映射到 [0,360]，半径保持线性
   const POLAR = [
     { a: 0, r: 5 },
@@ -745,7 +745,7 @@ describe('lowerPlots 极坐标折线采样', () => {
 });
 
 // ── 雷达图：polar + point 角向 + closed 形成闭合多边形 ──
-describe('lowerPlots 雷达图', () => {
+describe('createPlotCompositeDefinitions 雷达图', () => {
   const METRICS = [
     { dim: 'speed', value: 3 },
     { dim: 'power', value: 5 },
@@ -795,7 +795,7 @@ describe('lowerPlots 雷达图', () => {
   it('雷达编译到场景', () => {
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [radarSpec()] },
-      { composites: lowerPlots({ m: METRICS }, polarOpts) },
+      { composites: createPlotCompositeDefinitions({ m: METRICS }, polarOpts) },
     ).scene;
 
     expect(scene.primitives.length).toBeGreaterThan(0);
@@ -803,7 +803,7 @@ describe('lowerPlots 雷达图', () => {
 });
 
 // ── 极坐标面积：上沿与径向 baseline 回边组成闭合路径 ──
-describe('lowerPlots 极坐标面积路径', () => {
+describe('createPlotCompositeDefinitions 极坐标面积路径', () => {
   const METRICS = [
     { dim: 'a', value: 4 },
     { dim: 'b', value: 8 },
@@ -959,7 +959,7 @@ describe('lowerPlots 极坐标面积路径', () => {
   it('极地区域编译到场景', () => {
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [polarAreaSpec()] },
-      { composites: lowerPlots({ m: METRICS }, polarOpts) },
+      { composites: createPlotCompositeDefinitions({ m: METRICS }, polarOpts) },
     ).scene;
 
     expect(scene.primitives.length).toBeGreaterThan(0);

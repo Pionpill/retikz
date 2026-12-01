@@ -8,5 +8,5 @@ export type InputScatterChart = InputTypedChart<IRScatterChart>;
 /**
  * ScatterChart InputEmbed 的完整编写输入
  */
-export type ScatterChartInputEmbedProps = InputChartCommon<IRScatterChart> &
+export type InputScatterChartEmbed = InputChartCommon<IRScatterChart> &
   Pick<InputScatterChart, 'encodings' | 'properties' | 'guides' | 'marks'>;

@@ -101,7 +101,7 @@ describe('投影路径构建', () => {
       namespace: 'plot',
       type: 'plot',
       data: { reference: 'data' },
-      coordinate: { type: 'polar2D', x: 'x', y: 'y' },
+      coordinate: { type: 'polar2D', angle: 'x', radius: 'y' },
       scales: [
         { type: 'linear', name: 'x', domain: [0, 360], domainPadding: 0 },
         { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },

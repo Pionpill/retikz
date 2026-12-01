@@ -1,5 +1,5 @@
 import { JsonValueSchema, NonBlankStringSchema } from '@retikz/foundation';
-import { discriminatedUnion, enum as zodEnum, literal, looseObject, number, object, union } from 'zod';
+import { discriminatedUnion, enum as zodEnum, literal, looseObject, number, strictObject, union } from 'zod';
 
 import {
   BUILTIN_COORDINATE_TYPES,
@@ -9,7 +9,7 @@ import {
 } from './constants';
 
 /** 校验二维笛卡尔坐标系及其 x、y 位置比例尺绑定 */
-export const Cartesian2DSchema = object({
+export const Cartesian2DSchema = strictObject({
   type: literal(BuiltinPlotCoordinate.Cartesian2D).describe(
     'Discriminator: 2D cartesian space, x horizontal / y vertical',
   ),
@@ -22,7 +22,7 @@ export const Cartesian2DSchema = object({
 }).describe('2D cartesian coordinate system; owns the positional scale bindings for x and y');
 
 /** 校验二维极坐标系的角度、半径比例尺与角度范围、内半径几何 */
-export const Polar2DSchema = object({
+export const Polar2DSchema = strictObject({
   type: literal(BuiltinPlotCoordinate.Polar2D).describe(
     'Discriminator: 2D polar space, angle around the center / radius outward',
   ),
@@ -53,7 +53,7 @@ export const Polar2DSchema = object({
 );
 
 /** 校验沿直线排列的一维坐标系，另一屏幕轴固定在基线上 */
-export const Cartesian1DSchema = object({
+export const Cartesian1DSchema = strictObject({
   type: literal(BuiltinPlotCoordinate.Cartesian1D).describe(
     'Discriminator: 1D cartesian line; one position dimension, the other screen axis collapses to a fixed baseline',
   ),
@@ -70,7 +70,7 @@ export const Cartesian1DSchema = object({
 );
 
 /** 校验将单个角度维度投影到固定半径圆周的一维极坐标系 */
-export const Polar1DSchema = object({
+export const Polar1DSchema = strictObject({
   type: literal(BuiltinPlotCoordinate.Polar1D).describe(
     'Discriminator: 1D polar circle; one angular position dimension on a fixed-radius circle (cyclic / periodic data)',
   ),

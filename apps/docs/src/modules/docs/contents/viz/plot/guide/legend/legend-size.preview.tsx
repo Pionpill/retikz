@@ -18,7 +18,7 @@ export const LegendSizePreview = (values: LegendSizePreviewValues, lang: Lang) =
   const i18n = legendSizeI18n[lang];
   return (
     <Plot
-      data={cities}
+      rows={cities}
       model={[
         { name: 'lng', type: 'continuous' },
         { name: 'lat', type: 'continuous' },

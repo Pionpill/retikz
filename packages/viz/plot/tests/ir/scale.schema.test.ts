@@ -1,6 +1,23 @@
+import { coerceTimestamp } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
+import { resolveScaleRegistry, builtinColorSchemeInterpolator } from '../../src/providers';
+import { resolveChannelScale } from '../../src/resolve/scale';
 import { ScaleSchema } from '../../src/schemas/scale';
+
+// 数值和字符串都可作为通用映射输出；颜色的有效性在颜色消费者拥有足够信息时检查。
+const resolveColorRange = (source: unknown) =>
+  resolveChannelScale(
+    ScaleSchema.parse(source),
+    [0, 1, 2],
+    {
+      toNumber: value => (typeof value === 'number' ? value : null),
+      coerceTimestamp,
+      resolveColorScheme: builtinColorSchemeInterpolator,
+    },
+    { registry: resolveScaleRegistry() },
+    { checkFieldCompatible: false },
+  );
 
 describe('ScaleSchema 线性', () => {
   // Happy path
@@ -180,11 +197,13 @@ describe('ScaleSchema 序号', () => {
   });
 
   it('序数范围非字符串被拒绝', () => {
-    expect(() => ScaleSchema.parse({ type: 'ordinal', name: 'col', range: [1, 2] })).toThrow();
+    expect(() => resolveColorRange({ type: 'ordinal', name: 'col', range: [1, 2] })).toThrow(/not a color scale/);
   });
 
   it('拒绝序数范围空白颜色', () => {
-    expect(() => ScaleSchema.parse({ type: 'ordinal', name: 'col', range: ['#fff', '   '] })).toThrow();
+    expect(() => resolveColorRange({ type: 'ordinal', name: 'col', range: ['#fff', '   '] })).toThrow(
+      /not a color scale/,
+    );
   });
 });
 
@@ -403,11 +422,13 @@ describe('ScaleSchema quantize 等宽离散化', () => {
   });
 
   it('range 非字符串被拒', () => {
-    expect(() => ScaleSchema.parse({ type: 'quantize', name: 'col', range: [0, 1] })).toThrow();
+    expect(() => resolveColorRange({ type: 'quantize', name: 'col', range: [0, 1] })).toThrow(/not a color scale/);
   });
 
   it('range 拒绝纯空白颜色', () => {
-    expect(() => ScaleSchema.parse({ type: 'quantize', name: 'col', range: ['#fff', '   '] })).toThrow();
+    expect(() => resolveColorRange({ type: 'quantize', name: 'col', range: ['#fff', '   '] })).toThrow(
+      /not a color scale/,
+    );
   });
 
   it('domain 必须两元组', () => {
@@ -497,8 +518,8 @@ describe('ScaleSchema threshold 阈值离散化', () => {
 
   it('range 拒绝纯空白颜色', () => {
     expect(() =>
-      ScaleSchema.parse({ type: 'threshold', name: 'col', breakpoints: [50], range: ['#fff', '   '] }),
-    ).toThrow();
+      resolveColorRange({ type: 'threshold', name: 'col', breakpoints: [50], range: ['#fff', '   '] }),
+    ).toThrow(/not a color scale/);
   });
 
   // 边界：断点乱序结构上合法（升序校验留 lowering）
@@ -569,7 +590,9 @@ describe('ScaleSchema quantile 分位离散化', () => {
   });
 
   it('range 拒绝纯空白颜色', () => {
-    expect(() => ScaleSchema.parse({ type: 'quantile', name: 'col', range: ['#fff', '   '] })).toThrow();
+    expect(() => resolveColorRange({ type: 'quantile', name: 'col', range: ['#fff', '   '] })).toThrow(
+      /not a color scale/,
+    );
   });
 
   it('自定义 scheme 名静态通过（未注册名在 lowering 期 fail-loud）', () => {

@@ -9,7 +9,7 @@ import type {
   TableCellContext,
 } from '../../contract';
 import { RetikzTableError } from '../../error';
-import { cellFormatterDefinitionOf, resolveCellFormatterRegistry } from '../../providers';
+import { requireCellFormatterDefinition, resolveCellFormatterRegistry } from '../../providers';
 import { TableCellPayloadKind } from '../../schemas';
 import { deepFreeze } from '../../shared';
 import type { TableCellPlanResolution } from '../rule';
@@ -54,7 +54,7 @@ const formatCell = (
   const prefix = `table: formatter "${name}" for cell ${cellLabel}`;
 
   try {
-    const definition = cellFormatterDefinitionOf(name, registry);
+    const definition = requireCellFormatterDefinition(name, registry);
     const parsedOptions = deepFreeze(definition.optionsSchema.parse(plan.formatter.options ?? {}));
     const context = formatterContextOf(cell);
     const value = definition.format({ value: parsedPayload.value, context }, parsedOptions as never);

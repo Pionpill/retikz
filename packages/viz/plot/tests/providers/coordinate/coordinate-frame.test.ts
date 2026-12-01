@@ -9,7 +9,7 @@ import { measureLabel } from '../../helpers/text-measurement';
 
 /**
  * Coordinate frame N 通道泛化、位置 encoding 角色化与维度校验测试。
- * 经公开 lowerPlots 断言（不戳内部 frame 方法）：
+ * 经公开 createPlotCompositeDefinitions 断言（不戳内部 frame 方法）：
  *   - cartesian / polar 投影逐字不变（frame 加 roles/projectRoles 零回归）；
  *   - 缺必填位置角色 fail-loud（必填性下放 coordinate 级，承 encoding x/y 转可选）；
  *   - guide 维度按坐标系合法集校验，非法 dimension fail-loud

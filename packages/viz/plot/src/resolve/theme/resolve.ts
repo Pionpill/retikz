@@ -2,7 +2,7 @@ import type { CanonicalTheme } from '@retikz/core';
 
 import type { PlotThemeDefinition } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { getNeutralPlotDefaults, resolvePlotThemeRegistry } from '../../providers/theme';
+import { buildNeutralPlotDefaults, resolvePlotThemeRegistry } from '../../providers/theme';
 import { getNeutralAxisRules } from '../../providers/theme/preset';
 import type { IRPlot, IRPlotAxisRule, IRPlotDefaults, IRPlotThemeResolution } from '../../schemas';
 import { PlotThemeLayerKind } from '../../schemas';
@@ -49,7 +49,7 @@ export const resolvePlotTheme = (
     {
       kind: PlotThemeLayerKind.Neutral,
       path: '$default/' + mode,
-      defaults: getNeutralPlotDefaults(mode, colors.categorical),
+      defaults: buildNeutralPlotDefaults(mode, colors.categorical),
       rules: getNeutralAxisRules(),
     },
   ];

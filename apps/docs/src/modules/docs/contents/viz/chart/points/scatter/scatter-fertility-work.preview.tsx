@@ -17,7 +17,7 @@ export const renderScatterFertilityWorkPreview = (options: ScatterFertilityWorkP
   const { layout, coordinateSystem, colorByCategory, shapeByCategory } = options;
   return (
     <ScatterChart coordinate={{ type: coordinateSystem }} layout={layout}>
-      <ChartData data={fertilityWorkData} />
+      <ChartData rows={fertilityWorkData} />
       <ScatterEncodings
         x="fertilityRate"
         y="femaleLaborParticipation"

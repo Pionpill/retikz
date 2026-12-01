@@ -1,4 +1,4 @@
-﻿import { MarkSchema } from '@retikz/plot';
+import { MarkSchema } from '@retikz/plot';
 import { normalizePlot } from '@retikz/plot-vanilla';
 import type { InputPlotPointMark, InputPlotPathMark, InputPlotIntervalMark } from '@retikz/plot-vanilla';
 import { describe, expect, it } from 'vitest';
@@ -40,6 +40,7 @@ describe('标记编写奇偶性', () => {
       'data',
     );
     const vanilla = normalizePlot({
+      coordinate: { type: 'cartesian2D' },
       scales: [],
       data: { reference: 'data' },
       marks: [

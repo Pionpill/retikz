@@ -18,7 +18,7 @@ const rows = [
 
 /** 每行数据生成散点，并通过目标身份字段连接另一个散点 */
 const MarkTarget: FC = () => (
-  <Plot data={rows} width={400} height={240}>
+  <Plot rows={rows} width={400} height={240}>
     <PlotScale dimension="x" type="linear" domain={[0, 10]} />
     <PlotScale dimension="y" type="linear" domain={[0, 10]} />
     <PointMark

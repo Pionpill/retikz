@@ -13,7 +13,7 @@ export type ScaleBandPreviewValues = {
 /** 绘制示例图形 */
 export const ScaleBandPreview = (values: ScaleBandPreviewValues) => {
   return (
-    <Plot data={segments} width={400} height={270}>
+    <Plot rows={segments} width={400} height={270}>
       {values.scaleType === 'band' ? (
         <IntervalMark encodings={{ position: { x: { field: 'segment' }, y: { field: 'revenue' } } }} />
       ) : (

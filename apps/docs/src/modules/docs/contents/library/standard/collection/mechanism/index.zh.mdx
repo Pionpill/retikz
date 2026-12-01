@@ -129,7 +129,7 @@ Array 将 Cell 排成序列，Map 将两个 Cell 组成键值条目，Matrix 按
 
 ## 自然测量
 
-集合的编译函数对每个已解析 Cell 调用 `measureCell`。有内容时，它在集合的主题与默认样式环境下补入该格的字体、文字颜色等配置，再通过 `measureCellChild` 发起 `intrinsicLayoutProposal('natural')` 探测。
+集合的编译函数对每个已解析 Cell 调用 `measureCell`。有内容时，它在集合的主题与默认样式环境下补入该格的字体、文字颜色等配置，再以 `intrinsicLayoutProposal('natural')` 测量。显式子图按作者槽位取回实例绑定；单格样式在试算与实际回放中保持一致。
 
 “自然”表示这一轮不把外层格子的最终宽度作为约束压给内容，内容自身的尺寸和布局配置仍然生效。探测会执行内容所需的编译工作，并返回可回放的 `LayoutChildResult`，不仅仅是一个宽高数值。若内容是嵌套集合，它会在这次探测内完成自己的解析、测量与排布。
 

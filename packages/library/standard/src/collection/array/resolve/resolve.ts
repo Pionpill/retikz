@@ -1,5 +1,5 @@
 import { expandLinearCells, resolveCell } from '../../_cell/resolve';
-import { resolveCollectionIndex } from '../../_index/resolve';
+import { resolveCollectionIndex } from '../../_index';
 import { ArrayCellIdMode } from '../constants';
 import type { IRArray } from '../schema';
 import { ArrayLayoutSchema } from '../schema';
@@ -23,7 +23,11 @@ export const resolveArray = (source: IRArray): CanonicalArray => {
         typeof cell === 'string'
           ? { content: cell, ...(cellIdMode === ArrayCellIdMode.String ? { id: cell } : {}) }
           : cell,
-        { overallStyle: defaultCell?.style, overallLayout: defaultCell?.layout },
+        {
+          contentPath: items === undefined ? undefined : ['items', cellIndex, 'content'],
+          overallStyle: defaultCell?.style,
+          overallLayout: defaultCell?.layout,
+        },
       );
       if (cellIdMode !== ArrayCellIdMode.Index) return resolved;
 

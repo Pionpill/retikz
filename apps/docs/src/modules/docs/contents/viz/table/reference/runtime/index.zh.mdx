@@ -17,6 +17,8 @@ React Table、DetailTable 与 Vanilla 的 `embedTable` 都接收原始数据或 
 
 SSR 使用 `renderTableAsync(spec, options)` 等待同一领域计算。默认返回 SVG；`artifacts: true` 返回同一次编译的 `{ svg, manifest }`。见[数据计算](/viz/data/transform/computation)。
 
+绑定原始行且没有变换时，未指定格式的单元格保留原值（包括布尔值、空值和日期字符串）；列明确声明了 `format` 时仍按格式解析。例如，同一个 ISO 字符串仅在指定 `iso` 的列转换为时间值。异步准备即使没有变换也会响应取消，并向启用的 lineage 记录源数据事件。
+
 ## 入口如何汇合
 
 React standalone、Vanilla SSR、直接 `compileTable()` 与 embedded Table 的 authoring 和宿主方式不同，但它们不会复制 Table 的 normalize、defaults cascade、presentation 或 layout 算法。
@@ -84,8 +86,8 @@ Standalone 的 `theme` 写入根 Core Scene；embedded Table 不启动局部 com
     {
       label: '规范化、Cell plan、formatter 与 Presentation',
       path: 'packages/viz/table/src/pipeline/layout/transaction.ts',
-      startLine: 780,
-      endLine: 809,
+      startLine: 728,
+      endLine: 777,
     },
     {
       label: 'compileTable 的单根 Scene、definitions 合并与根 artifact 选择',
@@ -102,8 +104,8 @@ Standalone 的 `theme` 写入根 Core Scene；embedded Table 不启动局部 com
     {
       label: 'React embedded Table 向外层宿主贡献运行时输入',
       path: 'packages/viz/table-react/src/table-runtime.ts',
-      startLine: 266,
-      endLine: 273,
+      startLine: 264,
+      endLine: 271,
     },
     {
       label: 'runtime contribution 合并并冻结复制后的容器',
@@ -222,7 +224,7 @@ Table 通过 Definition 的精确 schema 解析 options，随后检查 form 数�
 ```ts
 const result = renderTable(spec, {
   theme: { mode: 'light' },
-  data: { scores: rows },
+  datasets: { scores: rows },
   lowerOptions: { formatterDefinitions, presentationDefinitions, visualScaleDefinitions },
   compile: {
     composites: [customCellComposite],
@@ -253,17 +255,17 @@ result.manifest;
 
 `compileTable<TComposite>`、`CompileTableOptions<TComposite>` 与 `CompileTableResult<TComposite>` 使用额外 Composite 定义的元素类型联合，默认 `never` 表示未额外注册定义。定义数组仍通过 `compile.composites` 传入，通常无需显式填写泛型。返回的 `artifacts` 保留 Table 产物与额外定义产物的联合类型，根 `manifest` 始终保持 Table 的精确类型。
 
-| 导出                   | 作用                                                                 |
-| ---------------------- | -------------------------------------------------------------------- |
-| `lowerTables()`        | 创建 layout-aware `table.table` composite definition，供宿主 compile |
-| `compileTable()`       | 编译 canonical 单根 Table，返回 Scene、完整 artifacts 与根 manifest  |
-| `CompileTableOptions`  | 分开承载 `lower` 与 `compile` 选项                                   |
-| `CompileTableResult`   | `CompileResult` 加 exact root `manifest`                             |
-| `TableCompileArtifact` | `CompositeArtifact<'table', 'table', TableLayoutManifest>`           |
+| 导出                                | 作用                                                                 |
+| ----------------------------------- | -------------------------------------------------------------------- |
+| `createTableCompositeDefinitions()` | 创建 layout-aware `table.table` composite definition，供宿主 compile |
+| `compileTable()`                    | 编译 canonical 单根 Table，返回 Scene、完整 artifacts 与根 manifest  |
+| `CompileTableOptions`               | 分开承载 `lower` 与 `compile` 选项                                   |
+| `CompileTableResult`                | `CompileResult` 加 exact root `manifest`                             |
+| `TableCompileArtifact`              | `CompositeArtifact<'table', 'table', TableLayoutManifest>`           |
 
-`compileTable(spec, datasets, options?)` 合并 `lowerTables()` 与 `compile.composites` 后只调用一次 `SceneReconciler`。返回的 `manifest` 与 exact root artifact 的 `value` 是同一 immutable 引用；nested Table、重复 table id 或其它 composite artifacts 不会误选。
+`compileTable(spec, datasets, options?)` 合并 `createTableCompositeDefinitions()` 与 `compile.composites` 后只调用一次 `SceneReconciler`。返回的 `manifest` 与 exact root artifact 的 `value` 是同一 immutable 引用；nested Table、重复 table id 或其它 composite artifacts 不会误选。
 
-Table 的 replay tree 属于当前编译，不能作为可持久化 Kernel IR 保存。需要 standalone 结果时使用 `compileTable()`；嵌入其它 Scene 时把 `lowerTables()` definitions 交给宿主 `SceneReconciler`、React `<Layout>` 或 Vanilla adapter。
+Table 的 replay tree 属于当前编译，不能作为可持久化 Kernel IR 保存。需要 standalone 结果时使用 `compileTable()`；嵌入其它 Scene 时把 `createTableCompositeDefinitions()` definitions 交给宿主 `SceneReconciler`、React `<Layout>` 或 Vanilla adapter。
 
 manifest 是 JSON-safe、detached、递归冻结的 typed artifact payload；字段与嵌套 DTO 见[产物契约](/viz/table/reference/manifest)。根 artifact occurrence 由 Core compile traversal 生成，不进入 IRTable 或 manifest；`tableId` 不是实例 selector，匿名根、nested Table 与重复 id 都由 exact occurrence 区分。
 

@@ -4,7 +4,7 @@ import type { JsonObject, JsonValue } from '@retikz/foundation';
 import type { IRPlotPointMark } from '@retikz/plot';
 import { BuiltinPlotMark } from '@retikz/plot';
 
-import type { ChartMarkResolveContext } from '../../_chart/contract/mark';
+import type { ChartMarkResolveContext } from '../../_chart/contract';
 import { pointFieldMappingOf, requiredFieldOf } from './encoding';
 import type { IRPointProperties } from './schema';
 

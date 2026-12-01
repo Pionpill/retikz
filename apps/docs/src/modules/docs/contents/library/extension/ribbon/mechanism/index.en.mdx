@@ -50,7 +50,7 @@ The responsibilities in one compile are:
     },
     {
       label: 'Ribbon outline and label output',
-      path: 'packages/library/extension/src/ribbon/geometry/emit.ts',
+      path: 'packages/library/extension/src/ribbon/geometry/compile.ts',
     },
   ]}
 />
@@ -169,7 +169,7 @@ Width interpolation and side connection are separate steps: the former determine
     },
     {
       label: 'Add width stops to sample positions',
-      path: 'packages/library/extension/src/ribbon/geometry/emit.ts',
+      path: 'packages/library/extension/src/ribbon/geometry/compile.ts',
     },
   ]}
 />
@@ -197,7 +197,7 @@ Only the two end closures are new lines; the sides remain the supplied lines, BÃ
   sources={[
     {
       label: 'Materialize upper and lower sides',
-      path: 'packages/library/extension/src/ribbon/geometry/emit.ts',
+      path: 'packages/library/extension/src/ribbon/geometry/compile.ts',
     },
     {
       label: 'Preserve sides and close with lines',
@@ -256,7 +256,7 @@ Core then uses the text rotation to compute the layout box's projected half-exte
     { label: 'Rotated label projection algorithm', path: 'packages/kernel/core/src/compile/text/helpers.ts' },
     {
       label: 'Label sampling and final output',
-      path: 'packages/library/extension/src/ribbon/geometry/emit.ts',
+      path: 'packages/library/extension/src/ribbon/geometry/compile.ts',
     },
   ]}
 />

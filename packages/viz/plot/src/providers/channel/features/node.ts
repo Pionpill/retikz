@@ -245,7 +245,7 @@ const resolveShapeChannel = (
   const fieldType = model.find(definition => definition.name === field)?.type;
   if (fieldType !== undefined && fieldType !== DataFieldType.Categorical) {
     throw new RetikzPlotError(
-      `lowerPlots: shape channel field "${field}" is ${fieldType}; shape requires a categorical field`,
+      `plot: shape channel field "${field}" is ${fieldType}; shape requires a categorical field`,
     );
   }
 

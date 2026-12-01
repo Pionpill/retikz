@@ -7,6 +7,7 @@ export * from './label';
 export * from './lineage';
 export * from './locator';
 export * from './mark';
+export * from './mark-access';
 export * from './position';
 export * from './path-step';
 export * from './position-adjustment';

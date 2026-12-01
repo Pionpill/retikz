@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { DataFieldTypeMap, ExternalRow } from '../../src';
 import {
   applyFieldResolver,
+  collectTransformFields,
+  RetikzDataError,
   assertAllValuesValid,
   coerceTimestamp,
   coerceValue,
@@ -15,13 +17,43 @@ import {
 } from '../../src';
 
 describe('数据提供者运行时边界', () => {
+  it('未显式映射的字段从自身路径推断，不读取映射对象的同名继承成员', () => {
+    const rows = [{ constructor: 12, payload: { when: '2026-01-01' } }];
+    const mapping = { date: 'payload.when' };
+    const types = resolveFieldTypes(
+      [{ name: 'constructor' }, { name: 'date' }],
+      rows,
+      new Set(['constructor', 'date']),
+      mapping,
+    );
+    expect(types.get('constructor')).toBe(DataFieldType.Continuous);
+    expect(resolveDataRows(rows, types, mapping)[0]).toMatchObject({ constructor: 12, date: Date.UTC(2026, 0, 1) });
+  });
+
+  it('公共字段分析、解析器及 resolver 的诊断保留 Data 归属与原始 cause', () => {
+    const cause = new Error('invalid input');
+    const fail = () => {
+      throw cause;
+    };
+    const types = new Map([['value', DataFieldType.Continuous]]);
+    for (const run of [
+      () => resolveDataRows([{ value: 1 }], types, undefined, new Map([['value', fail]])),
+      () => applyFieldResolver(types, new Set(['value']), undefined, 'data', undefined, fail),
+    ]) {
+      expect(run).toThrow(expect.objectContaining({ name: 'RetikzDataError', cause }));
+    }
+    expect(() =>
+      collectTransformFields({ kind: 'normalize', params: {} }, { addField: () => {}, addFields: () => {} }, new Set()),
+    ).toThrow(RetikzDataError);
+  });
+
   it('仅将有限的十进制值强制转换为连续数字', () => {
     expect(coerceValue(1.5, DataFieldType.Continuous)).toBe(1.5);
     expect(coerceValue(42n, DataFieldType.Continuous)).toBe(42);
     expect(coerceValue(' 1.2e2 ', DataFieldType.Continuous)).toBe(120);
     expect(coerceValue('.5', DataFieldType.Continuous)).toBe(0.5);
 
-    for (const value of [Number.POSITIVE_INFINITY, 9007199254740993n, '', '0x10', '12px', null]) {
+    for (const value of [Number.POSITIVE_INFINITY, 9007199254740993n, '1e999', '-1e999', '', '0x10', '12px', null]) {
       expect(Number.isNaN(coerceValue(value, DataFieldType.Continuous))).toBe(true);
     }
   });

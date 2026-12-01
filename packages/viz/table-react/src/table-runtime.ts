@@ -1,15 +1,18 @@
 import type { AnyCompositeDefinition } from '@retikz/core';
-import type { DataTransformResult, ExternalDatasets, ExternalRow } from '@retikz/data';
+import type { ExternalDatasets, ExternalRow } from '@retikz/data';
 import type { AssertEqual, ValueOf } from '@retikz/foundation';
 import type { LayoutProps } from '@retikz/react';
+import type { PreparedTableData } from '@retikz/table';
 import type {
+  IRTable,
+  IRManualTable,
   TablesLoweringOptions,
   InputManualTableConfig,
   InputTableDetailColumn,
   TableLayoutManifest,
 } from '@retikz/table';
-import type { InputDetailTable, InputManualTable, InputTable, InputTableVariant } from '@retikz/table-vanilla';
-import { inputTableFromIR, InputTableKind } from '@retikz/table-vanilla';
+import type { InputDetailTable, InputManualTable, InputTableEmbed } from '@retikz/table-vanilla';
+import { InputTableKind } from '@retikz/table-vanilla';
 
 import { buildDetailColumns } from './components/build-detail-columns';
 import { buildManualStructure } from './components/build-manual-structure';
@@ -74,11 +77,11 @@ const EMPTY_DATASETS: ExternalDatasets = Object.freeze({});
 /** 三个 React Table 组件共享的规范化运行时输入 */
 export type ReactTableRuntime = Readonly<{
   /** 尚待 Table Vanilla 归一化的根 authoring 输入 */
-  table: InputTableVariant;
+  table: InputTableEmbed['table'];
   /** Table lowering 消费的外部 datasets */
   datasets: ExternalDatasets;
   /** 已完成的 Table 数据计算结果 */
-  preparedData?: DataTransformResult;
+  preparedData?: PreparedTableData;
   /** 保留原始引用的 dataset 输入，用于 standalone compile memo */
   datasetSource: ExternalDatasets | Array<ExternalRow>;
   /** detail datasetSource 对应的 runtime reference */
@@ -201,36 +204,32 @@ export const resolveReactTableRuntime = (
     return unsupported;
   };
 
-  let table: InputTableVariant;
+  let table: InputTableEmbed['table'];
   let datasets: ExternalDatasets;
   let datasetSource: ExternalDatasets | Array<ExternalRow>;
   let datasetReference: string | undefined;
-  let preparedData: DataTransformResult | undefined;
+  let preparedData: PreparedTableData | undefined;
   if (kind === ReactTableRuntimeKind.Table) {
     const tableProps = props as TableProps;
     if (tableProps.dataExecution !== undefined && tableProps.spec.dataExecution !== undefined)
       throw new RetikzTableReactError('Table dataExecution cannot be supplied in both spec and root props');
 
-    table = inputTableFromIR(tableProps.spec);
+    table = tableProps.spec;
     if (tableProps.dataExecution !== undefined) {
-      if (table.kind === InputTableKind.Manual)
-        throw new RetikzTableReactError('Manual Table does not accept dataExecution');
-
-      table =
-        table.kind === InputTableKind.Detail
-          ? { kind: InputTableKind.Detail, input: { ...table.input, dataExecution: tableProps.dataExecution } }
-          : { kind: InputTableKind.Custom, input: { ...table.input, dataExecution: tableProps.dataExecution } };
+      const isManual = (source: IRTable): source is IRManualTable => source.structure.kind === InputTableKind.Manual;
+      if (isManual(table)) throw new RetikzTableReactError('Manual Table does not accept dataExecution');
+      table = { ...table, dataExecution: tableProps.dataExecution };
     }
 
-    datasets = tableProps.data ?? EMPTY_DATASETS;
+    datasets = tableProps.datasets ?? EMPTY_DATASETS;
     datasetSource = datasets;
     preparedData = tableProps.preparedData;
   } else if (kind === ReactTableRuntimeKind.Detail) {
     const detailProps = props as DetailTableProps;
     const detailTable = detailTableOf(detailProps);
     table = detailTable;
-    datasets = detailProps.data === undefined ? EMPTY_DATASETS : { [detailTable.input.dataRef]: detailProps.data };
-    datasetSource = detailProps.data ?? EMPTY_DATASETS;
+    datasets = detailProps.rows === undefined ? EMPTY_DATASETS : { [detailTable.input.dataRef]: detailProps.rows };
+    datasetSource = detailProps.rows ?? EMPTY_DATASETS;
     datasetReference = detailTable.input.dataRef;
     preparedData = detailProps.preparedData;
   } else {
@@ -263,11 +262,11 @@ export const resolveReactTableRuntime = (
 };
 
 /** 将 React Table props 转换为唯一的 Table Vanilla 输入 */
-export const createReactTableInput = (kind: ReactTableRuntimeKind, props: AnyTableProps): InputTable => {
+export const createReactTableInput = (kind: ReactTableRuntimeKind, props: AnyTableProps): InputTableEmbed => {
   const runtime = resolveReactTableRuntime(kind, props, { embedded: true });
   return {
     table: runtime.table,
-    ...(runtime.preparedData === undefined ? { data: runtime.datasets } : { preparedData: runtime.preparedData }),
+    ...(runtime.preparedData === undefined ? { datasets: runtime.datasets } : { preparedData: runtime.preparedData }),
     lowerOptions: runtime.lowerOptions,
     composites: runtime.composites,
   };

@@ -38,7 +38,7 @@ const rows = [
 ];
 
 createRoot(document.getElementById('plot')!).render(
-  <Plot data={rows} width={360} height={220}>
+  <Plot rows={rows} width={360} height={220}>
     <PlotScale dimension="x" type="linear" domainPadding={{ kind: 'ratio', lower: 0.15, upper: 0.15 }} />
     <PlotScale dimension="y" type="linear" domainPadding={{ kind: 'ratio', lower: 0.15, upper: 0.15 }} />
     <PointMark encodings={{ position: { x: { field: 'gdp' }, y: { field: 'life' } } }} properties={{ size: 6 }} />
@@ -82,7 +82,7 @@ const spec: IRPlot = {
   ],
 };
 
-createRoot(document.getElementById('plot')!).render(<Plot spec={spec} data={{ rows }} width={360} height={220} />);
+createRoot(document.getElementById('plot')!).render(<Plot spec={spec} datasets={{ rows }} width={360} height={220} />);
 ```
 
 </DocTab>
@@ -219,11 +219,11 @@ PlotAxis creates candidate ticks with the priority `ticks.values > ticks.interva
     },
     {
       label: 'Grid sources, endpoint appending, and projected deduplication',
-      path: 'packages/viz/plot/src/pipeline/guide/guide.ts',
+      path: 'packages/viz/plot/src/pipeline/guide/cartesian-axis.ts',
     },
     {
       label: 'Cartesian minor-grid deduplication call',
-      path: 'packages/viz/plot/src/pipeline/guide/guide.ts',
+      path: 'packages/viz/plot/src/pipeline/guide/cartesian-axis.ts',
     },
   ]}
 />
@@ -238,7 +238,7 @@ Axes sit above marks by default, while grids stay below them. `layer={{ zIndex }
   sources={[
     {
       label: 'Separate zIndex selection for axis and grid',
-      path: 'packages/viz/plot/src/pipeline/guide/guide.ts',
+      path: 'packages/viz/plot/src/pipeline/guide/cartesian-axis.ts',
     },
     {
       label: 'Default Plot semantic layer values',

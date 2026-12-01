@@ -61,7 +61,7 @@ const PointProjection: FC<PointProjectionProps> = props => {
                 {caption(polar ? 'r' : 'x', polar ? [left + 174, 365] : [left + 195, 200], true)}
                 {caption(polar ? 'θ' : 'y', polar ? [left + 23, 255] : [left + 20, 65], true)}
                 {positions.map((position, index) => (
-                  <Path key={index} style={{ stroke: 'gray', dashPattern: [1, 4], lineCap: 'round' }}>
+                  <Path key={String(index)} style={{ stroke: 'gray', dashPattern: [1, 4], lineCap: 'round' }}>
                     {polar ? (
                       <>
                         <Step kind="move" to={center} />
@@ -104,7 +104,7 @@ const PointProjection: FC<PointProjectionProps> = props => {
                 )}
                 {stage === 1 && caption('48 × 28', [positions[0][0], positions[0][1] + 30], true)}
                 {positions.map((position, index) => (
-                  <Fragment key={index}>
+                  <Fragment key={String(index)}>
                     <Node
                       position={position}
                       shape="ellipse"

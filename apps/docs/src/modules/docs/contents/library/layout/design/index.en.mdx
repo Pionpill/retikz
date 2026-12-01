@@ -17,6 +17,8 @@ In Layout, authors put primitives or nested layouts into layout items, then decl
 
 Layout answers “how should this content sit together?” without changing what a Node or Path means.
 
+When probing a child through `@retikz/layout/compose`, pass the IR directly or pass a bound child from `context.selectSourceChild(path)`. Only the latter forwards runtime inputs from the authored slot. Callers do not supply an occurrence number.
+
 ## Let content size influence the arrangement
 
 Layout reuses Kernel's measurement capability to obtain the width and height occupied by each piece of content, then arranges items according to available space and their constraints. If a label grows longer, later entries can move with it. The author maintains the label and container spacing instead of recalculating every `position`.

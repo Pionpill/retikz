@@ -94,7 +94,6 @@
     "@retikz/core": "workspace:^",
     "@retikz/standard": "workspace:*",
     "@retikz/vanilla": "workspace:^",
-    "@retikz/layout": "workspace:^",
     "@retikz/extension": "workspace:^"
   },
   "devDependencies": {

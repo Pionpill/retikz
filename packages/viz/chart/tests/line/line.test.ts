@@ -5,7 +5,7 @@ import { lowerPlotWithLineage } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
 
 import { resolveChartProviderRegistry } from '../../src/_chart/providers';
-import { resolveSelectedChart } from '../../src/_chart/resolve';
+import { resolveChartContent } from '../../src/_chart/resolve';
 import { lineChartDefinition } from '../../src/line/line/recipe';
 import { LineChartSchema } from '../../src/line/line/schema';
 
@@ -18,7 +18,7 @@ const plotOf = (
   encodings: Record<string, unknown> = {},
   marks: Array<Record<string, unknown>> = [],
 ) =>
-  resolveSelectedChart(
+  resolveChartContent(
     LineChartSchema.parse({
       namespace: 'chart',
       type: 'line',
@@ -111,7 +111,7 @@ describe('Line 序列契约', () => {
       coordinate: { type: 'polar2D' },
       recipe: { chartType: 'line', encodings: { x: 'x', y: 'y' }, guides: { axis: false, legend: false } },
     });
-    const polar = resolveSelectedChart(source, {
+    const polar = resolveChartContent(source, {
       theme: DEFAULT_RESOLVED_THEME,
       recipe: lineChartDefinition,
       chartThemeDefinitions: [],
@@ -143,7 +143,7 @@ describe('Line 序列契约', () => {
         properties: { path: { stroke: '#ff0000' } },
       },
     });
-    const plot = resolveSelectedChart(source, {
+    const plot = resolveChartContent(source, {
       theme: DEFAULT_RESOLVED_THEME,
       recipe: lineChartDefinition,
       chartThemeDefinitions: [],

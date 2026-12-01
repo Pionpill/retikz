@@ -63,7 +63,6 @@ describe('Plot 成员提取表征', () => {
             build: () => [{ kind: 'sort', params: { field: 'x', order: 'ascending' } }],
           },
         ],
-        dataFieldNames: new Set(['x', 'y', 'value', 'category']),
       },
     );
     const expected: IRPlot = {
@@ -199,7 +198,7 @@ describe('Plot 成员提取表征', () => {
 
   it('当没有声明模型时，仅在运行时保留行派生样式字段', () => {
     const runtime = resolvePlotAuthoring({
-      data: [
+      rows: [
         { x: 1, y: 2, category: 'north' },
         { x: 2, y: 3, category: 'south' },
       ],
@@ -210,6 +209,5 @@ describe('Plot 成员提取表征', () => {
       type: 'point',
       encodings: { fill: 'category', position: { x: { field: 'x' }, y: { field: 'y' } } },
     });
-    expect(JSON.stringify(runtime.spec)).not.toContain('dataFieldNames');
   });
 });

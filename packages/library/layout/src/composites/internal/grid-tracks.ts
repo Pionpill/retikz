@@ -1,7 +1,7 @@
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../../errors';
-import { compensatedLayoutSum, distributeWeightedLayoutSizes, layoutEpsilon } from '../internal/distribution';
+import type { IRGridTrack } from '../grid-layout';
 import { LayoutDistribution } from '../shared';
-import type { IRGridTrack } from './types';
+import { compensatedLayoutSum, distributeWeightedLayoutSizes, layoutEpsilon } from './distribution';
 
 /** 同一 Grid track span 的 minimum 与 natural contribution */
 export type GridTrackConstraint = Readonly<{

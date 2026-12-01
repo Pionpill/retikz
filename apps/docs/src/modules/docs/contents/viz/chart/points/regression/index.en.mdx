@@ -82,7 +82,7 @@ import { regressionChart } from '@retikz/chart-vanilla/point';
 import { regressionMinimalData } from './regression-minimal.data';
 
 const chart = regressionChart({
-  data: regressionMinimalData,
+  rows: regressionMinimalData,
   encodings: { x: 'distanceMiles', y: 'delayMinutes' },
 });
 export const svg = renderChart(chart).svg;
@@ -625,7 +625,7 @@ Vanilla uses the same Definition, data and method parameters:
 import { regressionChart } from '@retikz/chart-vanilla/point';
 
 const chart = regressionChart({
-  data: rows,
+  rows: rows,
   encodings: { x: 'x', y: 'y' },
   properties: { method: { kind: 'fixed-slope', slope: 2 } },
   lowerOptions,

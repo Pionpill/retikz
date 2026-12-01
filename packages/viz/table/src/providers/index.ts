@@ -1,8 +1,11 @@
 export * from './encoding/definitions';
-export * from './encoding/registry';
+export { resolveCellVisualScaleRegistry } from './encoding/registry';
 export * from './formatter';
 export * from './presentation';
-export * from './structure';
+export * from './structure/definitions';
+export * from './structure/detail';
+export * from './structure/manual';
+export { extractTableStructureKind, resolveTableStructureRegistry } from './structure';
 export * from './style/presets';
 export * from './style/registry';
 export * from './style/resolve';

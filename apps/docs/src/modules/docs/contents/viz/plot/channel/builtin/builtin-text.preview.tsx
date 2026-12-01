@@ -32,7 +32,7 @@ export const BuiltinTextPreview = (
     }
   >
     <Plot
-      data={textRows}
+      rows={textRows}
       model={[
         { name: 'x', type: 'continuous' },
         { name: 'y', type: 'continuous' },

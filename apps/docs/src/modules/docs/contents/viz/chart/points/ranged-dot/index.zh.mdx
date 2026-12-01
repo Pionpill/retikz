@@ -85,7 +85,7 @@ import { rangedDotChart } from '@retikz/chart-vanilla/point';
 import { rangedDotMinimalData } from './ranged-dot-minimal.data';
 
 const chart = rangedDotChart({
-  data: rangedDotMinimalData,
+  rows: rangedDotMinimalData,
   encodings: { category: 'day', start: 'minimumTemperature', end: 'maximumTemperature' },
 });
 export const svg = renderChart(chart).svg;

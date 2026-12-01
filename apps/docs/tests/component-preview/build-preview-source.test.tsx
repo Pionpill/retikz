@@ -81,7 +81,7 @@ const plotRows = [
 ];
 
 const PlotDemo: FC = () => (
-  <Plot data={plotRows} width={100} height={80}>
+  <Plot rows={plotRows} width={100} height={80}>
     <PointMark encodings={{ position: { x: { field: 'category' }, y: { field: 'value' } } }} />
   </Plot>
 );
@@ -89,7 +89,7 @@ const PlotDemo: FC = () => (
 const ChartDemo: FC = () => (
   <ScatterChart>
     <ChartData
-      data={[
+      rows={[
         { income: 1000, life: 61 },
         { income: 4000, life: 72 },
       ]}
@@ -104,7 +104,7 @@ const ChartDemo: FC = () => (
 const BubbleChartDemo: FC = () => (
   <BubbleChart>
     <ChartData
-      data={[
+      rows={[
         { income: 1000, life: 61, population: 1_000_000 },
         { income: 4000, life: 72, population: 4_000_000 },
       ]}
@@ -118,7 +118,7 @@ const BubbleChartDemo: FC = () => (
 const StripChartDemo: FC = () => (
   <StripChart>
     <ChartData
-      data={[
+      rows={[
         { category: 'A', value: 2 },
         { category: 'A', value: 3 },
         { category: 'B', value: 4 },
@@ -134,7 +134,7 @@ const StripChartDemo: FC = () => (
 
 const EmbeddedTableDetailDemo: FC = () => (
   <Layout width={160} height={100}>
-    <DetailTable id="scores" dataRef="scores" data={plotRows}>
+    <DetailTable id="scores" dataRef="scores" rows={plotRows}>
       <DetailColumn id="category" field="category" header="Category" />
       <DetailColumn id="value" field="value" header="Value" />
     </DetailTable>

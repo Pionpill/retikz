@@ -15,7 +15,7 @@ export type CoordinateCustomBridgePreviewValues = {
 export const CoordinateCustomBridgePreview = (values: CoordinateCustomBridgePreviewValues) => (
   <Layout viewBox={{ x: -30, y: -80, width: 480, height: 340 }}>
     <Plot
-      data={grid}
+      rows={grid}
       width={420}
       height={220}
       coordinate={{ type: 'bridge', archHeight: values.archHeight }}

@@ -63,14 +63,14 @@ export const resolveIntervalBound = (mark: IRPlotIntervalMark, role: DimensionRo
 };
 
 /** 读取权重字段，空间端点使用位置输入 */
-export const intervalBoundField = (mark: IRPlotIntervalMark, role: string, target: 'weight'): string => {
-  const field = mark.encodings?.bounds?.[role as 'x' | 'y']?.[target];
+export const requireIntervalWeightField = (mark: IRPlotIntervalMark, role: string): string => {
+  const field = mark.encodings?.bounds?.[role as 'x' | 'y']?.weight;
   if (field === undefined) throw new RetikzPlotError('Interval bound requires weight for role ' + role);
   return field;
 };
 
 /** 读取显式端点的字段、常量或边缘来源 */
-export const intervalBoundInput = (
+export const requireIntervalEndpoint = (
   mark: IRPlotIntervalMark,
   role: string,
   endpoint: 'from' | 'to',
@@ -101,7 +101,7 @@ const buildBandContext = (
 const assertProportionalWidth = (field: string, value: unknown): number | null => {
   if (!isFiniteNumber(value)) return null;
   if (value < 0) {
-    throw new RetikzPlotError(`lowerPlots: interval proportional bound requires a non-negative numeric ${field} field`);
+    throw new RetikzPlotError(`plot: interval proportional bound requires a non-negative numeric ${field} field`);
   }
 
   return value;
@@ -125,7 +125,7 @@ export const buildProportionalIntervals = (
     const next = cursor + width;
     if (!Number.isFinite(next)) {
       throw new RetikzPlotError(
-        `lowerPlots: interval proportional bound overflows while accumulating ${field}; use smaller magnitudes`,
+        `plot: interval proportional bound overflows while accumulating ${field}; use smaller magnitudes`,
       );
     }
 
@@ -148,7 +148,7 @@ export const proportionalIntervalDomainValues = (field: string, rows: Array<Exte
     const next = cursor + width;
     if (!Number.isFinite(next)) {
       throw new RetikzPlotError(
-        `lowerPlots: interval proportional bound overflows while accumulating ${field}; use smaller magnitudes`,
+        `plot: interval proportional bound overflows while accumulating ${field}; use smaller magnitudes`,
       );
     }
 
@@ -169,7 +169,7 @@ const buildProportionalContext = (
   for (const role of roles) {
     const bound = resolveIntervalBound(mark, role);
     if (bound.kind === IntervalBoundKind.Proportional)
-      byRole[role] = buildProportionalIntervals(intervalBoundField(mark, role, 'weight'), rows);
+      byRole[role] = buildProportionalIntervals(requireIntervalWeightField(mark, role), rows);
   }
 
   return Object.values(byRole)[0] === undefined ? undefined : byRole;
@@ -221,7 +221,7 @@ export const buildIntervalContext = (
       const scale = frame.roleScales?.[role];
       if (!scale) {
         throw new RetikzPlotError(
-          `lowerPlots: interval mark under the ${frame.type} coordinate system requires roleScales.${role} to build grouped band cells`,
+          `plot: interval mark under the ${frame.type} coordinate system requires roleScales.${role} to build grouped band cells`,
         );
       }
 
@@ -241,6 +241,24 @@ const subBandIndexOf = (ctx: IntervalRoleContext, row: ExternalRow | undefined):
   if (ctx.group === undefined) return 0;
   const series = resolveFieldPath(row!, ctx.group);
   return (typeof series === 'string' || typeof series === 'number' ? ctx.seriesRank.get(series) : undefined) ?? 0;
+};
+
+/** 将单个角色的基线区间或显式端点映射到屏幕；内置与自定义 frame 共用 */
+const mapIntervalEndpoints = (
+  bound: Extract<IRPlotIntervalBound, { kind: 'span' | 'extent' }>,
+  role: DimensionRole,
+  mark: IRPlotIntervalMark,
+  row: ExternalRow | undefined,
+  scale: PositionScale,
+): [number, number] | null => {
+  if (bound.kind === IntervalBoundKind.Span) {
+    const base = scale.coordinate(bound.baseline ?? 0);
+    const value = mappedRoleValue(mark, role, row, scale);
+    return Number.isFinite(base) && Number.isFinite(value) ? [base, value] : null;
+  }
+  const lo = mapPositionInput(requireIntervalEndpoint(mark, role, 'from'), scale, row);
+  const hi = mapPositionInput(requireIntervalEndpoint(mark, role, 'to'), scale, row);
+  return Number.isFinite(lo) && Number.isFinite(hi) ? [lo, hi] : null;
 };
 
 /**
@@ -272,24 +290,13 @@ const boundOutputInterval = (
 
       return [center - scale.bandwidth / 2, center + scale.bandwidth / 2];
     }
-    case IntervalBoundKind.Span: {
-      const base = scale.coordinate(bound.baseline ?? 0);
-      const value = mappedRoleValue(mark, role, row, scale);
-      if (!Number.isFinite(base) || !Number.isFinite(value)) return null;
-
-      return [base, value];
-    }
-    case IntervalBoundKind.Extent: {
-      const lo = mapPositionInput(intervalBoundInput(mark, role, 'from'), scale, row);
-      const hi = mapPositionInput(intervalBoundInput(mark, role, 'to'), scale, row);
-      if (!Number.isFinite(lo) || !Number.isFinite(hi)) return null;
-
-      return [lo, hi];
-    }
+    case IntervalBoundKind.Span:
+    case IntervalBoundKind.Extent:
+      return mapIntervalEndpoints(bound, role, mark, row, scale);
     case IntervalBoundKind.Proportional: {
       const raw = ctx.proportionalByRole?.[role]?.get(row!);
       if (raw === undefined) {
-        throw new RetikzPlotError(`lowerPlots: interval proportional bound requires context for role ${role}`);
+        throw new RetikzPlotError(`plot: interval proportional bound requires context for role ${role}`);
       }
 
       const lo = scale.coordinate(raw[0]);
@@ -354,7 +361,7 @@ const genericBoundOutputInterval = (
   const scale = frame.roleScales?.[role];
   if (!scale) {
     throw new RetikzPlotError(
-      `lowerPlots: interval mark under the ${frame.type} coordinate system requires roleScales.${role} to build cells`,
+      `plot: interval mark under the ${frame.type} coordinate system requires roleScales.${role} to build cells`,
     );
   }
 
@@ -365,14 +372,14 @@ const genericBoundOutputInterval = (
       if (mark.encodings?.bounds?.[role as 'x' | 'y']?.group !== undefined) {
         if (ctx === undefined) {
           throw new RetikzPlotError(
-            `lowerPlots: interval mark under the ${frame.type} coordinate system requires grouped band context for bounds.${role}.group`,
+            `plot: interval mark under the ${frame.type} coordinate system requires grouped band context for bounds.${role}.group`,
           );
         }
 
         const bandCtx = ctx.byRole[role];
         if (bandCtx === undefined) {
           throw new RetikzPlotError(
-            `lowerPlots: interval mark under the ${frame.type} coordinate system requires grouped band context for bounds.${role}.group`,
+            `plot: interval mark under the ${frame.type} coordinate system requires grouped band context for bounds.${role}.group`,
           );
         }
 
@@ -384,25 +391,14 @@ const genericBoundOutputInterval = (
 
       return [center - scale.bandwidth / 2, center + scale.bandwidth / 2];
     }
-    case IntervalBoundKind.Span: {
-      const base = scale.coordinate(bound.baseline ?? 0);
-      const value = mappedRoleValue(mark, role, row, scale);
-      if (!Number.isFinite(base) || !Number.isFinite(value)) return null;
-
-      return [base, value];
-    }
-    case IntervalBoundKind.Extent: {
-      const lo = mapPositionInput(intervalBoundInput(mark, role, 'from'), scale, row);
-      const hi = mapPositionInput(intervalBoundInput(mark, role, 'to'), scale, row);
-      if (!Number.isFinite(lo) || !Number.isFinite(hi)) return null;
-
-      return [lo, hi];
-    }
+    case IntervalBoundKind.Span:
+    case IntervalBoundKind.Extent:
+      return mapIntervalEndpoints(bound, role, mark, row, scale);
     case IntervalBoundKind.Proportional: {
       const raw = ctx?.proportionalByRole?.[role]?.get(row!);
       if (raw === undefined) {
         throw new RetikzPlotError(
-          `lowerPlots: interval proportional bound under the ${frame.type} coordinate system requires proportional context for bounds.${role}`,
+          `plot: interval proportional bound under the ${frame.type} coordinate system requires proportional context for bounds.${role}`,
         );
       }
 
@@ -465,7 +461,7 @@ const resolvePolarCellPull = (mark: IRPlotIntervalMark, row: ExternalRow | undef
   const value = binding === undefined ? (mark.properties?.pull ?? 0) : resolveFieldPath(row!, channelField(binding));
   if (!isFiniteNumber(value) || value < 0) {
     throw new RetikzPlotError(
-      'lowerPlots: interval pull requires a finite non-negative numeric value for polar cell geometry',
+      'plot: interval pull requires a finite non-negative numeric value for polar cell geometry',
     );
   }
 
@@ -517,11 +513,11 @@ export const intervalCellGeometry = (
   }
 
   if (mark.properties?.interpolation !== undefined) {
-    throw new RetikzPlotError('lowerPlots: interval interpolation override is only supported under polar2D');
+    throw new RetikzPlotError('plot: interval interpolation override is only supported under polar2D');
   }
 
   if (mark.encodings?.pull !== undefined || mark.properties?.pull !== undefined) {
-    throw new RetikzPlotError('lowerPlots: interval pull is only supported for polar2D cell geometry');
+    throw new RetikzPlotError('plot: interval pull is only supported for polar2D cell geometry');
   }
 
   return frame.projectCell(cell, { connection: mark.properties?.connection });

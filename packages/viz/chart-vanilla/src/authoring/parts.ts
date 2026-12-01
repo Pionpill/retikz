@@ -4,7 +4,7 @@ import type { ExternalRow } from '@retikz/data';
 import type { PreparedPlotData } from '@retikz/plot';
 import type { PlotsLoweringOptions } from '@retikz/plot';
 
-import type { InputChartCoordinate } from '../normalize/chart';
+import type { InputChartCoordinate, InputChartPresentation } from '../normalize/chart';
 import type { InputChartRuntime, InputChartPanel } from '../shared';
 import type { InputChartCommon } from './types';
 
@@ -17,24 +17,25 @@ const DEFAULT_CHART_DATA_REFERENCE = 'chart.data';
  */
 type TypedChartParts<TSource extends IRChartSource> = Readonly<{
   /** 将进入精确 Chart Source 的根字段 */
-  root: Readonly<{
-    /** 图表的作者身份 */
-    id?: string;
-    /** 图表引用的数据源名称及字段模型 */
-    data: TSource['data'];
-    /** 根级稀疏数据执行配置 */
-    dataExecution?: TSource['dataExecution'];
-    /** 图表的外层尺寸声明 */
-    layout?: TSource['layout'];
-    /** 待归一化的根坐标系声明 */
-    coordinate?: InputChartCoordinate;
-    /** 图表表面背景样式 */
-    background?: TSource['background'];
-    /** 沿正式输入路径组织的稀疏默认值 */
-    defaultChart?: TSource['defaultChart'];
-    /** 显式追加或覆盖的 Plot 所属配置 */
-    plotExtension?: TSource['plotExtension'];
-  }>;
+  root: InputChartPresentation &
+    Readonly<{
+      /** 图表的作者身份 */
+      id?: string;
+      /** 图表引用的数据源名称及字段模型 */
+      data: TSource['data'];
+      /** 根级稀疏数据执行配置 */
+      dataExecution?: TSource['dataExecution'];
+      /** 图表的外层尺寸声明 */
+      layout?: TSource['layout'];
+      /** 待归一化的根坐标系声明 */
+      coordinate?: InputChartCoordinate;
+      /** 图表表面背景样式 */
+      background?: TSource['background'];
+      /** 沿正式输入路径组织的稀疏默认值 */
+      defaultChart?: TSource['defaultChart'];
+      /** 显式追加或覆盖的 Plot 所属配置 */
+      plotExtension?: TSource['plotExtension'];
+    }>;
   /** 由直接行数据构造的具名数据集 */
   datasets: Readonly<Record<string, Array<ExternalRow>>>;
   /** 已完成的 Plot 数据，不进入 JSON IR */
@@ -55,7 +56,7 @@ export const typedChartPartsOf = <TSource extends IRChartSource>(
   input: InputChartCommon<TSource>,
 ): TypedChartParts<TSource> => {
   const {
-    data,
+    rows,
     dataRef,
     dataModel,
     layout,
@@ -74,6 +75,10 @@ export const typedChartPartsOf = <TSource extends IRChartSource>(
 
   return {
     root: {
+      ...(input.title === undefined ? {} : { title: input.title }),
+      ...(input.subtitle === undefined ? {} : { subtitle: input.subtitle }),
+      ...(input.note === undefined ? {} : { note: input.note }),
+      ...(input.source === undefined ? {} : { source: input.source }),
       ...(id === undefined ? {} : { id }),
       data: {
         reference,
@@ -86,7 +91,7 @@ export const typedChartPartsOf = <TSource extends IRChartSource>(
       ...(defaultChart === undefined ? {} : { defaultChart }),
       ...(plotExtension === undefined ? {} : { plotExtension }),
     },
-    datasets: data === undefined ? {} : { [reference]: data },
+    datasets: rows === undefined ? {} : { [reference]: rows },
     ...(preparedData === undefined ? {} : { preparedData }),
     ...(chartThemeDefinitions === undefined ? {} : { chartThemeDefinitions }),
     ...(lowerOptions === undefined ? {} : { lowerOptions }),
@@ -109,4 +114,17 @@ export const buildChartRuntime = <TSource extends IRChartSource>(
   chartProviderContribution: provider,
   ...(parts.lowerOptions === undefined ? {} : { lowerOptions: parts.lowerOptions }),
   ...(parts.panel === undefined ? {} : { panel: parts.panel }),
+});
+
+/** 从当前图表的精确作者输入选择 recipe 所拥有的字段，不将宿主配置写入 Source */
+export const buildChartRecipeInput = <TEncodings, TProperties, TGuides, TMarks>(input: {
+  encodings: TEncodings;
+  properties?: TProperties;
+  guides?: TGuides;
+  marks?: TMarks;
+}) => ({
+  encodings: input.encodings,
+  ...(input.properties === undefined ? {} : { properties: input.properties }),
+  ...(input.guides === undefined ? {} : { guides: input.guides }),
+  ...(input.marks === undefined ? {} : { marks: input.marks }),
 });

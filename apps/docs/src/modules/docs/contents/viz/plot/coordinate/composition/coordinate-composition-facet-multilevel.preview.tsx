@@ -42,7 +42,7 @@ export const CoordinateCompositionFacetMultilevelPreview = (
         ];
 
   return (
-    <Plot data={channelRows} width={660} height={330}>
+    <Plot rows={channelRows} width={660} height={330}>
       <PlotFacet
         id="regionChannel"
         row={rowHierarchy}

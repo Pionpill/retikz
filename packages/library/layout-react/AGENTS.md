@@ -7,7 +7,7 @@
 - **解决的问题**：让 React 用户以 JSX 使用 Layout 容器和可选检查能力
 - **拥有的契约**：React props、LayoutItem authoring、静态 contribution
 - **不拥有的能力**：Layout schema、solver、artifact、Core 编译、renderer 与领域语义
-- **输入与输出**：接收 React props / children，构造 canonical Layout IR 并贡献 Layout Definitions
+- **输入与输出**：接收 React props / children，经 React traversal 生成 Layout Vanilla 输入，由对应 Vanilla adapter 归一化并贡献 Layout Definitions
 - **缺口流向**：布局行为进入 `@retikz/layout`；通用 React runtime 进入 `@retikz/react`
 
 ## 约束

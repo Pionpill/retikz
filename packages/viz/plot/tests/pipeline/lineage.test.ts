@@ -156,7 +156,7 @@ const scopeChildrenOf = (child: IRChild): Array<IRScope> => {
 };
 
 describe('绘制血缘运行时间', () => {
-  it('当不使用血缘 API 时，保持 lowerPlots 形状不变', () => {
+  it('当不使用血缘 API 时，保持 createPlotCompositeDefinitions 形状不变', () => {
     const result = {
       children: [
         lowerPlotWithDataArtifact(pointSpec(), datasets, {
@@ -412,7 +412,7 @@ describe('绘制血缘运行时间', () => {
     ).toThrow(/rowValues\.maxRows must be a positive integer/);
   });
 
-  it('使未知变换误差与 lowerPlots 保持一致', () => {
+  it('使未知变换误差与 createPlotCompositeDefinitions 保持一致', () => {
     const spec = {
       ...pointSpec(),
       transform: [{ operation: { kind: 'missing-transform' as const, params: {} } }],

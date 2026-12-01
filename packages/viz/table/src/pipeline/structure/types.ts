@@ -1,5 +1,6 @@
-import type { ExternalDatasets, IRDataReference, DataTransformResult } from '@retikz/data';
+import type { ExternalDatasets, IRDataReference } from '@retikz/data';
 
+import type { PreparedTableData } from '../../contract';
 import type { AnyTableStructureDefinition } from '../../contract';
 import type { IRTableCellLayoutDefaults } from '../../schemas';
 
@@ -12,7 +13,7 @@ export type TableStructureResolveOptions = Readonly<{
   /** 宿主注入的外部 datasets */
   datasets?: ExternalDatasets;
   /** 本次准备的规范结果，不再次解析源数据 */
-  preparedData?: DataTransformResult;
+  preparedData?: PreparedTableData;
   /** 用户自定义 structure definitions */
   structureDefinitions?: ReadonlyArray<AnyTableStructureDefinition>;
 }>;

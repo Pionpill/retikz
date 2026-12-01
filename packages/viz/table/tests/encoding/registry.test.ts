@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { strictObject, string } from 'zod';
 
-import { cellVisualScaleDefinitionOf, defineCellVisualScale, resolveCellVisualScaleRegistry } from '../../src';
+import { defineCellVisualScale, resolveCellVisualScaleRegistry } from '../../src';
+import { requireCellVisualScaleDefinition } from '../../src/providers/encoding/registry';
 
 const customScale = (name: string) =>
   defineCellVisualScale({
@@ -20,9 +21,9 @@ describe('Cell 视觉比例注册表', () => {
     const custom = customScale('company-color');
     const registry = resolveCellVisualScaleRegistry([custom]);
 
-    expect(cellVisualScaleDefinitionOf('ordinal-color', registry).name).toBe('ordinal-color');
-    expect(cellVisualScaleDefinitionOf('company-color', registry)).toBe(custom);
-    expect(() => cellVisualScaleDefinitionOf('missing', registry)).toThrow(/not registered/i);
+    expect(requireCellVisualScaleDefinition('ordinal-color', registry).name).toBe('ordinal-color');
+    expect(requireCellVisualScaleDefinition('company-color', registry)).toBe(custom);
+    expect(() => requireCellVisualScaleDefinition('missing', registry)).toThrow(/not registered/i);
   });
 
   it('重复和内置冲突名称时会失败', () => {

@@ -15,6 +15,8 @@ Shape components describe geometric outlines using centers, sizes, radii, or ang
 | Star             | Define stars by point count and inner and outer radii          | Draw star markers                                |
 | Arc / Sector     | Describe arcs or sector regions using angles                   | Show part of a circumference or an angular range |
 
+React registers events for shapes visited directly by the host. A shape passed as content to another embeddable component still draws, but its own event handlers are not registered.
+
 ## Compose a panel from basic outlines
 
 A rounded rectangle forms the outer outline, with a circle and a smaller rectangle placed inside. Their positions and sizes define the composition in a shared coordinate space.
