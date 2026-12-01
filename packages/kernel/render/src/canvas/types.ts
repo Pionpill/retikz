@@ -1,6 +1,9 @@
 import type { PerformanceTraceSink } from '@retikz/foundation';
 
-/** Canvas renderer 暂不支持能力的降级类别 */
+/**
+ * Canvas renderer 暂不支持能力的降级类别
+ * @todo 统一渲染降级告警: 让宿主用同一契约接收 SVG 与 Canvas 的降级告警
+ */
 export type UnsupportedCanvasFeature = 'paint' | 'clip' | 'animation';
 
 /** Canvas renderer 降级告警 */
