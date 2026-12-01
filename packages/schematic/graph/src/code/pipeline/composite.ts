@@ -5,7 +5,6 @@ import type {
   CoreProviderContribution,
 } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
-import { literal, strictObject } from 'zod';
 
 import type { GraphDefinitionOptions } from '../../contract';
 import { RetikzGraphError, RetikzGraphErrorCode } from '../../errors';
@@ -25,46 +24,26 @@ import type { IRCodeBlock } from '../schemas';
  */
 const createCodeBlockDefinition = <TSource extends IRCodeBlock>(
   definition: CodeBlockDefinition<TSource>,
-  contentKey: CompositeCoreProviderKey,
+  options: GraphDefinitionRegistries,
 ): CompositeDefinition<TSource> =>
   defineComposite({
     namespace: definition.namespace,
     type: definition.type,
     schema: definition.schema,
-    compile: source => {
-      const { theme, ...content } = source;
-      const child = { namespace: contentKey.namespace, type: contentKey.type, source: content };
-      return { children: theme === undefined ? [child] : [{ type: 'scope', theme, children: [child] }] };
-    },
-  });
-
-/**
- * 在有效 Core Theme 下组合内容与唯一 Block 根
- * @template TSource 代码块定义 schema 校验后交给内容组合回调的类型
- */
-const createCodeBlockContentDefinition = <TSource extends IRCodeBlock>(
-  definition: CodeBlockDefinition<TSource>,
-  key: CompositeCoreProviderKey,
-  options: GraphDefinitionRegistries,
-) =>
-  defineComposite({
-    namespace: key.namespace,
-    type: key.type,
-    schema: strictObject({ namespace: literal(key.namespace), type: literal(key.type), source: definition.schema }),
-    compile: ({ source }, context) => {
-      const codeBlockTokens = resolveCodeBlockTokens(context.theme, options.graphThemeDefinitions);
+    compile: (source, context) => {
+      const theme = context.withScope({ theme: source.theme }).theme;
+      const codeBlockTokens = resolveCodeBlockTokens(theme, options.graphThemeDefinitions);
       const surface = resolveCodeBlockSurface(source);
 
       try {
+        const block = {
+          namespace: GRAPH_NAMESPACE,
+          type: GraphType.Block,
+          ...surface,
+          children: [...definition.compose(source, { theme, codeBlockTokens })],
+        };
         return {
-          children: [
-            {
-              namespace: GRAPH_NAMESPACE,
-              type: GraphType.Block,
-              ...surface,
-              children: [...definition.compose(source, { theme: context.theme, codeBlockTokens })],
-            },
-          ],
+          children: [source.theme === undefined ? block : context.createScope({ theme: source.theme }, [block])],
         };
       } catch (cause) {
         throw new RetikzGraphError({
@@ -82,13 +61,7 @@ const createCodeBlockContentDefinition = <TSource extends IRCodeBlock>(
   });
 
 /** 同一 definition 的 maker identity 跨 contribution 保持一致，不承载实体注册或编译结果 */
-const makers = new WeakMap<
-  object,
-  {
-    root: CoreDependencyProvider<GraphDefinitionOptions>['makeDefinition'];
-    content: CoreDependencyProvider<GraphDefinitionOptions>['makeDefinition'];
-  }
->();
+const makers = new WeakMap<object, CoreDependencyProvider<GraphDefinitionOptions>['makeDefinition']>();
 
 /**
  * 创建代码实体及其完整下层依赖的 Core contribution
@@ -106,26 +79,15 @@ export const createCodeBlockContribution = <TSource extends IRCodeBlock>(
     namespace: definition.namespace,
     type: definition.type,
   };
-  const contentKey: CompositeCoreProviderKey = {
-    capability: 'composite',
-    namespace: GRAPH_NAMESPACE,
-    type: `internalCodeBlock:${JSON.stringify([definition.namespace, definition.type])}`,
-  };
-  let pair = makers.get(definition);
-  if (pair === undefined) {
-    pair = {
-      root: () => createCodeBlockDefinition(definition, contentKey),
-      content: contributions =>
-        createCodeBlockContentDefinition(definition, contentKey, resolveGraphRuntimeOptions(contributions)),
-    };
-    makers.set(definition, pair);
+  let makeDefinition = makers.get(definition);
+  if (makeDefinition === undefined) {
+    makeDefinition = contributions => createCodeBlockDefinition(definition, resolveGraphRuntimeOptions(contributions));
+    makers.set(definition, makeDefinition);
   }
-
   return {
     roots: [key],
     providers: [
-      { key, dependencies: [contentKey], params: options, makeDefinition: pair.root },
-      { key: contentKey, dependencies: [blockProviderKey], params: options, makeDefinition: pair.content },
+      { key, dependencies: [blockProviderKey], params: options, makeDefinition },
       ...createBaseGraphProviders(options),
     ],
   };
