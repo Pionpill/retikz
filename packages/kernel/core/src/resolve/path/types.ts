@@ -198,34 +198,36 @@ export type PathDefinitionResolution = Readonly<{
 }>;
 
 /** 已补齐默认值并解析绘制资源的标记属性 */
-type CanonicalMark = Readonly<{
-  /** 标记定义消费的完整实例参数 */
-  params: JsonObject;
-  /** 箭头或标记定义的注册名称 */
-  shape: string;
-  /** 对有效长度与宽度共同应用的比例系数 */
-  scale: number;
-  /** 应用 scale 前的长度参数 */
-  length: number;
-  /** 应用 scale 前的宽度参数 */
-  width: number;
-  /** 实心定义的可选填充，空心定义不保留该值 */
-  fill?: InputPaintResolution;
-  /** 已解析的描边 */
-  stroke?: InputPaintResolution;
-  /** 显式虚线序列 */
-  dashPattern?: IRMarkStyle['dashPattern'];
-  /** 虚线相位偏移 */
-  dashOffset?: number;
-  /** 描边端帽 */
-  lineCap?: IRMarkStyle['lineCap'];
-  /** 描边连接形状 */
-  lineJoin?: IRMarkStyle['lineJoin'];
-  /** 标记自身的不透明度，由绘制阶段与宿主不透明度组合 */
-  opacity?: number;
-  /** 空心标记在定义基准坐标中的描边宽度 */
-  lineWidth: number;
-}>;
+type CanonicalMark = Readonly<
+  GraphicOpacityResolution &
+    Pick<IRMarkStyle, 'fillRule' | 'blendMode'> & {
+      shadow?: CanonicalDropShadow;
+      /** 标记定义消费的完整实例参数 */
+      params: JsonObject;
+      /** 箭头或标记定义的注册名称 */
+      shape: string;
+      /** 对有效长度与宽度共同应用的比例系数 */
+      scale: number;
+      /** 应用 scale 前的长度参数 */
+      length: number;
+      /** 应用 scale 前的宽度参数 */
+      width: number;
+      /** 标记的有效填充，空心定义缺省不填充 */
+      fill?: InputPaintResolution;
+      /** 已解析的描边 */
+      stroke?: InputPaintResolution;
+      /** 显式虚线序列 */
+      dashPattern?: IRMarkStyle['dashPattern'];
+      /** 虚线相位偏移 */
+      dashOffset?: number;
+      /** 描边端帽 */
+      lineCap?: IRMarkStyle['lineCap'];
+      /** 描边连接形状 */
+      lineJoin?: IRMarkStyle['lineJoin'];
+      /** 空心标记在定义基准坐标中的描边宽度 */
+      strokeWidth: number;
+    }
+>;
 
 /** 箭头放置、边界补偿与路径收缩所需的几何参数 */
 export type CanonicalPathArrowGeometry = Readonly<{

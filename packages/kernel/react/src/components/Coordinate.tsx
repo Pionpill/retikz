@@ -5,7 +5,7 @@ import type { FC } from 'react';
 import { KernelDisplayName } from '../shared';
 
 /** 命名坐标点的 React 输入，不绘制可见内容 */
-export type CoordinateProps = CoordinateOptions;
+export type CoordinateProps = Omit<CoordinateOptions, 'key'>;
 
 /**
  * 命名坐标点

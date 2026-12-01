@@ -7,6 +7,84 @@ import { readWeaveCurrent, WeaveManager } from '../../src/weave';
 import { compileTestResult } from '../helpers/compilation';
 
 describe('Node 阶段复用', () => {
+  it('继承自动对比色的标签在主体换色后仍按新背景解析', () => {
+    const body: IRNode = {
+      type: 'node',
+      id: 'body',
+      label: [{ text: 'label', pin: true }],
+      style: { fill: '#000000' },
+    };
+    const scope: IRScope = {
+      type: 'scope',
+      defaults: { node: { style: { textColor: 'contrast' } } },
+      children: [body],
+    };
+    const scene: IRScene = { type: 'scene', version: 1, children: [scope] };
+    const session = new WeaveManager(scene);
+    session.mount();
+    const container = readWeaveCurrent(session.root).children[0];
+    if (container.type !== 'scope') throw new Error('Expected scope');
+    const entry = readWeaveCurrent(container).children[0];
+    if (entry.type !== 'node') throw new Error('Expected node');
+    expect(readWeaveCurrent(entry).resolve!.value.labels[0].text.color).toBe('#ffffff');
+    const next: IRNode = { ...body, style: { fill: '#ffffff' } };
+    const update = session.prepareUpdate({
+      patched: [{ kind: 'update', target: { kind: 'id', scopeId: container.scopeId, id: 'body' }, input: next }],
+    });
+    expect(update.compilation.result).toEqual(
+      compileTestResult({ ...scene, children: [{ ...scope, children: [next] }] }),
+    );
+    update.commit();
+    update.finish();
+    expect(readWeaveCurrent(entry).resolve!.value.labels[0].text.color).toBe('#000000');
+  });
+  it('换主体颜色与只改一个标签分别保留不受影响的布局和绘制', () => {
+    const node: IRNode = {
+      type: 'node',
+      id: 'a',
+      text: 'body',
+      position: [10, 20],
+      label: [{ text: 'A' }, { text: 'B' }],
+    };
+    const source: IRScene = { type: 'scene', version: 1, children: [node] };
+    const session = new WeaveManager(source);
+    session.mount();
+    const entry = readWeaveCurrent(session.root).children[0];
+    if (entry.type !== 'node') throw new Error('Expected node');
+    const recolored: IRNode = {
+      ...node,
+      style: {
+        fill: {
+          kind: 'linearGradient',
+          angle: 0,
+          stops: [
+            { offset: 0, color: 'red' },
+            { offset: 1, color: 'blue' },
+          ],
+        },
+      },
+    };
+    const relabeled: IRNode = { ...recolored, label: [{ text: 'A' }, { text: 'C' }] };
+    for (const next of [recolored, relabeled]) {
+      const old = readWeaveCurrent(entry).compile!.value;
+      const update = session.prepareUpdate({
+        patched: [{ kind: 'update', target: { kind: 'id', id: 'a', scopeId: session.root.scopeId }, input: next }],
+      });
+      expect(update.compilation.result).toEqual(compileTestResult({ ...source, children: [next] }));
+      update.commit();
+      update.finish();
+      const current = readWeaveCurrent(entry).compile!.value;
+      expect(current.emit.content).toBe(old.emit.content);
+      expect(current.emit.labels![0].overall).toBe(old.emit.labels![0].overall);
+      if (next === recolored) {
+        expect(current.layout.overall).toBe(old.layout.overall);
+        expect(current.emit.shape).not.toBe(old.emit.shape);
+      } else {
+        expect(current.emit.shape).toBe(old.emit.shape);
+        expect(current.emit.labels![1].overall).not.toBe(old.emit.labels![1].overall);
+      }
+    }
+  });
   it('标签换边保留文字测量，标签文字变化只重新测量该标签', () => {
     const measured: Array<string> = [];
     const measureText: TextMeasurer = (text, font) => {
@@ -26,7 +104,7 @@ describe('Node 阶段复用', () => {
     const moved: IRNode = { ...node, label: [{ text: 'label', position: 'bottom' }] };
     measured.length = 0;
     const move = session.prepareUpdate({
-      patches: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'body' }, input: moved }],
+      patched: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'body' }, input: moved }],
     });
     expect(measured).toEqual([]);
     expect(move.compilation.result).toEqual(compileTestResult({ ...source, children: [moved] }, options));
@@ -35,7 +113,7 @@ describe('Node 阶段复用', () => {
     const renamed: IRNode = { ...moved, label: [{ text: 'renamed', position: 'bottom' }] };
     measured.length = 0;
     const rename = session.prepareUpdate({
-      patches: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'body' }, input: renamed }],
+      patched: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'body' }, input: renamed }],
     });
     expect(measured).toEqual(['renamed']);
     expect(rename.compilation.result).toEqual(compileTestResult({ ...source, children: [renamed] }, options));
@@ -61,7 +139,7 @@ describe('Node 阶段复用', () => {
     const beforeMove = measurements;
     const moved: IRNode = { ...node, position: [50, 30] };
     const move = session.prepareUpdate({
-      patches: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'body' }, input: moved }],
+      patched: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'body' }, input: moved }],
     });
     expect(measurements).toBe(beforeMove);
     expect(move.compilation.result).toEqual(compileTestResult({ ...source, children: [moved] }, options));
@@ -72,7 +150,7 @@ describe('Node 阶段复用', () => {
     const narrower: IRNode = { ...moved, layout: { width: 80 } };
     const beforeResize = measurements;
     const resize = session.prepareUpdate({
-      patches: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'body' }, input: narrower }],
+      patched: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'body' }, input: narrower }],
     });
     expect(measurements).toBeGreaterThan(beforeResize);
     expect(resize.compilation.result).toEqual(compileTestResult({ ...source, children: [narrower] }, options));
@@ -120,7 +198,7 @@ describe('Node 阶段复用', () => {
     const before = { ...calls };
     const resized: IRNode = { ...node, layout: { minimumSize: 80 } };
     const update = session.prepareUpdate({
-      patches: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'a' }, input: resized }],
+      patched: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'a' }, input: resized }],
     });
     expect(calls.center).toBe(before.center);
     expect(calls.boundary).toBe(before.boundary + 1);
@@ -156,7 +234,7 @@ describe('Node 阶段复用', () => {
     const before = measurements;
     const repainted = { ...body, style: { textColor: 'blue' } };
     const paint = session.prepareUpdate({
-      patches: [
+      patched: [
         { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'body' }, input: repainted },
       ],
     });
@@ -170,7 +248,7 @@ describe('Node 阶段复用', () => {
     const origin: IRCoordinate = { type: 'coordinate', id: 'origin', position: [50, 0] };
     const beforeMove = measurements;
     const moved = session.prepareUpdate({
-      patches: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'origin' }, input: origin }],
+      patched: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'origin' }, input: origin }],
     });
     expect(measurements).toBe(beforeMove);
     expect(moved.compilation.result).toEqual(
@@ -198,7 +276,7 @@ describe('Node 阶段复用', () => {
     expect(previous).toBeDefined();
     const next: IRScope = { ...scope, defaults: { node: { style: { fill: 'blue' } } } };
     const update = session.prepareUpdate({
-      patches: [
+      patched: [
         { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'container' }, input: next },
       ],
     });

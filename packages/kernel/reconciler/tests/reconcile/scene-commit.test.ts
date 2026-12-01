@@ -27,7 +27,7 @@ it('分组平移只提交自身属性，不重新发送组内图元', () => {
     children: [{ type: 'scope', id: 'group', children: [{ type: 'node', id: 'child', style: { fill: 'red' } }] }],
   });
   session.update({
-    patches: [
+    patched: [
       {
         kind: 'update',
         target: { kind: 'scope', scopeId: session.getScopeId([0]) },
@@ -73,9 +73,9 @@ it('复用已发布输出块后，仍能在局部改色的下一批正确定位�
   expect(initial.compilation.provenance).toBeUndefined();
   const scopeId = session.getScopeId();
   session.update({
-    patches: [{ kind: 'update', target: { kind: 'id', scopeId, id: 'n3' }, input: node('n3', 'blue') }],
+    patched: [{ kind: 'update', target: { kind: 'id', scopeId, id: 'n3' }, input: node('n3', 'blue') }],
   });
-  session.update({ patches: [{ kind: 'insert', parentId: scopeId, index: 3, elements: [node('new', 'green')] }] });
+  session.update({ patched: [{ kind: 'insert', parentId: scopeId, index: 3, elements: [node('new', 'green')] }] });
   const [first, , last] = messages;
   if (first.kind !== 'snapshot' || last.kind !== 'patch') throw new Error('expected structural update');
   expect(last.patches.find(p => p.kind === 'insert')?.before).toEqual(first.identities[3].identity);
@@ -123,7 +123,7 @@ it.each([
   const input = (reversed: boolean) => ({ namespace: 'commit-test', type: 'ordered', reversed });
   session.mount({ type: 'scene', version: 1, children: [input(false)] });
   session.update({
-    patches: [
+    patched: [
       { kind: 'update', target: { kind: 'child', scopeId: session.getScopeId(), index: 0 }, input: input(true) },
     ],
   });
@@ -172,7 +172,7 @@ it('前插组作为一棵新子树提交，保留原有匿名同级身份；删�
   const original = first.identities[0].identity;
   const scopeId = session.getScopeId();
   session.update({
-    patches: [
+    patched: [
       {
         kind: 'insert',
         parentId: scopeId,
@@ -189,7 +189,7 @@ it('前插组作为一棵新子树提交，保留原有匿名同级身份；删�
   expect(inserts).toHaveLength(1);
   expect(inserts[0].subtree.identities.length).toBeGreaterThan(1);
   expect(inserts[0].before).toEqual(original);
-  session.update({ patches: [{ kind: 'remove', target: { kind: 'child', scopeId, index: 0 } }] });
+  session.update({ patched: [{ kind: 'remove', target: { kind: 'child', scopeId, index: 0 } }] });
   const removed = messages[2];
   if (removed.kind !== 'patch') throw new Error('expected removal');
   expect(removed.patches.filter(p => p.kind === 'remove')).toEqual([
@@ -219,7 +219,7 @@ it('提交目标首次收到完整基线，修改节点时只收到输出补丁'
   expect(first.scene).toBe(mounted.compilation.result.scene);
   const before = first.identities[0];
   session.update({
-    patches: [
+    patched: [
       {
         kind: 'update',
         target: { kind: 'id', scopeId: session.getScopeId(), id: 'a' },

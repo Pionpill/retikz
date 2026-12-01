@@ -10,7 +10,7 @@ describe('PaintSchema — 图案', () => {
       lineStyleCycle: {
         period: 4,
         overrides: [
-          { index: 0, style: { lineWidth: 3 } },
+          { index: 0, style: { strokeWidth: 3 } },
           { index: 3, style: { dashed: false, dotted: false } },
         ],
       },

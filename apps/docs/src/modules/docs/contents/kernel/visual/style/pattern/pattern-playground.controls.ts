@@ -5,7 +5,7 @@ import { definePreviewControls } from '@/modules/docs/preview';
 export const PatternPlaygroundControlId = {
   Shape: 'shape',
   Size: 'size',
-  LineWidth: 'lineWidth',
+  LineWidth: 'strokeWidth',
   LineStyle: 'lineStyle',
   LineCap: 'lineCap',
   GridHorizontalStyle: 'gridHorizontalStyle',
@@ -148,7 +148,7 @@ export const previewControlContract = {
   canonicalValues: {
     shape: 'lines',
     size: 12,
-    lineWidth: 1.5,
+    strokeWidth: 1.5,
     lineStyle: 'solid',
     lineCap: 'butt',
     gridHorizontalStyle: 'inherit',
@@ -165,7 +165,7 @@ export const previewControlContract = {
       values: {
         shape: 'dots',
         size: 14,
-        lineWidth: 2,
+        strokeWidth: 2,
         lineStyle: 'solid',
         lineCap: 'butt',
         gridHorizontalStyle: 'inherit',
@@ -182,7 +182,7 @@ export const previewControlContract = {
       values: {
         shape: 'grid',
         size: 16,
-        lineWidth: 1,
+        strokeWidth: 1,
         lineStyle: 'dotted',
         lineCap: 'round',
         gridHorizontalStyle: 'dashed',

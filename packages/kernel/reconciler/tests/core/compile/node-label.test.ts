@@ -86,10 +86,10 @@ describe('Node 标签', () => {
         },
       ],
     }).scene;
-    expect(findLabel(scene.primitives, 'plain')?.opacity).toBe(0.5 * (opacity ?? 1));
-    expect(findLabel(scene.primitives, 'mixed')?.opacity).toBe(0.5 * 0.5 * (opacity ?? 1));
+    expect(findLabel(scene.primitives, 'plain')?.opacity).toBe(opacity ?? 0.5);
+    expect(findLabel(scene.primitives, 'mixed')?.opacity).toBe(0.5 * (opacity ?? 0.5));
     const pins = scene.primitives.filter(primitive => primitive.type === 'path');
-    expect(pins.map(pin => pin.opacity)).toEqual([0.5 * (opacity ?? 1), 0.5 * 0.7]);
+    expect(pins.map(pin => pin.opacity)).toEqual([opacity ?? 0.5, 0.7]);
   });
 
   describe('基本生成', () => {

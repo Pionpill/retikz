@@ -11,7 +11,7 @@ export type ScopeStyleProps = Pick<ScopeOptions, 'defaults'>;
 /**
  * 为一组图元设置局部样式、命名空间、变换、裁剪和引用包络
  */
-export type ScopeProps = ScopeOptions &
+export type ScopeProps = Omit<ScopeOptions, 'key'> &
   HydrationEventProps & {
     /** 当前作用域内按声明顺序收集的 JSX 图元 */
     children?: ReactNode;

@@ -1,6 +1,5 @@
-import { formatPropertyPath } from '@retikz/foundation';
+import { formatPropertyPath, compositeOpaqueColor } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
-import { compositeOpaqueColor } from '@retikz/foundation';
 
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { IRContextualColor } from '../../schemas';

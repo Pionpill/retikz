@@ -22,7 +22,11 @@ export type LoweredTexPaint =
     };
 
 /** renderer-agnostic 的单条 TeX 绘制路径 */
-export type LoweredTexPath = {
+export type LoweredTexPath = Pick<PathPrimitive, 'dashPattern' | 'dashOffset' | 'shadow' | 'blendMode'> & {
+  /** 字形描边端帽 */
+  strokeLinecap?: PathPrimitive['lineCap'];
+  /** 字形描边连接方式 */
+  strokeLinejoin?: PathPrimitive['lineJoin'];
   /** 归一到 user units 的路径命令 */
   commands: Array<PathCommand>;
   /** 填充通道 */
@@ -117,6 +121,8 @@ export const emitTexPrimitive = (
       commands: path.commands,
       fillRule: path.fillRule ?? 'evenodd',
     };
+    if (path.shadow !== undefined) glyph.shadow = path.shadow;
+    if (path.blendMode !== undefined) glyph.blendMode = path.blendMode;
     const fill = materializeTexPaint(path.fill, paint.color);
     if (fill !== undefined) {
       glyph.fill = fill;
@@ -126,6 +132,10 @@ export const emitTexPrimitive = (
     const stroke = materializeTexPaint(path.stroke, paint.color);
     if (stroke !== undefined) {
       glyph.stroke = stroke;
+      if (path.dashPattern !== undefined) glyph.dashPattern = path.dashPattern;
+      if (path.dashOffset !== undefined) glyph.dashOffset = path.dashOffset;
+      if (path.strokeLinecap !== undefined) glyph.lineCap = path.strokeLinecap;
+      if (path.strokeLinejoin !== undefined) glyph.lineJoin = path.strokeLinejoin;
       if (path.strokeWidth !== undefined) glyph.strokeWidth = path.strokeWidth;
       if (path.strokeOpacity !== undefined) glyph.strokeOpacity = path.strokeOpacity;
     }

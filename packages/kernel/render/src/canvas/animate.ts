@@ -1,15 +1,8 @@
-/**
- * Canvas 逐帧动画应用：给时刻 t，把一个 prim 的 tracks 求值并落到 ctx / 返回带覆盖值的 prim
- * @description 内置通道：opacity/fill/stroke/strokeWidth → 覆盖 prim 字段（绝对展示值）；transform → 绕
- *   origin 支点 ctx.translate/rotate/scale；pathDraw → stroke-dashoffset 揭示（dashPattern 覆盖 + lineDashOffset）；
- *   viewBox 是 scene 根镜头，不在元素级处理
- */
 import type { ScenePrimitive } from '@retikz/core';
-import { AnimationProperty } from '@retikz/core';
-import { commandEndpoint } from '@retikz/core';
+import { AnimationProperty, commandEndpoint } from '@retikz/core';
+import { DEG_TO_RAD } from '@retikz/math';
 
 import { animationSkipReason, evaluateTrack, isAutoplayTrigger, resolveTransformOrigin } from '../animation';
-import { DEG_TO_RAD } from './path-geometry';
 
 /** 应用动画所需的子集选项 */
 type AnimateContext = {

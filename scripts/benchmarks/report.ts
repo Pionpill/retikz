@@ -103,7 +103,9 @@ export const formatReport = (report: BenchmarkReport, title = '单元性能测�
     );
     previousDimensions = dimensions;
     const stats = scenario.statistics;
-    const durations = [stats?.mean, stats?.p50].map(formatDuration);
+    const measurement = scenario.measurement;
+    const single = measurement?.mode === 'reference' && measurement.sampling.iterations === 1;
+    const durations = single ? ['—', '—'] : [stats?.mean, stats?.p50].map(formatDuration);
     const allocation = scenario.allocation;
     const allocationValue =
       allocation?.status === 'measured'
@@ -122,7 +124,11 @@ export const formatReport = (report: BenchmarkReport, title = '单元性能测�
       assessment.rationale ? `依据${rationales.indexOf(assessment.rationale) + 1}` : '',
       assessment.blocking ? '启用门禁' : '',
       reasonLabels[reason] ?? reason,
-      scenario.measurement?.mode === 'reference' ? '参考档：无预热，仅 3 次；分位数不作为稳定性结论' : '',
+      single
+        ? '单次耗时：' + formatDuration(scenario.samplesMs?.[0])
+        : measurement?.mode === 'reference'
+          ? '参考档：无预热，仅 3 次；分位数不作为稳定性结论'
+          : '',
     ]
       .filter(Boolean)
       .join('；');
@@ -150,7 +156,7 @@ export const formatReport = (report: BenchmarkReport, title = '单元性能测�
     `提交：${escapeCell(report.source.commit)}；工作区存在未提交改动：${report.source.dirty ? '是' : '否'}；源码 SHA-256：${escapeCell(report.source.sourceHash)}`,
     '',
     '耗时对应模块拥有的一次完整操作；纯算法用例每个样本只调用一次算法，规模表示输入大小或计算精度。样本数是统计测量轮次，不是单次操作内的调用次数。P50 为中位数，是比较与预算的主指标。“仅报告”不代表性能达标。',
-    '环境中的 sampling 为常规档默认值；各场景实际采样配置和含预热的执行次数见 JSON measurement。reference 档关闭预热与异步探测，仅计算 3 次。',
+    '环境中的 sampling 为常规档默认值；各场景实际采样配置和含预热的执行次数见 JSON measurement。参考档不预热，单次观测仅列原始耗时。',
     '耗时按原始值选择单位：小于 1ms 用 μs，小于 1s 用 ms，其余用 s，均四舍五入保留 1 位小数；展示位数不代表实际测量精度。JSON 和预算配置仍使用毫秒。',
     ...(report.scenarios.some(scenario => scenario.assessment.metric && scenario.assessment.metric !== 'p50')
       ? [
@@ -161,7 +167,7 @@ export const formatReport = (report: BenchmarkReport, title = '单元性能测�
       ? [
           '估算单次分配 = 本用例正式阶段 V8 估算累计分配字节数 / 实际调用次数。所有耗时场景先完成，之后重新创建场景执行独立分配采样；profiler 不在耗时阶段启用。仅统计JS堆对象分配，不覆盖外部缓冲区、原生或GPU内存；不是 worker 堆占用、运行峰值、常驻内存或泄漏证据。',
           '分配阶段固定10次预热和100次正式调用；最后一次预热以32KiB间隔粗采样，据此选择正式间隔（最低128B，目标约4096条记录）。只累计被测操作调用栈，排除 fixture、hooks、断言及 profiler 自身分配；采样停止前在计时阶段之外执行GC，统计包括被 minor/major GC 回收的对象，而不是仅剩存活结果。',
-          'B/op 使用采样率修正后的估计总量计算，JSON 保存总量、调用数、分配样本数与实际采样间隔。有效分配样本少于16时不展示数值，不代表零分配；参考档仍遵守总共3次算法调用，不额外测量分配。',
+          'B/op 使用采样率修正后的估计总量计算，JSON 保存总量、调用数、分配样本数与实际采样间隔。有效分配样本少于16时不展示数值，不代表零分配；显式限次档及参考档均不追加分配采样。',
           ...(report.allocationPolicy
             ? [
                 `单次分配观察线：${formatAllocationBytes(report.allocationPolicy.warningBytesPerOp)}/op；仅作黄色复测提示，不影响进程退出。依据：${escapeCell(report.allocationPolicy.rationale)}`,

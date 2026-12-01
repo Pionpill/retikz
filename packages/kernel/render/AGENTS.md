@@ -13,7 +13,8 @@
 ## 子路径边界
 
 - `./svg` 只负责 Scene → SvgNode / string，不访问 React。
-- `./canvas` 与 `./canvas-node` 只负责 Scene 的 Canvas 执行和必要命中能力，不建立平行 scene graph。
+- `./canvas` 使用宿主传入的 2D context 绘制 Scene 和执行命中测试，不建立平行 scene graph。`./canvas-dom` 负责 HTML 画布适配，`./canvas-node` 负责 Node 图片导出。
+- 两个适配层单向依赖 Canvas 核心，彼此不引用；核心不引用或转导出任一适配层。
 - `./hydration` 负责定位、事件绑定和 context/controller 机制，不定义产品级交互状态机。
 - `./animation` 负责时间求值、easing、property registry 与执行控制，不拥有动画 authoring DSL 或 Core animation schema。
 - `./runtime` 应用 Reconciler 生成的补丁，校验后端回执后发布完整帧；负责 renderer Definition 与单目标提交接线，不拥有 Core 编译或 adapter 宿主生命周期。

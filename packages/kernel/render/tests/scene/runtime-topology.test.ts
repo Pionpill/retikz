@@ -6,6 +6,7 @@ import type {
   CompositeCompileContext,
   LayoutProposal,
   ScenePrimitive,
+  AnyCompositeDefinition,
 } from '@retikz/core';
 import {
   BuiltinCompileWarningCode,
@@ -16,7 +17,6 @@ import {
   naturalLayoutProposal,
   PathSchema,
 } from '@retikz/core';
-import type { AnyCompositeDefinition } from '@retikz/core';
 import { readPropertyPath } from '@retikz/foundation';
 import type { CompileOptions, SceneIdentity } from '@retikz/reconciler';
 import { resolveSceneTopology } from '@retikz/reconciler';

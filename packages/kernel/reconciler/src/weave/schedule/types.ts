@@ -1,8 +1,8 @@
 import type { CompileWarning, IRScene } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 
-import type { finalizeSceneCompilation } from '../../compile';
 import type {
+  finalizeSceneCompilation,
   CompileElementExecutor,
   CompileOwnerKey,
   CompileRuntime,

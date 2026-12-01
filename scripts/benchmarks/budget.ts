@@ -39,6 +39,8 @@ export const evaluateBudget = (
       blocking,
     };
   }
+  if (scenario.measurement?.mode === 'reference' && scenario.measurement.sampling.iterations === 1)
+    return { status: 'report-only', reason: '仅单次观测，不作预算或回归判定' };
   if (!budget) return { status: 'report-only' };
   const unavailable = (reason: string): BudgetAssessment => ({
     status: 'not-comparable',

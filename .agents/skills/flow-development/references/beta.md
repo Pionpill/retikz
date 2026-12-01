@@ -7,7 +7,7 @@ Beta 流程负责 beta 期 plan TODO 编排。beta 只做修改类工作：重�
 启动前确认：
 
 1. 当前任务确属 beta 阶段或用户明确要求按 beta TODO 做。
-2. 当前中版本 roadmap 提供重点功能范围；质量目标与 Stage 0 生成的候选 TODO 进入实施 plan，不按 beta.N 新开目录。
+2. 当前中版本 roadmap 提供重点功能范围；未排期候选按[跨版本 TODO 规范](../../develop-design/references/todo.md)登记；选入本轮的质量目标与执行清单进入实施 plan，不按 beta.N 新开目录。
 3. 进入 Stage 1 前，获批 TODO 已登记在对应 ignored 实施 plan，并已取得当前任务的实施授权；roadmap 不记录实施进度。
 4. 任务不是“净新增公开能力 / 公开组件 / IR 形态 / schema 字段 / 用户可见行为契约”。
 

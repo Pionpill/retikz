@@ -38,7 +38,7 @@ retikz 是受 LaTeX TikZ 启发的 TypeScript 绘图库：用组件或 JSON IR �
 - 写 `apps/docs` 正文、demo、导航、i18n、schema registry 前，先读 `docs-doc-principle`；再按页型选择主写作 skill，共享组件、controls、测量、插图与导航规则只按触发条件加载 references，不全量读取。
 - 大型任务在执行计划获用户确认后读 `flow-long-task`；性能测试明确获准结果后自动优化时，也按 `test-performance` 使用其状态管理，不因此升级任务规模。其余中小型任务不读 `flow-long-task`。主模型为 Astra / Sol 且计划已授权多 agent 协作时再读 `codex-develop-flow`；中型仅在包含可分离实现或专项评审且计划明确授权模型角色分工时可用。中小型任务不因多文件、多步骤或可能多 commit 自动升级。
 - Alpha / Beta / RC 按 `flow-development` 选择阶段 reference；主题按 `theme-contract` 选择风格 reference。发包、跨模型评审、文档外站转换按对应 skill 执行，不把步骤复制进 AGENTS。
-- ADR 分当期与长期：各 owner 的 `_v<major>.<minor>/` 存编号提案，长期决策在 `settled/` 平铺主题文件，不编号；roadmap 只保留版本重点功能、目标与必要边界 / 依赖，ADR 仅用编号链接，细则见 `develop-design`。ADR `Accepted` 表示设计获批，不代表实现或发布完成。
+- ADR 分当期与长期：各 owner 的 `v<major>.<minor>/` 存编号提案，长期决策在 `settled/` 平铺主题文件，不编号；roadmap 按版本平铺在所属组的 `_notes/roadmaps/`（保留 family 层），只记录版本目标与必要边界；未排期待办按最小职责范围进入组或模块的 `_notes/TODO.md`，ADR 仅用编号链接，细则见 `develop-design`。ADR `Accepted` 表示设计获批，不代表实现或发布完成。
 - 所有发布组发包前都必须按 `package-publish` 从实际交付改动及依赖识别相关 ADR，逐篇阅读全文审计长期一致性、状态与当前公开契约；未纳入本次交付且不影响发布快照的未完成能力不阻塞发布、不因 alpha 递增迁移。ADR 不得残留文件 scope、私有实现、测试 case / 路径 / 命令、commit 切分或 review 记录。不得以状态字段、roadmap 勾选或 commit message 代替内容检查。
 - 重构用 `develop-refactor`，局部只读审计用 `develop-review`；对指定范围按专项全量检查并逐条汇总裁决时，用 [full-audit](.agents/skills/full-audit/SKILL.md)。
 - 规范沉淀检查是每次任务收尾的必做项，不限于问答。执行过程中发现可复用的约束、用户偏好、流程或操作模式，或实际采用了与现有规范 / skill 不同的命令、参数、步骤时，必须记录候选项，并在完成当前任务后检查是否值得抽象或修正规范。
@@ -189,6 +189,7 @@ Control: <human-directed|llm-autonomous>
 - 数组类型写 `Array<T>`，不用 `T[]`；函数优先箭头形式，确需 hoisting / class 方法时例外。
 - enum 用 const object enum：`as const` 对象 + `ValueOf` 派生类型；具体命名遵循 `standard-name`。
 - JSDoc 默认必须写：导出类型、接口、函数、组件、重要内部 helper、public props 和复杂对象字段都要注释；纯推断 / 重命名别名（如 `ValueOf`、`z.infer`、re-export 收窄）可省略。
+- JSDoc 写在声明处；文件头、import、re-export 和纯 barrel 默认不写说明，不用普通注释重复文件名、入口职责或导出分组。位于文件首行的声明仍按声明规则注释。
 - 注释和 JSDoc 默认用中文；Zod `.describe(...)` 仍用英文描述契约。
 - 中文注释和 JSDoc 的末句不写句号；多句内容只保留句间句号。
 - `@description` 写主语义、契约和跨字段行为；`@remarks` 只写设计理由、非主路径补充或未来扩展钩子；默认值写字段级 `@default`。能写到属性上的说明不要堆在整体类型说明里；注释 / JSDoc / 测试标题 / zod `.describe(...)` 不引用 ADR 或历史阶段。

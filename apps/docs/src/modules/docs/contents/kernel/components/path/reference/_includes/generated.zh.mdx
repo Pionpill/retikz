@@ -77,7 +77,7 @@
 ```ts
 export declare const Path: FC<PathProps>;
 
-export type PathProps = Omit<PathOptions, 'way' | 'children'> &
+export type PathProps = Omit<PathOptions, 'way' | 'children' | 'key'> &
   HydrationEventProps &
   (
     | {
@@ -194,7 +194,7 @@ export type StepProps =
 | `children`   | `string`                                                                                                             | —      | 标签文字内容；必须是字符串                                                                                  |
 | `interrupt?` | `false \| true`                                                                                                      | —      | 是否请求在兼容宿主描边中产生文字断口；省略时由宿主策略决定，无填充内置 Stroke 的 canonical center 自动启用  |
 | `position?`  | `number \| "at-start" \| "very-near-start" \| "near-start" \| "midway" \| "near-end" \| "very-near-end" \| "at-end"` | —      | 沿段归一化位置：7 个 keyword 或 0..1 数字；默认 midway                                                      |
-| `side?`      | `"top" \| "right" \| "bottom" \| "left" \| "center"`                                                                 | —      | 标签相对锚点的方位：top / bottom / left / right / center。center 放在线上，是否沿切线旋转由 sloped 独立控制 |
+| `side?`      | `"center" \| "top" \| "right" \| "bottom" \| "left"`                                                                 | —      | 标签相对锚点的方位：top / bottom / left / right / center。center 放在线上，是否沿切线旋转由 sloped 独立控制 |
 | `sloped?`    | `false \| true`                                                                                                      | —      | 是否沿采样点切线旋转标签；为 true 且省略 side 时 canonicalize 为 center，显式 side 仍控制方位               |
 
 </ApiTable>
@@ -997,7 +997,7 @@ export const DrawWay = {
 } as const;
 ```
 
-#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={136}>resolvePathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={140}>resolvePathLabelPlacement</ApiSourceLink>
 
 默认位置为 0.5，距离和断口每侧留白均为 4；未指定 side 时，随线倾斜的标签居中，其余位于上方
 
@@ -1030,7 +1030,7 @@ export declare const resolvePathLabelPlacement: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"samplePathRoute"} path={"packages/kernel/core/src/compile/path/stroke/geometry/path.ts"} startLine={377}>samplePathRoute</ApiSourceLink>
+#### <ApiSourceLink label={"samplePathRoute"} path={"packages/kernel/core/src/compile/path/stroke/geometry/path.ts"} startLine={348}>samplePathRoute</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1078,6 +1078,7 @@ export declare const samplePathRoute: (
 | `authoring?`    | `unknown`                                  | —      | 归一化时保留的作者元数据，不进入 Core IR                                                                                                                                     |
 | `cornerRadius?` | `number`                                   | —      | 线段相交处的几何圆角半径；与只改变描边外观的 `lineJoin` 不同                                                                                                                 |
 | `id?`           | `string`                                   | —      | 可选稳定 id：供其它元素 anchor 引用，也是水合事件绑定的挂点（带 id 才能给 path 绑 onClick 等 handler）                                                                       |
+| `key?`          | `string`                                   | —      | 同级声明身份，省略时按位置匹配                                                                                                                                               |
 | `kind?`         | `string & {} \| "stroke"`                  | —      | Path provider 名；省略时使用内置 `stroke`                                                                                                                                    |
 | `kindOptions?`  | `Record<string, JsonValue>`                | —      | 由选定 Path provider 消费的 JSON-safe 参数对象；完整 schema 在后续解析                                                                                                       |
 | `label?`        | `PathOptions['label']`                     | —      | 附着在 Path 或其它 path-like 宿主上的路径标签                                                                                                                                |
@@ -1211,7 +1212,7 @@ export type ArrowDefinition = Omit<MarkDefinition, 'anchor'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkDefinition"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={29}>MarkDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"MarkDefinition"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={32}>MarkDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1259,17 +1260,22 @@ export type MarkDefinition = {
 
 <ApiTable>
 
-| 成员           | 类型                         | 默认值 | 说明           |
-| -------------- | ---------------------------- | ------ | -------------- |
-| `dashOffset?`  | `number`                     | —      | 虚线偏移       |
-| `dashPattern?` | `IRMarkStyle['dashPattern']` | —      | 虚线节奏       |
-| `fill`         | `PaintValue`                 | —      | 已解析的填充   |
-| `lineCap?`     | `IRMarkStyle['lineCap']`     | —      | 描边端帽       |
-| `lineJoin?`    | `IRMarkStyle['lineJoin']`    | —      | 描边连接       |
-| `lineWidth`    | `number`                     | —      | 局部轮廓线宽   |
-| `params`       | `JsonObject`                 | —      | 自定义形状参数 |
-| `round`        | `(value: number) => number`  | —      | 坐标取整函数   |
-| `stroke`       | `PaintValue`                 | —      | 已解析的描边   |
+| 成员             | 类型                         | 默认值      | 说明                                                                 |
+| ---------------- | ---------------------------- | ----------- | -------------------------------------------------------------------- |
+| `blendMode?`     | `BlendMode`                  | `'normal'`  | 混合模式：解析后值；undefined / normal = 普通 source-over            |
+| `dashOffset?`    | `number`                     | —           | 虚线偏移                                                             |
+| `dashPattern?`   | `IRMarkStyle['dashPattern']` | —           | 虚线节奏                                                             |
+| `fill`           | `PaintValue`                 | —           | 已解析的填充                                                         |
+| `fillOpacity?`   | `number`                     | `1`         | 填充透明度 0~1                                                       |
+| `fillRule?`      | `PathFillRule`               | `'nonzero'` | 填充规则：`nonzero`（默认）/ `evenodd`（环形 / 孔洞场景）            |
+| `lineCap?`       | `IRMarkStyle['lineCap']`     | —           | 描边端帽                                                             |
+| `lineJoin?`      | `IRMarkStyle['lineJoin']`    | —           | 描边连接                                                             |
+| `params`         | `JsonObject`                 | —           | 自定义形状参数                                                       |
+| `round`          | `(value: number) => number`  | —           | 坐标取整函数                                                         |
+| `shadow?`        | `CanonicalDropShadow`        | —           | 投影：解析后对象（preset 已展开 + 显式覆盖合并）；undefined = 无投影 |
+| `stroke`         | `PaintValue`                 | —           | 已解析的描边                                                         |
+| `strokeOpacity?` | `number`                     | `1`         | 描边透明度 0~1                                                       |
+| `strokeWidth`    | `number`                     | —           | 局部轮廓线宽                                                         |
 
 </ApiTable>
 
@@ -1278,11 +1284,14 @@ export type MarkDefinition = {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type MarkEmitContext = {
+export type MarkEmitContext = Pick<
+  PathPrimitive,
+  'fillRule' | 'fillOpacity' | 'strokeOpacity' | 'shadow' | 'blendMode'
+> & {
   params: JsonObject;
   stroke: PaintValue;
   fill: PaintValue;
-  lineWidth: number;
+  strokeWidth: number;
   dashPattern?: IRMarkStyle['dashPattern'];
   dashOffset?: number;
   lineCap?: IRMarkStyle['lineCap'];
@@ -1385,7 +1394,7 @@ export declare const defineArrow: (definition: ArrowDefinition) => ArrowDefiniti
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineMark"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={62}>defineMark</ApiSourceLink>
+#### <ApiSourceLink label={"defineMark"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={65}>defineMark</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1414,13 +1423,14 @@ export declare const defineMark: (definition: MarkDefinition) => MarkDefinition;
 
 ## 配置与校验
 
-#### <ApiSourceLink label={"PathSchema"} path={"packages/kernel/core/src/schemas/path/path.ts"} startLine={123}>PathSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathSchema"} path={"packages/kernel/core/src/schemas/path/path.ts"} startLine={113}>PathSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
   name="PathSchema"
   description="路径图元：一组按顺序执行的 step 组成一条可描边、可填充、可带箭头的笔画。"
   descriptions={{
+    key: '同级声明身份，省略时按位置匹配',
     style: '当前实例的视觉覆盖，按字段继承与覆盖',
     type: '判别字段，标记此子节点为 path',
     kind: 'Path provider 名；省略时使用内置 `stroke`',
@@ -1698,7 +1708,7 @@ export declare const defineMark: (definition: MarkDefinition) => MarkDefinition;
   descriptions={{ start: '起点箭头', end: '终点箭头' }}
 />
 
-#### <ApiSourceLink label={"MarkStyleSchema"} path={"packages/kernel/core/src/schemas/path/mark.ts"} startLine={28}>MarkStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkStyleSchema"} path={"packages/kernel/core/src/schemas/path/mark.ts"} startLine={34}>MarkStyleSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -1711,14 +1721,14 @@ export declare const defineMark: (definition: MarkDefinition) => MarkDefinition;
     length: '沿路径方向的尺寸参数，最终尺寸随宿主线宽缩放',
     width: '垂直路径方向的尺寸参数，最终尺寸随宿主线宽缩放',
     color: '标记主色',
-    fill: '填充覆盖，空心定义忽略',
+    fill: '显式填充覆盖；空心箭头缺省不填充',
     stroke: '描边覆盖',
     opacity: '标记透明度，与宿主透明度相乘',
-    lineWidth: '局部轮廓线宽',
+    strokeWidth: '局部轮廓线宽',
   }}
 />
 
-#### <ApiSourceLink label={"PathMarkPlacementSchema"} path={"packages/kernel/core/src/schemas/path/mark.ts"} startLine={54}>PathMarkPlacementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathMarkPlacementSchema"} path={"packages/kernel/core/src/schemas/path/mark.ts"} startLine={57}>PathMarkPlacementSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -1750,7 +1760,7 @@ export declare const defineMark: (definition: MarkDefinition) => MarkDefinition;
     color: '描边色 override；缺省走 context-stroke（继承 path stroke）',
     fill: '填充色 override（仅实心 shape 生效）；空心 shape 上 silent no-op（写了静默丢）',
     opacity: '箭头独立透明度 0..1；缺省继承 path opacity',
-    lineWidth: '空心 shape 描边粗细（user units）；默认 1.5；实心 shape 忽略',
+    strokeWidth: '局部轮廓线宽，显式值同时适用于实心和空心箭头',
     start: '起点默认覆盖，仅显式声明 arrow.start 时生效',
     end: '终点默认覆盖，仅显式声明 arrow.end 时生效',
   }}
@@ -1770,6 +1780,6 @@ export declare const defineMark: (definition: MarkDefinition) => MarkDefinition;
     color: '描边色 override',
     fill: '填充色 override（空心 shape 上 silent no-op）',
     opacity: '箭头透明度 0..1',
-    lineWidth: '空心 shape 描边粗细',
+    strokeWidth: '箭头局部描边宽度',
   }}
 />

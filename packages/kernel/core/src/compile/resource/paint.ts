@@ -2,14 +2,18 @@ import type {
   CompiledPatternTile,
   PaintValue,
   PaintResource,
-  PatternResource,
+  CanonicalPatternLineStyle,
   PatternEmitContext,
   PatternEmitOutput,
   ScenePrimitive,
 } from '../../contract';
-import { createContractViolationError, createLayoutProbeRecoverableError, safeThrownDetail } from '../../resolve';
+import {
+  resolveGraphicOpacity,
+  createContractViolationError,
+  createLayoutProbeRecoverableError,
+  safeThrownDetail,
+} from '../../resolve';
 import type { InputPaintResolution, PaintResolution } from '../../resolve';
-import type { IRPatternLineStyle } from '../../schemas';
 import { materializeScenePrimitives } from '../shared';
 import { formatResourceId, serializeResourceContent, createSceneResourceStore } from './identity';
 import { encodePathCommandSequence } from './path';
@@ -45,52 +49,6 @@ const serializePatternPrimitive = (primitive: ScenePrimitive): string => {
 const serializePatternTile = (tile: CompiledPatternTile): string =>
   `{${tile.background === undefined ? '' : `"background":${JSON.stringify(tile.background)},`}"motif":[${tile.motif.map(serializePatternPrimitive).join(',')}]${tile.rotation === undefined ? '' : `,"rotation":${JSON.stringify(tile.rotation)}`},"size":${JSON.stringify(tile.size)}}`;
 
-/** 按字段字典序投影图案声明及其线型，保持原有内容缓存键 */
-const serializePatternSpec = (spec: PatternResource['spec']): string => {
-  /** 线型覆盖只包含标量与数值数组 */
-  const orderStyle = (style: IRPatternLineStyle | undefined): IRPatternLineStyle | undefined =>
-    style === undefined
-      ? undefined
-      : {
-          color: style.color,
-          dashOffset: style.dashOffset,
-          dashPattern: style.dashPattern,
-          dashed: style.dashed,
-          dotted: style.dotted,
-          lineCap: style.lineCap,
-          lineJoin: style.lineJoin,
-          lineWidth: style.lineWidth,
-        };
-  // ⚡图案声明字段固定，直接构造有序投影，避免通用 replacer 的递归回调和字段排序
-  return JSON.stringify({
-    background: spec.background,
-    color: spec.color,
-    dashOffset: spec.dashOffset,
-    dashPattern: spec.dashPattern,
-    dashed: spec.dashed,
-    dotted: spec.dotted,
-    horizontalStyle: orderStyle(spec.horizontalStyle),
-    kind: spec.kind,
-    lineCap: spec.lineCap,
-    lineJoin: spec.lineJoin,
-    lineStyleCycle:
-      spec.lineStyleCycle === undefined
-        ? undefined
-        : {
-            overrides: spec.lineStyleCycle.overrides.map(override => ({
-              index: override.index,
-              style: orderStyle(override.style),
-            })),
-            period: spec.lineStyleCycle.period,
-          },
-    lineWidth: spec.lineWidth,
-    rotation: spec.rotation,
-    shape: spec.shape,
-    size: spec.size,
-    verticalStyle: orderStyle(spec.verticalStyle),
-  });
-};
-
 /** 登记已解析的绘制资源，普通颜色直接返回 */
 export type RegisterPaint = (paint: InputPaintResolution | undefined) => PaintValue | undefined;
 
@@ -108,20 +66,33 @@ export type PaintRegistry = {
 const emitPatternTile = (
   resolution: Extract<PaintResolution, { pattern: unknown }>,
   round: (n: number) => number,
+  register: RegisterPaint,
 ): CompiledPatternTile => {
   const {
     spec,
-    pattern: { definition, size, style },
+    pattern: { definition, size, style, fill },
   } = resolution;
+  const allowed = new Set<string>();
+  const bind: RegisterPaint = paint => {
+    const value = register(paint);
+    if (typeof value === 'object' && value.kind === 'resourceRef') allowed.add(value.id);
+    return value;
+  };
+  const bindLine = (line: typeof style.base): CanonicalPatternLineStyle => ({ ...line, stroke: bind(line.stroke) });
   const context: PatternEmitContext = {
     size,
-    ...style.base,
+    ...bindLine(style.base),
+    fill: bind(fill),
+    fillRule: spec.fillRule,
+    ...resolveGraphicOpacity(spec.opacity),
+    radius: spec.radius,
     round,
   };
   if (spec.background !== undefined) context.background = spec.background;
-  if (style.horizontalStyle !== undefined) context.horizontalStyle = style.horizontalStyle;
-  if (style.verticalStyle !== undefined) context.verticalStyle = style.verticalStyle;
-  if (style.lineStyleCycle !== undefined) context.lineStyleCycle = style.lineStyleCycle;
+  if (style.horizontalStyle !== undefined) context.horizontalStyle = bindLine(style.horizontalStyle);
+  if (style.verticalStyle !== undefined) context.verticalStyle = bindLine(style.verticalStyle);
+  if (style.lineStyleCycle !== undefined)
+    context.lineStyleCycle = { period: style.lineStyleCycle.period, styles: style.lineStyleCycle.styles.map(bindLine) };
   let emitted: PatternEmitOutput;
 
   try {
@@ -152,7 +123,7 @@ const emitPatternTile = (
     emittedMotif = emitted;
   }
 
-  const motif = materializeScenePrimitives(`Pattern '${spec.shape}' motif`, emittedMotif);
+  const motif = materializeScenePrimitives(`Pattern '${spec.shape}' motif`, emittedMotif, allowed);
   const tile: CompiledPatternTile = { size: tileSize, motif };
   if (spec.background !== undefined) tile.background = spec.background;
   if (spec.rotation !== undefined) tile.rotation = spec.rotation;
@@ -175,25 +146,26 @@ export const createPaintRegistry = (round: (n: number) => number): PaintRegistry
   // ⚡连续重复声明按稳定 spec 身份命中，独立等值对象仍比较规范内容键
   let previousSpec: PaintResolution['spec'] | undefined;
   let previousId: string;
+  let previousMode: string | undefined;
   const register: RegisterPaint = paint => {
     if (paint === undefined || typeof paint === 'string') return paint;
 
     const resolution: PaintResolution = paint;
-    if (resolution.spec === previousSpec) return { kind: 'resourceRef', id: previousId };
-    const specKey =
-      resolution.spec.kind === 'pattern'
-        ? serializePatternSpec(resolution.spec)
-        : serializeResourceContent(resolution.spec);
-    const existingId = resourceIdBySpecMap.get(specKey);
+    const mode = 'pattern' in resolution ? resolution.pattern.mode : undefined;
+    if (resolution.spec === previousSpec && mode === previousMode) return { kind: 'resourceRef', id: previousId };
+    const specKey = serializeResourceContent(resolution.spec);
+    const cacheKey = mode === undefined ? specKey : mode + specKey;
+    const existingId = resourceIdBySpecMap.get(cacheKey);
     if (existingId !== undefined) {
       previousSpec = resolution.spec;
+      previousMode = mode;
       previousId = existingId;
       return { kind: 'resourceRef', id: existingId };
     }
 
     const resource: PaintResource =
       'pattern' in resolution
-        ? { kind: 'paint', id: '', spec: resolution.spec, tile: emitPatternTile(resolution, round) }
+        ? { kind: 'paint', id: '', spec: resolution.spec, tile: emitPatternTile(resolution, round, register) }
         : resolution.spec.kind === 'image'
           ? { kind: 'paint', id: '', spec: resolution.spec }
           : { kind: 'paint', id: '', spec: resolution.spec };
@@ -204,8 +176,9 @@ export const createPaintRegistry = (round: (n: number) => number): PaintRegistry
     );
     resource.id = id;
     const reference = importResource(resource);
-    resourceIdBySpecMap.set(specKey, id);
+    resourceIdBySpecMap.set(cacheKey, id);
     previousSpec = resolution.spec;
+    previousMode = mode;
     previousId = id;
     return reference;
   };

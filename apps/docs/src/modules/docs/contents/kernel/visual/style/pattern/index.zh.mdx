@@ -98,11 +98,11 @@ const view = mount(document.getElementById('diagram')!, ir);
 
 ## 选择重复单元
 
-| shape | 图案                        | 常用配置                                |
-| ----- | --------------------------- | --------------------------------------- |
-| lines | 水平线；rotation 可变为斜线 | lineWidth、虚线、lineStyleCycle         |
-| dots  | 圆点                        | lineWidth 指定点半径；省略时为 size / 5 |
-| grid  | 横线与竖线                  | horizontalStyle、verticalStyle          |
+| shape | 图案                        | 常用配置                             |
+| ----- | --------------------------- | ------------------------------------ |
+| lines | 水平线；rotation 可变为斜线 | strokeWidth、虚线、lineStyleCycle    |
+| dots  | 圆点                        | radius 指定点半径；省略时为 size / 5 |
+| grid  | 横线与竖线                  | horizontalStyle、verticalStyle       |
 
 <ComponentPreview files="pattern-builtins" size="sm" />
 

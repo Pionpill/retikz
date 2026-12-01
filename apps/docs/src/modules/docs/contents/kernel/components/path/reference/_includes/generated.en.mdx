@@ -77,7 +77,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 ```ts
 export declare const Path: FC<PathProps>;
 
-export type PathProps = Omit<PathOptions, 'way' | 'children'> &
+export type PathProps = Omit<PathOptions, 'way' | 'children' | 'key'> &
   HydrationEventProps &
   (
     | {
@@ -194,7 +194,7 @@ Declares a segment label as a Step child; an explicit label takes precedence
 | `children`   | `string`                                                                                                             | —       | Label text; must be a string                                                                                                                      |
 | `interrupt?` | `false \| true`                                                                                                      | —       | Whether this label requests a gap in a compatible host stroke. Omitted values use the host policy.                                                |
 | `position?`  | `number \| "at-start" \| "very-near-start" \| "near-start" \| "midway" \| "near-end" \| "very-near-end" \| "at-end"` | —       | Normalized position within the host path or step: keyword or number. Interpreted using positionMode and positionGeometry.                         |
-| `side?`      | `"top" \| "right" \| "bottom" \| "left" \| "center"`                                                                 | —       | Side relative to the label anchor; center places text on the path independently of sloped. Omitted values use top, or center when sloped is true. |
+| `side?`      | `"center" \| "top" \| "right" \| "bottom" \| "left"`                                                                 | —       | Side relative to the label anchor; center places text on the path independently of sloped. Omitted values use top, or center when sloped is true. |
 | `sloped?`    | `false \| true`                                                                                                      | —       | Rotate along the sampled tangent.                                                                                                                 |
 
 </ApiTable>
@@ -994,7 +994,7 @@ export const DrawWay = {
 } as const;
 ```
 
-#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={136}>resolvePathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={140}>resolvePathLabelPlacement</ApiSourceLink>
 
 Position defaults to 0.5; distance and the gap on each side default to 4. If side is omitted, sloped labels are centered and other labels are placed above the path
 
@@ -1027,7 +1027,7 @@ export declare const resolvePathLabelPlacement: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"samplePathRoute"} path={"packages/kernel/core/src/compile/path/stroke/geometry/path.ts"} startLine={377}>samplePathRoute</ApiSourceLink>
+#### <ApiSourceLink label={"samplePathRoute"} path={"packages/kernel/core/src/compile/path/stroke/geometry/path.ts"} startLine={348}>samplePathRoute</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1075,6 +1075,7 @@ export declare const samplePathRoute: (
 | `authoring?`    | `unknown`                                  | —       | Authoring metadata retained during normalization; excluded from Core IR                                                                               |
 | `cornerRadius?` | `number`                                   | —       | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints. |
 | `id?`           | `string`                                   | —       | Stable reference ID for the emitted primitive.                                                                                                        |
+| `key?`          | `string`                                   | —       | Sibling identity for reconciliation, defaulting to the string index.                                                                                  |
 | `kind?`         | `string & {} \| "stroke"`                  | —       | Path provider name. Omitted means built-in `stroke`.                                                                                                  |
 | `kindOptions?`  | `Record<string, JsonValue>`                | —       | JSON-safe option object consumed by the selected path provider.                                                                                       |
 | `label?`        | `PathOptions['label']`                     | —       | Host label attached to this path-like relation.                                                                                                       |
@@ -1208,7 +1209,7 @@ export type ArrowDefinition = Omit<MarkDefinition, 'anchor'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkDefinition"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={29}>MarkDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"MarkDefinition"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={32}>MarkDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1256,17 +1257,22 @@ export type MarkDefinition = {
 
 <ApiTable>
 
-| Member         | Type                         | Default | Description                        |
-| -------------- | ---------------------------- | ------- | ---------------------------------- |
-| `dashOffset?`  | `number`                     | —       | Dash offset                        |
-| `dashPattern?` | `IRMarkStyle['dashPattern']` | —       | Dash pattern                       |
-| `fill`         | `PaintValue`                 | —       | Resolved fill                      |
-| `lineCap?`     | `IRMarkStyle['lineCap']`     | —       | Stroke line cap                    |
-| `lineJoin?`    | `IRMarkStyle['lineJoin']`    | —       | Stroke line join                   |
-| `lineWidth`    | `number`                     | —       | Outline width in local coordinates |
-| `params`       | `JsonObject`                 | —       | Custom shape parameters            |
-| `round`        | `(value: number) => number`  | —       | Coordinate rounding function       |
-| `stroke`       | `PaintValue`                 | —       | Resolved stroke                    |
+| Member           | Type                         | Default     | Description                                                                        |
+| ---------------- | ---------------------------- | ----------- | ---------------------------------------------------------------------------------- |
+| `blendMode?`     | `BlendMode`                  | `'normal'`  | Resolved blend mode; omitted or normal uses source-over                            |
+| `dashOffset?`    | `number`                     | —           | Dash offset                                                                        |
+| `dashPattern?`   | `IRMarkStyle['dashPattern']` | —           | Dash pattern                                                                       |
+| `fill`           | `PaintValue`                 | —           | Resolved fill                                                                      |
+| `fillOpacity?`   | `number`                     | `1`         | Fill opacity from 0 to 1                                                           |
+| `fillRule?`      | `PathFillRule`               | `'nonzero'` | Fill rule: nonzero (default) or evenodd for holes                                  |
+| `lineCap?`       | `IRMarkStyle['lineCap']`     | —           | Stroke line cap                                                                    |
+| `lineJoin?`      | `IRMarkStyle['lineJoin']`    | —           | Stroke line join                                                                   |
+| `params`         | `JsonObject`                 | —           | Custom shape parameters                                                            |
+| `round`          | `(value: number) => number`  | —           | Coordinate rounding function                                                       |
+| `shadow?`        | `CanonicalDropShadow`        | —           | Resolved shadow with preset and explicit overrides merged; omitted means no shadow |
+| `stroke`         | `PaintValue`                 | —           | Resolved stroke                                                                    |
+| `strokeOpacity?` | `number`                     | `1`         | Stroke opacity from 0 to 1                                                         |
+| `strokeWidth`    | `number`                     | —           | Outline width in local coordinates                                                 |
 
 </ApiTable>
 
@@ -1275,11 +1281,14 @@ export type MarkDefinition = {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type MarkEmitContext = {
+export type MarkEmitContext = Pick<
+  PathPrimitive,
+  'fillRule' | 'fillOpacity' | 'strokeOpacity' | 'shadow' | 'blendMode'
+> & {
   params: JsonObject;
   stroke: PaintValue;
   fill: PaintValue;
-  lineWidth: number;
+  strokeWidth: number;
   dashPattern?: IRMarkStyle['dashPattern'];
   dashOffset?: number;
   lineCap?: IRMarkStyle['lineCap'];
@@ -1382,7 +1391,7 @@ export declare const defineArrow: (definition: ArrowDefinition) => ArrowDefiniti
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineMark"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={62}>defineMark</ApiSourceLink>
+#### <ApiSourceLink label={"defineMark"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={65}>defineMark</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1411,7 +1420,7 @@ export declare const defineMark: (definition: MarkDefinition) => MarkDefinition;
 
 ## Configuration and validation
 
-#### <ApiSourceLink label={"PathSchema"} path={"packages/kernel/core/src/schemas/path/path.ts"} startLine={123}>PathSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathSchema"} path={"packages/kernel/core/src/schemas/path/path.ts"} startLine={113}>PathSchema</ApiSourceLink>
 
 <ZodSchema shallow name="PathSchema" />
 
@@ -1481,11 +1490,11 @@ Either tangent angle selects tangent mode; the omitted outgoing/incoming angle d
 
 <ZodSchema shallow name="PathArrowSchema" />
 
-#### <ApiSourceLink label={"MarkStyleSchema"} path={"packages/kernel/core/src/schemas/path/mark.ts"} startLine={28}>MarkStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkStyleSchema"} path={"packages/kernel/core/src/schemas/path/mark.ts"} startLine={34}>MarkStyleSchema</ApiSourceLink>
 
 <ZodSchema shallow name="MarkStyleSchema" />
 
-#### <ApiSourceLink label={"PathMarkPlacementSchema"} path={"packages/kernel/core/src/schemas/path/mark.ts"} startLine={54}>PathMarkPlacementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathMarkPlacementSchema"} path={"packages/kernel/core/src/schemas/path/mark.ts"} startLine={57}>PathMarkPlacementSchema</ApiSourceLink>
 
 <ZodSchema shallow name="PathMarkPlacementSchema" />
 

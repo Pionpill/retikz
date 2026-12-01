@@ -2,8 +2,8 @@ import type { AxisAlignedBounds, BoundsRect } from '@retikz/math';
 
 import { createRound } from '../src/compile/scene';
 import type { MarkerPlacementContext } from '../src/compile/scene';
-import type { PathArrowPlacement } from '../src/contract';
 import type {
+  PathArrowPlacement,
   CompiledArrowEnd,
   GroupPrimitive,
   PathCommand,
@@ -56,26 +56,27 @@ export const createSceneBoundsWorkload = (count: number, mode: SceneBoundsMode):
   const path: PathPrimitive = { type: 'path', commands, stroke: '#000', strokeWidth: 2, lineJoin: 'round' };
   let expectedBounds: BoundsRect;
   if (hasEllipses) {
-    // 旋转30度、半轴8/4的完整保守包络：半宽sqrt(52)，半高sqrt(28)
-    const halfWidth = Math.sqrt(52);
-    const halfHeight = Math.sqrt(28);
+    // 第一象限椭圆弧：x 在起点取最大值 8cos(30°)，y 的极大值为 √28
+    // 原点到首段的连线也参与边界；起点可见箭头是朝 -60° 放置的 2×2 矩形
+    const minY = mode === 'arrows' ? -Math.sqrt(3) - 0.5 : -1;
     expectedBounds = {
       x: -1,
-      y: -halfHeight - 1,
-      width: (count - 1) * 20 + halfWidth + 2,
-      height: halfHeight * 2 + 2,
+      y: minY,
+      width: (count - 1) * 20 + 4 * Math.sqrt(3) + 2,
+      height: Math.sqrt(28) + 1 - minY,
     };
   } else {
+    // 三次曲线 y(t) = 30t(1-t)(1-2t)，中心线极值为 ±5/√3，再外扩半个描边
+    const extent = 5 / Math.sqrt(3) + 1;
     expectedBounds = {
       x: -1,
-      y: mode === 'bezier' ? -11 : -1,
+      y: mode === 'bezier' ? -extent : -1,
       width: count + 1,
-      height: mode === 'bezier' ? 22 : 12,
+      height: mode === 'bezier' ? 2 * extent : 12,
     };
   }
 
   if (mode === 'arrows' || mode === 'hidden-arrows') {
-    // 2x2实际尺寸的marker完整落在上述含描边包络内，首尾可见箭头仍参与求值
     const arrow: CompiledArrowEnd = {
       shape: 'bounds-benchmark',
       baseSize: 10,

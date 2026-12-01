@@ -4,6 +4,7 @@ import { ReconcilerMode, SceneReconciler } from '@retikz/reconciler';
 import { expect } from 'vitest';
 
 import type { BenchmarkExecution } from '../../../../../scripts/benchmarks/scenario';
+import { benchmarkCompileOptions } from '../../../_benchmarks/scene-options';
 
 /** 真实协调器输入及独立的计时外输出断言 */
 export type ReconcilerBenchmarkWorkload = {
@@ -69,16 +70,6 @@ export const createBenchmarkWorkload = (
       verify(result);
     },
   };
-};
-
-/** 专项使用固定字体度量，避免宿主字体和异步资源影响比较 */
-export const benchmarkCompileOptions: CompileOptions<never> = {
-  measureText: (text, font) => ({
-    width: (text.length * font.size) / 2,
-    height: font.size,
-    ascent: font.size * 0.8,
-    descent: font.size * 0.2,
-  }),
 };
 
 /** 首次编译计时包含创建与 mount；每个样本之后在计时外释放 */
