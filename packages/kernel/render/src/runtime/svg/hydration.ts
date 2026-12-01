@@ -18,6 +18,7 @@ export const createSvgHydration = (
   snapshot: SceneRuntimeSnapshot,
   config: InputRenderRuntimeConfig,
   elements: SceneIdentityMap<SVGElement>,
+  grouped?: ReturnType<typeof groupSvgWaapiElements>,
 ): HydrationController | undefined => {
   const handlers = mergeRenderHandlers(config);
   if (Object.keys(handlers).length === 0) return undefined;
@@ -27,7 +28,9 @@ export const createSvgHydration = (
   const publicIdByOwner = createSemanticOwnerPublicIdMap(snapshot.topology);
   const primitivePathsByPublicId = createPublicIdPrimitivePathMap(snapshot.topology, publicIdByOwner);
   const animationElementsByIdentity = createSceneIdentityMap(
-    groupSvgWaapiElements(host, snapshot, elements).occurrences.map(group => [group.identity, group.elements] as const),
+    (grouped ?? groupSvgWaapiElements(host, snapshot, elements)).occurrences.map(
+      group => [group.identity, group.elements] as const,
+    ),
   );
   const animationElementsByPublicId = new Map<string, Set<Element>>();
 

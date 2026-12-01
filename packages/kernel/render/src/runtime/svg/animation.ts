@@ -216,9 +216,7 @@ export const groupSvgWaapiElements = (
 
 /** 创建按 SceneIdentity 增量复用的 SVG WAAPI state，并返回事务清理集合 */
 export const createSvgAnimationState = (
-  host: SVGSVGElement,
-  snapshot: SceneRuntimeSnapshot,
-  elements: SceneIdentityMap<SVGElement>,
+  grouped: ReturnType<typeof groupSvgWaapiElements>,
   diff: SceneAnimationDescriptorDiff,
   previous: SvgAnimationState | undefined,
   preserve: boolean,
@@ -228,7 +226,6 @@ export const createSvgAnimationState = (
   created: ReadonlyArray<SvgAnimationControl>;
   retired: ReadonlyArray<SvgAnimationControl>;
 }> => {
-  const grouped = groupSvgWaapiElements(host, snapshot, elements);
   const previousByIdentity = createSceneIdentityMap(
     previous?.bindings.map(binding => [binding.identity, binding]) ?? [],
   );

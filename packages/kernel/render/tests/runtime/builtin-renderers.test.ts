@@ -5930,3 +5930,12 @@ describe('内置保留渲染器', () => {
     session.dispose();
   });
 });
+
+it('外部动画属性不是 descriptor 列表时不绑定也不泄漏原生异常', () => {
+  const host = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  for (const raw of ['{}', '[{}]', 'null']) {
+    host.setAttribute('data-retikz-anim', raw);
+    const controls = bindWaapiDescriptors(host);
+    expect(() => controls.dispose()).not.toThrow();
+  }
+});

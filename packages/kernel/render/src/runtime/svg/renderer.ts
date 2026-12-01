@@ -20,7 +20,7 @@ import {
 } from '../shared';
 import type { SceneIdentityMap } from '../shared';
 import type { SvgAnimationControl, SvgAnimationState } from './animation';
-import { createSvgAnimationCleanupQueue, createSvgAnimationState } from './animation';
+import { createSvgAnimationCleanupQueue, createSvgAnimationState, groupSvgWaapiElements } from './animation';
 import {
   createMutationJournal,
   createSvgElement,
@@ -234,7 +234,6 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
     let committed = false;
     let rolledBack = false;
     let previousHydrationDisposeAttempted = false;
-    const animationDiff = resolveCommitAnimationDiff(currentSnapshot, snapshot, patch, frame);
     const replaceScene = patch === undefined;
     const preserveAnimation = !replaceScene && runtimeStructuralEquals(currentAnimationConfig, config.animation);
 
@@ -347,16 +346,16 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
           currentElements = buildFullElementIndex(host, descriptor, snapshot, config);
         }
 
+        let grouped: ReturnType<typeof groupSvgWaapiElements> | undefined;
         if (
           config.animation?.enabled !== false &&
           config.animation?.snapshotAt === undefined &&
           sceneHasAnimations(snapshot.scene)
         ) {
+          grouped = groupSvgWaapiElements(host, snapshot, currentElements);
           const transition = createSvgAnimationState(
-            host,
-            snapshot,
-            currentElements,
-            animationDiff,
+            grouped,
+            resolveCommitAnimationDiff(previousSnapshot, snapshot, patch, frame),
             previousAnimation,
             preserveAnimation,
             candidateAnimationCleanup,
@@ -379,7 +378,7 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
         }
 
         try {
-          hydration = createSvgHydration(host, snapshot, config, currentElements);
+          hydration = createSvgHydration(host, snapshot, config, currentElements, grouped);
         } catch (cause) {
           const setupFailure = recoverHydrationSetupFailure(cause);
           if (setupFailure !== undefined) {

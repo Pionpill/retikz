@@ -10,11 +10,11 @@ import {
   createRenderTarget,
   defineRenderer,
   isRetikzRenderError,
-  prepareRuntimeConfig,
   RendererCapability,
   RetikzRenderError,
   RetikzRenderErrorCode,
 } from '../../src/runtime';
+import { prepareRuntimeConfig } from '../../src/runtime/config';
 
 const scene = (text: string): IRScene => ({
   version: 1,

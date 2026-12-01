@@ -2,6 +2,37 @@ import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
 import type { WaapiDescriptor } from '../svg/animation';
 import type { AnimationControls } from './runtime';
 
+/** DOM 允许原生 WAAPI 按顺序推导缺省 offset；内部生成的帧则总含 offset */
+type DomWaapiDescriptor = Omit<WaapiDescriptor, 'keyframes'> & { keyframes: Array<Record<string, string | number>> };
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/** 在宿主 DOM 属性边界校验整条描述，避免部分绑定 */
+const isDescriptor = (value: unknown): value is DomWaapiDescriptor => {
+  if (!isRecord(value) || !isRecord(value.timing) || !Array.isArray(value.keyframes)) return false;
+  const { timing, trigger } = value;
+  return (
+    typeof value.property === 'string' &&
+    (value.transformOrigin === undefined || typeof value.transformOrigin === 'string') &&
+    (trigger === 'manual' || trigger === 'visible' || (isRecord(trigger) && typeof trigger.onEvent === 'string')) &&
+    typeof timing.duration === 'number' &&
+    Number.isFinite(timing.duration) &&
+    timing.duration >= 0 &&
+    (timing.delay === undefined || (typeof timing.delay === 'number' && Number.isFinite(timing.delay))) &&
+    (timing.iterations === 'infinite' ||
+      (typeof timing.iterations === 'number' && Number.isFinite(timing.iterations) && timing.iterations >= 0)) &&
+    typeof timing.easing === 'string' &&
+    typeof timing.fill === 'string' &&
+    (timing.direction === undefined || typeof timing.direction === 'string') &&
+    value.keyframes.every(
+      frame =>
+        isRecord(frame) &&
+        Object.values(frame).every(field => typeof field === 'string' || typeof field === 'number') &&
+        (frame.offset === undefined || (typeof frame.offset === 'number' && frame.offset >= 0 && frame.offset <= 1)),
+    )
+  );
+};
+
 /** WAAPI 接管前的 inline transform style 快照 */
 type WaapiStyleBase = Readonly<{
   /** ownership 链的基础节点判别值 */
@@ -220,10 +251,12 @@ export const bindWaapiDescriptorElements = (
       const raw = element.getAttribute('data-retikz-anim');
       if (!raw) return;
 
-      let descriptors: Array<WaapiDescriptor>;
+      let descriptors: Array<DomWaapiDescriptor>;
 
       try {
-        descriptors = JSON.parse(raw) as Array<WaapiDescriptor>;
+        const decoded: unknown = JSON.parse(raw);
+        if (!Array.isArray(decoded) || !decoded.every(isDescriptor)) return;
+        descriptors = decoded;
       } catch {
         return;
       }
