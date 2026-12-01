@@ -4,6 +4,7 @@ import { stackInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { IRStack, IRCell } from '@retikz/standard/collection';
 import type { FC, ReactNode } from 'react';
 
+import { StandardDisplayName } from '../../display-name';
 import type { StandardEmbeddableComponent } from '../../shared';
 import type { CellProps } from '../cell';
 import { createLinearCellsInput } from '../cell';
@@ -70,7 +71,7 @@ const StackComponent: FC<StackProps> = () => null;
 
 /** Standard Stack 呈现组件 */
 export const Stack = StackComponent as StandardEmbeddableComponent<StackProps>;
-Stack.displayName = 'Stack';
+Stack.displayName = StandardDisplayName.Stack;
 Stack.isTier2Embeddable = true;
 Stack.inputEmbedAdapter = stackInputEmbedAdapter;
 Stack.createInputEmbedProps = createStackInput;

@@ -202,12 +202,14 @@ const refineAxisTicks = (axis: InputAxesAxis, axisKey: 'x' | 'y', ctx: Refinemen
       });
     }
 
-    if (index > 0 && labels.entries.slice(0, index).some(previous => valuesEqual(previous.value, entry.value))) {
+    for (let previous = 0; previous < index; previous++) {
+      if (!valuesEqual(labels.entries[previous].value, entry.value)) continue;
       ctx.addIssue({
         code: 'custom',
         path: [axisKey, 'ticks', 'labels', 'entries', index, 'value'],
         message: 'Tick label values must be unique.',
       });
+      break;
     }
   });
 };

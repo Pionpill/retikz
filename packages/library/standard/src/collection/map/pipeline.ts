@@ -13,9 +13,7 @@ export const compileMap = (node: IRMap, context: CompositeCompileContext): Compo
   if (entries.length === 0)
     return compileCells([], { width: 0, height: 0, scope, decoration: { label, style: defaultCell?.style } }, context);
 
-  const measured = entries
-    .flatMap(entry => [entry.key, entry.value])
-    .map((cell, index) => measureCell(cell, context, index, scope));
+  const measured = entries.flatMap(entry => [entry.key, entry.value]).map(cell => measureCell(cell, context, scope));
   const { keyWidth, valueWidth } = measured.reduce(
     (widths, cell, index) => {
       if (index % 2 === 0) widths.keyWidth = Math.max(widths.keyWidth, cell.width);

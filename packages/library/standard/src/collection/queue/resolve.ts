@@ -24,24 +24,30 @@ export const resolveQueue = (source: IRQueue): CanonicalQueue => {
   const { items, data, dataExpand, skeleton, layout, border, padding, ...common } = source;
   const { defaultCell } = common;
   const cells = items ?? expandLinearCells(data !== undefined ? { data, dataExpand } : { skeleton });
-  const path = typeof border === 'object' ? border : {};
-  const styleSchema = QueueBorderSchema.shape.style.unwrap().shape;
-  const style = {
-    ...path.style,
-    stroke: path.style?.stroke ?? styleSchema.stroke.parse(undefined),
-    strokeWidth: path.style?.strokeWidth ?? styleSchema.strokeWidth.parse(undefined),
-    fill: path.style?.fill ?? styleSchema.fill.parse(undefined),
+  const resolveBorder = (path: NonNullable<CanonicalQueue['border']>) => {
+    const styleSchema = QueueBorderSchema.shape.style.unwrap().shape;
+    const style = {
+      ...path.style,
+      stroke: path.style?.stroke ?? styleSchema.stroke.parse(undefined),
+      strokeWidth: path.style?.strokeWidth ?? styleSchema.strokeWidth.parse(undefined),
+      fill: path.style?.fill ?? styleSchema.fill.parse(undefined),
+    };
+    return { ...path, style };
   };
   return {
     ...common,
-    items: cells.map(cell =>
-      resolveCell(cell, { overallStyle: defaultCell?.style, overallLayout: defaultCell?.layout }),
+    items: cells.map((cell, index) =>
+      resolveCell(cell, {
+        contentPath: items === undefined ? undefined : ['items', index, 'content'],
+        overallStyle: defaultCell?.style,
+        overallLayout: defaultCell?.layout,
+      }),
     ),
     layout: {
       direction: layout?.direction ?? QueueLayoutSchema.shape.direction.parse(undefined),
       gap: layout?.gap ?? QueueLayoutSchema.shape.gap.parse(undefined),
     },
     padding: resolveBoxSpacing(padding ?? QueueSchema.options[0].shape.padding.parse(undefined), 0),
-    ...(border === false ? {} : { border: { ...path, style } }),
+    ...(border === false ? {} : { border: resolveBorder(typeof border === 'object' ? border : {}) }),
   };
 };

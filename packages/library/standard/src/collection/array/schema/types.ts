@@ -1,5 +1,4 @@
-import type { IRScopeProps } from '@retikz/core';
-import type { IRChild } from '@retikz/core';
+import type { IRChild, IRScopeProps } from '@retikz/core';
 import type { input } from 'zod';
 
 import type { ArrayCellSchema, ArrayIndexOptionsSchema, ArrayIndexStyleSchema, ArraySchema } from './schema';
@@ -21,13 +20,13 @@ export type IRArray = Omit<
   input<typeof ArraySchema>,
   keyof IRScopeProps | 'items' | 'data' | 'cellIdMode' | 'dataExpand' | 'skeleton'
 > &
-  IRScopeProps & {
-    /**
-     * 直属格身份：explicit 仅显式 id，string 使用 items 字符串，index 由 Array id 与零基下标生成
-     * @default 'explicit'
-     */
-    cellIdMode?: input<typeof ArraySchema>['cellIdMode'];
-  } & (
+  IRScopeProps &
+  (
+    | { cellIdMode?: 'explicit' }
+    | { cellIdMode: 'index'; id: string }
+    | { cellIdMode: 'string'; items: Array<string | IRArrayCell> }
+  ) &
+  (
     | {
         /** 字符串默认只提供 content；cellIdMode 为 string 时也提供 id */ items: Array<string | IRArrayCell>;
         data?: never;
