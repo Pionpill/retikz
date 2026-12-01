@@ -3,37 +3,37 @@ import type { FC } from 'react';
 
 /**
  * Data introduction's pipeline illustration
- * @description External datasets enter the data layer at runtime, become canonical rows, and then flow to independent consumer modules
+ * @description External rows and serializable rules enter the data pipeline at runtime, producing prepared results for independent consumers
  */
 const Demo: FC = () => (
   <Layout>
-    <Node id="ext" position={[-245, -16]} style={{ stroke: 'none' }} layout={{ textAlign: 'middle', lineHeight: 16 }}>
-      <Text font={{ size: 15, weight: 'bold' }}>External dataset</Text>
+    <Node id="ext" position={[-275, -16]} style={{ stroke: 'none' }} layout={{ textAlign: 'middle', lineHeight: 16 }}>
+      <Text font={{ size: 15, weight: 'bold' }}>External rows</Text>
       <Text fill="gray" font={{ size: 12 }}>
         passed at runtime
       </Text>
     </Node>
-    <Node id="layer" position={[-78, -16]} style={{ stroke: 'none' }} layout={{ textAlign: 'middle', lineHeight: 16 }}>
-      <Text font={{ size: 15, weight: 'bold' }}>Data layer</Text>
+    <Node id="layer" position={[-95, -16]} style={{ stroke: 'none' }} layout={{ textAlign: 'middle', lineHeight: 16 }}>
+      <Text font={{ size: 15, weight: 'bold' }}>Data pipeline</Text>
       <Text fill="gray" font={{ size: 12 }}>
-        model · normalize
+        parse · validate · transform
       </Text>
     </Node>
-    <Node id="channel" position={[92, -16]} style={{ stroke: 'none' }} layout={{ textAlign: 'middle', lineHeight: 16 }}>
-      <Text font={{ size: 15, weight: 'bold' }}>Canonical rows</Text>
+    <Node id="channel" position={[95, -16]} style={{ stroke: 'none' }} layout={{ textAlign: 'middle', lineHeight: 16 }}>
+      <Text font={{ size: 15, weight: 'bold' }}>Prepared data</Text>
       <Text fill="gray" font={{ size: 12 }}>
-        logical fields · values
+        canonical rows · field model
       </Text>
     </Node>
     <Node
       id="consume"
-      position={[238, -16]}
+      position={[275, -16]}
       style={{ stroke: 'none' }}
       layout={{ textAlign: 'middle', lineHeight: 16 }}
     >
       <Text font={{ size: 15, weight: 'bold' }}>Consumers</Text>
       <Text fill="gray" font={{ size: 12 }}>
-        Plot · Table · other modules
+        Plot · Table · app logic
       </Text>
     </Node>
 
@@ -41,9 +41,9 @@ const Demo: FC = () => (
     <Draw way={['layer', 'channel']} arrow="->" />
     <Draw way={['channel', 'consume']} arrow="->" />
 
-    <Node id="note" position={[-78, 70]} style={{ stroke: 'none' }} layout={{ textAlign: 'middle' }}>
+    <Node id="note" position={[-95, 70]} style={{ stroke: 'none' }} layout={{ textAlign: 'middle' }}>
       <Text fill="gray" font={{ size: 12 }}>
-        Rows arrive at runtime · contracts may persist
+        Serializable rules: model · format · transforms
       </Text>
     </Node>
     <Draw way={['note', 'layer']} arrow="->" style={{ stroke: 'gray', dashPattern: [4, 3] }} />
