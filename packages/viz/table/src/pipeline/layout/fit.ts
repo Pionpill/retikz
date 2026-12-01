@@ -43,7 +43,7 @@ const ratioForPositiveSourceAxis = (targetSize: number, sourceSize: number): num
   sourceSize > 0 ? targetSize / sourceSize : undefined;
 
 /** 根据 source allocation 与 content box 计算轴向 fit scale */
-export const computeTableCellFitScale = (
+export const calculateTableCellFitScale = (
   sourceAllocationBounds: BoundsRect,
   contentBox: BoundsRect,
   fit: TableCellFit,

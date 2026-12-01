@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { LayoutAlignment, LayoutSizeParticipation, OverlayPlacementKind } from '../../src';
 import {
   placeOverlayItem,
-  resolveOverlayProfile,
+  resolveOverlayWidth,
+  resolveOverlayHeight,
   sortOverlayPaintOrder,
 } from '../../src/composites/overlay-layout/solve';
 
@@ -55,6 +56,15 @@ const result = (
 });
 
 const margin = (value = 0) => ({ top: value, right: value, bottom: value, left: value });
+
+const resolveOverlayProfile = (
+  items: ReadonlyArray<
+    Parameters<typeof resolveOverlayHeight>[0][number] & Parameters<typeof resolveOverlayWidth>[0][number]
+  >,
+) => {
+  const { height, ...baselines } = resolveOverlayHeight(items);
+  return { contentSize: { width: resolveOverlayWidth(items), height }, ...baselines };
+};
 
 describe('OverlayLayout 纯求解器', () => {
   it('采用每个轮廓的最大对齐外槽', () => {

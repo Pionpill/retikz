@@ -15,6 +15,7 @@ import { OffsetPositionSchema } from '../position/offset';
 import { PolarPositionSchema } from '../position/polar';
 import { PositionSchema } from '../position/position';
 import { AnimationTrackSchema } from '../scene/animation';
+import { PathFillRuleSchema } from '../style/fill-rule';
 import {
   GraphicStrokeSchema,
   GraphicColorSchema,
@@ -113,6 +114,9 @@ export const NodeStrokeSchema = strictObject({
 export const NodeStyleSchema = strictObject({
   ...GraphicColorSchema.shape,
   ...GraphicFillSchema.shape,
+  fillRule: PathFillRuleSchema.optional().describe(
+    'Fill rule for path-based node shapes. Rectangles and ellipses ignore it.',
+  ),
   ...NodeStrokeSchema.shape,
   ...GraphicOpacitySchema.shape,
   ...GraphicEffectsSchema.shape,

@@ -5,6 +5,8 @@ description: 设置路径起点与终点的箭头、外观和端点重叠
 
 端点箭头使用 `arrow.start` / `arrow.end`；沿路径标记使用 `marks`。两者可以同时存在。首次绘图请先阅读[基础用法](/kernel/components/path/usage)。
 
+实心和空心只决定默认填充与描边；显式通道优先。标记的整体透明度只与宿主相乘一次，填充与描边可以分别设置通道透明度、填充规则、阴影和混合模式。
+
 ## 端点箭头
 
 React、Vanilla 和 JSON IR 使用同一对象结构。只声明需要的端点，空对象使用默认 `stealth` 箭头；省略端点就不会创建箭头。
@@ -43,7 +45,7 @@ Core 提供 `normal`、`open`、`stealth`、`openStealth`、`circle`、`openCirc
 
 <ComponentPreview files="arrow-appearance" size="sm" />
 
-缺省长度和宽度均为 8；最终尺寸还乘以箭头的 `scale` 和宿主线宽。主色、具体填充及描边遵循箭头样式规则，宿主整体透明度与箭头透明度相乘，显式 `0` 保留。轮廓的 `lineWidth` 使用箭头局部坐标。
+缺省长度和宽度均为 8；最终尺寸还乘以箭头的 `scale` 和宿主线宽。主色、具体填充及描边遵循箭头样式规则，宿主整体透明度与箭头透明度相乘，显式 `0` 保留。轮廓的 `strokeWidth` 使用箭头局部坐标。
 
 `defaults.path.arrow` 设置共享外观及 `start` / `end` 默认片段。共享外观同时用于端点箭头和箭头形标记；端点片段只用于对应的端点箭头。默认配置不会创建任何箭头或标记。
 

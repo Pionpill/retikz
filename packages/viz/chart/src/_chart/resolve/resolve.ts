@@ -1,4 +1,7 @@
+import type { IRPlot } from '@retikz/plot';
+
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
+import type { ChartThemeResolution } from '../contract';
 import type { ChartSlotConsumption } from '../contract/recipe';
 import type { ChartRecipeDefinition } from '../contract/recipe';
 import type { IRChartSource } from '../schemas';
@@ -36,8 +39,8 @@ const assertConsumedSlots = (
 export const resolveSelectedChartPlot = <TSource extends IRChartSource>(
   source: TSource,
   context: Pick<SelectedChartResolveContext<TSource>, 'recipe' | 'runtime'>,
-  defaultPlot?: ChartResolution['theme']['defaultPlot'],
-): Pick<ChartResolution, 'plot' | 'warnings'> => {
+  defaultPlot?: ChartThemeResolution['defaultPlot'],
+): { plot: IRPlot; warnings: ChartResolution['warnings'] } => {
   const recipe = context.recipe;
   const encodingResolution = recipe.resolveEncodings({
     source,
@@ -65,14 +68,21 @@ export const resolveSelectedChartPlot = <TSource extends IRChartSource>(
   return { plot, warnings: semanticMarkResolution.warnings };
 };
 
-/** 使用当前位置的主题生成正式 Plot 与 Chart 外观 */
+/** 解析主题及其影响的 Plot 图元；presentation 在内容确定之后才布局 */
+export const resolveChartContent = <TSource extends IRChartSource>(
+  source: TSource,
+  context: SelectedChartResolveContext<TSource>,
+) => {
+  const theme = resolveChartTheme(source, context);
+  const { plot, warnings } = resolveSelectedChartPlot(source, context, theme.defaultPlot);
+  return { theme, plot, warnings };
+};
+
+/** 只向编译阶段交付最终外观与需要发布的诊断 */
 export const resolveSelectedChart = <TSource extends IRChartSource>(
   source: TSource,
   context: SelectedChartResolveContext<TSource>,
 ): ChartResolution => {
-  const theme = resolveChartTheme(source, context);
-  const { plot, warnings } = resolveSelectedChartPlot(source, context, theme.defaultPlot);
-  const presentation = resolveChartPresentation(source, plot, theme.defaults);
-
-  return { source, theme, plot, warnings, presentation };
+  const { theme, plot, warnings } = resolveChartContent(source, context);
+  return { warnings, presentation: resolveChartPresentation(source, plot, theme.defaults) };
 };

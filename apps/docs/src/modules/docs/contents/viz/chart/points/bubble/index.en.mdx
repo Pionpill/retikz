@@ -82,7 +82,7 @@ import { bubbleChart } from '@retikz/chart-vanilla/point';
 import { bubbleMinimalData } from './bubble-minimal.data';
 
 const chart = bubbleChart({
-  data: bubbleMinimalData,
+  rows: bubbleMinimalData,
   encodings: { x: 'depthKm', y: 'magnitude', size: 'significance' },
 });
 export const svg = renderChart(chart).svg;

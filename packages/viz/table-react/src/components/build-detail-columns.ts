@@ -4,8 +4,8 @@ import { isValidElement } from 'react';
 
 import { RetikzTableReactError } from '../error';
 import { visitTableChildren } from './child-traversal';
-import type { DetailColumnProps } from './detail-column';
-import { DetailColumn } from './detail-column';
+import type { DetailColumnProps } from './DetailColumn';
+import { DetailColumn } from './DetailColumn';
 
 /** 从 DetailColumn marker children 构造有序 plain columns */
 export const buildDetailColumns = (children: ReactNode): Array<InputTableDetailColumn> => {

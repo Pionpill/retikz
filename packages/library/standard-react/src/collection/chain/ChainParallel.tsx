@@ -2,6 +2,7 @@ import type { InputChainConnection } from '@retikz/standard-vanilla/collection';
 import type { IRChainParallel } from '@retikz/standard/collection';
 import type { FC, ReactNode } from 'react';
 
+import { StandardDisplayName } from '../../display-name';
 import { invalidCellAuthoring } from '../cell';
 
 /** 并行块局部覆盖与直属支路 */
@@ -14,4 +15,4 @@ export type ChainParallelProps = {
 /** 结构化分叉与汇合 */
 export const ChainParallel: FC<ChainParallelProps> = () =>
   invalidCellAuthoring('ChainParallel must be a direct child of Chain or ChainBranch.');
-ChainParallel.displayName = 'ChainParallel';
+ChainParallel.displayName = StandardDisplayName.ChainParallel;

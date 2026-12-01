@@ -15,7 +15,7 @@ export type PointPositionPreviewValues = {
 /** 绘制示例图形 */
 export const PointPositionPreview = (values: PointPositionPreviewValues) => (
   <Layout viewBox={{ x: -40, y: -40, width: 480, height: 360 }}>
-    <Plot data={points} width={400} height={280} coordinate={values.coordinate === 'polar2D' ? 'polar2D' : undefined}>
+    <Plot rows={points} width={400} height={280} coordinate={values.coordinate === 'polar2D' ? 'polar2D' : undefined}>
       <PointMark
         encodings={{
           position: { x: { field: values.xField }, y: { field: values.yField } },

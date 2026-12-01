@@ -9,6 +9,12 @@ export const resolveRibbonWidthProfileRegistry = (
   const registry = new Map<string, RibbonWidthProfileDefinition>();
 
   for (const definition of [...builtins, ...custom]) {
+    if (definition.name.trim() === '')
+      throw new RetikzExtensionError({
+        code: RetikzExtensionErrorCode.RegistryConflict,
+        message: 'Ribbon profile name must be non-blank.',
+        details: { name: definition.name },
+      });
     const previous = registry.get(definition.name);
     if (previous !== undefined && previous !== definition) {
       throw new RetikzExtensionError({

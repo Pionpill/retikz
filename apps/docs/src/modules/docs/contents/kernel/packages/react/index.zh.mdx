@@ -5,6 +5,8 @@ description: 浏览 @retikz/react 的 JSX 作者 API 与渲染接入
 
 `@retikz/react` 将 React JSX 作者输入编译并接入 Kernel 的渲染能力。
 
+React Layout 的交互挂载默认保留增量会话。一次声明更新中的可定位增、改、删和重排合成一个输入批次；仅更换渲染配置时不重新编译。根级配置、Definition 或当前输入批次无法表达的 Composite 插入或直接删除仍用完整替换。显式 full 模式保持全量更新。
+
 ## 职责一览
 
 | 文档 | 职责                              | 适合何时查阅              |

@@ -28,7 +28,7 @@ export const CoordinateCompositionTracksPolarPreview = (values: CoordinateCompos
 
   return (
     <Plot
-      data={polarTrackRows}
+      rows={polarTrackRows}
       coordinate={{
         type: 'polar2D',
         innerRadius: values.innerRadius,

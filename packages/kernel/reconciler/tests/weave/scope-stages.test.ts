@@ -5,6 +5,47 @@ import { readWeaveCurrent, WeaveManager } from '../../src/weave';
 import { compileTestResult } from '../helpers/compilation';
 
 describe('Scope 三层复用', () => {
+  it('动画更新保留布局与裁剪，随后改变裁剪只替换裁剪资源', () => {
+    const scope: IRScope = {
+      type: 'scope',
+      id: 'box',
+      boundingShape: 'circle',
+      clip: { kind: 'rect', params: { x: 0, y: 0, width: 40, height: 40 } },
+      children: [{ type: 'node', text: 'A' }],
+    };
+    const source: IRScene = { type: 'scene', version: 1, children: [scope] };
+    const session = new WeaveManager(source);
+    session.mount();
+    const entry = readWeaveCurrent(session.root).children[0];
+    if (entry.type !== 'scope') throw new Error('Expected scope');
+    const animated: IRScope = {
+      ...scope,
+      animations: [
+        {
+          property: 'opacity',
+          duration: 400,
+          keyframes: [
+            { at: 0, value: 0 },
+            { at: 1, value: 1 },
+          ],
+        },
+      ],
+    };
+    const clipped: IRScope = { ...animated, clip: { kind: 'rect', params: { x: 0, y: 0, width: 20, height: 20 } } };
+    for (const next of [animated, clipped]) {
+      const old = readWeaveCurrent(entry).compile!.value;
+      const update = session.prepareUpdate({
+        patched: [{ kind: 'update', target: { kind: 'id', id: 'box', scopeId: session.root.scopeId }, input: next }],
+      });
+      expect(update.compilation.result).toEqual(compileTestResult({ ...source, children: [next] }));
+      update.commit();
+      update.finish();
+      const current = readWeaveCurrent(entry).compile!.value;
+      expect(current.layout.overall).toBe(old.layout.overall);
+      expect(current.emit.clip === old.emit.clip).toBe(next === animated);
+      expect(current.emit.overall).not.toBe(old.emit.overall);
+    }
+  });
   it('仅后代布局变化时复用 Scope 解析结果，但重新计算包络', () => {
     const node: IRNode = { type: 'node', id: 'body', position: [0, 0] };
     const scope: IRScope = { type: 'scope', id: 'box', children: [node] };
@@ -18,7 +59,7 @@ describe('Scope 三层复用', () => {
     expect(previous.compile?.value).toBeDefined();
     const moved: IRNode = { ...node, position: [50, 20] };
     const update = session.prepareUpdate({
-      patches: [{ kind: 'update', target: { kind: 'id', scopeId: entry.scopeId, id: 'body' }, input: moved }],
+      patched: [{ kind: 'update', target: { kind: 'id', scopeId: entry.scopeId, id: 'body' }, input: moved }],
     });
     expect(update.compilation.result).toEqual(
       compileTestResult({ ...source, children: [{ ...scope, children: [moved] }] }),
@@ -50,7 +91,7 @@ describe('Scope 三层复用', () => {
     const previous = readWeaveCurrent(child).compile?.value;
     const explicit: IRScope = { ...scope, transforms: [{ kind: 'offset-translate', of: 'origin', offset: [0, 0] }] };
     const equivalent = session.prepareUpdate({
-      patches: [
+      patched: [
         {
           kind: 'update',
           target: { kind: 'id', scopeId: session.root.scopeId, id: 'box' },
@@ -64,7 +105,7 @@ describe('Scope 三层复用', () => {
     expect(readWeaveCurrent(child).compile?.value).toBe(previous);
     const moved: IRCoordinate = { type: 'coordinate', id: 'origin', position: [40, 50] };
     const changed = session.prepareUpdate({
-      patches: [
+      patched: [
         {
           kind: 'update',
           target: { kind: 'id', scopeId: session.root.scopeId, id: 'origin' },
@@ -101,7 +142,7 @@ it('只改裁剪时共享已发布子数组；回滚和随后更新子项均不�
     input: props(10),
   };
   for (const commit of [false, true]) {
-    const update = manager.prepareUpdate({ patches: [own] });
+    const update = manager.prepareUpdate({ patched: [own] });
     const result = update.compilation.result;
     expect(result).toEqual(compileTestResult(scene(10, node)));
     const group = result.scene.primitives[0];
@@ -114,14 +155,14 @@ it('只改裁剪时共享已发布子数组；回滚和随后更新子项均不�
   }
   const changed = { ...node, text: 'changed' };
   const edit = manager.prepareUpdate({
-    patches: [
+    patched: [
       { kind: 'update', target: { kind: 'child', scopeId: manager.getScopeId([0]), index: 0 }, input: changed },
     ],
   });
   expect(edit.compilation.result).toEqual(compileTestResult(scene(10, changed)));
   edit.commit();
   edit.finish();
-  const next = manager.prepareUpdate({ patches: [{ ...own, input: props(20) }] });
+  const next = manager.prepareUpdate({ patched: [{ ...own, input: props(20) }] });
   expect(next.compilation.result).toEqual(compileTestResult(scene(20, changed)));
   next.rollback();
   expect(old).toEqual(compileTestResult(scene(50, node)));
@@ -149,7 +190,7 @@ it('整数平移复用闭合折线与节点的有序输出，编辑子项后不�
   if (initial.type !== 'group') throw new Error('expected group');
   for (const commit of [false, true]) {
     const update = manager.prepareUpdate({
-      operations: [
+      patched: [
         {
           kind: 'update',
           target: { kind: 'scope', scopeId: manager.getScopeId([0]) },
@@ -168,7 +209,7 @@ it('整数平移复用闭合折线与节点的有序输出，编辑子项后不�
   }
   const changed = { ...node, text: 'B' };
   const edit = manager.prepareUpdate({
-    operations: [
+    patched: [
       { kind: 'update', target: { kind: 'child', scopeId: manager.getScopeId([0]), index: 1 }, input: changed },
     ],
   });
@@ -176,7 +217,7 @@ it('整数平移复用闭合折线与节点的有序输出，编辑子项后不�
   edit.commit();
   edit.finish();
   const moved = manager.prepareUpdate({
-    operations: [{ kind: 'update', target: { kind: 'scope', scopeId: manager.getScopeId([0]) }, input: props(80) }],
+    patched: [{ kind: 'update', target: { kind: 'scope', scopeId: manager.getScopeId([0]) }, input: props(80) }],
   });
   expect(moved.compilation.result).toEqual(compileTestResult(scene(80, changed)));
   moved.rollback();
@@ -223,7 +264,7 @@ it('跨组连线与小数端点平移后仍与独立编译一致', () => {
   manager.mount();
   for (const x of [40, 1e12, 0]) {
     const update = manager.prepareUpdate({
-      operations: [
+      patched: [
         {
           kind: 'update',
           target: { kind: 'scope', scopeId: manager.getScopeId([1]) },

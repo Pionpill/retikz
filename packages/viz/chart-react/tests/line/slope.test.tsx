@@ -23,7 +23,7 @@ describe('Slope React 声明', () => {
     const declarations = SlopeChart.createInputEmbedProps({
       children: (
         <>
-          <ChartData data={rows} />
+          <ChartData rows={rows} />
           <SlopeEncodings entity="s" start="x" end="y" />
           <SlopeProperties point={point} />
           <SlopeMark override properties={{ path: { strokeWidth: 4 } }} />

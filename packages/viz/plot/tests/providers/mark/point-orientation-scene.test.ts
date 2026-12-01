@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { lowerPlots } from '../../../src/pipeline/expand';
+import { createPlotCompositeDefinitions } from '../../../src/pipeline/expand';
 import { PlotSchema } from '../../../src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
 
@@ -44,7 +44,7 @@ it('坐标对齐共享旋转节点几何形状、连接端点和来源追溯', (
     return compileTestResult(
       { version: 1, type: 'scene', children: [spec] },
       {
-        composites: lowerPlots(
+        composites: createPlotCompositeDefinitions(
           {
             d: [
               { angle: 90, radius: 30, name: 'a', next: 'b' },

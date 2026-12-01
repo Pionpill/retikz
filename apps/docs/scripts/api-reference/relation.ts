@@ -95,7 +95,7 @@ export const relationApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
         color: '端点标记主色',
         fill: '端点标记填充',
         opacity: '端点标记不透明度',
-        lineWidth: '端点标记描边宽度',
+        strokeWidth: '端点标记描边宽度',
       },
     },
     GraphRelationMarkerRecipeSchema: {

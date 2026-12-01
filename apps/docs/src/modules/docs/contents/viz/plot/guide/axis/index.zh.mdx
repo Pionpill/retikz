@@ -38,7 +38,7 @@ const rows = [
 ];
 
 createRoot(document.getElementById('plot')!).render(
-  <Plot data={rows} width={360} height={220}>
+  <Plot rows={rows} width={360} height={220}>
     <PlotScale dimension="x" type="linear" domainPadding={{ kind: 'ratio', lower: 0.15, upper: 0.15 }} />
     <PlotScale dimension="y" type="linear" domainPadding={{ kind: 'ratio', lower: 0.15, upper: 0.15 }} />
     <PointMark encodings={{ position: { x: { field: 'gdp' }, y: { field: 'life' } } }} properties={{ size: 6 }} />
@@ -82,7 +82,7 @@ const spec: IRPlot = {
   ],
 };
 
-createRoot(document.getElementById('plot')!).render(<Plot spec={spec} data={{ rows }} width={360} height={220} />);
+createRoot(document.getElementById('plot')!).render(<Plot spec={spec} datasets={{ rows }} width={360} height={220} />);
 ```
 
 </DocTab>
@@ -219,11 +219,11 @@ PlotAxis 先按 `ticks.values > ticks.interval > ticks.count` 的优先级生成
     },
     {
       label: '网格来源、端点追加与投影去重',
-      path: 'packages/viz/plot/src/pipeline/guide/guide.ts',
+      path: 'packages/viz/plot/src/pipeline/guide/cartesian-axis.ts',
     },
     {
       label: '笛卡尔次网格调用去重',
-      path: 'packages/viz/plot/src/pipeline/guide/guide.ts',
+      path: 'packages/viz/plot/src/pipeline/guide/cartesian-axis.ts',
     },
   ]}
 />
@@ -238,7 +238,7 @@ PlotAxis 先按 `ticks.values > ticks.interval > ticks.count` 的优先级生成
   sources={[
     {
       label: '轴与网格分别选择 zIndex',
-      path: 'packages/viz/plot/src/pipeline/guide/guide.ts',
+      path: 'packages/viz/plot/src/pipeline/guide/cartesian-axis.ts',
     },
     {
       label: 'Plot 语义图层默认值',

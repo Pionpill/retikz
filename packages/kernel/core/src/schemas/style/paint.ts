@@ -4,6 +4,7 @@ import {
   NormalizedFractionSchema,
   PositiveNumberSchema,
   NonNegativeIntegerSchema,
+  NonNegativeNumberSchema,
   NonBlankStringSchema,
 } from '@retikz/foundation';
 import {
@@ -17,11 +18,22 @@ import {
   boolean,
   enum as zodEnum,
   discriminatedUnion,
+  union,
 } from 'zod';
-import type { infer as ZodInfer } from 'zod';
+import type { ZodType, infer as ZodInfer } from 'zod';
 
 import { CssColorSchema, OpacitySchema } from './color';
-import { StrokeDashPatternSchema, StrokeDashOffsetSchema, PathLineCapSchema, PathLineJoinSchema } from './graphic';
+import { PathFillRuleSchema } from './fill-rule';
+import {
+  ContextualColorSchema,
+  GraphicEffectsSchema,
+  GraphicOpacityValueSchema,
+  StrokeWidthSchema,
+  StrokeDashPatternSchema,
+  StrokeDashOffsetSchema,
+  PathLineCapSchema,
+  PathLineJoinSchema,
+} from './graphic';
 
 /** 内置图案：平行线、圆点和网格 */
 export const BuiltinPatternShape = {
@@ -90,11 +102,16 @@ export const ConicGradientPaintSchema = object({
 });
 
 /** 校验线状图案的局部样式覆盖；显式虚线序列优先于预设 */
-export const PatternLineStyleSchema = strictObject({
+const PatternLineFieldsSchema = strictObject({
+  opacity: lazy(() => OpacitySchema).optional(),
+  shadow: lazy(() => GraphicEffectsSchema.shape.shadow),
+  blendMode: lazy(() => GraphicEffectsSchema.shape.blendMode),
   color: lazy(() => CssColorSchema)
     .optional()
     .describe('Line motif color override.'),
-  lineWidth: PositiveNumberSchema.optional().describe('Line motif stroke width override in user units.'),
+  strokeWidth: lazy(() => StrokeWidthSchema)
+    .optional()
+    .describe('Line motif stroke width override in user units.'),
   dashed: boolean().optional().describe('Dashed preset override. Explicit `dashPattern` takes precedence.'),
   dotted: boolean().optional().describe('Dotted preset override. Explicit `dashPattern` and `dashed` take precedence.'),
   dashPattern: lazy(() => StrokeDashPatternSchema)
@@ -110,6 +127,23 @@ export const PatternLineStyleSchema = strictObject({
     .optional()
     .describe('Line motif corner join override.'),
 });
+
+type NestedPaint = ZodInfer<typeof ContextualColorSchema> | IRPaint;
+/** 图案中可覆盖的单条线型，描边可引用嵌套 paint */
+export type IRPatternLineStyle = ZodInfer<typeof PatternLineFieldsSchema> & { stroke?: NestedPaint };
+/** 图案实例；显式递归边界使嵌套 paint 的输入与输出类型一致 */
+export type IRPatternPaint = ZodInfer<typeof PatternFieldsSchema> & {
+  fill?: NestedPaint;
+  stroke?: NestedPaint;
+  horizontalStyle?: IRPatternLineStyle;
+  verticalStyle?: IRPatternLineStyle;
+  lineStyleCycle?: { period: number; overrides: Array<{ index: number; style: IRPatternLineStyle }> };
+};
+
+const motifPaint: ZodType<NestedPaint, NestedPaint> = lazy(() => union([ContextualColorSchema, PaintSchema]));
+
+/** 局部线型可以使用已注册的绘制资源 */
+export const PatternLineStyleSchema = PatternLineFieldsSchema.extend({ stroke: motifPaint.optional() });
 
 /** 校验图案样式周期中某个零基槽位的局部覆盖 */
 export const PatternLineStyleOverrideSchema = strictObject({
@@ -156,33 +190,47 @@ export const PatternLineStyleCycleSchema = strictObject({
   .describe('Sparse repeating line-style cycle.');
 
 /** 校验图案填充的提供者名称、基础尺寸及样式覆盖 */
-export const PatternPaintSchema = object({
+const PatternFieldsSchema = strictObject({
+  fillRule: PathFillRuleSchema.optional(),
+  opacity: lazy(() => GraphicOpacityValueSchema).optional(),
+  shadow: PatternLineFieldsSchema.shape.shadow,
+  blendMode: PatternLineFieldsSchema.shape.blendMode,
+  radius: NonNegativeNumberSchema.optional().describe(
+    'Dot radius in user units; defaults to one fifth of the tile size.',
+  ),
   kind: literal('pattern'),
   shape: PatternShapeNameSchema.describe(
     'Pattern motif provider name. Built-ins are `lines`, `dots`, and `grid`; custom names must be registered via CompileOptions.patterns.',
   ),
-  color: PatternLineStyleSchema.shape.color.describe('Motif color; any CSS color, defaults to `currentColor`'),
+  color: PatternLineFieldsSchema.shape.color.describe('Motif color; any CSS color, defaults to `currentColor`'),
   background: lazy(() => CssColorSchema)
     .optional()
     .describe('Tile background fill; omitted = transparent'),
   size: PositiveNumberSchema.optional().describe(
     'Base motif size or spacing in user units; the definition may emit a different final tile size. Defaults to the definition value or 8.',
   ),
-  lineWidth: PatternLineStyleSchema.shape.lineWidth.describe(
-    'Line / grid stroke width; for dots, drives the dot radius. Default 1 (dots default to size/5)',
+  strokeWidth: PatternLineFieldsSchema.shape.strokeWidth.describe(
+    'Motif stroke width in user units; independent of the dot radius.',
   ),
-  dashed: PatternLineStyleSchema.shape.dashed.describe(
+  dashed: PatternLineFieldsSchema.shape.dashed.describe(
     'Dashed line-motif preset. Explicit `dashPattern` takes precedence.',
   ),
-  dotted: PatternLineStyleSchema.shape.dotted.describe(
+  dotted: PatternLineFieldsSchema.shape.dotted.describe(
     'Dotted line-motif preset. Explicit `dashPattern` and `dashed` take precedence.',
   ),
-  dashPattern: PatternLineStyleSchema.shape.dashPattern.describe(
+  dashPattern: PatternLineFieldsSchema.shape.dashPattern.describe(
     'Explicit line-motif dash pattern; overrides `dashed` and `dotted`.',
   ),
-  dashOffset: PatternLineStyleSchema.shape.dashOffset.describe('Line-motif dash offset in user units.'),
-  lineCap: PatternLineStyleSchema.shape.lineCap.describe('Line-motif stroke endpoint cap.'),
-  lineJoin: PatternLineStyleSchema.shape.lineJoin.describe('Line-motif stroke corner join.'),
+  dashOffset: PatternLineFieldsSchema.shape.dashOffset.describe('Line-motif dash offset in user units.'),
+  lineCap: PatternLineFieldsSchema.shape.lineCap.describe('Line-motif stroke endpoint cap.'),
+  lineJoin: PatternLineFieldsSchema.shape.lineJoin.describe('Line-motif stroke corner join.'),
+  rotation: number().optional().describe('Rotate the whole pattern, in degrees'),
+});
+
+/** 图案的 motif 绘制通道及方向性覆盖 */
+export const PatternPaintSchema = PatternFieldsSchema.extend({
+  fill: motifPaint.optional(),
+  stroke: motifPaint.optional(),
   horizontalStyle: PatternLineStyleSchema.optional().describe(
     'Partial line-style override for horizontal grid motifs.',
   ),
@@ -190,7 +238,6 @@ export const PatternPaintSchema = object({
   lineStyleCycle: PatternLineStyleCycleSchema.optional().describe(
     'Sparse repeating style cycle for adjacent line motifs.',
   ),
-  rotation: number().optional().describe('Rotate the whole pattern, in degrees'),
 }).describe('Pattern paint server (hatching / dots / grid)');
 
 /** 校验以图片填充形状的资源地址与适配方式 */
@@ -215,13 +262,14 @@ export const PaintSchema = discriminatedUnion('kind', [
 export type IRGradientStop = ZodInfer<typeof GradientStopSchema>;
 
 /** Paint server 规格类型（渐变 / 图案 / 图片） */
-export type IRPaint = ZodInfer<typeof PaintSchema>;
-
-/** Pattern paint 的可序列化实例参数 */
-export type IRPatternPaint = Extract<IRPaint, { kind: 'pattern' }>;
-
-/** Pattern 单条线 motif 的可序列化样式覆盖 */
-export type IRPatternLineStyle = ZodInfer<typeof PatternLineStyleSchema>;
+export type IRPaint =
+  | ZodInfer<
+      | typeof LinearGradientPaintSchema
+      | typeof RadialGradientPaintSchema
+      | typeof ConicGradientPaintSchema
+      | typeof ImagePaintSchema
+    >
+  | IRPatternPaint;
 
 /** Pattern 相邻线条的稀疏周期样式 */
 export type IRPatternLineStyleCycle = ZodInfer<typeof PatternLineStyleCycleSchema>;

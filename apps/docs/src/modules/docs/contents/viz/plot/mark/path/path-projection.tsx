@@ -71,7 +71,7 @@ const PathProjection: FC<PathProjectionProps> = props => {
                 {caption(polar ? 'r' : 'x', polar ? [left + 174, 365] : [left + 195, 200], true)}
                 {caption(polar ? 'θ' : 'y', polar ? [left + 23, 255] : [left + 20, 65], true)}
                 {positions.map((position, index) => (
-                  <Path key={index} style={{ stroke: 'gray', dashPattern: [1, 4], lineCap: 'round' }}>
+                  <Path key={String(index)} style={{ stroke: 'gray', dashPattern: [1, 4], lineCap: 'round' }}>
                     {polar ? (
                       <>
                         <Step kind="move" to={center} />
@@ -108,7 +108,7 @@ const PathProjection: FC<PathProjectionProps> = props => {
                   >
                     <Step kind="move" to={positions[0]} />
                     {route.slice(1).map((to, index) => (
-                      <Step key={index} to={to} />
+                      <Step key={String(index)} to={to} />
                     ))}
                   </Path>
                 )}
@@ -118,7 +118,7 @@ const PathProjection: FC<PathProjectionProps> = props => {
                     (position, index) =>
                       index % 4 !== 0 && (
                         <Node
-                          key={index}
+                          key={String(index)}
                           position={position}
                           shape="ellipse"
                           layout={{ minimumSize: { width: 4, height: 4 }, padding: 0 }}
@@ -127,7 +127,7 @@ const PathProjection: FC<PathProjectionProps> = props => {
                       ),
                   )}
                 {positions.map((position, index) => (
-                  <Fragment key={index}>
+                  <Fragment key={String(index)}>
                     <Node
                       position={position}
                       shape="ellipse"

@@ -49,7 +49,7 @@ describe('Composite 增量贡献', () => {
       expect(spy).toHaveBeenCalledTimes(100);
       const prepare = (index: number, value: ReturnType<typeof input> | IRCoordinate) =>
         session.prepareUpdate({
-          patches: [{ kind: 'update', target: { kind: 'child', scopeId: session.root.scopeId, index }, input: value }],
+          patched: [{ kind: 'update', target: { kind: 'child', scopeId: session.root.scopeId, index }, input: value }],
         });
       for (const rollback of [true, false]) {
         spy.mockClear();
@@ -105,7 +105,7 @@ describe('Composite 增量贡献', () => {
     const spy = vi.spyOn(core, 'compilePath');
     try {
       const attempt = manager.prepareUpdate({
-        patches: [
+        patched: [
           { kind: 'update', target: { kind: 'child', scopeId: manager.root.scopeId, index: 0 }, input: input(true) },
         ],
       });
@@ -150,7 +150,7 @@ describe('Composite 增量贡献', () => {
     const scope = vi.spyOn(core, 'compileScope');
     try {
       const next = manager.prepareUpdate({
-        patches: [
+        patched: [
           { kind: 'update', target: { kind: 'child', scopeId: manager.root.scopeId, index: 0 }, input: input(true) },
         ],
       });
@@ -208,7 +208,7 @@ describe('Composite 增量贡献', () => {
     const expected = compileTestSnapshot(scene(50), options);
     for (const retry of [false, true]) {
       const candidate = manager.prepareUpdate({
-        patches: [
+        patched: [
           { kind: 'update', target: { kind: 'id', scopeId: manager.root.scopeId, id: 'target' }, input: anchor(50) },
         ],
       });
@@ -258,7 +258,7 @@ describe('Composite 增量贡献', () => {
     const expected = compileTestSnapshot(scene(true), options);
     for (const retry of [false, true]) {
       const update = manager.prepareUpdate({
-        patches: [
+        patched: [
           { kind: 'update', target: { kind: 'child', scopeId: manager.root.scopeId, index: 0 }, input: input(true) },
         ],
       });
@@ -291,7 +291,7 @@ describe('Composite 增量贡献', () => {
     expect(seen).toEqual([undefined, undefined]);
     const update = (index: number, value: string) =>
       manager.prepareUpdate({
-        patches: [
+        patched: [
           {
             kind: 'update',
             target: { kind: 'child', scopeId: manager.root.scopeId, index },
@@ -343,7 +343,7 @@ describe('Composite 增量贡献', () => {
     const options = { composites: [first, second] };
     const manager = new WeaveManager(source, options);
     const mounted = manager.mount();
-    const candidate = manager.prepareUpdate({ patches: [] }, true);
+    const candidate = manager.prepareUpdate({ patched: [] }, true);
     expect(candidate.compilation).toEqual(mounted.compilation);
     candidate.rollback();
   });
@@ -370,7 +370,7 @@ describe('Composite 增量贡献', () => {
     manager.mount();
     const changed: IRNode = { ...anchor, text: 'BB', style: { fill: 'blue' } };
     const candidate = manager.prepareUpdate({
-      patches: [
+      patched: [
         { kind: 'update', target: { kind: 'id', scopeId: manager.root.scopeId, id: 'anchor' }, input: changed },
       ],
     });
@@ -417,7 +417,7 @@ describe('Composite 增量贡献', () => {
     manager.mount();
     const moved: IRCoordinate = { type: 'coordinate', id: 'origin', position: [40, 20] };
     const candidate = manager.prepareUpdate({
-      patches: [{ kind: 'update', target: { kind: 'id', scopeId: manager.root.scopeId, id: 'origin' }, input: moved }],
+      patched: [{ kind: 'update', target: { kind: 'id', scopeId: manager.root.scopeId, id: 'origin' }, input: moved }],
     });
     expect(candidate.compilation).toEqual(
       compileTestSnapshot({ ...source, children: [source.children[0], moved, source.children[2]] }, options, {
@@ -465,7 +465,7 @@ describe('Composite 增量贡献', () => {
     };
     const prepare = () =>
       session.prepareUpdate({
-        patches: [
+        patched: [
           {
             kind: 'update',
             target: { kind: 'id', scopeId: session.root.scopeId, id: 'consumer' },
@@ -524,7 +524,7 @@ describe('Composite 增量贡献', () => {
     const snapshot = structuredClone(initial.compilation.result);
     const changedOther: IRNode = { ...other, position: [250, 20] };
     const independent = session.prepareUpdate({
-      patches: [
+      patched: [
         { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'other' }, input: changedOther },
       ],
     });
@@ -541,7 +541,7 @@ describe('Composite 增量贡献', () => {
     const beforeChangedDependency = calls;
     const changedAnchor: IRNode = { ...anchor, position: [150, 50] };
     const changed = session.prepareUpdate({
-      patches: [
+      patched: [
         { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'anchor' }, input: changedAnchor },
       ],
     });
@@ -556,7 +556,7 @@ describe('Composite 增量贡献', () => {
     changed.rollback();
     const beforeRetry = calls;
     const retry = session.prepareUpdate({
-      patches: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'other' }, input: other }],
+      patched: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'other' }, input: other }],
     });
     expect(calls).toBe(beforeRetry);
     expect(retry.compilation.result).toEqual(snapshot);

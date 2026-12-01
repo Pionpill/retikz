@@ -20,6 +20,20 @@ const input: InputFrame = {
 };
 
 describe('框架（）', () => {
+  it('正文与两种标题分别保留作者来源，IR 不包含作者标记', () => {
+    const result = normalizeScene(
+      scene([
+        frame({
+          children: [{ type: 'node', text: 'body', authoring: 'body-site' }],
+          title: { type: 'node', text: 'Title', authoring: 'title-site' },
+          description: { type: 'node', text: 'Description', authoring: 'description-site' },
+        }),
+      ]),
+    );
+    expect(result.authoringSites.map(site => site.authoring)).toEqual(['body-site', 'title-site', 'description-site']);
+    expect(JSON.stringify(result.ir)).not.toContain('-site');
+  });
+
   it('正文节点可省略位置且 authoring 保留稀疏 Source', () => {
     const result = normalizeScene(scene([frame({ children: [{ type: 'node', text: 'origin' }] })]));
 

@@ -1,5 +1,5 @@
 import type { CanonicalCell } from '../../_cell/resolve';
-import type { CanonicalCollectionIndex } from '../../_index/resolve';
+import type { CanonicalCollectionIndex } from '../../_index';
 import type { IRMatrix } from '../schema';
 
 /** 已解析的矩形格与独立行列索引 */

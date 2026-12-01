@@ -20,7 +20,7 @@ export const BuiltinPositionPreview = (
         ? { width: 'auto', height: 'auto', maxWidth: dimensions.width, maxHeight: dimensions.height }
         : undefined
     }
-    data={positionRows}
+    rows={positionRows}
     model={[
       { name: 'month', type: DataFieldType.Categorical },
       { name: 'sales', type: DataFieldType.Continuous },

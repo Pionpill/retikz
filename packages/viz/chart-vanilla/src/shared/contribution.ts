@@ -14,7 +14,7 @@ export const buildChartProviderContribution = <TSource extends IRChartSource>(
 ): CoreProviderContribution => {
   const plot = createPlotProviderContribution(input.datasets, input.lowerOptions);
   return {
-    roots: [...input.chartProviderContribution.roots],
+    roots: [...input.chartProviderContribution.roots, ...plot.roots],
     providers: [pathClipProvider, ...plot.providers, ...input.chartProviderContribution.providers],
   };
 };

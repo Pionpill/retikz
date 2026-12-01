@@ -33,7 +33,7 @@ export const patternPlaygroundControls = definePreviewControls({
         {
           kind: 'range',
           id: PatternPlaygroundControlId.LineWidth,
-          label: 'lineWidth',
+          label: 'strokeWidth',
           defaultValue: 1.5,
           min: 0.5,
           max: 4,
@@ -135,7 +135,7 @@ export const previewControlContract = {
   canonicalValues: {
     shape: 'lines',
     size: 12,
-    lineWidth: 1.5,
+    strokeWidth: 1.5,
     lineStyle: 'solid',
     lineCap: 'butt',
     gridHorizontalStyle: 'inherit',
@@ -152,7 +152,7 @@ export const previewControlContract = {
       values: {
         shape: 'dots',
         size: 14,
-        lineWidth: 2,
+        strokeWidth: 2,
         lineStyle: 'solid',
         lineCap: 'butt',
         gridHorizontalStyle: 'inherit',
@@ -169,7 +169,7 @@ export const previewControlContract = {
       values: {
         shape: 'grid',
         size: 16,
-        lineWidth: 1,
+        strokeWidth: 1,
         lineStyle: 'dotted',
         lineCap: 'round',
         gridHorizontalStyle: 'dashed',

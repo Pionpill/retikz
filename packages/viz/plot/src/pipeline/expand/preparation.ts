@@ -17,8 +17,7 @@ import {
   readSourceIndex,
   readSourceIndices,
   resolveDataTransforms,
-  SOURCE_INDEX,
-  SOURCE_INDICES,
+  copyRowWithoutSourceIndices,
   tagSourceIndex,
   assertBoundData,
 } from '@retikz/data';
@@ -85,13 +84,7 @@ export const preparePlotData = async <TSource = never>(
       assertDataTransformResult(binding.result.model, binding.result);
 
       // 新结果引用的局部来源只能指向该结果，不能沿用上游的 Symbol 下标
-      const rows = binding.result.rows.map(row => {
-        const copy = { ...row };
-        Reflect.deleteProperty(copy, SOURCE_INDEX);
-        Reflect.deleteProperty(copy, SOURCE_INDICES);
-
-        return copy;
-      });
+      const rows = binding.result.rows.map(copyRowWithoutSourceIndices);
       const view = createDataView(provenance ? tagSourceIndex(rows) : rows, binding.result.model);
       if (options.invalid === 'error' || options.validateData) {
         const fieldTypeMap: DataFieldTypeMap = new Map();

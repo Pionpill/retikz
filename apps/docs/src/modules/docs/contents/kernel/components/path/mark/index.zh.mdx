@@ -67,7 +67,7 @@ React 的 `Draw` / `Path`、Vanilla 的 `path({ marks })` 和 JSON IR 的路径 
 
 `rotate` 省略或为 `'auto'` 时沿路径切线旋转；数值表示路径局部坐标中的固定角度，单位为度。状态对勾可用 `rotate: 0` 保持朝向，之后仍随整条路径或 Scope 的变换一起变化。
 
-`scale` 同时缩放长度与宽度，默认 1。`length` / `width` 默认来自定义，未指定时为 8；实际尺寸还乘以宿主路径线宽，并按定义的 `baseSize` 缩放局部坐标。`times`、`plus`、`check` 使用 `stroke` 和 `lineWidth` 绘制线条，`star` 使用 `fill` 绘制闭合轮廓。未覆盖颜色时跟随宿主描边；具体 `stroke` / `fill` 可单独覆盖。宿主透明度与标记 `opacity` 相乘。
+`scale` 同时缩放长度与宽度，默认 1。`length` / `width` 默认来自定义，未指定时为 8；实际尺寸还乘以宿主路径线宽，并按定义的 `baseSize` 缩放局部坐标。`times`、`plus`、`check` 使用 `stroke` 和 `strokeWidth` 绘制线条，`star` 使用 `fill` 绘制闭合轮廓。未覆盖颜色时跟随宿主描边；具体 `stroke` / `fill` 可单独覆盖。宿主透明度与标记 `opacity` 相乘。
 
 `defaults.path.arrow` 的公共外观也适用于显式声明的标记，`start` / `end` 分支只服务端点箭头。默认值不会创建标记。
 

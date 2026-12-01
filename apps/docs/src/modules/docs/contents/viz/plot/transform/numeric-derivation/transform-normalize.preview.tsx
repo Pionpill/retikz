@@ -26,7 +26,7 @@ export const TransformNormalizePreview = (
           ? { width: 'auto', height: 'auto', maxWidth: dimensions.width, maxHeight: dimensions.height }
           : undefined
       }
-      data={revenue}
+      rows={revenue}
       width={420}
       height={260}
     >

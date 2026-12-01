@@ -1,13 +1,18 @@
 import { defineComposite } from '@retikz/core';
 import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
+import type { output as ZodOutput } from 'zod';
 
 import { compileQueue } from './pipeline';
 import { QueueSchema } from './schema';
 import type { IRQueue } from './schema';
 
 /** Queue 的布局感知编译定义 */
-export const queueDefinition: CompositeDefinition<IRQueue, 'standard', 'queue'> = defineComposite({
+export const queueDefinition: CompositeDefinition<ZodOutput<typeof QueueSchema>, 'standard', 'queue'> = defineComposite<
+  'standard',
+  'queue',
+  ZodOutput<typeof QueueSchema>
+>({
   namespace: 'standard',
   type: 'queue',
   schema: QueueSchema,

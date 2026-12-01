@@ -1,13 +1,18 @@
 import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
+import type { output as ZodOutput } from 'zod';
 
 import { compileArray } from './pipeline';
 import { ArraySchema } from './schema';
 import type { IRArray } from './schema';
 
 /** Standard Array 的布局感知 Definition */
-export const arrayDefinition: CompositeDefinition<IRArray, 'standard', 'array'> = defineComposite({
+export const arrayDefinition: CompositeDefinition<ZodOutput<typeof ArraySchema>, 'standard', 'array'> = defineComposite<
+  'standard',
+  'array',
+  ZodOutput<typeof ArraySchema>
+>({
   namespace: 'standard',
   type: 'array',
   schema: ArraySchema,

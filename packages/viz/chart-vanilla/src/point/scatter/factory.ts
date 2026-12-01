@@ -2,25 +2,15 @@ import { createScatterChartProviderContribution } from '@retikz/chart/point';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedContext } from '@retikz/vanilla';
 
-import { buildChartRuntime, typedChartPartsOf } from '../../authoring';
+import { buildChartRecipeInput, buildChartRuntime, typedChartPartsOf } from '../../authoring';
 import { lowerChartInput } from '../../shared';
 import { normalizeScatterChart } from './normalize';
-import type { ScatterChartInputEmbedProps } from './types';
+import type { InputScatterChartEmbed } from './types';
 
 /** 在场景处理时规范化 ScatterChart 输入并复用统一数据准备 */
-const chartRuntimeOf = (input: ScatterChartInputEmbedProps) => {
+const buildScatterChartRuntime = (input: InputScatterChartEmbed) => {
   const parts = typedChartPartsOf(input);
-  const source = normalizeScatterChart({
-    ...parts.root,
-    ...(input.title === undefined ? {} : { title: input.title }),
-    ...(input.subtitle === undefined ? {} : { subtitle: input.subtitle }),
-    ...(input.note === undefined ? {} : { note: input.note }),
-    ...(input.source === undefined ? {} : { source: input.source }),
-    encodings: input.encodings,
-    ...(input.properties === undefined ? {} : { properties: input.properties }),
-    ...(input.guides === undefined ? {} : { guides: input.guides }),
-    ...(input.marks === undefined ? {} : { marks: input.marks }),
-  });
+  const source = normalizeScatterChart({ ...parts.root, ...buildChartRecipeInput(input) });
 
   return buildChartRuntime(
     source,
@@ -32,13 +22,14 @@ const chartRuntimeOf = (input: ScatterChartInputEmbedProps) => {
 /** 绑定当前配方的同步转换 */
 export const scatterChartInputEmbedAdapter = {
   kind: 'chart.scatter',
-  lower: (input: ScatterChartInputEmbedProps, _context: InputEmbedContext) => lowerChartInput(chartRuntimeOf(input)),
+  lower: (input: InputScatterChartEmbed, _context: InputEmbedContext) =>
+    lowerChartInput(buildScatterChartRuntime(input)),
 };
 
 /**
  * 创建可直接组合到 Vanilla Scene 的 Scatter 节点
  */
-export const scatterChart = (input: ScatterChartInputEmbedProps): InputEmbed<ScatterChartInputEmbedProps> =>
+export const scatterChart = (input: InputScatterChartEmbed): InputEmbed<InputScatterChartEmbed> =>
   embed({
     adapter: scatterChartInputEmbedAdapter,
     ...(input.id === undefined ? {} : { id: input.id }),

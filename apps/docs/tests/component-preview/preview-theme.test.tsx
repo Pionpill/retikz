@@ -214,7 +214,7 @@ describe('ComponentPreview 全局主题', () => {
           <PreviewDetailTable
             id="preview-table"
             dataRef="people"
-            data={[{ name: 'Ada' }]}
+            rows={[{ name: 'Ada' }]}
             columns={[{ id: 'name', field: 'name' }]}
           />
         </PreviewThemeProvider>,
@@ -227,7 +227,7 @@ describe('ComponentPreview 全局主题', () => {
       renderToStaticMarkup(
         <PreviewThemeProvider theme={{ name: PreviewTheme.Vibrant, mode: ThemeMode.Light }}>
           <ScatterChart>
-            <ChartData data={[{ income: 12000, life: 74 }]} />
+            <ChartData rows={[{ income: 12000, life: 74 }]} />
             <ScatterEncodings x="income" y="life" />
           </ScatterChart>
         </PreviewThemeProvider>,

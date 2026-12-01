@@ -16,7 +16,7 @@ import { object } from 'zod';
 
 import { createPlotLocator } from '../../../src/pipeline';
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
-import { lowerPlots } from '../../../src/pipeline/expand';
+import { createPlotCompositeDefinitions } from '../../../src/pipeline/expand';
 import type { IRPlot } from '../../../src/schemas';
 import { PlotSchema } from '../../../src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
@@ -27,8 +27,10 @@ const compile = (
   datasets: Record<string, Array<Record<string, unknown>>>,
   options?: PlotsLoweringOptions,
 ) =>
-  compileTestResult({ version: 1, type: 'scene', children: [spec] }, { composites: lowerPlots(datasets, options) })
-    .scene;
+  compileTestResult(
+    { version: 1, type: 'scene', children: [spec] },
+    { composites: createPlotCompositeDefinitions(datasets, options) },
+  ).scene;
 
 const specWithModel = (reference = 'd'): IRPlot =>
   PlotSchema.parse({
@@ -204,7 +206,7 @@ describe('coerce-before-transform 关键回归', () => {
 describe('数据字典 own-key 语义（contract 集成）', () => {
   it.each(['constructor', 'toString', '__proto__'])('继承的数据集键 %s 被视为缺失', reference => {
     expect(() => compile(specNoModel(reference), {})).toThrow(
-      `lowerPlots: dataset "${reference}" not found in provided datasets`,
+      `plot: dataset "${reference}" not found in provided datasets`,
     );
 
     expect(() => createPlotLocator(specNoModel(reference), {}, { environment: {} })).not.toThrow();
@@ -232,7 +234,7 @@ describe('数据字典 own-key 语义（contract 集成）', () => {
     const datasetFieldMaps = ownRecord(reference, { month: 'period' });
 
     expect(() => compile(specWithModel(), { d: [{ month: '2024-01-01', revenue: 1 }] }, { datasetFieldMaps })).toThrow(
-      `lowerPlots: datasetFieldMaps references unknown dataset "${reference}"`,
+      `plot: datasetFieldMaps references unknown dataset "${reference}"`,
     );
   });
 
@@ -284,14 +286,20 @@ describe('数据字典 own-key 语义（contract 集成）', () => {
     ).not.toThrow();
   });
 
-  it('字段映射重命名编译', () => {
+  it('未声明类型的逻辑字段从映射后的物理路径推断', () => {
+    const source = specWithModel();
+    const spec = { ...source, data: { reference: 'd', model: [{ name: 'month' }, { name: 'revenue' }] } };
+    const rows = [
+      { month: '2024-01-01', revenue: 10 },
+      { month: '2024-02-01', revenue: 18 },
+    ];
+    const mapped = rows.map(({ month, revenue }) => ({ month: 'unused', payload: { period: month, amount: revenue } }));
     const renamed = compile(
-      specWithModel(),
-      { d: [{ period: '2024-01-01', amount: 10 }] },
-      { datasetFieldMaps: { d: { month: 'period', revenue: 'amount' } } },
+      spec,
+      { d: mapped },
+      { datasetFieldMaps: { d: { month: 'payload.period', revenue: 'payload.amount' } } },
     );
-
-    expect(renamed).toBeTruthy();
+    expect(renamed).toEqual(compile(spec, { d: rows }));
   });
 });
 

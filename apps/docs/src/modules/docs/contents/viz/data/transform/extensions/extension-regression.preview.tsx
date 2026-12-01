@@ -16,7 +16,7 @@ export const ExtensionRegressionPreview: FC<ExtensionRegressionPreviewProps> = p
   const i18n = extensionRegressionI18n[lang];
   return (
     <Plot
-      data={originSamplesOf(offset)}
+      rows={originSamplesOf(offset)}
       width={420}
       height={260}
       definitions={{ regressions: [throughOrigin] }}

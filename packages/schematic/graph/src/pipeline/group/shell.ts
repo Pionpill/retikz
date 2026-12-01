@@ -30,8 +30,7 @@ export const composeGroupShell = (
   const captionSize =
     caption === undefined
       ? { width: 0, height: 0 }
-      : requiredLayoutProbe(context, { child: caption.child, occurrence: 0 }, intrinsicLayoutProposal('natural'))
-          .slotSize;
+      : requiredLayoutProbe(context, caption.child, intrinsicLayoutProposal('natural')).slotSize;
   const captionHeightWithGap = caption === undefined ? 0 : captionSize.height + caption.bodyGap;
   const contentInsets = {
     top: padding.top + (caption?.side === 'top' ? captionHeightWithGap : 0),

@@ -1,6 +1,8 @@
 import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard/presentation';
 import type { FC, ReactNode } from 'react';
 
+import { StandardDisplayName } from '../../display-name';
+
 /** Standard Legend 标题 marker 的属性 */
 export type LegendTitleProps = Readonly<{
   /** 转换为唯一标题 IRChild 的 React element */
@@ -42,7 +44,7 @@ export const LegendTitle: FC<LegendTitleProps> = () => {
   });
 };
 
-LegendTitle.displayName = 'LegendTitle';
+LegendTitle.displayName = StandardDisplayName.LegendTitle;
 
 /** 声明 Legend 离散条目，只能作为 items Legend 的直接 child */
 export const LegendItem: FC<LegendItemProps> = () => {
@@ -53,7 +55,7 @@ export const LegendItem: FC<LegendItemProps> = () => {
   });
 };
 
-LegendItem.displayName = 'LegendItem';
+LegendItem.displayName = StandardDisplayName.LegendItem;
 
 /** 声明 Legend 连续样本，只能作为 ramp Legend 的直接 child */
 export const LegendRamp: FC<LegendRampProps> = () => {
@@ -64,7 +66,7 @@ export const LegendRamp: FC<LegendRampProps> = () => {
   });
 };
 
-LegendRamp.displayName = 'LegendRamp';
+LegendRamp.displayName = StandardDisplayName.LegendRamp;
 
 /** 声明 Legend 连续刻度，只能作为 ramp Legend 的直接 child */
 export const LegendTick: FC<LegendTickProps> = () => {
@@ -75,4 +77,4 @@ export const LegendTick: FC<LegendTickProps> = () => {
   });
 };
 
-LegendTick.displayName = 'LegendTick';
+LegendTick.displayName = StandardDisplayName.LegendTick;

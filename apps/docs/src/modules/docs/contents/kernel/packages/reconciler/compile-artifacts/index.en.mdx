@@ -41,7 +41,7 @@ These fields tell Render **what to paint or clip with** and **how the view chang
 
 ## Domain artifacts
 
-`compilation.result.artifacts` holds data a composite explicitly returns in addition to its drawing. A counter, for example, can return a count without drawing a single primitive. Here is one example <ApiSourceLink label="CompositeArtifact" path="packages/kernel/reconciler/src/compile/shared/artifact.ts" startLine={12}>`CompositeArtifact`</ApiSourceLink> record:
+`compilation.result.artifacts` holds data a composite explicitly returns in addition to its drawing. A counter, for example, can return a count without drawing a single primitive. Here is one example <ApiSourceLink label="CompositeArtifact" path="packages/kernel/core/src/contract/composite/artifact.ts" startLine={12}>`CompositeArtifact`</ApiSourceLink> record:
 
 ```json
 {
@@ -53,6 +53,8 @@ These fields tell Render **what to paint or clip with** and **how the view chang
 ```
 
 `namespace` and `type` identify the definition. Its `artifactSchema` describes the JSON data in `value`. The `occurrence` distinguishes instances of the same definition: this result came from the third child of the input root, with no nested expansion. An ordinary node does not produce an artifact just because it emits primitives. If no composite returns an artifact, the array is `[]`.
+
+Import the `CompositeArtifact` and `CompositeArtifactOf` types from `@retikz/core`. Compilation and artifact retrieval remain in Reconciler.
 
 ## Primitive provenance
 

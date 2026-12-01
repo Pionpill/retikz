@@ -311,7 +311,7 @@ describe('projectCell 闭式快路（rect / sector）', () => {
   });
 });
 
-// ── cartesian / polar interval / sector 经 lowerPlots 的产物基线（byte-equal 回归网）─────────
+// ── cartesian / polar interval / sector 经 createPlotCompositeDefinitions 的产物基线（byte-equal 回归网）─────────
 const WIDTH = 400;
 
 const HEIGHT = 400;
@@ -807,7 +807,7 @@ describe('interval x0Field / x1Field → 连续 x 区间柱（histogram）', () 
   });
 
   it('x0x1 直方图端到端渲染连续条', () => {
-    // 经 lowerPlots：bin transform + interval x0/x1（连续 x linear scale）→ 紧贴直方柱，可 compile
+    // 经 createPlotCompositeDefinitions：bin transform + interval x0/x1（连续 x linear scale）→ 紧贴直方柱，可 compile
     const spec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',

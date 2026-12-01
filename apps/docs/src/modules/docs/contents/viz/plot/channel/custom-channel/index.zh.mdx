@@ -109,7 +109,7 @@ React 和 Vanilla 共用前面的 definition，选择与你的项目一致的宿
 在 `Plot` 上注入 definition，在子图元的 `encodings` 中按注册名引用：
 
 ```tsx
-<Plot data={customChannelPoints} definitions={{ channels: [intensityChannel] }}>
+<Plot rows={customChannelPoints} definitions={{ channels: [intensityChannel] }}>
   <PointMark encodings={{ intensity: 'score', position: { x: 'x', y: 'y' } }} />
 </Plot>
 ```

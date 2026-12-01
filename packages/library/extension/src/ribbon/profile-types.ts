@@ -28,7 +28,7 @@ export type InputRibbonWidthProfileDefinition<TParams extends JsonObject = JsonO
   paramsSchema?: ZodType<TParams>;
   /** 在采样位置计算完整流带宽度，单位为 user units；返回值必须有限且非负，可被多次调用 */
   widthAt: (ctx: RibbonWidthProfileContext<TParams>) => number;
-};
+} & (JsonObject extends TParams ? unknown : { paramsSchema: ZodType<TParams> });
 
 /** ribbon width profile 定义的擦除形态：registry 存这个 */
 export type RibbonWidthProfileDefinition = {

@@ -8,7 +8,7 @@ export type Coordinate1DPolarValues = { radius: number; startAngle: number; swee
 /** 投影事件时刻 */
 export const renderCoordinate1DPolar = (values: Coordinate1DPolarValues) => (
   <Plot
-    data={oneDimensionalEvents}
+    rows={oneDimensionalEvents}
     coordinate={{
       type: 'polar1D',
       radius: values.radius,

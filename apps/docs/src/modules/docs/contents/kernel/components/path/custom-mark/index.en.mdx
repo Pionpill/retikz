@@ -24,7 +24,7 @@ This example defines a `ring`: `baseSize: 10` sets the side length of the local 
 
 Names must be unique across the combined mark registry. `params` is a JSON object and defaults to an empty object in the context. The definition owns its field meanings and constraints. This example accepts only a finite radius greater than 0 and at most 5; other values produce a domain error.
 
-The context also provides resolved `stroke`, `fill`, `lineWidth`, line caps, joins, dash settings, and the coordinate precision function `round`. Copy the styles you need into the emitted primitives; fixed colors are also allowed. The mark container applies opacity, so do not multiply it into each child again. Solid marks typically use `fill`; line marks use `hollow: true` and emit `fill: 'none'`.
+The context also provides resolved `stroke`, `fill`, `strokeWidth`, line caps, joins, dash settings, and the coordinate precision function `round`. Copy the styles you need into the emitted primitives; fixed colors are also allowed. The mark container applies opacity, so do not multiply it into each child again. Solid marks typically use `fill`; line marks use `hollow: true` and emit `fill: 'none'`.
 
 ## Register and use
 

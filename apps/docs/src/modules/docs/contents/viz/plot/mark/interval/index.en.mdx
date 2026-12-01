@@ -35,7 +35,7 @@ const rows = [
 ];
 
 createRoot(document.getElementById('plot')!).render(
-  <Plot data={rows} width={360} height={220}>
+  <Plot rows={rows} width={360} height={220}>
     <IntervalMark encodings={{ position: { x: { field: 'quarter' }, y: { field: 'revenue' } } }} />
     <PlotAxis dimension="x" />
     <PlotAxis dimension="y" />
@@ -73,7 +73,7 @@ const spec: IRPlot = {
   ],
 };
 
-createRoot(document.getElementById('plot')!).render(<Plot spec={spec} data={{ rows }} width={360} height={220} />);
+createRoot(document.getElementById('plot')!).render(<Plot spec={spec} datasets={{ rows }} width={360} height={220} />);
 ```
 
 </DocTab>

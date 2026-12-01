@@ -187,6 +187,8 @@ export const createSharedCompileContext = (options: SharedCompileContextOptions 
 
 /** 当前输入对应的单次编译环境，每次执行重新构建，试编译可按子树输入派生 */
 export type ExecutionCompileContext = Readonly<{
+  /** 仅增量挂载候选收集，发布成功后才启动 */
+  deferPathTargets?: (prepare: () => void) => void;
   /** 当前编译入口的组件实例输入 */
   compositeInputs: CompositeInputScope;
   /** 当前编译入口的有效主题，递归时派生新的继承环境 */

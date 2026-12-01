@@ -57,5 +57,5 @@ export const sourceBindingControls = definePreviewControls({
 export const previewControlContract = {
   controls: sourceBindingControls,
   canonicalValues: { source: 'current' },
-  relatedApis: ['Plot.data', 'Plot.model', 'Plot.fieldMap'],
+  relatedApis: ['Plot.rows', 'Plot.model', 'Plot.fieldMap'],
 } satisfies PreviewControlContract;

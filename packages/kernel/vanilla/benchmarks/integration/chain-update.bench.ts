@@ -5,11 +5,12 @@ import type { RenderMode } from '@retikz/render/runtime';
 import { SceneRuntime } from '@retikz/vanilla';
 import { expect } from 'vitest';
 
-import { connectedWorkload } from '../_mixed-workloads';
-import { defineIntegrationBenchmark } from './_benchmark';
+import { sceneScales } from '../../../_benchmarks/scene-scales';
+import { connectedWorkload } from '../../../_benchmarks/scenes';
+import { defineIntegrationBenchmark, largeCanvasViewport } from './_benchmark';
 
 /** 接入真实后端并同步提交增量计算的结果 */
-const attach = (ir: IRScene, backend: RenderMode) => {
+const attach = (ir: IRScene, backend: RenderMode, canvas?: typeof largeCanvasViewport) => {
   const renderer =
     backend === 'svg'
       ? ({
@@ -28,7 +29,7 @@ const attach = (ir: IRScene, backend: RenderMode) => {
       createRenderTarget({
         ...renderer,
         rendererFactory: createBuiltinRenderer,
-        configuration: () => ({ animation: { enabled: false } }),
+        configuration: () => ({ animation: { enabled: false }, canvas }),
       }).target,
   });
   document.body.appendChild(renderer.host);
@@ -54,11 +55,12 @@ const samePicture = (left: ReturnType<typeof picture>, right: ReturnType<typeof 
     ? left === right
     : typeof right !== 'string' && left.length === right.length && left.every((value, i) => value === right[i]);
 
-for (const count of [100, 1000])
+for (const { count, sampleLimit } of sceneScales)
   for (const backend of ['svg', 'canvas'] as const) {
     defineIntegrationBenchmark(
       {
         id: ['update', backend, count + ' Node + ' + (count - 1) + ' Path'].join('/'),
+        sampleLimit,
         dimensions: [
           '增量更新（batch）',
           backend + ' / update / 移动中间节点',
@@ -71,26 +73,32 @@ for (const count of [100, 1000])
         const original = nodes[index];
         const moved: IRNode = { ...original, position: [20 + (index % 25) * 28, 27 + Math.floor(index / 25) * 18] };
         const next = { ...ir, children: [...nodes.slice(0, index), moved, ...nodes.slice(index + 1), ...paths] };
-        const reference = attach(next, backend);
+        const canvas = backend === 'canvas' && count === 100_000 ? largeCanvasViewport : undefined;
+        const reference = attach(next, backend, canvas);
         const expected = picture(reference.root);
         reference.dispose();
-        const host = attach(ir, backend);
+        const host = attach(ir, backend, canvas);
         const { runtime } = host;
-        expect(samePicture(picture(host.root), expected)).toBe(false);
+        const originalPicture = picture(host.root);
+        expect(samePicture(originalPicture, expected)).toBe(false);
         const target = { kind: 'id' as const, id: original.id!, scopeId: runtime.getScopeId([], runtime.current) };
-        const forward: WeaveBatch = { patches: [{ kind: 'update', target, input: moved }] };
-        const reverse: WeaveBatch = { patches: [{ kind: 'update', target, input: original }] };
+        const forward: WeaveBatch = { patched: [{ kind: 'update', target, input: moved }] };
+        const reverse: WeaveBatch = { patched: [{ kind: 'update', target, input: original }] };
         let changed = false;
+        let checkedForward = false;
         return {
-          beforeEach: () => {
-            if (changed) runtime.update(reverse);
-          },
           run: () => {
-            runtime.update(forward);
-            changed = true;
+            runtime.update(changed ? reverse : forward);
+            changed = !changed;
             return host.root;
           },
-          verify: root => expect(samePicture(picture(root), expected)).toBe(true),
+          afterEach: () => {
+            if (changed && !checkedForward) {
+              expect(samePicture(picture(host.root), expected)).toBe(true);
+              checkedForward = true;
+            }
+          },
+          verify: root => expect(samePicture(picture(root), changed ? expected : originalPicture)).toBe(true),
           dispose: host.dispose,
         };
       },

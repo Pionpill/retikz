@@ -5,7 +5,7 @@ import { lowerPlotWithLineage } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
 
 import { resolveChartProviderRegistry } from '../../src/_chart/providers';
-import { resolveSelectedChart } from '../../src/_chart/resolve';
+import { resolveChartContent } from '../../src/_chart/resolve';
 import { slopeChartDefinition } from '../../src/line/slope/recipe';
 import { SlopeChartSchema } from '../../src/line/slope/schema';
 
@@ -18,7 +18,7 @@ const plotOf = (
   encodings: Record<string, unknown> = {},
   marks: Array<Record<string, unknown>> = [],
 ) =>
-  resolveSelectedChart(
+  resolveChartContent(
     SlopeChartSchema.parse({
       namespace: 'chart',
       type: 'line',

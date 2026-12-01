@@ -1,7 +1,8 @@
 import { createDataTransformExecutor } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
+import { literal, strictObject } from 'zod';
 
-import { TableSchema, prepareTableData, resolveTableData } from '../../src';
+import { defineTableStructure, TableSchema, prepareTableData, resolveTableData } from '../../src';
 import { resolveTableStructure } from '../../src/pipeline/structure';
 
 const detail = (transform = true) =>
@@ -35,6 +36,30 @@ describe('Table 数据准备', () => {
     await expect(preparation.execute()).rejects.toThrow(/only once/);
   });
 
+  it('无模型的原始行允许结构按需查询嵌套字段，但重新绑定的规范结果仍服从模型', async () => {
+    const spec = TableSchema.parse({ ...detail(false), structure: { kind: 'lookup' } });
+    const rows = [{ user: { age: 20 } }];
+    const lookup = defineTableStructure({
+      schema: strictObject({ kind: literal('lookup') }),
+      build: (_, context) => {
+        const type = context.resolveFieldTypes(new Set(['user.age'])).get('user.age');
+        return { rows: [], columns: [{ id: type ?? 'unknown' }], cells: [] };
+      },
+    });
+    const options = { data: spec.data, structureDefinitions: [lookup] };
+    const raw = await prepareTableData(spec, { dataBindings: { rows: { kind: 'rows', rows } } });
+    const preparedData = await raw.execute();
+    if (!preparedData) throw new Error('expected prepared rows');
+    expect(resolveTableStructure(spec.structure, { ...options, preparedData })).toEqual(
+      resolveTableStructure(spec.structure, { ...options, datasets: { rows } }),
+    );
+    const canonical = await prepareTableData(spec, {
+      dataBindings: { rows: { kind: 'result', result: { rows, model: [{ name: 'user' }] } } },
+    });
+    const result = await canonical.execute();
+    expect(() => resolveTableStructure(spec.structure, { ...options, preparedData: result })).toThrow(/unknown field/);
+  });
+
   it('保持未转换的布尔值、null 和类似日期的值与原始 Table 结构相同', async () => {
     const spec = detail(false);
     const rows = [{ value: false }, { value: null }, { value: '2026-10-03' }];
@@ -43,6 +68,37 @@ describe('Table 数据准备', () => {
     const expected = resolveTableStructure(spec.structure, { data: spec.data, datasets: { rows } });
 
     expect(resolveTableStructure(spec.structure, { data: spec.data, preparedData })).toEqual(expected);
+  });
+
+  it('无变换时只解析显式格式的列', async () => {
+    const spec = TableSchema.parse({
+      ...detail(false),
+      data: { reference: 'rows', model: [{ name: 'value', format: 'iso' }, { name: 'raw' }] },
+    });
+    const rows = [{ value: '2026-10-03', raw: '2026-10-03' }];
+    for (const source of [spec, TableSchema.parse({ ...spec, transform: [] })]) {
+      const prepared = await prepareTableData(source, { dataBindings: { rows: { kind: 'rows', rows } } });
+      expect((await prepared.execute())?.rows).toEqual([{ value: Date.UTC(2026, 9, 3), raw: '2026-10-03' }]);
+      expect(resolveTableData(source, { rows })?.rows).toEqual([{ value: Date.UTC(2026, 9, 3), raw: '2026-10-03' }]);
+    }
+  });
+
+  it('原始行的空执行响应取消并只交付一次 source 事件', async () => {
+    const controller = new AbortController();
+    const events: Array<string> = [];
+    const request = {
+      dataBindings: { rows: { kind: 'rows' as const, rows: [{ value: true }] } },
+      signal: controller.signal,
+      lineage: { sink: (event: { kind: string }) => events.push(event.kind) },
+    };
+    const pending = await prepareTableData(detail(false), request);
+    const success = await prepareTableData(detail(false), request);
+    await success.execute();
+    expect(events).toEqual(['source']);
+    controller.abort();
+    await expect(pending.execute()).rejects.toThrow();
+    await expect(prepareTableData(detail(false), request)).rejects.toThrow();
+    expect(events).toEqual(['source']);
   });
 
   it('通过转换保留格式隐含的时间类型', async () => {

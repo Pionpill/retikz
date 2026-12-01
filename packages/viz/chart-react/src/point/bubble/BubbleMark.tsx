@@ -2,6 +2,7 @@ import type { IRBubbleChart } from '@retikz/chart/point';
 import type { FC } from 'react';
 
 import type { ChartMarkOf } from '../../authoring';
+import { ChartDisplayName } from '../../display-name';
 
 /** Bubble Chart mark 的精确 Source payload */
 export type BubbleChartMark = Extract<ChartMarkOf<IRBubbleChart>, { kind: 'bubble' }>;
@@ -11,4 +12,4 @@ export type BubbleMarkProps = Omit<BubbleChartMark, 'kind'>;
 
 /** Chart-owned Bubble mark 声明组件，只由直接父级 BubbleChart 吸收 */
 export const BubbleMark: FC<BubbleMarkProps> = () => null;
-BubbleMark.displayName = 'BubbleMark';
+BubbleMark.displayName = ChartDisplayName.BubbleMark;

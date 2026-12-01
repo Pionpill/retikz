@@ -27,7 +27,7 @@ export const TransformDensityPreview = (
           ? { width: 'auto', height: 'auto', maxWidth: dimensions.width, maxHeight: dimensions.height }
           : undefined
       }
-      data={measurements}
+      rows={measurements}
       width={440}
       height={260}
     >

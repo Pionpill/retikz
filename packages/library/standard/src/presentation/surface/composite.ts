@@ -10,7 +10,7 @@ import type { IRSurface, InputSurfaceConfig } from './types';
 
 /** Standard Surface 的官方 Core layout-aware composite definition */
 export const surfaceDefinition: CompositeDefinition<IRSurface, typeof STANDARD_NAMESPACE, typeof SURFACE_TYPE> =
-  defineComposite({
+  defineComposite<typeof STANDARD_NAMESPACE, 'surface', IRSurface>({
     namespace: STANDARD_NAMESPACE,
     type: SURFACE_TYPE,
     schema: SurfaceSchema,

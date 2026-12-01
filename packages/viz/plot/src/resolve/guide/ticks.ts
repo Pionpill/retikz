@@ -21,7 +21,7 @@ const resolveExplicitTick = (scale: PositionScale, value: string | number): IRDa
     const stamp = coerceTimestamp(value);
     if (stamp === null) {
       throw new RetikzPlotError(
-        `lowerPlots: time guide tick value must be an epoch millisecond or ISO-like string (got "${value}")`,
+        `plot: time guide tick value must be an epoch millisecond or ISO-like string (got "${value}")`,
       );
     }
 
@@ -30,7 +30,7 @@ const resolveExplicitTick = (scale: PositionScale, value: string | number): IRDa
 
   if (scale.tickKind === undefined) return value;
   if (typeof value !== 'number') {
-    throw new RetikzPlotError(`lowerPlots: numeric guide tick value must be a number (got "${value}")`);
+    throw new RetikzPlotError(`plot: numeric guide tick value must be a number (got "${value}")`);
   }
 
   return value;
@@ -52,7 +52,7 @@ const intervalDomain = (scale: PositionScale): [number, number] => {
   const start = Number(domain[0]);
   const end = Number(domain[domain.length - 1]);
   if (!Number.isFinite(start) || !Number.isFinite(end)) {
-    throw new RetikzPlotError('lowerPlots: fixed guide tick interval requires a finite scale domain');
+    throw new RetikzPlotError('plot: fixed guide tick interval requires a finite scale domain');
   }
 
   return start <= end ? [start, end] : [end, start];
@@ -61,7 +61,7 @@ const intervalDomain = (scale: PositionScale): [number, number] => {
 const numberIntervalTicks = (scale: PositionScale, step: number, anchor: number | undefined): Array<number> => {
   if (scale.tickKind !== 'number') {
     throw new RetikzPlotError(
-      `lowerPlots: number guide tick interval requires a numeric scale (got "${scale.tickKind ?? 'unknown'}")`,
+      `plot: number guide tick interval requires a numeric scale (got "${scale.tickKind ?? 'unknown'}")`,
     );
   }
 
@@ -73,13 +73,11 @@ const numberIntervalTicks = (scale: PositionScale, step: number, anchor: number 
 
   for (let value = first; value <= hi + epsilon; value += step) {
     if (values.length >= MAX_INTERVAL_TICKS) {
-      throw new RetikzPlotError(
-        `lowerPlots: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`,
-      );
+      throw new RetikzPlotError(`plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`);
     }
 
     if (values.length > 0 && value === values[values.length - 1]) {
-      throw new RetikzPlotError('lowerPlots: guide tick interval step is too small to make numeric progress');
+      throw new RetikzPlotError('plot: guide tick interval step is too small to make numeric progress');
     }
 
     values.push(Number(value.toFixed(12)));
@@ -126,7 +124,7 @@ const timeIntervalTicks = (
 ): Array<number> => {
   if (scale.tickKind !== 'time') {
     throw new RetikzPlotError(
-      `lowerPlots: time guide tick interval requires a time scale (got "${scale.tickKind ?? 'unknown'}")`,
+      `plot: time guide tick interval requires a time scale (got "${scale.tickKind ?? 'unknown'}")`,
     );
   }
 
@@ -134,7 +132,7 @@ const timeIntervalTicks = (
   const anchorStamp = anchor === undefined ? lo : coerceTimestamp(anchor);
   if (anchorStamp === null) {
     throw new RetikzPlotError(
-      `lowerPlots: time guide tick interval anchor must be an epoch millisecond or ISO-like string (got "${anchor}")`,
+      `plot: time guide tick interval anchor must be an epoch millisecond or ISO-like string (got "${anchor}")`,
     );
   }
 
@@ -143,15 +141,13 @@ const timeIntervalTicks = (
 
   while (value > lo) {
     if (guard >= MAX_INTERVAL_TICKS) {
-      throw new RetikzPlotError(
-        `lowerPlots: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`,
-      );
+      throw new RetikzPlotError(`plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`);
     }
 
     const previous = value;
     value = addTimeInterval(value, unit, -step);
     if (value === previous) {
-      throw new RetikzPlotError('lowerPlots: guide tick interval step is too small to make time progress');
+      throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
     }
 
     guard += 1;
@@ -159,14 +155,12 @@ const timeIntervalTicks = (
 
   while (addTimeInterval(value, unit, step) <= lo) {
     if (guard >= MAX_INTERVAL_TICKS) {
-      throw new RetikzPlotError(
-        `lowerPlots: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`,
-      );
+      throw new RetikzPlotError(`plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`);
     }
 
     const next = addTimeInterval(value, unit, step);
     if (next === value) {
-      throw new RetikzPlotError('lowerPlots: guide tick interval step is too small to make time progress');
+      throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
     }
 
     value = next;
@@ -177,15 +171,13 @@ const timeIntervalTicks = (
 
   while (value <= hi) {
     if (values.length >= MAX_INTERVAL_TICKS) {
-      throw new RetikzPlotError(
-        `lowerPlots: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`,
-      );
+      throw new RetikzPlotError(`plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`);
     }
 
     if (value >= lo) values.push(value);
     const next = addTimeInterval(value, unit, step);
     if (next === value) {
-      throw new RetikzPlotError('lowerPlots: guide tick interval step is too small to make time progress');
+      throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
     }
 
     value = next;
@@ -202,7 +194,7 @@ const categoryIntervalTicks = (
 ): Array<string | number> => {
   if (scale.tickKind !== 'category') {
     throw new RetikzPlotError(
-      `lowerPlots: category guide tick interval requires a category scale (got "${scale.tickKind ?? 'unknown'}")`,
+      `plot: category guide tick interval requires a category scale (got "${scale.tickKind ?? 'unknown'}")`,
     );
   }
 
@@ -211,9 +203,7 @@ const categoryIntervalTicks = (
     .filter((value): value is string | number => typeof value === 'string' || typeof value === 'number')
     .filter((_, index) => index >= (offset ?? 0) && (index - (offset ?? 0)) % step === 0);
   if (values.length > MAX_INTERVAL_TICKS) {
-    throw new RetikzPlotError(
-      `lowerPlots: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`,
-    );
+    throw new RetikzPlotError(`plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`);
   }
 
   return values;

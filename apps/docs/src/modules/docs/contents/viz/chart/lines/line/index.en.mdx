@@ -82,7 +82,7 @@ import { lineChart } from '@retikz/chart-vanilla/line';
 import { lineData } from './line-basic.data';
 
 const chart = lineChart({
-  data: lineData,
+  rows: lineData,
   layout: { width: 640, height: 320 },
   encodings: { x: 'x', y: 'y', series: 'series' },
 });

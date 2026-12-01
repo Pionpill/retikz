@@ -232,25 +232,18 @@ export type InputPlotPositionScaleType = 'linear' | 'time' | 'band' | 'point' | 
 
 ## Scale configuration
 
-#### <ApiSourceLink label={"IRPlotScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={83}>IRPlotScale</ApiSourceLink> / <ApiSourceLink label={"ScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={424}>ScaleSchema</ApiSourceLink>
-
-<DocTabs defaultValue="definition">
-
-<DocTab value="definition" label="Type definition">
+#### <ApiSourceLink label={"IRPlotScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={83}>IRPlotScale</ApiSourceLink>
 
 ```ts
-export type IRPlotScale = ZodInfer<typeof ScaleSchema>;
+export type IRPlotScale =
+  | Exclude<
+      ZodInfer<typeof ScaleSchema>,
+      {
+        type: 'ordinal';
+      }
+    >
+  | IRPlotOrdinalScale;
 ```
-
-</DocTab>
-
-<DocTab value="schema" label="Schema">
-
-<ZodSchema name="ScaleSchema" />
-
-</DocTab>
-
-</DocTabs>
 
 #### <ApiSourceLink label={"IRPlotScaleOperation"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={89}>IRPlotScaleOperation</ApiSourceLink> / <ApiSourceLink label={"ScaleOperationSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={463}>ScaleOperationSchema</ApiSourceLink>
 
@@ -292,6 +285,10 @@ export type IRPlotCustomScale = ZodInfer<typeof CustomScaleSchema>;
 
 </DocTabs>
 
+#### <ApiSourceLink label={"ScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={424}>ScaleSchema</ApiSourceLink>
+
+<ZodSchema name="ScaleSchema" />
+
 ## Position mapping
 
 #### <ApiSourceLink label={"PositionScale"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={35}>PositionScale</ApiSourceLink>
@@ -304,16 +301,16 @@ Unifies band centers, bandwidth, and categorical or numeric ticks. Projectors, g
 
 <ApiTable>
 
-| Member               | Type                                                                | Default | Description                                                                                                                            |
-| -------------------- | ------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly bandwidth` | `number`                                                            | —       | Band width: zero for continuous and point scales; the getter reflects the latest setRange call                                         |
-| `coordinate`         | `(value: unknown) => number`                                        | —       | Maps a data value to a coordinate: continuous output, band center, or point position; invalid values return NaN for the caller to skip |
-| `domain`             | `() => ReadonlyArray<IRDataScalarValue>`                            | —       | Current input domain: [min, max] for continuous scales or an ordered category sequence                                                 |
-| `range`              | `() => [`<br />`number,`<br />`number`<br />`]`                     | —       | Current screen-coordinate range [start, end]; y may be reversed                                                                        |
-| `setRange`           | `(range: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —       | Sets the range; expand determines whether this is called for scales with an explicit range                                             |
-| `readonly step`      | `number`                                                            | —       | Discrete tick spacing in the final range: a positive step for band and point scales, zero for continuous scales                        |
-| `tickKind?`          | `PositionTickKind`                                                  | —       | Tick value family used by guide formatters; custom scales may omit it to preserve original labels                                      |
-| `ticks`              | `(count?: number) => TickSet`                                       | —       | Ticks and labels: continuous scales use scaleTicks; band and point scales return one tick per category at its center or point          |
+| Member               | Type                                                                | Default | Description                                                                                                                                       |
+| -------------------- | ------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly bandwidth` | `number`                                                            | —       | Band width: zero for continuous and point scales; the getter reflects the latest setRange call                                                    |
+| `coordinate`         | `(value: unknown) => number`                                        | —       | Maps a data value to a coordinate: continuous output, band center, or point position; invalid values return NaN for the caller to skip            |
+| `domain`             | `() => ReadonlyArray<IRDataScalarValue>`                            | —       | Current input domain: [min, max] for continuous scales or an ordered category sequence                                                            |
+| `range`              | `() => [`<br />`number,`<br />`number`<br />`]`                     | —       | Current screen-coordinate range [start, end]; y may be reversed                                                                                   |
+| `setRange`           | `(range: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —       | Sets the range; expand determines whether this is called for scales with an explicit range                                                        |
+| `readonly step`      | `number`                                                            | —       | Discrete tick spacing in the final range: a positive step for band and point scales, zero for continuous scales                                   |
+| `tickKind?`          | `PositionTickKind`                                                  | —       | Tick value family used by guide formatters; custom scales may omit it to preserve original labels                                                 |
+| `ticks`              | `(count?: number) => TickSet`                                       | —       | Ticks and labels: continuous scales generate numeric or temporal ticks; band and point scales return one tick per category at its center or point |
 
 </ApiTable>
 
@@ -578,7 +575,7 @@ The runtime `PositionScale` contract exposes both `bandwidth` and a read-only `s
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRPlotOrdinalScale = ZodInfer<typeof OrdinalScaleSchema>;
+export type IRPlotOrdinalScale = ZodInput<typeof OrdinalScaleSchema>;
 ```
 
 </DocTab>

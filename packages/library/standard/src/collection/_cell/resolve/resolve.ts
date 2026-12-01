@@ -62,6 +62,7 @@ export const resolveCell = (source: string | CellResolveSource, context: CellRes
 
   return {
     ...cell,
+    ...(typeof content === 'object' && context.contentPath !== undefined ? { contentPath: context.contentPath } : {}),
     content:
       typeof cell.content === 'string'
         ? {

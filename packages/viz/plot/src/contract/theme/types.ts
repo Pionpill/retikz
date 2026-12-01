@@ -2,14 +2,6 @@ import type { CanonicalTheme } from '@retikz/core';
 
 import type { IRPlotAxisRule, IRPlotDefaults } from '../../schemas';
 
-/** 当前 Core Theme 下确定的 Plot defaults 与有序 Axis rules */
-export type PlotThemeResolution = Readonly<{
-  /** 已确定的稀疏 Plot Source defaults */
-  defaults: IRPlotDefaults;
-  /** 按来源顺序排列的 Axis Source rules */
-  rules: ReadonlyArray<IRPlotAxisRule>;
-}>;
-
 /** Plot Theme 作者相对 Neutral preset 提供的稀疏 defaults/rules */
 export type PlotThemeSource = Readonly<{
   /** 可选稀疏 Plot Source defaults */

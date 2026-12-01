@@ -44,7 +44,7 @@ const ReferenceDataPlot: FC<{
   return (
     <Layout viewBox={{ x: -45, y: -30, width: 400, height: 310 }}>
       <Plot
-        data={referenceRows}
+        rows={referenceRows}
         width={320}
         height={240}
         coordinate={coordinate === 'cartesian' ? undefined : coordinate}

@@ -104,14 +104,14 @@ const GraphStandalonePreviewSource = createGraphPreviewSource(() => (
 ));
 
 const PlotStandaloneDemo: FC = () => (
-  <Plot data={[{ category: 'A', value: 1 }]} width={240} height={120} style={{ maxWidth: '100%', height: 'auto' }}>
+  <Plot rows={[{ category: 'A', value: 1 }]} width={240} height={120} style={{ maxWidth: '100%', height: 'auto' }}>
     <PointMark encodings={{ position: { x: { field: 'category' }, y: { field: 'value' } } }} />
   </Plot>
 );
 
 const ChartStandaloneDemo: FC = () => (
   <ScatterChart>
-    <ChartData data={[{ x: 1, y: 2 }]} />
+    <ChartData rows={[{ x: 1, y: 2 }]} />
     <ChartLayout width={640} height={360} layout={{ width: 320, height: 180 }} />
     <ScatterEncodings x="x" y="y" />
   </ScatterChart>
@@ -119,7 +119,7 @@ const ChartStandaloneDemo: FC = () => (
 
 const BubbleStandaloneDemo: FC = () => (
   <BubbleChart>
-    <ChartData data={[{ x: 1, y: 2, population: 3 }]} />
+    <ChartData rows={[{ x: 1, y: 2, population: 3 }]} />
     <ChartLayout width={640} height={360} />
     <BubbleEncodings x="x" y="y" size="population" />
   </BubbleChart>

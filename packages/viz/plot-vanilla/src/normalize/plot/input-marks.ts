@@ -9,11 +9,10 @@ import type {
   IRPlotChannel,
   IRPlotPathStep,
   IRPlotPathStepTarget,
-  PathMarkAppearanceEncodingSchema,
+  IRPlotPathAppearanceEncoding,
 } from '@retikz/plot';
 import type { WayDSL } from '@retikz/vanilla';
 import type { InputPath } from '@retikz/vanilla';
-import type { infer as ZodInfer } from 'zod';
 
 /** 字段路径，直接保留为 Source 字符串 */
 export type InputPlotFieldName = string;
@@ -40,7 +39,7 @@ export type InputPlotPathWay = WayDSL<
   Extract<IRPlotPathStep, { kind: 'axis-line' }>['to']
 >;
 
-type PlotPathAppearanceEncoding = ZodInfer<typeof PathMarkAppearanceEncodingSchema> & {
+type PlotPathAppearanceEncoding = IRPlotPathAppearanceEncoding & {
   steps?: never;
   position?: never;
   from?: never;

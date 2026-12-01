@@ -2,7 +2,7 @@ import { PositionSchema, TargetSchema, PathLabelSchema } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { literal, strictObject, union } from 'zod';
 
-import { ShapePathSchema, ShapeAnglesSchema, refineShapeAngles, ShapeRadiusAxesSchema } from '../shared';
+import { ShapePathSchema, ShapeAnglesSchema, hasRequiredShapeAngles, ShapeRadiusAxesSchema } from '../shared';
 
 const properties = {
   ...ShapePathSchema.shape,
@@ -54,4 +54,4 @@ export const SectorSchema = union([
     if (input.innerRadius.x > input.radius.x || input.innerRadius.y > input.radius.y)
       ctx.addIssue({ code: 'custom', path: ['innerRadius'], message: 'Inner radii cannot exceed outer radii.' });
   }),
-]).superRefine((input, ctx) => refineShapeAngles(input, ctx, true));
+]).refine(hasRequiredShapeAngles, { path: ['startAngle'], message: 'Supply exactly two angle fields.' });

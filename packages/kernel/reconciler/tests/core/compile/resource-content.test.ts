@@ -89,17 +89,17 @@ describe('资源内容复用基础图元', () => {
 
   it('Pattern 线型覆盖与周期保持内容身份，声明字段顺序不影响复用', () => {
     const spec: PatternResource['spec'] = {
-      verticalStyle: { lineWidth: 2, color: '#abcdef' },
+      verticalStyle: { strokeWidth: 2, color: '#abcdef' },
       size: 16,
       shape: 'identity-pattern',
       rotation: -0,
-      lineWidth: 1,
+      strokeWidth: 1,
       lineStyleCycle: { period: 2, overrides: [{ style: { dotted: false, dashPattern: [1, 2] }, index: 1 }] },
       lineJoin: 'round',
       lineCap: 'square',
       kind: 'pattern',
       horizontalStyle: {
-        lineWidth: 3,
+        strokeWidth: 3,
         lineJoin: 'bevel',
         lineCap: 'butt',
         dotted: true,

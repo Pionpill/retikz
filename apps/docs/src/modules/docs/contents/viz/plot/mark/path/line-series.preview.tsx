@@ -24,7 +24,7 @@ export const LineSeriesPreview = (values: LineSeriesPreviewValues) => {
   const grouped = grouping !== 'none';
 
   return (
-    <Plot data={climate} width={400} height={280} coordinate={coordinate === 'polar2D' ? 'polar2D' : undefined}>
+    <Plot rows={climate} width={400} height={280} coordinate={coordinate === 'polar2D' ? 'polar2D' : undefined}>
       <PathMark
         encodings={{
           order: 'month',

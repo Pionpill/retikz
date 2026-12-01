@@ -1,5 +1,4 @@
-import type { ScenePrimitive, SceneResources, CompileOccurrenceLocator } from '@retikz/core';
-import type { CompileWarning } from '@retikz/core';
+import type { ScenePrimitive, SceneResources, CompileOccurrenceLocator, CompileWarning } from '@retikz/core';
 
 import type {
   CompileNamespaceKey,

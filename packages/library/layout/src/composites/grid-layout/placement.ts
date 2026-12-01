@@ -1,18 +1,17 @@
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../../errors';
-import { resolveGridPlacement } from '../../resolve/grid-layout';
+import type { CanonicalGridPlacement } from '../../resolve/grid-layout';
 import { GRID_LAYOUT_MAX_TRACKS_PER_AXIS, GridAutoFlow, GridOverlap } from './constants';
-import type { IRGridPlacement } from './types';
 
-/** Grid placement solver 接受的 authored item 摘要 */
+/** Grid placement solver 接受的 canonical item 摘要 */
 type GridPlacementItem = Readonly<{
   /** 布局项的稳定身份键 */
   key: string;
   /** 布局项在作者输入数组中的零基索引 */
   sourceIndex: number;
   /** 显式列放置声明，省略时参与自动放置 */
-  column?: IRGridPlacement;
+  column: CanonicalGridPlacement;
   /** 显式行放置声明，省略时参与自动放置 */
-  row?: IRGridPlacement;
+  row: CanonicalGridPlacement;
 }>;
 
 /** Grid item 求解后的零基 track 区域 */
@@ -89,8 +88,8 @@ const firstOverlap = (candidate: OccupiedRect, occupied: ReadonlyArray<OccupiedR
   occupied.find(rect => overlaps(candidate, rect));
 
 /** 求解 explicit、partial 与 non-dense auto placement */
-export const resolveGridPlacements = (
-  sourceItems: ReadonlyArray<GridPlacementItem>,
+export const solveGridPlacements = (
+  items: ReadonlyArray<GridPlacementItem>,
   options: Readonly<{
     explicitColumns: number;
     explicitRows: number;
@@ -98,11 +97,6 @@ export const resolveGridPlacements = (
     overlap: GridOverlap;
   }>,
 ): GridPlacementResult => {
-  const items = sourceItems.map(item => ({
-    ...item,
-    column: resolveGridPlacement(item.column),
-    row: resolveGridPlacement(item.row),
-  }));
   if (options.explicitColumns < 1 || options.explicitColumns > GRID_LAYOUT_MAX_TRACKS_PER_AXIS) {
     throw new RetikzLayoutError({
       code: RetikzLayoutErrorCode.PlacementInvalid,

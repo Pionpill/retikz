@@ -5,6 +5,7 @@ import { gridLayoutInputEmbedAdapter } from '@retikz/layout-vanilla';
 import type { ReactInputEmbedContext } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 
+import { LayoutDisplayName } from '../display-name';
 import type { LayoutEmbeddableComponent } from '../shared';
 import { createInputLayoutItems } from '../shared';
 
@@ -25,7 +26,7 @@ const createGridLayoutInput = (props: Readonly<Record<string, unknown>>, context
   void _authoring;
   const collected = createInputLayoutItems(children, LayoutItemKind.Grid, context);
 
-  return { ...input, children: collected.items } satisfies InputGridLayout;
+  return { ...input, children: collected } satisfies InputGridLayout;
 };
 
 const GridLayoutComponent: FC<GridLayoutProps> = () => null;
@@ -33,7 +34,7 @@ const GridLayoutComponent: FC<GridLayoutProps> = () => null;
 /** Layout Grid 布局的 React 声明组件 */
 export const GridLayout = GridLayoutComponent as LayoutEmbeddableComponent<GridLayoutProps>;
 
-GridLayout.displayName = 'GridLayout';
+GridLayout.displayName = LayoutDisplayName.GridLayout;
 GridLayout.isTier2Embeddable = true;
 GridLayout.inputEmbedAdapter = gridLayoutInputEmbedAdapter;
 GridLayout.createInputEmbedProps = createGridLayoutInput;

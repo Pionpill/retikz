@@ -9,6 +9,7 @@
   name="PathSchema"
   description="路径图元：一组按顺序执行的 step 组成一条可描边、可填充、可带箭头的笔画。"
   descriptions={{
+    key: '同级声明身份，省略时按位置匹配',
     style: '当前实例的视觉覆盖，按字段继承与覆盖',
     type: '判别字段，标记此子节点为 path',
     kind: 'Path provider 名；省略时使用内置 `stroke`',
@@ -299,10 +300,10 @@
     length: '沿路径方向的尺寸参数，最终尺寸随宿主线宽缩放',
     width: '垂直路径方向的尺寸参数，最终尺寸随宿主线宽缩放',
     color: '标记主色',
-    fill: '填充覆盖，空心定义忽略',
+    fill: '显式填充覆盖；空心箭头缺省不填充',
     stroke: '描边覆盖',
     opacity: '标记透明度，与宿主透明度相乘',
-    lineWidth: '局部轮廓线宽',
+    strokeWidth: '局部轮廓线宽',
   }}
 />
 
@@ -338,7 +339,7 @@
     color: '描边色 override；缺省走 context-stroke（继承 path stroke）',
     fill: '填充色 override（仅实心 shape 生效）；空心 shape 上 silent no-op（写了静默丢）',
     opacity: '箭头独立透明度 0..1；缺省继承 path opacity',
-    lineWidth: '空心 shape 描边粗细（user units）；默认 1.5；实心 shape 忽略',
+    strokeWidth: '局部轮廓线宽，显式值同时适用于实心和空心箭头',
     start: '起点默认覆盖，仅显式声明 arrow.start 时生效',
     end: '终点默认覆盖，仅显式声明 arrow.end 时生效',
   }}
@@ -358,6 +359,6 @@
     color: '描边色 override',
     fill: '填充色 override（空心 shape 上 silent no-op）',
     opacity: '箭头透明度 0..1',
-    lineWidth: '空心 shape 描边粗细',
+    strokeWidth: '箭头局部描边宽度',
   }}
 />

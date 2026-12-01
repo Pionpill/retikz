@@ -58,11 +58,11 @@ const truncatedNormalSample = (unit: number, sigma: number): number => {
 const jitterRoleOf = (operation: IRPlotJitterPositionAdjustment, context: RolePositionAdjustmentContext): string => {
   if (operation.role !== undefined) {
     if (!context.roles.includes(operation.role)) {
-      throw new RetikzPlotError(`lowerPlots: jitter role "${operation.role}" is not provided by the coordinate frame`);
+      throw new RetikzPlotError(`plot: jitter role "${operation.role}" is not provided by the coordinate frame`);
     }
 
     if (context.roleScales[operation.role] === undefined) {
-      throw new RetikzPlotError(`lowerPlots: jitter role "${operation.role}" does not expose a position scale`);
+      throw new RetikzPlotError(`plot: jitter role "${operation.role}" does not expose a position scale`);
     }
 
     return operation.role;
@@ -71,7 +71,7 @@ const jitterRoleOf = (operation: IRPlotJitterPositionAdjustment, context: RolePo
   const candidates = context.roles.filter(role => (context.roleScales[role]?.step ?? 0) > 0);
   if (candidates.length !== 1) {
     throw new RetikzPlotError(
-      `lowerPlots: jitter without role requires exactly one discrete coordinate role, found ${candidates.length}`,
+      `plot: jitter without role requires exactly one discrete coordinate role, found ${candidates.length}`,
     );
   }
 
@@ -89,7 +89,7 @@ const jitterSpanOf = (
 
   const step = context.roleScales[role]?.step ?? 0;
   if (!Number.isFinite(step) || step <= 0) {
-    throw new RetikzPlotError(`lowerPlots: ratio jitter on role "${role}" requires a positive discrete scale step`);
+    throw new RetikzPlotError(`plot: ratio jitter on role "${role}" requires a positive discrete scale step`);
   }
 
   return span.value * step;

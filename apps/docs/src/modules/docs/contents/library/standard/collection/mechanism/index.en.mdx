@@ -137,7 +137,7 @@ Array arranges Cells in a sequence, Map pairs them as keys and values, Matrix st
 
 ## Natural measurement
 
-A collection's compile function calls `measureCell` for each resolved Cell. When content exists, it supplies the cell's font, text color, and related settings within the collection's theme and defaults, then calls `measureCellChild` with an `intrinsicLayoutProposal('natural')` probe.
+A collection's compile function calls `measureCell` for each resolved Cell. When content exists, it supplies the cell's font, text color, and related settings within the collection's theme and defaults, then measures with `intrinsicLayoutProposal('natural')`. Explicit children retain their authored slot's instance bindings, and the same cell styles apply during measurement and replay.
 
 “Natural” means this pass does not constrain content to the outer cell's final width. The content's own size and layout settings still apply. Probing performs the compilation work required by the content and returns a replayable `LayoutChildResult`, not just two dimensions. A nested collection completes its own resolution, measurement, and placement within that probe.
 

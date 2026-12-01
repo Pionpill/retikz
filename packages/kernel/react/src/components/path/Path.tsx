@@ -12,7 +12,7 @@ import { convertStepProps } from './Step';
 import type { StepProps } from './Step';
 
 /** 用子步骤声明路径，并设置样式、箭头与交互 */
-export type PathProps = Omit<PathOptions, 'way' | 'children'> &
+export type PathProps = Omit<PathOptions, 'way' | 'children' | 'key'> &
   HydrationEventProps &
   (
     | { children: Exclude<ReactNode, undefined> }

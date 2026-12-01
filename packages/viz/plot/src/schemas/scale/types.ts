@@ -1,5 +1,5 @@
 import type { OpenString } from '@retikz/foundation';
-import type { infer as ZodInfer } from 'zod';
+import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import type { BuiltinPlotScale } from './constants';
 import type {
@@ -44,7 +44,7 @@ export type IRPlotBandScale = ZodInfer<typeof BandScaleSchema>;
 export type IRPlotPointScale = ZodInfer<typeof PointScaleSchema>;
 
 /** ordinal scale（分类 → 离散输出，颜色） */
-export type IRPlotOrdinalScale = ZodInfer<typeof OrdinalScaleSchema>;
+export type IRPlotOrdinalScale = ZodInput<typeof OrdinalScaleSchema>;
 
 /** time scale（连续时间，epoch ms） */
 export type IRPlotTimeScale = ZodInfer<typeof TimeScaleSchema>;
@@ -80,13 +80,13 @@ export type IRPlotThresholdColorScale = ZodInfer<typeof ThresholdColorScaleSchem
 export type IRPlotQuantileColorScale = ZodInfer<typeof QuantileColorScaleSchema>;
 
 /** 比例尺联合，包含连续、离散、时间、颜色及分段映射类型 */
-export type IRPlotScale = ZodInfer<typeof ScaleSchema>;
+export type IRPlotScale = ZodInput<typeof ScaleSchema>;
 
 /** 自定义 scale operation（运行时由 ScaleDefinition 精确校验并解析；type 排除内置） */
 export type IRPlotCustomScale = ZodInfer<typeof CustomScaleSchema>;
 
 /** scale operation（内置精确 13-union ∪ 自定义 type 开放配置） */
-export type IRPlotScaleOperation = ZodInfer<typeof ScaleOperationSchema>;
+export type IRPlotScaleOperation = ZodInput<typeof ScaleOperationSchema>;
 
 /** 图元驱动的自动留白声明 */
 export type IRPlotMarkDomainPadding = Extract<IRPlotDomainPadding, { kind: 'mark' }>;

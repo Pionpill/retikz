@@ -41,21 +41,6 @@ type OverlayBaselineMetric = Readonly<{
   descent: number;
 }>;
 
-/** Overlay 单个 intrinsic profile 的 content-box contribution */
-type OverlayProfile = Readonly<{
-  /** 参与固有尺寸计算的内容总尺寸 */
-  contentSize: Readonly<{
-    /** 容器内容区域所需的宽度 */
-    width: number;
-    /** 容器内容区域所需的高度 */
-    height: number;
-  }>;
-  /** 首基线对齐组的结构上下高度，无参与项时省略 */
-  firstBaseline?: OverlayBaselineMetric;
-  /** 末基线对齐组的结构上下高度，无参与项时省略 */
-  lastBaseline?: OverlayBaselineMetric;
-}>;
-
 /** Overlay item placement 的纯求解输入 */
 type InputOverlayItemPlacement = Readonly<{
   /** 已解析的对齐式或坐标式放置策略 */
@@ -116,7 +101,7 @@ export const overlayStructuralGuideOffset = (
 
 /** 合并 baseline participant 的最大 ascent/descent */
 const baselineMetricOf = (
-  items: ReadonlyArray<OverlayProfileItem>,
+  items: ReadonlyArray<Omit<OverlayProfileItem, 'xResult'>>,
   name: 'first-baseline' | 'last-baseline',
 ): OverlayBaselineMetric | undefined => {
   const participants = items.filter(
@@ -158,9 +143,8 @@ export const resolveOverlayWidth = (items: ReadonlyArray<Omit<OverlayProfileItem
 };
 
 /** 求解 Overlay 单个 minimum/natural profile 的有限 content contribution */
-export const resolveOverlayProfile = (items: ReadonlyArray<OverlayProfileItem>): OverlayProfile => {
+export const resolveOverlayHeight = (items: ReadonlyArray<Omit<OverlayProfileItem, 'xResult'>>) => {
   const included = items.filter(item => item.sizeParticipation === LayoutSizeParticipation.Include);
-  const width = resolveOverlayWidth(items);
   let height = 0;
 
   for (const item of included) {
@@ -183,7 +167,7 @@ export const resolveOverlayProfile = (items: ReadonlyArray<OverlayProfileItem>):
   if (lastBaseline !== undefined) height = Math.max(height, lastBaseline.ascent + lastBaseline.descent);
 
   return Object.freeze({
-    contentSize: Object.freeze({ width, height }),
+    height,
     ...(firstBaseline === undefined ? {} : { firstBaseline }),
     ...(lastBaseline === undefined ? {} : { lastBaseline }),
   });

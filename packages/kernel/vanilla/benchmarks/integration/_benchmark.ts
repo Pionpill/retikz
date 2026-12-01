@@ -21,3 +21,6 @@ export const defineIntegrationBenchmark = <T>(
     timeout,
   );
 };
+
+/** 十万档 Canvas 固定设备像素比为 1，限制画布尺寸而不裁减图元 */
+export const largeCanvasViewport = { width: 800, height: 4096 } as const;

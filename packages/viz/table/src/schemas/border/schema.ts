@@ -5,7 +5,7 @@ import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObje
 
 import { TableBorderKind, TableBorderMode } from './constants';
 
-const requireAtLeastOneField = (label: string) => ({
+const buildNonEmptyFieldsRefineOptions = (label: string) => ({
   message: `${label} must contain at least one field.`,
 });
 
@@ -73,7 +73,7 @@ export const TableCellBordersDefaultsSchema = strictObject({
     .optional()
     .describe('Optional left-side border candidate or null to clear defaults.'),
 })
-  .refine(value => Object.keys(value).length > 0, requireAtLeastOneField('Table Cell border defaults'))
+  .refine(value => Object.keys(value).length > 0, buildNonEmptyFieldsRefineOptions('Table Cell border defaults'))
   .describe('Sparse physical-side border defaults for an existing Table Cell.');
 
 /** 校验表格整体四条外边界的稀疏边框候选 */
@@ -97,7 +97,7 @@ export const TableOuterBordersDefaultsSchema = strictObject({
     .optional()
     .describe('Optional left-side outer candidate or null to clear defaults.'),
 })
-  .refine(value => Object.keys(value).length > 0, requireAtLeastOneField('Table outer border defaults'))
+  .refine(value => Object.keys(value).length > 0, buildNonEmptyFieldsRefineOptions('Table outer border defaults'))
   .describe('Sparse physical-side defaults for the Table outer boundary.');
 
 /** 校验表格边框拓扑模式、外边框与内部网格默认候选 */
@@ -119,5 +119,5 @@ export const TableBordersDefaultsSchema = strictObject({
     .describe('Optional horizontal candidate or null to clear defaults.'),
   vertical: TableBorderSchema.nullable().optional().describe('Optional vertical candidate or null to clear defaults.'),
 })
-  .refine(value => Object.keys(value).length > 0, requireAtLeastOneField('Table border defaults'))
+  .refine(value => Object.keys(value).length > 0, buildNonEmptyFieldsRefineOptions('Table border defaults'))
   .describe('Sparse Table border defaults for existing Table edges.');

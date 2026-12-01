@@ -81,7 +81,7 @@ const customPattern = (): PatternDefinition =>
   definePattern({
     name: 'customPattern',
     defaultSize: 10,
-    emit: ({ size, color, lineWidth }): Array<ScenePrimitive> => [
+    emit: ({ size, color, strokeWidth }): Array<ScenePrimitive> => [
       {
         type: 'path',
         commands: [
@@ -89,7 +89,7 @@ const customPattern = (): PatternDefinition =>
           { kind: 'line', to: [size, size] },
         ],
         stroke: color,
-        strokeWidth: lineWidth,
+        strokeWidth,
       },
     ],
   });
@@ -218,7 +218,7 @@ describe('模式注册表-边界', () => {
         kind: 'pattern',
         shape: 'grid',
         color: '#64748b',
-        lineWidth: 1,
+        strokeWidth: 1,
         dashed: true,
         horizontalStyle: {
           color: '#2563eb',
@@ -227,7 +227,7 @@ describe('模式注册表-边界', () => {
         },
         verticalStyle: {
           color: '#dc2626',
-          lineWidth: 2,
+          strokeWidth: 2,
           dashPattern: [6, 2],
         },
       }),
@@ -253,11 +253,11 @@ describe('模式注册表-边界', () => {
       shape: 'lines',
       size: 6,
       color: '#64748b',
-      lineWidth: 1,
+      strokeWidth: 1,
       dotted: true,
       lineStyleCycle: {
         period: 5,
-        overrides: [{ index: 0, style: { lineWidth: 3, dashed: true } }],
+        overrides: [{ index: 0, style: { strokeWidth: 3, dashed: true } }],
       },
     });
     const paths = motifPaths(tile);
@@ -394,14 +394,14 @@ describe('模式注册表-边界', () => {
         kind: 'pattern',
         shape: 'capture',
         color: '#64748b',
-        lineWidth: 1,
+        strokeWidth: 1,
         dashed: true,
         horizontalStyle: { color: '#2563eb', dotted: true, lineCap: 'round' },
-        verticalStyle: { color: '#dc2626', dashPattern: [6, 2], lineWidth: 2 },
+        verticalStyle: { color: '#dc2626', dashPattern: [6, 2], strokeWidth: 2 },
         lineStyleCycle: {
           period: 2,
           overrides: [
-            { index: 0, style: { lineWidth: 3 } },
+            { index: 0, style: { strokeWidth: 3 } },
             { index: 1, style: { dashed: false, dotted: false } },
           ],
         },
@@ -411,20 +411,20 @@ describe('模式注册表-边界', () => {
 
     expect(captured?.horizontalStyle).toEqual({
       color: '#2563eb',
-      lineWidth: 1,
+      strokeWidth: 1,
       dashPattern: [1, 2],
       lineCap: 'round',
     });
     expect(captured?.verticalStyle).toEqual({
       color: '#dc2626',
-      lineWidth: 2,
+      strokeWidth: 2,
       dashPattern: [6, 2],
     });
     expect(captured?.lineStyleCycle).toEqual({
       period: 2,
       styles: [
-        { color: '#64748b', lineWidth: 3, dashPattern: [4, 2] },
-        { color: '#64748b', lineWidth: 1 },
+        { color: '#64748b', strokeWidth: 3, dashPattern: [4, 2] },
+        { color: '#64748b', strokeWidth: 1 },
       ],
     });
   });
@@ -525,7 +525,7 @@ describe('模式注册表——交互', () => {
       color: 'red',
       background: '#eee',
       size: 10,
-      lineWidth: 2,
+      strokeWidth: 2,
       rotation: 30,
     };
     const original = PaintSchema.parse(spec);
@@ -564,4 +564,30 @@ describe('Pattern registry — BUILTIN_PATTERNS 注册表结构', () => {
     expect(BUILTIN_PATTERNS.get('dots')!.defaultSize).toBe(8);
     expect(BUILTIN_PATTERNS.get('grid')!.defaultSize).toBe(8);
   });
+});
+
+it('圆点半径独立于轮廓宽度，嵌套填充资源可在同一 Scene 找到', () => {
+  const { resources } = compileTestResult(
+    patternNodeIR({
+      kind: 'pattern',
+      shape: 'dots',
+      radius: 3,
+      strokeWidth: 0,
+      stroke: 'red',
+      fill: {
+        kind: 'linearGradient',
+        stops: [
+          { offset: 0, color: 'black' },
+          { offset: 1, color: 'white' },
+        ],
+      },
+      opacity: { fill: 0, stroke: 0.5 },
+    }),
+  ).scene;
+  const dot = firstPatternResource(resources)?.tile.motif.find(item => item.type === 'ellipse');
+  expect(dot).toMatchObject({ rx: 3, ry: 3, strokeWidth: 0, stroke: 'red', fillOpacity: 0, strokeOpacity: 0.5 });
+  if (dot?.type !== 'ellipse' || typeof dot.fill !== 'object' || dot.fill.kind !== 'resourceRef')
+    throw new Error('missing gradient reference');
+  const id = dot.fill.id;
+  expect(resources.paints.find(resource => resource.id === id)?.spec.kind).toBe('linearGradient');
 });

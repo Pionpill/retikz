@@ -16,7 +16,7 @@ export const VersionOrderPreview: FC<VersionOrderPreviewProps> = props => {
   const { order } = props;
   return (
     <Plot
-      data={versionRows}
+      rows={versionRows}
       model={[
         { name: 'version', type: 'categorical', order },
         { name: 'value', type: 'continuous' },

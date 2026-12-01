@@ -20,7 +20,7 @@ export const ringMark = defineMark({
         ry: radius,
         fill: 'none',
         stroke: context.stroke,
-        strokeWidth: context.lineWidth,
+        strokeWidth: context.strokeWidth,
         dashPattern: context.dashPattern,
         dashOffset: context.dashOffset,
       },

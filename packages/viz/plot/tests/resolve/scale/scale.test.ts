@@ -1,7 +1,7 @@
 import { coerceTimestamp, inferCategoryDomain } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_TICK_COUNT, resolveLinearScale, resolveScaleRegistry, scaleTicks } from '../../../src/providers';
+import { DEFAULT_TICK_COUNT, resolveScaleRegistry } from '../../../src/providers';
 import { resolvePositionScale as resolvePositionScaleOp } from '../../../src/resolve/scale';
 import type { IRPlotScaleOperation } from '../../../src/schemas';
 
@@ -17,19 +17,19 @@ const resolvePositionScale = (
 describe('resolveLinearScale（契约 d3 比例尺）', () => {
   // Happy path
   it('像 alpha1 那样的比例尺地图', () => {
-    const scale = resolveLinearScale({ type: 'linear', name: 'direct', domain: [0, 2] }, [], [0, 480]);
+    const scale = resolvePositionScale({ type: 'linear', name: 'direct', domain: [0, 2] }, [], [0, 480]);
 
-    expect(scale(0)).toBe(0);
-    expect(scale(1)).toBe(240);
-    expect(scale(2)).toBe(480);
+    expect(scale.coordinate(0)).toBe(0);
+    expect(scale.coordinate(1)).toBe(240);
+    expect(scale.coordinate(2)).toBe(480);
   });
 
   it('比例从值推断域', () => {
     // domain 缺省时从数据值 extent 推断
-    const scale = resolveLinearScale({ type: 'linear', name: 'direct', domainPadding: 0 }, [3, 7, 5], [0, 100]);
+    const scale = resolvePositionScale({ type: 'linear', name: 'direct', domainPadding: 0 }, [3, 7, 5], [0, 100]);
 
-    expect(scale(3)).toBe(0);
-    expect(scale(7)).toBe(100);
+    expect(scale.coordinate(3)).toBe(0);
+    expect(scale.coordinate(7)).toBe(100);
   });
 
   it.each([
@@ -63,54 +63,54 @@ describe('resolveLinearScale（契约 d3 比例尺）', () => {
   // 边界
   it('缩放单个基准中点', () => {
     // d0=d1：d3 归一化返回 0.5 → range 中点
-    const scale = resolveLinearScale({ type: 'linear', name: 'direct', domain: [5, 5] }, [], [0, 480]);
+    const scale = resolvePositionScale({ type: 'linear', name: 'direct', domain: [5, 5] }, [], [0, 480]);
 
-    expect(scale(5)).toBe(240);
+    expect(scale.coordinate(5)).toBe(240);
   });
 
   it('缩放空值范围', () => {
     // 空数据 + 无显式 domain → safeExtent 回退 [0,1]
-    const scale = resolveLinearScale({ type: 'linear', name: 'direct', domainPadding: 0 }, [], [0, 100]);
+    const scale = resolvePositionScale({ type: 'linear', name: 'direct', domainPadding: 0 }, [], [0, 100]);
 
-    expect(scale(0)).toBe(0);
-    expect(scale(1)).toBe(100);
+    expect(scale.coordinate(0)).toBe(0);
+    expect(scale.coordinate(1)).toBe(100);
   });
 
   it('缩放比例很好的切换', () => {
     // nice 会把 [0,9.7] 扩展到整齐的 [0,10]
-    const scale = resolveLinearScale({ type: 'linear', name: 'direct', domain: [0, 9.7], nice: true }, [], [0, 100]);
+    const scale = resolvePositionScale({ type: 'linear', name: 'direct', domain: [0, 9.7], nice: true }, [], [0, 100]);
 
     expect(scale.domain()).toEqual([0, 10]);
 
-    const plain = resolveLinearScale({ type: 'linear', name: 'direct', domain: [0, 9.7] }, [], [0, 100]);
+    const plain = resolvePositionScale({ type: 'linear', name: 'direct', domain: [0, 9.7] }, [], [0, 100]);
 
     expect(plain.domain()).toEqual([0, 9.7]);
   });
 
   it('刻度钳拨动开关', () => {
     // clamp 现在真生效：域外输入夹到 range 端点
-    const clamped = resolveLinearScale(
+    const clamped = resolvePositionScale(
       { type: 'linear', name: 'direct', domain: [0, 10], range: [0, 100], clamp: true },
       [],
       [0, 1],
     );
 
-    expect(clamped(20)).toBe(100);
+    expect(clamped.coordinate(20)).toBe(100);
 
-    const open = resolveLinearScale({ type: 'linear', name: 'direct', domain: [0, 10], range: [0, 100] }, [], [0, 1]);
+    const open = resolvePositionScale({ type: 'linear', name: 'direct', domain: [0, 10], range: [0, 100] }, [], [0, 1]);
 
-    expect(open(20)).toBe(200);
+    expect(open.coordinate(20)).toBe(200);
   });
 
   it('遵循显式值域', () => {
-    const scale = resolveLinearScale(
+    const scale = resolvePositionScale(
       { type: 'linear', name: 'direct', domain: [0, 10], range: [50, 150] },
       [],
       [0, 480],
     );
 
-    expect(scale(0)).toBe(50);
-    expect(scale(10)).toBe(150);
+    expect(scale.coordinate(0)).toBe(50);
+    expect(scale.coordinate(10)).toBe(150);
   });
 });
 
@@ -256,8 +256,8 @@ describe('resolvePositionScale 域填充单元', () => {
 
 describe('scaleTicks（契约）', () => {
   it('刻度计数和标签', () => {
-    const scale = resolveLinearScale({ type: 'linear', name: 'direct', domain: [0, 10] }, [], [0, 100]);
-    const { values, labels } = scaleTicks(scale, 5);
+    const scale = resolvePositionScale({ type: 'linear', name: 'direct', domain: [0, 10] }, [], [0, 100]);
+    const { values, labels } = scale.ticks(5);
 
     // d3 ticks 取 nice 整数刻度，含端点
     expect(values).toContain(0);
@@ -267,17 +267,17 @@ describe('scaleTicks（契约）', () => {
   });
 
   it('scaleticks 默认计数', () => {
-    const scale = resolveLinearScale({ type: 'linear', name: 'direct', domain: [0, 100] }, [], [0, 100]);
-    const withDefault = scaleTicks(scale);
-    const explicit = scaleTicks(scale, DEFAULT_TICK_COUNT);
+    const scale = resolvePositionScale({ type: 'linear', name: 'direct', domain: [0, 100] }, [], [0, 100]);
+    const withDefault = scale.ticks();
+    const explicit = scale.ticks(DEFAULT_TICK_COUNT);
 
     expect(withDefault.values).toEqual(explicit.values);
   });
 
   it('刻度线单个基准', () => {
     // 退化 domain：d3 仍给非空刻度（单点），不崩
-    const scale = resolveLinearScale({ type: 'linear', name: 'direct', domain: [5, 5] }, [], [0, 100]);
-    const { values, labels } = scaleTicks(scale, 5);
+    const scale = resolvePositionScale({ type: 'linear', name: 'direct', domain: [5, 5] }, [], [0, 100]);
+    const { values, labels } = scale.ticks(5);
 
     expect(values.length).toBeGreaterThan(0);
     expect(labels).toHaveLength(values.length);
@@ -375,13 +375,7 @@ describe('resolvePositionScale 线性后兼容（契约）', () => {
     expect(pos.coordinate(1)).toBe(240);
     expect(pos.bandwidth).toBe(0);
 
-    // ticks 与直接 scaleTicks 等价
-    const direct = scaleTicks(
-      resolveLinearScale({ type: 'linear', name: 'direct', domain: [0, 2] }, [], [0, 480]),
-      DEFAULT_TICK_COUNT,
-    );
-
-    expect(pos.ticks(DEFAULT_TICK_COUNT)).toEqual(direct);
+    expect(pos.ticks(DEFAULT_TICK_COUNT).values).toContain(2);
   });
 
   it('linear 跳过非数值', () => {

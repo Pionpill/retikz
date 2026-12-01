@@ -20,7 +20,7 @@ const finiteValueEntriesOf = (rows: Array<ExternalRow>, field: string): Array<{ 
 };
 
 /** 计算中位数；空集合没有可定义统计量，返回 NaN invalid sentinel */
-export const medianOf = (values: Array<number>): number => {
+export const calculateMedian = (values: Array<number>): number => {
   if (values.length === 0) return NaN;
 
   const sorted = [...values].sort((a, b) => a - b);
@@ -53,7 +53,7 @@ export const meanOf = (values: Array<number>): number => {
 };
 
 /** 在已排序数值数组上按线性插值计算分位点 */
-export const quantileOfSorted = (sorted: Array<number>, p: number): number => {
+export const calculateSortedQuantile = (sorted: Array<number>, p: number): number => {
   if (sorted.length === 0) return NaN;
   if (sorted.length === 1) return sorted[0];
 
@@ -68,8 +68,8 @@ export const quantileOfSorted = (sorted: Array<number>, p: number): number => {
 };
 
 /** 对未排序数值数组计算分位点 */
-export const quantileOf = (values: Array<number>, p: number): number =>
-  quantileOfSorted(
+export const calculateQuantile = (values: Array<number>, p: number): number =>
+  calculateSortedQuantile(
     [...values].sort((a, b) => a - b),
     p,
   );
@@ -111,8 +111,8 @@ export const quantileBandStatsOf = (
 } => {
   const entries = finiteValueEntriesOf(rows, field);
   const sortedValues = entries.map(entry => entry.value).sort((a, b) => a - b);
-  const lower = quantileOfSorted(sortedValues, lowerP);
-  const upper = quantileOfSorted(sortedValues, upperP);
+  const lower = calculateSortedQuantile(sortedValues, lowerP);
+  const upper = calculateSortedQuantile(sortedValues, upperP);
   const extent = finiteExtentOf(sortedValues);
 
   return {

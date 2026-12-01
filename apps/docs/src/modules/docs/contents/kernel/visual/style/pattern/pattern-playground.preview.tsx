@@ -11,7 +11,7 @@ export type PatternPlaygroundPreviewValues = {
   shape: 'lines' | 'dots' | 'grid';
   lineCap: 'butt' | 'round' | 'square';
   lineCycle: 'uniform' | 'every-five' | 'three-style';
-  lineWidth: number;
+  strokeWidth: number;
   size: number;
   gridHorizontalStyle: 'dashed' | 'dotted' | 'inherit';
   gridVerticalStyle: 'dashed' | 'dotted' | 'inherit';
@@ -31,7 +31,7 @@ export const PatternPlaygroundPreview = (values: PatternPlaygroundPreviewValues)
       : values.lineCycle === 'every-five'
         ? {
             period: 5,
-            overrides: [{ index: 0, style: { lineWidth: values.lineWidth * 2.5 } }],
+            overrides: [{ index: 0, style: { strokeWidth: values.strokeWidth * 2.5 } }],
           }
         : {
             period: 3,
@@ -51,7 +51,7 @@ export const PatternPlaygroundPreview = (values: PatternPlaygroundPreviewValues)
             kind: 'pattern',
             shape: values.shape,
             size: values.size,
-            lineWidth: values.lineWidth,
+            ...(values.shape === 'dots' ? { radius: values.strokeWidth } : { strokeWidth: values.strokeWidth }),
             ...lineStyle,
             ...lineCap,
             ...(values.shape === 'grid'

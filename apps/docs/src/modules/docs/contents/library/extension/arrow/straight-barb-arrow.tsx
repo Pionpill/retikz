@@ -10,7 +10,7 @@ export { createPreviewControlContract } from './straight-barb-arrow.controls';
 export const previewControls = previewControlContract.controls;
 
 const controlledPreview = defineControlledPreview(previewControlContract, values => {
-  const detail = { length: values.length, width: values.width, lineWidth: values.lineWidth, color: values.color };
+  const detail = { length: values.length, width: values.width, strokeWidth: values.strokeWidth, color: values.color };
   return (
     <Layout viewBox={{ x: -190, y: -55, width: 380, height: 110 }} compile={{ arrows: [straightBarbArrowDefinition] }}>
       <Draw

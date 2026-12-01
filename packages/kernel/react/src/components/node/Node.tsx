@@ -12,7 +12,7 @@ import { convertTextProps } from './Text';
 import type { TextProps } from './Text';
 
 /** 可定位、可连接的节点输入，组合文字、视觉形状和连接面 */
-export type NodeProps = Omit<NodeOptions, 'text'> &
+export type NodeProps = Omit<NodeOptions, 'text' | 'key'> &
   HydrationEventProps &
   (
     | { text: NonNullable<NodeOptions['text']>; children?: ReactElement | ReadonlyArray<ReactElement> }

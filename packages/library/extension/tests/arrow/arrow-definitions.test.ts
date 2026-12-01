@@ -117,7 +117,7 @@ describe('扩展可选箭头定义', () => {
       params: {},
       stroke: '#123456',
       fill: '#abcdef',
-      lineWidth: 2,
+      strokeWidth: 2,
       round: (value: number): number => value,
     };
 
@@ -133,6 +133,7 @@ describe('扩展可选箭头定义', () => {
         ],
         fill: '#abcdef',
         stroke: '#123456',
+        strokeWidth: 2,
       },
     ]);
     expect([...openDiamondArrowDefinition.emit(context)]).toEqual([
@@ -145,7 +146,7 @@ describe('扩展可选箭头定义', () => {
           { kind: 'line', to: [5, 9] },
           { kind: 'close' },
         ],
-        fill: 'none',
+        fill: '#abcdef',
         stroke: '#123456',
         strokeWidth: 2,
         lineJoin: 'round',
@@ -163,6 +164,7 @@ describe('扩展可选箭头定义', () => {
         ],
         fill: '#abcdef',
         stroke: '#123456',
+        strokeWidth: 2,
       },
     ]);
     expect([...openKiteArrowDefinition.emit(context)]).toEqual([
@@ -175,7 +177,7 @@ describe('扩展可选箭头定义', () => {
           { kind: 'line', to: [3, 9] },
           { kind: 'close' },
         ],
-        fill: 'none',
+        fill: '#abcdef',
         stroke: '#123456',
         strokeWidth: 2,
         lineJoin: 'round',
@@ -192,7 +194,7 @@ describe('扩展可选箭头定义', () => {
       params: {},
       stroke: '#123456',
       fill: '#abcdef',
-      lineWidth: 2,
+      strokeWidth: 2,
       round: (value: number): number => value,
     };
 
@@ -208,6 +210,7 @@ describe('扩展可选箭头定义', () => {
         ],
         fill: '#abcdef',
         stroke: '#123456',
+        strokeWidth: 2,
       },
     ]);
     expect([...openSquareArrowDefinition.emit(context)]).toEqual([
@@ -220,7 +223,7 @@ describe('扩展可选箭头定义', () => {
           { kind: 'line', to: [1, 9] },
           { kind: 'close' },
         ],
-        fill: 'none',
+        fill: '#abcdef',
         stroke: '#123456',
         strokeWidth: 2,
         lineJoin: 'round',
@@ -233,7 +236,7 @@ describe('扩展可选箭头定义', () => {
       children: [
         {
           type: 'path',
-          arrow: { end: { shape: 'openSquare', length: 12, width: 18, lineWidth: 2 } },
+          arrow: { end: { shape: 'openSquare', length: 12, width: 18, strokeWidth: 2 } },
           children: [
             { type: 'step', kind: 'move', to: [0, 0] },
             { type: 'step', kind: 'line', to: [100, 0] },
@@ -287,7 +290,7 @@ describe('扩展可选箭头定义', () => {
       params: {},
       stroke: { kind: 'contextStroke' } as const,
       fill: { kind: 'contextStroke' } as const,
-      lineWidth: 2,
+      strokeWidth: 2,
       round: (value: number): number => value,
     };
 
@@ -335,7 +338,7 @@ describe('扩展可选箭头定义', () => {
         params: {},
         stroke: '#123456',
         fill: '#abcdef',
-        lineWidth: 2,
+        strokeWidth: 2,
         round: (value: number): number => value,
       }),
     ]).toEqual([
@@ -369,7 +372,7 @@ describe('扩展可选箭头定义', () => {
           children: [
             {
               type: 'path',
-              arrow: { end: { shape: 'straightBarb', length: 12, width: 18, lineWidth: 2, color: '#f00' } },
+              arrow: { end: { shape: 'straightBarb', length: 12, width: 18, strokeWidth: 2, color: '#f00' } },
               children: [
                 { type: 'step', kind: 'move', to: [0, 0] },
                 { type: 'step', kind: 'line', to: [100, 0] },
@@ -459,7 +462,7 @@ describe('扩展可选箭头定义', () => {
       children: [
         {
           type: 'path',
-          arrow: { end: { shape: 'bar', length: 12, width: 18, lineWidth: 2, color: '#f00', opacity: 0.4 } },
+          arrow: { end: { shape: 'bar', length: 12, width: 18, strokeWidth: 2, color: '#f00', opacity: 0.4 } },
           children: [
             { type: 'step', kind: 'move', to: [0, 0] },
             { type: 'step', kind: 'line', to: [100, 0] },

@@ -12,7 +12,7 @@ description: 跟随一次批次编辑，理解候选树如何维护地址、登�
 ```ts
 const scopeId = session.getScopeId();
 const next = session.update({
-  patches: [
+  patched: [
     {
       kind: 'insert',
       parentId: scopeId,

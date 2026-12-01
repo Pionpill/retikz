@@ -1,12 +1,12 @@
 import type {
   Transform,
-  CanonicalTheme,
   CompileOccurrenceLocator,
   CompositeEvaluationResult,
   IRChild,
   IRScope,
   LayoutContribution,
   LayoutMeasurementAxis,
+  CompositeArtifact,
 } from '@retikz/core';
 import {
   BuiltinCompileWarningCode,
@@ -21,7 +21,7 @@ import {
   isFatalProbeError,
   isLayoutProbeRecoverableError,
   resolveComposite,
-  resolveTheme,
+  resolveScopeInheritance,
   safeErrorMessage,
   safeThrownDetail,
 } from '@retikz/core';
@@ -32,13 +32,16 @@ import type { CompileOwnerKey, GeneratedSceneSlot } from '../../provenance';
 import { bindGeneratedSceneChildren, sceneOutputCapture } from '../../provenance';
 import { createExecutionInvariantError } from '../../runtime';
 import type { CompileRuntime, CompositeCompileOwner } from '../../runtime';
-import type { CompositeArtifact } from '../../shared';
 import { createCompileChildPath, formatCompileOccurrence, freezeCompileArtifact } from '../../shared';
 import type { SubtreeCompileOptions, SubtreeCompileRuntime } from '../subtree';
 import { createCompositeCallbackContext } from './context';
 import { createCompositeDeclarations, materializeCompositeDeclaration, cacheablePage } from './declarations';
-import { createCompositeBoundChild, createCompositeScopeChild, createCompositeReplayChild } from './handle';
-import { isCompositeOutputHandle } from './handle';
+import {
+  createCompositeBoundChild,
+  createCompositeScopeChild,
+  createCompositeReplayChild,
+  isCompositeOutputHandle,
+} from './handle';
 import { snapshotAlignmentGuides, snapshotAllocationBounds } from './layout';
 import { createCompositeMeasurementMethods } from './measurement';
 import { compileCompositeOutput } from './output';
@@ -224,7 +227,7 @@ const evaluateCompositeCallback = (
 
   /** 执行组件回调：包装外部异常 */
   try {
-    callbackResult = callable.compile(callable.ir, callbackContext(frame.context.inheritance.theme), memoSlot?.memo);
+    callbackResult = callable.compile(callable.ir, callbackContext(), memoSlot?.memo);
     if (memoSlot && !('kind' in callbackResult)) memoSlot.memo = callbackResult.memo;
   } catch (thrown) {
     if (isFatalProbeError(thrown) || isLayoutProbeRecoverableError(thrown)) throw thrown;
@@ -366,17 +369,18 @@ const compileCompositeLayout = (
         return handle;
       },
       replay: (probe, wrapper) => {
-        const theme = probe.themes.reduce<CanonicalTheme>(
+        const inheritance = probe.scopes.reduce(
           (base, override) =>
-            resolveTheme(
-              base,
-              override,
-              formatPropertyPath([...frame.context.pathPrefix, 'theme']),
-              runtime.context.registries.themeRegistry,
-            ),
-          frame.context.inheritance.theme,
+            resolveScopeInheritance(override, runtime.context.registries.themeRegistry, base, frame.context.pathPrefix),
+          frame.context.inheritance,
         );
-        const methods = createCompositeMeasurementMethods(context, frame, { index: probe.index }, theme, probe.themes);
+        const methods = createCompositeMeasurementMethods(
+          context,
+          frame,
+          { index: probe.index },
+          inheritance,
+          probe.scopes,
+        );
         const input = probe.inputs ? createCompositeBoundChild(session, owner, probe.inputs) : probe.child;
         const evaluated = methods.layoutChild(input, probe.proposal);
         if (evaluated.kind === 'failed') throw createContractViolationError('Unable to restore retained layout replay');
