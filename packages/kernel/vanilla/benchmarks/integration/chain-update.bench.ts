@@ -7,10 +7,10 @@ import { expect } from 'vitest';
 
 import { sceneScales } from '../../../_benchmarks/scene-scales';
 import { connectedWorkload } from '../../../_benchmarks/scenes';
-import { defineIntegrationBenchmark } from './_benchmark';
+import { defineIntegrationBenchmark, largeCanvasViewport } from './_benchmark';
 
 /** 接入真实后端并同步提交增量计算的结果 */
-const attach = (ir: IRScene, backend: RenderMode) => {
+const attach = (ir: IRScene, backend: RenderMode, canvas?: typeof largeCanvasViewport) => {
   const renderer =
     backend === 'svg'
       ? ({
@@ -29,7 +29,7 @@ const attach = (ir: IRScene, backend: RenderMode) => {
       createRenderTarget({
         ...renderer,
         rendererFactory: createBuiltinRenderer,
-        configuration: () => ({ animation: { enabled: false } }),
+        configuration: () => ({ animation: { enabled: false }, canvas }),
       }).target,
   });
   document.body.appendChild(renderer.host);
@@ -73,10 +73,11 @@ for (const { count, sampleLimit } of sceneScales)
         const original = nodes[index];
         const moved: IRNode = { ...original, position: [20 + (index % 25) * 28, 27 + Math.floor(index / 25) * 18] };
         const next = { ...ir, children: [...nodes.slice(0, index), moved, ...nodes.slice(index + 1), ...paths] };
-        const reference = attach(next, backend);
+        const canvas = backend === 'canvas' && count === 100_000 ? largeCanvasViewport : undefined;
+        const reference = attach(next, backend, canvas);
         const expected = picture(reference.root);
         reference.dispose();
-        const host = attach(ir, backend);
+        const host = attach(ir, backend, canvas);
         const { runtime } = host;
         const originalPicture = picture(host.root);
         expect(samePicture(originalPicture, expected)).toBe(false);
