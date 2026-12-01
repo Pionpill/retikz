@@ -86,7 +86,7 @@ for (const kind of ['simple', 'inherited', 'reset', 'transforms', 'clip-envelope
           else expect(result.transform.transforms).toEqual([]);
           if (kind === 'clip-envelope')
             expect(result.clip).toMatchObject({
-              kind: 'rect',
+              spec: { kind: 'rect' },
               definition: { kind: 'rect' },
               params: { kind: 'rect', params: { x: 0, y: 0, width: 40, height: 30 } },
             });

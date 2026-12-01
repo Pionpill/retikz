@@ -1,10 +1,11 @@
 import type { ValueOf } from '@retikz/foundation';
 import { NonNegativeNumberSchema, NormalizedFractionSchema } from '@retikz/foundation';
 import { array, number, enum as zodEnum, strictObject, union, lazy } from 'zod';
-import type { infer as ZodInfer } from 'zod';
+import type { ZodType, infer as ZodInfer } from 'zod';
 
 import { CssColorSchema, OpacitySchema } from './color';
 import { ShadowPreset, DropShadowSchema, BlendMode } from './effects';
+import type { IRPaint } from './paint';
 import { PaintSchema } from './paint';
 
 /** 路径端点线帽关键字 */
@@ -66,7 +67,10 @@ export const ContextualColorSchema = union([CssColorSchema, NormalizedFractionSc
 );
 
 /** 校验上下文颜色或结构化渐变、图案填充 */
-export const PaintValueSchema = union([ContextualColorSchema, lazy(() => PaintSchema)]);
+export const PaintValueSchema: ZodType<IRPaintValue, IRPaintValue> = union([
+  ContextualColorSchema,
+  lazy(() => PaintSchema),
+]);
 
 /** 校验供主体几何及其装饰继承的主色 */
 export const GraphicColorSchema = strictObject({
@@ -145,7 +149,7 @@ export const CascadingGraphicStyleSchema = strictObject({
 export type IRContextualColor = ZodInfer<typeof ContextualColorSchema>;
 
 /** 用于填充或描边的上下文颜色或结构化绘制资源 */
-export type IRPaintValue = ZodInfer<typeof PaintValueSchema>;
+export type IRPaintValue = ZodInfer<typeof ContextualColorSchema> | IRPaint;
 
 /** 主体几何的主色、填充、描边、透明度与视觉效果 */
 export type IRGraphicStyle = ZodInfer<typeof GraphicStyleSchema>;

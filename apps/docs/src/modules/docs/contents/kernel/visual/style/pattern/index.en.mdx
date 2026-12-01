@@ -98,11 +98,11 @@ const view = mount(document.getElementById('diagram')!, ir);
 
 ## Choose a motif
 
-| shape | Motif                                        | Useful options                                  |
-| ----- | -------------------------------------------- | ----------------------------------------------- |
-| lines | Horizontal lines; rotation produces hatching | lineWidth, dashes, lineStyleCycle               |
-| dots  | Circles                                      | lineWidth sets the radius; defaults to size / 5 |
-| grid  | Horizontal and vertical lines                | horizontalStyle, verticalStyle                  |
+| shape | Motif                                        | Useful options                                   |
+| ----- | -------------------------------------------- | ------------------------------------------------ |
+| lines | Horizontal lines; rotation produces hatching | strokeWidth, dashes, lineStyleCycle              |
+| dots  | Circles                                      | radius sets the dot radius; defaults to size / 5 |
+| grid  | Horizontal and vertical lines                | horizontalStyle, verticalStyle                   |
 
 <ComponentPreview files="pattern-builtins" size="sm" />
 

@@ -3,7 +3,8 @@ import { ReconcilerMode, SceneReconciler } from '@retikz/reconciler';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import { benchmarkCompileOptions, createBenchmarkNode, inspectBenchmarkScene } from './_execution';
+import { benchmarkCompileOptions } from '../../../_benchmarks/scene-options';
+import { createBenchmarkNode, inspectBenchmarkScene } from './_execution';
 import { createUpdateBenchmark } from './_update';
 import { createUpdateWorkload, updateChild } from './_update-workload';
 

@@ -1,6 +1,3 @@
-/**
- * 多行文本几何（renderer 无关纯函数）
- */
 import type { TextPrimitive } from '@retikz/core';
 
 /**

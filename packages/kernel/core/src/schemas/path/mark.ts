@@ -9,8 +9,14 @@ import type { ValueOf } from '@retikz/foundation';
 import { strictObject, literal, union, number } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-import { OpacitySchema } from '../style/color';
-import { GraphicStrokeSchema, ContextualColorSchema, PaintValueSchema } from '../style/graphic';
+import { PathFillRuleSchema } from '../style/fill-rule';
+import {
+  GraphicEffectsSchema,
+  GraphicOpacitySchema,
+  GraphicStrokeSchema,
+  ContextualColorSchema,
+  PaintValueSchema,
+} from '../style/graphic';
 import { PathPositionGeometrySchema, PathPositionModeSchema } from './position';
 
 /** 内置普通标记形状名称 */
@@ -26,7 +32,10 @@ export type BuiltinMarkShape = ValueOf<typeof BuiltinMarkShape>;
 
 /** 标记的形状、尺寸与视觉样式 */
 export const MarkStyleSchema = strictObject({
-  ...GraphicStrokeSchema.omit({ strokeWidth: true }).shape,
+  ...GraphicStrokeSchema.shape,
+  ...GraphicEffectsSchema.shape,
+  ...GraphicOpacitySchema.shape,
+  fillRule: PathFillRuleSchema.optional(),
   shape: NonBlankStringSchema.optional().describe(
     'Mark shape provider name. Built-ins and registered custom names are accepted.',
   ),
@@ -40,13 +49,7 @@ export const MarkStyleSchema = strictObject({
   color: ContextualColorSchema.optional().describe(
     'Mark master color when the path has no effective color. The effective path color overrides this field; explicit mark stroke and fill take precedence. Without either master color, marks inherit the path stroke.',
   ),
-  fill: PaintValueSchema.optional().describe(
-    'Fill override for solid mark shapes. A number derives from the effective mark color; hollow definitions ignore fill.',
-  ),
-  opacity: OpacitySchema.optional().describe('Mark-only opacity. When omitted, the mark follows the path opacity.'),
-  lineWidth: NonNegativeNumberSchema.optional().describe(
-    'Outline width for hollow mark definitions, in user units. Solid mark definitions ignore this field.',
-  ),
+  fill: PaintValueSchema.optional().describe('Explicit mark fill. A number derives from the effective mark color.'),
   params: JsonObjectSchema.optional().describe('JSON parameters passed to the shape definition.'),
 });
 

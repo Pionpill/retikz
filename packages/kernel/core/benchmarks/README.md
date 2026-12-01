@@ -284,7 +284,7 @@ pnpm --filter @retikz/core exec vitest bench --run --config vitest.bench.config.
 
 文字使用固定字号10、每UTF-16 code unit宽字号一半的确定性回调，不运行真实字体或TeX引擎。断言独立已知的首尾点、相对/轴向游标、节点裁剪、曲线和闭合命令、标签文本/数量、断口、mark位置、双端箭头、资源引用、派生物化与输入不变性；复用和更新另与同输入完整编译比较最终输出
 
-Core只消费调用方确认有效的prepared，不持有跨次缓存或判断失效。完整emit复用保持配套资源已恢复；换色复用layout，改单标签只保留未变标签及geometry/metrics，移动末端只复用标签排版/局部内容，重新计算目标、几何、断口和标签放置。当前Reconciler调用点未传入这些prepared，结果不能等同于Weave现有命中策略
+Core只消费调用方确认有效的prepared，不持有跨次缓存或判断失效。完整emit复用保持配套资源已恢复；换色复用layout，改单标签只保留未变标签及geometry/metrics，移动末端只复用标签排版/局部内容，重新计算目标、几何、断口和标签放置。Weave 按本轮依赖选择有效的局部产物；这些 Core 对照不含选择与资源恢复开销，不代表真实更新延迟
 
 同输入所有档位使用相同最终声明、资源暖态和预算。geometry含targets与基础几何/metrics；一半/全部标签测量在geometry之上只提供8/16个测量，不提供旧位置；标签局部内容再提供未放置内容。marks放置/局部内容分别在geometry之上提供16个放置、再加16个局部provider内容。drawing提供完整layout、主体和一半标签/marks的已放置图元，不提供完整stroke或Path输出。验证Core返回的原子产物引用确实来自prepared，并核对最终输出等价、prepared及旧结果不变性；不以空对象命名为复用
 

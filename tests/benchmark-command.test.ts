@@ -48,13 +48,19 @@ export default defineConfig({
 import { appendFileSync } from 'node:fs';
 import { expect, inject } from 'vitest';
 import { defineBenchmark } from ${script('scenario.ts')};
-defineBenchmark({ id: '${name}', dimensions: ['${name}'] }, () => {
+defineBenchmark({ id: '${name}', dimensions: ['${name}'], shortLatencySampling: ${name === 'second'} }, () => {
   appendFileSync(${JSON.stringify(join(workspace, 'phases.txt'))}, inject('benchmarkPhase') + '\\n', 'utf8');
   return { run: () => new Array(4096).fill(7), verify: result => expect(result[0]).toBe(7) };
 });
 defineBenchmark({ id: '${name}-reference', dimensions: ['参考档'] }, () => ({
   run: () => 7, verify: result => expect(result).toBe(7),
 }), true);
+for (const sampleLimit of [10, 1] as const) {
+  defineBenchmark({ id: '${name}-limit-' + sampleLimit, dimensions: ['限次 ' + sampleLimit], sampleLimit }, () => {
+    let calls = 0;
+    return { run: () => ++calls, verify: result => expect(result).toBe(sampleLimit) };
+  });
+}
 `,
         'utf8',
       );
@@ -103,17 +109,33 @@ defineBenchmark({ id: '${name}-reference', dimensions: ['参考档'] }, () => ({
       const phases = (await readFile(join(workspace, 'phases.txt'), 'utf8')).trim().split('\n');
       expect(report.errors).toEqual([]);
       expect(report.allocationEnabled).toBe(memory);
-      expect(report.scenarios).toHaveLength(4);
+      expect(report.scenarios).toHaveLength(8);
+      expect(new Set(report.scenarios.map(scenario => scenario.id)).size).toBe(8);
       expect(phases).toEqual(memory ? ['latency', 'latency', 'allocation', 'allocation'] : ['latency', 'latency']);
       for (const scenario of report.scenarios) {
         expect(scenario.execution).toBe('passed');
-        expect(scenario.measurement?.calls).toBe(scenario.id.includes('reference') ? 3 : 110);
+        const label = scenario.dimensions?.[0];
+        const shortLatency = label === 'second';
+        const single = label === '限次 1';
+        const limited = single || label === '限次 10';
+        const reference = scenario.id.includes('reference');
+        const calls = single ? 1 : limited || shortLatency ? 10 : reference ? 3 : 110;
+        expect(scenario.measurement?.calls).toBe(calls);
+        if (limited) expect(scenario.id.endsWith(single ? '-limit-1/single' : '-limit-10')).toBe(true);
+        if (limited || shortLatency) {
+          expect(scenario.samplesMs).toHaveLength(calls);
+          expect(scenario.measurement?.sampling.warmupIterations).toBe(0);
+          expect(scenario.measurement?.mode).toBe(single ? 'reference' : 'normal');
+          if (single) expect(scenario.assessment.status).toBe('report-only');
+        }
         if (memory) {
-          expect(scenario.allocation?.status).toBe(scenario.id.includes('reference') ? 'skipped' : 'measured');
+          expect(scenario.allocation?.status).toBe(limited || reference ? 'skipped' : 'measured');
+          if (shortLatency) expect(scenario.allocation).toMatchObject({ calls: 100, warmupCalls: 10 });
         } else expect(scenario.allocation).toBeUndefined();
       }
       expect(Boolean(report.allocationPolicy)).toBe(memory);
       expect(markdown.includes('估算单次分配')).toBe(memory);
+      expect(markdown).toContain('单次耗时：');
     }
   }, 120_000);
 

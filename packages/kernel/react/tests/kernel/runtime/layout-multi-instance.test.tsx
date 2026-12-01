@@ -2,9 +2,7 @@
 import { defineArrow } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { Layout } from '../../../src';
-import { Path } from '../../../src';
-import { Step } from '../../../src';
+import { Layout, Path, Step } from '../../../src';
 import { mountedMarkup } from '../../helpers/mounted-markup';
 
 const TestOpenArrowDefinition = defineArrow({
@@ -23,7 +21,7 @@ const TestOpenArrowDefinition = defineArrow({
         { kind: 'close' },
       ],
       stroke: typeof context.stroke === 'string' ? context.stroke : { kind: 'contextStroke' },
-      strokeWidth: context.lineWidth,
+      strokeWidth: context.strokeWidth,
     },
   ],
 });

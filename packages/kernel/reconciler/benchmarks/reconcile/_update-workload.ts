@@ -34,7 +34,7 @@ export const createUpdateWorkload = (
   states,
   batches: (rootId, scopeIdAt) => {
     const [forward, backward] = patches(rootId, scopeIdAt);
-    return [{ patches: forward }, { patches: backward }];
+    return [{ patched: forward }, { patched: backward }];
   },
   changedElements,
   change,

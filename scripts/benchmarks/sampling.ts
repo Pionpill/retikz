@@ -7,8 +7,11 @@ export const sampling = {
   warmupIterations: 10,
 };
 
-/** 万级实体的限次采样：总计十次，保留正式预算判定 */
-export const largeWorkloadSampling = { ...sampling, warmup: false, warmupIterations: 0, iterations: 10 };
+/** 短耗时采样协议：不预热，固定十次；是否采用由用例决定 */
+export const shortLatencySampling = { ...sampling, warmup: false, warmupIterations: 0, iterations: 10 };
+
+/** 单次观测不预热，不根据运行时间追加样本 */
+export const singleObservationSampling = { ...shortLatencySampling, iterations: 1 };
 
 /** 大规模参考档只测三次，不预热；注册时还须显式指定 async: false */
 export const referenceSampling = {

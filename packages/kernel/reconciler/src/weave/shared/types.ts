@@ -474,5 +474,5 @@ export type WeaveElementPatch = WeaveInsertPatch | WeaveUpdatePatch | WeaveRemov
 /** 顺序应用输入、统一计算与提交的一批操作 */
 export type WeaveBatch = {
   /** 后续操作读取前序操作形成的候选结构 */
-  patches: Array<WeaveElementPatch>;
+  patched: Array<WeaveElementPatch>;
 };

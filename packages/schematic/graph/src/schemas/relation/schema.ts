@@ -75,7 +75,7 @@ export const GraphRelationMarkerAppearanceSchema = ArrowStyleSchema.pick({
   color: true,
   fill: true,
   opacity: true,
-  lineWidth: true,
+  strokeWidth: true,
 }).describe('Sparse appearance fields for one Relation endpoint marker.');
 
 /** 校验关系根级标签文本颜色 */

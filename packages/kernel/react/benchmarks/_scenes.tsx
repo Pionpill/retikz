@@ -32,7 +32,7 @@ export const mixedScene = (count: number, grouping: Grouping) => {
     return grouping === 'fragment' ? (
       <Fragment key={i}>{children}</Fragment>
     ) : (
-      <Scope key={i} id={`group-${i}`}>
+      <Scope key={String(i)} id={`group-${i}`}>
         {children}
       </Scope>
     );

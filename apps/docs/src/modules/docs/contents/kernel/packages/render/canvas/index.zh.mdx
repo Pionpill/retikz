@@ -57,14 +57,14 @@ const handle = view.hydrate({
 
 <ComponentAlert
   title="底层绘制 / 命中（自定义集成用）"
-  description="@retikz/render/canvas 暴露 renderToCanvas(canvas, scene)（直接画进 HTMLCanvasElement）、drawScene（往 2D context 画）、hitTest(scene, point)（坐标 → 图元 id）。自己管理画布 / 离屏渲染 / 命中逻辑时用这层；普通用法用上面的 mount 即可。"
+  description="已有 2D context 时，从 @retikz/render/canvas 调用 drawScene(ctx, scene) 或 hitTest(scene, point, { context2d: ctx })。要直接绘制到 HTML 画布，或让浏览器准备点测 context，从 @retikz/render/canvas-dom 调用 renderToCanvas(canvas, scene) 或 hitTest(scene, point)。"
 />
 
 要统计一次完整绘制处理的图元数，在 `drawScene` 的选项中传入 `trace: record => …`。回调接收 Foundation 的 `PerformanceTraceRecord`；其中 `owner` 为 `kernel/render/canvas`，`visited` 包含分组及其子图元。
 
 ## 已知边界
 
-Canvas 支持范围取决于宿主提供的 2D API 与资源加载能力。底层 `drawScene` 可用 `warnUnsupported` 接收诊断；未提供时，诊断写入 `console.warn`。
+Canvas 支持范围取决于宿主提供的 2D API 与资源加载能力。底层 `drawScene` 可用 `warnUnsupported` 接收诊断；未提供时，诊断写入 `console.warn`。告警的 `feature` 字段使用 `@retikz/render/canvas` 导出的 `CanvasFeature` 类型，取值为 `'paint'`、`'clip'` 或 `'animation'`。
 
 - 宿主没有 `createConicGradient` 时，圆锥渐变会跳过绘制并告警。
 - image paint 需要 `getImage` 返回已解码图片。React `<Layout renderer="canvas">` 会自带 loader，并在图片就绪后重绘；v0.4 的 Vanilla `mountSceneView` 尚未暴露 `getImage`，因此 image paint 会跳过并告警。自定义宿主可给 `renderToCanvas` / `drawScene` 提供 loader，并在图片就绪后自行重绘。

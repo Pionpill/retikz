@@ -70,7 +70,7 @@ it('自动视窗下移动端点并修改路径描边，与独立布局和 SVG �
   checkParity(drawing(0, 'red'), drawing(-30, 'blue'), session => {
     const scopeId = session.getScopeId();
     return {
-      patches: [
+      patched: [
         { kind: 'update', target: { kind: 'id', scopeId, id: 'a' }, input: point(-30) },
         { kind: 'update', target: { kind: 'id', scopeId, id: 'edge' }, input: line('blue') },
       ],
@@ -84,11 +84,11 @@ it.each(['插入', '删除'] as const)('Scope 子树%s后兄弟和绘制顺序�
   const withGroup = scene([child, other]);
   if (action === '插入') {
     checkParity(without, withGroup, session => ({
-      patches: [{ kind: 'insert', parentId: session.getScopeId(), index: 0, elements: [child] }],
+      patched: [{ kind: 'insert', parentId: session.getScopeId(), index: 0, elements: [child] }],
     }));
   } else {
     checkParity(withGroup, without, session => ({
-      patches: [{ kind: 'remove', target: { kind: 'scope', scopeId: session.getScopeId([0]) } }],
+      patched: [{ kind: 'remove', target: { kind: 'scope', scopeId: session.getScopeId([0]) } }],
     }));
   }
 });
@@ -105,7 +105,7 @@ it.each(['继承样式', '父组平移'] as const)('嵌套 Scope %s 与独立 SV
       { ...props(edited), children: [{ type: 'scope', id: 'nested', children: [{ type: 'node', id: 'a' }, other] }] },
     ]);
   checkParity(drawing(false), drawing(true), session => ({
-    patches: [{ kind: 'update', target: { kind: 'scope', scopeId: session.getScopeId([0]) }, input: props(true) }],
+    patched: [{ kind: 'update', target: { kind: 'scope', scopeId: session.getScopeId([0]) }, input: props(true) }],
   }));
 });
 
@@ -135,7 +135,7 @@ it.each(['换形状', '加标签', '删标签', '改文字', '改渐变'] as con
     scene([input(false), other]),
     scene([input(true), other]),
     session => ({
-      patches: [{ kind: 'update', target: { kind: 'id', scopeId: session.getScopeId(), id: 'a' }, input: input(true) }],
+      patched: [{ kind: 'update', target: { kind: 'id', scopeId: session.getScopeId(), id: 'a' }, input: input(true) }],
     }),
     {
       measureText: (text, font) => ({
@@ -170,7 +170,7 @@ it('Composite 局部替换并重排的增量输出等价于完整声明的首帧
     scene([input(false), other]),
     scene([input(true), other]),
     session => ({
-      patches: [
+      patched: [
         { kind: 'update', target: { kind: 'child', scopeId: session.getScopeId(), index: 0 }, input: input(true) },
       ],
     }),

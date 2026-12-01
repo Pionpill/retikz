@@ -1,8 +1,3 @@
-/**
- * track → CSS `@keyframes` + `animation` shorthand 生成；per-document 动画收集器（元素装饰 + 镜头 + `<style>`）
- * @description `trigger:'load'` 的 track 编进 CSS（SSR 零 JS 自播）；交互 track 出 WAAPI 描述挂 data 属性。
- *   transform 通道各包一层 `<g>`（避免同元素多个 transform 动画在 CSS 上冲突，且天然支持支点 transform-origin）
- */
 import type { IRAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
 

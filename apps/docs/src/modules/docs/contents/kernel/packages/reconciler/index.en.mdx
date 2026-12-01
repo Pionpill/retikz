@@ -79,7 +79,7 @@ const session = new SceneReconciler({}, { mode: ReconcilerMode.Incremental });
 try {
   const first = session.mount(ir);
   const next = session.update({
-    patches: [
+    patched: [
       {
         kind: WeaveElementPatchKind.Update,
         target: { kind: 'id', scopeId: session.getScopeId(), id: 'B' },
@@ -98,17 +98,17 @@ The initial mount returns revision 0; moving B returns revision 1. With no outpu
 
 ## First compilation and subsequent updates
 
-Dragging a node requires repeated updates. These three scenes use rectangles without text inside a single scope. Where paths are present, each connects adjacent nodes. Each edit moves the middle node horizontally by 3 units.
+All three sparse scenes use rectangles without text. Each group of ten nodes has one edge connecting its first two nodes. Each edit moves the start node of one edge, so the timing includes updating both the node and its connection.
 
-| Scene                  | First Scene, full mode | First Scene, incremental mode | Move one node incrementally |
-| ---------------------- | ---------------------: | ----------------------------: | --------------------------: |
-| 100 nodes, no paths    |                1.25 ms |                       2.66 ms |                     0.35 ms |
-| 100 nodes, 99 paths    |                4.23 ms |                       7.96 ms |                     0.64 ms |
-| 1,000 nodes, 999 paths |               39.27 ms |                      80.79 ms |                     9.36 ms |
+| Scene                     | First Scene, full mode | First Scene, incremental mode | Move one node incrementally |
+| ------------------------- | ---------------------: | ----------------------------: | --------------------------: |
+| 100 nodes, 10 edges       |                2.19 ms |                       3.26 ms |                     0.32 ms |
+| 1,000 nodes, 100 edges    |               19.32 ms |                      29.25 ms |                     0.20 ms |
+| 10,000 nodes, 1,000 edges |              195.55 ms |                     320.13 ms |                     0.41 ms |
 
-Across these scenes, the incremental session took 1.88–2.13 times as long to produce its first Scene. Both modes compile the whole drawing initially; incremental mode also establishes state for later edits. The ratio is not a fixed overhead: the gap was about 1.4 ms for the small scene without paths and 42 ms for the larger connected scene. Moving one node in an existing session was cheaper than recompiling the drawing, but the time for the same edit varied with the scene.
+Both modes compile the whole drawing on the first mount. Incremental mode also builds state for later edits. Across these scenes, the first incremental mount took 1.49–1.64 times as long as a full mount. Once mounted, moving a node with a single edge took less than 0.5 ms at the median at all three sizes.
 
-First-scene timings run from session creation until the complete Scene is ready. Edit timings cover one update to an existing session. Neither includes browser startup or SVG or Canvas drawing. The timings were measured on the author's computer.
+These are local Reconciler measurements from December 1, 2026 (Node.js 22.14, Core i5-14600K). First-scene timings run from session creation until the complete Scene is ready. Update timings cover one local edit in an existing session. Neither includes SVG or Canvas drawing. Values are medians (P50): the 100- and 1,000-node cases used 10 warmups and 100 samples each; the 10,000-node case used 10 samples without warmup.
 
 ## Package boundaries and reading order
 

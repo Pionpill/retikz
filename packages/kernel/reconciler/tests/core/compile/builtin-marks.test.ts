@@ -15,7 +15,7 @@ describe('内置路径标记', () => {
     const baseline = compileTestResult(pathIr(steps)).scene;
     const scene = compileTestResult(
       pathIr(steps, {
-        marks: [{ pos: 0.5, shape, rotate: 30, scale: 2, stroke: 'red', fill: 'blue', lineWidth: 2 }],
+        marks: [{ pos: 0.5, shape, rotate: 30, scale: 2, stroke: 'red', fill: 'blue', strokeWidth: 2 }],
       }),
     ).scene;
     const primitives = flattenPrims(scene.primitives);
@@ -67,5 +67,40 @@ describe('内置路径标记', () => {
       /duplicate mark/,
     );
     expect(() => compileTestResult(pathIr(steps, { arrow: { end: { shape: name } } }))).toThrow(name);
+  });
+});
+
+it('显式填充、描边和通道透明度到达空心箭头的基础图元', () => {
+  const scene = compileTestResult(
+    pathIr(steps, {
+      style: { opacity: 0.5 },
+      arrow: {
+        end: {
+          shape: 'open',
+          fill: 'blue',
+          stroke: 'red',
+          strokeWidth: 0,
+          opacity: { overall: 0.4, fill: 0, stroke: 0.7 },
+          fillRule: 'evenodd',
+          blendMode: 'multiply',
+        },
+      },
+    }),
+  ).scene;
+  const decorated = flattenPrims(scene.primitives).find(p => p.type === 'path' && p.arrowEnd);
+  if (decorated?.type !== 'path') throw new Error('missing decorated path');
+  expect(decorated.arrowEnd).toMatchObject({
+    opacity: 0.4,
+    marker: [
+      {
+        fill: 'blue',
+        stroke: 'red',
+        strokeWidth: 0,
+        fillOpacity: 0,
+        strokeOpacity: 0.7,
+        fillRule: 'evenodd',
+        blendMode: 'multiply',
+      },
+    ],
   });
 });

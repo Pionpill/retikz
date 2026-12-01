@@ -5,12 +5,12 @@ import { Draw, Layout, Node } from '@retikz/react';
 export type DiamondArrowsPreviewValues = {
   color: string;
   scale: number;
-  lineWidth: number;
+  strokeWidth: number;
 };
 
 /** 绘制示例图形 */
 export const renderDiamondArrowsPreview = (values: DiamondArrowsPreviewValues) => {
-  const detail = { color: values.color, scale: values.scale, lineWidth: values.lineWidth };
+  const detail = { color: values.color, scale: values.scale, strokeWidth: values.strokeWidth };
   return (
     <Layout
       viewBox={{ x: -210, y: -80, width: 420, height: 160 }}

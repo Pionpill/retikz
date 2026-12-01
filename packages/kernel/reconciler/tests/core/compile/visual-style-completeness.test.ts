@@ -101,6 +101,8 @@ it('pin 解析绘画资源并使用其自己的不透明度和描边几何形状
             pin: {
               stroke: gradient,
               opacity: 0.8,
+              blendMode: 'multiply',
+              shadow: { offsetX: 1, offsetY: 2 },
               lineCap: 'round',
               lineJoin: 'bevel',
               dashPattern: [2, 3],
@@ -115,7 +117,9 @@ it('pin 解析绘画资源并使用其自己的不透明度和描边几何形状
   const pin = leaves(scene.primitives).find(item => item.type === 'path');
   expect(pin).toMatchObject({
     stroke: { kind: 'resourceRef' },
-    opacity: 0.4 * 0.8,
+    opacity: 0.8,
+    blendMode: 'multiply',
+    shadow: { offsetX: 1, offsetY: 2 },
     lineCap: 'round',
     lineJoin: 'bevel',
     dashPattern: [2, 3],

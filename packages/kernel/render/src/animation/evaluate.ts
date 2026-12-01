@@ -1,9 +1,3 @@
-/**
- * 共享插值引擎：给绝对时间求一条 track 当下值（renderer 无关、纯数学、无 DOM）
- * @description Canvas 逐帧、SVG 静态截帧 `{at:t}`、WAAPI JS fallback 都「给 t 求值」——一份引擎三处复用，
- *   避免漂移。处理 delay / iteration / direction / fill / easing（预设 / cubic-bezier）/ 段插值
- *   （数值线性、颜色 oklch 真 lerp、viewBox 4 元组分量线性）
- */
 import type { IRAnimationTrack, IRKeyframe } from '@retikz/core';
 
 import { lerpColorOklch } from './oklch';

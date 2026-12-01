@@ -1,10 +1,3 @@
-/**
- * 动画 runtime 基建（DOM / rAF；vanilla + react 共用）
- * @description 可复用底座：rAF 时钟（Canvas 逐帧驱动）、`prefers-reduced-motion` 判定、scene 是否
- *   含动画 / 总时长、SVG 交互 track 的 WAAPI 桥（读 `data-retikz-anim` → `element.animate` + 按 trigger 接驱动）。
- *   纯 runtime（触 DOM），与 evaluate/oklch 等纯数学分开；缺 rAF / IntersectionObserver / element.animate 的环境
- *   （SSR / 老浏览器）优雅退化
- */
 import type { IRAnimationTrack, Scene } from '@retikz/core';
 
 import { visitSceneAnimations } from '../shared';

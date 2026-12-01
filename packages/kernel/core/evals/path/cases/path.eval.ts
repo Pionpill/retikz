@@ -526,7 +526,7 @@ export const cases: Array<CoreEvalCase<input<typeof PathSchema>>> = [
           color: 'red',
           fill: 'blue',
           stroke: 'black',
-          lineWidth: 2,
+          strokeWidth: 2,
           dashPattern: [3, 1],
           dashOffset: 1,
           lineCap: 'round',
@@ -918,7 +918,7 @@ export const cases: Array<CoreEvalCase<input<typeof PathSchema>>> = [
       arrow: {
         end: {
           shape: 'open',
-          lineWidth: 2,
+          strokeWidth: 2,
         },
       },
     },

@@ -133,7 +133,7 @@ it.each(cases)('$name：只提交必要的图元和根变化', ({ before, after,
   const source: IRScene = { type: 'scene', version: 1, ...(autoLayout ? {} : { viewBox }), children };
   expect(
     observe(source, session => ({
-      patches: [
+      patched: [
         { kind: 'update', target: { kind: 'id', scopeId: session.getScopeId(), id: before.id! }, input: after },
       ],
     })),
@@ -160,7 +160,7 @@ it('嵌套 Scope 默认色只更新继承该色的叶子', () => {
   };
   expect(
     observe(source, session => ({
-      patches: [
+      patched: [
         {
           kind: 'update',
           target: { kind: 'scope', scopeId: session.getScopeId([0]) },
@@ -195,7 +195,7 @@ it('共享渐变改色时更新资源集合与两个变化的引用，不触及�
   };
   expect(
     observe(source, session => ({
-      patches: ids.map(id => ({
+      patched: ids.map(id => ({
         kind: 'update',
         target: { kind: 'id', scopeId: session.getScopeId(), id },
         input: paintNode(id, 'blue'),
@@ -216,7 +216,7 @@ it('Composite 输入变化但带 key 的输出不变时只推进版本', () => {
     observe(
       { type: 'scene', version: 1, viewBox, children: [input(false), untouched] },
       session => ({
-        patches: [
+        patched: [
           { kind: 'update', target: { kind: 'child', scopeId: session.getScopeId(), index: 0 }, input: input(true) },
         ],
       }),

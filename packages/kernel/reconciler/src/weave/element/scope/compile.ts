@@ -12,7 +12,13 @@ import { jsonStructuralEquals, formatPropertyPath } from '@retikz/foundation';
 import type { CompileRuntime, ScopeExecutionSteps, SubtreeCompileContext } from '../../../compile';
 import { createWeaveObservation, matchWeaveReferences, restoreWeaveResources } from '../../shared';
 import type { WeaveStages, WeaveScopeState, WeaveReferenceRead } from '../../shared';
-import { compareScopeCompileProperties, compareScopeCompileInputs, retainCanonicalScope } from './compare';
+import {
+  compareScopeCompileProperties,
+  compareScopeCompileInputs,
+  compareScopeClip,
+  compareScopeLayoutInputs,
+  retainCanonicalScope,
+} from './compare';
 import { updateWeaveScopeEnvelope } from './envelope';
 
 /** 在后代执行前，按自身输入与继承上下文复用或解析 Scope 配置 */
@@ -88,8 +94,29 @@ export const executeWeaveScope = (
   }
 
   // 3. 重新计算包络，并合并准备阶段与本轮编译的诊断和读取事实
-  const envelopeBounds =
-    steps.unusedEnvelope !== undefined || canon.envelope.kind === ScopeBoundingShape.Circle
+  const before = previous?.resolve;
+  const reusable =
+    previousCompile?.diagnostics.length === 0 && preparedDiagnostics.length === 0 && before?.value != null;
+  // 含历史引用读取的放置仍走原求值路径，避免跳过本轮依赖登记
+  const layout =
+    reusable &&
+    !previousReads.length &&
+    before.value.envelope === canon.envelope &&
+    before.value.transform === canon.transform &&
+    before.input.id === child.id &&
+    before.input.boundingShape === child.boundingShape &&
+    compareScopeLayoutInputs(previousCompile.context, compileInputs)
+      ? previousCompile.value.layout
+      : undefined;
+  const clip =
+    reusable &&
+    compareScopeClip(before.value, canon) &&
+    jsonStructuralEquals(previousCompile.context.preResolvedClipPath, compileInputs.preResolvedClipPath)
+      ? previousCompile.value.emit.clip
+      : undefined;
+  const envelopeBounds = layout
+    ? previousCompile?.envelopeBounds
+    : steps.unusedEnvelope !== undefined || canon.envelope.kind === ScopeBoundingShape.Circle
       ? undefined
       : previousCompile?.envelopeBounds !== undefined &&
           previous?.resolve?.value.envelope.kind !== ScopeBoundingShape.Circle
@@ -100,10 +127,12 @@ export const executeWeaveScope = (
           )
         : calculateScopeEnvelopeBounds(compileInputs.layouts);
   const envelope =
+    layout?.envelope ??
     steps.unusedEnvelope ??
     (canon.envelope.kind === ScopeBoundingShape.Circle ? undefined : compileScopeRectangleEnvelope(envelopeBounds));
   const observation = createWeaveObservation(runtime);
   const local = observation.runtime;
+  if (clip?.clipRef !== undefined && previousCompile) restoreWeaveResources(local, previousCompile.resources);
   const compiled = runtime.state.execution.namespaceStack.observeReferences(observation.read, () =>
     compileScope(
       canon,
@@ -113,7 +142,7 @@ export const executeWeaveScope = (
         registerClipPath: local.state.workspace.clipRegistry.registerPath,
         onWarn: local.state.workspace.diagnosticCollector.collect,
       },
-      { layout: { preparation: steps.preparation, envelope } },
+      { layout: layout ?? { preparation: steps.preparation, envelope }, emit: { clip } },
     ),
   );
   const facts = observation.facts();

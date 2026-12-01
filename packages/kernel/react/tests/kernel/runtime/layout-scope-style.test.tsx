@@ -1,14 +1,19 @@
 // @vitest-environment jsdom
-import type { IRScene } from '@retikz/core';
-import type { EllipsePrimitive, PathPrimitive, RectPrimitive, ScenePrimitive, TextPrimitive } from '@retikz/core';
+import type {
+  IRScene,
+  EllipsePrimitive,
+  PathPrimitive,
+  RectPrimitive,
+  ScenePrimitive,
+  TextPrimitive,
+} from '@retikz/core';
 import { SceneSchema } from '@retikz/core';
 import * as vanilla from '@retikz/vanilla';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { Draw, StepLabel, Layout, Node, Scope, Step } from '../../../src';
-import { Path } from '../../../src';
+import { Draw, StepLabel, Layout, Node, Scope, Step, Path } from '../../../src';
 import type { ScopeStyleProps } from '../../../src';
 
 /**

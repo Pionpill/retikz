@@ -3,6 +3,7 @@ import { CompositeBaseSchema, defineComposite } from '@retikz/core';
 
 // @vitest-environment jsdom
 import type { CompileResult } from '@retikz/reconciler';
+import { SceneRuntime } from '@retikz/vanilla';
 import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { act } from 'react-dom/test-utils';
@@ -139,4 +140,30 @@ describe('<Layout onCompileResult>', () => {
 
     await act(() => root.unmount());
   });
+});
+
+it('同一轮声明增删改按一个输入批次发布，与全量结果相同', async () => {
+  const node = (id: string, text: string): IRScene['children'][number] => ({ type: 'node', key: id, id, text });
+  const before: IRScene = { type: 'scene', version: 1, children: [node('a', 'A'), node('b', 'B'), node('c', 'C')] };
+  const after: IRScene = { ...before, children: [node('c', 'changed'), node('a', 'A'), node('d', 'D')] };
+  const root = createRoot(document.createElement('div'));
+  const publish = vi.fn();
+  const updated = vi.spyOn(SceneRuntime.prototype, 'update');
+  const replaced = vi.spyOn(SceneRuntime.prototype, 'replace');
+  try {
+    await act(() => root.render(<Layout ir={before} onCompileResult={publish} />));
+    publish.mockClear();
+    await act(() => root.render(<Layout ir={after} onCompileResult={publish} />));
+    expect(updated).toHaveBeenCalledTimes(1);
+    expect(new Set(updated.mock.calls[0][0].patched.map(patch => patch.kind))).toEqual(
+      new Set(['insert', 'update', 'remove']),
+    );
+    expect(replaced).not.toHaveBeenCalled();
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(publish).toHaveBeenCalledWith(compileTestResult(after));
+  } finally {
+    updated.mockRestore();
+    replaced.mockRestore();
+    await act(() => root.unmount());
+  }
 });
