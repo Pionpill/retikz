@@ -1,8 +1,8 @@
 import type { IRNode, CompositeCompileContext } from '@retikz/core';
 import { resolveBoxSpacing } from '@retikz/core';
-import type { GraphDefinitionOptions } from '@retikz/graph';
+import type { GraphDefinitionRegistries, IRGraphEntity, GraphDefinitionOptions } from '@retikz/graph';
 import {
-  measureGroupShell,
+  measureResolvedGroupShell,
   resolveGraphDefinitionOptions,
   resolveRelation,
   resolveRelationAppearance,
@@ -10,9 +10,21 @@ import {
 import { intrinsicLayoutProposal, requiredLayoutProbe } from '@retikz/layout/compose';
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
-import type { FlowLayoutDefinition, InputFlowLayoutElement, InputFlowLayoutRelation } from '../../contract';
-import type { CanonicalFlowDiagram, CanonicalFlowElement, CanonicalFlowRelation } from '../../resolve';
+import type { CanonicalFlowLayoutOptions } from '../../contract';
+import type {
+  FlowLayoutDefinition,
+  InputFlowLayoutLeaf,
+  InputFlowLayoutElement,
+  InputFlowLayoutRelation,
+} from '../../contract';
+import type {
+  CanonicalFlowDiagram,
+  CanonicalFlowElement,
+  CanonicalFlowEntity,
+  CanonicalFlowRelation,
+} from '../../resolve';
 import { mergeFlowLayoutIntent, resolveEffectiveFlowLayout, resolveEffectiveFlowPlacement } from '../../resolve';
+import type { IRFlowLayout } from '../../schemas';
 import type { IRFlowLayoutIntent } from '../../schemas';
 import { allocateFlowGroupHeights } from './container-height';
 import { allocateFlowContainerWidths } from './container-width';
@@ -20,15 +32,16 @@ import type { FlowElementMeasurement, FlowMeasurement } from './types';
 
 /** 用当前 Graph Source 测量一个 Flow Entity，并把唯一最终 Source 记录在 measurement 中 */
 const measureEntity = (
-  element: Extract<CanonicalFlowElement, { type: 'entity' }>,
-  graph: Extract<CanonicalFlowElement, { type: 'entity' }>['graph'],
+  element: CanonicalFlowEntity,
+  graph: IRGraphEntity,
   context: CompositeCompileContext,
   state: MeasurementState,
-): Extract<InputFlowLayoutElement, { kind: 'leaf' }> => {
+): InputFlowLayoutLeaf => {
   const child = { ...graph, position: [0, 0] as const };
   const probe = requiredLayoutProbe(context, child, intrinsicLayoutProposal('natural'));
   const margin = resolveBoxSpacing(graph.layout?.margin, 0);
-  state.elementMeasurements.set(element.id, { element, graph, probe, margin });
+  state.elementMeasurements.set(element.id, { graph, probe });
+  state.entityContexts.set(element.id, context);
 
   return {
     kind: 'leaf',
@@ -41,24 +54,21 @@ const measureEntity = (
 
 /** 在一个无外壳 Layout scope 内，把直接 Entity 重测为同一可见外框宽度 */
 const applyLayoutItemWidth = (
-  source: Extract<CanonicalFlowElement, { type: 'layout' }>['source'],
+  source: IRFlowLayout,
   elements: ReadonlyArray<CanonicalFlowElement>,
   measuredElements: ReadonlyArray<InputFlowLayoutElement>,
   context: CompositeCompileContext,
   state: MeasurementState,
 ): ReadonlyArray<InputFlowLayoutElement> => {
   const itemWidth = source.itemWidth;
-  if (itemWidth === undefined || itemWidth === 'fill') return measuredElements;
+  if (itemWidth !== 'match-largest') return measuredElements;
 
   const leafMeasurements = elements.flatMap(element => {
     if (element.type !== 'entity') return [];
     const measurement = state.elementMeasurements.get(element.id);
     return measurement !== undefined && 'probe' in measurement ? [{ element, measurement }] : [];
   });
-  const targetWidth =
-    typeof itemWidth === 'number'
-      ? itemWidth
-      : Math.max(...leafMeasurements.map(({ measurement }) => measurement.probe.visualBounds.width), 0);
+  const targetWidth = Math.max(...leafMeasurements.map(({ measurement }) => measurement.probe.visualBounds.width), 0);
   if (leafMeasurements.length === 0) return measuredElements;
 
   return measuredElements.map((measured, index) => {
@@ -94,12 +104,12 @@ const measureFailure = (element: CanonicalFlowElement | CanonicalFlowRelation, c
 const measureRelationLabel = (
   relation: CanonicalFlowRelation,
   context: CompositeCompileContext,
-  graphOptions: GraphDefinitionOptions,
+  graphOptions: GraphDefinitionRegistries,
 ): Readonly<{ width: number; height: number }> | undefined => {
   if (relation.source.label === undefined) return undefined;
 
   try {
-    const resolvedGraphOptions = resolveGraphDefinitionOptions(graphOptions);
+    const resolvedGraphOptions = graphOptions;
     const canonicalRelation = resolveRelation(relation.graph, resolvedGraphOptions);
     const appearance = resolveRelationAppearance(canonicalRelation, {
       ...resolvedGraphOptions,
@@ -123,7 +133,13 @@ const measureRelationLabel = (
         font: { ...appearance.labelFont, ...fullLabel?.font },
         opacity: fullLabel?.opacity ?? appearance.labelOpacity,
       },
-      layout: { padding: 0, margin: 0, minimumSize: 0 },
+      layout: {
+        padding: 0,
+        margin: 0,
+        minimumSize: 0,
+        maxTextWidth: fullLabel?.maxTextWidth,
+        lineHeight: fullLabel?.lineHeight,
+      },
     };
 
     return requiredLayoutProbe(context, labelNode, intrinsicLayoutProposal('natural')).slotSize;
@@ -133,8 +149,9 @@ const measureRelationLabel = (
 };
 
 type MeasurementState = {
+  entityContexts: Map<string, CompositeCompileContext>;
   elementMeasurements: Map<string, FlowElementMeasurement>;
-  effectiveLayouts: Map<string, ReturnType<typeof resolveEffectiveFlowLayout>>;
+  effectiveLayouts: Map<string, CanonicalFlowLayoutOptions>;
   scopePaths: Map<string, ReadonlyArray<string>>;
 };
 
@@ -142,11 +159,12 @@ const measureElements = (
   elements: ReadonlyArray<CanonicalFlowElement>,
   context: CompositeCompileContext,
   definition: FlowLayoutDefinition,
-  graphOptions: GraphDefinitionOptions,
-  inheritedLayout: ReturnType<typeof resolveEffectiveFlowLayout>,
+  graphOptions: GraphDefinitionRegistries,
+  inheritedLayout: CanonicalFlowLayoutOptions,
   inheritedLayoutIntent: IRFlowLayoutIntent,
   ancestorScopeIds: ReadonlyArray<string>,
   state: MeasurementState,
+  fixedWidth?: number,
 ): ReadonlyArray<InputFlowLayoutElement> =>
   elements.map(element => {
     state.scopePaths.set(element.id, ancestorScopeIds);
@@ -161,27 +179,26 @@ const measureElements = (
         );
         const shell =
           element.type === 'group'
-            ? measureGroupShell(element.graph, context, graphOptions)
+            ? measureResolvedGroupShell(element.graph, context, graphOptions)
             : {
                 minimumSize: { width: 0, height: 0 },
                 contentInsets: { top: 0, right: 0, bottom: 0, left: 0 },
               };
         state.effectiveLayouts.set(element.id, effectiveLayout);
-        if (element.type === 'group') {
-          state.elementMeasurements.set(element.id, { element, contentInsets: shell.contentInsets });
-        } else {
-          state.elementMeasurements.set(element.id, { element, contentInsets: shell.contentInsets });
-        }
+        state.elementMeasurements.set(element.id, { contentInsets: shell.contentInsets });
 
         const measuredElements = measureElements(
           element.elements,
-          context,
+          element.type === 'group' ? context.withScope(element.graph) : context,
           definition,
           graphOptions,
           effectiveLayout,
           layoutIntent,
           [...ancestorScopeIds, element.id],
           state,
+          element.type === 'layout' && typeof element.source.itemWidth === 'number'
+            ? element.source.itemWidth
+            : undefined,
         );
         if (element.type === 'layout') {
           const finalElements = applyLayoutItemWidth(
@@ -216,7 +233,14 @@ const measureElements = (
     }
 
     try {
-      return measureEntity(element, element.graph, context, state);
+      return measureEntity(
+        element,
+        fixedWidth === undefined
+          ? element.graph
+          : { ...element.graph, layout: { ...element.graph.layout, width: fixedWidth } },
+        context,
+        state,
+      );
     } catch (cause) {
       return measureFailure(element, cause);
     }
@@ -240,9 +264,9 @@ const commonScopeId = (
 const relationInputs = (
   diagram: CanonicalFlowDiagram,
   context: CompositeCompileContext,
-  graphOptions: GraphDefinitionOptions,
+  graphOptions: GraphDefinitionRegistries,
   definition: FlowLayoutDefinition,
-  rootLayout: ReturnType<typeof resolveEffectiveFlowLayout>,
+  rootLayout: CanonicalFlowLayoutOptions,
   state: MeasurementState,
 ): ReadonlyArray<InputFlowLayoutRelation> =>
   diagram.relations.map(relation => {
@@ -273,13 +297,15 @@ export const measureFlowDiagram = (
   diagram: CanonicalFlowDiagram,
   context: CompositeCompileContext,
   definition: FlowLayoutDefinition,
-  graphOptions: GraphDefinitionOptions,
+  options: GraphDefinitionOptions,
 ): FlowMeasurement => {
+  const graphOptions = resolveGraphDefinitionOptions(options);
   const rootLayout = resolveEffectiveFlowLayout(definition, diagram.layout, undefined, diagram.routing);
   const state: MeasurementState = {
     elementMeasurements: new Map(),
     effectiveLayouts: new Map(),
     scopePaths: new Map(),
+    entityContexts: new Map(),
   };
   const elements = measureElements(
     diagram.elements,
@@ -307,7 +333,7 @@ export const measureFlowDiagram = (
         (element, width) => {
           try {
             const graph = { ...element.graph, layout: { ...element.graph.layout, width } };
-            const first = measureEntity(element, graph, context, state);
+            const first = measureEntity(element, graph, state.entityContexts.get(element.id)!, state);
             const correction = width - first.size.width;
             const result =
               Math.abs(correction) <= Number.EPSILON * 64 * Math.max(1, width, first.size.width)
@@ -315,7 +341,7 @@ export const measureFlowDiagram = (
                 : measureEntity(
                     element,
                     { ...graph, layout: { ...graph.layout, width: width + correction } },
-                    context,
+                    state.entityContexts.get(element.id)!,
                     state,
                   );
             if (Math.abs(result.size.width - width) > Number.EPSILON * 64 * Math.max(1, width, result.size.width))
@@ -334,6 +360,5 @@ export const measureFlowDiagram = (
       context,
     ),
     elementMeasurements: state.elementMeasurements,
-    effectiveLayouts: state.effectiveLayouts,
   };
 };

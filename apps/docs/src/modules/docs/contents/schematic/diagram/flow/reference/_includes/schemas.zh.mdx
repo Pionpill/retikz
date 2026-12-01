@@ -9,6 +9,7 @@ Source 省略由布局计算的位置和路径。运行时选择的 Definition �
   description="可序列化的 Flow Diagram Source 根记录"
   shallow
   descriptions={{
+    key: '同一父级下用于协调更新的稳定键',
     type: 'Flow Diagram Source 的判别字段',
     namespace: '命名空间，固定为 diagram',
     frame: '图示外框覆盖',
@@ -64,6 +65,7 @@ Source 省略由布局计算的位置和路径。运行时选择的 Definition �
   description="带可见外壳和有序子项的 Flow 分组记录"
   shallow
   descriptions={{
+    key: '同一父级下用于协调更新的稳定键',
     id: '整张 Flow 图内唯一的作者 id',
     rank: '最近 Flow 作用域内的可选层级约束',
     layout: 'Group 内容的自动布局覆盖',

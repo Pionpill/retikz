@@ -1315,7 +1315,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Direct calls',
       },
       members: [
-        'flowDiagram / FlowDiagramInputEmbedProps',
+        'flowDiagram / FlowDiagramOptions',
         'normalizeFlowDiagram / InputFlowDiagram',
         'flowDiagramInputEmbedAdapter',
       ],
@@ -1343,7 +1343,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'FlowRoutingCapability',
         'FlowSmoothRoute',
         'FlowSmoothRouting',
-        'getFlowLayoutCatalog',
+        'createFlowLayoutCatalog',
         'routeFlowRelations',
       ],
       schemas: [],

@@ -101,7 +101,7 @@ describe('Flow 关系路径标签', () => {
     expect(JSON.stringify(result.scene)).toContain('unique-label');
   });
 
-  it('完整标签保留与紧凑标签不同的空几何投影', () => {
+  it('完整标签保留 Core 的默认几何，紧凑标签不生成几何投影', () => {
     const projections: Array<InputFlowLayoutComputation> = [];
     const provider = {
       ...layeredFlowLayoutDefinition,
@@ -136,7 +136,7 @@ describe('Flow 关系路径标签', () => {
     );
 
     expect(projections[0].relations[0]).not.toHaveProperty('labelPlacement');
-    expect(projections[0].relations[1].labelPlacement).toEqual({});
+    expect(projections[0].relations[1].labelPlacement).toEqual({ positionMode: 'step' });
 
     const empty = FlowDiagramSchema.safeParse({
       ...source,
@@ -209,4 +209,41 @@ describe('Flow 关系路径标签', () => {
     expect(JSON.stringify(result.scene.primitives)).toContain('#123456');
     expect(JSON.stringify(result.scene.primitives)).toContain('serif');
   });
+});
+
+it('完整标签的宽度与行高参与布局测量，默认 side 与显式 Core 默认等价', () => {
+  const samples: Array<{ width: number; height: number }> = [];
+  const provider = {
+    ...layeredFlowLayoutDefinition,
+    name: 'wrap',
+    layout: (...args: Parameters<typeof layeredFlowLayoutDefinition.layout>) => {
+      const size = args[0].relations[0].labelSize;
+      if (size) samples.push(size);
+      return layeredFlowLayoutDefinition.layout(...args);
+    },
+  };
+  const render = (label: IRPathLabel) => {
+    const source = FlowDiagramSchema.parse({
+      namespace: 'diagram',
+      type: 'flow',
+      entities: [
+        { id: 'a', text: 'A' },
+        { id: 'b', text: 'B' },
+      ],
+      children: ['a', 'b'],
+      relations: [{ source: 'a', target: 'b', routing: { kind: 'straight' }, label }],
+    });
+    return compileTestResult(
+      { type: 'scene', version: 1, children: [source] },
+      resolveCoreProviderDependencies({
+        contributions: [createFlowDiagramProviderContribution({ flowLayouts: [provider], defaultFlowLayout: 'wrap' })],
+      }),
+    ).scene;
+  };
+  const text = 'repeat these words several times';
+  const natural = render({ text });
+  expect(render({ text, side: 'top' })).toEqual(natural);
+  render({ text, maxTextWidth: 45, lineHeight: 2 });
+  expect(samples.at(-1)!.width).toBeLessThan(samples[0].width);
+  expect(samples.at(-1)!.height).toBeGreaterThan(samples[0].height);
 });

@@ -1,3 +1,4 @@
+import { resolvePathLabelPlacement } from '@retikz/core';
 import type { IRChild } from '@retikz/core';
 import type { IRGraph, IRGraphRelation } from '@retikz/graph';
 import { GraphType, createGroupBodyAllocation } from '@retikz/graph';
@@ -6,7 +7,7 @@ import type { BoundsRect, Position } from '@retikz/math';
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import type { FlowLayoutElementOutput, FlowLayoutOutput, FlowLayoutRelationOutput } from '../../contract';
 import type { CanonicalFlowElement, CanonicalFlowEntity, CanonicalFlowRelation } from '../../resolve';
-import type { FlowElementMeasurement, FlowMeasurement } from './types';
+import type { FlowLeafMeasurement, FlowElementMeasurement, FlowMeasurement } from './types';
 
 const materializationFailure = (
   label: string,
@@ -38,7 +39,7 @@ const translatedElement = (
   element: CanonicalFlowEntity,
   parentOrigin: Position,
   bounds: Readonly<BoundsRect>,
-  measurement: Extract<FlowElementMeasurement, { probe: unknown }>,
+  measurement: FlowLeafMeasurement,
 ): IRChild => {
   const localX = bounds.x - parentOrigin[0] - measurement.probe.allocationBounds.x;
   const localY = bounds.y - parentOrigin[1] - measurement.probe.allocationBounds.y;
@@ -102,7 +103,7 @@ const materializeRelation = (relation: CanonicalFlowRelation, output: FlowLayout
     labelSource === undefined
       ? undefined
       : typeof labelSource === 'object' && !Array.isArray(labelSource)
-        ? labelSource
+        ? { ...labelSource, side: resolvePathLabelPlacement(labelSource, true).side }
         : { text: labelSource };
   const bend =
     routing.kind === 'bend'
