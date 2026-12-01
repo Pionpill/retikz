@@ -39,7 +39,7 @@ export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext):
     const row: Array<MeasuredCell> = [];
 
     for (let c = 0; c < columns; c++) {
-      const cell = measureCell(items[r][c], context, r * columns + c, scope);
+      const cell = measureCell(items[r][c], context, scope);
       row.push(cell);
       widths[c] = Math.max(widths[c], cell.width);
       heights[r] = Math.max(heights[r], cell.height);
@@ -54,8 +54,6 @@ export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext):
     column: [],
   };
   const strips = { row: 0, column: 0 };
-  /** 索引子项的 occurrence 接续单元格序号，避免与已测量的单元格重复 */
-  let occurrence = rows * columns;
 
   for (const axis of ['row', 'column'] as const) {
     const options = index[axis];
@@ -64,13 +62,12 @@ export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext):
     let visible = false;
 
     for (let i = 0; i < (axis === 'row' ? rows : columns); i++) {
-      const result = measureCollectionIndex(options, i, occurrence, scope, context);
+      const result = measureCollectionIndex(options, i, scope, context);
       if (result === undefined) {
         axisResults[axis].push(undefined);
         continue;
       }
 
-      occurrence++;
       axisResults[axis].push(result);
       visible = true;
       strips[axis] = Math.max(strips[axis], axis === 'row' ? result.slotSize.width : result.slotSize.height);

@@ -14,13 +14,8 @@ import { createLayoutArtifactItem } from './artifact';
 import type { LayoutRect } from './geometry';
 import { layoutClipOf } from './geometry';
 
-/** 绑定一个待布局 child 与稳定的 authored occurrence */
-export type LayoutChildHandle = Readonly<{
-  /** 已绑定或普通的待测量子元素 */
-  child: IRChild | CompositeBoundChild;
-  /** 该子元素在当前布局会话中的出现位置编号 */
-  occurrence: number;
-}>;
+/** 待测量子项；作者槽位由 Core bound child 携带 */
+export type LayoutProbeChild = IRChild | CompositeBoundChild;
 
 /** child 在 minimum 与 natural intrinsic proposal 下的结构结果 */
 export type MeasuredLayoutChild = Readonly<{
@@ -65,16 +60,16 @@ export const intrinsicLayoutProposal = (mode: 'minimum' | 'natural'): LayoutProp
 /** 执行一次必须成功的 child probe，并保留 Core failure occurrence */
 export const requiredLayoutProbe = (
   context: CompositeCompileContext,
-  handle: LayoutChildHandle,
+  handle: LayoutProbeChild,
   proposal: LayoutProposal,
 ): LayoutChildResult => {
-  const probe = context.layoutChild(handle.child, proposal);
+  const probe = context.layoutChild(handle, proposal);
   if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
   return probe.result;
 };
 
 /** 取得 child 的 minimum / natural 双轴结构 contribution */
-export const measureLayoutChild = (context: CompositeCompileContext, handle: LayoutChildHandle): MeasuredLayoutChild =>
+export const measureLayoutChild = (context: CompositeCompileContext, handle: LayoutProbeChild): MeasuredLayoutChild =>
   Object.freeze({
     minimum: requiredLayoutProbe(context, handle, intrinsicLayoutProposal('minimum')),
     natural: requiredLayoutProbe(context, handle, intrinsicLayoutProposal('natural')),
@@ -84,7 +79,7 @@ export const measureLayoutChild = (context: CompositeCompileContext, handle: Lay
 export const placeLayoutChild = (
   input: Readonly<{
     context: CompositeCompileContext;
-    handle: LayoutChildHandle;
+    handle: LayoutProbeChild;
     slotBounds: LayoutRect;
     key: string;
     sourceIndex: number;

@@ -26,8 +26,6 @@ type MeasuredTreeItem = {
   cross: number;
   /** 直属子树整体在当前包络内的起点 */
   childStart: number;
-  x: number;
-  y: number;
 };
 
 /** 自然测量后组合有序子树，连接复用真实形状的 Core 引用 */
@@ -36,7 +34,7 @@ export const compileTree = (source: IRTree, context: CompositeCompileContext): C
   const horizontal = layout.direction === 'right' || layout.direction === 'left';
   const reverse = layout.direction === 'up' || layout.direction === 'left';
   const levels: Array<number> = [];
-  const all: Array<MeasuredTreeItem> = [];
+  const placed: Array<{ measured: MeasuredTreeItem; x: number; y: number }> = [];
   const explicitIds = new Set<string>();
   const collectIds = (item: CanonicalTreeItem | null) => {
     if (item === null) return;
@@ -44,20 +42,18 @@ export const compileTree = (source: IRTree, context: CompositeCompileContext): C
     item.children.forEach(collectIds);
   };
   collectIds(root);
-  let occurrence = 0;
+  let nodeOrdinal = 0;
   const measure = (item: CanonicalTreeItem | null, depth: number): MeasuredTreeItem => {
-    let targetId = item?.node.id ?? `tree-node-${occurrence}`;
+    let targetId = item?.node.id ?? `tree-node-${nodeOrdinal}`;
     while (item?.node.id === undefined && explicitIds.has(targetId)) targetId += '-';
+    nodeOrdinal++;
     const result = requiredLayoutProbe(
       context,
       {
-        child: {
-          type: 'scope',
-          ...(scope.theme === undefined ? {} : { theme: scope.theme }),
-          ...(scope.defaults === undefined ? {} : { defaults: scope.defaults }),
-          children: [item === null ? emptyNode : { ...item.node, id: targetId }],
-        },
-        occurrence: occurrence++,
+        type: 'scope',
+        ...(scope.theme === undefined ? {} : { theme: scope.theme }),
+        ...(scope.defaults === undefined ? {} : { defaults: scope.defaults }),
+        children: [item === null ? emptyNode : { ...item.node, id: targetId }],
       },
       intrinsicLayoutProposal('natural'),
     );
@@ -73,10 +69,7 @@ export const compileTree = (source: IRTree, context: CompositeCompileContext): C
       span: cross,
       cross: cross / 2,
       childStart: 0,
-      x: 0,
-      y: 0,
     };
-    all.push(measured);
     measured.children = (item?.children ?? []).map(child => measure(child, depth + 1));
     const childSpan =
       measured.children.reduce((sum, child) => sum + child.span, 0) +
@@ -103,8 +96,7 @@ export const compileTree = (source: IRTree, context: CompositeCompileContext): C
   const place = (item: MeasuredTreeItem, start: number) => {
     const cross = start + item.cross;
     const main = reverse ? mainSize - centers[item.depth] : centers[item.depth];
-    item.x = horizontal ? main : cross;
-    item.y = horizontal ? cross : main;
+    placed.push({ measured: item, x: horizontal ? main : cross, y: horizontal ? cross : main });
     let offset = start + item.childStart;
     for (const child of item.children) {
       place(child, offset);
@@ -132,9 +124,9 @@ export const compileTree = (source: IRTree, context: CompositeCompileContext): C
   const nodes: Array<IRChild | ReturnType<typeof context.replay>> = [];
   const anonymousNodes: Array<ReturnType<typeof context.replay>> = [];
   const paths: Array<IRPath> = [];
-  for (const item of all) {
+  for (const { measured: item, x, y } of placed) {
     if (item.item === null) continue;
-    const { result, item: treeItem, x, y } = item;
+    const { result, item: treeItem } = item;
     const output = treeItem.node.id === undefined ? anonymousNodes : nodes;
     output.push(
       context.replay(result, {
@@ -148,7 +140,7 @@ export const compileTree = (source: IRTree, context: CompositeCompileContext): C
       }),
     );
   }
-  for (const parent of all) {
+  for (const { measured: parent } of placed) {
     if (parent.item === null) continue;
     for (const child of parent.children) {
       if (child.item === null || child.item.connection === false) continue;

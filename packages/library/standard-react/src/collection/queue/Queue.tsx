@@ -4,6 +4,7 @@ import { queueInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { IRQueue, IRCell } from '@retikz/standard/collection';
 import type { FC, ReactNode } from 'react';
 
+import { StandardDisplayName } from '../../display-name';
 import type { StandardEmbeddableComponent } from '../../shared';
 import type { CellProps } from '../cell';
 import { createLinearCellsInput } from '../cell';
@@ -70,7 +71,7 @@ const QueueComponent: FC<QueueProps> = () => null;
 
 /** Standard Queue 呈现组件 */
 export const Queue = QueueComponent as StandardEmbeddableComponent<QueueProps>;
-Queue.displayName = 'Queue';
+Queue.displayName = StandardDisplayName.Queue;
 Queue.isTier2Embeddable = true;
 Queue.inputEmbedAdapter = queueInputEmbedAdapter;
 Queue.createInputEmbedProps = createQueueInput;

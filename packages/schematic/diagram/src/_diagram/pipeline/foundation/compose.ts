@@ -190,7 +190,7 @@ export const composeDiagramFoundation = (
   const surface = lowerDiagramFoundation(resolution, drawingChild);
   const { padding } = resolveSurface(surface);
   const contentPlacement = captureSurfaceContentPlacement(surface, context);
-  const frameProbe = requiredLayoutProbe(context, { child: surface, occurrence: 0 }, context.proposal);
+  const frameProbe = requiredLayoutProbe(context, surface, context.proposal);
   const contentOffset: Position = [
     frameProbe.allocationBounds.x + padding.left - contentPlacement.result.allocationBounds.x,
     frameProbe.allocationBounds.y + padding.top - contentPlacement.result.allocationBounds.y,

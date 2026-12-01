@@ -87,10 +87,18 @@ import type { InputChainItem } from '@retikz/standard-vanilla/collection';
 import { matrix, array, map } from '@retikz/standard-vanilla/collection';
 import { axes, frame, grid, legend, surface, surfaceChild } from '@retikz/standard-vanilla/presentation';
 import { shape } from '@retikz/standard-vanilla/shape';
-import type { IRTree, IRQueue, IRStack } from '@retikz/standard/collection';
+import type {
+  IRTree,
+  IRQueue,
+  IRStack,
+  IRChain,
+  IRChainItem,
+  IRCell,
+  IRMatrix,
+  IRArray,
+  IRMap,
+} from '@retikz/standard/collection';
 import { treeDefinition, queueDefinition, stackDefinition, chainDefinition } from '@retikz/standard/collection';
-import type { IRChain, IRChainItem } from '@retikz/standard/collection';
-import type { IRCell, IRMatrix, IRArray, IRMap } from '@retikz/standard/collection';
 import { matrixDefinition, arrayDefinition, mapDefinition } from '@retikz/standard/collection';
 import {
   axesDefinition,
@@ -468,12 +476,12 @@ const convertStandardChild = (
       });
     }
     case 'array': {
-      const { namespace: _namespace, type: _type, data, items, skeleton, dataExpand, ...input } = child as IRArray;
-      void _namespace;
-      void _type;
-      if (skeleton !== undefined) return array({ ...input, skeleton });
-      if (data !== undefined) return array({ ...input, data, ...(dataExpand === undefined ? {} : { dataExpand }) });
-
+      const source = child as IRArray;
+      if (source.skeleton !== undefined || source.data !== undefined) {
+        const { namespace: _namespace, type: _type, ...input } = source;
+        return array(input);
+      }
+      const { namespace: _namespace, type: _type, items, ...input } = source;
       return array({
         ...input,
         items: items.map(cell =>

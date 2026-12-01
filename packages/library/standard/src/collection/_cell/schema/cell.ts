@@ -10,7 +10,7 @@ import {
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { literal, strictObject, string, union } from 'zod';
 
-import { SurfaceSchema } from '../../../presentation/surface/schema';
+import { SurfaceSchema } from '../../../presentation/surface';
 
 /** 校验单格的稀疏视觉配置，未提供的字段留待集合样式继承 */
 export const CellStyleSchema = strictObject({

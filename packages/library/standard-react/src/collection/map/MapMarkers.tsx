@@ -1,5 +1,6 @@
 import type { FC, ReactNode } from 'react';
 
+import { StandardDisplayName } from '../../display-name';
 import type { CellMarkerProps } from '../cell';
 import { invalidCellAuthoring } from '../cell';
 
@@ -23,6 +24,6 @@ export const MapKey: FC<MapKeyProps> = () => invalidCellAuthoring('MapKey must b
 
 /** MapEntry 的值槽位 */
 export const MapValue: FC<MapValueProps> = () => invalidCellAuthoring('MapValue must be a direct child of MapEntry.');
-MapEntry.displayName = 'MapEntry';
-MapKey.displayName = 'MapKey';
-MapValue.displayName = 'MapValue';
+MapEntry.displayName = StandardDisplayName.MapEntry;
+MapKey.displayName = StandardDisplayName.MapKey;
+MapValue.displayName = StandardDisplayName.MapValue;

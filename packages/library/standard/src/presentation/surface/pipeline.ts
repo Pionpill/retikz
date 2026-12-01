@@ -57,9 +57,10 @@ const surfaceAxisSize = (proposal: LayoutAxisProposal, childSlotSize: number, pa
 /** 将一个 canonical Surface 编译为普通 Core Scope/Path/replay 输出 */
 export const compileSurface = (sourceSurface: IRSurface, context: CompositeCompileContext): CompositeCompileResult => {
   const surface = resolveSurface(sourceSurface);
+  context = context.withScope(surface);
   const child = requiredLayoutProbe(
     context,
-    { child: context.selectSourceChild(['child']), occurrence: 0 },
+    context.selectSourceChild(['child']),
     childProposal(surface, context.proposal),
   );
 
