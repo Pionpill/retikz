@@ -7,6 +7,53 @@ import { readWeaveCurrent, WeaveManager } from '../../src/weave';
 import { compileTestResult } from '../helpers/compilation';
 
 describe('Node 阶段复用', () => {
+  it('换主体颜色与只改一个标签分别保留不受影响的布局和绘制', () => {
+    const node: IRNode = {
+      type: 'node',
+      id: 'a',
+      text: 'body',
+      position: [10, 20],
+      label: [{ text: 'A' }, { text: 'B' }],
+    };
+    const source: IRScene = { type: 'scene', version: 1, children: [node] };
+    const session = new WeaveManager(source);
+    session.mount();
+    const entry = readWeaveCurrent(session.root).children[0];
+    if (entry.type !== 'node') throw new Error('Expected node');
+    const recolored: IRNode = {
+      ...node,
+      style: {
+        fill: {
+          kind: 'linearGradient',
+          angle: 0,
+          stops: [
+            { offset: 0, color: 'red' },
+            { offset: 1, color: 'blue' },
+          ],
+        },
+      },
+    };
+    const relabeled: IRNode = { ...recolored, label: [{ text: 'A' }, { text: 'C' }] };
+    for (const next of [recolored, relabeled]) {
+      const old = readWeaveCurrent(entry).compile!.value;
+      const update = session.prepareUpdate({
+        patched: [{ kind: 'update', target: { kind: 'id', id: 'a', scopeId: session.root.scopeId }, input: next }],
+      });
+      expect(update.compilation.result).toEqual(compileTestResult({ ...source, children: [next] }));
+      update.commit();
+      update.finish();
+      const current = readWeaveCurrent(entry).compile!.value;
+      expect(current.emit.content).toBe(old.emit.content);
+      expect(current.emit.labels![0].overall).toBe(old.emit.labels![0].overall);
+      if (next === recolored) {
+        expect(current.layout.overall).toBe(old.layout.overall);
+        expect(current.emit.shape).not.toBe(old.emit.shape);
+      } else {
+        expect(current.emit.shape).toBe(old.emit.shape);
+        expect(current.emit.labels![1].overall).not.toBe(old.emit.labels![1].overall);
+      }
+    }
+  });
   it('标签换边保留文字测量，标签文字变化只重新测量该标签', () => {
     const measured: Array<string> = [];
     const measureText: TextMeasurer = (text, font) => {

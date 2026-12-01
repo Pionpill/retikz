@@ -10,13 +10,18 @@ import { compareProperties, jsonStructuralEquals } from '@retikz/foundation';
 import { comparePaintResolutions } from '../../shared';
 
 /** 路径 schema 可重建嵌套字段；普通属性浅比较，几何、标签与扩展参数是显式值边界 */
-export const compareCanonicalPaths = (previous: CanonicalPath, current: CanonicalPath, marks = true): boolean => {
+export const compareCanonicalPaths = (
+  previous: CanonicalPath,
+  current: CanonicalPath,
+  marks = true,
+  paint = true,
+): boolean => {
   if (previous === current) return true;
   const keys = new Set([...Object.keys(previous), ...Object.keys(current)]);
   for (const key of keys) {
     if (!marks && key === 'marks') continue;
     if (key === 'fill' || key === 'stroke') {
-      if (!comparePaintResolutions(previous[key], current[key])) return false;
+      if (paint && !comparePaintResolutions(previous[key], current[key])) return false;
     } else {
       const left = Reflect.get(previous, key);
       const right = Reflect.get(current, key);

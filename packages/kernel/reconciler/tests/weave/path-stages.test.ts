@@ -7,6 +7,35 @@ import { readWeaveCurrent, WeaveManager } from '../../src/weave';
 import { compileTestResult } from '../helpers/compilation';
 
 describe('Path 三层复用', () => {
+  it('换色保留描边主体布局，换宽度依赖新布局', () => {
+    const path: IRPathBase = {
+      type: 'path',
+      id: 'line',
+      style: { stroke: 'red', strokeWidth: 1 },
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [40, 0] },
+      ],
+    };
+    const source: IRScene = { type: 'scene', version: 1, children: [path] };
+    const session = new WeaveManager(source);
+    session.mount();
+    const entry = readWeaveCurrent(session.root).children[0];
+    if (entry.type !== 'path') throw new Error('Expected path');
+    for (const width of [1, 3]) {
+      const old = readWeaveCurrent(entry).compile!.value.stroke!;
+      const next: IRPathBase = { ...path, style: { stroke: 'blue', strokeWidth: width } };
+      const update = session.prepareUpdate({
+        patched: [{ kind: 'update', target: { kind: 'id', id: 'line', scopeId: session.root.scopeId }, input: next }],
+      });
+      expect(update.compilation.result).toEqual(compileTestResult({ ...source, children: [next] }));
+      update.commit();
+      update.finish();
+      const current = readWeaveCurrent(entry).compile!.value.stroke!;
+      expect(current.emit?.body).not.toBe(old.emit?.body);
+      expect(current.layout?.body === old.layout?.body).toBe(width === 1);
+    }
+  });
   it('圆角候选回滚不污染原始度量，后续半径更新保留原始模型', () => {
     const path: IRPathBase = {
       type: 'path',
