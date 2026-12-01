@@ -1,5 +1,6 @@
 import type { IRPathBase, IRScene, IRStep, PathCommand, PathPrimitive, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
+import { strictObject, number } from 'zod';
 
 import type { IRRibbonPathOptions } from '../../src/ribbon';
 import {
@@ -85,6 +86,14 @@ const compileRibbonResult = (input: IRScene, options: Parameters<typeof compileT
 };
 
 describe('编译功能区', () => {
+  it('在嵌套极坐标原点报告命名引用', () => {
+    const parsed = RibbonPathSchema.safeParse(
+      ribbon({ start: { direction: { angle: 0, radius: 1, origin: { angle: 90, radius: 1, origin: 'named' } } } }),
+    );
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) expect(JSON.stringify(parsed.error.issues)).toContain('origin');
+  });
+
   it('schema 接受 JSON 往返固定宽度并拒绝负宽度', () => {
     expect(RibbonSchema.parse(JSON.parse(JSON.stringify(ribbon())))).toMatchObject(ribbon());
     expect(() => RibbonSchema.parse(ribbon({ width: { kind: 'fixed', value: -1 } }))).toThrow();
@@ -198,6 +207,31 @@ describe('编译功能区', () => {
 
     expect(prim.commands).toContainEqual({ kind: 'line', to: [5, 4] });
     expect(prim.commands).toContainEqual({ kind: 'line', to: [5, -2] });
+  });
+
+  it('终点阶跃保留开区间宽度并用末 stop 闭合端帽', () => {
+    const output = compileRibbonResult(
+      scene([
+        ribbon({
+          width: {
+            kind: 'stops',
+            interpolation: 'step',
+            stops: [
+              { offset: 0, value: 4 },
+              { offset: 1, value: 8 },
+            ],
+          },
+          sampling: { kind: 'fixed', samples: 2 },
+        }),
+      ]),
+      { padding: 0 },
+    );
+    const commands = pathPrim(output.scene.primitives[0]).commands;
+    expect(commands.slice(0, 3)).toEqual([
+      { kind: 'move', to: [0, 2] },
+      { kind: 'line', to: [10, 2] },
+      { kind: 'line', to: [10, 4] },
+    ]);
   });
 
   it('线性锥度独立改变开始和结束宽度', () => {
@@ -581,6 +615,7 @@ describe('编译功能区', () => {
   it('注册的宽度轮廓接收 JSON 参数和总长度', () => {
     const taper = defineRibbonWidthProfile<{ start: number; end: number }>({
       name: 'taper',
+      paramsSchema: strictObject({ start: number(), end: number() }),
       widthAt: ({ offset, length, params }) => {
         expect(length).toBe(10);
         return params.start + (params.end - params.start) * offset;

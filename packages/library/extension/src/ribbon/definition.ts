@@ -5,24 +5,24 @@ import { BUILTIN_RIBBON_WIDTH_PROFILES } from './bulge';
 import { extensionRibbonCapDefinitions } from './cap';
 import { resolveRibbonCapRegistry } from './cap-registry';
 import type { RibbonCapDefinition } from './cap-types';
-import { emitRibbonPrimitive } from './geometry';
+import { compileRibbonPath } from './geometry';
 import { RibbonPathSchema } from './path-schema';
 import { resolveRibbonWidthProfileRegistry } from './profile-registry';
 import type { RibbonWidthProfileDefinition } from './profile-types';
-import type { IRRibbonPath } from './types';
+import type { CanonicalRibbonPath } from './types';
 
 const createDefinition = (
   profiles: ReadonlyArray<RibbonWidthProfileDefinition>,
   caps: ReadonlyArray<RibbonCapDefinition>,
-): PathDefinition<IRRibbonPath> => {
+): PathDefinition<CanonicalRibbonPath> => {
   const capRegistry = resolveRibbonCapRegistry(extensionRibbonCapDefinitions, caps);
   const profileRegistry = resolveRibbonWidthProfileRegistry(BUILTIN_RIBBON_WIDTH_PROFILES, profiles);
 
-  return definePath<IRRibbonPath>({
+  return definePath<CanonicalRibbonPath>({
     name: 'ribbon',
     schema: RibbonPathSchema,
     compile: context => {
-      const output = emitRibbonPrimitive(
+      const output = compileRibbonPath(
         context.path,
         {
           appearance: context.appearance,
@@ -65,4 +65,4 @@ export const createRibbonPathDefinition = (
      */
     caps?: ReadonlyArray<RibbonCapDefinition>;
   }> = {},
-): PathDefinition<IRRibbonPath> => createDefinition(options.profiles ?? [], options.caps ?? []);
+): PathDefinition<CanonicalRibbonPath> => createDefinition(options.profiles ?? [], options.caps ?? []);

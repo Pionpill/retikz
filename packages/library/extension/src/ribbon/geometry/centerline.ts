@@ -36,8 +36,9 @@ export const directionToSectionAxis = (direction: IRRibbonDirection, source: str
     return normalizeVector(direction, source);
   }
 
+  let vector: Vector2;
   try {
-    return normalizeVector(polar.toPosition(direction), source);
+    vector = polar.toPosition(direction);
   } catch (cause) {
     throw new RetikzExtensionError({
       code: RetikzExtensionErrorCode.GeometryInvalid,
@@ -46,6 +47,7 @@ export const directionToSectionAxis = (direction: IRRibbonDirection, source: str
       cause,
     });
   }
+  return normalizeVector(vector, source);
 };
 
 /** 用固定细分估算曲线弧长，供 offset→segment 映射和采样数量选择使用 */
@@ -272,7 +274,7 @@ export const segmentsFromCommands = ({
     throw new RetikzExtensionError({
       code: RetikzExtensionErrorCode.GeometryInvalid,
       message: `Ribbon ${source} has zero length; at least one nonzero segment is required.`,
-      details: { source, totalLength },
+      details: source === 'centerline' ? { totalLength } : { source, totalLength },
     });
   }
 
