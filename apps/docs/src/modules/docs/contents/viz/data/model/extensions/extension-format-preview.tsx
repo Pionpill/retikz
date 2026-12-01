@@ -28,7 +28,7 @@ export const model: IRDataModel = [
 /** 渲染自定义具名格式的完整注入闭环 */
 export const renderExtensionFormatPreview = () => (
   <Plot
-    data={thousandsRows}
+    rows={thousandsRows}
     model={model}
     width={410}
     height={250}

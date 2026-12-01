@@ -37,7 +37,7 @@ export const LineCurvePreview = (values: LineCurvePreviewValues) => {
 
   return (
     <Layout viewBox={{ x: -12, y: 0, width: 420, height: 292 }}>
-      <Plot data={curveSamples} width={400} height={280} coordinate={coordinate === 'polar2D' ? 'polar2D' : undefined}>
+      <Plot rows={curveSamples} width={400} height={280} coordinate={coordinate === 'polar2D' ? 'polar2D' : undefined}>
         <PathMark
           encodings={{ order: 'index', position: { x: { field: x }, y: { field: 'value' } } }}
           properties={{

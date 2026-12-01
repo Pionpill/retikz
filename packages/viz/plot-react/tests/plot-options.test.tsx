@@ -3,7 +3,9 @@ import type { IRPlot } from '@retikz/plot';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { IntervalMark, Plot } from '../src';
+import { IntervalMark, Plot, PointMark } from '../src';
+// @vitest-environment jsdom
+import { renderMountedSvg } from './helpers/mounted-svg';
 
 /**
  * <Plot> option 转发契约：必须把 provenance / datumProvenance / datumIdField
@@ -36,6 +38,29 @@ const data: ExternalDatasets = {
 };
 
 describe('<Plot> createPlotCompositeDefinitions option 转发', () => {
+  it('声明入口只读取绑定字段并把命名锚点生成器交给 Plot', () => {
+    const metadata: { parent?: unknown } = {};
+    metadata.parent = metadata;
+    const generated: Array<string> = [];
+    renderToStaticMarkup(
+      <Plot
+        rows={[{ x: 1, y: 2, metadata }]}
+        anchorIdGenerators={{
+          identity: () => {
+            generated.push('anchor');
+            return 'anchor';
+          },
+        }}
+      >
+        <PointMark
+          id="nodes"
+          properties={{ anchorId: { generator: 'identity' } }}
+          encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } } }}
+        />
+      </Plot>,
+    );
+    expect(generated).toEqual(['anchor']);
+  });
   it('根属性传递分组策略并保持同步作用域检查', () => {
     const transformed: IRPlot = {
       ...spec,
@@ -44,11 +69,11 @@ describe('<Plot> createPlotCompositeDefinitions option 转发', () => {
         transforms: [{ operation: { kind: 'sort', params: { field: 'revenue' } } }],
       })),
     };
-    const expected = renderToStaticMarkup(<Plot spec={transformed} data={data} />);
+    const expected = renderToStaticMarkup(<Plot spec={transformed} datasets={data} />);
     const actual = renderToStaticMarkup(
       <Plot
         spec={transformed}
-        data={data}
+        datasets={data}
         dataExecution={{ root: { mode: 'external', external: 'unused' }, marks: { mode: 'builtin' } }}
       />,
     );
@@ -57,7 +82,7 @@ describe('<Plot> createPlotCompositeDefinitions option 转发', () => {
       renderToStaticMarkup(
         <Plot
           spec={transformed}
-          data={data}
+          datasets={data}
           dataExecution={{ root: { mode: 'builtin' }, marks: { mode: 'external', external: 'missing' } }}
         />,
       ),
@@ -65,22 +90,22 @@ describe('<Plot> createPlotCompositeDefinitions option 转发', () => {
   });
   it('React 选项将 provenance 传递至 createPlotCompositeDefinitions', () => {
     // provenance:true + root id → 合成 scope id 'sales.mark.0' → SVG data-retikz-id
-    const svg = renderToStaticMarkup(<Plot spec={spec} data={data} width={480} height={300} provenance />);
+    const svg = renderMountedSvg(<Plot spec={spec} datasets={data} width={480} height={300} provenance />);
 
     expect(svg).toContain('data-retikz-id="sales.mark.0"');
   });
 
   it('没有合成 ID 的来源追溯', () => {
     // 不传 provenance（默认关）→ 不合成内部 id → SVG 无 'sales.mark.0'
-    const svg = renderToStaticMarkup(<Plot spec={spec} data={data} width={480} height={300} />);
+    const svg = renderMountedSvg(<Plot spec={spec} datasets={data} width={480} height={300} />);
 
     expect(svg).not.toContain('data-retikz-id="sales.mark.0"');
   });
 
   it('将 datumIdField 传递至 createPlotCompositeDefinitions', () => {
     // provenance + datumProvenance + datumIdField:'q' → datum Node.id 'sales.datum.Q1' → SVG data-retikz-id
-    const svg = renderToStaticMarkup(
-      <Plot spec={spec} data={data} width={480} height={300} provenance datumProvenance datumIdField="q" />,
+    const svg = renderMountedSvg(
+      <Plot spec={spec} datasets={data} width={480} height={300} provenance datumProvenance datumIdField="q" />,
     );
 
     expect(svg).toContain('data-retikz-id="sales.datum.Q1"');
@@ -96,9 +121,9 @@ describe('<Plot dataTransforms> 快捷数据变换直传', () => {
 
   it('data_transforms_reach_pipeline — summarize 折叠行数', () => {
     // dataTransforms 直传 summarize：3 笔明细 → 2 组（N/S）→ 恰 2 根柱（interval 渲染为 <rect>）
-    const svg = renderToStaticMarkup(
+    const svg = renderMountedSvg(
       <Plot
-        data={orders}
+        rows={orders}
         width={480}
         height={300}
         dataTransforms={[
@@ -122,9 +147,9 @@ describe('<Plot dataTransforms> 快捷数据变换直传', () => {
 
   it('数据转换由转换子项组成', () => {
     // dataTransforms（直传）拼在 <PlotTransform> 子组件之前；与子组件混用同一管线（此处仅直传一条 summarize）
-    const svg = renderToStaticMarkup(
+    const svg = renderMountedSvg(
       <Plot
-        data={orders}
+        rows={orders}
         width={480}
         height={300}
         dataTransforms={[

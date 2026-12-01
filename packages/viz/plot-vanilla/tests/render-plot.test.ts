@@ -85,6 +85,25 @@ const findSceneGroup = (primitives: Array<ScenePrimLike>, id: string): ScenePrim
 };
 
 describe('renderPlot 薄包装（SSR SVG 串）', () => {
+  it('同步绘图与 lineage 从同一次字段解析读取数据，保留选择的原始样本', () => {
+    const payload = new Date('2026-01-01');
+    let calls = 0;
+    const result = renderPlot(
+      spec,
+      { sales: [{ month: 0, revenue: 10, payload }] },
+      {
+        resolveField: field => {
+          calls++;
+          return field === 'revenue' ? { type: 'continuous' } : undefined;
+        },
+        lineage: { rowValues: { fields: ['payload'], maxRows: 1 } },
+      },
+    );
+    expect(result.svg).toContain('<ellipse');
+    expect(result.lineage.marks[0]?.rowValues?.[0].payload).toBe(payload);
+    expect(calls).toBe(2);
+  });
+
   it('返回含 <svg / <path / <ellipse（散点 glyph）的字符串', () => {
     const svg = renderPlot(spec, data, { layout: { width: 480, height: 300 } });
 
@@ -111,13 +130,13 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
   });
 
   it('与手写 SceneReconciler + renderToSvg 等价（证明薄包装不引入额外语义）', () => {
-    const viaRenderPlot = renderPlot(spec, data, { layout: { width: 480, height: 300 } });
+    const viaRenderPlot = renderPlot(spec, data, { layout: { width: 360, height: 200 } });
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [spec] },
-      { composites: createPlotCompositeDefinitions(data, { layout: { width: 480, height: 300 } }) },
+      { composites: createPlotCompositeDefinitions(data, { layout: { width: 360, height: 200 } }) },
     ).scene;
 
-    expect(viaRenderPlot).toBe(renderToSvg(scene, { output: { width: 480, height: 300 } }));
+    expect(viaRenderPlot).toBe(renderToSvg(scene, { output: { width: 360, height: 200 } }));
   });
 
   it('把 positionAdjustmentDefinitions 传到 lowering 并保持 SSR 与直接 Plot lowering 等价', () => {
@@ -175,7 +194,9 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
     const datasets = { layered: [{ x: 0, y: 1, series: 'A' }] };
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [layeredSpec] },
-      { composites: createPlotCompositeDefinitions(datasets, { layout: { width: 480, height: 300 }, provenance: true }) },
+      {
+        composites: createPlotCompositeDefinitions(datasets, { layout: { width: 480, height: 300 }, provenance: true }),
+      },
     ).scene;
     const semanticIds = ['audit.points', 'audit.x-axis.grid', 'audit.x-axis', 'audit.legend.color'];
 
@@ -233,7 +254,9 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
           },
         ],
       },
-      { composites: createPlotCompositeDefinitions(datasets, { layout: { width: 300, height: 220 }, provenance: true }) },
+      {
+        composites: createPlotCompositeDefinitions(datasets, { layout: { width: 300, height: 220 }, provenance: true }),
+      },
     ).scene;
 
     expect(scene.primitives.map(primitive => primitive.type)).toEqual(['group']);

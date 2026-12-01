@@ -41,7 +41,7 @@ export const CoordinateCompositionTracksPreview = (values: CoordinateComposition
   const yGridVisible = values.yGridVisible;
 
   return (
-    <Plot data={operationsRows} width={560} height={330}>
+    <Plot rows={operationsRows} width={560} height={330}>
       <PlotScaffold id="ops" sharedRoles={['x']} spacing={{ trackGap: values.trackGap }}>
         <PlotAxis dimension="x" grid={xGridVisible} title="T" />
         <PlotTrack id="trend" band={{ role: 'y', ...bands.trend }}>

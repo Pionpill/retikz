@@ -14,7 +14,7 @@ export type CoordinatePolarValues = {
 /** 按 control 状态渲染极坐标二维坐标系 */
 export const renderCoordinatePolar = (values: CoordinatePolarValues) => (
   <Plot
-    data={coordinate2DRows}
+    rows={coordinate2DRows}
     width={300}
     height={300}
     coordinate={{

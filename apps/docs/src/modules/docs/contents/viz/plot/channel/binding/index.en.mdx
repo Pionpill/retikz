@@ -42,7 +42,7 @@ const rows = [
 ];
 
 createRoot(document.getElementById('plot')!).render(
-  <Plot data={rows} width={360} height={220}>
+  <Plot rows={rows} width={360} height={220}>
     <PlotScale dimension="x" type="linear" domainPadding={{ kind: 'ratio', lower: 0.15, upper: 0.15 }} />
     <PlotScale dimension="y" type="linear" domainPadding={{ kind: 'ratio', lower: 0.15, upper: 0.15 }} />
     <PointMark
@@ -92,7 +92,7 @@ const spec: IRPlot = {
   ],
 };
 
-createRoot(document.getElementById('plot')!).render(<Plot spec={spec} data={{ rows }} width={360} height={220} />);
+createRoot(document.getElementById('plot')!).render(<Plot spec={spec} datasets={{ rows }} width={360} height={220} />);
 ```
 
 </DocTab>

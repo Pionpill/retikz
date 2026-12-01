@@ -27,7 +27,7 @@ export const TransformRelatePreview = (
           ? { width: 'auto', height: 'auto', maxWidth: dimensions.width, maxHeight: dimensions.height }
           : undefined
       }
-      data={monthlyTrend}
+      rows={monthlyTrend}
       width={520}
       height={320}
     >

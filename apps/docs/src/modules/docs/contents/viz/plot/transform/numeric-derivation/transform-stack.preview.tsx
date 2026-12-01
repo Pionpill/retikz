@@ -32,7 +32,7 @@ export const TransformStackPreview = (
           ? { width: 'auto', height: 'auto', maxWidth: dimensions.width, maxHeight: dimensions.height }
           : undefined
       }
-      data={productRevenue}
+      rows={productRevenue}
       width={420}
       height={260}
     >

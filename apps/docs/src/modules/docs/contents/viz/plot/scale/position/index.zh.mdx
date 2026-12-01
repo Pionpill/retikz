@@ -5,6 +5,8 @@ description: 位置比例尺把数值、时间和分类字段映射成坐标、�
 
 位置比例尺回答「这个字段在画布上放到哪里、占多长或取多大半径」。`<Plot>` 会从字段类型推导 `linear`、`time` 或 `band` 默认值；当数据跨数量级、穿过零点、编码面积，或分类图元需要点位而非格宽时，再显式换 scale。
 
+在 JSX 中用 `<PlotScale dimension="x" … />` 为内置坐标的维度指定比例尺。要按名称引用比例尺，请使用完整 Plot IR，并在坐标操作中引用已声明的尺度名。内置坐标的 JSON 只接受其声明的字段；自定义坐标的附加参数由对应定义解释。
+
 ## 怎么选择
 
 | 数据与任务                 | 推荐 scale       | 关键区别                         |
@@ -113,7 +115,7 @@ mark 分支的 `clearance` 是图元外缘到自动边界的最小净空，使�
 分类折线可显式使用点位：
 
 ```tsx
-<Plot data={rows} model={[{ name: 'segment', type: 'categorical' }]}>
+<Plot rows={rows} model={[{ name: 'segment', type: 'categorical' }]}>
   <PathMark encodings={{ order: 'segment', position: { x: 'segment', y: 'revenue' } }} />
   <PlotScale dimension="x" type="point" />
   <PlotAxis dimension="x" />

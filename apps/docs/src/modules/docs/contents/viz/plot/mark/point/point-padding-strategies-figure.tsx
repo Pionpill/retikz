@@ -64,7 +64,7 @@ const PointPaddingStrategiesFigure: FC<PointPaddingStrategiesFigureProps> = prop
                 {typeof autoPadding.clearance === 'number' ? `${text.clearance}: 0` : text.directional}
               </p>
             </div>
-            <Plot spec={spec} data={{ rows }} width={172} height={240} />
+            <Plot spec={spec} datasets={{ rows }} width={172} height={240} />
           </div>
         );
       })}

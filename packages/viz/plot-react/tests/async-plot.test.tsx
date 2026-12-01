@@ -128,7 +128,7 @@ describe('Plot 客户端异步准备', () => {
     await act(async () => {
       root.render(
         <Layout>
-          <Plot spec={{ ...plot, dataExecution: { mode: 'builtin' } }} data={{ rows }} />
+          <Plot spec={{ ...plot, dataExecution: { mode: 'builtin' } }} datasets={{ rows }} />
           <Plot spec={plot} preparedData={preparedData} position={[24, 12]} />
         </Layout>,
       );
@@ -143,8 +143,8 @@ describe('Plot 客户端异步准备', () => {
   });
 
   it('拒绝根执行槽的两个声明，而不是添加新的覆盖级别', () => {
-    expect(() => resolvePlotAuthoring({ spec: spec(), data: { rows }, dataExecution: { mode: 'builtin' } })).toThrow(
-      /both spec and root props/,
-    );
+    expect(() =>
+      resolvePlotAuthoring({ spec: spec(), datasets: { rows }, dataExecution: { mode: 'builtin' } }),
+    ).toThrow(/both spec and root props/);
   });
 });

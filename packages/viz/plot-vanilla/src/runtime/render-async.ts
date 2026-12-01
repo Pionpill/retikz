@@ -1,6 +1,6 @@
 import type { DataInputBindings, DataTransformExecutor } from '@retikz/data';
 import type { IRPlot } from '@retikz/plot';
-import { lowerPlotWithLineage, preparePlotData } from '@retikz/plot';
+import { readPreparedPlotLineage, preparePlotData } from '@retikz/plot';
 import { embed, compileToScene, renderToSvg, scene } from '@retikz/vanilla';
 
 import { plotInputEmbedAdapter } from '../adapter';
@@ -83,12 +83,7 @@ const renderPlotAsyncImpl = async <TSource = never>(
 
   return {
     svg,
-    lineage: lowerPlotWithLineage(
-      spec,
-      {},
-      { ...options, environment: { theme, compile: { themeDefinitions } } },
-      preparedData,
-    ).lineage,
+    lineage: readPreparedPlotLineage(spec, preparedData, options),
   };
 };
 
