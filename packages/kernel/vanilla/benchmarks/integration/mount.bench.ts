@@ -2,14 +2,14 @@ import { mountSceneView } from '@retikz/vanilla/dom';
 import type { SceneView } from '@retikz/vanilla/dom';
 import { expect } from 'vitest';
 
-import { sceneCases } from '../_mixed-workloads';
+import { sceneCases } from '../../../_benchmarks/scenes';
 import { defineIntegrationBenchmark } from './_benchmark';
 
 for (const spec of sceneCases)
   for (const backend of ['svg', 'canvas'] as const)
     defineIntegrationBenchmark(
       {
-        workloadSize: Math.max(spec.nodes, spec.paths, spec.scopes),
+        sampleLimit: spec.sampleLimit,
         id: ['mount', backend, spec.label, spec.size].join('/'),
         dimensions: ['增量编译（浏览器初始帧）', backend + ' / ' + spec.label, spec.size],
       },

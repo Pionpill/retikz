@@ -3,8 +3,9 @@ import { createUpdateBenchmark } from '../reconcile/_update';
 import type { UpdateBenchmarkWorkload } from '../reconcile/_update-workload';
 import { compositeCompileOptions, createCompositeUpdate } from './_cell';
 import { generatedOptions, keyedOptions, createGeneratedUpdate } from './_generated';
+import { compositeScales } from './_scales';
 
-for (const count of [100, 1000, 10000]) {
+for (const { count, shortLatencySampling } of compositeScales) {
   for (const kind of ['direct', 'replay', 'collection', 'layout'] as const) {
     const cell = kind === 'direct' || kind === 'replay';
     const options = cell ? compositeCompileOptions : generatedOptions;
@@ -14,7 +15,7 @@ for (const count of [100, 1000, 10000]) {
         {
           id: `reconciler/update/composite/${kind}-${change}/${count}/auto`,
           dimensions: ['增量更新', 'composite', kind + ' / ' + change, scale, 'auto'],
-          workloadSize: count,
+          shortLatencySampling,
         },
         () => createUpdateBenchmark(workload(), 'auto', { compileOptions }),
         false,

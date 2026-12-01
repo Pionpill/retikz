@@ -6,7 +6,7 @@ export const formatReconcilerComparison = (report: BenchmarkReport): string => {
   const lines = [
     '\n## 首次编译模式对比',
     '',
-    '两侧均计创建、mount 与结果返回；dispose 在计时外。新会话经过预热，不代表冷启动。差值是总成本差，不是某个阶段耗时。单位 ms。',
+    '两侧均计创建、mount 与结果返回；dispose 在计时外。各档预热数见测量配置，新会话不代表进程冷启动；单次档不计算倍率。差值是总成本差，不是某个阶段耗时。单位 ms。',
     '',
     '| 场景 | 非增量均值 | 增量首屏均值 | 均值差 | 均值倍率 | 非增量P50 | 增量首屏P50 | P50差 | P50倍率 |',
     '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
@@ -31,10 +31,18 @@ export const formatReconcilerComparison = (report: BenchmarkReport): string => {
       ratio(b.p50, a.p50),
     ].join(' | ');
   };
-  const mounts = new Set(
-    [...scenarios.keys()].flatMap(id => id?.match(/^reconciler\/(full|mount)\/(.+)$/)?.slice(2) ?? []),
-  );
-  for (const key of mounts) lines.push(`| ${key} | ${paired(`reconciler/full/${key}`, `reconciler/mount/${key}`)} |`);
+  for (const [full, incremental] of [
+    ['scene/mount-full/', 'scene/mount-incremental/'],
+    ['reconciler/full/', 'reconciler/mount/'],
+  ]) {
+    const keys = new Set<string>();
+    for (const id of scenarios.keys()) {
+      if (!id || id.endsWith('/single')) continue;
+      if (id.startsWith(full)) keys.add(id.slice(full.length));
+      if (id.startsWith(incremental)) keys.add(id.slice(incremental.length));
+    }
+    for (const key of keys) lines.push(`| ${key} | ${paired(full + key, incremental + key)} |`);
+  }
   lines.push(
     '',
     '## 增量更新策略对比',

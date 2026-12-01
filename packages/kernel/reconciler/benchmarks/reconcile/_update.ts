@@ -4,7 +4,8 @@ import { expect } from 'vitest';
 
 import type { BenchmarkExecution } from '../../../../../scripts/benchmarks/scenario';
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import { benchmarkCompileOptions, inspectBenchmarkScene } from './_execution';
+import { benchmarkCompileOptions } from '../../../_benchmarks/scene-options';
+import { inspectBenchmarkScene } from './_execution';
 import { compileBenchmarkSnapshot, verifyBenchmarkSnapshot } from './_snapshot';
 import type { UpdateBenchmarkCase, UpdateBenchmarkWorkload } from './_update-workload';
 import { countSceneElements } from './_update-workload';
