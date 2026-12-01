@@ -4,6 +4,7 @@ export {
   assembleCoordinate,
   assembleNode,
   assemblePaths,
+  canDrawLiteralPath,
   bindScopeOutputAnimations,
   compileScene,
   createNodeCompileContext,

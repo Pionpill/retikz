@@ -14,6 +14,7 @@ import {
   ReconcilerTraceUnit,
   ReconcilerUpdateStrategy,
 } from './constants';
+import { DeferredPreparation } from './deferred';
 import type { ReconcilerPreparedCommit, ReconcilerResult, SceneReconcilerOptions } from './types';
 
 let nextOutputBaseline = 0;
@@ -22,6 +23,7 @@ let nextOutputBaseline = 0;
 export class SceneReconciler<const TComposite extends AnyCompositeDefinition = AnyCompositeDefinition> {
   private current: ReconcilerResult<TComposite> | undefined;
   private weave: WeaveManager<TComposite> | undefined;
+  private deferred?: DeferredPreparation;
   private status: ReconcilerStatus = ReconcilerStatus.Idle;
   /** 输出目标清理是否已成功完成；无清理回调也视为完成，失败时保持 false 以允许重试 */
   private targetDisposed = false;
@@ -53,6 +55,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
     const phase = this.current === undefined ? ReconcilerLifecyclePhase.Mount : ReconcilerLifecyclePhase.Update;
     this.status = ReconcilerStatus.Preparing;
     try {
+      let deferred: DeferredPreparation | undefined;
       let weave: WeaveManager<TComposite> | undefined;
       let compilation: ReconcilerResult<TComposite>['compilation'];
       let traceUnit: ReconcilerTraceUnit;
@@ -76,7 +79,11 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
         visited = 1;
       } else {
         weave = new WeaveManager(source, options, this.execution);
-        const prepared = weave.mount(this.execution.target ? this.nextRevision() : undefined);
+        deferred = new DeferredPreparation();
+        const prepared = weave.mount(
+          this.execution.target ? this.nextRevision() : undefined,
+          deferred.enqueue.bind(deferred),
+        );
         compilation = prepared.compilation;
         message = prepared.message;
         traceUnit = ReconcilerTraceUnit.ElementCompile;
@@ -86,7 +93,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
         revision: this.nextRevision(),
         compilation,
       };
-      const published = this.publish(candidate, weave, undefined, options, message);
+      const published = this.publish(candidate, weave, undefined, options, message, deferred);
       this.options = options;
       this.reportTrace(phase, 'full', traceUnit, visited);
       return published;
@@ -183,6 +190,8 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
     this.pendingUnmount ||= this.current !== undefined;
     this.current = undefined;
     this.weave = undefined;
+    this.deferred?.cancel();
+    this.deferred = undefined;
     try {
       this.execution.target?.dispose?.();
       this.targetDisposed = true;
@@ -208,6 +217,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
     prepared?: WeavePreparedUpdate<TComposite>,
     options = this.options,
     output = prepared?.message,
+    deferred?: DeferredPreparation,
   ): ReconcilerResult<TComposite> {
     let target: ReconcilerPreparedCommit | undefined;
     try {
@@ -259,6 +269,9 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
     const previous = this.current;
     this.current = candidate;
     this.weave = weave;
+    this.deferred?.cancel();
+    this.deferred = deferred;
+    deferred?.start();
     this.releaseCommit(target);
     if (previous?.compilation !== candidate.compilation) {
       for (const warning of candidate.compilation.diagnostics) {
