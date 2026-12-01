@@ -2,6 +2,7 @@ import { RetikzDataError } from '../error';
 import type { FieldCollector } from '../model';
 import type { AnyTransformDefinition, TransformSemanticContext } from './contract';
 import { resolveTransformRegistry } from './definitions';
+import { createStatisticPlanContext } from './statistic-plan';
 import type { IRDataTransform } from './types';
 
 /**
@@ -23,18 +24,23 @@ export const collectTransformFields = (
   const definition = registry.get(transform.kind);
   if (definition === undefined) throw new RetikzDataError(`data: transform "${transform.kind}" is not registered`);
 
-  const operation = definition.schema.parse(transform) as never;
-  const context = { ...semantic, model: semantic.model ?? [] };
-  fields.addFields(...(definition.inputFields?.(operation, context) ?? []));
-  const output = definition.outputModel(operation, context);
+  try {
+    const operation = definition.schema.parse(transform) as never;
+    const context = createStatisticPlanContext({ ...semantic, model: semantic.model ?? [] });
+    fields.addFields(...(definition.inputFields?.(operation, context) ?? []));
+    const output = definition.outputModel(operation, context);
 
-  for (const descriptor of output.kind === 'preserve' ? output.outputs : output.fields) {
-    if (
-      output.kind === 'preserve' ||
-      descriptor.type === undefined ||
-      typeof descriptor.type === 'string' ||
-      descriptor.type.from !== descriptor.field
-    )
-      derivedOutputs.add(descriptor.field);
+    for (const descriptor of output.kind === 'preserve' ? output.outputs : output.fields) {
+      if (
+        output.kind === 'preserve' ||
+        descriptor.type === undefined ||
+        typeof descriptor.type === 'string' ||
+        descriptor.type.from !== descriptor.field
+      )
+        derivedOutputs.add(descriptor.field);
+    }
+  } catch (cause) {
+    if (cause instanceof RetikzDataError) throw cause;
+    throw new RetikzDataError(`data: could not resolve fields for transform "${transform.kind}"`, { cause });
   }
 };

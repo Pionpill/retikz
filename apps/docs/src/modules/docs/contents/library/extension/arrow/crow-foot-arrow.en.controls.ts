@@ -38,6 +38,6 @@ export const crowFootArrowControls = definePreviewControls({
 /** Stable documentation contract for the CrowFoot example */
 export const previewControlContract = {
   controls: crowFootArrowControls,
-  canonicalValues: { length: 12, width: 16, lineWidth: 1.5, color: '#2563eb' },
+  canonicalValues: { length: 12, width: 16, strokeWidth: 1.5, color: '#2563eb' },
   relatedApis: ['Layout.arrows', 'Draw.arrowDetail'],
 } satisfies PreviewControlContract;

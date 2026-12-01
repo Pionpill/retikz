@@ -48,27 +48,27 @@ const assertKeysAndNulls = <T extends { key: string }>(
   valueOf: (target: T) => ReadonlyArray<number> | null,
 ): void => {
   if (!Array.isArray(after) || after.length !== before.length) {
-    throw new RetikzPlotError(`lowerPlots: ${stage} initializer must preserve placement target count`);
+    throw new RetikzPlotError(`plot: ${stage} initializer must preserve placement target count`);
   }
 
   for (let index = 0; index < before.length; index += 1) {
     const previous = before[index];
     if (!Object.hasOwn(after, index)) {
-      throw new RetikzPlotError(`lowerPlots: ${stage} initializer must preserve placement target order and keys`);
+      throw new RetikzPlotError(`plot: ${stage} initializer must preserve placement target order and keys`);
     }
 
     const next = after[index];
     if (typeof next !== 'object' || next === null || next.key !== previous.key) {
-      throw new RetikzPlotError(`lowerPlots: ${stage} initializer must preserve placement target order and keys`);
+      throw new RetikzPlotError(`plot: ${stage} initializer must preserve placement target order and keys`);
     }
 
     const value = valueOf(next);
     if ((previous.value === null) !== (value === null)) {
-      throw new RetikzPlotError(`lowerPlots: ${stage} initializer must preserve null placement targets`);
+      throw new RetikzPlotError(`plot: ${stage} initializer must preserve null placement targets`);
     }
 
     if (value !== null && (value.length !== previous.value?.length || value.some(item => !Number.isFinite(item)))) {
-      throw new RetikzPlotError(`lowerPlots: ${stage} initializer must return finite values with stable dimensions`);
+      throw new RetikzPlotError(`plot: ${stage} initializer must return finite values with stable dimensions`);
     }
   }
 };
@@ -87,14 +87,12 @@ export const resolveMarkPlacement = (
 
   const capability = resolution.definition.placement;
   if (capability === undefined) {
-    throw new RetikzPlotError(
-      `lowerPlots: mark type "${resolution.operation.type}" does not support position adjustments`,
-    );
+    throw new RetikzPlotError(`plot: mark type "${resolution.operation.type}" does not support position adjustments`);
   }
 
   if (frame.mapRoles === undefined || frame.projectMappedRoles === undefined || frame.roleScales === undefined) {
     throw new RetikzPlotError(
-      `lowerPlots: coordinate type "${frame.type}" does not expose mapped-role projection for position adjustments`,
+      `plot: coordinate type "${frame.type}" does not expose mapped-role projection for position adjustments`,
     );
   }
 
@@ -102,12 +100,12 @@ export const resolveMarkPlacement = (
   const keys = new Set<string>();
   let mappedTargets: Array<MappedMarkPlacementTarget> = rawTargets.map(target => {
     if (keys.has(target.key)) {
-      throw new RetikzPlotError(`lowerPlots: mark placement target key "${target.key}" is duplicated`);
+      throw new RetikzPlotError(`plot: mark placement target key "${target.key}" is duplicated`);
     }
 
     keys.add(target.key);
     if (target.roleValues.length !== frame.roles.length) {
-      throw new RetikzPlotError('lowerPlots: mark placement target role count must match coordinate frame roles');
+      throw new RetikzPlotError('plot: mark placement target role count must match coordinate frame roles');
     }
 
     return { ...target, mappedRoles: mapMarkRoles(resolution.operation, target.roleValues, frame) };
@@ -130,7 +128,7 @@ export const resolveMarkPlacement = (
       });
     } catch (cause) {
       if (cause instanceof RetikzPlotError) throw cause;
-      throw new RetikzPlotError(`lowerPlots: role-space position adjustment "${operation.kind}" failed`, { cause });
+      throw new RetikzPlotError(`plot: role-space position adjustment "${operation.kind}" failed`, { cause });
     }
 
     assertKeysAndNulls(
@@ -163,7 +161,7 @@ export const resolveMarkPlacement = (
       });
     } catch (cause) {
       if (cause instanceof RetikzPlotError) throw cause;
-      throw new RetikzPlotError(`lowerPlots: screen-space position adjustment "${operation.kind}" failed`, { cause });
+      throw new RetikzPlotError(`plot: screen-space position adjustment "${operation.kind}" failed`, { cause });
     }
 
     assertKeysAndNulls(

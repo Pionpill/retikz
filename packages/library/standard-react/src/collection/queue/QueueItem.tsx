@@ -1,6 +1,7 @@
 import type { IRCell } from '@retikz/standard/collection';
 import type { FC } from 'react';
 
+import { StandardDisplayName } from '../../display-name';
 import type { CellMarkerProps } from '../cell';
 import { invalidCellAuthoring } from '../cell';
 
@@ -12,4 +13,4 @@ export type QueueItemProps = CellMarkerProps<IRCell['layout']>;
 
 /** Queue 的直属单元格声明，不单独生成图元 */
 export const QueueItem: FC<QueueItemProps> = () => invalidCellAuthoring('QueueItem must be a direct child of Queue.');
-QueueItem.displayName = 'QueueItem';
+QueueItem.displayName = StandardDisplayName.QueueItem;

@@ -3,7 +3,7 @@ import { OrdinalScaleSchema, PlotFacetOptionsSchema } from '@retikz/plot';
 import { strictObject, union } from 'zod';
 
 import { ChartPartitionEncodingSchema, ChartPositionScaleBindingSchema } from '../../_chart/schemas';
-import { createChartDirectMappingSchema, createChartScaleBindingSchema } from '../../_chart/schemas/encoding';
+import { createChartDirectMappingSchema, createChartScaleBindingSchema } from '../../_chart/schemas';
 
 /** 坡度图数值字段；不对配对行进行隐式聚合 */
 export const SlopeValueEncodingSchema = union([

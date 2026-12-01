@@ -5,6 +5,8 @@ description: Configure start and end arrows, appearance, and endpoint overlap
 
 Use `arrow.start` / `arrow.end` for endpoint arrows and `marks` for content along a path. Both can coexist. Start with [Basic usage](/kernel/components/path/usage) if you are new to paths.
 
+Solid and hollow definitions select default paints; explicit fills and strokes take precedence. Overall marker opacity multiplies host opacity once. Markers also support separate fill and stroke opacity, fill rule, shadow, and blend mode.
+
 ## Endpoint arrows
 
 React, Vanilla, and JSON IR share the same object structure. Declare only the endpoints you need. An empty endpoint object creates the default `stealth` arrow; an omitted endpoint creates nothing.
@@ -43,7 +45,7 @@ Core provides `normal`, `open`, `stealth`, `openStealth`, `circle`, and `openCir
 
 <ComponentPreview files="arrow-appearance" size="sm" />
 
-Length and width default to 8. Final dimensions also multiply the arrow's `scale` and the host stroke width. Master color, explicit fill, and stroke follow arrow style rules. Host opacity multiplies arrow opacity, preserving an explicit `0`. Outline `lineWidth` uses arrow-local coordinates.
+Length and width default to 8. Final dimensions also multiply the arrow's `scale` and the host stroke width. Master color, explicit fill, and stroke follow arrow style rules. Host opacity multiplies arrow opacity, preserving an explicit `0`. Outline `strokeWidth` uses arrow-local coordinates.
 
 `defaults.path.arrow` supplies shared appearance and `start` / `end` defaults. Shared appearance applies to endpoint arrows and arrow-shaped marks; endpoint branches apply only to the corresponding endpoint arrows. Defaults never create arrows or marks.
 

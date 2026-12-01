@@ -5,21 +5,18 @@ import { RetikzPlotVanillaError } from '../../error';
 import { normalizePlotBindings } from './bindings';
 import { assertChartExtensionCollection, normalizeChartExtension } from './chart-extension';
 import type {
-  NormalizationState,
+  PlotDeclarationNormalizationState,
   PlotAuthoringContext,
   PlotAuthoringRuntime,
   PlotDeclarationCollection,
   PlotMemberFragment,
 } from './contracts';
-import type { InputPlot } from './input';
+import type { InputPlot, InputPlotMark } from './input';
 import { applyDeclaration } from './member-normalizer';
 import { normalizePlotRoot } from './plot-root';
 
-/** normalization 内部累加器的本地简写 */
-type Collected = NormalizationState;
-
 /** 将 Plot Vanilla 输入归一为唯一的 Plot Source IR */
-export const normalizePlot = (input: InputPlot): IRPlot => {
+export const normalizePlot = <TMark extends InputPlotMark>(input: InputPlot<TMark>): IRPlot => {
   const { marks, guides = [], facets = [], scaffolds = [], coordinate, composition, ...base } = input;
   const normalized = normalizePlotBindings({
     marks,
@@ -31,6 +28,11 @@ export const normalizePlot = (input: InputPlot): IRPlot => {
     scaffolds,
   });
 
+  if (normalized.coordinate === undefined && normalized.composition === undefined) {
+    throw new RetikzPlotVanillaError(
+      'Plot requires a coordinate, a composition, or an authoring shorthand that defines one',
+    );
+  }
   return {
     namespace: PLOT_NAMESPACE,
     type: PlotComposite.Plot,
@@ -48,7 +50,7 @@ export const normalizePlotDeclarations = (
   collection: PlotDeclarationCollection,
   context: PlotAuthoringContext,
 ): { fragment: PlotMemberFragment; runtime: PlotAuthoringRuntime } => {
-  const collected: Collected = {
+  const collected: PlotDeclarationNormalizationState = {
     marks: [],
     guides: [],
     facets: [],

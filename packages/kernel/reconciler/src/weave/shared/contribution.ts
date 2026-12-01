@@ -1,14 +1,15 @@
-﻿import type {
+import type {
   CompiledReferenceGeometry,
   LayoutBoundsContribution,
   LayoutAlignmentGuide,
   CompileWarning,
   ScenePrimitive,
   SceneResources,
+  CompositeArtifact,
 } from '@retikz/core';
 import { visitSceneContent } from '@retikz/core';
 
-import type { CompileProvenanceSnapshot, CompositeArtifact, NamespaceFrameChange } from '../../compile';
+import type { CompileProvenanceSnapshot, NamespaceFrameChange } from '../../compile';
 
 /** 作者实例已经完成的输出贡献，不包含 probe token、回调或可写工作区 */
 export type WeaveContribution = Readonly<{

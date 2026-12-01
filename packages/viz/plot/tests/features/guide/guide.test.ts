@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { CoordinateFrame, PositionScale } from '../../../src/contract';
 import type { GuideContext } from '../../../src/contract';
 import { createCoordinateFrame } from '../../../src/contract';
-import { lowerPlots } from '../../../src/pipeline/expand';
+import { createPlotCompositeDefinitions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import { lowerCustomAxis, lowerGuide } from '../../../src/pipeline/guide';
 import type { IRPlot } from '../../../src/schemas';
@@ -1328,7 +1328,7 @@ describe('lowerGuide（契约）', () => {
   });
 });
 
-// 端到端（经 lowerPlots）
+// 端到端（经 createPlotCompositeDefinitions）
 const SALES = [
   { month: 0, revenue: 10 },
   { month: 1, revenue: 14 },
@@ -1359,7 +1359,7 @@ const expandOf = (spec: IRPlot): IRScope => {
   ).child as IRScope;
 };
 
-describe('lowerPlots 指导编排（契约）', () => {
+describe('createPlotCompositeDefinitions 指导编排（契约）', () => {
   it('zorder 网格标记轴', () => {
     const outer = expandOf(
       guidedSpec([
@@ -1386,7 +1386,7 @@ describe('lowerPlots 指导编排（契约）', () => {
     ]);
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [spec] },
-      { composites: lowerPlots({ sales: SALES }, { layout: { width: 480, height: 300 } }) },
+      { composites: createPlotCompositeDefinitions({ sales: SALES }, { layout: { width: 480, height: 300 } }) },
     ).scene;
 
     expect(scene.primitives.length).toBeGreaterThan(0);

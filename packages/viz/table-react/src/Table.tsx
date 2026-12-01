@@ -1,14 +1,16 @@
 import type { AnyCompositeDefinition } from '@retikz/core';
-import type { DataTransformResult, ExternalRow, IRDataExecution } from '@retikz/data';
+import type { ExternalRow, IRDataExecution } from '@retikz/data';
 import type { RequireExactlyOne } from '@retikz/foundation';
 import type { LayoutProps } from '@retikz/react';
 import type { CompileOptions } from '@retikz/reconciler';
+import type { PreparedTableData } from '@retikz/table';
 import type { IRTable, TablesLoweringOptions, TableLayoutManifest } from '@retikz/table';
-import type { InputTable, InputTableData } from '@retikz/table-vanilla';
+import type { InputTableEmbed, InputTableData } from '@retikz/table-vanilla';
 import { tableInputEmbedAdapter } from '@retikz/table-vanilla';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import type { CSSProperties, FC } from 'react';
 
+import { TableDisplayName } from './display-name';
 import { createReactTableInput, ReactTableRuntimeKind, resolveReactTableRuntime } from './table-runtime';
 import { TableRuntimeView } from './table-view';
 
@@ -59,9 +61,9 @@ export type TableDatasetProps = InputTableData;
  */
 export type DetailTableDatasetProps = RequireExactlyOne<{
   /** 明细表直接消费的行数据，与 preparedData 互斥 */
-  data: Array<ExternalRow>;
-  /** 明细表已完成的数据计算，与 data 互斥 */
-  preparedData: DataTransformResult;
+  rows: Array<ExternalRow>;
+  /** 明细表已完成的数据计算，与 rows 互斥 */
+  preparedData: PreparedTableData;
 }>;
 
 /**
@@ -83,9 +85,9 @@ export type InputEmbeddableTableComponent<TProps> = FC<TProps> & {
   /** 标识可由 Core React 收集的 Tier 2 表格组件 */
   isTier2Embeddable: true;
   /** 将 Table 输入接入 Core 的领域 adapter */
-  inputEmbedAdapter: InputEmbedAdapter<InputTable>;
+  inputEmbedAdapter: InputEmbedAdapter<InputTableEmbed>;
   /** 将作者属性转换为 Vanilla Table 输入 */
-  createInputEmbedProps: (props: Readonly<Record<string, unknown>>) => InputTable;
+  createInputEmbedProps: (props: Readonly<Record<string, unknown>>) => InputTableEmbed;
 };
 
 const TableComponent: FC<TableProps> = props => (
@@ -94,7 +96,7 @@ const TableComponent: FC<TableProps> = props => (
 
 /** 渲染任意合法 Table spec 的通用 React 入口 */
 export const Table = TableComponent as InputEmbeddableTableComponent<TableProps>;
-Table.displayName = 'Table';
+Table.displayName = TableDisplayName.Table;
 Table.isTier2Embeddable = true;
 Table.inputEmbedAdapter = tableInputEmbedAdapter;
 Table.createInputEmbedProps = props => createReactTableInput(ReactTableRuntimeKind.Table, props as TableProps);

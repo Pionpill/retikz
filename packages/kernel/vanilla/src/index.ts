@@ -81,6 +81,7 @@ export type {
   RenderOptions as RenderToStringOptions,
 } from './runtime';
 export {
+  bindInputCompileOptions,
   BuiltinLayerName,
   compileLayers,
   compileToScene,

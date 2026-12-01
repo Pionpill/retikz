@@ -21,10 +21,10 @@ import type {
   ScenePrimitive,
   SceneResources,
   Transform,
+  CompositeArtifact,
 } from '@retikz/core';
 
 import type { CompileProvenanceSnapshot } from '../../provenance';
-import type { CompositeArtifact } from '../../shared';
 import type { NamespaceFrameChange } from './namespace';
 
 /** layout-aware child probe 保存的全部可提交贡献 */
@@ -45,7 +45,7 @@ export type CompositeReplayTransaction = {
   declaration?: {
     child: IRChild;
     proposal: LayoutProposal;
-    themes: ReadonlyArray<NonNullable<IRScopeProps['theme']>>;
+    scopes: ReadonlyArray<Pick<IRScopeProps, 'theme' | 'defaults'>>;
     inputs?: CompositeInputScope;
     index: number;
   };

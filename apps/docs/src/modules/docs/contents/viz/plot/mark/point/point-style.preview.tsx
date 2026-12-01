@@ -95,7 +95,7 @@ export const PointStylePreview: FC<PointStylePreviewValues> = values => {
   return (
     <Layout viewBox={{ x: -40, y: -40, width: 480, height: 360 }}>
       <Plot
-        data={stylePoints}
+        rows={stylePoints}
         width={400}
         height={280}
         coordinate={values.coordinate === 'polar2D' ? 'polar2D' : undefined}

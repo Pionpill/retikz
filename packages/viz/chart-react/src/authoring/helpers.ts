@@ -5,7 +5,7 @@ type PlotAuthoringRuntime = Readonly<{
 }>;
 
 /** 合并 ambient Plot theme 与 concrete Chart 的 lowering options */
-export const lowerOptionsWithAmbientThemeOf = (
+export const mergeAmbientPlotThemeDefinitions = (
   lowerOptions: PlotsLoweringOptions | undefined,
   ambientThemeDefinitions: PlotDefinitions['plotThemeDefinitions'],
 ): PlotsLoweringOptions | undefined => {
@@ -24,7 +24,7 @@ export const lowerOptionsWithAmbientThemeOf = (
 };
 
 /** 将 Plot declaration runtime sidecar 合并进 lowering options，显式配置优先 */
-export const lowerOptionsWithPlotRuntimeOf = (
+export const mergePlotRuntimeLowerOptions = (
   lowerOptions: PlotsLoweringOptions | undefined,
   runtime: PlotAuthoringRuntime,
 ): PlotsLoweringOptions | undefined => {

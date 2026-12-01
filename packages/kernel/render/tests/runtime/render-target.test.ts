@@ -2,8 +2,7 @@ import type { IRScene, Scene } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 import { isRetikzError } from '@retikz/foundation';
 import { SceneReconciler } from '@retikz/reconciler';
-import type { ReconcilerPreparedCommit } from '@retikz/reconciler';
-import type { SceneCommit } from '@retikz/reconciler';
+import type { ReconcilerPreparedCommit, SceneCommit } from '@retikz/reconciler';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { RendererReceipt, InputRenderRuntimeConfig, RendererFactory, RendererRead } from '../../src/runtime';

@@ -1,19 +1,10 @@
-import { isPropertyPathEqual } from '@retikz/foundation';
-import type { CompositeArtifact } from '@retikz/reconciler';
-import type { IRTable, TableCompileArtifact } from '@retikz/table';
-import { prepareTableData, TABLE_NAMESPACE, TableComposite } from '@retikz/table';
+import type { IRTable } from '@retikz/table';
+import { prepareTableData, isRootTableArtifact } from '@retikz/table';
 import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
 
 import { RetikzTableVanillaError } from '../error';
 import { embedTable } from '../spec';
 import type { AsyncTableRenderer, TableRenderArtifactResult, TableRenderAsyncCommonOptions } from './types';
-
-/** 只选择本次根Table的实际编译产物 */
-const isRootTableArtifact = (artifact: CompositeArtifact): artifact is TableCompileArtifact =>
-  artifact.namespace === TABLE_NAMESPACE &&
-  artifact.type === TableComposite.Table &&
-  isPropertyPathEqual(artifact.occurrence.sourcePath, ['children', 0]) &&
-  artifact.occurrence.expansionPath.length === 0;
 
 /** 等待 Table 的数据计算，再同步编译与渲染 */
 const renderTableAsyncImpl = async <TSource = never>(
@@ -26,7 +17,7 @@ const renderTableAsyncImpl = async <TSource = never>(
       dataBindings:
         options.dataBindings ??
         Object.fromEntries(
-          Object.entries(options.data ?? {}).map(([name, rows]) => [name, { kind: 'rows' as const, rows }]),
+          Object.entries(options.datasets ?? {}).map(([name, rows]) => [name, { kind: 'rows' as const, rows }]),
         ),
       dataTransformExecutor: options.dataTransformExecutor,
       signal: options.signal,

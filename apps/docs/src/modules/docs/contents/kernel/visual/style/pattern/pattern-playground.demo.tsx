@@ -14,7 +14,7 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
     shape: values.shape,
     lineCap: values.lineCap,
     lineCycle: values.lineCycle,
-    lineWidth: values.lineWidth,
+    strokeWidth: values.strokeWidth,
     size: values.size,
     gridHorizontalStyle: values.gridHorizontalStyle,
     gridVerticalStyle: values.gridVerticalStyle,

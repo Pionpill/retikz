@@ -50,7 +50,7 @@ Plot 是数据可视化领域的唯一 owner。它定义 Plot Source IR schema �
 
 Plot 只通过 Core 的公开能力输出 Core IR，不复制 Core compile、Scene 或 renderer 语义。它不维护框架 authoring Input、DOM mount、React props / JSX 或独立 session。
 
-宿主可以读取已交付的领域排版结果，不为调试展示扩充主编译契约或推测世界坐标。见 [ADR-090](../../packages/kernel/_notes/decisions/_v0.5/090-remove-inspect.md)。
+宿主可以读取已交付的领域排版结果，不为调试展示扩充主编译契约或推测世界坐标。见 [ADR-090](../../packages/kernel/_notes/decisions/v0.5/090-remove-inspect.md)。
 
 ## 3. API 基础包
 

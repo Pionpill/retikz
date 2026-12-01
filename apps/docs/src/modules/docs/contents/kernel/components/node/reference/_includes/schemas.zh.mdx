@@ -10,6 +10,7 @@ Node.position 可省略，Core 解析时使用局部原点 [0, 0]；直接 schem
   name="NodeSchema"
   description="带位置、可选文字和视觉形状的节点"
   descriptions={{
+    key: '同级声明身份，省略时按位置匹配',
     type: '判别字段，固定为 node',
     id: '可选引用标识，路径或其它节点通过它引用本节点',
     aliasIds: '同一节点的额外引用 id；要求主 id，别名非空白、互不重复且不同于主 id，不生成额外图元',
@@ -38,6 +39,7 @@ Node.position 可省略，Core 解析时使用局部原点 [0, 0]；直接 schem
   description="节点视觉覆盖；每个字段独立覆盖继承值"
   descriptions={{
     color: '图元主色，未单独覆盖的描边、填充和标签可由它派生',
+    fillRule: '路径型节点形状的填充规则；不改变矩形或椭圆',
     fill: '填充：精确颜色、主色权重或 Paint',
     stroke: '描边：精确颜色、主色权重或 Paint',
     opacity: '整体透明度或独立的 overall、fill、stroke 因子',
@@ -101,6 +103,7 @@ Node.position 可省略，Core 解析时使用局部原点 [0, 0]；直接 schem
   description="不绘制可见内容的命名位置，可作为路径端点或相对定位参照"
   descriptions={{
     type: '',
+    key: '同级声明身份，省略时按位置匹配',
     id: '该坐标的唯一引用名',
     position: '',
   }}

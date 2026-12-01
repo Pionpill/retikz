@@ -1,6 +1,5 @@
-import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
+import type { CompositeDefinition, CoreDependencyProvider, CompositeArtifactOf } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
-import type { CompositeArtifactOf } from '@retikz/reconciler';
 
 import { LAYOUT_NAMESPACE } from '../../shared';
 import { compileOverlayLayout } from './pipeline';

@@ -5,6 +5,8 @@ description: Browse @retikz/react JSX authoring APIs and rendering integration
 
 `@retikz/react` compiles React JSX authoring input and integrates it with Kernel rendering.
 
+Mounted React Layouts retain an incremental session by default. Locatable inserts, edits, removals, and reorders from one declaration update form a single input batch. Changing only render configuration does not recompile. Changes to root options or definitions and composite insertions or removals that the batch cannot express use full replacement. Explicit full mode always replaces.
+
 ## Responsibilities
 
 | Document | Responsibility                                      | Reach for it when                |

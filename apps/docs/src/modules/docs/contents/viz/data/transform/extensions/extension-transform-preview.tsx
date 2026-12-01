@@ -65,7 +65,7 @@ export const scaleFieldOperationOf = (values: ExtensionTransformValues) =>
 /** 在固定 x 域中对照原值与受控 transform 输出 */
 export const renderExtensionTransformPreview = (values: ExtensionTransformValues) => (
   <Plot
-    data={customTransformRows}
+    rows={customTransformRows}
     model={model}
     width={420}
     height={260}

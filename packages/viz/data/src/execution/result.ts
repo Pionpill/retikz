@@ -7,12 +7,12 @@ import type { InputDataTransformStage } from './contract';
 
 /** 检查完整模型和已证明字段类型，不重复应用源 parser */
 export const assertDataTransformModel = (expected: DataTransformModel, actual: DataTransformModel): void => {
-  const names = new Set(actual.map(field => field.name));
-  if (names.size !== actual.length || actual.length !== expected.length)
+  const fieldsByName = new Map(actual.map(field => [field.name, field]));
+  if (fieldsByName.size !== actual.length || actual.length !== expected.length)
     throw new RetikzDataError('data: result field model does not match the expected output');
 
   for (const field of expected) {
-    const found = actual.find(candidate => candidate.name === field.name);
+    const found = fieldsByName.get(field.name);
     if (
       found === undefined ||
       (field.type !== undefined && found.type !== field.type) ||

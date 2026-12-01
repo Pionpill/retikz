@@ -16,7 +16,7 @@ export type LineRadarPreviewValues = {
 export const LineRadarPreview = (values: LineRadarPreviewValues) => (
   <Layout>
     <Plot
-      data={team}
+      rows={team}
       width={280}
       height={280}
       coordinate={{ type: 'polar2D', interpolation: values.leftCoordinateInterpolation }}
@@ -30,7 +30,7 @@ export const LineRadarPreview = (values: LineRadarPreviewValues) => (
       <PlotAxis dimension="y" grid />
     </Plot>
     <Plot
-      data={team}
+      rows={team}
       width={280}
       height={280}
       coordinate={{ type: 'polar2D', interpolation: values.rightCoordinateInterpolation }}

@@ -135,8 +135,8 @@ describe('<Layout> 的 Vanilla Input processing', () => {
   });
 
   it('Layout 将 JSX source 更新推入同一 Vanilla controller', async () => {
-    const mount = vi.spyOn(vanilla.SceneRuntime, 'fromInput');
-    const replace = vi.spyOn(vanilla.SceneRuntime.prototype, 'replace');
+    const mount = vi.spyOn(vanilla.SceneRuntime.prototype, 'subscribe');
+    const update = vi.spyOn(vanilla.SceneRuntime.prototype, 'update');
     const container = document.createElement('div');
     const root = createRoot(container);
 
@@ -147,7 +147,7 @@ describe('<Layout> 的 Vanilla Input processing', () => {
         </Layout>,
       ),
     );
-    const initialSessions = mount.mock.results.map(result => result.value);
+    const initialSessions = [...mount.mock.contexts];
     await act(() =>
       root.render(
         <Layout>
@@ -157,8 +157,8 @@ describe('<Layout> 的 Vanilla Input processing', () => {
     );
 
     expect(mount).toHaveBeenCalledTimes(initialSessions.length);
-    expect(replace).toHaveBeenCalledOnce();
-    expect(initialSessions).toContain(replace.mock.contexts[0]);
+    expect(update).toHaveBeenCalledOnce();
+    expect(initialSessions).toContain(update.mock.contexts[0]);
     expect(container.querySelector('[data-retikz-id="second"]')).not.toBeNull();
 
     await act(() => root.unmount());
@@ -172,12 +172,7 @@ describe('<Layout> 的 Vanilla Input processing', () => {
       message: 'test diagnostic',
     });
     const diagnostics = vi.fn(() => Object.freeze([diagnostic]));
-    const fromInput = vanilla.SceneRuntime.fromInput;
-    vi.spyOn(vanilla.SceneRuntime, 'fromInput').mockImplementation((...args) => {
-      const controller = fromInput(...args);
-      vi.spyOn(controller, 'diagnostics').mockImplementation(diagnostics);
-      return controller;
-    });
+    vi.spyOn(vanilla.SceneRuntime.prototype, 'diagnostics').mockImplementation(diagnostics);
     const onDiagnostic = vi.fn();
     const container = document.createElement('div');
     const root = createRoot(container);
@@ -191,14 +186,8 @@ describe('<Layout> 的 Vanilla Input processing', () => {
   });
 
   it('Strict Effects 重放后在最终卸载时释放 Vanilla controller', async () => {
-    const createController = vanilla.SceneRuntime.fromInput;
-    const disposers: Array<ReturnType<typeof vi.fn>> = [];
-    vi.spyOn(vanilla.SceneRuntime, 'fromInput').mockImplementation((source, options) => {
-      const controller = createController(source, options);
-      disposers.push(vi.spyOn(controller, 'dispose'));
-
-      return controller;
-    });
+    const subscribe = vi.spyOn(vanilla.SceneRuntime.prototype, 'subscribe');
+    const dispose = vi.spyOn(vanilla.SceneRuntime.prototype, 'dispose');
     const container = document.createElement('div');
     const root = createRoot(container);
 
@@ -213,11 +202,12 @@ describe('<Layout> 的 Vanilla Input processing', () => {
     );
 
     // 首帧编译和 Strict Effects 丢弃的会话已释放
-    expect(disposers.filter(dispose => dispose.mock.calls.length === 0)).toHaveLength(1);
+    expect(subscribe.mock.contexts.filter(session => !dispose.mock.contexts.includes(session))).toHaveLength(1);
 
     await act(() => root.unmount());
 
-    for (const dispose of disposers) expect(dispose).toHaveBeenCalledTimes(1);
+    for (const session of subscribe.mock.contexts)
+      expect(dispose.mock.contexts.filter(disposed => disposed === session)).toHaveLength(1);
   });
 
   it('source update 失败时保留最后成功宿主帧', async () => {
@@ -249,6 +239,16 @@ describe('<Layout> 的 Vanilla Input processing', () => {
 
     expect(container.querySelectorAll('[data-retikz-id="stable-node"]')).toHaveLength(1);
     expect(container.innerHTML).toBe(successfulFrame);
+
+    await act(() =>
+      root.render(
+        <Layout>
+          <Node id="stable-node" position={[0, 0]} />
+          <Node id="recovered" position={[20, 0]} />
+        </Layout>,
+      ),
+    );
+    expect(container.querySelector('[data-retikz-id="recovered"]')).not.toBeNull();
 
     await act(() => root.unmount());
   });

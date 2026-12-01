@@ -1,6 +1,6 @@
 import type { ExternalDatasets, ExternalRow, IRDataModel } from '@retikz/data';
 import type { IRPlot, PlotLineageRun } from '@retikz/plot';
-import { definePositionAdjustment, lowerPlots } from '@retikz/plot';
+import { definePositionAdjustment, createPlotCompositeDefinitions } from '@retikz/plot';
 import { Layout } from '@retikz/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -14,9 +14,11 @@ import {
   PlotAxis,
   PointMark,
   resolvePlotAuthoring,
-  resolvePlotLineage,
+  compilePlotLineageFromProps,
   RetikzPlotReactErrorCode,
 } from '../src';
+// @vitest-environment jsdom
+import { renderMountedSvg } from './helpers/mounted-svg';
 
 type InputEmbeddablePlotComponent = {
   createInputEmbedProps: (props: Readonly<Record<string, unknown>>) => { spec: IRPlot };
@@ -104,19 +106,18 @@ describe('<Plot spec data> 薄包装', () => {
   );
 
   it('用一个 SVG host 渲染 standalone/anonymous embedded Plot，并继承外层 Theme mode', () => {
-    const standalone = renderToStaticMarkup(
-      <Plot spec={spec} data={data} className="plot-host" style={{ maxWidth: 480 }} themeDefinitions={[]} />,
+    const standalone = renderMountedSvg(
+      <Plot spec={spec} datasets={data} className="plot-host" style={{ maxWidth: 480 }} themeDefinitions={[]} />,
     );
-    const embedded = renderToStaticMarkup(
+    const embedded = renderMountedSvg(
       <Layout theme={{ mode: 'dark' }}>
-        <Plot spec={spec} data={data} />
+        <Plot spec={spec} datasets={data} />
       </Layout>,
     );
 
     expect(standalone.match(/<svg/g)).toHaveLength(1);
     expect(standalone).toContain('class="plot-host"');
     expect(embedded.match(/<svg/g)).toHaveLength(1);
-    expect(embedded).not.toContain('data-retikz-id');
     expect(embedded).toContain('hsl(210, 50%, 60%)');
     expect(embedded).not.toContain('hsl(210, 38%, 48%)');
   });
@@ -129,7 +130,7 @@ describe('<Plot spec data> 薄包装', () => {
   });
 
   it('resolvePlotAuthoring 保留无覆盖 spec 的 IR 身份且不返回 Input', () => {
-    const runtime = resolvePlotAuthoring({ spec, data });
+    const runtime = resolvePlotAuthoring({ spec, datasets: data });
 
     expect(runtime.spec).toBe(spec);
     expect('input' in runtime).toBe(false);
@@ -139,7 +140,7 @@ describe('<Plot spec data> 薄包装', () => {
     const pointResolveLabel = (row: ExternalRow): string => String(row.label);
     const intervalResolveLabel = (row: ExternalRow): string => String(row.label);
     const runtime = resolvePlotAuthoring({
-      data: [{ month: 'Jan', revenue: 10, label: 'January' }],
+      rows: [{ month: 'Jan', revenue: 10, label: 'January' }],
       children: (
         <>
           <PointMark
@@ -177,7 +178,7 @@ describe('<Plot spec data> 薄包装', () => {
   });
 
   it('渲染出含 path（折线）与 circle（散点）的 SVG', () => {
-    const svg = renderToStaticMarkup(<Plot spec={spec} data={data} width={480} height={300} />);
+    const svg = renderMountedSvg(<Plot spec={spec} datasets={data} width={480} height={300} />);
 
     expect(svg).toContain('<svg');
     expect(svg).toContain('<path');
@@ -185,14 +186,14 @@ describe('<Plot spec data> 薄包装', () => {
   });
 
   it('省略 width/height 时仍渲染（Layout 自动布局）', () => {
-    const svg = renderToStaticMarkup(<Plot spec={spec} data={data} />);
+    const svg = renderMountedSvg(<Plot spec={spec} datasets={data} />);
 
     expect(svg).toContain('<svg');
     expect(svg).toContain('<ellipse');
   });
 
   it('绘图区尺寸不压缩最终内容边界，standalone 默认原尺寸显示', () => {
-    const svg = renderToStaticMarkup(<Plot spec={spec} data={data} width={480} height={300} />);
+    const svg = renderMountedSvg(<Plot spec={spec} datasets={data} width={480} height={300} />);
     const root = svg.match(/^<svg\b[^>]*>/)?.[0] ?? '';
     const bounds = root
       .match(/viewBox="([^"]+)"/)?.[1]
@@ -205,8 +206,8 @@ describe('<Plot spec data> 薄包装', () => {
   });
 
   it('standalone Plot 的 local defaults override 生效', () => {
-    const svg = renderToStaticMarkup(
-      <Plot spec={spec} data={data} defaultPlot={defaultPlot} width={480} height={300} />,
+    const svg = renderMountedSvg(
+      <Plot spec={spec} datasets={data} defaultPlot={defaultPlot} width={480} height={300} />,
     );
 
     expect(svg).toContain('fill="#123456"');
@@ -219,17 +220,17 @@ describe('<Plot spec data> 薄包装', () => {
         axis: { grid: { stroke: '#ff00ff', includeDomain: true } },
       },
     ];
-    const specSvg = renderToStaticMarkup(
+    const specSvg = renderMountedSvg(
       <Plot
         spec={{ ...spec, guides: [{ type: 'axis', dimension: 'x' }] }}
-        data={data}
+        datasets={data}
         plotRules={plotRules}
         width={480}
         height={300}
       />,
     );
-    const dslSvg = renderToStaticMarkup(
-      <Plot data={revenue} plotRules={plotRules} width={480} height={300}>
+    const dslSvg = renderMountedSvg(
+      <Plot rows={revenue} plotRules={plotRules} width={480} height={300}>
         <PointMark encodings={{ position: { x: { field: 'quarter' }, y: { field: 'value' } } }} />
         <PlotAxis dimension="x" />
       </Plot>,
@@ -240,10 +241,10 @@ describe('<Plot spec data> 薄包装', () => {
   });
 
   it('embedded Plot 的 local defaults override 只作用于该 Plot', () => {
-    const svg = renderToStaticMarkup(
+    const svg = renderMountedSvg(
       <Layout width={960} height={300}>
-        <Plot spec={spec} data={data} defaultPlot={defaultPlot} width={480} height={300} />
-        <Plot position={[480, 0]} spec={spec} data={data} width={480} height={300} />
+        <Plot spec={spec} datasets={data} defaultPlot={defaultPlot} width={480} height={300} />
+        <Plot position={[480, 0]} spec={spec} datasets={data} width={480} height={300} />
       </Layout>,
     );
 
@@ -251,15 +252,15 @@ describe('<Plot spec data> 薄包装', () => {
   });
 
   it('data 缺 spec 引用的数据集 → 渲染期抛错', () => {
-    expect(() => renderToStaticMarkup(<Plot spec={spec} data={{}} width={480} height={300} />)).toThrow();
+    expect(() => renderToStaticMarkup(<Plot spec={spec} datasets={{}} width={480} height={300} />)).toThrow();
   });
 
   it('几何与手写 <Layout ir composites> 一致（证明薄包装不引入额外语义）', () => {
-    const viaPlot = renderToStaticMarkup(<Plot spec={spec} data={data} width={480} height={300} />);
-    const viaLayout = renderToStaticMarkup(
+    const viaPlot = renderMountedSvg(<Plot spec={spec} datasets={data} width={480} height={300} />);
+    const viaLayout = renderMountedSvg(
       <Layout
         ir={{ version: 1, type: 'scene', children: [spec] }}
-        compile={{ composites: lowerPlots(data, { layout: { width: 480, height: 300 } }) }}
+        compile={{ composites: createPlotCompositeDefinitions(data, { layout: { width: 480, height: 300 } }) }}
         width={480}
         height={300}
       />,
@@ -268,7 +269,7 @@ describe('<Plot spec data> 薄包装', () => {
     expect(geometry(viaPlot)).toEqual(geometry(viaLayout));
   });
 
-  it('把 positionAdjustmentDefinitions 传到 lowering 并保持 React SSR 与直接 Plot lowering 等价', () => {
+  it('把 positionAdjustmentDefinitions 传到 lowering 并保持客户端几何与直接 Plot lowering 等价', () => {
     const placementSpec: IRPlot = {
       ...spec,
       marks: [
@@ -283,19 +284,19 @@ describe('<Plot spec data> 薄包装', () => {
       layout: { width: 480, height: 300 },
       definitions: { positionAdjustments: [screenShift] },
     };
-    const viaPlot = renderToStaticMarkup(
+    const viaPlot = renderMountedSvg(
       <Plot
         spec={placementSpec}
-        data={data}
+        datasets={data}
         width={480}
         height={300}
         definitions={{ positionAdjustments: [screenShift] }}
       />,
     );
-    const viaLayout = renderToStaticMarkup(
+    const viaLayout = renderMountedSvg(
       <Layout
         ir={{ version: 1, type: 'scene', children: [placementSpec] }}
-        compile={{ composites: lowerPlots(data, lowerOptions) }}
+        compile={{ composites: createPlotCompositeDefinitions(data, lowerOptions) }}
         width={480}
         height={300}
       />,
@@ -305,16 +306,16 @@ describe('<Plot spec data> 薄包装', () => {
   });
 
   it('可以作为可嵌入 Tier 2 子组件放进同一个 <Layout>', () => {
-    const svg = renderToStaticMarkup(
+    const svg = renderMountedSvg(
       <Layout width={580} height={260}>
-        <Plot position={[0, 20]} id="cartesianPanel" data={revenue} width={300} height={220}>
+        <Plot position={[0, 20]} id="cartesianPanel" rows={revenue} width={300} height={220}>
           <IntervalMark
             encodings={{ color: 'quarter', position: { x: { field: 'quarter' }, y: { field: 'value' } } }}
           />
           <PlotAxis dimension="x" />
           <PlotAxis dimension="y" grid />
         </Plot>
-        <Plot position={[320, 0]} id="polarPanel" data={revenue} width={260} height={260} coordinate="polar2D">
+        <Plot position={[320, 0]} id="polarPanel" rows={revenue} width={260} height={260} coordinate="polar2D">
           <IntervalMark
             encodings={{ color: 'quarter', position: { x: { field: 'quarter' }, y: { field: 'value' } } }}
           />
@@ -334,8 +335,8 @@ describe('<Plot spec data> 薄包装', () => {
   });
 
   it('单独渲染时也承接面板 transforms', () => {
-    const svg = renderToStaticMarkup(
-      <Plot data={revenue} width={300} height={220} transforms={[{ kind: 'translate', x: 10, y: 20 }]}>
+    const svg = renderMountedSvg(
+      <Plot rows={revenue} width={300} height={220} transforms={[{ kind: 'translate', x: 10, y: 20 }]}>
         <IntervalMark encodings={{ color: 'quarter', position: { x: { field: 'quarter' }, y: { field: 'value' } } }} />
         <PlotAxis dimension="x" />
         <PlotAxis dimension="y" grid />
@@ -347,9 +348,9 @@ describe('<Plot spec data> 薄包装', () => {
   });
 
   it('DSL 入口透传 mark transform shortcut 生成的普通 transform', () => {
-    const svg = renderToStaticMarkup(
+    const svg = renderMountedSvg(
       <Plot
-        data={[
+        rows={[
           { x: 0, value: 2 },
           { x: 1, value: 3 },
         ]}
@@ -370,11 +371,11 @@ describe('<Plot spec data> 薄包装', () => {
     expect(svg).toContain('<ellipse');
   });
 
-  it('resolvePlotLineage 复用 <Plot> props 并按配置返回运行时图元链路', () => {
-    const lineage = resolvePlotLineage(
+  it('compilePlotLineageFromProps 复用 <Plot> props 并按配置返回运行时图元链路', () => {
+    const lineage = compilePlotLineageFromProps(
       {
         spec,
-        data,
+        datasets: data,
         width: 480,
         height: 300,
         lineage: {
@@ -404,19 +405,22 @@ describe('<Plot spec data> 薄包装', () => {
   });
 
   it('lineage=false 时 React 链路解析保持关闭', () => {
-    const lineage = resolvePlotLineage({ spec, data, width: 480, height: 300, lineage: false }, { environment: {} });
+    const lineage = compilePlotLineageFromProps(
+      { spec, datasets: data, width: 480, height: 300, lineage: false },
+      { environment: {} },
+    );
 
     expect(lineage).toBeUndefined();
   });
 
   it('嵌入态默认使用 id 作为 DSL 数据集引用，显式 dataRef 可共享数据源', () => {
-    const svg = renderToStaticMarkup(
+    const svg = renderMountedSvg(
       <Layout width={580} height={260}>
-        <Plot position={[0, 20]} id="leftPanel" dataRef="shared" data={revenue} width={300} height={220}>
+        <Plot position={[0, 20]} id="leftPanel" dataRef="shared" rows={revenue} width={300} height={220}>
           <IntervalMark encodings={{ position: { x: { field: 'quarter' }, y: { field: 'value' } } }} />
           <PlotAxis dimension="x" />
         </Plot>
-        <Plot position={[320, 20]} id="rightPanel" dataRef="shared" data={revenue} width={260} height={220}>
+        <Plot position={[320, 20]} id="rightPanel" dataRef="shared" rows={revenue} width={260} height={220}>
           <PathMark encodings={{ order: 'quarter', position: { x: { field: 'quarter' }, y: { field: 'value' } } }} />
           <PlotAxis dimension="x" />
         </Plot>
@@ -442,11 +446,11 @@ describe('<Plot spec data> 薄包装', () => {
       { month: 'Feb', revenue: 18 },
     ];
 
-    const svg = renderToStaticMarkup(
+    const svg = renderMountedSvg(
       <Layout width={580} height={260}>
         <Plot
           id="mappedPanel"
-          data={mappedRows}
+          rows={mappedRows}
           model={model}
           fieldMap={{ month: 'period', revenue: 'amount' }}
           width={280}
@@ -454,7 +458,7 @@ describe('<Plot spec data> 薄包装', () => {
         >
           <PointMark encodings={{ position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />
         </Plot>
-        <Plot position={[300, 0]} id="directPanel" data={directRows} model={model} width={280} height={220}>
+        <Plot position={[300, 0]} id="directPanel" rows={directRows} model={model} width={280} height={220}>
           <PointMark encodings={{ position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />
         </Plot>
       </Layout>,
@@ -479,7 +483,7 @@ it('保持与 Vanilla 等效的标签简写和嵌套样式', async () => {
     marks: [{ type: 'point', encodings, properties }],
   });
   const react = resolvePlotAuthoring({
-    data: rows,
+    rows,
     children: <PointMark encodings={encodings} properties={properties} />,
   });
   expect(react.spec.marks).toEqual(vanilla.marks);

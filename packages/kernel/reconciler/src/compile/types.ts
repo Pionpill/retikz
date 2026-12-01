@@ -7,10 +7,11 @@ import type {
   CoreProviderDefinitions,
   ThemeDefinition,
   TexLowerer,
+  CompositeArtifact,
+  CompositeArtifactOf,
 } from '@retikz/core';
 
 import type { CompileSceneProvenance } from './provenance';
-import type { CompositeArtifact, CompositeArtifactOf } from './shared';
 
 /** 宿主环境注入的 compile 能力 */
 export type CompileHostOptions = {

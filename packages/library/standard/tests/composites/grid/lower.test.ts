@@ -29,6 +29,22 @@ const firstStepPosition = (child: LoweredChild): unknown => {
 };
 
 describe('gridDefinition', () => {
+  it.each([true, false])('小数端点保留格点索引与主线样式（includeBoundary=%s）', includeBoundary => {
+    const children = lowerGridChildren(
+      createGrid({
+        bounds: { start: [0, 0], end: [0.3, 1] },
+        line: { spacing: 0.1, includeBoundary, major: { every: 3, style: { strokeWidth: 4 } } },
+      }),
+    );
+    expect(children.slice(0, 4).map(firstStepPosition)).toEqual([
+      [0, 0],
+      [0.1, 0],
+      [0.2, 0],
+      [0.3, 0],
+    ]);
+    expect(children[3]).toMatchObject({ type: 'path', style: { strokeWidth: 4 } });
+  });
+
   it('将统一网格下沉到有序的 Core 路径', () => {
     const lowered = lowerGridChildren(createGrid({ bounds: { start: [0, 0], end: [20, 10] } }));
 

@@ -29,9 +29,13 @@ export const compareScopeCompileProperties = (previous: CanonicalScope, current:
     compareTransform(previous.transform, current.transform) &&
     compareProperties(previous.style, current.style) &&
     compareProperties(previous.animations, current.animations) &&
-    previous.clip?.definition === current.clip?.definition &&
-    jsonStructuralEquals(previous.clip?.spec, current.clip?.spec) &&
-    jsonStructuralEquals(previous.clip?.params, current.clip?.params));
+    compareScopeClip(previous, current));
+
+/** 裁剪绑定与声明共同决定资源 */
+export const compareScopeClip = (previous: CanonicalScope, current: CanonicalScope): boolean =>
+  previous.clip?.definition === current.clip?.definition &&
+  jsonStructuralEquals(previous.clip?.spec, current.clip?.spec) &&
+  jsonStructuralEquals(previous.clip?.params, current.clip?.params);
 
 /** 批内 preparation 与数组外壳可重建；按点、数值变换链和实际子几何比较 */
 export const compareScopeCompileInputs = (
@@ -39,17 +43,21 @@ export const compareScopeCompileInputs = (
   current: NonNullable<WeaveScopeState['compile']>['context'],
 ): boolean =>
   previous === current ||
-  (previous.childCount === current.childCount &&
-    jsonStructuralEquals(previous.preparation.positionTarget, current.preparation.positionTarget) &&
-    jsonStructuralEquals(previous.preparation.preliminaryTransforms, current.preparation.preliminaryTransforms) &&
-    jsonStructuralEquals(previous.scopeChain, current.scopeChain) &&
-    (previous.layouts === current.layouts ||
-      (previous.layouts.length === current.layouts.length &&
-        previous.layouts.every((layout, index) =>
-          compareReferenceGeometry(layout, current.layouts[index], 'boundary'),
-        ))) &&
-    // clip 产物包含递归组合及路径命令；只在裁剪边界保留结构比较
+  (compareScopeLayoutInputs(previous, current) &&
     jsonStructuralEquals(previous.preResolvedClipPath, current.preResolvedClipPath));
+
+/** 最终放置依赖本轮准备与子几何，不读取裁剪外壳 */
+export const compareScopeLayoutInputs = (
+  previous: NonNullable<WeaveScopeState['compile']>['context'],
+  current: NonNullable<WeaveScopeState['compile']>['context'],
+): boolean =>
+  previous.childCount === current.childCount &&
+  jsonStructuralEquals(previous.preparation.positionTarget, current.preparation.positionTarget) &&
+  jsonStructuralEquals(previous.preparation.preliminaryTransforms, current.preparation.preliminaryTransforms) &&
+  jsonStructuralEquals(previous.scopeChain, current.scopeChain) &&
+  (previous.layouts === current.layouts ||
+    (previous.layouts.length === current.layouts.length &&
+      previous.layouts.every((layout, index) => compareReferenceGeometry(layout, current.layouts[index], 'boundary'))));
 
 /** 仅保留不可变领域值，clip.resolve 保持本轮上下文，不复用旧闭包 */
 export const retainCanonicalScope = (

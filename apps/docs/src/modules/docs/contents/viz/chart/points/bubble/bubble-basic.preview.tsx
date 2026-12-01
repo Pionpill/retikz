@@ -25,7 +25,7 @@ export const renderBubbleBasicPreview = (
       layout={dimensions ? { ...dimensions, padding: { top: 16, right: 48, bottom: 16, left: 16 } } : undefined}
       coordinate={values.coordinateSystem === 'polar2D' ? { type: 'polar2D' } : { type: 'cartesian2D' }}
     >
-      <ChartData data={gapminderBubbleData} />
+      <ChartData rows={gapminderBubbleData} />
       <BubbleEncodings
         x={
           values.xScale === 'log'

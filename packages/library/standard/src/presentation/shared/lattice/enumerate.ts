@@ -6,6 +6,14 @@ import type { LatticeOptions, LatticeValue } from './types';
 /** 单轴 lowering 允许生成的最大格点数 */
 const MAX_LATTICE_VALUES_PER_AXIS = 10_000;
 
+/** 修正相除时一个舍入误差造成的近整数索引，不扩大到相邻格点 */
+const snapLatticeIndex = (index: number): number => {
+  const nearest = Math.round(index);
+  return Math.abs(nearest - index) <= Math.min(0.25, 2 * Number.EPSILON * Math.max(1, Math.abs(index)))
+    ? nearest
+    : index;
+};
+
 /** 返回格点索引或输出规模违反确定性 lowering 上限时的错误信息 */
 export const getLatticeRangeError = ({
   min,
@@ -13,8 +21,8 @@ export const getLatticeRangeError = ({
   spacing,
   origin,
 }: WithOptionalProperties<LatticeOptions, 'includeBoundary'>): string | undefined => {
-  const firstIndex = Math.ceil((min - origin) / spacing);
-  const lastIndex = Math.floor((max - origin) / spacing);
+  const firstIndex = Math.ceil(snapLatticeIndex((min - origin) / spacing));
+  const lastIndex = Math.floor(snapLatticeIndex((max - origin) / spacing));
 
   if (firstIndex > lastIndex) return undefined;
   if (!Number.isSafeInteger(firstIndex) || !Number.isSafeInteger(lastIndex)) {
@@ -41,12 +49,12 @@ export const enumerateLattice = (options: LatticeOptions): Array<LatticeValue> =
     });
   }
 
-  const firstIndex = Math.ceil((min - origin) / spacing);
-  const lastIndex = Math.floor((max - origin) / spacing);
+  const firstIndex = Math.ceil(snapLatticeIndex((min - origin) / spacing));
+  const lastIndex = Math.floor(snapLatticeIndex((max - origin) / spacing));
   const values: Array<LatticeValue> = [];
 
   for (let index = firstIndex; index <= lastIndex; index += 1) {
-    values.push({ value: origin + index * spacing, index });
+    values.push({ value: Math.max(min, Math.min(max, origin + index * spacing)), index });
   }
 
   if (!includeBoundary) return values;

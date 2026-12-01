@@ -25,7 +25,7 @@ export const emitMarkPrimitives = (
   const { mark, definition } = resolution;
   const contextStroke: PaintValue = { kind: 'contextStroke' };
   const stroke = registerPaint(mark.stroke) ?? contextStroke;
-  const fill = definition.hollow ? contextStroke : (registerPaint(mark.fill) ?? contextStroke);
+  const fill = registerPaint(mark.fill) ?? contextStroke;
   const allowedResourceIds = new Set<string>();
   for (const paint of [stroke, fill]) {
     if (typeof paint === 'object' && paint.kind === 'resourceRef') allowedResourceIds.add(paint.id);
@@ -36,7 +36,12 @@ export const emitMarkPrimitives = (
       params: mark.params,
       stroke,
       fill,
-      lineWidth: mark.lineWidth,
+      strokeWidth: mark.strokeWidth,
+      fillRule: mark.fillRule,
+      fillOpacity: mark.fillOpacity,
+      strokeOpacity: mark.strokeOpacity,
+      shadow: mark.shadow,
+      blendMode: mark.blendMode,
       dashPattern: mark.dashPattern,
       dashOffset: mark.dashOffset,
       lineCap: mark.lineCap,

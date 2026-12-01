@@ -6,7 +6,7 @@ import { literal, strictObject } from 'zod';
 import { createChartSourceSchema, defineChartTheme } from '../../src';
 import { defineChartMark, defineChartRecipe } from '../../src/_chart/contract';
 import { resolveChartProviderRegistry } from '../../src/_chart/providers';
-import { resolveSelectedChart } from '../../src/_chart/resolve';
+import { resolveChartContent } from '../../src/_chart/resolve';
 
 const resolveDirectEncodings = (context: { encodings: Readonly<Record<string, unknown>> }) => ({
   encodings: context.encodings as JsonObject,
@@ -79,7 +79,7 @@ describe('Chart Definition 契约', () => {
     });
 
     expect(
-      resolveSelectedChart(source, {
+      resolveChartContent(source, {
         theme: DEFAULT_RESOLVED_THEME,
         recipe: guideRecipe,
         chartThemeDefinitions: [],

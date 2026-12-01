@@ -7,7 +7,11 @@ import { FrameSchema } from './schema';
 import type { IRFrame, InputFrameConfig } from './types';
 
 /** Standard Frame 的官方 Core composite definition */
-export const frameDefinition: CompositeDefinition<IRFrame, typeof STANDARD_NAMESPACE, 'frame'> = defineComposite({
+export const frameDefinition: CompositeDefinition<IRFrame, typeof STANDARD_NAMESPACE, 'frame'> = defineComposite<
+  typeof STANDARD_NAMESPACE,
+  'frame',
+  IRFrame
+>({
   namespace: STANDARD_NAMESPACE,
   type: 'frame',
   schema: FrameSchema,

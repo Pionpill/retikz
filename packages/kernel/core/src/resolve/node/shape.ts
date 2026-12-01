@@ -1,5 +1,4 @@
-import type { PropertyPath } from '@retikz/foundation';
-import type { JsonObject, JsonValue } from '@retikz/foundation';
+import type { PropertyPath, JsonObject, JsonValue } from '@retikz/foundation';
 
 import type { ShapeDefinition } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';

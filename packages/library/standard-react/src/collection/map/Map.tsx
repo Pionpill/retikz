@@ -4,6 +4,7 @@ import { mapInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { IRMap } from '@retikz/standard/collection';
 import type { FC, ReactNode } from 'react';
 
+import { StandardDisplayName } from '../../display-name';
 import type { StandardEmbeddableComponent } from '../../shared';
 import type { CellProps } from '../cell';
 import { createCellsInput } from '../cell';
@@ -81,7 +82,7 @@ const MapComponent: FC<MapProps> = () => null;
 
 /** Standard Map 呈现组件 */
 export const Map = MapComponent as StandardEmbeddableComponent<MapProps>;
-Map.displayName = 'Map';
+Map.displayName = StandardDisplayName.Map;
 Map.isTier2Embeddable = true;
 Map.inputEmbedAdapter = mapInputEmbedAdapter;
 Map.createInputEmbedProps = createMapInput;

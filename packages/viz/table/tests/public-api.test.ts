@@ -8,7 +8,7 @@ describe('@retikz/table 公共 API', () => {
     expect(Table).toHaveProperty('createTableRuntimeContribution');
     expect(Table).toHaveProperty('createTableProvider');
     expect(Table).not.toHaveProperty('makeTableRuntimeComposites');
-    expect(Table).toHaveProperty('lowerTables');
+    expect(Table).toHaveProperty('createTableCompositeDefinitions');
     expect(Table).toHaveProperty('compileTable');
     expect(Table).not.toHaveProperty('lowerTableWithArtifacts');
     expect(Table).toHaveProperty('TableTrackSizeKind');
@@ -39,7 +39,7 @@ describe('@retikz/table 公共 API', () => {
     expect(Table).toHaveProperty('TableDefaultsSchema');
     expect(Table).toHaveProperty('TableAppearanceDefaultsSchema');
     expect(Table).toHaveProperty('TableVisualDefaultsSchema');
-    expect(Table).toHaveProperty('getDefaultTableDefaults');
+    expect(Table).toHaveProperty('cloneTableBaselineDefaults');
     expect(Table).toHaveProperty('resolveTableThemeDefaults');
     expect(Table).not.toHaveProperty('BUILTIN_TABLE_THEME_TOKENS');
     expect(Table).not.toHaveProperty('TableStyle');
@@ -61,7 +61,7 @@ describe('@retikz/table 公共 API', () => {
     expect(Table).not.toHaveProperty('computeTableCellBox');
     expect(Table).not.toHaveProperty('computeTableCellContentBox');
     expect(Table).not.toHaveProperty('computeTableCellTranslation');
-    expect(Table).not.toHaveProperty('computeTableCellFitScale');
+    expect(Table).not.toHaveProperty('calculateTableCellFitScale');
     expect(Table).not.toHaveProperty('computeTableCellContentPlacement');
     expect(Table).not.toHaveProperty('buildTableBorderGraph');
     expect(Table).not.toHaveProperty('resolveTableBorderAtoms');

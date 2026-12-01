@@ -5,7 +5,7 @@ import type { CanonicalRibbonSampling } from '../types';
 const smoothstep = (t: number): number => t * t * (3 - 2 * t);
 
 /** 校验宽度函数输出：ribbon 宽度必须是有限且非负的数 */
-const assertFiniteWidth = (width: number, source: string): number => {
+const checkedRibbonWidth = (width: number, source: string): number => {
   if (!Number.isFinite(width) || width < 0) {
     throw new RetikzExtensionError({
       code: RetikzExtensionErrorCode.GeometryInvalid,
@@ -50,9 +50,10 @@ export const widthFunction = (resolution: RibbonWidthResolution, totalLength: nu
     const stops = width.stops;
     const mode = width.interpolation;
     // 独立调用也可构造 width resolution；静态值在创建采样函数时准入一次
-    for (const stop of stops) assertFiniteWidth(stop.value, 'stop');
+    for (const stop of stops) checkedRibbonWidth(stop.value, 'stop');
 
     return offset => {
+      if (offset === 1) return stops[stops.length - 1].value;
       if (offset <= stops[0].offset) return stops[0].value;
 
       for (let i = 1; i < stops.length; i += 1) {
@@ -62,7 +63,7 @@ export const widthFunction = (resolution: RibbonWidthResolution, totalLength: nu
           const span = next.offset - prev.offset;
           const localT = span === 0 ? 1 : (offset - prev.offset) / span;
 
-          return assertFiniteWidth(
+          return checkedRibbonWidth(
             interpolate({ from: prev.value, to: next.value, t: localT, mode }),
             `stops profile at offset ${offset}`,
           );
@@ -97,7 +98,7 @@ export const widthFunction = (resolution: RibbonWidthResolution, totalLength: nu
       });
     }
 
-    return assertFiniteWidth(rawWidth, `profile "${width.name}" at offset ${offset}`);
+    return checkedRibbonWidth(rawWidth, `profile "${width.name}" at offset ${offset}`);
   };
 };
 

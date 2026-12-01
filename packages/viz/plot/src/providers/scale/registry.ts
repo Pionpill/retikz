@@ -12,6 +12,6 @@ export const resolveScaleRegistry = (
   try {
     return new Map(data.resolveScaleRegistry(custom));
   } catch (cause) {
-    throw new RetikzPlotError('lowerPlots: invalid scale registry', { cause });
+    throw new RetikzPlotError('plot: invalid scale registry', { cause });
   }
 };

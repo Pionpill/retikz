@@ -2,6 +2,7 @@ import type { IRStripChart } from '@retikz/chart/point';
 import type { FC } from 'react';
 
 import type { ChartMarkOf } from '../../authoring';
+import { ChartDisplayName } from '../../display-name';
 
 /** Strip Chart mark 的精确 Source payload */
 export type StripChartMark = Extract<ChartMarkOf<IRStripChart>, { kind: 'strip' }>;
@@ -11,4 +12,4 @@ export type StripMarkProps = Omit<StripChartMark, 'kind'>;
 
 /** Chart-owned Strip mark 声明组件，只由直接父级 StripChart 吸收 */
 export const StripMark: FC<StripMarkProps> = () => null;
-StripMark.displayName = 'StripMark';
+StripMark.displayName = ChartDisplayName.StripMark;

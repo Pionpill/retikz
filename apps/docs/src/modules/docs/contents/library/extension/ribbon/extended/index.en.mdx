@@ -42,6 +42,8 @@ Arc angle is a demo control for the central angle; it derives `center`, `radius`
   defaultSourceFile="ribbon-endpoints.preview.tsx"
 />
 
+A custom width profile whose callback relies on specific parameters (for example, a numeric `params.start`) must supply a matching `paramsSchema`. Without a schema, the callback receives a generic JSON object.
+
 ## Cap labels
 
 `start.label` / `end.label` sit alongside `cap` and use the shared boundary-label options. They follow the final cap boundary independently of the centerline `Path.kindOptions.label` in [Basic usage](/library/extension/ribbon/usage), making them suitable for chord connection endpoints. Sector names still belong to the sector host.

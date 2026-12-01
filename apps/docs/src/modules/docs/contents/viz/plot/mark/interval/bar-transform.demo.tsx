@@ -7,7 +7,7 @@ import { BAR_TRANSFORM_GAP_ID, barTransformOperationOf, previewControlContract }
 import { storeRevenue } from './bar-transform.data';
 
 const controlledPreview = defineControlledPreview(previewControlContract, values => (
-  <Plot data={storeRevenue} width={620} height={280}>
+  <Plot rows={storeRevenue} width={620} height={280}>
     <PointMark
       encodings={{ position: { x: { field: 'segment' }, y: { field: 'revenue' } } }}
       properties={{ fill: '#94a3b8', opacity: { overall: 0.45 }, minimumSize: 6 }}

@@ -3,7 +3,7 @@ import { PlotGuide } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
 import type {
-  NormalizationState,
+  PlotDeclarationNormalizationState,
   PlotAuthoringDeclaration,
   PlotComposition,
   ScaffoldTrack,
@@ -18,8 +18,6 @@ import type { InputPlotScale } from './input-scales';
 import { normalizeIntervalDeclaration, recordFieldColor } from './interval';
 import { recordResolveLabel } from './mark-normalizers';
 import { normalizePlotPathMark } from './path';
-
-type Collected = NormalizationState;
 
 type Composition = PlotComposition;
 
@@ -40,7 +38,10 @@ const scaffoldTracksOf = (scaffoldId: string, propTracks: Array<ScaffoldTrack> |
 };
 
 /** 把单个 JSON-safe declaration 写入 normalization 累加器 */
-export const applyDeclaration = (declaration: PlotAuthoringDeclaration, into: Collected): void => {
+export const applyDeclaration = (
+  declaration: PlotAuthoringDeclaration,
+  into: PlotDeclarationNormalizationState,
+): void => {
   const context = declaration.context ?? {};
   const child: { props: unknown } = { props: declaration.props };
   if (declaration.kind === 'facet') {

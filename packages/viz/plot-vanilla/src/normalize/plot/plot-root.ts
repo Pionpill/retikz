@@ -5,7 +5,7 @@ import { RetikzPlotVanillaError } from '../../error';
 import { normalizePlotBindings } from './bindings';
 import type {
   AxisBoundGuide,
-  NormalizationState,
+  PlotDeclarationNormalizationState,
   PlotAuthoringContext,
   PlotAuthoringRuntime,
   PlotMemberFragment,
@@ -39,7 +39,7 @@ type PlotRootNormalizationContext = PlotAuthoringContext & {
 /** 将已收集成员归一化为完整 Plot-root fragment 与 runtime sidecar */
 export const normalizePlotRoot = (
   context: PlotAuthoringContext,
-  collected: NormalizationState,
+  collected: PlotDeclarationNormalizationState,
 ): { fragment: PlotMemberFragment; runtime: PlotAuthoringRuntime } => {
   const rootContext = context as PlotRootNormalizationContext;
 
@@ -49,6 +49,18 @@ export const normalizePlotRoot = (
   const transforms = assembledTransformsOf(collected, context);
   const coordinateInput = context.coordinate?.value;
   const coordKind = coordinateTypeOf(coordinateInput);
+  if (typeof coordinateInput === 'object' && coordKind !== 'custom') {
+    const roles = { polar2D: ['angle', 'radius'], polar1D: ['angle'], cartesian1D: ['x'], cartesian2D: ['x', 'y'] }[
+      coordKind
+    ];
+    for (const role of roles) {
+      if (Object.hasOwn(coordinateInput, role) && Reflect.get(coordinateInput, role) !== undefined) {
+        throw new RetikzPlotVanillaError(
+          `Plot root declarations bind "${role}" through PlotScale.dimension, not a named coordinate binding`,
+        );
+      }
+    }
+  }
   if (collected.hasSector && coordKind !== 'polar2D') {
     throw new RetikzPlotVanillaError('buildPlotIR: <IntervalMark angle> is only valid under coordinate="polar2D"');
   }
@@ -75,8 +87,6 @@ export const normalizePlotRoot = (
   let scales: Array<IRPlotScale>;
   if (coordKind === 'polar2D') {
     const polar = toPolarConfig(coordinateInput) as PolarConfig;
-    const angleScale = buildAngleScale(collected, explicitScales.angle);
-    const radiusScale = buildPositionScale(AUTO_RADIUS, explicitScales.radius?.type ?? 'linear', explicitScales.radius);
     coordinate = shouldDeferPositionScales
       ? {
           type: BuiltinPlotCoordinate.Polar2D,
@@ -91,8 +101,12 @@ export const normalizePlotRoot = (
           ...polar,
         };
     scales = [
-      ...(!shouldDeferPositionScales || explicitScales.angle !== undefined ? [angleScale] : []),
-      ...(!shouldDeferPositionScales || explicitScales.radius !== undefined ? [radiusScale] : []),
+      ...(!shouldDeferPositionScales || explicitScales.angle !== undefined
+        ? [buildAngleScale(collected, explicitScales.angle)]
+        : []),
+      ...(!shouldDeferPositionScales || explicitScales.radius !== undefined
+        ? [buildPositionScale(AUTO_RADIUS, explicitScales.radius?.type ?? 'linear', explicitScales.radius)]
+        : []),
     ];
   } else if (coordKind === 'cartesian1D') {
     // 单维直线：orientation 取对象配置；单一位置 scale 可由 <PlotScale dimension="x"> 覆盖（rug 默认 linear、timeline 可 time）
@@ -100,7 +114,6 @@ export const normalizePlotRoot = (
       typeof coordinateInput === 'object' && coordinateInput.type === 'cartesian1D'
         ? coordinateInput.orientation
         : undefined;
-    const xScale = buildCartesianXScale(false, explicitScales.x);
     coordinate = shouldDeferPositionScales
       ? {
           type: BuiltinPlotCoordinate.Cartesian1D,
@@ -108,7 +121,10 @@ export const normalizePlotRoot = (
           ...(orientation !== undefined ? { orientation } : {}),
         }
       : { type: BuiltinPlotCoordinate.Cartesian1D, x: AUTO_X, ...(orientation !== undefined ? { orientation } : {}) };
-    scales = !shouldDeferPositionScales || explicitScales.x !== undefined ? [xScale] : [];
+    scales =
+      !shouldDeferPositionScales || explicitScales.x !== undefined
+        ? [buildCartesianXScale(false, explicitScales.x)]
+        : [];
   } else if (coordKind === 'polar1D') {
     // 单角向圆周：半径占比 + 角向区间取对象配置；角向 scale 默认 linear（无 model；周期连续量）
     const cfg = typeof coordinateInput === 'object' && coordinateInput.type === 'polar1D' ? coordinateInput : undefined;
@@ -117,7 +133,6 @@ export const normalizePlotRoot = (
       ...(cfg?.startAngle !== undefined ? { startAngle: cfg.startAngle } : {}),
       ...(cfg?.endAngle !== undefined ? { endAngle: cfg.endAngle } : {}),
     };
-    const angleScale = buildPositionScale(AUTO_ANGLE, explicitScales.angle?.type ?? 'linear', explicitScales.angle);
     coordinate = shouldDeferPositionScales
       ? {
           type: BuiltinPlotCoordinate.Polar1D,
@@ -125,7 +140,10 @@ export const normalizePlotRoot = (
           ...geom,
         }
       : { type: BuiltinPlotCoordinate.Polar1D, angle: AUTO_ANGLE, ...geom };
-    scales = !shouldDeferPositionScales || explicitScales.angle !== undefined ? [angleScale] : [];
+    scales =
+      !shouldDeferPositionScales || explicitScales.angle !== undefined
+        ? [buildPositionScale(AUTO_ANGLE, explicitScales.angle?.type ?? 'linear', explicitScales.angle)]
+        : [];
   } else if (coordKind === 'custom') {
     // 自定义坐标系：IR 直接存 { type:<customType>, ...config }；roles / 投影函数来自运行时 CoordinateDefinition
     if (
@@ -141,8 +159,6 @@ export const normalizePlotRoot = (
     coordinate = { ...coordinateInput };
     scales = [];
   } else {
-    const xScale = buildCartesianXScale(collected.hasBar, explicitScales.x);
-    const yScale = buildCartesianYScale(collected.hasRect, explicitScales.y);
     coordinate = shouldDeferPositionScales
       ? {
           type: BuiltinPlotCoordinate.Cartesian2D,
@@ -151,15 +167,18 @@ export const normalizePlotRoot = (
         }
       : { type: BuiltinPlotCoordinate.Cartesian2D, x: AUTO_X, y: AUTO_Y };
     scales = [
-      ...(!shouldDeferPositionScales || explicitScales.x !== undefined ? [xScale] : []),
-      ...(!shouldDeferPositionScales || explicitScales.y !== undefined ? [yScale] : []),
+      ...(!shouldDeferPositionScales || explicitScales.x !== undefined
+        ? [buildCartesianXScale(collected.hasBar, explicitScales.x)]
+        : []),
+      ...(!shouldDeferPositionScales || explicitScales.y !== undefined
+        ? [buildCartesianYScale(collected.hasRect, explicitScales.y)]
+        : []),
     ];
   }
 
   if (collected.colored) scales.push(buildColorScale(collected.colorFields, context.model));
 
   // 薄 Plot 不补默认轴：只有用户显式声明 <PlotAxis>/<PlotLegend> 才生成 guides
-  // 需要默认轴与网格的上层组件可复用 decorateDefaultGuides
   const explicitAxes = collected.guides.filter(guide => guide.type === PlotGuide.Axis);
   const legends = collected.guides.filter(guide => guide.type === PlotGuide.Legend);
   const guides: Array<AxisBoundGuide> = [...explicitAxes, ...legends];

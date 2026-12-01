@@ -13,7 +13,7 @@ import { measureLabel } from '../../helpers/text-measurement';
 
 /**
  * contract polar 投影 lowering 测试。
- * 断言 lowerPlots 产出的 core IR（node position / 结构），不碰内部 CoordinateFrame 方法。
+ * 断言 createPlotCompositeDefinitions 产出的 core IR（node position / 结构），不碰内部 CoordinateFrame 方法。
  * 投影约定：θ=angleScale(angleValue) 度、r=radiusScale(radiusValue)，
  *   返回 [cx + r·cos(θ°), cy + r·sin(θ°)]；0°=+x、90°=+y（屏幕 y 向下）
  */
@@ -67,7 +67,7 @@ const polarPointSpec = (encoding: Record<string, unknown>, extra: Partial<Record
     marks: [{ type: 'point', encodings: { position: encoding } }],
   });
 
-describe('lowerPlots polar 投影几何 (contract)', () => {
+describe('createPlotCompositeDefinitions polar 投影几何 (contract)', () => {
   it('推断连续角度刻度的极坐标插值', () => {
     const spec = polarPointSpec({ x: { field: 'theta' }, y: { field: 'value' } });
 
@@ -538,7 +538,7 @@ describe('lowerPlots polar 投影几何 (contract)', () => {
 });
 
 // 回归：cartesian2D point 产物与既有行为一致（frame 重构零行为改变）
-describe('lowerPlots cartesian 回归 (contract)', () => {
+describe('createPlotCompositeDefinitions cartesian 回归 (contract)', () => {
   const SALES = [
     { month: 0, revenue: 10 },
     { month: 1, revenue: 14 },

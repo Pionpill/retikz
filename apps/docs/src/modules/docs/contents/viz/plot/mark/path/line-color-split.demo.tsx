@@ -14,7 +14,7 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
 
   return (
     <Layout>
-      <Plot data={channelTrend} width={300} height={220} position={[0, 30]}>
+      <Plot rows={channelTrend} width={300} height={220} position={[0, 30]}>
         <PathMark
           encodings={{
             ...(color === undefined ? {} : { color }),
@@ -25,7 +25,7 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
         <PlotAxis dimension="x" />
         <PlotAxis dimension="y" grid />
       </Plot>
-      <Plot data={channelTrend} width={260} height={260} coordinate="polar2D" position={[350, 0]}>
+      <Plot rows={channelTrend} width={260} height={260} coordinate="polar2D" position={[350, 0]}>
         <PathMark
           encodings={{
             ...(color === undefined ? {} : { color }),

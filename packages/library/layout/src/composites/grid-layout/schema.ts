@@ -1,3 +1,4 @@
+import { CompositeBaseSchema } from '@retikz/core';
 import {
   NonNegativeIntegerSchema,
   NonNegativeNumberSchema,
@@ -81,7 +82,8 @@ export const GridLayoutItemSchema = LayoutItemBaseSchema.extend({
   alignSelf: LayoutAlignmentSchema.optional().describe('Optional vertical alignment within the grid area.'),
 }).describe('Sparse JSON-safe item owned by GridLayout.');
 
-const GridLayoutBaseSchema = LayoutContainerBoxSchema.extend({
+const GridLayoutBaseSchema = CompositeBaseSchema.extend({
+  ...LayoutContainerBoxSchema.shape,
   namespace: literal(LAYOUT_NAMESPACE).describe('Composite namespace for Layout capabilities.'),
   type: literal('gridLayout').describe('Composite type for deterministic two-dimensional track layout.'),
   columns: array(GridTrackSchema)

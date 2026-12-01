@@ -1,7 +1,15 @@
 import type { AnyChannelDefinition } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { BuiltinTextChannelOptions } from './features';
-import { createBuiltinPaintChannels, createBuiltinTextChannels, DELIVERY_CHANNELS, LABEL_CHANNELS } from './features';
+import {
+  createBuiltinPaintChannels,
+  createBuiltinTextChannels,
+  intervalPullChannel,
+  NODE_CHANNELS,
+  PATH_CHANNELS,
+  SCOPE_CHANNELS,
+  LABEL_CHANNELS,
+} from './features';
 
 /**
  * 保留的内置通道名集：扩展通道的 `channel` 不得撞这些
@@ -60,7 +68,10 @@ type ChannelRegistryOptions = {
 const createBuiltinChannels = (options: BuiltinTextChannelOptions = {}): ReadonlyArray<AnyChannelDefinition> => [
   ...Object.values(createBuiltinPaintChannels()),
   ...Object.values(createBuiltinTextChannels(options)),
-  ...DELIVERY_CHANNELS,
+  intervalPullChannel,
+  ...NODE_CHANNELS,
+  ...PATH_CHANNELS,
+  ...SCOPE_CHANNELS,
   ...LABEL_CHANNELS,
 ];
 
@@ -92,11 +103,11 @@ export const resolveChannelRegistry = (options: ChannelRegistryOptions = {}): Ch
 
   for (const def of options.custom ?? []) {
     if (BUILTIN_CHANNEL_NAMES.has(def.channel)) {
-      throw new RetikzPlotError(`lowerPlots: custom channel "${def.channel}" collides with a built-in channel name`);
+      throw new RetikzPlotError(`plot: custom channel "${def.channel}" collides with a built-in channel name`);
     }
 
     if (definitions.some(registered => registered.channel === def.channel)) {
-      throw new RetikzPlotError(`lowerPlots: duplicate custom channel registration: "${def.channel}"`);
+      throw new RetikzPlotError(`plot: duplicate custom channel registration: "${def.channel}"`);
     }
 
     addDefinition(def);

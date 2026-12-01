@@ -12,7 +12,7 @@ export const parseQuarter = (raw: unknown): number | undefined => {
 /** 渲染运行时字段 resolver 的完整逃生舱示例 */
 export const renderExtensionResolverPreview = () => (
   <Plot
-    data={quarterlyRows}
+    rows={quarterlyRows}
     model={[
       { name: 'quarter', type: 'temporal' },
       { name: 'revenue', type: 'continuous' },

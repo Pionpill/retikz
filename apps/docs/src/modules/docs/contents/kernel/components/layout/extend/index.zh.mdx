@@ -41,7 +41,7 @@ description: 配置主题、注入能力、读取编译结果并控制更新
 
 ## 执行模式与更新策略
 
-`reconciler` 直接透传给 Vanilla。默认的 `full` 不保留增量缓存；`incremental` 保留缓存并支持协调器的批次更新策略。两种模式下，Layout 收到新的 JSX 或完整 IR 都调用 `replace` 完整编译，不会把 props 变化推断成增量批次。
+Layout 默认采用增量会话。同一轮 JSX 或 IR 声明中的局部增、改、删和重排通过一个显式批次提交。无法用元素操作表达的根配置、Definition 或 Composite 结构变化走完整替换；显式选择 `full` 时不保留增量缓存。
 
 ```tsx
 <Layout><Node /></Layout>

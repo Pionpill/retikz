@@ -61,22 +61,26 @@ export const applyStack = (rows: Array<ExternalRow>, operation: IRDataStackTrans
     return seriesRank.get(series) ?? seriesOrder.length;
   };
 
-  const groups = new Map<unknown, Array<ExternalRow>>();
+  const groups = new Map<unknown, Array<number>>();
   const SINGLE_CHAIN_KEY = Symbol('single-chain');
 
-  for (const row of rows) {
+  for (const [rowIndex, row] of rows.entries()) {
     const key = operation.params.x === undefined ? SINGLE_CHAIN_KEY : resolveFieldPath(row, operation.params.x);
     const bucket = groups.get(key);
-    if (bucket) bucket.push(row);
-    else groups.set(key, [row]);
+    if (bucket) bucket.push(rowIndex);
+    else groups.set(key, [rowIndex]);
   }
 
-  const stackGroupBounds = (ordered: Array<ExternalRow>): Map<ExternalRow, [number, number]> => {
-    const values = ordered.map(row => {
-      const value = resolveFieldPath(row, operation.params.y);
+  const output = new Array<ExternalRow>(rows.length);
+  for (const positions of groups.values()) {
+    positions.sort((a, b) => rankOf(rows[a]) - rankOf(rows[b]));
+    const values = positions.map(index => {
+      const value = resolveFieldPath(rows[index], operation.params.y);
       return isFiniteNumber(value) ? value : 0;
     });
-    const out = new Map<ExternalRow, [number, number]>();
+    const writeBounds = (position: number, start: number, end: number): void => {
+      output[position] = { ...rows[position], [startField]: start, [endField]: end };
+    };
 
     if (offset === StackOffset.Normalize && values.some(value => value < 0)) {
       throw new RetikzDataError(
@@ -85,55 +89,40 @@ export const applyStack = (rows: Array<ExternalRow>, operation: IRDataStackTrans
     }
 
     if (offset === StackOffset.Overlap) {
-      ordered.forEach((row, index) => out.set(row, [0, values[index] ?? 0]));
-      return out;
+      positions.forEach((position, index) => writeBounds(position, 0, values[index]));
+      continue;
     }
 
     if (offset === StackOffset.Diverging) {
       let positive = 0;
       let negative = 0;
-      ordered.forEach((row, index) => {
+      positions.forEach((position, index) => {
         const segment = values[index] ?? 0;
         if (segment >= 0) {
-          out.set(row, [positive, positive + segment]);
+          writeBounds(position, positive, positive + segment);
           positive += segment;
         } else {
-          out.set(row, [negative + segment, negative]);
+          writeBounds(position, negative + segment, negative);
           negative += segment;
         }
       });
 
-      return out;
+      continue;
     }
 
     const total = values.reduce((sum, value) => sum + value, 0);
     const scale = offset === StackOffset.Normalize ? (total === 0 ? 0 : 1 / total) : 1;
     let cumulative = offset === StackOffset.Center ? (-total * scale) / 2 : 0;
-    ordered.forEach((row, index) => {
+    positions.forEach((position, index) => {
       const segment = (values[index] ?? 0) * scale;
       const y0 = cumulative;
       const y1 = cumulative + segment;
       cumulative = y1;
-      out.set(row, [y0, y1]);
+      writeBounds(position, y0, y1);
     });
-
-    return out;
-  };
-
-  const bounds = new Map<ExternalRow, [number, number]>();
-
-  for (const groupRows of groups.values()) {
-    const ordered = [...groupRows].sort((a, b) => rankOf(a) - rankOf(b));
-
-    for (const [row, bound] of stackGroupBounds(ordered)) {
-      bounds.set(row, bound);
-    }
   }
 
-  return rows.map(row => {
-    const [y0, y1] = bounds.get(row) ?? [0, 0];
-    return { ...row, [startField]: y0, [endField]: y1 };
-  });
+  return output;
 };
 
 /**

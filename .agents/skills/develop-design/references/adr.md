@@ -4,17 +4,17 @@
 
 新建 ADR 先确认主责 owner 与目标中版本；用户明确指定的目标优先，否则读取主责 package 当前 `package.json` 的 major / minor：
 
-- **当期决策**：owner 下用 `_v<major>.<minor>/<NNN>-<slug>.md`；同一中版本的 roadmap 同目录。alpha、beta、rc、patch 不另分目录。编号在本 owner 和中版本内从 `001` 递增，不重排、不复用；下一中版本可重新起号。
+- **当期决策**：owner 下用 `v<major>.<minor>/<NNN>-<slug>.md`；版本目标另见同 owner 的 roadmap。alpha、beta、rc、patch 不另分目录。编号在本 owner 和中版本内从 `001` 递增，不重排、不复用；下一中版本可重新起号。
 - **长期决策**：owner 下用 `settled/<topic>.md`；主题文件用英文 kebab-case 平铺，不设模块子目录，不编号、不按版本建档。正文说明原问题、设计目的、关键取舍与仍有效的行为边界；涉及契约时保留可在源码检索的类型、schema 或公开 API 名与职责，将关键名称列入 keywords，不复制字段表；跨模块按契约归属写一处，其他模块链接过去。
 - 长期 ADR 末尾设 `## 历史记录`，每个发生实质变化的中版本一条，注明来源 owner、原 ADR 编号及合入或替代的原因，不复制旧正文。合入与退役按[发布准备](../../package-publish/references/preparation.md)处理。
 
-例如 Kernel 的当期决策是 `packages/kernel/_notes/decisions/_v0.5/001-example.md`，长期主题是 `packages/kernel/_notes/decisions/settled/node-anchors.md`；有 family 的分组先在 decisions 下按 family 区分 owner。
+例如 Kernel 的当期决策是 `packages/kernel/_notes/decisions/v0.5/001-example.md`，长期主题是 `packages/kernel/_notes/decisions/settled/node-anchors.md`；有 family 的分组先在 decisions 下按 family 区分 owner。
 
 其它分组沿用同形态。模板优先使用所属分组的 `_notes/decisions/_template.md`；该分组无模板时复用 Viz 的 family 模板，并按实际位置填写引用。Roadmap 不要求每个目标对应 ADR；新增长期决策才建 ADR，bugfix / 优化不为发包补造 ADR。创建当期 ADR 时同步创建镜像目录和简略 plan：
 
 ```text
-packages/viz/_notes/decisions/chart/_v0.1/001-example.md
--> packages/viz/_notes/plans/chart/_v0.1/001-example/PLAN.md
+packages/viz/_notes/decisions/chart/v0.1/001-example.md
+-> packages/viz/_notes/plans/chart/v0.1/001-example/PLAN.md
 ```
 
 `**/_notes/plans/` 由 `.gitignore` 覆盖；简略 plan 默认不 stage、不 commit。
@@ -78,8 +78,8 @@ ADR 草拟时同步创建镜像 `PLAN.md`，至少包含：
 人工明确接受设计时将 ADR 标为 `Accepted`；明确批准执行也包含接受设计，但单独接受设计不授权实现。Accepted 不代表实现完成；实现进度由 plan / 任务证据跟踪，roadmap 只概览重点功能，发布事实由 changelog、tag 与 registry 核验。获准实施后，重新阅读全文 ADR 与简略 plan，并在同一镜像目录细化 `PLAN.md`、创建其它执行产物：
 
 ```text
-packages/viz/_notes/decisions/chart/_v0.1/001-example.md
--> packages/viz/_notes/plans/chart/_v0.1/001-example/
+packages/viz/_notes/decisions/chart/v0.1/001-example.md
+-> packages/viz/_notes/plans/chart/v0.1/001-example/
    PLAN.md
    TEST_CONTRACT.md
    TASK_STATE.md      # 长任务需要

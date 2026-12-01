@@ -27,7 +27,7 @@ export type Coordinate1dCompositionPreviewValues = {
 /** 绘制示例图形 */
 export const Coordinate1dCompositionPreview = (values: Coordinate1dCompositionPreviewValues) => {
   return (
-    <Plot data={coordinate1DCompositionRows} coordinate="cartesian1D" width={560} height={250}>
+    <Plot rows={coordinate1DCompositionRows} coordinate="cartesian1D" width={560} height={250}>
       <PlotScale dimension="x" type="linear" domain={[0, 12.5]} />
       <PointMark
         id="thing"

@@ -1,11 +1,17 @@
-import type { IRScene } from '@retikz/core';
+import type { IRScene, CompositeArtifact } from '@retikz/core';
 import { compareProperties } from '@retikz/foundation';
-import type { CompileResult, CompositeArtifact, ReconcilerDiagnostic } from '@retikz/reconciler';
+import type { CompileResult, ReconcilerDiagnostic } from '@retikz/reconciler';
 import type { AnimationControls } from '@retikz/render/animation';
 import type { InputRendererFactory, InputRenderRuntimeConfig, RenderTarget } from '@retikz/render/runtime';
 import { mergeRenderHandlers } from '@retikz/render/runtime';
-import type { InputScene, ProcessOptions, SceneOptions, SceneViewOptions } from '@retikz/vanilla';
-import { isInputScene, SceneRuntime, compileToScene } from '@retikz/vanilla';
+import type {
+  InputScene,
+  SceneNormalizationResult,
+  ProcessOptions,
+  SceneOptions,
+  SceneViewOptions,
+} from '@retikz/vanilla';
+import { bindInputCompileOptions, isInputScene, normalizeScene, SceneRuntime, compileToScene } from '@retikz/vanilla';
 import { createDomRenderTarget } from '@retikz/vanilla/dom';
 import type { CSSProperties, FC, ReactNode, Ref } from 'react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -22,6 +28,7 @@ import {
   useThemeDefinitions,
 } from './context';
 import { convertReactToInputScene } from './convert';
+import { buildElementBatch } from './element-batch';
 import { collectHydrationHandlers } from './hydration';
 import { LayoutOutput } from './render/LayoutOutput';
 
@@ -167,6 +174,7 @@ export const Layout: FC<LayoutProps> = props => {
   const active = useRef<{
     runtime: SceneRuntime;
     resolvedIR: InputScene | IRScene;
+    normalized: Pick<SceneNormalizationResult, 'ir' | 'contributions' | 'runtimeInputs'>;
     options: ProcessOptions;
     host: HTMLCanvasElement | SVGSVGElement;
     config: { current: InputRenderRuntimeConfig };
@@ -197,18 +205,24 @@ export const Layout: FC<LayoutProps> = props => {
     if (!previous || previous.host !== host || !compareProperties(previous.options.reconciler, options.reconciler)) {
       const config = { current: renderConfig };
       let target: RenderTarget;
+      const normalized = isInputScene(resolvedIR) ? normalizeScene(resolvedIR) : { ir: resolvedIR, contributions: [] };
       const runtimeOptions = {
         ...options,
+        reconciler:
+          options.reconciler?.mode === 'full'
+            ? options.reconciler
+            : { ...options.reconciler, mode: 'incremental' as const },
         createTarget: () => {
           target = createDomRenderTarget(rendererInput, () => config.current);
           return target.target;
         },
       };
-      const runtime = isInputScene(resolvedIR)
-        ? SceneRuntime.fromInput(resolvedIR, runtimeOptions)
-        : new SceneRuntime(resolvedIR, runtimeOptions);
+      const runtime = new SceneRuntime(normalized.ir, {
+        ...runtimeOptions,
+        bindings: isInputScene(resolvedIR) ? normalized : undefined,
+      });
       previous?.runtime.dispose();
-      active.current = { runtime, resolvedIR, options, host, config };
+      active.current = { runtime, resolvedIR, normalized, options, host, config };
       const publish = () =>
         setFrame({
           result: runtime.current.compilation.result,
@@ -229,9 +243,41 @@ export const Layout: FC<LayoutProps> = props => {
       const priorConfig = previous.config.current;
       previous.config.current = renderConfig;
       try {
+        const normalized =
+          previous.resolvedIR === resolvedIR
+            ? previous.normalized
+            : isInputScene(resolvedIR)
+              ? normalizeScene(resolvedIR)
+              : { ir: resolvedIR, contributions: [] };
         if (sameInput) previous.runtime.updateTarget();
-        else previous.runtime.replace(resolvedIR, options.compile ?? {});
-        active.current = { ...previous, resolvedIR, options };
+        else {
+          const batch =
+            options.reconciler?.mode !== 'full' &&
+            !options.compile?.compositeInputs &&
+            !previous.options.compile?.compositeInputs &&
+            compareProperties(previous.options.compile, options.compile, { depth: 2 }) &&
+            compareProperties(previous.normalized.contributions, normalized.contributions, { depth: 2 })
+              ? buildElementBatch(
+                  previous.runtime,
+                  previous.normalized.ir,
+                  normalized.ir,
+                  previous.normalized.runtimeInputs,
+                  normalized.runtimeInputs,
+                )
+              : undefined;
+          if (batch === undefined)
+            previous.runtime.replace(
+              normalized.ir,
+              bindInputCompileOptions(
+                normalized.ir,
+                isInputScene(resolvedIR) ? normalized : undefined,
+                options.compile,
+              ),
+            );
+          else if (batch.patched.length) previous.runtime.update(batch);
+          else if (priorConfig !== renderConfig) previous.runtime.updateTarget();
+        }
+        active.current = { ...previous, normalized, resolvedIR, options };
       } catch {
         previous.config.current = priorConfig;
         // Vanilla 保留最后一次成功结果，失败不发布新帧

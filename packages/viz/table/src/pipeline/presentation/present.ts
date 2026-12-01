@@ -2,7 +2,7 @@ import type { IRChild } from '@retikz/core';
 
 import type { AnyCellPresentationDefinition, InputCellPresentation } from '../../contract';
 import { RetikzTableError } from '../../error';
-import { cellPresentationDefinitionOf } from '../../providers';
+import { requireCellPresentationDefinition } from '../../providers';
 import type { IRTableCellContentStyle, IRTablePresentationRef } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
 import { deepFreeze } from '../../shared';
@@ -44,7 +44,7 @@ export const presentCellValue = (
   const prefix = `table: presentation "${name}" for cell ${cellLabel}`;
 
   try {
-    const definition = cellPresentationDefinitionOf(name, registry);
+    const definition = requireCellPresentationDefinition(name, registry);
     const parsedOptions = deepFreeze(definition.optionsSchema.parse(presentation.options ?? {}));
     return deepFreeze(structuredClone(definition.present(input, parsedOptions as never)));
   } catch (error) {

@@ -232,25 +232,18 @@ export type InputPlotPositionScaleType = 'linear' | 'time' | 'band' | 'point' | 
 
 ## 比例尺配置
 
-#### <ApiSourceLink label={"IRPlotScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={83}>IRPlotScale</ApiSourceLink> / <ApiSourceLink label={"ScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={424}>ScaleSchema</ApiSourceLink>
-
-<DocTabs defaultValue="definition">
-
-<DocTab value="definition" label="类型定义">
+#### <ApiSourceLink label={"IRPlotScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={83}>IRPlotScale</ApiSourceLink>
 
 ```ts
-export type IRPlotScale = ZodInfer<typeof ScaleSchema>;
+export type IRPlotScale =
+  | Exclude<
+      ZodInfer<typeof ScaleSchema>,
+      {
+        type: 'ordinal';
+      }
+    >
+  | IRPlotOrdinalScale;
 ```
-
-</DocTab>
-
-<DocTab value="schema" label="Schema">
-
-<ZodSchema name="ScaleSchema" description="所有 Plot 内置比例尺的判别联合。" />
-
-</DocTab>
-
-</DocTabs>
 
 #### <ApiSourceLink label={"IRPlotScaleOperation"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={89}>IRPlotScaleOperation</ApiSourceLink> / <ApiSourceLink label={"ScaleOperationSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={463}>ScaleOperationSchema</ApiSourceLink>
 
@@ -299,6 +292,10 @@ export type IRPlotCustomScale = ZodInfer<typeof CustomScaleSchema>;
 
 </DocTabs>
 
+#### <ApiSourceLink label={"ScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={424}>ScaleSchema</ApiSourceLink>
+
+<ZodSchema name="ScaleSchema" description="所有 Plot 内置比例尺的判别联合。" />
+
 ## 位置映射
 
 #### <ApiSourceLink label={"PositionScale"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={35}>PositionScale</ApiSourceLink>
@@ -322,7 +319,7 @@ export type IRPlotCustomScale = ZodInfer<typeof CustomScaleSchema>;
 | `setRange`           | `(range: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —      | 设置 range（显式 range 的 scale 由 expand 决定是否调用）                                       |
 | `readonly step`      | `number`                                                            | —      | 最终 range 下的离散刻度间距（band / point 为正 step；continuous 为 0）                         |
 | `tickKind?`          | `PositionTickKind`                                                  | —      | guide 标签格式化用的刻度值族；自定义 scale 可省略并保留原 tick 标签                            |
-| `ticks`              | `(count?: number) => TickSet`                                       | —      | 刻度 + 标签（连续走 scaleTicks；band / point = 每类别一刻度，落 band 中心 / 点位）             |
+| `ticks`              | `(count?: number) => TickSet`                                       | —      | 刻度 + 标签（连续映射生成数值或时间刻度；band / point = 每类别一刻度，落 band 中心 / 点位）    |
 
 </ApiTable>
 
@@ -703,7 +700,7 @@ export type IRPlotPointScale = ZodInfer<typeof PointScaleSchema>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRPlotOrdinalScale = ZodInfer<typeof OrdinalScaleSchema>;
+export type IRPlotOrdinalScale = ZodInput<typeof OrdinalScaleSchema>;
 ```
 
 </DocTab>

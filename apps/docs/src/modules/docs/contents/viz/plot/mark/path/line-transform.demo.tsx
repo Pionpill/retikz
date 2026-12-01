@@ -14,7 +14,7 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
   const groupByChannel = values[LINE_TRANSFORM_GROUPING_ID] === 'channel';
 
   return (
-    <Plot data={weeklyPipeline} width={620} height={280}>
+    <Plot rows={weeklyPipeline} width={620} height={280}>
       <PointMark
         encodings={{ color: 'channel', position: { x: { field: 'day' }, y: { field: 'value' } } }}
         properties={{ opacity: { overall: 0.45 }, minimumSize: 6 }}

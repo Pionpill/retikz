@@ -4,8 +4,7 @@ import { createSceneIdentity } from '@retikz/reconciler';
 import { describe, expect, it, vi } from 'vitest';
 
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../src/error';
-import type { HydrationHandlers, HydrationTarget } from '../../src/hydration';
-import type { HydrationController } from '../../src/hydration';
+import type { HydrationHandlers, HydrationTarget, HydrationController } from '../../src/hydration';
 import { createHydrationController, locateSvg } from '../../src/hydration';
 
 /*

@@ -15,7 +15,7 @@ import { measureLabel } from '../../helpers/text-measurement';
 
 /**
  * datum locator：逻辑地址 → 位置/元素的确定性解析函数
- * @description createPlotLocator 与 lowerPlots 同参，locator.datum(i).position 应与 lowering 实际摆放一致。
+ * @description createPlotLocator 与 createPlotCompositeDefinitions 同参，locator.datum(i).position 应与 lowering 实际摆放一致。
  *   sector/polar 锚点取扇片 centroid，断言落在渲染扇区内
  */
 
@@ -82,7 +82,7 @@ const SALES = [
 
 // ── lowering 侧 helper（找 lowered datum Node 作 parity 对照）────────────
 
-/** 用 lowerPlots 把 spec 展成外层 plot scope */
+/** 用 createPlotCompositeDefinitions 把 spec 展成外层 plot scope */
 const expandOf = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope => {
   return lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 };

@@ -1,13 +1,14 @@
 import { SceneRuntime } from '@retikz/vanilla';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import { sceneCases } from '../_mixed-workloads';
+import { sceneCases } from '../../../_benchmarks/scenes';
 
-for (const spec of sceneCases) {
+// 平铺整图已在 scene/mount-incremental 注册；这里只保留含 Scope 的专项
+for (const spec of sceneCases.filter(scene => scene.scopes > 0)) {
   const { label, size } = spec;
   defineBenchmark(
     {
-      workloadSize: Math.max(spec.nodes, spec.paths, spec.scopes),
+      sampleLimit: spec.sampleLimit,
       id: 'mount/' + label + '/' + size,
       dimensions: ['增量编译（无宿主初始帧）', label, size],
     },

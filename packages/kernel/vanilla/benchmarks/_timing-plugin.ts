@@ -20,12 +20,14 @@ export const integrationTimingPlugin = (): Plugin => {
       if (id.endsWith('/reconciler/src/reconcile/reconciler.ts')) {
         const start = 'let weave: WeaveManager<TComposite> | undefined;';
         const end = 'const candidate: ReconcilerResult<TComposite> =';
+        const update = source.match(/const prepared = this\.weave\.prepareUpdate\([^;]+\);/g);
+        if (update?.length !== 1) throw new Error('Vanilla benchmark timing boundary changed: prepareUpdate');
         return (
           "import {startCompute,endCompute} from 'virtual:vanilla-integration-timer';\n" +
           inject(
             inject(inject(source, start, 'startCompute();' + start), end, 'endCompute();' + end),
-            'const prepared = this.weave.prepareUpdate(batch, this.execution.updateStrategy === ReconcilerUpdateStrategy.Full);',
-            'startCompute();const prepared = this.weave.prepareUpdate(batch, this.execution.updateStrategy === ReconcilerUpdateStrategy.Full);endCompute();',
+            update[0],
+            'startCompute();' + update[0] + 'endCompute();',
           )
         );
       }

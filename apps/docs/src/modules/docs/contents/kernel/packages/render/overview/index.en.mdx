@@ -48,11 +48,11 @@ Hosts can import `computeDisplaySize(scene.layout, width?, height?)` from `@reti
 
 ### Static Scene APIs
 
-| API                                       | Import path             | Result                                       |
-| ----------------------------------------- | ----------------------- | -------------------------------------------- |
-| `buildSvgDocument(scene, options)`        | `@retikz/render/svg`    | The SVG document tree                        |
-| `renderToSvgString(scene, options)`       | `@retikz/render/svg`    | A complete SVG string for SSR                |
-| `renderToCanvas(canvas, scene, options?)` | `@retikz/render/canvas` | Paints the target Canvas and returns nothing |
+| API                                       | Import path                 | Result                                       |
+| ----------------------------------------- | --------------------------- | -------------------------------------------- |
+| `buildSvgDocument(scene, options)`        | `@retikz/render/svg`        | The SVG document tree                        |
+| `renderToSvgString(scene, options)`       | `@retikz/render/svg`        | A complete SVG string for SSR                |
+| `renderToCanvas(canvas, scene, options?)` | `@retikz/render/canvas-dom` | Paints the target Canvas and returns nothing |
 
 <SourceLinks
   sources={[

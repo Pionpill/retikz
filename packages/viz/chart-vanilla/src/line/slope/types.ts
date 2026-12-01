@@ -8,5 +8,5 @@ export type InputSlopeChart = InputTypedChart<IRSlopeChart>;
 /**
  * Slope factory 的 typed authoring 输入
  */
-export type SlopeChartInputEmbedProps = InputChartCommon<IRSlopeChart> &
+export type InputSlopeChartEmbed = InputChartCommon<IRSlopeChart> &
   Pick<InputSlopeChart, 'encodings' | 'properties' | 'guides' | 'marks'>;

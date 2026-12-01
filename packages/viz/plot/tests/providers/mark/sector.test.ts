@@ -3,7 +3,7 @@ import { sectorShapeDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
-import { lowerPlots } from '../../../src/pipeline/expand';
+import { createPlotCompositeDefinitions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import type { IRPlot } from '../../../src/schemas';
 import { PlotSchema } from '../../../src/schemas';
@@ -63,7 +63,7 @@ const sectorParams = (
 };
 
 // ── interval polar → sector（显式 polar 插值的径向柱 / 玫瑰）─────────────────────────────
-describe('lowerPlots 区间→polar2D 下的扇区（契约）', () => {
+describe('createPlotCompositeDefinitions 区间→polar2D 下的扇区（契约）', () => {
   const SALES = [
     { month: 'Jan', amount: 3 },
     { month: 'Feb', amount: 6 },
@@ -242,7 +242,7 @@ describe('lowerPlots 区间→polar2D 下的扇区（契约）', () => {
   it('rose 编译为具有明确标准扇区定义的场景', () => {
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [roseSpec()] },
-      { composites: lowerPlots({ sales: SALES }, opts), shapes: [sectorShapeDefinition] },
+      { composites: createPlotCompositeDefinitions({ sales: SALES }, opts), shapes: [sectorShapeDefinition] },
     ).scene;
 
     expect(scene.primitives.length).toBeGreaterThan(0);
@@ -250,7 +250,7 @@ describe('lowerPlots 区间→polar2D 下的扇区（契约）', () => {
 });
 
 // ── sector mark（饼图 / 环图）──────────────────────────────────────────
-describe('lowerPlots 扇区标记饼图/甜甜圈（契约）', () => {
+describe('createPlotCompositeDefinitions 扇区标记饼图/甜甜圈（契约）', () => {
   const SHARE = [
     { label: 'A', value: 3 },
     { label: 'B', value: 5 },
@@ -372,7 +372,7 @@ describe('lowerPlots 扇区标记饼图/甜甜圈（契约）', () => {
   it('饼图编译为具有显式标准扇区定义的场景', () => {
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [pieSpec()] },
-      { composites: lowerPlots({ share: SHARE }, opts), shapes: [sectorShapeDefinition] },
+      { composites: createPlotCompositeDefinitions({ share: SHARE }, opts), shapes: [sectorShapeDefinition] },
     ).scene;
 
     expect(scene.primitives.length).toBeGreaterThan(0);

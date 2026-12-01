@@ -30,6 +30,6 @@ export const barArrowControls = definePreviewControls({
 /** Stable documentation contract for the Bar example */
 export const previewControlContract = {
   controls: barArrowControls,
-  canonicalValues: { length: 10, width: 14, lineWidth: 1.5, color: '#2563eb' },
+  canonicalValues: { length: 10, width: 14, strokeWidth: 1.5, color: '#2563eb' },
   relatedApis: ['Layout.arrows', 'Draw.arrowDetail'],
 } satisfies PreviewControlContract;

@@ -1,12 +1,12 @@
-import { projectNodeGeometry } from '@retikz/core';
-import type { IRCoordinate, IRNode, IRScene, IRScope, ShapeDefinition } from '@retikz/core';
 import {
+  projectNodeGeometry,
   projectReferenceGeometry,
   projectLayoutWithTransform,
   composeScopeTransform,
   resolveScopeInheritance,
   evaluateAnchorReference,
 } from '@retikz/core';
+import type { IRCoordinate, IRNode, IRScene, IRScope, ShapeDefinition } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { BUILTIN_SHAPES } from '../../../core/src/providers/shape/shape';

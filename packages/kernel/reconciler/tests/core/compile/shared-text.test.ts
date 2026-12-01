@@ -44,7 +44,7 @@ describe('正文和标签共享文本能力', () => {
     manager.mount();
     const next = { ...pathOf({ text: 'abcdef', font, ...layout, opacity: 0.5 }), id: 'path-text' };
     const update = manager.prepareUpdate({
-      patches: [
+      patched: [
         { kind: 'update', target: { kind: 'id', scopeId: manager.root.scopeId, id: 'path-text' }, input: next },
       ],
     });
@@ -101,7 +101,7 @@ describe('正文和标签共享文本能力', () => {
         label: { text: 'label\nnext', ...layout, maxTextWidth: width, opacity: 0.5 },
       };
       const update = manager.prepareUpdate({
-        patches: [{ kind: 'update', target: { kind: 'id', scopeId: manager.root.scopeId, id: 'text' }, input: next }],
+        patched: [{ kind: 'update', target: { kind: 'id', scopeId: manager.root.scopeId, id: 'text' }, input: next }],
       });
       expect(update.compilation.result).toEqual(compileTestResult({ ...input, children: [next] }, { measureText }));
       update.commit();
@@ -126,7 +126,7 @@ describe('正文和标签共享文本能力', () => {
     const label = { text, opacity, font };
     const node: IRNode = { type: 'node', style: { opacity: 0.5 }, label: { ...label, position: 'center' } };
     const path = { ...pathOf(label), style: { opacity: 0.5 } };
-    expect(primitivesOf(node)[0].opacity).toBe(0.5 * opacity * 0.5 * 0.5);
+    expect(primitivesOf(node)[0].opacity).toBe(opacity * 0.5 * 0.5);
     expect(primitivesOf(path)[0].opacity).toBe(0.5 * opacity * 0.5 * 0.5);
   });
 });

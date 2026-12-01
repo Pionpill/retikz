@@ -9,6 +9,8 @@ description: Use <PlotLegend> to explain color, size, opacity, shape, and custom
 
 A legend only explains an existing data mapping. Bind a field to a channel on the mark before declaring `<PlotLegend>`. Also mark continuous fields as `continuous` through `model` so they are not treated as categories. Axes remain independent and still require explicit `<PlotAxis>` declarations.
 
+Plot selects the samples, ticks, and colors; Standard Legend lays them out. Facets share a single legend for the whole plot. Changing a mark’s layer order does not change the legend layer.
+
 ## Integration
 
 This example colors three points by region. The legend reuses the color scale domain and range.
@@ -41,7 +43,7 @@ const rows = [
 ];
 
 createRoot(document.getElementById('plot')!).render(
-  <Plot data={rows} width={360} height={220}>
+  <Plot rows={rows} width={360} height={220}>
     <PlotScale dimension="x" type="linear" domainPadding={{ kind: 'ratio', lower: 0.15, upper: 0.15 }} />
     <PlotScale dimension="y" type="linear" domainPadding={{ kind: 'ratio', lower: 0.15, upper: 0.15 }} />
     <PointMark
@@ -101,7 +103,7 @@ const spec: IRPlot = {
   ],
 };
 
-createRoot(document.getElementById('plot')!).render(<Plot spec={spec} data={{ rows }} width={360} height={220} />);
+createRoot(document.getElementById('plot')!).render(<Plot spec={spec} datasets={{ rows }} width={360} height={220} />);
 ```
 
 </DocTab>
@@ -262,7 +264,7 @@ The selected form lowers into an independent PlotLegend scope inside the band re
     },
     {
       label: 'PlotLegend forms lowered into a core scope',
-      path: 'packages/viz/plot/src/pipeline/guide/guide.ts',
+      path: 'packages/viz/plot/src/pipeline/guide/legend.ts',
     },
     {
       label: 'Default Plot semantic layer values',

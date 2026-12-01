@@ -54,8 +54,11 @@ export type TableDataPreparationOptions<TSource = never> = Readonly<{
   lineage?: DataLineageOptions;
 }>;
 
+/** 无源模型且未变换的原始行允许按结构请求继续推断字段；规范结果始终受模型约束 */
+export type PreparedTableData = DataTransformResult & { readonly sourceFieldLookup?: 'infer' };
+
 /** 所有数据预检已完成后的单次Table执行权 */
 export type TableDataPreparation = Readonly<{
   /** Manual或无数据Custom没有数据结果 */
-  execute: () => Promise<DataTransformResult | undefined>;
+  execute: () => Promise<PreparedTableData | undefined>;
 }>;

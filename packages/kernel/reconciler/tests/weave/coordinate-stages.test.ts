@@ -40,7 +40,7 @@ describe('Coordinate 三层复用', () => {
     if (coordinate.type !== 'coordinate') throw new Error('Expected coordinate');
     const previous = readWeaveCurrent(coordinate).compile?.value;
     const explicit = session.prepareUpdate({
-      patches: [
+      patched: [
         {
           kind: 'update',
           target: { kind: 'id', scopeId: session.root.scopeId, id: 'c' },
@@ -55,7 +55,7 @@ describe('Coordinate 三层复用', () => {
     expect(readWeaveCurrent(coordinate).compile?.value).toBe(previous);
     const changed = { type: 'coordinate', id: 'c', position: { of: 'b', direction: 'right', distance: 24 } } as const;
     const update = session.prepareUpdate({
-      patches: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'c' }, input: changed }],
+      patched: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'c' }, input: changed }],
     });
     expect(update.compilation.result).toEqual(
       compileTestResult({ ...source, children: [source.children[0], source.children[1], changed, source.children[3]] }),
