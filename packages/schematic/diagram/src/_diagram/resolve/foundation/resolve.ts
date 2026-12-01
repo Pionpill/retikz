@@ -28,7 +28,7 @@ export const resolveDiagramFoundation = (
   }
 
   const theme = resolveDiagramTheme(context.theme, context.diagramThemeDefinitions, source.defaultDiagram);
-  const frame: DiagramFoundationResolution['frame'] = {
+  const frame = {
     legendPosition: explicitFrame?.legendPosition ?? Side.Right,
     legendAlign: explicitFrame?.legendAlign ?? LayoutAlignment.Start,
     titleDescriptionGap: explicitFrame?.titleDescriptionGap ?? theme.frame.titleDescriptionGap,
