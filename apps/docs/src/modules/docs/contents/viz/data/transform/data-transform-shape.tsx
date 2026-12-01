@@ -55,7 +55,7 @@ export const DataTransformShapeFigure: FC<DataTransformShapeFigureProps> = props
     <Layout theme={{ name: 'docs.logic' }}>
       <PreviewGraph entityKinds={logicFigureEntityDefinitions} relationKinds={logicFigureRelationKinds}>
         <Scope id="source" position={[-282, -65]}>
-          <PreviewDetailTable id="source-table" dataRef="source-rows" data={sourceRows} layout={TABLE_LAYOUT}>
+          <PreviewDetailTable id="source-table" dataRef="source-rows" rows={sourceRows} layout={TABLE_LAYOUT}>
             <DetailColumn id="region" field="region" header={headerCell('region')} />
             <DetailColumn id="product" field="product" header={headerCell('product')} />
             <DetailColumn id="revenue" field="revenue" header={headerCell('revenue')} />
@@ -79,7 +79,7 @@ export const DataTransformShapeFigure: FC<DataTransformShapeFigureProps> = props
         </Entity>
 
         <Scope id="result" position={[90, -39]}>
-          <PreviewDetailTable id="result-table" dataRef="result-rows" data={resultRows} layout={TABLE_LAYOUT}>
+          <PreviewDetailTable id="result-table" dataRef="result-rows" rows={resultRows} layout={TABLE_LAYOUT}>
             <DetailColumn id="region" field="region" header={headerCell('region')} />
             <DetailColumn id="total" field="total" header={headerCell('total')} />
             <DetailColumn id="orders" field="orders" header={headerCell('orders')} />

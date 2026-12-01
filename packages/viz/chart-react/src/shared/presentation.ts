@@ -3,6 +3,7 @@ import { Text } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 import { createElement, Fragment, isValidElement } from 'react';
 
+import { ChartDisplayName } from '../display-name';
 import { RetikzChartReactError } from '../error';
 
 /** Chart marker 中支持的整行 Text authoring */
@@ -20,26 +21,29 @@ type ChartPresentationMarkerComponent = FC<ChartPresentationMarkerProps> & {
   presentationSlot: ChartPresentationMarkerSlot;
 };
 
-const createPresentationMarker = (slot: ChartPresentationMarkerSlot): ChartPresentationMarkerComponent => {
+const createPresentationMarker = (
+  slot: ChartPresentationMarkerSlot,
+  displayName: string,
+): ChartPresentationMarkerComponent => {
   const Marker: FC<ChartPresentationMarkerProps> = () => null;
   const component = Marker as ChartPresentationMarkerComponent;
   component.presentationSlot = slot;
-  component.displayName = `Chart${slot.slice(0, 1).toUpperCase()}${slot.slice(1)}`;
+  component.displayName = displayName;
 
   return component;
 };
 
 /** Chart 标题的 headless JSX marker */
-export const ChartTitle = createPresentationMarker('title');
+export const ChartTitle = createPresentationMarker('title', ChartDisplayName.ChartTitle);
 
 /** Chart 副标题的 headless JSX marker */
-export const ChartSubtitle = createPresentationMarker('subtitle');
+export const ChartSubtitle = createPresentationMarker('subtitle', ChartDisplayName.ChartSubtitle);
 
 /** Chart 注记的 headless JSX marker */
-export const ChartNote = createPresentationMarker('note');
+export const ChartNote = createPresentationMarker('note', ChartDisplayName.ChartNote);
 
 /** Chart 来源的 headless JSX marker */
-export const ChartSource = createPresentationMarker('source');
+export const ChartSource = createPresentationMarker('source', ChartDisplayName.ChartSource);
 
 const isPresentationMarker = (value: unknown): value is ChartPresentationMarkerComponent =>
   value === ChartTitle || value === ChartSubtitle || value === ChartNote || value === ChartSource;

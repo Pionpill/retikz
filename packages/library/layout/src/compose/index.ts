@@ -8,13 +8,16 @@ export { FlexLayoutDirection, FlexLayoutSchema, FlexLayoutWrap } from '../compos
 export { compileFlexLayout } from '../composites/flex-layout/pipeline';
 export { compileGridLayout } from '../composites/grid-layout/pipeline';
 export type {
-  InputLayoutArtifactItem,
   FlexCrossItem,
   FlexLineCrossMetrics,
   FlexLineMainProfile,
   FlexMainItem,
-  LayoutChildHandle,
+  InputLayoutArtifactItem,
+  InputLayoutAxisSizeResolution,
+  InputPositionedLayoutSlot,
+  LayoutAxisSizeResolution,
   LayoutInsets,
+  LayoutProbeChild,
   LayoutRect,
   MeasuredLayoutChild,
   PairedFlowAlignment,
@@ -27,9 +30,6 @@ export type {
   PairedFlowSlot,
   PairedFlowWrap,
   PlacedLayoutChild,
-  InputPositionedLayoutSlot,
-  LayoutAxisSizeResolution,
-  InputLayoutAxisSizeResolution,
 } from '../composites/internal';
 export {
   alignAllocationInSlot,
@@ -58,12 +58,12 @@ export { compileOverlayLayout } from '../composites/overlay-layout/pipeline';
 export type {
   IRLayoutAxisSize,
   IRLayoutSize,
+  InputLayoutSize,
   LayoutArtifactAlignmentGuide,
   LayoutArtifactContainer,
   LayoutArtifactItemBase,
   LayoutArtifactOverflow,
   LayoutArtifactRect,
-  InputLayoutSize,
 } from '../composites/shared';
 export {
   LayoutAlignment,

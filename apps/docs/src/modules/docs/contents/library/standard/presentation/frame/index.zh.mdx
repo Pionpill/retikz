@@ -103,6 +103,10 @@ console.log(svg);
 </DocTab>
 </DocTabs>
 
+React 可用属性或直属 marker 声明标题与说明，例如 `title={{ text: "Group" }}` 配合 `<FrameDescription>`。同一字段不能同时用两种方式声明。
+
+Vanilla 的 `title` 和 `description` 各自接受标题配置或含 `text` 的 Node 输入；后者可以携带 `authoring`，但不能声明 `position` 或 `aliasIds`。两个字段可以使用不同形式。
+
 ## 基础用法
 
 ### 基础分组

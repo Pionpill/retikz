@@ -6,7 +6,7 @@ import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
 import { standardStackEmbedKind } from '../shared/constants';
 import type { InputCell } from './cell';
-import { dataCellDependencies, normalizeCellItems } from './cell';
+import { dataCellDependencies, createCellCollector } from './cell';
 
 /**
  * Stack 的 Vanilla authoring 输入
@@ -58,16 +58,17 @@ export const stackInputEmbedAdapter: InputEmbedAdapter<InputStack> = {
       };
 
     const { items, ...input } = props;
-    const normalized = normalizeCellItems(items, context, stackProvider);
+    const normalized = createCellCollector(context, stackProvider);
 
     return {
       node: createStack({
         namespace: 'standard',
         type: 'stack',
         ...input,
-        items: normalized.cells,
+        items: items.map((cell, index) => normalized.normalize(cell, ['items', index])),
       }),
       providerDependencies: normalized.providerDependencies,
+      ...(normalized.runtimeInputs.length ? { runtimeInputs: normalized.runtimeInputs } : {}),
       ...(normalized.authoringSites.length === 0 ? {} : { authoringSites: normalized.authoringSites }),
     };
   },

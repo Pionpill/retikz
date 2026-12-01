@@ -3,6 +3,7 @@ import type { InputStar } from '@retikz/standard-vanilla/shape';
 import { starInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
 
+import { StandardDisplayName } from '../display-name';
 import type { StandardEmbeddableComponent } from '../shared';
 import { shapeEmbedProps } from './shared';
 
@@ -17,7 +18,7 @@ const StarComponent: FC<StarProps> = () => null;
 
 /** 通过 Vanilla adapter 声明 Standard Star */
 export const Star = StarComponent as StandardEmbeddableComponent<StarProps>;
-Star.displayName = 'Star';
+Star.displayName = StandardDisplayName.Star;
 Star.isTier2Embeddable = true;
 Star.inputEmbedAdapter = starInputEmbedAdapter;
 Star.createInputEmbedProps = shapeEmbedProps;

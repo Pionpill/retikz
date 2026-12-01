@@ -1,38 +1,31 @@
+import type { CompositeArtifact } from '@retikz/core';
 import type { ExternalDatasets } from '@retikz/data';
-import { isPropertyPathEqual } from '@retikz/foundation';
 import { Layout } from '@retikz/react';
-import type { CompositeArtifact } from '@retikz/reconciler';
-import type { TableCompileArtifact } from '@retikz/table';
-import { TABLE_NAMESPACE, TableComposite } from '@retikz/table';
-import type { InputTable, InputTableVariant } from '@retikz/table-vanilla';
+import { isRootTableArtifact } from '@retikz/table';
+import type { InputTableEmbed } from '@retikz/table-vanilla';
 import { tableInputEmbedAdapter } from '@retikz/table-vanilla';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import type { FC } from 'react';
 import { useCallback, useMemo, useRef } from 'react';
 
+import { TableDisplayName } from './display-name';
 import { RetikzTableReactError } from './error';
 import type { ReactTableRuntime } from './table-runtime';
 import { useTableThemeDefinitions } from './theme-context';
 
 /** standalone Table 运行时交给 Layout 的内部 InputEmbed 组件属性 */
-type TableRuntimeEmbedProps = InputTable;
+type TableRuntimeEmbedProps = InputTableEmbed;
 
 /** React Layout 遍历时识别的 Table Vanilla InputEmbed 宿主 */
 type TableRuntimeEmbedComponent = FC<TableRuntimeEmbedProps> & {
   isTier2Embeddable: true;
-  inputEmbedAdapter: InputEmbedAdapter<InputTable>;
+  inputEmbedAdapter: InputEmbedAdapter<InputTableEmbed>;
 };
 
 const TableRuntimeEmbed = (() => null) as unknown as TableRuntimeEmbedComponent;
-TableRuntimeEmbed.displayName = 'TableRuntimeEmbed';
+TableRuntimeEmbed.displayName = TableDisplayName.TableRuntimeEmbed;
 TableRuntimeEmbed.isTier2Embeddable = true;
 TableRuntimeEmbed.inputEmbedAdapter = tableInputEmbedAdapter;
-
-const isRootTableArtifact = (artifact: CompositeArtifact): artifact is TableCompileArtifact =>
-  artifact.namespace === TABLE_NAMESPACE &&
-  artifact.type === TableComposite.Table &&
-  isPropertyPathEqual(artifact.occurrence.sourcePath, ['children', 0]) &&
-  artifact.occurrence.expansionPath.length === 0;
 
 /** 共享 standalone Table runtime view，不作为公开组件导出 */
 export const TableRuntimeView: FC<Readonly<{ runtime: ReactTableRuntime }>> = ({ runtime }) => {
@@ -52,7 +45,10 @@ export const TableRuntimeView: FC<Readonly<{ runtime: ReactTableRuntime }>> = ({
     ...hostProps
   } = display;
   const tableKey = JSON.stringify(table);
-  const stableTable = useMemo<InputTableVariant>(() => JSON.parse(tableKey) as InputTableVariant, [tableKey]);
+  const stableTable = useMemo<InputTableEmbed['table']>(
+    () => JSON.parse(tableKey) as InputTableEmbed['table'],
+    [tableKey],
+  );
 
   const stableDatasets = useMemo<ExternalDatasets>(
     () =>
@@ -126,10 +122,10 @@ export const TableRuntimeView: FC<Readonly<{ runtime: ReactTableRuntime }>> = ({
     ],
   );
 
-  const input = useMemo<InputTable>(
+  const input = useMemo<InputTableEmbed>(
     () => ({
       table: stableTable,
-      ...(preparedData === undefined ? { data: stableDatasets } : { preparedData }),
+      ...(preparedData === undefined ? { datasets: stableDatasets } : { preparedData }),
       lowerOptions: stableLowerOptions,
       composites,
     }),

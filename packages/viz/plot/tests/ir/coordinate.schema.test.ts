@@ -35,9 +35,8 @@ describe('CoordinateSchema（契约）', () => {
     expect(() => CoordinateSchema.parse({ type: 'cartesian2D' })).not.toThrow();
   });
 
-  it('极坐标忽略笛卡尔坐标键', () => {
-    // polar2D 不识别 x/y（被 zod 剥离），angle/radius 可省 → 解析成 polar2D
-    expect(CoordinateSchema.parse({ type: 'polar2D', x: 'xs', y: 'ys' }).type).toBe('polar2D');
+  it('极坐标拒绝不属于该坐标的笛卡尔绑定键', () => {
+    expect(CoordinateSchema.safeParse({ type: 'polar2D', x: 'xs', y: 'ys' }).success).toBe(false);
   });
 
   // 交互：schema 层不做跨字段引用校验（引用完整性归 lowering）

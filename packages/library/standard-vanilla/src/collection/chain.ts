@@ -6,7 +6,7 @@ import type { InputPath, InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 import { normalizePath } from '@retikz/vanilla';
 
 import { standardChainEmbedKind } from '../shared/constants';
-import { normalizeCells, dataCellDependencies } from './cell';
+import { createCellCollector, dataCellDependencies } from './cell';
 import type { InputCell } from './cell';
 
 /** 连接输入只增加 Kernel 箭头语法糖 */
@@ -124,44 +124,27 @@ export const chainInputEmbedAdapter: InputEmbedAdapter<InputChain> = {
         },
       };
 
-    const cells: Array<InputCell> = [];
-
-    const collect = (items: Array<InputChainItem>) => {
-      for (const item of items) {
-        if (typeof item === 'string') cells.push({ content: item });
-        else if (item.kind === 'cell') {
-          const { kind, ...cell } = item;
-          void kind;
-          cells.push(cell);
-        } else for (const branch of item.branches) collect(branch.items);
-      }
-    };
-
-    collect(sourceItems);
-    const normalized = normalizeCells(cells, context, chainProvider);
-    let cursor = 0;
-    const rebuild = (items: Array<InputChainItem>): Array<IRChainItem> =>
-      items.map(item => {
-        if (typeof item === 'string') {
-          cursor++;
-          return item;
-        }
-
-        if (item.kind === 'cell') return { kind: 'cell', ...normalized.cells[cursor++] };
-
+    const normalized = createCellCollector(context, chainProvider);
+    const rebuild = (items: Array<InputChainItem>, path: Array<string | number>): Array<IRChainItem> =>
+      items.map((item, index) => {
+        if (typeof item === 'string') return item;
+        if (item.kind === 'cell') return normalized.normalizeObject(item, [...path, index]);
         const { defaultConnection: blockConnection, ...block } = item;
         const { branches } = block;
 
         return {
           ...block,
           ...(blockConnection === undefined ? {} : { defaultConnection: normalizeConnection(blockConnection) }),
-          branches: branches.map(branch => ({ items: rebuild(branch.items) })),
+          branches: branches.map((branch, b) => ({
+            items: rebuild(branch.items, [...path, index, 'branches', b, 'items']),
+          })),
         };
       });
 
     return {
-      node: createChain({ ...common, items: rebuild(sourceItems) }),
+      node: createChain({ ...common, items: rebuild(sourceItems, ['items']) }),
       providerDependencies: normalized.providerDependencies,
+      ...(normalized.runtimeInputs.length ? { runtimeInputs: normalized.runtimeInputs } : {}),
       ...(normalized.authoringSites.length ? { authoringSites: normalized.authoringSites } : {}),
     };
   },

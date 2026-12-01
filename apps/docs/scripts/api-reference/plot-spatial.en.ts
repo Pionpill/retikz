@@ -77,8 +77,8 @@ const translations: Partial<Record<string, string>> = {
     'Discrete tick spacing in the final range: a positive step for band and point scales, zero for continuous scales',
   'guide 标签格式化用的刻度值族；自定义 scale 可省略并保留原 tick 标签':
     'Tick value family used by guide formatters; custom scales may omit it to preserve original labels',
-  '刻度 + 标签（连续走 scaleTicks；band / point = 每类别一刻度，落 band 中心 / 点位）':
-    'Ticks and labels: continuous scales use scaleTicks; band and point scales return one tick per category at its center or point',
+  '刻度 + 标签（连续映射生成数值或时间刻度；band / point = 每类别一刻度，落 band 中心 / 点位）':
+    'Ticks and labels: continuous scales generate numeric or temporal ticks; band and point scales return one tick per category at its center or point',
   'position scale 的刻度值族，用于 guide 标签格式化': 'Position scale tick value family used by guide formatters',
   '刻度值 + 标签集（axis 与同维 grid 复用同一份）':
     'Tick values and labels shared by axes and grids of the same dimension',

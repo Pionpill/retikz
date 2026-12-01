@@ -1,4 +1,4 @@
-import type { AnyCoreDependencyProvider, CoreProviderKey } from '@retikz/core';
+import type { AnyCoreDependencyProvider, CoreProviderKey, CompositeInputBinding } from '@retikz/core';
 import type { IRLegendItem, IRLegendTick, InputLegendConfig } from '@retikz/standard/presentation';
 import {
   RetikzStandardError,
@@ -49,6 +49,7 @@ type CollectedLegendSlots = Readonly<{
   roots: Array<CoreProviderKey>;
   providers: Array<AnyCoreDependencyProvider>;
   authoringSites: Array<InputEmbedAuthoringSite>;
+  runtimeInputs: Array<CompositeInputBinding>;
 }>;
 
 /** 在当前根 Scene traversal 中归一化 Legend 的一个必填 slot */
@@ -57,6 +58,7 @@ const normalizeLegendSlot = (
   label: string,
   context: InputEmbedContext,
   collected: CollectedLegendSlots,
+  path: ReadonlyArray<string | number>,
 ) => {
   const normalizeChildren = context.normalizeChildren;
   if (normalizeChildren === undefined) {
@@ -78,6 +80,8 @@ const normalizeLegendSlot = (
 
   collected.roots.push(...normalized.providerDependencies.roots);
   collected.providers.push(...normalized.providerDependencies.providers);
+  for (const binding of normalized.runtimeInputs ?? [])
+    collected.runtimeInputs.push({ input: binding.input, path: [...path, ...binding.path.slice(1)] });
   collected.authoringSites.push(...normalized.authoringSites);
 
   return normalized.children[0];
@@ -87,36 +91,54 @@ const normalizeLegendSlot = (
 export const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend> = {
   kind: standardLegendEmbedKind,
   lower: (props, context) => {
-    const collected: CollectedLegendSlots = { roots: [], providers: [], authoringSites: [] };
+    const collected: CollectedLegendSlots = { roots: [], providers: [], authoringSites: [], runtimeInputs: [] };
     const { title: sourceTitle, content: sourceContent, ...sourceProps } = props;
 
     const title =
       sourceTitle === undefined
         ? undefined
-        : normalizeLegendSlot(sourceTitle, 'Standard Legend title', context, collected);
+        : normalizeLegendSlot(sourceTitle, 'Standard Legend title', context, collected, ['title']);
     const content =
       sourceContent.kind === 'items'
         ? {
             ...sourceContent,
-            items: sourceContent.items.map(({ sample, label, ...item }) => ({
+            items: sourceContent.items.map(({ sample, label, ...item }, index) => ({
               ...item,
-              sample: normalizeLegendSlot(sample, `Standard Legend item '${item.key}' sample`, context, collected),
+              sample: normalizeLegendSlot(sample, `Standard Legend item '${item.key}' sample`, context, collected, [
+                'content',
+                'items',
+                index,
+                'sample',
+              ]),
               ...(label === undefined
                 ? {}
                 : {
-                    label: normalizeLegendSlot(label, `Standard Legend item '${item.key}' label`, context, collected),
+                    label: normalizeLegendSlot(label, `Standard Legend item '${item.key}' label`, context, collected, [
+                      'content',
+                      'items',
+                      index,
+                      'label',
+                    ]),
                   }),
             })),
           }
         : {
             ...sourceContent,
-            sample: normalizeLegendSlot(sourceContent.sample, 'Standard Legend ramp sample', context, collected),
-            ticks: sourceContent.ticks.map(({ label, ...tick }) => ({
+            sample: normalizeLegendSlot(sourceContent.sample, 'Standard Legend ramp sample', context, collected, [
+              'content',
+              'sample',
+            ]),
+            ticks: sourceContent.ticks.map(({ label, ...tick }, index) => ({
               ...tick,
               ...(label === undefined
                 ? {}
                 : {
-                    label: normalizeLegendSlot(label, `Standard Legend tick '${tick.key}' label`, context, collected),
+                    label: normalizeLegendSlot(label, `Standard Legend tick '${tick.key}' label`, context, collected, [
+                      'content',
+                      'ticks',
+                      index,
+                      'label',
+                    ]),
                   }),
             })),
           };
@@ -131,6 +153,7 @@ export const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend> = {
         roots: [legendProvider.key, ...collected.roots],
         providers: [legendProvider, ...collected.providers],
       },
+      ...(collected.runtimeInputs.length ? { runtimeInputs: collected.runtimeInputs } : {}),
       ...(collected.authoringSites.length === 0 ? {} : { authoringSites: collected.authoringSites }),
     };
   },

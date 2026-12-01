@@ -5,6 +5,7 @@ import type { InputLegendConfig } from '@retikz/standard/presentation';
 import { LegendContentKind } from '@retikz/standard/presentation';
 import type { FC, ReactNode } from 'react';
 
+import { StandardDisplayName } from '../../display-name';
 import type { StandardEmbeddableComponent } from '../../shared';
 import { convertLegendItemsChildren, convertLegendRampChildren } from './convert-children';
 
@@ -45,10 +46,10 @@ const createItemsLegend = (props: LegendItemsFormProps, context: ReactInputEmbed
   return {
     input: {
       ...legend,
-      ...(converted.value.title === undefined ? {} : { title: converted.value.title }),
+      ...(converted.title === undefined ? {} : { title: converted.title }),
       content: {
         kind,
-        items: converted.value.items,
+        items: converted.items,
         ...(direction === undefined ? {} : { direction }),
         ...(wrap === undefined ? {} : { wrap }),
         ...(gap === undefined ? {} : { gap }),
@@ -67,11 +68,11 @@ const createRampLegend = (props: LegendRampFormProps, context: ReactInputEmbedCo
   return {
     input: {
       ...legend,
-      ...(converted.value.title === undefined ? {} : { title: converted.value.title }),
+      ...(converted.title === undefined ? {} : { title: converted.title }),
       content: {
         kind,
-        sample: converted.value.sample,
-        ticks: converted.value.ticks,
+        sample: converted.sample,
+        ticks: converted.ticks,
         ...(direction === undefined ? {} : { direction }),
         ...(sampleGap === undefined ? {} : { sampleGap }),
       },
@@ -93,7 +94,7 @@ const LegendComponent: FC<LegendProps> = () => null;
 /** Standard Legend 的 React Tier 2 无头 authoring 组件 */
 export const Legend = LegendComponent as StandardEmbeddableComponent<LegendProps>;
 
-Legend.displayName = 'Legend';
+Legend.displayName = StandardDisplayName.Legend;
 Legend.isTier2Embeddable = true;
 Legend.inputEmbedAdapter = legendInputEmbedAdapter;
 Legend.createInputEmbedProps = createLegendInput;

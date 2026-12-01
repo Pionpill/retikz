@@ -11,7 +11,7 @@ export type CoordinateCartesianValues = {
 /** 按 control 状态渲染笛卡尔二维坐标系 */
 export const renderCoordinateCartesian = (values: CoordinateCartesianValues) => (
   <Plot
-    data={coordinate2DRows}
+    rows={coordinate2DRows}
     width={380}
     height={280}
     layout={{ margin: { top: 24, right: 24, bottom: 24, left: 24 } }}

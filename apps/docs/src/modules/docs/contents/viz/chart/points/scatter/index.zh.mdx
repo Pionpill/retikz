@@ -42,7 +42,7 @@ import { scatterMinimalData } from './scatter-minimal.data';
 
 export const Example = () => (
   <ScatterChart>
-    <ChartData data={scatterMinimalData} />
+    <ChartData rows={scatterMinimalData} />
     <ScatterEncodings x="imdbRating" y="rottenTomatoesRating" />
   </ScatterChart>
 );
@@ -90,7 +90,7 @@ import { scatterChart } from '@retikz/chart-vanilla/point';
 import { scatterMinimalData } from './scatter-minimal.data';
 
 const chart = scatterChart({
-  data: scatterMinimalData,
+  rows: scatterMinimalData,
   encodings: { x: 'imdbRating', y: 'rottenTomatoesRating' },
 });
 export const svg = renderChart(chart).svg;

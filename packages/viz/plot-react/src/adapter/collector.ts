@@ -1,7 +1,7 @@
 import type { ExternalRow } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type {
-  CollectionContext,
+  PlotDeclarationScopeContext,
   PlotAuthoringDeclarations,
   PlotAuthoringRuntimeSource,
   PlotDeclarationCollection,
@@ -86,7 +86,7 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
     kind: PlotDeclarationKind,
     props: JsonObject,
     path: PlotDeclarationPath,
-    context: CollectionContext,
+    context: PlotDeclarationScopeContext,
   ): void => {
     declarations.push({
       kind,
@@ -99,8 +99,8 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
   const visitContainer = (
     value: unknown,
     path: PlotDeclarationPath,
-    context: CollectionContext,
-    visit: (slot: unknown, slotPath: PlotDeclarationPath, slotContext: CollectionContext) => void,
+    context: PlotDeclarationScopeContext,
+    visit: (slot: unknown, slotPath: PlotDeclarationPath, slotContext: PlotDeclarationScopeContext) => void,
   ): void => {
     if (Array.isArray(value)) {
       for (let index = 0; index < value.length; index += 1) visit(value[index], [...path, index], context);
@@ -153,7 +153,7 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
     return tracks;
   };
 
-  const visitSlot = (slot: unknown, path: PlotDeclarationPath, context: CollectionContext): void => {
+  const visitSlot = (slot: unknown, path: PlotDeclarationPath, context: PlotDeclarationScopeContext): void => {
     if (Array.isArray(slot) || isRawIterable(slot)) {
       visitContainer(slot, path, context, visitSlot);
       return;
@@ -208,7 +208,7 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
       const visitScaffoldSlot = (
         child: unknown,
         childPath: PlotDeclarationPath,
-        childContext: CollectionContext,
+        childContext: PlotDeclarationScopeContext,
       ): void => {
         if (Array.isArray(child) || isRawIterable(child)) {
           visitContainer(child, childPath, childContext, visitScaffoldSlot);

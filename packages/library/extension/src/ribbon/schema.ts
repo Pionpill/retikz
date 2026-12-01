@@ -93,7 +93,16 @@ export const RibbonDirectionSchema = union([
   }).describe(
     'Direction vector [x, y]; Position tuples share the same shape and are treated as vectors from the origin.',
   ),
-  PolarPositionSchema.describe('PolarPosition sugar converted to a vector before normalization.'),
+  PolarPositionSchema.superRefine((position, context) => {
+    let origin = position.origin;
+    const path: Array<string> = ['origin'];
+    while (origin !== undefined && typeof origin !== 'string' && 'origin' in origin) {
+      origin = origin.origin;
+      path.push('origin');
+    }
+    if (typeof origin === 'string')
+      context.addIssue({ code: 'custom', path, message: 'Ribbon direction cannot use a named origin.' });
+  }).describe('PolarPosition sugar converted to a vector before normalization.'),
 ]).describe('Endpoint section axis as an angle, Vector2/Position tuple, or PolarPosition sugar.') as ZodType<
   IRRibbonDirection,
   IRRibbonDirection

@@ -4,7 +4,7 @@ import { deepFreeze } from '../../shared';
 import type { TableCellAlignment, TableCellTranslation } from './cell';
 import { computeTableCellTranslation } from './cell';
 import type { TableCellFit, TableCellFitScale } from './fit';
-import { computeTableCellFitScale, projectTableCellBounds } from './fit';
+import { calculateTableCellFitScale, projectTableCellBounds } from './fit';
 
 /** Cell 内容 overflow 计算支持的策略 */
 export type TableCellOverflow = 'visible' | 'clip';
@@ -45,7 +45,7 @@ type TableCellContentPlacement = Readonly<{
 
 /** 计算 Cell 内容的 fit、对齐与 overflow 放置结果 */
 export const computeTableCellContentPlacement = (input: InputTableCellContentPlacement): TableCellContentPlacement => {
-  const scale = computeTableCellFitScale(input.sourceAllocationBounds, input.contentBox, input.fit);
+  const scale = calculateTableCellFitScale(input.sourceAllocationBounds, input.contentBox, input.fit);
   const scaledAllocationBounds = projectTableCellBounds(input.sourceAllocationBounds, scale, { x: 0, y: 0 });
   const translation = computeTableCellTranslation({
     contentBox: input.contentBox,

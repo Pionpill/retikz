@@ -115,7 +115,7 @@ export const DataTransformComparison: FC<DataTransformComparisonProps> = props =
             <PreviewDetailTable
               id={id}
               dataRef={config.dataRef}
-              data={config.rows}
+              rows={config.rows}
               layout={{
                 columnSize: { kind: 'fixed', value: config.columnWidth ?? 70 },
                 rowSize: { kind: 'fixed', value: 26 },

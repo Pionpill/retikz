@@ -13,13 +13,13 @@ import type {
   MergedScopeDefaults,
   ScenePrimitive,
   Transform,
+  CompositeArtifact,
 } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import type { AxisAlignedBounds } from '@retikz/math';
 
 import type { CompileOwnerKey } from '../../provenance';
 import type { CompileRuntime, NamespaceStack } from '../../runtime';
-import type { CompositeArtifact } from '../../shared';
 import type { PendingPathEmission } from '../leaf';
 import type { CompositeElementDispatcher, InternalScenePrimitive } from '../shared';
 import { CompileElementExecutor } from './element';

@@ -31,6 +31,110 @@ type DomainPaddingObservation = {
   minimum: MarkPaddingResolution;
 };
 
+/** 按本轮全部面板的观测求共同留白并复核最终映射；不提交组状态 */
+const calculateGroupPadding = (
+  groupKey: string,
+  group: { observations: Map<string, DomainPaddingObservation>; padding?: MarkPaddingResolution },
+): MarkPaddingResolution => {
+  const constraints: Array<MarkPaddingSample> = [];
+  const fixed: Partial<MarkPaddingResolution> = {};
+  const minimum = { lower: 0, upper: 0 };
+  let maximumLength = 1;
+  const observations = [...group.observations].map(
+    ([scope, observation]) => [scope, { ...observation, samples: observation.samples() }] as const,
+  );
+
+  for (const [, observation] of observations) {
+    maximumLength = Math.max(maximumLength, observation.length);
+    const [start, end] = observation.range;
+    const parameter = observation.mapping.parameter ?? ((position: number) => (position - start) / (end - start));
+    const direction = Math.sign(end - start);
+    minimum.lower = Math.max(
+      minimum.lower,
+      parameter(start + direction * observation.minimum.lower, observation.range),
+    );
+    minimum.upper = Math.max(
+      minimum.upper,
+      1 - parameter(end - direction * observation.minimum.upper, observation.range),
+    );
+
+    for (const sample of observation.samples)
+      constraints.push({
+        position: sample.position,
+        lower: parameter(start + direction * (sample.lower + observation.clearance.lower), observation.range),
+        upper: 1 - parameter(end - direction * (sample.upper + observation.clearance.upper), observation.range),
+      });
+
+    for (const side of ['lower', 'upper'] as const) {
+      const value = observation.fixed[side];
+      if (value === undefined) continue;
+
+      const ratio =
+        side === 'lower'
+          ? parameter(start + direction * value, observation.range)
+          : 1 - parameter(end - direction * value, observation.range);
+      if (fixed[side] !== undefined && Math.abs(fixed[side] - ratio) > 1e-12) {
+        throw new RetikzPlotError(`scale ${groupKey} has incompatible fixed padding across shared ranges`);
+      }
+
+      fixed[side] = ratio;
+    }
+  }
+
+  let padding: MarkPaddingResolution;
+
+  try {
+    padding = solveMarkPadding(constraints, fixed, 0.01 / maximumLength, minimum);
+  } catch (cause) {
+    throw new RetikzPlotError(
+      `scale ${groupKey}, scopes [${[...group.observations.keys()].join(', ')}]: mark domainPadding has no feasible positive range`,
+      { cause },
+    );
+  }
+
+  const previous = group.padding;
+  if (
+    previous !== undefined &&
+    (fixed.lower !== undefined || previous.lower >= minimum.lower) &&
+    (fixed.upper !== undefined || previous.upper >= minimum.upper) &&
+    Math.abs(previous.lower - padding.lower) + Math.abs(previous.upper - padding.upper) < 0.01 / maximumLength &&
+    constraints.every(sample => {
+      const position = previous.lower + sample.position * (1 - previous.lower - previous.upper);
+      return (
+        (fixed.lower !== undefined || position >= sample.lower) &&
+        (fixed.upper !== undefined || position <= 1 - sample.upper)
+      );
+    })
+  )
+    padding = previous;
+
+  for (const [scope, observation] of observations) {
+    const finalScale = observation.mapping.createScale(padding, observation.range);
+    const [start, end] = finalScale.range();
+
+    for (const sample of observation.samples) {
+      if (
+        sample.actual !== undefined &&
+        (group.padding?.lower !== padding.lower || group.padding.upper !== padding.upper)
+      )
+        continue;
+
+      const coordinate = sample.actual ?? finalScale.coordinate(sample.value);
+      const distance = (coordinate - start) * Math.sign(end - start);
+      if (
+        !Number.isFinite(distance) ||
+        (observation.fixed.lower === undefined && distance < sample.lower + observation.clearance.lower) ||
+        (observation.fixed.upper === undefined &&
+          observation.length - distance < sample.upper + observation.clearance.upper)
+      ) {
+        throw new RetikzPlotError(`scale ${groupKey} in scope "${scope}" cannot preserve final mark padding`);
+      }
+    }
+  }
+
+  return padding;
+};
+
 /** 一次 lowering 内共享的数据与求解状态，不写入 Source */
 export type MarkPaddingContext = ReturnType<typeof createMarkPaddingContext>;
 
@@ -95,102 +199,7 @@ export const createMarkPaddingContext = (
       for (const [groupKey, group] of [...groups].reverse()) {
         if (group.observations.size === 0) continue;
 
-        const constraints: Array<MarkPaddingSample> = [];
-        const fixed: Partial<MarkPaddingResolution> = {};
-        const minimum = { lower: 0, upper: 0 };
-        let maximumLength = 1;
-        const observations = [...group.observations].map(
-          ([scope, observation]) => [scope, { ...observation, samples: observation.samples() }] as const,
-        );
-
-        for (const [, observation] of observations) {
-          maximumLength = Math.max(maximumLength, observation.length);
-          const [start, end] = observation.range;
-          const parameter = observation.mapping.parameter ?? ((position: number) => (position - start) / (end - start));
-          const direction = Math.sign(end - start);
-          minimum.lower = Math.max(
-            minimum.lower,
-            parameter(start + direction * observation.minimum.lower, observation.range),
-          );
-          minimum.upper = Math.max(
-            minimum.upper,
-            1 - parameter(end - direction * observation.minimum.upper, observation.range),
-          );
-
-          for (const sample of observation.samples)
-            constraints.push({
-              position: sample.position,
-              lower: parameter(start + direction * (sample.lower + observation.clearance.lower), observation.range),
-              upper: 1 - parameter(end - direction * (sample.upper + observation.clearance.upper), observation.range),
-            });
-
-          for (const side of ['lower', 'upper'] as const) {
-            const value = observation.fixed[side];
-            if (value === undefined) continue;
-
-            const ratio =
-              side === 'lower'
-                ? parameter(start + direction * value, observation.range)
-                : 1 - parameter(end - direction * value, observation.range);
-            if (fixed[side] !== undefined && Math.abs(fixed[side] - ratio) > 1e-12) {
-              throw new RetikzPlotError(`scale ${groupKey} has incompatible fixed padding across shared ranges`);
-            }
-
-            fixed[side] = ratio;
-          }
-        }
-
-        let padding: MarkPaddingResolution;
-
-        try {
-          padding = solveMarkPadding(constraints, fixed, 0.01 / maximumLength, minimum);
-        } catch (cause) {
-          throw new RetikzPlotError(
-            `scale ${groupKey}, scopes [${[...group.observations.keys()].join(', ')}]: mark domainPadding has no feasible positive range`,
-            { cause },
-          );
-        }
-
-        const previous = group.padding;
-        if (
-          previous !== undefined &&
-          (fixed.lower !== undefined || previous.lower >= minimum.lower) &&
-          (fixed.upper !== undefined || previous.upper >= minimum.upper) &&
-          Math.abs(previous.lower - padding.lower) + Math.abs(previous.upper - padding.upper) < 0.01 / maximumLength &&
-          constraints.every(sample => {
-            const position = previous.lower + sample.position * (1 - previous.lower - previous.upper);
-            return (
-              (fixed.lower !== undefined || position >= sample.lower) &&
-              (fixed.upper !== undefined || position <= 1 - sample.upper)
-            );
-          })
-        )
-          padding = previous;
-
-        for (const [scope, observation] of observations) {
-          const finalScale = observation.mapping.createScale(padding, observation.range);
-          const [start, end] = finalScale.range();
-
-          for (const sample of observation.samples) {
-            if (
-              sample.actual !== undefined &&
-              (group.padding?.lower !== padding.lower || group.padding.upper !== padding.upper)
-            )
-              continue;
-
-            const coordinate = sample.actual ?? finalScale.coordinate(sample.value);
-            const distance = (coordinate - start) * Math.sign(end - start);
-            if (
-              !Number.isFinite(distance) ||
-              (observation.fixed.lower === undefined && distance < sample.lower + observation.clearance.lower) ||
-              (observation.fixed.upper === undefined &&
-                observation.length - distance < sample.upper + observation.clearance.upper)
-            ) {
-              throw new RetikzPlotError(`scale ${groupKey} in scope "${scope}" cannot preserve final mark padding`);
-            }
-          }
-        }
-
+        const padding = calculateGroupPadding(groupKey, group);
         if (
           group.padding === undefined ||
           group.padding.lower !== padding.lower ||

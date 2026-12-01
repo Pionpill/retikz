@@ -6,7 +6,7 @@ import { normalizePlotBindings } from './bindings';
 import type {
   AxisBoundGuide,
   InputPlotCoordinate,
-  NormalizationState,
+  PlotDeclarationNormalizationState,
   PlotAuthoringContext,
   PlotAuthoringDeclaration,
   PlotAuthoringRuntime,
@@ -27,8 +27,6 @@ const AUTO_Y = '__y';
 const AUTO_ANGLE = '__angle';
 
 const AUTO_RADIUS = '__radius';
-
-type Collected = NormalizationState;
 
 /** 创建携带稳定来源路径的 Plot declaration 错误 */
 const plotDeclarationError = (
@@ -123,7 +121,10 @@ export const assertChartExtensionCollection = (
   }
 };
 
-const chartExtensionScalesOf = (collected: Collected, context: PlotAuthoringContext): Array<IRPlotScaleOperation> => {
+const chartExtensionScalesOf = (
+  collected: PlotDeclarationNormalizationState,
+  context: PlotAuthoringContext,
+): Array<IRPlotScaleOperation> => {
   if (context.scales !== undefined) return context.scales.value.map(scale => ({ ...scale }));
 
   const coordinateKind = coordinateTypeOf(context.coordinate?.value);
@@ -154,7 +155,7 @@ const chartExtensionCoordinateOf = (
 export const normalizeChartExtension = (
   collection: PlotDeclarationCollection,
   context: PlotAuthoringContext,
-  collected: Collected,
+  collected: PlotDeclarationNormalizationState,
 ): { fragment: PlotMemberFragment; runtime: PlotAuthoringRuntime } => {
   const transforms = assembledTransformsOf(collected, context);
   const scales = chartExtensionScalesOf(collected, context);
@@ -180,14 +181,14 @@ export const normalizeChartExtension = (
   const ownsScales = context.scales !== undefined || collected.scales.length > 0 || normalized.scales.length > 0;
   const ownsGuides = context.guides !== undefined || collected.guides.length > 0 || normalized.guides.length > 0;
   const fragment: PlotMemberFragment = {
-    ...(transforms.length > 0 ? { transform: transforms } : {}),
+    ...(context.dataTransforms !== undefined || transforms.length > 0 ? { transform: transforms } : {}),
     ...(ownsScales ? { scales: normalized.scales } : {}),
     ...(normalized.composition !== undefined
       ? { composition: normalized.composition }
       : normalized.coordinate !== undefined
         ? { coordinate: normalized.coordinate }
         : {}),
-    ...(marks.length > 0 ? { marks: normalized.marks } : {}),
+    ...(context.marks !== undefined || marks.length > 0 ? { marks: normalized.marks } : {}),
     ...(ownsGuides ? { guides: normalized.guides } : {}),
   };
 

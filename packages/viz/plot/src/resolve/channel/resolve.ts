@@ -31,7 +31,7 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
       typeof definition.deliver !== 'function'
     ) {
       throw new RetikzPlotError(
-        `lowerPlots: custom ${definition.kind} channel "${definition.channel}" must provide deliver (how its resolved value lands on the core ${definition.kind})`,
+        `plot: custom ${definition.kind} channel "${definition.channel}" must provide deliver (how its resolved value lands on the core ${definition.kind})`,
       );
     }
   };
@@ -61,14 +61,14 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
   for (const channel of Object.keys(mark.encodings ?? {})) {
     if (structuredTargets.has(channel)) continue;
     const definition = context.channelRegistry.get(channel);
-    if (!definition) throw new RetikzPlotError(`lowerPlots: channel "${channel}" is not registered`);
+    if (!definition) throw new RetikzPlotError(`plot: channel "${channel}" is not registered`);
     if (
       channelKinds !== undefined &&
       !context.channelRegistry.definitions.some(
         candidate => candidate.channel === channel && channelKinds.has(candidate.kind),
       )
     )
-      throw new RetikzPlotError(`lowerPlots: mark "${mark.type}" does not consume channel "${channel}"`);
+      throw new RetikzPlotError(`plot: mark "${mark.type}" does not consume channel "${channel}"`);
   }
 
   const values: Record<string, NonNullable<MarkChannels['values']>[string]> = {};

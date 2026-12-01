@@ -19,7 +19,7 @@ export type ReferencePathValues = {
 /** 常量几何及其标签的可交互预览 */
 export const ReferencePathPreview: FC<ReferencePathValues> = values => (
   <Layout viewBox={{ x: -50, y: -55, width: 420, height: 350 }}>
-    <Plot data={[]} width={320} height={240} coordinate={values.coordinate === 'cartesian' ? undefined : 'polar2D'}>
+    <Plot rows={[]} width={320} height={240} coordinate={values.coordinate === 'cartesian' ? undefined : 'polar2D'}>
       <PlotScale dimension="x" {...referenceXScale(values.coordinate)} />
       <PlotScale dimension="y" type="linear" domain={[0, 100]} domainPadding={0} />
       <PathMark

@@ -1,4 +1,4 @@
-﻿---
+---
 title: path · 路径图元
 description: 用 PathMark 按顺序连接数据位置，绘制折线、多系列路径、极坐标轮廓和闭合区域。
 ---
@@ -35,7 +35,7 @@ const rows = [
 ];
 
 createRoot(document.getElementById('plot')!).render(
-  <Plot data={rows} width={360} height={220}>
+  <Plot rows={rows} width={360} height={220}>
     <PathMark encodings={{ order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />
     <PlotAxis dimension="x" />
     <PlotAxis dimension="y" />
@@ -75,7 +75,7 @@ const spec: IRPlot = {
   ],
 };
 
-createRoot(document.getElementById('plot')!).render(<Plot spec={spec} data={{ rows }} width={360} height={220} />);
+createRoot(document.getElementById('plot')!).render(<Plot spec={spec} datasets={{ rows }} width={360} height={220} />);
 ```
 
 </DocTab>
@@ -445,7 +445,7 @@ Plot
 <SourceLinks
   sources={[
     { label: '排序、分段与 Path 生成', path: 'packages/viz/plot/src/providers/mark/features/path.ts' },
-    { label: '极坐标插值', path: 'packages/viz/plot/src/providers/coordinate/features/polar/definition.ts' },
+    { label: '极坐标插值', path: 'packages/viz/plot/src/providers/coordinate/features/polar/frame.ts' },
   ]}
 />
 

@@ -523,9 +523,7 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
   }
 
   const axes = guides.filter(isAxisGuide);
-  const xAxesById = new Map<string, IRPlotAxisGuide>();
-  const yAxesById = new Map<string, IRPlotAxisGuide>();
-  const axesById = new Map<string, IRPlotAxisGuide>();
+  const declaredAxisIds = new Set<string>();
   const seenAxisKeys = new Set<string>();
   const seenBindingScopeIds = new Map<string, string>();
 
@@ -540,9 +538,7 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
     }
 
     seenAxisKeys.add(duplicateKey);
-    axesById.set(axis.id, axis);
-    if (axis.dimension === 'x') xAxesById.set(axis.id, axis);
-    if (axis.dimension === 'y') yAxesById.set(axis.id, axis);
+    declaredAxisIds.add(axis.id);
     if ((axis.dimension === 'x' && hasXAxisBinding) || (axis.dimension === 'y' && hasYAxisBinding)) {
       const previousDimension = seenBindingScopeIds.get(axis.id);
       if (previousDimension !== undefined && previousDimension !== axis.dimension) {
@@ -555,36 +551,20 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
     }
   }
 
-  const referencedXAxisIds: Array<string> = [];
-  const referencedYAxisIds: Array<string> = [];
-
   for (const mark of marks) {
-    if (mark.xAxisId !== undefined) {
-      if (mark.xAxisId !== DEFAULT_AXIS_SCOPE) {
-        if (xAxesById.has(mark.xAxisId)) {
-          if (!referencedXAxisIds.includes(mark.xAxisId)) referencedXAxisIds.push(mark.xAxisId);
-        } else if (axesById.has(mark.xAxisId)) {
-          throw new RetikzPlotVanillaError(
-            `${ERROR_PREFIX} xAxisId "${mark.xAxisId}" must reference an axis with dimension "x"`,
-          );
-        } else {
-          throw new RetikzPlotVanillaError(`${ERROR_PREFIX} missing x axis for xAxisId "${mark.xAxisId}"`);
-        }
-      }
-    }
-
-    if (mark.yAxisId !== undefined) {
-      if (mark.yAxisId !== DEFAULT_AXIS_SCOPE) {
-        if (yAxesById.has(mark.yAxisId)) {
-          if (!referencedYAxisIds.includes(mark.yAxisId)) referencedYAxisIds.push(mark.yAxisId);
-        } else if (axesById.has(mark.yAxisId)) {
-          throw new RetikzPlotVanillaError(
-            `${ERROR_PREFIX} yAxisId "${mark.yAxisId}" must reference an axis with dimension "y"`,
-          );
-        } else {
-          throw new RetikzPlotVanillaError(`${ERROR_PREFIX} missing y axis for yAxisId "${mark.yAxisId}"`);
-        }
-      }
+    for (const [dimension, axisId] of [
+      ['x', mark.xAxisId],
+      ['y', mark.yAxisId],
+    ] as const) {
+      if (axisId === undefined || axisId === DEFAULT_AXIS_SCOPE) continue;
+      if (!declaredAxisIds.has(axisId))
+        throw new RetikzPlotVanillaError(
+          `${ERROR_PREFIX} missing ${dimension} axis for ${dimension}AxisId "${axisId}"`,
+        );
+      if (!seenAxisKeys.has(`${dimension}:${axisId}`))
+        throw new RetikzPlotVanillaError(
+          `${ERROR_PREFIX} ${dimension}AxisId "${axisId}" must reference an axis with dimension "${dimension}"`,
+        );
     }
   }
 
@@ -600,10 +580,6 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
       yAxisIds.push(axis.id);
     }
   }
-
-  for (const axisId of referencedXAxisIds) if (!xAxisIds.includes(axisId)) xAxisIds.push(axisId);
-
-  for (const axisId of referencedYAxisIds) if (!yAxisIds.includes(axisId)) yAxisIds.push(axisId);
 
   const explicitComposition =
     composition !== undefined ? fillCompositionScaleBindings(composition, effectiveCoordinate) : undefined;

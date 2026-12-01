@@ -1,5 +1,6 @@
 import type { FC, ReactNode } from 'react';
 
+import { StandardDisplayName } from '../../display-name';
 import { invalidCellAuthoring } from '../cell';
 
 /** 一条有序支路 */
@@ -11,4 +12,4 @@ export type ChainBranchProps = {
 /** 并行块的直属支路 */
 export const ChainBranch: FC<ChainBranchProps> = () =>
   invalidCellAuthoring('ChainBranch must be a direct child of ChainParallel.');
-ChainBranch.displayName = 'ChainBranch';
+ChainBranch.displayName = StandardDisplayName.ChainBranch;

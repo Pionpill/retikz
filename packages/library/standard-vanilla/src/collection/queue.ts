@@ -6,7 +6,7 @@ import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
 import { standardQueueEmbedKind } from '../shared/constants';
 import type { InputCell } from './cell';
-import { dataCellDependencies, normalizeCellItems } from './cell';
+import { dataCellDependencies, createCellCollector } from './cell';
 
 /**
  * Queue 的 Vanilla authoring 输入
@@ -58,16 +58,17 @@ export const queueInputEmbedAdapter: InputEmbedAdapter<InputQueue> = {
       };
 
     const { items, ...input } = props;
-    const normalized = normalizeCellItems(items, context, queueProvider);
+    const normalized = createCellCollector(context, queueProvider);
 
     return {
       node: createQueue({
         namespace: 'standard',
         type: 'queue',
         ...input,
-        items: normalized.cells,
+        items: items.map((cell, index) => normalized.normalize(cell, ['items', index])),
       }),
       providerDependencies: normalized.providerDependencies,
+      ...(normalized.runtimeInputs.length ? { runtimeInputs: normalized.runtimeInputs } : {}),
       ...(normalized.authoringSites.length === 0 ? {} : { authoringSites: normalized.authoringSites }),
     };
   },

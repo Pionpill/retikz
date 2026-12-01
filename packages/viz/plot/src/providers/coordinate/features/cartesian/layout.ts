@@ -21,7 +21,7 @@ const maxLabelWidth = (
  *   自动留白使用 Core 文字测量结果，用户 context.margin 可逐边覆盖。
  *   margin 之和 ≥ 尺寸（plot area 非正）→ 抛清晰错误，不静默出退化坏图
  */
-export const computePlotArea = (context: PlotAreaLayoutContext): PlotAreaLayout => {
+export const layoutPlotArea = (context: PlotAreaLayoutContext): PlotAreaLayout => {
   const { width, height } = context.size;
   const xAxis = context.axes.find(axis => axis.guide.dimension === 'x');
   const yAxis = context.axes.find(axis => axis.guide.dimension === 'y');
@@ -55,7 +55,7 @@ export const computePlotArea = (context: PlotAreaLayoutContext): PlotAreaLayout 
   for (const side of ['top', 'right', 'bottom', 'left'] as const) {
     const value = margins[side];
     if (!Number.isFinite(value) || value < 0) {
-      throw new RetikzPlotError(`lowerPlots: margin.${side} must be a non-negative finite number, got ${value}`);
+      throw new RetikzPlotError(`plot: margin.${side} must be a non-negative finite number, got ${value}`);
     }
   }
 
@@ -67,7 +67,7 @@ export const computePlotArea = (context: PlotAreaLayoutContext): PlotAreaLayout 
   };
   if (plotArea.width <= 0 || plotArea.height <= 0) {
     throw new RetikzPlotError(
-      `lowerPlots: margins (left ${margins.left} + right ${margins.right}, top ${margins.top} + bottom ${margins.bottom}) exceed the ${width}×${height} canvas, leaving no plot area`,
+      `plot: margins (left ${margins.left} + right ${margins.right}, top ${margins.top} + bottom ${margins.bottom}) exceed the ${width}×${height} canvas, leaving no plot area`,
     );
   }
 

@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Surface } from '../src/presentation';
 import { Circle, Rectangle, Star, Sector } from '../src/shape';
 
 /**
@@ -28,6 +29,33 @@ afterEach(() => {
 });
 
 describe('Standard 形状事件全链 DOM 派发', () => {
+  it('嵌入 Surface 的形状仍可绘制，但不会注册内部事件处理器', async () => {
+    const onClick = vi.fn();
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+      await act(() =>
+        root.render(
+          <Layout renderer="svg" width={SIZE} height={SIZE}>
+            <Surface>
+              <Circle id="nested-circle" center={[0, 0]} radius={10} onClick={onClick} />
+            </Surface>
+          </Layout>,
+        ),
+      );
+      const target = container.querySelector('[data-retikz-id="nested-circle"]');
+      expect(target).not.toBeNull();
+      await act(() => {
+        target!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+      expect(onClick).not.toHaveBeenCalled();
+    } finally {
+      await act(() => root.unmount());
+      container.remove();
+    }
+  });
+
   it('删除编写的内半径时更新环几何形状', async () => {
     const container = document.createElement('div');
     document.body.appendChild(container);

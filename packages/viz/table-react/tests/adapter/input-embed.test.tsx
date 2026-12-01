@@ -1,5 +1,5 @@
 import { createManualTableIR } from '@retikz/table';
-import type { InputTable } from '@retikz/table-vanilla';
+import type { InputTableEmbed } from '@retikz/table-vanilla';
 import { tableInputEmbedAdapter } from '@retikz/table-vanilla';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
@@ -8,13 +8,13 @@ import { DetailTable, ManualTable, Table } from '../../src';
 
 type InputEmbeddableTableComponent = {
   /** 将 Table 输入接入 Core 的领域 adapter */
-  inputEmbedAdapter?: InputEmbedAdapter<InputTable>;
+  inputEmbedAdapter?: InputEmbedAdapter<InputTableEmbed>;
   /** 将作者属性转换为 Vanilla Table 输入 */
-  createInputEmbedProps?: (props: Readonly<Record<string, unknown>>) => InputTable;
+  createInputEmbedProps?: (props: Readonly<Record<string, unknown>>) => InputTableEmbed;
 };
 
 /** 读取 React Table 组件交给 Vanilla 的唯一输入 */
-const inputOf = <TProps,>(component: InputEmbeddableTableComponent, props: TProps): InputTable => {
+const inputOf = <TProps,>(component: InputEmbeddableTableComponent, props: TProps): InputTableEmbed => {
   if (component.inputEmbedAdapter !== tableInputEmbedAdapter) {
     throw new Error('expected the shared Table Vanilla adapter');
   }
@@ -33,14 +33,14 @@ describe('Table React InputEmbed 路由', () => {
     const detail = inputOf(DetailTable, {
       id: 'detail',
       dataRef: 'people',
-      data: [{ name: 'Grace' }],
+      rows: [{ name: 'Grace' }],
       columns: [{ id: 'name', field: 'name' }],
     });
     const manual = inputOf(ManualTable, { id: 'manual', rows: [[98]] });
 
     expect(generic).not.toHaveProperty('spec');
     expect(generic).toMatchObject({
-      table: { kind: 'manual', input: { id: 'generic', rows: [['Ada']] } },
+      table: spec,
     });
     expect(detail).toMatchObject({
       table: {

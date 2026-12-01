@@ -20,7 +20,7 @@ export const FirstPlotPreview: FC<FirstPlotPreviewProps> = props => {
   const i18n = firstPlotI18n[lang];
 
   return (
-    <Plot data={measurements} width={width} height={220}>
+    <Plot rows={measurements} width={width} height={220}>
       <PathMark encodings={{ order: 'time', position: { x: { field: 'time' }, y: { field: 'value' } } }} />
       <PlotAxis dimension="x" title={i18n.time} />
       <PlotAxis dimension="y" title={i18n.value} />

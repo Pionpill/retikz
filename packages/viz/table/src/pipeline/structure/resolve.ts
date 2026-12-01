@@ -2,7 +2,7 @@ import { resolveBoxSpacing } from '@retikz/core';
 
 import type { SemanticTableModel, TableStructureOutput } from '../../contract';
 import { RetikzTableError } from '../../error';
-import { resolveTableStructureRegistry, tableStructureDefinitionOf } from '../../providers';
+import { resolveTableStructureRegistry, requireTableStructureDefinition } from '../../providers/structure';
 import type { IRManualTableStructure, IRTableStructureOperation } from '../../schemas';
 import {
   TableCellFit,
@@ -61,7 +61,7 @@ export const resolveTableStructure = (
 
   try {
     const registry = resolveTableStructureRegistry(options.structureDefinitions);
-    const definition = tableStructureDefinitionOf(operation.kind, registry);
+    const definition = requireTableStructureDefinition(operation.kind, registry);
     const preciseOperation = definition.schema.parse(operation) as IRTableStructureOperation;
     const context = createTableStructureContext(options.data, options.datasets ?? {}, options.preparedData);
     const providerOutput = definition.build(preciseOperation as never, context);

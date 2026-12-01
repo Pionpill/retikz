@@ -14,7 +14,7 @@ const renderTableImpl = (
     renderOptions: TableRenderOptions | TableRenderArtifactOptions,
   ): renderOptions is TableRenderArtifactOptions => renderOptions.artifacts === true;
 
-  const data = options.data ?? {};
+  const data = options.datasets ?? {};
   const lowerOptions = options.lowerOptions ?? {};
   const result = compileTable(spec, data, {
     lower: lowerOptions,

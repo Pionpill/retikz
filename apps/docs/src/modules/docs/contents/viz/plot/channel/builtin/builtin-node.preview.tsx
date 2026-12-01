@@ -41,7 +41,7 @@ export const BuiltinNodePreview = (
       line={{ spacing: 20, style: { stroke: 'gray', strokeWidth: 1, dashPattern: [5, 4] } }}
     />
     <Plot
-      data={nodeRows}
+      rows={nodeRows}
       model={[
         { name: 'x', type: 'continuous' },
         { name: 'y', type: 'continuous' },

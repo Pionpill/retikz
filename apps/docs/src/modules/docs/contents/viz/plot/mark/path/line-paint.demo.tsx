@@ -32,7 +32,7 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
   const stroke = mode === 'gradient' ? strokeGradient : values[LINE_PAINT_CONTROL_IDS.stroke];
 
   return (
-    <Plot data={revenue} width={560} height={240}>
+    <Plot rows={revenue} width={560} height={240}>
       {mode === 'area' ? (
         <PathMark
           encodings={{ order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } }}

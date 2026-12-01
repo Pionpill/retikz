@@ -17,6 +17,8 @@ description: 理解 Layout 如何根据内容占用的空间排列图形，减�
 
 Layout 解决的是“这些内容怎样排在一起”，而不是改变 Node、Path 本身的绘图含义。
 
+使用 `@retikz/layout/compose` 探测子项时，直接传入 IR，或传入 `context.selectSourceChild(path)` 选出的绑定子项。只有后者转交作者槽位下的运行时输入；调用方不提供出现序号。
+
 ## 让内容尺寸参与排版
 
 Layout 复用 Kernel 的测量能力，取得每块内容占用的宽、高，再根据可用空间和子项约束安排它们。例如一个标签文字变长时，后面的条目可以随之移动；作者只需维护标签内容和容器间距，不必重新计算每个 `position`。

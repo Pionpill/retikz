@@ -41,7 +41,7 @@ description: 沿着节点 B 的图元读取 Scene、绘制资源、领域产物�
 
 ## artifacts 领域产物
 
-`compilation.result.artifacts` 保存 Composite 除绘图外显式返回的数据。比如，一个统计组件可以不画任何图元，只返回计数。下面是一条 <ApiSourceLink label="CompositeArtifact" path="packages/kernel/reconciler/src/compile/shared/artifact.ts" startLine={12}>`CompositeArtifact`</ApiSourceLink> 记录的示例：
+`compilation.result.artifacts` 保存 Composite 除绘图外显式返回的数据。比如，一个统计组件可以不画任何图元，只返回计数。下面是一条 <ApiSourceLink label="CompositeArtifact" path="packages/kernel/core/src/contract/composite/artifact.ts" startLine={12}>`CompositeArtifact`</ApiSourceLink> 记录的示例：
 
 ```json
 {
@@ -53,6 +53,8 @@ description: 沿着节点 B 的图元读取 Scene、绘制资源、领域产物�
 ```
 
 `namespace` 与 `type` 标识组件定义，`value` 是该定义的 `artifactSchema` 描述的 JSON 值。`occurrence` 区分同一定义的不同实例：这里的产物来自输入根的第三个子项，没有经过嵌套展开。普通节点不会因为生成了图元就产生领域产物；没有组件返回产物时，数组为 `[]`。
+
+从 `@retikz/core` 导入 `CompositeArtifact` 或 `CompositeArtifactOf` 类型；编译及产物读取仍由 Reconciler 完成。
 
 ## provenance 图元来源
 

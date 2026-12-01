@@ -52,7 +52,7 @@ export const resolveScaleDefinition = (
   const def = context.registry.get(operation.type);
   if (def === undefined) {
     throw new RetikzPlotError(
-      `lowerPlots: scale type "${operation.type}" is not registered; pass a ScaleDefinition via options.definitions.scales`,
+      `plot: scale type "${operation.type}" is not registered; pass a ScaleDefinition via options.definitions.scales`,
     );
   }
 
@@ -107,7 +107,7 @@ export const resolveBuiltinPositionOperation = (
       const exponent = operation.exponent ?? 2;
       if (!Number.isInteger(exponent) && (sourceDomain[0] < 0 || sourceDomain[1] < 0)) {
         throw new RetikzPlotError(
-          `lowerPlots: pow scale "${operation.name}" with non-integer exponent ${exponent} requires a non-negative domain (got [${sourceDomain[0]}, ${sourceDomain[1]}])`,
+          `plot: pow scale "${operation.name}" with non-integer exponent ${exponent} requires a non-negative domain (got [${sourceDomain[0]}, ${sourceDomain[1]}])`,
         );
       }
 
@@ -258,13 +258,13 @@ export const resolveChannelScale = (
   const def = resolveScaleDefinition(operation, scaleContext);
   if (POSITION_SCALE_POLICIES[operation.type] !== undefined) {
     throw new RetikzPlotError(
-      `lowerPlots: scale "${operation.name}" of type "${operation.type}" is not a color scale (color channels bind ordinal / sequential / diverging / quantize / threshold / quantile)`,
+      `plot: scale "${operation.name}" of type "${operation.type}" is not a color scale (color channels bind ordinal / sequential / diverging / quantize / threshold / quantile)`,
     );
   }
 
   if (options.checkFieldCompatible !== false && !def.isFieldCompatible(context.fieldType)) {
     throw new RetikzPlotError(
-      `lowerPlots: color scale "${operation.name}" (${operation.type}) is incompatible with a ${context.fieldType ?? 'untyped'} field`,
+      `plot: color scale "${operation.name}" (${operation.type}) is incompatible with a ${context.fieldType ?? 'untyped'} field`,
     );
   }
 
@@ -286,7 +286,7 @@ export const assertScaleFieldCompatible = (
   if (def === undefined || resolvePositionScalePolicy(scaleType, context) === undefined) return;
   if (!def.isFieldCompatible(fieldType)) {
     throw new RetikzPlotError(
-      `lowerPlots: coordinate.${role} scale "${scaleName}" (${scaleType}) is incompatible with ${fieldType} field`,
+      `plot: coordinate.${role} scale "${scaleName}" (${scaleType}) is incompatible with ${fieldType} field`,
     );
   }
 };

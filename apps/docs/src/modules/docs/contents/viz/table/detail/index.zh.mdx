@@ -16,7 +16,7 @@ import { DetailColumn, DetailTable } from '@retikz/table-react';
 ```tsx
 <DetailTable
   dataRef="scores"
-  data={rows}
+  rows={rows}
   columns={[
     { id: 'name', field: 'name', header: '姓名' },
     { id: 'score', field: 'score', header: '分数' },
@@ -24,12 +24,12 @@ import { DetailColumn, DetailTable } from '@retikz/table-react';
 />
 ```
 
-`dataRef` 是写入 IRTable 的稳定引用；`data` 是当前运行时记录，不会进入可持久化 spec。`columns` 同时决定读取字段、显示顺序、列头和可选的 Cell presentation。
+`dataRef` 是写入 IRTable 的稳定引用；`rows` 是当前运行时记录，不会进入可持久化 spec。`columns` 同时决定读取字段、显示顺序、列头和可选的 Cell presentation。
 
 在 JSX 中就近声明列时，推荐使用 `DetailColumn` children：
 
 ```tsx
-<DetailTable id="scores" dataRef="scores" data={rows}>
+<DetailTable id="scores" dataRef="scores" rows={rows}>
   <DetailColumn id="name" field="name" header="姓名" />
   <DetailColumn id="score" field="score" header="分数" />
 </DetailTable>
@@ -101,7 +101,7 @@ const spec = detailTable({
   ],
 });
 
-const svg = renderTable(spec, { data: { scores: rows } });
+const svg = renderTable(spec, { datasets: { scores: rows } });
 ```
 
 ## 技术原理
@@ -129,8 +129,8 @@ const svg = renderTable(spec, { data: { scores: rows } });
     {
       label: '结构规范化与 Cell presentation',
       path: 'packages/viz/table/src/pipeline/layout/transaction.ts',
-      startLine: 780,
-      endLine: 809,
+      startLine: 728,
+      endLine: 777,
     },
     {
       label: '内容测量、轨道求解与 wrap 重排',
@@ -178,7 +178,7 @@ React standalone 入口从 `<Layout onArtifacts>` 选择 exact root Table artifa
 ```tsx
 <DetailTable
   dataRef="scores"
-  data={rows}
+  rows={rows}
   columns={columns}
   onManifest={manifest => console.log(manifest.allocationBounds)}
 />
@@ -188,7 +188,7 @@ Vanilla SSR 的 `artifacts: true` 只决定是否返回 sidecar；SVG 与 manife
 
 ```ts
 const result = renderTable(spec, {
-  data: { scores: rows },
+  datasets: { scores: rows },
   artifacts: true,
 });
 
@@ -232,7 +232,7 @@ result.manifest;
 | 属性                             | 类型                                                                      | 默认值     | 描述                                                              |
 | -------------------------------- | ------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------- |
 | `dataRef`                        | `DetailTableProps['dataRef']`                                             | —          | spec 中的外部数据引用名                                           |
-| `data`                           | `DetailTableProps['data']`                                                | —          | 当前明细记录；不写入 spec                                         |
+| `rows`                           | `DetailTableProps['rows']`                                                | —          | 当前明细记录；不写入 spec                                         |
 | `columns?`                       | `DetailTableProps['columns']`                                             | —          | 程序化地按展示顺序声明字段、列头与 presentation；与 children 互斥 |
 | `children?`                      | `DetailTableProps['children']`                                            | —          | `DetailColumn` 声明顺序；与 `columns` 互斥                        |
 | `model?`                         | `DetailTableProps['model']`                                               | —          | 可选字段模型                                                      |

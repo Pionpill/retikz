@@ -28,7 +28,7 @@ export const compileBranchDiagram = (
   const diagram = resolveBranchDiagram(source);
   const measurements = diagram.nodes.map(node => {
     try {
-      const probe = requiredLayoutProbe(context, { child: node, occurrence: 0 }, intrinsicLayoutProposal('natural'));
+      const probe = requiredLayoutProbe(context, node, intrinsicLayoutProposal('natural'));
       return { id: node.id, markerBounds: probe.allocationBounds, visualBounds: probe.visualBounds };
     } catch (cause) {
       throw new RetikzDiagramError({
@@ -104,7 +104,7 @@ export const compileBranchDiagram = (
   const drawing: IRScope = { type: 'scope', children };
 
   try {
-    const probe = requiredLayoutProbe(context, { child: drawing, occurrence: 0 }, intrinsicLayoutProposal('natural'));
+    const probe = requiredLayoutProbe(context, drawing, intrinsicLayoutProposal('natural'));
     const bounds = probe.visualBounds;
     const wrapped = createOverlayLayout({
       size: { x: { kind: 'fixed', value: bounds.width }, y: { kind: 'fixed', value: bounds.height } },

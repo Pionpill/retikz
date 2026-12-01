@@ -430,7 +430,7 @@ const plotBaseSchema = CompositeBaseSchema.extend({
   ),
   id: NonBlankStringSchema.optional().describe('Optional plot handle used as the outer scope id and anchor target'),
   data: DataReferenceSchema.describe(
-    'Data binding: a named reference to an externally-supplied dataset plus an optional data model. The dataset values never enter the IR; they are injected at compile time via lowerPlots(datasets).',
+    'Data binding: a named reference to an externally-supplied dataset plus an optional data model. The dataset values never enter the IR; they are injected at compile time via createPlotCompositeDefinitions(datasets).',
   ),
   dataExecution: PlotDataExecutionSchema.optional().describe(
     'Shared or scope-specific execution defaults for data transforms owned by this plot',
@@ -450,10 +450,10 @@ const plotBaseSchema = CompositeBaseSchema.extend({
     'Ordered Plot Source Axis rules for existing axes selected by dimension',
   ),
   width: PositiveNumberSchema.optional().describe(
-    "The panel's intrinsic width in user units, used as the plot area sizing basis when this node is composed alongside others. Omit to fall back to the lowerPlots global width, then the built-in default.",
+    "The panel's intrinsic width in user units, used as the plot area sizing basis when this node is composed alongside others. Omit to fall back to the createPlotCompositeDefinitions global width, then the built-in default.",
   ),
   height: PositiveNumberSchema.optional().describe(
-    "The panel's intrinsic height in user units, used as the plot area sizing basis when this node is composed alongside others. Omit to fall back to the lowerPlots global height, then the built-in default.",
+    "The panel's intrinsic height in user units, used as the plot area sizing basis when this node is composed alongside others. Omit to fall back to the createPlotCompositeDefinitions global height, then the built-in default.",
   ),
   coordinate: CoordinateOperationSchema.optional().describe(
     'Single-coordinate shorthand; required when composition is omitted and forbidden when composition is present',
@@ -546,5 +546,5 @@ export const PlotSchema: ZodObject<typeof plotBaseSchema.shape & { marks: ZodArr
       });
     })
     .describe(
-      'Plot IR root: a JSON-serializable, data-free grammar-of-graphics composite node (namespace "plot"); bound to external data and lowered to core Scope/Node/Path/Step/Coordinate at compile time via lowerPlots',
+      'Plot IR root: a JSON-serializable, data-free grammar-of-graphics composite node (namespace "plot"); bound to external data and lowered to core Scope/Node/Path/Step/Coordinate at compile time via createPlotCompositeDefinitions',
     );

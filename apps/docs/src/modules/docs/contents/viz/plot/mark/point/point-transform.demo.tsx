@@ -7,7 +7,7 @@ import { pointTransformOperationOf, previewControlContract } from './point-trans
 import { regionOrders } from './point-transform.data';
 
 const controlledPreview = defineControlledPreview(previewControlContract, values => (
-  <Plot data={regionOrders} width={620} height={280}>
+  <Plot rows={regionOrders} width={620} height={280}>
     <PointMark
       encodings={{ position: { x: { field: 'region' }, y: { field: 'orders' } } }}
       properties={{ fill: '#94a3b8', opacity: { overall: 0.35 }, minimumSize: 6 }}

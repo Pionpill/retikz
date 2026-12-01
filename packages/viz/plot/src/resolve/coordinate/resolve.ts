@@ -1,11 +1,4 @@
-import type { ExternalRow, DataFieldType, IRDataFieldDefinition } from '@retikz/data';
-import {
-  BuiltinFieldOrderMode,
-  assertFieldOrders,
-  createDataView,
-  resolveCategoryDomain,
-  resolveFieldPath,
-} from '@retikz/data';
+import { assertFieldOrders, createDataView, resolveCategoryDomain } from '@retikz/data';
 
 import type {
   AnyCoordinateDefinition,
@@ -13,38 +6,20 @@ import type {
   DimensionRole,
   DomainPaddingScale,
   PositionScale,
-  TickSet,
 } from '../../contract';
-import {
-  isBuiltinScaleOperation,
-  markPositionInputs,
-  positionField,
-  positionValue,
-  readCoordinateScaleNames,
-} from '../../contract';
+import { isBuiltinScaleOperation, markPositionInputs, readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import {
-  buildProportionalIntervals,
-  createPositionChannelDefinitions,
-  fixedRoleValue,
-  intervalBoundField,
-  intervalBoundInput,
-  pathBaselineField,
-  proportionalIntervalDomainValues,
-  resolveIntervalBound,
-} from '../../providers';
+import { createPositionChannelDefinitions, fixedRoleValue } from '../../providers';
 import type {
   IRPlot,
   IRPlotAxisGuide,
   IRPlotChannel,
   IRPlotCoordinateOperation,
-  IRPlotIntervalMark,
   IRPlotMark,
   IRPlotPositionInput,
   IRPlotScaleOperation,
 } from '../../schemas';
-import { BuiltinPlotMark, BuiltinPlotScale, IntervalBoundKind, PathClosureKind, PlotGuide } from '../../schemas';
-import { isSingleMark } from '../mark';
+import { BuiltinPlotMark, BuiltinPlotScale, PlotGuide } from '../../schemas';
 import type { PointPaddingResolution } from '../scale';
 import {
   assertBaselineScaleCompatible,
@@ -59,6 +34,7 @@ import {
   resolvePositionMapping,
   domainPaddingScaleOf,
 } from '../scale';
+import { intervalBoundConsumesRoleChannel, createRoleDataAccess } from './role-data';
 import type { CoordinateFrameResolution, CoordinateResolveContext, MarkDataView } from './types';
 
 /** 查找当前 coordinate operation 对应的 definition，并集中报告未注册坐标系 */
@@ -69,61 +45,12 @@ export const resolveCoordinateDefinition = (
   const definition = registry.get(operation.type);
   if (definition === undefined) {
     throw new RetikzPlotError(
-      `lowerPlots: coordinate type "${operation.type}" is not registered; pass a CoordinateDefinition via options.definitions.coordinates`,
+      `plot: coordinate type "${operation.type}" is not registered; pass a CoordinateDefinition via options.definitions.coordinates`,
     );
   }
 
   return definition;
 };
-
-/** interval mark 在某 role 是否需把 baseline 0 纳入连续域（span / extent 值轴含 0；band / full 不需） */
-const intervalContributesBaseline = (mark: IRPlotIntervalMark, axis: 'primary' | 'secondary'): boolean => {
-  const bound = resolveIntervalBound(mark, axis === 'primary' ? 'x' : 'y');
-  return (
-    bound.kind === IntervalBoundKind.Span ||
-    bound.kind === IntervalBoundKind.Extent ||
-    bound.kind === IntervalBoundKind.Proportional
-  );
-};
-
-const intervalBoundConsumesRoleChannel = (mark: IRPlotIntervalMark, role: DimensionRole): boolean => {
-  const bound = resolveIntervalBound(mark, role);
-  return bound.kind === IntervalBoundKind.Band || bound.kind === IntervalBoundKind.Span;
-};
-
-const intervalProportionalAxisTicks = (
-  mark: IRPlotIntervalMark,
-  role: DimensionRole,
-  rows: Array<ExternalRow>,
-): TickSet | undefined => {
-  const bound = resolveIntervalBound(mark, role);
-  if (bound.kind !== IntervalBoundKind.Proportional) return undefined;
-
-  const channel = (mark.encodings?.position as Partial<Record<string, IRPlotPositionInput>> | undefined)?.[role];
-  if (channel === undefined) return undefined;
-
-  const intervals = buildProportionalIntervals(intervalBoundField(mark, role, 'weight'), rows);
-  const values: TickSet['values'] = [];
-  const labels: TickSet['labels'] = [];
-
-  for (const row of rows) {
-    const interval = intervals.get(row);
-    if (interval === undefined) continue;
-
-    const center = (interval[0] + interval[1]) / 2;
-    if (!Number.isFinite(center)) continue;
-
-    values.push(center);
-    const label = positionValue(channel, row);
-    labels.push(label === null || label === undefined ? '' : String(label));
-  }
-
-  return values.length > 0 ? { values, labels } : undefined;
-};
-
-/** 读取内置图元的单点位置编码 */
-const markEncoding = (mark: IRPlotMark): Record<string, IRPlotPositionInput | undefined> | undefined =>
-  mark.encodings?.position;
 
 /** 非位置 encoding key：这些键有专属语义，不参与 CoordinateDefinition.roles 校验 */
 
@@ -147,7 +74,7 @@ const assertKnownPositionEncodingRoles = (
     for (const key of new Set([...Object.keys(encoding ?? {}), ...Object.keys(properties)])) {
       if (!roleSet.has(key)) {
         throw new RetikzPlotError(
-          `lowerPlots: ${coordinateType} coordinate system does not support encoding role "${key}" on ${mark.type} marks (valid roles: ${roles.join(', ')})`,
+          `plot: ${coordinateType} coordinate system does not support encoding role "${key}" on ${mark.type} marks (valid roles: ${roles.join(', ')})`,
         );
       }
     }
@@ -168,7 +95,7 @@ const assertValidGuideDimensions = (
   for (const guide of axisGuides) {
     if (!valid.includes(guide.dimension)) {
       throw new RetikzPlotError(
-        `lowerPlots: ${coordinateType} coordinate system does not support axis dimension "${guide.dimension}" (valid dimensions: ${valid.join(', ')})`,
+        `plot: ${coordinateType} coordinate system does not support axis dimension "${guide.dimension}" (valid dimensions: ${valid.join(', ')})`,
       );
     }
   }
@@ -194,7 +121,7 @@ const assertRequiredPositionChannels = (
         if (!intervalBoundConsumesRoleChannel(mark, channel)) continue;
         if (encoding[channel] === undefined && fixedRoleValue(mark, channel) === undefined) {
           throw new RetikzPlotError(
-            `lowerPlots: ${coordinateType} coordinate system requires the "${channel}" position channel on ${mark.type} marks, but it is missing`,
+            `plot: ${coordinateType} coordinate system requires the "${channel}" position channel on ${mark.type} marks, but it is missing`,
           );
         }
       }
@@ -258,7 +185,7 @@ export const resolveCoordinateFrame = (
   const markDataViewsForRole = (role: DimensionRole): Array<MarkDataView> => roleMarkDataViews?.[role] ?? markDataViews;
   const coordinateOperation = coordinate ?? node.coordinate;
   if (coordinateOperation === undefined) {
-    throw new RetikzPlotError('lowerPlots: default coordinate view is not registered');
+    throw new RetikzPlotError('plot: default coordinate view is not registered');
   }
 
   const coordinateDefinition = resolveCoordinateDefinition(coordinateOperation, coordinateRegistry);
@@ -272,145 +199,12 @@ export const resolveCoordinateFrame = (
   assertKnownPositionEncodingRoles(coordinateOperation.type, roles, node.marks);
   assertRequiredPositionChannels(coordinateOperation.type, roles, node.marks);
 
-  // 收集某角色（位置 scale 名 + 通道角色）下所有 mark 的通道原始值（不预过滤）：
-  //   连续 scale 内部过滤为有限数求 extent、分类 scale 按数据序去重推断 domain。
-  // role 决定从哪个通道取值：cartesian 用 x/y；polar 用 angle??x / radius??y（mark 不写死笛卡尔）。
-  const collectValues = (
-    role: DimensionRole,
-    axis: 'primary' | 'secondary' | undefined,
-    pick: (mark: IRPlotMark) => IRPlotChannel | undefined,
-    includeBaseline: boolean,
-  ): Array<unknown> => {
-    const out: Array<unknown> = [];
-    const sourceViews = markDataViewsForRole(role);
-
-    for (const { mark, dataView } of sourceViews) {
-      if (mark.contributeToDomain === false) continue;
-      const inputs: Array<ExternalRow | undefined> = isSingleMark(mark, { registry: markRegistry })
-        ? [undefined]
-        : dataView.rows;
-      if (mark.type === BuiltinPlotMark.Interval) {
-        const bound = resolveIntervalBound(mark, role);
-        if (bound.kind === IntervalBoundKind.Full) continue;
-        if (bound.kind === IntervalBoundKind.Proportional) {
-          out.push(...proportionalIntervalDomainValues(intervalBoundField(mark, role, 'weight'), dataView.rows));
-          continue;
-        }
-        if (bound.kind === IntervalBoundKind.Extent) {
-          for (const row of inputs)
-            for (const endpoint of ['from', 'to'] as const)
-              out.push(positionValue(intervalBoundInput(mark, role, endpoint), row));
-          continue;
-        }
-      }
-      for (const position of markPositionInputs(mark))
-        for (const row of inputs) out.push(positionValue(position[role], row));
-    }
-
-    // 值轴从 baseline 起：interval span / extent 按实际 role 纳入 0；path closure 仍由调用方显式请求。
-    if (
-      axis !== undefined &&
-      node.marks.some(
-        mark =>
-          mark.contributeToDomain !== false &&
-          mark.type === BuiltinPlotMark.Interval &&
-          intervalContributesBaseline(mark, axis),
-      )
-    )
-      out.push(0);
-
-    if (includeBaseline) {
-      for (const mark of node.marks) {
-        if (mark.contributeToDomain !== false && mark.type === BuiltinPlotMark.Path) {
-          if (mark.properties?.closure?.kind === PathClosureKind.Baseline) {
-            out.push(mark.properties.closure.baseline ?? 0);
-          } else if (mark.properties?.closure?.kind === PathClosureKind.Stack) {
-            const markRows = sourceViews.find(view => view.mark === mark)?.dataView.rows ?? rows;
-            for (const row of markRows) out.push(resolveFieldPath(row, pathBaselineField(mark)));
-          }
-        }
-      }
-    }
-
-    return out;
-  };
-
-  const collectAxisTicks = (role: DimensionRole): TickSet | undefined => {
-    const hasRegularRoleTicks = node.marks.some(mark => {
-      const channel = markEncoding(mark)?.[role];
-      if (channel === undefined) return false;
-      return !(mark.type === BuiltinPlotMark.Interval && !intervalBoundConsumesRoleChannel(mark, role));
-    });
-    if (hasRegularRoleTicks) return undefined;
-
-    const values: TickSet['values'] = [];
-    const labels: TickSet['labels'] = [];
-
-    for (const { mark, dataView } of markDataViewsForRole(role)) {
-      const markRows = dataView.rows;
-      if (mark.type !== BuiltinPlotMark.Interval) continue;
-
-      const ticks = intervalProportionalAxisTicks(mark, role, markRows);
-      if (ticks === undefined) continue;
-
-      values.push(...ticks.values);
-      labels.push(...ticks.labels);
-    }
-
-    return values.length > 0 ? { values, labels } : undefined;
-  };
-
-  // 某角色（跨所有 mark）绑定字段的全部类型——多 mark 共用一角色时须校验 / 派生全部，不能只看首个
-  const roleFieldTypes = (role: DimensionRole): Array<DataFieldType> => {
-    const types: Array<DataFieldType> = [];
-
-    for (const { mark, dataView } of markDataViewsForRole(role)) {
-      if (mark.contributeToDomain === false) continue;
-      for (const position of markPositionInputs(mark)) {
-        const input = position[role];
-        const field = positionField(input);
-        if (field !== undefined) {
-          const type = dataView.model.find(definition => definition.name === field)?.type;
-          if (type !== undefined) types.push(type);
-        } else {
-          const value = positionValue(input);
-          if (value !== undefined) types.push(typeof value === 'string' ? 'categorical' : 'continuous');
-        }
-      }
-    }
-
-    return types;
-  };
-
-  /**
-   * 解析某 role 的有效 order 并检查绑定字段之间的顺序冲突
-   * @description 收集该 role 各绑定字段的非默认 order（!=='appearance'）：
-   *   ≥2 个不同非默认 order → throw；恰好 1 个 → 返回它；0 个 → undefined（保持现状出现序）
-   */
-  const resolveRoleOrder = (role: DimensionRole): NonNullable<IRDataFieldDefinition['order']> | undefined => {
-    const found: Array<NonNullable<IRDataFieldDefinition['order']>> = [];
-
-    for (const { mark, dataView } of markDataViewsForRole(role)) {
-      if (mark.contributeToDomain === false) continue;
-      for (const position of markPositionInputs(mark)) {
-        const field = positionField(position[role]);
-        if (field === undefined) continue;
-        const order = dataView.model.find(definition => definition.name === field)?.order;
-        if (order !== undefined && order !== BuiltinFieldOrderMode.Appearance) found.push(order);
-      }
-    }
-
-    if (found.length === 0) return undefined;
-
-    const distinct = [...new Set(found.map(order => JSON.stringify(order)))];
-    if (distinct.length > 1) {
-      throw new RetikzPlotError(
-        `lowerPlots: coordinate.${role} binds fields with conflicting orders; give the scale an explicit domain`,
-      );
-    }
-
-    return found[0];
-  };
+  const { collectValues, collectAxisTicks, roleFieldTypes, resolveRoleOrder } = createRoleDataAccess(
+    node,
+    rows,
+    markRegistry,
+    markDataViewsForRole,
+  );
 
   // 解析角色 scale：显式绑定 → 查表（未声明仍抛，typo 守卫）+ 对该 role **全部**字段做兼容校验；
   //   省略 → 按字段类型派生（要求该 role 字段类型一致，混类型 fail-loud）。兼容校验只对「声明 model 的类型」生效。
@@ -427,7 +221,7 @@ export const resolveCoordinateFrame = (
     let def: IRPlotScaleOperation;
     if (scaleName !== undefined) {
       const found = scaleByName.get(scaleName);
-      if (!found) throw new RetikzPlotError(`lowerPlots: coordinate.${role} references unknown scale "${scaleName}"`);
+      if (!found) throw new RetikzPlotError(`plot: coordinate.${role} references unknown scale "${scaleName}"`);
       if (node.data.model !== undefined) {
         for (const type of types)
           assertScaleFieldCompatible(role, found.type, type, scaleName, {
@@ -442,7 +236,7 @@ export const resolveCoordinateFrame = (
       const distinct = [...new Set(types)];
       if (distinct.length > 1) {
         throw new RetikzPlotError(
-          `lowerPlots: coordinate.${role} omitted but its bound fields have mixed types [${distinct.join(', ')}]; declare an explicit scale`,
+          `plot: coordinate.${role} omitted but its bound fields have mixed types [${distinct.join(', ')}]; declare an explicit scale`,
         );
       }
 
@@ -466,7 +260,7 @@ export const resolveCoordinateFrame = (
     const def = positionChannels.get(role);
     if (def === undefined) {
       throw new RetikzPlotError(
-        `lowerPlots: ${coordinateOperation.type} coordinate system does not support encoding role "${role}" (valid roles: ${roles.join(', ')})`,
+        `plot: ${coordinateOperation.type} coordinate system does not support encoding role "${role}" (valid roles: ${roles.join(', ')})`,
       );
     }
 
@@ -556,7 +350,7 @@ export const resolveCoordinateFrame = (
   const parsedCoordinateOperation = coordinateDefinition.schema.parse(coordinateOperation) as IRPlotCoordinateOperation;
   const coordinateScaleNames = readCoordinateScaleNames(coordinateDefinition, parsedCoordinateOperation);
   const hasMarkPadding = roles.some(role => {
-    const values = collectValues(role, undefined, roleChannelOf(role), role === 'y');
+    const values = collectValues(role, undefined, role === 'y');
     const scale = resolveScaleForDefinitionRole(role, coordinateScaleNames[role], values);
     return markDomainPaddingOf(scale) !== undefined;
   });
@@ -570,7 +364,7 @@ export const resolveCoordinateFrame = (
       if (!coordinateDefinition.domainPadding.roles.includes(role))
         throw new RetikzPlotError(`coordinate role "${role}" does not support mark domainPadding`);
 
-      const values = collectValues(role, role === 'x' ? 'primary' : 'secondary', roleChannelOf(role), role === 'y');
+      const values = collectValues(role, role === 'x' ? 'primary' : 'secondary', role === 'y');
       const scaleName = coordinateScaleNames[role];
       const operation = resolveScaleForDefinitionRole(
         role,
@@ -767,10 +561,8 @@ export const resolveCoordinateFrame = (
     ...(roleRangeOverrides !== undefined ? { roleRangeOverrides } : {}),
     ...(guideRoleRangeOverrides !== undefined ? { guideRoleRangeOverrides } : {}),
     ...(provenance !== undefined ? { provenance } : {}),
-    collectRoleValues: (role, opts) =>
-      collectValues(role, undefined, roleChannelOf(role), opts?.includeBaseline ?? false),
-    collectPositionValues: (role, opts) =>
-      collectValues(role, opts?.axis, roleChannelOf(role), opts?.includeBaseline ?? false),
+    collectRoleValues: (role, opts) => collectValues(role, undefined, opts?.includeBaseline ?? false),
+    collectPositionValues: (role, opts) => collectValues(role, opts?.axis, opts?.includeBaseline ?? false),
     collectAxisTicks,
     resolveGuideTicks,
     resolveVisibleGuideTicks,
@@ -794,7 +586,7 @@ export const resolveCoordinateFrame = (
   const paddingFrame: CoordinateFrame = resolution.frame;
   if (resolution.frame.type !== coordinateOperation.type) {
     throw new RetikzPlotError(
-      `lowerPlots: coordinate definition "${coordinateOperation.type}" returned frame type "${resolution.frame.type}"; frame type must match the registered coordinate type`,
+      `plot: coordinate definition "${coordinateOperation.type}" returned frame type "${resolution.frame.type}"; frame type must match the registered coordinate type`,
     );
   }
 
@@ -803,7 +595,7 @@ export const resolveCoordinateFrame = (
     resolution.frame.roles.some((role, index) => role !== roles[index])
   ) {
     throw new RetikzPlotError(
-      `lowerPlots: coordinate definition "${coordinateOperation.type}" returned frame roles [${resolution.frame.roles.join(', ')}]; frame roles must match definition roles [${roles.join(', ')}]`,
+      `plot: coordinate definition "${coordinateOperation.type}" returned frame roles [${resolution.frame.roles.join(', ')}]; frame roles must match definition roles [${roles.join(', ')}]`,
     );
   }
 

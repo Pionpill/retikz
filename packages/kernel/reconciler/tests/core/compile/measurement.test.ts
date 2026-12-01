@@ -480,3 +480,32 @@ it('在祖先命名空间更改后重新计算依赖于引用的大小', () => {
   );
   expect(widths).toEqual([20, 40]);
 });
+
+it('同一绑定子图在不同局部 defaults 下独立测量且不修改父环境', () => {
+  const parent = defineComposite({
+    namespace: 'measurement-test',
+    type: 'scoped',
+    schema: schema('scoped'),
+    compile: (_node, context) => {
+      const child = context.bindChild({ type: 'node', text: 'X' }, []);
+      const width = (view: typeof context) => {
+        const measured = view.measureChild(child, naturalLayoutProposal, 'x');
+        if (measured.kind === 'failed') return view.raise(measured.failure);
+        return measured.result.axis === 'x' ? measured.result.width : undefined;
+      };
+      const initial = width(context);
+      for (const minimum of [180, 240, 180]) {
+        const view = context.withScope({
+          defaults: { node: { layout: { minimumSize: { width: minimum, height: 20 } } } },
+        });
+        expect(width(view)).toBe(minimum);
+      }
+      expect(width(context)).toBe(initial);
+      return { children: [] };
+    },
+  });
+  compileTestResult(
+    { version: 1, type: 'scene', children: [{ namespace: 'measurement-test', type: 'scoped' }] },
+    { composites: [parent] },
+  );
+});

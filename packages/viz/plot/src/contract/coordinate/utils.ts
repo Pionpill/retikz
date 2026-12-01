@@ -23,16 +23,12 @@ export const hasProjectCell = (coordinate: CoordinateFrame): coordinate is CellP
  */
 export const extractCoordinateType = (schema: ZodType): string => {
   if (!(schema instanceof ZodObject)) {
-    throw new RetikzPlotError(
-      'lowerPlots: coordinate registration schema must be a ZodObject with a literal type field',
-    );
+    throw new RetikzPlotError('plot: coordinate registration schema must be a ZodObject with a literal type field');
   }
 
   const typeSchema = schema.shape.type;
   if (!(typeSchema instanceof ZodLiteral) || typeof typeSchema.value !== 'string' || typeSchema.value.length === 0) {
-    throw new RetikzPlotError(
-      'lowerPlots: coordinate registration schema must declare type as a non-empty z.literal string',
-    );
+    throw new RetikzPlotError('plot: coordinate registration schema must declare type as a non-empty z.literal string');
   }
 
   return typeSchema.value;

@@ -10,6 +10,8 @@ import { NonNegativeNumberSchema, PositiveNumberSchema, NormalizedFractionSchema
 import { enum as zodEnum, number, strictObject, union } from 'zod';
 import type { RefinementCtx, input as ZodInput } from 'zod';
 
+import type { RequiredShapeAngles, ShapeAngles } from './types';
+
 /** 形状复用的完整 Path 实例与呈现字段 */
 export const ShapePathSchema = strictObject({
   ...DrawableInstanceSchema.shape,
@@ -61,14 +63,19 @@ export const ShapeBoxAdjustmentSchema = strictObject({
   outset: NonNegativeNumberSchema.optional().describe('Uniform outward box adjustment.'),
 });
 
+/** 收窄必须由两个角度定义的有向圆弧 */
+export const hasRequiredShapeAngles = <TShape extends ShapeAngles>(
+  shape: TShape,
+): shape is TShape & RequiredShapeAngles =>
+  [shape.startAngle, shape.endAngle, shape.sweepAngle].filter(angle => angle !== undefined).length === 2;
+
 /** 校验角度组合，完整轮廓允许不提供角度 */
 export const refineShapeAngles = (
   input: ZodInput<typeof ShapeAnglesSchema> & { closed?: string },
   ctx: RefinementCtx,
-  required = false,
 ): void => {
   const count = [input.startAngle, input.endAngle, input.sweepAngle].filter(value => value !== undefined).length;
-  if (count !== 2 && (required || count !== 0))
+  if (count !== 2 && count !== 0)
     ctx.addIssue({ code: 'custom', path: ['startAngle'], message: 'Supply exactly two angle fields.' });
   if (count === 0 && input.closed !== undefined)
     ctx.addIssue({ code: 'custom', path: ['closed'], message: 'Partial closure requires angles.' });

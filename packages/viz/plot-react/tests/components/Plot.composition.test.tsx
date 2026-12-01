@@ -1,9 +1,10 @@
 import type { IRPlot } from '@retikz/plot';
 import { Layout } from '@retikz/react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { IntervalMark, PathMark, Plot, PlotAxis, PlotScale, PointMark } from '../../src';
+// @vitest-environment jsdom
+import { renderMountedSvg } from '../helpers/mounted-svg';
 
 const rows = [
   { month: 0, revenue: 10 },
@@ -33,8 +34,8 @@ describe('<Plot data>{marks} 组合 DSL', () => {
       { month: 3, revenue: 9 },
       { month: 4, revenue: 11 },
     ];
-    const viaDsl = renderToStaticMarkup(
-      <Plot data={data} width={480} height={300}>
+    const viaDsl = renderMountedSvg(
+      <Plot rows={data} width={480} height={300}>
         <PathMark
           encodings={{ order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } }}
           properties={{ connectNulls }}
@@ -59,7 +60,7 @@ describe('<Plot data>{marks} 组合 DSL', () => {
       ],
       guides: [],
     };
-    const viaSpec = renderToStaticMarkup(<Plot spec={spec} data={{ __plot: data }} width={480} height={300} />);
+    const viaSpec = renderMountedSvg(<Plot spec={spec} datasets={{ __plot: data }} width={480} height={300} />);
 
     expect(geometry(viaDsl)).toEqual(geometry(viaSpec));
 
@@ -70,12 +71,12 @@ describe('<Plot data>{marks} 组合 DSL', () => {
   });
 
   it('多个嵌入 Plot 通过 provider graph 合并数据并各自渲染', () => {
-    const svg = renderToStaticMarkup(
+    const svg = renderMountedSvg(
       <Layout width={480} height={300}>
-        <Plot id="revenue-a" data={rows} width={220} height={140}>
+        <Plot id="revenue-a" rows={rows} width={220} height={140}>
           <PointMark encodings={{ position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />
         </Plot>
-        <Plot id="revenue-b" data={rows} position={[240, 0]} width={220} height={140}>
+        <Plot id="revenue-b" rows={rows} position={[240, 0]} width={220} height={140}>
           <PointMark encodings={{ position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />
         </Plot>
       </Layout>,
@@ -85,8 +86,8 @@ describe('<Plot data>{marks} 组合 DSL', () => {
   });
 
   it('端到端渲出 path（折线）+ ellipse（散点）', () => {
-    const svg = renderToStaticMarkup(
-      <Plot data={rows} width={480} height={300}>
+    const svg = renderMountedSvg(
+      <Plot rows={rows} width={480} height={300}>
         <PathMark encodings={{ order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />
         <PointMark encodings={{ position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />
       </Plot>,
@@ -97,8 +98,8 @@ describe('<Plot data>{marks} 组合 DSL', () => {
   });
 
   it('与等价 spec 入口渲染几何一致（DSL 只装配、渲染同源）', () => {
-    const viaDsl = renderToStaticMarkup(
-      <Plot data={rows} width={480} height={300}>
+    const viaDsl = renderMountedSvg(
+      <Plot rows={rows} width={480} height={300}>
         <PathMark encodings={{ order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />
         <PointMark encodings={{ position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />
       </Plot>,
@@ -120,8 +121,8 @@ describe('<Plot data>{marks} 组合 DSL', () => {
       ],
       guides: [],
     };
-    const viaSpec = renderToStaticMarkup(
-      <Plot spec={equivalentSpec} data={{ __plot: rows }} width={480} height={300} />,
+    const viaSpec = renderMountedSvg(
+      <Plot spec={equivalentSpec} datasets={{ __plot: rows }} width={480} height={300} />,
     );
 
     expect(geometry(viaDsl)).toEqual(geometry(viaSpec));
@@ -129,8 +130,8 @@ describe('<Plot data>{marks} 组合 DSL', () => {
 
   // 薄 Plot 默认不出轴；显式 <PlotAxis> 才渲轴文字
   it('dsl_no_axis_no_text：薄 <Plot> 无 <PlotAxis> → 渲 path 但不出刻度文字', () => {
-    const svg = renderToStaticMarkup(
-      <Plot data={rows} width={480} height={300}>
+    const svg = renderMountedSvg(
+      <Plot rows={rows} width={480} height={300}>
         <PathMark encodings={{ order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />
       </Plot>,
     );
@@ -140,8 +141,8 @@ describe('<Plot data>{marks} 组合 DSL', () => {
   });
 
   it('dsl_explicit_axis_renders_text：显式 <PlotAxis> → 渲出刻度文字', () => {
-    const svg = renderToStaticMarkup(
-      <Plot data={rows} width={480} height={300}>
+    const svg = renderMountedSvg(
+      <Plot rows={rows} width={480} height={300}>
         <PathMark encodings={{ order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />
         <PlotAxis dimension="x" />
         <PlotAxis dimension="y" grid />
@@ -159,8 +160,8 @@ describe('<Plot data>{marks} 组合 DSL', () => {
       { quarter: 'Q3', revenue: 15 },
       { quarter: 'Q4', revenue: 30 },
     ];
-    const svg = renderToStaticMarkup(
-      <Plot data={quarterly} width={480} height={300}>
+    const svg = renderMountedSvg(
+      <Plot rows={quarterly} width={480} height={300}>
         <PathMark encodings={{ order: 'quarter', position: { x: { field: 'quarter' }, y: { field: 'revenue' } } }} />
         <PlotAxis dimension="x" />
         <PlotAxis dimension="y" grid />
@@ -173,8 +174,8 @@ describe('<Plot data>{marks} 组合 DSL', () => {
 
   // <IntervalMark> / <PlotScale> 渲染契约
   it('barmark_renders_rect：<IntervalMark> 渲出矩形', () => {
-    const svg = renderToStaticMarkup(
-      <Plot data={rows} width={480} height={300}>
+    const svg = renderMountedSvg(
+      <Plot rows={rows} width={480} height={300}>
         <IntervalMark encodings={{ position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />
       </Plot>,
     );
@@ -183,8 +184,8 @@ describe('<Plot data>{marks} 组合 DSL', () => {
   });
 
   it('horizontal_barmark_renders_rect：<IntervalMark direction="horizontal"> 渲出矩形', () => {
-    const svg = renderToStaticMarkup(
-      <Plot data={rows} width={480} height={300}>
+    const svg = renderMountedSvg(
+      <Plot rows={rows} width={480} height={300}>
         <IntervalMark
           direction="horizontal"
           encodings={{ position: { x: { field: 'revenue' }, y: { field: 'month' } } }}
@@ -202,8 +203,8 @@ describe('<Plot data>{marks} 组合 DSL', () => {
       { month: 'Feb', product: 'A', revenue: 2 },
       { month: 'Feb', product: 'B', revenue: 4 },
     ];
-    const svg = renderToStaticMarkup(
-      <Plot data={sales} width={480} height={300}>
+    const svg = renderMountedSvg(
+      <Plot rows={sales} width={480} height={300}>
         <IntervalMark
           direction="horizontal"
           group="product"
@@ -222,8 +223,8 @@ describe('<Plot data>{marks} 组合 DSL', () => {
       { month: 'Feb', product: 'A', revenue: 2 },
       { month: 'Feb', product: 'B', revenue: 4 },
     ];
-    const svg = renderToStaticMarkup(
-      <Plot data={sales} width={480} height={300}>
+    const svg = renderMountedSvg(
+      <Plot rows={sales} width={480} height={300}>
         <IntervalMark
           stack
           encodings={{ series: 'product', position: { x: { field: 'month' }, y: { field: 'revenue' } } }}
@@ -240,8 +241,8 @@ describe('<Plot data>{marks} 组合 DSL', () => {
       { date: '2024-06-01', v: 3 },
       { date: '2024-12-01', v: 2 },
     ];
-    const svg = renderToStaticMarkup(
-      <Plot data={trend} width={480} height={300}>
+    const svg = renderMountedSvg(
+      <Plot rows={trend} width={480} height={300}>
         <PathMark encodings={{ order: 'date', position: { x: { field: 'date' }, y: { field: 'v' } } }} />
         <PlotScale dimension="x" type="time" />
         <PlotAxis dimension="x" />
@@ -260,8 +261,8 @@ describe('<Plot data>{marks} 组合 DSL', () => {
   ];
 
   it('polar_pie_renders：<Plot coordinate="polar2D"><IntervalMark angle/> 渲出扇形 path 不崩', () => {
-    const svg = renderToStaticMarkup(
-      <Plot data={share} coordinate="polar2D" width={360} height={360}>
+    const svg = renderMountedSvg(
+      <Plot rows={share} coordinate="polar2D" width={360} height={360}>
         <IntervalMark angle="value" encodings={{ color: 'label' }} />
       </Plot>,
     );
@@ -271,8 +272,8 @@ describe('<Plot data>{marks} 组合 DSL', () => {
   });
 
   it('polar_donut_renders：coordinate 对象 innerRadius 渲染不崩', () => {
-    const svg = renderToStaticMarkup(
-      <Plot data={share} coordinate={{ type: 'polar2D', innerRadius: 0.5 }} width={360} height={360}>
+    const svg = renderMountedSvg(
+      <Plot rows={share} coordinate={{ type: 'polar2D', innerRadius: 0.5 }} width={360} height={360}>
         <IntervalMark angle="value" encodings={{ color: 'label' }} />
       </Plot>,
     );
@@ -281,8 +282,8 @@ describe('<Plot data>{marks} 组合 DSL', () => {
   });
 
   it('polar_radial_bar_renders：<IntervalMark> + polar 渲出扇形（径向柱）', () => {
-    const svg = renderToStaticMarkup(
-      <Plot data={share} coordinate="polar2D" width={360} height={360}>
+    const svg = renderMountedSvg(
+      <Plot rows={share} coordinate="polar2D" width={360} height={360}>
         <IntervalMark encodings={{ color: 'label', position: { x: { field: 'label' }, y: { field: 'value' } } }} />
       </Plot>,
     );
@@ -297,8 +298,8 @@ describe('<Plot data>{marks} 组合 DSL', () => {
       { dim: 'range', value: 7 },
       { dim: 'agility', value: 6 },
     ];
-    const svg = renderToStaticMarkup(
-      <Plot data={metrics} coordinate="polar2D" width={360} height={360}>
+    const svg = renderMountedSvg(
+      <Plot rows={metrics} coordinate="polar2D" width={360} height={360}>
         <PathMark
           encodings={{ position: { x: { field: 'dim' }, y: { field: 'value' } } }}
           properties={{ closed: true }}
@@ -318,8 +319,8 @@ describe('<Plot data>{marks} 组合 DSL', () => {
       { theta: 180, r: 2 },
       { theta: 270, r: 3 },
     ];
-    const svg = renderToStaticMarkup(
-      <Plot data={spiral} coordinate="polar2D" width={360} height={360}>
+    const svg = renderMountedSvg(
+      <Plot rows={spiral} coordinate="polar2D" width={360} height={360}>
         <PathMark
           encodings={{ order: 'theta', position: { x: { field: 'theta' }, y: { field: 'r' } } }}
           properties={{ closed: false }}
@@ -336,8 +337,8 @@ describe('<Plot data>{marks} 组合 DSL', () => {
       { dim: 'b', value: 7 },
       { dim: 'c', value: 5 },
     ];
-    const svg = renderToStaticMarkup(
-      <Plot data={metrics} coordinate="polar2D" width={360} height={360}>
+    const svg = renderMountedSvg(
+      <Plot rows={metrics} coordinate="polar2D" width={360} height={360}>
         <PathMark
           encodings={{ position: { x: { field: 'dim' }, y: { field: 'value' } } }}
           properties={{ closure: { kind: 'cycle' } }}
@@ -349,8 +350,8 @@ describe('<Plot data>{marks} 组合 DSL', () => {
   });
 
   it('polar_dsl_matches_spec_geometry：polar DSL 与等价手写 spec 渲染几何一致', () => {
-    const viaDsl = renderToStaticMarkup(
-      <Plot data={share} coordinate="polar2D" width={360} height={360}>
+    const viaDsl = renderMountedSvg(
+      <Plot rows={share} coordinate="polar2D" width={360} height={360}>
         <IntervalMark angle="value" encodings={{ color: 'label' }} />
       </Plot>,
     );
@@ -384,8 +385,8 @@ describe('<Plot data>{marks} 组合 DSL', () => {
       ],
       guides: [],
     };
-    const viaSpec = renderToStaticMarkup(
-      <Plot spec={equivalentSpec} data={{ __plot: share }} width={360} height={360} />,
+    const viaSpec = renderMountedSvg(
+      <Plot spec={equivalentSpec} datasets={{ __plot: share }} width={360} height={360} />,
     );
 
     expect(geometry(viaDsl)).toEqual(geometry(viaSpec));

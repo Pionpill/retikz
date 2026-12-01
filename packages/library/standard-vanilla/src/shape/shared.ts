@@ -1,9 +1,7 @@
 import type { IRTarget } from '@retikz/core';
-import type { IRPath } from '@retikz/core';
 import { parseTargetSugar } from '@retikz/vanilla';
-import type { InputPath } from '@retikz/vanilla';
-import { normalizePath } from '@retikz/vanilla';
-import type { InputTarget } from '@retikz/vanilla';
+import type { InputPath, InputTarget } from '@retikz/vanilla';
+import { normalizePathArrow } from '@retikz/vanilla';
 
 /**
  * 保留几何分支与字面坐标约束，仅为完整 Target 开放作者简写
@@ -30,7 +28,7 @@ type ShapeProperties<TSource> = TSource extends object ? Omit<TSource, 'namespac
 export const normalizeShapeInput = <TSource>(
   input: InputShape<TSource> & { id?: string },
 ): ShapeProperties<TSource> => {
-  const properties = normalizeShapeProperties(input);
+  const properties = { ...input, arrow: normalizePathArrow(input.arrow) };
   return Object.fromEntries(
     Object.entries(properties)
       .filter(([, value]) => value !== undefined)
@@ -43,32 +41,3 @@ export const normalizeShapeInput = <TSource>(
 
 /** 路径作者简写，由 Kernel Vanilla 统一解释 */
 type InputShapeProperties = Pick<InputPath, 'arrow'>;
-
-type ShapeNormalizationResult<TInput> = TInput extends object
-  ? Omit<TInput, keyof InputShapeProperties> & Pick<IRPath, 'arrow' | 'style' | 'marks'>
-  : never;
-
-/**
- * 复用完整路径归一化，固定步骤仅满足路径结构，不参与形状几何
- * @template TInput 携带路径简写的作者输入类型，其余字段在归一化后保留
- */
-const normalizeShapeProperties = <TInput extends InputShapeProperties>(
-  input: TInput,
-): ShapeNormalizationResult<TInput> => {
-  const {
-    type: _type,
-    children: _children,
-    ...source
-  } = normalizePath({
-    type: 'path',
-    ...input,
-    children: [
-      { type: 'step', kind: 'move', to: [0, 0] },
-      { type: 'step', kind: 'cycle' },
-    ],
-  });
-  void _type;
-  void _children;
-
-  return source as ShapeNormalizationResult<TInput>;
-};

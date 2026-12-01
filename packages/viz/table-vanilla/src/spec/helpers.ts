@@ -10,8 +10,7 @@ import type { InputEmbed } from '@retikz/vanilla';
 import { embed } from '@retikz/vanilla';
 
 import { tableInputEmbedAdapter } from '../adapter';
-import type { InputTable, InputTableData, InputTableVariant } from '../normalize/table';
-import { inputTableFromIR } from '../normalize/table';
+import type { InputTableEmbed, InputTableData } from '../normalize/table';
 
 /** 从 plain detail 输入构造 Table spec */
 export const detailTable = (input: InputDetailTableConfig): IRDetailTable => createDetailTableIR(input);
@@ -24,12 +23,11 @@ export const manualTable = (input: InputManualTableConfig): IRManualTable => cre
  */
 export const embedTable = (
   spec: IRTable,
-  options: InputTableData & Pick<InputTable, 'composites' | 'lowerOptions'> = {},
-): InputEmbed<InputTable> => {
-  const table: InputTableVariant = inputTableFromIR(spec);
+  options: InputTableData & Pick<InputTableEmbed, 'composites' | 'lowerOptions'> = {},
+): InputEmbed<InputTableEmbed> => {
   return embed({
     adapter: tableInputEmbedAdapter,
     ...(spec.id === undefined ? {} : { id: spec.id }),
-    props: { table, ...options },
+    props: { table: spec, ...options },
   });
 };

@@ -42,6 +42,8 @@ type InputOutlineCommands = {
   featureOffsets: ReadonlyArray<number>;
   /** 宽度发生跳变时必须切断平滑的归一化弧长位置 */
   jumpOffsets: ReadonlyArray<number>;
+  /** 终点本身发生阶跃时，紧邻终点的开区间宽度 */
+  widthBeforeEnd?: number;
   /** 用于输出路径坐标的精度取整函数 */
   round: (n: number) => number;
 };
@@ -55,6 +57,7 @@ const sideCommands = (chunks: ReadonlyArray<ReadonlyArray<IRPosition>>): Array<P
     if (knots.length === 0) continue;
 
     commands.push({ kind: commands.length === 0 ? 'move' : 'line', to: knots[0] });
+    if (knots.length === 1) continue;
     if (knots.length === 2) commands.push({ kind: 'line', to: knots[1] });
     else for (const segment of curve.catmullRomToCubic(knots, 1)) commands.push({ kind: 'cubic', ...segment });
   }
@@ -121,13 +124,24 @@ export const outlineCommands = (
         const side = offset === from && from > 0 ? 1 : offset === to && to < 1 ? -1 : 0;
         const near = Math.max(0, Math.min(1, offset + side * 1e-9));
         const sample = sampleAtDistance(segments, totalLength, near * totalLength);
-        sample.point = sampleAtDistance(segments, totalLength, offset * totalLength).point;
+        if (near !== offset) sample.point = sampleAtDistance(segments, totalLength, offset * totalLength).point;
 
-        return ribbonCrossSection({ sample, offset, widthAt: () => widthAt(near), endpointAxes, align, round });
+        return ribbonCrossSection({
+          sample,
+          offset,
+          widthAt: () => (offset === 1 && input.widthBeforeEnd !== undefined ? input.widthBeforeEnd : widthAt(near)),
+          endpointAxes,
+          align,
+          round,
+        });
       }),
     );
   }
 
+  if (input.widthBeforeEnd !== undefined && input.widthBeforeEnd !== widthAt(1)) {
+    const sample = sampleAtDistance(segments, totalLength, totalLength);
+    chunks.push([ribbonCrossSection({ sample, offset: 1, widthAt, endpointAxes, align, round })]);
+  }
   const first = chunks[0][0];
   const lastChunk = chunks[chunks.length - 1];
   const last = lastChunk[lastChunk.length - 1];

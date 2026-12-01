@@ -13,10 +13,10 @@ import type { MarkOperationResolution, MarkResolveContext } from './types';
 const resolveMarkDefinition = (mark: IRPlotMark, context: MarkResolveContext): AnyMarkDefinition =>
   context.registry[mark.type];
 
-/** 用匹配 definition schema 解析 mark operation，产出 lowering 唯一消费结构 */
+/** 将已类型化的 Mark 与当前注册的行为定义配对 */
 export const resolveMarkOperation = (mark: IRPlotMark, context: MarkResolveContext): MarkOperationResolution => {
   const definition = resolveMarkDefinition(mark, context);
-  return { definition, operation: definition.schema.parse(mark) as IRPlotMark };
+  return { definition, operation: mark };
 };
 
 /** 通过已解析 mark definition 收集图元引用的源字段 */

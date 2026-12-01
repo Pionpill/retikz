@@ -201,6 +201,30 @@ describe('分面网格数据路由 schema', () => {
 });
 
 describe('小面网格数据路由下沉', () => {
+  it('整图只输出一个图例，显式图层顺序作用于每个分面', () => {
+    const root = expandOf(
+      parsePlotIR({
+        ...baseFacetSpec,
+        scales: [...baseFacetSpec.scales, { type: 'ordinal', name: 'regions' }],
+        guides: [{ type: 'legend', channel: 'color', scale: 'regions' }],
+        marks: [
+          {
+            ...baseFacetSpec.marks[0],
+            layer: { zIndex: 123 },
+            encodings: {
+              ...baseFacetSpec.marks[0].encodings,
+              color: { field: 'region', scale: 'regions' },
+            },
+          },
+        ],
+      }),
+    );
+    expect(root.children.filter(child => child.id === 'legend.color')).toHaveLength(1);
+    const panels = facetPanelsOf(root);
+    expect(panels).toHaveLength(2);
+    for (const panel of panels) expect(panel.children.filter(isScope).some(child => child.zIndex === 123)).toBe(true);
+  });
+
   it('列 facet 按顺序生成面板范围', () => {
     const outer = expandOf(parsePlotIR(baseFacetSpec));
     const panels = facetPanelsOf(outer);

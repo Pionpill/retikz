@@ -32,6 +32,17 @@ const nodesById = (result: ReturnType<typeof compileFrameScene>) =>
 const body = { type: 'node' as const, position: [40, 50] as [number, number], text: 'Body' };
 
 describe('框架布局编译', () => {
+  it('Frame 自身与外层 Scope 上的相同 defaults 算出相同的边框', () => {
+    const defaults = { node: { layout: { minimumSize: { width: 120, height: 75 } } } };
+    const config = { children: [body], title: { text: 'title' }, description: { text: 'description' } };
+    const outer = compileTestResult(
+      { type: 'scene', version: 1, children: [{ type: 'scope', defaults, children: [createFrame(config)] }] },
+      { composites: [frameDefinition], padding: 0, precision: 12 },
+    );
+    const local = compileFrameScene({ ...config, defaults });
+    expect(pathsOf(local.scene.primitives)[0].commands).toEqual(pathsOf(outer.scene.primitives)[0].commands);
+  });
+
   it('编译匿名框架而不合成根、主体或头部 ID', () => {
     const result = compileFrameScene({
       title: { text: 'Title' },
