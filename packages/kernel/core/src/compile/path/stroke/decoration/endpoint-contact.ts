@@ -1,5 +1,4 @@
-import { RAD_TO_DEG } from '@retikz/math';
-import { curve, point, vector2 } from '@retikz/math';
+import { RAD_TO_DEG, curve, point, vector2 } from '@retikz/math';
 
 import { getPathArrowPlacement } from '../../../../contract';
 import type { CompiledArrowEnd, PathCommand } from '../../../../contract';

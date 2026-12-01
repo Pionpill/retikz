@@ -37,8 +37,12 @@ import { createCompileChildPath, formatCompileOccurrence, freezeCompileArtifact 
 import type { SubtreeCompileOptions, SubtreeCompileRuntime } from '../subtree';
 import { createCompositeCallbackContext } from './context';
 import { createCompositeDeclarations, materializeCompositeDeclaration, cacheablePage } from './declarations';
-import { createCompositeBoundChild, createCompositeScopeChild, createCompositeReplayChild } from './handle';
-import { isCompositeOutputHandle } from './handle';
+import {
+  createCompositeBoundChild,
+  createCompositeScopeChild,
+  createCompositeReplayChild,
+  isCompositeOutputHandle,
+} from './handle';
 import { snapshotAlignmentGuides, snapshotAllocationBounds } from './layout';
 import { createCompositeMeasurementMethods } from './measurement';
 import { compileCompositeOutput } from './output';

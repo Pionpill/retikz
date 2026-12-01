@@ -1,7 +1,6 @@
 import type { AnyCompositeDefinition, IRScene } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite } from '@retikz/core';
-import type { SceneCommit } from '@retikz/reconciler';
-import type { ReconcilerPreparedCommit } from '@retikz/reconciler';
+import type { SceneCommit, ReconcilerPreparedCommit } from '@retikz/reconciler';
 import type { InputRendererFactory, InputRenderRuntimeConfig, RendererFactory } from '@retikz/render/runtime';
 import { defineRenderer, RetikzRenderErrorCode } from '@retikz/render/runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

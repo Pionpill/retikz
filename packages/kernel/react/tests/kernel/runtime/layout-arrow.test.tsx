@@ -2,9 +2,7 @@
 import { defineArrow } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { Layout } from '../../../src';
-import { Path } from '../../../src';
-import { Step } from '../../../src';
+import { Layout, Path, Step } from '../../../src';
 import { mountedMarkup } from '../../helpers/mounted-markup';
 
 const TestOpenArrowDefinition = defineArrow({

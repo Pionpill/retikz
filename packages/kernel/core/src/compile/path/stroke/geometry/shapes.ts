@@ -10,8 +10,7 @@ import {
 import type { CanonicalPathStep } from '../../../../resolve';
 import type { IRPosition } from '../../../../schemas';
 import { BuiltinCompileWarningCode } from '../../../shared';
-import { clipTarget, isSamePoint } from '../../target';
-import { isAutoBoundaryTarget } from '../../target';
+import { clipTarget, isSamePoint, isAutoBoundaryTarget } from '../../target';
 import type { StrokeLoweringContext } from '../types';
 import { nodeIdFromResolvableTarget } from './helpers';
 

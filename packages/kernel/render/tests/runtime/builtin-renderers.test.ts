@@ -9,8 +9,7 @@ import {
   RetikzReconcilerErrorCode,
   createSceneIdentity,
 } from '@retikz/reconciler';
-import type { ReconcilerCommitTarget } from '@retikz/reconciler';
-import type { SceneCommit, SceneOutputPatch } from '@retikz/reconciler';
+import type { ReconcilerCommitTarget, SceneCommit, SceneOutputPatch } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { bindWaapiDescriptors } from '../../src/animation';
