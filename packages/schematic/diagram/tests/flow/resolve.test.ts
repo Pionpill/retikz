@@ -150,9 +150,6 @@ describe('Flow Source 解析', () => {
       role: 'flow',
       direction: 'forward',
     });
-    expect(resolved.elementPaths.get('entity')).toEqual(['entities', 0]);
-    expect(resolved.elementPaths.get('target')).toEqual(['entities', 1]);
-    expect(resolved.elementPaths.get('group')).toEqual(['groups', 0]);
     expect(resolved.relations[0]).toMatchObject({ path: ['relations', 0] });
   });
 

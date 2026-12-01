@@ -1,6 +1,7 @@
 import type { InputFlowEntity } from '@retikz/diagram-vanilla/flow';
 import type { FC } from 'react';
 
+import { DiagramDisplayName } from '../display-name';
 import type { FlowMarkerComponent } from './authoring';
 
 /** Flow 批量 Entity 支持的单项输入 */
@@ -21,5 +22,5 @@ const FlowEntitiesComponent: FC<FlowEntitiesProps> = () => null;
 /** 在当前位置批量声明 Flow Entity */
 export const FlowEntities = FlowEntitiesComponent as FlowMarkerComponent<FlowEntitiesProps>;
 
-FlowEntities.displayName = 'FlowEntities';
+FlowEntities.displayName = DiagramDisplayName.FlowEntities;
 FlowEntities.flowMarkerKind = 'entities';

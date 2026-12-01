@@ -520,7 +520,13 @@ export const apiReferenceBranchLabels: Readonly<
     },
   ],
   '@retikz/diagram-react#FlowLayoutProps': [
-    { value: 'linear', field: 'kind', type: '"linear"', label: { zh: '线性排列', en: 'Linear placement' } },
+    {
+      value: 'horizontal',
+      field: 'containerWidth',
+      type: 'never',
+      label: { zh: '横向排列', en: 'Horizontal placement' },
+    },
+    { value: 'vertical', field: 'containerHeight', type: 'never', label: { zh: '纵向排列', en: 'Vertical placement' } },
     { value: 'grid', field: 'kind', type: '"grid"', label: { zh: '网格排列', en: 'Grid placement' } },
   ],
   '@retikz/layout-react#FlexLayoutItemProps': [

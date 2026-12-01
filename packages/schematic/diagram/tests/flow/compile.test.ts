@@ -1474,7 +1474,6 @@ describe('Flow Graph 物化不变量', () => {
         relations: [],
       },
       elementMeasurements: new Map(),
-      effectiveLayouts: new Map(),
     };
 
     try {

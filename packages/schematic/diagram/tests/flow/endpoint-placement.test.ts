@@ -1,6 +1,7 @@
 import { resolveCoreProviderDependencies } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
+import { RetikzDiagramError } from '../../src/errors';
 import type { FlowLayoutDefinition, IRFlowRelation, IRFlowRouting } from '../../src/flow';
 import {
   FlowDiagramArtifactSchema,
@@ -258,24 +259,33 @@ it('重复编译保持确定结果且不向 Source 回写 fraction', () => {
 
 it('不支持比例锚点的形状明确失败，保留 Core 原因', () => {
   try {
-    compileRelations([{ source: 'a', target: { id: 'c', side: 'left' } }], {
-      entities: [
-        { id: 'a', text: 'A' },
-        { id: 'b', text: 'B' },
-        { id: 'c', text: 'Decision', role: 'gateway' },
+    compileRelations(
+      [
+        { source: { id: 'c', anchor: 'center' }, target: 'b' },
+        { source: 'a', target: { id: 'c', side: 'left' } },
       ],
-    });
+      {
+        entities: [
+          { id: 'a', text: 'A' },
+          { id: 'b', text: 'B' },
+          { id: 'c', text: 'Decision', role: 'gateway' },
+        ],
+      },
+    );
 
     expect.unreachable('Expected unsupported boundary error');
   } catch (error) {
     const messages: Array<string> = [];
+    const paths: Array<unknown> = [];
     let cause = error;
 
     while (cause instanceof Error) {
       messages.push(cause.message);
+      if (cause instanceof RetikzDiagramError) paths.push(cause.details.path);
       cause = cause.cause;
     }
 
+    expect(paths).toContainEqual(['relations', 1, 'target']);
     expect(messages.join(' ')).toContain('Endpoint boundary query failed');
     expect(messages.join(' ')).toContain('does not support side anchors');
   }

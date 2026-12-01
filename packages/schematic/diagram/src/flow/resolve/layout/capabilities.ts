@@ -167,7 +167,7 @@ const deriveFlowLayoutCapabilities = (
         pushEvidence(evidence, `routing:${routingKind}:${mode}`, relationEndpointIds);
     }
 
-    const pair = [relation.source.source.id, relation.source.target.id].sort().join('\u0000');
+    const pair = JSON.stringify([relation.source.source.id, relation.source.target.id].sort());
     const pairRelations = unorderedPairs.get(pair);
     unorderedPairs.set(pair, { count: (pairRelations?.count ?? 0) + 1, relatedIds: relationEndpointIds });
   }
