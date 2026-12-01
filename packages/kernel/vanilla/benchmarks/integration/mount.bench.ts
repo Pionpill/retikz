@@ -3,7 +3,7 @@ import type { SceneView } from '@retikz/vanilla/dom';
 import { expect } from 'vitest';
 
 import { sceneCases } from '../../../_benchmarks/scenes';
-import { defineIntegrationBenchmark } from './_benchmark';
+import { defineIntegrationBenchmark, largeCanvasViewport } from './_benchmark';
 
 for (const spec of sceneCases)
   for (const backend of ['svg', 'canvas'] as const)
@@ -23,7 +23,7 @@ for (const spec of sceneCases)
             ? mountSceneView(container, workload.ir, output)
             : mountSceneView(container, workload.ir, {
                 renderer: 'canvas',
-                ...output,
+                ...(spec.count === 100_000 ? largeCanvasViewport : output),
                 canvas: { devicePixelRatio: 1 },
               });
         return {
