@@ -59,5 +59,4 @@ export {
   formatCompileWarning,
   importSceneResources,
 } from './shared';
-export type { CompositeArtifact, CompositeArtifactOf } from './shared';
 export * from './types';

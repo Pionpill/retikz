@@ -1,8 +1,7 @@
-import type { AnyCompositeDefinition } from '@retikz/core';
+import type { AnyCompositeDefinition, CompositeArtifact } from '@retikz/core';
 import type { ExternalDatasets } from '@retikz/data';
 import { isPropertyPathEqual } from '@retikz/foundation';
 import { SceneReconciler } from '@retikz/reconciler';
-import type { CompositeArtifact } from '@retikz/reconciler';
 
 import { RetikzTableError } from '../error';
 import type { IRTable } from '../schemas';

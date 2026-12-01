@@ -1,6 +1,6 @@
+import type { CompositeArtifact } from '@retikz/core';
 import type { ExternalDatasets } from '@retikz/data';
 import { Layout } from '@retikz/react';
-import type { CompositeArtifact } from '@retikz/reconciler';
 import { isRootTableArtifact } from '@retikz/table';
 import type { InputTableEmbed } from '@retikz/table-vanilla';
 import { tableInputEmbedAdapter } from '@retikz/table-vanilla';

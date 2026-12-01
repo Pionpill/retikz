@@ -91,7 +91,7 @@ export type CompositeContributionResult = Readonly<{
 | `measureChild`、`layoutChild`                                                                                                                                              | 查询子项尺寸，或获取完整隔离布局与可重放令牌                                     |
 | `replay`、`createScope`                                                                                                                                                    | 选中布局结果，或构造带完整 Scope 属性的输出子项                                  |
 | `resolvePathTargets`                                                                                                                                                       | 读取已有布局结果中的 source 与有序目标点                                         |
-| `theme`、`withTheme`                                                                                                                                                       | 当前有效主题及局部主题下的测量、查询上下文                                       |
+| `theme`、`withTheme` / `withScope`                                                                                                                                         | 在局部默认值和主题下测量及查询子项                                               |
 | `runtimeInput`、`selectSourceChild`、`bindChild`                                                                                                                           | 读取当前运行时输入，转交作者子项绑定，或为生成的子项提供绑定                     |
 | `warn`、`raise`                                                                                                                                                            | 报告诊断，或重新抛出无法采用的布局失败                                           |
 
@@ -177,6 +177,8 @@ else {
 查询使用布局结果生成时的主题和引用快照，派生主题不会改变旧结果。输入或环境改变时需重新布局。结果不包含未来重放的放置变换，不执行最终路径裁剪或插值，也不修改作者点列。根 Scope 的局部名称可以查询，但不会穿透后代私有命名空间。
 
 `withTheme` 创建局部有效主题上下文，供测量和查询使用；最终 children 仍要通过 createScope 声明相同主题边界，不能只改试算环境却让正式输出继承另一套主题。
+
+使用 `context.withScope({ defaults, theme })` 可同时叠加普通 Scope 的继承默认值和主题。派生上下文仍可测量原回调的 `selectSourceChild(path)` 句柄；回放时应在输出中声明同一作用域。
 
 需要函数、宿主对象等运行时输入的领域能力使用绑定输入契约，而不是把它们塞进 JSON IR。<ApiSourceLink label="CompositeBoundChild" path="packages/kernel/core/src/contract/composite/input.ts" startLine={27}>`CompositeBoundChild`</ApiSourceLink> 和 replay / Scope 输出句柄是当前回调的运行时值，不是新的持久化实体类型。
 
