@@ -7,10 +7,10 @@ export type MarkResolveContext = {
   registry: Readonly<Record<IRPlotMark['type'], AnyMarkDefinition>>;
 };
 
-/** 已完成 schema 校验并选定 definition 的 mark operation */
+/** 已与行为定义配对的图元操作 */
 export type MarkOperationResolution = {
   /** 与 operation type 对应的 lowering definition */
   definition: AnyMarkDefinition;
-  /** 经 definition.schema 校验后的 JSON mark operation */
+  /** 已类型化的 JSON 图元操作 */
   operation: IRPlotMark;
 };

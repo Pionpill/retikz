@@ -1,9 +1,9 @@
-﻿import type { IRNode, IRScope } from '@retikz/core';
+import type { IRNode, IRScope } from '@retikz/core';
 import type { IRShapeValue } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
-import { lowerPlots } from '../../../src/pipeline/expand';
+import { createPlotCompositeDefinitions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import { PLOT_SHAPE_PALETTE } from '../../../src/providers';
 import type { IRPlot, IRPlotChannel } from '../../../src/schemas';
@@ -88,7 +88,7 @@ describe('shape channel 类别映射', () => {
       { x: 3, y: 3, g: 'D' },
     ];
     const spec = pointSpec('g');
-    const [definition] = lowerPlots({ d: data }, cartOpts);
+    const [definition] = createPlotCompositeDefinitions({ d: data }, cartOpts);
 
     expect(
       () =>

@@ -1,5 +1,4 @@
 import { extent as d3Extent } from 'd3-array';
-import type { ScaleContinuousNumeric as D3ScaleContinuousNumeric } from 'd3-scale';
 import {
   interpolateBlues as d3InterpolateBlues,
   interpolateBrBG as d3InterpolateBrBG,
@@ -25,7 +24,6 @@ import {
   schemeCategory10 as d3SchemeCategory10,
 } from 'd3-scale-chromatic';
 
-import type { TickSet } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { BuiltinPlotColorScheme } from '../../../schemas';
 import { BUILTIN_COLOR_SCHEMES } from './constants';
@@ -41,20 +39,6 @@ export const safeExtent = (values: Array<number>): [number, number] => {
   // d3 extent 空集返回 [undefined, undefined]（相关元组：lo 为 undefined 则 hi 必然也是）
   const [lo, hi] = d3Extent(values);
   return lo === undefined ? [0, 1] : [lo, hi];
-};
-
-/**
- * 取一个线性 scale 的刻度值 + 格式化标签
- * @description 刻度值 / 标签只依赖 domain + count（与 range 无关）——故可在 range 定下来前先算，供布局估算 margin。
- *   axis 与同维 grid 复用同一 TickSet（同源）
- */
-export const scaleTicks = (
-  scale: D3ScaleContinuousNumeric<number, number>,
-  count: number = DEFAULT_TICK_COUNT,
-): TickSet => {
-  const values = scale.ticks(count);
-  const format = scale.tickFormat(count);
-  return { values, labels: values.map(format) };
 };
 
 /** scheme 名 → interpolator（t∈[0,1] → 颜色串）；先查内置、再查自定义；未注册 throw */
@@ -88,7 +72,7 @@ export const SCHEME_INTERPOLATORS: Record<BuiltinPlotColorScheme, (t: number) =>
 /** 内置 scheme 名 → interpolator；未知名 throw（提示经 options.colorSchemes 注册）。自定义解析由调用方在外层叠加 */
 export const builtinColorSchemeInterpolator: ColorSchemeResolver = name => {
   if (!BUILTIN_COLOR_SCHEMES.has(name)) {
-    throw new RetikzPlotError(`lowerPlots: unknown color scheme "${name}"; register it via options.colorSchemes`);
+    throw new RetikzPlotError(`plot: unknown color scheme "${name}"; register it via options.colorSchemes`);
   }
 
   return SCHEME_INTERPOLATORS[name as BuiltinPlotColorScheme];
@@ -106,7 +90,7 @@ export const createColorSchemeResolver =
     const customInterpolator = custom?.[name];
     if (customInterpolator !== undefined) return customInterpolator;
 
-    throw new RetikzPlotError(`lowerPlots: unknown color scheme "${name}"; register it via options.colorSchemes`);
+    throw new RetikzPlotError(`plot: unknown color scheme "${name}"; register it via options.colorSchemes`);
   };
 
 /**

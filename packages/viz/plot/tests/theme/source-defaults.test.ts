@@ -2,7 +2,7 @@ import type { ScenePrimitive } from '@retikz/core';
 import { DEFAULT_RESOLVED_THEME } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { lowerPlots, PlotSchema, resolvePlotTheme } from '../../src';
+import { createPlotCompositeDefinitions, PlotSchema, resolvePlotTheme } from '../../src';
 import { compileTestResult } from '../helpers/compilation';
 
 const rows = [
@@ -29,7 +29,7 @@ const compilePlot = (source: unknown) => {
   const plot = PlotSchema.parse(source);
   return compileTestResult(
     { version: 1, type: 'scene', children: [plot] },
-    { composites: lowerPlots({ rows }), padding: 0 },
+    { composites: createPlotCompositeDefinitions({ rows }), padding: 0 },
   ).scene;
 };
 

@@ -150,7 +150,7 @@ The figure maps the main flow to source entry points. The middle row happens rec
 
 <ComponentPreview files="composition-implementation" hideCode type="flow" size="lg" />
 
-Start at `connectedScatterChartInputEmbedAdapter` to see how input becomes Source IR and dependencies. Then read `createChartDefinition` for presentation structure and layout entry. Follow `compileSurface`, `compileFlexLayout`, and `lowerPlots` for child proposals and outputs, then return to Reconciler traversal to see the results combined. These names locate implementation code; applications do not need to call those internal entries directly.
+Start at `connectedScatterChartInputEmbedAdapter` to see how input becomes Source IR and dependencies. Then read `createChartDefinition` for presentation structure and layout entry. Follow `compileSurface`, `compileFlexLayout`, and `createPlotCompositeDefinitions` for child proposals and outputs, then return to Reconciler traversal to see the results combined. These names locate implementation code; applications do not need to call those internal entries directly.
 
 ## Further reading
 

@@ -1,18 +1,22 @@
 import type { IRChild, IRNode, IRScope } from '@retikz/core';
 import { ChildSchema } from '@retikz/core';
 import { DEFAULT_EPSILON } from '@retikz/math';
+import { LegendArtifactSchema } from '@retikz/standard/presentation';
 import { describe, expect, it } from 'vitest';
 
+import { createPlotCompositeDefinitions } from '../../../src';
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import type { IRPlot } from '../../../src/schemas';
 import { PlotSchema } from '../../../src/schemas';
+import { compileTestResult } from '../../helpers/compilation';
+import { swatchNodesOf, labelsOf } from '../../helpers/legend';
 import { measureLabel } from '../../helpers/text-measurement';
 
 /**
  * Legend guide lowering 契约测试。
  *
- * legend 经 lowerPlots 下沉成一个 core scope（swatch / 色带 ramp / 分箱 / 梯度符号 + 标签），
+ * legend 经 createPlotCompositeDefinitions 下沉成一个 core scope（swatch / 色带 ramp / 分箱 / 梯度符号 + 标签），
  * 摆在 position 对应边的预留带内；本测试断言 **结构性** 产物（swatch 数、scope 存在、plotArea 宽度变化、
  * 默认 axis 是否仍在、descriptor 一致性），不硬编码像素。
  *
@@ -55,14 +59,17 @@ const allScopes = (root: IRScope): Array<IRScope> => {
  * @description legend 矩形改用 core Node（shape rectangle，修 PathSchema.min(2) 违规），不再是 Path。
  *   swatch Node 自带 shape 且无 text；label Node 有 text
  */
-const swatchNodesOf = (scope: IRScope): Array<IRNode> =>
-  scope.children.filter(isNode).filter(node => node.text === undefined);
-
-const labelsOf = (scope: IRScope): Array<IRNode> =>
-  scope.children.filter(isNode).filter(node => node.text !== undefined);
-
 const sizeSymbolNodesOf = (scope: IRScope): Array<IRNode> =>
-  scope.children.filter(isNode).filter(node => node.text === undefined && node.shape === 'circle');
+  swatchNodesOf(scope).filter(node => node.shape === 'circle');
+
+const legendArtifactOf = (spec: IRPlot, datasets: Datasets) => {
+  const result = compileTestResult(
+    { version: 1, type: 'scene', children: [spec] },
+    { composites: createPlotCompositeDefinitions(datasets, opts) },
+  );
+  const artifact = result.artifacts[0];
+  return LegendArtifactSchema.parse(artifact.value);
+};
 
 const nodeMinimumSide = (node: IRNode): number => {
   const size = node.layout?.minimumSize;
@@ -73,13 +80,7 @@ const nodeMinimumSide = (node: IRNode): number => {
 /** 找 legend 层：约定 id 以 'legend' 开头（lowerLegend 给稳定 id）；退化用结构特征兜底（含 swatch Node + label Node） */
 const findLegendLayer = (outer: IRScope): IRScope | undefined => {
   const scopes = allScopes(outer);
-  const byId = scopes.find(scope => typeof scope.id === 'string' && scope.id.startsWith('legend'));
-  if (byId) return byId;
-
-  // 兜底：非 mark 层（无 nodeDefault.shape）且含 swatch Node + 标签 Node
-  return scopes.find(
-    scope => scope.defaults?.node?.shape === undefined && swatchNodesOf(scope).length > 0 && labelsOf(scope).length > 0,
-  );
+  return scopes.find(scope => scope.meta?.source === 'plot' && scope.meta.layer === 'legend');
 };
 
 /** mark 层（point/sector 有 nodeDefault.shape；line/area 有 pathDefault.strokeWidth） */
@@ -295,7 +296,7 @@ const sectorColorLegendSpec = (): IRPlot =>
     guides: [{ type: 'legend', channel: 'color', scale: 'sliceColor' }],
   });
 
-describe('lowerPlots legend — review 修复回归（sector color / shape glyph / scale 类型）', () => {
+describe('createPlotCompositeDefinitions legend — review 修复回归（sector color / shape glyph / scale 类型）', () => {
   // P1-1：sector（饼/环）的 color 编码同样要喂 color legend——此前 resolveColorLegend 跳过 sector
   it('扇区颜色图例为每个切片提供一个色块', () => {
     const outer = expandOf(sectorColorLegendSpec(), { d: SECTOR_SHARE });
@@ -381,7 +382,7 @@ describe('lowerPlots legend — review 修复回归（sector color / shape glyph
   });
 });
 
-describe('lowerPlots 传奇——幸福之路（契约）', () => {
+describe('createPlotCompositeDefinitions 传奇——幸福之路（契约）', () => {
   // 离散 swatch：每类一块 + 标签
   it('序数颜色图例每个类别一个样本', () => {
     const outer = expandOf(ordinalColorLegendSpec(), { d: ORDINAL_ROWS });
@@ -493,14 +494,10 @@ describe('lowerPlots 传奇——幸福之路（契约）', () => {
     expect(symbols.length).toBeGreaterThanOrEqual(2);
     expect(Math.max(...symbols.map(nodeMinimumSide))).toBeGreaterThan(14);
 
-    const [first, second] = symbols;
-
-    expect(first).toBeDefined();
-    expect(second).toBeDefined();
-
-    const yGap = Math.abs((second.position as [number, number])[1] - (first.position as [number, number])[1]);
-
-    expect(yGap).toBeGreaterThanOrEqual((nodeMinimumSide(first) + nodeMinimumSide(second)) / 2 + 6);
+    const artifact = legendArtifactOf(sizeLegendSpec({ style: { symbolFit: 'preserve' } }), { d: CONTINUOUS_ROWS });
+    if (artifact.kind !== 'items') throw new Error('Expected a discrete size legend');
+    const [first, second] = artifact.items.map(item => item.sample.slotBounds);
+    expect(second.y - (first.y + first.height)).toBeGreaterThanOrEqual(6 - DEFAULT_EPSILON);
   });
 
   it('主题图例符号大小被本地样式覆盖', () => {
@@ -517,7 +514,7 @@ describe('lowerPlots 传奇——幸福之路（契约）', () => {
   });
 });
 
-describe('lowerPlots legend — 边界（contract）', () => {
+describe('createPlotCompositeDefinitions legend — 边界（contract）', () => {
   // 单类别 legend → 一个 swatch
   it('单类别传奇一个样本', () => {
     const outer = expandOf(ordinalColorLegendSpec(), { d: SINGLE_CATEGORY_ROWS });
@@ -609,7 +606,7 @@ describe('lowerPlots legend — 边界（contract）', () => {
   });
 });
 
-describe('lowerPlots legend — 错误路径（contract）', () => {
+describe('createPlotCompositeDefinitions legend — 错误路径（contract）', () => {
   // 多 color scale 未给 scale 消歧 → fail-loud
   it('多个颜色比例尺存在歧义时明确报错', () => {
     const spec = PlotSchema.parse({
@@ -674,7 +671,7 @@ describe('lowerPlots legend — 错误路径（contract）', () => {
   });
 });
 
-describe('lowerPlots legend — 交互（contract 修 P1 ⑦ / P2 ⑩ / P1 ⑥）', () => {
+describe('createPlotCompositeDefinitions legend — 交互（contract 修 P1 ⑦ / P2 ⑩ / P1 ⑥）', () => {
   // 修 P1 ⑦：Legend 不抑制默认 axes —— point mark + 只声明 Legend、无显式 Axis → 默认 x/y 轴仍在 + legend
   it('图例不抑制默认轴', () => {
     // 显式补两条默认 axis + legend，模拟 buildPlotIR by-type 合并后的 spec：legend 与 axis 共存、互不抑制
@@ -839,7 +836,7 @@ describe('空分位样本的图例', () => {
   );
 });
 
-describe('lowerPlots legend — ramp 刻度域取配置 domain', () => {
+describe('createPlotCompositeDefinitions legend — ramp 刻度域取配置 domain', () => {
   // 数据 temperature 仅 [5,30]，显式 domain [0,100]；ramp 刻度应落 domain（取色基准同源），非数据 extent
   const explicitDomainRampSpec = (): IRPlot =>
     PlotSchema.parse({
@@ -934,16 +931,15 @@ describe('lowerPlots legend — ramp 刻度域取配置 domain', () => {
     const labels = labelsOf(legend as IRScope);
 
     expect(labels.map(node => node.text)).toEqual(['2026-01-01', '2026-01-03']);
+    const artifact = legendArtifactOf(spec, { d: rows });
+    if (artifact.kind !== 'ramp') throw new Error('Expected a temporal ramp legend');
     expect(
-      labels
-        .map(node => node.position as [number, number])
-        .flat()
-        .every(Number.isFinite),
+      artifact.ticks.map(tick => tick.anchor).every(point => Number.isFinite(point.x) && Number.isFinite(point.y)),
     ).toBe(true);
   });
 });
 
-describe('lowerPlots legend — core schema 合法性回归（修 PathSchema.min(2) 违规）', () => {
+describe('createPlotCompositeDefinitions legend — core schema 合法性回归（修 PathSchema.min(2) 违规）', () => {
   // legend 下沉产物（整个 legend scope）必须通过 core ChildSchema 校验——
   //   早期 swatch 用单 step rectangle Path 违反 PathSchema.children.min(2)，schema 校验会拒绝
   //   改用 core Node（shape rectangle）后，整个 legend scope 应 100% 合法可序列化

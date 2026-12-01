@@ -1,7 +1,7 @@
 import type { ExternalDatasets } from '@retikz/data';
 import { defineFieldOrder } from '@retikz/data';
 import type { IRPlot } from '@retikz/plot';
-import { definePositionAdjustment, lowerPlots } from '@retikz/plot';
+import { definePositionAdjustment, createPlotCompositeDefinitions } from '@retikz/plot';
 import { renderToSvg } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject } from 'zod';
@@ -114,7 +114,7 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
     const viaRenderPlot = renderPlot(spec, data, { layout: { width: 480, height: 300 } });
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [spec] },
-      { composites: lowerPlots(data, { layout: { width: 480, height: 300 } }) },
+      { composites: createPlotCompositeDefinitions(data, { layout: { width: 480, height: 300 } }) },
     ).scene;
 
     expect(viaRenderPlot).toBe(renderToSvg(scene, { output: { width: 480, height: 300 } }));
@@ -135,7 +135,7 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
     const viaRenderPlot = renderPlot(placementSpec, data, options);
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [placementSpec] },
-      { composites: lowerPlots(data, options) },
+      { composites: createPlotCompositeDefinitions(data, options) },
     ).scene;
 
     expect(viaRenderPlot).toBe(renderToSvg(scene, { output: { width: 480, height: 300 } }));
@@ -175,7 +175,7 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
     const datasets = { layered: [{ x: 0, y: 1, series: 'A' }] };
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [layeredSpec] },
-      { composites: lowerPlots(datasets, { layout: { width: 480, height: 300 }, provenance: true }) },
+      { composites: createPlotCompositeDefinitions(datasets, { layout: { width: 480, height: 300 }, provenance: true }) },
     ).scene;
     const semanticIds = ['audit.points', 'audit.x-axis.grid', 'audit.x-axis', 'audit.legend.color'];
 
@@ -233,7 +233,7 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
           },
         ],
       },
-      { composites: lowerPlots(datasets, { layout: { width: 300, height: 220 }, provenance: true }) },
+      { composites: createPlotCompositeDefinitions(datasets, { layout: { width: 300, height: 220 }, provenance: true }) },
     ).scene;
 
     expect(scene.primitives.map(primitive => primitive.type)).toEqual(['group']);

@@ -7,11 +7,11 @@ import { IntervalMark, Plot } from '../src';
 
 /**
  * <Plot> option 转发契约：必须把 provenance / datumProvenance / datumIdField
- *   转发到 lowerPlots（当前 Plot.tsx 只转发 width/height/fontSize/margin，会静默丢弃）。
+ *   转发到 createPlotCompositeDefinitions（当前 Plot.tsx 只转发 width/height/fontSize/margin，会静默丢弃）。
  *
  * 结构性断言：开 provenance + root id 时，下沉会合成 '<plotId>.mark.0' 的 scope id，
  *   compile / SVG 渲染会把它 emit 成 data-retikz-id="sales.mark.0"。该属性只在 option
- *   真正到达 lowerPlots 时才出现 → 作转发是否生效的可观测代理
+ *   真正到达 createPlotCompositeDefinitions 时才出现 → 作转发是否生效的可观测代理
  */
 
 const spec: IRPlot = {
@@ -35,7 +35,7 @@ const data: ExternalDatasets = {
   ],
 };
 
-describe('<Plot> lowerPlots option 转发', () => {
+describe('<Plot> createPlotCompositeDefinitions option 转发', () => {
   it('根属性传递分组策略并保持同步作用域检查', () => {
     const transformed: IRPlot = {
       ...spec,
@@ -63,7 +63,7 @@ describe('<Plot> lowerPlots option 转发', () => {
       ),
     ).toThrow(/async preparation/);
   });
-  it('React 选项将 provenance 传递至 lowerPlots', () => {
+  it('React 选项将 provenance 传递至 createPlotCompositeDefinitions', () => {
     // provenance:true + root id → 合成 scope id 'sales.mark.0' → SVG data-retikz-id
     const svg = renderToStaticMarkup(<Plot spec={spec} data={data} width={480} height={300} provenance />);
 
@@ -77,7 +77,7 @@ describe('<Plot> lowerPlots option 转发', () => {
     expect(svg).not.toContain('data-retikz-id="sales.mark.0"');
   });
 
-  it('将 datumIdField 传递至 lowerPlots', () => {
+  it('将 datumIdField 传递至 createPlotCompositeDefinitions', () => {
     // provenance + datumProvenance + datumIdField:'q' → datum Node.id 'sales.datum.Q1' → SVG data-retikz-id
     const svg = renderToStaticMarkup(
       <Plot spec={spec} data={data} width={480} height={300} provenance datumProvenance datumIdField="q" />,

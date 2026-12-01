@@ -72,7 +72,7 @@ describe('契约标记宿主标签下沉', () => {
 
     const [path] = collectPaths(markLayer(root, 0));
 
-    expect(path.label).toEqual({ text: 'trend', position: 'midway', side: 'top', sloped: true });
+    expect(path.label).toEqual({ positionMode: 'step', text: 'trend', position: 'midway', side: 'top', sloped: true });
     expect(path.children.some(step => 'label' in step && step.label !== undefined)).toBe(false);
   });
 
@@ -95,7 +95,7 @@ describe('契约标记宿主标签下沉', () => {
 
     const [path] = collectPaths(markLayer(root, 0));
 
-    expect(path.label).toEqual({ text: 'trend', position: 'midway', side: 'top' });
+    expect(path.label).toEqual({ positionMode: 'step', text: 'trend', position: 'midway', side: 'top' });
   });
 
   it('在下沉过程中保留多行路径标签文本块', () => {
@@ -120,6 +120,7 @@ describe('契约标记宿主标签下沉', () => {
     const [path] = collectPaths(markLayer(root, 0));
 
     expect(path.label).toEqual({
+      positionMode: 'step',
       text: ['first line', { segments: [{ text: 'trend ' }, { tex: 'x' }] }],
       position: 'midway',
     });
@@ -145,7 +146,7 @@ describe('契约标记宿主标签下沉', () => {
 
     const [path] = collectPaths(markLayer(root, 0));
 
-    expect(path.label).toEqual({ text: 'A to B', position: 0.5, side: 'top' });
+    expect(path.label).toEqual({ positionMode: 'step', text: 'A to B', position: 0.5, side: 'top' });
     expect(path.children.some(step => 'label' in step && step.label !== undefined)).toBe(false);
   });
 
@@ -174,7 +175,13 @@ describe('契约标记宿主标签下沉', () => {
 
     expect(ribbon.kind).toBe('ribbon');
     expect(ribbon.kindOptions).toMatchObject({ width: { kind: 'fixed', value: 12 } });
-    expect(ribbon.kindOptions?.label).toEqual({ text: 'flow', position: 'midway', side: 'center', sloped: true });
+    expect(ribbon.kindOptions?.label).toEqual({
+      positionMode: 'step',
+      text: 'flow',
+      position: 'midway',
+      side: 'center',
+      sloped: true,
+    });
     expect(ribbon.label).toBeUndefined();
   });
 });
@@ -201,7 +208,13 @@ describe('标签字段样式和简写', () => {
     );
     expect(collectPaths(markLayer(root, 0))[0].label).toEqual([
       { text: 'A' },
-      { text: '42', font: { family: 'serif', size: 18, weight: 700 }, side: 'bottom', distance: 9 },
+      {
+        text: '42',
+        positionMode: 'step',
+        font: { family: 'serif', size: 18, weight: 700 },
+        side: 'bottom',
+        distance: 9,
+      },
     ]);
   });
 

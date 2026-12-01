@@ -435,7 +435,7 @@ describe('标记放置管线', () => {
 
     expect(() =>
       positionsOf(specOf([{ kind: 'measure-failure' }]), { definitions: { positionAdjustments: [measureFailure] } }),
-    ).toThrow('lowerPlots: position adjustment "measure-failure" containment failed');
+    ).toThrow('plot: position adjustment "measure-failure" containment failed');
   });
 
   it('沿相邻多边形边投影离散弦角调整', () => {

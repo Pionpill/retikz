@@ -71,6 +71,7 @@
     "@retikz/data": "workspace:^",
     "@retikz/foundation": "workspace:^",
     "@retikz/layout": "workspace:^",
+    "@retikz/standard": "workspace:^",
     "@retikz/math": "workspace:^",
     "@types/d3-scale": "catalog:",
     "d3-array": "catalog:",

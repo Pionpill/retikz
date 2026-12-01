@@ -5,14 +5,13 @@ import {
   createCartesian1DCoordinate,
   createPolarCoordinate,
   createPolar1DCoordinate,
-  linearPositionScale,
-  resolveLinearScale,
+  resolveScaleRegistry,
 } from '../../../src/providers';
 import type { InputPolarCoordinate } from '../../../src/providers';
+import { resolvePositionScale } from '../../../src/resolve/scale';
 
-const scale = linearPositionScale(
-  resolveLinearScale({ type: 'linear', name: 'x', domain: [0, 360] }, [0, 360], [0, 360]),
-);
+const registry = resolveScaleRegistry();
+const scale = resolvePositionScale({ type: 'linear', name: 'x', domain: [0, 360] }, [0, 360], [0, 360], { registry });
 const polarInput: InputPolarCoordinate = {
   center: [0, 0],
   innerRadius: 0,
@@ -27,9 +26,9 @@ const polarInput: InputPolarCoordinate = {
 
 describe('映射角色局部切线', () => {
   it('直角坐标方向来自映射后参数，与数据 scale 顺序无关', () => {
-    const reversed = linearPositionScale(
-      resolveLinearScale({ type: 'linear', name: 'r', domain: [0, 360] }, [0, 360], [360, 0]),
-    );
+    const reversed = resolvePositionScale({ type: 'linear', name: 'r', domain: [0, 360] }, [0, 360], [360, 0], {
+      registry,
+    });
     expect(createCartesianCoordinate(reversed, scale).tangentAt?.('x', [90, 50])).toEqual([1, 0]);
     expect(createCartesian1DCoordinate(scale, 'vertical', 0).tangentAt?.('x', [20])).toEqual([0, 1]);
     expect(createCartesian1DCoordinate(scale, 'horizontal', 0).tangentAt?.('x', [20])).toEqual([1, 0]);

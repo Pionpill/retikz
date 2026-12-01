@@ -14,7 +14,7 @@ Two authoring surfaces share one component:
 React does not own a parallel `InputPlot` type or normalizer. The collected
 declarations are delegated to `@retikz/plot-vanilla`, which owns the
 TypeScript-only `InputPlot*` contracts and the unified `InputEmbed` adapter.
-Data never enters the IR — it is injected at compile time via `lowerPlots`.
+Data never enters the IR — it is injected at compile time via `createPlotCompositeDefinitions`.
 Runtime plot mark lineage can be collected through `<Plot lineage={...} onLineage={...} />` or the
 `resolvePlotLineage(props)` helper. Lineage is returned to the host only; it is not written into
 `IRPlot` or Scene metadata.

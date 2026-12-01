@@ -9,6 +9,8 @@ description: 用 <PlotLegend> 解释颜色、大小、透明度、形状和自�
 
 图例只解释已有的数据映射。先在 mark 上把字段绑定到通道，再声明 `<PlotLegend>`；连续字段还应通过 `model` 标成 `continuous`，避免被按分类值处理。坐标轴与图例彼此独立，仍需用 `<PlotAxis>` 显式声明位置 guide。
 
+Plot 确定样本、刻度与颜色，再由 Standard Legend 排版。分面共享一张整图图例；调整某个 mark 的图层顺序不会改变图例的层级。
+
 ## 接入方式
 
 下面按 region 字段给三个点着色，颜色图例复用同一比例尺的分类域和颜色范围。
@@ -261,8 +263,8 @@ PlotLegend 会按 `channel` 和可选 `scale` 找到通道描述与 scale。颜�
       path: 'packages/viz/plot/src/pipeline/expand/legend.ts',
     },
     {
-      label: '图例形态下沉为 core scope',
-      path: 'packages/viz/plot/src/pipeline/guide/guide.ts',
+      label: '从 Plot 映射组装 Standard Legend',
+      path: 'packages/viz/plot/src/pipeline/guide/legend.ts',
     },
     {
       label: 'Plot 语义图层默认值',
