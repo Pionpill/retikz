@@ -11,6 +11,8 @@ description: 理解领域定义怎样通过子项生成、布局提案、隔离�
 
 <ComponentPreview files="composite-flow" size="lg" hideCode type="flow" />
 
+若新生成的布局包装了作者子图，用 `context.transferChild(generated, [{ from, to }])` 显式转交绑定。两个路径分别相对当前作者 Source 和生成的 child；例如，从 `["children", 0]` 转到 `["children", 0, "child"]` 表示放进第一个 Flex item。未映射的槽位不会自动继承输入。
+
 ## 输入契约
 
 Composite 的公共 IR 由 <ApiSourceLink label="CompositeNodeSchema" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={14}>`CompositeNodeSchema`</ApiSourceLink> 接收：`namespace` 与 `type` 都是非空字符串，其余字段必须是 JSON 值。选中定义后，再用 `CompositeDefinition.schema` 解释该领域的完整输入，所以输入形式由定义自身决定。

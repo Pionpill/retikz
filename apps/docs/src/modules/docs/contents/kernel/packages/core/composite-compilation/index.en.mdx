@@ -11,6 +11,8 @@ A domain declaration binds a definition and resolves to <ApiSourceLink label="Co
 
 <ComponentPreview files="composite-flow" size="lg" hideCode type="flow" />
 
+Use `context.transferChild(generated, [{ from, to }])` when generated layout wraps an authored child. Paths are relative to the current Source and the generated child, respectively. Map `["children", 0]` to `["children", 0, "child"]` to carry the bindings into the first Flex item. Unmapped slots do not inherit inputs.
+
 ## Input Contract
 
 The type <ApiSourceLink label="CompositeNodeSchema" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={14}>`CompositeNodeSchema`</ApiSourceLink> accepts the shared IR envelope: nonblank `namespace` and `type`, with JSON values for domain fields. The selected `CompositeDefinition.schema` then interprets the complete domain input, so each definition determines its supported forms.

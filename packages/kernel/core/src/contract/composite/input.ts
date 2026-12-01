@@ -22,12 +22,22 @@ declare const compositeBoundChildBrand: unique symbol;
 /** 当前 callback 独占的可重复测量、单次放置子项句柄 */
 export type CompositeBoundChild = Readonly<{ [compositeBoundChildBrand]: never }>;
 
+/** 作者子树和生成子树中对应的相对槽位 */
+export type CompositeSlotTransfer = Readonly<{
+  /** 相对当前 composite Source 的路径 */
+  from: PropertyPath;
+  /** 相对生成 child 的路径 */
+  to: PropertyPath;
+}>;
+
 /** 复合编译的实例输入上下文 */
 export type CompositeRuntimeInputContext = Readonly<{
   /** 当前 Source 位置的同步输入；未绑定时为 undefined */
   runtimeInput: unknown;
   /** 选择当前 composite 原始 Source 的作者子项并转交全部子树绑定 */
   selectSourceChild: (path: PropertyPath) => CompositeBoundChild;
+  /** 按显式槽位映射转交作者子树绑定，不复制输入值 */
+  transferChild: (child: IRChild, slots: ReadonlyArray<CompositeSlotTransfer>) => CompositeBoundChild;
   /** 为生成的子项显式提供相对 child 的运行时绑定 */
   bindChild: (child: IRChild, bindings: ReadonlyArray<CompositeInputBinding>) => CompositeBoundChild;
 }>;
