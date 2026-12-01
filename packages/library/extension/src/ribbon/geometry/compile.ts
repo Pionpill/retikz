@@ -5,26 +5,18 @@ import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
 import type { RibbonCapDefinition } from '../cap-types';
 import type { RibbonWidthProfileDefinition } from '../profile-types';
 import { resolveRibbonOptions, resolveRibbonWidth } from '../resolve';
-import type { IRRibbonPath, IRRibbonLabel } from '../types';
-import {
-  commandsToSegmentInputs,
-  directionToSectionAxis,
-  sampleAtDistance,
-  segmentInputsToSegments,
-} from './centerline';
+import type { CanonicalRibbonPath, IRRibbonLabel } from '../types';
+import { segmentsFromCommands, directionToSectionAxis, sampleAtDistance } from './centerline';
 import { endpointLabelInput } from './endpoint-label';
 import { boundaryOutlineCommands, outlineCommands, ribbonCrossSection, styledPrimitiveFromOutline } from './outline';
 import type { RibbonEmitOptions, RibbonLike, RibbonSegment } from './types';
 import { widthFunction, resolveSampleCount } from './width';
 
-/** ribbon path emit 所需的 Extension 编排上下文 */
-type EmitRibbonPrimitiveContext = RibbonEmitOptions;
-
 type CompiledRibbonLabel = PathLabel & Pick<IRRibbonLabel, 'placement'>;
 
 const labelsOf = (
   label: IRRibbonLabel | Array<IRRibbonLabel> | undefined,
-  context: EmitRibbonPrimitiveContext,
+  context: RibbonEmitOptions,
 ): Array<CompiledRibbonLabel> => {
   if (label === undefined) return [];
   const labels = Array.isArray(label) ? label : [label];
@@ -81,7 +73,7 @@ const materializedSamples = (
 const resultOf = (
   ribbon: RibbonLike,
   outline: { commands: Array<PathCommand>; points: Array<[number, number]> },
-  context: EmitRibbonPrimitiveContext,
+  context: RibbonEmitOptions,
   labels: ReadonlyArray<PathLabel> = [],
   samples: ReadonlyArray<Readonly<{ point: [number, number]; tangent: [number, number]; sideOffset?: number }>> = [],
 ): PathCompileResult => {
@@ -97,9 +89,9 @@ const resultOf = (
  * 将带状路径 IR 转换为扩展路径定义的编译结果
  * @description boundary 模式保留 upper/lower 两条曲线并闭合轮廓；centerline 模式复用 Core materializePath 的已结算 commands，再按宽度函数生成左右边界
  */
-export const emitRibbonPrimitive = (
-  path: PathDefinitionConfig<IRRibbonPath>,
-  context: EmitRibbonPrimitiveContext,
+export const compileRibbonPath = (
+  path: PathDefinitionConfig<CanonicalRibbonPath>,
+  context: RibbonEmitOptions,
   profileRegistry: ReadonlyMap<string, RibbonWidthProfileDefinition>,
   capRegistry: ReadonlyMap<string, RibbonCapDefinition>,
 ): PathCompileResult | null => {
@@ -123,24 +115,11 @@ export const emitRibbonPrimitive = (
     });
   }
 
-  const commands = context.materializePath();
-  const segmentInputs = commandsToSegmentInputs(commands, 'centerline');
-  const rawSegments = segmentInputsToSegments(segmentInputs);
-  const rawTotalLength = rawSegments.reduce((sum, segment) => sum + segment.length, 0);
-  if (!Number.isFinite(rawTotalLength) || rawTotalLength <= 0) {
-    throw new RetikzExtensionError({
-      code: RetikzExtensionErrorCode.GeometryInvalid,
-      message: 'Ribbon centerline has zero length; at least one nonzero segment is required.',
-      details: { totalLength: rawTotalLength },
-    });
-  }
-
+  const { segments, totalLength } = segmentsFromCommands({ commands: context.materializePath(), source: 'centerline' });
   const endpointAxes = {
     start: ribbon.start.direction === 'auto' ? undefined : directionToSectionAxis(ribbon.start.direction, 'start'),
     end: ribbon.end.direction === 'auto' ? undefined : directionToSectionAxis(ribbon.end.direction, 'end'),
   };
-  const segments = rawSegments;
-  const totalLength = rawTotalLength;
   const widthResolution = resolveRibbonWidth(ribbon.width, profileRegistry, 'path.kindOptions.width');
   const widthAt = widthFunction(widthResolution, totalLength);
   const sampleCount = resolveSampleCount(ribbon.sampling, totalLength);
@@ -155,6 +134,10 @@ export const emitRibbonPrimitive = (
     startEndpointCap: ribbon.start.cap,
     endEndpointCap: ribbon.end.cap,
     capRegistry,
+    widthBeforeEnd:
+      ribbon.width.kind === 'stops' && ribbon.width.interpolation === 'step' && stops.at(-1)?.offset === 1
+        ? stops.at(-2)?.value
+        : undefined,
     featureOffsets: stops.map(stop => stop.offset),
     jumpOffsets:
       ribbon.width.kind === 'stops' && ribbon.width.interpolation === 'step' ? stops.map(stop => stop.offset) : [],

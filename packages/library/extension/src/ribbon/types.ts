@@ -19,7 +19,8 @@ import type {
 } from './schema';
 
 /** 端面轴线的作者输入：角度、非零向量或无命名 origin 的极坐标 */
-export type IRRibbonDirection = number | Vector2 | PolarPosition;
+type RibbonPolarDirection = Omit<PolarPosition, 'origin'> & { origin?: Vector2 | RibbonPolarDirection };
+export type IRRibbonDirection = number | Vector2 | RibbonPolarDirection;
 
 export type IRRibbonWidthStop = ZodInfer<typeof RibbonWidthStopSchema>;
 
@@ -33,9 +34,9 @@ export type IRProfileRibbonWidth = ZodInput<typeof ProfileRibbonWidthSchema>;
 
 export type IRRibbonWidth = ZodInput<typeof RibbonWidthSchema>;
 
-export type IRRibbonArcCap = ZodInfer<typeof RibbonArcCapSchema>;
+export type IRRibbonArcCap = ZodInput<typeof RibbonArcCapSchema>;
 
-export type IRRibbonCap = ZodInfer<typeof RibbonCapSchema>;
+export type IRRibbonCap = ZodInput<typeof RibbonCapSchema>;
 
 export type IRRibbonEndpoint = ZodInput<typeof RibbonEndpointSchema>;
 
@@ -46,7 +47,10 @@ export type IRRibbonPathOptions = ZodInput<typeof RibbonPathOptionsSchema>;
 export type IRRibbonLabel = ZodInput<typeof RibbonLabelSchema>;
 
 /** Extension Ribbon 完整 Path subject */
-export type IRRibbonPath = ZodInfer<typeof CompleteRibbonPathSchema>;
+export type IRRibbonPath = ZodInput<typeof CompleteRibbonPathSchema>;
+
+/** 完整路径 schema 已物化的编译输入 */
+export type CanonicalRibbonPath = ZodInfer<typeof CompleteRibbonPathSchema>;
 
 /** 已物化端点默认值 */
 export type CanonicalRibbonEndpoint = ZodInfer<typeof RibbonEndpointSchema>;
