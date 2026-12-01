@@ -1,8 +1,7 @@
 import { DrawWay } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
-import { Path } from '../../../src';
-import { Step } from '../../../src';
+import { Path, Step } from '../../../src';
 import { Draw } from '../../../src/components';
 import { normalizeReactInput } from '../../helpers/normalize-input';
 

@@ -9,8 +9,13 @@ import { resolveAnimations } from '../animation';
 import { resolvePosition } from '../position';
 import { resolvePaint } from '../resource';
 import { resolveBoxSpacing } from '../spacing';
-import { resolveGraphicOpacity } from '../style';
-import { resolveContextualColor, resolveDashPattern, resolveDropShadow, mergeNodeStyle } from '../style';
+import {
+  resolveGraphicOpacity,
+  resolveContextualColor,
+  resolveDashPattern,
+  resolveDropShadow,
+  mergeNodeStyle,
+} from '../style';
 import { resolveNodeBoundary } from './boundary';
 import { resolveNodeContent } from './content';
 import { resolveNodeShape } from './shape';

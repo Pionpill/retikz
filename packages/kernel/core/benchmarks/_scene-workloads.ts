@@ -2,8 +2,8 @@ import type { AxisAlignedBounds, BoundsRect } from '@retikz/math';
 
 import { createRound } from '../src/compile/scene';
 import type { MarkerPlacementContext } from '../src/compile/scene';
-import type { PathArrowPlacement } from '../src/contract';
 import type {
+  PathArrowPlacement,
   CompiledArrowEnd,
   GroupPrimitive,
   PathCommand,
