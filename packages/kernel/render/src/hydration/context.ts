@@ -11,7 +11,7 @@ import { calculatePathBounds, allocationPointsOf } from '@retikz/core';
 import { readPropertyPath } from '@retikz/foundation';
 import type { PropertyPath, JsonObject } from '@retikz/foundation';
 import type { AffineMatrix, BoundsRect } from '@retikz/math';
-import { AFFINE_IDENTITY, applyAffine, multiplyAffine } from '@retikz/math';
+import { AFFINE_IDENTITY, applyAffine, DEG_TO_RAD, multiplyAffine } from '@retikz/math';
 
 import type { IdClockRegistry } from '../animation';
 import type { RenderMode } from '../runtime';
@@ -113,8 +113,6 @@ export const metaOf = (scene: Scene, id: string): JsonObject | undefined => {
 
   return walk(scene.primitives);
 };
-
-const DEG_TO_RAD = Math.PI / 180;
 
 /** group Transform 列表折成单矩阵（与 canvas applyTransform 同序：按数组顺序左乘进当前帧） */
 const transformsToMatrix = (

@@ -11,6 +11,7 @@ import type {
   SceneResource,
   TextPrimitive,
 } from '@retikz/core';
+import { DEG_TO_RAD } from '@retikz/math';
 
 import {
   resolveSceneResourceMap,
@@ -23,7 +24,7 @@ import {
 import { applyPrimAnimations } from './animate';
 import { applySceneCamera } from './camera';
 import { buildGradientStrokeStyle, fillObjectGradient } from './gradient-paint';
-import { applyClip, applyTransform, buildPath, DEG_TO_RAD, roundedRectPath } from './path-geometry';
+import { applyClip, applyTransform, buildPath, roundedRectPath } from './path-geometry';
 import type { CanvasWarning, DrawOptions, UnsupportedCanvasFeature } from './types';
 
 /** 资源内容继承的绘制上下文，不创建独立 authoring 节点 */
