@@ -23,8 +23,8 @@ for (const { count, sampleLimit } of sceneScales) {
       };
       const runtime = new SceneRuntime(ir, { reconciler: { mode: 'incremental' } });
       const target = { kind: 'id' as const, id: current.id!, scopeId: runtime.getScopeId([], runtime.current) };
-      const forward: WeaveBatch = { patches: [{ kind: 'update', target, input: moved }] };
-      const reverse: WeaveBatch = { patches: [{ kind: 'update', target, input: current }] };
+      const forward: WeaveBatch = { patched: [{ kind: 'update', target, input: moved }] };
+      const reverse: WeaveBatch = { patched: [{ kind: 'update', target, input: current }] };
       const before = runtime.current.compilation.result.scene.primitives;
       let previous = before;
       let movedForward = false;

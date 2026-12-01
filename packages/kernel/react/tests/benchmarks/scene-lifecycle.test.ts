@@ -138,7 +138,7 @@ it('六种常见编辑逐次对照独立全量图；计时内只有一次 batch 
           expect(replaces).toHaveBeenCalledTimes(iteration === 0 || directional ? 1 : 0);
           replaces.mockClear();
           const result = execution.run();
-          if (batch) expect(submits.mock.calls[0][0].patches.length).toBeGreaterThan(0);
+          if (batch) expect(submits.mock.calls[0][0].patched.length).toBeGreaterThan(0);
           const toB = edit.id === 'insert-node-edge' || (edit.id !== 'remove-node-edge' && iteration === 0);
           expect(result).toEqual(toB ? b : a);
           execution.afterEach?.();

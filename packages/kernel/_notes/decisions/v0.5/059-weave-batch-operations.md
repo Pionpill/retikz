@@ -21,7 +21,7 @@ keywords: WeaveBatch、WeaveElementPatch、增删改、候选状态、批处理�
 
 ```ts
 type WeaveBatch = {
-  patches: Array<WeaveElementPatch>;
+  patched: Array<WeaveElementPatch>;
 };
 
 type WeaveElementPatch = WeaveInsertPatch | WeaveUpdatePatch | WeaveRemovePatch;

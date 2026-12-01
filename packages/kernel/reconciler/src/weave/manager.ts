@@ -168,7 +168,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       const changedNames = new Set<string>();
 
       /** 此处只编辑声明，不编译图元；每步同步候选输入和索引，保证后续操作看到最新结构 */
-      for (const patch of input.patches) {
+      for (const patch of input.patched) {
         const changes = editor.applyPatch(
           patch,
           resolveScopeInheritance(batch.source, this.context.shared.registries.themeRegistry),

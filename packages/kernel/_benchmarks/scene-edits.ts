@@ -51,7 +51,7 @@ const topologyEdit = (a: IRScene, count: number): SceneEdit => {
     a,
     b: { ...a, children: [...a.children, node, edge] },
     batch: (scopeId, toB) => ({
-      patches: toB
+      patched: toB
         ? [{ kind: 'insert', parentId: scopeId, index, elements: [node, edge] }]
         : [
             { kind: 'remove', target: { kind: 'id', scopeId, id: 'inserted-edge' } },
@@ -108,7 +108,7 @@ export const createSceneEdit = (spec: SceneCase, edit: EditId): SceneEdit => {
     a,
     b: { ...a, children },
     batch: (scopeId, toB) => ({
-      patches: [
+      patched: [
         {
           kind: 'update',
           target: { kind: 'id', id, scopeId },
