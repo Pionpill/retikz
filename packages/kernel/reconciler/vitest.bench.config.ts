@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config';
 
 import { createRetikzDevPlugin } from '../../../config/vite/dev-plugin';
 import { BenchmarkReporter } from '../../../scripts/benchmarks/reporter';
+import { sceneBenchmarkFiles } from '../_benchmarks/scene-scales';
 import { resolveReconcilerBudget } from './benchmarks/_budgets';
 import { formatReconcilerComparison } from './benchmarks/_report';
 
@@ -32,6 +33,7 @@ export default defineConfig({
         sourceDirectory: 'src',
         sourceDependencies: ['../core/src', '../foundation/src', '../math/src'],
         configFiles: [
+          ...sceneBenchmarkFiles,
           'vite.config.ts',
           'vitest.bench.config.ts',
           'package.json',
@@ -45,7 +47,7 @@ export default defineConfig({
     ],
     environment: 'node',
     include: [],
-    benchmark: { include: ['benchmarks/{reconcile,composite}/**/*.bench.ts'], retainSamples: true },
+    benchmark: { include: ['benchmarks/{scene,reconcile,composite}/**/*.bench.ts'], retainSamples: true },
     pool: 'threads',
   },
 });

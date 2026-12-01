@@ -3,7 +3,8 @@ import { ReconcilerMode, SceneReconciler } from '@retikz/reconciler';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import { benchmarkCompileOptions, createBenchmarkNode } from './_execution';
+import { benchmarkCompileOptions } from '../../../_benchmarks/scene-options';
+import { createBenchmarkNode } from './_execution';
 import { compileBenchmarkSnapshot, verifyBenchmarkSnapshot } from './_snapshot';
 
 for (const count of [100, 1000])

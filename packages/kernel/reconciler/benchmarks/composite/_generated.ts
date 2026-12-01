@@ -4,7 +4,8 @@ import type { CompileOptions } from '@retikz/reconciler';
 import { expect } from 'vitest';
 import { boolean, literal, number } from 'zod';
 
-import { benchmarkCompileOptions, createBenchmarkNode } from '../reconcile/_execution';
+import { benchmarkCompileOptions } from '../../../_benchmarks/scene-options';
+import { createBenchmarkNode } from '../reconcile/_execution';
 import { compileBenchmarkSnapshot } from '../reconcile/_snapshot';
 import { createUpdateWorkload, updateChild } from '../reconcile/_update-workload';
 

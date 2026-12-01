@@ -1,8 +1,9 @@
-import type { IRNode, IRPath, IRScene, IRChild, ScenePrimitive } from '@retikz/core';
-import type { CompileResult } from '@retikz/reconciler';
 import { expect } from 'vitest';
 
-import { createCompileWorkload } from '../../reconciler/benchmarks/reconcile/_workload';
+import type { IRNode, IRPath, IRScene, IRChild, ScenePrimitive } from '../core/src';
+import { createCompileWorkload } from '../reconciler/benchmarks/reconcile/_workload';
+import type { CompileResult } from '../reconciler/src';
+import { sceneScales } from './scene-scales';
 
 /** 以稳定节点 ID 连接矩形，稀疏图每十个节点一条边，链图连接所有相邻节点 */
 export const connectedWorkload = (count: number, topology: 'sparse' | 'chain') => {
@@ -31,7 +32,11 @@ export const connectedWorkload = (count: number, topology: 'sparse' | 'chain') =
 };
 
 type ElementKind = 'Node' | 'Path' | 'Scope';
-type SceneCase = {
+/** 图的配方、主体规模和计时外构造器；Scope 和流程图供专项使用 */
+export type SceneCase = {
+  recipe: 'node' | 'path' | 'scope' | 'sparse' | 'flow';
+  count: number;
+  sampleLimit?: 1 | 10;
   label: string;
   size: string;
   nodes: number;
@@ -64,6 +69,8 @@ const elementCase = (kind: ElementKind, count: number): SceneCase => {
   const nodes = kind === 'Path' ? 0 : count,
     paths = kind === 'Path' ? count : 0;
   return {
+    recipe: ({ Node: 'node', Path: 'path', Scope: 'scope' } as const)[kind],
+    count,
     label: kind,
     size: count + ' ' + kind + (kind === 'Scope' ? ' + ' + count + ' Node' : ''),
     nodes,
@@ -101,10 +108,12 @@ const elementCase = (kind: ElementKind, count: number): SceneCase => {
 
 /** 增量编译初始帧与全量编译共用的输入矩阵，报告直接显示元素数量 */
 export const sceneCases: Array<SceneCase> = [];
-for (const kind of ['Node', 'Path', 'Scope'] as const)
-  for (const count of [100, 1000, 10000]) sceneCases.push(elementCase(kind, count));
-for (const count of [100, 1000])
+for (const { count, sampleLimit } of sceneScales) {
+  for (const kind of ['Node', 'Path', 'Scope'] as const) sceneCases.push({ ...elementCase(kind, count), sampleLimit });
   sceneCases.push({
+    recipe: 'sparse',
+    count,
+    sampleLimit,
     label: '混合',
     size: count + ' Node + ' + count / 10 + ' Path',
     nodes: count,
@@ -112,8 +121,10 @@ for (const count of [100, 1000])
     scopes: 0,
     create: () => checkedScene(connectedWorkload(count, 'sparse').ir.children, count, count / 10),
   });
-for (const count of [100, 500, 1000])
   sceneCases.push({
+    recipe: 'flow',
+    count,
+    sampleLimit,
     label: '混合',
     size: count + ' Node + ' + count * 1.2 + ' Path + ' + count / 5 + ' Scope',
     nodes: count,
@@ -121,3 +132,7 @@ for (const count of [100, 500, 1000])
     scopes: count / 5,
     create: () => createCompileWorkload(count),
   });
+}
+
+/** 三种跨包可比的平铺整图；各宿主的专有能力不在这张表中 */
+export const sharedSceneCases = sceneCases.filter(spec => spec.recipe !== 'scope' && spec.recipe !== 'flow');

@@ -30,8 +30,10 @@ export type BenchmarkEnvironment = {
 
 /** 稳定标识与模块定义的有序维度值；维度不参与基线匹配 */
 export type BenchmarkIdentity = {
-  /** 使用万级限次策略的被测实体数，不从报告标签推断 */
-  workloadSize?: number;
+  /** 显式限制被测操作的总调用数；单次仅作观测，不判定预算 */
+  sampleLimit?: 1 | 10;
+  /** 仅缩短耗时阶段：不预热、测十次；独立分配采样保持不变 */
+  shortLatencySampling?: boolean;
   id: string;
   dimensions: ReadonlyArray<string>;
 };

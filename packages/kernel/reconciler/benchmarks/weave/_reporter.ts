@@ -36,7 +36,7 @@ const snapshotSources = (root: string) => {
       'packages/kernel/math/src',
       'packages/kernel/reconciler/src',
       'packages/kernel/reconciler/benchmarks/weave',
-      'packages/kernel/reconciler/benchmarks/reconcile/_execution.ts',
+      'packages/kernel/_benchmarks/scene-options.ts',
       'packages/kernel/reconciler/vitest.weave.config.ts',
       'packages/kernel/reconciler/package.json',
       'packages/kernel/reconciler/tsconfig.json',
@@ -92,7 +92,13 @@ export class WeaveTimingReporter implements Reporter {
         budgets: {},
         artifact: 'vite-source',
         sourceDirectory: 'src',
-        configFiles: ['vitest.weave.config.ts', 'package.json', 'tsconfig.json', '../../../config/vite/dev-plugin.ts'],
+        configFiles: [
+          'vitest.weave.config.ts',
+          'package.json',
+          'tsconfig.json',
+          '../../../config/vite/dev-plugin.ts',
+          '../_benchmarks/scene-options.ts',
+        ],
       },
       { pool: context.config.pool, maxWorkers: context.config.maxWorkers, isolate: context.config.isolate },
     ).environment;
