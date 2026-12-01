@@ -23,9 +23,11 @@ export const createCompileRuntime = (
   options: Omit<CompileOptions, 'onWarn'>,
   executeOptions: ExecuteOptions = {},
   shared = createSharedCompileContext(options),
+  deferPathTargets?: CompileContext['deferPathTargets'],
 ): CompileRuntime => ({
   context: {
     ...shared,
+    deferPathTargets,
     host: { ...shared.host, measureText: createCachedTextMeasurer(shared.host.measureText) },
     compositeInputs: resolveCompositeInputScope(ir, options.compositeInputs),
     theme: resolveTheme(DEFAULT_RESOLVED_THEME, ir.theme, 'scene.theme', shared.registries.themeRegistry),

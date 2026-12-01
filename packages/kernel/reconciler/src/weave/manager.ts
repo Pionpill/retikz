@@ -99,14 +99,17 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
   }
 
   /** 首次编译基础树并组装可提交产物 */
-  mount(revision?: number): WeaveCompilation<TComposite> & { message?: SceneCommit } {
+  mount(
+    revision?: number,
+    deferPathTargets?: (prepare: () => void) => void,
+  ): WeaveCompilation<TComposite> & { message?: SceneCommit } {
     const persistent = this.state.persistent;
     if (persistent.completed !== undefined)
       throw new RetikzReconcilerError(RetikzReconcilerErrorCode.Contract, 'Weave is already mounted');
     const batch = this.batch;
     try {
       if (revision !== undefined) this.publication = new WeaveSceneOutput();
-      const { compilation, publication } = this.execute(revision);
+      const { compilation, publication } = this.execute(revision, undefined, deferPathTargets);
       const message = publication?.message;
       publication?.publish();
       // 新树尚未对外发布；Runtime 再原子发布整棵树及输出
@@ -277,7 +280,11 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
    * @description 从活动批次读取挂载或更新状态及 forceFull 策略，准备作者树、任务与复用资格，
    * 委托调度器推进实际计算，并通过回调回写候选缓存、输出贡献和依赖；本方法不提交或发布结果
    */
-  private execute(revision?: number, changedOutputs = new Set<WeaveEntry>()) {
+  private execute(
+    revision?: number,
+    changedOutputs = new Set<WeaveEntry>(),
+    deferPathTargets?: (prepare: () => void) => void,
+  ) {
     let publication: PreparedWeaveSceneOutput | undefined;
     const batch = this.batch;
     const { transaction, editor, tracker } = batch;
@@ -287,6 +294,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       batch.updating ? this.context.output : this.options,
       this.publication ? { ...this.context.execution, captureProvenance: true } : this.context.execution,
       this.context.shared,
+      deferPathTargets,
     );
     const output =
       revision === undefined
