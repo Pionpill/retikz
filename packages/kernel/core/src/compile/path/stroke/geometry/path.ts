@@ -4,7 +4,7 @@ import { curve, curveMetrics } from '@retikz/math';
 import type { PathCommand } from '../../../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../../../error';
 import type { IRPosition } from '../../../../schemas';
-import { toPathCurveSegment } from '../../../../shared/geometry';
+import { toPathCurveSegment } from '../../../shared';
 import { applyRoundedCorners } from './rounded-corners';
 
 const DISTANCE_EPSILON = 1e-7;

@@ -114,7 +114,7 @@ IR 只写注册名或带参引用；宿主负责在每次编译时提供相同�
   description="emit 收到轴对齐 rect，节点旋转由编译器统一包在外层 group；computeBoundaryPoint / resolveAnchor 回答世界坐标里的连接点，收到的 rect 可带旋转。涉及旋转时先用 worldToLocal 进入局部系，计算后再用 localToWorld 返回世界系。"
 />
 
-默认 `scaleParams` 会按 `Math.sqrt(sx * sy)` 深度缩放 params 中的所有数值叶子。长度参数适合这个默认值；角度、计数或枚举数值必须自行实现 `scaleParams`，只缩放真正的长度。
+形状定义的 `scaleParams` 接收并返回已解析的参数，不会再次执行输入 Schema 的转换。默认 `scaleParams` 会按 `Math.sqrt(sx * sy)` 深度缩放 params 中的所有数值叶子。长度参数适合这个默认值；角度、计数或枚举数值必须自行实现 `scaleParams`，只缩放真正的长度。
 
 ## 相关属性
 

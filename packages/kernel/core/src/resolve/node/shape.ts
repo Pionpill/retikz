@@ -3,10 +3,10 @@ import type { PropertyPath, JsonObject, JsonValue } from '@retikz/foundation';
 import type { ShapeDefinition } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { ProviderRegistry } from '../../providers';
-import { getProviderDefinition } from '../../providers';
+import { requireProviderDefinition } from '../../providers';
 import type { IRNode, IRShapeRef } from '../../schemas';
 import { BuiltinShape } from '../../schemas';
-import { parseProviderPayload, guardProviderOutput } from '../provider';
+import { guardProviderOutput, parseProviderPayload } from '../provider';
 import type { CanonicalNodeShape } from './types';
 
 /** 节点形状解析所需的输入与缩放参数 */
@@ -80,7 +80,7 @@ export const resolveNodeShape = (input: InputNodeShapeResolve): CanonicalNodeSha
   const { node, shapeRegistry, scaleX, scaleY, irPath = [] } = input;
   const { type: shapeName, params: rawShapeParams } = resolveNodeShapePreset(node.shape);
   const shapeParamsPath = [...irPath, 'shape', 'params'];
-  const shapeDefinition = getProviderDefinition(shapeRegistry, shapeName);
+  const shapeDefinition = requireProviderDefinition(shapeRegistry, shapeName);
   const parsedShapeParams: JsonObject = parseProviderPayload({
     capability: 'shape',
     providerName: shapeName,
@@ -102,9 +102,9 @@ export const resolveNodeShape = (input: InputNodeShapeResolve): CanonicalNodeSha
   } else if (shapeDefinition.scaleParams === undefined) {
     shapeParams = scaleJsonObjectNumbers(mergedShapeParams, shapeScale);
   } else {
-    const rawScaledParams = shapeDefinition.scaleParams(mergedShapeParams, scaleX, scaleY);
+    const scaleParams = shapeDefinition.scaleParams;
     shapeParams = guardProviderOutput(`Shape '${shapeName}' scaleParams`, () =>
-      shapeDefinition.paramsSchema.parse(rawScaledParams),
+      scaleParams.call(shapeDefinition, mergedShapeParams, scaleX, scaleY),
     );
   }
 

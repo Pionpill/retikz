@@ -234,3 +234,15 @@ it('视觉包围盒只包含沿闭合边放置的可见箭头', () => {
   );
   expect(bounds).toEqual({ x: 15, y: 10, width: 10, height: 10 });
 });
+
+it('显式 none 不贡献视觉边界，也不扩大填充矩形', () => {
+  const rect = { type: 'rect', x: 100, y: 100, width: 20, height: 20, stroke: 'none' } as const;
+  const resources = { paints: [], clips: [] };
+  expect(calculateBoundsOfPrimitives([{ ...rect, fill: 'none' }], resources)).toBeUndefined();
+  expect(calculateBoundsOfPrimitives([{ ...rect, fill: 'red' }], resources)).toEqual({
+    x: 100,
+    y: 100,
+    width: 20,
+    height: 20,
+  });
+});

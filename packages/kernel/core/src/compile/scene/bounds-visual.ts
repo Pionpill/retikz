@@ -86,8 +86,9 @@ const calculateStyledGeometryBounds = (
 ): BoundsRect | undefined => {
   if (primitive.opacity === 0) return undefined;
 
-  const isFillVisible = primitive.fill !== undefined && primitive.fillOpacity !== 0;
-  const isStrokeVisible = primitive.stroke !== undefined && primitive.strokeOpacity !== 0;
+  const isFillVisible = primitive.fill !== undefined && primitive.fill !== 'none' && primitive.fillOpacity !== 0;
+  const isStrokeVisible =
+    primitive.stroke !== undefined && primitive.stroke !== 'none' && primitive.strokeOpacity !== 0;
   if (!isFillVisible && !isStrokeVisible) return undefined;
 
   const geometry =

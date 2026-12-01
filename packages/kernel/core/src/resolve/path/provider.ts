@@ -2,7 +2,7 @@ import type { PropertyPath } from '@retikz/foundation';
 import { formatPropertyPath } from '@retikz/foundation';
 
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
-import { getProviderDefinition } from '../../providers';
+import { requireProviderDefinition } from '../../providers';
 import type { IRArrowStyle, IRPathBase } from '../../schemas';
 import { DEFAULT_ARROW_SHAPE } from '../../schemas';
 import { createContractViolationError } from '../diagnostics';
@@ -30,7 +30,7 @@ export const resolvePathDefinition = (
   irPath: PropertyPath,
 ): PathDefinitionResolution => {
   const kind = path.kind ?? 'stroke';
-  const definition = getProviderDefinition(context.pathRegistry, kind);
+  const definition = requireProviderDefinition(context.pathRegistry, kind);
   const parsed = parseProviderPayload({
     capability: 'path',
     providerName: kind,
@@ -46,7 +46,7 @@ export const resolvePathDefinition = (
 /** 绑定箭头定义，确定外观、有效尺寸及端点接触与收缩参数 */
 const resolveArrowMark = (mark: MarkColorSource, context: PathResolveContext): CanonicalPathArrow => {
   const shape = mark.shape ?? DEFAULT_ARROW_SHAPE;
-  const definition = getProviderDefinition(context.arrowRegistry, shape);
+  const definition = requireProviderDefinition(context.arrowRegistry, shape);
   const shared = resolveMarkStyle(mark, definition, context);
   const { mark: canonicalMark, geometry: sharedGeometry } = shared;
   const { baseSize, resolvedLength, resolvedWidth } = sharedGeometry;

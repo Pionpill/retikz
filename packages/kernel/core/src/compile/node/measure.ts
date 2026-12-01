@@ -83,7 +83,10 @@ export const measureNodeBody = (
     return {
       contentLayout,
       circumscribed,
-      allocationWidth: allocationWidthOf(circumscribed.halfWidth, circumscribed.halfHeight),
+      allocationWidth:
+        fixedVisualWidth === undefined && proposedAllocationWidth !== undefined
+          ? allocationWidthOf(circumscribed.halfWidth, circumscribed.halfHeight)
+          : 0,
       visualWidth: 2 * circumscribed.halfWidth,
     };
   };

@@ -3,7 +3,7 @@ import type { PropertyPath } from '@retikz/foundation';
 import type { PatternDefinition } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { ProviderRegistry } from '../../providers';
-import { getProviderDefinition } from '../../providers';
+import { requireProviderDefinition } from '../../providers';
 import type { IRPaint, IRPatternPaint } from '../../schemas';
 import { ThemeMode } from '../../shared';
 import { resolveContextualColor } from '../style';
@@ -31,7 +31,7 @@ const resolvePattern = (
   context: PaintResolveContext,
   active: Set<IRPatternPaint>,
 ): PatternResolution => {
-  const definition = getProviderDefinition(context.patternRegistry, spec.shape);
+  const definition = requireProviderDefinition(context.patternRegistry, spec.shape);
   const rawSize = spec.size ?? definition.defaultSize ?? DEFAULT_PATTERN_SIZE;
 
   const bindPaint = (paint: IRPatternPaint['fill'], color: string) =>

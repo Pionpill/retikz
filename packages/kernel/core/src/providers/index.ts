@@ -5,7 +5,7 @@ export * from './composite';
 export * from './mark';
 export { compileBuiltinStroke, resolvePathRegistry } from './path';
 export { resolvePatternRegistry } from './pattern';
-export { getProviderDefinition } from './registry';
+export { requireProviderDefinition } from './registry';
 export type { ProviderRegistry } from './registry';
 export * from './shape';
 export * from './theme';

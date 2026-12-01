@@ -9,7 +9,7 @@ import {
   resolveThemeRegistry,
 } from '../../src';
 import { resolveMarkRegistry } from '../../src/providers/mark';
-import { getProviderDefinition, createProviderRegistry } from '../../src/providers/registry';
+import { requireProviderDefinition, createProviderRegistry } from '../../src/providers/registry';
 
 type MockProvider = {
   name: string;
@@ -43,7 +43,7 @@ describe('提供者注册契约', () => {
     expect([...registry.keys()]).toEqual(['builtin', 'custom']);
     expect([...builtins.keys()]).toEqual(['builtin']);
     expect(registry.get('builtin')).toBe(builtins.get('builtin'));
-    expect(getProviderDefinition(registry, 'custom')).toEqual(provider('custom'));
+    expect(requireProviderDefinition(registry, 'custom')).toEqual(provider('custom'));
   });
 
   it('自定义定义与内置定义冲突时明确报错', () => {
@@ -75,7 +75,9 @@ describe('提供者注册契约', () => {
       keyOf: def => def.name,
     });
 
-    expect(() => getProviderDefinition(registry, 'gamma')).toThrow(/Unknown provider 'gamma'.*available: alpha, beta/s);
+    expect(() => requireProviderDefinition(registry, 'gamma')).toThrow(
+      /Unknown provider 'gamma'.*available: alpha, beta/s,
+    );
   });
 
   it('默认省略的集合为空注册表', () => {

@@ -2,7 +2,7 @@ import type { JsonObject } from '@retikz/foundation';
 import type { CenteredBox, Position } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
 import type { ZodType } from 'zod';
-import { number, object, strictObject } from 'zod';
+import { number, object, strictObject, string } from 'zod';
 
 import type { ScenePrimitive, ShapeDefinition } from '../../../../../core/src/contract';
 import { defineShape } from '../../../../../core/src/contract';
@@ -237,4 +237,16 @@ describe('shape × Node 变换 / bbox 交互', () => {
 
     expect(ShapeRefSchema.parse(JSON.parse(JSON.stringify(parsed)))).toEqual(parsed);
   });
+});
+
+it('缩放扩展收到解析后的参数且输出不再经源 Schema 转换', () => {
+  const ring = defineShape({
+    ...ringShape(),
+    paramsSchema: strictObject({ r: string().transform(Number) }),
+    scaleParams: (p, sx) => ({ r: p.r * sx }),
+  });
+  const result = compileTestResult(scene([{ type: 'node', scale: 2, shape: { type: 'ring', params: { r: '3' } } }]), {
+    shapes: [ring],
+  });
+  expect(findByType(result.scene.primitives, 'ellipse')?.rx).toBe(6);
 });

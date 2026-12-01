@@ -114,7 +114,7 @@ Output must not carry `resources` or `clipRef`. Paint references may only pass t
   description="emit receives an axis-aligned rect; the compiler applies the Node rotation through an outer group. computeBoundaryPoint / resolveAnchor answer world-space connection points and may receive a rotated rect. When rotation matters, enter local space with worldToLocal, calculate there, then return through localToWorld."
 />
 
-By default, `scaleParams` deep-scales every numeric leaf by `Math.sqrt(sx * sy)`. That default suits lengths. Shapes with angles, counts, or numeric enum values must implement `scaleParams` and scale only actual lengths.
+A shape's `scaleParams` receives and returns parsed parameters. Input schema transforms are not applied again. By default, `scaleParams` deep-scales every numeric leaf by `Math.sqrt(sx * sy)`. That default suits lengths. Shapes with angles, counts, or numeric enum values must implement `scaleParams` and scale only actual lengths.
 
 ## Related props
 
