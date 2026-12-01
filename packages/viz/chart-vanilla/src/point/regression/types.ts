@@ -8,5 +8,5 @@ export type InputRegressionChart = InputTypedChart<IRRegressionChart>;
 /**
  * RegressionChart InputEmbed 的完整编写输入
  */
-export type RegressionChartInputEmbedProps = InputChartCommon<IRRegressionChart> &
+export type InputRegressionChartEmbed = InputChartCommon<IRRegressionChart> &
   Pick<InputRegressionChart, 'encodings' | 'properties' | 'guides' | 'marks'>;

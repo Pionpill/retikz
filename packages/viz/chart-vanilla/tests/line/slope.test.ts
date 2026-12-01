@@ -19,7 +19,7 @@ describe('Slope Vanilla 输入闭环', () => {
       properties: { point },
       marks: [slopeMark({ override: true, properties: { path: { strokeWidth: 3 } } })],
     };
-    const input = slopeChart({ data: rows, ...recipe });
+    const input = slopeChart({ rows, ...recipe });
     const actual = normalizeScene(scene({ children: [input] })).ir.children[0];
     const expected = normalizeSlopeChart({ data: { reference: 'chart.data' }, ...recipe });
     expect(actual).toEqual(expected);
@@ -33,14 +33,14 @@ describe('Slope Vanilla 输入闭环', () => {
           slopeChart({
             id: 'trend',
             dataRef: 'trend.rows',
-            data: rows,
+            rows,
             encodings: { entity: 's', start: 'x', end: 'y' },
             properties: { point: true },
           }),
           scatterChart({
             id: 'observations',
             dataRef: 'points.rows',
-            data: rows,
+            rows,
             encodings: { x: 'x', y: 'y' },
             panel: { position: [700, 0] },
           }),

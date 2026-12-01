@@ -2,25 +2,15 @@ import { createBubbleChartProviderContribution } from '@retikz/chart/point';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedContext } from '@retikz/vanilla';
 
-import { buildChartRuntime, typedChartPartsOf } from '../../authoring';
+import { buildChartRecipeInput, buildChartRuntime, typedChartPartsOf } from '../../authoring';
 import { lowerChartInput } from '../../shared';
 import { normalizeBubbleChart } from './normalize';
-import type { BubbleChartInputEmbedProps } from './types';
+import type { InputBubbleChartEmbed } from './types';
 
 /** 在场景处理时规范化 BubbleChart 输入并复用统一数据准备 */
-const chartRuntimeOf = (input: BubbleChartInputEmbedProps) => {
+const buildBubbleChartRuntime = (input: InputBubbleChartEmbed) => {
   const parts = typedChartPartsOf(input);
-  const source = normalizeBubbleChart({
-    ...parts.root,
-    ...(input.title === undefined ? {} : { title: input.title }),
-    ...(input.subtitle === undefined ? {} : { subtitle: input.subtitle }),
-    ...(input.note === undefined ? {} : { note: input.note }),
-    ...(input.source === undefined ? {} : { source: input.source }),
-    encodings: input.encodings,
-    ...(input.properties === undefined ? {} : { properties: input.properties }),
-    ...(input.guides === undefined ? {} : { guides: input.guides }),
-    ...(input.marks === undefined ? {} : { marks: input.marks }),
-  });
+  const source = normalizeBubbleChart({ ...parts.root, ...buildChartRecipeInput(input) });
 
   return buildChartRuntime(
     source,
@@ -32,13 +22,13 @@ const chartRuntimeOf = (input: BubbleChartInputEmbedProps) => {
 /** 绑定当前配方的同步转换 */
 export const bubbleChartInputEmbedAdapter = {
   kind: 'chart.bubble',
-  lower: (input: BubbleChartInputEmbedProps, _context: InputEmbedContext) => lowerChartInput(chartRuntimeOf(input)),
+  lower: (input: InputBubbleChartEmbed, _context: InputEmbedContext) => lowerChartInput(buildBubbleChartRuntime(input)),
 };
 
 /**
  * 创建可直接组合到 Vanilla Scene 的 Bubble 节点
  */
-export const bubbleChart = (input: BubbleChartInputEmbedProps): InputEmbed<BubbleChartInputEmbedProps> =>
+export const bubbleChart = (input: InputBubbleChartEmbed): InputEmbed<InputBubbleChartEmbed> =>
   embed({
     adapter: bubbleChartInputEmbedAdapter,
     ...(input.id === undefined ? {} : { id: input.id }),

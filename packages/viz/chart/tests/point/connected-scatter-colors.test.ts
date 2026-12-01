@@ -1,10 +1,11 @@
 import type { IRChild, IRNode, IRPath, IRScope, IRNodeDefault, IRPathDefault } from '@retikz/core';
 import { DEFAULT_RESOLVED_THEME } from '@retikz/core';
 import { lowerPlotWithLineage } from '@retikz/plot';
+import { LegendSchema } from '@retikz/standard/presentation';
 import { describe, expect, it } from 'vitest';
 
 import { resolveChartProviderRegistry } from '../../src/_chart/providers';
-import { resolveSelectedChart } from '../../src/_chart/resolve';
+import { resolveChartContent } from '../../src/_chart/resolve';
 import { connectedScatterChartDefinition } from '../../src/point/connected-scatter/recipe';
 import { ConnectedScatterChartSchema } from '../../src/point/connected-scatter/schema';
 
@@ -41,7 +42,7 @@ const chartOf = (properties: Record<string, unknown> = {}, series = true, extras
 
   expect(ConnectedScatterChartSchema.parse(JSON.parse(JSON.stringify(source)))).toEqual(source);
 
-  return resolveSelectedChart(source, {
+  return resolveChartContent(source, {
     theme: DEFAULT_RESOLVED_THEME,
     recipe: connectedScatterChartDefinition,
     chartThemeDefinitions: [],
@@ -88,10 +89,10 @@ const render = (properties: Record<string, unknown> = {}, series = true, extras:
     ),
   );
   const legend = all.filter(isScope).filter(child => child.id?.includes('legend') === true);
-  const symbols = legend
-    .flatMap(scope => descendants(scope.children))
-    .filter(isNode)
-    .filter(child => child.text === undefined);
+  const symbols = legend.flatMap(scope => {
+    const { content } = LegendSchema.parse(scope.children[0]);
+    return content.kind === 'items' ? descendants(content.items.map(item => item.sample)).filter(isNode) : [];
+  });
   const points = all.filter(isNode).filter(child => child.shape === 'circle' && !symbols.includes(child));
   const paths = all
     .filter(isPath)

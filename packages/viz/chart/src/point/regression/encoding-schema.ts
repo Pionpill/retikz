@@ -7,7 +7,7 @@ import {
   createChartPositionEncodingSchema,
   refineChartFacetEncodings,
 } from '../../_chart/schemas';
-import { createChartDirectMappingSchema, createChartScaleBindingSchema } from '../../_chart/schemas/encoding';
+import { createChartDirectMappingSchema, createChartScaleBindingSchema } from '../../_chart/schemas';
 
 /** Regression series 允许的 ordinal scale 绑定 */
 export const RegressionSeriesScaleBindingSchema = createChartScaleBindingSchema(OrdinalScaleSchema).describe(

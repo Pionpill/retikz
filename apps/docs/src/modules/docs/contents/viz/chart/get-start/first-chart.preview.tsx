@@ -26,7 +26,7 @@ export const renderFirstChartPreview = (options: FirstChartPreviewOptions) => {
         properties: { size: 5, opacity: 0.7 },
       }}
     >
-      <ChartData data={fertilityWorkData} />
+      <ChartData rows={fertilityWorkData} />
       {layout ? null : <ChartLayout width={720} height={440} />}
       <ChartTitle>{i18n.title}</ChartTitle>
       <ChartSubtitle>{i18n.subtitle}</ChartSubtitle>

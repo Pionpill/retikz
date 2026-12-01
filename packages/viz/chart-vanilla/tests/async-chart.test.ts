@@ -10,6 +10,21 @@ import { renderChartAsync } from '../src';
 import { scatterChart, normalizeScatterChart } from '../src/point';
 
 describe('Chart 异步数据准备', () => {
+  it('异步入口在当前 recipe 不接纳 Source 时保留 Chart 诊断与解析原因', async () => {
+    const source = normalizeScatterChart({ data: { reference: 'rows' }, encodings: { x: 'x', y: 'y' } });
+    await expect(
+      prepareChartData(
+        { ...source, recipe: { ...source.recipe, chartType: 'unknown' } },
+        { dataBindings: { rows: { kind: 'rows', rows: [] } } },
+        createScatterChartProviderContribution(),
+      ),
+    ).rejects.toMatchObject({
+      name: 'RetikzChartError',
+      code: 'CHART_RESOLVE_INPUT_INVALID',
+      cause: expect.any(Error),
+    });
+  });
+
   it('明暗 Scope 生成不同的图表外观，使用相同的变换数据和分面结果', async () => {
     const rows = [
       { x: 1, y: 2, region: 'east' },
