@@ -47,6 +47,8 @@ export type CompiledShapeStyle = {
    * @default 1
    */
   fillOpacity?: CompiledShapeStyleFields['fillOpacity'];
+  /** 仅路径形状消费的填充规则 */
+  fillRule?: NonNullable<IRPathBase['style']>['fillRule'];
   /**
    * 已解析描边 paint；缺省由 shape emit 按当前文字色处理
    * @default 'currentColor'

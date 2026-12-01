@@ -228,8 +228,8 @@ export const TableCellAppearanceTracePath = {
   ContentPathArrowDefaultFill: '/content/defaults/path/arrow/fill',
   /** 路径箭头默认 opacity */
   ContentPathArrowDefaultOpacity: '/content/defaults/path/arrow/opacity',
-  /** 路径箭头默认 lineWidth */
-  ContentPathArrowDefaultLineWidth: '/content/defaults/path/arrow/lineWidth',
+  /** 路径箭头默认 strokeWidth */
+  ContentPathArrowDefaultStrokeWidth: '/content/defaults/path/arrow/strokeWidth',
   /** 路径箭头默认 start */
   ContentPathArrowDefaultStart: '/content/defaults/path/arrow/start',
   /** 路径箭头默认 end */

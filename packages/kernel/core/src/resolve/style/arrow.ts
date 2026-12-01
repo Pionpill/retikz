@@ -1,6 +1,5 @@
-import { mergeDefinedProperties } from '@retikz/foundation';
-
 import type { IRArrowDetail, IRMarkStyle, IRPathArrowEnd, IRPathBase } from '../../schemas';
+import { mergeGraphicStyle } from './opacity';
 import type { MergedScopeDefaults } from './types';
 
 /** 合并单侧箭头样式：下层只覆盖已声明字段，其余继承上层默认值 */
@@ -9,14 +8,14 @@ const mergeArrowEnd = (
   own: IRPathArrowEnd | undefined,
 ): IRPathArrowEnd | undefined => {
   if (parent === undefined && own === undefined) return undefined;
-  return mergeDefinedProperties([parent, own]);
+  return mergeGraphicStyle(parent, own);
 };
 
 /** 合并路径箭头默认值：own 中非 undefined 的字段覆盖 parent，start / end 各自逐字段合并 */
 export const mergeArrowDefaults = (parent: IRArrowDetail, own: IRArrowDetail): IRArrowDetail => {
   const { start: parentStart, end: parentEnd, ...parentStyle } = parent;
   const { start: ownStart, end: ownEnd, ...ownStyle } = own;
-  const out: IRArrowDetail = mergeDefinedProperties([parentStyle, ownStyle]);
+  const out: IRArrowDetail = mergeGraphicStyle(parentStyle, ownStyle);
   const start = mergeArrowEnd(parentStart, ownStart);
   if (start !== undefined) out.start = start;
   const end = mergeArrowEnd(parentEnd, ownEnd);
@@ -47,9 +46,7 @@ const resolveMarkAppearance = (
   const side = endpoint === 'start' ? start : endpoint === 'end' ? end : undefined;
 
   return {
-    ...top,
-    ...side,
-    ...mergeDefinedProperties([mark]),
+    ...mergeGraphicStyle(top, side, mark),
     ...(masterColor === undefined ? {} : { color: masterColor }),
   };
 };

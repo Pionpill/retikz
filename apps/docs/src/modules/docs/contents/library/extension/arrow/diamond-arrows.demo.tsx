@@ -11,7 +11,7 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
   renderDiamondArrowsPreview({
     color: values.color,
     scale: values.scale,
-    lineWidth: values.lineWidth,
+    strokeWidth: values.strokeWidth,
   }),
 );
 

@@ -170,11 +170,13 @@ export const resolveNode = (source: IRNode, context: NodeResolveContext): Canoni
   const fill = resolvePaint(node.fill, {
     patternRegistry: context.patternRegistry,
     round: context.round,
+    mode: context.mode,
     irPath: context.irPath,
   });
   const stroke = resolvePaint(node.stroke, {
     patternRegistry: context.patternRegistry,
     round: context.round,
+    mode: context.mode,
     irPath: context.irPath,
   });
   const content = resolveNodeContent(node, context);
@@ -209,6 +211,7 @@ export const resolveNode = (source: IRNode, context: NodeResolveContext): Canoni
     style: {
       fill: fill ?? 'transparent',
       stroke: stroke ?? 'currentColor',
+      fillRule: node.fillRule,
       fillOpacity: node.fillOpacity ?? 1,
       strokeOpacity: node.strokeOpacity ?? 1,
       opacity: node.opacity ?? 1,

@@ -25,7 +25,12 @@ const withBackground = (
 /** Pattern 基础线型上下文转为 resolved style */
 const baseLineStyleOf = (context: PatternEmitContext): CanonicalPatternLineStyle => ({
   color: context.color,
-  ...(context.lineWidth === undefined ? {} : { lineWidth: context.lineWidth }),
+  stroke: context.stroke,
+  opacity: context.opacity,
+  strokeOpacity: context.strokeOpacity,
+  shadow: context.shadow,
+  blendMode: context.blendMode,
+  ...(context.strokeWidth === undefined ? {} : { strokeWidth: context.strokeWidth }),
   ...(context.dashPattern === undefined ? {} : { dashPattern: context.dashPattern }),
   ...(context.dashOffset === undefined ? {} : { dashOffset: context.dashOffset }),
   ...(context.lineCap === undefined ? {} : { lineCap: context.lineCap }),
@@ -35,9 +40,25 @@ const baseLineStyleOf = (context: PatternEmitContext): CanonicalPatternLineStyle
 /** 已解析 Pattern 线型到 marker path 描边字段的统一映射 */
 const markerLineStyleOf = (
   style: CanonicalPatternLineStyle,
-): Pick<PathPrimitive, 'stroke' | 'strokeWidth' | 'dashPattern' | 'dashOffset' | 'lineCap' | 'lineJoin'> => ({
-  stroke: style.color,
-  strokeWidth: style.lineWidth ?? DEFAULT_STROKE_WIDTH,
+): Pick<
+  PathPrimitive,
+  | 'strokeOpacity'
+  | 'opacity'
+  | 'shadow'
+  | 'blendMode'
+  | 'stroke'
+  | 'strokeWidth'
+  | 'dashPattern'
+  | 'dashOffset'
+  | 'lineCap'
+  | 'lineJoin'
+> => ({
+  stroke: style.stroke ?? style.color,
+  opacity: style.opacity,
+  strokeOpacity: style.strokeOpacity,
+  shadow: style.shadow,
+  blendMode: style.blendMode,
+  strokeWidth: style.strokeWidth ?? DEFAULT_STROKE_WIDTH,
   ...(style.dashPattern === undefined ? {} : { dashPattern: style.dashPattern }),
   ...(style.dashOffset === undefined ? {} : { dashOffset: style.dashOffset }),
   ...(style.lineCap === undefined ? {} : { lineCap: style.lineCap }),
@@ -109,11 +130,25 @@ const dotsPattern = definePattern({
   name: BuiltinPatternShape.Dots,
   defaultSize: DEFAULT_PATTERN_SIZE,
   emit: (context): Array<ScenePrimitive> => {
-    const radius = context.round(context.lineWidth ?? context.size / 5);
+    const radius = context.round(context.radius ?? context.size / 5);
     const center = context.round(context.size / 2);
 
     return withBackground(context, context.size, [
-      { type: 'ellipse', cx: center, cy: center, rx: radius, ry: radius, fill: context.color },
+      {
+        type: 'ellipse',
+        cx: center,
+        cy: center,
+        rx: radius,
+        ry: radius,
+        ...(context.stroke === undefined ? {} : markerLineStyleOf(context)),
+        opacity: context.opacity,
+        shadow: context.shadow,
+        blendMode: context.blendMode,
+        stroke: context.stroke,
+        strokeOpacity: context.strokeOpacity,
+        fillOpacity: context.fillOpacity,
+        fill: context.fill ?? context.color,
+      },
     ]);
   },
 });

@@ -22,7 +22,7 @@ export const ArrowEndpointOverlapPreview = (values: ArrowEndpointOverlapPreviewV
           rotation: 45,
           color: '#cbd5e1',
           background: '#f8fafc',
-          lineWidth: 1,
+          strokeWidth: 1,
         },
         stroke: '#94a3b8',
         strokeWidth: 1.5,
@@ -37,7 +37,7 @@ export const ArrowEndpointOverlapPreview = (values: ArrowEndpointOverlapPreviewV
           length: 14,
           width: 14,
           color: '#2563eb',
-          lineWidth: 1.5,
+          strokeWidth: 1.5,
           endpointOverlap: values.overlap,
         },
       }}

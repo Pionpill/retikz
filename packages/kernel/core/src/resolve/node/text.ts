@@ -5,7 +5,7 @@ import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { IRNode, IRNodeLabel, IRNodeLabelDefault } from '../../schemas';
 import { NodeTextColor } from '../../schemas';
 import { resolvePaint } from '../resource';
-import { resolveGraphicOpacity, mergeNodeLabelDefaults, resolveContextualColor } from '../style';
+import { resolveDropShadow, resolveGraphicOpacity, mergeNodeLabelDefaults, resolveContextualColor } from '../style';
 import type { ColorResolvedTextLine } from '../text';
 import { resolveTextLineColors } from '../text';
 import type {
@@ -195,9 +195,10 @@ const resolveNodeLabelColors = (
   const textMaster = resolvedTextColor ?? inheritedTextColor;
   let resolvedPin: boolean | CanonicalNodeLabelPin | undefined;
   if (typeof pin === 'object') {
-    const { stroke, ...pinSource } = pin;
+    const { stroke, shadow, ...pinSource } = pin;
     resolvedPin = {
       ...pinSource,
+      shadow: resolveDropShadow(shadow),
       ...(stroke === undefined
         ? {}
         : {
@@ -211,6 +212,7 @@ const resolveNodeLabelColors = (
                   }),
               {
                 patternRegistry: context.patternRegistry,
+                mode: context.mode,
                 round: context.round,
                 irPath: [...fieldPath, 'pin', 'stroke'],
               },

@@ -5,7 +5,7 @@ import { Draw, Layout } from '@retikz/react';
 export type BarArrowPreviewValues = {
   length: number;
   width: number;
-  lineWidth: number;
+  strokeWidth: number;
   color: string;
 };
 
@@ -22,7 +22,7 @@ export const renderBarArrowPreview = (values: BarArrowPreviewValues) => (
           shape: 'bar',
           length: values.length,
           width: values.width,
-          lineWidth: values.lineWidth,
+          strokeWidth: values.strokeWidth,
           color: values.color,
         },
       }}

@@ -1,10 +1,13 @@
 import type { JsonObject } from '@retikz/foundation';
 
 import type { IRMarkStyle, IRPosition } from '../../schemas';
-import type { PaintValue, ScenePrimitive } from '../scene';
+import type { PaintValue, PathPrimitive, ScenePrimitive } from '../scene';
 
 /** 标记图元生成上下文 */
-export type MarkEmitContext = {
+export type MarkEmitContext = Pick<
+  PathPrimitive,
+  'fillRule' | 'fillOpacity' | 'strokeOpacity' | 'shadow' | 'blendMode'
+> & {
   /** 自定义形状参数 */
   params: JsonObject;
   /** 已解析的描边 */
@@ -12,7 +15,7 @@ export type MarkEmitContext = {
   /** 已解析的填充 */
   fill: PaintValue;
   /** 局部轮廓线宽 */
-  lineWidth: number;
+  strokeWidth: number;
   /** 虚线节奏 */
   dashPattern?: IRMarkStyle['dashPattern'];
   /** 虚线偏移 */
