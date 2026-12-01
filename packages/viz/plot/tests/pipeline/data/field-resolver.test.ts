@@ -4,7 +4,7 @@ import { DataFieldType } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import { createPlotLocator } from '../../../src/pipeline';
-import { lowerPlots, prepareRows } from '../../../src/pipeline/expand';
+import { createPlotCompositeDefinitions, prepareRows } from '../../../src/pipeline/expand';
 import type { IRPlot } from '../../../src/schemas';
 import { PlotSchema } from '../../../src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
@@ -239,7 +239,7 @@ describe('render ⟺ locator parity + scale 兼容', () => {
   it('使用 resolveField 进行渲染编译', () => {
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [spec] },
-      { composites: lowerPlots(datasets, { resolveField }) },
+      { composites: createPlotCompositeDefinitions(datasets, { resolveField }) },
     ).scene;
 
     expect(scene.primitives.length).toBeGreaterThan(0);
@@ -274,7 +274,7 @@ describe('render ⟺ locator parity + scale 兼容', () => {
         compileTestResult(
           { version: 1, type: 'scene', children: [explicitSpec] },
           {
-            composites: lowerPlots(
+            composites: createPlotCompositeDefinitions(
               { d: [{ x: 1, y: 2 }] },
               { resolveField: field => (field === 'x' ? { type: 'categorical' } : undefined) },
             ),

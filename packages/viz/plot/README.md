@@ -6,7 +6,7 @@ JSON-serializable, grammar-of-graphics **Plot IR** and lowers that IR to
 
 - **Data stays outside the IR.** A plot stores a named data reference
   (`data.reference`) and an optional data model; dataset values are supplied to
-  `lowerPlots(datasets)` at compile time.
+  `createPlotCompositeDefinitions(datasets)` at compile time.
 - `@retikz/data` owns the shared JSON data models, field resolution, and transform
   pipeline used by visualization packages.
 - `@retikz/plot` owns the persisted `IRPlot*` schema / types, Plot definitions and
@@ -27,7 +27,7 @@ This package is ESM-only and requires Node.js 24 or newer.
 本包仅发布 ES modules，要求 Node.js 24 或更高版本。
 
 ```ts
-import { lowerPlots } from '@retikz/plot';
+import { createPlotCompositeDefinitions } from '@retikz/plot';
 ```
 
 Only `IRPlot*` values are persisted and schema-validated. `InputPlot*`,

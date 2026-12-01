@@ -1540,6 +1540,9 @@ importers:
       '@types/d3-scale':
         specifier: 'catalog:'
         version: 4.0.9
+      '@retikz/standard':
+        specifier: workspace:^
+        version: link:../../library/standard
       d3-array:
         specifier: 'catalog:'
         version: 3.2.4

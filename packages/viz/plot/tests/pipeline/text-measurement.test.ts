@@ -1,8 +1,9 @@
 import type { ScenePrimitive, TextMeasurer } from '@retikz/core';
+import { LegendItemsArtifactSchema } from '@retikz/standard/presentation';
 import { describe, expect, it } from 'vitest';
 
 import { createPlotLineageLocator, createPlotLocator, lowerPlotWithLineage } from '../../src';
-import { lowerPlots } from '../../src/pipeline/expand';
+import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
 
@@ -11,7 +12,7 @@ const leaves = (primitives: Array<ScenePrimitive>): Array<ScenePrimitive> =>
   primitives.flatMap(primitive => (primitive.type === 'group' ? leaves(primitive.children) : [primitive]));
 
 /** 用可控字体度量编译真实 Plot，验证布局和最终文字消费同一宿主能力 */
-const compile = (
+const compileFrame = (
   measureText: TextMeasurer,
   extra: Record<string, unknown> = {},
   firstGroup = 'Alpha',
@@ -41,22 +42,32 @@ const compile = (
     ],
     ...extra,
   });
-  return leaves(
-    compileTestResult(
-      { version: 1, type: 'scene', children: [plot] },
-      {
-        composites: lowerPlots({
-          d: [
-            { x: 0, y: 0, group: firstGroup },
-            { x: 1, y: 1, group: '中文' },
-          ],
-        }),
-        measureText,
-        fontSize,
-        padding: 0,
-      },
-    ).scene.primitives,
+  return compileTestResult(
+    { version: 1, type: 'scene', children: [plot] },
+    {
+      composites: createPlotCompositeDefinitions({
+        d: [
+          { x: 0, y: 0, group: firstGroup },
+          { x: 1, y: 1, group: '中文' },
+        ],
+      }),
+      measureText,
+      fontSize,
+      padding: 0,
+    },
   );
+};
+
+const compile = (...args: Parameters<typeof compileFrame>) => leaves(compileFrame(...args).scene.primitives);
+
+const legendLabels = (...args: Parameters<typeof compileFrame>) => {
+  const frame = compileFrame(...args);
+  const artifact = frame.artifacts[0];
+  const items = LegendItemsArtifactSchema.parse(artifact.value).items;
+  return items.map(item => {
+    if (!item.label) throw new Error('Expected a positioned legend label');
+    return item.label.slotBounds;
+  });
 };
 
 describe('Plot 使用 Core 文字测量参与布局', () => {
@@ -87,7 +98,7 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
     const environment = { compile: { measureText, fontSize: 20, padding: 0 } };
     const normal = compileTestResult(
       { version: 1, type: 'scene', children: [spec] },
-      { ...environment.compile, composites: lowerPlots(data) },
+      { ...environment.compile, composites: createPlotCompositeDefinitions(data) },
     ).scene;
     const lowered = lowerPlotWithLineage(spec, data, { environment });
     const standalone = compileTestResult(
@@ -164,7 +175,7 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
   });
 
   it('多行图例的文字边界与相邻条目不重叠', () => {
-    const primitives = compile(
+    const [first, second] = legendLabels(
       text => ({ width: text.length * 8, height: 10 }),
       {
         guides: [
@@ -179,11 +190,9 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
         ],
       },
       'Alpha\nBeta',
-    ).filter(p => p.type === 'text');
-    const first = primitives.find(p => p.lines.map(line => line.text).join('') === 'AlphaBeta')!;
-    const second = primitives.find(p => p.lines.map(line => line.text).join('') === '中文')!;
-    expect(first.lines.length).toBeGreaterThan(1);
-    expect(second.y - first.y).toBeGreaterThanOrEqual((first.measuredHeight + second.measuredHeight) / 2);
+    );
+    expect(first.height).toBeGreaterThan(24);
+    expect(second.y).toBeGreaterThanOrEqual(first.y + first.height);
   });
 
   it('较宽的纵轴文字增大左留白，较高的横轴文字增大底部留白', () => {
@@ -203,16 +212,17 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
     const extra = {
       guides: [{ type: 'legend', channel: 'color', scale: 'color', position: 'bottom', orient: 'horizontal' }],
     };
-    const small = compile(text => ({ width: text.length * 4, height: 10 }), extra).filter(p => p.type === 'text');
-    const wide = compile(text => ({ width: text.length * 12, height: 10 }), extra).filter(p => p.type === 'text');
-    const smallLabel = small.find(p => p.lines.some(line => line.text === '中文'))!;
-    const wideLabel = wide.find(p => p.lines.some(line => line.text === '中文'))!;
-    expect(wideLabel.x).toBeGreaterThan(smallLabel.x);
-    expect(wideLabel.measuredWidth).toBeGreaterThan(smallLabel.measuredWidth);
+    const [, small] = legendLabels(text => ({ width: text.length * 4, height: 10 }), extra);
+    const [, wide] = legendLabels(text => ({ width: text.length * 12, height: 10 }), extra);
+    expect(wide.x).toBeGreaterThan(small.x);
+    expect(wide.width).toBeGreaterThan(small.width);
   });
 
   it('角向标签变宽时缩小极坐标绘图半径', () => {
-    const extra = { coordinate: { type: 'polar2D', x: 'x', y: 'y' }, guides: [{ type: 'axis', dimension: 'x' }] };
+    const extra = {
+      coordinate: { type: 'polar2D', angle: 'x', radius: 'y' },
+      guides: [{ type: 'axis', dimension: 'x' }],
+    };
     const small = compile(text => ({ width: text.length * 4, height: 10 }), extra).filter(p => p.type === 'ellipse');
     const wide = compile(text => ({ width: text.length * 14, height: 10 }), extra).filter(p => p.type === 'ellipse');
     expect(Math.hypot(wide[1].cx - 240, wide[1].cy - 150)).toBeLessThan(

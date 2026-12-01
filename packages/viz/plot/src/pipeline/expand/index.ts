@@ -1,6 +1,6 @@
 export { plotProviderKey, createPlotProvider, createPlotProviderContribution } from './composite';
 export { applyMarkTransforms, prepareRows } from './data';
-export { lowerPlots } from './lower';
+export { createPlotCompositeDefinitions } from './lower';
 export type {
   CoordinateFrameResolution,
   PlotsLoweringOptions,

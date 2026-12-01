@@ -11,8 +11,8 @@ import type {
 export type IRPlotDataExecution = ZodInfer<typeof PlotDataExecutionSchema>;
 
 /** Plot IR 根节点（plot composite 节点） */
-export type IRPlot = Omit<ZodInfer<typeof PlotSchema>, 'coordinate' | 'composition'> &
-  Pick<ZodInput<typeof PlotSchema>, 'coordinate' | 'composition'>;
+export type IRPlot = Omit<ZodInfer<typeof PlotSchema>, 'coordinate' | 'composition' | 'scales'> &
+  Pick<ZodInput<typeof PlotSchema>, 'coordinate' | 'composition' | 'scales'>;
 
 /** Plot 与高层图表共同复用的 JSON-safe facet 作者配置 */
 export type IRPlotFacetConfiguration = ZodInfer<typeof PlotFacetConfigurationSchema>;

@@ -54,6 +54,9 @@ export const PathMarkAppearanceEncodingSchema = PathEncodingSchema.extend({
     .describe('Ribbon widths in drawing units after optional channel scaling'),
 });
 
+/** 使用路径简写时可与几何独立提供的外观编码 */
+export type IRPlotPathAppearanceEncoding = ZodInfer<typeof PathMarkAppearanceEncodingSchema>;
+
 /** 开放轨迹跨缺值连接段的常量描边覆盖 */
 export const PlotPathConnectNullsStyleSchema = PathStrokeSchema.extend({
   stroke: CssColorSchema.optional(),

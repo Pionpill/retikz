@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { computePlotArea } from '../../src/providers';
+import { layoutPlotArea } from '../../src/providers';
 import { measureLabel } from '../helpers/text-measurement';
 
-describe('computePlotArea（契约）', () => {
+describe('layoutPlotArea（契约）', () => {
   // Happy path
   it('区域无轴已满', () => {
-    const { margins, plotArea } = computePlotArea({
+    const { margins, plotArea } = layoutPlotArea({
       size: { width: 480, height: 300 },
       axes: [],
       text: { measure: measureLabel, fontSize: 11 },
@@ -17,7 +17,7 @@ describe('computePlotArea（契约）', () => {
   });
 
   it('绘图区为 x、y 轴预留内缩空间', () => {
-    const { plotArea } = computePlotArea({
+    const { plotArea } = layoutPlotArea({
       size: { width: 480, height: 300 },
       axes: [
         { guide: { type: 'axis', dimension: 'x' }, ticks: { values: ['0', '2'], labels: ['0', '2'] } },
@@ -35,12 +35,12 @@ describe('computePlotArea（契约）', () => {
 
   // 边界
   it('绘图区随 y 轴标签宽度调整', () => {
-    const short = computePlotArea({
+    const short = layoutPlotArea({
       size: { width: 480, height: 300 },
       axes: [{ guide: { type: 'axis', dimension: 'y' }, ticks: { values: ['1'], labels: ['1'] } }],
       text: { measure: measureLabel, fontSize: 11 },
     });
-    const long = computePlotArea({
+    const long = layoutPlotArea({
       size: { width: 480, height: 300 },
       axes: [{ guide: { type: 'axis', dimension: 'y' }, ticks: { values: ['100000'], labels: ['100000'] } }],
       text: { measure: measureLabel, fontSize: 11 },
@@ -51,7 +51,7 @@ describe('computePlotArea（契约）', () => {
   });
 
   it('绘图区仅包含 x 轴', () => {
-    const { margins } = computePlotArea({
+    const { margins } = layoutPlotArea({
       size: { width: 480, height: 300 },
       axes: [{ guide: { type: 'axis', dimension: 'x' }, ticks: { values: ['0', '2'], labels: ['0', '2'] } }],
       text: { measure: measureLabel, fontSize: 11 },
@@ -62,12 +62,12 @@ describe('computePlotArea（契约）', () => {
   });
 
   it('区域字体大小影响', () => {
-    const small = computePlotArea({
+    const small = layoutPlotArea({
       size: { width: 480, height: 300 },
       axes: [{ guide: { type: 'axis', dimension: 'x' }, ticks: { values: ['0'], labels: ['0'] } }],
       text: { measure: measureLabel, fontSize: 11 },
     });
-    const big = computePlotArea({
+    const big = layoutPlotArea({
       size: { width: 480, height: 300 },
       axes: [{ guide: { type: 'axis', dimension: 'x' }, ticks: { values: ['0'], labels: ['0'] } }],
       text: { measure: measureLabel, fontSize: 20 },
@@ -78,7 +78,7 @@ describe('computePlotArea（契约）', () => {
 
   // 错误路径 / 退化
   it('区域边距覆盖获胜', () => {
-    const { margins } = computePlotArea({
+    const { margins } = layoutPlotArea({
       size: { width: 480, height: 300 },
       axes: [{ guide: { type: 'axis', dimension: 'y' }, ticks: { values: ['1'], labels: ['1'] } }],
       text: { measure: measureLabel, fontSize: 11 },
@@ -89,7 +89,7 @@ describe('computePlotArea（契约）', () => {
   });
 
   it('额外占位逐边叠加，显式 margin 只覆盖指定边', () => {
-    const { margins, plotArea } = computePlotArea({
+    const { margins, plotArea } = layoutPlotArea({
       size: { width: 480, height: 300 },
       axes: [],
       text: { measure: measureLabel, fontSize: 11 },
@@ -103,7 +103,7 @@ describe('computePlotArea（契约）', () => {
 
   it('区域过大的边距抛出', () => {
     expect(() =>
-      computePlotArea({
+      layoutPlotArea({
         size: { width: 480, height: 300 },
         axes: [],
         text: { measure: measureLabel, fontSize: 11 },
@@ -111,7 +111,7 @@ describe('computePlotArea（契约）', () => {
       }),
     ).toThrow();
     expect(() =>
-      computePlotArea({
+      layoutPlotArea({
         size: { width: 480, height: 300 },
         axes: [],
         text: { measure: measureLabel, fontSize: 11 },
@@ -123,7 +123,7 @@ describe('computePlotArea（契约）', () => {
   it('绘图区 margin 为 NaN 时抛出错误', () => {
     // NaN <= 0 为 false，旧 plotArea 守卫漏过——须逐边校验有限非负
     expect(() =>
-      computePlotArea({
+      layoutPlotArea({
         size: { width: 480, height: 300 },
         axes: [],
         text: { measure: measureLabel, fontSize: 11 },
@@ -135,7 +135,7 @@ describe('computePlotArea（契约）', () => {
   it('区域负边距抛出', () => {
     // 负 margin 会让 plot area 比画布还宽、图元跑到画布外
     expect(() =>
-      computePlotArea({
+      layoutPlotArea({
         size: { width: 480, height: 300 },
         axes: [],
         text: { measure: measureLabel, fontSize: 11 },

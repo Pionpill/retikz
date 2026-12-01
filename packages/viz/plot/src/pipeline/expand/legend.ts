@@ -3,22 +3,22 @@ import type { IRShapeValue } from '@retikz/core';
 import { categoricalColorAt } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
 import { createDataView, DataFieldType } from '@retikz/data';
+import { resolveScale } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
+import { tickFormat as d3TickFormat } from 'd3-scale';
 
 import type { AnyChannelDefinition, PositionScale } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { ScaleDescriptor } from '../../providers';
-import { resolveLinearScale, scaleTicks } from '../../providers';
 import type { ChannelResolveContext } from '../../resolve/channel';
 import { resolveChannelDefinition, resolveMarkChannels } from '../../resolve/channel';
 import { resolveGuideTicks } from '../../resolve/guide';
-import { resolveScaleDefinition } from '../../resolve/scale';
+import { positionScaleOf, resolveScaleDefinition } from '../../resolve/scale';
 import type { CanonicalPlotGuideTheme } from '../../resolve/theme';
 import { resolveLegendGuideTokens } from '../../resolve/theme';
 import type { IRPlot, IRPlotLegendGuide, IRPlotScaleOperation, LegendChannelValue } from '../../schemas';
 import { LegendSymbolFit, PlotLayerZIndex, BuiltinPlotScale } from '../../schemas';
-import type { PlotLabelMeasure } from '../../shared';
 import type { LegendEntry, LegendLoweringOptions } from '../guide';
 import { lowerLegend } from '../guide';
 import type { MarkDataView } from './types';
@@ -83,7 +83,7 @@ const assertEquivalentSizeDescriptors = (descriptors: ReadonlyArray<ScaleDescrip
     );
   if (!equivalent) {
     throw new RetikzPlotError(
-      `lowerPlots: legend channel "size" has conflicting size descriptors for scale "${first.scaleName ?? 'implicit'}"`,
+      `plot: legend channel "size" has conflicting size descriptors for scale "${first.scaleName ?? 'implicit'}"`,
     );
   }
 };
@@ -115,14 +115,11 @@ const selectLegendDescriptor = (
   if (guide.scale !== undefined) {
     if (matched.length === 0) {
       const scale = scaleByName.get(guide.scale);
-      if (scale === undefined)
-        throw new RetikzPlotError(`lowerPlots: legend references unknown scale "${guide.scale}"`);
+      if (scale === undefined) throw new RetikzPlotError(`plot: legend references unknown scale "${guide.scale}"`);
 
       resolveScaleDefinition(scale, { registry: scaleRegistry });
 
-      throw new RetikzPlotError(
-        `lowerPlots: legend channel "${guide.channel}" has no bound scale named "${guide.scale}"`,
-      );
+      throw new RetikzPlotError(`plot: legend channel "${guide.channel}" has no bound scale named "${guide.scale}"`);
     }
 
     return matched[0];
@@ -135,7 +132,7 @@ const selectLegendDescriptor = (
   );
   if (signatures.size > 1) {
     throw new RetikzPlotError(
-      `lowerPlots: legend channel "${guide.channel}" is driven by multiple scales [${[...signatures].join(', ')}]; specify which via the legend "scale" field`,
+      `plot: legend channel "${guide.channel}" is driven by multiple scales [${[...signatures].join(', ')}]; specify which via the legend "scale" field`,
     );
   }
 
@@ -148,12 +145,7 @@ const niceNumericTicks = (
   count: number,
 ): Array<{ value: number; offset: number; label: string }> => {
   const [lo, hi] = domain;
-  const scale = resolveLinearScale(
-    { type: BuiltinPlotScale.Linear, name: '__legend_numeric_ticks', domain: [lo, hi] },
-    [],
-    [0, 1],
-  );
-  const { values, labels } = scaleTicks(scale, count);
+  const { values, labels } = legendRampTickScale(domain, undefined).ticks(count);
   const span = hi - lo;
 
   return values.map((value, index) => ({
@@ -167,21 +159,9 @@ const legendRampTickScale = (
   domain: readonly [number, number],
   fieldType: DataFieldType | undefined,
 ): PositionScale => {
-  const scale = resolveLinearScale(
-    { type: BuiltinPlotScale.Linear, name: '__legend_ramp_ticks', domain: [domain[0], domain[1]] },
-    [],
-    [0, 1],
-  );
-  return {
-    coordinate: value => scale(Number(value)),
-    domain: () => [domain[0], domain[1]],
-    bandwidth: 0,
-    step: 0,
-    ticks: count => scaleTicks(scale, count),
-    tickKind: fieldType === DataFieldType.Temporal ? 'time' : 'number',
-    range: () => [0, 1],
-    setRange: () => {},
-  };
+  const mapping = resolveScale({ type: 'linear', domain: [...domain], range: [0, 1] }, { values: [] });
+  const scale = positionScaleOf(mapping, 'linear', { continuity: 'continuous', allowsBaseline: true });
+  return { ...scale, tickKind: fieldType === DataFieldType.Temporal ? 'time' : 'number' };
 };
 
 const legendRampTicks = (
@@ -231,7 +211,7 @@ const resolveColorLegend = (
   const resolution = descriptor.colorScale;
   if (resolution === undefined) {
     throw new RetikzPlotError(
-      `lowerPlots: legend channel "${guide.channel}" has no color scale descriptor; cannot derive a color legend`,
+      `plot: legend channel "${guide.channel}" has no color scale descriptor; cannot derive a color legend`,
     );
   }
 
@@ -253,15 +233,7 @@ const resolveColorLegend = (
   if (resolution.edges !== undefined) {
     const edges = resolution.edges;
     const colors = resolution.range;
-    const formatNumber = resolveLinearScale(
-      {
-        type: BuiltinPlotScale.Linear,
-        name: '__legend_bin_labels',
-        domain: edges.length > 0 ? [edges[0], edges[edges.length - 1]] : [0, 1],
-      },
-      [],
-      [0, 1],
-    ).tickFormat();
+    const formatNumber = d3TickFormat(edges[0] ?? 0, edges.at(-1) ?? 1, 10);
     const entries: Array<LegendEntry> = colors.map((color, index): LegendEntry => {
       // 区间标签：首档 < e0、末档 ≥ e_last、中间 [e_{i-1}, e_i)
       const lower = index === 0 ? undefined : edges[index - 1];
@@ -297,7 +269,7 @@ const LEGEND_CONTENT_GAP = 24;
 
 /**
  * 据 legend guide 估算各边 legend 预留带宽（同侧多个 legend 累加）
- * @description 喂 computePlotArea 在对应边收窄 plotArea；估算式占位、不测量
+ * @description 喂 layoutPlotArea 在对应边收窄 plotArea；估算式占位、不测量
  */
 export const legendReserveOf = (legendGuides: Array<IRPlotLegendGuide>): Partial<BoundsInsets> => {
   const reserve: BoundsInsets = {
@@ -316,7 +288,7 @@ export const legendReserveOf = (legendGuides: Array<IRPlotLegendGuide>): Partial
 
 /**
  * 为每个 legend 计算预留带矩形（落在 plotArea 旁的预留 gutter 内；同侧按声明序堆叠）
- * @description gutter 由 computePlotArea 在对应边按 legendReserveOf 让出；此处把每个 legend 摆进其所在边的带
+ * @description gutter 由 layoutPlotArea 在对应边按 legendReserveOf 让出；此处把每个 legend 摆进其所在边的带
  */
 export const reserveLegendBands = (
   legendGuides: Array<IRPlotLegendGuide>,
@@ -382,7 +354,6 @@ export const buildLegendLayers = (
   channelRegistry: ReadonlyMap<string, AnyChannelDefinition>,
   scaleRegistry: ReadonlyMap<string, ScaleDefinition>,
   resolvedTheme: CanonicalPlotGuideTheme,
-  measure: PlotLabelMeasure,
 ): Array<IRScope> => {
   const scaleByName = new Map(node.scales.map(scale => [scale.name, scale] as const));
   return legendGuides.flatMap((guide, legendIndex): IRScope | Array<IRScope> => {
@@ -463,21 +434,21 @@ export const buildLegendLayers = (
       }
 
       if (descriptor.colorScale.scaleType === BuiltinPlotScale.Quantile && options.entries.length === 0) return [];
-      return lowerLegend(options, measure);
+      return lowerLegend(options);
     }
 
     if (guide.symbols !== undefined)
       throw new RetikzPlotError('Composite legend symbols require a categorical color scale');
     if (guide.channel === 'color') {
       throw new RetikzPlotError(
-        'lowerPlots: legend channel "color" has no bound color scale; bind a color encoding with a scale or give the legend an explicit scale',
+        'plot: legend channel "color" has no bound color scale; bind a color encoding with a scale or give the legend an explicit scale',
       );
     }
 
     // 非 color 通道：descriptor 提供 domain / range，definition.legend 决定可视形态
     if (!descriptor) {
       throw new RetikzPlotError(
-        `lowerPlots: legend channel "${guide.channel}" has no bound scale (no mark encodes ${guide.channel} by field); cannot derive a legend`,
+        `plot: legend channel "${guide.channel}" has no bound scale (no mark encodes ${guide.channel} by field); cannot derive a legend`,
       );
     }
 
@@ -487,7 +458,7 @@ export const buildLegendLayers = (
     const channelOutput =
       channelDefinition !== undefined && 'output' in channelDefinition ? channelDefinition.output : undefined;
     if (legendForm === undefined) {
-      throw new RetikzPlotError(`lowerPlots: channel "${guide.channel}" does not declare a legend form`);
+      throw new RetikzPlotError(`plot: channel "${guide.channel}" does not declare a legend form`);
     }
 
     // 标题只在用户显式给时渲染（见 resolveColorLegend 同注）
@@ -495,7 +466,7 @@ export const buildLegendLayers = (
     if (legendForm === 'symbol') {
       if (channelOutput?.outputKind !== 'symbol') {
         throw new RetikzPlotError(
-          `lowerPlots: channel "${guide.channel}" legend form "symbol" requires outputKind "symbol"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
+          `plot: channel "${guide.channel}" legend form "symbol" requires outputKind "symbol"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
         );
       }
 
@@ -520,7 +491,7 @@ export const buildLegendLayers = (
         }),
       );
 
-      return lowerLegend({ ...base, form: 'swatch', title, entries }, measure);
+      return lowerLegend({ ...base, form: 'swatch', title, entries });
     }
 
     if (descriptor.scaleType === 'quantile' && descriptor.mapping?.thresholds === undefined) return [];
@@ -570,13 +541,13 @@ export const buildLegendLayers = (
           };
         },
       );
-      return lowerLegend({ ...base, form: 'swatch', title, entries }, measure);
+      return lowerLegend({ ...base, form: 'swatch', title, entries });
     }
 
     if (legendForm === 'size') {
       if (channelOutput?.outputKind !== 'number') {
         throw new RetikzPlotError(
-          `lowerPlots: channel "${guide.channel}" legend form "size" requires outputKind "number"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
+          `plot: channel "${guide.channel}" legend form "size" requires outputKind "number"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
         );
       }
 
@@ -607,13 +578,13 @@ export const buildLegendLayers = (
             : radiusScale(tick.value)) * style.symbolScale,
       }));
 
-      return lowerLegend({ ...base, form: 'swatch', title, entries }, measure);
+      return lowerLegend({ ...base, form: 'swatch', title, entries });
     }
 
     if (legendForm === 'ramp') {
       if (channelOutput?.outputKind !== 'color' && channelOutput?.outputKind !== 'number') {
         throw new RetikzPlotError(
-          `lowerPlots: channel "${guide.channel}" legend form "ramp" requires outputKind "color" or "number"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
+          `plot: channel "${guide.channel}" legend form "ramp" requires outputKind "color" or "number"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
         );
       }
 
@@ -637,16 +608,13 @@ export const buildLegendLayers = (
           : stops;
       const ticks = showLabels ? legendRampTicks(descriptor, guide, [lo, hi]) : [];
 
-      return lowerLegend(
-        {
-          ...base,
-          form: 'ramp',
-          title,
-          entries: [],
-          ramp: { stops: normalizedStops, ticks },
-        },
-        measure,
-      );
+      return lowerLegend({
+        ...base,
+        form: 'ramp',
+        title,
+        entries: [],
+        ramp: { stops: normalizedStops, ticks },
+      });
     }
 
     if (channelOutput?.outputKind === 'color') {
@@ -654,12 +622,12 @@ export const buildLegendLayers = (
         label: showLabels ? String(category) : '',
         color: String(descriptor.range[index]),
       }));
-      return lowerLegend({ ...base, form: 'swatch', title, entries }, measure);
+      return lowerLegend({ ...base, form: 'swatch', title, entries });
     }
 
     if (channelOutput?.outputKind !== 'number') {
       throw new RetikzPlotError(
-        `lowerPlots: channel "${guide.channel}" legend form "swatch" requires outputKind "color" or "number"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
+        `plot: channel "${guide.channel}" legend form "swatch" requires outputKind "color" or "number"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
       );
     }
 
@@ -670,6 +638,6 @@ export const buildLegendLayers = (
       return { label: showLabels ? tick.label : '', color: opacityColor, opacity: numericValue(tick.value) };
     });
 
-    return lowerLegend({ ...base, form: 'swatch', title, entries }, measure);
+    return lowerLegend({ ...base, form: 'swatch', title, entries });
   });
 };
