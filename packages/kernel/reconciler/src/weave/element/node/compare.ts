@@ -56,7 +56,7 @@ export const compareCanonicalNodes = (previous: CanonicalNode, current: Canonica
 /** 只比较影响节点正文测量与放置的输入，颜色和透明度不触发布局 */
 export const compareNodeLayoutInputs = (previous: CanonicalNode, current: CanonicalNode): boolean => {
   if (previous === current) return true;
-  if (previous.labels.length !== 0 || current.labels.length !== 0) return false;
+  // 标签是独立阶段；本比较只决定主体布局是否仍有效
   return (
     previous.shape.definition === current.shape.definition &&
     previous.boundary.definition === current.boundary.definition &&

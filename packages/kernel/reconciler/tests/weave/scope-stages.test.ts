@@ -5,6 +5,47 @@ import { readWeaveCurrent, WeaveManager } from '../../src/weave';
 import { compileTestResult } from '../helpers/compilation';
 
 describe('Scope 三层复用', () => {
+  it('动画更新保留布局与裁剪，随后改变裁剪只替换裁剪资源', () => {
+    const scope: IRScope = {
+      type: 'scope',
+      id: 'box',
+      boundingShape: 'circle',
+      clip: { kind: 'rect', params: { x: 0, y: 0, width: 40, height: 40 } },
+      children: [{ type: 'node', text: 'A' }],
+    };
+    const source: IRScene = { type: 'scene', version: 1, children: [scope] };
+    const session = new WeaveManager(source);
+    session.mount();
+    const entry = readWeaveCurrent(session.root).children[0];
+    if (entry.type !== 'scope') throw new Error('Expected scope');
+    const animated: IRScope = {
+      ...scope,
+      animations: [
+        {
+          property: 'opacity',
+          duration: 400,
+          keyframes: [
+            { at: 0, value: 0 },
+            { at: 1, value: 1 },
+          ],
+        },
+      ],
+    };
+    const clipped: IRScope = { ...animated, clip: { kind: 'rect', params: { x: 0, y: 0, width: 20, height: 20 } } };
+    for (const next of [animated, clipped]) {
+      const old = readWeaveCurrent(entry).compile!.value;
+      const update = session.prepareUpdate({
+        patched: [{ kind: 'update', target: { kind: 'id', id: 'box', scopeId: session.root.scopeId }, input: next }],
+      });
+      expect(update.compilation.result).toEqual(compileTestResult({ ...source, children: [next] }));
+      update.commit();
+      update.finish();
+      const current = readWeaveCurrent(entry).compile!.value;
+      expect(current.layout.overall).toBe(old.layout.overall);
+      expect(current.emit.clip === old.emit.clip).toBe(next === animated);
+      expect(current.emit.overall).not.toBe(old.emit.overall);
+    }
+  });
   it('仅后代布局变化时复用 Scope 解析结果，但重新计算包络', () => {
     const node: IRNode = { type: 'node', id: 'body', position: [0, 0] };
     const scope: IRScope = { type: 'scope', id: 'box', children: [node] };

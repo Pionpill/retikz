@@ -13,6 +13,7 @@ import { compareProperties, jsonStructuralEquals } from '@retikz/foundation';
 import { createPathCompileContext, createPathResolveContext } from '../../../compile';
 import type { CompileRuntime, PendingPathEmission } from '../../../compile';
 import {
+  comparePaintResolutions,
   compareTextBlocks,
   createWeaveObservation,
   matchWeaveReferences,
@@ -125,12 +126,17 @@ export const preparePathCompilation = (
     );
     return { content };
   });
-  const bodyEqual =
+  // 填色和描边色只影响绘制；保留箭头绑定与打断标签等主体布局依赖
+  const bodyLayoutEqual =
     geometryEqual &&
-    compareCanonicalPaths(old.canon, current.canon, false) &&
+    compareCanonicalPaths(old.canon, current.canon, false, false) &&
     compareStrokeBindings(old.stroke, current.stroke, false);
-  if (bodyEqual) {
-    nextLayout.body = layout?.body;
+  if (bodyLayoutEqual) nextLayout.body = layout?.body;
+  if (
+    bodyLayoutEqual &&
+    comparePaintResolutions(old.canon.stroke, current.canon.stroke) &&
+    comparePaintResolutions(old.canon.fill, current.canon.fill)
+  ) {
     nextEmit.body = emit?.body;
     nextEmit.arrows = emit?.arrows;
     if (nextEmit.body !== undefined) primitives.push(nextEmit.body);
