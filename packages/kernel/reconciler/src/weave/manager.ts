@@ -371,6 +371,20 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       return producer;
     };
 
+    /** 将现场名称读取投影为依赖记录；只有未携带生产者身份时才从声明路径定位 */
+    const toCompileRead = ({ name, kind, entry }: WeaveReferenceRead): WeaveCompileRead => {
+      if (entry === undefined) return { name, kind, state: 'missing', binding: undefined };
+      return {
+        name,
+        kind,
+        state: entry.state === 'resolved' ? 'ready' : 'pending',
+        binding:
+          entry.producer === undefined
+            ? findProducer(entry.irPath)
+            : this.state.persistent.bindings.get(entry.producer),
+      };
+    };
+
     /** 按作者身份去重实际计算计数，避免同一条目的多个阶段重复增加 visited */
     const counted = new Set<WeaveEntry>();
 
@@ -384,22 +398,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       const state = transaction.editState(entry);
       state.compile = metadata;
       state.referenceReads = referenceReads;
-      const reads: Array<WeaveCompileRead> = referenceReads.map(read => {
-        const sourcePath = read.entry?.irPath;
-        const producer =
-          read.entry?.producer === undefined
-            ? sourcePath === undefined
-              ? undefined
-              : findProducer(sourcePath)
-            : this.state.persistent.bindings.get(read.entry.producer);
-        return {
-          name: read.name,
-          kind: read.kind,
-          state: read.entry === undefined ? 'missing' : read.entry.state === 'resolved' ? 'ready' : 'pending',
-          binding: producer,
-        };
-      });
-      tracker.updateEntryReadDependencies(entry, reads, metadata.diagnostics);
+      tracker.updateEntryReadDependencies(entry, referenceReads.map(toCompileRead), metadata.diagnostics);
     };
 
     /** 保存局部输出与独立的条目读取事实；Composite 在此补记分阶段依赖和计算计数 */
@@ -421,21 +420,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
         counted.add(entry);
         batch.visited++;
       }
-      tracker.updateEntryReadDependencies(
-        entry,
-        referenceReads.map(read => ({
-          name: read.name,
-          kind: read.kind,
-          state: read.entry === undefined ? 'missing' : read.entry.state === 'resolved' ? 'ready' : 'pending',
-          binding:
-            read.entry === undefined
-              ? undefined
-              : read.entry.producer === undefined
-                ? findProducer(read.entry.irPath)
-                : this.state.persistent.bindings.get(read.entry.producer),
-        })),
-        contribution.diagnostics,
-      );
+      tracker.updateEntryReadDependencies(entry, referenceReads.map(toCompileRead), contribution.diagnostics);
     };
 
     /** ⚡调度期间作者身份稳定，直接按条目寻址而不序列化声明路径 */
