@@ -23,7 +23,7 @@ describe('Line React 声明', () => {
     const declarations = LineChart.createInputEmbedProps({
       children: (
         <>
-          <ChartData data={rows} />
+          <ChartData rows={rows} />
           <LineEncodings x="x" y="y" />
           <LineProperties point={point} />
           <LineMark override properties={{ path: { curve: 'step' } }} />

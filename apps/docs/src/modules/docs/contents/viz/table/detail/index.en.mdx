@@ -16,7 +16,7 @@ For programmatic column construction, pass the complete `columns` prop:
 ```tsx
 <DetailTable
   dataRef="scores"
-  data={rows}
+  rows={rows}
   columns={[
     { id: 'name', field: 'name', header: 'Name' },
     { id: 'score', field: 'score', header: 'Score' },
@@ -24,12 +24,12 @@ For programmatic column construction, pass the complete `columns` prop:
 />
 ```
 
-`dataRef` is the stable reference stored in IRTable. `data` contains current runtime records and never enters the persistable spec. `columns` controls field access, display order, headers, and optional Cell presentations.
+`dataRef` is the stable reference stored in IRTable. `rows` contains current runtime records and never enters the persistable spec. `columns` controls field access, display order, headers, and optional Cell presentations.
 
 For JSX-local column declarations, use `DetailColumn` children:
 
 ```tsx
-<DetailTable id="scores" dataRef="scores" data={rows}>
+<DetailTable id="scores" dataRef="scores" rows={rows}>
   <DetailColumn id="name" field="name" header="Name" />
   <DetailColumn id="score" field="score" header="Score" />
 </DetailTable>
@@ -101,7 +101,7 @@ const spec = detailTable({
   ],
 });
 
-const svg = renderTable(spec, { data: { scores: rows } });
+const svg = renderTable(spec, { datasets: { scores: rows } });
 ```
 
 ## How it works
@@ -129,8 +129,8 @@ A Table compile performs these stages in a fixed order. They share one canonical
     {
       label: 'Structure normalization and Cell presentation',
       path: 'packages/viz/table/src/pipeline/layout/transaction.ts',
-      startLine: 780,
-      endLine: 809,
+      startLine: 728,
+      endLine: 777,
     },
     {
       label: 'Content measurement, track solving, and wrap reflow',
@@ -178,7 +178,7 @@ The standalone React entry selects the exact root Table artifact from `<Layout o
 ```tsx
 <DetailTable
   dataRef="scores"
-  data={rows}
+  rows={rows}
   columns={columns}
   onManifest={manifest => console.log(manifest.allocationBounds)}
 />
@@ -188,7 +188,7 @@ For Vanilla SSR, `artifacts: true` only requests the sidecar. SVG and manifest s
 
 ```ts
 const result = renderTable(spec, {
-  data: { scores: rows },
+  datasets: { scores: rows },
   artifacts: true,
 });
 
@@ -232,7 +232,7 @@ result.manifest;
 | Prop                             | Type                                                                      | Default        | Description                                                                       |
 | -------------------------------- | ------------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------- |
 | `dataRef`                        | `DetailTableProps['dataRef']`                                             | —              | External dataset reference stored in the spec                                     |
-| `data`                           | `DetailTableProps['data']`                                                | —              | Current detail records; excluded from the spec                                    |
+| `rows`                           | `DetailTableProps['rows']`                                                | —              | Current detail records; excluded from the spec                                    |
 | `columns?`                       | `DetailTableProps['columns']`                                             | —              | Programmatic fields, headers, and presentations; exclusive with children          |
 | `children?`                      | `DetailTableProps['children']`                                            | —              | `DetailColumn` declarations in order; exclusive with `columns`                    |
 | `model?`                         | `DetailTableProps['model']`                                               | —              | Optional field model                                                              |

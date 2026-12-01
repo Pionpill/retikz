@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlots } from '../../src/pipeline/expand';
+import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
@@ -75,7 +75,7 @@ const compileWithProposal = (
       children: [{ namespace: 'fixture', type: 'proposal-parent', child }],
     },
     {
-      composites: [parent, ...lowerPlots(datasets, lowerOptions)],
+      composites: [parent, ...createPlotCompositeDefinitions(datasets, lowerOptions)],
       padding: 0,
     },
   );

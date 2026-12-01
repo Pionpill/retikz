@@ -3,7 +3,7 @@ import { SOURCE_INDEX } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlots } from '../../src/pipeline/expand';
+import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
@@ -12,7 +12,7 @@ import { measureLabel } from '../helpers/text-measurement';
 
 /**
  * scope-aware id 绑定 + meta 透传
- * @description 断言 lowerPlots 产物中 core IR Scope / Node / Path 的 id 与 meta。
+ * @description 断言 createPlotCompositeDefinitions 产物中 core IR Scope / Node / Path 的 id 与 meta。
  *   这些字段由 provenance、datumProvenance、datumIdField 控制；provenance 关闭时不写合成 id/meta
  */
 
@@ -527,7 +527,12 @@ describe('范围 id/元 — 交互', () => {
     const spec = barSpec({ id: 'sales' });
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [spec] },
-      { composites: lowerPlots({ sales: SALES }, { ...opts, provenance: true, datumProvenance: true }) },
+      {
+        composites: createPlotCompositeDefinitions(
+          { sales: SALES },
+          { ...opts, provenance: true, datumProvenance: true },
+        ),
+      },
     ).scene;
     const sceneMetas = scene.primitives.flatMap(p => collectSceneMeta(p as ScenePrimLike));
 
@@ -548,11 +553,16 @@ describe('范围 id/元 — 交互', () => {
     const spec = () => barSpec({ id: 'sales' });
     const sceneOff = compileTestResult(
       { version: 1, type: 'scene', children: [spec()] },
-      { composites: lowerPlots({ sales: SALES }, opts) },
+      { composites: createPlotCompositeDefinitions({ sales: SALES }, opts) },
     ).scene;
     const sceneOn = compileTestResult(
       { version: 1, type: 'scene', children: [spec()] },
-      { composites: lowerPlots({ sales: SALES }, { ...opts, provenance: true, datumProvenance: true }) },
+      {
+        composites: createPlotCompositeDefinitions(
+          { sales: SALES },
+          { ...opts, provenance: true, datumProvenance: true },
+        ),
+      },
     ).scene;
 
     // 图元数量与 viewBox 不因 meta 改变
@@ -575,7 +585,7 @@ describe('范围 id/元 — 交互', () => {
     // compile 后 scope group 同时带 id（hit-test 挂点）与 meta
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [barSpec({ id: 'sales' })] },
-      { composites: lowerPlots({ sales: SALES }, { ...opts, provenance: true }) },
+      { composites: createPlotCompositeDefinitions({ sales: SALES }, { ...opts, provenance: true }) },
     ).scene;
     const groups: Array<ScenePrimLike> = [];
 
@@ -668,7 +678,7 @@ describe('范围 id/元 — 交互', () => {
     };
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [left, right] },
-      { composites: lowerPlots(datasets, { ...opts, provenance: true }) },
+      { composites: createPlotCompositeDefinitions(datasets, { ...opts, provenance: true }) },
     ).scene;
     const ids = scene.primitives.flatMap(primitive => collectSceneIds(primitive as ScenePrimLike));
 

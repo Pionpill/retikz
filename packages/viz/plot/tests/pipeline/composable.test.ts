@@ -2,7 +2,7 @@ import type { IRNode, IRScene, IRScope, IRTarget, ScenePrimitive } from '@retikz
 import { describe, expect, it } from 'vitest';
 
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlots } from '../../src/pipeline/expand';
+import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
@@ -155,7 +155,9 @@ describe('contract L1-b · 外部可见面板 anchor（gated on id）', () => {
         },
       ],
     };
-    const compiled = compileTestResult(scene, { composites: lowerPlots({ sales: SALES }, opts) }).scene;
+    const compiled = compileTestResult(scene, {
+      composites: createPlotCompositeDefinitions({ sales: SALES }, opts),
+    }).scene;
     const path = compiled.primitives.find((p): p is Extract<ScenePrimitive, { type: 'path' }> => p.type === 'path');
     if (!path) return undefined;
 

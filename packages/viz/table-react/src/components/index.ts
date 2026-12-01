@@ -1,3 +1,2 @@
-export * from './cell';
-export * from './detail-column';
-export * from './row';
+export * from './DetailColumn';
+export * from './manual-markers';

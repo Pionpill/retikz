@@ -83,3 +83,5 @@ export type RibbonWidthInterpolation = ValueOf<typeof RibbonWidthInterpolation>;
 
 /** ribbon 起止宽度渐变插值方式取值 */
 export type RibbonTaperInterpolation = ValueOf<typeof RibbonTaperInterpolation>;
+
+export type BuiltinRibbonWidthProfile = ValueOf<typeof BuiltinRibbonWidthProfile>;

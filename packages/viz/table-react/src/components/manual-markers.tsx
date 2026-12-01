@@ -1,7 +1,7 @@
 import type { IRChild } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
-import type { IRManualTableCell, IRTableFormatterRef, IRTablePresentationRef } from '@retikz/table';
-import type { FC } from 'react';
+import type { IRManualTableCell, IRTableFormatterRef, IRTablePresentationRef, TableRowKind } from '@retikz/table';
+import type { FC, ReactNode } from 'react';
 
 type ManualTableCellObject = Extract<IRManualTableCell, object>;
 
@@ -51,3 +51,14 @@ export type CellProps = CellSharedProps & (CellValueProps | CellContentProps | C
 
 /** 声明 ManualTable 的单个 Cell */
 export const Cell: FC<CellProps> = () => null;
+
+/** ManualTable 行声明 marker 的 props */
+export type RowProps = {
+  /** 可选的行语义类型 */
+  kind?: TableRowKind;
+  /** 按声明顺序排列的 Cell markers */
+  children?: ReactNode;
+};
+
+/** 声明 ManualTable 的单行 */
+export const Row: FC<RowProps> = () => null;

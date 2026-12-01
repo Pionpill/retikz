@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject, string } from 'zod';
 
 import type { DataTransformImplementationProvider, DataTransformModel, InputDataTransformStage } from '../../src';
@@ -446,6 +446,26 @@ describe('数据执行策略和绑定', () => {
     await expect(executeDataTransforms(input([1, 2]), resolution, executor)).rejects.toThrow(/not supported/);
     expect(computed).toBe(false);
   });
+});
+
+it('同阶段统计依赖和输出模型消费同一次精确解析，不把结果带到下一请求', () => {
+  let serial = 0;
+  const metric = defineStatisticsReducer({
+    schema: strictObject({ kind: literal('named-output'), as: string().transform(name => `${name}-${++serial}`) }),
+    outputs: operation => [{ field: operation.as, type: 'continuous' }],
+  });
+  const statisticsReducerRegistry = resolveStatisticsReducerRegistry([metric]);
+  const plan = () =>
+    resolveDataTransforms(
+      [{ operation: { kind: 'summarize', params: { metrics: [{ kind: 'named-output', as: 'total' }] } } }],
+      model,
+      { statisticsReducerRegistry },
+    );
+  for (const suffix of [1, 2]) {
+    const stage = plan().stages[0];
+    expect(stage.dependencies[0]).toMatchObject({ operation: { as: `total-${suffix}` } });
+    expect(stage.outputModel).toEqual([{ name: `total-${suffix}`, type: 'continuous' }]);
+  }
 });
 
 it('在前进之前等待本地归约器、选择器和回归依赖项', async () => {

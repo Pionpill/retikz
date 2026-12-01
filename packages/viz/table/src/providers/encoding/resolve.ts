@@ -8,7 +8,7 @@ import type {
 import { RetikzTableError } from '../../error';
 import type { IRTableVisualScaleRef } from '../../schemas';
 import { deepFreeze } from '../../shared';
-import { cellVisualScaleDefinitionOf } from './registry';
+import { requireCellVisualScaleDefinition } from './registry';
 
 /** package-private visual scale 消费输入 */
 type InputCellVisualScaleResolution = Readonly<{
@@ -81,7 +81,7 @@ const guardResolution = (name: string, resolution: CellVisualScaleResolution): C
 export const resolveCellVisualScale = (
   input: InputCellVisualScaleResolution,
 ): CellVisualScaleResolution | undefined => {
-  const definition = cellVisualScaleDefinitionOf(input.ref.name, input.registry);
+  const definition = requireCellVisualScaleDefinition(input.ref.name, input.registry);
   const parsedOptions = definition.optionsSchema.parse(input.ref.options ?? {});
   const options = deepFreeze(parsedOptions);
   const resolution = definition.resolve(

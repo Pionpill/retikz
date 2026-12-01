@@ -8,6 +8,7 @@ import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import type { IRPlot, IRPlotChannel } from '../../../src/schemas';
 import { PlotSchema } from '../../../src/schemas';
+import { swatchNodesOf } from '../../helpers/legend';
 import { measureLabel } from '../../helpers/text-measurement';
 
 /**
@@ -392,7 +393,7 @@ describe('自定义节点通道注册表', () => {
     expect(legend).toBeDefined();
 
     const ramp = legend
-      ? nodesOf(legend).find(
+      ? swatchNodesOf(legend).find(
           node =>
             typeof node.style?.fill === 'object' &&
             'kind' in node.style.fill &&
@@ -428,7 +429,7 @@ describe('自定义节点通道注册表', () => {
     expect(legend).toBeDefined();
 
     const fills = legend
-      ? nodesOf(legend)
+      ? swatchNodesOf(legend)
           .filter(node => node.text === undefined)
           .map(node => node.style?.fill)
       : [];
@@ -449,7 +450,7 @@ describe('自定义节点通道注册表', () => {
     const legend = scopesOf(root).find(scope => scope.id === 'legend.symbolCode');
     const mark = scopesOf(root).find(scope => scope.defaults?.node?.shape === 'circle');
     const fills = legend
-      ? nodesOf(legend)
+      ? swatchNodesOf(legend)
           .filter(node => node.text === undefined)
           .map(node => node.style?.fill)
       : [];

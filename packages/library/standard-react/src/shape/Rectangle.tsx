@@ -3,6 +3,7 @@ import type { InputRectangle } from '@retikz/standard-vanilla/shape';
 import { rectangleInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
 
+import { StandardDisplayName } from '../display-name';
 import type { StandardEmbeddableComponent } from '../shared';
 import { shapeEmbedProps } from './shared';
 
@@ -17,7 +18,7 @@ const RectangleComponent: FC<RectangleProps> = () => null;
 
 /** 通过 Vanilla adapter 声明 Standard Rectangle */
 export const Rectangle = RectangleComponent as StandardEmbeddableComponent<RectangleProps>;
-Rectangle.displayName = 'Rectangle';
+Rectangle.displayName = StandardDisplayName.Rectangle;
 Rectangle.isTier2Embeddable = true;
 Rectangle.inputEmbedAdapter = rectangleInputEmbedAdapter;
 Rectangle.createInputEmbedProps = shapeEmbedProps;

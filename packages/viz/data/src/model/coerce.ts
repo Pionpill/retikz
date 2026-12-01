@@ -29,7 +29,9 @@ const coerceNumber = (value: unknown): number => {
 
   if (typeof value === 'string') {
     const trimmed = value.trim();
-    return NUMERIC_RE.test(trimmed) ? Number(trimmed) : NaN;
+    if (!NUMERIC_RE.test(trimmed)) return NaN;
+    const numeric = Number(trimmed);
+    return isFiniteNumber(numeric) ? numeric : NaN;
   }
 
   return NaN;

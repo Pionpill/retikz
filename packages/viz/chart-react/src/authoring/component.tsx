@@ -3,9 +3,9 @@ import type { InputChartCoordinate } from '@retikz/chart-vanilla';
 import type { IRScene } from '@retikz/core';
 import type { ExternalRow } from '@retikz/data';
 import type { PreparedPlotData } from '@retikz/plot';
-import { resolvePlotExtensionAuthoring, usePlotThemeDefinitions } from '@retikz/plot-react';
+import { collectPlotExtensionAuthoring, usePlotThemeDefinitions } from '@retikz/plot-react';
 import { Layout } from '@retikz/react';
-import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
+import type { InputEmbedAdapter } from '@retikz/vanilla';
 import type { FC, ReactNode } from 'react';
 import { createElement, useMemo } from 'react';
 
@@ -28,7 +28,7 @@ import {
   prepareStandaloneChartDeclarations,
   useChartThemeDefinitions,
 } from '../shared';
-import { lowerOptionsWithAmbientThemeOf, lowerOptionsWithPlotRuntimeOf } from './helpers';
+import { mergeAmbientPlotThemeDefinitions, mergePlotRuntimeLowerOptions } from './helpers';
 
 /**
  * Chart concrete Chart 共用的 React 根属性
@@ -58,7 +58,7 @@ export type TypedChartCommonProps<TSource extends IRChartSource> = ChartPanelPro
   }>;
 
 type InputChartFactory = Readonly<{
-  data?: Array<ExternalRow>;
+  rows?: Array<ExternalRow>;
   preparedData?: PreparedPlotData;
   coordinate?: InputChartCoordinate;
   encodings: unknown;
@@ -67,7 +67,7 @@ type InputChartFactory = Readonly<{
   marks?: ReadonlyArray<unknown>;
 }>;
 
-type PlotExtensionAuthoringContext = Parameters<typeof resolvePlotExtensionAuthoring>[1];
+type PlotExtensionAuthoringContext = Parameters<typeof collectPlotExtensionAuthoring>[1];
 
 type TypedChartDeclarations<TInput extends InputChartFactory> = CollectedChartDeclarations &
   Readonly<{
@@ -89,9 +89,6 @@ const plotExtensionContextOf = (
   extension: IRChartPlotExtension | undefined,
   extensionPath: ChartDeclarationPath,
 ): PlotExtensionAuthoringContext => {
-  const dataFieldNamesOf = (rows: Array<ExternalRow>): ReadonlySet<string> =>
-    new Set(rows.flatMap(row => Object.keys(row)));
-
   const extensionPropPath = (path: ChartDeclarationPath, prop: string): ChartDeclarationPath => [
     ...path,
     'props',
@@ -101,7 +98,6 @@ const plotExtensionContextOf = (
   return {
     data: { reference: data.reference ?? 'chart.data', ...(data.model === undefined ? {} : { model: data.model }) },
     ...(data.model === undefined ? {} : { model: data.model }),
-    dataFieldNames: dataFieldNamesOf(data.data),
     ...(extension?.scales === undefined
       ? {}
       : { scales: { value: extension.scales, path: extensionPropPath(extensionPath, 'scales') } }),
@@ -174,7 +170,6 @@ export const createTypedChartInput = <
 >(
   props: TProps,
   declarations: TypedChartDeclarations<TInput>,
-  factory: (input: TInput) => InputEmbed<TInput>,
   encodingsDeclarationName: string,
 ): TInput => {
   const assertEmbeddedChartLayout = (declaration: CollectedChartDeclaration<ChartLayoutProps> | undefined): void => {
@@ -192,7 +187,7 @@ export const createTypedChartInput = <
 
   const plotExtensionOf = (
     extension: IRChartPlotExtension | undefined,
-    fragment: ReturnType<typeof resolvePlotExtensionAuthoring>['fragment'] | undefined,
+    fragment: ReturnType<typeof collectPlotExtensionAuthoring>['fragment'] | undefined,
   ): IRChartPlotExtension | undefined => {
     if (fragment === undefined) return extension;
 
@@ -267,7 +262,7 @@ export const createTypedChartInput = <
     throw new RetikzChartReactError('chart react: ChartData must appear exactly once');
   }
 
-  const rows = hasRootData ? rootRows : declarations.data?.props.data;
+  const rows = hasRootData ? rootRows : declarations.data?.props.rows;
   if (rows === undefined && preparedData === undefined) {
     throw new RetikzChartReactError(
       'chart react: runtime rows are required from the concrete Chart root or <ChartData>',
@@ -276,7 +271,7 @@ export const createTypedChartInput = <
 
   const data = hasRootData
     ? {
-        data: rows ?? [],
+        rows: rows ?? [],
         ...(rootData?.reference === undefined ? {} : { reference: rootData.reference }),
         ...(rootData?.model === undefined ? {} : { model: rootData.model }),
       }
@@ -306,21 +301,21 @@ export const createTypedChartInput = <
 
   const plotAuthoring =
     declarations.extension !== undefined
-      ? resolvePlotExtensionAuthoring(
+      ? collectPlotExtensionAuthoring(
           extensionParts.children,
           plotExtensionContextOf(data, extensionParts.extension, extensionParts.path),
         )
       : undefined;
   const declaredPlotExtension = plotExtensionOf(extensionParts.extension, plotAuthoring?.fragment);
   const effectivePlotExtension = hasRootPlotExtension ? rootPlotExtension : declaredPlotExtension;
-  const effectiveLowerOptions = lowerOptionsWithPlotRuntimeOf(lowerOptions, plotAuthoring?.runtime ?? {});
+  const effectiveLowerOptions = mergePlotRuntimeLowerOptions(lowerOptions, plotAuthoring?.runtime ?? {});
 
   const presentation = presentationOf(rootPresentation, declarations.presentation);
   const effectiveLayout = hasRootLayout ? rootLayout : declarations.layout?.props.layout;
   const effectiveCoordinate = hasRootCoordinate ? rootCoordinate : declarations.coordinate?.props.coordinate;
 
   const input = {
-    ...(preparedData === undefined ? { data: data.data } : { preparedData }),
+    ...(preparedData === undefined ? { rows: data.rows } : { preparedData }),
     ...(dataExecution === undefined ? {} : { dataExecution }),
     ...(data.reference === undefined ? {} : { dataRef: data.reference }),
     ...(data.model === undefined ? {} : { dataModel: data.model }),
@@ -344,7 +339,7 @@ export const createTypedChartInput = <
     ...(marks === undefined ? {} : { marks }),
   } as TInput;
 
-  return factory(input).props;
+  return input;
 };
 
 /**
@@ -368,7 +363,7 @@ export const createTypedChartComponent = <
     const ambientPlotThemeDefinitions = usePlotThemeDefinitions();
     const effectiveProps = useMemo<TProps>(() => {
       const effectiveThemeDefinitions = mergeThemeDefinitions(chartThemeDefinitions, ambientThemeDefinitions);
-      const effectiveLowerOptions = lowerOptionsWithAmbientThemeOf(lowerOptions, ambientPlotThemeDefinitions);
+      const effectiveLowerOptions = mergeAmbientPlotThemeDefinitions(lowerOptions, ambientPlotThemeDefinitions);
 
       return {
         ...props,
@@ -379,7 +374,11 @@ export const createTypedChartComponent = <
     const standalone = prepareStandaloneChartDeclarations(children, layout);
     const embeddedProps = { ...effectiveProps, children: standalone.children } as TProps;
 
-    return createElement(Layout, { ...standalone.host, children: createElement(Component, embeddedProps) });
+    return createElement(Layout, {
+      theme: props.theme,
+      ...standalone.host,
+      children: createElement(Component, embeddedProps),
+    });
   };
 
   const chart = Component as unknown as InputEmbeddableChartComponent<TProps, TInput, InputEmbedAdapter<TInput>>;

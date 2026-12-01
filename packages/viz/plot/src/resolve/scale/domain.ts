@@ -46,7 +46,7 @@ const finiteDomain = (domain: readonly [number, number], scaleName: string): [nu
   const [lower, upper] = domain;
   if (!isFiniteNumber(lower) || !isFiniteNumber(upper)) {
     throw new RetikzPlotError(
-      `lowerPlots: scale "${scaleName}" domain must contain finite numbers (got [${lower}, ${upper}])`,
+      `plot: scale "${scaleName}" domain must contain finite numbers (got [${lower}, ${upper}])`,
     );
   }
 
@@ -75,7 +75,7 @@ const defaultSingleValueSpan = (value: number): number => Math.max(Math.abs(valu
 const assertStrictlyPositive = (domain: readonly [number, number], scaleName: string, label: string): void => {
   if (domain[0] <= 0 || domain[1] <= 0) {
     throw new RetikzPlotError(
-      `lowerPlots: log scale "${scaleName}" ${label} domain must be strictly positive (got [${domain[0]}, ${domain[1]}])`,
+      `plot: log scale "${scaleName}" ${label} domain must be strictly positive (got [${domain[0]}, ${domain[1]}])`,
     );
   }
 };
@@ -88,7 +88,7 @@ const assertNonNegative = (
 ): void => {
   if (domain[0] < 0 || domain[1] < 0) {
     throw new RetikzPlotError(
-      `lowerPlots: ${family} scale "${scaleName}" ${label} domain must be non-negative (got [${domain[0]}, ${domain[1]}])`,
+      `plot: ${family} scale "${scaleName}" ${label} domain must be non-negative (got [${domain[0]}, ${domain[1]}])`,
     );
   }
 };
@@ -194,13 +194,13 @@ const applyRangePadding = (
   const rangeLength = Math.abs(rangeEnd - rangeStart);
   if (!isFiniteNumber(rangeStart) || !isFiniteNumber(rangeEnd) || rangeLength === 0) {
     throw new RetikzPlotError(
-      `lowerPlots: scale "${options.scaleName}" domainPadding range units require a finite non-zero range`,
+      `plot: scale "${options.scaleName}" domainPadding range units require a finite non-zero range`,
     );
   }
 
   if (padding.lower + padding.upper >= rangeLength) {
     throw new RetikzPlotError(
-      `lowerPlots: scale "${options.scaleName}" domainPadding range-unit sum must be less than range length ${rangeLength}`,
+      `plot: scale "${options.scaleName}" domainPadding range-unit sum must be less than range length ${rangeLength}`,
     );
   }
 

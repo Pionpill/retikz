@@ -2,6 +2,7 @@ import type { InputManualTableConfig } from '@retikz/table';
 import { tableInputEmbedAdapter } from '@retikz/table-vanilla';
 import type { FC, ReactNode } from 'react';
 
+import { TableDisplayName } from './display-name';
 import type { InputEmbeddableTableComponent, TableCommonProps } from './Table';
 import { createReactTableInput, ReactTableRuntimeKind, resolveReactTableRuntime } from './table-runtime';
 import { TableRuntimeView } from './table-view';
@@ -35,7 +36,7 @@ const ManualTableComponent: FC<ManualTableProps> = props => (
 
 /** 从矩形 rows 或 Row/Cell markers 构造并渲染 manual Table */
 export const ManualTable = ManualTableComponent as InputEmbeddableTableComponent<ManualTableProps>;
-ManualTable.displayName = 'ManualTable';
+ManualTable.displayName = TableDisplayName.ManualTable;
 ManualTable.isTier2Embeddable = true;
 ManualTable.inputEmbedAdapter = tableInputEmbedAdapter;
 ManualTable.createInputEmbedProps = props =>

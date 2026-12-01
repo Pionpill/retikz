@@ -4,7 +4,7 @@ import { lowerPlotWithLineage } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
 
 import { resolveChartProviderRegistry } from '../../src/_chart/providers';
-import { resolveSelectedChart } from '../../src/_chart/resolve';
+import { resolveChartContent } from '../../src/_chart/resolve';
 import { ConnectedScatterChartSchema } from '../../src/point/connected-scatter';
 import { connectedScatterChartDefinition } from '../../src/point/connected-scatter/recipe';
 
@@ -28,7 +28,7 @@ const plotOf = (path: Record<string, unknown> = {}, marks: Array<Record<string, 
 
   expect(ConnectedScatterChartSchema.parse(JSON.parse(JSON.stringify(source)))).toEqual(source);
 
-  return resolveSelectedChart(source, {
+  return resolveChartContent(source, {
     theme: DEFAULT_RESOLVED_THEME,
     recipe: connectedScatterChartDefinition,
     chartThemeDefinitions: [],

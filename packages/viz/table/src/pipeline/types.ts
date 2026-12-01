@@ -1,5 +1,4 @@
-import type { AnyCompositeDefinition, IRScene } from '@retikz/core';
-import type { CompositeArtifact, CompositeArtifactOf } from '@retikz/reconciler';
+import type { AnyCompositeDefinition, IRScene, CompositeArtifact, CompositeArtifactOf } from '@retikz/core';
 import type { CompileOptions, CompileResult } from '@retikz/reconciler';
 import type { output as ZodOutput } from 'zod';
 

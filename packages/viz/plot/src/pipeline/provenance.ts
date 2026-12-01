@@ -15,7 +15,7 @@ export const createDatumIdRegistrar = (datumIdField: string, plotId: string): Da
     const raw = resolveFieldPath(row, datumIdField);
     if (raw === undefined) {
       throw new RetikzPlotError(
-        `lowerPlots: datumIdField "${datumIdField}" missing on a row; every row must carry the id field (cannot synthesize a stable anchor)`,
+        `plot: datumIdField "${datumIdField}" missing on a row; every row must carry the id field (cannot synthesize a stable anchor)`,
       );
     }
 
@@ -23,13 +23,13 @@ export const createDatumIdRegistrar = (datumIdField: string, plotId: string): Da
     const prior = seenIds.get(id);
     if (prior !== undefined && prior !== raw) {
       throw new RetikzPlotError(
-        `lowerPlots: datumIdField "${datumIdField}" values "${String(prior)}" and "${String(raw)}" collide to the same datum id "${id}"; anchors must be unique`,
+        `plot: datumIdField "${datumIdField}" values "${String(prior)}" and "${String(raw)}" collide to the same datum id "${id}"; anchors must be unique`,
       );
     }
 
     if (seenIds.has(id)) {
       throw new RetikzPlotError(
-        `lowerPlots: duplicate datumIdField "${datumIdField}" value "${String(raw)}" → duplicate datum id "${id}"; anchors must be unique`,
+        `plot: duplicate datumIdField "${datumIdField}" value "${String(raw)}" → duplicate datum id "${id}"; anchors must be unique`,
       );
     }
 

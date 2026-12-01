@@ -27,7 +27,7 @@ export const BuiltinOtherPreview = (
           ? { width: 'auto', height: 'auto', maxWidth: dimensions.width, maxHeight: dimensions.height }
           : undefined
       }
-      data={rows}
+      rows={rows}
       model={[
         { name: 'step', type: 'continuous' },
         { name: 'value', type: 'continuous' },

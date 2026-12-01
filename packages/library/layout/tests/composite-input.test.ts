@@ -22,6 +22,42 @@ const leaf = defineComposite({
 });
 
 describe('Layout 准备子输入', () => {
+  it('固定列中的 fill 子布局不被未占用的 content 列改为 intrinsic 提案', () => {
+    const child = createFlexLayout({ size: { x: { kind: 'fill' } }, children: [] });
+    const fixed = { kind: 'fixed', value: 40 } as const;
+    const render = (extra: boolean) =>
+      compileTestResult(
+        {
+          type: 'scene',
+          version: 1,
+          children: [
+            createGridLayout({
+              columns: extra ? [fixed, { kind: 'content', mode: 'natural' }] : [fixed],
+              rows: [fixed],
+              children: [{ kind: LayoutItemKind.Grid, child, column: { start: 0 }, row: { start: 0 } }],
+            }),
+          ],
+        },
+        { composites: [gridLayoutDefinition, flexLayoutDefinition] },
+      ).scene;
+    expect(render(true)).toEqual(render(false));
+  });
+
+  it('注册的 Grid 与 Overlay 接受独立的 id 和 key', () => {
+    for (const identity of [{}, { id: 'container' }, { key: 'stable' }, { id: 'container', key: 'stable' }]) {
+      for (const child of [
+        createGridLayout({ ...identity, columns: [{ kind: 'fixed', value: 40 }] }),
+        createOverlayLayout(identity),
+      ]) {
+        const result = compileTestResult(
+          { type: 'scene', version: 1, children: [child] },
+          { composites: [gridLayoutDefinition, overlayLayoutDefinition] },
+        );
+        expect(result.artifacts).toHaveLength(1);
+      }
+    }
+  });
+
   it('保留每个 Layout 系列探测的实例输入', () => {
     const child = { namespace: 'fixture', type: 'prepared' };
     const containers = [

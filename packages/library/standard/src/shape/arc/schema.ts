@@ -4,7 +4,7 @@ import { literal, strictObject } from 'zod';
 import {
   ShapePathSchema,
   ShapeAnglesSchema,
-  refineShapeAngles,
+  hasRequiredShapeAngles,
   ShapeRadiusSchema,
   ShapeArcCloseSchema,
 } from '../shared';
@@ -19,4 +19,4 @@ export const ArcSchema = strictObject({
   ...ShapeAnglesSchema.shape,
   close: ShapeArcCloseSchema,
   label: PathLabelSchema.optional(),
-}).superRefine((input, ctx) => refineShapeAngles(input, ctx, true));
+}).refine(hasRequiredShapeAngles, { path: ['startAngle'], message: 'Supply exactly two angle fields.' });

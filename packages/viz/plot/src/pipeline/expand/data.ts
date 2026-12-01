@@ -68,7 +68,7 @@ const assertDatasetFieldMaps = (
 
   for (const ref of Object.keys(datasetFieldMaps)) {
     if (!Object.hasOwn(datasets, ref))
-      throw new RetikzPlotError(`lowerPlots: datasetFieldMaps references unknown dataset "${ref}"`);
+      throw new RetikzPlotError(`plot: datasetFieldMaps references unknown dataset "${ref}"`);
   }
 
   if (!Object.hasOwn(datasetFieldMaps, spec.data.reference)) return;
@@ -76,7 +76,7 @@ const assertDatasetFieldMaps = (
   const fieldMap = datasetFieldMaps[spec.data.reference];
   if (spec.data.model === undefined) {
     throw new RetikzPlotError(
-      `lowerPlots: datasetFieldMaps for "${spec.data.reference}" requires data.model (no logical field contract without a model)`,
+      `plot: datasetFieldMaps for "${spec.data.reference}" requires data.model (no logical field contract without a model)`,
     );
   }
 
@@ -85,7 +85,7 @@ const assertDatasetFieldMaps = (
   for (const logical of Object.keys(fieldMap)) {
     if (!declared.has(logical)) {
       throw new RetikzPlotError(
-        `lowerPlots: datasetFieldMaps["${spec.data.reference}"] maps unknown logical field "${logical}" (not in data.model)`,
+        `plot: datasetFieldMaps["${spec.data.reference}"] maps unknown logical field "${logical}" (not in data.model)`,
       );
     }
   }
@@ -126,12 +126,12 @@ export const prepareRows = (
   const userSourceFields = collectSourceFields(spec, transformRegistry, markRegistry, transformContext);
 
   for (const field of spec.data.model ?? []) userSourceFields.add(field.name);
-  const baseTypes = resolveFieldTypes(spec.data.model, ingested, userSourceFields);
   const fieldMap =
     options.datasetFieldMaps !== undefined && Object.hasOwn(options.datasetFieldMaps, spec.data.reference)
       ? options.datasetFieldMaps[spec.data.reference]
       : undefined;
 
+  const baseTypes = resolveFieldTypes(spec.data.model, ingested, userSourceFields, fieldMap);
   const formatRegistry = resolveFormatRegistry(options.definitions?.formats);
   const { fieldTypeMap: formatTypes, parsers: formatParsers } = collectFormatFields(
     spec.data.model,
@@ -174,13 +174,12 @@ export const prepareRows = (
       }
 
   for (const field of userSourceFields) {
-    const physicalPath = fieldMap?.[field] ?? field;
     if (
       ingested.length > 0 &&
       positionFields.has(field) &&
       !spec.data.model?.some(declaration => declaration.name === field) &&
       !parsers.has(field) &&
-      !ingested.some(row => Object.hasOwn(row, physicalPath) || resolveFieldPath(row, physicalPath) !== undefined)
+      !ingested.some(row => Object.hasOwn(row, field) || resolveFieldPath(row, field) !== undefined)
     ) {
       throw new RetikzPlotError(`Plot references source field "${field}" absent from dataset "${spec.data.reference}"`);
     }

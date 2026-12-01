@@ -8,7 +8,7 @@ export type Coordinate1DPlaygroundValues = { orientation: 'horizontal' | 'vertic
 /** 投影事件时刻 */
 export const renderCoordinate1DPlayground = (values: Coordinate1DPlaygroundValues) => (
   <Plot
-    data={oneDimensionalEvents}
+    rows={oneDimensionalEvents}
     coordinate={{ type: 'cartesian1D', orientation: values.orientation }}
     width={270}
     height={270}

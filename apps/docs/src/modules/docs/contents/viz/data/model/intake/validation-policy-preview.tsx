@@ -57,7 +57,7 @@ export const renderValidationPolicyPreview = (values: ValidationPolicyValues, me
   return (
     <ValidationErrorBoundary key={`${values.dataset}-${values.policy}`} message={message}>
       <Plot
-        data={data}
+        rows={data}
         model={model}
         invalid={invalid}
         validateData={validateData}

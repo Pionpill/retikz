@@ -16,7 +16,7 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { object, string } from 'zod';
 
-import { lowerPlots } from '../../../src/pipeline/expand';
+import { createPlotCompositeDefinitions } from '../../../src/pipeline/expand';
 import { collectSourceFields } from '../../../src/pipeline/source-fields';
 import type { IRPlot } from '../../../src/schemas';
 import { PlotSchema } from '../../../src/schemas';
@@ -81,7 +81,7 @@ const compile = (
   compileTestResult(
     { version: 1, type: 'scene', children: [spec] },
     {
-      composites: lowerPlots(datasets, {
+      composites: createPlotCompositeDefinitions(datasets, {
         definitions: { transforms: definitions },
         implementations: { transforms: definitions.includes(doubleDefinition) ? [doubleDefinitionImplementation] : [] },
       }),

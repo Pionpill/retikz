@@ -28,7 +28,7 @@ export const TransformSmoothPreview = (
           ? { width: 'auto', height: 'auto', maxWidth: dimensions.width, maxHeight: dimensions.height }
           : undefined
       }
-      data={trendSamples}
+      rows={trendSamples}
       width={440}
       height={260}
     >

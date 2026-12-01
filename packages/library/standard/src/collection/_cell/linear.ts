@@ -23,8 +23,8 @@ export const layoutLinearCells = (
   const reverse = direction === 'up' || direction === 'left';
   let mainSize = 0;
   let crossSize = 0;
-  const measured = items.map((cell, index) => {
-    const result = measureCell(cell, context, index, scope);
+  const measured = items.map(cell => {
+    const result = measureCell(cell, context, scope);
     mainSize += horizontal ? result.width : result.height;
     crossSize = Math.max(crossSize, horizontal ? result.height : result.width);
     return result;

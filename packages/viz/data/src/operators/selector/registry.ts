@@ -64,7 +64,7 @@ const parseSelectorOperation = (definition: AnyRowSelectorDefinition, operation:
   definition.schema.parse(operation) as never;
 
 /** 从注册表解析 selector 定义；缺失时给出注入入口提示 */
-const selectorDefinitionOf = (
+const requireSelectorDefinition = (
   operation: IRDataSelectorOperation,
   registry: ReadonlyMap<string, AnyRowSelectorDefinition> = resolveRowSelectorRegistry(),
 ): AnyRowSelectorDefinition => {
@@ -82,8 +82,8 @@ const selectorDefinitionOf = (
 export const resolveSelectorDependency = (
   operation: IRDataSelectorOperation,
   registry: ReadonlyMap<string, AnyRowSelectorDefinition> = resolveRowSelectorRegistry(),
-): DataTransformDependency => {
-  const definition = selectorDefinitionOf(operation, registry);
+): Extract<DataTransformDependency, { type: 'selector' }> => {
+  const definition = requireSelectorDefinition(operation, registry);
   return { type: 'selector', operation: definition.schema.parse(operation) as IRDataSelectorOperation, definition };
 };
 
@@ -92,7 +92,7 @@ export const selectorInputFields = (
   operation: IRDataSelectorOperation,
   registry: ReadonlyMap<string, AnyRowSelectorDefinition> = resolveRowSelectorRegistry(),
 ): Array<string> => {
-  const definition = selectorDefinitionOf(operation, registry);
+  const definition = requireSelectorDefinition(operation, registry);
   return definition.inputFields?.(parseSelectorOperation(definition, operation)) ?? [];
 };
 
@@ -102,7 +102,7 @@ export const resolveSelectorComputation = (
   context: TransformContext,
 ): ((rows: Array<ExternalRow>) => Array<RowSelection>) => {
   const registry = context.rowSelectorRegistry ?? resolveRowSelectorRegistry();
-  const definition = selectorDefinitionOf(operation, registry);
+  const definition = requireSelectorDefinition(operation, registry);
   const parsed = parseSelectorOperation(definition, operation);
   const implementation = (
     context.rowSelectorImplementationRegistry ??

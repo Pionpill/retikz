@@ -5,11 +5,11 @@ import type {
   IRChild,
   IRScope,
   SceneClipPath,
+  CompositeArtifact,
 } from '@retikz/core';
 
 import type { CompileOwnerKey } from '../../provenance';
 import type { CompileRuntime, CompositeReplayTransaction, CompositeRuntimeOutputChild } from '../../runtime';
-import type { CompositeArtifact } from '../../shared';
 import type { ScopeExecutionOptions } from '../scope';
 import type { TreeOutputState } from '../shared';
 import type { SubtreeCompileRuntime, SubtreeOutputContribution, SubtreeCompileHost } from '../subtree';

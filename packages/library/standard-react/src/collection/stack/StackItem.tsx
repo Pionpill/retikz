@@ -1,6 +1,7 @@
 import type { IRCell } from '@retikz/standard/collection';
 import type { FC } from 'react';
 
+import { StandardDisplayName } from '../../display-name';
 import type { CellMarkerProps } from '../cell';
 import { invalidCellAuthoring } from '../cell';
 
@@ -12,4 +13,4 @@ export type StackItemProps = CellMarkerProps<IRCell['layout']>;
 
 /** Stack 的直属单元格声明，不单独生成图元 */
 export const StackItem: FC<StackItemProps> = () => invalidCellAuthoring('StackItem must be a direct child of Stack.');
-StackItem.displayName = 'StackItem';
+StackItem.displayName = StandardDisplayName.StackItem;

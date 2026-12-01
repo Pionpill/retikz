@@ -5,6 +5,8 @@ description: 在 React 或 TypeScript 项目中安装 Plot，用四行数据绘�
 
 准备一个能够安装 npm 包的 TypeScript 项目；React 接入还需要支持 TSX。下面两种写法使用同样的四行数据，绘制时间与测量值之间的关系。
 
+React 声明模式用 `rows` 传行，`spec` 模式用 `datasets` 按引用名绑定。Vanilla 的 `plot(input)` 需要坐标、组合或可展开为坐标视图的简写；普通空图也需要显式选择坐标。
+
 ## 安装与使用
 
 按项目选择 React 或 Vanilla。`time`、`value` 是数据中的字段名，分别决定折线上各位置的横坐标和纵坐标。
@@ -37,7 +39,7 @@ const measurements = [
 ];
 
 createRoot(document.getElementById('plot')!).render(
-  <Plot data={measurements} width={400} height={220}>
+  <Plot rows={measurements} width={400} height={220}>
     <PathMark encodings={{ order: 'time', position: { x: { field: 'time' }, y: { field: 'value' } } }} />
     <PlotAxis dimension="x" title="时间" />
     <PlotAxis dimension="y" title="测量值" />

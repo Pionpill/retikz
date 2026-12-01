@@ -5,6 +5,8 @@ description: Install Plot in a React or TypeScript project and draw your first l
 
 Start with a TypeScript project that can install npm packages. The React version also needs TSX support. Both examples below use the same four rows to plot time against a measured value.
 
+In React, pass `rows` with JSX declarations or `datasets` with a complete `spec`. Vanilla’s `plot(input)` needs a coordinate, composition, or shorthand that defines a view. Choose an explicit coordinate even for a plain empty plot.
+
 ## Installation and usage
 
 Choose React or Vanilla for your project. `time` and `value` are data field names that determine the horizontal and vertical positions along the line.
@@ -37,7 +39,7 @@ const measurements = [
 ];
 
 createRoot(document.getElementById('plot')!).render(
-  <Plot data={measurements} width={400} height={220}>
+  <Plot rows={measurements} width={400} height={220}>
     <PathMark encodings={{ order: 'time', position: { x: { field: 'time' }, y: { field: 'value' } } }} />
     <PlotAxis dimension="x" title="Time" />
     <PlotAxis dimension="y" title="Reading" />

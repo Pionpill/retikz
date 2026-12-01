@@ -20,7 +20,7 @@ export const CoordinateCompositionFacetPreview = (values: CoordinateCompositionF
   const isGrid = values.layout === 'grid';
 
   return (
-    <Plot data={accountRows} width={660} height={330}>
+    <Plot rows={accountRows} width={660} height={330}>
       <PlotFacet
         id="accounts"
         row={isGrid ? { field: 'tier', order: ['T1', 'T2'] } : undefined}

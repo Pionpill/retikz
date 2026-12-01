@@ -36,7 +36,7 @@ export const renderRegressionBasicPreview = (
       coordinate={values.coordinateSystem === 'polar2D' ? { type: 'polar2D' } : { type: 'cartesian2D' }}
       layout={dimensions ? { ...dimensions, padding: { right: 48 } } : undefined}
     >
-      <ChartData data={irisRegressionData} />
+      <ChartData rows={irisRegressionData} />
       <RegressionEncodings
         x="sepalLengthCm"
         y="petalLengthCm"

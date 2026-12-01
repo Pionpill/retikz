@@ -57,15 +57,14 @@ export const makeColorChannelDefinition = (
       scaleName === undefined
     ) {
       throw new RetikzPlotError(
-        `lowerPlots: continuous/temporal ${options.channel} field "${field}" requires an explicit sequential/diverging/quantize/threshold/quantile color scale reference`,
+        `plot: continuous/temporal ${options.channel} field "${field}" requires an explicit sequential/diverging/quantize/threshold/quantile color scale reference`,
       );
     }
 
     let scaleOperation: IRPlotScaleOperation;
     if (scaleName !== undefined) {
       const found = scaleByName.get(scaleName);
-      if (!found)
-        throw new RetikzPlotError(`lowerPlots: ${options.channel} channel references unknown scale "${scaleName}"`);
+      if (!found) throw new RetikzPlotError(`plot: ${options.channel} channel references unknown scale "${scaleName}"`);
 
       scaleOperation = found;
     } else {

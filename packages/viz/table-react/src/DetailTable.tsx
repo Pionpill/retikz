@@ -3,6 +3,7 @@ import type { InputDetailTableConfig, InputTableDetailColumn } from '@retikz/tab
 import { tableInputEmbedAdapter } from '@retikz/table-vanilla';
 import type { FC, ReactNode } from 'react';
 
+import { TableDisplayName } from './display-name';
 import type { InputEmbeddableTableComponent, TableCommonProps, DetailTableDatasetProps } from './Table';
 import { createReactTableInput, ReactTableRuntimeKind, resolveReactTableRuntime } from './table-runtime';
 import { TableRuntimeView } from './table-view';
@@ -26,7 +27,7 @@ const DetailTableComponent: FC<DetailTableProps> = props => (
 
 /** 从 records 与 columns 构造并渲染 detail Table */
 export const DetailTable = DetailTableComponent as InputEmbeddableTableComponent<DetailTableProps>;
-DetailTable.displayName = 'DetailTable';
+DetailTable.displayName = TableDisplayName.DetailTable;
 DetailTable.isTier2Embeddable = true;
 DetailTable.inputEmbedAdapter = tableInputEmbedAdapter;
 DetailTable.createInputEmbedProps = props =>

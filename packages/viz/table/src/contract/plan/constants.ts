@@ -194,6 +194,10 @@ export const TableCellAppearanceTracePath = {
   ContentPathLabelDefaultOpacity: '/content/defaults/path/label/opacity',
   /** path 标签默认 position */
   ContentPathLabelDefaultPosition: '/content/defaults/path/label/position',
+  /** 路径标签定位所采用的几何 */
+  ContentPathLabelDefaultPositionGeometry: '/content/defaults/path/label/positionGeometry',
+  /** 路径标签默认定位模式 */
+  ContentPathLabelDefaultPositionMode: '/content/defaults/path/label/positionMode',
   /** path 标签默认 side */
   ContentPathLabelDefaultSide: '/content/defaults/path/label/side',
   /** path 标签默认 sloped */

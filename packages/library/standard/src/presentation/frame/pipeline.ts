@@ -1,4 +1,5 @@
 import type {
+  IRChild,
   CompositeCompileChild,
   CompositeCompileScopeProps,
   IRNode,
@@ -123,21 +124,15 @@ const authoredScopePropsOf = (frame: CanonicalFrame): CompositeCompileScopeProps
 /** 用 occurrence-local probe 排布 Frame body/header，并避免生成公开 Core id */
 export const compileFrame = (sourceFrame: IRFrame, context: CompositeCompileContext): CompositeCompileResult => {
   const frame = resolveFrame(sourceFrame);
-  let occurrence = 0;
-  const bodyResult = requiredLayoutProbe(
-    context,
-    {
-      child: {
-        type: 'scope',
-        localNamespace: false,
-        boundingShape: 'rectangle',
-        zIndex: 0,
-        children: frame.children,
-      },
-      occurrence: occurrence++,
-    },
-    naturalLayoutProposal,
-  );
+  const scoped = context.withScope(frame);
+  const measure = (child: IRChild) => requiredLayoutProbe(scoped, child, naturalLayoutProposal);
+  const bodyResult = measure({
+    type: 'scope',
+    localNamespace: false,
+    boundingShape: 'rectangle',
+    zIndex: 0,
+    children: frame.children,
+  });
   const body = {
     result: bodyResult,
     bounds: bodyResult.allocationBounds,
@@ -147,25 +142,11 @@ export const compileFrame = (sourceFrame: IRFrame, context: CompositeCompileCont
   const titleResult =
     frame.title === undefined
       ? undefined
-      : requiredLayoutProbe(
-          context,
-          {
-            child: frameHeaderNodeOf(frame.title, { font: { size: 'sm', weight: 600 } }),
-            occurrence: occurrence++,
-          },
-          naturalLayoutProposal,
-        );
+      : measure(frameHeaderNodeOf(frame.title, { font: { size: 'sm', weight: 600 } }));
   const descriptionResult =
     frame.description === undefined
       ? undefined
-      : requiredLayoutProbe(
-          context,
-          {
-            child: frameHeaderNodeOf(frame.description, { font: { size: 'xs' }, opacity: 0.7 }),
-            occurrence,
-          },
-          naturalLayoutProposal,
-        );
+      : measure(frameHeaderNodeOf(frame.description, { font: { size: 'xs' }, opacity: 0.7 }));
 
   const contentTop = { x: body.bounds.x, y: body.bounds.y - frame.gap };
   let title: PlacedFrameChild | undefined;

@@ -6,7 +6,7 @@ import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
 import { standardMatrixEmbedKind } from '../shared/constants';
 import type { InputCell } from './cell';
-import { dataCellDependencies, normalizeCells } from './cell';
+import { dataCellDependencies, createCellCollector } from './cell';
 
 /** Matrix 的三种互斥 Vanilla 输入；items 接受嵌套 drawable */
 export type InputMatrix = Omit<IRMatrix, 'namespace' | 'type' | 'items' | 'data' | 'skeleton' | 'dataExpand'> &
@@ -55,26 +55,16 @@ export const matrixInputEmbedAdapter: InputEmbedAdapter<InputMatrix> = {
       };
 
     const { items, ...input } = props;
-    const normalized = normalizeCells(
-      items.flatMap(row => row.map(cell => (typeof cell === 'string' ? { content: cell } : cell))),
-      context,
-      matrixProvider,
-    );
-    let cursor = 0;
-
+    const normalized = createCellCollector(context, matrixProvider);
     return {
       node: createMatrix({
         namespace: 'standard',
         type: 'matrix',
         ...input,
-        items: items.map(row =>
-          row.map(cell => {
-            const value = normalized.cells[cursor++];
-            return typeof cell === 'string' ? cell : value;
-          }),
-        ),
+        items: items.map((row, r) => row.map((cell, c) => normalized.normalize(cell, ['items', r, c]))),
       }),
       providerDependencies: normalized.providerDependencies,
+      ...(normalized.runtimeInputs.length ? { runtimeInputs: normalized.runtimeInputs } : {}),
       ...(normalized.authoringSites.length === 0 ? {} : { authoringSites: normalized.authoringSites }),
     };
   },

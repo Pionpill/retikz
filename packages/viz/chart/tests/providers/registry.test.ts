@@ -113,17 +113,14 @@ describe('活动的 Chart 提供者注册表', () => {
       registry,
     });
 
-    expect(resolution.theme.defaults).toMatchObject({
+    expect(resolution.presentation.surface).toMatchObject({
       background: { fill: '#101010' },
-      layout: { padding: 8, gap: 10 },
+      padding: 8,
+      child: {
+        defaultPlot: { palette: { series: ['#999999'], categorical: ['#222222'] } },
+        plotRules: source.plotExtension?.plotRules,
+      },
     });
-    expect(resolution.theme.defaultPlot).toEqual({
-      palette: { series: ['#111111'], categorical: ['#222222'] },
-    });
-    expect(resolution.plot.defaultPlot).toEqual({
-      palette: { series: ['#999999'], categorical: ['#222222'] },
-    });
-    expect(resolution.plot.plotRules).toEqual(source.plotExtension?.plotRules);
   });
 
   it('在注册表边界处包装无效的 Definition 形状', () => {

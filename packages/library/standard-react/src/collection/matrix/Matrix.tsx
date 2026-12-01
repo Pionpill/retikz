@@ -4,6 +4,7 @@ import { matrixInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { IRMatrix } from '@retikz/standard/collection';
 import type { FC, ReactNode } from 'react';
 
+import { StandardDisplayName } from '../../display-name';
 import type { StandardEmbeddableComponent } from '../../shared';
 import type { CellProps } from '../cell';
 import { collectCellMarkers, createCellsInput, markerCell } from '../cell';
@@ -82,7 +83,7 @@ const MatrixComponent: FC<MatrixProps> = () => null;
 
 /** Standard Matrix 呈现组件 */
 export const Matrix = MatrixComponent as StandardEmbeddableComponent<MatrixProps>;
-Matrix.displayName = 'Matrix';
+Matrix.displayName = StandardDisplayName.Matrix;
 Matrix.isTier2Embeddable = true;
 Matrix.inputEmbedAdapter = matrixInputEmbedAdapter;
 Matrix.createInputEmbedProps = createMatrixInput;

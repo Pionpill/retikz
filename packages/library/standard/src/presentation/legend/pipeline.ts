@@ -1,33 +1,11 @@
-import type {
-  CompositeCompileScopeProps,
-  LayoutChildResult,
-  CompositeCompileContext,
-  CompositeCompileResult,
-} from '@retikz/core';
+import type { CompositeCompileContext, CompositeCompileResult, LayoutChildResult } from '@retikz/core';
 import { LayoutAxisProposalKind } from '@retikz/core';
-import type {
-  LayoutArtifactItemBase,
-  LayoutChildHandle,
-  LayoutRect,
-  PairedFlowItem,
-  PairedFlowPlan,
-  PlacedLayoutChild,
-} from '@retikz/layout/compose';
+import type { LayoutProbeChild, PairedFlowItem, PairedFlowPlan } from '@retikz/layout/compose';
 import {
-  compensatedLayoutSum,
-  contentRectOf,
-  createLayoutArtifactContainer,
-  intrinsicLayoutProposal,
-  LayoutAlignment,
   LayoutAxisSizeKind,
+  contentRectOf,
   measureLayoutChild,
   resolveLayoutSpacing,
-  placeLayoutChild,
-  replayLayoutChildren,
-  requiredLayoutProbe,
-  resolveFlexLineCrossMetrics,
-  resolveFlexLineMainProfile,
-  resolveLayoutAxisSize,
   resolvePairedFlowIntrinsicMainProfile,
   resolvePairedFlowPlan,
   translatePairedFlowPlan,
@@ -36,152 +14,29 @@ import {
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../shared/errors';
 import { LegendContentKind, LegendDirection } from './constants';
-import type { MeasuredLegendChild, MeasuredLegendItem } from './providers';
-import { pairedFlowItemsOf } from './providers';
-import { createLegendRampStructure, translateLegendRampStructure } from './providers';
+import type { MeasuredLegendItem } from './layout';
+import { createLegendRampStructure, pairedFlowItemsOf, translateLegendRampStructure } from './layout';
+import {
+  alignedContentX,
+  finalTitleProbe,
+  finishLegendLayout,
+  geometryOf,
+  paddingAxisSize,
+  placeFinalChild,
+  resolveAxis,
+  rootProfile,
+  titleAxisProfile,
+} from './placement';
 import type { CanonicalLegend, CanonicalLegendItemsContent } from './resolve';
 import { resolveLegend } from './resolve';
-import type {
-  IRLegend,
-  IRLegendItem,
-  LegendArtifact,
-  LegendArtifactGeometry,
-  LegendPlacedChildArtifact,
-  LegendRampArtifact,
-} from './types';
+import type { IRLegend, IRLegendItem, LegendArtifact, LegendRampArtifact } from './types';
 
 /** 把已度量 item 与最终 probe 所需 handle 组合 */
 type CompileMeasuredItem = MeasuredLegendItem &
   Readonly<{
-    sampleHandle: LayoutChildHandle;
-    labelHandle?: LayoutChildHandle;
+    sampleHandle: LayoutProbeChild;
+    labelHandle?: LayoutProbeChild;
   }>;
-
-/** 保存 child 最终放置与 Legend 专属 artifact 所需状态 */
-type FinalPlacedChild = PlacedLayoutChild &
-  Readonly<{
-    /** 对外暴露的 Legend child placement artifact */
-    artifact: LegendPlacedChildArtifact;
-  }>;
-
-/** 从 Legend 领域字段中分离 authored root Scope 的 Core 属性 */
-const authoredScopePropsOf = (node: CanonicalLegend): CompositeCompileScopeProps => {
-  const {
-    namespace: _namespace,
-    type: _type,
-    title,
-    titleGap,
-    contentAlign,
-    size,
-    padding,
-    overflow,
-    content,
-    ...scopeProps
-  } = node;
-  void _namespace;
-  void _type;
-  void title;
-  void titleGap;
-  void contentAlign;
-  void size;
-  void padding;
-  void overflow;
-  void content;
-
-  return scopeProps;
-};
-
-/** 计算指定物理轴两端 padding 的补偿求和 */
-const paddingAxisSize = (
-  padding: Readonly<{ top: number; right: number; bottom: number; left: number }>,
-  axis: 'x' | 'y',
-): number =>
-  axis === 'x'
-    ? compensatedLayoutSum([padding.left, padding.right])
-    : compensatedLayoutSum([padding.top, padding.bottom]);
-
-/** 取得 title 在指定物理轴的 minimum / natural contribution */
-const titleAxisProfile = (
-  title: MeasuredLegendChild | undefined,
-  axis: 'x' | 'y',
-): Readonly<{ minimum: number; natural: number }> => ({
-  minimum: title === undefined ? 0 : axis === 'x' ? title.minimum.slotSize.width : title.minimum.slotSize.height,
-  natural: title === undefined ? 0 : axis === 'x' ? title.natural.slotSize.width : title.natural.slotSize.height,
-});
-
-/** 把 title 或 body 的 intrinsic profile 映射成无 margin 的 Flex item */
-const profileFlexItemOf = (
-  key: string,
-  sourceIndex: number,
-  profile: Readonly<{ minimum: number; natural: number }>,
-): Readonly<{
-  key: string;
-  sourceIndex: number;
-  flexBaseSlot: number;
-  min: number;
-  grow: number;
-  shrink: number;
-  marginStart: number;
-  marginEnd: number;
-}> => ({
-  key,
-  sourceIndex,
-  flexBaseSlot: profile.natural,
-  min: profile.minimum,
-  grow: 0,
-  shrink: 0,
-  marginStart: 0,
-  marginEnd: 0,
-});
-
-/** 使用共享 Flex cross metrics 读取两个结构块的最大 cross profile */
-const flexCrossProfileOf = (
-  first: Readonly<{ minimum: number; natural: number }>,
-  second: Readonly<{ minimum: number; natural: number }>,
-): Readonly<{ minimum: number; natural: number }> => ({
-  minimum: resolveFlexLineCrossMetrics([
-    { slotSize: first.minimum, marginStart: 0, marginEnd: 0, alignment: LayoutAlignment.Start },
-    { slotSize: second.minimum, marginStart: 0, marginEnd: 0, alignment: LayoutAlignment.Start },
-  ]).size,
-  natural: resolveFlexLineCrossMetrics([
-    { slotSize: first.natural, marginStart: 0, marginEnd: 0, alignment: LayoutAlignment.Start },
-    { slotSize: second.natural, marginStart: 0, marginEnd: 0, alignment: LayoutAlignment.Start },
-  ]).size,
-});
-
-/** 合并 title、body、gap 与 padding 为根容器轴向 profile */
-const rootProfile = (
-  title: Readonly<{ minimum: number; natural: number }>,
-  body: Readonly<{ minimum: number; natural: number }>,
-  paddingSize: number,
-  titleGap: number,
-  stackTitle: boolean,
-): Readonly<{ minimum: number; natural: number }> => {
-  const profileItems = [profileFlexItemOf('title', 0, title), profileFlexItemOf('body', 1, body)];
-  const profile = stackTitle
-    ? resolveFlexLineMainProfile(profileItems, [0, 1], titleGap)
-    : flexCrossProfileOf(title, body);
-
-  return {
-    minimum: compensatedLayoutSum([paddingSize, profile.minimum]),
-    natural: compensatedLayoutSum([paddingSize, profile.natural]),
-  };
-};
-
-/** 通过共享 Box size policy 解析 Legend 单轴 allocation */
-const resolveAxis = (
-  node: CanonicalLegend,
-  context: CompositeCompileContext,
-  axis: 'x' | 'y',
-  profile: Readonly<{ minimum: number; natural: number }>,
-): number =>
-  resolveLayoutAxisSize({
-    axis,
-    policy: node.size[axis],
-    proposal: context.proposal[axis],
-    minimumContribution: profile.minimum,
-    naturalContribution: profile.natural,
-  }).allocationSize;
 
 /** 从 Legend items 语义生成共享 paired flow 的纯 layout 输入 */
 const pairedFlowOptionsOf = (content: CanonicalLegendItemsContent, items: ReadonlyArray<PairedFlowItem>) => ({
@@ -218,87 +73,6 @@ const pairedFlowPlanOf = (
     ...(options.availableMainSize === undefined ? {} : { availableMainSize: options.availableMainSize }),
   });
 
-/** 在最终 content width 下取得 title 的 range / natural probe */
-const finalTitleProbe = (
-  context: CompositeCompileContext,
-  handle: LayoutChildHandle | undefined,
-  contentWidth: number,
-): LayoutChildResult | undefined =>
-  handle === undefined
-    ? undefined
-    : requiredLayoutProbe(context, handle, {
-        x: { kind: LayoutAxisProposalKind.Range, min: 0, max: contentWidth },
-        y: intrinsicLayoutProposal('natural').y,
-      });
-
-/** 按 Legend content box 的物理 x 轴对齐结构块，不钳制负剩余空间 */
-const alignedContentX = (
-  contentBounds: LayoutRect,
-  structuralWidth: number,
-  alignment: CanonicalLegend['contentAlign'],
-): number => {
-  if (alignment === LayoutAlignment.End) return contentBounds.x + contentBounds.width - structuralWidth;
-  if (alignment === LayoutAlignment.Center) {
-    return contentBounds.x + (contentBounds.width - structuralWidth) / 2;
-  }
-
-  return contentBounds.x;
-};
-
-/** 从共享布局 artifact 提取 Legend 对外 child placement */
-const stripPlacedArtifact = (artifact: LayoutArtifactItemBase): LegendPlacedChildArtifact => {
-  return Object.freeze({
-    slotBounds: artifact.slotBounds,
-    allocationBounds: artifact.allocationBounds,
-    visualBounds: artifact.visualBounds,
-    visibleBounds: artifact.visibleBounds,
-    translation: artifact.translation,
-    overflow: artifact.overflow,
-  });
-};
-
-/** 完成 child exact probe、平移与可观察 placement artifact */
-const placeFinalChild = (
-  context: CompositeCompileContext,
-  handle: LayoutChildHandle,
-  slotBounds: LayoutRect,
-  key: string,
-  sourceIndex: number,
-  containerAllocation: LayoutRect,
-  overflow: CanonicalLegend['overflow'],
-  existingResult?: LayoutChildResult,
-): FinalPlacedChild => {
-  const placed = placeLayoutChild({
-    context,
-    handle,
-    slotBounds,
-    key,
-    sourceIndex,
-    containerAllocation,
-    overflow,
-    ...(existingResult === undefined ? {} : { existingResult }),
-  });
-  return Object.freeze({
-    ...placed,
-    artifact: stripPlacedArtifact(placed.baseArtifact),
-  });
-};
-
-/** 汇总一组已放置 child 的 allocation、visual 与 visible 几何 */
-const geometryOf = (children: ReadonlyArray<FinalPlacedChild>): LegendArtifactGeometry => {
-  const allocationBounds = unionLayoutArtifactRects(children.map(child => child.artifact.allocationBounds));
-  const visualBounds = unionLayoutArtifactRects(children.map(child => child.artifact.visualBounds));
-  const visible = children.flatMap(child =>
-    child.artifact.visibleBounds === null ? [] : [child.artifact.visibleBounds],
-  );
-
-  return Object.freeze({
-    allocationBounds,
-    visualBounds,
-    visibleBounds: visible.length === 0 ? null : unionLayoutArtifactRects(visible),
-  });
-};
-
 /** 编译 Standard Legend ramp form 的 normalization、placement、replay 与 typed artifact */
 const compileLegendRamp = (
   node: CanonicalLegend,
@@ -312,20 +86,14 @@ const compileLegendRamp = (
     });
   }
 
-  const authoredScopeProps = authoredScopePropsOf(node);
   const ramp = node.content;
-  let nextOccurrence = 0;
-  const titleHandle = node.title === undefined ? undefined : { child: node.title, occurrence: nextOccurrence++ };
-  const sampleHandle = { child: ramp.sample, occurrence: nextOccurrence++ };
-  const tickHandles = ramp.ticks.map(tick => {
-    const labelHandle = tick.label === undefined ? undefined : { child: tick.label, occurrence: nextOccurrence++ };
-    return { ...(labelHandle === undefined ? {} : { labelHandle }) };
-  });
-
+  const titleHandle = node.title === undefined ? undefined : context.selectSourceChild(['title']);
+  const sampleHandle = context.selectSourceChild(['content', 'sample']);
   const titleMeasured = titleHandle === undefined ? undefined : measureLayoutChild(context, titleHandle);
   const sampleMeasured = measureLayoutChild(context, sampleHandle);
   const measuredTicks = ramp.ticks.map((tick, sourceIndex) => {
-    const labelHandle = tickHandles[sourceIndex].labelHandle;
+    const labelHandle =
+      tick.label === undefined ? undefined : context.selectSourceChild(['content', 'ticks', sourceIndex, 'label']);
     return {
       key: tick.key,
       sourceIndex,
@@ -391,40 +159,15 @@ const compileLegendRamp = (
   const bodyChildren = [sample, ...finalTicks.flatMap(tick => (tick.label === null ? [] : [tick.label]))];
   const bodyBounds = unionLayoutArtifactRects(bodyChildren.map(child => child.artifact.allocationBounds));
 
-  const titleSlot =
-    titleResult === undefined
-      ? undefined
-      : Object.freeze({
-          x: alignedContentX(contentBounds, titleResult.slotSize.width, node.contentAlign),
-          y: contentBounds.y,
-          width: titleResult.slotSize.width,
-          height: titleResult.slotSize.height,
-        });
-  const title =
-    titleHandle === undefined || titleResult === undefined || titleSlot === undefined
-      ? null
-      : placeFinalChild(context, titleHandle, titleSlot, 'title', 0, allocation, node.overflow, titleResult);
-
-  const allPlaced = [
-    ...(title === null ? [] : [title]),
-    sample,
-    ...finalTicks.flatMap(tick => (tick.label === null ? [] : [tick.label])),
-  ];
-
-  const allocationScope = replayLayoutChildren(context, allPlaced, allocation, node.overflow);
-  const authoredRootScope = context.createScope(authoredScopeProps, [allocationScope]);
+  const root = finishLegendLayout(context, node, allocation, contentBounds, titleHandle, titleResult, bodyChildren);
 
   return {
-    children: [authoredRootScope],
+    children: root.children,
     allocationBounds: allocation,
     artifact: Object.freeze({
       kind: LegendContentKind.Ramp,
-      container: createLayoutArtifactContainer(
-        allocation,
-        contentBounds,
-        allPlaced.map(placed => placed.baseArtifact),
-      ),
-      title: title?.artifact ?? null,
+      container: root.container,
+      title: root.title,
       bodyBounds,
       sample: sample.artifact,
       ticks: finalTicks.map(({ tick, label }) =>
@@ -445,28 +188,21 @@ export const compileLegend = (
   context: CompositeCompileContext,
 ): CompositeCompileResult<LegendArtifact> => {
   const node = resolveLegend(sourceLegend);
+  context = context.withScope(node);
   if (node.content.kind === LegendContentKind.Ramp) return compileLegendRamp(node, context);
 
-  const authoredScopeProps = authoredScopePropsOf(node);
-
-  let nextOccurrence = 0;
-  const titleHandle = node.title === undefined ? undefined : { child: node.title, occurrence: nextOccurrence++ };
-  const itemHandles = node.content.items.map(item => {
-    const sampleHandle = { child: item.sample, occurrence: nextOccurrence++ };
-    const labelHandle = item.label === undefined ? undefined : { child: item.label, occurrence: nextOccurrence++ };
-
-    return { sampleHandle, ...(labelHandle === undefined ? {} : { labelHandle }) };
-  });
-
+  const titleHandle = node.title === undefined ? undefined : context.selectSourceChild(['title']);
   const titleMeasured = titleHandle === undefined ? undefined : measureLayoutChild(context, titleHandle);
   const measured: Array<CompileMeasuredItem> = node.content.items.map((authored: IRLegendItem, sourceIndex) => {
-    const handles = itemHandles[sourceIndex];
+    const sampleHandle = context.selectSourceChild(['content', 'items', sourceIndex, 'sample']);
+    const labelHandle =
+      authored.label === undefined ? undefined : context.selectSourceChild(['content', 'items', sourceIndex, 'label']);
     return {
       authored,
       sourceIndex,
-      sample: measureLayoutChild(context, handles.sampleHandle),
-      ...(handles.labelHandle === undefined ? {} : { label: measureLayoutChild(context, handles.labelHandle) }),
-      ...handles,
+      sampleHandle,
+      sample: measureLayoutChild(context, sampleHandle),
+      ...(labelHandle === undefined ? {} : { labelHandle, label: measureLayoutChild(context, labelHandle) }),
     };
   });
 
@@ -480,12 +216,6 @@ export const compileLegend = (
   const flowItems = pairedFlowItemsOf(measured);
   const flowOptions = pairedFlowOptionsOf(node.content, flowItems);
   const intrinsicMain = resolvePairedFlowIntrinsicMainProfile(flowOptions);
-  const unwrappedPlan = resolvePairedFlowPlan({ ...flowOptions, wrap: 'nowrap' });
-  const unwrappedCross = pairedFlowAxisProfileOf(
-    unwrappedPlan,
-    node.content.direction,
-    node.content.direction === LegendDirection.Horizontal ? 'y' : 'x',
-  );
 
   let allocationWidth: number;
   let allocationHeight: number;
@@ -516,7 +246,8 @@ export const compileLegend = (
       rootProfile(finalTitleY, rowsCross, paddingY, effectiveTitleGap, true),
     );
   } else {
-    const preliminaryCross = unwrappedCross;
+    const unwrappedPlan = resolvePairedFlowPlan({ ...flowOptions, wrap: 'nowrap' });
+    const preliminaryCross = pairedFlowAxisProfileOf(unwrappedPlan, node.content.direction, 'x');
     allocationWidth = resolveAxis(node, context, 'x', rootProfile(titleX, preliminaryCross, paddingX, 0, false));
     const preliminaryContentWidth = Math.max(0, allocationWidth - paddingX);
     titleResult = finalTitleProbe(context, titleHandle, preliminaryContentWidth);
@@ -589,28 +320,15 @@ export const compileLegend = (
       ? null
       : unionLayoutArtifactRects([structuralPlacement.bounds, ...bodyAllocationRects]);
 
-  const titleSlot =
-    titleResult === undefined
-      ? undefined
-      : Object.freeze({
-          x: alignedContentX(contentBounds, titleResult.slotSize.width, node.contentAlign),
-          y: contentBounds.y,
-          width: titleResult.slotSize.width,
-          height: titleResult.slotSize.height,
-        });
-  const titlePlaced =
-    titleHandle === undefined || titleResult === undefined || titleSlot === undefined
-      ? null
-      : placeFinalChild(context, titleHandle, titleSlot, 'title', 0, allocation, node.overflow, titleResult);
-
-  const allPlaced = [
-    ...(titlePlaced === null ? [] : [titlePlaced]),
-    ...finalItems.flatMap(item => (item.label === null ? [item.sample] : [item.sample, item.label])),
-  ];
-
-  const allocationScope = replayLayoutChildren(context, allPlaced, allocation, node.overflow);
-  const authoredRootScope = context.createScope(authoredScopeProps, [allocationScope]);
-
+  const root = finishLegendLayout(
+    context,
+    node,
+    allocation,
+    contentBounds,
+    titleHandle,
+    titleResult,
+    finalItems.flatMap(item => (item.label === null ? [item.sample] : [item.sample, item.label])),
+  );
   const artifactItems = finalItems.map(item =>
     Object.freeze({
       key: item.measured.authored.key,
@@ -622,16 +340,12 @@ export const compileLegend = (
   );
 
   return {
-    children: [authoredRootScope],
+    children: root.children,
     allocationBounds: allocation,
     artifact: Object.freeze({
       kind: LegendContentKind.Items,
-      container: createLayoutArtifactContainer(
-        allocation,
-        contentBounds,
-        allPlaced.map(placed => placed.baseArtifact),
-      ),
-      title: titlePlaced?.artifact ?? null,
+      container: root.container,
+      title: root.title,
       bodyBounds,
       items: artifactItems,
     }),

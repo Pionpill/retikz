@@ -1,7 +1,7 @@
 import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzDataError } from '../error';
-import { finiteFieldValuesOf } from '../operators';
+import { finiteFieldValuesOf, calculateSortedQuantile } from '../operators';
 import type { ExternalRow } from '../shared';
 import { DensityBandwidthKind } from './constants';
 import type { TransformContext } from './contract';
@@ -20,21 +20,6 @@ const standardDeviationOf = (values: ReadonlyArray<number>): number => {
   return Math.sqrt(variance);
 };
 
-/** 在已排序数值数组上按线性插值计算分位点 */
-const quantileOfSorted = (sorted: Array<number>, p: number): number => {
-  if (sorted.length === 0) return 0;
-  if (sorted.length === 1) return sorted[0];
-
-  const index = (sorted.length - 1) * p;
-  const lo = Math.floor(index);
-  const hi = Math.ceil(index);
-  if (lo === hi) return sorted[lo];
-
-  const weight = index - lo;
-
-  return sorted[lo] * (1 - weight) + sorted[hi] * weight;
-};
-
 const silvermanBandwidthOf = (sortedValues: Array<number>): number => {
   if (sortedValues.length < 2) {
     throw new RetikzDataError(
@@ -43,7 +28,7 @@ const silvermanBandwidthOf = (sortedValues: Array<number>): number => {
   }
 
   const stdDev = standardDeviationOf(sortedValues);
-  const iqr = quantileOfSorted(sortedValues, 0.75) - quantileOfSorted(sortedValues, 0.25);
+  const iqr = calculateSortedQuantile(sortedValues, 0.75) - calculateSortedQuantile(sortedValues, 0.25);
   const robustScale = iqr > 0 ? Math.min(stdDev, iqr / 1.34) : stdDev;
   const bandwidth = 0.9 * robustScale * sortedValues.length ** (-1 / 5);
   if (!isFiniteNumber(bandwidth) || bandwidth <= 0) {

@@ -7,7 +7,7 @@ import {
   ChartPartitionEncodingSchema,
   refineChartFacetEncodings,
 } from '../../_chart/schemas';
-import { createChartDirectMappingSchema, createChartScaleBindingSchema } from '../../_chart/schemas/encoding';
+import { createChartDirectMappingSchema, createChartScaleBindingSchema } from '../../_chart/schemas';
 
 const SeriesScaleBindingSchema = createChartScaleBindingSchema(OrdinalScaleSchema);
 

@@ -21,7 +21,7 @@ export const CoordinateCompositionXAxisPreview = (values: CoordinateCompositionX
   const yGridVisible = values.yGridVisible;
 
   return (
-    <Plot data={releaseRows} width={520} height={250}>
+    <Plot rows={releaseRows} width={520} height={250}>
       <PlotAxis dimension="x" grid={xGridVisible} title="T+" />
       <PlotAxis
         id="calendar"

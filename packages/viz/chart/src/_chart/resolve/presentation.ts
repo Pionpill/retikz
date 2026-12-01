@@ -1,4 +1,4 @@
-import type { IRChild, IRNode } from '@retikz/core';
+import type { IRNode } from '@retikz/core';
 import type { InputFlexLayoutItemConfig, IRFlexLayout } from '@retikz/layout';
 import {
   createFlexLayout,
@@ -120,18 +120,16 @@ export const resolveChartPresentation = (
     source.presentation === undefined
       ? { content: plot, slots: [ChartPresentationSlot.Plot] as const }
       : flexOf(source.presentation, plot, defaults, id);
-  const content: IRChild = resolved.content;
   const surface: IRSurface = createSurface({
     namespace: 'standard',
     type: 'surface',
     ...(id === undefined ? {} : { id }),
-    child: content,
+    child: resolved.content,
     padding: source.layout?.padding ?? defaults.layout?.padding,
     background: source.background ?? defaults.background,
   });
 
   return {
-    content,
     surface,
     layout: resolveChartLayout(source, plot),
     slots: resolved.slots,

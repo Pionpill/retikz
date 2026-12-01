@@ -7,7 +7,7 @@
 - **解决的问题**：让 React 用户以 JSX 或 React authoring helper 使用 Standard 绘图能力
 - **拥有的契约**：React props、同步 Sugar 展开、Standard 输入构造与 `@retikz/react` runtime 接线
 - **不拥有的能力**：Standard schema、definition / registry、layout、lowering、Core 编译与 renderer 算法
-- **输入与输出**：接收 React props / children，构造规范 Standard 输入并交给 `@retikz/standard` 与 `@retikz/react`
+- **输入与输出**：接收 React props / children，将 JSX 转为 Vanilla Input，由对应 Vanilla adapter 随根 Scene traversal 归一化
 - **缺口流向**：领域语义进入 Standard；通用 React runtime / renderer 能力进入 `@retikz/react`；底层机制进入 Core / Math
 
 ## 约束
@@ -16,6 +16,4 @@
 - React 入口必须与 Vanilla 对同一 Standard 输入得到等价的 Core contribution；不得在 adapter 私有 schema、registry、layout 或 lowering
 - 正式初始化后 `react` / `react-dom` 保持 peerDependencies
 
-## 当前状态
-
-当前提供 Grid、Axes、Frame、Legend 及相关 marker。Layout JSX 与 inspection 已迁入 `@retikz/layout-react`，本包只保留根入口
+- 公开家族入口为 `/shape`、`/presentation`、`/collection`；根入口不转导出这些家族

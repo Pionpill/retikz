@@ -10,6 +10,8 @@ description: Decide whether @retikz/data fits the preparation task, and understa
   description="Code alone does not make the data-processing flow and results easy to see, so later documentation uses visualization components such as Plot and Table as reading aids. Marks, scales, and channels shown there are consumption patterns of those components, not Data contracts, and they do not make @retikz/data depend on them."
 />
 
+When a logical field is mapped to a physical path, inference samples that path. For example, if `when` maps to `payload.ts` and has no declared type, inference reads `payload.ts`, not a separate column named `when`.
+
 ## When to use it
 
 Start with Data when a preparation rule is shared by multiple views, or when field types, mappings, and transforms must be stored as JSON. Real rows still arrive at runtime; rows, parser functions, and custom Definitions never enter persistent IR.

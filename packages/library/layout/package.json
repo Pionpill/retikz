@@ -76,7 +76,6 @@
     "@retikz/core": "workspace:^",
     "@retikz/foundation": "workspace:^",
     "@retikz/math": "workspace:^",
-    "@retikz/reconciler": "workspace:^",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -84,6 +83,7 @@
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plugin-dts": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "@retikz/reconciler": "workspace:^"
   }
 }

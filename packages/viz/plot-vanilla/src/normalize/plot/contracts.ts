@@ -69,7 +69,7 @@ export type InputPlotCoordinate =
       /** 匹配坐标系定义的注册类型 */
       type: string;
     } & JsonObject)
-  | IRPlotCoordinateOperation;
+  | { type: 'cartesian2D' };
 
 /** 2D 极坐标入口配置 */
 export type InputPlotPolar2DCoordinate = Extract<InputPlotCoordinate, { type: 'polar2D' }>;
@@ -118,8 +118,6 @@ export type PlotBuildOptions = {
   defaultPlot?: IRPlot['defaultPlot'];
   /** 按 Axis dimension 覆盖 Plot-owned defaults 的有序规则 */
   plotRules?: IRPlot['plotRules'];
-  /** 当前数据集可见字段名集合 */
-  dataFieldNames?: ReadonlySet<string>;
   /** 是否省略未显式声明的位置比例尺绑定，让 lowering 按实际字段类型派生
    * @default false
    */
@@ -149,8 +147,6 @@ export type PlotAuthoringContext = {
   data: IRDataReference;
   /** 可选数据模型 */
   model?: IRDataModel;
-  /** 真实 rows 提供的 runtime-only 字段可见性 */
-  dataFieldNames?: ReadonlySet<string>;
   /** 显式 scale 集合来源 */
   scales?: PlotDeclarationSource<ReadonlyArray<IRPlotScaleOperation>>;
   /** 显式坐标系来源 */
@@ -230,7 +226,7 @@ type CollectedScaffold = Omit<SharedScaffold, 'coordinate'> & {
 };
 
 /** declaration normalization 的可变累加器 */
-export type NormalizationState = {
+export type PlotDeclarationNormalizationState = {
   /** 已收集的 mark */
   marks: Array<AxisBoundMark>;
   /** 已收集的 guide */
@@ -264,7 +260,7 @@ export type NormalizationState = {
 };
 
 /** PlotFacet、PlotScaffold 与 PlotTrack 提供的声明作用域 */
-export type CollectionContext = {
+export type PlotDeclarationScopeContext = {
   /** 分面的标识 */
   facetId?: string;
   /** 布局骨架的标识 */
@@ -296,7 +292,7 @@ export type PlotAuthoringDeclaration = {
   /** 组件在原始 ReactNode tree 中的结构化路径 */
   path: PlotDeclarationPath;
   /** PlotFacet、PlotScaffold 或 PlotTrack 提供的声明上下文 */
-  context?: CollectionContext;
+  context?: PlotDeclarationScopeContext;
 };
 
 /** collector 保存的有序 React declarations */

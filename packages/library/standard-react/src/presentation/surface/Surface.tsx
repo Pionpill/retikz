@@ -6,6 +6,7 @@ import type { InputSurfaceConfig } from '@retikz/standard/presentation';
 import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard/presentation';
 import type { FC, ReactNode } from 'react';
 
+import { StandardDisplayName } from '../../display-name';
 import type { StandardEmbeddableComponent } from '../../shared';
 
 /** React Surface 组件接受的 Standard authoring 输入 */
@@ -40,7 +41,7 @@ const SurfaceComponent: FC<SurfaceProps> = () => null;
 /** Standard Surface 的 React Tier 2 authoring 组件 */
 export const Surface = SurfaceComponent as StandardEmbeddableComponent<SurfaceProps>;
 
-Surface.displayName = 'Surface';
+Surface.displayName = StandardDisplayName.Surface;
 Surface.isTier2Embeddable = true;
 Surface.inputEmbedAdapter = surfaceInputEmbedAdapter;
 Surface.createInputEmbedProps = createSurfaceInput;
