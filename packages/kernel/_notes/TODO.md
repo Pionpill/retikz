@@ -2,7 +2,6 @@
 
 - TODO-具名图层独立更新: 评估同一视口内各层独立编译、合成和局部重绘，保留层序与配置覆盖语义，见 [ADR-087](./decisions/v0.5/087-independent-scene-layers.md)。
 - TODO-有效属性变化影响: 由 Core 区分可复用布局结果与绘制计算，Reconciler 按依赖传播变化，不要求 Scene 按 layout / paint 分组，见 [ADR-065](./decisions/v0.5/065-compiled-layout-paint.md)。
-- TODO-编译生命周期钩子: 评估宿主无关的一次准备与提交接口；区分编译提交和宿主最终采用，Vanilla 的领域扩展不接收已取消或回滚的通知。
 - TODO-交互命中与语义定位: 为 React、Vanilla 与两个渲染后端设计无公开 id 的定位和事件分发，以 scope、子索引和快照版本区分同名或过期目标；同一声明的多个图元映射回同一节点，不暴露可变 WeaveNode。原规划排除 v0.5、v0.6。
 - TODO-无界面交互契约: 按真实宿主场景评估命中结果、选择状态、事件载荷与来源信息；不引入编辑器 UI。
 - TODO-跨框架运行时适配: 仅在 React / Vanilla 接口稳定且有维护者时评估 Vue 或 Svelte 宿主。
