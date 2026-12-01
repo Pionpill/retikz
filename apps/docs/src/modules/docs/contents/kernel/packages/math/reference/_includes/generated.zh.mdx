@@ -416,7 +416,7 @@ export type LineSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"buildContourCommands"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={490}>buildContourCommands</ApiSourceLink>
+#### <ApiSourceLink label={"buildContourCommands"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={523}>buildContourCommands</ApiSourceLink>
 
 fillets 为空时保留原轮廓；非空时必须与同一段序列及 closed 配对，逐段裁剪并插入相切圆弧。
 夹紧到零的接缝保持尖角；closed 为 false 时不添加闭合命令
@@ -452,7 +452,7 @@ export declare const buildContourCommands: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intersectContourRay"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={585}>intersectContourRay</ApiSourceLink>
+#### <ApiSourceLink label={"intersectContourRay"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={608}>intersectContourRay</ApiSourceLink>
 
 rayOrigin 显式传（不假设中心）；toward 是射线指向的目标点（方向 = toward − rayOrigin）。
 遍历 fillet 后的有效段（缩短 line / 裁剪 arc / fillet arc），对每段求 ray∩段、取最小正参数命中点。
@@ -491,7 +491,7 @@ export declare const intersectContourRay: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"solveContourFillets"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={449}>solveContourFillets</ApiSourceLink>
+#### <ApiSourceLink label={"solveContourFillets"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={482}>solveContourFillets</ApiSourceLink>
 
 cornerRadius 省略 / ≤0 → 返回空数组；需要倒角的 arc-arc 接缝返回 undefined。
 closed（缺省 true）= 闭合轮廓，含首尾环绕接缝（下标 n-1 = 段 n-1 终点接段 0 起点）；
@@ -628,7 +628,7 @@ export declare const applyAffine: (matrix: AffineMatrix, point: Position) => Pos
 
 </DocTabs>
 
-#### <ApiSourceLink label={"getAffineSimilarityScale"} path={"packages/kernel/math/src/transforms/affine.ts"} startLine={47}>getAffineSimilarityScale</ApiSourceLink>
+#### <ApiSourceLink label={"getAffineSimilarityScale"} path={"packages/kernel/math/src/transforms/affine.ts"} startLine={51}>getAffineSimilarityScale</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1873,7 +1873,7 @@ export type InputLineLine = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputRayArcIntersection"} path={"packages/kernel/math/src/algorithms/arc-intersection.ts"} startLine={6}>InputRayArcIntersection</ApiSourceLink>
+#### <ApiSourceLink label={"InputRayArcIntersection"} path={"packages/kernel/math/src/algorithms/arc-intersection.ts"} startLine={7}>InputRayArcIntersection</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1909,7 +1909,7 @@ export type InputRayArcIntersection = InputArcBoundingCandidates & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intersect"} path={"packages/kernel/math/src/algorithms/intersect.ts"} startLine={132}>intersect</ApiSourceLink>
+#### <ApiSourceLink label={"intersect"} path={"packages/kernel/math/src/algorithms/intersect.ts"} startLine={137}>intersect</ApiSourceLink>
 
 ray∩arc 的返回值是沿射线的标量参数 `Array<number>`，因此由 `./arc-intersection` 单独导出
 
@@ -1940,7 +1940,7 @@ export const intersect = { lineLine, lineCircle, circleCircle, segmentSegment };
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intersectRayWithArc"} path={"packages/kernel/math/src/algorithms/arc-intersection.ts"} startLine={22}>intersectRayWithArc</ApiSourceLink>
+#### <ApiSourceLink label={"intersectRayWithArc"} path={"packages/kernel/math/src/algorithms/arc-intersection.ts"} startLine={23}>intersectRayWithArc</ApiSourceLink>
 
 返回沿射线的正向参数 s，按升序排列；零方向或无有效交点时返回空数组
 

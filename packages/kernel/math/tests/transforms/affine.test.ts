@@ -79,3 +79,8 @@ describe('二维仿射矩阵原子', () => {
     expect(getAffineSimilarityScale([1, 2, 2, 4, 0, 0])).toBeUndefined();
   });
 });
+
+it('相似性与可逆性不依赖矩阵的绝对尺度', () => {
+  expect(isFiniteNonSingularAffine([1e-7, 0, 0, 1e-7, 0, 0])).toBe(true);
+  expect(getAffineSimilarityScale([2e-6, 0, 5e-8, 2e-6, 0, 0])).toBeUndefined();
+});

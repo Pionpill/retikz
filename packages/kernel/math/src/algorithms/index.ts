@@ -4,6 +4,7 @@ export * from './contour';
 export * from './curve';
 export * from './curve-metrics';
 export * from './hull';
-export * from './intersect';
+export { intersect } from './intersect';
+export type { InputCircleCircle, InputLineCircle, InputLineLine } from './intersect';
 export * from './polygon';
 export * from './triangle';

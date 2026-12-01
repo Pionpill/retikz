@@ -32,12 +32,16 @@ export const applyAffine = (matrix: AffineMatrix, point: Position): Position => 
 ];
 
 /**
- * 判断二维仿射矩阵是否由有限数值组成且具有非零行列式
+ * 判断二维仿射矩阵是否由有限数值组成且在自身尺度下数值可逆
  * @param matrix 待计算的二维仿射矩阵
  */
 export const isFiniteNonSingularAffine = (matrix: AffineMatrix): boolean => {
-  const determinant = matrix[0] * matrix[3] - matrix[1] * matrix[2];
-  return matrix.every(Number.isFinite) && Number.isFinite(determinant) && Math.abs(determinant) > 1e-12;
+  if (!matrix.every(Number.isFinite)) return false;
+  const magnitude = Math.max(Math.abs(matrix[0]), Math.abs(matrix[1]), Math.abs(matrix[2]), Math.abs(matrix[3]));
+  if (magnitude === 0) return false;
+  const determinant =
+    (matrix[0] / magnitude) * (matrix[3] / magnitude) - (matrix[1] / magnitude) * (matrix[2] / magnitude);
+  return Math.abs(determinant) > 1e-12;
 };
 
 /**
@@ -49,9 +53,11 @@ export const getAffineSimilarityScale = (matrix: AffineMatrix): number | undefin
 
   const firstLength = Math.hypot(matrix[0], matrix[1]);
   const secondLength = Math.hypot(matrix[2], matrix[3]);
-  const dot = matrix[0] * matrix[2] + matrix[1] * matrix[3];
-  const tolerance = 1e-9 * Math.max(1, firstLength, secondLength);
-  if (Math.abs(firstLength - secondLength) > tolerance || Math.abs(dot) > tolerance) return undefined;
+  const dot =
+    (matrix[0] / firstLength) * (matrix[2] / secondLength) + (matrix[1] / firstLength) * (matrix[3] / secondLength);
+  const tolerance = 1e-9 * Math.max(firstLength, secondLength);
+  if (!Number.isFinite(tolerance) || Math.abs(firstLength - secondLength) > tolerance || Math.abs(dot) > 1e-9)
+    return undefined;
 
   return firstLength;
 };

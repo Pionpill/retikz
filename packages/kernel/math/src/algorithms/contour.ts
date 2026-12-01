@@ -570,6 +570,21 @@ export const buildContourCommands = (
   return cmds;
 };
 
+/** 绘制与命中共享同一裁剪扫描区间；整圈的重合端点不等于零角度 */
+const trimmedArcSweep = (arc: ArcSegment, start: Position, end: Position) => {
+  const ccw = arc.counterClockwise ?? false;
+  if (
+    Math.abs(arc.endAngle - arc.startAngle) >= 360 - DEFAULT_EPSILON &&
+    Math.hypot(start[0] - end[0], start[1] - end[1]) < DEFAULT_EPSILON
+  )
+    return alignAngleSweep(arc.startAngle, arc.endAngle, ccw);
+  return alignAngleSweep(
+    Math.atan2(start[1] - arc.center[1], start[0] - arc.center[0]) * RAD_TO_DEG,
+    Math.atan2(end[1] - arc.center[1], end[0] - arc.center[0]) * RAD_TO_DEG,
+    ccw,
+  );
+};
+
 /** emit 单段主体（line → line 命令到 end；arc → 裁剪角度的 arc 命令到 end），起点由调用方先 move/前段给出 */
 const emitSegmentBody = (seg: ContourSegment, start: Position, end: Position, cmds: Array<ContourCommand>): void => {
   if (seg.kind === 'line') {
@@ -577,28 +592,7 @@ const emitSegmentBody = (seg: ContourSegment, start: Position, end: Position, cm
     return;
   }
 
-  const originalSweep = Math.abs(seg.endAngle - seg.startAngle);
-  if (
-    originalSweep >= 360 - DEFAULT_EPSILON &&
-    vector2.length([start[0] - end[0], start[1] - end[1]]) < DEFAULT_EPSILON
-  ) {
-    const adjusted = alignAngleSweep(seg.startAngle, seg.endAngle, seg.counterClockwise ?? false);
-    cmds.push({
-      kind: 'arc',
-      center: seg.center,
-      radius: seg.radius,
-      startAngle: adjusted.start,
-      endAngle: adjusted.end,
-      counterClockwise: seg.counterClockwise,
-    });
-
-    return;
-  }
-
-  // arc：起点角 / 终点角 = start / end 相对圆心的角，扫描方向不变
-  const startAngle = Math.atan2(start[1] - seg.center[1], start[0] - seg.center[0]) * RAD_TO_DEG;
-  const endAngle = Math.atan2(end[1] - seg.center[1], end[0] - seg.center[0]) * RAD_TO_DEG;
-  const adjusted = alignAngleSweep(startAngle, endAngle, seg.counterClockwise ?? false);
+  const adjusted = trimmedArcSweep(seg, start, end);
   cmds.push({
     kind: 'arc',
     center: seg.center,
@@ -679,9 +673,7 @@ export const intersectContourRay = (
       if (seg.kind === 'line') {
         considerLine(start, end);
       } else {
-        const sA = Math.atan2(start[1] - seg.center[1], start[0] - seg.center[0]) * RAD_TO_DEG;
-        const eA = Math.atan2(end[1] - seg.center[1], end[0] - seg.center[0]) * RAD_TO_DEG;
-        const aligned = alignAngleSweep(sA, eA, seg.counterClockwise ?? false);
+        const aligned = trimmedArcSweep(seg, start, end);
         considerArc(seg.center, seg.radius, aligned.start, aligned.end, seg.counterClockwise ?? false);
       }
 

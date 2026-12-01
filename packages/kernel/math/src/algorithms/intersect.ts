@@ -54,14 +54,15 @@ const lineLine = ({ a1, a2, b1, b2 }: InputLineLine): Position | null => {
   return [a1[0] + da[0] * t, a1[1] + da[1] * t];
 };
 
-/** 直线（origin + direction，direction 不必单位化）∩ 圆，返回 0/1/2 交点；切线返回 2 个重合点，调用方自判
- * @param input 直线原点、方向与圆心、半径
- */
-const lineCircle = ({ origin, direction, center, radius }: InputLineCircle): Array<Position> => {
+/** 圆与参数直线的有序交点参数，切线保留两个重根 */
+export const intersectCircleParameters = (
+  { origin, direction, center, radius }: InputLineCircle,
+  tolerance = DEFAULT_EPSILON,
+): Array<number> => {
   const ox = origin[0] - center[0];
   const oy = origin[1] - center[1];
   const a = direction[0] * direction[0] + direction[1] * direction[1];
-  if (a <= DEFAULT_EPSILON * DEFAULT_EPSILON) return [];
+  if (a <= tolerance * tolerance) return [];
 
   const b = 2 * (ox * direction[0] + oy * direction[1]);
   const c = ox * ox + oy * oy - radius * radius;
@@ -69,13 +70,17 @@ const lineCircle = ({ origin, direction, center, radius }: InputLineCircle): Arr
   if (discriminant < 0) return [];
 
   const discriminantRoot = Math.sqrt(discriminant);
-  const intersections: Array<Position> = [];
+  return [(-b - discriminantRoot) / (2 * a), (-b + discriminantRoot) / (2 * a)];
+};
 
-  for (const lineParameter of [(-b - discriminantRoot) / (2 * a), (-b + discriminantRoot) / (2 * a)]) {
-    intersections.push([origin[0] + direction[0] * lineParameter, origin[1] + direction[1] * lineParameter]);
-  }
-
-  return intersections;
+/** 直线（origin + direction，direction 不必单位化）∩ 圆，返回 0/1/2 交点；切线返回 2 个重合点，调用方自判
+ * @param input 直线原点、方向与圆心、半径
+ */
+const lineCircle = (input: InputLineCircle): Array<Position> => {
+  return intersectCircleParameters(input).map(t => [
+    input.origin[0] + input.direction[0] * t,
+    input.origin[1] + input.direction[1] * t,
+  ]);
 };
 
 /** 圆 ∩ 圆，返回 0/1/2 交点（重合 / 内含 / 相离返回空）；外 / 内切（discriminant≈0）返回 2 个重合点，调用方自判

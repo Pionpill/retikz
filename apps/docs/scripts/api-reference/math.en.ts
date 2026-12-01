@@ -261,8 +261,8 @@ const translations: Readonly<Record<string, string>> = {
     'A positive start-to-end range sweeps clockwise on screen; a negative range sweeps counterclockwise.',
   '判断 bounds rect 四个字段是否都是 finite number':
     'Checks whether all four bounds-rectangle fields are finite numbers',
-  判断二维仿射矩阵是否由有限数值组成且具有非零行列式:
-    'Checks whether a two-dimensional affine matrix has finite values and a non-zero determinant',
+  判断二维仿射矩阵是否由有限数值组成且在自身尺度下数值可逆:
+    'Checks whether a two-dimensional affine matrix has finite values and is numerically invertible relative to its scale',
   '判断 bounds rect 是否 finite 且宽高严格大于 0':
     'Checks whether a bounds rectangle is finite and has strictly positive width and height',
   '圆心、半径、角度（度，与 polar.toPosition 同约定）→ 圆周上对应点':

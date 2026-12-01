@@ -387,3 +387,14 @@ describe('intersectContourRay', () => {
     expect(Math.hypot(hit![0], hit![1])).toBeCloseTo(20, 1);
   });
 });
+
+it('夹零的圆角不缩短整圆求交的扫描区间', () => {
+  const radians = (435 * Math.PI) / 180;
+  const x = 10 * Math.cos(radians);
+  const y = 10 * Math.sin(radians);
+  const segments: Array<ContourSegment> = [
+    { kind: 'arc', center: [0, 0], radius: 10, startAngle: 75, endAngle: 435 },
+    { kind: 'line', from: [x, y], to: [x, y - 1] },
+  ];
+  expect(intersectContourRay(segments, [0, 0], [1, 0], solveContourFillets(segments, 1e-12, false))).toEqual([10, 0]);
+});
