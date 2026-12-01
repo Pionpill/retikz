@@ -20,7 +20,7 @@ export const resolveCellPresentationRegistry = (
 };
 
 /** 从 registry 读取具名 Cell presentation definition */
-export const cellPresentationDefinitionOf = (
+export const requireCellPresentationDefinition = (
   name: string,
   registry: ReadonlyMap<string, AnyCellPresentationDefinition>,
 ): AnyCellPresentationDefinition => {

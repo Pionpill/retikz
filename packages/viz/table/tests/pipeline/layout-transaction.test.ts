@@ -15,7 +15,7 @@ import { literal, number, strictObject, enum as zodEnum } from 'zod';
 import type { IRTable, TableCompileArtifact } from '../../src';
 import {
   compileTable,
-  lowerTables,
+  createTableCompositeDefinitions,
   RetikzTableError,
   RetikzTableErrorCode,
   TABLE_NAMESPACE,
@@ -305,7 +305,7 @@ describe('Table 布局事务', () => {
         version: 1,
         children: [{ namespace: 'fixture', type: 'outer', table: nested }],
       },
-      { composites: [...lowerTables({}), outer], padding: 0 },
+      { composites: [...createTableCompositeDefinitions({}), outer], padding: 0 },
     );
     const tableArtifact = result.artifacts.at(0);
 
@@ -366,7 +366,7 @@ describe('Table 布局事务', () => {
         version: 1,
         children: [{ namespace: 'fixture', type: 'limit-observer', table: nested }],
       },
-      { composites: [...lowerTables({}), outer], padding: 0 },
+      { composites: [...createTableCompositeDefinitions({}), outer], padding: 0 },
     );
     const tableArtifact = result.artifacts.at(0);
 
@@ -495,7 +495,7 @@ describe('Table 布局事务', () => {
           type: 'scene',
           children: [{ namespace: 'fixture', type: 'discard-table-probe', table }],
         },
-        { composites: [malformed, ...lowerTables({}), outer] },
+        { composites: [malformed, ...createTableCompositeDefinitions({}), outer] },
       ),
     ).toThrow(/malformed-cell-output.*invalid output child.*index 0/i);
   });
@@ -624,7 +624,7 @@ describe('Table 布局事务', () => {
           type: 'scene',
           children: [{ namespace: 'fixture', type: 'nested-table-failure-outer', table }],
         },
-        { composites: [failing, ...lowerTables({}), outer] },
+        { composites: [failing, ...createTableCompositeDefinitions({}), outer] },
       );
     } catch (error) {
       thrown = error;

@@ -5,7 +5,7 @@ import { RetikzTableError } from '../../error';
 import type { IRTableDefaults } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
 import { deepFreeze } from '../../shared';
-import { getDefaultTableDefaults } from './presets';
+import { cloneTableBaselineDefaults } from './presets';
 import { resolveTableThemeRegistry } from './registry';
 import type { TableThemeContext, TableThemeDefaultsResolution, TableThemeDefaultsSource } from './types';
 
@@ -141,7 +141,7 @@ export const resolveTableThemeDefaults = (
     throw new RetikzTableError(`Table theme '${name}' is not registered.`);
   }
 
-  const neutralDefaults = mergeTableDefaults(getDefaultTableDefaults(mode), {
+  const neutralDefaults = mergeTableDefaults(cloneTableBaselineDefaults(mode), {
     defaultVisual: { categorical: [...colors.categorical] },
   });
   const layers: Array<TableThemeDefaultsSource> = [

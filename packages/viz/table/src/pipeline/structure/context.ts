@@ -1,12 +1,7 @@
-import type {
-  DataFieldTypeMap,
-  ExternalDatasets,
-  IRDataReference,
-  IRDataScalarValue,
-  DataTransformResult,
-} from '@retikz/data';
+import type { DataFieldTypeMap, ExternalDatasets, IRDataReference, IRDataScalarValue } from '@retikz/data';
 import { createDataView, resolveFieldPath, resolveFieldTypes, ScalarValueSchema } from '@retikz/data';
 
+import type { PreparedTableData } from '../../contract/preparation';
 import type { TableStructureContext } from '../../contract/structure';
 import { RetikzTableError } from '../../error';
 import { deepFreeze } from '../../shared';
@@ -15,7 +10,7 @@ import { deepFreeze } from '../../shared';
 export const createTableStructureContext = (
   data: IRDataReference | undefined,
   datasets: ExternalDatasets,
-  preparedData?: DataTransformResult,
+  preparedData?: PreparedTableData,
 ): TableStructureContext => {
   if (data === undefined) {
     return Object.freeze({
@@ -31,9 +26,11 @@ export const createTableStructureContext = (
 
   const rows = preparedData?.rows ?? datasets[parsedData.reference];
   const sourceIndices = deepFreeze(rows.map((_, index) => index));
-  const modelSource = preparedData?.model ?? parsedData.model;
+  const hasOpenFields = preparedData?.sourceFieldLookup === 'infer';
+  const modelSource = hasOpenFields ? parsedData.model : (preparedData?.model ?? parsedData.model);
   const model = modelSource === undefined ? undefined : deepFreeze(structuredClone(modelSource));
-  const preparedView = preparedData === undefined ? undefined : createDataView(preparedData.rows, preparedData.model);
+  const preparedView =
+    preparedData === undefined || hasOpenFields ? undefined : createDataView(preparedData.rows, preparedData.model);
 
   const resolveScalarField = (sourceIndex: number, field: string): IRDataScalarValue | undefined => {
     if (!Number.isInteger(sourceIndex) || sourceIndex < 0 || sourceIndex >= rows.length) {

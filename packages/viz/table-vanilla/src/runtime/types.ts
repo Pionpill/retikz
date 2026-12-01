@@ -9,7 +9,7 @@ export type TableRenderCommonOptions = RenderToStringOptions &
     /** renderTable 根级 Core Theme，与 React Layout 的 theme 语义相同 */
     theme?: IRScene['theme'];
     /** Table lowering 消费的外部 datasets */
-    data?: ExternalDatasets;
+    datasets?: ExternalDatasets;
     /** Table definitions 与其它 lowering 选项 */
     lowerOptions?: TablesLoweringOptions;
   };
@@ -44,8 +44,11 @@ export type TableRenderer = {
  * 异步Table运行时选项，数据句柄不进入IR
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源；默认 never 表示不接入原生源
  */
-export type TableRenderAsyncCommonOptions<TSource = never> = Omit<TableRenderCommonOptions, 'data'> &
-  ({ data?: ExternalDatasets; dataBindings?: never } | { data?: never; dataBindings: DataInputBindings<TSource> }) &
+export type TableRenderAsyncCommonOptions<TSource = never> = Omit<TableRenderCommonOptions, 'datasets'> &
+  (
+    | { datasets?: ExternalDatasets; dataBindings?: never }
+    | { datasets?: never; dataBindings: DataInputBindings<TSource> }
+  ) &
   Readonly<{
     /** 本次请求的数据执行器 */
     dataTransformExecutor?: DataTransformExecutor<TSource>;

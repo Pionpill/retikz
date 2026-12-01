@@ -50,7 +50,7 @@ describe('renderTable', () => {
       row: 0,
       column: 0,
     });
-    expect(renderTable(detail, { data: { people: [{ name: 'Grace' }] } })).toContain('Grace');
+    expect(renderTable(detail, { datasets: { people: [{ name: 'Grace' }] } })).toContain('Grace');
   });
 
   it('仅在请求时返回清单产物，并将输出大小保持在 Table 几何之外', () => {
@@ -168,13 +168,12 @@ describe('renderTable', () => {
     const invalid = defineCellVisualScale({
       name: 'vanilla-invalid-legend',
       optionsSchema: strictObject({}),
-      resolve: () =>
-        ({
-          of: () => 'red',
-          legendForm: 'invalid',
-          domain: [1],
-          range: ['red'],
-        }) as never,
+      resolve: () => ({
+        of: () => 'red',
+        legendForm: 'ramp',
+        domain: [1],
+        range: ['red'],
+      }),
     });
     const spec = manualTable({
       id: 'invalid-legend',
@@ -190,7 +189,9 @@ describe('renderTable', () => {
       ],
     });
 
-    expect(() => renderTable(spec, { lowerOptions: { visualScaleDefinitions: [invalid] } })).toThrow(/legendForm/i);
+    expect(() => renderTable(spec, { lowerOptions: { visualScaleDefinitions: [invalid] } })).toThrow(
+      /ramp requires two/i,
+    );
   });
 
   it('通过 SSR 传递新的 Presentation ABI 和语义边框外观', () => {
@@ -335,9 +336,9 @@ it('通过 Table Vanilla 传递类别定义，而不对行进行排序', () => {
     structure: { kind: 'detail', columns: [{ id: 'value', field: 'value' }] },
   });
   const data = { rows: [{ value: '10.18' }, { value: '10.2' }] };
-  expect(() => renderTable(spec, { data })).toThrow(/unknown order/);
+  expect(() => renderTable(spec, { datasets: data })).toThrow(/unknown order/);
   const svg = renderTable(spec, {
-    data,
+    datasets: data,
     lowerOptions: { fieldOrderDefinitions: [{ name: 'custom', compare: () => 0 }] },
   });
   expect(svg).toContain('10.18');

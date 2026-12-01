@@ -31,12 +31,13 @@ describe('@retikz/table 封装边界', () => {
     });
   });
 
-  it('仅取决于 Core、Foundation、数据、数学、格式化程序和缩放运行时以及 schema 运行时', () => {
+  it('仅取决于 声明的编译、数据、格式化及 schema 依赖', () => {
     expect(Object.keys(manifest.dependencies).sort()).toEqual([
       '@retikz/core',
       '@retikz/data',
       '@retikz/foundation',
       '@retikz/math',
+      '@retikz/reconciler',
       'd3-format',
       'd3-scale',
       'zod',

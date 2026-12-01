@@ -40,7 +40,7 @@ export const ProvenanceRecordPreview: FC<ProvenanceRecordPreviewProps> = props =
               <PreviewDetailTable
                 id="lineage-result"
                 dataRef="result"
-                data={displayRows}
+                rows={displayRows}
                 layout={{
                   columnSize: { kind: 'fixed', value: 70 },
                   rowSize: { kind: 'fixed', value: 26 },

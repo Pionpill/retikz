@@ -5,7 +5,7 @@ import { strictObject, string } from 'zod';
 
 import type { SemanticTableModel } from '../../src';
 import {
-  cellFormatterDefinitionOf,
+  requireCellFormatterDefinition,
   defineCellFormatter,
   defineCellPresentation,
   resolveCellFormatterRegistry,
@@ -67,9 +67,9 @@ describe('Cell 格式化程序注册表', () => {
     });
     const registry = resolveCellFormatterRegistry([prefix]);
 
-    expect(cellFormatterDefinitionOf('identity', registry).name).toBe('identity');
-    expect(cellFormatterDefinitionOf('prefix', registry)).toBe(prefix);
-    expect(() => cellFormatterDefinitionOf('missing', registry)).toThrow(/not registered/i);
+    expect(requireCellFormatterDefinition('identity', registry).name).toBe('identity');
+    expect(requireCellFormatterDefinition('prefix', registry)).toBe(prefix);
+    expect(() => requireCellFormatterDefinition('missing', registry)).toThrow(/not registered/i);
   });
 
   it('重复和内置冲突名称时会失败', () => {

@@ -97,6 +97,8 @@ export const mergeTableBorderAtoms = (
   }
 
   const visible = atoms.filter(atom => atom.visible).sort(compareVisibleAtoms);
+  if (mode === 'separate') return deepFreeze(visible.map(edgeOf));
+
   const perpendicularVertices = new Map<'horizontal' | 'vertical', Set<string>>([
     ['horizontal', new Set<string>()],
     ['vertical', new Set<string>()],
@@ -109,10 +111,6 @@ export const mergeTableBorderAtoms = (
   const edges: Array<TableBorderEdge> = [];
   visible.forEach(atom => {
     const next = edgeOf(atom);
-    if (mode === 'separate') {
-      edges.push(next);
-      return;
-    }
 
     const previous = edges.at(-1);
     if (previous === undefined) {

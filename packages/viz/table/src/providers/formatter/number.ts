@@ -1,11 +1,11 @@
-import { formatLocale } from 'd3-format';
+import { formatLocale as d3FormatLocale } from 'd3-format';
 import { strictObject, string } from 'zod';
 
 import { defineCellFormatter } from '../../contract';
 import { RetikzTableError } from '../../error';
 import { BuiltinTableCellFormatter } from '../../schemas';
 
-const TABLE_NUMBER_LOCALE = formatLocale({
+const TABLE_NUMBER_LOCALE = d3FormatLocale({
   decimal: '.',
   thousands: ',',
   grouping: [3],

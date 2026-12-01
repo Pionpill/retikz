@@ -1186,7 +1186,7 @@ const buildTablePreview = (
     ...(options.theme === undefined ? {} : { theme: options.theme }),
     ...(preview.ir.viewBox !== undefined ? { viewBox: preview.ir.viewBox } : {}),
     ...(preview.ir.animations !== undefined ? { animations: preview.ir.animations } : {}),
-    children: [embedTable(spec, Object.keys(resolvedDatasets).length > 0 ? { data: resolvedDatasets } : {})],
+    children: [embedTable(spec, Object.keys(resolvedDatasets).length > 0 ? { datasets: resolvedDatasets } : {})],
   });
 
   const compileResult = compileToScene(input, {
