@@ -106,13 +106,13 @@ To check whether a React element is marked as embeddable, pass `element.type` to
 
 ### Update boundaries
 
-The first render compiles synchronously through Vanilla, so the server can size the empty host without firing commit callbacks. After the client commits, Layout subscribes to a Vanilla scene session. New JSX or IR replaces the whole source in that session. If replacement fails, the last successful result stays visible.
+The first render compiles synchronously through Vanilla, so the server can size the empty host without firing commit callbacks. After the client commits, Layout subscribes to a Vanilla scene session. Compatible JSX or IR changes are submitted as one batch. If an update fails, the last successful result stays visible.
 
 Equivalent inline extension arrays such as `[shape]` do not trigger recompilation: Layout compares the order and identity of the definitions. Changing compile options recompiles the current source. Changing reconciler options starts a new session. Unmounting disposes the session.
 
 ### Execution modes and update strategies
 
-Layout passes `reconciler` to Vanilla. The default `full` mode does not retain an incremental cache; `incremental` retains the cache and supports batch update strategies. In either mode, new JSX or complete IR goes through `replace` and is compiled in full. Layout does not infer a batch from changed props.
+Layout uses an incremental session by default. It submits compatible element edits, insertions, removals, and reorders as one batch. Changes to root settings, definitions, or unsupported subtree structure require a full replacement. With explicit `full` mode, source changes always replace the scene and no incremental cache is retained.
 
 ```tsx
 <Layout><Node /></Layout>

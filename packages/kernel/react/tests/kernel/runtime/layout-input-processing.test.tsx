@@ -294,3 +294,13 @@ describe('<Layout> 的 Vanilla Input processing', () => {
     await act(() => root.unmount());
   });
 });
+
+it('一次 JSX 收集只展开一次 Sugar，包括带事件的元素', () => {
+  const Wrapper = vi.fn(() => <Node id="one" onClick={() => {}} />);
+  renderToStaticMarkup(
+    <Layout>
+      <Wrapper />
+    </Layout>,
+  );
+  expect(Wrapper).toHaveBeenCalledTimes(1);
+});

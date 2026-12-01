@@ -50,6 +50,10 @@ const mergeElement = (registry: Map<string, ElementHandlers>, id: unknown, handl
   Object.assign(existing, handlers);
 };
 
+/** 将单个 JSX 元素的事件归入宿主注册表 */
+export const collectElementHandlers = (registry: Map<string, ElementHandlers>, props: Record<string, unknown>): void =>
+  mergeElement(registry, props.id, readElementHandlers(props));
+
 /**
  * 从 React DSL children 收集元素事件 handler
  * @description 带 `id` 且声明了 `on<Event>` 的元素会注册为水合事件挂点；`<Scope>` 和普通函数式 Sugar 会继续读取子元素。
@@ -65,8 +69,7 @@ const visit = (registry: Map<string, ElementHandlers>, children: ReactNode): voi
       return;
     }
 
-    const handlers = readElementHandlers(props);
-    mergeElement(registry, props.id, handlers);
+    collectElementHandlers(registry, props);
     const name = getDisplayName(child);
 
     switch (name) {

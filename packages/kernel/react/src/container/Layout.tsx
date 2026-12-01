@@ -27,9 +27,8 @@ import {
   useTheme,
   useThemeDefinitions,
 } from './context';
-import { convertReactToInputScene } from './convert';
+import { collectLayoutInput } from './convert';
 import { buildElementBatch } from './element-batch';
-import { collectHydrationHandlers } from './hydration';
 import { LayoutOutput } from './render/LayoutOutput';
 
 /** React 场景声明与提交生命周期的适配属性 */
@@ -100,17 +99,17 @@ export const Layout: FC<LayoutProps> = props => {
     onDiagnostic,
   } = props;
 
+  const authored = useMemo(
+    () =>
+      ir === undefined
+        ? collectLayoutInput(
+            rootScope?.defaults === undefined ? children : <Scope defaults={rootScope.defaults}>{children}</Scope>,
+          )
+        : undefined,
+    [children, ir, rootScope],
+  );
   const resolvedIR = useMemo<InputScene | IRScene>(() => {
-    let scene: InputScene | IRScene;
-    if (ir !== undefined) {
-      scene = ir;
-    } else {
-      const input = convertReactToInputScene(
-        rootScope?.defaults === undefined ? children : <Scope defaults={rootScope.defaults}>{children}</Scope>,
-      );
-      scene = authoring === undefined ? input : { ...input, authoring };
-    }
-
+    const scene = ir ?? (authoring === undefined ? authored!.scene : { ...authored!.scene, authoring });
     const mergedTheme = mergeThemeOverlays(ambientTheme, scene.theme, theme);
     const themed =
       mergedTheme === undefined || (scene.theme?.name === mergedTheme.name && scene.theme?.mode === mergedTheme.mode)
@@ -123,7 +122,7 @@ export const Layout: FC<LayoutProps> = props => {
       ...viewed,
       animations: viewed.animations === undefined ? animations : [...viewed.animations, ...animations],
     };
-  }, [ambientTheme, animations, authoring, children, ir, rootScope, theme, viewBox]);
+  }, [ambientTheme, animations, authoring, authored, ir, theme, viewBox]);
 
   const options = useMemo<ProcessOptions>(
     () => ({
@@ -141,8 +140,8 @@ export const Layout: FC<LayoutProps> = props => {
   const rawId = useId();
   const resolvedIdPrefix = idPrefix ?? rawId.replace(/[^a-zA-Z0-9]/g, '');
   const resolvedHandlers = useMemo(() => {
-    if (ir !== undefined) return handlers ?? {};
-    const collected = collectHydrationHandlers(children);
+    if (authored === undefined) return handlers ?? {};
+    const collected = authored.handlers;
     return handlers === undefined
       ? collected
       : mergeRenderHandlers({
@@ -151,7 +150,7 @@ export const Layout: FC<LayoutProps> = props => {
             { registration: 1, handlers },
           ],
         });
-  }, [children, handlers, ir]);
+  }, [authored, handlers]);
 
   const svgRef = useRef<SVGSVGElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -165,11 +164,22 @@ export const Layout: FC<LayoutProps> = props => {
     }),
     [animate, snapshotAt, resolvedHandlers, renderer, canvasWidth, canvasHeight],
   );
+  // SSR 与首次挂载共享解析结果；后续归一化仍在可回滚的更新阶段求值
+  const readNormalized = useMemo(() => {
+    let normalized: Pick<SceneNormalizationResult, 'ir' | 'contributions' | 'runtimeInputs'> | undefined;
+    return () =>
+      (normalized ??= isInputScene(resolvedIR) ? normalizeScene(resolvedIR) : { ir: resolvedIR, contributions: [] });
+  }, [resolvedIR]);
   const [frame, setFrame] = useState<{ result: CompileResult; hasCommitted: boolean; animation?: AnimationControls }>(
-    () => ({
-      result: compileToScene(resolvedIR, { compile: options.compile }),
-      hasCommitted: false,
-    }),
+    () => {
+      const normalized = readNormalized();
+      const compile = bindInputCompileOptions(
+        normalized.ir,
+        isInputScene(resolvedIR) ? normalized : undefined,
+        options.compile,
+      );
+      return { result: compileToScene(normalized.ir, { compile }), hasCommitted: false };
+    },
   );
   const active = useRef<{
     runtime: SceneRuntime;
@@ -205,7 +215,6 @@ export const Layout: FC<LayoutProps> = props => {
     if (!previous || previous.host !== host || !compareProperties(previous.options.reconciler, options.reconciler)) {
       const config = { current: renderConfig };
       let target: RenderTarget;
-      const normalized = isInputScene(resolvedIR) ? normalizeScene(resolvedIR) : { ir: resolvedIR, contributions: [] };
       const runtimeOptions = {
         ...options,
         reconciler:
@@ -217,6 +226,7 @@ export const Layout: FC<LayoutProps> = props => {
           return target.target;
         },
       };
+      const normalized = readNormalized();
       const runtime = new SceneRuntime(normalized.ir, {
         ...runtimeOptions,
         bindings: isInputScene(resolvedIR) ? normalized : undefined,
@@ -243,12 +253,7 @@ export const Layout: FC<LayoutProps> = props => {
       const priorConfig = previous.config.current;
       previous.config.current = renderConfig;
       try {
-        const normalized =
-          previous.resolvedIR === resolvedIR
-            ? previous.normalized
-            : isInputScene(resolvedIR)
-              ? normalizeScene(resolvedIR)
-              : { ir: resolvedIR, contributions: [] };
+        const normalized = readNormalized();
         if (sameInput) previous.runtime.updateTarget();
         else {
           const batch =
@@ -301,7 +306,7 @@ export const Layout: FC<LayoutProps> = props => {
         if (__DEV__) console.warn('[retikz] <Layout> onDiagnostic callback failed', cause);
       }
     }
-  }, [resolvedIR, options, onDiagnostic, renderConfig, renderer, resolvedIdPrefix]);
+  }, [readNormalized, resolvedIR, options, onDiagnostic, renderConfig, renderer, resolvedIdPrefix]);
 
   return (
     <LayoutOutput

@@ -1,3 +1,4 @@
+import type { ElementHandlers } from '@retikz/render/hydration';
 import type { AnyInputEmbed, AnyInputEmbedAdapter, InputChild, InputScene } from '@retikz/vanilla';
 import { embed } from '@retikz/vanilla';
 import type { ReactNode, ReactElement } from 'react';
@@ -13,6 +14,7 @@ import { convertScopeProps } from '../components/Scope';
 import type { ScopeProps } from '../components/Scope';
 import { RetikzReactError, RetikzReactErrorCode } from '../error';
 import { KernelDisplayName, createInputEmbedProps, getDisplayName, resolveInputEmbedAdapter } from '../shared';
+import { collectElementHandlers } from './hydration';
 
 /** 局部 JSX 收集时为匿名嵌入分配稳定 identity 的选项 */
 export type InputSceneCreationOptions = Readonly<{
@@ -34,21 +36,23 @@ const componentLabel = (element: ReactElement): string => {
 };
 
 /** React JSX traversal 期间共享的 Tier 2 bridge */
-type InputContext = {
+type ReactSceneTraversalState = {
   embedIdPrefix?: string;
-  nextAnonymousEmbed: number;
+  handlers?: Map<string, ElementHandlers>;
+  nextAnonymousEmbedIndex: number;
 };
 
 /** 将 React 元素组装为匹配其静态 Vanilla adapter 的 InputEmbed */
 const inputEmbedFromElement = (
   element: ReactElement,
   adapter: AnyInputEmbedAdapter,
-  context: InputContext,
+  context: ReactSceneTraversalState,
 ): AnyInputEmbed => {
   const props = element.props as Record<string, unknown>;
   const explicitId = typeof props.id === 'string' && props.id.length > 0 ? props.id : undefined;
   const id =
-    explicitId ?? `${context.embedIdPrefix ?? '__retikz-react-embed'}:${adapter.kind}:${context.nextAnonymousEmbed++}`;
+    explicitId ??
+    `${context.embedIdPrefix ?? '__retikz-react-embed'}:${adapter.kind}:${context.nextAnonymousEmbedIndex++}`;
   const authoredProps = createInputEmbedProps(element.type, props, { id, kind: adapter.kind });
   return embed({
     adapter,
@@ -59,7 +63,7 @@ const inputEmbedFromElement = (
 };
 
 /** 收集 JSX child 为 Vanilla Input，不解析 Core authoring grammar */
-const readSceneChildren = (children: ReactNode, context: InputContext): InputScene['children'] => {
+const collectInputSceneChildren = (children: ReactNode, context: ReactSceneTraversalState): InputScene['children'] => {
   const output: Array<InputChild> = [];
   const visit = (nodes: ReactNode): void =>
     Children.forEach(nodes, child => {
@@ -69,6 +73,11 @@ const readSceneChildren = (children: ReactNode, context: InputContext): InputSce
         return;
       }
 
+      const displayName = getDisplayName(child);
+      // Draw 的事件由展开后的 Path 收集
+      if (context.handlers && displayName !== KernelDisplayName.Draw)
+        collectElementHandlers(context.handlers, child.props as Record<string, unknown>);
+
       // React 的 key 不出现在 props 中；有显式 key 时交给同级声明匹配
       const append = (
         input: ReturnType<
@@ -77,7 +86,7 @@ const readSceneChildren = (children: ReactNode, context: InputContext): InputSce
       ) => {
         output.push(child.key === null ? input : { ...input, key: String(child.key) });
       };
-      switch (getDisplayName(child)) {
+      switch (displayName) {
         case KernelDisplayName.Node:
           append(convertNodeProps(child.props as NodeProps));
           return;
@@ -89,7 +98,7 @@ const readSceneChildren = (children: ReactNode, context: InputContext): InputSce
           return;
         case KernelDisplayName.Scope: {
           const props = child.props as ScopeProps;
-          append(convertScopeProps(props, readSceneChildren(props.children, context)));
+          append(convertScopeProps(props, collectInputSceneChildren(props.children, context)));
           return;
         }
       }
@@ -126,9 +135,19 @@ const readSceneChildren = (children: ReactNode, context: InputContext): InputSce
 
 /** 收集 JSX children 为唯一 Vanilla InputScene */
 export const convertReactToInputScene = (children: ReactNode, options: InputSceneCreationOptions = {}): InputScene => {
-  const context: InputContext = {
+  const context: ReactSceneTraversalState = {
     ...(options.embedIdPrefix === undefined ? {} : { embedIdPrefix: options.embedIdPrefix }),
-    nextAnonymousEmbed: 0,
+    nextAnonymousEmbedIndex: 0,
   };
-  return { type: 'scene', children: readSceneChildren(children, context) };
+  return { type: 'scene', children: collectInputSceneChildren(children, context) };
+};
+
+/** 一次展开 JSX，同时收集场景输入和留在宿主侧的事件 */
+export const collectLayoutInput = (children: ReactNode) => {
+  const handlers = new Map<string, ElementHandlers>();
+  const scene: InputScene = {
+    type: 'scene',
+    children: collectInputSceneChildren(children, { handlers, nextAnonymousEmbedIndex: 0 }),
+  };
+  return { scene, handlers: Object.fromEntries(handlers) };
 };
