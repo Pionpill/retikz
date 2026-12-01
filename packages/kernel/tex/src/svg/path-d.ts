@@ -45,6 +45,7 @@ const tokenizePathData = (source: string): Array<string> => {
  */
 export const parsePathD = (d: string): Array<SvgPathCommand> => {
   const tokens = tokenizePathData(d);
+  if (tokens.length && !/^[Mm]$/.test(tokens[0])) throwMalformedPathError('Path d must start with moveto');
   const commands: Array<SvgPathCommand> = [];
   let tokenIndex = 0;
   let currentCommand = '';
@@ -66,7 +67,7 @@ export const parsePathD = (d: string): Array<SvgPathCommand> => {
 
   while (tokenIndex < tokens.length) {
     const token = tokens[tokenIndex];
-    if (/[a-zA-Z]/.test(token)) {
+    if (/^[a-zA-Z]$/.test(token)) {
       currentCommand = token;
       tokenIndex++;
     } else if (currentCommand === '') {

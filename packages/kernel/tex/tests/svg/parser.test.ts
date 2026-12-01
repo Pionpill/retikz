@@ -254,3 +254,14 @@ describe('[下-mathjax-svg] lowerMathJaxSvg', () => {
     expect(lowerMathJaxSvg('<svg viewBox="0 0 0 0"></svg>', 14)).toMatchObject({ ok: false });
   });
 });
+
+it('隐式命令保留指数数值；第一条命令必须是 moveto', () => {
+  expect(parsePathD('M0 0 L1 1 1e2 2')).toEqual(parsePathD('M0 0 L1 1 L100 2'));
+  expect(() => parsePathD('L5 5')).toThrow(RetikzTexError);
+});
+it('基线落在 viewBox 之外时返回诊断而非无效度量', () => {
+  expect(lowerMathJaxSvg('<svg viewBox="0 100 1000 1000"><path d="M0 0L5 5"/></svg>', 20)).toMatchObject({
+    ok: false,
+    diagnostic: { kind: 'malformed-svg' },
+  });
+});

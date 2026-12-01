@@ -263,7 +263,7 @@ const indexPathDefinitions = (
 };
 
 /** 根据 `<use>` 引用解析对应的路径定义 */
-const resolveUseTarget = (node: SvgNode, definitions: Map<string, SvgNode>): SvgNode => {
+const requireSvgUseTarget = (node: SvgNode, definitions: Map<string, SvgNode>): SvgNode => {
   const href = readSvgAttribute(node, 'href') ?? readSvgAttribute(node, 'xlink:href');
   const definition = href ? definitions.get(href.replace(/^#/, '')) : undefined;
   if (definition === undefined)
@@ -335,6 +335,8 @@ type SvgLoweringContext = {
   pointMapper: PointMapper;
   fontScale: number;
   definitions: Map<string, SvgNode>;
+  /** 同一公式中复用字形定义的局部路径，不缓存实例矩阵或 paint */
+  glyphPaths?: Map<SvgNode, Array<SvgPathCommand>>;
   rootSvg: SvgNode;
   paths: Array<LoweredTexPath>;
 };
@@ -352,7 +354,7 @@ const lowerSvgDrawable = (
   let effectiveOpacity = opacity;
   matrix = multiplyAffine(matrix, parseSvgTransform(readSvgAttribute(node, 'transform')));
   if (node.name === 'use') {
-    effectiveNode = resolveUseTarget(node, context.definitions);
+    effectiveNode = requireSvgUseTarget(node, context.definitions);
     const x = parseFiniteSvgNumber(readSvgAttribute(node, 'x'), 0);
     const y = parseFiniteSvgNumber(readSvgAttribute(node, 'y'), 0);
     matrix = multiplyAffine(matrix, [1, 0, 0, 1, x, y]);
@@ -364,7 +366,9 @@ const lowerSvgDrawable = (
   if (effectiveNode.name === 'path') {
     const pathData = readSvgAttribute(effectiveNode, 'd');
     if (pathData === undefined) throw new RetikzTexError(RetikzTexErrorCode.SvgMalformed, 'SVG path is missing d');
-    commands = parsePathD(pathData);
+    const cached = effectiveNode === node ? undefined : context.glyphPaths?.get(effectiveNode);
+    commands = cached ?? parsePathD(pathData);
+    if (cached === undefined && effectiveNode !== node) context.glyphPaths?.set(effectiveNode, commands);
   } else if (effectiveNode.name === 'rect') {
     commands = convertRectToPathCommands(effectiveNode);
   } else if (effectiveNode.name === 'line') {
@@ -435,12 +439,12 @@ const lowerSvgNode = (node: SvgNode, context: SvgLoweringContext, matrix: Affine
   }
 
   const opacity = multiplyOpacity(context.opacity, resolvedPaintContext.opacity);
-  const currentMatrix = multiplyAffine(matrix, parseSvgTransform(readSvgAttribute(node, 'transform')));
   if (supportedDrawable) {
     lowerSvgDrawable(node, context, matrix, resolvedPaintContext.paint, opacity);
     return;
   }
 
+  const currentMatrix = multiplyAffine(matrix, parseSvgTransform(readSvgAttribute(node, 'transform')));
   const childContext = { ...context, paint: resolvedPaintContext.paint, opacity };
 
   for (const child of node.children) lowerSvgNode(child, childContext, currentMatrix);
@@ -468,6 +472,11 @@ export const lowerMathJaxSvg = (svg: string, fontSize: number, texSource = ''): 
 
     const [viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight] = viewBox;
     const fontScale = fontSize / 1000;
+    const width = viewBoxWidth * fontScale;
+    const height = viewBoxHeight * fontScale;
+    const depth = (viewBoxY + viewBoxHeight) * fontScale;
+    if (![width, height, depth].every(Number.isFinite) || depth < 0 || depth > height)
+      throwMalformedSvgError('TeX baseline must lie within the finite viewBox');
     const pointMapper: PointMapper = (x, y) => [(x - viewBoxX) * fontScale, (y - viewBoxY) * fontScale];
     const paths: Array<LoweredTexPath> = [];
     const initialPaint: PaintContext = {
@@ -475,11 +484,13 @@ export const lowerMathJaxSvg = (svg: string, fontSize: number, texSource = ''): 
       fill: 'currentColor',
       stroke: 'none',
     };
+    const definitions = indexPathDefinitions(rootSvg);
     lowerSvgNode(rootSvg, {
       paint: initialPaint,
       pointMapper,
       fontScale,
-      definitions: indexPathDefinitions(rootSvg),
+      definitions,
+      glyphPaths: definitions.size ? new Map() : undefined,
       rootSvg,
       paths,
     });
@@ -488,9 +499,9 @@ export const lowerMathJaxSvg = (svg: string, fontSize: number, texSource = ''): 
       ok: true,
       value: {
         paths,
-        width: viewBoxWidth * fontScale,
-        height: viewBoxHeight * fontScale,
-        depth: (viewBoxY + viewBoxHeight) * fontScale,
+        width,
+        height,
+        depth,
       },
     };
   } catch (error) {
