@@ -2,6 +2,7 @@ import type { InputFlexLayoutItemConfig } from '@retikz/layout';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '@retikz/layout';
 import type { FC } from 'react';
 
+import { LayoutDisplayName } from '../display-name';
 import type { LayoutItemChildSource } from './types';
 
 /** FlexLayout 直属 item 的 React authoring props */
@@ -21,4 +22,4 @@ export const FlexLayoutItem: FC<FlexLayoutItemProps> = () => {
   });
 };
 
-FlexLayoutItem.displayName = 'FlexLayoutItem';
+FlexLayoutItem.displayName = LayoutDisplayName.FlexLayoutItem;

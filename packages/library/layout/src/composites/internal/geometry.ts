@@ -235,3 +235,7 @@ export const layoutClipOf = (size: Readonly<{ width: number; height: number }>):
   finiteNonNegative(size.height, 'clip height');
   return { kind: 'rect', params: { x: 0, y: 0, width: size.width, height: size.height } };
 };
+
+/** 读取 allocation rect 的物理轴起点和尺寸 */
+export const rectAxis = (rect: LayoutRect, axis: 'x' | 'y'): Readonly<{ start: number; size: number }> =>
+  axis === 'x' ? { start: rect.x, size: rect.width } : { start: rect.y, size: rect.height };

@@ -1,6 +1,4 @@
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../../errors';
-import type { GridTrackConstraint } from '../grid-layout/tracks';
-import { solveGridTracks } from '../grid-layout/tracks';
 import type { IRGridTrack } from '../grid-layout/types';
 import { LayoutAlignment, LayoutDistribution } from '../shared';
 import { compensatedLayoutSum } from './distribution';
@@ -14,6 +12,8 @@ import {
   resolveFlexLinesMainProfile,
 } from './flex-engine';
 import type { LayoutRect } from './geometry';
+import type { GridTrackConstraint } from './grid-tracks';
+import { solveGridTracks } from './grid-tracks';
 
 /** 一个已取得 minimum/natural 结构尺寸的布局 child */
 export type PairedFlowMeasuredChild = Readonly<{

@@ -1,3 +1,4 @@
+import { CompositeBaseSchema } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeNumberSchema, NormalizedFractionSchema } from '@retikz/foundation';
 import type { infer as ZodInfer, RefinementCtx } from 'zod';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject } from 'zod';
@@ -63,7 +64,8 @@ export const OverlayLayoutItemSchema = LayoutItemBaseSchema.extend({
   zIndex: number().int().default(0).describe('Integer paint-order layer for the item scope.'),
 }).describe('Sparse JSON-safe item owned by OverlayLayout.');
 
-const OverlayLayoutBaseSchema = LayoutContainerBoxSchema.extend({
+const OverlayLayoutBaseSchema = CompositeBaseSchema.extend({
+  ...LayoutContainerBoxSchema.shape,
   namespace: literal(LAYOUT_NAMESPACE).describe('Composite namespace for Layout capabilities.'),
   type: literal('overlayLayout').describe('Composite type for deterministic overlay layout.'),
   justifyItems: LayoutEdgeAlignmentSchema.default(LayoutAlignment.Center).describe(
