@@ -1,6 +1,8 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 
+import { CirclePathStepSchema, EllipsePathStepSchema } from '@retikz/core';
+
 import { pathLabelSchemaDescriptions, pathSchemaDescriptions, resolveStepLocalization } from '../schema-reference/path';
 import { translateDrawApiReference } from './draw.en';
 import { writeReferenceFile } from './merged-reference';
@@ -56,6 +58,10 @@ export const drawApiReferenceConfigs: ReadonlyArray<ApiReferencePackageConfig> =
     ],
     translate: translateDrawApiReference,
     resolveSchemaLocalization: resolveStepLocalization,
+    reachableSchemas: {
+      CirclePathStepSchema: CirclePathStepSchema.in,
+      EllipsePathStepSchema: EllipsePathStepSchema.in,
+    },
     schemaLocalizations: {
       PathLabelSchema: { descriptions: pathLabelSchemaDescriptions },
       PathSchema: { descriptions: pathSchemaDescriptions },

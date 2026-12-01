@@ -226,70 +226,11 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
     return false;
   }
 
-  if (step.kind === 'circlePath') {
+  if (step.kind === 'circlePath' || step.kind === 'ellipsePath') {
     const center = previous.anchor;
-    const radius = step.radius;
-    if (step.startAngle !== undefined && step.endAngle !== undefined) {
-      const startAngle = step.startAngle;
-      const endAngle = step.endAngle;
-      commandEmitter.startSegment(
-        pointAtEllipseArcAngle({ center, radiusX: radius, radiusY: radius, angleDeg: startAngle }),
-      );
-      commandEmitter.emitEllipseArc({ center, radiusX: radius, radiusY: radius, startAngle, endAngle });
-
-      boundsPoints.push(
-        ...collectEllipseArcBoundingCandidates({
-          center,
-          radiusX: radius,
-          radiusY: radius,
-          startAngleDeg: startAngle,
-          endAngleDeg: endAngle,
-        }),
-      );
-
-      const closing = lowerPartialArcClosure(step.closed, index, warn);
-      if (closing === 'chord') {
-        commandEmitter.emitClose();
-        cursor.setPenOverride(
-          pointAtEllipseArcAngle({ center, radiusX: radius, radiusY: radius, angleDeg: startAngle }),
-        );
-      } else if (closing === 'sector') {
-        commandEmitter.emitLine(center);
-        commandEmitter.emitClose();
-        cursor.setPenOverride(center);
-      } else {
-        cursor.setPenOverride(pointAtEllipseArcAngle({ center, radiusX: radius, radiusY: radius, angleDeg: endAngle }));
-      }
-
-      return true;
-    }
-
-    if (step.startAngle !== undefined || step.endAngle !== undefined) {
-      warn(
-        BuiltinCompileWarningCode.PartialArcNeedsBothAngles,
-        'circlePath needs both startAngle and endAngle for a partial circle; treated as a full circle',
-        ['children', index],
-      );
-    }
-
-    commandEmitter.startSegment([center[0] + radius, center[1]]);
-    commandEmitter.emitEllipseArc({ center, radiusX: radius, radiusY: radius, startAngle: 0, endAngle: 360 });
-    boundsPoints.push(
-      [center[0] + radius, center[1]],
-      [center[0] - radius, center[1]],
-      [center[0], center[1] + radius],
-      [center[0], center[1] - radius],
-    );
-    cursor.setPenOverride(center);
-
-    return true;
-  }
-
-  if (step.kind === 'ellipsePath') {
-    const center = previous.anchor;
-    const radiusX = step.radius.x;
-    const radiusY = step.radius.y;
-    if (step.startAngle !== undefined && step.endAngle !== undefined) {
+    const radiusX = typeof step.radius === 'number' ? step.radius : step.radius.x;
+    const radiusY = typeof step.radius === 'number' ? step.radius : step.radius.y;
+    if (step.startAngle !== undefined) {
       const startAngle = step.startAngle;
       const endAngle = step.endAngle;
       commandEmitter.startSegment(pointAtEllipseArcAngle({ center, radiusX, radiusY, angleDeg: startAngle }));
@@ -316,14 +257,6 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
       }
 
       return true;
-    }
-
-    if (step.startAngle !== undefined || step.endAngle !== undefined) {
-      warn(
-        BuiltinCompileWarningCode.PartialArcNeedsBothAngles,
-        'ellipsePath needs both startAngle and endAngle for a partial ellipse; treated as a full ellipse',
-        ['children', index],
-      );
     }
 
     commandEmitter.startSegment([center[0] + radiusX, center[1]]);

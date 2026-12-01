@@ -4,6 +4,12 @@ const nodeContentBranches = [
   { value: 'children', field: 'text', type: 'never', label: { zh: 'JSX 子元素', en: 'JSX children' } },
 ] as const;
 
+/** 圆与椭圆共用成对角度分支 */
+const arcShapeBranches = [
+  { value: 'full', field: 'startAngle', required: false, label: { zh: '整圈', en: 'Full outline' } },
+  { value: 'partial', field: 'startAngle', required: true, label: { zh: '局部圆弧', en: 'Partial arc' } },
+] as const;
+
 /** LLM 审阅的分支名称，以判别字段类型或入口必填性匹配，避免依赖 TypeScript 分支顺序 */
 export const apiReferenceBranchLabels: Readonly<
   Partial<
@@ -809,6 +815,8 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'line', field: 'kind', type: "'line'", label: { zh: '直线段', en: 'Line segment' } },
     { value: 'arc', field: 'kind', type: "'arc'", label: { zh: '圆弧段', en: 'Arc segment' } },
   ],
+  '@retikz/react#CirclePathStepProps': arcShapeBranches,
+  '@retikz/react#EllipsePathStepProps': arcShapeBranches,
   '@retikz/react#FoldStepProps': [
     { value: 'two-segments', field: 'via', type: "'-|' | '|-'", label: { zh: '两段折线', en: 'Two segments' } },
     { value: 'three-segments', field: 'via', type: "'-|-' | '|-|'", label: { zh: '三段折线', en: 'Three segments' } },

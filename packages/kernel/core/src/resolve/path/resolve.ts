@@ -201,6 +201,7 @@ const canonicalizeStep = (
   }
 
   if (step.kind === 'circlePath' || step.kind === 'ellipsePath') {
+    if (step.startAngle === undefined) return { ...step, label, closed: step.closed ?? 'chord' };
     return { ...step, label, closed: step.closed ?? 'chord' };
   }
 

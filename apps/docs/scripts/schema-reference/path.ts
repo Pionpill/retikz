@@ -13,7 +13,8 @@ const stepReference = path.resolve(
 /** 按实际步骤分支复用 Schema 页字段说明；折线的两个 via 分支共享同一参考节 */
 const stepDescriptions = new Map<string, Readonly<Record<string, string>>>();
 for (const option of StepSchema.options) {
-  const branch = option instanceof z.ZodDiscriminatedUnion ? option.options[0] : option;
+  const branch =
+    option instanceof z.ZodDiscriminatedUnion ? option.options[0] : option instanceof z.ZodPipe ? option.in : option;
   const kind = branch.shape.kind.value;
   const name = kind === 'axis-line' ? 'AxisLine' : kind[0].toUpperCase() + kind.slice(1);
   stepDescriptions.set(kind, readSchemaDescriptions(stepReference, name + 'StepSchema'));

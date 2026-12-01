@@ -32,12 +32,15 @@ export const lowerCircle = (source: IRCircle): IRPath => {
     type: 'path',
     children: [
       { type: 'step', kind: 'move', to: center },
-      {
-        type: 'step',
-        kind: 'circlePath',
-        radius,
-        ...(angles ? { ...angles, closed: source.closed ?? ShapeClosedSchema.parse(undefined) } : {}),
-      },
+      angles
+        ? {
+            type: 'step',
+            kind: 'circlePath',
+            radius,
+            ...angles,
+            closed: source.closed ?? ShapeClosedSchema.parse(undefined),
+          }
+        : { type: 'step', kind: 'circlePath', radius },
     ],
   };
 };

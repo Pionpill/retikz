@@ -168,8 +168,12 @@ export const CenterlineRibbonPathOptionsSchema = strictObject({
   align: zodEnum(RibbonAlignment).default('center').describe('Width distribution relative to the centerline.'),
 });
 
-/** 复用 Core Step 校验，将坐标预处理的 unknown 输入收窄到公开 JSON Step 类型 */
-const ribbonBoundaryStepSchema = StepSchema as ZodType<IRStep, IRStep>;
+/** JSON 对象不保存作者类型中仅用来互斥的可选 never 字段 */
+type PersistedStep<TStep extends IRStep> = TStep extends IRStep
+  ? { [TKey in keyof TStep as [Exclude<TStep[TKey], undefined>] extends [never] ? never : TKey]: TStep[TKey] }
+  : never;
+
+const ribbonBoundaryStepSchema = StepSchema as ZodType<PersistedStep<IRStep>, PersistedStep<IRStep>>;
 
 /** 作者直接提供上下边界的独立输入契约 */
 export const BoundaryRibbonPathOptionsSchema = strictObject({

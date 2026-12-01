@@ -9,10 +9,11 @@ import type {
 } from '@retikz/core';
 import type { CurveSegmentSample, Vector2 } from '@retikz/math';
 
-import type { CanonicalRibbonOptions, IRRibbonPath } from '../types';
+import type { CanonicalRibbonOptions, CanonicalRibbonPath } from '../types';
 
 /** ribbon 编译期归一化后的输入 */
-export type RibbonLike = Omit<PathDefinitionConfig<IRRibbonPath>, 'kindOptions' | 'label'> & CanonicalRibbonOptions;
+export type RibbonLike = Omit<PathDefinitionConfig<CanonicalRibbonPath>, 'kindOptions' | 'label'> &
+  CanonicalRibbonOptions;
 
 /** 可按 t∈[0,1] 采样的中心线段 */
 export type RibbonSegment = {

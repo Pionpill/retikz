@@ -187,6 +187,24 @@ const StepAnisotropicRadiusSchema = strictObject({
 });
 const StepRadiusSchema = union([PositiveNumberSchema, StepAnisotropicRadiusSchema]);
 
+type ArcAngleFields = {
+  startAngle?: number;
+  endAngle?: number;
+  closed?: CirclePathCloseMode;
+};
+
+/** 原样保留通过联合约束的步骤，向作者类型传递角度配对关系 */
+type ValidatedArcStep<TStep extends ArcAngleFields> =
+  | (Omit<TStep, 'startAngle' | 'endAngle'> & { startAngle?: never; endAngle?: never })
+  | (Omit<TStep, keyof ArcAngleFields> & {
+      startAngle: number;
+      endAngle: number;
+      closed?: Exclude<CirclePathCloseMode, 'closed'>;
+    });
+
+const withValidatedAngles = <TStep extends ArcAngleFields>(step: TStep): ValidatedArcStep<TStep> =>
+  step as ValidatedArcStep<TStep>;
+
 /** 检查局部圆弧的起止角是否成对，以及是否与整圈闭合冲突 */
 const refinePartialAngles = (
   step: { startAngle?: number; endAngle?: number; closed?: string },
@@ -251,7 +269,7 @@ const CirclePathStepBaseSchema = strictObject({
 /** 校验以游标为圆心的圆路径；局部圆弧必须同时给出起止角 */
 export const CirclePathStepSchema = CirclePathStepBaseSchema.superRefine((step, ctx) =>
   refinePartialAngles(step, ctx, 'circlePath'),
-);
+).transform(withValidatedAngles);
 
 /** 校验椭圆路径步骤的基本字段 */
 const EllipsePathStepBaseSchema = strictObject({
@@ -279,7 +297,7 @@ const EllipsePathStepBaseSchema = strictObject({
 /** 校验以游标为中心的椭圆路径；局部椭圆弧必须同时给出起止角 */
 export const EllipsePathStepSchema = EllipsePathStepBaseSchema.superRefine((step, ctx) =>
   refinePartialAngles(step, ctx, 'ellipsePath'),
-);
+).transform(withValidatedAngles);
 
 /** 校验由相对两角确定的闭合轴对齐矩形与可选圆角 */
 export const RectangleStepSchema = strictObject({
@@ -323,20 +341,11 @@ export const StepSchema = discriminatedUnion('kind', [
   CubicStepSchema,
   BendStepSchema,
   ArcStepSchema,
-  CirclePathStepBaseSchema,
-  EllipsePathStepBaseSchema,
+  CirclePathStepSchema,
+  EllipsePathStepSchema,
   RectangleStepSchema,
   SmoothStepSchema,
-]).superRefine((step, ctx) => {
-  if (step.kind === 'circlePath') {
-    refinePartialAngles(step, ctx, 'circlePath');
-    return;
-  }
-
-  if (step.kind === 'ellipsePath') {
-    refinePartialAngles(step, ctx, 'ellipsePath');
-  }
-});
+]);
 
 /**
  * 为数据绑定等上层路径模板复用步骤结构与约束，仅替换位置槽
@@ -360,12 +369,12 @@ export const createPathStepSchema = <TTarget extends ZodType, TControl extends Z
     CubicStepSchema.omit({ type: true }).extend({ to: target, control1: control, control2: control }),
     BendStepSchema.omit({ type: true }).extend({ to: target }),
     ArcStepSchema.omit({ type: true }).extend({ center: target.optional() }),
-    CirclePathStepBaseSchema.omit({ type: true }).superRefine((step, context) =>
-      refinePartialAngles(step, context, 'circlePath'),
-    ),
-    EllipsePathStepBaseSchema.omit({ type: true }).superRefine((step, context) =>
-      refinePartialAngles(step, context, 'ellipsePath'),
-    ),
+    CirclePathStepBaseSchema.omit({ type: true })
+      .superRefine((step, context) => refinePartialAngles(step, context, 'circlePath'))
+      .transform(withValidatedAngles),
+    EllipsePathStepBaseSchema.omit({ type: true })
+      .superRefine((step, context) => refinePartialAngles(step, context, 'ellipsePath'))
+      .transform(withValidatedAngles),
     RectangleStepSchema.omit({ type: true }).extend({ from: target, to: target }),
     SmoothStepSchema.omit({ type: true }).extend({ points: array(target).min(1) }),
   ]);

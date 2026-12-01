@@ -20,6 +20,7 @@ import {
 import { PathArrowSchema } from './arrow';
 import { PathLabelSchema } from './label';
 import { PathMarkPlacementSchema } from './mark';
+import type { IRStep } from './step';
 import { StepSchema } from './step';
 
 export { PathFillRule, PathFillRuleSchema } from '../style/fill-rule';
@@ -146,7 +147,7 @@ export type IRPathBase = ZodInfer<typeof PathSchema>;
 /** 路径：由若干 step 动作（move/line/...）组成并携带 children */
 export type IRPath = Omit<IRPathBase, 'children'> & {
   /** 按执行顺序排列的路径步骤 */
-  children: Array<ZodInfer<typeof StepSchema>>;
+  children: Array<IRStep>;
 };
 
 export type IRPathStyle = ZodInfer<typeof PathStyleSchema>;

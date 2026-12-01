@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { BuiltinCompileWarningCode } from '../../../../core/src';
 import type { PathPrimitive, ScenePrimitive } from '../../../../core/src/contract';
 import type { IRScene } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
@@ -185,31 +184,5 @@ describe('pen 语义（逐模式，后接 line 验起点）', () => {
       move([0, 0]),
       line([50, 50]),
     ]);
-  });
-});
-
-describe('错误 / 回退（sugar+compile 而非 safeParse）', () => {
-  it('单给 startAngle → 视整圆 + warn', () => {
-    const warnings: Array<string> = [];
-    const ir = path(
-      { type: 'step', kind: 'move', to: [0, 0] },
-      { type: 'step', kind: 'circlePath', radius: 10, startAngle: 0 },
-    );
-    const cmds = findPathPrim(compileTestResult(ir, { onWarn: w => warnings.push(w.code) }).scene.primitives).commands;
-
-    expect(cmds).toEqual([move([10, 0]), ellipseArc([0, 0], 10, 10, 0, 360)]);
-    expect(warnings).toContain(BuiltinCompileWarningCode.PartialArcNeedsBothAngles);
-  });
-
-  it("有角度 + closed:'closed' → warn 回退 chord", () => {
-    const warnings: Array<string> = [];
-    const ir = path(
-      { type: 'step', kind: 'move', to: [0, 0] },
-      { type: 'step', kind: 'circlePath', radius: 10, startAngle: 0, endAngle: 180, closed: 'closed' },
-    );
-    const cmds = findPathPrim(compileTestResult(ir, { onWarn: w => warnings.push(w.code) }).scene.primitives).commands;
-
-    expect(cmds).toEqual([move([10, 0]), ellipseArc([0, 0], 10, 10, 0, 180), close()]);
-    expect(warnings).toContain(BuiltinCompileWarningCode.PartialArcClosedInvalid);
   });
 });
