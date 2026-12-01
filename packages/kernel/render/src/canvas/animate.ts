@@ -5,11 +5,10 @@
  *   viewBox 是 scene 根镜头，不在元素级处理
  */
 import type { ScenePrimitive } from '@retikz/core';
-import { AnimationProperty } from '@retikz/core';
-import { commandEndpoint } from '@retikz/core';
+import { AnimationProperty, commandEndpoint } from '@retikz/core';
+import { DEG_TO_RAD } from '@retikz/math';
 
 import { animationSkipReason, evaluateTrack, isAutoplayTrigger, resolveTransformOrigin } from '../animation';
-import { DEG_TO_RAD } from './path-geometry';
 
 /** 应用动画所需的子集选项 */
 type AnimateContext = {

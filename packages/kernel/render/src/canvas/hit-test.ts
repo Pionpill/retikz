@@ -1,9 +1,9 @@
-import { getPathArrowPlacement } from '@retikz/core';
-import { computeSceneTextBounds } from '@retikz/core';
+import { computeSceneTextBounds, getPathArrowPlacement } from '@retikz/core';
 import type { Scene, SceneClipPath, ScenePrimitive } from '@retikz/core';
+import { DEG_TO_RAD } from '@retikz/math';
 
 import { resolveSceneResourceMap } from '../shared';
-import { applyTransform, buildClipPath, buildPath, DEG_TO_RAD, roundedRectPath } from './path-geometry';
+import { applyTransform, buildClipPath, buildPath, roundedRectPath } from './path-geometry';
 
 /** hitTest 命中点（Scene user units 坐标系） */
 export type HitPoint = {
