@@ -17,7 +17,7 @@ export const registerRecursiveChildSchema = (schema: ZodType<IRChild>): void => 
  * 读取已注册的递归 child schema
  * @description 由 ScopeSchema 的 lazy 分支在实际解析 children 时调用
  */
-export const getRecursiveChildSchema = (): ZodType<IRChild> => {
+export const requireRecursiveChildSchema = (): ZodType<IRChild> => {
   if (!recursiveChildSchema) {
     throw new RetikzCoreError(
       RetikzCoreErrorCode.Schema,

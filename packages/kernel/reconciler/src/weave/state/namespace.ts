@@ -43,9 +43,9 @@ export class WeaveNameIndex {
       const before = entry.current?.origin.own;
       const after = removed.has(entry) ? undefined : readWeaveCandidate(entry).origin.own;
       const names = (own: typeof before): Array<string> =>
-        own === undefined || 'namespace' in own
+        own === undefined || 'namespace' in own || own.id === undefined
           ? []
-          : [...(own.id === undefined ? [] : [own.id]), ...('aliasIds' in own ? (own.aliasIds ?? []) : [])];
+          : [own.id, ...('aliasIds' in own ? (own.aliasIds ?? []) : [])];
       const declarations = names(after);
       const previousNames = this.memberships.get(entry);
       // ⚡无名称时不建立空索引；成员关系未变时复用原声明集合

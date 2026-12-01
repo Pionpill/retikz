@@ -11,7 +11,7 @@ import { NodeTargetSchema } from '../position/target';
 import { TransformSchema } from '../position/transform';
 import { AnimationTrackSchema } from '../scene/animation';
 import type { IRComposite } from '../scene/composite';
-import { getRecursiveChildSchema } from '../scene/recursive';
+import { requireRecursiveChildSchema } from '../scene/recursive';
 import { ClipSchema } from './clip';
 import { ScopeDefaultsSchema } from './defaults';
 import { ScopeSelfPointSchema } from './self-point';
@@ -91,7 +91,7 @@ export const ScopePropsSchema = strictObject({
 export const ScopeSchema = strictObject({
   type: literal('scope').describe('Discriminator marking this child as a scope container.'),
   ...ScopePropsSchema.shape,
-  children: array(lazy(() => getRecursiveChildSchema())).describe(
+  children: array(lazy(() => requireRecursiveChildSchema())).describe(
     'Scope children: nested nodes, paths, coordinates, scopes, or composites.',
   ),
 }).describe(

@@ -1,11 +1,11 @@
 import { NonBlankStringSchema, PositiveNumberSchema } from '@retikz/foundation';
-import { object, enum as zodEnum } from 'zod';
+import { strictObject, enum as zodEnum } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { Anchor } from '../../shared';
 
 /** 校验从引用对象沿指定方向与间距放置的位置 */
-export const AtPositionSchema = object({
+export const AtPositionSchema = strictObject({
   direction: zodEnum(Anchor).describe('Direction from the reference toward the new position.'),
   of: NonBlankStringSchema.describe('Referenced node or coordinate id; must already be defined.'),
   distance: PositiveNumberSchema.optional().describe(

@@ -335,7 +335,8 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
             createCompileChildPath(prefix, index),
           ).bindings;
         if (!('namespace' in child) && child.id !== undefined) ids.set(child.id, entry);
-        if (!('namespace' in child) && child.type === 'node') for (const id of child.aliasIds ?? []) ids.set(id, entry);
+        if (!('namespace' in child) && child.type === 'node' && child.id !== undefined)
+          for (const id of child.aliasIds ?? []) ids.set(id, entry);
         if (entry.type === 'scope' && !('namespace' in child) && child.type === 'scope') {
           const path = createCompileChildPath(prefix, index);
           visit(

@@ -1,4 +1,4 @@
-import { object, tuple, number, union, lazy } from 'zod';
+import { strictObject, tuple, number, union, lazy } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { BetweenPositionSchema } from '../position/between';
@@ -8,12 +8,12 @@ import { PositionSchema } from '../position/position';
 import { NodeTargetSchema } from '../position/target';
 
 /** 校验不更新累积参考游标的相对偏移目标 */
-export const RelativeTargetSchema = object({
+export const RelativeTargetSchema = strictObject({
   relative: tuple([number(), number()]).describe('Cartesian [dx, dy].'),
 }).describe('Offset from the relative baseline; later offsets keep using that baseline.');
 
 /** 校验更新累积参考游标的相对偏移目标 */
-export const RelativeAccumulateTargetSchema = object({
+export const RelativeAccumulateTargetSchema = strictObject({
   relativeAccumulate: tuple([number(), number()]).describe('Cartesian [dx, dy].'),
 }).describe('Offset from the relative baseline; the result becomes the baseline for later offsets.');
 

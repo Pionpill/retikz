@@ -130,6 +130,8 @@ const resolveNodePrimaryColors = (node: NodeLabelSource, context: NodeColorConte
  * @description 补齐静态默认值、展开简写并完成输入尺寸缩放；位置引用、文本测量与最终尺寸由布局阶段处理
  */
 export const resolveNode = (source: IRNode, context: NodeResolveContext): CanonicalNode => {
+  if (source.aliasIds !== undefined && source.id === undefined)
+    throw new RetikzCoreError(RetikzCoreErrorCode.Resolve, 'Node aliases require a primary id');
   const mergedNode = mergeNodeStyle(source, context.scopeDefaults);
   const mergedLabelDefault = context.scopeDefaults.node?.label ?? {};
   const labelWasArray = Array.isArray(mergedNode.label);

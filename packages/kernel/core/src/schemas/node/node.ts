@@ -5,7 +5,7 @@ import {
   NonBlankStringSchema,
   JsonObjectSchema,
 } from '@retikz/foundation';
-import { strictObject, union, preprocess, NEVER, boolean, literal, array, number, string } from 'zod';
+import { strictObject, union, boolean, literal, array, number, string } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { AnchorPositionSchema } from '../position/anchor';
@@ -76,26 +76,7 @@ const SharedNodePositionSchema = union([
   BetweenPositionSchema,
 ]);
 
-/**
- * Node position 分支选择
- * @description 原始对象一旦带 `kind` 就只按 AnchorPosition 解析，避免宽松旧分支剥离 discriminator 后静默改写语义
- */
-const NodePositionSchema = preprocess(
-  (value, ctx) => {
-    if (typeof value !== 'object' || value === null || Array.isArray(value) || !('kind' in value)) return value;
-
-    const result = AnchorPositionSchema.safeParse(value);
-    if (result.success) return result.data;
-
-    ctx.addIssue({
-      code: 'custom',
-      message: `Node position objects with 'kind' must match AnchorPositionSchema: ${result.error.issues[0]?.message ?? 'invalid anchor position'}`,
-    });
-
-    return NEVER;
-  },
-  union([SharedNodePositionSchema, AnchorPositionSchema]),
-);
+const NodePositionSchema = union([SharedNodePositionSchema, AnchorPositionSchema]);
 
 /** 校验节点描边及虚线快捷设置 */
 export const NodeStrokeSchema = strictObject({
