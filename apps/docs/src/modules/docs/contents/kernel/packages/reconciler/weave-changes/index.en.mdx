@@ -12,7 +12,7 @@ Start with the incremental session mounted in the [package overview](/kernel/pac
 ```ts
 const scopeId = session.getScopeId();
 const next = session.update({
-  patches: [
+  patched: [
     {
       kind: 'insert',
       parentId: scopeId,

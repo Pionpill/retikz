@@ -82,8 +82,8 @@ for (const { count, sampleLimit } of sceneScales)
         const originalPicture = picture(host.root);
         expect(samePicture(originalPicture, expected)).toBe(false);
         const target = { kind: 'id' as const, id: original.id!, scopeId: runtime.getScopeId([], runtime.current) };
-        const forward: WeaveBatch = { patches: [{ kind: 'update', target, input: moved }] };
-        const reverse: WeaveBatch = { patches: [{ kind: 'update', target, input: original }] };
+        const forward: WeaveBatch = { patched: [{ kind: 'update', target, input: moved }] };
+        const reverse: WeaveBatch = { patched: [{ kind: 'update', target, input: original }] };
         let changed = false;
         let checkedForward = false;
         return {

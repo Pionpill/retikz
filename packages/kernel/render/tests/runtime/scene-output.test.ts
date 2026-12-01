@@ -54,7 +54,7 @@ it('分页组件局部替换、重排和失败后的重试保持完整编译画�
   const oldFrame = frame.snapshot!;
   const update = () =>
     session.update({
-      patches: [
+      patched: [
         { kind: 'update', target: { kind: 'child', scopeId: session.getScopeId(), index: 0 }, input: input('blue') },
       ],
     });
@@ -152,7 +152,7 @@ it('根镜头下前插图元并仅更改采样时刻时，图元仍在当前镜�
     children: [{ type: 'node', id: 'a', style: { fill: 'red' } }],
   });
   session.update({
-    patches: [
+    patched: [
       {
         kind: 'insert',
         parentId: session.getScopeId(),
@@ -205,7 +205,7 @@ it('移动节点会同步更新依赖连线，保留无关 SVG 宿主', () => {
   expect(path).not.toBeNull();
   const d = path?.getAttribute('d');
   const result = session.update({
-    patches: [
+    patched: [
       {
         kind: 'update',
         target: { kind: 'id', scopeId: session.getScopeId(), id: 'a' },

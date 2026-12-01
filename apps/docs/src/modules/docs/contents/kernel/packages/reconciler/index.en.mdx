@@ -79,7 +79,7 @@ const session = new SceneReconciler({}, { mode: ReconcilerMode.Incremental });
 try {
   const first = session.mount(ir);
   const next = session.update({
-    patches: [
+    patched: [
       {
         kind: WeaveElementPatchKind.Update,
         target: { kind: 'id', scopeId: session.getScopeId(), id: 'B' },

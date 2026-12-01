@@ -107,7 +107,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
     this.assertIdle();
     if (expected !== this.current) throw this.contractError('The update belongs to a stale session result');
     if (this.weave === undefined) throw this.contractError('Non-incremental sessions do not support Weave batches');
-    if (batch.patches.length === 0 && this.execution.updateStrategy !== ReconcilerUpdateStrategy.Full) return expected;
+    if (batch.patched.length === 0 && this.execution.updateStrategy !== ReconcilerUpdateStrategy.Full) return expected;
     this.status = ReconcilerStatus.Preparing;
     try {
       const prepared = this.weave.prepareUpdate(
