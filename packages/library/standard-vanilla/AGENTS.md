@@ -15,6 +15,4 @@
 - builder 不保存 DOM、生命周期或 renderer 私有状态；SSR 路径不读取浏览器全局
 - Vanilla 入口必须与 React 对同一 Standard 输入得到等价的 Core contribution；不得复制 schema、registry、layout 或 lowering
 
-## 当前状态
-
-当前提供 Grid、Axes、Frame、Legend、Surface 的 Input helper / InputEmbed adapter 与 `StandardInputEmbedAdapters`。Layout helper 与 inspection 已迁入 `@retikz/layout-vanilla`，本包只保留根入口
+- 公开家族入口为 `/shape`、`/presentation`、`/collection`；根入口不转导出这些家族

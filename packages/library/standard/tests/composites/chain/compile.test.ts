@@ -5,6 +5,7 @@ import { expect, it } from 'vitest';
 import { literal } from 'zod';
 
 import { chainDefinition, createChain } from '../../../src/collection/chain';
+import { resolveChain } from '../../../src/collection/chain/resolve';
 import { compileTestResult } from '../../helpers/compilation';
 import { compileMeasured } from '../../helpers/compile-measured';
 import { sceneCellBounds, sceneNodeBounds, sceneNodes } from '../../helpers/scene-geometry';
@@ -13,6 +14,19 @@ const compile = (input: Parameters<typeof createChain>[0]) =>
   compileMeasured(createChain(input), { composites: [chainDefinition], clips: [pathClipDefinition], padding: 0 });
 
 const base = { namespace: 'standard', type: 'chain' } as const;
+it('分支中 undefined 间距继承父级，零间距则为显式覆盖', () => {
+  const gapOf = (gap?: number) => {
+    const block = resolveChain({
+      ...base,
+      layout: { gap: 60 },
+      items: [{ kind: 'parallel', layout: { gap }, branches: [{ items: ['A'] }, { items: ['B'] }] }],
+    }).items[0];
+    return block.kind === 'parallel' ? block.layout.gap : undefined;
+  };
+  expect(gapOf()).toBe(60);
+  expect(gapOf(0)).toBe(0);
+});
+
 it('奇数空轨道留在末端，JSON 数据不猜测分支结构', () => {
   const result = compile({
     ...base,

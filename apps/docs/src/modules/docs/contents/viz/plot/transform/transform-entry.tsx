@@ -14,7 +14,7 @@ const TransformEntry: FC = () => {
   const dimensions = usePreviewDimensions();
   return (
     <Plot
-      data={entryRows}
+      rows={entryRows}
       width={360}
       height={220}
       style={

@@ -91,7 +91,7 @@ import { stripChart } from '@retikz/chart-vanilla/point';
 import { stripPalmerPenguinsData } from './strip-palmer-penguins.data';
 
 const chart = stripChart({
-  data: stripPalmerPenguinsData,
+  rows: stripPalmerPenguinsData,
   encodings: {
     x: { field: 'species', scale: { operation: { type: 'point', name: 'species' } } },
     y: { field: 'flipperLengthMm', scale: { operation: { type: 'linear', name: 'flipperLength' } } },

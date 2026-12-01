@@ -10,11 +10,10 @@ import {
   defineTableTheme,
   TableSchema,
 } from '@retikz/table';
-import type { InputTable } from '@retikz/table-vanilla';
+import type { InputTableEmbed } from '@retikz/table-vanilla';
 import { manualTable, tableInputEmbedAdapter } from '@retikz/table-vanilla';
 import type { InputEmbedContext } from '@retikz/vanilla';
 import { Fragment } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { literal, strictObject } from 'zod';
 
@@ -23,10 +22,12 @@ import * as TableReact from '../../src';
 import { DetailTable, ManualTable } from '../../src';
 import { buildDetailColumns } from '../../src/components/build-detail-columns';
 import { buildManualStructure } from '../../src/components/build-manual-structure';
-import { Cell } from '../../src/components/cell';
-import { DetailColumn } from '../../src/components/detail-column';
-import { Row } from '../../src/components/row';
+import { DetailColumn } from '../../src/components/DetailColumn';
+import { Cell } from '../../src/components/manual-markers';
+import { Row } from '../../src/components/manual-markers';
 import { ReactTableRuntimeKind, resolveReactTableRuntime } from '../../src/table-runtime';
+// @vitest-environment jsdom
+import { renderMountedSvg } from '../helpers/mounted-svg';
 
 const content: IRChild = { type: 'node', position: [0, 0], text: 'Badge' };
 
@@ -39,11 +40,11 @@ const contextOf = (id: string): InputEmbedContext => ({
 
 type InputTableComponent = {
   inputEmbedAdapter?: unknown;
-  createInputEmbedProps?: (props: Readonly<Record<string, unknown>>) => InputTable;
+  createInputEmbedProps?: (props: Readonly<Record<string, unknown>>) => InputTableEmbed;
 };
 
 /** 读取 React 根组件构造的唯一 Table Vanilla 输入 */
-const inputOf = <TProps,>(component: InputTableComponent, props: TProps): InputTable => {
+const inputOf = <TProps,>(component: InputTableComponent, props: TProps): InputTableEmbed => {
   if (component.inputEmbedAdapter !== tableInputEmbedAdapter) throw new Error('expected Table Vanilla adapter');
   if (component.createInputEmbedProps === undefined) throw new Error('expected Table Vanilla input factory');
   return component.createInputEmbedProps(props as Readonly<Record<string, unknown>>);
@@ -274,7 +275,7 @@ describe('Table React 组成根集成', () => {
     const propsMode = {
       id: 'detail-composition',
       dataRef: 'people',
-      data: [{ name: 'Ada' }],
+      rows: [{ name: 'Ada' }],
       header: false,
       model: [{ name: 'name' }],
       layout: { columnSize: { kind: 'fixed' as const, value: 96 } },
@@ -284,7 +285,7 @@ describe('Table React 组成根集成', () => {
     const childrenMode = {
       id: 'detail-composition',
       dataRef: 'people',
-      data: [{ name: 'Ada' }],
+      rows: [{ name: 'Ada' }],
       header: false,
       model: [{ name: 'name' }],
       layout: { columnSize: { kind: 'fixed' as const, value: 96 } },
@@ -293,9 +294,7 @@ describe('Table React 组成根集成', () => {
     };
 
     expect(inputOf(DetailTable, childrenMode).table).toEqual(inputOf(DetailTable, propsMode).table);
-    expect(renderToStaticMarkup(<DetailTable {...childrenMode} />)).toBe(
-      renderToStaticMarkup(<DetailTable {...propsMode} />),
-    );
+    expect(renderMountedSvg(<DetailTable {...childrenMode} />)).toBe(renderMountedSvg(<DetailTable {...propsMode} />));
   });
 
   it('在 DetailColumn 儿童模式下保留每个 DetailTable 根 props', () => {
@@ -364,7 +363,7 @@ describe('Table React 组成根集成', () => {
     const runtime = resolveReactTableRuntime(ReactTableRuntimeKind.Detail, {
       id: 'detail-root-props',
       dataRef: 'people',
-      data: [{ name: 'Ada' }],
+      rows: [{ name: 'Ada' }],
       model: [{ name: 'name' }],
       header: false,
       layout: { columnSize: { kind: 'fixed', value: 96 } },
@@ -467,9 +466,9 @@ describe('Table React 组成根集成', () => {
 
     expect(inputOf(ManualTable, childrenMode).table).toEqual(inputOf(ManualTable, propsMode).table);
 
-    const output = renderToStaticMarkup(<ManualTable {...childrenMode} />);
+    const output = renderMountedSvg(<ManualTable {...childrenMode} />);
 
-    expect(output).toBe(renderToStaticMarkup(<ManualTable {...propsMode} />));
+    expect(output).toBe(renderMountedSvg(<ManualTable {...propsMode} />));
     expect(output).toContain('Ada');
     expect(output).toContain('98');
   });
@@ -524,7 +523,7 @@ describe('Table React 组成根集成', () => {
       optionsSchema: strictObject({}),
       format: input => `#${String(input.value)}`,
     });
-    const output = renderToStaticMarkup(
+    const output = renderMountedSvg(
       <ManualTable
         rows={[[7]]}
         rules={[{ selector: { rowIndices: [0], columnIndices: [0] }, formatter: { name: 'rule-prefix' } }]}
@@ -539,7 +538,7 @@ describe('Table React 组成根集成', () => {
     const props = {
       id: 'detail-runtime-reference',
       dataRef: 'people',
-      data: [{ name: 'Grace' }],
+      rows: [{ name: 'Grace' }],
       header: false,
       children: <DetailColumn id="name" field="name" />,
     };
@@ -557,6 +556,6 @@ describe('Table React 组成根集成', () => {
     const tableProvider = contribution.providerDependencies.providers[0];
 
     expect(tableProvider.params).toMatchObject({ datasets: { people: [{ name: 'Grace' }] } });
-    expect(renderToStaticMarkup(<DetailTable {...props} />)).toContain('Grace');
+    expect(renderMountedSvg(<DetailTable {...props} />)).toContain('Grace');
   });
 });

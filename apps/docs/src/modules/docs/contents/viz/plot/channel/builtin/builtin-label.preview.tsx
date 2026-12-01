@@ -31,7 +31,7 @@ export const BuiltinLabelPreview = (
         : undefined
     }
   >
-    <Plot data={labelRows} width={520} height={240}>
+    <Plot rows={labelRows} width={520} height={240}>
       <PlotScale dimension="x" type="linear" domain={[0, 4]} domainPadding={0} />
       <PlotScale dimension="y" type="linear" domain={[8, 16]} domainPadding={0} />
       <PointMark

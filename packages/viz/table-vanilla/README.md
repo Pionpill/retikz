@@ -14,11 +14,11 @@ const spec = detailTable({
   columns: [{ id: 'score', field: 'score', header: 'Score' }],
 });
 
-const input = scene([embedTable(spec, { data: { scores: rows } })]);
+const input = scene([embedTable(spec, { datasets: { scores: rows } })]);
 const compileResult = compileToScene(input);
 const svg = renderToSvg(compileResult.scene);
 
-const result = renderTable(spec, { data: { scores: rows }, artifacts: true });
+const result = renderTable(spec, { datasets: { scores: rows }, artifacts: true });
 result.svg;
 result.manifest;
 ```

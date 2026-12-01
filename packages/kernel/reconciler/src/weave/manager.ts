@@ -99,14 +99,17 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
   }
 
   /** 首次编译基础树并组装可提交产物 */
-  mount(revision?: number): WeaveCompilation<TComposite> & { message?: SceneCommit } {
+  mount(
+    revision?: number,
+    deferPathTargets?: (prepare: () => void) => void,
+  ): WeaveCompilation<TComposite> & { message?: SceneCommit } {
     const persistent = this.state.persistent;
     if (persistent.completed !== undefined)
       throw new RetikzReconcilerError(RetikzReconcilerErrorCode.Contract, 'Weave is already mounted');
     const batch = this.batch;
     try {
       if (revision !== undefined) this.publication = new WeaveSceneOutput();
-      const { compilation, publication } = this.execute(revision);
+      const { compilation, publication } = this.execute(revision, undefined, deferPathTargets);
       const message = publication?.message;
       publication?.publish();
       // 新树尚未对外发布；Runtime 再原子发布整棵树及输出
@@ -168,7 +171,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       const changedNames = new Set<string>();
 
       /** 此处只编辑声明，不编译图元；每步同步候选输入和索引，保证后续操作看到最新结构 */
-      for (const patch of input.patches) {
+      for (const patch of input.patched) {
         const changes = editor.applyPatch(
           patch,
           resolveScopeInheritance(batch.source, this.context.shared.registries.themeRegistry),
@@ -277,7 +280,11 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
    * @description 从活动批次读取挂载或更新状态及 forceFull 策略，准备作者树、任务与复用资格，
    * 委托调度器推进实际计算，并通过回调回写候选缓存、输出贡献和依赖；本方法不提交或发布结果
    */
-  private execute(revision?: number, changedOutputs = new Set<WeaveEntry>()) {
+  private execute(
+    revision?: number,
+    changedOutputs = new Set<WeaveEntry>(),
+    deferPathTargets?: (prepare: () => void) => void,
+  ) {
     let publication: PreparedWeaveSceneOutput | undefined;
     const batch = this.batch;
     const { transaction, editor, tracker } = batch;
@@ -287,6 +294,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       batch.updating ? this.context.output : this.options,
       this.publication ? { ...this.context.execution, captureProvenance: true } : this.context.execution,
       this.context.shared,
+      deferPathTargets,
     );
     const output =
       revision === undefined
@@ -371,6 +379,20 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       return producer;
     };
 
+    /** 将现场名称读取投影为依赖记录；只有未携带生产者身份时才从声明路径定位 */
+    const toCompileRead = ({ name, kind, entry }: WeaveReferenceRead): WeaveCompileRead => {
+      if (entry === undefined) return { name, kind, state: 'missing', binding: undefined };
+      return {
+        name,
+        kind,
+        state: entry.state === 'resolved' ? 'ready' : 'pending',
+        binding:
+          entry.producer === undefined
+            ? findProducer(entry.irPath)
+            : this.state.persistent.bindings.get(entry.producer),
+      };
+    };
+
     /** 按作者身份去重实际计算计数，避免同一条目的多个阶段重复增加 visited */
     const counted = new Set<WeaveEntry>();
 
@@ -384,22 +406,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       const state = transaction.editState(entry);
       state.compile = metadata;
       state.referenceReads = referenceReads;
-      const reads: Array<WeaveCompileRead> = referenceReads.map(read => {
-        const sourcePath = read.entry?.irPath;
-        const producer =
-          read.entry?.producer === undefined
-            ? sourcePath === undefined
-              ? undefined
-              : findProducer(sourcePath)
-            : this.state.persistent.bindings.get(read.entry.producer);
-        return {
-          name: read.name,
-          kind: read.kind,
-          state: read.entry === undefined ? 'missing' : read.entry.state === 'resolved' ? 'ready' : 'pending',
-          binding: producer,
-        };
-      });
-      tracker.updateEntryReadDependencies(entry, reads, metadata.diagnostics);
+      tracker.updateEntryReadDependencies(entry, referenceReads.map(toCompileRead), metadata.diagnostics);
     };
 
     /** 保存局部输出与独立的条目读取事实；Composite 在此补记分阶段依赖和计算计数 */
@@ -421,21 +428,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
         counted.add(entry);
         batch.visited++;
       }
-      tracker.updateEntryReadDependencies(
-        entry,
-        referenceReads.map(read => ({
-          name: read.name,
-          kind: read.kind,
-          state: read.entry === undefined ? 'missing' : read.entry.state === 'resolved' ? 'ready' : 'pending',
-          binding:
-            read.entry === undefined
-              ? undefined
-              : read.entry.producer === undefined
-                ? findProducer(read.entry.irPath)
-                : this.state.persistent.bindings.get(read.entry.producer),
-        })),
-        contribution.diagnostics,
-      );
+      tracker.updateEntryReadDependencies(entry, referenceReads.map(toCompileRead), contribution.diagnostics);
     };
 
     /** ⚡调度期间作者身份稳定，直接按条目寻址而不序列化声明路径 */
@@ -537,7 +530,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
 
     /** 挂载或声明索引变化后补齐 Scope 对子布局的聚合依赖，仅属性更新时沿用既有结构依赖 */
     if (!batch.updating || batch.indexesChanged)
-      for (const entry of batch.updating ? tracker.requestedEntries : paths.keys()) {
+      for (const entry of batch.updating ? tracker.requestedEntries : transaction.readState(root).scopeIds.values()) {
         if (entry.type === 'scope') tracker.updateScopeLayoutDependencies(entry);
       }
     return { compilation, publication };

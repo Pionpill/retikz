@@ -5,7 +5,7 @@ import { definePreviewControls } from '@/modules/docs/preview';
 export const CrowFootArrowControlId = {
   Length: 'length',
   Width: 'width',
-  LineWidth: 'lineWidth',
+  LineWidth: 'strokeWidth',
   Color: 'color',
 } as const;
 
@@ -36,6 +36,6 @@ export const crowFootArrowControls = definePreviewControls({
 /** CrowFoot 示例的稳定文档契约 */
 export const previewControlContract = {
   controls: crowFootArrowControls,
-  canonicalValues: { length: 12, width: 16, lineWidth: 1.5, color: '#2563eb' },
+  canonicalValues: { length: 12, width: 16, strokeWidth: 1.5, color: '#2563eb' },
   relatedApis: ['Layout.arrows', 'Draw.arrowDetail'],
 } satisfies PreviewControlContract;

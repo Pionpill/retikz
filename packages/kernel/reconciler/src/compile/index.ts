@@ -4,6 +4,7 @@ export {
   assembleCoordinate,
   assembleNode,
   assemblePaths,
+  canDrawLiteralPath,
   bindScopeOutputAnimations,
   compileScene,
   createNodeCompileContext,
@@ -59,5 +60,4 @@ export {
   formatCompileWarning,
   importSceneResources,
 } from './shared';
-export type { CompositeArtifact, CompositeArtifactOf } from './shared';
 export * from './types';

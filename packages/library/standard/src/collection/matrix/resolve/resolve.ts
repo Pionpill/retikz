@@ -1,7 +1,7 @@
 import { createDataCell, DataExpandSchema } from '../../_cell/data';
 import { resolveCell } from '../../_cell/resolve';
 import type { IRCell } from '../../_cell/schema';
-import { resolveCollectionIndex } from '../../_index/resolve';
+import { resolveCollectionIndex } from '../../_index';
 import { MatrixLayoutSchema } from '../schema';
 import type { IRMatrix } from '../schema';
 import type { CanonicalMatrix } from './types';
@@ -30,6 +30,7 @@ export const resolveMatrix = (source: IRMatrix): CanonicalMatrix => {
     items: rows.map((row, r) =>
       row.map((cell, c) => {
         const resolved = resolveCell(cell, {
+          contentPath: items === undefined ? undefined : ['items', r, c, 'content'],
           overallStyle: defaultCell?.style,
           overallLayout: defaultCell?.layout,
         });

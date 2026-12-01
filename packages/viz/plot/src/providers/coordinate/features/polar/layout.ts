@@ -69,7 +69,7 @@ export const computePolarCoordinate = (context: PolarLayoutContext): PolarLayout
   for (const side of ['top', 'right', 'bottom', 'left'] as const) {
     const value = margins[side];
     if (!Number.isFinite(value) || value < 0) {
-      throw new RetikzPlotError(`lowerPlots: margin.${side} must be a non-negative finite number, got ${value}`);
+      throw new RetikzPlotError(`plot: margin.${side} must be a non-negative finite number, got ${value}`);
     }
   }
 
@@ -122,7 +122,7 @@ export const computePolarCoordinate = (context: PolarLayoutContext): PolarLayout
 
   if (outerRadius <= 0) {
     throw new RetikzPlotError(
-      `lowerPlots: polar label reserve / margins exceed the ${width}×${height} canvas, leaving no radius`,
+      `plot: polar label reserve / margins exceed the ${width}×${height} canvas, leaving no radius`,
     );
   }
 

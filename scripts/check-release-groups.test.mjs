@@ -397,6 +397,13 @@ test('有效的根和子路径 ESM 发布契约没有诊断', () => {
     },
   };
 
+  renderManifest.exports['./canvas-node'] = { default: './src/canvas/node/index.ts' };
+  renderManifest.publishConfig.exports['./canvas-node'] = {
+    types: './dist/types/canvas/node/index.d.ts',
+    import: './dist/canvas/node/index.js',
+    default: './dist/canvas/node/index.js',
+  };
+
   assert.deepEqual(validateEsmPublishContract(rootManifest), []);
   assert.deepEqual(validateEsmPublishContract(renderManifest), []);
 });

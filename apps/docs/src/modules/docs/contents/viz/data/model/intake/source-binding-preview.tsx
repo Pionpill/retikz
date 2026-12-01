@@ -21,7 +21,7 @@ export const renderSourceBindingPreview = (values: SourceBindingValues) => {
 
   return (
     <Plot
-      data={data}
+      rows={data}
       model={model}
       fieldMap={fieldMap}
       width={410}

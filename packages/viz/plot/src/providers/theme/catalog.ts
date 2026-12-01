@@ -11,7 +11,7 @@ import {
 } from './preset';
 
 /** 读取一个 mode-aware Neutral Plot defaults 片段 */
-export const getNeutralPlotDefaults = (
+export const buildNeutralPlotDefaults = (
   mode: ThemeMode,
   categorical: NonEmptyReadonlyArray<CssColorValue> = resolveDefaultCoreThemeColors(mode).categorical,
 ): IRPlotDefaults => ({

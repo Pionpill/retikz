@@ -1,5 +1,12 @@
 /** 经核对的绘制 API 英文说明，源码标识符保持不变 */
 const translations: Readonly<Partial<Record<string, string>>> = {
+  '混合模式：解析后值；undefined / normal = 普通 source-over':
+    'Resolved blend mode; omitted or normal uses source-over',
+  '填充透明度 0~1': 'Fill opacity from 0 to 1',
+  '填充规则：`nonzero`（默认）/ `evenodd`（环形 / 孔洞场景）': 'Fill rule: nonzero (default) or evenodd for holes',
+  '投影：解析后对象（preset 已展开 + 显式覆盖合并）；undefined = 无投影':
+    'Resolved shadow with preset and explicit overrides merged; omitted means no shadow',
+  '描边透明度 0~1': 'Stroke opacity from 0 to 1',
   '附加的整条路径标签，不接受额外步骤': 'Additional whole-path labels; extra steps are not accepted',
   声明附着于整条路径的标签: 'Declares a label attached to the whole path',
   'Path 标签的内容和外观': 'Path label content and appearance',
@@ -84,8 +91,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '局部几何沿箭头轴向的包络后缘，必须不晚于线接触点':
     'Back edge along the arrow axis; must not exceed the line contact coordinate',
   '线接触点，决定路径截断与端点定位': 'Line contact coordinate for path shortening and endpoint placement',
-  '外轮廓补偿量，默认空心定义为 lineWidth / 2，实心定义为 0':
-    'Outline inset; defaults to lineWidth / 2 for hollow definitions and 0 for solid definitions',
+  '外轮廓补偿量，默认空心定义为 strokeWidth / 2，实心定义为 0':
+    'Outline inset; defaults to strokeWidth / 2 for hollow definitions and 0 for solid definitions',
   '尖端横坐标，默认 baseSize；沿线放置时以尖端为锚点':
     'Tip x-coordinate; defaults to baseSize and serves as the along-path anchor',
   声明端点箭头定义: 'Declare an endpoint arrow definition',
@@ -390,14 +397,14 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '已解析的填充、描边样式及精度取整函数': 'Resolved fill and stroke styles and the precision rounding function',
   '组成箭头外观的基础场景图元序列，使用本定义的 baseSize 局部坐标系':
     'A sequence of basic Scene primitives forming the arrow, using this definition’s baseSize local coordinate system',
-  '空心标志：true 时由描边表达外轮廓，并按 lineWidth 修正接触点':
-    'Hollow flag: when true, stroke defines the outline and lineWidth adjusts the contact point',
+  '空心标志：true 时由描边表达外轮廓，并按 strokeWidth 修正接触点':
+    'Hollow flag: when true, stroke defines the outline and strokeWidth adjusts the contact point',
   '线接触点静态 base，决定 path shrink 与 marker refX':
     'Base line contact point, used for path shortening and marker refX',
   'arrow 名称，由 IR `marks[].mark.shape` 引用；作者侧使用 `arrowDetail.shape`':
     'Arrow name referenced by IR `marks[].mark.shape`; authoring input uses `arrowDetail.shape`',
-  '外轮廓补偿量（marker 局部坐标）；缺省时空心箭头用 lineWidth/2，实心箭头用 0':
-    'Outer-outline compensation in marker-local coordinates; defaults to lineWidth/2 for hollow arrows and 0 for solid arrows',
+  '外轮廓补偿量（marker 局部坐标）；缺省时空心箭头用 strokeWidth/2，实心箭头用 0':
+    'Outer-outline compensation in marker-local coordinates; defaults to strokeWidth/2 for hollow arrows and 0 for solid arrows',
   '尖端 x（shrink 用）；缺省 = baseSize': 'Tip x coordinate used for shortening; defaults to baseSize',
   'arrow emit 的运行时上下文': 'Runtime context for arrow emission',
   '提供已解析的颜色、描边粗细和取整函数，供定义生成 marker 几何':

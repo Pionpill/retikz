@@ -6,7 +6,7 @@ import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
 import { standardMapEmbedKind } from '../shared/constants';
 import type { InputCell } from './cell';
-import { dataCellDependencies, normalizeCells } from './cell';
+import { dataCellDependencies, createCellCollector } from './cell';
 
 /** Map 的 Vanilla authoring 输入；键值角色覆盖统一位于 defaultCell.key/value */
 export type InputMap = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | 'dataExpand' | 'skeleton'> &
@@ -57,25 +57,19 @@ export const mapInputEmbedAdapter: InputEmbedAdapter<InputMap> = {
       };
 
     const { entries, ...input } = props;
-    const normalized = normalizeCells(
-      entries.flatMap(entry =>
-        [entry.key, entry.value].map(cell => (typeof cell === 'string' ? { content: cell } : cell)),
-      ),
-      context,
-      mapProvider,
-    );
-
+    const normalized = createCellCollector(context, mapProvider);
     return {
       node: createMap({
         namespace: 'standard',
         type: 'map',
         ...input,
-        entries: entries.map((_, index) => ({
-          key: typeof entries[index].key === 'string' ? entries[index].key : normalized.cells[index * 2],
-          value: typeof entries[index].value === 'string' ? entries[index].value : normalized.cells[index * 2 + 1],
+        entries: entries.map((entry, index) => ({
+          key: normalized.normalize(entry.key, ['entries', index, 'key']),
+          value: normalized.normalize(entry.value, ['entries', index, 'value']),
         })),
       }),
       providerDependencies: normalized.providerDependencies,
+      ...(normalized.runtimeInputs.length ? { runtimeInputs: normalized.runtimeInputs } : {}),
       ...(normalized.authoringSites.length === 0 ? {} : { authoringSites: normalized.authoringSites }),
     };
   },

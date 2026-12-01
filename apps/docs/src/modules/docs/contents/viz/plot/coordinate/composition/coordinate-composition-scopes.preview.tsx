@@ -21,7 +21,7 @@ export const CoordinateCompositionScopesPreview = (values: CoordinateComposition
   const yGridVisible = values.yGridVisible;
 
   return (
-    <Plot data={weatherRows} width={520} height={250}>
+    <Plot rows={weatherRows} width={520} height={250}>
       <PlotAxis dimension="x" grid={xGridVisible} />
       <PlotAxis dimension="y" grid={yGridVisible} title="°C" />
       <PlotAxis id="rainfall" dimension="y" placement={{ kind: 'side', side: values.secondaryAxisSide }} title="mm" />

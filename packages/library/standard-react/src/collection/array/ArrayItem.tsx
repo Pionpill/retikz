@@ -1,6 +1,7 @@
 import type { IRArrayCell } from '@retikz/standard/collection';
 import type { FC } from 'react';
 
+import { StandardDisplayName } from '../../display-name';
 import type { CellMarkerProps } from '../cell';
 import { invalidCellAuthoring } from '../cell';
 
@@ -12,4 +13,4 @@ export type ArrayItemProps = CellMarkerProps<IRArrayCell['layout']>;
 
 /** Array 的直属单元格声明，不单独生成图元 */
 export const ArrayItem: FC<ArrayItemProps> = () => invalidCellAuthoring('ArrayItem must be a direct child of Array.');
-ArrayItem.displayName = 'ArrayItem';
+ArrayItem.displayName = StandardDisplayName.ArrayItem;

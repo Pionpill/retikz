@@ -1,13 +1,18 @@
 import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
+import type { output as ZodOutput } from 'zod';
 
 import { compileMap } from './pipeline';
 import { MapSchema } from './schema';
 import type { IRMap } from './schema';
 
 /** Standard Map 的布局感知 Definition */
-export const mapDefinition: CompositeDefinition<IRMap, 'standard', 'map'> = defineComposite({
+export const mapDefinition: CompositeDefinition<ZodOutput<typeof MapSchema>, 'standard', 'map'> = defineComposite<
+  'standard',
+  'map',
+  ZodOutput<typeof MapSchema>
+>({
   namespace: 'standard',
   type: 'map',
   schema: MapSchema,

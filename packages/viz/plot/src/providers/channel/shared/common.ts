@@ -53,7 +53,7 @@ export const createMarkValueResolver = <T>(
   const fieldType = model.find(definition => definition.name === field)?.type;
   if (options.expectedFieldType !== undefined && fieldType !== undefined && fieldType !== options.expectedFieldType) {
     throw new RetikzPlotError(
-      `lowerPlots: ${options.channelName} channel field "${field}" is ${fieldType}; ${options.channelName} requires a ${options.expectedFieldType} field`,
+      `plot: ${options.channelName} channel field "${field}" is ${fieldType}; ${options.channelName} requires a ${options.expectedFieldType} field`,
     );
   }
 

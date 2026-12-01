@@ -1,9 +1,7 @@
 import { RetikzDataError } from '../error';
 import { DataFieldType } from '../model';
-import { reducerInputFields, reducerOutputDescriptors, resolveReducerDependency } from '../operators/reducer';
 import type { RegressionFitOptions, RegressionModel, RegressionPair } from '../operators/regression';
 import { resolveRegressionDependency } from '../operators/regression';
-import { resolveSelectorDependency, selectorInputFields } from '../operators/selector';
 import { freezeDefinitions, resolveImplementationRegistry } from '../shared';
 import { runDataComputationAsync } from '../shared';
 import { JitterAxis } from './constants';
@@ -68,6 +66,13 @@ import {
   SummarizeParamsSchema,
 } from './schema';
 import { applySmooth, computeSmooth, smoothInputFields } from './smooth';
+import {
+  resolvePlannedReducer,
+  resolvePlannedSelector,
+  plannedReducerFields,
+  plannedSelectorFields,
+  plannedReducerOutputs,
+} from './statistic-plan';
 import type { IRDataBinTransform } from './types';
 
 /** 异步驱动复用同一组算法与 Definition；不按返回值探测或重跑计算 */
@@ -136,20 +141,17 @@ const summarizeTransformDefinition = defineTransform({
   kind: 'summarize',
   paramsSchema: SummarizeParamsSchema,
   validate: (operation, context) =>
-    assertReducerMetrics(operation.params.metrics, context.statisticsReducerRegistry, {
+    assertReducerMetrics(operation.params.metrics, context, {
       reservedFields: new Set(operation.params.groupBy ?? []),
       reservedLabel: 'a groupBy field',
     }),
-  dependencies: (operation, context) =>
-    operation.params.metrics.map(metric => resolveReducerDependency(metric, context.statisticsReducerRegistry)),
+  dependencies: (operation, context) => operation.params.metrics.map(metric => resolvePlannedReducer(metric, context)),
   inputFields: (operation, context) => [
     ...(operation.params.groupBy ?? []),
-    ...operation.params.metrics.flatMap(metric => reducerInputFields(metric, context.statisticsReducerRegistry)),
+    ...operation.params.metrics.flatMap(metric => plannedReducerFields(metric, context)),
   ],
   outputModel: (operation, context) => {
-    const outputs = operation.params.metrics.flatMap(metric =>
-      reducerOutputDescriptors(metric, context.statisticsReducerRegistry),
-    );
+    const outputs = operation.params.metrics.flatMap(metric => plannedReducerOutputs(metric, context));
     return {
       kind: 'replace',
       fields: [
@@ -170,12 +172,10 @@ const summarizeTransformImplementation = defineTransformImplementation({
 const selectTransformDefinition = defineTransform({
   kind: 'select',
   paramsSchema: SelectParamsSchema,
-  dependencies: (operation, context) => [
-    resolveSelectorDependency(operation.params.selector, context.rowSelectorRegistry),
-  ],
+  dependencies: (operation, context) => [resolvePlannedSelector(operation.params.selector, context)],
   inputFields: (operation, context) => [
     ...(operation.params.groupBy ?? []),
-    ...selectorInputFields(operation.params.selector, context.rowSelectorRegistry),
+    ...plannedSelectorFields(operation.params.selector, context),
   ],
   outputModel: operation => ({
     kind: 'preserve',
@@ -195,33 +195,23 @@ const annotateTransformDefinition = defineTransform({
   kind: 'annotate',
   paramsSchema: AnnotateParamsSchema,
   validate: (operation, context) =>
-    assertReducerMetrics(operation.params.metrics ?? [], context.statisticsReducerRegistry, {
+    assertReducerMetrics(operation.params.metrics ?? [], context, {
       reservedFields: new Set((operation.params.selectors ?? []).map(selector => selector.as)),
       reservedLabel: 'an annotate selector output field',
     }),
   dependencies: (operation, context) => [
-    ...(operation.params.metrics ?? []).map(metric =>
-      resolveReducerDependency(metric, context.statisticsReducerRegistry),
-    ),
-    ...(operation.params.selectors ?? []).map(annotation =>
-      resolveSelectorDependency(annotation.selector, context.rowSelectorRegistry),
-    ),
+    ...(operation.params.metrics ?? []).map(metric => resolvePlannedReducer(metric, context)),
+    ...(operation.params.selectors ?? []).map(annotation => resolvePlannedSelector(annotation.selector, context)),
   ],
   inputFields: (operation, context) => [
     ...(operation.params.groupBy ?? []),
-    ...(operation.params.metrics ?? []).flatMap(metric =>
-      reducerInputFields(metric, context.statisticsReducerRegistry),
-    ),
-    ...(operation.params.selectors ?? []).flatMap(selector =>
-      selectorInputFields(selector.selector, context.rowSelectorRegistry),
-    ),
+    ...(operation.params.metrics ?? []).flatMap(metric => plannedReducerFields(metric, context)),
+    ...(operation.params.selectors ?? []).flatMap(selector => plannedSelectorFields(selector.selector, context)),
   ],
   outputModel: (operation, context) => ({
     kind: 'preserve',
     outputs: [
-      ...(operation.params.metrics ?? []).flatMap(metric =>
-        reducerOutputDescriptors(metric, context.statisticsReducerRegistry),
-      ),
+      ...(operation.params.metrics ?? []).flatMap(metric => plannedReducerOutputs(metric, context)),
       ...(operation.params.selectors ?? []).map(annotation => {
         const selector = annotation.selector;
         return {
@@ -269,9 +259,7 @@ const stackTransformImplementation = defineTransformImplementation({
 
 const binOutputModel = (operation: IRDataBinTransform, context: TransformSemanticContext) => {
   const metrics = binMetricOperations(operation);
-  const metricDescriptors = metrics.flatMap(metric =>
-    reducerOutputDescriptors(metric, context.statisticsReducerRegistry),
-  );
+  const metricDescriptors = metrics.flatMap(metric => plannedReducerOutputs(metric, context));
   const output = binOutputFields(operation);
   const fields: Array<DataTransformOutputDescriptor> = [
     ...(operation.params.groupBy ?? []).map(field => ({ field, type: { from: field } as const })),
@@ -290,18 +278,18 @@ const binTransformDefinition = defineTransform({
   validate: (operation, context) => {
     const groupFields = new Set(operation.params.groupBy ?? []);
     for (const metric of binMetricOperations(operation)) {
-      for (const { field } of reducerOutputDescriptors(metric, context.statisticsReducerRegistry)) {
+      for (const { field } of plannedReducerOutputs(metric, context)) {
         if (groupFields.has(field))
           throw new RetikzDataError(`data: reducer output field "${field}" must not collide with a groupBy field`);
       }
     }
   },
   dependencies: (operation, context) =>
-    binMetricOperations(operation).map(metric => resolveReducerDependency(metric, context.statisticsReducerRegistry)),
+    binMetricOperations(operation).map(metric => resolvePlannedReducer(metric, context)),
   inputFields: (operation, context) => [
     operation.params.field,
     ...(operation.params.groupBy ?? []),
-    ...binMetricOperations(operation).flatMap(metric => reducerInputFields(metric, context.statisticsReducerRegistry)),
+    ...binMetricOperations(operation).flatMap(metric => plannedReducerFields(metric, context)),
   ],
   outputModel: binOutputModel,
   schedule: {
@@ -369,13 +357,13 @@ const relateTransformDefinition = defineTransform({
   kind: 'relate',
   paramsSchema: RelateParamsSchema,
   dependencies: (operation, context) => [
-    resolveSelectorDependency(operation.params.source.selector, context.rowSelectorRegistry),
-    resolveSelectorDependency(operation.params.target.selector, context.rowSelectorRegistry),
+    resolvePlannedSelector(operation.params.source.selector, context),
+    resolvePlannedSelector(operation.params.target.selector, context),
   ],
   inputFields: (operation, context) => [
     ...(operation.params.groupBy ?? []),
-    ...selectorInputFields(operation.params.source.selector, context.rowSelectorRegistry),
-    ...selectorInputFields(operation.params.target.selector, context.rowSelectorRegistry),
+    ...plannedSelectorFields(operation.params.source.selector, context),
+    ...plannedSelectorFields(operation.params.target.selector, context),
     ...Object.values(operation.params.source.fields),
     ...Object.values(operation.params.target.fields),
     ...(operation.params.measures ?? []).map(measure => measure.field),

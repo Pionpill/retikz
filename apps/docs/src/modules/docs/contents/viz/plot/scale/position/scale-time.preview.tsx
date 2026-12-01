@@ -5,7 +5,7 @@ import { visits } from './scale-time.data';
 /** temporal 字段让 x 位置通道自动派生时间比例尺 */
 export const ScaleTimePreview = () => (
   <Plot
-    data={visits}
+    rows={visits}
     model={[
       { name: 'date', type: 'temporal' },
       { name: 'value', type: 'continuous' },

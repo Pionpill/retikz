@@ -134,7 +134,6 @@ dist
 
 .codegpt
 temp/
-TODO.md
 local/
 index.html
 

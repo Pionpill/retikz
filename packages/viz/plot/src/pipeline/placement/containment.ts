@@ -33,7 +33,7 @@ export const resolveMarkPlacementRangeOverrides = (
   const assertEnvelopeExtent = (kind: string, role: string, extent: { lower: number; upper: number }): void => {
     if (!Number.isFinite(extent.lower) || extent.lower < 0 || !Number.isFinite(extent.upper) || extent.upper < 0) {
       throw new RetikzPlotError(
-        `lowerPlots: position adjustment "${kind}" containment for role "${role}" must be finite and non-negative`,
+        `plot: position adjustment "${kind}" containment for role "${role}" must be finite and non-negative`,
       );
     }
   };
@@ -48,14 +48,12 @@ export const resolveMarkPlacementRangeOverrides = (
   const capability = resolution.definition.placement;
   if (capability === undefined || capability.normalExtent === undefined) {
     throw new RetikzPlotError(
-      `lowerPlots: mark type "${resolution.operation.type}" cannot provide glyph extent for position adjustment containment`,
+      `plot: mark type "${resolution.operation.type}" cannot provide glyph extent for position adjustment containment`,
     );
   }
 
   if (frame.mapRoles === undefined || frame.roleScales === undefined || frame.placementBoundary === undefined) {
-    throw new RetikzPlotError(
-      `lowerPlots: coordinate type "${frame.type}" cannot measure position adjustment containment`,
-    );
+    throw new RetikzPlotError(`plot: coordinate type "${frame.type}" cannot measure position adjustment containment`);
   }
 
   const targets: Array<MappedMarkPlacementTarget> = capability
@@ -66,7 +64,7 @@ export const resolveMarkPlacementRangeOverrides = (
   for (const { definition, operation } of contained) {
     if (definition.space === 'screen') {
       throw new RetikzPlotError(
-        `lowerPlots: screen-space position adjustment "${operation.kind}" containment requires a screen boundary capability`,
+        `plot: screen-space position adjustment "${operation.kind}" containment requires a screen boundary capability`,
       );
     }
 
@@ -83,15 +81,13 @@ export const resolveMarkPlacementRangeOverrides = (
     } catch (cause) {
       if (cause instanceof RetikzPlotError) throw cause;
 
-      throw new RetikzPlotError(`lowerPlots: position adjustment "${operation.kind}" containment failed`, {
+      throw new RetikzPlotError(`plot: position adjustment "${operation.kind}" containment failed`, {
         cause,
       });
     }
 
     if (envelope === undefined) {
-      throw new RetikzPlotError(
-        `lowerPlots: position adjustment "${operation.kind}" returned an invalid containment space`,
-      );
+      throw new RetikzPlotError(`plot: position adjustment "${operation.kind}" returned an invalid containment space`);
     }
 
     for (const [role, extent] of Object.entries(envelope.byRole)) {
@@ -112,7 +108,7 @@ export const resolveMarkPlacementRangeOverrides = (
     const roleIndex = frame.roles.indexOf(role);
     const scale = frame.roleScales[role];
     if (roleIndex < 0 || scale === undefined) {
-      throw new RetikzPlotError(`lowerPlots: containment role "${role}" does not expose a position scale`);
+      throw new RetikzPlotError(`plot: containment role "${role}" does not expose a position scale`);
     }
 
     const validTargets = targets.filter(
@@ -126,20 +122,20 @@ export const resolveMarkPlacementRangeOverrides = (
     for (const target of validTargets) {
       const normal = frame.placementBoundary.unitNormal(role, target.mappedRoles);
       if (normal === null) {
-        throw new RetikzPlotError(`lowerPlots: coordinate type "${frame.type}" cannot resolve role "${role}" normal`);
+        throw new RetikzPlotError(`plot: coordinate type "${frame.type}" cannot resolve role "${role}" normal`);
       }
 
       const screenExtent = capability.normalExtent(resolution.operation as never, target, normal, channels);
       if (screenExtent === undefined || !Number.isFinite(screenExtent) || screenExtent < 0) {
         throw new RetikzPlotError(
-          `lowerPlots: mark type "${resolution.operation.type}" cannot provide a finite glyph extent for containment`,
+          `plot: mark type "${resolution.operation.type}" cannot provide a finite glyph extent for containment`,
         );
       }
 
       const roleExtent = frame.placementBoundary.glyphExtentInRoleUnits(role, target.mappedRoles, screenExtent);
       if (roleExtent === null || !Number.isFinite(roleExtent) || roleExtent < 0) {
         throw new RetikzPlotError(
-          `lowerPlots: coordinate type "${frame.type}" cannot contain glyph extent ${screenExtent} on role "${role}" at target "${target.key}"`,
+          `plot: coordinate type "${frame.type}" cannot contain glyph extent ${screenExtent} on role "${role}" at target "${target.key}"`,
         );
       }
 
@@ -161,7 +157,7 @@ export const resolveMarkPlacementRangeOverrides = (
     const upperInset = Math.max(0, adjustmentExtent.upper + glyphExtent - existingUpper);
     if (lowerInset + upperInset >= rangeHigh - rangeLow) {
       throw new RetikzPlotError(
-        `lowerPlots: position adjustment containment for role "${role}" leaves no drawable scale range`,
+        `plot: position adjustment containment for role "${role}" leaves no drawable scale range`,
       );
     }
 

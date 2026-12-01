@@ -4,11 +4,11 @@ import {
   regressionChartInputEmbedAdapter,
   scatterChartInputEmbedAdapter,
 } from '@retikz/chart-vanilla/point';
-import type { BubbleChartInputEmbedProps } from '@retikz/chart-vanilla/point';
+import type { InputBubbleChartEmbed } from '@retikz/chart-vanilla/point';
 import { bubbleChart } from '@retikz/chart-vanilla/point';
-import type { RegressionChartInputEmbedProps } from '@retikz/chart-vanilla/point';
+import type { InputRegressionChartEmbed } from '@retikz/chart-vanilla/point';
 import { regressionChart } from '@retikz/chart-vanilla/point';
-import type { ScatterChartInputEmbedProps } from '@retikz/chart-vanilla/point';
+import type { InputScatterChartEmbed } from '@retikz/chart-vanilla/point';
 import { scatterChart } from '@retikz/chart-vanilla/point';
 import { defineRegressionImplementation, defineRegression } from '@retikz/data';
 import { PointMark } from '@retikz/plot-react';
@@ -29,18 +29,18 @@ type InputComponent<TInput> = {
 const inputOf = <TInput,>(component: InputComponent<TInput>, props: Readonly<Record<string, unknown>>): TInput =>
   component.createInputEmbedProps(props);
 
-const sourceOf = (input: ScatterChartInputEmbedProps): IRChartSource =>
+const sourceOf = (input: InputScatterChartEmbed): IRChartSource =>
   normalizeScene(scene({ children: [scatterChart(input)] })).ir.children[0] as IRChartSource;
 
 describe('Chart React InputEmbed 路由', () => {
   it('通过 React 和 Vanilla 保留锚定位和辅助面板属性', () => {
-    const panel: NonNullable<ScatterChartInputEmbedProps['panel']> = {
+    const panel: NonNullable<InputScatterChartEmbed['panel']> = {
       position: { kind: 'anchor', target: [120, 40], selfAnchor: 'origin' },
       transforms: [{ kind: 'scale', x: 1.5 }],
       zIndex: 3,
     };
-    const vanillaInput: ScatterChartInputEmbedProps = {
-      data: [{ x: 1, y: 2 }],
+    const vanillaInput: InputScatterChartEmbed = {
+      rows: [{ x: 1, y: 2 }],
       encodings: { x: 'x', y: 'y' },
       panel,
     };
@@ -48,13 +48,12 @@ describe('Chart React InputEmbed 路由', () => {
       panel,
       children: (
         <>
-          <ChartData data={vanillaInput.data} />
+          <ChartData rows={vanillaInput.rows} />
           <ScatterEncodings x="x" y="y" />
         </>
       ),
     });
-    const normalize = (input: ScatterChartInputEmbedProps) =>
-      normalizeScene(scene({ children: [scatterChart(input)] })).ir;
+    const normalize = (input: InputScatterChartEmbed) => normalizeScene(scene({ children: [scatterChart(input)] })).ir;
     expect(normalize(reactInput)).toEqual(normalize(vanillaInput));
     expect(normalize(reactInput).children[0]).toMatchObject({ type: 'scope', ...panel });
   });
@@ -67,7 +66,7 @@ describe('Chart React InputEmbed 路由', () => {
 
   it('产生与其 Vanilla 工厂相同的精确回归输入', () => {
     const regressionInput = {
-      data: [
+      rows: [
         { x: 1, y: 2, species: 'setosa' },
         { x: 2, y: 4, species: 'setosa' },
         { x: 1, y: 3, species: 'versicolor' },
@@ -90,11 +89,11 @@ describe('Chart React InputEmbed 路由', () => {
       marks: [
         { kind: 'regression', showPoints: true, override: true, properties: { trend: { opacity: { stroke: 0.7 } } } },
       ],
-    } satisfies RegressionChartInputEmbedProps;
+    } satisfies InputRegressionChartEmbed;
     const reactInput = inputOf(RegressionChart, {
       children: (
         <>
-          <ChartData data={regressionInput.data} reference={regressionInput.dataRef} />
+          <ChartData rows={regressionInput.rows} reference={regressionInput.dataRef} />
           <ChartLayout layout={regressionInput.layout} />
           <RegressionEncodings {...regressionInput.encodings} />
           <RegressionProperties {...regressionInput.properties} />
@@ -108,8 +107,8 @@ describe('Chart React InputEmbed 路由', () => {
   });
 
   it('生产与其 Vanilla 工厂相同的精确气泡输入', () => {
-    const bubbleInput: BubbleChartInputEmbedProps = {
-      data: [
+    const bubbleInput: InputBubbleChartEmbed = {
+      rows: [
         { income: 1000, lifeExpectancy: 60, population: 1_000_000 },
         { income: 2000, lifeExpectancy: 70, population: 2_000_000 },
       ],
@@ -130,7 +129,7 @@ describe('Chart React InputEmbed 路由', () => {
     const reactInput = inputOf(BubbleChart, {
       children: (
         <>
-          <ChartData data={bubbleInput.data} reference={bubbleInput.dataRef} />
+          <ChartData rows={bubbleInput.rows} reference={bubbleInput.dataRef} />
           <ChartLayout layout={bubbleInput.layout} />
           <BubbleEncodings {...bubbleInput.encodings} />
           <BubbleProperties {...bubbleInput.properties} />
@@ -143,8 +142,8 @@ describe('Chart React InputEmbed 路由', () => {
   });
 
   it('产生与其 Vanilla 工厂相同的精确点输入', () => {
-    const pointInput: ScatterChartInputEmbedProps = {
-      data: [
+    const pointInput: InputScatterChartEmbed = {
+      rows: [
         { x: 0, y: 1, size: 2, region: 'north' },
         { x: 1, y: 2, size: 3, region: 'south' },
       ],
@@ -165,7 +164,7 @@ describe('Chart React InputEmbed 路由', () => {
     const reactInput = inputOf(ScatterChart, {
       children: (
         <>
-          <ChartData data={pointInput.data} reference={pointInput.dataRef} />
+          <ChartData rows={pointInput.rows} reference={pointInput.dataRef} />
           <ChartLayout layout={pointInput.layout} />
           <ScatterEncodings {...pointInput.encodings} />
           <ScatterProperties {...pointInput.properties} />
@@ -181,7 +180,7 @@ describe('Chart React InputEmbed 路由', () => {
     const input = inputOf(ScatterChart, {
       children: (
         <>
-          <ChartData data={[{ x: 0, y: 1 }]} reference="observations" model={[{ name: 'x', type: 'continuous' }]} />
+          <ChartData rows={[{ x: 0, y: 1 }]} reference="observations" model={[{ name: 'x', type: 'continuous' }]} />
           <ScatterEncodings x="x" y="y" />
         </>
       ),
@@ -191,7 +190,7 @@ describe('Chart React InputEmbed 路由', () => {
       reference: 'observations',
       model: [{ name: 'x', type: 'continuous' }],
     });
-    expect(input.data).toEqual([{ x: 0, y: 1 }]);
+    expect(input.rows).toEqual([{ x: 0, y: 1 }]);
     expect(JSON.stringify(sourceOf(input))).not.toContain('"x":0');
   });
 
@@ -201,7 +200,7 @@ describe('Chart React InputEmbed 路由', () => {
       chartThemeDefinitions,
       children: (
         <>
-          <ChartData data={[{ x: 0, y: 1 }]} />
+          <ChartData rows={[{ x: 0, y: 1 }]} />
           <ScatterEncodings x="x" y="y" />
         </>
       ),
@@ -218,7 +217,7 @@ describe('Chart React InputEmbed 路由', () => {
       lowerOptions: { resolveLabel: { labelled: explicitResolveLabel } },
       children: (
         <>
-          <ChartData data={[{ x: 0, y: 1, label: 'A' }]} />
+          <ChartData rows={[{ x: 0, y: 1, label: 'A' }]} />
           <ScatterEncodings x="x" y="y" />
           <ChartExtension>
             <PointMark
@@ -262,13 +261,13 @@ describe('自定义回归适配器等价性', () => {
       lowerOptions,
       children: (
         <>
-          <ChartData data={rows} />
+          <ChartData rows={rows} />
           <RegressionEncodings x="x" y="y" />
           <RegressionProperties {...properties} />
         </>
       ),
     });
-    const vanilla = regressionChart({ data: rows, encodings: { x: 'x', y: 'y' }, properties, lowerOptions }).props;
+    const vanilla = regressionChart({ rows, encodings: { x: 'x', y: 'y' }, properties, lowerOptions }).props;
 
     expect(react).toEqual(vanilla);
     expect(react.lowerOptions?.definitions?.regressions?.[0]).toBe(definition);

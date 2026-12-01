@@ -4,7 +4,8 @@ import { expect } from 'vitest';
 
 import type { BenchmarkExecution } from '../../../../../scripts/benchmarks/scenario';
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import { benchmarkCompileOptions, inspectBenchmarkScene } from './_execution';
+import { benchmarkCompileOptions } from '../../../_benchmarks/scene-options';
+import { inspectBenchmarkScene } from './_execution';
 import { compileBenchmarkSnapshot, verifyBenchmarkSnapshot } from './_snapshot';
 import type { UpdateBenchmarkCase, UpdateBenchmarkWorkload } from './_update-workload';
 import { countSceneElements } from './_update-workload';
@@ -59,8 +60,8 @@ export const createUpdateBenchmark = (
   try {
     probe.mount(workload.states[0]);
     const batches = workload.batches(probe.getScopeId(), path => probe.getScopeId(path));
-    observations.patchesForward = batches[0].patches.length;
-    observations.patchesBackward = batches[1].patches.length;
+    observations.patchesForward = batches[0].patched.length;
+    observations.patchesBackward = batches[1].patched.length;
     verifyOutput(probe.update(batches[0]), 1, probe.diagnostics());
     observations.compiledForward = compiled;
     compiled = 0;

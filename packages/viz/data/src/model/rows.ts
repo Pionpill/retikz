@@ -5,7 +5,7 @@ import type { ExternalRow } from '../shared';
 import { coerceValue } from './coerce';
 import { DataFieldType } from './constants';
 import type { DataFieldMap, DataFieldTypeMap, ParsedFieldValue } from './contract';
-import { resolveFieldPath } from './field';
+import { physicalFieldPathOf, resolveFieldPath } from './field';
 
 /** 按最终字段类型把自定义 parser 输出收窄到 canonical 值域 */
 const asParsedValue = (value: ParsedFieldValue, type: DataFieldType): ParsedFieldValue => {
@@ -38,10 +38,19 @@ export const resolveDataRows = (
     const canonical: ExternalRow = { ...row };
 
     for (const [logical, type] of fieldTypeMap) {
-      const physical = fieldMap?.[logical] ?? logical;
+      const physical = physicalFieldPathOf(logical, fieldMap);
       const raw = resolveFieldPath(row, physical);
       const parse = parsers?.get(logical);
-      canonical[logical] = parse ? asParsedValue(parse(raw), type) : coerceValue(raw, type);
+      if (parse === undefined) {
+        canonical[logical] = coerceValue(raw, type);
+        continue;
+      }
+      try {
+        canonical[logical] = asParsedValue(parse(raw), type);
+      } catch (cause) {
+        if (cause instanceof RetikzDataError) throw cause;
+        throw new RetikzDataError(`data: parser failed for field "${logical}"`, { cause, path: logical });
+      }
     }
 
     return canonical;

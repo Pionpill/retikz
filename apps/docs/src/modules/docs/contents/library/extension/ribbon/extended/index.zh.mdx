@@ -42,6 +42,8 @@ Ribbon 复用 Path 的路径指令、样式、中心线标签与变换，通用�
   defaultSourceFile="ribbon-endpoints.preview.tsx"
 />
 
+自定义宽度 profile 的回调若依赖具体参数（例如 `params.start` 是数字），定义时必须提供对应的 `paramsSchema`。不提供 schema 时，回调只接收通用 JSON 对象。
+
 ## 端帽标签
 
 端点的 `start.label` / `end.label` 与 `cap` 并列，使用共享的边界标签配置。它们根据最终端帽曲线定位，与[基础用法](/library/extension/ribbon/usage)中的中心线 `Path.kindOptions.label` 独立；适合显示弦图连接两端的文字。表示整个扇区的名称仍应放在扇区宿主上。

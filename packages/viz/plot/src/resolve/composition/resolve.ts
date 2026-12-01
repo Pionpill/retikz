@@ -82,7 +82,7 @@ const resolveCoordinateScopeRegistry = (node: IRPlot): CoordinateScopeRegistry =
     const seen = new Set<string>();
 
     for (const scope of [...explicitScopes, ...generatedTrackScopes]) {
-      if (seen.has(scope.id)) throw new RetikzPlotError(`lowerPlots: coordinate view "${scope.id}" is duplicated`);
+      if (seen.has(scope.id)) throw new RetikzPlotError(`plot: coordinate view "${scope.id}" is duplicated`);
       seen.add(scope.id);
     }
 
@@ -93,7 +93,7 @@ const resolveCoordinateScopeRegistry = (node: IRPlot): CoordinateScopeRegistry =
   }
 
   if (node.coordinate === undefined) {
-    throw new RetikzPlotError('lowerPlots: IRPlot requires either coordinate shorthand or composition');
+    throw new RetikzPlotError('plot: IRPlot requires either coordinate shorthand or composition');
   }
 
   return {
@@ -300,4 +300,28 @@ export const mergeCompositionMargin = (
 ): Partial<BoundsInsets> | undefined => {
   if (padding === undefined) return margin;
   return { ...padding, ...margin };
+};
+
+/** 判断显式网格选择是否命中当前 view 或 track */
+export const matchesCoordinateScope = (selector: GridTargetSelector, scope: CoordinateScopeRegistryEntry): boolean => {
+  if (selector.view !== undefined) {
+    const views = Array.isArray(selector.view) ? selector.view : [selector.view];
+    if (views.includes(scope.id)) return true;
+  }
+
+  if (selector.track !== undefined && scope.placement?.kind === 'track') {
+    const scaffoldMatches =
+      selector.track.arrangement === undefined || selector.track.arrangement === scope.placement.scaffold;
+    const trackIds =
+      selector.track.id === undefined
+        ? undefined
+        : Array.isArray(selector.track.id)
+          ? selector.track.id
+          : [selector.track.id];
+    const trackMatches = trackIds === undefined || trackIds.includes(scope.placement.track);
+
+    return scaffoldMatches && trackMatches;
+  }
+
+  return false;
 };

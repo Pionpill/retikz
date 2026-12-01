@@ -26,7 +26,7 @@ const measureEntity = (
   state: MeasurementState,
 ): Extract<InputFlowLayoutElement, { kind: 'leaf' }> => {
   const child = { ...graph, position: [0, 0] as const };
-  const probe = requiredLayoutProbe(context, { child, occurrence: 0 }, intrinsicLayoutProposal('natural'));
+  const probe = requiredLayoutProbe(context, child, intrinsicLayoutProposal('natural'));
   const margin = resolveBoxSpacing(graph.layout?.margin, 0);
   state.elementMeasurements.set(element.id, { element, graph, probe, margin });
 
@@ -126,8 +126,7 @@ const measureRelationLabel = (
       layout: { padding: 0, margin: 0, minimumSize: 0 },
     };
 
-    return requiredLayoutProbe(context, { child: labelNode, occurrence: 0 }, intrinsicLayoutProposal('natural'))
-      .slotSize;
+    return requiredLayoutProbe(context, labelNode, intrinsicLayoutProposal('natural')).slotSize;
   } catch (cause) {
     return measureFailure(relation, cause);
   }

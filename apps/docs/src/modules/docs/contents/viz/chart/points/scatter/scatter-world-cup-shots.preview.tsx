@@ -35,7 +35,7 @@ export const renderScatterWorldCupShotsPreview = (options: ScatterWorldCupShotsP
       }}
       recipe={{ guides: { axis: false } }}
     >
-      <ChartData data={messiWorldCupShots} />
+      <ChartData rows={messiWorldCupShots} />
       <ScatterEncodings x="x" y="y" color="outcome" />
       <ChartTitle>{i18n.title}</ChartTitle>
       <ChartSubtitle>{i18n.subtitle}</ChartSubtitle>

@@ -3,6 +3,7 @@ import type { InputEllipse } from '@retikz/standard-vanilla/shape';
 import { ellipseInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
 
+import { StandardDisplayName } from '../display-name';
 import type { StandardEmbeddableComponent } from '../shared';
 import { shapeEmbedProps } from './shared';
 
@@ -17,7 +18,7 @@ const EllipseComponent: FC<EllipseProps> = () => null;
 
 /** 通过 Vanilla adapter 声明 Standard Ellipse */
 export const Ellipse = EllipseComponent as StandardEmbeddableComponent<EllipseProps>;
-Ellipse.displayName = 'Ellipse';
+Ellipse.displayName = StandardDisplayName.Ellipse;
 Ellipse.isTier2Embeddable = true;
 Ellipse.inputEmbedAdapter = ellipseInputEmbedAdapter;
 Ellipse.createInputEmbedProps = shapeEmbedProps;

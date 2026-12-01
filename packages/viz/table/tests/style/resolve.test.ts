@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   defineTableTheme,
-  getDefaultTableDefaults,
+  cloneTableBaselineDefaults,
   mergeTableDefaults,
   resolveTableThemeDefaults,
   RetikzTableErrorCode,
@@ -19,7 +19,7 @@ describe('Table Source 默认解析结果', () => {
   it('默认为灯光基线，记录中性光源层', () => {
     const resolved = resolveTableThemeDefaults();
 
-    expect(resolved.defaults).toMatchObject(getDefaultTableDefaults(ThemeMode.Light));
+    expect(resolved.defaults).toMatchObject(cloneTableBaselineDefaults(ThemeMode.Light));
     expect(resolved.defaults.defaultVisual?.categorical).toEqual(lightTheme.colors.categorical);
     expect(resolved.layers).toMatchObject([
       {
@@ -45,7 +45,7 @@ describe('Table Source 默认解析结果', () => {
       },
       defaultVisual: { categorical },
     });
-    const resolved = mergeTableDefaults(getDefaultTableDefaults(ThemeMode.Light), patch);
+    const resolved = mergeTableDefaults(cloneTableBaselineDefaults(ThemeMode.Light), patch);
 
     expect(resolved.defaultAppearance?.body).toMatchObject({
       background: { fill: '#f8fafc' },

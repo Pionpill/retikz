@@ -3,6 +3,7 @@ import type { InputSector } from '@retikz/standard-vanilla/shape';
 import { sectorInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
 
+import { StandardDisplayName } from '../display-name';
 import type { StandardEmbeddableComponent } from '../shared';
 import { shapeEmbedProps } from './shared';
 
@@ -17,7 +18,7 @@ const SectorComponent: FC<SectorProps> = () => null;
 
 /** 通过 Vanilla adapter 声明 Standard Sector */
 export const Sector = SectorComponent as StandardEmbeddableComponent<SectorProps>;
-Sector.displayName = 'Sector';
+Sector.displayName = StandardDisplayName.Sector;
 Sector.isTier2Embeddable = true;
 Sector.inputEmbedAdapter = sectorInputEmbedAdapter;
 Sector.createInputEmbedProps = shapeEmbedProps;

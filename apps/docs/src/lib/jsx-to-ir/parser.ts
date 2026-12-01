@@ -40,8 +40,8 @@ const COMPONENT_REGISTRY: Record<string, FC<Record<string, unknown>> | undefined
   Grid: Grid as unknown as FC<Record<string, unknown>>,
   Axes: Axes as unknown as FC<Record<string, unknown>>,
   Frame: Frame as unknown as FC<Record<string, unknown>>,
-  FrameTitle,
-  FrameDescription,
+  FrameTitle: FrameTitle as unknown as FC<Record<string, unknown>>,
+  FrameDescription: FrameDescription as unknown as FC<Record<string, unknown>>,
   Polygon: Polygon as unknown as FC<Record<string, unknown>>,
   Star: Star as unknown as FC<Record<string, unknown>>,
 };

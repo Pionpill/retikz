@@ -77,7 +77,7 @@ export type PlotImplementations = {
   regressions?: ApplyTransformsOptions['regressionImplementations'];
 };
 
-/** lowerPlots 运行时选项；尺寸、registry 与 runtime resolver 均不进入 Plot IR */
+/** createPlotCompositeDefinitions 运行时选项；尺寸、registry 与 runtime resolver 均不进入 Plot IR */
 export type PlotsLoweringOptions = {
   /** 布局尺寸、字号与边距覆盖 */
   layout?: PlotLayoutOverrides;

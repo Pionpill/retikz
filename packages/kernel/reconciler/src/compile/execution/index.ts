@@ -2,6 +2,7 @@ export {
   assembleCoordinate,
   assembleNode,
   assemblePaths,
+  canDrawLiteralPath,
   createNodeCompileContext,
   createNodeResolveContext,
   createPathCompileContext,

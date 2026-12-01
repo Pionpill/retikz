@@ -8,6 +8,7 @@ import type {
   CompileRuntime,
   SubtreeCompileContext,
   SubtreeCompileState,
+  CompileElementExecutor,
 } from '../../compile';
 import {
   bindScopeOutputAnimations,
@@ -17,7 +18,6 @@ import {
   importSceneResources,
   NamespaceStack,
 } from '../../compile';
-import type { CompileElementExecutor } from '../../compile';
 import { materializeWeaveOutput } from '../contribution';
 import { assembleWeaveScopeOutput } from '../element';
 import type { WeaveEntry, WeaveRoot, WeaveScopeEntry } from '../shared';

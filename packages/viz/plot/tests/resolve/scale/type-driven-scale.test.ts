@@ -1,7 +1,7 @@
 import { DataFieldType } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
-import { lowerPlots } from '../../../src/pipeline/expand';
+import { createPlotCompositeDefinitions } from '../../../src/pipeline/expand';
 import { resolveScaleRegistry } from '../../../src/providers';
 import {
   assertScaleFieldCompatible as assertScaleFieldCompatibleOp,
@@ -18,7 +18,10 @@ const assertScaleFieldCompatible = (role: string, scaleType: string, fieldType: 
   assertScaleFieldCompatibleOp(role, scaleType, fieldType, scaleName, { registry: scaleRegistry });
 
 const compile = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>) =>
-  compileTestResult({ version: 1, type: 'scene', children: [spec] }, { composites: lowerPlots(datasets) }).scene;
+  compileTestResult(
+    { version: 1, type: 'scene', children: [spec] },
+    { composites: createPlotCompositeDefinitions(datasets) },
+  ).scene;
 
 /** cartesian spec，可选省略 coordinate 的 x/y 绑定（触发派生） */
 const spec = (

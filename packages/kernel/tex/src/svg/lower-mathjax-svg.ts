@@ -19,7 +19,7 @@ const HOST_COLOR = Symbol('host-color');
 
 type SvgColorValue = string | typeof HOST_COLOR;
 
-type PaintContext = {
+type PaintContext = Pick<LoweredTexPath, 'dashPattern' | 'dashOffset' | 'strokeLinecap' | 'strokeLinejoin'> & {
   color: SvgColorValue;
   fill: string;
   stroke: string;
@@ -124,6 +124,10 @@ const parseStyle = (value: string | undefined): ParsedStyle => {
       property !== 'fill-opacity' &&
       property !== 'stroke-opacity' &&
       property !== 'stroke-width' &&
+      property !== 'stroke-dasharray' &&
+      property !== 'stroke-dashoffset' &&
+      property !== 'stroke-linecap' &&
+      property !== 'stroke-linejoin' &&
       property !== 'fill-rule' &&
       property !== 'opacity'
     ) {
@@ -177,10 +181,41 @@ const resolvePaintContext = (
   }
 
   const fillRule = fillRuleValue as PaintContext['fillRule'];
+  const cap = readPresentationValue(node, style, 'stroke-linecap') ?? parent.strokeLinecap;
+  if (cap !== undefined && cap !== 'butt' && cap !== 'round' && cap !== 'square')
+    return throwUnsupportedSvgError('Unsupported stroke-linecap: ' + cap);
+  const join = readPresentationValue(node, style, 'stroke-linejoin') ?? parent.strokeLinejoin;
+  if (join !== undefined && join !== 'round' && join !== 'miter' && join !== 'bevel')
+    return throwUnsupportedSvgError('Unsupported stroke-linejoin: ' + join);
+  const dash = readPresentationValue(node, style, 'stroke-dasharray');
+  const dashPattern =
+    dash === undefined
+      ? parent.dashPattern
+      : dash === 'none'
+        ? undefined
+        : dash
+            .trim()
+            .split(/[\s,]+/)
+            .map(part => parseFiniteSvgNumber(part));
+  if (dashPattern?.some(length => length < 0)) throwMalformedSvgError('Negative stroke dash length');
+  const offset = readPresentationValue(node, style, 'stroke-dashoffset');
+  const dashOffset = offset === undefined ? parent.dashOffset : parseFiniteSvgNumber(offset);
   const opacityValue = readPresentationValue(node, style, 'opacity');
 
   return {
-    paint: { color, fill, stroke, fillOpacity, strokeOpacity, strokeWidth, fillRule },
+    paint: {
+      color,
+      fill,
+      stroke,
+      fillOpacity,
+      strokeOpacity,
+      strokeWidth,
+      fillRule,
+      dashPattern,
+      dashOffset,
+      strokeLinecap: cap,
+      strokeLinejoin: join,
+    },
     opacity: parseSvgUnitInterval(opacityValue),
     hasOpacity: opacityValue !== undefined,
   };
@@ -365,6 +400,12 @@ const lowerSvgDrawable = (
       throw new RetikzTexError(RetikzTexErrorCode.SvgUnsupported, 'Visible SVG stroke requires a similarity transform');
 
     path.strokeWidth = (definitionPaint.strokeWidth ?? 1) * scale * context.fontScale;
+    if (definitionPaint.strokeLinecap !== undefined) path.strokeLinecap = definitionPaint.strokeLinecap;
+    if (definitionPaint.strokeLinejoin !== undefined) path.strokeLinejoin = definitionPaint.strokeLinejoin;
+    if (definitionPaint.dashPattern !== undefined)
+      path.dashPattern = definitionPaint.dashPattern.map(length => length * scale * context.fontScale);
+    if (definitionPaint.dashOffset !== undefined)
+      path.dashOffset = definitionPaint.dashOffset * scale * context.fontScale;
     if (definitionPaint.strokeOpacity !== undefined) path.strokeOpacity = definitionPaint.strokeOpacity;
   }
 

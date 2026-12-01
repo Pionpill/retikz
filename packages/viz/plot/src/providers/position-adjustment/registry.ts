@@ -15,7 +15,7 @@ export const resolvePositionAdjustmentRegistry = (
   for (const definition of [...BUILTIN_POSITION_ADJUSTMENTS, ...(custom ?? [])]) {
     const kind = extractPositionAdjustmentKind(definition.schema);
     if (registry.has(kind)) {
-      throw new RetikzPlotError(`lowerPlots: duplicate position adjustment registration: "${kind}"`);
+      throw new RetikzPlotError(`plot: duplicate position adjustment registration: "${kind}"`);
     }
 
     registry.set(kind, definition);

@@ -4,6 +4,7 @@ import { expect, it } from 'vitest';
 import { literal } from 'zod';
 
 import { treeDefinition } from '../../../src/collection/tree';
+import { resolveTree } from '../../../src/collection/tree/resolve';
 import type { IRTree } from '../../../src/collection/tree/schema';
 import { compileTestResult } from '../../helpers/compilation';
 import { compileMeasured } from '../../helpers/compile-measured';
@@ -12,6 +13,14 @@ const base = { namespace: 'standard', type: 'tree' } as const;
 const compile = (tree: IRTree) => compileMeasured(tree, { composites: [treeDefinition], padding: 0 });
 const flat = (nodes: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> =>
   nodes.flatMap(n => (n.type === 'group' ? flat(n.children) : [n]));
+it('节点的 undefined 样式不遮蔽树默认值', () => {
+  const rootWith = (stroke?: string) =>
+    resolveTree({ ...base, defaultNode: { style: { stroke: 'red' } }, root: { node: { style: { stroke } } } }).root
+      ?.node.style?.stroke;
+  expect(rootWith()).toBe('red');
+  expect(rootWith('blue')).toBe('blue');
+});
+
 it('字符串叶节点与对象配置产生相同图形', () => {
   expect(compile({ ...base, root: 'A' }).scene).toEqual(compile({ ...base, root: { content: 'A' } }).scene);
   expect(compile({ ...base, root: { content: 'A', children: [null, 'B'] } }).scene).toEqual(

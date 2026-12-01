@@ -68,7 +68,7 @@ Sampling happens before endpoint shortening and label interruption, so changing 
 
 Omit `rotate`, or use `'auto'`, to follow the path tangent. A number sets a fixed angle in degrees within the path's local coordinates. Use `rotate: 0` for an upright status check; whole-path and Scope transforms still apply.
 
-`scale` scales length and width together and defaults to 1. `length` / `width` come from the definition, falling back to 8. Actual dimensions also scale with the host stroke width, mapping local coordinates through the definition's `baseSize`. `times`, `plus`, and `check` draw lines using `stroke` and `lineWidth`; `star` draws a closed shape using `fill`. Colors follow the host stroke unless overridden; explicit `stroke` / `fill` take precedence. Host opacity multiplies mark `opacity`.
+`scale` scales length and width together and defaults to 1. `length` / `width` come from the definition, falling back to 8. Actual dimensions also scale with the host stroke width, mapping local coordinates through the definition's `baseSize`. `times`, `plus`, and `check` draw lines using `stroke` and `strokeWidth`; `star` draws a closed shape using `fill`. Colors follow the host stroke unless overridden; explicit `stroke` / `fill` take precedence. Host opacity multiplies mark `opacity`.
 
 Shared appearance in `defaults.path.arrow` also applies to explicitly declared marks. Its `start` / `end` branches apply only to endpoint arrows. Defaults never create marks.
 

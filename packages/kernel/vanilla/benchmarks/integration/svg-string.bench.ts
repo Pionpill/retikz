@@ -1,7 +1,7 @@
 import { compileToScene, renderToSvg } from '@retikz/vanilla';
 import { expect } from 'vitest';
 
-import { sceneCases } from '../_mixed-workloads';
+import { sceneCases } from '../../../_benchmarks/scenes';
 import { defineIntegrationBenchmark } from './_benchmark';
 import { timeRender } from './_timer';
 
@@ -9,7 +9,7 @@ for (const spec of sceneCases) {
   const { label, size } = spec;
   defineIntegrationBenchmark(
     {
-      workloadSize: Math.max(spec.nodes, spec.paths, spec.scopes),
+      sampleLimit: spec.sampleLimit,
       id: 'ssr/' + label + '/' + size,
       dimensions: ['全量编译（SSR 字符串）', label, size],
     },

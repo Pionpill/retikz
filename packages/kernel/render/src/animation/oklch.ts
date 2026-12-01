@@ -1,10 +1,3 @@
-/**
- * oklch 颜色插值（renderer 无关、纯数学）
- * @description fill / stroke 动画在 oklch 空间插值（感知均匀，避免 sRGB 直插的灰带）。SVG 端编译期预采样成
- *   keyframe 颜色串（CSS 不赌 color-mix(in oklch) 兼容性），Canvas 端逐帧真 lerp——两端共用本模块。
- *   解析支持 hex（含 alpha）/ rgb(a) / oklch(...)；无法解析的颜色串（命名色 / hsl）回退为两端点直插
- */
-
 import { parseStaticCssColor } from '@retikz/foundation';
 
 /** 线性 sRGB 三元组（各 0..1）+ alpha（0..1） */

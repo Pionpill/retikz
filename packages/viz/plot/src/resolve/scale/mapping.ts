@@ -2,7 +2,7 @@ import { CssColorSchema } from '@retikz/core';
 import { coerceTimestamp, DataFieldType, inferCategoryDomain, resolveScale } from '@retikz/data';
 import type { IRDataScaleOperation, IRDataScalarValue, ScaleResolution } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
-import { scaleUtc, tickFormat } from 'd3-scale';
+import { scaleUtc as d3ScaleUtc, tickFormat as d3TickFormat } from 'd3-scale';
 
 import type {
   ChannelScaleResolution,
@@ -116,8 +116,8 @@ export const positionScaleOf = (initial: ScaleResolution, type: string, policy: 
       const [low, high] = current.domain.map(Number);
       const format =
         policy.tickKind === 'time'
-          ? (value: number) => scaleUtc().domain([low, high]).tickFormat(count)(new Date(value))
-          : tickFormat(low, high, count ?? 5);
+          ? (value: number) => d3ScaleUtc().domain([low, high]).tickFormat(count)(new Date(value))
+          : d3TickFormat(low, high, count ?? 5);
       return { values, labels: values.map(value => format(value)) };
     },
     range: numericRange,

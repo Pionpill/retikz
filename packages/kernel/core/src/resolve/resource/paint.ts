@@ -1,9 +1,12 @@
 import type { PropertyPath } from '@retikz/foundation';
 
 import type { PatternDefinition } from '../../contract';
+import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { ProviderRegistry } from '../../providers';
 import { getProviderDefinition } from '../../providers';
-import type { IRPaint } from '../../schemas';
+import type { IRPaint, IRPatternPaint } from '../../schemas';
+import { ThemeMode } from '../../shared';
+import { resolveContextualColor } from '../style';
 import { resolvePatternStyle } from './pattern';
 import type { PaintResolution, PatternResolution } from './types';
 
@@ -19,20 +22,36 @@ type PaintResolveContext = Readonly<{
   round: (value: number) => number;
   /** 调用方传入的 IR 路径；当前图案解析未使用此字段 */
   irPath?: PropertyPath;
+  mode?: ThemeMode;
 }>;
 
 /** 查找图案定义，确定尺寸并解析图案线型 */
 const resolvePattern = (
   spec: Extract<IRPaint, { kind: 'pattern' }>,
   context: PaintResolveContext,
+  active: Set<IRPatternPaint>,
 ): PatternResolution => {
   const definition = getProviderDefinition(context.patternRegistry, spec.shape);
   const rawSize = spec.size ?? definition.defaultSize ?? DEFAULT_PATTERN_SIZE;
 
+  const bindPaint = (paint: IRPatternPaint['fill'], color: string) =>
+    resolvePaint(
+      typeof paint === 'number'
+        ? resolveContextualColor(paint, {
+            masterColor: color,
+            mode: context.mode ?? ThemeMode.Light,
+            fieldPath: context.irPath ?? [],
+          })
+        : paint,
+      context,
+      active,
+    );
   return {
     definition,
+    mode: context.mode ?? ThemeMode.Light,
     size: context.round(rawSize),
-    style: resolvePatternStyle(spec, DEFAULT_MOTIF_COLOR),
+    fill: bindPaint(spec.fill, spec.color ?? DEFAULT_MOTIF_COLOR),
+    style: resolvePatternStyle(spec, DEFAULT_MOTIF_COLOR, bindPaint),
   };
 };
 
@@ -40,10 +59,17 @@ const resolvePattern = (
 export const resolvePaint = (
   paint: string | IRPaint | undefined,
   context: PaintResolveContext,
+  ancestors?: Set<IRPatternPaint>,
 ): string | PaintResolution | undefined => {
   if (paint === undefined || typeof paint === 'string') return paint;
 
-  return paint.kind === 'pattern'
-    ? { kind: 'paint', spec: paint, pattern: resolvePattern(paint, context) }
-    : { kind: 'paint', spec: paint };
+  if (paint.kind !== 'pattern') return { kind: 'paint', spec: paint };
+  const active = ancestors ?? new Set<IRPatternPaint>();
+  if (active.has(paint)) throw new RetikzCoreError(RetikzCoreErrorCode.Resolve, 'Cyclic pattern paint dependency');
+  active.add(paint);
+  try {
+    return { kind: 'paint', spec: paint, pattern: resolvePattern(paint, context, active) };
+  } finally {
+    active.delete(paint);
+  }
 };

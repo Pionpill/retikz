@@ -51,8 +51,10 @@ const resolveArrowMark = (mark: MarkColorSource, context: PathResolveContext): C
   const { mark: canonicalMark, geometry: sharedGeometry } = shared;
   const { baseSize, resolvedLength, resolvedWidth } = sharedGeometry;
   const tipX = definition.tipX ?? baseSize;
-  const contactX = definition.hollow ? definition.lineContactX - canonicalMark.lineWidth / 2 : definition.lineContactX;
-  const rawOuterInset = definition.outerInset ?? (definition.hollow ? canonicalMark.lineWidth / 2 : 0);
+  const contactX = definition.hollow
+    ? definition.lineContactX - canonicalMark.strokeWidth / 2
+    : definition.lineContactX;
+  const rawOuterInset = definition.outerInset ?? (definition.hollow ? canonicalMark.strokeWidth / 2 : 0);
   const visualBackX = definition.backX - rawOuterInset;
   const boundaryOuterInset = (rawOuterInset * resolvedLength) / baseSize;
   if (!Number.isFinite(boundaryOuterInset)) {

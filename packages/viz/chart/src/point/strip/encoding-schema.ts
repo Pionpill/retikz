@@ -2,7 +2,7 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import { strictObject, union } from 'zod';
 
 import { ChartPositionScaleBindingSchema } from '../../_chart/schemas';
-import { createChartDirectMappingSchema } from '../../_chart/schemas/encoding';
+import { createChartDirectMappingSchema } from '../../_chart/schemas';
 import { PointColorScaleBindingSchema, PointOpacityScaleBindingSchema, PointSizeScaleBindingSchema } from '../shared';
 
 /** 校验条带图位置通道的尺度操作或已有尺度引用 */

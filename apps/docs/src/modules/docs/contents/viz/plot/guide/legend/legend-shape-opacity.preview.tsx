@@ -19,7 +19,7 @@ export const LegendShapeOpacityPreview = (values: LegendShapeOpacityPreviewValue
   const i18n = legendShapeOpacityI18n[lang];
   return (
     <Plot
-      data={cities}
+      rows={cities}
       model={[
         { name: 'lng', type: 'continuous' },
         { name: 'lat', type: 'continuous' },

@@ -80,7 +80,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 ```ts
 export declare const Node: FC<NodeProps>;
 
-export type NodeProps = Omit<NodeOptions, 'text'> &
+export type NodeProps = Omit<NodeOptions, 'text' | 'key'> &
   HydrationEventProps &
   (
     | {
@@ -190,7 +190,7 @@ Names a referenceable point for paths and other node positions; emits no visible
 ```ts
 export declare const Coordinate: FC<CoordinateProps>;
 
-export type CoordinateProps = CoordinateOptions;
+export type CoordinateProps = Omit<CoordinateOptions, 'key'>;
 ```
 
 </DocTab>
@@ -211,6 +211,7 @@ export type CoordinateProps = CoordinateOptions;
 | --------- | --------------------- | --------------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
 | Main      | `aliasIds?`           | `Array<string>`             | —        | Aliases for the same node. They require id and must differ from it and from each other.                   |
 |           | `id?`                 | `string`                    | —        | Unique ID for referencing this node.                                                                      |
+|           | `key?`                | `string`                    | —        | Sibling identity for reconciliation, defaulting to the string index.                                      |
 |           | `label?`              | `IRNode['label']`           | —        | Border annotations. Set text layout and styling on each label itself.                                     |
 |           | `text?`               | `IRNode['text']`            | —        | Text inside the node.                                                                                     |
 |           | `type`                | `"node"`                    | —        | —                                                                                                         |
@@ -265,6 +266,7 @@ export type NodeOptions = Omit<InputNode, 'type'>;
 | --------------------- | -------------------------- | ------- | ----------------------------------------------------------------------- |
 | `authoring?`          | `unknown`                  | —       | Authoring metadata retained during normalization; excluded from Core IR |
 | `id`                  | `string`                   | —       | Unique reference name for this coordinate.                              |
+| `key?`                | `string`                   | —       | Sibling identity for reconciliation, defaulting to the string index.    |
 | `position`            | `IRCoordinate['position']` | —       | —                                                                       |
 | `type`                | `"coordinate"`             | —       | —                                                                       |
 | `options` (Parameter) | `CoordinateOptions`        | —       | Coordinate identifier and position                                      |
@@ -300,6 +302,7 @@ export type InputCoordinate = IRCoordinate & {
 | ------------ | ----------------------------- | ------- | ----------------------------------------------------------------------- |
 | `authoring?` | `unknown`                     | —       | Authoring metadata retained during normalization; excluded from Core IR |
 | `id`         | `string`                      | —       | Unique reference name for this coordinate.                              |
+| `key?`       | `string`                      | —       | Sibling identity for reconciliation, defaulting to the string index.    |
 | `position`   | `InputCoordinate['position']` | —       | —                                                                       |
 
 </ApiTable>
@@ -348,7 +351,7 @@ export type BoundaryFitContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"NodeTextColor"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={31}>NodeTextColor</ApiSourceLink>
+#### <ApiSourceLink label={"NodeTextColor"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={32}>NodeTextColor</ApiSourceLink>
 
 ```ts
 export const NodeTextColor = {
@@ -427,7 +430,7 @@ export type InputBoundaryDefinition<TParams extends JsonObject> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ShapeDefinition"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={179}>ShapeDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ShapeDefinition"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={181}>ShapeDefinition</ApiSourceLink>
 
 All functions receive `JsonObject`; `paramsSchema.parse` guarantees the concrete type during compilation. The registry is homogeneous and non-generic to avoid variance issues or any. Use `defineShape<TParams>` for type safety at the definition site.
 
@@ -463,7 +466,7 @@ export type ShapeDefinition = InputShapeDefinition<JsonObject>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputShapeDefinition"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={116}>InputShapeDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"InputShapeDefinition"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={118}>InputShapeDefinition</ApiSourceLink>
 
 Runtime capability contract shared by third-party and built-in shapes; the definition itself is not stored in IR. Each capability function receives instance-level `params` as its last argument.
 
@@ -523,7 +526,7 @@ export type InputShapeDefinition<TParams extends JsonObject> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ShapeCircumscribedGeometry"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={98}>ShapeCircumscribedGeometry</ApiSourceLink>
+#### <ApiSourceLink label={"ShapeCircumscribedGeometry"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={100}>ShapeCircumscribedGeometry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -587,7 +590,7 @@ export declare const defineBoundary: <TParams extends JsonObject>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineShape"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={188}>defineShape</ApiSourceLink>
+#### <ApiSourceLink label={"defineShape"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={190}>defineShape</ApiSourceLink>
 
 Add the result to CompileOptions.shapes so nodes can reference its name through shape. This function does not register the shape or parse instance parameters
 
@@ -619,7 +622,7 @@ export declare const defineShape: <TParams extends JsonObject>(def: InputShapeDe
 
 ## Persistent configuration
 
-#### <ApiSourceLink label={"IRCoordinate"} path={"packages/kernel/core/src/schemas/node/coordinate.ts"} startLine={21}>IRCoordinate</ApiSourceLink> / <ApiSourceLink label={"CoordinateSchema"} path={"packages/kernel/core/src/schemas/node/coordinate.ts"} startLine={12}>CoordinateSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRCoordinate"} path={"packages/kernel/core/src/schemas/node/coordinate.ts"} startLine={22}>IRCoordinate</ApiSourceLink> / <ApiSourceLink label={"CoordinateSchema"} path={"packages/kernel/core/src/schemas/node/coordinate.ts"} startLine={12}>CoordinateSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -627,11 +630,12 @@ export declare const defineShape: <TParams extends JsonObject>(def: InputShapeDe
 
 <ApiTable>
 
-| Member     | Type                                                  | Default | Description                                |
-| ---------- | ----------------------------------------------------- | ------- | ------------------------------------------ |
-| `id`       | `string`                                              | —       | Unique reference name for this coordinate. |
-| `position` | `ZodInfer<typeof CoordinateSchema.shape["position"]>` | —       | —                                          |
-| `type`     | `"coordinate"`                                        | —       | —                                          |
+| Member     | Type                                                  | Default | Description                                                          |
+| ---------- | ----------------------------------------------------- | ------- | -------------------------------------------------------------------- |
+| `id`       | `string`                                              | —       | Unique reference name for this coordinate.                           |
+| `key?`     | `string`                                              | —       | Sibling identity for reconciliation, defaulting to the string index. |
+| `position` | `ZodInfer<typeof CoordinateSchema.shape["position"]>` | —       | —                                                                    |
+| `type`     | `"coordinate"`                                        | —       | —                                                                    |
 
 </ApiTable>
 
@@ -653,7 +657,7 @@ export type IRCoordinate = ZodInfer<typeof CoordinateSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRNode"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={195}>IRNode</ApiSourceLink>
+#### <ApiSourceLink label={"IRNode"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={198}>IRNode</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -665,6 +669,7 @@ export type IRCoordinate = ZodInfer<typeof CoordinateSchema>;
 | --------- | --------------- | ------------------------------------------------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------- |
 | Main      | `aliasIds?`     | `Array<string>`                                                                                  | —        | Aliases for the same node. They require id and must differ from it and from each other.                   |
 |           | `id?`           | `string`                                                                                         | —        | Unique ID for referencing this node.                                                                      |
+|           | `key?`          | `string`                                                                                         | —        | Sibling identity for reconciliation, defaulting to the string index.                                      |
 |           | `label?`        | `IRNode["label"]`                                                                                | —        | Border annotations. Set text layout and styling on each label itself.                                     |
 |           | `text?`         | `IRNode["text"]`                                                                                 | —        | Text inside the node.                                                                                     |
 |           | `type`          | `"node"`                                                                                         | —        | —                                                                                                         |
@@ -696,7 +701,7 @@ export type IRNode = Omit<ZodInput<typeof NodeSchema>, 'position'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRNodeLabel"} path={"packages/kernel/core/src/schemas/node/label.ts"} startLine={105}>IRNodeLabel</ApiSourceLink> / <ApiSourceLink label={"NodeLabelSchema"} path={"packages/kernel/core/src/schemas/node/label.ts"} startLine={98}>NodeLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRNodeLabel"} path={"packages/kernel/core/src/schemas/node/label.ts"} startLine={108}>IRNodeLabel</ApiSourceLink> / <ApiSourceLink label={"NodeLabelSchema"} path={"packages/kernel/core/src/schemas/node/label.ts"} startLine={101}>NodeLabelSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -704,22 +709,22 @@ export type IRNode = Omit<ZodInput<typeof NodeSchema>, 'position'> & {
 
 <ApiTable>
 
-| Member          | Type                                                                                                                                                                                                                | Default | Description                                                                                    |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
-| `align?`        | `"start" \| "middle" \| "end"`                                                                                                                                                                                      | —       | Aligns the label along the attachment tangent. Defaults to middle.                             |
-| `distance?`     | `number`                                                                                                                                                                                                            | —       | Gap from the node border to the rotated label box, in user units. Falls back to labelDistance. |
-| `font?`         | `{ family?: string \| undefined; size?: string \| number \| undefined; weight?: number \| "normal" \| "bold" \| undefined; style?: "normal" \| "italic" \| "oblique" \| undefined; }`                               | —       | Unspecified font fields inherit from the node.                                                 |
-| `keepUpright?`  | `false \| true`                                                                                                                                                                                                     | —       | Flips the label by 180° if its rotation would leave it upside down.                            |
-| `lineHeight?`   | `number`                                                                                                                                                                                                            | —       | Line height in user units; falls back to `font.size × 1.2` when omitted.                       |
-| `maxTextWidth?` | `number`                                                                                                                                                                                                            | —       | Maximum line width before wrapping, in user units. Omitted fields disable automatic wrapping.  |
-| `opacity?`      | `number`                                                                                                                                                                                                            | —       | Multiplies the node opacity.                                                                   |
-| `pin?`          | `ZodInfer<typeof NodeLabelSchema.shape["pin"]>`                                                                                                                                                                     | —       | Draws a leader line with true or a style object. Cannot be enabled with inside placement.      |
-| `placement?`    | `"outside" \| "inside"`                                                                                                                                                                                             | —       | Defaults to outside.                                                                           |
-| `position?`     | `number \| "center" \| "top" \| "right" \| "bottom" \| "left" \| "top-right" \| "top-left" \| "bottom-right" \| "bottom-left" \| { side: "top" \| "right" \| "bottom" \| "left"; fraction?: number \| undefined; }` | —       | Defaults to top. At center, placement, distance, and align have no effect on label placement.  |
-| `rotate?`       | `number \| "none" \| "radial" \| "tangent"`                                                                                                                                                                         | —       | Rotates the label about its center. Radial follows the outward direction; tangent adds 90°.    |
-| `text`          | `ZodInfer<typeof NodeLabelSchema.shape["text"]>`                                                                                                                                                                    | —       | —                                                                                              |
-| `textAlign?`    | `"start" \| "middle" \| "end"`                                                                                                                                                                                      | —       | Multi-line text alignment within the text block. Omitted fields use middle.                    |
-| `textColor?`    | `string \| number`                                                                                                                                                                                                  | —       | Label text color; falls back to currentColor.                                                  |
+| Member          | Type                                                                                                                                                                                                                | Default | Description                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
+| `align?`        | `"start" \| "middle" \| "end"`                                                                                                                                                                                      | —       | Aligns the label along the attachment tangent. Defaults to middle.                                           |
+| `distance?`     | `number`                                                                                                                                                                                                            | —       | Gap from the node border to the rotated visual box of the label, in user units. Falls back to labelDistance. |
+| `font?`         | `{ family?: string \| undefined; size?: string \| number \| undefined; weight?: number \| "normal" \| "bold" \| undefined; style?: "normal" \| "italic" \| "oblique" \| undefined; }`                               | —       | Unspecified font fields inherit from the node.                                                               |
+| `keepUpright?`  | `false \| true`                                                                                                                                                                                                     | —       | Flips the label by 180° if its rotation would leave it upside down.                                          |
+| `lineHeight?`   | `number`                                                                                                                                                                                                            | —       | Line height in user units; falls back to `font.size × 1.2` when omitted.                                     |
+| `maxTextWidth?` | `number`                                                                                                                                                                                                            | —       | Maximum line width before wrapping, in user units. Omitted fields disable automatic wrapping.                |
+| `opacity?`      | `number`                                                                                                                                                                                                            | —       | Overrides the node opacity; omitted values inherit it.                                                       |
+| `pin?`          | `ZodInfer<typeof NodeLabelSchema.shape["pin"]>`                                                                                                                                                                     | —       | Draws a leader line with true or a style object. Cannot be enabled with inside placement.                    |
+| `placement?`    | `"outside" \| "inside"`                                                                                                                                                                                             | —       | Defaults to outside.                                                                                         |
+| `position?`     | `number \| "center" \| "top" \| "right" \| "bottom" \| "left" \| "top-right" \| "top-left" \| "bottom-right" \| "bottom-left" \| { side: "top" \| "right" \| "bottom" \| "left"; fraction?: number \| undefined; }` | —       | Defaults to top. At center, placement, distance, and align have no effect on label placement.                |
+| `rotate?`       | `number \| "none" \| "radial" \| "tangent"`                                                                                                                                                                         | —       | Rotates the label about its center. Radial follows the outward direction; tangent adds 90°.                  |
+| `text`          | `ZodInfer<typeof NodeLabelSchema.shape["text"]>`                                                                                                                                                                    | —       | —                                                                                                            |
+| `textAlign?`    | `"start" \| "middle" \| "end"`                                                                                                                                                                                      | —       | Multi-line text alignment within the text block. Omitted fields use middle.                                  |
+| `textColor?`    | `string \| number`                                                                                                                                                                                                  | —       | Label text color; falls back to currentColor.                                                                |
 
 </ApiTable>
 
@@ -741,7 +746,7 @@ export type IRNodeLabel = ZodInfer<typeof NodeLabelSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRNodeLayout"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={207}>IRNodeLayout</ApiSourceLink> / <ApiSourceLink label={"NodeLayoutSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={123}>NodeLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRNodeLayout"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={210}>IRNodeLayout</ApiSourceLink> / <ApiSourceLink label={"NodeLayoutSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={125}>NodeLayoutSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -779,7 +784,7 @@ export type IRNodeLayout = ZodInfer<typeof NodeLayoutSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRNodeStyle"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={203}>IRNodeStyle</ApiSourceLink> / <ApiSourceLink label={"NodeStyleSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={113}>NodeStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRNodeStyle"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={206}>IRNodeStyle</ApiSourceLink> / <ApiSourceLink label={"NodeStyleSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={114}>NodeStyleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -796,6 +801,7 @@ export type IRNodeLayout = ZodInfer<typeof NodeLayoutSchema>;
 | `dashPattern?` | `Array<number>`                                                                                                                                                                                                                                                                       | —       | Dash lengths in user units. Overrides both presets; if both are enabled, dashed wins over dotted.                                                             |
 | `dotted?`      | `false \| true`                                                                                                                                                                                                                                                                       | —       | —                                                                                                                                                             |
 | `fill?`        | `ZodInfer<typeof NodeStyleSchema.shape["fill"]>`                                                                                                                                                                                                                                      | —       | Fill paint for primary geometry: contextual color or IRPaint.                                                                                                 |
+| `fillRule?`    | `"nonzero" \| "evenodd"`                                                                                                                                                                                                                                                              | —       | Fill rule for path-based node shapes. Rectangles and ellipses ignore it.                                                                                      |
 | `font?`        | `{ family?: string \| undefined; size?: string \| number \| undefined; weight?: number \| "normal" \| "bold" \| undefined; style?: "normal" \| "italic" \| "oblique" \| undefined; }`                                                                                                 | —       | Font spec for the inner text label. Missing fields use text defaults.                                                                                         |
 | `lineCap?`     | `"butt" \| "round" \| "square"`                                                                                                                                                                                                                                                       | —       | Stroke endpoint shape. Omitted fields use butt; round adds a half-disc cap and square extends past the endpoint.                                              |
 | `lineJoin?`    | `"round" \| "miter" \| "bevel"`                                                                                                                                                                                                                                                       | —       | Stroke corner shape. Omitted fields use miter; round rounds the join and bevel cuts the corner flat.                                                          |
@@ -825,7 +831,7 @@ export type IRNodeStyle = ZodInfer<typeof NodeStyleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"NodeSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={170}>NodeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NodeSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={173}>NodeSchema</ApiSourceLink>
 
 <ZodSchema name="NodeSchema" />
 

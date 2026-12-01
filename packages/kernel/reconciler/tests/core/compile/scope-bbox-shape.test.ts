@@ -1,8 +1,7 @@
 import { circle } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
 
-import type { CompiledBoundaryGeometry } from '../../../../core/src';
-import type { CompileWarning, IRScene, ScenePrimitive } from '../../../../core/src';
+import type { CompiledBoundaryGeometry, CompileWarning, IRScene, ScenePrimitive } from '../../../../core/src';
 import { BuiltinCompileWarningCode } from '../../../../core/src';
 import { projectLayoutWithTransform } from '../../../../core/src/compile/boundary';
 import type { CompiledNodeLayout } from '../../../../core/src/compile/node';

@@ -5,7 +5,7 @@ import { RetikzDataError } from '../error';
 import { resolveFieldPath } from '../model';
 import { finiteFieldValuesOf } from '../operators';
 import type { IRDataReducerOperation } from '../operators/reducer';
-import { BuiltinReducerOperationKind, reducerOutputFields, resolveReducerComputation } from '../operators/reducer';
+import { BuiltinReducerOperationKind, resolveReducerComputation } from '../operators/reducer';
 import type { IRDataSelectorOperation, RowSelection } from '../operators/selector';
 import { resolveSelectorComputation } from '../operators/selector';
 import type { ExternalRow } from '../shared';
@@ -13,6 +13,7 @@ import type { DataComputation } from '../shared';
 import { computeDataValue, runDataComputation } from '../shared';
 import type { TransformContext, TransformSemanticContext } from './contract';
 import { groupRowsByFields } from './shared';
+import { plannedReducerOutputs } from './statistic-plan';
 import type {
   IRDataAnnotateSelector,
   IRDataAnnotateTransform,
@@ -68,13 +69,13 @@ type ReducerOutputConstraints = {
 /** 在执行 reducer 前校验 definition 声明的动态输出字段 */
 export const assertReducerMetrics = (
   metrics: ReadonlyArray<IRDataReducerOperation>,
-  registry: TransformSemanticContext['statisticsReducerRegistry'],
+  context: Pick<TransformSemanticContext, 'statisticsReducerRegistry'>,
   constraints: ReducerOutputConstraints,
 ): void => {
   const seen = new Set<string>();
 
   for (const metric of metrics) {
-    for (const field of reducerOutputFields(metric, registry)) {
+    for (const { field } of plannedReducerOutputs(metric, context)) {
       if (constraints.reservedFields?.has(field) === true) {
         throw new RetikzDataError(
           `data: reducer output field "${field}" must not collide with ${constraints.reservedLabel ?? 'a reserved output field'}`,
@@ -142,7 +143,7 @@ export function* computeSummarize(
 
   for (const group of groupRowsByFields(rows, operation.params.groupBy)) {
     if (!validated) {
-      assertReducerMetrics(operation.params.metrics, context.statisticsReducerRegistry, {
+      assertReducerMetrics(operation.params.metrics, context, {
         reservedFields: new Set(operation.params.groupBy ?? []),
         reservedLabel: 'a groupBy field',
       });
@@ -214,7 +215,7 @@ export function* computeAnnotate(
 
   for (const group of groupRowsByFields(rows, operation.params.groupBy)) {
     if (!validated) {
-      assertReducerMetrics(operation.params.metrics ?? [], context.statisticsReducerRegistry, {
+      assertReducerMetrics(operation.params.metrics ?? [], context, {
         reservedFields: new Set((operation.params.selectors ?? []).map(selector => selector.as)),
         reservedLabel: 'an annotate selector output field',
       });
@@ -247,7 +248,8 @@ const DEFAULT_BIN_START_FIELD = 'binStart';
 
 const DEFAULT_BIN_END_FIELD = 'binEnd';
 
-const DEFAULT_BIN_COUNT_FIELD = 'binCount';
+/** 未声明指标时使用的内置计数操作；同阶段的消费方共享操作身份 */
+const DEFAULT_BIN_COUNT_METRIC = { kind: BuiltinReducerOperationKind.Count, as: 'binCount' } as const;
 
 /** bin 默认目标箱数 */
 const DEFAULT_BIN_COUNT = 10;
@@ -261,8 +263,7 @@ export const binOutputFields = (operation: IRDataBinTransform): { startField: st
 /** bin 指标列表；缺省时用 count 指标产生默认频数列 */
 export const binMetricOperations = (
   operation: IRDataBinTransform,
-): NonNullable<IRDataBinTransform['params']['metrics']> =>
-  operation.params.metrics ?? [{ kind: BuiltinReducerOperationKind.Count, as: DEFAULT_BIN_COUNT_FIELD }];
+): NonNullable<IRDataBinTransform['params']['metrics']> => operation.params.metrics ?? [DEFAULT_BIN_COUNT_METRIC];
 
 /** 由策略计算分箱边界；count / step / thresholds 三策略互斥 */
 const binEdges = (operation: IRDataBinTransform, values: Array<number>): Array<number> => {

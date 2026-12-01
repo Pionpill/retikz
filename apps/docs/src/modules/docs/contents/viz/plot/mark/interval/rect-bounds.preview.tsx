@@ -16,7 +16,7 @@ export type RectBoundsPreviewValues = {
 export const RectBoundsPreview = (values: RectBoundsPreviewValues) => (
   <Layout viewBox={{ x: -16, y: -16, width: 412, height: 312 }}>
     <Plot
-      data={matrix}
+      rows={matrix}
       model={[
         { name: 'row', type: 'categorical' },
         { name: 'col', type: 'categorical' },

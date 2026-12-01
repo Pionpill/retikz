@@ -3,7 +3,7 @@ import { JsonValueSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import type { ZodUnion } from 'zod';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
 
-import { SurfaceSchema } from '../../../presentation/surface/schema';
+import { SurfaceSchema } from '../../../presentation/surface';
 import { DataExpandSchema } from '../../_cell/data';
 import {
   LinearCellSkeletonSchema,

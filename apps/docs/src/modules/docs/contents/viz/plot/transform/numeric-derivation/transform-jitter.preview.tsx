@@ -26,7 +26,7 @@ export const TransformJitterPreview = (
           ? { width: 'auto', height: 'auto', maxWidth: dimensions.width, maxHeight: dimensions.height }
           : undefined
       }
-      data={samples}
+      rows={samples}
       width={420}
       height={260}
     >

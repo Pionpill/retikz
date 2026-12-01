@@ -42,7 +42,7 @@ const embeddedDataRefs = new WeakMap<Array<ExternalRow>, string>();
 
 let embeddedDataRefSeed = 0;
 
-const embeddedDataRefFor = (rows: Array<ExternalRow>): string => {
+const getOrCreateEmbeddedDataReference = (rows: Array<ExternalRow>): string => {
   const existing = embeddedDataRefs.get(rows);
   if (existing !== undefined) return existing;
 
@@ -70,6 +70,7 @@ const lowerPlotOptionsOf = (
     resolveLabel,
     invalid,
     colorSchemes,
+    anchorIdGenerators,
   } = props;
 
   // 显式 resolver 覆盖从 mark children 收集的同名 resolver
@@ -91,23 +92,8 @@ const lowerPlotOptionsOf = (
     resolveLabel: mergedResolveLabel,
     invalid,
     colorSchemes,
+    anchorIdGenerators,
   };
-};
-
-const collectRowFields = (value: unknown, into: Set<string>, prefix = ''): void => {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return;
-
-  for (const [key, child] of Object.entries(value)) {
-    const path = prefix ? `${prefix}.${key}` : key;
-    into.add(path);
-    collectRowFields(child, into, path);
-  }
-};
-
-const dataFieldNamesOf = (rows: Array<ExternalRow>): ReadonlySet<string> => {
-  const fields = new Set<string>();
-  for (const row of rows) collectRowFields(row, fields);
-  return fields;
 };
 
 /** 将 React spec 入口的显式展示覆盖装配到 Plot Source IR */
@@ -153,7 +139,7 @@ export const resolvePlotAuthoring = (
       (options.embedded && props.id !== undefined
         ? props.id
         : options.embedded
-          ? embeddedDataRefFor(props.data)
+          ? getOrCreateEmbeddedDataReference(props.rows)
           : DSL_DATA_REF))
     : DSL_DATA_REF;
   let spec: IRPlot;
@@ -164,7 +150,7 @@ export const resolvePlotAuthoring = (
   let collectedResolveLabel: LabelResolverByField | undefined;
   if (props.spec) {
     spec = applyPlotPropsToSpec(props.spec, props);
-    datasets = props.data ?? {};
+    datasets = props.datasets ?? {};
   } else {
     // DSL 入口：model 经 buildPlotIR 注入 data.model **并改走 type-driven 派生**（省略 AUTO 位置 scale 绑定，
     // 否则 model 的 temporal/nominal 不会派生 time/band、甚至被当显式 linear 校验）。扁平 fieldMap 映射到数据集名。
@@ -175,7 +161,6 @@ export const resolvePlotAuthoring = (
       coordinate: props.coordinate,
       composition: props.composition,
       model: props.model,
-      dataFieldNames: dataFieldNamesOf(props.data),
       defaultPlot: props.defaultPlot,
       plotRules: props.plotRules,
       transforms: props.dataTransforms,
@@ -184,7 +169,7 @@ export const resolvePlotAuthoring = (
       deferPositionScaleInference: props.model === undefined,
     });
     collectedResolveLabel = resolveLabelOf(spec);
-    datasets = { [dataRef]: props.data };
+    datasets = { [dataRef]: props.rows };
     if (props.fieldMap) effectiveDatasetFieldMaps = { [dataRef]: props.fieldMap };
   }
 
@@ -198,7 +183,7 @@ export const resolvePlotAuthoring = (
 /**
  * 解析一组 `<Plot>` props 对应的 runtime-only 图元链路
  */
-export const resolvePlotLineage = (
+export const compilePlotLineageFromProps = (
   props: PlotProps,
   options: { embedded?: boolean; environment: PlotCompileEnvironment },
 ): PlotLineageRun | undefined => {

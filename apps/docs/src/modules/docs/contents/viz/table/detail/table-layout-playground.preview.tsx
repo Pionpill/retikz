@@ -61,7 +61,7 @@ export const TableLayoutPlaygroundPreview = (values: TableLayoutPlaygroundPrevie
       <DetailTable
         id="score-layout-playground"
         dataRef="scores"
-        data={tableLayoutPlaygroundRows}
+        rows={tableLayoutPlaygroundRows}
         layout={{
           columnSize: { kind: 'fixed', value: 80 },
           rowSize: bodyRowSize,

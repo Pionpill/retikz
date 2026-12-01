@@ -6,6 +6,7 @@ import { resolveRowSelectorRegistry } from '../operators/selector';
 import type { AnyTransformDefinition, DataTransformOutputModel, TransformSemanticContext } from './contract';
 import type { IRDataTransformDeclaration } from './declaration';
 import type { DataTransformResolution } from './plan';
+import { createStatisticPlanContext } from './statistic-plan';
 
 /** 已经由各 Definition 唯一解析的声明；仅在当前请求内消费 */
 export type ParsedDataTransformDeclaration = Readonly<{
@@ -100,10 +101,7 @@ export const resolveParsedDataTransforms = (
   const stages = declarations.map(({ definition, declaration }, operationIndex) => {
     try {
       const operation = declaration.operation;
-      const context: TransformSemanticContext = {
-        model,
-        ...registries,
-      };
+      const context = createStatisticPlanContext({ model, ...registries });
 
       for (const field of definition.inputFields?.(operation as never, context) ?? []) {
         if (!model.some(candidate => candidate.name === field))

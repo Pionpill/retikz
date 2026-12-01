@@ -4,11 +4,11 @@ import type { ReactElement, ReactNode } from 'react';
 import { isValidElement } from 'react';
 
 import { RetikzTableReactError } from '../error';
-import type { CellProps } from './cell';
-import { Cell } from './cell';
 import { visitTableChildren } from './child-traversal';
-import type { RowProps } from './row';
-import { Row } from './row';
+import type { CellProps } from './manual-markers';
+import { Cell } from './manual-markers';
+import type { RowProps } from './manual-markers';
+import { Row } from './manual-markers';
 
 /** ManualTable children 收集后交给 plain constructor 的矩形结构输入 */
 type InputManualStructure = Pick<InputManualTableConfig, 'rows' | 'rowKinds'>;

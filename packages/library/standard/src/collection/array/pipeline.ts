@@ -35,8 +35,8 @@ export const compileArray = (node: IRArray, context: CompositeCompileContext): C
   let width = 0;
   let height = 0;
 
-  for (let index = 0; index < items.length; index++) {
-    const cell = measureCell(items[index], context, index, scope);
+  for (const item of items) {
+    const cell = measureCell(item, context, scope);
     measured.push(cell);
     width = Math.max(width, cell.width);
     height = Math.max(height, cell.height);
@@ -48,7 +48,7 @@ export const compileArray = (node: IRArray, context: CompositeCompileContext): C
   let indexHeight = 0;
   if (indexOptions) {
     for (let index = 0; index < items.length; index++) {
-      const result = measureCollectionIndex(indexOptions, index, items.length + index, scope, context);
+      const result = measureCollectionIndex(indexOptions, index, scope, context);
       if (result === undefined) {
         indices.push(undefined);
         continue;

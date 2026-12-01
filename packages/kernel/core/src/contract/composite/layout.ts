@@ -314,6 +314,8 @@ export type CompositeCompileContext = CompositeRuntimeInputContext &
      * @description 通过 Core 已注册的 Theme definitions 解析覆盖；测量与布局使用解析后的主题，结果查询保留生成结果时的主题，不修改父上下文。最终输出仍须由 createScope() 声明同一主题边界
      */
     withTheme: (theme: NonNullable<IRScopeProps['theme']>) => CompositeCompileContext;
+    /** 按普通 Scope 规则叠加 defaults 和 theme 进行探测；输出端须声明相同的作用域 */
+    withScope: (scope: Pick<IRScopeProps, 'defaults' | 'theme'>) => CompositeCompileContext;
     /**
      * 从当前 composite Source occurrence 发出非致命编译 warning
      * @param code 开放的机器可读 warning code

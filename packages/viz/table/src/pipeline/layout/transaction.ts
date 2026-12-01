@@ -6,34 +6,17 @@ import type {
   LayoutChildProbe,
   LayoutChildResult,
 } from '@retikz/core';
-import {
-  ChildSchema,
-  LayoutAxisProposalKind,
-  LayoutChildProbeKind,
-  LayoutIntrinsicMode,
-  ThemeMode,
-  naturalLayoutProposal,
-  resolveDefaultCoreThemeColors,
-} from '@retikz/core';
-import type { DataTransformResult, ExternalDatasets } from '@retikz/data';
-import { ScalarValueSchema } from '@retikz/data';
+import { LayoutAxisProposalKind, LayoutChildProbeKind, LayoutIntrinsicMode, naturalLayoutProposal } from '@retikz/core';
+import type { ExternalDatasets } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
-import { NonBlankStringSchema } from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
-import { discriminatedUnion, literal, strictObject } from 'zod';
 
+import type { PreparedTableData } from '../../contract';
 import type { PresentedTableModel, SemanticTableCell } from '../../contract';
 import { RetikzTableError, RetikzTableErrorCode } from '../../error';
 import { mergeTableDefaults, resolveTableThemeDefaults } from '../../providers/style';
 import type { IRTable, IRTableBorder, IRTableCellBorders, IRTableDefaults, IRTableLayout } from '../../schemas';
-import {
-  TableBorderKind,
-  TableBorderMode,
-  TableCellAppearanceSchema,
-  TableCellLocation,
-  TableCellPayloadKind,
-  TableRowKind,
-} from '../../schemas';
+import { TableBorderKind, TableBorderMode, TableCellLocation, TableCellPayloadKind, TableRowKind } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
 import { deepFreeze } from '../../shared';
 import { formatTable } from '../formatter';
@@ -85,17 +68,15 @@ type InputPresentedTableTransaction = Readonly<{
   /** 与 canonical semantic model 严格对齐的呈现结果 */
   presented: PresentedTableModel;
   /** 同次 style resolution 与选择值 */
-  theme?: CompositeCompileContext['theme'];
+  theme: CompositeCompileContext['theme'];
   /** 当前表格布局与呈现共同采用的已解析默认值 */
-  defaultTable?: TableDefaultsResolution;
+  defaultTable: TableDefaultsResolution;
   /** 同次 Cell/encoding plan bundle */
-  plan?: TablePlanResolution;
+  plan: TablePlanResolution;
 }>;
 
 type TableCellProbe = Readonly<{
   semantic: SemanticTableCell;
-  content: IRChild;
-  intrinsic: LayoutChildResult;
   final: LayoutChildResult;
 }>;
 
@@ -110,26 +91,6 @@ type TableTransactionCellLocator = Readonly<{
   /** 规范列下标 */
   columnIndex: number;
 }>;
-
-/** Presented model 进入布局事务前的闭合 Cell 运行时合同 */
-const PresentedTableCellSchema = discriminatedUnion('kind', [
-  strictObject({
-    kind: literal(TableCellPayloadKind.Value),
-    cellId: NonBlankStringSchema.optional(),
-    rawValue: ScalarValueSchema,
-    value: ScalarValueSchema,
-    formatterName: NonBlankStringSchema,
-    presentationName: NonBlankStringSchema,
-    appearance: TableCellAppearanceSchema,
-    content: ChildSchema,
-  }),
-  strictObject({
-    kind: literal(TableCellPayloadKind.Content),
-    cellId: NonBlankStringSchema.optional(),
-    appearance: TableCellAppearanceSchema,
-    content: ChildSchema,
-  }),
-]);
 
 /** 创建 Table transaction 精确阶段错误 */
 const tableTransactionStageError = (
@@ -394,14 +355,6 @@ const assertPresentedAlignment = (presented: PresentedTableModel): void => {
 
   presented.semantic.cells.forEach((cell, index) => {
     const presentedCell = presented.cells[index];
-    const guarded = PresentedTableCellSchema.safeParse(presentedCell);
-    if (!guarded.success) {
-      const issue = guarded.error.issues[0];
-      const path = issue.path.length === 0 ? '' : ` at ${issue.path.join('.')}`;
-      throw new RetikzTableError(
-        `table: transaction presentation Cell ${index} shape differs${path}: ${issue.message}`,
-      );
-    }
 
     if (presentedCell.cellId !== cell.id) {
       throw new RetikzTableError(`table: transaction presentation Cell ${index} identity differs`);
@@ -436,17 +389,8 @@ const cellColumnWidth = (
 const cellOutputOf = (
   context: CompositeCompileContext,
   probe: TableCellProbe,
-  geometry: CompiledTableCellLayout,
+  placement: ReturnType<typeof computeTableCellContentPlacement>,
 ): CompositeCompileChild => {
-  const placement = computeTableCellContentPlacement({
-    sourceAllocationBounds: probe.final.allocationBounds,
-    sourceVisualOverflowBounds: probe.final.visualBounds,
-    contentBox: geometry.contentBox,
-    horizontalAlign: probe.semantic.layout.horizontalAlign,
-    verticalAlign: probe.semantic.layout.verticalAlign,
-    fit: probe.semantic.layout.fit,
-    overflow: probe.semantic.layout.overflow,
-  });
   const meta = {
     role: 'tableCell',
     ...(probe.semantic.id === undefined ? {} : { cellId: probe.semantic.id }),
@@ -498,17 +442,10 @@ const resolvePresentedTableTransaction = (
   input: InputPresentedTableTransaction,
   context: CompositeCompileContext,
 ): TableTransactionCompilation => {
-  const { tableId, meta, presented, layout: inputLayout, theme, defaultTable: configuredDefaultTable, plan } = input;
+  const { tableId, meta, presented, layout: inputLayout, theme, defaultTable, plan } = input;
   assertPresentedAlignment(presented);
   const semantic = presented.semantic;
   const resolved = resolveTableLayout(inputLayout);
-  const manifestTheme =
-    theme ??
-    ({
-      mode: ThemeMode.Light,
-      colors: resolveDefaultCoreThemeColors(ThemeMode.Light),
-    } as const);
-  const defaultTable = configuredDefaultTable ?? resolveTableDefaults(manifestTheme, undefined, undefined);
   const manifestThemeName = defaultTable.name;
   const cellContentMasterColor = (index: number): string =>
     presented.cells[index].appearance.content?.defaults?.style?.color ??
@@ -583,7 +520,7 @@ const resolvePresentedTableTransaction = (
         )
       : intrinsic[index];
 
-    return { semantic: cell, content: presentedCell.content, intrinsic: intrinsic[index], final };
+    return { semantic: cell, final };
   });
 
   const rowDefaults = semantic.rows.map(row =>
@@ -605,6 +542,7 @@ const resolvePresentedTableTransaction = (
   );
 
   const backgroundOutputs: Array<IRChild> = [];
+  const cellPlacements: Array<ReturnType<typeof computeTableCellContentPlacement>> = [];
   const placements = probes.map((probe, index) => {
     const box = computeTableCellBox({
       rows,
@@ -628,6 +566,7 @@ const resolvePresentedTableTransaction = (
       overflow: probe.semantic.layout.overflow,
     });
 
+    cellPlacements.push(placement);
     const background = emitTableCellBackground(
       presented.cells[index].appearance.background,
       box,
@@ -718,7 +657,7 @@ const resolvePresentedTableTransaction = (
             borders: resolveCellBorders(
               presented.cells[index].appearance.borders,
               cellContentMasterColor(index),
-              plan?.cells[index].trace.appearance,
+              plan.cells[index].trace.appearance,
             ),
           }),
     })),
@@ -757,7 +696,7 @@ const resolvePresentedTableTransaction = (
     columns,
     cells: placements,
   });
-  const cellOutputs = probes.map((probe, index) => cellOutputOf(context, probe, placements[index]));
+  const cellOutputs = probes.map((probe, index) => cellOutputOf(context, probe, cellPlacements[index]));
   const root = context.createScope(
     {
       localNamespace: true,
@@ -776,11 +715,12 @@ const resolvePresentedTableTransaction = (
     children: [root],
     manifest: buildTableLayoutManifest(tableId, semantic, layout, graph.edges, {
       ...(manifestThemeName === undefined ? {} : { name: manifestThemeName }),
-      themeMode: manifestTheme.mode,
+      themeMode: theme.mode,
       defaultTable,
       presented,
-      ...(plan === undefined ? {} : { plans: plan.cells, encodings: plan.encodings }),
-      legendDescriptors: plan?.legendDescriptors ?? [],
+      plans: plan.cells,
+      encodings: plan.encodings,
+      legendDescriptors: plan.legendDescriptors,
     }),
   };
 };
@@ -797,8 +737,7 @@ export const resolveTableTransaction = (
     defaultCellLayout: defaultTable.defaults.defaultCellLayout,
     data: spec.data,
     datasets,
-    preparedData:
-      (context.runtimeInput as DataTransformResult | undefined) ?? resolveTableData(spec, datasets, options),
+    preparedData: (context.runtimeInput as PreparedTableData | undefined) ?? resolveTableData(spec, datasets, options),
     structureDefinitions: options.structureDefinitions,
   });
   const categoricalPalette = defaultTable.defaults.defaultVisual?.categorical;

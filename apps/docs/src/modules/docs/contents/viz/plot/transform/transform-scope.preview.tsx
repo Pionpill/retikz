@@ -22,7 +22,7 @@ export const TransformScopePreview = (
   const declarations = [{ operation }];
   return (
     <Plot
-      data={scopeRows}
+      rows={scopeRows}
       width={400}
       height={220}
       dataTransforms={values.scope === 'root' ? declarations : undefined}

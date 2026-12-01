@@ -33,13 +33,12 @@ export const compileChain = (source: IRChain, context: CompositeCompileContext):
   void _namespace;
   void _type;
   const down = resolved.direction === 'down';
-  let occurrence = 0;
 
   // 测量保持深度优先 occurrence 顺序，不在此阶段放置或生成路径
   const measureItems = (items: Array<CanonicalChainItem>): Array<MeasuredChainItem> =>
     items.map(item =>
       item.kind === 'cell'
-        ? { kind: 'cell', measured: measureCell(item.cell, context, occurrence++, scope) }
+        ? { kind: 'cell', measured: measureCell(item.cell, context, scope) }
         : { ...item, branches: item.branches.map(measureItems) },
     );
   const measured = measureItems(resolved.items);

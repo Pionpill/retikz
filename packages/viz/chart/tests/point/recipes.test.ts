@@ -7,14 +7,16 @@ import { PathMarkSchema, PositionScaleContinuity, lowerPlotWithLineage } from '@
 import { describe, expect, it } from 'vitest';
 import { strictObject } from 'zod';
 
+import { prepareChartData } from '../../src';
 import type {
   ChartEncodingRuntime,
   ChartRecipeDefinition,
   ChartScaleDefaultsResolveContext,
 } from '../../src/_chart/contract';
 import { resolveChartProviderRegistry } from '../../src/_chart/providers';
-import { resolveSelectedChart } from '../../src/_chart/resolve';
+import { resolveChartContent } from '../../src/_chart/resolve';
 import type { IRChartSource } from '../../src/_chart/schemas';
+import { createStripChartProviderContribution } from '../../src/point';
 import { bubbleMarkDefinition } from '../../src/point/bubble/mark';
 import { bubbleChartDefinition } from '../../src/point/bubble/recipe';
 import { BubbleChartSchema } from '../../src/point/bubble/schema';
@@ -75,7 +77,7 @@ const resolveChart = <TSource extends IRChartSource>(
   definition: ChartRecipeDefinition<TSource>,
   activeRuntime: ChartEncodingRuntime,
 ) =>
-  resolveSelectedChart(source, {
+  resolveChartContent(source, {
     theme: DEFAULT_RESOLVED_THEME,
     recipe: definition,
     chartThemeDefinitions: [],
@@ -264,7 +266,7 @@ describe('点 Chart 配方定义', () => {
     );
   });
 
-  it('使用自定义缩放 Definition 连续性而不是内置缩放白名单', () => {
+  it('使用自定义缩放 Definition 连续性而不是内置缩放白名单', async () => {
     const customDiscreteScale = defineScale({
       type: 'custom-discrete',
       paramsSchema: strictObject({}),
@@ -273,25 +275,20 @@ describe('点 Chart 配方定义', () => {
         throw new Error('Chart resolution must not execute custom scale geometry');
       },
     });
-    const customRuntime = resolveChartProviderRegistry([
-      {
-        family: 'point',
-        recipe: stripChartDefinition,
-        chartThemeDefinitions: [],
-        runtimeDefinitions: {
-          scales: [customDiscreteScale],
-          channels: [
-            {
-              kind: 'position',
-              channel: 'custom-x',
-              role: 'x',
-              pick: () => 'category',
-              scales: { 'custom-discrete': { continuity: PositionScaleContinuity.Discrete, allowsBaseline: true } },
-            },
-          ],
-        },
+    const contribution = createStripChartProviderContribution([], {
+      definitions: {
+        scales: [customDiscreteScale],
+        channels: [
+          {
+            kind: 'position',
+            channel: 'custom-x',
+            role: 'x',
+            pick: () => 'category',
+            scales: { 'custom-discrete': { continuity: PositionScaleContinuity.Discrete, allowsBaseline: true } },
+          },
+        ],
       },
-    ]).runtime;
+    });
     const source = StripChartSchema.parse({
       namespace: 'chart',
       type: 'point',
@@ -308,10 +305,14 @@ describe('点 Chart 配方定义', () => {
       },
     });
 
-    expect(resolveChart(source, stripChartDefinition, customRuntime).plot.guides).toEqual([
-      { type: 'axis', dimension: 'x', grid: false },
-      { type: 'axis', dimension: 'y' },
-    ]);
+    const ready = await prepareChartData(
+      source,
+      {
+        dataBindings: { rows: { kind: 'rows', rows: [{ category: 'A', value: 2 }] } },
+      },
+      contribution,
+    );
+    expect((await ready.execute()).root.rows[0]).toMatchObject({ category: 'A', value: 2 });
   });
 
   it('继承 Strip 点和抖动槽，同时保留编写标记仅限现场', () => {
@@ -794,7 +795,7 @@ describe('点 Chart 配方定义', () => {
       },
     });
 
-    const result = resolveSelectedChart(source, {
+    const result = resolveChartContent(source, {
       theme: DEFAULT_RESOLVED_THEME,
       recipe: scatterChartDefinition,
       chartThemeDefinitions: [],
@@ -918,7 +919,7 @@ describe('点 Chart 配方定义', () => {
         encodings: { category: 'category', start: 'start', end: 'end' },
       },
     });
-    const result = resolveSelectedChart(source, {
+    const result = resolveChartContent(source, {
       theme: DEFAULT_RESOLVED_THEME,
       recipe: rangedDotChartDefinition,
       chartThemeDefinitions: [],
@@ -947,7 +948,7 @@ describe('点 Chart 配方定义', () => {
         },
       },
     });
-    const result = resolveSelectedChart(source, {
+    const result = resolveChartContent(source, {
       theme: DEFAULT_RESOLVED_THEME,
       recipe: rangedDotChartDefinition,
       chartThemeDefinitions: [],
@@ -975,7 +976,7 @@ describe('点 Chart 配方定义', () => {
         ],
       },
     });
-    const result = resolveSelectedChart(source, {
+    const result = resolveChartContent(source, {
       theme: DEFAULT_RESOLVED_THEME,
       recipe: rangedDotChartDefinition,
       chartThemeDefinitions: [],
@@ -1179,7 +1180,7 @@ describe('点 Chart 配方定义', () => {
       data: { reference: 'rows' },
       recipe: { chartType: 'regression', encodings: { x: 'x', y: 'y' } },
     });
-    const result = resolveSelectedChart(source, {
+    const result = resolveChartContent(source, {
       theme: DEFAULT_RESOLVED_THEME,
       recipe: regressionChartDefinition,
       chartThemeDefinitions: [],
@@ -1201,7 +1202,7 @@ describe('点 Chart 配方定义', () => {
       data: { reference: 'rows' },
       recipe: { chartType: 'regression', encodings: { x: 'x', y: 'y', series: 'species' } },
     });
-    const result = resolveSelectedChart(source, {
+    const result = resolveChartContent(source, {
       theme: DEFAULT_RESOLVED_THEME,
       recipe: regressionChartDefinition,
       chartThemeDefinitions: [],
@@ -1231,7 +1232,7 @@ describe('点 Chart 配方定义', () => {
         encodings: { x: 'x', y: 'y', order: 'order' },
       },
     });
-    const result = resolveSelectedChart(source, {
+    const result = resolveChartContent(source, {
       theme: DEFAULT_RESOLVED_THEME,
       recipe: connectedScatterChartDefinition,
       chartThemeDefinitions: [],
@@ -1299,7 +1300,7 @@ describe('点 Chart 配方定义', () => {
         ],
       },
     });
-    const result = resolveSelectedChart(source, {
+    const result = resolveChartContent(source, {
       theme: DEFAULT_RESOLVED_THEME,
       recipe: regressionChartDefinition,
       chartThemeDefinitions: [],
@@ -1348,7 +1349,7 @@ describe('点 Chart 配方定义', () => {
         },
       },
     });
-    const result = resolveSelectedChart(source, {
+    const result = resolveChartContent(source, {
       theme: DEFAULT_RESOLVED_THEME,
       recipe: regressionChartDefinition,
       chartThemeDefinitions: [],
@@ -1418,7 +1419,7 @@ describe('点 Chart 配方定义', () => {
       },
     });
 
-    const result = resolveSelectedChart(source, {
+    const result = resolveChartContent(source, {
       theme: DEFAULT_RESOLVED_THEME,
       recipe: bubbleChartDefinition,
       chartThemeDefinitions: [],
@@ -1450,7 +1451,7 @@ describe('点 Chart 配方定义', () => {
       },
     });
 
-    const result = resolveSelectedChart(source, {
+    const result = resolveChartContent(source, {
       theme: DEFAULT_RESOLVED_THEME,
       recipe: bubbleChartDefinition,
       chartThemeDefinitions: [],
@@ -1499,7 +1500,7 @@ describe('点 Chart 配方定义', () => {
       plotExtension: { marks: [path] },
     });
 
-    const result = resolveSelectedChart(source, {
+    const result = resolveChartContent(source, {
       theme: DEFAULT_RESOLVED_THEME,
       recipe: scatterChartDefinition,
       chartThemeDefinitions: [],

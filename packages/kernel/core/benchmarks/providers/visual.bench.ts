@@ -13,7 +13,7 @@ const markContexts: Array<MarkEmitContext> = [
     params: {},
     fill: '#123456',
     stroke: '#abcdef',
-    lineWidth: 2,
+    strokeWidth: 2,
     dashPattern: [3, 2],
     dashOffset: 1,
     lineCap: 'round',
@@ -40,7 +40,7 @@ for (const [family, definitions] of [
               stroke: context.stroke,
               fill: definition.hollow ? 'none' : context.fill,
             });
-            if (definition.hollow) expect(result[0]).toMatchObject({ strokeWidth: context.lineWidth });
+            if (definition.hollow) expect(result[0]).toMatchObject({ strokeWidth: context.strokeWidth });
             if (context.dashPattern)
               expect(result[0]).toMatchObject({
                 dashPattern: [3, 2],
@@ -67,7 +67,7 @@ for (const definition of BUILTIN_PATTERNS.values()) {
         size: 8,
         color: '#123456',
         background: '#ffffff',
-        lineWidth: 2,
+        strokeWidth: 2,
         dashPattern: [3, 2],
         round: Math.round,
       },
@@ -125,7 +125,7 @@ for (const definition of BUILTIN_PATTERNS.values()) {
               type: 'ellipse',
               cx: 4,
               cy: 4,
-              rx: Math.round(context.lineWidth ?? 1.6),
+              rx: Math.round(context.strokeWidth ?? 1.6),
               fill: context.color,
             });
           else

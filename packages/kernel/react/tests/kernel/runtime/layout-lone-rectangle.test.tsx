@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { Layout } from '../../../src';
-import { Path } from '../../../src';
-import { Step } from '../../../src';
+import { Layout, Path, Step } from '../../../src';
 
 // @vitest-environment jsdom
 import { mountedMarkup } from '../../helpers/mounted-markup';

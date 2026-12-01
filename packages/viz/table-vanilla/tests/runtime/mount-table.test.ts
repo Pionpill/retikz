@@ -46,7 +46,7 @@ describe('Table Vanilla 安装运行时', () => {
     });
     const tableFigure = (name: string) =>
       scene({
-        children: [embedTable(spec, { data: { people: [{ name }] } })],
+        children: [embedTable(spec, { datasets: { people: [{ name }] } })],
       });
     const svgContainer = document.createElement('div');
     const svgView = mountSceneView(svgContainer, tableFigure('Ada'));

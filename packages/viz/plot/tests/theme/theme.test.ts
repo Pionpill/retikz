@@ -2,7 +2,7 @@ import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import { resolveDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { lowerPlots } from '../../src/pipeline';
+import { createPlotCompositeDefinitions } from '../../src/pipeline';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import {
   resolveAxisGuideTokens,
@@ -234,7 +234,7 @@ describe('Plot Source 默认并引导下降', () => {
           },
         ],
       },
-      { composites: lowerPlots({ d: ROWS }, { layout: { width: 480, height: 300 } }) },
+      { composites: createPlotCompositeDefinitions({ d: ROWS }, { layout: { width: 480, height: 300 } }) },
     ).scene;
     const fills = primitiveFillsOf(scene.primitives);
 

@@ -63,7 +63,7 @@ const parseReducerOperation = (definition: AnyStatisticsReducerDefinition, opera
   definition.schema.parse(operation) as never;
 
 /** 从注册表解析 reducer 定义；缺失时给出注入入口提示 */
-const reducerDefinitionOf = (
+const requireReducerDefinition = (
   operation: IRDataReducerOperation,
   registry: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
 ): AnyStatisticsReducerDefinition => {
@@ -81,8 +81,8 @@ const reducerDefinitionOf = (
 export const resolveReducerDependency = (
   operation: IRDataReducerOperation,
   registry: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
-): DataTransformDependency => {
-  const definition = reducerDefinitionOf(operation, registry);
+): Extract<DataTransformDependency, { type: 'reducer' }> => {
+  const definition = requireReducerDefinition(operation, registry);
   return { type: 'reducer', operation: definition.schema.parse(operation) as IRDataReducerOperation, definition };
 };
 
@@ -91,7 +91,7 @@ export const reducerInputFields = (
   operation: IRDataReducerOperation,
   registry: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
 ): Array<string> => {
-  const definition = reducerDefinitionOf(operation, registry);
+  const definition = requireReducerDefinition(operation, registry);
   return definition.inputFields?.(parseReducerOperation(definition, operation)) ?? [];
 };
 
@@ -100,7 +100,7 @@ export const reducerOutputFields = (
   operation: IRDataReducerOperation,
   registry: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
 ): Array<string> => {
-  const definition = reducerDefinitionOf(operation, registry);
+  const definition = requireReducerDefinition(operation, registry);
   const parsed = parseReducerOperation(definition, operation);
   return definition.outputs(parsed).map(descriptor => descriptor.field);
 };
@@ -110,7 +110,7 @@ export const reducerOutputDescriptors = (
   operation: IRDataReducerOperation,
   registry: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
 ): Array<DataTransformOutputDescriptor> => {
-  const definition = reducerDefinitionOf(operation, registry);
+  const definition = requireReducerDefinition(operation, registry);
   return definition.outputs(parseReducerOperation(definition, operation));
 };
 
@@ -120,7 +120,7 @@ export const resolveReducerComputation = (
   context: TransformContext,
 ): ((rows: Array<ExternalRow>) => ExternalRow) => {
   const registry = context.statisticsReducerRegistry ?? resolveStatisticsReducerRegistry();
-  const definition = reducerDefinitionOf(operation, registry);
+  const definition = requireReducerDefinition(operation, registry);
   const parsed = parseReducerOperation(definition, operation);
   const implementation = (
     context.statisticsReducerImplementationRegistry ??

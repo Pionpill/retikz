@@ -14,7 +14,7 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
   return (
     <Layout>
       <Plot
-        data={stackArea}
+        rows={stackArea}
         width={360}
         height={230}
         position={[0, 35]}
@@ -48,7 +48,7 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
         <PlotLegend channel="color" />
       </Plot>
       <Plot
-        data={stackArea}
+        rows={stackArea}
         width={280}
         height={280}
         coordinate="polar2D"

@@ -4,6 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { normalizePlot, normalizePlotDeclarations } from '../../../src';
 
 describe('normalizePlot', () => {
+  it('普通输入没有坐标、组合或空间简写时不会产生无效 Source', () => {
+    expect(() => normalizePlot({ data: { reference: 'rows' }, scales: [], facets: [], marks: [] })).toThrow(
+      /coordinate.*composition/,
+    );
+  });
   it('保留独立的 root 与 marks 数据执行配置', () => {
     const spec = normalizePlot({
       data: { reference: 'rows' },
@@ -50,6 +55,7 @@ describe('normalizePlot', () => {
   it('保留显式 ratio domain padding', () => {
     const spec = normalizePlot({
       data: { reference: 'sales' },
+      coordinate: { type: 'cartesian2D' },
       scales: [
         {
           type: 'linear',

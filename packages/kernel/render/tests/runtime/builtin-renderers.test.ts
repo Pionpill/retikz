@@ -9,13 +9,12 @@ import {
   RetikzReconcilerErrorCode,
   createSceneIdentity,
 } from '@retikz/reconciler';
-import type { ReconcilerCommitTarget } from '@retikz/reconciler';
-import type { SceneCommit, SceneOutputPatch } from '@retikz/reconciler';
+import type { ReconcilerCommitTarget, SceneCommit, SceneOutputPatch } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { bindWaapiDescriptors } from '../../src/animation';
 import { bindWaapiDescriptorElements, isWaapiAnimationStyleOwned } from '../../src/animation/binding';
-import { renderToCanvas } from '../../src/canvas';
+import { renderToCanvas } from '../../src/canvas/dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../src/error';
 import type { HydrationAnimationControls, HydrationContext } from '../../src/hydration';
 import type { RenderMode, InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../../src/runtime';
@@ -4150,7 +4149,7 @@ describe('内置保留渲染器', () => {
     executor.dispose();
   });
 
-  it('Canvas dirty update 会在 clip 内重放覆盖受影响区域的稳定上层 subtree', () => {
+  it('Canvas 局部更新重放覆盖受影响区域的稳定上层图元', () => {
     const overlapScene = (fill: string): IRScene => ({
       version: 1,
       type: 'scene',
@@ -4176,11 +4175,9 @@ describe('内置保留渲染器', () => {
     expect(pair.patch.kind === 'patch' && pair.patch.patches.every(patch => patch.kind === 'update')).toBe(true);
 
     const fillStyles: Array<unknown> = [];
-    const clip = vi.fn();
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
       return new Proxy({ canvas: this, globalAlpha: 1 } as unknown as CanvasRenderingContext2D, {
         get: (target, key) => {
-          if (key === 'clip') return clip;
           if (key === 'measureText') return () => ({ width: 0 });
           if (key === 'createLinearGradient' || key === 'createRadialGradient') {
             return () => ({ addColorStop: vi.fn() });
@@ -4216,7 +4213,6 @@ describe('内置保留渲染器', () => {
     prepared.commit();
     prepared.dispose();
 
-    expect(clip).toHaveBeenCalled();
     expect(fillStyles).toContain('#22c55e');
     expect(fillStyles).toContain('#3b82f6');
 
@@ -4432,7 +4428,7 @@ describe('内置保留渲染器', () => {
     executor.dispose();
   });
 
-  it('Canvas dirty output 与 full oracle 在 overlap、miter path 与 italic text 下逐像素一致', async () => {
+  it.each(['重叠图元', '重绘边缘'] as const)('Canvas 局部更新与全量绘制逐像素一致：%s', async scenario => {
     const { createCanvas } = await import('@napi-rs/canvas');
     const backings = new WeakMap<HTMLCanvasElement, NapiCanvas>();
 
@@ -4506,12 +4502,18 @@ describe('内置保留渲染器', () => {
       height: 30,
       fill: '#22c55e',
     };
-    const currentPrimitives: Array<ScenePrimitive> = [currentPath, currentText, overlay];
-    const nextPrimitives: Array<ScenePrimitive> = [
-      { ...currentPath, stroke: '#f59e0b', commands: [...currentPath.commands] },
-      { ...currentText, x: 46, lines: [{ text: 'Italic!', fontStyle: 'italic' }] },
-      overlay,
-    ];
+    // 相邻色条不与改色矩形相交，但落在要提交的两像素扩边内
+    const neighbor = { ...overlay, id: 'neighbor', x: overlay.x + overlay.width + 1, width: 1 };
+    const currentPrimitives: Array<ScenePrimitive> =
+      scenario === '重绘边缘' ? [overlay, neighbor] : [currentPath, currentText, overlay];
+    const nextPrimitives: Array<ScenePrimitive> =
+      scenario === '重绘边缘'
+        ? [{ ...overlay, fill: '#f59e0b' }, neighbor]
+        : [
+            { ...currentPath, stroke: '#f59e0b', commands: [...currentPath.commands] },
+            { ...currentText, x: 46, lines: [{ text: 'Italic!', fontStyle: 'italic' }] },
+            overlay,
+          ];
     const root = createSceneIdentity(['root']);
     const identities = currentPrimitives.map((_, index) => createSceneIdentity(['item', String(index)]));
     const snapshot = (revision: number, primitives: Array<ScenePrimitive>): SceneRuntimeSnapshot => ({
@@ -4537,7 +4539,11 @@ describe('内置保留渲染器', () => {
       kind: 'patch' as const,
       baseRevision: current.revision,
       revision: next.revision,
-      patches: [0, 1].map(index => updatePrimitive(identities[index], identities[index], nextPrimitives[index])),
+      patches: nextPrimitives.flatMap((primitive, index) =>
+        primitive === currentPrimitives[index]
+          ? []
+          : [updatePrimitive(identities[index], identities[index], primitive)],
+      ),
     };
 
     const host = document.createElement('canvas');

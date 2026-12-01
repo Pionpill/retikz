@@ -1,34 +1,9 @@
+import { defineTheme } from '@retikz/core';
 import type { ExternalDatasets } from '@retikz/data';
 import type { IRPlot } from '@retikz/plot';
 import { definePlotTheme } from '@retikz/plot';
-import type * as RetikzReconciler from '@retikz/reconciler';
-import type { CompileOptions, SceneReconcilerOptions } from '@retikz/reconciler';
-import type * as RetikzVanilla from '@retikz/vanilla';
 import type { InputEmbedContext } from '@retikz/vanilla';
-import { describe, expect, it, vi } from 'vitest';
-
-const compileCalls: Array<CompileOptions> = vi.hoisted(() => []);
-
-vi.mock('@retikz/reconciler', async importOriginal => {
-  const actual = await importOriginal<typeof RetikzReconciler>();
-  return {
-    ...actual,
-    SceneReconciler: class extends actual.SceneReconciler {
-      constructor(options: CompileOptions = {}, execution: SceneReconcilerOptions = {}) {
-        super(options, execution);
-        compileCalls.push(options);
-      }
-    },
-  };
-});
-
-vi.mock('@retikz/vanilla', async importOriginal => {
-  const actual = await importOriginal<typeof RetikzVanilla>();
-  return {
-    ...actual,
-    renderToSvg: vi.fn(() => '<svg />'),
-  };
-});
+import { describe, expect, it } from 'vitest';
 
 import { plot, plotInputEmbedAdapter, renderPlot } from '../../src';
 
@@ -57,15 +32,13 @@ const plotTheme = definePlotTheme({
 
 describe('Plot Vanilla 运行时样式选项', () => {
   it('SSR renderPlot 传递 Core 样式定义并保持 Plot 样式定义下沉', () => {
-    compileCalls.length = 0;
-
-    expect(renderPlot(spec, data, { definitions: { plotThemeDefinitions: [plotTheme] }, themeDefinitions: [] })).toBe(
-      '<svg />',
-    );
-
-    const options = compileCalls.at(-1);
-
-    expect(options?.themeDefinitions).toEqual([]);
+    const theme = defineTheme({ name: 'brand', resolve: () => ({ categorical: ['#128456'] }) });
+    const svg = renderPlot(spec, data, {
+      theme: { name: 'brand' },
+      themeDefinitions: [theme],
+      definitions: { plotThemeDefinitions: [plotTheme] },
+    });
+    expect(svg).toContain('#128456');
   });
 
   it('嵌入式 plotInputEmbedAdapter 将运行时样式定义保留在贡献有效负载之外', () => {
@@ -78,7 +51,7 @@ describe('Plot Vanilla 运行时样式选项', () => {
       { capability: 'composite', namespace: 'plot', type: 'plot' },
       { capability: 'path', name: 'ribbon' },
     ]);
-    expect(contribution.providerDependencies.providers[3]?.key).toEqual({
+    expect(contribution.providerDependencies.providers.at(-1)?.key).toEqual({
       capability: 'composite',
       namespace: 'plot',
       type: 'plot',

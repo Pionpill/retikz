@@ -1,8 +1,8 @@
-import type { AnyCoreDependencyProvider, IRChild } from '@retikz/core';
+import type { AnyCoreDependencyProvider, CoreProviderKey, IRChild, CompositeInputBinding } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 import type { IRCell } from '@retikz/standard/collection';
 import { arrayProvider, mapProvider, RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard/collection';
-import type { InputChild, InputEmbedAdapter } from '@retikz/vanilla';
+import type { InputChild, InputEmbedAuthoringSite, InputEmbedContext } from '@retikz/vanilla';
 
 /**
  * 单元格接受纯文本或根 Scene 的统一 authoring 输入；字符串保留到 Standard IR
@@ -24,73 +24,43 @@ export const dataCellDependencies = {
   providers: [arrayProvider, mapProvider, pathClipProvider],
 };
 
-/**
- * 归一化每格的唯一 child，并保留其依赖与 authoring sites
- * @template TCell 待归一化的单元格类型，除 content 外的字段保留到结果中
- */
-export const normalizeCells = <TCell extends { content?: string | InputChild }>(
-  cells: Array<TCell>,
-  context: Parameters<InputEmbedAdapter<unknown>['lower']>[1],
-  provider: AnyCoreDependencyProvider,
-) => {
+/** 在实际作者槽位归一化单格；只收集需要交回宿主的运行时信息 */
+export const createCellCollector = (context: InputEmbedContext, provider: AnyCoreDependencyProvider) => {
+  const roots: Array<CoreProviderKey> = [provider.key];
+  const providers: Array<AnyCoreDependencyProvider> = [provider, pathClipProvider];
+  const authoringSites: Array<InputEmbedAuthoringSite> = [];
+  const runtimeInputs: Array<CompositeInputBinding> = [];
   const normalizeChildren = context.normalizeChildren;
-  if (normalizeChildren === undefined)
+  if (!normalizeChildren)
     throw new RetikzStandardError({
       code: RetikzStandardErrorCode.AuthoringInvalid,
       message: 'Collection cells require Kernel Vanilla normalizeScene.',
       details: { operation: 'normalizeCells' },
     });
-
-  const normalized = cells.map(cell =>
-    cell.content === undefined || typeof cell.content === 'string' ? undefined : normalizeChildren([cell.content]),
-  );
-  const output: Array<Omit<TCell, 'content'> & { content?: string | IRChild }> = cells.map((cell, index) => {
-    if (cell.content === undefined) {
-      const { content, ...empty } = cell;
-      void content;
-      return empty;
-    }
-
-    if (typeof cell.content === 'string') return { ...cell, content: cell.content };
-
-    const children = normalized[index]!.children;
-    if (children.length !== 1)
+  const normalizeObject = <TCell extends { content?: string | InputChild }>(
+    cell: TCell,
+    path: ReadonlyArray<string | number>,
+  ): Omit<TCell, 'content'> & { content?: string | IRChild } => {
+    const { content, ...props } = cell;
+    if (content === undefined) return props;
+    if (typeof content === 'string') return { ...props, content };
+    const normalized = normalizeChildren([content]);
+    if (normalized.children.length !== 1)
       throw new RetikzStandardError({
         code: RetikzStandardErrorCode.AuthoringInvalid,
         message: 'Each cell must contain exactly one drawable child.',
-        details: { cell: index, childCount: children.length },
+        details: { path: [...path], childCount: normalized.children.length },
       });
-
-    return { ...cell, content: children[0] };
-  });
-
-  return {
-    cells: output,
-    providerDependencies: {
-      roots: [provider.key, ...normalized.flatMap(child => child?.providerDependencies.roots ?? [])],
-      providers: [
-        provider,
-        pathClipProvider,
-        ...normalized.flatMap(child => child?.providerDependencies.providers ?? []),
-      ],
-    },
-    authoringSites: normalized.flatMap(child => child?.authoringSites ?? []),
+    roots.push(...normalized.providerDependencies.roots);
+    providers.push(...normalized.providerDependencies.providers);
+    authoringSites.push(...normalized.authoringSites);
+    for (const binding of normalized.runtimeInputs ?? [])
+      runtimeInputs.push({ input: binding.input, path: [...path, 'content', ...binding.path.slice(1)] });
+    return { ...props, content: normalized.children[0] };
   };
-};
-
-/** 归一化一维集合的显式单格，原样保留字符串以供领域身份规则消费 */
-export const normalizeCellItems = <TCell extends { content?: string | InputChild }>(
-  items: Array<string | TCell>,
-  context: Parameters<InputEmbedAdapter<unknown>['lower']>[1],
-  provider: AnyCoreDependencyProvider,
-) => {
-  const normalized = normalizeCells(
-    items.map(cell => (typeof cell === 'string' ? { content: cell } : cell)),
-    context,
-    provider,
-  );
-  return {
-    ...normalized,
-    cells: normalized.cells.map((cell, index) => (typeof items[index] === 'string' ? items[index] : cell)),
-  };
+  const normalize = <TCell extends { content?: string | InputChild }>(
+    cell: string | TCell,
+    path: ReadonlyArray<string | number>,
+  ) => (typeof cell === 'string' ? cell : normalizeObject(cell, path));
+  return { normalize, normalizeObject, providerDependencies: { roots, providers }, authoringSites, runtimeInputs };
 };

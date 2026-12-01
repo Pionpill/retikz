@@ -1,14 +1,14 @@
 import type { IRChartSource } from '@retikz/chart';
 import { renderChart } from '@retikz/chart-vanilla';
 import { lineChart, slopeChart } from '@retikz/chart-vanilla/line';
-import type { LineChartInputEmbedProps, SlopeChartInputEmbedProps } from '@retikz/chart-vanilla/line';
+import type { InputLineChartEmbed, InputSlopeChartEmbed } from '@retikz/chart-vanilla/line';
 import type {
-  BubbleChartInputEmbedProps,
-  ConnectedScatterChartInputEmbedProps,
-  RangedDotChartInputEmbedProps,
-  RegressionChartInputEmbedProps,
-  ScatterChartInputEmbedProps,
-  StripChartInputEmbedProps,
+  InputBubbleChartEmbed,
+  InputConnectedScatterChartEmbed,
+  InputRangedDotChartEmbed,
+  InputRegressionChartEmbed,
+  InputScatterChartEmbed,
+  InputStripChartEmbed,
 } from '@retikz/chart-vanilla/point';
 import {
   bubbleChart,
@@ -87,10 +87,18 @@ import type { InputChainItem } from '@retikz/standard-vanilla/collection';
 import { matrix, array, map } from '@retikz/standard-vanilla/collection';
 import { axes, frame, grid, legend, surface, surfaceChild } from '@retikz/standard-vanilla/presentation';
 import { shape } from '@retikz/standard-vanilla/shape';
-import type { IRTree, IRQueue, IRStack } from '@retikz/standard/collection';
+import type {
+  IRTree,
+  IRQueue,
+  IRStack,
+  IRChain,
+  IRChainItem,
+  IRCell,
+  IRMatrix,
+  IRArray,
+  IRMap,
+} from '@retikz/standard/collection';
 import { treeDefinition, queueDefinition, stackDefinition, chainDefinition } from '@retikz/standard/collection';
-import type { IRChain, IRChainItem } from '@retikz/standard/collection';
-import type { IRCell, IRMatrix, IRArray, IRMap } from '@retikz/standard/collection';
 import { matrixDefinition, arrayDefinition, mapDefinition } from '@retikz/standard/collection';
 import {
   axesDefinition,
@@ -468,12 +476,12 @@ const convertStandardChild = (
       });
     }
     case 'array': {
-      const { namespace: _namespace, type: _type, data, items, skeleton, dataExpand, ...input } = child as IRArray;
-      void _namespace;
-      void _type;
-      if (skeleton !== undefined) return array({ ...input, skeleton });
-      if (data !== undefined) return array({ ...input, data, ...(dataExpand === undefined ? {} : { dataExpand }) });
-
+      const source = child as IRArray;
+      if (source.skeleton !== undefined || source.data !== undefined) {
+        const { namespace: _namespace, type: _type, ...input } = source;
+        return array(input);
+      }
+      const { namespace: _namespace, type: _type, items, ...input } = source;
       return array({
         ...input,
         items: items.map(cell =>
@@ -1108,21 +1116,21 @@ const buildChartPreview = (
   const runtime = (() => {
     switch (chart.recipe.chartType) {
       case 'slope':
-        return slopeChart(input as SlopeChartInputEmbedProps);
+        return slopeChart(input as InputSlopeChartEmbed);
       case 'line':
-        return lineChart(input as LineChartInputEmbedProps);
+        return lineChart(input as InputLineChartEmbed);
       case 'bubble':
-        return bubbleChart(input as BubbleChartInputEmbedProps);
+        return bubbleChart(input as InputBubbleChartEmbed);
       case 'connected-scatter':
-        return connectedScatterChart(input as ConnectedScatterChartInputEmbedProps);
+        return connectedScatterChart(input as InputConnectedScatterChartEmbed);
       case 'ranged-dot':
-        return rangedDotChart(input as RangedDotChartInputEmbedProps);
+        return rangedDotChart(input as InputRangedDotChartEmbed);
       case 'regression':
-        return regressionChart(input as RegressionChartInputEmbedProps);
+        return regressionChart(input as InputRegressionChartEmbed);
       case 'scatter':
-        return scatterChart(input as ScatterChartInputEmbedProps);
+        return scatterChart(input as InputScatterChartEmbed);
       case 'strip':
-        return stripChart(input as StripChartInputEmbedProps);
+        return stripChart(input as InputStripChartEmbed);
     }
   })();
 
@@ -1186,7 +1194,7 @@ const buildTablePreview = (
     ...(options.theme === undefined ? {} : { theme: options.theme }),
     ...(preview.ir.viewBox !== undefined ? { viewBox: preview.ir.viewBox } : {}),
     ...(preview.ir.animations !== undefined ? { animations: preview.ir.animations } : {}),
-    children: [embedTable(spec, Object.keys(resolvedDatasets).length > 0 ? { data: resolvedDatasets } : {})],
+    children: [embedTable(spec, Object.keys(resolvedDatasets).length > 0 ? { datasets: resolvedDatasets } : {})],
   });
 
   const compileResult = compileToScene(input, {

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { PlotSchema } from '../../src/schemas';
+import { swatchNodesOf } from '../helpers/legend';
 import { measureLabel } from '../helpers/text-measurement';
 
 const options: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
@@ -24,6 +25,8 @@ const nodesOf = (root: IRScope): Array<IRNode> => {
   const visit = (children: ReadonlyArray<unknown>): void => {
     for (const child of children) {
       const value = child as { type?: string; children?: ReadonlyArray<unknown> };
+      if (value.type === 'scope' && (child as IRScope).meta?.layer === 'legend')
+        result.push(...swatchNodesOf(child as IRScope));
       if (value.type === 'node') result.push(child as IRNode);
       if (value.type === 'scope' && value.children) visit(value.children);
     }

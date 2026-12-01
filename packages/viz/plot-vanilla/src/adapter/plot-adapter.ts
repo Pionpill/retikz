@@ -4,7 +4,7 @@ import { createPlotProviderContribution, PLOT_NAMESPACE } from '@retikz/plot';
 import type { InputEmbedAdapter, InputEmbedContext } from '@retikz/vanilla';
 
 import type { InputPlotEmbed } from '../spec';
-import { plotIROf } from '../spec';
+import { normalizePlotSource } from '../spec';
 
 /** 将 Plot 根节点包进可选的面板 Scope */
 const wrapPlotPanel = (node: IRPlot, panel: InputPlotEmbed['panel']): IRPlot | IRScope => {
@@ -35,7 +35,18 @@ const wrapPlotPanel = (node: IRPlot, panel: InputPlotEmbed['panel']): IRPlot | I
 export const plotInputEmbedAdapter = {
   kind: PLOT_NAMESPACE,
   lower: (props: InputPlotEmbed, _context: InputEmbedContext) => {
-    const spec = plotIROf(props);
+    const source = normalizePlotSource(props);
+    const layout = props.lowerOptions?.layout;
+    const width = source.width ?? layout?.width;
+    const height = source.height ?? layout?.height;
+    const spec =
+      width === source.width && height === source.height
+        ? source
+        : {
+            ...source,
+            ...(width === undefined ? {} : { width }),
+            ...(height === undefined ? {} : { height }),
+          };
     const node = wrapPlotPanel(spec, props.panel);
     const { preparedData, datasets, lowerOptions } = props;
     return {

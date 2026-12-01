@@ -11,7 +11,6 @@ for (const count of [64, 512, 4096]) {
       {
         id: `convert/${grouping}/leaves=${count}`,
         dimensions: ['JSX → InputScene', grouping, `${count} 图元`],
-        workloadSize: count,
       },
       () => {
         const jsx = mixedScene(count, grouping);
@@ -37,7 +36,6 @@ for (const count of [64, 512, 4096]) {
     {
       id: `convert/path/steps=${count}`,
       dimensions: ['JSX → InputScene', '单条带标签路径', `${count} 步`],
-      workloadSize: count,
     },
     () => {
       const jsx = longPath(count);
