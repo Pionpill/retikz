@@ -7,6 +7,37 @@ import { readWeaveCurrent, WeaveManager } from '../../src/weave';
 import { compileTestResult } from '../helpers/compilation';
 
 describe('Node 阶段复用', () => {
+  it('继承自动对比色的标签在主体换色后仍按新背景解析', () => {
+    const body: IRNode = {
+      type: 'node',
+      id: 'body',
+      label: [{ text: 'label', pin: true }],
+      style: { fill: '#000000' },
+    };
+    const scope: IRScope = {
+      type: 'scope',
+      defaults: { node: { style: { textColor: 'contrast' } } },
+      children: [body],
+    };
+    const scene: IRScene = { type: 'scene', version: 1, children: [scope] };
+    const session = new WeaveManager(scene);
+    session.mount();
+    const container = readWeaveCurrent(session.root).children[0];
+    if (container.type !== 'scope') throw new Error('Expected scope');
+    const entry = readWeaveCurrent(container).children[0];
+    if (entry.type !== 'node') throw new Error('Expected node');
+    expect(readWeaveCurrent(entry).resolve!.value.labels[0].text.color).toBe('#ffffff');
+    const next: IRNode = { ...body, style: { fill: '#ffffff' } };
+    const update = session.prepareUpdate({
+      patched: [{ kind: 'update', target: { kind: 'id', scopeId: container.scopeId, id: 'body' }, input: next }],
+    });
+    expect(update.compilation.result).toEqual(
+      compileTestResult({ ...scene, children: [{ ...scope, children: [next] }] }),
+    );
+    update.commit();
+    update.finish();
+    expect(readWeaveCurrent(entry).resolve!.value.labels[0].text.color).toBe('#000000');
+  });
   it('换主体颜色与只改一个标签分别保留不受影响的布局和绘制', () => {
     const node: IRNode = {
       type: 'node',
