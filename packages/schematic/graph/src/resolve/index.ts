@@ -3,4 +3,14 @@ export * from './entity';
 export * from './graph';
 export * from './group';
 export * from './relation';
-export * from './theme';
+export type { GraphAuthorLayer, GraphMemberAppearanceResolveContext, GraphThemeSelectorRegistryContext } from './theme';
+export {
+  assertGraphThemeSelector,
+  doGraphPredicateParamsMatchSelector,
+  doesGraphSubjectMatchThemeSelector,
+  mergeGraphDefaults,
+  mergeGraphSurfaceDefaults,
+  resolveCodeBlockTokens,
+  resolveGraphAuthorSurfaceDefaults,
+  resolveGraphTheme,
+} from './theme';

@@ -1,6 +1,7 @@
 import { mergeGraphicStyle } from '@retikz/core';
+import type { JsonObject } from '@retikz/foundation';
 
-import type { RelationPredicateDefinition } from '../../contract';
+import type { GraphThemeResolution, RelationPredicateDefinition } from '../../contract';
 import { RetikzGraphError, RetikzGraphErrorCode } from '../../errors';
 import type {
   IRGraphRelation,
@@ -11,8 +12,12 @@ import type {
   IRGraphRelationStructureTokenOverrides,
 } from '../../schemas';
 import { GraphRelationStructureTokenOverridesSchema } from '../../schemas';
-import { mergeGraphDefaults } from '../theme';
-import { matchesGraphThemeSelector, resolveGraphTheme, assertGraphThemeSelector } from '../theme';
+import {
+  mergeGraphDefaults,
+  doesGraphSubjectMatchThemeSelector,
+  resolveGraphTheme,
+  assertGraphThemeSelector,
+} from '../theme';
 import type {
   CanonicalRelation,
   CanonicalRelationPredicate,
@@ -121,7 +126,9 @@ const resolvePredicateStructure = (relation: CanonicalRelation): IRGraphRelation
   if (predicate === undefined || callback === undefined) return undefined;
 
   try {
-    const structure = callback(predicate.params);
+    // registry 擦除了各定义的泛型；params 已由同一 definition.paramsSchema 解析
+    const resolveParsed = callback as (params: JsonObject) => IRGraphRelationStructureTokenOverrides;
+    const structure = resolveParsed(predicate.params);
     if (Object.keys(structure).length === 0) {
       throw new RetikzGraphError({
         code: RetikzGraphErrorCode.ResolveInvalid,
@@ -150,8 +157,8 @@ const resolvePredicateStructure = (relation: CanonicalRelation): IRGraphRelation
 const resolveRelationThemeStructure = (
   relation: CanonicalRelation,
   context: RelationStructureResolveContext,
+  graphTheme: GraphThemeResolution,
 ): IRGraphRelationRuleStructure | undefined => {
-  const graphTheme = resolveGraphTheme(context.theme, context.graphThemeDefinitions);
   const selectorContext = selectorContextOf(context);
   const subject = relationSubject(relation);
   let structure: IRGraphRelationRuleStructure | undefined;
@@ -160,7 +167,7 @@ const resolveRelationThemeStructure = (
     if (rule.type !== 'relation') continue;
 
     assertGraphThemeSelector(rule.selector, selectorContext);
-    if (matchesGraphThemeSelector(rule.selector, subject) && rule.structure !== undefined) {
+    if (doesGraphSubjectMatchThemeSelector(rule.selector, subject) && rule.structure !== undefined) {
       structure = rule.structure;
     }
   }
@@ -169,9 +176,10 @@ const resolveRelationThemeStructure = (
 };
 
 /** 按 role、kind、predicate、Theme 顺序解析 Relation 的完整结构 */
-export const resolveRelationStructure = (
+const relationStructure = (
   relation: CanonicalRelation,
   context: RelationStructureResolveContext,
+  graphTheme: GraphThemeResolution,
 ): MergedRelationStructure => {
   const roleStructure = relation.roleDefinition.directions[relation.effectiveDirection];
   if (roleStructure === undefined) {
@@ -186,7 +194,7 @@ export const resolveRelationStructure = (
 
   return applyStructure(
     applyStructure(applyStructure(roleStructure, kindStructure), resolvePredicateStructure(relation)),
-    resolveRelationThemeStructure(relation, context),
+    resolveRelationThemeStructure(relation, context, graphTheme),
   );
 };
 
@@ -240,7 +248,7 @@ const resolveRelationAuthorAppearance = (
       if (rule.type !== 'relation') continue;
 
       assertGraphThemeSelector(rule.selector, selectorContext);
-      if (matchesGraphThemeSelector(rule.selector, subject)) {
+      if (doesGraphSubjectMatchThemeSelector(rule.selector, subject)) {
         appearance = mergeRelationAppearance(appearance, relationRuleAppearance(rule));
       }
     }
@@ -262,7 +270,7 @@ const resolveRelationAuthorStructure = (
       if (rule.type !== 'relation') continue;
 
       assertGraphThemeSelector(rule.selector, selectorContext);
-      if (matchesGraphThemeSelector(rule.selector, subject) && rule.structure !== undefined) {
+      if (doesGraphSubjectMatchThemeSelector(rule.selector, subject) && rule.structure !== undefined) {
         structure = rule.structure;
       }
     }
@@ -340,11 +348,11 @@ const resolveRelationStroke = (
 };
 
 /** 把 Canonical Relation 与当前 Core Theme rules 确定为有效外观 */
-export const resolveRelationAppearance = (
+const relationAppearance = (
   relation: CanonicalRelation,
   context: RelationAppearanceResolveContext,
+  graphTheme: GraphThemeResolution,
 ): MergedRelationAppearance => {
-  const graphTheme = resolveGraphTheme(context.theme, context.graphThemeDefinitions);
   const selectorContext = selectorContextOf(context);
   const subject = relationSubject(relation);
   let appearance: MergedRelationAppearance = graphTheme.defaults.relation ?? {};
@@ -353,7 +361,7 @@ export const resolveRelationAppearance = (
     if (rule.type !== 'relation') continue;
 
     assertGraphThemeSelector(rule.selector, selectorContext);
-    if (matchesGraphThemeSelector(rule.selector, subject)) {
+    if (doesGraphSubjectMatchThemeSelector(rule.selector, subject)) {
       appearance = mergeRelationAppearance(appearance, relationRuleAppearance(rule));
     }
   }
@@ -361,4 +369,19 @@ export const resolveRelationAppearance = (
   const sourceAppearance = relationSourceAppearanceOf(relation.source);
 
   return resolveRelationStroke(mergeRelationAppearance(appearance, sourceAppearance), sourceAppearance);
+};
+
+/** 按当前主题解析单独请求的结构 */
+export const resolveRelationStructure = (relation: CanonicalRelation, context: RelationStructureResolveContext) =>
+  relationStructure(relation, context, resolveGraphTheme(context.theme, context.graphThemeDefinitions));
+/** 按当前主题解析单独请求的外观 */
+export const resolveRelationAppearance = (relation: CanonicalRelation, context: RelationAppearanceResolveContext) =>
+  relationAppearance(relation, context, resolveGraphTheme(context.theme, context.graphThemeDefinitions));
+/** 在同一次主题解析中确定关系最终绘制所需的结构和外观 */
+export const resolveRelationDrawing = (relation: CanonicalRelation, context: RelationAppearanceResolveContext) => {
+  const theme = resolveGraphTheme(context.theme, context.graphThemeDefinitions);
+  return {
+    structure: relationStructure(relation, context, theme),
+    appearance: relationAppearance(relation, context, theme),
+  };
 };

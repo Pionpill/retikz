@@ -1,7 +1,8 @@
-import { ChildSchema, ScopePropsSchema } from '@retikz/core';
+import { ScopePropsSchema } from '@retikz/core';
 import { array, literal, strictObject } from 'zod';
 
 import { GRAPH_NAMESPACE, GraphType } from '../../shared';
+import { GraphProjectableChildSchema } from '../projectable-child';
 import { GraphDefaultsSchema, GraphRuleSchema } from '../theme';
 
 /** 校验结合 Core Scope 完整能力与图局部上下文的图根组合节点 */
@@ -11,5 +12,7 @@ export const GraphSchema = strictObject({
   ...ScopePropsSchema.shape,
   defaultGraph: GraphDefaultsSchema.optional().describe('Optional sparse Graph defaults for visible descendants.'),
   graphRules: array(GraphRuleSchema).optional().describe('Optional ordered Graph rules for visible descendants.'),
-  children: array(ChildSchema).optional().describe('Optional ordered Core children in this Graph Scope.'),
+  children: array(GraphProjectableChildSchema)
+    .optional()
+    .describe('Optional ordered Core children in this Graph Scope.'),
 }).describe('JSON-safe Graph Source composite combining the complete Core Scope surface with Graph-local context.');

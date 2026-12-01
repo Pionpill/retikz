@@ -6,7 +6,7 @@ import type { GraphDefinitionOptions } from '../contract';
 import { resolveGraphDefinitionOptions } from '../providers';
 import { createBaseGraphProviders } from './base-providers';
 import { createBlockDefinitionFromOptions } from './block/composite';
-import { blockHeaderDefinition, blockRowDefinition, blockSectionDefinition } from './block/structure-definition';
+import { blockHeaderDefinition, blockRowDefinition, blockSectionDefinition } from './block/structure-composite';
 import { createEntityDefinitionFromOptions } from './entity/composite';
 import { createGraphDefinitionFromOptions } from './graph/composite';
 import { groupBodyAllocationDefinition } from './group';

@@ -6,19 +6,58 @@ Source permits both id and position to be omitted, with different meanings: id i
 
 ## Component declarations
 
-#### <ApiSourceLink label={"Entity"} path={"packages/schematic/graph-react/src/graph/Entity.tsx"} startLine={22}>Entity</ApiSourceLink> / <ApiSourceLink label={"EntityProps"} path={"packages/schematic/graph-react/src/graph/Entity.tsx"} startLine={10}>EntityProps</ApiSourceLink>
+#### <ApiSourceLink label={"Entity"} path={"packages/schematic/graph-react/src/graph/Entity.tsx"} startLine={21}>Entity</ApiSourceLink> / <ApiSourceLink label={"EntityProps"} path={"packages/schematic/graph-react/src/graph/Entity.tsx"} startLine={12}>EntityProps</ApiSourceLink>
 
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Direct members">
-
-The remaining members are inherited from `InputEntity`, with `'type'` removed. See “Type definition” for the complete composition.
+**Common members**
 
 <ApiTable>
 
-| Member               | Type        | Default | Description                                                                        |
-| -------------------- | ----------- | ------- | ---------------------------------------------------------------------------------- |
-| `readonly children?` | `ReactNode` | —       | Accepts only Node-compatible text authoring; mutually exclusive with the text prop |
+| Member        | Type                                                                                                                                                                                                                                      | Default | Description                                                                                            |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `animations?` | `InputEntity['animations']`                                                                                                                                                                                                               | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes.                   |
+| `group?`      | `string`                                                                                                                                                                                                                                  | —       | Optional semantic group key for Entities within a Graph; members share a categorical color by default. |
+| `id?`         | `string`                                                                                                                                                                                                                                  | —       | Unique ID for referencing this node.                                                                   |
+| `key?`        | `string`                                                                                                                                                                                                                                  | —       | Sibling identity for reconciliation, defaulting to the string index.                                   |
+| `kind?`       | `string`                                                                                                                                                                                                                                  | —       | Open stable subtype key whose registration identity is the selected Entity role and kind.              |
+| `label?`      | `InputEntity['label']`                                                                                                                                                                                                                    | —       | Border annotations. Set text layout and styling on each label itself.                                  |
+| `layout?`     | `InputEntity['layout']`                                                                                                                                                                                                                   | —       | Node layout overrides without role-owned padding.                                                      |
+| `meta?`       | `Record<string, JsonValue>`                                                                                                                                                                                                               | —       | Copied unchanged to Scene primitives; does not affect compilation.                                     |
+| `position?`   | `InputEntity['position']`                                                                                                                                                                                                                 | —       | Optional Core Node placement.                                                                          |
+| `predicate?`  | `{ name: string; params?: Record<string, JsonValue> \| undefined; }`                                                                                                                                                                      | —       | Optional precise semantic predicate reference.                                                         |
+| `role`        | `OpenString<ValueOf<{ readonly Participant: "participant"; readonly Activity: "activity"; readonly Event: "event"; readonly State: "state"; readonly Gateway: "gateway"; readonly Resource: "resource"; readonly Concept: "concept"; }>>` | —       | Open Entity role key resolved by the configured Graph role registry.                                   |
+| `rotate?`     | `number`                                                                                                                                                                                                                                  | —       | Rotation in degrees around the node center; positive is visually clockwise.                            |
+| `scale?`      | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }`                                                                                                                                          | —       | Scales the node and its path attachment positions.                                                     |
+| `status?`     | `"error" \| "success" \| "warning" \| "disabled"`                                                                                                                                                                                         | —       | Optional closed Graph semantic status.                                                                 |
+| `style?`      | `InputEntity['style']`                                                                                                                                                                                                                    | —       | Node visual overrides; fields independently override inherited defaults.                               |
+| `zIndex?`     | `number`                                                                                                                                                                                                                                  | —       | Higher values draw above siblings; ties keep source order.                                             |
+
+</ApiTable>
+
+Common members apply to every branch; a value must also satisfy at least one branch.
+
+<DocTabs defaultValue="text">
+
+<DocTab value="text" label="Members · Text prop">
+
+<ApiTable>
+
+| Member      | Type          | Default | Description |
+| ----------- | ------------- | ------- | ----------- |
+| `children?` | `never`       | —       | —           |
+| `text?`     | `IRTextBlock` | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="children" label="Members · JSX content">
+
+<ApiTable>
+
+| Member      | Type        | Default | Description |
+| ----------- | ----------- | ------- | ----------- |
+| `children?` | `ReactNode` | —       | —           |
+| `text?`     | `never`     | —       | —           |
 
 </ApiTable>
 
@@ -31,10 +70,17 @@ export declare const Entity: {
   (props: EntityProps, context?: any): ReactNode;
 };
 
-export type EntityProps = Omit<InputEntity, 'type'> &
-  Readonly<{
-    children?: ReactNode;
-  }>;
+export type EntityProps = Omit<InputEntity, 'type' | 'text'> &
+  (
+    | {
+        text?: IRTextBlock;
+        children?: never;
+      }
+    | {
+        text?: never;
+        children?: ReactNode;
+      }
+  );
 ```
 
 </DocTab>
@@ -43,7 +89,7 @@ export type EntityProps = Omit<InputEntity, 'type'> &
 
 ## Direct calls
 
-#### <ApiSourceLink label={"entity"} path={"packages/schematic/graph-vanilla/src/entity.ts"} startLine={31}>entity</ApiSourceLink> / <ApiSourceLink label={"EntityInputEmbedProps"} path={"packages/schematic/graph-vanilla/src/entity.ts"} startLine={11}>EntityInputEmbedProps</ApiSourceLink>
+#### <ApiSourceLink label={"entity"} path={"packages/schematic/graph-vanilla/src/entity.ts"} startLine={31}>entity</ApiSourceLink> / <ApiSourceLink label={"EntityOptions"} path={"packages/schematic/graph-vanilla/src/entity.ts"} startLine={11}>EntityOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -51,26 +97,27 @@ export type EntityProps = Omit<InputEntity, 'type'> &
 
 <ApiTable grouped>
 
-| Group     | Member              | Type                                                                                             | Default | Description                                                                                                                                                                     |
-| --------- | ------------------- | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Main      | `group?`            | `string`                                                                                         | —       | Optional semantic group key for Entities within a Graph; members share a categorical color by default.                                                                          |
-|           | `id?`               | `string`                                                                                         | —       | Optional unique id; required if any path needs to reference this node by string                                                                                                 |
-|           | `kind?`             | `string`                                                                                         | —       | Open stable subtype key whose registration identity is the selected Entity role and kind.                                                                                       |
-|           | `label?`            | `EntityInputEmbedProps["label"]`                                                                 | —       | Extra label or labels attached around the node border. Each label is positioned by `position` and `distance`.                                                                   |
-|           | `predicate?`        | `{ name: string; params?: Record<string, JsonValue> \| undefined; }`                             | —       | Optional precise semantic predicate reference.                                                                                                                                  |
-|           | `role`              | <ApiValues name="BuiltinEntityRole" /> \| `string`                                               | —       | Open Entity role key resolved by the configured Graph role registry.                                                                                                            |
-|           | `text?`             | `EntityInputEmbedProps["text"]`                                                                  | —       | Optional node text content. Accepts a string, an array of lines, styled line objects, or mixed text/math segments. Newlines are hard line breaks; math sugar requires lowerTex. |
-| Geometry  | `position?`         | `EntityInputEmbedProps["position"]`                                                              | —       | Optional Core Node placement.                                                                                                                                                   |
-|           | `rotate?`           | `number`                                                                                         | —       | Rotation in degrees around the node center; positive is visually clockwise.                                                                                                     |
-|           | `scale?`            | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —       | Node scale factor. Number applies to both axes; object x / y override default. Affects path attachment positions.                                                               |
-| Layout    | `layout?`           | `EntityInputEmbedProps["layout"]`                                                                | —       | Node layout overrides without role-owned padding.                                                                                                                               |
-| Style     | `status?`           | <ApiValues name="GraphStatus" />                                                                 | —       | Optional closed Graph semantic status.                                                                                                                                          |
-|           | `style?`            | `EntityInputEmbedProps["style"]`                                                                 | —       | Node visual overrides; fields independently override inherited defaults.                                                                                                        |
-|           | `zIndex?`           | `number`                                                                                         | —       | Stacking order among sibling IR children. Higher draws on top; equal values keep source order within the same parent group.                                                     |
-| Animation | `animations?`       | `Array<IRAnimationTrack>`                                                                        | —       | Declarative animation tracks for this node. Tracks are carried into emitted Scene primitives, do not affect layout, and are not inherited across scopes.                        |
-| Data      | `meta?`             | `Record<string, JsonValue>`                                                                      | —       | Opaque JSON metadata carried by this node. Preserved into emitted Scene primitives and ignored by the compiler.                                                                 |
-|           | `input` (Parameter) | `EntityInputEmbedProps`                                                                          | —       | Entity authoring fields; custom semantics reference only keys registered through Graph                                                                                          |
-|           | Returns             | `InputEmbed<Omit<InputEntity, 'type'>>`                                                          | —       | An embed node for a Vanilla content tree, converted to Entity Source by entityInputEmbedAdapter                                                                                 |
+| Group     | Member              | Type                                                                                             | Default | Description                                                                                            |
+| --------- | ------------------- | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------ |
+| Main      | `group?`            | `string`                                                                                         | —       | Optional semantic group key for Entities within a Graph; members share a categorical color by default. |
+|           | `id?`               | `string`                                                                                         | —       | Unique ID for referencing this node.                                                                   |
+|           | `key?`              | `string`                                                                                         | —       | Sibling identity for reconciliation, defaulting to the string index.                                   |
+|           | `kind?`             | `string`                                                                                         | —       | Open stable subtype key whose registration identity is the selected Entity role and kind.              |
+|           | `label?`            | `EntityOptions["label"]`                                                                         | —       | Border annotations. Set text layout and styling on each label itself.                                  |
+|           | `predicate?`        | `{ name: string; params?: Record<string, JsonValue> \| undefined; }`                             | —       | Optional precise semantic predicate reference.                                                         |
+|           | `role`              | <ApiValues name="BuiltinEntityRole" /> \| `string`                                               | —       | Open Entity role key resolved by the configured Graph role registry.                                   |
+|           | `text?`             | `EntityOptions["text"]`                                                                          | —       | Text inside the node.                                                                                  |
+| Geometry  | `position?`         | `EntityOptions["position"]`                                                                      | —       | Optional Core Node placement.                                                                          |
+|           | `rotate?`           | `number`                                                                                         | —       | Rotation in degrees around the node center; positive is visually clockwise.                            |
+|           | `scale?`            | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —       | Scales the node and its path attachment positions.                                                     |
+| Layout    | `layout?`           | `EntityOptions["layout"]`                                                                        | —       | Node layout overrides without role-owned padding.                                                      |
+| Style     | `status?`           | <ApiValues name="GraphStatus" />                                                                 | —       | Optional closed Graph semantic status.                                                                 |
+|           | `style?`            | `EntityOptions["style"]`                                                                         | —       | Node visual overrides; fields independently override inherited defaults.                               |
+|           | `zIndex?`           | `number`                                                                                         | —       | Higher values draw above siblings; ties keep source order.                                             |
+| Animation | `animations?`       | `Array<IRAnimationTrack>`                                                                        | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes.                   |
+| Data      | `meta?`             | `Record<string, JsonValue>`                                                                      | —       | Copied unchanged to Scene primitives; does not affect compilation.                                     |
+|           | `input` (Parameter) | `EntityOptions`                                                                                  | —       | Entity authoring fields; custom semantics reference only keys registered through Graph                 |
+|           | Returns             | `InputEmbed<Omit<InputEntity, 'type'>>`                                                          | —       | An embed node for a Vanilla content tree, converted to Entity Source by entityInputEmbedAdapter        |
 
 </ApiTable>
 
@@ -79,16 +126,16 @@ export type EntityProps = Omit<InputEntity, 'type'> &
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const entity: (input: EntityInputEmbedProps) => InputEmbed<Omit<InputEntity, 'type'>>;
+export declare const entity: (input: EntityOptions) => InputEmbed<Omit<InputEntity, 'type'>>;
 
-export type EntityInputEmbedProps = WithoutInputType<InputEntity>;
+export type EntityOptions = WithoutInputType<InputEntity>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"normalizeEntity"} path={"packages/schematic/graph-vanilla/src/normalize/graph/normalize.ts"} startLine={42}>normalizeEntity</ApiSourceLink> / <ApiSourceLink label={"InputEntity"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={20}>InputEntity</ApiSourceLink>
+#### <ApiSourceLink label={"normalizeEntity"} path={"packages/schematic/graph-vanilla/src/normalize/graph/normalize.ts"} startLine={44}>normalizeEntity</ApiSourceLink> / <ApiSourceLink label={"InputEntity"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={23}>InputEntity</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -96,27 +143,28 @@ export type EntityInputEmbedProps = WithoutInputType<InputEntity>;
 
 <ApiTable grouped>
 
-| Group     | Member              | Type                                                                                             | Default | Description                                                                                                                                                                     |
-| --------- | ------------------- | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Main      | `group?`            | `string`                                                                                         | —       | Optional semantic group key for Entities within a Graph; members share a categorical color by default.                                                                          |
-|           | `id?`               | `string`                                                                                         | —       | Optional unique id; required if any path needs to reference this node by string                                                                                                 |
-|           | `kind?`             | `string`                                                                                         | —       | Open stable subtype key whose registration identity is the selected Entity role and kind.                                                                                       |
-|           | `label?`            | `EntityCreateOptions['label']`                                                                   | —       | Extra label or labels attached around the node border. Each label is positioned by `position` and `distance`.                                                                   |
-|           | `predicate?`        | `{ name: string; params?: Record<string, JsonValue> \| undefined; }`                             | —       | Optional precise semantic predicate reference.                                                                                                                                  |
-|           | `role`              | <ApiValues name="BuiltinEntityRole" /> \| `string`                                               | —       | Open Entity role key resolved by the configured Graph role registry.                                                                                                            |
-|           | `text?`             | `EntityCreateOptions['text']`                                                                    | —       | Optional node text content. Accepts a string, an array of lines, styled line objects, or mixed text/math segments. Newlines are hard line breaks; math sugar requires lowerTex. |
-|           | `readonly type`     | `'entity'`                                                                                       | —       | Entity authoring input discriminator, fixed to entity                                                                                                                           |
-| Geometry  | `position?`         | `EntityCreateOptions['position']`                                                                | —       | Optional Core Node placement.                                                                                                                                                   |
-|           | `rotate?`           | `number`                                                                                         | —       | Rotation in degrees around the node center; positive is visually clockwise.                                                                                                     |
-|           | `scale?`            | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —       | Node scale factor. Number applies to both axes; object x / y override default. Affects path attachment positions.                                                               |
-| Layout    | `layout?`           | `EntityCreateOptions['layout']`                                                                  | —       | Node layout overrides without role-owned padding.                                                                                                                               |
-| Style     | `status?`           | <ApiValues name="GraphStatus" />                                                                 | —       | Optional closed Graph semantic status.                                                                                                                                          |
-|           | `style?`            | `EntityCreateOptions['style']`                                                                   | —       | Node visual overrides; fields independently override inherited defaults.                                                                                                        |
-|           | `zIndex?`           | `number`                                                                                         | —       | Stacking order among sibling IR children. Higher draws on top; equal values keep source order within the same parent group.                                                     |
-| Animation | `animations?`       | `Array<IRAnimationTrack>`                                                                        | —       | Declarative animation tracks for this node. Tracks are carried into emitted Scene primitives, do not affect layout, and are not inherited across scopes.                        |
-| Data      | `meta?`             | `Record<string, JsonValue>`                                                                      | —       | Opaque JSON metadata carried by this node. Preserved into emitted Scene primitives and ignored by the compiler.                                                                 |
-|           | `input` (Parameter) | `InputEntity`                                                                                    | —       | Entity authoring input with its type discriminator                                                                                                                              |
-|           | Returns             | `IRGraphEntity`                                                                                  | —       | A new Entity Source record preserving input fields without generating an id or layout position                                                                                  |
+| Group     | Member              | Type                                                                                             | Default | Description                                                                                            |
+| --------- | ------------------- | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------ |
+| Main      | `group?`            | `string`                                                                                         | —       | Optional semantic group key for Entities within a Graph; members share a categorical color by default. |
+|           | `id?`               | `string`                                                                                         | —       | Unique ID for referencing this node.                                                                   |
+|           | `key?`              | `string`                                                                                         | —       | Sibling identity for reconciliation, defaulting to the string index.                                   |
+|           | `kind?`             | `string`                                                                                         | —       | Open stable subtype key whose registration identity is the selected Entity role and kind.              |
+|           | `label?`            | `EntityCreateOptions['label']`                                                                   | —       | Border annotations. Set text layout and styling on each label itself.                                  |
+|           | `predicate?`        | `{ name: string; params?: Record<string, JsonValue> \| undefined; }`                             | —       | Optional precise semantic predicate reference.                                                         |
+|           | `role`              | <ApiValues name="BuiltinEntityRole" /> \| `string`                                               | —       | Open Entity role key resolved by the configured Graph role registry.                                   |
+|           | `text?`             | `EntityCreateOptions['text']`                                                                    | —       | Text inside the node.                                                                                  |
+|           | `readonly type`     | `'entity'`                                                                                       | —       | Entity authoring input discriminator, fixed to entity                                                  |
+| Geometry  | `position?`         | `EntityCreateOptions['position']`                                                                | —       | Optional Core Node placement.                                                                          |
+|           | `rotate?`           | `number`                                                                                         | —       | Rotation in degrees around the node center; positive is visually clockwise.                            |
+|           | `scale?`            | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —       | Scales the node and its path attachment positions.                                                     |
+| Layout    | `layout?`           | `EntityCreateOptions['layout']`                                                                  | —       | Node layout overrides without role-owned padding.                                                      |
+| Style     | `status?`           | <ApiValues name="GraphStatus" />                                                                 | —       | Optional closed Graph semantic status.                                                                 |
+|           | `style?`            | `EntityCreateOptions['style']`                                                                   | —       | Node visual overrides; fields independently override inherited defaults.                               |
+|           | `zIndex?`           | `number`                                                                                         | —       | Higher values draw above siblings; ties keep source order.                                             |
+| Animation | `animations?`       | `Array<IRAnimationTrack>`                                                                        | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes.                   |
+| Data      | `meta?`             | `Record<string, JsonValue>`                                                                      | —       | Copied unchanged to Scene primitives; does not affect compilation.                                     |
+|           | `input` (Parameter) | `InputEntity`                                                                                    | —       | Entity authoring input with its type discriminator                                                     |
+|           | Returns             | `IRGraphEntity`                                                                                  | —       | A new Entity Source record preserving input fields without generating an id or layout position         |
 
 </ApiTable>
 
@@ -140,7 +188,7 @@ export type InputEntity = EntityCreateOptions &
 #### <ApiSourceLink label={"entityInputEmbedAdapter"} path={"packages/schematic/graph-vanilla/src/entity.ts"} startLine={18}>entityInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const entityInputEmbedAdapter: InputEmbedAdapter<EntityInputEmbedProps>;
+export declare const entityInputEmbedAdapter: InputEmbedAdapter<EntityOptions>;
 ```
 
 #### <ApiSourceLink label={"createEntity"} path={"packages/schematic/graph/src/contract/authoring/entity.ts"} startLine={14}>createEntity</ApiSourceLink> / <ApiSourceLink label={"EntityCreateOptions"} path={"packages/schematic/graph/src/contract/authoring/entity.ts"} startLine={7}>EntityCreateOptions</ApiSourceLink>
@@ -281,15 +329,15 @@ export type InputEntityPredicateDefinition<TSchema extends ZodType<JsonObject>> 
 
 <ApiTable>
 
-| Member                   | Type                                                    | Default | Description                                       |
-| ------------------------ | ------------------------------------------------------- | ------- | ------------------------------------------------- |
-| `readonly boundary?`     | `IRNode['boundary']`                                    | —       | Optional boundary definition                      |
-| `readonly cornerRadius?` | `IRNode['cornerRadius']`                                | —       | Optional corner radius                            |
-| `readonly description`   | `string`                                                | —       | Stable semantic description for authors and tools |
-| `readonly minimumSize?`  | `NonNullable<IRNode['layout']>['minimumSize']`          | —       | Optional base minimum size                        |
-| `readonly padding`       | `NonNullable<NonNullable<IRNode['layout']>['padding']>` | —       | Base padding owned exclusively by the role        |
-| `readonly role`          | `string`                                                | —       | Open Entity role key                              |
-| `readonly shape`         | `NonNullable<IRNode['shape']>`                          | —       | Core Node shape owned exclusively by the role     |
+| Member                   | Type                     | Default | Description                                       |
+| ------------------------ | ------------------------ | ------- | ------------------------------------------------- |
+| `readonly boundary?`     | `IRBoundary`             | —       | Optional boundary definition                      |
+| `readonly cornerRadius?` | `number`                 | —       | Optional corner radius                            |
+| `readonly description`   | `string`                 | —       | Stable semantic description for authors and tools |
+| `readonly minimumSize?`  | `number \| IRBoxSize`    | —       | Optional base minimum size                        |
+| `readonly padding`       | `number \| IRBoxSpacing` | —       | Base padding owned exclusively by the role        |
+| `readonly role`          | `string`                 | —       | Open Entity role key                              |
+| `readonly shape`         | `IRShapeValue`           | —       | Core Node shape owned exclusively by the role     |
 
 </ApiTable>
 
@@ -301,11 +349,11 @@ export type InputEntityPredicateDefinition<TSchema extends ZodType<JsonObject>> 
 export type EntityRoleDefinition = Readonly<{
   role: string;
   description: string;
-  shape: NonNullable<IRNode['shape']>;
-  boundary?: IRNode['boundary'];
-  padding: NonNullable<NonNullable<IRNode['layout']>['padding']>;
-  cornerRadius?: IRNode['cornerRadius'];
-  minimumSize?: NonNullable<IRNode['layout']>['minimumSize'];
+  shape: IRShapeValue;
+  boundary?: IRBoundary;
+  padding: number | IRBoxSpacing;
+  cornerRadius?: number;
+  minimumSize?: number | IRBoxSize;
 }>;
 ```
 
@@ -504,26 +552,27 @@ export declare const defineEntityRole: (definition: EntityRoleDefinition) => Ent
 
 <ApiTable grouped>
 
-| Group     | Member        | Type                                                                                             | Default | Description                                                                                                                                                                     |
-| --------- | ------------- | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Main      | `group?`      | `string`                                                                                         | —       | Optional semantic group key for Entities within a Graph; members share a categorical color by default.                                                                          |
-|           | `id?`         | `string`                                                                                         | —       | Optional unique id; required if any path needs to reference this node by string                                                                                                 |
-|           | `kind?`       | `string`                                                                                         | —       | Open stable subtype key whose registration identity is the selected Entity role and kind.                                                                                       |
-|           | `label?`      | `ZodInfer<typeof EntitySchema.shape["label"]>`                                                   | —       | Extra label or labels attached around the node border. Each label is positioned by `position` and `distance`.                                                                   |
-|           | `namespace`   | `"graph"`                                                                                        | —       | Graph semantic element namespace.                                                                                                                                               |
-|           | `predicate?`  | `{ name: string; params?: Record<string, JsonValue> \| undefined; }`                             | —       | Optional precise semantic predicate reference.                                                                                                                                  |
-|           | `role`        | <ApiValues name="BuiltinEntityRole" /> \| `string`                                               | —       | Open Entity role key resolved by the configured Graph role registry.                                                                                                            |
-|           | `text?`       | `ZodInfer<typeof EntitySchema.shape["text"]>`                                                    | —       | Optional node text content. Accepts a string, an array of lines, styled line objects, or mixed text/math segments. Newlines are hard line breaks; math sugar requires lowerTex. |
-|           | `type`        | `"entity"`                                                                                       | —       | Entity Source record discriminator.                                                                                                                                             |
-| Geometry  | `position?`   | `ZodInfer<typeof EntitySchema.shape["position"]>`                                                | —       | Optional Core Node placement.                                                                                                                                                   |
-|           | `rotate?`     | `number`                                                                                         | —       | Rotation in degrees around the node center; positive is visually clockwise.                                                                                                     |
-|           | `scale?`      | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —       | Node scale factor. Number applies to both axes; object x / y override default. Affects path attachment positions.                                                               |
-| Layout    | `layout?`     | `ZodInfer<typeof EntitySchema.shape["layout"]>`                                                  | —       | Node layout overrides without role-owned padding.                                                                                                                               |
-| Style     | `status?`     | <ApiValues name="GraphStatus" />                                                                 | —       | Optional closed Graph semantic status.                                                                                                                                          |
-|           | `style?`      | `ZodInfer<typeof EntitySchema.shape["style"]>`                                                   | —       | Node visual overrides; fields independently override inherited defaults.                                                                                                        |
-|           | `zIndex?`     | `number`                                                                                         | —       | Stacking order among sibling IR children. Higher draws on top; equal values keep source order within the same parent group.                                                     |
-| Animation | `animations?` | `Array<IRAnimationTrack>`                                                                        | —       | Declarative animation tracks for this node. Tracks are carried into emitted Scene primitives, do not affect layout, and are not inherited across scopes.                        |
-| Data      | `meta?`       | `Record<string, JsonValue>`                                                                      | —       | Opaque JSON metadata carried by this node. Preserved into emitted Scene primitives and ignored by the compiler.                                                                 |
+| Group     | Member        | Type                                                                                             | Default | Description                                                                                            |
+| --------- | ------------- | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------ |
+| Main      | `group?`      | `string`                                                                                         | —       | Optional semantic group key for Entities within a Graph; members share a categorical color by default. |
+|           | `id?`         | `string`                                                                                         | —       | Unique ID for referencing this node.                                                                   |
+|           | `key?`        | `string`                                                                                         | —       | Sibling identity for reconciliation, defaulting to the string index.                                   |
+|           | `kind?`       | `string`                                                                                         | —       | Open stable subtype key whose registration identity is the selected Entity role and kind.              |
+|           | `label?`      | `ZodInfer<typeof EntitySchema.shape["label"]>`                                                   | —       | Border annotations. Set text layout and styling on each label itself.                                  |
+|           | `namespace`   | `"graph"`                                                                                        | —       | Graph semantic element namespace.                                                                      |
+|           | `predicate?`  | `{ name: string; params?: Record<string, JsonValue> \| undefined; }`                             | —       | Optional precise semantic predicate reference.                                                         |
+|           | `role`        | <ApiValues name="BuiltinEntityRole" /> \| `string`                                               | —       | Open Entity role key resolved by the configured Graph role registry.                                   |
+|           | `text?`       | `ZodInfer<typeof EntitySchema.shape["text"]>`                                                    | —       | Text inside the node.                                                                                  |
+|           | `type`        | `"entity"`                                                                                       | —       | Entity Source record discriminator.                                                                    |
+| Geometry  | `position?`   | `ZodInfer<typeof EntitySchema.shape["position"]>`                                                | —       | Optional Core Node placement.                                                                          |
+|           | `rotate?`     | `number`                                                                                         | —       | Rotation in degrees around the node center; positive is visually clockwise.                            |
+|           | `scale?`      | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —       | Scales the node and its path attachment positions.                                                     |
+| Layout    | `layout?`     | `ZodInfer<typeof EntitySchema.shape["layout"]>`                                                  | —       | Node layout overrides without role-owned padding.                                                      |
+| Style     | `status?`     | <ApiValues name="GraphStatus" />                                                                 | —       | Optional closed Graph semantic status.                                                                 |
+|           | `style?`      | `ZodInfer<typeof EntitySchema.shape["style"]>`                                                   | —       | Node visual overrides; fields independently override inherited defaults.                               |
+|           | `zIndex?`     | `number`                                                                                         | —       | Higher values draw above siblings; ties keep source order.                                             |
+| Animation | `animations?` | `Array<IRAnimationTrack>`                                                                        | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes.                   |
+| Data      | `meta?`       | `Record<string, JsonValue>`                                                                      | —       | Copied unchanged to Scene primitives; does not affect compilation.                                     |
 
 </ApiTable>
 

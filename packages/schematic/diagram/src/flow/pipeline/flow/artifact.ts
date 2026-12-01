@@ -3,7 +3,13 @@ import type { BoundsRect, Position } from '@retikz/math';
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import type { FlowLayoutOutput } from '../../contract';
 import type { CanonicalFlowElement, CanonicalFlowRelation } from '../../resolve';
-import type { FlowArtifactBounds, FlowDiagramArtifact, FlowElementArtifact } from '../../schemas';
+import type {
+  FlowRelationArtifact,
+  FlowRouteArtifact,
+  FlowArtifactBounds,
+  FlowDiagramArtifact,
+  FlowElementArtifact,
+} from '../../schemas';
 
 const translateBounds = (bounds: Readonly<BoundsRect>, offset: Readonly<Position>): Readonly<BoundsRect> => ({
   x: bounds.x + offset[0],
@@ -57,7 +63,7 @@ const artifactRelations = (
   relations: ReadonlyArray<CanonicalFlowRelation>,
   output: FlowLayoutOutput,
   drawingOffset: Readonly<Position>,
-): FlowDiagramArtifact['relations'] =>
+): Array<FlowRelationArtifact> =>
   relations.map((relation, index) => {
     const geometry = output.relations[index];
     const routing = geometry.route;
@@ -65,7 +71,7 @@ const artifactRelations = (
       point[0] + drawingOffset[0],
       point[1] + drawingOffset[1],
     ];
-    const route: FlowDiagramArtifact['relations'][number]['route'] =
+    const route: FlowRouteArtifact =
       routing.kind === 'curve'
         ? {
             ...routing,

@@ -9,5 +9,12 @@ import { graphScopeProps } from './lower';
 export const createCompileGraph =
   (options: GraphDefinitionRegistries) =>
   (source: IRGraph, context: CompositeCompileContext): CompositeCompileResult => ({
-    children: [context.createScope(graphScopeProps(source), resolveGraph(source, options, context.theme))],
+    children: [
+      context.createScope(
+        graphScopeProps(source),
+        resolveGraph(source, options, context.withScope(source).theme).map((child, index) =>
+          context.transferChild(child, [{ from: ['children', index], to: [] }]),
+        ),
+      ),
+    ],
   });

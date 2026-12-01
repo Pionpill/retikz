@@ -1,4 +1,4 @@
-import type { IRPathLabel, IRTarget, IRNodeTarget, Side } from '@retikz/core';
+import type { IRAnchorRef, IRPathLabel, IRTarget, Side } from '@retikz/core';
 import type { RelationDirection } from '@retikz/graph';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
@@ -321,11 +321,18 @@ export type FlowLayoutPlacementOutput = Readonly<{
   elements: ReadonlyArray<FlowLayoutElementOutput>;
 }>;
 
+/** 一个端点查询所对应的作者关系与端点 */
+export type FlowEndpointOrigin = Readonly<{ relationIndex: number; end: 'source' | 'target' }>;
+
 /** Flow Layout Definition 调用作者 placement 的同步执行边界 */
 export type FlowLayoutExecutionContext = Readonly<{
   /** 以真实 Core 边界查询布局后的端点 */
   resolveEndpoint: (
-    query: Readonly<{ target: FlowEndpointTarget; elements: ReadonlyArray<FlowLayoutElementOutput> }>,
+    query: Readonly<{
+      target: FlowEndpointTarget;
+      elements: ReadonlyArray<FlowLayoutElementOutput>;
+      origin?: FlowEndpointOrigin;
+    }>,
   ) => Readonly<Position>;
   /** 用真实 Graph 几何解析经过点，返回包含首尾的根局部点列 */
   resolveRoutePoints: (query: FlowRoutePointsQuery) => ReadonlyArray<Readonly<Position>>;
@@ -374,7 +381,7 @@ export type FlowLayoutEndpoint = Readonly<{
   /** 自动分配的指定侧 */
   side?: Side;
   /** 作者固定的 Core 锚点 */
-  anchor?: IRNodeTarget['anchor'];
+  anchor?: IRAnchorRef;
 }>;
 
 /** Flow layout relation 输入 */

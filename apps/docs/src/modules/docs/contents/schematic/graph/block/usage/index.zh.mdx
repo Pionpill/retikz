@@ -9,6 +9,8 @@ description: 组合结构化内容，控制布局、样式与独立区域连接�
 
 四种写法绘制同一个 User。Vanilla 示例需要已有 `<div id="diagram"></div>`，卸载时调用 `view.dispose()`。
 
+在 Vanilla 中，独立的 Block 可以在 `children` 里直接写 `{ type: 'group', children: [...] }`，不必额外注册 Group 的 provider。
+
 <ComponentPreview files="/schematic/graph/block/block-minimal" size="sm" hideCode />
 
 ```text
@@ -149,6 +151,8 @@ const view = mount(document.getElementById('diagram')!, ir, { compile: { composi
 
 </DocTab>
 </DocTabs>
+
+标题、分区和 Row 的 `align` 设置文本对齐，不改变布局槽的位置。固定宽度或最低宽度仍服从父级提案的最小值，即使提案未设上界。
 
 ## 组织内容
 

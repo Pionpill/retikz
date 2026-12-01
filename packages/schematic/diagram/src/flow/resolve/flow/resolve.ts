@@ -1,5 +1,8 @@
+import type { CanonicalTheme } from '@retikz/core';
 import type { IRChild, IRTarget } from '@retikz/core';
 import { mergeProperties } from '@retikz/foundation';
+import type { GraphDefinitionRegistries } from '@retikz/graph';
+import type { IRGraphRule } from '@retikz/graph';
 import type { IRGraph, IRGraphEntity, IRGraphRelation, IRGroup, IRGroupCaptionText } from '@retikz/graph';
 import {
   BuiltinEntityRole,
@@ -13,6 +16,7 @@ import {
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import type { FlowLayoutEndpoint } from '../../contract';
+import type { IRFlowDefaultsEntity, IRFlowDefaultsRelation } from '../../schemas';
 import type {
   IRFlowDefaults,
   IRFlowDiagram,
@@ -37,20 +41,14 @@ import type {
 /** 应用 Schema 默认值后的 Source 声明目录 */
 type FlowCatalogSource = Required<Pick<IRFlowDiagram, 'groups' | 'layouts'>> & IRFlowDiagram;
 
-type FlowContainmentOwner = Readonly<{
-  id?: string;
-  path: FlowSourcePath;
-}>;
-
 type FlowResolveState = Readonly<{
-  graph: ReturnType<typeof resolveGraphDefinitionOptions>;
+  graph: GraphDefinitionRegistries;
   defaults: IRFlowDefaults;
   ids: Map<string, FlowSourcePath>;
   entities: Map<string, IRFlowEntity>;
   groups: Map<string, IRFlowGroup>;
   layouts: Map<string, IRFlowLayout>;
-  owners: Map<string, FlowContainmentOwner>;
-  elementPaths: Map<string, FlowSourcePath>;
+  owners: Map<string, string | undefined>;
 }>;
 
 const registerId = (state: FlowResolveState, id: string, path: FlowSourcePath): void => {
@@ -63,7 +61,6 @@ const registerId = (state: FlowResolveState, id: string, path: FlowSourcePath): 
   }
 
   state.ids.set(id, path);
-  state.elementPaths.set(id, path);
 };
 
 const registerCatalogs = (source: FlowCatalogSource, state: FlowResolveState): void => {
@@ -123,8 +120,8 @@ const registerChildren = (
     }
 
     const previousOwner = state.owners.get(childId);
-    if (previousOwner !== undefined) {
-      const reason = previousOwner.id === ownerId ? 'duplicate-child' : 'multiple-parents';
+    if (state.owners.has(childId)) {
+      const reason = previousOwner === ownerId ? 'duplicate-child' : 'multiple-parents';
       return containmentFailure(
         reason === 'duplicate-child'
           ? `Flow child '${childId}' is duplicated in one children list.`
@@ -135,7 +132,7 @@ const registerChildren = (
       );
     }
 
-    state.owners.set(childId, { ...(ownerId === undefined ? {} : { id: ownerId }), path: childPath });
+    state.owners.set(childId, ownerId);
   });
 };
 
@@ -148,15 +145,13 @@ const assertAcyclicScopes = (source: FlowCatalogSource, state: FlowResolveState)
     if (visited.has(scope.id)) return;
 
     visiting.add(scope.id);
-    const isGroup = state.groups.has(scope.id);
-    const scopeIndex = isGroup ? source.groups.indexOf(scope) : source.layouts.indexOf(scope as IRFlowLayout);
     scope.children.forEach((childId, childIndex) => {
       const childScope = state.groups.get(childId) ?? state.layouts.get(childId);
       if (childScope === undefined) return;
       if (visiting.has(childId)) {
         return containmentFailure(
           `Flow containment contains a cycle through '${childId}'.`,
-          [isGroup ? 'groups' : 'layouts', scopeIndex, 'children', childIndex],
+          [...state.ids.get(scope.id)!, 'children', childIndex],
           childId,
           'cycle',
         );
@@ -193,7 +188,7 @@ const assertCompleteContainment = (source: FlowCatalogSource, state: FlowResolve
   }
 };
 
-const entityDefaultsOf = (defaults: IRFlowDefaults['entity'], source: IRFlowEntity) => {
+const entityDefaultsOf = (defaults: IRFlowDefaultsEntity | undefined, source: IRFlowEntity) => {
   const sourceOverride =
     source.style === undefined && source.layout === undefined
       ? undefined
@@ -322,7 +317,7 @@ const resolveGroupRecord = (source: IRFlowGroup, path: FlowSourcePath, state: Fl
 
 const resolveElementRecord = (id: string, state: FlowResolveState): CanonicalFlowElement => {
   const entity = state.entities.get(id);
-  const path = state.elementPaths.get(id)!;
+  const path = state.ids.get(id)!;
   if (entity !== undefined) return resolveEntityRecord(entity, path, state);
 
   const layoutSource = state.layouts.get(id);
@@ -350,7 +345,7 @@ const resolveElementRecord = (id: string, state: FlowResolveState): CanonicalFlo
   return resolveGroupRecord(state.groups.get(id)!, path, state);
 };
 
-const relationDefaultsOf = (defaults: IRFlowDefaults['relation'], source: IRFlowRelation) => {
+const relationDefaultsOf = (defaults: IRFlowDefaultsRelation | undefined, source: IRFlowRelation) => {
   const sourceOverride = {
     relation: {
       ...(source.style === undefined ? {} : { style: source.style }),
@@ -427,7 +422,7 @@ const resolveRelationRecord = (
     }
   }
 
-  const defaults = relationDefaultsOf(state.defaults.relation, source);
+  const defaults = relationDefaultsOf(state.defaults.relation, authored);
   const graph: IRGraphRelation = {
     namespace: 'graph',
     type: GraphType.Relation,
@@ -497,8 +492,8 @@ const projectFlowGroups = (
   elements: ReadonlyArray<CanonicalFlowElement>,
   relations: ReadonlyArray<CanonicalFlowRelation>,
   state: FlowResolveState,
-  theme: FlowResolveContext['theme'],
-  graphRules: IRFlowDiagram['graphRules'],
+  theme: CanonicalTheme,
+  graphRules: Array<IRGraphRule> | undefined,
 ): Readonly<{ elements: Array<CanonicalFlowElement>; relations: Array<CanonicalFlowRelation> }> => {
   const graph: IRGraph = {
     namespace: 'graph',
@@ -543,7 +538,6 @@ export const resolveFlowDiagram = (source: IRFlowDiagram, context: FlowResolveCo
     groups: new Map(),
     layouts: new Map(),
     owners: new Map(),
-    elementPaths: new Map(),
   };
   const catalogs = {
     ...source,
@@ -568,6 +562,5 @@ export const resolveFlowDiagram = (source: IRFlowDiagram, context: FlowResolveCo
     ...(source.routing === undefined ? {} : { routing: source.routing }),
     elements: groups.elements,
     relations: groups.relations,
-    elementPaths: state.elementPaths,
   };
 };
