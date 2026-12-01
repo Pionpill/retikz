@@ -1,6 +1,6 @@
-import type { IRScene } from '@retikz/core';
+import type { IRScene, CompositeArtifact } from '@retikz/core';
 import { compareProperties } from '@retikz/foundation';
-import type { CompileResult, CompositeArtifact, ReconcilerDiagnostic } from '@retikz/reconciler';
+import type { CompileResult, ReconcilerDiagnostic } from '@retikz/reconciler';
 import type { AnimationControls } from '@retikz/render/animation';
 import type { InputRendererFactory, InputRenderRuntimeConfig, RenderTarget } from '@retikz/render/runtime';
 import { mergeRenderHandlers } from '@retikz/render/runtime';

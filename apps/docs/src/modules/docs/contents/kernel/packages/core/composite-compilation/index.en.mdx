@@ -91,7 +91,7 @@ export type CompositeContributionResult = Readonly<{
 | `measureChild`, `layoutChild`                                                                                                                                                | Size queries or a complete isolated layout with a replay token                                                                  |
 | `replay`, `createScope`                                                                                                                                                      | Selection of a layout result or an output child carrying authored Scope properties                                              |
 | `resolvePathTargets`                                                                                                                                                         | Reads source and ordered target points from an existing layout result                                                           |
-| `theme`, `withTheme`                                                                                                                                                         | Effective theme and a themed measurement/query context                                                                          |
+| `theme`, `withTheme` / `withScope`                                                                                                                                           | Effective theme and a themed measurement/query context                                                                          |
 | `runtimeInput`, `selectSourceChild`, `bindChild`                                                                                                                             | Current runtime input, transfer of authored child bindings and explicit binding for generated children                          |
 | `warn`, `raise`                                                                                                                                                              | Diagnostics or propagation of an unusable layout failure                                                                        |
 
@@ -177,6 +177,8 @@ else {
 Queries use the theme and reference snapshot captured during layout; a derived theme does not change an existing result. Lay out the child again when its input or environment changes. Coordinates exclude future replay placement transforms. Queries perform no final path clipping or interpolation and do not mutate author points. Names in the root Scope’s local namespace are available, but private descendant namespaces remain isolated.
 
 `withTheme` creates effective local theme context for queries and measurements. Final children must still declare the matching theme boundary through createScope, so selected output does not accidentally inherit a different theme.
+
+Use `context.withScope({ defaults, theme })` to probe under the same defaults and theme as an ordinary Scope. The derived context accepts bound children from the original callback. Declare the same scope around replayed output.
 
 Domain capabilities requiring functions or host objects use runtime input bindings instead of inserting them into JSON IR. <ApiSourceLink label="CompositeBoundChild" path="packages/kernel/core/src/contract/composite/input.ts" startLine={27}>`CompositeBoundChild`</ApiSourceLink> and replay / Scope handles are callback-local runtime values, not new persistent entity types.
 

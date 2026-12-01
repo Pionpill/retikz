@@ -1,4 +1,4 @@
-import type { CanonicalTheme, CompositeCompileContext, IRScopeProps } from '@retikz/core';
+import type { CanonicalScopeInheritance, CompositeCompileContext, IRScopeProps } from '@retikz/core';
 import {
   CompileExpansionKind,
   LayoutChildProbeKind,
@@ -25,7 +25,7 @@ const createMeasureChild = (
   probeContext: CompositeProbeContext,
   frame: SubtreeCompileRuntime,
   probeSequence: CompositeProbeSequence,
-  theme: CanonicalTheme,
+  inheritance: CanonicalScopeInheritance,
 ): CompositeCompileContext['measureChild'] => {
   const { runtime, owner, key, occurrence, compositeDepth } = probeContext;
   let measurementEnvironmentIdentity: number | undefined;
@@ -47,7 +47,7 @@ const createMeasureChild = (
     /** 按子项、测量轴、约束和有效编译环境查询尺寸缓存 */
     // ⚡同一回调的稳定环境只序列化一次，跨回调按内容共享短编号
     measurementEnvironmentIdentity ??= runtime.state.composite.internMeasurementContent(
-      JSON.stringify([frame.context.inheritance.defaults, theme, frame.context.transformChains, compositeDepth]),
+      JSON.stringify([inheritance.defaults, inheritance.theme, frame.context.transformChains, compositeDepth]),
     );
     const cacheKey = JSON.stringify([
       runtime.state.composite.identityOf(inputs?.source ?? nextChild),
@@ -79,8 +79,8 @@ const createMeasureChild = (
         clonedProposal,
         probeOccurrence,
         frame.context.transformChains,
-        frame.context.inheritance.defaults,
-        theme,
+        inheritance.defaults,
+        inheritance.theme,
         inputs,
         axis,
       );
@@ -107,8 +107,8 @@ const createLayoutChild = (
   probeContext: CompositeProbeContext,
   frame: SubtreeCompileRuntime,
   probeSequence: CompositeProbeSequence,
-  theme: CanonicalTheme,
-  themes: ReadonlyArray<NonNullable<IRScopeProps['theme']>>,
+  inheritance: CanonicalScopeInheritance,
+  scopes: ReadonlyArray<Pick<IRScopeProps, 'theme' | 'defaults'>>,
 ): CompositeCompileContext['layoutChild'] => {
   const { runtime, owner, key, occurrence } = probeContext;
   return (nextChild, proposal) => {
@@ -141,8 +141,8 @@ const createLayoutChild = (
         clonedProposal,
         probeOccurrence,
         frame.context.transformChains,
-        frame.context.inheritance.defaults,
-        theme,
+        inheritance.defaults,
+        inheritance.theme,
         false,
         probeInputs,
       );
@@ -150,7 +150,7 @@ const createLayoutChild = (
       transaction.declaration = {
         child,
         proposal: clonedProposal,
-        themes,
+        scopes,
         inputs: probeInputs,
         index: probeOccurrence.expansionPath.at(-1)!.index,
       };
@@ -205,9 +205,9 @@ export const createCompositeMeasurementMethods = (
   probeContext: CompositeProbeContext,
   frame: SubtreeCompileRuntime,
   probeSequence: CompositeProbeSequence,
-  theme: CanonicalTheme,
-  themes: ReadonlyArray<NonNullable<IRScopeProps['theme']>> = [],
+  inheritance: CanonicalScopeInheritance,
+  scopes: ReadonlyArray<Pick<IRScopeProps, 'theme' | 'defaults'>> = [],
 ): Pick<CompositeCompileContext, 'measureChild' | 'layoutChild'> => ({
-  measureChild: createMeasureChild(probeContext, frame, probeSequence, theme),
-  layoutChild: createLayoutChild(probeContext, frame, probeSequence, theme, themes),
+  measureChild: createMeasureChild(probeContext, frame, probeSequence, inheritance),
+  layoutChild: createLayoutChild(probeContext, frame, probeSequence, inheritance, scopes),
 });

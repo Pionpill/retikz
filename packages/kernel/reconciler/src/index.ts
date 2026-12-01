@@ -26,8 +26,6 @@ export type {
   CompileProviderOptions,
   CompileResult,
   CompileSceneProvenance,
-  CompositeArtifact,
-  CompositeArtifactOf,
   ExecuteOptions,
   SceneCompilationSnapshot,
   SceneIdentity,
