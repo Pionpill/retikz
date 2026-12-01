@@ -1,12 +1,13 @@
-﻿---
+---
 description: 允许在首屏成功提交后预热选定的增量派生状态，保持同步更新、版本隔离及无需等待的会话契约
 keywords: Reconciler、Weave、增量状态、eager、deferred、lazy
 ---
 
 # ADR-094：首屏提交与 deferred 预热
 
-- 状态：Proposed
+- 状态：Accepted
 - 决策日期：2026-12-01
+- 接受日期：2026-12-01
 - 关联：[Kernel v0.5](../../roadmaps/v0.5.md)、[093](./093-weave-state-preparation.md)、[086](./086-independent-compilation-drivers.md)、[092](./092-scene-output-patches.md)
 
 ## 背景与目标
@@ -15,7 +16,7 @@ keywords: Reconciler、Weave、增量状态、eager、deferred、lazy
 
 ## 决策
 
-`eager` 工作在发布前完成。只有已证明可从当前版本的事实独立构建、且主动预热有实际消费收益的项目才进入 `deferred`；`lazy` 项不入预热队列。若没有符合条件的项目，不启用预热。不可为了拆分首屏而在后台再执行一次全量或增量挂载。
+`eager` 工作在发布前完成。本阶段先区分即时与后置：第二类和最终拟归第三类的派生状态，只要已确认首屏不用并能从已提交事实重建，均在成功提交后按 `deferred` 安排准备。本阶段不单设 `lazy` 策略；由 [095](./095-weave-lazy-preparation.md) 再区分主动预热与纯按需消费。不可为了拆分首屏而在后台再执行一次全量或增量挂载。
 
 异步的是准备工作的调度，不是 mount 或 update 的语义。宿主即使始终不给预热执行机会，会话仍须可用。若编辑抢先到来，消费者只同步完成本次必需的准备；已有有效结果可以复用，不等待排队任务或重复发布。浏览器与 Node.js 不必采用相同的调度原语，Core 和 Render 不依赖特定宿主队列。
 
