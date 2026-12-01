@@ -3,6 +3,7 @@ import { isSceneLifecycle, sceneFrameBudget, sceneLifecycleBudget, sceneScales }
 
 /** 首次编译与持久会话更新的消费预算，不包含释放 */
 export const resolveReconcilerBudget = (scenario: BenchmarkScenario): BenchmarkBudget | undefined => {
+  if (scenario.id.split(' > ').at(-1)?.startsWith('cache/')) return undefined;
   if (isSceneLifecycle(scenario.id)) return sceneLifecycleBudget(scenario.id);
   const identity = scenario.id.slice(scenario.id.lastIndexOf(' > ') + 3);
   const [owner, phase, domain, variant, scale, strategy] = identity.split('/');

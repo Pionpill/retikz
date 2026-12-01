@@ -3,7 +3,33 @@ import type { BenchmarkReport } from '../../../../scripts/benchmarks/types';
 /** 同一报告内的成对结果；缺失或失败不产生比值，不跨轮拼接 */
 export const formatReconcilerComparison = (report: BenchmarkReport): string => {
   const scenarios = new Map(report.scenarios.map(scenario => [scenario.id.split(' > ').at(-1), scenario]));
+  const matrix = new Map<string, Map<number, string>>();
+  for (const [id, scenario] of scenarios) {
+    if (!id?.startsWith('cache/')) continue;
+    const [, domain, axis, op, n] = id.split('/');
+    const key = [domain, axis, op === 'mount' ? '增量首屏' : (scenario.dimensions?.at(-1) ?? op)].join(' | ');
+    const row = matrix.get(key) ?? new Map<number, string>();
+    row.set(
+      Number(n),
+      scenario.execution === 'passed' && scenario.statistics ? scenario.statistics.p50.toFixed(4) : '失败',
+    );
+    matrix.set(key, row);
+  }
+  const cacheLines = matrix.size
+    ? [
+        '',
+        '## 元素缓存矩阵（完整操作 P50，ms）',
+        '',
+        '| 元素 | N 的含义 | 操作与预期 | 1 | 10 | 100 | 1000 |',
+        '| --- | --- | --- | ---: | ---: | ---: | ---: |',
+        ...[...matrix].map(
+          ([key, row]) => '| ' + key + ' | ' + [1, 10, 100, 1000].map(n => row.get(n) ?? '—').join(' | ') + ' |',
+        ),
+      ]
+    : [];
+  if (matrix.size && [...scenarios.keys()].every(id => id?.startsWith('cache/'))) return cacheLines.join('\n');
   const lines = [
+    ...cacheLines,
     '\n## 首次编译模式对比',
     '',
     '两侧均计创建、mount 与结果返回；dispose 在计时外。各档预热数见测量配置，新会话不代表进程冷启动；单次档不计算倍率。差值是总成本差，不是某个阶段耗时。单位 ms。',

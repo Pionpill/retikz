@@ -12,7 +12,7 @@ import { createUpdateWorkload, updateChild } from '../reconcile/_update-workload
 type Slot = { x: number; width: number; fill: string; node: IRNode; path: IRPath };
 type CollectionMemo = { slots: ReadonlyArray<Slot>; paint: boolean; wide: boolean };
 // 一格包含正文节点与背景线；每格独立 Scope，末格发布坐标供外部 Path 引用
-const collection = (mode: 'plain' | 'keyed' | 'patches') =>
+const collection = (mode: 'plain' | 'keyed' | 'patches', reuseSlots = true) =>
   defineComposite({
     namespace: 'benchmark',
     type: 'collection',
@@ -29,7 +29,7 @@ const collection = (mode: 'plain' | 'keyed' | 'patches') =>
         const middle = i === Math.floor(input.count / 2);
         const width = middle && input.wide ? 120 : 80;
         const fill = middle && input.paint ? 'red' : 'blue';
-        let slot = memo?.slots[i];
+        let slot = reuseSlots ? memo?.slots[i] : undefined;
         if (!slot || slot.width !== width || slot.fill !== fill || slot.x !== x) {
           const node: IRNode = { ...createBenchmarkNode(i), position: [x, 0], layout: { width }, style: { fill } };
           const path: IRPath = {
@@ -120,6 +120,15 @@ export const keyedOptions = (mode: 'keyed' | 'patches'): CompileOptions => ({
   ...benchmarkCompileOptions,
   composites: [collection(mode), layout],
 });
+/** 相同 keyed 输出路径，仅切换作者对旧 slot 的读取；不改变 Weave 策略 */
+export const collectionMemoOptions = (reuseSlots: boolean): CompileOptions => ({
+  ...benchmarkCompileOptions,
+  composites: [collection('keyed', reuseSlots)],
+});
+
+/** 仅观察上述 collection 自己创建并提交的 memo，不读取其它定义的私有状态 */
+export const collectionMemoNodes = (memo: object) => (memo as CollectionMemo).slots.map(slot => slot.node);
+
 type CollectionChange = 'equal' | 'paint' | 'width';
 type LayoutChange = 'paint' | 'position';
 /** 同一作者位置交替替换完整声明或支撑坐标，不在计时内构造输入 */
