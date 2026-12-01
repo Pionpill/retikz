@@ -42,7 +42,7 @@ export const ScaleContinuousPreview = (values: ScaleContinuousPreviewValues) => 
       : 'signed';
 
   return (
-    <Plot data={continuousValues} width={400} height={260}>
+    <Plot rows={continuousValues} width={400} height={260}>
       <PathMark encodings={{ order: 'period', position: { x: { field: 'period' }, y: { field: yField } } }} />
       <PointMark encodings={{ position: { x: { field: 'period' }, y: { field: yField } } }} />
       {renderScale(values)}

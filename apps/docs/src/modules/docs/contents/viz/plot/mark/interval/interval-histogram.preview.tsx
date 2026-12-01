@@ -32,7 +32,7 @@ export const IntervalHistogramPreview = (values: IntervalHistogramPreviewValues)
   return (
     <Layout viewBox={{ x: -16, y: -16, width: 392, height: 312 }}>
       {values.continuousMode === 'histogram' ? (
-        <Plot data={measurements} width={360} height={280} coordinate={coordinate}>
+        <Plot rows={measurements} width={360} height={280} coordinate={coordinate}>
           <PlotTransform operation={{ ...intervalHistogramOperationOf(values.count) }} />
           <IntervalMark x0="binStart" x1="binEnd" encodings={{ position: { y: { field: 'binCount' } } }} />
           <PlotScale dimension="x" type="linear" domainPadding={xDomainPadding} />
@@ -41,7 +41,7 @@ export const IntervalHistogramPreview = (values: IntervalHistogramPreviewValues)
           <PlotAxis dimension="y" grid />
         </Plot>
       ) : (
-        <Plot data={laborCosts} width={360} height={280} coordinate={coordinate}>
+        <Plot rows={laborCosts} width={360} height={280} coordinate={coordinate}>
           <IntervalMark
             width="gdp"
             encodings={{ color: 'country', position: { x: { field: 'country' }, y: { field: 'cost' } } }}

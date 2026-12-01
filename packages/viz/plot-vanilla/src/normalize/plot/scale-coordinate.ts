@@ -10,7 +10,7 @@ import type {
   InputPlotCoordinate,
   InputPlotPolar2DCoordinate,
   MarkTransformShortcutDefinition,
-  NormalizationState,
+  PlotDeclarationNormalizationState,
 } from './contracts';
 import type { InputPlotPositionScaleType, InputPlotScale, InputPlotScaleDimension } from './input-scales';
 
@@ -21,8 +21,6 @@ const AUTO_Y = '__y';
 const AUTO_ANGLE = '__angle';
 
 const AUTO_COLOR = '__color';
-
-type Collected = NormalizationState;
 
 /** 按颜色字段模型选择连续或分类比例尺 */
 export const buildColorScale = (colorFields: Array<string>, model: IRDataModel | undefined): IRPlotScale => {
@@ -141,7 +139,10 @@ export const buildCartesianYScale = (hasRect: boolean, explicit: InputPlotScale 
  * polar 角向 scale 类型推断：IntervalMark angle → linear（连续累积角界）；IntervalMark x/y → band（径向柱分类）；
  *   闭合 line（雷达）→ point（类别落等距点）；否则 linear（极坐标折线）
  */
-export const buildAngleScale = (collected: Collected, explicit: InputPlotScale | undefined): IRPlotScale => {
+export const buildAngleScale = (
+  collected: PlotDeclarationNormalizationState,
+  explicit: InputPlotScale | undefined,
+): IRPlotScale => {
   if (collected.hasBar && explicit !== undefined && explicit.type !== 'band') {
     throw new RetikzPlotVanillaError(
       'buildPlotIR: <IntervalMark> in polar coordinates requires a band angle scale; omit <PlotScale dimension="x" /> or set type="band"',

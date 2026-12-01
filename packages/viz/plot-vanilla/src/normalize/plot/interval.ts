@@ -3,12 +3,12 @@ import { positionField } from '@retikz/plot';
 import type { IRPlotChannel, IRPlotIntervalMark } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
-import type { CollectionContext, NormalizationState } from './contracts';
+import type { PlotDeclarationScopeContext, PlotDeclarationNormalizationState } from './contracts';
 import type { InputPlotIntervalMark } from './input-marks';
 import { recordResolveLabel } from './mark-normalizers';
 
 /** 收集颜色字段供自动比例尺装配，固定颜色不参与 */
-export const recordFieldColor = (into: NormalizationState, binding: IRPlotChannel | undefined): void => {
+export const recordFieldColor = (into: PlotDeclarationNormalizationState, binding: IRPlotChannel | undefined): void => {
   if (binding === undefined) return;
   into.colored = true;
   into.colorFields.push(typeof binding === 'string' ? binding : binding.field);
@@ -17,8 +17,8 @@ export const recordFieldColor = (into: NormalizationState, binding: IRPlotChanne
 /** 将区间作者糖展开为分组 Source，数据算法仍交给 Data */
 export const normalizeIntervalDeclaration = (
   input: InputPlotIntervalMark,
-  context: CollectionContext,
-  into: NormalizationState,
+  context: PlotDeclarationScopeContext,
+  into: PlotDeclarationNormalizationState,
 ): void => {
   const {
     angle,

@@ -3,7 +3,7 @@ import type { InputChartCoordinate } from '@retikz/chart-vanilla';
 import type { IRScene } from '@retikz/core';
 import type { ExternalRow } from '@retikz/data';
 import type { PreparedPlotData } from '@retikz/plot';
-import { resolvePlotExtensionAuthoring, usePlotThemeDefinitions } from '@retikz/plot-react';
+import { collectPlotExtensionAuthoring, usePlotThemeDefinitions } from '@retikz/plot-react';
 import { Layout } from '@retikz/react';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 import type { FC, ReactNode } from 'react';
@@ -67,7 +67,7 @@ type InputChartFactory = Readonly<{
   marks?: ReadonlyArray<unknown>;
 }>;
 
-type PlotExtensionAuthoringContext = Parameters<typeof resolvePlotExtensionAuthoring>[1];
+type PlotExtensionAuthoringContext = Parameters<typeof collectPlotExtensionAuthoring>[1];
 
 type TypedChartDeclarations<TInput extends InputChartFactory> = CollectedChartDeclarations &
   Readonly<{
@@ -89,9 +89,6 @@ const plotExtensionContextOf = (
   extension: IRChartPlotExtension | undefined,
   extensionPath: ChartDeclarationPath,
 ): PlotExtensionAuthoringContext => {
-  const dataFieldNamesOf = (rows: Array<ExternalRow>): ReadonlySet<string> =>
-    new Set(rows.flatMap(row => Object.keys(row)));
-
   const extensionPropPath = (path: ChartDeclarationPath, prop: string): ChartDeclarationPath => [
     ...path,
     'props',
@@ -101,7 +98,6 @@ const plotExtensionContextOf = (
   return {
     data: { reference: data.reference ?? 'chart.data', ...(data.model === undefined ? {} : { model: data.model }) },
     ...(data.model === undefined ? {} : { model: data.model }),
-    dataFieldNames: dataFieldNamesOf(data.data),
     ...(extension?.scales === undefined
       ? {}
       : { scales: { value: extension.scales, path: extensionPropPath(extensionPath, 'scales') } }),
@@ -192,7 +188,7 @@ export const createTypedChartInput = <
 
   const plotExtensionOf = (
     extension: IRChartPlotExtension | undefined,
-    fragment: ReturnType<typeof resolvePlotExtensionAuthoring>['fragment'] | undefined,
+    fragment: ReturnType<typeof collectPlotExtensionAuthoring>['fragment'] | undefined,
   ): IRChartPlotExtension | undefined => {
     if (fragment === undefined) return extension;
 
@@ -306,7 +302,7 @@ export const createTypedChartInput = <
 
   const plotAuthoring =
     declarations.extension !== undefined
-      ? resolvePlotExtensionAuthoring(
+      ? collectPlotExtensionAuthoring(
           extensionParts.children,
           plotExtensionContextOf(data, extensionParts.extension, extensionParts.path),
         )

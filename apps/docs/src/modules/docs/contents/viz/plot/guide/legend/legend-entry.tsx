@@ -8,7 +8,7 @@ const rows = [
 ];
 /** 最小辅助组件接入示例 */
 const Preview: FC = () => (
-  <Plot data={rows} width={360} height={220}>
+  <Plot rows={rows} width={360} height={220}>
     <PlotScale dimension="x" type="linear" domainPadding={{ kind: 'ratio', lower: 0.15, upper: 0.15 }} />
     <PlotScale dimension="y" type="linear" domainPadding={{ kind: 'ratio', lower: 0.15, upper: 0.15 }} />
     <PointMark

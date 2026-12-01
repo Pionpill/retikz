@@ -30,7 +30,7 @@ export const BuiltinPointStylePreview = (
           ? { width: 'auto', height: 'auto', maxWidth: dimensions.width, maxHeight: dimensions.height }
           : undefined
       }
-      data={pointStyleRows}
+      rows={pointStyleRows}
       model={[
         { name: 'x', type: 'continuous' },
         { name: 'y', type: 'continuous' },

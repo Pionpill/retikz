@@ -1,5 +1,4 @@
 import type { IRScene, ThemeDefinition } from '@retikz/core';
-import { resolveCoreProviderDependencies } from '@retikz/core';
 import type { ExternalDatasets } from '@retikz/data';
 import type {
   IRPlot,
@@ -8,9 +7,10 @@ import type {
   PlotLineageOptions,
   PlotLineageRun,
 } from '@retikz/plot';
-import { createPlotProviderContribution, lowerPlotWithLineage } from '@retikz/plot';
-import { SceneReconciler } from '@retikz/reconciler';
-import { renderToSvg } from '@retikz/vanilla';
+import { preparePlotLineageData, readPreparedPlotLineage } from '@retikz/plot';
+import { scene, embed, compileToScene, renderToSvg } from '@retikz/vanilla';
+
+import { plotInputEmbedAdapter } from '../adapter';
 
 /** renderPlot 两种返回模式共享的根 Scene Theme 输入 */
 type PlotRenderThemeOptions = {
@@ -60,31 +60,29 @@ const renderPlotImpl = (
   data: ExternalDatasets,
   options: PlotRenderOptions | PlotRenderLineageOptions = {},
 ): string | PlotRenderLineageResult => {
-  const providerDefinitions = resolveCoreProviderDependencies({
-    contributions: [createPlotProviderContribution(data, options)],
-  });
-  const scene = (() => {
-    const reconciler = new SceneReconciler({ ...providerDefinitions, themeDefinitions: options.themeDefinitions });
-    try {
-      return reconciler.mount({
-        version: 1,
-        type: 'scene',
-        ...(options.theme !== undefined ? { theme: options.theme } : {}),
-        children: [spec],
-      }).compilation.result;
-    } finally {
-      reconciler.dispose();
-    }
-  })().scene;
-  const svg = renderToSvg(scene, { output: { width: options.layout?.width, height: options.layout?.height } });
+  // 流式 sink 只在绘制成功后执行；没有 sink 的同一份就绪数据同时供编译与结果读取。
+  const prepare = () =>
+    preparePlotLineageData(spec, data, options, isLineageOptions(options) ? (options.lineage.data ?? {}) : {});
+  const prepared = isLineageOptions(options) && options.lineage.data?.sink === undefined ? prepare() : undefined;
+  const result = compileToScene(
+    scene({
+      ...(options.theme === undefined ? {} : { theme: options.theme }),
+      children: [
+        embed({
+          adapter: plotInputEmbedAdapter,
+          props: {
+            spec,
+            lowerOptions: options,
+            ...(prepared === undefined ? { datasets: data } : { preparedData: prepared }),
+          },
+        }),
+      ],
+    }),
+    { compile: { themeDefinitions: options.themeDefinitions } },
+  );
+  const svg = renderToSvg(result.scene, { output: { width: options.layout?.width, height: options.layout?.height } });
   if (!isLineageOptions(options)) return svg;
-
-  const { lineage } = lowerPlotWithLineage(spec, data, {
-    ...options,
-    environment: { theme: options.theme, compile: { themeDefinitions: options.themeDefinitions } },
-  });
-
-  return { svg, lineage };
+  return { svg, lineage: readPreparedPlotLineage(spec, prepared ?? prepare(), options) };
 };
 
 /**

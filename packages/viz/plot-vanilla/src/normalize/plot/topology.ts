@@ -1,17 +1,15 @@
 import type { IRDataStackTransform, IRDataTransform, IRDataTransformDeclaration } from '@retikz/data';
 import { BuiltinDataTransform } from '@retikz/data';
 
-import type { NormalizationState, PlotAuthoringContext } from './contracts';
+import type { PlotDeclarationNormalizationState, PlotAuthoringContext } from './contracts';
 import { buildShortcutTransforms } from './scale-coordinate';
-
-type Collected = NormalizationState;
 
 const isStackTransform = (transform: IRDataTransform): transform is IRDataStackTransform =>
   transform.kind === BuiltinDataTransform.Stack;
 
 /** 归并根 transforms、声明 transforms 与 mark shortcut transforms */
 export const assembledTransformsOf = (
-  collected: Collected,
+  collected: PlotDeclarationNormalizationState,
   context: PlotAuthoringContext,
 ): Array<IRDataTransformDeclaration> => {
   const explicitTransforms = [...(context.dataTransforms ?? []), ...collected.transforms];

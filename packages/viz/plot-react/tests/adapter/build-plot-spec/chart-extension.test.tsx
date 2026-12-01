@@ -11,7 +11,7 @@ import { RetikzPlotVanillaError, RetikzPlotVanillaErrorCode } from '@retikz/plot
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { resolvePlotExtensionAuthoring } from '../../../src';
+import { collectPlotExtensionAuthoring } from '../../../src';
 import { PlotAxis, PlotFacet, PlotLegend, PlotScale, PlotTransform, PointMark } from '../../../src/components';
 import { Plot } from '../../../src/Plot';
 
@@ -24,8 +24,8 @@ const extensionContext = (overrides: Partial<PlotAuthoringContext> = {}): PlotAu
 const normalizeExtension = (
   children: ReactNode,
   overrides: Partial<PlotAuthoringContext> = {},
-): ReturnType<typeof resolvePlotExtensionAuthoring> =>
-  resolvePlotExtensionAuthoring(children, extensionContext(overrides));
+): ReturnType<typeof collectPlotExtensionAuthoring> =>
+  collectPlotExtensionAuthoring(children, extensionContext(overrides));
 
 const expectDeclarationError = (
   run: () => unknown,
@@ -207,7 +207,7 @@ describe('Plot 图表扩展声明规范化', () => {
             scales: [],
             marks: [{ type: 'point', encodings: { position: { x: { value: 0 }, y: { value: 0 } } }, properties: {} }],
           }}
-          data={{ nested: [] }}
+          datasets={{ nested: [] }}
         />
       ),
       code: 'PLOT_VANILLA_NORMALIZE_CHART_CHILD_UNSUPPORTED' as const,

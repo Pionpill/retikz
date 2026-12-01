@@ -35,7 +35,7 @@ export type PointNodeShapePreviewValues = {
 export const PointNodeShapePreview = (values: PointNodeShapePreviewValues) => (
   <Layout viewBox={{ x: -50, y: -70, width: 540, height: 408 }} compile={{ shapes: [starShapeDefinition] }}>
     <Plot
-      data={shapePoints}
+      rows={shapePoints}
       width={400}
       height={280}
       coordinate={values.coordinate === 'polar2D' ? 'polar2D' : undefined}

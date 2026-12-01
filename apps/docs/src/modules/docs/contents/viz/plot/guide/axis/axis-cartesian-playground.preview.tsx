@@ -76,7 +76,7 @@ const renderCategoricalScene = (values: AxisCartesianPlaygroundValues) => {
   const fixedRotate = values.rotation === 'auto' ? undefined : Number(values.rotation);
 
   return (
-    <Plot data={axisCartesianPlaygroundRows} width={380} height={260}>
+    <Plot rows={axisCartesianPlaygroundRows} width={380} height={260}>
       <IntervalMark
         encodings={{ position: { x: { field: 'category' }, y: { field: 'y' } } }}
         properties={{ fill: '#2563eb' }}
@@ -113,7 +113,7 @@ const renderContinuousScene = (values: AxisCartesianPlaygroundValues) => {
     };
 
     return (
-      <Plot data={axisCartesianPlaygroundRows} width={380} height={260}>
+      <Plot rows={axisCartesianPlaygroundRows} width={380} height={260}>
         <PlotScale dimension="x" type="linear" domain={[-35, 35]} />
         <PlotScale dimension="y" type="linear" domain={[-5, 35]} />
         <PathMark
@@ -142,7 +142,7 @@ const renderContinuousScene = (values: AxisCartesianPlaygroundValues) => {
   }
 
   return (
-    <Plot data={axisCartesianPlaygroundRows} width={380} height={260}>
+    <Plot rows={axisCartesianPlaygroundRows} width={380} height={260}>
       <PlotScale dimension="x" type="linear" domain={[-35, 35]} />
       <PlotScale dimension="y" type="linear" domain={[0, 35]} />
       <PathMark

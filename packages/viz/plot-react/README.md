@@ -7,8 +7,8 @@ collects React `XxxProps` / children into the Plot Vanilla input path before
 lowering to Core IR through [`@retikz/react`](../../kernel/react)'s `<Layout>`.
 Two authoring surfaces share one component:
 
-- **spec wrapper** — `<Plot spec={irPlotIR} data={datasets} />` for a hand-written / generated `IRPlot`.
-- **composition DSL** — `<Plot data={rows}><PathMark x y /><PointMark x y /></Plot>`; mark children are
+- **spec wrapper** — `<Plot spec={irPlotIR} datasets={datasets} />` for a hand-written / generated `IRPlot`.
+- **composition DSL** — `<Plot rows={rows}><PointMark encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } } }} /></Plot>`; mark children are
   assembled into a normalized `IRPlot` (linear scales + cartesian2D inferred) by Plot Vanilla.
 
 React does not own a parallel `InputPlot` type or normalizer. The collected

@@ -1,13 +1,8 @@
 export type { PlotExtensionAuthoringResolution } from './build-plot-spec';
-export {
-  decorateDefaultGuides,
-  normalizePlotIR,
-  resolveLabelOf,
-  resolvePlotExtensionAuthoring,
-} from './build-plot-spec';
+export { normalizePlotIR, resolveLabelOf, normalizePlotExtensionDeclarations } from './build-plot-spec';
 export type {
   PlotBuildOptions,
-  CollectionContext,
+  PlotDeclarationScopeContext,
   InputPlotCoordinate,
   MarkTransformShortcutContext,
   MarkTransformShortcutDefinition,

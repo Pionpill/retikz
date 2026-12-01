@@ -17,7 +17,7 @@ export const ScaleRadialPreview = (values: ScaleRadialPreviewValues) => {
         <figcaption className="text-center text-xs text-muted-foreground">
           <code>linear</code> · r ∝ value
         </figcaption>
-        <Plot data={data} width={190} height={190} coordinate={{ type: 'polar2D' }}>
+        <Plot rows={data} width={190} height={190} coordinate={{ type: 'polar2D' }}>
           <IntervalMark
             encodings={{ color: 'category', position: { x: { field: 'category' }, y: { field: 'value' } } }}
           />
@@ -28,7 +28,7 @@ export const ScaleRadialPreview = (values: ScaleRadialPreviewValues) => {
         <figcaption className="text-center text-xs text-muted-foreground">
           <code>radial</code> · r² ∝ value
         </figcaption>
-        <Plot data={data} width={190} height={190} coordinate={{ type: 'polar2D' }}>
+        <Plot rows={data} width={190} height={190} coordinate={{ type: 'polar2D' }}>
           <IntervalMark
             encodings={{ color: 'category', position: { x: { field: 'category' }, y: { field: 'value' } } }}
           />

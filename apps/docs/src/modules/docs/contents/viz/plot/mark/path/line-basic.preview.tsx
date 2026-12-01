@@ -20,7 +20,7 @@ export const LineBasicPreview = (values: LineBasicPreviewValues) => {
   const order = values.orderSource === 'field' ? 'month' : undefined;
 
   return (
-    <Plot data={revenue} width={400} height={280} coordinate={coordinate === 'polar2D' ? 'polar2D' : undefined}>
+    <Plot rows={revenue} width={400} height={280} coordinate={coordinate === 'polar2D' ? 'polar2D' : undefined}>
       <PathMark
         encodings={{ ...(order === undefined ? {} : { order }), position: { x: { field: x }, y: { field: yField } } }}
         properties={{ closed: coordinate === 'polar2D' && values.closed }}

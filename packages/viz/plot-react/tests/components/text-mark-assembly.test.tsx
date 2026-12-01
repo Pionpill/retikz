@@ -128,9 +128,7 @@ describe('PointMark 内容字段与固定属性', () => {
         properties={{ dy: -8 }}
       />,
       '__plot',
-      {
-        dataFieldNames: new Set(['cat']),
-      },
+      {},
     );
     expect(spec.marks[0]).toMatchObject({
       type: 'point',
