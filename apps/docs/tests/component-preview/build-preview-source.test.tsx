@@ -89,7 +89,7 @@ const PlotDemo: FC = () => (
 const ChartDemo: FC = () => (
   <ScatterChart>
     <ChartData
-      data={[
+      rows={[
         { income: 1000, life: 61 },
         { income: 4000, life: 72 },
       ]}
@@ -104,7 +104,7 @@ const ChartDemo: FC = () => (
 const BubbleChartDemo: FC = () => (
   <BubbleChart>
     <ChartData
-      data={[
+      rows={[
         { income: 1000, life: 61, population: 1_000_000 },
         { income: 4000, life: 72, population: 4_000_000 },
       ]}
@@ -118,7 +118,7 @@ const BubbleChartDemo: FC = () => (
 const StripChartDemo: FC = () => (
   <StripChart>
     <ChartData
-      data={[
+      rows={[
         { category: 'A', value: 2 },
         { category: 'A', value: 3 },
         { category: 'B', value: 4 },

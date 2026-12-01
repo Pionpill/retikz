@@ -1,14 +1,14 @@
 import type { IRChartSource } from '@retikz/chart';
 import { renderChart } from '@retikz/chart-vanilla';
 import { lineChart, slopeChart } from '@retikz/chart-vanilla/line';
-import type { LineChartInputEmbedProps, SlopeChartInputEmbedProps } from '@retikz/chart-vanilla/line';
+import type { InputLineChartEmbed, InputSlopeChartEmbed } from '@retikz/chart-vanilla/line';
 import type {
-  BubbleChartInputEmbedProps,
-  ConnectedScatterChartInputEmbedProps,
-  RangedDotChartInputEmbedProps,
-  RegressionChartInputEmbedProps,
-  ScatterChartInputEmbedProps,
-  StripChartInputEmbedProps,
+  InputBubbleChartEmbed,
+  InputConnectedScatterChartEmbed,
+  InputRangedDotChartEmbed,
+  InputRegressionChartEmbed,
+  InputScatterChartEmbed,
+  InputStripChartEmbed,
 } from '@retikz/chart-vanilla/point';
 import {
   bubbleChart,
@@ -1108,21 +1108,21 @@ const buildChartPreview = (
   const runtime = (() => {
     switch (chart.recipe.chartType) {
       case 'slope':
-        return slopeChart(input as SlopeChartInputEmbedProps);
+        return slopeChart(input as InputSlopeChartEmbed);
       case 'line':
-        return lineChart(input as LineChartInputEmbedProps);
+        return lineChart(input as InputLineChartEmbed);
       case 'bubble':
-        return bubbleChart(input as BubbleChartInputEmbedProps);
+        return bubbleChart(input as InputBubbleChartEmbed);
       case 'connected-scatter':
-        return connectedScatterChart(input as ConnectedScatterChartInputEmbedProps);
+        return connectedScatterChart(input as InputConnectedScatterChartEmbed);
       case 'ranged-dot':
-        return rangedDotChart(input as RangedDotChartInputEmbedProps);
+        return rangedDotChart(input as InputRangedDotChartEmbed);
       case 'regression':
-        return regressionChart(input as RegressionChartInputEmbedProps);
+        return regressionChart(input as InputRegressionChartEmbed);
       case 'scatter':
-        return scatterChart(input as ScatterChartInputEmbedProps);
+        return scatterChart(input as InputScatterChartEmbed);
       case 'strip':
-        return stripChart(input as StripChartInputEmbedProps);
+        return stripChart(input as InputStripChartEmbed);
     }
   })();
 

@@ -17,14 +17,14 @@ it('通过 React 和 Vanilla 保留连通散点图 colorMode', () => {
   const react = ConnectedScatterChart.createInputEmbedProps({
     children: (
       <>
-        <ChartData data={rows} />
+        <ChartData rows={rows} />
         <ConnectedScatterEncodings x="x" y="y" order="order" />
         <ConnectedScatterProperties colorMode="mark" />
       </>
     ),
   });
   const vanilla = {
-    data: rows,
+    rows,
     encodings: { x: 'x', y: 'y', order: 'order' },
     properties: { colorMode: 'mark' as const },
   };

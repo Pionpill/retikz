@@ -5,7 +5,7 @@ import { scatterChart, scatterChartInputEmbedAdapter, bubbleChart } from '../src
 
 const input = {
   id: 'scatter',
-  data: [
+  rows: [
     { x: 1, y: 2 },
     { x: 2, y: 3 },
   ],
@@ -32,7 +32,7 @@ describe('Chart Vanilla 标准组成', () => {
     const bubble = bubbleChart({
       id: 'bubble',
       dataRef: 'bubble.rows',
-      data: [{ x: 1, y: 3, size: 5 }],
+      rows: [{ x: 1, y: 3, size: 5 }],
       encodings: { x: 'x', y: 'y', size: 'size' },
       panel: { position: [700, 0] },
     });

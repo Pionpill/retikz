@@ -8,5 +8,5 @@ export type InputConnectedScatterChart = InputTypedChart<IRConnectedScatterChart
 /**
  * Connected Scatter factory 的 typed authoring 输入
  */
-export type ConnectedScatterChartInputEmbedProps = InputChartCommon<IRConnectedScatterChart> &
+export type InputConnectedScatterChartEmbed = InputChartCommon<IRConnectedScatterChart> &
   Pick<InputConnectedScatterChart, 'encodings' | 'properties' | 'guides' | 'marks'>;

@@ -16,7 +16,7 @@ import {
   createChartAggregateMappingSchema,
   createChartDirectMappingSchema,
   createChartScaleBindingSchema,
-} from '../../_chart/schemas/encoding';
+} from '../../_chart/schemas';
 
 /** Point 颜色通道允许使用的尺度 operation */
 const PointColorScaleOperationSchema = union([

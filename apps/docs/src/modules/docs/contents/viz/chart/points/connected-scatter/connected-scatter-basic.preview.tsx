@@ -40,7 +40,7 @@ export const renderConnectedScatterBasicPreview = (
       coordinate={values.coordinateSystem === 'polar2D' ? { type: 'polar2D' } : { type: 'cartesian2D' }}
       layout={dimensions ? { ...dimensions, padding: { right: 48 } } : undefined}
     >
-      <ChartData data={connectedScatterData} />
+      <ChartData rows={connectedScatterData} />
       <ConnectedScatterEncodings x="urbanization" y="lifeExpectancy" order="year" series="country" />
       <ConnectedScatterProperties
         colorMode={values.colorMode}

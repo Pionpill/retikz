@@ -1,6 +1,8 @@
 import type { IRChartPlotExtension } from '@retikz/chart';
 import type { FC, ReactNode } from 'react';
 
+import { ChartDisplayName } from '../display-name';
+
 /** Chart 的显式 Plot extension 声明属性 */
 export type ChartExtensionProps = Readonly<
   IRChartPlotExtension & {
@@ -11,4 +13,4 @@ export type ChartExtensionProps = Readonly<
 
 /** 隔离并声明 Chart 中独立的 Plot 能力 */
 export const ChartExtension: FC<ChartExtensionProps> = () => null;
-ChartExtension.displayName = 'ChartExtension';
+ChartExtension.displayName = ChartDisplayName.ChartExtension;
