@@ -43,7 +43,7 @@ React 中的 `Node`、`Path`、`Step` 只做声明。`Layout` 收集整棵声明
 
 Vanilla 在输入层统一处理配置：将 `InputScene` 归一化为 `IRScene`，整理编译选项，再安排 Core 执行。已有 IR 也从这里接入。本例经过输入准备后，IR 中仍保留 A、B 的名称引用，等待 Core 计算连接位置。
 
-Layout 首次渲染通过 `compileToScene` 获取画面。客户端提交后创建 Vanilla 的 `SceneRuntime`，并通过 `replace` 传入后续的作者输入或完整 IR。协调器默认完整编译，也可通过 `reconciler` 配置为增量模式；完整替换始终完整编译。
+Layout 首次渲染通过 `compileToScene` 获取画面。客户端挂载后建立 Vanilla 的 `SceneRuntime`；默认用 `update({ patched })` 提交一轮局部变化，仅渲染配置改变用 `updateTarget()`，需要完整替换才调用 `replace`。
 
 <ComponentPreview files="pipeline-processing" size="sm" hideCode type="flow" />
 
