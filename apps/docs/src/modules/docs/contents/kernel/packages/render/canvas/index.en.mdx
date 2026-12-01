@@ -64,7 +64,7 @@ To count primitives in a full draw, pass a `trace: record => …` callback in th
 
 ## Known limits
 
-Canvas support depends on the 2D APIs and resource loaders supplied by the host. Low-level `drawScene` accepts `warnUnsupported` for diagnostics; without it, diagnostics go to `console.warn`.
+Canvas support depends on the 2D APIs and resource loaders supplied by the host. Low-level `drawScene` accepts `warnUnsupported` for diagnostics; without it, diagnostics go to `console.warn`. The warning's `feature` field uses the `CanvasFeature` type exported by `@retikz/render/canvas`: `'paint'`, `'clip'`, or `'animation'`.
 
 - If the host lacks `createConicGradient`, conic-gradient paint is skipped with a warning.
 - Image paint needs `getImage` to return a decoded image. React `<Layout renderer="canvas">` supplies a loader and repaints after loading. In v0.4, Vanilla `mountSceneView` does not expose `getImage`, so image paint is skipped with a warning; custom hosts can call `renderToCanvas` / `drawScene` with a loader and repaint when it becomes ready.

@@ -64,7 +64,7 @@ const handle = view.hydrate({
 
 ## 已知边界
 
-Canvas 支持范围取决于宿主提供的 2D API 与资源加载能力。底层 `drawScene` 可用 `warnUnsupported` 接收诊断；未提供时，诊断写入 `console.warn`。
+Canvas 支持范围取决于宿主提供的 2D API 与资源加载能力。底层 `drawScene` 可用 `warnUnsupported` 接收诊断；未提供时，诊断写入 `console.warn`。告警的 `feature` 字段使用 `@retikz/render/canvas` 导出的 `CanvasFeature` 类型，取值为 `'paint'`、`'clip'` 或 `'animation'`。
 
 - 宿主没有 `createConicGradient` 时，圆锥渐变会跳过绘制并告警。
 - image paint 需要 `getImage` 返回已解码图片。React `<Layout renderer="canvas">` 会自带 loader，并在图片就绪后重绘；v0.4 的 Vanilla `mountSceneView` 尚未暴露 `getImage`，因此 image paint 会跳过并告警。自定义宿主可给 `renderToCanvas` / `drawScene` 提供 loader，并在图片就绪后自行重绘。

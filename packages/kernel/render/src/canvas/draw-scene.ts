@@ -25,7 +25,7 @@ import { applyPrimAnimations } from './animate';
 import { applySceneCamera } from './camera';
 import { buildGradientStrokeStyle, fillObjectGradient } from './gradient-paint';
 import { applyClip, applyTransform, buildPath, roundedRectPath } from './path-geometry';
-import type { CanvasWarning, DrawOptions, UnsupportedCanvasFeature } from './types';
+import type { CanvasFeature, CanvasWarning, DrawOptions } from './types';
 
 /** 资源内容继承的绘制上下文，不创建独立 authoring 节点 */
 type SceneDrawOptions = DrawOptions & {
@@ -34,7 +34,7 @@ type SceneDrawOptions = DrawOptions & {
   contextStroke?: PaintValue;
 };
 
-const warnUnsupported = (options: SceneDrawOptions, feature: UnsupportedCanvasFeature, message: string): void => {
+const warnUnsupported = (options: SceneDrawOptions, feature: CanvasFeature, message: string): void => {
   const warning: CanvasWarning = { feature, message };
   if (options.warnUnsupported) {
     options.warnUnsupported(warning);
