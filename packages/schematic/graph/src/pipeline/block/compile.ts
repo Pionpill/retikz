@@ -42,17 +42,16 @@ export const createCompileBlock =
   (source: IRBlock, context: CompositeCompileContext): CompositeCompileResult => {
     const block = resolveBlock(source, options, context.theme);
     const proposal = blockProposal(block, context.proposal);
-    const measuredSurface = requiredLayoutProbe(context, { child: lowerBlockSurface(block), occurrence: 0 }, proposal);
+    const measuredSurface = requiredLayoutProbe(context, lowerBlockSurface(block), proposal);
 
     // range 先保留内容自然增长，再把已选定的最终宽度作为 exact cross 传播到嵌套 stretch 布局
     const surface =
       proposal.x.kind === 'exact'
         ? measuredSurface
-        : requiredLayoutProbe(
-            context,
-            { child: lowerBlockSurface(block), occurrence: 0 },
-            { ...proposal, x: { kind: 'exact', value: measuredSurface.slotSize.width } },
-          );
+        : requiredLayoutProbe(context, lowerBlockSurface(block), {
+            ...proposal,
+            x: { kind: 'exact', value: measuredSurface.slotSize.width },
+          });
 
     return {
       allocationBounds: surface.allocationBounds,

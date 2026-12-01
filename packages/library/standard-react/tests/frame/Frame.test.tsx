@@ -157,19 +157,28 @@ describe('<Frame>', () => {
     );
   });
 
-  it('拒绝 React 边界处的对象样式标题和描述属性', () => {
-    const objectHeaderProps = {
-      title: { text: 'Object title' },
-      description: { text: 'Object description' },
-    };
-
+  it('支持标题属性与说明 marker；同一字段不能重复声明', () => {
+    const result = contribute({
+      title: { text: 'Title' },
+      children: (
+        <>
+          <FrameDescription text="Subtitle" />
+          <Node />
+        </>
+      ),
+    });
+    expect(result.node).toMatchObject({ title: { text: 'Title' }, description: { text: 'Subtitle' } });
     expect(() =>
       contribute({
-        id: 'invalid/frame',
-        children: <Node position={[0, 0]} />,
-        ...objectHeaderProps,
+        title: { text: 'Title' },
+        children: (
+          <>
+            <FrameTitle text="Duplicate" />
+            <Node />
+          </>
+        ),
       }),
-    ).toThrow(/FrameTitle.*FrameDescription/i);
+    ).toThrow(/title.*not both/);
   });
 
   it('与 Grid 和 Axes 在不同的贡献命名空间下共存', () => {

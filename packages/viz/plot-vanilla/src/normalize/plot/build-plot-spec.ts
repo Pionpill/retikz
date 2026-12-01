@@ -1,5 +1,5 @@
-import type { IRPlot, IRPlotGuide } from '@retikz/plot';
-import { PLOT_NAMESPACE, PlotComposite, BuiltinPlotCoordinate, PlotGuide } from '@retikz/plot';
+import type { IRPlot } from '@retikz/plot';
+import { PLOT_NAMESPACE, PlotComposite } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
 import type {
@@ -20,12 +20,6 @@ export type {
   LabelResolverByField,
 } from './contracts';
 
-/** 默认 guide（供 decorateDefaultGuides 复用，薄 Plot 本身不补） */
-const DEFAULT_GUIDES: ReadonlyArray<IRPlotGuide> = [
-  { type: PlotGuide.Axis, dimension: 'x' },
-  { type: PlotGuide.Axis, dimension: 'y' },
-];
-
 /** buildPlotIR 收集的 resolveLabel 运行时旁路 */
 const resolveLabelByPlotIR = new WeakMap<IRPlot, LabelResolverByField>();
 
@@ -44,7 +38,7 @@ export type PlotExtensionAuthoringResolution = Readonly<{
  * 将 Chart typed children 交给 Plot 的正式 collector 和 normalizer
  * @description 保留 React Fragment 路径、来源冲突诊断和 runtime sidecar。Chart 只消费返回值，不复制 Plot authoring 规则
  */
-export const resolvePlotExtensionAuthoring = (
+export const normalizePlotExtensionDeclarations = (
   collection: PlotDeclarationCollection,
   context: Omit<PlotAuthoringContext, 'mode'>,
 ): PlotExtensionAuthoringResolution => {
@@ -64,7 +58,6 @@ export const normalizePlotIR = (
   const plotRootContext = {
     data,
     ...(options.model === undefined ? {} : { model: options.model }),
-    ...(options.dataFieldNames === undefined ? {} : { dataFieldNames: options.dataFieldNames }),
     ...(options.coordinate === undefined
       ? {}
       : { coordinate: { value: options.coordinate, path: ['options', 'coordinate'] } }),
@@ -113,18 +106,4 @@ export const normalizePlotIR = (
   if (runtime.resolveLabel !== undefined) resolveLabelByPlotIR.set(spec, runtime.resolveLabel);
 
   return spec;
-};
-
-/**
- * 给薄 Plot 产物补默认坐标轴
- * @description cartesian2D 且无任何显式 axis 时前置 x 轴与带网格的 y 轴，其余情况原样返回
- */
-export const decorateDefaultGuides = (spec: IRPlot): IRPlot => {
-  if (spec.coordinate === undefined) return spec;
-  if (spec.coordinate.type !== BuiltinPlotCoordinate.Cartesian2D) return spec;
-
-  const guides = spec.guides ?? [];
-  if (guides.some(guide => guide.type === PlotGuide.Axis)) return spec;
-
-  return { ...spec, guides: [...DEFAULT_GUIDES, ...guides] };
 };

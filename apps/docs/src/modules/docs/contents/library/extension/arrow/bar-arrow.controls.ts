@@ -2,7 +2,12 @@ import type { PreviewControlContract } from '@/modules/docs/preview';
 import { definePreviewControls } from '@/modules/docs/preview';
 
 /** Bar 示例使用的稳定字段 id */
-export const BarArrowControlId = { Length: 'length', Width: 'width', LineWidth: 'lineWidth', Color: 'color' } as const;
+export const BarArrowControlId = {
+  Length: 'length',
+  Width: 'width',
+  LineWidth: 'strokeWidth',
+  Color: 'color',
+} as const;
 
 /** Bar 示例的中文属性面板 */
 export const barArrowControls = definePreviewControls({
@@ -31,6 +36,6 @@ export const barArrowControls = definePreviewControls({
 /** Bar 示例的稳定文档契约 */
 export const previewControlContract = {
   controls: barArrowControls,
-  canonicalValues: { length: 10, width: 14, lineWidth: 1.5, color: '#2563eb' },
+  canonicalValues: { length: 10, width: 14, strokeWidth: 1.5, color: '#2563eb' },
   relatedApis: ['Layout.arrows', 'Draw.arrowDetail'],
 } satisfies PreviewControlContract;

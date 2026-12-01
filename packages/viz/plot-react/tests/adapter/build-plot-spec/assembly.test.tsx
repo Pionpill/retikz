@@ -1,5 +1,5 @@
 import type { IRPlot } from '@retikz/plot';
-import { lowerPlots, PlotSchema } from '@retikz/plot';
+import { createPlotCompositeDefinitions, PlotSchema } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
 
 import { buildPlotIR } from '../../../src/adapter';
@@ -9,11 +9,21 @@ import { compileTestResult } from '../../helpers/compilation';
 
 const compilePlot = (
   spec: IRPlot,
-  datasets: Parameters<typeof lowerPlots>[0],
-  options?: Parameters<typeof lowerPlots>[1],
-) => compileTestResult({ version: 1, type: 'scene', children: [spec] }, { composites: lowerPlots(datasets, options) });
+  datasets: Parameters<typeof createPlotCompositeDefinitions>[0],
+  options?: Parameters<typeof createPlotCompositeDefinitions>[1],
+) =>
+  compileTestResult(
+    { version: 1, type: 'scene', children: [spec] },
+    { composites: createPlotCompositeDefinitions(datasets, options) },
+  );
 
 describe('buildPlotIR 装配', () => {
+  it('内置 JSX 坐标不会静默覆盖按名称绑定的比例尺', () => {
+    expect(() => buildPlotIR(null, 'rows', { coordinate: { type: 'cartesian2D', x: 'sales' } })).toThrow(
+      /PlotScale.dimension/,
+    );
+  });
+
   it('透传 Plot defaultPlot 到 canonical IRPlot', () => {
     const defaultPlot: NonNullable<IRPlot['defaultPlot']> = { palette: { series: ['#2563eb'] } };
     const spec = buildPlotIR(
@@ -83,9 +93,7 @@ describe('buildPlotIR 装配', () => {
     const spec = buildPlotIR(
       <PointMark encodings={{ size: 'pop', position: { x: { field: 'lng' }, y: { field: 'lat' } } }} />,
       '__plot',
-      {
-        dataFieldNames: new Set(['pop']),
-      },
+      {},
     );
 
     expect(spec.marks[0]).toEqual({
@@ -98,9 +106,7 @@ describe('buildPlotIR 装配', () => {
     const spec = buildPlotIR(
       <PointMark encodings={{ opacity: { overall: 'density' }, position: { x: { field: 'x' }, y: { field: 'y' } } }} />,
       '__plot',
-      {
-        dataFieldNames: new Set(['density']),
-      },
+      {},
     );
 
     expect(spec.marks[0]).toEqual({
@@ -134,7 +140,6 @@ describe('buildPlotIR 装配', () => {
         <PlotLegend channel="color" layer={{ zIndex: 520 }} />
       </>,
       '__plot',
-      { dataFieldNames: new Set(['kind']) },
     );
 
     expect(spec.marks[0]).toMatchObject({ layer: { zIndex: 120 } });
@@ -148,9 +153,7 @@ describe('buildPlotIR 装配', () => {
     const spec = buildPlotIR(
       <PointMark encodings={{ shape: 'category', position: { x: { field: 'x' }, y: { field: 'y' } } }} />,
       '__plot',
-      {
-        dataFieldNames: new Set(['category']),
-      },
+      {},
     );
 
     expect(spec.marks[0]).toEqual({
@@ -165,9 +168,7 @@ describe('buildPlotIR 装配', () => {
         encodings={{ stroke: 'region', strokeWidth: 'density', position: { x: { field: 'x' }, y: { field: 'y' } } }}
       />,
       '__plot',
-      {
-        dataFieldNames: new Set(['region', 'density']),
-      },
+      {},
     );
 
     expect(spec.marks[0]).toEqual({
@@ -247,7 +248,6 @@ describe('buildPlotIR 装配', () => {
         properties={{ opacity: { fill: 0.5, overall: 0.9 } }}
       />,
       '__plot',
-      { dataFieldNames: new Set(['weight']) },
     );
 
     expect(spec.marks[0]).toMatchObject({

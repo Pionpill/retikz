@@ -47,6 +47,7 @@ export const contourToPathCommands = (
 type PathPrimitiveStyle = Pick<
   PathPrimitive,
   | 'fill'
+  | 'fillRule'
   | 'fillOpacity'
   | 'stroke'
   | 'strokeOpacity'

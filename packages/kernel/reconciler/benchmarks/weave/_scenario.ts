@@ -3,10 +3,10 @@ import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
 import type { BenchmarkExecution } from '../../../../../scripts/benchmarks/scenario';
+import { benchmarkCompileOptions } from '../../../_benchmarks/scene-options';
 import { ReconcilerMode, SceneReconciler } from '../../src';
 import type { CompileOptions, CompileResult, ReconcilerResult } from '../../src';
 import type { InputWeaveOwn, WeaveBatch } from '../../src/weave';
-import { benchmarkCompileOptions } from '../reconcile/_execution';
 
 /** 单次更新及独立的完整 Scene 参照，不声明内部阶段命中预期 */
 export type CacheStep = {
@@ -59,7 +59,7 @@ const createCacheTiming = (
   const createBatch = (step: CacheStep): WeaveBatch => {
     if (step.update.id === undefined) throw new Error('Cache benchmarks require authored IDs');
     return {
-      patches: [
+      patched: [
         {
           kind: 'update',
           target: { kind: 'id', scopeId: reconciler!.getScopeId(step.parentPath ?? []), id: step.update.id },

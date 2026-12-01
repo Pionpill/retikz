@@ -1,4 +1,4 @@
-import { renderToCanvas } from '../../canvas';
+import { renderToCanvas } from '../../canvas/dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import { computeDisplaySize } from '../../shared';
 import type { InputRenderRuntimeConfig } from '../config';
@@ -140,22 +140,22 @@ export const createIncrementalBitmap = (
   const bitmap = host.ownerDocument.createElement('canvas');
   bitmap.width = host.width;
   bitmap.height = host.height;
-  const context = bitmap.getContext('2d');
-  if (context === null)
+  if (bitmap.getContext('2d') === null)
     throw new RetikzRenderError(
       RetikzRenderErrorCode.Runtime,
       'Canvas renderer cannot acquire an incremental 2D context',
     );
 
-  context.save();
-  context.setTransform(1, 0, 0, 1, 0, 0);
-  context.beginPath();
-  context.rect(region.x, region.y, region.width, region.height);
-  context.clip();
-  context.clearRect(region.x, region.y, region.width, region.height);
-
+  // 以实际提交的设备像素区域反推 Scene 范围，包含取整和抗锯齿扩边内的相邻图元
+  const repaintBounds = {
+    x: layout.x + (region.x / ratio - offsetX) / scale,
+    y: layout.y + (region.y / ratio - offsetY) / scale,
+    width: region.width / (ratio * scale),
+    height: region.height / (ratio * scale),
+  };
+  // 保持与全量相同的栅格化，只在复制位图到宿主时裁切
   const primitives = update.items
-    .filter(item => boundsIntersect(item.bounds, update.dirty))
+    .filter(item => boundsIntersect(item.bounds, repaintBounds))
     .map(item => item.primitive);
   renderToCanvas(
     bitmap,
@@ -176,7 +176,6 @@ export const createIncrementalBitmap = (
       getImage,
     },
   );
-  context.restore();
 
   const rollback = host.ownerDocument.createElement('canvas');
   rollback.width = region.width;

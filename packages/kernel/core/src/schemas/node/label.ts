@@ -5,7 +5,7 @@ import type { infer as ZodInfer } from 'zod';
 
 import { Anchor, Side } from '../../shared';
 import { OpacitySchema } from '../style/color';
-import { GraphicStrokeSchema } from '../style/graphic';
+import { GraphicEffectsSchema, GraphicStrokeSchema } from '../style/graphic';
 import { createLabelVisualStyleShape, BoundaryLabelSchema } from '../text/label';
 import { TextBlockSchema } from '../text/text';
 
@@ -49,14 +49,15 @@ export const NodeLabelSidePositionSchema = strictObject({
 /** 校验节点外侧标签引线的颜色、线宽与虚线样式 */
 export const NodeLabelPinSchema = strictObject({
   ...GraphicStrokeSchema.shape,
-  opacity: OpacitySchema.optional().describe('Defaults to label opacity; the node opacity multiplies either value.'),
+  ...GraphicEffectsSchema.shape,
+  opacity: OpacitySchema.optional().describe('Overrides the effective label opacity; omitted values inherit it.'),
 }).describe('Leader line style overrides for an outside node label.');
 
 /** 校验节点标签的非内容配置及内外放置与引线约束 */
 export const NodeLabelConfigSchema = object({
   ...createLabelVisualStyleShape({
     textColor: 'Label text color; falls back to currentColor.',
-    opacity: 'Multiplies the node opacity.',
+    opacity: 'Overrides the node opacity; omitted values inherit it.',
     font: 'Unspecified font fields inherit from the node.',
   }),
   align: BoundaryLabelSchema.shape.align
@@ -70,7 +71,9 @@ export const NodeLabelConfigSchema = object({
   distance: BoundaryLabelSchema.shape.distance
     .unwrap()
     .optional()
-    .describe('Gap from the node border to the rotated label box, in user units. Falls back to labelDistance.'),
+    .describe(
+      'Gap from the node border to the rotated visual box of the label, in user units. Falls back to labelDistance.',
+    ),
   rotate: BoundaryLabelSchema.shape.rotate
     .unwrap()
     .optional()

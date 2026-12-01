@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import * as plot from '../../src';
 import type { PlotThemeDefinition } from '../../src/contract';
-import { getNeutralPlotDefaults } from '../../src/providers/theme';
+import { buildNeutralPlotDefaults } from '../../src/providers/theme';
 import { resolvePlotAxisDefaults } from '../../src/resolve/theme';
 import { PlotDefaultsSchema, PlotThemeResolutionSchema } from '../../src/schemas';
 
@@ -108,7 +108,7 @@ describe('Plot 默认解析器', () => {
 
   it('默认 preset 使用当前 mode 的 Core categorical palette，并保持 Source shape', () => {
     for (const mode of Object.values(ThemeMode)) {
-      const defaults = getNeutralPlotDefaults(mode, resolveDefaultCoreThemeColors(mode).categorical);
+      const defaults = buildNeutralPlotDefaults(mode, resolveDefaultCoreThemeColors(mode).categorical);
 
       expect(defaults.palette?.categorical).toEqual(resolveDefaultCoreThemeColors(mode).categorical);
       expect(defaults.palette?.series).toEqual(resolveDefaultCoreThemeColors(mode).categorical);

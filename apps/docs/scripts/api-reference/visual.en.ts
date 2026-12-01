@@ -1,4 +1,20 @@
 const translations: Partial<Record<string, string>> = {
+  '图案中可覆盖的单条线型，描边可引用嵌套 paint': 'Pattern line overrides; the stroke may reference a nested paint',
+  '图案实例；显式递归边界使嵌套 paint 的输入与输出类型一致': 'Pattern instance with recursively typed motif paints',
+  '混合模式：解析后值；undefined / normal = 普通 source-over':
+    'Resolved blend mode; omitted or normal uses source-over',
+  '填充：纯色 / 资源表 paint server（gradient）/ contextStroke；不填表示不填充':
+    'Fill paint: a color, registered resource, or context stroke',
+  '填充透明度 0~1': 'Fill opacity from 0 to 1',
+  '填充规则：`nonzero`（默认）/ `evenodd`（环形 / 孔洞场景）': 'Fill rule: nonzero (default) or evenodd for holes',
+  '整体透明度 0~1': 'Overall opacity from 0 to 1',
+  '圆点半径，不参与线型覆盖': 'Dot radius, independent of line style overrides',
+  '投影：解析后对象（preset 已展开 + 显式覆盖合并）；undefined = 无投影':
+    'Resolved shadow with preset and explicit overrides merged; omitted means no shadow',
+  '描边：纯色 / 资源表 paint server（gradient）/ contextStroke':
+    'Stroke paint: a color, registered resource, or context stroke',
+  '描边透明度 0~1': 'Stroke opacity from 0 to 1',
+  'motif 描边宽，与圆点半径独立': 'Motif stroke width, independent of the dot radius',
   '内置图案：平行线、圆点和网格': 'Built-in patterns: parallel lines, dots, and grids',
   缓动能力注册表: 'easing registry',
   'Pattern 单条线 motif 的可序列化样式覆盖': 'Serializable style overrides for a pattern line motif',
@@ -26,8 +42,8 @@ const translations: Partial<Record<string, string>> = {
   描边拐角连接: 'Stroke corner join',
   '已按 index 展开并解析继承关系的线条样式周期': 'Line-style cycle expanded by index with inheritance resolved',
   '线 / 网格描边宽；dots motif 用作半径': 'Line/grid stroke width; used as radius by dots',
-  '仅当用户在 `pattern.lineWidth` 显式给值时存在；缺省时由 motif 自行决定默认值':
-    'Present only when `pattern.lineWidth` is explicit; otherwise the motif chooses its own default',
+  '仅当用户在 `pattern.strokeWidth` 显式给值时存在；缺省时由 motif 自行决定默认值':
+    'Present only when `pattern.strokeWidth` is explicit; otherwise the motif chooses its own default',
   '精度取整函数（与 compile/render 同一 round，保几何一致）':
     'Precision rounding function shared with compile/render for consistent geometry',
   '解析后的基础尺寸或间距（user units）；最终 tile 周期可由 PatternEmitResult.tileSize 覆盖':

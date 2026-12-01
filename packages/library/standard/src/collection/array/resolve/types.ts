@@ -1,5 +1,5 @@
 import type { CanonicalCell } from '../../_cell/resolve';
-import type { CanonicalCollectionIndex } from '../../_index/resolve';
+import type { CanonicalCollectionIndex } from '../../_index';
 import type { IRArray } from '../schema';
 
 /** 默认与单元格继承已解析的 Array */

@@ -1,8 +1,3 @@
-/**
- * Canvas 镜头：scene 根 viewBox track 在时刻 t → 附加 ctx transform（把取景 [x,y,w,h] 映射回 layout 视口）
- * @description 与 SVG 镜头同语义（group transform，非改 viewBox 属性）：复用 meet-fit 之上再叠一层镜头变换。
- *   在绘制所有 prim 之前应用一次（caller 的 ctx.save/restore 作用域内）
- */
 import type { Scene } from '@retikz/core';
 
 import { evaluateTrack, isAutoplayTrigger } from '../animation';

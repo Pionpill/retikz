@@ -13,7 +13,7 @@ import {
   TableComposite,
   TableRowKind,
 } from '@retikz/table';
-import type { InputTable } from '@retikz/table-vanilla';
+import type { InputTableEmbed } from '@retikz/table-vanilla';
 import { tableInputEmbedAdapter } from '@retikz/table-vanilla';
 import type { InputEmbedContext } from '@retikz/vanilla';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -21,6 +21,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { literal, strictObject, string } from 'zod';
 
 import { DetailTable, ManualTable, Table, TableThemeProvider } from '../../src';
+// @vitest-environment jsdom
+import { renderMountedSvg } from '../helpers/mounted-svg';
 
 const cleanCoreTheme = defineTheme({
   name: 'clean',
@@ -50,7 +52,7 @@ const manualSpec = (id?: string): IRTable =>
 
 type InputTableComponent = {
   inputEmbedAdapter?: unknown;
-  createInputEmbedProps?: (props: Readonly<Record<string, unknown>>) => InputTable;
+  createInputEmbedProps?: (props: Readonly<Record<string, unknown>>) => InputTableEmbed;
 };
 
 /** 创建 Table Vanilla adapter 的嵌入上下文 */
@@ -61,7 +63,7 @@ const contextOf = (id: string): InputEmbedContext => ({
 });
 
 /** 读取 React 根组件构造的唯一 Table Vanilla 输入 */
-const inputOf = <TProps,>(component: InputTableComponent, props: TProps): InputTable => {
+const inputOf = <TProps,>(component: InputTableComponent, props: TProps): InputTableEmbed => {
   if (component.inputEmbedAdapter !== tableInputEmbedAdapter) throw new Error('expected Table Vanilla adapter');
   if (component.createInputEmbedProps === undefined) throw new Error('expected Table Vanilla input factory');
   return component.createInputEmbedProps(props as Readonly<Record<string, unknown>>);
@@ -103,11 +105,9 @@ describe('Table React 元件', () => {
       columns: [{ id: 'name', field: 'name' }],
     });
 
-    expect(renderToStaticMarkup(<Table spec={manualSpec()} />)).toContain('Ada');
-    expect(renderToStaticMarkup(<Table spec={detailSpec} data={{ people: [{ name: 'Grace' }] }} />)).toContain('Grace');
-    expect(renderToStaticMarkup(<Table spec={customSpec} structureDefinitions={[customDefinition]} />)).toContain(
-      'Custom',
-    );
+    expect(renderMountedSvg(<Table spec={manualSpec()} />)).toContain('Ada');
+    expect(renderMountedSvg(<Table spec={detailSpec} datasets={{ people: [{ name: 'Grace' }] }} />)).toContain('Grace');
+    expect(renderMountedSvg(<Table spec={customSpec} structureDefinitions={[customDefinition]} />)).toContain('Custom');
   });
 
   it('在独立运行时和嵌入式运行时中保持 Table 默认值、编码和自定义视觉比例相同', () => {
@@ -136,8 +136,8 @@ describe('Table React 元件', () => {
       ],
     });
 
-    const standalone = renderToStaticMarkup(<Table spec={spec} visualScaleDefinitions={[visualScale]} />);
-    const embedded = renderToStaticMarkup(
+    const standalone = renderMountedSvg(<Table spec={spec} visualScaleDefinitions={[visualScale]} />);
+    const embedded = renderMountedSvg(
       <Layout>
         <Table spec={spec} visualScaleDefinitions={[visualScale]} />
       </Layout>,
@@ -149,8 +149,8 @@ describe('Table React 元件', () => {
   });
 
   it('使用有效的 Core 主题选择不同的 Table 预设', () => {
-    const defaultTheme = renderToStaticMarkup(<Table spec={createManualTableIR({ rows: [['Ada']] })} />);
-    const clean = renderToStaticMarkup(
+    const defaultTheme = renderMountedSvg(<Table spec={createManualTableIR({ rows: [['Ada']] })} />);
+    const clean = renderMountedSvg(
       <ThemeProvider theme={{ name: 'clean', mode: 'light' }} themeDefinitions={[cleanCoreTheme]}>
         <TableThemeProvider tableThemeDefinitions={[cleanTableTheme]}>
           <Table spec={createManualTableIR({ rows: [['Ada']] })} />
@@ -168,7 +168,7 @@ describe('Table React 元件', () => {
     const detailProps = {
       id: 'people-table',
       dataRef: 'people',
-      data: [{ name: 'Ada' }],
+      rows: [{ name: 'Ada' }],
       header: false,
       columns: [{ id: 'name', field: 'name', header: 'Name' }],
     };
@@ -188,9 +188,9 @@ describe('Table React 元件', () => {
       }),
     );
     expect(manualContribution.node).toEqual(createManualTableIR(manualProps));
-    expect(renderToStaticMarkup(<DetailTable {...detailProps} />)).toContain('Ada');
-    expect(renderToStaticMarkup(<DetailTable {...detailProps} />)).not.toContain('Name');
-    expect(renderToStaticMarkup(<ManualTable {...manualProps} />)).toContain('98');
+    expect(renderMountedSvg(<DetailTable {...detailProps} />)).toContain('Ada');
+    expect(renderMountedSvg(<DetailTable {...detailProps} />)).not.toContain('Name');
+    expect(renderMountedSvg(<ManualTable {...manualProps} />)).toContain('98');
   });
 
   it('通过具有稳定运行时引用的共享 Vanilla 适配器路由所有三个组件', () => {
@@ -200,7 +200,7 @@ describe('Table React 元件', () => {
       {
         id: 'detail',
         dataRef: 'people',
-        data: [],
+        rows: [],
         columns: [{ id: 'name', field: 'name' }],
       },
       'detail',
@@ -230,13 +230,13 @@ describe('Table React 元件', () => {
   });
 
   it('将所有三个组件渲染为嵌入式 Layout 子组件，而不调用其渲染函数', () => {
-    const svg = renderToStaticMarkup(
+    const svg = renderMountedSvg(
       <Layout>
         <Table spec={manualSpec('generic')} />
         <DetailTable
           id="detail"
           dataRef="people"
-          data={[{ name: 'Grace' }]}
+          rows={[{ name: 'Grace' }]}
           header={false}
           columns={[{ id: 'name', field: 'name' }]}
         />
@@ -251,7 +251,7 @@ describe('Table React 元件', () => {
 
   it('允许匿名嵌入表，同时保留显式 ID 和宿主属性诊断', () => {
     expect(
-      renderToStaticMarkup(
+      renderMountedSvg(
         <Layout>
           <Table spec={manualSpec()} />
         </Layout>,
@@ -327,7 +327,7 @@ describe('Table React 元件', () => {
       inputOf(DetailTable, {
         id: 'detail-style',
         dataRef: 'people',
-        data: [],
+        rows: [],
         columns: [{ id: 'name', field: 'name' }],
         containerStyle,
       }),
@@ -353,7 +353,7 @@ describe('Table React 元件', () => {
       rows: [[{ content: { namespace: 'fixture', type: 'badge', label: 'Nested' } }]],
     });
 
-    expect(renderToStaticMarkup(<Table spec={spec} composites={[badge]} />)).toContain('Nested');
+    expect(renderMountedSvg(<Table spec={spec} composites={[badge]} />)).toContain('Nested');
   });
 });
 
@@ -367,11 +367,11 @@ it.each([false, true])('通过嵌入=%s 的 Table React 传递类别定义', emb
   const element = (
     <Table
       spec={spec}
-      data={{ rows: [{ value: '10.18' }, { value: '10.2' }] }}
+      datasets={{ rows: [{ value: '10.18' }, { value: '10.2' }] }}
       fieldOrderDefinitions={[{ name: 'custom', compare: () => 0 }]}
     />
   );
-  const html = renderToStaticMarkup(embedded ? <Layout>{element}</Layout> : element);
+  const html = renderMountedSvg(embedded ? <Layout>{element}</Layout> : element);
   expect(html).toContain('10.18');
   expect(html.indexOf('10.18')).toBeLessThan(html.indexOf('10.2'));
 });

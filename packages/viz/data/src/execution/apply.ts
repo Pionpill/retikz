@@ -177,12 +177,14 @@ const applyToView = (
 
     const model = stage.outputModel;
     ingestDataTransformResult({ inputModel: model, stages: [] }, { rows, model });
+    if (lineage === undefined) continue;
+
     const semantic: TransformSemanticContext = {
       ...context,
       model: operationIndex === 0 ? inputModel : resolution.stages[operationIndex - 1].outputModel,
     };
     const output = stage.definition.outputModel(stage.operation as never, semantic);
-    lineage?.recordTransformStep({
+    lineage.recordTransformStep({
       operationIndex,
       operation: stage.operation,
       inputRows: previous,

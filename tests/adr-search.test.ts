@@ -14,7 +14,7 @@ const fixture = () => {
   const add = (owner: string, version: string, name: string, header: string, body = '') => {
     const group = owner === 'kernel' ? 'kernel' : 'schematic';
     const family = owner === 'kernel' ? '' : `${owner}/`;
-    const file = path.join(root, `packages/${group}/_notes/decisions/${family}v0/${version}/${name}.md`);
+    const file = path.join(root, `packages/${group}/_notes/decisions/${family}${version}/${name}.md`);
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, `---\n${header}\n---\n\n# ADR-001：布局\n\n${body}`, 'utf8');
 

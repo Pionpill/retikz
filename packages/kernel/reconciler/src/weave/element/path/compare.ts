@@ -10,21 +10,28 @@ import { compareProperties, jsonStructuralEquals } from '@retikz/foundation';
 import { comparePaintResolutions } from '../../shared';
 
 /** 路径 schema 可重建嵌套字段；普通属性浅比较，几何、标签与扩展参数是显式值边界 */
-export const compareCanonicalPaths = (previous: CanonicalPath, current: CanonicalPath, marks = true): boolean => {
+export const compareCanonicalPaths = (
+  previous: CanonicalPath,
+  current: CanonicalPath,
+  marks = true,
+  paint = true,
+): boolean => {
   if (previous === current) return true;
+  // 先判定外观；纯换色不为整体命中再深比较整条路径
+  if (
+    paint &&
+    (!comparePaintResolutions(previous.stroke, current.stroke) || !comparePaintResolutions(previous.fill, current.fill))
+  )
+    return false;
   const keys = new Set([...Object.keys(previous), ...Object.keys(current)]);
   for (const key of keys) {
-    if (!marks && key === 'marks') continue;
-    if (key === 'fill' || key === 'stroke') {
-      if (!comparePaintResolutions(previous[key], current[key])) return false;
-    } else {
-      const left = Reflect.get(previous, key);
-      const right = Reflect.get(current, key);
-      // schema parse 的几何、标签、标记和扩展 params 可深层重建；其余属性不递归
-      if (key === 'children' || key === 'label' || key === 'marks' || key === 'arrow' || key === 'params') {
-        if (!jsonStructuralEquals(left, right)) return false;
-      } else if (!compareProperties(left, right)) return false;
-    }
+    if ((!marks && key === 'marks') || key === 'fill' || key === 'stroke') continue;
+    const left = Reflect.get(previous, key);
+    const right = Reflect.get(current, key);
+    // schema parse 的几何、标签、标记和扩展 params 可深层重建；其余属性不递归
+    if (key === 'children' || key === 'label' || key === 'marks' || key === 'arrow' || key === 'params') {
+      if (!jsonStructuralEquals(left, right)) return false;
+    } else if (!compareProperties(left, right)) return false;
   }
   return true;
 };

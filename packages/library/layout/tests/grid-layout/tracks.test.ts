@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { LayoutDistribution } from '../../src';
-import { solveGridTracks } from '../../src/composites/grid-layout/tracks';
+import { solveGridTracks } from '../../src/composites/internal/grid-tracks';
 
 describe('GridLayout 轨迹解算器', () => {
   it('构建单独的最小和自然轮廓并解析有限分数', () => {

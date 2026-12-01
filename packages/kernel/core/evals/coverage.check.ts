@@ -7,8 +7,7 @@ import { it, expect } from 'vitest';
 import { toJSONSchema, ZodType } from 'zod';
 
 import { inspectSchemaEvalCoverage, writeSchemaCoverageReport, isJsonObject } from '../../../../scripts/evals';
-import type { SchemaCoverageReport } from '../../../../scripts/evals';
-import type { SchemaEvalCase, SchemaEvalScore } from '../../../../scripts/evals';
+import type { SchemaCoverageReport, SchemaEvalCase, SchemaEvalScore } from '../../../../scripts/evals';
 import {
   NodeSchema,
   BoundaryLabelSchema,

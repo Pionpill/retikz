@@ -16,7 +16,7 @@ const Demo: FC = () => (
           background: '#eff6ff',
           lineStyleCycle: {
             period: 5,
-            overrides: [{ index: 0, style: { lineWidth: 3 } }],
+            overrides: [{ index: 0, style: { strokeWidth: 3 } }],
           },
         },
         stroke: '#2563eb',

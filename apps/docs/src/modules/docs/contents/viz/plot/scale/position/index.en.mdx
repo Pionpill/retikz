@@ -5,6 +5,8 @@ description: Positional scales map numeric, temporal, and categorical fields to 
 
 A positional scale answers where a field lands on the canvas, how long it is, or what radius it takes. `<Plot>` derives `linear`, `time`, or `band` defaults from the field type; switch scales explicitly when data spans magnitudes, crosses zero, encodes area, or needs categorical points instead of slots.
 
+In JSX, use `<PlotScale dimension="x" … />` to set the scale for a built-in coordinate dimension. To reference a scale by name, use full Plot IR and bind the coordinate to a declared scale. Built-in coordinate JSON accepts only the declared fields; a custom coordinate definition interprets its own extra parameters.
+
 ## Choosing a scale
 
 | Data and task                                   | Recommended scale | Key distinction                               |
@@ -113,7 +115,7 @@ Both discrete position scales expose a positive `step` for the final range. Poin
 A categorical line can opt into point positions:
 
 ```tsx
-<Plot data={rows} model={[{ name: 'segment', type: 'categorical' }]}>
+<Plot rows={rows} model={[{ name: 'segment', type: 'categorical' }]}>
   <PathMark encodings={{ order: 'segment', position: { x: 'segment', y: 'revenue' } }} />
   <PlotScale dimension="x" type="point" />
   <PlotAxis dimension="x" />

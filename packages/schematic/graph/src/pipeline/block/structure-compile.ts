@@ -8,7 +8,7 @@ const replayStructureChild = (
   child: Parameters<CompositeCompileContext['layoutChild']>[0],
   context: CompositeCompileContext,
 ): CompositeCompileResult => {
-  const result = requiredLayoutProbe(context, { child, occurrence: 0 }, context.proposal);
+  const result = requiredLayoutProbe(context, child, context.proposal);
   return { allocationBounds: result.allocationBounds, children: [context.replay(result)] };
 };
 

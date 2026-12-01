@@ -41,7 +41,7 @@ The example displays the artifact count and the FlexLayout domain value outside 
 
 ## Execution modes and update strategies
 
-Layout passes `reconciler` to Vanilla. The default `full` mode does not retain an incremental cache; `incremental` retains the cache and supports batch update strategies. In either mode, new JSX or complete IR goes through `replace` and is compiled in full. Layout does not infer a batch from changed props.
+Layout retains an incremental session by default. Local inserts, edits, removals, and reorders from one JSX or IR update are submitted in one batch. Root configuration, definition, or composite structure changes that element operations cannot represent use full replacement. Explicit full mode does not retain incremental state.
 
 ```tsx
 <Layout><Node /></Layout>

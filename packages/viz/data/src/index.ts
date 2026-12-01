@@ -163,6 +163,7 @@ export type { FieldOrderContext, FieldOrderDefinition, IRDataOrderBy } from './o
 export { resolveDataTransforms } from './parse';
 export {
   DataSourceIdentityMode,
+  copyRowWithoutSourceIndices,
   SOURCE_INDEX,
   SOURCE_INDICES,
   createDataLineageRecorder,

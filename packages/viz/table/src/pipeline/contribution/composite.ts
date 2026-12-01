@@ -17,7 +17,7 @@ import type {
 import { RetikzTableError } from '../../error';
 import { extractTableStructureKind } from '../../providers';
 import { TABLE_NAMESPACE, TableComposite } from '../../schemas';
-import { lowerTables } from '../resolve';
+import { createTableCompositeDefinitions } from '../resolve';
 import type { TablesLoweringOptions } from '../types';
 
 const STRUCTURE_DEFINITIONS_KEY = 'structureDefinitions';
@@ -199,7 +199,7 @@ const mergeLowerOptions = (optionSets: ReadonlyArray<TablesLoweringOptions>): Ta
 
 /** 合并 Table 所属数据集与编译选项并物化唯一定义 */
 const makeTableDefinition: CoreDependencyProvider<TableProviderParams>['makeDefinition'] = contributions =>
-  lowerTables(
+  createTableCompositeDefinitions(
     mergeExternalDatasets(contributions.map(params => params.datasets)),
     mergeLowerOptions(contributions.map(params => params.lowerOptions)),
   )[0];

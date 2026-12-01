@@ -20,8 +20,7 @@ const collectAdrs = root => {
         if (segments.length !== 2) throw new Error(relative + ': ADR 必须位于当期目录或settled 目录');
 
         const [directoryName, filename] = segments;
-        const version = directoryName.match(/^_(v\d+\.\d+)$/)?.[1];
-        if (filename === 'roadmap.md' && version) continue;
+        const version = directoryName.match(/^(v\d+\.\d+)$/)?.[1];
         if (version && /^\d{3,}-.+\.md$/.test(filename))
           entries.push({ path: relative, absolute, owner, kind: 'current', version });
         else if (directoryName === 'settled' && /^[a-z][a-z0-9-]*\.md$/.test(filename))

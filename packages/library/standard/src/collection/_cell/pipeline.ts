@@ -44,52 +44,30 @@ export type CellPlacement = {
   role: 'queue-cell' | 'stack-cell' | 'chain-cell' | 'array-cell' | 'matrix-cell' | 'map-key' | 'map-value';
 };
 
-/** 在当前组件的样式环境下探测内容，保留结果供最终 replay */
-export const measureCellChild = (
-  context: CompositeCompileContext,
-  child: IRChild,
-  occurrence: number,
-  scope: CompositeCompileScopeProps,
-): LayoutChildResult =>
-  requiredLayoutProbe(
-    context,
-    {
-      child: {
-        type: 'scope',
-        ...(scope.defaults === undefined ? {} : { defaults: scope.defaults }),
-        ...(scope.theme === undefined ? {} : { theme: scope.theme }),
-        children: [child],
-      },
-      occurrence,
-    },
-    intrinsicLayoutProposal('natural'),
-  );
+/** 单格文字与绘图样式在试算和实际回放中使用同一作用域 */
+const cellContentDefaults = (cell: CanonicalCell): NonNullable<CompositeCompileScopeProps['defaults']> => {
+  const { font, textColor, color } = cell.style;
+  const textStyle = { ...(font === undefined ? {} : { font }), ...(textColor === undefined ? {} : { textColor }) };
+  return {
+    ...(color === undefined ? {} : { style: { color } }),
+    node: { style: textStyle, label: textStyle },
+    path: { label: textStyle },
+  };
+};
 
 /** 仅测量内容，不为单格构造布局 composite */
 export const measureCell = (
   cell: CanonicalCell,
   context: CompositeCompileContext,
-  occurrence: number,
   scope: CompositeCompileScopeProps,
 ): MeasuredCell => {
-  const { font, textColor, color } = cell.style;
-  const textStyle = { ...(font === undefined ? {} : { font }), ...(textColor === undefined ? {} : { textColor }) };
   const result =
     cell.content === undefined
       ? undefined
-      : measureCellChild(
-          context,
-          {
-            type: 'scope',
-            defaults: {
-              ...(color === undefined ? {} : { style: { color } }),
-              node: { style: textStyle, label: textStyle },
-              path: { label: textStyle },
-            },
-            children: [cell.content],
-          },
-          occurrence,
-          scope,
+      : requiredLayoutProbe(
+          context.withScope(scope).withScope({ defaults: cellContentDefaults(cell) }),
+          cell.contentPath === undefined ? cell.content : context.selectSourceChild(cell.contentPath),
+          intrinsicLayoutProposal('natural'),
         );
   const { padding, width, height } = cell.layout;
 
@@ -153,7 +131,11 @@ const emitCell = (placed: CellPlacement, context: CompositeCompileContext): Comp
         ? []
         : [
             context.createScope(
-              { zIndex: 0, ...(overflow === 'clip' ? { clip: surfaceClip(width, height, radius) } : {}) },
+              {
+                zIndex: 0,
+                defaults: cellContentDefaults(cell),
+                ...(overflow === 'clip' ? { clip: surfaceClip(width, height, radius) } : {}),
+              },
               [
                 context.replay(result, {
                   transforms: [

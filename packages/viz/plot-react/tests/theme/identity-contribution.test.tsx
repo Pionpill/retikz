@@ -44,7 +44,7 @@ describe('Plot React InputEmbed 路由', () => {
     capturedLayouts.length = 0;
 
     renderToStaticMarkup(
-      <Plot spec={spec} data={data} themeDefinitions={[]} definitions={{ plotThemeDefinitions: [plotTheme] }} />,
+      <Plot spec={spec} datasets={data} themeDefinitions={[]} definitions={{ plotThemeDefinitions: [plotTheme] }} />,
     );
 
     const layout = capturedLayouts.at(-1);
@@ -63,7 +63,7 @@ describe('Plot React InputEmbed 路由', () => {
 
     renderToStaticMarkup(
       <PlotThemeProvider plotThemeDefinitions={[plotTheme]}>
-        <Plot spec={spec} data={data} />
+        <Plot spec={spec} datasets={data} />
       </PlotThemeProvider>,
     );
 
@@ -79,7 +79,7 @@ describe('Plot React InputEmbed 路由', () => {
     capturedLayouts.length = 0;
 
     const namedSpec: IRPlot = { ...spec, id: 'sales' };
-    renderToStaticMarkup(<Plot spec={namedSpec} data={data} position={[24, 12]} />);
+    renderToStaticMarkup(<Plot spec={namedSpec} datasets={data} position={[24, 12]} />);
 
     const child = capturedLayouts.at(-1)?.children as { props?: Record<string, unknown> };
 

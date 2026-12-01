@@ -15,8 +15,8 @@ import type { InputChartPanel } from '../shared';
 export type InputChartCommon<TSource extends IRChartSource> = InputChartPresentation &
   RequireExactlyOne<{
     /** 直接输入的行数据，与 preparedData 互斥 */
-    data: Array<ExternalRow>;
-    /** 当前图表已完成的数据计算，与 data 互斥 */
+    rows: Array<ExternalRow>;
+    /** 当前图表已完成的数据计算，与 rows 互斥 */
     preparedData: PreparedPlotData;
   }> &
   Readonly<{

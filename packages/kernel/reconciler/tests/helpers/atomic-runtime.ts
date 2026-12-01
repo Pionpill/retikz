@@ -21,8 +21,7 @@ import { formatPropertyPath } from '@retikz/foundation';
 
 import type { SharedCompileContext, WorkspaceCompileState } from '../../src/compile';
 import { createWorkspaceCompileState } from '../../src/compile';
-import { orderCompileWarnings } from '../../src/compile/shared';
-import { withCompileWarningOccurrence } from '../../src/compile/shared';
+import { orderCompileWarnings, withCompileWarningOccurrence } from '../../src/compile/shared';
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../src/error';
 
 /** 候选版本中的名称绑定，身份对应稳定的 Weave 节点 */

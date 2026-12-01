@@ -66,6 +66,15 @@ describe('applyTransforms（契约）', () => {
     expect(applyTransforms(SALES, [])).toBe(SALES);
   });
 
+  it('按输入位置为重复行引用分别分配堆叠区间', () => {
+    const row = { v: 2 };
+    const stacked = applyTransforms([row, row], [{ kind: 'stack', params: { y: 'v' } }]);
+    expect(stacked.map(({ y0, y1 }) => [y0, y1])).toEqual([
+      [0, 2],
+      [2, 4],
+    ]);
+  });
+
   // sort
   it('升序排序', () => {
     const rows = [{ m: 3 }, { m: 1 }, { m: 2 }];

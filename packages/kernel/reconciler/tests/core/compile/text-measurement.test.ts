@@ -113,7 +113,7 @@ describe('单次编译文字测量', () => {
     expect(measureText).toHaveBeenCalledTimes(1);
     const update = (text: string) =>
       manager.prepareUpdate({
-        patches: nodes.map(node => ({
+        patched: nodes.map(node => ({
           kind: 'update',
           target: { kind: 'id', scopeId: manager.root.scopeId, id: node.id! },
           input: { ...node, text },

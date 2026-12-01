@@ -5,6 +5,7 @@ import { overlayLayoutInputEmbedAdapter } from '@retikz/layout-vanilla';
 import type { ReactInputEmbedContext } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 
+import { LayoutDisplayName } from '../display-name';
 import type { LayoutEmbeddableComponent } from '../shared';
 import { createInputLayoutItems } from '../shared';
 
@@ -25,7 +26,7 @@ const createOverlayLayoutInput = (props: Readonly<Record<string, unknown>>, cont
   void _authoring;
   const collected = createInputLayoutItems(children, LayoutItemKind.Overlay, context);
 
-  return { ...input, children: collected.items } satisfies InputOverlayLayout;
+  return { ...input, children: collected } satisfies InputOverlayLayout;
 };
 
 const OverlayLayoutComponent: FC<OverlayLayoutProps> = () => null;
@@ -33,7 +34,7 @@ const OverlayLayoutComponent: FC<OverlayLayoutProps> = () => null;
 /** Layout Overlay 布局的 React 声明组件 */
 export const OverlayLayout = OverlayLayoutComponent as LayoutEmbeddableComponent<OverlayLayoutProps>;
 
-OverlayLayout.displayName = 'OverlayLayout';
+OverlayLayout.displayName = LayoutDisplayName.OverlayLayout;
 OverlayLayout.isTier2Embeddable = true;
 OverlayLayout.inputEmbedAdapter = overlayLayoutInputEmbedAdapter;
 OverlayLayout.createInputEmbedProps = createOverlayLayoutInput;

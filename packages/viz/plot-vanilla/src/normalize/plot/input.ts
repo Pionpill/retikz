@@ -85,17 +85,31 @@ export type InputPlotScaffold = Omit<SharedScaffold, 'kind' | 'coordinate'> & {
   resolve?: PlotComposition['resolve'];
 };
 
-/** 创建 Plot Source IR 的 framework-neutral authoring 输入 */
-export type InputPlot = Omit<IRPlot, 'namespace' | 'type' | 'marks' | 'guides'> & {
+/** 标记数组中可能提供位置轴绑定的字段；联合类型按成员判断 */
+type PlotAxisBinding<TMark> = TMark extends unknown
+  ? NonNullable<TMark[Extract<keyof TMark, 'xAxisId' | 'yAxisId'>]>
+  : never;
+
+/** 创建 Plot Source IR 的无框架输入；空间来源为 coordinate、composition 或在归一化时展开的拓扑/轴绑定简写 */
+export type InputPlot<TMark extends InputPlotMark = InputPlotMark> = Omit<
+  IRPlot,
+  'namespace' | 'type' | 'marks' | 'guides'
+> & {
   /** Plot mark 列表，可使用 authoring-only binding 字段 */
-  marks: Array<InputPlotMark>;
+  marks: Array<TMark>;
   /** Plot guide 列表，可使用 authoring-only binding 字段 */
   guides?: Array<InputPlotGuide>;
   /** 待展开的 facet 声明 */
   facets?: Array<InputPlotFacet>;
   /** 待展开的 shared scaffold 声明 */
   scaffolds?: Array<InputPlotScaffold>;
-};
+} & (
+    | { coordinate: IRPlotCoordinateOperation }
+    | { composition: PlotComposition }
+    | { facets: Array<InputPlotFacet> }
+    | { scaffolds: Array<InputPlotScaffold> }
+    | ([PlotAxisBinding<TMark>] extends [never] ? never : unknown)
+  );
 
 /** 共享 binding normalization 的上下文 */
 export type PlotBindingsNormalizationContext = {

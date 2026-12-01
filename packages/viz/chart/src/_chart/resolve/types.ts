@@ -1,11 +1,10 @@
-import type { IRChild, CanonicalTheme } from '@retikz/core';
+import type { CanonicalTheme } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import type { JsonObject } from '@retikz/foundation';
-import type { IRPlot } from '@retikz/plot';
 import type { IRSurface } from '@retikz/standard/presentation';
 
 import type { ChartEncodingRuntime, ChartRecipeDefinition } from '../contract/recipe';
-import type { ChartThemeDefinition, ChartThemeResolution } from '../contract/theme';
+import type { ChartThemeDefinition } from '../contract/theme';
 import type { IRChartSource } from '../schemas';
 
 /** Chart 外部 border-box 的最终有效尺寸 */
@@ -18,8 +17,6 @@ export type CanonicalChartLayout = Readonly<{
 
 /** Chart presentation 的固定 slot 解析结果 */
 export type ChartPresentationResolution = Readonly<{
-  /** title → subtitle → plot → note → source 的最终内容 */
-  content: IRChild;
   /** 包含 Chart shell padding 与 canvas 的 Standard Surface */
   surface: IRSurface;
   /** 外部 Chart border-box allocation；不写入 IRPlot */
@@ -30,12 +27,6 @@ export type ChartPresentationResolution = Readonly<{
 
 /** Chart resolve 的完整输出 */
 export type ChartResolution = Readonly<{
-  /** 已经由 recipe 精确 schema parse 的 Source IR */
-  source: IRChartSource;
-  /** Theme owner slice cascade 的结果 */
-  theme: ChartThemeResolution;
-  /** 完整且经 PlotSchema 校验的 Plot IR */
-  plot: IRPlot;
   /** 需要由当前 compile occurrence 提交的非致命 Chart warning */
   warnings: ReadonlyArray<ChartResolveWarning>;
   /** 固定顺序的 presentation 与 Surface 结果 */

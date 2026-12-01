@@ -10,3 +10,7 @@ export const ArrayIndexPosition = { Before: 'before', After: 'after' } as const;
 export const ArrayCellIdMode = { Explicit: 'explicit', String: 'string', Index: 'index' } as const;
 
 export type ArrayCellIdMode = ValueOf<typeof ArrayCellIdMode>;
+
+export type ArrayDirection = ValueOf<typeof ArrayDirection>;
+
+export type ArrayIndexPosition = ValueOf<typeof ArrayIndexPosition>;

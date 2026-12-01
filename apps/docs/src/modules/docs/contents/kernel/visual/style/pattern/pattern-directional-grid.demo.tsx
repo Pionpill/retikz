@@ -20,7 +20,7 @@ const Demo: FC = () => (
           },
           verticalStyle: {
             color: '#dc2626',
-            lineWidth: 2,
+            strokeWidth: 2,
             dotted: true,
             lineCap: 'round',
           },

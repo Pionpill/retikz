@@ -43,7 +43,7 @@ export const ScaleCustomPreview = (values: ScaleCustomPreviewValues) => {
   return (
     <Plot
       spec={spec}
-      data={{ pts: scaleCustomRows }}
+      datasets={{ pts: scaleCustomRows }}
 
       width={420}
       height={220}

@@ -3,7 +3,7 @@ import { resolveDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlots } from '../../src/pipeline/expand';
+import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotLayerZIndex, PlotSchema } from '../../src/schemas';
@@ -116,7 +116,7 @@ const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
 
 const sharedCategorical = resolveDefaultCoreThemeColors(ThemeMode.Light).categorical;
 
-describe('lowerPlots（契约）', () => {
+describe('createPlotCompositeDefinitions（契约）', () => {
   it('自动旋转的 x 刻度标签保留在绘图分配内', () => {
     const width = 240;
     const height = 180;
@@ -405,7 +405,7 @@ describe('lowerPlots（契约）', () => {
 
     const scene = compileTestResult(
       { version: 1, type: 'scene', theme: { mode }, children: [spec] },
-      { composites: lowerPlots({ sales: data }, opts) },
+      { composites: createPlotCompositeDefinitions({ sales: data }, opts) },
     ).scene;
     const serialized = JSON.stringify(scene);
 
@@ -478,7 +478,7 @@ describe('lowerPlots（契约）', () => {
   it('将行编译到场景正常', () => {
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [lineSpec] },
-      { composites: lowerPlots({ sales: SALES }, opts) },
+      { composites: createPlotCompositeDefinitions({ sales: SALES }, opts) },
     ).scene;
 
     expect(scene).toBeTruthy();
@@ -490,7 +490,7 @@ describe('lowerPlots（契约）', () => {
     // 验证样式上提后 nodeDefault 仍级联出可渲染的散点
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [pointSpec()] },
-      { composites: lowerPlots({ sales: SALES }, opts) },
+      { composites: createPlotCompositeDefinitions({ sales: SALES }, opts) },
     ).scene;
 
     expect(scene.primitives.length).toBeGreaterThan(0);
@@ -653,7 +653,7 @@ const barSpec = (): IRPlot =>
     marks: [{ type: 'interval', encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } } }],
   });
 
-describe('lowerPlots 区间/柱（契约）', () => {
+describe('createPlotCompositeDefinitions 区间/柱（契约）', () => {
   it('条形层矩形节点', () => {
     const layer = firstLayer(barSpec(), { sales: SALES }, opts);
 
@@ -756,7 +756,7 @@ describe('lowerPlots 区间/柱（契约）', () => {
   it('bar 编译到场景', () => {
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [barSpec()] },
-      { composites: lowerPlots({ sales: SALES }, opts) },
+      { composites: createPlotCompositeDefinitions({ sales: SALES }, opts) },
     ).scene;
 
     expect(scene.primitives.length).toBeGreaterThan(0);
@@ -788,7 +788,7 @@ describe('lowerPlots 区间/柱（契约）', () => {
 });
 
 // contract：ordinal·color scale + color 通道
-describe('lowerPlots 颜色（契约）', () => {
+describe('createPlotCompositeDefinitions 颜色（契约）', () => {
   const COUNTRIES = [
     { gdp: 1, life: 70, continent: 'Asia' },
     { gdp: 2, life: 80, continent: 'Europe' },
@@ -973,7 +973,7 @@ describe('lowerPlots 颜色（契约）', () => {
   });
 });
 
-describe('lowerPlots 标记绘制', () => {
+describe('createPlotCompositeDefinitions 标记绘制', () => {
   it('点常量绘制下沉到节点默认值并编译', () => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
@@ -999,7 +999,7 @@ describe('lowerPlots 标记绘制', () => {
 
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [spec] },
-      { composites: lowerPlots({ sales: SALES }, opts) },
+      { composites: createPlotCompositeDefinitions({ sales: SALES }, opts) },
     ).scene;
 
     expect(scene.resources).toEqual({
@@ -1032,7 +1032,7 @@ describe('lowerPlots 标记绘制', () => {
 
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [spec] },
-      { composites: lowerPlots({ sales: SALES }, opts) },
+      { composites: createPlotCompositeDefinitions({ sales: SALES }, opts) },
     ).scene;
 
     expect(scene.resources).toEqual({
@@ -1066,7 +1066,7 @@ describe('lowerPlots 标记绘制', () => {
 
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [spec] },
-      { composites: lowerPlots({ sales: SALES }, opts) },
+      { composites: createPlotCompositeDefinitions({ sales: SALES }, opts) },
     ).scene;
 
     expect(scene.resources).toEqual({
@@ -1100,7 +1100,7 @@ describe('lowerPlots 标记绘制', () => {
 
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [spec] },
-      { composites: lowerPlots({ sales: SALES }, opts) },
+      { composites: createPlotCompositeDefinitions({ sales: SALES }, opts) },
     ).scene;
 
     expect(scene.resources).toEqual({
@@ -1138,7 +1138,7 @@ describe('lowerPlots 标记绘制', () => {
 
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [spec] },
-      { composites: lowerPlots({ sales: SALES }, opts) },
+      { composites: createPlotCompositeDefinitions({ sales: SALES }, opts) },
     ).scene;
 
     expect(scene.resources).toEqual({
@@ -1149,7 +1149,7 @@ describe('lowerPlots 标记绘制', () => {
 });
 
 // contract：relation（series / dodge / stack / 多系列折线）
-describe('lowerPlots 关系（契约）', () => {
+describe('createPlotCompositeDefinitions 关系（契约）', () => {
   const SALES2 = [
     { month: 'Jan', product: 'A', revenue: 3 },
     { month: 'Jan', product: 'B', revenue: 5 },
@@ -1364,7 +1364,7 @@ describe('lowerPlots 关系（契约）', () => {
     });
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [spec] },
-      { composites: lowerPlots({ s: SALES2 }, opts) },
+      { composites: createPlotCompositeDefinitions({ s: SALES2 }, opts) },
     ).scene;
 
     expect(scene.primitives.length).toBeGreaterThan(0);

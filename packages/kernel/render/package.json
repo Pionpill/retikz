@@ -41,9 +41,13 @@
       "types": "./src/canvas/index.ts",
       "default": "./src/canvas/index.ts"
     },
+    "./canvas-dom": {
+      "types": "./src/canvas/dom/index.ts",
+      "default": "./src/canvas/dom/index.ts"
+    },
     "./canvas-node": {
-      "types": "./src/canvas-node/index.ts",
-      "default": "./src/canvas-node/index.ts"
+      "types": "./src/canvas/node/index.ts",
+      "default": "./src/canvas/node/index.ts"
     },
     "./hydration": {
       "types": "./src/hydration/index.ts",
@@ -70,10 +74,15 @@
         "import": "./dist/canvas/index.js",
         "default": "./dist/canvas/index.js"
       },
+      "./canvas-dom": {
+        "types": "./dist/types/canvas/dom/index.d.ts",
+        "import": "./dist/canvas/dom/index.js",
+        "default": "./dist/canvas/dom/index.js"
+      },
       "./canvas-node": {
-        "types": "./dist/types/canvas-node/index.d.ts",
-        "import": "./dist/canvas-node/index.js",
-        "default": "./dist/canvas-node/index.js"
+        "types": "./dist/types/canvas/node/index.d.ts",
+        "import": "./dist/canvas/node/index.js",
+        "default": "./dist/canvas/node/index.js"
       },
       "./hydration": {
         "types": "./dist/types/hydration/index.d.ts",

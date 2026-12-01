@@ -1,12 +1,15 @@
 import type { PerformanceTraceSink } from '@retikz/foundation';
 
-/** Canvas renderer 暂不支持能力的降级类别 */
-export type UnsupportedCanvasFeature = 'paint' | 'clip' | 'animation';
+/**
+ * Canvas 降级告警所涉及的功能类别
+ * @todo 统一渲染降级告警: 让宿主用同一契约接收 SVG 与 Canvas 的降级告警
+ */
+export type CanvasFeature = 'paint' | 'clip' | 'animation';
 
 /** Canvas renderer 降级告警 */
 export type CanvasWarning = {
   /** 降级类别 */
-  feature: UnsupportedCanvasFeature;
+  feature: CanvasFeature;
   /** 面向开发者的诊断信息 */
   message: string;
 };
@@ -81,12 +84,4 @@ export type DrawOptions = {
    *   onEvent track。无此项时退回 `options.time` + 仅自动播（与单时钟整图播放一致）
    */
   resolvePrimAnimation?: (id: string | undefined) => PrimAnimationResolution;
-};
-
-/** HTMLCanvasElement 渲染选项 */
-export type RenderOptions = DrawOptions & {
-  /** 渲染前是否清空画布 */
-  clear?: boolean;
-  /** 设备像素比；缺省读取 `globalThis.devicePixelRatio`，再回退 1 */
-  devicePixelRatio?: number;
 };

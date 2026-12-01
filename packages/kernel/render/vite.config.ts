@@ -7,7 +7,8 @@ export default defineRetikzLibraryConfig({
   entry: [
     'src/svg/index.ts',
     'src/canvas/index.ts',
-    'src/canvas-node/index.ts',
+    'src/canvas/dom/index.ts',
+    'src/canvas/node/index.ts',
     'src/hydration/index.ts',
     'src/animation/index.ts',
     'src/runtime/index.ts',

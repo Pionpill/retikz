@@ -14,7 +14,7 @@ export type CustomChannelPreviewValues = {
 /** 绘制示例图形 */
 export const CustomChannelPreview = (values: CustomChannelPreviewValues) => (
   <Plot
-    data={customChannelPoints}
+    rows={customChannelPoints}
     width={values.width ?? 440}
     height={220}
     definitions={{ channels: [intensityChannel] }}

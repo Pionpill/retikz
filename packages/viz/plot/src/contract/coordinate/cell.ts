@@ -63,7 +63,7 @@ export type CellGeometry =
  */
 export const cellInterval = (cell: Cell, role: DimensionRole): [number, number] => {
   const interval = cell.intervals[role];
-  if (interval === undefined) throw new RetikzPlotError(`lowerPlots: cell is missing "${role}" interval`);
+  if (interval === undefined) throw new RetikzPlotError(`plot: cell is missing "${role}" interval`);
   return interval;
 };
 

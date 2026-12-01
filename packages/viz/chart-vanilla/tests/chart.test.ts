@@ -54,9 +54,28 @@ const sceneIdsOf = (primitives: ReadonlyArray<ScenePrimitiveLike>): Array<string
   ]);
 
 describe('Chart Vanilla 编写', () => {
+  it('Chart 单独安装 Plot 扩展路径使用的 Ribbon 能力', () => {
+    const chart = scatterChart({
+      rows,
+      encodings: { x: 'x', y: 'y' },
+      plotExtension: {
+        marks: [
+          {
+            type: 'path',
+            id: 'flow',
+            contributeToDomain: true,
+            encodings: { from: { x: { value: 1 }, y: { value: 2 } }, to: { x: { value: 2 }, y: { value: 4 } } },
+            properties: { kind: 'ribbon', ribbon: { width: { kind: 'fixed', value: 12 } }, fill: '#795abc' },
+          },
+        ],
+      },
+    });
+    expect(renderChart(chart).svg).toContain('#795abc');
+  });
+
   it('创建 Bubble Source、一个运行时数据集及其具体提供者贡献', () => {
     const chart = bubbleChart({
-      data: rows,
+      rows,
       dataRef: 'bubble.rows',
       encodings: { x: 'x', y: 'y', size: 'size' },
     });
@@ -66,13 +85,13 @@ describe('Chart Vanilla 编写', () => {
       data: { reference: 'bubble.rows' },
       recipe: { chartType: 'bubble', encodings: { size: 'size' } },
     });
-    expect({ [chart.props.dataRef ?? 'chart.data']: chart.props.data }).toEqual({ 'bubble.rows': rows });
+    expect({ [chart.props.dataRef ?? 'chart.data']: chart.props.rows }).toEqual({ 'bubble.rows': rows });
   });
 
   it('通过与其他点图相同的 SSR 路径渲染气泡', () => {
     const chart = bubbleChart({
       id: 'bubble',
-      data: rows,
+      rows,
       encodings: { x: 'x', y: 'y', size: 'size' },
     });
     const rendered = renderChart(chart);
@@ -83,7 +102,7 @@ describe('Chart Vanilla 编写', () => {
 
   it('创建回归 Source、数据集绑定及其具体提供者贡献', () => {
     const chart = regressionChart({
-      data: regressionRows,
+      rows: regressionRows,
       dataRef: 'regression.rows',
       encodings: { x: 'x', y: 'y', series: 'species' },
       properties: { method: { kind: 'linear' }, sampleCount: 8 },
@@ -99,13 +118,13 @@ describe('Chart Vanilla 编写', () => {
         properties: { method: { kind: 'linear' }, sampleCount: 8 },
       },
     });
-    expect({ [chart.props.dataRef ?? 'chart.data']: chart.props.data }).toEqual({ 'regression.rows': regressionRows });
+    expect({ [chart.props.dataRef ?? 'chart.data']: chart.props.rows }).toEqual({ 'regression.rows': regressionRows });
   });
 
   it('通过 SSR 渲染分组回归，无需序列化运行时定义', () => {
     const chart = regressionChart({
       id: 'regression',
-      data: regressionRows,
+      rows: regressionRows,
       encodings: { x: 'x', y: 'y', series: 'species' },
       properties: { sampleCount: 8, extraMethods: [{ method: { kind: 'power' }, trend: { stroke: '#ff0000' } }] },
     });
@@ -131,7 +150,7 @@ describe('Chart Vanilla 编写', () => {
     const chartThemeDefinitions = [defineChartTheme({ name: 'scatter-theme', defaults: { layout: { gap: 8 } } })];
     const lowerOptions = { datasetFieldMaps: { rows: { x: 'x' } } } as const;
     const result = scatterChart({
-      data: rows,
+      rows,
       encodings: { x: 'x', y: 'y' },
       chartThemeDefinitions,
       lowerOptions,
@@ -148,7 +167,7 @@ describe('Chart Vanilla 编写', () => {
       resolve: () => ({ categorical: ['#123456'] }),
     });
     const result = scatterChart({
-      data: rows,
+      rows,
       encodings: { x: 'x', y: 'y' },
       theme: { name: 'host-style', mode: 'dark' },
       themeDefinitions: [hostTheme],
@@ -172,7 +191,7 @@ describe('Chart Vanilla 编写', () => {
 
   it('将显式 Chart 默认值写入 Source，同时在宿主结果中保留 Core 主题', () => {
     const result = scatterChart({
-      data: rows,
+      rows,
       encodings: { x: 'x', y: 'y' },
       defaultChart: { background: { fill: '#abcdef' } },
     });
@@ -183,12 +202,12 @@ describe('Chart Vanilla 编写', () => {
 
   it('通过具体工厂转发稀疏点配方辅助线控制', () => {
     const scatter = scatterChart({
-      data: rows,
+      rows,
       encodings: { x: 'x', y: 'y', size: 'size' },
       guides: { axis: false, grid: false, legend: false },
     });
     const strip = stripChart({
-      data: rows,
+      rows,
       encodings: {
         x: { field: 'x', scale: { operation: { type: 'point', name: 'x' } } },
         y: { field: 'y', scale: { operation: { type: 'linear', name: 'y' } } },
@@ -202,23 +221,23 @@ describe('Chart Vanilla 编写', () => {
 
   it('通过每个点工厂的共享帮助程序路由 Core 宿主主题元数据', () => {
     const factories = [
-      () => scatterChart({ data: rows, encodings: { x: 'x', y: 'y' }, theme: { mode: 'dark' } }),
-      () => bubbleChart({ data: rows, encodings: { x: 'x', y: 'y', size: 'size' }, theme: { mode: 'dark' } }),
+      () => scatterChart({ rows, encodings: { x: 'x', y: 'y' }, theme: { mode: 'dark' } }),
+      () => bubbleChart({ rows, encodings: { x: 'x', y: 'y', size: 'size' }, theme: { mode: 'dark' } }),
       () =>
         regressionChart({
-          data: regressionRows,
+          rows: regressionRows,
           encodings: { x: 'x', y: 'y' },
           theme: { mode: 'dark' },
         }),
       () =>
         connectedScatterChart({
-          data: rows,
+          rows,
           encodings: { x: 'x', y: 'y', order: 'order' },
           theme: { mode: 'dark' },
         }),
       () =>
         rangedDotChart({
-          data: rows,
+          rows,
           encodings: { category: 'x', start: 'y', end: 'size' },
           theme: { mode: 'dark' },
         }),
@@ -250,7 +269,7 @@ describe('Chart Vanilla 编写', () => {
     });
     const chart = scatterChart({
       id: 'custom-transform',
-      data: rows,
+      rows,
       encodings: {
         x: 'copiedX',
         y: 'y',
@@ -282,7 +301,7 @@ describe('Chart Vanilla 编写', () => {
     expect(prepared.rows.map(row => row.copiedX)).toEqual(rows.map(row => row.x));
     expect(prepared.model).toContainEqual(expect.objectContaining({ name: 'copiedX', type: 'continuous' }));
     const fromResult = scatterChart({
-      data: [...prepared.rows],
+      rows: [...prepared.rows],
       dataModel: [...prepared.model],
       encodings: { x: 'copiedX', y: 'y' },
     });
@@ -291,7 +310,7 @@ describe('Chart Vanilla 编写', () => {
   });
 
   it('将类型化点工厂标准化为族加上 chartType Source IR', () => {
-    const scatter = scatterChart({ data: rows, encodings: { x: 'x', y: 'y' } });
+    const scatter = scatterChart({ rows, encodings: { x: 'x', y: 'y' } });
 
     expect(sourceOf(scatter)).toMatchObject({ type: 'point', recipe: { chartType: 'scatter' } });
     expect(sourceOf(scatter)).not.toHaveProperty('config');
@@ -300,7 +319,7 @@ describe('Chart Vanilla 编写', () => {
   it('通过 Core 适配器保留 Chart、派生 Plot、标记和 Plot 区域标识', () => {
     const chart = scatterChart({
       id: 'scatter',
-      data: rows,
+      rows,
       encodings: { x: 'x', y: 'y' },
       layout: { width: 320, height: 200 },
       lowerOptions: { provenance: true, datumProvenance: true },
@@ -316,7 +335,7 @@ describe('Chart Vanilla 编写', () => {
 
   it('显式宽高直接决定取景，输出尺寸只改变显示尺寸', () => {
     const chart = scatterChart({
-      data: rows,
+      rows,
       encodings: { x: 'x', y: 'y' },
       layout: { width: 320, height: 200 },
     });
@@ -331,7 +350,7 @@ describe('Chart Vanilla 编写', () => {
   });
 
   it.each([undefined, { width: 320 }])('没有完整布局尺寸时保留自动取景与显式 padding：%j', layout => {
-    const chart = scatterChart({ data: rows, encodings: { x: 'x', y: 'y' }, layout });
+    const chart = scatterChart({ rows, encodings: { x: 'x', y: 'y' }, layout });
     const automatic = renderChart(chart).compileResult.scene.layout;
     const unpadded = renderChart(chart, { compile: { padding: 0 } }).compileResult.scene.layout;
 
@@ -340,7 +359,7 @@ describe('Chart Vanilla 编写', () => {
   });
 
   it('不会为没有来源追溯的匿名 Chart 合成 Scene id', () => {
-    const chart = scatterChart({ data: rows, encodings: { x: 'x', y: 'y' } });
+    const chart = scatterChart({ rows, encodings: { x: 'x', y: 'y' } });
     const rendered = renderChart(chart);
 
     expect(sceneIdsOf(rendered.compileResult.scene.primitives)).toEqual([]);
@@ -355,7 +374,7 @@ describe('自定义回归 SSR', () => {
       fit: () => ({ predict: x => x }),
     });
     const chart = regressionChart({
-      data: regressionRows,
+      rows: regressionRows,
       encodings: { x: 'x', y: 'y' },
       properties: { method: { kind: 'identity-fit' }, trend: { curve: 'catmullRom' } },
       lowerOptions: {

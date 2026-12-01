@@ -89,7 +89,7 @@ export const closestToMeanSelectOperationOf = () =>
 export const renderExtensionStatisticsPreview = () => (
   <Layout>
     <Plot
-      data={scoreRows}
+      rows={scoreRows}
       model={model}
 
       width={250}
@@ -104,7 +104,7 @@ export const renderExtensionStatisticsPreview = () => (
       <PlotAxis dimension="y" grid />
     </Plot>
     <Plot
-      data={scoreRows}
+      rows={scoreRows}
       model={model}
 
       width={250}

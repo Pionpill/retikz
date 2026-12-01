@@ -1,6 +1,8 @@
 import type { IRChartSource } from '@retikz/chart';
 import type { FC } from 'react';
 
+import { ChartDisplayName } from '../display-name';
+
 type ChartSourceLayout = NonNullable<IRChartSource['layout']>;
 
 /** Chart 尺寸声明属性 */
@@ -15,4 +17,4 @@ export type ChartLayoutProps = Readonly<{
 
 /** 声明 standalone host 尺寸与 Chart Source layout */
 export const ChartLayout: FC<ChartLayoutProps> = () => null;
-ChartLayout.displayName = 'ChartLayout';
+ChartLayout.displayName = ChartDisplayName.ChartLayout;

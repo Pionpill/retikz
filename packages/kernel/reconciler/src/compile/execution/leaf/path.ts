@@ -2,6 +2,7 @@ import type {
   CompileOccurrenceLocator,
   CompiledPath,
   PathCompileContext,
+  PathResolution,
   IRPathBase,
   IRTarget,
   InputPathCompilation,
@@ -107,31 +108,39 @@ export const flushPendingPathEmissions = (
   assemblePaths(runtime, output, pendingPaths, compiled);
 };
 
+/** 无变换的纯字面量路径可直接使用局部坐标，不必先按目标绑定再查回 */
+export const canDrawLiteralPath = (canon: PathResolution, chain: ReadonlyArray<Transform>): boolean => {
+  const literal = (point: IRTarget) =>
+    Array.isArray(point) &&
+    Number.isFinite(point[0]) &&
+    Number.isFinite(point[1]) &&
+    !Object.is(point[0], -0) &&
+    !Object.is(point[1], -0);
+  return (
+    chain.length === 0 &&
+    canon.stroke !== undefined &&
+    !canon.canon.arrow &&
+    !canon.canon.marks?.length &&
+    !canon.canon.label?.length &&
+    !!canon.canon.children?.every(step =>
+      step.kind === 'line' || step.kind === 'move'
+        ? (!('label' in step) || step.label === undefined) && literal(step.to)
+        : step.kind === 'smooth' && step.label === undefined && step.points.every(literal),
+    )
+  );
+};
+
 /** 完整计算延迟 Path，不读取跨批结果 */
 const compilePendingPath = (runtime: CompileRuntime, pending: PendingPathEmission): CompiledPath => {
   const canon = resolvePath(pending.path, createPathResolveContext(runtime, pending));
   const namespace = runtime.state.execution.namespaceStack;
   namespace.setPhase('resolving');
   try {
-    // ⚡一次性描边不保存目标表；无变换的绝对点已是局部坐标，无须按来源登记后再按值查回
-    const literal = (point: IRTarget) =>
-      Array.isArray(point) &&
-      Number.isFinite(point[0]) &&
-      Number.isFinite(point[1]) &&
-      !Object.is(point[0], -0) &&
-      !Object.is(point[1], -0);
-    const direct =
-      pending.scopeChain.length === 0 &&
-      canon.stroke !== undefined &&
-      !canon.canon.arrow &&
-      !canon.canon.marks?.length &&
-      !canon.canon.label?.length &&
-      canon.canon.children?.every(step =>
-        step.kind === 'line' || step.kind === 'move'
-          ? (!('label' in step) || step.label === undefined) && literal(step.to)
-          : step.kind === 'smooth' && step.label === undefined && step.points.every(literal),
-      );
-    return compilePath(canon, createPathCompileContext(runtime, pending), direct ? { targets: new Map() } : undefined);
+    return compilePath(
+      canon,
+      createPathCompileContext(runtime, pending),
+      canDrawLiteralPath(canon, pending.scopeChain) ? { targets: new Map() } : undefined,
+    );
   } finally {
     namespace.setPhase('registering');
   }

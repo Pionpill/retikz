@@ -3,7 +3,7 @@ import { DataFieldType, ScalarValueSchema } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
-import { lowerPlots, prepareRows } from '../../../src/pipeline/expand';
+import { createPlotCompositeDefinitions, prepareRows } from '../../../src/pipeline/expand';
 import type { IRPlot } from '../../../src/schemas';
 import { PlotSchema } from '../../../src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
@@ -17,8 +17,10 @@ type RobustOptions = PlotsLoweringOptions & { invalid?: 'skip' | 'error' };
 
 /** 跑一次完整下沉（抛错路径用 expect(fn).toThrow） */
 const compile = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>, options?: RobustOptions) =>
-  compileTestResult({ version: 1, type: 'scene', children: [spec] }, { composites: lowerPlots(datasets, options) })
-    .scene;
+  compileTestResult(
+    { version: 1, type: 'scene', children: [spec] },
+    { composites: createPlotCompositeDefinitions(datasets, options) },
+  ).scene;
 
 /** 无 model：纯推断路径（point mark，x/y 绑 a/b） */
 const specNoModel = (): IRPlot =>

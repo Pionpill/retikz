@@ -1,4 +1,4 @@
-import { hitTest } from '@retikz/render/canvas';
+import { hitTest } from '@retikz/render/canvas-dom';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';

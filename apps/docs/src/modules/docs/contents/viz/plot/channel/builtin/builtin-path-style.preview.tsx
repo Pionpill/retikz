@@ -28,7 +28,7 @@ export const BuiltinPathStylePreview = (
           ? { width: 'auto', height: 'auto', maxWidth: dimensions.width, maxHeight: dimensions.height }
           : undefined
       }
-      data={pathStyleRows}
+      rows={pathStyleRows}
       model={[
         { name: 'step', type: DataFieldType.Continuous },
         { name: 'value', type: DataFieldType.Continuous },

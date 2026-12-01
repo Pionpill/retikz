@@ -135,23 +135,17 @@ const bindPathStepTargets = (
 
 /** 将缓存中已归一化的目标应用到当前步骤，保留当前标签及其余属性 */
 const restorePathStepTargets = (
-  steps: ReadonlyArray<CanonicalPathStep>,
+  steps: Array<CanonicalPathStep>,
   targets: BoundPathResolution['targets'],
   prefix: PropertyPath,
-): Array<CanonicalPathStep> =>
-  steps.map((step, index) => {
-    const targetAt = (field: string, target: IRTarget, pointIndex?: number): IRTarget =>
-      targets.size === 0
-        ? target
-        : (targets.get(
-            encodePropertyPath([
-              ...prefix,
-              'children',
-              index,
-              field,
-              ...(pointIndex === undefined ? [] : [pointIndex]),
-            ]),
-          )?.target ?? target);
+): Array<CanonicalPathStep> => {
+  if (!targets.size) return steps;
+  const childrenKey = encodePropertyPath([...prefix, 'children']).slice(0, -1);
+  return steps.map((step, index) => {
+    const targetAt = (field: string, target: IRTarget, pointIndex?: number): IRTarget => {
+      const key = `${childrenKey},${index},"${field}"${pointIndex === undefined ? '' : ',' + pointIndex}]`;
+      return targets.get(key)?.target ?? target;
+    };
     switch (step.kind) {
       case 'cycle':
       case 'circlePath':
@@ -165,10 +159,13 @@ const restorePathStepTargets = (
         return { ...step, from: targetAt('from', step.from), to: targetAt('to', step.to) };
       case 'axis-line':
         return { ...step, to: targetAt('to', step.to) as typeof step.to };
-      default:
-        return { ...step, to: targetAt('to', step.to) };
+      default: {
+        const to = targetAt('to', step.to);
+        return to === step.to ? step : { ...step, to };
+      }
     }
   });
+};
 
 /** 在布局引用就绪后绑定路径目标，不重复解析样式和默认值 */
 export const bindPathTargets = (

@@ -130,11 +130,7 @@ const checkDefaultDependentValues = (source: IRAxes['x'], axis: CanonicalAxesAxi
     if (error !== undefined) fail(error, ['ticks', 'source', 'spacing']);
   }
 
-  if (
-    ticks.labels &&
-    (source.ticks.endpointGap === undefined ||
-      (source.ticks.source.kind === AxesTickSourceKind.Spacing && source.ticks.source.extent === undefined))
-  ) {
+  if (ticks.labels) {
     const values = enumerateAxesTickValues(ticks.source, axis.extent, ticks.endpointGap);
     ticks.labels.entries.forEach((entry, index) => {
       if (

@@ -7,7 +7,7 @@ import { compileToScene, layer, layerFromInput, LayerStack, normalizeScene, rend
 import { describe, expect, it } from 'vitest';
 import { literal, string } from 'zod';
 
-import { embedTable, inputTableFromIR, tableInputEmbedAdapter } from '../../src';
+import { embedTable, tableInputEmbedAdapter } from '../../src';
 
 const contextOf = (id: string): InputEmbedContext => ({
   id,
@@ -27,10 +27,8 @@ describe('Table Vanilla 适配器', () => {
     const anonymous = createManualTableIR({ rows: [[null]] });
     const named = createManualTableIR({ id: 'scores', rows: [[null]] });
 
-    expect(
-      tableInputEmbedAdapter.lower({ table: inputTableFromIR(anonymous) }, contextOf('panel')).node,
-    ).not.toHaveProperty('id');
-    expect(tableInputEmbedAdapter.lower({ table: inputTableFromIR(named) }, contextOf('panel')).node).toMatchObject({
+    expect(tableInputEmbedAdapter.lower({ table: anonymous }, contextOf('panel')).node).not.toHaveProperty('id');
+    expect(tableInputEmbedAdapter.lower({ table: named }, contextOf('panel')).node).toMatchObject({
       id: 'scores',
     });
   });
@@ -61,9 +59,7 @@ describe('Table Vanilla 适配器', () => {
       defaultAppearance: { body: { content: { defaults: { style: { color: '#fafafa' } } } } },
     });
 
-    const lowered = TableSchema.parse(
-      tableInputEmbedAdapter.lower({ table: inputTableFromIR(spec) }, contextOf('panel')).node,
-    );
+    const lowered = TableSchema.parse(tableInputEmbedAdapter.lower({ table: spec }, contextOf('panel')).node);
 
     expect(lowered).toEqual(spec);
     expect(lowered.rules).toEqual(spec.rules);
@@ -73,8 +69,8 @@ describe('Table Vanilla 适配器', () => {
 
   it('返回 table.table 根和每个下沉调用的共享稳定提供者工厂', () => {
     const spec = createManualTableIR({ rows: [[null]] });
-    const first = tableInputEmbedAdapter.lower({ table: inputTableFromIR(spec) }, contextOf('first'));
-    const second = tableInputEmbedAdapter.lower({ table: inputTableFromIR(spec) }, contextOf('second'));
+    const first = tableInputEmbedAdapter.lower({ table: spec }, contextOf('first'));
+    const second = tableInputEmbedAdapter.lower({ table: spec }, contextOf('second'));
 
     expect(first).not.toHaveProperty('datasets');
     expect(first).not.toHaveProperty('makeComposites');
@@ -88,8 +84,8 @@ describe('Table Vanilla 适配器', () => {
   it('进入场景/图层 SSR 并读取每个嵌入运行时数据', () => {
     const spec = detailSpec();
     const layerScene = scene([
-      embedTable(spec, { data: { people: [{ name: 'Ada' }] } }),
-      embedTable({ ...spec, data: { reference: 'others' } }, { data: { others: [{ name: 'Lin' }] } }),
+      embedTable(spec, { datasets: { people: [{ name: 'Ada' }] } }),
+      embedTable({ ...spec, data: { reference: 'others' } }, { datasets: { others: [{ name: 'Lin' }] } }),
     ]);
     const layers = [layerFromInput({ name: 'content', scene: layerScene })];
     const [compiled] = compileLayers(layers);
@@ -104,7 +100,7 @@ describe('Table Vanilla 适配器', () => {
       expect(runtime.toSvgString()).toContain('Lin');
       const next = layerFromInput({
         name: 'content',
-        scene: scene([embedTable(spec, { data: { people: [{ name: 'Mia' }] } })]),
+        scene: scene([embedTable(spec, { datasets: { people: [{ name: 'Mia' }] } })]),
       });
       stack.replaceLayer(next);
       expect(stack.get('content')).toBe(runtime);

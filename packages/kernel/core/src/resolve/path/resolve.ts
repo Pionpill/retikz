@@ -485,6 +485,7 @@ export const resolvePath = (path: IRPathBase, context: PathResolveContext): Path
   );
   const canonicalPath = canonicalizePath(providerColorsResolved, canAutomaticallyInterrupt, context);
   const paintContext = {
+    mode: context.mode,
     patternRegistry: context.patternRegistry,
     round: context.round,
     irPath,

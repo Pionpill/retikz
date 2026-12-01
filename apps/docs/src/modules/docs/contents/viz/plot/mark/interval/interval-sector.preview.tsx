@@ -15,7 +15,7 @@ export const IntervalSectorPreview = (values: IntervalSectorPreviewValues) => {
   const data = traffic.map(row => (row.source === 'Search' ? { ...row, pull: values.pullDistance } : row));
 
   return (
-    <Plot data={data} width={340} height={270} coordinate={{ type: 'polar2D', innerRadius: values.innerRadius }}>
+    <Plot rows={data} width={340} height={270} coordinate={{ type: 'polar2D', innerRadius: values.innerRadius }}>
       <IntervalMark
         angle="value"
         encodings={{ color: 'source', pull: 'pull', ...(values.showLabels ? { label: { text: 'source' } } : {}) }}

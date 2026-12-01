@@ -76,13 +76,13 @@ describe('图案输入边界', () => {
 
 describe('ADV — motif 非有限线宽与半径', () => {
   it('linewidth_infinity → motif 的非有限 strokeWidth 被拒绝', () => {
-    expect(() => compilePattern({ kind: 'pattern', shape: 'lines', lineWidth: Infinity })).toThrow(
+    expect(() => compilePattern({ kind: 'pattern', shape: 'lines', strokeWidth: Infinity })).toThrow(
       /motif.*non-finite number/i,
     );
   });
 
-  it('dots_linewidth_infinity → motif 的非有限半径被拒绝', () => {
-    expect(() => compilePattern({ kind: 'pattern', shape: 'dots', lineWidth: Infinity })).toThrow(
+  it('dots_radius_infinity → motif 的非有限半径被拒绝', () => {
+    expect(() => compilePattern({ kind: 'pattern', shape: 'dots', radius: Infinity })).toThrow(
       /motif.*non-finite number/i,
     );
   });

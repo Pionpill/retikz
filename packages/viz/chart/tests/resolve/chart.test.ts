@@ -5,7 +5,7 @@ import { literal, strictObject, string } from 'zod';
 import { createChartSourceSchema, defineChartTheme } from '../../src';
 import { defineChartMark, defineChartRecipe } from '../../src/_chart/contract';
 import { resolveChartProviderRegistry } from '../../src/_chart/providers';
-import { resolveSelectedChart } from '../../src/_chart/resolve';
+import { resolveChartContent, resolveChartPresentation } from '../../src/_chart/resolve';
 
 const sourceSchema = createChartSourceSchema(
   'point',
@@ -75,12 +75,13 @@ const resolve = (input = source) => {
       ],
     },
   ]);
-  return resolveSelectedChart(input, {
+  const content = resolveChartContent(input, {
     theme: { ...DEFAULT_RESOLVED_THEME, name: 'clean' },
     recipe,
     chartThemeDefinitions: [registry.themes.get('clean')!],
     runtime: registry.runtime,
   });
+  return { ...content, presentation: resolveChartPresentation(input, content.plot, content.theme.defaults) };
 };
 
 describe('Chart 解析', () => {
@@ -96,7 +97,7 @@ describe('Chart 解析', () => {
 
     expect(result.theme.defaults.layout?.gap).toBe(8);
     expect(result.presentation.surface.background).toEqual({ fill: '#FFFFFF' });
-    expect(result.presentation.content).toMatchObject({ type: 'flexLayout' });
+    expect(result.presentation.surface.child).toMatchObject({ type: 'flexLayout' });
     expect(result.plot.defaultPlot).toEqual({ palette: { series: ['#0f766e'] } });
   });
 

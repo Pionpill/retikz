@@ -1,6 +1,6 @@
 import { expect, inject, test } from 'vitest';
 
-import { largeWorkloadSampling, referenceSampling, sampling } from './sampling';
+import { referenceSampling, sampling, shortLatencySampling, singleObservationSampling } from './sampling';
 import type { BenchmarkIdentity, BenchmarkMeasurement } from './types';
 
 /** 生命周期钩子在单次计时之外执行；dispose 在成功或失败后释放整个场景 */
@@ -22,20 +22,22 @@ export const defineBenchmark = <T>(
   reference = false,
   timeout = 120_000,
 ): void => {
-  const { id: name, dimensions } = identity;
-  test(`${name}${reference ? '/reference' : ''}`, { timeout }, async ({ bench, task }) => {
+  const { id, dimensions, sampleLimit } = identity;
+  const single = sampleLimit === 1;
+  const name = single ? id + '/single' : reference ? id + '/reference' : id;
+  test(name, { timeout }, async ({ bench, task }) => {
     task.meta.benchmarkDimensions = dimensions;
     const phase = inject('benchmarkPhase') ?? 'latency';
     task.meta.benchmarkPhase = phase;
     if (phase === 'allocation') {
-      if (reference) {
+      if (reference || sampleLimit !== undefined) {
         task.meta.allocation = {
           status: 'skipped',
           calls: 0,
           warmupCalls: 0,
           sampleCount: 0,
           samplingInterval: 0,
-          reason: '参考档保持总共3次算法调用，不额外执行分配采样',
+          reason: '限次或参考档不额外执行分配采样',
         };
         return;
       }
@@ -49,23 +51,25 @@ export const defineBenchmark = <T>(
       return;
     }
     const { run, verify, beforeEach, afterEach, dispose, observations, readSampleTimings } = setup();
-    const options = reference
-      ? referenceSampling
-      : (identity.workloadSize ?? 0) >= 10_000
-        ? largeWorkloadSampling
-        : sampling;
+    const options = single
+      ? singleObservationSampling
+      : reference
+        ? referenceSampling
+        : sampleLimit === 10 || identity.shortLatencySampling
+          ? shortLatencySampling
+          : sampling;
     const expectedCalls = options.iterations + options.warmupIterations;
     let calls = 0;
     let result: T | undefined;
     const measurement: BenchmarkMeasurement = {
-      mode: reference ? 'reference' : 'normal',
+      mode: single || reference ? 'reference' : 'normal',
       sampling: options,
       calls: 0,
       ...(observations ? { observations } : {}),
     };
     task.meta.measurement = measurement;
     try {
-      const measured = await bench(name, { async: false, beforeEach, afterEach }, () => {
+      const measured = await bench(id, { async: false, beforeEach, afterEach }, () => {
         calls++;
         if (calls > expectedCalls) throw new Error('Benchmark exceeded its configured call limit');
         result = run();

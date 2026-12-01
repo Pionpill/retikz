@@ -13,7 +13,7 @@ export const createCompileGroup =
   (source: IRGroup, context: CompositeCompileContext): CompositeCompileResult => {
     const group = resolveGroup(source, options, context.theme);
     const shell = composeGroupShell(group, context);
-    const surface = requiredLayoutProbe(context, { child: shell.surface, occurrence: 0 }, context.proposal);
+    const surface = requiredLayoutProbe(context, shell.surface, context.proposal);
     const { width, height } = surface.slotSize;
     const host = lowerGroupLabelHost(source, width, height);
 

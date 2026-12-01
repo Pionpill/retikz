@@ -62,7 +62,7 @@ describe('Weave 编译产物复用', () => {
     for (const identity of ['same', 'shallow', 'nested'] as const) {
       const next = identity === 'same' ? input : identity === 'shallow' ? { ...input } : structuredClone(input);
       const update = commitUpdate(session, {
-        patches: [{ kind: 'update', target: { kind: 'child', scopeId: session.root.scopeId, index: 0 }, input: next }],
+        patched: [{ kind: 'update', target: { kind: 'child', scopeId: session.root.scopeId, index: 0 }, input: next }],
       });
       expect(update.compilation.result, identity).toEqual(compileTestResult(source));
       const current = readWeaveCurrent(entry);
@@ -81,7 +81,7 @@ describe('Weave 编译产物复用', () => {
     const entry = readWeaveCurrent(manager.root).children[0];
     const target = { kind: 'child' as const, scopeId: manager.root.scopeId, index: 0 };
     const equal = structuredClone(node);
-    const attempt = manager.prepareUpdate({ patches: [{ kind: 'update', target, input: equal }] });
+    const attempt = manager.prepareUpdate({ patched: [{ kind: 'update', target, input: equal }] });
     attempt.commit();
     expect(readWeaveCurrent(entry).origin.own).toBe(equal);
     attempt.rollback();
@@ -89,7 +89,7 @@ describe('Weave 编译产物复用', () => {
     const changed = { ...node, text: 'new' };
     const last = structuredClone(changed);
     const next = commitUpdate(manager, {
-      patches: [
+      patched: [
         { kind: 'update', target, input: changed },
         { kind: 'update', target, input: last },
       ],
@@ -121,7 +121,7 @@ describe('Weave 编译产物复用', () => {
       position: [50, 30] as [number, number],
     };
     const next = commitUpdate(session, {
-      patches: [{ kind: 'update', target: { kind: 'id', scopeId: root.scopeId, id: 'anchor' }, input: replacement }],
+      patched: [{ kind: 'update', target: { kind: 'id', scopeId: root.scopeId, id: 'anchor' }, input: replacement }],
     });
     expect(next.compilation.result).toEqual(
       compileTestResult({ ...source, children: [replacement, ...source.children.slice(1)] }),
@@ -129,7 +129,7 @@ describe('Weave 编译产物复用', () => {
     expect(stable.current!.compile?.value).toBe(product);
     expect(root.current!.children[1].current!.dependencies.has(root.current!.children[0])).toBe(true);
     const moved = commitUpdate(session, {
-      patches: [
+      patched: [
         {
           kind: 'insert',
           parentId: root.scopeId,
@@ -173,7 +173,7 @@ describe('Weave 编译产物复用', () => {
     assert(keep.type === 'node');
     const product = keep.current!.compile?.value;
     const updated = commitUpdate(session, {
-      patches: [{ kind: 'remove', target: { kind: 'id', scopeId: session.root.scopeId, id: 'remove' } }],
+      patched: [{ kind: 'remove', target: { kind: 'id', scopeId: session.root.scopeId, id: 'remove' } }],
     });
     expect(keep.current!.compile?.value).toBe(product);
     expect(updated.compilation.result).toEqual(compileTestResult({ ...source, children: source.children.slice(0, 1) }));
@@ -204,7 +204,7 @@ describe('Weave 编译产物复用', () => {
     const compilation = stable.current!.compile?.value;
     const replacement = { type: 'node' as const, id: 'moving', position: [80, 0] as [number, number] };
     const batch: WeaveBatch = {
-      patches: [
+      patched: [
         { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'moving' }, input: replacement },
       ],
     };

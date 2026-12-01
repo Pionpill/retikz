@@ -19,7 +19,7 @@ export const BarSeriesPreview = (values: BarSeriesPreviewValues) => {
 
   return (
     <Layout viewBox={{ x: -16, y: -16, width: 432, height: 312 }}>
-      <Plot data={sales} width={400} height={280} coordinate={isPolar ? 'polar2D' : undefined}>
+      <Plot rows={sales} width={400} height={280} coordinate={isPolar ? 'polar2D' : undefined}>
         <IntervalMark
           group="product"
           arrangement={values.mode}

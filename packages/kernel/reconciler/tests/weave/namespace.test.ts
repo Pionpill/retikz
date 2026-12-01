@@ -1,5 +1,4 @@
-import { projectNodeGeometry } from '@retikz/core';
-import { resolveScopeInheritance } from '@retikz/core';
+import { projectNodeGeometry, resolveScopeInheritance } from '@retikz/core';
 import type { CompileWarning } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 

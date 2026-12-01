@@ -1,5 +1,6 @@
 import { RetikzDataError } from '../error';
 import type { DataFieldMap, DataFieldTypeMap, FieldResolution, ParsedFieldValue, FieldResolver } from './contract';
+import { physicalFieldPathOf } from './field';
 import type { IRDataModel } from './types';
 
 /**
@@ -28,11 +29,17 @@ export const applyFieldResolver = (
   let resolverHit = false;
 
   for (const field of userSourceFields) {
-    const resolution: FieldResolution | undefined = resolveField(field, {
-      dataReference,
-      physicalPath: fieldMap?.[field] ?? field,
-      declaredType: declaredType.get(field),
-    });
+    let resolution: FieldResolution | undefined;
+    try {
+      resolution = resolveField(field, {
+        dataReference,
+        physicalPath: physicalFieldPathOf(field, fieldMap),
+        declaredType: declaredType.get(field),
+      });
+    } catch (cause) {
+      if (cause instanceof RetikzDataError) throw cause;
+      throw new RetikzDataError(`data: field resolver failed for "${field}"`, { cause, path: field });
+    }
     if (resolution === undefined) continue;
 
     resolverHit = true;

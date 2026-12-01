@@ -23,9 +23,10 @@ import type { MergedScopeDefaults } from '../style';
 import type { CanonicalTextBlock, ColorResolvedTextLine, LabelTextColorSource } from '../text';
 
 /** 已解析描边颜色与绘制资源的节点标签引线 */
-export type CanonicalNodeLabelPin = Omit<Exclude<IRNodeLabel['pin'], boolean | undefined>, 'stroke'> & {
+export type CanonicalNodeLabelPin = Omit<Exclude<IRNodeLabel['pin'], boolean | undefined>, 'stroke' | 'shadow'> & {
   /** 已解析的引线描边，可为颜色或绘制资源 */
   stroke?: InputPaintResolution;
+  shadow?: CanonicalDropShadow;
 };
 
 /** 已解析节点自身数值颜色的中间结果，正文和标签颜色仍待处理 */
@@ -200,6 +201,8 @@ export type CanonicalNodeStyle = {
   stroke: InputPaintResolution;
   /** 填充不透明度 */
   fillOpacity: number;
+  /** 路径型形状的填充规则 */
+  fillRule?: IRNodeStyle['fillRule'];
   /** 描边不透明度 */
   strokeOpacity: number;
   /** 整体不透明度 */

@@ -1,31 +1,32 @@
-import type {
-  ClipDefinition,
-  PatternDefinition,
-  CanonicalPatternLineStyle,
-  CanonicalPatternLineStyleCycle,
-} from '../../contract';
+import type { ClipDefinition, PatternDefinition, CanonicalPatternLineStyle } from '../../contract';
 import type { IRClip, IRPaint, IRPatternPaint } from '../../schemas';
+import type { ThemeMode } from '../../shared';
+
+type PatternLineResolution = Omit<CanonicalPatternLineStyle, 'stroke'> & { stroke?: InputPaintResolution };
 
 /** 图案的基础线型及各方向、周期的线型解析结果 */
 export type PatternStyleResolution = Readonly<{
   /** 顶层基础线型 */
-  base: CanonicalPatternLineStyle;
+  base: PatternLineResolution;
   /** 水平线继承基础线型后的样式 */
-  horizontalStyle?: CanonicalPatternLineStyle;
+  horizontalStyle?: PatternLineResolution;
   /** 垂直线继承基础线型后的样式 */
-  verticalStyle?: CanonicalPatternLineStyle;
+  verticalStyle?: PatternLineResolution;
   /** 按周期索引补齐的线型序列 */
-  lineStyleCycle?: CanonicalPatternLineStyleCycle;
+  lineStyleCycle?: { period: number; styles: ReadonlyArray<PatternLineResolution> };
 }>;
 
 /** 已绑定图案定义并确定尺寸、线型的图案 */
 export type PatternResolution = Readonly<{
   /** 已绑定的图案定义 */
   definition: PatternDefinition;
+  /** 数值颜色权重的解析模式，区分同一声明在不同主题下的结果 */
+  mode: ThemeMode;
   /** 依次取显式值、定义默认值或内置默认值，再舍入后的基础尺寸 */
   size: number;
   /** 已完成继承与虚线简写展开的线型 */
   style: PatternStyleResolution;
+  fill?: InputPaintResolution;
 }>;
 
 /** 供编译阶段生成绘制资源的解析结果 */

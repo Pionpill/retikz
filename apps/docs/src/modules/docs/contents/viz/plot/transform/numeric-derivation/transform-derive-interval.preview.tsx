@@ -26,7 +26,7 @@ export const TransformDeriveIntervalPreview = (
           ? { width: 'auto', height: 'auto', maxWidth: dimensions.width, maxHeight: dimensions.height }
           : undefined
       }
-      data={tasks}
+      rows={tasks}
       width={420}
       height={260}
     >

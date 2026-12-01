@@ -25,7 +25,7 @@ export const BarPositionPreview = (values: BarPositionPreviewValues) => {
 
   return (
     <Layout viewBox={{ x: -16, y: -16, width: 412, height: 312 }}>
-      <Plot data={revenue} width={380} height={280} coordinate={isPolar ? 'polar2D' : undefined}>
+      <Plot rows={revenue} width={380} height={280} coordinate={isPolar ? 'polar2D' : undefined}>
         <IntervalMark
           direction={isPolar ? undefined : values.direction}
           encodings={{

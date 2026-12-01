@@ -2,6 +2,7 @@ import type { InputOverlayLayoutItemConfig } from '@retikz/layout';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '@retikz/layout';
 import type { FC } from 'react';
 
+import { LayoutDisplayName } from '../display-name';
 import type { LayoutItemChildSource } from './types';
 
 /** OverlayLayout 直属 item 的 React authoring props */
@@ -21,4 +22,4 @@ export const OverlayLayoutItem: FC<OverlayLayoutItemProps> = () => {
   });
 };
 
-OverlayLayoutItem.displayName = 'OverlayLayoutItem';
+OverlayLayoutItem.displayName = LayoutDisplayName.OverlayLayoutItem;

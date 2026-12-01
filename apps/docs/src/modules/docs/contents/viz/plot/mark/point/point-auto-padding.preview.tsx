@@ -15,7 +15,7 @@ export type PointAutoPaddingValues = {
 /** 自动留白示例 */
 export const PointAutoPaddingPreview = (values: PointAutoPaddingValues) => (
   <Layout viewBox={{ x: -40, y: -40, width: 480, height: 360 }}>
-    <Plot data={rows} width={400} height={280}>
+    <Plot rows={rows} width={400} height={280}>
       <PlotScale
         dimension="x"
         type="linear"

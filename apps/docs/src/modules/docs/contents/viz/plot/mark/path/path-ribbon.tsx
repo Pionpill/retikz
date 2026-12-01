@@ -17,7 +17,7 @@ export const PathRibbonPreview: FC<PathRibbonProps> = props => {
   const { curvature, widthFactor, opacity, labels } = props;
   return (
     <Layout viewBox={{ x: 0, y: 0, width: 620, height: 340 }}>
-      <Plot data={createRibbonRows(curvature, widthFactor)} width={600} height={300} position={[10, 20]}>
+      <Plot rows={createRibbonRows(curvature, widthFactor)} width={600} height={300} position={[10, 20]}>
         <PlotScale dimension="x" type="linear" domain={[0, 600]} domainPadding={0} />
         <PlotScale dimension="y" type="linear" domain={[0, 300]} domainPadding={0} />
         <PathMark

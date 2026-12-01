@@ -169,7 +169,7 @@ describe('提出 Table 布局交易', () => {
           primitive.type === 'path'
             ? {
                 fill: primitive.fill,
-                fillOpacity: primitive.fillOpacity,
+                fillOpacity: primitive.fillOpacity ?? 1,
                 stroke: primitive.stroke,
                 strokeOpacity: primitive.strokeOpacity,
                 commands: primitive.commands,
@@ -300,7 +300,8 @@ describe('提出 Table 布局交易', () => {
     );
 
     expect(backgrounds).toHaveLength(1);
-    expect(backgrounds[0]).toMatchObject({ fill: '#facc15', fillOpacity: 1, strokeOpacity: 0 });
+    expect(backgrounds[0]).toMatchObject({ fill: '#facc15', strokeOpacity: 0 });
+    expect(backgrounds[0].type === 'path' && (backgrounds[0].fillOpacity ?? 1)).toBe(1);
     expect(result.scene.layout).toEqual({ x: 0, y: 0, width: 40, height: 8 });
     expect(transaction?.manifest.cells.map(cell => cell.visualOverflowBounds)).toEqual([
       { x: 5, y: 4, width: 0, height: 0 },

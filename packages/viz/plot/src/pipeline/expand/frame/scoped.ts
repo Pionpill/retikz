@@ -1,11 +1,10 @@
 import type { IRScope } from '@retikz/core';
-import type { DataView, FieldOrderDefinition, ScaleDefinition } from '@retikz/data';
+import type { DataView } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 
-import type { CoordinateFrame, DimensionRole, ProvenanceContext } from '../../../contract';
+import type { CoordinateFrame, DimensionRole } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import { MARK_REGISTRY, resolveCoordinateRegistry } from '../../../providers';
 import type {
   CompositionAxisPolicy,
   CompositionLayout,
@@ -14,7 +13,6 @@ import type {
   CoordinateScopeRegistry,
   CoordinateScopeRegistryEntry,
   FacetGrid,
-  GridTargetSelector,
   ScaffoldTrack,
   SharedScaffold,
 } from '../../../resolve/composition';
@@ -26,26 +24,29 @@ import {
   coordinateScopeIdOf,
   isAxisGuide,
   mergeCompositionMargin,
+  matchesCoordinateScope,
   resolveArrangementLayout,
   resolveArrangementPolicy,
   withAxisGapOffsets,
 } from '../../../resolve/composition';
 import type { CoordinateFrameResolution, CoordinateResolveContext, MarkDataView } from '../../../resolve/coordinate';
 import { resolveCoordinateDefinition, resolveCoordinateFrame } from '../../../resolve/coordinate';
-import { resolveGuideTicks, resolveVisibleGuideTicks } from '../../../resolve/guide';
-import type { MarkPaddingContext } from '../../../resolve/scale';
 import type { IRPlot, IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotGuide } from '../../../schemas';
-import { AxisGridApplyTo, CoordinateViewPlacementKind, PlotGuide, ScaffoldFrameMode } from '../../../schemas';
-import { DEFAULT_FONT_SIZE } from '../../../shared';
-import { lowerCustomAxis, lowerGuide } from '../../guide';
+import { AxisGridApplyTo, CoordinateViewPlacementKind, ScaffoldFrameMode } from '../../../schemas';
 import { withEnabledAxisGrid, withScopeContext, withoutAxisGrid } from '../composition';
-import { legendReserveOf } from '../legend';
 import type { PlotLayoutOptions } from '../types';
 
 /** scoped/scaffold frame 解析所需的显式上下文 */
 type ScopedFramesResolveContext = {
-  /** 一次 lowering 内的共享留白状态 */
-  markPadding?: MarkPaddingContext;
+  /** 与根和分面共享的坐标解析依赖，按当前视图投影行与布局 */
+  buildCoordinateContext: (
+    source: IRPlot,
+    view: DataView,
+    guides: Array<IRPlotGuide>,
+    overrides?: Partial<CoordinateResolveContext>,
+  ) => CoordinateResolveContext;
+  /** 本次 Plot 使用的坐标定义 */
+  coordinateRegistry: CoordinateResolveContext['coordinateRegistry'];
   /** 当前待下沉的 Plot 源描述 */
   node: IRPlot;
   /** 根级变换后的数据行与字段模型 */
@@ -56,12 +57,6 @@ type ScopedFramesResolveContext = {
   height: number;
   /** 当前下沉使用的运行时能力与覆盖选项 */
   options: PlotLayoutOptions;
-  /** 本次下沉的数据来源追踪上下文 */
-  provenance?: ProvenanceContext;
-  /** 按类型索引的有效尺度定义 */
-  scaleRegistry: Map<string, ScaleDefinition>;
-  /** 当前请求共享的分类顺序注册表 */
-  fieldOrderRegistry?: ReadonlyMap<string, FieldOrderDefinition>;
   /** 各 mark 局部变换后的有效数据视图 */
   markDataViews: Array<MarkDataView>;
   /** 组合区域间距与外边距配置 */
@@ -91,8 +86,6 @@ type ScopedFramesResolveContext = {
 
 /** scoped/scaffold frame 解析结果及后续 facet/mark lowering 需要的 scope 查询 */
 type ScopedFramesResolution = {
-  /** 完成解析的坐标视图注册表 */
-  coordinateScopes: CoordinateScopeRegistry;
   /** 按视图身份索引的坐标作用域 */
   scopeById: Map<string, CoordinateScopeRegistryEntry>;
   /** 生成写入输出图元的坐标作用域上下文 */
@@ -121,8 +114,8 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     width,
     height,
     options,
-    provenance,
-    scaleRegistry,
+    buildCoordinateContext,
+    coordinateRegistry,
     markDataViews,
     compositionLayout,
     compositionResolve,
@@ -133,42 +126,9 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     allGuides,
     allGuidesWithCompositionGap,
     placementRoleRangeOverridesByScope,
-    markPadding,
-    fieldOrderRegistry,
   } = context;
 
-  const coordinateRegistry = resolveCoordinateRegistry(options.definitions?.coordinates);
   const scopeById = new Map(coordinateScopes.scopes.map(scope => [scope.id, scope] as const));
-  const coordinateResolveContextOf = (
-    source: IRPlot,
-    guides: Array<IRPlotGuide>,
-    overrides: Partial<CoordinateResolveContext> = {},
-  ): CoordinateResolveContext => ({
-    coordinate: source.coordinate,
-    channels: options.definitions?.channels,
-    markPadding,
-    rows: dataView.rows,
-    model: dataView.model,
-    width,
-    height,
-    fontSize: options.layout?.fontSize ?? DEFAULT_FONT_SIZE,
-    margin: options.layout?.margin,
-    textMeasurer: options.textMeasurer,
-    provenance,
-    coordinateRegistry,
-    markRegistry: MARK_REGISTRY,
-    fieldOrderRegistry,
-    scaleRegistry,
-    legendReserve: legendReserveOf(guides.flatMap(guide => (guide.type === PlotGuide.Legend ? [guide] : []))),
-    lowerGuide: (guide, ctx, guideProvenance) =>
-      lowerGuide(guide, { ...ctx, textMeasurer: options.textMeasurer }, guideProvenance),
-    lowerCustomAxis: (frame, guide, fontSize, guideProvenance) =>
-      lowerCustomAxis(frame, guide, fontSize, guideProvenance, options.textMeasurer),
-    resolveGuideTicks,
-    resolveVisibleGuideTicks,
-    ...overrides,
-  });
-
   const scopeContextOf = (scope: CoordinateScopeRegistryEntry): JsonObject => {
     if (node.composition === undefined) return {};
 
@@ -205,7 +165,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
   const assertScaffoldRole = (role: DimensionRole, roles: ReadonlySet<DimensionRole>, scaffoldId: string): void => {
     if (!roles.has(role)) {
       throw new RetikzPlotError(
-        `lowerPlots: scaffold "${scaffoldId}" shared role "${role}" is not supported by its coordinate`,
+        `plot: scaffold "${scaffoldId}" shared role "${role}" is not supported by its coordinate`,
       );
     }
   };
@@ -213,7 +173,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
   const assertTrackRole = (role: DimensionRole, roles: ReadonlySet<DimensionRole>, scopeId: string): void => {
     if (!roles.has(role)) {
       throw new RetikzPlotError(
-        `lowerPlots: coordinate view "${scopeId}" track band role "${role}" is not supported by its coordinate`,
+        `plot: coordinate view "${scopeId}" track band role "${role}" is not supported by its coordinate`,
       );
     }
   };
@@ -225,7 +185,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
   ): readonly [number, number] => {
     const range = frameResolution.frame.roleScales?.[role]?.range();
     if (range === undefined) {
-      throw new RetikzPlotError(`lowerPlots: ${scopeDescription} does not expose a scale range for role "${role}"`);
+      throw new RetikzPlotError(`plot: ${scopeDescription} does not expose a scale range for role "${role}"`);
     }
 
     return range;
@@ -254,7 +214,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     const adjustedStart = start + (index > 0 ? direction * (gap / 2) : 0);
     const adjustedEnd = end - (index >= 0 && index < count - 1 ? direction * (gap / 2) : 0);
     if ((delta >= 0 && adjustedStart >= adjustedEnd) || (delta < 0 && adjustedStart <= adjustedEnd)) {
-      throw new RetikzPlotError(`lowerPlots: trackGap ${gap} leaves no range for track "${track.id}"`);
+      throw new RetikzPlotError(`plot: trackGap ${gap} leaves no range for track "${track.id}"`);
     }
 
     return [adjustedStart, adjustedEnd];
@@ -270,7 +230,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     const high = Math.min(Math.max(...currentRange), Math.max(...placementRange));
     if (low >= high) {
       throw new RetikzPlotError(
-        `lowerPlots: position adjustment containment leaves no drawable range for role "${role}" in coordinate view "${scopeId}"`,
+        `plot: position adjustment containment leaves no drawable range for role "${role}" in coordinate view "${scopeId}"`,
       );
     }
 
@@ -311,29 +271,6 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     return sourceScale !== undefined && sourceScale === targetScale;
   };
 
-  const selectorMatchesScope = (selector: GridTargetSelector, scope: CoordinateScopeRegistryEntry): boolean => {
-    if (selector.view !== undefined) {
-      const views = Array.isArray(selector.view) ? selector.view : [selector.view];
-      if (views.includes(scope.id)) return true;
-    }
-
-    if (selector.track !== undefined && scope.placement?.kind === 'track') {
-      const scaffoldMatches =
-        selector.track.arrangement === undefined || selector.track.arrangement === scope.placement.scaffold;
-      const trackIds =
-        selector.track.id === undefined
-          ? undefined
-          : Array.isArray(selector.track.id)
-            ? selector.track.id
-            : [selector.track.id];
-      const trackMatches = trackIds === undefined || trackIds.includes(scope.placement.track);
-
-      return scaffoldMatches && trackMatches;
-    }
-
-    return false;
-  };
-
   const axisGridTargetsScope = (guide: IRPlotAxisGuide, scope: CoordinateScopeRegistryEntry): boolean => {
     const sourceScope = scopeById.get(axisGuideScopeIdOf(guide, coordinateScopes.defaultScope));
     if (sourceScope === undefined) return false;
@@ -346,7 +283,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
 
     const selector = axisGridSelectorOf(guide);
 
-    return selector !== undefined && selectorMatchesScope(selector, scope);
+    return selector !== undefined && matchesCoordinateScope(selector, scope);
   };
 
   const gridGuidesForScope = (scope: CoordinateScopeRegistryEntry): Array<IRPlotAxisGuide> =>
@@ -366,7 +303,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
       const count = coordinateScopes.scopes.filter(scope => axisGridTargetsScope(guide, scope)).length;
       if (count === 0) {
         throw new RetikzPlotError(
-          `lowerPlots: axis grid selector for dimension "${guide.dimension}" matches no target scope`,
+          `plot: axis grid selector for dimension "${guide.dimension}" matches no target scope`,
         );
       }
     }
@@ -399,7 +336,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     const scaffoldLayout = arrangementLayoutOf(scaffold);
     const resolved = resolveCoordinateFrame(
       scaffoldNode,
-      coordinateResolveContextOf(scaffoldNode, [], {
+      buildCoordinateContext(scaffoldNode, dataView, [], {
         margin: mergeCompositionMargin(scaffoldLayout?.padding, options.layout?.margin),
         labelGap: scaffoldLayout?.labelGap,
         markDataViews: scaffoldMarkDataViews,
@@ -414,7 +351,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     const cached = resolvedFrames.get(scope.id);
     if (cached !== undefined) return cached;
     if (resolvingFrames.has(scope.id)) {
-      throw new RetikzPlotError(`lowerPlots: overlay coordinate view cycle detected at "${scope.id}"`);
+      throw new RetikzPlotError(`plot: overlay coordinate view cycle detected at "${scope.id}"`);
     }
 
     resolvingFrames.add(scope.id);
@@ -498,7 +435,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
 
     const rawResolution = resolveCoordinateFrame(
       scopedNode,
-      coordinateResolveContextOf(scopedNode, scopedGuides, {
+      buildCoordinateContext(scopedNode, dataView, scopedGuides, {
         margin: mergeCompositionMargin(scopedLayout?.padding, options.layout?.margin),
         labelGap: scopedLayout?.labelGap,
         ...(targetPlotArea !== undefined ? { plotAreaOverride: targetPlotArea } : {}),
@@ -517,7 +454,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
       scopedGridGuides.length > 0
         ? resolveCoordinateFrame(
             { ...scopedNode, guides: scopedGridGuides },
-            coordinateResolveContextOf({ ...scopedNode, guides: scopedGridGuides }, scopedGridGuides, {
+            buildCoordinateContext({ ...scopedNode, guides: scopedGridGuides }, dataView, scopedGridGuides, {
               margin: mergeCompositionMargin(scopedLayout?.padding, options.layout?.margin),
               labelGap: scopedLayout?.labelGap,
               plotAreaOverride: rawResolution.plotArea,
@@ -552,5 +489,5 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
   const axisLayers = scopedFrames.flatMap(scopeFrame => scopeFrame.axisLayers);
   const plotArea = scopedFrames[0]?.plotArea ?? { x: 0, y: 0, width, height };
 
-  return { coordinateScopes, scopeById, scopeContextOf, axisPolicyFor, frameByScope, gridLayers, axisLayers, plotArea };
+  return { scopeById, scopeContextOf, axisPolicyFor, frameByScope, gridLayers, axisLayers, plotArea };
 };

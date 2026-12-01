@@ -106,12 +106,12 @@ describe('独立图层会话', () => {
     const stack = new LayerStack(source(), { reconciler: { mode: ReconcilerMode.Incremental } });
     try {
       const [background, overlay] = stack.current;
-      expect(() => stack.get('background').update({ patches: [] }, background.result)).toThrow(/incremental/);
+      expect(() => stack.get('background').update({ patched: [] }, background.result)).toThrow(/incremental/);
       stack.replaceLayer(contents('overlay', 80));
       const updated = stack.current;
       expect(updated[0]).toBe(background);
       expect(updated[1].result).not.toBe(overlay.result);
-      expect(() => stack.get('overlay').update({ patches: [] }, overlay.result)).toThrow(/stale/i);
+      expect(() => stack.get('overlay').update({ patched: [] }, overlay.result)).toThrow(/stale/i);
       stack.setLayerOrder('overlay', -1);
       expect(stack.current.map(entry => entry.result)).toEqual([updated[1].result, background.result]);
       stack.removeLayer('background');
@@ -127,7 +127,7 @@ describe('独立图层会话', () => {
       const scopeId = stack.get('overlay').getScopeId([], overlay.result);
       stack
         .get('overlay')
-        .update({ patches: [{ kind: 'remove', target: { kind: 'id', scopeId, id: 'box' } }] }, overlay.result);
+        .update({ patched: [{ kind: 'remove', target: { kind: 'id', scopeId, id: 'box' } }] }, overlay.result);
       expect(stack.current[0]).toBe(background);
       expect(stack.current[1].result.compilation.result.scene.primitives).toHaveLength(0);
       expect(() => stack.get('overlay').getScopeId([], overlay.result)).toThrow(/stale/i);
@@ -224,7 +224,7 @@ describe('独立图层会话', () => {
       expect(() =>
         stack.get(entry.name).update(
           {
-            patches: [{ kind: 'remove', target: { kind: 'id', scopeId, id: 'missing' } }],
+            patched: [{ kind: 'remove', target: { kind: 'id', scopeId, id: 'missing' } }],
           },
           entry.result,
         ),
@@ -246,7 +246,7 @@ describe('独立图层会话', () => {
     ]);
     try {
       const previous = stack.current;
-      stack.get('background').update({ patches: [] }, previous[0].result);
+      stack.get('background').update({ patched: [] }, previous[0].result);
       expect(stack.current).toBe(previous);
     } finally {
       stack.dispose();

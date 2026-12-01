@@ -62,7 +62,7 @@ describe('编译路径：端点箭头重叠', () => {
       { type: 'node', id: 'target', position: [100, 0] },
       {
         type: 'path',
-        arrow: { end: { shape: 'openStealth', length: 10, width: 10, scale: 2, lineWidth: 4, endpointOverlap: 1 } },
+        arrow: { end: { shape: 'openStealth', length: 10, width: 10, scale: 2, strokeWidth: 4, endpointOverlap: 1 } },
         children: [
           { type: 'step', kind: 'move', to: { id: 'source' } },
           { type: 'step', kind: 'line', to: { id: 'target' } },

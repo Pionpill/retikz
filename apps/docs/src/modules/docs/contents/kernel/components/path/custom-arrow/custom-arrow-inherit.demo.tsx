@@ -15,7 +15,7 @@ const bracket = defineArrow({
   tipX: 8,
   defaultLength: 9,
   defaultWidth: 9,
-  emit: ({ stroke, lineWidth }) => [
+  emit: ({ stroke, strokeWidth }) => [
     {
       type: 'path',
       commands: [
@@ -26,7 +26,7 @@ const bracket = defineArrow({
       ],
       fill: 'none',
       stroke,
-      strokeWidth: lineWidth,
+      strokeWidth,
     },
   ],
 });

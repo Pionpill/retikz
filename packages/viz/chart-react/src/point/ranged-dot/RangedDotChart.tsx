@@ -1,9 +1,10 @@
-import type { RangedDotChartInputEmbedProps } from '@retikz/chart-vanilla/point';
-import { rangedDotChart, rangedDotChartInputEmbedAdapter } from '@retikz/chart-vanilla/point';
+import type { InputRangedDotChartEmbed } from '@retikz/chart-vanilla/point';
+import { rangedDotChartInputEmbedAdapter } from '@retikz/chart-vanilla/point';
 import type { IRRangedDotChart } from '@retikz/chart/point';
 
 import type { TypedChartCommonProps } from '../../authoring';
 import { createTypedChartComponent, createTypedChartInput } from '../../authoring';
+import { ChartDisplayName } from '../../display-name';
 import { collectRangedDotChartDeclarations } from './declaration-collection';
 
 /**
@@ -15,14 +16,13 @@ export type RangedDotChartProps = TypedChartCommonProps<IRRangedDotChart>;
 export const RangedDotChart = createTypedChartComponent<
   RangedDotChartProps,
   IRRangedDotChart,
-  RangedDotChartInputEmbedProps
+  InputRangedDotChartEmbed
 >(
-  'RangedDotChart',
+  ChartDisplayName.RangedDotChart,
   props =>
-    createTypedChartInput<RangedDotChartProps, IRRangedDotChart, RangedDotChartInputEmbedProps>(
+    createTypedChartInput<RangedDotChartProps, IRRangedDotChart, InputRangedDotChartEmbed>(
       props,
       collectRangedDotChartDeclarations(props.children),
-      input => rangedDotChart(input),
       'RangedDotEncodings',
     ),
   rangedDotChartInputEmbedAdapter,

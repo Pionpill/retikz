@@ -40,7 +40,7 @@ describe('Plot 回归运行时注入', () => {
         definitions: { regressions: [definition] },
         implementations: { regressions: [implementation] },
         spec,
-        data: {
+        datasets: {
           rows: [
             { x: 1, y: 2 },
             { x: 2, y: 3 },
@@ -80,7 +80,10 @@ it.each([false, true])('将字段指令注入 React 运行时，并嵌入 = %s',
       { x: 'a', y: 2 },
     ],
   };
-  const result = resolvePlotAuthoring({ definitions: { fieldOrders: [definition] }, spec, data }, { embedded });
+  const result = resolvePlotAuthoring(
+    { definitions: { fieldOrders: [definition] }, spec, datasets: data },
+    { embedded },
+  );
   expect(
     lowerPlotWithLineage(result.spec, result.datasets ?? {}, { ...result.lowerOptions, environment: {} }).children,
   ).toEqual(

@@ -17,7 +17,7 @@ export type ScaleOrdinalPreviewValues = {
 /** 绘制示例图形 */
 export const ScaleOrdinalPreview = (values: ScaleOrdinalPreviewValues) => (
   <Plot
-    data={climate}
+    rows={climate}
     defaultPlot={{ palette: { categorical: [...palettes[values.palette]] } }}
     width={400}
     height={250}

@@ -13,7 +13,7 @@ import { DetailTable } from '@retikz/table-react';
 <DetailTable
   id="scores"
   dataRef="scores"
-  data={rows}
+  rows={rows}
   theme={{ mode: 'light' }}
   defaultAppearance={{ body: { content: { style: { color: '#1e3a8a' } } } }}
   columns={[
@@ -37,7 +37,7 @@ import { DetailTable } from '@retikz/table-react';
 ```tsx
 import { DetailColumn, DetailTable } from '@retikz/table-react';
 
-<DetailTable id="scores" dataRef="scores" data={rows}>
+<DetailTable id="scores" dataRef="scores" rows={rows}>
   <DetailColumn id="name" field="name" header="Name" />
   <DetailColumn id="score" field="score" header="Score" />
 </DetailTable>;

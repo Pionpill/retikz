@@ -17,7 +17,7 @@ export type ChannelBindingPreviewValues = {
 /** 绘制示例图形 */
 export const ChannelBindingPreview = (values: ChannelBindingPreviewValues) => (
   <Plot
-    data={cities}
+    rows={cities}
     model={[
       { name: 'gdp', type: DataFieldType.Continuous },
       { name: 'life', type: DataFieldType.Continuous },

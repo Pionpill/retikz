@@ -82,7 +82,7 @@ import { connectedScatterChart } from '@retikz/chart-vanilla/point';
 import { connectedScatterMinimalData } from './connected-scatter-minimal.data';
 
 const chart = connectedScatterChart({
-  data: connectedScatterMinimalData,
+  rows: connectedScatterMinimalData,
   encodings: { x: 'month', y: 'unemploymentRate', order: 'month' },
 });
 export const svg = renderChart(chart).svg;

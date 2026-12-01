@@ -29,10 +29,7 @@ export const createInputLayoutItems = <TKind extends LayoutItemKind>(
   children: ReactNode,
   expectedKind: TKind,
   context: ReactInputEmbedContext,
-): Readonly<{
-  /** 传给对应 Layout Vanilla adapter 的项目输入 */
-  items: Array<LayoutItemInputByKind[TKind]>;
-}> => {
+): Array<LayoutItemInputByKind[TKind]> => {
   /** 透明展开 Fragment 和数组，同时保留需要由容器验证的直属节点 */
   const flattenLayoutChildren = (childNodes: ReactNode): Array<ReactNode> => {
     const flattened: Array<ReactNode> = [];
@@ -92,5 +89,5 @@ export const createInputLayoutItems = <TKind extends LayoutItemKind>(
     } as LayoutItemInputByKind[TKind];
   });
 
-  return { items };
+  return items;
 };

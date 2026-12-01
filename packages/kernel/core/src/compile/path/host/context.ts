@@ -9,8 +9,7 @@ import type { RegisterPaint } from '../../resource';
 import { createPathLabelCallbacks } from '../label';
 import { compileStrokePath, lowerStrokePathGeometry, wrapPathPrimitiveOutput } from '../stroke';
 import type { CompiledStrokePath } from '../stroke';
-import { bindPathTargets } from '../target';
-import { pathTargetViewOf } from '../target';
+import { bindPathTargets, pathTargetViewOf } from '../target';
 import type { BoundPathResolution, PathCompileContext, PathEmitOutput, PreparedPathCompilation } from '../types';
 
 /** 判断路径是否已经绑定标准描边的装饰定义 */

@@ -1,4 +1,4 @@
-﻿---
+---
 title: PathMark
 description: Connect data positions in order with PathMark to draw lines, multiple series, polar outlines, and closed regions.
 ---
@@ -35,7 +35,7 @@ const rows = [
 ];
 
 createRoot(document.getElementById('plot')!).render(
-  <Plot data={rows} width={360} height={220}>
+  <Plot rows={rows} width={360} height={220}>
     <PathMark encodings={{ order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />
     <PlotAxis dimension="x" />
     <PlotAxis dimension="y" />
@@ -75,7 +75,7 @@ const spec: IRPlot = {
   ],
 };
 
-createRoot(document.getElementById('plot')!).render(<Plot spec={spec} data={{ rows }} width={360} height={220} />);
+createRoot(document.getElementById('plot')!).render(<Plot spec={spec} datasets={{ rows }} width={360} height={220} />);
 ```
 
 </DocTab>
@@ -449,7 +449,7 @@ Follow the same ordered positions through three stages: Cartesian coordinates ap
       label: 'Ordering, segmentation, and Path generation',
       path: 'packages/viz/plot/src/providers/mark/features/path.ts',
     },
-    { label: 'Polar interpolation', path: 'packages/viz/plot/src/providers/coordinate/features/polar/definition.ts' },
+    { label: 'Polar interpolation', path: 'packages/viz/plot/src/providers/coordinate/features/polar/frame.ts' },
   ]}
 />
 

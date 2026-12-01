@@ -11,7 +11,7 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
   renderCrowFootArrowPreview({
     length: values.length,
     width: values.width,
-    lineWidth: values.lineWidth,
+    strokeWidth: values.strokeWidth,
     color: values.color,
   }),
 );

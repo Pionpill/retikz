@@ -51,7 +51,7 @@ const chartOf = (
   dimensions: PreviewDimensions,
 ) => (
   <ScatterChart>
-    <ChartData data={chartPresentationData} />
+    <ChartData rows={chartPresentationData} />
     <ChartLayout layout={chartLayoutOf(dimensions)} />
     <ScatterEncodings x="x" y="y" />
     <ScatterProperties size={8} />
