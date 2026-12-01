@@ -17,7 +17,7 @@ export const ReferencePreview: FC<ReferencePreviewProps> = props => {
   const { threshold, coordinate } = props;
   return (
     <Layout viewBox={{ x: -32, y: -24, width: 384, height: 268 }}>
-      <Plot data={[]} width={320} height={220} coordinate={coordinate === 'cartesian' ? undefined : 'polar2D'}>
+      <Plot rows={[]} width={320} height={220} coordinate={coordinate === 'cartesian' ? undefined : 'polar2D'}>
         <PlotScale dimension="x" {...referenceXScale(coordinate)} />
         <PlotScale dimension="y" type="linear" domain={[0, 100]} domainPadding={0} />
         <IntervalMark

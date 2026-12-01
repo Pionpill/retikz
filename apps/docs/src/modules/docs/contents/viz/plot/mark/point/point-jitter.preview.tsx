@@ -23,7 +23,7 @@ export const PointJitterPreview = (values: PointJitterPreviewValues) => {
   const continuous = polar && values['point-jitter-span-kind'] === 'range';
   return (
     <Layout viewBox={{ x: -40, y: -40, width: 480, height: 360 }}>
-      <Plot data={jitterPoints} width={400} height={280} coordinate={polar ? 'polar2D' : undefined}>
+      <Plot rows={jitterPoints} width={400} height={280} coordinate={polar ? 'polar2D' : undefined}>
         <PointMark
           encodings={{ position: { x: { field: continuous ? 'angle' : 'group' }, y: { field: 'value' } } }}
           properties={{ size: 6, color: '#2563eb', placement: { adjustments: [jitterOperationOf(values)] } }}

@@ -14,7 +14,7 @@ export const LineInterruptionPreview = (values: LineInterruptionPreviewValues) =
   const coordinate = values.coordinate;
   return (
     <Plot
-      data={interruptedArea}
+      rows={interruptedArea}
       width={400}
       height={280}
       coordinate={coordinate === 'polar2D' ? 'polar2D' : undefined}

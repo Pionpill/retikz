@@ -1,5 +1,6 @@
 import { CompositeBaseSchema, NodeSchema, ScopePropsSchema } from '@retikz/core';
 import { JsonValueSchema, NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
+import type { ZodType, input, output } from 'zod';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
 
 import { DataExpandSchema } from '../../_cell/data';
@@ -70,7 +71,7 @@ const ArrayBaseSchema = CompositeBaseSchema.extend({
 const ArrayStructuredCellIdModeSchema = ArrayBaseSchema.shape.cellIdMode.unwrap().exclude(['String']);
 
 /** 校验数组集合的显式格子、JSON 数据或骨架输入，并拒绝混用互斥来源 */
-export const ArraySchema = union([
+const arraySources = union([
   ArrayBaseSchema.required({ items: true })
     .extend({
       skeleton: never().optional().describe('Not accepted in this input branch.'),
@@ -78,11 +79,6 @@ export const ArraySchema = union([
       dataExpand: never().optional().describe('Not accepted in this input branch.'),
     })
     .superRefine((node, context) => {
-      if (node.cellIdMode === ArrayCellIdMode.Index && node.id === undefined) {
-        context.addIssue({ code: 'custom', path: ['id'], message: 'Index cell identity requires a Array id.' });
-        return;
-      }
-
       const seen = new Set<string>();
       node.items.forEach((cell, index) => {
         if (
@@ -116,33 +112,32 @@ export const ArraySchema = union([
         }
       });
     }),
-  ArrayBaseSchema.required({ data: true })
-    .extend({
-      skeleton: never().optional().describe('Not accepted in this input branch.'),
-      items: never().optional().describe('Not accepted in this input branch.'),
-      dataExpand: DataExpandSchema,
-      cellIdMode: ArrayStructuredCellIdModeSchema.default(
-        ArrayStructuredCellIdModeSchema.parse(ArrayBaseSchema.shape.cellIdMode.parse(undefined)),
-      ).describe(ArrayBaseSchema.shape.cellIdMode.description ?? ''),
-    })
-    .superRefine((node, context) => {
-      if (node.cellIdMode === ArrayCellIdMode.Index && node.id === undefined)
-        context.addIssue({ code: 'custom', path: ['id'], message: 'Index cell identity requires a Array id.' });
-    }),
-  ArrayBaseSchema.required({ skeleton: true })
-    .extend({
-      cellIdMode: ArrayStructuredCellIdModeSchema.default(
-        ArrayStructuredCellIdModeSchema.parse(ArrayBaseSchema.shape.cellIdMode.parse(undefined)),
-      ).describe(ArrayBaseSchema.shape.cellIdMode.description ?? ''),
-      items: never().optional().describe('Not accepted in this input branch.'),
-      data: never().optional().describe('Not accepted in this input branch.'),
-      dataExpand: never().optional().describe('Not accepted in this input branch.'),
-    })
-    .superRefine((node, context) => {
-      if (node.cellIdMode === ArrayCellIdMode.Index && node.id === undefined)
-        context.addIssue({ code: 'custom', path: ['id'], message: 'Index cell identity requires a Array id.' });
-    }),
-])
+  ArrayBaseSchema.required({ data: true }).extend({
+    skeleton: never().optional().describe('Not accepted in this input branch.'),
+    items: never().optional().describe('Not accepted in this input branch.'),
+    dataExpand: DataExpandSchema,
+    cellIdMode: ArrayStructuredCellIdModeSchema.default(
+      ArrayStructuredCellIdModeSchema.parse(ArrayBaseSchema.shape.cellIdMode.parse(undefined)),
+    ).describe(ArrayBaseSchema.shape.cellIdMode.description ?? ''),
+  }),
+  ArrayBaseSchema.required({ skeleton: true }).extend({
+    cellIdMode: ArrayStructuredCellIdModeSchema.default(
+      ArrayStructuredCellIdModeSchema.parse(ArrayBaseSchema.shape.cellIdMode.parse(undefined)),
+    ).describe(ArrayBaseSchema.shape.cellIdMode.description ?? ''),
+    items: never().optional().describe('Not accepted in this input branch.'),
+    data: never().optional().describe('Not accepted in this input branch.'),
+    dataExpand: never().optional().describe('Not accepted in this input branch.'),
+  }),
+]);
+
+/** 已校验的索引身份一定有父 id；保留 union 的分支访问 */
+type ArrayIdentity = { cellIdMode: 'index'; id: string } | { cellIdMode: 'string' | 'explicit' };
+export const ArraySchema: typeof arraySources &
+  ZodType<output<typeof arraySources> & ArrayIdentity, input<typeof arraySources>> = arraySources
+  .refine(
+    (node): node is typeof node & ArrayIdentity => node.cellIdMode !== ArrayCellIdMode.Index || node.id !== undefined,
+    { path: ['id'], message: 'Index cell identity requires an Array id.' },
+  )
   .superRefine((node, context) => {
     const count = node.items?.length ?? node.data?.length ?? node.skeleton?.count ?? node.skeleton?.labels?.length;
     if (typeof node.index === 'object' && node.index.labels !== undefined && node.index.labels.length !== count)

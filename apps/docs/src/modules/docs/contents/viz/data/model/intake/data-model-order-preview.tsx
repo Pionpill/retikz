@@ -15,7 +15,7 @@ const categoryOrderOf = (mode: DataModelOrderValues['orderMode']): IRDataFieldDe
 /** 渲染分类域顺序试验场 */
 export const renderDataModelOrderPreview = (values: DataModelOrderValues) => (
   <Plot
-    data={sizeSales}
+    rows={sizeSales}
     model={[
       { name: 'size', type: 'categorical', order: categoryOrderOf(values.orderMode) },
       { name: 'value', type: 'continuous' },

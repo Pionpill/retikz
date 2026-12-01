@@ -1,13 +1,14 @@
-import type { IRChild, IRNode, IRScope } from '@retikz/core';
+import type { IRChild, IRScope } from '@retikz/core';
 import { ChildSchema } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
-import { lowerPlots } from '../../../src/pipeline/expand';
+import { createPlotCompositeDefinitions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import type { IRPlot } from '../../../src/schemas';
 import { PlotSchema } from '../../../src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
+import { labelsOf, swatchNodesOf } from '../../helpers/legend';
 import { measureLabel } from '../../helpers/text-measurement';
 
 /**
@@ -28,15 +29,6 @@ const expandOf = (
 };
 
 const isScope = (child: IRChild): child is IRScope => child.type === 'scope';
-
-const isNode = (child: IRChild): child is IRNode => child.type === 'node';
-
-/** legend swatch / glyph / ramp Node（shape rectangle 等，无 text）；标签 Node 有 text */
-const swatchNodesOf = (scope: IRScope): Array<IRNode> =>
-  scope.children.filter(isNode).filter(node => node.text === undefined);
-
-const labelNodesOf = (scope: IRScope): Array<IRNode> =>
-  scope.children.filter(isNode).filter(node => node.text !== undefined);
 
 const allScopes = (root: IRScope): Array<IRScope> => {
   const out: Array<IRScope> = [];
@@ -198,7 +190,7 @@ describe('[adversarial] legend — JSON round-trip / 非有限数泄漏（攻击
       ],
       guides: [{ type: 'legend', channel: 'color', scale: 'c' }],
     });
-    const composites = lowerPlots(
+    const composites = createPlotCompositeDefinitions(
       {
         d: [
           { lon: 0, lat: 0, t: 5 },
@@ -480,7 +472,7 @@ describe('[adversarial] legend — 各 scale 形态退化 / 数值稳定（攻�
 
     expect(legend).toBeDefined();
 
-    const labels = labelNodesOf(legend);
+    const labels = labelsOf(legend);
 
     // 4 档（3 断点）→ 4 区间标签
     expect(labels.length).toBe(4);
@@ -530,7 +522,7 @@ describe('[adversarial] legend — 各 scale 形态退化 / 数值稳定（攻�
 
     expect(nums.every(Number.isFinite)).toBe(true);
 
-    const labels = labelNodesOf(legend);
+    const labels = labelsOf(legend);
 
     expect(labels.every(l => typeof l.text === 'string' && !l.text.includes('NaN'))).toBe(true);
   });
@@ -562,7 +554,7 @@ describe('[adversarial] legend — 各 scale 形态退化 / 数值稳定（攻�
 
     // 50 类 → 50 swatch Node + 50 label Node
     expect(swatchNodesOf(legend).length).toBe(50);
-    expect(labelNodesOf(legend).length).toBe(50);
+    expect(labelsOf(legend).length).toBe(50);
 
     const nums: Array<number> = [];
     collectNumbers(legend, nums);

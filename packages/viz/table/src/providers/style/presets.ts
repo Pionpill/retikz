@@ -76,4 +76,4 @@ const presets: Readonly<Record<ThemeMode, IRTableDefaults>> = deepFreeze({
 });
 
 /** 读取默认 Table style/mode 的 detached Source defaults */
-export const getDefaultTableDefaults = (mode: ThemeMode): IRTableDefaults => structuredClone(presets[mode]);
+export const cloneTableBaselineDefaults = (mode: ThemeMode): IRTableDefaults => structuredClone(presets[mode]);

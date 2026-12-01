@@ -3,8 +3,12 @@ import { isFiniteNumber } from '@retikz/math';
 import { RetikzDataError } from '../error';
 import type { ExternalRow } from '../shared';
 import { DataFieldType } from './constants';
-import type { DataFieldTypeMap } from './contract';
+import type { DataFieldMap, DataFieldTypeMap } from './contract';
 import type { IRDataModel } from './types';
+
+/** 未显式映射的逻辑字段保留原名，不从映射对象的原型读取路径 */
+export const physicalFieldPathOf = (field: string, mapping?: DataFieldMap): string =>
+  mapping !== undefined && Object.hasOwn(mapping, field) ? mapping[field] : field;
 
 /**
  * 解析字段路径 a.b.c，返回叶子值（任一段缺失返回 undefined）
@@ -103,6 +107,7 @@ export const resolveFieldTypes = (
   model: IRDataModel | undefined,
   rows: Array<ExternalRow>,
   sourceFields: Set<string>,
+  fieldMap?: DataFieldMap,
 ): DataFieldTypeMap => {
   const fieldTypeMap: DataFieldTypeMap = new Map();
   if (model !== undefined) {
@@ -125,11 +130,11 @@ export const resolveFieldTypes = (
         );
       }
 
-      fieldTypeMap.set(field, declaredTypeMap.get(field) ?? inferFieldType(rows, field));
+      fieldTypeMap.set(field, declaredTypeMap.get(field) ?? inferFieldType(rows, physicalFieldPathOf(field, fieldMap)));
     }
   } else {
     for (const field of sourceFields) {
-      fieldTypeMap.set(field, inferFieldType(rows, field));
+      fieldTypeMap.set(field, inferFieldType(rows, physicalFieldPathOf(field, fieldMap)));
     }
   }
 

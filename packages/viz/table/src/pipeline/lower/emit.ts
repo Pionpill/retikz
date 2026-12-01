@@ -1,10 +1,18 @@
-import type { IRNode, IRPaintValue, IRPath } from '@retikz/core';
+import type { IRNode, IRPaintValue, IRPath, IRScope } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
+import type { TableBorderPathMeta } from '../../contract';
 import type { IRTableCellBackground } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
 import type { CompiledTableLayout, TableBorderEdge } from '../layout';
-import { tableBorderPathMetaOf } from './meta';
+
+/** 构造 Border Path 的稳定 JSON provenance */
+const tableBorderPathMetaOf = (edge: TableBorderEdge, tableId?: string): TableBorderPathMeta => ({
+  kind: 'tableBorder',
+  ...(tableId === undefined ? {} : { tableId }),
+  edgeKey: edge.key,
+  atomicKeys: edge.atoms.map(atom => atom.key),
+});
 
 /** 让 Table allocation bounds 参与 Core Scene AABB */
 export const emitTableBoundsSentinel = (bounds: CompiledTableLayout['allocationBounds']): IRNode => ({
@@ -73,4 +81,11 @@ export const emitTableBorderPath = (edge: TableBorderEdge, tableId?: string): IR
     lineJoin: edge.style.lineJoin,
     opacity: { stroke: edge.style.strokeOpacity },
   },
+});
+
+/** 把 visible Border Graph edges 物化为 canonical Core Scope */
+export const emitTableBorderScope = (edges: ReadonlyArray<TableBorderEdge>, tableId?: string): IRScope => ({
+  type: 'scope',
+  meta: { role: 'tableBorders' },
+  children: edges.map(edge => emitTableBorderPath(edge, tableId)),
 });

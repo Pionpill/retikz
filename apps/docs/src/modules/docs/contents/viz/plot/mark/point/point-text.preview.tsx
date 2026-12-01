@@ -91,7 +91,7 @@ export const PointTextPreview = (values: PointTextPreviewValues) => {
   return (
     <Layout viewBox={{ x: -100, y: -70, width: 600, height: 408 }}>
       <Plot
-        data={labelRows}
+        rows={labelRows}
         width={400}
         height={280}
         coordinate={values.coordinate === 'polar2D' ? 'polar2D' : undefined}

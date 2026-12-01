@@ -40,7 +40,7 @@ export const assertUniqueAxisPlacement = (
     const key = axisPlacementKeyOf(guide, roleOf);
     if (seen.has(key)) {
       throw new RetikzPlotError(
-        `lowerPlots: duplicate axis for placement "${key}"; one axis per coordinate role and placement`,
+        `plot: duplicate axis for placement "${key}"; one axis per coordinate role and placement`,
       );
     }
 

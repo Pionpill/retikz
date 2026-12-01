@@ -25,7 +25,7 @@ export const renderValueParsingPreview = (values: ValueParsingValues) => {
   const model = values.inputShape === 'report' ? reportModel : standardModel;
 
   return (
-    <Plot data={data} model={model} width={410} height={250} style={{ maxWidth: '100%', height: 'auto' }}>
+    <Plot rows={data} model={model} width={410} height={250} style={{ maxWidth: '100%', height: 'auto' }}>
       <PathMark encodings={{ order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />
       <PointMark encodings={{ position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />
       <PlotAxis dimension="x" />

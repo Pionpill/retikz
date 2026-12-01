@@ -1,12 +1,12 @@
 import { ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { getDefaultTableDefaults, TableDefaultsSchema } from '../../src';
+import { cloneTableBaselineDefaults, TableDefaultsSchema } from '../../src';
 
 describe('默认 Table 默认 Source', () => {
   it('提供两个分离的默认片段', () => {
     for (const mode of Object.values(ThemeMode)) {
-      const defaults = getDefaultTableDefaults(mode);
+      const defaults = cloneTableBaselineDefaults(mode);
 
       expect(TableDefaultsSchema.parse(defaults)).toEqual(defaults);
       expect(Object.isFrozen(defaults)).toBe(false);
@@ -16,7 +16,7 @@ describe('默认 Table 默认 Source', () => {
   });
 
   it('保留可观察的默认值', () => {
-    expect(getDefaultTableDefaults(ThemeMode.Light)).toMatchObject({
+    expect(cloneTableBaselineDefaults(ThemeMode.Light)).toMatchObject({
       defaultAppearance: {
         body: {
           background: { fill: '#ffffff', fillOpacity: 1 },

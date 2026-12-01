@@ -9,6 +9,7 @@ import {
   collectTransformFields,
   createDataTransformExecutor,
   createDataView,
+  createDataLineageRecorder,
   DEFAULT_TRANSFORM_CONTEXT,
   describeDataTransformInput,
   resolveDataRows,
@@ -25,8 +26,7 @@ import {
   resolveRowSelectorImplementationRegistry,
   resolveRegressionRegistry,
   resolveRegressionImplementationRegistry,
-  SOURCE_INDEX,
-  SOURCE_INDICES,
+  copyRowWithoutSourceIndices,
 } from '@retikz/data';
 
 import type { TableDataOptions, TableDataPreparation, TableDataPreparationOptions } from '../contract';
@@ -70,20 +70,23 @@ const tableRowsResult = (spec: IRTable, rows: Array<ExternalRow>, options: Table
     for (const column of (spec as IRDetailTable).structure.columns) required.add(column.field);
   if (spec.data?.model === undefined) for (const field of required) if (!derived.has(field)) fields.add(field);
   const types = resolveFieldTypes(spec.data?.model, rows, fields);
-  const formats =
-    spec.transform === undefined
-      ? { fieldTypeMap: types, parsers: undefined }
-      : collectFormatFields(spec.data?.model, types, fields, resolveFormatRegistry(options.formatDefinitions));
-  const normalized =
-    spec.transform === undefined ? rows : resolveDataRows(rows, formats.fieldTypeMap, undefined, formats.parsers);
+  const formats = collectFormatFields(
+    spec.data?.model,
+    types,
+    fields,
+    resolveFormatRegistry(options.formatDefinitions),
+  );
+  const parsedTypes = spec.transform?.length
+    ? formats.fieldTypeMap
+    : new Map([...formats.fieldTypeMap].filter(([name]) => formats.parsers.has(name)));
+  const normalized = parsedTypes.size === 0 ? rows : resolveDataRows(rows, parsedTypes, undefined, formats.parsers);
   const view = createDataView(
     normalized,
     [...fields].map(name => {
       const declared = spec.data?.model?.find(field => field.name === name);
       const type =
         declared?.type ??
-        ((declared?.format !== undefined && spec.transform !== undefined) ||
-        rows.some(row => resolveFieldPath(row, name) != null)
+        (declared?.format !== undefined || rows.some(row => resolveFieldPath(row, name) != null)
           ? formats.fieldTypeMap.get(name)
           : undefined);
 
@@ -114,7 +117,12 @@ const resolveTableDataImpl = (
   const fieldOrderRegistry = resolveFieldOrderRegistry(options.fieldOrderDefinitions);
   assertFieldOrders(spec.data?.model, fieldOrderRegistry);
   if (spec.data === undefined) return undefined;
-  if (spec.transform === undefined) {
+  if (!spec.transform?.length) {
+    if (spec.data.model?.some(field => field.format !== undefined)) {
+      if (!Object.hasOwn(datasets, spec.data.reference))
+        throw new RetikzTableError(`Table dataset "${spec.data.reference}" not found`);
+      return tableRowsResult(spec, datasets[spec.data.reference], options);
+    }
     if (spec.data.model?.some(field => field.order !== undefined)) {
       if (!Object.hasOwn(datasets, spec.data.reference))
         throw new RetikzTableError(`Table dataset "${spec.data.reference}" not found`);
@@ -185,6 +193,7 @@ const prepareTableDataImpl = async <TSource = never>(
       },
     };
 
+  request.signal?.throwIfAborted();
   const reference = spec.data.reference;
   if (!Object.hasOwn(request.dataBindings, reference))
     throw new RetikzTableError(`Table data binding "${reference}" not found`);
@@ -202,25 +211,32 @@ const prepareTableDataImpl = async <TSource = never>(
     } else {
       if (spec.data.model !== undefined) assertDataTransformModel(spec.data.model, binding.result.model);
       assertDataTransformResult(binding.result.model, binding.result);
-      const rows = binding.result.rows.map(row => {
-        const copy = { ...row };
-        Reflect.deleteProperty(copy, SOURCE_INDEX);
-        Reflect.deleteProperty(copy, SOURCE_INDICES);
-
-        return copy;
-      });
-      input = { kind: 'result', result: { ...binding.result, rows } };
+      const rows = binding.result.rows.map(copyRowWithoutSourceIndices);
+      input = {
+        kind: 'result',
+        result: {
+          rows,
+          model: binding.result.model,
+          ...(binding.result.lineage === undefined ? {} : { lineage: binding.result.lineage }),
+        },
+      };
     }
   }
 
   assertFieldOrders(describeDataTransformInput(input).model, fieldOrderRegistry);
 
-  if (binding.kind === 'rows' && spec.transform === undefined && input.kind === 'result') {
+  if (binding.kind === 'rows' && !spec.transform?.length && input.kind === 'result') {
     const result = input.result;
     return {
       execute: () => {
         once();
-        return Promise.resolve(result);
+        request.signal?.throwIfAborted();
+        const prepared = spec.data?.model === undefined ? { ...result, sourceFieldLookup: 'infer' as const } : result;
+        if (request.lineage === undefined) return Promise.resolve(prepared);
+        const recorder = createDataLineageRecorder(request.lineage);
+        recorder.recordSource(result.rows);
+        request.signal?.throwIfAborted();
+        return Promise.resolve({ ...prepared, lineage: { events: recorder.events } });
       },
     };
   }

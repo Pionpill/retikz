@@ -10,8 +10,6 @@ import { LegendItem, LegendRamp, LegendTick, LegendTitle } from './LegendMarkers
 
 type LegendChild = NonNullable<InputLegend['title']>;
 
-type CollectedLegend<T> = Readonly<{ value: T }>;
-
 type LegendItemsChildren = Readonly<{
   title?: LegendChild;
   items: Array<Readonly<{ key: string; sample: LegendChild; label?: LegendChild }>>;
@@ -44,11 +42,7 @@ const isConvertibleElement = (node: ReactNode): node is ReactElement =>
   isValidElement(node) && typeof node.type === 'function';
 
 /** 收集 required marker slot 的唯一 Input child */
-const collectRequiredSlot = (
-  children: ReactNode,
-  label: string,
-  embedIdPrefix: string,
-): CollectedLegend<LegendChild> => {
+const collectRequiredSlot = (children: ReactNode, label: string, embedIdPrefix: string): LegendChild => {
   const nodes = flattenLegendNodes(children);
   if (nodes.length !== 1 || !isConvertibleElement(nodes[0])) {
     throw new RetikzStandardError({
@@ -68,17 +62,13 @@ const collectRequiredSlot = (
     });
   }
 
-  return { value: childrenInput[0] };
+  return childrenInput[0];
 };
 
 /** 收集 optional marker slot 的零或一个 Input child */
-const collectOptionalSlot = (
-  children: ReactNode,
-  label: string,
-  embedIdPrefix: string,
-): CollectedLegend<LegendChild | undefined> => {
+const collectOptionalSlot = (children: ReactNode, label: string, embedIdPrefix: string): LegendChild | undefined => {
   const nodes = flattenLegendNodes(children);
-  if (nodes.length === 0) return { value: undefined };
+  if (nodes.length === 0) return undefined;
   if (nodes.length !== 1 || !isConvertibleElement(nodes[0])) {
     throw new RetikzStandardError({
       code: RetikzStandardErrorCode.AuthoringInvalid,
@@ -97,14 +87,14 @@ const collectOptionalSlot = (
     });
   }
 
-  return { value: childrenInput[0] };
+  return childrenInput[0];
 };
 
 /** 收集 items form 的直属 marker 输入 */
 export const convertLegendItemsChildren = (
   children: ReactNode,
   context: ReactInputEmbedContext,
-): CollectedLegend<LegendItemsChildren> => {
+): LegendItemsChildren => {
   let title: LegendChild | undefined;
   const items: LegendItemsChildren['items'] = [];
 
@@ -119,7 +109,7 @@ export const convertLegendItemsChildren = (
       }
 
       const slot = collectRequiredSlot(child.props.children, 'LegendTitle', `${context.id}:title`);
-      title = slot.value;
+      title = slot;
 
       continue;
     }
@@ -134,8 +124,8 @@ export const convertLegendItemsChildren = (
 
       items.push({
         key: child.props.itemKey,
-        sample: sample.value,
-        ...(label.value === undefined ? {} : { label: label.value }),
+        sample,
+        ...(label === undefined ? {} : { label }),
       });
       continue;
     }
@@ -147,16 +137,11 @@ export const convertLegendItemsChildren = (
     });
   }
 
-  return {
-    value: { ...(title === undefined ? {} : { title }), items },
-  };
+  return { ...(title === undefined ? {} : { title }), items };
 };
 
 /** 收集 ramp form 的直属 marker 输入 */
-export const convertLegendRampChildren = (
-  children: ReactNode,
-  context: ReactInputEmbedContext,
-): CollectedLegend<LegendRampChildren> => {
+export const convertLegendRampChildren = (children: ReactNode, context: ReactInputEmbedContext): LegendRampChildren => {
   let title: LegendChild | undefined;
   let sample: LegendChild | undefined;
   const ticks: LegendRampChildren['ticks'] = [];
@@ -172,7 +157,7 @@ export const convertLegendRampChildren = (
       }
 
       const slot = collectRequiredSlot(child.props.children, 'LegendTitle', `${context.id}:title`);
-      title = slot.value;
+      title = slot;
 
       continue;
     }
@@ -187,7 +172,7 @@ export const convertLegendRampChildren = (
       }
 
       const slot = collectRequiredSlot(child.props.children, 'LegendRamp', `${context.id}:ramp`);
-      sample = slot.value;
+      sample = slot;
 
       continue;
     }
@@ -198,7 +183,7 @@ export const convertLegendRampChildren = (
       ticks.push({
         key: child.props.tickKey,
         offset: child.props.offset,
-        ...(label.value === undefined ? {} : { label: label.value }),
+        ...(label === undefined ? {} : { label }),
       });
       continue;
     }
@@ -218,7 +203,5 @@ export const convertLegendRampChildren = (
     });
   }
 
-  return {
-    value: { ...(title === undefined ? {} : { title }), sample, ticks },
-  };
+  return { ...(title === undefined ? {} : { title }), sample, ticks };
 };

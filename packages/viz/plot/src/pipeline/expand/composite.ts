@@ -2,10 +2,11 @@ import type { CompositeCoreProviderKey, CoreDependencyProvider, CoreProviderCont
 import type { ExternalDatasets } from '@retikz/data';
 import { mergeExternalDatasets } from '@retikz/data';
 import { contourShapeProvider, sectorShapeProvider, createRibbonProviderContribution } from '@retikz/extension';
+import { legendProvider } from '@retikz/standard/presentation';
 
 import { RetikzPlotError } from '../../error';
 import { PLOT_NAMESPACE } from '../../schemas';
-import { lowerPlots } from './lower';
+import { createPlotCompositeDefinitions } from './lower';
 import type { PlotsLoweringOptions } from './types';
 
 const localLowerOptionKeys = new Set(['layout', 'definitions', 'implementations', 'datasetFieldMaps', 'resolveLabel']);
@@ -112,7 +113,7 @@ const mergeLowerOptions = (optionSets: Array<PlotsLoweringOptions>): PlotsLoweri
 
 /** 合并 Plot 所属参数并物化唯一定义 */
 const makePlotDefinition: CoreDependencyProvider<PlotProviderParams>['makeDefinition'] = contributions =>
-  lowerPlots(
+  createPlotCompositeDefinitions(
     mergeExternalDatasets(contributions.map(params => params.datasets)),
     mergeLowerOptions(contributions.map(params => params.lowerOptions)),
   )[0];
@@ -124,7 +125,7 @@ export const createPlotProvider = (
 ): CoreDependencyProvider<PlotProviderParams> =>
   Object.freeze({
     key: plotProviderKey,
-    dependencies: Object.freeze([sectorShapeProvider.key, contourShapeProvider.key]),
+    dependencies: Object.freeze([sectorShapeProvider.key, contourShapeProvider.key, legendProvider.key]),
     params: Object.freeze({ datasets: Object.freeze({ ...datasets }), lowerOptions }),
     makeDefinition: makePlotDefinition,
   });
@@ -142,6 +143,7 @@ export const createPlotProviderContribution = (
     providers: Object.freeze([
       sectorShapeProvider,
       contourShapeProvider,
+      legendProvider,
       ...ribbonContribution.providers,
       plotProvider,
     ]),

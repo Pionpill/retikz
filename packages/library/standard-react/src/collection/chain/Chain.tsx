@@ -4,6 +4,7 @@ import { chainInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { FC, ReactNode, ReactElement } from 'react';
 import { Children, Fragment, isValidElement } from 'react';
 
+import { StandardDisplayName } from '../../display-name';
 import type { StandardEmbeddableComponent } from '../../shared';
 import { collectCellMarkers, createCellsInput, markerCell, invalidCellAuthoring } from '../cell';
 import type { DrawableCell } from '../cell';
@@ -130,7 +131,7 @@ const ChainComponent: FC<ChainProps> = () => null;
 
 /** 串并联内容容器 */
 export const Chain = ChainComponent as StandardEmbeddableComponent<ChainProps>;
-Chain.displayName = 'Chain';
+Chain.displayName = StandardDisplayName.Chain;
 Chain.isTier2Embeddable = true;
 Chain.inputEmbedAdapter = chainInputEmbedAdapter;
 Chain.createInputEmbedProps = createChainInput;

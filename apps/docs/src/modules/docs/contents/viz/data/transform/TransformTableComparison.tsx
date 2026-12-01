@@ -33,14 +33,14 @@ export const TransformTableComparison: FC<TransformTableComparisonProps> = props
         {after}
       </Node>
       <Scope position={[-248, 0]}>
-        <PreviewDetailTable id="before" dataRef="before" data={mechanismRows} layout={layout}>
+        <PreviewDetailTable id="before" dataRef="before" rows={mechanismRows} layout={layout}>
           {Object.keys(mechanismRows[0]).map(field => (
             <DetailColumn key={field} id={field} field={field} header={{ kind: 'value', value: field }} />
           ))}
         </PreviewDetailTable>
       </Scope>
       <Scope position={[32, 0]}>
-        <PreviewDetailTable id="after" dataRef="after" data={result} layout={layout}>
+        <PreviewDetailTable id="after" dataRef="after" rows={result} layout={layout}>
           {Object.keys(result[0]).map(field => (
             <DetailColumn key={field} id={field} field={field} header={{ kind: 'value', value: field }} />
           ))}

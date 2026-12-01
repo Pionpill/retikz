@@ -3,6 +3,7 @@ import type { InputArc } from '@retikz/standard-vanilla/shape';
 import { arcInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
 
+import { StandardDisplayName } from '../display-name';
 import type { StandardEmbeddableComponent } from '../shared';
 import { shapeEmbedProps } from './shared';
 
@@ -17,7 +18,7 @@ const ArcComponent: FC<ArcProps> = () => null;
 
 /** 通过 Vanilla adapter 声明 Standard Arc */
 export const Arc = ArcComponent as StandardEmbeddableComponent<ArcProps>;
-Arc.displayName = 'Arc';
+Arc.displayName = StandardDisplayName.Arc;
 Arc.isTier2Embeddable = true;
 Arc.inputEmbedAdapter = arcInputEmbedAdapter;
 Arc.createInputEmbedProps = shapeEmbedProps;

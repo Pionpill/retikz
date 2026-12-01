@@ -20,7 +20,7 @@ export const resolveCellVisualScaleRegistry = (
 };
 
 /** 从 registry 读取具名 Table Cell visual scale definition */
-export const cellVisualScaleDefinitionOf = (
+export const requireCellVisualScaleDefinition = (
   name: string,
   registry: ReadonlyMap<string, AnyCellVisualScaleDefinition>,
 ): AnyCellVisualScaleDefinition => {

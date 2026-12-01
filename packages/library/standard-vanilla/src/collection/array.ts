@@ -6,37 +6,17 @@ import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
 import { standardArrayEmbedKind } from '../shared/constants';
 import type { InputCell } from './cell';
-import { dataCellDependencies, normalizeCellItems } from './cell';
+import { dataCellDependencies, createCellCollector } from './cell';
 
 /**
  * Array 的 Vanilla authoring 输入
  * @description items、data 与 skeleton 三选一；dataExpand 仅用于 data 入口。其余字段沿用 IRArray，namespace 与 type 由 adapter 补齐
  */
-export type InputArray = Omit<IRArray, 'namespace' | 'type' | 'items' | 'data' | 'dataExpand' | 'skeleton'> &
-  (
-    | {
-        /** 按顺序提供的文本或单元格，与数据和骨架入口互斥 */
-        items: Array<string | InputCell<IRArrayCell>>;
-        data?: never;
-        skeleton?: never;
-        dataExpand?: never;
-      }
-    | {
-        /** 用于展开单元格的数据，与显式单元格和骨架入口互斥 */
-        data: NonNullable<IRArray['data']>;
-        skeleton?: never;
-        items?: never;
-        /** 仅用于数据入口的展开策略 */
-        dataExpand?: IRArray['dataExpand'];
-      }
-    | {
-        /** 用于构造空单元格的结构声明，与其它内容入口互斥 */
-        skeleton: NonNullable<IRArray['skeleton']>;
-        items?: never;
-        data?: never;
-        dataExpand?: never;
-      }
-  );
+type ArrayAuthorInput<TSource> = TSource extends { items: Array<unknown> }
+  ? Omit<TSource, 'namespace' | 'type' | 'items'> & { items: Array<string | InputCell<IRArrayCell>> }
+  : Omit<TSource, 'namespace' | 'type'>;
+
+export type InputArray = ArrayAuthorInput<IRArray>;
 
 /** 将 Array 输入与嵌套内容交给根级 traversal */
 export const arrayInputEmbedAdapter: InputEmbedAdapter<InputArray> = {
@@ -55,16 +35,17 @@ export const arrayInputEmbedAdapter: InputEmbedAdapter<InputArray> = {
       };
 
     const { items, ...input } = props;
-    const normalized = normalizeCellItems(items, context, arrayProvider);
+    const normalized = createCellCollector(context, arrayProvider);
 
     return {
       node: createArray({
         namespace: 'standard',
         type: 'array',
         ...input,
-        items: normalized.cells,
+        items: items.map((cell, index) => normalized.normalize(cell, ['items', index])),
       }),
       providerDependencies: normalized.providerDependencies,
+      ...(normalized.runtimeInputs.length ? { runtimeInputs: normalized.runtimeInputs } : {}),
       ...(normalized.authoringSites.length === 0 ? {} : { authoringSites: normalized.authoringSites }),
     };
   },

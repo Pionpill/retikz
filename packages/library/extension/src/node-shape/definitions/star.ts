@@ -46,20 +46,21 @@ type StarGeometry = {
   aabbHalfAxes: { halfWidth: number; halfHeight: number };
 };
 
+/** 按交替顶点的序号计算局部位置 */
+const starVertex = (params: StarShapeParams, index: number): Position => {
+  const angle = ((params.rotate ?? 0) + index * (180 / params.points) - 90) * DEG_TO_RAD;
+  const radius = index % 2 === 0 ? params.outerRadius : params.innerRadius;
+  return [radius * Math.cos(angle), radius * Math.sin(angle)];
+};
 /** 计算 Star 顶点与 AABB */
 const starGeometry = (params: StarShapeParams): StarGeometry => {
-  const { points, innerRadius, outerRadius, rotate: configuredRotate } = params;
-  const rotate = configuredRotate ?? 0;
-  const step = 180 / points;
+  const { points } = params;
   const vertices: Array<Position> = [];
   let maxAbsX = 0;
   let maxAbsY = 0;
 
   for (let index = 0; index < 2 * points; index += 1) {
-    const angle = (rotate + index * step - 90) * DEG_TO_RAD;
-    const radius = index % 2 === 0 ? outerRadius : innerRadius;
-    const x = radius * Math.cos(angle);
-    const y = radius * Math.sin(angle);
+    const [x, y] = starVertex(params, index);
     vertices.push([x, y]);
     maxAbsX = Math.max(maxAbsX, Math.abs(x));
     maxAbsY = Math.max(maxAbsY, Math.abs(y));
@@ -83,17 +84,16 @@ export const starShapeDefinition = defineShape<StarShapeParams>({
     return boundaryFromContour(verticesToSegments(vertices), params.cornerRadius, center, toward) ?? center;
   },
   resolveAnchor: (rect, name: ShapeAnchorName, params) => {
-    const geometry = starGeometry(params);
     const tip = /^tip-(\d+)$/.exec(name);
     if (tip) {
       const index = 2 * Number(tip[1]);
-      return index < geometry.vertices.length ? localToWorld(rect, geometry.vertices[index]) : undefined;
+      return index < params.points * 2 ? localToWorld(rect, starVertex(params, index)) : undefined;
     }
 
     const notch = /^notch-(\d+)$/.exec(name);
     if (notch) {
       const index = 2 * Number(notch[1]) + 1;
-      return index < geometry.vertices.length ? localToWorld(rect, geometry.vertices[index]) : undefined;
+      return index < params.points * 2 ? localToWorld(rect, starVertex(params, index)) : undefined;
     }
 
     return undefined;

@@ -109,7 +109,7 @@ React and Vanilla share the definition above; choose the host used by your proje
 Inject the definition on `Plot`, then reference its registered name in the child mark’s `encodings`:
 
 ```tsx
-<Plot data={customChannelPoints} definitions={{ channels: [intensityChannel] }}>
+<Plot rows={customChannelPoints} definitions={{ channels: [intensityChannel] }}>
   <PointMark encodings={{ intensity: 'score', position: { x: 'x', y: 'y' } }} />
 </Plot>
 ```

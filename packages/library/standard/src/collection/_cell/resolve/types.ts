@@ -1,4 +1,5 @@
 import type { IRChild } from '@retikz/core';
+import type { PropertyPath } from '@retikz/foundation';
 import type { BoundsInsets } from '@retikz/math';
 
 import type { IRSurface } from '../../../presentation/surface';
@@ -15,6 +16,8 @@ export type CellResolveSource = Omit<IRCell, 'layout'> & {
 
 /** 单元格解析使用的继承配置与角色 */
 export type CellResolveContext = {
+  /** 显式 drawable 在作者 Source 中的位置；文本与生成内容不绑定 */
+  contentPath?: PropertyPath;
   /** 集合整体样式 */
   overallStyle?: IRCellStyle;
   /** 集合整体布局 */
@@ -31,6 +34,9 @@ export type CellResolveContext = {
 export type CanonicalCell = Omit<CellResolveSource, 'content' | 'style' | 'layout'> & {
   /** 与主 id 指向同一单元格的显式名称 */
   aliasIds?: Array<string>;
+  /** 显式 drawable 在作者 Source 中的位置；文本与生成内容不绑定 */
+  contentPath?: PropertyPath;
+
   /** 已将字符串展开为绘图子项的内容；空格可不包含内容 */
   content?: IRChild;
   /** 完成集合、角色与单格覆盖后，并补齐基础默认值的视觉样式 */

@@ -1,16 +1,16 @@
-import type { AnyCompositeDefinition } from '@retikz/core';
+import type { AnyCompositeDefinition, CompositeArtifact } from '@retikz/core';
 import type { ExternalDatasets } from '@retikz/data';
 import { isPropertyPathEqual } from '@retikz/foundation';
 import { SceneReconciler } from '@retikz/reconciler';
-import type { CompositeArtifact } from '@retikz/reconciler';
 
 import { RetikzTableError } from '../error';
 import type { IRTable } from '../schemas';
 import { TABLE_NAMESPACE, TableComposite } from '../schemas';
-import { lowerTables } from './resolve';
+import { createTableCompositeDefinitions } from './resolve';
 import type { CompileTableOptions, CompileTableResult, TableCompileArtifact } from './types';
 
-const isRootTableArtifact = (artifact: CompositeArtifact): artifact is TableCompileArtifact =>
+/** 判断编译产物是否属于独立场景的根 Table，而非嵌套实例 */
+export const isRootTableArtifact = (artifact: CompositeArtifact): artifact is TableCompileArtifact =>
   artifact.namespace === TABLE_NAMESPACE &&
   artifact.type === TableComposite.Table &&
   isPropertyPathEqual(artifact.occurrence.sourcePath, ['children', 0]) &&
@@ -26,7 +26,7 @@ export const compileTable = <const TComposite extends AnyCompositeDefinition = n
   options: CompileTableOptions<TComposite> = {},
 ): CompileTableResult<TComposite> => {
   const compileOptions = options.compile ?? {};
-  const tableDefinitions = lowerTables(datasets, options.lower);
+  const tableDefinitions = createTableCompositeDefinitions(datasets, options.lower);
   const composites = [...tableDefinitions, ...(compileOptions.composites ?? [])];
   const result = (() => {
     const reconciler = new SceneReconciler({

@@ -17,10 +17,10 @@ describe('异步 Table 编写', () => {
   it('返回相同的 SVG 和提交的清单作为内置同步渲染', async () => {
     const spec = table();
     const rows = [{ value: 2 }, { value: 6 }];
-    const expected = renderTable(spec, { data: { rows }, artifacts: true });
+    const expected = renderTable(spec, { datasets: { rows }, artifacts: true });
 
-    expect(await renderTableAsync(spec, { data: { rows }, artifacts: true })).toEqual(expected);
-    expect(await renderTableAsync(spec, { data: { rows } })).toBe(expected.svg);
+    expect(await renderTableAsync(spec, { datasets: { rows }, artifacts: true })).toEqual(expected);
+    expect(await renderTableAsync(spec, { datasets: { rows } })).toBe(expected.svg);
     expect(expected.svg).toContain('0.75');
   });
 

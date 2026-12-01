@@ -11,6 +11,7 @@ import type {
   PlotLineageOptions,
   PlotMarkDataLineage,
   PlotMarkLineage,
+  PlotLineageRun,
   PlotRowValueOptions,
   PlotScaleLineage,
   PlotSeriesLineage,
@@ -220,8 +221,8 @@ const sourceIdentityOfMeta = (meta: Record<string, unknown>): DataSourceIdentity
 /** 用 plot spec 与数据集生成 runtime-only lineage artifact */
 const buildPlotLineage = (
   spec: IRPlot,
-  options: PlotLineageLowerOptions,
-  dataArtifact: PlotDataArtifact,
+  options: Pick<PlotLineageLowerOptions, 'lineage' | 'hostLineageMetadata'>,
+  dataArtifact: Pick<PlotDataArtifact, 'rootLineage' | 'markLineages' | 'markDataViews' | 'rootDataView'>,
 ): PlotLineageLowerResult['lineage'] => {
   const lineageOptions = resolvePlotLineageOptions(options.lineage);
   const rootLineage = dataArtifact.rootLineage;
@@ -280,6 +281,45 @@ const buildPlotLineage = (
     ...(lineageOptions.layoutContext ? { layout: layoutLineageOf(spec) } : {}),
     ...(hostMetadata !== undefined ? { hostMetadata } : {}),
   };
+};
+
+/** 从绘制使用的同一份就绪数据读取域事件及行样本；不解释几何、不重复执行变换 */
+export const readPreparedPlotLineage = (
+  spec: IRPlot,
+  prepared: PreparedPlotData,
+  options: Pick<PlotLineageLowerOptions, 'lineage' | 'hostLineageMetadata'>,
+): PlotLineageRun => {
+  const isFaceted = spec.composition?.arrangements?.some(arrangement => arrangement.kind === 'facet') === true;
+  const rootDataView = prepared.root;
+  const markLineages = spec.marks.map((_, index) => ({
+    events: isFaceted
+      ? prepared.panels.flatMap(panel => panel[index]?.lineage?.events ?? [])
+      : (prepared.marks[index]?.lineage?.events ?? []),
+  }));
+  const sampling = options.lineage && options.lineage.rowValues;
+  const markDataViews = !sampling
+    ? []
+    : spec.marks.map((mark, markIndex) => {
+        const result = prepared.marks[markIndex] ?? prepared.root;
+        if (!isFaceted) return { mark, markIndex, dataView: result };
+        const rows: Array<ExternalRow> = [];
+        for (const panel of prepared.panels) {
+          const source = panel[markIndex]?.rows;
+          if (source !== undefined)
+            for (const row of source) {
+              rows.push(row);
+              if (rows.length >= sampling.maxRows) break;
+            }
+          if (rows.length >= sampling.maxRows) break;
+        }
+        return { mark, markIndex, dataView: { rows, model: result.model } };
+      });
+  return buildPlotLineage(spec, options, {
+    rootDataView,
+    rootLineage: prepared.root.lineage ?? { events: [] },
+    markLineages,
+    markDataViews,
+  });
 };
 
 /** 下沉单个 plot spec 并返回 runtime-only lineage artifact */

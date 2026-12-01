@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { literal, strictObject } from 'zod';
 
 import { resolveChartProviderRegistry } from '../../src/_chart/providers';
-import { resolveChartEncodingMappings, resolveSelectedChart } from '../../src/_chart/resolve';
+import { resolveChartEncodingMappings, resolveChartContent } from '../../src/_chart/resolve';
 import { scatterChartDefinition } from '../../src/point/scatter/recipe';
 import { ScatterChartSchema } from '../../src/point/scatter/schema';
 
@@ -33,7 +33,7 @@ const resolveScatter = (
     recipe: { chartType: 'scatter', ...recipe },
     ...(plotExtension === undefined ? {} : { plotExtension }),
   });
-  return resolveSelectedChart(source, {
+  return resolveChartContent(source, {
     theme: DEFAULT_RESOLVED_THEME,
     recipe: scatterChartDefinition,
     chartThemeDefinitions: [],

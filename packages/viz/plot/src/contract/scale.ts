@@ -41,7 +41,7 @@ export type PositionScale = {
   readonly bandwidth: number;
   /** 最终 range 下的离散刻度间距（band / point 为正 step；continuous 为 0） */
   readonly step: number;
-  /** 刻度 + 标签（连续走 scaleTicks；band / point = 每类别一刻度，落 band 中心 / 点位） */
+  /** 刻度 + 标签（连续映射生成数值或时间刻度；band / point = 每类别一刻度，落 band 中心 / 点位） */
   ticks: (count?: number) => TickSet;
   /** guide 标签格式化用的刻度值族；自定义 scale 可省略并保留原 tick 标签 */
   tickKind?: PositionTickKind;

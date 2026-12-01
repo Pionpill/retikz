@@ -29,5 +29,11 @@ export type ShapeSource<TShape> = TShape extends object
 /** 角度的紧凑 Source 描述 */
 export type ShapeAngles = ZodInput<typeof ShapeAnglesSchema>;
 
+/** Arc 与 Sector 恰好指定起始角、终止角、扫角中的两项 */
+export type RequiredShapeAngles =
+  | { startAngle: number; endAngle: number; sweepAngle?: never }
+  | { startAngle: number; endAngle?: never; sweepAngle: number }
+  | { startAngle?: never; endAngle: number; sweepAngle: number };
+
 /** 轴对齐盒 Source */
 export type ShapeBox = ZodInput<typeof ShapeBoxSchema>;

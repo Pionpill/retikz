@@ -162,13 +162,12 @@ describe('可视化数据模型控件', () => {
     const validationBoundary = renderValidationPolicyPreview({ dataset: 'clean', policy: 'skip' }, '校验失败');
     const validationPlot = validationBoundary.props.children;
     const plots = [
-      { id: 'category-order', fields: ['size', 'value'], plot: orderPlot },
-      { id: 'validation-policy', fields: ['month', 'revenue'], plot: validationPlot },
+      { id: 'category-order', plot: orderPlot },
+      { id: 'validation-policy', plot: validationPlot },
     ];
 
-    for (const { fields, id, plot } of plots) {
+    for (const { id, plot } of plots) {
       const spec = buildPlotIR(plot.props.children, id, {
-        dataFieldNames: new Set(fields),
         model: plot.props.model,
       });
 

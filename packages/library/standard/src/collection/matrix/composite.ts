@@ -1,13 +1,18 @@
 import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
+import type { output as ZodOutput } from 'zod';
 
 import { compileMatrix } from './pipeline';
 import { MatrixSchema } from './schema';
 import type { IRMatrix } from './schema';
 
 /** Standard Matrix 的布局感知 Definition */
-export const matrixDefinition: CompositeDefinition<IRMatrix, 'standard', 'matrix'> = defineComposite({
+export const matrixDefinition: CompositeDefinition<
+  ZodOutput<typeof MatrixSchema>,
+  'standard',
+  'matrix'
+> = defineComposite<'standard', 'matrix', ZodOutput<typeof MatrixSchema>>({
   namespace: 'standard',
   type: 'matrix',
   schema: MatrixSchema,

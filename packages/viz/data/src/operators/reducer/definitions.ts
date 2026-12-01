@@ -5,10 +5,10 @@ import {
   finiteExtentOf,
   finiteFieldValuesOf,
   meanOf,
-  medianOf,
+  calculateMedian,
   quantileBandStatsOf,
-  quantileOf,
-  quantileOfSorted,
+  calculateQuantile,
+  calculateSortedQuantile,
   spreadFactorOf,
   valuesWithin,
 } from '../statistics';
@@ -69,7 +69,7 @@ const medianReducerDefinition = defineStatisticsReducer({
 /** 与 medianReducerDefinition 共享语义的内置计算 */
 const medianReducerImplementation = defineStatisticsReducerImplementation({
   definition: medianReducerDefinition,
-  reduce: (rows, operation) => ({ [operation.as]: medianOf(finiteFieldValuesOf(rows, operation.field)) }),
+  reduce: (rows, operation) => ({ [operation.as]: calculateMedian(finiteFieldValuesOf(rows, operation.field)) }),
 });
 
 /** min reducer definition：读取一个数值字段并输出有限值最小值 */
@@ -135,7 +135,7 @@ const quantileReducerDefinition = defineStatisticsReducer({
 const quantileReducerImplementation = defineStatisticsReducerImplementation({
   definition: quantileReducerDefinition,
   reduce: (rows, operation) => ({
-    [operation.as]: quantileOf(finiteFieldValuesOf(rows, operation.field), operation.p),
+    [operation.as]: calculateQuantile(finiteFieldValuesOf(rows, operation.field), operation.p),
   }),
 });
 
@@ -178,7 +178,8 @@ const quantileBandReducerImplementation = defineStatisticsReducerImplementation(
       [operation.outputs.upper]: stats.upper,
     };
 
-    for (const point of operation.outputs.points ?? []) out[point.as] = quantileOfSorted(stats.sortedValues, point.p);
+    for (const point of operation.outputs.points ?? [])
+      out[point.as] = calculateSortedQuantile(stats.sortedValues, point.p);
     if (operation.outputs.spread !== undefined) out[operation.outputs.spread] = stats.spread;
     if (operation.outputs.min !== undefined) out[operation.outputs.min] = stats.min;
     if (operation.outputs.max !== undefined) out[operation.outputs.max] = stats.max;
@@ -193,12 +194,14 @@ const quantileBandReducerImplementation = defineStatisticsReducerImplementation(
       const factor = spreadFactorOf(operation.whisker.factor);
       const lowerFence = stats.lower - factor * stats.spread;
       const upperFence = stats.upper + factor * stats.spread;
-      const insideFence = valuesWithin(stats.sortedValues, lowerFence, upperFence);
-      const whiskerExtent = finiteExtentOf(insideFence);
       if (operation.outputs.lowerFence !== undefined) out[operation.outputs.lowerFence] = lowerFence;
       if (operation.outputs.upperFence !== undefined) out[operation.outputs.upperFence] = upperFence;
-      if (operation.outputs.whiskerMin !== undefined) out[operation.outputs.whiskerMin] = whiskerExtent.min;
-      if (operation.outputs.whiskerMax !== undefined) out[operation.outputs.whiskerMax] = whiskerExtent.max;
+      if (operation.outputs.whiskerMin !== undefined || operation.outputs.whiskerMax !== undefined) {
+        const insideFence = valuesWithin(stats.sortedValues, lowerFence, upperFence);
+        const whiskerExtent = finiteExtentOf(insideFence);
+        if (operation.outputs.whiskerMin !== undefined) out[operation.outputs.whiskerMin] = whiskerExtent.min;
+        if (operation.outputs.whiskerMax !== undefined) out[operation.outputs.whiskerMax] = whiskerExtent.max;
+      }
     }
 
     return out;

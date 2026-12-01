@@ -21,7 +21,7 @@ export const resolveCoordinateRegistry = (
 
     for (const role of roles) {
       if (seen.has(role)) {
-        throw new RetikzPlotError(`lowerPlots: coordinate "${type}" has duplicate coordinate role: "${role}"`);
+        throw new RetikzPlotError(`plot: coordinate "${type}" has duplicate coordinate role: "${role}"`);
       }
 
       seen.add(role);
@@ -40,7 +40,7 @@ export const resolveCoordinateRegistry = (
     const type = extractCoordinateType(def.schema);
     assertCoordinateRoles(type, def.roles);
     if (registry.has(type)) {
-      throw new RetikzPlotError(`lowerPlots: duplicate coordinate registration: "${type}"`);
+      throw new RetikzPlotError(`plot: duplicate coordinate registration: "${type}"`);
     }
 
     registry.set(type, def);

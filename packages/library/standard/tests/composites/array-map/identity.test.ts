@@ -2,7 +2,7 @@ import type { IRChild } from '@retikz/core';
 import { pathClipDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 
-import { arrayDefinition, ArraySchema, getArrayCellId, mapDefinition } from '../../../src/collection';
+import { arrayDefinition, ArraySchema, getArrayCellId, getMatrixCellId, mapDefinition } from '../../../src/collection';
 import { RetikzStandardError } from '../../../src/shared/errors';
 import { compileTestResult } from '../../helpers/compilation';
 import { sceneCellBounds, sceneNodes } from '../../helpers/scene-geometry';
@@ -41,6 +41,10 @@ describe('Array 直接小区标识', () => {
   });
 
   it('格式化从零开始的 id 并拒绝无效的辅助参数', () => {
+    for (const id of ['', '  ']) {
+      expect(() => getArrayCellId(id, 0)).toThrow(RetikzStandardError);
+      expect(() => getMatrixCellId(id, 0, 0)).toThrow(RetikzStandardError);
+    }
     expect(getArrayCellId('array', 1)).toBe('array-1');
 
     for (const index of [-1, 0.5, Infinity, NaN])

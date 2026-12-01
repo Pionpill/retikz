@@ -31,9 +31,7 @@ const renderTemplate = (
     const field = token.slice('field:'.length);
     const value = resolveFieldPath(instance.row, field);
     if (value === undefined) {
-      throw new RetikzPlotError(
-        `lowerPlots: anchorId template references missing field "${field}" for ${ownerText(owner)}`,
-      );
+      throw new RetikzPlotError(`plot: anchorId template references missing field "${field}" for ${ownerText(owner)}`);
     }
 
     return slug(value);
@@ -64,7 +62,7 @@ export const createAnchorRegistry = (options: {
       if (instance.kind === 'single') throw new RetikzPlotError('Anchor field requires a row instance');
       const raw = resolveFieldPath(instance.row, field);
       if (raw === undefined) {
-        throw new RetikzPlotError(`lowerPlots: anchorId field "${field}" missing for ${ownerText(owner)}`);
+        throw new RetikzPlotError(`plot: anchorId field "${field}" missing for ${ownerText(owner)}`);
       }
 
       return { id: formatScopedId(prefix, raw), key: raw };
@@ -73,7 +71,7 @@ export const createAnchorRegistry = (options: {
     if (spec.template !== undefined) {
       const rendered = renderTemplate(spec.template, instance, owner, options.plotId);
       if (rendered.length === 0) {
-        throw new RetikzPlotError(`lowerPlots: anchorId template produced an empty id for ${ownerText(owner)}`);
+        throw new RetikzPlotError(`plot: anchorId template produced an empty id for ${ownerText(owner)}`);
       }
 
       return {
@@ -86,7 +84,7 @@ export const createAnchorRegistry = (options: {
       const generator = options.generators?.[spec.generator];
       if (generator === undefined) {
         throw new RetikzPlotError(
-          `lowerPlots: anchorId generator "${spec.generator}" is not registered for ${ownerText(owner)}`,
+          `plot: anchorId generator "${spec.generator}" is not registered for ${ownerText(owner)}`,
         );
       }
 
@@ -104,7 +102,7 @@ export const createAnchorRegistry = (options: {
       }
       if (generated.length === 0) {
         throw new RetikzPlotError(
-          `lowerPlots: anchorId generator "${spec.generator}" produced an empty id for ${ownerText(owner)}`,
+          `plot: anchorId generator "${spec.generator}" produced an empty id for ${ownerText(owner)}`,
         );
       }
 
@@ -114,14 +112,14 @@ export const createAnchorRegistry = (options: {
       };
     }
 
-    throw new RetikzPlotError(`lowerPlots: anchorId requires field, template, or generator for ${ownerText(owner)}`);
+    throw new RetikzPlotError(`plot: anchorId requires field, template, or generator for ${ownerText(owner)}`);
   };
 
   const register = (id: string, owner: AnchorOwner): void => {
     const prior = registered.get(id);
     if (prior !== undefined) {
       throw new RetikzPlotError(
-        `lowerPlots: duplicate anchor id "${id}" from ${ownerText(owner)}; already registered by ${ownerText(prior)}`,
+        `plot: duplicate anchor id "${id}" from ${ownerText(owner)}; already registered by ${ownerText(prior)}`,
       );
     }
 

@@ -52,7 +52,7 @@ export const resolveTableStructureRegistry = (
 };
 
 /** 从 registry 读取具名 Table structure definition */
-export const tableStructureDefinitionOf = (
+export const requireTableStructureDefinition = (
   kind: string,
   registry: ReadonlyMap<string, AnyTableStructureDefinition>,
 ): AnyTableStructureDefinition => {

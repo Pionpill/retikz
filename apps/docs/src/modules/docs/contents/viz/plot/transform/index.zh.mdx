@@ -37,7 +37,7 @@ const rows = [
 ];
 
 createRoot(document.getElementById('plot')!).render(
-  <Plot data={rows} width={360} height={220}>
+  <Plot rows={rows} width={360} height={220}>
     <PlotTransform operation={{ kind: 'normalize', params: { field: 'value', as: 'share' } }} />
     <PlotScale dimension="x" type="linear" domain={[0.5, 3.5]} />
     <PlotScale dimension="y" type="linear" domain={[0, 1]} />
@@ -87,7 +87,7 @@ const spec: IRPlot = {
   ],
 };
 
-createRoot(document.getElementById('plot')!).render(<Plot spec={spec} data={{ rows }} width={360} height={220} />);
+createRoot(document.getElementById('plot')!).render(<Plot spec={spec} datasets={{ rows }} width={360} height={220} />);
 ```
 
 </DocTab>
@@ -201,7 +201,7 @@ const operation: IRDataJitterTransform = {
 
 // 根级：两层点都读取抖动后的 month
 const rootExample = (
-  <Plot data={rows}>
+  <Plot rows={rows}>
     <PlotTransform operation={operation} />
     <PointMark
       encodings={{ position: { x: { field: 'month' }, y: { field: 'value' } } }}
@@ -216,7 +216,7 @@ const rootExample = (
 
 // 局部：只有蓝色点读取抖动后的 month
 const localExample = (
-  <Plot data={rows}>
+  <Plot rows={rows}>
     <PointMark
       encodings={{ position: { x: { field: 'month' }, y: { field: 'value' } } }}
       properties={{ fill: 'gray' }}
@@ -295,7 +295,7 @@ const localConfig = {
 下面仅展示注入位置；`definition`、`implementation` 和匹配的 `operation` 来自已有的 Data 扩展。
 
 ```tsx
-<Plot data={rows} definitions={{ transforms: [definition] }} implementations={{ transforms: [implementation] }}>
+<Plot rows={rows} definitions={{ transforms: [definition] }} implementations={{ transforms: [implementation] }}>
   <PlotTransform operation={operation} />
   {/* 图元绑定该变换声明的输出字段 */}
 </Plot>

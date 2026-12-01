@@ -1,12 +1,17 @@
 import { defineComposite } from '@retikz/core';
 import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
+import type { output as ZodOutput } from 'zod';
 
 import { compileTree } from './pipeline';
 import { TreeSchema } from './schema';
 import type { IRTree } from './schema';
 
 /** Tree 的布局感知编译定义 */
-export const treeDefinition: CompositeDefinition<IRTree, 'standard', 'tree'> = defineComposite({
+export const treeDefinition: CompositeDefinition<ZodOutput<typeof TreeSchema>, 'standard', 'tree'> = defineComposite<
+  'standard',
+  'tree',
+  ZodOutput<typeof TreeSchema>
+>({
   namespace: 'standard',
   type: 'tree',
   schema: TreeSchema,

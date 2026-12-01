@@ -84,5 +84,5 @@ export const LegendColorFormsPreview = (values: LegendColorFormsPreviewValues, l
     guides: [{ type: 'axis', dimension: 'x' }, { type: 'axis', dimension: 'y', grid: true }, legend],
   };
 
-  return <Plot spec={spec} data={{ d: cities }} width={380} height={260} />;
+  return <Plot spec={spec} datasets={{ d: cities }} width={380} height={260} />;
 };

@@ -58,7 +58,7 @@ export const RegressionPreview: FC<RegressionPreviewProps> = props => {
     ...curveRows.map(row => ({ ...row, x: null, y: null })),
   ];
   return (
-    <Plot data={plotRows} width={420} height={260}>
+    <Plot rows={plotRows} width={420} height={260}>
       <PlotScale dimension="x" type="linear" domain={[0, 10]} />
       <PlotScale dimension="y" type="linear" domain={[-8, 45]} />
       <PointMark

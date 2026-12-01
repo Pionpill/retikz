@@ -24,7 +24,7 @@ export const renderStripBasicPreview = (
       coordinate={values.coordinateSystem === 'polar2D' ? { type: 'polar2D' } : { type: 'cartesian2D' }}
       layout={dimensions}
     >
-      <ChartData data={stripVegaBarleyData} />
+      <ChartData rows={stripVegaBarleyData} />
       <StripEncodings
         x={{ field: 'site', scale: { operation: { type: 'point', name: 'site' } } }}
         y={{ field: 'yield', scale: { operation: { type: 'linear', name: 'yield' } } }}

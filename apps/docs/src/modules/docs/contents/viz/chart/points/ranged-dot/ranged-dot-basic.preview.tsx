@@ -30,7 +30,7 @@ export const renderRangedDotBasicPreview = (
       coordinate={values.coordinateSystem === 'polar2D' ? { type: 'polar2D' } : { type: 'cartesian2D' }}
       layout={dimensions}
     >
-      <ChartData data={rangedDotData} />
+      <ChartData rows={rangedDotData} />
       <RangedDotEncodings category="country" start="forestArea2000" end="forestArea2022" />
       <RangedDotProperties
         point={{

@@ -3,6 +3,7 @@ import { flexLayoutProvider } from '@retikz/layout';
 import type { PlotsLoweringOptions, PlotDataPreparationOptions } from '@retikz/plot';
 import { plotProviderKey, preparePlotData } from '@retikz/plot';
 import { surfaceProvider } from '@retikz/standard/presentation';
+import { ZodError } from 'zod';
 
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
 import type { ChartRecipeDefinition, ChartThemeDefinition } from '../contract';
@@ -50,6 +51,9 @@ export const createChartProviderContribution = <TSource extends IRChartSource>(
     recipe: eraseChartRecipeDefinition(input.recipe),
     chartThemeDefinitions: Object.freeze([...(input.chartThemeDefinitions ?? [])]),
     runtimeDefinitions: Object.freeze({
+      ...(input.lowerOptions?.definitions?.channels === undefined
+        ? {}
+        : { channels: input.lowerOptions.definitions.channels }),
       ...(input.lowerOptions?.definitions?.coordinates === undefined
         ? {}
         : { coordinates: input.lowerOptions.definitions.coordinates }),
@@ -104,7 +108,18 @@ export const prepareChartData = async <TSource = never>(
   }
 
   const registry = resolveChartRecipeRegistry(contributions);
-  const parsed = registry.schema.parse(source);
+  let parsed: IRChartSource;
+  try {
+    parsed = registry.schema.parse(source);
+  } catch (cause) {
+    if (cause instanceof RetikzChartError) throw cause;
+    throw new RetikzChartError({
+      code: RetikzChartErrorCode.ResolveInputInvalid,
+      message: 'Invalid Chart source for the active recipe provider',
+      details: { path: cause instanceof ZodError ? (cause.issues[0]?.path ?? []) : [] },
+      cause,
+    });
+  }
   const resolution = resolveSelectedChartPlot(parsed, {
     recipe: selectChartRecipe(parsed, registry),
     runtime: registry.runtime,

@@ -185,7 +185,9 @@ export type InputPlotCoordinate =
   | ({
       type: string;
     } & JsonObject)
-  | IRPlotCoordinateOperation;
+  | {
+      type: 'cartesian2D';
+    };
 ```
 
 #### <ApiSourceLink label={"IRPlotCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/types.ts"} startLine={17}>IRPlotCoordinate</ApiSourceLink> / <ApiSourceLink label={"CoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={115}>CoordinateSchema</ApiSourceLink>

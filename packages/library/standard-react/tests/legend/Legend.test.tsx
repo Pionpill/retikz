@@ -1,12 +1,16 @@
 import { convertReactToInputScene, Layout, Node, Path, Step } from '@retikz/react';
 import {
   createLegend,
+  createFrame,
+  frameDefinition,
+  frameProvider,
   LegendContentKind,
   legendDefinition,
   legendProvider,
   LegendSchema,
 } from '@retikz/standard/presentation';
-import { normalizeScene } from '@retikz/vanilla';
+import type { InputEmbedAdapter } from '@retikz/vanilla';
+import { compileToScene, normalizeScene } from '@retikz/vanilla';
 import type { ReactNode } from 'react';
 import { forwardRef, Fragment, memo } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -36,6 +40,36 @@ const contribute = ({ children, ...props }: LegendProps) => {
 };
 
 describe('<Legend>', () => {
+  it('JSX 两个槽位经 Vanilla traversal 与最终编译保留独立实例输入', () => {
+    const definition: typeof frameDefinition = {
+      ...frameDefinition,
+      compile: (_source, context) => ({ children: [{ type: 'node', text: String(context.runtimeInput) }] }),
+    };
+    const provider: typeof frameProvider = { ...frameProvider, makeDefinition: () => definition };
+    const adapter: InputEmbedAdapter<{ value: string }> = {
+      kind: 'fixture.prepared',
+      lower: props => ({
+        node: createFrame({ children: [{ type: 'node', text: 'fixture' }] }),
+        providerDependencies: { roots: [provider.key], providers: [provider] },
+        runtimeInputs: [{ path: [], input: props.value }],
+      }),
+    };
+    const Prepared = Object.assign((_props: { value: string }) => null, {
+      isTier2Embeddable: true,
+      inputEmbedAdapter: adapter,
+    });
+    const input = convertReactToInputScene(
+      <Legend kind="items">
+        <LegendItem itemKey="pair" sample={<Prepared value="sample-instance" />}>
+          <Prepared value="label-instance" />
+        </LegendItem>
+      </Legend>,
+    );
+    const scene = compileToScene(input).scene;
+    expect(JSON.stringify(scene)).toContain('sample-instance');
+    expect(JSON.stringify(scene)).toContain('label-instance');
+  });
+
   it('通过两种形式转发编写的根 Scope 身份和元数据', () => {
     const contribution = contribute({
       kind: LegendContentKind.Items,

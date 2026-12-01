@@ -19,7 +19,7 @@ describe('Line Vanilla 输入闭环', () => {
       properties: { point },
       marks: [lineMark({ override: true, properties: { path: { strokeWidth: 3 } } })],
     };
-    const input = lineChart({ data: rows, ...recipe });
+    const input = lineChart({ rows, ...recipe });
     const actual = normalizeScene(scene({ children: [input] })).ir.children[0];
     const expected = normalizeLineChart({ data: { reference: 'chart.data' }, ...recipe });
     expect(actual).toEqual(expected);
@@ -33,14 +33,14 @@ describe('Line Vanilla 输入闭环', () => {
           lineChart({
             id: 'trend',
             dataRef: 'trend.rows',
-            data: rows,
+            rows,
             encodings: { x: 'x', y: 'y', series: 's' },
             properties: { point: true },
           }),
           scatterChart({
             id: 'observations',
             dataRef: 'points.rows',
-            data: rows,
+            rows,
             encodings: { x: 'x', y: 'y' },
             panel: { position: [700, 0] },
           }),

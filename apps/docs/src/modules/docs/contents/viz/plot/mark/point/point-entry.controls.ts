@@ -15,7 +15,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
       sections: [{ controls: [{ kind: 'table', id: 'rows', label: i18n.rows, rows }] }],
     }),
     canonicalValues: {},
-    relatedApis: ['Plot.data'],
+    relatedApis: ['Plot.rows'],
   } satisfies PreviewControlContract;
 };
 

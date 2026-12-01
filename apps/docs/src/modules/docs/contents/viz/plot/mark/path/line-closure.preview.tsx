@@ -25,7 +25,7 @@ export const LineClosurePreview = (values: LineClosurePreviewValues) => {
         : undefined;
 
   return (
-    <Plot data={closureTrend} width={400} height={280} coordinate={coordinate === 'polar2D' ? 'polar2D' : undefined}>
+    <Plot rows={closureTrend} width={400} height={280} coordinate={coordinate === 'polar2D' ? 'polar2D' : undefined}>
       <PlotScale dimension="x" type="point" padding={values.horizontalPadding} />
       <PlotScale
         dimension="y"

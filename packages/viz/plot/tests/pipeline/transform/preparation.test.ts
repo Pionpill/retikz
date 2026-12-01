@@ -4,7 +4,7 @@ import { applyTransforms, createDataTransformExecutor, readSourceIndex, tagSourc
 import type { DataTransformImplementationProvider } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
-import { lowerPlots, preparePlotData, PlotSchema, MarkSchema } from '../../../src';
+import { createPlotCompositeDefinitions, preparePlotData, PlotSchema, MarkSchema } from '../../../src';
 import { compileTestResult } from '../../helpers/compilation';
 
 const specOf = () => {
@@ -101,7 +101,10 @@ describe('Plot 全范围数据准备', () => {
   it('同步入口按实际作用域检查策略，并尊重单条 builtin 覆盖', () => {
     const spec = specOf();
     const compile = () =>
-      compileTestResult({ type: 'scene', version: 1, children: [spec] }, { composites: lowerPlots({ rows }) });
+      compileTestResult(
+        { type: 'scene', version: 1, children: [spec] },
+        { composites: createPlotCompositeDefinitions({ rows }) },
+      );
     spec.dataExecution = { root: { mode: 'builtin' }, marks: { mode: 'external', external: 'fixture' } };
     expect(compile).toThrow(/async preparation/);
     spec.marks[0].transforms![0].dataExecution = { mode: 'builtin' };
@@ -123,7 +126,7 @@ describe('Plot 全范围数据准备', () => {
 
     const source: IRScene = { type: 'scene', version: 1, children: [spec] };
     const options = {
-      composites: lowerPlots({}),
+      composites: createPlotCompositeDefinitions({}),
       compositeInputs: createCompositeInputBindings(source, [{ path: ['children', 0], input: prepared }]),
     };
     const first = compileTestResult(source, options).scene;
@@ -133,7 +136,7 @@ describe('Plot 全范围数据准备', () => {
     const expected = compileTestResult(
       { ...source, children: [{ ...spec, transform: [] }] },
       {
-        composites: lowerPlots({ rows: prepared.root.rows }),
+        composites: createPlotCompositeDefinitions({ rows: prepared.root.rows }),
       },
     ).scene;
 
@@ -210,7 +213,7 @@ describe('Plot 全范围数据准备', () => {
 
     const source: IRScene = { type: 'scene', version: 1, children: [spec] };
     const options = {
-      composites: lowerPlots({}),
+      composites: createPlotCompositeDefinitions({}),
       compositeInputs: createCompositeInputBindings(source, [{ path: ['children', 0], input: prepared }]),
     };
     compileTestResult(source, options);

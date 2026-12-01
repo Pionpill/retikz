@@ -1,9 +1,11 @@
 import type { AnyCompositeDefinition } from '@retikz/core';
-import type { ExternalDatasets, DataTransformResult } from '@retikz/data';
+import type { ExternalDatasets } from '@retikz/data';
 import type { ValueOf } from '@retikz/foundation';
+import type { PreparedTableData } from '@retikz/table';
 import type {
   InputDetailTableConfig,
   IRCustomTable,
+  IRTable,
   TablesLoweringOptions,
   InputManualTableConfig,
 } from '@retikz/table';
@@ -46,18 +48,18 @@ export type InputCustomTable = Readonly<{
 }>;
 
 /** 尚待 Table Vanilla 归一化的 Table authoring 输入 */
-export type InputTableVariant = InputDetailTable | InputManualTable | InputCustomTable;
+export type InputTable = InputDetailTable | InputManualTable | InputCustomTable;
 
 /** 已就绪的表格数据；无数据的 manual table 可以省略 */
 export type InputTableData =
-  | { data?: ExternalDatasets; preparedData?: never }
-  | { data?: never; preparedData: DataTransformResult };
+  | { datasets?: ExternalDatasets; preparedData?: never }
+  | { datasets?: never; preparedData: PreparedTableData };
 
 /** Table InputEmbed adapter 消费的完整无框架输入 */
-export type InputTable = InputTableData &
+export type InputTableEmbed = InputTableData &
   Readonly<{
-    /** 尚待归一化的 Table authoring 输入 */
-    table: InputTableVariant;
+    /** Table 作者输入或已构造的 Source；只有作者输入需要归一化 */
+    table: InputTable | IRTable;
     /** Table definitions 与其他 lowering 选项 */
     lowerOptions?: TablesLoweringOptions;
     /** Cell 内嵌 Tier 2 内容所需的额外 composites */

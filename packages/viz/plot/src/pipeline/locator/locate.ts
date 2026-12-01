@@ -442,7 +442,7 @@ export const buildPlotLocatorFromDataArtifact = (
 };
 
 /**
- * 用与lowerPlots同一份spec、datasets与options创建locator
+ * 用与 Plot 编译使用同一份spec、datasets与options创建locator
  * @description locator直接消费一次完整lowering的Scene与runtime artifact，避免重放prepare、transform与frame链
  */
 export const createPlotLocator = (

@@ -23,7 +23,7 @@ export const PathConstructionPreview: FC<PathConstructionValues> = props => {
   const target = { mark: 'bars', key: { field: 'targetId' }, anchor: 'top' as const };
   return (
     <Layout viewBox={{ x: -15, y: -15, width: 650, height: 320 }}>
-      <Plot data={rows} width={620} height={280}>
+      <Plot rows={rows} width={620} height={280}>
         <PlotScale dimension="x" type="band" paddingOuter={0.2} />
         <PlotScale dimension="y" type="linear" domain={[0, 400]} domainPadding={0} />
         <IntervalMark

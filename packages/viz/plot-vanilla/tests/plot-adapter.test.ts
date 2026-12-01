@@ -3,7 +3,7 @@ import type { InputEmbedContext } from '@retikz/vanilla';
 import { compileToScene, layerFromInput, normalizeScene, renderToSvg, scene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
-import { embedPlot, plot, plotInputEmbedAdapter, plotIROf } from '../src';
+import { embedPlot, plot, plotInputEmbedAdapter, normalizePlotSource } from '../src';
 
 const contextOf = (id: string): InputEmbedContext => ({
   id,
@@ -54,11 +54,11 @@ const datasets = {
 };
 
 describe('Plot Vanilla Tier2 适配器', () => {
-  it('plotIROf 只归一化显式 input 并原样返回显式 IR', () => {
+  it('normalizePlotSource 只归一化显式 input 并原样返回显式 IR', () => {
     const spec = salesSpec('sales');
 
-    expect(plotIROf({ spec })).toBe(spec);
-    expect(plotIROf({ input: salesInput('sales') })).toMatchObject({
+    expect(normalizePlotSource({ spec })).toBe(spec);
+    expect(normalizePlotSource({ input: salesInput('sales') })).toMatchObject({
       namespace: 'plot',
       type: 'plot',
       id: 'sales',
@@ -91,7 +91,7 @@ describe('Plot Vanilla Tier2 适配器', () => {
       contextOf('panel'),
     );
 
-    expect(result.node).toEqual(spec);
+    expect(result.node).toEqual({ ...spec, width: 360, height: 200 });
     expect(result.providerDependencies.roots).toEqual([
       { capability: 'composite', namespace: 'plot', type: 'plot' },
       { capability: 'path', name: 'ribbon' },
@@ -99,15 +99,17 @@ describe('Plot Vanilla Tier2 适配器', () => {
     expect(result.providerDependencies.providers.map(item => item.key)).toEqual([
       { capability: 'shape', name: 'sector' },
       { capability: 'shape', name: 'contour' },
+      { capability: 'composite', namespace: 'standard', type: 'legend' },
       { capability: 'path', name: 'ribbon' },
       { capability: 'composite', namespace: 'plot', type: 'plot' },
     ]);
-    expect(result.providerDependencies.providers).toHaveLength(4);
-    expect(result.providerDependencies.providers[3]).toMatchObject({
+    expect(result.providerDependencies.providers).toHaveLength(5);
+    expect(result.providerDependencies.providers[4]).toMatchObject({
       key: { capability: 'composite', namespace: 'plot', type: 'plot' },
       dependencies: [
         { capability: 'shape', name: 'sector' },
         { capability: 'shape', name: 'contour' },
+        { capability: 'composite', namespace: 'standard', type: 'legend' },
       ],
     });
   });
@@ -184,21 +186,23 @@ describe('Plot Vanilla Tier2 适配器', () => {
     expect(first.providerDependencies.providers.map(provider => provider.key)).toEqual([
       { capability: 'shape', name: 'sector' },
       { capability: 'shape', name: 'contour' },
+      { capability: 'composite', namespace: 'standard', type: 'legend' },
       { capability: 'path', name: 'ribbon' },
       { capability: 'composite', namespace: 'plot', type: 'plot' },
     ]);
-    expect(first.providerDependencies.providers).toHaveLength(4);
-    expect(first.providerDependencies.providers[3]?.key).toEqual({
+    expect(first.providerDependencies.providers).toHaveLength(5);
+    expect(first.providerDependencies.providers[4]?.key).toEqual({
       capability: 'composite',
       namespace: 'plot',
       type: 'plot',
     });
-    expect(first.providerDependencies.providers[3]?.dependencies).toEqual([
+    expect(first.providerDependencies.providers[4]?.dependencies).toEqual([
       { capability: 'shape', name: 'sector' },
       { capability: 'shape', name: 'contour' },
+      { capability: 'composite', namespace: 'standard', type: 'legend' },
     ]);
-    expect(first.providerDependencies.providers[3]?.makeDefinition).toBe(
-      second.providerDependencies.providers[3]?.makeDefinition,
+    expect(first.providerDependencies.providers[4]?.makeDefinition).toBe(
+      second.providerDependencies.providers[4]?.makeDefinition,
     );
   });
 

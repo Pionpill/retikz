@@ -87,7 +87,7 @@ const resolveChartPlotScales = (
   return [...scales, ...encodings.scales, ...additions];
 };
 
-const coordinateDefinitionOf = (
+const requireCoordinateDefinition = (
   coordinate: IRPlotCoordinateOperation,
   runtime: ChartEncodingRuntime,
   path: ReadonlyArray<string | number>,
@@ -126,9 +126,11 @@ const resolveChartCoordinate = (
   const recipeDefinition =
     recipeCoordinate === undefined
       ? undefined
-      : coordinateDefinitionOf(recipeCoordinate, runtime, ['recipe', 'spatial', 'coordinate']);
+      : requireCoordinateDefinition(recipeCoordinate, runtime, ['recipe', 'spatial', 'coordinate']);
   const authoredDefinition =
-    authoredCoordinate === undefined ? undefined : coordinateDefinitionOf(authoredCoordinate, runtime, ['coordinate']);
+    authoredCoordinate === undefined
+      ? undefined
+      : requireCoordinateDefinition(authoredCoordinate, runtime, ['coordinate']);
   if (recipeDefinition !== undefined && authoredDefinition !== undefined) {
     assertCompatibleCoordinateRoles(recipeDefinition, authoredDefinition);
   }

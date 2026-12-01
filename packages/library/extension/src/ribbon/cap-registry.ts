@@ -10,6 +10,12 @@ export const resolveRibbonCapRegistry = (
   const registry = new Map<string, RibbonCapDefinition>();
 
   for (const definition of [...builtins, ...custom]) {
+    if (definition.name.trim() === '')
+      throw new RetikzExtensionError({
+        code: RetikzExtensionErrorCode.RegistryConflict,
+        message: 'Ribbon cap name must be non-blank.',
+        details: { name: definition.name },
+      });
     defineRibbonCap(definition);
     if (registry.has(definition.name))
       throw new RetikzExtensionError({

@@ -132,11 +132,7 @@ export const createCompileFlowDiagram =
           ...(source.transforms === undefined ? {} : { transforms: source.transforms }),
           children: [materializeFlowElements(measurement, elements)],
         };
-        queryLayout = requiredLayoutProbe(
-          context,
-          { child: queryScope, occurrence: 0 },
-          intrinsicLayoutProposal('natural'),
-        );
+        queryLayout = requiredLayoutProbe(context, queryScope, intrinsicLayoutProposal('natural'));
         queryElementsKey = elementsKey;
       }
       return queryLayout;
@@ -277,7 +273,7 @@ export const createCompileFlowDiagram =
     const drawing = materializeFlowGraph(measurement, output);
 
     try {
-      requiredLayoutProbe(context, { child: drawing, occurrence: 0 }, intrinsicLayoutProposal('natural'));
+      requiredLayoutProbe(context, drawing, intrinsicLayoutProposal('natural'));
     } catch (cause) {
       return materializationFailure(
         definition.name,

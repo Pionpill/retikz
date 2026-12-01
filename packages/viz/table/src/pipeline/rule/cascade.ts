@@ -67,7 +67,7 @@ export const cascadeTableCellAppearance = (
   };
 
   if (patch.background !== undefined) {
-    const background = structuredClone(next.background ?? {}) as Record<string, unknown>;
+    const background = { ...next.background } as Record<string, unknown>;
     background.fill = structuredClone(patch.background.fill);
     setTrace(trace, '/background/fill', source);
     if (Object.hasOwn(patch.background, 'fillOpacity')) {
@@ -84,9 +84,9 @@ export const cascadeTableCellAppearance = (
   }
 
   if (patch.content !== undefined) {
-    const content = structuredClone(next.content ?? {}) as Record<string, unknown>;
+    const content = { ...next.content } as Record<string, unknown>;
     if (patch.content.defaults !== undefined) {
-      const defaults = structuredClone(next.content?.defaults ?? {}) as Record<string, unknown>;
+      const defaults = { ...next.content?.defaults } as Record<string, unknown>;
       const defaultPatches = patch.content.defaults;
       if (patch.content.defaults.style !== undefined) {
         const style = { ...next.content?.defaults?.style };
@@ -110,7 +110,7 @@ export const cascadeTableCellAppearance = (
         const defaultPatch = defaultPatches[channel];
         if (defaultPatch === undefined) return;
 
-        const target = structuredClone(defaults[channel] ?? {}) as Record<string, unknown>;
+        const target = { ...(defaults[channel] as Record<string, unknown> | undefined) } as Record<string, unknown>;
 
         const applyFields = (destination: Record<string, unknown>, fields: object, prefix: string): void => {
           Object.entries(fields).forEach(([field, value]: [string, unknown]) => {
@@ -122,7 +122,7 @@ export const cascadeTableCellAppearance = (
               return;
             }
             if (field === 'font') {
-              const font = structuredClone(destination.font ?? {}) as Record<string, unknown>;
+              const font = { ...(destination.font as Record<string, unknown> | undefined) } as Record<string, unknown>;
               FONT_FIELDS.forEach(fontField => {
                 const fontValue = (value as Record<string, unknown>)[fontField];
                 if (fontValue === undefined) return;
@@ -167,7 +167,7 @@ export const cascadeTableCellAppearance = (
         ] as const) {
           if (fields === undefined) continue;
 
-          const groupTarget = structuredClone(target[group] ?? {}) as Record<string, unknown>;
+          const groupTarget = { ...(target[group] as Record<string, unknown> | undefined) } as Record<string, unknown>;
           applyFields(groupTarget, fields as object, `/content/defaults/${channel}/${group}`);
           target[group] = groupTarget;
         }
@@ -181,7 +181,7 @@ export const cascadeTableCellAppearance = (
   }
 
   if (patch.borders !== undefined) {
-    const borders = structuredClone(next.borders ?? {});
+    const borders = { ...next.borders };
     BORDER_SIDES.forEach(side => {
       if (patch.borders?.[side] === undefined) return;
       borders[side] = structuredClone(patch.borders[side]);

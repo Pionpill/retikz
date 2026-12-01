@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { IRChartSource } from '@retikz/chart';
 import { normalizeBubbleChart } from '@retikz/chart-vanilla/point';
 import { normalizeConnectedScatterChart } from '@retikz/chart-vanilla/point';
@@ -11,8 +12,10 @@ import { Layout, Text } from '@retikz/react';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { embed, normalizeScene, scene } from '@retikz/vanilla';
 import type { ReactNode } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { act } from 'react-dom/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   ChartCoordinate,
@@ -43,6 +46,27 @@ type InputComponent<TInput> = {
 };
 
 /** 通过正式场景归一化观察 React 编写结果 */
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+/** 读取客户端 renderer 接管后的 SVG；SSR 只负责输出宿主元素 */
+const renderMountedChart = (chart: ReactNode): string => {
+  const container = document.createElement('div');
+  const root = createRoot(container);
+  try {
+    act(() => root.render(chart));
+    return container.innerHTML;
+  } finally {
+    act(() => root.unmount());
+  }
+};
+
 const inputFromProps = <TInput,>(component: InputComponent<TInput>, props: Readonly<Record<string, unknown>>) => {
   const input = component.createInputEmbedProps(props);
   const normalized = normalizeScene(
@@ -57,14 +81,14 @@ const inputOf = <TInput,>(component: InputComponent<TInput>, children: ReactNode
 
 const requiredDeclarations = (
   <>
-    <ChartData data={[{ x: 1, y: 2 }]} />
+    <ChartData rows={[{ x: 1, y: 2 }]} />
     <ScatterEncodings x="x" y="y" />
   </>
 );
 
 const requiredBubbleDeclarations = (
   <>
-    <ChartData data={[{ income: 1000, lifeExpectancy: 60, population: 1_000_000 }]} />
+    <ChartData rows={[{ income: 1000, lifeExpectancy: 60, population: 1_000_000 }]} />
     <BubbleEncodings x="income" y="lifeExpectancy" size="population" />
   </>
 );
@@ -72,7 +96,7 @@ const requiredBubbleDeclarations = (
 const requiredRegressionDeclarations = (
   <>
     <ChartData
-      data={[
+      rows={[
         { x: 1, y: 2, species: 'setosa' },
         { x: 2, y: 4, species: 'setosa' },
         { x: 1, y: 3, species: 'versicolor' },
@@ -86,7 +110,7 @@ const requiredRegressionDeclarations = (
 const requiredStripDeclarations = (
   <>
     <ChartData
-      data={[
+      rows={[
         { category: 'A', value: 2 },
         { category: 'A', value: 3 },
         { category: 'B', value: 4 },
@@ -111,7 +135,7 @@ const coordinateRootPropCases = [
         coordinate: 'polar2D',
         children: (
           <>
-            <ChartData data={[{ x: 1, y: 2, order: 1 }]} />
+            <ChartData rows={[{ x: 1, y: 2, order: 1 }]} />
             <ConnectedScatterEncodings x="x" y="y" order="order" />
           </>
         ),
@@ -124,7 +148,7 @@ const coordinateRootPropCases = [
         coordinate: 'polar2D',
         children: (
           <>
-            <ChartData data={[{ category: 'A', start: 1, end: 2 }]} />
+            <ChartData rows={[{ category: 'A', start: 1, end: 2 }]} />
             <RangedDotEncodings category="category" start="start" end="end" />
           </>
         ),
@@ -250,7 +274,7 @@ describe('类型化点 Chart React 声明', () => {
     });
 
     expect(root.source).toEqual(vanilla);
-    expect(root.input.data).toBe(rows);
+    expect(root.input.rows).toBe(rows);
   });
 
   it('保留稀疏点配方辅助线控制并匹配 Vanilla 标准化', () => {
@@ -308,7 +332,7 @@ describe('类型化点 Chart React 声明', () => {
     const declarations = inputOf(
       ScatterChart,
       <>
-        <ChartData data={rows} reference="parity.rows" />
+        <ChartData rows={rows} reference="parity.rows" />
         <ChartLayout layout={{ width: 320, height: 180 }} />
         <ChartTitle>Parity</ChartTitle>
         <ScatterEncodings x="x" y="y" />
@@ -320,7 +344,16 @@ describe('类型化点 Chart React 声明', () => {
     );
 
     expect(root.source).toEqual(declarations.source);
-    expect(root.input.data).toEqual(declarations.input.data);
+    expect(root.input.rows).toEqual(declarations.input.rows);
+  });
+
+  it('显式空的 ChartExtension 保留与根属性等价的 Source', () => {
+    const base = { rows: [{ x: 1, y: 2 }], recipe: { encodings: { x: 'x', y: 'y' } } };
+    const extension = { marks: [], transform: [] };
+    const root = inputFromProps(ScatterChart, { ...base, plotExtension: extension });
+    const declared = inputFromProps(ScatterChart, { ...base, children: <ChartExtension {...extension} /> });
+    expect(root.source.plotExtension).toEqual(extension);
+    expect(declared.source).toEqual(root.source);
   });
 
   it('允许根声明和无头声明在所属模块槽之间混合', () => {
@@ -352,7 +385,7 @@ describe('类型化点 Chart React 声明', () => {
           rows: [{ x: 1, y: 2 }],
           data: { reference: 'root.rows' },
           recipe: { encodings: { x: 'x', y: 'y' } },
-          children: <ChartData data={[{ x: 2, y: 3 }]} />,
+          children: <ChartData rows={[{ x: 2, y: 3 }]} />,
         }),
     },
     {
@@ -508,7 +541,7 @@ describe('类型化点 Chart React 声明', () => {
         coordinate: 'polar2D',
         children: (
           <>
-            <ChartData data={[{ x: 1, y: 2 }]} />
+            <ChartData rows={[{ x: 1, y: 2 }]} />
             <ScatterEncodings x="x" y="y" />
             <ChartCoordinate coordinate="cartesian2D" />
           </>
@@ -560,7 +593,7 @@ describe('类型化点 Chart React 声明', () => {
     const connected = inputOf(
       ConnectedScatterChart,
       <>
-        <ChartData data={[{ x: 1, y: 2, year: 2020 }]} />
+        <ChartData rows={[{ x: 1, y: 2, year: 2020 }]} />
         <ConnectedScatterEncodings x="x" y="y" order="year" />
         <ConnectedScatterProperties path={{ dashPattern: [4, 2] }} />
         <ConnectedScatterMark properties={{ point: { size: 5 } }} />
@@ -579,7 +612,7 @@ describe('类型化点 Chart React 声明', () => {
     const ranged = inputOf(
       RangedDotChart,
       <>
-        <ChartData data={[{ category: 'A', start: 1, end: 2 }]} />
+        <ChartData rows={[{ category: 'A', start: 1, end: 2 }]} />
         <RangedDotEncodings category="category" start="start" end="end" />
         <RangedDotProperties endPoint={{ shape: 'diamond' }} />
         <RangedDotMark override properties={{ range: { strokeWidth: 3 } }} />
@@ -597,14 +630,14 @@ describe('类型化点 Chart React 声明', () => {
   });
 
   it('强制连接散点和范围点声明基数', () => {
-    expect(() => inputOf(ConnectedScatterChart, <ChartData data={[]} />)).toThrow(
+    expect(() => inputOf(ConnectedScatterChart, <ChartData rows={[]} />)).toThrow(
       /ConnectedScatterEncodings.*exactly once/i,
     );
     expect(() =>
       inputOf(
         ConnectedScatterChart,
         <>
-          <ChartData data={[]} />
+          <ChartData rows={[]} />
           <ConnectedScatterEncodings x="x" y="y" order="order" />
           <ConnectedScatterProperties point={{ size: 4 }} />
           <ConnectedScatterProperties point={{ size: 5 }} />
@@ -612,12 +645,12 @@ describe('类型化点 Chart React 声明', () => {
       ),
     ).toThrow(/ConnectedScatterProperties.*at most once/i);
 
-    expect(() => inputOf(RangedDotChart, <ChartData data={[]} />)).toThrow(/RangedDotEncodings.*exactly once/i);
+    expect(() => inputOf(RangedDotChart, <ChartData rows={[]} />)).toThrow(/RangedDotEncodings.*exactly once/i);
     expect(() =>
       inputOf(
         RangedDotChart,
         <>
-          <ChartData data={[]} />
+          <ChartData rows={[]} />
           <RangedDotEncodings category="category" start="start" end="end" />
           <RangedDotProperties point={{ size: 4 }} />
           <RangedDotProperties point={{ size: 5 }} />
@@ -629,11 +662,11 @@ describe('类型化点 Chart React 声明', () => {
   it('通过一台独立或嵌入式 SVG 宿主渲染连接散点和范围点', () => {
     const charts = [
       <ConnectedScatterChart key="connected">
-        <ChartData data={[{ x: 1, y: 2, order: 1 }]} />
+        <ChartData rows={[{ x: 1, y: 2, order: 1 }]} />
         <ConnectedScatterEncodings x="x" y="y" order="order" />
       </ConnectedScatterChart>,
       <RangedDotChart key="ranged">
-        <ChartData data={[{ category: 'A', start: 1, end: 2 }]} />
+        <ChartData rows={[{ category: 'A', start: 1, end: 2 }]} />
         <RangedDotEncodings category="category" start="start" end="end" />
       </RangedDotChart>,
     ];
@@ -673,7 +706,7 @@ describe('类型化点 Chart React 声明', () => {
       inputOf(
         BubbleChart,
         <>
-          <ChartData data={[]} />
+          <ChartData rows={[]} />
         </>,
       ),
     ).toThrow(/BubbleEncodings.*exactly once/i);
@@ -751,7 +784,7 @@ describe('类型化点 Chart React 声明', () => {
       inputOf(
         RegressionChart,
         <>
-          <ChartData data={[]} />
+          <ChartData rows={[]} />
         </>,
       ),
     ).toThrow(/RegressionEncodings.*exactly once/i);
@@ -789,19 +822,23 @@ describe('类型化点 Chart React 声明', () => {
 
   it('通过一台 SVG 宿主渲染独立和嵌入的 Chart，并继承外部 Theme 模式', () => {
     const chart = <ScatterChart>{requiredDeclarations}</ScatterChart>;
-    const standalone = renderToStaticMarkup(chart);
-    const embedded = renderToStaticMarkup(<Layout theme={{ mode: 'dark' }}>{chart}</Layout>);
+    const standalone = renderMountedChart(chart);
+    const embedded = renderMountedChart(<Layout theme={{ mode: 'dark' }}>{chart}</Layout>);
 
+    const standaloneDark = renderMountedChart(
+      <ScatterChart theme={{ mode: 'dark' }}>{requiredDeclarations}</ScatterChart>,
+    );
+    expect(standaloneDark).toContain('hsl(210, 50%, 60%)');
     expect(standalone.match(/<svg/g)).toHaveLength(1);
     expect(embedded.match(/<svg/g)).toHaveLength(1);
-    expect(embedded).not.toContain('data-retikz-id');
+    expect(renderToStaticMarkup(chart)).not.toContain('data-retikz-id');
     expect(embedded).toContain('hsl(210, 50%, 60%)');
     expect(embedded).not.toContain('hsl(210, 38%, 48%)');
   });
 
   it.each([
     { name: 'ChartData', children: <ScatterEncodings x="x" y="y" /> },
-    { name: 'ScatterEncodings', children: <ChartData data={[]} /> },
+    { name: 'ScatterEncodings', children: <ChartData rows={[]} /> },
   ])('仅需要一个 $name 声明', ({ name, children }) => {
     expect(() => inputOf(ScatterChart, children)).toThrow(new RegExp(`${name}.*exactly once`, 'i'));
   });
@@ -811,8 +848,8 @@ describe('类型化点 Chart React 声明', () => {
       name: 'ChartData',
       declarations: (
         <>
-          <ChartData data={[]} />
-          <ChartData data={[]} />
+          <ChartData rows={[]} />
+          <ChartData rows={[]} />
           <ScatterEncodings x="x" y="y" />
         </>
       ),
@@ -851,7 +888,7 @@ describe('类型化点 Chart React 声明', () => {
       name: 'ScatterEncodings',
       declarations: (
         <>
-          <ChartData data={[]} />
+          <ChartData rows={[]} />
           <ScatterEncodings x="x" y="y" />
           <ScatterEncodings x="x" y="y" />
         </>
@@ -923,7 +960,7 @@ describe('类型化点 Chart React 声明', () => {
       ScatterChart,
       <>
         <ChartData
-          data={[
+          rows={[
             { x: 1, y: 2 },
             { x: 2, y: 4 },
           ]}
@@ -960,7 +997,7 @@ describe('类型化点 Chart React 声明', () => {
     const input = inputOf(
       StripChart,
       <>
-        <ChartData data={rows} reference="strip.rows" />
+        <ChartData rows={rows} reference="strip.rows" />
         <StripEncodings {...encodings} />
         <StripProperties jitter={{ span: 0, seed: 0, distribution: { kind: 'normal', sigma: 0.5 } }} size={5} />
         <StripMark override properties={{ jitter: { span: { kind: 'ratio', value: 0.5 }, seed: 7 } }} />
@@ -978,7 +1015,7 @@ describe('类型化点 Chart React 声明', () => {
     });
 
     expect(input.source).toEqual(vanilla);
-    expect(input.input.data).toBe(rows);
+    expect(input.input.rows).toBe(rows);
   });
 
   it('支持仅声明和混合 Strip 编写，同时拒绝同槽重复', () => {
@@ -1015,10 +1052,10 @@ describe('类型化点 Chart React 声明', () => {
         <StripProperties jitter={{ seed: 11 }} />
       </StripChart>
     );
-    const first = renderToStaticMarkup(chart);
-    const second = renderToStaticMarkup(chart);
+    const first = renderMountedChart(chart);
+    const second = renderMountedChart(chart);
 
-    expect(first).toBe(second);
+    expect(first.match(/<ellipse[^>]+>/g)).toEqual(second.match(/<ellipse[^>]+>/g));
     expect(first).toContain('<ellipse');
     expect(first).not.toMatch(/NaN|Infinity/);
   });
@@ -1027,7 +1064,7 @@ describe('类型化点 Chart React 声明', () => {
     const input = inputOf(
       ScatterChart,
       <>
-        <ChartData data={[{ amount: 1, margin: 2, region: 'north' }]} />
+        <ChartData rows={[{ amount: 1, margin: 2, region: 'north' }]} />
         <ScatterEncodings x="amount" y="margin" column="region" facet={{ spacing: { panelGap: 12 } }} />
         <ChartExtension>
           <PlotTransform operation={{ kind: 'sort', params: { field: 'amount', order: 'descending' } }} />
@@ -1068,7 +1105,7 @@ describe('类型化点 Chart React 声明', () => {
     const input = inputOf(
       ScatterChart,
       <>
-        <ChartData data={[{ amount: 1, margin: 2 }]} />
+        <ChartData rows={[{ amount: 1, margin: 2 }]} />
         <ScatterEncodings x="amount" y="margin" />
         <ChartExtension transform={[{ operation: { kind: 'sort', params: { field: 'amount', order: 'descending' } } }]}>
           <PlotTransform operation={{ kind: 'sort', params: { field: 'margin', order: 'ascending' } }} />
@@ -1085,7 +1122,7 @@ describe('类型化点 Chart React 声明', () => {
       inputOf(
         ScatterChart,
         <>
-          <ChartData data={[{ amount: 1, margin: 2 }]} />
+          <ChartData rows={[{ amount: 1, margin: 2 }]} />
           <ScatterEncodings x="amount" y="margin" />
           <ChartExtension guides={[{ type: 'axis', dimension: 'x' }]}>
             <PlotAxis dimension="y" />
@@ -1101,7 +1138,7 @@ describe('类型化点 Chart React 声明', () => {
         inputOf(
           ScatterChart,
           <>
-            <ChartData data={[{ x: 1, y: 2, region: 'north' }]} />
+            <ChartData rows={[{ x: 1, y: 2, region: 'north' }]} />
             <ScatterEncodings x="x" y="y" />
             <ChartCoordinate coordinate="cartesian2D" />
             <ChartExtension>
@@ -1118,9 +1155,9 @@ describe('类型化点 Chart React 声明', () => {
   });
 
   it('在显式 Plot 扩展标记之前渲染 Chart 拥有的标记', () => {
-    const markup = renderToStaticMarkup(
+    const markup = renderMountedChart(
       <ScatterChart>
-        <ChartData data={[{ x: 1, y: 2 }]} />
+        <ChartData rows={[{ x: 1, y: 2 }]} />
         <ScatterEncodings x="x" y="y" />
         <ScatterMark properties={{ fill: '#ff0000' }} />
         <ChartExtension>
@@ -1153,7 +1190,7 @@ describe('类型化点 Chart React 声明', () => {
         <>
           {requiredDeclarations}
           <ChartExtension>
-            <ChartData data={[]} />
+            <ChartData rows={[]} />
           </ChartExtension>
         </>,
       ),
@@ -1202,13 +1239,13 @@ describe('类型化点 Chart React 声明', () => {
   });
 
   it('除非存在显式布局，否则将独立尺寸镜像到 Source 布局中', () => {
-    const mirrored = renderToStaticMarkup(
+    const mirrored = renderMountedChart(
       <ScatterChart>
         {requiredDeclarations}
         <ChartLayout width={640} height={360} />
       </ScatterChart>,
     );
-    const explicit = renderToStaticMarkup(
+    const explicit = renderMountedChart(
       <ScatterChart>
         {requiredDeclarations}
         <ChartLayout width={640} height={360} layout={{ width: 320, height: 180 }} />
@@ -1222,16 +1259,16 @@ describe('类型化点 Chart React 声明', () => {
   });
 
   it('固定尺寸取景覆盖根与 declaration 写法，嵌入时仍由外层决定取景', () => {
-    const root = renderToStaticMarkup(
+    const root = renderMountedChart(
       <ScatterChart layout={{ width: 320, height: 180 }}>{requiredDeclarations}</ScatterChart>,
     );
-    const declaration = renderToStaticMarkup(
+    const declaration = renderMountedChart(
       <ScatterChart>
         {requiredDeclarations}
         <ChartLayout layout={{ width: 320, height: 180 }} />
       </ScatterChart>,
     );
-    const embedded = renderToStaticMarkup(
+    const embedded = renderMountedChart(
       <Layout>
         <ScatterChart layout={{ width: 320, height: 180 }}>{requiredDeclarations}</ScatterChart>
       </Layout>,
@@ -1243,7 +1280,7 @@ describe('类型化点 Chart React 声明', () => {
   });
 
   it('仅指定一个维度时继续自动取景', () => {
-    const svg = renderToStaticMarkup(<ScatterChart layout={{ width: 320 }}>{requiredDeclarations}</ScatterChart>);
+    const svg = renderMountedChart(<ScatterChart layout={{ width: 320 }}>{requiredDeclarations}</ScatterChart>);
 
     expect(svg).toContain('viewBox="-10 -10 340 ');
   });

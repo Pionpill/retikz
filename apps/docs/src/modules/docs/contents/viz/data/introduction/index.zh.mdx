@@ -10,6 +10,8 @@ description: 判断 @retikz/data 是否适合当前的数据准备任务，并�
   description="纯代码不易直观呈现数据处理的过程与结果，后续文档会用 Plot、Table 等可视化组件辅助阅读。其中出现的图元（mark）、比例尺（scale）与通道（channel）属于相应组件的消费方式，不属于 Data 契约，也不表示 @retikz/data 依赖这些模块。"
 />
 
+映射字段名时，类型推断读取映射后的物理路径。例如逻辑字段 `when` 指向 `payload.ts` 时，未声明类型的字段从 `payload.ts` 取样，而不是从同名的 `when` 列取样。
+
 ## 何时使用
 
 当一个数据准备规则会被多个视图复用，或你需要将字段类型、映射和变换保存为 JSON 时，先在 Data 中建立契约。真实数据行仍在运行时传入；它们、parser 函数和自定义 Definition 都不进入持久化 IR。

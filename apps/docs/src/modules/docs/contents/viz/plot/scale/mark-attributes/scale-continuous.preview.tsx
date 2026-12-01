@@ -53,5 +53,5 @@ export const ScaleContinuousPreview = (values: ScaleContinuousPreviewValues) => 
     ],
   };
 
-  return <Plot spec={spec} data={{ d: colorValues }} width={400} height={280} />;
+  return <Plot spec={spec} datasets={{ d: colorValues }} width={400} height={280} />;
 };

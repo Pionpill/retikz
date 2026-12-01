@@ -56,9 +56,7 @@ describe('buildPlotIR IntervalMark/颜色/系列/堆叠/PlotScale', () => {
     const spec = buildPlotIR(
       <PointMark encodings={{ color: 'continent', position: { x: { field: 'gdp' }, y: { field: 'life' } } }} />,
       '__plot',
-      {
-        dataFieldNames: new Set(['continent']),
-      },
+      {},
     );
 
     expect(spec.scales).toContainEqual({ type: 'ordinal', name: '__color' });
@@ -72,7 +70,6 @@ describe('buildPlotIR IntervalMark/颜色/系列/堆叠/PlotScale', () => {
       '__plot',
       {
         defaultPlot: { palette: { categorical: colors } },
-        dataFieldNames: new Set(['continent']),
       },
     );
 
@@ -246,9 +243,7 @@ describe('buildPlotIR IntervalMark/颜色/系列/堆叠/PlotScale', () => {
         buildPlotIR(
           <PointMark encodings={{ color: 'c', position: { x: { field: 'm' }, y: { field: 'r' } } }} />,
           '__plot',
-          {
-            dataFieldNames: new Set(['c']),
-          },
+          {},
         ),
       ),
     ).not.toThrow();

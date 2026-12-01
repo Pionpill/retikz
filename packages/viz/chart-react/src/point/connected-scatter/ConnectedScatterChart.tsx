@@ -1,9 +1,10 @@
-import type { ConnectedScatterChartInputEmbedProps } from '@retikz/chart-vanilla/point';
-import { connectedScatterChart, connectedScatterChartInputEmbedAdapter } from '@retikz/chart-vanilla/point';
+import type { InputConnectedScatterChartEmbed } from '@retikz/chart-vanilla/point';
+import { connectedScatterChartInputEmbedAdapter } from '@retikz/chart-vanilla/point';
 import type { IRConnectedScatterChart } from '@retikz/chart/point';
 
 import type { TypedChartCommonProps } from '../../authoring';
 import { createTypedChartComponent, createTypedChartInput } from '../../authoring';
+import { ChartDisplayName } from '../../display-name';
 import { collectConnectedScatterChartDeclarations } from './declaration-collection';
 
 /**
@@ -15,14 +16,13 @@ export type ConnectedScatterChartProps = TypedChartCommonProps<IRConnectedScatte
 export const ConnectedScatterChart = createTypedChartComponent<
   ConnectedScatterChartProps,
   IRConnectedScatterChart,
-  ConnectedScatterChartInputEmbedProps
+  InputConnectedScatterChartEmbed
 >(
-  'ConnectedScatterChart',
+  ChartDisplayName.ConnectedScatterChart,
   props =>
-    createTypedChartInput<ConnectedScatterChartProps, IRConnectedScatterChart, ConnectedScatterChartInputEmbedProps>(
+    createTypedChartInput<ConnectedScatterChartProps, IRConnectedScatterChart, InputConnectedScatterChartEmbed>(
       props,
       collectConnectedScatterChartDeclarations(props.children),
-      input => connectedScatterChart(input),
       'ConnectedScatterEncodings',
     ),
   connectedScatterChartInputEmbedAdapter,

@@ -22,6 +22,14 @@ export const readSourceIndex = (row: ExternalRow): number | undefined => {
  */
 export const SOURCE_INDICES = Symbol('retikz.data.sourceIndices');
 
+/** 复制即将绑定为新数据源的行，移除只属于原数据源的单行与分组序号 */
+export const copyRowWithoutSourceIndices = (row: ExternalRow): ExternalRow => {
+  const copy = { ...row };
+  Reflect.deleteProperty(copy, SOURCE_INDEX);
+  Reflect.deleteProperty(copy, SOURCE_INDICES);
+  return copy;
+};
+
 /**
  * 读一行的组级源序标记；bin / summarize 输出行可能携带
  * @param row 待读取来源的行

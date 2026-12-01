@@ -9,7 +9,7 @@ import { rainfall } from './bar-radial.data';
 /** 径向柱：仅 coordinate="polar2D"，同一 IntervalMark 角向自动 band、径向是值 */
 const controlledPreview = defineControlledPreview(previewControlContract, values => (
   <Plot
-    data={rainfall}
+    rows={rainfall}
     width={260}
     height={220}
     coordinate={{ type: 'polar2D', innerRadius: values[BAR_RADIAL_INNER_RADIUS_ID] }}

@@ -28,7 +28,7 @@ export const TransformHistogramPreview = (
           ? { width: 'auto', height: 'auto', maxWidth: dimensions.width, maxHeight: dimensions.height }
           : undefined
       }
-      data={measurements}
+      rows={measurements}
       width={420}
       height={260}
     >

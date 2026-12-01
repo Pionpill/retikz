@@ -32,7 +32,7 @@ const guide = (points: Array<Position>) => (
   <Path style={{ stroke: 'gray', dashPattern: [1, 4], lineCap: 'round' }}>
     <Step kind="move" to={points[0]} />
     {points.slice(1).map((to, index) => (
-      <Step key={index} to={to} />
+      <Step key={String(index)} to={to} />
     ))}
   </Path>
 );
@@ -139,7 +139,7 @@ const IntervalProjection: FC<IntervalProjectionProps> = props => {
               </Fragment>
             ))}
             {[45, 92].map((radius, index) => (
-              <Fragment key={radius}>
+              <Fragment key={String(radius)}>
                 {caption(index === 0 ? 'r₀' : 'r₁', [center[0] + radius, center[1] + 15], true)}
                 <Path
                   style={{ stroke: stage === 0 ? 'dodgerblue' : 'currentColor' }}
@@ -172,7 +172,7 @@ const IntervalProjection: FC<IntervalProjectionProps> = props => {
                   }}
                 />
                 {[45, 92].map(radius => (
-                  <Path key={radius} style={{ stroke: 'gray', dashPattern: [1, 4], lineCap: 'round' }}>
+                  <Path key={String(radius)} style={{ stroke: 'gray', dashPattern: [1, 4], lineCap: 'round' }}>
                     <Step kind="move" to={pointAtArcAngle(center, radius, -90)} />
                     <Step kind="arc" center={center} startAngle={-90} endAngle={0} radius={radius} />
                   </Path>

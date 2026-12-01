@@ -23,8 +23,9 @@ export const resolveMap = (source: IRMap): CanonicalMap => {
 
   return {
     ...input,
-    entries: cells.map(entry => ({
+    entries: cells.map((entry, index) => ({
       key: resolveCell(entry.key, {
+        contentPath: entries === undefined ? undefined : ['entries', index, 'key', 'content'],
         overallStyle: style,
         overallLayout: layout,
         roleStyle: key?.style,
@@ -32,6 +33,7 @@ export const resolveMap = (source: IRMap): CanonicalMap => {
         isKey: true,
       }),
       value: resolveCell(entry.value, {
+        contentPath: entries === undefined ? undefined : ['entries', index, 'value', 'content'],
         overallStyle: style,
         overallLayout: layout,
         roleStyle: value?.style,

@@ -1,4 +1,4 @@
-import type { AnyCompositeDefinition, CompileWarning, IRScene, Scene } from '@retikz/core';
+import type { AnyCompositeDefinition, CompileWarning, IRScene, Scene, CompositeArtifactOf } from '@retikz/core';
 import {
   RetikzCoreError,
   RetikzCoreErrorCode,
@@ -9,7 +9,6 @@ import {
 
 import type { CompileProvenanceTracker, CompileSceneProvenance } from '../provenance';
 import type { CompileRuntime } from '../runtime';
-import type { CompositeArtifactOf } from '../shared';
 import { orderCompileWarnings } from '../shared';
 import type { SceneCompilationSnapshot } from '../types';
 import type { SubtreeCompilation } from './subtree';

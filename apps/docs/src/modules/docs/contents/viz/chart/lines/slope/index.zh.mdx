@@ -82,7 +82,7 @@ import { slopeChart } from '@retikz/chart-vanilla/line';
 import { slopeData } from './slope-basic.data';
 
 const chart = slopeChart({
-  data: slopeData,
+  rows: slopeData,
   layout: { width: 640, height: 320 },
   encodings: { entity: 'entity', start: 'previous', end: 'current' },
 });
