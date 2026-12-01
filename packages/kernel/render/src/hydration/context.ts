@@ -1,11 +1,3 @@
-/**
- * 水合 runtime 上下文：renderer 无关的 `(event, context)` 第二参构造
- * @description handler 命中 id 后拿到的「按 id 聚合的语义元素」上下文——id / meta(provenance) / 几何（同 id
- *   全部图元并集 bbox）/ DOM element / scene 指针坐标 / 动画控制 / scene。compile 会把同一 user id stamp 到多个
- *   平铺 shape 图元，故 context 表达的是「用户交互的那个语义元素」（由 id 标识），不是单个 primitive。各 runtime
- *   （vanilla / react）经 `createContextBuilder` 注入 renderer 专有片段（element 定位 / 指针逆映射 / 动画句柄），
- *   Scene-派生字段（meta / geometry / scene）在无 scene 时缺省、animation 在无 runtime 时 no-op
- */
 import type { Scene, ScenePrimitive } from '@retikz/core';
 import { calculatePathBounds, allocationPointsOf } from '@retikz/core';
 import { readPropertyPath } from '@retikz/foundation';

@@ -1,4 +1,3 @@
-/* @retikz/render/hydration 公开 API：renderer 无关的事件绑定 runtime */
 export {
   collectCanvasVisibleAnimationIds,
   isCanvasAnimationIdVisible,

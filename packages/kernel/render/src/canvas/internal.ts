@@ -1,7 +1,3 @@
-/**
- * canvas 后端内部共享（核心与宿主适配层共用）。
- * 准入：与 canvas 2D context / 位图渲染绑定、SVG 用不到的 helper；后端无关纯几何放 `render/src/shared/`
- */
 import type { Scene } from '@retikz/core';
 
 /**

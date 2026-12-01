@@ -1,7 +1,3 @@
-/**
- * renderer 无关的动画通道工具：property 分类、transform 支点解析、描边判定
- * @description SVG（svg/animation）与 Canvas（canvas/drawScene）共用，避免两端通道语义漂移
- */
 import type { IRAnimationOrigin, IRAnimationTrack, ScenePrimitive } from '@retikz/core';
 import { Anchor, AnimationProperty, CenterAnchor } from '@retikz/core';
 
