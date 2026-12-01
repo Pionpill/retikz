@@ -21,7 +21,7 @@ export const entityApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
   { owner: 'graph-react', symbols: ['Entity', 'EntityProps'] },
   {
     owner: 'graph-vanilla',
-    symbols: ['entity', 'InputEntity', 'EntityInputEmbedProps', 'entityInputEmbedAdapter', 'normalizeEntity'],
+    symbols: ['entity', 'InputEntity', 'EntityOptions', 'entityInputEmbedAdapter', 'normalizeEntity'],
   },
   {
     owner: 'graph',
@@ -57,7 +57,7 @@ export const entityApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
           ? [['Entity', 'EntityProps']]
           : owner === 'graph-vanilla'
             ? [
-                ['entity', 'EntityInputEmbedProps'],
+                ['entity', 'EntityOptions'],
                 ['normalizeEntity', 'InputEntity'],
               ]
             : [['createEntity', 'EntityCreateOptions']],
@@ -66,7 +66,7 @@ export const entityApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
           ? undefined
           : owner === 'graph-vanilla'
             ? {
-                EntityInputEmbedProps: entityMemberValueSets,
+                EntityOptions: entityMemberValueSets,
                 InputEntity: entityMemberValueSets,
               }
             : { IRGraphEntity: entityMemberValueSets },
@@ -75,7 +75,7 @@ export const entityApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
           ? undefined
           : owner === 'graph-vanilla'
             ? {
-                EntityInputEmbedProps: entityMemberTypeLabels,
+                EntityOptions: entityMemberTypeLabels,
                 InputEntity: entityMemberTypeLabels,
               }
             : { IRGraphEntity: entityMemberTypeLabels },

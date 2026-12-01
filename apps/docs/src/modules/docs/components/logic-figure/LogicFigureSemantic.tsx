@@ -13,7 +13,10 @@ import {
 export type LogicFigureProps = Omit<GraphProps, 'entityKinds' | 'relationKinds' | 'graphRules'>;
 
 /** 由站点 Relation kind 确定 role 的逻辑图连线参数 */
-export type LogicFigureRelationProps = Omit<RelationProps, 'role' | 'kind' | 'relationKinds'> &
+type RelationWithoutKind<TProps> = TProps extends RelationProps
+  ? Omit<TProps, 'role' | 'kind' | 'relationKinds'>
+  : never;
+export type LogicFigureRelationProps = RelationWithoutKind<RelationProps> &
   Readonly<{
     /** 站点逻辑图的稳定连线语义 */
     kind: LogicFigureRelationKindValue;

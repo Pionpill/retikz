@@ -1,6 +1,7 @@
 import type { InputFlowLayout } from '@retikz/diagram-vanilla/flow';
 import type { FC, ReactNode } from 'react';
 
+import { DiagramDisplayName } from '../display-name';
 import type { FlowMarkerComponent } from './authoring';
 
 type FlowLayoutMarkerProps<TLayout extends InputFlowLayout = InputFlowLayout> = TLayout extends InputFlowLayout
@@ -19,5 +20,5 @@ const FlowLayoutComponent: FC<FlowLayoutProps> = () => null;
 /** 声明 FlowDiagram 中无外壳的作者指定布局 */
 export const FlowLayout = FlowLayoutComponent as FlowMarkerComponent<FlowLayoutProps>;
 
-FlowLayout.displayName = 'FlowLayout';
+FlowLayout.displayName = DiagramDisplayName.FlowLayout;
 FlowLayout.flowMarkerKind = 'layout';

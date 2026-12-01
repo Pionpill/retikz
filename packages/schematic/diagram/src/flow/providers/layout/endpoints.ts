@@ -1,7 +1,9 @@
+import type { Side } from '@retikz/core';
 import type { Position } from '@retikz/math';
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import type {
+  FlowEndpointOrigin,
   FlowLayoutEndpoint,
   FlowLayoutExecutionContext,
   InputFlowLayoutComputation,
@@ -28,6 +30,7 @@ export const resolveFlowEndpointPosition = (
   target: FlowEndpointTarget,
   elements: ReadonlyArray<FlowLayoutElementOutput>,
   context?: FlowLayoutExecutionContext,
+  origin?: FlowEndpointOrigin,
 ): Readonly<Position> => {
   if (target.anchor !== undefined) {
     if (context === undefined)
@@ -37,7 +40,7 @@ export const resolveFlowEndpointPosition = (
         details: { relatedIds: [target.id] },
       });
 
-    return context.resolveEndpoint({ target, elements });
+    return context.resolveEndpoint({ target, elements, ...(origin === undefined ? {} : { origin }) });
   }
 
   const bounds = elements.find(element => element.id === target.id)?.bounds;
@@ -55,7 +58,7 @@ type EndpointRecord = {
   input: FlowLayoutEndpoint;
   relationIndex: number;
   end: 'source' | 'target';
-  side: NonNullable<FlowLayoutEndpoint['side']>;
+  side: Side;
   order: number;
   output: FlowEndpointTarget;
 };
@@ -109,7 +112,11 @@ export const allocateFlowEndpoints = (
   for (const id of active) {
     const nodeRecords = records.filter(record => record.input.id === id);
     const placed = nodeRecords.filter(record => record.input.anchor !== undefined);
-    const position = (record: EndpointRecord) => resolveFlowEndpointPosition(record.output, elements, context);
+    const position = (record: EndpointRecord) =>
+      resolveFlowEndpointPosition(record.output, elements, context, {
+        relationIndex: record.relationIndex,
+        end: record.end,
+      });
     const conflict = (record: EndpointRecord, others: ReadonlyArray<EndpointRecord>) =>
       others.some(
         other =>

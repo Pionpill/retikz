@@ -8,8 +8,9 @@ import { createSurface } from '@retikz/standard/presentation';
 import type { DiagramFoundationResolution } from '../../resolve';
 import type { CanonicalDiagramTextAppearance } from '../../resolve/theme';
 import { resolveDiagramPresentationTextAppearance } from '../../resolve/theme';
+import type { IRDiagramPresentationText } from '../../schemas';
 
-const flexItem = (key: string, child: IRChild, alignSelf?: IRFlexLayoutItem['alignSelf']): IRFlexLayoutItem => ({
+const flexItem = (key: string, child: IRChild, alignSelf?: LayoutAlignment): IRFlexLayoutItem => ({
   kind: 'flex',
   key,
   child,
@@ -22,7 +23,7 @@ const flexItem = (key: string, child: IRChild, alignSelf?: IRFlexLayoutItem['ali
 
 /** 创建不带可见 Node 外壳的 presentation text */
 const createDiagramPresentationTextNode = (
-  text: NonNullable<NonNullable<DiagramFoundationResolution['presentation']>['title']>,
+  text: IRDiagramPresentationText,
   appearance: CanonicalDiagramTextAppearance,
 ): IRNode => ({
   type: 'node',

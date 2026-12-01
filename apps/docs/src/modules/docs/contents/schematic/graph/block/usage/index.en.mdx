@@ -9,6 +9,8 @@ Use Block to combine a header, sections, and rows into an object that Relations 
 
 All four examples draw the same User. Vanilla requires an existing `<div id="diagram"></div>`; call `view.dispose()` on teardown.
 
+In Vanilla, a standalone Block can include a plain `{ type: 'group', children: [...] }` in its `children` array without separately registering a Group provider.
+
 <ComponentPreview files="/schematic/graph/block/block-minimal" size="sm" hideCode />
 
 ```text
@@ -149,6 +151,8 @@ const view = mount(document.getElementById('diagram')!, ir, { compile: { composi
 
 </DocTab>
 </DocTabs>
+
+Header, section and row text use `align` for text alignment, not slot positioning. A fixed or minimum Block width still respects the parent proposal’s minimum, even without an upper bound.
 
 ## Organize content
 

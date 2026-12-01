@@ -1,4 +1,5 @@
-import type { CanonicalTheme } from '@retikz/core';
+import type { IRBoxSpacing, Side, CanonicalTheme } from '@retikz/core';
+import type { LayoutOverflow } from '@retikz/layout';
 import type { IRSurface } from '@retikz/standard/presentation';
 
 import type { DiagramThemeDefinition } from '../../contract';
@@ -26,7 +27,7 @@ export type DiagramFoundationResolveContext = Readonly<{
 /** Diagram Foundation 解析后的完整 Frame */
 type CanonicalDiagramFrame = Readonly<{
   /** 图例相对绘图区的最终方位 */
-  legendPosition: NonNullable<IRDiagramFrame['legendPosition']>;
+  legendPosition: Side;
   /** 图例沿绘图区交叉轴的对齐方式 */
   legendAlign: NonNullable<IRDiagramFrame['legendAlign']>;
   /** 标题和说明区域之间的净间距 */
@@ -36,7 +37,7 @@ type CanonicalDiagramFrame = Readonly<{
   /** 绘图区与图例之间的净间距 */
   drawingLegendGap: number;
   /** 外框边界与内部区域之间的内边距 */
-  padding: IRSurface['padding'];
+  padding: number | IRBoxSpacing | undefined;
   /** 已合并主题与显式覆盖的背景绘制输入 */
   background?: IRSurface['background'];
   /** 已合并主题与显式覆盖的外框描边 */
@@ -44,7 +45,7 @@ type CanonicalDiagramFrame = Readonly<{
   /** 外框最终圆角半径 */
   cornerRadius: number;
   /** 内部内容超出外框时的可见性策略 */
-  overflow: NonNullable<IRDiagramFrame['overflow']>;
+  overflow: LayoutOverflow;
 }>;
 
 /** Diagram Foundation lowering 的 canonical 输入 */

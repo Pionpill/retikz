@@ -17,7 +17,7 @@ export type LayeredRankEdge = Readonly<{
 }>;
 
 /** 用 Tarjan 算法给强连通分量编号，供分层时将环内元素视为整体 */
-const getStronglyConnectedComponents = (
+const calculateStrongComponentIds = (
   elements: ReadonlyArray<LayeredRankElement>,
   edges: ReadonlyArray<LayeredRankEdge>,
 ): ReadonlyMap<string, number> => {
@@ -76,7 +76,7 @@ export const resolveLayeredRanks = (
   elements: ReadonlyArray<LayeredRankElement>,
   edges: ReadonlyArray<LayeredRankEdge>,
 ): ReadonlyMap<string, number> => {
-  const components = getStronglyConnectedComponents(elements, edges);
+  const components = calculateStrongComponentIds(elements, edges);
   const normalEdges = edges.filter(edge => components.get(edge.source) !== components.get(edge.target));
   const explicit = new Map(
     elements.flatMap(element => (element.rank === undefined ? [] : [[element.id, element.rank]])),

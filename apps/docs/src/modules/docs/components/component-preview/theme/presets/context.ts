@@ -1,8 +1,8 @@
 import type { ChartThemeDefinition } from '@retikz/chart';
 import type { ThemeDefinition } from '@retikz/core';
-import type { FlowDiagramDefinitionOptions, FlowThemeDefinition } from '@retikz/diagram/flow';
-import type { GraphThemeDefinition } from '@retikz/graph';
-import type { EntityKindDefinition, RelationKindDefinition } from '@retikz/graph';
+import type { DiagramThemeDefinition } from '@retikz/diagram';
+import type { FlowThemeDefinition } from '@retikz/diagram/flow';
+import type { GraphThemeDefinition, EntityKindDefinition, RelationKindDefinition } from '@retikz/graph';
 import type { PlotThemeDefinition } from '@retikz/plot';
 import type { TableThemeDefinition } from '@retikz/table';
 import { createContext, useContext } from 'react';
@@ -23,7 +23,7 @@ import { PreviewTableThemeDefinitions } from './table';
 /** docs reference preset 的 owner-local definition arrays */
 export type PreviewThemeDefinitions = Readonly<{
   core: ReadonlyArray<ThemeDefinition>;
-  diagram: NonNullable<FlowDiagramDefinitionOptions['diagramThemeDefinitions']>;
+  diagram: ReadonlyArray<DiagramThemeDefinition>;
   flow: ReadonlyArray<FlowThemeDefinition>;
   plot: ReadonlyArray<PlotThemeDefinition>;
   chart: ReadonlyArray<ChartThemeDefinition>;

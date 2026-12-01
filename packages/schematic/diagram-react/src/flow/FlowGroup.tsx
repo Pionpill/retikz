@@ -1,6 +1,7 @@
 import type { InputFlowGroup } from '@retikz/diagram-vanilla/flow';
 import type { FC, ReactNode } from 'react';
 
+import { DiagramDisplayName } from '../display-name';
 import type { FlowMarkerComponent } from './authoring';
 
 type FlowGroupMarkerProps<TGroup extends InputFlowGroup = InputFlowGroup> = TGroup extends InputFlowGroup
@@ -19,5 +20,5 @@ const FlowGroupComponent: FC<FlowGroupProps> = () => null;
 /** 声明 FlowDiagram 中的可见 Group */
 export const FlowGroup = FlowGroupComponent as FlowMarkerComponent<FlowGroupProps>;
 
-FlowGroup.displayName = 'FlowGroup';
+FlowGroup.displayName = DiagramDisplayName.FlowGroup;
 FlowGroup.flowMarkerKind = 'group';

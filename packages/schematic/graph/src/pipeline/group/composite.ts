@@ -2,11 +2,11 @@ import type { CompositeDefinition, CompositeCoreProviderKey, CoreDependencyProvi
 import { defineComposite } from '@retikz/core';
 import { flexLayoutProvider } from '@retikz/layout';
 import { surfaceProvider } from '@retikz/standard/presentation';
+import type { output } from 'zod';
 
 import type { GraphDefinitionOptions } from '../../contract';
 import type { GraphDefinitionRegistries } from '../../providers';
 import { resolveGraphDefinitionOptions, resolveGraphRuntimeOptions } from '../../providers';
-import type { IRGroup } from '../../schemas';
 import { GroupSchema } from '../../schemas';
 import { GRAPH_NAMESPACE, GraphType } from '../../shared';
 import { blockProviderKey } from '../block';
@@ -18,8 +18,8 @@ import { createCompileGroup } from './compile';
 /** 用已解析 registries 创建 Group Composite Definition */
 export const createGroupDefinitionFromOptions = (
   options: GraphDefinitionRegistries,
-): CompositeDefinition<IRGroup, typeof GRAPH_NAMESPACE, typeof GraphType.Group> =>
-  defineComposite({
+): CompositeDefinition<output<typeof GroupSchema>, typeof GRAPH_NAMESPACE, typeof GraphType.Group> =>
+  defineComposite<typeof GRAPH_NAMESPACE, typeof GraphType.Group, output<typeof GroupSchema>>({
     namespace: GRAPH_NAMESPACE,
     type: GraphType.Group,
     schema: GroupSchema,
@@ -29,12 +29,15 @@ export const createGroupDefinitionFromOptions = (
 /** 创建使用指定 registries 的 Group Composite Definition */
 export const createGroupDefinition = (
   options: GraphDefinitionOptions = {},
-): CompositeDefinition<IRGroup, typeof GRAPH_NAMESPACE, typeof GraphType.Group> =>
+): CompositeDefinition<output<typeof GroupSchema>, typeof GRAPH_NAMESPACE, typeof GraphType.Group> =>
   createGroupDefinitionFromOptions(resolveGraphDefinitionOptions(options));
 
 /** 使用内置 registries 的默认 Group Composite Definition */
-export const groupDefinition: CompositeDefinition<IRGroup, typeof GRAPH_NAMESPACE, typeof GraphType.Group> =
-  createGroupDefinition();
+export const groupDefinition: CompositeDefinition<
+  output<typeof GroupSchema>,
+  typeof GRAPH_NAMESPACE,
+  typeof GraphType.Group
+> = createGroupDefinition();
 
 /** Group Composite provider 的公开完整 key */
 export const groupProviderKey: CompositeCoreProviderKey = Object.freeze({

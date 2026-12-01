@@ -26,7 +26,7 @@ describe('@retikz/graph 封装边界', () => {
   it('公开一个 Graph 语义编译根和 Source 编写表面', () => {
     expect(graphExports.GRAPH_NAMESPACE).toBe('graph');
     expect(graphExports.graphDefinition).toBeDefined();
-    expect(graphExports.GraphProviderKey).toEqual({
+    expect(graphExports.graphProviderKey).toEqual({
       capability: 'composite',
       namespace: 'graph',
       type: 'graph',

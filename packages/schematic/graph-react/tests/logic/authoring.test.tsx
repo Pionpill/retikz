@@ -4,7 +4,7 @@ import {
   defineRelationKind,
   defineRelationRole,
   entityProviderKey,
-  GraphProviderKey,
+  graphProviderKey,
   GraphSchema,
   relationProviderKey,
 } from '@retikz/graph';
@@ -613,7 +613,7 @@ describe('Graph Source 和儿童编写', () => {
         ],
       },
     ]);
-    expect(result.contributions[0]?.roots).toEqual([GraphProviderKey, entityProviderKey, relationProviderKey]);
+    expect(result.contributions[0]?.roots).toEqual([graphProviderKey, entityProviderKey, relationProviderKey]);
   });
 
   it('嵌入 Graph 时不创建嵌套 Scene', () => {
@@ -894,4 +894,14 @@ describe('GraphThemeProvider', () => {
     expect(markup.match(/<svg/g)).toHaveLength(1);
     expect(markup).toContain('#2563eb');
   });
+});
+
+it('Relation 的 JSX 步骤标签在收集阶段报错', () => {
+  expect(() =>
+    convertReactToInputScene(
+      <Relation role="association" source="a" target="b">
+        <Step kind="line" to={[10, 0]} label={{ text: 'invalid' }} />
+      </Relation>,
+    ),
+  ).toThrow(/route\[0\].label/);
 });

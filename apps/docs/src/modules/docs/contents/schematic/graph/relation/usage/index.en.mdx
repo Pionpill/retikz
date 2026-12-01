@@ -103,6 +103,8 @@ React and Vanilla accept `source="sender"`, normalized to `{ id: 'sender' }`. IR
 
 Endpoints and direction are stored separately. `reverse` places a marker at the source without exchanging source / target identities. The selected direction must be allowed by the current role and kind.
 
+Relation route steps do not accept individual labels. For both Vanilla Way and JSX Step authoring, declare them in the root Relation’s `labels` field.
+
 ## Choose relationship semantics
 
 The five built-in roles define broad relationship semantics, the base interpretation of source / target, allowed directions, and marker families. Relation has **no built-in kinds or predicates**; kinds must be registered by the user, and predicate names and params also require a corresponding definition

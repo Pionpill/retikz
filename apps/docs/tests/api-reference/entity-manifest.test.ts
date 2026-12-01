@@ -15,7 +15,7 @@ describe('Entity API 公开参考', () => {
 
     for (const name of [
       'Entity / EntityProps',
-      'entity / EntityInputEmbedProps',
+      'entity / EntityOptions',
       'normalizeEntity / InputEntity',
       'createEntity / EntityCreateOptions',
       'defineEntityRole',
