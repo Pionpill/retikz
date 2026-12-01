@@ -43,8 +43,8 @@ describe('Graph 语义状态', () => {
   it('按状态匹配主题选择器，无需注册表定义', () => {
     const selector = Graph.GraphEntityThemeSelectorSchema.parse({ status: ['warning', 'error'] });
 
-    expect(Graph.matchesGraphThemeSelector(selector, { role: 'activity', status: 'warning' })).toBe(true);
-    expect(Graph.matchesGraphThemeSelector(selector, { role: 'activity', status: 'success' })).toBe(false);
+    expect(Graph.doesGraphSubjectMatchThemeSelector(selector, { role: 'activity', status: 'warning' })).toBe(true);
+    expect(Graph.doesGraphSubjectMatchThemeSelector(selector, { role: 'activity', status: 'success' })).toBe(false);
   });
 
   it('将 Relation 状态选择器与有效方向结合起来', () => {
@@ -53,12 +53,12 @@ describe('Graph 语义状态', () => {
       direction: 'forward',
     });
 
-    expect(Graph.matchesGraphThemeSelector(selector, { role: 'flow', status: 'warning', direction: 'forward' })).toBe(
-      true,
-    );
-    expect(Graph.matchesGraphThemeSelector(selector, { role: 'flow', status: 'warning', direction: 'none' })).toBe(
-      false,
-    );
+    expect(
+      Graph.doesGraphSubjectMatchThemeSelector(selector, { role: 'flow', status: 'warning', direction: 'forward' }),
+    ).toBe(true);
+    expect(
+      Graph.doesGraphSubjectMatchThemeSelector(selector, { role: 'flow', status: 'warning', direction: 'none' }),
+    ).toBe(false);
   });
 
   it('不从域谓词参数推断 Graph 状态', () => {

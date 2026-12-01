@@ -1,3 +1,4 @@
+import type { IRPathArrow } from '@retikz/core';
 import type { IRArrowStyle, IRPathBase, IRPathStyle } from '@retikz/core';
 
 import type { CanonicalRelation, MergedRelationAppearance, MergedRelationStructure } from '../../resolve';
@@ -54,7 +55,7 @@ export const lowerRelation = (
 
   const sourceMarker = marker(structure.sourceMarker, appearance.sourceMarker);
   const targetMarker = marker(structure.targetMarker, appearance.targetMarker);
-  const arrow: IRPathBase['arrow'] = {
+  const arrow: IRPathArrow = {
     ...(sourceMarker === undefined ? {} : { start: sourceMarker }),
     ...(targetMarker === undefined ? {} : { end: targetMarker }),
   };

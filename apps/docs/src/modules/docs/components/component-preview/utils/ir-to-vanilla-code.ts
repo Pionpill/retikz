@@ -39,9 +39,17 @@ import {
   RelationSchema,
 } from '@retikz/graph';
 import type { InputGraphChild } from '@retikz/graph-vanilla';
-import type { IRQueue, IRStack } from '@retikz/standard/collection';
-import type { IRChain, IRChainItem } from '@retikz/standard/collection';
-import type { IRCell, IRMatrix, IRArray, IRArrayCell, IRMap } from '@retikz/standard/collection';
+import type {
+  IRQueue,
+  IRStack,
+  IRChain,
+  IRChainItem,
+  IRCell,
+  IRMatrix,
+  IRArray,
+  IRArrayCell,
+  IRMap,
+} from '@retikz/standard/collection';
 
 import {
   entityPreviewAuthoringInput,
@@ -1125,7 +1133,7 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
   }
 
   if (hasStandaloneGraphMembers)
-    imports.push("import { createGraphProviders, GraphProviderKey } from '@retikz/graph';");
+    imports.push("import { createGraphProviders, graphProviderKey } from '@retikz/graph';");
 
   const definitionNames = [
     ...definitions.standard,
@@ -1133,7 +1141,7 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
     ...(hasStandaloneGraphMembers ? [] : definitions.graph),
   ];
   const providerCode = hasStandaloneGraphMembers
-    ? `\nconst definitions = resolveCoreProviderDependencies({ contributions: [{ roots: [GraphProviderKey], providers: createGraphProviders({ entityKinds: PreviewThemeDefinitionBundle.graphEntityKinds, graphThemeDefinitions: PreviewThemeDefinitionBundle.graph }) }], definitions: { composites: [${definitionNames.join(', ')}] } });\n`
+    ? `\nconst definitions = resolveCoreProviderDependencies({ contributions: [{ roots: [graphProviderKey], providers: createGraphProviders({ entityKinds: PreviewThemeDefinitionBundle.graphEntityKinds, graphThemeDefinitions: PreviewThemeDefinitionBundle.graph }) }], definitions: { composites: [${definitionNames.join(', ')}] } });\n`
     : '';
   const compileEntries = [
     ...(shapeImports.length ? [`shapes: [${shapeImports.join(', ')}]`] : []),
