@@ -5,14 +5,14 @@
 ## 目录
 
 - [`architecture`](./architecture)：Schematic Graph / Diagram 的长期边界与完备性准入
-- [`decisions`](./decisions)：各 family 的当期编号 ADR 与 roadmap 放在 `_v<major>.<minor>/`，长期决策平铺在 `settled/` 中
+- [`decisions`](./decisions)：各 family 的当期编号 ADR 放在 `v<major>.<minor>/`，版本路线图平铺在 `roadmaps/` 的对应 owner 下，长期决策平铺在 `settled/` 中
 - `plans/`：与 ADR 相对路径镜像的 ignored implementation plan、测试契约、任务状态与评审记录；不 stage / commit
 
 ## 当前入口
 
 - [`architecture/schematic-graph-complete.md`](./architecture/schematic-graph-complete.md)：可复用图式元素、Standard / Core 复用与 Graph 排除边界
-- [`roadmaps/graph/v0/roadmap.md`](./roadmaps/graph/v0/roadmap.md)：Graph v0 总路线
-- [`decisions/graph/_v0.1/roadmap.md`](./decisions/graph/_v0.1/roadmap.md)：Graph v0.1 package family 路线
+- [`roadmaps/graph/v0.md`](./roadmaps/graph/v0.md)：Graph v0 总路线
+- [`roadmaps/graph/v0.1.md`](./roadmaps/graph/v0.1.md)：Graph v0.1 package family 路线
 - [`decisions/_template.md`](./decisions/_template.md)：Schematic ADR 模板
 
 ADR 在同一 family / 中版本内用三位递增编号；Accepted 表示设计接受，不代表实现或发布完成。Roadmap 不按预发布序号分配任务，具体实施证据在 ignored plan，发布按实际交付及依赖确定。
