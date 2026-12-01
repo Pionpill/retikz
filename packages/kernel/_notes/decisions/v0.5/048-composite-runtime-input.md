@@ -33,7 +33,8 @@ createCompositeInputBindings(
 
 interface CompositeRuntimeInputContext {
   readonly runtimeInput: unknown;
-  sourceChild(path: PropertyPath): CompositeBoundChild;
+  selectSourceChild(path: PropertyPath): CompositeBoundChild;
+  transferChild(child: IRChild, slots: ReadonlyArray<{ from: PropertyPath; to: PropertyPath }>): CompositeBoundChild;
   bindChild(child: IRChild, bindings: ReadonlyArray<CompositeInputBinding>): CompositeBoundChild;
 }
 ```
@@ -46,10 +47,11 @@ path 精确指向原始 Source 的 composite，数字为数组下标，空路径
 
 普通 Source Scope traversal 自动携带后代绑定；composite 内部字段由该 composite 显式转交：
 
-- sourceChild 按当前 composite 原始 Source 的相对路径选取完整 IRChild，携带子树全部绑定，不依赖 schema 解析后的对象 identity。
+- selectSourceChild 按当前 composite 原始 Source 的相对路径选取完整 IRChild，携带子树全部绑定，不依赖 schema 解析后的对象 identity。
+- transferChild 按显式源槽与目标槽转交已有子树绑定，路径分别相对当前 Source 和生成的子项。保持每个绑定的 provider 身份，不推测来源，不通过重叠映射重复消费同一绑定。
 - bindChild 为生成 IRChild 提供相对该 child 的绑定，不修改 JSON，也不自动继承父输入；Chart 生成 Plot 等路径使用同一契约。
 
-两者返回仅属于当前 callback/compile 的 CompositeBoundChild，不能序列化、复制伪造或跨 callback 使用。layoutChild、expand/compile 输出 children 及 runtime scope children 接受 IRChild 或绑定句柄，共用既有编译与布局链。句柄可反复测量、随 Theme replay 重新物化，但只消费同一只读输入，不重跑 preparation；最终输出只允许放置一次。重复作者内容须使用明确独立的生成子项，不能把一次 preparation 当作两个作者位置。
+三者返回仅属于当前 callback/compile 的 CompositeBoundChild，不能序列化、复制伪造或跨 callback 使用。layoutChild、expand/compile 输出 children 及 runtime scope children 接受 IRChild 或绑定句柄，共用既有编译与布局链。句柄可反复测量、随 Theme replay 重新物化，但只消费同一只读输入，不重跑 preparation；最终输出只允许放置一次。重复作者内容须使用明确独立的生成子项，不能把一次 preparation 当作两个作者位置。
 
 路径缺失、非 IRChild、生成绑定错位、跨 callback/compile、伪造句柄或重复输出均为 Core contract error。丢弃的 probe 不发布绑定子项，既有可恢复布局错误与致命错误区分保持不变。
 
