@@ -1,6 +1,6 @@
-import { compileNode, evaluatePosition, evaluatePositionTargetWorld, resolveNode } from '@retikz/core';
+import { compileNode, evaluatePosition, evaluatePositionTargetWorld, NodeTextColor, resolveNode } from '@retikz/core';
 import type { CanonicalNode, NodeCompileContext, CompiledNode, IRNode, ScenePrimitive } from '@retikz/core';
-import { jsonStructuralEquals } from '@retikz/foundation';
+import { compareProperties, jsonStructuralEquals } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 
 import type { CompileRuntime, SubtreeCompileContext } from '../../../compile';
@@ -113,19 +113,29 @@ export const executeWeaveNode = (
   let observation: ReturnType<typeof createWeaveObservation> | undefined;
   let canon = before;
 
+  const sameResolveContext =
+    priorResolve?.value != null &&
+    previousCompile?.diagnostics.length === 0 &&
+    priorResolve.context.mode === resolveInputs.mode &&
+    jsonStructuralEquals(priorResolve.context.nodeDefaults, resolveInputs.nodeDefaults);
   // 1. 未命中解析阶段时才创建资源与诊断收集器
-  if (
-    priorResolve?.value == null ||
-    previousCompile?.diagnostics.length !== 0 ||
-    priorResolve.context.mode !== resolveInputs.mode ||
-    !jsonStructuralEquals(priorResolve.context.nodeDefaults, resolveInputs.nodeDefaults) ||
-    !jsonStructuralEquals(priorResolve.input, resolveInputs.child)
-  ) {
+  if (!sameResolveContext || !jsonStructuralEquals(priorResolve.input, resolveInputs.child)) {
     observation = createWeaveObservation(runtime);
-    canon = retainCanonicalNode(
-      before,
-      resolveNode(child, createNodeResolveContext(observation.runtime, path, context)),
-    );
+    const resolveContext = createNodeResolveContext(observation.runtime, path, context);
+    const defaults = resolveInputs.nodeDefaults?.style;
+    // 仅填充变化且标签不依赖填充对比色时，解析本轮主体并沿用已确定化的标签
+    const keepLabels =
+      sameResolveContext &&
+      before &&
+      before.labels.length > 0 &&
+      child.label === priorResolve.input.label &&
+      child.style?.fill !== priorResolve.input.style?.fill &&
+      (child.style?.textColor ?? defaults?.textColor ?? child.style?.color ?? defaults?.color) !==
+        NodeTextColor.Contrast &&
+      compareProperties({ ...child, style: priorResolve.input.style }, priorResolve.input) &&
+      compareProperties({ ...child.style, fill: undefined }, { ...priorResolve.input.style, fill: undefined });
+    const resolved = resolveNode(keepLabels ? { ...child, label: undefined } : child, resolveContext);
+    canon = retainCanonicalNode(before, keepLabels ? { ...resolved, labels: before.labels } : resolved);
   } else {
     canon = priorResolve.value;
   }
