@@ -39,13 +39,13 @@ Layout 不建立专用 solver registry 或 `defineLayout()` 扩展轴。三个�
 
 迁移继承 Standard alpha.2 已冻结的输入、默认、求解、artifact 与失败语义：
 
-| 能力                  | 被继承的决策                                                                                                                                                    |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Layout Profile        | [Standard ADR-006](../../standard/v0.1/006-layout-profile-core-gate.md)                                                                                        |
-| Box 与 LayoutItem     | [Standard ADR-007](../../standard/v0.1/007-box-layout-item-vocabulary.md)                                                                                      |
+| 能力                  | 被继承的决策                                                                                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Layout Profile        | [Standard ADR-006](../../standard/v0.1/006-layout-profile-core-gate.md)                                                                                      |
+| Box 与 LayoutItem     | [Standard ADR-007](../../standard/v0.1/007-box-layout-item-vocabulary.md)                                                                                    |
 | Flex / Grid / Overlay | [ADR-008](../../standard/v0.1/008-flex-layout.md) · [ADR-009](../../standard/v0.1/009-grid-layout.md) · [ADR-010](../../standard/v0.1/010-overlay-layout.md) |
-| Artifact 与 adapter   | [Standard ADR-011](../../standard/v0.1/011-layout-artifacts-capabilities-adapters.md)                                                                          |
-| Inspector             | [Standard ADR-012](../../standard/v0.1/012-layout-inspector.md)                                                                                                |
+| Artifact 与 adapter   | [Standard ADR-011](../../standard/v0.1/011-layout-artifacts-capabilities-adapters.md)                                                                        |
+| Inspector             | [Standard ADR-012](../../standard/v0.1/012-layout-inspector.md)                                                                                              |
 
 这些旧 ADR 的 Superseded 表示 owner 迁移；算法、几何和失败语义继续继承。Source 输入以当前稀疏契约为准：IR 使用 schema 的 input 类型，factory 与 adapter 保留作者省略字段，领域 resolve 复用 schema 默认补全 Canonical，LayoutItem key 可省略且不回写自动 key。旧文中的 Standard 路径、必填默认值和 adapter contribution 限制不再是当前公开契约；跨领域 provider contribution 复用 Core 通用装配机制
 
