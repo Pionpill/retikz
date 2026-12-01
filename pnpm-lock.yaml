@@ -594,6 +594,9 @@ importers:
       '@retikz/vanilla':
         specifier: workspace:*
         version: link:../vanilla
+      zod:
+        specifier: 'catalog:'
+        version: 4.4.3
     devDependencies:
       '@retikz/math':
         specifier: workspace:*
@@ -628,9 +631,6 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.0.0(@opentelemetry/api@1.9.1)(@types/node@25.6.0)(@vitest/browser-playwright@5.0.0)(@vitest/coverage-v8@5.0.0)(@vitest/ui@5.0.0)(jsdom@26.1.0)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4))
-      zod:
-        specifier: 'catalog:'
-        version: 4.4.3
 
   packages/kernel/reconciler:
     dependencies:
