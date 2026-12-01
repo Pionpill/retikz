@@ -454,11 +454,10 @@ type WeaveUpdatePatch = {
   kind: typeof WeaveElementPatchKind.Update;
   /** 已有元素的地址 */
   target: WeaveTarget;
-  /** 类别必须与目标一致，省略旧覆盖字段表示移除覆盖 */
-  input: InputWeaveOwn | IRComposite;
-  /** 新声明的相对输入绑定，省略表示无绑定 */
-  bindings?: ReadonlyArray<CompositeInputBinding>;
-};
+} & (
+  | { input: InputWeaveOwn | IRComposite; bindings?: never }
+  | { input: IRComposite; bindings?: ReadonlyArray<CompositeInputBinding> }
+);
 
 /** 删除元素；Scope 连同其声明子树删除 */
 type WeaveRemovePatch = {

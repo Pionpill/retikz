@@ -34,7 +34,7 @@ import { compileComposite } from '../composite';
 import { visitCoordinate, visitNode, queuePathChild, flushPendingPathEmissions } from '../leaf';
 import { visitScope } from '../scope';
 import type { ScopeExecutionOptions } from '../scope';
-import { resolveStructuralAlignmentGuides, PATH_PLACEHOLDER } from '../shared';
+import { selectUniqueAlignmentGuides, PATH_PLACEHOLDER } from '../shared';
 import type { InternalScenePrimitive, TreeOutputState } from '../shared';
 import type {
   SubtreeCompileRuntime,
@@ -140,7 +140,7 @@ export class CompileElementExecutor {
   /** 子树同时交付父布局测量与重放所需的几何和顺序 */
   finish(state: SubtreeCompileState): SubtreeCompilation {
     const drawing = this.finishDrawing(state);
-    const alignmentGuides = resolveStructuralAlignmentGuides(state.alignmentGuides);
+    const alignmentGuides = selectUniqueAlignmentGuides(state.alignmentGuides);
 
     return {
       ...drawing,

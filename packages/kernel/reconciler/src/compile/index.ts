@@ -17,7 +17,7 @@ export {
   needsScopeEnvelope,
   prepareScopeExecution,
   queuePathChild,
-  resolveStructuralAlignmentGuides,
+  selectUniqueAlignmentGuides,
   shouldEmitScopeGroup,
   transformAlignmentGuides,
 } from './execution';

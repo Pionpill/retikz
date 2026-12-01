@@ -14,7 +14,7 @@ import { formatPropertyPath } from '@retikz/foundation';
 import type { CompileRuntime } from '../../runtime';
 import { createCompileChildPath, formatCompileOccurrence } from '../../shared';
 import { flushPendingPathEmissions } from '../leaf';
-import { createTreePositionContext, resolveStructuralAlignmentGuides, transformAlignmentGuides } from '../shared';
+import { createTreePositionContext, selectUniqueAlignmentGuides, transformAlignmentGuides } from '../shared';
 import type { TreeOutputState } from '../shared';
 import type { SubtreeCompileRuntime, SubtreeCompileState } from '../subtree';
 import { bindScopeOutputAnimations, emitScopeGroup } from './group';
@@ -259,7 +259,7 @@ export const prepareScopeExecution = (
       });
     }
 
-    const structuralGuides = resolveStructuralAlignmentGuides(state.alignmentGuides);
+    const structuralGuides = selectUniqueAlignmentGuides(state.alignmentGuides);
     const transformedGuides = transformAlignmentGuides(structuralGuides, scopeTransforms, chain =>
       runtime.state.execution.scopeTransformComposer.resolve(chain),
     );

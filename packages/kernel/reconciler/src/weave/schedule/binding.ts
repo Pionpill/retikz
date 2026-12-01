@@ -40,9 +40,9 @@ type WeaveBindingFlowContext = {
   owners: Map<WeaveScopeEntry, CompileOwnerKey>;
   rootFrame: SubtreeCompileRuntime;
   ancestorsOf: (entry: WeaveEntry) => Array<WeaveScopeEntry>;
-  ensure: (entry: WeaveEntry) => void;
-  requireProjection: (entry: WeaveScopeEntry) => void;
-  requireTask: (address: WeaveTaskAddress) => void;
+  prepareEntryIfAffected: (entry: WeaveEntry) => void;
+  projectScopeIfNeeded: (entry: WeaveScopeEntry) => void;
+  runTaskToCompletion: (address: WeaveTaskAddress) => void;
   prepareAddress: (entry: WeaveEntry) => WeaveTaskAddress;
   pending: Map<WeaveEntry, WeaveUpdateRequest>;
   scopeIds: IdAllocator;
@@ -59,9 +59,9 @@ export const createWeaveBindingFlow = ({
   owners,
   rootFrame,
   ancestorsOf,
-  ensure,
-  requireProjection,
-  requireTask,
+  prepareEntryIfAffected,
+  projectScopeIfNeeded,
+  runTaskToCompletion,
   prepareAddress,
   pending,
   scopeIds,
@@ -137,7 +137,7 @@ export const createWeaveBindingFlow = ({
       return false;
     const ancestors = ancestorsOf(entry);
     for (const [index, ancestor] of ancestors.entries()) {
-      ensure(ancestor);
+      prepareEntryIfAffected(ancestor);
       const facts = scopeFacts(ancestor);
       if (
         !compareProperties(
@@ -148,7 +148,7 @@ export const createWeaveBindingFlow = ({
       )
         return false;
       if (finalParent && index === 0) {
-        requireProjection(ancestor);
+        projectScopeIfNeeded(ancestor);
         if (
           !compareProperties(
             ancestor.current?.compile?.value.layout.overall.transforms,
@@ -175,7 +175,7 @@ export const createWeaveBindingFlow = ({
     const consumerAncestors = ancestorsOf(consumer);
     for (const scope of ancestorsOf(producer)) {
       if (consumerAncestors.includes(scope) && !(closed && consumerAncestors[0] === scope)) continue;
-      requireProjection(scope);
+      projectScopeIfNeeded(scope);
       const steps = scopeFacts(scope);
       const preliminary = steps.preparation.preliminaryTransforms;
       const post =
@@ -203,8 +203,8 @@ export const createWeaveBindingFlow = ({
       { consumer, name, visibility: closed ? 'closed' : 'declaration' },
       entry => {
         if (entry === consumer) return executions.get(entry)?.bindings ?? [];
-        ensure(entry);
-        if (executions.has(entry) && !executions.get(entry)!.bindingsReady) requireTask(prepareAddress(entry));
+        prepareEntryIfAffected(entry);
+        if (executions.has(entry) && !executions.get(entry)!.bindingsReady) runTaskToCompletion(prepareAddress(entry));
         return executions.get(entry)?.bindings ?? entry.current?.contribution?.bindings ?? [];
       },
       false,
@@ -221,7 +221,7 @@ export const createWeaveBindingFlow = ({
       throw error;
     }
     if (producer.type === 'scope') {
-      requireProjection(producer);
+      projectScopeIfNeeded(producer);
       const facts = scopeFacts(producer);
       const compiled = facts.compiled;
       const intrinsic = {
@@ -240,8 +240,9 @@ export const createWeaveBindingFlow = ({
         closed,
       );
     }
-    ensure(producer);
-    if (executions.has(producer) && !executions.get(producer)!.bindingsReady) requireTask(prepareAddress(producer));
+    prepareEntryIfAffected(producer);
+    if (executions.has(producer) && !executions.get(producer)!.bindingsReady)
+      runTaskToCompletion(prepareAddress(producer));
     const published =
       binding.generated ??
       (executions.get(producer)?.bindings ?? producer.current?.contribution?.bindings ?? []).find(
@@ -254,7 +255,7 @@ export const createWeaveBindingFlow = ({
     const existing = executions.get(entry);
     if (existing !== undefined) return existing;
     const parent = transaction.readState(entry).parent;
-    if (parent.type !== 'root' && pending.has(parent)) requireTask(prepareAddress(parent));
+    if (parent.type !== 'root' && pending.has(parent)) runTaskToCompletion(prepareAddress(parent));
     const parentContext = contextOf(parent);
     const state = transaction.editState(entry);
     state.origin = { ...state.origin, context: parentContext.inheritance };
@@ -287,7 +288,7 @@ export const createWeaveBindingFlow = ({
     const executor = new CompileElementExecutor([], candidate, { compileSubtree: assembleCompileSubtree });
     let chains = parentContext.transformChains;
     if (entry.type === 'path' && parent.type !== 'root') {
-      requireProjection(parent);
+      projectScopeIfNeeded(parent);
       const facts = scopeFacts(parent);
       chains = composer.append(facts.context.transformChains, facts.transforms);
     }

@@ -80,9 +80,9 @@ export const preparePathCompilation = (
   if (targetsEqual) prepared.targets = previous.compiled.targets;
   const geometryEqual = targetsEqual && old.canon.cornerRadius === current.canon.cornerRadius;
   const layout = cached.layout;
-  const emit = cached.emit;
+  const emit = current.stroke === undefined ? undefined : cached.emit;
   const nextLayout: NonNullable<NonNullable<PreparedPathCompilation['stroke']>['layout']> = {};
-  const nextEmit: NonNullable<NonNullable<PreparedPathCompilation['stroke']>['emit']> = {};
+  const nextEmit: NonNullable<PreparedPathCompilation['stroke']>['emit'] = emit === undefined ? undefined : {};
   if (targetsEqual) nextLayout.originalMetrics = layout?.positions?.original;
   if (geometryEqual) {
     nextLayout.geometry = layout?.geometry;
@@ -102,20 +102,21 @@ export const preparePathCompilation = (
       const oldLayout = layout?.labels?.[kind]?.[index];
       const oldEmit = emit?.labels?.[kind]?.[index];
       const nextLabelLayout: PreparedStrokeLabelLayout = {};
-      const nextLabelEmit: PreparedStrokeLabelEmit = {};
+      const nextLabelEmit: PreparedStrokeLabelEmit | undefined = nextEmit && {};
       if (prior !== undefined && label !== undefined) {
         const textEqual = compareTextBlocks(prior.text, label.text);
         if (textEqual) nextLabelLayout.measurement = oldLayout?.measurement;
-        if (textEqual && opacityEqual && prior.opacity === label.opacity) nextLabelEmit.content = oldEmit?.content;
+        if (nextLabelEmit && textEqual && opacityEqual && prior.opacity === label.opacity)
+          nextLabelEmit.content = oldEmit?.content;
         if (geometryEqual && jsonStructuralEquals(prior, label)) {
           nextLabelLayout.placement = oldLayout?.placement;
-          if (opacityEqual) nextLabelEmit.overall = oldEmit?.overall;
+          if (nextLabelEmit && opacityEqual) nextLabelEmit.overall = oldEmit?.overall;
         }
       }
-      if (nextLabelEmit.overall != null) primitives.push(nextLabelEmit.overall);
-      else if (nextLabelEmit.content !== undefined) primitives.push(...nextLabelEmit.content);
+      if (nextLabelEmit?.overall != null) primitives.push(nextLabelEmit.overall);
+      else if (nextLabelEmit?.content !== undefined) primitives.push(...nextLabelEmit.content);
       layouts.push(nextLabelLayout);
-      emits.push(nextLabelEmit);
+      if (nextLabelEmit) emits.push(nextLabelEmit);
     }
     return { layouts, emits };
   };
@@ -124,10 +125,11 @@ export const preparePathCompilation = (
   const hosts = labelSlots('host', old.canon.label ?? [], current.canon.label ?? []);
   const steps = labelSlots('steps', stepLabels(old), stepLabels(current));
   nextLayout.labels = { host: hosts.layouts, steps: steps.layouts };
-  nextEmit.labels = { host: hosts.emits, steps: steps.emits };
+  if (nextEmit) nextEmit.labels = { host: hosts.emits, steps: steps.emits };
   const oldMarks = old.canon.marks ?? [];
   nextLayout.marks = [];
-  nextEmit.marks = (current.canon.marks ?? []).map((mark, index) => {
+  if (nextEmit) nextEmit.marks = [];
+  for (const [index, mark] of (current.canon.marks ?? []).entries()) {
     const prior = oldMarks.at(index);
     const priorBinding = prior === undefined ? undefined : old.stroke?.marks.get(prior);
     const binding = current.stroke?.marks.get(mark);
@@ -136,7 +138,7 @@ export const preparePathCompilation = (
     const content = contentEqual ? emit?.marks?.[index]?.content : undefined;
     if (content !== undefined) primitives.push(...content);
     // 放置只依赖当前位置与几何，局部内容不保存位置历史
-    nextLayout.marks!.push(
+    nextLayout.marks.push(
       geometryEqual &&
         prior !== undefined &&
         jsonStructuralEquals(prior, mark) &&
@@ -145,8 +147,8 @@ export const preparePathCompilation = (
         ? (layout?.marks?.[index] ?? {})
         : {},
     );
-    return { content };
-  });
+    nextEmit?.marks?.push({ content });
+  }
   // 填色和描边色只影响绘制；保留箭头绑定与打断标签等主体布局依赖
   const bodyLayoutEqual =
     geometryEqual &&
@@ -154,6 +156,7 @@ export const preparePathCompilation = (
     compareStrokeBindings(old.stroke, current.stroke, false);
   if (bodyLayoutEqual) nextLayout.body = layout?.body;
   if (
+    nextEmit &&
     bodyLayoutEqual &&
     comparePaintResolutions(old.canon.stroke, current.canon.stroke) &&
     comparePaintResolutions(old.canon.fill, current.canon.fill)
@@ -163,11 +166,6 @@ export const preparePathCompilation = (
     if (nextEmit.body !== undefined) primitives.push(nextEmit.body);
   }
   prepared.stroke = { layout: nextLayout, emit: nextEmit };
-  // 自定义 Definition 可能本轮不调用 emitStroke，不能预导入尚未实际消费的旧绘制资源
-  if (current.stroke === undefined) {
-    prepared.stroke.emit = undefined;
-    primitives.length = 0;
-  }
   return { prepared, primitives };
 };
 

@@ -1,7 +1,7 @@
 import type { IRScope, CompiledScope } from '@retikz/core';
 import { projectScopeCompileLayouts, projectScopeOutputBounds } from '@retikz/core';
 
-import { emitScopeGroup, resolveStructuralAlignmentGuides, transformAlignmentGuides } from '../../../compile';
+import { emitScopeGroup, selectUniqueAlignmentGuides, transformAlignmentGuides } from '../../../compile';
 import type {
   CompileOwnerKey,
   CompileRuntime,
@@ -33,10 +33,8 @@ export const assembleWeaveScopeOutput = (
       skipAllocation: frame.context.layout?.skipAllocation,
     });
   }
-  const guides = transformAlignmentGuides(
-    resolveStructuralAlignmentGuides(children.alignmentGuides),
-    transforms,
-    chain => composer.resolve(chain),
+  const guides = transformAlignmentGuides(selectUniqueAlignmentGuides(children.alignmentGuides), transforms, chain =>
+    composer.resolve(chain),
   );
   if (guides !== undefined) frame.state.alignmentGuides.push(...guides);
   const clipRef = emitScopeGroup(runtime, output, compiled, {

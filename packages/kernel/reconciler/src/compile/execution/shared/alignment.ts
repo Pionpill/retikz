@@ -2,7 +2,7 @@ import type { ComposedScopeTransform, LayoutAlignmentGuide, Transform } from '@r
 import { LayoutAlignmentGuideDimension, applyScopeTransform, createContractViolationError } from '@retikz/core';
 
 /** 筛选子树中没有重名歧义的对齐参考线，供父布局使用 */
-export const resolveStructuralAlignmentGuides = (
+export const selectUniqueAlignmentGuides = (
   guides: ReadonlyArray<LayoutAlignmentGuide>,
 ): ReadonlyArray<LayoutAlignmentGuide> | undefined => {
   if (guides.length === 0) return undefined;

@@ -31,7 +31,7 @@ describe('Weave 阶段就绪队列', () => {
     queue.request({ entry: second, phase: WeaveTaskPhase.Compile });
     expect(() => queue.flush()).toThrow(expect.objectContaining({ cause }));
     expect(() => queue.flush()).toThrow(expect.objectContaining({ cause }));
-    expect(() => queue.require({ entry: second, phase: WeaveTaskPhase.Compile })).toThrow(
+    expect(() => queue.runTaskToCompletion({ entry: second, phase: WeaveTaskPhase.Compile })).toThrow(
       expect.objectContaining({ cause }),
     );
     expect(executed).toEqual(['first']);
@@ -42,11 +42,11 @@ describe('Weave 阶段就绪队列', () => {
     const results: Array<string> = [];
     const queue = new WeaveTaskQueue(task => {
       if (task.entry === a) {
-        queue.require({ entry: b, phase: WeaveTaskPhase.Compile });
-        queue.require({ entry: c, phase: WeaveTaskPhase.Compile });
+        queue.runTaskToCompletion({ entry: b, phase: WeaveTaskPhase.Compile });
+        queue.runTaskToCompletion({ entry: c, phase: WeaveTaskPhase.Compile });
         results.push('a');
       } else if (task.entry === b) {
-        queue.require({ entry: c, phase: WeaveTaskPhase.Compile });
+        queue.runTaskToCompletion({ entry: c, phase: WeaveTaskPhase.Compile });
         results.push('b');
       } else results.push('c');
     });
@@ -77,17 +77,17 @@ describe('Weave 阶段就绪队列', () => {
     const [entry] = createEntries();
     const completed: Array<string> = [];
     const queue = new WeaveTaskQueue(task => {
-      if (task.phase === WeaveTaskPhase.Output) queue.require({ entry, phase: WeaveTaskPhase.Compile });
+      if (task.phase === WeaveTaskPhase.Output) queue.runTaskToCompletion({ entry, phase: WeaveTaskPhase.Compile });
       completed.push(task.phase);
     });
-    queue.require({ entry, phase: WeaveTaskPhase.Output });
+    queue.runTaskToCompletion({ entry, phase: WeaveTaskPhase.Output });
     expect(completed).toEqual(['compile', 'output']);
     const cyclic = new WeaveTaskQueue(task => {
-      cyclic.require({
+      cyclic.runTaskToCompletion({
         entry,
         phase: task.phase === WeaveTaskPhase.Output ? WeaveTaskPhase.Compile : WeaveTaskPhase.Output,
       });
     });
-    expect(() => cyclic.require({ entry, phase: WeaveTaskPhase.Output })).toThrow(/cycle/);
+    expect(() => cyclic.runTaskToCompletion({ entry, phase: WeaveTaskPhase.Output })).toThrow(/cycle/);
   });
 });

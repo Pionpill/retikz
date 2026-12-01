@@ -20,7 +20,7 @@ type WeaveDependencyContext = {
   prepareAddress: (entry: WeaveEntry) => WeaveTaskAddress;
   outputAddress: (entry: WeaveEntry) => WeaveTaskAddress;
   requestTask: (address: WeaveTaskAddress) => void;
-  requireTask: (address: WeaveTaskAddress) => void;
+  runTaskToCompletion: (address: WeaveTaskAddress) => void;
 };
 
 /** 严格位于旧矩形内部的贡献不会提供或替换任一边界，包括数值平局 */
@@ -49,7 +49,7 @@ export const createWeaveDependencyFlow = ({
   prepareAddress,
   outputAddress,
   requestTask,
-  requireTask,
+  runTaskToCompletion,
 }: WeaveDependencyContext) => {
   // ⚡直接变化的子项已在本批请求中，查询父级就绪时无需遍历兄弟寻找它
   const initialEntry = pending.size === 1 ? pending.keys().next().value : undefined;
@@ -103,33 +103,33 @@ export const createWeaveDependencyFlow = ({
     requestTask(prepareAddress(entry));
     requestTask(outputAddress(entry));
   };
-  const ensureDependencies = (entry: WeaveEntry) => {
+  const prepareDependencyEntries = (entry: WeaveEntry) => {
     if (checking.has(entry) || checked.has(entry)) return;
     checking.add(entry);
     const parent = transaction.readState(entry).parent;
-    if (parent.type !== 'root' && !checking.has(parent)) ensure(parent);
+    if (parent.type !== 'root' && !checking.has(parent)) prepareEntryIfAffected(parent);
     for (const [producer, kinds] of transaction.readState(entry).dependencies) {
       if (kinds.every(kind => kind === 'layout') || checking.has(producer)) continue;
-      ensure(producer);
+      prepareEntryIfAffected(producer);
     }
     checking.delete(entry);
     checked.add(entry);
   };
-  const ensure = (entry: WeaveEntry) => {
+  const prepareEntryIfAffected = (entry: WeaveEntry) => {
     if (!mayChange(entry)) return;
-    ensureDependencies(entry);
-    if (pending.has(entry)) requireTask(prepareAddress(entry));
+    prepareDependencyEntries(entry);
+    if (pending.has(entry)) runTaskToCompletion(prepareAddress(entry));
   };
-  const requireProjection = (entry: WeaveScopeEntry) => {
-    ensure(entry);
+  const projectScopeIfNeeded = (entry: WeaveScopeEntry) => {
+    prepareEntryIfAffected(entry);
     if (!executions.has(entry) && mayChange(entry)) {
       for (const child of transaction.readState(entry).children) {
-        if (child.type === 'scope') requireProjection(child);
-        else if (child.type !== 'path') ensure(child);
+        if (child.type === 'scope') projectScopeIfNeeded(child);
+        else if (child.type !== 'path') prepareEntryIfAffected(child);
       }
-      ensure(entry);
+      prepareEntryIfAffected(entry);
     }
-    if (executions.has(entry)) requireTask({ entry, phase: 'project' });
+    if (executions.has(entry)) runTaskToCompletion({ entry, phase: 'project' });
   };
   const publishedOutput = (entry: WeaveEntry) => {
     const execution = executions.get(entry)!;
@@ -264,5 +264,13 @@ export const createWeaveDependencyFlow = ({
       }
     }
   };
-  return { ancestorsOf, descendants, notify, ensureDependencies, ensure, requireProjection, notifyConsumers };
+  return {
+    ancestorsOf,
+    descendants,
+    notify,
+    prepareDependencyEntries,
+    prepareEntryIfAffected,
+    projectScopeIfNeeded,
+    notifyConsumers,
+  };
 };

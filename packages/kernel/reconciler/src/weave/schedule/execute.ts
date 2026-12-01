@@ -79,19 +79,25 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
   const assembled = new Map<WeaveEntry, WeaveAssembledOutput>();
   /** 子输出可见性变化只更新祖先分组输出，不失效子布局 */
   const changedOutputs = new Set<WeaveScopeEntry>();
-  const { ancestorsOf, notify, ensureDependencies, ensure, requireProjection, notifyConsumers } =
-    createWeaveDependencyFlow({
-      root,
-      transaction,
-      pending,
-      executions,
-      assembled,
-      changedOutputs,
-      prepareAddress,
-      outputAddress,
-      requestTask: address => queue.request(address),
-      requireTask: address => queue.require(address),
-    });
+  const {
+    ancestorsOf,
+    notify,
+    prepareDependencyEntries,
+    prepareEntryIfAffected,
+    projectScopeIfNeeded,
+    notifyConsumers,
+  } = createWeaveDependencyFlow({
+    root,
+    transaction,
+    pending,
+    executions,
+    assembled,
+    changedOutputs,
+    prepareAddress,
+    outputAddress,
+    requestTask: address => queue.request(address),
+    runTaskToCompletion: address => queue.runTaskToCompletion(address),
+  });
   const { namespaceOf, contextOf, ownerOf, scopeFacts, contextMatches, lookup, initialize } = createWeaveBindingFlow({
     runtime,
     transaction,
@@ -102,9 +108,9 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
     owners,
     rootFrame,
     ancestorsOf,
-    ensure,
-    requireProjection,
-    requireTask: address => queue.require(address),
+    prepareEntryIfAffected,
+    projectScopeIfNeeded,
+    runTaskToCompletion: address => queue.runTaskToCompletion(address),
     prepareAddress,
     pending,
     scopeIds,
@@ -121,12 +127,12 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
     recordComputed,
     prepareAddress,
     outputAddress,
-    requireTask: address => queue.require(address),
+    runTaskToCompletion: address => queue.runTaskToCompletion(address),
     contextOf,
     ownerOf,
     namespaceOf,
-    ensure,
-    requireProjection,
+    prepareEntryIfAffected,
+    projectScopeIfNeeded,
   });
   /** 计算作者 Composite，并将本次读取事实留在候选工作区 */
   const addressed = new Map<WeaveEntry, Set<string>>();
@@ -229,7 +235,7 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
     const path = paths.get(entry)!;
     const index = path.at(-1) as number;
     if (task.phase === 'output') {
-      queue.require(prepareAddress(entry));
+      queue.runTaskToCompletion(prepareAddress(entry));
       const execution = executions.get(entry)!;
       if (entry.type === 'composite') {
         if (execution.retained !== undefined) {
@@ -263,7 +269,7 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
         }
         const parent = transaction.readState(entry).parent;
         if (parent.type !== 'root') {
-          requireProjection(parent);
+          projectScopeIfNeeded(parent);
           const steps = scopeFacts(parent);
           const preliminary = steps.preparation.preliminaryTransforms;
           const post =
@@ -279,7 +285,7 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
         }
       }
       if (entry.type === 'scope') {
-        requireProjection(entry);
+        projectScopeIfNeeded(entry);
         publishScheduledScope(entry, execution, executionContext, rootExecutor, outputOf);
       }
       if (entry.type === 'path' && execution.retained === undefined) {
@@ -344,14 +350,14 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
       return;
     }
     if (entry.type === 'scope' && task.phase === 'project') {
-      queue.require(prepareAddress(entry));
+      queue.runTaskToCompletion(prepareAddress(entry));
       const execution = executions.get(entry)!;
       const steps = execution.scope!;
       if (!execution.retainedChildren)
         for (const child of transaction.readState(entry).children) {
           if (child.type === 'path') continue;
-          if (child.type === 'scope') requireProjection(child);
-          else ensure(child);
+          if (child.type === 'scope') projectScopeIfNeeded(child);
+          else prepareEntryIfAffected(child);
           const includeLayouts = !steps.childFrame.context.skipGeometries;
           if (executions.has(child))
             append(steps.childFrame.state, executions.get(child)!, execution.executor.output, includeLayouts);
@@ -360,7 +366,7 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
       projectScheduledScope(entry, execution, transaction, canReuse);
       return;
     }
-    ensureDependencies(entry);
+    prepareDependencyEntries(entry);
     const execution = initialize(entry);
     const { executor, frame } = execution;
     const state = transaction.readState(entry);
@@ -491,7 +497,7 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
   queue.flush();
   // 首屏已为每个作者请求输出；只有局部更新可能为依赖临时准备未请求输出的条目
   if (root.current !== null) {
-    for (const entry of executions.keys()) queue.require(outputAddress(entry));
+    for (const entry of executions.keys()) queue.runTaskToCompletion(outputAddress(entry));
     queue.flush();
   }
   // 校验时所有作者的候选输出都已就绪，不让任务执行顺序决定同名遮蔽

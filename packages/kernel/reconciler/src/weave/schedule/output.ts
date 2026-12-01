@@ -65,12 +65,12 @@ type WeaveOutputFlowContext = {
   recordComputed: WeaveExecutionContext['recordComputed'];
   prepareAddress: (entry: WeaveEntry) => WeaveTaskAddress;
   outputAddress: (entry: WeaveEntry) => WeaveTaskAddress;
-  requireTask: (address: WeaveTaskAddress) => void;
+  runTaskToCompletion: (address: WeaveTaskAddress) => void;
   contextOf: (parent: WeaveRoot | WeaveScopeEntry) => SubtreeCompileContext;
   ownerOf: (entry: WeaveScopeEntry) => CompileOwnerKey | undefined;
   namespaceOf: (entry: WeaveEntry) => CompileNamespaceKey;
-  ensure: (entry: WeaveEntry) => void;
-  requireProjection: (entry: WeaveScopeEntry) => void;
+  prepareEntryIfAffected: (entry: WeaveEntry) => void;
+  projectScopeIfNeeded: (entry: WeaveScopeEntry) => void;
 };
 
 /** 本批局部布局读取、旧贡献物化与 Scope 输出组装 */
@@ -86,20 +86,20 @@ export const createWeaveOutputFlow = ({
   recordComputed,
   prepareAddress,
   outputAddress,
-  requireTask,
+  runTaskToCompletion,
   contextOf,
   ownerOf,
   namespaceOf,
-  ensure,
-  requireProjection,
+  prepareEntryIfAffected,
+  projectScopeIfNeeded,
 }: WeaveOutputFlowContext) => {
   const tracker = runtime.state.execution.provenanceTracker;
   /** ⚡清洁贡献直接物化输出，不进入元素执行器或候选写入 */
   const outputOf = (entry: WeaveEntry): WeaveAssembledOutput => {
-    if (pending.size !== 0 && pending.has(entry)) requireTask(prepareAddress(entry));
+    if (pending.size !== 0 && pending.has(entry)) runTaskToCompletion(prepareAddress(entry));
     const execution = executions.get(entry);
     if (execution !== undefined) {
-      requireTask(outputAddress(entry));
+      runTaskToCompletion(outputAddress(entry));
       // 闭合根贡献已在本批重放名称与资源，其只读输出直接供父级收集
       if (execution.sharedOutput) return execution.sharedOutput.output;
       for (const primitive of execution.frame.state.primitives) {
@@ -200,8 +200,8 @@ export const createWeaveOutputFlow = ({
     const children = createWeaveOutputState();
     for (const child of state.children) {
       if (child.type === 'path') continue;
-      ensure(child);
-      if (child.type === 'scope') requireProjection(child);
+      prepareEntryIfAffected(child);
+      if (child.type === 'scope') projectScopeIfNeeded(child);
       appendWeaveOutput(
         children,
         executions.get(child)?.frame.state ?? layoutOf(child, includeLayouts),
