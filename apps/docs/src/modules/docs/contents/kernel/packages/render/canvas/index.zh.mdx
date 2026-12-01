@@ -68,7 +68,7 @@ Canvas 支持范围取决于宿主提供的 2D API 与资源加载能力。底�
 
 - 宿主没有 `createConicGradient` 时，圆锥渐变会跳过绘制并告警。
 - image paint 需要 `getImage` 返回已解码图片。React `<Layout renderer="canvas">` 会自带 loader，并在图片就绪后重绘；v0.4 的 Vanilla `mountSceneView` 尚未暴露 `getImage`，因此 image paint 会跳过并告警。自定义宿主可给 `renderToCanvas` / `drawScene` 提供 loader，并在图片就绪后自行重绘。
-- 直接调用 `drawScene` 时，pattern 和精确的非均匀 gradient stroke 依赖 `createOffscreen`；浏览器 `renderToCanvas` 会提供默认离屏 context，其他宿主需要自行注入。
+- 直接调用 `drawScene` 时，pattern、精确的非均匀 gradient stroke，以及填充与描边重叠时的整体透明度合成都依赖 `createOffscreen`；浏览器 `renderToCanvas` 会提供默认离屏 context，其他宿主需要自行注入。
 - Scene 引用了缺失或当前不支持的 paint / clip 资源时，相应效果会跳过并告警。
 
 ## Node 图片导出

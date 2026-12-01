@@ -55,7 +55,7 @@ export type DrawOptions = {
    */
   getImage?: (href: string) => CanvasImageSource | null;
   /**
-   * pattern 与非均匀 gradient stroke 的离屏 2D context 工厂
+   * pattern、非均匀 gradient stroke 和图元整体透明度合成的离屏 2D context 工厂
    * @description paint server 需把 tile 或 objectBoundingBox gradient 纹理离屏渲染后 `createPattern`；
    *   canvas/OffscreenCanvas 创建依赖宿主环境，故由调用方（如 `renderToCanvas`）提供。返回指定宽高的 2D context，
    *   其 `.canvas` 作为 pattern 图源；缺省时 pattern 跳过，gradient stroke 发告警并使用原生近似

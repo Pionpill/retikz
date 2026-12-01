@@ -68,7 +68,7 @@ Canvas support depends on the 2D APIs and resource loaders supplied by the host.
 
 - If the host lacks `createConicGradient`, conic-gradient paint is skipped with a warning.
 - Image paint needs `getImage` to return a decoded image. React `<Layout renderer="canvas">` supplies a loader and repaints after loading. In v0.4, Vanilla `mountSceneView` does not expose `getImage`, so image paint is skipped with a warning; custom hosts can call `renderToCanvas` / `drawScene` with a loader and repaint when it becomes ready.
-- When calling `drawScene` directly, patterns and exact non-uniform gradient strokes depend on `createOffscreen`. Browser `renderToCanvas` supplies a default offscreen context; other hosts must inject one.
+- When calling `drawScene` directly, patterns, exact non-uniform gradient strokes, and compositing overlapping fill and stroke with element opacity depend on `createOffscreen`. Browser `renderToCanvas` supplies a default offscreen context; other hosts must inject one.
 - A missing or currently unsupported paint / clip resource is skipped with a warning.
 
 ## Node image export

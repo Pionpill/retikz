@@ -77,6 +77,10 @@ type CanvasAnimationOccurrenceIndex = Readonly<{
 export type CanvasAnimationState = Readonly<{
   /** 全场景共享 coarse clock */
   controls: AnimationControls;
+  /** 当前帧镜头在根时间轴上的采样时刻 */
+  rootTime: () => number;
+  /** 以命中目标的稳定身份读取绘制所用的局部时钟 */
+  sampleTarget: (target: HydrationTarget | undefined) => PrimAnimationResolution;
   /** 创建绑定命中 SceneIdentity 的 hydration 控制器 */
   createHydrationControls: (target: HydrationTarget) => HydrationAnimationControls;
   /** 按已确定的 public id 创建控制器，供合成 enter/leave context 保持 previous target 语义 */
@@ -588,6 +592,9 @@ export const createCanvasAnimation = (
     });
   const state: CanvasAnimationState = Object.freeze({
     controls,
+    rootTime: () => Math.max(0, clock.time - rootTimelineStart),
+    sampleTarget: target =>
+      resolveWithRegistry(registry, target && occurrenceIndex.tokenByIdentity.get(target.identity), clock.time),
     createHydrationControls: target => {
       if (!enabled || cleanupStarted) return createClockAnimationControls(undefined);
 

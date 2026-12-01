@@ -108,7 +108,12 @@ export const createCanvasHydration = (
     context?.setTransform(1, 0, 0, 1, 0, 0);
     if (point === undefined) return null;
 
-    const token = hitTest(hitScene, point, { context2d: context });
+    const token = hitTest(hitScene, point, {
+      context2d: context,
+      time: animation?.controls.time ?? config.animation?.snapshotAt,
+      rootAnimationTime: animation?.rootTime(),
+      resolvePrimAnimation: animation && (id => animation.sampleTarget(id === undefined ? undefined : targets.get(id))),
+    });
 
     return token === null ? null : (targets.get(token) ?? null);
   };

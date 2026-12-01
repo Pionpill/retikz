@@ -563,3 +563,44 @@ it('闭合边箭头可命中，闭合前的顶点不产生幽灵箭头', () => {
   expect(hitTest(scene, { x: 20, y: 15 }, options)).toBe('host');
   expect(hitTest(scene, { x: 16, y: 44 }, options)).toBeNull();
 });
+
+it('按当前图元与镜头采样命中，而不是命中原位', () => {
+  const scene: Scene = {
+    layout: { x: 0, y: 0, width: 200, height: 100 },
+    resources: { paints: [], clips: [] },
+    animations: [
+      {
+        property: 'viewBox',
+        duration: 100,
+        keyframes: [
+          { at: 0, value: [0, 0, 200, 100] },
+          { at: 1, value: [50, 0, 200, 100] },
+        ],
+      },
+    ],
+    primitives: [
+      {
+        type: 'rect',
+        id: 'button',
+        x: 15,
+        y: 40,
+        width: 20,
+        height: 20,
+        fill: 'red',
+        animations: [
+          {
+            property: 'translateX',
+            duration: 100,
+            keyframes: [
+              { at: 0, value: 0 },
+              { at: 1, value: 100 },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  const options = { context2d: createGeometryContext(), time: 100, rootAnimationTime: 100 };
+  expect(hitTest(scene, { x: 75, y: 50 }, options)).toBe('button');
+  expect(hitTest(scene, { x: 25, y: 50 }, options)).toBeNull();
+});

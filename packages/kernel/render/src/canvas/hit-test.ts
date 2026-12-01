@@ -3,7 +3,10 @@ import type { Scene, SceneClipPath, ScenePrimitive } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
 import { resolveSceneResourceMap } from '../shared';
+import { applyPrimAnimations } from './animate';
+import { applySceneCamera } from './camera';
 import { applyTransform, buildClipPath, buildPath, roundedRectPath } from './path-geometry';
+import type { DrawOptions } from './types';
 
 /** hitTest 命中点（Scene user units 坐标系） */
 export type HitPoint = {
@@ -14,7 +17,7 @@ export type HitPoint = {
 };
 
 /** hitTest 选项 */
-export type HitTestOptions = {
+export type HitTestOptions = Pick<DrawOptions, 'time' | 'rootAnimationTime' | 'resolvePrimAnimation'> & {
   /**
    * 描边命中容差（user units）
    * @description fill='none' / 透明填充的图元只有描边线可命中；判定时按 strokeTolerance 加宽描边宽度。
@@ -69,13 +72,14 @@ const hitPrim = (
   strokeTolerance: number | undefined,
 ): boolean => {
   if (!buildPrimPath(ctx, prim)) return false;
-  if (hasFill(prim) && ctx.isPointInPath(point.x, point.y)) return true;
+  if (hasFill(prim) && ctx.isPointInPath(point.x, point.y, prim.type === 'path' ? prim.fillRule : undefined))
+    return true;
   if (prim.type === 'text' || prim.type === 'group') return false;
 
   const hasStroke = prim.stroke !== undefined && prim.stroke !== 'none';
   if (!hasStroke) return false;
 
-  const halfWidth = strokeTolerance ?? (prim.strokeWidth ?? 0) / 2;
+  const halfWidth = strokeTolerance ?? (prim.strokeWidth ?? 1) / 2;
   if (halfWidth <= 0) return false;
 
   ctx.lineWidth = 2 * halfWidth;
@@ -101,6 +105,26 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
   const { context2d: ctx, strokeTolerance } = options;
   // 逆 z-order：后画的在上，先测最后画的；命中即返回最近 id-bearing 祖先 id。
   const walk = (prim: ScenePrimitive, nearestId: string | undefined, isResourceContent = false): string | null => {
+    if (!prim.animations?.length) return walkGeometry(prim, nearestId, isResourceContent);
+    const resolution = options.resolvePrimAnimation?.(prim.id ?? nearestId);
+    const time = resolution?.mode === 'at' ? resolution.time : options.time;
+    if (time === undefined || resolution?.mode === 'skip') return walkGeometry(prim, nearestId, isResourceContent);
+    ctx.save();
+    try {
+      const sampled = applyPrimAnimations(ctx, prim, time, {
+        includeNonAutoplay: resolution?.mode === 'at' && resolution.includeNonAutoplay,
+        warn: () => {},
+      });
+      return walkGeometry(sampled, nearestId, isResourceContent);
+    } finally {
+      ctx.restore();
+    }
+  };
+  const walkGeometry = (
+    prim: ScenePrimitive,
+    nearestId: string | undefined,
+    isResourceContent: boolean,
+  ): string | null => {
     if (prim.pointerEvents === 'none') return null;
 
     const selfId = isResourceContent ? nearestId : (prim.id ?? nearestId);
@@ -155,10 +179,17 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
     return hitPrim(ctx, prim, point, strokeTolerance) ? (selfId ?? null) : null;
   };
 
-  for (let i = scene.primitives.length - 1; i >= 0; i--) {
-    const result = walk(scene.primitives[i], undefined);
-    if (result !== null) return result;
-  }
+  const cameraTime = options.rootAnimationTime ?? options.time;
+  ctx.save();
+  try {
+    if (cameraTime !== undefined) applySceneCamera(ctx, scene, cameraTime);
+    for (let i = scene.primitives.length - 1; i >= 0; i--) {
+      const result = walk(scene.primitives[i], undefined);
+      if (result !== null) return result;
+    }
 
-  return null;
+    return null;
+  } finally {
+    ctx.restore();
+  }
 };

@@ -121,7 +121,6 @@ export const createBuiltinCanvasRenderer = (
     const imageStage = imageLoader.stage(collectCanvasImageHrefs(snapshot));
 
     try {
-      const animationDiff = resolveCommitAnimationDiff(currentSnapshot, snapshot, patch, frame);
       const replaceScene = patch === undefined;
       const reuseAnimation =
         currentAnimation !== undefined &&
@@ -133,7 +132,9 @@ export const createBuiltinCanvasRenderer = (
       const candidateTime = reuseAnimation
         ? currentAnimation?.controls.time
         : (config.animation?.snapshotAt ?? (config.animation?.enabled === false ? undefined : 0));
-      const animationCandidate = reuseAnimation ? currentAnimation?.stage(snapshot, config, animationDiff) : undefined;
+      const animationCandidate = reuseAnimation
+        ? currentAnimation?.stage(snapshot, config, resolveCommitAnimationDiff(currentSnapshot, snapshot, patch, frame))
+        : undefined;
 
       const targetSize = resolveCanvasBitmapSize(snapshot, config, immutableOptions);
       const bitmapSizeStable =

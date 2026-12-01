@@ -283,3 +283,14 @@ describe('[canvas-effects] 真实 napi 光栅化', () => {
     expect(svg).toContain('mix-blend-mode:multiply');
   });
 });
+
+it('填充和描边相交时只对完整图元合成一次透明度', () => {
+  const ctx = createCanvas(100, 100).getContext('2d');
+  const scene = sceneOf([
+    { type: 'rect', x: 10, y: 10, width: 50, height: 50, fill: 'red', stroke: 'red', strokeWidth: 10, opacity: 0.5 },
+  ]);
+  drawScene(ctx as unknown as CanvasRenderingContext2D, scene, {
+    createOffscreen: (w, h) => createCanvas(w, h).getContext('2d') as unknown as CanvasRenderingContext2D,
+  });
+  for (const x of [7, 12, 25]) expect(Math.abs(ctx.getImageData(x, 30, 1, 1).data[3] - 128)).toBeLessThanOrEqual(1);
+});

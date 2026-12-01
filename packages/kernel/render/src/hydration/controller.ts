@@ -58,7 +58,7 @@ const invoke = (
 const publicIdOf = (target: string | HydrationTarget | null): string | null =>
   typeof target === 'string' ? target : (target?.publicId ?? null);
 
-const hydrationTargetEquals = (
+const isSamePointerDispatchTarget = (
   left: string | HydrationTarget | null,
   right: string | HydrationTarget | null,
 ): boolean => {
@@ -147,7 +147,7 @@ export const createHydrationController = (
       // 先推进 lastTarget 再 invoke，避免 callback 抛出污染命中配对
       listen('pointermove', event => {
         const currentTarget = locate(event);
-        if (hydrationTargetEquals(currentTarget, lastTarget)) return;
+        if (isSamePointerDispatchTarget(currentTarget, lastTarget)) return;
 
         const previousId = publicIdOf(lastTarget);
         const currentId = publicIdOf(currentTarget);

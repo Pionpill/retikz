@@ -563,6 +563,41 @@ const drawPrim = (
     }
   }
 
+  // 先将相交的绘制通道合成为同一图元，再对结果施加整体透明度
+  if (
+    p.type !== 'group' &&
+    p.type !== 'text' &&
+    p.opacity !== undefined &&
+    p.opacity > 0 &&
+    p.opacity < 1 &&
+    p.fill !== undefined &&
+    p.fill !== 'none' &&
+    p.stroke !== undefined &&
+    p.stroke !== 'none'
+  ) {
+    const layer = options.createOffscreen?.(ctx.canvas.width, ctx.canvas.height);
+    if (layer) {
+      layer.setTransform(ctx.getTransform());
+      drawPrim(
+        layer,
+        { ...p, animations: undefined, opacity: undefined, blendMode: undefined },
+        options,
+        resources,
+        state,
+      );
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha *= p.opacity;
+      withBlend(ctx, p.blendMode, () => ctx.drawImage(layer.canvas, 0, 0));
+      ctx.restore();
+      return;
+    }
+    warnUnsupported(
+      options,
+      'paint',
+      'Canvas primitive opacity requires an offscreen surface for overlapping fill and stroke.',
+    );
+  }
+
   switch (p.type) {
     case 'rect':
       ctx.lineCap = p.lineCap ?? 'butt';
