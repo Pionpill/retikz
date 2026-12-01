@@ -7,7 +7,7 @@ import type { CompileResult, ReconcilerResult } from '@retikz/reconciler';
 import { RetikzVanillaError, RetikzVanillaErrorCode } from '../error';
 import { normalizeScene } from '../normalize';
 import type { InputScene } from '../normalize';
-import { bindInputCompileOptions, compileToScene, SceneRuntime } from './runtime';
+import { assertRuntimeCanDispose, bindInputCompileOptions, compileToScene, SceneRuntime } from './runtime';
 import type { ProcessOptions, SceneInputBindings } from './runtime';
 
 /** 内置作者图层名称 */
@@ -126,6 +126,8 @@ export class LayerStack {
   private readonly failures: Array<unknown> = [];
   private disposed = false;
   private editing = false;
+  private notifying = false;
+  private publishPending = false;
 
   /** 按层序发布的最近一组结果 */
   get current(): ReadonlyArray<LayerSnapshot> {
@@ -141,7 +143,7 @@ export class LayerStack {
 
   /** 借用指定层的会话；释放由层栈负责，未知名称抛错 */
   get(name: LayerName): SceneRuntime {
-    return this.getEntry(name).runtime;
+    return this.requireLayerEntry(name).runtime;
   }
 
   /** 先建立整组候选会话，全部成功才替换原层栈 */
@@ -188,7 +190,7 @@ export class LayerStack {
   /** 调整单层顺序，不重新编译场景 */
   setLayerOrder(name: LayerName, zIndex: number) {
     this.edit(() => {
-      const entry = this.getEntry(name);
+      const entry = this.requireLayerEntry(name);
       if (entry.snapshot.zIndex !== zIndex) entry.snapshot = Object.freeze({ ...entry.snapshot, zIndex });
     });
   }
@@ -196,7 +198,7 @@ export class LayerStack {
   /** 移除并释放指定层 */
   removeLayer(name: LayerName) {
     this.edit(() => {
-      this.getEntry(name).runtime.dispose();
+      this.requireLayerEntry(name).runtime.dispose();
       this.entries.delete(name);
     });
   }
@@ -228,13 +230,14 @@ export class LayerStack {
   }
 
   private release(entries: Map<LayerName, LayerEntry>) {
+    for (const entry of entries.values()) assertRuntimeCanDispose(entry.runtime);
     for (const [name, entry] of entries) {
       entry.runtime.dispose();
       entries.delete(name);
     }
   }
 
-  private getEntry(name: LayerName): LayerEntry {
+  private requireLayerEntry(name: LayerName): LayerEntry {
     this.assertActive();
     const entry = this.entries.get(name);
     if (!entry) throw new RetikzVanillaError(RetikzVanillaErrorCode.Processing, 'Unknown layer: ' + name);
@@ -265,7 +268,8 @@ export class LayerStack {
   /** 声明替换可能同时改变子图结果和层序，只发布最终快照 */
   private edit(action: () => void) {
     this.assertActive();
-    if (this.editing) throw new RetikzVanillaError(RetikzVanillaErrorCode.Processing, 'Cannot reenter a layer update');
+    if (this.editing || this.notifying)
+      throw new RetikzVanillaError(RetikzVanillaErrorCode.Processing, 'Cannot reenter a layer update');
     this.editing = true;
     try {
       action();
@@ -276,15 +280,28 @@ export class LayerStack {
   }
 
   private publish() {
+    if (this.notifying) {
+      this.publishPending = true;
+      return;
+    }
     const next = Array.from(this.entries.values(), entry => entry.snapshot).sort((a, b) => a.zIndex - b.zIndex);
     if (next.length === this.snapshot.length && next.every((entry, index) => entry === this.snapshot[index])) return;
     this.snapshot = Object.freeze(next);
-    for (const listener of this.listeners) {
-      try {
-        listener(this.snapshot);
-      } catch (cause) {
-        this.failures.push(cause);
+    this.notifying = true;
+    try {
+      for (const listener of this.listeners) {
+        try {
+          listener(this.snapshot);
+        } catch (cause) {
+          this.failures.push(cause);
+        }
       }
+    } finally {
+      this.notifying = false;
+    }
+    if (this.publishPending) {
+      this.publishPending = false;
+      if (!this.disposed) this.publish();
     }
   }
 

@@ -78,7 +78,7 @@ export type {
   NamedLayerResult,
   ProcessOptions,
   SceneViewOptions,
-  RenderOptions as RenderToStringOptions,
+  RenderToStringOptions,
 } from './runtime';
 export {
   bindInputCompileOptions,

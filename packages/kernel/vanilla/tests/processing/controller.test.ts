@@ -360,3 +360,17 @@ describe('Vanilla 处理', () => {
     expect(onWarn).toHaveBeenCalledOnce();
   });
 });
+
+it('订阅分发期间不能重入写入，不给后续订阅者发送旧版本', () => {
+  const runtime = SceneRuntime.fromInput(scene([]));
+  try {
+    runtime.subscribe(() => runtime.replace(scene([])));
+    const listener = vi.fn();
+    runtime.subscribe(listener);
+    runtime.replace(scene([]));
+    expect(listener).toHaveBeenCalledExactlyOnceWith(runtime.current);
+    expect(runtime.diagnostics()).toHaveLength(1);
+  } finally {
+    runtime.dispose();
+  }
+});

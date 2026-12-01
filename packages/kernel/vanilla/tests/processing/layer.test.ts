@@ -253,3 +253,29 @@ describe('独立图层会话', () => {
     }
   });
 });
+
+it('活动层拒绝整栈替换时不会先释放兄弟层', () => {
+  const stack = new LayerStack([contents('first', 0), contents('busy', 0)]);
+  const first = stack.get('first');
+  const observer = vi.fn();
+  stack.subscribe(observer);
+  try {
+    let failure: unknown;
+    stack.get('busy').replace(scene([path({ way: [[0, 0], 'missing'] })]), {
+      onWarn: () => {
+        try {
+          stack.replace([]);
+        } catch (cause) {
+          failure = cause;
+        }
+      },
+    });
+    expect(failure).toBeInstanceOf(Error);
+    expect(stack.get('first')).toBe(first);
+    expect(observer).toHaveBeenCalledTimes(1);
+    first.replace(scene([]));
+    expect(stack.current.map(item => item.name)).toEqual(['first', 'busy']);
+  } finally {
+    stack.dispose();
+  }
+});

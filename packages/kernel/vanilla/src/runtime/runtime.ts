@@ -15,7 +15,7 @@ import { RetikzVanillaError, RetikzVanillaErrorCode } from '../error';
 import type { InputScene, SceneNormalizationResult } from '../normalize';
 import { isInputScene, normalizeScene } from '../normalize';
 import { renderToSvg } from './svg';
-import type { RenderOptions } from './svg';
+import type { RenderToStringOptions } from './svg';
 
 /** 部分浏览器只提供字宽，不提供实际字形上下边界 */
 type BrowserTextMetrics = Pick<TextMetrics, 'width'> &
@@ -34,7 +34,7 @@ export const createDefaultTextMeasurer = (): TextMeasurer => {
     }
     if (context === null) return fallbackMeasurer(text, font);
 
-    const body = document.querySelector('body');
+    const body = font.family === undefined ? document.body : null;
     const family =
       font.family ??
       (typeof getComputedStyle === 'undefined' || body === null
@@ -84,6 +84,15 @@ export const bindInputCompileOptions = (
   return options;
 };
 
+/** 提交与订阅分发期间不可重入写入或退役；层栈在批量退役前检查全部成员 */
+const publishingRuntimes = new WeakSet<SceneRuntime>();
+
+/** 在修改或整组释放前拒绝活动会话 */
+export const assertRuntimeCanDispose = (runtime: SceneRuntime): void => {
+  if (publishingRuntimes.has(runtime))
+    throw new RetikzVanillaError(RetikzVanillaErrorCode.Processing, 'Cannot dispose an active update');
+};
+
 /** 单场景会话：将输入交给协调器，并在渲染目标提交成功后发布结果 */
 export class SceneRuntime {
   private readonly baseCompile: CompileOptions;
@@ -121,7 +130,7 @@ export class SceneRuntime {
   }
 
   /** 导出最后一次成功提交的场景，不重新编译或发送通知 */
-  toSvgString(options?: RenderOptions) {
+  toSvgString(options?: RenderToStringOptions) {
     return renderToSvg(this.current.compilation.result.scene, options);
   }
 
@@ -178,6 +187,7 @@ export class SceneRuntime {
 
   /** 释放会话并禁止后续写入 */
   dispose() {
+    assertRuntimeCanDispose(this);
     this.reconciler.dispose();
     this.disposed = true;
     this.listeners.clear();
@@ -218,21 +228,28 @@ export class SceneRuntime {
   /** 只发布协调器实际提交的新结果 */
   private publish(commit: () => ReconcilerResult) {
     this.assertActive();
-    let committed: ReconcilerResult;
+    if (publishingRuntimes.has(this))
+      throw new RetikzVanillaError(RetikzVanillaErrorCode.Processing, 'Cannot reenter an active scene update');
+    publishingRuntimes.add(this);
     try {
-      committed = commit();
-    } catch (cause) {
-      this.failures.push(cause);
-      throw cause;
-    }
-    if (committed === this.committedResult) return;
-    this.committedResult = committed;
-    for (const listener of this.listeners) {
+      let committed: ReconcilerResult;
       try {
-        listener(committed);
+        committed = commit();
       } catch (cause) {
         this.failures.push(cause);
+        throw cause;
       }
+      if (committed === this.committedResult) return;
+      this.committedResult = committed;
+      for (const listener of this.listeners) {
+        try {
+          listener(committed);
+        } catch (cause) {
+          this.failures.push(cause);
+        }
+      }
+    } finally {
+      publishingRuntimes.delete(this);
     }
   }
 
