@@ -103,6 +103,10 @@ console.log(svg);
 </DocTab>
 </DocTabs>
 
+In React, headers may be props or direct markers: a `title={{ text: "Group" }}` prop can be paired with `<FrameDescription>`. Do not supply the same header both ways.
+
+In Vanilla, each of `title` and `description` accepts a header configuration or a Node input with `text`. A Node header may carry `authoring` but not `position` or `aliasIds`. The two headers can use different forms.
+
 ## Basic usage
 
 ### Basic group
