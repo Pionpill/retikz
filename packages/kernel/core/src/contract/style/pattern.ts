@@ -1,13 +1,16 @@
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { IRPatternLineStyle, IRPatternPaint } from '../../schemas';
-import type { ScenePrimitive } from '../scene';
+import type { PathPrimitive, ScenePrimitive } from '../scene';
 
 /** Pattern definition 消费的已解析线条样式 */
-export type CanonicalPatternLineStyle = {
+export type CanonicalPatternLineStyle = Pick<
+  PathPrimitive,
+  'stroke' | 'strokeOpacity' | 'opacity' | 'shadow' | 'blendMode'
+> & {
   /** motif 描边颜色 */
   color: string;
   /** motif 描边宽度 */
-  lineWidth?: IRPatternLineStyle['lineWidth'];
+  strokeWidth?: IRPatternLineStyle['strokeWidth'];
   /** 已解析的描边 dash pattern */
   dashPattern?: IRPatternLineStyle['dashPattern'];
   /** 描边 dash offset */
@@ -30,7 +33,10 @@ export type CanonicalPatternLineStyleCycle = {
  * pattern emit 的运行时上下文
  * @description 提供基础尺寸、基础样式、可选方向/周期样式和取整函数，供定义生成 motif 几何
  */
-export type PatternEmitContext = {
+export type PatternEmitContext = Pick<
+  PathPrimitive,
+  'stroke' | 'fill' | 'fillRule' | 'opacity' | 'fillOpacity' | 'strokeOpacity' | 'shadow' | 'blendMode'
+> & {
   /** 解析后的基础尺寸或间距（user units）；最终 tile 周期可由 PatternEmitResult.tileSize 覆盖 */
   size: number;
   /** motif 主色（CSS 串，缺省 `currentColor`） */
@@ -41,11 +47,13 @@ export type PatternEmitContext = {
    */
   background?: string;
   /**
-   * 线 / 网格描边宽；dots motif 用作半径
-   * @description 仅当用户在 `pattern.lineWidth` 显式给值时存在；缺省时由 motif 自行决定默认值
+   * motif 描边宽，与圆点半径独立
+   * @description 仅当用户在 `pattern.strokeWidth` 显式给值时存在；缺省时由 motif 自行决定默认值
    * @default undefined
    */
-  lineWidth?: IRPatternPaint['lineWidth'];
+  strokeWidth?: IRPatternPaint['strokeWidth'];
+  /** 圆点半径，不参与线型覆盖 */
+  radius?: number;
   /** 解析后的描边 dash pattern；已应用显式值与 dashed / dotted 预设优先级 */
   dashPattern?: IRPatternPaint['dashPattern'];
   /** 描边 dash offset */

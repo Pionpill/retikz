@@ -11,7 +11,9 @@ const opacityFactors = (value: IRGraphicStyle['opacity']) => (typeof value === '
  * @description opacity 的 overall、fill、stroke 分别继承；数值简写只覆盖 overall
  * @template T 参与合并的图形样式类型，结果保留该类型的可选字段
  */
-export const mergeGraphicStyle = <T extends IRGraphicStyle>(...styles: Array<T | undefined>): Partial<T> => {
+export const mergeGraphicStyle = <T extends Pick<IRGraphicStyle, 'opacity'>>(
+  ...styles: Array<T | undefined>
+): Partial<T> => {
   const merged = mergeDefinedProperties<T>(styles);
   const factors = mergeDefinedProperties(styles.map(style => opacityFactors(style?.opacity)));
   if (Object.keys(factors).length > 0) merged.opacity = factors;

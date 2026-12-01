@@ -5,10 +5,11 @@ import {
   createOpenStringSchema,
   JsonObjectSchema,
 } from '@retikz/foundation';
-import { enum as zodEnum, strictObject, union, literal, number, array, unknown, never } from 'zod';
+import { strictObject, union, literal, number, array, unknown, never } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { DrawableInstanceSchema } from '../scene/drawable';
+import { PathFillRuleSchema } from '../style/fill-rule';
 import {
   GraphicStrokeSchema,
   GraphicColorSchema,
@@ -21,13 +22,7 @@ import { PathLabelSchema } from './label';
 import { PathMarkPlacementSchema } from './mark';
 import { StepSchema } from './step';
 
-/** 路径填充规则关键字 */
-export const PathFillRule = {
-  /** 非零环绕规则：子路径方向决定嵌套区域是否抵消 */
-  Nonzero: 'nonzero',
-  /** 奇偶规则：每次穿过边界都会切换填充状态，适合孔洞和环形区域 */
-  EvenOdd: 'evenodd',
-} as const;
+export { PathFillRule, PathFillRuleSchema } from '../style/fill-rule';
 
 /** 路径编译 kind 关键字 */
 export const BuiltinPath = {
@@ -35,14 +30,9 @@ export const BuiltinPath = {
   Stroke: 'stroke',
 } as const;
 
-/** 路径填充规则关键字类型 */
-export type PathFillRule = ValueOf<typeof PathFillRule>;
-
 /** 路径编译 kind 关键字类型 */
 export type BuiltinPath = ValueOf<typeof BuiltinPath>;
 
-/** 校验路径内部区域的填充规则 */
-export const PathFillRuleSchema = zodEnum(PathFillRule);
 const PathAnisotropicScaleSchema = strictObject({
   x: PositiveNumberSchema,
   y: PositiveNumberSchema,

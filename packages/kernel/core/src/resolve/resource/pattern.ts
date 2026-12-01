@@ -1,14 +1,21 @@
-import type { CanonicalPatternLineStyle, CanonicalPatternLineStyleCycle } from '../../contract';
 import type { IRPatternLineStyle, IRPatternPaint } from '../../schemas';
-import { resolveDashPattern } from '../style';
-import type { PatternStyleResolution } from './types';
+import { resolveGraphicOpacity, resolveDropShadow, resolveDashPattern } from '../style';
+import type { PatternStyleResolution, InputPaintResolution } from './types';
+
+type PatternLineResolution = PatternStyleResolution['base'];
+
+type BindStroke = (paint: IRPatternLineStyle['stroke'], color: string) => InputPaintResolution | undefined;
 
 const hasOwn = (value: object, key: PropertyKey): boolean => Object.prototype.hasOwnProperty.call(value, key);
 
 /** 提取图案顶层的线型覆盖，保留字段省略语义 */
 const lineStyleInputOf = (spec: IRPatternPaint): IRPatternLineStyle => ({
+  stroke: spec.stroke,
+  opacity: resolveGraphicOpacity(spec.opacity).opacity,
+  shadow: spec.shadow,
+  blendMode: spec.blendMode,
   ...(spec.color === undefined ? {} : { color: spec.color }),
-  ...(spec.lineWidth === undefined ? {} : { lineWidth: spec.lineWidth }),
+  ...(spec.strokeWidth === undefined ? {} : { strokeWidth: spec.strokeWidth }),
   ...(spec.dashed === undefined ? {} : { dashed: spec.dashed }),
   ...(spec.dotted === undefined ? {} : { dotted: spec.dotted }),
   ...(spec.dashPattern === undefined ? {} : { dashPattern: spec.dashPattern }),
@@ -19,15 +26,19 @@ const lineStyleInputOf = (spec: IRPatternPaint): IRPatternLineStyle => ({
 
 /** 在基础线型上应用局部覆盖；显式提供虚线相关字段时重新解析虚线，解析为空则清除继承值 */
 const resolvePatternLineStyle = (
-  base: CanonicalPatternLineStyle,
+  base: PatternLineResolution,
   override: IRPatternLineStyle,
-): CanonicalPatternLineStyle => {
-  const resolved: CanonicalPatternLineStyle = {
+  bindStroke: BindStroke,
+): PatternLineResolution => {
+  const resolved: PatternLineResolution = {
     ...base,
-    ...(base.dashPattern === undefined ? {} : { dashPattern: [...base.dashPattern] }),
   };
+  if (override.stroke !== undefined) resolved.stroke = bindStroke(override.stroke, override.color ?? base.color);
+  if (override.opacity !== undefined) resolved.opacity = override.opacity;
+  if (override.shadow !== undefined) resolved.shadow = resolveDropShadow(override.shadow);
+  if (override.blendMode !== undefined) resolved.blendMode = override.blendMode;
   if (override.color !== undefined) resolved.color = override.color;
-  if (override.lineWidth !== undefined) resolved.lineWidth = override.lineWidth;
+  if (override.strokeWidth !== undefined) resolved.strokeWidth = override.strokeWidth;
   if (override.dashOffset !== undefined) resolved.dashOffset = override.dashOffset;
   if (override.lineCap !== undefined) resolved.lineCap = override.lineCap;
   if (override.lineJoin !== undefined) resolved.lineJoin = override.lineJoin;
@@ -41,22 +52,30 @@ const resolvePatternLineStyle = (
 };
 
 /** 解析图案基础线型，并据此补齐水平、垂直及周期内每项的线型 */
-export const resolvePatternStyle = (spec: IRPatternPaint, defaultColor: string): PatternStyleResolution => {
+export const resolvePatternStyle = (
+  spec: IRPatternPaint,
+  defaultColor: string,
+  bindStroke: BindStroke,
+): PatternStyleResolution => {
   const baseInput = lineStyleInputOf(spec);
-  const base = resolvePatternLineStyle({ color: defaultColor }, baseInput);
+  const base = resolvePatternLineStyle(
+    { color: defaultColor, strokeOpacity: resolveGraphicOpacity(spec.opacity).strokeOpacity },
+    baseInput,
+    bindStroke,
+  );
   const resolved: {
-    base: CanonicalPatternLineStyle;
-    horizontalStyle?: CanonicalPatternLineStyle;
-    verticalStyle?: CanonicalPatternLineStyle;
-    lineStyleCycle?: CanonicalPatternLineStyleCycle;
+    base: PatternLineResolution;
+    horizontalStyle?: PatternLineResolution;
+    verticalStyle?: PatternLineResolution;
+    lineStyleCycle?: NonNullable<PatternStyleResolution['lineStyleCycle']>;
   } = { base };
 
   if (spec.horizontalStyle !== undefined) {
-    resolved.horizontalStyle = resolvePatternLineStyle(base, spec.horizontalStyle);
+    resolved.horizontalStyle = resolvePatternLineStyle(base, spec.horizontalStyle, bindStroke);
   }
 
   if (spec.verticalStyle !== undefined) {
-    resolved.verticalStyle = resolvePatternLineStyle(base, spec.verticalStyle);
+    resolved.verticalStyle = resolvePatternLineStyle(base, spec.verticalStyle, bindStroke);
   }
 
   if (spec.lineStyleCycle !== undefined) {
@@ -66,7 +85,9 @@ export const resolvePatternStyle = (spec: IRPatternPaint, defaultColor: string):
       period: cycle.period,
       styles: Array.from({ length: cycle.period }, (_, index) => {
         const override = overridesByIndex.get(index);
-        return override === undefined ? resolvePatternLineStyle(base, {}) : resolvePatternLineStyle(base, override);
+        return override === undefined
+          ? resolvePatternLineStyle(base, {}, bindStroke)
+          : resolvePatternLineStyle(base, override, bindStroke);
       }),
     };
   }

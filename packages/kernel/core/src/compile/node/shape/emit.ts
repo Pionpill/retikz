@@ -16,6 +16,7 @@ import type { CompiledNodeLayout } from '../types';
 type NodeShapeProperties = Pick<
   CanonicalNode['style'],
   | 'fill'
+  | 'fillRule'
   | 'fillOpacity'
   | 'stroke'
   | 'strokeOpacity'
@@ -35,6 +36,7 @@ type Round = (n: number) => number;
 /** 从有效节点外观收敛 shape emit 所需的视觉样式 */
 const toShapeStyle = (properties: NodeShapeProperties, registerPaint: RegisterPaint): CompiledShapeStyle => ({
   fill: registerPaint(properties.fill),
+  fillRule: properties.fillRule,
   fillOpacity: properties.fillOpacity,
   stroke: registerPaint(properties.stroke) ?? 'currentColor',
   strokeOpacity: properties.strokeOpacity,

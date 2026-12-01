@@ -21,7 +21,7 @@ const TestOpenArrowDefinition = defineArrow({
         { kind: 'close' },
       ],
       stroke: typeof context.stroke === 'string' ? context.stroke : { kind: 'contextStroke' },
-      strokeWidth: context.lineWidth,
+      strokeWidth: context.strokeWidth,
       fill: 'none',
     },
   ],

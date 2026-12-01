@@ -37,6 +37,6 @@ export const diamondArrowsControls = definePreviewControls({
 /** 菱形箭头的稳定文档契约 */
 export const previewControlContract = {
   controls: diamondArrowsControls,
-  canonicalValues: { color: '#2563eb', scale: 1, lineWidth: 1.5 },
+  canonicalValues: { color: '#2563eb', scale: 1, strokeWidth: 1.5 },
   relatedApis: ['Layout.arrows', 'Draw.arrowDetail'],
 } satisfies PreviewControlContract;

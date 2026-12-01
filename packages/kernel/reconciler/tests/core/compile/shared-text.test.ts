@@ -126,7 +126,7 @@ describe('正文和标签共享文本能力', () => {
     const label = { text, opacity, font };
     const node: IRNode = { type: 'node', style: { opacity: 0.5 }, label: { ...label, position: 'center' } };
     const path = { ...pathOf(label), style: { opacity: 0.5 } };
-    expect(primitivesOf(node)[0].opacity).toBe(0.5 * opacity * 0.5 * 0.5);
+    expect(primitivesOf(node)[0].opacity).toBe(opacity * 0.5 * 0.5);
     expect(primitivesOf(path)[0].opacity).toBe(0.5 * opacity * 0.5 * 0.5);
   });
 });

@@ -5,7 +5,7 @@ keywords: 原子属性、Shape、Arrow、Pattern、Pin、fillRule、opacity、�
 
 # ADR-072：适用绘制属性完整承接
 
-- 状态：Proposed
+- 状态：Accepted
 - 决策日期：2026-10-23
 - 关联：[roadmap](../../roadmaps/v0.5.md) · [原子契约](../../../../../notes/architecture/atomic-contract-design.md) · [绘图完备](../../architecture/core-drawing-complete.md) · [通用样式](./066-complete-visual-style.md) · [宏属性](./071-macro-visual-property-resolution.md) · [基础图元](./070-marker-scene-primitives.md)
 
@@ -70,5 +70,5 @@ TeX lowerer 是字形绘制输出协议，不是任意Scene生成器。它保留
 - 属性应用以实际基础图元能力为界；自定义定义必须说明哪些内容响应上下文。无需响应实例样式的固定内容可保留固定值，Core不递归重涂。
 - 样式不自动携带几何、id、meta、动画、裁剪或group合成。Group仍是结构容器，本决策不引入离屏组透明度。
 - 闭合输入拒绝旧名及未知字段；资源缺失、类型错误、循环依赖与回调异常保持现有owner诊断。定义输出只做必要上下文处理，不重复解析内部对象。
-- 获批后，本决策替代ADR-051和ADR-071中Arrow仅有标量透明度、保留lineWidth的限制，以及ADR-066中空心忽略fill的限制；保留主色优先级、宿主因子与无后处理重涂的规则。Node标签透明度保持显式标签值优先、省略时继承Node整体值；混排片段透明度与有效标签值相乘，pin显式值独立覆盖、省略时继承有效标签值。
+- 本决策替代ADR-051和ADR-071中Arrow仅有标量透明度、保留lineWidth的限制，以及ADR-066中空心忽略fill的限制；保留主色优先级、宿主因子与无后处理重涂的规则。Node标签透明度保持显式标签值优先、省略时继承Node整体值；混排片段透明度与有效标签值相乘，pin显式值独立覆盖、省略时继承有效标签值。
 - 这是Source与Definition的breaking调整。旧名直接删除，无兼容别名、自动迁移或双轨。React、Vanilla和Direct IR表达同一能力，Extension同步消费同一上下文；完整编译与增量更新须保持相同结果。
