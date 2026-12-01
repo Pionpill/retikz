@@ -15,6 +15,18 @@
 
 replace单列的原因是完整输入消费方并不自动转成Weave批次。首次编译结果不能代替已挂载完整替换，Weave update成绩也不能推导上层processing已获得同样收益。
 
+## 元素缓存矩阵
+
+[cache/](./cache) 只测增量首屏与持久会话单次 auto 更新，不测全量首屏、强制 full 更新或 renderer。单独运行：
+
+```bash
+pnpm --filter @retikz/reconciler exec vitest bench --run --config vitest.bench.config.ts benchmarks/cache
+```
+
+每行 1 / 10 / 100 / 1000 四档，每档预热 10 次、正式采样 100 次。Node 分别放大背景节点数或单个节点的标签数；Path 分别放大线段、标记或打断标签；Scope 固定两个边界支撑节点，另有 N 个内部节点；Coordinate 放大同一坐标的引用路径数；Composite 放大一个实例生成的稳定键子项数。首屏按不同输入组独立列出，不与更新合算。
+
+更新在两份预制状态间往返，每个计时样本只执行一次同步更新。独立 Full 输出、trace 与槽位身份探针均在计时外。JSON 的 probeSlots / probeHits 是一次正向更新中明确选中的同位置产物数 / 保留数，不是内部遍历次数或全场景命中率。P50 随 N 的变化只用于观察增长趋势；不将两种不同编辑的耗时差写成缓存收益。Composite 同输入换色的 keyed 双行只切换作者是否使用旧 slot，N=1 时没有未变项，不能解释为命中收益。本专题仅报告，不设置未经验证的时间门槛。
+
 ## Composite 专项
 
 组件全部在本包基准内定义，不依赖 Standard 或其他 Tier 2 包。每个规模有 10 个首屏场景（两种模式）和 17 个 auto 更新场景（不测强制全量更新）。三个规模共 81 项，计入整体总数。

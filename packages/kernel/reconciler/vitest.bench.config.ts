@@ -47,7 +47,7 @@ export default defineConfig({
     ],
     environment: 'node',
     include: [],
-    benchmark: { include: ['benchmarks/{scene,reconcile,composite}/**/*.bench.ts'], retainSamples: true },
+    benchmark: { include: ['benchmarks/{scene,reconcile,composite,cache}/**/*.bench.ts'], retainSamples: true },
     pool: 'threads',
   },
 });
