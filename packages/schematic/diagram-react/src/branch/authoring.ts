@@ -1,5 +1,5 @@
 import type {
-  BranchDiagramInputEmbedProps,
+  BranchDiagramOptions,
   InputBranch,
   InputBranchDiagram,
   InputBranchNode,
@@ -111,7 +111,7 @@ export type BranchDiagramProps = Omit<InputBranchDiagram, 'nodes' | 'branches'> 
 export const collectBranchDiagramInput = (
   props: BranchDiagramProps,
   rejectHostProps: boolean,
-): BranchDiagramInputEmbedProps => {
+): BranchDiagramOptions => {
   if (rejectHostProps && branchDiagramLayoutHostPropKeys.some(key => Object.hasOwn(props, key)))
     throw new RetikzDiagramReactError({
       code: RetikzDiagramReactErrorCode.BranchHostPropsInvalid,
@@ -119,66 +119,9 @@ export const collectBranchDiagramInput = (
       details: { label: 'BranchDiagram', reason: 'invalid-authoring' },
     });
 
-  const {
-    children,
-    authoring: _authoring,
-    handlers: _handlers,
-    reconciler: _reconciler,
-    onDiagnostic: _onDiagnostic,
-    width: _width,
-    height: _height,
-    viewBox: _viewBox,
-    className: _className,
-    style: _style,
-    renderer: _renderer,
-    animate: _animate,
-    snapshotAt: _snapshotAt,
-    animationRef: _animationRef,
-
-    idPrefix: _idPrefix,
-    nodeDistance: _nodeDistance,
-    fontSize: _fontSize,
-    shapes: _shapes,
-    boundaries: _boundaries,
-    clips: _clips,
-    arrows: _arrows,
-    patterns: _patterns,
-    paths: _paths,
-    composites: _composites,
-    themeDefinitions: _themeDefinitions,
-    lowerTex: _lowerTex,
-    onArtifacts: _onArtifacts,
-    onCompileResult: _onCompileResult,
-    ...input
-  } = props;
+  const { children, authoring: _authoring, ...input } = props;
   void _authoring;
-  void _handlers;
-  void _reconciler;
-  void _onDiagnostic;
-  void _width;
-  void _height;
-  void _viewBox;
-  void _className;
-  void _style;
-  void _renderer;
-  void _animate;
-  void _snapshotAt;
-  void _animationRef;
-
-  void _idPrefix;
-  void _nodeDistance;
-  void _fontSize;
-  void _shapes;
-  void _boundaries;
-  void _clips;
-  void _arrows;
-  void _patterns;
-  void _paths;
-  void _composites;
-  void _themeDefinitions;
-  void _lowerTex;
-  void _onArtifacts;
-  void _onCompileResult;
+  for (const key of branchDiagramLayoutHostPropKeys) Reflect.deleteProperty(input, key);
 
   const nodes: Array<InputBranchNode> = [];
   const branches: Array<InputBranch> = [];
@@ -212,7 +155,7 @@ export const collectBranchDiagramInput = (
 export const createBranchDiagramInput = (
   props: Readonly<Record<string, unknown>>,
   _context: ReactInputEmbedContext,
-): BranchDiagramInputEmbedProps => {
+): BranchDiagramOptions => {
   void _context;
   return collectBranchDiagramInput(props, true);
 };

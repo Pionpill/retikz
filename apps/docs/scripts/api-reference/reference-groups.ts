@@ -1253,7 +1253,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Direct calls',
       },
       members: [
-        'branchDiagram / BranchDiagramInputEmbedProps',
+        'branchDiagram / BranchDiagramOptions',
         'normalizeBranchDiagram / InputBranchDiagram',
         'InputBranch',
         'InputBranchNode',
@@ -1267,7 +1267,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Extension definitions and registration',
       },
       members: [
-        'branchDiagramDefinitionOptionsOf',
         'BranchDiagramDefinitionOptions',
         'BranchLayoutDefinition',
         'branchDiagramProviderKey',
