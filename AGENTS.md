@@ -189,6 +189,7 @@ Control: <human-directed|llm-autonomous>
 - 数组类型写 `Array<T>`，不用 `T[]`；函数优先箭头形式，确需 hoisting / class 方法时例外。
 - enum 用 const object enum：`as const` 对象 + `ValueOf` 派生类型；具体命名遵循 `standard-name`。
 - JSDoc 默认必须写：导出类型、接口、函数、组件、重要内部 helper、public props 和复杂对象字段都要注释；纯推断 / 重命名别名（如 `ValueOf`、`z.infer`、re-export 收窄）可省略。
+- JSDoc 写在声明处；文件头、import、re-export 和纯 barrel 默认不写说明，不用普通注释重复文件名、入口职责或导出分组。位于文件首行的声明仍按声明规则注释。
 - 注释和 JSDoc 默认用中文；Zod `.describe(...)` 仍用英文描述契约。
 - 中文注释和 JSDoc 的末句不写句号；多句内容只保留句间句号。
 - `@description` 写主语义、契约和跨字段行为；`@remarks` 只写设计理由、非主路径补充或未来扩展钩子；默认值写字段级 `@default`。能写到属性上的说明不要堆在整体类型说明里；注释 / JSDoc / 测试标题 / zod `.describe(...)` 不引用 ADR 或历史阶段。
