@@ -69,19 +69,27 @@ const readSceneChildren = (children: ReactNode, context: InputContext): InputSce
         return;
       }
 
+      // React 的 key 不出现在 props 中；有显式 key 时交给同级声明匹配
+      const append = (
+        input: ReturnType<
+          typeof convertNodeProps | typeof convertPathProps | typeof convertScopeProps | typeof convertCoordinateProps
+        >,
+      ) => {
+        output.push(child.key === null ? input : { ...input, key: String(child.key) });
+      };
       switch (getDisplayName(child)) {
         case KernelDisplayName.Node:
-          output.push(convertNodeProps(child.props as NodeProps));
+          append(convertNodeProps(child.props as NodeProps));
           return;
         case KernelDisplayName.Path:
-          output.push(convertPathProps(child.props as PathProps));
+          append(convertPathProps(child.props as PathProps));
           return;
         case KernelDisplayName.Coordinate:
-          output.push(convertCoordinateProps(child.props as CoordinateProps));
+          append(convertCoordinateProps(child.props as CoordinateProps));
           return;
         case KernelDisplayName.Scope: {
           const props = child.props as ScopeProps;
-          output.push(convertScopeProps(props, readSceneChildren(props.children, context)));
+          append(convertScopeProps(props, readSceneChildren(props.children, context)));
           return;
         }
       }
