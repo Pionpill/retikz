@@ -840,13 +840,13 @@ importers:
       '@retikz/math':
         specifier: workspace:^
         version: link:../../kernel/math
-      '@retikz/reconciler':
-        specifier: workspace:^
-        version: link:../../kernel/reconciler
       zod:
         specifier: 'catalog:'
         version: 4.4.3
     devDependencies:
+      '@retikz/reconciler':
+        specifier: workspace:^
+        version: link:../../kernel/reconciler
       '@types/node':
         specifier: 'catalog:'
         version: 25.6.0
@@ -954,13 +954,13 @@ importers:
       '@retikz/math':
         specifier: workspace:^
         version: link:../../kernel/math
-      '@retikz/reconciler':
-        specifier: workspace:^
-        version: link:../../kernel/reconciler
       zod:
         specifier: 'catalog:'
         version: 4.4.3
     devDependencies:
+      '@retikz/reconciler':
+        specifier: workspace:^
+        version: link:../../kernel/reconciler
       '@types/node':
         specifier: 'catalog:'
         version: 25.6.0
@@ -1034,9 +1034,6 @@ importers:
       '@retikz/extension':
         specifier: workspace:^
         version: link:../extension
-      '@retikz/layout':
-        specifier: workspace:^
-        version: link:../layout
       '@retikz/standard':
         specifier: workspace:*
         version: link:../standard
