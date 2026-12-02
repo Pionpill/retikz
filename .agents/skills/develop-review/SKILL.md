@@ -43,7 +43,10 @@ git status --short
 
 - 按[设计边界](../develop-design/SKILL.md#产物边界)核查疑似过度设计：区分真实生产者、仅透传的消费者与测试夹具，并核对已批准的需求；测试能跑通不等于当前业务需要。
 
-- 补查 Oxlint 未覆盖的约束：按 `standard-name` 检查泛型命名与 export 顺序；生产源码不得创建或调用原生 Error 家族及 `globalThis` 变体，只有 `RetikzError` 可直接继承原生错误，派生类遵循根 AGENTS 命名契约
+- 补查 Oxlint 未覆盖的约束：按 `standard-name` 检查泛型命名、export 顺序、类成员顺序（属性 → get/set → constructor → 公开方法 → 私有方法）与禁用箭头函数类字段；生产源码不得创建或调用原生 Error 家族及 `globalThis` 变体，只有 `RetikzError` 可直接继承原生错误，派生类遵循根 AGENTS 命名契约
+- 核查上游数学值域与控制流不变量已保证的不可达防御分支（如 `Math.min/max` 后判上下界反转、有限角度后防越界、已分流分支重复判定），区分真实入口边界与冗余防御
+- 核查公开 API 抛出 `Retikz<Package>Error` 时包根是否导出该错误类与错误码；错误缺省 `details` 复用共享空对象，不重复写入 `code`
+- 核查热路径比较与缓存键：已有专用比较器或编码器时禁止手写 `JSON.stringify` / `jsonStructuralEquals`；固定结构高频比较禁止 `new Set([...Object.keys(...)])` 与仅为计数分配临时数组
 - 改动涉及 React Compiler 配置或 gating 时，核对官方配置契约、gating 函数的导入和布尔返回语义；不以 lint 通过代替此项审查
 - 删除泛型前追踪输入输出关联、推断返回类型和调用方约束，不按名称或出现次数判冗余；简化 key 泛型时同步检查残留名称类型、取键分支和集合表示，不用 `Record<string, T>` 假定任意键都存在
 - 审计包根或公开子路径时，按 [公开导出收敛](../standard-structure/references/imports.md#公开导出收敛) 逐项核对真实消费与公开必要性，报告明确消费证据、保留依据和收敛层级，不用零 import 或测试 / Docs 引用数直接决定去留
