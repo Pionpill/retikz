@@ -21,7 +21,12 @@ export type {
   RendererModeProviderProps,
   ThemeProviderProps,
 } from './container';
-export { EVENT_PROP_TO_NAME } from './shared';
-export type { HydrationEventPropName, HydrationEventProps } from './shared';
-export { KernelDisplayName, createInputEmbedProps, isEmbeddableMarked, resolveInputEmbedAdapter } from './shared';
-export type { ReactInputEmbedContext } from './shared';
+export { RetikzReactError, RetikzReactErrorCode } from './error';
+export {
+  EVENT_PROP_TO_NAME,
+  KernelDisplayName,
+  createInputEmbedProps,
+  isEmbeddableMarked,
+  resolveInputEmbedAdapter,
+} from './shared';
+export type { HydrationEventPropName, HydrationEventProps, ReactInputEmbedContext } from './shared';
