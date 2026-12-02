@@ -1,6 +1,6 @@
 import type { IRFont } from '../../schemas';
 import { resolveFont, resolveTextBlock } from '../text';
-import type { ColorResolvedTextLine } from '../text';
+import type { TextLineColorSource } from '../text';
 import type { NodeLabelColorSource, NodeResolveContext } from './types';
 
 /** 节点字体和已确定颜色的正文、标签输入 */
@@ -16,7 +16,7 @@ type InputNodeContent = {
   /** 节点轴向缩放 */
   scale: { x: number; y: number };
   /** 已解析颜色的正文行 */
-  text?: Array<ColorResolvedTextLine>;
+  text?: Array<TextLineColorSource>;
   /** 已解析颜色的标签 */
   label?: Array<NodeLabelColorSource>;
   /** 节点文字主色 */

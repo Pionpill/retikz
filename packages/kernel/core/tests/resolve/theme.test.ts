@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { defineTheme } from '../../src/contract';
 import { RetikzCoreErrorCode } from '../../src/error';
-import { DEFAULT_RESOLVED_THEME, resolveTheme } from '../../src/resolve/theme';
+import { DEFAULT_CANONICAL_THEME, resolveTheme } from '../../src/resolve/theme';
 import { ThemeMode } from '../../src/shared';
 
 describe('解决主题', () => {
@@ -21,7 +21,7 @@ describe('解决主题', () => {
     });
     const styles = new Map([[brand.name, brand]]);
     const parent = resolveTheme(
-      DEFAULT_RESOLVED_THEME,
+      DEFAULT_CANONICAL_THEME,
       { name: brand.name, mode: ThemeMode.Light },
       'scene.theme',
       styles,
@@ -36,7 +36,7 @@ describe('解决主题', () => {
   });
 
   it('解析没有名称的显式模式的默认颜色', () => {
-    const resolved = resolveTheme(DEFAULT_RESOLVED_THEME, { mode: ThemeMode.Dark }, 'scene.theme');
+    const resolved = resolveTheme(DEFAULT_CANONICAL_THEME, { mode: ThemeMode.Dark }, 'scene.theme');
 
     expect(resolved).toMatchObject({
       mode: ThemeMode.Dark,
@@ -53,7 +53,7 @@ describe('解决主题', () => {
     });
 
     const resolved = resolveTheme(
-      DEFAULT_RESOLVED_THEME,
+      DEFAULT_CANONICAL_THEME,
       { name: 'brand', mode: ThemeMode.Dark },
       'scene.theme',
       new Map([[brand.name, brand]]),
@@ -62,10 +62,10 @@ describe('解决主题', () => {
     expect(resolved).toMatchObject({ name: 'brand', mode: ThemeMode.Dark });
     expect(resolved.colors.semantic.error).toBe('#ffaaaa');
     expect(resolved.colors.semantic.success).toBe(
-      resolveTheme(DEFAULT_RESOLVED_THEME, { mode: ThemeMode.Dark }, 'default.theme').colors.semantic.success,
+      resolveTheme(DEFAULT_CANONICAL_THEME, { mode: ThemeMode.Dark }, 'default.theme').colors.semantic.success,
     );
     expect(resolved.colors.categorical).toEqual(
-      resolveTheme(DEFAULT_RESOLVED_THEME, { mode: ThemeMode.Dark }, 'default.theme').colors.categorical,
+      resolveTheme(DEFAULT_CANONICAL_THEME, { mode: ThemeMode.Dark }, 'default.theme').colors.categorical,
     );
     expect(Object.isFrozen(resolved.colors.semantic)).toBe(true);
   });
@@ -74,7 +74,7 @@ describe('解决主题', () => {
     const categorical: [string] = ['#112233'];
     const brand = defineTheme({ name: 'brand-palette', resolve: () => ({ categorical }) });
     const resolved = resolveTheme(
-      DEFAULT_RESOLVED_THEME,
+      DEFAULT_CANONICAL_THEME,
       { name: brand.name },
       'scene.theme',
       new Map([[brand.name, brand]]),
@@ -83,21 +83,21 @@ describe('解决主题', () => {
     categorical[0] = '#mutated';
 
     expect(resolved.colors.categorical).toEqual(['#112233']);
-    expect(resolved.colors.semantic).toEqual(DEFAULT_RESOLVED_THEME.colors.semantic);
+    expect(resolved.colors.semantic).toEqual(DEFAULT_CANONICAL_THEME.colors.semantic);
     expect(Object.isFrozen(resolved.colors.categorical)).toBe(true);
   });
 
   it('当稀疏语义角色明确 undefined 时，使用默认模式', () => {
     const brand = defineTheme({ name: 'brand-undefined', resolve: () => ({ semantic: { guide: undefined } }) });
     const resolved = resolveTheme(
-      DEFAULT_RESOLVED_THEME,
+      DEFAULT_CANONICAL_THEME,
       { name: brand.name, mode: ThemeMode.Dark },
       'scene.theme',
       new Map([[brand.name, brand]]),
     );
 
     expect(resolved.colors.semantic.guide).toBe(
-      resolveTheme(DEFAULT_RESOLVED_THEME, { mode: ThemeMode.Dark }, 'default.theme').colors.semantic.guide,
+      resolveTheme(DEFAULT_CANONICAL_THEME, { mode: ThemeMode.Dark }, 'default.theme').colors.semantic.guide,
     );
   });
 
@@ -112,7 +112,7 @@ describe('解决主题', () => {
 
     expect(() =>
       resolveTheme(
-        DEFAULT_RESOLVED_THEME,
+        DEFAULT_CANONICAL_THEME,
         { name: definition.name },
         'scene.theme',
         new Map([[definition.name, definition]]),
@@ -139,18 +139,18 @@ describe('解决主题', () => {
     ];
     for (const definition of definitions) {
       const resolved = resolveTheme(
-        DEFAULT_RESOLVED_THEME,
+        DEFAULT_CANONICAL_THEME,
         { name: definition.name },
         'scene.theme',
         new Map([[definition.name, definition]]),
       );
-      expect(resolved.colors.semantic).toEqual({ ...DEFAULT_RESOLVED_THEME.colors.semantic, error: '#aa0000' });
+      expect(resolved.colors.semantic).toEqual({ ...DEFAULT_CANONICAL_THEME.colors.semantic, error: '#aa0000' });
       expect(Reflect.ownKeys(resolved.colors)).toEqual(['semantic', 'categorical']);
     }
   });
 
   it('当名称未注册时，选择器路径失败', () => {
-    expect(() => resolveTheme(DEFAULT_RESOLVED_THEME, { name: 'missing' }, 'scope.theme')).toThrow(
+    expect(() => resolveTheme(DEFAULT_CANONICAL_THEME, { name: 'missing' }, 'scope.theme')).toThrow(
       "Theme name 'missing' is not registered at scope.theme.",
     );
   });

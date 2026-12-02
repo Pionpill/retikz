@@ -1,4 +1,4 @@
-import { DEFAULT_RESOLVED_THEME } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import type { IRChild, IRNode, IRScope } from '@retikz/core';
 import { defineScale } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
@@ -78,7 +78,7 @@ const resolveChart = <TSource extends IRChartSource>(
   activeRuntime: ChartEncodingRuntime,
 ) =>
   resolveChartContent(source, {
-    theme: DEFAULT_RESOLVED_THEME,
+    theme: DEFAULT_CANONICAL_THEME,
     recipe: definition,
     chartThemeDefinitions: [],
     runtime: activeRuntime,
@@ -796,7 +796,7 @@ describe('点 Chart 配方定义', () => {
     });
 
     const result = resolveChartContent(source, {
-      theme: DEFAULT_RESOLVED_THEME,
+      theme: DEFAULT_CANONICAL_THEME,
       recipe: scatterChartDefinition,
       chartThemeDefinitions: [],
       runtime,
@@ -920,7 +920,7 @@ describe('点 Chart 配方定义', () => {
       },
     });
     const result = resolveChartContent(source, {
-      theme: DEFAULT_RESOLVED_THEME,
+      theme: DEFAULT_CANONICAL_THEME,
       recipe: rangedDotChartDefinition,
       chartThemeDefinitions: [],
       runtime: rangedDotRuntime,
@@ -949,7 +949,7 @@ describe('点 Chart 配方定义', () => {
       },
     });
     const result = resolveChartContent(source, {
-      theme: DEFAULT_RESOLVED_THEME,
+      theme: DEFAULT_CANONICAL_THEME,
       recipe: rangedDotChartDefinition,
       chartThemeDefinitions: [],
       runtime: rangedDotRuntime,
@@ -977,7 +977,7 @@ describe('点 Chart 配方定义', () => {
       },
     });
     const result = resolveChartContent(source, {
-      theme: DEFAULT_RESOLVED_THEME,
+      theme: DEFAULT_CANONICAL_THEME,
       recipe: rangedDotChartDefinition,
       chartThemeDefinitions: [],
       runtime: rangedDotRuntime,
@@ -1181,7 +1181,7 @@ describe('点 Chart 配方定义', () => {
       recipe: { chartType: 'regression', encodings: { x: 'x', y: 'y' } },
     });
     const result = resolveChartContent(source, {
-      theme: DEFAULT_RESOLVED_THEME,
+      theme: DEFAULT_CANONICAL_THEME,
       recipe: regressionChartDefinition,
       chartThemeDefinitions: [],
       runtime: regressionRuntime,
@@ -1203,7 +1203,7 @@ describe('点 Chart 配方定义', () => {
       recipe: { chartType: 'regression', encodings: { x: 'x', y: 'y', series: 'species' } },
     });
     const result = resolveChartContent(source, {
-      theme: DEFAULT_RESOLVED_THEME,
+      theme: DEFAULT_CANONICAL_THEME,
       recipe: regressionChartDefinition,
       chartThemeDefinitions: [],
       runtime: regressionRuntime,
@@ -1233,7 +1233,7 @@ describe('点 Chart 配方定义', () => {
       },
     });
     const result = resolveChartContent(source, {
-      theme: DEFAULT_RESOLVED_THEME,
+      theme: DEFAULT_CANONICAL_THEME,
       recipe: connectedScatterChartDefinition,
       chartThemeDefinitions: [],
       runtime: connectedScatterRuntime,
@@ -1301,7 +1301,7 @@ describe('点 Chart 配方定义', () => {
       },
     });
     const result = resolveChartContent(source, {
-      theme: DEFAULT_RESOLVED_THEME,
+      theme: DEFAULT_CANONICAL_THEME,
       recipe: regressionChartDefinition,
       chartThemeDefinitions: [],
       runtime: regressionRuntime,
@@ -1350,7 +1350,7 @@ describe('点 Chart 配方定义', () => {
       },
     });
     const result = resolveChartContent(source, {
-      theme: DEFAULT_RESOLVED_THEME,
+      theme: DEFAULT_CANONICAL_THEME,
       recipe: regressionChartDefinition,
       chartThemeDefinitions: [],
       runtime: regressionRuntime,
@@ -1420,7 +1420,7 @@ describe('点 Chart 配方定义', () => {
     });
 
     const result = resolveChartContent(source, {
-      theme: DEFAULT_RESOLVED_THEME,
+      theme: DEFAULT_CANONICAL_THEME,
       recipe: bubbleChartDefinition,
       chartThemeDefinitions: [],
       runtime: bubbleRuntime,
@@ -1452,7 +1452,7 @@ describe('点 Chart 配方定义', () => {
     });
 
     const result = resolveChartContent(source, {
-      theme: DEFAULT_RESOLVED_THEME,
+      theme: DEFAULT_CANONICAL_THEME,
       recipe: bubbleChartDefinition,
       chartThemeDefinitions: [],
       runtime: bubbleRuntime,
@@ -1501,7 +1501,7 @@ describe('点 Chart 配方定义', () => {
     });
 
     const result = resolveChartContent(source, {
-      theme: DEFAULT_RESOLVED_THEME,
+      theme: DEFAULT_CANONICAL_THEME,
       recipe: scatterChartDefinition,
       chartThemeDefinitions: [],
       runtime,

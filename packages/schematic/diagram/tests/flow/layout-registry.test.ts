@@ -1,4 +1,4 @@
-import { DEFAULT_RESOLVED_THEME } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import { RetikzError } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 
@@ -107,7 +107,7 @@ describe('Flow Layout 能力预检', () => {
       children: ['layout'],
     });
     const canonical = resolveFlowDiagram(source, {
-      theme: DEFAULT_RESOLVED_THEME,
+      theme: DEFAULT_CANONICAL_THEME,
       flowThemeDefinitions: resolveFlowThemeRegistry(),
     });
 
@@ -141,7 +141,7 @@ describe('Flow Layout 能力预检', () => {
       ],
     });
     const canonical = resolveFlowDiagram(source, {
-      theme: DEFAULT_RESOLVED_THEME,
+      theme: DEFAULT_CANONICAL_THEME,
       flowThemeDefinitions: resolveFlowThemeRegistry(),
     });
 
@@ -193,7 +193,7 @@ it('不同的合法端点对即使包含 NUL 也不被判为平行边', () => {
     ],
   });
   const diagram = resolveFlowDiagram(source, {
-    theme: DEFAULT_RESOLVED_THEME,
+    theme: DEFAULT_CANONICAL_THEME,
     flowThemeDefinitions: resolveFlowThemeRegistry(),
   });
   expect(() => assertFlowLayoutCapabilities(customDefinition(), diagram)).not.toThrow();

@@ -1,4 +1,4 @@
-import { DEFAULT_RESOLVED_THEME } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import {
   DataFieldType,
   DataTransformBindingClass,
@@ -34,7 +34,7 @@ const resolveScatter = (
     ...(plotExtension === undefined ? {} : { plotExtension }),
   });
   return resolveChartContent(source, {
-    theme: DEFAULT_RESOLVED_THEME,
+    theme: DEFAULT_CANONICAL_THEME,
     recipe: scatterChartDefinition,
     chartThemeDefinitions: [],
     runtime,

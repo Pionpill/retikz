@@ -1,4 +1,4 @@
-import type { IRArrowDetail, IRMarkStyle, IRPathArrowEnd, IRPathBase } from '../../schemas';
+import type { IRArrowDetail, IRMarkStyle, IRPathArrow, IRPathArrowEnd, IRPathMark } from '../../schemas';
 import { mergeGraphicStyle } from './opacity';
 import type { MergedScopeDefaults } from './types';
 
@@ -53,26 +53,28 @@ const resolveMarkAppearance = (
 
 /** 为已有沿线标记补齐箭头共用外观，并应用路径主色 */
 export const resolvePathMarks = (
-  marks: IRPathBase['marks'] | undefined,
+  marks: Array<IRPathMark> | undefined,
   scopeDefaults: MergedScopeDefaults,
   masterColor: string | undefined,
-): IRPathBase['marks'] | undefined => {
+): Array<IRPathMark> | undefined => {
   if (marks === undefined) return undefined;
   return marks.map(item => ({
     ...resolveMarkAppearance(item, { scopeDefaults, masterColor }),
     pos: item.pos,
-    rotate: item.rotate,
+    ...(item.positionMode === undefined ? {} : { positionMode: item.positionMode }),
+    ...(item.positionGeometry === undefined ? {} : { positionGeometry: item.positionGeometry }),
+    ...(item.rotate === undefined ? {} : { rotate: item.rotate }),
   }));
 };
 
 /** 为显式存在的端点箭头应用对应默认，不创建缺省端点 */
 export const resolvePathArrows = (
-  arrow: IRPathBase['arrow'],
+  arrow: IRPathArrow | undefined,
   scopeDefaults: MergedScopeDefaults,
   masterColor: string | undefined,
-): IRPathBase['arrow'] => {
+): IRPathArrow | undefined => {
   if (arrow === undefined) return undefined;
-  const result: NonNullable<IRPathBase['arrow']> = {};
+  const result: IRPathArrow = {};
   for (const endpoint of ['start', 'end'] as const) {
     const source = arrow[endpoint];
     if (source === undefined) continue;

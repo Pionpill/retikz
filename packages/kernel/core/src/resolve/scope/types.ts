@@ -10,12 +10,12 @@ import type { ClipResolution } from '../resource';
 import type { MergedScopeDefaults } from '../style';
 
 /** Scope 向下传递的已确定默认配置与主题 */
-export type CanonicalScopeInheritance = Readonly<{
+export type CanonicalScopeInheritance = {
   /** 合并后的子元素默认配置 */
   defaults: MergedScopeDefaults;
   /** 当前作用域生效的主题 */
   theme: CanonicalTheme;
-}>;
+};
 
 /** 静态默认值及嵌套位置均已补全的作用域变换步骤 */
 export type CanonicalScopeTransformStep =

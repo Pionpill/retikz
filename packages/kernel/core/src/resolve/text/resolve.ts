@@ -3,12 +3,11 @@ import { combineOpacity } from '../style';
 import { resolveFont, resolveFontSize, resolveFontWeight, resolveTextLineHeight } from './font';
 import { isMathSegment, parseInlineSegments } from './inline';
 import type {
-  ParsedInlineSegments,
   TextSegmentColorSource,
   InlineSegmentColorSource,
   CanonicalTextLine,
   TextLineResolveContext,
-  ColorResolvedTextLine,
+  TextLineColorSource,
   CanonicalTextBlock,
   InputTextBlockResolution,
   TextBlockResolveContext,
@@ -44,7 +43,7 @@ const resolveBlockWithFont = (
   const fontScale = Math.min(scale.x, scale.y);
   const font = fontScale === 1 ? inheritedFont : { ...inheritedFont, size: inheritedFont.size * fontScale };
   // ⚡单行正文直接写入最终行数组，不为 map 构造单元素输入数组
-  const resolveLine = (line: ColorResolvedTextLine): CanonicalTextLine => {
+  const resolveLine = (line: TextLineColorSource): CanonicalTextLine => {
     // 普通字符串直接构造单个片段，片段字体仍独立于块字体
     if (typeof line === 'string' && fontScale === 1 && (!context.gatingOn || !line.includes('$'))) {
       return {
@@ -102,7 +101,7 @@ const TEXT_TEX_PARSE_ERROR = 'TEXT_TEX_PARSE_ERROR';
 
 /** 提取行级显式样式并换算字号，未声明的字段不补入继承值 */
 const resolveExplicitStyle = (
-  source: Exclude<ColorResolvedTextLine, string>,
+  source: Exclude<TextLineColorSource, string>,
   context: TextLineResolveContext,
 ): TextContentLineStyle => ({
   fill: source.fill,
@@ -147,19 +146,14 @@ const resolveSegment = (
   return resolved;
 };
 
-/**
- * 解析单行文字与公式片段，补齐片段字体和行级外观，并保留纯文本内容与混排标记
- * @param parsed 调用方为确定块级字体策略已完成的分段结果；省略时在本函数内分段
- */
-const resolveTextLine = (
-  source: ColorResolvedTextLine,
-  context: TextLineResolveContext,
-  parsed: ParsedInlineSegments = typeof source === 'string'
-    ? parseInlineSegments(source, context.gatingOn)
-    : 'segments' in source
-      ? { segments: source.segments, hasMath: source.segments.some(isMathSegment), warn: false }
-      : parseInlineSegments(source.text, context.gatingOn),
-): CanonicalTextLine => {
+/** 解析单行文字与公式片段，补齐片段字体和行级外观，并保留纯文本内容与混排标记 */
+const resolveTextLine = (source: TextLineColorSource, context: TextLineResolveContext): CanonicalTextLine => {
+  const parsed =
+    typeof source === 'string'
+      ? parseInlineSegments(source, context.gatingOn)
+      : 'segments' in source
+        ? { segments: source.segments, hasMath: source.segments.some(isMathSegment), warn: false }
+        : parseInlineSegments(source.text, context.gatingOn);
   const styled = typeof source === 'object' ? source : undefined;
   if (parsed.warn && context.warn !== undefined) {
     context.warn(TEXT_TEX_PARSE_ERROR, context.warningMessage ?? 'Unbalanced `$` in text.');
