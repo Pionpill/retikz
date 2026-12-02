@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import type { FC } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import { PreviewThemeProvider } from '../../src/modules/docs/components/component-preview/theme';
 import { buildPreviewIR } from '../../src/modules/docs/components/component-preview/utils';
 import { buildVanillaPreview } from '../../src/modules/docs/components/component-preview/vanilla-preview';
@@ -25,7 +26,7 @@ const cases: Array<{ name: string; Component: FC }> = [
 
 describe('Docs canonical demo 渲染契约', () => {
   it('逻辑图的嵌套 Table 通过主题解析并渲染内容', () => {
-    const markup = renderToStaticMarkup(
+    const markup = mountedMarkup(
       <PreviewThemeProvider>
         <DataTransformShape />
       </PreviewThemeProvider>,

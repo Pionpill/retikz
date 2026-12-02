@@ -47,7 +47,7 @@ export const WayFoldPreview = (values: WayFoldPreviewValues) => {
       <Draw way={['A.center', 'B.center']} style={{ stroke: 'gray', dashPattern: [1, 4], lineCap: 'round' }} />
       <Draw way={['A.center', fold, 'B.center']} style={{ stroke: 'dodgerblue', strokeWidth: 2 }} />
       {corners.map((corner, index) => (
-        <Circle key={index} center={corner} radius={4} style={{ fill: 'white', stroke: 'gray' }} />
+        <Circle key={String(index)} center={corner} radius={4} style={{ fill: 'white', stroke: 'gray' }} />
       ))}
     </Layout>
   );

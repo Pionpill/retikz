@@ -647,8 +647,8 @@ const drawPrim = (
         withShadow(ctx, p.shadow, options.resolveCssColor, () =>
           withOpacity(ctx, p.opacity, () => {
             buildPath(ctx, p.commands);
-            if (p.lineCap !== undefined) ctx.lineCap = p.lineCap;
-            if (p.lineJoin !== undefined) ctx.lineJoin = p.lineJoin;
+            ctx.lineCap = p.lineCap ?? 'butt';
+            ctx.lineJoin = p.lineJoin ?? 'miter';
 
             // 只有资源画笔可能使用几何盒；空路径仍走退化画笔的诊断分支
             const geometry =

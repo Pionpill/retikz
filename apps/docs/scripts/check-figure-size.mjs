@@ -44,14 +44,15 @@ try {
         await page.goto(values.url, { waitUntil: 'networkidle' });
         await page.locator('[data-doc-content-state="ready"]').first().waitFor();
         await page.evaluate(() => document.fonts.ready);
-        const frames = page.locator('[data-slot="component-preview-frame"]');
-        await frames.first().waitFor();
-
-        for (const frame of await frames.all()) {
-          const name = await frame.getAttribute('data-preview-name');
+        const viewports = page.locator('[data-preview-viewport]');
+        await viewports.first().waitFor();
+        for (const viewport of await viewports.all()) {
+          const name = await viewport.getAttribute('data-demo-name');
           if (values.figure && name !== values.figure) continue;
 
-          await frame.scrollIntoViewIfNeeded();
+          await viewport.scrollIntoViewIfNeeded();
+          const frame = viewport.locator('[data-slot="component-preview-frame"]');
+          await frame.waitFor();
           const openControlPanel = frame.getByRole('button', { name: 'Open controls panel' });
           if (await openControlPanel.isVisible().catch(() => false)) await openControlPanel.click();
 

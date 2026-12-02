@@ -1,6 +1,7 @@
 import type { AnyCoordinateDefinition } from '../../contract';
 import { extractCoordinateType } from '../../contract';
 import { RetikzPlotError } from '../../error';
+import { CustomCoordinateSchema } from '../../schemas';
 import { BUILTIN_COORDINATES } from './private';
 
 /**
@@ -43,6 +44,8 @@ export const resolveCoordinateRegistry = (
       throw new RetikzPlotError(`plot: duplicate coordinate registration: "${type}"`);
     }
 
+    if (!CustomCoordinateSchema.shape.type.safeParse(type).success)
+      throw new RetikzPlotError(`plot: invalid custom coordinate type: "${type}"`);
     registry.set(type, def);
   }
 

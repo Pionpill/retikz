@@ -1,6 +1,7 @@
 import { DEFAULT_RESOLVED_THEME } from '@retikz/core';
+import { resolveCoordinateRegistry } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
-import { literal, strictObject, string } from 'zod';
+import { literal, strictObject, string, number } from 'zod';
 
 import { createChartSourceSchema, defineChartTheme } from '../../src';
 import { defineChartMark, defineChartRecipe } from '../../src/_chart/contract';
@@ -121,6 +122,68 @@ describe('Chart 解析', () => {
     );
 
     expect(result.plot.guides).toEqual([{ type: 'axis', dimension: 'x' }]);
+  });
+
+  it('自定义 recipe 回调失败时保留原异常和阶段', () => {
+    const cause = new Error('callback failed');
+    const failingRecipe = {
+      ...recipe,
+      resolve: () => {
+        throw cause;
+      },
+    };
+    const registry = resolveChartProviderRegistry([
+      { family: 'point', recipe: failingRecipe, chartThemeDefinitions: [] },
+    ]);
+    expect(() =>
+      resolveChartContent(source, {
+        theme: DEFAULT_RESOLVED_THEME,
+        recipe: failingRecipe,
+        chartThemeDefinitions: [],
+        runtime: registry.runtime,
+      }),
+    ).toThrow(expect.objectContaining({ cause, details: { chartType: 'demo', stage: 'resolve' } }));
+  });
+
+  it('Chart 写回坐标 Source 时不物化自定义字段转换', () => {
+    const registry = resolveChartProviderRegistry([{ family: 'point', recipe, chartThemeDefinitions: [] }]);
+    const cartesian = registry.runtime.coordinates.get('cartesian2D')!;
+    const schema = strictObject({ type: literal('offset'), height: number().transform(v => v + 10) });
+    const coordinates = resolveCoordinateRegistry([{ ...cartesian, schema }]);
+    const coordinate = { type: 'offset', height: 20 };
+    const result = resolveChartContent(sourceSchema.parse({ ...source, coordinate }), {
+      theme: DEFAULT_RESOLVED_THEME,
+      recipe,
+      chartThemeDefinitions: [],
+      runtime: { ...registry.runtime, coordinates },
+    });
+    expect(result.plot.coordinate).toEqual(coordinate);
+    expect(schema.parse(JSON.parse(JSON.stringify(result.plot.coordinate)))).toEqual({ type: 'offset', height: 30 });
+  });
+
+  it('分别定位追加 mark 的问题，保留原始 Plot issue 路径', () => {
+    const mark = (view: string) => ({
+      type: 'point',
+      coordinateView: view,
+      encodings: { position: { x: { value: 1 } } },
+    });
+    const invalid = sourceSchema.parse({ ...source, plotExtension: { marks: [mark('missing-a'), mark('missing-b')] } });
+    expect(() => resolve(invalid)).toThrow(
+      expect.objectContaining({
+        details: expect.objectContaining({
+          paths: [
+            ['plotExtension', 'marks', 0, 'coordinateView'],
+            ['plotExtension', 'marks', 1, 'coordinateView'],
+          ],
+        }),
+        cause: expect.objectContaining({
+          issues: [
+            expect.objectContaining({ path: ['marks', 1, 'coordinateView'] }),
+            expect.objectContaining({ path: ['marks', 2, 'coordinateView'] }),
+          ],
+        }),
+      }),
+    );
   });
 
   it('拒绝带有源路径的未使用的配方槽', () => {

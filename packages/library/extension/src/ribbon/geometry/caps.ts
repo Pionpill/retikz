@@ -1,3 +1,4 @@
+import { commandEndpoint, commandArcStart } from '@retikz/core';
 import type { IRPosition, PathCommand } from '@retikz/core';
 import { point, vector2 } from '@retikz/math';
 import type { Vector2 } from '@retikz/math';
@@ -5,7 +6,7 @@ import type { Vector2 } from '@retikz/math';
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
 import type { RibbonCapDefinition } from '../cap-types';
 import type { IRRibbonCap } from '../types';
-import { commandBoundsPoints, commandEndpoint } from './commands';
+import { commandBoundsPoints } from './commands';
 import type { RibbonCrossSection } from './types';
 
 /** 已解析端帽与侧边接点 */
@@ -67,11 +68,11 @@ export const resolveEndpointCap = (input: {
     const expectedFrom = endpoint === 'end' ? left : right;
     const expectedTo = endpoint === 'end' ? right : left;
     const same = (a: IRPosition, b: IRPosition): boolean => round(a[0]) === round(b[0]) && round(a[1]) === round(b[1]);
-    const lastPoint = last === undefined ? undefined : commandEndpoint(last);
+    const lastPoint = last === undefined ? null : commandEndpoint(last);
     if (
       commands.length === 0 ||
       first.kind !== 'move' ||
-      lastPoint === undefined ||
+      lastPoint === null ||
       !same(first.to, expectedFrom) ||
       !same(lastPoint, expectedTo) ||
       commands.slice(1).some(command => command.kind === 'move' || command.kind === 'close')
@@ -88,8 +89,8 @@ export const resolveEndpointCap = (input: {
 
     for (const command of commands.slice(1)) {
       if (command.kind === 'arc' || command.kind === 'ellipseArc') {
-        const start = commandEndpoint({ ...command, endAngle: command.startAngle });
-        if (start === undefined || point.distance(start, cursor) > 0.01)
+        const start = commandArcStart(command);
+        if (point.distance(start, cursor) > 0.01)
           throw new RetikzExtensionError({
             code: RetikzExtensionErrorCode.GeometryInvalid,
             message: 'Ribbon cap arc is disconnected.',

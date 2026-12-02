@@ -1,12 +1,13 @@
+// @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import type { IRScene, ScenePrimitive, TextMeasurer, TextPrimitive } from '@retikz/core';
 import { fallbackMeasurer } from '@retikz/core';
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import type {
   PreviewControlContract,
   PreviewControlsDefinition,
@@ -63,10 +64,13 @@ const renderControlledDemo = (
   overrides: PreviewControlValues,
 ): string => {
   const Demo = demoModules[resolveDemoKey(segments, name, language)]?.default;
-  const contract = resolvePreviewControlContract(controlModules[resolveControlsKey(segments, name, language)]);
+  const contract = resolvePreviewControlContract(
+    controlModules[resolveControlsKey(segments, name, language)],
+    language,
+  );
   if (!Demo || !contract) throw new Error(`Missing controlled demo: ${segments.join('/')}/${name}/${language}`);
 
-  return renderToStaticMarkup(
+  return mountedMarkup(
     createElement(
       PreviewControlStateContext.Provider,
       {
@@ -732,7 +736,7 @@ describe('预览控制注册表', () => {
         expect(actualIds, key).toEqual(expect.arrayContaining(writableIds));
       }
 
-      expect(demoSources[buildKey(segments, name)], name).toContain('defineControlledPreview(previewControlContract');
+      expect(demoSources[buildKey(segments, name)], name).toContain('defineControlledPreview(');
     }
   });
 
@@ -1304,7 +1308,7 @@ describe('预览控制注册表', () => {
     const source = demoSourceOf(segments, 'grid-playground');
 
     expect(source).toContain('export const previewControls =');
-    expect(source).toContain('defineControlledPreview(previewControlContract');
+    expect(source).toContain('defineControlledPreview(');
     expect(source).toMatch(/viewBox=\{\{ x: 0, y: 0, width: 400, height: 280 \}\}/u);
   });
 
@@ -1354,7 +1358,7 @@ describe('预览控制注册表', () => {
     const playgroundSource = demoSourceOf(segments, 'frame-playground');
 
     expect(playgroundSource).toContain('export const previewControls =');
-    expect(playgroundSource).toContain('defineControlledPreview(previewControlContract');
+    expect(playgroundSource).toContain('defineControlledPreview(');
     expect(playgroundSource).toMatch(/viewBox=\{\{ x: 0, y: 0, width: 420, height: 260 \}\}/u);
     expect(playgroundSource).toContain('headerDirection={values.headerDirection}');
     expect(playgroundSource).toContain("values.borderLineStyle === 'dotted'");
@@ -1553,13 +1557,12 @@ describe('预览控制注册表', () => {
   });
 
   it('一维坐标组合 demo 用双语折叠数据表说明 12 个来源 Node 汇聚为 3 个目标 Node', () => {
-    const segments = ['viz', 'plot', 'coordinate', '1d'];
+    const segments = ['viz', 'plot', 'coordinate', 'dimension'];
     const name = 'coordinate-1d-composition';
 
     for (const language of ['zh', 'en'] as const) {
-      const controlsKey =
-        language === 'zh' ? buildControlsKey(segments, name) : buildLangControlsKey(segments, name, 'en');
-      const definition = resolvePreviewControls(controlModules[controlsKey]);
+      const controlsKey = resolveControlsKey(segments, name, language);
+      const definition = resolvePreviewControls(controlModules[controlsKey], language);
 
       expect(definition?.presentation, language).toBe('panel');
 
@@ -1657,21 +1660,21 @@ describe('预览控制注册表', () => {
   it('坐标系 Plot demo 都以本地化数据表作为 control 首个分组', () => {
     const cases = [
       {
-        segments: ['viz', 'plot', 'coordinate', '1d'],
+        segments: ['viz', 'plot', 'coordinate', 'dimension'],
         name: 'coordinate-1d-playground',
         rowCount: 8,
         columnKeys: ['hour'],
         defaultCollapsed: true,
       },
       {
-        segments: ['viz', 'plot', 'coordinate', '2d'],
+        segments: ['viz', 'plot', 'coordinate', 'dimension'],
         name: 'coordinate-cartesian',
         rowCount: 6,
         columnKeys: ['category', 'value'],
         defaultCollapsed: true,
       },
       {
-        segments: ['viz', 'plot', 'coordinate', '2d'],
+        segments: ['viz', 'plot', 'coordinate', 'dimension'],
         name: 'coordinate-polar',
         rowCount: 6,
         columnKeys: ['category', 'value'],
@@ -1723,8 +1726,8 @@ describe('预览控制注册表', () => {
 
     for (const { segments, name, rowCount, columnKeys, defaultCollapsed } of cases) {
       for (const language of ['zh', 'en'] as const) {
-        const key = language === 'zh' ? buildControlsKey(segments, name) : buildLangControlsKey(segments, name, 'en');
-        const definition = resolvePreviewControls(controlModules[key]);
+        const key = resolveControlsKey(segments, name, language);
+        const definition = resolvePreviewControls(controlModules[key], language);
 
         expect(definition?.presentation, `${name}:${language}`).toBe('panel');
 
@@ -1743,7 +1746,7 @@ describe('预览控制注册表', () => {
           firstControl.columns?.map(column => column.key),
           `${name}:${language}`,
         ).toEqual(columnKeys);
-        expect(demoSources[buildKey(segments, name)], name).toContain('defineControlledPreview(previewControlContract');
+        expect(demoSources[buildKey(segments, name)], name).toContain('defineControlledPreview(');
       }
     }
   });
@@ -1790,7 +1793,7 @@ describe('预览控制注册表', () => {
           'panelGap',
           'xGridVisible',
           'yGridVisible',
-          'strokeWidth',
+          'lineWidth',
           'pointSize',
         ],
       },
@@ -1806,7 +1809,7 @@ describe('预览控制注册表', () => {
           'panelGap',
           'xGridVisible',
           'yGridVisible',
-          'strokeWidth',
+          'lineWidth',
           'pointSize',
         ],
       },
@@ -1819,7 +1822,7 @@ describe('预览控制注册表', () => {
           'xGridVisible',
           'yGridVisible',
           'localAxes',
-          'strokeWidth',
+          'lineWidth',
           'drawdownAreaVisible',
           'signalPointSize',
         ],
@@ -1835,7 +1838,7 @@ describe('预览控制注册表', () => {
           'xGridVisible',
           'yGridVisible',
           'localAxes',
-          'strokeWidth',
+          'lineWidth',
           'pointSize',
           'sectorPadAngle',
           'sectorOpacity',
@@ -1845,8 +1848,8 @@ describe('预览控制注册表', () => {
 
     for (const { name, ids } of cases) {
       for (const language of ['zh', 'en'] as const) {
-        const key = language === 'zh' ? buildControlsKey(segments, name) : buildLangControlsKey(segments, name, 'en');
-        const definition = resolvePreviewControls(controlModules[key]);
+        const key = resolveControlsKey(segments, name, language);
+        const definition = resolvePreviewControls(controlModules[key], language);
 
         expect(definition?.presentation, `${name}:${language}`).toBe('panel');
 
@@ -1862,7 +1865,7 @@ describe('预览控制注册表', () => {
   });
 
   it('坐标系试验场只显示当前形态相关的配置', () => {
-    const oneDimensionalSegments = ['viz', 'plot', 'coordinate', '1d'];
+    const oneDimensionalSegments = ['viz', 'plot', 'coordinate', 'dimension'];
     const facetSegments = ['viz', 'plot', 'coordinate', 'composition'];
     const oneDimensional = resolvePreviewControls(
       controlModules[buildControlsKey(oneDimensionalSegments, 'coordinate-1d-playground')],
@@ -1878,45 +1881,8 @@ describe('预览控制注册表', () => {
           )
         : [];
 
-    expect(visibleIds(oneDimensional, { coordinate: 'cartesian1D', axisVisible: true })).toEqual([
-      'rows',
-      'coordinate',
-      'orientation',
-      'pointSize',
-      'pointFill',
-      'pointStroke',
-      'pointStrokeWidth',
-      'pointOpacity',
-      'axisVisible',
-      'axisStroke',
-      'axisStrokeWidth',
-    ]);
-    expect(visibleIds(oneDimensional, { coordinate: 'polar1D', axisVisible: true })).toEqual([
-      'rows',
-      'coordinate',
-      'radius',
-      'startAngle',
-      'sweepAngle',
-      'pointSize',
-      'pointFill',
-      'pointStroke',
-      'pointStrokeWidth',
-      'pointOpacity',
-      'axisVisible',
-      'axisStroke',
-      'axisStrokeWidth',
-    ]);
-    expect(visibleIds(oneDimensional, { coordinate: 'cartesian1D', axisVisible: false })).toEqual([
-      'rows',
-      'coordinate',
-      'orientation',
-      'pointSize',
-      'pointFill',
-      'pointStroke',
-      'pointStrokeWidth',
-      'pointOpacity',
-      'axisVisible',
-    ]);
+    for (const orientation of ['horizontal', 'vertical'])
+      expect(visibleIds(oneDimensional, { orientation })).toEqual(['rows', 'orientation']);
     expect(visibleIds(facet, { layout: 'columns' })).not.toContain('empty');
     expect(visibleIds(facet, { layout: 'grid' })).toContain('empty');
   });

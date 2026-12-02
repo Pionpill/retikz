@@ -14,7 +14,7 @@ describe('buildPlotIR PlotAxis 缩放快捷键', () => {
       '__plot',
     );
 
-    expect(spec.scales[1]).toEqual({ type: 'log', name: '__y' });
+    expect(spec.scales).toEqual([{ type: 'log', name: '__y' }]);
     expect(spec.guides).toEqual([{ type: 'axis', dimension: 'y' }]);
   });
 });

@@ -8,5 +8,5 @@ export type InputStripChart = InputTypedChart<IRStripChart>;
 /**
  * StripChart InputEmbed 的完整编写输入
  */
-export type InputStripChartEmbed = InputChartCommon<IRStripChart> &
+export type StripChartOptions = InputChartCommon<IRStripChart> &
   Pick<InputStripChart, 'encodings' | 'properties' | 'guides' | 'marks'>;

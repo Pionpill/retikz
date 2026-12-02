@@ -26,6 +26,8 @@ export const layoutComponentSchemaLocalizations = {
   },
   OverlayLayoutSchema: {
     descriptions: {
+      id: '场景中的声明地址，不发布组件几何。',
+      key: '同级子项的协调身份，省略时使用字符串索引。',
       size: '包含内边距的容器双轴分配尺寸策略。',
       padding: '从容器分配区域到内容区域的内边距。',
       overflow: '视觉溢出保持可见或裁切到容器分配区域的策略。',
@@ -71,6 +73,8 @@ export const layoutComponentSchemaLocalizations = {
   },
   GridLayoutSchema: {
     descriptions: {
+      id: '场景中的声明地址，不发布组件几何。',
+      key: '同级子项的协调身份，省略时使用字符串索引。',
       size: '包含内边距的容器双轴分配尺寸策略。',
       padding: '从容器分配区域到内容区域的内边距。',
       overflow: '视觉溢出保持可见或裁切到容器分配区域的策略。',
@@ -136,6 +140,8 @@ export const layoutComponentSchemaLocalizations = {
   },
   FlexLayoutSchema: {
     descriptions: {
+      id: '场景中的声明地址，不发布组件几何。',
+      key: '同级子项的协调身份，省略时使用字符串索引。',
       namespace: 'Layout 排版能力的复合组件命名空间。',
       type: '确定性一维盒布局的复合组件类型。',
       size: '包含内边距的容器双轴分配尺寸策略。',

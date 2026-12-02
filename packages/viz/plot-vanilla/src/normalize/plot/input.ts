@@ -1,3 +1,4 @@
+import type { RequireExactlyOne } from '@retikz/foundation';
 import type {
   IRPlot,
   IRPlotCoordinateOperation,
@@ -21,45 +22,19 @@ type SharedScaffold = Extract<PlotArrangement, { kind: 'tracks' }>;
 /** 支持按坐标轴分配 coordinate view 的内置 position mark */
 type PlotAxisBindableMark = IRPlotPathMark | IRPlotPointMark | IRPlotIntervalMark;
 
-/** mark 共享的 topology authoring binding */
-type PlotTopologyBindings = {
-  /** 绑定的 facet id */
-  facetId?: string;
-  /** 绑定的 scaffold track id */
-  trackId?: string;
-};
-
-/** position mark 专属的 axis authoring binding */
-type PlotAxisBindings = {
-  /** 绑定的 x 轴 id */
-  xAxisId?: string;
-  /** 绑定的 y 轴 id */
-  yAxisId?: string;
-};
-
-/** 为非 position mark 保留可诊断的 axis binding 禁用边界 */
-type PlotForbiddenAxisBindings = {
-  /** 非 position mark 不支持 x 轴 binding */
-  xAxisId?: never;
-  /** 非 position mark 不支持 y 轴 binding */
-  yAxisId?: never;
-};
+/** 组件或普通作者输入可以省略绑定，指定时只接受一种选源方式 */
+export type PlotViewBinding<TKey extends string> = Partial<RequireExactlyOne<Record<TKey, string>>>;
 
 /** Plot mark 的 framework-neutral authoring 输入 */
 export type InputPlotMark =
-  | (Exclude<PlotAxisBindableMark, IRPlotPathMark> & PlotTopologyBindings & PlotAxisBindings)
+  | (Exclude<PlotAxisBindableMark, IRPlotPathMark> &
+      PlotViewBinding<'coordinateView' | 'facetId' | 'trackId' | 'xAxisId' | 'yAxisId'>)
   | (InputPlotPathMark & { type: 'path' })
-  | (Exclude<IRPlotMark, PlotAxisBindableMark> & PlotTopologyBindings & PlotForbiddenAxisBindings);
+  | (Exclude<IRPlotMark, PlotAxisBindableMark> &
+      PlotViewBinding<'coordinateView' | 'facetId' | 'trackId'> & { xAxisId?: never; yAxisId?: never });
 
 /** Plot guide 的 framework-neutral authoring 输入 */
-export type InputPlotGuide = IRPlotGuide & {
-  /** 绑定的 facet id */
-  facetId?: string;
-  /** 绑定的 scaffold id */
-  scaffoldId?: string;
-  /** 绑定的 scaffold track id */
-  trackId?: string;
-};
+export type InputPlotGuide = IRPlotGuide & PlotViewBinding<'coordinateView' | 'facetId' | 'scaffoldId' | 'trackId'>;
 
 /** facet composition 的 plain authoring 输入 */
 export type InputPlotFacet = Omit<IRPlotFacetConfiguration, 'row' | 'column'> & {

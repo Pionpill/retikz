@@ -1,2 +1,2 @@
-export { buildPlotIR, collectPlotExtensionAuthoring } from './build-plot-spec';
+export { buildPlotIR, buildPlotAuthoring, collectPlotExtensionAuthoring } from './build-plot-spec';
 export { collectPlotDeclarations } from './collector';

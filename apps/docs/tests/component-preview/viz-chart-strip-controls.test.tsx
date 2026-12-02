@@ -1,8 +1,9 @@
+// @vitest-environment jsdom
 import { StripChart, StripEncodings, StripProperties } from '@retikz/chart-react/point';
 import { isValidElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import type { PreviewControlValues } from '../../src/modules/docs/components/component-preview';
 import { PreviewControlStateContext } from '../../src/modules/docs/components/component-preview/context';
 import { getPreviewControlFields } from '../../src/modules/docs/components/component-preview/controls';
@@ -26,7 +27,7 @@ import { stripPalmerPenguinsData } from '../../src/modules/docs/contents/viz/cha
 import { stripVegaBarleyData } from '../../src/modules/docs/contents/viz/chart/points/strip/strip-vega-barley.data';
 
 const renderDemo = (Demo: typeof ZhDemo, canonicalValues: PreviewControlValues, values: PreviewControlValues) =>
-  renderToStaticMarkup(
+  mountedMarkup(
     <PreviewControlStateContext.Provider
       value={{
         canonicalValues,
@@ -52,7 +53,7 @@ const renderPolarSample = (scale: 'point' | 'band', role: 'x' | 'y', values: Pre
   } as const;
   const value = { field: 'yield', scale: { operation: { type: 'linear', name: 'yield' } } } as const;
 
-  return renderToStaticMarkup(
+  return mountedMarkup(
     <StripChart rows={stripVegaBarleyData} coordinate={{ type: 'polar2D' }}>
       <StripEncodings {...(role === 'x' ? { x: category, y: value } : { x: value, y: category })} />
       <StripProperties
@@ -97,7 +98,7 @@ describe('Strip Chart 控件', () => {
       expect(chart.props.coordinate).toEqual({ type: 'polar2D' });
     }
 
-    const markup = renderToStaticMarkup(chart);
+    const markup = mountedMarkup(chart);
 
     expect(markup).toContain('<svg');
     expect(markup).not.toMatch(/NaN|Infinity/);

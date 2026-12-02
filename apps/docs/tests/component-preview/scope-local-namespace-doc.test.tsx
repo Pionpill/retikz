@@ -1,13 +1,14 @@
+// @vitest-environment jsdom
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import { PreviewControlStateContext } from '../../src/modules/docs/components/component-preview/context';
 import { previewControlContract } from '../../src/modules/docs/contents/kernel/components/scope/usage/scope-local-namespace-basic.controls';
 import ScopeLocalNamespacePreview from '../../src/modules/docs/contents/kernel/components/scope/usage/scope-local-namespace-basic.demo';
 
 const renderPreview = (localNamespace: boolean): string =>
-  renderToStaticMarkup(
+  mountedMarkup(
     createElement(
       PreviewControlStateContext.Provider,
       {

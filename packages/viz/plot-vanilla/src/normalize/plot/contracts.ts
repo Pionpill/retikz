@@ -15,6 +15,7 @@ import type {
   PolarInterpolation,
 } from '@retikz/plot';
 
+import type { InputPlotGuide } from './input';
 import type { InputPlotFacet, InputPlotMark } from './input';
 import type { InputPlotScale } from './input-scales';
 
@@ -119,7 +120,7 @@ export type PlotBuildOptions = {
   /** 按 Axis dimension 覆盖 Plot-owned defaults 的有序规则 */
   plotRules?: IRPlot['plotRules'];
   /** 是否省略未显式声明的位置比例尺绑定，让 lowering 按实际字段类型派生
-   * @default false
+   * @default true
    */
   deferPositionScaleInference?: boolean;
 };
@@ -193,16 +194,6 @@ export type PlotAuthoringRuntime = {
 /** 绑定 composition 作用域的 mark */
 export type AxisBoundMark = Extract<InputPlotMark, IRPlotMark>;
 
-/** 绑定 composition 作用域的 guide */
-export type AxisBoundGuide = IRPlotGuide & {
-  /** facet 作用域 */
-  facetId?: string;
-  /** scaffold 作用域 */
-  scaffoldId?: string;
-  /** track 作用域 */
-  trackId?: string;
-};
-
 /** 绘图组合的排列方式 */
 export type Arrangement = NonNullable<PlotComposition['arrangements']>[number];
 
@@ -230,7 +221,7 @@ export type PlotDeclarationNormalizationState = {
   /** 已收集的 mark */
   marks: Array<AxisBoundMark>;
   /** 已收集的 guide */
-  guides: Array<AxisBoundGuide>;
+  guides: Array<InputPlotGuide>;
   /** 已收集的 facet */
   facets: Array<CollectedFacet>;
   /** 已收集的 scaffold */

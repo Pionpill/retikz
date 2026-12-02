@@ -1,9 +1,9 @@
 import type { IRPlot } from '@retikz/plot';
-import { resolveLabelOf, normalizePlotDeclarations } from '@retikz/plot-vanilla';
+import { normalizePlotDeclarations } from '@retikz/plot-vanilla';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { buildPlotIR } from '../../../src/adapter';
+import { buildPlotIR, buildPlotAuthoring } from '../../../src/adapter';
 import { PlotAxis, PlotLegend } from '../../../src/components/guides';
 import { IntervalMark, PathMark, PointMark } from '../../../src/components/marks';
 import { PlotScale } from '../../../src/components/scales';
@@ -37,7 +37,7 @@ describe('Plot 成员提取表征', () => {
   );
   it('保留混合成员、自动绑定、快捷方式和运行时回调', () => {
     const resolvePointLabel = (row: Record<string, unknown>): string => String(row.category);
-    const spec = buildPlotIR(
+    const { spec, runtime } = buildPlotAuthoring(
       <>
         <PlotTransform operation={{ kind: 'sort', params: { field: 'y', order: 'descending' } }} />
         <PointMark
@@ -56,6 +56,7 @@ describe('Plot 成员提取表征', () => {
       </>,
       'rows',
       {
+        deferPositionScaleInference: false,
         transforms: [{ operation: { kind: 'sort', params: { field: 'category', order: 'ascending' } } }],
         markTransformShortcuts: [
           {
@@ -110,7 +111,7 @@ describe('Plot 成员提取表征', () => {
     };
 
     expect(spec).toEqual(expected);
-    expect(resolveLabelOf(spec)).toEqual({ points: resolvePointLabel });
+    expect(runtime.resolveLabel).toEqual({ points: resolvePointLabel });
   });
 
   it('保持原始嵌套数组和通用可迭代行为 - 相当于平面子项', () => {
@@ -144,13 +145,13 @@ describe('Plot 成员提取表征', () => {
 
   it('通过运行时 sidecar 收集 resolveLabel 的极区间标记', () => {
     const resolveSectorLabel = (row: { category?: string }) => row.category ?? '';
-    const spec = buildPlotIR(
+    const { spec, runtime } = buildPlotAuthoring(
       <IntervalMark id="sectors" angle="value" resolveLabel={resolveSectorLabel} encodings={{ color: 'category' }} />,
       'rows',
       { coordinate: 'polar2D' },
     );
 
-    expect(resolveLabelOf(spec)).toEqual({ sectors: resolveSectorLabel });
+    expect(runtime.resolveLabel).toEqual({ sectors: resolveSectorLabel });
     expect(JSON.stringify(spec)).not.toContain('resolveLabel');
   });
 

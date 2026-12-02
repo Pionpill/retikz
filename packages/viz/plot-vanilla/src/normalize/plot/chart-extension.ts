@@ -4,7 +4,6 @@ import { PlotGuide } from '@retikz/plot';
 import { RetikzPlotVanillaError, RetikzPlotVanillaErrorCode } from '../../error';
 import { normalizePlotBindings } from './bindings';
 import type {
-  AxisBoundGuide,
   InputPlotCoordinate,
   PlotDeclarationNormalizationState,
   PlotAuthoringContext,
@@ -16,6 +15,7 @@ import type {
   PlotDeclarationSource,
   PlotMemberFragment,
 } from './contracts';
+import type { InputPlotGuide } from './input';
 import type { InputPlotScale } from './input-scales';
 import { buildPositionScale, collectExplicitScales, coordinateTypeOf } from './scale-coordinate';
 import { assembledTransformsOf } from './topology';
@@ -159,7 +159,7 @@ export const normalizeChartExtension = (
 ): { fragment: PlotMemberFragment; runtime: PlotAuthoringRuntime } => {
   const transforms = assembledTransformsOf(collected, context);
   const scales = chartExtensionScalesOf(collected, context);
-  const declaredGuides: Array<AxisBoundGuide> =
+  const declaredGuides: Array<InputPlotGuide> =
     context.guides === undefined
       ? [
           ...collected.guides.filter(guide => guide.type === PlotGuide.Axis),

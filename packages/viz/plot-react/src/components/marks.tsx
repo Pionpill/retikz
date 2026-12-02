@@ -7,9 +7,11 @@ import type {
 } from '@retikz/plot-vanilla';
 import type { FC, ReactNode } from 'react';
 
-export type PathMarkProps =
-  | Exclude<InputPlotPathMark, { children: Array<IRPlotPathStep> }>
-  | (Omit<Extract<InputPlotPathMark, { children: Array<IRPlotPathStep> }>, 'children'> & { children: ReactNode });
+type ReactPathChildren<T> = T extends { children: Array<IRPlotPathStep> }
+  ? Omit<T, 'children'> & { children: ReactNode }
+  : T;
+
+export type PathMarkProps = ReactPathChildren<InputPlotPathMark>;
 
 export type PlotPathStepProps = IRPlotPathStep;
 

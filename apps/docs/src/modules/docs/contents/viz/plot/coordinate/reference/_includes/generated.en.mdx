@@ -50,7 +50,7 @@ At least one of `row` and `column` must be declared.
 
 ## Coordinate configuration
 
-#### <ApiSourceLink label={"InputPlotCoordinate"} path={"packages/viz/plot-vanilla/src/normalize/plot/contracts.ts"} startLine={22}>InputPlotCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"InputPlotCoordinate"} path={"packages/viz/plot-vanilla/src/normalize/plot/contracts.ts"} startLine={23}>InputPlotCoordinate</ApiSourceLink>
 
 ```ts
 export type InputPlotCoordinate =
@@ -249,7 +249,7 @@ export type CoordinateDefinition<TCoordinateOperation extends IRPlotCoordinateOp
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={294}>AnyCoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={293}>AnyCoordinateDefinition</ApiSourceLink>
 
 The registry stores definitions with different operation types. Each schema narrows its operation before invocation; never prevents calling resolve directly through the wide registry type.
 
@@ -261,11 +261,11 @@ The remaining members are inherited from `CoordinateDefinition<IRPlotCoordinateO
 
 <ApiTable>
 
-| Member          | Type                                                                                                                                                                            | Default | Description                                                                                                 |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------- |
-| `resolve`       | `(operation: never, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution`                                                                                           | —       | Wide internal placeholder; parse the operation with this definition.schema before invocation                |
-| `scaleBinding?` | `Readonly<{`<br />`read: (operation: never) => CoordinateScaleNames;`<br />`bind: (operation: never, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;`<br />`}>` | —       | Optional scale binding with its generic type erased; narrow the operation with the schema before invocation |
-| `schema`        | `ZodType`                                                                                                                                                                       | —       | Definitions have different schema types; the registry only needs to extract type and parse operations       |
+| Member          | Type                                                                                                                                                                                             | Default | Description                                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------- |
+| `resolve`       | `(operation: never, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution`                                                                                                            | —       | Wide internal placeholder; parse the operation with this definition.schema before invocation                |
+| `scaleBinding?` | `Readonly<{`<br />`read: (operation: never) => CoordinateScaleNames;`<br />`bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;`<br />`}>` | —       | Optional scale binding with its generic type erased; narrow the operation with the schema before invocation |
+| `schema`        | `ZodType`                                                                                                                                                                                        | —       | Definitions have different schema types; the registry only needs to extract type and parse operations       |
 
 </ApiTable>
 
@@ -281,7 +281,7 @@ export type AnyCoordinateDefinition = Omit<
   schema: ZodType;
   scaleBinding?: Readonly<{
     read: (operation: never) => CoordinateScaleNames;
-    bind: (operation: never, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;
+    bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;
   }>;
   resolve: (operation: never, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution;
 };
@@ -291,7 +291,7 @@ export type AnyCoordinateDefinition = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={231}>defineCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={230}>defineCoordinate</ApiSourceLink>
 
 The shared registration unit for built-in and custom coordinates. schema defines permitted IR operations, roles defines required position channels, and resolve produces the runtime frame and guide layers.
 
@@ -325,7 +325,7 @@ export declare const defineCoordinate: <TCoordinateOperation extends IRPlotCoord
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveCoordinateRegistry"} path={"packages/viz/plot/src/providers/coordinate/registry.ts"} startLine={15}>resolveCoordinateRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveCoordinateRegistry"} path={"packages/viz/plot/src/providers/coordinate/registry.ts"} startLine={16}>resolveCoordinateRegistry</ApiSourceLink>
 
 Built-ins are registered first. Custom definitions cannot replace built-in types or duplicate each other. The returned registry is used for one lowering pass: coordinate.type selects a definition, its schema parses the operation, and resolve produces the runtime frame.
 
@@ -585,11 +585,11 @@ read maps operation-specific fields to position roles; bind writes roles back to
 
 <ApiTable>
 
-| Member                                  | Type                                                                                          | Default | Description                                                                                          |
-| --------------------------------------- | --------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
-| `TCoordinateOperation` (Type parameter) | `extends IRPlotCoordinateOperation`                                                           | —       | Operation type parsed by the coordinate schema, connecting scale bindings with coordinate resolution |
-| `readonly bind`                         | `(operation: TCoordinateOperation, scaleNames: CoordinateScaleNames) => TCoordinateOperation` | —       | Writes role-indexed scale names into the coordinate operation while preserving other configuration   |
-| `readonly read`                         | `(operation: TCoordinateOperation) => CoordinateScaleNames`                                   | —       | Reads role-indexed scale names from a coordinate operation                                           |
+| Member                                  | Type                                                                                                 | Default | Description                                                                                          |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
+| `TCoordinateOperation` (Type parameter) | `extends IRPlotCoordinateOperation`                                                                  | —       | Operation type parsed by the coordinate schema, connecting scale bindings with coordinate resolution |
+| `readonly bind`                         | `(source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation` | —       | Writes role-indexed scale names into the coordinate operation while preserving other configuration   |
+| `readonly read`                         | `(operation: TCoordinateOperation) => CoordinateScaleNames`                                          | —       | Reads role-indexed scale names from a coordinate operation                                           |
 
 </ApiTable>
 
@@ -600,7 +600,7 @@ read maps operation-specific fields to position roles; bind writes roles back to
 ```ts
 export type CoordinateScaleBinding<TCoordinateOperation extends IRPlotCoordinateOperation> = Readonly<{
   read: (operation: TCoordinateOperation) => CoordinateScaleNames;
-  bind: (operation: TCoordinateOperation, scaleNames: CoordinateScaleNames) => TCoordinateOperation;
+  bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;
 }>;
 ```
 
@@ -640,9 +640,9 @@ export declare const readCoordinateScaleNames: <TCoordinateOperation extends IRP
 
 </DocTabs>
 
-#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={201}>bindCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={200}>bindCoordinateScaleNames</ApiSourceLink>
 
-Consumes an already parsed operation. Custom hooks and the default same-name field path return typed bindings directly without reparsing.
+Receives the raw Source operation and writes bindings through the custom hook or same-name fields without applying field transforms
 
 <DocTabs defaultValue="members">
 
@@ -650,13 +650,12 @@ Consumes an already parsed operation. Custom hooks and the default same-name fie
 
 <ApiTable variant="parameters">
 
-| Category        | Name                   | Type / signature                    | Description                                                                                          |
-| --------------- | ---------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Type parameters | `TCoordinateOperation` | `extends IRPlotCoordinateOperation` | Operation type parsed by the coordinate schema, connecting scale bindings with coordinate resolution |
-| Parameters      | `definition`           | `CoordinateScaleBindingDefinition`  | Coordinate definition with its roles and optional binding hooks                                      |
-|                 | `operation`            | `TCoordinateOperation`              | Coordinate operation already parsed by this definition                                               |
-|                 | `scaleNames`           | `CoordinateScaleNames`              | Position roles and scale names to write                                                              |
-| Returns         | —                      | `TCoordinateOperation`              | Coordinate operation with applicable bindings written and other configuration preserved              |
+| Category   | Name         | Type / signature                   | Description                                                                             |
+| ---------- | ------------ | ---------------------------------- | --------------------------------------------------------------------------------------- |
+| Parameters | `definition` | `CoordinateScaleBindingDefinition` | Coordinate definition with its roles and optional binding hooks                         |
+|            | `operation`  | `IRPlotCoordinateOperation`        | Source coordinate operation before field transforms                                     |
+|            | `scaleNames` | `CoordinateScaleNames`             | Position roles and scale names to write                                                 |
+| Returns    | —            | `IRPlotCoordinateOperation`        | Coordinate operation with applicable bindings written and other configuration preserved |
 
 </ApiTable>
 
@@ -665,11 +664,11 @@ Consumes an already parsed operation. Custom hooks and the default same-name fie
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const bindCoordinateScaleNames: <TCoordinateOperation extends IRPlotCoordinateOperation>(
+export declare const bindCoordinateScaleNames: (
   definition: CoordinateScaleBindingDefinition,
-  operation: TCoordinateOperation,
+  operation: IRPlotCoordinateOperation,
   scaleNames: CoordinateScaleNames,
-) => TCoordinateOperation;
+) => IRPlotCoordinateOperation;
 ```
 
 </DocTab>
@@ -738,7 +737,7 @@ export type CoordinateFrame = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={236}>CoordinateFrameOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={235}>CoordinateFrameOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -780,7 +779,7 @@ export type CoordinateFrameOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={270}>createCoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={269}>createCoordinateFrame</ApiSourceLink>
 
 Wraps the registered type, roles, and projectRoles into a CoordinateFrame, preserving the actual type rather than replacing it with custom. Marks project through projectRoles. Options declare role scales, split projection, placement boundaries, tangents, coordinate paths, and cell projection. Plot-area support defaults to enabled and can be disabled explicitly; undeclared capabilities remain unavailable and consumers fail explicitly when they require them.
 

@@ -1,8 +1,9 @@
+// @vitest-environment jsdom
 import { createElement } from 'react';
 import type { FC } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import type { Lang } from '../../src/i18n';
 import type { PreviewControlContract, PreviewControlValues } from '../../src/modules/docs/components/component-preview';
 import { PreviewControlStateContext } from '../../src/modules/docs/components/component-preview/context';
@@ -39,7 +40,7 @@ const renderDemo = (
   values: PreviewControlValues,
   lang: Lang,
 ): string =>
-  renderToStaticMarkup(
+  mountedMarkup(
     createElement(
       PreviewControlStateContext.Provider,
       {
