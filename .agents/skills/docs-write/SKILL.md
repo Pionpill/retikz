@@ -62,5 +62,5 @@ description: Use when writing, rewriting, synchronizing, or reviewing Retikz doc
 | 分步教程                             | beginner  | 具体案例名                                  | `<example-slug>`             |
 
 - **命名约定**：sidebar `label` 与 frontmatter `title` 一致，不另加包名或中英括号，代码标识符不翻译；中文组件标题用 `组件名 · 中文名`（如 `Node · 节点`），非组件属性专题用 `属性名 · 中文名`（如 `label · 标签`）；所有 `id` 用英文小写 kebab-case。
-- **固定 H2**：`安装与使用 / Installation and usage`（可安装包入口）、`接入方式 / Using this topic`（用法页最小入口）、`错误与限制 / Errors and limitations`、`相关属性 / Related props`（API/Schema/原理页及组件合页不设）、`章节内容 / Contents`（总纲直接子页）、`延伸阅读 / Further reading`（相关主题，统一用此标题，不与“章节内容”重复）。
+- **固定 H2**：`安装与使用 / Installation and usage`（可安装包入口）、`接入方式 / Using this topic`（独立用法页或子路径入口页最小入口；与上级总纲共用同一根入口且无新增装配的子页省略）、`错误与限制 / Errors and limitations`、`相关属性 / Related props`（API/Schema/原理页及组件合页不设）、`章节内容 / Contents`（总纲直接子页）、`延伸阅读 / Further reading`（相关主题，统一用此标题，不与“章节内容”重复）。
 - **验证收尾**：改完按 [同步、验证与评审](references/validation-and-review.md) 执行格式化、静态检查与页面核验；完整撰写或大范围重写完成后，默认使用 **Hydrogen** 执行一轮只读读者评审（按 `gemini-develop-flow` 在获批范围内调度）。
