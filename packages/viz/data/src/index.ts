@@ -160,7 +160,6 @@ export {
   resolveFieldOrderRegistry,
 } from './order';
 export type { FieldOrderContext, FieldOrderDefinition, IRDataOrderBy } from './order';
-export { resolveDataTransforms } from './parse';
 export {
   DataSourceIdentityMode,
   copyRowWithoutSourceIndices,
@@ -260,6 +259,7 @@ export {
   defineTransformImplementation,
   extractTransformKind,
   resolveDataTransformOutputModel,
+  resolveDataTransforms,
   resolveTransformImplementationRegistry,
   resolveTransformRegistry,
 } from './transform';

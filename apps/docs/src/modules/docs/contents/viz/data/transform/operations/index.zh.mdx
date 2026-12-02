@@ -57,12 +57,7 @@ Transform 的过程本质上是**数据内容的计算与转换**：接收输入
 
 但 `field: 'total'` 通过解析，只代表字段名的写法合法，不代表输入中已经存在 `total`。这个字段由前一步汇总产生，所以还需要下一阶段结合字段模型检查它是否可读。
 
-<SourceLinks
-  sources={[
-    { label: '变换链解析入口', path: 'packages/viz/data/src/parse.ts' },
-    { label: '声明解析与阶段解析', path: 'packages/viz/data/src/transform/parse.ts' },
-  ]}
-/>
+<SourceLinks sources={[{ label: '声明解析与阶段解析', path: 'packages/viz/data/src/transform/parse.ts' }]} />
 
 ## 字段模型推进
 
