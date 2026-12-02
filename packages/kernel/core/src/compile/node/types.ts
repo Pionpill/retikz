@@ -10,7 +10,7 @@ import type {
   LayoutAlignmentGuide,
   ScenePrimitive,
 } from '../../contract';
-import type { CanonicalNode } from '../../resolve';
+import type { CanonicalNodeBoundary, CanonicalNodeShape } from '../../resolve';
 import type { CanonicalDropShadow } from '../../schemas';
 import type { BoundaryState } from '../boundary';
 import type { PositionTargetEvaluateContext } from '../reference';
@@ -22,9 +22,9 @@ import type { NodeContentLayout } from './content';
 /** 节点编译结果，保留整体输出与可供调用方选择复用的阶段产物 */
 export type CompiledNode = {
   /** 当前形状的能力绑定，直接来自 canon */
-  shape: CanonicalNode['shape'];
+  shape: CanonicalNodeShape;
   /** 当前连接面的能力绑定，直接来自 canon */
-  boundary: CanonicalNode['boundary'];
+  boundary: CanonicalNodeBoundary;
   /** 整体布局与本次已知的局部布局产物 */
   layout: WithRequiredProperties<PreparedNodeLayout, 'overall'>;
   /** 最终输出与本次已知的局部绘制产物 */

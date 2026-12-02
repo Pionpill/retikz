@@ -1,11 +1,6 @@
 import type { CanonicalPathStep } from '../../../../resolve';
-import {
-  isAtPositionLike,
-  isBetweenPositionLike,
-  isNodeTargetLike,
-  isOffsetPositionLike,
-  isPolarPositionLike,
-} from '../../../../shared';
+import type { IRTarget } from '../../../../schemas';
+import type { EvaluablePosition } from '../../../reference';
 
 /** 具有普通目标点、可作为后续 step 前驱的 path step */
 export type StrokeTargetStep = Exclude<
@@ -27,19 +22,18 @@ export const isStrokeTargetStep = (canon: CanonicalPathStep): canon is StrokeTar
   canon.kind !== 'rectangle' &&
   canon.kind !== 'smooth';
 
-/** 从位置引用中提取诊断用的节点 id，不查询节点是否存在 */
-const nodeIdFromPositionReferent = (reference: unknown): string | undefined =>
-  typeof reference === 'string' ? reference : nodeIdFromResolvableTarget(reference);
+type ResolvablePositionOrTarget = IRTarget | EvaluablePosition | string | undefined;
 
 /** 从目标或位置配置中提取一个节点 id，用于引用未找到时的警告 */
-export const nodeIdFromResolvableTarget = (target: unknown): string | undefined => {
-  if (isNodeTargetLike(target)) return target.id;
-  if (isBetweenPositionLike(target)) {
+export const nodeIdFromResolvableTarget = (target: ResolvablePositionOrTarget): string | undefined => {
+  if (target === undefined || Array.isArray(target)) return undefined;
+  if (typeof target === 'string') return target;
+  if ('id' in target) return target.id;
+  if ('between' in target) {
     return nodeIdFromResolvableTarget(target.between[0]) ?? nodeIdFromResolvableTarget(target.between[1]);
   }
-
-  if (isOffsetPositionLike(target) || isAtPositionLike(target)) return nodeIdFromPositionReferent(target.of);
-  if (isPolarPositionLike(target)) return nodeIdFromPositionReferent(target.origin);
+  if ('of' in target) return nodeIdFromResolvableTarget(target.of);
+  if ('origin' in target) return nodeIdFromResolvableTarget(target.origin);
 
   return undefined;
 };

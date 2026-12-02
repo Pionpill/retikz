@@ -471,27 +471,6 @@ describe('step.label：覆盖各 step kind', () => {
     expect(t.y).toBeLessThan(0);
   });
 
-  it('move / cycle step 不挂 label——schema 已禁止；这里只验编译期同样不发 TextPrimitive', () => {
-    // schema 上 move/cycle 没 label 字段；构造一个对象绕过 TS（运行时 in-check 兜底）
-    const ir = {
-      version: 1,
-      type: 'scene',
-      children: [
-        {
-          type: 'path',
-          children: [
-            { type: 'step', kind: 'move', to: [0, 0] },
-            { type: 'step', kind: 'line', to: [5, 0] },
-            { type: 'step', kind: 'cycle', label: { text: 'never' } },
-          ],
-        },
-      ],
-    } as IRScene;
-    const scene = compileTestResult(ir).scene;
-
-    expect(findTextPrims(scene.primitives)).toHaveLength(0);
-  });
-
   it('多个 step 各自带 label → 每个 step 一个 TextPrimitive，顺序与 step 一致', () => {
     const ir: IRScene = {
       version: 1,

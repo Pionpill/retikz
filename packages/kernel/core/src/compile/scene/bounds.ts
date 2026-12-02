@@ -1,19 +1,17 @@
-import { mergeBoundsRects } from '@retikz/math';
 import type { AxisAlignedBounds, BoundsRect } from '@retikz/math';
-import { boundsOf, boundsToRect, expandBounds } from '@retikz/math';
+import { boundsOf, boundsToRect, expandBounds, mergeBoundsRects } from '@retikz/math';
 
 import type { Transform } from '../../contract';
 import type { CanonicalDropShadow, IRPosition } from '../../schemas';
 import { applyTransformChain } from '../shared';
 
 /** 把 bounds 字段中的负零规范化为稳定的正零 */
-export const canonicalizeBoundsRect = (bounds: Readonly<BoundsRect>): Readonly<BoundsRect> =>
-  Object.freeze({
-    x: Object.is(bounds.x, -0) ? 0 : bounds.x,
-    y: Object.is(bounds.y, -0) ? 0 : bounds.y,
-    width: Object.is(bounds.width, -0) ? 0 : bounds.width,
-    height: Object.is(bounds.height, -0) ? 0 : bounds.height,
-  });
+export const canonicalizeBoundsRect = (bounds: BoundsRect): BoundsRect => ({
+  x: Object.is(bounds.x, -0) ? 0 : bounds.x,
+  y: Object.is(bounds.y, -0) ? 0 : bounds.y,
+  width: Object.is(bounds.width, -0) ? 0 : bounds.width,
+  height: Object.is(bounds.height, -0) ? 0 : bounds.height,
+});
 
 /** 返回 shadow 影响后的外溢 bbox */
 export const expandBoundsForShadow = (
@@ -55,7 +53,7 @@ export const mergeLayoutBounds = (
 };
 
 /** 将分配矩形转换为四角贡献点 */
-export const allocationPointsOf = (bounds: Readonly<BoundsRect>): Array<IRPosition> => {
+export const allocationPointsOf = (bounds: BoundsRect): Array<IRPosition> => {
   return [
     [bounds.x, bounds.y],
     [bounds.x + bounds.width, bounds.y],

@@ -30,7 +30,7 @@ const evaluateTransformedSelfPoint = (
   let finitePoint: IRPosition;
   // ⚡原点和显式self点只需逐项变换，包络锚点才合成矩阵并投影整个几何
   if (point === 'origin') finitePoint = applyTransformChain([0, 0], scopeTransforms);
-  else if (Array.isArray(point)) finitePoint = applyTransformChain([point[0], point[1]], scopeTransforms);
+  else if (Array.isArray(point)) finitePoint = applyTransformChain(point, scopeTransforms);
   else {
     const transformedContext =
       scopeTransforms.length === 0
@@ -78,7 +78,7 @@ export const lowerScopePlacementTransforms = (
   if (positionTarget === undefined) return scopeTransforms;
 
   const selfPoint = evaluateTransformedSelfPoint(
-    (!Array.isArray(child.position) ? child.position?.selfAnchor : undefined) ?? 'center',
+    child.position?.selfAnchor ?? 'center',
     intrinsicContext,
     scopeTransforms,
   );

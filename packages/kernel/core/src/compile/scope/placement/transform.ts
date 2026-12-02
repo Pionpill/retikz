@@ -38,9 +38,8 @@ const evaluateScopeSelfPoint = (
 ): IRPosition => {
   if (point === 'origin') return [0, 0];
   if (Array.isArray(point)) {
-    const finitePoint: IRPosition = [point[0], point[1]];
-    assertFiniteScopePoint(finitePoint, 'scope self point');
-    return finitePoint;
+    assertFiniteScopePoint(point, 'scope self point');
+    return point;
   }
   if (intrinsicContext === undefined) {
     throw createCompileInvariantError('internal: intrinsic Scope layout is required to resolve an anchor self point');
@@ -132,13 +131,13 @@ type IRTranslationTransform =
   | IRBetweenTranslateTransform;
 
 /** 解析平移配置对应的局部与世界坐标；依赖的位置无法解析时返回 null */
-export const evaluateTransformTranslation = (
+const evaluateTransformTranslation = (
   source: IRTranslationTransform,
   context: PositionEvaluateContext,
 ): PositionEvaluation | null => {
   switch (source.kind) {
     case 'translate': {
-      const localPoint: [number, number] = [source.x, source.y];
+      const localPoint: IRPosition = [source.x, source.y];
       return { localPoint, worldPoint: context.toWorld(localPoint) };
     }
     case 'polar-translate': {

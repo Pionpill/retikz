@@ -5,11 +5,8 @@ import { FoldStepVia } from '../../../schemas';
 import type { PathTargetContext } from '../types';
 
 /** 使用 toward 计算 resolving phase 绑定的 target 裁剪点 */
-export const clipTarget = (
-  target: IRTarget,
-  toward: IRPosition,
-  context: Readonly<PathTargetContext>,
-): IRPosition | null => context.targetView.clipTarget(target, toward, context.scopeChain);
+export const clipTarget = (target: IRTarget, toward: IRPosition, context: PathTargetContext): IRPosition | null =>
+  context.targetView.clipTarget(target, toward, context.scopeChain);
 
 /** 根据 fold step 的方向计算正交折角点 */
 export const foldCornersOf = (

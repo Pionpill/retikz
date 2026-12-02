@@ -89,7 +89,7 @@ type InlineTexPiece = {
 };
 
 /** 混排行中的纯数据片段 */
-type InlinePiece = InlineTextPiece | InlineTexPiece;
+export type InlinePiece = InlineTextPiece | InlineTexPiece;
 
 /** 文本块物理行及其作者来源 */
 export type CompiledTextBlockLine = {

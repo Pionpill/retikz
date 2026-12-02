@@ -6,6 +6,7 @@ import type { CanonicalNode } from '../../resolve';
 import type { IRPosition } from '../../schemas';
 import type { CompiledBoundaryGeometry } from '../boundary';
 import { evaluatePosition } from '../reference';
+import { hasPreparedOverall } from '../shared';
 import { measureNodeLabel, placeNodeLabel } from './label';
 import { measureNodeBody } from './measure';
 import { placeNode } from './placement';
@@ -32,9 +33,7 @@ export const layoutNode = (
   context: Omit<NodeCompileContext, 'round' | 'registerPaint'>,
   prepared?: PreparedNodeLayout,
 ): WithRequiredProperties<PreparedNodeLayout, 'overall'> => {
-  if (prepared?.overall !== undefined) {
-    return { ...prepared, overall: prepared.overall };
-  }
+  if (hasPreparedOverall(prepared)) return prepared;
 
   const { shape, boundary } = canon;
   const { positionContext } = context;
