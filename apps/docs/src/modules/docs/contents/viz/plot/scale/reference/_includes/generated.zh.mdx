@@ -232,18 +232,25 @@ export type InputPlotPositionScaleType = 'linear' | 'time' | 'band' | 'point' | 
 
 ## 比例尺配置
 
-#### <ApiSourceLink label={"IRPlotScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={83}>IRPlotScale</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={83}>IRPlotScale</ApiSourceLink> / <ApiSourceLink label={"ScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={424}>ScaleSchema</ApiSourceLink>
+
+<DocTabs defaultValue="definition">
+
+<DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRPlotScale =
-  | Exclude<
-      ZodInfer<typeof ScaleSchema>,
-      {
-        type: 'ordinal';
-      }
-    >
-  | IRPlotOrdinalScale;
+export type IRPlotScale = ZodInput<typeof ScaleSchema>;
 ```
+
+</DocTab>
+
+<DocTab value="schema" label="Schema">
+
+<ZodSchema name="ScaleSchema" description="所有 Plot 内置比例尺的判别联合。" />
+
+</DocTab>
+
+</DocTabs>
 
 #### <ApiSourceLink label={"IRPlotScaleOperation"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={89}>IRPlotScaleOperation</ApiSourceLink> / <ApiSourceLink label={"ScaleOperationSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={463}>ScaleOperationSchema</ApiSourceLink>
 
@@ -252,7 +259,7 @@ export type IRPlotScale =
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRPlotScaleOperation = ZodInfer<typeof ScaleOperationSchema>;
+export type IRPlotScaleOperation = ZodInput<typeof ScaleOperationSchema>;
 ```
 
 </DocTab>
@@ -291,10 +298,6 @@ export type IRPlotCustomScale = ZodInfer<typeof CustomScaleSchema>;
 </DocTab>
 
 </DocTabs>
-
-#### <ApiSourceLink label={"ScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={424}>ScaleSchema</ApiSourceLink>
-
-<ZodSchema name="ScaleSchema" description="所有 Plot 内置比例尺的判别联合。" />
 
 ## 位置映射
 
