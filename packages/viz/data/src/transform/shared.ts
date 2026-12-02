@@ -1,5 +1,7 @@
 import { resolveFieldPath } from '../model';
+import { readSourceIndicesOf, SOURCE_INDICES, withGroupProvenance } from '../provenance';
 import type { ExternalRow } from '../shared';
+import type { TransformContext } from './contract';
 
 /** transform 分组结果，保留分组键、成员行和回写到输出行的分组字段值 */
 type TransformRowGroup = {
@@ -61,4 +63,14 @@ export const linearSamplesOf = (extent: readonly [number, number], sampleCount: 
   return Array.from({ length: sampleCount }, (_, index) =>
     index === sampleCount - 1 ? extent[1] : extent[0] + step * index,
   );
+};
+
+/** ⚡采样点共用同一组成员，只收集一次内置来源；各点保留独立索引数组 */
+export const prepareSampleProvenance = (
+  members: Array<ExternalRow>,
+  context: TransformContext,
+): ((row: ExternalRow) => ExternalRow) => {
+  if (context.groupProvenance !== withGroupProvenance) return row => context.groupProvenance(row, members);
+  const indices = readSourceIndicesOf(members);
+  return indices.length === 0 ? row => row : row => ({ ...row, [SOURCE_INDICES]: [...indices] });
 };

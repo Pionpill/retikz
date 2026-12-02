@@ -19,8 +19,11 @@ export const compareRowsByFieldPath = (
   path: string,
   order: DataSortOrder = DataSortOrder.Ascending,
 ): number => {
-  const va = resolveFieldPath(a, path);
-  const vb = resolveFieldPath(b, path);
+  return compareValues(resolveFieldPath(a, path), resolveFieldPath(b, path), order);
+};
+
+/** 比较已读取的字段值，避免排序期间重复解析同一路径 */
+const compareValues = (va: unknown, vb: unknown, order: DataSortOrder): number => {
   const aMissing = isMissingSortValue(va);
   const bMissing = isMissingSortValue(vb);
   if (aMissing || bMissing) {
@@ -38,6 +41,20 @@ export const compareRowsByFieldPath = (
           : 1;
 
   return order === DataSortOrder.Descending ? -compared : compared;
+};
+
+/** ⚡单键稳定排序，每行只读取一次排序值 */
+export const sortRowsByField = (
+  rows: Array<ExternalRow>,
+  field: string,
+  order: DataSortOrder = DataSortOrder.Ascending,
+): Array<ExternalRow> => {
+  const entries = rows.map(row => ({ row, value: resolveFieldPath(row, field) }));
+  if (entries.every((entry): entry is { row: ExternalRow; value: number } => isFiniteNumber(entry.value))) {
+    const direction = order === DataSortOrder.Descending ? -1 : 1;
+    return entries.sort((a, b) => direction * (a.value - b.value)).map(entry => entry.row);
+  }
+  return entries.sort((a, b) => compareValues(a.value, b.value, order)).map(entry => entry.row);
 };
 
 /** 按 orderBy 稳定排序 rows；未传排序规则时返回浅拷贝 */

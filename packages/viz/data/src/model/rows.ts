@@ -2,10 +2,10 @@ import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzDataError } from '../error';
 import type { ExternalRow } from '../shared';
-import { coerceValue } from './coerce';
+import { coerceValue, resolveValueCoercer } from './coerce';
 import { DataFieldType } from './constants';
 import type { DataFieldMap, DataFieldTypeMap, ParsedFieldValue } from './contract';
-import { physicalFieldPathOf, resolveFieldPath } from './field';
+import { physicalFieldPathOf, prepareFieldReader, resolveFieldPath } from './field';
 
 /** 按最终字段类型把自定义 parser 输出收窄到 canonical 值域 */
 const asParsedValue = (value: ParsedFieldValue, type: DataFieldType): ParsedFieldValue => {
@@ -33,28 +33,28 @@ export const resolveDataRows = (
   fieldTypeMap: DataFieldTypeMap,
   fieldMap?: DataFieldMap,
   parsers?: Map<string, (raw: unknown) => ParsedFieldValue>,
-): Array<ExternalRow> =>
-  rows.map(row => {
+): Array<ExternalRow> => {
+  const fields = Array.from(fieldTypeMap, ([logical, type]) => {
+    const parser = parsers?.get(logical);
+    const convert =
+      parser === undefined
+        ? resolveValueCoercer(type)
+        : (value: unknown) => {
+            try {
+              return asParsedValue(parser(value), type);
+            } catch (cause) {
+              if (cause instanceof RetikzDataError) throw cause;
+              throw new RetikzDataError(`data: parser failed for field "${logical}"`, { cause, path: logical });
+            }
+          };
+    return { logical, read: prepareFieldReader(physicalFieldPathOf(logical, fieldMap)), convert };
+  });
+  return rows.map(row => {
     const canonical: ExternalRow = { ...row };
-
-    for (const [logical, type] of fieldTypeMap) {
-      const physical = physicalFieldPathOf(logical, fieldMap);
-      const raw = resolveFieldPath(row, physical);
-      const parse = parsers?.get(logical);
-      if (parse === undefined) {
-        canonical[logical] = coerceValue(raw, type);
-        continue;
-      }
-      try {
-        canonical[logical] = asParsedValue(parse(raw), type);
-      } catch (cause) {
-        if (cause instanceof RetikzDataError) throw cause;
-        throw new RetikzDataError(`data: parser failed for field "${logical}"`, { cause, path: logical });
-      }
-    }
-
+    for (const { logical, read, convert } of fields) canonical[logical] = convert(read(row));
     return canonical;
   });
+};
 
 /** 判断原始数据值是否缺失；缺失与非法值在诊断中分别计数 */
 const isMissingRaw = (raw: unknown): boolean => raw === undefined || raw === null;

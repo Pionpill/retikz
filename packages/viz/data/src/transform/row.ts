@@ -2,7 +2,7 @@ import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzDataError } from '../error';
 import { inferCategoryDomain, resolveFieldPath } from '../model';
-import { compareRowsByFieldPath } from '../order';
+import { sortRowsByField } from '../order';
 import type { ExternalRow } from '../shared';
 import { JitterAxis, NormalizeBasis, StackOffset } from './constants';
 import { groupRowsByFields } from './shared';
@@ -17,7 +17,7 @@ import type {
 /** sort transform 实现：组按字段层级及每层首次出现顺序输出，组内稳定排序，等键保持原序 */
 export const applySort = (rows: Array<ExternalRow>, operation: IRDataSortTransform): Array<ExternalRow> => {
   return groupRowsByFields(rows, operation.params.groupBy).flatMap(group =>
-    [...group.rows].sort((a, b) => compareRowsByFieldPath(a, b, operation.params.field, operation.params.order)),
+    sortRowsByField(group.rows, operation.params.field, operation.params.order),
   );
 };
 
