@@ -15,7 +15,7 @@ import {
 import type { CompositeMemoSlot, CompileNamespaceKey, CompileOwnerKey } from '../../compile';
 import { captureWeaveContribution, materializeWeaveContribution, materializeWeaveOutput } from '../contribution';
 import { executeWeaveCoordinate, executeWeaveNode, executeWeavePath } from '../element';
-import type { WeaveEntry, WeaveReferenceRead, WeaveRoot, WeaveScopeEntry } from '../shared';
+import type { WeaveCompositeEntry, WeaveEntry, WeaveReferenceRead, WeaveRoot, WeaveScopeEntry } from '../shared';
 import { matchWeaveReferences } from '../shared';
 import { createWeaveBindingFlow } from './binding';
 import { createWeaveDependencyFlow } from './dependency';
@@ -130,7 +130,7 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
   });
   /** 计算作者 Composite，并将本次读取事实留在候选工作区 */
   const addressed = new Map<WeaveEntry, Set<string>>();
-  const executeComposite = (entry: Extract<WeaveEntry, { type: 'composite' }>, execution: WeaveElementExecution) => {
+  const executeComposite = (entry: WeaveCompositeEntry, execution: WeaveElementExecution) => {
     const state = transaction.readState(entry);
     const path = paths.get(entry)!;
     const previous = entry.current;

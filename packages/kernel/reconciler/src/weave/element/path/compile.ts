@@ -4,6 +4,8 @@ import type {
   PathTargetResolver,
   CompiledPath,
   PreparedPathCompilation,
+  PreparedStrokePathEmit,
+  PreparedStrokePathLayout,
   ScenePrimitive,
   CanonicalPathLabel,
   PreparedStrokeLabelLayout,
@@ -81,8 +83,8 @@ export const preparePathCompilation = (
   const geometryEqual = targetsEqual && old.canon.cornerRadius === current.canon.cornerRadius;
   const layout = cached.layout;
   const emit = cached.emit;
-  const nextLayout: NonNullable<NonNullable<PreparedPathCompilation['stroke']>['layout']> = {};
-  const nextEmit: NonNullable<NonNullable<PreparedPathCompilation['stroke']>['emit']> = {};
+  const nextLayout: PreparedStrokePathLayout = {};
+  const nextEmit: PreparedStrokePathEmit = {};
   if (targetsEqual) nextLayout.originalMetrics = layout?.positions?.original;
   if (geometryEqual) {
     nextLayout.geometry = layout?.geometry;

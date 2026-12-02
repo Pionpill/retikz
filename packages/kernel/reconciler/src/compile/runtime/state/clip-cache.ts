@@ -3,12 +3,10 @@ import { jsonStructuralEquals } from '@retikz/foundation';
 
 /** 单次工作区内的裁剪降解结果及其复用依据 */
 type ClipCacheEntry = {
-  /** 第二次出现后借用的只读解析参数 */
-  params?: IRClip;
-  /** 成功生成的路径，首次出现时仅保留供下一次核对 */
+  /** 借用的只读解析参数，用于区分 JSON 文本相同但值不同的数值（如 -0 与 +0） */
+  params: IRClip;
+  /** 成功生成的路径 */
   path: SceneClipPath;
-  /** 建立复用后用于检测路径变异的内容快照 */
-  pathContent?: string;
   /** 真正登记后才保存的资源身份 */
   id?: string;
 };
@@ -31,25 +29,12 @@ export const createWorkspaceClipRegistry = (registry: ClipRegistry): ClipRegistr
       definitions = new Map();
       entries.set(clip.definition, definitions);
     }
-    // ⚡ 首次只保留路径；确认重复后再记录路径内容
-    if (!definitions.has(key)) {
-      const path = registry.lower(clip);
-      definitions.set(key, { path });
-      return path;
-    }
     const cached = definitions.get(key);
-    // ⚡ 比较小输入及路径修改状态，命中时跳过降解、规范化与内容 hash
-    if (
-      cached &&
-      jsonStructuralEquals(cached.params, clip.params) &&
-      cached.pathContent === JSON.stringify(cached.path)
-    ) {
+    if (cached && jsonStructuralEquals(cached.params, clip.params)) {
       return cached.path;
     }
-    const lowered = registry.lower(clip);
-    // 首次路径仍可能被调用方修改，只有与本次真实产物一致才沿用其资源身份
-    const path = cached && jsonStructuralEquals(cached.path, lowered) ? cached.path : lowered;
-    const entry: ClipCacheEntry = { params: clip.params, path, pathContent: JSON.stringify(path) };
+    const path = registry.lower(clip);
+    const entry: ClipCacheEntry = { params: clip.params, path };
     definitions.set(key, entry);
     paths.set(path, entry);
     return path;
@@ -63,18 +48,12 @@ export const createWorkspaceClipRegistry = (registry: ClipRegistry): ClipRegistr
 
   const registerPath: ClipRegistry['registerPath'] = path => {
     const cached = paths.get(path);
-    if (!cached || cached.pathContent !== JSON.stringify(path)) return registry.registerPath(path);
-    return registerEntry(cached);
+    return cached ? registerEntry(cached) : registry.registerPath(path);
   };
 
   return {
     lower,
-    register: clip => {
-      const path = lower(clip);
-      const cached = paths.get(path);
-      // ⚡ lower 已检查或刚创建路径，同步登记不重复遍历命令
-      return cached ? registerEntry(cached) : registry.registerPath(path);
-    },
+    register: clip => registerPath(lower(clip)),
     registerPath,
     importResource: registry.importResource,
     getResources: registry.getResources,

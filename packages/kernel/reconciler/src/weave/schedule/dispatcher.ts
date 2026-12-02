@@ -1,8 +1,9 @@
 import type { CompileExpansionKind, CompileOccurrenceLocator } from '@retikz/core';
 import { mergeLayoutBounds } from '@retikz/core';
-import { jsonStructuralEquals } from '@retikz/foundation';
+import { encodePropertyPath, jsonStructuralEquals } from '@retikz/foundation';
 
-import type { CompositeElementDispatcher } from '../../compile/execution/shared';
+import type { CompositeElementDispatcher } from '../../compile';
+import { formatCompileOccurrence } from '../../compile';
 import { captureWeaveContribution, materializeWeaveContribution } from '../contribution';
 import {
   executeWeaveNode,
@@ -39,7 +40,7 @@ export const createCompositeElementDispatcher = (
   const slotOf = ({ sourcePath, expansionPath }: CompileOccurrenceLocator, explicitKey?: string | null) => {
     if (sourcePath !== lastSource) {
       // 同一展开树共享来源路径，只在切换来源时编码，不对每个子项序列化 occurrence
-      const source = JSON.stringify(sourcePath);
+      const source = encodePropertyPath(sourcePath);
       let root = roots.get(source);
       if (!root) {
         root = { next: {}, current: current?.roots.get(source) };
@@ -72,7 +73,7 @@ export const createCompositeElementDispatcher = (
       placement === 'probe'
         ? undefined
         : (runtime, output, frame, occurrence, input, layouts, compile, page) => {
-            const pageKey = page ? JSON.stringify(occurrence) : undefined;
+            const pageKey = page ? formatCompileOccurrence(occurrence) : undefined;
             const slot = pageKey === undefined ? slotOf(occurrence) : undefined;
             const scopeBlock = slot?.current?.scopeBlock;
             const prior =

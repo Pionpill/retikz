@@ -26,7 +26,7 @@ type WeaveDependencyContext = {
 /** 严格位于旧矩形内部的贡献不会提供或替换任一边界，包括数值平局 */
 const isInteriorContribution = (
   layouts: ReadonlyArray<CompiledReferenceGeometry>,
-  bounds: Readonly<AxisAlignedBounds>,
+  bounds: AxisAlignedBounds,
 ): boolean => {
   const child = calculateScopeEnvelopeBounds(layouts);
   return (
