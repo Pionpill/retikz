@@ -200,6 +200,19 @@ export type WayParsedStep<TTarget, TControl, TAxisTarget> =
   | IREllipsePathStep
   | Extract<IRStep, { kind: 'cycle' }>;
 
+const WAY_OPERATOR_KEYS = [
+  'horizontalTo',
+  'verticalTo',
+  'via',
+  'label',
+  'curve',
+  'cubic',
+  'bend',
+  'arc',
+  'circle',
+  'ellipse',
+] as const;
+
 /**
  * 将同一套 way 算子语法归约为保留领域位置的步骤
  * @description 领域目标不能使用保留算子字段；目标适配不改变算子顺序与标签消费规则
@@ -216,18 +229,10 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
     if (item === DrawWay.Cycle) return 'cycle';
     if (item === DrawWay.Hv || item === DrawWay.Vh || item === DrawWay.Hvh || item === DrawWay.Vhv) return 'via';
     if (typeof item !== 'object' || item === null || Array.isArray(item)) return undefined;
-    const names = [
-      'horizontalTo',
-      'verticalTo',
-      'via',
-      'label',
-      'curve',
-      'cubic',
-      'bend',
-      'arc',
-      'circle',
-      'ellipse',
-    ].filter(key => key in item);
+    const names: Array<string> = [];
+    for (const key of WAY_OPERATOR_KEYS) {
+      if (key in item) names.push(key);
+    }
     if ('position' in item && 'type' in item && names.length > 0) names.push('relative');
     if (names.length > 1) fail(`object contains multiple Way operators: ${names.join(', ')}`);
     return names[0];
@@ -271,9 +276,6 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
           output.push({ type: 'step', kind: 'fold', via: item as WayVia, to, ...label });
         } else {
           const { via, fraction } = item as WayFoldOp;
-          if (fraction !== undefined && !(fraction >= 0 && fraction <= 1)) {
-            fail('fold fraction must be between 0 and 1');
-          }
           output.push({
             type: 'step',
             kind: 'fold',
