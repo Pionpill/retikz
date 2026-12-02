@@ -1,4 +1,14 @@
-import type { AnyInputEmbed, AnyInputEmbedAdapter, InputChild, InputScene } from '@retikz/vanilla';
+import type { IRPathBase } from '@retikz/core';
+import type {
+  AnyInputEmbed,
+  AnyInputEmbedAdapter,
+  InputChild,
+  InputCoordinate,
+  InputNode,
+  InputPath,
+  InputScene,
+  InputScope,
+} from '@retikz/vanilla';
 import { embed } from '@retikz/vanilla';
 import type { ReactNode, ReactElement } from 'react';
 import { Children, Fragment, isValidElement } from 'react';
@@ -59,7 +69,7 @@ const inputEmbedFromElement = (
 };
 
 /** 收集 JSX child 为 Vanilla Input，不解析 Core authoring grammar */
-const readSceneChildren = (children: ReactNode, context: InputContext): InputScene['children'] => {
+const readSceneChildren = (children: ReactNode, context: InputContext): Array<InputChild> => {
   const output: Array<InputChild> = [];
   const visit = (nodes: ReactNode): void =>
     Children.forEach(nodes, child => {
@@ -70,11 +80,7 @@ const readSceneChildren = (children: ReactNode, context: InputContext): InputSce
       }
 
       // React 的 key 不出现在 props 中；有显式 key 时交给同级声明匹配
-      const append = (
-        input: ReturnType<
-          typeof convertNodeProps | typeof convertPathProps | typeof convertScopeProps | typeof convertCoordinateProps
-        >,
-      ) => {
+      const append = (input: InputNode | InputPath | IRPathBase | InputScope | InputCoordinate) => {
         output.push(child.key === null ? input : { ...input, key: String(child.key) });
       };
       switch (getDisplayName(child)) {

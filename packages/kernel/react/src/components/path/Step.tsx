@@ -18,12 +18,7 @@ import type { FC, ReactNode } from 'react';
 import { Children, Fragment, isValidElement } from 'react';
 
 import { KernelDisplayName, getDisplayName } from '../../shared';
-
-/**
- * React DSL 层的 target 类型：core 对象 `IRTarget` + 字符串 shorthand（`'A'` / `'A.north'` / `'A.30'` / `'+dx,dy'`）
- * @description 对象形态适合精确描述节点锚点、坐标和相对位移；字符串 shorthand 适合手写 JSX 时快速引用常见目标
- */
-export type DslTarget = InputTarget;
+import type { StepLabelProps } from './StepLabel';
 
 /** 可用 StepLabel 子元素声明步骤标签 */
 type StepLabelChildren = {
@@ -86,7 +81,7 @@ export type RectangleStepProps = StepFields<InputRectangleStep>;
  */
 export type SmoothStepProps = Omit<InputSmoothStep, 'type' | 'points'> & {
   /** 游标之后依次穿过的点（顺序敏感）；单点 = 一段曲线，游标终于末点 */
-  points: Array<InputTarget>;
+  points: ReadonlyArray<InputTarget>;
 } & StepLabelChildren;
 
 /**
@@ -115,13 +110,7 @@ export type StepProps =
 export const Step: FC<StepProps> = () => null;
 Step.displayName = KernelDisplayName.Step;
 
-type StepLabelElementProps = Readonly<{
-  position?: IRStepLabel['position'];
-  side?: IRStepLabel['side'];
-  sloped?: IRStepLabel['sloped'];
-  interrupt?: IRStepLabel['interrupt'];
-  children?: unknown;
-}>;
+type StepLabelElementProps = Omit<StepLabelProps, 'children'> & { children?: unknown };
 /** 从 <StepLabel> sugar 中读取首个标签 */
 const readStepLabel = (children: ReactNode): IRStepLabel | undefined => {
   let result: IRStepLabel | undefined;
@@ -190,7 +179,7 @@ export const convertStepProps = (props: StepProps, first: boolean): InputStep =>
         type: 'step',
         kind: 'fold',
         via: props.via,
-        ...(props.via === '-|-' || props.via === '|-|' ? { fraction: props.fraction } : {}),
+        ...(props.via === '-|-' || props.via === '|-|' ? pickDefined(props, ['fraction']) : {}),
         to: props.to,
         ...(label === undefined ? {} : { label }),
       };
@@ -230,14 +219,21 @@ export const convertStepProps = (props: StepProps, first: boolean): InputStep =>
         ...(label === undefined ? {} : { label }),
       };
     case 'circlePath':
-    case 'ellipsePath':
       return {
         type: 'step',
-        kind: props.kind,
+        kind: 'circlePath',
         radius: props.radius,
         ...pickDefined(props, ['startAngle', 'endAngle', 'closed']),
         ...(label === undefined ? {} : { label }),
-      } as InputStep;
+      };
+    case 'ellipsePath':
+      return {
+        type: 'step',
+        kind: 'ellipsePath',
+        radius: props.radius,
+        ...pickDefined(props, ['startAngle', 'endAngle', 'closed']),
+        ...(label === undefined ? {} : { label }),
+      };
     case 'rectangle':
       return {
         type: 'step',
