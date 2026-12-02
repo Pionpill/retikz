@@ -17,6 +17,9 @@ import { RetikzPlotError } from '../../../error';
 import type { IRPlotChannel, IRPlotMark, IRPlotScaleOperation } from '../../../schemas';
 import { BuiltinPlotScale } from '../../../schemas';
 
+/** plot 通道可下沉到 core 的颜色或 paint 值 */
+export type PlotPaint = IRPaintValue;
+
 /** 颜色通道 definition 的名称、取值与图例配置 */
 export type ColorChannelDefinitionOptions = {
   /** 创建的颜色类通道名称 */
@@ -27,8 +30,19 @@ export type ColorChannelDefinitionOptions = {
   property?: (mark: IRPlotMark) => PlotPaint | undefined;
 };
 
-/** plot 通道可下沉到 core 的颜色或 paint 值 */
-export type PlotPaint = IRPaintValue;
+const colorResolveContext = (
+  fieldType: DataFieldType | undefined,
+  resolveColorScheme: (name: string) => (t: number) => string,
+  palette: ChannelPaletteContext | undefined,
+): ChannelScaleResolveContext => ({
+  fieldType,
+  toNumber: value => (isFiniteNumber(value) ? value : null),
+  coerceTimestamp,
+  resolveColorScheme,
+  defaultColors: palette?.categorical,
+  defaultSequentialScheme: palette?.sequential,
+  defaultDivergingScheme: palette?.diverging,
+});
 
 /**
  * 创建 color-like mark 通道（color / fill / stroke）
@@ -103,20 +117,6 @@ export const makeColorChannelDefinition = (
       },
     };
   },
-});
-
-const colorResolveContext = (
-  fieldType: DataFieldType | undefined,
-  resolveColorScheme: (name: string) => (t: number) => string,
-  palette: ChannelPaletteContext | undefined,
-): ChannelScaleResolveContext => ({
-  fieldType,
-  toNumber: value => (isFiniteNumber(value) ? value : null),
-  coerceTimestamp,
-  resolveColorScheme,
-  defaultColors: palette?.categorical,
-  defaultSequentialScheme: palette?.sequential,
-  defaultDivergingScheme: palette?.diverging,
 });
 
 /** 内置 paint 通道 definition 的按名称索引类型 */

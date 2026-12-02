@@ -3,6 +3,14 @@ import type { IRPath } from '@retikz/core';
 import { ShapePathSchema } from './schema';
 import type { RequiredShapeAngles, ShapeAngles, ShapeBox, ShapePathProperties } from './types';
 
+/** 从 Core schema 的字段集合选取 Path 属性，不维护平行白名单 */
+export const shapePathProperties = (source: ShapePathProperties): ShapePathProperties =>
+  Object.fromEntries(
+    Object.keys(ShapePathSchema.shape)
+      .filter(key => key in source)
+      .map(key => [key, source[key as keyof ShapePathProperties]]),
+  );
+
 /** 将已带方向的顶点串联成闭合路径，避免宿主重复旋转 */
 export const shapeVertexPath = (source: ShapePathProperties, vertices: Array<[number, number]>): IRPath => {
   const { rotate, ...properties } = shapePathProperties(source);
@@ -18,14 +26,6 @@ export const shapeVertexPath = (source: ShapePathProperties, vertices: Array<[nu
     ],
   };
 };
-
-/** 从 Core schema 的字段集合选取 Path 属性，不维护平行白名单 */
-export const shapePathProperties = (source: ShapePathProperties): ShapePathProperties =>
-  Object.fromEntries(
-    Object.keys(ShapePathSchema.shape)
-      .filter(key => key in source)
-      .map(key => [key, source[key as keyof ShapePathProperties]]),
-  );
 
 /** 展开恰好两个角度字段，保留有向 sweep */
 export function shapeAngles(source: RequiredShapeAngles): { startAngle: number; endAngle: number };

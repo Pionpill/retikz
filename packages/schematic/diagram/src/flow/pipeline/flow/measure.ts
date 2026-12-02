@@ -30,6 +30,13 @@ import { allocateFlowGroupHeights } from './container-height';
 import { allocateFlowContainerWidths } from './container-width';
 import type { FlowElementMeasurement, FlowMeasurement } from './types';
 
+type MeasurementState = {
+  entityContexts: Map<string, CompositeCompileContext>;
+  elementMeasurements: Map<string, FlowElementMeasurement>;
+  effectiveLayouts: Map<string, CanonicalFlowLayoutOptions>;
+  scopePaths: Map<string, ReadonlyArray<string>>;
+};
+
 /** 用当前 Graph Source 测量一个 Flow Entity，并把唯一最终 Source 记录在 measurement 中 */
 const measureEntity = (
   element: CanonicalFlowEntity,
@@ -146,13 +153,6 @@ const measureRelationLabel = (
   } catch (cause) {
     return measureFailure(relation, cause);
   }
-};
-
-type MeasurementState = {
-  entityContexts: Map<string, CompositeCompileContext>;
-  elementMeasurements: Map<string, FlowElementMeasurement>;
-  effectiveLayouts: Map<string, CanonicalFlowLayoutOptions>;
-  scopePaths: Map<string, ReadonlyArray<string>>;
 };
 
 const measureElements = (

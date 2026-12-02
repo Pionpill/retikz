@@ -18,23 +18,6 @@ import { DEFAULT_PLOT_COLORS, sampleSchemeColors, toHexColor } from '../../provi
 import type { IRPlotScaleOperation } from '../../schemas';
 import type { ScaleResolveContext } from './types';
 
-/** 将宿主配置交给 Data；属性通道在消费时校验输出 */
-export const resolveAttributeMapping = (
-  operation: IRPlotScaleOperation,
-  context: ChannelScaleMappingContext,
-  scales: ScaleResolveContext,
-): ScaleResolution => {
-  const definition = scales.registry.get(operation.type);
-  if (definition === undefined) throw new RetikzPlotError(`unknown scale type "${operation.type}"`);
-  if (!definition.isFieldCompatible(context.fieldType))
-    throw new RetikzPlotError(`scale "${operation.name}" is incompatible with ${context.fieldType ?? 'untyped'} field`);
-  try {
-    return resolveScale(dataScaleOperationOf(operation), context, scales.registry);
-  } catch (cause) {
-    throw new RetikzPlotError(`scale "${operation.name}" failed to resolve`, { cause });
-  }
-};
-
 /** 将宿主声明中的数学配置交给 Data，名称和布局选项不进入参数 */
 export const dataScaleOperationOf = (operation: IRPlotScaleOperation): IRDataScaleOperation => {
   if (!isBuiltinScaleOperation(operation))
@@ -73,6 +56,23 @@ export const dataScaleOperationOf = (operation: IRPlotScaleOperation): IRDataSca
     range: 'range' in operation ? operation.range : undefined,
     params,
   };
+};
+
+/** 将宿主配置交给 Data；属性通道在消费时校验输出 */
+export const resolveAttributeMapping = (
+  operation: IRPlotScaleOperation,
+  context: ChannelScaleMappingContext,
+  scales: ScaleResolveContext,
+): ScaleResolution => {
+  const definition = scales.registry.get(operation.type);
+  if (definition === undefined) throw new RetikzPlotError(`unknown scale type "${operation.type}"`);
+  if (!definition.isFieldCompatible(context.fieldType))
+    throw new RetikzPlotError(`scale "${operation.name}" is incompatible with ${context.fieldType ?? 'untyped'} field`);
+  try {
+    return resolveScale(dataScaleOperationOf(operation), context, scales.registry);
+  } catch (cause) {
+    throw new RetikzPlotError(`scale "${operation.name}" failed to resolve`, { cause });
+  }
 };
 
 /** 从数据视图的未知单元值取得可映射标量 */

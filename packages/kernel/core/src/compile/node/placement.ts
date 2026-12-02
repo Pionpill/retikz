@@ -10,30 +10,6 @@ import type { ComposedScopeTransform } from '../shared';
 import { composeScopeTransform, inverseScopeTransform } from '../shared';
 import type { CompiledNodeLayout, NodeCompileContext, NodePlacement } from './types';
 
-/** 对已求得初始位置的主体执行最终放置；锚点对齐使用当前引用环境 */
-export const placeNode = (
-  canon: CanonicalNode,
-  provisional: CompiledNodeLayout,
-  context: Pick<
-    NodeCompileContext,
-    'positionContext' | 'scopeChain' | 'composedTransform' | 'boundaryState' | 'warn' | 'irPath'
-  >,
-): NodePlacement => {
-  const { position } = canon.layout;
-  const { rect, contentCenter } =
-    Array.isArray(position) || !('kind' in position)
-      ? provisional.geometry
-      : placeAnchorPositionedNode(
-          canon,
-          position,
-          provisional,
-          context.positionContext,
-          context.composedTransform ?? composeScopeTransform(context.scopeChain ?? []),
-          context.boundaryState ?? { warn: context.warn, irPath: context.irPath ?? [] },
-        );
-  return { rect, contentCenter };
-};
-
 /** 把全局位移反投影为当前 Scope 的局部位移 */
 const localDeltaOf = (
   deltaGlobal: IRPosition,
@@ -116,4 +92,28 @@ const placeAnchorPositionedNode = (
       provisional.geometry.contentCenter[1] + deltaLocal[1],
     ],
   };
+};
+
+/** 对已求得初始位置的主体执行最终放置；锚点对齐使用当前引用环境 */
+export const placeNode = (
+  canon: CanonicalNode,
+  provisional: CompiledNodeLayout,
+  context: Pick<
+    NodeCompileContext,
+    'positionContext' | 'scopeChain' | 'composedTransform' | 'boundaryState' | 'warn' | 'irPath'
+  >,
+): NodePlacement => {
+  const { position } = canon.layout;
+  const { rect, contentCenter } =
+    Array.isArray(position) || !('kind' in position)
+      ? provisional.geometry
+      : placeAnchorPositionedNode(
+          canon,
+          position,
+          provisional,
+          context.positionContext,
+          context.composedTransform ?? composeScopeTransform(context.scopeChain ?? []),
+          context.boundaryState ?? { warn: context.warn, irPath: context.irPath ?? [] },
+        );
+  return { rect, contentCenter };
 };

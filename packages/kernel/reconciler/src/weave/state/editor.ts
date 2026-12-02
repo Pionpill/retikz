@@ -178,24 +178,6 @@ export class WeaveEditor {
     }
   }
 
-  /** 空间切换只收集变动子树的名称；普通改名只访问该声明 */
-  private collectIndexChanges(entry: WeaveEntry, changes: WeaveEditResult, descendants = true): void {
-    const state = this.transaction.readState(entry);
-    let parent = state.parent;
-    while (parent.type !== 'root' && !this.transaction.readState(parent).origin.own.localNamespace)
-      parent = this.transaction.readState(parent).parent;
-    changes.namespaces.add(parent);
-    const own = state.origin.own;
-    if (!('namespace' in own)) {
-      if (own.id !== undefined) changes.names.add(own.id);
-      if (own.type === 'node') for (const name of own.aliasIds ?? []) changes.names.add(name);
-    }
-    if (entry.type === 'scope' && descendants) {
-      changes.namespaces.add(entry);
-      for (const child of this.transaction.readState(entry).children) this.collectIndexChanges(child, changes);
-    }
-  }
-
   /** 创建声明条目并登记本次编译的条目与容器索引 */
   createEntry(
     childElement: IRChild,
@@ -257,6 +239,24 @@ export class WeaveEditor {
     this.transaction.editState(entry);
     this.transaction.editStateAttribute(parent, 'children').push(entry);
     return entry;
+  }
+
+  /** 空间切换只收集变动子树的名称；普通改名只访问该声明 */
+  private collectIndexChanges(entry: WeaveEntry, changes: WeaveEditResult, descendants = true): void {
+    const state = this.transaction.readState(entry);
+    let parent = state.parent;
+    while (parent.type !== 'root' && !this.transaction.readState(parent).origin.own.localNamespace)
+      parent = this.transaction.readState(parent).parent;
+    changes.namespaces.add(parent);
+    const own = state.origin.own;
+    if (!('namespace' in own)) {
+      if (own.id !== undefined) changes.names.add(own.id);
+      if (own.type === 'node') for (const name of own.aliasIds ?? []) changes.names.add(name);
+    }
+    if (entry.type === 'scope' && descendants) {
+      changes.namespaces.add(entry);
+      for (const child of this.transaction.readState(entry).children) this.collectIndexChanges(child, changes);
+    }
   }
 
   /** 解析批次容器，地址仅在当前候选结构内有效 */

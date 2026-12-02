@@ -37,6 +37,14 @@ export type CompositeReplayMaterializeContext = Readonly<{
   scopeChain: ReadonlyArray<Transform>;
 }>;
 
+/** 单个 layout-aware composite callback 的 context owner */
+export type CompositeCompileOwner = {
+  /** 错误消息使用的 composite key 与 occurrence */
+  label: string;
+  /** 当前回调创建的 keyed 包装与原始子项 */
+  keys?: WeakMap<object, { key: string; child: IRComposite | CompositeBoundChild | CompositeCompileChild }>;
+};
+
 /** 保存布局探测的完整副作用快照，使成功结果可在最终位置仅重放一次 */
 export type CompositeReplayTransaction = {
   // 只有被选中重放时才参与补丁 id 的所有权判断
@@ -115,14 +123,6 @@ export type CompositeRuntimeOutputChild =
       /** 按输出顺序排列的作用域子项 */
       children: ReadonlyArray<CompositeOutputChild>;
     }>;
-
-/** 单个 layout-aware composite callback 的 context owner */
-export type CompositeCompileOwner = {
-  /** 错误消息使用的 composite key 与 occurrence */
-  label: string;
-  /** 当前回调创建的 keyed 包装与原始子项 */
-  keys?: WeakMap<object, { key: string; child: IRComposite | CompositeBoundChild | CompositeCompileChild }>;
-};
 
 /** opaque output handle 对应的 callback-local context entry */
 type CompositeRuntimeOutputEntry = Readonly<{

@@ -11,32 +11,6 @@ import { emitNodeLabelPrimitives, calculateNodeLabelExtentPoints } from './label
 import { emitNodeShapePrimitives } from './shape';
 import type { CompiledNodeLayout, NodeCompileContext, NodeEmitOutput, PreparedNodeEmit } from './types';
 
-/** 复用已准备的节点绘制产物并计算缺失部分，不判断跨次复用条件 */
-export const emitNode = (
-  canon: CanonicalNode,
-  layout: CompiledNodeLayout,
-  context: Pick<NodeCompileContext, 'round' | 'registerPaint'>,
-  prepared?: PreparedNodeEmit,
-): WithRequiredProperties<PreparedNodeEmit, 'overall'> => {
-  if (prepared?.overall !== undefined) return { ...prepared, overall: prepared.overall };
-
-  const { round, registerPaint } = context;
-  const drawing = {
-    shape: prepared?.shape ?? emitNodeShapePrimitives(layout, canon.style, canon.shape, round, registerPaint),
-    content: prepared?.content ?? emitCompiledNodeText(layout, buildNodeTextStyle(canon), round),
-    labels: (layout.labels ?? []).map(
-      (label, index) =>
-        prepared?.labels?.[index]?.overall ??
-        emitNodeLabelPrimitives(layout, label, canon.labels[index], canon, round, registerPaint),
-    ),
-  };
-  return {
-    ...drawing,
-    labels: drawing.labels.map(overall => ({ overall })),
-    overall: emitNodeOutput(canon, layout, drawing, round),
-  };
-};
-
 /** 组装局部绘制产物、节点元数据和边界 */
 const emitNodeOutput = (
   canon: CanonicalNode,
@@ -93,5 +67,31 @@ const emitNodeOutput = (
       },
       { boundsPoints: calculateNodeLabelExtentPoints(layout) },
     ],
+  };
+};
+
+/** 复用已准备的节点绘制产物并计算缺失部分，不判断跨次复用条件 */
+export const emitNode = (
+  canon: CanonicalNode,
+  layout: CompiledNodeLayout,
+  context: Pick<NodeCompileContext, 'round' | 'registerPaint'>,
+  prepared?: PreparedNodeEmit,
+): WithRequiredProperties<PreparedNodeEmit, 'overall'> => {
+  if (prepared?.overall !== undefined) return { ...prepared, overall: prepared.overall };
+
+  const { round, registerPaint } = context;
+  const drawing = {
+    shape: prepared?.shape ?? emitNodeShapePrimitives(layout, canon.style, canon.shape, round, registerPaint),
+    content: prepared?.content ?? emitCompiledNodeText(layout, buildNodeTextStyle(canon), round),
+    labels: (layout.labels ?? []).map(
+      (label, index) =>
+        prepared?.labels?.[index]?.overall ??
+        emitNodeLabelPrimitives(layout, label, canon.labels[index], canon, round, registerPaint),
+    ),
+  };
+  return {
+    ...drawing,
+    labels: drawing.labels.map(overall => ({ overall })),
+    overall: emitNodeOutput(canon, layout, drawing, round),
   };
 };

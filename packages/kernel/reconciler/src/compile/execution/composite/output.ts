@@ -48,6 +48,18 @@ const describeOutputBlock = (
   return primitives ? { input, layouts } : undefined;
 };
 
+/** 将组件生成的 Scope 属性转换为普通作用域声明 */
+const runtimeScopeChildOf = (props: CompositeCompileScopeProps): IRScope => {
+  const { transforms, animations, ...rest } = props;
+  return {
+    type: 'scope',
+    ...rest,
+    ...(transforms === undefined ? {} : { transforms: [...transforms] }),
+    ...(animations === undefined ? {} : { animations: [...animations] }),
+    children: [],
+  };
+};
+
 /** 编译组件句柄所表示的绑定子项、重放或作用域 */
 export const compileCompositeOutput = (
   execution: CompositeExecutionContext,
@@ -190,16 +202,4 @@ export const compileCompositeOutput = (
     },
     preResolvedClipPath: preparedScopeClipPath,
   });
-};
-
-/** 将组件生成的 Scope 属性转换为普通作用域声明 */
-const runtimeScopeChildOf = (props: CompositeCompileScopeProps): IRScope => {
-  const { transforms, animations, ...rest } = props;
-  return {
-    type: 'scope',
-    ...rest,
-    ...(transforms === undefined ? {} : { transforms: [...transforms] }),
-    ...(animations === undefined ? {} : { animations: [...animations] }),
-    children: [],
-  };
 };

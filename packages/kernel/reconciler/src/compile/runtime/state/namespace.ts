@@ -87,36 +87,28 @@ export class NamespaceStack {
     (name: string, entry: NamespaceEntry | undefined, kind: ReferenceReadKind) => void
   > = [];
 
-  /** 只观察实际引用读取，不改变名称可见性 */
-  observeReferences<T>(
-    observe: (name: string, entry: NamespaceEntry | undefined, kind: ReferenceReadKind) => void,
-    execute: () => T,
-  ): T {
-    this.referenceObservers.push(observe);
-    try {
-      return execute();
-    } finally {
-      this.referenceObservers.pop();
-    }
-  }
-
   /** 正在编译的 Scope；匿名 Scope 也分配身份，fork 保留祖先归属 */
   private readonly scopeAncestorStack: Array<{ scopeId: string; id?: string }> = [];
+
   /** 栈式 frame 容器；栈底为根 frame，栈顶为当前 frame */
   private readonly frameStack: Array<NamespaceFrame>;
+
   private readonly onDuplicate?: (info: DuplicateRegisterInfo) => void;
+
   private readonly onRegister?: (info: NamespaceRegisterInfo) => void;
+
   private readonly lookupExternal?: NamespaceStackOptions['lookupExternal'];
+
   /** 引用环境的不可变快照身份，fork 未写入时保持一致 */
   private snapshotIdentity: object = {};
+
+  /** 当前阶段；registering 允许写入，resolving 只允许 lookup */
+  private currentPhase: NamespacePhase = 'registering';
 
   /** 供同次编译尺寸查询区分可见引用状态 */
   get measurementIdentity(): object {
     return this.snapshotIdentity;
   }
-
-  /** 当前阶段；registering 允许写入，resolving 只允许 lookup */
-  private currentPhase: NamespacePhase = 'registering';
 
   /** 当前是否已经进入路径查询阶段 */
   get isResolving(): boolean {
@@ -126,6 +118,16 @@ export class NamespaceStack {
   /** 当前实例内部尚未闭合的生成 Scope 数量 */
   get scopeDepth(): number {
     return this.scopeAncestorStack.length;
+  }
+
+  /** 当前栈深（≥ 1；根 frame 永远存在） */
+  get depth(): number {
+    return this.frameStack.length;
+  }
+
+  /** 当前作用域身份；注册覆盖不改变身份，fork 共享已有 frame 的身份 */
+  get identity(): CompileNamespaceKey {
+    return this.frameStack[this.frameStack.length - 1].identity;
   }
 
   constructor(
@@ -142,6 +144,19 @@ export class NamespaceStack {
     this.onDuplicate = options.onDuplicate;
     this.onRegister = options.onRegister;
     this.lookupExternal = options.lookupExternal;
+  }
+
+  /** 只观察实际引用读取，不改变名称可见性 */
+  observeReferences<T>(
+    observe: (name: string, entry: NamespaceEntry | undefined, kind: ReferenceReadKind) => void,
+    execute: () => T,
+  ): T {
+    this.referenceObservers.push(observe);
+    try {
+      return execute();
+    } finally {
+      this.referenceObservers.pop();
+    }
   }
 
   /** 将名称发布关联到当前驱动的作者实体 */
@@ -263,16 +278,6 @@ export class NamespaceStack {
   /** 输出块重放前核对本层重名；外层同名仍遵循正常遮蔽规则 */
   hasLocalName(id: string): boolean {
     return this.frameStack[this.frameStack.length - 1].entryMap.has(id);
-  }
-
-  /** 当前栈深（≥ 1；根 frame 永远存在） */
-  get depth(): number {
-    return this.frameStack.length;
-  }
-
-  /** 当前作用域身份；注册覆盖不改变身份，fork 共享已有 frame 的身份 */
-  get identity(): CompileNamespaceKey {
-    return this.frameStack[this.frameStack.length - 1].identity;
   }
 
   /** 推入新 frame；通常对应 `<Scope localNamespace>` 入场 */

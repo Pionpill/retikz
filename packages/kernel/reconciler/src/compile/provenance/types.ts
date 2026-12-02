@@ -10,6 +10,16 @@ export type CompileOwnerKey = Readonly<{ [compileOwnerKeyBrand]: never }>;
 /** 仅在同次编译来源结果内可关联的命名空间键 */
 export type CompileNamespaceKey = Readonly<{ [compileNamespaceKeyBrand]: never }>;
 
+/** 最终图元出现位置及发射来源 */
+export type CompileProvenanceEmission = Readonly<{
+  /** 相对最终 Scene 的完整图元属性路径 */
+  primitivePath: PropertyPath;
+  /** 编译发射角色及图元种类 */
+  role: string;
+  /** 同 owner/role 的发射序号 */
+  ordinal: number;
+}>;
+
 /** 一次静态编译中的输入或生成实体来源 */
 export type CompileProvenanceOwner = Readonly<{
   /** 直接逻辑父来源，根节点缺省 */
@@ -26,16 +36,6 @@ export type CompileProvenanceOwner = Readonly<{
   generated: boolean;
   /** 该实体直接产生的最终图元记录 */
   emissions: ReadonlyArray<CompileProvenanceEmission>;
-}>;
-
-/** 最终图元出现位置及发射来源 */
-export type CompileProvenanceEmission = Readonly<{
-  /** 相对最终 Scene 的完整图元属性路径 */
-  primitivePath: PropertyPath;
-  /** 编译发射角色及图元种类 */
-  role: string;
-  /** 同 owner/role 的发射序号 */
-  ordinal: number;
 }>;
 
 /** 与单次编译结果配对的来源 sidecar，不包含跨 revision 身份 */
