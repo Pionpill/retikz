@@ -183,7 +183,7 @@ const NUMBER_PATTERN = new RegExp(`^${NUMBER_SOURCE}$`);
 
 const PERCENTAGE_PATTERN = new RegExp(`^(${NUMBER_SOURCE})%$`);
 
-const ANGLE_PATTERN = new RegExp(`^(${NUMBER_SOURCE})(deg|grad|rad|turn)?$`, 'i');
+const ANGLE_PATTERN = new RegExp(`^(${NUMBER_SOURCE})(deg|grad|rad|turn)?$`);
 
 const ASCII_WHITESPACE_PATTERN = /[\t\n\f\r ]+/;
 
@@ -229,14 +229,18 @@ const parseAlpha = (token: string): number | null => {
 const parseRgbChannels = (tokens: ReadonlyArray<string>): [number, number, number] | null => {
   if (tokens.length !== 3) return null;
 
-  const percentages = tokens.map(parsePercentage);
-  if (percentages.every((value): value is number => value !== null)) {
-    return percentages.map(value => clamp(value / 100, 0, 1)) as [number, number, number];
+  const p0 = parsePercentage(tokens[0]);
+  const p1 = parsePercentage(tokens[1]);
+  const p2 = parsePercentage(tokens[2]);
+  if (p0 !== null && p1 !== null && p2 !== null) {
+    return [clamp(p0 / 100, 0, 1), clamp(p1 / 100, 0, 1), clamp(p2 / 100, 0, 1)];
   }
 
-  const numbers = tokens.map(parseNumber);
-  if (numbers.every((value): value is number => value !== null)) {
-    return numbers.map(value => clamp(value / 255, 0, 1)) as [number, number, number];
+  const n0 = parseNumber(tokens[0]);
+  const n1 = parseNumber(tokens[1]);
+  const n2 = parseNumber(tokens[2]);
+  if (n0 !== null && n1 !== null && n2 !== null) {
+    return [clamp(n0 / 255, 0, 1), clamp(n1 / 255, 0, 1), clamp(n2 / 255, 0, 1)];
   }
 
   return null;
@@ -250,7 +254,7 @@ const parseHue = (token: string): number | null => {
   const raw = Number(match[1]);
   if (!Number.isFinite(raw)) return null;
 
-  const unit = match.at(2)?.toLowerCase();
+  const unit = match.at(2);
   const degrees =
     unit === 'turn' ? raw * 360 : unit === 'rad' ? (raw * 180) / Math.PI : unit === 'grad' ? raw * 0.9 : raw;
 
@@ -306,7 +310,7 @@ const parseLegacyFunction = (name: string, body: string): ParsedCssColor | null 
 
 /** 解析现代空格分隔函数 */
 const parseModernFunction = (name: string, body: string): ParsedCssColor | null => {
-  if ((name !== 'rgb' && name !== 'hsl') || body.includes(',')) return null;
+  if (name !== 'rgb' && name !== 'hsl') return null;
 
   const slashParts = body.split('/');
   if (slashParts.length > 2) return null;
@@ -327,7 +331,7 @@ const parseModernFunction = (name: string, body: string): ParsedCssColor | null 
 /** 解析十六进制 CSS color */
 const parseHexColor = (value: string): ParsedCssColor | null => {
   const hex = value.slice(1);
-  if (!/^(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(hex)) return null;
+  if (!/^(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/.test(hex)) return null;
 
   const expanded = hex.length <= 4 ? [...hex].map(char => `${char}${char}`).join('') : hex;
   const hasAlpha = expanded.length === 8;
@@ -351,7 +355,7 @@ export const parseStaticCssColor = (input: string): ParsedCssColor | null => {
   if (value.length === 0) return null;
   if (value === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
   if (value.startsWith('#')) return parseHexColor(value);
-  if (Object.prototype.hasOwnProperty.call(CSS_NAMED_COLOR_HEX, value)) {
+  if (Object.hasOwn(CSS_NAMED_COLOR_HEX, value)) {
     const named = CSS_NAMED_COLOR_HEX[value];
     return {
       r: ((named >> 16) & 0xff) / 255,
@@ -371,18 +375,6 @@ export const parseStaticCssColor = (input: string): ParsedCssColor | null => {
   return body.includes(',') ? parseLegacyFunction(name, body) : parseModernFunction(name, body);
 };
 
-/** 创建颜色原子输入错误 */
-const createColorError = (
-  input: 'foreground' | 'backdrop' | 'weight',
-  value: string | number,
-  message: string,
-): RetikzFoundationError =>
-  new RetikzFoundationError({
-    code: RetikzFoundationErrorCode.Color,
-    message,
-    details: { input, value },
-  });
-
 /**
  * 把静态 CSS 前景色按权重预合成到不透明静态底色
  * @description 前景自身 alpha 与 weight 相乘，再按 source-over sRGB 得到不含透明度的确定性颜色
@@ -393,6 +385,18 @@ const createColorError = (
  * @throws 颜色不支持、底色含透明度或权重越界时抛出 RetikzFoundationError
  */
 export const compositeOpaqueColor = (foreground: string, backdrop: string, weight: number): `#${string}` => {
+  /** 创建颜色原子输入错误 */
+  const createColorError = (
+    input: 'foreground' | 'backdrop' | 'weight',
+    value: string | number,
+    message: string,
+  ): RetikzFoundationError =>
+    new RetikzFoundationError({
+      code: RetikzFoundationErrorCode.Color,
+      message,
+      details: { input, value },
+    });
+
   /** 把归一化 sRGB 通道格式化为两位小写十六进制 */
   const formatChannel = (channel: number): string =>
     Math.round(channel * 255)
