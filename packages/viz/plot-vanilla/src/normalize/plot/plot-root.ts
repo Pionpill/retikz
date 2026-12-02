@@ -4,12 +4,12 @@ import { BuiltinPlotCoordinate, PlotGuide, BuiltinPlotMark } from '@retikz/plot'
 import { RetikzPlotVanillaError } from '../../error';
 import { normalizePlotBindings } from './bindings';
 import type {
-  AxisBoundGuide,
   PlotDeclarationNormalizationState,
   PlotAuthoringContext,
   PlotAuthoringRuntime,
   PlotMemberFragment,
 } from './contracts';
+import type { InputPlotGuide } from './input';
 import type { PolarConfig } from './scale-coordinate';
 import {
   buildAngleScale,
@@ -80,9 +80,8 @@ export const normalizePlotRoot = (
 
   const explicitScales = collectExplicitScales(collected.scales, coordKind);
 
-  // 有 model 或 Plot 入口要求延迟推断时，未显式声明 <PlotScale> 的维度省略 AUTO 绑定，交给 expand 按字段类型派生
-  // 直接调用 buildPlotIR 且无 model 时，沿用 AUTO 绑定 + 默认推断（向后兼容）
-  const shouldDeferPositionScales = context.model !== undefined || rootContext.deferPositionScaleInference === true;
+  // 只有作者明确要求物化时才生成缺省尺度，否则由领域层按字段推断
+  const shouldDeferPositionScales = context.model !== undefined || rootContext.deferPositionScaleInference !== false;
   let coordinate: IRPlotCoordinateOperation;
   let scales: Array<IRPlotScale>;
   if (coordKind === 'polar2D') {
@@ -181,7 +180,7 @@ export const normalizePlotRoot = (
   // 薄 Plot 不补默认轴：只有用户显式声明 <PlotAxis>/<PlotLegend> 才生成 guides
   const explicitAxes = collected.guides.filter(guide => guide.type === PlotGuide.Axis);
   const legends = collected.guides.filter(guide => guide.type === PlotGuide.Legend);
-  const guides: Array<AxisBoundGuide> = [...explicitAxes, ...legends];
+  const guides: Array<InputPlotGuide> = [...explicitAxes, ...legends];
   const normalizedAxisBinding = normalizePlotBindings({
     marks: collected.marks,
     guides,
