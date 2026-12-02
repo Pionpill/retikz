@@ -1,4 +1,4 @@
-import { DataFieldType } from '@retikz/data';
+import { FieldMeasurementType } from '@retikz/data';
 import { PathMark, Plot, PlotAxis, PlotScale } from '@retikz/plot-react';
 
 import { pathStyleRows } from './builtin-path-style.data';
@@ -30,8 +30,8 @@ export const BuiltinPathStylePreview = (
       }
       rows={pathStyleRows}
       model={[
-        { name: 'step', type: DataFieldType.Continuous },
-        { name: 'value', type: DataFieldType.Continuous },
+        { name: 'step', type: FieldMeasurementType.Continuous },
+        { name: 'value', type: FieldMeasurementType.Continuous },
       ]}
       width={440}
       height={280}

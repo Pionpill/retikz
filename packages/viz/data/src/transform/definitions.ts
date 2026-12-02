@@ -1,5 +1,5 @@
 import { RetikzDataError } from '../error';
-import { DataFieldType } from '../model';
+import { FieldMeasurementType } from '../model';
 import type { RegressionFitOptions, RegressionModel, RegressionPair } from '../operators/regression';
 import { resolveRegressionDependency } from '../operators/regression';
 import { freezeDefinitions, resolveImplementationRegistry } from '../shared';
@@ -180,7 +180,9 @@ const selectTransformDefinition = defineTransform({
   outputModel: operation => ({
     kind: 'preserve',
     outputs:
-      operation.params.rankAs === undefined ? [] : [{ field: operation.params.rankAs, type: DataFieldType.Continuous }],
+      operation.params.rankAs === undefined
+        ? []
+        : [{ field: operation.params.rankAs, type: FieldMeasurementType.Continuous }],
   }),
 });
 
@@ -216,7 +218,7 @@ const annotateTransformDefinition = defineTransform({
         const selector = annotation.selector;
         return {
           field: annotation.as,
-          type: 'by' in selector ? ({ from: selector.by } as const) : DataFieldType.Continuous,
+          type: 'by' in selector ? ({ from: selector.by } as const) : FieldMeasurementType.Continuous,
         };
       }),
     ],
@@ -240,8 +242,8 @@ const stackTransformDefinition = defineTransform({
   outputModel: operation => ({
     kind: 'preserve',
     outputs: [
-      { field: operation.params.startField ?? DEFAULT_START_FIELD, type: DataFieldType.Continuous },
-      { field: operation.params.endField ?? DEFAULT_END_FIELD, type: DataFieldType.Continuous },
+      { field: operation.params.startField ?? DEFAULT_START_FIELD, type: FieldMeasurementType.Continuous },
+      { field: operation.params.endField ?? DEFAULT_END_FIELD, type: FieldMeasurementType.Continuous },
     ],
   }),
   schedule: {
@@ -264,8 +266,8 @@ const binOutputModel = (operation: IRDataBinTransform, context: TransformSemanti
   const fields: Array<DataTransformOutputDescriptor> = [
     ...(operation.params.groupBy ?? []).map(field => ({ field, type: { from: field } as const })),
     { field: operation.params.field, type: { from: operation.params.field } },
-    { field: output.startField, type: DataFieldType.Continuous },
-    { field: output.endField, type: DataFieldType.Continuous },
+    { field: output.startField, type: FieldMeasurementType.Continuous },
+    { field: output.endField, type: FieldMeasurementType.Continuous },
     ...metricDescriptors,
   ];
 
@@ -311,7 +313,7 @@ const normalizeTransformDefinition = defineTransform({
   inputFields: operation => [operation.params.field, ...(operation.params.groupBy ?? [])],
   outputModel: operation => ({
     kind: 'preserve',
-    outputs: [{ field: operation.params.as ?? operation.params.field, type: DataFieldType.Continuous }],
+    outputs: [{ field: operation.params.as ?? operation.params.field, type: FieldMeasurementType.Continuous }],
   }),
   schedule: {
     phase: DataTransformPhase.FieldDerive,
@@ -336,8 +338,8 @@ const deriveIntervalTransformDefinition = defineTransform({
   outputModel: operation => ({
     kind: 'preserve',
     outputs: [
-      { field: operation.params.startField ?? DEFAULT_DERIVE_START_FIELD, type: DataFieldType.Continuous },
-      { field: operation.params.endField ?? DEFAULT_DERIVE_END_FIELD, type: DataFieldType.Continuous },
+      { field: operation.params.startField ?? DEFAULT_DERIVE_START_FIELD, type: FieldMeasurementType.Continuous },
+      { field: operation.params.endField ?? DEFAULT_DERIVE_END_FIELD, type: FieldMeasurementType.Continuous },
     ],
   }),
   schedule: {
@@ -381,9 +383,9 @@ const relateTransformDefinition = defineTransform({
         type: { from: sourceField },
       })),
       ...(operation.params.measures ?? []).flatMap(measure => [
-        { field: measure.as, type: DataFieldType.Continuous } as const,
+        { field: measure.as, type: FieldMeasurementType.Continuous } as const,
         ...(measure.labelAs !== undefined
-          ? [{ field: measure.labelAs, type: DataFieldType.Categorical } as const]
+          ? [{ field: measure.labelAs, type: FieldMeasurementType.Categorical } as const]
           : []),
       ]),
     ],
@@ -447,8 +449,8 @@ const densityTransformDefinition = defineTransform({
     kind: 'replace',
     fields: [
       ...(operation.params.groupBy ?? []).map(field => ({ field, type: { from: field } }) as const),
-      { field: operation.params.xAs, type: DataFieldType.Continuous },
-      { field: operation.params.densityAs, type: DataFieldType.Continuous },
+      { field: operation.params.xAs, type: FieldMeasurementType.Continuous },
+      { field: operation.params.densityAs, type: FieldMeasurementType.Continuous },
     ],
   }),
 });
@@ -470,8 +472,8 @@ const smoothTransformDefinition = defineTransform({
     kind: 'replace',
     fields: [
       ...(operation.params.groupBy ?? []).map(field => ({ field, type: { from: field } }) as const),
-      { field: operation.params.xAs, type: DataFieldType.Continuous },
-      { field: operation.params.yAs, type: DataFieldType.Continuous },
+      { field: operation.params.xAs, type: FieldMeasurementType.Continuous },
+      { field: operation.params.yAs, type: FieldMeasurementType.Continuous },
     ],
   }),
 });

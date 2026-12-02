@@ -12,7 +12,7 @@ import {
   null as zodNull,
 } from 'zod';
 
-import { BuiltinDataFieldFormat, BuiltinFieldOrderMode, DataFieldType } from './constants';
+import { BuiltinDataFieldFormat, BuiltinCategoryOrderMode, FieldMeasurementType } from './constants';
 
 /** 各测量类型共享的字段名称与解析格式 */
 const FieldDefinitionBaseSchema = strictObject({
@@ -24,7 +24,7 @@ const FieldDefinitionBaseSchema = strictObject({
 
 /** 分类字段的顺序声明；省略时按数据出现顺序 */
 const FieldOrderSchema = union([
-  createOpenStringSchema(BuiltinFieldOrderMode),
+  createOpenStringSchema(BuiltinCategoryOrderMode),
   array(union([string(), number()])).min(1),
 ])
   .optional()
@@ -33,11 +33,11 @@ const FieldOrderSchema = union([
 /** 校验字段声明；仅分类字段或待推断为分类的字段可声明类别顺序 */
 export const FieldDefinitionSchema = union([
   FieldDefinitionBaseSchema.extend({
-    type: literal(DataFieldType.Categorical).describe('Categorical field measurement type'),
+    type: literal(FieldMeasurementType.Categorical).describe('Categorical field measurement type'),
     order: FieldOrderSchema,
   }),
   FieldDefinitionBaseSchema.extend({
-    type: zodEnum([DataFieldType.Continuous, DataFieldType.Temporal]).describe(
+    type: zodEnum([FieldMeasurementType.Continuous, FieldMeasurementType.Temporal]).describe(
       'Continuous or temporal field measurement type',
     ),
     order: never().optional().describe('Category order is not supported for continuous or temporal fields'),

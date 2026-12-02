@@ -27,9 +27,9 @@ import {
 import {
   BuiltinRegressionMethod,
   BuiltinDataFieldFormat,
-  DataFieldType,
+  FieldMeasurementType,
   DataSortOrder,
-  BuiltinFieldOrderMode,
+  BuiltinCategoryOrderMode,
   DensityBandwidthKind,
   JitterAxis,
   NormalizeBasis,
@@ -137,8 +137,8 @@ export const API_VALUE_REGISTRY = {
   BuiltinDataFieldFormat: {
     values: Object.values(BuiltinDataFieldFormat),
   },
-  DataFieldType: {
-    values: Object.values(DataFieldType),
+  FieldMeasurementType: {
+    values: Object.values(FieldMeasurementType),
   },
   DataSortOrder: {
     values: Object.values(DataSortOrder),
@@ -151,8 +151,8 @@ export const API_VALUE_REGISTRY = {
   BuiltinEntityRole: {
     values: Object.values(BuiltinEntityRole),
   },
-  BuiltinFieldOrderMode: {
-    values: Object.values(BuiltinFieldOrderMode),
+  BuiltinCategoryOrderMode: {
+    values: Object.values(BuiltinCategoryOrderMode),
   },
   FoldStepVia: {
     values: Object.values(FoldStepVia),

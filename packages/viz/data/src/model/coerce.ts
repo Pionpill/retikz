@@ -1,6 +1,6 @@
 import { isFiniteNumber } from '@retikz/math';
 
-import { DataFieldType } from './constants';
+import { FieldMeasurementType } from './constants';
 import { isIsoDateString } from './field';
 
 /** 严格数字串：trimmed 十进制 / 科学计数；拒空串、Infinity、NaN、hex、带单位串 */
@@ -66,11 +66,11 @@ export const coerceTimestamp = (value: unknown): number | null => {
 const coerceTemporal = (value: unknown): number => coerceTimestamp(value) ?? NaN;
 
 /** ⚡按列选择一次转换函数，复用同一套标量转换语义 */
-export const resolveValueCoercer = (type: DataFieldType) => {
+export const resolveValueCoercer = (type: FieldMeasurementType) => {
   switch (type) {
-    case DataFieldType.Temporal:
+    case FieldMeasurementType.Temporal:
       return coerceTemporal;
-    case DataFieldType.Categorical:
+    case FieldMeasurementType.Categorical:
       return coerceCategory;
     default:
       return coerceNumber;
@@ -81,5 +81,5 @@ export const resolveValueCoercer = (type: DataFieldType) => {
  * 按字段测量类型把原始 JS 值转成运行时规范值
  * @description continuous -> number；temporal -> epoch ms；categorical -> string|number。非法值返回 NaN / undefined
  */
-export const coerceValue = (value: unknown, type: DataFieldType): string | number | undefined =>
+export const coerceValue = (value: unknown, type: FieldMeasurementType): string | number | undefined =>
   resolveValueCoercer(type)(value);

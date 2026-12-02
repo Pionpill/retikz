@@ -5,7 +5,7 @@ import {
   defineTransform,
   resolveDataRows,
   resolveFieldPath,
-  DataFieldType,
+  FieldMeasurementType,
   readSourceIndex,
   tagSourceIndex,
   resolveTransformRegistry,
@@ -97,50 +97,50 @@ const doubleDefinitionImplementation = defineTransformImplementation({
     })),
 });
 
-describe('coerceValue — 按 DataFieldType 值强制（contract）', () => {
+describe('coerceValue — 按 FieldMeasurementType 值强制（contract）', () => {
   it('连续数字和严格字符串', () => {
-    expect(coerceValue(120, DataFieldType.Continuous)).toBe(120);
-    expect(coerceValue('120', DataFieldType.Continuous)).toBe(120);
-    expect(coerceValue(' 1.5e3 ', DataFieldType.Continuous)).toBe(1500);
+    expect(coerceValue(120, FieldMeasurementType.Continuous)).toBe(120);
+    expect(coerceValue('120', FieldMeasurementType.Continuous)).toBe(120);
+    expect(coerceValue(' 1.5e3 ', FieldMeasurementType.Continuous)).toBe(1500);
   });
 
   it('连续类型拒绝含无效内容的字符串', () => {
     for (const bad of ['', '12px', '0xFF', 'Infinity', 'NaN', 'abc']) {
-      expect(Number.isNaN(coerceValue(bad, DataFieldType.Continuous) as number)).toBe(true);
+      expect(Number.isNaN(coerceValue(bad, FieldMeasurementType.Continuous) as number)).toBe(true);
     }
 
-    expect(Number.isNaN(coerceValue({}, DataFieldType.Continuous) as number)).toBe(true);
+    expect(Number.isNaN(coerceValue({}, FieldMeasurementType.Continuous) as number)).toBe(true);
   });
 
   it('连续类型保留负数及大于 1 的数值', () => {
-    expect(coerceValue(1.5, DataFieldType.Continuous)).toBe(1.5);
-    expect(coerceValue('-0.2', DataFieldType.Continuous)).toBe(-0.2);
+    expect(coerceValue(1.5, FieldMeasurementType.Continuous)).toBe(1.5);
+    expect(coerceValue('-0.2', FieldMeasurementType.Continuous)).toBe(-0.2);
   });
 
   it('时间接受日期 iso 纪元', () => {
     const expected = Date.parse('2024-01-01');
 
-    expect(coerceValue('2024-01-01', DataFieldType.Temporal)).toBe(expected);
-    expect(coerceValue(new Date('2024-01-01'), DataFieldType.Temporal)).toBe(expected);
-    expect(coerceValue(expected, DataFieldType.Temporal)).toBe(expected);
+    expect(coerceValue('2024-01-01', FieldMeasurementType.Temporal)).toBe(expected);
+    expect(coerceValue(new Date('2024-01-01'), FieldMeasurementType.Temporal)).toBe(expected);
+    expect(coerceValue(expected, FieldMeasurementType.Temporal)).toBe(expected);
   });
 
   it('时间无效为 nan', () => {
-    expect(Number.isNaN(coerceValue('2024/01/01', DataFieldType.Temporal) as number)).toBe(true);
-    expect(Number.isNaN(coerceValue('abc', DataFieldType.Temporal) as number)).toBe(true);
+    expect(Number.isNaN(coerceValue('2024/01/01', FieldMeasurementType.Temporal) as number)).toBe(true);
+    expect(Number.isNaN(coerceValue('abc', FieldMeasurementType.Temporal) as number)).toBe(true);
   });
 
   it('分类保留字符串或数字', () => {
-    expect(coerceValue('north', DataFieldType.Categorical)).toBe('north');
-    expect(coerceValue(3, DataFieldType.Categorical)).toBe(3);
-    expect(coerceValue({}, DataFieldType.Categorical)).toBeUndefined();
+    expect(coerceValue('north', FieldMeasurementType.Categorical)).toBe('north');
+    expect(coerceValue(3, FieldMeasurementType.Categorical)).toBe(3);
+    expect(coerceValue({}, FieldMeasurementType.Categorical)).toBeUndefined();
   });
 });
 
 describe('resolveDataRows — ingest 归一化（contract）', () => {
   const fieldTypeMap = new Map([
-    ['month', DataFieldType.Temporal],
-    ['revenue', DataFieldType.Continuous],
+    ['month', FieldMeasurementType.Temporal],
+    ['revenue', FieldMeasurementType.Continuous],
   ]);
 
   it('身份强制到位', () => {
@@ -161,16 +161,20 @@ describe('resolveDataRows — ingest 归一化（contract）', () => {
   });
 
   it('嵌套物理路径通过字段映射', () => {
-    const out = resolveDataRows([{ pricing: { amount: 42 } }], new Map([['revenue', DataFieldType.Continuous]]), {
-      revenue: 'pricing.amount',
-    });
+    const out = resolveDataRows(
+      [{ pricing: { amount: 42 } }],
+      new Map([['revenue', FieldMeasurementType.Continuous]]),
+      {
+        revenue: 'pricing.amount',
+      },
+    );
 
     expect(out[0].revenue).toBe(42);
   });
 
   it('嵌套逻辑路径强制', () => {
     // 点路径逻辑名归一化写扁平 key，下游 resolveFieldPath exact-first 命中 coerced 值（不再读回原始嵌套字符串）
-    const out = resolveDataRows([{ user: { age: '42' } }], new Map([['user.age', DataFieldType.Continuous]]));
+    const out = resolveDataRows([{ user: { age: '42' } }], new Map([['user.age', FieldMeasurementType.Continuous]]));
 
     expect(out[0]['user.age']).toBe(42);
     expect(resolveFieldPath(out[0], 'user.age')).toBe(42);
@@ -178,7 +182,7 @@ describe('resolveDataRows — ingest 归一化（contract）', () => {
 
   it('保留源索引', () => {
     const tagged = tagSourceIndex([{ revenue: '5' }, { revenue: '7' }]);
-    const out = resolveDataRows(tagged, new Map([['revenue', DataFieldType.Continuous]]));
+    const out = resolveDataRows(tagged, new Map([['revenue', FieldMeasurementType.Continuous]]));
 
     expect(readSourceIndex(out[1])).toBe(1);
     expect(out[1].revenue).toBe(7);
@@ -193,7 +197,7 @@ describe('coerce-before-transform 关键回归', () => {
         { m: 'Q1', v: '3' },
         { m: 'Q1', v: '5' },
       ],
-      new Map([['v', DataFieldType.Continuous]]),
+      new Map([['v', FieldMeasurementType.Continuous]]),
     );
     const stacked = applyTransforms(normalized, [{ kind: 'stack', params: { x: 'm', y: 'v' } }], {
       registry: resolveTransformRegistry(),

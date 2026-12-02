@@ -1,4 +1,4 @@
-import type { DataFieldType, IRDataScalarValue } from '@retikz/data';
+import type { FieldMeasurementType, IRDataScalarValue } from '@retikz/data';
 import type { ValueOf } from '@retikz/foundation';
 
 import type { IRPlotScale, IRPlotScaleOperation } from '../schemas';
@@ -58,7 +58,7 @@ export type PositionScale = {
  */
 export type ChannelScaleResolveContext = {
   /** 绑定字段类型（continuous / temporal / categorical / undefined）；definition 据此选强转方式 */
-  fieldType?: DataFieldType;
+  fieldType?: FieldMeasurementType;
   /** 原始值 → 有限数（非有限 → null）；复用内置数值强转 */
   toNumber: (value: unknown) => number | null;
   /** 原始值 → epoch ms（temporal 字段；非法 → null）；复用内置 coerceTimestamp */

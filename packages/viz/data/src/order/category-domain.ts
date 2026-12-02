@@ -1,6 +1,6 @@
 import { RetikzDataError } from '../error';
 import type { IRDataFieldDefinition } from '../model';
-import { BuiltinFieldOrderMode, inferCategoryDomain } from '../model';
+import { BuiltinCategoryOrderMode, inferCategoryDomain } from '../model';
 import type { FieldOrderDefinition } from './contract';
 import { prepareCategoryComparator, resolveFieldOrderRegistry } from './definitions';
 
@@ -36,7 +36,7 @@ export const resolveCategoryDomain = (
     const specified = new Set(order);
     return [...order, ...categories.filter(value => !specified.has(value))];
   }
-  const name = order ?? BuiltinFieldOrderMode.Appearance;
+  const name = order ?? BuiltinCategoryOrderMode.Appearance;
   const definition = registry.get(name);
   if (definition === undefined) throw new RetikzDataError(`data: unknown field order "${name}"`);
   const context = { values: categories };

@@ -1,5 +1,5 @@
 import { createDataView, resolveDataRows } from '@retikz/data';
-import type { DataFieldTypeMap } from '@retikz/data';
+import type { FieldMeasurementTypeMap } from '@retikz/data';
 import { expect } from 'vitest';
 
 import { rowCounts, dataBench, makeRows, model } from './_workloads';
@@ -17,7 +17,7 @@ for (const count of rowCounts) {
       const rows = Array.from({ length: count }, (_, i) =>
         Object.fromEntries(names.map(name => [name, nested ? { value: String(i) } : String(i)])),
       );
-      const types: DataFieldTypeMap = new Map(names.slice(0, bound).map(name => [name, 'continuous']));
+      const types: FieldMeasurementTypeMap = new Map(names.slice(0, bound).map(name => [name, 'continuous']));
       const paths = nested ? Object.fromEntries(names.map(name => [name, name + '.value'])) : undefined;
       return {
         run: () => resolveDataRows(rows, types, paths),
