@@ -157,6 +157,34 @@ export const axisTitlePlacementRatioOf = (placement: AxisTitlePlacementValue | u
 
 const angleOf = (vector: readonly [number, number]): number => (Math.atan2(vector[1], vector[0]) * 180) / Math.PI;
 
+export const axisTitleOf = (
+  guide: IRPlotAxisGuide,
+):
+  | ({
+      text: IRNode['text'];
+      padding?: number;
+      placement?: AxisTitlePlacementValue;
+      orientation?: AxisTitleTokenOrientation;
+      anchor?: AxisTitleTokenAnchor;
+      shift?: AxisTitleShiftValue;
+      layout?: AxisTitleLayoutValue;
+    } & GuideTextStyle)
+  | null => {
+  if (guide.title === undefined) return null;
+  if (typeof guide.title === 'string') return { text: guide.title };
+
+  return {
+    text: guide.title.text,
+    padding: guide.title.padding,
+    placement: guide.title.placement,
+    orientation: guide.title.orientation,
+    anchor: guide.title.anchor,
+    shift: guide.title.shift,
+    layout: guide.title.layout,
+    ...textStyleProps(guide.title),
+  };
+};
+
 export const axisTitleRotateOf = (
   title: NonNullable<ReturnType<typeof axisTitleOf>>,
   fallback: number | undefined,
@@ -279,34 +307,6 @@ export const axisTickLabelStyleOf = (guide: IRPlotAxisGuide): GuideTextStyle | f
 
 export const axisTickLabelGapOf = (guide: IRPlotAxisGuide): number =>
   guide.tickLabels !== false ? (guide.tickLabels?.gap ?? DEFAULT_AXIS_LABEL_GAP) : DEFAULT_AXIS_LABEL_GAP;
-
-export const axisTitleOf = (
-  guide: IRPlotAxisGuide,
-):
-  | ({
-      text: IRNode['text'];
-      padding?: number;
-      placement?: AxisTitlePlacementValue;
-      orientation?: AxisTitleTokenOrientation;
-      anchor?: AxisTitleTokenAnchor;
-      shift?: AxisTitleShiftValue;
-      layout?: AxisTitleLayoutValue;
-    } & GuideTextStyle)
-  | null => {
-  if (guide.title === undefined) return null;
-  if (typeof guide.title === 'string') return { text: guide.title };
-
-  return {
-    text: guide.title.text,
-    padding: guide.title.padding,
-    placement: guide.title.placement,
-    orientation: guide.title.orientation,
-    anchor: guide.title.anchor,
-    shift: guide.title.shift,
-    layout: guide.title.layout,
-    ...textStyleProps(guide.title),
-  };
-};
 
 type AxisGridToken = Exclude<NonNullable<IRPlotAxisGuide['grid']>, boolean>;
 

@@ -144,7 +144,7 @@ reducer 的返回值不是完整的数据表，也不一定只是一个数。多
       kind: 'property',
       type: '(operation: TReducerOperation) => Array<DataTransformOutputDescriptor>',
       description:
-        '归约定义的必填成员，声明完整输出字段。每项含 `field: string` 和可选 `type: DataFieldType | { from: string }`；`from` 复用已有字段类型。用于执行前的字段模型推导和输出名冲突检查。',
+        '归约定义的必填成员，声明完整输出字段。每项含 `field: string` 和可选 `type: FieldMeasurementType | { from: string }`；`from` 复用已有字段类型。用于执行前的字段模型推导和输出名冲突检查。',
       required: true,
     },
     {

@@ -37,6 +37,11 @@ export const getLatticeRangeError = ({
   return undefined;
 };
 
+const addBoundaryIfMissing = (values: Array<LatticeValue>, boundary: number): void => {
+  if (values.some(item => Math.abs(item.value - boundary) <= Number.EPSILON * 16)) return;
+  values.push({ value: boundary });
+};
+
 /** 按 origin-relative 整数索引枚举闭区间内的格点，并按需补足未命中的边界 */
 export const enumerateLattice = (options: LatticeOptions): Array<LatticeValue> => {
   const { min, max, spacing, origin, includeBoundary } = options;
@@ -64,9 +69,4 @@ export const enumerateLattice = (options: LatticeOptions): Array<LatticeValue> =
   addBoundaryIfMissing(withBoundary, max);
 
   return withBoundary.sort((left, right) => left.value - right.value);
-};
-
-const addBoundaryIfMissing = (values: Array<LatticeValue>, boundary: number): void => {
-  if (values.some(item => Math.abs(item.value - boundary) <= Number.EPSILON * 16)) return;
-  values.push({ value: boundary });
 };

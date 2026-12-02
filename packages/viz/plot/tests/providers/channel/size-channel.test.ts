@@ -1,6 +1,6 @@
 import type { IRNode, IRScope } from '@retikz/core';
 import { defineTransformImplementation } from '@retikz/data';
-import { DataFieldType, defineTransform } from '@retikz/data';
+import { FieldMeasurementType, defineTransform } from '@retikz/data';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { number, strictObject, string, union } from 'zod';
@@ -79,7 +79,7 @@ const radiusOf = (node: IRNode): number | undefined => {
 const pointSpec = (
   size: IRPlotChannel | number | undefined,
   extraScales: Array<Record<string, unknown>> = [],
-  model?: Array<{ name: string; type?: DataFieldType; format?: string }>,
+  model?: Array<{ name: string; type?: FieldMeasurementType; format?: string }>,
 ): IRPlot =>
   PlotSchema.parse({
     namespace: 'plot',
@@ -125,8 +125,8 @@ const sizeResolutionOf = (
   rows: Array<Record<string, unknown>>,
   extraScales: Array<Record<string, unknown>> = [],
   options: {
-    fieldType?: DataFieldType;
-    model?: Array<{ name: string; type?: DataFieldType }>;
+    fieldType?: FieldMeasurementType;
+    model?: Array<{ name: string; type?: FieldMeasurementType }>;
   } = {},
 ) => {
   const node = pointSpec(size, extraScales, options.model);
@@ -445,32 +445,32 @@ describe('size channel 错误输入', () => {
       node.marks[0],
     );
 
-    expect(resolution?.descriptor?.fieldType).toBe(DataFieldType.Continuous);
+    expect(resolution?.descriptor?.fieldType).toBe(FieldMeasurementType.Continuous);
   });
 
   it('解析字段类型覆盖大小验证的模型', () => {
     const rows = [{ x: 0, y: 0, p: 4 }];
     const model = [
-      { name: 'x', type: DataFieldType.Continuous },
-      { name: 'y', type: DataFieldType.Continuous },
+      { name: 'x', type: FieldMeasurementType.Continuous },
+      { name: 'y', type: FieldMeasurementType.Continuous },
     ];
     const resolver =
-      (type: DataFieldType): PlotsLoweringOptions['resolveField'] =>
+      (type: FieldMeasurementType): PlotsLoweringOptions['resolveField'] =>
       field =>
         field === 'p' ? { type } : undefined;
 
     expect(() =>
       expandOf(
-        pointSpec('p', [], [...model, { name: 'p', type: DataFieldType.Categorical }]),
+        pointSpec('p', [], [...model, { name: 'p', type: FieldMeasurementType.Categorical }]),
         { d: rows },
-        { ...cartOpts, resolveField: resolver(DataFieldType.Continuous) },
+        { ...cartOpts, resolveField: resolver(FieldMeasurementType.Continuous) },
       ),
     ).not.toThrow();
     expect(() =>
       expandOf(
-        pointSpec('p', [], [...model, { name: 'p', type: DataFieldType.Continuous }]),
+        pointSpec('p', [], [...model, { name: 'p', type: FieldMeasurementType.Continuous }]),
         { d: rows },
-        { ...cartOpts, resolveField: resolver(DataFieldType.Categorical) },
+        { ...cartOpts, resolveField: resolver(FieldMeasurementType.Categorical) },
       ),
     ).toThrow(/size requires a continuous field/);
   });
@@ -480,8 +480,8 @@ describe('size channel 错误输入', () => {
       'p',
       [],
       [
-        { name: 'x', type: DataFieldType.Continuous },
-        { name: 'y', type: DataFieldType.Continuous },
+        { name: 'x', type: FieldMeasurementType.Continuous },
+        { name: 'y', type: FieldMeasurementType.Continuous },
         { name: 'p', format: 'iso' },
       ],
     );
@@ -490,7 +490,7 @@ describe('size channel 错误输入', () => {
     const resolveField: PlotsLoweringOptions['resolveField'] = field => {
       if (field !== 'p') return undefined;
       sizeFieldCalls += 1;
-      return { type: DataFieldType.Continuous };
+      return { type: FieldMeasurementType.Continuous };
     };
 
     expect(() => expandOf(spec, { d: [{ x: 0, y: 0, p: undefined }] }, { ...cartOpts, resolveField })).not.toThrow();
@@ -504,9 +504,9 @@ describe('size channel 错误输入', () => {
       data: {
         reference: 'd',
         model: [
-          { name: 'x', type: DataFieldType.Continuous },
-          { name: 'y', type: DataFieldType.Continuous },
-          { name: 'p', type: DataFieldType.Categorical },
+          { name: 'x', type: FieldMeasurementType.Continuous },
+          { name: 'y', type: FieldMeasurementType.Continuous },
+          { name: 'p', type: FieldMeasurementType.Categorical },
         ],
       },
       scales: [
@@ -532,7 +532,7 @@ describe('size channel 错误输入', () => {
   ])('解析字段类型对于 %s 行仍然具有权威性', (_label, rows) => {
     const spec = pointSpec('p');
     const resolveField: PlotsLoweringOptions['resolveField'] = field =>
-      field === 'p' ? { type: DataFieldType.Categorical } : undefined;
+      field === 'p' ? { type: FieldMeasurementType.Categorical } : undefined;
 
     expect(() => expandOf(spec, { d: rows }, { ...cartOpts, resolveField })).toThrow(
       /size requires a continuous field/,
@@ -544,8 +544,8 @@ describe('size channel 错误输入', () => {
       'p',
       [],
       [
-        { name: 'x', type: DataFieldType.Continuous },
-        { name: 'y', type: DataFieldType.Continuous },
+        { name: 'x', type: FieldMeasurementType.Continuous },
+        { name: 'y', type: FieldMeasurementType.Continuous },
         { name: 'p', format: 'iso' },
       ],
     );
@@ -556,8 +556,8 @@ describe('size channel 错误输入', () => {
   });
 
   it.each([
-    ['categorical', DataFieldType.Categorical],
-    ['temporal', DataFieldType.Temporal],
+    ['categorical', FieldMeasurementType.Categorical],
+    ['temporal', FieldMeasurementType.Temporal],
   ])('显式 %s 大小字段对于正空和所有缺失行失败', (_label, fieldType) => {
     const model = [{ name: 'p', type: fieldType }];
     const rowSets = [[{ p: 4 }], [], [{ p: undefined }, { p: null }, { p: Number.NaN }]];

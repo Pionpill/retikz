@@ -2,7 +2,7 @@ import type { IRDataModel } from '@retikz/data';
 import {
   defineStatisticsReducerImplementation,
   defineRowSelectorImplementation,
-  DataFieldType,
+  FieldMeasurementType,
   defineRowSelector,
   defineStatisticsReducer,
 } from '@retikz/data';
@@ -20,7 +20,7 @@ export const midpoint = defineStatisticsReducer({
     as: z.string().min(1),
   }),
   inputFields: operation => [operation.field],
-  outputs: operation => [{ field: operation.as, type: DataFieldType.Continuous }],
+  outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
 
 /** midpoint的本地计算实现 */

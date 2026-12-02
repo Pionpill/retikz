@@ -1,7 +1,7 @@
 import type { IRNodeLabel } from '@retikz/core';
 import type { ExternalRow } from '@retikz/data';
 import { resolveFieldPath } from '@retikz/data';
-import { DataFieldType } from '@retikz/data';
+import { FieldMeasurementType } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 import { format as d3Format } from 'd3-format';
 import { utcFormat as d3UtcFormat } from 'd3-time-format';
@@ -24,9 +24,13 @@ export const channelValue = (channel: IRPlotChannel | undefined, row: ExternalRo
  * 把字段值按展示格式串格式化
  * @description temporal 使用 d3-time-format，其余使用 d3-format；非法格式或非法值回退到 String(value)
  */
-const applyDisplayFormat = (value: unknown, displayFormat: string, fieldType: DataFieldType | undefined): string => {
+const applyDisplayFormat = (
+  value: unknown,
+  displayFormat: string,
+  fieldType: FieldMeasurementType | undefined,
+): string => {
   try {
-    if (fieldType === DataFieldType.Temporal) {
+    if (fieldType === FieldMeasurementType.Temporal) {
       if (!isFiniteNumber(value)) return String(value);
       return d3UtcFormat(displayFormat)(new Date(value));
     }
@@ -53,7 +57,7 @@ const applyDisplayFormat = (value: unknown, displayFormat: string, fieldType: Da
 export const labelOf = (
   text: IRNodeLabel['text'] | undefined,
   row: ExternalRow,
-  fieldType?: DataFieldType,
+  fieldType?: FieldMeasurementType,
   resolveLabel?: LabelResolver,
   field?: string,
   displayFormat?: string,

@@ -1,4 +1,4 @@
-﻿import type { TextInlineSegment, TextFont, TextContentLineStyle } from '../../contract';
+import type { TextInlineSegment, TextFont, TextContentLineStyle } from '../../contract';
 import { combineOpacity } from '../style';
 import { resolveFont, resolveFontSize, resolveFontWeight, resolveTextLineHeight } from './font';
 import { isMathSegment, parseInlineSegments } from './inline';
@@ -12,90 +12,6 @@ import type {
   InputTextBlockResolution,
   TextBlockResolveContext,
 } from './types';
-
-/** 创建同一上下文的批量文本解析器，块和片段仍拥有各自的字体对象 */
-export const createTextBlockResolver = (context: TextBlockResolveContext) => {
-  let defaultFont: TextFont | undefined;
-  return (source: InputTextBlockResolution): CanonicalTextBlock => {
-    // ⚡同批未覆盖字体的文本块只解析一次继承基底，显式字号仍逐块解析
-    const inheritedFont =
-      source.font === undefined
-        ? { ...(defaultFont ??= resolveFont(undefined, context)) }
-        : resolveFont(source.font, context);
-    return resolveBlockWithFont(source, context, inheritedFont);
-  };
-};
-
-/** 统一解析文本块的作者行，硬换行保留到共享布局阶段 */
-export const resolveTextBlock = (
-  source: InputTextBlockResolution,
-  context: TextBlockResolveContext,
-): CanonicalTextBlock => resolveBlockWithFont(source, context, resolveFont(source.font, context));
-
-/** 从已解析的块级字体生成独立行和片段 */
-const resolveBlockWithFont = (
-  source: InputTextBlockResolution,
-  context: TextBlockResolveContext,
-  inheritedFont: TextFont,
-): CanonicalTextBlock => {
-  const { text, font: sourceFont, textColor, textAlign, lineHeight, maxTextWidth } = source;
-  const { scale = { x: 1, y: 1 } } = context;
-  const fontScale = Math.min(scale.x, scale.y);
-  const font = fontScale === 1 ? inheritedFont : { ...inheritedFont, size: inheritedFont.size * fontScale };
-  // ⚡单行正文直接写入最终行数组，不为 map 构造单元素输入数组
-  const resolveLine = (line: TextLineColorSource): CanonicalTextLine => {
-    // 普通字符串直接构造单个片段，片段字体仍独立于块字体
-    if (typeof line === 'string' && fontScale === 1 && (!context.gatingOn || !line.includes('$'))) {
-      return {
-        segments: [
-          {
-            text: line,
-            font: {
-              // ⚡无字号覆盖时，块级验证过的继承字号可直接用于独立片段字体
-              size:
-                sourceFont?.size === undefined
-                  ? inheritedFont.size
-                  : resolveFontSize(undefined, {
-                      rootFontSize: context.rootFontSize,
-                      inheritedFontSize: inheritedFont.size,
-                    }),
-              family: inheritedFont.family,
-              weight: inheritedFont.weight,
-              style: inheritedFont.style,
-            },
-          },
-        ],
-        plainText: line,
-        mixed: false,
-      };
-    }
-    const resolved = resolveTextLine(line, { ...context, inheritedFont });
-    // ⚡单位字号缩放直接使用本次解析新建的行与片段，避免再次复制字体和片段
-    if (fontScale === 1) return resolved;
-    return {
-      ...resolved,
-      segments: resolved.segments.map(segment =>
-        isMathSegment(segment)
-          ? { ...segment, fontSize: segment.fontSize * fontScale }
-          : { ...segment, font: { ...segment.font, size: segment.font.size * fontScale } },
-      ),
-      ...(resolved.style?.font?.size === undefined
-        ? {}
-        : {
-            style: { ...resolved.style, font: { ...resolved.style.font, size: resolved.style.font.size * fontScale } },
-          }),
-    };
-  };
-  const lines = typeof text === 'string' ? [resolveLine(text)] : text.map(resolveLine);
-  return {
-    font,
-    lines,
-    color: textColor,
-    textAlign: textAlign ?? 'middle',
-    lineHeight: lineHeight === undefined ? resolveTextLineHeight(undefined, font.size) : lineHeight * scale.y,
-    maxTextWidth: maxTextWidth === undefined ? undefined : maxTextWidth * scale.x,
-  };
-};
 
 const TEXT_TEX_PARSE_ERROR = 'TEXT_TEX_PARSE_ERROR';
 
@@ -181,3 +97,87 @@ const resolveTextLine = (source: TextLineColorSource, context: TextLineResolveCo
     ...(styled === undefined ? {} : { style: resolveExplicitStyle(styled, context) }),
   };
 };
+
+/** 从已解析的块级字体生成独立行和片段 */
+const resolveBlockWithFont = (
+  source: InputTextBlockResolution,
+  context: TextBlockResolveContext,
+  inheritedFont: TextFont,
+): CanonicalTextBlock => {
+  const { text, font: sourceFont, textColor, textAlign, lineHeight, maxTextWidth } = source;
+  const { scale = { x: 1, y: 1 } } = context;
+  const fontScale = Math.min(scale.x, scale.y);
+  const font = fontScale === 1 ? inheritedFont : { ...inheritedFont, size: inheritedFont.size * fontScale };
+  // ⚡单行正文直接写入最终行数组，不为 map 构造单元素输入数组
+  const resolveLine = (line: TextLineColorSource): CanonicalTextLine => {
+    // 普通字符串直接构造单个片段，片段字体仍独立于块字体
+    if (typeof line === 'string' && fontScale === 1 && (!context.gatingOn || !line.includes('$'))) {
+      return {
+        segments: [
+          {
+            text: line,
+            font: {
+              // ⚡无字号覆盖时，块级验证过的继承字号可直接用于独立片段字体
+              size:
+                sourceFont?.size === undefined
+                  ? inheritedFont.size
+                  : resolveFontSize(undefined, {
+                      rootFontSize: context.rootFontSize,
+                      inheritedFontSize: inheritedFont.size,
+                    }),
+              family: inheritedFont.family,
+              weight: inheritedFont.weight,
+              style: inheritedFont.style,
+            },
+          },
+        ],
+        plainText: line,
+        mixed: false,
+      };
+    }
+    const resolved = resolveTextLine(line, { ...context, inheritedFont });
+    // ⚡单位字号缩放直接使用本次解析新建的行与片段，避免再次复制字体和片段
+    if (fontScale === 1) return resolved;
+    return {
+      ...resolved,
+      segments: resolved.segments.map(segment =>
+        isMathSegment(segment)
+          ? { ...segment, fontSize: segment.fontSize * fontScale }
+          : { ...segment, font: { ...segment.font, size: segment.font.size * fontScale } },
+      ),
+      ...(resolved.style?.font?.size === undefined
+        ? {}
+        : {
+            style: { ...resolved.style, font: { ...resolved.style.font, size: resolved.style.font.size * fontScale } },
+          }),
+    };
+  };
+  const lines = typeof text === 'string' ? [resolveLine(text)] : text.map(resolveLine);
+  return {
+    font,
+    lines,
+    color: textColor,
+    textAlign: textAlign ?? 'middle',
+    lineHeight: lineHeight === undefined ? resolveTextLineHeight(undefined, font.size) : lineHeight * scale.y,
+    maxTextWidth: maxTextWidth === undefined ? undefined : maxTextWidth * scale.x,
+  };
+};
+
+/** 创建同一上下文的批量文本解析器，块和片段仍拥有各自的字体对象 */
+export const createTextBlockResolver = (context: TextBlockResolveContext) => {
+  let defaultFont: TextFont | undefined;
+  return (source: InputTextBlockResolution): CanonicalTextBlock => {
+    // ⚡同批未覆盖字体的文本块只解析一次继承基底，显式字号仍逐块解析
+    const inheritedFont =
+      source.font === undefined
+        ? { ...(defaultFont ??= resolveFont(undefined, context)) }
+        : resolveFont(source.font, context);
+    return resolveBlockWithFont(source, context, inheritedFont);
+  };
+};
+
+/** 统一解析文本块的作者行，硬换行保留到共享布局阶段 */
+export const resolveTextBlock = (
+  source: InputTextBlockResolution,
+  context: TextBlockResolveContext,
+): CanonicalTextBlock => resolveBlockWithFont(source, context, resolveFont(source.font, context));

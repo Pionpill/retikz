@@ -5,7 +5,7 @@ import type {
   AnyStatisticsReducerDefinition,
   AnyTransformDefinition,
   ApplyTransformsOptions,
-  DataFieldMap,
+  FieldSourcePathMap,
   FieldFormatDefinition,
   FieldOrderDefinition,
   FieldResolver,
@@ -94,7 +94,7 @@ export type PlotsLoweringOptions = {
   /** 供 AnchorId.generator 引用的运行时函数；IRPlot 只保存生成器键 */
   anchorIdGenerators?: Record<string, AnchorIdGenerator>;
   /** 逻辑字段 → 物理数据路径映射（按数据集 reference 键，不进 IR）；需 data.model；缺省恒等 */
-  datasetFieldMaps?: Record<string, DataFieldMap>;
+  datasetFieldMaps?: Record<string, FieldSourcePathMap>;
   /** 抽样校验绑定数据（字段缺失 / 不可强制 → fail-loud）；默认关、不 warn */
   validateData?:
     | boolean

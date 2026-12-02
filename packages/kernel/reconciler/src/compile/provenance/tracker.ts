@@ -19,6 +19,7 @@ export const captureLeafProvenance = Symbol('captureLeafProvenance');
 
 /** 输出提交器仅对确需重新绑定的图元查询局部发射记录 */
 export const readOutputEmission = Symbol('readOutputEmission');
+
 /** 仅提交会话关联生成槽位；未要求公开来源时直接保留局部发射 */
 export const sceneOutputCapture = Symbol('sceneOutputCapture');
 
@@ -28,14 +29,18 @@ export type GeneratedSceneSlot = {
   declaration: object;
   children?: (index: number) => GeneratedSceneSlot | undefined;
 };
+
 const generatedSlots = new WeakMap<CompileOwnerKey, string | object>();
+
 const declarationKeys = new WeakMap<object, object>();
+
 export const bindGeneratedSceneChildren = Symbol('bindGeneratedSceneChildren');
 
 /** 未能证明关联时使用本次来源自身，不把同一位置冒认为同一实体 */
 export const generatedSceneSlot = (owner: CompileOwnerKey): string | object => generatedSlots.get(owner) ?? owner;
 
 const primitiveOrigins = new WeakMap<ScenePrimitive, ScenePrimitive>();
+
 /** 物化副本沿用被借用图元的身份线索，而非依靠同类图元在数组中的位置 */
 export const emittedPrimitiveOrigin = (primitive: ScenePrimitive) => primitiveOrigins.get(primitive) ?? primitive;
 
@@ -43,10 +48,10 @@ export const emittedPrimitiveOrigin = (primitive: ScenePrimitive) => primitiveOr
 export class CompileProvenanceTracker {
   [sceneOutputCapture]?: { capture?: (primitives: ReadonlyArray<ScenePrimitive>) => void };
 
+  private readonly childSlots = new WeakMap<CompileOwnerKey, NonNullable<GeneratedSceneSlot['children']>>();
+
   /** 文档根身份 */
   readonly root = {} as CompileOwnerKey;
-
-  private readonly childSlots = new WeakMap<CompileOwnerKey, NonNullable<GeneratedSceneSlot['children']>>();
 
   /** 按实体键存储来源事实，最终图元路径由 capture 生成 */
   private readonly ownerMap = new Map<CompileOwnerKey, Omit<CompileProvenanceOwner, 'emissions'>>();
@@ -222,6 +227,40 @@ export class CompileProvenanceTracker {
     return this.captureOwners(primitives, owner, [[owner, this.ownerMap.get(owner)!]]);
   }
 
+  /** 记录单次输入出现的来源，重复 IR 引用仍分配独立键 */
+  createOwner(
+    child: IRChild,
+    index: number,
+    parent: CompileOwnerKey,
+    generated: boolean,
+    namespace: CompileNamespaceKey,
+  ): CompileOwnerKey {
+    const key = {} as CompileOwnerKey;
+    if (generated) {
+      const slot = this.childSlots.get(parent)?.(index);
+      if (slot) {
+        let identity: string | object | undefined = slot.key ?? declarationKeys.get(slot.declaration);
+        if (identity === undefined) declarationKeys.set(slot.declaration, (identity = {}));
+        generatedSlots.set(key, identity);
+        if (slot.children) this.childSlots.set(key, slot.children);
+      }
+    }
+    const id =
+      !('namespace' in child) && 'id' in child && child.id !== undefined && child.id.length > 0 ? child.id : undefined;
+    this.ownerMap.set(
+      key,
+      Object.freeze({
+        parent,
+        kind: 'namespace' in child ? `composite:${child.namespace}:${child.type}` : child.type,
+        index,
+        generated,
+        namespace,
+        ...(id === undefined ? {} : { id }),
+      }),
+    );
+    return key;
+  }
+
   /** 为选定范围登记图元的局部路径，保留没有图元的来源 */
   private captureOwners(
     primitives: ReadonlyArray<ScenePrimitive>,
@@ -262,39 +301,5 @@ export class CompileProvenanceTracker {
     }
 
     return Object.freeze({ root, ownerMap });
-  }
-
-  /** 记录单次输入出现的来源，重复 IR 引用仍分配独立键 */
-  createOwner(
-    child: IRChild,
-    index: number,
-    parent: CompileOwnerKey,
-    generated: boolean,
-    namespace: CompileNamespaceKey,
-  ): CompileOwnerKey {
-    const key = {} as CompileOwnerKey;
-    if (generated) {
-      const slot = this.childSlots.get(parent)?.(index);
-      if (slot) {
-        let identity: string | object | undefined = slot.key ?? declarationKeys.get(slot.declaration);
-        if (identity === undefined) declarationKeys.set(slot.declaration, (identity = {}));
-        generatedSlots.set(key, identity);
-        if (slot.children) this.childSlots.set(key, slot.children);
-      }
-    }
-    const id =
-      !('namespace' in child) && 'id' in child && child.id !== undefined && child.id.length > 0 ? child.id : undefined;
-    this.ownerMap.set(
-      key,
-      Object.freeze({
-        parent,
-        kind: 'namespace' in child ? `composite:${child.namespace}:${child.type}` : child.type,
-        index,
-        generated,
-        namespace,
-        ...(id === undefined ? {} : { id }),
-      }),
-    );
-    return key;
   }
 }

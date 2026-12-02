@@ -3,6 +3,24 @@ import { GridLineInputSchema, GridSchema } from '../schema';
 import type { IRGrid, IRGridLine } from '../types';
 import type { CanonicalGrid, CanonicalGridLine } from './types';
 
+/** 补全单方向默认值，最终可枚举范围由枚举入口统一检查 */
+const resolveGridLine = (source: IRGridLine, min: number): CanonicalGridLine => {
+  const line: CanonicalGridLine = {
+    ...source,
+    spacing: source.spacing ?? GridLineInputSchema.shape.spacing.parse(undefined),
+    includeBoundary: source.includeBoundary ?? GridLineInputSchema.shape.includeBoundary.parse(undefined),
+    major:
+      source.major === undefined
+        ? undefined
+        : {
+            ...source.major,
+            offset: source.major.offset ?? GridLineInputSchema.shape.major.unwrap().shape.offset.parse(undefined),
+          },
+    origin: source.origin ?? min,
+  };
+  return line;
+};
+
 /** 在下沉前确定 Grid 的局部边界与方向配置 */
 export const resolveGrid = (source: IRGrid): CanonicalGrid => {
   const bounds = computeGridBounds(source.bounds);
@@ -36,22 +54,4 @@ export const resolveGrid = (source: IRGrid): CanonicalGrid => {
               source.border.extendLines ?? GridSchema.shape.border.unwrap().shape.extendLines.parse(undefined),
           },
   };
-};
-
-/** 补全单方向默认值，最终可枚举范围由枚举入口统一检查 */
-const resolveGridLine = (source: IRGridLine, min: number): CanonicalGridLine => {
-  const line: CanonicalGridLine = {
-    ...source,
-    spacing: source.spacing ?? GridLineInputSchema.shape.spacing.parse(undefined),
-    includeBoundary: source.includeBoundary ?? GridLineInputSchema.shape.includeBoundary.parse(undefined),
-    major:
-      source.major === undefined
-        ? undefined
-        : {
-            ...source.major,
-            offset: source.major.offset ?? GridLineInputSchema.shape.major.unwrap().shape.offset.parse(undefined),
-          },
-    origin: source.origin ?? min,
-  };
-  return line;
 };

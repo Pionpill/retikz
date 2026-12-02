@@ -34,6 +34,14 @@ export type AnchorOwner = {
   role?: string;
 } & ({ kind: 'single' } | { kind: 'row'; transformedIndex: number });
 
+/** 目标侧身份求值结果，不持久化 */
+export type MarkAnchorIdentity = {
+  /** 已生成的 Core 标识 */
+  id: string;
+  /** 数据或生成规则提供的身份 */
+  key: unknown;
+};
+
 /** 图元下沉期间注册、解析并校验锚点引用的运行时接口 */
 export type AnchorRegistry = {
   /** 一次求值同时取得实例身份和 Core 标识 */
@@ -42,14 +50,6 @@ export type AnchorRegistry = {
   register: (id: string, owner: AnchorOwner) => void;
   /** 登记锚点并生成给定位置的 Core Coordinate */
   coordinate: (id: string, position: [number, number], owner: AnchorOwner) => IRCoordinate;
-};
-
-/** 目标侧身份求值结果，不持久化 */
-export type MarkAnchorIdentity = {
-  /** 已生成的 Core 标识 */
-  id: string;
-  /** 数据或生成规则提供的身份 */
-  key: unknown;
 };
 
 /** 单个视图内的 Mark 目标解析能力 */

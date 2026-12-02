@@ -17,7 +17,7 @@ import type { ScaleContinuousNumeric as D3ScaleContinuousNumeric } from 'd3-scal
 import { array, boolean, enum as zodEnum, number, strictObject, string } from 'zod';
 
 import { RetikzDataError } from '../error';
-import { coerceTimestamp, DataFieldType } from '../model';
+import { coerceTimestamp, FieldMeasurementType } from '../model';
 import type { IRDataScalarValue } from '../model';
 import { BuiltinDataScale } from './constants';
 import { defineScale } from './contract';
@@ -25,14 +25,22 @@ import type { ScaleDefinition, ScaleResolution, ScaleResolveContext, ScaleValue 
 
 /** 连续映射共享的实例参数 */
 const continuousParamsSchema = strictObject({
-  nice: boolean().default(false),
-  clamp: boolean().default(false),
+  nice: boolean()
+    .default(false)
+    .describe(
+      'Round the input domain endpoints to convenient ticks; false leaves them unchanged. Independent of clamping.',
+    ),
+  clamp: boolean()
+    .default(false)
+    .describe('Limit out-of-domain inputs to the nearest endpoint. Does not round or extend the domain.'),
 });
 
 const linearParamsSchema = continuousParamsSchema.extend({
   interpolation: zodEnum(['number', 'color']).default('number'),
 });
-const logParamsSchema = continuousParamsSchema.extend({ base: number().gt(1).default(10) });
+const logParamsSchema = continuousParamsSchema
+  .extend({ base: number().gt(1).default(10) })
+  .describe('Instance parameters for a logarithmic mapping: base is the logarithm base.');
 const powParamsSchema = continuousParamsSchema.extend({ exponent: number().default(2) });
 const symlogParamsSchema = continuousParamsSchema.extend({ constant: number().positive().default(1) });
 const ordinalParamsSchema = strictObject({
@@ -49,9 +57,15 @@ const pointParamsSchema = strictObject({
   padding: number().min(0).max(1).default(0),
   align: number().min(0).max(1).default(0.5),
 });
-const binsParamsSchema = strictObject({ count: number().int().positive().optional() });
+const binsParamsSchema = strictObject({ count: number().int().positive().optional() }).describe(
+  'Binning parameters only. Without an explicit count the number of bins follows the output range.',
+);
 const thresholdParamsSchema = strictObject({ breakpoints: array(number()) });
-const gradientParamsSchema = strictObject({ scheme: string().optional() });
+const gradientParamsSchema = strictObject({
+  scheme: string()
+    .optional()
+    .describe('Name of a registered interpolator. Omit to interpolate the supplied range directly.'),
+});
 
 /** 从有限观测推断 extent，空数据保持数学默认域 */
 const numericDomain = (
@@ -128,8 +142,10 @@ const continuousResolution = (
   };
 };
 
-const continuousField = (fieldType: DataFieldType | undefined): boolean => fieldType !== DataFieldType.Categorical;
-const categoryField = (fieldType: DataFieldType | undefined): boolean => fieldType !== DataFieldType.Temporal;
+const continuousField = (fieldType: FieldMeasurementType | undefined): boolean =>
+  fieldType !== FieldMeasurementType.Categorical;
+const categoryField = (fieldType: FieldMeasurementType | undefined): boolean =>
+  fieldType !== FieldMeasurementType.Temporal;
 
 const linearDefinition = defineScale({
   type: BuiltinDataScale.Linear,
@@ -495,7 +511,7 @@ const sequentialDefinition = defineScale({
 const divergingDefinition = defineScale({
   type: BuiltinDataScale.Diverging,
   paramsSchema: gradientParamsSchema,
-  isFieldCompatible: fieldType => fieldType === undefined || fieldType === DataFieldType.Continuous,
+  isFieldCompatible: fieldType => fieldType === undefined || fieldType === FieldMeasurementType.Continuous,
   resolve: (context, params) => gradientResolution(context, params.scheme, true),
 });
 

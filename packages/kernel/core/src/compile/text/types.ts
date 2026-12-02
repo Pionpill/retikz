@@ -40,18 +40,6 @@ export type TextLayoutContext = {
   warn: (code: CompileWarningCode, message: string) => void;
 };
 
-/** 一行混排的布局结果 */
-export type CompiledTextLineLayout = {
-  /** 行宽 = Σ segment 宽 */
-  width: number;
-  /** 基线之上最大上伸（文字 ascent / 公式 height-depth） */
-  ascent: number;
-  /** 基线之下最大下伸（文字 descent / 公式 depth） */
-  descent: number;
-  /** 按原始 segment 索引定位外观的纯数据片段 */
-  pieces: Array<InlinePiece>;
-};
-
 /** 已测量的普通文字片段 */
 type InlineTextPiece = {
   /** 片段类别 */
@@ -90,6 +78,18 @@ type InlineTexPiece = {
 
 /** 混排行中的纯数据片段 */
 export type InlinePiece = InlineTextPiece | InlineTexPiece;
+
+/** 一行混排的布局结果 */
+export type CompiledTextLineLayout = {
+  /** 行宽 = Σ segment 宽 */
+  width: number;
+  /** 基线之上最大上伸（文字 ascent / 公式 height-depth） */
+  ascent: number;
+  /** 基线之下最大下伸（文字 descent / 公式 depth） */
+  descent: number;
+  /** 按原始 segment 索引定位外观的纯数据片段 */
+  pieces: Array<InlinePiece>;
+};
 
 /** 文本块物理行及其作者来源 */
 export type CompiledTextBlockLine = {

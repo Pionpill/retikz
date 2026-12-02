@@ -218,6 +218,35 @@ describe('密度变换行为（契约）', () => {
 
     expect(readSourceIndices(out[0])).toEqual([0, 1]);
     expect(readSourceIndices(out[2])).toEqual([2, 3]);
+    expect(readSourceIndices(out[0])).not.toBe(readSourceIndices(out[1]));
+  });
+
+  it('逐个采样点调用自定义来源回调，并传入该组的成员', () => {
+    const operation = densityOperation({
+      kind: 'density',
+      params: {
+        field: 'value',
+        groupBy: ['species'],
+        bandwidth: { kind: 'value', value: 2 },
+        sampleCount: 3,
+        xAs: 'x',
+        densityAs: 'density',
+      },
+    });
+    let calls = 0;
+    const result = applyDataTransforms(rows, [operation], {
+      context: {
+        groupProvenance: (point, members) => ({ ...point, ordinal: ++calls, firstMember: members[0].value }),
+      },
+    }).rows;
+    expect(result.map(row => [row.ordinal, row.firstMember])).toEqual([
+      [1, 0],
+      [2, 0],
+      [3, 0],
+      [4, 10],
+      [5, 10],
+      [6, 10],
+    ]);
   });
 
   it('拒绝自定义变换注册与密度的冲突', () => {

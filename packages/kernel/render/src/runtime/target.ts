@@ -52,6 +52,123 @@ export type RenderTarget = Readonly<{
   lease: RenderLease;
 }>;
 
+/** 验证 renderer 的宿主归属，不允许把别的宿主接入本目标 */
+const isRetikzRendererForHost = (renderer: Renderer, options: RenderTargetOptions): boolean =>
+  isRenderer(renderer) && renderer.backend === options.backend && renderer.host === options.host;
+
+const invalidRendererRead = (cause: unknown): never => {
+  throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInvalid, cause });
+};
+
+const findPropertyDescriptor = (value: object, key: PropertyKey): PropertyDescriptor | undefined => {
+  let current: object | null = value;
+
+  while (current !== null) {
+    const descriptor = Object.getOwnPropertyDescriptor(current, key);
+    if (descriptor !== undefined) return descriptor;
+    current = Object.getPrototypeOf(current);
+  }
+
+  return undefined;
+};
+
+const captureAnimationState = <TValue extends number | boolean>(
+  controls: object,
+  key: 'time' | 'running',
+  validate: (value: unknown) => value is TValue,
+): (() => TValue) => {
+  const descriptor = findPropertyDescriptor(controls, key);
+  if (descriptor === undefined) return invalidRendererRead({ controls, key });
+
+  const read =
+    descriptor.get === undefined ? () => descriptor.value as unknown : () => descriptor.get?.call(controls) as unknown;
+  const initial = read();
+  if (!validate(initial)) return invalidRendererRead({ controls, key, value: initial });
+
+  return () => {
+    try {
+      const value = read();
+      return validate(value) ? value : invalidRendererRead({ controls, key, value });
+    } catch (cause) {
+      if (isRetikzRenderError(cause)) throw cause;
+      return invalidRendererRead(cause);
+    }
+  };
+};
+
+const freezeAnimationControls = (
+  controls: AnimationControls,
+  cache: WeakMap<object, AnimationControls>,
+): AnimationControls => {
+  const candidate: unknown = controls;
+  if (typeof candidate !== 'object' || candidate === null) return invalidRendererRead(controls);
+
+  const cached = cache.get(candidate);
+  if (cached !== undefined) return cached;
+
+  const play = Reflect.get(candidate, 'play');
+  const pause = Reflect.get(candidate, 'pause');
+  const seek = Reflect.get(candidate, 'seek');
+  const dispose = Reflect.get(candidate, 'dispose');
+  if (
+    typeof play !== 'function' ||
+    typeof pause !== 'function' ||
+    typeof seek !== 'function' ||
+    typeof dispose !== 'function'
+  ) {
+    return invalidRendererRead(controls);
+  }
+
+  const readTime = captureAnimationState<number>(
+    candidate,
+    'time',
+    (value): value is number => typeof value === 'number' && Number.isFinite(value),
+  );
+  const readRunning = captureAnimationState<boolean>(
+    candidate,
+    'running',
+    (value): value is boolean => typeof value === 'boolean',
+  );
+
+  const wrapper: AnimationControls = {
+    play: () => {
+      Reflect.apply(play, candidate, []);
+    },
+    pause: () => {
+      Reflect.apply(pause, candidate, []);
+    },
+    seek: (timeMs: number) => {
+      Reflect.apply(seek, candidate, [timeMs]);
+    },
+    dispose: () => {
+      Reflect.apply(dispose, candidate, []);
+    },
+    get time() {
+      return readTime();
+    },
+    get running() {
+      return readRunning();
+    },
+  };
+
+  const frozen = Object.freeze(wrapper);
+  cache.set(candidate, frozen);
+
+  return frozen;
+};
+
+const snapshotRendererRead = (read: RendererRead, cache: WeakMap<object, AnimationControls>): RendererRead => {
+  try {
+    return Object.freeze({
+      snapshot: read.snapshot,
+      ...(read.animation === undefined ? {} : { animation: freezeAnimationControls(read.animation, cache) }),
+    });
+  } catch (cause) {
+    if (isRetikzRenderError(cause)) throw cause;
+    throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInvalid, cause });
+  }
+};
+
 /** 创建与计算会话解耦的宿主提交目标 */
 export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => {
   let options: RenderTargetOptions;
@@ -186,121 +303,4 @@ export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => 
       return committedRead;
     },
   };
-};
-
-/** 验证 renderer 的宿主归属，不允许把别的宿主接入本目标 */
-const isRetikzRendererForHost = (renderer: Renderer, options: RenderTargetOptions): boolean =>
-  isRenderer(renderer) && renderer.backend === options.backend && renderer.host === options.host;
-
-const invalidRendererRead = (cause: unknown): never => {
-  throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInvalid, cause });
-};
-
-const findPropertyDescriptor = (value: object, key: PropertyKey): PropertyDescriptor | undefined => {
-  let current: object | null = value;
-
-  while (current !== null) {
-    const descriptor = Object.getOwnPropertyDescriptor(current, key);
-    if (descriptor !== undefined) return descriptor;
-    current = Object.getPrototypeOf(current);
-  }
-
-  return undefined;
-};
-
-const captureAnimationState = <TValue extends number | boolean>(
-  controls: object,
-  key: 'time' | 'running',
-  validate: (value: unknown) => value is TValue,
-): (() => TValue) => {
-  const descriptor = findPropertyDescriptor(controls, key);
-  if (descriptor === undefined) return invalidRendererRead({ controls, key });
-
-  const read =
-    descriptor.get === undefined ? () => descriptor.value as unknown : () => descriptor.get?.call(controls) as unknown;
-  const initial = read();
-  if (!validate(initial)) return invalidRendererRead({ controls, key, value: initial });
-
-  return () => {
-    try {
-      const value = read();
-      return validate(value) ? value : invalidRendererRead({ controls, key, value });
-    } catch (cause) {
-      if (isRetikzRenderError(cause)) throw cause;
-      return invalidRendererRead(cause);
-    }
-  };
-};
-
-const freezeAnimationControls = (
-  controls: AnimationControls,
-  cache: WeakMap<object, AnimationControls>,
-): AnimationControls => {
-  const candidate: unknown = controls;
-  if (typeof candidate !== 'object' || candidate === null) return invalidRendererRead(controls);
-
-  const cached = cache.get(candidate);
-  if (cached !== undefined) return cached;
-
-  const play = Reflect.get(candidate, 'play');
-  const pause = Reflect.get(candidate, 'pause');
-  const seek = Reflect.get(candidate, 'seek');
-  const dispose = Reflect.get(candidate, 'dispose');
-  if (
-    typeof play !== 'function' ||
-    typeof pause !== 'function' ||
-    typeof seek !== 'function' ||
-    typeof dispose !== 'function'
-  ) {
-    return invalidRendererRead(controls);
-  }
-
-  const readTime = captureAnimationState<number>(
-    candidate,
-    'time',
-    (value): value is number => typeof value === 'number' && Number.isFinite(value),
-  );
-  const readRunning = captureAnimationState<boolean>(
-    candidate,
-    'running',
-    (value): value is boolean => typeof value === 'boolean',
-  );
-
-  const wrapper: AnimationControls = {
-    play: () => {
-      Reflect.apply(play, candidate, []);
-    },
-    pause: () => {
-      Reflect.apply(pause, candidate, []);
-    },
-    seek: (timeMs: number) => {
-      Reflect.apply(seek, candidate, [timeMs]);
-    },
-    dispose: () => {
-      Reflect.apply(dispose, candidate, []);
-    },
-    get time() {
-      return readTime();
-    },
-    get running() {
-      return readRunning();
-    },
-  };
-
-  const frozen = Object.freeze(wrapper);
-  cache.set(candidate, frozen);
-
-  return frozen;
-};
-
-const snapshotRendererRead = (read: RendererRead, cache: WeakMap<object, AnimationControls>): RendererRead => {
-  try {
-    return Object.freeze({
-      snapshot: read.snapshot,
-      ...(read.animation === undefined ? {} : { animation: freezeAnimationControls(read.animation, cache) }),
-    });
-  } catch (cause) {
-    if (isRetikzRenderError(cause)) throw cause;
-    throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInvalid, cause });
-  }
 };

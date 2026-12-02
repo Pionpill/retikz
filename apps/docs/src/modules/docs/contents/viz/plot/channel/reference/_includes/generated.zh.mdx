@@ -1276,7 +1276,7 @@ lowering 内部类型，不进 IR。resolver 与 legend 共读同一 descriptor�
 | `defaultColor?` | `string`                           | —      | 未绑定分类颜色时，mark 使用的有效默认颜色                       |
 | `domain`        | `ReadonlyArray<IRDataScalarValue>` | —      | 域：连续 = [min, max]、分类 = 类别序、离散化 = 边界 / 类别      |
 | `field?`        | `string`                           | —      | 绑定字段名；常量通道无字段                                      |
-| `fieldType?`    | `DataFieldType`                    | —      | 绑定字段类型；常量 / 类型未知时省略                             |
+| `fieldType?`    | `FieldMeasurementType`             | —      | 绑定字段类型；常量 / 类型未知时省略                             |
 | `mapping?`      | `ScaleResolution`                  | —      | 图元实际使用的数学映射，图例按通道解释而不重建算法              |
 | `range`         | `ReadonlyArray<JsonValue>`         | —      | 值域：色串 / 半径 / 不透明度 / shape 名                         |
 | `scaleName?`    | `string`                           | —      | 绑定 scale 名；legend.scale 据此在同通道多 scale 时消歧         |
@@ -1297,7 +1297,7 @@ export type ScaleDescriptor = {
   range: ReadonlyArray<JsonValue>;
   defaultColor?: string;
   field?: string;
-  fieldType?: DataFieldType;
+  fieldType?: FieldMeasurementType;
   scaleName?: string;
   colorScale?: ChannelScaleResolution;
 };
@@ -1859,7 +1859,7 @@ resolveLabel 最高优先；有字段编码时读取字段，否则使用固定�
 | ------ | ---------------- | -------------------------------------------- | -------------------------------------------------------- |
 | 参数   | `text`           | `IRNodeLabel['text'] \| undefined`           | 固定文本内容                                             |
 |        | `row`            | `ExternalRow`                                | 当前图元使用的数据行                                     |
-|        | `fieldType?`     | `DataFieldType`                              | 字段类型；temporal 使用 UTC 时间格式，其余使用数值格式   |
+|        | `fieldType?`     | `FieldMeasurementType`                       | 字段类型；temporal 使用 UTC 时间格式，其余使用数值格式   |
 |        | `resolveLabel?`  | `LabelResolver`                              | 优先于声明内容的运行时标签回调；省略时读取 text          |
 |        | `field?`         | `string`                                     | 可选的字段编码；无效值不回退到固定内容                   |
 |        | `displayFormat?` | `string`                                     | 字段值的显示格式                                         |
@@ -1875,7 +1875,7 @@ resolveLabel 最高优先；有字段编码时读取字段，否则使用固定�
 export declare const labelOf: (
   text: IRNodeLabel['text'] | undefined,
   row: ExternalRow,
-  fieldType?: DataFieldType,
+  fieldType?: FieldMeasurementType,
   resolveLabel?: LabelResolver,
   field?: string,
   displayFormat?: string,
@@ -1898,7 +1898,7 @@ export declare const labelOf: (
 | -------------------- | ------------------------------------ | ------ | --------------------------------------------------------------------- |
 | `T` (泛型)           | `—`                                  | —      | 原始字段解析成功时返回的视觉值类型                                    |
 | `channelName`        | `string`                             | —      | 用于错误信息的属性 / 通道名                                           |
-| `expectedFieldType?` | `DataFieldType`                      | —      | 字段变体允许的字段类型；省略表示不做类型限制                          |
+| `expectedFieldType?` | `FieldMeasurementType`               | —      | 字段变体允许的字段类型；省略表示不做类型限制                          |
 | `parse`              | `(value: unknown) => T \| undefined` | —      | 把数据行中的原始字段值转换为属性值；返回 undefined 表示该行跳过该属性 |
 
 </ApiTable>
@@ -1910,7 +1910,7 @@ export declare const labelOf: (
 ```ts
 export type MarkValueResolverOptions<T> = {
   channelName: string;
-  expectedFieldType?: DataFieldType;
+  expectedFieldType?: FieldMeasurementType;
   parse: (value: unknown) => T | undefined;
 };
 ```
@@ -1932,7 +1932,7 @@ export type MarkValueResolverOptions<T> = {
 | `T` (泛型)    | `—`                                    | —      | 逐行解析后交给 mark 的视觉值类型                 |
 | `descriptor?` | `ScaleDescriptor`                      | —      | scale descriptor；常量 value 编码通常不入 legend |
 | `field?`      | `string`                               | —      | 绑定的数据字段名；常量值没有字段名               |
-| `fieldType?`  | `DataFieldType`                        | —      | 绑定字段的解析类型；常量值或未知字段类型时省略   |
+| `fieldType?`  | `FieldMeasurementType`                 | —      | 绑定字段的解析类型；常量值或未知字段类型时省略   |
 | `resolver`    | `(row: ExternalRow) => T \| undefined` | —      | 逐行通道值解析器                                 |
 
 </ApiTable>
@@ -1944,7 +1944,7 @@ export type MarkValueResolverOptions<T> = {
 ```ts
 export type MarkValueResolution<T> = ChannelResolution<T> & {
   field?: string;
-  fieldType?: DataFieldType;
+  fieldType?: FieldMeasurementType;
 };
 ```
 

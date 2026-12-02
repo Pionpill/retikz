@@ -11,12 +11,12 @@ Walk through a minimal `@retikz/data` workflow: convert string amounts in raw ro
 
 `@retikz/data` ships as ESM-only and works in modern browsers and bundlers; in Node.js, version 22.12 or later is required.
 
-At runtime, you compose three small steps: resolve field types, parse rows into canonical values, and run transforms. The example below declares `region` as categorical and `revenue` as continuous. `DataFieldType` describes a [field's measurement meaning](/viz/data/model/field-types)—even though `revenue` arrives as strings (such as `'12'`), parsing converts them into numbers before summing:
+At runtime, you compose three small steps: resolve field types, parse rows into canonical values, and run transforms. The example below declares `region` as categorical and `revenue` as continuous. `FieldMeasurementType` describes a [field's measurement meaning](/viz/data/model/field-types)—even though `revenue` arrives as strings (such as `'12'`), parsing converts them into numbers before summing:
 
 ```ts
 import type { ExternalRow, IRDataModel, IRDataTransform } from '@retikz/data';
 
-import { applyTransforms, DataFieldType, resolveDataRows, resolveFieldTypes } from '@retikz/data';
+import { applyTransforms, FieldMeasurementType, resolveDataRows, resolveFieldTypes } from '@retikz/data';
 
 // 1. Raw rows supplied at runtime (revenue arrives as strings)
 const rows: Array<ExternalRow> = [
@@ -27,8 +27,8 @@ const rows: Array<ExternalRow> = [
 
 // 2. Declare field measurement types and parse rows into canonical form
 const model: IRDataModel = [
-  { name: 'region', type: DataFieldType.Categorical },
-  { name: 'revenue', type: DataFieldType.Continuous },
+  { name: 'region', type: FieldMeasurementType.Categorical },
+  { name: 'revenue', type: FieldMeasurementType.Continuous },
 ];
 const fieldTypeMap = resolveFieldTypes(model, rows, new Set(['region', 'revenue']));
 const canonicalRows = resolveDataRows(rows, fieldTypeMap);
@@ -61,7 +61,7 @@ Three calls drive the entire flow:
 - `resolveDataRows()` parses raw values according to their field types (for example, turning `'12'` into the number `12`) and returns consistently typed canonical rows.
 - `applyTransforms()` executes the declared transforms in order and returns a result object whose `.rows` holds the two regional summary rows (along with optional lineage data when enabled).
 
-`DataFieldType` constants evaluate to plain strings (such as `'continuous'`), so both `model` and `transforms` are plain JSON structures (the `IR` prefix stands for serializable intermediate representation) that can be stored or reused across datasets, while `rows` is passed in at runtime.
+`FieldMeasurementType` constants evaluate to plain strings (such as `'continuous'`), so both `model` and `transforms` are plain JSON structures (the `IR` prefix stands for serializable intermediate representation) that can be stored or reused across datasets, while `rows` is passed in at runtime.
 
 ## Standalone scales
 

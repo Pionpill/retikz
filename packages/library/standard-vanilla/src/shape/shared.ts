@@ -3,6 +3,9 @@ import { parseTargetSugar } from '@retikz/vanilla';
 import type { InputPath, InputTarget } from '@retikz/vanilla';
 import { normalizePathArrow } from '@retikz/vanilla';
 
+/** 路径作者简写，由 Kernel Vanilla 统一解释 */
+type InputShapeProperties = Pick<InputPath, 'arrow'>;
+
 /**
  * 保留几何分支与字面坐标约束，仅为完整 Target 开放作者简写
  * @template TSource 持久化形状的来源类型，决定保留的几何分支及允许使用简写的目标字段
@@ -38,6 +41,3 @@ export const normalizeShapeInput = <TSource>(
       ]),
   ) as ShapeProperties<TSource>;
 };
-
-/** 路径作者简写，由 Kernel Vanilla 统一解释 */
-type InputShapeProperties = Pick<InputPath, 'arrow'>;

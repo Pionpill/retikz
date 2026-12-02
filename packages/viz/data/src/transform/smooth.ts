@@ -19,7 +19,7 @@ import type { ExternalRow } from '../shared';
 import type { DataComputation } from '../shared';
 import { computeDataValue, runDataComputation } from '../shared';
 import type { TransformContext } from './contract';
-import { groupRowsByFields, linearSamplesOf } from './shared';
+import { groupRowsByFields, linearSamplesOf, prepareSampleProvenance } from './shared';
 import type { IRDataSmoothTransform } from './types';
 
 const DEFAULT_SMOOTH_SAMPLE_COUNT = 64;
@@ -93,15 +93,13 @@ export function* computeSmooth(
       const extent = sampleExtentOf(operation, pairs);
       const model = yield* computeDataValue(() => regression.fit(pairs, { extent }));
       const sampleCount = operation.params.sampleCount ?? DEFAULT_SMOOTH_SAMPLE_COUNT;
+      const attachSource = prepareSampleProvenance(group.rows, context);
       const predictions = linearSamplesOf(extent, sampleCount).map(x =>
-        context.groupProvenance(
-          {
-            ...group.values,
-            [operation.params.xAs]: x,
-            [operation.params.yAs]: model.predict(x),
-          },
-          group.rows,
-        ),
+        attachSource({
+          ...group.values,
+          [operation.params.xAs]: x,
+          [operation.params.yAs]: model.predict(x),
+        }),
       );
       output.push(...predictions);
     } catch (cause) {

@@ -167,6 +167,15 @@ const indexClipResources = (resources: SceneResources): ReadonlyMap<string, Clip
   return resourceMap;
 };
 
+/** 查询分组裁剪资源的几何边界；空裁剪路径不保留任何内容 */
+const resolveGroupClipBounds = (clipRef: string, resources: ReadonlyMap<string, ClipResource>): BoundsRect => {
+  const resource = resources.get(clipRef);
+  if (resource === undefined) {
+    throw createCompileInvariantError(`Cannot resolve clip resource '${clipRef}' for canonical visual bounds`);
+  }
+  return calculatePathBounds(resource.path.commands) ?? { x: 0, y: 0, width: 0, height: 0 };
+};
+
 /** 单次边界求值按需查询并复用裁剪包络 */
 const createClipBoundsResolver = (resources: SceneResources): ((clipRef: string) => BoundsRect) => {
   let clipResources: ReadonlyMap<string, ClipResource> | undefined;
@@ -182,26 +191,6 @@ const createClipBoundsResolver = (resources: SceneResources): ((clipRef: string)
   };
 };
 
-/** 计算最终 Scene 图元树的可见边界；没有可见内容时返回 undefined */
-export const calculateBoundsOfPrimitives = (
-  primitives: ReadonlyArray<ScenePrimitive>,
-  resources: SceneResources,
-): BoundsRect | undefined => {
-  const bounds = calculatePrimitiveListBounds(primitives, createClipBoundsResolver(resources));
-  if (bounds === undefined) return undefined;
-
-  return finalizeVisualBounds(bounds);
-};
-
-/** 查询分组裁剪资源的几何边界；空裁剪路径不保留任何内容 */
-const resolveGroupClipBounds = (clipRef: string, resources: ReadonlyMap<string, ClipResource>): BoundsRect => {
-  const resource = resources.get(clipRef);
-  if (resource === undefined) {
-    throw createCompileInvariantError(`Cannot resolve clip resource '${clipRef}' for canonical visual bounds`);
-  }
-  return calculatePathBounds(resource.path.commands) ?? { x: 0, y: 0, width: 0, height: 0 };
-};
-
 /** 验证可见边界及派生边沿，统一负零规范化 */
 const finalizeVisualBounds = (bounds: BoundsRect): BoundsRect => {
   const right = bounds.x + bounds.width;
@@ -215,6 +204,17 @@ const finalizeVisualBounds = (bounds: BoundsRect): BoundsRect => {
   }
 
   return canonicalizeBoundsRect(bounds);
+};
+
+/** 计算最终 Scene 图元树的可见边界；没有可见内容时返回 undefined */
+export const calculateBoundsOfPrimitives = (
+  primitives: ReadonlyArray<ScenePrimitive>,
+  resources: SceneResources,
+): BoundsRect | undefined => {
+  const bounds = calculatePrimitiveListBounds(primitives, createClipBoundsResolver(resources));
+  if (bounds === undefined) return undefined;
+
+  return finalizeVisualBounds(bounds);
 };
 
 /** 包内分组矩形投影器；一次消费共享裁剪准备，不持有跨次缓存 */

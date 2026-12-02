@@ -80,6 +80,10 @@ export const compensatedLayoutSum = (values: ReadonlyArray<number>): number => {
   return result;
 };
 
+/** 把候选值钳到当前项的有限边界 */
+const clampWeightedValue = (value: number, item: WeightedLayoutSize): number =>
+  item.max === undefined ? Math.max(value, item.min) : Math.min(Math.max(value, item.min), item.max);
+
 /** 校验并首次钳制加权分配输入 */
 const initialValueOf = (item: WeightedLayoutSize, index: number): number => {
   for (const [field, value] of [
@@ -106,10 +110,6 @@ const initialValueOf = (item: WeightedLayoutSize, index: number): number => {
 
   return clampWeightedValue(item.base, item);
 };
-
-/** 把候选值钳到当前项的有限边界 */
-const clampWeightedValue = (value: number, item: WeightedLayoutSize): number =>
-  item.max === undefined ? Math.max(value, item.min) : Math.min(Math.max(value, item.min), item.max);
 
 /** 判断当前数值是否仍可吸收指定方向的剩余空间 */
 const canAccept = (item: WeightedLayoutSize, value: number, direction: 1 | -1): boolean =>

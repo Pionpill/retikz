@@ -25,8 +25,11 @@ type CompositeEntry = Extract<WeaveEntry, { type: 'composite' }>;
 export class WeaveNameIndex {
   /** 名称与可能生成名称的作者声明，结构地址由共享索引提供 */
   private readonly declarations: WeaveLookup<string, ReadonlySet<WeaveEntry>>;
+
   private readonly composites: WeaveLookup<CompositeEntry, true>;
+
   private ordered?: Array<{ entry: CompositeEntry; path: PropertyPath }>;
+
   /** 前一候选声明的反向索引，支持同批连续改名 */
   private readonly memberships: WeaveLookup<WeaveEntry, ReadonlyArray<string>>;
 
@@ -102,6 +105,7 @@ export class WeaveNameIndex {
     }
     return false;
   }
+
   /** 外部生成名称按实例准备结果查询；调用方先完成可见 Composite 的名称发布 */
   lookup(
     query: WeaveNameQuery,

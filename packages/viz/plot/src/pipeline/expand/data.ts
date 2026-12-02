@@ -2,7 +2,7 @@ import type { ScaleDefinition } from '@retikz/data';
 import type {
   AnyTransformDefinition,
   ApplyTransformsOptions,
-  DataFieldTypeMap,
+  FieldMeasurementTypeMap,
   DataView,
   ExternalDatasets,
   ExternalRow,
@@ -91,6 +91,45 @@ const assertDatasetFieldMaps = (
   }
 };
 
+/** 为同步 lowering 和异步数据准备建立同一领域注册表 */
+export const preparePlotRegistries = (options: PlotsLoweringOptions) => {
+  const transformRegistry = resolveTransformRegistry(options.definitions?.transforms);
+  const transformContext: TransformContext = {
+    ...DEFAULT_TRANSFORM_CONTEXT,
+    regressionRegistry: resolveRegressionRegistry(options.definitions?.regressions),
+    statisticsReducerRegistry: resolveStatisticsReducerRegistry(options.definitions?.statisticsReducers),
+    rowSelectorRegistry: resolveRowSelectorRegistry(options.definitions?.rowSelectors),
+  };
+  transformContext.transformImplementationRegistry = resolveTransformImplementationRegistry(
+    transformRegistry,
+    options.implementations?.transforms,
+  );
+  transformContext.statisticsReducerImplementationRegistry = resolveStatisticsReducerImplementationRegistry(
+    transformContext.statisticsReducerRegistry,
+    options.implementations?.statisticsReducers,
+  );
+  transformContext.rowSelectorImplementationRegistry = resolveRowSelectorImplementationRegistry(
+    transformContext.rowSelectorRegistry,
+    options.implementations?.rowSelectors,
+  );
+  transformContext.regressionImplementationRegistry = resolveRegressionImplementationRegistry(
+    transformContext.regressionRegistry,
+    options.implementations?.regressions,
+  );
+  const scaleRegistry = resolveScaleRegistry(options.definitions?.scales);
+  const markRegistry = MARK_REGISTRY;
+  const positionAdjustmentRegistry = resolvePositionAdjustmentRegistry(options.definitions?.positionAdjustments);
+
+  return {
+    transformRegistry,
+    transformContext,
+    scaleRegistry,
+    markRegistry,
+    positionAdjustmentRegistry,
+    fieldOrderRegistry: resolveFieldOrderRegistry(options.definitions?.fieldOrders),
+  };
+};
+
 /**
  * 准备绑定数据、字段类型及 lowering 所需 registry
  * @description 先校验 datasetFieldMaps，再解析 model / format / resolver 并恒归一化；transform 由调用方在本函数之后执行
@@ -104,7 +143,7 @@ export const prepareRows = (
 ): {
   /** 规范 rows 与完整逻辑字段模型 */
   dataView: DataView;
-  fieldTypeMap: DataFieldTypeMap;
+  fieldTypeMap: FieldMeasurementTypeMap;
   normalized: Array<ExternalRow>;
   transformRegistry: Map<string, AnyTransformDefinition>;
   transformContext: TransformContext;
@@ -207,44 +246,5 @@ export const prepareRows = (
     markRegistry,
     positionAdjustmentRegistry,
     fieldOrderRegistry,
-  };
-};
-
-/** 为同步 lowering 和异步数据准备建立同一领域注册表 */
-export const preparePlotRegistries = (options: PlotsLoweringOptions) => {
-  const transformRegistry = resolveTransformRegistry(options.definitions?.transforms);
-  const transformContext: TransformContext = {
-    ...DEFAULT_TRANSFORM_CONTEXT,
-    regressionRegistry: resolveRegressionRegistry(options.definitions?.regressions),
-    statisticsReducerRegistry: resolveStatisticsReducerRegistry(options.definitions?.statisticsReducers),
-    rowSelectorRegistry: resolveRowSelectorRegistry(options.definitions?.rowSelectors),
-  };
-  transformContext.transformImplementationRegistry = resolveTransformImplementationRegistry(
-    transformRegistry,
-    options.implementations?.transforms,
-  );
-  transformContext.statisticsReducerImplementationRegistry = resolveStatisticsReducerImplementationRegistry(
-    transformContext.statisticsReducerRegistry,
-    options.implementations?.statisticsReducers,
-  );
-  transformContext.rowSelectorImplementationRegistry = resolveRowSelectorImplementationRegistry(
-    transformContext.rowSelectorRegistry,
-    options.implementations?.rowSelectors,
-  );
-  transformContext.regressionImplementationRegistry = resolveRegressionImplementationRegistry(
-    transformContext.regressionRegistry,
-    options.implementations?.regressions,
-  );
-  const scaleRegistry = resolveScaleRegistry(options.definitions?.scales);
-  const markRegistry = MARK_REGISTRY;
-  const positionAdjustmentRegistry = resolvePositionAdjustmentRegistry(options.definitions?.positionAdjustments);
-
-  return {
-    transformRegistry,
-    transformContext,
-    scaleRegistry,
-    markRegistry,
-    positionAdjustmentRegistry,
-    fieldOrderRegistry: resolveFieldOrderRegistry(options.definitions?.fieldOrders),
   };
 };

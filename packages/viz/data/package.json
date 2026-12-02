@@ -62,6 +62,7 @@
     "lint": "oxlint .",
     "preview": "vite preview",
     "test": "vitest",
+    "eval:check": "vitest run --config vitest.eval.config.ts",
     "test:run": "vitest run",
     "test:changed": "vitest run --changed --passWithNoTests"
   },
