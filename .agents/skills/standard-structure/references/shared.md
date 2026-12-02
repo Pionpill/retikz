@@ -8,7 +8,7 @@
 
 ## 放什么
 
-- 跨层复用且不含领域语义的纯函数：`parseXxx()`、`isXxx()`、原子值转换。Vanilla authoring `normalizeXxx` 与 Core / Plot `resolveXxx` 都留在各自 owner，不因同名而上移。
+- 跨层复用且不含领域语义的纯函数：`parseXxx()`、`isXxx()`、原子值转换；`isXxx(value: unknown)` 仅限真实 `unknown` 外部边界或公开 API 守卫，不得为已类型化内部联合封装运行时结构探测。Vanilla authoring `normalizeXxx` 与 Core / Plot `resolveXxx` 都留在各自 owner，不因同名而上移。
 - 不属于单个 IR schema 的通用 vocabulary：anchor / side 等。
 - 无状态映射、索引和查表数据。
 - 通用类型工具：`ValueOf`、`AssertEqual` 等。

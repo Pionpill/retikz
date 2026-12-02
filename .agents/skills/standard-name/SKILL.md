@@ -56,6 +56,7 @@ description: 新增、移动、拆分或审查 Retikz 源码目录、文件、�
 
 - 属性已有可直接引用的具名类型时，必须直接使用，不通过宿主对象索引取类型；例如用 `ReadonlyArray<Transform>`，不用 `SubtreeCompileRuntime['context']['transformChains']`。集合元素已有类型时同样直接引用，不绕写 `Array<CompileOutput['bounds'][number]>`
 - 仅在需要保留泛型关联或字段没有独立具名类型时使用 `T['field']`，必要时取 `[number]`；不为消除索引访问另造纯别名，普通标量直接使用其类型
+- 跨文件共享或导出的阶段产物类型必须在 `types.ts` 显式声明，由实现函数引用标注；禁止用 `ReturnType<typeof fn>` / `Parameters<typeof fn>` 从实现反向推导导出类型
 - 函数只消费单个字段值时，优先直接接收该值，调用传 `output.bounds`；确实以原对象的字段子集协作时才用 `Pick<T, K>`，不为类型关联额外保留对象层
 - 直接引用类型时保留字段原有的可选性、只读性与泛型关系，如 `LayoutProposal | undefined`、`ReadonlyArray<Transform>`；局部可变收集数组用 `Array<元素类型>`，不因简写擅自使用 `NonNullable` 或改变容器约束
 
