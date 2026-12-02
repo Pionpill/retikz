@@ -18,6 +18,7 @@ description: Use when writing or reviewing Retikz public JSDoc, generating and t
 ## 核心原则
 
 - **统一收录**：所有模块的 API 与 Schema 统一收录于“API 参考 / API Reference”（独立页尾段 `reference`，不设阅读难度；嵌入页沿用所属页面难度，不设“相关属性”）。
+- **字典式简洁**：独立 API 参考页是字典型文档，顶部仅用一句话说明收录范围与用法入口，不写长篇导语，也不设“延伸阅读”；`_includes/schemas.{zh,en}.mdx` 只放 Schema 条目，不夹带导语或 `<LinkedSections>`。
 - **同源合并**：Schema 推导类型与对应 Schema 合为一个参考单元，用单层 `DocTabs` 切换属性、类型定义与 Schema；无对应项则独立说明，不造占位。
 - **不手改生成物**：完整 API 由 `apps/docs/scripts/generate-api-references.ts` 生成，不手改 generated include，也不为展示新增公开导出或平行 Schema。
 - **主动审阅产物**：脚本生成后必须复核契约完整性、可读性、类型展开与分组效果；发现真源缺口在授权范围内补齐并重跑，超出当前范围或需调整展示配置时记录建议交用户决策。

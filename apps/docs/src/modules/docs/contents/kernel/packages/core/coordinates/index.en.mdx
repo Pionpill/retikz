@@ -1,4 +1,4 @@
-﻿---
+---
 title: Compilation / Coordinate
 description: Follow five position forms through CanonicalCoordinate, evaluation context and CompiledCoordinate to a published named position
 ---
@@ -127,8 +127,8 @@ P moves through the following steps:
 2. toLocal converts it to [0, 0] in the current Scope.
 3. Calling <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink>
    adds the local offset [40, 0], producing localPoint [40, 0]; toWorld produces worldPoint [180, 50].
-4. <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={15}>`compileCoordinate`</ApiSourceLink> returns `{ position: [40, 0] }`.
-5. <ApiSourceLink label="visitCoordinate" path="packages/kernel/reconciler/src/compile/execution/leaf/coordinate.ts" startLine={12}>`visitCoordinate`</ApiSourceLink> projects the compiled position to world space and registers P with `{ position: [180, 50] }`. It also contributes the local position to Scope layout collection.
+4. Calling <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={15}>`compileCoordinate`</ApiSourceLink> returns `{ position: [40, 0] }`.
+5. Calling <ApiSourceLink label="visitCoordinate" path="packages/kernel/reconciler/src/compile/execution/leaf/coordinate.ts" startLine={12}>`visitCoordinate`</ApiSourceLink> projects the compiled position to world space and registers P with `{ position: [180, 50] }`. It also contributes the local position to Scope layout collection.
 
 The result is position geometry. Subsequent Nodes can reference P for placement, and Paths can use it as a target. <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink> is the shared point-evaluation step: Node combines it with its own dimensions and anchors for placement; Path uses target boundaries to continue computing connection endpoints.
 

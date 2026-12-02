@@ -77,14 +77,9 @@
 - **公开枚举值**：用 `<ApiValues name="PublicConstant" />` 引用 registry 中的真实常量，不在 MDX 手抄取值。
 - **源码联动**：正文中提到源码函数、类型、Schema 或字段时，直接在行内标识符上使用 `<ApiSourceLink>`，保留反引号行内代码格式：
   ```mdx
-  <ApiSourceLink
-    label="executeWeaveNode"
-    path="packages/kernel/reconciler/src/weave/element/node/compile.ts"
-    startLine={42}
-  >
-    `executeWeaveNode`
-  </ApiSourceLink>
+  调用 <ApiSourceLink label="executeWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={42}>`executeWeaveNode`</ApiSourceLink> 执行节点计算。
   ```
   - `path` 用仓库相对路径，`startLine` 指向真实声明或关键分支。
+  - **禁止顶格开头与跨行**：`<ApiSourceLink>` 与 `<ApiValues>` 属于内联 JSX，不得放在段落首行或列表项最开头（前面加自然引导词，如“调用 …”“`**标题**`（…）”），且必须单行闭合；否则 Oxfmt 折行后会被 MDX 解析为块级换行（已由 `check:static` 静态拦截）。
   - 已就地使用 `<ApiSourceLink>` 时，不在段落或小节末尾重复列 `<SourceLinks>` 或“源码入口”。
   - 内部成员仅作原理页实现锚点，不冒充公开 API。
