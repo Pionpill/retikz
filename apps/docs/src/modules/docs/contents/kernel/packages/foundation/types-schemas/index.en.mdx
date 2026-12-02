@@ -1,52 +1,103 @@
 ---
-title: Types & Schemas
-description: Reuse Foundation compile-time type utilities and open-string builders for domain-neutral cross-package contracts
+title: Types & Contracts
+description: Use @retikz/foundation compile-time type utilities, built-in base Zod schemas, open-string builder, and performance tracing contracts
 ---
 
-Foundation keeps type utilities and open-string builders that multiple packages can reuse together. They describe general data contracts only; see the [API Reference](/kernel/packages/foundation/reference) for runtime JSON and number fields, defaults, and validation structure.
+Across a multi-package codebase, the same generic constraints appear everywhere: mutually exclusive fields, strings that autocomplete built-in values while still accepting custom extensions, strictly positive numbers, and uniform workload counters for performance observers. This page covers all of Foundation's type utilities, base schemas, and tracing contracts.
 
-## Basic usage
+## Using this topic
 
-Import these capabilities from the package root:
+Use `import type` for compile-time types and import runtime schemas and builders from the package root entry (see [Foundation overview](/kernel/packages/foundation#installation-and-usage) for installation):
 
 ```ts
-import { type WithRequiredProperties, createOpenStringSchema } from '@retikz/foundation';
+import type {
+  OpenString,
+  PerformanceTraceRecord,
+  PropertyPath,
+  RequireExactlyOne,
+  WithRequiredProperties,
+} from '@retikz/foundation';
+import { PositiveNumberSchema, createOpenStringSchema } from '@retikz/foundation';
 ```
 
-## Type utilities
+## Compile-time type utilities
 
-These types exist only at compile time and describe or narrow cross-package contracts.
+The <ApiSourceLink label="src/types.ts" path="packages/kernel/foundation/src/types.ts" startLine={1}>`types.ts`</ApiSourceLink> module contains zero runtime code and exports 10 pure TypeScript helpers:
 
-| Type                              | Purpose                                                                     |
-| --------------------------------- | --------------------------------------------------------------------------- |
-| `ValueOf<T>`                      | Gets the union of all object values                                         |
-| `AssertEqual<TActual, TExpected>` | Checks two types for bidirectional equality                                 |
-| `OpenString<T>`                   | Preserves known string hints while accepting any string                     |
-| `RequireExactlyOne<T>`            | Requires exactly one candidate property; intersect shared fields separately |
-| `WithRequiredProperties<T, TKey>` | Narrows selected properties to required while preserving the rest           |
-| `WithOptionalProperties<T, TKey>` | Makes selected properties optional while preserving the rest                |
-| `NonEmptyReadonlyArray<T>`        | Represents a readonly array with at least one item                          |
+| Type                                                                                                                                                          | Problem it solves                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <ApiSourceLink label="ValueOf" path="packages/kernel/foundation/src/types.ts" startLine={10}>`ValueOf<T>`</ApiSourceLink>                                     | Extracts the union of all property values from an `as const` object                                                                                         |
+| <ApiSourceLink label="JsonValue" path="packages/kernel/foundation/src/types.ts" startLine={13}>`JsonValue`</ApiSourceLink>                                    | Recursive JSON value (uses `ReadonlyArray` for arrays so `as const` readonly data is directly assignable)                                                   |
+| <ApiSourceLink label="JsonObject" path="packages/kernel/foundation/src/types.ts" startLine={16}>`JsonObject`</ApiSourceLink>                                  | String-keyed JSON object inferred from `JsonObjectSchema`                                                                                                   |
+| <ApiSourceLink label="AssertEqual" path="packages/kernel/foundation/src/types.ts" startLine={24}>`AssertEqual<TActual, TExpected>`</ApiSourceLink>            | Bi-directionally checks exact type equivalence, resolving to `true` or `false`                                                                              |
+| <ApiSourceLink label="OpenString" path="packages/kernel/foundation/src/types.ts" startLine={35}>`OpenString<T>`</ApiSourceLink>                               | Expands to `T \| (string & {})`, preserving literal autocomplete while accepting arbitrary strings                                                          |
+| <ApiSourceLink label="WithRequiredProperties" path="packages/kernel/foundation/src/types.ts" startLine={43}>`WithRequiredProperties<T, TKey>`</ApiSourceLink> | Narrows only selected keys to required while preserving the rest of `T`                                                                                     |
+| <ApiSourceLink label="WithOptionalProperties" path="packages/kernel/foundation/src/types.ts" startLine={51}>`WithOptionalProperties<T, TKey>`</ApiSourceLink> | Relaxes only selected keys to optional without turning the whole object into `Partial<T>`                                                                   |
+| <ApiSourceLink label="RequireExactlyOne" path="packages/kernel/foundation/src/types.ts" startLine={57}>`RequireExactlyOne<T>`</ApiSourceLink>                 | Requires exactly one candidate key and sets the others to `never` (combine shared fields via `&`)                                                           |
+| <ApiSourceLink label="NonEmptyReadonlyArray" path="packages/kernel/foundation/src/types.ts" startLine={66}>`NonEmptyReadonlyArray<T>`</ApiSourceLink>         | Readonly tuple guaranteed to contain at least one element: `readonly [T, ...Array<T>]`                                                                      |
+| <ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={69}>`PropertyPath`</ApiSourceLink>                              | Root-relative path `ReadonlyArray<string \| number>` (paired with [Property path utilities](/kernel/packages/foundation/utilities#property-path-utilities)) |
 
-For example, after a local flow has established that an `id` exists, use `WithRequiredProperties` to carry that fact to the next function:
+### Common patterns
+
+Once an upstream step guarantees that `id` is populated, pass that invariant downstream with `WithRequiredProperties` instead of duplicating an interface; use `WithOptionalProperties` for the opposite direction:
 
 ```ts
+import type { RequireExactlyOne, WithOptionalProperties, WithRequiredProperties } from '@retikz/foundation';
+
 type NodeInput = { id?: string; label: string };
 type IdentifiedNode = WithRequiredProperties<NodeInput, 'id'>;
-
-const useNode = (node: IdentifiedNode) => node.id.toUpperCase();
-```
-
-Conversely, use `WithOptionalProperties` when an author-facing contract may omit a few existing fields, rather than making the entire object `Partial`:
-
-```ts
 type NodePatch = WithOptionalProperties<NodeInput, 'label'>;
+
+// Shared fields + mutually exclusive branches: provide either position or relativeTo, never both
+type Placement = { offset?: number } & RequireExactlyOne<{
+  position: [number, number];
+  relativeTo: string;
+}>;
 ```
 
-## Open strings
-
-`createOpenStringSchema(values)` combines built-in values from a const object enum with a non-blank custom string. Use it for fields whose protocol accepts extensions but whose built-in values should still be suggested by the editor.
+Pair `ValueOf` with `as const` objects to avoid TypeScript `enum` runtime emit while sharing the same name for both runtime constants and their value union:
 
 ```ts
+import type { AssertEqual, ValueOf } from '@retikz/foundation';
+
+const Align = { Start: 'start', End: 'end' } as const;
+type Align = ValueOf<typeof Align>; // 'start' | 'end'
+
+type Check = AssertEqual<Align, 'start' | 'end'>; // true
+```
+
+## Built-in base schemas
+
+The <ApiSourceLink label="src/schema.ts" path="packages/kernel/foundation/src/schema.ts" startLine={1}>`schema.ts`</ApiSourceLink> module exports 8 domain-agnostic atomic schemas. None of them coerce, trim, or inject defaults—they strictly validate input as given. Because Zod's `z.number()` already rejects `NaN` and `Infinity`, all numeric schemas implicitly enforce finiteness.
+
+| Schema                                                                                                                                                    | Accepted domain                                        | Typical use                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------- |
+| <ApiSourceLink label="JsonValueSchema" path="packages/kernel/foundation/src/schema.ts" startLine={7}>`JsonValueSchema`</ApiSourceLink>                    | Any recursive JSON value (scalar, array, object)       | Arbitrary serializable metadata/payloads |
+| <ApiSourceLink label="JsonObjectSchema" path="packages/kernel/foundation/src/schema.ts" startLine={12}>`JsonObjectSchema`</ApiSourceLink>                 | String-keyed JSON object                               | Open key-value configs or extension bags |
+| <ApiSourceLink label="NonBlankStringSchema" path="packages/kernel/foundation/src/schema.ts" startLine={15}>`NonBlankStringSchema`</ApiSourceLink>         | String with at least one non-whitespace char (no trim) | Identifiers, names, custom keys          |
+| <ApiSourceLink label="PositiveNumberSchema" path="packages/kernel/foundation/src/schema.ts" startLine={34}>`PositiveNumberSchema`</ApiSourceLink>         | Finite number strictly greater than `0`                | Font size, scale factor, positive radius |
+| <ApiSourceLink label="NonNegativeNumberSchema" path="packages/kernel/foundation/src/schema.ts" startLine={37}>`NonNegativeNumberSchema`</ApiSourceLink>   | Finite number greater than or equal to `0`             | Spacing, stroke width, corner radius     |
+| <ApiSourceLink label="PositiveIntegerSchema" path="packages/kernel/foundation/src/schema.ts" startLine={40}>`PositiveIntegerSchema`</ApiSourceLink>       | Integer strictly greater than `0`                      | Column count, sample count, retry limits |
+| <ApiSourceLink label="NonNegativeIntegerSchema" path="packages/kernel/foundation/src/schema.ts" startLine={43}>`NonNegativeIntegerSchema`</ApiSourceLink> | Integer greater than or equal to `0`                   | Array index, comparison depth, counters  |
+| <ApiSourceLink label="NormalizedFractionSchema" path="packages/kernel/foundation/src/schema.ts" startLine={46}>`NormalizedFractionSchema`</ApiSourceLink> | Finite number in the closed interval `[0, 1]`          | Opacity, blend weight, path progress     |
+
+```ts
+import { NonBlankStringSchema, NormalizedFractionSchema, PositiveIntegerSchema } from '@retikz/foundation';
+
+NonBlankStringSchema.parse(' node-a '); // ' node-a ' (preserved verbatim without trimming)
+PositiveIntegerSchema.parse(3); // 3
+NormalizedFractionSchema.parse(0.5); // 0.5
+```
+
+## Open-string schema builder
+
+Many Retikz protocol fields (shape names, arrow names, entity roles) accept both **built-in names** and **user-registered custom names**. Plain `z.enum` blocks custom entries, whereas `z.string()` loses editor autocomplete for built-ins.
+
+Calling <ApiSourceLink label="createOpenStringSchema" path="packages/kernel/foundation/src/schema.ts" startLine={26}>`createOpenStringSchema(values)`</ApiSourceLink> takes an `as const` enum object and unions it with `NonBlankStringSchema`, inferring `OpenString<ValueOf<TValues>>`:
+
+```ts
+import { createOpenStringSchema } from '@retikz/foundation';
+
 const Role = {
   Participant: 'participant',
   Activity: 'activity',
@@ -54,17 +105,194 @@ const Role = {
 
 const RoleSchema = createOpenStringSchema(Role);
 
-RoleSchema.parse('participant');
-RoleSchema.parse('custom.role');
+RoleSchema.parse('participant'); // matches built-in value with IDE suggestions
+RoleSchema.parse('custom.role'); // any non-blank custom string is also accepted
 ```
+
+This schema only guarantees a non-blank string; whether a custom name is actually registered is checked later by the owning domain's resolve stage.
+
+## Performance tracing contracts
+
+To keep workload reporting uniform across Core, Reconciler, and Render without coupling them to a specific benchmark harness, <ApiSourceLink label="src/trace.ts" path="packages/kernel/foundation/src/trace.ts" startLine={1}>`trace.ts`</ApiSourceLink> defines two minimal readonly contracts:
+
+- **Workload record** (<ApiSourceLink label="PerformanceTraceRecord" path="packages/kernel/foundation/src/trace.ts" startLine={2}>`PerformanceTraceRecord`</ApiSourceLink>): Deterministic workload record for one owner execution phase (independent of wall-clock timing):
+  - `owner` / `phase` / `unit` / `outcome`: Identifies who emitted the record, which phase ran, what unit is counted, and how the phase completed.
+  - `visited` / `reused` / `changed`: Number of entity occurrences visited, reused from cache, and actually changed during this phase.
+- **Synchronous sink** (<ApiSourceLink label="PerformanceTraceSink" path="packages/kernel/foundation/src/trace.ts" startLine={24}>`PerformanceTraceSink`</ApiSourceLink>): Synchronous callback `(record: PerformanceTraceRecord) => void` receiving emitted records.
+
+```ts
+import type { PerformanceTraceRecord, PerformanceTraceSink } from '@retikz/foundation';
+
+const records: Array<PerformanceTraceRecord> = [];
+const sink: PerformanceTraceSink = record => {
+  records.push(record);
+};
+
+sink({
+  owner: 'reconciler',
+  phase: 'compile',
+  unit: 'entry',
+  outcome: 'completed',
+  visited: 12,
+  reused: 10,
+  changed: 2,
+});
+```
+
+Foundation defines only the record shape and sink callback; phase vocabularies, emission timing, and isolating sink exceptions belong to the emitting owner package.
+
+## Related props
+
+This section summarizes the public type and schema contracts covered on this page. See the [API Reference](/kernel/packages/foundation/reference) for full definitions and Schema tabs.
+
+<ComponentProps
+  items={[
+    {
+      name: 'ValueOf',
+      kind: 'type',
+      type: 'ValueOf<T extends object>',
+      description: 'Extracts the union of all property values from an object type.',
+    },
+    {
+      name: 'JsonValue',
+      kind: 'type',
+      type: 'string \| number \| boolean \| null \| ReadonlyArray<JsonValue> \| { [key: string]: JsonValue }',
+      description: 'Recursive JSON value type, also used as the output type of `JsonValueSchema`.',
+    },
+    {
+      name: 'JsonObject',
+      kind: 'type',
+      type: 'Record<string, JsonValue>',
+      description: 'String-keyed JSON object type inferred from `JsonObjectSchema`.',
+    },
+    {
+      name: 'AssertEqual',
+      kind: 'type',
+      type: 'AssertEqual<TActual, TExpected>',
+      description: 'Bi-directionally checks exact type equivalence, evaluating to `true` or `false`.',
+    },
+    {
+      name: 'OpenString',
+      kind: 'type',
+      type: 'T \| (string & {})',
+      description: 'Preserves known literal autocomplete while accepting arbitrary strings.',
+    },
+    {
+      name: 'WithRequiredProperties',
+      kind: 'type',
+      type: 'T & Required<Pick<T, TKey>>',
+      description: 'Narrows selected keys of `T` to required.',
+    },
+    {
+      name: 'WithOptionalProperties',
+      kind: 'type',
+      type: 'Omit<T, TKey> & Partial<Pick<T, TKey>>',
+      description: 'Makes selected keys of `T` optional.',
+    },
+    {
+      name: 'RequireExactlyOne',
+      kind: 'type',
+      type: 'RequireExactlyOne<T extends object>',
+      description: 'Requires exactly one candidate property to be provided.',
+    },
+    {
+      name: 'NonEmptyReadonlyArray',
+      kind: 'type',
+      type: 'readonly [T, ...Array<T>]',
+      description: 'Readonly array guaranteed to have at least one element.',
+    },
+    {
+      name: 'PropertyPath',
+      kind: 'type',
+      type: 'ReadonlyArray<string \| number>',
+      description: 'Root-relative path type where strings index objects and numbers index arrays.',
+    },
+    {
+      name: 'JsonValueSchema',
+      kind: 'constant',
+      type: 'ZodType<JsonValue, JsonValue>',
+      description: 'Validates any recursive JSON value (scalar, array, or object).',
+    },
+    {
+      name: 'JsonObjectSchema',
+      kind: 'constant',
+      type: 'ZodRecord<ZodString, ZodType<JsonValue, JsonValue>>',
+      description: 'Validates a string-keyed JSON object.',
+    },
+    {
+      name: 'NonBlankStringSchema',
+      kind: 'constant',
+      type: 'ZodString',
+      description: 'Validates a string containing at least one non-whitespace character without trimming.',
+    },
+    {
+      name: 'PositiveNumberSchema',
+      kind: 'constant',
+      type: 'ZodNumber',
+      description: 'Validates a finite number strictly greater than `0`.',
+    },
+    {
+      name: 'NonNegativeNumberSchema',
+      kind: 'constant',
+      type: 'ZodNumber',
+      description: 'Validates a finite number greater than or equal to `0`.',
+    },
+    {
+      name: 'PositiveIntegerSchema',
+      kind: 'constant',
+      type: 'ZodNumber',
+      description: 'Validates an integer strictly greater than `0`.',
+    },
+    {
+      name: 'NonNegativeIntegerSchema',
+      kind: 'constant',
+      type: 'ZodNumber',
+      description: 'Validates an integer greater than or equal to `0`.',
+    },
+    {
+      name: 'NormalizedFractionSchema',
+      kind: 'constant',
+      type: 'ZodNumber',
+      description: 'Validates a finite number in the closed interval `[0, 1]`.',
+    },
+    {
+      name: 'createOpenStringSchema',
+      kind: 'function',
+      type: '<const TValues extends Readonly<Record<string, string>>>(values: TValues) => ZodType<OpenString<ValueOf<TValues>>>',
+      description: 'Combines a const-object enum with a non-blank open string branch.',
+    },
+    {
+      name: 'PerformanceTraceRecord',
+      kind: 'type',
+      type: 'Readonly<{ owner: string; phase: string; unit: string; outcome: string; visited: number; reused: number; changed: number }>',
+      description: 'Deterministic workload record emitted for one execution phase.',
+    },
+    {
+      name: 'PerformanceTraceSink',
+      kind: 'type',
+      type: '(record: PerformanceTraceRecord) => void',
+      description: 'Synchronous callback receiving performance workload records.',
+    },
+  ]}
+/>
 
 ## Further reading
 
 <LinkedSections
   items={[
     {
+      title: 'Utilities',
+      description: 'Explore the six PropertyPath helpers, JSON snapshots, and shallow object utilities',
+      url: '/kernel/packages/foundation/utilities',
+    },
+    {
+      title: 'Validation & Errors',
+      description: 'See how scalar assertions reuse NonBlankStringSchema and PositiveNumberSchema',
+      url: '/kernel/packages/foundation/validation-errors',
+    },
+    {
       title: 'API Reference',
-      description: 'Look up JSON and scalar schema fields and validation structure',
+      description: 'Inspect all 8 built-in schemas and their Schema tabs',
       url: '/kernel/packages/foundation/reference',
     },
   ]}

@@ -673,6 +673,30 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     },
     {
       title: {
+        zh: '属性路径',
+        en: 'Property paths',
+      },
+      members: [
+        'PropertyPath',
+        'isPropertyPathEqual',
+        'hasPropertyPathPrefix',
+        'comparePropertyPaths',
+        'encodePropertyPath',
+        'formatPropertyPath',
+        'readPropertyPath',
+      ],
+      schemas: [],
+    },
+    {
+      title: {
+        zh: '性能追踪',
+        en: 'Performance tracing',
+      },
+      members: ['PerformanceTraceRecord', 'PerformanceTraceSink'],
+      schemas: [],
+    },
+    {
+      title: {
         zh: '校验与集合工具',
         en: 'Validation and collection utilities',
       },

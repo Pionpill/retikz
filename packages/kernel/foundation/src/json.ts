@@ -1,15 +1,31 @@
 import { RetikzFoundationError, RetikzFoundationErrorCode } from './error';
 import type { PropertyPath } from './types';
 
-/** 按路径段内容与类型判断路径是否相等 */
+/**
+ * 按路径段内容与类型判断两条属性路径是否相等
+ * @param left 左侧属性路径
+ * @param right 右侧属性路径
+ * @returns 长度、每段值及字符串/数字类型均完全一致时返回 true
+ */
 export const isPropertyPathEqual = (left: PropertyPath, right: PropertyPath): boolean =>
   left.length === right.length && left.every((segment, index) => segment === right[index]);
 
-/** 判断路径是否位于指定前缀内，包含前缀自身 */
+/**
+ * 判断属性路径是否以指定前缀开头（包含前缀自身）
+ * @param path 待检查的完整属性路径
+ * @param prefix 预期的前缀路径
+ * @returns `path` 的前 `prefix.length` 段与 `prefix` 逐段相等时返回 true
+ */
 export const hasPropertyPathPrefix = (path: PropertyPath, prefix: PropertyPath): boolean =>
   prefix.length <= path.length && prefix.every((segment, index) => segment === path[index]);
 
-/** 按段排序，数字按数值比较，同前缀时祖先先于后代 */
+/**
+ * 逐段比较两条属性路径的顺序
+ * @description 数字段按数值大小排序并排在字符串段之前，字符串段按码点顺序比较；前缀相同时祖先路径排在后代之前
+ * @param left 左侧属性路径
+ * @param right 右侧属性路径
+ * @returns 负数表示 `left` 靠前，0 表示相等，正数表示 `right` 靠前
+ */
 export const comparePropertyPaths = (left: PropertyPath, right: PropertyPath): number => {
   for (let index = 0; index < Math.min(left.length, right.length); index++) {
     const a = left[index];
@@ -22,10 +38,18 @@ export const comparePropertyPaths = (left: PropertyPath, right: PropertyPath): n
   return left.length - right.length;
 };
 
-/** 编码供 Map 索引使用的路径键，保留数字与字符串区别 */
+/**
+ * 将属性路径编码为可用于 Map 键的稳定字符串，保留数字与字符串段的区别
+ * @param path 待编码的属性路径
+ * @returns JSON 编码后的路径键字符串
+ */
 export const encodePropertyPath = (path: PropertyPath): string => JSON.stringify(path);
 
-/** 将路径格式化为可读属性访问表达式，空路径显示为根对象 */
+/**
+ * 将属性路径格式化为可读的属性访问表达式，空路径显示为 `$`
+ * @param path 待格式化的属性路径
+ * @returns 可读路径字符串；合法标识符用点号连接，数组下标与特殊键名使用方括号
+ */
 export const formatPropertyPath = (path: PropertyPath): string => {
   let formatted = '';
   for (const segment of path) {
@@ -36,7 +60,12 @@ export const formatPropertyPath = (path: PropertyPath): string => {
   return formatted || '$';
 };
 
-/** 读取 JSON 对象的自身属性；路径类型不匹配或属性缺失时返回 undefined */
+/**
+ * 沿属性路径读取 JSON 数据的自身属性；路径段与容器类型不匹配或属性缺失时返回 undefined
+ * @param root 读取起点
+ * @param path 相对根对象的属性路径
+ * @returns 目标位置的值；数组仅接受非负安全整数下标，普通对象仅接受字符串自身属性键，否则返回 undefined
+ */
 export const readPropertyPath = (root: unknown, path: PropertyPath): unknown => {
   let current = root;
   for (const segment of path) {
