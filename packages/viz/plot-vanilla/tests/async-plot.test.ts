@@ -103,3 +103,17 @@ describe('异步 Plot 编写', () => {
     expect(JSON.stringify(result.scene).match(/"type":"ellipse"/g)).toHaveLength(3);
   });
 });
+
+it('同步与异步渲染返回相同的 mark 来源；绘制失败时异步 sink 不发布事件', async () => {
+  const plot = spec();
+  const bindings = { rows: { kind: 'rows' as const, rows } };
+  const sync = renderPlot(plot, { rows }, { lineage: {} });
+  const asyncResult = await renderPlotAsync(plot, bindings, { lineage: {} });
+  expect(asyncResult.lineage.data.marks).toEqual(sync.lineage.data.marks);
+  const events: Array<unknown> = [];
+  const invalid = { ...plot, coordinate: { type: 'unregistered' } };
+  await expect(
+    renderPlotAsync(invalid, bindings, { lineage: { data: { sink: event => events.push(event) } } }),
+  ).rejects.toThrow();
+  expect(events).toEqual([]);
+});
