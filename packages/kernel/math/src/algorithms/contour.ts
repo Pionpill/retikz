@@ -261,6 +261,76 @@ const buildFilletSolution = (
   };
 };
 
+/** 点到段所在直线或圆的距离；直线复用本次候选已求出的垂足 */
+const distanceToAny = (seg: ContourSegment, p: Position, foot: Position): number => {
+  if (seg.kind === 'line') {
+    return Math.hypot(p[0] - foot[0], p[1] - foot[1]);
+  }
+
+  const d = Math.hypot(p[0] - seg.center[0], p[1] - seg.center[1]);
+
+  return Math.abs(d - seg.radius);
+};
+
+/**
+ * fillet 圆心 → 段上切点
+ * @description line：圆心在直线上的垂足。arc：圆心与 arc 圆心连线 ∩ arc 圆周（朝 fillet 圆心一侧）。
+ *   切点须落在段几何上（line 在线上、arc 在弧角度区间内）才有效，否则返回 undefined
+ */
+const tangentPointOn = (
+  seg: ContourSegment,
+  filletCenter: Position,
+  radius: number,
+  direction: Position,
+): Position | undefined => {
+  if (seg.kind === 'line') {
+    return footOnLine(filletCenter, seg.from, direction);
+  }
+
+  // arc：切点在 arc 圆周上、位于 arc 圆心 → fillet 圆心 方向（或反向，取较近 fillet 圆心者）
+  const vx = filletCenter[0] - seg.center[0];
+  const vy = filletCenter[1] - seg.center[1];
+  const d = Math.hypot(vx, vy);
+  if (d < EPSILON) return undefined;
+
+  const ux = vx / d;
+  const uy = vy / d;
+
+  // fillet 圆心在 arc 外（d≈radius+r）→ 切点朝 fillet 圆心；在内（d≈radius−r）→ 同向（仍朝外推 arc.radius）
+  const candidates: Array<Position> = [
+    [seg.center[0] + ux * seg.radius, seg.center[1] + uy * seg.radius],
+    [seg.center[0] - ux * seg.radius, seg.center[1] - uy * seg.radius],
+  ];
+  let best: Position | undefined;
+  let bestErr = Infinity;
+
+  for (const cand of candidates) {
+    const angle = Math.atan2(cand[1] - seg.center[1], cand[0] - seg.center[0]) * RAD_TO_DEG;
+    if (
+      !isAngleWithinArcSweep({
+        startAngleDeg: seg.startAngle,
+        endAngleDeg: seg.endAngle,
+        angleDeg: angle,
+        toleranceDeg: 1e-6,
+      })
+    ) {
+      continue;
+    }
+
+    // 切点到 fillet 圆心距离应 ≈ radius
+    const err = Math.abs(Math.hypot(cand[0] - filletCenter[0], cand[1] - filletCenter[1]) - radius);
+    if (err < bestErr) {
+      bestErr = err;
+      best = cand;
+    }
+  }
+
+  // 相对容差（按 radius / 坐标量级缩放），与 attempt 的圆心距判据同口径，避免大坐标下误拒
+  const tol = 1e-6 * Math.max(1, radius, Math.abs(filletCenter[0]), Math.abs(filletCenter[1]));
+
+  return bestErr <= tol ? best : undefined;
+};
+
 /**
  * 解算一个接缝（segA 终点 = segB 起点）的 fillet
  * @description segA / segB 至少一为 line（arc-arc 由调用方提前拒绝）。流程：
@@ -402,76 +472,6 @@ const solveFillet = (segA: ContourSegment, segB: ContourSegment, r: number): Fil
   };
 };
 
-/** 点到段所在直线或圆的距离；直线复用本次候选已求出的垂足 */
-const distanceToAny = (seg: ContourSegment, p: Position, foot: Position): number => {
-  if (seg.kind === 'line') {
-    return Math.hypot(p[0] - foot[0], p[1] - foot[1]);
-  }
-
-  const d = Math.hypot(p[0] - seg.center[0], p[1] - seg.center[1]);
-
-  return Math.abs(d - seg.radius);
-};
-
-/**
- * fillet 圆心 → 段上切点
- * @description line：圆心在直线上的垂足。arc：圆心与 arc 圆心连线 ∩ arc 圆周（朝 fillet 圆心一侧）。
- *   切点须落在段几何上（line 在线上、arc 在弧角度区间内）才有效，否则返回 undefined
- */
-const tangentPointOn = (
-  seg: ContourSegment,
-  filletCenter: Position,
-  radius: number,
-  direction: Position,
-): Position | undefined => {
-  if (seg.kind === 'line') {
-    return footOnLine(filletCenter, seg.from, direction);
-  }
-
-  // arc：切点在 arc 圆周上、位于 arc 圆心 → fillet 圆心 方向（或反向，取较近 fillet 圆心者）
-  const vx = filletCenter[0] - seg.center[0];
-  const vy = filletCenter[1] - seg.center[1];
-  const d = Math.hypot(vx, vy);
-  if (d < EPSILON) return undefined;
-
-  const ux = vx / d;
-  const uy = vy / d;
-
-  // fillet 圆心在 arc 外（d≈radius+r）→ 切点朝 fillet 圆心；在内（d≈radius−r）→ 同向（仍朝外推 arc.radius）
-  const candidates: Array<Position> = [
-    [seg.center[0] + ux * seg.radius, seg.center[1] + uy * seg.radius],
-    [seg.center[0] - ux * seg.radius, seg.center[1] - uy * seg.radius],
-  ];
-  let best: Position | undefined;
-  let bestErr = Infinity;
-
-  for (const cand of candidates) {
-    const angle = Math.atan2(cand[1] - seg.center[1], cand[0] - seg.center[0]) * RAD_TO_DEG;
-    if (
-      !isAngleWithinArcSweep({
-        startAngleDeg: seg.startAngle,
-        endAngleDeg: seg.endAngle,
-        angleDeg: angle,
-        toleranceDeg: 1e-6,
-      })
-    ) {
-      continue;
-    }
-
-    // 切点到 fillet 圆心距离应 ≈ radius
-    const err = Math.abs(Math.hypot(cand[0] - filletCenter[0], cand[1] - filletCenter[1]) - radius);
-    if (err < bestErr) {
-      bestErr = err;
-      best = cand;
-    }
-  }
-
-  // 相对容差（按 radius / 坐标量级缩放），与 attempt 的圆心距判据同口径，避免大坐标下误拒
-  const tol = 1e-6 * Math.max(1, radius, Math.abs(filletCenter[0]), Math.abs(filletCenter[1]));
-
-  return bestErr <= tol ? best : undefined;
-};
-
 /**
  * 对轮廓的每个接缝做 fillet，返回 fillet 解算列表（与接缝一一对应，下标 i = 段 i 终点接段下一段起点）
  * @description cornerRadius 省略 / ≤0 → 返回空数组；需要倒角的 arc-arc 接缝返回 undefined。
@@ -513,6 +513,45 @@ export const solveContourFillets = (
   }
 
   return out;
+};
+
+/** emit 单段主体（line → line 命令到 end；arc → 裁剪角度的 arc 命令到 end），起点由调用方先 move/前段给出 */
+const emitSegmentBody = (seg: ContourSegment, start: Position, end: Position, cmds: Array<ContourCommand>): void => {
+  if (seg.kind === 'line') {
+    cmds.push({ kind: 'line', to: end });
+    return;
+  }
+
+  const originalSweep = Math.abs(seg.endAngle - seg.startAngle);
+  if (
+    originalSweep >= 360 - DEFAULT_EPSILON &&
+    vector2.length([start[0] - end[0], start[1] - end[1]]) < DEFAULT_EPSILON
+  ) {
+    const adjusted = alignAngleSweep(seg.startAngle, seg.endAngle, seg.counterClockwise ?? false);
+    cmds.push({
+      kind: 'arc',
+      center: seg.center,
+      radius: seg.radius,
+      startAngle: adjusted.start,
+      endAngle: adjusted.end,
+      counterClockwise: seg.counterClockwise,
+    });
+
+    return;
+  }
+
+  // arc：起点角 / 终点角 = start / end 相对圆心的角，扫描方向不变
+  const startAngle = Math.atan2(start[1] - seg.center[1], start[0] - seg.center[0]) * RAD_TO_DEG;
+  const endAngle = Math.atan2(end[1] - seg.center[1], end[0] - seg.center[0]) * RAD_TO_DEG;
+  const adjusted = alignAngleSweep(startAngle, endAngle, seg.counterClockwise ?? false);
+  cmds.push({
+    kind: 'arc',
+    center: seg.center,
+    radius: seg.radius,
+    startAngle: adjusted.start,
+    endAngle: adjusted.end,
+    counterClockwise: seg.counterClockwise,
+  });
 };
 
 /**
@@ -568,45 +607,6 @@ export const buildContourCommands = (
   if (closed) cmds.push({ kind: 'close' });
 
   return cmds;
-};
-
-/** emit 单段主体（line → line 命令到 end；arc → 裁剪角度的 arc 命令到 end），起点由调用方先 move/前段给出 */
-const emitSegmentBody = (seg: ContourSegment, start: Position, end: Position, cmds: Array<ContourCommand>): void => {
-  if (seg.kind === 'line') {
-    cmds.push({ kind: 'line', to: end });
-    return;
-  }
-
-  const originalSweep = Math.abs(seg.endAngle - seg.startAngle);
-  if (
-    originalSweep >= 360 - DEFAULT_EPSILON &&
-    vector2.length([start[0] - end[0], start[1] - end[1]]) < DEFAULT_EPSILON
-  ) {
-    const adjusted = alignAngleSweep(seg.startAngle, seg.endAngle, seg.counterClockwise ?? false);
-    cmds.push({
-      kind: 'arc',
-      center: seg.center,
-      radius: seg.radius,
-      startAngle: adjusted.start,
-      endAngle: adjusted.end,
-      counterClockwise: seg.counterClockwise,
-    });
-
-    return;
-  }
-
-  // arc：起点角 / 终点角 = start / end 相对圆心的角，扫描方向不变
-  const startAngle = Math.atan2(start[1] - seg.center[1], start[0] - seg.center[0]) * RAD_TO_DEG;
-  const endAngle = Math.atan2(end[1] - seg.center[1], end[0] - seg.center[0]) * RAD_TO_DEG;
-  const adjusted = alignAngleSweep(startAngle, endAngle, seg.counterClockwise ?? false);
-  cmds.push({
-    kind: 'arc',
-    center: seg.center,
-    radius: seg.radius,
-    startAngle: adjusted.start,
-    endAngle: adjusted.end,
-    counterClockwise: seg.counterClockwise,
-  });
 };
 
 /**

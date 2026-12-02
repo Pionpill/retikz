@@ -25,8 +25,11 @@ type CompositeEntry = Extract<WeaveEntry, { type: 'composite' }>;
 export class WeaveNameIndex {
   /** 名称与可能生成名称的作者声明，结构地址由共享索引提供 */
   private readonly declarations: WeaveLookup<string, ReadonlySet<WeaveEntry>>;
+
   private readonly composites: WeaveLookup<Extract<WeaveEntry, { type: 'composite' }>, true>;
+
   private ordered?: Array<{ entry: CompositeEntry; path: PropertyPath }>;
+
   /** 前一候选声明的反向索引，支持同批连续改名 */
   private readonly memberships: WeaveLookup<WeaveEntry, ReadonlyArray<string>>;
 
@@ -71,15 +74,6 @@ export class WeaveNameIndex {
     }
   }
 
-  /** 用真实地址比较声明顺序，插入不重编号整棵树 */
-  private compare(left: PropertyPath, right: PropertyPath): number {
-    for (let index = 1; index < Math.min(left.length, right.length); index += 2) {
-      const difference = (left[index] as number) - (right[index] as number);
-      if (difference !== 0) return difference;
-    }
-    return left.length - right.length;
-  }
-
   /** 取得所属局部命名空间；Scope 自身的名称仍写入父空间 */
   namespaceOf(entry: WeaveEntry, committed = false): WeaveRoot | WeaveScopeEntry {
     const read = committed ? readWeaveCurrent : readWeaveCandidate;
@@ -111,6 +105,7 @@ export class WeaveNameIndex {
     }
     return false;
   }
+
   /** 外部生成名称按实例准备结果查询；调用方先完成可见 Composite 的名称发布 */
   lookup(
     query: WeaveNameQuery,
@@ -181,5 +176,14 @@ export class WeaveNameIndex {
       inclusive = true;
       namespace = this.namespaceOf(namespace, committed);
     }
+  }
+
+  /** 用真实地址比较声明顺序，插入不重编号整棵树 */
+  private compare(left: PropertyPath, right: PropertyPath): number {
+    for (let index = 1; index < Math.min(left.length, right.length); index += 2) {
+      const difference = (left[index] as number) - (right[index] as number);
+      if (difference !== 0) return difference;
+    }
+    return left.length - right.length;
   }
 }

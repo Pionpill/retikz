@@ -97,6 +97,16 @@ export type FlowRoutingCapability =
       modes: ReadonlyArray<'auto' | 'explicit'>;
     }>;
 
+/** 已补全 tension 的经过点路由意图 */
+export type FlowSmoothRouting = Readonly<{
+  /** 显式经过点样条 */
+  kind: 'smooth';
+  /** 有序中间目标，不包括自动追加的关系终点 */
+  points: ReadonlyArray<IRTarget>;
+  /** 正数控制臂倍率，使用 Core 默认值 */
+  tension: number;
+}>;
+
 /** Flow layout provider 使用的有效路由 */
 export type FlowLayoutRouting =
   | FlowSmoothRouting
@@ -164,6 +174,16 @@ export type FlowBendRoute = Readonly<{
         looseness: number;
       }>
   );
+
+/** 已解析的样条参考点列，保留合法重复点 */
+export type FlowSmoothRoute = Readonly<{
+  /** 经过点样条 */
+  kind: 'smooth';
+  /** 包含 source 和 target 的完整数值点列 */
+  points: ReadonlyArray<Readonly<Position>>;
+  /** 作者指定或 Core 补全的控制臂倍率 */
+  tension: number;
+}>;
 
 /** 布局已确定的参考路由，实际端点裁剪与箭头缩短由 Core 执行 */
 export type FlowLayoutRoute =
@@ -313,6 +333,14 @@ export type InputFlowLayoutPlacement = Readonly<{
   elements: ReadonlyArray<InputFlowLayoutPlacementElement>;
 }>;
 
+/** 一个 Flow element 的根坐标系布局输出 */
+export type FlowLayoutElementOutput = Readonly<{
+  /** 对应输入中的作者 id；每个元素、分组和容器都必须返回一次 */
+  id: string;
+  /** 元素在 Flow 根坐标系中的位置和尺寸，使用用户单位 */
+  bounds: Readonly<BoundsRect>;
+}>;
+
 /** Flow Layout 固定 placement 的完整输出 */
 export type FlowLayoutPlacementOutput = Readonly<{
   /** 对外结构边界；排除配置下原点为零，子项允许溢出或使用负坐标 */
@@ -323,6 +351,18 @@ export type FlowLayoutPlacementOutput = Readonly<{
 
 /** 一个端点查询所对应的作者关系与端点 */
 export type FlowEndpointOrigin = Readonly<{ relationIndex: number; end: 'source' | 'target' }>;
+
+/** 当前布局中的真实经过点查询，不持有跨编译缓存 */
+export type FlowRoutePointsQuery = Readonly<{
+  /** 与最终输出一致的全部根局部元素矩形 */
+  elements: ReadonlyArray<FlowLayoutElementOutput>;
+  /** 关系起点身份 */
+  source: FlowEndpointTarget;
+  /** 关系终点身份 */
+  target: FlowEndpointTarget;
+  /** 有序中间目标 */
+  points: ReadonlyArray<IRTarget>;
+}>;
 
 /** Flow Layout Definition 调用作者 placement 的同步执行边界 */
 export type FlowLayoutExecutionContext = Readonly<{
@@ -338,38 +378,6 @@ export type FlowLayoutExecutionContext = Readonly<{
   resolveRoutePoints: (query: FlowRoutePointsQuery) => ReadonlyArray<Readonly<Position>>;
   /** 按已测量尺寸执行作者的固定排列，返回容器局部坐标中的边界和子项位置 */
   placeLayout: (input: InputFlowLayoutPlacement) => FlowLayoutPlacementOutput;
-}>;
-
-/** 已补全 tension 的经过点路由意图 */
-export type FlowSmoothRouting = Readonly<{
-  /** 显式经过点样条 */
-  kind: 'smooth';
-  /** 有序中间目标，不包括自动追加的关系终点 */
-  points: ReadonlyArray<IRTarget>;
-  /** 正数控制臂倍率，使用 Core 默认值 */
-  tension: number;
-}>;
-
-/** 已解析的样条参考点列，保留合法重复点 */
-export type FlowSmoothRoute = Readonly<{
-  /** 经过点样条 */
-  kind: 'smooth';
-  /** 包含 source 和 target 的完整数值点列 */
-  points: ReadonlyArray<Readonly<Position>>;
-  /** 作者指定或 Core 补全的控制臂倍率 */
-  tension: number;
-}>;
-
-/** 当前布局中的真实经过点查询，不持有跨编译缓存 */
-export type FlowRoutePointsQuery = Readonly<{
-  /** 与最终输出一致的全部根局部元素矩形 */
-  elements: ReadonlyArray<FlowLayoutElementOutput>;
-  /** 关系起点身份 */
-  source: FlowEndpointTarget;
-  /** 关系终点身份 */
-  target: FlowEndpointTarget;
-  /** 有序中间目标 */
-  points: ReadonlyArray<IRTarget>;
 }>;
 
 /** 已补全默认的关系端点布局约束 */
@@ -408,14 +416,6 @@ export type InputFlowLayoutComputation = Readonly<{
   elements: ReadonlyArray<InputFlowLayoutElement>;
   /** 按 Source 顺序排列的根级关系，输出必须保持相同顺序 */
   relations: ReadonlyArray<InputFlowLayoutRelation>;
-}>;
-
-/** 一个 Flow element 的根坐标系布局输出 */
-export type FlowLayoutElementOutput = Readonly<{
-  /** 对应输入中的作者 id；每个元素、分组和容器都必须返回一次 */
-  id: string;
-  /** 元素在 Flow 根坐标系中的位置和尺寸，使用用户单位 */
-  bounds: Readonly<BoundsRect>;
 }>;
 
 /** 一条 Flow relation 的根坐标系布局输出 */

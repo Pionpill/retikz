@@ -41,26 +41,9 @@ export const emittedPrimitiveOrigin = (primitive: ScenePrimitive) => primitiveOr
 /** 收集单次编译的来源事实，不判断跨次身份或绑定 revision */
 export class CompileProvenanceTracker {
   [sceneOutputCapture]?: { capture?: (primitives: ReadonlyArray<ScenePrimitive>) => void };
+
   private readonly childSlots = new WeakMap<CompileOwnerKey, NonNullable<GeneratedSceneSlot['children']>>();
-  [bindGeneratedSceneChildren](owner: CompileOwnerKey, select: NonNullable<GeneratedSceneSlot['children']>) {
-    this.childSlots.set(owner, select);
-  }
-  [readOutputEmission](primitive: ScenePrimitive):
-    | {
-        emission: Readonly<{ owner: CompileOwnerKey; role: string; ordinal: number }>;
-        owners: ReadonlyMap<CompileOwnerKey, Omit<CompileProvenanceOwner, 'emissions'>>;
-        repeated: boolean;
-      }
-    | undefined {
-    const emission = this.primitiveRecordMap.get(primitive);
-    return (
-      emission && {
-        emission,
-        owners: this.ownerMap,
-        repeated: (this.ordinalMap.get(emission.owner)?.get(emission.role) ?? 0) > 1,
-      }
-    );
-  }
+
   /** 文档根身份 */
   readonly root = Object.freeze({}) as CompileOwnerKey;
 
@@ -81,6 +64,27 @@ export class CompileProvenanceTracker {
     readonly rootNamespace: CompileNamespaceKey = Object.freeze({}) as CompileNamespaceKey,
   ) {
     this.ownerMap.set(this.root, { kind: 'root', index: 0, generated: false, namespace: rootNamespace });
+  }
+
+  [bindGeneratedSceneChildren](owner: CompileOwnerKey, select: NonNullable<GeneratedSceneSlot['children']>) {
+    this.childSlots.set(owner, select);
+  }
+
+  [readOutputEmission](primitive: ScenePrimitive):
+    | {
+        emission: Readonly<{ owner: CompileOwnerKey; role: string; ordinal: number }>;
+        owners: ReadonlyMap<CompileOwnerKey, Omit<CompileProvenanceOwner, 'emissions'>>;
+        repeated: boolean;
+      }
+    | undefined {
+    const emission = this.primitiveRecordMap.get(primitive);
+    return (
+      emission && {
+        emission,
+        owners: this.ownerMap,
+        repeated: (this.ordinalMap.get(emission.owner)?.get(emission.role) ?? 0) > 1,
+      }
+    );
   }
 
   /** 为重复使用同一对象的 provider 分离实际图元 occurrence */
@@ -217,6 +221,40 @@ export class CompileProvenanceTracker {
     return this.captureOwners(primitives, owner, [[owner, this.ownerMap.get(owner)!]]);
   }
 
+  /** 记录单次输入出现的来源，重复 IR 引用仍分配独立键 */
+  createOwner(
+    child: IRChild,
+    index: number,
+    parent: CompileOwnerKey,
+    generated: boolean,
+    namespace: CompileNamespaceKey,
+  ): CompileOwnerKey {
+    const key = Object.freeze({}) as CompileOwnerKey;
+    if (generated) {
+      const slot = this.childSlots.get(parent)?.(index);
+      if (slot) {
+        let identity: string | object | undefined = slot.key ?? declarationKeys.get(slot.declaration);
+        if (identity === undefined) declarationKeys.set(slot.declaration, (identity = {}));
+        generatedSlots.set(key, identity);
+        if (slot.children) this.childSlots.set(key, slot.children);
+      }
+    }
+    const id =
+      !('namespace' in child) && 'id' in child && child.id !== undefined && child.id.length > 0 ? child.id : undefined;
+    this.ownerMap.set(
+      key,
+      Object.freeze({
+        parent,
+        kind: 'namespace' in child ? `composite:${child.namespace}:${child.type}` : child.type,
+        index,
+        generated,
+        namespace,
+        ...(id === undefined ? {} : { id }),
+      }),
+    );
+    return key;
+  }
+
   /** 为选定范围登记图元的局部路径，保留没有图元的来源 */
   private captureOwners(
     primitives: ReadonlyArray<ScenePrimitive>,
@@ -257,39 +295,5 @@ export class CompileProvenanceTracker {
     }
 
     return Object.freeze({ root, ownerMap });
-  }
-
-  /** 记录单次输入出现的来源，重复 IR 引用仍分配独立键 */
-  createOwner(
-    child: IRChild,
-    index: number,
-    parent: CompileOwnerKey,
-    generated: boolean,
-    namespace: CompileNamespaceKey,
-  ): CompileOwnerKey {
-    const key = Object.freeze({}) as CompileOwnerKey;
-    if (generated) {
-      const slot = this.childSlots.get(parent)?.(index);
-      if (slot) {
-        let identity: string | object | undefined = slot.key ?? declarationKeys.get(slot.declaration);
-        if (identity === undefined) declarationKeys.set(slot.declaration, (identity = {}));
-        generatedSlots.set(key, identity);
-        if (slot.children) this.childSlots.set(key, slot.children);
-      }
-    }
-    const id =
-      !('namespace' in child) && 'id' in child && child.id !== undefined && child.id.length > 0 ? child.id : undefined;
-    this.ownerMap.set(
-      key,
-      Object.freeze({
-        parent,
-        kind: 'namespace' in child ? `composite:${child.namespace}:${child.type}` : child.type,
-        index,
-        generated,
-        namespace,
-        ...(id === undefined ? {} : { id }),
-      }),
-    );
-    return key;
   }
 }

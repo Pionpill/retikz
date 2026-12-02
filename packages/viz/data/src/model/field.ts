@@ -10,6 +10,17 @@ import type { IRDataModel } from './types';
 export const physicalFieldPathOf = (field: string, mapping?: DataFieldMap): string =>
   mapping !== undefined && Object.hasOwn(mapping, field) ? mapping[field] : field;
 
+const readPathSegments = (row: ExternalRow, segments: Array<string>): unknown => {
+  let current: unknown = row;
+
+  for (const key of segments) {
+    if (current === null || typeof current !== 'object') return undefined;
+    current = (current as Record<string, unknown>)[key];
+  }
+
+  return current;
+};
+
 /**
  * 解析字段路径 a.b.c，返回叶子值（任一段缺失返回 undefined）
  * @description 先查 exact own key（归一化后的行把逻辑名 `user.age` 写成扁平 key，须命中它而非下钻原始嵌套值），
@@ -26,17 +37,6 @@ export const prepareFieldReader = (path: string): ((row: ExternalRow) => unknown
   if (!path.includes('.')) return row => row[path];
   const segments = path.split('.');
   return row => (Object.hasOwn(row, path) ? row[path] : readPathSegments(row, segments));
-};
-
-const readPathSegments = (row: ExternalRow, segments: Array<string>): unknown => {
-  let current: unknown = row;
-
-  for (const key of segments) {
-    if (current === null || typeof current !== 'object') return undefined;
-    current = (current as Record<string, unknown>)[key];
-  }
-
-  return current;
 };
 
 /**

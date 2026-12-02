@@ -11,11 +11,13 @@ export class WeaveTracker {
 
   /** 本批已失效条目，用于传播去重与阻止缓存复用，不是待执行队列 */
   private readonly dirtyEntries = new Set<WeaveEntry>();
+
   /** 本批请求检查的条目，既包括直接失效，也包括仅需核对依赖读取的条目 */
   private readonly checkRequests = new Set<WeaveEntry>();
 
   /** 仅回收本批新增但未提交的身份 */
   private readonly inserted = new Set<WeaveEntry>();
+
   /** 提交成功后释放被移除的绑定 */
   private readonly removed = new Set<WeaveEntry>();
 
@@ -63,11 +65,6 @@ export class WeaveTracker {
     if (this.dirtyEntries.has(entry)) return;
     this.dirtyEntries.add(entry);
     this.requestEntryCheck(entry);
-  }
-
-  /** 登记待检查条目，不立即执行检查或扩散消费依赖 */
-  private requestEntryCheck(entry: WeaveEntry): void {
-    this.checkRequests.add(entry);
   }
 
   /** 根据最新读取更新条目的双向依赖、名称订阅及读取与诊断记录 */
@@ -127,27 +124,6 @@ export class WeaveTracker {
     }
   }
 
-  /** ⚡成员关系变化才写入；同一名称在本批首次写入时复制一次 */
-  private setSubscription(name: string, entry: WeaveEntry, present: boolean): void {
-    const existing = this.transaction.readState(this.root).readers.get(name);
-    if ((existing?.has(entry) ?? false) === present) return;
-    const readers = this.transaction.editStateAttribute(this.root, 'readers');
-    let subscribers = this.editedSubscribers.get(name);
-    if (subscribers === undefined) {
-      subscribers = new Set(existing);
-      this.editedSubscribers.set(name, subscribers);
-      readers.set(name, subscribers);
-    }
-    if (present) subscribers.add(entry);
-    else {
-      subscribers.delete(entry);
-      if (subscribers.size === 0) {
-        readers.delete(name);
-        this.editedSubscribers.delete(name);
-      }
-    }
-  }
-
   /** 更新 Scope 包络对子元素布局的双向依赖，Path 不参与引用包络 */
   updateScopeLayoutDependencies(entry: WeaveScopeEntry): void {
     for (const dependency of this.transaction.readState(entry).children) {
@@ -182,5 +158,31 @@ export class WeaveTracker {
   /** 回滚后移除从未提交的新增条目 binding，保留原有条目绑定 */
   pruneUncommittedBindings(): void {
     for (const entry of this.inserted) if (entry.current === null) this.bindings.delete(entry);
+  }
+
+  /** 登记待检查条目，不立即执行检查或扩散消费依赖 */
+  private requestEntryCheck(entry: WeaveEntry): void {
+    this.checkRequests.add(entry);
+  }
+
+  /** ⚡成员关系变化才写入；同一名称在本批首次写入时复制一次 */
+  private setSubscription(name: string, entry: WeaveEntry, present: boolean): void {
+    const existing = this.transaction.readState(this.root).readers.get(name);
+    if ((existing?.has(entry) ?? false) === present) return;
+    const readers = this.transaction.editStateAttribute(this.root, 'readers');
+    let subscribers = this.editedSubscribers.get(name);
+    if (subscribers === undefined) {
+      subscribers = new Set(existing);
+      this.editedSubscribers.set(name, subscribers);
+      readers.set(name, subscribers);
+    }
+    if (present) subscribers.add(entry);
+    else {
+      subscribers.delete(entry);
+      if (subscribers.size === 0) {
+        readers.delete(name);
+        this.editedSubscribers.delete(name);
+      }
+    }
   }
 }

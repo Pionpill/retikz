@@ -2587,12 +2587,13 @@ describe('内置保留渲染器', () => {
     let observeVisibility: ((entries: Array<Readonly<{ isIntersecting: boolean }>>) => void) | undefined;
 
     class TestIntersectionObserver {
+      observe = vi.fn();
+
+      disconnect = vi.fn();
+
       constructor(callback: (entries: Array<Readonly<{ isIntersecting: boolean }>>) => void) {
         observeVisibility = callback;
       }
-
-      observe = vi.fn();
-      disconnect = vi.fn();
     }
 
     vi.stubGlobal('IntersectionObserver', TestIntersectionObserver);
@@ -2638,12 +2639,13 @@ describe('内置保留渲染器', () => {
     let observeVisibility: ((entries: Array<Readonly<{ isIntersecting: boolean }>>) => void) | undefined;
 
     class TestIntersectionObserver {
+      observe = vi.fn();
+
+      disconnect = vi.fn();
+
       constructor(callback: (entries: Array<Readonly<{ isIntersecting: boolean }>>) => void) {
         observeVisibility = callback;
       }
-
-      observe = vi.fn();
-      disconnect = vi.fn();
     }
 
     vi.stubGlobal('IntersectionObserver', TestIntersectionObserver);
@@ -2732,16 +2734,16 @@ describe('内置保留渲染器', () => {
     class TestIntersectionObserver {
       private readonly callback: (entries: Array<Readonly<{ isIntersecting: boolean }>>) => void;
 
-      constructor(callback: (entries: Array<Readonly<{ isIntersecting: boolean }>>) => void) {
-        this.callback = callback;
-      }
-
       observe = vi.fn(() => {
         this.callback([{ isIntersecting: true }]);
         observerRegistered = true;
       });
 
       disconnect = disconnect;
+
+      constructor(callback: (entries: Array<Readonly<{ isIntersecting: boolean }>>) => void) {
+        this.callback = callback;
+      }
     }
 
     vi.stubGlobal('IntersectionObserver', TestIntersectionObserver);
@@ -2818,12 +2820,13 @@ describe('内置保留渲染器', () => {
     let observeVisibility: ((entries: Array<Readonly<{ isIntersecting: boolean }>>) => void) | undefined;
 
     class TestIntersectionObserver {
+      observe = vi.fn();
+
+      disconnect = disconnect;
+
       constructor(callback: (entries: Array<Readonly<{ isIntersecting: boolean }>>) => void) {
         observeVisibility = callback;
       }
-
-      observe = vi.fn();
-      disconnect = disconnect;
     }
 
     vi.stubGlobal('IntersectionObserver', TestIntersectionObserver);
@@ -2869,12 +2872,13 @@ describe('内置保留渲染器', () => {
     });
 
     class TestIntersectionObserver {
+      observe = vi.fn();
+
+      disconnect = disconnect;
+
       constructor(callback: (entries: Array<Readonly<{ isIntersecting: boolean }>>) => void) {
         observeVisibility = callback;
       }
-
-      observe = vi.fn();
-      disconnect = disconnect;
     }
 
     vi.stubGlobal('IntersectionObserver', TestIntersectionObserver);
@@ -5849,13 +5853,12 @@ describe('内置保留渲染器', () => {
   it('Canvas 多 image ensure 中途抛错时释放此前全部 candidate entries', () => {
     class TestImage {
       static instances: Array<TestImage> = [];
-      onload: ((event: Event) => void) | null = null;
-      onerror: ((event: Event) => void) | null = null;
-      private value = '';
 
-      constructor() {
-        TestImage.instances.push(this);
-      }
+      onload: ((event: Event) => void) | null = null;
+
+      onerror: ((event: Event) => void) | null = null;
+
+      private value = '';
 
       set src(value: string) {
         this.value = value;
@@ -5864,6 +5867,10 @@ describe('内置保留渲染器', () => {
 
       get src(): string {
         return this.value;
+      }
+
+      constructor() {
+        TestImage.instances.push(this);
       }
     }
 

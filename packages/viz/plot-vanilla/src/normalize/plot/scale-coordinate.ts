@@ -168,6 +168,22 @@ type ScaleRole = 'x' | 'y' | 'angle' | 'radius';
 /** 按规范坐标角色索引的显式比例尺集合 */
 type ExplicitScaleMap = Partial<Record<ScaleRole, InputPlotScale>>;
 
+/** coordinate 入口判别串（缺省 cartesian2D）；字符串简写与对象 .type 统一取值 */
+export const BUILTIN_COORDINATE_INPUT_TYPES = new Set(['cartesian2D', 'polar2D', 'cartesian1D', 'polar1D']);
+
+/** 把坐标入口归类为内置坐标类型或自定义坐标 */
+export const coordinateTypeOf = (
+  input: InputPlotCoordinate | undefined,
+): 'cartesian2D' | 'polar2D' | 'cartesian1D' | 'polar1D' | 'custom' => {
+  if (input === undefined) return 'cartesian2D';
+
+  const type = typeof input === 'string' ? input : input.type;
+
+  return BUILTIN_COORDINATE_INPUT_TYPES.has(type)
+    ? (type as 'cartesian2D' | 'polar2D' | 'cartesian1D' | 'polar1D')
+    : 'custom';
+};
+
 const validScaleDimensionsOf = (
   coordKind: ReturnType<typeof coordinateTypeOf>,
 ): ReadonlyArray<InputPlotScaleDimension> => {
@@ -235,22 +251,6 @@ export const buildShortcutTransforms = (
       .filter(definition => definition.markType === mark.type)
       .flatMap(definition => definition.build({ mark, markIndex, marks }) ?? []),
   );
-};
-
-/** coordinate 入口判别串（缺省 cartesian2D）；字符串简写与对象 .type 统一取值 */
-export const BUILTIN_COORDINATE_INPUT_TYPES = new Set(['cartesian2D', 'polar2D', 'cartesian1D', 'polar1D']);
-
-/** 把坐标入口归类为内置坐标类型或自定义坐标 */
-export const coordinateTypeOf = (
-  input: InputPlotCoordinate | undefined,
-): 'cartesian2D' | 'polar2D' | 'cartesian1D' | 'polar1D' | 'custom' => {
-  if (input === undefined) return 'cartesian2D';
-
-  const type = typeof input === 'string' ? input : input.type;
-
-  return BUILTIN_COORDINATE_INPUT_TYPES.has(type)
-    ? (type as 'cartesian2D' | 'polar2D' | 'cartesian1D' | 'polar1D')
-    : 'custom';
 };
 
 /** 作者显式提供的 polar2D 配置 */

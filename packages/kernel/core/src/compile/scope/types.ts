@@ -16,16 +16,13 @@ export type ScopePlacementPreparation = Readonly<{
   preliminaryTransforms?: Array<Transform>;
 }>;
 
-/** Scope 编译结果，不持有子树图元或跨次失效状态 */
-export type CompiledScope = Pick<CompiledBoundaryGeometry, 'shape' | 'boundary'> &
-  Readonly<{
-    /** 完整布局与本次已知的局部产物 */
-    layout: WithRequiredProperties<PreparedScopeLayout, 'overall'>;
-    /** 分组自身绘制属性与已知裁剪产物 */
-    emit: WithRequiredProperties<PreparedScopeEmit, 'overall'>;
-    /** 父级输出排序所需的当前声明 */
-    zIndex?: IRScope['zIndex'];
-  }>;
+/** 子元素聚合形成的最终包络，不包含节点文字 */
+export type CompiledScopeGeometry = {
+  /** 包络最终矩形；circle 包络的宽高相等 */
+  rect: CenteredBox;
+  /** 包络连接外扩距离，默认四边均为零 */
+  margin: BoundsInsets;
+};
 
 /** Scope 完整布局计算结果，不含能力绑定 */
 export type CompiledScopeLayout = {
@@ -55,20 +52,23 @@ export type PreparedScopeEmit = {
   clip?: Pick<GroupPrimitive, 'clipRef'>;
 };
 
+/** Scope 编译结果，不持有子树图元或跨次失效状态 */
+export type CompiledScope = Pick<CompiledBoundaryGeometry, 'shape' | 'boundary'> &
+  Readonly<{
+    /** 完整布局与本次已知的局部产物 */
+    layout: WithRequiredProperties<PreparedScopeLayout, 'overall'>;
+    /** 分组自身绘制属性与已知裁剪产物 */
+    emit: WithRequiredProperties<PreparedScopeEmit, 'overall'>;
+    /** 父级输出排序所需的当前声明 */
+    zIndex?: IRScope['zIndex'];
+  }>;
+
 /** Scope 可复用阶段产物，Core 不判断跨次有效性 */
 export type PreparedScopeCompilation = {
   /** 完整或局部布局 */
   layout?: PreparedScopeLayout;
   /** 完整或局部绘制 */
   emit?: PreparedScopeEmit;
-};
-
-/** 子元素聚合形成的最终包络，不包含节点文字 */
-export type CompiledScopeGeometry = {
-  /** 包络最终矩形；circle 包络的宽高相等 */
-  rect: CenteredBox;
-  /** 包络连接外扩距离，默认四边均为零 */
-  margin: BoundsInsets;
 };
 
 /** Scope 自身几何声明，不包含子树 */

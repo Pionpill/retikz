@@ -19,6 +19,12 @@ const compareTransform = (previous: CanonicalScope['transform'], current: Canoni
   (jsonStructuralEquals(previous.position, current.position) &&
     jsonStructuralEquals(previous.transforms, current.transforms));
 
+/** 裁剪绑定与声明共同决定资源 */
+export const compareScopeClip = (previous: CanonicalScope, current: CanonicalScope): boolean =>
+  previous.clip?.definition === current.clip?.definition &&
+  jsonStructuralEquals(previous.clip?.spec, current.clip?.spec) &&
+  jsonStructuralEquals(previous.clip?.params, current.clip?.params);
+
 /** 只比较 Scope 自身编译属性；继承配置由子项消费，子几何在编译上下文中核对 */
 export const compareScopeCompileProperties = (previous: CanonicalScope, current: CanonicalScope): boolean =>
   previous === current ||
@@ -30,21 +36,6 @@ export const compareScopeCompileProperties = (previous: CanonicalScope, current:
     compareProperties(previous.style, current.style) &&
     compareProperties(previous.animations, current.animations) &&
     compareScopeClip(previous, current));
-
-/** 裁剪绑定与声明共同决定资源 */
-export const compareScopeClip = (previous: CanonicalScope, current: CanonicalScope): boolean =>
-  previous.clip?.definition === current.clip?.definition &&
-  jsonStructuralEquals(previous.clip?.spec, current.clip?.spec) &&
-  jsonStructuralEquals(previous.clip?.params, current.clip?.params);
-
-/** 批内 preparation 与数组外壳可重建；按点、数值变换链和实际子几何比较 */
-export const compareScopeCompileInputs = (
-  previous: NonNullable<WeaveScopeState['compile']>['context'],
-  current: NonNullable<WeaveScopeState['compile']>['context'],
-): boolean =>
-  previous === current ||
-  (compareScopeLayoutInputs(previous, current) &&
-    jsonStructuralEquals(previous.preResolvedClipPath, current.preResolvedClipPath));
 
 /** 最终放置依赖本轮准备与子几何，不读取裁剪外壳 */
 export const compareScopeLayoutInputs = (
@@ -58,6 +49,15 @@ export const compareScopeLayoutInputs = (
   (previous.layouts === current.layouts ||
     (previous.layouts.length === current.layouts.length &&
       previous.layouts.every((layout, index) => compareReferenceGeometry(layout, current.layouts[index], 'boundary'))));
+
+/** 批内 preparation 与数组外壳可重建；按点、数值变换链和实际子几何比较 */
+export const compareScopeCompileInputs = (
+  previous: NonNullable<WeaveScopeState['compile']>['context'],
+  current: NonNullable<WeaveScopeState['compile']>['context'],
+): boolean =>
+  previous === current ||
+  (compareScopeLayoutInputs(previous, current) &&
+    jsonStructuralEquals(previous.preResolvedClipPath, current.preResolvedClipPath));
 
 /** 仅保留不可变领域值，clip.resolve 保持本轮上下文，不复用旧闭包 */
 export const retainCanonicalScope = (

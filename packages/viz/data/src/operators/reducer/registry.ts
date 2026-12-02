@@ -13,26 +13,6 @@ import type {
 import { BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS, BUILTIN_STATISTICS_REDUCERS } from './definitions';
 import type { IRDataReducerOperation } from './schema';
 
-/**
- * 注册独立统计计算，不以 kind 猜测语义等价
- * @template TImplementation 自定义归约实现类型，默认限定同步数据行结果
- * @param definitions 已注册的语义定义；省略时使用内置定义注册表
- * @param custom 自定义计算实现；省略时仅注册内置实现
- * @returns 名称到计算实现的映射，保留同步与异步结果类型
- * @throws {RetikzDataError} 实现重复、对应定义未注册或 Definition 对象身份不一致
- */
-export const resolveStatisticsReducerImplementationRegistry = <
-  TImplementation extends AnyStatisticsReducerImplementation = AnySynchronousStatisticsReducerImplementation,
->(
-  definitions: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
-  custom: ReadonlyArray<TImplementation> = [],
-): Map<string, TImplementation | AnySynchronousStatisticsReducerImplementation> =>
-  resolveImplementationRegistry(
-    definitions,
-    [...BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS, ...custom],
-    extractStatisticOperation,
-  );
-
 /** 默认 statistics reducer registry 的私有稳定索引 */
 const BUILTIN_STATISTICS_REDUCER_REGISTRY = createReadonlyMap(
   BUILTIN_STATISTICS_REDUCERS.map(def => [extractStatisticOperation(def.schema), def] as const),
@@ -57,6 +37,26 @@ export const resolveStatisticsReducerRegistry = (
 
   return registry;
 };
+
+/**
+ * 注册独立统计计算，不以 kind 猜测语义等价
+ * @template TImplementation 自定义归约实现类型，默认限定同步数据行结果
+ * @param definitions 已注册的语义定义；省略时使用内置定义注册表
+ * @param custom 自定义计算实现；省略时仅注册内置实现
+ * @returns 名称到计算实现的映射，保留同步与异步结果类型
+ * @throws {RetikzDataError} 实现重复、对应定义未注册或 Definition 对象身份不一致
+ */
+export const resolveStatisticsReducerImplementationRegistry = <
+  TImplementation extends AnyStatisticsReducerImplementation = AnySynchronousStatisticsReducerImplementation,
+>(
+  definitions: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
+  custom: ReadonlyArray<TImplementation> = [],
+): Map<string, TImplementation | AnySynchronousStatisticsReducerImplementation> =>
+  resolveImplementationRegistry(
+    definitions,
+    [...BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS, ...custom],
+    extractStatisticOperation,
+  );
 
 /** 用选中的 definition schema 收窄 reducer operation */
 const parseReducerOperation = (definition: AnyStatisticsReducerDefinition, operation: IRDataReducerOperation): never =>

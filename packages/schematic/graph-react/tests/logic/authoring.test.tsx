@@ -64,6 +64,11 @@ describe('Group React 编写', () => {
   });
 });
 
+const normalizeReact = (element: ReturnType<typeof createElement>) => {
+  const input = convertReactToInputScene(element);
+  return normalizeScene(input);
+};
+
 describe('Block React 编写', () => {
   it('将字符串 Header 文本保留为稀疏 Source 文本', () => {
     const result = normalizeReact(createElement(BlockHeader, { title: 'User', description: 'Domain entity' }));
@@ -282,11 +287,6 @@ const WrappedRoute: FC = () =>
     createElement(Step, { kind: 'move', to: 'source' }),
     createElement(Step, { kind: 'line', to: 'target' }),
   );
-
-const normalizeReact = (element: ReturnType<typeof createElement>) => {
-  const input = convertReactToInputScene(element);
-  return normalizeScene(input);
-};
 
 describe('@retikz/graph-react 封装边界', () => {
   it('独立公开每个 Graph 语义组合', async () => {

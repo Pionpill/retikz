@@ -12,23 +12,6 @@ import type {
   ScopeCompileContext,
 } from './types';
 
-/** 编排 Scope 自身布局与绘制，消费 prepared 并补算缺项，不递归子树 */
-export const compileScope = (
-  canon: CanonicalScope,
-  context: ScopeCompileContext,
-  prepared?: PreparedScopeCompilation,
-): CompiledScope => {
-  const layout = layoutScope(canon, context, prepared?.layout);
-  const emit = emitScope(canon, layout.overall, context, prepared?.emit);
-  return {
-    shape: canon.envelope.shape,
-    boundary: { ...canon.envelope.shape, isShape: true },
-    layout,
-    emit,
-    zIndex: canon.style.zIndex,
-  };
-};
-
 /** 消费调用方确认有效的布局产物，补算包络和放置 */
 const layoutScope = (
   canon: CanonicalScope,
@@ -83,5 +66,22 @@ const emitScope = (
       ...(clip.clipRef === undefined ? {} : { clipRef: clip.clipRef }),
       ...(animations.length === 0 ? {} : { animations }),
     },
+  };
+};
+
+/** 编排 Scope 自身布局与绘制，消费 prepared 并补算缺项，不递归子树 */
+export const compileScope = (
+  canon: CanonicalScope,
+  context: ScopeCompileContext,
+  prepared?: PreparedScopeCompilation,
+): CompiledScope => {
+  const layout = layoutScope(canon, context, prepared?.layout);
+  const emit = emitScope(canon, layout.overall, context, prepared?.emit);
+  return {
+    shape: canon.envelope.shape,
+    boundary: { ...canon.envelope.shape, isShape: true },
+    layout,
+    emit,
+    zIndex: canon.style.zIndex,
   };
 };
