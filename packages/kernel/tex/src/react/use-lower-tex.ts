@@ -85,11 +85,8 @@ const getOrCreateEngineEntry = (extensions: Array<MathJaxExtension>, engineKey: 
  * ```
  */
 export const useLowerTex = (options?: MathJaxLowerTexOptions): MathJaxLowerTexState => {
-  /** 根据规范化配置生成 React engine 缓存键 */
-  const formatEngineCacheKey = (extensions: ReadonlyArray<MathJaxExtension>): string => extensions.join(',');
-
   const extensions = resolveMathJaxExtensions(options);
-  const engineKey = formatEngineCacheKey(extensions);
+  const engineKey = extensions.join(',');
   const diagnosticRef = useRef(options?.onDiagnostic);
   const [stateEntry, setStateEntry] = useState<TexLoweringStateEntry>(() => ({
     key: engineKey,
@@ -106,13 +103,12 @@ export const useLowerTex = (options?: MathJaxLowerTexOptions): MathJaxLowerTexSt
       .then(engine => {
         if (!isEffectActive) return;
 
-        const forwardDiagnostic: NonNullable<MathJaxLowerTexOptions['onDiagnostic']> = diagnostic => {
-          diagnosticRef.current?.(diagnostic);
-        };
-
         setStateEntry({
           key: engineKey,
-          state: { status: 'ready', lowerTex: createLowerTex(engine, { onDiagnostic: forwardDiagnostic }) },
+          state: {
+            status: 'ready',
+            lowerTex: createLowerTex(engine, { onDiagnostic: diagnostic => diagnosticRef.current?.(diagnostic) }),
+          },
         });
       })
       .catch(error => {
