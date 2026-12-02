@@ -1,4 +1,4 @@
-import { point } from '@retikz/math';
+import { DEFAULT_EPSILON } from '@retikz/math';
 
 import type { IRPosition, IRTarget } from '../../../schemas';
 import { FoldStepVia } from '../../../schemas';
@@ -36,5 +36,6 @@ export const foldCornersOf = (
   ];
 };
 
-/** 判断两个已解析坐标是否逐分量相等 */
-export const isSamePoint = (a: IRPosition | null, b: IRPosition | null): boolean => !!a && !!b && point.isEqual(a, b);
+/** 判断两个已解析坐标是否在默认几何容差内重合 */
+export const isSamePoint = (a: IRPosition | null, b: IRPosition | null): boolean =>
+  !!a && !!b && Math.abs(a[0] - b[0]) <= DEFAULT_EPSILON && Math.abs(a[1] - b[1]) <= DEFAULT_EPSILON;
