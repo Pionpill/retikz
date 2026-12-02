@@ -14,7 +14,7 @@ import type {
 import { normalizeNode, normalizePath } from '../element';
 import type { SceneNormalizeContext } from './context';
 import { childSourcePath, embedSlotSourcePath, inputEmbedIdentityOf, scopeContextOf } from './context';
-import type { InputScene, InputAuthoringSite, InputChild } from './types';
+import type { InputAuthoringSite, InputChild } from './types';
 
 /** 只有作者侧 target 简写需要转换，纯 Core 步骤保持原样 */
 const hasTargetShorthand = (step: InputStep): boolean =>
@@ -23,9 +23,8 @@ const hasTargetShorthand = (step: InputStep): boolean =>
   (step.kind === 'arc' && typeof step.center === 'string') ||
   (step.kind === 'smooth' && step.points.some(point => typeof point === 'string'));
 
-/** 判断一个 child 是否为需经 Vanilla 处理的作者侧路径 */
-const isInputPath = (child: InputChild): child is InputPath =>
-  !('namespace' in child) &&
+/** 判断一个非 composite child 是否为需经 Vanilla 处理的作者侧路径 */
+const isInputPath = (child: Exclude<InputChild, { namespace: string }>): child is InputPath =>
   child.type === 'path' &&
   ('authoring' in child ||
     'way' in child ||
@@ -34,7 +33,7 @@ const isInputPath = (child: InputChild): child is InputPath =>
 
 /** 将嵌入 slot 的 Input child 在当前 Scene traversal 中归一化 */
 const normalizeEmbeddedChildren = (
-  children: InputScene['children'],
+  children: ReadonlyArray<InputChild>,
   context: SceneNormalizeContext,
 ): EmbedChildrenNormalizationResult => {
   const contributions: Array<CoreProviderContribution> = [];
