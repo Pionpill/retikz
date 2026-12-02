@@ -12,15 +12,13 @@ description: 使用 @retikz/math 的数值守卫、角度规范化、点与二�
 - **默认容差**：常量 <ApiSourceLink label="DEFAULT_EPSILON" path="packages/kernel/math/src/constants.ts" startLine={2}>`DEFAULT_EPSILON`</ApiSourceLink> 为 `1e-9`，供全包向量单位化、求交与圆角轮廓复用。
 - **有限数值守卫**：调用 <ApiSourceLink label="isFiniteNumber" path="packages/kernel/math/src/primitives/point.ts" startLine={14}>`isFiniteNumber(value)`</ApiSourceLink> 判断动态值是否为有限 `number`（排除 `NaN` 与 `±Infinity`）。
 - **有限点守卫**：调用 <ApiSourceLink label="isFinitePoint" path="packages/kernel/math/src/primitives/point.ts" startLine={20}>`isFinitePoint(value)`</ApiSourceLink> 判断动态值是否为两个有限数构成的二维点 `Position`。
-- **无穷数值守卫**：调用 <ApiSourceLink label="isInfiniteNumber" path="packages/kernel/math/src/primitives/point.ts" startLine={27}>`isInfiniteNumber(value)`</ApiSourceLink> 仅在值为 `Infinity` 或 `-Infinity` 时返回 `true`。
 
 ```ts
-import { DEFAULT_EPSILON, isFiniteNumber, isFinitePoint, isInfiniteNumber } from '@retikz/math';
+import { DEFAULT_EPSILON, isFiniteNumber, isFinitePoint } from '@retikz/math';
 
 DEFAULT_EPSILON; // 1e-9
 isFiniteNumber(42); // true
 isFinitePoint([10, Number.NaN]); // false
-isInfiniteNumber(-Infinity); // true
 ```
 
 ## 角度与扫描范围
@@ -183,12 +181,6 @@ $$
       kind: 'function',
       type: '(value: unknown) => value is Position',
       description: '判断动态值是否为包含两个有限数的二维点。',
-    },
-    {
-      name: 'isInfiniteNumber',
-      kind: 'function',
-      type: '(value: unknown) => value is number',
-      description: '仅当值为 `Infinity` 或 `-Infinity` 时返回 `true`。',
     },
     {
       name: 'DEG_TO_RAD / RAD_TO_DEG',

@@ -888,7 +888,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'vector2',
         'isFiniteNumber',
         'isFinitePoint',
-        'isInfiniteNumber',
         'lerp',
       ],
       schemas: [],
