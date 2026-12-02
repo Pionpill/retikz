@@ -1,4 +1,4 @@
-import type { InputBubbleChartEmbed } from '@retikz/chart-vanilla/point';
+import type { BubbleChartOptions } from '@retikz/chart-vanilla/point';
 import { bubbleChartInputEmbedAdapter } from '@retikz/chart-vanilla/point';
 import type { IRBubbleChart } from '@retikz/chart/point';
 
@@ -13,10 +13,10 @@ import { collectBubbleChartDeclarations } from './declaration-collection';
 export type BubbleChartProps = TypedChartCommonProps<IRBubbleChart>;
 
 /** Bubble 具体类型的 Chart React 组件 */
-export const BubbleChart = createTypedChartComponent<BubbleChartProps, IRBubbleChart, InputBubbleChartEmbed>(
+export const BubbleChart = createTypedChartComponent<BubbleChartProps, IRBubbleChart, BubbleChartOptions>(
   ChartDisplayName.BubbleChart,
   props =>
-    createTypedChartInput<BubbleChartProps, IRBubbleChart, InputBubbleChartEmbed>(
+    createTypedChartInput<BubbleChartProps, IRBubbleChart, BubbleChartOptions>(
       props,
       collectBubbleChartDeclarations(props.children),
       'BubbleEncodings',

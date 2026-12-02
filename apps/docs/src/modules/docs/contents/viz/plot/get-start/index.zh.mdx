@@ -112,6 +112,8 @@ document.getElementById('plot')!.innerHTML = renderPlot(
 
 需要追踪图元对应的数据时，独立的 `<Plot>` 可通过 `onLineage` 在 React 提交后接收来源信息。在普通 Vanilla 场景里嵌入 Plot 不会自动通知；可在宿主成功后显式读取 Plot 的 lineage。独立的 `renderPlot` 和 `renderPlotAsync` 可通过 `lineage` 选项同时返回 SVG 和来源信息。
 
+`buildPlotIR` 只返回可序列化的 Source；需要 mark 的标签回调时，用 `buildPlotAuthoring` 同时取得 `spec` 与 `runtime.resolveLabel`。未显式指定的位置比例尺默认由 Plot 按字段类型推断。同步与异步渲染都在绘制成功后才向 lineage sink 交付事件。
+
 ## 延伸阅读
 
 <LinkedSections

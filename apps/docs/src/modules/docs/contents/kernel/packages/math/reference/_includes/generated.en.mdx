@@ -415,7 +415,7 @@ export type LineSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"buildContourCommands"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={490}>buildContourCommands</ApiSourceLink>
+#### <ApiSourceLink label={"buildContourCommands"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={523}>buildContourCommands</ApiSourceLink>
 
 An empty fillet list preserves the original contour. A nonempty list must match the same segment sequence and closed flag; segments are trimmed and tangent arcs inserted. Zero-radius seams remain sharp. No closing command is emitted when closed is false.
 
@@ -450,7 +450,7 @@ export declare const buildContourCommands: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intersectContourRay"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={585}>intersectContourRay</ApiSourceLink>
+#### <ApiSourceLink label={"intersectContourRay"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={618}>intersectContourRay</ApiSourceLink>
 
 The explicit ray origin need not be the contour center; direction is toward minus rayOrigin. Tests trimmed lines, original arcs, and fillet arcs, selecting the smallest positive ray parameter. An empty fillet list queries the original contour; a nonempty list must match the segments. Returns undefined when no hit exists.
 
@@ -487,7 +487,7 @@ export declare const intersectContourRay: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"solveContourFillets"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={449}>solveContourFillets</ApiSourceLink>
+#### <ApiSourceLink label={"solveContourFillets"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={482}>solveContourFillets</ApiSourceLink>
 
 An omitted or nonpositive radius returns an empty list. Arc-to-arc seams requiring a fillet return undefined. closed defaults to true and includes the wraparound seam. For an open contour, only internal seams are rounded; a final clampedToZero placeholder preserves one result per segment so construction and intersection can skip the absent wraparound seam.
 
@@ -1725,6 +1725,34 @@ export declare const isPositiveBoundsRect: (rect: BoundsRect) => boolean;
 
 ```ts
 export declare const mergeBounds: (...bounds: Array<AxisAlignedBounds | undefined>) => AxisAlignedBounds | undefined;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"mergeBoundsRects"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={174}>mergeBoundsRects</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name    | Type / signature | Description |
+| ---------- | ------- | ---------------- | ----------- |
+| Parameters | `left`  | `BoundsRect`     | —           |
+|            | `right` | `BoundsRect`     | —           |
+| Returns    | —       | `BoundsRect`     | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const mergeBoundsRects: (left: BoundsRect, right: BoundsRect) => BoundsRect;
 ```
 
 </DocTab>

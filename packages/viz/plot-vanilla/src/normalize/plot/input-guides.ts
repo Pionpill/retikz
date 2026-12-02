@@ -1,9 +1,10 @@
 import type { IRPlotAxisGuide, IRPlotLegendGuide } from '@retikz/plot';
 
+import type { PlotViewBinding } from './input';
 import type { InputPlotPositionScaleType } from './input-scales';
 
 /** <PlotAxis> props：坐标轴配置；网格走 axis-level `grid`（与 IR axis.grid 对应，非独立 <Grid> 组件） */
-export type InputPlotAxis = {
+export type InputPlotAxis = PlotViewBinding<'coordinateView' | 'facetId' | 'scaffoldId' | 'trackId'> & {
   /**
    * 装饰哪个定位维度：cartesian 的 x（水平）/ y（垂直）；polar 的 x（角向）/ y（径向）；
    * custom coordinate 使用 definition 声明的 role。维度须匹配坐标系合法集，否则 lowering fail-loud
@@ -21,14 +22,6 @@ export type InputPlotAxis = {
   tickLabels?: IRPlotAxisGuide['tickLabels'];
   /** 是否画对齐本轴刻度的网格线，以及在组合坐标中投放到哪些目标；缺省 = false */
   grid?: IRPlotAxisGuide['grid'];
-  /** 选择坐标轴所属的具名坐标视图 */
-  coordinateView?: string;
-  /** 将坐标轴限定到指定分面 */
-  facetId?: string;
-  /** 选择坐标轴所属的共享坐标骨架 */
-  scaffoldId?: string;
-  /** 在共享坐标骨架中选择目标轨道 */
-  trackId?: string;
   /** 控制轴线的放置侧或交叉位置 */
   placement?: IRPlotAxisGuide['placement'];
   /** 坐标轴标题的内容与外观 */

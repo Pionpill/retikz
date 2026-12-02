@@ -2,7 +2,7 @@ export * from './contract';
 export { createFlowDiagramProviderContribution, flowDiagramDefinition, flowDiagramProviderKey } from './pipeline';
 export {
   BUILTIN_FLOW_LAYOUT_DEFINITIONS,
-  getFlowLayoutCatalog,
+  createFlowLayoutCatalog,
   layeredFlowLayoutDefinition,
   routeFlowRelations,
 } from './providers';

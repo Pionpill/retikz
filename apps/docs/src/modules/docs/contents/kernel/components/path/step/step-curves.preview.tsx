@@ -136,7 +136,7 @@ export const StepCurvesPreview = (values: StepCurvesPreviewValues) => {
       </Path>
       {isSmooth &&
         SmoothPoints.map((point, index) => (
-          <Circle key={index} center={point} radius={3} style={{ fill: 'dodgerblue', stroke: 'none' }} />
+          <Circle key={String(index)} center={point} radius={3} style={{ fill: 'dodgerblue', stroke: 'none' }} />
         ))}
     </Layout>
   );

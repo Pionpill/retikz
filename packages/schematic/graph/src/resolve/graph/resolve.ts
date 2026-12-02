@@ -1,5 +1,6 @@
-import type { IRChild, IRScope, CanonicalTheme } from '@retikz/core';
+import type { CssColorValue, IRChild, IRScope, CanonicalTheme } from '@retikz/core';
 import { categoricalColorAt, DEFAULT_RESOLVED_THEME } from '@retikz/core';
+import type { NonEmptyReadonlyArray } from '@retikz/foundation';
 
 import type {
   IRBlock,
@@ -23,8 +24,8 @@ type GraphProjectionContext = Readonly<{
 }>;
 
 type GroupColorContext = {
-  palette: CanonicalTheme['colors']['categorical'];
-  colorByGroup: Map<string, CanonicalTheme['colors']['categorical'][number]>;
+  palette: NonEmptyReadonlyArray<CssColorValue>;
+  colorByGroup: Map<string, CssColorValue>;
   nextGroupIndex: number;
 };
 
@@ -130,12 +131,13 @@ const projectBlockRow = (
   source: IRBlockRow,
   context: GraphProjectionContext,
   options: GraphResolveContext,
-): IRBlockRow => ({
-  ...source,
-  ...(!('children' in source) || source.children === undefined
-    ? {}
-    : { children: projectChildren(source.children, context, options) }),
-});
+): IRBlockRow =>
+  source.children === undefined
+    ? source
+    : {
+        ...source,
+        children: projectChildren(source.children, context, options),
+      };
 
 const projectGraph = (source: IRGraph, context: GraphProjectionContext, options: GraphResolveContext): IRGraph => {
   const nestedContext = graphContext(source, context);
@@ -181,10 +183,7 @@ const createGroupColorContext = (theme: CanonicalTheme): GroupColorContext => ({
 });
 
 /** 按首次出现顺序从分类色板头部为一个视觉 group 分配颜色 */
-const resolveGroupColor = (
-  group: string,
-  context: GroupColorContext,
-): CanonicalTheme['colors']['categorical'][number] => {
+const resolveGroupColor = (group: string, context: GroupColorContext): CssColorValue => {
   const existingColor = context.colorByGroup.get(group);
   if (existingColor !== undefined) return existingColor;
 

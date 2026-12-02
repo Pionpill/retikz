@@ -1,3 +1,4 @@
+import { mergeBoundsRects } from '@retikz/math';
 import type { AxisAlignedBounds, BoundsRect } from '@retikz/math';
 import { boundsOf, boundsToRect, expandBounds } from '@retikz/math';
 
@@ -71,12 +72,7 @@ export const unionBoundsRects = (
   if (left === undefined) return right;
   if (right === undefined) return left;
 
-  const minX = Math.min(left.x, right.x);
-  const minY = Math.min(left.y, right.y);
-  const maxX = Math.max(left.x + left.width, right.x + right.width);
-  const maxY = Math.max(left.y + left.height, right.y + right.height);
-
-  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+  return mergeBoundsRects(left, right);
 };
 
 /** 求矩形交集，无交集时返回 undefined */

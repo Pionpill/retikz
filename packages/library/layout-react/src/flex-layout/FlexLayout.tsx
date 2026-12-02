@@ -1,6 +1,6 @@
 import type { InputFlexLayoutConfig } from '@retikz/layout';
 import { LayoutItemKind } from '@retikz/layout';
-import type { InputFlexLayout } from '@retikz/layout-vanilla';
+import type { FlexLayoutOptions } from '@retikz/layout-vanilla';
 import { flexLayoutInputEmbedAdapter } from '@retikz/layout-vanilla';
 import type { ReactInputEmbedContext } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
@@ -26,7 +26,7 @@ const createFlexLayoutInput = (props: Readonly<Record<string, unknown>>, context
   void _authoring;
   const collected = createInputLayoutItems(children, LayoutItemKind.Flex, context);
 
-  return { ...input, children: collected } satisfies InputFlexLayout;
+  return { ...input, children: collected } satisfies FlexLayoutOptions;
 };
 
 const FlexLayoutComponent: FC<FlexLayoutProps> = () => null;

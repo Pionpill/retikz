@@ -6,12 +6,13 @@ import {
   BendOutAngleSchema,
   SmoothTensionSchema,
 } from '@retikz/core';
-import { cloneAndFreezeJson, jsonStructuralEquals } from '@retikz/foundation';
+import { jsonStructuralEquals } from '@retikz/foundation';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 import type { ZodType } from 'zod';
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import type {
+  InputFlowLayoutContainer,
   FlowLayoutDefinition,
   InputFlowLayoutElement,
   FlowLayoutElementOutput,
@@ -23,13 +24,18 @@ import type {
   InputFlowLayoutRelation,
   FlowLayoutRoute,
 } from '../../contract';
-import { coincidentFlowEndpoints, resolveFlowEndpointPosition, createFlowOrthogonalCandidates } from '../../providers';
-import { flowBendGeometryFailure, flowRouteLabelBounds } from '../../providers';
+import {
+  coincidentFlowEndpoints,
+  resolveFlowEndpointPosition,
+  createFlowOrthogonalCandidates,
+  flowBendGeometryFailure,
+  flowRouteLabelBounds,
+} from '../../providers';
 import type { FlowEndpointTarget } from '../../schemas';
 import { FlowRoutingKind } from '../../shared';
 import { FLOW_BEND_ANGLES } from '../../shared/geometry';
 
-const invalidOutput = (
+export const invalidOutput = (
   definition: FlowLayoutDefinition,
   path: ReadonlyArray<string | number>,
   reason: string,
@@ -49,16 +55,6 @@ const invalidOutput = (
   });
 };
 
-const callbackFailed = (definition: FlowLayoutDefinition, reason: string, cause?: unknown): never => {
-  throw new RetikzDiagramError({
-    code: RetikzDiagramErrorCode.ProviderDefinitionCallbackFailed,
-    message: `Flow Layout Definition '${definition.name}' callback failed: ${reason}`,
-    details: { capability: 'flow-layout', definition: definition.name, reason },
-    cause,
-  });
-};
-
-/** 检查布局计算后才产生的有限数值约束 */
 const resolveFiniteNumber = (
   value: number,
   definition: FlowLayoutDefinition,
@@ -90,7 +86,9 @@ const collapsePoints = (points: ReadonlyArray<Position>): ReadonlyArray<Position
     (point, index) => index === 0 || point[0] !== points[index - 1]?.[0] || point[1] !== points[index - 1]?.[1],
   );
 
-const flattenElements = (elements: ReadonlyArray<InputFlowLayoutElement>): ReadonlyArray<InputFlowLayoutElement> =>
+export const flattenElements = (
+  elements: ReadonlyArray<InputFlowLayoutElement>,
+): ReadonlyArray<InputFlowLayoutElement> =>
   elements.flatMap(element => [element, ...(element.kind === 'leaf' ? [] : flattenElements(element.elements))]);
 
 /** 判断两个有限布局数值是否满足带尺度 epsilon 的小于等于关系 */
@@ -214,14 +212,14 @@ const assertElementGeometry = (
   visitScope(elements);
 };
 
-type PlacementRecord = Readonly<{
+export type PlacementRecord = Readonly<{
   input: InputFlowLayoutPlacement;
   output: FlowLayoutPlacementOutput;
 }>;
 
-const assertPlacementInput = (
+export const assertPlacementInput = (
   definition: FlowLayoutDefinition,
-  expected: Extract<InputFlowLayoutElement, { kind: 'layout' }>,
+  expected: InputFlowLayoutContainer,
   input: InputFlowLayoutPlacement,
 ): void => {
   if (input.layout.id !== expected.id || input.layout.kind !== expected.placement.kind) {
@@ -267,7 +265,7 @@ const assertPlacementInput = (
   }
 };
 
-const resolvePlacementOutput = (
+export const resolvePlacementOutput = (
   definition: FlowLayoutDefinition,
   input: InputFlowLayoutPlacement,
   value: FlowLayoutPlacementOutput,
@@ -301,7 +299,7 @@ const resolvePlacementOutput = (
   return { bounds: resolveBounds(value.bounds, definition, [...path, 'bounds']), elements };
 };
 
-const assertRecordedPlacements = (
+export const assertRecordedPlacements = (
   definition: FlowLayoutDefinition,
   input: InputFlowLayoutComputation,
   output: FlowLayoutOutput,
@@ -310,7 +308,7 @@ const assertRecordedPlacements = (
   const boundsById = new Map(output.elements.map(element => [element.id, element.bounds]));
 
   for (const layout of flattenElements(input.elements).filter(
-    (element): element is Extract<InputFlowLayoutElement, { kind: 'layout' }> => element.kind === 'layout',
+    (element): element is InputFlowLayoutContainer => element.kind === 'layout',
   )) {
     const record = records.get(layout.id);
     if (record === undefined) {
@@ -423,8 +421,8 @@ const assertRoute = (
     );
   }
 
-  const source = resolveFlowEndpointPosition(endpoints.source, elements, context);
-  const target = resolveFlowEndpointPosition(endpoints.target, elements, context);
+  const source = resolveFlowEndpointPosition(endpoints.source, elements, context, { relationIndex, end: 'source' });
+  const target = resolveFlowEndpointPosition(endpoints.target, elements, context, { relationIndex, end: 'target' });
   const curve = route.kind === 'bend' || route.kind === 'curve' || route.kind === 'cubic';
   const matches = (
     endpoint: FlowEndpointTarget,
@@ -506,7 +504,7 @@ const assertRoute = (
   }
 };
 
-const resolveFlowLayoutOutput = (
+export const resolveFlowLayoutOutput = (
   definition: FlowLayoutDefinition,
   input: InputFlowLayoutComputation,
   value: FlowLayoutOutput,
@@ -688,8 +686,11 @@ const resolveFlowLayoutOutput = (
 
       if (
         coincidentFlowEndpoints(
-          resolveFlowEndpointPosition(endpoint.target, elements, context),
-          resolveFlowEndpointPosition(other.target, elements, context),
+          resolveFlowEndpointPosition(endpoint.target, elements, context, {
+            relationIndex: endpoint.index,
+            end: endpoint.end,
+          }),
+          resolveFlowEndpointPosition(other.target, elements, context, { relationIndex: other.index, end: other.end }),
         )
       )
         invalidOutput(
@@ -702,125 +703,4 @@ const resolveFlowLayoutOutput = (
   });
 
   return { elements, relations };
-};
-
-/** 同步调用并验证一个 Flow Layout Definition，返回脱离且深冻结的唯一几何 */
-export const executeFlowLayout = (
-  definition: FlowLayoutDefinition,
-  input: InputFlowLayoutComputation,
-  placementContext?: FlowLayoutExecutionContext,
-): FlowLayoutOutput => {
-  const inputSnapshot = cloneAndFreezeJson(input, `Flow Layout Definition '${definition.name}' input`);
-  const layouts = new Map(
-    flattenElements(inputSnapshot.elements)
-      .filter((element): element is Extract<InputFlowLayoutElement, { kind: 'layout' }> => element.kind === 'layout')
-      .map(element => [element.id, element]),
-  );
-  const placements = new Map<string, PlacementRecord>();
-
-  const executionContext: FlowLayoutExecutionContext = Object.freeze({
-    resolveEndpoint: query => {
-      if (placementContext === undefined)
-        return invalidOutput(definition, ['relations'], 'Endpoint query context is unavailable.');
-      return cloneAndFreezeJson(placementContext.resolveEndpoint(cloneAndFreezeJson(query)));
-    },
-    resolveRoutePoints: query => {
-      if (placementContext === undefined)
-        return invalidOutput(definition, ['relations'], 'Route point query context is unavailable.');
-      return cloneAndFreezeJson(placementContext.resolveRoutePoints(cloneAndFreezeJson(query)));
-    },
-    placeLayout: value => {
-      const layoutId = value.layout.id;
-      const expected = layouts.get(layoutId);
-      if (expected === undefined) {
-        return invalidOutput(definition, ['layouts', layoutId], 'placeLayout referenced an unknown Layout.', [
-          layoutId,
-        ]);
-      }
-
-      if (placements.has(layoutId)) {
-        return invalidOutput(
-          definition,
-          ['layouts', layoutId],
-          'each authored Layout must call placeLayout exactly once.',
-          [layoutId],
-        );
-      }
-
-      assertPlacementInput(definition, expected, value);
-      if (placementContext === undefined) {
-        return invalidOutput(definition, ['layouts', layoutId], 'Layout placement context is unavailable.', [layoutId]);
-      }
-
-      const placementInput = cloneAndFreezeJson(value, `Flow Layout '${layoutId}' placement input`);
-      const placementOutput = resolvePlacementOutput(
-        definition,
-        placementInput,
-        cloneAndFreezeJson(placementContext.placeLayout(placementInput), `Flow Layout '${layoutId}' placement output`),
-      );
-      const output = cloneAndFreezeJson(placementOutput);
-      placements.set(layoutId, { input: placementInput, output });
-
-      return output;
-    },
-  });
-
-  let callbackOutput: FlowLayoutOutput;
-
-  try {
-    callbackOutput = definition.layout(inputSnapshot, executionContext);
-  } catch (cause) {
-    if (
-      cause instanceof RetikzDiagramError &&
-      (cause.code === RetikzDiagramErrorCode.FlowLayoutOutputInvalid ||
-        cause.code === RetikzDiagramErrorCode.FlowMaterializationFailed ||
-        cause.code === RetikzDiagramErrorCode.FlowBezierRouteUnavailable ||
-        cause.code === RetikzDiagramErrorCode.FlowConstraintUnsatisfiable)
-    )
-      throw cause;
-
-    return callbackFailed(definition, 'layout callback threw.', cause);
-  }
-
-  let detachedOutput: FlowLayoutOutput;
-
-  try {
-    detachedOutput = cloneAndFreezeJson(callbackOutput, `Flow Layout Definition '${definition.name}' output`);
-  } catch (cause) {
-    return invalidOutput(definition, [], 'output must contain only JSON-safe plain data.', undefined, cause);
-  }
-
-  const output = cloneAndFreezeJson(
-    resolveFlowLayoutOutput(definition, inputSnapshot, detachedOutput, executionContext),
-  );
-  assertRecordedPlacements(definition, inputSnapshot, output, placements);
-
-  for (const [index, relation] of inputSnapshot.relations.entries()) {
-    if (relation.routing.kind !== 'smooth') continue;
-
-    const route = output.relations[index].route;
-    const expected = executionContext.resolveRoutePoints({
-      elements: output.elements,
-      source: output.relations[index].source,
-      target: output.relations[index].target,
-      points: relation.routing.points,
-    });
-    if (
-      route.kind !== 'smooth' ||
-      route.tension !== relation.routing.tension ||
-      route.points.length !== expected.length ||
-      route.points.some(
-        (point, pointIndex) => point[0] !== expected[pointIndex][0] || point[1] !== expected[pointIndex][1],
-      )
-    ) {
-      invalidOutput(
-        definition,
-        ['relations', index, 'route'],
-        'smooth route must preserve all resolved knots, order and tension.',
-        [relation.source.id, relation.target.id],
-      );
-    }
-  }
-
-  return output;
 };

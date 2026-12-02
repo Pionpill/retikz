@@ -383,9 +383,9 @@ Line 配方把位置、顺序、系列和常量属性映射到 Plot Path；启�
 
 从 `@retikz/chart/line` 导出。React 的 LineEncodings / LineProperties / LineMark 对应 Vanilla 的 encodings / properties / marks，以及 IR 的 recipe 同名字段。
 
-### 折线配置
+#### 折线配置
 
-#### [LineChartSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts) / [IRLineChart](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts)
+##### [LineChartSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts) / [IRLineChart](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts)
 
 <DocTabs defaultValue="schema">
 <DocTab value="schema" label="Schema">
@@ -419,7 +419,7 @@ export type IRLineChart = ZodInfer<typeof LineChartSchema>;
 </DocTab>
 </DocTabs>
 
-#### [LineChartRecipeSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts)
+##### [LineChartRecipeSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts)
 
 <ZodSchema
   name="LineChartRecipeSchema"
@@ -433,9 +433,9 @@ export type IRLineChart = ZodInfer<typeof LineChartSchema>;
   }}
 />
 
-### 折线映射
+#### 折线映射
 
-#### [LineChartEncodingsSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/encoding-schema.ts) / [IRLineChartEncodings](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts)
+##### [LineChartEncodingsSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/encoding-schema.ts) / [IRLineChartEncodings](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts)
 
 <DocTabs defaultValue="schema">
 <DocTab value="schema" label="Schema">
@@ -464,9 +464,9 @@ export type IRLineChartEncodings = ZodInfer<typeof LineChartEncodingsSchema>;
 </DocTab>
 </DocTabs>
 
-### 折线属性
+#### 折线属性
 
-#### [LineChartPropertiesSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts) / [IRLineChartProperties](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts)
+##### [LineChartPropertiesSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts) / [IRLineChartProperties](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts)
 
 <DocTabs defaultValue="schema">
 <DocTab value="schema" label="Schema">
@@ -490,7 +490,7 @@ export type IRLineChartProperties = ZodInfer<typeof LineChartPropertiesSchema>;
 </DocTab>
 </DocTabs>
 
-#### [LinePathPropertiesSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts) / [IRLinePathProperties](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts)
+##### [LinePathPropertiesSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts) / [IRLinePathProperties](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts)
 
 <DocTabs defaultValue="schema">
 <DocTab value="schema" label="Schema">
@@ -522,7 +522,7 @@ export type IRLinePathProperties = ZodInfer<typeof LinePathPropertiesSchema>;
 </DocTab>
 </DocTabs>
 
-#### [LinePointPropertiesSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts) / [IRLinePointProperties](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts)
+##### [LinePointPropertiesSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts) / [IRLinePointProperties](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts)
 
 <DocTabs defaultValue="schema">
 <DocTab value="schema" label="Schema">
@@ -550,9 +550,9 @@ export type IRLinePointProperties = ZodInfer<typeof LinePointPropertiesSchema>;
 </DocTab>
 </DocTabs>
 
-### 折线图元
+#### 折线图元
 
-#### [LineChartMarkSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts) / [IRLineMark](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts)
+##### [LineChartMarkSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts) / [IRLineMark](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts)
 
 <DocTabs defaultValue="schema">
 <DocTab value="schema" label="Schema">
@@ -578,7 +578,7 @@ export type IRLineMark = ZodInfer<typeof LineChartMarkSchema>;
 </DocTab>
 </DocTabs>
 
-#### [LineMarkEncodingsSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts)
+##### [LineMarkEncodingsSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/line/schema.ts)
 
 <ZodSchema
   name="LineMarkEncodingsSchema"

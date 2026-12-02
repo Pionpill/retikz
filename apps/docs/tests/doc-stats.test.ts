@@ -77,7 +77,7 @@ describe('文档阅读统计', () => {
 
       expect(expanded).not.toBeNull();
       expect(expanded?.chars).toBe(original?.chars);
-      expect(expanded?.examples).toBe(10);
+      expect(expanded?.examples).toBe(original?.examples);
       expect(expanded?.readingMinutes).toBe(original?.readingMinutes);
       expect(expanded!.referenceChars).toBeGreaterThan(original!.referenceChars);
     }

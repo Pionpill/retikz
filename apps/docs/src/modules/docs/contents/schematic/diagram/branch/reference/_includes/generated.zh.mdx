@@ -6,7 +6,7 @@
 
 ## 组件声明
 
-#### <ApiSourceLink label={"BranchDiagram"} path={"packages/schematic/diagram-react/src/branch/BranchDiagram.tsx"} startLine={60}>BranchDiagram</ApiSourceLink> / <ApiSourceLink label={"BranchDiagramProps"} path={"packages/schematic/diagram-react/src/branch/authoring.ts"} startLine={102}>BranchDiagramProps</ApiSourceLink>
+#### <ApiSourceLink label={"BranchDiagram"} path={"packages/schematic/diagram-react/src/branch/BranchDiagram.tsx"} startLine={76}>BranchDiagram</ApiSourceLink> / <ApiSourceLink label={"BranchDiagramProps"} path={"packages/schematic/diagram-react/src/branch/authoring.ts"} startLine={103}>BranchDiagramProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -42,7 +42,7 @@ export type BranchDiagramProps = Omit<InputBranchDiagram, 'nodes' | 'branches'> 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BranchNode"} path={"packages/schematic/diagram-react/src/branch/BranchNode.tsx"} startLine={8}>BranchNode</ApiSourceLink> / <ApiSourceLink label={"BranchNodeProps"} path={"packages/schematic/diagram-react/src/branch/BranchNode.tsx"} startLine={5}>BranchNodeProps</ApiSourceLink>
+#### <ApiSourceLink label={"BranchNode"} path={"packages/schematic/diagram-react/src/branch/BranchNode.tsx"} startLine={10}>BranchNode</ApiSourceLink> / <ApiSourceLink label={"BranchNodeProps"} path={"packages/schematic/diagram-react/src/branch/BranchNode.tsx"} startLine={7}>BranchNodeProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -77,7 +77,7 @@ export type BranchNodeProps = InputBranchNode;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"Branch"} path={"packages/schematic/diagram-react/src/branch/Branch.tsx"} startLine={8}>Branch</ApiSourceLink> / <ApiSourceLink label={"BranchProps"} path={"packages/schematic/diagram-react/src/branch/Branch.tsx"} startLine={5}>BranchProps</ApiSourceLink>
+#### <ApiSourceLink label={"Branch"} path={"packages/schematic/diagram-react/src/branch/Branch.tsx"} startLine={10}>Branch</ApiSourceLink> / <ApiSourceLink label={"BranchProps"} path={"packages/schematic/diagram-react/src/branch/Branch.tsx"} startLine={7}>BranchProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -109,7 +109,7 @@ export type BranchProps = InputBranch;
 
 ## 执行与辅助契约
 
-#### <ApiSourceLink label={"BranchDiagramLayoutHostProps"} path={"packages/schematic/diagram-react/src/branch/authoring.ts"} startLine={16}>BranchDiagramLayoutHostProps</ApiSourceLink>
+#### <ApiSourceLink label={"BranchDiagramLayoutHostProps"} path={"packages/schematic/diagram-react/src/branch/authoring.ts"} startLine={17}>BranchDiagramLayoutHostProps</ApiSourceLink>
 
 ```ts
 export type BranchDiagramLayoutHostProps = Pick<
@@ -349,7 +349,7 @@ export type BranchLayoutSegmentOutput = Readonly<{
 
 ## 直接调用
 
-#### <ApiSourceLink label={"branchDiagram"} path={"packages/schematic/diagram-vanilla/src/branch/branch-diagram.ts"} startLine={55}>branchDiagram</ApiSourceLink> / <ApiSourceLink label={"BranchDiagramInputEmbedProps"} path={"packages/schematic/diagram-vanilla/src/branch/branch-diagram.ts"} startLine={11}>BranchDiagramInputEmbedProps</ApiSourceLink>
+#### <ApiSourceLink label={"branchDiagram"} path={"packages/schematic/diagram-vanilla/src/branch/branch-diagram.ts"} startLine={33}>branchDiagram</ApiSourceLink> / <ApiSourceLink label={"BranchDiagramOptions"} path={"packages/schematic/diagram-vanilla/src/branch/branch-diagram.ts"} startLine={12}>BranchDiagramOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -374,6 +374,7 @@ export type BranchLayoutSegmentOutput = Readonly<{
 | `frame?`                            | `InputBranchDiagram['frame']`                                                                                                                 | —       | 外框及区域间距                                                               |
 | `readonly graphThemeDefinitions?`   | `ReadonlyArray<GraphThemeDefinition>`                                                                                                         | `[]`    | 与 Core Theme 同名的 Graph Theme definitions                                 |
 | `id?`                               | `string`                                                                                                                                      | —       | 完整图示的可选标识                                                           |
+| `key?`                              | `string`                                                                                                                                      | —       | 同一父级中用于区分图示的稳定键                                               |
 | `layout?`                           | `IRBranchLayoutIntent`                                                                                                                        | —       | 分支方向与净间距覆盖值，由布局解析补齐缺省项                                 |
 | `localNamespace?`                   | `false \| true`                                                                                                                               | —       | 为后代引用建立局部命名空间                                                   |
 | `mainBranch?`                       | `string`                                                                                                                                      | —       | 保持同轨的已声明分支 ID                                                      |
@@ -387,8 +388,8 @@ export type BranchLayoutSegmentOutput = Readonly<{
 | `theme?`                            | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —       | 作用域主题                                                                   |
 | `transforms?`                       | `InputBranchDiagram['transforms']`                                                                                                            | —       | 完整图示的变换序列                                                           |
 | `zIndex?`                           | `number`                                                                                                                                      | —       | 图示绘制层级                                                                 |
-| `input` (参数)                      | `BranchDiagramInputEmbedProps`                                                                                                                | —       | Branch 声明与运行时扩展；由 adapter 在编译时组装 Source 和 provider          |
-| 返回值                              | `InputEmbed<BranchDiagramInputEmbedProps>`                                                                                                    | —       | 保留 input 对象引用的 embed 节点，不在此处执行布局                           |
+| `input` (参数)                      | `BranchDiagramOptions`                                                                                                                        | —       | Branch 声明与运行时扩展；由 adapter 在编译时组装 Source 和 provider          |
+| 返回值                              | `InputEmbed<BranchDiagramOptions>`                                                                                                            | —       | 保留 input 对象引用的 embed 节点，不在此处执行布局                           |
 
 </ApiTable>
 
@@ -397,9 +398,9 @@ export type BranchLayoutSegmentOutput = Readonly<{
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const branchDiagram: (input: BranchDiagramInputEmbedProps) => InputEmbed<BranchDiagramInputEmbedProps>;
+export declare const branchDiagram: (input: BranchDiagramOptions) => InputEmbed<BranchDiagramOptions>;
 
-export type BranchDiagramInputEmbedProps = InputBranchDiagram & BranchDiagramDefinitionOptions;
+export type BranchDiagramOptions = InputBranchDiagram & BranchDiagramDefinitionOptions;
 ```
 
 </DocTab>
@@ -475,42 +476,13 @@ export type InputBranchNode = IRBranchNode;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"branchDiagramInputEmbedAdapter"} path={"packages/schematic/diagram-vanilla/src/branch/branch-diagram.ts"} startLine={42}>branchDiagramInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"branchDiagramInputEmbedAdapter"} path={"packages/schematic/diagram-vanilla/src/branch/branch-diagram.ts"} startLine={15}>branchDiagramInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const branchDiagramInputEmbedAdapter: InputEmbedAdapter<BranchDiagramInputEmbedProps>;
+export declare const branchDiagramInputEmbedAdapter: InputEmbedAdapter<BranchDiagramOptions>;
 ```
 
 ## 扩展定义与注册
-
-#### <ApiSourceLink label={"branchDiagramDefinitionOptionsOf"} path={"packages/schematic/diagram-vanilla/src/branch/providers.ts"} startLine={4}>branchDiagramDefinitionOptionsOf</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable variant="parameters">
-
-| 类别   | 名称    | 类型 / 签名                      | 说明 |
-| ------ | ------- | -------------------------------- | ---- |
-| 参数   | `props` | `BranchDiagramDefinitionOptions` | —    |
-| 返回值 | —       | `BranchDiagramDefinitionOptions` | —    |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export declare const branchDiagramDefinitionOptionsOf: (
-  props: BranchDiagramDefinitionOptions,
-) => BranchDiagramDefinitionOptions;
-```
-
-</DocTab>
-
-</DocTabs>
 
 #### <ApiSourceLink label={"BranchDiagramDefinitionOptions"} path={"packages/schematic/diagram/src/branch/contract/types.ts"} startLine={77}>BranchDiagramDefinitionOptions</ApiSourceLink>
 
@@ -650,7 +622,7 @@ export const lanesBranchLayoutDefinition = defineBranchLayout({
     });
     const byId = new Map(nodes.map(node => [node.id, node]));
     const seen = new Set<string>();
-    const segments: Array<BranchLayoutOutput['segments'][number]> = [];
+    const segments: Array<BranchLayoutSegmentOutput> = [];
     for (const branch of input.branches)
       for (let index = 1; index < branch.nodes.length; index += 1) {
         const source = branch.nodes[index - 1];
@@ -947,6 +919,7 @@ export type IRBranchNode = input<typeof BranchNodeSchema>;
   descriptions={{
     namespace: '固定为 diagram',
     type: '固定为 branch',
+    key: '同一父级中用于区分图示的稳定键',
     id: '完整图示的可选标识',
     nodes: '非空节点目录，声明顺序用于稳定排序',
     branches: '非空有序分支数组',

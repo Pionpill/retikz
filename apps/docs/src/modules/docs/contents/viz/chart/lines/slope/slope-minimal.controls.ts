@@ -25,5 +25,5 @@ export const createPreviewControlContract = (lang: Lang = 'zh') =>
       ],
     }),
     canonicalValues: {},
-    relatedApis: [],
+    relatedApis: ['SlopeEncodings'],
   }) satisfies PreviewControlContract;

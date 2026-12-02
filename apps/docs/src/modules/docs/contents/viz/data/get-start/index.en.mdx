@@ -1,31 +1,31 @@
 ---
 title: Quick start
-description: Install @retikz/data, declare a field model, normalize external rows, and run the first summary transform.
+description: Install @retikz/data and run your first field parsing, grouped summary, and standalone scale mapping.
 ---
 
-This example needs no React, graphics, or renderer. It follows the Data pipeline from field contract through normalization to transform and handoff: it prepares three external rows as canonical rows, then summarizes revenue by region. Any consumer module can use the resulting rows.
+Walk through a minimal `@retikz/data` workflow: convert string amounts in raw rows into numbers, then summarize total revenue and row counts by region. The output can feed directly into Plot, Table, or your own application logic.
 
-## Install
+## Installation and usage
 
 <PackageManagerInstall packages="@retikz/data" />
 
-`@retikz/data` is ESM-only and requires Node.js 22.12 or later.
+`@retikz/data` ships as ESM-only and works in modern browsers and bundlers; in Node.js, version 22.12 or later is required.
 
-## Process the first data
-
-This example treats region as a category and revenue as a continuous quantity that can be summed. `DataFieldType` describes a [field's measurement meaning](/viz/data/model/field-types), regardless of whether the external revenue values are stored as strings.
+At runtime, you compose three small steps: resolve field types, parse rows into canonical values, and run transforms. The example below declares `region` as categorical and `revenue` as continuous. `DataFieldType` describes a [field's measurement meaning](/viz/data/model/field-types)—even though `revenue` arrives as strings (such as `'12'`), parsing converts them into numbers before summing:
 
 ```ts
 import type { ExternalRow, IRDataModel, IRDataTransform } from '@retikz/data';
 
 import { applyTransforms, DataFieldType, resolveDataRows, resolveFieldTypes } from '@retikz/data';
 
+// 1. Raw rows supplied at runtime (revenue arrives as strings)
 const rows: Array<ExternalRow> = [
   { region: 'north', revenue: '12' },
   { region: 'north', revenue: '8' },
   { region: 'south', revenue: '5' },
 ];
 
+// 2. Declare field measurement types and parse rows into canonical form
 const model: IRDataModel = [
   { name: 'region', type: DataFieldType.Categorical },
   { name: 'revenue', type: DataFieldType.Continuous },
@@ -33,6 +33,7 @@ const model: IRDataModel = [
 const fieldTypeMap = resolveFieldTypes(model, rows, new Set(['region', 'revenue']));
 const canonicalRows = resolveDataRows(rows, fieldTypeMap);
 
+// 3. Declare and run a grouped summary transform
 const transforms: Array<IRDataTransform> = [
   {
     kind: 'summarize',
@@ -48,28 +49,52 @@ const transforms: Array<IRDataTransform> = [
 
 const summary = applyTransforms(canonicalRows, transforms).rows;
 console.log(summary);
-// [{ region: 'north', total: 20, rows: 2 }, { region: 'south', total: 5, rows: 1 }]
+// [
+//   { region: 'north', total: 20, rows: 2 },
+//   { region: 'south', total: 5, rows: 1 },
+// ]
 ```
 
-`resolveFieldTypes()` resolves measurement types from the field model and participating fields. `resolveDataRows()` converts the string revenue values to continuous numbers while retaining logical field names. `applyTransforms()` runs built-in transforms in declaration order. The example produces two summary rows: an observable data result, not graphics.
+Three calls drive the entire flow:
 
-`model` and `transforms` can be stored as JSON. `rows`, along with any custom parsers, Definitions, and registries, participates only at runtime.
+- `resolveFieldTypes(model, rows, fields)` resolves measurement types for the participating fields listed in the third argument, using declarations from `model` and falling back to sampling `rows` when a field type is omitted. Even when every field is declared, passing the field set defines the resolution scope.
+- `resolveDataRows()` parses raw values according to their field types (for example, turning `'12'` into the number `12`) and returns consistently typed canonical rows.
+- `applyTransforms()` executes the declared transforms in order and returns a result object whose `.rows` holds the two regional summary rows (along with optional lineage data when enabled).
 
-## Use a scale independently
+`DataFieldType` constants evaluate to plain strings (such as `'continuous'`), so both `model` and `transforms` are plain JSON structures (the `IR` prefix stands for serializable intermediate representation) that can be stored or reused across datasets, while `rows` is passed in at runtime.
 
-To map values to another range, use a scale directly without creating a data view or running transformations:
+## Standalone scales
+
+When you only need to map values into a target range, call `resolveScale()` directly without setting up a field model or row pipeline:
 
 ```ts
 import { resolveScale } from '@retikz/data';
 
 const score = resolveScale({ type: 'linear', domain: [0, 100], range: [0, 1] });
-score.map(75); // 0.75
+console.log(score.map(75)); // 0.75
 ```
 
-See [Scales](/viz/data/scale) for other mapping rules and parameters.
+See [Scales](/viz/data/scale) for additional scale types and configuration options.
 
 ## Further reading
 
-When handing off canonical data with `createDataView(rows, model)`, the view contains only `rows` and the complete field `model`. Look up a field with `view.model.find(field => field.name === name)`: an `undefined` result means the field does not exist; an existing field with an `undefined` type has an undetermined type. Empty data preserves explicit types and category order without assigning default types to untyped fields.
-
-Read [Data Model](/viz/data/model) for field mapping, formats, or validation, and [Data Transforms](/viz/data/transform) for more built-in operations. When handing the result to a view, continue to [Plot Grammar](/viz/plot) or the relevant Table documentation.
+<LinkedSections
+  items={[
+    {
+      title: 'Data Model',
+      description: 'Configure field mappings, format parsers, category order, and validation.',
+      url: '/viz/data/model',
+    },
+    {
+      title: 'Data Transforms',
+      description: 'Explore built-in sorting, summarization, binning, selection, and statistical annotation.',
+      url: '/viz/data/transform',
+    },
+    {
+      title: 'Plot Grammar',
+      description: 'Pass prepared canonical rows into Plot to compose custom data graphics.',
+      url: '/viz/plot',
+    },
+    { title: 'Table', description: 'Present prepared results in structured rows and cells.', url: '/viz/table' },
+  ]}
+/>

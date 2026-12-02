@@ -1,4 +1,4 @@
-import type { IRNode } from '@retikz/core';
+import type { IRShapeValue, IRBoundary, IRBoxSpacing, IRBoxSize } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
 import type { ZodType } from 'zod';
 
@@ -9,15 +9,15 @@ export type EntityRoleDefinition = Readonly<{
   /** 面向作者与工具的稳定语义说明 */
   description: string;
   /** role 独占的 Core Node shape */
-  shape: NonNullable<IRNode['shape']>;
+  shape: IRShapeValue;
   /** 可选边界定义 */
-  boundary?: IRNode['boundary'];
+  boundary?: IRBoundary;
   /** role 独占的基础内边距 */
-  padding: NonNullable<NonNullable<IRNode['layout']>['padding']>;
+  padding: number | IRBoxSpacing;
   /** 可选圆角半径 */
-  cornerRadius?: IRNode['cornerRadius'];
+  cornerRadius?: number;
   /** 可选基础最小尺寸 */
-  minimumSize?: NonNullable<IRNode['layout']>['minimumSize'];
+  minimumSize?: number | IRBoxSize;
 }>;
 
 /** Entity kind 的稳定语义子类型定义 */

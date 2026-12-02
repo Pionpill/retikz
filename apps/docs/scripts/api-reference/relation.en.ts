@@ -2,6 +2,8 @@ import { translateEntityApiReference } from './entity.en';
 
 /** 经核对的 Relation API 英文说明 */
 const translations: Readonly<Partial<Record<string, string>>> = {
+  '仅在 registry 使用此定义自己的 schema 成功解析参数后调用':
+    'Called only after the registry parses the parameters with this definition’s schema',
   '校验 predicate 参数的 JSON 对象 schema，其输出类型传给结构解析回调':
     'JSON object schema validating predicate arguments; its output type is passed to the structure resolution callback',
   关系编写输入的判别字段: 'Relation authoring input discriminator',

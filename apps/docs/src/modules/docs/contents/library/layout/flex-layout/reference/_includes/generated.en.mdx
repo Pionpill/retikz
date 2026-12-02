@@ -47,7 +47,7 @@ export type FlexLayoutProps = Omit<InputFlexLayoutConfig, 'children'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlexLayoutItem"} path={"packages/library/layout-react/src/layout-item/FlexLayoutItem.tsx"} startLine={16}>FlexLayoutItem</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutItemProps"} path={"packages/library/layout-react/src/layout-item/FlexLayoutItem.tsx"} startLine={8}>FlexLayoutItemProps</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayoutItem"} path={"packages/library/layout-react/src/layout-item/FlexLayoutItem.tsx"} startLine={17}>FlexLayoutItem</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutItemProps"} path={"packages/library/layout-react/src/layout-item/FlexLayoutItem.tsx"} startLine={9}>FlexLayoutItemProps</ApiSourceLink>
 
 **Common members**
 
@@ -77,7 +77,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | Member              | Type        | Default | Description                                                        |
 | ------------------- | ----------- | ------- | ------------------------------------------------------------------ |
 | `readonly children` | `ReactNode` | —       | Provide exactly one drawable JSX child; cannot be combined with ir |
-| `readonly ir?`      | `never`     | —       | The JSX branch does not accept IR input                            |
+| `readonly ir?`      | `never`     | —       | A serializable child drawing; cannot be combined with children     |
 
 </ApiTable>
 
@@ -87,10 +87,10 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member               | Type                             | Default | Description                                                    |
-| -------------------- | -------------------------------- | ------- | -------------------------------------------------------------- |
-| `readonly children?` | `never`                          | —       | The IR branch does not accept JSX children                     |
-| `readonly ir`        | `InputEmbedContribution['node']` | —       | A serializable child drawing; cannot be combined with children |
+| Member               | Type                             | Default | Description                                                        |
+| -------------------- | -------------------------------- | ------- | ------------------------------------------------------------------ |
+| `readonly children?` | `never`                          | —       | Provide exactly one drawable JSX child; cannot be combined with ir |
+| `readonly ir`        | `InputEmbedContribution['node']` | —       | A serializable child drawing; cannot be combined with children     |
 
 </ApiTable>
 
@@ -114,7 +114,7 @@ export type FlexLayoutItemProps = Omit<InputFlexLayoutItemConfig, 'child' | 'key
 
 ## Direct calls
 
-#### <ApiSourceLink label={"flexLayout"} path={"packages/library/layout-vanilla/src/flex-layout.ts"} startLine={36}>flexLayout</ApiSourceLink> / <ApiSourceLink label={"InputFlexLayout"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={27}>InputFlexLayout</ApiSourceLink>
+#### <ApiSourceLink label={"flexLayout"} path={"packages/library/layout-vanilla/src/flex-layout.ts"} startLine={36}>flexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={27}>FlexLayoutOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -127,9 +127,9 @@ The remaining members are inherited from `InputFlexLayoutConfig`, with `'childre
 | Member                   | Type                                 | Default | Description                                                                      |
 | ------------------------ | ------------------------------------ | ------- | -------------------------------------------------------------------------------- |
 | `children?`              | `ReadonlyArray<InputFlexLayoutItem>` | `[]`    | Authored direct items; omission is treated as an empty list                      |
-| `input` (Parameter)      | `InputFlexLayout`                    | —       | Container and item input; the input object reference is retained                 |
+| `options` (Parameter)    | `FlexLayoutOptions`                  | —       | Container and item input; the input object reference is retained                 |
 | `authoring?` (Parameter) | `unknown`                            | —       | Opaque data retained during normalization; omitted input adds no authoring data  |
-| Returns                  | `InputEmbed<InputFlexLayout>`        | —       | An InputEmbed consumed by the layout adapter; creation does not solve the layout |
+| Returns                  | `InputEmbed<FlexLayoutOptions>`      | —       | An InputEmbed consumed by the layout adapter; creation does not solve the layout |
 
 </ApiTable>
 
@@ -138,9 +138,9 @@ The remaining members are inherited from `InputFlexLayoutConfig`, with `'childre
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const flexLayout: (input: InputFlexLayout, authoring?: unknown) => InputEmbed<InputFlexLayout>;
+export declare const flexLayout: (options: FlexLayoutOptions, authoring?: unknown) => InputEmbed<FlexLayoutOptions>;
 
-export type InputFlexLayout = Omit<InputFlexLayoutConfig, 'children'> & {
+export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
   children?: ReadonlyArray<InputFlexLayoutItem>;
 };
 ```
@@ -187,7 +187,7 @@ export type InputFlexLayoutItem = InputLayoutItem<InputFlexLayoutItemConfig>;
 #### <ApiSourceLink label={"flexLayoutInputEmbedAdapter"} path={"packages/library/layout-vanilla/src/flex-layout.ts"} startLine={13}>flexLayoutInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const flexLayoutInputEmbedAdapter: InputEmbedAdapter<InputFlexLayout>;
+export declare const flexLayoutInputEmbedAdapter: InputEmbedAdapter<FlexLayoutOptions>;
 ```
 
 #### <ApiSourceLink label={"createFlexLayout"} path={"packages/library/layout/src/composites/flex-layout/composite.ts"} startLine={30}>createFlexLayout</ApiSourceLink> / <ApiSourceLink label={"InputFlexLayoutConfig"} path={"packages/library/layout/src/composites/flex-layout/types.ts"} startLine={25}>InputFlexLayoutConfig</ApiSourceLink>

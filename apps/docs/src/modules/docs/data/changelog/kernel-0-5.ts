@@ -39,6 +39,20 @@ export const kernelV05: Release = {
       ],
       subVersions: [
         {
+          version: 'alpha.8',
+          date: '2026-12-02',
+          summary: { zh: '提取已定义的配置项', en: 'Pick defined options' },
+          items: [
+            {
+              label: { zh: '提取已定义的配置项', en: 'Pick defined options' },
+              content: {
+                zh: '使用 pickDefined 按键提取已定义的属性；false 和 0 不会被当作缺省值丢弃。',
+                en: 'Use pickDefined to select defined properties by key without dropping false or zero.',
+              },
+            },
+          ],
+        },
+        {
           version: 'alpha.7',
           date: '2026-11-19',
           summary: { zh: '基础类型与观测', en: 'Shared types and tracing' },
@@ -175,6 +189,20 @@ export const kernelV05: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'alpha.8',
+          date: '2026-12-02',
+          summary: { zh: '矩形并集', en: 'Bounding rectangle union' },
+          items: [
+            {
+              label: { zh: '矩形并集', en: 'Bounding rectangle union' },
+              content: {
+                zh: 'mergeBoundsRects 返回同时包围两个 BoundsRect 的最小轴对齐矩形。',
+                en: 'Use mergeBoundsRects to get the smallest axis-aligned rectangle containing two BoundsRect values.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.7',
           date: '2026-11-19',
@@ -445,6 +473,20 @@ export const kernelV05: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'alpha.8',
+          date: '2026-12-02',
+          summary: { zh: '组件输出与局部布局', en: 'Composite output and scoped layout' },
+          items: [
+            {
+              label: { zh: '组件输出与局部布局', en: 'Composite output and scoped layout' },
+              content: {
+                zh: 'Composite 可用 withScope 在指定 defaults 和 theme 下测量子项。首次编译返回完整 children；后续 canPatch 为 true 时，可以按 key 返回 patches，仅替换改变的输出。箭头和图案的描边宽度从 lineWidth 改为 strokeWidth；圆点图案的半径改用 radius。矩形节点标签的边定位从 { boundary, fraction } 改为 { side, fraction }。',
+                en: 'Measure children under local defaults and theme with withScope. Return all children on the first compile; when canPatch is true, return keyed patches to replace only the affected output. For arrow and pattern strokes, rename lineWidth to strokeWidth; set dot-pattern radius with radius. For labels on box edges, replace { boundary, fraction } with { side, fraction }.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.7',
           date: '2026-11-19',
@@ -1056,6 +1098,23 @@ export const kernelV05: Release = {
       ],
       subVersions: [
         {
+          version: 'alpha.8',
+          date: '2026-12-02',
+          summary: { zh: '自定义提交目标需适配新的快照与补丁', en: 'Migrate custom targets to snapshots and patches' },
+          items: [
+            {
+              label: {
+                zh: '自定义提交目标需适配新的快照与补丁',
+                en: 'Migrate custom targets to snapshots and patches',
+              },
+              content: {
+                zh: '首次提交和完整替换发送 snapshot；后续 patch 携带 baseRevision、revision 与有序操作，不再附下一帧完整 Scene。调用 update 时用 patched 传入源元素变更，不要把它与输出消息的 patches 混用。',
+                en: 'Mounts and full replacements send a snapshot. A patch carries baseRevision, revision and ordered operations, not a second full Scene. Pass source edits to update under patched; patches belongs to the output message.',
+              },
+            },
+          ],
+        },
+        {
           version: 'alpha.7',
           date: '2026-11-19',
           summary: {
@@ -1115,6 +1174,26 @@ export const kernelV05: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'alpha.8',
+          date: '2026-12-02',
+          summary: {
+            zh: 'Canvas 宿主入口与自定义 renderer 迁移',
+            en: 'Canvas host imports and custom renderer migration',
+          },
+          items: [
+            {
+              label: {
+                zh: 'Canvas 宿主入口与自定义 renderer 迁移',
+                en: 'Canvas host imports and custom renderer migration',
+              },
+              content: {
+                zh: '从 @retikz/render/canvas-dom 或 @retikz/render/canvas-node 选择宿主入口。自定义 renderer 的 read 返回已提交版本的回执；不再回传完整场景或包装只读辅助层。Canvas 局部重绘修复了边缘像素缺失。',
+                en: 'Choose @retikz/render/canvas-dom or @retikz/render/canvas-node for your host. A custom renderer now returns a revision receipt from read, not a full scene or read-only overlay frame. Partial Canvas redraws no longer drop edge pixels.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.7',
           date: '2026-11-19',
@@ -1296,6 +1375,20 @@ export const kernelV05: Release = {
       ],
       subVersions: [
         {
+          version: 'alpha.8',
+          date: '2026-12-02',
+          summary: { zh: '声明更新作为一个批次提交', en: 'Submit local declaration changes together' },
+          items: [
+            {
+              label: { zh: '声明更新作为一个批次提交', en: 'Submit local declaration changes together' },
+              content: {
+                zh: '一次声明更新中的局部变更作为同一个增量批次提交，宿主不再依次显示各项修改的中间结果。节点、路径和步骤标签可分别使用 NodeLabel、PathLabel 和 StepLabel 子组件。Layout 的 Definition 通过 compile 提供，输入在 ir 与 JSX children 中二选一。通用 Inspect 扩展已移除。',
+                en: 'Local edits from one declaration update are submitted in a single incremental batch rather than exposing intermediate results. Use NodeLabel, PathLabel and StepLabel as children of their respective hosts. Pass definitions through the compile prop on Layout and provide either ir or JSX children. The generic Inspect extension has been removed.',
+              },
+            },
+          ],
+        },
+        {
           version: 'alpha.7',
           date: '2026-11-19',
           summary: { zh: '框架接入', en: 'React integration' },
@@ -1438,6 +1531,20 @@ export const kernelV05: Release = {
       ],
       subVersions: [
         {
+          version: 'alpha.8',
+          date: '2026-12-02',
+          summary: { zh: '独立图层、嵌入节点与 SVG 导出', en: 'Independent layers, embedded nodes and SVG export' },
+          items: [
+            {
+              label: { zh: '独立图层、嵌入节点与 SVG 导出', en: 'Independent layers, embedded nodes and SVG export' },
+              content: {
+                zh: '用 layer 或 layerFromInput 声明具名场景，用 LayerStack.get(name) 更新单层；返回按层排序的结果，不自动合成视口。自定义嵌入节点改用 embed({ adapter, props })，无需根级注册。一次性导出用 renderToSvg(compileToScene(input).scene)，持续会话用 runtime.toSvgString()。',
+                en: 'Declare named scenes with layer or layerFromInput and update one via LayerStack.get(name). Results are ordered by layer; they are not automatically composited. Bind custom nodes with embed({ adapter, props }) instead of registering adapters at the root. For SVG, use renderToSvg(compileToScene(input).scene) once or runtime.toSvgString() on a live session.',
+              },
+            },
+          ],
+        },
+        {
           version: 'alpha.7',
           date: '2026-11-19',
           summary: { zh: '一次性编译与作者输入', en: 'One-shot compilation and authoring inputs' },
@@ -1572,6 +1679,20 @@ export const kernelV05: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'alpha.8',
+          date: '2026-12-02',
+          summary: { zh: '公式字形描边', en: 'Formula glyph strokes' },
+          items: [
+            {
+              label: { zh: '公式字形描边', en: 'Formula glyph strokes' },
+              content: {
+                zh: '转换 MathJax SVG 时保留字形描边的虚线、偏移、端帽与连接样式。',
+                en: 'MathJax SVG conversion preserves glyph stroke dashes, dash offsets, line caps and joins.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.7',
           date: '2026-11-19',

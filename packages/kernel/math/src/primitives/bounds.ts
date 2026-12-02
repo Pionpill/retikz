@@ -169,3 +169,12 @@ export const cornersOfBounds = ({ maxX, maxY, minX, minY }: AxisAlignedBounds): 
   [minX, maxY],
   [maxX, maxY],
 ];
+
+/** 合并两个非空矩形，返回覆盖两者的最小轴对齐矩形 */
+export const mergeBoundsRects = (left: BoundsRect, right: BoundsRect): BoundsRect => {
+  const x = Math.min(left.x, right.x);
+  const y = Math.min(left.y, right.y);
+  const width = Math.max(left.x + left.width, right.x + right.width) - x;
+  const height = Math.max(left.y + left.height, right.y + right.height) - y;
+  return { x, y, width, height };
+};

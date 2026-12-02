@@ -1023,7 +1023,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   PatternLineStyleSchema: {
     schema: IR.PatternLineStyleSchema,
     label: 'PatternLineStyleSchema',
-    url: '/kernel/visual/style/reference#irpatternlinestyle--patternlinestyleschema',
+    url: '/kernel/visual/style/reference#patternlinestyleschema',
   },
   PatternLineStyleOverrideSchema: {
     schema: IR.PatternLineStyleOverrideSchema,
@@ -1175,7 +1175,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   ArrowStyleSchema: {
     schema: IR.ArrowStyleSchema,
     label: 'ArrowStyle',
-    url: '/kernel/components/path/reference#arrowenddetailschema',
+    url: '/kernel/components/path/reference#arrowstyleschema',
   },
 
   FlexLayoutSchema: {
@@ -1231,12 +1231,12 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   FrameTitleSchema: {
     schema: StandardPresentationIR.FrameTitleSchema,
     label: 'FrameTitle',
-    url: '/library/standard/presentation/frame#frametitleinput--frametitleschema',
+    url: '/library/standard/presentation/frame#inputframetitle--frametitleschema',
   },
   FrameDescriptionSchema: {
     schema: StandardPresentationIR.FrameDescriptionSchema,
     label: 'FrameDescription',
-    url: '/library/standard/presentation/frame#framedescriptioninput--framedescriptionschema',
+    url: '/library/standard/presentation/frame#inputframedescription--framedescriptionschema',
   },
   FrameBorderSchema: {
     schema: StandardPresentationIR.FrameBorderSchema,
@@ -1257,7 +1257,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   GridLineInputSchema: {
     schema: StandardPresentationIR.GridLineInputSchema,
     label: 'InputGridLine',
-    url: '/library/standard/presentation/grid#gridlineinput--gridlineinputschema',
+    url: '/library/standard/presentation/grid#inputgridline--gridlineinputschema',
     localizations: { zh: GridLineSchemaZhLocalization },
   },
   LegendSchema: {
@@ -1732,7 +1732,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   TableBorderLineSchema: {
     schema: IRTable.TableBorderLineSchema,
     label: 'TableBorderLine',
-    url: '/viz/table/reference/manifest#resolvedtableborderlineschema',
+    url: '/viz/table/reference/manifest#tableborderlineschema',
   },
   TableBorderSourceSchema: {
     schema: IRTable.TableBorderSourceSchema,
@@ -2029,41 +2029,41 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     schema: DataIR.BUILTIN_REGRESSIONS.find(definition => DataIR.extractRegressionKind(definition.schema) === 'linear')!
       .schema,
     label: 'BuiltinRegression.linear',
-    url: '/viz/data/operators/regression#builtinregressionmethodschemaslinear',
+    url: '/viz/data/operators/regression#builtin_regression_method_schemaslinear',
   },
   'BuiltinRegression.quadratic': {
     schema: DataIR.BUILTIN_REGRESSIONS.find(
       definition => DataIR.extractRegressionKind(definition.schema) === 'quadratic',
     )!.schema,
     label: 'BuiltinRegression.quadratic',
-    url: '/viz/data/operators/regression#builtinregressionmethodschemasquadratic',
+    url: '/viz/data/operators/regression#builtin_regression_method_schemasquadratic',
   },
   'BuiltinRegression.polynomial': {
     schema: DataIR.BUILTIN_REGRESSIONS.find(
       definition => DataIR.extractRegressionKind(definition.schema) === 'polynomial',
     )!.schema,
     label: 'BuiltinRegression.polynomial',
-    url: '/viz/data/operators/regression#builtinregressionmethodschemaspolynomial',
+    url: '/viz/data/operators/regression#builtin_regression_method_schemaspolynomial',
   },
   'BuiltinRegression.logarithmic': {
     schema: DataIR.BUILTIN_REGRESSIONS.find(
       definition => DataIR.extractRegressionKind(definition.schema) === 'logarithmic',
     )!.schema,
     label: 'BuiltinRegression.logarithmic',
-    url: '/viz/data/operators/regression#builtinregressionmethodschemaslogarithmic',
+    url: '/viz/data/operators/regression#builtin_regression_method_schemaslogarithmic',
   },
   'BuiltinRegression.exponential': {
     schema: DataIR.BUILTIN_REGRESSIONS.find(
       definition => DataIR.extractRegressionKind(definition.schema) === 'exponential',
     )!.schema,
     label: 'BuiltinRegression.exponential',
-    url: '/viz/data/operators/regression#builtinregressionmethodschemasexponential',
+    url: '/viz/data/operators/regression#builtin_regression_method_schemasexponential',
   },
   'BuiltinRegression.power': {
     schema: DataIR.BUILTIN_REGRESSIONS.find(definition => DataIR.extractRegressionKind(definition.schema) === 'power')!
       .schema,
     label: 'BuiltinRegression.power',
-    url: '/viz/data/operators/regression#builtinregressionmethodschemaspower',
+    url: '/viz/data/operators/regression#builtin_regression_method_schemaspower',
   },
   AnnotateSelectorSchema: {
     schema: DataIR.AnnotateSelectorSchema,

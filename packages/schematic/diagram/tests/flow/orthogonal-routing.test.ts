@@ -306,3 +306,26 @@ it.each([false, true])('保留可绘制的阻塞路线，并在 aligned=%s 时�
 
   if (!aligned) expect(warnings[0]).toMatchObject({ path: ['children', 0, 'relations', 0] });
 });
+
+it('紧凑标签的冲突评分使用最终发布的预留框', () => {
+  const relation = { ...input().relations[0], labelSize: { width: 40, height: 10 } };
+  const route = {
+    kind: 'orthogonal',
+    points: [
+      [0, 0],
+      [100, 0],
+      [100, 10],
+    ],
+    cornerRadius: 0,
+  } as const;
+  const result = evaluateFlowOrthogonalConflicts(route, relation, [], []);
+  expect(result.labelBounds?.x).toBeCloseTo(35);
+  expect(result.labelBounds).toMatchObject({ y: -9, width: 40, height: 10 });
+  const collision = evaluateFlowOrthogonalConflicts(
+    route,
+    relation,
+    [],
+    [{ bounds: { x: 40, y: -1, width: 10, height: 1 } }],
+  );
+  expect(collision.score[2]).toBeGreaterThan(0);
+});

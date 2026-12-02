@@ -10,7 +10,7 @@ import {
   FlowDiagramArtifactSchema,
   FlowDiagramSchema,
   FlowRoutingSchema,
-  getFlowLayoutCatalog,
+  createFlowLayoutCatalog,
   layeredFlowLayoutDefinition,
 } from '../../src/flow';
 import { executeFlowLayout } from '../../src/flow/pipeline';
@@ -192,11 +192,13 @@ describe('Flow 单弯头铣削', () => {
     };
 
     expect(
-      getFlowLayoutCatalog({ flowLayouts: [provider], defaultFlowLayout: 'elbow' }).find(item => item.isDefault)
+      createFlowLayoutCatalog({ flowLayouts: [provider], defaultFlowLayout: 'elbow' }).find(item => item.isDefault)
         ?.defaults.routing,
     ).toEqual({ kind, orthogonalCornerRadius: 5 });
     expect(() =>
-      getFlowLayoutCatalog({ flowLayouts: [{ ...provider, defaults: { ...provider.defaults, routing: { kind } } }] }),
+      createFlowLayoutCatalog({
+        flowLayouts: [{ ...provider, defaults: { ...provider.defaults, routing: { kind } } }],
+      }),
     ).toThrow();
   });
 

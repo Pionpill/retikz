@@ -38,6 +38,7 @@ import {
   record,
   strictObject,
   union,
+  never,
 } from 'zod';
 
 import {
@@ -46,8 +47,14 @@ import {
   DiagramFrameSchema,
   DiagramPresentationSchema,
 } from '../../../_diagram';
-import { FlowEndpointOverlap } from '../../shared';
-import { FLOW_TYPE, FlowDirection, FlowLayoutAlignment, FlowPlacementKind, FlowRoutingKind } from '../../shared';
+import {
+  FlowEndpointOverlap,
+  FLOW_TYPE,
+  FlowDirection,
+  FlowLayoutAlignment,
+  FlowPlacementKind,
+  FlowRoutingKind,
+} from '../../shared';
 
 const requireOverrides = (label: string) => ({
   message: `${label} must contain at least one override.`,
@@ -113,7 +120,7 @@ export const FlowBezierRoutingSchema = union([
       'Explicit quadratic control in Flow root coordinates; subtract artifact drawing.origin when copying a control from an artifact.',
     ),
   }),
-  strictObject({ kind: literal(FlowRoutingKind.Cubic) }),
+  strictObject({ kind: literal(FlowRoutingKind.Cubic), control1: never().optional(), control2: never().optional() }),
   strictObject({
     kind: literal(FlowRoutingKind.Cubic),
     control1: PositionSchema.describe(
@@ -259,6 +266,7 @@ export const FlowEndpointSchema = union([
   NonBlankStringSchema,
   strictObject({
     id: NonBlankStringSchema,
+    anchor: never().optional(),
     side: zodEnum(Side)
       .optional()
       .describe(
@@ -268,6 +276,7 @@ export const FlowEndpointSchema = union([
   }),
   strictObject({
     id: NonBlankStringSchema,
+    side: never().optional(),
     anchor: AnchorRefSchema.describe(
       'Exact Core anchor. Last resort for precise positioning; never moved by automatic separation. Mutually exclusive with side.',
     ),
@@ -359,7 +368,7 @@ const FlowLayoutBaseSchema = strictObject({
   children: array(NonBlankStringSchema).nonempty().describe('Non-empty ordered direct child identity references.'),
 });
 
-const FlowLinearLayoutSchema = strictObject({
+const FlowLinearLayoutFields = strictObject({
   containerHeight: literal('match-largest')
     .optional()
     .describe(
@@ -383,6 +392,15 @@ const FlowLinearLayoutSchema = strictObject({
     .optional()
     .describe('Optional cross-axis alignment; omission resolves to center.'),
 }).describe('Invisible Flow Layout with author-controlled one-dimensional placement.');
+
+const FlowLinearLayoutSchema = discriminatedUnion('direction', [
+  FlowLinearLayoutFields.extend({ direction: literal(['left', 'right']), containerWidth: never().optional() }),
+  FlowLinearLayoutFields.extend({
+    direction: literal(['up', 'down']),
+    containerHeight: never().optional(),
+    itemWidth: PositiveNumberSchema.or(literal('match-largest')).optional(),
+  }),
+]);
 
 const FlowGridPlacementSchema = strictObject({
   row: NonNegativeIntegerSchema.max(GRID_LAYOUT_MAX_TRACKS_PER_AXIS - 1).describe('Zero-based physical row index.'),

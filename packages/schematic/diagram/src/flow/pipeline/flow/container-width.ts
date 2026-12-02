@@ -4,7 +4,12 @@ import { LayoutItemKind, createFlexLayout } from '@retikz/layout';
 import { compileFlexLayout, intrinsicLayoutProposal } from '@retikz/layout/compose';
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
-import type { InputFlowLayoutComputation, InputFlowLayoutElement, InputFlowLayoutLeaf } from '../../contract';
+import type {
+  InputFlowLayoutContainer,
+  InputFlowLayoutComputation,
+  InputFlowLayoutElement,
+  InputFlowLayoutLeaf,
+} from '../../contract';
 import { measureFlowLayoutElement } from '../../providers';
 import type { CanonicalFlowDiagram, CanonicalFlowElement, CanonicalFlowEntity } from '../../resolve';
 import { createFlowLayoutExecutionContext } from './layout-placement';
@@ -51,7 +56,7 @@ export const allocateFlowContainerWidths = (
   const naturalSize = (element: InputFlowLayoutElement) =>
     measureFlowLayoutElement(element, input, placement.placeLayout);
 
-  const rowOf = (element: InputFlowLayoutElement): Extract<InputFlowLayoutElement, { kind: 'layout' }> => {
+  const rowOf = (element: InputFlowLayoutElement): InputFlowLayoutContainer => {
     const row = element.kind === 'group' && element.elements.length === 1 ? element.elements[0] : element;
     if (
       row.kind !== 'layout' ||
@@ -73,7 +78,7 @@ export const allocateFlowContainerWidths = (
     return row;
   };
 
-  const growRow = (row: Extract<InputFlowLayoutElement, { kind: 'layout' }>, width: number): InputFlowLayoutElement => {
+  const growRow = (row: InputFlowLayoutContainer, width: number): InputFlowLayoutElement => {
     allocatedRows.add(row.id);
     const owner = authored.get(row.id)!;
     if (owner.type !== 'layout') return widthFailure(owner, 'Expected a Layout.');

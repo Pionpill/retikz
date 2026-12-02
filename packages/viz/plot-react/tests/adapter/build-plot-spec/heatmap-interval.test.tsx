@@ -15,6 +15,7 @@ describe('buildPlotIR heatmap interval mark（ADR-02 双 band，显式 bounds）
         properties={{ bounds: bandBounds }}
       />,
       '__plot',
+      { deferPositionScaleInference: false },
     );
 
     expect(spec.marks).toEqual([
@@ -41,6 +42,7 @@ describe('buildPlotIR heatmap interval mark（ADR-02 双 band，显式 bounds）
         properties={{ bounds: bandBounds }}
       />,
       '__plot',
+      { deferPositionScaleInference: false },
     );
 
     expect(spec.marks[0]).toEqual({

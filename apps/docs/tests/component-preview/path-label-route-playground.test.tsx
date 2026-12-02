@@ -1,5 +1,5 @@
+// @vitest-environment jsdom
 import type { ComponentType } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import type { PreviewControlValues } from '@/modules/docs/components/component-preview';
@@ -14,6 +14,8 @@ import EnglishPathLabelRoutePlayground from '@/modules/docs/contents/kernel/comp
 import PathLabelRoutePlayground from '@/modules/docs/contents/kernel/components/path/label/path-label-route-playground.zh.demo';
 import type { PreviewControlContract } from '@/modules/docs/preview';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
+
 const englishPreviewControlContract = createPreviewControlContract('en');
 
 const englishControls = englishPreviewControlContract.controls;
@@ -27,7 +29,7 @@ type PlaygroundScenario = {
 const renderPlayground = (scenario: PlaygroundScenario, valuesOverride: PreviewControlValues): string => {
   const canonicalValues = scenario.contract.canonicalValues as PreviewControlValues;
 
-  return renderToStaticMarkup(
+  return mountedMarkup(
     <PreviewControlStateContext.Provider
       value={{
         canonicalValues,

@@ -1,3 +1,4 @@
+import type { IRScene } from '@retikz/core';
 import { resolveCoreProviderDependencies } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
@@ -20,6 +21,31 @@ const compile = (source: Record<string, unknown>) =>
   );
 
 describe('分支编译', () => {
+  it('共用段比较真正绘制的虚线，不因次序改变外观', () => {
+    const render = (patterns: Array<Array<number>>) =>
+      compile({
+        nodes: [{ id: 'a' }, { id: 'b' }],
+        branches: patterns.map((dashPattern, i) => ({ id: String(i), nodes: ['a', 'b'], style: { dashPattern } })),
+      });
+    expect(() =>
+      render([
+        [3, 2],
+        [8, 4],
+      ]),
+    ).toThrow(/conflict/i);
+    expect(() =>
+      render([
+        [8, 4],
+        [3, 2],
+      ]),
+    ).toThrow(/conflict/i);
+    expect(() =>
+      render([
+        [3, 2],
+        [3, 2],
+      ]),
+    ).not.toThrow();
+  });
   it('直接类型化输入补全布局与标记默认，保留显式零间距', () => {
     const resolved = resolveBranchDiagram({
       namespace: 'diagram',
@@ -85,4 +111,22 @@ describe('分支编译', () => {
       }),
     ).toThrow();
   });
+});
+
+it('Branch 自身和父 Scope 的相同标签默认值产生等价几何产物', () => {
+  const defaults = { node: { label: { font: { size: 32 } } } };
+  const definition = resolveCoreProviderDependencies({ contributions: [createBranchDiagramProviderContribution()] });
+  const source = BranchDiagramSchema.parse({
+    namespace: 'diagram',
+    type: 'branch',
+    nodes: [{ id: 'a', labels: [{ text: 'large' }] }],
+    branches: [{ id: 'main', nodes: ['a'] }],
+  });
+  const run = (children: IRScene['children']) =>
+    compileTestResult({ type: 'scene', version: 1, children }, definition).artifacts.find(
+      item => item.namespace === 'diagram' && item.type === 'branch',
+    )?.value;
+  const expected = run([{ type: 'scope', defaults, children: [source] }]);
+  expect(expected).toBeDefined();
+  expect(run([{ ...source, defaults }])).toEqual(expected);
 });

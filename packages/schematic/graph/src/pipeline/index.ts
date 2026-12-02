@@ -16,5 +16,6 @@ export {
   lowerGroupLabelHost,
   lowerGroupSurface,
   measureGroupShell,
+  measureResolvedGroupShell,
 } from './group';
 export * from './relation';

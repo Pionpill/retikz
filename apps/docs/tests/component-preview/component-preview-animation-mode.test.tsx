@@ -78,16 +78,16 @@ describe('ComponentPreview 全局动画模式', () => {
     expect(useComponentPreviewStore.getState().animationMode).toBe(mode);
   });
 
-  it('共享 PreviewPanel 的 disabled 覆盖 demo 显式开启', async () => {
+  it('demo 显式开启动画优先于 PreviewPanel 的 disabled 默认', async () => {
     useComponentPreviewStore.getState().setAnimationMode('disabled');
 
-    expect((await renderPreview(ExplicitlyEnabledDemo)).querySelector('style')).toBeNull();
+    expect((await renderPreview(ExplicitlyEnabledDemo)).querySelector('style')).not.toBeNull();
   });
 
-  it('共享 PreviewPanel 的 enabled 覆盖 demo 显式关闭', async () => {
+  it('demo 显式关闭动画优先于 PreviewPanel 的 enabled 默认', async () => {
     useComponentPreviewStore.getState().setAnimationMode('enabled');
 
-    expect((await renderPreview(ExplicitlyDisabledDemo)).querySelector('style')).not.toBeNull();
+    expect((await renderPreview(ExplicitlyDisabledDemo)).querySelector('style')).toBeNull();
   });
 
   it('PreviewPanel 为只有 viewBox 的 SVG 提供完整可用尺寸', async () => {

@@ -3,6 +3,7 @@ import { Layout } from '@retikz/react';
 import { describe, expect, it } from 'vitest';
 
 import { IntervalMark, PathMark, Plot, PlotAxis, PlotScale, PointMark } from '../../src';
+
 // @vitest-environment jsdom
 import { renderMountedSvg } from '../helpers/mounted-svg';
 

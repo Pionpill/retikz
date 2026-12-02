@@ -1,11 +1,12 @@
 import type { GraphDefinitionOptions } from '@retikz/graph';
-import type { GraphInputEmbedProps, InputGraph } from '@retikz/graph-vanilla';
+import type { GraphOptions, InputGraph } from '@retikz/graph-vanilla';
 import { graphInputEmbedAdapter } from '@retikz/graph-vanilla';
 import type { ReactInputEmbedContext } from '@retikz/react';
 import { Layout } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 import { useId, useMemo } from 'react';
 
+import { GraphDisplayName } from '../display-name';
 import { RetikzGraphReactError, RetikzGraphReactErrorCode } from '../errors';
 import type { GraphEmbeddableComponent } from '../shared';
 import { useGraphThemeDefinitions } from '../theme-context';
@@ -24,12 +25,12 @@ export type GraphProps = Omit<InputGraph, 'children'> &
   }>;
 
 type GraphInputCollection = Readonly<{
-  input: GraphInputEmbedProps;
+  input: GraphOptions;
 }>;
 
 /** 将 React children 与 props 组装为唯一 Graph Vanilla Input */
 const collectGraphInput = (props: GraphProps, embedId: string, rejectHostProps: boolean): GraphInputCollection => {
-  const unsupported = graphLayoutHostPropKeys.filter(key => Object.hasOwn(props, key));
+  const unsupported = rejectHostProps ? graphLayoutHostPropKeys.filter(key => Object.hasOwn(props, key)) : [];
   if (rejectHostProps && unsupported.length > 0) {
     throw new RetikzGraphReactError({
       code: RetikzGraphReactErrorCode.GraphHostPropsInvalid,
@@ -38,64 +39,9 @@ const collectGraphInput = (props: GraphProps, embedId: string, rejectHostProps: 
     });
   }
 
-  const {
-    children,
-    authoring: _authoring,
-    handlers: _handlers,
-    reconciler: _reconciler,
-    onDiagnostic: _onDiagnostic,
-    width: _width,
-    height: _height,
-    viewBox: _viewBox,
-    className: _className,
-    renderer: _renderer,
-    animate: _animate,
-    snapshotAt: _snapshotAt,
-    animationRef: _animationRef,
-
-    idPrefix: _idPrefix,
-    nodeDistance: _nodeDistance,
-    fontSize: _fontSize,
-    shapes: _shapes,
-    boundaries: _boundaries,
-    clips: _clips,
-    arrows: _arrows,
-    patterns: _patterns,
-    paths: _paths,
-    composites: _composites,
-    themeDefinitions: _themeDefinitions,
-    lowerTex: _lowerTex,
-    onArtifacts: _onArtifacts,
-    onCompileResult: _onCompileResult,
-    ...input
-  } = props;
+  const { children, authoring: _authoring, ...input } = props;
   void _authoring;
-  void _handlers;
-  void _reconciler;
-  void _onDiagnostic;
-  void _width;
-  void _height;
-  void _viewBox;
-  void _className;
-  void _renderer;
-  void _animate;
-  void _snapshotAt;
-  void _animationRef;
-
-  void _idPrefix;
-  void _nodeDistance;
-  void _fontSize;
-  void _shapes;
-  void _boundaries;
-  void _clips;
-  void _arrows;
-  void _patterns;
-  void _paths;
-  void _composites;
-  void _themeDefinitions;
-  void _lowerTex;
-  void _onArtifacts;
-  void _onCompileResult;
+  for (const key of graphLayoutHostPropKeys) Reflect.deleteProperty(input, key);
 
   const collected = collectGraphChildren(children, embedId);
 
@@ -114,13 +60,13 @@ const createGraphInput = (props: Readonly<Record<string, unknown>>, context: Rea
 };
 
 type GraphRuntimeEmbedProps = Readonly<{
-  input: GraphInputEmbedProps;
+  input: GraphOptions;
 }>;
 
 /** standalone Graph 内部复用的私有 Graph embed marker */
 const GraphRuntimeEmbed = (() => null) as unknown as GraphEmbeddableComponent<GraphRuntimeEmbedProps>;
 
-GraphRuntimeEmbed.displayName = 'GraphRuntimeEmbed';
+GraphRuntimeEmbed.displayName = GraphDisplayName.GraphRuntimeEmbed;
 GraphRuntimeEmbed.isTier2Embeddable = true;
 GraphRuntimeEmbed.inputEmbedAdapter = graphInputEmbedAdapter;
 GraphRuntimeEmbed.createInputEmbedProps = props => {
@@ -186,7 +132,7 @@ const GraphComponent: FC<GraphProps> = props => {
 /** 将 Graph Source root 接入 React 编写流程 */
 export const Graph = GraphComponent as GraphEmbeddableComponent<GraphProps>;
 
-Graph.displayName = 'Graph';
+Graph.displayName = GraphDisplayName.Graph;
 Graph.isTier2Embeddable = true;
 Graph.inputEmbedAdapter = graphInputEmbedAdapter;
 Graph.createInputEmbedProps = createGraphInput;
