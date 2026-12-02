@@ -1,4 +1,4 @@
-import type { InputStripChartEmbed } from '@retikz/chart-vanilla/point';
+import type { StripChartOptions } from '@retikz/chart-vanilla/point';
 import { stripChartInputEmbedAdapter } from '@retikz/chart-vanilla/point';
 import type { IRStripChart } from '@retikz/chart/point';
 
@@ -13,10 +13,10 @@ import { collectStripChartDeclarations } from './declaration-collection';
 export type StripChartProps = TypedChartCommonProps<IRStripChart>;
 
 /** Strip 具体类型的 Chart React 组件 */
-export const StripChart = createTypedChartComponent<StripChartProps, IRStripChart, InputStripChartEmbed>(
+export const StripChart = createTypedChartComponent<StripChartProps, IRStripChart, StripChartOptions>(
   ChartDisplayName.StripChart,
   props =>
-    createTypedChartInput<StripChartProps, IRStripChart, InputStripChartEmbed>(
+    createTypedChartInput<StripChartProps, IRStripChart, StripChartOptions>(
       props,
       collectStripChartDeclarations(props.children),
       'StripEncodings',

@@ -1,6 +1,7 @@
 import type { InputFlowRelation } from '@retikz/diagram-vanilla/flow';
 import type { FC } from 'react';
 
+import { DiagramDisplayName } from '../display-name';
 import type { FlowMarkerComponent } from './authoring';
 
 /** Flow 批量 Relation 支持的单项输入 */
@@ -21,5 +22,5 @@ const FlowRelationsComponent: FC<FlowRelationsProps> = () => null;
 /** 在 FlowDiagram 根级批量声明 Relation */
 export const FlowRelations = FlowRelationsComponent as FlowMarkerComponent<FlowRelationsProps>;
 
-FlowRelations.displayName = 'FlowRelations';
+FlowRelations.displayName = DiagramDisplayName.FlowRelations;
 FlowRelations.flowMarkerKind = 'relations';

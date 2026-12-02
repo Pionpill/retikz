@@ -73,10 +73,10 @@
     "@retikz/graph-vanilla": "workspace:*",
     "@retikz/react": "workspace:^",
     "@retikz/reconciler": "workspace:^",
-    "@retikz/vanilla": "workspace:^"
+    "@retikz/vanilla": "workspace:^",
+    "@retikz/core": "workspace:^"
   },
   "devDependencies": {
-    "@retikz/core": "workspace:^",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",

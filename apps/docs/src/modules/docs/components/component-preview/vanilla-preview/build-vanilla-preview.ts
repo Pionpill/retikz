@@ -1,14 +1,14 @@
 import type { IRChartSource } from '@retikz/chart';
 import { renderChart } from '@retikz/chart-vanilla';
 import { lineChart, slopeChart } from '@retikz/chart-vanilla/line';
-import type { InputLineChartEmbed, InputSlopeChartEmbed } from '@retikz/chart-vanilla/line';
+import type { LineChartOptions, SlopeChartOptions } from '@retikz/chart-vanilla/line';
 import type {
-  InputBubbleChartEmbed,
-  InputConnectedScatterChartEmbed,
-  InputRangedDotChartEmbed,
-  InputRegressionChartEmbed,
-  InputScatterChartEmbed,
-  InputStripChartEmbed,
+  BubbleChartOptions,
+  ConnectedScatterChartOptions,
+  RangedDotChartOptions,
+  RegressionChartOptions,
+  ScatterChartOptions,
+  StripChartOptions,
 } from '@retikz/chart-vanilla/point';
 import {
   bubbleChart,
@@ -60,7 +60,7 @@ import {
   entityDefinition,
   EntitySchema,
   graphDefinition,
-  GraphProviderKey,
+  graphProviderKey,
   GraphSchema,
   groupDefinition,
   GroupSchema,
@@ -81,10 +81,8 @@ import { flexLayout, gridLayout, overlayLayout } from '@retikz/layout-vanilla';
 import type { IRPlot, PlotProviderParams } from '@retikz/plot';
 import { PlotSchema } from '@retikz/plot';
 import { renderPlot } from '@retikz/plot-vanilla';
-import { tree, queue, stack } from '@retikz/standard-vanilla/collection';
-import { chain } from '@retikz/standard-vanilla/collection';
+import { tree, queue, stack, chain, matrix, array, map } from '@retikz/standard-vanilla/collection';
 import type { InputChainItem } from '@retikz/standard-vanilla/collection';
-import { matrix, array, map } from '@retikz/standard-vanilla/collection';
 import { axes, frame, grid, legend, surface, surfaceChild } from '@retikz/standard-vanilla/presentation';
 import { shape } from '@retikz/standard-vanilla/shape';
 import type {
@@ -98,8 +96,15 @@ import type {
   IRArray,
   IRMap,
 } from '@retikz/standard/collection';
-import { treeDefinition, queueDefinition, stackDefinition, chainDefinition } from '@retikz/standard/collection';
-import { matrixDefinition, arrayDefinition, mapDefinition } from '@retikz/standard/collection';
+import {
+  treeDefinition,
+  queueDefinition,
+  stackDefinition,
+  chainDefinition,
+  matrixDefinition,
+  arrayDefinition,
+  mapDefinition,
+} from '@retikz/standard/collection';
 import {
   axesDefinition,
   AxesSchema,
@@ -838,7 +843,7 @@ const buildLibraryPreview = (preview: PreviewIR, options: BuildVanillaPreviewOpt
     ? resolveCoreProviderDependencies({
         contributions: [
           {
-            roots: [GraphProviderKey],
+            roots: [graphProviderKey],
             providers: createGraphProviders({
               entityKinds: PreviewThemeDefinitionBundle.graphEntityKinds,
               relationKinds: PreviewThemeDefinitionBundle.graphRelationKinds,
@@ -1025,7 +1030,7 @@ const typedChartAuthoringInput = (chart: TypedChartSource, datasets: ExternalDat
   const rows = datasets[data.reference];
   const shared = {
     ...root,
-    data: rows,
+    rows,
     dataRef: data.reference,
     ...(data.model === undefined ? {} : { dataModel: data.model }),
     ...(presentation?.title === undefined ? {} : { title: presentation.title }),
@@ -1071,7 +1076,7 @@ const buildChartCode = (
 
     const inputCode = formatVanillaValue({
       ...typedChartAuthoringInput(typedSource, datasets),
-      data: '__DATASET__',
+      rows: '__DATASET__',
       ...(options.theme === undefined ? {} : { theme: options.theme }),
       themeDefinitions: '__CORE_THEME_STYLES__',
       chartThemeDefinitions: '__CHART_THEME_STYLES__',
@@ -1116,21 +1121,21 @@ const buildChartPreview = (
   const runtime = (() => {
     switch (chart.recipe.chartType) {
       case 'slope':
-        return slopeChart(input as InputSlopeChartEmbed);
+        return slopeChart(input as SlopeChartOptions);
       case 'line':
-        return lineChart(input as InputLineChartEmbed);
+        return lineChart(input as LineChartOptions);
       case 'bubble':
-        return bubbleChart(input as InputBubbleChartEmbed);
+        return bubbleChart(input as BubbleChartOptions);
       case 'connected-scatter':
-        return connectedScatterChart(input as InputConnectedScatterChartEmbed);
+        return connectedScatterChart(input as ConnectedScatterChartOptions);
       case 'ranged-dot':
-        return rangedDotChart(input as InputRangedDotChartEmbed);
+        return rangedDotChart(input as RangedDotChartOptions);
       case 'regression':
-        return regressionChart(input as InputRegressionChartEmbed);
+        return regressionChart(input as RegressionChartOptions);
       case 'scatter':
-        return scatterChart(input as InputScatterChartEmbed);
+        return scatterChart(input as ScatterChartOptions);
       case 'strip':
-        return stripChart(input as InputStripChartEmbed);
+        return stripChart(input as StripChartOptions);
     }
   })();
 

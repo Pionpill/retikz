@@ -12,13 +12,13 @@
 
 ## 组件声明
 
-#### <ApiSourceLink label={"Block"} path={"packages/schematic/graph-react/src/graph/Block.tsx"} startLine={86}>Block</ApiSourceLink> / <ApiSourceLink label={"BlockProps"} path={"packages/schematic/graph-react/src/graph/Block.tsx"} startLine={23}>BlockProps</ApiSourceLink>
+#### <ApiSourceLink label={"Block"} path={"packages/schematic/graph-react/src/graph/Block.tsx"} startLine={82}>Block</ApiSourceLink> / <ApiSourceLink label={"BlockProps"} path={"packages/schematic/graph-react/src/graph/Block.tsx"} startLine={23}>BlockProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="直接属性">
 
-其余属性继承自 `BlockInputEmbedProps`，并移除 `'type'`、`'children'`。完整组合关系见“类型定义”
+其余属性继承自 `BlockOptions`，并移除 `'type'`、`'children'`。完整组合关系见“类型定义”
 
 <ApiTable>
 
@@ -37,7 +37,7 @@ export declare const Block: {
   (props: BlockProps, context?: any): ReactNode;
 };
 
-export type BlockProps = Omit<BlockInputEmbedProps, 'type' | 'children'> &
+export type BlockProps = Omit<BlockOptions, 'type' | 'children'> &
   Readonly<{
     children?: ReactNode;
   }>;
@@ -47,7 +47,7 @@ export type BlockProps = Omit<BlockInputEmbedProps, 'type' | 'children'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockHeader"} path={"packages/schematic/graph-react/src/graph/Block.tsx"} startLine={128}>BlockHeader</ApiSourceLink> / <ApiSourceLink label={"BlockHeaderProps"} path={"packages/schematic/graph-react/src/graph/Block.tsx"} startLine={30}>BlockHeaderProps</ApiSourceLink>
+#### <ApiSourceLink label={"BlockHeader"} path={"packages/schematic/graph-react/src/graph/Block.tsx"} startLine={121}>BlockHeader</ApiSourceLink> / <ApiSourceLink label={"BlockHeaderProps"} path={"packages/schematic/graph-react/src/graph/Block.tsx"} startLine={30}>BlockHeaderProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -57,12 +57,12 @@ export type BlockProps = Omit<BlockInputEmbedProps, 'type' | 'children'> &
 
 | 成员              | 类型                                                                                  | 默认值 | 说明                                    |
 | ----------------- | ------------------------------------------------------------------------------------- | ------ | --------------------------------------- |
-| `description?`    | `BlockHeaderInputEmbedProps['description']`                                           | —      | 可选次要说明                            |
+| `description?`    | `BlockHeaderOptions['description']`                                                   | —      | 可选次要说明                            |
 | `direction?`      | `"horizontal" \| "vertical"`                                                          | —      | 标题与说明的排列方向，省略使用 vertical |
 | `readonly icon?`  | `ReactNode`                                                                           | —      | Header 左侧至多一个任意 child           |
 | `itemGap?`        | `number`                                                                              | —      | 标题与说明的最小物理间距                |
 | `justifyContent?` | `"center" \| "start" \| "end" \| "space-between" \| "space-around" \| "space-evenly"` | —      | 文字区主轴剩余空间分配                  |
-| `title`           | `BlockHeaderInputEmbedProps['title']`                                                 | —      | 必填主标题，字符串或文字对象            |
+| `title`           | `BlockHeaderOptions['title']`                                                         | —      | 必填主标题，字符串或文字对象            |
 | `readonly trail?` | `ReactNode`                                                                           | —      | Header 右侧至多一个任意 child           |
 
 </ApiTable>
@@ -76,7 +76,7 @@ export declare const BlockHeader: {
   (props: BlockHeaderProps, context?: any): ReactNode;
 };
 
-export type BlockHeaderProps = Omit<BlockHeaderInputEmbedProps, 'type' | 'icon' | 'trail'> &
+export type BlockHeaderProps = Omit<BlockHeaderOptions, 'type' | 'icon' | 'trail'> &
   Readonly<{
     icon?: ReactNode;
     trail?: ReactNode;
@@ -87,13 +87,13 @@ export type BlockHeaderProps = Omit<BlockHeaderInputEmbedProps, 'type' | 'icon' 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockSection"} path={"packages/schematic/graph-react/src/graph/Block.tsx"} startLine={151}>BlockSection</ApiSourceLink> / <ApiSourceLink label={"BlockSectionProps"} path={"packages/schematic/graph-react/src/graph/Block.tsx"} startLine={39}>BlockSectionProps</ApiSourceLink>
+#### <ApiSourceLink label={"BlockSection"} path={"packages/schematic/graph-react/src/graph/Block.tsx"} startLine={141}>BlockSection</ApiSourceLink> / <ApiSourceLink label={"BlockSectionProps"} path={"packages/schematic/graph-react/src/graph/Block.tsx"} startLine={39}>BlockSectionProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="直接属性">
 
-其余属性继承自 `BlockSectionInputEmbedProps`，并移除 `'type'`、`'children'`。完整组合关系见“类型定义”
+其余属性继承自 `BlockSectionOptions`，并移除 `'type'`、`'children'`。完整组合关系见“类型定义”
 
 <ApiTable>
 
@@ -112,7 +112,7 @@ export declare const BlockSection: {
   (props: BlockSectionProps, context?: any): ReactNode;
 };
 
-export type BlockSectionProps = Omit<BlockSectionInputEmbedProps, 'type' | 'children'> &
+export type BlockSectionProps = Omit<BlockSectionOptions, 'type' | 'children'> &
   Readonly<{
     children?: ReactNode;
   }>;
@@ -122,7 +122,7 @@ export type BlockSectionProps = Omit<BlockSectionInputEmbedProps, 'type' | 'chil
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockRow"} path={"packages/schematic/graph-react/src/graph/Block.tsx"} startLine={185}>BlockRow</ApiSourceLink> / <ApiSourceLink label={"BlockRowProps"} path={"packages/schematic/graph-react/src/graph/Block.tsx"} startLine={56}>BlockRowProps</ApiSourceLink>
+#### <ApiSourceLink label={"BlockRow"} path={"packages/schematic/graph-react/src/graph/Block.tsx"} startLine={172}>BlockRow</ApiSourceLink> / <ApiSourceLink label={"BlockRowProps"} path={"packages/schematic/graph-react/src/graph/Block.tsx"} startLine={56}>BlockRowProps</ApiSourceLink>
 
 **公共属性**
 
@@ -139,6 +139,7 @@ export type BlockSectionProps = Omit<BlockSectionInputEmbedProps, 'type' | 'chil
 | `defaults?`       | `BlockRowProps["defaults"]`                                                                                                                                                                                        | —       | 后代默认样式及继承屏障                                 |
 | `gap?`            | `number`                                                                                                                                                                                                           | —       | 直接内容项之间的间距，用户单位                         |
 | `id?`             | `string`                                                                                                                                                                                                           | —       | 可选引用 id，注册到父命名空间                          |
+| `key?`            | `string`                                                                                                                                                                                                           | —       | 同一父级下用于协调更新的稳定键                         |
 | `localNamespace?` | `false \| true`                                                                                                                                                                                                    | —       | 使子节点 id 在当前命名空间内可见，自身 id 仍注册到父级 |
 | `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —       | 透传的 JSON 元信息                                     |
 | `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | —       | 内容溢出行为，visible 或 clip                          |
@@ -187,7 +188,7 @@ export declare const BlockRow: {
   (props: BlockRowProps, context?: any): ReactNode;
 };
 
-export type BlockRowProps = BlockRowPropsVariant<BlockRowInputEmbedProps>;
+export type BlockRowProps = BlockRowPropsVariant<BlockRowOptions>;
 ```
 
 </DocTab>
@@ -196,7 +197,7 @@ export type BlockRowProps = BlockRowPropsVariant<BlockRowInputEmbedProps>;
 
 ## 直接调用
 
-#### <ApiSourceLink label={"block"} path={"packages/schematic/graph-vanilla/src/block.ts"} startLine={45}>block</ApiSourceLink> / <ApiSourceLink label={"BlockInputEmbedProps"} path={"packages/schematic/graph-vanilla/src/block.ts"} startLine={12}>BlockInputEmbedProps</ApiSourceLink>
+#### <ApiSourceLink label={"block"} path={"packages/schematic/graph-vanilla/src/block.ts"} startLine={38}>block</ApiSourceLink> / <ApiSourceLink label={"BlockOptions"} path={"packages/schematic/graph-vanilla/src/block.ts"} startLine={11}>BlockOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -206,26 +207,27 @@ export type BlockRowProps = BlockRowPropsVariant<BlockRowInputEmbedProps>;
 
 | 成员                 | 类型                                                                                                                                                                                                               | 默认值  | 说明                                                     |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | -------------------------------------------------------- |
-| `animations?`        | `BlockInputEmbedProps["animations"]`                                                                                                                                                                               | —       | 作用于整体的动画轨道，不参与布局或向后代继承             |
-| `background?`        | `BlockInputEmbedProps["background"]`                                                                                                                                                                               | —       | 外框背景覆盖                                             |
-| `border?`            | `BlockInputEmbedProps["border"]`                                                                                                                                                                                   | —       | 外框描边覆盖，整体替换主题值                             |
+| `animations?`        | `BlockOptions["animations"]`                                                                                                                                                                                       | —       | 作用于整体的动画轨道，不参与布局或向后代继承             |
+| `background?`        | `BlockOptions["background"]`                                                                                                                                                                                       | —       | 外框背景覆盖                                             |
+| `border?`            | `BlockOptions["border"]`                                                                                                                                                                                           | —       | 外框描边覆盖，整体替换主题值                             |
 | `boundingShape?`     | `"rectangle" \| "circle"`                                                                                                                                                                                          | —       | 引用 id 的合成包络形状                                   |
 | `readonly children?` | `ReadonlyArray<InputGraphChild>`                                                                                                                                                                                   | —       | 块容器内按作者顺序排列的绘制子内容                       |
 | `clip?`              | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —       | 局部坐标系中的裁剪区域                                   |
 | `cornerRadius?`      | `number`                                                                                                                                                                                                           | —       | 外框圆角                                                 |
-| `defaultGraph?`      | `BlockInputEmbedProps["defaultGraph"]`                                                                                                                                                                             | —       | 可见后代 Entity、Relation、Group、Block 的稀疏默认值     |
-| `defaults?`          | `BlockInputEmbedProps["defaults"]`                                                                                                                                                                                 | —       | 后代默认样式及继承屏障                                   |
+| `defaultGraph?`      | `BlockOptions["defaultGraph"]`                                                                                                                                                                                     | —       | 可见后代 Entity、Relation、Group、Block 的稀疏默认值     |
+| `defaults?`          | `BlockOptions["defaults"]`                                                                                                                                                                                         | —       | 后代默认样式及继承屏障                                   |
 | `gap?`               | `number`                                                                                                                                                                                                           | —       | 直接内容项之间的间距，用户单位                           |
-| `graphRules?`        | `BlockInputEmbedProps["graphRules"]`                                                                                                                                                                               | —       | 可见后代 Entity / Relation 的有序条件规则                |
+| `graphRules?`        | `BlockOptions["graphRules"]`                                                                                                                                                                                       | —       | 可见后代 Entity / Relation 的有序条件规则                |
 | `id?`                | `string`                                                                                                                                                                                                           | —       | 可选引用 id，注册到父命名空间                            |
+| `key?`               | `string`                                                                                                                                                                                                           | —       | 同一父级下用于协调更新的稳定键                           |
 | `localNamespace?`    | `false \| true`                                                                                                                                                                                                    | —       | 使子节点 id 在当前命名空间内可见，自身 id 仍注册到父级   |
 | `meta?`              | `Record<string, JsonValue>`                                                                                                                                                                                        | —       | 透传的 JSON 元信息                                       |
 | `minWidth?`          | `number`                                                                                                                                                                                                           | —       | 含水平 padding 的最小外层总宽度，省略时 resolve 使用 240 |
 | `overflow?`          | `"clip" \| "visible"`                                                                                                                                                                                              | —       | 内容溢出行为，visible 或 clip                            |
 | `padding?`           | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —       | 内容与外框的内边距                                       |
-| `position?`          | `BlockInputEmbedProps["position"]`                                                                                                                                                                                 | `[0,0]` | 父坐标系中的原点位置或局部变换后的锚点对齐               |
+| `position?`          | `BlockOptions["position"]`                                                                                                                                                                                         | `[0,0]` | 父坐标系中的原点位置或局部变换后的锚点对齐               |
 | `theme?`             | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —       | 子树的稀疏主题覆盖                                       |
-| `transforms?`        | `BlockInputEmbedProps["transforms"]`                                                                                                                                                                               | —       | 局部变换，数组最后一项先作用于局部点                     |
+| `transforms?`        | `BlockOptions["transforms"]`                                                                                                                                                                                       | —       | 局部变换，数组最后一项先作用于局部点                     |
 | `width?`             | `number`                                                                                                                                                                                                           | —       | 含水平 padding 的固定外层总宽度                          |
 | `zIndex?`            | `number`                                                                                                                                                                                                           | —       | 容器整体在同级中的绘制顺序                               |
 
@@ -236,16 +238,16 @@ export type BlockRowProps = BlockRowPropsVariant<BlockRowInputEmbedProps>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const block: (input: BlockInputEmbedProps) => InputEmbed<Omit<InputBlock, 'type'>>;
+export declare const block: (input: BlockOptions) => InputEmbed<Omit<InputBlock, 'type'>>;
 
-export type BlockInputEmbedProps = WithoutInputType<InputBlock>;
+export type BlockOptions = WithoutInputType<InputBlock>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockHeader"} path={"packages/schematic/graph-vanilla/src/block-header.ts"} startLine={50}>blockHeader</ApiSourceLink> / <ApiSourceLink label={"BlockHeaderInputEmbedProps"} path={"packages/schematic/graph-vanilla/src/block-header.ts"} startLine={12}>BlockHeaderInputEmbedProps</ApiSourceLink>
+#### <ApiSourceLink label={"blockHeader"} path={"packages/schematic/graph-vanilla/src/block-header.ts"} startLine={43}>blockHeader</ApiSourceLink> / <ApiSourceLink label={"BlockHeaderOptions"} path={"packages/schematic/graph-vanilla/src/block-header.ts"} startLine={11}>BlockHeaderOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -255,12 +257,12 @@ export type BlockInputEmbedProps = WithoutInputType<InputBlock>;
 
 | 成员              | 类型                                                                                  | 默认值 | 说明                                    |
 | ----------------- | ------------------------------------------------------------------------------------- | ------ | --------------------------------------- |
-| `description?`    | `BlockHeaderInputEmbedProps["description"]`                                           | —      | 可选次要说明                            |
+| `description?`    | `BlockHeaderOptions["description"]`                                                   | —      | 可选次要说明                            |
 | `direction?`      | `"horizontal" \| "vertical"`                                                          | —      | 标题与说明的排列方向，省略使用 vertical |
 | `readonly icon?`  | `InputGraphChild`                                                                     | —      | 标题前方的可选绘制内容                  |
 | `itemGap?`        | `number`                                                                              | —      | 标题与说明的最小物理间距                |
 | `justifyContent?` | `"center" \| "start" \| "end" \| "space-between" \| "space-around" \| "space-evenly"` | —      | 文字区主轴剩余空间分配                  |
-| `title`           | `BlockHeaderInputEmbedProps["title"]`                                                 | —      | 必填主标题，字符串或文字对象            |
+| `title`           | `BlockHeaderOptions["title"]`                                                         | —      | 必填主标题，字符串或文字对象            |
 | `readonly trail?` | `InputGraphChild`                                                                     | —      | 标题尾部的可选绘制内容                  |
 
 </ApiTable>
@@ -270,16 +272,16 @@ export type BlockInputEmbedProps = WithoutInputType<InputBlock>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const blockHeader: (input: BlockHeaderInputEmbedProps) => InputEmbed<Omit<InputBlockHeader, 'type'>>;
+export declare const blockHeader: (input: BlockHeaderOptions) => InputEmbed<Omit<InputBlockHeader, 'type'>>;
 
-export type BlockHeaderInputEmbedProps = WithoutInputType<InputBlockHeader>;
+export type BlockHeaderOptions = WithoutInputType<InputBlockHeader>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockSection"} path={"packages/schematic/graph-vanilla/src/block-section.ts"} startLine={45}>blockSection</ApiSourceLink> / <ApiSourceLink label={"BlockSectionInputEmbedProps"} path={"packages/schematic/graph-vanilla/src/block-section.ts"} startLine={12}>BlockSectionInputEmbedProps</ApiSourceLink>
+#### <ApiSourceLink label={"blockSection"} path={"packages/schematic/graph-vanilla/src/block-section.ts"} startLine={38}>blockSection</ApiSourceLink> / <ApiSourceLink label={"BlockSectionOptions"} path={"packages/schematic/graph-vanilla/src/block-section.ts"} startLine={11}>BlockSectionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -289,24 +291,25 @@ export type BlockHeaderInputEmbedProps = WithoutInputType<InputBlockHeader>;
 
 | 成员                 | 类型                                                                                                                                                                                                               | 默认值  | 说明                                                   |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------ |
-| `animations?`        | `BlockSectionInputEmbedProps["animations"]`                                                                                                                                                                        | —       | 作用于整体的动画轨道，不参与布局或向后代继承           |
-| `background?`        | `BlockSectionInputEmbedProps["background"]`                                                                                                                                                                        | —       | 外框背景覆盖                                           |
-| `border?`            | `BlockSectionInputEmbedProps["border"]`                                                                                                                                                                            | —       | 外框描边覆盖，整体替换主题值                           |
+| `animations?`        | `BlockSectionOptions["animations"]`                                                                                                                                                                                | —       | 作用于整体的动画轨道，不参与布局或向后代继承           |
+| `background?`        | `BlockSectionOptions["background"]`                                                                                                                                                                                | —       | 外框背景覆盖                                           |
+| `border?`            | `BlockSectionOptions["border"]`                                                                                                                                                                                    | —       | 外框描边覆盖，整体替换主题值                           |
 | `boundingShape?`     | `"rectangle" \| "circle"`                                                                                                                                                                                          | —       | 引用 id 的合成包络形状                                 |
 | `readonly children?` | `ReadonlyArray<InputGraphChild>`                                                                                                                                                                                   | —       | 当前区段按作者顺序排列的绘制子内容                     |
 | `clip?`              | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —       | 局部坐标系中的裁剪区域                                 |
 | `cornerRadius?`      | `number`                                                                                                                                                                                                           | —       | 外框圆角                                               |
-| `defaults?`          | `BlockSectionInputEmbedProps["defaults"]`                                                                                                                                                                          | —       | 后代默认样式及继承屏障                                 |
+| `defaults?`          | `BlockSectionOptions["defaults"]`                                                                                                                                                                                  | —       | 后代默认样式及继承屏障                                 |
 | `gap?`               | `number`                                                                                                                                                                                                           | —       | 直接内容项之间的间距，用户单位                         |
 | `id?`                | `string`                                                                                                                                                                                                           | —       | 可选引用 id，注册到父命名空间                          |
+| `key?`               | `string`                                                                                                                                                                                                           | —       | 同一父级下用于协调更新的稳定键                         |
 | `localNamespace?`    | `false \| true`                                                                                                                                                                                                    | —       | 使子节点 id 在当前命名空间内可见，自身 id 仍注册到父级 |
 | `meta?`              | `Record<string, JsonValue>`                                                                                                                                                                                        | —       | 透传的 JSON 元信息                                     |
 | `overflow?`          | `"clip" \| "visible"`                                                                                                                                                                                              | —       | 内容溢出行为，visible 或 clip                          |
 | `padding?`           | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —       | 内容与外框的内边距                                     |
-| `position?`          | `BlockSectionInputEmbedProps["position"]`                                                                                                                                                                          | `[0,0]` | 父坐标系中的原点位置或局部变换后的锚点对齐             |
+| `position?`          | `BlockSectionOptions["position"]`                                                                                                                                                                                  | `[0,0]` | 父坐标系中的原点位置或局部变换后的锚点对齐             |
 | `theme?`             | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —       | 子树的稀疏主题覆盖                                     |
-| `title?`             | `BlockSectionInputEmbedProps["title"]`                                                                                                                                                                             | —       | 可选分区标题，位于 children 前                         |
-| `transforms?`        | `BlockSectionInputEmbedProps["transforms"]`                                                                                                                                                                        | —       | 局部变换，数组最后一项先作用于局部点                   |
+| `title?`             | `BlockSectionOptions["title"]`                                                                                                                                                                                     | —       | 可选分区标题，位于 children 前                         |
+| `transforms?`        | `BlockSectionOptions["transforms"]`                                                                                                                                                                                | —       | 局部变换，数组最后一项先作用于局部点                   |
 | `zIndex?`            | `number`                                                                                                                                                                                                           | —       | 容器整体在同级中的绘制顺序                             |
 
 </ApiTable>
@@ -316,16 +319,16 @@ export type BlockHeaderInputEmbedProps = WithoutInputType<InputBlockHeader>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const blockSection: (input: BlockSectionInputEmbedProps) => InputEmbed<Omit<InputBlockSection, 'type'>>;
+export declare const blockSection: (input: BlockSectionOptions) => InputEmbed<Omit<InputBlockSection, 'type'>>;
 
-export type BlockSectionInputEmbedProps = WithoutInputType<InputBlockSection>;
+export type BlockSectionOptions = WithoutInputType<InputBlockSection>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockRow"} path={"packages/schematic/graph-vanilla/src/block-row.ts"} startLine={54}>blockRow</ApiSourceLink> / <ApiSourceLink label={"BlockRowInputEmbedProps"} path={"packages/schematic/graph-vanilla/src/block-row.ts"} startLine={12}>BlockRowInputEmbedProps</ApiSourceLink>
+#### <ApiSourceLink label={"blockRow"} path={"packages/schematic/graph-vanilla/src/block-row.ts"} startLine={38}>blockRow</ApiSourceLink> / <ApiSourceLink label={"BlockRowOptions"} path={"packages/schematic/graph-vanilla/src/block-row.ts"} startLine={11}>BlockRowOptions</ApiSourceLink>
 
 **公共属性**
 
@@ -333,22 +336,23 @@ export type BlockSectionInputEmbedProps = WithoutInputType<InputBlockSection>;
 
 | 成员              | 类型                                                                                                                                                                                                               | 默认值  | 说明                                                   |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------ |
-| `animations?`     | `BlockRowInputEmbedProps["animations"]`                                                                                                                                                                            | —       | 作用于整体的动画轨道，不参与布局或向后代继承           |
-| `background?`     | `BlockRowInputEmbedProps["background"]`                                                                                                                                                                            | —       | 外框背景覆盖                                           |
-| `border?`         | `BlockRowInputEmbedProps["border"]`                                                                                                                                                                                | —       | 外框描边覆盖，整体替换主题值                           |
+| `animations?`     | `BlockRowOptions["animations"]`                                                                                                                                                                                    | —       | 作用于整体的动画轨道，不参与布局或向后代继承           |
+| `background?`     | `BlockRowOptions["background"]`                                                                                                                                                                                    | —       | 外框背景覆盖                                           |
+| `border?`         | `BlockRowOptions["border"]`                                                                                                                                                                                        | —       | 外框描边覆盖，整体替换主题值                           |
 | `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                                                                                          | —       | 引用 id 的合成包络形状                                 |
 | `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —       | 局部坐标系中的裁剪区域                                 |
 | `cornerRadius?`   | `number`                                                                                                                                                                                                           | —       | 外框圆角                                               |
-| `defaults?`       | `BlockRowInputEmbedProps["defaults"]`                                                                                                                                                                              | —       | 后代默认样式及继承屏障                                 |
+| `defaults?`       | `BlockRowOptions["defaults"]`                                                                                                                                                                                      | —       | 后代默认样式及继承屏障                                 |
 | `gap?`            | `number`                                                                                                                                                                                                           | —       | 直接内容项之间的间距，用户单位                         |
 | `id?`             | `string`                                                                                                                                                                                                           | —       | 可选引用 id，注册到父命名空间                          |
+| `key?`            | `string`                                                                                                                                                                                                           | —       | 同一父级下用于协调更新的稳定键                         |
 | `localNamespace?` | `false \| true`                                                                                                                                                                                                    | —       | 使子节点 id 在当前命名空间内可见，自身 id 仍注册到父级 |
 | `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —       | 透传的 JSON 元信息                                     |
 | `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | —       | 内容溢出行为，visible 或 clip                          |
 | `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —       | 内容与外框的内边距                                     |
-| `position?`       | `BlockRowInputEmbedProps["position"]`                                                                                                                                                                              | `[0,0]` | 父坐标系中的原点位置或局部变换后的锚点对齐             |
+| `position?`       | `BlockRowOptions["position"]`                                                                                                                                                                                      | `[0,0]` | 父坐标系中的原点位置或局部变换后的锚点对齐             |
 | `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —       | 子树的稀疏主题覆盖                                     |
-| `transforms?`     | `BlockRowInputEmbedProps["transforms"]`                                                                                                                                                                            | —       | 局部变换，数组最后一项先作用于局部点                   |
+| `transforms?`     | `BlockRowOptions["transforms"]`                                                                                                                                                                                    | —       | 局部变换，数组最后一项先作用于局部点                   |
 | `zIndex?`         | `number`                                                                                                                                                                                                           | —       | 容器整体在同级中的绘制顺序                             |
 
 </ApiTable>
@@ -386,16 +390,16 @@ export type BlockSectionInputEmbedProps = WithoutInputType<InputBlockSection>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const blockRow: (input: BlockRowInputEmbedProps) => InputEmbed<BlockRowInputEmbedProps>;
+export declare const blockRow: (input: BlockRowOptions) => InputEmbed<BlockRowOptions>;
 
-export type BlockRowInputEmbedProps = WithoutInputType<InputBlockRow>;
+export type BlockRowOptions = WithoutInputType<InputBlockRow>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"normalizeBlock"} path={"packages/schematic/graph-vanilla/src/normalize/graph/normalize.ts"} startLine={158}>normalizeBlock</ApiSourceLink> / <ApiSourceLink label={"InputBlock"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={98}>InputBlock</ApiSourceLink>
+#### <ApiSourceLink label={"normalizeBlock"} path={"packages/schematic/graph-vanilla/src/normalize/graph/normalize.ts"} startLine={221}>normalizeBlock</ApiSourceLink> / <ApiSourceLink label={"InputBlock"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={101}>InputBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -417,7 +421,9 @@ export type BlockRowInputEmbedProps = WithoutInputType<InputBlockRow>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const normalizeBlock: (input: InputBlock) => IRBlock;
+export declare const normalizeBlock: {
+  (input: InputBlock): IRBlock;
+};
 
 export type InputBlock = Omit<BlockCreateOptions, 'children'> &
   Readonly<{
@@ -430,7 +436,7 @@ export type InputBlock = Omit<BlockCreateOptions, 'children'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"normalizeBlockHeader"} path={"packages/schematic/graph-vanilla/src/normalize/graph/normalize.ts"} startLine={111}>normalizeBlockHeader</ApiSourceLink> / <ApiSourceLink label={"InputBlockHeader"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={87}>InputBlockHeader</ApiSourceLink>
+#### <ApiSourceLink label={"normalizeBlockHeader"} path={"packages/schematic/graph-vanilla/src/normalize/graph/normalize.ts"} startLine={223}>normalizeBlockHeader</ApiSourceLink> / <ApiSourceLink label={"InputBlockHeader"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={90}>InputBlockHeader</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -456,7 +462,9 @@ export type InputBlock = Omit<BlockCreateOptions, 'children'> &
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const normalizeBlockHeader: (input: InputBlockHeader) => IRBlockHeader;
+export declare const normalizeBlockHeader: {
+  (input: InputBlockHeader): IRBlockHeader;
+};
 
 export type InputBlockHeader = Omit<BlockHeaderCreateOptions, 'icon' | 'trail'> &
   Readonly<{
@@ -470,7 +478,7 @@ export type InputBlockHeader = Omit<BlockHeaderCreateOptions, 'icon' | 'trail'> 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"normalizeBlockSection"} path={"packages/schematic/graph-vanilla/src/normalize/graph/normalize.ts"} startLine={123}>normalizeBlockSection</ApiSourceLink> / <ApiSourceLink label={"InputBlockSection"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={78}>InputBlockSection</ApiSourceLink>
+#### <ApiSourceLink label={"normalizeBlockSection"} path={"packages/schematic/graph-vanilla/src/normalize/graph/normalize.ts"} startLine={225}>normalizeBlockSection</ApiSourceLink> / <ApiSourceLink label={"InputBlockSection"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={81}>InputBlockSection</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -492,7 +500,9 @@ export type InputBlockHeader = Omit<BlockHeaderCreateOptions, 'icon' | 'trail'> 
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const normalizeBlockSection: (input: InputBlockSection) => IRBlockSection;
+export declare const normalizeBlockSection: {
+  (input: InputBlockSection): IRBlockSection;
+};
 
 export type InputBlockSection = Omit<BlockSectionCreateOptions, 'children'> &
   Readonly<{
@@ -505,7 +515,7 @@ export type InputBlockSection = Omit<BlockSectionCreateOptions, 'children'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"normalizeBlockRow"} path={"packages/schematic/graph-vanilla/src/normalize/graph/normalize.ts"} startLine={134}>normalizeBlockRow</ApiSourceLink> / <ApiSourceLink label={"InputBlockRow"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={63}>InputBlockRow</ApiSourceLink>
+#### <ApiSourceLink label={"normalizeBlockRow"} path={"packages/schematic/graph-vanilla/src/normalize/graph/normalize.ts"} startLine={227}>normalizeBlockRow</ApiSourceLink> / <ApiSourceLink label={"InputBlockRow"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={66}>InputBlockRow</ApiSourceLink>
 
 **公共属性**
 
@@ -522,6 +532,7 @@ export type InputBlockSection = Omit<BlockSectionCreateOptions, 'children'> &
 | `defaults?`       | `InputBlockRow["defaults"]`                                                                                                                                                                                        | —       | 后代默认样式及继承屏障                                 |
 | `gap?`            | `number`                                                                                                                                                                                                           | —       | 直接内容项之间的间距，用户单位                         |
 | `id?`             | `string`                                                                                                                                                                                                           | —       | 可选引用 id，注册到父命名空间                          |
+| `key?`            | `string`                                                                                                                                                                                                           | —       | 同一父级下用于协调更新的稳定键                         |
 | `localNamespace?` | `false \| true`                                                                                                                                                                                                    | —       | 使子节点 id 在当前命名空间内可见，自身 id 仍注册到父级 |
 | `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —       | 透传的 JSON 元信息                                     |
 | `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | —       | 内容溢出行为，visible 或 clip                          |
@@ -567,7 +578,9 @@ export type InputBlockSection = Omit<BlockSectionCreateOptions, 'children'> &
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const normalizeBlockRow: (input: InputBlockRow) => IRBlockRow;
+export declare const normalizeBlockRow: {
+  (input: InputBlockRow): IRBlockRow;
+};
 
 export type InputBlockRow = InputBlockRowFields &
   (
@@ -586,28 +599,28 @@ export type InputBlockRow = InputBlockRowFields &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockHeaderInputEmbedAdapter"} path={"packages/schematic/graph-vanilla/src/block-header.ts"} startLine={15}>blockHeaderInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"blockHeaderInputEmbedAdapter"} path={"packages/schematic/graph-vanilla/src/block-header.ts"} startLine={14}>blockHeaderInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const blockHeaderInputEmbedAdapter: InputEmbedAdapter<BlockHeaderInputEmbedProps>;
+export declare const blockHeaderInputEmbedAdapter: InputEmbedAdapter<BlockHeaderOptions>;
 ```
 
-#### <ApiSourceLink label={"blockInputEmbedAdapter"} path={"packages/schematic/graph-vanilla/src/block.ts"} startLine={19}>blockInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"blockInputEmbedAdapter"} path={"packages/schematic/graph-vanilla/src/block.ts"} startLine={18}>blockInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const blockInputEmbedAdapter: InputEmbedAdapter<BlockInputEmbedProps>;
+export declare const blockInputEmbedAdapter: InputEmbedAdapter<BlockOptions>;
 ```
 
-#### <ApiSourceLink label={"blockRowInputEmbedAdapter"} path={"packages/schematic/graph-vanilla/src/block-row.ts"} startLine={15}>blockRowInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"blockRowInputEmbedAdapter"} path={"packages/schematic/graph-vanilla/src/block-row.ts"} startLine={14}>blockRowInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const blockRowInputEmbedAdapter: InputEmbedAdapter<BlockRowInputEmbedProps>;
+export declare const blockRowInputEmbedAdapter: InputEmbedAdapter<BlockRowOptions>;
 ```
 
-#### <ApiSourceLink label={"blockSectionInputEmbedAdapter"} path={"packages/schematic/graph-vanilla/src/block-section.ts"} startLine={15}>blockSectionInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"blockSectionInputEmbedAdapter"} path={"packages/schematic/graph-vanilla/src/block-section.ts"} startLine={14}>blockSectionInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const blockSectionInputEmbedAdapter: InputEmbedAdapter<BlockSectionInputEmbedProps>;
+export declare const blockSectionInputEmbedAdapter: InputEmbedAdapter<BlockSectionOptions>;
 ```
 
 #### <ApiSourceLink label={"createBlock"} path={"packages/schematic/graph/src/contract/authoring/block.ts"} startLine={20}>createBlock</ApiSourceLink> / <ApiSourceLink label={"BlockCreateOptions"} path={"packages/schematic/graph/src/contract/authoring/block.ts"} startLine={8}>BlockCreateOptions</ApiSourceLink>
@@ -677,6 +690,7 @@ export type BlockSectionCreateOptions = Omit<IRBlockSection, 'namespace' | 'type
 | `defaults?`       | `BlockRowCreateOptions["defaults"]`                                                                                                                                                                                | —       | 后代默认样式及继承屏障                                 |
 | `gap?`            | `number`                                                                                                                                                                                                           | —       | 直接内容项之间的间距，用户单位                         |
 | `id?`             | `string`                                                                                                                                                                                                           | —       | 可选引用 id，注册到父命名空间                          |
+| `key?`            | `string`                                                                                                                                                                                                           | —       | 同一父级下用于协调更新的稳定键                         |
 | `localNamespace?` | `false \| true`                                                                                                                                                                                                    | —       | 使子节点 id 在当前命名空间内可见，自身 id 仍注册到父级 |
 | `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —       | 透传的 JSON 元信息                                     |
 | `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | —       | 内容溢出行为，visible 或 clip                          |
@@ -696,9 +710,10 @@ export type BlockSectionCreateOptions = Omit<IRBlockSection, 'namespace' | 'type
 
 <ApiTable>
 
-| 成员      | 类型                               | 默认值 | 说明                                                     |
-| --------- | ---------------------------------- | ------ | -------------------------------------------------------- |
-| `content` | `BlockRowCreateOptions["content"]` | —      | 文本项或文本项数组，单项占满，多项等分，与 children 互斥 |
+| 成员        | 类型                               | 默认值 | 说明                                                     |
+| ----------- | ---------------------------------- | ------ | -------------------------------------------------------- |
+| `children?` | `never`                            | —      | —                                                        |
+| `content`   | `BlockRowCreateOptions["content"]` | —      | 文本项或文本项数组，单项占满，多项等分，与 children 互斥 |
 
 </ApiTable>
 
@@ -711,6 +726,7 @@ export type BlockSectionCreateOptions = Omit<IRBlockSection, 'namespace' | 'type
 | 成员        | 类型             | 默认值 | 说明                           |
 | ----------- | ---------------- | ------ | ------------------------------ |
 | `children?` | `Array<IRChild>` | —      | 按声明顺序保存的任意绘图子元素 |
+| `content?`  | `never`          | —      | —                              |
 
 </ApiTable>
 
@@ -768,13 +784,13 @@ export type CodeBlockComposeContext = Readonly<{
 
 <ApiTable>
 
-| 成员                          | 类型                                                                       | 默认值 | 说明                                    |
-| ----------------------------- | -------------------------------------------------------------------------- | ------ | --------------------------------------- |
-| `readonly accentColor`        | `NonNullable<NonNullable<IRNode['style']>['textColor']>`                   | —      | 默认 icon 颜色                          |
-| `readonly codeFontFamily`     | `NonNullable<NonNullable<NonNullable<IRNode['style']>['font']>['family']>` | —      | 签名与方法名称字体                      |
-| `readonly mutedTextColor`     | `NonNullable<NonNullable<IRNode['style']>['textColor']>`                   | —      | 说明、类型与默认 trail 颜色             |
-| `readonly sectionBackground?` | `InputSurfaceConfig['background']`                                         | —      | 内容分区背景；省略使用基础 Section 默认 |
-| `readonly textColor`          | `NonNullable<NonNullable<IRNode['style']>['textColor']>`                   | —      | 标题、成员名称与逻辑正文颜色            |
+| 成员                          | 类型                               | 默认值 | 说明                                    |
+| ----------------------------- | ---------------------------------- | ------ | --------------------------------------- |
+| `readonly accentColor`        | `IRContextualColor`                | —      | 默认 icon 颜色                          |
+| `readonly codeFontFamily`     | `string`                           | —      | 签名与方法名称字体                      |
+| `readonly mutedTextColor`     | `IRContextualColor`                | —      | 说明、类型与默认 trail 颜色             |
+| `readonly sectionBackground?` | `InputSurfaceConfig['background']` | —      | 内容分区背景；省略使用基础 Section 默认 |
+| `readonly textColor`          | `IRContextualColor`                | —      | 标题、成员名称与逻辑正文颜色            |
 
 </ApiTable>
 
@@ -784,10 +800,10 @@ export type CodeBlockComposeContext = Readonly<{
 
 ```ts
 export type CodeBlockTokens = Readonly<{
-  textColor: NonNullable<NonNullable<IRNode['style']>['textColor']>;
-  mutedTextColor: NonNullable<NonNullable<IRNode['style']>['textColor']>;
-  accentColor: NonNullable<NonNullable<IRNode['style']>['textColor']>;
-  codeFontFamily: NonNullable<NonNullable<NonNullable<IRNode['style']>['font']>['family']>;
+  textColor: IRContextualColor;
+  mutedTextColor: IRContextualColor;
+  accentColor: IRContextualColor;
+  codeFontFamily: string;
   sectionBackground?: InputSurfaceConfig['background'];
 }>;
 ```
@@ -873,7 +889,7 @@ export type GraphDefinitionOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCodeBlockContribution"} path={"packages/schematic/graph/src/code/pipeline/composite.ts"} startLine={100}>createCodeBlockContribution</ApiSourceLink>
+#### <ApiSourceLink label={"createCodeBlockContribution"} path={"packages/schematic/graph/src/code/pipeline/composite.ts"} startLine={73}>createCodeBlockContribution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1000,7 +1016,7 @@ export declare const defineCodeBlock: <TSource extends IRCodeBlock>(
 export type IRBlock = Omit<ZodInfer<typeof BlockSchema>, 'position'> & Pick<ZodInput<typeof BlockSchema>, 'position'>;
 ```
 
-#### <ApiSourceLink label={"IRBlockHeader"} path={"packages/schematic/graph/src/schemas/block/types.ts"} startLine={14}>IRBlockHeader</ApiSourceLink> / <ApiSourceLink label={"BlockHeaderSchema"} path={"packages/schematic/graph/src/schemas/block/schema.ts"} startLine={40}>BlockHeaderSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRBlockHeader"} path={"packages/schematic/graph/src/schemas/block/types.ts"} startLine={14}>IRBlockHeader</ApiSourceLink> / <ApiSourceLink label={"BlockHeaderSchema"} path={"packages/schematic/graph/src/schemas/block/schema.ts"} startLine={41}>BlockHeaderSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1071,6 +1087,7 @@ export type IRBlockHeader = ZodInfer<typeof BlockHeaderSchema>;
 | `defaults?`       | `IRBlockRow["defaults"]`                                                                                                                                                                                           | —       | 后代默认样式及继承屏障                                 |
 | `gap?`            | `number`                                                                                                                                                                                                           | —       | 直接内容项之间的间距，用户单位                         |
 | `id?`             | `string`                                                                                                                                                                                                           | —       | 可选引用 id，注册到父命名空间                          |
+| `key?`            | `string`                                                                                                                                                                                                           | —       | 同一父级下用于协调更新的稳定键                         |
 | `localNamespace?` | `false \| true`                                                                                                                                                                                                    | —       | 使子节点 id 在当前命名空间内可见，自身 id 仍注册到父级 |
 | `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —       | 透传的 JSON 元信息                                     |
 | `namespace`       | `"graph"`                                                                                                                                                                                                          | —       | 命名空间，固定为 graph                                 |
@@ -1092,9 +1109,10 @@ export type IRBlockHeader = ZodInfer<typeof BlockHeaderSchema>;
 
 <ApiTable>
 
-| 成员      | 类型                    | 默认值 | 说明                                                     |
-| --------- | ----------------------- | ------ | -------------------------------------------------------- |
-| `content` | `IRBlockRow["content"]` | —      | 文本项或文本项数组，单项占满，多项等分，与 children 互斥 |
+| 成员        | 类型                    | 默认值 | 说明                                                     |
+| ----------- | ----------------------- | ------ | -------------------------------------------------------- |
+| `children?` | `never`                 | —      | —                                                        |
+| `content`   | `IRBlockRow["content"]` | —      | 文本项或文本项数组，单项占满，多项等分，与 children 互斥 |
 
 </ApiTable>
 
@@ -1107,6 +1125,7 @@ export type IRBlockHeader = ZodInfer<typeof BlockHeaderSchema>;
 | 成员        | 类型             | 默认值 | 说明                           |
 | ----------- | ---------------- | ------ | ------------------------------ |
 | `children?` | `Array<IRChild>` | —      | 按声明顺序保存的任意绘图子元素 |
+| `content?`  | `never`          | —      | —                              |
 
 </ApiTable>
 
@@ -1129,7 +1148,7 @@ export type IRBlockSection = Omit<ZodInfer<typeof BlockSectionSchema>, 'position
   Pick<ZodInput<typeof BlockSectionSchema>, 'position'>;
 ```
 
-#### <ApiSourceLink label={"IRBlockText"} path={"packages/schematic/graph/src/schemas/block/types.ts"} startLine={11}>IRBlockText</ApiSourceLink> / <ApiSourceLink label={"BlockTextSchema"} path={"packages/schematic/graph/src/schemas/block/schema.ts"} startLine={22}>BlockTextSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRBlockText"} path={"packages/schematic/graph/src/schemas/block/types.ts"} startLine={11}>IRBlockText</ApiSourceLink> / <ApiSourceLink label={"BlockTextSchema"} path={"packages/schematic/graph/src/schemas/block/schema.ts"} startLine={23}>BlockTextSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -1184,6 +1203,7 @@ export type IRBlockText = ZodInfer<typeof BlockTextSchema>;
 | `graphRules?`     | `IRCodeBlockProps['graphRules']`                                                                                                                                                                                   | —       | 可见后代 Entity / Relation 的有序条件规则                |
 | `icon?`           | `IRCodeBlockProps['icon']`                                                                                                                                                                                         | —       | 省略使用实体默认图标，null 隐藏，child 替换              |
 | `id?`             | `string`                                                                                                                                                                                                           | —       | 可选引用 id，注册到父命名空间                            |
+| `key?`            | `string`                                                                                                                                                                                                           | —       | 同一父级下用于协调更新的稳定键                           |
 | `localNamespace?` | `false \| true`                                                                                                                                                                                                    | —       | 使子节点 id 在当前命名空间内可见，自身 id 仍注册到父级   |
 | `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —       | 透传的 JSON 元信息                                       |
 | `minWidth?`       | `number`                                                                                                                                                                                                           | —       | 含水平 padding 的最小外层总宽度，省略时 resolve 使用 240 |
@@ -1446,12 +1466,13 @@ export type IRCodeSignature = ZodInfer<typeof CodeSignatureSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockSchema"} path={"packages/schematic/graph/src/schemas/block/schema.ts"} startLine={95}>BlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockSchema"} path={"packages/schematic/graph/src/schemas/block/schema.ts"} startLine={106}>BlockSchema</ApiSourceLink>
 
 <ZodSchema
   name="BlockSchema"
   shallow
   descriptions={{
+    key: '同一父级下用于协调更新的稳定键',
     namespace: '命名空间，固定为 graph',
     type: '当前组件的记录判别字段',
     theme: '子树的稀疏主题覆盖',
@@ -1479,12 +1500,13 @@ export type IRCodeSignature = ZodInfer<typeof CodeSignatureSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"BlockSectionSchema"} path={"packages/schematic/graph/src/schemas/block/schema.ts"} startLine={59}>BlockSectionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockSectionSchema"} path={"packages/schematic/graph/src/schemas/block/schema.ts"} startLine={64}>BlockSectionSchema</ApiSourceLink>
 
 <ZodSchema
   name="BlockSectionSchema"
   shallow
   descriptions={{
+    key: '同一父级下用于协调更新的稳定键',
     namespace: '命名空间，固定为 graph',
     type: '当前组件的记录判别字段',
     theme: '子树的稀疏主题覆盖',
@@ -1509,12 +1531,13 @@ export type IRCodeSignature = ZodInfer<typeof CodeSignatureSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"BlockRowSchema"} path={"packages/schematic/graph/src/schemas/block/schema.ts"} startLine={90}>BlockRowSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockRowSchema"} path={"packages/schematic/graph/src/schemas/block/schema.ts"} startLine={101}>BlockRowSchema</ApiSourceLink>
 
 <ZodSchema
   name="BlockRowSchema"
   shallow
   descriptions={{
+    key: '同一父级下用于协调更新的稳定键',
     namespace: '命名空间，固定为 graph',
     type: '当前组件的记录判别字段',
     theme: '子树的稀疏主题覆盖',
@@ -1545,6 +1568,7 @@ export type IRCodeSignature = ZodInfer<typeof CodeSignatureSchema>;
   name="CodeBlockPropsSchema"
   shallow
   descriptions={{
+    key: '同一父级下用于协调更新的稳定键',
     theme: '子树的稀疏主题覆盖',
     id: '可选引用 id，注册到父命名空间',
     localNamespace: '使子节点 id 在当前命名空间内可见，自身 id 仍注册到父级',

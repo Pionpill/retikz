@@ -36,7 +36,7 @@ retikz 是受 LaTeX TikZ 启发的 TypeScript 绘图库：用组件或 JSON IR �
 - 查找 ADR 先用 `pnpm adr:search <关键词> --owner <owner>` 检索摘要，可加 `--version v0.x`；未命中时换词、扩大范围或加 `--body` 补查。再阅读全文命中 ADR 并追踪前置 / 替代关系，不默认全量读取；检索规范见 `develop-design`，发布全文审计不因此省略。
 - 新增、移动、拆分或审查 `packages/**` 的目录、文件、导出类型、函数、枚举、registry 或组件命名时，先读 `.agents/skills/standard-name/SKILL.md`。改文件分层、依赖方向、shared / schemas / contract / providers / resolve / Vanilla normalize / pipeline / compile、define-registry 能力，或进行 Tier 2 composite 设计 / review 前，先读 `.agents/skills/standard-structure/SKILL.md`，再按实际层级读取其 references；命名仍以 standard-name 为准。
 - 写 `apps/docs` 正文、demo、导航、i18n、schema registry 前，先读 `docs-doc-principle`；再按页型选择主写作 skill，共享组件、controls、测量、插图与导航规则只按触发条件加载 references，不全量读取。
-- 大型任务在执行计划获用户确认后读 `flow-long-task`；性能测试明确获准结果后自动优化时，也按 `test-performance` 使用其状态管理，不因此升级任务规模。其余中小型任务不读 `flow-long-task`。主模型为 Astra / Sol 且计划已授权多 agent 协作时再读 `codex-develop-flow`；中型仅在包含可分离实现或专项评审且计划明确授权模型角色分工时可用。中小型任务不因多文件、多步骤或可能多 commit 自动升级。
+- 大型任务在执行计划获用户确认后读 `flow-long-task`；性能测试明确获准结果后自动优化时，也按 `test-performance` 使用其状态管理，不因此升级任务规模。其余中小型任务不读 `flow-long-task`。主模型为 Astra / Sol 且计划已授权多 agent 协作时再读 `gpt-develop-flow`，主模型为 Carbon / Neon 时读 `gemini-develop-flow`（Gemini 写改文档时也可直接遵循其中的文档重写规则）；中型仅在包含可分离实现或专项评审且计划明确授权模型角色分工时启用多 agent 调度。中小型任务不因多文件、多步骤或可能多 commit 自动升级。
 - Alpha / Beta / RC 按 `flow-development` 选择阶段 reference；主题按 `theme-contract` 选择风格 reference。发包、跨模型评审、文档外站转换按对应 skill 执行，不把步骤复制进 AGENTS。
 - ADR 分当期与长期：各 owner 的 `v<major>.<minor>/` 存编号提案，长期决策在 `settled/` 平铺主题文件，不编号；roadmap 按版本平铺在所属组的 `_notes/roadmaps/`（保留 family 层），只记录版本目标与必要边界；未排期待办按最小职责范围进入组或模块的 `_notes/TODO.md`，ADR 仅用编号链接，细则见 `develop-design`。ADR `Accepted` 表示设计获批，不代表实现或发布完成。
 - 所有发布组发包前都必须按 `package-publish` 从实际交付改动及依赖识别相关 ADR，逐篇阅读全文审计长期一致性、状态与当前公开契约；未纳入本次交付且不影响发布快照的未完成能力不阻塞发布、不因 alpha 递增迁移。ADR 不得残留文件 scope、私有实现、测试 case / 路径 / 命令、commit 切分或 review 记录。不得以状态字段、roadmap 勾选或 commit message 代替内容检查。
@@ -50,11 +50,11 @@ retikz 是受 LaTeX TikZ 启发的 TypeScript 绘图库：用组件或 JSON IR �
 
 任务开始先按实际语义、风险和依赖判断规模；文件数与代码行数只能辅助判断，不能单独升级：
 
-| 规模 | 默认范围                                                                  | 执行策略                                                                                                                                                                                                    |
-| ---- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 小   | 局部文档改动、局部 bugfix、变量或私有命名调整、格式与机械修改             | 主 agent 直接执行，做受影响范围验证；默认不写临时 plan、不调度 subagent、不使用 `flow-long-task` / `codex-develop-flow` / `cross-review`                                                                    |
-| 中   | 临时 plan 修复、文档大调整、优化型重构、范围清楚的多文件改动              | 执行前在对话中给出一次执行计划并等待用户确认；默认由主 agent 执行；默认不启用专项 reviewer，所有 subagent 均须获批                                                                                          |
-| 大   | ADR 执行、功能型重构、新增或重塑公开能力、跨包架构 / 公开契约的大范围变更 | 执行前确认完整计划，默认列出代码范式与性能 reviewer 并建议开启；按需使用 `flow-long-task`，Astra / Sol 主控且用户授权时使用 `codex-develop-flow`；只有最终整体 review 或用户明确要求时才使用 `cross-review` |
+| 规模 | 默认范围                                                                  | 执行策略                                                                                                                                                                                                                                                  |
+| ---- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 小   | 局部文档改动、局部 bugfix、变量或私有命名调整、格式与机械修改             | 主 agent 直接执行，做受影响范围验证；默认不写临时 plan、不调度 subagent、不使用 `flow-long-task` / `gpt-develop-flow` / `gemini-develop-flow` 多 agent 调度与 `cross-review`                                                                              |
+| 中   | 临时 plan 修复、文档大调整、优化型重构、范围清楚的多文件改动              | 执行前在对话中给出一次执行计划并等待用户确认；默认由主 agent 执行；默认不启用专项 reviewer，所有 subagent 均须获批                                                                                                                                        |
+| 大   | ADR 执行、功能型重构、新增或重塑公开能力、跨包架构 / 公开契约的大范围变更 | 执行前确认完整计划，默认列出代码范式与性能 reviewer 并建议开启；按需使用 `flow-long-task`，获用户授权时按主模型使用 `gpt-develop-flow`（Astra / Sol）或 `gemini-develop-flow`（Carbon / Neon）；只有最终整体 review 或用户明确要求时才使用 `cross-review` |
 
 局部 bugfix 若扩展为公开契约、跨包行为或功能重构，升级到中 / 大；优化型重构若改变功能或能力边界，升级为大。任务执行中发现规模判断失效、scope 超出已确认计划或需要新增外部权限时停止并重新确认。
 
@@ -71,9 +71,9 @@ retikz 是受 LaTeX TikZ 启发的 TypeScript 绘图库：用组件或 JSON IR �
 
 ### 主模型匹配
 
-按需求不确定性、决策代价、包边界和验证难度选择主控，不按文件数分档。大型架构决策由 Astra 或 Sol 主控。当前主控能胜任就继续，不因高档模型执行小任务而暂停；能力不足时说明风险、推荐角色并请用户裁决，不自动切换模型。
+按需求不确定性、决策代价、包边界和验证难度选择主控，不按文件数分档。大型架构决策由 Astra / Sol 或 Carbon / Neon 主控。当前主控能胜任就继续，不因高档模型执行小任务而暂停；能力不足时说明风险、推荐角色并请用户裁决，不自动切换模型。
 
-模型适配不授予调度权限。计划需委派时按 [Codex 模型调度](.agents/skills/codex-develop-flow/SKILL.md) 选当轮可用的具体 ID；已批准模型不可用且无获批替代方案时再确认。
+模型适配不授予调度权限。计划需委派时按 [GPT 模型调度](.agents/skills/gpt-develop-flow/SKILL.md) 或 [Gemini 模型调度](.agents/skills/gemini-develop-flow/SKILL.md) 选当轮可用的具体 ID；已批准模型不可用且无获批替代方案时再确认。
 
 ## 文件与依赖
 

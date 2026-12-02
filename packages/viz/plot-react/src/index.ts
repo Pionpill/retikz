@@ -1,5 +1,5 @@
 // @retikz/plot-react public API barrel.
-export { buildPlotIR, collectPlotExtensionAuthoring } from './adapter';
+export { buildPlotIR, buildPlotAuthoring, collectPlotExtensionAuthoring } from './adapter';
 export type {
   DatumLabelProps,
   IntervalMarkProps,

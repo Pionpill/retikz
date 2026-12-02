@@ -252,6 +252,8 @@ console.log(name, result.scene);
 
 `normalizeScene()` is exported from the package root. Hosts do not register adapters. To inspect a normalized result, call `normalizeScene(input)` and read the single result for `ir`, `contributions`, `runtimeInputs`, and `authoringSites`. Nodes without an `authoring` payload do not produce a site; sites explicitly contributed by adapters are retained.
 
+Authored instance inputs and `compile.compositeInputs` can coexist. They must refer to the same Source; distinct child paths are preserved, while duplicate paths or a mismatched Source are rejected. Plot and Table Source factories do not attach datasets; use `embedPlot` or `embedTable` to embed them. Layout, Diagram and Chart scene factories return embeds directly.
+
 Callers must keep compile and render options, composite definitions, and registered handler maps stable while in use. In-place mutation is unsupported; Vanilla does not guarantee isolation from its effects. A domain adapter can process new props at the same authored position; dispose and remount to change a Composite schema, definition count, or execution branch.
 
 ## Responsibility boundaries

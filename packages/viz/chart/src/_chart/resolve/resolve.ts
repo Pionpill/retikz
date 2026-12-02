@@ -42,17 +42,34 @@ export const resolveSelectedChartPlot = <TSource extends IRChartSource>(
   defaultPlot?: ChartThemeResolution['defaultPlot'],
 ): { plot: IRPlot; warnings: ChartResolution['warnings'] } => {
   const recipe = context.recipe;
-  const encodingResolution = recipe.resolveEncodings({
-    source,
-    encodings: source.recipe.encodings,
-    runtime: context.runtime,
-  });
-  const recipeResolution = recipe.resolve({
-    ...(source.id === undefined ? {} : { id: source.id }),
-    data: source.data,
-    encodings: encodingResolution.encodings,
-    properties: source.recipe.properties ?? {},
-  });
+  const runRecipe = <T>(stage: string, execute: () => T): T => {
+    try {
+      return execute();
+    } catch (cause) {
+      if (cause instanceof RetikzChartError) throw cause;
+      throw new RetikzChartError({
+        code: RetikzChartErrorCode.ResolvePlotInvalid,
+        message: `Chart recipe '${recipe.chartType}' failed in ${stage}`,
+        details: { chartType: recipe.chartType, stage },
+        cause,
+      });
+    }
+  };
+  const encodingResolution = runRecipe('resolveEncodings', () =>
+    recipe.resolveEncodings({
+      source,
+      encodings: source.recipe.encodings,
+      runtime: context.runtime,
+    }),
+  );
+  const recipeResolution = runRecipe('resolve', () =>
+    recipe.resolve({
+      ...(source.id === undefined ? {} : { id: source.id }),
+      data: source.data,
+      encodings: encodingResolution.encodings,
+      properties: source.recipe.properties ?? {},
+    }),
+  );
   const markResolution = resolveChartMarks(source, recipe, encodingResolution.encodings);
   assertConsumedSlots(source, recipe, markResolution.consumption);
   const semanticMarkResolution = resolveChartSemanticMarks(recipeResolution, markResolution);

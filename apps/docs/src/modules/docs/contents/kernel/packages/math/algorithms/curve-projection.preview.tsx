@@ -88,12 +88,12 @@ export const renderCurveProjection = (values: CurveProjectionValues, lang: Lang 
         {curveStep}
       </Path>
       {[from, to].map((position, index) => (
-        <Circle key={index} center={position} radius={4} style={{ fill: '#3b82f6', stroke: 'none' }} />
+        <Circle key={String(index)} center={position} radius={4} style={{ fill: '#3b82f6', stroke: 'none' }} />
       ))}
       {controls.map((control, index) => {
         const position = displayPoint(control);
         return (
-          <Fragment key={index}>
+          <Fragment key={String(index)}>
             <Circle center={position} radius={4} style={{ fill: '#94a3b8', stroke: 'none' }} />
             <Node
               position={[position[0], position[1] - 16]}

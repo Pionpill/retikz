@@ -1,6 +1,6 @@
 import type { InputGridLayoutConfig } from '@retikz/layout';
 import { LayoutItemKind } from '@retikz/layout';
-import type { InputGridLayout } from '@retikz/layout-vanilla';
+import type { GridLayoutOptions } from '@retikz/layout-vanilla';
 import { gridLayoutInputEmbedAdapter } from '@retikz/layout-vanilla';
 import type { ReactInputEmbedContext } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
@@ -26,7 +26,7 @@ const createGridLayoutInput = (props: Readonly<Record<string, unknown>>, context
   void _authoring;
   const collected = createInputLayoutItems(children, LayoutItemKind.Grid, context);
 
-  return { ...input, children: collected } satisfies InputGridLayout;
+  return { ...input, children: collected } satisfies GridLayoutOptions;
 };
 
 const GridLayoutComponent: FC<GridLayoutProps> = () => null;

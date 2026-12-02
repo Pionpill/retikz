@@ -1,8 +1,9 @@
 import type {
-  BlockHeaderInputEmbedProps,
-  BlockInputEmbedProps,
-  BlockRowInputEmbedProps,
-  BlockSectionInputEmbedProps,
+  InputGraphChild,
+  BlockHeaderOptions,
+  BlockOptions,
+  BlockRowOptions,
+  BlockSectionOptions,
 } from '@retikz/graph-vanilla';
 import {
   blockHeaderInputEmbedAdapter,
@@ -13,19 +14,20 @@ import {
 import type { ReactInputEmbedContext } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 
+import { GraphDisplayName } from '../display-name';
 import { RetikzGraphReactError, RetikzGraphReactErrorCode } from '../errors';
 import type { GraphEmbeddableComponent } from '../shared';
 import { collectGraphChildren } from './authoring';
 
 /** Block Source 的 React 编写参数 */
-export type BlockProps = Omit<BlockInputEmbedProps, 'type' | 'children'> &
+export type BlockProps = Omit<BlockOptions, 'type' | 'children'> &
   Readonly<{
     /** 按声明顺序进入 Block 纵向布局的任意 children */
     children?: ReactNode;
   }>;
 
 /** Block Header 的 React 编写参数 */
-export type BlockHeaderProps = Omit<BlockHeaderInputEmbedProps, 'type' | 'icon' | 'trail'> &
+export type BlockHeaderProps = Omit<BlockHeaderOptions, 'type' | 'icon' | 'trail'> &
   Readonly<{
     /** Header 左侧至多一个任意 child */
     icon?: ReactNode;
@@ -34,7 +36,7 @@ export type BlockHeaderProps = Omit<BlockHeaderInputEmbedProps, 'type' | 'icon' 
   }>;
 
 /** Block Section 的 React 编写参数 */
-export type BlockSectionProps = Omit<BlockSectionInputEmbedProps, 'type' | 'children'> &
+export type BlockSectionProps = Omit<BlockSectionOptions, 'type' | 'children'> &
   Readonly<{
     /** 按声明顺序进入 Section 纵向布局的任意 children */
     children?: ReactNode;
@@ -51,7 +53,7 @@ type BlockRowPropsVariant<T> =
         }>;
 
 /** Block Row 的 React 编写参数 */
-export type BlockRowProps = BlockRowPropsVariant<BlockRowInputEmbedProps>;
+export type BlockRowProps = BlockRowPropsVariant<BlockRowOptions>;
 
 const structureError = (label: string, message: string, details: Record<string, string | number>) =>
   new RetikzGraphReactError({
@@ -61,7 +63,7 @@ const structureError = (label: string, message: string, details: Record<string, 
   });
 
 type CollectedSlot = Readonly<{
-  child: NonNullable<BlockHeaderInputEmbedProps['icon']>;
+  child: InputGraphChild;
 }>;
 
 const createBlockInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
@@ -79,7 +81,7 @@ const BlockComponent: FC<BlockProps> = () => null;
 /** 将开放内容 Block Source 接入 React 编写流程 */
 export const Block = BlockComponent as GraphEmbeddableComponent<BlockProps>;
 
-Block.displayName = 'Block';
+Block.displayName = GraphDisplayName.Block;
 Block.isTier2Embeddable = true;
 Block.inputEmbedAdapter = blockInputEmbedAdapter;
 Block.createInputEmbedProps = createBlockInput;
@@ -118,7 +120,7 @@ const BlockHeaderComponent: FC<BlockHeaderProps> = () => null;
 /** 将独立 Block Header Source 接入 React 编写流程 */
 export const BlockHeader = BlockHeaderComponent as GraphEmbeddableComponent<BlockHeaderProps>;
 
-BlockHeader.displayName = 'BlockHeader';
+BlockHeader.displayName = GraphDisplayName.BlockHeader;
 BlockHeader.isTier2Embeddable = true;
 BlockHeader.inputEmbedAdapter = blockHeaderInputEmbedAdapter;
 BlockHeader.createInputEmbedProps = createBlockHeaderInput;
@@ -138,7 +140,7 @@ const BlockSectionComponent: FC<BlockSectionProps> = () => null;
 /** 将独立 Block Section Source 接入 React 编写流程 */
 export const BlockSection = BlockSectionComponent as GraphEmbeddableComponent<BlockSectionProps>;
 
-BlockSection.displayName = 'BlockSection';
+BlockSection.displayName = GraphDisplayName.BlockSection;
 BlockSection.isTier2Embeddable = true;
 BlockSection.inputEmbedAdapter = blockSectionInputEmbedAdapter;
 BlockSection.createInputEmbedProps = createBlockSectionInput;
@@ -169,7 +171,7 @@ const BlockRowComponent: FC<BlockRowProps> = () => null;
 /** 将独立 Block Row Source 接入 React 编写流程 */
 export const BlockRow = BlockRowComponent as GraphEmbeddableComponent<BlockRowProps>;
 
-BlockRow.displayName = 'BlockRow';
+BlockRow.displayName = GraphDisplayName.BlockRow;
 BlockRow.isTier2Embeddable = true;
 BlockRow.inputEmbedAdapter = blockRowInputEmbedAdapter;
 BlockRow.createInputEmbedProps = createBlockRowInput;

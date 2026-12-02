@@ -176,7 +176,7 @@ export const computeTableCellContentBox = (box: BoundsRect, padding: Readonly<Bo
 };
 
 /** 按真实 allocation bounds anchor 计算 Table-local finite translation */
-export const computeTableCellTranslation = (input: InputTableCellTranslation): TableCellTranslation => {
+export const calculateTableCellTranslation = (input: InputTableCellTranslation): TableCellTranslation => {
   assertBoundsRect(input.contentBox, 'contentBox');
   assertBoundsRect(input.allocationBounds, 'allocationBounds');
   const x =

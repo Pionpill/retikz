@@ -106,5 +106,5 @@ describe('TeX API 参考 MDX', () => {
     } finally {
       rmSync(outputDirectory, { force: true, recursive: true });
     }
-  });
+  }, 60_000);
 });

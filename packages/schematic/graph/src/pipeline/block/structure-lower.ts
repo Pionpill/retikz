@@ -56,7 +56,7 @@ const structureTextNode = (text: IRBlockText, kind: 'title' | 'description' | 's
       padding: 0,
       margin: 0,
       minimumSize: 0,
-      ...(normalizedText.align === undefined ? {} : { align: normalizedText.align }),
+      ...(normalizedText.align === undefined ? {} : { textAlign: normalizedText.align }),
       ...(normalizedText.lineHeight === undefined ? {} : { lineHeight: normalizedText.lineHeight }),
       ...(normalizedText.maxTextWidth === undefined ? {} : { maxTextWidth: normalizedText.maxTextWidth }),
     },
@@ -88,7 +88,7 @@ const rowContentNode = (text: IRBlockText): IRNode => {
     },
     layout: {
       padding: 0,
-      ...(normalizedText.align === undefined ? {} : { align: normalizedText.align }),
+      ...(normalizedText.align === undefined ? {} : { textAlign: normalizedText.align }),
       ...(normalizedText.lineHeight === undefined ? {} : { lineHeight: normalizedText.lineHeight }),
       ...(normalizedText.maxTextWidth === undefined ? {} : { maxTextWidth: normalizedText.maxTextWidth }),
     },
@@ -251,7 +251,7 @@ export const lowerBlockRowSurface = (source: IRBlockRow): IRSurface =>
       direction: FlexLayoutDirection.Row,
       gap: source.gap ?? DEFAULT_ROW_GAP,
       alignItems: LayoutAlignment.Center,
-      children: ('content' in source
+      children: (source.content !== undefined
         ? (Array.isArray(source.content) ? source.content : [source.content]).map(rowContentNode)
         : (source.children ?? [])
       ).map((child, itemIndex) => ({

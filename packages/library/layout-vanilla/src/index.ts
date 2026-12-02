@@ -1,11 +1,11 @@
 export * from './flex-layout';
 export * from './grid-layout';
 export type {
-  InputFlexLayout,
+  FlexLayoutOptions,
   InputFlexLayoutItem,
-  InputGridLayout,
+  GridLayoutOptions,
   InputGridLayoutItem,
-  InputOverlayLayout,
+  OverlayLayoutOptions,
   InputOverlayLayoutItem,
 } from './normalize';
 export * from './overlay-layout';

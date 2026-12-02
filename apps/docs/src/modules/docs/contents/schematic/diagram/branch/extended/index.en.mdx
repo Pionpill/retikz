@@ -19,6 +19,8 @@ The preview fixes the A/B/C topology and changes direction, gaps, and branch col
 
 A shared directed segment is drawn once. Equal effective styles merge; conflicting styles fail instead of using the last declaration.
 
+Branches sharing a directed segment must agree on the effective line pattern. Different `dashPattern` values conflict even when the colors match.
+
 ## Presentation
 
 `presentation` supplies title, description, and legend. `frame` controls the outer frame and region spacing. Authors supply the legend explicitly. Toggle each region below: omission removes its content and occupancy, and enabling it restores the region. The legend circle represents the blue topic node.

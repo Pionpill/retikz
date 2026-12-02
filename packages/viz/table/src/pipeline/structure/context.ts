@@ -1,8 +1,8 @@
 import type { DataFieldTypeMap, ExternalDatasets, IRDataReference, IRDataScalarValue } from '@retikz/data';
 import { createDataView, resolveFieldPath, resolveFieldTypes, ScalarValueSchema } from '@retikz/data';
 
-import type { PreparedTableData } from '../../contract/preparation';
-import type { TableStructureContext } from '../../contract/structure';
+import type { PreparedTableData } from '../../contract';
+import type { TableStructureContext } from '../../contract';
 import { RetikzTableError } from '../../error';
 import { deepFreeze } from '../../shared';
 

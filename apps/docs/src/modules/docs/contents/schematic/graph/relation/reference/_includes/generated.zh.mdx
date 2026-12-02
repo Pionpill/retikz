@@ -6,19 +6,81 @@
 
 ## 组件声明
 
-#### <ApiSourceLink label={"Relation"} path={"packages/schematic/graph-react/src/graph/Relation.tsx"} startLine={22}>Relation</ApiSourceLink> / <ApiSourceLink label={"RelationProps"} path={"packages/schematic/graph-react/src/graph/Relation.tsx"} startLine={10}>RelationProps</ApiSourceLink>
+#### <ApiSourceLink label={"Relation"} path={"packages/schematic/graph-react/src/graph/Relation.tsx"} startLine={26}>Relation</ApiSourceLink> / <ApiSourceLink label={"RelationProps"} path={"packages/schematic/graph-react/src/graph/Relation.tsx"} startLine={13}>RelationProps</ApiSourceLink>
 
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="直接属性">
-
-其余属性继承自 `InputRelation`，并移除 `'type'`。完整组合关系见“类型定义”
+**公共属性**
 
 <ApiTable>
 
-| 成员                 | 类型        | 默认值 | 说明                                               |
-| -------------------- | ----------- | ------ | -------------------------------------------------- |
-| `readonly children?` | `ReactNode` | —      | 可选 Core Step authoring，与 route / way prop 互斥 |
+| 成员                   | 类型                                                                                                                                                                                                                                             | 默认值 | 说明                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | --------------------------------------------------- |
+| `animations?`          | `InputRelation['animations']`                                                                                                                                                                                                                    | —      | 原样传递的动画轨道，不参与布局和边界计算            |
+| `cornerRadius?`        | `number`                                                                                                                                                                                                                                         | —      | 线段转角的几何圆角，区别于描边 lineJoin             |
+| `direction?`           | `"reverse" \| "none" \| "both" \| "forward"`                                                                                                                                                                                                     | —      | 显式语义方向，覆盖 kind / role 默认且须在允许集合内 |
+| `group?`               | `string`                                                                                                                                                                                                                                         | —      | Graph 根内的分类色分组 key，不创建 Group 容器       |
+| `id?`                  | `string`                                                                                                                                                                                                                                         | —      | 可选稳定引用 id；省略不自动生成                     |
+| `key?`                 | `string`                                                                                                                                                                                                                                         | —      | 同级声明身份，省略时按位置匹配                      |
+| `kind?`                | `string`                                                                                                                                                                                                                                         | —      | 开放子类型 key，必须属于选定 role                   |
+| `labelFont?`           | `{ family?: string \| undefined; size?: string \| number \| undefined; weight?: number \| "normal" \| "bold" \| undefined; style?: "normal" \| "italic" \| "oblique" \| undefined; }`                                                            | —      | 关系标签的默认字体                                  |
+| `labelOpacity?`        | `number`                                                                                                                                                                                                                                         | —      | 关系标签的默认不透明度                              |
+| `labels?`              | `InputRelation['labels']`                                                                                                                                                                                                                        | —      | 附着到关系路径的完整 Core 路径标签数组              |
+| `labelTextForeground?` | `string \| number`                                                                                                                                                                                                                               | —      | 关系标签的默认文字颜色                              |
+| `meta?`                | `Record<string, JsonValue>`                                                                                                                                                                                                                      | —      | 透传到绘制产物的 JSON 元信息，编译器不解释          |
+| `predicate?`           | `{ name: string; params?: Record<string, JsonValue> \| undefined; }`                                                                                                                                                                             | —      | 已注册的精确语义名称及 JSON 参数                    |
+| `role`                 | `OpenString<ValueOf<{ readonly Association: "association"; readonly Dependency: "dependency"; readonly Generalization: "generalization"; readonly Flow: "flow"; readonly Influence: "influence"; }>>`                                            | —      | 开放关系角色 key，运行时须注册                      |
+| `rotate?`              | `number`                                                                                                                                                                                                                                         | —      | 路径绕边界中心旋转，端点先求值                      |
+| `scale?`               | `number \| { x: number; y: number; }`                                                                                                                                                                                                            | —      | 路径绕边界中心缩放                                  |
+| `readonly source`      | `InputRelationEndpoint`                                                                                                                                                                                                                          | —      | —                                                   |
+| `sourceMarker?`        | `{ fill?: IRPaintValue \| undefined; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; strokeWidth?: number \| undefined; color?: string \| number \| undefined; }` | —      | 起点 marker 的外观覆盖，不包含 shape                |
+| `status?`              | `"error" \| "success" \| "warning" \| "disabled"`                                                                                                                                                                                                | —      | 可选闭合状态：error、success、warning、disabled     |
+| `style?`               | `InputRelation['style']`                                                                                                                                                                                                                         | —      | 路径外观覆盖，不包含填充字段                        |
+| `readonly target`      | `InputRelationEndpoint`                                                                                                                                                                                                                          | —      | —                                                   |
+| `targetMarker?`        | `{ fill?: IRPaintValue \| undefined; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; strokeWidth?: number \| undefined; color?: string \| number \| undefined; }` | —      | 终点 marker 的外观覆盖，不包含 shape                |
+| `zIndex?`              | `number`                                                                                                                                                                                                                                         | —      | 同级绘制顺序，越大越靠上；省略为 0，同值保留原顺序  |
+
+</ApiTable>
+
+公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
+
+<DocTabs defaultValue="route">
+
+<DocTab value="route" label="属性 · 持久化步骤">
+
+<ApiTable>
+
+| 成员        | 类型                              | 默认值 | 说明 |
+| ----------- | --------------------------------- | ------ | ---- |
+| `children?` | `never`                           | —      | —    |
+| `route`     | `Array<IRGraphRelationRouteStep>` | —      | —    |
+| `way?`      | `never`                           | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="way" label="属性 · Way 简写">
+
+<ApiTable>
+
+| 成员        | 类型     | 默认值 | 说明 |
+| ----------- | -------- | ------ | ---- |
+| `children?` | `never`  | —      | —    |
+| `route?`    | `never`  | —      | —    |
+| `way`       | `WayDSL` | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="children" label="属性 · JSX 步骤或直连">
+
+<ApiTable>
+
+| 成员        | 类型        | 默认值 | 说明 |
+| ----------- | ----------- | ------ | ---- |
+| `children?` | `ReactNode` | —      | —    |
+| `route?`    | `never`     | —      | —    |
+| `way?`      | `never`     | —      | —    |
 
 </ApiTable>
 
@@ -31,10 +93,24 @@ export declare const Relation: {
   (props: RelationProps, context?: any): ReactNode;
 };
 
-export type RelationProps = Omit<InputRelation, 'type'> &
-  Readonly<{
-    children?: ReactNode;
-  }>;
+export type RelationProps = Omit<InputRelation, 'type' | 'route' | 'way'> &
+  (
+    | {
+        route: Array<IRGraphRelationRouteStep>;
+        way?: never;
+        children?: never;
+      }
+    | {
+        way: WayDSL;
+        route?: never;
+        children?: never;
+      }
+    | {
+        children?: ReactNode;
+        route?: never;
+        way?: never;
+      }
+  );
 ```
 
 </DocTab>
@@ -43,7 +119,7 @@ export type RelationProps = Omit<InputRelation, 'type'> &
 
 ## 直接调用
 
-#### <ApiSourceLink label={"relation"} path={"packages/schematic/graph-vanilla/src/relation.ts"} startLine={31}>relation</ApiSourceLink> / <ApiSourceLink label={"RelationInputEmbedProps"} path={"packages/schematic/graph-vanilla/src/relation.ts"} startLine={11}>RelationInputEmbedProps</ApiSourceLink>
+#### <ApiSourceLink label={"relation"} path={"packages/schematic/graph-vanilla/src/relation.ts"} startLine={31}>relation</ApiSourceLink> / <ApiSourceLink label={"RelationOptions"} path={"packages/schematic/graph-vanilla/src/relation.ts"} startLine={11}>RelationOptions</ApiSourceLink>
 
 **公共属性**
 
@@ -51,7 +127,7 @@ export type RelationProps = Omit<InputRelation, 'type'> &
 
 | 成员                   | 类型                                                                                                                                                                                                                                             | 默认值 | 说明                                                                                    |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | --------------------------------------------------------------------------------------- |
-| `animations?`          | `RelationInputEmbedProps["animations"]`                                                                                                                                                                                                          | —      | 原样传递的动画轨道，不参与布局和边界计算                                                |
+| `animations?`          | `RelationOptions["animations"]`                                                                                                                                                                                                                  | —      | 原样传递的动画轨道，不参与布局和边界计算                                                |
 | `cornerRadius?`        | `number`                                                                                                                                                                                                                                         | —      | 线段转角的几何圆角，区别于描边 lineJoin                                                 |
 | `direction?`           | `"reverse" \| "none" \| "both" \| "forward"`                                                                                                                                                                                                     | —      | 显式语义方向，覆盖 kind / role 默认且须在允许集合内                                     |
 | `group?`               | `string`                                                                                                                                                                                                                                         | —      | Graph 根内的分类色分组 key，不创建 Group 容器                                           |
@@ -60,7 +136,7 @@ export type RelationProps = Omit<InputRelation, 'type'> &
 | `kind?`                | `string`                                                                                                                                                                                                                                         | —      | 开放子类型 key，必须属于选定 role                                                       |
 | `labelFont?`           | `{ family?: string \| undefined; size?: string \| number \| undefined; weight?: number \| "normal" \| "bold" \| undefined; style?: "normal" \| "italic" \| "oblique" \| undefined; }`                                                            | —      | 关系标签的默认字体                                                                      |
 | `labelOpacity?`        | `number`                                                                                                                                                                                                                                         | —      | 关系标签的默认不透明度                                                                  |
-| `labels?`              | `RelationInputEmbedProps["labels"]`                                                                                                                                                                                                              | —      | 附着到关系路径的完整 Core 路径标签数组                                                  |
+| `labels?`              | `RelationOptions["labels"]`                                                                                                                                                                                                                      | —      | 附着到关系路径的完整 Core 路径标签数组                                                  |
 | `labelTextForeground?` | `string \| number`                                                                                                                                                                                                                               | —      | 关系标签的默认文字颜色                                                                  |
 | `meta?`                | `Record<string, JsonValue>`                                                                                                                                                                                                                      | —      | 透传到绘制产物的 JSON 元信息，编译器不解释                                              |
 | `predicate?`           | `{ name: string; params?: Record<string, JsonValue> \| undefined; }`                                                                                                                                                                             | —      | 已注册的精确语义名称及 JSON 参数                                                        |
@@ -70,12 +146,12 @@ export type RelationProps = Omit<InputRelation, 'type'> &
 | `readonly source`      | `InputRelationEndpoint`                                                                                                                                                                                                                          | —      | —                                                                                       |
 | `sourceMarker?`        | `{ fill?: IRPaintValue \| undefined; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; strokeWidth?: number \| undefined; color?: string \| number \| undefined; }` | —      | 起点 marker 的外观覆盖，不包含 shape                                                    |
 | `status?`              | `"error" \| "success" \| "warning" \| "disabled"`                                                                                                                                                                                                | —      | 可选闭合状态：error、success、warning、disabled                                         |
-| `style?`               | `RelationInputEmbedProps["style"]`                                                                                                                                                                                                               | —      | 路径外观覆盖，不包含填充字段                                                            |
+| `style?`               | `RelationOptions["style"]`                                                                                                                                                                                                                       | —      | 路径外观覆盖，不包含填充字段                                                            |
 | `readonly target`      | `InputRelationEndpoint`                                                                                                                                                                                                                          | —      | —                                                                                       |
 | `targetMarker?`        | `{ fill?: IRPaintValue \| undefined; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; strokeWidth?: number \| undefined; color?: string \| number \| undefined; }` | —      | 终点 marker 的外观覆盖，不包含 shape                                                    |
 | `zIndex?`              | `number`                                                                                                                                                                                                                                         | —      | 同级绘制顺序，越大越靠上；省略为 0，同值保留原顺序                                      |
-| `input` (参数)         | `RelationInputEmbedProps`                                                                                                                                                                                                                        | —      | 关系编写字段，端点可使用 id 字符串，路径可使用 way                                      |
-| 返回值                 | `InputEmbed<RelationInputEmbedProps>`                                                                                                                                                                                                            | —      | 供 Vanilla 内容树使用的 embed 节点，由 relationInputEmbedAdapter 转换为 Relation Source |
+| `input` (参数)         | `RelationOptions`                                                                                                                                                                                                                                | —      | 关系编写字段，端点可使用 id 字符串，路径可使用 way                                      |
+| 返回值                 | `InputEmbed<RelationOptions>`                                                                                                                                                                                                                    | —      | 供 Vanilla 内容树使用的 embed 节点，由 relationInputEmbedAdapter 转换为 Relation Source |
 
 </ApiTable>
 
@@ -87,10 +163,10 @@ export type RelationProps = Omit<InputRelation, 'type'> &
 
 <ApiTable>
 
-| 成员              | 类型                             | 默认值 | 说明                                |
-| ----------------- | -------------------------------- | ------ | ----------------------------------- |
-| `readonly route?` | `RelationCreateOptions['route']` | —      | 完整 Core Step 序列；省略时直连端点 |
-| `readonly way?`   | `never`                          | —      | route 形式不接受 way                |
+| 成员              | 类型                              | 默认值 | 说明                                |
+| ----------------- | --------------------------------- | ------ | ----------------------------------- |
+| `readonly route?` | `Array<IRGraphRelationRouteStep>` | —      | 完整 Core Step 序列；省略时直连端点 |
+| `readonly way?`   | `never`                           | —      | route 形式不接受 way                |
 
 </ApiTable>
 
@@ -100,10 +176,10 @@ export type RelationProps = Omit<InputRelation, 'type'> &
 
 <ApiTable>
 
-| 成员              | 类型                            | 默认值 | 说明                              |
-| ----------------- | ------------------------------- | ------ | --------------------------------- |
-| `readonly route?` | `never`                         | —      | way 形式不接受 route              |
-| `readonly way`    | `NonNullable<InputPath['way']>` | —      | 入口归一为 route 的 Core Way 路径 |
+| 成员              | 类型     | 默认值 | 说明                              |
+| ----------------- | -------- | ------ | --------------------------------- |
+| `readonly route?` | `never`  | —      | way 形式不接受 route              |
+| `readonly way`    | `WayDSL` | —      | 入口归一为 route 的 Core Way 路径 |
 
 </ApiTable>
 
@@ -112,16 +188,16 @@ export type RelationProps = Omit<InputRelation, 'type'> &
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const relation: (input: RelationInputEmbedProps) => InputEmbed<RelationInputEmbedProps>;
+export declare const relation: (input: RelationOptions) => InputEmbed<RelationOptions>;
 
-export type RelationInputEmbedProps = WithoutInputType<InputRelation>;
+export type RelationOptions = WithoutInputType<InputRelation>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"normalizeRelation"} path={"packages/schematic/graph-vanilla/src/normalize/graph/normalize.ts"} startLine={57}>normalizeRelation</ApiSourceLink> / <ApiSourceLink label={"InputRelation"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={56}>InputRelation</ApiSourceLink>
+#### <ApiSourceLink label={"normalizeRelation"} path={"packages/schematic/graph-vanilla/src/normalize/graph/normalize.ts"} startLine={59}>normalizeRelation</ApiSourceLink> / <ApiSourceLink label={"InputRelation"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={59}>InputRelation</ApiSourceLink>
 
 **公共属性**
 
@@ -166,10 +242,10 @@ export type RelationInputEmbedProps = WithoutInputType<InputRelation>;
 
 <ApiTable>
 
-| 成员              | 类型                             | 默认值 | 说明                                |
-| ----------------- | -------------------------------- | ------ | ----------------------------------- |
-| `readonly route?` | `RelationCreateOptions['route']` | —      | 完整 Core Step 序列；省略时直连端点 |
-| `readonly way?`   | `never`                          | —      | route 形式不接受 way                |
+| 成员              | 类型                              | 默认值 | 说明                                |
+| ----------------- | --------------------------------- | ------ | ----------------------------------- |
+| `readonly route?` | `Array<IRGraphRelationRouteStep>` | —      | 完整 Core Step 序列；省略时直连端点 |
+| `readonly way?`   | `never`                           | —      | route 形式不接受 way                |
 
 </ApiTable>
 
@@ -179,10 +255,10 @@ export type RelationInputEmbedProps = WithoutInputType<InputRelation>;
 
 <ApiTable>
 
-| 成员              | 类型                            | 默认值 | 说明                              |
-| ----------------- | ------------------------------- | ------ | --------------------------------- |
-| `readonly route?` | `never`                         | —      | way 形式不接受 route              |
-| `readonly way`    | `NonNullable<InputPath['way']>` | —      | 入口归一为 route 的 Core Way 路径 |
+| 成员              | 类型     | 默认值 | 说明                              |
+| ----------------- | -------- | ------ | --------------------------------- |
+| `readonly route?` | `never`  | —      | way 形式不接受 route              |
+| `readonly way`    | `WayDSL` | —      | 入口归一为 route 的 Core Way 路径 |
 
 </ApiTable>
 
@@ -200,13 +276,13 @@ export type InputRelation = InputRelationFields & (InputRelationRoute | InputRel
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputRelationEndpoint"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={27}>InputRelationEndpoint</ApiSourceLink>
+#### <ApiSourceLink label={"InputRelationEndpoint"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={30}>InputRelationEndpoint</ApiSourceLink>
 
 ```ts
-export type InputRelationEndpoint = string | RelationCreateOptions['source'];
+export type InputRelationEndpoint = string | IRNodeTarget;
 ```
 
-#### <ApiSourceLink label={"InputRelationRoute"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={36}>InputRelationRoute</ApiSourceLink>
+#### <ApiSourceLink label={"InputRelationRoute"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={39}>InputRelationRoute</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -214,11 +290,11 @@ export type InputRelationEndpoint = string | RelationCreateOptions['source'];
 
 <ApiTable>
 
-| 成员              | 类型                             | 默认值 | 说明                                |
-| ----------------- | -------------------------------- | ------ | ----------------------------------- |
-| `readonly route?` | `RelationCreateOptions['route']` | —      | 完整 Core Step 序列；省略时直连端点 |
-| `readonly type`   | `'relation'`                     | —      | 关系编写输入的判别字段              |
-| `readonly way?`   | `never`                          | —      | route 形式不接受 way                |
+| 成员              | 类型                              | 默认值 | 说明                                |
+| ----------------- | --------------------------------- | ------ | ----------------------------------- |
+| `readonly route?` | `Array<IRGraphRelationRouteStep>` | —      | 完整 Core Step 序列；省略时直连端点 |
+| `readonly type`   | `'relation'`                      | —      | 关系编写输入的判别字段              |
+| `readonly way?`   | `never`                           | —      | route 形式不接受 way                |
 
 </ApiTable>
 
@@ -229,7 +305,7 @@ export type InputRelationEndpoint = string | RelationCreateOptions['source'];
 ```ts
 export type InputRelationRoute = Readonly<{
   type: 'relation';
-  route?: RelationCreateOptions['route'];
+  route?: Array<IRGraphRelationRouteStep>;
   way?: never;
 }>;
 ```
@@ -238,7 +314,7 @@ export type InputRelationRoute = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputRelationWay"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={46}>InputRelationWay</ApiSourceLink>
+#### <ApiSourceLink label={"InputRelationWay"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={49}>InputRelationWay</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -246,11 +322,11 @@ export type InputRelationRoute = Readonly<{
 
 <ApiTable>
 
-| 成员              | 类型                            | 默认值 | 说明                              |
-| ----------------- | ------------------------------- | ------ | --------------------------------- |
-| `readonly route?` | `never`                         | —      | way 形式不接受 route              |
-| `readonly type`   | `'relation'`                    | —      | 关系编写输入的判别字段            |
-| `readonly way`    | `NonNullable<InputPath['way']>` | —      | 入口归一为 route 的 Core Way 路径 |
+| 成员              | 类型         | 默认值 | 说明                              |
+| ----------------- | ------------ | ------ | --------------------------------- |
+| `readonly route?` | `never`      | —      | way 形式不接受 route              |
+| `readonly type`   | `'relation'` | —      | 关系编写输入的判别字段            |
+| `readonly way`    | `WayDSL`     | —      | 入口归一为 route 的 Core Way 路径 |
 
 </ApiTable>
 
@@ -262,7 +338,7 @@ export type InputRelationRoute = Readonly<{
 export type InputRelationWay = Readonly<{
   type: 'relation';
   route?: never;
-  way: NonNullable<InputPath['way']>;
+  way: WayDSL;
 }>;
 ```
 
@@ -273,7 +349,7 @@ export type InputRelationWay = Readonly<{
 #### <ApiSourceLink label={"relationInputEmbedAdapter"} path={"packages/schematic/graph-vanilla/src/relation.ts"} startLine={18}>relationInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const relationInputEmbedAdapter: InputEmbedAdapter<RelationInputEmbedProps>;
+export declare const relationInputEmbedAdapter: InputEmbedAdapter<RelationOptions>;
 ```
 
 #### <ApiSourceLink label={"createRelation"} path={"packages/schematic/graph/src/contract/authoring/relation.ts"} startLine={14}>createRelation</ApiSourceLink> / <ApiSourceLink label={"RelationCreateOptions"} path={"packages/schematic/graph/src/contract/authoring/relation.ts"} startLine={7}>RelationCreateOptions</ApiSourceLink>
@@ -393,14 +469,14 @@ export type RelationKindDefinition = Readonly<{
 
 <ApiTable>
 
-| 成员                         | 类型                                                                            | 默认值 | 说明                                                       |
-| ---------------------------- | ------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------- |
-| `readonly description`       | `string`                                                                        | —      | 面向作者与工具的稳定语义说明                               |
-| `readonly kinds?`            | `ReadonlyArray<string>`                                                         | —      | 可选允许的 Relation kind keys；省略表示该 role 的全部 kind |
-| `readonly name`              | `string`                                                                        | —      | 全局唯一的 predicate definition name                       |
-| `readonly paramsSchema`      | `RelationPredicateDefinition["paramsSchema"]`                                   | —      | Source params 的 JSON object schema                        |
-| `readonly resolveStructure?` | `(params: Record<string, JsonValue>) => IRGraphRelationStructureTokenOverrides` | —      | 根据已校验 Canonical params 解析稀疏结构 delta             |
-| `readonly role`              | `string`                                                                        | —      | predicate 所属的 Relation role                             |
+| 成员                         | 类型                                                        | 默认值 | 说明                                                       |
+| ---------------------------- | ----------------------------------------------------------- | ------ | ---------------------------------------------------------- |
+| `readonly description`       | `string`                                                    | —      | 面向作者与工具的稳定语义说明                               |
+| `readonly kinds?`            | `ReadonlyArray<string>`                                     | —      | 可选允许的 Relation kind keys；省略表示该 role 的全部 kind |
+| `readonly name`              | `string`                                                    | —      | 全局唯一的 predicate definition name                       |
+| `readonly paramsSchema`      | `RelationPredicateDefinition["paramsSchema"]`               | —      | Source params 的 JSON object schema                        |
+| `readonly resolveStructure?` | `(params: never) => IRGraphRelationStructureTokenOverrides` | —      | 仅在 registry 使用此定义自己的 schema 成功解析参数后调用   |
+| `readonly role`              | `string`                                                    | —      | predicate 所属的 Relation role                             |
 
 </ApiTable>
 
@@ -409,7 +485,12 @@ export type RelationKindDefinition = Readonly<{
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type RelationPredicateDefinition = InputRelationPredicateDefinition<ZodType<JsonObject>>;
+export type RelationPredicateDefinition = Omit<
+  InputRelationPredicateDefinition<ZodType<JsonObject>>,
+  'resolveStructure'
+> & {
+  readonly resolveStructure?: (params: never) => IRGraphRelationStructureTokenOverrides;
+};
 ```
 
 </DocTab>
@@ -548,7 +629,7 @@ export declare const createGraphProviders: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineRelationKind"} path={"packages/schematic/graph/src/contract/relation/define.ts"} startLine={23}>defineRelationKind</ApiSourceLink>
+#### <ApiSourceLink label={"defineRelationKind"} path={"packages/schematic/graph/src/contract/relation/define.ts"} startLine={18}>defineRelationKind</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -575,7 +656,7 @@ export declare const defineRelationKind: (definition: RelationKindDefinition) =>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineRelationPredicate"} path={"packages/schematic/graph/src/contract/relation/define.ts"} startLine={31}>defineRelationPredicate</ApiSourceLink>
+#### <ApiSourceLink label={"defineRelationPredicate"} path={"packages/schematic/graph/src/contract/relation/define.ts"} startLine={26}>defineRelationPredicate</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -587,7 +668,7 @@ export declare const defineRelationKind: (definition: RelationKindDefinition) =>
 | ------ | ------------ | ------------------------------------------- | ----------------------------------------------------------------------------- |
 | 泛型   | `TSchema`    | `extends ZodType<JsonObject>`               | 约束 paramsSchema 的 JSON 对象 Schema 类型，决定 predicate 参数的解析契约     |
 | 参数   | `definition` | `InputRelationPredicateDefinition<TSchema>` | 传给 GraphDefinitionOptions.relationPredicates 的定义；此函数不执行注册或校验 |
-| 返回值 | —            | `RelationPredicateDefinition`               | 原样返回 definition，不复制或修改输入对象                                     |
+| 返回值 | —            | `InputRelationPredicateDefinition<TSchema>` | 原样返回 definition，不复制或修改输入对象                                     |
 
 </ApiTable>
 
@@ -598,14 +679,14 @@ export declare const defineRelationKind: (definition: RelationKindDefinition) =>
 ```ts
 export declare const defineRelationPredicate: <TSchema extends ZodType<JsonObject>>(
   definition: InputRelationPredicateDefinition<TSchema>,
-) => RelationPredicateDefinition;
+) => InputRelationPredicateDefinition<TSchema>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineRelationRole"} path={"packages/schematic/graph/src/contract/relation/define.ts"} startLine={16}>defineRelationRole</ApiSourceLink>
+#### <ApiSourceLink label={"defineRelationRole"} path={"packages/schematic/graph/src/contract/relation/define.ts"} startLine={11}>defineRelationRole</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

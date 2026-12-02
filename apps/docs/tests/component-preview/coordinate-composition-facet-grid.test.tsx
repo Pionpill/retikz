@@ -1,9 +1,10 @@
+// @vitest-environment jsdom
 import { PlotAxis } from '@retikz/plot-react';
 import type { FC, ReactNode } from 'react';
 import { Children, isValidElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import { PreviewControlStateContext } from '../../src/modules/docs/components/component-preview/context';
 import {
   getPreviewControlFields,
@@ -85,7 +86,7 @@ const defaultAxisGrids = (rendered: ReactNode): AxisGridSnapshot => {
 };
 
 const renderWithGrids = (Component: FC, xGridVisible: boolean, yGridVisible: boolean): string =>
-  renderToStaticMarkup(
+  mountedMarkup(
     <PreviewControlStateContext.Provider
       value={{
         canonicalValues: {},

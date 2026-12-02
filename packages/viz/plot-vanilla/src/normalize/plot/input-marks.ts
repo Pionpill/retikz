@@ -14,17 +14,13 @@ import type {
 import type { WayDSL } from '@retikz/vanilla';
 import type { InputPath } from '@retikz/vanilla';
 
+import type { PlotViewBinding } from './input';
+
 /** 字段路径，直接保留为 Source 字符串 */
 export type InputPlotFieldName = string;
 
 /** 工厂的视图绑定糖，不进入 Plot Source */
-type InputPlotCoordinateScope = {
-  coordinateView?: string;
-  facetId?: string;
-  trackId?: string;
-  xAxisId?: string;
-  yAxisId?: string;
-};
+type InputPlotCoordinateScope = PlotViewBinding<'coordinateView' | 'facetId' | 'trackId' | 'xAxisId' | 'yAxisId'>;
 
 /** 仅在运行时注入的文本解析器 */
 export type InputPlotDatumLabel = {

@@ -6,7 +6,7 @@ import {
   computeTableCellBox,
   computeTableCellContentBox,
   computeTableCellOuterSize,
-  computeTableCellTranslation,
+  calculateTableCellTranslation,
 } from '../../src/pipeline/layout';
 
 const track = (id: string, index: number, offset: number, size: number): CompiledTableTrackLayout => ({
@@ -74,7 +74,7 @@ describe('Table Cell 几何形状', () => {
     ['start', 'end', { x: 120, y: 220 }],
   ] as const)('将实际分配边界与 %s/%s 锚点对齐', (horizontalAlign, verticalAlign, expected) => {
     expect(
-      computeTableCellTranslation({
+      calculateTableCellTranslation({
         contentBox: { x: 100, y: 200, width: 80, height: 40 },
         allocationBounds: { x: -20, y: 10, width: 20, height: 10 },
         horizontalAlign,

@@ -28,14 +28,9 @@ it('路径函数与重载的调用契约在属性页签中保持单表，完整�
   expect(source).not.toContain('#### Parameters');
 
   const path = source.split('### definePath\n')[1]?.split('\n### ')[0] ?? '';
-  const withoutOutput = path.split('<DocTab value="without-owner-output"')[1]?.split('</DocTab>')[0] ?? '';
-  const withOutput = path.split('<DocTab value="with-owner-output"')[1]?.split('</DocTab>')[0] ?? '';
-
-  expect(withoutOutput).toContain('`TPath` | `extends IRPathBase = IRPathBase`');
-  expect(withOutput).toContain('`TPath` | `extends IRPathBase`');
-  expect(withOutput).toContain('`TOwnerOutput` | `extends JsonValue`');
-  expect(withoutOutput).toContain('`definition` | `PathDefinition<TPath, never>`');
-  expect(withOutput).toContain('| Returns | — | `PathDefinition<TPath, TOwnerOutput>`');
+  expect(path).toContain('`TPath` | `extends IRPathBase = IRPathBase`');
+  expect(path).toContain('`definition` | `PathDefinition<TPath>`');
+  expect(path).toContain('| Returns | — | `PathDefinition<TPath>`');
   expect(path).not.toContain('$Zod');
   await expect(compile(source, { remarkPlugins: [remarkGfm] })).resolves.toBeDefined();
 }, 30_000);

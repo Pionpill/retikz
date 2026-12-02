@@ -1,16 +1,10 @@
-import {
-  GraphicElementOpacitySchema,
-  ChildSchema,
-  NodeLabelSchema,
-  NodeSchema,
-  ScopePropsSchema,
-  Side,
-} from '@retikz/core';
+import { GraphicElementOpacitySchema, NodeLabelSchema, NodeSchema, ScopePropsSchema, Side } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { SurfaceSchema } from '@retikz/standard/presentation';
 import { array, enum as zodEnum, literal, strictObject } from 'zod';
 
 import { GRAPH_NAMESPACE, GraphType } from '../../shared';
+import { GraphProjectableChildSchema } from '../projectable-child';
 import { GraphDefaultsSchema, GraphRuleSchema } from '../theme';
 import { GroupCaptionDirection } from './constants';
 
@@ -74,5 +68,7 @@ export const GroupSchema = strictObject({
     .unwrap()
     .optional()
     .describe('Surface content overflow; does not clip boundary labels.'),
-  children: array(ChildSchema).optional().describe('Optional ordered arbitrary Core or Tier 2 children.'),
+  children: array(GraphProjectableChildSchema)
+    .optional()
+    .describe('Optional ordered arbitrary Core or Tier 2 children.'),
 }).describe('JSON-safe Graph Group combining Scope, Surface, caption, boundary labels and arbitrary children.');

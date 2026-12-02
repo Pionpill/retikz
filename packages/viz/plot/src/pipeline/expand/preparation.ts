@@ -134,13 +134,14 @@ export const preparePlotData = async <TSource = never>(
     scopeDescriptor: typeof descriptor,
     resolution: typeof rootResolution,
     dataExecution: IRDataExecution | undefined,
+    lineage: typeof request.lineage,
   ) => {
     for (const stage of resolution.stages) assertFieldOrders(stage.outputModel, registries.fieldOrderRegistry);
     try {
       const prepared = await executor.prepare(scopeDescriptor, resolution, {
         dataExecution,
         provenance: preserveProvenance,
-        lineage: request.lineage,
+        lineage,
         signal: request.signal,
       });
       if (prepared.kind === 'unsupported')
@@ -162,6 +163,7 @@ export const preparePlotData = async <TSource = never>(
     descriptor,
     rootResolution,
     resolvePlotDataExecution(spec.dataExecution, 'root'),
+    request.lineage,
   );
   const marks: Array<Extract<DataTransformPreparation<TSource>, { kind: 'ready' }> | undefined> = [];
 
@@ -174,6 +176,7 @@ export const preparePlotData = async <TSource = never>(
             { kind: 'result', model },
             resolution,
             resolvePlotDataExecution(spec.dataExecution, 'marks'),
+            resolution.stages.length === 0 ? undefined : request.lineage,
           ),
     );
   const composition = resolveComposition(spec);

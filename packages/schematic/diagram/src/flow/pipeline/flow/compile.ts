@@ -6,25 +6,18 @@ import type { Position } from '@retikz/math';
 import { composeDiagramFoundation, resolveDiagramFoundation } from '../../../_diagram';
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import type { FlowLayoutElementOutput } from '../../contract';
+import type { FlowLayoutDefinition } from '../../contract';
 import type { FlowDiagramDefinitionRegistries } from '../../providers';
-import {
-  evaluateFlowBezierConflicts,
-  evaluateFlowOrthogonalConflicts,
-  flowBendGeometryFailure,
-  flowPriorLabelReservations,
-  flowRelationObstacles,
-  flowSmoothConflicts,
-  isFlowAutomaticRouting,
-  scoreFlowBendNodes,
-} from '../../providers';
-import type { CanonicalFlowDiagram, CanonicalFlowElement } from '../../resolve';
+import type { CanonicalFlowElement, CanonicalFlowDiagram } from '../../resolve';
 import { assertFlowLayoutCapabilities, resolveFlowDiagram } from '../../resolve';
 import type { FlowDiagramArtifact, IRFlowDiagram } from '../../schemas';
 import { createFlowDiagramArtifact } from './artifact';
-import { executeFlowLayout } from './layout-output';
+import { executeFlowLayout } from './execute-layout';
 import { createFlowLayoutExecutionContext } from './layout-placement';
 import { materializeFlowElements, materializeFlowGraph } from './materialize';
 import { measureFlowDiagram } from './measure';
+import { warnFlowRouteConflicts } from './route-warnings';
+import type { FlowMeasurement } from './types';
 
 const flowScopeProps = (source: IRFlowDiagram): Omit<IRScope, 'type' | 'children'> => {
   const {
@@ -96,7 +89,7 @@ const drawingFailureContext = (
     };
   }
 
-  const elements = (values: CanonicalFlowDiagram['elements']): ReadonlyArray<CanonicalFlowElement> =>
+  const elements = (values: ReadonlyArray<CanonicalFlowElement>): ReadonlyArray<CanonicalFlowElement> =>
     values.flatMap(element => [element, ...(element.type === 'entity' ? [] : elements(element.elements))]);
   const authoredElements = elements(diagram.elements);
 
@@ -106,11 +99,84 @@ const drawingFailureContext = (
   };
 };
 
+/** 在此轮测量结果上隔离执行端点和途经点查询，并驱动布局回调 */
+const layoutMeasuredFlow = (
+  source: IRFlowDiagram,
+  measurement: FlowMeasurement,
+  definition: FlowLayoutDefinition,
+  context: CompositeCompileContext,
+) => {
+  let queryElementsKey: string | undefined;
+  let queryLayout: LayoutChildResult | undefined;
+  const layoutQueryElements = (elements: ReadonlyArray<FlowLayoutElementOutput>): LayoutChildResult => {
+    const elementsKey = JSON.stringify(elements);
+    if (queryLayout === undefined || queryElementsKey !== elementsKey) {
+      const queryScope: IRScope = {
+        type: 'scope',
+        localNamespace: true,
+        ...(source.transforms === undefined ? {} : { transforms: source.transforms }),
+        children: [materializeFlowElements(measurement, elements)],
+      };
+      queryLayout = requiredLayoutProbe(context, queryScope, intrinsicLayoutProposal('natural'));
+      queryElementsKey = elementsKey;
+    }
+    return queryLayout;
+  };
+  return executeFlowLayout(definition, measurement.input, {
+    ...createFlowLayoutExecutionContext(context, measurement.input),
+    resolveEndpoint: query => {
+      try {
+        return context.resolvePathTargets(layoutQueryElements(query.elements), {
+          source: query.target,
+          points: [],
+        }).source;
+      } catch (cause) {
+        return materializationFailure(definition.name, 'materialize', 'Endpoint boundary query failed.', cause, {
+          path: query.origin === undefined ? [] : ['relations', query.origin.relationIndex, query.origin.end],
+          relatedIds: [query.target.id],
+        });
+      }
+    },
+    resolveRoutePoints: query => {
+      try {
+        const resolved = context.resolvePathTargets(layoutQueryElements(query.elements), {
+          source: query.source,
+          points: [...query.points, query.target],
+        });
+        return [resolved.source, ...resolved.points];
+      } catch (cause) {
+        const index = measurement.input.relations.findIndex(
+          relation =>
+            relation.source.id === query.source.id &&
+            relation.target.id === query.target.id &&
+            relation.routing.kind === 'smooth' &&
+            JSON.stringify(relation.routing.points) === JSON.stringify(query.points),
+        );
+        const queryPath = cause instanceof RetikzCoreError ? cause.details?.path : undefined;
+        const pointMatch = typeof queryPath === 'string' ? /^points\[(\d+)\]$/.exec(queryPath) : null;
+        const pointIndex = pointMatch === null ? undefined : Number(pointMatch[1]);
+
+        return materializationFailure(definition.name, 'materialize', 'Smooth waypoint query failed.', cause, {
+          path:
+            index < 0
+              ? []
+              : queryPath === 'source'
+                ? ['relations', index, 'source']
+                : pointIndex === query.points.length
+                  ? ['relations', index, 'target']
+                  : ['relations', index, 'routing', 'points', ...(pointIndex === undefined ? [] : [pointIndex])],
+          relatedIds: [query.source.id, query.target.id],
+        });
+      }
+    },
+  });
+};
+
 /** 创建一次 Flow Source 到 Graph、Foundation、artifact 与spatial handles的原子compile */
 export const createCompileFlowDiagram =
   (options: FlowDiagramDefinitionRegistries) =>
   (source: IRFlowDiagram, context: CompositeCompileContext): CompositeCompileResult<FlowDiagramArtifact> => {
-    if (source.theme !== undefined) context = context.withTheme(source.theme);
+    context = context.withScope(source);
     const definition = options.flowLayouts.defaultLayout;
     const diagram = resolveFlowDiagram(source, {
       theme: context.theme,
@@ -121,154 +187,8 @@ export const createCompileFlowDiagram =
 
     const measurement = measureFlowDiagram(diagram, context, definition, options.graph);
     // measurement 与 source 在回调内固定，完整 elements 快照决定查询投影是否仍然有效
-    let queryElementsKey: string | undefined;
-    let queryLayout: LayoutChildResult | undefined;
-    const layoutQueryElements = (elements: ReadonlyArray<FlowLayoutElementOutput>): LayoutChildResult => {
-      const elementsKey = JSON.stringify(elements);
-      if (queryLayout === undefined || queryElementsKey !== elementsKey) {
-        const queryScope: IRScope = {
-          type: 'scope',
-          localNamespace: true,
-          ...(source.transforms === undefined ? {} : { transforms: source.transforms }),
-          children: [materializeFlowElements(measurement, elements)],
-        };
-        queryLayout = requiredLayoutProbe(context, queryScope, intrinsicLayoutProposal('natural'));
-        queryElementsKey = elementsKey;
-      }
-      return queryLayout;
-    };
-    const output = executeFlowLayout(definition, measurement.input, {
-      ...createFlowLayoutExecutionContext(context, measurement.input),
-      resolveEndpoint: query => {
-        try {
-          return context.resolvePathTargets(layoutQueryElements(query.elements), {
-            source: query.target,
-            points: [],
-          }).source;
-        } catch (cause) {
-          const relationIndex = measurement.input.relations.findIndex(
-            relation => relation.source.id === query.target.id || relation.target.id === query.target.id,
-          );
-          const end =
-            relationIndex >= 0 && measurement.input.relations[relationIndex].source.id === query.target.id
-              ? 'source'
-              : 'target';
-
-          return materializationFailure(definition.name, 'materialize', 'Endpoint boundary query failed.', cause, {
-            path: relationIndex < 0 ? [] : ['relations', relationIndex, end],
-            relatedIds: [query.target.id],
-          });
-        }
-      },
-      resolveRoutePoints: query => {
-        try {
-          const resolved = context.resolvePathTargets(layoutQueryElements(query.elements), {
-            source: query.source,
-            points: [...query.points, query.target],
-          });
-          return [resolved.source, ...resolved.points];
-        } catch (cause) {
-          const index = measurement.input.relations.findIndex(
-            relation =>
-              relation.source.id === query.source.id &&
-              relation.target.id === query.target.id &&
-              relation.routing.kind === 'smooth' &&
-              JSON.stringify(relation.routing.points) === JSON.stringify(query.points),
-          );
-          const queryPath = cause instanceof RetikzCoreError ? cause.details?.path : undefined;
-          const pointMatch = typeof queryPath === 'string' ? /^points\[(\d+)\]$/.exec(queryPath) : null;
-          const pointIndex = pointMatch === null ? undefined : Number(pointMatch[1]);
-
-          return materializationFailure(definition.name, 'materialize', 'Smooth waypoint query failed.', cause, {
-            path:
-              index < 0
-                ? []
-                : queryPath === 'source'
-                  ? ['relations', index, 'source']
-                  : pointIndex === query.points.length
-                    ? ['relations', index, 'target']
-                    : ['relations', index, 'routing', 'points', ...(pointIndex === undefined ? [] : [pointIndex])],
-            relatedIds: [query.source.id, query.target.id],
-          });
-        }
-      },
-    });
-
-    for (const [index, geometry] of output.relations.entries()) {
-      if (geometry.route.kind === 'smooth') {
-        const relation = measurement.input.relations[index];
-        const conflicts = flowSmoothConflicts(
-          geometry.route,
-          relation,
-          flowRelationObstacles(measurement.input, output.elements, relation),
-        );
-        if (conflicts.length > 0)
-          context.warn(
-            'FlowSmoothObstacleConflict',
-            `Smooth reference curve conflicts with ${conflicts.join(', ')}; keep authored waypoints and inspect the final drawing.`,
-            ['relations', index, 'routing', 'points'],
-          );
-        continue;
-      }
-
-      if (geometry.route.kind === 'curve' || geometry.route.kind === 'cubic') {
-        const relation = measurement.input.relations[index];
-        const conflicts = evaluateFlowBezierConflicts(
-          geometry.route,
-          relation,
-          flowRelationObstacles(measurement.input, output.elements, relation),
-          flowPriorLabelReservations(measurement.input.relations, output.relations, index),
-        );
-        if (conflicts.nodes > 0 || conflicts.labelConflicts > 0)
-          context.warn(
-            isFlowAutomaticRouting(relation.routing) ? 'FlowBezierSearchExhausted' : 'FlowBezierObstacleConflict',
-            `Bezier reference geometry conflicts with ${conflicts.relatedIds.join(', ')}; inspect the final drawing.`,
-            ['relations', index],
-          );
-        continue;
-      }
-
-      if (geometry.route.kind === 'orthogonal') {
-        if (geometry.route.points.length === 2) continue;
-
-        const relation = measurement.input.relations[index];
-        const { score } = evaluateFlowOrthogonalConflicts(
-          geometry.route,
-          relation,
-          flowRelationObstacles(measurement.input, output.elements, relation),
-          flowPriorLabelReservations(measurement.input.relations, output.relations, index),
-        );
-        if (score[0] > 0 || score[2] > 0)
-          context.warn(
-            'FlowOrthogonalObstacleConflict',
-            'Orthogonal reference route conflicts with nodes or labels; the best available route is retained.',
-            ['relations', index],
-          );
-        continue;
-      }
-
-      if (geometry.route.kind !== 'bend') continue;
-
-      const relation = measurement.input.relations[index];
-      let conflictCount: number;
-
-      try {
-        [conflictCount] = scoreFlowBendNodes(
-          geometry.route,
-          relation,
-          flowRelationObstacles(measurement.input, output.elements, relation),
-        );
-      } catch (cause) {
-        return flowBendGeometryFailure(index, relation, cause);
-      }
-
-      if (conflictCount > 0)
-        context.warn(
-          'FlowBendObstacleConflict',
-          'Bend reference curve may intersect node bounds; inspect the drawing and adjust routing if needed.',
-          diagram.relations[index].path,
-        );
-    }
+    const output = layoutMeasuredFlow(source, measurement, definition, context);
+    warnFlowRouteConflicts(measurement, output, context);
 
     const drawing = materializeFlowGraph(measurement, output);
 

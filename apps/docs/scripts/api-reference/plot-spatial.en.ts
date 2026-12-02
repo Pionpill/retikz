@@ -267,8 +267,10 @@ const translations: Partial<Record<string, string>> = {
   '二维极坐标系（polar2D）': 'Two-dimensional polar coordinate system (polar2D)',
   '按 Definition 契约把位置 scale 名称写回 coordinate operation':
     'Writes position scale names into a coordinate operation according to its definition',
-  '消费已精确解析的 operation；自定义 hook 与默认同名字段路径直接返回类型化绑定结果，不重复解析':
-    'Consumes an already parsed operation. Custom hooks and the default same-name field path return typed bindings directly without reparsing.',
+  '消费原始 Source operation；自定义 hook 与默认同名字段路径直接返回类型化绑定结果，不重复解析':
+    'Receives the raw Source operation and writes bindings through the custom hook or same-name fields without applying field transforms',
+  '尚未应用字段转换的 Source 坐标操作': 'Source coordinate operation before field transforms',
+
   建通用坐标帧: 'Creates a generic coordinate frame',
   '把 definition 注册 type、roles 与 projectRoles 包成 CoordinateFrame。`type` 会保留调用方注册的真实判别值，\n  不会压成 `custom`；point/path/region 等按 `projectRoles` 投影。第四参 options 逐项声明额外能力：\n  roleScales 允许 guide / interval 构造读取 scale，mapRoles / projectMappedRoles 开启两段 position projection，\n  placementBoundary 开启 role-space containment，tangentAt 提供局部切向，projectSegment 提供坐标路径，projectCell 开启 cell 类 mark。\n  supportsPlotArea 默认开启，可显式设为 false；其它未声明的能力保持不可用并由消费方 fail-loud':
     'Wraps the registered type, roles, and projectRoles into a CoordinateFrame, preserving the actual type rather than replacing it with custom. Marks project through projectRoles. Options declare role scales, split projection, placement boundaries, tangents, coordinate paths, and cell projection. Plot-area support defaults to enabled and can be disabled explicitly; undeclared capabilities remain unavailable and consumers fail explicitly when they require them.',

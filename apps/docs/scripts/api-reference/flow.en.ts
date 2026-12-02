@@ -1,5 +1,6 @@
 /** Flow API 页经人工核对的英文说明 */
 const translations: Readonly<Partial<Record<string, string>>> = {
+  '"step"': '"step"',
   '弯曲角度，单位为度': 'Bend angle in degrees',
   相对源到目标方向的弯曲侧: 'Bend side relative to the source-to-target direction',
   标识已经确定参数的弯曲参考路线: 'Identifies a bend reference route with resolved parameters',
