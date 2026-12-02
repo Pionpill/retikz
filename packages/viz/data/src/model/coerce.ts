@@ -63,19 +63,23 @@ export const coerceTimestamp = (value: unknown): number | null => {
   return null;
 };
 
+const coerceTemporal = (value: unknown): number => coerceTimestamp(value) ?? NaN;
+
+/** ⚡按列选择一次转换函数，复用同一套标量转换语义 */
+export const resolveValueCoercer = (type: DataFieldType) => {
+  switch (type) {
+    case DataFieldType.Temporal:
+      return coerceTemporal;
+    case DataFieldType.Categorical:
+      return coerceCategory;
+    default:
+      return coerceNumber;
+  }
+};
+
 /**
  * 按字段测量类型把原始 JS 值转成运行时规范值
  * @description continuous -> number；temporal -> epoch ms；categorical -> string|number。非法值返回 NaN / undefined
  */
-export const coerceValue = (value: unknown, type: DataFieldType): string | number | undefined => {
-  if (type === DataFieldType.Temporal) {
-    const stamp = coerceTimestamp(value);
-    return stamp === null ? NaN : stamp;
-  }
-
-  if (type === DataFieldType.Categorical) {
-    return coerceCategory(value);
-  }
-
-  return coerceNumber(value);
-};
+export const coerceValue = (value: unknown, type: DataFieldType): string | number | undefined =>
+  resolveValueCoercer(type)(value);

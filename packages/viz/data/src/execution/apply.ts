@@ -176,7 +176,9 @@ const applyToView = (
     }
 
     const model = stage.outputModel;
-    ingestDataTransformResult({ inputModel: model, stages: [] }, { rows, model });
+    // ⚡无事件回调的末阶段由返回边界接入一次；中间阶段仍在消费前校验
+    if (operationIndex < resolution.stages.length - 1 || lineage !== undefined)
+      ingestDataTransformResult({ inputModel: model, stages: [] }, { rows, model });
     if (lineage === undefined) continue;
 
     const semantic: TransformSemanticContext = {
@@ -241,11 +243,14 @@ export const applyTransforms = (
   options: ApplyTransformsOptions = {},
 ): ApplyTransformsResult => {
   /** 无 metadata 的同步行输入只从实际规范 scalar 获取证据 */
-  const describeRows = (inputRows: Array<ExternalRow>, fields: ReadonlyArray<string> = []): DataView =>
-    createDataView(
+  const describeRows = (inputRows: Array<ExternalRow>, fields: ReadonlyArray<string> = []): DataView => {
+    const names = new Set(fields);
+    for (const row of inputRows) for (const key of Object.keys(row)) names.add(key);
+    return createDataView(
       inputRows,
-      [...new Set([...fields, ...inputRows.flatMap(row => Object.keys(row))])].map(name => ({ name })),
+      [...names].map(name => ({ name })),
     );
+  };
 
   /** 裸行调用以显式字段引用提供未知类型的模型槽位 */
   const collectRowInputFields = (

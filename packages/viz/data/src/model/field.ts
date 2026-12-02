@@ -18,9 +18,20 @@ export const physicalFieldPathOf = (field: string, mapping?: DataFieldMap): stri
 export const resolveFieldPath = (row: ExternalRow, path: string): unknown => {
   if (Object.prototype.hasOwnProperty.call(row, path)) return row[path];
 
+  return readPathSegments(row, path.split('.'));
+};
+
+/** ⚡为同一批行准备读取函数，保留带点字面键优先的路径语义 */
+export const prepareFieldReader = (path: string): ((row: ExternalRow) => unknown) => {
+  if (!path.includes('.')) return row => row[path];
+  const segments = path.split('.');
+  return row => (Object.hasOwn(row, path) ? row[path] : readPathSegments(row, segments));
+};
+
+const readPathSegments = (row: ExternalRow, segments: Array<string>): unknown => {
   let current: unknown = row;
 
-  for (const key of path.split('.')) {
+  for (const key of segments) {
     if (current === null || typeof current !== 'object') return undefined;
     current = (current as Record<string, unknown>)[key];
   }
