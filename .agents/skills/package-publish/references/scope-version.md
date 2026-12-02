@@ -6,7 +6,7 @@
 
 ## Git tag 规范
 
-- Kernel 统一使用 `kernel-v<version>`，九个 Kernel 包共享一个 tag。
+- Kernel 统一使用 `kernel-v<version>`，发布组配置中的全部 Kernel 包共享一个 tag。
 - 其他发布单元使用主包名作为 tag 前缀：去掉 `@retikz/` scope 后写成 `<main-package>-v<version>`，例如 Plot 使用 `plot-v<version>`、Standard 使用 `standard-v<version>`。不得再叠加 domain 或其他分组前缀。
 - 主包及其 React / Vanilla 适配包共享一个 tag；不得为 `plot-react`、`plot-vanilla` 等适配包分别打 tag。
 - tag 必须对应 `scripts/release-groups.config.mjs` 中完整的发布单元；只有 `pnpm run check:release-groups` 通过后才能创建。
