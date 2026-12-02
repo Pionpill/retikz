@@ -1,4 +1,4 @@
-import type { InputRegressionChartEmbed } from '@retikz/chart-vanilla/point';
+import type { RegressionChartOptions } from '@retikz/chart-vanilla/point';
 import { regressionChartInputEmbedAdapter } from '@retikz/chart-vanilla/point';
 import type { IRRegressionChart } from '@retikz/chart/point';
 
@@ -16,11 +16,11 @@ export type RegressionChartProps = TypedChartCommonProps<IRRegressionChart>;
 export const RegressionChart = createTypedChartComponent<
   RegressionChartProps,
   IRRegressionChart,
-  InputRegressionChartEmbed
+  RegressionChartOptions
 >(
   ChartDisplayName.RegressionChart,
   props =>
-    createTypedChartInput<RegressionChartProps, IRRegressionChart, InputRegressionChartEmbed>(
+    createTypedChartInput<RegressionChartProps, IRRegressionChart, RegressionChartOptions>(
       props,
       collectRegressionChartDeclarations(props.children),
       'RegressionEncodings',
