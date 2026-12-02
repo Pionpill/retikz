@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { buildPlotIR } from '../../../src/adapter';
 import { PathMark } from '../../../src/components/marks';
 import { PlotScale } from '../../../src/components/scales';
+import { resolvePlotAuthoring } from '../../../src/plot-runtime';
 
 describe('buildPlotIR model → type-driven 派生（alpha.6 ADR-03，评审 P1）', () => {
   it('有 model 时省略 AUTO 位置 scale 绑定（交给 expand 派生）', () => {
@@ -29,14 +30,13 @@ describe('buildPlotIR model → type-driven 派生（alpha.6 ADR-03，评审 P1�
     });
   });
 
-  it('无 model 时沿用 AUTO 绑定（向后兼容）', () => {
-    const spec = buildPlotIR(
-      <PathMark encodings={{ position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />,
-      '__plot',
-    );
-
-    expect(spec.coordinate).toEqual({ type: 'cartesian2D', x: '__x', y: '__y' });
-    expect(spec.scales.length).toBeGreaterThan(0);
+  it('无 model 时组件和 Source 工厂按同一字段语义派生比例尺', () => {
+    const children = <PathMark encodings={{ position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />;
+    const spec = buildPlotIR(children, 'sales');
+    const runtime = resolvePlotAuthoring({ children, dataRef: 'sales', rows: [{ month: 'May', revenue: 10 }] });
+    expect(runtime.spec).toEqual(spec);
+    expect(spec.coordinate).toEqual({ type: 'cartesian2D' });
+    expect(spec.scales).toEqual([]);
   });
 
   it('延迟位置 scale 推断时省略 AUTO 绑定（交给 lower 按数据派生）', () => {

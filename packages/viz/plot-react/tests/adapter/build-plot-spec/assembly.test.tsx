@@ -64,11 +64,8 @@ describe('buildPlotIR 装配', () => {
       namespace: 'plot',
       type: 'plot',
       data: { reference: '__plot' },
-      scales: [
-        { type: 'linear', name: '__x' },
-        { type: 'linear', name: '__y' },
-      ],
-      coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
+      scales: [],
+      coordinate: { type: 'cartesian2D' },
       marks: [
         { type: 'path', encodings: { order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } } },
       ],
@@ -291,7 +288,7 @@ describe('buildPlotIR 装配', () => {
     expect(spec.marks).toHaveLength(2);
     expect(spec.marks[0]?.type).toBe('path');
     expect(spec.marks[1]?.type).toBe('point');
-    expect(spec.coordinate).toEqual({ type: 'cartesian2D', x: '__x', y: '__y' });
+    expect(spec.coordinate).toEqual({ type: 'cartesian2D' });
   });
 
   it('装配产物是合法 IR（过 PlotSchema）', () => {

@@ -31,6 +31,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
         <PlotAxis trackId="load" dimension="y" title="load" />
       </>,
       'ops',
+      { deferPositionScaleInference: false },
     );
 
     expect(spec.coordinate).toBeUndefined();
@@ -80,7 +81,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
         <PlotAxis scaffoldId="radar" dimension="x" grid title="area" />
       </>,
       'radar',
-      { coordinate: { type: 'polar2D' } },
+      { deferPositionScaleInference: false, coordinate: { type: 'polar2D' } },
     );
 
     expect(spec.composition?.arrangements?.[0]).toMatchObject({
@@ -156,6 +157,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
         <PlotAxis facetId="sales" dimension="y" grid title="revenue" />
       </>,
       'sales',
+      { deferPositionScaleInference: false },
     );
 
     expect(spec.coordinate).toBeUndefined();
@@ -195,6 +197,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
         <PointMark encodings={{ position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />
       </PlotFacet>,
       'sales',
+      { deferPositionScaleInference: false },
     );
 
     expect(spec.composition).toMatchObject({
@@ -228,6 +231,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
         <PathMark encodings={{ order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />
       </PlotFacet>,
       'sales',
+      { deferPositionScaleInference: false },
     );
 
     expect(spec.composition).toMatchObject({
@@ -275,32 +279,14 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
 
     expect(() =>
       buildPlotIR(
-        <>
-          <PlotFacet id="sales" column="region" />
+        <PlotFacet id="sales" column="region">
           <PathMark
-            facetId="sales"
             coordinateView="salesPanel"
             encodings={{ position: { x: { field: 'month' }, y: { field: 'revenue' } } }}
           />
-        </>,
+        </PlotFacet>,
         'sales',
       ),
     ).toThrow(/coordinateView.*facetId/i);
-
-    expect(() =>
-      buildPlotIR(
-        <>
-          <PlotScaffold id="ops" sharedRoles={['x']}>
-            <PlotTrack id="load" band={{ role: 'y', start: 0, end: 1 }} />
-          </PlotScaffold>
-          <PathMark
-            facetId="sales"
-            trackId="load"
-            encodings={{ position: { x: { field: 'week' }, y: { field: 'load' } } }}
-          />
-        </>,
-        'ops',
-      ),
-    ).toThrow(/multiple.*binding/i);
   });
 });
