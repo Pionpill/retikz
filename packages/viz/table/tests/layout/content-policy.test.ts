@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { computeTableCellContentPlacement, calculateTableCellFitScale } from '../../src/pipeline/layout';
+import { placeTableCellContent, calculateTableCellFitScale } from '../../src/pipeline/layout';
 
 describe('Table Cell 内容政策', () => {
   it('不保留任何内容作为标识并计算包含、覆盖和拉伸比例', () => {
@@ -48,7 +48,7 @@ describe('Table Cell 内容政策', () => {
   });
 
   it('在边界感知中心对齐之前围绕回放根原点进行缩放', () => {
-    const result = computeTableCellContentPlacement({
+    const result = placeTableCellContent({
       sourceAllocationBounds: { x: -10, y: 5, width: 20, height: 10 },
       sourceVisualOverflowBounds: { x: -12, y: 3, width: 24, height: 14 },
       contentBox: { x: 100, y: 50, width: 60, height: 30 },
@@ -68,7 +68,7 @@ describe('Table Cell 内容政策', () => {
   });
 
   it('根据缩放分配最大锚点计算末端对齐', () => {
-    const result = computeTableCellContentPlacement({
+    const result = placeTableCellContent({
       sourceAllocationBounds: { x: 10, y: -5, width: 20, height: 10 },
       sourceVisualOverflowBounds: { x: 10, y: -5, width: 20, height: 10 },
       contentBox: { x: 100, y: 50, width: 40, height: 30 },
@@ -84,7 +84,7 @@ describe('Table Cell 内容政策', () => {
   });
 
   it('裁剪 Table 局部坐标中变换后的视觉溢出', () => {
-    const result = computeTableCellContentPlacement({
+    const result = placeTableCellContent({
       sourceAllocationBounds: { x: -10, y: 5, width: 20, height: 10 },
       sourceVisualOverflowBounds: { x: -12, y: 3, width: 24, height: 14 },
       contentBox: { x: 100, y: 50, width: 60, height: 30 },
@@ -100,7 +100,7 @@ describe('Table Cell 内容政策', () => {
   });
 
   it('当剪切的视觉边界不相交时，返回确定性零区域交集', () => {
-    const result = computeTableCellContentPlacement({
+    const result = placeTableCellContent({
       sourceAllocationBounds: { x: 100, y: 50, width: 60, height: 30 },
       sourceVisualOverflowBounds: { x: 0, y: 0, width: 10, height: 10 },
       contentBox: { x: 100, y: 50, width: 60, height: 30 },
@@ -124,7 +124,7 @@ describe('Table Cell 内容政策', () => {
       { x: 2, y: 10, width: 5, height: 0 },
     ],
   ])('在 %# 的内容框边界上保留一轴空裁剪交叉点', (visualBounds, expected) => {
-    const result = computeTableCellContentPlacement({
+    const result = placeTableCellContent({
       sourceAllocationBounds: { x: 0, y: 0, width: 10, height: 10 },
       sourceVisualOverflowBounds: visualBounds,
       contentBox: { x: 0, y: 0, width: 10, height: 10 },
@@ -138,7 +138,7 @@ describe('Table Cell 内容政策', () => {
   });
 
   it('将零轴裁剪框变成没有无效裁剪的空可见内容', () => {
-    const input: Parameters<typeof computeTableCellContentPlacement>[0] = {
+    const input: Parameters<typeof placeTableCellContent>[0] = {
       sourceAllocationBounds: { x: 0, y: 0, width: 10, height: 10 },
       sourceVisualOverflowBounds: { x: -2, y: -2, width: 14, height: 14 },
       contentBox: { x: 100, y: 50, width: 0, height: 30 },
@@ -148,7 +148,7 @@ describe('Table Cell 内容政策', () => {
       overflow: 'clip',
     };
 
-    const result = computeTableCellContentPlacement(input);
+    const result = placeTableCellContent(input);
 
     expect(result.clipBounds).toBeUndefined();
     expect(result.replayContent).toBe(false);
@@ -184,7 +184,7 @@ describe('Table Cell 内容政策', () => {
     ).toThrow(/finite/);
 
     expect(() =>
-      computeTableCellContentPlacement({
+      placeTableCellContent({
         sourceAllocationBounds: { x: 0, y: 0, width: 1, height: 1 },
         sourceVisualOverflowBounds: { x: Number.MAX_VALUE, y: 0, width: Number.MAX_VALUE, height: 1 },
         contentBox: { x: 0, y: 0, width: 1, height: 1 },
