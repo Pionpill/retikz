@@ -2,23 +2,23 @@ import type { CompositeDefinition, CompositeCoreProviderKey, CoreDependencyProvi
 import { defineComposite } from '@retikz/core';
 import { flexLayoutProvider } from '@retikz/layout';
 import { surfaceProvider } from '@retikz/standard/presentation';
+import type { output } from 'zod';
 
 import type { GraphDefinitionOptions } from '../../contract';
 import type { GraphDefinitionRegistries } from '../../providers';
 import { resolveGraphDefinitionOptions, resolveGraphRuntimeOptions } from '../../providers';
-import type { IRBlock } from '../../schemas';
 import { BlockSchema } from '../../schemas';
 import { GRAPH_NAMESPACE, GraphType } from '../../shared';
 import { entityProviderKey } from '../entity';
 import { relationProviderKey } from '../relation';
 import { createCompileBlock } from './compile';
-import { blockHeaderProviderKey, blockRowProviderKey, blockSectionProviderKey } from './structure-provider';
+import { blockHeaderProviderKey, blockRowProviderKey, blockSectionProviderKey } from './structure-composite';
 
 /** 用已解析 registries 创建 Block Composite Definition */
 export const createBlockDefinitionFromOptions = (
   options: GraphDefinitionRegistries,
-): CompositeDefinition<IRBlock, typeof GRAPH_NAMESPACE, typeof GraphType.Block> =>
-  defineComposite({
+): CompositeDefinition<output<typeof BlockSchema>, typeof GRAPH_NAMESPACE, typeof GraphType.Block> =>
+  defineComposite<typeof GRAPH_NAMESPACE, typeof GraphType.Block, output<typeof BlockSchema>>({
     namespace: GRAPH_NAMESPACE,
     type: GraphType.Block,
     schema: BlockSchema,
@@ -28,12 +28,15 @@ export const createBlockDefinitionFromOptions = (
 /** 创建使用指定 registries 的 Block Composite Definition */
 export const createBlockDefinition = (
   options: GraphDefinitionOptions = {},
-): CompositeDefinition<IRBlock, typeof GRAPH_NAMESPACE, typeof GraphType.Block> =>
+): CompositeDefinition<output<typeof BlockSchema>, typeof GRAPH_NAMESPACE, typeof GraphType.Block> =>
   createBlockDefinitionFromOptions(resolveGraphDefinitionOptions(options));
 
 /** 使用内置 registries 的默认 Block Composite Definition */
-export const blockDefinition: CompositeDefinition<IRBlock, typeof GRAPH_NAMESPACE, typeof GraphType.Block> =
-  createBlockDefinition();
+export const blockDefinition: CompositeDefinition<
+  output<typeof BlockSchema>,
+  typeof GRAPH_NAMESPACE,
+  typeof GraphType.Block
+> = createBlockDefinition();
 
 /** Block Composite provider 的公开完整 key */
 export const blockProviderKey: CompositeCoreProviderKey = Object.freeze({

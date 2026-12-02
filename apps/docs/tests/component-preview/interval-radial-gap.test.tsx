@@ -1,6 +1,7 @@
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+// @vitest-environment jsdom
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import { PreviewControlStateContext } from '../../src/modules/docs/components/component-preview/context';
 import Demo from '../../src/modules/docs/contents/viz/plot/mark/interval/bar-radial.demo';
 
@@ -10,7 +11,7 @@ type Point = {
 };
 
 const radialBarMarkup = (gap: number): string =>
-  renderToStaticMarkup(
+  mountedMarkup(
     <PreviewControlStateContext.Provider
       value={{
         canonicalValues: { 'bar-radial-inner-radius': 0, 'bar-radial-gap': 0 },

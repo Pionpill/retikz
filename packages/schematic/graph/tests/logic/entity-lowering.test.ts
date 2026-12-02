@@ -119,7 +119,7 @@ describe('Entity 下降', () => {
 
   it('让 Graph 作者默认优先生成的语义状态颜色', () => {
     const definitions = resolveCoreProviderDependencies({
-      contributions: [{ roots: [Graph.GraphProviderKey], providers: Graph.createGraphProviders() }],
+      contributions: [{ roots: [Graph.graphProviderKey], providers: Graph.createGraphProviders() }],
     });
     const output = compileTestResult(
       {

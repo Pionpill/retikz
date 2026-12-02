@@ -3,6 +3,8 @@ import { RetikzError } from '@retikz/foundation';
 
 /** Diagram package 的稳定错误码 */
 export const RetikzDiagramErrorCode = {
+  /** 共享 Diagram Foundation 未得到布局放置结果 */
+  FoundationCompositionFailed: 'DIAGRAM_FOUNDATION_COMPOSITION_FAILED',
   /** Provider definition 的名称重复 */
   ProviderDefinitionDuplicate: 'DIAGRAM_PROVIDER_DEFINITION_DUPLICATE',
   /** Provider definition 的配置无效 */

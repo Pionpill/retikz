@@ -1,10 +1,11 @@
+// @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import { resolveDemoKey } from '../../src/modules/docs/components/component-preview/registry/contents';
 import { demoModules } from './load-preview-registry';
 
@@ -34,17 +35,15 @@ const renderLocalizedFlow = (language: 'zh' | 'en'): { key: string; markup: stri
 
   if (Demo === undefined) throw new Error(`Expected localized scale position flow demo for ${language}`);
 
-  return { key, markup: renderToStaticMarkup(createElement(Demo)) };
+  return { key, markup: mountedMarkup(createElement(Demo)) };
 };
 
 describe('位置比例尺文档结构', () => {
   it('分组页说明非位置视觉通道与 PlotScale dimension 的边界', () => {
     for (const page of [scaleChinesePage, scaleEnglishPage]) {
-      expect(page).toContain('size');
-      expect(page).toContain('opacity');
-      expect(page).toContain('shape');
-      expect(page).toContain('/viz/plot/channel/builtin');
-      expect(page).toContain('<PlotScale dimension>');
+      expect(page).toContain('/viz/plot/scale/position');
+      expect(page).toContain('/viz/plot/scale/mark-attributes');
+      expect(page).toContain('PlotScale');
     }
   });
 
@@ -62,8 +61,12 @@ describe('位置比例尺文档结构', () => {
   });
 
   it('技术原理叙述图默认使用 xs 尺寸', () => {
-    expect(chinesePage).toContain('<ComponentPreview files="scale-position-flow" size="xs" hideCode />');
-    expect(englishPage).toContain('<ComponentPreview files="scale-position-flow" size="xs" hideCode />');
+    expect(chinesePage).toContain(
+      '<ComponentPreview mode="showcase" files="scale-position-flow" size="xs" hideCode />',
+    );
+    expect(englishPage).toContain(
+      '<ComponentPreview mode="showcase" files="scale-position-flow" size="xs" hideCode />',
+    );
   });
 
   it('技术原理叙述图按页面语言呈现节点与关系', () => {
@@ -88,7 +91,7 @@ describe('位置比例尺文档结构', () => {
     for (const nodeTag of nodeTags) {
       expect(nodeTag).toContain("stroke: 'gray'");
       expect(nodeTag).toContain("fill: 'gray'");
-      expect(nodeTag).toContain('fillOpacity: 0.08');
+      expect(nodeTag).toContain('opacity: { fill: 0.08 }');
       expect(nodeTag).toContain('cornerRadius={4}');
     }
   });

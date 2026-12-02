@@ -31,7 +31,7 @@ describe('合并数据变换参考', () => {
       [...match[1].matchAll(/>([^<]+)<\/ApiSourceLink>/gu)].map(link => link[1]),
     );
     for (const member of originalMembers) expect(headingNames).toContain(member);
-    expect([...merged.matchAll(/^#### /gmu)]).toHaveLength(96);
+    expect(new Set(headingNames).size).toBe(headingNames.length);
     expect(merged).not.toMatch(/<p>\s*<ApiSourceLink\b/u);
     const schemasOf = (text: string) =>
       [...text.matchAll(/<ZodSchema\b[\s\S]*?name="([^"]+)"/gu)].map(match => match[1]).toSorted();

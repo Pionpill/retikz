@@ -77,11 +77,12 @@ describe('坐标注册（契约规范）', () => {
         archHeight: operation.archHeight + 10,
       })),
     });
-    const operation = definition.schema.parse({ type: 'arch', archHeight: 20, x: 'original' });
+    const source = { type: 'arch' as const, archHeight: 20, x: 'original' };
+    const operation = definition.schema.parse(source);
     expect(readCoordinateScaleNames(definition, operation)).toEqual({ x: 'original' });
-    const bound = bindCoordinateScaleNames(definition, operation, { x: 'replacement' });
-    expect(bound).toEqual({ type: 'arch', archHeight: 30, x: 'replacement' });
-    expect(operation).toEqual({ type: 'arch', archHeight: 30, x: 'original' });
+    const bound = bindCoordinateScaleNames(definition, source, { x: 'replacement' });
+    expect(bound).toEqual({ ...source, x: 'replacement' });
+    expect(definition.schema.parse(bound)).toEqual({ type: 'arch', archHeight: 30, x: 'replacement' });
   });
 
   it('极坐标比例尺绑定将 x、y 角色映射到 angle、radius 字段', () => {
@@ -137,6 +138,12 @@ describe('坐标注册（契约规范）', () => {
   it('内置坐标定义覆盖公共内置类型', () => {
     expect(BUILTIN_COORDINATES.map(def => extractCoordinateType(def.schema)).sort()).toEqual(
       Object.values(BuiltinPlotCoordinate).sort(),
+    );
+  });
+
+  it.each(['custom', '   '])('注册时拒绝 Source 无法引用的坐标名 %j', type => {
+    expect(() => resolveCoordinateRegistry([{ ...archDefinition, schema: object({ type: literal(type) }) }])).toThrow(
+      /invalid custom coordinate type/,
     );
   });
 

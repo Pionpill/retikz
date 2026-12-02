@@ -8,7 +8,7 @@ import { primitivesOf } from './test-utils';
 const compileGraph = (source: unknown) => {
   const graph = Graph.GraphSchema.parse(source);
   const definitions = resolveCoreProviderDependencies({
-    contributions: [{ roots: [Graph.GraphProviderKey], providers: Graph.createGraphProviders() }],
+    contributions: [{ roots: [Graph.graphProviderKey], providers: Graph.createGraphProviders() }],
   });
 
   return compileTestResult({ type: 'scene', version: 1, children: [graph] }, { ...definitions, padding: 0 });

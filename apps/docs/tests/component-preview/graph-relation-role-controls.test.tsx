@@ -1,5 +1,5 @@
+// @vitest-environment jsdom
 import type { FC, ReactNode } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import type { PreviewControlContract, PreviewControlValues } from '@/modules/docs/components/component-preview';
@@ -7,6 +7,7 @@ import { PreviewControlStateContext } from '@/modules/docs/components/component-
 import { getPreviewControlFields } from '@/modules/docs/components/component-preview/controls';
 import { buildPreviewIR } from '@/modules/docs/components/component-preview/utils';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import StyleDemo, {
   previewSource as styleZhSource,
 } from '../../src/modules/docs/contents/schematic/graph/relation/usage/relation-style';
@@ -113,7 +114,7 @@ const getScenarioModules = (role: string) => {
 };
 
 const renderWithValues = (contract: PreviewControlContract, Demo: FC, values: Readonly<PreviewControlValues>): string =>
-  renderToStaticMarkup(
+  mountedMarkup(
     <PreviewControlStateContext.Provider
       value={{
         canonicalValues: contract.canonicalValues,
@@ -204,7 +205,7 @@ describe('Graph Relation 角色控件', () => {
 
 describe('Graph Relation 风格的交互演示', () => {
   const renderStyleWithValues = (values: Readonly<PreviewControlValues>): string =>
-    renderToStaticMarkup(
+    mountedMarkup(
       <PreviewControlStateContext.Provider
         value={{
           canonicalValues: styleZh.canonicalValues,

@@ -10,7 +10,7 @@ keywords: Core、Reconciler、Weave、原子编译、阶段产物、全量编译
 - 接受日期：2026-11-03
 - 关联：[Roadmap](../../roadmaps/v0.5.md)、[055](./055-reconciler-extraction.md)、[058](./058-weave-foundation.md)、[060](./060-core-element-compilation.md)、[061](./061-weave-core-integration.md)、[064](./064-remove-runtime.md)、[065](./065-compiled-layout-paint.md)、[077](./077-compile-output-contract.md)、[Drawing Complete](../../architecture/core-drawing-complete.md)、[包职能设计](../../../../../notes/architecture/package-responsibility-design.md)
 
-> 独立完整编译函数的公开入口由 [ADR-082](./082-scene-reconciler-entry.md) 替代：完整与增量编译统一通过现有 SceneReconciler，一次性调用使用临时非增量实例
+> 独立完整编译函数的公开入口由 [ADR-082](./082-scene-reconciler-entry.md) 替代：完整与增量编译统一通过现有 SceneReconciler，一次性调用使用临时实例，执行模式遵循 ADR-082
 
 > 首轮调度归属由 [ADR-086](./086-independent-compilation-drivers.md) 调整为全量与 Weave 独立驱动；共享绘图语义、会话入口与事务约束保持
 

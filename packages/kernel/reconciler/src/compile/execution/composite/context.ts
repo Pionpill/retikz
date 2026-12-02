@@ -14,10 +14,16 @@ import {
   selectCompositeInputScope,
 } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
+import { readPropertyPath } from '@retikz/foundation';
 
 import type { SubtreeCompileRuntime } from '../subtree';
 import { raiseLayoutChildFailure } from './failure';
-import { createCompositeBoundChild, createCompositeReplayChild, createCompositeScopeChild } from './handle';
+import {
+  createCompositeBoundChild,
+  createCompositeReplayChild,
+  createCompositeScopeChild,
+  readCompositeChild,
+} from './handle';
 import { createCompositeMeasurementMethods } from './measurement';
 import type { CompositeProbeSequence } from './measurement';
 import type { CompositeProbeContext } from './probe';
@@ -34,6 +40,15 @@ export const createCompositeCallbackContext = (
   const { runtime, owner } = probeContext;
   const sourceInputs = frame.context.compositeInput ?? { source: child, bindings: [] };
   const authoredChildren = new Map<string, CompositeBoundChild>();
+  const sameChildKind = (original: unknown, generated: unknown): boolean => {
+    const authored = readCompositeChild(owner.label, original, 'transfer source');
+    const target = readCompositeChild(owner.label, generated, 'transfer target');
+    return (
+      authored.type === target.type &&
+      ('namespace' in authored ? authored.namespace : undefined) ===
+        ('namespace' in target ? target.namespace : undefined)
+    );
+  };
   const runtimeInputContext: CompositeRuntimeInputContext = Object.freeze({
     runtimeInput: sourceInputs.bindings.find(input => input.path.length === 0)?.input,
     selectSourceChild: path => {
@@ -49,6 +64,25 @@ export const createCompositeCallbackContext = (
       authoredChildren.set(pathKey, selected);
 
       return selected;
+    },
+    transferChild: (nextChild, slots) => {
+      const transferred = new Set<string>();
+      const inputs = slots.flatMap(({ from, to }) => {
+        const selected = selectCompositeInputScope(sourceInputs, from);
+        if (!sameChildKind(selected.source, readPropertyPath(nextChild, to)))
+          throw createContractViolationError('Transferred slots must reference corresponding children.');
+        return selected.bindings.map(binding => {
+          const key = JSON.stringify([...from, ...binding.path]);
+          if (transferred.has(key))
+            throw createContractViolationError('An authored input cannot be transferred to two slots.');
+          transferred.add(key);
+          const path = [...to, ...binding.path];
+          if (!sameChildKind(readPropertyPath(selected.source, binding.path), readPropertyPath(nextChild, path)))
+            throw createContractViolationError('Transferred inputs must retain their composite provider.');
+          return { path, input: binding.input };
+        });
+      });
+      return createCompositeBoundChild(runtime.state.composite, owner, captureCompositeInputScope(nextChild, inputs));
     },
     bindChild: (nextChild, inputs) =>
       createCompositeBoundChild(runtime.state.composite, owner, captureCompositeInputScope(nextChild, inputs)),

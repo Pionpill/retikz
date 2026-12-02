@@ -116,6 +116,8 @@ Output must not carry `resources` or `clipRef`. Paint references may only pass t
 
 By default, `scaleParams` deep-scales every numeric leaf by `Math.sqrt(sx * sy)`. That default suits lengths. Shapes with angles, counts, or numeric enum values must implement `scaleParams` and scale only actual lengths.
 
+`scaleParams` receives parameters already transformed by the shape schema and returns the same output type. Do not repeat the Source conversion in the callback.
+
 ## Related props
 
 [Complete API reference](/kernel/components/node/reference)

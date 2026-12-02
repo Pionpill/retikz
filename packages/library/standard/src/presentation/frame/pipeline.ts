@@ -10,6 +10,7 @@ import type {
 } from '@retikz/core';
 import { naturalLayoutProposal } from '@retikz/core';
 import { requiredLayoutProbe } from '@retikz/layout/compose';
+import { mergeBoundsRects } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 
 import { FrameHeaderDirection } from './constants';
@@ -62,16 +63,6 @@ const translateBounds = (bounds: BoundsRect, x: number, y: number): BoundsRect =
   width: bounds.width,
   height: bounds.height,
 });
-
-/** 合并两个有限矩形 */
-const unionBounds = (left: BoundsRect, right: BoundsRect): BoundsRect => {
-  const x = Math.min(left.x, right.x);
-  const y = Math.min(left.y, right.y);
-  const maxX = Math.max(left.x + left.width, right.x + right.width);
-  const maxY = Math.max(left.y + left.height, right.y + right.height);
-
-  return { x, y, width: maxX - x, height: maxY - y };
-};
 
 /** 将 probe 结果的指定 anchor 放到目标点，并创建一次性 replay */
 const placeChild = (
@@ -179,7 +170,7 @@ export const compileFrame = (sourceFrame: IRFrame, context: CompositeCompileCont
 
   const contentBounds = [body, title, description]
     .filter((child): child is PlacedFrameChild => child !== undefined)
-    .reduce((bounds, child) => unionBounds(bounds, child.bounds), body.bounds);
+    .reduce((bounds, child) => mergeBoundsRects(bounds, child.bounds), body.bounds);
   const insets = frame.padding;
   const allocationBounds = {
     x: contentBounds.x - insets.left,

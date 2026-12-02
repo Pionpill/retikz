@@ -57,4 +57,10 @@ export type InputRelationPredicateDefinition<TSchema extends ZodType<JsonObject>
 }>;
 
 /** Relation predicate registry 保存的参数擦除定义 */
-export type RelationPredicateDefinition = InputRelationPredicateDefinition<ZodType<JsonObject>>;
+export type RelationPredicateDefinition = Omit<
+  InputRelationPredicateDefinition<ZodType<JsonObject>>,
+  'resolveStructure'
+> & {
+  /** 仅在 registry 使用此定义自己的 schema 成功解析参数后调用 */
+  readonly resolveStructure?: (params: never) => IRGraphRelationStructureTokenOverrides;
+};

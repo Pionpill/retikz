@@ -1,10 +1,10 @@
 import type { CompositeDefinition, CompositeCoreProviderKey, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
+import type { output } from 'zod';
 
 import type { GraphDefinitionOptions } from '../../contract';
 import type { GraphDefinitionRegistries } from '../../providers';
 import { resolveGraphDefinitionOptions, resolveGraphRuntimeOptions } from '../../providers';
-import type { IRGraph } from '../../schemas';
 import { GraphSchema } from '../../schemas';
 import { GRAPH_NAMESPACE, GraphType } from '../../shared';
 import { blockProviderKey } from '../block';
@@ -16,8 +16,8 @@ import { createCompileGraph } from './compile';
 /** 用已解析 registries 创建 Graph Composite Definition */
 export const createGraphDefinitionFromOptions = (
   options: GraphDefinitionRegistries,
-): CompositeDefinition<IRGraph, typeof GRAPH_NAMESPACE, typeof GraphType.Graph> =>
-  defineComposite({
+): CompositeDefinition<output<typeof GraphSchema>, typeof GRAPH_NAMESPACE, typeof GraphType.Graph> =>
+  defineComposite<typeof GRAPH_NAMESPACE, typeof GraphType.Graph, output<typeof GraphSchema>>({
     namespace: GRAPH_NAMESPACE,
     type: GraphType.Graph,
     schema: GraphSchema,
@@ -27,15 +27,18 @@ export const createGraphDefinitionFromOptions = (
 /** 创建使用指定 registries 的 Graph Composite Definition */
 export const createGraphDefinition = (
   options: GraphDefinitionOptions = {},
-): CompositeDefinition<IRGraph, typeof GRAPH_NAMESPACE, typeof GraphType.Graph> =>
+): CompositeDefinition<output<typeof GraphSchema>, typeof GRAPH_NAMESPACE, typeof GraphType.Graph> =>
   createGraphDefinitionFromOptions(resolveGraphDefinitionOptions(options));
 
 /** 使用内置 registries 的默认 Graph Composite Definition */
-export const graphDefinition: CompositeDefinition<IRGraph, typeof GRAPH_NAMESPACE, typeof GraphType.Graph> =
-  createGraphDefinition();
+export const graphDefinition: CompositeDefinition<
+  output<typeof GraphSchema>,
+  typeof GRAPH_NAMESPACE,
+  typeof GraphType.Graph
+> = createGraphDefinition();
 
 /** Graph Composite provider 的公开完整 key */
-export const GraphProviderKey: CompositeCoreProviderKey = Object.freeze({
+export const graphProviderKey: CompositeCoreProviderKey = Object.freeze({
   capability: 'composite',
   namespace: GRAPH_NAMESPACE,
   type: GraphType.Graph,
@@ -50,11 +53,11 @@ export const createGraphProvider = (
   options: GraphDefinitionOptions = {},
 ): CoreDependencyProvider<GraphDefinitionOptions> =>
   Object.freeze({
-    key: GraphProviderKey,
+    key: graphProviderKey,
     dependencies: Object.freeze([entityProviderKey, relationProviderKey, groupProviderKey, blockProviderKey]),
     params: options,
     makeDefinition: makeGraphDefinition,
   });
 
 /** 使用内置 Graph registries 的默认 Graph provider */
-export const GraphProvider = createGraphProvider();
+export const graphProvider = createGraphProvider();

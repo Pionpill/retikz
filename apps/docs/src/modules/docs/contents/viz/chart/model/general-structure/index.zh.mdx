@@ -13,6 +13,8 @@ Chart Source 的根级字段描述整张图。先识别它属于哪个图形家�
 
 React 图表与 Vanilla 工厂都用 `rows` 接收原始行。需要外接计算时，先调用 `prepareChartData(spec, request, chartProviderContribution, lowerOptions)` 并等待 `execute()`，再把结果改通过 `preparedData` 传入。两种入口都不重复执行已完成的变换。
 
+自定义 recipe 的 `resolveEncodings` 或 `resolve` 抛错时，Chart 错误的 `cause` 保留原异常，`details.stage` 标明失败阶段。生成的 Plot 不合法时，`details.paths` 列出各问题对应的作者位置；原始 Plot 问题路径留在 `cause.issues`。
+
 SSR 可直接调用 `renderChartAsync(spec, { chartProviderContribution, dataBindings, dataTransformExecutor, signal })`，返回同一次编译的 `{ svg, compileResult }`。provider 必须匹配 spec 的图表类型。
 
 ## 图形根结构

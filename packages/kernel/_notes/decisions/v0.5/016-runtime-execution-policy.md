@@ -5,10 +5,12 @@ keywords: 'Runtime、full、static、updateStrategy、replaceScene'
 
 # ADR-016：Runtime 执行模式与更新策略
 
-- 状态：Accepted
+- 状态：Superseded
 - 决策日期：2026-07-29
 - 接受日期：2026-07-29
 - 关联：[ADR-012](./012-computation-transaction-lifecycle.md) · [ADR-013](./013-incremental-core-compile.md) · [ADR-014](./014-scene-patch-renderer.md)
+
+> [064](./064-remove-runtime.md) 退役独立 Runtime；[082](./082-scene-reconciler-entry.md) 定义当前 Full / Incremental 会话和一次性入口，[086](./086-independent-compilation-drivers.md) 定义两种模式的编译驱动。下文的 Runtime API 与宿主模式名仅记录历史设计。
 
 ## 背景
 

@@ -36,7 +36,7 @@ export const relationApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
       'InputRelationEndpoint',
       'InputRelationRoute',
       'InputRelationWay',
-      'RelationInputEmbedProps',
+      'RelationOptions',
       'relationInputEmbedAdapter',
       'normalizeRelation',
     ],
@@ -81,7 +81,7 @@ export const relationApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
           ? [['Relation', 'RelationProps']]
           : owner === 'graph-vanilla'
             ? [
-                ['relation', 'RelationInputEmbedProps'],
+                ['relation', 'RelationOptions'],
                 ['normalizeRelation', 'InputRelation'],
               ]
             : [['createRelation', 'RelationCreateOptions']],

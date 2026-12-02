@@ -20,6 +20,7 @@ import {
 import { LegendPlaygroundPreview } from '@/modules/docs/contents/library/standard/presentation/legend/legend-playground.preview';
 import LegendRampEnDemo from '@/modules/docs/contents/library/standard/presentation/legend/legend-ramp.en.demo';
 import LegendRampZhDemo from '@/modules/docs/contents/library/standard/presentation/legend/legend-ramp.zh.demo';
+import { expandMdxIncludes } from '@/modules/docs/lib';
 import type { PreviewControlsDefinition } from '@/modules/docs/preview';
 
 import { compileTestResult } from '../helpers/compilation';
@@ -81,8 +82,9 @@ describe('Standard Legend 文档', () => {
     }
   });
 
-  it('记录两种语言的所有编写条目和可执行预览源', () => {
-    for (const source of [readPage('zh'), readPage('en')]) {
+  it('记录两种语言的所有编写条目和可执行预览源', async () => {
+    for (const lang of ['zh', 'en'] as const) {
+      const source = await expandMdxIncludes(readPage(lang), lang);
       for (const api of ['legendInputEmbedAdapter', 'legendDefinition', 'InputLegend', 'IRLegend']) {
         expect(source).toContain(api);
       }

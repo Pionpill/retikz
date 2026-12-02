@@ -40,3 +40,21 @@ describe('renderPaintDefs 的 conicGradient 渲染', () => {
     expect(wedges[0].attrs.stroke).toBeUndefined();
   });
 });
+
+it('等价的 CSS 命名色与 hex 色生成相同的锥形渐变采样', () => {
+  const gradient = (start: string, end: string) =>
+    childrenOf([
+      {
+        kind: 'paint',
+        id: 'conic',
+        spec: {
+          kind: 'conicGradient',
+          stops: [
+            { offset: 0, color: start },
+            { offset: 1, color: end },
+          ],
+        },
+      },
+    ]);
+  expect(gradient('red', 'blue')).toEqual(gradient('#f00', '#00f'));
+});

@@ -1,6 +1,6 @@
 import type { CurveSegment, Position } from '@retikz/math';
 
-import type { PathCommand } from '../../../contract';
+import type { PathCommand } from '../../contract';
 
 type CurvedCommand = Exclude<PathCommand, { kind: 'move' | 'line' | 'close' }>;
 

@@ -346,14 +346,14 @@ describe('<AppSidebar>', () => {
           'kernel.pkgFoundationValidationErrors',
           'kernel.pkgFoundationTypesSchemas',
           'kernel.pkgFoundationUtilities',
-          'kernel.pkgFoundationSchemaReference',
+          'kernel.pkgFoundationApiReference',
         ].includes(label),
       ),
     ).toEqual([
       'kernel.pkgFoundationUtilities',
       'kernel.pkgFoundationTypesSchemas',
       'kernel.pkgFoundationValidationErrors',
-      'kernel.pkgFoundationSchemaReference',
+      'kernel.pkgFoundationApiReference',
     ]);
     expect(container.textContent).toContain('kernel.pkgGroupCore');
     expect(container.textContent).toContain('kernel.pkgGroupExtension');

@@ -1,6 +1,6 @@
 import type { CompositeCoreProviderKey, CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
-import { GraphProviderKey } from '@retikz/graph';
+import { graphProviderKey } from '@retikz/graph';
 import { flexLayoutProvider, gridLayoutProvider } from '@retikz/layout';
 import { legendProvider } from '@retikz/standard/presentation';
 
@@ -49,7 +49,7 @@ export const createFlowDiagramProvider = (
 ): CoreDependencyProvider<FlowDiagramDefinitionOptions> =>
   Object.freeze({
     key: flowDiagramProviderKey,
-    dependencies: Object.freeze([GraphProviderKey, flexLayoutProvider.key, gridLayoutProvider.key, legendProvider.key]),
+    dependencies: Object.freeze([graphProviderKey, flexLayoutProvider.key, gridLayoutProvider.key, legendProvider.key]),
     params: options,
     makeDefinition: makeFlowDiagramDefinition,
   });

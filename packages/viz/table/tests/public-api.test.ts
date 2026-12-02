@@ -60,9 +60,9 @@ describe('@retikz/table 公共 API', () => {
     expect(Table).not.toHaveProperty('computeTableCellOuterSize');
     expect(Table).not.toHaveProperty('computeTableCellBox');
     expect(Table).not.toHaveProperty('computeTableCellContentBox');
-    expect(Table).not.toHaveProperty('computeTableCellTranslation');
+    expect(Table).not.toHaveProperty('calculateTableCellTranslation');
     expect(Table).not.toHaveProperty('calculateTableCellFitScale');
-    expect(Table).not.toHaveProperty('computeTableCellContentPlacement');
+    expect(Table).not.toHaveProperty('placeTableCellContent');
     expect(Table).not.toHaveProperty('buildTableBorderGraph');
     expect(Table).not.toHaveProperty('resolveTableBorderAtoms');
     expect(Table).not.toHaveProperty('mergeTableBorderAtoms');

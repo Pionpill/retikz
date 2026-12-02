@@ -1,11 +1,11 @@
 import type { BoundsRect, Position } from '@retikz/math';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
-import type { FlowLayoutExecutionContext } from '../../contract';
+import type { FlowLayoutElementOutput, InputFlowLayoutElement } from '../../contract';
 import type {
+  FlowLayoutExecutionContext,
   CanonicalFlowLayoutOptions,
   InputFlowLayoutComputation,
-  FlowLayoutOutput,
   FlowLayoutRoute,
   InputFlowLayoutRelation,
 } from '../../contract';
@@ -16,12 +16,12 @@ import type { flowRelationObstacles } from './geometry';
 import { flowRouteLabelBounds } from './geometry';
 
 /** 正交有限候选的源意图与参考点链 */
-type OrthogonalRoute = Extract<FlowLayoutRoute, { kind: 'orthogonal' }>;
+export type OrthogonalRoute = Extract<FlowLayoutRoute, { kind: 'orthogonal' }>;
 
 /** 在实际作用域和边界间隙中生成正交候选，对齐端点不产生绕行 */
 export const createFlowOrthogonalCandidates = (
   input: InputFlowLayoutComputation,
-  elements: FlowLayoutOutput['elements'],
+  elements: ReadonlyArray<FlowLayoutElementOutput>,
   relationIndex: number,
   endpoints?: FlowRelationEndpoints,
   context?: FlowLayoutExecutionContext,
@@ -34,10 +34,16 @@ export const createFlowOrthogonalCandidates = (
   const sourceBounds = bounds.get(relation.source.id)!,
     targetBounds = bounds.get(relation.target.id)!;
   const source: Position = [
-    ...resolveFlowEndpointPosition(endpoints?.source ?? { id: relation.source.id }, elements, context),
+    ...resolveFlowEndpointPosition(endpoints?.source ?? { id: relation.source.id }, elements, context, {
+      relationIndex,
+      end: 'source',
+    }),
   ];
   const target: Position = [
-    ...resolveFlowEndpointPosition(endpoints?.target ?? { id: relation.target.id }, elements, context),
+    ...resolveFlowEndpointPosition(endpoints?.target ?? { id: relation.target.id }, elements, context, {
+      relationIndex,
+      end: 'target',
+    }),
   ];
   const route = (points: Array<Position>): OrthogonalRoute => ({
     ...routing,
@@ -51,7 +57,7 @@ export const createFlowOrthogonalCandidates = (
 
   const paths = new Map<string, Array<CanonicalFlowLayoutOptions>>();
 
-  const visit = (items: InputFlowLayoutComputation['elements'], ancestors: Array<CanonicalFlowLayoutOptions>): void => {
+  const visit = (items: ReadonlyArray<InputFlowLayoutElement>, ancestors: Array<CanonicalFlowLayoutOptions>): void => {
     for (const item of items) {
       paths.set(item.id, ancestors);
       if (item.kind !== 'leaf') visit(item.elements, [...ancestors, item.layout]);
@@ -129,7 +135,7 @@ export const createFlowOrthogonalCandidates = (
 
 /** 轴对齐点链的连续碰撞区间按路径长度合并，只豁免首尾连接区间 */
 const obstacleIntervals = (
-  points: OrthogonalRoute['points'],
+  points: ReadonlyArray<Readonly<Position>>,
   box: Readonly<BoundsRect>,
   exemptStart = false,
   exemptEnd = false,

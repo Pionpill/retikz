@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { ChartData, ChartLayout, ChartSource, ChartTitle } from '@retikz/chart-react';
 import {
   BubbleChart,
@@ -18,9 +19,9 @@ import { DetailColumn, DetailTable, ManualTable } from '@retikz/table-react';
 import { normalizeScene } from '@retikz/vanilla';
 import type { FC } from 'react';
 import { createElement, isValidElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import { buildPreviewSource } from '../../src/modules/docs/components/component-preview/source-panel';
 import {
   buildPreviewIR,
@@ -196,7 +197,7 @@ describe('buildPreviewSource', () => {
     expect(result.source?.ir?.files[0]?.code).toContain('"sector"');
     expect(result.source?.ir?.files[0]?.code).not.toContain('sectorShapeDefinition');
     for (const source of [result.source?.ir, result.source?.vanilla]) {
-      const svg = renderToStaticMarkup(source?.render?.('svg'));
+      const svg = mountedMarkup(source?.render?.('svg'));
       expect(svg).toContain('<path');
       expect(svg).not.toContain('Unknown provider');
     }
@@ -229,7 +230,7 @@ describe('buildPreviewSource', () => {
 
     expect(complete.previewIr?.sourceIr).toEqual(initial.previewIr?.sourceIr);
     expect(complete.source?.vanilla?.files[0]?.code).toContain('renderChart');
-    expect(renderToStaticMarkup(complete.source?.vanilla?.render?.('svg'))).toContain('<svg');
+    expect(mountedMarkup(complete.source?.vanilla?.render?.('svg'))).toContain('<svg');
   });
 
   it('默认从静态 demo 派生 React、IR 与 Vanilla 源码', () => {
@@ -240,7 +241,7 @@ describe('buildPreviewSource', () => {
     expect(result.source?.ir?.files[0]?.code).toBe(formatIR(staticIR));
     expect(result.source?.vanilla?.files[0]?.code).toContain("from '@retikz/vanilla'");
     expect(result.source?.vanilla?.render).toBeTypeOf('function');
-    expect(renderToStaticMarkup(result.source?.vanilla?.render?.('svg'))).toContain('<svg');
+    expect(mountedMarkup(result.source?.vanilla?.render?.('svg'))).toContain('<svg');
   });
 
   it('Graph IR 源码视图展示统一的外层 Scene', () => {
@@ -267,7 +268,7 @@ describe('buildPreviewSource', () => {
     expect(result.source?.vanilla?.files[0]?.code).not.toContain('gridInputEmbedAdapter');
     expect(result.source?.vanilla?.files[0]?.code).not.toContain('axesInputEmbedAdapter');
     expect(result.source?.vanilla?.files[0]?.code).not.toContain('frameInputEmbedAdapter');
-    expect(renderToStaticMarkup(result.source?.vanilla?.render?.('svg'))).toContain('<svg');
+    expect(mountedMarkup(result.source?.vanilla?.render?.('svg'))).toContain('<svg');
   });
 
   it('从 Frame controls canonical 状态生成包含 header 的 Vanilla 视图', () => {
@@ -284,7 +285,7 @@ describe('buildPreviewSource', () => {
     expect(vanilla?.files[0]?.code).toContain("text: 'FrameDescription'");
     expect(vanilla?.files[0]?.code).not.toContain('Failed to generate vanilla code');
     expect(vanilla?.render).toBeTypeOf('function');
-    expect(renderToStaticMarkup(vanilla?.render?.('svg'))).toContain('<svg');
+    expect(mountedMarkup(vanilla?.render?.('svg'))).toContain('<svg');
   });
 
   it('为 Plot composite 自动生成 renderPlot、dataset 与真实 Vanilla SVG', () => {
@@ -292,7 +293,7 @@ describe('buildPreviewSource', () => {
 
     expect(result.source?.vanilla?.files[0]?.code).toContain("import { renderPlot } from '@retikz/plot-vanilla'");
     expect(result.source?.vanilla?.files[0]?.code).toContain("category: 'A'");
-    expect(renderToStaticMarkup(result.source?.vanilla?.render?.('svg'))).toContain('<svg');
+    expect(mountedMarkup(result.source?.vanilla?.render?.('svg'))).toContain('<svg');
   });
 
   it('仅由文档预览派生高层 Source IR，不扩展 Vanilla normalize 结果', () => {
@@ -339,7 +340,7 @@ describe('buildPreviewSource', () => {
     expect(vanilla?.files[0]?.code).not.toContain('__chart.scatter.scale');
     expect(vanilla?.files[0]?.code).toContain('income: 1000');
     expect(vanilla?.render).toBeTypeOf('function');
-    expect(renderToStaticMarkup(vanilla?.render?.('svg'))).toContain('<svg');
+    expect(mountedMarkup(vanilla?.render?.('svg'))).toContain('<svg');
   });
 
   it('为 Bubble composite 保留精确 Source 并生成 Bubble Vanilla factory 与真实 SVG', () => {
@@ -362,7 +363,7 @@ describe('buildPreviewSource', () => {
     expect(vanilla?.files[0]?.code).toContain("import { bubbleChart } from '@retikz/chart-vanilla/point'");
     expect(vanilla?.files[0]?.code).toContain("size: 'population'");
     expect(vanilla?.render).toBeTypeOf('function');
-    expect(renderToStaticMarkup(vanilla?.render?.('svg'))).toContain('<svg');
+    expect(mountedMarkup(vanilla?.render?.('svg'))).toContain('<svg');
   });
 
   it('为 Strip composite 保留精确 Source 并生成 Strip Vanilla factory 与真实 SVG', () => {
@@ -383,7 +384,7 @@ describe('buildPreviewSource', () => {
     expect(result.source?.ir?.files[0]?.code).toContain('"chartType": "strip"');
     expect(vanilla?.files[0]?.code).toContain("import { stripChart } from '@retikz/chart-vanilla/point'");
     expect(vanilla?.render).toBeTypeOf('function');
-    expect(renderToStaticMarkup(vanilla?.render?.('svg'))).toContain('<svg');
+    expect(mountedMarkup(vanilla?.render?.('svg'))).toContain('<svg');
   });
 
   it('为 Detail Table 自动生成 Table adapter、dataset 与真实 Vanilla SVG', () => {
@@ -670,8 +671,8 @@ describe('buildPreviewSource', () => {
       }),
     );
 
-    const firstMarkup = renderToStaticMarkup(first.source?.vanilla?.render?.('svg'));
-    const secondMarkup = renderToStaticMarkup(second.source?.vanilla?.render?.('svg'));
+    const firstMarkup = mountedMarkup(first.source?.vanilla?.render?.('svg'));
+    const secondMarkup = mountedMarkup(second.source?.vanilla?.render?.('svg'));
 
     expect(firstMarkup).toContain(firstColor);
     expect(secondMarkup).toContain(secondColor);
@@ -693,8 +694,8 @@ describe('buildPreviewSource', () => {
       }),
     );
 
-    expect(renderToStaticMarkup(first.source?.vanilla?.render?.('svg'))).toBe(
-      renderToStaticMarkup(second.source?.vanilla?.render?.('svg')),
+    expect(mountedMarkup(first.source?.vanilla?.render?.('svg'))).toBe(
+      mountedMarkup(second.source?.vanilla?.render?.('svg')),
     );
   });
 });

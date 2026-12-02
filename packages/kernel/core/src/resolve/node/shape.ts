@@ -1,3 +1,4 @@
+import { assertPlainDataContainers } from '@retikz/foundation';
 import type { PropertyPath, JsonObject, JsonValue } from '@retikz/foundation';
 
 import type { ShapeDefinition } from '../../contract';
@@ -102,10 +103,13 @@ export const resolveNodeShape = (input: InputNodeShapeResolve): CanonicalNodeSha
   } else if (shapeDefinition.scaleParams === undefined) {
     shapeParams = scaleJsonObjectNumbers(mergedShapeParams, shapeScale);
   } else {
-    const rawScaledParams = shapeDefinition.scaleParams(mergedShapeParams, scaleX, scaleY);
-    shapeParams = guardProviderOutput(`Shape '${shapeName}' scaleParams`, () =>
-      shapeDefinition.paramsSchema.parse(rawScaledParams),
-    );
+    const scaleParams = shapeDefinition.scaleParams;
+    shapeParams = guardProviderOutput(`Shape '${shapeName}' scaleParams`, () => {
+      const scaled = scaleParams.call(shapeDefinition, mergedShapeParams, scaleX, scaleY);
+      // 保留扩展输出容器的致命错误边界，不对已解析字段重跑 Source 转换
+      assertPlainDataContainers(scaled);
+      return scaled;
+    });
   }
 
   return { name: shapeName, definition: shapeDefinition, params: shapeParams };

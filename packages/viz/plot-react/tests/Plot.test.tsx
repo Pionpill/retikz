@@ -17,6 +17,7 @@ import {
   compilePlotLineageFromProps,
   RetikzPlotReactErrorCode,
 } from '../src';
+
 // @vitest-environment jsdom
 import { renderMountedSvg } from './helpers/mounted-svg';
 

@@ -4,16 +4,27 @@ import { requiredLayoutProbe } from '@retikz/layout/compose';
 import type { GraphDefinitionRegistries } from '../../providers';
 import { resolveGroup } from '../../resolve';
 import type { IRGroup } from '../../schemas';
-import { groupScopeProps, lowerGroupLabelHost } from './lower';
-import { composeGroupShell } from './shell';
+import { groupScopeProps, lowerGroupLabelHost, lowerGroupSurface } from './lower';
 
 /** 创建 Group 的 layout-aware compile callback */
 export const createCompileGroup =
   (options: GraphDefinitionRegistries) =>
   (source: IRGroup, context: CompositeCompileContext): CompositeCompileResult => {
     const group = resolveGroup(source, options, context.theme);
-    const shell = composeGroupShell(group, context);
-    const surface = requiredLayoutProbe(context, shell.surface, context.proposal);
+    context = context.withScope(source);
+    const shellSurface = lowerGroupSurface(group);
+    const bodyPath =
+      source.caption === undefined
+        ? ['child']
+        : ['child', 'children', source.caption.side === 'bottom' ? 0 : 1, 'child'];
+    const child = context.transferChild(
+      shellSurface,
+      group.children.map((_, index) => ({
+        from: ['children', index],
+        to: [...bodyPath, 'children', index],
+      })),
+    );
+    const surface = requiredLayoutProbe(context, child, context.proposal);
     const { width, height } = surface.slotSize;
     const host = lowerGroupLabelHost(source, width, height);
 
