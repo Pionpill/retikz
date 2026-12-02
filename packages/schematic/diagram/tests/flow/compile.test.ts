@@ -1,5 +1,5 @@
 import type { CoreProviderContribution, GroupPrimitive, IRChild, ScenePrimitive, TextPrimitive } from '@retikz/core';
-import { DEFAULT_RESOLVED_THEME, defineTheme, resolveCoreProviderDependencies } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME, defineTheme, resolveCoreProviderDependencies } from '@retikz/core';
 import { defineGraphTheme, defineRelationRole } from '@retikz/graph';
 import { createFlexLayout, FlexLayoutArtifactSchema, LayoutItemKind } from '@retikz/layout';
 import { LegendSchema } from '@retikz/standard/presentation';
@@ -549,7 +549,7 @@ describe('Flow Diagram 编译事务', () => {
 
     expect(scene).toContain('#cf3f3f');
     expect(scene).toContain('#3b9b63');
-    expect(scene).toContain(DEFAULT_RESOLVED_THEME.colors.semantic.warning);
+    expect(scene).toContain(DEFAULT_CANONICAL_THEME.colors.semantic.warning);
   });
 
   it('生成 Scene、一个 Flow 产物和来自同一提供者贡献的世界空间元素句柄', () => {
@@ -1451,7 +1451,7 @@ describe('Flow Graph 物化不变量', () => {
       children: ['only'],
     });
     const diagram = resolveFlowDiagram(source, {
-      theme: DEFAULT_RESOLVED_THEME,
+      theme: DEFAULT_CANONICAL_THEME,
       flowThemeDefinitions: resolveFlowThemeRegistry(),
     });
     const measurement: FlowMeasurement = {

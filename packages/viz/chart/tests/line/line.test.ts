@@ -1,4 +1,4 @@
-import { DEFAULT_RESOLVED_THEME } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import type { IRChild, IRPath, IRScope } from '@retikz/core';
 import type { ExternalRow } from '@retikz/data';
 import { lowerPlotWithLineage } from '@retikz/plot';
@@ -31,7 +31,7 @@ const plotOf = (
         guides: { axis: false, legend: false },
       },
     }),
-    { theme: DEFAULT_RESOLVED_THEME, recipe: lineChartDefinition, chartThemeDefinitions: [], runtime },
+    { theme: DEFAULT_CANONICAL_THEME, recipe: lineChartDefinition, chartThemeDefinitions: [], runtime },
   ).plot;
 
 const isScope = (child: IRChild): child is IRScope => child.type === 'scope';
@@ -112,7 +112,7 @@ describe('Line 序列契约', () => {
       recipe: { chartType: 'line', encodings: { x: 'x', y: 'y' }, guides: { axis: false, legend: false } },
     });
     const polar = resolveChartContent(source, {
-      theme: DEFAULT_RESOLVED_THEME,
+      theme: DEFAULT_CANONICAL_THEME,
       recipe: lineChartDefinition,
       chartThemeDefinitions: [],
       runtime,
@@ -144,7 +144,7 @@ describe('Line 序列契约', () => {
       },
     });
     const plot = resolveChartContent(source, {
-      theme: DEFAULT_RESOLVED_THEME,
+      theme: DEFAULT_CANONICAL_THEME,
       recipe: lineChartDefinition,
       chartThemeDefinitions: [],
       runtime,

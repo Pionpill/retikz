@@ -4,8 +4,7 @@ import { formatPropertyPath } from '@retikz/foundation';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import { getProviderDefinition } from '../../providers';
 import type { IRArrowStyle, IRPathBase } from '../../schemas';
-import { DEFAULT_ARROW_SHAPE } from '../../schemas';
-import { createContractViolationError } from '../diagnostics';
+import { DEFAULT_ARROW_SHAPE, StrokePathSchema } from '../../schemas';
 import { parseProviderPayload } from '../provider';
 import { resolveMarkStyle } from './mark';
 import type {
@@ -31,6 +30,9 @@ export const resolvePathDefinition = (
 ): PathDefinitionResolution => {
   const kind = path.kind ?? 'stroke';
   const definition = getProviderDefinition(context.pathRegistry, kind);
+  if (definition.schema === StrokePathSchema && path.children !== undefined && path.kindOptions === undefined) {
+    return { kind, definition, path };
+  }
   const parsed = parseProviderPayload({
     capability: 'path',
     providerName: kind,
@@ -83,7 +85,8 @@ const resolveArrowMark = (mark: MarkColorSource, context: PathResolveContext): C
     shrink: ((tipX - contactX) * resolvedLength) / baseSize - ARROW_PATH_CONTACT_OVERLAP,
   };
   if (!Number.isFinite(geometry.shrink)) {
-    throw createContractViolationError(
+    throw new RetikzCoreError(
+      RetikzCoreErrorCode.Resolve,
       `Arrow '${shape}' resolved shrink is non-finite; use smaller tip/contact/length values.`,
     );
   }

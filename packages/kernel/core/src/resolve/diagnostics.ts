@@ -8,14 +8,14 @@ const contractViolationErrors = new WeakSet<object>();
 const additionalFatalProbeErrors = new WeakSet<object>();
 
 /** 布局候选失败的原因及来源 */
-type LayoutProbeErrorDetails = Readonly<{
+type LayoutProbeErrorDetails = {
   /** 失败原因 */
   detail: string;
   /** 触发失败的扩展定义名称 */
   providerKey?: string;
   /** 触发失败的编译实例位置 */
   occurrence?: CompileOccurrenceLocator;
-}>;
+};
 
 /** 布局试算中某个候选方案的失败，求解器可以放弃该候选并继续尝试 */
 export type LayoutProbeRecoverableError = RetikzCoreError<
@@ -26,8 +26,7 @@ export type LayoutProbeRecoverableError = RetikzCoreError<
 /** 创建可由布局试算捕获的候选失败，并登记错误对象以供识别 */
 export const createLayoutProbeRecoverableError = (
   message: string,
-  options: ErrorOptions &
-    Readonly<{ detail?: string; providerKey?: string; occurrence?: CompileOccurrenceLocator }> = {},
+  options: ErrorOptions & { detail?: string; providerKey?: string; occurrence?: CompileOccurrenceLocator } = {},
 ): LayoutProbeRecoverableError => {
   const error = new RetikzCoreError({
     code: RetikzCoreErrorCode.CompileLayoutProbeRecoverable,
@@ -49,7 +48,6 @@ export const createContractViolationError = (message: string, options?: ErrorOpt
   const error = new RetikzCoreError({
     code: RetikzCoreErrorCode.ContractViolation,
     message,
-    details: Object.freeze({}),
     cause: options?.cause,
   });
   contractViolationErrors.add(error);
@@ -100,7 +98,7 @@ const isOrdinaryError = (value: unknown): value is Error => {
 };
 
 /** 识别 Error 对象并安全读取消息，读取失败时仅保留识别结果 */
-const readOrdinaryError = (thrown: unknown): Readonly<{ ordinary: boolean; message?: string }> => {
+const readOrdinaryError = (thrown: unknown): { ordinary: boolean; message?: string } => {
   if (!isOrdinaryError(thrown)) return { ordinary: false };
 
   try {

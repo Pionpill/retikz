@@ -1,4 +1,4 @@
-import { DEFAULT_RESOLVED_THEME } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import type { IRChild, IRPath, IRScope } from '@retikz/core';
 import { lowerPlotWithLineage } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
@@ -29,7 +29,7 @@ const plotOf = (path: Record<string, unknown> = {}, marks: Array<Record<string, 
   expect(ConnectedScatterChartSchema.parse(JSON.parse(JSON.stringify(source)))).toEqual(source);
 
   return resolveChartContent(source, {
-    theme: DEFAULT_RESOLVED_THEME,
+    theme: DEFAULT_CANONICAL_THEME,
     recipe: connectedScatterChartDefinition,
     chartThemeDefinitions: [],
     runtime,

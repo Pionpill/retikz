@@ -1,4 +1,4 @@
-import { DEFAULT_RESOLVED_THEME } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject, string, ZodError } from 'zod';
@@ -109,7 +109,7 @@ describe('活动的 Chart 提供者注册表', () => {
       },
     });
     const resolution = resolveChartFromProvider(source, {
-      theme: { ...DEFAULT_RESOLVED_THEME, name: 'clean' },
+      theme: { ...DEFAULT_CANONICAL_THEME, name: 'clean' },
       registry,
     });
 
