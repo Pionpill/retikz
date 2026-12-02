@@ -1,9 +1,7 @@
-﻿import {
+import {
   projectLayoutWithTransform,
   projectPublishedReference,
   registerFatalProbeError,
-  RetikzCoreError,
-  RetikzCoreErrorCode,
   selectCompositeInputScope,
 } from '@retikz/core';
 import type { IdAllocator, PropertyPath } from '@retikz/foundation';
@@ -24,6 +22,7 @@ import {
   createDuplicateWarning,
   NamespaceStack,
 } from '../../compile';
+import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../error';
 import type { WeaveEntry, WeaveRoot, WeaveScopeEntry } from '../shared';
 import type { WeaveNameIndex, WeaveTransaction } from '../state';
 import type { WeaveTaskAddress } from './task';
@@ -73,7 +72,7 @@ export const createWeaveBindingFlow = ({
     const owner = names.namespaceOf(entry);
     let identity = namespaces.get(owner);
     if (identity === undefined) {
-      identity = Object.freeze({}) as CompileNamespaceKey;
+      identity = {} as CompileNamespaceKey;
       namespaces.set(owner, identity);
     }
     return identity;
@@ -213,8 +212,8 @@ export const createWeaveBindingFlow = ({
     if (binding === undefined) return;
     const producer = binding.entry;
     if (producer.type === 'scope' && ancestorsOf(consumer).includes(producer)) {
-      const error = new RetikzCoreError(
-        RetikzCoreErrorCode.Compile,
+      const error = new RetikzReconcilerError(
+        RetikzReconcilerErrorCode.Compile,
         `Geometry reference cannot target ancestor Scope '${name}'`,
       );
       registerFatalProbeError(error);
@@ -261,7 +260,7 @@ export const createWeaveBindingFlow = ({
     const namespaceOwner = names.namespaceOf(entry);
     let identity = namespaces.get(namespaceOwner);
     if (identity === undefined) {
-      identity = Object.freeze({}) as CompileNamespaceKey;
+      identity = {} as CompileNamespaceKey;
       namespaces.set(namespaceOwner, identity);
     }
     const namespace: NamespaceStack = new NamespaceStack(

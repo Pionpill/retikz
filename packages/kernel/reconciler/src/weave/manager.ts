@@ -19,6 +19,7 @@ import type { WeaveExecutionContext, WeaveUpdateRequest } from './schedule';
 import type {
   WeaveBatch,
   WeaveCompileRead,
+  WeaveCompositeEntry,
   WeaveContribution,
   WeaveEntry,
   WeaveReferenceRead,
@@ -216,8 +217,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
         tracker.invalidateBindings(changedNames, entry => {
           if (entry.current === null || !batch.addresses!.paths.has(entry)) return false;
           const reads = transaction.readState(persistent.root).records.get(entry)?.reads ?? [];
-          const generated = (producer: Extract<WeaveEntry, { type: 'composite' }>) =>
-            producer.current?.contribution?.bindings ?? [];
+          const generated = (producer: WeaveCompositeEntry) => producer.current?.contribution?.bindings ?? [];
           return reads.some(read => {
             if (!changedNames.has(read.name)) return false;
             const visibilities =

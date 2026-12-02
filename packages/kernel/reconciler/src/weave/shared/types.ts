@@ -31,8 +31,12 @@ import type {
 } from '@retikz/core';
 import type { AxisAlignedBounds } from '@retikz/math';
 
-import type { RetainedProbeOutput, SharedCompileContext, SubtreeCompileState } from '../../compile';
-import type { CompositeOutputList } from '../../compile/execution/composite';
+import type {
+  CompositeOutputList,
+  RetainedProbeOutput,
+  SharedCompileContext,
+  SubtreeCompileState,
+} from '../../compile';
 import type { WeaveChangeKind, WeaveChangeSource, WeaveElementPatchKind } from './constants';
 import type { WeaveContribution } from './contribution';
 import type { WeaveReferenceRead } from './reference';
@@ -61,7 +65,7 @@ type InputWeave<TInput> = {
 };
 
 /** 节点待处理变化，影响范围去重不代表依赖已就绪 */
-type InputWeavePending =
+export type InputWeavePending =
   | {
       /** 自身输入变化 */
       source: typeof WeaveChangeSource.Own;
@@ -110,7 +114,7 @@ type WeaveElementStateBase = {
   /** 所属声明容器，引用稳定对象 */
   parent: WeaveRoot | WeaveScopeEntry;
   /** 本批待处理变化 */
-  pendingInputs: ReadonlyArray<Readonly<InputWeavePending>>;
+  pendingInputs: ReadonlyArray<InputWeavePending>;
   /** 名称查询、旧绑定与几何快照，按准备和输出阶段验证，随候选状态隔离 */
   referenceReads: ReadonlyArray<WeaveReferenceRead>;
   /** 依赖与读取粒度，值也保持只读 */
@@ -228,13 +232,12 @@ export type WeaveScopeState = WeaveElementStateBase & {
       preResolvedClipPath: SceneClipPath | undefined;
     },
     CompiledScope
-  > &
-    Readonly<{
-      /** 矩形包络的原始极值，仅供后续几何变化判断，随编译事务替换 */
-      envelopeBounds?: Readonly<AxisAlignedBounds>;
-      /** 最终输出绑定后的诊断，与编译阶段诊断分开回放 */
-      outputDiagnostics?: ReadonlyArray<CompileWarning>;
-    }>;
+  > & {
+    /** 矩形包络的原始极值，仅供后续几何变化判断，随编译事务替换 */
+    envelopeBounds?: AxisAlignedBounds;
+    /** 最终输出绑定后的诊断，与编译阶段诊断分开回放 */
+    outputDiagnostics?: ReadonlyArray<CompileWarning>;
+  };
   /** 已发布且封闭的子输出；子贡献或结构变化即失效 */
   publishedChildren?: { entries: ReadonlyArray<WeaveEntry>; state: SubtreeCompileState; localPlacement: boolean };
   /** 有序子节点 */
@@ -338,7 +341,7 @@ type WeaveCompositeState = WeaveElementStateBase & {
 };
 
 /** 作者 Composite 的不透明更新边界，不公开生成节点 */
-type WeaveCompositeEntry = {
+export type WeaveCompositeEntry = {
   /** 稳定的作者声明类别 */
   readonly type: 'composite';
   /** 已提交状态，首次提交前为 null */
@@ -355,7 +358,7 @@ type WeaveRootState = {
   /** 已检查的声明树是否无重名；随根事务一起提交或恢复 */
   uniqueDeclarations?: boolean;
   /** 无重放副作用的顶层输出分块，内部缓存不暴露给快照消费者 */
-  outputBlocks?: ReadonlyArray<Readonly<{ primitives: Array<ScenePrimitive>; bounds?: AxisAlignedBounds }> | undefined>;
+  outputBlocks?: ReadonlyArray<{ primitives: Array<ScenePrimitive>; bounds?: AxisAlignedBounds } | undefined>;
   /** 根没有父节点 */
   parent: null;
   /** Scene 自身输入 */

@@ -88,43 +88,7 @@ export class WeaveSceneOutput {
   >();
   private tails = new WeaveLookup<SceneIdentity, SceneIdentity>();
   private readonly generated = new WeakMap<object, number>();
-
-  /** 只检查变化的同级区间，未变锚点隔开的图元不能相互替代 */
-  private retainedPlacements(place: Array<OutputRow>, remove: ReadonlyMap<SceneIdentity, PublishedRow>) {
-    const retained = new Set<SceneIdentity>();
-    const needsPlacement = place.some(row => {
-      const link = this.order.get(row.binding.identity);
-      return link && (link.parent !== row.parent || link.next !== row.before);
-    });
-    if (!needsPlacement) return retained;
-    // 未参与放置的兄弟是固定锚点；只能在同父、同锚点区间内免去移动
-    const ranks = new Map(place.map((row, rank) => [row.binding.identity, rank] as const));
-    const intervals = new Map<SceneIdentity, OutputRow>();
-    for (const row of place) {
-      const interval = (row.before && intervals.get(row.before)) ?? row;
-      intervals.set(row.binding.identity, interval);
-    }
-    for (const row of place) {
-      if (intervals.get(row.binding.identity) !== row) continue;
-      let cursor = row.before ? this.order.get(row.before)?.previous : this.tails.get(row.parent);
-      const oldRanks: Array<number> = [];
-      while (cursor) {
-        const rank = ranks.get(cursor);
-        if (rank === undefined && !remove.has(cursor)) break;
-        if (rank !== undefined && intervals.get(cursor) === row) oldRanks.push(rank);
-        cursor = this.order.get(cursor)!.previous;
-      }
-      retainOrderedRows(oldRanks, place, retained);
-    }
-    return retained;
-  }
-
   private readonly captured = new WeakMap<ScenePrimitive, Pick<OutputRow, 'author' | 'slot' | 'binding'>>();
-  /** 仅借用仍属于本次会话成功基线的图元 */
-  readonly retains = (primitive: ScenePrimitive) => {
-    const saved = this.captured.get(primitive);
-    return saved !== undefined && this.committed.get(saved.author)?.get(saved.slot)?.binding === saved.binding;
-  };
 
   /** 对已保留的顶层单图元贡献就地确定变化，不遍历整图寻找发生变化的节点 */
   prepareRetained(changed: ReadonlySet<WeaveEntry>, before: Scene, after: Scene, revision: number) {
@@ -445,5 +409,41 @@ export class WeaveSceneOutput {
       };
     };
     return { bindContribution, collect, collectRegion, finish };
+  }
+
+  /** 仅借用仍属于本次会话成功基线的图元 */
+  private retains(primitive: ScenePrimitive): boolean {
+    const saved = this.captured.get(primitive);
+    return saved !== undefined && this.committed.get(saved.author)?.get(saved.slot)?.binding === saved.binding;
+  }
+
+  /** 只检查变化的同级区间，未变锚点隔开的图元不能相互替代 */
+  private retainedPlacements(place: Array<OutputRow>, remove: ReadonlyMap<SceneIdentity, PublishedRow>) {
+    const retained = new Set<SceneIdentity>();
+    const needsPlacement = place.some(row => {
+      const link = this.order.get(row.binding.identity);
+      return link && (link.parent !== row.parent || link.next !== row.before);
+    });
+    if (!needsPlacement) return retained;
+    // 未参与放置的兄弟是固定锚点；只能在同父、同锚点区间内免去移动
+    const ranks = new Map(place.map((row, rank) => [row.binding.identity, rank] as const));
+    const intervals = new Map<SceneIdentity, OutputRow>();
+    for (const row of place) {
+      const interval = (row.before && intervals.get(row.before)) ?? row;
+      intervals.set(row.binding.identity, interval);
+    }
+    for (const row of place) {
+      if (intervals.get(row.binding.identity) !== row) continue;
+      let cursor = row.before ? this.order.get(row.before)?.previous : this.tails.get(row.parent);
+      const oldRanks: Array<number> = [];
+      while (cursor) {
+        const rank = ranks.get(cursor);
+        if (rank === undefined && !remove.has(cursor)) break;
+        if (rank !== undefined && intervals.get(cursor) === row) oldRanks.push(rank);
+        cursor = this.order.get(cursor)!.previous;
+      }
+      retainOrderedRows(oldRanks, place, retained);
+    }
+    return retained;
   }
 }

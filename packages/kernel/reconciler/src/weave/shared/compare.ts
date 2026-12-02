@@ -10,7 +10,13 @@ export const comparePaintResolutions = (
   if (typeof left !== 'object' || typeof right !== 'object') return false;
   if ('pattern' in left || 'pattern' in right) {
     if (!('pattern' in left) || !('pattern' in right)) return false;
-    if (left.pattern.definition !== right.pattern.definition) return false;
+    return (
+      left.pattern.definition === right.pattern.definition &&
+      left.pattern.mode === right.pattern.mode &&
+      left.pattern.size === right.pattern.size &&
+      jsonStructuralEquals(left.pattern.style, right.pattern.style) &&
+      comparePaintResolutions(left.pattern.fill, right.pattern.fill)
+    );
   }
   return jsonStructuralEquals(left, right);
 };
@@ -47,10 +53,14 @@ export const compareTextBlocks = (
       const after = next.segments[slot];
       if (segment === after) return true;
       // 已类型化片段的字体是唯一对象字段；公式及文字字段直接比较，不展开任意深度
-      const keys = new Set([...Object.keys(segment), ...Object.keys(after)]);
-      for (const key of keys) {
+      for (const key of Object.keys(segment)) {
         if (!appearance && (key === 'fill' || key === 'opacity')) continue;
         if (!compareProperties(Reflect.get(segment, key), Reflect.get(after, key))) return false;
+      }
+      for (const key of Object.keys(after)) {
+        if (Object.hasOwn(segment, key)) continue;
+        if (!appearance && (key === 'fill' || key === 'opacity')) continue;
+        if (!compareProperties(undefined, Reflect.get(after, key))) return false;
       }
       return true;
     });

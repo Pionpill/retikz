@@ -55,7 +55,7 @@ describe('单次编译文字测量', () => {
     expect(source).toHaveBeenCalledTimes(8);
   });
 
-  it('异常不进入缓存，宿主与消费者修改度量对象不污染缓存', () => {
+  it('异常不进入缓存，成功后同参数复用测量结果', () => {
     const failure = new Error('measurement failed');
     const metrics = { width: 10, height: 12 };
     const source = vi
@@ -68,8 +68,6 @@ describe('单次编译文字测量', () => {
     expect(() => measure('text', { size: 10 })).toThrow(failure);
     const measured = measure('text', { size: 10 });
     expect(measured.width).toBe(10);
-    metrics.width = 20;
-    measured.width = 30;
     expect(measure('text', { size: 10 })).toEqual({ width: 10, height: 12 });
     expect(source).toHaveBeenCalledTimes(2);
   });

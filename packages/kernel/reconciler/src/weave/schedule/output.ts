@@ -231,13 +231,7 @@ export const createWeaveOutputFlow = ({
     includeLayouts: boolean,
   ) => {
     const state = execution.frame.state;
-    destination.primitives.push(...state.primitives);
-    if (includeLayouts) destination.geometries.push(...state.geometries);
-    destination.publications.push(...state.publications);
-    destination.bounds.push(...state.bounds);
-    destination.allocations.push(...state.allocations);
-    destination.alignmentGuides.push(...state.alignmentGuides);
-    destination.artifacts.push(...state.artifacts);
+    appendWeaveOutput(destination, state, includeLayouts);
     for (const primitive of state.primitives) {
       if (primitive.type === 'path-placeholder') continue;
       const zIndex = execution.executor.output.zIndexMap.get(primitive);

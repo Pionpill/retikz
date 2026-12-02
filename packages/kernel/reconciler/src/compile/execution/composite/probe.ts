@@ -1,7 +1,6 @@
 import type {
   CanonicalTheme,
   MergedScopeDefaults,
-  CompositeCompileContext,
   CompileOccurrenceLocator,
   CompileWarning,
   CompositeInputScope,
@@ -10,17 +9,15 @@ import type {
   LayoutChildResult,
   LayoutMeasurementAxis,
   LayoutProposal,
+  PathTargetQuery,
+  PathTargetQueryResult,
   SceneResources,
   Transform,
 } from '@retikz/core';
-import {
-  BuiltinCompileWarningCode,
-  RetikzCoreError,
-  RetikzCoreErrorCode,
-  calculateBoundsOfPrimitives,
-} from '@retikz/core';
+import { BuiltinCompileWarningCode, calculateBoundsOfPrimitives, createContractViolationError } from '@retikz/core';
 import { jsonStructuralEquals } from '@retikz/foundation';
 
+import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../../error';
 import { CompileProvenanceTracker } from '../../provenance';
 import type { CompileRuntime, CompositeCompileOwner, CompositeReplayTransaction, NamespaceStack } from '../../runtime';
 import { createCompileEnvironment, createWorkspaceCompileState } from '../../runtime';
@@ -33,7 +30,7 @@ import {
 import { createPathResolveContext } from '../leaf';
 import { createTreePositionContext, createLayoutTargetResolver } from '../shared';
 import type { SubtreeCompileHost } from '../subtree';
-import { boundsRectOf, snapshotAllocationBounds } from './layout';
+import { boundsRectOf } from './layout';
 import { opaqueDescendantIds } from './output-list';
 import { resolveLayoutSlotSize } from './proposal';
 
@@ -103,8 +100,8 @@ export const evaluateCompositeLayout = (
       warning.code === BuiltinCompileWarningCode.PolarOriginUnresolved ||
       warning.code === BuiltinCompileWarningCode.AtTargetUnresolved
     ) {
-      throw new RetikzCoreError(
-        RetikzCoreErrorCode.Compile,
+      throw new RetikzReconcilerError(
+        RetikzReconcilerErrorCode.Compile,
         `Composite '${key}' at ${formatCompileOccurrence(occurrence)} cannot layout child with an unresolved reference: ${warning.message}`,
       );
     }
@@ -222,13 +219,11 @@ export const probeCompositeLayout = (
   probeTheme: CanonicalTheme,
   scopeChainApplied = false,
   probeInputs?: CompositeInputScope,
-): Readonly<{
+): {
   layoutResult: LayoutChildResult;
   transaction: CompositeReplayTransaction;
-  resolvePathTargets: (
-    query: Parameters<CompositeCompileContext['resolvePathTargets']>[1],
-  ) => ReturnType<CompositeCompileContext['resolvePathTargets']>;
-}> => {
+  resolvePathTargets: (query: PathTargetQuery) => PathTargetQueryResult;
+} => {
   const { owner, key, runtime, host } = probeContext;
   // 同一出现位置分开记录原始试算与变换后的重放；命中只借用局部产物，replay 凭据仍属于本轮
   const probeStage = host.compositeDispatcher?.probe(probeOccurrence, scopeChainApplied);
@@ -303,7 +298,19 @@ export const probeCompositeLayout = (
   };
   const namespaceChanges = namespaceStack.diffTopFrame(namespaceBaseline);
   const probeFrameDepth = namespaceStack.depth - 1;
-  const allocationBounds = snapshotAllocationBounds(boundsRectOf(laid), key, probeOccurrence);
+  const allocationBounds = boundsRectOf(laid);
+  if (
+    !Number.isFinite(allocationBounds.x) ||
+    !Number.isFinite(allocationBounds.y) ||
+    !Number.isFinite(allocationBounds.width) ||
+    !Number.isFinite(allocationBounds.height) ||
+    !Number.isFinite(allocationBounds.x + allocationBounds.width) ||
+    !Number.isFinite(allocationBounds.y + allocationBounds.height)
+  ) {
+    throw createContractViolationError(
+      `Composite '${key}' at ${formatCompileOccurrence(probeOccurrence)} produced non-finite allocationBounds.`,
+    );
+  }
   const layout = {
     allocationBounds,
     slotSize: resolveLayoutSlotSize(allocationBounds, clonedProposal),
