@@ -808,6 +808,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'isFiniteBoundsRect',
         'isPositiveBoundsRect',
         'mergeBounds',
+        'mergeBoundsRects',
         'rectToBounds',
       ],
       schemas: [],
@@ -1065,7 +1066,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Direct calls',
       },
       members: [
-        'flexLayout / InputFlexLayout',
+        'flexLayout / FlexLayoutOptions',
         'InputFlexLayoutItem',
         'flexLayoutInputEmbedAdapter',
         'createFlexLayout / InputFlexLayoutConfig',
@@ -1125,7 +1126,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Direct calls',
       },
       members: [
-        'gridLayout / InputGridLayout',
+        'gridLayout / GridLayoutOptions',
         'InputGridLayoutItem',
         'gridLayoutInputEmbedAdapter',
         'createGridLayout / InputGridLayoutConfig',
@@ -1183,7 +1184,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Direct calls',
       },
       members: [
-        'overlayLayout / InputOverlayLayout',
+        'overlayLayout / OverlayLayoutOptions',
         'InputOverlayLayoutItem',
         'overlayLayoutInputEmbedAdapter',
         'createOverlayLayout / InputOverlayLayoutConfig',

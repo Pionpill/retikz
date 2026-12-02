@@ -33,10 +33,9 @@ const invalidPlot = (message: string, path: ReadonlyArray<string | number>, caus
     ...(cause === undefined ? {} : { cause }),
   });
 
-const issuePathOf = (error: ZodError): ReadonlyArray<string | number> => {
-  const issue = error.issues.at(0);
-  const unknownKey = issue?.code === 'unrecognized_keys' ? issue.keys.at(0) : undefined;
-  const path = (issue?.path ?? []).map(segment => (typeof segment === 'symbol' ? String(segment) : segment));
+const issuePathOf = (issue: ZodError['issues'][number]): ReadonlyArray<string | number> => {
+  const unknownKey = issue.code === 'unrecognized_keys' ? issue.keys.at(0) : undefined;
+  const path = issue.path.map(segment => (typeof segment === 'symbol' ? String(segment) : segment));
 
   return unknownKey === undefined ? path : [...path, typeof unknownKey === 'symbol' ? String(unknownKey) : unknownKey];
 };
@@ -159,7 +158,7 @@ const resolveChartCoordinate = (
         : readCoordinateScaleNames(authoredDefinition, parsedAuthored)),
       ...encodings.positionScales,
     };
-    return bindCoordinateScaleNames(selectedDefinition, parsedAuthored ?? parsedRecipe!, scaleNames);
+    return bindCoordinateScaleNames(selectedDefinition, selectedCoordinate, scaleNames);
   } catch (error) {
     if (error instanceof ZodError) {
       const coordinatePath = authoredCoordinate === undefined ? ['recipe', 'spatial', 'coordinate'] : ['coordinate'];
@@ -362,20 +361,43 @@ export const resolveChartPlot = (
     return PlotSchema.parse(candidate);
   } catch (error) {
     if (error instanceof ZodError) {
-      const plotPath = issuePathOf(error);
-      const sourcePath =
-        encodings.spatial !== undefined && plotPath[0] === 'composition'
-          ? [
-              'recipe',
-              'encodings',
-              encodings.spatial.kind,
-              ...(plotPath[1] === 'arrangements' && plotPath[2] === 0 ? plotPath.slice(3) : []),
-            ]
-          : source.coordinate !== undefined && plotPath[0] === 'coordinate'
-            ? ['coordinate', ...plotPath.slice(1)]
-            : ['plotExtension', ...plotPath];
-      const rebased = new ZodError(error.issues.map(issue => ({ ...issue, path: sourcePath })));
-      throw invalidPlot('Resolved Chart Plot does not match PlotSchema', sourcePath, rebased);
+      const paths = error.issues.map(issue => {
+        const plotPath = issuePathOf(issue);
+        if (plotPath[0] === 'marks' && typeof plotPath[1] === 'number') {
+          const extensionIndex = plotPath[1] - chartMarks.length;
+          return extensionIndex >= 0 ? ['plotExtension', 'marks', extensionIndex, ...plotPath.slice(2)] : ['recipe'];
+        }
+        if (encodings.spatial !== undefined && plotPath[0] === 'composition')
+          return [
+            'recipe',
+            'encodings',
+            encodings.spatial.kind,
+            ...(plotPath[1] === 'arrangements' && plotPath[2] === 0 ? plotPath.slice(3) : []),
+          ];
+        if (source.coordinate !== undefined && plotPath[0] === 'coordinate') return plotPath;
+        const [field, index, ...rest] = plotPath;
+        if (field === 'scales' && typeof index === 'number') {
+          const authoredIndex = extension?.scales?.findIndex(scale => scale.name === scales[index]?.name) ?? -1;
+          return authoredIndex < 0 ? ['recipe'] : ['plotExtension', field, authoredIndex, ...rest];
+        }
+        if (field === 'guides' && typeof index === 'number') {
+          const guide = guides?.[index];
+          const authoredIndex = guide === undefined ? -1 : (extension?.guides?.indexOf(guide) ?? -1);
+          return authoredIndex < 0 ? ['recipe'] : ['plotExtension', field, authoredIndex, ...rest];
+        }
+        if (field === 'transform' && typeof index === 'number') {
+          return index < (extension?.transform?.length ?? 0) ? ['plotExtension', ...plotPath] : ['recipe'];
+        }
+        if (typeof field === 'string' && extension && Object.hasOwn(extension, field))
+          return ['plotExtension', ...plotPath];
+        return ['recipe'];
+      });
+      throw new RetikzChartError({
+        code: RetikzChartErrorCode.ResolvePlotInvalid,
+        message: 'Resolved Chart Plot does not match PlotSchema',
+        details: { path: paths[0] ?? [], paths },
+        cause: error,
+      });
     }
 
     throw error;

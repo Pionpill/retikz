@@ -32,13 +32,13 @@ scaleBinding: {
   read: operation => ({ x: operation.horizontalScale, y: operation.verticalScale }),
   bind: (operation, scaleNames) => ({
     ...operation,
-    horizontalScale: scaleNames.x,
-    verticalScale: scaleNames.y,
+    ...(scaleNames.x === undefined ? {} : { horizontalScale: scaleNames.x }),
+    ...(scaleNames.y === undefined ? {} : { verticalScale: scaleNames.y }),
   }),
 }
 ```
 
-The hook exists only in the runtime Definition and never enters JSON IR. Chart also uses this contract to retain recipe position scales when a coordinate is replaced; authored coordinate bindings and encoding bindings then override in order. `bind` must preserve unrelated config such as `archHeight`, and its result is validated again by the definition schema.
+The hook exists only in the runtime Definition and never enters JSON IR. Chart also uses this contract to retain recipe position scales when a coordinate is replaced; authored coordinate bindings and encoding bindings then override in order. `read` receives parsed values; `bind` receives raw Source and returns new Source. Preserve unrelated fields such as `archHeight` in their original form so Plot applies field transforms only when it consumes the new Source.
 
 The bridge coordinate below arches the x-axis into a parabola while y stays vertical. Drag the arch-height control to see how an operation parameter changes projection; its definition uses a closed schema, and the source switcher exposes the data and host injection:
 
@@ -80,7 +80,7 @@ The definition with `roles: ['u', 'v']` must still be injected through `<Plot co
 ## Execution
 
 1. The host merges built-in and custom coordinate definitions into one registry and validates role names and duplicate types.
-2. Lowering looks up `coordinate.type`; a miss fails immediately, while a hit validates the JSON operation with the definition schema.
+2. Lowering looks up `coordinate.type`; a miss fails when Plot parses that Source, while a hit validates the JSON operation with the definition schema.
 3. When named scales must survive a coordinate change, the host reads and writes canonical roles through `scaleBinding`, then validates the operation again.
 4. `CoordinateDefinitionResolveContext` collects each role's domain, resolves position scales, and exposes canvas and guide information.
 5. `resolve` builds a frame with `createCoordinateFrame`, then returns the `plotArea`, axis layers, and grid layers.
@@ -129,7 +129,7 @@ Tangents need not be normalized, but must be finite and nonzero. Return `null` a
 
 - A custom `type` cannot override a built-in coordinate or be registered twice. Referencing an unregistered type asks the current host options to inject its definition.
 - Missing required roles, encoding keys unsupported by the coordinate, or schema validation failures all fail immediately.
-- A `scaleBinding.bind` result that does not match the schema fails immediately; custom field mappings must preserve unrelated operation config.
+- A `scaleBinding.bind` result that does not match the schema fails when Plot parses that Source; custom field mappings must preserve unrelated operation config.
 - The example uses `z.strictObject`; an unknown key such as `archHeigth` is not silently stripped or replaced by a default.
 - Coordinate frames support plot-area backgrounds, borders, and area anchors by default. Set `supportsPlotArea: false` in the fourth argument of `createCoordinateFrame`, or on a directly constructed frame, to disable them. The number of input roles does not affect this default.
 
@@ -156,7 +156,7 @@ Public exports:
 | `CoordinateDefinitionResolveContext` | Domain, scale, canvas, and guide resolution entry points              |
 | `createCoordinateFrame`              | Builds point, tangent, and optional Cell projection frame             |
 | `readCoordinateScaleNames`           | Reads named scales by canonical role from an already parsed operation |
-| `bindCoordinateScaleNames`           | Writes bindings into an already precisely parsed operation            |
+| `bindCoordinateScaleNames`           | Writes bindings into the original coordinate Source                   |
 
 Host injection:
 

@@ -69,18 +69,26 @@ const hitPrim = (
   strokeTolerance: number | undefined,
 ): boolean => {
   if (!buildPrimPath(ctx, prim)) return false;
-  if (hasFill(prim) && ctx.isPointInPath(point.x, point.y)) return true;
+  if (hasFill(prim) && ctx.isPointInPath(point.x, point.y, prim.type === 'path' ? prim.fillRule : undefined))
+    return true;
   if (prim.type === 'text' || prim.type === 'group') return false;
 
   const hasStroke = prim.stroke !== undefined && prim.stroke !== 'none';
   if (!hasStroke) return false;
 
-  const halfWidth = strokeTolerance ?? (prim.strokeWidth ?? 0) / 2;
+  const halfWidth = strokeTolerance ?? (prim.strokeWidth ?? ctx.lineWidth) / 2;
   if (halfWidth <= 0) return false;
 
+  ctx.save();
   ctx.lineWidth = 2 * halfWidth;
+  ctx.lineCap = prim.lineCap ?? 'butt';
+  ctx.lineJoin = prim.lineJoin ?? 'miter';
+  ctx.setLineDash(prim.dashPattern ?? []);
+  ctx.lineDashOffset = prim.dashOffset ?? 0;
 
-  return ctx.isPointInStroke(point.x, point.y);
+  const hit = ctx.isPointInStroke(point.x, point.y);
+  ctx.restore();
+  return hit;
 };
 
 /** 点是否落在 group 的裁剪区内（无裁剪 → 恒 true；裁剪资源缺失 → 按不裁处理） */

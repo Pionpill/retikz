@@ -1,4 +1,3 @@
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import type { PreviewControlValues } from '@/modules/docs/components/component-preview';
@@ -8,8 +7,11 @@ import { previewControlContract as chineseContract } from '@/modules/docs/conten
 import PolarInterpolationDemo from '@/modules/docs/contents/viz/plot/mark/path/line-radar.demo';
 import { previewControlContract as englishContract } from '@/modules/docs/contents/viz/plot/mark/path/line-radar.en.controls';
 
+// @vitest-environment jsdom
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
+
 const renderWithValues = (values: Readonly<PreviewControlValues>): string =>
-  renderToStaticMarkup(
+  mountedMarkup(
     <PreviewControlStateContext.Provider
       value={{
         canonicalValues: chineseContract.canonicalValues,

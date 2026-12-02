@@ -1,4 +1,4 @@
-import type { InputSlopeChartEmbed } from '@retikz/chart-vanilla/line';
+import type { SlopeChartOptions } from '@retikz/chart-vanilla/line';
 import { slopeChartInputEmbedAdapter } from '@retikz/chart-vanilla/line';
 import type { IRSlopeChart } from '@retikz/chart/line';
 
@@ -13,10 +13,10 @@ import { collectSlopeChartDeclarations } from './declaration-collection';
 export type SlopeChartProps = TypedChartCommonProps<IRSlopeChart>;
 
 /** 组装 Slope 声明并复用 Vanilla factory 的 React Chart 组件 */
-export const SlopeChart = createTypedChartComponent<SlopeChartProps, IRSlopeChart, InputSlopeChartEmbed>(
+export const SlopeChart = createTypedChartComponent<SlopeChartProps, IRSlopeChart, SlopeChartOptions>(
   ChartDisplayName.SlopeChart,
   props =>
-    createTypedChartInput<SlopeChartProps, IRSlopeChart, InputSlopeChartEmbed>(
+    createTypedChartInput<SlopeChartProps, IRSlopeChart, SlopeChartOptions>(
       props,
       collectSlopeChartDeclarations(props.children),
       'SlopeEncodings',

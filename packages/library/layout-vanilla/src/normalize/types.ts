@@ -24,7 +24,7 @@ export type InputGridLayoutItem = InputLayoutItem<InputGridLayoutItemConfig>;
 export type InputOverlayLayoutItem = InputLayoutItem<InputOverlayLayoutItemConfig>;
 
 /** Vanilla FlexLayout authoring 输入 */
-export type InputFlexLayout = Omit<InputFlexLayoutConfig, 'children'> & {
+export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
   /** 作者声明的直属子项，省略时按空列表处理
    * @default []
    */
@@ -32,7 +32,7 @@ export type InputFlexLayout = Omit<InputFlexLayoutConfig, 'children'> & {
 };
 
 /** Vanilla GridLayout authoring 输入 */
-export type InputGridLayout = Omit<InputGridLayoutConfig, 'children'> & {
+export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
   /** 作者声明的直属子项，省略时按空列表处理
    * @default []
    */
@@ -40,7 +40,7 @@ export type InputGridLayout = Omit<InputGridLayoutConfig, 'children'> & {
 };
 
 /** Vanilla OverlayLayout authoring 输入 */
-export type InputOverlayLayout = Omit<InputOverlayLayoutConfig, 'children'> & {
+export type OverlayLayoutOptions = Omit<InputOverlayLayoutConfig, 'children'> & {
   /** 作者声明的直属子项，省略时按空列表处理
    * @default []
    */

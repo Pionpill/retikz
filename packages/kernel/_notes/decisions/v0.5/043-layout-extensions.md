@@ -5,9 +5,11 @@ keywords: Layout、extensions、LayoutExtensions、React、provider、registry
 
 # ADR-043：Layout 扩展注册分组
 
-- 状态：Accepted
+- 状态：Superseded
 - 决策日期：2026-09-16
 - 关联：[Roadmap](../../roadmaps/v0.5.md) · [Provider registry](../settled/compile-providers.md) · [Adapter surface](../settled/compile-providers.md)
+
+> 当前 React Layout 与 Vanilla 共用 compile 配置，Definition 直接进入同一编译入口；下文的 React 专属 extensions 分组已退役。参见 [082](./082-scene-reconciler-entry.md)。
 
 ## 背景与目标
 

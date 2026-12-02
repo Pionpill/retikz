@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { existsSync, globSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -23,10 +23,10 @@ const result = await auditDocs({
 });
 
 const contentsRoot = resolve(docsRoot, 'src/modules/docs/contents');
-const pages = execFileSync('rg', ['--files', resolve(contentsRoot, scope)], { encoding: 'utf8' })
-  .trim()
-  .split(/\r?\n/u)
-  .filter(file => /index\.(zh|en)\.mdx$/u.test(file));
+const scopeDirectory = resolve(contentsRoot, scope);
+const pages = existsSync(scopeDirectory)
+  ? globSync('**/index.{zh,en}.mdx', { cwd: scopeDirectory }).map(file => resolve(scopeDirectory, file))
+  : [];
 result.errors = validateReferenceIncludes(result.errors, pages, contentsRoot);
 
 if (result.errors.length > 0) {

@@ -158,7 +158,7 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
 
 ## 坐标配置
 
-#### <ApiSourceLink label={"InputPlotCoordinate"} path={"packages/viz/plot-vanilla/src/normalize/plot/contracts.ts"} startLine={22}>InputPlotCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"InputPlotCoordinate"} path={"packages/viz/plot-vanilla/src/normalize/plot/contracts.ts"} startLine={23}>InputPlotCoordinate</ApiSourceLink>
 
 ```ts
 export type InputPlotCoordinate =
@@ -399,7 +399,7 @@ export type CoordinateDefinition<TCoordinateOperation extends IRPlotCoordinateOp
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={294}>AnyCoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={293}>AnyCoordinateDefinition</ApiSourceLink>
 
 registry 需要存放不同 operation 泛型的 definition；取出后由具体 schema parse 收窄，因此 resolve 入参在表内用 never 防止误调
 
@@ -411,11 +411,11 @@ registry 需要存放不同 operation 泛型的 definition；取出后由具体 
 
 <ApiTable>
 
-| 成员            | 类型                                                                                                                                                                            | 默认值 | 说明                                                                            |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------- |
-| `resolve`       | `(operation: never, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution`                                                                                           | —      | 内部宽类型占位；真正调用前必须用该 definition.schema 解析 operation             |
-| `scaleBinding?` | `Readonly<{`<br />`read: (operation: never) => CoordinateScaleNames;`<br />`bind: (operation: never, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;`<br />`}>` | —      | 泛型擦除后的可选 scale binding；调用前必须先由 schema 收窄 operation            |
-| `schema`        | `ZodType`                                                                                                                                                                       | —      | 不同 definition 的 schema 泛型不同，registry 只关心能从中提取 type 并执行 parse |
+| 成员            | 类型                                                                                                                                                                                             | 默认值 | 说明                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------------------- |
+| `resolve`       | `(operation: never, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution`                                                                                                            | —      | 内部宽类型占位；真正调用前必须用该 definition.schema 解析 operation             |
+| `scaleBinding?` | `Readonly<{`<br />`read: (operation: never) => CoordinateScaleNames;`<br />`bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;`<br />`}>` | —      | 泛型擦除后的可选 scale binding；调用前必须先由 schema 收窄 operation            |
+| `schema`        | `ZodType`                                                                                                                                                                                        | —      | 不同 definition 的 schema 泛型不同，registry 只关心能从中提取 type 并执行 parse |
 
 </ApiTable>
 
@@ -431,7 +431,7 @@ export type AnyCoordinateDefinition = Omit<
   schema: ZodType;
   scaleBinding?: Readonly<{
     read: (operation: never) => CoordinateScaleNames;
-    bind: (operation: never, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;
+    bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;
   }>;
   resolve: (operation: never, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution;
 };
@@ -441,7 +441,7 @@ export type AnyCoordinateDefinition = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={231}>defineCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={230}>defineCoordinate</ApiSourceLink>
 
 这是坐标系扩展的唯一注册单元：schema 决定 IR 中允许的 coordinate operation，
 roles 决定 mark 必填位置通道，resolve 把 JSON operation 解析成运行时 frame 与 guide 层。内置坐标系和
@@ -477,7 +477,7 @@ export declare const defineCoordinate: <TCoordinateOperation extends IRPlotCoord
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveCoordinateRegistry"} path={"packages/viz/plot/src/providers/coordinate/registry.ts"} startLine={15}>resolveCoordinateRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveCoordinateRegistry"} path={"packages/viz/plot/src/providers/coordinate/registry.ts"} startLine={16}>resolveCoordinateRegistry</ApiSourceLink>
 
 内置坐标系总是先注册；用户自定义 definition 不能覆盖内置 type，也不能彼此重复。
 返回值是一次 lowering 使用的完整 registry，后续通过 coordinate.type 找到 definition，再由该 definition.schema parse
@@ -743,11 +743,11 @@ read 把 operation 自有字段投影为统一 role；bind 将统一 role 写回
 
 <ApiTable>
 
-| 成员                          | 类型                                                                                          | 默认值 | 说明                                                      |
-| ----------------------------- | --------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------- |
-| `TCoordinateOperation` (泛型) | `extends IRPlotCoordinateOperation`                                                           | —      | 坐标系 schema 解析的操作类型，关联尺度绑定与坐标解析      |
-| `readonly bind`               | `(operation: TCoordinateOperation, scaleNames: CoordinateScaleNames) => TCoordinateOperation` | —      | 将按 role 命名的 scale 写入坐标 operation，并保留其它配置 |
-| `readonly read`               | `(operation: TCoordinateOperation) => CoordinateScaleNames`                                   | —      | 从坐标 operation 读取按 role 命名的 scale                 |
+| 成员                          | 类型                                                                                                 | 默认值 | 说明                                                      |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------- |
+| `TCoordinateOperation` (泛型) | `extends IRPlotCoordinateOperation`                                                                  | —      | 坐标系 schema 解析的操作类型，关联尺度绑定与坐标解析      |
+| `readonly bind`               | `(source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation` | —      | 将按 role 命名的 scale 写入坐标 operation，并保留其它配置 |
+| `readonly read`               | `(operation: TCoordinateOperation) => CoordinateScaleNames`                                          | —      | 从坐标 operation 读取按 role 命名的 scale                 |
 
 </ApiTable>
 
@@ -758,7 +758,7 @@ read 把 operation 自有字段投影为统一 role；bind 将统一 role 写回
 ```ts
 export type CoordinateScaleBinding<TCoordinateOperation extends IRPlotCoordinateOperation> = Readonly<{
   read: (operation: TCoordinateOperation) => CoordinateScaleNames;
-  bind: (operation: TCoordinateOperation, scaleNames: CoordinateScaleNames) => TCoordinateOperation;
+  bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;
 }>;
 ```
 
@@ -798,9 +798,9 @@ export declare const readCoordinateScaleNames: <TCoordinateOperation extends IRP
 
 </DocTabs>
 
-#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={201}>bindCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={200}>bindCoordinateScaleNames</ApiSourceLink>
 
-消费已精确解析的 operation；自定义 hook 与默认同名字段路径直接返回类型化绑定结果，不重复解析
+消费原始 Source operation；自定义 hook 与默认同名字段路径直接返回类型化绑定结果，不重复解析
 
 <DocTabs defaultValue="members">
 
@@ -808,13 +808,12 @@ export declare const readCoordinateScaleNames: <TCoordinateOperation extends IRP
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称                   | 类型 / 签名                         | 说明                                                 |
-| ------ | ---------------------- | ----------------------------------- | ---------------------------------------------------- |
-| 泛型   | `TCoordinateOperation` | `extends IRPlotCoordinateOperation` | 坐标系 schema 解析的操作类型，关联尺度绑定与坐标解析 |
-| 参数   | `definition`           | `CoordinateScaleBindingDefinition`  | 坐标定义及其位置角色和可选绑定钩子                   |
-|        | `operation`            | `TCoordinateOperation`              | 已按该定义解析的坐标操作                             |
-|        | `scaleNames`           | `CoordinateScaleNames`              | 待写入的位置角色与比例尺名称                         |
-| 返回值 | —                      | `TCoordinateOperation`              | 保留其它配置并写入适用绑定的坐标操作                 |
+| 类别   | 名称         | 类型 / 签名                        | 说明                                 |
+| ------ | ------------ | ---------------------------------- | ------------------------------------ |
+| 参数   | `definition` | `CoordinateScaleBindingDefinition` | 坐标定义及其位置角色和可选绑定钩子   |
+|        | `operation`  | `IRPlotCoordinateOperation`        | 尚未应用字段转换的 Source 坐标操作   |
+|        | `scaleNames` | `CoordinateScaleNames`             | 待写入的位置角色与比例尺名称         |
+| 返回值 | —            | `IRPlotCoordinateOperation`        | 保留其它配置并写入适用绑定的坐标操作 |
 
 </ApiTable>
 
@@ -823,11 +822,11 @@ export declare const readCoordinateScaleNames: <TCoordinateOperation extends IRP
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const bindCoordinateScaleNames: <TCoordinateOperation extends IRPlotCoordinateOperation>(
+export declare const bindCoordinateScaleNames: (
   definition: CoordinateScaleBindingDefinition,
-  operation: TCoordinateOperation,
+  operation: IRPlotCoordinateOperation,
   scaleNames: CoordinateScaleNames,
-) => TCoordinateOperation;
+) => IRPlotCoordinateOperation;
 ```
 
 </DocTab>
@@ -900,7 +899,7 @@ export type CoordinateFrame = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={236}>CoordinateFrameOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={235}>CoordinateFrameOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -942,7 +941,7 @@ export type CoordinateFrameOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={270}>createCoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={269}>createCoordinateFrame</ApiSourceLink>
 
 把 definition 注册 type、roles 与 projectRoles 包成 CoordinateFrame。`type` 会保留调用方注册的真实判别值，
 不会压成 `custom`；point/path/region 等按 `projectRoles` 投影。第四参 options 逐项声明额外能力：

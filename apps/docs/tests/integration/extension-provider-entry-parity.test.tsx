@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { IRScene } from '@retikz/core';
 import { resolveCoreProviderDependencies } from '@retikz/core';
 import {
@@ -10,9 +11,9 @@ import {
 } from '@retikz/extension';
 import { Layout } from '@retikz/react';
 import { renderToSvg, scene, compileToScene } from '@retikz/vanilla';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import { compileTestResult } from '../helpers/compilation';
 
 const source: IRScene = {
@@ -100,10 +101,8 @@ describe('扩展根条目集成', () => {
     expect(direct.scene.primitives.filter(primitive => primitive.type === 'path').length).toBeGreaterThan(1);
   });
 
-  it('通过 React SSR 呈现相同的显式组装的能力集', () => {
-    const markup = renderToStaticMarkup(
-      <Layout ir={source} compile={definitions} idPrefix="extension-provider-entry" />,
-    );
+  it('通过 React 挂载后呈现相同的显式组装的能力集', () => {
+    const markup = mountedMarkup(<Layout ir={source} compile={definitions} idPrefix="extension-provider-entry" />);
 
     expect(markup).toContain('<svg');
     expect(markup).toContain('optional shape');

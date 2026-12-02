@@ -1,9 +1,18 @@
+import { jsonStructuralEquals } from '@retikz/foundation';
+
 import { RetikzDataError } from '../error';
 import type { DataTransformResult } from '../model';
+import type { DataLineageEvent } from '../provenance';
 import { createDataLineageRecorder, importDataLineageEvents } from '../provenance';
 import type { DataTransformExecution, InputDataTransformStage } from './contract';
 import type { PreparedTransformPlan } from './prepared-plan';
 import { assertDataExecutionActive, assertDataTransformResult } from './result';
+
+/** 以历史事件的 JSON 表示比较前缀；对象键序和未写入 JSON 的可选字段均不影响配对 */
+const sameLineageEvent = (left: DataLineageEvent, right: DataLineageEvent): boolean =>
+  left === right ||
+  (left.kind === right.kind &&
+    jsonStructuralEquals(JSON.parse(JSON.stringify(left)), JSON.parse(JSON.stringify(right))));
 
 /**
  * 一次真实输入的执行状态；开始调用即消费执行权
@@ -70,7 +79,7 @@ export class TransformExecution<TSource> implements DataTransformExecution {
       while (
         prefix < previousEvents.length &&
         prefix < returnedEvents.length &&
-        JSON.stringify(previousEvents[prefix]) === JSON.stringify(returnedEvents[prefix])
+        sameLineageEvent(previousEvents[prefix], returnedEvents[prefix])
       )
         prefix++;
 

@@ -160,7 +160,7 @@ $$
 \operatorname{AABB}(P)=(\min_{p\in P}p_x,\ \min_{p\in P}p_y,\ \max_{p\in P}p_x,\ \max_{p\in P}p_y)
 $$
 
-`mergeBounds` 接受任意数量的边界，逐项合并 min / max，忽略 `undefined`；没有有效边界时返回 `undefined`，否则返回新对象。`expandBounds` 再按四个方向的 inset 外扩边界。
+`mergeBounds` 接受任意数量的边界，逐项合并 min / max，忽略 `undefined`；没有有效边界时返回 `undefined`，否则返回新对象。`expandBounds` 再按四个方向的 inset 外扩边界。 对于已知的两个 `{x, y, width, height}` 矩形，直接使用 `mergeBoundsRects(left, right)`；不必先转换为 min/max。
 
 <SourceLinks
   sources={[

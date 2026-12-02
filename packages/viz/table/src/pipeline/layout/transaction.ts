@@ -9,6 +9,7 @@ import type {
 import { LayoutAxisProposalKind, LayoutChildProbeKind, LayoutIntrinsicMode, naturalLayoutProposal } from '@retikz/core';
 import type { ExternalDatasets } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
+import { mergeBoundsRects } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 
 import type { PreparedTableData } from '../../contract';
@@ -36,7 +37,7 @@ import type { TablesLoweringOptions } from '../types';
 import type { TableBorderCandidateResolution, TableBorderSide } from './border';
 import { buildTableBorderGraph } from './border';
 import { computeTableCellBox, computeTableCellContentBox, computeTableCellOuterSize } from './cell';
-import { computeTableCellContentPlacement } from './content';
+import { placeTableCellContent } from './content';
 import { resolveTableLayout } from './resolve';
 import { computeTableSpanContributions } from './span-computation';
 import { computeTableTracks } from './track-computation';
@@ -171,12 +172,7 @@ const availableColumnSizeOf = (proposal: LayoutAxisProposal): number | undefined
 const unionBounds = (left: BoundsRect | undefined, right: BoundsRect): BoundsRect => {
   if (left === undefined) return { ...right };
 
-  const x = Math.min(left.x, right.x);
-  const y = Math.min(left.y, right.y);
-  const maxX = Math.max(left.x + left.width, right.x + right.width);
-  const maxY = Math.max(left.y + left.height, right.y + right.height);
-
-  return { x, y, width: maxX - x, height: maxY - y };
+  return mergeBoundsRects(left, right);
 };
 
 /** 判断 bounds 是否具有二维可见面积 */
@@ -389,7 +385,7 @@ const cellColumnWidth = (
 const cellOutputOf = (
   context: CompositeCompileContext,
   probe: TableCellProbe,
-  placement: ReturnType<typeof computeTableCellContentPlacement>,
+  placement: ReturnType<typeof placeTableCellContent>,
 ): CompositeCompileChild => {
   const meta = {
     role: 'tableCell',
@@ -542,7 +538,7 @@ const resolvePresentedTableTransaction = (
   );
 
   const backgroundOutputs: Array<IRChild> = [];
-  const cellPlacements: Array<ReturnType<typeof computeTableCellContentPlacement>> = [];
+  const cellPlacements: Array<ReturnType<typeof placeTableCellContent>> = [];
   const placements = probes.map((probe, index) => {
     const box = computeTableCellBox({
       rows,
@@ -556,7 +552,7 @@ const resolvePresentedTableTransaction = (
     });
 
     const contentBox = computeTableCellContentBox(box, probe.semantic.layout.padding);
-    const placement = computeTableCellContentPlacement({
+    const placement = placeTableCellContent({
       sourceAllocationBounds: probe.final.allocationBounds,
       sourceVisualOverflowBounds: probe.final.visualBounds,
       contentBox,

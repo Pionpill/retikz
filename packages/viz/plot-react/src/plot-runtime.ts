@@ -4,9 +4,8 @@ import type { PlotCompileEnvironment } from '@retikz/plot';
 import type { IRPlot, PreparedPlotData, PlotsLoweringOptions, PlotLineageRun } from '@retikz/plot';
 import { lowerPlotWithLineage } from '@retikz/plot';
 import type { LabelResolverByField } from '@retikz/plot-vanilla';
-import { normalizePlotIR, resolveLabelOf } from '@retikz/plot-vanilla';
 
-import { collectPlotDeclarations } from './adapter';
+import { buildPlotAuthoring } from './adapter';
 import { RetikzPlotReactError } from './error';
 import type { PlotProps } from './Plot';
 
@@ -146,7 +145,7 @@ export const resolvePlotAuthoring = (
   let datasets: ExternalDatasets;
   let effectiveDatasetFieldMaps = props.datasetFieldMaps;
 
-  // DSL 入口 buildPlotIR 旁路收集的 per-mark resolveLabel（运行时函数、不进 IR）；spec 入口由 props.resolveLabel 直接给
+  // JSX 入口显式交付运行时回调；spec 入口由 props.resolveLabel 提供
   let collectedResolveLabel: LabelResolverByField | undefined;
   if (props.spec) {
     spec = applyPlotPropsToSpec(props.spec, props);
@@ -154,7 +153,7 @@ export const resolvePlotAuthoring = (
   } else {
     // DSL 入口：model 经 buildPlotIR 注入 data.model **并改走 type-driven 派生**（省略 AUTO 位置 scale 绑定，
     // 否则 model 的 temporal/nominal 不会派生 time/band、甚至被当显式 linear 校验）。扁平 fieldMap 映射到数据集名。
-    spec = normalizePlotIR(collectPlotDeclarations(props.children), dataRef, {
+    const authoring = buildPlotAuthoring(props.children, dataRef, {
       id: props.id,
       width: props.width,
       height: props.height,
@@ -166,9 +165,9 @@ export const resolvePlotAuthoring = (
       transforms: props.dataTransforms,
       dataExecution: props.dataExecution,
       markTransformShortcuts: props.markTransformShortcuts,
-      deferPositionScaleInference: props.model === undefined,
     });
-    collectedResolveLabel = resolveLabelOf(spec);
+    spec = authoring.spec;
+    collectedResolveLabel = authoring.runtime.resolveLabel;
     datasets = { [dataRef]: props.rows };
     if (props.fieldMap) effectiveDatasetFieldMaps = { [dataRef]: props.fieldMap };
   }

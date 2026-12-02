@@ -1,29 +1,9 @@
+import { jsonStructuralEquals } from '@retikz/foundation';
+
 import type { TableBorderLine } from '../../../contract/manifest';
 import { RetikzTableError } from '../../../error';
 import { deepFreeze } from '../../../shared';
 import type { CompiledTableBorderAtom, TableBorderEdge, TableBorderVertex } from './types';
-
-/** 递归比较 JSON-safe style，忽略对象属性插入顺序 */
-const equalJson = (left: unknown, right: unknown): boolean => {
-  if (Object.is(left, right)) return true;
-  if (Array.isArray(left) || Array.isArray(right)) {
-    return (
-      Array.isArray(left) &&
-      Array.isArray(right) &&
-      left.length === right.length &&
-      left.every((value, index) => equalJson(value, right[index]))
-    );
-  }
-
-  if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object') return false;
-
-  const leftRecord = left as Record<string, unknown>;
-  const rightRecord = right as Record<string, unknown>;
-  const leftKeys = Object.keys(leftRecord).sort();
-  const rightKeys = Object.keys(rightRecord).sort();
-
-  return equalJson(leftKeys, rightKeys) && leftKeys.every(key => equalJson(leftRecord[key], rightRecord[key]));
-};
 
 /** 判断 style 是否允许保持 paint bbox 与 dash phase 不变地合并 */
 const isMergeableSolidStyle = (style: TableBorderLine): boolean =>
@@ -125,7 +105,7 @@ export const mergeTableBorderAtoms = (
       previous.end.y === next.start.y &&
       isMergeableSolidStyle(previous.style) &&
       isMergeableSolidStyle(next.style) &&
-      equalJson(previous.style, next.style) &&
+      jsonStructuralEquals(previous.style, next.style) &&
       !perpendicularVertices.get(opposite)?.has(vertexKey(previous.end));
     if (!canMerge) {
       edges.push(next);

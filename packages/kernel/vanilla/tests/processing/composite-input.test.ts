@@ -72,6 +72,26 @@ describe('预处理复合组件输入的消费', () => {
     expect(JSON.stringify(sync.scene)).toContain('right-ready');
   });
 
+  it('同一 Source 合并不同路径的显式输入和作者输入，拒绝错源和重复路径', () => {
+    const input: InputScene = {
+      type: 'scene',
+      children: [...source('from-author').children, { namespace: 'fixture', type: 'prepared' }],
+    };
+    const { ir } = normalizeScene(input);
+    const compile = (target: typeof ir, index: number) =>
+      compileToScene(input, {
+        compile: {
+          composites: [leafDefinition],
+          compositeInputs: createCompositeInputBindings(target, [{ path: ['children', index], input: 'from-options' }]),
+        },
+      });
+    const output = JSON.stringify(compile(ir, 1).scene);
+    expect(output).toContain('from-author');
+    expect(output).toContain('from-options');
+    expect(() => compile(ir, 0)).toThrow(/duplicate/i);
+    expect(() => compile({ ...ir, children: ir.children.slice(0, 1) }, 0)).toThrow(/match/i);
+  });
+
   it('直接传入 IR 时保留与其绑定的 Composite 实例输入', () => {
     const { ir } = normalizeScene(source('authoring'));
     const options = {

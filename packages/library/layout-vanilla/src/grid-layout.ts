@@ -3,14 +3,14 @@ import { createGridLayout, gridLayoutProvider } from '@retikz/layout';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import type { InputGridLayout } from './normalize';
+import type { GridLayoutOptions } from './normalize';
 import { normalizeLayoutItems } from './normalize';
 
 /** Vanilla Grid 布局嵌入项的稳定类别 */
 const gridLayoutEmbedKind = 'layout.gridLayout';
 
 /** Layout Grid 布局的 InputEmbed adapter */
-export const gridLayoutInputEmbedAdapter: InputEmbedAdapter<InputGridLayout> = {
+export const gridLayoutInputEmbedAdapter: InputEmbedAdapter<GridLayoutOptions> = {
   kind: gridLayoutEmbedKind,
   lower: (props, context) => {
     const { children, ...input } = props;
@@ -29,13 +29,13 @@ export const gridLayoutInputEmbedAdapter: InputEmbedAdapter<InputGridLayout> = {
 };
 
 /** 创建GridLayout 嵌入项
- * @param input 容器与子项输入，保留传入对象引用
+ * @param options 容器与子项输入，保留传入对象引用
  * @param authoring 归一化时保留的不透明声明数据；省略时不附加声明
  * @returns 由布局适配器消费的 InputEmbed，不在创建时求解布局
  */
-export const gridLayout = (input: InputGridLayout, authoring?: unknown): InputEmbed<InputGridLayout> =>
+export const gridLayout = (options: GridLayoutOptions, authoring?: unknown): InputEmbed<GridLayoutOptions> =>
   embed({
     adapter: gridLayoutInputEmbedAdapter,
-    props: input,
+    props: options,
     ...(authoring === undefined ? {} : { authoring }),
   });

@@ -1,5 +1,6 @@
 import type { ScenePrimitive } from '@retikz/core';
 import { calculatePathBounds } from '@retikz/core';
+import { mergeBoundsRects } from '@retikz/math';
 import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 
 import type { RenderSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
@@ -21,12 +22,7 @@ export type CanvasDisplayItem = Readonly<{
 const unionBounds = (left: CanvasBounds | undefined, right: CanvasBounds): CanvasBounds => {
   if (left === undefined) return right;
 
-  const x = Math.min(left.x, right.x);
-  const y = Math.min(left.y, right.y);
-  const maxX = Math.max(left.x + left.width, right.x + right.width);
-  const maxY = Math.max(left.y + left.height, right.y + right.height);
-
-  return { x, y, width: maxX - x, height: maxY - y };
+  return mergeBoundsRects(left, right);
 };
 
 const expandBounds = (bounds: CanvasBounds, amount: number): CanvasBounds => ({

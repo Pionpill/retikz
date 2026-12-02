@@ -3,14 +3,14 @@ import { createOverlayLayout, overlayLayoutProvider } from '@retikz/layout';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import type { InputOverlayLayout } from './normalize';
+import type { OverlayLayoutOptions } from './normalize';
 import { normalizeLayoutItems } from './normalize';
 
 /** Vanilla Overlay 布局嵌入项的稳定类别 */
 const overlayLayoutEmbedKind = 'layout.overlayLayout';
 
 /** Layout Overlay 布局的 InputEmbed adapter */
-export const overlayLayoutInputEmbedAdapter: InputEmbedAdapter<InputOverlayLayout> = {
+export const overlayLayoutInputEmbedAdapter: InputEmbedAdapter<OverlayLayoutOptions> = {
   kind: overlayLayoutEmbedKind,
   lower: (props, context) => {
     const { children, ...input } = props;
@@ -29,13 +29,13 @@ export const overlayLayoutInputEmbedAdapter: InputEmbedAdapter<InputOverlayLayou
 };
 
 /** 创建OverlayLayout 嵌入项
- * @param input 容器与子项输入，保留传入对象引用
+ * @param options 容器与子项输入，保留传入对象引用
  * @param authoring 归一化时保留的不透明声明数据；省略时不附加声明
  * @returns 由布局适配器消费的 InputEmbed，不在创建时求解布局
  */
-export const overlayLayout = (input: InputOverlayLayout, authoring?: unknown): InputEmbed<InputOverlayLayout> =>
+export const overlayLayout = (options: OverlayLayoutOptions, authoring?: unknown): InputEmbed<OverlayLayoutOptions> =>
   embed({
     adapter: overlayLayoutInputEmbedAdapter,
-    props: input,
+    props: options,
     ...(authoring === undefined ? {} : { authoring }),
   });
