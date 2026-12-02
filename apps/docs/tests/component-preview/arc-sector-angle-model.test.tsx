@@ -1,8 +1,10 @@
+// @vitest-environment jsdom
 import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import ArcSectorAngleModel from '@/modules/docs/contents/library/standard/shape/arc-sector/arc-sector-angle-model.demo';
+
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 
 const attributeNumber = (markup: string, name: string) => {
   const value = markup.match(new RegExp(`${name}="([^"]+)"`))?.[1];
@@ -13,7 +15,7 @@ const attributeNumber = (markup: string, name: string) => {
 describe('圆弧/扇形角模型图', () => {
   it('使 sweepAngle 标签远离橙色弧线', () => {
     (globalThis as typeof globalThis & { React: typeof React }).React = React;
-    const markup = renderToStaticMarkup(<ArcSectorAngleModel />);
+    const markup = mountedMarkup(<ArcSectorAngleModel />);
     const labelGroup = Array.from(markup.matchAll(/<g>(.*?)<\/g>/g), match => match[1]).find(group =>
       group.includes('sweepAngle'),
     );

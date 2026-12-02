@@ -178,6 +178,7 @@ describe('Viz Chart Regression 控件', () => {
 
     if (method?.kind === 'select') {
       expect(method.options.map(option => option.value)).toEqual([
+        'auto',
         'linear',
         'quadratic',
         'polynomial',
@@ -247,11 +248,11 @@ describe('Viz Chart Regression 控件', () => {
       stroke: '#0f766e',
       dashPattern: [8, 4],
       strokeWidth: 3,
-      strokeOpacity: 0.65,
+      opacity: { stroke: 0.65 },
     });
     expect(style.regressionTrendPropertiesOf(true, '#0f766e', 'solid', 2, 0.9)).toEqual({
       strokeWidth: 2,
-      strokeOpacity: 0.9,
+      opacity: { stroke: 0.9 },
     });
   });
 
@@ -267,7 +268,7 @@ describe('Viz Chart Regression 控件', () => {
         method: { kind: 'linear' },
         sampleCount: 64,
         point: { size: 4, opacity: 0.55 },
-        trend: { stroke: '#e11d48', strokeWidth: 2, strokeOpacity: 0.9 },
+        trend: { stroke: '#e11d48', strokeWidth: 2, opacity: { stroke: 0.9 } },
       });
       expect(source.datasetImports).toEqual({
         'chart.data': { name: 'irisRegressionData', from: './regression-basic.data' },

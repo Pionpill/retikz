@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import AxisCoordinateBasicsDemo from '../../src/modules/docs/contents/viz/plot/guide/axis/axis-coordinate-basics';
 
 type ViewBox = {
@@ -12,15 +13,20 @@ type ViewBox = {
 };
 
 const renderedCartesianGeometry = (): { pathYCoordinates: Array<number>; viewBox: ViewBox } => {
-  const markup = renderToStaticMarkup(createElement(AxisCoordinateBasicsDemo));
-  const viewBoxMatch = markup.match(/<svg viewBox="([^"]+)"/);
-  const pathMatch = markup.match(/<path d="([^"]+)" fill="none" stroke="#2563eb" stroke-width="2"/);
+  const markup = mountedMarkup(createElement(AxisCoordinateBasicsDemo));
+  const viewBoxMatch =
+    new DOMParser().parseFromString(markup, 'text/html').querySelector('svg')?.getAttribute('viewBox') ?? null;
+  const pathMatch =
+    new DOMParser()
+      .parseFromString(markup, 'text/html')
+      .querySelector('path[stroke="#2563eb"][stroke-width="2"]')
+      ?.getAttribute('d') ?? null;
 
   if (viewBoxMatch === null) throw new Error('Expected the axis demo SVG viewBox');
   if (pathMatch === null) throw new Error('Expected the axis demo line path');
 
-  const [x, y, width, height] = viewBoxMatch[1].split(' ').map(Number);
-  const pathYCoordinates = Array.from(pathMatch[1].matchAll(/[ML] [\d.-]+ ([\d.-]+)/g), match => Number(match[1]));
+  const [x, y, width, height] = viewBoxMatch.split(' ').map(Number);
+  const pathYCoordinates = Array.from(pathMatch.matchAll(/[ML] [\d.-]+ ([\d.-]+)/g), match => Number(match[1]));
 
   return { pathYCoordinates, viewBox: { x, y, width, height } };
 };

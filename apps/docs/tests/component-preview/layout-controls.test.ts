@@ -1,12 +1,13 @@
+// @vitest-environment jsdom
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import LayoutViewboxDemo from '../../src/modules/docs/contents/kernel/components/layout/usage/layout-viewbox.demo';
 
 describe('Layout 自动边界示例', () => {
   it('按内容边界输出等比例尺寸并保留两个节点', () => {
-    const markup = renderToStaticMarkup(createElement(LayoutViewboxDemo));
+    const markup = mountedMarkup(createElement(LayoutViewboxDemo));
     const svg = markup.match(/^<svg\b[^>]*>/)?.[0];
     const viewBox = svg
       ?.match(/viewBox="([^"]+)"/)?.[1]

@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import type { FC } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import { PreviewControlStateContext } from '../../src/modules/docs/components/component-preview/context';
 import CustomChannelDemo from '../../src/modules/docs/contents/viz/plot/channel/custom-channel/custom-channel';
 import CustomScaleDemo from '../../src/modules/docs/contents/viz/plot/channel/custom-channel/scale-custom.demo';
@@ -12,7 +13,7 @@ const renderWithValues = (
   canonicalValues: Readonly<Record<string, string | number | boolean>>,
   values: Readonly<Record<string, string | number | boolean>>,
 ) =>
-  renderToStaticMarkup(
+  mountedMarkup(
     <PreviewControlStateContext.Provider
       value={{
         canonicalValues,
