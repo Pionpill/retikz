@@ -1,5 +1,5 @@
+// @vitest-environment jsdom
 import type { ComponentType } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import type { PreviewControlValues } from '@/modules/docs/components/component-preview';
@@ -16,6 +16,8 @@ import InterruptionDemo from '@/modules/docs/contents/viz/plot/mark/path/line-in
 import { previewControlContract as seriesContract } from '@/modules/docs/contents/viz/plot/mark/path/line-series.controls';
 import SeriesDemo from '@/modules/docs/contents/viz/plot/mark/path/line-series.demo';
 import type { PreviewControlContract } from '@/modules/docs/preview';
+
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 
 type CoordinateScenario = {
   name: string;
@@ -67,7 +69,7 @@ const renderScenario = ({ Demo, contract }: CoordinateScenario, valuesOverride: 
   const canonicalValues = contract.canonicalValues as PreviewControlValues;
   const values = { ...canonicalValues, ...valuesOverride };
 
-  return renderToStaticMarkup(
+  return mountedMarkup(
     <PreviewControlStateContext.Provider
       value={{
         canonicalValues,
@@ -85,7 +87,7 @@ const renderScenario = ({ Demo, contract }: CoordinateScenario, valuesOverride: 
 const renderClosureScenario = (values: PreviewControlValues): string => {
   const canonicalValues = closureContract.canonicalValues as PreviewControlValues;
 
-  return renderToStaticMarkup(
+  return mountedMarkup(
     <PreviewControlStateContext.Provider
       value={{
         canonicalValues,
@@ -123,30 +125,45 @@ describe('PathMark playground 坐标系切换', () => {
     expect(polar).not.toBe(cartesian);
   });
 
-  it.each(scenarios)('$name 仅在极坐标分支暴露首尾闭合开关，并由关闭状态起步', scenario => {
-    const field = getPreviewControlFields(scenario.contract.controls).find(
-      candidate => candidate.id === scenario.closedId,
+  it.each(scenarios.filter(scenario => scenario.contract !== interruptionContract))(
+    '$name 仅在极坐标分支暴露首尾闭合开关，并由关闭状态起步',
+    scenario => {
+      const field = getPreviewControlFields(scenario.contract.controls).find(
+        candidate => candidate.id === scenario.closedId,
+      );
+
+      expect(field).toMatchObject({
+        kind: 'switch',
+        defaultValue: false,
+        visibleWhen: { controlId: scenario.coordinateId, oneOf: ['polar2D'] },
+      });
+      expect(scenario.contract.canonicalValues[scenario.closedId]).toBe(false);
+    },
+  );
+
+  it.each(scenarios.filter(scenario => scenario.contract !== interruptionContract))(
+    '$name 的极坐标首尾闭合开关会改变 PathMark 几何',
+    scenario => {
+      const open = renderScenario(scenario, {
+        [scenario.coordinateId]: 'polar2D',
+        [scenario.closedId]: false,
+      });
+      const closed = renderScenario(scenario, {
+        [scenario.coordinateId]: 'polar2D',
+        [scenario.closedId]: true,
+      });
+
+      expect(closed).not.toBe(open);
+    },
+  );
+
+  it('缺失值示例以 connectNulls 控制是否跨缺口，不提供手动闭合开关', () => {
+    const scenario = scenarios.find(item => item.contract === interruptionContract)!;
+    const open = renderScenario(scenario, { 'line-interruption-connect-nulls': false });
+    expect(renderScenario(scenario, { 'line-interruption-connect-nulls': true })).not.toEqual(open);
+    expect(getPreviewControlFields(interruptionContract.controls).map(field => field.id)).not.toContain(
+      scenario.closedId,
     );
-
-    expect(field).toMatchObject({
-      kind: 'switch',
-      defaultValue: false,
-      visibleWhen: { controlId: scenario.coordinateId, oneOf: ['polar2D'] },
-    });
-    expect(scenario.contract.canonicalValues[scenario.closedId]).toBe(false);
-  });
-
-  it.each(scenarios)('$name 的极坐标首尾闭合开关会改变 PathMark 几何', scenario => {
-    const open = renderScenario(scenario, {
-      [scenario.coordinateId]: 'polar2D',
-      [scenario.closedId]: false,
-    });
-    const closed = renderScenario(scenario, {
-      [scenario.coordinateId]: 'polar2D',
-      [scenario.closedId]: true,
-    });
-
-    expect(closed).not.toBe(open);
   });
 
   it('连接与样式开关数据点时保持固定取景，避免右侧路径被裁切', () => {

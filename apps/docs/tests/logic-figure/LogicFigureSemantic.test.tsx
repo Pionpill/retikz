@@ -1,9 +1,9 @@
+// @vitest-environment jsdom
 import { FlowDiagramSchema } from '@retikz/diagram/flow';
 import { Entity } from '@retikz/graph-react';
 import { convertReactToInputScene } from '@retikz/react';
 import { normalizeScene } from '@retikz/vanilla';
 import type { ReactNode } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { PreviewThemeProvider } from '@/modules/docs/components/component-preview/theme';
@@ -20,6 +20,8 @@ import {
 import OpaqueColorFlow from '@/modules/docs/contents/kernel/packages/foundation/utilities/opaque-color-flow';
 import AffineCompositionFlow from '@/modules/docs/contents/kernel/packages/math/transforms/affine-composition-flow';
 import CoordinateConversionFlow from '@/modules/docs/contents/kernel/packages/math/transforms/coordinate-conversion-flow';
+
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 
 /** 经过 React authoring 与 Vanilla normalize 读取逻辑图的 Source IR */
 const readLogicFigure = (element: ReactNode) => {
@@ -47,7 +49,7 @@ describe('LogicFigure 语义词汇', () => {
         </Entity>
       </LogicFigure>
     );
-    const reactSvg = renderToStaticMarkup(
+    const reactSvg = mountedMarkup(
       <PreviewThemeProvider theme={{ mode }}>
         <Figure />
       </PreviewThemeProvider>,
@@ -69,6 +71,8 @@ describe('LogicFigure 语义词汇', () => {
 
   it('定义站点 Entity 类型为重要、重要数据、次要和算法内容', () => {
     expect(LogicFigureEntityKind).toEqual({
+      Caption: 'docs.logic.caption',
+      Operation: 'docs.logic.operation',
       Important: 'docs.logic.important',
       ImportantData: 'docs.logic.importantData',
       Secondary: 'docs.logic.secondary',

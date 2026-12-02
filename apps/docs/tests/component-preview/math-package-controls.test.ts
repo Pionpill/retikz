@@ -1,12 +1,13 @@
+// @vitest-environment jsdom
 import type { ComponentType } from 'react';
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import type { PreviewControlValues } from '@/modules/docs/components/component-preview';
 import { PreviewControlStateContext } from '@/modules/docs/components/component-preview/context';
 import type { PreviewControlContract } from '@/modules/docs/preview';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import { getPreviewControlFields } from '../../src/modules/docs/components/component-preview/controls';
 import CurveSegmentsDemo from '../../src/modules/docs/contents/kernel/packages/math/algorithms/curve-segments';
 import {
@@ -24,7 +25,7 @@ type CurveSegmentsScenario = {
 const renderCurveSegments = (scenario: CurveSegmentsScenario, valuesOverride: PreviewControlValues): string => {
   const canonicalValues = scenario.contract.canonicalValues as PreviewControlValues;
 
-  return renderToStaticMarkup(
+  return mountedMarkup(
     createElement(
       PreviewControlStateContext.Provider,
       {
