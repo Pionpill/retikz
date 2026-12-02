@@ -14,6 +14,7 @@ import type {
   CompiledTextBlockLayout,
   CompiledTextBlockLine,
   CompiledTextLineLayout,
+  InlinePiece,
   InputInlineSegmentLayout,
   InputLabelBox,
   TextLayoutContext,
@@ -28,7 +29,7 @@ const layoutTextLine = (
   let x = 0;
   let ascent = 0;
   let descent = 0;
-  const pieces: CompiledTextLineLayout['pieces'] = [];
+  const pieces: Array<InlinePiece> = [];
 
   for (const [segmentIndex, segment] of segments.entries()) {
     if ('tex' in segment) {
@@ -98,7 +99,7 @@ export const layoutTextBlock = (
   let graphemes: Intl.Segmenter | undefined;
 
   for (const [sourceLineIndex, source] of sourceLines.entries()) {
-    let pieces: CompiledTextLineLayout['pieces'] = [];
+    let pieces: Array<InlinePiece> = [];
     let lineWidth = 0;
     let ascent = 0;
     let descent = 0;
@@ -197,7 +198,7 @@ export const layoutTextBlock = (
     }
 
     /** 尝试追加文本范围，超出宽度时先提交上一行 */
-    const appendRange = (start: number, end: number, tokenLayout?: ReturnType<typeof measureRange>) => {
+    const appendRange = (start: number, end: number, tokenLayout?: CompiledTextLineLayout) => {
       const candidateStart = pieces.length === 0 ? start : lineStart;
       // ⚡候选行恰好是已测 token 时复用布局，跨 token 仍按整行测量
       const candidate =

@@ -1,7 +1,12 @@
 import type { CanonicalPathStep } from '../../../../resolve';
 import type { IRPosition } from '../../../../schemas';
-import { BendInAngleSchema, BendLoosenessSchema, BendOutAngleSchema } from '../../../../schemas';
-import { bendControlPoints, outInControlPoints } from '../../../../shared/geometry';
+import {
+  DEFAULT_BEND_IN_ANGLE,
+  DEFAULT_BEND_LOOSENESS,
+  DEFAULT_BEND_OUT_ANGLE,
+  bendControlPoints,
+  outInControlPoints,
+} from '../../../../shared/geometry';
 import { clipTarget, foldCornersOf, isAutoBoundaryTarget, isSamePoint } from '../../target';
 import type { StrokeLoweringContext } from '../types';
 import type { StrokePreviousTarget } from './cursor';
@@ -94,9 +99,9 @@ export const lowerSegmentStep = (step: StrokeSegmentStep, context: SegmentStepLo
         ? outInControlPoints(
             fromReference,
             currentAnchor,
-            step.outAngle ?? BendOutAngleSchema.parse(undefined),
-            step.inAngle ?? BendInAngleSchema.parse(undefined),
-            step.looseness ?? BendLoosenessSchema.parse(undefined),
+            step.outAngle ?? DEFAULT_BEND_OUT_ANGLE,
+            step.inAngle ?? DEFAULT_BEND_IN_ANGLE,
+            step.looseness ?? DEFAULT_BEND_LOOSENESS,
           )
         : bendControlPoints(fromReference, currentAnchor, step.bendDirection, step.bendAngle);
     const fromClip = penOverride ?? clipTarget(previous.step.to, control1, targetContext);

@@ -5,7 +5,7 @@ import { DEFAULT_EPSILON, DEG_TO_RAD, lerp, point } from '@retikz/math';
 
 import type { BoundaryDefinition, ConnectionEnvelope, ConnectionEnvelopeKind } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
-import { rectangle } from '../../providers/shape';
+import { rectangle } from '../../providers';
 import type { CanonicalNodeBoundary } from '../../resolve';
 import {
   boundaryKey,
@@ -18,16 +18,14 @@ import {
 } from '../../resolve';
 import type { IRAnchorRef, IRBoundary, IRPosition } from '../../schemas';
 import type { Side } from '../../shared';
-import { boundsConnectionEnvelope, CenterAnchor, isAnchor, isDirectionalAnchor, rect as rectOps } from '../../shared';
+import { boundsConnectionEnvelope, CenterAnchor, isAnchor, rect as rectOps } from '../../shared';
 import { BuiltinCompileWarningCode, snapshotProviderPosition } from '../shared';
 import { calculateExpandedBoundaryRect } from './helpers';
 import type { BoundaryResolution, BoundaryState, BoundaryVisualResolution, CompiledBoundaryGeometry } from './types';
 
 /** 同一 layout 在局部 / 全局投影后尺寸可能不同，缓存 key 必须包含 rect 几何 */
-const formatConnectionEnvelopeCacheKey = (
-  rect: BoundaryVisualResolution['rect'],
-  kind: ConnectionEnvelopeKind,
-): string => `${kind}:${rect.x}:${rect.y}:${rect.width}:${rect.height}:${rect.rotate ?? 0}`;
+const formatConnectionEnvelopeCacheKey = (rect: CenteredBox, kind: ConnectionEnvelopeKind): string =>
+  `${kind}:${rect.x}:${rect.y}:${rect.width}:${rect.height}:${rect.rotate ?? 0}`;
 
 /** 校验 Shape definition 返回的安全包络 */
 const snapshotConnectionEnvelope = (
@@ -35,7 +33,7 @@ const snapshotConnectionEnvelope = (
   kind: ConnectionEnvelopeKind,
   envelope: ConnectionEnvelope,
   irPath?: PropertyPath,
-): Readonly<{ halfWidth: number; halfHeight: number }> => {
+): { halfWidth: number; halfHeight: number } => {
   const path = irPath ?? [];
   const { halfWidth, halfHeight } = envelope;
   if (!Number.isFinite(halfWidth) || !Number.isFinite(halfHeight) || halfWidth <= 0 || halfHeight <= 0) {
@@ -323,10 +321,6 @@ export const evaluateNamedBoundaryAnchor = (
   canon?: CanonicalNodeBoundary,
   state?: BoundaryState,
 ): Position => {
-  /** 将标准方向锚点退回到矩形边界求解；非标准名称返回 undefined */
-  const calculateFallbackAnchor = (boundaryRect: CenteredBox, anchorName: string): Position | undefined =>
-    isDirectionalAnchor(anchorName) ? rectOps.anchor(boundaryRect, anchorName) : undefined;
-
   if (isAnchor(name)) {
     if (name === CenterAnchor.Center) {
       const own = snapshotOptionalProviderPosition(
@@ -345,34 +339,16 @@ export const evaluateNamedBoundaryAnchor = (
         `Shape '${layout.shape.name}' anchor`,
         layout.shape.definition.resolveAnchor(shapeRect, name, layout.shape.params),
       );
-      if (own !== undefined) return own;
-
-      const fallbackRect = applyMargin
-        ? calculateExpandedBoundaryRect(layout.geometry.rect, layout.geometry.margin)
-        : layout.geometry.rect;
-      const p = calculateFallbackAnchor(fallbackRect, name);
-      if (p === undefined)
-        throw new RetikzCoreError(
-          RetikzCoreErrorCode.Compile,
-          `Unknown anchor '${name}' for shape '${layout.shape.name}'`,
-        );
-
-      return p;
+      return own ?? rectOps.anchor(shapeRect, name);
     }
 
     const { def, rect, params } = bindLayoutBoundary(layout, boundary, canon, undefined, state);
     const anchorRect = applyMargin ? calculateExpandedBoundaryRect(rect, layout.geometry.margin) : rect;
     const raw = def.resolveAnchor?.(anchorRect, name, params);
-    const p =
+    return (
       snapshotOptionalProviderPosition(`Boundary '${boundaryKey(boundary)}' anchor`, raw) ??
-      calculateFallbackAnchor(anchorRect, name);
-    if (p === undefined)
-      throw new RetikzCoreError(
-        RetikzCoreErrorCode.Compile,
-        `Unknown anchor '${name}' for shape '${layout.shape.name}'`,
-      );
-
-    return p;
+      rectOps.anchor(anchorRect, name)
+    );
   }
 
   // 形状专属命名 anchor 恒走视觉形状。
@@ -463,7 +439,7 @@ export const evaluateAnchorReference = (
   canon?: CanonicalNodeBoundary,
   state?: BoundaryState,
 ): IRPosition => {
-  if (typeof anchor === 'number') return evaluateNamedAnchor(layout, String(anchor), boundary, canon, state);
+  if (typeof anchor === 'number') return evaluateAngleBoundaryPoint(layout, anchor, boundary, true, canon, state);
   if (typeof anchor === 'string') return evaluateNamedAnchor(layout, anchor, boundary, canon, state);
   return calculateEdgePoint(layout, anchor.side, anchor.fraction);
 };

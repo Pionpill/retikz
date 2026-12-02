@@ -1,7 +1,6 @@
 import { lerp } from '@retikz/math';
 
 import type { IRAbsoluteTarget, IRNodeTarget, IRPosition } from '../../schemas';
-import { isBetweenPositionLike, isNodeTargetLike } from '../../shared';
 import { evaluatePosition } from './position';
 import type { PositionTargetEvaluation, PositionTargetEvaluateContext, PositionTargetWorldEvaluation } from './types';
 
@@ -17,7 +16,7 @@ export const evaluatePositionTargetWorld = (
   /** 判断点的两个坐标是否均为有限数值 */
   const isFinitePoint = (point: IRPosition): boolean => Number.isFinite(point[0]) && Number.isFinite(point[1]);
 
-  if (isNodeTargetLike(target)) {
+  if (!Array.isArray(target) && 'id' in target) {
     const reference = context.lookupReference(
       target.id,
       target.anchor !== undefined && (target.boundary === undefined || target.boundary === 'shape')
@@ -40,7 +39,7 @@ export const evaluatePositionTargetWorld = (
     };
   }
 
-  if (isBetweenPositionLike(target)) {
+  if (!Array.isArray(target) && 'between' in target) {
     const start = evaluatePositionTargetWorld(target.between[0], context).referencePoint;
     const end = evaluatePositionTargetWorld(target.between[1], context).referencePoint;
     if (start === null || end === null) return { target, referencePoint: null };
@@ -51,10 +50,12 @@ export const evaluatePositionTargetWorld = (
     return { target, referencePoint };
   }
 
-  const position = evaluatePosition(target, {
-    ...context,
-    evaluateBetweenWorld: between => evaluatePositionTargetWorld(between, context).referencePoint,
-  });
+  const position = evaluatePosition(
+    target,
+    context.evaluateBetweenWorld === undefined
+      ? { ...context, evaluateBetweenWorld: between => evaluatePositionTargetWorld(between, context).referencePoint }
+      : context,
+  );
 
   return {
     target,

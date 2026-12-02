@@ -62,10 +62,8 @@ export const createPositionEvaluateContext = (input: InputPositionEvaluateContex
 
   const transform = composedTransform ?? composeScopeTransform(transformChain);
 
-  const toLocal = (world: IRPosition): IRPosition =>
-    transformChain.length === 0 ? [world[0], world[1]] : inverseScopeTransform(world, transform);
-  const toWorld = (local: IRPosition): IRPosition =>
-    transformChain.length === 0 ? [local[0], local[1]] : applyScopeTransform(local, transform);
+  const toLocal = (world: IRPosition): IRPosition => inverseScopeTransform(world, transform);
+  const toWorld = (local: IRPosition): IRPosition => applyScopeTransform(local, transform);
   const bindNodeTargetBoundary = (target: IRNodeTarget, reference: PositionReferenceView) =>
     'position' in reference.geometry
       ? undefined
