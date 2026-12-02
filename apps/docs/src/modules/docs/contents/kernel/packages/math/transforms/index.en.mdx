@@ -1,123 +1,65 @@
 ---
 title: Transforms
-description: Use @retikz/math to calculate between a shape's local coordinates, world coordinates, and two-dimensional affine transforms.
+description: Use @retikz/math to convert between local and world coordinates and compose 2D affine matrices
 ---
 
-When a shape moves or rotates, the points that describe the shape can stay the same. A coordinate transform moves a point from the shape's own coordinate system into the coordinate system of the whole canvas, or converts it back again.
+When drawing a rotated rectangle, recalculating all four world vertices every time the box moves or spins is tedious and error-prone. Keeping vertices fixed in the shape's own **local coordinate system** and transforming them into canvas **world coordinates** is far cleaner.
 
-This page starts with the common case of local and world coordinates, then introduces two-dimensional affine matrices for composing translation, scaling, and rotation. On a first read, start with the first section and come back to affine matrices when you need them.
-
-## Basic usage
-
-Import from the root entry. Results are numbers or geometry, not rendered drawings.
-
-```ts
-import {
-  localToWorld,
-  worldToLocal,
-  applyAffine,
-  multiplyAffine,
-  type CenteredShape,
-  type AffineMatrix,
-} from '@retikz/math';
-
-const shape: CenteredShape = { x: 100, y: 60, rotate: 0 };
-const world = localToWorld(shape, [20, 0]); // [120, 60]
-const local = worldToLocal(shape, world); // [20, 0]
-```
+This page covers two layers of transforms: lightweight **centered-shape conversions** (rotation + translation) and general **2D affine matrices** (scaling, reflection, shear, and arbitrary chaining).
 
 ## Local and world coordinates
 
-Imagine a shape with its own orientation inside a larger canvas. The canvas has a fixed coordinate system, while the shape has another one: its center is the local origin, and its local `x` and `y` axes rotate with the shape.
+Canvas **world coordinates** stay fixed, while a shape's **local coordinates** place the origin at the shape center and rotate their `x` and `y` axes with the shape.
 
-| Coordinate system | Origin and axes                                 | Common use                            |
-| ----------------- | ----------------------------------------------- | ------------------------------------- |
-| Local             | Origin at the shape center; axes rotate with it | Describe vertices, anchors, and edges |
-| World             | Origin and axes fixed to the whole canvas       | Draw shapes and relate them to others |
+| Space | Origin and axes                                | Typical use                                             |
+| ----- | ---------------------------------------------- | ------------------------------------------------------- |
+| Local | Origin at shape center; axes rotate with shape | Describing interior vertices, anchors, and local bounds |
+| World | Fixed origin and axes across the entire canvas | Final drawing, hit testing, and cross-shape connectors  |
 
-In the diagram, the dashed lines are the fixed world axes, while the orange shape and orange axes belong to the same local coordinate system. Adjust the shape center, rotation, and local point in the control panel to see the same local point produce different world coordinates.
+In the preview below, dashed lines show the fixed world axes while the orange shape and axes form the local frame. Adjust center, rotation, or the local point to watch the resulting world point move:
 
 <ComponentPreview
   files={['coordinate-spaces', 'coordinate-spaces.preview.tsx']}
   size="lg"
-  caption="Adjust the shape center, rotation, and local point to see the world point move"
+  caption="Adjust center, rotation, and local point to observe how the world point moves"
   defaultSourceFile="coordinate-spaces.preview.tsx"
 />
 
-The demo control accepts degrees (°) and converts them with `degrees * Math.PI / 180` before calling the API. The API `rotate` value always uses radians.
+> The controls panel accepts degrees for readability and converts to radians before calling the API; `CenteredShape.rotate` always expects **radians**.
 
-`CenteredShape` describes this local coordinate system using a center and a rotation: `x` and `y` are the shape center in world coordinates, and `rotate` is the rotation in radians. `Math.PI / 4` is 45°; in screen coordinates, positive angles increase clockwise.
+Type <ApiSourceLink label="CenteredShape" path="packages/kernel/math/src/transforms/coordinate.ts" startLine={4}>`CenteredShape`</ApiSourceLink> describes `{ x, y, rotate? }` (where `Math.PI / 4` is `45°` clockwise on screen) and pairs with two inverse functions:
+
+- **Local → World**: Call <ApiSourceLink label="localToWorld" path="packages/kernel/math/src/transforms/coordinate.ts" startLine={21}>`localToWorld(shape, localPoint)`</ApiSourceLink> to rotate `localPoint` around the origin by `rotate` and translate by `(x, y)`.
+- **World → Local**: Call <ApiSourceLink label="worldToLocal" path="packages/kernel/math/src/transforms/coordinate.ts" startLine={37}>`worldToLocal(shape, worldPoint)`</ApiSourceLink> to subtract `(x, y)` and rotate back by `-rotate`—useful for hit testing or boundary checks inside rotated shapes.
 
 ```ts
 const shape: CenteredShape = { x: 100, y: 60, rotate: Math.PI / 4 };
-const world = localToWorld(shape, [20, 0]); // approximately [114.1, 74.1]
-const local = worldToLocal(shape, world); // approximately [20, 0]
+const world = localToWorld(shape, [20, 0]); // ~[114.14, 74.14]
+const local = worldToLocal(shape, world); // ~[20, 0]
 ```
 
-`[20, 0]` is not a fixed canvas position. It means “20 units to the right of the shape center” in the shape's own coordinates. `localToWorld` rotates that point with the shape and then adds the shape center; `worldToLocal` performs the reverse operation.
-
-Choose the function from the data you already have:
-
-| Known data                          | Result you need               | Function       |
-| ----------------------------------- | ----------------------------- | -------------- |
-| A local vertex, anchor, or boundary | Its position on the canvas    | `localToWorld` |
-| A canvas mouse or hit-test point    | Its position inside the shape | `worldToLocal` |
-
-The two functions are inverses. Both return a new point and leave the input tuple unchanged.
-
-### Algorithm notes
-
-The upper lane maps a local point to a world point: `localToWorld` rotates around the local origin by `rotate`, then adds the shape center. The lower lane performs the reverse: `worldToLocal` first subtracts the shape center, then rotates by the negative angle. `CenteredShape` sits between the lanes and supplies the shared center and rotation; when `rotate` is `0` or omitted, rotation leaves the point unchanged. The two lanes use different colors to distinguish conversion directions.
+The flow diagram below contrasts both inverse chains (when `rotate` is `0` or omitted, rotation leaves the point unchanged):
 
 <ComponentPreview
   files="coordinate-conversion-flow"
   size="sm"
   type="flow"
   hideCode
-  caption="The upper and lower lanes are inverse transforms that share CenteredShape parameters"
-/>
-<SourceLinks
-  sources={[{ label: 'Coordinate conversions', path: 'packages/kernel/math/src/transforms/coordinate.ts' }]}
+  caption="Both chains are exact inverses sharing the same CenteredShape parameters"
 />
 
-### Call summary
+## 2D affine matrices
 
-| Category | API             | Purpose                                                    |
-| -------- | --------------- | ---------------------------------------------------------- |
-| Type     | `CenteredShape` | Describes a shape center in world coordinates and rotation |
-| Method   | `localToWorld`  | Convert a shape-local point into world coordinates         |
-|          | `worldToLocal`  | Convert a world point into shape-local coordinates         |
+`CenteredShape` covers rotation and translation only. Whenever you also need **scaling, reflection, shear**, or nested scopes that compose multiple transforms into one matrix before mapping dozens of points, use 2D affine matrices.
 
-## Two-dimensional affine matrices
+Type <ApiSourceLink label="AffineMatrix" path="packages/kernel/math/src/transforms/affine.ts" startLine={5}>`AffineMatrix`</ApiSourceLink> matches the SVG / Canvas 6-tuple `[a, b, c, d, e, f]`, and <ApiSourceLink label="AFFINE_IDENTITY" path="packages/kernel/math/src/transforms/affine.ts" startLine={8}>`AFFINE_IDENTITY`</ApiSourceLink> is the frozen identity `[1, 0, 0, 1, 0, 0]`:
 
-The previous local-to-world conversion is itself an affine transform: rotate, then translate. `CenteredShape` reduces that common case to a center and an angle. When a transform also needs scaling, reflection, shear, or several composed steps, use a two-dimensional affine matrix. Think of it as a recipe for calculating a new point: give it `[x, y]`, and it produces `[x', y']`.
+- The linear block `[a, b, c, d]` represents $\begin{bmatrix} a & c \\ b & d \end{bmatrix}$ (scaling, rotation, reflection, shear).
+- The last pair `[e, f]` adds translation.
 
-`AffineMatrix` follows SVG / Canvas notation: it is a six-number tuple in the fixed order `[a, b, c, d, e, f]`. The values have two parts:
+This package does not bundle matrix builder or inverse helpers; in y-down screen coordinates, a clockwise rotation by `theta` radians around the origin is `[Math.cos(theta), Math.sin(theta), -Math.sin(theta), Math.cos(theta), 0, 0]`.
 
-| Part           | Intuitive role                                   |
-| -------------- | ------------------------------------------------ |
-| `[a, b, c, d]` | Combine rotation, scaling, reflection, and shear |
-| `[e, f]`       | Move the result to a new position                |
-
-The first four values form the linear part:
-
-$$
-\begin{bmatrix}
-a & c \\
-b & d
-\end{bmatrix}
-$$
-
-By the input coordinate each value receives, they mean:
-
-| Value | Contribution             |
-| ----- | ------------------------ |
-| `a`   | Input `x` to output `x'` |
-| `b`   | Input `x` to output `y'` |
-| `c`   | Input `y` to output `x'` |
-| `d`   | Input `y` to output `y'` |
-
-With that tuple order, the calculation for a point is:
+Calling <ApiSourceLink label="applyAffine" path="packages/kernel/math/src/transforms/affine.ts" startLine={30}>`applyAffine(matrix, point)`</ApiSourceLink> maps a point via:
 
 $$
 \begin{aligned}
@@ -126,29 +68,38 @@ y' &= bx + dy + f
 \end{aligned}
 $$
 
-For example, these matrices first scale the horizontal coordinate by 2 and the vertical coordinate by 3, then move the result right by 10 and down by 20:
+### Composing transforms: `multiplyAffine(outer, inner)`
+
+Matrix multiplication is not commutative. Keep one rule in mind: **`inner` runs first, `outer` runs second**—identical to function composition $f(g(p))$:
+
+$$
+\operatorname{apply}(O \times I,\ p) = \operatorname{apply}\bigl(O,\ \operatorname{apply}(I,\ p)\bigr)
+$$
+
+Call <ApiSourceLink label="multiplyAffine" path="packages/kernel/math/src/transforms/affine.ts" startLine={16}>`multiplyAffine(outer, inner)`</ApiSourceLink> to combine two matrices once, then apply the combined matrix to any number of points:
+
+<ComponentPreview
+  files="affine-composition-flow"
+  size="md"
+  type="flow"
+  hideCode
+  caption="Inner runs first, outer runs second; compose once, then apply to points"
+/>
+
+In the example below, `[4, 5]` scales by `(2, 3)` to `[8, 15]` first, then translates by `(10, 20)` to `[18, 35]`:
 
 ```ts
+import { applyAffine, multiplyAffine, type AffineMatrix } from '@retikz/math';
+
 const translate: AffineMatrix = [1, 0, 0, 1, 10, 20];
 const scale: AffineMatrix = [2, 0, 0, 3, 0, 0];
-const matrix = multiplyAffine(translate, scale);
 
-applyAffine(matrix, [4, 5]); // [18, 35]: scale first, then translate
+// inner = scale runs first, outer = translate runs second
+const combined = multiplyAffine(translate, scale);
+applyAffine(combined, [4, 5]); // [18, 35]
 ```
 
-The point therefore goes through `[4, 5] → [8, 15] → [18, 35]`; `[8, 15]` is the coordinate after scaling.
-
-In `multiplyAffine(outer, inner)`, `inner` is the inner transform applied first, and `outer` is the outer transform applied afterward. The example therefore scales first and translates second; swapping the arguments changes the result.
-
-### Algorithm notes
-
-A two-dimensional affine calculation has two stages: compose the recipe, then apply it. The inner matrix, `inner`, transforms the original point first; the outer matrix, `outer`, then transforms that result. They do not act from left to right in their written order. The composed matrix, `combined`, therefore satisfies:
-
-$$
-\operatorname{apply}(OI,p)=\operatorname{apply}(O,\operatorname{apply}(I,p))
-$$
-
-For `outer = [A, B, C, D, E, F]` and `inner = [a, b, c, d, e, f]`, write the composed result as `combined = [a', b', c', d', e', f']`:
+With `outer = [A, B, C, D, E, F]` and `inner = [a, b, c, d, e, f]`, the combined matrix `[a', b', c', d', e', f']` expands as:
 
 $$
 \begin{aligned}
@@ -158,42 +109,111 @@ e' &= Ae + Cf + E & f' &= Be + Df + F
 \end{aligned}
 $$
 
-The first four values compose rotation, scale, reflection, or shear. The final two first transform the inner translation `[e, f]`, then add the outer translation `[E, F]`. `multiplyAffine` only composes the recipe; `applyAffine` then uses an input point's `x` and `y` in two linear combinations to produce the new point.
+### Invertibility and similarity scale checks
 
-<ComponentPreview
-  files="affine-composition-flow"
-  size="md"
-  type="flow"
-  hideCode
-  caption="The inner transform runs first and the outer follows; compose them, then apply the resulting matrix to a point"
+Before consuming a caller-supplied or composed matrix, two guards verify geometric validity:
+
+- **Invertibility**: Call <ApiSourceLink label="isFiniteNonSingularAffine" path="packages/kernel/math/src/transforms/affine.ts" startLine={39}>`isFiniteNonSingularAffine(matrix)`</ApiSourceLink> to verify all six entries are finite and $|\det| = |ad - bc| > 10^{-12}$ (rejecting zero-scale or collapsed matrices).
+- **Uniform scale extraction**: Stroke widths and corner radii can scale by a single factor only under a **similarity transform** (uniform scale + rotation/reflection, with no shear or non-uniform stretch). Call <ApiSourceLink label="getAffineSimilarityScale" path="packages/kernel/math/src/transforms/affine.ts" startLine={48}>`getAffineSimilarityScale(matrix)`</ApiSourceLink> to retrieve that positive scalar factor (still positive under reflections where $\det < 0$), or `undefined` when the matrix is not a similarity transform.
+
+```ts
+import { getAffineSimilarityScale, isFiniteNonSingularAffine } from '@retikz/math';
+
+isFiniteNonSingularAffine([2, 0, 0, 2, 0, 0]); // true
+getAffineSimilarityScale([0, 2, -2, 0, 10, 0]); // 2 (90° rotation + uniform 2× scale)
+getAffineSimilarityScale([2, 0, 0, 3, 0, 0]); // undefined (non-uniform scale)
+```
+
+## Errors and limitations
+
+- `CenteredShape.rotate` always expects **radians** and never auto-converts degrees.
+- `multiplyAffine(outer, inner)` applies `inner` first and `outer` second; swapping arguments changes the combined translation and scaling/rotation order.
+- Matrices with non-finite entries or $|ad - bc| \le 10^{-12}$ fail `isFiniteNonSingularAffine` and yield `undefined` from `getAffineSimilarityScale`.
+- All transform helpers are pure and never mutate input points or matrices.
+
+## Related props
+
+This section summarizes all 9 public transform exports covered on this page. See the [API Reference](/kernel/packages/math/reference) for full signatures and JSDoc.
+
+<ComponentProps
+  items={[
+    {
+      name: 'CenteredShape',
+      kind: 'type',
+      type: '{ x: number; y: number; rotate?: number }',
+      defaultValue: 'rotate = 0',
+      description: 'World-space center position and rotation angle (in radians) of a shape.',
+    },
+    {
+      name: 'localToWorld',
+      kind: 'function',
+      type: '(shape: CenteredShape, localPoint: Position) => Position',
+      description: 'Rotates and translates a center-relative local point into world coordinates.',
+    },
+    {
+      name: 'worldToLocal',
+      kind: 'function',
+      type: '(shape: CenteredShape, worldPoint: Position) => Position',
+      description: 'Exact inverse of `localToWorld`, mapping a world point back into local coordinates.',
+    },
+    {
+      name: 'AffineMatrix',
+      kind: 'type',
+      type: 'readonly [number, number, number, number, number, number]',
+      description: '2D affine matrix `[a, b, c, d, e, f]` matching SVG / Canvas ordering.',
+    },
+    {
+      name: 'AFFINE_IDENTITY',
+      kind: 'constant',
+      type: 'AffineMatrix',
+      value: '[1, 0, 0, 1, 0, 0]',
+      description: 'Frozen identity 2D affine matrix.',
+    },
+    {
+      name: 'multiplyAffine',
+      kind: 'function',
+      type: '(outer: AffineMatrix, inner: AffineMatrix) => AffineMatrix',
+      description: 'Composes two affine matrices so `inner` applies first and `outer` applies second.',
+    },
+    {
+      name: 'applyAffine',
+      kind: 'function',
+      type: '(matrix: AffineMatrix, point: Position) => Position',
+      description: 'Applies an affine matrix to a 2D point and returns the transformed coordinate.',
+    },
+    {
+      name: 'isFiniteNonSingularAffine',
+      kind: 'function',
+      type: '(matrix: AffineMatrix) => boolean',
+      description: 'Returns `true` when all entries are finite and `|ad - bc| > 1e-12` (invertible).',
+    },
+    {
+      name: 'getAffineSimilarityScale',
+      kind: 'function',
+      type: '(matrix: AffineMatrix) => number | undefined',
+      description:
+        'Returns the positive uniform scale factor for similarity transforms (including reflections), or `undefined` otherwise.',
+    },
+  ]}
 />
-
-Choose between the two capabilities this way: use `localToWorld` / `worldToLocal` for local points around a shape center; use `AffineMatrix`, `multiplyAffine`, and `applyAffine` for arbitrary two-dimensional affine transforms or multi-step transform chains.
-
-When a consumer needs to check a matrix before using it, `isFiniteNonSingularAffine` verifies that it contains finite values and is invertible. For cases such as stroke scaling that require one uniform scale, `getAffineSimilarityScale` returns the scale factor and returns `undefined` for other matrices.
-
-<SourceLinks
-  sources={[{ label: 'Affine composition and application', path: 'packages/kernel/math/src/transforms/affine.ts' }]}
-/>
-
-### Call summary
-
-| Category | API                         | Purpose                                                                   |
-| -------- | --------------------------- | ------------------------------------------------------------------------- |
-| Type     | `AffineMatrix`              | Represents a 2D affine matrix in `[a, b, c, d, e, f]` order               |
-| Constant | `AFFINE_IDENTITY`           | Represents the identity matrix, which changes nothing                     |
-| Method   | `multiplyAffine`            | Compose two transforms: inner first, outer second                         |
-|          | `applyAffine`               | Map a point using the affine-matrix formula                               |
-|          | `isFiniteNonSingularAffine` | Check that a matrix has finite values and is invertible                   |
-|          | `getAffineSimilarityScale`  | Get the uniform scale of a similarity transform, or `undefined` otherwise |
 
 ## Further reading
 
 <LinkedSections
   items={[
     {
-      title: 'API reference',
-      description: 'Look up the complete public API',
+      title: 'Primitives',
+      description: 'Review points, vectors, ellipses, and bounds expressed in local coordinates',
+      url: '/kernel/packages/math/primitives',
+    },
+    {
+      title: 'Algorithms',
+      description: 'Run intersections, curve projections, and contour calculations in a shared coordinate space',
+      url: '/kernel/packages/math/algorithms',
+    },
+    {
+      title: 'API Reference',
+      description: 'Inspect complete signatures and JSDoc for all transform symbols',
       url: '/kernel/packages/math/reference',
     },
   ]}

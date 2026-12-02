@@ -5,21 +5,6 @@ description: Use @retikz/foundation structured errors, error-code conventions, a
 
 Throwing a bare `Error('invalid input')` across a multi-package pipeline makes it hard for callers to tell which package failed or branch reliably on error codes. Foundation provides a shared structured error base class alongside two lightweight scalar assertions, keeping error shape consistent while letting each package own its failure semantics.
 
-## Using this topic
-
-Import the error hierarchy and scalar assertions from the package root entry (see [Foundation overview](/kernel/packages/foundation#installation-and-usage) for installation):
-
-```ts
-import {
-  RetikzError,
-  RetikzFoundationError,
-  RetikzFoundationErrorCode,
-  assertNonEmptyString,
-  assertPositiveNumber,
-  isRetikzError,
-} from '@retikz/foundation';
-```
-
 ## Structured error base
 
 The base class <ApiSourceLink label="RetikzError" path="packages/kernel/foundation/src/error.ts" startLine={29}>`RetikzError<TCode, TDetails>`</ApiSourceLink> extends native `Error`, takes <ApiSourceLink label="RetikzErrorOptions" path="packages/kernel/foundation/src/error.ts" startLine={9}>`RetikzErrorOptions`</ApiSourceLink>, automatically sets `this.name` to the concrete subclass name, and exposes these fields:

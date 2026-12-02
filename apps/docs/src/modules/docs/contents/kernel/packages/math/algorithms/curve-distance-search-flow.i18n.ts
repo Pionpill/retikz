@@ -8,6 +8,7 @@ export type CurveDistanceSearchFlowI18n = Readonly<{
   label4: string;
   label5: string;
   label6: string;
+  label7: string;
 }>;
 
 /** 按文档语言获取 curve-distance-search-flow 文案 */
@@ -19,6 +20,7 @@ export const curveDistanceSearchFlowI18n: Record<Lang, CurveDistanceSearchFlowI1
     label4: 'L(t) 接近 d？',
     label5: '参数 t',
     label6: '是',
+    label7: '否',
   },
   en: {
     label1: 'Target d\nRange [lo, hi]',
@@ -27,5 +29,6 @@ export const curveDistanceSearchFlowI18n: Record<Lang, CurveDistanceSearchFlowI1
     label4: 'L(t) ≈ d?',
     label5: 'Parameter t',
     label6: 'yes',
+    label7: 'no',
   },
 };

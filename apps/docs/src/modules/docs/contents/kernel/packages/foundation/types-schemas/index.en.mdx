@@ -5,21 +5,6 @@ description: Use @retikz/foundation compile-time type utilities, built-in base Z
 
 Across a multi-package codebase, the same generic constraints appear everywhere: mutually exclusive fields, strings that autocomplete built-in values while still accepting custom extensions, strictly positive numbers, and uniform workload counters for performance observers. This page covers all of Foundation's type utilities, base schemas, and tracing contracts.
 
-## Using this topic
-
-Use `import type` for compile-time types and import runtime schemas and builders from the package root entry (see [Foundation overview](/kernel/packages/foundation#installation-and-usage) for installation):
-
-```ts
-import type {
-  OpenString,
-  PerformanceTraceRecord,
-  PropertyPath,
-  RequireExactlyOne,
-  WithRequiredProperties,
-} from '@retikz/foundation';
-import { PositiveNumberSchema, createOpenStringSchema } from '@retikz/foundation';
-```
-
 ## Compile-time type utilities
 
 The <ApiSourceLink label="src/types.ts" path="packages/kernel/foundation/src/types.ts" startLine={1}>`types.ts`</ApiSourceLink> module contains zero runtime code and exports 10 pure TypeScript helpers:

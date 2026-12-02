@@ -5,21 +5,6 @@ description: 使用 @retikz/foundation 的 RetikzError 异常骨架、错误码�
 
 在多包协作的调用链里，直接抛出裸 `Error('invalid input')` 会让调用方既分不清错误来自哪个包，也没法可靠地按错误类型做分支处理。Foundation 提供统一的结构化错误基类与两个轻量标量断言，让每个包既能共享一致的异常外形，又各自拥有独立的错误语义。
 
-## 接入方式
-
-异常基类、Foundation 自身错误类与标量断言统一从包根入口导入（安装见[基座总纲](/kernel/packages/foundation#安装与使用)）：
-
-```ts
-import {
-  RetikzError,
-  RetikzFoundationError,
-  RetikzFoundationErrorCode,
-  assertNonEmptyString,
-  assertPositiveNumber,
-  isRetikzError,
-} from '@retikz/foundation';
-```
-
 ## 结构化错误骨架
 
 基类 <ApiSourceLink label="RetikzError" path="packages/kernel/foundation/src/error.ts" startLine={29}>`RetikzError<TCode, TDetails>`</ApiSourceLink> 继承原生 `Error`，通过 <ApiSourceLink label="RetikzErrorOptions" path="packages/kernel/foundation/src/error.ts" startLine={9}>`RetikzErrorOptions`</ApiSourceLink> 构造，自动把 `this.name` 设为实际子类名，并在原生 `Error` 之上固定携带以下字段：
