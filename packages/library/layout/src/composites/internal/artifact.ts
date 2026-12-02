@@ -1,5 +1,6 @@
 import type { LayoutChildResult } from '@retikz/core';
 import { LayoutAlignmentGuideDimension } from '@retikz/core';
+import { mergeBoundsRects } from '@retikz/math';
 
 import type {
   LayoutArtifactAlignmentGuide,
@@ -140,12 +141,7 @@ const translateLayoutRect = (rect: LayoutRect, translation: Readonly<{ x: number
 export const unionLayoutArtifactRects = (rects: ReadonlyArray<LayoutArtifactRect>): LayoutArtifactRect => {
   if (rects.length === 0) return Object.freeze({ x: 0, y: 0, width: 0, height: 0 });
 
-  const minX = Math.min(...rects.map(rect => rect.x));
-  const minY = Math.min(...rects.map(rect => rect.y));
-  const maxX = Math.max(...rects.map(rect => rect.x + rect.width));
-  const maxY = Math.max(...rects.map(rect => rect.y + rect.height));
-
-  return Object.freeze({ x: minX, y: minY, width: maxX - minX, height: maxY - minY });
+  return Object.freeze({ ...rects.reduce(mergeBoundsRects) });
 };
 
 /** 求两个 rect 的正面积交集，无正面积时返回 null */

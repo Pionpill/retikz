@@ -808,6 +808,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'isFiniteBoundsRect',
         'isPositiveBoundsRect',
         'mergeBounds',
+        'mergeBoundsRects',
         'rectToBounds',
       ],
       schemas: [],
