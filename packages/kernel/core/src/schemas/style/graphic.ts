@@ -117,7 +117,7 @@ export const GraphicOpacitySchema = strictObject({
 
 /** 校验主体几何的投影与混合模式 */
 export const GraphicEffectsSchema = strictObject({
-  shadow: union([zodEnum(ShadowPreset), lazy(() => DropShadowSchema)])
+  shadow: union([zodEnum(ShadowPreset), DropShadowSchema])
     .optional()
     .describe('Drop shadow on the primary geometry.'),
   blendMode: zodEnum(BlendMode)

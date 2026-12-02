@@ -1,10 +1,10 @@
 import type { OpenString } from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 
-import type { IRFont, IRTextSegment } from '../../schemas';
+import type { FontStyle, FontWeightKeyword } from '../../schemas';
 import type { ScenePrimitiveBase, ScenePrimitiveOpacity } from './base';
 
-type SceneFontWeight = OpenString<Extract<IRFont['weight'], string>> | Extract<IRFont['weight'], number>;
+type SceneFontWeight = OpenString<FontWeightKeyword> | number;
 
 /** 行级字段（每行可独立指定），未填走块级 TextPrimitive 默认 */
 export type TextLine = {
@@ -19,7 +19,7 @@ export type TextLine = {
    * 行级字体族覆盖（CSS font-family）；缺省走块级
    * @default TextPrimitive.fontFamily
    */
-  fontFamily?: IRFont['family'];
+  fontFamily?: string;
   /**
    * 行级字重覆盖（CSS font-weight）；缺省走块级
    * @default TextPrimitive.fontWeight
@@ -29,7 +29,7 @@ export type TextLine = {
    * 行级字形覆盖；缺省走块级
    * @default TextPrimitive.fontStyle
    */
-  fontStyle?: IRFont['style'];
+  fontStyle?: FontStyle;
   /**
    * 行级文字颜色覆盖；缺省走块级 TextPrimitive.fill
    * @default TextPrimitive.fill
@@ -39,7 +39,7 @@ export type TextLine = {
    * 行级透明度 0..1 覆盖；缺省走块级
    * @default TextPrimitive.opacity
    */
-  opacity?: IRTextSegment['opacity'];
+  opacity?: number;
 };
 
 /** 文本图元的文字内容、字体、定位与度量 */
@@ -56,7 +56,7 @@ export type TextPrimitiveContent = {
    * 块级字体族
    * @default 'sans-serif'
    */
-  fontFamily?: IRFont['family'];
+  fontFamily?: string;
   /**
    * 块级字重
    * @default 'normal'
@@ -66,7 +66,7 @@ export type TextPrimitiveContent = {
    * 块级字形
    * @default 'normal'
    */
-  fontStyle?: IRFont['style'];
+  fontStyle?: FontStyle;
   /** 文本相对定位点的水平对齐方式 */
   align: 'start' | 'middle' | 'end';
   /** 定位点对应的文本基线方式 */

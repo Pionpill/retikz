@@ -13,7 +13,6 @@ export * from './mark';
 export {
   BuiltinPath,
   PathDecorationSchema,
-  PathFillRule,
   PathFillSchema,
   PathGeometrySchema,
   PathScaleSchema,

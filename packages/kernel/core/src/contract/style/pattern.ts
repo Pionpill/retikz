@@ -1,5 +1,5 @@
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
-import type { IRPatternLineStyle, IRPatternPaint } from '../../schemas';
+import type { PathLineCap, PathLineJoin, StrokeDashPattern } from '../../schemas';
 import type { PathPrimitive, ScenePrimitive } from '../scene';
 
 /** Pattern definition 消费的已解析线条样式 */
@@ -10,15 +10,15 @@ export type CanonicalPatternLineStyle = Pick<
   /** motif 描边颜色 */
   color: string;
   /** motif 描边宽度 */
-  strokeWidth?: IRPatternLineStyle['strokeWidth'];
+  strokeWidth?: number;
   /** 已解析的描边 dash pattern */
-  dashPattern?: IRPatternLineStyle['dashPattern'];
+  dashPattern?: StrokeDashPattern;
   /** 描边 dash offset */
-  dashOffset?: IRPatternLineStyle['dashOffset'];
+  dashOffset?: number;
   /** 描边端点线帽 */
-  lineCap?: IRPatternLineStyle['lineCap'];
+  lineCap?: PathLineCap;
   /** 描边拐角连接 */
-  lineJoin?: IRPatternLineStyle['lineJoin'];
+  lineJoin?: PathLineJoin;
 };
 
 /** Pattern definition 消费的完整线条样式周期 */
@@ -51,17 +51,17 @@ export type PatternEmitContext = Pick<
    * @description 仅当用户在 `pattern.strokeWidth` 显式给值时存在；缺省时由 motif 自行决定默认值
    * @default undefined
    */
-  strokeWidth?: IRPatternPaint['strokeWidth'];
+  strokeWidth?: number;
   /** 圆点半径，不参与线型覆盖 */
   radius?: number;
   /** 解析后的描边 dash pattern；已应用显式值与 dashed / dotted 预设优先级 */
-  dashPattern?: IRPatternPaint['dashPattern'];
+  dashPattern?: StrokeDashPattern;
   /** 描边 dash offset */
-  dashOffset?: IRPatternPaint['dashOffset'];
+  dashOffset?: number;
   /** 描边端点线帽 */
-  lineCap?: IRPatternPaint['lineCap'];
+  lineCap?: PathLineCap;
   /** 描边拐角连接 */
-  lineJoin?: IRPatternPaint['lineJoin'];
+  lineJoin?: PathLineJoin;
   /** 已继承基础字段并解析 preset 的横向线条样式 */
   horizontalStyle?: CanonicalPatternLineStyle;
   /** 已继承基础字段并解析 preset 的纵向线条样式 */

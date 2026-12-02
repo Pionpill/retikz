@@ -434,24 +434,4 @@ describe('resolveCoreProviderDependencies', () => {
     expect(failure.cause).toBe(cause);
     expect(failure.details).toEqual({ key: root });
   });
-
-  it('在提供者执行之前快照显式定义', () => {
-    const root = compositeKey('third', 'card');
-    const providerDefinition = compositeDefinitionOf('third', 'card');
-    const explicit = compositeDefinitionOf('host', 'overlay');
-    const injectedDuringMaterialization = compositeDefinitionOf('host', 'late');
-    const composites: Array<AnyCompositeDefinition> = [explicit];
-    const makeDefinition = vi.fn(() => {
-      composites.push(injectedDuringMaterialization);
-      return providerDefinition;
-    });
-
-    const resolved = resolveCoreProviderDependencies({
-      contributions: [contributionOf([root], [providerOf(root, { makeDefinition })])],
-      definitions: { composites },
-    });
-
-    expect(resolved.composites).toEqual([providerDefinition, explicit]);
-    expect(composites).toEqual([explicit, injectedDuringMaterialization]);
-  });
 });

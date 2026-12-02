@@ -1,6 +1,6 @@
 import type { JsonObject } from '@retikz/foundation';
 
-import type { IRMarkStyle, IRPosition } from '../../schemas';
+import type { IRPosition, PathLineCap, PathLineJoin, StrokeDashPattern } from '../../schemas';
 import type { PaintValue, PathPrimitive, ScenePrimitive } from '../scene';
 
 /** 标记图元生成上下文 */
@@ -17,13 +17,13 @@ export type MarkEmitContext = Pick<
   /** 局部轮廓线宽 */
   strokeWidth: number;
   /** 虚线节奏 */
-  dashPattern?: IRMarkStyle['dashPattern'];
+  dashPattern?: StrokeDashPattern;
   /** 虚线偏移 */
   dashOffset?: number;
   /** 描边端帽 */
-  lineCap?: IRMarkStyle['lineCap'];
+  lineCap?: PathLineCap;
   /** 描边连接 */
-  lineJoin?: IRMarkStyle['lineJoin'];
+  lineJoin?: PathLineJoin;
   /** 坐标取整函数 */
   round: (value: number) => number;
 };

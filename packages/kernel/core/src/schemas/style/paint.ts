@@ -8,7 +8,6 @@ import {
   NonBlankStringSchema,
 } from '@retikz/foundation';
 import {
-  object,
   lazy,
   literal,
   array,
@@ -64,16 +63,14 @@ export const PatternShapeNameSchema = createOpenStringSchema(BuiltinPatternShape
 );
 
 /** 校验渐变色标的归一化位置、CSS 颜色与可选透明度 */
-export const GradientStopSchema = object({
+export const GradientStopSchema = strictObject({
   offset: NormalizedFractionSchema.describe('Stop position along the gradient axis.'),
-  color: lazy(() => CssColorSchema).describe('CSS color for this stop.'),
-  opacity: lazy(() => OpacitySchema)
-    .optional()
-    .describe('Opacity of this stop.'),
+  color: CssColorSchema.describe('CSS color for this stop.'),
+  opacity: OpacitySchema.optional().describe('Opacity of this stop.'),
 });
 
 /** 校验至少含两个色标的线性渐变及可选方向角 */
-export const LinearGradientPaintSchema = object({
+export const LinearGradientPaintSchema = strictObject({
   kind: literal('linearGradient'),
   stops: array(GradientStopSchema).min(2),
   angle: number()
@@ -82,7 +79,7 @@ export const LinearGradientPaintSchema = object({
 });
 
 /** 校验径向渐变；中心与半径采用对象包围盒坐标 */
-export const RadialGradientPaintSchema = object({
+export const RadialGradientPaintSchema = strictObject({
   kind: literal('radialGradient'),
   stops: array(GradientStopSchema).min(2),
   center: tuple([number(), number()])
@@ -92,7 +89,7 @@ export const RadialGradientPaintSchema = object({
 });
 
 /** 校验锥形渐变的色标、中心及起始角 */
-export const ConicGradientPaintSchema = object({
+export const ConicGradientPaintSchema = strictObject({
   kind: literal('conicGradient'),
   stops: array(GradientStopSchema).min(2),
   center: tuple([number(), number()])
@@ -103,12 +100,10 @@ export const ConicGradientPaintSchema = object({
 
 /** 校验线状图案的局部样式覆盖；显式虚线序列优先于预设 */
 const PatternLineFieldsSchema = strictObject({
-  opacity: lazy(() => OpacitySchema).optional(),
+  opacity: OpacitySchema.optional(),
   shadow: lazy(() => GraphicEffectsSchema.shape.shadow),
   blendMode: lazy(() => GraphicEffectsSchema.shape.blendMode),
-  color: lazy(() => CssColorSchema)
-    .optional()
-    .describe('Line motif color override.'),
+  color: CssColorSchema.optional().describe('Line motif color override.'),
   strokeWidth: lazy(() => StrokeWidthSchema)
     .optional()
     .describe('Line motif stroke width override in user units.'),
@@ -203,9 +198,7 @@ const PatternFieldsSchema = strictObject({
     'Pattern motif provider name. Built-ins are `lines`, `dots`, and `grid`; custom names must be registered via CompileOptions.patterns.',
   ),
   color: PatternLineFieldsSchema.shape.color.describe('Motif color; any CSS color, defaults to `currentColor`'),
-  background: lazy(() => CssColorSchema)
-    .optional()
-    .describe('Tile background fill; omitted = transparent'),
+  background: CssColorSchema.optional().describe('Tile background fill; omitted = transparent'),
   size: PositiveNumberSchema.optional().describe(
     'Base motif size or spacing in user units; the definition may emit a different final tile size. Defaults to the definition value or 8.',
   ),
@@ -241,7 +234,7 @@ export const PatternPaintSchema = PatternFieldsSchema.extend({
 }).describe('Pattern paint server (hatching / dots / grid)');
 
 /** 校验以图片填充形状的资源地址与适配方式 */
-export const ImagePaintSchema = object({
+export const ImagePaintSchema = strictObject({
   kind: literal('image'),
   href: NonBlankStringSchema.describe('Image URL (http(s) or data URI)'),
   fit: zodEnum(ImageFit)
