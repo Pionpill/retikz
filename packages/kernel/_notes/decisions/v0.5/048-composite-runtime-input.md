@@ -59,7 +59,7 @@ path 精确指向原始 Source 的 composite，数字为数组下标，空路径
 
 Vanilla InputEmbedContribution 可携带相对 node 的 runtimeInputs；NormalizedInputEmbedChildren 返回相对 children 数组的绑定。父 adapter 按实际输出字段重定位，Vanilla 只汇合为最终 Source 位置，不猜测领域 child slot。同步 lower 消费由调用方提供的就绪输入；React 构造 Vanilla Input，不生成 Source 路径或绑定。
 
-CoreCompositeInputSourceDefinition 保存绑定集合或 undefined，以集合 identity 判定变化。createCoreComputation 通过 CoreComputationRuntimeOptions.compositeInputSource 接入后，从当前 candidate snapshot 读取绑定，固定 CompileOptions 不再提供另一份。调用方必须将新 Source 与新绑定置于同一 Runtime transaction；JSON 未变而准备结果改变时，也须以新集合触发编译。
+实例绑定随对应 Source 通过 CompileOptions.compositeInputs 提交。显式配置与当前作者场景的绑定由 Vanilla 在该次编译时汇合；绑定不进入后续场景的默认配置。即使 Source 内容相同，新的实例输入也必须与本次场景一起提交。
 
 每次同步更新同时提交 Source、绑定与 Theme；事务失败时保留上一份 Source、绑定与结果。提交前的异步任务及其结果取舍由调用方负责。
 
