@@ -7,7 +7,7 @@
 ### 通用骨架
 
 1. **开篇**：说明解决什么问题、最小输入与可观察结果。专题/扩展页先链接前置基础页，说明本页新增什么任务或组合后多解决了什么问题。
-2. **`## 接入方式` / `## Using this topic`**：说明文字 → 无 controls 且 `hideCode` 的最小 `ComponentPreview` → `DocTabs` 接入代码（四栏与双宿主规则见 [MDX 公共组件](mdx-components.md#doctabs--docsteps)）。组件页链接安装入口，不重复 npm 命令。
+2. **`## 接入方式` / `## Using this topic`**（按需）：仅在**与上级总纲无共同根入口**（如独立组件页、多宿主 React/Vanilla/IR 装配）或**从子路径入口导入**（subpath export / 独立注册装配）时保留；结构为说明文字 → 无 controls 且 `hideCode` 的最小 `ComponentPreview` → `DocTabs` 接入代码（四栏与双宿主规则见 [MDX 公共组件](mdx-components.md#doctabs--docsteps)），组件页链接安装入口、不重复 npm 命令。若上级包总纲已有 `## 安装与使用` 且本子页直接从同一根入口导入、无新增子路径或宿主装配，**省略本节**，开篇后直接进入功能章节。
 3. **功能章节**：按读者任务、结构与组合拆分 H2（不按字段或 demo 数量凑节）。每节依次写：整体介绍 → 必要属性表 → 示例说明 → 就地 controls demo → 结果与边界。公开判别字段有多种写法时，在首次 demo 前用紧凑表格对照选项、代码与视觉差异。
 4. **`## 补充说明` / `## Additional notes`** 或 **`## 错误与限制`**：收纳零散或需独立说明的真实限制；影响当前例子的条件就近交代。
 5. **`## 相关属性` / `## Related props`**：用 `<ComponentProps>` 精选本页讲过的公开成员并链接完整 API 参考（详见 [MDX 公共组件](mdx-components.md#componentprops相关属性)）。
