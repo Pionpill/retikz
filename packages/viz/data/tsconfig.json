@@ -8,6 +8,8 @@
     "tests/**/*.ts",
     "tests/**/*.tsx",
     "benchmarks/**/*.ts",
+    "evals/**/*.ts",
+    "vitest.eval.config.ts",
     "vite.config.ts",
     "vitest.bench.config.ts"
   ],
