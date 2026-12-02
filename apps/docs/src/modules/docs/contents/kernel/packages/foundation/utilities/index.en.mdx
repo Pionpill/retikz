@@ -1,30 +1,26 @@
 ---
 title: Utilities
-description: Reuse @retikz/foundation readonly collections, JSON snapshots, and static CSS color tools within their explicit static boundary.
+description: Use @retikz/foundation helpers for ID allocation, readonly Maps, JSON snapshots and equality, property paths, shallow object operations, and static CSS colors
 ---
 
-These utilities carry no drawing-domain semantics and can be reused by Retikz internal packages and extensions.
+This page covers every domain-agnostic runtime helper in `@retikz/foundation`: deterministic ID allocators, shallow readonly Maps, deeply frozen JSON snapshots, property path utilities, bounded object comparison/merging/picking, and host-free static CSS color computation.
 
-## Basic usage
+## Using this topic
 
-Import these capabilities from the package root:
+All helpers are plain TypeScript functions with no framework coupling. Import them from the package root entry (see [Foundation overview](/kernel/packages/foundation#installation-and-usage) for installation):
 
 ```ts
-import {
-  createReadonlyMap,
-  cloneAndFreezeJson,
-  jsonStructuralEquals,
-  assertPlainDataContainers,
-  parseStaticCssColor,
-  compositeOpaqueColor,
-} from '@retikz/foundation';
+import { compositeOpaqueColor, createIdAllocator } from '@retikz/foundation';
 
-const color = compositeOpaqueColor('#336699', '#ffffff', 0.2); // '#d6e0eb'
+const nextScopeId = createIdAllocator('scope').next(); // 'scope-0'
+const tint = compositeOpaqueColor('#336699', '#ffffff', 0.2); // '#d6e0eb'
 ```
 
 ## ID allocator
 
-`createIdAllocator(prefix)` returns an `IdAllocator` whose `next()` method joins the fixed prefix and a sequence number starting at 0 with `-`. An empty prefix produces `-0`, `-1`, and so on. Each instance counts independently, never reuses allocated numbers, and uses no global state.
+During compilation or internal tree building, you often need deterministic, reproducible IDs within a single session without leaking global counter state across runs.
+
+Calling <ApiSourceLink label="createIdAllocator" path="packages/kernel/foundation/src/id.ts" startLine={14}>`createIdAllocator(prefix)`</ApiSourceLink> returns an independent <ApiSourceLink label="IdAllocator" path="packages/kernel/foundation/src/id.ts" startLine={2}>`IdAllocator`</ApiSourceLink>. Each `next()` call joins `prefix` and an incrementing sequence starting at `0` with `-` (never recycling old numbers; an empty prefix yields `-0`, `-1`, and so on).
 
 ```ts
 import { createIdAllocator } from '@retikz/foundation';
@@ -34,140 +30,330 @@ ids.next(); // 'tree-1/scope-0'
 ids.next(); // 'tree-1/scope-1'
 ```
 
-The allocator does not guarantee uniqueness across instances. Callers requiring that guarantee must provide non-overlapping prefix namespaces and manage allocator lifetimes and existing IDs. Domain concepts such as Scopes, transactions, and tree roots remain with callers.
+Each allocator tracks only its own counter with no global state. If you need uniqueness across multiple allocators, supply disjoint prefix namespaces.
 
-## Readonly collection snapshots
+## Readonly collection snapshot
 
-`createReadonlyMap(entries)` copies input entries into an independent shallow snapshot. The result preserves native Map lookup, iteration, and insertion order without exposing `set`, `delete`, or `clear`; entry values retain their original identity and are not deep-copied or frozen.
+Exposing an internal `Map` directly lets callers mutate it via `set` or `clear`, while deep-cloning its contents breaks object identity for Definitions and runtime instances.
+
+Calling <ApiSourceLink label="createReadonlyMap" path="packages/kernel/foundation/src/collections.ts" startLine={9}>`createReadonlyMap(entries)`</ApiSourceLink> copies the input entries into a private backing `Map` and returns a frozen readonly wrapper:
+
+- Keeps native `size`, `get`, `has`, `keys`, `values`, `entries`, `forEach`, and insertion order (`forEach` passes the readonly snapshot itself as the third argument, never leaking the backing `Map`).
+- Omits `set`, `delete`, and `clear`.
+- **Shallow by design**: Clearing the original container does not affect the snapshot, but keys and values keep their original references without deep cloning or freezing.
 
 ```ts
+import { createReadonlyMap } from '@retikz/foundation';
+
 const definition = { kind: 'point' };
 const source = new Map([['point', definition]]);
-const definitions = createReadonlyMap(source);
+const snapshot = createReadonlyMap(source);
 
 source.clear();
-definitions.has('point'); // true
+snapshot.has('point'); // true
+snapshot.get('point') === definition; // true
 ```
 
-## JSON data snapshots
+## JSON snapshots and structural equality
 
-`cloneAndFreezeJson(value, path)` validates JSON-safe plain data and returns a detached deeply frozen copy. Cycles, accessors, symbol keys, sparse arrays, extra array properties, non-finite numbers, and class instances throw `RetikzFoundationError`.
+When configuration or IR must outlive the caller or sit in a cache, a shallow copy is not enough—mutating a nested field silently corrupts stored state. Foundation provides three distinct JSON helpers:
+
+| Function                                                                                                                                                   | Validates structure | Clones & freezes | Typical use                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ---------------- | ------------------------------------------------------------------ |
+| <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={227}>`cloneAndFreezeJson`</ApiSourceLink>               | Yes (full tree)     | Yes (deep)       | Capture external config or IR as an immutable snapshot             |
+| <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={215}>`assertPlainDataContainers`</ApiSourceLink> | Containers only     | No               | Reject prototype pollution, accessors, symbols, and cycles upfront |
+| <ApiSourceLink label="jsonStructuralEquals" path="packages/kernel/foundation/src/json.ts" startLine={239}>`jsonStructuralEquals`</ApiSourceLink>           | No                  | No               | Compare two valid JSON trees by structure and value                |
+
+### Deep freeze and container assertion
+
+`cloneAndFreezeJson(value, path = 'value')` validates JSON safety while producing a deeply frozen clone detached from the input (cloned objects use a `null` prototype). Cycles, non-finite numbers (`NaN` / `Infinity`), symbol keys, accessors, sparse arrays, extra array properties, and class instances immediately throw `RetikzFoundationError` (`FOUNDATION_JSON_ERROR`, with `details.path` pinpointing the failing location).
 
 ```ts
-const snapshot = cloneAndFreezeJson({ filters: [{ field: 'age', value: 18 }] });
+import { cloneAndFreezeJson } from '@retikz/foundation';
 
-Object.isFrozen(snapshot); // true
-Object.isFrozen(snapshot.filters); // true
+const raw = { filters: [{ field: 'age', value: 18 }] };
+const snapshot = cloneAndFreezeJson(raw, 'query');
+
+raw.filters[0].value = 99;
+snapshot.filters[0].value; // 18
+Object.isFrozen(snapshot.filters[0]); // true
 ```
 
-`assertPlainDataContainers(value, path)` checks container structure without copying data or reading accessors. It is reserved for runtime Definition boundaries that have no persisted schema but still need plain-container isolation. Source inputs with an owner schema consume the Zod `parse()` result directly instead of using this assertion as a generic preflight.
+When you do not want to copy data and only need to reject unsafe containers before reading properties (for example, at a runtime Definition boundary without a persistence schema), use `assertPlainDataContainers(value, path = 'value')`. It checks only plain object/array containers, descriptors, and cycles without invoking getters or validating leaf value domains.
 
-## JSON structural comparison
+### Structural equality
 
-`jsonStructuralEquals(left, right)` checks whether two JSON values have the same structure and content. Distinct object references and different property insertion orders can still compare equal; array element order matters.
+`jsonStructuralEquals(left, right)` recursively compares two valid JSON trees: object property order is ignored, array order matters, and scalars use `Object.is` (so `NaN` equals `NaN`, while `0` and `-0` differ). Callers are responsible for passing valid JSON trees—this helper skips validation and does not support cycles, `Date`, `Map`, or class instances.
 
 ```ts
+import { jsonStructuralEquals } from '@retikz/foundation';
+
 jsonStructuralEquals({ field: 'age', value: 18 }, { value: 18, field: 'age' }); // true
 jsonStructuralEquals({ values: [1, 2] }, { values: [2, 1] }); // false
 jsonStructuralEquals({ value: 0 }, { value: -0 }); // false
 ```
 
-Use it to compare configuration snapshots or check whether data content has changed. It reads the tree recursively without mutating either input. Scalars use `Object.is`, so `0` and `-0` differ.
+## Property path utilities
 
-Both inputs must already be valid JSON data trees. The function does not validate JSON or handle cycles, `Date`, `Map`, or class instances. Validate unknown external input with its owning schema first.
+Diagnostics, incremental change tracking, and provenance locators address nested data using structured arrays (<ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={69}>`PropertyPath`</ApiSourceLink> = `ReadonlyArray<string | number>`), where strings name object properties and numbers name array indices. Unlike concatenated strings, structured paths never confuse `"0"` with `0` and sort cleanly by ancestor order.
 
-## Static CSS colors
+Foundation exports six pure helpers for working with `PropertyPath`:
 
-`parseStaticCssColor(input)` parses a CSS color that needs no host environment into normalized sRGB channels `{ r, g, b, a }`; `compositeOpaqueColor(foreground, backdrop, weight)` precomposes a static foreground at a `0..1` weight over an opaque backdrop and returns lowercase `#rrggbb`.
+| Function                                                                                                                                          | Behavior                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| <ApiSourceLink label="isPropertyPathEqual" path="packages/kernel/foundation/src/json.ts" startLine={10}>`isPropertyPathEqual`</ApiSourceLink>     | Compares length, segment values, and string vs. number types (`[0]` and `['0']` are not equal)                                  |
+| <ApiSourceLink label="hasPropertyPathPrefix" path="packages/kernel/foundation/src/json.ts" startLine={19}>`hasPropertyPathPrefix`</ApiSourceLink> | Checks whether a path sits under a prefix subtree (including the prefix itself)                                                 |
+| <ApiSourceLink label="comparePropertyPaths" path="packages/kernel/foundation/src/json.ts" startLine={29}>`comparePropertyPaths`</ApiSourceLink>   | Sorts segment by segment: numbers numerically before strings, strings by code point, ancestors before descendants               |
+| <ApiSourceLink label="encodePropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={46}>`encodePropertyPath`</ApiSourceLink>       | JSON-encodes a path into a stable `Map` / `Set` key preserving number vs. string distinctions                                   |
+| <ApiSourceLink label="formatPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={53}>`formatPropertyPath`</ApiSourceLink>       | Formats into a readable access expression: dot notation for identifiers, brackets for indices/special keys, `$` for empty paths |
+| <ApiSourceLink label="readPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={69}>`readPropertyPath`</ApiSourceLink>           | Safely reads an own property along the path; returns `undefined` on type mismatch, out-of-range index, or missing key           |
 
 ```ts
-parseStaticCssColor('darkorange');
-compositeOpaqueColor('#336699', '#ffffff', 0.2); // '#d6e0eb'
+import {
+  comparePropertyPaths,
+  encodePropertyPath,
+  formatPropertyPath,
+  hasPropertyPathPrefix,
+  isPropertyPathEqual,
+  readPropertyPath,
+} from '@retikz/foundation';
+
+const scene = { children: [{ id: 'A', 'data-role': 'start' }] };
+const path = ['children', 0, 'data-role'] as const;
+
+readPropertyPath(scene, path); // 'start'
+formatPropertyPath(path); // 'children[0]["data-role"]'
+formatPropertyPath([]); // '$'
+hasPropertyPathPrefix(path, ['children', 0]); // true
+isPropertyPathEqual([0], ['0']); // false
+encodePropertyPath([0]) === encodePropertyPath(['0']); // false
+
+// Ancestors first, numeric segments sorted numerically (2 before 10)
+[['children', 10], ['children'], ['children', 2]].sort(comparePropertyPaths);
+// [['children'], ['children', 2], ['children', 10]]
 ```
 
-The normal path validates the weight, parses foreground and backdrop, requires an opaque backdrop, then uses `foreground.a × weight` as the effective alpha for source-over sRGB precomposition. Any validation or parsing failure throws `RetikzFoundationError`.
+## Object comparison, shallow merge, and picking
 
-<ComponentPreview files="opaque-color-flow" size="sm" type="flow" hideCode />
+These helpers operate on runtime JavaScript objects (which may hold symbol keys, functions, or class instances) rather than strict JSON trees. If reading a property or invoking a policy callback throws, the failure is wrapped in `RetikzFoundationError` with the original exception preserved as `cause`.
 
-`staticCssNamedColorHexByName` is the named-color manifest supported by the parser. The catalog below consumes that public manifest directly. Search by color name or hex value, or enter a static hex, `rgb()`, or `hsl()` value supported by Foundation to preview it.
+### Bounded-depth comparison
 
-<StaticCssColorCatalog
-  searchLabel="Search named colors or CSS values"
-  emptyMessage="No named colors match this query."
-  previewLabel="Static color preview"
-/>
+When checking whether shallow props changed during incremental compilation, full-tree `jsonStructuralEquals` cannot accept functions or instances and cannot cap traversal depth. Use <ApiSourceLink label="compareProperties" path="packages/kernel/foundation/src/objects.ts" startLine={18}>`compareProperties(previous, current, options?)`</ApiSourceLink> instead:
 
-Dynamic `currentColor`, CSS variables, system colors, and host colors such as P3 are outside this boundary. Foundation neither reads Theme modes nor interprets drawing fields.
-
-## Bounded-depth property comparison
-
-`compareProperties(previous, current, options)` compares own enumerable properties of plain objects and arrays. Omitting the third argument expands one level by default. Set `depth` to choose the maximum number of levels; values at the boundary are compared with `Object.is`.
+- Defaults to `depth: 1` (expands one level of plain objects or native arrays). At the depth limit, or for `Date`, `Map`, `Set`, functions, and class instances, comparison falls back to `Object.is`.
+- Inspects own enumerable string and symbol keys, ignores insertion order and the difference between `Object.prototype` and `null`-prototype plain objects, and compares array length and holes (a hole does not equal explicit `undefined`).
+- Passing a negative or non-safe integer `depth` throws `RetikzFoundationError`; cyclic references naturally stop at the depth boundary.
 
 ```ts
 import { compareProperties } from '@retikz/foundation';
 
-compareProperties({ value: 1 }, { value: 1 }); // true, default depth: 1
+compareProperties({ value: 1 }, { value: 1 }); // true (default depth: 1)
 compareProperties({ child: { value: 1 } }, { child: { value: 1 } }); // false
 compareProperties({ child: { value: 1 } }, { child: { value: 1 } }, { depth: 2 }); // true
-compareProperties({ value: 1 }, { value: 1 }, { depth: 0 }); // false, reference comparison only
+compareProperties({ value: 1 }, { value: 1 }, { depth: 0 }); // false (Object.is only)
 ```
 
-| Option  | Type     | Default | Meaning                                                                           |
-| ------- | -------- | ------- | --------------------------------------------------------------------------------- |
-| `depth` | `number` | `1`     | A non-negative safe integer; `0` uses only `Object.is` without reading properties |
+### Shallow merging and field picking
 
-Comparison includes string and symbol keys and ignores insertion order and non-enumerable properties. Array length, holes, and extra enumerable properties participate: a hole differs from an explicit `undefined`, and arrays differ from plain objects. The difference between `Object.prototype` and a null prototype does not affect plain-object comparison.
+When layering configuration (theme defaults → scope inheritance → explicit node props), plain object spread `{ ...parent, ...child }` has a subtle trap: `{ color: undefined }` on `child` overwrites `parent.color` with `undefined`.
 
-Dates, Maps, Sets, class instances, and functions are compared only by reference. Numbers follow `Object.is`: `NaN` equals `NaN`, while `0` differs from `-0`. Cyclic references also stop at the depth boundary; the function does not determine cyclic structural equivalence.
+Foundation provides three shallow helpers that always return a new object without mutating inputs or recursively merging nested objects:
 
-The function does not mutate inputs, but it reads enumerable accessors reached during traversal. Invalid depth or failed property inspection or access throws `RetikzFoundationError`; access errors are preserved as `cause`. Use `jsonStructuralEquals` above to compare complete JSON data trees.
-
-## Shallow property merging
-
-Use `mergeProperties(sources, options)` to combine priority layers: sources are applied from left to right, with later properties taking precedence. It returns a new object without mutating inputs or recursively merging nested objects.
-
-Use `mergeDefinedProperties(sources)` to skip undefined properties and preserve earlier values. It still retains `null`, `false`, `0`, and empty strings.
+- **Merge defined properties** (<ApiSourceLink label="mergeDefinedProperties" path="packages/kernel/foundation/src/objects.ts" startLine={79}>`mergeDefinedProperties(sources)`</ApiSourceLink>): Merges left to right (later sources win), skipping `undefined` sources and `undefined` property values while **preserving `null`, `false`, `0`, and `""`**.
+- **Merge with custom policy** (<ApiSourceLink label="mergeProperties" path="packages/kernel/foundation/src/objects.ts" startLine={103}>`mergeProperties(sources, options?)`</ApiSourceLink>): General-purpose shallow merge. Keeps all own enumerable property values (including `undefined`) by default; pass `shouldOverride(value, key)` to customize writes (invoked for initial writes too; returning `false` skips the write without deleting an existing merged value). Returns `Partial<T>` because any field may be filtered out.
+- **Pick defined fields** (<ApiSourceLink label="pickDefined" path="packages/kernel/foundation/src/objects.ts" startLine={141}>`pickDefined(source, fields)`</ApiSourceLink>): Extracts only the listed keys from a single source object while omitting `undefined` values (keeping `null`, `false`, `0`, and `""`)—handy when forwarding a clean prop subset downstream.
 
 ```ts
-import { mergeDefinedProperties } from '@retikz/foundation';
+import { mergeDefinedProperties, mergeProperties, pickDefined } from '@retikz/foundation';
 
-const options = mergeDefinedProperties<{ color?: string | null; width?: number }>([
+const resolved = mergeDefinedProperties<{ color?: string | null; width?: number }>([
   { color: 'red', width: 1 },
-  { width: 2 },
+  undefined,
   { color: undefined, width: 0 },
 ]);
 // { color: 'red', width: 0 }
+
+// Ignore both undefined and null without accidentally dropping 0, false, or ''
+const nonNull = mergeProperties([{ color: 'red' }, { color: null }], {
+  shouldOverride: value => value !== undefined && value !== null,
+});
+// { color: 'red' }
+
+// Pick only defined fields from a source object
+const subset = pickDefined({ fill: 'blue', stroke: undefined, opacity: 0 }, ['fill', 'stroke', 'opacity']);
+// { fill: 'blue', opacity: 0 }
 ```
 
-`mergeProperties` accepts `shouldOverride(value, key)`, which applies to both initial writes and subsequent overrides. Returning `false` skips the current property without deleting an earlier value. To also ignore `null`, use `value => value !== undefined && value !== null`; a truthiness check would also discard `false`, `0`, and empty strings.
+## Static CSS colors
 
-Without a policy, property values of `undefined` and `null` overwrite earlier values; an `undefined` source is always skipped. Only own enumerable string and symbol properties are copied, while nested objects and arrays retain their references. Since the policy can filter any field, the return type is `Partial<T>`; consumers supply required fields. Property-read or policy-callback failures throw `RetikzFoundationError` with the original exception preserved as `cause`.
+In server builds, Node benchmarks, or pure compilation passes, there is no browser DOM or computed style engine. When you need deterministic color parsing or want to pre-composite a translucent foreground onto an opaque backdrop, use these static color primitives:
 
-<SourceLinks
-  sources={[
+- **Parse channels** (<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={349}>`parseStaticCssColor(input)`</ApiSourceLink>): Parses a static CSS color into a normalized <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={4}>`ParsedCssColor`</ApiSourceLink> (`{ r, g, b, a }` in `0..1`), returning `null` for invalid or unsupported inputs.
+- **Pre-composite onto opaque backdrop** (<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={395}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>): Pre-composites a static foreground color onto a **fully opaque** static backdrop using a `[0, 1]` weight, returning lowercase six-digit `#rrggbb`.
+- **Built-in named color map** (<ApiSourceLink label="staticCssNamedColorHexByName" path="packages/kernel/foundation/src/color.ts" startLine={171}>`staticCssNamedColorHexByName`</ApiSourceLink>): Frozen lookup map of all CSS named colors supported by the parser to lowercase `#rrggbb`.
+
+### Supported syntax subset
+
+`parseStaticCssColor` is case-insensitive, trims ASCII whitespace, and accepts:
+
+- Standard CSS named colors (listed in the catalog below) and `transparent`
+- Hexadecimal notation: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`
+- Legacy comma-separated functions: `rgb(r, g, b)`, `rgba(r, g, b, a)`, `hsl(h, s%, l%)`, `hsla(h, s%, l%, a)` (all three RGB channels must use either numbers or percentages consistently)
+- Modern space-separated functions: `rgb(r g b / a)`, `hsl(h s% l% / a)` (hue supports unitless degrees, `deg`, `grad`, `rad`, and `turn`)
+
+Host-dependent colors—`currentColor`, `var(--token)`, system colors, and wide-gamut `color(display-p3 ...)`—are **never guessed or approximated**: `parseStaticCssColor` returns `null`, and `compositeOpaqueColor` throws `RetikzFoundationError` (`FOUNDATION_COLOR_ERROR`, with `details` identifying whether `foreground`, `backdrop`, or `weight` failed).
+
+### Compositing flow and color catalog
+
+`compositeOpaqueColor` validates `weight`, parses `foreground` and `backdrop`, ensures the backdrop is opaque, and runs sRGB source-over compositing with effective alpha `foreground.a × weight` before rounding to `#rrggbb`:
+
+<ComponentPreview files="opaque-color-flow" size="sm" type="flow" hideCode />
+
+```ts
+import { compositeOpaqueColor, parseStaticCssColor } from '@retikz/foundation';
+
+parseStaticCssColor('hsl(0.5turn 100% 50% / 50%)'); // { r: 0, g: 1, b: 1, a: 0.5 }
+compositeOpaqueColor('#336699', '#ffffff', 0.2); // '#d6e0eb'
+```
+
+The interactive catalog below reads `staticCssNamedColorHexByName` directly. Search by color name or hex value, or type any static color syntax supported by Foundation to preview it.
+
+<StaticCssColorCatalog
+  searchLabel="Search color name or CSS color"
+  emptyMessage="No matching named colors"
+  previewLabel="Static color preview"
+/>
+
+## Related props
+
+This section summarizes the public utility members covered on this page. See the [API Reference](/kernel/packages/foundation/reference) for full signatures, generics, and JSDoc.
+
+<ComponentProps
+  items={[
     {
-      label: 'Readonly Map shallow snapshot implementation',
-      path: 'packages/kernel/foundation/src/collections.ts',
-      startLine: 1,
-      endLine: 32,
+      name: 'createIdAllocator',
+      kind: 'function',
+      type: '(prefix: string) => IdAllocator',
+      description:
+        'Creates an instance-level incrementing ID allocator producing `<prefix>-0`, `<prefix>-1` without global state.',
     },
     {
-      label: 'Plain-data container assertion and JSON deep-freeze implementation',
-      path: 'packages/kernel/foundation/src/json.ts',
-      startLine: 1,
-      endLine: 111,
+      name: 'createReadonlyMap',
+      kind: 'function',
+      type: '<TKey, TValue>(entries: Iterable<readonly [TKey, TValue]>) => ReadonlyMap<TKey, TValue>',
+      description:
+        'Copies entries into a shallow readonly Map snapshot without mutating methods, preserving key/value object identity.',
     },
     {
-      label: 'Named-color manifest',
-      path: 'packages/kernel/foundation/src/color.ts',
-      startLine: 168,
-      endLine: 180,
+      name: 'cloneAndFreezeJson',
+      kind: 'function',
+      type: '<T>(value: T, path?: string) => T',
+      defaultValue: "path = 'value'",
+      description:
+        'Validates JSON safety and returns a deeply frozen clone detached from input; throws `FOUNDATION_JSON_ERROR` on invalid data.',
     },
     {
-      label: 'Static CSS color parser and precomposition',
-      path: 'packages/kernel/foundation/src/color.ts',
-      startLine: 343,
-      endLine: 429,
+      name: 'assertPlainDataContainers',
+      kind: 'function',
+      type: '(value: unknown, path?: string) => void',
+      defaultValue: "path = 'value'",
+      description:
+        'Validates plain object/array containers, descriptors, and cycles without cloning or invoking getters.',
+    },
+    {
+      name: 'jsonStructuralEquals',
+      kind: 'function',
+      type: '(left: unknown, right: unknown) => boolean',
+      description:
+        'Recursively compares two valid JSON trees by structure and value; ignores object key order and uses `Object.is` for scalars.',
+    },
+    {
+      name: 'isPropertyPathEqual',
+      kind: 'function',
+      type: '(left: PropertyPath, right: PropertyPath) => boolean',
+      description: 'Checks whether two property paths match in length, segment values, and string/number types.',
+    },
+    {
+      name: 'hasPropertyPathPrefix',
+      kind: 'function',
+      type: '(path: PropertyPath, prefix: PropertyPath) => boolean',
+      description: 'Checks whether `path` starts with `prefix` (including the prefix itself).',
+    },
+    {
+      name: 'comparePropertyPaths',
+      kind: 'function',
+      type: '(left: PropertyPath, right: PropertyPath) => number',
+      description:
+        'Compares property paths segment by segment: numbers numerically before strings, ancestors before descendants.',
+    },
+    {
+      name: 'encodePropertyPath',
+      kind: 'function',
+      type: '(path: PropertyPath) => string',
+      description: 'Encodes a property path into a stable JSON key string suitable for `Map` or `Set`.',
+    },
+    {
+      name: 'formatPropertyPath',
+      kind: 'function',
+      type: '(path: PropertyPath) => string',
+      description: 'Formats a property path into a readable access expression, rendering an empty path as `$`.',
+    },
+    {
+      name: 'readPropertyPath',
+      kind: 'function',
+      type: '(root: unknown, path: PropertyPath) => unknown',
+      description:
+        'Reads an own property along the path, returning `undefined` on type mismatch or missing properties.',
+    },
+    {
+      name: 'compareProperties',
+      kind: 'function',
+      type: '(previous: unknown, current: unknown, options?: ComparePropertiesOptions) => boolean',
+      defaultValue: '{ depth: 1 }',
+      description:
+        'Compares own enumerable properties (including symbol keys) of plain objects and arrays up to `depth`; falls back to `Object.is`.',
+    },
+    {
+      name: 'mergeDefinedProperties',
+      kind: 'function',
+      type: '<T extends object>(sources: ReadonlyArray<Readonly<T> \| undefined>) => Partial<T>',
+      description:
+        'Shallow-merges left to right, skipping `undefined` sources and values while preserving `null`, `false`, `0`, and `""`.',
+    },
+    {
+      name: 'mergeProperties',
+      kind: 'function',
+      type: '<T extends object>(sources: ReadonlyArray<Readonly<T> \| undefined>, options?: MergePropertiesOptions<NoInfer<T>>) => Partial<T>',
+      defaultValue: '{}',
+      description: 'Shallow-merges left to right with an optional `shouldOverride(value, key)` write policy.',
+    },
+    {
+      name: 'pickDefined',
+      kind: 'function',
+      type: '<TSource extends object, TKey extends keyof TSource>(source: TSource, fields: ReadonlyArray<TKey>) => Partial<Pick<TSource, TKey>>',
+      description:
+        'Shallowly picks listed keys from `source`, omitting `undefined` while keeping `null` and other falsy values.',
+    },
+    {
+      name: 'parseStaticCssColor',
+      kind: 'function',
+      type: '(input: string) => ParsedCssColor \| null',
+      description:
+        'Parses the static CSS color subset into normalized `{ r, g, b, a }`, returning `null` for unsupported inputs.',
+    },
+    {
+      name: 'compositeOpaqueColor',
+      kind: 'function',
+      type: '(foreground: string, backdrop: string, weight: number) => `#${string}`',
+      description:
+        'Pre-composites a static foreground color onto an opaque backdrop in sRGB by a `[0, 1]` weight, returning `#rrggbb`.',
+    },
+    {
+      name: 'staticCssNamedColorHexByName',
+      kind: 'constant',
+      type: 'Readonly<Record<string, `#${string}`>>',
+      description: 'Frozen map of all CSS named colors supported by `parseStaticCssColor` to lowercase `#rrggbb`.',
     },
   ]}
 />
@@ -177,8 +363,18 @@ Without a policy, property values of `undefined` and `null` overwrite earlier va
 <LinkedSections
   items={[
     {
-      title: 'API reference',
-      description: 'Look up public types and full contracts',
+      title: 'Types & Contracts',
+      description: 'Explore PropertyPath, JSON types, built-in base schemas, and performance tracing contracts',
+      url: '/kernel/packages/foundation/types-schemas',
+    },
+    {
+      title: 'Validation & Errors',
+      description: 'Learn about RetikzFoundationError and the error codes thrown by these helpers',
+      url: '/kernel/packages/foundation/validation-errors',
+    },
+    {
+      title: 'API Reference',
+      description: 'Inspect complete signatures and JSDoc for every utility',
       url: '/kernel/packages/foundation/reference',
     },
   ]}

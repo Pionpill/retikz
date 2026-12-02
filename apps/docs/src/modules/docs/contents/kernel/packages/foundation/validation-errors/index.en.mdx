@@ -1,92 +1,195 @@
 ---
 title: Validation & Errors
-description: Use Foundation scalar assertions and structured error primitives while keeping failure ownership with the domain package
+description: Use @retikz/foundation structured errors, error-code conventions, and scalar assertions to keep failure ownership clear across packages
 ---
 
-Foundation keeps generic scalar validation and error shape together: assertions reuse small rules, while each package retains its own error semantics.
+Throwing a bare `Error('invalid input')` across a multi-package pipeline makes it hard for callers to tell which package failed or branch reliably on error codes. Foundation provides a shared structured error base class alongside two lightweight scalar assertions, keeping error shape consistent while letting each package own its failure semantics.
 
-## Basic usage
+## Using this topic
 
-`RetikzErrorOptions`, `RetikzError`, and `isRetikzError` provide the smallest shared error shape. The domain package that owns a failure should extend `RetikzError` and define its own error codes, details, and recovery semantics. `RetikzFoundationError` carries only Foundation-owned atomic failures.
-
-Error codes in Retikz packages are grouped by module. Members use PascalCase in the form `ModuleReason`, and values use UPPER_SNAKE_CASE in the form `PACKAGE_MODULE_REASON`, for example `ResolveInputInvalid: 'CHART_RESOLVE_INPUT_INVALID'`. Shared errors omit the module segment, for example `ContractViolation: 'CORE_CONTRACT_VIOLATION'`. Compare `code` against the error-code constants exported by the owning package.
-
-A package usually exposes one error class and distinguishes modules through error codes. For example, the `@retikz/diagram-react` root entry exports `RetikzDiagramReactError` and `RetikzDiagramReactErrorCode`; Branch and Flow authoring errors use codes such as `BranchChildInvalid` and `FlowChildInvalid`.
+Import the error hierarchy and scalar assertions from the package root entry (see [Foundation overview](/kernel/packages/foundation#installation-and-usage) for installation):
 
 ```ts
-import { assertPositiveNumber, RetikzError, type ValueOf } from '@retikz/foundation';
+import {
+  RetikzError,
+  RetikzFoundationError,
+  RetikzFoundationErrorCode,
+  assertNonEmptyString,
+  assertPositiveNumber,
+  isRetikzError,
+} from '@retikz/foundation';
+```
 
-type Details = Readonly<{ source: string }>;
+## Structured error base
+
+The base class <ApiSourceLink label="RetikzError" path="packages/kernel/foundation/src/error.ts" startLine={29}>`RetikzError<TCode, TDetails>`</ApiSourceLink> extends native `Error`, takes <ApiSourceLink label="RetikzErrorOptions" path="packages/kernel/foundation/src/error.ts" startLine={9}>`RetikzErrorOptions`</ApiSourceLink>, automatically sets `this.name` to the concrete subclass name, and exposes these fields:
+
+| Member                                                                                                                              | Type                                       | Semantics                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `code`                                                                                                                              | `TCode`                                    | Structured error classification code defined by the owning package                           |
+| `message`                                                                                                                           | `string`                                   | Human-readable message for callers                                                           |
+| `details`                                                                                                                           | `TDetails`                                 | Structured context bound to `code`; preserves object identity without cloning or freezing    |
+| `cause`                                                                                                                             | `unknown` (optional, default `undefined`)  | Original error or trigger value; still created as an own property (`undefined`) when omitted |
+| <ApiSourceLink label="isRetikzError" path="packages/kernel/foundation/src/error.ts" startLine={107}>`isRetikzError`</ApiSourceLink> | `(value: unknown) => value is RetikzError` | Runtime type guard checking whether a value inherits from `RetikzError`                      |
+
+### Deriving package-level error classes
+
+Across Retikz, **each publishable package typically exports one unified error class** and distinguishes modules or failure reasons through a const-object error code map:
+
+- Member names use PascalCase `Module + Reason`, and string values use UPPER_SNAKE_CASE `PACKAGE_MODULE_REASON` (for example `ResolveInputInvalid: 'CHART_RESOLVE_INPUT_INVALID'`).
+- Cross-module errors omit the module segment (for example `ContractViolation: 'CORE_CONTRACT_VIOLATION'`).
+- For example, the upper-layer package `@retikz/diagram-react` exports a single `RetikzDiagramReactError` with `RetikzDiagramReactErrorCode`, differentiating diagram authoring failures via codes such as `BranchChildInvalid` and `FlowChildInvalid`.
+
+```ts
+import { RetikzError, isRetikzError, type ValueOf } from '@retikz/foundation';
+
+type DomainDetails = Readonly<{ source: string }>;
 
 const RetikzDomainErrorCode = {
-  Failed: 'DOMAIN_FAILED',
+  RenderInputInvalid: 'DOMAIN_RENDER_INPUT_INVALID',
 } as const;
 
-type RetikzDomainErrorCodeValue = ValueOf<typeof RetikzDomainErrorCode>;
+type RetikzDomainErrorCode = ValueOf<typeof RetikzDomainErrorCode>;
 
-class RetikzDomainError extends RetikzError<RetikzDomainErrorCodeValue, Details> {
-  constructor(details: Details, cause?: unknown) {
-    super({ code: RetikzDomainErrorCode.Failed, message: 'Domain failed', details, cause });
+class RetikzDomainError extends RetikzError<RetikzDomainErrorCode, DomainDetails> {
+  constructor(message: string, details: DomainDetails, cause?: unknown) {
+    super({ code: RetikzDomainErrorCode.RenderInputInvalid, message, details, cause });
+  }
+}
+
+try {
+  throw new RetikzDomainError('Invalid font size', { source: 'svg' });
+} catch (error) {
+  if (isRetikzError(error)) {
+    error.name; // 'RetikzDomainError'
+    error.code; // 'DOMAIN_RENDER_INPUT_INVALID'
   }
 }
 ```
 
-| Member            | Type                                       | Semantics                                                                                                                       |
-| ----------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `code`            | `TCode`                                    | Structured error category defined by the owner                                                                                  |
-| `message`         | `string`                                   | Error message presented to the caller                                                                                           |
-| `details`         | `TDetails`                                 | Structured details supplied by the owner; object identity is preserved and the value is not deep-copied or frozen automatically |
-| `cause`           | `unknown`, optional                        | Original exception or value; omitting it still creates an own property with value `undefined`                                   |
-| `isRetikzError()` | `(value: unknown) => value is RetikzError` | Tests whether a value belongs to the `RetikzError` class hierarchy                                                              |
+## Foundation error class and codes
 
-## Scalar assertions
+The <ApiSourceLink label="RetikzFoundationError" path="packages/kernel/foundation/src/error.ts" startLine={81}>`RetikzFoundationError`</ApiSourceLink> class represents failures owned by Foundation itself and supports two constructor overloads:
 
-Foundation includes a small set of scalar assertions for basic contract failures. They accept values whose TypeScript scalar types are already constrained by the caller and return `void` on success. Without an owner error, failures throw the corresponding `RetikzFoundationError`.
+- `new RetikzFoundationError(message)`: Shorthand that automatically uses `RetikzFoundationErrorCode.Default` and a frozen empty `{}` for `details`.
+- `new RetikzFoundationError(options)`: Full structured `{ code, message, details, cause? }` options.
 
-### Built-in assertions
+The <ApiSourceLink label="RetikzFoundationErrorCode" path="packages/kernel/foundation/src/error.ts" startLine={59}>`RetikzFoundationErrorCode`</ApiSourceLink> constant map defines all 5 stable Foundation codes. Match against the exported constants rather than raw strings:
 
-| Method                                                  | Purpose                                               | Default error code                     |
-| ------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------- |
-| `assertNonEmptyString(value, label, createOwnerError?)` | Reject an empty or runtime-standard whitespace string | `FOUNDATION_NON_EMPTY_STRING_REQUIRED` |
-| `assertPositiveNumber(value, label, createOwnerError?)` | Reject `0`, negative, and non-finite numbers          | `FOUNDATION_POSITIVE_NUMBER_REQUIRED`  |
+| Constant                 | String value                             | Emitted by                                                                                                                                 |
+| ------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Default`                | `'FOUNDATION_ERROR'`                     | String shorthand constructor, plus generic failures in `compareProperties`, `mergeProperties`, `mergeDefinedProperties`, and `pickDefined` |
+| `NonEmptyStringRequired` | `'FOUNDATION_NON_EMPTY_STRING_REQUIRED'` | `assertNonEmptyString` when failing without a custom error factory                                                                         |
+| `PositiveNumberRequired` | `'FOUNDATION_POSITIVE_NUMBER_REQUIRED'`  | `assertPositiveNumber` when failing without a custom error factory                                                                         |
+| `Json`                   | `'FOUNDATION_JSON_ERROR'`                | Container or JSON safety violations in `cloneAndFreezeJson` and `assertPlainDataContainers`                                                |
+| `Color`                  | `'FOUNDATION_COLOR_ERROR'`               | Unsupported colors, translucent backdrop, or out-of-range weight in `compositeOpaqueColor`                                                 |
 
-### Supplying an owner error
+## Scalar assertions and error factories
 
-The third parameter, `createOwnerError`, accepts a `() => RetikzError` factory. Successful validation never calls it. Failed validation calls it exactly once and throws its result unchanged, preserving `code`, `message`, `details`, and `cause`. Construct the error inside the factory to avoid paying its construction cost on successful calls. Exceptions thrown by the factory also propagate unchanged.
+The <ApiSourceLink label="src/assert.ts" path="packages/kernel/foundation/src/assert.ts" startLine={1}>`assert.ts`</ApiSourceLink> module provides two focused runtime assertions backed directly by `NonBlankStringSchema` and `PositiveNumberSchema`, guaranteeing identical whitespace and finiteness rules:
+
+- **Non-empty string assertion** (<ApiSourceLink label="assertNonEmptyString" path="packages/kernel/foundation/src/assert.ts" startLine={12}>`assertNonEmptyString(value, label, createOwnerError?)`</ApiSourceLink>): Requires at least one non-whitespace character (no trimming).
+- **Positive number assertion** (<ApiSourceLink label="assertPositiveNumber" path="packages/kernel/foundation/src/assert.ts" startLine={32}>`assertPositiveNumber(value, label, createOwnerError?)`</ApiSourceLink>): Requires a finite number strictly greater than `0` (rejects `0`, negatives, `NaN`, and `Infinity`).
+
+Both assertions expect values already typed as `string` or `number` in TypeScript and return `void` on success. The second parameter `label` names the validated field or argument for the default `RetikzFoundationError` message and `details.label` (it is unused when a custom error factory is provided).
+
+### Why pass an error factory instead of an error instance?
+
+When an upper package reuses these checks, callers expect **that package's own error class** (such as `RetikzCoreError`), not a low-level `RetikzFoundationError`. Passing a pre-constructed error instance would pay the stack-capture cost of `new Error()` on every passing call.
+
+Instead, the third parameter is a lazy `() => RetikzError` factory:
+
+- On success, the factory is **never called**—zero allocation overhead.
+- On failure, the factory runs once and its returned error is thrown verbatim without modifying `code`, `message`, `details`, or `cause`. Exceptions thrown inside the factory propagate unchanged.
+- When omitted, the assertion throws `RetikzFoundationError` with `details: { label, value }` and `cause: value`.
 
 ```ts
+import { assertNonEmptyString, assertPositiveNumber } from '@retikz/foundation';
+
+// 1. Valid input passes silently; empty or whitespace-only strings throw FOUNDATION_NON_EMPTY_STRING_REQUIRED
+assertNonEmptyString('node-a', 'node.id');
+
+// 2. Custom owner error factory (reusing RetikzDomainError from above): instantiated only when fontSize is invalid
 const fontSize = 0;
-assertPositiveNumber(fontSize, 'SVG font size', () => new RetikzDomainError({ source: 'svg' }));
-// Throws RetikzDomainError rather than RetikzFoundationError.
+assertPositiveNumber(
+  fontSize,
+  'SVG font size',
+  () => new RetikzDomainError('SVG font size must be positive.', { source: 'svg' }),
+);
 ```
 
-Without `createOwnerError`, assertions continue to throw `RetikzFoundationError`. The string assertion uses `FOUNDATION_NON_EMPTY_STRING_REQUIRED`; the positive-number assertion uses `FOUNDATION_POSITIVE_NUMBER_REQUIRED`. Both retain atomic failure information in `details` and `cause`.
+## Related props
 
-<SourceLinks
-  sources={[
+This section summarizes the error classes, error codes, and assertions covered on this page. See the [API Reference](/kernel/packages/foundation/reference) for complete generic constraints and overloads.
+
+<ComponentProps
+  items={[
     {
-      label: 'Scalar assertion implementation',
-      path: 'packages/kernel/foundation/src/assert.ts',
-      startLine: 12,
-      endLine: 43,
+      name: 'RetikzErrorOptions',
+      kind: 'type',
+      type: 'Readonly<{ code: TCode; message: string; details: TDetails; cause?: unknown }>',
+      description: 'Structured construction options for `RetikzError` and its subclasses.',
     },
     {
-      label: 'Structured error implementation',
-      path: 'packages/kernel/foundation/src/error.ts',
-      startLine: 3,
-      endLine: 107,
+      name: 'RetikzError',
+      kind: 'type',
+      type: 'class RetikzError<TCode extends string = string, TDetails extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>> extends Error',
+      description: 'Shared structured base class for all package-level Retikz errors.',
     },
     {
-      label: 'Scalar assertion tests',
-      path: 'packages/kernel/foundation/tests/assert.test.ts',
-      startLine: 1,
-      endLine: 146,
+      name: 'RetikzFoundationError',
+      kind: 'type',
+      type: 'class RetikzFoundationError<TCode extends RetikzFoundationErrorCode = RetikzFoundationErrorCode, TDetails extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>> extends RetikzError<TCode, TDetails>',
+      description:
+        'Structured error for Foundation atomic-contract failures; supports string shorthand and full options.',
     },
     {
-      label: 'Structured error tests',
-      path: 'packages/kernel/foundation/tests/error.test.ts',
-      startLine: 6,
-      endLine: 68,
+      name: 'RetikzFoundationErrorCode',
+      kind: 'constant',
+      type: "Readonly<{ Default: 'FOUNDATION_ERROR'; NonEmptyStringRequired: 'FOUNDATION_NON_EMPTY_STRING_REQUIRED'; PositiveNumberRequired: 'FOUNDATION_POSITIVE_NUMBER_REQUIRED'; Json: 'FOUNDATION_JSON_ERROR'; Color: 'FOUNDATION_COLOR_ERROR' }>",
+      description: 'Map of all 5 stable Foundation error codes.',
+    },
+    {
+      name: 'isRetikzError',
+      kind: 'function',
+      type: '(value: unknown) => value is RetikzError',
+      description: 'Runtime type guard checking whether a dynamic value inherits from `RetikzError`.',
+    },
+    {
+      name: 'assertNonEmptyString',
+      kind: 'function',
+      type: '(value: string, label: string, createOwnerError?: () => RetikzError) => void',
+      description:
+        'Rejects empty and whitespace-only strings; throws `createOwnerError()` or `FOUNDATION_NON_EMPTY_STRING_REQUIRED`.',
+    },
+    {
+      name: 'assertPositiveNumber',
+      kind: 'function',
+      type: '(value: number, label: string, createOwnerError?: () => RetikzError) => void',
+      description:
+        'Rejects numbers `<= 0` or non-finite values; throws `createOwnerError()` or `FOUNDATION_POSITIVE_NUMBER_REQUIRED`.',
+    },
+  ]}
+/>
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Types & Contracts',
+      description: 'Review NonBlankStringSchema and PositiveNumberSchema reused by these assertions',
+      url: '/kernel/packages/foundation/types-schemas',
+    },
+    {
+      title: 'Utilities',
+      description: 'Explore runtime helpers that emit Json, Color, and Default error codes',
+      url: '/kernel/packages/foundation/utilities',
+    },
+    {
+      title: 'API Reference',
+      description: 'Inspect complete constructor overloads and all exported symbols',
+      url: '/kernel/packages/foundation/reference',
     },
   ]}
 />

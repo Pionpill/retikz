@@ -1,52 +1,103 @@
 ---
 title: 类型与契约
-description: 复用 Foundation 的编译期类型工具与开放字符串构造器，表达跨包通用契约
+description: 使用 @retikz/foundation 的编译期类型工具、内置基础 Zod Schema、开放字符串构造器与性能追踪契约
 ---
 
-Foundation 将可在多个包之间复用的类型工具与开放字符串构造器放在一起。它们只表达通用数据契约；JSON 和数值的运行时字段、默认值与校验结构见 [API 参考](/kernel/packages/foundation/reference)。
+在多包协作的库里，各层经常需要表达同一类通用约束：某些字段必须恰好二选一、某个字符串既要提示内置枚举又要允许自定义扩展、某些数值必须严格大于零，或者不同模块要按统一格式上报阶段工作量。这一页涵盖 Foundation 的全部类型工具、基础 Schema 与性能追踪契约。
 
-## 基础用法
+## 接入方式
 
-以下能力统一从包根入口导入：
+编译期类型使用 `import type`，运行时 Schema 与构造器统一从包根入口导入（安装见[基座总纲](/kernel/packages/foundation#安装与使用)）：
 
 ```ts
-import { type WithRequiredProperties, createOpenStringSchema } from '@retikz/foundation';
+import type {
+  OpenString,
+  PerformanceTraceRecord,
+  PropertyPath,
+  RequireExactlyOne,
+  WithRequiredProperties,
+} from '@retikz/foundation';
+import { PositiveNumberSchema, createOpenStringSchema } from '@retikz/foundation';
 ```
 
-## 类型工具
+## 编译期类型工具
 
-这些类型仅在编译期生效，用来描述或收窄跨包契约。
+模块 <ApiSourceLink label="src/types.ts" path="packages/kernel/foundation/src/types.ts" startLine={1}>`types.ts`</ApiSourceLink> 全部为纯 TypeScript 编译期类型工具，零运行时开销，共导出 10 个类型：
 
-| 类型                              | 作用                                                 |
-| --------------------------------- | ---------------------------------------------------- |
-| `ValueOf<T>`                      | 取得对象所有 value 的联合类型                        |
-| `AssertEqual<TActual, TExpected>` | 双向检查两个类型是否等价                             |
-| `OpenString<T>`                   | 保留已知字符串提示，同时接受任意字符串               |
-| `RequireExactlyOne<T>`            | 候选属性中必须且只能提供一个；公共字段放在交叉类型中 |
-| `WithRequiredProperties<T, TKey>` | 将指定属性收窄为必填，同时保留其余属性               |
-| `WithOptionalProperties<T, TKey>` | 将指定属性扩展为可选，同时保留其余属性               |
-| `NonEmptyReadonlyArray<T>`        | 表示至少包含一个元素的只读数组                       |
+| 类型                                                                                                                                                          | 解决的问题                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| <ApiSourceLink label="ValueOf" path="packages/kernel/foundation/src/types.ts" startLine={10}>`ValueOf<T>`</ApiSourceLink>                                     | 从 `as const` 对象提取全部 value 的联合类型，常用于 const object enum                                                        |
+| <ApiSourceLink label="JsonValue" path="packages/kernel/foundation/src/types.ts" startLine={13}>`JsonValue`</ApiSourceLink>                                    | 递归 JSON 值（数组分支使用 `ReadonlyArray`，可直接接收 `as const` 只读数据）                                                 |
+| <ApiSourceLink label="JsonObject" path="packages/kernel/foundation/src/types.ts" startLine={16}>`JsonObject`</ApiSourceLink>                                  | 由 `JsonObjectSchema` 推导的字符串键 JSON 对象                                                                               |
+| <ApiSourceLink label="AssertEqual" path="packages/kernel/foundation/src/types.ts" startLine={24}>`AssertEqual<TActual, TExpected>`</ApiSourceLink>            | 双向判断两个类型是否完全等价，返回 `true` 或 `false`                                                                         |
+| <ApiSourceLink label="OpenString" path="packages/kernel/foundation/src/types.ts" startLine={35}>`OpenString<T>`</ApiSourceLink>                               | 展开为 `T \| (string & {})`，既保留内置字面量补全提示，又接受任意自定义字符串                                                |
+| <ApiSourceLink label="WithRequiredProperties" path="packages/kernel/foundation/src/types.ts" startLine={43}>`WithRequiredProperties<T, TKey>`</ApiSourceLink> | 只把指定字段收窄为必填，保留其余字段原样                                                                                     |
+| <ApiSourceLink label="WithOptionalProperties" path="packages/kernel/foundation/src/types.ts" startLine={51}>`WithOptionalProperties<T, TKey>`</ApiSourceLink> | 只把指定字段放宽为可选，避免整对象变成 `Partial<T>`                                                                          |
+| <ApiSourceLink label="RequireExactlyOne" path="packages/kernel/foundation/src/types.ts" startLine={57}>`RequireExactlyOne<T>`</ApiSourceLink>                 | 候选字段中必须且只能传一个，其余自动置为 `never`（公共字段用交叉类型叠加）                                                   |
+| <ApiSourceLink label="NonEmptyReadonlyArray" path="packages/kernel/foundation/src/types.ts" startLine={66}>`NonEmptyReadonlyArray<T>`</ApiSourceLink>         | 至少含一个元素的只读元组 `readonly [T, ...Array<T>]`                                                                         |
+| <ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={69}>`PropertyPath`</ApiSourceLink>                              | 相对根对象的路径 `ReadonlyArray<string \| number>`（配合[属性路径工具](/kernel/packages/foundation/utilities#属性路径工具)） |
 
-例如，在局部流程已经保证 `id` 存在后，可以用 `WithRequiredProperties` 将该事实传递给后续函数：
+### 常见用法示例
+
+当某个上游阶段已经保证 `id` 存在时，用 `WithRequiredProperties` 把这一不变量传给下游，而不必复制新接口；反过来需要让个别字段可选时用 `WithOptionalProperties`：
 
 ```ts
+import type { RequireExactlyOne, WithOptionalProperties, WithRequiredProperties } from '@retikz/foundation';
+
 type NodeInput = { id?: string; label: string };
 type IdentifiedNode = WithRequiredProperties<NodeInput, 'id'>;
-
-const useNode = (node: IdentifiedNode) => node.id.toUpperCase();
-```
-
-反向地，作者侧契约需要省略少量已有字段时，使用 `WithOptionalProperties`，而不把整个对象变为 `Partial`：
-
-```ts
 type NodePatch = WithOptionalProperties<NodeInput, 'label'>;
+
+// 公共字段 + 互斥分支：position 与 relativeTo 必须恰好传一个
+type Placement = { offset?: number } & RequireExactlyOne<{
+  position: [number, number];
+  relativeTo: string;
+}>;
 ```
 
-## 开放字符串
-
-`createOpenStringSchema(values)` 将 const object enum 的内置值与非空白自定义字符串合并。它适合协议允许扩展值、但仍希望编辑器提示内置值的字段。
+用 `ValueOf` 配合 `as const` 对象，可以避免 TypeScript `enum` 的运行时开销，同时让常量对象和类型同名复用：
 
 ```ts
+import type { AssertEqual, ValueOf } from '@retikz/foundation';
+
+const Align = { Start: 'start', End: 'end' } as const;
+type Align = ValueOf<typeof Align>; // 'start' | 'end'
+
+type Check = AssertEqual<Align, 'start' | 'end'>; // true
+```
+
+## 内置基础 Schema
+
+模块 <ApiSourceLink label="src/schema.ts" path="packages/kernel/foundation/src/schema.ts" startLine={1}>`schema.ts`</ApiSourceLink> 提供 8 个无领域原子 Schema，全部**不做隐式转换、不 trim、不自动填充默认值**——只做纯粹的输入校验。另外，Zod 的 `z.number()` 默认已拒绝 `NaN` 与 `Infinity`，所以数值 Schema 全部隐含有限数约束。
+
+| Schema                                                                                                                                                    | 接受范围                                | 典型用途                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------ |
+| <ApiSourceLink label="JsonValueSchema" path="packages/kernel/foundation/src/schema.ts" startLine={7}>`JsonValueSchema`</ApiSourceLink>                    | 任意递归 JSON 值（标量、数组、对象）    | 透传任意可序列化元数据或载荷   |
+| <ApiSourceLink label="JsonObjectSchema" path="packages/kernel/foundation/src/schema.ts" startLine={12}>`JsonObjectSchema`</ApiSourceLink>                 | 字符串键的 JSON 对象                    | 开放的键值对配置或扩展参数对象 |
+| <ApiSourceLink label="NonBlankStringSchema" path="packages/kernel/foundation/src/schema.ts" startLine={15}>`NonBlankStringSchema`</ApiSourceLink>         | 至少含一个非空白字符的字符串（不 trim） | 标识符、名称、自定义 key       |
+| <ApiSourceLink label="PositiveNumberSchema" path="packages/kernel/foundation/src/schema.ts" startLine={34}>`PositiveNumberSchema`</ApiSourceLink>         | 严格大于 `0` 的有限数                   | 字号、缩放倍率、正半径         |
+| <ApiSourceLink label="NonNegativeNumberSchema" path="packages/kernel/foundation/src/schema.ts" startLine={37}>`NonNegativeNumberSchema`</ApiSourceLink>   | 大于等于 `0` 的有限数                   | 间距、描边宽度、圆角半径       |
+| <ApiSourceLink label="PositiveIntegerSchema" path="packages/kernel/foundation/src/schema.ts" startLine={40}>`PositiveIntegerSchema`</ApiSourceLink>       | 严格大于 `0` 的整数                     | 列数、采样次数、最大重试次数   |
+| <ApiSourceLink label="NonNegativeIntegerSchema" path="packages/kernel/foundation/src/schema.ts" startLine={43}>`NonNegativeIntegerSchema`</ApiSourceLink> | 大于等于 `0` 的整数                     | 数组下标、展开深度、计数       |
+| <ApiSourceLink label="NormalizedFractionSchema" path="packages/kernel/foundation/src/schema.ts" startLine={46}>`NormalizedFractionSchema`</ApiSourceLink> | 闭区间 `[0, 1]` 内的有限数              | 透明度、颜色合成权重、路径进度 |
+
+```ts
+import { NonBlankStringSchema, NormalizedFractionSchema, PositiveIntegerSchema } from '@retikz/foundation';
+
+NonBlankStringSchema.parse(' node-a '); // ' node-a '（原样保留，不做 trim）
+PositiveIntegerSchema.parse(3); // 3
+NormalizedFractionSchema.parse(0.5); // 0.5
+```
+
+## 开放字符串构造器
+
+Retikz 的很多协议字段（如形状名、箭头名、角色名）同时支持**内置名称**和**用户自定义注册名称**。直接用 `z.enum` 会挡住自定义值，直接用 `z.string()` 又会丢掉 TypeScript 补全提示。
+
+调用 <ApiSourceLink label="createOpenStringSchema" path="packages/kernel/foundation/src/schema.ts" startLine={26}>`createOpenStringSchema(values)`</ApiSourceLink> 接收一个 `as const` 枚举对象，把已知枚举分支与 `NonBlankStringSchema` 组合成联合 Schema，其推导类型自动对应 `OpenString<ValueOf<TValues>>`：
+
+```ts
+import { createOpenStringSchema } from '@retikz/foundation';
+
 const Role = {
   Participant: 'participant',
   Activity: 'activity',
@@ -54,17 +105,194 @@ const Role = {
 
 const RoleSchema = createOpenStringSchema(Role);
 
-RoleSchema.parse('participant');
-RoleSchema.parse('custom.role');
+RoleSchema.parse('participant'); // 命中内置值，有编辑器补全
+RoleSchema.parse('custom.role'); // 合法的非空白自定义字符串同样通过
 ```
+
+注意它只负责校验“是不是非空白字符串”，不查询任何运行时 registry；自定义名称是否已注册由所属领域在 resolve 阶段判断。
+
+## 性能追踪契约
+
+为了避免 Core、Reconciler、Render 等不同包各自发明一套互不兼容的性能统计格式，Foundation 在 <ApiSourceLink label="src/trace.ts" path="packages/kernel/foundation/src/trace.ts" startLine={1}>`trace.ts`</ApiSourceLink> 定义了两个极简的只读观测契约：
+
+- **工作量记录**（<ApiSourceLink label="PerformanceTraceRecord" path="packages/kernel/foundation/src/trace.ts" startLine={2}>`PerformanceTraceRecord`</ApiSourceLink>）：记录某个 owner 单个执行阶段的确定性工作量（不依赖墙钟计时，便于回归比对）：
+  - `owner` / `phase` / `unit` / `outcome`：标识谁发出的记录、处于哪个阶段、计数单位以及完成方式。
+  - `visited` / `reused` / `changed`：本阶段被访问、从缓存复用与实际发生变化的实体出现次数。
+- **同步接收出口**（<ApiSourceLink label="PerformanceTraceSink" path="packages/kernel/foundation/src/trace.ts" startLine={24}>`PerformanceTraceSink`</ApiSourceLink>）：接收记录的同步回调 `(record: PerformanceTraceRecord) => void`。
+
+```ts
+import type { PerformanceTraceRecord, PerformanceTraceSink } from '@retikz/foundation';
+
+const records: Array<PerformanceTraceRecord> = [];
+const sink: PerformanceTraceSink = record => {
+  records.push(record);
+};
+
+sink({
+  owner: 'reconciler',
+  phase: 'compile',
+  unit: 'entry',
+  outcome: 'completed',
+  visited: 12,
+  reused: 10,
+  changed: 2,
+});
+```
+
+Foundation 只定义这两份数据结构；具体的阶段名词汇、何时发射以及回调异常隔离，由发出记录的 owner 包负责。
+
+## 相关属性
+
+本节汇总本页涉及的核心公开类型与 Schema 成员；完整定义与字段说明见 [API 参考](/kernel/packages/foundation/reference)。
+
+<ComponentProps
+  items={[
+    {
+      name: 'ValueOf',
+      kind: 'type',
+      type: 'ValueOf<T extends object>',
+      description: '提取对象所有属性值的联合类型。',
+    },
+    {
+      name: 'JsonValue',
+      kind: 'type',
+      type: 'string \| number \| boolean \| null \| ReadonlyArray<JsonValue> \| { [key: string]: JsonValue }',
+      description: '递归 JSON 值类型，同时作为 `JsonValueSchema` 的输出类型。',
+    },
+    {
+      name: 'JsonObject',
+      kind: 'type',
+      type: 'Record<string, JsonValue>',
+      description: '字符串键 JSON 对象类型，由 `JsonObjectSchema` 推导。',
+    },
+    {
+      name: 'AssertEqual',
+      kind: 'type',
+      type: 'AssertEqual<TActual, TExpected>',
+      description: '双向比较两个类型是否严格等价，结果为 `true` 或 `false`。',
+    },
+    {
+      name: 'OpenString',
+      kind: 'type',
+      type: 'T \| (string & {})',
+      description: '保留已知字面量补全提示，同时允许任意字符串。',
+    },
+    {
+      name: 'WithRequiredProperties',
+      kind: 'type',
+      type: 'T & Required<Pick<T, TKey>>',
+      description: '将对象中指定键收窄为必填。',
+    },
+    {
+      name: 'WithOptionalProperties',
+      kind: 'type',
+      type: 'Omit<T, TKey> & Partial<Pick<T, TKey>>',
+      description: '将对象中指定键放宽为可选。',
+    },
+    {
+      name: 'RequireExactlyOne',
+      kind: 'type',
+      type: 'RequireExactlyOne<T extends object>',
+      description: '要求候选属性中必须且只能提供一个。',
+    },
+    {
+      name: 'NonEmptyReadonlyArray',
+      kind: 'type',
+      type: 'readonly [T, ...Array<T>]',
+      description: '至少包含一个元素的只读数组类型。',
+    },
+    {
+      name: 'PropertyPath',
+      kind: 'type',
+      type: 'ReadonlyArray<string \| number>',
+      description: '相对根对象的属性路径类型；字符串表示对象键，数字表示数组下标。',
+    },
+    {
+      name: 'JsonValueSchema',
+      kind: 'constant',
+      type: 'ZodType<JsonValue, JsonValue>',
+      description: '校验任意递归 JSON 值（标量、数组或对象）。',
+    },
+    {
+      name: 'JsonObjectSchema',
+      kind: 'constant',
+      type: 'ZodRecord<ZodString, ZodType<JsonValue, JsonValue>>',
+      description: '校验字符串键的 JSON 对象。',
+    },
+    {
+      name: 'NonBlankStringSchema',
+      kind: 'constant',
+      type: 'ZodString',
+      description: '校验至少包含一个非空白字符的字符串，不做 trim。',
+    },
+    {
+      name: 'PositiveNumberSchema',
+      kind: 'constant',
+      type: 'ZodNumber',
+      description: '校验严格大于 `0` 的有限数。',
+    },
+    {
+      name: 'NonNegativeNumberSchema',
+      kind: 'constant',
+      type: 'ZodNumber',
+      description: '校验大于等于 `0` 的有限数。',
+    },
+    {
+      name: 'PositiveIntegerSchema',
+      kind: 'constant',
+      type: 'ZodNumber',
+      description: '校验严格大于 `0` 的整数。',
+    },
+    {
+      name: 'NonNegativeIntegerSchema',
+      kind: 'constant',
+      type: 'ZodNumber',
+      description: '校验大于等于 `0` 的整数。',
+    },
+    {
+      name: 'NormalizedFractionSchema',
+      kind: 'constant',
+      type: 'ZodNumber',
+      description: '校验闭区间 `[0, 1]` 内的有限数。',
+    },
+    {
+      name: 'createOpenStringSchema',
+      kind: 'function',
+      type: '<const TValues extends Readonly<Record<string, string>>>(values: TValues) => ZodType<OpenString<ValueOf<TValues>>>',
+      description: '把已知 const object enum 与非空白开放字符串组合成 Zod Schema。',
+    },
+    {
+      name: 'PerformanceTraceRecord',
+      kind: 'type',
+      type: 'Readonly<{ owner: string; phase: string; unit: string; outcome: string; visited: number; reused: number; changed: number }>',
+      description: '单个执行阶段的确定性工作量记录。',
+    },
+    {
+      name: 'PerformanceTraceSink',
+      kind: 'type',
+      type: '(record: PerformanceTraceRecord) => void',
+      description: '接收性能工作量记录的同步回调类型。',
+    },
+  ]}
+/>
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
     {
+      title: '通用工具',
+      description: '查看 PropertyPath 的 6 个配套函数、JSON 快照与对象浅操作工具',
+      url: '/kernel/packages/foundation/utilities',
+    },
+    {
+      title: '校验与错误',
+      description: '了解复用 NonBlankStringSchema 与 PositiveNumberSchema 的标量断言',
+      url: '/kernel/packages/foundation/validation-errors',
+    },
+    {
       title: 'API 参考',
-      description: '查询 JSON 与标量 schema 的字段和校验结构',
+      description: '查看 8 个内置 Schema 的完整定义与 Schema 页签',
       url: '/kernel/packages/foundation/reference',
     },
   ]}
