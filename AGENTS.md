@@ -177,6 +177,7 @@ Control: <human-directed|llm-autonomous>
 
 - 仅用于开发调试的代码及其专属计算统一放入 `if (__DEV__)`；生产必需的校验、异常和用户诊断回调不得受此开关控制。Vite 入口接入共享 DEV 插件，仓库内 Node/tsx 源码入口预加载 `config/dev-runtime.mjs`；库产物保留环境判断，由消费方生产构建裁剪。业务源码不自行读取 `NODE_ENV` 或定义运行时 DEV 常量。
 - TypeScript ESM；目录、文件、符号、enum、registry 和组件命名统一遵循 `standard-name`。
+- 互斥分支达到 3 个及以上（含默认分支）时，使用 `switch/case`，不用 `if/else if/else` 链。
 - 调用方负责在输入被使用期间保持已类型化的配置、定义及其成员稳定；内部不为防范调用方原地修改而复制、冻结输入或检查其稳定性，违约后果由调用方承担。
 - 外部输入需要运行时不可变快照时，只在接收边界对本方拥有的数据使用 `Object.freeze` 等手段；不冻结借用的调用方对象。内部只读约束用 `readonly` / `ReadonlyArray` 表达，不为中间结果逐层复制或冻结。
 - 内部代码依赖明确的 TypeScript 类型契约，不为纯 JavaScript 调用额外维护 `unknown`、`typeof`、`Array.isArray`、对象结构探测、重复 `throw` 或错误分支；纯 JavaScript 调用方自行负责类型校验。
