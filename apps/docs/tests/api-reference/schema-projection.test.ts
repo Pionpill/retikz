@@ -23,14 +23,14 @@ it('跨包继承读取真实 Schema 描述和默认值，联合分支使用相�
       entry,
       `
 import type { InputSurfaceConfig, InputAxes, InputGrid, InputGridLine } from '@retikz/standard/presentation';
-import type { IRArc, IRSector as SectorSource, PolygonSchema } from '@retikz/standard/shape';
+import type { IRArc, SectorSchema, PolygonSchema } from '@retikz/standard/shape';
 import type { ArcProps } from '@retikz/standard-react/shape';
 import type { InputArc } from '@retikz/standard-vanilla/shape';
 import type { IRArray, IRArrayCell } from '@retikz/standard/collection';
 import type { input as ZodInput } from 'zod';
 type PolygonSource = ZodInput<typeof PolygonSchema>;
 export type ArcFields = Pick<IRArc, 'close' | 'startAngle'>;
-export type IRSector = SectorSource;
+export type IRSector = ZodInput<typeof SectorSchema>;
 export type ReactArcFields = Pick<ArcProps, 'close' | 'startAngle'>;
 export type VanillaArcFields = Pick<InputArc, 'close' | 'startAngle'>;
 export type CustomArc = Omit<IRArc, 'close'> & {
@@ -126,7 +126,8 @@ export type IRPolygon = (Pick<Extract<PolygonSource, { radius: number }>, 'radiu
       /\| `padding\?` \|[^\n]+\| `0` \| Padding between the Surface boundary and its child/,
     );
     expect(standardEnglish).toMatch(/\| `index\?` \|[^\n]+\| `false` \|/);
-    expect(standardEnglish).toMatch(/\| `cellIdMode\?` \|[^\n]+\| `'explicit'` \|/);
+    // IRArray 重新声明了身份分支，不能把某个分支的默认值当作整个作者类型的默认。
+    expect(standardEnglish).toMatch(/\| `cellIdMode\?` \|[^\n]+\| — \|/);
     expect(standardEnglish).toContain('{"position":[0,0],"label":false}');
     expect(standardEnglish).toContain('Optional fill appearance for the Surface allocation box.');
     expect(standardEnglish).toContain('Horizontal axis configuration and its perpendicular grid projection.');

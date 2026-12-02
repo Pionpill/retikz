@@ -45,6 +45,7 @@ const nodeMemberGroups = {
 
 /** Vanilla 与 Core 作用域共享的字段用途 */
 const scopeMemberGroups = {
+  key: 'Main',
   animations: 'Animation',
   boundingShape: 'Geometry',
   children: 'Main',
