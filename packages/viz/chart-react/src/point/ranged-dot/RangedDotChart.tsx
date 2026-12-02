@@ -1,4 +1,4 @@
-import type { InputRangedDotChartEmbed } from '@retikz/chart-vanilla/point';
+import type { RangedDotChartOptions } from '@retikz/chart-vanilla/point';
 import { rangedDotChartInputEmbedAdapter } from '@retikz/chart-vanilla/point';
 import type { IRRangedDotChart } from '@retikz/chart/point';
 
@@ -13,14 +13,10 @@ import { collectRangedDotChartDeclarations } from './declaration-collection';
 export type RangedDotChartProps = TypedChartCommonProps<IRRangedDotChart>;
 
 /** 组装 Ranged Dot 声明并复用 Vanilla factory 的 React Chart 组件 */
-export const RangedDotChart = createTypedChartComponent<
-  RangedDotChartProps,
-  IRRangedDotChart,
-  InputRangedDotChartEmbed
->(
+export const RangedDotChart = createTypedChartComponent<RangedDotChartProps, IRRangedDotChart, RangedDotChartOptions>(
   ChartDisplayName.RangedDotChart,
   props =>
-    createTypedChartInput<RangedDotChartProps, IRRangedDotChart, InputRangedDotChartEmbed>(
+    createTypedChartInput<RangedDotChartProps, IRRangedDotChart, RangedDotChartOptions>(
       props,
       collectRangedDotChartDeclarations(props.children),
       'RangedDotEncodings',
