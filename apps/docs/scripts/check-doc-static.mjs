@@ -10,7 +10,7 @@ const repoRoot = resolve(docsRoot, '..', '..');
 
 process.chdir(repoRoot);
 
-const { auditDocs } = await import('../../../.agents/skills/docs-doc-principle/scripts/check-doc-integrity.mjs');
+const { auditDocs } = await import('../../../.agents/skills/docs-write/scripts/check-doc-integrity.mjs');
 
 const scopeIndex = process.argv.findIndex(arg => arg === '--scope');
 

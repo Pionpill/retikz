@@ -25,4 +25,4 @@
 
 禁止仅因 schema parse 通过就假设所有上下文不变量成立；不得要求给所有内部类型增加 Zod。性能 finding 说明工作负载与成本，不把缺 memo 自动判为 bug。
 
-普通用户文档审查读取 docs-doc-review；不要用 ADR 模板套正文。
+普通用户文档审查读取 `docs-write`（`references/validation-and-review.md`）；不要用 ADR 模板套正文。
