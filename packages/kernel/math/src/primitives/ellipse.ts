@@ -44,16 +44,16 @@ export const ellipse = {
   circumscribedHalfAxes: (
     innerHalfAxes: BoundsHalfAxes,
     mode: EllipseCircumscribeMode = 'proportional',
-  ): BoundsHalfAxes =>
-    mode === 'equal'
-      ? {
-          halfWidth: Math.hypot(innerHalfAxes.halfWidth, innerHalfAxes.halfHeight),
-          halfHeight: Math.hypot(innerHalfAxes.halfWidth, innerHalfAxes.halfHeight),
-        }
-      : {
-          halfWidth: innerHalfAxes.halfWidth * Math.SQRT2,
-          halfHeight: innerHalfAxes.halfHeight * Math.SQRT2,
-        },
+  ): BoundsHalfAxes => {
+    if (mode === 'equal') {
+      const radius = Math.hypot(innerHalfAxes.halfWidth, innerHalfAxes.halfHeight);
+      return { halfWidth: radius, halfHeight: radius };
+    }
+    return {
+      halfWidth: innerHalfAxes.halfWidth * Math.SQRT2,
+      halfHeight: innerHalfAxes.halfHeight * Math.SQRT2,
+    };
+  },
   /** 判断点是否在椭圆内，含边界 */
   contains: (e: Ellipse, p: Position): boolean => {
     if (e.rx === 0 || e.ry === 0) return false;

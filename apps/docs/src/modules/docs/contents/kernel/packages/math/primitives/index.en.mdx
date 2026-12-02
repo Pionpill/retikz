@@ -12,15 +12,13 @@ Floating-point geometry checks need one shared epsilon threshold, and unchecked 
 - **Default tolerance**: The constant <ApiSourceLink label="DEFAULT_EPSILON" path="packages/kernel/math/src/constants.ts" startLine={2}>`DEFAULT_EPSILON`</ApiSourceLink> equals `1e-9` and is reused across vector normalization, intersections, and contour fillets.
 - **Finite number guard**: Call <ApiSourceLink label="isFiniteNumber" path="packages/kernel/math/src/primitives/point.ts" startLine={14}>`isFiniteNumber(value)`</ApiSourceLink> to verify a dynamic value is a finite `number` (excluding `NaN` and `±Infinity`).
 - **Finite point guard**: Call <ApiSourceLink label="isFinitePoint" path="packages/kernel/math/src/primitives/point.ts" startLine={20}>`isFinitePoint(value)`</ApiSourceLink> to verify a value is a 2-tuple of finite numbers (`Position`).
-- **Infinite number guard**: Call <ApiSourceLink label="isInfiniteNumber" path="packages/kernel/math/src/primitives/point.ts" startLine={27}>`isInfiniteNumber(value)`</ApiSourceLink> to match strictly `Infinity` or `-Infinity`.
 
 ```ts
-import { DEFAULT_EPSILON, isFiniteNumber, isFinitePoint, isInfiniteNumber } from '@retikz/math';
+import { DEFAULT_EPSILON, isFiniteNumber, isFinitePoint } from '@retikz/math';
 
 DEFAULT_EPSILON; // 1e-9
 isFiniteNumber(42); // true
 isFinitePoint([10, Number.NaN]); // false
-isInfiniteNumber(-Infinity); // true
 ```
 
 ## Angles and sweeps
@@ -183,12 +181,6 @@ This section summarizes the public primitive exports covered on this page. See t
       kind: 'function',
       type: '(value: unknown) => value is Position',
       description: 'Type guard verifying a 2-tuple of finite numbers.',
-    },
-    {
-      name: 'isInfiniteNumber',
-      kind: 'function',
-      type: '(value: unknown) => value is number',
-      description: 'Returns `true` strictly for `Infinity` or `-Infinity`.',
     },
     {
       name: 'DEG_TO_RAD / RAD_TO_DEG',
