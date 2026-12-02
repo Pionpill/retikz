@@ -2,12 +2,11 @@ import type { JsonObject } from '@retikz/foundation';
 
 import type {
   BlendMode,
+  CanonicalDropShadow,
   IRAnimationTrack,
-  IRGraphicStyle,
-  IRPathBase,
   PathLineCap,
   PathLineJoin,
-  CanonicalDropShadow,
+  StrokeDashPattern,
 } from '../../schemas';
 import type { PaintValue } from './paint';
 
@@ -34,11 +33,11 @@ export type ScenePrimitiveStroke = {
   /** 描边：纯色 / 资源表 paint server（gradient）/ contextStroke */
   stroke?: PaintValue;
   /** 描边宽度 */
-  strokeWidth?: IRGraphicStyle['strokeWidth'];
+  strokeWidth?: number;
   /** 描边 dash pattern */
-  dashPattern?: NonNullable<IRPathBase['style']>['dashPattern'];
+  dashPattern?: StrokeDashPattern;
   /** 描边 dash offset */
-  dashOffset?: NonNullable<IRPathBase['style']>['dashOffset'];
+  dashOffset?: number;
   /**
    * 端点形状
    * @default 'butt'

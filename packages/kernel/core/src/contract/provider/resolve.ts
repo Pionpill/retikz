@@ -24,10 +24,10 @@ type ProviderEntry = {
 type NamedProviderCapability = Exclude<ProviderCapability, typeof ProviderCapability.Composite>;
 
 /** 提供者索引将复合定义的命名空间/类型标识保存在独立映射维度中 */
-type ProviderIndex = Readonly<{
+type ProviderIndex = {
   named: Map<NamedProviderCapability, Map<string, ProviderEntry>>;
   composites: Map<string, Map<string, ProviderEntry>>;
-}>;
+};
 
 type MutableCoreProviderDefinitions = {
   shapes: Array<ShapeDefinition>;
@@ -40,10 +40,10 @@ type MutableCoreProviderDefinitions = {
   composites: Array<AnyCompositeDefinition>;
 };
 
-type DefinitionIndex = Readonly<{
+type DefinitionIndex = {
   named: Map<NamedProviderCapability, Map<string, CoreProviderDefinition>>;
   composites: Map<string, Map<string, CoreProviderDefinition>>;
-}>;
+};
 
 type CoreDefinitionCollection = ReadonlyArray<CoreProviderDefinition> | undefined;
 
@@ -149,22 +149,7 @@ const buildProviderIndex = (
     }
   }
 
-  const explicit = options.definitions;
-  const definitions: CoreProviderDefinitions =
-    explicit === undefined
-      ? {}
-      : {
-          ...(explicit.shapes === undefined ? {} : { shapes: [...explicit.shapes] }),
-          ...(explicit.boundaries === undefined ? {} : { boundaries: [...explicit.boundaries] }),
-          ...(explicit.clips === undefined ? {} : { clips: [...explicit.clips] }),
-          ...(explicit.arrows === undefined ? {} : { arrows: [...explicit.arrows] }),
-          ...(explicit.marks === undefined ? {} : { marks: [...explicit.marks] }),
-          ...(explicit.patterns === undefined ? {} : { patterns: [...explicit.patterns] }),
-          ...(explicit.paths === undefined ? {} : { paths: [...explicit.paths] }),
-          ...(explicit.composites === undefined ? {} : { composites: [...explicit.composites] }),
-        };
-
-  return { index, roots, definitions };
+  return { index, roots, definitions: options.definitions ?? {} };
 };
 
 /** 预检根节点的可达闭包并生成稳定的依赖优先顺序 */

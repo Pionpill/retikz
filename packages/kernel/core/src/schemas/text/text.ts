@@ -107,6 +107,9 @@ export type IRTextSegment = ZodInfer<typeof TextSegmentSchema>;
 /** 混排公式段 IR 类型 */
 export type IRMathSegment = ZodInfer<typeof MathSegmentSchema>;
 
+/** 带样式的单行文字 IR 类型 */
+export type IRTextLine = ZodInfer<typeof TextLineSchema>;
+
 /** 混排行 IR 类型 */
 export type IRSegmentedLine = ZodInfer<typeof SegmentedLineSchema>;
 

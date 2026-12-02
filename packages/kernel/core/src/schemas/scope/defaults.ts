@@ -20,7 +20,7 @@ const ScopeStyleChannel = {
 /** 节点已有标签的稀疏配置；主色供标签颜色派生 */
 export const NodeLabelDefaultSchema = NodeLabelConfigSchema.safeExtend({
   color: CssColorSchema.optional().describe('Master color for node labels; textColor falls back to it.'),
-}).strict();
+});
 
 /** 路径与步骤已有标签的稀疏配置 */
 export const PathLabelDefaultSchema = PathLabelSchema.omit({ text: true }).extend({

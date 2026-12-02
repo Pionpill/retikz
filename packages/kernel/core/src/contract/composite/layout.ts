@@ -9,6 +9,7 @@ import type {
   IRPosition,
   IRScopeProps,
   IRTarget,
+  IRTheme,
   IRTransform,
 } from '../../schemas';
 import type { CanonicalTheme } from '../../shared';
@@ -255,7 +256,7 @@ export type LayoutMeasurementProbe =
 export type CompositeEvaluationResult<TArtifact extends JsonValue = never, TMemo extends object = never> =
   | (Omit<CompositeCompileResult<TArtifact, TMemo>, 'children'> &
       RequireExactlyOne<{
-        readonly children: CompositeCompileResult['children'];
+        readonly children: ReadonlyArray<CompositeOutputChild>;
         patches: ReadonlyArray<CompositeOutputPatch>;
       }>)
   | CompositeContributionResult;
@@ -313,7 +314,7 @@ export type CompositeCompileContext = CompositeRuntimeInputContext &
      * 创建使用局部 Theme 的编译上下文，复用当前 callback 的 probe、replay 与输入所有权
      * @description 通过 Core 已注册的 Theme definitions 解析覆盖；测量与布局使用解析后的主题，结果查询保留生成结果时的主题，不修改父上下文。最终输出仍须由 createScope() 声明同一主题边界
      */
-    withTheme: (theme: NonNullable<IRScopeProps['theme']>) => CompositeCompileContext;
+    withTheme: (theme: IRTheme) => CompositeCompileContext;
     /** 按普通 Scope 规则叠加 defaults 和 theme 进行探测；输出端须声明相同的作用域 */
     withScope: (scope: Pick<IRScopeProps, 'defaults' | 'theme'>) => CompositeCompileContext;
     /**
