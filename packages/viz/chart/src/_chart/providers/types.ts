@@ -10,6 +10,14 @@ import type {
 } from '../contract';
 import type { IRChartSource } from '../schemas';
 
+/** Chart encoding resolve需要与Plot共享的runtime Definition输入 */
+export type ChartRuntimeDefinitionOptions = Readonly<
+  Pick<
+    PlotDefinitions,
+    'coordinates' | 'transforms' | 'statisticsReducers' | 'regressions' | 'rowSelectors' | 'scales' | 'channels'
+  >
+>;
+
 /** 当前 Core composite contribution 携带的单个 Chart recipe 运行时项 */
 export type ChartRecipeProviderContribution = Readonly<{
   /** 当前 provider 所属的稳定 Chart family */
@@ -34,14 +42,6 @@ export type InputChartRecipeProviderContribution<TSource extends IRChartSource> 
     /** 当前贡献安装的精确 chartType 定义 */
     recipe: ChartRecipeDefinition<TSource>;
   }>;
-
-/** Chart encoding resolve需要与Plot共享的runtime Definition输入 */
-export type ChartRuntimeDefinitionOptions = Readonly<
-  Pick<
-    PlotDefinitions,
-    'coordinates' | 'transforms' | 'statisticsReducers' | 'regressions' | 'rowSelectors' | 'scales' | 'channels'
-  >
->;
 
 /** 当前 Core compile 边界实际安装的 Chart recipe registry */
 export type ChartProviderRegistry = Readonly<{

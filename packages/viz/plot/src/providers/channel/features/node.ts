@@ -25,7 +25,7 @@ import {
   ShapeNameSchema,
 } from '@retikz/core';
 import { inferCategoryDomain, inferFieldType, resolveFieldPath } from '@retikz/data';
-import { DataFieldType } from '@retikz/data';
+import { FieldMeasurementType } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 import { JsonValueSchema } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
@@ -171,7 +171,7 @@ export const resolveSizeChannel = (
   if (numeric.some(value => value < 0)) throw new RetikzPlotError(`size channel field "${field}" has negative values`);
   const maximum = numeric.reduce((max, value) => Math.max(max, value), 0);
   const fieldType =
-    model.find(item => item.name === field)?.type ?? (numeric.length > 0 ? DataFieldType.Continuous : undefined);
+    model.find(item => item.name === field)?.type ?? (numeric.length > 0 ? FieldMeasurementType.Continuous : undefined);
   const effective =
     fieldType === undefined &&
     rows.some(row => {
@@ -180,7 +180,7 @@ export const resolveSizeChannel = (
     })
       ? inferFieldType(rows, field)
       : fieldType;
-  if (effective !== undefined && effective !== DataFieldType.Continuous)
+  if (effective !== undefined && effective !== FieldMeasurementType.Continuous)
     throw new RetikzPlotError('size requires a continuous field');
   const result = resolveNumericChannel(ctx, channel, 'size', {
     type: 'sqrt',
@@ -243,7 +243,7 @@ const resolveShapeChannel = (
   }
 
   const fieldType = model.find(definition => definition.name === field)?.type;
-  if (fieldType !== undefined && fieldType !== DataFieldType.Categorical) {
+  if (fieldType !== undefined && fieldType !== FieldMeasurementType.Categorical) {
     throw new RetikzPlotError(
       `plot: shape channel field "${field}" is ${fieldType}; shape requires a categorical field`,
     );

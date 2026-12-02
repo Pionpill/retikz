@@ -81,33 +81,6 @@ export const queuePathChild = (
   paths.push(pending);
 };
 
-/** 在命名引用可查阶段 emit 延迟 path，并把结果回填到对应输出容器 */
-export const flushPendingPathEmissions = (
-  runtime: CompileRuntime,
-  output: TreeOutputState,
-  pendingPaths: ReadonlyArray<PendingPathEmission>,
-): void => {
-  if (pendingPaths.length === 0) return;
-
-  // 等名称注册完毕才核对生成 Path 的阶段记录，使引用目标按本轮几何解析
-  const { compositeDispatcher } = output;
-  const compileWithDispatcher = (dispatcher: CompositeElementDispatcher, pending: PendingPathEmission) => {
-    const namespace = runtime.state.execution.namespaceStack;
-    namespace.setPhase('resolving');
-    try {
-      return dispatcher.path(runtime, pending);
-    } finally {
-      namespace.setPhase('registering');
-    }
-  };
-  const compiled = pendingPaths.map(pending =>
-    runtime.state.execution.withWarningOccurrence(pending.occurrence, () =>
-      compositeDispatcher ? compileWithDispatcher(compositeDispatcher, pending) : compilePendingPath(runtime, pending),
-    ),
-  );
-  assemblePaths(runtime, output, pendingPaths, compiled);
-};
-
 /** 无变换的纯字面量路径可直接使用局部坐标，不必先按目标绑定再查回 */
 export const canDrawLiteralPath = (canon: PathResolution, chain: ReadonlyArray<Transform>): boolean => {
   const literal = (point: IRTarget) =>
@@ -128,6 +101,52 @@ export const canDrawLiteralPath = (canon: PathResolution, chain: ReadonlyArray<T
         : step.kind === 'smooth' && step.label === undefined && step.points.every(literal),
     )
   );
+};
+
+/** 创建全量与增量共用的 Path 确定化上下文 */
+export const createPathResolveContext = (
+  runtime: CompileRuntime,
+  pending: Pick<InputPathCompilation, 'irPath' | 'scopeDefaults' | 'theme'>,
+): Parameters<typeof resolvePath>[1] => ({
+  ...runtime.context.registries,
+  ...runtime.context.layout,
+  gatingOn: runtime.context.host.lowerTex !== undefined,
+  warn: (code, message) => runtime.state.workspace.diagnosticCollector.collect({ code, message, path: pending.irPath }),
+  scopeDefaults: pending.scopeDefaults,
+  mode: pending.theme.mode,
+  irPath: pending.irPath,
+});
+
+/** 创建 Path 计算上下文，不选择 prepared 产物 */
+export const createPathCompileContext = (
+  runtime: CompileRuntime,
+  pending: InputPathCompilation,
+): PathCompileContext => {
+  /** ⚡按变换链对象身份缓存位置上下文，仅在当前 PathCompileContext 内有效，名称仍动态查询 */
+  const positionContextCache = new WeakMap<ReadonlyArray<Transform>, PositionTargetEvaluateContext>();
+  const targetResolver = createPathTargetResolver(chain => {
+    let context = positionContextCache.get(chain);
+    if (context === undefined) {
+      context = createTreePositionContext(runtime, chain);
+      positionContextCache.set(chain, context);
+    }
+    return context;
+  });
+  return {
+    ...pending,
+    targetResolver,
+    registries: runtime.context.registries,
+    ...runtime.context.layout,
+    ...runtime.context.host,
+    boundaryStore: runtime.state.workspace.boundaryStore,
+    registerPaint: runtime.state.workspace.paintRegistry.register,
+    resources: () => ({
+      paints: runtime.state.workspace.paintRegistry.getResources(),
+      clips: runtime.state.workspace.clipRegistry.getResources(),
+    }),
+    onWarn: runtime.state.workspace.diagnosticCollector.collect,
+    resolveTransform: chain => runtime.state.execution.scopeTransformComposer.resolve(chain),
+  };
 };
 
 /** 完整计算延迟 Path，不读取跨批结果 */
@@ -208,48 +227,29 @@ export const assemblePaths = (
   }
 };
 
-/** 创建全量与增量共用的 Path 确定化上下文 */
-export const createPathResolveContext = (
+/** 在命名引用可查阶段 emit 延迟 path，并把结果回填到对应输出容器 */
+export const flushPendingPathEmissions = (
   runtime: CompileRuntime,
-  pending: Pick<InputPathCompilation, 'irPath' | 'scopeDefaults' | 'theme'>,
-): Parameters<typeof resolvePath>[1] => ({
-  ...runtime.context.registries,
-  ...runtime.context.layout,
-  gatingOn: runtime.context.host.lowerTex !== undefined,
-  warn: (code, message) => runtime.state.workspace.diagnosticCollector.collect({ code, message, path: pending.irPath }),
-  scopeDefaults: pending.scopeDefaults,
-  mode: pending.theme.mode,
-  irPath: pending.irPath,
-});
+  output: TreeOutputState,
+  pendingPaths: ReadonlyArray<PendingPathEmission>,
+): void => {
+  if (pendingPaths.length === 0) return;
 
-/** 创建 Path 计算上下文，不选择 prepared 产物 */
-export const createPathCompileContext = (
-  runtime: CompileRuntime,
-  pending: InputPathCompilation,
-): PathCompileContext => {
-  /** ⚡按变换链对象身份缓存位置上下文，仅在当前 PathCompileContext 内有效，名称仍动态查询 */
-  const positionContextCache = new WeakMap<ReadonlyArray<Transform>, PositionTargetEvaluateContext>();
-  const targetResolver = createPathTargetResolver(chain => {
-    let context = positionContextCache.get(chain);
-    if (context === undefined) {
-      context = createTreePositionContext(runtime, chain);
-      positionContextCache.set(chain, context);
+  // 等名称注册完毕才核对生成 Path 的阶段记录，使引用目标按本轮几何解析
+  const { compositeDispatcher } = output;
+  const compileWithDispatcher = (dispatcher: CompositeElementDispatcher, pending: PendingPathEmission) => {
+    const namespace = runtime.state.execution.namespaceStack;
+    namespace.setPhase('resolving');
+    try {
+      return dispatcher.path(runtime, pending);
+    } finally {
+      namespace.setPhase('registering');
     }
-    return context;
-  });
-  return {
-    ...pending,
-    targetResolver,
-    registries: runtime.context.registries,
-    ...runtime.context.layout,
-    ...runtime.context.host,
-    boundaryStore: runtime.state.workspace.boundaryStore,
-    registerPaint: runtime.state.workspace.paintRegistry.register,
-    resources: () => ({
-      paints: runtime.state.workspace.paintRegistry.getResources(),
-      clips: runtime.state.workspace.clipRegistry.getResources(),
-    }),
-    onWarn: runtime.state.workspace.diagnosticCollector.collect,
-    resolveTransform: chain => runtime.state.execution.scopeTransformComposer.resolve(chain),
   };
+  const compiled = pendingPaths.map(pending =>
+    runtime.state.execution.withWarningOccurrence(pending.occurrence, () =>
+      compositeDispatcher ? compileWithDispatcher(compositeDispatcher, pending) : compilePendingPath(runtime, pending),
+    ),
+  );
+  assemblePaths(runtime, output, pendingPaths, compiled);
 };

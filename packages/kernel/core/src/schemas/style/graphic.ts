@@ -66,6 +66,9 @@ export const ContextualColorSchema = union([CssColorSchema, NormalizedFractionSc
   'Contextual color: an exact CSS color string or a normalized weight derived from the effective master color.',
 );
 
+/** 用于填充或描边的上下文颜色或结构化绘制资源 */
+export type IRPaintValue = ZodInfer<typeof ContextualColorSchema> | IRPaint;
+
 /** 校验上下文颜色或结构化渐变、图案填充 */
 export const PaintValueSchema: ZodType<IRPaintValue, IRPaintValue> = union([
   ContextualColorSchema,
@@ -147,9 +150,6 @@ export const CascadingGraphicStyleSchema = strictObject({
 
 /** 精确 CSS 颜色或从有效主色派生的归一化权重 */
 export type IRContextualColor = ZodInfer<typeof ContextualColorSchema>;
-
-/** 用于填充或描边的上下文颜色或结构化绘制资源 */
-export type IRPaintValue = ZodInfer<typeof ContextualColorSchema> | IRPaint;
 
 /** 主体几何的主色、填充、描边、透明度与视觉效果 */
 export type IRGraphicStyle = ZodInfer<typeof GraphicStyleSchema>;

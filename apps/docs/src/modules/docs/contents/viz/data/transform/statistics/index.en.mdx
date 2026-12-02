@@ -156,7 +156,7 @@ The following public members relate to this page. See the [Data API reference](/
       kind: 'property',
       type: '(operation: TReducerOperation) => Array<DataTransformOutputDescriptor>',
       description:
-        'Required on reducer definitions; declares all output fields. Each descriptor has `field: string` and optional `type: DataFieldType | { from: string }`; `from` inherits an existing field type. Used for model derivation and output-name collision checks.',
+        'Required on reducer definitions; declares all output fields. Each descriptor has `field: string` and optional `type: FieldMeasurementType | { from: string }`; `from` inherits an existing field type. Used for model derivation and output-name collision checks.',
       required: true,
     },
     {

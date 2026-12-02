@@ -1,7 +1,7 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
-  DataFieldType,
+  FieldMeasurementType,
   DataModelSchema,
   DataReferenceSchema,
   FieldDefinitionSchema,
@@ -25,8 +25,8 @@ describe('数据 schema', () => {
 
   it('解析数据模型并保持 JSON 往返等价', () => {
     const model = [
-      { name: 'month', type: DataFieldType.Categorical },
-      { name: 'revenue', type: DataFieldType.Continuous, format: 'number-string' },
+      { name: 'month', type: FieldMeasurementType.Categorical },
+      { name: 'revenue', type: FieldMeasurementType.Continuous, format: 'number-string' },
     ];
 
     const parsed = DataModelSchema.parse(model);
@@ -40,7 +40,7 @@ describe('数据 schema', () => {
   });
 
   it('拒绝公共数据 schema 对象上的未知键', () => {
-    expect(() => DataModelSchema.parse([{ name: 'month', tyep: DataFieldType.Categorical }])).toThrow();
+    expect(() => DataModelSchema.parse([{ name: 'month', tyep: FieldMeasurementType.Categorical }])).toThrow();
     expect(() => DataReferenceSchema.parse({ reference: 'sales', values: [{ x: 1 }] })).toThrow();
   });
 

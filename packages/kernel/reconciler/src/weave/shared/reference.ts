@@ -16,22 +16,6 @@ export type WeaveReferenceRead = Readonly<{
   readiness: 'prepare' | 'output';
 }>;
 
-/** 在当前查询环境核对已消费的绑定与结果，不把生产者外观变化当作几何失效 */
-export const matchWeaveReferences = (
-  reads: ReadonlyArray<WeaveReferenceRead>,
-  namespace: Pick<NamespaceStack, 'lookupReference'>,
-): boolean =>
-  reads.every(read => {
-    const current = namespace.lookupReference(read.name, read.kind);
-    if (current === undefined || read.entry === undefined) return current === read.entry;
-    return (
-      current.state === read.entry.state &&
-      current.producer === read.entry.producer &&
-      isPropertyPathEqual(current.irPath, read.entry.irPath) &&
-      compareReferenceGeometry(read.entry.geometry, current.geometry, read.kind)
-    );
-  });
-
 /** 按实际引用能力比较结果；Definition 使用绑定身份，正文及绘制属性不参与连接比较 */
 export const compareReferenceGeometry = (
   previous: CompiledReferenceGeometry,
@@ -66,3 +50,19 @@ export const compareReferenceGeometry = (
     jsonStructuralEquals(previous.boundary.params, current.boundary.params)
   );
 };
+
+/** 在当前查询环境核对已消费的绑定与结果，不把生产者外观变化当作几何失效 */
+export const matchWeaveReferences = (
+  reads: ReadonlyArray<WeaveReferenceRead>,
+  namespace: Pick<NamespaceStack, 'lookupReference'>,
+): boolean =>
+  reads.every(read => {
+    const current = namespace.lookupReference(read.name, read.kind);
+    if (current === undefined || read.entry === undefined) return current === read.entry;
+    return (
+      current.state === read.entry.state &&
+      current.producer === read.entry.producer &&
+      isPropertyPathEqual(current.irPath, read.entry.irPath) &&
+      compareReferenceGeometry(read.entry.geometry, current.geometry, read.kind)
+    );
+  });

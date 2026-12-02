@@ -2,14 +2,14 @@ import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzDataError } from '../error';
 import type { ExternalRow } from '../shared';
-import { coerceValue } from './coerce';
-import { DataFieldType } from './constants';
-import type { DataFieldMap, DataFieldTypeMap, ParsedFieldValue } from './contract';
-import { physicalFieldPathOf, resolveFieldPath } from './field';
+import { coerceValue, resolveValueCoercer } from './coerce';
+import { FieldMeasurementType } from './constants';
+import type { FieldSourcePathMap, FieldMeasurementTypeMap, CanonicalFieldValue } from './contract';
+import { physicalFieldPathOf, prepareFieldReader, resolveFieldPath } from './field';
 
 /** 按最终字段类型把自定义 parser 输出收窄到 canonical 值域 */
-const asParsedValue = (value: ParsedFieldValue, type: DataFieldType): ParsedFieldValue => {
-  if (type === DataFieldType.Categorical) {
+const asParsedValue = (value: CanonicalFieldValue, type: FieldMeasurementType): CanonicalFieldValue => {
+  if (type === FieldMeasurementType.Categorical) {
     return typeof value === 'string' || isFiniteNumber(value) ? value : undefined;
   }
 
@@ -19,8 +19,8 @@ const asParsedValue = (value: ParsedFieldValue, type: DataFieldType): ParsedFiel
 };
 
 /** 判断 coercion / parser 结果是否满足指定字段测量类型的有效值域 */
-const isCoercedValid = (value: unknown, type: DataFieldType): boolean => {
-  if (type === DataFieldType.Categorical) return value !== undefined && value !== null;
+const isCoercedValid = (value: unknown, type: FieldMeasurementType): boolean => {
+  if (type === FieldMeasurementType.Categorical) return value !== undefined && value !== null;
   return isFiniteNumber(value);
 };
 
@@ -30,31 +30,31 @@ const isCoercedValid = (value: unknown, type: DataFieldType): boolean => {
  */
 export const resolveDataRows = (
   rows: Array<ExternalRow>,
-  fieldTypeMap: DataFieldTypeMap,
-  fieldMap?: DataFieldMap,
-  parsers?: Map<string, (raw: unknown) => ParsedFieldValue>,
-): Array<ExternalRow> =>
-  rows.map(row => {
+  fieldTypeMap: FieldMeasurementTypeMap,
+  fieldMap?: FieldSourcePathMap,
+  parsers?: Map<string, (raw: unknown) => CanonicalFieldValue>,
+): Array<ExternalRow> => {
+  const fields = Array.from(fieldTypeMap, ([logical, type]) => {
+    const parser = parsers?.get(logical);
+    const convert =
+      parser === undefined
+        ? resolveValueCoercer(type)
+        : (value: unknown) => {
+            try {
+              return asParsedValue(parser(value), type);
+            } catch (cause) {
+              if (cause instanceof RetikzDataError) throw cause;
+              throw new RetikzDataError(`data: parser failed for field "${logical}"`, { cause, path: logical });
+            }
+          };
+    return { logical, read: prepareFieldReader(physicalFieldPathOf(logical, fieldMap)), convert };
+  });
+  return rows.map(row => {
     const canonical: ExternalRow = { ...row };
-
-    for (const [logical, type] of fieldTypeMap) {
-      const physical = physicalFieldPathOf(logical, fieldMap);
-      const raw = resolveFieldPath(row, physical);
-      const parse = parsers?.get(logical);
-      if (parse === undefined) {
-        canonical[logical] = coerceValue(raw, type);
-        continue;
-      }
-      try {
-        canonical[logical] = asParsedValue(parse(raw), type);
-      } catch (cause) {
-        if (cause instanceof RetikzDataError) throw cause;
-        throw new RetikzDataError(`data: parser failed for field "${logical}"`, { cause, path: logical });
-      }
-    }
-
+    for (const { logical, read, convert } of fields) canonical[logical] = convert(read(row));
     return canonical;
   });
+};
 
 /** 判断原始数据值是否缺失；缺失与非法值在诊断中分别计数 */
 const isMissingRaw = (raw: unknown): boolean => raw === undefined || raw === null;
@@ -63,7 +63,11 @@ const isMissingRaw = (raw: unknown): boolean => raw === undefined || raw === nul
  * 抽样校验绑定数据：每个用户源字段在样本里至少有一个可 coercion 的值，否则 fail-loud
  * @description validateData 开启时调用，用字段级 invalid / missing 计数解释空图原因；该阶段读取原始绑定数据
  */
-export const assertBoundData = (rows: Array<ExternalRow>, fieldTypeMap: DataFieldTypeMap, sampleRows: number): void => {
+export const assertBoundData = (
+  rows: Array<ExternalRow>,
+  fieldTypeMap: FieldMeasurementTypeMap,
+  sampleRows: number,
+): void => {
   const limit = Math.min(rows.length, sampleRows);
   if (limit === 0) return;
 
@@ -95,7 +99,7 @@ export const assertBoundData = (rows: Array<ExternalRow>, fieldTypeMap: DataFiel
  * 全量严格校验规范化字段值，任一坏值即 fail-loud
  * @description invalid:'error' 使用；该阶段读取已过 parser / coercion 的规范化字段
  */
-export const assertAllValuesValid = (normalized: Array<ExternalRow>, fieldTypeMap: DataFieldTypeMap): void => {
+export const assertAllValuesValid = (normalized: Array<ExternalRow>, fieldTypeMap: FieldMeasurementTypeMap): void => {
   for (const [logical, type] of fieldTypeMap) {
     for (let index = 0; index < normalized.length; index++) {
       const value = normalized[index][logical];

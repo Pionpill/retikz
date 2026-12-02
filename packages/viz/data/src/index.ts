@@ -35,8 +35,8 @@ export { BUILTIN_FORMATS, collectFormatFields, defineFieldFormat, resolveFormatR
 export type { FieldFormatDefinition } from './format';
 export {
   BuiltinDataFieldFormat,
-  BuiltinFieldOrderMode,
-  DataFieldType,
+  BuiltinCategoryOrderMode,
+  FieldMeasurementType,
   DataModelSchema,
   DataReferenceSchema,
   FieldDefinitionSchema,
@@ -55,8 +55,8 @@ export {
   assertBoundData,
 } from './model';
 export type {
-  DataFieldMap,
-  DataFieldTypeMap,
+  FieldSourcePathMap,
+  FieldMeasurementTypeMap,
   DataTransformModel,
   DataTransformResult,
   DataView,
@@ -67,7 +67,7 @@ export type {
   IRDataModel,
   IRDataReference,
   IRDataScalarValue,
-  ParsedFieldValue,
+  CanonicalFieldValue,
   FieldResolver,
 } from './model';
 export { extractStatisticOperation } from './operators';
@@ -160,7 +160,6 @@ export {
   resolveFieldOrderRegistry,
 } from './order';
 export type { FieldOrderContext, FieldOrderDefinition, IRDataOrderBy } from './order';
-export { resolveDataTransforms } from './parse';
 export {
   DataSourceIdentityMode,
   copyRowWithoutSourceIndices,
@@ -260,6 +259,7 @@ export {
   defineTransformImplementation,
   extractTransformKind,
   resolveDataTransformOutputModel,
+  resolveDataTransforms,
   resolveTransformImplementationRegistry,
   resolveTransformRegistry,
 } from './transform';

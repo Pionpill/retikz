@@ -90,13 +90,19 @@ export class NamespaceStack {
 
   /** 正在编译的 Scope；匿名 Scope 也分配身份，fork 保留祖先归属 */
   private readonly scopeAncestorStack: Array<{ scopeId: string; id?: string }> = [];
+
   /** 栈式 frame 容器；栈底为根 frame，栈顶为当前 frame */
   private readonly frameStack: Array<NamespaceFrame>;
+
   private readonly onDuplicate?: (info: DuplicateRegisterInfo) => void;
+
   private readonly onRegister?: (info: NamespaceRegisterInfo) => void;
+
   private readonly lookupExternal?: NamespaceStackOptions['lookupExternal'];
+
   /** 引用环境的不可变快照身份，fork 未写入时保持一致 */
   private snapshotIdentity: object = {};
+
   /** 当前阶段；registering 允许写入，resolving 只允许 lookup */
   private currentPhase: NamespacePhase = 'registering';
 

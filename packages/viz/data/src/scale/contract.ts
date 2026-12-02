@@ -1,7 +1,7 @@
 import type { JsonObject } from '@retikz/foundation';
 import type { ZodType } from 'zod';
 
-import type { DataFieldType, IRDataScalarValue } from '../model';
+import type { FieldMeasurementType, IRDataScalarValue } from '../model';
 import type { IRDataScaleOperation } from './schema';
 
 /** 通用映射的输出标量 */
@@ -63,7 +63,7 @@ export type InputScaleDefinition<TParams extends JsonObject> = {
   /** 专有参数的外部解析契约 */
   paramsSchema: ZodType<TParams, TParams>;
   /** 判断声明的字段语义是否兼容 */
-  isFieldCompatible: (fieldType: DataFieldType | undefined) => boolean;
+  isFieldCompatible: (fieldType: FieldMeasurementType | undefined) => boolean;
   /** 根据公共输入和实例参数构建独立映射 */
   resolve: (context: ScaleResolveContext, params: TParams) => ScaleResolution;
 };

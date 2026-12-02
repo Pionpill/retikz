@@ -1,5 +1,5 @@
 import { CssColorSchema } from '@retikz/core';
-import { coerceTimestamp, DataFieldType, inferCategoryDomain, resolveScale } from '@retikz/data';
+import { coerceTimestamp, FieldMeasurementType, inferCategoryDomain, resolveScale } from '@retikz/data';
 import type { IRDataScaleOperation, IRDataScalarValue, ScaleResolution } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import { scaleUtc as d3ScaleUtc, tickFormat as d3TickFormat } from 'd3-scale';
@@ -17,23 +17,6 @@ import { RetikzPlotError } from '../../error';
 import { DEFAULT_PLOT_COLORS, sampleSchemeColors, toHexColor } from '../../providers';
 import type { IRPlotScaleOperation } from '../../schemas';
 import type { ScaleResolveContext } from './types';
-
-/** 将宿主配置交给 Data；属性通道在消费时校验输出 */
-export const resolveAttributeMapping = (
-  operation: IRPlotScaleOperation,
-  context: ChannelScaleMappingContext,
-  scales: ScaleResolveContext,
-): ScaleResolution => {
-  const definition = scales.registry.get(operation.type);
-  if (definition === undefined) throw new RetikzPlotError(`unknown scale type "${operation.type}"`);
-  if (!definition.isFieldCompatible(context.fieldType))
-    throw new RetikzPlotError(`scale "${operation.name}" is incompatible with ${context.fieldType ?? 'untyped'} field`);
-  try {
-    return resolveScale(dataScaleOperationOf(operation), context, scales.registry);
-  } catch (cause) {
-    throw new RetikzPlotError(`scale "${operation.name}" failed to resolve`, { cause });
-  }
-};
 
 /** 将宿主声明中的数学配置交给 Data，名称和布局选项不进入参数 */
 export const dataScaleOperationOf = (operation: IRPlotScaleOperation): IRDataScaleOperation => {
@@ -73,6 +56,23 @@ export const dataScaleOperationOf = (operation: IRPlotScaleOperation): IRDataSca
     range: 'range' in operation ? operation.range : undefined,
     params,
   };
+};
+
+/** 将宿主配置交给 Data；属性通道在消费时校验输出 */
+export const resolveAttributeMapping = (
+  operation: IRPlotScaleOperation,
+  context: ChannelScaleMappingContext,
+  scales: ScaleResolveContext,
+): ScaleResolution => {
+  const definition = scales.registry.get(operation.type);
+  if (definition === undefined) throw new RetikzPlotError(`unknown scale type "${operation.type}"`);
+  if (!definition.isFieldCompatible(context.fieldType))
+    throw new RetikzPlotError(`scale "${operation.name}" is incompatible with ${context.fieldType ?? 'untyped'} field`);
+  try {
+    return resolveScale(dataScaleOperationOf(operation), context, scales.registry);
+  } catch (cause) {
+    throw new RetikzPlotError(`scale "${operation.name}" failed to resolve`, { cause });
+  }
 };
 
 /** 从数据视图的未知单元值取得可映射标量 */
@@ -209,7 +209,7 @@ export const resolveColorMapping = (
 ): ChannelScaleResolution => {
   const mathematical = dataScaleOperationOf(operation);
   const ordinal = operation.type === 'ordinal';
-  const toNumber = context.fieldType === DataFieldType.Temporal ? context.coerceTimestamp : context.toNumber;
+  const toNumber = context.fieldType === FieldMeasurementType.Temporal ? context.coerceTimestamp : context.toNumber;
   const samples = ordinal ? inferCategoryDomain(values) : values.map(toNumber).filter(value => value !== null);
   const interpolators = new Map<string, (fraction: number) => string>();
   if (isBuiltinScaleOperation(operation)) {
@@ -251,8 +251,8 @@ export const resolveColorMapping = (
         : mapping.ticks !== undefined ||
             operation.type === 'sequential' ||
             operation.type === 'diverging' ||
-            context.fieldType === DataFieldType.Continuous ||
-            context.fieldType === DataFieldType.Temporal
+            context.fieldType === FieldMeasurementType.Continuous ||
+            context.fieldType === FieldMeasurementType.Temporal
           ? 'continuous'
           : 'categories';
   for (const value of mapping.range) {

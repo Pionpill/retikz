@@ -1,5 +1,5 @@
 import type { IRNode, IRScope } from '@retikz/core';
-import { DataFieldType, resolveScale } from '@retikz/data';
+import { FieldMeasurementType, resolveScale } from '@retikz/data';
 import { defineScale } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { strictObject } from 'zod';
@@ -24,7 +24,7 @@ import { measureLabel } from '../../helpers/text-measurement';
 const unitScale = defineScale({
   type: 'unit',
   paramsSchema: strictObject({}),
-  isFieldCompatible: fieldType => fieldType !== DataFieldType.Categorical,
+  isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: context => resolveScale({ type: 'linear', domain: [0, 1] }, context),
 });
 
@@ -41,7 +41,7 @@ const channels = [
 const monoScale = defineScale({
   type: 'mono',
   paramsSchema: strictObject({}),
-  isFieldCompatible: fieldType => fieldType === undefined || fieldType === DataFieldType.Categorical,
+  isFieldCompatible: fieldType => fieldType === undefined || fieldType === FieldMeasurementType.Categorical,
   resolve: context => resolveScale({ type: 'ordinal', range: ['#111111', '#eeeeee'] }, context),
 });
 
@@ -79,8 +79,8 @@ const expandOf = (
 describe('比例尺登记（契约规格）', () => {
   it('defineScale 保留 schema 推导出的注册 type 与 family', () => {
     expect(unitScale.type).toBe('unit');
-    expect(unitScale.isFieldCompatible(DataFieldType.Continuous)).toBe(true);
-    expect(monoScale.isFieldCompatible(DataFieldType.Categorical)).toBe(true);
+    expect(unitScale.isFieldCompatible(FieldMeasurementType.Continuous)).toBe(true);
+    expect(monoScale.isFieldCompatible(FieldMeasurementType.Categorical)).toBe(true);
   });
 
   it('公共聚合入口导出比例定义助手', () => {
@@ -172,7 +172,7 @@ describe('比例尺登记（契约规格）', () => {
     const resolution = resolveChannelScale(
       { type: 'mono', name: 'c' },
       ['a', 'b', 'a'],
-      channelCtx({ fieldType: DataFieldType.Categorical }),
+      channelCtx({ fieldType: FieldMeasurementType.Categorical }),
       { registry, channels },
     );
 
@@ -186,16 +186,21 @@ describe('比例尺登记（契约规格）', () => {
     const registry = resolveScaleRegistry([monoScale]);
 
     expect(() =>
-      resolveChannelScale({ type: 'mono', name: 'c' }, [1, 2], channelCtx({ fieldType: DataFieldType.Continuous }), {
-        registry,
-      }),
+      resolveChannelScale(
+        { type: 'mono', name: 'c' },
+        [1, 2],
+        channelCtx({ fieldType: FieldMeasurementType.Continuous }),
+        {
+          registry,
+        },
+      ),
     ).toThrow(/incompatible/i);
   });
 
   it('自定义颜色方案解析', () => {
     const registry = resolveScaleRegistry();
     const ctx = channelCtx({
-      fieldType: DataFieldType.Continuous,
+      fieldType: FieldMeasurementType.Continuous,
       resolveColorScheme: name => (name === 'brand' ? () => '#ff00ff' : () => '#000000'),
     });
     const resolution = resolveChannelScale({ type: 'sequential', name: 'c', scheme: 'brand' }, [0, 1], ctx, {
@@ -209,10 +214,10 @@ describe('比例尺登记（契约规格）', () => {
     const registry = resolveScaleRegistry();
 
     expect(() =>
-      assertScaleFieldCompatible('x', 'linear', DataFieldType.Categorical, 'xs', { registry, channels }),
+      assertScaleFieldCompatible('x', 'linear', FieldMeasurementType.Categorical, 'xs', { registry, channels }),
     ).toThrow(/incompatible/i);
     expect(() =>
-      assertScaleFieldCompatible('x', 'band', DataFieldType.Continuous, 'xs', { registry, channels }),
+      assertScaleFieldCompatible('x', 'band', FieldMeasurementType.Continuous, 'xs', { registry, channels }),
     ).not.toThrow();
   });
 

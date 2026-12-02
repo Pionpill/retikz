@@ -71,17 +71,6 @@ export const cloneLayoutProposal = (
   }
 };
 
-/** 按真实 allocation contribution 与 proposal 解析无原点 slot */
-export const resolveLayoutSlotSize = (
-  allocationBounds: Readonly<BoundsRect>,
-  proposal: LayoutProposal,
-): Readonly<{ width: number; height: number }> => {
-  return Object.freeze({
-    width: resolveLayoutAxisSlotSize(allocationBounds.width, proposal.x),
-    height: resolveLayoutAxisSlotSize(allocationBounds.height, proposal.y),
-  });
-};
-
 /** 按真实单轴 allocation 贡献解析提案槽位 */
 export const resolveLayoutAxisSlotSize = (actual: number, axis: LayoutAxisProposal): number => {
   if (axis.kind === LayoutAxisProposalKind.Exact) return axis.value;
@@ -91,4 +80,15 @@ export const resolveLayoutAxisSlotSize = (actual: number, axis: LayoutAxisPropos
   }
 
   return canonicalizeZero(actual);
+};
+
+/** 按真实 allocation contribution 与 proposal 解析无原点 slot */
+export const resolveLayoutSlotSize = (
+  allocationBounds: Readonly<BoundsRect>,
+  proposal: LayoutProposal,
+): Readonly<{ width: number; height: number }> => {
+  return Object.freeze({
+    width: resolveLayoutAxisSlotSize(allocationBounds.width, proposal.x),
+    height: resolveLayoutAxisSlotSize(allocationBounds.height, proposal.y),
+  });
 };

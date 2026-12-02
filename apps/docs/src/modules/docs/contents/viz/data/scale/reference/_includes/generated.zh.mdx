@@ -59,7 +59,7 @@ export const BUILTIN_SCALES: ReadonlyArray<ScaleDefinition> = [
 | 成员                | 类型                                                                 | 默认值 | 说明                               |
 | ------------------- | -------------------------------------------------------------------- | ------ | ---------------------------------- |
 | `TParams` (泛型)    | `extends JsonObject`                                                 | —      | 实例参数的 JSON 对象类型           |
-| `isFieldCompatible` | `(fieldType: DataFieldType \| undefined) => boolean`                 | —      | 判断声明的字段语义是否兼容         |
+| `isFieldCompatible` | `(fieldType: FieldMeasurementType \| undefined) => boolean`          | —      | 判断声明的字段语义是否兼容         |
 | `paramsSchema`      | `ZodType<TParams, TParams>`                                          | —      | 专有参数的外部解析契约             |
 | `resolve`           | `(context: ScaleResolveContext, params: TParams) => ScaleResolution` | —      | 根据公共输入和实例参数构建独立映射 |
 | `type`              | `string`                                                             | —      | 映射唯一注册类型                   |
@@ -74,7 +74,7 @@ export const BUILTIN_SCALES: ReadonlyArray<ScaleDefinition> = [
 export type InputScaleDefinition<TParams extends JsonObject> = {
   type: string;
   paramsSchema: ZodType<TParams, TParams>;
-  isFieldCompatible: (fieldType: DataFieldType | undefined) => boolean;
+  isFieldCompatible: (fieldType: FieldMeasurementType | undefined) => boolean;
   resolve: (context: ScaleResolveContext, params: TParams) => ScaleResolution;
 };
 ```
@@ -93,7 +93,7 @@ export type InputScaleDefinition<TParams extends JsonObject> = {
 
 | 成员                | 类型                                                                                   | 默认值 | 说明                               |
 | ------------------- | -------------------------------------------------------------------------------------- | ------ | ---------------------------------- |
-| `isFieldCompatible` | `(fieldType: DataFieldType \| undefined) => boolean`                                   | —      | 判断声明的字段语义是否兼容         |
+| `isFieldCompatible` | `(fieldType: FieldMeasurementType \| undefined) => boolean`                            | —      | 判断声明的字段语义是否兼容         |
 | `paramsSchema`      | `ScaleDefinition["paramsSchema"]`                                                      | —      | 专有参数的外部解析契约             |
 | `resolve`           | `(context: ScaleResolveContext, params: Record<string, JsonValue>) => ScaleResolution` | —      | 根据公共输入和实例参数构建独立映射 |
 | `type`              | `string`                                                                               | —      | 映射唯一注册类型                   |

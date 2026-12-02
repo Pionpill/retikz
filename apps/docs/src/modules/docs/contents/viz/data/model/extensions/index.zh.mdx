@@ -145,7 +145,7 @@ const resolveField: FieldResolver = field =>
     },
     {
       name: 'FieldFormatDefinition',
-      type: '{ name: string; impliedType: DataFieldType; parse: (raw: unknown) => string | number | undefined }',
+      type: '{ name: string; impliedType: FieldMeasurementType; parse: (raw: unknown) => string | number | undefined }',
       description:
         '`impliedType` 为 `continuous`、`temporal` 或 `categorical`。时间返回毫秒数；连续值返回有限数值；离散值返回字符串或有限数值。',
       kind: 'type',
@@ -158,13 +158,13 @@ const resolveField: FieldResolver = field =>
     },
     {
       name: 'resolveField',
-      type: '(field: string, context: { dataReference: string; physicalPath: string; declaredType?: DataFieldType }) => FieldResolution | undefined',
+      type: '(field: string, context: { dataReference: string; physicalPath: string; declaredType?: FieldMeasurementType }) => FieldResolution | undefined',
       description: '按逻辑字段决定覆盖；返回 `undefined` 保留原解析。运行时注入，不写入 IR。',
       kind: 'property',
     },
     {
       name: 'FieldResolution',
-      type: '{ type?: DataFieldType; parse?: (raw: unknown) => string | number | undefined }',
+      type: '{ type?: FieldMeasurementType; parse?: (raw: unknown) => string | number | undefined }',
       description:
         '`type` 可为 `continuous`、`temporal`、`categorical`。提供 `parse` 时必须显式声明模型类型或同时返回 `type`。',
       kind: 'type',

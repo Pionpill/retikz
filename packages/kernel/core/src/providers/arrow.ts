@@ -40,6 +40,28 @@ const normalArrow = defineArrow({
   ],
 });
 
+/** 构造空心箭头轮廓，描边继承当前路径的颜色与宽度 */
+const hollowPath = (context: MarkEmitContext, points: ReadonlyArray<[number, number]>): ScenePrimitive => ({
+  type: 'path',
+  commands: [
+    { kind: 'move', to: points[0] },
+    ...points.slice(1).map((p): { kind: 'line'; to: [number, number] } => ({ kind: 'line', to: p })),
+    { kind: 'close' },
+  ],
+  fill: context.fill,
+  stroke: context.stroke,
+  strokeWidth: context.strokeWidth,
+  fillOpacity: context.fillOpacity,
+  strokeOpacity: context.strokeOpacity,
+  blendMode: context.blendMode,
+  shadow: context.shadow,
+  fillRule: context.fillRule,
+  lineJoin: context.lineJoin ?? 'miter',
+  dashPattern: context.dashPattern,
+  dashOffset: context.dashOffset,
+  lineCap: context.lineCap,
+});
+
 /** Core 内置空心三角箭头，描边继承当前路径的颜色与宽度 */
 const openArrow = defineArrow({
   name: BuiltinArrowShape.Open,
@@ -69,28 +91,6 @@ const stealthArrow = defineArrow({
       [3, 5],
     ]),
   ],
-});
-
-/** 构造空心箭头轮廓，描边继承当前路径的颜色与宽度 */
-const hollowPath = (context: MarkEmitContext, points: ReadonlyArray<[number, number]>): ScenePrimitive => ({
-  type: 'path',
-  commands: [
-    { kind: 'move', to: points[0] },
-    ...points.slice(1).map((p): { kind: 'line'; to: [number, number] } => ({ kind: 'line', to: p })),
-    { kind: 'close' },
-  ],
-  fill: context.fill,
-  stroke: context.stroke,
-  strokeWidth: context.strokeWidth,
-  fillOpacity: context.fillOpacity,
-  strokeOpacity: context.strokeOpacity,
-  blendMode: context.blendMode,
-  shadow: context.shadow,
-  fillRule: context.fillRule,
-  lineJoin: context.lineJoin ?? 'miter',
-  dashPattern: context.dashPattern,
-  dashOffset: context.dashOffset,
-  lineCap: context.lineCap,
 });
 
 /** Core 内置空心 stealth 箭头，保留实心 stealth 的倒钩轮廓 */

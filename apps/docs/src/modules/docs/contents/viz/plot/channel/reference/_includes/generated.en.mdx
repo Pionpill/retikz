@@ -1245,7 +1245,7 @@ Internal lowering type, outside IR. Resolvers and legends share the same descrip
 | `defaultColor?` | `string`                           | —       | Effective default color used by a mark without a categorical color binding                                                       |
 | `domain`        | `ReadonlyArray<IRDataScalarValue>` | —       | Domain: [min, max] for continuous data, ordered categories for categorical data, or boundaries and categories for discretization |
 | `field?`        | `string`                           | —       | Bound field name; constant channels have no field                                                                                |
-| `fieldType?`    | `DataFieldType`                    | —       | Bound field type; omitted for constants or unknown types                                                                         |
+| `fieldType?`    | `FieldMeasurementType`             | —       | Bound field type; omitted for constants or unknown types                                                                         |
 | `mapping?`      | `ScaleResolution`                  | —       | Mathematical mapping used by marks; legends interpret it through the channel without rebuilding the algorithm                    |
 | `range`         | `ReadonlyArray<JsonValue>`         | —       | Output range: color strings, radii, opacity values, or shape names                                                               |
 | `scaleName?`    | `string`                           | —       | Bound scale name; legend.scale uses it to distinguish multiple scales for the same channel                                       |
@@ -1266,7 +1266,7 @@ export type ScaleDescriptor = {
   range: ReadonlyArray<JsonValue>;
   defaultColor?: string;
   field?: string;
-  fieldType?: DataFieldType;
+  fieldType?: FieldMeasurementType;
   scaleName?: string;
   colorScale?: ChannelScaleResolution;
 };
@@ -1826,7 +1826,7 @@ resolveLabel takes precedence; reads the encoded field when present, otherwise u
 | ---------- | ---------------- | -------------------------------------------- | ------------------------------------------------------------------------------------ |
 | Parameters | `text`           | `IRNodeLabel['text'] \| undefined`           | Fixed text content                                                                   |
 |            | `row`            | `ExternalRow`                                | Data row used by the current mark                                                    |
-|            | `fieldType?`     | `DataFieldType`                              | Field type; temporal fields use UTC date formatting, others use numeric formatting   |
+|            | `fieldType?`     | `FieldMeasurementType`                       | Field type; temporal fields use UTC date formatting, others use numeric formatting   |
 |            | `resolveLabel?`  | `LabelResolver`                              | Runtime label callback taking precedence over declared content; omitted to read text |
 |            | `field?`         | `string`                                     | Optional field encoding; invalid values do not fall back to fixed content            |
 |            | `displayFormat?` | `string`                                     | Display format for field values                                                      |
@@ -1842,7 +1842,7 @@ resolveLabel takes precedence; reads the encoded field when present, otherwise u
 export declare const labelOf: (
   text: IRNodeLabel['text'] | undefined,
   row: ExternalRow,
-  fieldType?: DataFieldType,
+  fieldType?: FieldMeasurementType,
   resolveLabel?: LabelResolver,
   field?: string,
   displayFormat?: string,
@@ -1865,7 +1865,7 @@ export declare const labelOf: (
 | -------------------- | ------------------------------------ | ------- | ----------------------------------------------------------------------------------------- |
 | `T` (Type parameter) | `—`                                  | —       | Visual value type returned after successfully parsing a raw field                         |
 | `channelName`        | `string`                             | —       | Property or channel name used in errors                                                   |
-| `expectedFieldType?` | `DataFieldType`                      | —       | Allowed field types for field variants; omitted to allow any field type                   |
+| `expectedFieldType?` | `FieldMeasurementType`               | —       | Allowed field types for field variants; omitted to allow any field type                   |
 | `parse`              | `(value: unknown) => T \| undefined` | —       | Converts a raw row field into a property value; undefined skips the property for that row |
 
 </ApiTable>
@@ -1877,7 +1877,7 @@ export declare const labelOf: (
 ```ts
 export type MarkValueResolverOptions<T> = {
   channelName: string;
-  expectedFieldType?: DataFieldType;
+  expectedFieldType?: FieldMeasurementType;
   parse: (value: unknown) => T | undefined;
 };
 ```
@@ -1899,7 +1899,7 @@ export type MarkValueResolverOptions<T> = {
 | `T` (Type parameter) | `—`                                    | —       | Visual value type delivered to a mark after row resolution                     |
 | `descriptor?`        | `ScaleDescriptor`                      | —       | Scale descriptor; constant value encodings usually do not appear in legends    |
 | `field?`             | `string`                               | —       | Bound data field name; constants have no field name                            |
-| `fieldType?`         | `DataFieldType`                        | —       | Resolved type of the bound field; omitted for constants or unknown field types |
+| `fieldType?`         | `FieldMeasurementType`                 | —       | Resolved type of the bound field; omitted for constants or unknown field types |
 | `resolver`           | `(row: ExternalRow) => T \| undefined` | —       | Row-wise channel value resolver                                                |
 
 </ApiTable>
@@ -1911,7 +1911,7 @@ export type MarkValueResolverOptions<T> = {
 ```ts
 export type MarkValueResolution<T> = ChannelResolution<T> & {
   field?: string;
-  fieldType?: DataFieldType;
+  fieldType?: FieldMeasurementType;
 };
 ```
 

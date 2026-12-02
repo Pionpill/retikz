@@ -288,6 +288,36 @@ export type PathResolveContext = {
   irPath?: PropertyPath;
 };
 
+/** 标记的有效尺寸与定义坐标系中的定位锚点 */
+type CanonicalPathMarkGeometry = {
+  /** 定义采用的基准尺寸 */
+  baseSize: number;
+  /** 长度乘 scale 后的有效值 */
+  resolvedLength: number;
+  /** 宽度乘 scale 后的有效值 */
+  resolvedWidth: number;
+  /** 标记的定位锚点，使用定义的基准坐标 */
+  anchor: IRPosition;
+};
+
+/** 标记的已解析定义、样式与放置几何 */
+export type CanonicalPathMark = {
+  /** 已绑定的形状定义 */
+  definition: MarkDefinition;
+  /** 有效绘制样式 */
+  mark: CanonicalMark;
+  /** 局部尺寸和锚点 */
+  geometry: CanonicalPathMarkGeometry;
+};
+
+/** 标准描边使用的端点和沿线装饰定义 */
+type StrokeProviderBindings = {
+  /** 以路径端点箭头声明对象为键的解析结果 */
+  arrows: ReadonlyMap<IRArrowStyle, CanonicalPathArrow>;
+  /** 以沿线标记声明对象为键的解析结果 */
+  marks: ReadonlyMap<IRPathMark, CanonicalPathMark>;
+};
+
 /** 路径输入经样式解析、定义绑定与默认值补全后的结果 */
 export type PathResolution = {
   /** 内置描边已选用的箭头与标记绑定；自定义定义仅在请求描边能力时解析 */
@@ -302,33 +332,3 @@ export type PathResolution = {
 
 /** 补齐端点箭头与沿线标记定义后，供 Stroke 编译使用的路径结果 */
 export type StrokePathResolution = PathResolution & { stroke: StrokeProviderBindings };
-
-/** 标准描边使用的端点和沿线装饰定义 */
-type StrokeProviderBindings = {
-  /** 以路径端点箭头声明对象为键的解析结果 */
-  arrows: ReadonlyMap<IRArrowStyle, CanonicalPathArrow>;
-  /** 以沿线标记声明对象为键的解析结果 */
-  marks: ReadonlyMap<IRPathMark, CanonicalPathMark>;
-};
-
-/** 标记的已解析定义、样式与放置几何 */
-export type CanonicalPathMark = {
-  /** 已绑定的形状定义 */
-  definition: MarkDefinition;
-  /** 有效绘制样式 */
-  mark: CanonicalMark;
-  /** 局部尺寸和锚点 */
-  geometry: CanonicalPathMarkGeometry;
-};
-
-/** 标记的有效尺寸与定义坐标系中的定位锚点 */
-type CanonicalPathMarkGeometry = {
-  /** 定义采用的基准尺寸 */
-  baseSize: number;
-  /** 长度乘 scale 后的有效值 */
-  resolvedLength: number;
-  /** 宽度乘 scale 后的有效值 */
-  resolvedWidth: number;
-  /** 标记的定位锚点，使用定义的基准坐标 */
-  anchor: IRPosition;
-};

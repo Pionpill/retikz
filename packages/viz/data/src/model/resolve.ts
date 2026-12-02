@@ -1,5 +1,11 @@
 import { RetikzDataError } from '../error';
-import type { DataFieldMap, DataFieldTypeMap, FieldResolution, ParsedFieldValue, FieldResolver } from './contract';
+import type {
+  FieldSourcePathMap,
+  FieldMeasurementTypeMap,
+  FieldResolution,
+  CanonicalFieldValue,
+  FieldResolver,
+} from './contract';
 import { physicalFieldPathOf } from './field';
 import type { IRDataModel } from './types';
 
@@ -8,24 +14,24 @@ import type { IRDataModel } from './types';
  * @description 优先级为 resolveField.type > model/推断；parse 没有显式 type 且 model 也未声明时 fail-loud
  */
 export const applyFieldResolver = (
-  baseTypes: DataFieldTypeMap,
+  baseTypes: FieldMeasurementTypeMap,
   userSourceFields: Set<string>,
   model: IRDataModel | undefined,
   dataReference: string,
-  fieldMap: DataFieldMap | undefined,
+  fieldMap: FieldSourcePathMap | undefined,
   resolveField: FieldResolver | undefined,
 ): {
-  fieldTypeMap: DataFieldTypeMap;
-  parsers: Map<string, (raw: unknown) => ParsedFieldValue>;
+  fieldTypeMap: FieldMeasurementTypeMap;
+  parsers: Map<string, (raw: unknown) => CanonicalFieldValue>;
   resolverHit: boolean;
 } => {
-  const parsers = new Map<string, (raw: unknown) => ParsedFieldValue>();
+  const parsers = new Map<string, (raw: unknown) => CanonicalFieldValue>();
   if (resolveField === undefined) return { fieldTypeMap: baseTypes, parsers, resolverHit: false };
 
   const declaredType = new Map(
     (model ?? []).flatMap(field => (field.type !== undefined ? [[field.name, field.type] as const] : [])),
   );
-  const fieldTypeMap: DataFieldTypeMap = new Map(baseTypes);
+  const fieldTypeMap: FieldMeasurementTypeMap = new Map(baseTypes);
   let resolverHit = false;
 
   for (const field of userSourceFields) {

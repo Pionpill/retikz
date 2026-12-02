@@ -162,19 +162,6 @@ const materializeRelation = (relation: CanonicalFlowRelation, output: FlowLayout
   };
 };
 
-/** 把已验证 Flow geometry 投影为唯一 Graph drawing Source */
-export const materializeFlowGraph = (measurement: FlowMeasurement, output: FlowLayoutOutput): IRGraph => {
-  const relations = measurement.diagram.relations.map((relation, relationIndex) => {
-    const relationOutput = output.relations[relationIndex];
-    return materializeRelation(relation, relationOutput);
-  });
-  return {
-    namespace: 'graph',
-    type: GraphType.Graph,
-    children: [...materializeFlowElements(measurement, output.elements).children!, ...relations],
-  };
-};
-
 /** 查询与最终绘制共用真实 Graph 元素，保留 shape、包含关系与测量原点 */
 export const materializeFlowElements = (
   measurement: FlowMeasurement,
@@ -189,3 +176,16 @@ export const materializeFlowElements = (
     measurement.elementMeasurements,
   ),
 });
+
+/** 把已验证 Flow geometry 投影为唯一 Graph drawing Source */
+export const materializeFlowGraph = (measurement: FlowMeasurement, output: FlowLayoutOutput): IRGraph => {
+  const relations = measurement.diagram.relations.map((relation, relationIndex) => {
+    const relationOutput = output.relations[relationIndex];
+    return materializeRelation(relation, relationOutput);
+  });
+  return {
+    namespace: 'graph',
+    type: GraphType.Graph,
+    children: [...materializeFlowElements(measurement, output.elements).children!, ...relations],
+  };
+};

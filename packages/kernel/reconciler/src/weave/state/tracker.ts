@@ -11,11 +11,13 @@ export class WeaveTracker {
 
   /** 本批已失效条目，用于传播去重与阻止缓存复用，不是待执行队列 */
   private readonly dirtyEntries = new Set<WeaveEntry>();
+
   /** 本批请求检查的条目，既包括直接失效，也包括仅需核对依赖读取的条目 */
   private readonly checkRequests = new Set<WeaveEntry>();
 
   /** 仅回收本批新增但未提交的身份 */
   private readonly inserted = new Set<WeaveEntry>();
+
   /** 提交成功后释放被移除的绑定 */
   private readonly removed = new Set<WeaveEntry>();
 

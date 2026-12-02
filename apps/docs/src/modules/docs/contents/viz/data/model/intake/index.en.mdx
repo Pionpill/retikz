@@ -16,7 +16,10 @@ Switch between actual, forecast, and finance data below. The first two only repl
 Choose `fieldMap` based on the source. The pseudocode below omits data selection and consumer configuration, keeping only the mapping logic:
 
 ```ts
-const fieldMap = source === 'finance' ? { month: 'period', revenue: 'amount' } : undefined;
+import type { FieldSourcePathMap } from '@retikz/data';
+
+const fieldMap: FieldSourcePathMap | undefined =
+  source === 'finance' ? { month: 'period', revenue: 'amount' } : undefined;
 ```
 
 Actual and forecast rows already contain `month` and `revenue`, so they need no mapping. Finance rows use `period` and `amount`; `fieldMap` aligns them with the logical names. The model and the logical fields referenced by consumers stay the same for every source.

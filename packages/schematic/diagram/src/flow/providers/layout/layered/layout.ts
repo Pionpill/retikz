@@ -20,14 +20,6 @@ type LayeredInputIndex = Readonly<{
   kinds: ReadonlyMap<string, InputFlowLayoutElement['kind']>;
 }>;
 
-type SizedElement = Readonly<{
-  input: InputFlowLayoutElement;
-  width: number;
-  height: number;
-  margin: Readonly<BoundsInsets>;
-  children?: ScopeLayoutResult;
-}>;
-
 type PlacedElement = Readonly<{
   input: InputFlowLayoutElement;
   bounds: Readonly<BoundsRect>;
@@ -38,6 +30,14 @@ type ScopeLayoutResult = Readonly<{
   width: number;
   height: number;
   elements: ReadonlyArray<PlacedElement>;
+}>;
+
+type SizedElement = Readonly<{
+  input: InputFlowLayoutElement;
+  width: number;
+  height: number;
+  margin: Readonly<BoundsInsets>;
+  children?: ScopeLayoutResult;
 }>;
 
 const ZERO_INSETS: Readonly<BoundsInsets> = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });

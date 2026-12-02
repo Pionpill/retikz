@@ -7,7 +7,7 @@ import {
   defineTransformImplementation,
   createDataView,
   applyTransformsToDataView,
-  DataFieldType,
+  FieldMeasurementType,
   defineTransform,
   resolveTransformRegistry,
 } from '../../src';
@@ -16,8 +16,8 @@ const sourceView = (): DataView =>
   createDataView(
     [{ source: 2, stale: 'old' }],
     [
-      { name: 'source', type: DataFieldType.Continuous },
-      { name: 'stale', type: DataFieldType.Categorical },
+      { name: 'source', type: FieldMeasurementType.Continuous },
+      { name: 'stale', type: FieldMeasurementType.Categorical },
     ],
   );
 
@@ -58,9 +58,9 @@ describe('解决了数据视图转换', () => {
 
     expect(result.rows).toEqual([{ source: 2, stale: 'old', copy: 2 }]);
     expect(result.model).toEqual([
-      { name: 'source', type: DataFieldType.Continuous },
-      { name: 'stale', type: DataFieldType.Categorical },
-      { name: 'copy', type: DataFieldType.Continuous },
+      { name: 'source', type: FieldMeasurementType.Continuous },
+      { name: 'stale', type: FieldMeasurementType.Categorical },
+      { name: 'copy', type: FieldMeasurementType.Continuous },
     ]);
   });
 
@@ -70,7 +70,7 @@ describe('解决了数据视图转换', () => {
       paramsSchema: strictObject({ as: NonBlankStringSchema }),
       outputModel: operation => ({
         kind: 'replace',
-        fields: [{ field: operation.params.as, type: DataFieldType.Continuous }],
+        fields: [{ field: operation.params.as, type: FieldMeasurementType.Continuous }],
       }),
     });
     const replaceRowsImplementation = defineTransformImplementation({
@@ -84,7 +84,7 @@ describe('解决了数据视图转换', () => {
     }).dataView;
 
     expect(result.rows).toEqual([{ value: 7 }]);
-    expect(result.model).toEqual([{ name: 'value', type: DataFieldType.Continuous }]);
+    expect(result.model).toEqual([{ name: 'value', type: FieldMeasurementType.Continuous }]);
   });
 
   it('在执行操作之前拒绝未解析的描述符源', () => {
@@ -145,8 +145,8 @@ describe('解决了数据视图转换', () => {
         { month: 'Jan', revenue: 3 },
       ],
       [
-        { name: 'month', type: DataFieldType.Categorical },
-        { name: 'revenue', type: DataFieldType.Continuous },
+        { name: 'month', type: FieldMeasurementType.Categorical },
+        { name: 'revenue', type: FieldMeasurementType.Continuous },
       ],
     );
 
@@ -162,8 +162,8 @@ describe('解决了数据视图转换', () => {
 
     expect(result.rows).toEqual([{ month: 'Jan', totalRevenue: 5 }]);
     expect(result.model).toEqual([
-      { name: 'month', type: DataFieldType.Categorical },
-      { name: 'totalRevenue', type: DataFieldType.Continuous },
+      { name: 'month', type: FieldMeasurementType.Categorical },
+      { name: 'totalRevenue', type: FieldMeasurementType.Continuous },
     ]);
   });
 });
