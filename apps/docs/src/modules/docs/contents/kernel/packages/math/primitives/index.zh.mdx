@@ -1,50 +1,58 @@
 ---
 title: 几何原语
-description: 用 @retikz/math 构造点、向量、边界、椭圆与圆弧。
+description: 使用 @retikz/math 的数值守卫、角度规范化、点与二维向量、轴对齐边界、矩形轮廓、椭圆与圆弧工具
 ---
 
-几何原语用于描述点、向量和基本几何图形。`@retikz/math` 只负责数学与几何关系的计算。
+几何原语提供最基础的二维数据结构与纯函数：从容差和有限性检查、角度扫描规范化，到点/向量运算、轴对齐包围盒，以及椭圆与圆弧的取点和边界候选计算。
 
-## 基础用法
+## 默认容差与有限性守卫
 
-从根入口导入，返回普通数值或几何数据，不负责绘图。
+浮点运算里几乎所有“是否重合 / 是否平行 / 是否零长度”判断都需要统一阈值，而外部计算中混入 `NaN` 或 `Infinity` 会让后续坐标静默扩散成垃圾值。
+
+- **默认容差**：常量 <ApiSourceLink label="DEFAULT_EPSILON" path="packages/kernel/math/src/constants.ts" startLine={2}>`DEFAULT_EPSILON`</ApiSourceLink> 为 `1e-9`，供全包向量单位化、求交与圆角轮廓复用。
+- **有限数值守卫**：调用 <ApiSourceLink label="isFiniteNumber" path="packages/kernel/math/src/primitives/point.ts" startLine={14}>`isFiniteNumber(value)`</ApiSourceLink> 判断动态值是否为有限 `number`（排除 `NaN` 与 `±Infinity`）。
+- **有限点守卫**：调用 <ApiSourceLink label="isFinitePoint" path="packages/kernel/math/src/primitives/point.ts" startLine={20}>`isFinitePoint(value)`</ApiSourceLink> 判断动态值是否为两个有限数构成的二维点 `Position`。
+- **无穷数值守卫**：调用 <ApiSourceLink label="isInfiniteNumber" path="packages/kernel/math/src/primitives/point.ts" startLine={27}>`isInfiniteNumber(value)`</ApiSourceLink> 仅在值为 `Infinity` 或 `-Infinity` 时返回 `true`。
 
 ```ts
-import { point, vector2 } from '@retikz/math';
+import { DEFAULT_EPSILON, isFiniteNumber, isFinitePoint, isInfiniteNumber } from '@retikz/math';
 
-const end = vector2.add([20, 10], [40, -15]);
-const distance = point.distance([20, 10], end); // 42.720018726587654
+DEFAULT_EPSILON; // 1e-9
+isFiniteNumber(42); // true
+isFinitePoint([10, Number.NaN]); // false
+isInfiniteNumber(-Infinity); // true
 ```
 
 ## 角度与扫描范围
 
-角度 API 使用度数；`DEG_TO_RAD` 和 `RAD_TO_DEG` 用于和弧度换算。`normalizeDegrees` 返回 `[0, 360)` 内的表示，`normalizeSignedDegrees` 返回最接近零的表示（180 保留为正值）。
+处理圆弧和扇形时，起止角经常跨越 `0° / 360°` 分界（例如从 `300°` 顺时针扫到 `60°`）。如果直接做数值相减会算出 `-240°` 而走反方向。
+
+角度工具全部采用**度数**，弧度换算使用常量 <ApiSourceLink label="DEG_TO_RAD" path="packages/kernel/math/src/primitives/angle.ts" startLine={12}>`DEG_TO_RAD`</ApiSourceLink> 与 <ApiSourceLink label="RAD_TO_DEG" path="packages/kernel/math/src/primitives/angle.ts" startLine={15}>`RAD_TO_DEG`</ApiSourceLink>：
+
+- **规范到正圈**：函数 <ApiSourceLink label="normalizeDegrees" path="packages/kernel/math/src/primitives/angle.ts" startLine={18}>`normalizeDegrees(angle)`</ApiSourceLink> 将任意角度映射到 `[0, 360)`。
+- **规范到最近零角**：函数 <ApiSourceLink label="normalizeSignedDegrees" path="packages/kernel/math/src/primitives/angle.ts" startLine={24}>`normalizeSignedDegrees(angle)`</ApiSourceLink> 返回落在 `(-180, 180]` 的有符号角度（`180°` 保留为正值）。
+- **展开有向区间**：函数 <ApiSourceLink label="normalizeAngleRange" path="packages/kernel/math/src/primitives/angle.ts" startLine={34}>`normalizeAngleRange(start, end)`</ApiSourceLink> 返回 <ApiSourceLink label="AngleRange" path="packages/kernel/math/src/primitives/angle.ts" startLine={2}>`AngleRange`</ApiSourceLink>（`{ start, end, mid }`），保留起始角并沿递增方向把终止角展开到不超过一整圈。
+- **按方向对齐扫描**：函数 <ApiSourceLink label="alignAngleSweep" path="packages/kernel/math/src/primitives/angle.ts" startLine={41}>`alignAngleSweep(start, end, counterClockwise)`</ApiSourceLink> 按指定方向调整终止角——屏幕坐标系下 `counterClockwise: false` 为递增（顺时针），`true` 为递减（逆时针）；相同起止角保持零跨度，非零整圈输入保留一整圈而不会折成零。
 
 ```ts
-import { alignAngleSweep, normalizeAngleRange, normalizeDegrees } from '@retikz/math';
+import { alignAngleSweep, normalizeAngleRange, normalizeDegrees, normalizeSignedDegrees } from '@retikz/math';
 
 normalizeDegrees(-30); // 330
+normalizeSignedDegrees(270); // -90
 normalizeAngleRange(300, 60); // { start: 300, end: 420, mid: 360 }
 alignAngleSweep(300, 60, false); // { start: 300, end: 420 }
 alignAngleSweep(300, 60, true); // { start: 300, end: 60 }
 ```
 
-`normalizeAngleRange` 保留起始角，沿角度递增方向展开终止角并限制到一圈。`alignAngleSweep` 按指定方向调整终止角：屏幕坐标系中角度递增为顺时针，`counterClockwise: true` 为递减。相同起止角保持零跨度；非零整圈输入保持一整圈，不折成零。
+## 点与二维向量
 
-纯几何函数和类型直接从 `@retikz/math` 导入。居中矩形使用 `CenteredBox`，其中 `x/y` 为中心；不要与 `x/y` 表示左上角的 `BoundsRect` 混用。Core 的锚点和连接策略仍由 Core 提供。
+在代码里，<ApiSourceLink label="Position" path="packages/kernel/math/src/primitives/point.ts" startLine={8}>`Position`</ApiSourceLink>（位置）和 <ApiSourceLink label="Vector2" path="packages/kernel/math/src/primitives/point.ts" startLine={5}>`Vector2`</ApiSourceLink>（方向与位移）底层都是 `[x, y]` 元组，但语义不同，因此拆成 <ApiSourceLink label="point" path="packages/kernel/math/src/primitives/point.ts" startLine={69}>`point`</ApiSourceLink>、<ApiSourceLink label="vector2" path="packages/kernel/math/src/primitives/point.ts" startLine={30}>`vector2`</ApiSourceLink> 两个命名空间和一个线性插值函数 <ApiSourceLink label="lerp" path="packages/kernel/math/src/primitives/point.ts" startLine={103}>`lerp`</ApiSourceLink>：
 
-## 向量运算
+- **`vector2`**：`add`、`sub`、`scale`、`dot`（点积）、`cross`（二维叉积标量）、`length`、`normalize`（退化返回 fallback）、`normalizeOrNull`（退化返回 `null`）、`fromAngleDegrees`（角度转单位向量）、`normal`（按标准笛卡尔坐标系命名的左手法向量 `[-y, x]`）。
+- **`point`**：`distance`、`along`（`origin + direction × length`）、`against`（`origin - direction × length`）、`shiftToward`（朝目标点移动指定距离）、`isEqual`（精确相等，不用容差）。
+- **`lerp(a, b, t)`**：按 `a + (b - a) * t` 插值；`t` 不限制在 `[0, 1]`，超界时做线性外插。
 
-二维几何数据可以表示为坐标点或向量：点表示位置，向量表示方向与位移。`Position` 与 `Vector2` 都使用 `[x, y]` 形式，但应根据语义选择对应的方法集合。
-
-| 成员       | 类别     | 作用                                                           |
-| ---------- | -------- | -------------------------------------------------------------- |
-| `Position` | 类型     | 表示二维坐标点，格式为 `[x, y]`                                |
-| `Vector2`  | 类型     | 表示二维向量，格式为 `[x, y]`                                  |
-| `point`    | 方法集合 | 提供点之间的距离、沿向量移动、朝目标移动和相等比较             |
-| `vector2`  | 方法集合 | 提供向量加减、缩放、点积、叉积、长度、单位化、角度转换和法向量 |
-
-拖动角度和长度可以观察向量与左手法向量始终正交。
+拖动下面控件的角度和长度，可以观察向量与正交法向量始终保持垂直且等长：
 
 <ComponentPreview
   files={['vector-normal', 'vector-normal.preview.tsx']}
@@ -53,65 +61,35 @@ alignAngleSweep(300, 60, true); // { start: 300, end: 60 }
   defaultSourceFile="vector-normal.preview.tsx"
 />
 
-### 算法解析
+### 关键数学关系
 
-从一点朝另一点移动时，先用两点之差取得方向，再把它单位化，最后按指定距离缩放并加回起点：
+从起点 $\mathbf a$ 朝目标点 $\mathbf b$ 移动距离 $s$ 时，`point.shiftToward` 先算方向向量再单位化并按 $s$ 缩放：
 
 $$
-\mathbf d = \mathbf b - \mathbf a,\qquad \hat{\mathbf d} = \frac{\mathbf d}{\lVert\mathbf d\rVert},\qquad \mathbf p' = \mathbf p + s\hat{\mathbf d}
+\mathbf d = \mathbf b - \mathbf a,\qquad \hat{\mathbf d} = \frac{\mathbf d}{\lVert\mathbf d\rVert},\qquad \mathbf a' = \mathbf a + s\hat{\mathbf d}
 $$
 
-`point.shiftToward` 使用这条计算链：两点重合时保留起点。`vector2.normalize` 在长度小于容差时返回 fallback；需要把零长度或非有限长度显式交给调用方处理时，使用返回 `null` 的 `vector2.normalizeOrNull`。`point.along` 和 `point.against` 不会先单位化方向，因此只有传入单位向量时，`length` 才是实际几何距离。
+如果两点重合或距离 $s = 0$，直接返回起点 $\mathbf a$ 的原引用。与之不同的是，`point.along` 和 `point.against` **不会帮你单位化 `direction`**——只有传入单位向量时，`length` 才等于真实像素距离。
 
-`vector2.normal` 将二维向量变为法向量，并保持长度不变且与原向量正交：
+`vector2.normal` 返回保持原长度的正交向量：
 
 $$
 \operatorname{normal}(\mathbf v)=(-y,x),\qquad \mathbf v\cdot\operatorname{normal}(\mathbf v)=0,\qquad \lVert\operatorname{normal}(\mathbf v)\rVert=\lVert\mathbf v\rVert
 $$
 
-页面和渲染器采用 SVG 坐标，y 轴向下，因此从原向量转到该法向量在画面上看起来是顺时针旋转。
-
-点积和二维叉积把两个向量的关系压缩为一个标量：
+该法向量以标准笛卡尔坐标系命名（`+y` 向上时位于左侧），而在 `y` 轴向下的 SVG / Canvas 屏幕坐标中，从 `(x, y)` 转到 `(-y, x)` 视觉上呈顺时针 `90°`。点积与二维叉积则把两向量关系压缩成单个标量，广泛用于后续的求交与凸包转向判断：
 
 $$
 \mathbf a\cdot\mathbf b=a_xb_x+a_yb_y,\qquad \mathbf a\times\mathbf b=a_xb_y-a_yb_x
 $$
 
-点积为零表示正交；叉积为零表示共线，正负可用于判断转向。这些判断会继续用于凸包和线段求交等几何算法。
-
-<SourceLinks
-  sources={[
-    {
-      label: '向量运算与单位化',
-      path: 'packages/kernel/math/src/primitives/point.ts',
-      startLine: 27,
-      endLine: 74,
-    },
-    {
-      label: '点的移动与插值',
-      path: 'packages/kernel/math/src/primitives/point.ts',
-      startLine: 77,
-      endLine: 105,
-    },
-  ]}
-/>
-
-### 调用速查
-
-| 类别 | API                                                                                    | 作用                           |
-| ---- | -------------------------------------------------------------------------------------- | ------------------------------ |
-| 类型 | `Position`、`Vector2`                                                                  | 二维坐标点与向量类型           |
-| 方法 | `point.distance`、`point.along`、`point.against`、`point.shiftToward`、`point.isEqual` | 点之间的距离、移动和相等比较   |
-|      | `vector2.add`、`vector2.sub`、`vector2.scale`、`vector2.dot`、`vector2.cross`          | 向量的加减、缩放、点积和叉积   |
-|      | `vector2.length`、`vector2.normalize`、`vector2.normalizeOrNull`                       | 向量长度和单位化               |
-|      | `vector2.fromAngleDegrees`、`vector2.normal`                                           | 由角度构造向量和计算左手法向量 |
-|      | `lerp`                                                                                 | 在两个坐标点之间进行线性插值   |
+点积为 `0` 表示正交；叉积为 `0` 表示共线，正负号直接决定左转或右转。
 
 ## 边界计算
 
-边界计算用于得到一组几何数据所占据的轴对齐矩形。它虽然直接从 `Position` 点集计算，但椭圆、圆弧等一般图元也会先转换为边界候选点，再间接纳入同一套 bounds 计算。
+计算一组点、圆弧或子图形占据的外框时，最怕让外框函数认识每一种图元而越写越胖。Math 采用统一的两步策略：**各种图元先各自吐出“可能撑大外框的候选点”，再全部交给 `boundsOf` 做一次极值归约**。
 
-本 demo 同时把圆弧的边界候选点并入点集，因此虚线矩形会覆盖三个点和圆弧。调整点坐标或圆弧起始、终止角度，可以观察 bounds 实时变化。
+下面的交互图把三个普通点与一段圆弧的候选点一起送入边界归约。拖动点坐标或圆弧起止角，观察虚线外框如何实时贴紧：
 
 <ComponentPreview
   files={['bounds-playground', 'bounds-playground.preview.tsx']}
@@ -120,87 +98,37 @@ $$
   defaultSourceFile="bounds-playground.preview.tsx"
 />
 
-### 算法解析
+### 候选点归约流程
 
-当输入混有点、曲线和基本图形时，目标是得到同一个轴对齐边界，而不是让 `boundsOf` 了解所有图元。各图元 helper 先找出可能影响外框的位置，再交给 `boundsOf` 做统一归约。
-
-边界计算先按几何输入的类型生成候选点，再只对这些点做一次极值归约；`boundsOf` 本身不识别图元类型。
+不同几何输入先在各自阶段生成候选点（常规点直接纳入，曲线补充端点与轴向极值，基本图形派生自身边界候选点），最后统一汇入 `boundsOf` 计算四个极值：
 
 <ComponentPreview files="bounds-candidate-flow" size="md" type="flow" hideCode />
 
-#### 常规点
-
-常规点已经是坐标，可直接加入候选点集合。点集为空时，`boundsOf` 返回 `undefined`，由调用方决定是忽略、兜底还是报错。
-
-#### 曲线
-
-圆弧和轴对齐椭圆弧除了两个端点，还要加入扫过的轴向极值点。圆弧的候选点按下式计算：
+对于点集 $P$，调用 <ApiSourceLink label="boundsOf" path="packages/kernel/math/src/primitives/bounds.ts" startLine={53}>`boundsOf(points)`</ApiSourceLink> 遍历候选点求出最小轴对齐边界（空点集返回 `undefined`）：
 
 $$
-p(\theta)=(c_x+r\cos\theta,c_y+r\sin\theta)
+\operatorname{AABB}(P)=\left(\min_{p\in P}p_x,\ \min_{p\in P}p_y,\ \max_{p\in P}p_x,\ \max_{p\in P}p_y\right)
 $$
 
-其中落在角度范围内的轴向角为：
+围绕 <ApiSourceLink label="AxisAlignedBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={4}>`AxisAlignedBounds`</ApiSourceLink>（`{ minX, minY, maxX, maxY }`）和 <ApiSourceLink label="BoundsRect" path="packages/kernel/math/src/primitives/bounds.ts" startLine={16}>`BoundsRect`</ApiSourceLink>（`{ x, y, width, height }`，其中 `x`/`y` 为**左上角**），本包在 <ApiSourceLink label="bounds.ts" path="packages/kernel/math/src/primitives/bounds.ts" startLine={1}>`bounds.ts`</ApiSourceLink> 提供了全套无副作用操作：
 
-$$
-\theta\in\{0^\circ,90^\circ,180^\circ,270^\circ\}
-$$
-
-它可能决定边界，而不一定是端点。
-
-#### 基本图形
-
-圆、椭圆等基本图形先派生自身的边界候选点，再与普通点和曲线候选点汇集。旋转椭圆不由椭圆弧 helper 直接处理，应先在局部坐标中计算，再映射到世界坐标。
-
-#### 汇总与归约
-
-`boundsOf` 遍历全部候选点，分别取得四个坐标极值：
-
-$$
-\operatorname{AABB}(P)=(\min_{p\in P}p_x,\ \min_{p\in P}p_y,\ \max_{p\in P}p_x,\ \max_{p\in P}p_y)
-$$
-
-`mergeBounds` 接受任意数量的边界，逐项合并 min / max，忽略 `undefined`；没有有效边界时返回 `undefined`，否则返回新对象。`expandBounds` 再按四个方向的 inset 外扩边界。 对于已知的两个 `{x, y, width, height}` 矩形，直接使用 `mergeBoundsRects(left, right)`；不必先转换为 min/max。
-
-<SourceLinks
-  sources={[
-    {
-      label: '点集的极值归约',
-      path: 'packages/kernel/math/src/primitives/bounds.ts',
-      startLine: 48,
-      endLine: 68,
-    },
-    {
-      label: '圆弧的边界候选点',
-      path: 'packages/kernel/math/src/primitives/arc.ts',
-      startLine: 80,
-      endLine: 119,
-    },
-    {
-      label: '椭圆弧的边界候选点',
-      path: 'packages/kernel/math/src/primitives/arc.ts',
-      startLine: 143,
-      endLine: 174,
-    },
-  ]}
-/>
-
-### 调用速查
-
-| 类别 | API                                                                 | 作用                         |
-| ---- | ------------------------------------------------------------------- | ---------------------------- |
-| 类型 | `AxisAlignedBounds`、`BoundsRect`、`BoundsHalfAxes`、`BoundsInsets` | 边界、矩形、半轴和内边距类型 |
-| 方法 | `boundsOf`、`mergeBounds`                                           | 从点集构造边界或合并多个边界 |
-|      | `boundsToRect`、`rectToBounds`                                      | 在边界与矩形表示之间转换     |
-|      | `isFiniteBoundsRect`、`isPositiveBoundsRect`                        | 检查矩形范围是否合法         |
-|      | `centerOfBounds`、`halfAxesOfBounds`                                | 取得边界中心和半轴           |
-|      | `expandBounds`、`cornersOfBounds`                                   | 外扩边界和取得四个角点       |
+- **合并与外扩**：函数 <ApiSourceLink label="mergeBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={76}>`mergeBounds(...items)`</ApiSourceLink> 忽略 `undefined` 合并任意个边界；已有两个矩形时直接用 <ApiSourceLink label="mergeBoundsRects" path="packages/kernel/math/src/primitives/bounds.ts" startLine={174}>`mergeBoundsRects(left, right)`</ApiSourceLink> 免去格式来回转换；用 <ApiSourceLink label="expandBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={151}>`expandBounds(bounds, insets)`</ApiSourceLink> 按 <ApiSourceLink label="BoundsInsets" path="packages/kernel/math/src/primitives/bounds.ts" startLine={36}>`BoundsInsets`</ApiSourceLink>（`{ top, right, bottom, left }`）四向外扩。
+- **格式转换与读取**：用 <ApiSourceLink label="boundsToRect" path="packages/kernel/math/src/primitives/bounds.ts" startLine={96}>`boundsToRect`</ApiSourceLink> / <ApiSourceLink label="rectToBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={107}>`rectToBounds`</ApiSourceLink> 互转；用 <ApiSourceLink label="centerOfBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={132}>`centerOfBounds`</ApiSourceLink>、<ApiSourceLink label="halfAxesOfBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={141}>`halfAxesOfBounds`</ApiSourceLink>（返回 <ApiSourceLink label="BoundsHalfAxes" path="packages/kernel/math/src/primitives/bounds.ts" startLine={28}>`BoundsHalfAxes`</ApiSourceLink>）和 <ApiSourceLink label="cornersOfBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={166}>`cornersOfBounds`</ApiSourceLink> 提取几何特征。
+- **矩形合法性检查**：用 <ApiSourceLink label="isFiniteBoundsRect" path="packages/kernel/math/src/primitives/bounds.ts" startLine={118}>`isFiniteBoundsRect`</ApiSourceLink> 检查四个字段均有限；用 <ApiSourceLink label="isPositiveBoundsRect" path="packages/kernel/math/src/primitives/bounds.ts" startLine={125}>`isPositiveBoundsRect`</ApiSourceLink> 进一步要求宽高严格大于 `0`。
+- **生成矩形轮廓命令**：如果你只需要根据任意两对角点和可选圆角半径生成顺时针中立路径命令（`Array<ContourCommand>`），直接调用 <ApiSourceLink label="rectOutline" path="packages/kernel/math/src/primitives/rectangle.ts" startLine={10}>`rectOutline(from, to, cornerRadius?)`</ApiSourceLink>；它会自动归一化对角顺序，并把圆角半径夹紧到短边的一半（更通用的多边形/圆弧轮廓倒角见[几何算法 · 圆角轮廓](/kernel/packages/math/algorithms#圆角轮廓)）。
 
 ## 椭圆与圆弧
 
-**椭圆边界。** `ellipse` 统一处理椭圆中心、内接 / 外接关系、包含判断和朝向某点的边界交点。
+椭圆相关的计算封装在 <ApiSourceLink label="ellipse" path="packages/kernel/math/src/primitives/ellipse.ts" startLine={26}>`ellipse`</ApiSourceLink> 命名空间中。输入类型 <ApiSourceLink label="Ellipse" path="packages/kernel/math/src/primitives/ellipse.ts" startLine={7}>`Ellipse`</ApiSourceLink>（`{ x, y, rx, ry, rotate? }`）与 <ApiSourceLink label="CenteredBox" path="packages/kernel/math/src/primitives/ellipse.ts" startLine={15}>`CenteredBox`</ApiSourceLink>（`{ x, y, width, height, rotate? }`）均扩展自 `CenteredShape`，支持可选旋转弧度 `rotate`（注意它们的 `x`/`y` 是**中心点**，与左上角定位的 `BoundsRect` 不同）：
 
-**圆弧与椭圆弧。** 角度遵循 SVG 坐标：y 轴向下，`0°` 指向 +x，`90°` 指向 +y；正角度在屏幕上顺时针增加。
+- **构造与包含**：`ellipse.center` 取中心、`ellipse.inscribedInBox` 求中心盒内接椭圆（继承 `rotate`）、`ellipse.circumscribedHalfAxes` 按 <ApiSourceLink label="EllipseCircumscribeMode" path="packages/kernel/math/src/primitives/ellipse.ts" startLine={23}>`EllipseCircumscribeMode`</ApiSourceLink>（`'proportional' | 'equal'`）求外接半轴、`ellipse.contains` 判断点是否在（可旋转）椭圆内。
+- **朝向某点的边界交点**：`ellipse.boundaryPoint` 先用 `worldToLocal` 把目标点转到椭圆局部坐标 $d=(d_x,d_y)$，再沿半轴归一化得到精确交点并通过 `localToWorld` 映射回世界坐标（半轴为零或目标恰在中心时返回中心）：
+
+$$
+t=\frac{1}{\sqrt{(d_x/r_x)^2+(d_y/r_y)^2}},\qquad p_{\mathrm{local}}=t\,d
+$$
+
+调整下方控件的半轴、半径和起止角度，可以同时观察椭圆边界和圆弧候选点：
 
 <ComponentPreview
   files={['ellipse-arc-playground', 'ellipse-arc-playground.preview.tsx']}
@@ -209,74 +137,159 @@ $$
   defaultSourceFile="ellipse-arc-playground.preview.tsx"
 />
 
-### 算法解析
+### 圆弧与椭圆弧取点和极值
 
-这里解决两个和曲线相关的问题：沿给定方向从椭圆中心出发时，边界点在哪里；以及一段圆弧或椭圆弧实际经过哪些会影响外框的极值位置。前者把“朝某点”转成精确交点，后者让曲线也能进入上一节同一套边界计算。
-
-#### 椭圆边界交点
-
-`ellipse.boundaryPoint` 先把目标方向变到椭圆的局部坐标，得到 $d=(d_x,d_y)$，再按半轴归一化到边界：
+一段圆弧或椭圆弧的外框并不一定由两个端点决定——如果弧段扫过了 $0^\circ$、$90^\circ$、$180^\circ$ 或 $270^\circ$ 轴向角，外框就会被弧腹撑出去：
 
 $$
-t=\frac{1}{\sqrt{(d_x/r_x)^2+(d_y/r_y)^2}},\qquad p_{\mathrm{local}}=t\,d
+p(\theta)=(c_x+r\cos\theta,\ c_y+r\sin\theta),\qquad \theta\in\{0^\circ,90^\circ,180^\circ,270^\circ\}
 $$
 
-式中的量分别承担不同职责：
+在 <ApiSourceLink label="arc.ts" path="packages/kernel/math/src/primitives/arc.ts" startLine={1}>`arc.ts`</ApiSourceLink> 中提供五个配套函数（输入契约对应 <ApiSourceLink label="InputArcBoundingCandidates" path="packages/kernel/math/src/primitives/arc.ts" startLine={5}>`InputArcBoundingCandidates`</ApiSourceLink>、<ApiSourceLink label="InputArcSweepAngle" path="packages/kernel/math/src/primitives/arc.ts" startLine={17}>`InputArcSweepAngle`</ApiSourceLink>、<ApiSourceLink label="InputEllipseArcAnglePoint" path="packages/kernel/math/src/primitives/arc.ts" startLine={31}>`InputEllipseArcAnglePoint`</ApiSourceLink> 与 <ApiSourceLink label="InputEllipseArcBoundingCandidates" path="packages/kernel/math/src/primitives/arc.ts" startLine={43}>`InputEllipseArcBoundingCandidates`</ApiSourceLink>）：
 
-- $d$ 是从椭圆中心指向目标的局部方向；椭圆未旋转时，它就是目标相对中心的位移
-- $t$ 是沿 $d$ 需要走的缩放比例。半轴越短，该方向上可走的距离越小；这个比例确保结果刚好落在椭圆边界
-- $p_{\mathrm{local}}$ 是局部坐标中的最终边界点。把它映射回世界坐标后，才恢复椭圆的位置和旋转
+- **曲线上取点**：调用 <ApiSourceLink label="pointAtArcAngle" path="packages/kernel/math/src/primitives/arc.ts" startLine={80}>`pointAtArcAngle`</ApiSourceLink> 与 <ApiSourceLink label="pointAtEllipseArcAngle" path="packages/kernel/math/src/primitives/arc.ts" startLine={125}>`pointAtEllipseArcAngle`</ApiSourceLink> 取指定角度处的点。注意椭圆的 `angleDeg` 是**参数角**，当 $r_x \ne r_y$ 时不等于从中心观察到的真实极角。
+- **收集边界候选点**：调用 <ApiSourceLink label="collectArcBoundingCandidates" path="packages/kernel/math/src/primitives/arc.ts" startLine={90}>`collectArcBoundingCandidates`</ApiSourceLink> 与 <ApiSourceLink label="collectEllipseArcBoundingCandidates" path="packages/kernel/math/src/primitives/arc.ts" startLine={135}>`collectEllipseArcBoundingCandidates`</ApiSourceLink> 收集端点和落在扫描区间内的轴向极值点，直接交给 `boundsOf`（椭圆弧输入不含旋转角，仅支持轴对齐椭圆弧）。
+- **判断角度落在弧段内**：调用 <ApiSourceLink label="isAngleWithinArcSweep" path="packages/kernel/math/src/primitives/arc.ts" startLine={103}>`isAngleWithinArcSweep`</ApiSourceLink> 检查目标角度是否位于有向扫描区间内。
 
-零半轴或目标恰在中心时，方法返回椭圆中心。
+## 错误与限制
 
-`pointAtArcAngle` / `pointAtEllipseArcAngle` 取曲线上一点；椭圆的 `angleDeg` 是参数角，不一定等于从中心观察到的真实极角。
+- `vector2.normalize` 在长度小于 `epsilon`（默认 `DEFAULT_EPSILON`）时返回 `fallback` 原引用；需要显式处理零向量或非有限长度时请使用返回 `null` 的 `vector2.normalizeOrNull`。
+- `point.along` / `point.against` 不自动单位化方向向量；`point.isEqual` 做精确相等比较，不使用容差。
+- `boundsOf([])` 与仅含 `undefined` 的 `mergeBounds()` 均返回 `undefined`。
+- `CenteredBox` 以中心为 `(x, y)`，`BoundsRect` 以左上角为 `(x, y)`，两者不要混用。
+- `collectEllipseArcBoundingCandidates` 只处理轴对齐椭圆弧；旋转椭圆请先在局部坐标求边界或使用[坐标变换](/kernel/packages/math/transforms)与[曲线投影极值](/kernel/packages/math/algorithms#曲线投影极值)。
 
-`collectArcBoundingCandidates` / `collectEllipseArcBoundingCandidates` 取得端点与轴向极值等边界候选点。椭圆弧方法只处理轴对齐椭圆弧；旋转椭圆应先在局部坐标计算，再用[坐标变换](/kernel/packages/math/transforms)映射到世界坐标。
+## 相关属性
 
-<SourceLinks
-  sources={[
+本节汇总本页覆盖的全部原语公开成员；完整参数与返回值说明见 [API 参考](/kernel/packages/math/reference)。
+
+<ComponentProps
+  items={[
     {
-      label: '椭圆边界交点',
-      path: 'packages/kernel/math/src/primitives/ellipse.ts',
-      startLine: 62,
-      endLine: 78,
+      name: 'DEFAULT_EPSILON',
+      kind: 'constant',
+      type: 'number',
+      value: '1e-9',
+      description: '全包共享的默认浮点比较容差。',
     },
     {
-      label: '圆弧的取点和候选点',
-      path: 'packages/kernel/math/src/primitives/arc.ts',
-      startLine: 80,
-      endLine: 119,
+      name: 'isFiniteNumber',
+      kind: 'function',
+      type: '(value: unknown) => value is number',
+      description: '判断动态值是否为有限数字（排除 `NaN` 与 `±Infinity`）。',
     },
     {
-      label: '椭圆弧的取点和候选点',
-      path: 'packages/kernel/math/src/primitives/arc.ts',
-      startLine: 143,
-      endLine: 174,
+      name: 'isFinitePoint',
+      kind: 'function',
+      type: '(value: unknown) => value is Position',
+      description: '判断动态值是否为包含两个有限数的二维点。',
+    },
+    {
+      name: 'isInfiniteNumber',
+      kind: 'function',
+      type: '(value: unknown) => value is number',
+      description: '仅当值为 `Infinity` 或 `-Infinity` 时返回 `true`。',
+    },
+    {
+      name: 'DEG_TO_RAD / RAD_TO_DEG',
+      kind: 'constant',
+      type: 'number',
+      description: '角度与弧度的双向换算常数（`Math.PI / 180` 与 `180 / Math.PI`）。',
+    },
+    {
+      name: 'AngleRange',
+      kind: 'type',
+      type: '{ start: number; end: number; mid: number }',
+      description: '`normalizeAngleRange` 返回的展开角度区间与中点角（度）。',
+    },
+    {
+      name: 'normalizeDegrees / normalizeSignedDegrees / normalizeAngleRange / alignAngleSweep',
+      kind: 'function',
+      type: '(angle: number) => number | (start: number, end: number) => AngleRange | (start: number, end: number, ccw: boolean) => { start: number; end: number }',
+      description: '度数规范化到 `[0, 360)`、`(-180, 180]`，以及按指定方向展开有向扫描区间。',
+    },
+    {
+      name: 'Position / Vector2',
+      kind: 'type',
+      type: '[number, number]',
+      description: '二维坐标点与二维向量的元组类型。',
+    },
+    {
+      name: 'vector2 / point',
+      kind: 'constant',
+      type: 'typeof vector2 | typeof point',
+      description: '向量加减、点积、叉积、单位化、法向量，以及点的距离与沿方向移动命名空间。',
+    },
+    {
+      name: 'lerp',
+      kind: 'function',
+      type: '(a: Position, b: Position, t: number) => Position',
+      description: '两点之间的线性插值（`t` 越界时执行外插）。',
+    },
+    {
+      name: 'AxisAlignedBounds / BoundsRect / BoundsHalfAxes / BoundsInsets',
+      kind: 'type',
+      type: '{ minX; minY; maxX; maxY } | { x; y; width; height } | { halfWidth; halfHeight } | { top; right; bottom; left }',
+      description: '轴对齐包围盒、左上角定位矩形、半轴与四向边距类型。',
+    },
+    {
+      name: 'boundsOf / mergeBounds / mergeBoundsRects / expandBounds',
+      kind: 'function',
+      type: '(points: ReadonlyArray<Position>) => AxisAlignedBounds | undefined',
+      description: '从点集归约轴对齐边界、合并多个边界或矩形，以及按四向边距外扩。',
+    },
+    {
+      name: 'boundsToRect / rectToBounds / isFiniteBoundsRect / isPositiveBoundsRect / centerOfBounds / halfAxesOfBounds / cornersOfBounds',
+      kind: 'function',
+      type: '(bounds: AxisAlignedBounds) => BoundsRect | Position | BoundsHalfAxes | Array<Position>',
+      description: '在 `AxisAlignedBounds` 与 `BoundsRect` 间互转、校验合法性并读取中心、半轴与四角。',
+    },
+    {
+      name: 'rectOutline',
+      kind: 'function',
+      type: '(from: Position, to: Position, cornerRadius?: number) => Array<ContourCommand>',
+      description: '由任意两对角点和可选圆角半径生成顺时针中立矩形轮廓命令。',
+    },
+    {
+      name: 'Ellipse / CenteredBox / EllipseCircumscribeMode',
+      kind: 'type',
+      type: '(CenteredShape & { rx: number; ry: number }) | (CenteredShape & { width: number; height: number }) | "proportional" | "equal"',
+      description: '支持可选旋转的中心描述椭圆、中心矩形盒与外接半轴模式类型。',
+    },
+    {
+      name: 'ellipse',
+      kind: 'constant',
+      type: 'typeof ellipse',
+      description: '提供中心盒内接、外接半轴、点包含判断与朝向目标的精确椭圆边界点。',
+    },
+    {
+      name: 'pointAtArcAngle / pointAtEllipseArcAngle / collectArcBoundingCandidates / collectEllipseArcBoundingCandidates / isAngleWithinArcSweep',
+      kind: 'function',
+      type: '(input) => Position | Array<Position> | boolean',
+      description:
+        '圆弧与轴对齐椭圆弧取点、边界候选点与扫描区间判定；配套 `InputArcBoundingCandidates`、`InputArcSweepAngle`、`InputEllipseArcAnglePoint`、`InputEllipseArcBoundingCandidates`。',
     },
   ]}
 />
 
-### 调用速查
-
-| 类别 | API                                                                                                                  | 作用                               |
-| ---- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| 类型 | `Ellipse`、`CenteredBox`、`EllipseCircumscribeMode`                                                                  | 椭圆、中心盒和外接策略类型         |
-|      | `InputArcBoundingCandidates`、`InputArcSweepAngle`、`InputEllipseArcAnglePoint`、`InputEllipseArcBoundingCandidates` | 圆弧与椭圆弧的输入类型             |
-| 方法 | `ellipse.center`、`ellipse.inscribedInBox`、`ellipse.circumscribedHalfAxes`                                          | 构造椭圆中心、内接椭圆和外接半轴   |
-|      | `ellipse.contains`、`ellipse.boundaryPoint`                                                                          | 判断包含关系和取得朝向目标的边界点 |
-|      | `pointAtArcAngle`、`pointAtEllipseArcAngle`                                                                          | 取得圆弧或椭圆弧上的点             |
-|      | `collectArcBoundingCandidates`、`collectEllipseArcBoundingCandidates`                                                | 取得弧段的边界候选点               |
-|      | `isAngleWithinArcSweep`                                                                                              | 判断角度是否落在有向圆弧区间内     |
-
-## 错误与限制
-
-- `normalize` 对近零长度返回 fallback；`normalizeOrNull` 对零或非有限长度返回 `null`。
-- `point.along` / `against` 不自动单位化方向；仅传入单位向量时，length 才等于距离。
-- `boundsOf([])` 返回 `undefined`；椭圆半轴为零或目标在中心时，`boundaryPoint` 返回中心。
-- 圆弧角度以度为单位、屏幕方向顺时针；椭圆参数角不等于真实极角。椭圆弧边界候选 helper 仅处理轴对齐输入。
-
 ## 延伸阅读
 
 <LinkedSections
-  items={[{ title: 'API 参考', description: '查询完整公开 API', url: '/kernel/packages/math/reference' }]}
+  items={[
+    {
+      title: '坐标变换',
+      description: '将局部坐标下的点、椭圆或边界映射到世界坐标',
+      url: '/kernel/packages/math/transforms',
+    },
+    {
+      title: '几何算法',
+      description: '基于原语做求交、凸包、曲线采样切片与圆角轮廓',
+      url: '/kernel/packages/math/algorithms',
+    },
+    {
+      title: 'API 参考',
+      description: '查阅全部原语符号的完整签名与 JSDoc',
+      url: '/kernel/packages/math/reference',
+    },
+  ]}
 />

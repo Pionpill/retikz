@@ -5,17 +5,6 @@ description: 使用 @retikz/foundation 提供的 ID 分配、只读 Map、JSON �
 
 这一页覆盖 `@retikz/foundation` 中全部无领域运行时工具：从分配递增 ID、保护集合与 JSON 快照，到读写属性路径、比较或合并普通对象，以及在无浏览器环境下解析和预合成静态 CSS 颜色。
 
-## 接入方式
-
-所有工具均为纯 TypeScript 能力，无框架差异，统一从包根入口导入（安装见[基座总纲](/kernel/packages/foundation#安装与使用)）：
-
-```ts
-import { compositeOpaqueColor, createIdAllocator } from '@retikz/foundation';
-
-const nextScopeId = createIdAllocator('scope').next(); // 'scope-0'
-const tint = compositeOpaqueColor('#336699', '#ffffff', 0.2); // '#d6e0eb'
-```
-
 ## ID 分配器
 
 编译或构建内部结构时，常常需要给同一作用域内的临时实体分配确定、可复现的编号，但又不想引入全局自增计数器污染多次编译。

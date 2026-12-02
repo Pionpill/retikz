@@ -5,17 +5,6 @@ description: Use @retikz/foundation helpers for ID allocation, readonly Maps, JS
 
 This page covers every domain-agnostic runtime helper in `@retikz/foundation`: deterministic ID allocators, shallow readonly Maps, deeply frozen JSON snapshots, property path utilities, bounded object comparison/merging/picking, and host-free static CSS color computation.
 
-## Using this topic
-
-All helpers are plain TypeScript functions with no framework coupling. Import them from the package root entry (see [Foundation overview](/kernel/packages/foundation#installation-and-usage) for installation):
-
-```ts
-import { compositeOpaqueColor, createIdAllocator } from '@retikz/foundation';
-
-const nextScopeId = createIdAllocator('scope').next(); // 'scope-0'
-const tint = compositeOpaqueColor('#336699', '#ffffff', 0.2); // '#d6e0eb'
-```
-
 ## ID allocator
 
 During compilation or internal tree building, you often need deterministic, reproducible IDs within a single session without leaking global counter state across runs.

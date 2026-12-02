@@ -5,21 +5,6 @@ description: 使用 @retikz/foundation 的编译期类型工具、内置基础 Z
 
 在多包协作的库里，各层经常需要表达同一类通用约束：某些字段必须恰好二选一、某个字符串既要提示内置枚举又要允许自定义扩展、某些数值必须严格大于零，或者不同模块要按统一格式上报阶段工作量。这一页涵盖 Foundation 的全部类型工具、基础 Schema 与性能追踪契约。
 
-## 接入方式
-
-编译期类型使用 `import type`，运行时 Schema 与构造器统一从包根入口导入（安装见[基座总纲](/kernel/packages/foundation#安装与使用)）：
-
-```ts
-import type {
-  OpenString,
-  PerformanceTraceRecord,
-  PropertyPath,
-  RequireExactlyOne,
-  WithRequiredProperties,
-} from '@retikz/foundation';
-import { PositiveNumberSchema, createOpenStringSchema } from '@retikz/foundation';
-```
-
 ## 编译期类型工具
 
 模块 <ApiSourceLink label="src/types.ts" path="packages/kernel/foundation/src/types.ts" startLine={1}>`types.ts`</ApiSourceLink> 全部为纯 TypeScript 编译期类型工具，零运行时开销，共导出 10 个类型：
