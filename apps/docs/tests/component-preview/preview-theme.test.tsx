@@ -8,10 +8,10 @@ import { Entity, Graph, Relation } from '@retikz/graph-react';
 import { Layout, useTheme } from '@retikz/react';
 import type { FC } from 'react';
 import { createRoot } from 'react-dom/client';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { act } from 'react-dom/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import { PreviewDimensionsContext } from '../../src/modules/docs/components/component-preview/context';
 import {
   PreviewDetailTable,
@@ -46,7 +46,7 @@ describe('ComponentPreview 全局主题', () => {
     { mode: ThemeMode.Light, color: 'hsl(210, 70%, 54%)' },
     { mode: ThemeMode.Dark, color: 'hsl(210, 76%, 64%)' },
   ])('将命名的 $mode 主题应用于响应式 Scatter 演示', ({ mode, color }) => {
-    const markup = renderToStaticMarkup(
+    const markup = mountedMarkup(
       <PreviewThemeProvider theme={{ name: PreviewTheme.Vibrant, mode }}>
         <PreviewDimensionsContext.Provider value={{ width: 720, height: 440 }}>
           <ScatterResponsiveDemo />
@@ -86,7 +86,7 @@ describe('ComponentPreview 全局主题', () => {
   });
 
   it('使用环境预览定义渲染主题交互演示基线', () => {
-    const markup = renderToStaticMarkup(
+    const markup = mountedMarkup(
       <PreviewThemeProvider>
         <ThemeInheritance />
       </PreviewThemeProvider>,
@@ -209,7 +209,7 @@ describe('ComponentPreview 全局主题', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 
     expect(() =>
-      renderToStaticMarkup(
+      mountedMarkup(
         <PreviewThemeProvider theme={{ name: PreviewTheme.Academic, mode: ThemeMode.Light }}>
           <PreviewDetailTable
             id="preview-table"
@@ -224,7 +224,7 @@ describe('ComponentPreview 全局主题', () => {
 
   it('使选定的 Chart 主题可用于独立的 Chart 预览', () => {
     expect(() =>
-      renderToStaticMarkup(
+      mountedMarkup(
         <PreviewThemeProvider theme={{ name: PreviewTheme.Vibrant, mode: ThemeMode.Light }}>
           <ScatterChart>
             <ChartData rows={[{ income: 12000, life: 74 }]} />
@@ -237,7 +237,7 @@ describe('ComponentPreview 全局主题', () => {
 
   it('使用默认主题渲染独立的 Graph 预览', () => {
     expect(() =>
-      renderToStaticMarkup(
+      mountedMarkup(
         <PreviewThemeProvider theme={{ mode: ThemeMode.Light }}>
           <Graph width={240} height={120}>
             <Entity id="source" role="activity" position={[60, 60]}>
@@ -255,7 +255,7 @@ describe('ComponentPreview 全局主题', () => {
 
   it('使用默认主题渲染独立的 Flow 预览', () => {
     expect(() =>
-      renderToStaticMarkup(
+      mountedMarkup(
         <PreviewThemeProvider theme={{ mode: ThemeMode.Light }}>
           <PreviewFlowDiagram width={320} height={180}>
             <FlowEntity id="source" text="Source" />

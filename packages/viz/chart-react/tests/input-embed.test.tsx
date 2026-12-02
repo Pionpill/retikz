@@ -4,11 +4,11 @@ import {
   regressionChartInputEmbedAdapter,
   scatterChartInputEmbedAdapter,
 } from '@retikz/chart-vanilla/point';
-import type { InputBubbleChartEmbed } from '@retikz/chart-vanilla/point';
+import type { BubbleChartOptions } from '@retikz/chart-vanilla/point';
 import { bubbleChart } from '@retikz/chart-vanilla/point';
-import type { InputRegressionChartEmbed } from '@retikz/chart-vanilla/point';
+import type { RegressionChartOptions } from '@retikz/chart-vanilla/point';
 import { regressionChart } from '@retikz/chart-vanilla/point';
-import type { InputScatterChartEmbed } from '@retikz/chart-vanilla/point';
+import type { ScatterChartOptions } from '@retikz/chart-vanilla/point';
 import { scatterChart } from '@retikz/chart-vanilla/point';
 import { defineRegressionImplementation, defineRegression } from '@retikz/data';
 import { PointMark } from '@retikz/plot-react';
@@ -29,17 +29,17 @@ type InputComponent<TInput> = {
 const inputOf = <TInput,>(component: InputComponent<TInput>, props: Readonly<Record<string, unknown>>): TInput =>
   component.createInputEmbedProps(props);
 
-const sourceOf = (input: InputScatterChartEmbed): IRChartSource =>
+const sourceOf = (input: ScatterChartOptions): IRChartSource =>
   normalizeScene(scene({ children: [scatterChart(input)] })).ir.children[0] as IRChartSource;
 
 describe('Chart React InputEmbed 路由', () => {
   it('通过 React 和 Vanilla 保留锚定位和辅助面板属性', () => {
-    const panel: NonNullable<InputScatterChartEmbed['panel']> = {
+    const panel: NonNullable<ScatterChartOptions['panel']> = {
       position: { kind: 'anchor', target: [120, 40], selfAnchor: 'origin' },
       transforms: [{ kind: 'scale', x: 1.5 }],
       zIndex: 3,
     };
-    const vanillaInput: InputScatterChartEmbed = {
+    const vanillaInput: ScatterChartOptions = {
       rows: [{ x: 1, y: 2 }],
       encodings: { x: 'x', y: 'y' },
       panel,
@@ -53,7 +53,7 @@ describe('Chart React InputEmbed 路由', () => {
         </>
       ),
     });
-    const normalize = (input: InputScatterChartEmbed) => normalizeScene(scene({ children: [scatterChart(input)] })).ir;
+    const normalize = (input: ScatterChartOptions) => normalizeScene(scene({ children: [scatterChart(input)] })).ir;
     expect(normalize(reactInput)).toEqual(normalize(vanillaInput));
     expect(normalize(reactInput).children[0]).toMatchObject({ type: 'scope', ...panel });
   });
@@ -89,7 +89,7 @@ describe('Chart React InputEmbed 路由', () => {
       marks: [
         { kind: 'regression', showPoints: true, override: true, properties: { trend: { opacity: { stroke: 0.7 } } } },
       ],
-    } satisfies InputRegressionChartEmbed;
+    } satisfies RegressionChartOptions;
     const reactInput = inputOf(RegressionChart, {
       children: (
         <>
@@ -107,7 +107,7 @@ describe('Chart React InputEmbed 路由', () => {
   });
 
   it('生产与其 Vanilla 工厂相同的精确气泡输入', () => {
-    const bubbleInput: InputBubbleChartEmbed = {
+    const bubbleInput: BubbleChartOptions = {
       rows: [
         { income: 1000, lifeExpectancy: 60, population: 1_000_000 },
         { income: 2000, lifeExpectancy: 70, population: 2_000_000 },
@@ -142,7 +142,7 @@ describe('Chart React InputEmbed 路由', () => {
   });
 
   it('产生与其 Vanilla 工厂相同的精确点输入', () => {
-    const pointInput: InputScatterChartEmbed = {
+    const pointInput: ScatterChartOptions = {
       rows: [
         { x: 0, y: 1, size: 2, region: 'north' },
         { x: 1, y: 2, size: 3, region: 'south' },

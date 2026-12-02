@@ -3,6 +3,7 @@ import { LayoutChildProbeKind } from '@retikz/core';
 import type { IRFlexLayout, LayoutArtifactItemBase } from '@retikz/layout/compose';
 import { compileFlexLayout, exactLayoutProposal, requiredLayoutProbe } from '@retikz/layout/compose';
 import type { BoundsRect, Position } from '@retikz/math';
+import type { IRSurface } from '@retikz/standard/presentation';
 import { compileSurface, resolveSurface } from '@retikz/standard/presentation';
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
@@ -72,7 +73,7 @@ const translateFoundationRegion = (
 
 const foundationCompositionFailure = (reason: string): never => {
   throw new RetikzDiagramError({
-    code: RetikzDiagramErrorCode.FlowMaterializationFailed,
+    code: RetikzDiagramErrorCode.FoundationCompositionFailed,
     message: `Diagram Foundation could not expose its canonical Layout placement: ${reason}`,
     details: { stage: 'assemble', path: [], reason },
   });
@@ -80,16 +81,18 @@ const foundationCompositionFailure = (reason: string): never => {
 
 /** 用 Standard Surface compiler 捕获真实传给 content child 的 proposal 与 probe result */
 const captureSurfaceContentPlacement = (
-  surface: ReturnType<typeof lowerDiagramFoundation>,
+  surface: IRSurface,
   context: CompositeCompileContext,
 ): SurfaceContentPlacement => {
   let placement: SurfaceContentPlacement | undefined;
   const content = context.bindChild(surface.child, []);
-  compileSurface(surface, {
-    ...context,
+  const observe = (view: CompositeCompileContext): CompositeCompileContext => ({
+    ...view,
+    withScope: scope => observe(view.withScope(scope)),
+    withTheme: theme => observe(view.withTheme(theme)),
     selectSourceChild: () => content,
     layoutChild: (child, proposal) => {
-      const probe = context.layoutChild(child, proposal);
+      const probe = view.layoutChild(child, proposal);
       if (child === content && probe.kind === LayoutChildProbeKind.Resolved) {
         placement = { proposal, result: probe.result };
       }
@@ -97,6 +100,7 @@ const captureSurfaceContentPlacement = (
       return probe;
     },
   });
+  compileSurface(surface, observe(context));
 
   return placement ?? foundationCompositionFailure('Surface content placement is missing.');
 };

@@ -15,7 +15,7 @@ describe('Relation API 公共参考', () => {
 
     for (const name of [
       'Relation / RelationProps',
-      'relation / RelationInputEmbedProps',
+      'relation / RelationOptions',
       'normalizeRelation / InputRelation',
       'createRelation / RelationCreateOptions',
       'InputRelationRoute',

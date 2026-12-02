@@ -10,6 +10,7 @@ const inspect = (filePath: string, content: string) =>
     { filePath: 'schemas/node/node.ts', content: 'export {};' },
     { filePath: 'shared/index.ts', content: 'export {};' },
     { filePath: 'shared/anchor.ts', content: 'export {};' },
+    { filePath: 'animation-presets.ts', content: 'export {};' },
     { filePath: 'error.ts', content: 'export {};' },
     { filePath: 'contract/index.ts', content: 'export {};' },
     { filePath: 'contract/shape/index.ts', content: 'export {};' },
@@ -34,6 +35,7 @@ test('shared 和 resolve 的上层依赖报告位置，type-only 与 re-export �
 });
 
 test('跨 owner 经过 barrel，同 owner 保留相邻引用', () => {
+  assert.deepEqual(inspect('index.ts', 'export * from "./animation-presets";'), []);
   assert.deepEqual(inspect('compile/node/emit.ts', 'import { Layout } from "./layout";'), []);
   assert.deepEqual(inspect('compile/node/emit.ts', 'import { Shape } from "../../contract/shape";'), []);
   assert.ok(

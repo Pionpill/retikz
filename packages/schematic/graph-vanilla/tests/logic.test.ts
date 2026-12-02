@@ -6,13 +6,13 @@ import {
   defineEntityRole,
   defineRelationRole,
   entityProviderKey,
-  GraphProviderKey,
+  graphProviderKey,
   GraphSchema,
   groupProviderKey,
   relationProviderKey,
 } from '@retikz/graph';
 import type { InputEmbed, InputEmbedAdapter, InputEmbedContext } from '@retikz/vanilla';
-import { normalizeScene, compileToScene } from '@retikz/vanilla';
+import { embed, normalizeScene, compileToScene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
 import type { InputBlock, InputBlockHeader, InputBlockRow, InputBlockSection, InputGraph, InputGroup } from '../src';
@@ -61,6 +61,85 @@ const contextOf = (id: string, kind: string): InputEmbedContext => ({
 const lower = <TProps>(spec: InputEmbed<TProps>, adapter: InputEmbedAdapter<TProps>) =>
   adapter.lower(spec.props, contextOf(spec.id ?? '__test-embed', spec.adapter.kind));
 describe('@retikz/graph-vanilla 封装边界', () => {
+  it('Way 的段标签在作者入口报出实际 route 位置，不丢弃或移动标签', () => {
+    expect(() =>
+      normalizeRelation({
+        type: 'relation',
+        role: 'association',
+        source: 'a',
+        target: 'b',
+        way: ['a', { label: 'bad' }, 'b'],
+      }),
+    ).toThrow(/route\[1\].label/);
+  });
+
+  it('已知嵌套 Graph 结构的无效 children 在父入口按作者路径报告，外部 composite 不透明', () => {
+    const source = {
+      namespace: 'graph',
+      type: 'graph',
+      children: [{ namespace: 'graph', type: 'block', children: 42 }],
+    };
+    const result = GraphSchema.safeParse(source);
+    expect(result.success).toBe(false);
+    if (!result.success)
+      expect(result.error.issues.map(issue => issue.path)).toContainEqual(['children', 0, 'children']);
+    expect(
+      GraphSchema.safeParse({ ...source, children: [{ namespace: 'external', type: 'opaque', children: 42 }] }).success,
+    ).toBe(true);
+  });
+  it('非连续语义槽及独立 Header 的绑定保留原始路径和值', () => {
+    const a = { value: 'a' },
+      b = { value: 'b' };
+    const prepared = (value: object) =>
+      embed({
+        props: {},
+        adapter: {
+          kind: 'fixture.prepared',
+          lower: () => ({
+            node: { namespace: 'fixture', type: 'prepared' },
+            runtimeInputs: [{ path: [], input: value }],
+            providerDependencies: { roots: [], providers: [] },
+          }),
+        },
+      });
+    const result = normalizeScene({
+      type: 'scene',
+      children: [
+        block({
+          children: [
+            { type: 'blockHeader', title: { text: 'header' }, trail: prepared(a) },
+            { type: 'blockRow', children: [{ namespace: 'fixture', type: 'plain' }, prepared(b)] },
+          ],
+        }),
+        blockHeader({ title: { text: 'header' }, trail: prepared(b) }),
+      ],
+    });
+    expect(result.runtimeInputs?.map(binding => binding.path)).toEqual([
+      ['children', 0, 'children', 0, 'trail'],
+      ['children', 0, 'children', 1, 'children', 1],
+      ['children', 1, 'trail'],
+    ]);
+    expect(result.ir.children[0]).toMatchObject({
+      children: [
+        { trail: { namespace: 'fixture', type: 'prepared' } },
+        {
+          children: [
+            { namespace: 'fixture', type: 'plain' },
+            { namespace: 'fixture', type: 'prepared' },
+          ],
+        },
+      ],
+    });
+    expect(result.runtimeInputs?.[0].input).toBe(a);
+    expect(result.runtimeInputs?.[1].input).toBe(b);
+  });
+
+  it('独立 Block 为裸 Group 子项提供可解析的完整定义', () => {
+    expect(() =>
+      compileToScene({ type: 'scene', children: [block({ children: [{ type: 'group', children: [] }] })] }),
+    ).not.toThrow();
+  });
+
   it('为每个 Graph 语义组合导出一个适配器和构建器', async () => {
     const graphVanilla = await import('../src');
 
@@ -654,7 +733,7 @@ describe('Graph Vanilla 嵌入适配器', () => {
     const sectionContribution = lower(blockSection({}), blockSectionInputEmbedAdapter);
     const rowContribution = lower(blockRow({}), blockRowInputEmbedAdapter);
 
-    expect(graphContribution.providerDependencies.roots).toEqual([GraphProviderKey]);
+    expect(graphContribution.providerDependencies.roots).toEqual([graphProviderKey]);
     expect(entityContribution.providerDependencies.roots).toEqual([entityProviderKey]);
     expect(relationContribution.providerDependencies.roots).toEqual([relationProviderKey]);
     expect(groupContribution.providerDependencies.roots).toEqual([groupProviderKey]);
@@ -664,7 +743,7 @@ describe('Graph Vanilla 嵌入适配器', () => {
     expect(rowContribution.providerDependencies.roots).toEqual([blockRowProviderKey]);
     expect(graphContribution.providerDependencies.providers.map(provider => provider.key)).toEqual(
       expect.arrayContaining([
-        GraphProviderKey,
+        graphProviderKey,
         groupProviderKey,
         blockProviderKey,
         entityProviderKey,

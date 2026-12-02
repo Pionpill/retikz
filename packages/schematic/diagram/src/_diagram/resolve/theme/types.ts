@@ -1,10 +1,10 @@
-import type { IRNode } from '@retikz/core';
+import type { IRBoxSpacing, IRContextualColor, IRFont, NodeTextAlign } from '@retikz/core';
 import type { IRSurface } from '@retikz/standard/presentation';
 
 /** Diagram Theme 解析后的完整 Frame baseline */
 export type CanonicalDiagramThemeFrame = Readonly<{
   /** 主题提供的外框内边距 */
-  padding: IRSurface['padding'];
+  padding: number | IRBoxSpacing | undefined;
   /** 主题提供的标题与说明间距 */
   titleDescriptionGap: number;
   /** 主题提供的标题说明块与主体间距 */
@@ -22,17 +22,17 @@ export type CanonicalDiagramThemeFrame = Readonly<{
 /** Diagram Theme 解析后的完整 presentation 文本 baseline */
 export type CanonicalDiagramTextAppearance = Readonly<{
   /** 文字使用的颜色 */
-  textColor: NonNullable<NonNullable<IRNode['style']>['textColor']>;
+  textColor: IRContextualColor;
   /** 文字的整体透明度 */
   opacity: number;
   /** 文字排版使用的字体属性 */
-  font: NonNullable<NonNullable<IRNode['style']>['font']>;
+  font: IRFont;
   /** 文字行在内容框中的水平对齐方式 */
-  textAlign: NonNullable<NonNullable<IRNode['layout']>['textAlign']>;
+  textAlign: NodeTextAlign;
   /** 文字排版使用的行高 */
-  lineHeight: NonNullable<NonNullable<IRNode['layout']>['lineHeight']>;
+  lineHeight: number;
   /** 文字排版的最大宽度约束 */
-  maxTextWidth?: NonNullable<IRNode['layout']>['maxTextWidth'];
+  maxTextWidth?: number;
 }>;
 
 /** 当前 Core Theme 下解析完成的 Diagram Theme */

@@ -1,6 +1,6 @@
+// @vitest-environment jsdom
 import { BuiltinEntityRole, GraphStatus } from '@retikz/graph';
 import type { FC } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import type { PreviewControlContract, PreviewControlValues } from '@/modules/docs/components/component-preview';
@@ -30,6 +30,8 @@ import {
   previewControlContract as styleSizeContract,
 } from '@/modules/docs/contents/schematic/graph/entity/usage/entity-style-size.controls';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
+
 /** 用真实渲染链验证 controls，而非只比较控件声明 */
 const renderWithValues = (
   Demo: FC,
@@ -37,7 +39,7 @@ const renderWithValues = (
   values: Readonly<PreviewControlValues>,
   lang: 'zh' | 'en' = 'zh',
 ) =>
-  renderToStaticMarkup(
+  mountedMarkup(
     <PreviewThemeProvider theme={{ mode: 'light' }}>
       <PreviewControlStateContext.Provider
         value={{

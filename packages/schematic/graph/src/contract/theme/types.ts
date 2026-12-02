@@ -1,4 +1,4 @@
-import type { IRNode, CanonicalTheme } from '@retikz/core';
+import type { IRContextualColor, CanonicalTheme } from '@retikz/core';
 import type { InputSurfaceConfig } from '@retikz/standard/presentation';
 
 import type { IRGraphDefaults, IRGraphRule } from '../../schemas';
@@ -6,13 +6,13 @@ import type { IRGraphDefaults, IRGraphRule } from '../../schemas';
 /** 代码实体内部共享的有限视觉角色 */
 export type CodeBlockTokens = Readonly<{
   /** 标题、成员名称与逻辑正文颜色 */
-  textColor: NonNullable<NonNullable<IRNode['style']>['textColor']>;
+  textColor: IRContextualColor;
   /** 说明、类型与默认 trail 颜色 */
-  mutedTextColor: NonNullable<NonNullable<IRNode['style']>['textColor']>;
+  mutedTextColor: IRContextualColor;
   /** 默认 icon 颜色 */
-  accentColor: NonNullable<NonNullable<IRNode['style']>['textColor']>;
+  accentColor: IRContextualColor;
   /** 签名与方法名称字体 */
-  codeFontFamily: NonNullable<NonNullable<NonNullable<IRNode['style']>['font']>['family']>;
+  codeFontFamily: string;
   /** 内容分区背景；省略使用基础 Section 默认 */
   sectionBackground?: InputSurfaceConfig['background'];
 }>;

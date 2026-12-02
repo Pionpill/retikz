@@ -11,6 +11,8 @@ In React, declare a Flow with `FlowDiagram` and its children. In Vanilla, constr
 
 <ComponentPreview files="flow-minimal" size="sm" hideCode />
 
+Horizontal linear containers may set `containerHeight`; vertical ones may set `containerWidth`, but cannot use `itemWidth: "fill"`. Full label objects use Core’s default side and are measured with their wrap width and line height. Compact text retains automatic reservation.
+
 ## Basic layout
 
 A Flow Source contains the members below. React components declare them; the runtime computes positions and connection paths from entities, containers, and relations.

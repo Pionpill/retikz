@@ -3,8 +3,13 @@ import { RetikzGraphError, RetikzGraphErrorCode } from '../../errors';
 import type { EntityKindRegistry } from '../../providers';
 import { entityKindDefinitionOf, entityKindKeys } from '../../providers';
 import type { IRGraphEntity, IRGraphEntityDefaults, IRGraphEntityRule } from '../../schemas';
-import { mergeGraphDefaults } from '../theme';
-import { matchesGraphThemeSelector, resolveGraphTheme, assertGraphThemeSelector } from '../theme';
+import type { CanonicalSelectorSubject } from '../theme';
+import {
+  mergeGraphDefaults,
+  doesGraphSubjectMatchThemeSelector,
+  resolveGraphTheme,
+  assertGraphThemeSelector,
+} from '../theme';
 import type {
   CanonicalEntity,
   CanonicalEntityPredicate,
@@ -120,11 +125,8 @@ const entitySubjectOf = (entity: CanonicalEntity) => ({
     : { predicate: { name: entity.predicate.definition.name, params: entity.predicate.params } }),
 });
 
-const matchingEntityRule = (
-  rule: IRGraphEntityRule,
-  subject: Parameters<typeof matchesGraphThemeSelector>[1],
-): MergedEntityAppearance =>
-  rule.style === undefined || !matchesGraphThemeSelector(rule.selector, subject) ? {} : { style: rule.style };
+const matchingEntityRule = (rule: IRGraphEntityRule, subject: CanonicalSelectorSubject): MergedEntityAppearance =>
+  rule.style === undefined || !doesGraphSubjectMatchThemeSelector(rule.selector, subject) ? {} : { style: rule.style };
 
 const resolveEntityAuthorAppearance = (
   entity: CanonicalEntity,

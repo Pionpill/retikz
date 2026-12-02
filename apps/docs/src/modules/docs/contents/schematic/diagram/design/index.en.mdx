@@ -13,6 +13,8 @@ Source is a serializable structural description. Entity, Group, and Layout occup
 
 Positions, paths, and geometry caches belong to computed results and are not written back to Source. Programs or LLMs can edit a diagram by changing objects and references without generating coordinates. Layout remains constrained by the selected Definition; unsupported requests produce explicit errors.
 
+Import the shared `DiagramThemeDefinition` type from `@retikz/diagram` for Flow and Branch. Handle failures using Foundation’s `RetikzError` and the error code rather than importing a Diagram-internal exception class.
+
 ## Three parts form a complete figure
 
 In the figure below, the title, description, and legend explain the content. The dashed region represents the drawing produced by a concrete component, while the outer frame contains every region.

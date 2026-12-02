@@ -8,7 +8,6 @@ import type {
   PlotAuthoringRuntime,
   PlotDeclarationCollection,
   PlotMemberFragment,
-  LabelResolverByField,
 } from './contracts';
 import { normalizePlotDeclarations } from './normalize';
 
@@ -19,12 +18,6 @@ export type {
   MarkTransformShortcutDefinition,
   LabelResolverByField,
 } from './contracts';
-
-/** buildPlotIR 收集的 resolveLabel 运行时旁路 */
-const resolveLabelByPlotIR = new WeakMap<IRPlot, LabelResolverByField>();
-
-/** 取某 IRPlot 经 buildPlotIR 收集的 resolveLabel 运行时表 */
-export const resolveLabelOf = (spec: IRPlot): LabelResolverByField | undefined => resolveLabelByPlotIR.get(spec);
 
 /** Chart typed extension 的 Plot-owned declaration 归一化结果 */
 export type PlotExtensionAuthoringResolution = Readonly<{
@@ -49,11 +42,11 @@ export const normalizePlotExtensionDeclarations = (
  * 把 React Plot children 构造成 Plot Source IR
  * @description 先收集 JSON-safe declarations 与 runtime sidecar，再统一归一化 Plot members 并组装根字段
  */
-export const normalizePlotIR = (
+export const normalizePlotAuthoring = (
   collection: PlotDeclarationCollection,
   dataRef: string,
   options: PlotBuildOptions = {},
-): IRPlot => {
+): Readonly<{ spec: IRPlot; runtime: PlotAuthoringRuntime }> => {
   const data = options.model ? { reference: dataRef, model: options.model } : { reference: dataRef };
   const plotRootContext = {
     data,
@@ -74,7 +67,9 @@ export const normalizePlotIR = (
   const { fragment, runtime } = normalizePlotDeclarations(collection, plotRootContext);
   const { composition, coordinate, guides, marks, scales, transform } = fragment;
   if (scales === undefined || marks === undefined || guides === undefined) {
-    throw new RetikzPlotVanillaError('normalizePlotIR: plot-root normalization must provide scales, marks, and guides');
+    throw new RetikzPlotVanillaError(
+      'normalizePlotAuthoring: plot-root normalization must provide scales, marks, and guides',
+    );
   }
 
   const coordinateRoot =
@@ -84,7 +79,7 @@ export const normalizePlotIR = (
         ? { coordinate }
         : (() => {
             throw new RetikzPlotVanillaError(
-              'normalizePlotIR: plot-root normalization must provide coordinate or composition',
+              'normalizePlotAuthoring: plot-root normalization must provide coordinate or composition',
             );
           })();
   const spec = {
@@ -103,7 +98,5 @@ export const normalizePlotIR = (
     ...(options.width === undefined ? {} : { width: options.width }),
     ...(options.height === undefined ? {} : { height: options.height }),
   } satisfies IRPlot;
-  if (runtime.resolveLabel !== undefined) resolveLabelByPlotIR.set(spec, runtime.resolveLabel);
-
-  return spec;
+  return { spec, runtime };
 };

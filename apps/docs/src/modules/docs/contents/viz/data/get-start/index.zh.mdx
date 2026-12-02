@@ -1,31 +1,31 @@
 ---
 title: 快速开始
-description: 安装 @retikz/data，声明字段模型，归一化外部数据，并执行第一个汇总变换。
+description: 安装 @retikz/data，完成第一份数据的字段解析、分组汇总与独立比例尺映射。
 ---
 
-下面的例子不依赖 React、绘图或 renderer。它完成 Data 管线中的“字段契约 → 归一化 → 变换与交付”：把三条外部数据行整理为规范化行，再按地区汇总收入；得到的结果可以交给任意消费模块。
+本页带你跑通 `@retikz/data` 的最小流程：把原始记录里存成字符串的金额转成数字，再按地区汇总总收入与记录数。处理结果可直接交给 Plot、Table 或应用自身的业务逻辑。
 
-## 安装
+## 安装与使用
 
 <PackageManagerInstall packages="@retikz/data" />
 
-`@retikz/data` 仅发布 ES modules，需要 Node.js 22.12 或更高版本。
+`@retikz/data` 仅提供 ESM 产物，可在支持 ESM 的现代浏览器与打包工具中使用；Node.js 环境需要 22.12 或更高版本。
 
-## 处理第一份数据
-
-这个例子把地区视为类别、收入视为可求和的连续量。`DataFieldType` 描述的是[字段的测量含义](/viz/data/model/field-types)，不取决于收入在外部数据里是否存成字符串。
+运行时通常按“解析字段类型 → 整理数据行 → 执行变换”三步组合调用。下面的示例将 `region` 声明为类别、将 `revenue` 声明为连续数值——`DataFieldType` 描述的是[字段的测量含义](/viz/data/model/field-types)，即使原始数据里的 `revenue` 是字符串（如 `'12'`），解析后也会自动转为数字参与求和：
 
 ```ts
 import type { ExternalRow, IRDataModel, IRDataTransform } from '@retikz/data';
 
 import { applyTransforms, DataFieldType, resolveDataRows, resolveFieldTypes } from '@retikz/data';
 
+// 1. 运行时传入的原始数据（revenue 为字符串）
 const rows: Array<ExternalRow> = [
   { region: 'north', revenue: '12' },
   { region: 'north', revenue: '8' },
   { region: 'south', revenue: '5' },
 ];
 
+// 2. 声明字段测量类型并整理原始行
 const model: IRDataModel = [
   { name: 'region', type: DataFieldType.Categorical },
   { name: 'revenue', type: DataFieldType.Continuous },
@@ -33,6 +33,7 @@ const model: IRDataModel = [
 const fieldTypeMap = resolveFieldTypes(model, rows, new Set(['region', 'revenue']));
 const canonicalRows = resolveDataRows(rows, fieldTypeMap);
 
+// 3. 声明并执行分组汇总变换
 const transforms: Array<IRDataTransform> = [
   {
     kind: 'summarize',
@@ -48,28 +49,44 @@ const transforms: Array<IRDataTransform> = [
 
 const summary = applyTransforms(canonicalRows, transforms).rows;
 console.log(summary);
-// [{ region: 'north', total: 20, rows: 2 }, { region: 'south', total: 5, rows: 1 }]
+// [
+//   { region: 'north', total: 20, rows: 2 },
+//   { region: 'south', total: 5, rows: 1 },
+// ]
 ```
 
-`resolveFieldTypes()` 以字段模型和参与字段解析测量类型；`resolveDataRows()` 将字符串收入转成连续数值，并保留逻辑字段名；`applyTransforms()` 按声明顺序运行内置变换。示例最后得到两条汇总行，这是可观察的数据结果，不是图形。
+三个核心调用依次完成整条数据流：
 
-`model` 与 `transforms` 可以保存为 JSON。`rows` 以及可能的自定义 parser、Definition 和 registry 则只在运行时参与处理。
+- `resolveFieldTypes(model, rows, fields)`：只针对第三个参数传入的实际参与字段，结合 `model` 中的显式声明解析测量类型；未写明类型的字段会从 `rows` 中抽样推断。本例虽然已声明全部字段，仍需传入字段集合来界定解析范围。
+- `resolveDataRows()`：按字段类型转换原始值（例如把 `'12'` 转为数字 `12`），输出类型统一的规范化行。
+- `applyTransforms()`：按声明顺序执行变换，返回结果对象；其中的 `.rows` 即为按地区汇总后的两条结果行（开启溯源时还会附带过程记录）。
+
+`DataFieldType` 的枚举值本质上是普通字符串（如 `'continuous'`），因此 `model` 与 `transforms` 都是纯 JSON 结构（类型名中的 `IR` 即表示可序列化描述），可直接保存或复用；原始行 `rows` 则在每次运行时传入。
 
 ## 独立使用比例尺
 
-只需把输入值映射到另一范围时，可以直接使用比例尺，无需先创建数据视图或运行变换：
+如果只需要把输入值映射到目标范围，可以直接调用 `resolveScale()`，无需先建立字段模型或运行行变换：
 
 ```ts
 import { resolveScale } from '@retikz/data';
 
 const score = resolveScale({ type: 'linear', domain: [0, 100], range: [0, 1] });
-score.map(75); // 0.75
+console.log(score.map(75)); // 0.75
 ```
 
-更多映射规则与参数见[比例尺](/viz/data/scale)。
+更多比例尺类型与参数配置见[比例尺](/viz/data/scale)。
 
-## 继续阅读
+## 延伸阅读
 
-使用 `createDataView(rows, model)` 交付规范数据时，视图只包含 `rows` 和完整字段模型 `model`。通过 `view.model.find(field => field.name === name)` 查找字段：结果为 `undefined` 表示字段不存在，字段存在但 `type` 为 `undefined` 表示类型尚未确定。空数据保留模型中的显式类型与分类顺序，不为未定字段补入默认类型。
-
-需要字段映射、格式或校验时阅读[数据模型](/viz/data/model)；需要更多内置操作时阅读[数据变换](/viz/data/transform)。将结果交给视图时，继续阅读[绘图语法](/viz/plot)或对应的 Table 文档。
+<LinkedSections
+  items={[
+    { title: '数据模型', description: '了解字段映射、格式化解析、分类顺序与数据校验。', url: '/viz/data/model' },
+    {
+      title: '数据变换',
+      description: '探索排序、汇总、分箱、代表行选择与统计标注等内置操作。',
+      url: '/viz/data/transform',
+    },
+    { title: '绘图语法', description: '将整理好的规范化数据交给 Plot 绘制自定义数据图形。', url: '/viz/plot' },
+    { title: '表格', description: '以行列与单元格形式呈现处理后的数据。', url: '/viz/table' },
+  ]}
+/>

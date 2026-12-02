@@ -1,4 +1,4 @@
-import type { DataInputBindings, DataTransformExecutor } from '@retikz/data';
+import type { DataLineageEvent, DataInputBindings, DataTransformExecutor } from '@retikz/data';
 import type { IRPlot } from '@retikz/plot';
 import { readPreparedPlotLineage, preparePlotData } from '@retikz/plot';
 import { embed, compileToScene, renderToSvg, scene } from '@retikz/vanilla';
@@ -60,9 +60,16 @@ const renderPlotAsyncImpl = async <TSource = never>(
   const { dataTransformExecutor, signal, ...lowerOptions } = options;
   const { lineage: optionsLineage, theme, themeDefinitions, layout } = lowerOptions;
   const lineage = optionsLineage === undefined || optionsLineage === false ? undefined : (optionsLineage.data ?? {});
+  const sink = lineage?.sink;
+  const pendingEvents: Array<DataLineageEvent> = [];
   const preparation = await preparePlotData(
     spec,
-    { dataBindings, dataTransformExecutor, signal, lineage },
+    {
+      dataBindings,
+      dataTransformExecutor,
+      signal,
+      lineage: sink === undefined ? lineage : { ...lineage, sink: event => pendingEvents.push(event) },
+    },
     lowerOptions,
   );
   const preparedData = await preparation.execute();
@@ -81,9 +88,11 @@ const renderPlotAsyncImpl = async <TSource = never>(
   });
   if (optionsLineage === undefined || optionsLineage === false) return svg;
 
+  const resultLineage = readPreparedPlotLineage(spec, preparedData, options);
+  if (sink !== undefined) for (const event of pendingEvents) sink(event);
   return {
     svg,
-    lineage: readPreparedPlotLineage(spec, preparedData, options),
+    lineage: resultLineage,
   };
 };
 

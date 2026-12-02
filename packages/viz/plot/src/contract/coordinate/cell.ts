@@ -1,5 +1,5 @@
 import type { Position } from '@retikz/math';
-import { pointAtArcAngle } from '@retikz/math';
+import { boundsOf, centerOfBounds, pointAtArcAngle } from '@retikz/math';
 
 import { RetikzPlotError } from '../../error';
 import type { DimensionRole } from './types';
@@ -75,19 +75,8 @@ export const cellInterval = (cell: Cell, role: DimensionRole): [number, number] 
 export const contourAabbCenter = (points: ReadonlyArray<Position>): Position | null => {
   if (points.length < 3) return null;
 
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-
-  for (const [x, y] of points) {
-    if (x < minX) minX = x;
-    if (y < minY) minY = y;
-    if (x > maxX) maxX = x;
-    if (y > maxY) maxY = y;
-  }
-
-  return [(minX + maxX) / 2, (minY + maxY) / 2];
+  const bounds = boundsOf(points);
+  return bounds === undefined ? null : centerOfBounds(bounds);
 };
 
 /**
@@ -113,7 +102,7 @@ export const cellGeometryAnchor = (geometry: CellGeometry): Position | null => {
  *   避免渲染侧跳过退化 contour、locator 或 reference 侧仍返回锚点
  */
 export const isRenderableCellGeometry = (geometry: CellGeometry): boolean =>
-  geometry.kind !== 'contour' || contourAabbCenter(geometry.points) !== null;
+  geometry.kind !== 'contour' || geometry.points.length >= 3;
 
 /**
  * densifyCellContour 选项：标记哪条位置轴是曲线（曲边每边 N 段，直边每边 1 段），并声明 cell 中的 primary / secondary 角色

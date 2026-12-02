@@ -1,22 +1,24 @@
+import type { CompositeCoreProviderKey } from '@retikz/core';
+import type { PropertyPath } from '@retikz/foundation';
+import type { GraphType } from '@retikz/graph';
 import {
   blockHeaderProviderKey,
   blockProviderKey,
   blockRowProviderKey,
   blockSectionProviderKey,
   entityProviderKey,
-  GraphProviderKey,
+  graphProviderKey,
   groupProviderKey,
   relationProviderKey,
 } from '@retikz/graph';
-import type { InputChild, InputEmbedContext, EmbedChildrenNormalizationResult } from '@retikz/vanilla';
+import type { InputChild, InputEmbedContext } from '@retikz/vanilla';
 
 import { RetikzGraphVanillaError, RetikzGraphVanillaErrorCode } from './errors';
 import type { InputGraphChild, InputGraphMember } from './normalize';
+import { createGraphNormalizers } from './normalize/graph/normalize';
 
-type GraphSemanticProviderKey = typeof GraphProviderKey;
-
-const providerKeyByType: Readonly<Record<InputGraphMember['type'], GraphSemanticProviderKey>> = Object.freeze({
-  graph: GraphProviderKey,
+const providerKeyByType: Readonly<Record<GraphType, CompositeCoreProviderKey>> = Object.freeze({
+  graph: graphProviderKey,
   group: groupProviderKey,
   block: blockProviderKey,
   blockHeader: blockHeaderProviderKey,
@@ -33,21 +35,25 @@ const isGraphSemanticInput = (child: InputGraphChild): child is InputGraphMember
 /** 判断 Vanilla child 是否应交由 Core authoring normalizer 处理 */
 const isGraphAuthoringChild = (child: InputGraphChild): child is InputChild => !isGraphSemanticInput(child);
 
-const visitSemanticChildren = (child: InputGraphMember, visit: (nestedChild: InputGraphChild) => void): void => {
+const visitSemanticChildren = (
+  child: InputGraphMember,
+  visit: (nestedChild: InputGraphChild, path: PropertyPath) => void,
+  path: PropertyPath,
+): void => {
   switch (child.type) {
     case 'graph':
     case 'group':
     case 'block':
     case 'blockSection':
-      child.children?.forEach(visit);
+      child.children?.forEach((nested, index) => visit(nested, [...path, 'children', index]));
       return;
     case 'blockHeader':
-      if (child.icon !== undefined) visit(child.icon);
-      if (child.trail !== undefined) visit(child.trail);
+      if (child.icon !== undefined) visit(child.icon, [...path, 'icon']);
+      if (child.trail !== undefined) visit(child.trail, [...path, 'trail']);
       return;
     case 'blockRow':
       if ('children' in child) {
-        child.children?.forEach(visit);
+        child.children?.forEach((nested, index) => visit(nested, [...path, 'children', index]));
       }
 
       return;
@@ -57,57 +63,24 @@ const visitSemanticChildren = (child: InputGraphMember, visit: (nestedChild: Inp
   }
 };
 
-const mapSemanticChildren = (
-  child: InputGraphMember,
-  map: (nestedChild: InputGraphChild) => InputGraphChild,
-): InputGraphMember => {
-  switch (child.type) {
-    case 'graph':
-    case 'group':
-    case 'block':
-    case 'blockSection':
-      return {
-        ...child,
-        ...(child.children === undefined ? {} : { children: child.children.map(map) }),
-      };
-    case 'blockHeader':
-      return {
-        ...child,
-        ...(child.icon === undefined ? {} : { icon: map(child.icon) }),
-        ...(child.trail === undefined ? {} : { trail: map(child.trail) }),
-      };
-    case 'blockRow':
-      if (!('children' in child) || child.children === undefined) return child;
-
-      return {
-        ...child,
-        children: child.children.map(map),
-      };
-    case 'entity':
-    case 'relation':
-      return child;
-  }
-};
-
-const providerKeyToken = (key: GraphSemanticProviderKey): string => `${key.namespace}.${key.type}`;
+const providerKeyToken = (key: CompositeCoreProviderKey): string => `${key.namespace}.${key.type}`;
 
 /** 递归归一化 Graph-family semantic 输入中的非 semantic authoring children */
 export const normalizeGraphAuthoringChildren = (
   children: ReadonlyArray<InputGraphChild>,
   context: InputEmbedContext,
   label: string,
-): Readonly<{
-  children: ReadonlyArray<InputGraphChild>;
-  providerRoots: ReadonlyArray<GraphSemanticProviderKey>;
-  nested?: EmbedChildrenNormalizationResult;
-}> => {
+  slotPath: (index: number) => PropertyPath = index => ['children', index],
+) => {
   const authoredChildren: Array<InputChild> = [];
-  const providerRoots: Array<GraphSemanticProviderKey> = [];
+  const providerRoots: Array<CompositeCoreProviderKey> = [];
   const providerTokens = new Set<string>();
 
-  const collect = (child: InputGraphChild): void => {
+  const paths: Array<PropertyPath> = [];
+  const collect = (child: InputGraphChild, path: PropertyPath): void => {
     if (isGraphAuthoringChild(child)) {
       authoredChildren.push(child);
+      paths.push(path);
       return;
     }
 
@@ -118,13 +91,12 @@ export const normalizeGraphAuthoringChildren = (
       providerRoots.push(providerKey);
     }
 
-    visitSemanticChildren(child, collect);
+    visitSemanticChildren(child, collect, path);
   };
 
-  children.forEach(collect);
+  children.forEach((child, index) => collect(child, slotPath(index)));
 
-  if (authoredChildren.length === 0) return { children, providerRoots };
-  if (context.normalizeChildren === undefined) {
+  if (authoredChildren.length > 0 && context.normalizeChildren === undefined) {
     throw new RetikzGraphVanillaError({
       code: RetikzGraphVanillaErrorCode.NormalizeSceneRequired,
       message: `${label} authoring requires a normalizeScene embed context.`,
@@ -132,13 +104,18 @@ export const normalizeGraphAuthoringChildren = (
     });
   }
 
-  const nested = context.normalizeChildren(authoredChildren);
-  let childCursor = 0;
-
-  const replace = (child: InputGraphChild): InputGraphChild => {
-    if (!isGraphSemanticInput(child)) return nested.children[childCursor++];
-    return mapSemanticChildren(child, replace);
-  };
-
-  return { children: children.map(replace), providerRoots, nested };
+  const nested = authoredChildren.length === 0 ? undefined : context.normalizeChildren!(authoredChildren);
+  let cursor = 0;
+  const normalizers = createGraphNormalizers(() => nested!.children[cursor++]);
+  const runtimeInputs = nested?.runtimeInputs?.map(binding => {
+    const index = binding.path[0];
+    if (typeof index !== 'number')
+      throw new RetikzGraphVanillaError({
+        code: RetikzGraphVanillaErrorCode.NormalizeSceneRequired,
+        message: 'Expected a binding below an authored child.',
+        details: { label },
+      });
+    return { input: binding.input, path: [...paths[index], ...binding.path.slice(1)] };
+  });
+  return { normalizers, providerRoots, nested, runtimeInputs };
 };

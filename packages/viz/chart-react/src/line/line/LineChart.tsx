@@ -1,4 +1,4 @@
-import type { InputLineChartEmbed } from '@retikz/chart-vanilla/line';
+import type { LineChartOptions } from '@retikz/chart-vanilla/line';
 import { lineChartInputEmbedAdapter } from '@retikz/chart-vanilla/line';
 import type { IRLineChart } from '@retikz/chart/line';
 
@@ -13,10 +13,10 @@ import { collectLineChartDeclarations } from './declaration-collection';
 export type LineChartProps = TypedChartCommonProps<IRLineChart>;
 
 /** 组装 Line 声明并复用 Vanilla factory 的 React Chart 组件 */
-export const LineChart = createTypedChartComponent<LineChartProps, IRLineChart, InputLineChartEmbed>(
+export const LineChart = createTypedChartComponent<LineChartProps, IRLineChart, LineChartOptions>(
   ChartDisplayName.LineChart,
   props =>
-    createTypedChartInput<LineChartProps, IRLineChart, InputLineChartEmbed>(
+    createTypedChartInput<LineChartProps, IRLineChart, LineChartOptions>(
       props,
       collectLineChartDeclarations(props.children),
       'LineEncodings',

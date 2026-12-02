@@ -416,7 +416,7 @@ export type LineSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"buildContourCommands"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={490}>buildContourCommands</ApiSourceLink>
+#### <ApiSourceLink label={"buildContourCommands"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={523}>buildContourCommands</ApiSourceLink>
 
 fillets 为空时保留原轮廓；非空时必须与同一段序列及 closed 配对，逐段裁剪并插入相切圆弧。
 夹紧到零的接缝保持尖角；closed 为 false 时不添加闭合命令
@@ -452,7 +452,7 @@ export declare const buildContourCommands: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intersectContourRay"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={585}>intersectContourRay</ApiSourceLink>
+#### <ApiSourceLink label={"intersectContourRay"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={618}>intersectContourRay</ApiSourceLink>
 
 rayOrigin 显式传（不假设中心）；toward 是射线指向的目标点（方向 = toward − rayOrigin）。
 遍历 fillet 后的有效段（缩短 line / 裁剪 arc / fillet arc），对每段求 ray∩段、取最小正参数命中点。
@@ -491,7 +491,7 @@ export declare const intersectContourRay: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"solveContourFillets"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={449}>solveContourFillets</ApiSourceLink>
+#### <ApiSourceLink label={"solveContourFillets"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={482}>solveContourFillets</ApiSourceLink>
 
 cornerRadius 省略 / ≤0 → 返回空数组；需要倒角的 arc-arc 接缝返回 undefined。
 closed（缺省 true）= 闭合轮廓，含首尾环绕接缝（下标 n-1 = 段 n-1 终点接段 0 起点）；
@@ -1736,6 +1736,34 @@ export declare const isPositiveBoundsRect: (rect: BoundsRect) => boolean;
 
 ```ts
 export declare const mergeBounds: (...bounds: Array<AxisAlignedBounds | undefined>) => AxisAlignedBounds | undefined;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"mergeBoundsRects"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={174}>mergeBoundsRects</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable variant="parameters">
+
+| 类别   | 名称    | 类型 / 签名  | 说明 |
+| ------ | ------- | ------------ | ---- |
+| 参数   | `left`  | `BoundsRect` | —    |
+|        | `right` | `BoundsRect` | —    |
+| 返回值 | —       | `BoundsRect` | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export declare const mergeBoundsRects: (left: BoundsRect, right: BoundsRect) => BoundsRect;
 ```
 
 </DocTab>

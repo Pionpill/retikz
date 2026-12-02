@@ -11,6 +11,8 @@ React 可用 `FlowDiagram` 及其子元素声明 Flow；Vanilla 可用 `flowDiag
 
 <ComponentPreview files="flow-minimal" size="sm" hideCode />
 
+横向 linear 容器可用 `containerHeight`，纵向可用 `containerWidth`；纵向不能指定 `itemWidth: "fill"`。完整标签对象按 Core 的默认 side 定位，并使用其换行宽度与行高测量。紧凑文本仍采用自动预留规则。
+
 ## 基础排布
 
 Flow Source 由下列成员组成。React 组件负责声明这些成员，运行时根据实体、容器与关系计算位置和连线路径。

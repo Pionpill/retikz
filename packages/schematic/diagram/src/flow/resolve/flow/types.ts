@@ -1,8 +1,7 @@
 import type { CanonicalTheme } from '@retikz/core';
 import type { GraphDefinitionOptions, IRGraphEntity, IRGraphRelation, IRGroup } from '@retikz/graph';
 
-import type { FlowLayoutEndpoint } from '../../contract';
-import type { FlowThemeDefinition } from '../../contract';
+import type { FlowLayoutEndpoint, FlowThemeDefinition } from '../../contract';
 import type {
   IRFlowDefaults,
   IRFlowDiagram,
@@ -123,6 +122,4 @@ export type CanonicalFlowDiagram = Readonly<{
   elements: ReadonlyArray<CanonicalFlowElement>;
   /** 保持源声明顺序的已解析关系 */
   relations: ReadonlyArray<CanonicalFlowRelation>;
-  /** 以元素身份索引的作者输入定位路径 */
-  elementPaths: ReadonlyMap<string, FlowSourcePath>;
 }>;

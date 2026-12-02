@@ -32,13 +32,13 @@ scaleBinding: {
   read: operation => ({ x: operation.horizontalScale, y: operation.verticalScale }),
   bind: (operation, scaleNames) => ({
     ...operation,
-    horizontalScale: scaleNames.x,
-    verticalScale: scaleNames.y,
+    ...(scaleNames.x === undefined ? {} : { horizontalScale: scaleNames.x }),
+    ...(scaleNames.y === undefined ? {} : { verticalScale: scaleNames.y }),
   }),
 }
 ```
 
-该 hook 只存在于运行时 Definition，不进入 JSON IR。Chart 用替换坐标系时也通过这份契约继承 recipe 的位置比例尺；显式 coordinate binding 和 encoding binding 仍按顺序覆盖。`bind` 必须保留 `archHeight` 等无关配置，返回值会再次通过 definition schema。
+该 hook 只存在于运行时 Definition，不进入 JSON IR。Chart 用替换坐标系时也通过这份契约继承 recipe 的位置比例尺；显式 coordinate binding 和 encoding binding 仍按顺序覆盖。`read` 接收解析后的值；`bind` 接收原始 Source 并返回新的 Source，必须保留 `archHeight` 等无关字段的原始值。Plot 消费新 Source 时才应用字段转换。
 
 下面的「桥」坐标系把 x 轴拱成抛物线，y 仍竖直。拖动拱高可以直接观察 operation 参数怎样改变投影；definition 使用闭合 schema，数据与宿主注入可以从源码切换器中查看：
 
@@ -129,7 +129,7 @@ const spec = {
 
 - 自定义 `type` 不能覆盖内置坐标系，也不能重复注册；IR 引用未注册 type 时，lowering 会要求通过本次宿主 options 注入 definition。
 - 缺少必填 role、出现坐标系不支持的 encoding key，或 schema 校验失败时都会直接报错。
-- `scaleBinding.bind` 返回不符合 schema 的 operation 时会直接失败；自定义字段映射必须保留其它 operation 配置。
+- `scaleBinding.bind` 返回不符合 schema 的 Source 时，Plot 解析它会失败；自定义字段映射必须保留其它 operation 配置。
 - 示例使用 `z.strictObject`；`archHeigth` 之类未知键不会被静默剥离或回退默认值。
 - 坐标帧默认支持绘图区背景、边框和区域锚点。自定义坐标系可在 `createCoordinateFrame` 的第四个参数中设置 `supportsPlotArea: false` 关闭这些能力；直接构造坐标帧时设置同名字段。输入角色数量不影响这一默认值。
 
@@ -156,7 +156,7 @@ coordinate: { type: 'bridge', archHeigth: 60 }
 | `CoordinateDefinitionResolveContext` | 查询数据域、scale、画布和 guide 解析入口               |
 | `createCoordinateFrame`              | 构造统一的点、切向与可选 Cell 投影 frame               |
 | `readCoordinateScaleNames`           | 从已精确解析的 operation 读取统一 role 的命名比例尺    |
-| `bindCoordinateScaleNames`           | 向已精确解析的 coordinate operation 写回比例尺绑定     |
+| `bindCoordinateScaleNames`           | 向原始 coordinate Source 写入比例尺绑定                |
 
 宿主注入：
 

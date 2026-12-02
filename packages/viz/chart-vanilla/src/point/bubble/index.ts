@@ -1,3 +1,3 @@
 export { bubbleChart, bubbleChartInputEmbedAdapter } from './factory';
 export { normalizeBubbleChart } from './normalize';
-export type { InputBubbleChartEmbed, InputBubbleChart } from './types';
+export type { BubbleChartOptions, InputBubbleChart } from './types';

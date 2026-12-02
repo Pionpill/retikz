@@ -5,10 +5,10 @@ import type { InputEmbed, InputEmbedContext } from '@retikz/vanilla';
 import { buildChartRecipeInput, buildChartRuntime, typedChartPartsOf } from '../../authoring';
 import { lowerChartInput } from '../../shared';
 import { normalizeStripChart } from './normalize';
-import type { InputStripChartEmbed } from './types';
+import type { StripChartOptions } from './types';
 
 /** 在场景处理时规范化 StripChart 输入并复用统一数据准备 */
-const buildStripChartRuntime = (input: InputStripChartEmbed) => {
+const buildStripChartRuntime = (input: StripChartOptions) => {
   const parts = typedChartPartsOf(input);
   const source = normalizeStripChart({ ...parts.root, ...buildChartRecipeInput(input) });
 
@@ -22,15 +22,15 @@ const buildStripChartRuntime = (input: InputStripChartEmbed) => {
 /** 绑定当前配方的同步转换 */
 export const stripChartInputEmbedAdapter = {
   kind: 'chart.strip',
-  lower: (input: InputStripChartEmbed, _context: InputEmbedContext) => lowerChartInput(buildStripChartRuntime(input)),
+  lower: (input: StripChartOptions, _context: InputEmbedContext) => lowerChartInput(buildStripChartRuntime(input)),
 };
 
 /**
  * 创建可直接组合到 Vanilla Scene 的 Strip 节点
  */
-export const stripChart = (input: InputStripChartEmbed): InputEmbed<InputStripChartEmbed> =>
+export const stripChart = (options: StripChartOptions): InputEmbed<StripChartOptions> =>
   embed({
     adapter: stripChartInputEmbedAdapter,
-    ...(input.id === undefined ? {} : { id: input.id }),
-    props: input,
+    ...(options.id === undefined ? {} : { id: options.id }),
+    props: options,
   });

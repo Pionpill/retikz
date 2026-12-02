@@ -11,6 +11,7 @@ describe('buildPlotIR IntervalMark/颜色/系列/堆叠/PlotScale', () => {
     const spec = buildPlotIR(
       <IntervalMark encodings={{ position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />,
       '__plot',
+      { deferPositionScaleInference: false },
     );
     const expected: IRPlot = {
       namespace: 'plot',
@@ -159,7 +160,9 @@ describe('buildPlotIR IntervalMark/颜色/系列/堆叠/PlotScale', () => {
   it('在值轴上缩放 y log sqrt', () => {
     // <PlotScale dimension="y"> 作用于值轴（__y，scales[1]）；缺省 linear
     expect(
-      buildPlotIR(<PathMark encodings={{ position: { x: { field: 'd' }, y: { field: 'v' } } }} />, '__plot').scales[1],
+      buildPlotIR(<PathMark encodings={{ position: { x: { field: 'd' }, y: { field: 'v' } } }} />, '__plot', {
+        deferPositionScaleInference: false,
+      }).scales[1],
     ).toEqual({
       type: 'linear',
       name: '__y',
@@ -171,6 +174,7 @@ describe('buildPlotIR IntervalMark/颜色/系列/堆叠/PlotScale', () => {
           <PlotScale dimension="y" type="log" />
         </>,
         '__plot',
+        { deferPositionScaleInference: false },
       ).scales[1],
     ).toEqual({ type: 'log', name: '__y' });
     expect(
@@ -180,6 +184,7 @@ describe('buildPlotIR IntervalMark/颜色/系列/堆叠/PlotScale', () => {
           <PlotScale dimension="y" type="sqrt" />
         </>,
         '__plot',
+        { deferPositionScaleInference: false },
       ).scales[1],
     ).toEqual({ type: 'sqrt', name: '__y' });
   });
@@ -193,6 +198,7 @@ describe('buildPlotIR IntervalMark/颜色/系列/堆叠/PlotScale', () => {
           <PlotScale dimension="y" type="symlog" />
         </>,
         '__plot',
+        { deferPositionScaleInference: false },
       ).scales[1],
     ).toEqual({ type: 'symlog', name: '__y' });
     expect(
@@ -202,6 +208,7 @@ describe('buildPlotIR IntervalMark/颜色/系列/堆叠/PlotScale', () => {
           <PlotScale dimension="y" type="radial" />
         </>,
         '__plot',
+        { deferPositionScaleInference: false },
       ).scales[1],
     ).toEqual({ type: 'radial', name: '__y' });
   });
@@ -257,6 +264,7 @@ describe('buildPlotIR IntervalMark/颜色/系列/堆叠/PlotScale', () => {
         <PathMark encodings={{ position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />
       </>,
       '__plot',
+      { deferPositionScaleInference: false },
     );
 
     expect(spec.scales[0]).toEqual({ type: 'band', name: '__x' });

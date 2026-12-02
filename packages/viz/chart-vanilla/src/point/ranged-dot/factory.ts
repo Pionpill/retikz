@@ -5,10 +5,10 @@ import type { InputEmbed, InputEmbedContext } from '@retikz/vanilla';
 import { buildChartRecipeInput, buildChartRuntime, typedChartPartsOf } from '../../authoring';
 import { lowerChartInput } from '../../shared';
 import { normalizeRangedDotChart } from './normalize';
-import type { InputRangedDotChartEmbed } from './types';
+import type { RangedDotChartOptions } from './types';
 
 /** 在场景处理时规范化 RangedDotChart 输入并复用统一数据准备 */
-const buildRangedDotChartRuntime = (input: InputRangedDotChartEmbed) => {
+const buildRangedDotChartRuntime = (input: RangedDotChartOptions) => {
   const parts = typedChartPartsOf(input);
   const source = normalizeRangedDotChart({ ...parts.root, ...buildChartRecipeInput(input) });
 
@@ -22,16 +22,16 @@ const buildRangedDotChartRuntime = (input: InputRangedDotChartEmbed) => {
 /** 绑定当前配方的同步转换 */
 export const rangedDotChartInputEmbedAdapter = {
   kind: 'chart.ranged-dot',
-  lower: (input: InputRangedDotChartEmbed, _context: InputEmbedContext) =>
+  lower: (input: RangedDotChartOptions, _context: InputEmbedContext) =>
     lowerChartInput(buildRangedDotChartRuntime(input)),
 };
 
 /**
  * 创建可直接组合到 Vanilla Scene 的 RangedDot 节点
  */
-export const rangedDotChart = (input: InputRangedDotChartEmbed): InputEmbed<InputRangedDotChartEmbed> =>
+export const rangedDotChart = (options: RangedDotChartOptions): InputEmbed<RangedDotChartOptions> =>
   embed({
     adapter: rangedDotChartInputEmbedAdapter,
-    ...(input.id === undefined ? {} : { id: input.id }),
-    props: input,
+    ...(options.id === undefined ? {} : { id: options.id }),
+    props: options,
   });

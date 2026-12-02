@@ -14,6 +14,7 @@ export const scopeSchemaLocalizations = {
     descriptions: {
       'defaults.style': '后代共享视觉默认值，逐字段继承与覆盖',
       defaults: '后代默认值通道及继承屏障',
+      key: '同级子项协调身份，缺省时使用字符串索引',
       type: '判别字段，标记此子节点为 scope',
       theme: '当前子树的稀疏 Theme 覆盖；name 与 mode 分别继承，只传给后代 Composite；Core 图元不会自动着色',
       'defaults.style.color': '作用域级主色；可向 node、path、label 与 arrow 的对应颜色字段级联',

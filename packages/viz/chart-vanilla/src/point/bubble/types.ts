@@ -8,5 +8,5 @@ export type InputBubbleChart = InputTypedChart<IRBubbleChart>;
 /**
  * BubbleChart InputEmbed 的完整编写输入
  */
-export type InputBubbleChartEmbed = InputChartCommon<IRBubbleChart> &
+export type BubbleChartOptions = InputChartCommon<IRBubbleChart> &
   Pick<InputBubbleChart, 'encodings' | 'properties' | 'guides' | 'marks'>;

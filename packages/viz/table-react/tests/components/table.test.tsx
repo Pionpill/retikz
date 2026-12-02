@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { AnyCompositeDefinition } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite, defineTheme } from '@retikz/core';
 import { Layout, ThemeProvider } from '@retikz/react';
@@ -21,7 +22,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { literal, strictObject, string } from 'zod';
 
 import { DetailTable, ManualTable, Table, TableThemeProvider } from '../../src';
-// @vitest-environment jsdom
 import { renderMountedSvg } from '../helpers/mounted-svg';
 
 const cleanCoreTheme = defineTheme({

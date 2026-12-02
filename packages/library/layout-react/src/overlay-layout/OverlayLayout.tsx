@@ -1,6 +1,6 @@
 import type { InputOverlayLayoutConfig } from '@retikz/layout';
 import { LayoutItemKind } from '@retikz/layout';
-import type { InputOverlayLayout } from '@retikz/layout-vanilla';
+import type { OverlayLayoutOptions } from '@retikz/layout-vanilla';
 import { overlayLayoutInputEmbedAdapter } from '@retikz/layout-vanilla';
 import type { ReactInputEmbedContext } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
@@ -26,7 +26,7 @@ const createOverlayLayoutInput = (props: Readonly<Record<string, unknown>>, cont
   void _authoring;
   const collected = createInputLayoutItems(children, LayoutItemKind.Overlay, context);
 
-  return { ...input, children: collected } satisfies InputOverlayLayout;
+  return { ...input, children: collected } satisfies OverlayLayoutOptions;
 };
 
 const OverlayLayoutComponent: FC<OverlayLayoutProps> = () => null;

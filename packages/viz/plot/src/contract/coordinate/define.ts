@@ -52,7 +52,7 @@ export type CoordinateScaleBinding<TCoordinateOperation extends IRPlotCoordinate
   /** 从坐标 operation 读取按 role 命名的 scale */
   read: (operation: TCoordinateOperation) => CoordinateScaleNames;
   /** 将按 role 命名的 scale 写入坐标 operation，并保留其它配置 */
-  bind: (operation: TCoordinateOperation, scaleNames: CoordinateScaleNames) => TCoordinateOperation;
+  bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;
 }>;
 
 /**
@@ -163,7 +163,7 @@ type CoordinateScaleBindingDefinition = Readonly<{
   schema: ZodType;
   scaleBinding?: Readonly<{
     read: (operation: never) => CoordinateScaleNames;
-    bind: (operation: never, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;
+    bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;
   }>;
 }>;
 
@@ -191,19 +191,18 @@ export const readCoordinateScaleNames = <TCoordinateOperation extends IRPlotCoor
 
 /**
  * 按 Definition 契约把位置 scale 名称写回 coordinate operation
- * @description 消费已精确解析的 operation；自定义 hook 与默认同名字段路径直接返回类型化绑定结果，不重复解析
- * @template TCoordinateOperation 坐标系 schema 解析的操作类型，关联尺度绑定与坐标解析
+ * @description 消费原始 Source operation；自定义 hook 与默认同名字段路径直接返回类型化绑定结果，不重复解析
  * @param definition 坐标定义及其位置角色和可选绑定钩子
- * @param operation 已按该定义解析的坐标操作
+ * @param operation 尚未应用字段转换的 Source 坐标操作
  * @param scaleNames 待写入的位置角色与比例尺名称
  * @returns 保留其它配置并写入适用绑定的坐标操作
  */
-export const bindCoordinateScaleNames = <TCoordinateOperation extends IRPlotCoordinateOperation>(
+export const bindCoordinateScaleNames = (
   definition: CoordinateScaleBindingDefinition,
-  operation: TCoordinateOperation,
+  operation: IRPlotCoordinateOperation,
   scaleNames: CoordinateScaleNames,
-): TCoordinateOperation => {
-  const applicableScaleNames: Partial<Record<DimensionRole, string>> = {};
+): IRPlotCoordinateOperation => {
+  const applicableScaleNames: Record<string, string> = {};
 
   for (const role of definition.roles) {
     const scaleName = scaleNames[role];
@@ -213,9 +212,9 @@ export const bindCoordinateScaleNames = <TCoordinateOperation extends IRPlotCoor
   const candidate =
     definition.scaleBinding === undefined
       ? { ...operation, ...applicableScaleNames }
-      : definition.scaleBinding.bind(operation as never, applicableScaleNames);
+      : definition.scaleBinding.bind(operation, applicableScaleNames);
 
-  return candidate as TCoordinateOperation;
+  return candidate;
 };
 
 /**
@@ -302,7 +301,7 @@ export type AnyCoordinateDefinition = Omit<
     /** 读取坐标操作当前声明的位置尺度名称 */
     read: (operation: never) => CoordinateScaleNames;
     /** 把选中的位置尺度名称写入坐标操作并返回新描述 */
-    bind: (operation: never, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;
+    bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;
   }>;
   /** 内部宽类型占位；真正调用前必须用该 definition.schema 解析 operation */
   resolve: (operation: never, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution;

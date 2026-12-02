@@ -1,19 +1,16 @@
+import type { AnyCoreDependencyProvider, CoreProviderKey } from '@retikz/core';
 import type { GraphDefinitionOptions } from '@retikz/graph';
 import { createGraphProviders } from '@retikz/graph';
 
 import { RetikzGraphVanillaError, RetikzGraphVanillaErrorCode } from './errors';
 
-type GraphProvider = ReturnType<typeof createGraphProviders>[number];
-
-type GraphProviderKey = GraphProvider['key'];
-
-const sameProviderKey = (left: GraphProviderKey, right: GraphProviderKey): boolean =>
+const sameProviderKey = (left: CoreProviderKey, right: CoreProviderKey): boolean =>
   left.capability === right.capability &&
   ('namespace' in left ? left.namespace : undefined) === ('namespace' in right ? right.namespace : undefined) &&
   ('type' in left ? left.type : undefined) === ('type' in right ? right.type : undefined) &&
   ('name' in left ? left.name : undefined) === ('name' in right ? right.name : undefined);
 
-const providerLabelOf = (key: GraphProviderKey): string =>
+const providerLabelOf = (key: CoreProviderKey): string =>
   'namespace' in key ? `${key.namespace}.${key.type}` : `${key.capability}.${key.name}`;
 
 const hasDefinitionOptions = (options: GraphDefinitionOptions): boolean =>
@@ -37,22 +34,16 @@ export const graphDefinitionOptionsOf = (props: GraphDefinitionOptions): GraphDe
 });
 
 /** 创建以指定 Graph semantic provider 为根的完整依赖贡献 */
-export const createGraphProviderDependencies = (rootKey: GraphProviderKey, options: GraphDefinitionOptions = {}) => {
+export const createGraphProviderDependencies = (
+  rootKey: CoreProviderKey,
+  options: GraphDefinitionOptions = {},
+  childRoots: ReadonlyArray<CoreProviderKey> = [],
+) => {
   const providers = hasDefinitionOptions(options) ? createGraphProviders(options) : createGraphProviders();
-  const root = providers.find(provider => sameProviderKey(provider.key, rootKey));
-  if (root === undefined) {
-    const provider = providerLabelOf(rootKey);
-    throw new RetikzGraphVanillaError({
-      code: RetikzGraphVanillaErrorCode.ProviderMissing,
-      message: `Graph provider catalog is missing provider '${provider}'.`,
-      details: { provider },
-    });
-  }
+  const output: Array<AnyCoreDependencyProvider> = [];
+  const visited = new Set<AnyCoreDependencyProvider>();
 
-  const output: Array<GraphProvider> = [];
-  const visited = new Set<GraphProvider>();
-
-  const visit = (provider: GraphProvider): void => {
+  const visit = (provider: AnyCoreDependencyProvider): void => {
     if (visited.has(provider)) return;
 
     visited.add(provider);
@@ -73,10 +64,23 @@ export const createGraphProviderDependencies = (rootKey: GraphProviderKey, optio
     }
   };
 
-  visit(root);
+  const roots = [rootKey, ...childRoots];
+  for (const key of roots) {
+    const root = providers.find(provider => sameProviderKey(provider.key, key));
+    if (root === undefined) {
+      const provider = providerLabelOf(key);
+      throw new RetikzGraphVanillaError({
+        code: RetikzGraphVanillaErrorCode.ProviderMissing,
+        message: `Graph provider catalog is missing provider '${provider}'.`,
+        details: { provider },
+      });
+    }
+
+    visit(root);
+  }
 
   return {
-    roots: [root.key],
+    roots,
     providers: output,
   };
 };

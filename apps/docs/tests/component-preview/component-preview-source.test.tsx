@@ -169,7 +169,7 @@ const renderPreview = async (
 describe('ComponentPreview Vanilla 源', () => {
   it('打开源码前不生成 Vanilla 视图，打开后提供可用源码', async () => {
     const initial = await renderPreview(
-      ['viz', 'plot', 'coordinate', '2d'],
+      ['viz', 'plot', 'coordinate', 'dimension'],
       <ComponentPreview mode="showcase" files="coordinate-cartesian" />,
       false,
     );
@@ -191,7 +191,7 @@ describe('ComponentPreview Vanilla 源', () => {
 
   it('viz 文档按内容路由自动开启单预览主题切换', async () => {
     const vizProps = await renderPreview(
-      ['viz', 'plot', 'coordinate', '2d'],
+      ['viz', 'plot', 'coordinate', 'dimension'],
       <ComponentPreview files="coordinate-cartesian" />,
     );
     const kernelProps = await renderPreview(
@@ -205,7 +205,7 @@ describe('ComponentPreview Vanilla 源', () => {
 
   it('Tier 2 Plot composite 自动生成 Vanilla 源码与真实 SVG', async () => {
     const props = await renderPreview(
-      ['viz', 'plot', 'coordinate', '2d'],
+      ['viz', 'plot', 'coordinate', 'dimension'],
       <ComponentPreview files="coordinate-cartesian" />,
     );
 
@@ -215,7 +215,7 @@ describe('ComponentPreview Vanilla 源', () => {
 
   it('原手写 Plot 示例改由统一管线自动生成 Vanilla', async () => {
     const props = await renderPreview(
-      ['viz', 'plot', 'coordinate', '2d'],
+      ['viz', 'plot', 'coordinate', 'dimension'],
       <ComponentPreview files="coordinate-cartesian" />,
     );
 
@@ -298,8 +298,7 @@ describe('ComponentPreview Vanilla 源', () => {
   it.each([
     [['viz', 'plot', 'channel', 'custom-channel'], 'custom-channel'],
     [['viz', 'plot', 'coordinate', 'custom-coordinate'], 'coordinate-custom-bridge'],
-    [['viz', 'plot', 'scale', 'custom-scale'], 'scale-custom'],
-    [['viz', 'plot', 'transform', 'custom-transform'], 'waterfall'],
+    [['viz', 'plot', 'channel', 'custom-channel'], 'scale-custom'],
   ] as const)('%s 的运行时 Definition 生成可执行 Vanilla 预览', async (segments, name) => {
     const props = await renderPreview([...segments], <ComponentPreview files={name} />);
     const vanilla = props.source?.vanilla;

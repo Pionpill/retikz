@@ -3,6 +3,7 @@ import { groupInputEmbedAdapter } from '@retikz/graph-vanilla';
 import type { ReactInputEmbedContext } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 
+import { GraphDisplayName } from '../display-name';
 import type { GraphEmbeddableComponent } from '../shared';
 import { collectGroupInput } from './authoring';
 
@@ -23,7 +24,7 @@ const GroupComponent: FC<GroupProps> = () => null;
 /** 将 Group Source 接入 React 编写流程 */
 export const Group = GroupComponent as GraphEmbeddableComponent<GroupProps>;
 
-Group.displayName = 'Group';
+Group.displayName = GraphDisplayName.Group;
 Group.isTier2Embeddable = true;
 Group.inputEmbedAdapter = groupInputEmbedAdapter;
 Group.createInputEmbedProps = createGroupInput;

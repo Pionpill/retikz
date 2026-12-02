@@ -3,6 +3,8 @@ import { RetikzError } from '@retikz/foundation';
 
 /** Graph Vanilla package 的稳定错误码 */
 export const RetikzGraphVanillaErrorCode = {
+  /** 关系步骤标签只允许在关系根声明 */
+  RelationRouteInvalid: 'GRAPH_VANILLA_RELATION_ROUTE_INVALID',
   /** provider catalog 缺少依赖 */
   ProviderDependencyMissing: 'GRAPH_VANILLA_PROVIDER_DEPENDENCY_MISSING',
   /** 当前 adapter 未在 Kernel Vanilla normalizeScene 上下文中运行 */

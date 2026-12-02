@@ -26,6 +26,7 @@ describe('buildPlotIR 的 PlotTransform、bin、summarize 及 x0x1 直方图', (
         <IntervalMark x0="binStart" x1="binEnd" encodings={{ position: { y: { field: 'binCount' } } }} />
       </>,
       '__plot',
+      { deferPositionScaleInference: false },
     );
     const expected = createHistogramSpec('__plot', { x: '__x', y: '__y' }, 5);
     const mark = spec.marks[0];
@@ -51,6 +52,7 @@ describe('buildPlotIR 的 PlotTransform、bin、summarize 及 x0x1 直方图', (
         encodings={{ color: 'country', position: { x: { field: 'country' }, y: { field: 'cost' } } }}
       />,
       '__plot',
+      { deferPositionScaleInference: false },
     );
     const mark = spec.marks[0];
 

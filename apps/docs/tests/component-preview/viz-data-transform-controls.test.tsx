@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import type { FC } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import type {
   PreviewControlContract,
   PreviewControlsDefinition,
@@ -79,7 +80,7 @@ const resolveTableView = (
 };
 
 const renderWithValues = (Component: FC, values: Record<string, number | string>): string =>
-  renderToStaticMarkup(
+  mountedMarkup(
     <PreviewControlStateContext.Provider
       value={{
         canonicalValues: values,
@@ -169,7 +170,7 @@ describe('数据机制表比较', () => {
   it('以两种语言呈现计算摘要和选择', () => {
     for (const lang of ['zh', 'en'] as const) {
       for (const Demo of [PipelineDemo, ReducerDemo, SelectorDemo]) {
-        const markup = renderToStaticMarkup(
+        const markup = mountedMarkup(
           <PreviewThemeProvider>
             <Demo lang={lang} />
           </PreviewThemeProvider>,
@@ -180,12 +181,12 @@ describe('数据机制表比较', () => {
         expect(markup).toContain(lang === 'zh' ? '变换后' : 'After');
       }
     }
-    const summary = renderToStaticMarkup(
+    const summary = mountedMarkup(
       <PreviewThemeProvider>
         <ReducerDemo />
       </PreviewThemeProvider>,
     );
-    const selection = renderToStaticMarkup(
+    const selection = mountedMarkup(
       <PreviewThemeProvider>
         <SelectorDemo />
       </PreviewThemeProvider>,
@@ -202,7 +203,7 @@ it('使用两种语言的注册词汇来渲染所有机制流程', () => {
   for (const Demo of [OverviewDemo, ExecutionDemo, StatisticsOverviewDemo, StatisticsExecutionDemo]) {
     for (const lang of ['zh', 'en'] as const) {
       expect(
-        renderToStaticMarkup(
+        mountedMarkup(
           <PreviewThemeProvider>
             <Demo lang={lang} />
           </PreviewThemeProvider>,

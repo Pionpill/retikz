@@ -1,5 +1,5 @@
 export type { PlotExtensionAuthoringResolution } from './build-plot-spec';
-export { normalizePlotIR, resolveLabelOf, normalizePlotExtensionDeclarations } from './build-plot-spec';
+export { normalizePlotAuthoring, normalizePlotExtensionDeclarations } from './build-plot-spec';
 export type {
   PlotBuildOptions,
   PlotDeclarationScopeContext,

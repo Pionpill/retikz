@@ -1,5 +1,5 @@
+// @vitest-environment jsdom
 import type { ComponentType } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import type { PreviewControlValues } from '@/modules/docs/components/component-preview';
@@ -27,6 +27,8 @@ import {
   previewControlContract as textContract,
 } from '@/modules/docs/contents/viz/plot/mark/point/point-text.controls';
 import type { PreviewControlContract } from '@/modules/docs/preview';
+
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 
 type CoordinateScenario = {
   name: string;
@@ -66,7 +68,7 @@ const renderScenario = ({ Demo, contract, coordinateId }: CoordinateScenario, co
   const canonicalValues = contract.canonicalValues as PreviewControlValues;
   const values = { ...canonicalValues, [coordinateId]: coordinate };
 
-  return renderToStaticMarkup(
+  return mountedMarkup(
     <PreviewControlStateContext.Provider
       value={{
         canonicalValues,
@@ -82,7 +84,7 @@ const renderScenario = ({ Demo, contract, coordinateId }: CoordinateScenario, co
 };
 
 const renderControlledDemo = (Demo: ComponentType, values: PreviewControlValues): string =>
-  renderToStaticMarkup(
+  mountedMarkup(
     <PreviewControlStateContext.Provider
       value={{
         canonicalValues: values,
