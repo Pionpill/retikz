@@ -754,6 +754,7 @@ const shapeDescriptions: Record<string, string> = {
   namespace: 'Standard 复合组件命名空间',
   type: '形状类型判别字段',
   id: '图形的可选引用身份',
+  key: '同级子项的协调身份',
   meta: '透传至 Scene 的 JSON 元数据，编译器不解释其内容',
   animations: '作用于图形的声明式动画，不参与布局且不跨作用域继承',
   zIndex: '同级图形的绘制层级，数值越大越靠上',
@@ -815,28 +816,29 @@ for (const name of ['AxesSchema', 'FrameSchema', 'SurfaceSchema']) {
   };
 }
 standardSchemaLocalizations.ArcSchema = shapeLocalization(
-  'id meta animations zIndex cornerRadius rotate scale label arrow marks style namespace type center radius startAngle endAngle sweepAngle close',
+  'id key meta animations zIndex cornerRadius rotate scale label arrow marks style namespace type center radius startAngle endAngle sweepAngle close',
 );
 standardSchemaLocalizations.CircleSchema = shapeLocalization(
-  'id meta animations zIndex cornerRadius rotate scale label arrow marks style namespace type startAngle endAngle sweepAngle closed center radius diameter from to inset outset fit corner1 corner2 box',
+  'id key meta animations zIndex cornerRadius rotate scale label arrow marks style namespace type startAngle endAngle sweepAngle closed center radius diameter from to inset outset fit corner1 corner2 box',
 );
 standardSchemaLocalizations.EllipseSchema = shapeLocalization(
-  'id meta animations zIndex cornerRadius rotate scale label arrow marks style namespace type startAngle endAngle sweepAngle closed center radius diameterX diameterY inset outset corner1 corner2 box',
+  'id key meta animations zIndex cornerRadius rotate scale label arrow marks style namespace type startAngle endAngle sweepAngle closed center radius diameterX diameterY inset outset corner1 corner2 box',
 );
 standardSchemaLocalizations.PolygonSchema = shapeLocalization(
-  'id meta animations zIndex cornerRadius rotate scale label arrow marks style namespace type center sides radius sideLength',
+  'id key meta animations zIndex cornerRadius rotate scale label arrow marks style namespace type center sides radius sideLength',
 );
 standardSchemaLocalizations.RectangleSchema = shapeLocalization(
-  'id meta animations zIndex cornerRadius rotate scale label arrow marks style namespace type corner1 corner2 center width height side',
+  'id key meta animations zIndex cornerRadius rotate scale label arrow marks style namespace type corner1 corner2 center width height side',
 );
 standardSchemaLocalizations.SectorSchema = shapeLocalization(
-  'id meta animations zIndex cornerRadius rotate scale label arrow marks style namespace type startAngle endAngle sweepAngle center radius innerRadius',
+  'id key meta animations zIndex cornerRadius rotate scale label arrow marks style namespace type startAngle endAngle sweepAngle center radius innerRadius',
 );
 standardSchemaLocalizations.StarSchema = shapeLocalization(
-  'id meta animations zIndex cornerRadius rotate scale label arrow marks style namespace type center points outerRadius innerRadius innerRatio',
+  'id key meta animations zIndex cornerRadius rotate scale label arrow marks style namespace type center points outerRadius innerRadius innerRatio',
 );
 
 const frameHeaderDescriptions = {
+  key: '同级子项的协调身份',
   id: '标题或说明节点的可选引用身份',
   shape: '节点外形，可使用内置或已注册形状',
   boundary: '路径连接此节点时使用的默认边界',

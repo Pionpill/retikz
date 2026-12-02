@@ -30,10 +30,10 @@ describe('Entity API 公开参考', () => {
     const section = (name: string): string => source.split(`### ${name}\n`)[1]?.split(/\n##?# /)[0] ?? '';
     const props = section('Entity / EntityProps');
 
-    expect(props).toContain('label="Direct members"');
-    expect(props).toContain('`readonly children?`');
-    expect(props).toContain('inherited from `InputEntity`');
-    expect(props).not.toContain('`role`');
+    expect(props).toContain('label="Members · JSX content"');
+    expect(props).toContain('label="Members · Text prop"');
+    expect(props).toContain('`children?` | `ReactNode`');
+    expect(props).toContain('`role`');
     expect(props).toContain('props: EntityProps');
     expect(props).not.toContain('props: P,');
 
@@ -42,7 +42,7 @@ describe('Entity API 公开参考', () => {
     expect(input).toContain('| Group |');
     expect(input).toContain('<ApiValues name="BuiltinEntityRole" /> \\| `string`');
     expect(input).toContain('<ApiValues name="GraphStatus" />');
-    expect(input).toContain('`Array<IRAnimationTrack>`');
+    expect(input).toContain('`animations?`');
     expect(input).toContain('Open Entity role key resolved by the configured Graph role registry.');
     expect(input).not.toContain('| — | — |');
 
