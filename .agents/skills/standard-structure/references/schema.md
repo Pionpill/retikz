@@ -102,7 +102,7 @@ retikz schema 是 IR 契约的单一真源：字段、默认语义、JSON 可序
 - 不写实现故事、历史背景、ADR、renderer 细节或长示例。
 - 按符号职责组织说明，不按文件名区分：Schema 与字段契约使用英文 `.describe(...)`，必要中文 JSDoc 简述用途；非 Schema 导出类型、常量和重要 helper 默认写中文 JSDoc，纯推断 / 重命名别名（如 `ValueOf`、`z.infer`）可省略。
 
-非 schema 符号的公共注释按 [JSDoc](../../docs-doc-reference/references/jsdoc.md)；不重复维护 tag 写法。
+非 schema 符号的公共注释按 [JSDoc](../../docs-reference/references/jsdoc.md)；不重复维护 tag 写法。
 
 ## Refinement 与 vocabulary
 

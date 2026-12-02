@@ -45,7 +45,7 @@ rc 是公开 API 冻结后的验收窗口。目标是让外部用户能从 npm �
 
 ### Stage 2 实施
 
-- docs：读 `docs-doc-principle`，按其路由读取当前页型与共享 references。zh 是 source of truth，en 同步。
+- docs：读 `docs-write`（涉及 API / Schema 时配合 `docs-reference`），按需加载 references。zh 是 source of truth，en 同步。
 - bugfix：先补最小回归测试，再修实现，保持 public API 不变。
 - packaging：从 packed tarball / npm 安装角度验证 exports、types、peer deps、workspace dependency rewrite。
 - compat-risk：先写用户影响说明，再改代码；不得弱化测试断言。
