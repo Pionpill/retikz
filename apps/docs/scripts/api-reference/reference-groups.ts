@@ -808,6 +808,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'isFiniteBoundsRect',
         'isPositiveBoundsRect',
         'mergeBounds',
+        'mergeBoundsRects',
         'rectToBounds',
       ],
       schemas: [],
@@ -1065,7 +1066,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Direct calls',
       },
       members: [
-        'flexLayout / InputFlexLayout',
+        'flexLayout / FlexLayoutOptions',
         'InputFlexLayoutItem',
         'flexLayoutInputEmbedAdapter',
         'createFlexLayout / InputFlexLayoutConfig',
@@ -1125,7 +1126,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Direct calls',
       },
       members: [
-        'gridLayout / InputGridLayout',
+        'gridLayout / GridLayoutOptions',
         'InputGridLayoutItem',
         'gridLayoutInputEmbedAdapter',
         'createGridLayout / InputGridLayoutConfig',
@@ -1183,7 +1184,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Direct calls',
       },
       members: [
-        'overlayLayout / InputOverlayLayout',
+        'overlayLayout / OverlayLayoutOptions',
         'InputOverlayLayoutItem',
         'overlayLayoutInputEmbedAdapter',
         'createOverlayLayout / InputOverlayLayoutConfig',
@@ -1253,7 +1254,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Direct calls',
       },
       members: [
-        'branchDiagram / BranchDiagramInputEmbedProps',
+        'branchDiagram / BranchDiagramOptions',
         'normalizeBranchDiagram / InputBranchDiagram',
         'InputBranch',
         'InputBranchNode',
@@ -1267,7 +1268,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Extension definitions and registration',
       },
       members: [
-        'branchDiagramDefinitionOptionsOf',
         'BranchDiagramDefinitionOptions',
         'BranchLayoutDefinition',
         'branchDiagramProviderKey',
@@ -1316,7 +1316,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Direct calls',
       },
       members: [
-        'flowDiagram / FlowDiagramInputEmbedProps',
+        'flowDiagram / FlowDiagramOptions',
         'normalizeFlowDiagram / InputFlowDiagram',
         'flowDiagramInputEmbedAdapter',
       ],
@@ -1344,7 +1344,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'FlowRoutingCapability',
         'FlowSmoothRoute',
         'FlowSmoothRouting',
-        'getFlowLayoutCatalog',
+        'createFlowLayoutCatalog',
         'routeFlowRelations',
       ],
       schemas: [],
@@ -1401,10 +1401,10 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Direct calls',
       },
       members: [
-        'block / BlockInputEmbedProps',
-        'blockHeader / BlockHeaderInputEmbedProps',
-        'blockSection / BlockSectionInputEmbedProps',
-        'blockRow / BlockRowInputEmbedProps',
+        'block / BlockOptions',
+        'blockHeader / BlockHeaderOptions',
+        'blockSection / BlockSectionOptions',
+        'blockRow / BlockRowOptions',
         'normalizeBlock / InputBlock',
         'normalizeBlockHeader / InputBlockHeader',
         'normalizeBlockSection / InputBlockSection',
@@ -1492,7 +1492,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Direct calls',
       },
       members: [
-        'entity / EntityInputEmbedProps',
+        'entity / EntityOptions',
         'normalizeEntity / InputEntity',
         'entityInputEmbedAdapter',
         'createEntity / EntityCreateOptions',
@@ -1550,7 +1550,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Direct calls',
       },
       members: [
-        'relation / RelationInputEmbedProps',
+        'relation / RelationOptions',
         'normalizeRelation / InputRelation',
         'InputRelationEndpoint',
         'InputRelationRoute',
@@ -2588,7 +2588,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Direct calls',
       },
       members: [
-        'group / GroupInputEmbedProps',
+        'group / GroupOptions',
         'normalizeGroup / InputGroup',
         'groupInputEmbedAdapter',
         'createGroup / GroupCreateOptions',

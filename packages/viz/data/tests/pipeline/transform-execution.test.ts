@@ -917,6 +917,48 @@ it('不将血缘摘要视为行级来源追溯证据', async () => {
   expect(result.lineage).toEqual(lineage);
 });
 
+it('外部执行器返回键序不同的历史副本时不向 sink 重发', async () => {
+  const executor = createDataTransformExecutor({
+    dataExecution: { mode: 'external', external: 'engine' },
+    externalProviders: [
+      {
+        name: 'engine',
+        provider: {
+          resolve: stage => ({
+            kind: 'supported',
+            implementation: {
+              definition: stage.definition,
+              execute: current => {
+                if (current.kind !== 'result') throw new Error('expected canonical input');
+                const history = current.result.lineage?.events ?? [];
+                return {
+                  ...current.result,
+                  lineage: {
+                    events: history.map(event =>
+                      event.kind === 'source'
+                        ? { rowCount: event.rowCount, kind: event.kind, sourceIdentity: event.sourceIdentity }
+                        : event,
+                    ),
+                  },
+                };
+              },
+            },
+          }),
+        },
+      },
+    ],
+  });
+  const received: Array<unknown> = [];
+  const result = await executeDataTransforms(
+    { kind: 'result', result: { rows: [{ value: 1 }], model, lineage: { events: [{ kind: 'source', rowCount: 7 }] } } },
+    resolveDataTransforms([{ operation: { kind: 'sort', params: { field: 'value' } } }], model),
+    executor,
+    { lineage: { retainEvents: true, sink: event => received.push(event) } },
+  );
+  expect(result.lineage?.events.filter(event => event.kind === 'source' && event.rowCount === 7)).toHaveLength(1);
+  expect(received).not.toContainEqual(expect.objectContaining({ kind: 'source', rowCount: 7 }));
+});
+
 it('使用异步自定义指标和存储聚合入口本地来源执行分层排序和分类', async () => {
   const rows = tagSourceIndex([
     { team: 'B', item: 'x', value: 10 },

@@ -1,9 +1,10 @@
+// @vitest-environment jsdom
 import { PlotSchema } from '@retikz/plot';
 import type { FC, ReactNode } from 'react';
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import { getPreviewControlFields } from '../../src/modules/docs/components/component-preview/controls';
 import type { PreviewControlsDefinition } from '../../src/modules/docs/components/component-preview/types';
 import { buildPreviewIR } from '../../src/modules/docs/components/component-preview/utils';
@@ -31,16 +32,11 @@ type PreviewRender<TValues extends object> = (values: TValues) => ReactNode;
 
 const cartesianCanonicalValues = {
   markType: 'point',
-  marginTop: 24,
-  marginRight: 24,
-  marginBottom: 24,
-  marginLeft: 24,
   showGrid: true,
 } as const;
 
 const polarCanonicalValues = {
   markType: 'line',
-  markInterpolation: 'inherit',
   coordinateInterpolation: 'auto',
   innerRadius: 0,
   startAngle: -90,
@@ -69,12 +65,12 @@ const plotMarkOf = <TValues extends object>(render: PreviewRender<TValues> | und
   const mark = plot.success ? plot.data.marks[0] : undefined;
   return mark === undefined
     ? undefined
-    : { type: mark.type, closed: mark.type === 'path' && 'closed' in mark ? mark.closed : undefined };
+    : { type: mark.type, closed: mark.type === 'path' ? mark.properties?.closed : undefined };
 };
 
 const markupOf = <TValues extends object>(render: PreviewRender<TValues> | undefined, values: TValues) => {
   const preview = previewOf(render, values);
-  return preview === undefined ? '' : renderToStaticMarkup(createElement(preview.Preview));
+  return preview === undefined ? '' : mountedMarkup(createElement(preview.Preview));
 };
 
 const horizontalAxisOf = (markup: string) =>
@@ -95,7 +91,7 @@ describe('二维坐标系文档 playground', () => {
     });
   });
 
-  it('笛卡尔 controls 提供点线面、四边留白和网格且双语同构', () => {
+  it('笛卡尔 controls 提供点线面与网格且双语同构', () => {
     const chineseFields = fieldContractOf(coordinateCartesianControls);
     const englishFields = fieldContractOf(englishCoordinateCartesianControls);
 
@@ -110,42 +106,6 @@ describe('二维坐标系文档 playground', () => {
         max: undefined,
         step: undefined,
         optionValues: ['point', 'line', 'interval'],
-      },
-      {
-        id: 'marginTop',
-        kind: 'range',
-        defaultValue: 24,
-        min: 8,
-        max: 64,
-        step: 4,
-        optionValues: undefined,
-      },
-      {
-        id: 'marginRight',
-        kind: 'range',
-        defaultValue: 24,
-        min: 8,
-        max: 64,
-        step: 4,
-        optionValues: undefined,
-      },
-      {
-        id: 'marginBottom',
-        kind: 'range',
-        defaultValue: 24,
-        min: 8,
-        max: 64,
-        step: 4,
-        optionValues: undefined,
-      },
-      {
-        id: 'marginLeft',
-        kind: 'range',
-        defaultValue: 24,
-        min: 8,
-        max: 64,
-        step: 4,
-        optionValues: undefined,
       },
       {
         id: 'showGrid',
@@ -177,15 +137,6 @@ describe('二维坐标系文档 playground', () => {
         max: undefined,
         step: undefined,
         optionValues: ['point', 'line', 'interval'],
-      },
-      {
-        id: 'markInterpolation',
-        kind: 'select',
-        defaultValue: 'inherit',
-        min: undefined,
-        max: undefined,
-        step: undefined,
-        optionValues: ['inherit', 'polar', 'chord'],
       },
       {
         id: 'coordinateInterpolation',
@@ -257,14 +208,10 @@ describe('二维坐标系文档 playground', () => {
     ).toBe(true);
   });
 
-  it('笛卡尔绘图区 controls 改变轴位置并关闭 y 网格', () => {
+  it('切换 y 网格保留坐标轴', () => {
     const canonicalMarkup = markupOf(renderCoordinateCartesian, cartesianCanonicalValues);
     const adjustedMarkup = markupOf(renderCoordinateCartesian, {
       ...cartesianCanonicalValues,
-      marginTop: 8,
-      marginRight: 16,
-      marginBottom: 32,
-      marginLeft: 64,
       showGrid: false,
     });
     const canonicalAxis = horizontalAxisOf(canonicalMarkup);
@@ -272,9 +219,7 @@ describe('二维坐标系文档 playground', () => {
 
     expect(canonicalAxis).toBeDefined();
     expect(adjustedAxis).toBeDefined();
-    expect(adjustedAxis?.[0]).toBeGreaterThan(canonicalAxis?.[0] ?? Number.POSITIVE_INFINITY);
-    expect(adjustedAxis?.[2]).toBeGreaterThan(canonicalAxis?.[2] ?? Number.POSITIVE_INFINITY);
-    expect(adjustedAxis?.[1]).toBeLessThan(canonicalAxis?.[1] ?? Number.NEGATIVE_INFINITY);
+    expect(adjustedAxis).toEqual(canonicalAxis);
     expect(adjustedMarkup.match(/<path\b/g)?.length ?? 0).toBeLessThan(canonicalMarkup.match(/<path\b/g)?.length ?? 0);
   });
 
@@ -284,11 +229,9 @@ describe('二维坐标系文档 playground', () => {
       markType: 'interval',
     });
     const horizontalAxis = horizontalAxisOf(markup);
-    const barBottoms = Array.from(
-      markup.matchAll(
-        /<rect x="[\d.-]+" y="([\d.-]+)" width="[\d.-]+" height="([\d.-]+)" fill="[^"]+" stroke="[^"]+" stroke-width="0"\s*\/?>/g,
-      ),
-      match => Number(match[1]) + Number(match[2]),
+    const svg = new DOMParser().parseFromString(markup, 'text/html');
+    const barBottoms = [...svg.querySelectorAll('rect[stroke-width="0"]')].map(
+      rect => Number(rect.getAttribute('y')) + Number(rect.getAttribute('height')),
     );
 
     expect(horizontalAxis).toBeDefined();

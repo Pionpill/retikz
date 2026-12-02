@@ -30,7 +30,7 @@ const ReplayFigure: FC<ReplayFigureProps> = props => {
         { x: 440, width: 60, overflow: 'clip' as const, text: t.clip },
       ].map(item => (
         <Array
-          key={item.x}
+          key={String(item.x)}
           position={[item.x, 0]}
           label={{ text: item.text, position: 'top', font: { size: 12 }, opacity: 0.8 }}
           defaultCell={{

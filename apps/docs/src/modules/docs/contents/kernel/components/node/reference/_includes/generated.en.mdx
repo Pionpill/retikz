@@ -450,7 +450,7 @@ All functions receive `JsonObject`; `paramsSchema.parse` guarantees the concrete
 | `name`                         | `string`                                                                                                                                      | —                        | Shape name referenced by IR `node.shape`                                                                                                                                                                                                                                                  |
 | `paramsSchema`                 | `ShapeDefinition["paramsSchema"]`                                                                                                             | —                        | Instance parameter schema<br />The parsed result must be a JSON object; use `z.strictObject({})` for a shape without parameters                                                                                                                                                           |
 | `resolveAnchor`                | `(rect: CenteredBox, name: ShapeAnchorName, params: Record<string, JsonValue>) => Position \| undefined`                                      | —                        | Resolve a named anchor in world coordinates; return `undefined` when unsupported                                                                                                                                                                                                          |
-| `scaleParams?`                 | `(params: Record<string, JsonValue>, sx: number, sy: number) => Record<string, JsonValue>`                                                    | `scaleJsonObjectNumbers` | Return params after applying node scale<br />Use for shapes whose params contain non-length fields such as angles; when omitted, numeric leaves in params are recursively scaled by Math.sqrt(sx \* sy)                                                                                   |
+| `scaleParams?`                 | `(params: Record<string, JsonValue>, sx: number, sy: number) => Record<string, JsonValue>`                                                    | `scaleJsonObjectNumbers` | Scales the parsed parameters and returns the same output type without running Source field transforms again<br />Use for shapes whose params contain non-length fields such as angles; when omitted, numeric leaves in params are recursively scaled by Math.sqrt(sx \* sy)               |
 
 </ApiTable>
 
@@ -487,7 +487,7 @@ Runtime capability contract shared by third-party and built-in shapes; the defin
 | `name`                         | `string`                                                                                                                    | —                        | Shape name referenced by IR `node.shape`                                                                                                                                                                                                                                                  |
 | `paramsSchema`                 | `ZodType<TParams>`                                                                                                          | —                        | Instance parameter schema<br />The parsed result must be a JSON object; use `z.strictObject({})` for a shape without parameters                                                                                                                                                           |
 | `resolveAnchor`                | `(rect: CenteredBox, name: ShapeAnchorName, params: TParams) => Position \| undefined`                                      | —                        | Resolve a named anchor in world coordinates; return `undefined` when unsupported                                                                                                                                                                                                          |
-| `scaleParams?`                 | `(params: TParams, sx: number, sy: number) => TParams`                                                                      | `scaleJsonObjectNumbers` | Return params after applying node scale<br />Use for shapes whose params contain non-length fields such as angles; when omitted, numeric leaves in params are recursively scaled by Math.sqrt(sx \* sy)                                                                                   |
+| `scaleParams?`                 | `(params: TParams, sx: number, sy: number) => TParams`                                                                      | `scaleJsonObjectNumbers` | Scales the parsed parameters and returns the same output type without running Source field transforms again<br />Use for shapes whose params contain non-length fields such as angles; when omitted, numeric leaves in params are recursively scaled by Math.sqrt(sx \* sy)               |
 
 </ApiTable>
 
@@ -657,7 +657,7 @@ export type IRCoordinate = ZodInfer<typeof CoordinateSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRNode"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={198}>IRNode</ApiSourceLink>
+#### <ApiSourceLink label={"IRNode"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={200}>IRNode</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -746,7 +746,7 @@ export type IRNodeLabel = ZodInfer<typeof NodeLabelSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRNodeLayout"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={210}>IRNodeLayout</ApiSourceLink> / <ApiSourceLink label={"NodeLayoutSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={125}>NodeLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRNodeLayout"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={212}>IRNodeLayout</ApiSourceLink> / <ApiSourceLink label={"NodeLayoutSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={127}>NodeLayoutSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -784,7 +784,7 @@ export type IRNodeLayout = ZodInfer<typeof NodeLayoutSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRNodeStyle"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={206}>IRNodeStyle</ApiSourceLink> / <ApiSourceLink label={"NodeStyleSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={114}>NodeStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRNodeStyle"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={208}>IRNodeStyle</ApiSourceLink> / <ApiSourceLink label={"NodeStyleSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={114}>NodeStyleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -831,7 +831,7 @@ export type IRNodeStyle = ZodInfer<typeof NodeStyleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"NodeSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={173}>NodeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NodeSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={175}>NodeSchema</ApiSourceLink>
 
 <ZodSchema name="NodeSchema" />
 

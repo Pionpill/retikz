@@ -158,13 +158,16 @@ const groupContent = (group: CanonicalGroup): IRChild => {
   });
 };
 
+/** Group 自身的留白优先于内置值，测量与生成 Surface 共用 */
+export const groupPaddingOf = (group: CanonicalGroup) => group.source.padding ?? DEFAULT_GROUP_PADDING;
+
 /** 把 Group canonical content 下沉为唯一 Standard Surface Source */
 export const lowerGroupSurface = (group: CanonicalGroup): IRSurface =>
   createSurface({
     namespace: 'standard',
     type: 'surface',
     child: groupContent(group),
-    padding: group.source.padding ?? DEFAULT_GROUP_PADDING,
+    padding: groupPaddingOf(group),
     overflow: group.source.overflow ?? LayoutOverflow.Visible,
     background: group.source.background ?? group.shellAppearance.background,
     border: group.source.border ?? group.shellAppearance.border,

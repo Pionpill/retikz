@@ -1,6 +1,6 @@
 import type { CoreDependencyProvider, CoreProviderContribution, CompositeCoreProviderKey } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
-import { createGraphProviders, GraphProviderKey } from '@retikz/graph';
+import { createGraphProviders, graphProviderKey } from '@retikz/graph';
 import { overlayLayoutProvider, flexLayoutProvider } from '@retikz/layout';
 import { legendProvider } from '@retikz/standard/presentation';
 
@@ -33,7 +33,7 @@ export const createBranchDiagramProvider = (
   options: BranchDiagramDefinitionOptions = {},
 ): CoreDependencyProvider<BranchDiagramDefinitionOptions> => ({
   key: branchDiagramProviderKey,
-  dependencies: [GraphProviderKey, overlayLayoutProvider.key, flexLayoutProvider.key, legendProvider.key],
+  dependencies: [graphProviderKey, overlayLayoutProvider.key, flexLayoutProvider.key, legendProvider.key],
   params: options,
   makeDefinition,
 });

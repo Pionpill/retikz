@@ -1,6 +1,6 @@
 import type { Scene, ScenePrimitive } from '@retikz/core';
 import { defineArrow } from '@retikz/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { hitTest } from '../../src/canvas';
 import { compileTestResult } from '../helpers/compilation';
@@ -562,4 +562,43 @@ it('闭合边箭头可命中，闭合前的顶点不产生幽灵箭头', () => {
   const options = { context2d: createGeometryContext() };
   expect(hitTest(scene, { x: 20, y: 15 }, options)).toBe('host');
   expect(hitTest(scene, { x: 16, y: 44 }, options)).toBeNull();
+});
+
+it('将路径的填充规则和描边几何交给原生点测', () => {
+  const context = createGeometryContext();
+  const fill = vi.spyOn(context, 'isPointInPath').mockReturnValue(false);
+  const dash = vi.spyOn(context, 'setLineDash');
+  const stroke = vi.spyOn(context, 'isPointInStroke').mockImplementation(() => {
+    expect(context.lineCap).toBe('round');
+    expect(context.lineJoin).toBe('bevel');
+    expect(context.lineDashOffset).toBe(3);
+    return true;
+  });
+  const scene: Scene = {
+    resources: { paints: [], clips: [] },
+    animations: [],
+    layout: { x: 0, y: 0, width: 20, height: 20 },
+    primitives: [
+      {
+        id: 'outline',
+        type: 'path',
+        commands: [
+          { kind: 'move', to: [0, 0] },
+          { kind: 'line', to: [10, 0] },
+        ],
+        fill: 'red',
+        fillRule: 'evenodd',
+        stroke: 'black',
+        strokeWidth: 4,
+        lineCap: 'round',
+        lineJoin: 'bevel',
+        dashPattern: [4, 2],
+        dashOffset: 3,
+      },
+    ],
+  };
+  expect(hitTest(scene, { x: 3, y: 2 }, { context2d: context })).toBe('outline');
+  expect(fill).toHaveBeenCalledWith(3, 2, 'evenodd');
+  expect(dash).toHaveBeenCalledWith([4, 2]);
+  expect(stroke).toHaveBeenCalledOnce();
 });

@@ -1,8 +1,8 @@
 import { PlotSchema } from '@retikz/plot';
-import { normalizePlotIR, resolveLabelOf } from '@retikz/plot-vanilla';
+import { normalizePlotAuthoring } from '@retikz/plot-vanilla';
 import { describe, expect, it } from 'vitest';
 
-import { buildPlotIR } from '../../src/adapter';
+import { buildPlotIR, buildPlotAuthoring } from '../../src/adapter';
 import { IntervalMark, PointMark } from '../../src/components/marks';
 
 describe('宿主标签简写与详细配置', () => {
@@ -94,7 +94,7 @@ describe('宿主标签简写与详细配置', () => {
 
   it('resolveLabel prop（配 id）→ 收进旁路、不落 IR', () => {
     const fn = (row: { revenue?: number }) => `$${row.revenue}`;
-    const spec = buildPlotIR(
+    const { spec, runtime } = buildPlotAuthoring(
       <IntervalMark
         id="bars"
         resolveLabel={fn}
@@ -104,7 +104,7 @@ describe('宿主标签简写与详细配置', () => {
     );
 
     expect(JSON.stringify(spec)).not.toContain('resolveLabel');
-    expect(resolveLabelOf(spec)).toEqual({ bars: fn });
+    expect(runtime.resolveLabel).toEqual({ bars: fn });
   });
 
   it('resolveLabel prop 无 id → fail-loud', () => {
@@ -156,7 +156,7 @@ describe('PointMark 内容字段与固定属性', () => {
 
   it('PointMark text resolveLabel（配 id）→ 旁路收集、不落 IR', () => {
     const fn = (row: { label?: string }) => `<${row.label}>`;
-    const spec = buildPlotIR(
+    const { spec, runtime } = buildPlotAuthoring(
       <PointMark
         id="t1"
         resolveLabel={fn}
@@ -166,7 +166,7 @@ describe('PointMark 内容字段与固定属性', () => {
     );
 
     expect(JSON.stringify(spec)).not.toContain('resolveLabel');
-    expect(resolveLabelOf(spec)).toEqual({ t1: fn });
+    expect(runtime.resolveLabel).toEqual({ t1: fn });
   });
 });
 
@@ -181,7 +181,7 @@ it('React 和 Vanilla 保留分割不透明度和标签声明', () => {
     label: { position: 'top' as const, distance: 0, pin: false },
   };
   const react = buildPlotIR(<PointMark encodings={encodings} properties={properties} />, '__plot');
-  const vanilla = normalizePlotIR(
+  const { spec: vanilla } = normalizePlotAuthoring(
     {
       declarations: [{ kind: 'point-mark', props: { encodings, properties }, path: [0] }],
       runtimeSources: [],

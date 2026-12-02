@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { IRChild } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite, defineTheme } from '@retikz/core';
 import {
@@ -26,7 +27,6 @@ import { DetailColumn } from '../../src/components/DetailColumn';
 import { Cell } from '../../src/components/manual-markers';
 import { Row } from '../../src/components/manual-markers';
 import { ReactTableRuntimeKind, resolveReactTableRuntime } from '../../src/table-runtime';
-// @vitest-environment jsdom
 import { renderMountedSvg } from '../helpers/mounted-svg';
 
 const content: IRChild = { type: 'node', position: [0, 0], text: 'Badge' };

@@ -67,11 +67,11 @@ export const layoutComponentApiReferenceConfigs = (
       entry: '',
       symbols: [
         builder,
-        `Input${name}`,
+        `${name}Options`,
         `Input${name}Item`,
         `${name[0].toLowerCase()}${name.slice(1)}InputEmbedAdapter`,
       ],
-      pairs: [[builder, `Input${name}`]],
+      pairs: [[builder, `${name}Options`]],
     },
     {
       suffix: '',

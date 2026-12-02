@@ -45,6 +45,7 @@ const nodeMemberGroups = {
 
 /** Vanilla 与 Core 作用域共享的字段用途 */
 const scopeMemberGroups = {
+  key: 'Main',
   animations: 'Animation',
   boundingShape: 'Geometry',
   children: 'Main',
@@ -62,6 +63,7 @@ const scopeMemberGroups = {
 
 /** Entity 实例字段按作者查阅任务归类 */
 const entityMemberGroups = {
+  key: 'Main',
   id: 'Main',
   role: 'Main',
   kind: 'Main',
@@ -134,7 +136,7 @@ export const apiReferenceMemberGroups: Readonly<Partial<Record<string, ApiRefere
     order: ['Main', 'Geometry', 'Layout', 'Style', 'Animation', 'Data'],
     members: { ...entityMemberGroups, namespace: 'Main', type: 'Main' },
   },
-  '@retikz/graph-vanilla#EntityInputEmbedProps': {
+  '@retikz/graph-vanilla#EntityOptions': {
     order: ['Main', 'Geometry', 'Layout', 'Style', 'Animation', 'Data'],
     members: entityMemberGroups,
   },

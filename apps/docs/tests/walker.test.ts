@@ -124,19 +124,13 @@ describe('walker — 元组/惰性/联合/discriminatedUnion', () => {
     });
   });
 
-  it('遍历交叉类型以保留自定义裁剪分支的两份契约', async () => {
-    const { ClipSchema } = await import('@retikz/core');
-    const r = walk(ClipSchema);
-
-    expect(r.kind).toBe('alias');
-
-    if (r.kind !== 'alias' || r.type.kind !== 'union') throw new Error('expected union alias');
-
-    expect(r.type.members[1]).toMatchObject({
+  it('保留交叉类型的两个成员契约', () => {
+    const result = walkType(z.intersection(z.object({ kind: z.literal('custom') }), z.object({ radius: z.number() })));
+    expect(result).toMatchObject({
       kind: 'intersection',
       members: [
         { kind: 'object', fields: [{ name: 'kind' }] },
-        { kind: 'ref', name: 'JsonObjectSchema' },
+        { kind: 'object', fields: [{ name: 'radius' }] },
       ],
     });
   });
@@ -200,7 +194,7 @@ describe('walker — 顶级条目+对象+可选+约束', () => {
 
       const names = r.fields.map(f => f.name);
 
-      expect(names).toEqual(['type', 'id', 'position']);
+      expect(names).toEqual(['key', 'type', 'id', 'position']);
     }
   });
 
@@ -307,7 +301,7 @@ describe('walker — 顶级条目+对象+可选+约束', () => {
     if (r.kind !== 'object') throw new Error('expected object');
 
     expect(r.description).toMatch(/Sparse Theme override/);
-    expect(r.fields.map(field => field.name)).toEqual(['style', 'mode']);
+    expect(r.fields.map(field => field.name)).toEqual(['name', 'mode']);
   });
 
   it('字段包装器的描述优先于引用 schema 的描述', async () => {

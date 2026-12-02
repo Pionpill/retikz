@@ -125,7 +125,7 @@ export const CurveSegmentsPreview = (values: CurveSegmentsPreviewValues) => {
       <Path style={{ stroke: 'lightgray', strokeWidth: 2, fill: 'none' }}>{stepsOf(sourceSegment)}</Path>
       <Path style={{ stroke: '#facc15', strokeWidth: 2, fill: 'none' }}>{stepsOf(sliceSegment)}</Path>
       {controlPolygon?.map((point, index) => (
-        <Circle key={index} center={point} radius={3} style={{ fill: 'lightgray', stroke: 'none' }} />
+        <Circle key={String(index)} center={point} radius={3} style={{ fill: 'lightgray', stroke: 'none' }} />
       ))}
       <Draw way={tangentEndsOf(sample)} style={{ stroke: '#3b82f6', strokeWidth: 2 }} />
       <Circle center={sample.point} radius={5} style={{ fill: '#3b82f6', stroke: 'none' }} />

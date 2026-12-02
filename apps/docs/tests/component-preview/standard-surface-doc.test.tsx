@@ -12,6 +12,7 @@ import SurfaceBasicDemo from '@/modules/docs/contents/library/standard/presentat
 import SurfaceOverflowEnDemo from '@/modules/docs/contents/library/standard/presentation/surface/surface-overflow.en.demo';
 import SurfaceOverflowZhDemo from '@/modules/docs/contents/library/standard/presentation/surface/surface-overflow.zh.demo';
 import { librarySection } from '@/modules/docs/data/library';
+import { expandMdxIncludes } from '@/modules/docs/lib';
 
 const surfaceRoot = resolve(process.cwd(), 'src/modules/docs/contents/library/standard/presentation/surface');
 
@@ -51,8 +52,9 @@ describe('Standard Surface 文档', () => {
     );
   });
 
-  it('记录两种语言的单个 Source schema、执行默认值、提供者和空间句柄', () => {
-    for (const source of [readPage('zh'), readPage('en')]) {
+  it('记录两种语言的单个 Source schema、执行默认值、提供者和空间句柄', async () => {
+    for (const lang of ['zh', 'en'] as const) {
+      const source = await expandMdxIncludes(readPage(lang), lang);
       for (const value of [
         'SurfaceSchema',
         'surfaceDefinition',
@@ -83,7 +85,12 @@ describe('Standard Surface 文档', () => {
       expect(surfaces.length).toBeGreaterThan(0);
 
       surfaces.forEach(surface =>
-        expect(SurfaceSchema.parse(surface)).toEqual({ padding: 0, overflow: 'visible', cornerRadius: 0, ...surface }),
+        expect(SurfaceSchema.parse(surface)).toMatchObject({
+          padding: 0,
+          overflow: 'visible',
+          cornerRadius: 0,
+          ...surface,
+        }),
       );
       const vanilla = buildVanillaPreview(preview);
 

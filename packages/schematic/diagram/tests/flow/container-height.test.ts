@@ -8,6 +8,7 @@ import {
   FlowDiagramSchema,
   layeredFlowLayoutDefinition,
 } from '../../src/flow';
+import { FlowLayoutSchema } from '../../src/flow/schemas';
 import { compileTestResult } from '../helpers/compilation';
 
 const source = (equal = true): IRFlowDiagram => ({
@@ -148,7 +149,9 @@ describe('Flow 分组高度', () => {
     const reversed = compile({
       ...input,
       layouts: input.layouts?.map(layout =>
-        layout.id === 'row' && layout.kind === 'linear' ? { ...layout, direction: 'left' } : layout,
+        layout.id === 'row' && layout.kind === 'linear' && layout.direction === 'right'
+          ? { ...layout, direction: 'left' }
+          : layout,
       ),
     }).row.elements;
     expect(reversed[0].bounds.height).toBeCloseTo(reversed[1].bounds.height);
@@ -197,7 +200,7 @@ describe('Flow 分组高度', () => {
     expect(outer.bounds.height).toBeGreaterThan(nested[0].bounds.height);
   });
 
-  it.each(['direction', 'entity', 'layout', 'excluded'])('拒绝非法等高结构：%s', scenario => {
+  it.each(['entity', 'layout', 'excluded'])('拒绝非法等高结构：%s', scenario => {
     const input = source();
     const invalid: IRFlowDiagram = {
       ...input,
@@ -215,7 +218,6 @@ describe('Flow 分组高度', () => {
           ? layout
           : {
               ...layout,
-              ...(scenario === 'direction' ? { direction: 'down' as const } : {}),
               ...(scenario === 'entity' ? { children: ['short', 'tall', 'extra'] } : {}),
               ...(scenario === 'layout' ? { children: ['short', 'tall', 'extra-layout'] } : {}),
               ...(scenario === 'excluded' ? { excludeFromBounds: ['short'] } : {}),
@@ -285,4 +287,15 @@ describe('Flow 分组高度', () => {
     };
     expect(() => compile(source(), definition)).toThrow('allocated height');
   });
+});
+
+it('linear 的方向已知时在 Source 入口拒绝逆轴策略', () => {
+  const base = { id: 'row', kind: 'linear', children: ['node'] };
+  for (const extra of [
+    { direction: 'up', containerHeight: 'match-largest' },
+    { direction: 'down', itemWidth: 'fill' },
+    { direction: 'left', containerWidth: 'match-largest' },
+  ]) {
+    expect(FlowLayoutSchema.safeParse({ ...base, ...extra }).success).toBe(false);
+  }
 });

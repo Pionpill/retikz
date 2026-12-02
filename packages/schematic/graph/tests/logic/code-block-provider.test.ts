@@ -1,6 +1,6 @@
 import { DEFAULT_RESOLVED_THEME, defineTheme, resolveCoreProviderDependencies } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
-import { literal } from 'zod';
+import { literal, string } from 'zod';
 
 import * as Graph from '../../src';
 import { compileTestResult } from '../helpers/compilation';
@@ -20,6 +20,26 @@ const serviceDefinition = () =>
   });
 
 describe('代码块贡献关闭', () => {
+  it('作者 schema 只转换一次，compose 收到首次解析的结果', () => {
+    const seen: Array<string> = [];
+    const definition = Graph.defineCodeBlock({
+      namespace: 'test',
+      type: 'service',
+      schema: schema().safeExtend({ name: string().transform(name => name + '!') }),
+      compose: source => {
+        seen.push(source.name);
+        return [Graph.createBlockHeader({ title: { text: source.name } })];
+      },
+    });
+    const providers = resolveCoreProviderDependencies({
+      contributions: [Graph.createCodeBlockContribution(definition)],
+    });
+    compileTestResult(
+      { version: 1, type: 'scene', children: [{ namespace: 'test', type: 'service', name: 'X' }] },
+      providers,
+    );
+    expect(seen).toEqual(['X!']);
+  });
   it('仅使用其公共贡献来编译自定义 Source 并保留根身份', () => {
     const definition = serviceDefinition();
     const contribution = Graph.createCodeBlockContribution(definition);

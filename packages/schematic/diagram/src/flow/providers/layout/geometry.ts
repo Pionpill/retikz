@@ -4,10 +4,10 @@ import type { BoundsRect, CurveSegment, Position } from '@retikz/math';
 import { applyAffine, boundsOf, boundsToRect, cornersOfBounds, curve, rectToBounds } from '@retikz/math';
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
+import type { FlowLayoutElementOutput, FlowLayoutSize } from '../../contract';
 import type {
   FlowBendRoute,
   FlowBezierRoute,
-  FlowLayoutOutput,
   FlowLayoutRoute,
   FlowSmoothRoute,
   InputFlowLayoutComputation,
@@ -101,6 +101,45 @@ const routeCommands = (route: FlowLayoutRoute): Array<PathCommand> => {
   return commands;
 };
 
+/** 折线路线中段的紧凑标签预留矩形 */
+export const compactRouteLabelBounds = (
+  points: ReadonlyArray<Readonly<Position>>,
+  size: FlowLayoutSize,
+): Readonly<BoundsRect> => {
+  const lengths = points.slice(1).map((point, index) => {
+    const previous = points[index];
+    return Math.abs(point[0] - previous[0]) + Math.abs(point[1] - previous[1]);
+  });
+  const midpoint = lengths.reduce((total, length) => total + length, 0) / 2;
+  let travelled = 0;
+  let selectedIndex = 0;
+
+  for (const [index, length] of lengths.entries()) {
+    if (travelled + length >= midpoint) {
+      selectedIndex = index;
+      break;
+    }
+
+    travelled += length;
+  }
+
+  const source = points[selectedIndex] ?? [0, 0];
+  const target = points[selectedIndex + 1] ?? source;
+  const length = lengths[selectedIndex] ?? 0;
+  const ratio = length === 0 ? 0 : (midpoint - travelled) / length;
+  const horizontal = source[1] === target[1];
+  const centerX = source[0] + (target[0] - source[0]) * ratio;
+  const centerY = source[1] + (target[1] - source[1]) * ratio;
+  const gap = 4;
+
+  return {
+    x: centerX - size.width / 2 + (horizontal ? 0 : gap),
+    y: centerY - size.height / 2 - (horizontal ? gap : 0),
+    width: size.width,
+    height: size.height,
+  };
+};
+
 /** 完整标签的预留矩形；使用参考路线，不能当作最终 glyph bounds */
 export const flowRouteLabelBounds = (
   route: FlowLayoutRoute,
@@ -108,6 +147,8 @@ export const flowRouteLabelBounds = (
 ): BoundsRect | undefined => {
   if (relation.labelSize === undefined) return undefined;
 
+  if (route.kind === 'orthogonal' && relation.labelPlacement === undefined)
+    return compactRouteLabelBounds(route.points, relation.labelSize);
   const placement = resolvePathLabelPlacement(relation.labelPlacement ?? {}, true);
   const sample = samplePathRoute(
     routeCommands(route),
@@ -139,7 +180,7 @@ export const flowRouteLabelBounds = (
 /** 每条关系独立的障碍盒，相关祖先外壳不作为实心障碍 */
 export const flowRelationObstacles = (
   input: InputFlowLayoutComputation,
-  elementLayouts: FlowLayoutOutput['elements'],
+  elementLayouts: ReadonlyArray<FlowLayoutElementOutput>,
   relation: InputFlowLayoutRelation,
 ): Array<Readonly<{ id: string; bounds: BoundsRect }>> => {
   const bounds = new Map(elementLayouts.map(element => [element.id, element.bounds]));

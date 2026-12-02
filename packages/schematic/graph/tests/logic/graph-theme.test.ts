@@ -1,3 +1,4 @@
+import type { IRScene } from '@retikz/core';
 import type { CompileWarning, CanonicalTheme } from '@retikz/core';
 import {
   DEFAULT_RESOLVED_THEME,
@@ -210,7 +211,7 @@ describe('Graph Scope 和 Theme 编译语义', () => {
 
   it('通过发出的 Scope 编译 Graph Core 主题/默认通道和 Graph 规则', () => {
     const definitions = resolveCoreProviderDependencies({
-      contributions: [{ roots: [Graph.GraphProviderKey], providers: Graph.createGraphProviders() }],
+      contributions: [{ roots: [Graph.graphProviderKey], providers: Graph.createGraphProviders() }],
     });
     const warnings: Array<CompileWarning> = [];
     const output = compileTestResult(
@@ -269,7 +270,7 @@ describe('Graph Scope 和 Theme 编译语义', () => {
 
   it('尊重 Graph 上的 Core 重置，同时保留 Graph 作者默认值', () => {
     const definitions = resolveCoreProviderDependencies({
-      contributions: [{ roots: [Graph.GraphProviderKey], providers: Graph.createGraphProviders() }],
+      contributions: [{ roots: [Graph.graphProviderKey], providers: Graph.createGraphProviders() }],
     });
     const output = compileTestResult(
       {
@@ -523,4 +524,35 @@ it('Graph 样式图层独立继承不透明度因子', () => {
   );
   expect(merged?.entity?.style?.opacity).toEqual({ overall: 0.5, fill: 0.4, stroke: 0.8 });
   expect(merged?.relation?.style?.opacity).toEqual({ overall: 0, stroke: 0.6 });
+});
+
+it('Graph 自身选择的主题色板与相同父主题一致', () => {
+  const name = 'local-palette';
+  const style = defineTheme({ name, resolve: () => ({ categorical: ['#673abc'] }) });
+  const graphStyle = Graph.defineGraphTheme({ name, resolve: () => ({}) });
+  const options = {
+    ...resolveCoreProviderDependencies({
+      contributions: [
+        {
+          roots: [Graph.graphProviderKey],
+          providers: Graph.createGraphProviders({ graphThemeDefinitions: [graphStyle] }),
+        },
+      ],
+    }),
+    themeDefinitions: [style],
+  };
+  const child = Graph.createEntity({
+    role: 'concept',
+    id: 'probe',
+    position: [0, 0],
+    text: 'Probe',
+    group: 'category',
+  });
+  const render = (children: IRScene['children']) =>
+    JSON.stringify(compileTestResult({ version: 1, type: 'scene', children }, options).scene);
+  const select = { name };
+  expect(render([{ type: 'scope', theme: select, children: [Graph.createGraph({ children: [child] })] }])).toContain(
+    '#673abc',
+  );
+  expect(render([Graph.createGraph({ theme: select, children: [child] })])).toContain('#673abc');
 });

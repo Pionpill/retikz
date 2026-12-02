@@ -100,6 +100,7 @@ export const collectCoreBoundaryDiagnostics = files => {
       const targetOwner = ownerOf(target, sources);
       const isLayerLocalModule = layer === targetLayer && targetOwner === targetLayer;
       if (
+        target !== targetOwner &&
         !isLayerLocalModule &&
         ownerOf(filePath, sources) !== targetOwner &&
         target !== `${targetOwner}/index.ts` &&

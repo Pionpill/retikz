@@ -282,7 +282,7 @@ describe('Group 布局感知下沉', () => {
 
   it('将 Group Scope id 发布为普通 Core Relation 目标，而不暴露宿主 id', () => {
     const definitions = resolveCoreProviderDependencies({
-      contributions: [{ roots: [Graph.GraphProviderKey], providers: Graph.createGraphProviders() }],
+      contributions: [{ roots: [Graph.graphProviderKey], providers: Graph.createGraphProviders() }],
     });
     const output = compileTestResult(
       {
@@ -307,4 +307,22 @@ describe('Group 布局感知下沉', () => {
     expect(serialized).toContain('runtime');
     expect(serialized).not.toContain('__group');
   });
+});
+
+it('Group 的正文测量在自身 defaults 与等价父 Scope 下分配同样的空间', () => {
+  const defaults = { node: { layout: { minimumSize: { width: 180, height: 95 } } } };
+  const child: IRNode = { type: 'node', position: [0, 0], text: 'X' };
+  const local = compileInHarness(
+    Graph.createGroup({ defaults, padding: 0, children: [child] }),
+    naturalProposal,
+    Graph.createGraphDefinitions(),
+  ).result;
+  const inherited = compileInHarness(
+    { type: 'scope', defaults, children: [Graph.createGroup({ padding: 0, children: [child] })] },
+    naturalProposal,
+    Graph.createGraphDefinitions(),
+  ).result;
+  expect(local.allocationBounds.width).toBeGreaterThanOrEqual(180);
+  expect(local.allocationBounds.height).toBeGreaterThanOrEqual(95);
+  expect(local.slotSize).toEqual(inherited.slotSize);
 });

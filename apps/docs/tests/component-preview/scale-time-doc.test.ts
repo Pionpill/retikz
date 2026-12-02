@@ -19,7 +19,7 @@ const englishPage = readFileSync(resolve(scaleTimeRoot, 'index.en.mdx'), 'utf8')
 describe('时间位置比例尺文档示例', () => {
   it('只用 temporal model 展示自动派生的 time scale', () => {
     expect(demoSource).toContain("{ name: 'date', type: 'temporal' }");
-    expect(demoSource).toContain('data={visits}');
+    expect(demoSource).toContain('rows={visits}');
     expect(demoSource).toContain('defineControlledPreview');
     expect(demoSource).toContain('export const previewControls');
     expect(demoSource).not.toContain('<PlotScale');

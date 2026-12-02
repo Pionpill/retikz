@@ -252,6 +252,8 @@ console.log(name, result.scene);
 
 `normalizeScene()` 从包根导出；宿主不再需要注册 adapter。需要检查归一结果时，可从 `normalizeScene(input)` 返回的单图结果中读取 `ir`、`contributions`、`runtimeInputs` 与 `authoringSites`。 未提供 `authoring` 的节点不会生成来源记录；adapter 显式贡献的记录仍会保留。
 
+作者贡献的实例输入与 `compile.compositeInputs` 可同时使用：绑定必须对应同一份 Source，不同子路径的值都会保留，重复路径或错源会报错。Plot、Table 的裸 Source 工厂不会自动携带数据；需要场景嵌入时使用 `embedPlot` 或 `embedTable`。Layout、Diagram 与 Chart 的场景工厂直接返回 embed。
+
 调用方须在使用期间保持传入的编译与渲染配置、Composite 定义及已注册的事件表稳定；原地修改不受支持，Vanilla 不保证隔离其影响。领域 adapter 可以在同一输入位置处理新的 props；需要改变 Composite schema、definition 数量或执行分支时，dispose 后 remount。
 
 ## 职责边界

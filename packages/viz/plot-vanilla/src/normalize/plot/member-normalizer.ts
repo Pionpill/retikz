@@ -144,14 +144,24 @@ export const applyDeclaration = (
     const effectiveFacetId = facetId ?? context.facetId;
     const effectiveScaffoldId = scaffoldId ?? context.scaffoldId;
     const effectiveTrackId = trackId ?? context.trackId;
+    const scopes = [coordinateView, effectiveFacetId, effectiveScaffoldId, effectiveTrackId];
+    if (scopes.filter(scope => scope !== undefined).length > 1)
+      throw new RetikzPlotVanillaError('plot authoring: axis scope conflicts with inherited binding');
+    const binding =
+      coordinateView !== undefined
+        ? { coordinateView }
+        : effectiveFacetId !== undefined
+          ? { facetId: effectiveFacetId }
+          : effectiveScaffoldId !== undefined
+            ? { scaffoldId: effectiveScaffoldId }
+            : effectiveTrackId !== undefined
+              ? { trackId: effectiveTrackId }
+              : {};
     into.guides.push({
       type: PlotGuide.Axis,
       dimension,
       ...(id !== undefined ? { id } : {}),
-      ...(coordinateView !== undefined ? { coordinateView } : {}),
-      ...(effectiveFacetId !== undefined ? { facetId: effectiveFacetId } : {}),
-      ...(effectiveScaffoldId !== undefined ? { scaffoldId: effectiveScaffoldId } : {}),
-      ...(effectiveTrackId !== undefined ? { trackId: effectiveTrackId } : {}),
+      ...binding,
       ...(layer !== undefined ? { layer } : {}),
       ...(placement !== undefined ? { placement } : {}),
       ...(line !== undefined ? { line } : {}),

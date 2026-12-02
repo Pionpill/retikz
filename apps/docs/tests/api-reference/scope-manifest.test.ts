@@ -13,6 +13,7 @@ describe('Scope API 公开范围', () => {
       'Scope / ScopeProps',
       'ScopeStyleProps',
       'scope / InputScope',
+      'ScopeOptions',
       'IRScope',
       'IRScopeAnchorPosition',
       'IRScopeDefaults',
@@ -24,7 +25,7 @@ describe('Scope API 公开范围', () => {
     for (const owner of ['react', 'vanilla', 'core']) expect(source).toContain('## `@retikz/' + owner + '`');
     const input = source.split('### scope / InputScope\n')[1]?.split('\n### ')[0] ?? '';
 
-    expect(input).toContain('`config` (Parameter)');
+    expect(input).toContain('`options` (Parameter)');
     expect(input).toContain('`children` (Parameter)');
     expect(input).toContain('| Returns |');
     expect(input).not.toContain('####');
@@ -32,19 +33,14 @@ describe('Scope API 公开范围', () => {
     expect(source).toContain('<ApiValues name="ScopeBoundingShape" />');
     expect(source).toContain('export declare const Scope: FC<ScopeProps>;');
     expect(source).toContain('`position?`');
-    expect(source).toContain("IRScope['position']");
+    expect(source).toContain('IRScopePosition');
     expect(source).toContain('HydrationEventProps');
     expect(source).toContain('`authoring?`');
-    expect(source).not.toContain("InputScope['style']");
-    expect(source).toContain("InputScope['defaults']");
-    expect(source).toContain(
-      "`defaults?` | `InputScope['defaults']` | — | Default styles for descendant Nodes, Paths, Labels, and Arrows; explicit element values win and `reset` blocks selected outer channels",
-    );
-    expect(source).toContain(
-      'Local transform list following SVG transform-list order; the last item acts on a local point first',
-    );
-    expect(source).toContain(
-      '`id?` | `string` | — | Optional Scope reference id; makes the group envelope available as a reference target<br />External paths and positions can reference these bounds',
+    expect(input).toContain("IRScope['defaults']");
+    expect(input).toContain('Named descendant defaults and their inheritance barrier.');
+    expect(input).toContain('Local transforms on all children; the last item acts first.');
+    expect(input).toContain(
+      'Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.',
     );
     expect(source).not.toContain('**id**: External paths and positions');
 

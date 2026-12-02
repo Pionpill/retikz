@@ -294,6 +294,8 @@ const translations: Readonly<Record<string, string>> = {
   有限二维点守卫: 'Finite two-dimensional point guard',
   '无限数值守卫，仅接受正负 Infinity': 'Infinite-number guard that accepts only positive or negative Infinity',
   '线性插值：a + (b - a) * t': 'Linear interpolation: `a + (b - a) * t`',
+  '合并两个非空矩形，返回覆盖两者的最小轴对齐矩形':
+    'Returns the smallest axis-aligned rectangle containing both input rectangles',
   合并任意数量的轴对齐外接范围: 'Merges any number of axis-aligned bounds',
   复合二维仿射矩阵: 'Composes two-dimensional affine matrices',
   '返回 `outer × inner`，即对点先应用 `inner`，再应用 `outer`':

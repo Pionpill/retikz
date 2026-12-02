@@ -1,10 +1,10 @@
-import type { IRNode } from '@retikz/core';
+import type { IRBoxSize, IRNode } from '@retikz/core';
 
 import { RetikzGraphError, RetikzGraphErrorCode } from '../../errors';
 import type { CanonicalEntity, MergedEntityAppearance } from '../../resolve';
 import type { IRGraphEntity } from '../../schemas';
 
-type NodeMinimumSize = NonNullable<IRNode['layout']>['minimumSize'];
+type NodeMinimumSize = number | IRBoxSize;
 
 const sizeAxis = (size: NodeMinimumSize | undefined, axis: 'width' | 'height'): number | undefined =>
   typeof size === 'number' ? size : (size?.[axis] ?? size?.default);

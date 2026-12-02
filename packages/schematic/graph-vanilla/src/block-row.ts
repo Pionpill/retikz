@@ -4,52 +4,35 @@ import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { blockRowEmbedKind } from './constants';
 import { createGraphInputEmbed } from './input-embed';
 import type { InputBlockRow, WithoutInputType } from './normalize';
-import { normalizeBlockRow } from './normalize';
 import { createGraphProviderDependencies } from './providers';
 import { normalizeGraphAuthoringChildren } from './semantic-children';
 
 /** Block Row embed 的 Source authoring 输入 */
-export type BlockRowInputEmbedProps = WithoutInputType<InputBlockRow>;
+export type BlockRowOptions = WithoutInputType<InputBlockRow>;
 
 /** Block Row Source 的 InputEmbed adapter */
-export const blockRowInputEmbedAdapter: InputEmbedAdapter<BlockRowInputEmbedProps> = {
+export const blockRowInputEmbedAdapter: InputEmbedAdapter<BlockRowOptions> = {
   kind: blockRowEmbedKind,
   lower: (props, context) => {
-    const inputOf = (inputProps: BlockRowInputEmbedProps): InputBlockRow => {
+    const inputOf = (inputProps: BlockRowOptions): InputBlockRow => {
       return { type: 'blockRow', ...inputProps };
     };
 
     const input = inputOf(props);
     const inputChildren = 'content' in input ? undefined : input.children;
     const normalized = normalizeGraphAuthoringChildren(inputChildren ?? [], context, 'BlockRow.children');
-    const dependencies = createGraphProviderDependencies(blockRowProviderKey);
-    let node: ReturnType<typeof normalizeBlockRow>;
-    if (input.content !== undefined || inputChildren === undefined) {
-      node = normalizeBlockRow(input);
-    } else {
-      const { content: _content, ...row } = input;
-      void _content;
-      node = normalizeBlockRow({
-        ...row,
-        children: normalized.children,
-      });
-    }
-
+    const dependencies = createGraphProviderDependencies(blockRowProviderKey, {}, normalized.providerRoots);
     return {
-      node,
+      node: normalized.normalizers.normalizeBlockRow(input),
       providerDependencies: {
-        roots: [
-          ...dependencies.roots,
-          ...normalized.providerRoots,
-          ...(normalized.nested?.providerDependencies.roots ?? []),
-        ],
+        roots: [...dependencies.roots, ...(normalized.nested?.providerDependencies.roots ?? [])],
         providers: [...dependencies.providers, ...(normalized.nested?.providerDependencies.providers ?? [])],
       },
+      ...(normalized.runtimeInputs === undefined ? {} : { runtimeInputs: normalized.runtimeInputs }),
       ...(normalized.nested === undefined ? {} : { authoringSites: normalized.nested.authoringSites }),
     };
   },
 };
 
 /** 创建 Block Row Source 的 authoring embed 节点 */
-export const blockRow = (input: BlockRowInputEmbedProps) =>
-  createGraphInputEmbed(blockRowInputEmbedAdapter, input, input.id);
+export const blockRow = (input: BlockRowOptions) => createGraphInputEmbed(blockRowInputEmbedAdapter, input, input.id);

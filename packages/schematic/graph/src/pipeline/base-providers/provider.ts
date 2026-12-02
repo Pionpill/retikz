@@ -12,16 +12,20 @@ import { flexLayoutProvider } from '@retikz/layout';
 import { surfaceProvider } from '@retikz/standard/presentation';
 
 import type { GraphDefinitionOptions } from '../../contract';
-import { blockProvider, createBlockProvider } from '../block';
-import { blockHeaderProvider, blockRowProvider, blockSectionProvider } from '../block';
+import {
+  blockProvider,
+  createBlockProvider,
+  blockHeaderProvider,
+  blockRowProvider,
+  blockSectionProvider,
+} from '../block';
 import { createEntityProvider, entityProvider } from '../entity';
-import { createGraphProvider, GraphProvider } from '../graph';
-import { groupBodyAllocationProvider } from '../group';
-import { createGroupProvider, groupProvider } from '../group';
+import { createGraphProvider, graphProvider } from '../graph';
+import { groupBodyAllocationProvider, createGroupProvider, groupProvider } from '../group';
 import { createRelationProvider, relationProvider } from '../relation';
 
 const DEFAULT_GRAPH_PROVIDERS: ReadonlyArray<AnyCoreDependencyProvider> = Object.freeze([
-  GraphProvider,
+  graphProvider,
   entityProvider,
   relationProvider,
   groupProvider,

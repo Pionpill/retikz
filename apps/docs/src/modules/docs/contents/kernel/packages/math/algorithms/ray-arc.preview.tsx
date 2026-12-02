@@ -37,7 +37,7 @@ export const RayArcPreview = (values: RayArcPreviewValues) => {
       <Draw way={[ORIGIN, [170, 0]]} arrow="->" style={{ stroke: 'dodgerblue', strokeWidth: 2 }} />
       {parameters.map(parameter => (
         <Circle
-          key={parameter}
+          key={String(parameter)}
           center={[ORIGIN[0] + DIR[0] * parameter, ORIGIN[1] + DIR[1] * parameter]}
           radius={5}
           style={{ fill: 'darkviolet', stroke: 'none' }}

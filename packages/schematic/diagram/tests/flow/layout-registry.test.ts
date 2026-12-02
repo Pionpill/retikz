@@ -1,9 +1,10 @@
 import { DEFAULT_RESOLVED_THEME } from '@retikz/core';
+import { RetikzError } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../src/errors';
 import type { FlowLayoutDefinition } from '../../src/flow';
-import { defineFlowLayout, FlowDiagramSchema, getFlowLayoutCatalog } from '../../src/flow';
+import { defineFlowLayout, FlowDiagramSchema, createFlowLayoutCatalog } from '../../src/flow';
 import { resolveFlowLayoutRegistry, resolveFlowThemeRegistry } from '../../src/flow/providers';
 import { assertFlowLayoutCapabilities, resolveFlowDiagram } from '../../src/flow/resolve';
 import { parseTestFlowDiagram } from './fixtures';
@@ -74,7 +75,7 @@ describe('Flow Layout 注册表和目录', () => {
   });
 
   it('从调度注册表中投影 JSON 安全目录，并且只有一个默认值', () => {
-    const catalog = getFlowLayoutCatalog({ flowLayouts: [customDefinition()], defaultFlowLayout: 'custom' });
+    const catalog = createFlowLayoutCatalog({ flowLayouts: [customDefinition()], defaultFlowLayout: 'custom' });
 
     expect(catalog.map(entry => entry.name)).toEqual(['layered', 'custom']);
     expect(catalog.filter(entry => entry.isDefault).map(entry => entry.name)).toEqual(['custom']);
@@ -83,7 +84,7 @@ describe('Flow Layout 注册表和目录', () => {
   });
 
   it('直接发布为内置分层路由默认值，同时保留正交支持默认值', () => {
-    const layered = getFlowLayoutCatalog().find(entry => entry.name === 'layered');
+    const layered = createFlowLayoutCatalog().find(entry => entry.name === 'layered');
 
     expect(layered?.defaults).toEqual({
       direction: 'right',
@@ -168,4 +169,32 @@ describe('Flow Layout 能力预检', () => {
       });
     }
   });
+});
+
+it('注册时拒绝空白布局名和空白说明', () => {
+  expect(() => createFlowLayoutCatalog({ flowLayouts: [customDefinition('  ')] })).toThrowError(
+    expect.objectContaining({ code: 'DIAGRAM_PROVIDER_DEFINITION_INVALID' }),
+  );
+  expect(() => createFlowLayoutCatalog({ flowLayouts: [customDefinition('  ')] })).toThrow(RetikzError);
+  expect(() => createFlowLayoutCatalog({ flowLayouts: [{ ...customDefinition(), description: '  ' }] })).toThrow(
+    /non-blank/i,
+  );
+});
+it('不同的合法端点对即使包含 NUL 也不被判为平行边', () => {
+  const ids = ['a', 'b\u0000c', 'a\u0000b', 'c'];
+  const source = FlowDiagramSchema.parse({
+    namespace: 'diagram',
+    type: 'flow',
+    entities: ids.map(id => ({ id, text: id })),
+    children: ids,
+    relations: [
+      { source: ids[0], target: ids[1] },
+      { source: ids[2], target: ids[3] },
+    ],
+  });
+  const diagram = resolveFlowDiagram(source, {
+    theme: DEFAULT_RESOLVED_THEME,
+    flowThemeDefinitions: resolveFlowThemeRegistry(),
+  });
+  expect(() => assertFlowLayoutCapabilities(customDefinition(), diagram)).not.toThrow();
 });

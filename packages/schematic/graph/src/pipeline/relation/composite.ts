@@ -10,7 +10,7 @@ import {
 import type { GraphDefinitionOptions } from '../../contract';
 import type { GraphDefinitionRegistries } from '../../providers';
 import { resolveGraphDefinitionOptions, resolveGraphRuntimeOptions } from '../../providers';
-import { resolveRelation, resolveRelationAppearance, resolveRelationStructure } from '../../resolve';
+import { resolveRelationDrawing, resolveRelation } from '../../resolve';
 import type { IRGraphRelation } from '../../schemas';
 import { RelationSchema } from '../../schemas';
 import { GRAPH_NAMESPACE, GraphType } from '../../shared';
@@ -26,8 +26,7 @@ export const createRelationDefinitionFromOptions = (
     schema: RelationSchema,
     compile: (source, context) => {
       const relation = resolveRelation(source, options);
-      const structure = resolveRelationStructure(relation, { ...options, theme: context.theme });
-      const appearance = resolveRelationAppearance(relation, { ...options, theme: context.theme });
+      const { structure, appearance } = resolveRelationDrawing(relation, { ...options, theme: context.theme });
 
       return { children: [lowerRelation(relation, structure, appearance)] };
     },

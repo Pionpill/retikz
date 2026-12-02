@@ -1,11 +1,50 @@
-import type { CompositeCoreProviderKey, CoreDependencyProvider } from '@retikz/core';
+import type { CompositeDefinition, CompositeCoreProviderKey, CoreDependencyProvider } from '@retikz/core';
+import { defineComposite } from '@retikz/core';
 import { flexLayoutProvider } from '@retikz/layout';
 import { surfaceProvider } from '@retikz/standard/presentation';
+import type { output } from 'zod';
 
+import { BlockHeaderSchema, BlockRowSchema, BlockSectionSchema } from '../../schemas';
 import { GRAPH_NAMESPACE, GraphType } from '../../shared';
 import { entityProviderKey } from '../entity';
 import { relationProviderKey } from '../relation';
-import { blockHeaderDefinition, blockRowDefinition, blockSectionDefinition } from './structure-definition';
+import { compileBlockHeader, compileBlockRow, compileBlockSection } from './structure-compile';
+
+/** Block Header 的独立 Core layout-aware composite definition */
+export const blockHeaderDefinition: CompositeDefinition<
+  output<typeof BlockHeaderSchema>,
+  typeof GRAPH_NAMESPACE,
+  typeof GraphType.BlockHeader
+> = defineComposite<typeof GRAPH_NAMESPACE, typeof GraphType.BlockHeader, output<typeof BlockHeaderSchema>>({
+  namespace: GRAPH_NAMESPACE,
+  type: GraphType.BlockHeader,
+  schema: BlockHeaderSchema,
+  compile: compileBlockHeader,
+});
+
+/** Block Section 的独立 Core layout-aware composite definition */
+export const blockSectionDefinition: CompositeDefinition<
+  output<typeof BlockSectionSchema>,
+  typeof GRAPH_NAMESPACE,
+  typeof GraphType.BlockSection
+> = defineComposite<typeof GRAPH_NAMESPACE, typeof GraphType.BlockSection, output<typeof BlockSectionSchema>>({
+  namespace: GRAPH_NAMESPACE,
+  type: GraphType.BlockSection,
+  schema: BlockSectionSchema,
+  compile: compileBlockSection,
+});
+
+/** Block Row 的独立 Core layout-aware composite definition */
+export const blockRowDefinition: CompositeDefinition<
+  output<typeof BlockRowSchema>,
+  typeof GRAPH_NAMESPACE,
+  typeof GraphType.BlockRow
+> = defineComposite<typeof GRAPH_NAMESPACE, typeof GraphType.BlockRow, output<typeof BlockRowSchema>>({
+  namespace: GRAPH_NAMESPACE,
+  type: GraphType.BlockRow,
+  schema: BlockRowSchema,
+  compile: compileBlockRow,
+});
 
 const STRUCTURE_DEPENDENCIES = Object.freeze([
   entityProviderKey,

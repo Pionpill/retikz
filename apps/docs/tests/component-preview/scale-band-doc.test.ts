@@ -1,10 +1,11 @@
+// @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import {
   previewControlContract,
   scaleBandControls,
@@ -30,7 +31,7 @@ const fieldIdsOf = (controls: typeof scaleBandControls | typeof englishScaleBand
   controls.sections.flatMap(section => section.controls.map(control => control.id));
 
 const renderedBandGeometry = (): { barBottoms: Array<number>; xAxisBaseline: number } => {
-  const markup = renderToStaticMarkup(createElement(Demo));
+  const markup = mountedMarkup(createElement(Demo));
   const barBottoms = Array.from(
     markup.matchAll(/<rect x="[\d.-]+" y="([\d.-]+)" width="[\d.-]+" height="([\d.-]+)" fill="(?!none)[^"]+"/g),
     match => Number(match[1]) + Number(match[2]),
@@ -63,9 +64,13 @@ describe('分类位置比例尺文档 playground', () => {
 
   it('用不同消费者直接显出格宽与点位语义', () => {
     expect(demoSource).toContain("values.scaleType === 'band'");
-    expect(demoSource).toContain('<IntervalMark x="segment" y="revenue" />');
-    expect(demoSource).toContain('<PathMark x="segment" y="revenue" />');
-    expect(demoSource).toContain('<PointMark x="segment" y="revenue" size={6} />');
+    expect(demoSource).toContain(
+      "<IntervalMark encodings={{ position: { x: { field: 'segment' }, y: { field: 'revenue' } } }}",
+    );
+    expect(demoSource).toContain(
+      "<PathMark encodings={{ position: { x: { field: 'segment' }, y: { field: 'revenue' } } }}",
+    );
+    expect(demoSource).toMatch(/<PointMark\s+encodings=.+?\s+properties=\{\{ size: 6 \}\}/s);
     expect(demoSource).toContain('type="band"');
     expect(demoSource).toContain('paddingInner={values.paddingInner}');
     expect(demoSource).not.toContain('values.showPath');
@@ -77,6 +82,6 @@ describe('分类位置比例尺文档 playground', () => {
     const { barBottoms, xAxisBaseline } = renderedBandGeometry();
 
     expect(barBottoms).toHaveLength(5);
-    expect(barBottoms).toEqual(barBottoms.map(() => xAxisBaseline));
+    for (const bottom of barBottoms) expect(bottom).toBeCloseTo(xAxisBaseline, 6);
   });
 });

@@ -6,19 +6,81 @@ Parsing does not guarantee drawing: runtime still validates registration, role /
 
 ## Component declarations
 
-#### <ApiSourceLink label={"Relation"} path={"packages/schematic/graph-react/src/graph/Relation.tsx"} startLine={22}>Relation</ApiSourceLink> / <ApiSourceLink label={"RelationProps"} path={"packages/schematic/graph-react/src/graph/Relation.tsx"} startLine={10}>RelationProps</ApiSourceLink>
+#### <ApiSourceLink label={"Relation"} path={"packages/schematic/graph-react/src/graph/Relation.tsx"} startLine={26}>Relation</ApiSourceLink> / <ApiSourceLink label={"RelationProps"} path={"packages/schematic/graph-react/src/graph/Relation.tsx"} startLine={13}>RelationProps</ApiSourceLink>
 
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Direct members">
-
-The remaining members are inherited from `InputRelation`, with `'type'` removed. See “Type definition” for the complete composition.
+**Common members**
 
 <ApiTable>
 
-| Member               | Type        | Default | Description                                                             |
-| -------------------- | ----------- | ------- | ----------------------------------------------------------------------- |
-| `readonly children?` | `ReactNode` | —       | Optional Core Step authoring, mutually exclusive with route / way props |
+| Member                 | Type                                                                                                                                                                                                                                             | Default | Description                                                                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `animations?`          | `InputRelation['animations']`                                                                                                                                                                                                                    | —       | Passed to emitted primitives without affecting layout or bounds. Not inherited across scopes.                                                         |
+| `cornerRadius?`        | `number`                                                                                                                                                                                                                                         | —       | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints. |
+| `direction?`           | `"reverse" \| "none" \| "both" \| "forward"`                                                                                                                                                                                                     | —       | Explicit semantic direction overriding role defaults.                                                                                                 |
+| `group?`               | `string`                                                                                                                                                                                                                                         | —       | Optional Graph-root relation color grouping identifier.                                                                                               |
+| `id?`                  | `string`                                                                                                                                                                                                                                         | —       | Stable reference ID for the emitted primitive.                                                                                                        |
+| `key?`                 | `string`                                                                                                                                                                                                                                         | —       | Sibling identity for reconciliation, defaulting to the string index.                                                                                  |
+| `kind?`                | `string`                                                                                                                                                                                                                                         | —       | Open stable subtype key within the selected Relation role.                                                                                            |
+| `labelFont?`           | `{ family?: string \| undefined; size?: string \| number \| undefined; weight?: number \| "normal" \| "bold" \| undefined; style?: "normal" \| "italic" \| "oblique" \| undefined; }`                                                            | —       | Relation root label font.                                                                                                                             |
+| `labelOpacity?`        | `number`                                                                                                                                                                                                                                         | —       | Relation root label opacity.                                                                                                                          |
+| `labels?`              | `InputRelation['labels']`                                                                                                                                                                                                                        | —       | Optional complete Core Geometry Labels attached to the Relation path.                                                                                 |
+| `labelTextForeground?` | `string \| number`                                                                                                                                                                                                                               | —       | Relation root label text color.                                                                                                                       |
+| `meta?`                | `Record<string, JsonValue>`                                                                                                                                                                                                                      | —       | Copied unchanged to Scene primitives without affecting compilation.                                                                                   |
+| `predicate?`           | `{ name: string; params?: Record<string, JsonValue> \| undefined; }`                                                                                                                                                                             | —       | Optional precise semantic predicate reference.                                                                                                        |
+| `role`                 | `OpenString<ValueOf<{ readonly Association: "association"; readonly Dependency: "dependency"; readonly Generalization: "generalization"; readonly Flow: "flow"; readonly Influence: "influence"; }>>`                                            | —       | Open Relation role key resolved by the configured registry.                                                                                           |
+| `rotate?`              | `number`                                                                                                                                                                                                                                         | —       | Rotate the whole path around its bounding-box center. Endpoints resolve before rotation wraps the resulting geometry.                                 |
+| `scale?`               | `number \| { x: number; y: number; }`                                                                                                                                                                                                            | —       | Scale the whole path around its bounding-box center. Applied with rotate around the same center.                                                      |
+| `readonly source`      | `InputRelationEndpoint`                                                                                                                                                                                                                          | —       | —                                                                                                                                                     |
+| `sourceMarker?`        | `{ fill?: IRPaintValue \| undefined; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; strokeWidth?: number \| undefined; color?: string \| number \| undefined; }` | —       | Source marker appearance fields.                                                                                                                      |
+| `status?`              | `"error" \| "success" \| "warning" \| "disabled"`                                                                                                                                                                                                | —       | Optional closed Graph semantic status.                                                                                                                |
+| `style?`               | `InputRelation['style']`                                                                                                                                                                                                                         | —       | Path visual overrides without Relation fill fields.                                                                                                   |
+| `readonly target`      | `InputRelationEndpoint`                                                                                                                                                                                                                          | —       | —                                                                                                                                                     |
+| `targetMarker?`        | `{ fill?: IRPaintValue \| undefined; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; strokeWidth?: number \| undefined; color?: string \| number \| undefined; }` | —       | Target marker appearance fields.                                                                                                                      |
+| `zIndex?`              | `number`                                                                                                                                                                                                                                         | —       | Sibling stacking order. Higher draws on top; ties keep source order. Defaults to 0.                                                                   |
+
+</ApiTable>
+
+Common members apply to every branch; a value must also satisfy at least one branch.
+
+<DocTabs defaultValue="route">
+
+<DocTab value="route" label="Members · Route steps">
+
+<ApiTable>
+
+| Member      | Type                              | Default | Description |
+| ----------- | --------------------------------- | ------- | ----------- |
+| `children?` | `never`                           | —       | —           |
+| `route`     | `Array<IRGraphRelationRouteStep>` | —       | —           |
+| `way?`      | `never`                           | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="way" label="Members · Way shorthand">
+
+<ApiTable>
+
+| Member      | Type     | Default | Description |
+| ----------- | -------- | ------- | ----------- |
+| `children?` | `never`  | —       | —           |
+| `route?`    | `never`  | —       | —           |
+| `way`       | `WayDSL` | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="children" label="Members · JSX steps or direct connection">
+
+<ApiTable>
+
+| Member      | Type        | Default | Description |
+| ----------- | ----------- | ------- | ----------- |
+| `children?` | `ReactNode` | —       | —           |
+| `route?`    | `never`     | —       | —           |
+| `way?`      | `never`     | —       | —           |
 
 </ApiTable>
 
@@ -31,10 +93,24 @@ export declare const Relation: {
   (props: RelationProps, context?: any): ReactNode;
 };
 
-export type RelationProps = Omit<InputRelation, 'type'> &
-  Readonly<{
-    children?: ReactNode;
-  }>;
+export type RelationProps = Omit<InputRelation, 'type' | 'route' | 'way'> &
+  (
+    | {
+        route: Array<IRGraphRelationRouteStep>;
+        way?: never;
+        children?: never;
+      }
+    | {
+        way: WayDSL;
+        route?: never;
+        children?: never;
+      }
+    | {
+        children?: ReactNode;
+        route?: never;
+        way?: never;
+      }
+  );
 ```
 
 </DocTab>
@@ -43,7 +119,7 @@ export type RelationProps = Omit<InputRelation, 'type'> &
 
 ## Direct calls
 
-#### <ApiSourceLink label={"relation"} path={"packages/schematic/graph-vanilla/src/relation.ts"} startLine={31}>relation</ApiSourceLink> / <ApiSourceLink label={"RelationInputEmbedProps"} path={"packages/schematic/graph-vanilla/src/relation.ts"} startLine={11}>RelationInputEmbedProps</ApiSourceLink>
+#### <ApiSourceLink label={"relation"} path={"packages/schematic/graph-vanilla/src/relation.ts"} startLine={31}>relation</ApiSourceLink> / <ApiSourceLink label={"RelationOptions"} path={"packages/schematic/graph-vanilla/src/relation.ts"} startLine={11}>RelationOptions</ApiSourceLink>
 
 **Common members**
 
@@ -51,7 +127,7 @@ export type RelationProps = Omit<InputRelation, 'type'> &
 
 | Member                 | Type                                                                                                                                                                                                                                             | Default | Description                                                                                                                                           |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animations?`          | `RelationInputEmbedProps["animations"]`                                                                                                                                                                                                          | —       | Passed to emitted primitives without affecting layout or bounds. Not inherited across scopes.                                                         |
+| `animations?`          | `RelationOptions["animations"]`                                                                                                                                                                                                                  | —       | Passed to emitted primitives without affecting layout or bounds. Not inherited across scopes.                                                         |
 | `cornerRadius?`        | `number`                                                                                                                                                                                                                                         | —       | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints. |
 | `direction?`           | `"reverse" \| "none" \| "both" \| "forward"`                                                                                                                                                                                                     | —       | Explicit semantic direction overriding role defaults.                                                                                                 |
 | `group?`               | `string`                                                                                                                                                                                                                                         | —       | Optional Graph-root relation color grouping identifier.                                                                                               |
@@ -60,7 +136,7 @@ export type RelationProps = Omit<InputRelation, 'type'> &
 | `kind?`                | `string`                                                                                                                                                                                                                                         | —       | Open stable subtype key within the selected Relation role.                                                                                            |
 | `labelFont?`           | `{ family?: string \| undefined; size?: string \| number \| undefined; weight?: number \| "normal" \| "bold" \| undefined; style?: "normal" \| "italic" \| "oblique" \| undefined; }`                                                            | —       | Relation root label font.                                                                                                                             |
 | `labelOpacity?`        | `number`                                                                                                                                                                                                                                         | —       | Relation root label opacity.                                                                                                                          |
-| `labels?`              | `RelationInputEmbedProps["labels"]`                                                                                                                                                                                                              | —       | Optional complete Core Geometry Labels attached to the Relation path.                                                                                 |
+| `labels?`              | `RelationOptions["labels"]`                                                                                                                                                                                                                      | —       | Optional complete Core Geometry Labels attached to the Relation path.                                                                                 |
 | `labelTextForeground?` | `string \| number`                                                                                                                                                                                                                               | —       | Relation root label text color.                                                                                                                       |
 | `meta?`                | `Record<string, JsonValue>`                                                                                                                                                                                                                      | —       | Copied unchanged to Scene primitives without affecting compilation.                                                                                   |
 | `predicate?`           | `{ name: string; params?: Record<string, JsonValue> \| undefined; }`                                                                                                                                                                             | —       | Optional precise semantic predicate reference.                                                                                                        |
@@ -70,12 +146,12 @@ export type RelationProps = Omit<InputRelation, 'type'> &
 | `readonly source`      | `InputRelationEndpoint`                                                                                                                                                                                                                          | —       | —                                                                                                                                                     |
 | `sourceMarker?`        | `{ fill?: IRPaintValue \| undefined; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; strokeWidth?: number \| undefined; color?: string \| number \| undefined; }` | —       | Source marker appearance fields.                                                                                                                      |
 | `status?`              | `"error" \| "success" \| "warning" \| "disabled"`                                                                                                                                                                                                | —       | Optional closed Graph semantic status.                                                                                                                |
-| `style?`               | `RelationInputEmbedProps["style"]`                                                                                                                                                                                                               | —       | Path visual overrides without Relation fill fields.                                                                                                   |
+| `style?`               | `RelationOptions["style"]`                                                                                                                                                                                                                       | —       | Path visual overrides without Relation fill fields.                                                                                                   |
 | `readonly target`      | `InputRelationEndpoint`                                                                                                                                                                                                                          | —       | —                                                                                                                                                     |
 | `targetMarker?`        | `{ fill?: IRPaintValue \| undefined; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; strokeWidth?: number \| undefined; color?: string \| number \| undefined; }` | —       | Target marker appearance fields.                                                                                                                      |
 | `zIndex?`              | `number`                                                                                                                                                                                                                                         | —       | Sibling stacking order. Higher draws on top; ties keep source order. Defaults to 0.                                                                   |
-| `input` (Parameter)    | `RelationInputEmbedProps`                                                                                                                                                                                                                        | —       | Relation authoring fields; endpoints accept id strings and paths accept way                                                                           |
-| Returns                | `InputEmbed<RelationInputEmbedProps>`                                                                                                                                                                                                            | —       | An embed for Vanilla content trees, converted to Relation Source by relationInputEmbedAdapter                                                         |
+| `input` (Parameter)    | `RelationOptions`                                                                                                                                                                                                                                | —       | Relation authoring fields; endpoints accept id strings and paths accept way                                                                           |
+| Returns                | `InputEmbed<RelationOptions>`                                                                                                                                                                                                                    | —       | An embed for Vanilla content trees, converted to Relation Source by relationInputEmbedAdapter                                                         |
 
 </ApiTable>
 
@@ -87,10 +163,10 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member            | Type                             | Default | Description                                                       |
-| ----------------- | -------------------------------- | ------- | ----------------------------------------------------------------- |
-| `readonly route?` | `RelationCreateOptions['route']` | —       | Complete Core Step sequence; omission connects endpoints directly |
-| `readonly way?`   | `never`                          | —       | The route variant excludes way                                    |
+| Member            | Type                              | Default | Description                                                       |
+| ----------------- | --------------------------------- | ------- | ----------------------------------------------------------------- |
+| `readonly route?` | `Array<IRGraphRelationRouteStep>` | —       | Complete Core Step sequence; omission connects endpoints directly |
+| `readonly way?`   | `never`                           | —       | The route variant excludes way                                    |
 
 </ApiTable>
 
@@ -100,10 +176,10 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member            | Type                            | Default | Description                                    |
-| ----------------- | ------------------------------- | ------- | ---------------------------------------------- |
-| `readonly route?` | `never`                         | —       | The way variant excludes route                 |
-| `readonly way`    | `NonNullable<InputPath['way']>` | —       | Core Way path normalized to route at the entry |
+| Member            | Type     | Default | Description                                    |
+| ----------------- | -------- | ------- | ---------------------------------------------- |
+| `readonly route?` | `never`  | —       | The way variant excludes route                 |
+| `readonly way`    | `WayDSL` | —       | Core Way path normalized to route at the entry |
 
 </ApiTable>
 
@@ -112,16 +188,16 @@ Common members apply to every branch; a value must also satisfy at least one bra
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const relation: (input: RelationInputEmbedProps) => InputEmbed<RelationInputEmbedProps>;
+export declare const relation: (input: RelationOptions) => InputEmbed<RelationOptions>;
 
-export type RelationInputEmbedProps = WithoutInputType<InputRelation>;
+export type RelationOptions = WithoutInputType<InputRelation>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"normalizeRelation"} path={"packages/schematic/graph-vanilla/src/normalize/graph/normalize.ts"} startLine={57}>normalizeRelation</ApiSourceLink> / <ApiSourceLink label={"InputRelation"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={56}>InputRelation</ApiSourceLink>
+#### <ApiSourceLink label={"normalizeRelation"} path={"packages/schematic/graph-vanilla/src/normalize/graph/normalize.ts"} startLine={59}>normalizeRelation</ApiSourceLink> / <ApiSourceLink label={"InputRelation"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={59}>InputRelation</ApiSourceLink>
 
 **Common members**
 
@@ -166,10 +242,10 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member            | Type                             | Default | Description                                                       |
-| ----------------- | -------------------------------- | ------- | ----------------------------------------------------------------- |
-| `readonly route?` | `RelationCreateOptions['route']` | —       | Complete Core Step sequence; omission connects endpoints directly |
-| `readonly way?`   | `never`                          | —       | The route variant excludes way                                    |
+| Member            | Type                              | Default | Description                                                       |
+| ----------------- | --------------------------------- | ------- | ----------------------------------------------------------------- |
+| `readonly route?` | `Array<IRGraphRelationRouteStep>` | —       | Complete Core Step sequence; omission connects endpoints directly |
+| `readonly way?`   | `never`                           | —       | The route variant excludes way                                    |
 
 </ApiTable>
 
@@ -179,10 +255,10 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member            | Type                            | Default | Description                                    |
-| ----------------- | ------------------------------- | ------- | ---------------------------------------------- |
-| `readonly route?` | `never`                         | —       | The way variant excludes route                 |
-| `readonly way`    | `NonNullable<InputPath['way']>` | —       | Core Way path normalized to route at the entry |
+| Member            | Type     | Default | Description                                    |
+| ----------------- | -------- | ------- | ---------------------------------------------- |
+| `readonly route?` | `never`  | —       | The way variant excludes route                 |
+| `readonly way`    | `WayDSL` | —       | Core Way path normalized to route at the entry |
 
 </ApiTable>
 
@@ -200,13 +276,13 @@ export type InputRelation = InputRelationFields & (InputRelationRoute | InputRel
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputRelationEndpoint"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={27}>InputRelationEndpoint</ApiSourceLink>
+#### <ApiSourceLink label={"InputRelationEndpoint"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={30}>InputRelationEndpoint</ApiSourceLink>
 
 ```ts
-export type InputRelationEndpoint = string | RelationCreateOptions['source'];
+export type InputRelationEndpoint = string | IRNodeTarget;
 ```
 
-#### <ApiSourceLink label={"InputRelationRoute"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={36}>InputRelationRoute</ApiSourceLink>
+#### <ApiSourceLink label={"InputRelationRoute"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={39}>InputRelationRoute</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -214,11 +290,11 @@ export type InputRelationEndpoint = string | RelationCreateOptions['source'];
 
 <ApiTable>
 
-| Member            | Type                             | Default | Description                                                       |
-| ----------------- | -------------------------------- | ------- | ----------------------------------------------------------------- |
-| `readonly route?` | `RelationCreateOptions['route']` | —       | Complete Core Step sequence; omission connects endpoints directly |
-| `readonly type`   | `'relation'`                     | —       | Relation authoring input discriminator                            |
-| `readonly way?`   | `never`                          | —       | The route variant excludes way                                    |
+| Member            | Type                              | Default | Description                                                       |
+| ----------------- | --------------------------------- | ------- | ----------------------------------------------------------------- |
+| `readonly route?` | `Array<IRGraphRelationRouteStep>` | —       | Complete Core Step sequence; omission connects endpoints directly |
+| `readonly type`   | `'relation'`                      | —       | Relation authoring input discriminator                            |
+| `readonly way?`   | `never`                           | —       | The route variant excludes way                                    |
 
 </ApiTable>
 
@@ -229,7 +305,7 @@ export type InputRelationEndpoint = string | RelationCreateOptions['source'];
 ```ts
 export type InputRelationRoute = Readonly<{
   type: 'relation';
-  route?: RelationCreateOptions['route'];
+  route?: Array<IRGraphRelationRouteStep>;
   way?: never;
 }>;
 ```
@@ -238,7 +314,7 @@ export type InputRelationRoute = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputRelationWay"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={46}>InputRelationWay</ApiSourceLink>
+#### <ApiSourceLink label={"InputRelationWay"} path={"packages/schematic/graph-vanilla/src/normalize/graph/types.ts"} startLine={49}>InputRelationWay</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -246,11 +322,11 @@ export type InputRelationRoute = Readonly<{
 
 <ApiTable>
 
-| Member            | Type                            | Default | Description                                    |
-| ----------------- | ------------------------------- | ------- | ---------------------------------------------- |
-| `readonly route?` | `never`                         | —       | The way variant excludes route                 |
-| `readonly type`   | `'relation'`                    | —       | Relation authoring input discriminator         |
-| `readonly way`    | `NonNullable<InputPath['way']>` | —       | Core Way path normalized to route at the entry |
+| Member            | Type         | Default | Description                                    |
+| ----------------- | ------------ | ------- | ---------------------------------------------- |
+| `readonly route?` | `never`      | —       | The way variant excludes route                 |
+| `readonly type`   | `'relation'` | —       | Relation authoring input discriminator         |
+| `readonly way`    | `WayDSL`     | —       | Core Way path normalized to route at the entry |
 
 </ApiTable>
 
@@ -262,7 +338,7 @@ export type InputRelationRoute = Readonly<{
 export type InputRelationWay = Readonly<{
   type: 'relation';
   route?: never;
-  way: NonNullable<InputPath['way']>;
+  way: WayDSL;
 }>;
 ```
 
@@ -273,7 +349,7 @@ export type InputRelationWay = Readonly<{
 #### <ApiSourceLink label={"relationInputEmbedAdapter"} path={"packages/schematic/graph-vanilla/src/relation.ts"} startLine={18}>relationInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const relationInputEmbedAdapter: InputEmbedAdapter<RelationInputEmbedProps>;
+export declare const relationInputEmbedAdapter: InputEmbedAdapter<RelationOptions>;
 ```
 
 #### <ApiSourceLink label={"createRelation"} path={"packages/schematic/graph/src/contract/authoring/relation.ts"} startLine={14}>createRelation</ApiSourceLink> / <ApiSourceLink label={"RelationCreateOptions"} path={"packages/schematic/graph/src/contract/authoring/relation.ts"} startLine={7}>RelationCreateOptions</ApiSourceLink>
@@ -393,14 +469,14 @@ export type RelationKindDefinition = Readonly<{
 
 <ApiTable>
 
-| Member                       | Type                                                                            | Default | Description                                                                |
-| ---------------------------- | ------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------- |
-| `readonly description`       | `string`                                                                        | —       | Stable semantic description for authors and tools                          |
-| `readonly kinds?`            | `ReadonlyArray<string>`                                                         | —       | Optional allowed Relation kind keys; omission allows all kinds of the role |
-| `readonly name`              | `string`                                                                        | —       | Globally unique predicate definition name                                  |
-| `readonly paramsSchema`      | `RelationPredicateDefinition["paramsSchema"]`                                   | —       | JSON object schema for Source params                                       |
-| `readonly resolveStructure?` | `(params: Record<string, JsonValue>) => IRGraphRelationStructureTokenOverrides` | —       | Resolve sparse structure overrides from validated canonical parameters     |
-| `readonly role`              | `string`                                                                        | —       | Relation role owning this predicate                                        |
+| Member                       | Type                                                        | Default | Description                                                                        |
+| ---------------------------- | ----------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------- |
+| `readonly description`       | `string`                                                    | —       | Stable semantic description for authors and tools                                  |
+| `readonly kinds?`            | `ReadonlyArray<string>`                                     | —       | Optional allowed Relation kind keys; omission allows all kinds of the role         |
+| `readonly name`              | `string`                                                    | —       | Globally unique predicate definition name                                          |
+| `readonly paramsSchema`      | `RelationPredicateDefinition["paramsSchema"]`               | —       | JSON object schema for Source params                                               |
+| `readonly resolveStructure?` | `(params: never) => IRGraphRelationStructureTokenOverrides` | —       | Called only after the registry parses the parameters with this definition’s schema |
+| `readonly role`              | `string`                                                    | —       | Relation role owning this predicate                                                |
 
 </ApiTable>
 
@@ -409,7 +485,12 @@ export type RelationKindDefinition = Readonly<{
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type RelationPredicateDefinition = InputRelationPredicateDefinition<ZodType<JsonObject>>;
+export type RelationPredicateDefinition = Omit<
+  InputRelationPredicateDefinition<ZodType<JsonObject>>,
+  'resolveStructure'
+> & {
+  readonly resolveStructure?: (params: never) => IRGraphRelationStructureTokenOverrides;
+};
 ```
 
 </DocTab>
@@ -548,7 +629,7 @@ export declare const createGraphProviders: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineRelationKind"} path={"packages/schematic/graph/src/contract/relation/define.ts"} startLine={23}>defineRelationKind</ApiSourceLink>
+#### <ApiSourceLink label={"defineRelationKind"} path={"packages/schematic/graph/src/contract/relation/define.ts"} startLine={18}>defineRelationKind</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -575,7 +656,7 @@ export declare const defineRelationKind: (definition: RelationKindDefinition) =>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineRelationPredicate"} path={"packages/schematic/graph/src/contract/relation/define.ts"} startLine={31}>defineRelationPredicate</ApiSourceLink>
+#### <ApiSourceLink label={"defineRelationPredicate"} path={"packages/schematic/graph/src/contract/relation/define.ts"} startLine={26}>defineRelationPredicate</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -587,7 +668,7 @@ export declare const defineRelationKind: (definition: RelationKindDefinition) =>
 | --------------- | ------------ | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | Type parameters | `TSchema`    | `extends ZodType<JsonObject>`               | JSON object schema type constraining paramsSchema and defining how predicate parameters are parsed                    |
 | Parameters      | `definition` | `InputRelationPredicateDefinition<TSchema>` | Definition supplied through GraphDefinitionOptions.relationPredicates; this function does not register or validate it |
-| Returns         | —            | `RelationPredicateDefinition`               | The original definition object, without copying or modifying it                                                       |
+| Returns         | —            | `InputRelationPredicateDefinition<TSchema>` | The original definition object, without copying or modifying it                                                       |
 
 </ApiTable>
 
@@ -598,14 +679,14 @@ export declare const defineRelationKind: (definition: RelationKindDefinition) =>
 ```ts
 export declare const defineRelationPredicate: <TSchema extends ZodType<JsonObject>>(
   definition: InputRelationPredicateDefinition<TSchema>,
-) => RelationPredicateDefinition;
+) => InputRelationPredicateDefinition<TSchema>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineRelationRole"} path={"packages/schematic/graph/src/contract/relation/define.ts"} startLine={16}>defineRelationRole</ApiSourceLink>
+#### <ApiSourceLink label={"defineRelationRole"} path={"packages/schematic/graph/src/contract/relation/define.ts"} startLine={11}>defineRelationRole</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

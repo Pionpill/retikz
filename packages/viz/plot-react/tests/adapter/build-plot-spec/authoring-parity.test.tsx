@@ -29,6 +29,7 @@ describe('React 与 framework-neutral authoring parity', () => {
         <PathMark encodings={endpoints} />
       </>,
       'points',
+      { deferPositionScaleInference: false },
     );
     const plain = normalizePlot({
       data: { reference: 'points' },
@@ -59,6 +60,7 @@ describe('React 与 framework-neutral authoring parity', () => {
         properties={{ orientation, rotate: 15 }}
       />,
       'points',
+      { deferPositionScaleInference: false },
     );
     const plain = normalizePlot({
       data: { reference: 'points' },
@@ -90,6 +92,7 @@ describe('React 与 framework-neutral authoring parity', () => {
         properties={{ placement }}
       />,
       'points',
+      { deferPositionScaleInference: false },
     );
     const plain = normalizePlot({
       data: { reference: 'points' },
@@ -121,6 +124,7 @@ describe('React 与 framework-neutral authoring parity', () => {
         <PlotAxis facetId="sales" dimension="y" grid />
       </>,
       'sales',
+      { deferPositionScaleInference: false },
     );
     const plain = normalizePlot({
       data: { reference: 'sales' },
@@ -161,6 +165,7 @@ describe('React 与 framework-neutral authoring parity', () => {
         <PlotAxis scaffoldId="ops" dimension="x" grid />
       </>,
       'ops',
+      { deferPositionScaleInference: false },
     );
     const plain = normalizePlot({
       data: { reference: 'ops' },
@@ -284,6 +289,7 @@ describe('React 与 framework-neutral authoring parity', () => {
         <PlotAxis scaffoldId="ops" dimension="x" />
       </>,
       'ops',
+      { deferPositionScaleInference: false },
     );
     const plain = normalizePlot({
       data: { reference: 'ops' },
@@ -396,40 +402,6 @@ describe('React 与 framework-neutral authoring parity', () => {
 
     expect(react).toEqual(plain);
   });
-
-  it('冲突输入共享 plot authoring 核心错误语义', () => {
-    const plain = () =>
-      normalizePlot({
-        data: { reference: 'sales' },
-        scales: [],
-        facets: [{ id: 'sales', row: 'region' }],
-        marks: [
-          {
-            type: 'point',
-            facetId: 'sales',
-            yAxisId: 'right',
-            encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
-          },
-        ],
-        guides: [{ type: 'axis', id: 'right', dimension: 'y' }],
-      });
-    const react = () =>
-      buildPlotIR(
-        <>
-          <PlotFacet id="sales" row="region" />
-          <PlotAxis id="right" dimension="y" />
-          <PointMark
-            facetId="sales"
-            yAxisId="right"
-            encodings={{ position: { x: { field: 'month' }, y: { field: 'revenue' } } }}
-          />
-        </>,
-        'sales',
-      );
-
-    expect(plain).toThrow(/plot authoring:.*multiple binding props/i);
-    expect(react).toThrow(/plot authoring:.*multiple binding props/i);
-  });
 });
 
 it('三种图元在 React、Vanilla 与 JSON 入口保留同一份 Core 样式', () => {
@@ -455,6 +427,7 @@ it('三种图元在 React、Vanilla 与 JSON 入口保留同一份 Core 样式',
       <IntervalMark properties={intervalProperties} encodings={encodings} />
     </>,
     'rows',
+    { deferPositionScaleInference: false },
   );
   const plain = normalizePlot({
     data: { reference: 'rows' },

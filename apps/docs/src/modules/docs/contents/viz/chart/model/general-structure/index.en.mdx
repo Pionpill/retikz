@@ -13,6 +13,8 @@ To execute a processing chain with the chart, declare ordered `{ operation, data
 
 Pass raw rows as `rows` to either React or a Vanilla factory. For external computation, call `prepareChartData(spec, request, chartProviderContribution, lowerOptions)`, await its `execute()`, and pass the result as `preparedData` instead. Neither entry reruns those transforms.
 
+When a custom recipe throws in `resolveEncodings` or `resolve`, the Chart error retains the original exception as `cause` and identifies the phase in `details.stage`. For an invalid generated Plot, `details.paths` lists the author locations for individual issues; the original Plot paths remain in `cause.issues`.
+
 For SSR use `renderChartAsync(spec, { chartProviderContribution, dataBindings, dataTransformExecutor, signal })`. It returns `{ svg, compileResult }` from one compilation. Choose the provider for the chart type in the spec.
 
 ## Chart root structure

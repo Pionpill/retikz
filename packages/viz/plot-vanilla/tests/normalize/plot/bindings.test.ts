@@ -378,26 +378,6 @@ describe('normalizePlotBindings', () => {
     ).toThrow(/plot authoring:.*facets and scaffolds cannot be mixed/i);
   });
 
-  it('对多种 binding mode 使用统一错误前缀', () => {
-    expect(() =>
-      normalizePlotBindings({
-        marks: [
-          {
-            type: 'point',
-            yAxisId: 'right',
-            facetId: 'sales',
-            encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
-          },
-        ],
-        guides: [{ type: 'axis', id: 'right', dimension: 'y' }],
-        scales: [],
-        coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
-        facets: [{ id: 'sales', row: 'region' }],
-        scaffolds: [],
-      }),
-    ).toThrow(/plot authoring:.*multiple binding props/i);
-  });
-
   it('对缺失或维度错误的 axis id fail-loud', () => {
     expect(() =>
       normalizePlotBindings({

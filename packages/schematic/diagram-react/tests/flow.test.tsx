@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { RetikzDiagramReactError, RetikzDiagramReactErrorCode } from '../src';
 import * as FlowReact from '../src/flow';
 
-it('忽略具有等效解析默认值的 React 和 Vanilla Source 中的空目录', () => {
+it('保留显式空目录，未声明目录由 schema 补默认值', () => {
   const input = convertReactToInputScene(
     <FlowReact.FlowDiagram>
       <FlowReact.FlowEntity id="item" text="Item" />
@@ -26,7 +26,8 @@ it('忽略具有等效解析默认值的 React 和 Vanilla Source 中的空目�
     children: ['item'],
   });
   expect(react).toEqual(vanilla);
-  expect(explicitEmpty).toEqual(vanilla);
+  expect(explicitEmpty).toEqual({ ...vanilla, groups: [], layouts: [] });
+  expect(FlowDiagramSchema.parse(explicitEmpty)).toEqual(FlowDiagramSchema.parse(vanilla));
   expect(vanilla).not.toHaveProperty('groups');
   expect(vanilla).not.toHaveProperty('layouts');
   expect(FlowDiagramSchema.parse(vanilla)).toMatchObject({ groups: [], layouts: [] });
