@@ -1,4 +1,9 @@
-import { createCompositeInputBindings, fallbackMeasurer, resolveCoreProviderDependencies } from '@retikz/core';
+import {
+  createCompositeInputBindings,
+  fallbackMeasurer,
+  resolveCompositeInputScope,
+  resolveCoreProviderDependencies,
+} from '@retikz/core';
 import type { IRScene, TextMeasurer } from '@retikz/core';
 import type {
   CompileOptions,
@@ -79,7 +84,12 @@ export const bindInputCompileOptions = (
   });
   const options = { ...compileOptions, ...definitions };
   if (bindings.runtimeInputs !== undefined) {
-    options.compositeInputs = createCompositeInputBindings(ir, bindings.runtimeInputs);
+    const explicit = compileOptions.compositeInputs;
+    const inputs =
+      explicit === undefined
+        ? bindings.runtimeInputs
+        : [...resolveCompositeInputScope(ir, explicit).bindings, ...bindings.runtimeInputs];
+    options.compositeInputs = createCompositeInputBindings(ir, inputs);
   }
   return options;
 };
