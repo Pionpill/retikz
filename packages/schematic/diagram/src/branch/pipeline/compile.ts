@@ -1,6 +1,9 @@
+import type { IRPathBase } from '@retikz/core';
 import type { CompositeCompileContext, CompositeCompileResult, IRChild, IRScope } from '@retikz/core';
+import { jsonStructuralEquals } from '@retikz/foundation';
+import { lowerRelation } from '@retikz/graph';
 import type { IRGraphRelation } from '@retikz/graph';
-import { resolveGraphDefinitionOptions, resolveRelation, resolveRelationAppearance } from '@retikz/graph';
+import { resolveGraphDefinitionOptions, resolveRelation, resolveRelationDrawing } from '@retikz/graph';
 import { createOverlayLayout } from '@retikz/layout';
 import { intrinsicLayoutProposal, requiredLayoutProbe } from '@retikz/layout/compose';
 import type { BoundsRect, Position } from '@retikz/math';
@@ -25,6 +28,7 @@ export const compileBranchDiagram = (
   definition: BranchLayoutDefinition,
   options: BranchDiagramDefinitionOptions,
 ): CompositeCompileResult<BranchDiagramArtifact> => {
+  context = context.withScope(source);
   const diagram = resolveBranchDiagram(source);
   const measurements = diagram.nodes.map(node => {
     try {
@@ -44,7 +48,7 @@ export const compileBranchDiagram = (
     }
   });
   const graphOptions = resolveGraphDefinitionOptions(options);
-  const relations = new Map<string, { source: IRGraphRelation; appearance: string }>();
+  const relations = new Map<string, { source: IRGraphRelation; appearance: Pick<IRPathBase, 'style' | 'arrow'> }>();
 
   for (const [branchIndex, branch] of source.branches.entries())
     for (let index = 1; index < branch.nodes.length; index += 1) {
@@ -57,14 +61,13 @@ export const compileBranchDiagram = (
         target: { id: branch.nodes[index] },
         ...(branch.style === undefined ? {} : { style: branch.style }),
       };
-      const effective = resolveRelationAppearance(resolveRelation(relation, graphOptions), {
-        ...graphOptions,
-        theme: context.theme,
-      });
-      const appearance = JSON.stringify(effective);
+      const canonical = resolveRelation(relation, graphOptions);
+      const drawing = resolveRelationDrawing(canonical, { ...graphOptions, theme: context.theme });
+      const { style, arrow } = lowerRelation(canonical, drawing.structure, drawing.appearance);
+      const appearance = { style, arrow };
       const key = JSON.stringify([relation.source.id, relation.target.id]);
       const previous = relations.get(key);
-      if (previous !== undefined && previous.appearance !== appearance)
+      if (previous !== undefined && !jsonStructuralEquals(previous.appearance, appearance))
         throw new RetikzDiagramError({
           code: RetikzDiagramErrorCode.BranchSharedStyleConflict,
           message: 'Shared Branch segment has conflicting effective appearances.',

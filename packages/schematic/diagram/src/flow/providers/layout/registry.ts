@@ -36,6 +36,8 @@ const invalidDefinition = (definition: FlowLayoutDefinition, reason: string, cau
 
 /** 校验一个 Flow Layout Definition 的完整运行时保证 */
 const resolveFlowLayoutDefinition = (definition: FlowLayoutDefinition): FlowLayoutDefinition => {
+  if (!definition.name.trim() || !definition.description.trim())
+    invalidDefinition(definition, 'name and description must be non-blank.');
   const assertUniqueValues = <T>(
     values: ReadonlyArray<T>,
     label: string,
@@ -138,7 +140,7 @@ export const resolveFlowLayoutRegistry = (options: FlowLayoutRegistryOptions = {
  * @returns 按内置、自定义顺序排列的布局目录，标记当前默认项并省略布局回调
  * @throws RetikzDiagramError 布局定义无效、名称冲突或默认布局未注册时抛出
  */
-export const getFlowLayoutCatalog = (
+export const createFlowLayoutCatalog = (
   options: FlowLayoutRegistryOptions = {},
 ): ReadonlyArray<FlowLayoutCatalogEntry> => {
   const resolved = resolveFlowLayoutRegistry(options);

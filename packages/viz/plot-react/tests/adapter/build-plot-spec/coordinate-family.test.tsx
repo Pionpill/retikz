@@ -7,6 +7,7 @@ import { PointMark } from '../../../src/components/marks';
 describe('buildPlotIR 坐标系族 cartesian1D / polar1D', () => {
   it('cartesian1d_coordinate_input：字符串简写 → IR coordinate.type', () => {
     const spec = buildPlotIR(<PointMark encodings={{ position: { x: { field: 'value' } } }} />, '__plot', {
+      deferPositionScaleInference: false,
       coordinate: 'cartesian1D',
     });
 
@@ -16,6 +17,7 @@ describe('buildPlotIR 坐标系族 cartesian1D / polar1D', () => {
 
   it('cartesian1d_object_orientation：对象配置 orientation 进 IR', () => {
     const spec = buildPlotIR(<PointMark encodings={{ position: { x: { field: 'value' } } }} />, '__plot', {
+      deferPositionScaleInference: false,
       coordinate: { type: 'cartesian1D', orientation: 'vertical' },
     });
 
@@ -33,14 +35,17 @@ describe('buildPlotIR 坐标系族 cartesian1D / polar1D', () => {
 
   it('polar1d_coordinate_input：字符串简写 + 对象半径/角向区间', () => {
     expect(
-      buildPlotIR(<PointMark encodings={{ position: { x: { field: 'hour' } } }} />, '__plot', { coordinate: 'polar1D' })
-        .coordinate,
+      buildPlotIR(<PointMark encodings={{ position: { x: { field: 'hour' } } }} />, '__plot', {
+        deferPositionScaleInference: false,
+        coordinate: 'polar1D',
+      }).coordinate,
     ).toEqual({
       type: 'polar1D',
       angle: '__angle',
     });
 
     const half = buildPlotIR(<PointMark encodings={{ position: { x: { field: 'hour' } } }} />, '__plot', {
+      deferPositionScaleInference: false,
       coordinate: { type: 'polar1D', radius: 0.8, startAngle: 180, endAngle: 360 },
     });
 
@@ -51,6 +56,7 @@ describe('buildPlotIR 坐标系族 cartesian1D / polar1D', () => {
     const spec = buildPlotIR(
       <PointMark encodings={{ position: { x: { field: 'm' }, y: { field: 'r' } } }} />,
       '__plot',
+      { deferPositionScaleInference: false },
     );
 
     expect(spec.coordinate).toEqual({ type: 'cartesian2D', x: '__x', y: '__y' });

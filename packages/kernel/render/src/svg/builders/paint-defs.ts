@@ -1,7 +1,8 @@
 import type { IRPaint, PaintResource, CompiledPatternTile } from '@retikz/core';
+import { parseStaticCssColor } from '@retikz/foundation';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
-import { gradientLineFromAngle, parseHexColor } from '../../shared';
+import { gradientLineFromAngle } from '../../shared';
 import type { SvgNode } from '../types';
 import { compact } from './attrs';
 import { buildPrim } from './prim';
@@ -58,17 +59,22 @@ const colorAt = (stops: ReadonlyArray<GradientStop>, t: number): { color: string
 
   const span = right.offset - left.offset;
   const localT = span <= DEFAULT_EPSILON ? 0 : (offset - left.offset) / span;
-  const leftRgb = parseHexColor(left.color);
-  const rightRgb = parseHexColor(right.color);
+  const leftRgb = parseStaticCssColor(left.color);
+  const rightRgb = parseStaticCssColor(right.color);
   const opacity =
     left.opacity === undefined && right.opacity === undefined
       ? undefined
       : (left.opacity ?? 1) + ((right.opacity ?? 1) - (left.opacity ?? 1)) * localT;
   if (!leftRgb || !rightRgb) return { color: localT < 0.5 ? left.color : right.color, opacity };
 
+  const leftWeight = leftRgb.a * (left.opacity ?? 1) * (1 - localT);
+  const rightWeight = rightRgb.a * (right.opacity ?? 1) * localT;
+  const alpha = leftWeight + rightWeight;
+  const channel = (key: 'r' | 'g' | 'b') =>
+    channelToHex(alpha === 0 ? 0 : (255 * (leftRgb[key] * leftWeight + rightRgb[key] * rightWeight)) / alpha);
   return {
-    color: `#${channelToHex(leftRgb.r + (rightRgb.r - leftRgb.r) * localT)}${channelToHex(leftRgb.g + (rightRgb.g - leftRgb.g) * localT)}${channelToHex(leftRgb.b + (rightRgb.b - leftRgb.b) * localT)}`,
-    opacity,
+    color: `#${channel('r')}${channel('g')}${channel('b')}`,
+    opacity: alpha === 1 ? opacity : alpha,
   };
 };
 

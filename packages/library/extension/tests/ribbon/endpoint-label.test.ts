@@ -100,6 +100,23 @@ describe('端点标签盖间隙', () => {
     expect(scene.layout.x + scene.layout.width).toBeCloseTo(124, 2);
   });
 
+  it('旋转椭圆端帽按世界坐标连接两个侧点', () => {
+    const cap = defineRibbonCap({
+      name: 'rotated',
+      paramsSchema: strictObject({}),
+      resolve: ({ center }) => ({
+        extension: 0,
+        commands: [
+          { kind: 'move', to: [center[0], center[1] + 10] },
+          { kind: 'ellipseArc', center, radiusX: 10, radiusY: 4, rotation: 90, startAngle: 0, endAngle: -180 },
+        ],
+      }),
+    });
+    expect(
+      labeledScene({ name: 'rotated' }, { text: 'endpoint' }, createRibbonPathDefinition({ caps: [cap] })).layout.width,
+    ).toBeGreaterThan(100);
+  });
+
   it('使用二次曲线端帽的实际极值而非控制点', () => {
     const custom = defineRibbonCap({
       name: 'curved',

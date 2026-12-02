@@ -1,11 +1,7 @@
+import type { IRTextBlock } from '@retikz/core';
 import { mergeProperties } from '@retikz/foundation';
-import type {
-  EntityInputEmbedProps,
-  GroupInputEmbedProps,
-  InputEntity,
-  InputRelation,
-  RelationInputEmbedProps,
-} from '@retikz/graph-vanilla';
+import type { IRGraphRelationRouteStep } from '@retikz/graph';
+import type { EntityOptions, GroupOptions, RelationOptions } from '@retikz/graph-vanilla';
 import type { LayoutProps } from '@retikz/react';
 import { convertReactToInputScene, Node, Path, Step, Text } from '@retikz/react';
 import type { CompileOptions } from '@retikz/reconciler';
@@ -182,7 +178,7 @@ const collectEntityTextNodes = (children: ReactNode): Array<ReactNode> => {
 };
 
 /** 将 Entity 文本 children 交给 Core React Node authoring 读取 */
-const entityTextOf = (children: ReactNode, embedIdPrefix: string): InputEntity['text'] | undefined => {
+const entityTextOf = (children: ReactNode, embedIdPrefix: string): IRTextBlock | undefined => {
   const textNodes = collectEntityTextNodes(children);
   const input = convertReactToInputScene(createElement(Node, { position: [0, 0] }, textNodes), {
     embedIdPrefix,
@@ -200,7 +196,7 @@ const entityTextOf = (children: ReactNode, embedIdPrefix: string): InputEntity['
 };
 
 /** 将 Entity React props 组装为对应 Vanilla embed props */
-export const collectEntityInput = (props: EntityProps, embedIdPrefix: string): EntityInputEmbedProps => {
+export const collectEntityInput = (props: EntityProps, embedIdPrefix: string): EntityOptions => {
   const { children, text, ...input } = props;
   const authoredText = children === undefined ? undefined : entityTextOf(children, embedIdPrefix);
   if (authoredText !== undefined && text !== undefined) {
@@ -249,7 +245,7 @@ const collectRelationStepNodes = (children: ReactNode): Array<ReactNode> => {
 };
 
 /** 通过 Core React 与 Vanilla 共用 grammar 把 Step children 归一为 route */
-const relationRouteOf = (children: ReactNode, embedIdPrefix: string): InputRelation['route'] | undefined => {
+const relationRouteOf = (children: ReactNode, embedIdPrefix: string): Array<IRGraphRelationRouteStep> | undefined => {
   const stepNodes = collectRelationStepNodes(children);
   const input = convertReactToInputScene(createElement(Path, null, stepNodes), { embedIdPrefix });
   const child = input.children.at(0);
@@ -265,11 +261,18 @@ const relationRouteOf = (children: ReactNode, embedIdPrefix: string): InputRelat
 
   const route = normalizePath({ type: 'path', children: child.children }).children;
 
+  const index = route.findIndex(step => 'label' in step);
+  if (index >= 0)
+    throw new RetikzGraphReactError({
+      code: RetikzGraphReactErrorCode.RelationInputInvalid,
+      message: `Relation route[${index}].label is not supported; declare labels on the Relation.`,
+      details: { label: `route[${index}].label` },
+    });
   return route.length === 0 ? undefined : route;
 };
 
 /** 将 Relation React props 组装为对应 Vanilla embed props */
-export const collectRelationInput = (props: RelationProps, embedIdPrefix: string): RelationInputEmbedProps => {
+export const collectRelationInput = (props: RelationProps, embedIdPrefix: string): RelationOptions => {
   const { children, route, way, ...input } = props;
   const authoredRoute = children === undefined ? undefined : relationRouteOf(children, embedIdPrefix);
   if (authoredRoute !== undefined && (route !== undefined || way !== undefined)) {
@@ -304,10 +307,7 @@ export const collectGraphChildren = (children: ReactNode, embedIdPrefix: string)
 };
 
 /** 将 Group React children 与 props 组装为唯一 Vanilla Input */
-export const collectGroupInput = (
-  props: GroupProps,
-  embedIdPrefix: string,
-): Readonly<{ input: GroupInputEmbedProps }> => {
+export const collectGroupInput = (props: GroupProps, embedIdPrefix: string): Readonly<{ input: GroupOptions }> => {
   const { children, ...input } = props;
   const collected = collectGraphChildren(children, embedIdPrefix);
 

@@ -45,9 +45,7 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
     const spec = buildPlotIR(
       <IntervalMark encodings={{ color: 'month', position: { x: { field: 'month' }, y: { field: 'amount' } } }} />,
       '__plot',
-      {
-        coordinate: 'polar2D',
-      },
+      { deferPositionScaleInference: false, coordinate: 'polar2D' },
     );
     const expected: IRPlot = {
       namespace: 'plot',
@@ -103,6 +101,7 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
 
   it('pie_equivalence：coordinate="polar2D" + <IntervalMark angle> → polar2D + linear 角向 + stack transform + interval mark', () => {
     const spec = buildPlotIR(<IntervalMark angle="value" encodings={{ color: 'label' }} />, '__plot', {
+      deferPositionScaleInference: false,
       coordinate: 'polar2D',
     });
     const expected = createPolarPieSpec('__plot', { angle: '__angle', radius: '__radius', color: '__color' });
@@ -143,6 +142,7 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
 
   it('donut_inner_radius：coordinate 对象 innerRadius → 进 IR', () => {
     const spec = buildPlotIR(<IntervalMark angle="value" encodings={{ color: 'label' }} />, '__plot', {
+      deferPositionScaleInference: false,
       coordinate: { type: 'polar2D', innerRadius: 0.5 },
     });
 
@@ -156,6 +156,7 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
 
   it('polar_angle_range_object：startAngle / endAngle 进 IR（半圆等）', () => {
     const spec = buildPlotIR(<IntervalMark angle="value" />, '__plot', {
+      deferPositionScaleInference: false,
       coordinate: { type: 'polar2D', startAngle: -90, endAngle: 90 },
     });
 
@@ -189,9 +190,7 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
     const spec = buildPlotIR(
       <PathMark encodings={{ position: { x: { field: 'dim' }, y: { field: 'value' } } }} />,
       '__plot',
-      {
-        coordinate: 'polar2D',
-      },
+      { deferPositionScaleInference: false, coordinate: 'polar2D' },
     );
     const expected: IRPlot = {
       namespace: 'plot',
@@ -223,9 +222,7 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
         properties={{ closed: false }}
       />,
       '__plot',
-      {
-        coordinate: 'polar2D',
-      },
+      { deferPositionScaleInference: false, coordinate: 'polar2D' },
     );
 
     expect(spec.scales[0]).toEqual({ type: 'linear', name: '__angle' });
@@ -299,6 +296,7 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
     const spec = buildPlotIR(
       <IntervalMark encodings={{ position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />,
       '__plot',
+      { deferPositionScaleInference: false },
     );
 
     expect(spec.coordinate).toEqual({ type: 'cartesian2D', x: '__x', y: '__y' });

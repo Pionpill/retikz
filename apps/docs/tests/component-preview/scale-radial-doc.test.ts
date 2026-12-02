@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import {
   previewControlContract,
   scaleRadialControls,
@@ -18,7 +19,7 @@ type Point = {
 };
 
 const radialFigurePaths = (): Array<Array<string>> => {
-  const markup = renderToStaticMarkup(createElement(Demo));
+  const markup = mountedMarkup(createElement(Demo));
   return Array.from(markup.matchAll(/<figure[^>]*>([\s\S]*?)<\/figure>/g), figureMatch =>
     Array.from(figureMatch[1].matchAll(/<path d="([^"]+)"/g), pathMatch => pathMatch[1]),
   );

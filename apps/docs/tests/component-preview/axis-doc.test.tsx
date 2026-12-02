@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import type { PreviewControlsDefinition } from '../../src/modules/docs/components/component-preview';
 import { PreviewControlStateContext } from '../../src/modules/docs/components/component-preview/context';
 import AxisCartesianPlayground from '../../src/modules/docs/contents/viz/plot/guide/axis/axis-cartesian-playground';
@@ -27,7 +28,7 @@ const fieldContractOf = (definition: PreviewControlsDefinition) => {
 };
 
 const renderWithDomainEndpoints = (includeDomain: boolean): string =>
-  renderToStaticMarkup(
+  mountedMarkup(
     createElement(
       PreviewControlStateContext.Provider,
       {

@@ -13,6 +13,8 @@ Source 是可序列化的结构描述。Entity、Group、Layout 分别保存在�
 
 位置、路径和几何缓存属于计算结果，不写回 Source。这也让程序或 LLM 可以通过增删对象、调整引用来修改图，而无需生成绘图坐标。布局能力仍受所选 Definition 的约束，不支持的请求会明确报错。
 
+Flow 和 Branch 共用的主题类型 `DiagramThemeDefinition` 从 `@retikz/diagram` 导入。处理公开操作的失败时按 Foundation 的 `RetikzError` 和错误码分支，不要从 Diagram 私有路径导入错误类。
+
 ## 完整图形由三个部分组成
 
 下图中，标题、说明与图例帮助读者理解内容；虚线区域代表具体组件生成的绘图内容；外框统一包住这些区域。

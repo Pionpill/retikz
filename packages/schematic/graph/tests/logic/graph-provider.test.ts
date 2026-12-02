@@ -7,7 +7,7 @@ import { compileTestResult } from '../helpers/compilation';
 describe('Graph 提供者关闭', () => {
   it('安装完整的 Graph 系列以及 Group 和 Block 组合依赖项', () => {
     const resolved = resolveCoreProviderDependencies({
-      contributions: [{ roots: [Graph.GraphProviderKey], providers: Graph.createGraphProviders() }],
+      contributions: [{ roots: [Graph.graphProviderKey], providers: Graph.createGraphProviders() }],
     });
 
     expect(resolved.composites?.map(definition => `${definition.namespace}.${definition.type}`).sort()).toEqual(
@@ -50,7 +50,7 @@ describe('Graph 提供者关闭', () => {
     const providers = Graph.createGraphProviders(options);
     const definitions = resolveCoreProviderDependencies({
       contributions: [
-        { roots: [Graph.GraphProviderKey], providers },
+        { roots: [Graph.graphProviderKey], providers },
         { roots: [Graph.entityProviderKey], providers },
         { roots: [Graph.relationProviderKey], providers },
       ],

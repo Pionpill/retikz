@@ -1,12 +1,7 @@
 import type { JsonObject } from '@retikz/foundation';
 import type { ZodType } from 'zod';
 
-import type {
-  RelationKindDefinition,
-  RelationPredicateDefinition,
-  InputRelationPredicateDefinition,
-  RelationRoleDefinition,
-} from './types';
+import type { RelationKindDefinition, InputRelationPredicateDefinition, RelationRoleDefinition } from './types';
 
 /**
  * 定义一个可注册的 Relation role
@@ -30,4 +25,4 @@ export const defineRelationKind = (definition: RelationKindDefinition): Relation
  */
 export const defineRelationPredicate = <TSchema extends ZodType<JsonObject>>(
   definition: InputRelationPredicateDefinition<TSchema>,
-): RelationPredicateDefinition => definition as unknown as RelationPredicateDefinition;
+): InputRelationPredicateDefinition<TSchema> => definition;

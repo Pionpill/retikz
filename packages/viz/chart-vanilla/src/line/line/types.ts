@@ -8,5 +8,5 @@ export type InputLineChart = InputTypedChart<IRLineChart>;
 /**
  * Line factory 的 typed authoring 输入
  */
-export type InputLineChartEmbed = InputChartCommon<IRLineChart> &
+export type LineChartOptions = InputChartCommon<IRLineChart> &
   Pick<InputLineChart, 'encodings' | 'properties' | 'guides' | 'marks'>;

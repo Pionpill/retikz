@@ -1,9 +1,10 @@
+// @vitest-environment jsdom
 import { Layout } from '@retikz/react';
 import { Map } from '@retikz/standard-react/collection';
 import type { FC } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import type { PreviewControlValues } from '../../src/modules/docs/components/component-preview';
 import { PreviewControlStateContext } from '../../src/modules/docs/components/component-preview/context';
 import {
@@ -139,25 +140,28 @@ it('在复制的代码和运行时预览中保留紧凑的 JSON 数据', () => {
 
 it('在文本和组件之间切换嵌套对象和数组', () => {
   const renderMode = (dataExpand: 'all' | 'none' | 'map' | 'array'): string =>
-    renderToStaticMarkup(
-      <PreviewControlStateContext.Provider
-        value={{
-          canonicalValues: { dataExpand: 'array' },
-          values: { dataExpand },
-          setValue: () => undefined,
-          applyValues: () => undefined,
-          reset: () => undefined,
-        }}
-      >
-        <ArrayData />
-      </PreviewControlStateContext.Provider>,
-    );
+    new DOMParser().parseFromString(
+      mountedMarkup(
+        <PreviewControlStateContext.Provider
+          value={{
+            canonicalValues: { dataExpand: 'array' },
+            values: { dataExpand },
+            setValue: () => undefined,
+            applyValues: () => undefined,
+            reset: () => undefined,
+          }}
+        >
+          <ArrayData />
+        </PreviewControlStateContext.Provider>,
+      ),
+      'text/html',
+    ).body.textContent;
 
-  expect(renderMode('none')).toContain('[1,{&quot;active&quot;:true}]');
-  expect(renderMode('map')).toContain('[1,{&quot;active&quot;:true}]');
-  expect(renderMode('all')).not.toContain('[1,{&quot;active&quot;:true}]');
-  expect(renderMode('array')).toContain('{&quot;ready&quot;:false}');
-  expect(renderMode('map')).not.toContain('{&quot;ready&quot;:false}');
+  expect(renderMode('none')).toContain('[1,{"active":true}]');
+  expect(renderMode('map')).toContain('[1,{"active":true}]');
+  expect(renderMode('all')).not.toContain('[1,{"active":true}]');
+  expect(renderMode('array')).toContain('{"ready":false}');
+  expect(renderMode('map')).not.toContain('{"ready":false}');
   expect(renderMode('map')).toContain('ready');
 });
 
@@ -181,7 +185,7 @@ describe('Array 容器标签控件', () => {
   const contract = createArrayLabelContract('zh');
 
   const renderWithValues = (overrides: PreviewControlValues): string =>
-    renderToStaticMarkup(
+    mountedMarkup(
       <PreviewControlStateContext.Provider
         value={{
           canonicalValues: contract.canonicalValues,

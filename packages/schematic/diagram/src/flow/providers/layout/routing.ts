@@ -1,4 +1,4 @@
-import type { BoundsRect, Position } from '@retikz/math';
+import type { Position } from '@retikz/math';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
 import type {
@@ -26,8 +26,10 @@ import {
   flowBendGeometryFailure,
   flowRelationObstacles,
   flowRouteLabelBounds,
+  compactRouteLabelBounds,
   scoreFlowBendNodes,
 } from './geometry';
+import type { OrthogonalRoute } from './orthogonal';
 import { createFlowOrthogonalCandidates, evaluateFlowOrthogonalConflicts } from './orthogonal';
 
 type RoutingIndex = Readonly<{
@@ -70,44 +72,6 @@ const collapsePoints = (points: ReadonlyArray<Readonly<Position>>): ReadonlyArra
     (point, index) => index === 0 || point[0] !== points[index - 1]?.[0] || point[1] !== points[index - 1]?.[1],
   );
 
-const labelBoundsFor = (
-  points: ReadonlyArray<Readonly<Position>>,
-  size: NonNullable<InputFlowLayoutRelation['labelSize']>,
-): Readonly<BoundsRect> => {
-  const lengths = points.slice(1).map((point, index) => {
-    const previous = points[index];
-    return Math.abs(point[0] - previous[0]) + Math.abs(point[1] - previous[1]);
-  });
-  const midpoint = lengths.reduce((total, length) => total + length, 0) / 2;
-  let travelled = 0;
-  let selectedIndex = 0;
-
-  for (const [index, length] of lengths.entries()) {
-    if (travelled + length >= midpoint) {
-      selectedIndex = index;
-      break;
-    }
-
-    travelled += length;
-  }
-
-  const source = points[selectedIndex] ?? [0, 0];
-  const target = points[selectedIndex + 1] ?? source;
-  const length = lengths[selectedIndex] ?? 0;
-  const ratio = length === 0 ? 0 : (midpoint - travelled) / length;
-  const horizontal = source[1] === target[1];
-  const centerX = source[0] + (target[0] - source[0]) * ratio;
-  const centerY = source[1] + (target[1] - source[1]) * ratio;
-  const gap = 4;
-
-  return {
-    x: centerX - size.width / 2 + (horizontal ? 0 : gap),
-    y: centerY - size.height / 2 - (horizontal ? gap : 0),
-    width: size.width,
-    height: size.height,
-  };
-};
-
 /** 基于完整的根局部元素边界计算关系路线和标签预留，不改变输入或元素位置
  * @param input 已测量的布局输入，关系输出保持输入顺序
  * @param elements 全部元素的最终根局部边界，与布局返回的元素一致
@@ -122,6 +86,7 @@ export const routeFlowRelations = (
   const endpoints = allocateFlowEndpoints(input, elements, context);
   const bounds = new Map(elements.map(element => [element.id, element.bounds]));
   const index = buildRoutingIndex(input.elements);
+  const orthogonalCandidates = new Map<number, Array<OrthogonalRoute>>();
   const routed: Array<Omit<FlowLayoutRelationOutput, 'source' | 'target'>> = input.relations.map(
     (relation, relationIndex) => {
       const sourceBounds = bounds.get(relation.source.id);
@@ -130,8 +95,6 @@ export const routeFlowRelations = (
         return { route: { kind: 'straight', points: [] } };
       }
 
-      const source = resolveFlowEndpointPosition(endpoints[relationIndex].source, elements, context);
-      const target = resolveFlowEndpointPosition(endpoints[relationIndex].target, elements, context);
       if (relation.routing.kind === 'smooth') {
         if (context === undefined) return flowBendGeometryFailure(relationIndex, relation, undefined);
 
@@ -150,6 +113,27 @@ export const routeFlowRelations = (
         return { route, ...(labelBounds === undefined ? {} : { labelBounds }) };
       }
 
+      if (relation.routing.kind === 'orthogonal') {
+        const choices = createFlowOrthogonalCandidates(
+          input,
+          elements,
+          relationIndex,
+          endpoints[relationIndex],
+          context,
+        );
+        orthogonalCandidates.set(relationIndex, choices);
+        const route = choices[0],
+          labelBounds = flowRouteLabelBounds(route, relation);
+        return { route, ...(labelBounds === undefined ? {} : { labelBounds }) };
+      }
+      const source = resolveFlowEndpointPosition(endpoints[relationIndex].source, elements, context, {
+        relationIndex,
+        end: 'source',
+      });
+      const target = resolveFlowEndpointPosition(endpoints[relationIndex].target, elements, context, {
+        relationIndex,
+        end: 'target',
+      });
       if (relation.routing.kind === 'curve' || relation.routing.kind === 'cubic') {
         const route = createFlowBezierBaseline(relation.routing, [source, target], relation, relationIndex);
         const labelBounds = flowRouteLabelBounds(route, relation);
@@ -181,16 +165,13 @@ export const routeFlowRelations = (
           ? [source, target]
           : relation.routing.kind === FlowRoutingKind.HorizontalThenVertical
             ? collapsePoints([source, [target[0], source[1]], target])
-            : relation.routing.kind === FlowRoutingKind.VerticalThenHorizontal
-              ? collapsePoints([source, [source[0], target[1]], target])
-              : createFlowOrthogonalCandidates(input, elements, relationIndex, endpoints[relationIndex], context)[0]
-                  .points;
+            : collapsePoints([source, [source[0], target[1]], target]);
       const route: FlowLayoutRoute = { ...relation.routing, points };
       const labelBounds =
         relation.labelPlacement === undefined
           ? relation.labelSize === undefined
             ? undefined
-            : labelBoundsFor(points, relation.labelSize)
+            : compactRouteLabelBounds(points, relation.labelSize)
           : flowRouteLabelBounds(route, relation);
 
       return { route, ...(labelBounds === undefined ? {} : { labelBounds }) };
@@ -202,13 +183,7 @@ export const routeFlowRelations = (
   for (const [relationIndex, relation] of input.relations.entries()) {
     const routing = relation.routing;
     if (routing.kind === 'orthogonal') {
-      const candidates = createFlowOrthogonalCandidates(
-        input,
-        elements,
-        relationIndex,
-        endpoints[relationIndex],
-        context,
-      );
+      const candidates = orthogonalCandidates.get(relationIndex)!;
       const first = candidates[0];
       if (first.points.length === 2) continue;
 
@@ -224,11 +199,10 @@ export const routeFlowRelations = (
         if (difference >= 0 && candidate.score[difference] < best.score[difference]) best = candidate;
       }
 
-      const labelBounds =
-        relation.labelPlacement === undefined && relation.labelSize !== undefined
-          ? labelBoundsFor(best.route.points, relation.labelSize)
-          : best.labelBounds;
-      routed[relationIndex] = { route: best.route, ...(labelBounds === undefined ? {} : { labelBounds }) };
+      routed[relationIndex] = {
+        route: best.route,
+        ...(best.labelBounds === undefined ? {} : { labelBounds: best.labelBounds }),
+      };
       continue;
     }
 

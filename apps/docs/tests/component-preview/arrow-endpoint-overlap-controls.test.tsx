@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import type { FC, ReactNode } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import type { PreviewControlValues } from '../../src/modules/docs/components/component-preview';
 import { PreviewControlStateContext } from '../../src/modules/docs/components/component-preview/context';
 import {
@@ -25,7 +26,7 @@ const englishContract = resolvePreviewControlContract(controlModules[resolveCont
 const renderWithValues = (Component: FC, values: PreviewControlValues) => {
   if (chineseContract === undefined) return '';
 
-  return renderToStaticMarkup(
+  return mountedMarkup(
     <PreviewControlStateContext.Provider
       value={{
         canonicalValues: chineseContract.canonicalValues,
@@ -99,6 +100,11 @@ describe('箭头端点重叠控制演示', () => {
     ]);
   });
 
+  const arrowsOf = (markup: string) =>
+    [...new DOMParser().parseFromString(markup, 'text/html').querySelectorAll('g[transform]')].filter(group =>
+      /rotate\([^)]*\) scale\([^)]*\) translate\(/.test(group.getAttribute('transform') ?? ''),
+    );
+
   it('滑块改变箭头进入深度，同时保持固定取景和 pattern 矩形', () => {
     const Demo = demoModule?.default;
 
@@ -115,8 +121,8 @@ describe('箭头端点重叠控制演示', () => {
     expect(inside).toContain('viewBox="-170 -75 340 150"');
     expect(outside).toContain('<pattern');
     expect(inside).toContain('<pattern');
-    expect(outside.match(/marker-end=/g)).toHaveLength(1);
-    expect(inside.match(/marker-end=/g)).toHaveLength(1);
+    expect(arrowsOf(outside)).toHaveLength(1);
+    expect(arrowsOf(inside)).toHaveLength(1);
   });
 
   it('切换 Core 箭头形状，同时保持单箭头、重叠比例与 Pattern 矩形', () => {
@@ -135,7 +141,7 @@ describe('箭头端点重叠控制演示', () => {
     for (const markup of [normal, openCircle]) {
       expect(markup).toContain('viewBox="-170 -75 340 150"');
       expect(markup).toContain('<pattern');
-      expect(markup.match(/marker-end=/g)).toHaveLength(1);
+      expect(arrowsOf(markup)).toHaveLength(1);
     }
   });
 });

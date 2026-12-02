@@ -166,7 +166,7 @@ export type InputShapeDefinition<TParams extends JsonObject> = {
     params: TParams,
   ) => Iterable<ScenePrimitive>;
   /**
-   * 返回 node scale 后的 params
+   * 缩放已解析的参数并返回相同输出类型，不再执行 Source 字段转换
    * @description 适用于 params 含角度等非长度字段的 shape；省略时按 Math.sqrt(sx * sy) 深度缩放 params 中的数值叶子
    * @default scaleJsonObjectNumbers
    */

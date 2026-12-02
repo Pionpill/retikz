@@ -1,9 +1,9 @@
 ---
-name: codex-develop-flow
+name: gpt-develop-flow
 description: Use when an approved large or separable medium Retikz task authorizes an Astra or Sol lead to delegate implementation or review.
 ---
 
-# Codex Develop Flow
+# GPT Develop Flow
 
 把本 skill 作为模型角色适配层，不作为第二套开发流程。任务规模、计划、测试、review gate 与完成条件始终由根 `AGENTS.md` 和具体 `flow-*` / `develop-*` skill 决定；本 skill 只在已有阶段需要 agent 时选择模型、定义交接和安全并发。
 

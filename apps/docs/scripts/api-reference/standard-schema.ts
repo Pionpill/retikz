@@ -42,7 +42,8 @@ const addDescription = (
     } else if (segment.kind === 'case') {
       for (const option of schema.options) {
         const object = unwrap(option as z.ZodType);
-        if (object instanceof z.ZodObject && object.shape[segment.discriminator]?.safeParse(segment.value).success)
+        if (object instanceof z.ZodUnion) addDescription(descriptions, object, segments, text);
+        else if (object instanceof z.ZodObject && object.shape[segment.discriminator]?.safeParse(segment.value).success)
           addDescription(descriptions, object, rest, text);
       }
     } else {

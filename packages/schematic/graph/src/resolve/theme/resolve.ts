@@ -152,13 +152,13 @@ const isJsonObject = (value: JsonValue): value is JsonObject =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /** 判断 selector params 是否为 Canonical params 的递归子集 */
-export const matchesGraphPredicateParams = (selector: JsonObject, params: JsonObject): boolean =>
+export const doGraphPredicateParamsMatchSelector = (selector: JsonObject, params: JsonObject): boolean =>
   Object.entries(selector).every(([key, expected]) => {
     if (!Object.hasOwn(params, key)) return false;
 
     const actual = params[key];
     if (isJsonObject(expected) && isJsonObject(actual)) {
-      return matchesGraphPredicateParams(expected, actual);
+      return doGraphPredicateParamsMatchSelector(expected, actual);
     }
 
     return jsonEqual(expected, actual);
@@ -168,7 +168,7 @@ const selectorIncludes = (selector: string | ReadonlyArray<string> | undefined, 
   selector === undefined ||
   (value !== undefined && (typeof selector === 'string' ? selector === value : selector.includes(value)));
 
-type CanonicalSelectorSubject = Readonly<{
+export type CanonicalSelectorSubject = Readonly<{
   role: string;
   kind?: string;
   predicate?: Readonly<{ name: string; params: JsonObject }>;
@@ -177,7 +177,7 @@ type CanonicalSelectorSubject = Readonly<{
 }>;
 
 /** 判断完整 Canonical 成员语义是否匹配一条 Graph selector */
-export const matchesGraphThemeSelector = (
+export const doesGraphSubjectMatchThemeSelector = (
   selector: IRGraphEntityThemeSelector | IRGraphRelationThemeSelector | undefined,
   subject: CanonicalSelectorSubject,
 ): boolean => {
@@ -192,7 +192,7 @@ export const matchesGraphThemeSelector = (
 
   return (
     selector.predicate.params === undefined ||
-    matchesGraphPredicateParams(selector.predicate.params, subject.predicate.params)
+    doGraphPredicateParamsMatchSelector(selector.predicate.params, subject.predicate.params)
   );
 };
 

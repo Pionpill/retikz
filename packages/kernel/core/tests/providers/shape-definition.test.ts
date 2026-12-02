@@ -1,8 +1,11 @@
 import type { CenteredBox } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
+import { number, strictObject } from 'zod';
 
+import { defineShape, resolveShapeRegistry } from '../../src';
 import type { CompiledShapeStyle, PathCommand } from '../../src/contract';
 import { BUILTIN_SHAPES } from '../../src/providers/shape/shape';
+import { resolveNodeShape } from '../../src/resolve/node/shape';
 
 const SQRT2 = Math.SQRT2;
 
@@ -151,4 +154,17 @@ describe('内置形状的边界点能力', () => {
   it('polygon（diamond preset）不实现 edgePoint（正多边形无 named side 语义）', () => {
     expect(BUILTIN_SHAPES.get('polygon')!.computeEdgePoint).toBeUndefined();
   });
+});
+
+it('缩放形状只转换一次 Source 参数', () => {
+  const rectangle = BUILTIN_SHAPES.get('rectangle')!;
+  const definition = defineShape({
+    ...rectangle,
+    name: 'scaled-angle',
+    paramsSchema: strictObject({ angle: number().transform(angle => angle + 10), radius: number() }),
+    scaleParams: (params, sx) => ({ ...params, radius: params.radius * sx }),
+  });
+  const shapeRegistry = resolveShapeRegistry([definition]);
+  const node = { shape: { type: 'scaled-angle', params: { angle: 20, radius: 4 } } };
+  expect(resolveNodeShape({ shapeRegistry, node, scaleX: 2, scaleY: 2 }).params).toEqual({ angle: 30, radius: 8 });
 });

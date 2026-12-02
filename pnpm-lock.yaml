@@ -1231,6 +1231,9 @@ importers:
 
   packages/schematic/graph-react:
     dependencies:
+      '@retikz/core':
+        specifier: workspace:^
+        version: link:../../kernel/core
       '@retikz/foundation':
         specifier: workspace:^
         version: link:../../kernel/foundation
@@ -1250,9 +1253,6 @@ importers:
         specifier: workspace:^
         version: link:../../kernel/vanilla
     devDependencies:
-      '@retikz/core':
-        specifier: workspace:^
-        version: link:../../kernel/core
       '@types/node':
         specifier: 'catalog:'
         version: 25.6.0
@@ -1289,6 +1289,9 @@ importers:
 
   packages/schematic/graph-vanilla:
     dependencies:
+      '@retikz/core':
+        specifier: workspace:^
+        version: link:../../kernel/core
       '@retikz/foundation':
         specifier: workspace:^
         version: link:../../kernel/foundation
@@ -1299,9 +1302,6 @@ importers:
         specifier: workspace:^
         version: link:../../kernel/vanilla
     devDependencies:
-      '@retikz/core':
-        specifier: workspace:^
-        version: link:../../kernel/core
       '@types/node':
         specifier: 'catalog:'
         version: 25.6.0

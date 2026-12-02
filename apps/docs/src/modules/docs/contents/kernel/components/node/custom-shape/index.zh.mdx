@@ -116,6 +116,8 @@ IR 只写注册名或带参引用；宿主负责在每次编译时提供相同�
 
 默认 `scaleParams` 会按 `Math.sqrt(sx * sy)` 深度缩放 params 中的所有数值叶子。长度参数适合这个默认值；角度、计数或枚举数值必须自行实现 `scaleParams`，只缩放真正的长度。
 
+`scaleParams` 接收已通过 shape schema 转换的参数，返回相同的输出类型；不要在回调中再执行 Source 转换。
+
 ## 相关属性
 
 [完整 API 参考](/kernel/components/node/reference)

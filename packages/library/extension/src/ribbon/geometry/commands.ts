@@ -1,21 +1,8 @@
+import { commandEndpoint, calculatePathBounds } from '@retikz/core';
 import type { IRPosition, PathCommand } from '@retikz/core';
 import { isFinitePoint } from '@retikz/math';
 
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
-
-/** 命令链末点，圆弧使用其终止角 */
-export const commandEndpoint = (command: PathCommand): IRPosition | undefined => {
-  if ('to' in command) return command.to;
-  if (command.kind === 'arc' || command.kind === 'ellipseArc') {
-    const angle = (command.endAngle * Math.PI) / 180;
-    const radiusX = command.kind === 'arc' ? command.radius : command.radiusX;
-    const radiusY = command.kind === 'arc' ? command.radius : command.radiusY;
-
-    return [command.center[0] + radiusX * Math.cos(angle), command.center[1] + radiusY * Math.sin(angle)];
-  }
-
-  return undefined;
-};
 
 /** 曲线控制包络包含全部几何极值，不仅包含采样点 */
 export const commandBoundsPoints = (commands: ReadonlyArray<PathCommand>): Array<IRPosition> => {
@@ -35,6 +22,11 @@ export const commandBoundsPoints = (commands: ReadonlyArray<PathCommand>): Array
           details: {},
         });
 
+      if (command.kind === 'ellipseArc' && command.rotation) {
+        const bounds = calculatePathBounds([command]);
+        if (bounds) points.push([bounds.x, bounds.y], [bounds.x + bounds.width, bounds.y + bounds.height]);
+        continue;
+      }
       points.push([command.center[0] - x, command.center[1] - y], [command.center[0] + x, command.center[1] + y]);
     }
   }
@@ -73,7 +65,7 @@ export const reverseCommands = (commands: ReadonlyArray<PathCommand>): Array<Pat
       reversed.push({ kind: 'cubic', control1: command.control2, control2: command.control1, to: cursor });
     else reversed.push({ ...command, startAngle: command.endAngle, endAngle: command.startAngle });
 
-    cursor = commandEndpoint(command);
+    cursor = commandEndpoint(command) ?? undefined;
   }
 
   return cursor === undefined ? [] : [{ kind: 'move', to: cursor }, ...reversed.reverse()];

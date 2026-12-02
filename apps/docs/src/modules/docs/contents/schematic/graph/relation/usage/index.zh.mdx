@@ -103,6 +103,8 @@ React / Vanilla 支持 `source="sender"`，入口会归一为 `{ id: 'sender' }`
 
 端点和方向分别保存。`reverse` 把箭头放到 source 一端，不会交换 source / target 的语义身份。方向必须属于当前 role / kind 允许的集合。
 
+Relation 的路由步骤不接受单独的标签。无论使用 Vanilla Way 还是 JSX Step，都应通过 Relation 根的 `labels` 声明标签。
+
 ## 选择关系语义
 
 五个内置 role 定义关系的上位语义、source / target 基础解释、允许 direction 与 marker family。Relation **没有内置 kind 或 predicate**；`kind` 必须由用户注册，`predicate.name` 和 params 也需要对应 definition

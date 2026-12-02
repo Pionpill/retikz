@@ -5,10 +5,10 @@ import type { InputEmbed, InputEmbedContext } from '@retikz/vanilla';
 import { buildChartRecipeInput, buildChartRuntime, typedChartPartsOf } from '../../authoring';
 import { lowerChartInput } from '../../shared';
 import { normalizeSlopeChart } from './normalize';
-import type { InputSlopeChartEmbed } from './types';
+import type { SlopeChartOptions } from './types';
 
 /** 在场景处理时规范化 SlopeChart 输入并复用统一数据准备 */
-const buildSlopeChartRuntime = (input: InputSlopeChartEmbed) => {
+const buildSlopeChartRuntime = (input: SlopeChartOptions) => {
   const parts = typedChartPartsOf(input);
   const source = normalizeSlopeChart({ ...parts.root, ...buildChartRecipeInput(input) });
 
@@ -22,15 +22,15 @@ const buildSlopeChartRuntime = (input: InputSlopeChartEmbed) => {
 /** 绑定当前配方的同步转换 */
 export const slopeChartInputEmbedAdapter = {
   kind: 'chart.slope',
-  lower: (input: InputSlopeChartEmbed, _context: InputEmbedContext) => lowerChartInput(buildSlopeChartRuntime(input)),
+  lower: (input: SlopeChartOptions, _context: InputEmbedContext) => lowerChartInput(buildSlopeChartRuntime(input)),
 };
 
 /**
  * 创建可直接组合到 Vanilla Scene 的 Slope 节点
  */
-export const slopeChart = (input: InputSlopeChartEmbed): InputEmbed<InputSlopeChartEmbed> =>
+export const slopeChart = (options: SlopeChartOptions): InputEmbed<SlopeChartOptions> =>
   embed({
     adapter: slopeChartInputEmbedAdapter,
-    ...(input.id === undefined ? {} : { id: input.id }),
-    props: input,
+    ...(options.id === undefined ? {} : { id: options.id }),
+    props: options,
   });

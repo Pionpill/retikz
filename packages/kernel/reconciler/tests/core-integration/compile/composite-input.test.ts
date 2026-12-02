@@ -256,3 +256,41 @@ describe('复合实例运行时输入', () => {
     session.dispose();
   });
 });
+
+it.each(['duplicate', 'missing', 'different'] as const)('拒绝不合法的显式绑定转交：%s', mode => {
+  const subject = defineComposite({
+    namespace: 'fixture',
+    type: 'transfer',
+    schema: CompositeBaseSchema.extend({
+      namespace: literal('fixture'),
+      type: literal('transfer'),
+      child: ChildSchema,
+    }),
+    compile: (node, ctx) => {
+      const child = mode === 'different' ? { ...node.child, namespace: 'fixture', type: 'other' } : node.child;
+      const wrapped: IRChild = { type: 'scope', children: [child, child] };
+      const from = ['child'],
+        to = ['children', mode === 'missing' ? 2 : 0];
+      return {
+        children: [
+          ctx.transferChild(
+            wrapped,
+            mode === 'duplicate'
+              ? [
+                  { from, to },
+                  { from, to: ['children', 1] },
+                ]
+              : [{ from, to }],
+          ),
+        ],
+      };
+    },
+  });
+  const scene = sceneOf([{ namespace: 'fixture', type: 'transfer', child: leaf() }]);
+  expect(() =>
+    compileTestResult(scene, {
+      composites: [subject, prepared],
+      compositeInputs: createCompositeInputBindings(scene, [{ path: ['children', 0, 'child'], input: 'bound' }]),
+    }),
+  ).toThrow(RetikzCoreError);
+});

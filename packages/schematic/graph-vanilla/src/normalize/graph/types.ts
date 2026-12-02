@@ -1,4 +1,7 @@
+import type { IRNodeTarget } from '@retikz/core';
 import type {
+  IRGraphRelationRouteStep,
+  IRBlockText,
   BlockCreateOptions,
   BlockHeaderCreateOptions,
   BlockRowCreateOptions,
@@ -8,7 +11,7 @@ import type {
   GroupCreateOptions,
   RelationCreateOptions,
 } from '@retikz/graph';
-import type { InputChild, InputPath } from '@retikz/vanilla';
+import type { WayDSL, InputChild } from '@retikz/vanilla';
 
 /**
  * 从 authoring 输入移除由 builder 确定的 Source discriminator，并保留 union 分支
@@ -24,7 +27,7 @@ export type InputEntity = EntityCreateOptions &
   }>;
 
 /** Relation endpoint 的 Vanilla authoring 输入，可直接引用 id 或提供完整 NodeTarget */
-export type InputRelationEndpoint = string | RelationCreateOptions['source'];
+export type InputRelationEndpoint = string | IRNodeTarget;
 
 type InputRelationFields = Omit<RelationCreateOptions, 'route' | 'source' | 'target'> &
   Readonly<{
@@ -37,7 +40,7 @@ export type InputRelationRoute = Readonly<{
   /** 关系编写输入的判别字段 */
   type: 'relation';
   /** 完整 Core Step 序列；省略时直连端点 */
-  route?: RelationCreateOptions['route'];
+  route?: Array<IRGraphRelationRouteStep>;
   /** route 形式不接受 way */
   way?: never;
 }>;
@@ -49,13 +52,13 @@ export type InputRelationWay = Readonly<{
   /** way 形式不接受 route */
   route?: never;
   /** 入口归一为 route 的 Core Way 路径 */
-  way: NonNullable<InputPath['way']>;
+  way: WayDSL;
 }>;
 
 /** Relation 的 Vanilla authoring 输入 */
 export type InputRelation = InputRelationFields & (InputRelationRoute | InputRelationWay);
 
-type InputBlockRowContent = Extract<BlockRowCreateOptions, Readonly<{ content: unknown }>>['content'];
+type InputBlockRowContent = IRBlockText | Array<IRBlockText>;
 
 type InputBlockRowFields = Omit<BlockRowCreateOptions, 'content' | 'children'> & Readonly<{ type?: 'blockRow' }>;
 

@@ -1,3 +1,3 @@
 export { stripChart, stripChartInputEmbedAdapter } from './factory';
 export { normalizeStripChart } from './normalize';
-export type { InputStripChartEmbed, InputStripChart } from './types';
+export type { StripChartOptions, InputStripChart } from './types';

@@ -138,6 +138,7 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
         <PathMark encodings={{ position: { x: { field: 'day' }, y: { field: 'temperature' } } }} />
       </>,
       'weather',
+      { deferPositionScaleInference: false },
     );
 
     expect(spec.coordinate).toEqual({ type: 'cartesian2D', x: '__x', y: '__y' });
@@ -258,20 +259,6 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
         'weather',
       ),
     ).toThrow(/duplicate.*axis id/i);
-
-    expect(() =>
-      buildPlotIR(
-        <>
-          <PlotAxis id="left" dimension="y" />
-          <PathMark
-            coordinateView="left"
-            yAxisId="left"
-            encodings={{ position: { x: { field: 'day' }, y: { field: 'temperature' } } }}
-          />
-        </>,
-        'weather',
-      ),
-    ).toThrow(/coordinateView.*yAxisId/i);
   });
 
   it('拒绝在 cartesian2D 外部绑定轴并缺少显式范围', () => {

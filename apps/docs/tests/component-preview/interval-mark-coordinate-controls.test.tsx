@@ -1,5 +1,5 @@
+// @vitest-environment jsdom
 import type { ComponentType } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import type { PreviewControlValues } from '@/modules/docs/components/component-preview';
@@ -22,6 +22,8 @@ import { previewControlContract as cellContract } from '@/modules/docs/contents/
 import CellDemo from '@/modules/docs/contents/viz/plot/mark/interval/rect-bounds.demo';
 import { previewControlContract as cellEnglishContract } from '@/modules/docs/contents/viz/plot/mark/interval/rect-bounds.en.controls';
 import type { PreviewControlContract } from '@/modules/docs/preview';
+
+import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 
 type CoordinateScenario = {
   name: string;
@@ -116,10 +118,11 @@ const angleOf = (center: Point, point: Point): number => Math.atan2(point.y - ce
 const angularDistance = (a: number, b: number): number => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
 const viewBoxOf = (markup: string): { x: number; y: number; width: number; height: number } => {
-  const match = markup.match(/<svg viewBox="([^"]+)"/);
+  const match =
+    new DOMParser().parseFromString(markup, 'text/html').querySelector('svg')?.getAttribute('viewBox') ?? null;
   if (match === null) throw new Error('Expected preview SVG viewBox');
 
-  const [x, y, width, height] = match[1].split(' ').map(Number);
+  const [x, y, width, height] = match.split(' ').map(Number);
 
   return { x, y, width, height };
 };
@@ -132,7 +135,7 @@ const renderScenario = (
   const canonicalValues = contract.canonicalValues as PreviewControlValues;
   const values = { ...canonicalValues, ...overrides, [coordinateId]: coordinate };
 
-  return renderToStaticMarkup(
+  return mountedMarkup(
     <PreviewControlStateContext.Provider
       value={{
         canonicalValues,

@@ -66,10 +66,10 @@
   "dependencies": {
     "@retikz/foundation": "workspace:^",
     "@retikz/graph": "workspace:*",
-    "@retikz/vanilla": "workspace:^"
+    "@retikz/vanilla": "workspace:^",
+    "@retikz/core": "workspace:^"
   },
   "devDependencies": {
-    "@retikz/core": "workspace:^",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
