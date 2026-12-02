@@ -1,7 +1,7 @@
 import type { IRNode, IRPath, IRScope, IRShapeValue, IRNodeLabel, IRPathLabel } from '@retikz/core';
 import type {
   DataTransformModel,
-  DataFieldType,
+  FieldMeasurementType,
   ExternalRow,
   IRDataFieldDefinition,
   IRDataScalarValue,
@@ -148,7 +148,7 @@ export type ScaleDescriptor = {
   /** 绑定字段名；常量通道无字段 */
   field?: string;
   /** 绑定字段类型；常量 / 类型未知时省略 */
-  fieldType?: DataFieldType;
+  fieldType?: FieldMeasurementType;
   /** 绑定 scale 名；legend.scale 据此在同通道多 scale 时消歧 */
   scaleName?: string;
   /** color scale 的 legend 解析结果；仅 color-like mark 通道需要 */
@@ -260,7 +260,7 @@ export type ChannelOutputSpace =
 /** 通道提交给数学映射的输入与字段语义 */
 export type ChannelScaleMappingContext = Partial<ScaleResolveContext> & {
   /** 消费方已确定的字段语义 */
-  fieldType?: DataFieldType;
+  fieldType?: FieldMeasurementType;
 };
 
 /** 通道解析上下文：当前 Plot、有效数据行与完整字段模型 */

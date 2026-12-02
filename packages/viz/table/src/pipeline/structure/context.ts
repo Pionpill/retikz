@@ -1,4 +1,4 @@
-import type { DataFieldTypeMap, ExternalDatasets, IRDataReference, IRDataScalarValue } from '@retikz/data';
+import type { FieldMeasurementTypeMap, ExternalDatasets, IRDataReference, IRDataScalarValue } from '@retikz/data';
 import { createDataView, resolveFieldPath, resolveFieldTypes, ScalarValueSchema } from '@retikz/data';
 
 import type { PreparedTableData } from '../../contract';
@@ -63,7 +63,7 @@ export const createTableStructureContext = (
 
       for (const field of sourceFields)
         if (!declared.has(field)) throw new RetikzTableError(`unknown field "${field}" in prepared Table data model`);
-      const types: DataFieldTypeMap = new Map();
+      const types: FieldMeasurementTypeMap = new Map();
 
       for (const field of preparedView.model) {
         if (sourceFields.has(field.name) && field.type !== undefined) types.set(field.name, field.type);

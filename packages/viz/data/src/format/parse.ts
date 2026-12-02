@@ -1,5 +1,5 @@
 import { RetikzDataError } from '../error';
-import type { DataFieldTypeMap, IRDataModel, ParsedFieldValue } from '../model';
+import type { FieldMeasurementTypeMap, IRDataModel, CanonicalFieldValue } from '../model';
 import type { FieldFormatDefinition } from './contract';
 import { resolveFormatRegistry } from './definitions';
 
@@ -10,12 +10,12 @@ import { resolveFormatRegistry } from './definitions';
  */
 export const collectFormatFields = (
   model: IRDataModel | undefined,
-  baseTypes: DataFieldTypeMap,
+  baseTypes: FieldMeasurementTypeMap,
   userSourceFields: Set<string>,
   registry: ReadonlyMap<string, FieldFormatDefinition> = resolveFormatRegistry(),
-): { fieldTypeMap: DataFieldTypeMap; parsers: Map<string, (raw: unknown) => ParsedFieldValue> } => {
-  const fieldTypeMap: DataFieldTypeMap = new Map(baseTypes);
-  const parsers = new Map<string, (raw: unknown) => ParsedFieldValue>();
+): { fieldTypeMap: FieldMeasurementTypeMap; parsers: Map<string, (raw: unknown) => CanonicalFieldValue> } => {
+  const fieldTypeMap: FieldMeasurementTypeMap = new Map(baseTypes);
+  const parsers = new Map<string, (raw: unknown) => CanonicalFieldValue>();
   if (model === undefined) return { fieldTypeMap, parsers };
 
   for (const field of model) {

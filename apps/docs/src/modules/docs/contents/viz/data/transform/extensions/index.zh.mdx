@@ -44,7 +44,7 @@ description: 通过自定义变换和算子扩展数据处理，了解定义、�
 
 ```ts
 import {
-  DataFieldType,
+  FieldMeasurementType,
   DataTransformBindingClass,
   DataTransformFieldEffect,
   DataTransformPhase,
@@ -62,7 +62,7 @@ const scaleField = defineTransform({
   inputFields: operation => [operation.params.field],
   outputModel: operation => ({
     kind: 'preserve',
-    outputs: [{ field: operation.params.as, type: DataFieldType.Continuous }],
+    outputs: [{ field: operation.params.as, type: FieldMeasurementType.Continuous }],
   }),
   schedule: {
     phase: DataTransformPhase.FieldDerive,
@@ -253,7 +253,7 @@ export const CustomSelectorExample: FC = () => (
 - `outputs`（必填）：列出返回的全部字段及类型；非标量或类型尚不确定的输出只声明字段名。
 
 ```ts
-import { DataFieldType, defineStatisticsReducer } from '@retikz/data';
+import { FieldMeasurementType, defineStatisticsReducer } from '@retikz/data';
 import { z } from 'zod';
 
 const midpoint = defineStatisticsReducer({
@@ -263,7 +263,7 @@ const midpoint = defineStatisticsReducer({
     as: z.string().min(1),
   }),
   inputFields: operation => [operation.field],
-  outputs: operation => [{ field: operation.as, type: DataFieldType.Continuous }],
+  outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
 ```
 

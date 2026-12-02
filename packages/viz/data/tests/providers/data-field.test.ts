@@ -1,10 +1,10 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import type { ExternalRow } from '../../src';
 import {
   coerceValue,
   BuiltinDataFieldFormat,
-  DataFieldType,
+  FieldMeasurementType,
   resolveDataRows,
   resolveFieldPath,
   resolveFieldTypes,
@@ -25,8 +25,8 @@ describe('数据字段运行时', () => {
     const normalized = resolveDataRows(
       rows,
       new Map([
-        ['age', DataFieldType.Continuous],
-        ['group', DataFieldType.Categorical],
+        ['age', FieldMeasurementType.Continuous],
+        ['group', FieldMeasurementType.Categorical],
       ]),
       { age: 'user.age' },
     );
@@ -36,30 +36,30 @@ describe('数据字段运行时', () => {
 
   it('使用声明的模型字段进行严格的类型解析', () => {
     expect(() =>
-      resolveFieldTypes([{ name: 'x', type: DataFieldType.Continuous }], [{ y: 1 }], new Set(['y'])),
+      resolveFieldTypes([{ name: 'x', type: FieldMeasurementType.Continuous }], [{ y: 1 }], new Set(['y'])),
     ).toThrow(/unknown field "y"/);
   });
 
   it('对于缺少的分类值返回 undefined', () => {
-    expect(coerceValue(undefined, DataFieldType.Categorical)).toBeUndefined();
+    expect(coerceValue(undefined, FieldMeasurementType.Categorical)).toBeUndefined();
   });
 
   it('将自定义解析器输出标准化为声明的规范字段类型', () => {
     const continuous = resolveDataRows(
       [{ value: 'raw' }],
-      new Map([['value', DataFieldType.Continuous]]),
+      new Map([['value', FieldMeasurementType.Continuous]]),
       undefined,
       new Map([['value', () => '12']]),
     );
     const temporal = resolveDataRows(
       [{ value: 'raw' }],
-      new Map([['value', DataFieldType.Temporal]]),
+      new Map([['value', FieldMeasurementType.Temporal]]),
       undefined,
       new Map([['value', () => '2026-07-12']]),
     );
     const categorical = resolveDataRows(
       [{ value: 'raw' }],
-      new Map([['value', DataFieldType.Categorical]]),
+      new Map([['value', FieldMeasurementType.Categorical]]),
       undefined,
       new Map([['value', () => Number.NaN]]),
     );
@@ -67,7 +67,7 @@ describe('数据字段运行时', () => {
     expect(continuous[0].value).toBeUndefined();
     expect(temporal[0].value).toBeUndefined();
     expect(categorical[0].value).toBeUndefined();
-    expect(() => assertBoundData(continuous, new Map([['value', DataFieldType.Continuous]]), 10)).toThrow(
+    expect(() => assertBoundData(continuous, new Map([['value', FieldMeasurementType.Continuous]]), 10)).toThrow(
       /no valid values/,
     );
   });

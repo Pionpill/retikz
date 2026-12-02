@@ -1,4 +1,4 @@
-import type { DataFieldType, IRDataTransform } from '@retikz/data';
+import type { FieldMeasurementType, IRDataTransform } from '@retikz/data';
 
 /** Chart encoding mapping 允许连接的 scale capability */
 type ChartEncodingScaleConsumer = Readonly<{
@@ -25,7 +25,7 @@ export type ChartEncodingFieldConsumer<TSlot extends string = string> = Readonly
   /** 当前 recipe 中被消费的字段映射槽位 */
   slot: TSlot;
   /** 该槽位要求的输出字段类型 */
-  outputType?: DataFieldType;
+  outputType?: FieldMeasurementType;
   /** 该槽位允许连接的尺度能力 */
   scale?: ChartEncodingScaleConsumer;
 }>;

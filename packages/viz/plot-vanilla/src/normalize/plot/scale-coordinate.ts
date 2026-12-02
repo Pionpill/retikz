@@ -1,5 +1,5 @@
 import type { IRDataModel, IRDataTransform } from '@retikz/data';
-import { DataFieldType } from '@retikz/data';
+import { FieldMeasurementType } from '@retikz/data';
 import {} from '@retikz/plot';
 import type { IRPlotMark } from '@retikz/plot';
 import type { IRPlotScale } from '@retikz/plot';
@@ -28,7 +28,7 @@ export const buildColorScale = (colorFields: Array<string>, model: IRDataModel |
     const typeByField = new Map(model.map(field => [field.name, field.type] as const));
     const anyContinuous = colorFields.some(field => {
       const type = typeByField.get(field);
-      return type === DataFieldType.Continuous || type === DataFieldType.Temporal;
+      return type === FieldMeasurementType.Continuous || type === FieldMeasurementType.Temporal;
     });
     if (anyContinuous) return { type: BuiltinPlotScale.Sequential, name: AUTO_COLOR };
   }

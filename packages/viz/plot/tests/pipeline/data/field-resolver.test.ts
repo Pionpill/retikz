@@ -1,6 +1,6 @@
-import type { ParsedFieldValue, FieldResolver } from '@retikz/data';
+import type { CanonicalFieldValue, FieldResolver } from '@retikz/data';
 import { applyFieldResolver, resolveDataRows } from '@retikz/data';
-import { DataFieldType } from '@retikz/data';
+import { FieldMeasurementType } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import { createPlotLocator } from '../../../src/pipeline';
@@ -20,28 +20,28 @@ const pointSpec = (model?: Array<{ name: string; type?: string }>): IRPlot =>
     marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
   });
 
-const parseSlashDate = (raw: unknown): ParsedFieldValue => Date.parse(String(raw).replaceAll('/', '-'));
+const parseSlashDate = (raw: unknown): CanonicalFieldValue => Date.parse(String(raw).replaceAll('/', '-'));
 
 describe('applyFieldResolver — 类型覆盖 + parser 收集（contract）', () => {
   it('应用解析器覆盖类型收集解析', () => {
-    const base = new Map([['x', DataFieldType.Continuous]]);
-    const parse = (raw: unknown): ParsedFieldValue => Number(raw);
+    const base = new Map([['x', FieldMeasurementType.Continuous]]);
+    const parse = (raw: unknown): CanonicalFieldValue => Number(raw);
     const { fieldTypeMap, parsers, resolverHit } = applyFieldResolver(
       base,
       new Set(['x']),
       undefined,
       'd',
       undefined,
-      field => (field === 'x' ? { type: DataFieldType.Categorical, parse } : undefined),
+      field => (field === 'x' ? { type: FieldMeasurementType.Categorical, parse } : undefined),
     );
 
-    expect(fieldTypeMap.get('x')).toBe(DataFieldType.Categorical);
+    expect(fieldTypeMap.get('x')).toBe(FieldMeasurementType.Categorical);
     expect(parsers.get('x')).toBe(parse);
     expect(resolverHit).toBe(true);
   });
 
   it('解析器返回 undefined 时视为未命中', () => {
-    const base = new Map([['x', DataFieldType.Continuous]]);
+    const base = new Map([['x', FieldMeasurementType.Continuous]]);
     const result = applyFieldResolver(base, new Set(['x']), undefined, 'd', undefined, undefined);
 
     expect(result.resolverHit).toBe(false);
@@ -49,12 +49,12 @@ describe('applyFieldResolver — 类型覆盖 + parser 收集（contract）', ()
   });
 
   it('应用解析器传递数据集上下文', () => {
-    const base = new Map([['x', DataFieldType.Temporal]]);
+    const base = new Map([['x', FieldMeasurementType.Temporal]]);
     let seen: unknown;
     applyFieldResolver(
       base,
       new Set(['x']),
-      [{ name: 'x', type: DataFieldType.Temporal }],
+      [{ name: 'x', type: FieldMeasurementType.Temporal }],
       'd',
       { x: 'when' },
       (field, context) => {
@@ -63,11 +63,11 @@ describe('applyFieldResolver — 类型覆盖 + parser 收集（contract）', ()
       },
     );
 
-    expect(seen).toEqual({ dataReference: 'd', physicalPath: 'when', declaredType: DataFieldType.Temporal });
+    expect(seen).toEqual({ dataReference: 'd', physicalPath: 'when', declaredType: FieldMeasurementType.Temporal });
   });
 
   it('仅在没有声明类型抛出的情况下进行解析', () => {
-    const base = new Map([['x', DataFieldType.Continuous]]);
+    const base = new Map([['x', FieldMeasurementType.Continuous]]);
 
     expect(() =>
       applyFieldResolver(base, new Set(['x']), undefined, 'd', undefined, () => ({ parse: raw => Number(raw) })),
@@ -75,11 +75,11 @@ describe('applyFieldResolver — 类型覆盖 + parser 收集（contract）', ()
   });
 
   it('仅解析声明类型即可', () => {
-    const base = new Map([['x', DataFieldType.Temporal]]);
+    const base = new Map([['x', FieldMeasurementType.Temporal]]);
     const { parsers } = applyFieldResolver(
       base,
       new Set(['x']),
-      [{ name: 'x', type: DataFieldType.Temporal }],
+      [{ name: 'x', type: FieldMeasurementType.Temporal }],
       'd',
       undefined,
       () => ({ parse: parseSlashDate }),
@@ -93,7 +93,7 @@ describe('resolveDataRows — 自定义 parser（contract）', () => {
   it('解析器覆盖内置强制', () => {
     const out = resolveDataRows(
       [{ x: '2024/01/01' }],
-      new Map([['x', DataFieldType.Temporal]]),
+      new Map([['x', FieldMeasurementType.Temporal]]),
       undefined,
       new Map([['x', parseSlashDate]]),
     );
@@ -104,9 +104,9 @@ describe('resolveDataRows — 自定义 parser（contract）', () => {
   it('解析器返回布尔值或跳过 null', () => {
     const out = resolveDataRows(
       [{ a: 'x' }],
-      new Map([['a', DataFieldType.Categorical]]),
+      new Map([['a', FieldMeasurementType.Categorical]]),
       undefined,
-      new Map([['a', () => true as unknown as ParsedFieldValue]]),
+      new Map([['a', () => true as unknown as CanonicalFieldValue]]),
     );
 
     expect(out[0].a).toBeUndefined();
@@ -115,7 +115,7 @@ describe('resolveDataRows — 自定义 parser（contract）', () => {
   it('解析器返回 undefined 的跳过', () => {
     const out = resolveDataRows(
       [{ a: 'x' }],
-      new Map([['a', DataFieldType.Categorical]]),
+      new Map([['a', FieldMeasurementType.Categorical]]),
       undefined,
       new Map([['a', () => undefined]]),
     );
@@ -151,7 +151,7 @@ describe('prepareRows — resolveField 集成（contract）', () => {
       rows,
     );
 
-    expect(fieldTypeMap.get('x')).toBe(DataFieldType.Categorical); // 覆盖推断的 continuous
+    expect(fieldTypeMap.get('x')).toBe(FieldMeasurementType.Categorical); // 覆盖推断的 continuous
     expect(normalized[0].x).toBe(0); // resolver 命中 → 归一化跑，类别键原样
   });
 
@@ -165,7 +165,7 @@ describe('prepareRows — resolveField 集成（contract）', () => {
       rows,
     );
 
-    expect(fieldTypeMap.get('x')).toBe(DataFieldType.Temporal); // 类型沿用 model
+    expect(fieldTypeMap.get('x')).toBe(FieldMeasurementType.Temporal); // 类型沿用 model
     expect(normalized[0].x).toBe(Date.parse('2024-03-04'));
   });
 

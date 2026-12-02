@@ -1,6 +1,6 @@
 import type { IRPaintValue } from '@retikz/core';
 import { coerceTimestamp, resolveFieldPath } from '@retikz/data';
-import { DataFieldType, BuiltinFieldOrderMode } from '@retikz/data';
+import { FieldMeasurementType, BuiltinCategoryOrderMode } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 
 import type { ChannelScaleResolveContext, MarkChannelDefinition } from '../../../contract';
@@ -31,7 +31,7 @@ export type ColorChannelDefinitionOptions = {
 };
 
 const colorResolveContext = (
-  fieldType: DataFieldType | undefined,
+  fieldType: FieldMeasurementType | undefined,
   resolveColorScheme: (name: string) => (t: number) => string,
   palette: ChannelPaletteContext | undefined,
 ): ChannelScaleResolveContext => ({
@@ -67,7 +67,7 @@ export const makeColorChannelDefinition = (
     const definition = ctx.model.find(candidate => candidate.name === field);
     const colorFieldType = definition?.type;
     if (
-      (colorFieldType === DataFieldType.Continuous || colorFieldType === DataFieldType.Temporal) &&
+      (colorFieldType === FieldMeasurementType.Continuous || colorFieldType === FieldMeasurementType.Temporal) &&
       scaleName === undefined
     ) {
       throw new RetikzPlotError(
@@ -92,7 +92,7 @@ export const makeColorChannelDefinition = (
       scaleOperation.domain === undefined
     ) {
       const order = definition?.order;
-      if (order !== undefined && order !== BuiltinFieldOrderMode.Appearance) {
+      if (order !== undefined && order !== BuiltinCategoryOrderMode.Appearance) {
         scaleOperation = { ...scaleOperation, domain: ctx.resolveCategoryDomain(rawValues, order) };
       }
     }

@@ -2,7 +2,7 @@ import type { ScaleDefinition } from '@retikz/data';
 import type {
   AnyTransformDefinition,
   ApplyTransformsOptions,
-  DataFieldTypeMap,
+  FieldMeasurementTypeMap,
   DataView,
   ExternalDatasets,
   ExternalRow,
@@ -143,7 +143,7 @@ export const prepareRows = (
 ): {
   /** 规范 rows 与完整逻辑字段模型 */
   dataView: DataView;
-  fieldTypeMap: DataFieldTypeMap;
+  fieldTypeMap: FieldMeasurementTypeMap;
   normalized: Array<ExternalRow>;
   transformRegistry: Map<string, AnyTransformDefinition>;
   transformContext: TransformContext;

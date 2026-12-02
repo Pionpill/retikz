@@ -1,4 +1,4 @@
-import { DataFieldType } from '@retikz/data';
+import { FieldMeasurementType } from '@retikz/data';
 import { Plot, PlotAxis, PlotScale, PointMark } from '@retikz/plot-react';
 
 import { positionRows } from './builtin-position.data';
@@ -22,11 +22,11 @@ export const BuiltinPositionPreview = (
     }
     rows={positionRows}
     model={[
-      { name: 'month', type: DataFieldType.Categorical },
-      { name: 'sales', type: DataFieldType.Continuous },
-      { name: 'profit', type: DataFieldType.Continuous },
-      { name: 'orders', type: DataFieldType.Continuous },
-      { name: 'averageOrder', type: DataFieldType.Continuous },
+      { name: 'month', type: FieldMeasurementType.Categorical },
+      { name: 'sales', type: FieldMeasurementType.Continuous },
+      { name: 'profit', type: FieldMeasurementType.Continuous },
+      { name: 'orders', type: FieldMeasurementType.Continuous },
+      { name: 'averageOrder', type: FieldMeasurementType.Continuous },
     ]}
     coordinate={{ type: 'cartesian2D' }}
     width={400}

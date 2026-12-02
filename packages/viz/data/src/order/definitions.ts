@@ -1,7 +1,7 @@
 import { createReadonlyMap } from '@retikz/foundation';
 
 import { RetikzDataError } from '../error';
-import { BuiltinFieldOrderMode } from '../model';
+import { BuiltinCategoryOrderMode } from '../model';
 import { freezeDefinitions } from '../shared';
 import type { FieldOrderContext, FieldOrderDefinition } from './contract';
 import { defineFieldOrder } from './contract';
@@ -46,15 +46,15 @@ export const prepareCategoryComparator = (definition: FieldOrderDefinition, cont
 
 /** 内置与自定义共享相同的比较协议 */
 export const BUILTIN_FIELD_ORDERS: ReadonlyArray<FieldOrderDefinition> = freezeDefinitions([
-  defineFieldOrder({ name: BuiltinFieldOrderMode.Appearance, compare: () => 0 }),
-  defineFieldOrder({ name: BuiltinFieldOrderMode.Ascending, compare: compareAscending }),
+  defineFieldOrder({ name: BuiltinCategoryOrderMode.Appearance, compare: () => 0 }),
+  defineFieldOrder({ name: BuiltinCategoryOrderMode.Ascending, compare: compareAscending }),
   defineFieldOrder({
-    name: BuiltinFieldOrderMode.Descending,
+    name: BuiltinCategoryOrderMode.Descending,
     compare: (a, b, context) =>
       -compareAscending(a, b, context) || context.values.indexOf(b) - context.values.indexOf(a),
   }),
-  defineFieldOrder({ name: BuiltinFieldOrderMode.NaturalAscending, compare: compareNatural }),
-  defineFieldOrder({ name: BuiltinFieldOrderMode.NaturalDescending, compare: (a, b) => -compareNatural(a, b) }),
+  defineFieldOrder({ name: BuiltinCategoryOrderMode.NaturalAscending, compare: compareNatural }),
+  defineFieldOrder({ name: BuiltinCategoryOrderMode.NaturalDescending, compare: (a, b) => -compareNatural(a, b) }),
 ]);
 
 /**

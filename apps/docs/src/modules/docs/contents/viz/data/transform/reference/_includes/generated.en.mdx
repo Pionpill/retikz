@@ -2082,10 +2082,10 @@ export type DataTransformInputDescriptor<TSource> =
 
 <ApiTable>
 
-| Member           | Type                                                         | Default | Description                                                          |
-| ---------------- | ------------------------------------------------------------ | ------- | -------------------------------------------------------------------- |
-| `readonly field` | `string`                                                     | —       | Logical output field name                                            |
-| `readonly type?` | `DataFieldType \| Readonly<{`<br />`from: string;`<br />`}>` | —       | Fixed field type or a type inherited from an existing DataView field |
+| Member           | Type                                                                | Default | Description                                                          |
+| ---------------- | ------------------------------------------------------------------- | ------- | -------------------------------------------------------------------- |
+| `readonly field` | `string`                                                            | —       | Logical output field name                                            |
+| `readonly type?` | `FieldMeasurementType \| Readonly<{`<br />`from: string;`<br />`}>` | —       | Fixed field type or a type inherited from an existing DataView field |
 
 </ApiTable>
 
@@ -2097,7 +2097,7 @@ export type DataTransformInputDescriptor<TSource> =
 export type DataTransformOutputDescriptor = Readonly<{
   field: string;
   type?:
-    | DataFieldType
+    | FieldMeasurementType
     | Readonly<{
         from: string;
       }>;

@@ -52,7 +52,7 @@ registry-backed的transform / reducer / selector `kind`、scale / coordinate / m
 
 ## 决策：字段事实与rich mapping保持单一真源
 
-encoding `field`是非空字段名。字段`type`、format与分类order继续使用Data model的`IRDataFieldDefinition` / `DataFieldType`；省略model时由Data / Plot从rows推断。Chart不复制Flint的`quantitative / nominal / ordinal`别名，也不在mapping中重声明字段metadata。
+encoding `field`是非空字段名。字段`type`、format与分类order继续使用Data model的`IRDataFieldDefinition` / `FieldMeasurementType`；省略model时由Data / Plot从rows推断。Chart不复制Flint的`quantitative / nominal / ordinal`别名，也不在mapping中重声明字段metadata。
 
 rich mapping只组合owner契约：
 

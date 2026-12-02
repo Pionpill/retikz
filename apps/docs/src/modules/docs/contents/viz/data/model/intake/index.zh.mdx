@@ -16,7 +16,10 @@ description: 映射字段路径、解析存储格式、指定分类顺序并选�
 关键是根据数据源选择 `fieldMap`。下面省略数据选择和消费配置，仅保留映射逻辑：
 
 ```ts
-const fieldMap = source === 'finance' ? { month: 'period', revenue: 'amount' } : undefined;
+import type { FieldSourcePathMap } from '@retikz/data';
+
+const fieldMap: FieldSourcePathMap | undefined =
+  source === 'finance' ? { month: 'period', revenue: 'amount' } : undefined;
 ```
 
 实际值和预测值都含有 `month`、`revenue`，因此不需要映射。财务数据使用 `period`、`amount`，由 `fieldMap` 对齐逻辑名。无论选择哪一组数据，`model` 和下游引用的逻辑字段都保持一致。

@@ -3,7 +3,7 @@ import type { output, ZodType } from 'zod';
 import { ZodLiteral, ZodObject } from 'zod';
 
 import { RetikzDataError } from '../error';
-import type { DataFieldType, DataTransformModel } from '../model';
+import type { FieldMeasurementType, DataTransformModel } from '../model';
 import type {
   AnyStatisticsReducerDefinition,
   AnySynchronousStatisticsReducerImplementation,
@@ -77,7 +77,7 @@ export type DataTransformOutputDescriptor = Readonly<{
   field: string;
   /** 固定字段类型，或复用当前DataView中另一个字段的类型 */
   type?:
-    | DataFieldType
+    | FieldMeasurementType
     | Readonly<{
         /** 继承其字段类型的已有输入字段名 */
         from: string;

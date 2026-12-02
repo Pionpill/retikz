@@ -1,5 +1,5 @@
 import { CssColorSchema } from '@retikz/core';
-import { coerceTimestamp, DataFieldType, inferCategoryDomain, resolveScale } from '@retikz/data';
+import { coerceTimestamp, FieldMeasurementType, inferCategoryDomain, resolveScale } from '@retikz/data';
 import type { IRDataScaleOperation, IRDataScalarValue, ScaleResolution } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import { scaleUtc as d3ScaleUtc, tickFormat as d3TickFormat } from 'd3-scale';
@@ -209,7 +209,7 @@ export const resolveColorMapping = (
 ): ChannelScaleResolution => {
   const mathematical = dataScaleOperationOf(operation);
   const ordinal = operation.type === 'ordinal';
-  const toNumber = context.fieldType === DataFieldType.Temporal ? context.coerceTimestamp : context.toNumber;
+  const toNumber = context.fieldType === FieldMeasurementType.Temporal ? context.coerceTimestamp : context.toNumber;
   const samples = ordinal ? inferCategoryDomain(values) : values.map(toNumber).filter(value => value !== null);
   const interpolators = new Map<string, (fraction: number) => string>();
   if (isBuiltinScaleOperation(operation)) {
@@ -251,8 +251,8 @@ export const resolveColorMapping = (
         : mapping.ticks !== undefined ||
             operation.type === 'sequential' ||
             operation.type === 'diverging' ||
-            context.fieldType === DataFieldType.Continuous ||
-            context.fieldType === DataFieldType.Temporal
+            context.fieldType === FieldMeasurementType.Continuous ||
+            context.fieldType === FieldMeasurementType.Temporal
           ? 'continuous'
           : 'categories';
   for (const value of mapping.range) {

@@ -17,7 +17,7 @@ import type { ScaleContinuousNumeric as D3ScaleContinuousNumeric } from 'd3-scal
 import { array, boolean, enum as zodEnum, number, strictObject, string } from 'zod';
 
 import { RetikzDataError } from '../error';
-import { coerceTimestamp, DataFieldType } from '../model';
+import { coerceTimestamp, FieldMeasurementType } from '../model';
 import type { IRDataScalarValue } from '../model';
 import { BuiltinDataScale } from './constants';
 import { defineScale } from './contract';
@@ -142,8 +142,10 @@ const continuousResolution = (
   };
 };
 
-const continuousField = (fieldType: DataFieldType | undefined): boolean => fieldType !== DataFieldType.Categorical;
-const categoryField = (fieldType: DataFieldType | undefined): boolean => fieldType !== DataFieldType.Temporal;
+const continuousField = (fieldType: FieldMeasurementType | undefined): boolean =>
+  fieldType !== FieldMeasurementType.Categorical;
+const categoryField = (fieldType: FieldMeasurementType | undefined): boolean =>
+  fieldType !== FieldMeasurementType.Temporal;
 
 const linearDefinition = defineScale({
   type: BuiltinDataScale.Linear,
@@ -509,7 +511,7 @@ const sequentialDefinition = defineScale({
 const divergingDefinition = defineScale({
   type: BuiltinDataScale.Diverging,
   paramsSchema: gradientParamsSchema,
-  isFieldCompatible: fieldType => fieldType === undefined || fieldType === DataFieldType.Continuous,
+  isFieldCompatible: fieldType => fieldType === undefined || fieldType === FieldMeasurementType.Continuous,
   resolve: (context, params) => gradientResolution(context, params.scheme, true),
 });
 
