@@ -35,6 +35,7 @@ description: Use when writing, rewriting, synchronizing, or reviewing Retikz doc
 
 ## 核心契约
 
+- **完整覆盖源码能力**：文档必须完整覆盖对应源码公开入口（`exports`）的全部公开能力与关键行为分支，不得遗漏。写前先对照源码导出建立覆盖清单，确保每个公开能力在指南正文与 API 参考中都有明确归属与说明。
 - **双语成对**：普通文档 `zh` / `en` 成对，`zh` 是写作真源，`en` 语义同步；公开签名、JSDoc、Schema 与默认值以源码为契约真源。
 - **标题与路由**：H1 来自 frontmatter；`description` 脱离页面也能说明职责或入口；`contents`、`data`、`i18n` 三处与 URL 段严格对齐。
 - **多入口平等**：不默认以 React 为主；共同语义以 IR / 共享契约为基础，正文代码用 `DocTabs` 切换实际支持的 React / Vanilla / IR 写法，可复制示例使用真实公开导入与最上层 Source IR（不展示内部 Canonical 或 lower 结果）。
@@ -62,4 +63,4 @@ description: Use when writing, rewriting, synchronizing, or reviewing Retikz doc
 
 - **命名约定**：sidebar `label` 与 frontmatter `title` 一致，不另加包名或中英括号，代码标识符不翻译；中文组件标题用 `组件名 · 中文名`（如 `Node · 节点`），非组件属性专题用 `属性名 · 中文名`（如 `label · 标签`）；所有 `id` 用英文小写 kebab-case。
 - **固定 H2**：`安装与使用 / Installation and usage`（可安装包入口）、`接入方式 / Using this topic`（用法页最小入口）、`错误与限制 / Errors and limitations`、`相关属性 / Related props`（API/Schema/原理页及组件合页不设）、`章节内容 / Contents`（总纲直接子页）、`延伸阅读 / Further reading`（相关主题，统一用此标题，不与“章节内容”重复）。
-- **验证收尾**：改完按 [同步、验证与评审](references/validation-and-review.md) 执行格式化、静态检查与页面核验；Gemini 完整撰写或大范围重写后，按 `gemini-develop-flow` 在获批范围内执行只读 Hydrogen 读者评审。
+- **验证收尾**：改完按 [同步、验证与评审](references/validation-and-review.md) 执行格式化、静态检查与页面核验；完整撰写或大范围重写完成后，默认使用 **Hydrogen** 执行一轮只读读者评审（按 `gemini-develop-flow` 在获批范围内调度）。

@@ -531,3 +531,48 @@ test('报告无法静态检查的 Showcase 示例语法', async () => {
     await fixture.cleanup();
   }
 });
+
+test('报告行首或跨行的内联 ApiSourceLink 与 ApiValues，并放行正常行内用法', async () => {
+  const fixture = await createFixture();
+
+  try {
+    await fixture.write('packages/kernel/core/src/demo.ts', 'export const demo = 1;\n');
+    const badPage = `---
+title: 示例
+description: 内联 JSX 校验
+---
+
+## 说明
+
+<ApiSourceLink label="demo" path="packages/kernel/core/src/demo.ts" startLine={1}>\`demo\`</ApiSourceLink> 位于段首。
+
+- <ApiValues name="Demo" /> 位于列表项首。
+
+调用 <ApiSourceLink label="demo" path="packages/kernel/core/src/demo.ts" startLine={1}>
+  \`demo\`
+</ApiSourceLink> 发生跨行。
+
+调用 <ApiSourceLink label="demo" path="packages/kernel/core/src/demo.ts" startLine={1}>\`demo\`</ApiSourceLink> 与 <ApiValues name="Demo" /> 正常行内显示。
+
+| 成员 |
+| --- |
+| <ApiSourceLink label="demo" path="packages/kernel/core/src/demo.ts" startLine={1}>\`demo\`</ApiSourceLink> |
+`;
+    await fixture.write('apps/docs/src/modules/docs/contents/kernel/demo/index.zh.mdx', badPage);
+    await fixture.write('apps/docs/src/modules/docs/contents/kernel/demo/index.en.mdx', badPage);
+
+    const result = await auditDocs({
+      contentsRoot: fixture.contentsRoot,
+      repoRoot: fixture.repoRoot,
+      scope: 'kernel/demo',
+    });
+    const zhErrors = result.errors.filter(error => error.includes('index.zh.mdx'));
+
+    assert.equal(zhErrors.length, 3);
+    assert.match(zhErrors[0], /line 8: inline <ApiSourceLink> must not start a paragraph or list item/i);
+    assert.match(zhErrors[1], /line 10: inline <ApiValues> must not start a paragraph or list item/i);
+    assert.match(zhErrors[2], /line 12: inline <ApiSourceLink> must stay on a single line/i);
+  } finally {
+    await fixture.cleanup();
+  }
+});

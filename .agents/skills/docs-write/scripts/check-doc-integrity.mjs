@@ -529,11 +529,48 @@ const controlsCandidates = (directory, name, language) =>
 
 const anyExists = async candidates => (await Promise.all(candidates.map(exists))).some(Boolean);
 
+const collectInlineJsxIssues = content => {
+  const issues = [];
+  const stripped = content.replace(/```[\s\S]*?```/g, match => match.replace(/[^\n]/g, ''));
+  const lines = stripped.split(/\r?\n/);
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    const lineNumber = index + 1;
+
+    const lineStartMatch = /^\s*(?:(?:[-*+]|\d+\.)\s+)?<(ApiSourceLink|ApiValues)\b/.exec(line);
+    if (lineStartMatch) {
+      issues.push(
+        `line ${lineNumber}: inline <${lineStartMatch[1]}> must not start a paragraph or list item (add lead-in text to prevent block wrapping)`,
+      );
+      continue;
+    }
+
+    const sourceOpens = (line.match(/(?<!`)<ApiSourceLink\b/g) ?? []).length;
+    const sourceCloses = (line.match(/<\/ApiSourceLink>/g) ?? []).length;
+    if (sourceOpens > sourceCloses) {
+      issues.push(`line ${lineNumber}: inline <ApiSourceLink> must stay on a single line`);
+    }
+
+    const valuesOpens = (line.match(/(?<!`)<ApiValues\b/g) ?? []).length;
+    const valuesCloses = (line.match(/(?<!`)<ApiValues\b[^\n]*?(?:\/>|<\/ApiValues>)/g) ?? []).length;
+    if (valuesOpens > valuesCloses) {
+      issues.push(`line ${lineNumber}: inline <ApiValues> must stay on a single line`);
+    }
+  }
+
+  return issues;
+};
+
 const validateFile = async ({ contentsRoot, file, registeredRoutes, repoRoot, showcase, showcaseTaxonomy }) => {
   const errors = [];
   const content = await readFile(file, 'utf8');
   const language = languageOf(file);
   const label = relativeLabel(repoRoot, file);
+
+  for (const issue of collectInlineJsxIssues(content)) {
+    errors.push(`${label}: ${issue}`);
+  }
 
   for (const route of collectInternalLinks(content)) {
     const resolved = await routeTarget({ contentsRoot, language, registeredRoutes, route });
