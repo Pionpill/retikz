@@ -6,12 +6,15 @@ import type { DetailTableProps } from '@retikz/table-react';
 import { DetailColumn } from '@retikz/table-react';
 import type { FC } from 'react';
 
+import type { Lang } from '@/i18n';
 import { PreviewDetailTable, PreviewGraph } from '@/modules/docs/components/component-preview/theme';
 import {
   LogicFigureEntityKind,
   logicFigureEntityDefinitions,
   logicFigureRelationKinds,
 } from '@/modules/docs/components/logic-figure';
+
+import { dataTransformShapeI18n } from './data-transform-shape.i18n';
 
 const COLUMN_WIDTH = 64;
 
@@ -95,3 +98,14 @@ export const DataTransformShapeFigure: FC<DataTransformShapeFigureProps> = props
     </Layout>
   );
 };
+
+/** 变换前后表结构对照图的语言参数 */
+export type DataTransformShapeProps = Readonly<{ lang?: Lang }>;
+
+/** 展示汇总变换前后数据粒度与字段集合的对照 */
+const Demo: FC<DataTransformShapeProps> = props => {
+  const { lang = 'zh' } = props;
+  return <DataTransformShapeFigure {...dataTransformShapeI18n[lang]} />;
+};
+
+export default Demo;
