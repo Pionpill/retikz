@@ -8,4 +8,4 @@
 4. 单 worktree 不擅自 push、merge、切回 base、删除 worktree 或报告。commit 仍按计划授权和范围。
 5. 全部分支经人工 review/合并后，统一做 Alpha 契约收尾或 Beta milestone 出口审计；合并本身仍需授权。
 
-并发和模型由已授权计划与 `gpt-develop-flow` / `gemini-develop-flow` 决定；失败 worktree 更新事实和恢复步骤，不伪装完成。
+并发和模型由已授权计划与 `llm-roles` 决定；失败 worktree 更新事实和恢复步骤，不伪装完成。
