@@ -2,11 +2,11 @@ import type { Position } from '../primitives';
 import { vector2 } from '../primitives';
 
 /**
- * 凸包（Andrew's monotone chain）
- * @description 返回 CCW 顺序顶点、不含共线中间点；点数 < 3 时返回按 (x,y) 排序去重后的点。
- *   全部点共线时退化为两端点
+ * 计算二维点集的凸包顶点（Andrew 单调链算法）
+ * @description 返回不包含共线中间点的凸包顶点（数学坐标系下逆时针；屏幕 y 轴向下时视觉为顺时针）。点数少于 3 时返回按 `(x, y)` 排序去重后的点；全部点共线时退化为两端点
+ * @param points 待计算的二维点集；不会修改输入数组
+ * @returns 凸包顶点列表
  * @remarks 复杂度：时间 O(n log n)，空间 O(n)，n 为输入点数
- * @param points 待计算的二维点集
  */
 export const convexHull = (points: Array<Position>): Array<Position> => {
   const sortedPoints = [...points].sort((left, right) =>

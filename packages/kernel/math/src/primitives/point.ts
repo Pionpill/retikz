@@ -8,19 +8,21 @@ export type Vector2 = [number, number];
 export type Position = Vector2;
 
 /**
- * 有限数值守卫，会排除 Infinity 和 NaN
- * @param value 待判定的动态值
+ * 判断值是否为有限数（排除 `Infinity`、`-Infinity` 和 `NaN`）
+ * @param value 待判断的值
+ * @returns 为有限数时返回 `true` 并收窄类型为 `number`
  */
 export const isFiniteNumber = (value: unknown): value is number => Number.isFinite(value);
 
 /**
- * 有限二维点守卫
- * @param value 待判定的动态值
+ * 判断值是否为由两个有限数组成的二维坐标点
+ * @param value 待判断的值
+ * @returns 为有效二维点时返回 `true` 并收窄类型为 `Position`
  */
 export const isFinitePoint = (value: unknown): value is Position =>
   Array.isArray(value) && value.length === 2 && isFiniteNumber(value[0]) && isFiniteNumber(value[1]);
 
-/** 二维向量运算；不修改输入，单位化退化时可返回传入的 fallback 引用 */
+/** 二维向量运算；不修改输入，单位化退化时可返回传入的 `fallback` 引用 */
 export const vector2 = {
   /** 向量加法：`a + b` */
   add: (a: Vector2, b: Vector2): Vector2 => [a[0] + b[0], a[1] + b[1]],
@@ -28,54 +30,64 @@ export const vector2 = {
   sub: (a: Vector2, b: Vector2): Vector2 => [a[0] - b[0], a[1] - b[1]],
   /** 标量乘法：`a * k` */
   scale: (a: Vector2, k: number): Vector2 => [a[0] * k, a[1] * k],
-  /** 点积 */
+  /** 向量点积 */
   dot: (a: Vector2, b: Vector2): number => a[0] * b[0] + a[1] * b[1],
-  /** 二维叉积标量 */
+  /** 二维叉积标量（`a.x * b.y - a.y * b.x`） */
   cross: (a: Vector2, b: Vector2): number => a[0] * b[1] - a[1] * b[0],
-  /** 向量长度 */
+  /** 向量长度（欧氏范数） */
   length: (a: Vector2): number => Math.hypot(a[0], a[1]),
-  /** 单位化向量；零长度时返回 fallback
-   * @description fallback 默认 [1, 0]，epsilon 默认 DEFAULT_EPSILON；长度小于 epsilon 时返回 fallback 原引用
+  /**
+   * 将向量单位化；长度小于容差时返回兜底向量
+   * @param a 待单位化的向量
+   * @param fallback 向量退化时返回的兜底向量（原样返回引用），默认 `[1, 0]`
+   * @param epsilon 判定为零向量的长度阈值，默认 `DEFAULT_EPSILON`
+   * @returns 单位向量或 `fallback`
    */
   normalize: (a: Vector2, fallback: Vector2 = [1, 0], epsilon = DEFAULT_EPSILON): Vector2 => {
     const length = Math.hypot(a[0], a[1]);
     if (length < epsilon) return fallback;
     return [a[0] / length, a[1] / length];
   },
-  /** 单位化向量；零长度或非有限长度时返回 null
-   * @description epsilon 默认 0；长度非有限或小于等于 epsilon 时返回 null
+  /**
+   * 将向量单位化；长度为非有限数或不大于容差时返回 `null`
+   * @param a 待单位化的向量
+   * @param epsilon 判定为零向量的长度阈值，默认 `0`
+   * @returns 单位向量；退化时返回 `null`
    */
   normalizeOrNull: (a: Vector2, epsilon = 0): Vector2 | null => {
     const length = Math.hypot(a[0], a[1]);
     if (!Number.isFinite(length) || length <= epsilon) return null;
     return [a[0] / length, a[1] / length];
   },
-  /** 角度（度）转单位向量 */
+  /** 将角度（度）转换为单位方向向量 */
   fromAngleDegrees: (angle: number): Vector2 => {
     const radians = angle * DEG_TO_RAD;
     return [Math.cos(radians), Math.sin(radians)];
   },
-  /** 左手法向量 `[-y, x]`；不改变输入长度 */
+  /** 垂直法向量 `[-y, x]`，不改变向量长度 */
   normal: (a: Vector2): Vector2 => [-a[1], a[0]],
 };
 
-/** 点的位置关系运算；不修改输入，移动距离为零或两点重合时可返回原点引用 */
+/** 二维点运算；不修改输入，移动距离为 0 或两点重合时可能原样返回原点引用 */
 export const point = {
-  /** 两点欧氏距离 */
+  /** 计算两点之间的欧氏距离 */
   distance: (a: Position, b: Position): number => Math.hypot(b[0] - a[0], b[1] - a[1]),
   /**
-   * 返回 origin + direction × length 对应的新坐标
-   * @description 不自动单位化 direction；只有 direction 为单位向量时，实际位移长度才等于 length 的绝对值
+   * 沿给定方向前进指定距离：`origin + direction * length`
+   * @description 不会自动单位化 `direction`；仅当 `direction` 为单位向量时，实际位移距离等于 `|length|`
    */
   along: (origin: Position, direction: Vector2, length: number): Position =>
     vector2.add(origin, vector2.scale(direction, length)),
   /**
-   * 返回 origin - direction × length 对应的新坐标
-   * @description 不自动单位化 direction；只有 direction 为单位向量时，实际位移长度才等于 length 的绝对值
+   * 沿给定反方向后退指定距离：`origin - direction * length`
+   * @description 不会自动单位化 `direction`；仅当 `direction` 为单位向量时，实际位移距离等于 `|length|`
    */
   against: (origin: Position, direction: Vector2, length: number): Position =>
     vector2.sub(origin, vector2.scale(direction, length)),
-  /** 将 sourcePoint 朝 targetPoint 移动指定距离 */
+  /**
+   * 将起点朝目标点方向移动指定距离
+   * @description `distance` 为 0 或两点重合时原样返回 `sourcePoint`；`distance` 为负时背离目标点移动
+   */
   shiftToward: (sourcePoint: Position, targetPoint: Position, distance: number): Position => {
     if (distance === 0) return sourcePoint;
 
@@ -84,15 +96,16 @@ export const point = {
 
     return vector2.add(sourcePoint, vector2.scale(direction, distance));
   },
-  /** 精确相等比较，不使用容差 */
+  /** 判断两点坐标是否严格相等，不使用容差 */
   isEqual: (a: Position, b: Position): boolean => a[0] === b[0] && a[1] === b[1],
 };
 
 /**
- * 线性插值：a + (b - a) * t
- * @param a 起点
- * @param b 终点
- * @param t 插值参数；不限制在 0..1，区间外执行外插
+ * 在两点之间执行线性插值：`a + (b - a) * t`
+ * @param a 起点坐标
+ * @param b 终点坐标
+ * @param t 插值参数；不限制在 `[0, 1]` 内，超出范围时执行线性外插
+ * @returns 插值得到的坐标点
  */
 export const lerp = (a: Position, b: Position, t: number): Position => [
   a[0] + (b[0] - a[0]) * t,
