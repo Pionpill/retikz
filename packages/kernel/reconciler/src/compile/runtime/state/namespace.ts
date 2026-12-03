@@ -1,8 +1,9 @@
-import { RetikzCoreError, RetikzCoreErrorCode, registerFatalProbeError } from '@retikz/core';
+import { registerFatalProbeError } from '@retikz/core';
 import type { CompiledReferenceGeometry, ReferenceReadKind } from '@retikz/core';
 import type { PropertyPath, WithOptionalProperties } from '@retikz/foundation';
 import { createIdAllocator } from '@retikz/foundation';
 
+import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../../error';
 import type { CompileNamespaceKey } from '../../provenance';
 import type { DuplicateRegisterInfo } from '../../shared';
 import { createExecutionInvariantError } from '../errors';
@@ -136,7 +137,7 @@ export class NamespaceStack {
   ) {
     this.frameStack = [
       {
-        identity: options.rootIdentity ?? (Object.freeze({}) as CompileNamespaceKey),
+        identity: options.rootIdentity ?? ({} as CompileNamespaceKey),
         entryMap: new Map(),
         pathMap: new Map(),
       },
@@ -284,7 +285,7 @@ export class NamespaceStack {
   pushFrame(): void {
     this.snapshotIdentity = {};
     this.frameStack.push({
-      identity: Object.freeze({}) as CompileNamespaceKey,
+      identity: {} as CompileNamespaceKey,
       entryMap: new Map(),
       pathMap: new Map(),
     });
@@ -430,8 +431,8 @@ export class NamespaceStack {
     }
     if (entry?.scopeId !== undefined && this.scopeAncestorStack.some(ancestor => ancestor.scopeId === entry.scopeId)) {
       const source = this.scopeAncestorStack.findLast(ancestor => ancestor.id !== undefined)?.id;
-      const error = new RetikzCoreError({
-        code: RetikzCoreErrorCode.Compile,
+      const error = new RetikzReconcilerError({
+        code: RetikzReconcilerErrorCode.Compile,
         message: `Geometry reference from a descendant of Scope '${source}' cannot target ancestor Scope '${id}'`,
         details: { sourceScopeId: source, targetId: id },
       });

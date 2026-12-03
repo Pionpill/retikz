@@ -1,10 +1,11 @@
 import type {
   IRAxisLineTarget,
-  IRFoldStep,
-  IRPath,
-  IRStep,
   IRCirclePathStep,
   IREllipsePathStep,
+  IRFoldStep,
+  IRPath,
+  IRPathArrow,
+  IRStep,
   IRTarget,
 } from '@retikz/core';
 import type { RequireExactlyOne } from '@retikz/foundation';
@@ -100,7 +101,7 @@ export type InputStep =
 /** 具名路径构造函数的配置，必须选择一种步骤来源 */
 export type PathOptions = Omit<IRPath, 'type' | 'children' | 'arrow'> & {
   /** 端点箭头配置，或用方向字符串快捷启用起点、终点或两端箭头 */
-  arrow?: IRPath['arrow'] | '->' | '<-' | '<->';
+  arrow?: IRPathArrow | '->' | '<-' | '<->';
   /** 归一化时保留的作者元数据，不进入 Core IR */
   authoring?: unknown;
 } & RequireExactlyOne<{
@@ -114,7 +115,7 @@ export type PathOptions = Omit<IRPath, 'type' | 'children' | 'arrow'> & {
 export type InputPath = Pick<IRPath, 'type'> & PathOptions;
 
 /** 将方向简写转换为端点箭头对象，供 Kernel 与领域路径作者入口复用 */
-export const normalizePathArrow = (arrow: InputPath['arrow']): IRPath['arrow'] =>
+export const normalizePathArrow = (arrow: InputPath['arrow']): IRPathArrow | undefined =>
   typeof arrow === 'string'
     ? {
         ...(arrow === '<-' || arrow === '<->' ? { start: {} } : {}),
@@ -161,7 +162,6 @@ const normalizeStep = (input: InputStep): IRStep => {
 /** 将作者侧路径输入组装为 Source IR */
 export const normalizePath = (input: InputPath): IRPath => {
   const { authoring: _authoring, way, children, arrow, ...path } = input;
-  void _authoring;
   const authoredChildren = children !== undefined ? children.map(normalizeStep) : parseWay(way);
   const normalizedArrow = normalizePathArrow(arrow);
 

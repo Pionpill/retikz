@@ -50,8 +50,6 @@ export const mergePathStyle = (path: IRPathBase, scopeDefaults: MergedScopeDefau
   mergedPath.arrow = resolvePathArrows(path.arrow, scopeDefaults, masterColor);
   if (path.children !== undefined) {
     mergedPath.children = resolveStepLabels(path.children, labelDefault, masterColor);
-  } else {
-    delete mergedPath.children;
   }
 
   const label = resolvePathLabelField(path.label, labelDefault, masterColor);

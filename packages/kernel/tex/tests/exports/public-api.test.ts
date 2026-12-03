@@ -22,6 +22,8 @@ describe('[导出]公共 API', () => {
     expect(Object.keys(TexApi).sort()).toEqual([
       'MathJaxExtension',
       'MathJaxProfile',
+      'RetikzTexError',
+      'RetikzTexErrorCode',
       'createLowerTex',
       'createMathJaxEngine',
       'createMathJaxLowerTex',

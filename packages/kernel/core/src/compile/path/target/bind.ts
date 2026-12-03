@@ -5,7 +5,6 @@ import { pointAtArcAngle } from '@retikz/math';
 import type { Transform } from '../../../contract';
 import type { CanonicalPathStep, PathResolution } from '../../../resolve';
 import type { IRPosition, IRTarget } from '../../../schemas';
-import { isRelativeAccumulateTargetLike, isRelativeTargetLike } from '../../../shared';
 import type { BoundPathResolution, PathCompileContext, PathTargetResolver, TargetResolution } from '../types';
 
 /** 通过调用方提供的解析器读取目标的局部坐标，无法解析时返回 null */
@@ -48,19 +47,22 @@ const bindPathStepTargets = (
   let deferRelative = false;
   const out: Array<CanonicalPathStep> = [];
 
-  const bindStepTarget = (target: IRTarget, key: string): IRTarget => {
+  const bindStepTarget = (target: IRTarget, key: string): { value: IRTarget; binding: TargetResolution | null } => {
     let value = target;
-    if (isRelativeTargetLike(target) && !deferRelative) {
-      const base = previous ?? [0, 0];
-      value = [base[0] + target.relative[0], base[1] + target.relative[1]];
-    } else if (isRelativeAccumulateTargetLike(target) && !deferRelative) {
-      const base = previous ?? [0, 0];
-      value = [base[0] + target.relativeAccumulate[0], base[1] + target.relativeAccumulate[1]];
+    if (!deferRelative && !Array.isArray(target)) {
+      if ('relative' in target) {
+        const base = previous ?? [0, 0];
+        value = [base[0] + target.relative[0], base[1] + target.relative[1]];
+      } else if ('relativeAccumulate' in target) {
+        const base = previous ?? [0, 0];
+        value = [base[0] + target.relativeAccumulate[0], base[1] + target.relativeAccumulate[1]];
+      }
     }
 
-    targets.set(key, bindTarget(value, context, scopeChain));
+    const binding = bindTarget(value, context, scopeChain);
+    targets.set(key, binding);
 
-    return value;
+    return { value, binding };
   };
 
   for (let index = 0; index < steps.length; index += 1) {
@@ -72,14 +74,14 @@ const bindPathStepTargets = (
 
     if (step.kind === 'axis-line') {
       deferRelative = true;
-      const value = bindStepTarget(step.to, `${childrenKey},${index},"to"]`) as typeof step.to;
-      out.push({ ...step, to: value });
+      const { value } = bindStepTarget(step.to, `${childrenKey},${index},"to"]`);
+      out.push({ ...step, to: value as typeof step.to });
       continue;
     }
 
     if (step.kind === 'arc') {
       const center =
-        step.center === undefined ? undefined : bindStepTarget(step.center, `${childrenKey},${index},"center"]`);
+        step.center === undefined ? undefined : bindStepTarget(step.center, `${childrenKey},${index},"center"]`).value;
       out.push(center === undefined ? step : { ...step, center });
       if (previous && typeof step.radius === 'number' && step.center === undefined) {
         previous = pointAtArcAngle(previous, step.radius, step.endAngle);
@@ -93,19 +95,20 @@ const bindPathStepTargets = (
       const points = step.points.map((target, pointIndex) => {
         const key = `${pointsKey}${pointIndex}]`;
         let value: IRTarget = target;
-        if (isRelativeTargetLike(target) && !deferRelative) {
-          const base = smoothPrevious ?? [0, 0];
-          value = [base[0] + target.relative[0], base[1] + target.relative[1]];
-        } else if (isRelativeAccumulateTargetLike(target) && !deferRelative) {
-          const base = smoothPrevious ?? [0, 0];
-          value = [base[0] + target.relativeAccumulate[0], base[1] + target.relativeAccumulate[1]];
+        if (!deferRelative && !Array.isArray(target)) {
+          if ('relative' in target) {
+            const base = smoothPrevious ?? [0, 0];
+            value = [base[0] + target.relative[0], base[1] + target.relative[1]];
+          } else if ('relativeAccumulate' in target) {
+            const base = smoothPrevious ?? [0, 0];
+            value = [base[0] + target.relativeAccumulate[0], base[1] + target.relativeAccumulate[1]];
+          }
         }
 
         const binding = bindTarget(value, context, scopeChain);
         targets.set(key, binding);
         const point = binding.point;
-        if (point && !isRelativeTargetLike(target)) smoothPrevious = point;
-        if (point && isRelativeAccumulateTargetLike(target)) smoothPrevious = point;
+        if (point && (Array.isArray(target) || !('relative' in target))) smoothPrevious = point;
 
         return value;
       });
@@ -116,16 +119,16 @@ const bindPathStepTargets = (
     }
 
     if (step.kind === 'rectangle') {
-      const from = bindStepTarget(step.from, `${childrenKey},${index},"from"]`);
-      const to = bindStepTarget(step.to, `${childrenKey},${index},"to"]`);
+      const from = bindStepTarget(step.from, `${childrenKey},${index},"from"]`).value;
+      const to = bindStepTarget(step.to, `${childrenKey},${index},"to"]`).value;
       out.push({ ...step, from, to });
       continue;
     }
 
-    const value = bindStepTarget(step.to, `${childrenKey},${index},"to"]`);
+    const { value, binding } = bindStepTarget(step.to, `${childrenKey},${index},"to"]`);
     out.push({ ...step, to: value });
-    if (!isRelativeTargetLike(step.to)) {
-      const point = pointOfTarget(value, resolver, scopeChain);
+    if (Array.isArray(step.to) || !('relative' in step.to)) {
+      const point = binding?.point ?? pointOfTarget(value, resolver, scopeChain);
       if (point) previous = point;
     }
   }

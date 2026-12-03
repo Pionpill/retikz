@@ -1,4 +1,4 @@
-import type { IRScene, IRTheme, ThemeDefinition } from '@retikz/core';
+import type { IRTheme, ThemeDefinition } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
 import type { Context, FC, ReactNode } from 'react';
 import { createContext, useContext, useMemo } from 'react';
@@ -35,7 +35,7 @@ export const mergeThemeDefinitions = (
 /** 向子树 Layout 注入主题覆盖与主题风格定义 */
 export type ThemeProviderProps = {
   /** 注入给子树 `<Layout>` 的 sparse Theme */
-  theme?: IRScene['theme'];
+  theme?: IRTheme;
   /** 注入给子树 `<Layout>` 的 Core Theme definitions */
   themeDefinitions?: ReadonlyArray<ThemeDefinition>;
   /** 子树 */

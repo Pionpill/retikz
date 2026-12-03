@@ -1,5 +1,6 @@
 export * from './color';
 export * from './effects';
+export * from './fill-rule';
 export {
   BuiltinPatternShape,
   ConicGradientPaintSchema,

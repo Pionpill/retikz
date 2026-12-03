@@ -69,7 +69,7 @@ export const inverseTransformChain = (global: IRPosition, chain: ReadonlyArray<T
 };
 
 /** 当前 Scope 的合成消费态；仅 compile 内部使用，不进入 IR 或 Scene */
-export type ComposedScopeTransform = Readonly<{
+export type ComposedScopeTransform = {
   /** 按祖先到当前层排列的只读声明，用于输出及极端数值的逐项计算 */
   chain: ReadonlyArray<Transform>;
   /** 正向仿射矩阵 */
@@ -85,11 +85,11 @@ export type ComposedScopeTransform = Readonly<{
   /** 保持 CompiledNodeLayout 投影规则的逐轴缩放乘积 */
   scaleX: number;
   scaleY: number;
-}>;
+};
 
 /** 无变换 Scope 共享的只读消费态 */
-const IDENTITY_SCOPE_TRANSFORM: ComposedScopeTransform = Object.freeze({
-  chain: Object.freeze([]),
+const IDENTITY_SCOPE_TRANSFORM: ComposedScopeTransform = {
+  chain: [],
   forward: AFFINE_IDENTITY,
   inverse: AFFINE_IDENTITY,
   canApplyForwardMatrix: true,
@@ -97,7 +97,7 @@ const IDENTITY_SCOPE_TRANSFORM: ComposedScopeTransform = Object.freeze({
   rotation: 0,
   scaleX: 1,
   scaleY: 1,
-});
+};
 
 /** 从父级消费态组合本层变换；调用方提供的完整链只用于输出，不参与重复遍历 */
 export const composeScopeTransform = (
@@ -258,7 +258,7 @@ export const composeScopeTransform = (
 
 /** 用已合成消费态投影点；系数溢出时保留逐项算术的数值范围 */
 export const applyScopeTransform = (point: IRPosition, transform: ComposedScopeTransform): IRPosition => {
-  if (transform.chain.length === 0) return [point[0], point[1]];
+  if (transform.chain.length === 0) return point;
   return transform.canApplyForwardMatrix
     ? applyAffine(transform.forward, point)
     : applyTransformChain(point, transform.chain);
@@ -266,7 +266,7 @@ export const applyScopeTransform = (point: IRPosition, transform: ComposedScopeT
 
 /** 用已合成消费态反投影，保留零轴错误与极小非零轴的既有语义 */
 export const inverseScopeTransform = (point: IRPosition, transform: ComposedScopeTransform): IRPosition => {
-  if (transform.chain.length === 0) return [point[0], point[1]];
+  if (transform.chain.length === 0) return point;
   if (transform.inverse === null)
     throw new RetikzCoreError(RetikzCoreErrorCode.Compile, 'non-invertible scope transform');
   return transform.canApplyInverseMatrix

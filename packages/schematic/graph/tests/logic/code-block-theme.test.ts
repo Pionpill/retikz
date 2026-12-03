@@ -1,11 +1,11 @@
-import { DEFAULT_RESOLVED_THEME, resolveDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME, resolveDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import * as Graph from '../../src';
 
 describe('代码块主题令牌', () => {
   it.each([ThemeMode.Light, ThemeMode.Dark])('从有效的 %s 环境中派生 Neutral 代币', mode => {
-    const theme = { ...DEFAULT_RESOLVED_THEME, mode, colors: resolveDefaultCoreThemeColors(mode) };
+    const theme = { ...DEFAULT_CANONICAL_THEME, mode, colors: resolveDefaultCoreThemeColors(mode) };
 
     expect(Graph.resolveCodeBlockTokens(theme, new Map())).toEqual({
       textColor: 'currentColor',
@@ -23,13 +23,13 @@ describe('代码块主题令牌', () => {
         codeBlockTokens: { accentColor: '#123456', codeFontFamily: undefined, sectionBackground: { fill: '#abcdef' } },
       }),
     });
-    const theme = { ...DEFAULT_RESOLVED_THEME, name: 'custom' };
+    const theme = { ...DEFAULT_CANONICAL_THEME, name: 'custom' };
     const styles = new Map([[definition.name, definition]]);
     const result = Graph.resolveGraphTheme(theme, styles);
 
     expect(result.defaults.block?.cornerRadius).toBe(12);
     expect(result.codeBlockTokens).toEqual({
-      ...Graph.resolveCodeBlockTokens(DEFAULT_RESOLVED_THEME, new Map()),
+      ...Graph.resolveCodeBlockTokens(DEFAULT_CANONICAL_THEME, new Map()),
       accentColor: '#123456',
       sectionBackground: { fill: '#abcdef' },
     });
@@ -43,7 +43,7 @@ describe('代码块主题令牌', () => {
         throw cause;
       },
     });
-    const theme = { ...DEFAULT_RESOLVED_THEME, name: 'custom' };
+    const theme = { ...DEFAULT_CANONICAL_THEME, name: 'custom' };
 
     expect(() => Graph.resolveCodeBlockTokens(theme, new Map())).toThrow(Graph.RetikzGraphError);
     expect(() => Graph.resolveCodeBlockTokens(theme, new Map([[definition.name, definition]]))).toThrow(

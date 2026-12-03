@@ -1,92 +1,179 @@
 ---
 title: 校验与错误
-description: 使用 Foundation 的标量断言和结构化错误骨架，明确基础契约与领域包各自拥有的失败边界
+description: 使用 @retikz/foundation 的 RetikzError 异常骨架、错误码规范与标量断言，划清基础校验与领域错误归属
 ---
 
-Foundation 将通用标量校验和错误形态放在一起：断言复用最小规则，错误类型则让每个包保留自己的错误语义。
+在多包协作的调用链里，直接抛出裸 `Error('invalid input')` 会让调用方既分不清错误来自哪个包，也没法可靠地按错误类型做分支处理。Foundation 提供统一的结构化错误基类与两个轻量标量断言，让每个包既能共享一致的异常外形，又各自拥有独立的错误语义。
 
-## 基础用法
+## 结构化错误骨架
 
-`RetikzErrorOptions`、`RetikzError` 与 `isRetikzError` 提供所有包共享的最小错误骨架。领域包（即拥有这次失败语义的 owner）应继承 `RetikzError` 并定义自己的错误码、详情和恢复语义；`RetikzFoundationError` 只承载 Foundation 自己拥有的原子失败。
+基类 <ApiSourceLink label="RetikzError" path="packages/kernel/foundation/src/error.ts" startLine={29}>`RetikzError<TCode, TDetails>`</ApiSourceLink> 继承原生 `Error`，通过 <ApiSourceLink label="RetikzErrorOptions" path="packages/kernel/foundation/src/error.ts" startLine={9}>`RetikzErrorOptions`</ApiSourceLink> 构造，自动把 `this.name` 设为实际子类名，并在原生 `Error` 之上固定携带以下字段：
 
-Retikz 各包的错误码按模块组织：成员名使用 `模块 + 原因` 的 PascalCase，字符串值使用 `包前缀_模块_原因` 的 UPPER_SNAKE_CASE，例如 `ResolveInputInvalid: 'CHART_RESOLVE_INPUT_INVALID'`。跨模块的通用错误省略模块段，例如 `ContractViolation: 'CORE_CONTRACT_VIOLATION'`。调用方应使用对应包导出的错误码常量判断 `code`。
+| 成员                                                                                                                                | 类型                                       | 语义                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------- |
+| `code`                                                                                                                              | `TCode`                                    | 结构化错误码，由拥有该语义的包定义                                    |
+| `message`                                                                                                                           | `string`                                   | 面向调用方的可读错误说明                                              |
+| `details`                                                                                                                           | `TDetails`                                 | 与 `code` 绑定的结构化上下文；保留原对象引用，不自动深拷贝或冻结      |
+| `cause`                                                                                                                             | `unknown`（可选，默认 `undefined`）        | 原始异常或触发值；即使省略也会在实例上创建值为 `undefined` 的自有属性 |
+| <ApiSourceLink label="isRetikzError" path="packages/kernel/foundation/src/error.ts" startLine={107}>`isRetikzError`</ApiSourceLink> | `(value: unknown) => value is RetikzError` | 运行时判断动态值是否属于 `RetikzError` 继承体系并收窄类型             |
 
-一个包通常提供一个统一错误类，通过错误码区分模块。例如 `@retikz/diagram-react` 根入口导出 `RetikzDiagramReactError` 与 `RetikzDiagramReactErrorCode`；Branch 和 Flow 的 authoring 错误分别使用 `BranchChildInvalid`、`FlowChildInvalid` 等错误码。
+### 为领域包派生错误类
+
+全仓约定：**每个发布包通常只提供一个统一错误类**，用导出错误码常量区分模块和原因，而不是为每个小模块建一堆互不关联的异常类：
+
+- 成员名采用 `模块 + 原因` 的 PascalCase，字符串值采用 `包前缀_模块_原因` 的 UPPER_SNAKE_CASE（如 `ResolveInputInvalid: 'CHART_RESOLVE_INPUT_INVALID'`）。
+- 跨模块通用错误可省略模块段（如 `ContractViolation: 'CORE_CONTRACT_VIOLATION'`）。
+- 例如上层图表包 `@retikz/diagram-react` 根入口只导出 `RetikzDiagramReactError` 与 `RetikzDiagramReactErrorCode`，旗下不同图型的作者错误分别通过 `BranchChildInvalid`、`FlowChildInvalid` 等错误码区分。
 
 ```ts
-import { assertPositiveNumber, RetikzError, type ValueOf } from '@retikz/foundation';
+import { RetikzError, isRetikzError, type ValueOf } from '@retikz/foundation';
 
-type Details = Readonly<{ source: string }>;
+type DomainDetails = Readonly<{ source: string }>;
 
 const RetikzDomainErrorCode = {
-  Failed: 'DOMAIN_FAILED',
+  RenderInputInvalid: 'DOMAIN_RENDER_INPUT_INVALID',
 } as const;
 
-type RetikzDomainErrorCodeValue = ValueOf<typeof RetikzDomainErrorCode>;
+type RetikzDomainErrorCode = ValueOf<typeof RetikzDomainErrorCode>;
 
-class RetikzDomainError extends RetikzError<RetikzDomainErrorCodeValue, Details> {
-  constructor(details: Details, cause?: unknown) {
-    super({ code: RetikzDomainErrorCode.Failed, message: 'Domain failed', details, cause });
+class RetikzDomainError extends RetikzError<RetikzDomainErrorCode, DomainDetails> {
+  constructor(message: string, details: DomainDetails, cause?: unknown) {
+    super({ code: RetikzDomainErrorCode.RenderInputInvalid, message, details, cause });
+  }
+}
+
+try {
+  throw new RetikzDomainError('Invalid font size', { source: 'svg' });
+} catch (error) {
+  if (isRetikzError(error)) {
+    error.name; // 'RetikzDomainError'
+    error.code; // 'DOMAIN_RENDER_INPUT_INVALID'
   }
 }
 ```
 
-| 成员              | 类型                                       | 语义                                                       |
-| ----------------- | ------------------------------------------ | ---------------------------------------------------------- |
-| `code`            | `TCode`                                    | 结构化错误分类，由 owner 定义                              |
-| `message`         | `string`                                   | 面向调用方的错误消息                                       |
-| `details`         | `TDetails`                                 | owner 提供的结构化详情；保留对象身份，不自动深拷贝或冻结   |
-| `cause`           | `unknown`，可选                            | 原始异常或值；省略时仍创建值为 `undefined` 的 own property |
-| `isRetikzError()` | `(value: unknown) => value is RetikzError` | 判断值是否属于正常 `RetikzError` class hierarchy           |
+## Foundation 错误类与错误码
 
-## 标量断言
+错误类 <ApiSourceLink label="RetikzFoundationError" path="packages/kernel/foundation/src/error.ts" startLine={81}>`RetikzFoundationError`</ApiSourceLink> 专用于 Foundation 自身原子契约失败，提供两种构造重载：
 
-Foundation 内置少量用于基础契约失败的标量断言。它们只接收调用方已约束好 TypeScript 标量类型的值，成功时返回 `void`；未指定 owner 错误时，失败会抛出对应的 `RetikzFoundationError`。
+- `new RetikzFoundationError(message)`：快捷构造，自动填入 `RetikzFoundationErrorCode.Default` 与冻结空对象 `{}` 作为 `details`。
+- `new RetikzFoundationError(options)`：传入完整的 `{ code, message, details, cause? }`。
 
-### 内置断言
+错误码常量 <ApiSourceLink label="RetikzFoundationErrorCode" path="packages/kernel/foundation/src/error.ts" startLine={59}>`RetikzFoundationErrorCode`</ApiSourceLink> 定义了全部 5 个稳定错误码，调用方捕获后应通过常量名而不是裸字符串比对：
 
-| 方法                                                    | 作用                                   | 默认错误码                             |
-| ------------------------------------------------------- | -------------------------------------- | -------------------------------------- |
-| `assertNonEmptyString(value, label, createOwnerError?)` | 拒绝空串和只包含运行时标准空白的字符串 | `FOUNDATION_NON_EMPTY_STRING_REQUIRED` |
-| `assertPositiveNumber(value, label, createOwnerError?)` | 拒绝 `0`、负数和非有限数               | `FOUNDATION_POSITIVE_NUMBER_REQUIRED`  |
+| 常量成员                 | 字符串值                                 | 触发来源                                                                                                           |
+| ------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `Default`                | `'FOUNDATION_ERROR'`                     | 字符串快捷构造，以及 `compareProperties` / `mergeProperties` / `mergeDefinedProperties` / `pickDefined` 的通用失败 |
+| `NonEmptyStringRequired` | `'FOUNDATION_NON_EMPTY_STRING_REQUIRED'` | `assertNonEmptyString` 未传自定义工厂且校验失败                                                                    |
+| `PositiveNumberRequired` | `'FOUNDATION_POSITIVE_NUMBER_REQUIRED'`  | `assertPositiveNumber` 未传自定义工厂且校验失败                                                                    |
+| `Json`                   | `'FOUNDATION_JSON_ERROR'`                | `cloneAndFreezeJson` 与 `assertPlainDataContainers` 的结构校验失败                                                 |
+| `Color`                  | `'FOUNDATION_COLOR_ERROR'`               | `compositeOpaqueColor` 颜色不支持、底色含透明度或权重越界                                                          |
 
-### 指定 owner 错误
+## 标量断言与错误工厂
 
-第三个参数 `createOwnerError` 接收 `() => RetikzError` 工厂。校验成功时不调用；失败时调用一次并原样抛出返回的错误，保留其 `code`、`message`、`details` 与 `cause`。错误对象应在工厂内部创建，避免成功路径也承担构造成本。工厂自身抛出的异常也会原样传播。
+模块 <ApiSourceLink label="src/assert.ts" path="packages/kernel/foundation/src/assert.ts" startLine={1}>`assert.ts`</ApiSourceLink> 提供两个轻量运行时断言，内部直接复用 `NonBlankStringSchema` 与 `PositiveNumberSchema`，因此空白字符与有限数口径与 Schema 完全一致：
+
+- **非空字符串断言**（<ApiSourceLink label="assertNonEmptyString" path="packages/kernel/foundation/src/assert.ts" startLine={12}>`assertNonEmptyString(value, label, createOwnerError?)`</ApiSourceLink>）：要求 `value` 至少含一个非空白字符（不 trim），否则抛错。
+- **正数断言**（<ApiSourceLink label="assertPositiveNumber" path="packages/kernel/foundation/src/assert.ts" startLine={32}>`assertPositiveNumber(value, label, createOwnerError?)`</ApiSourceLink>）：要求 `value` 是严格大于 `0` 的有限数（拒绝 `0`、负数、`NaN`、`Infinity`），否则抛错。
+
+两个断言都只接收已经在 TypeScript 侧收窄为 `string` 或 `number` 的参数，校验通过时返回 `void`。第二个参数 `label` 用来标记当前字段或参数名，在抛出默认 `RetikzFoundationError` 时填入错误消息和 `details.label`（传入自定义工厂时不会使用 `label`）。
+
+### 为什么第三个参数是错误工厂函数？
+
+上层包复用这两个断言时，调用方往往希望捕获到**上层包自己的错误类**（例如 `RetikzCoreError`），而不是底层的 `RetikzFoundationError`。如果直接传一个错误实例，每次走成功的正常路径也会白白 `new Error()` 捕获调用栈。
+
+因此第三个参数设计为延迟执行的工厂 `() => RetikzError`：
+
+- 校验通过时，工厂**完全不会被调用**，零额外开销。
+- 校验失败时，工厂被调用一次，返回的错误原样抛出（Foundation 不会改写它的 `code`、`message`、`details` 或 `cause`）；工厂自身抛出的异常也会原样传播。
+- 省略工厂时，默认抛出 `RetikzFoundationError`，并在 `details: { label, value }` 与 `cause: value` 中保留失败现场。
 
 ```ts
+import { assertNonEmptyString, assertPositiveNumber } from '@retikz/foundation';
+
+// 1. 合法输入直接通过；若传入空串或全空白，会抛默认 RetikzFoundationError（FOUNDATION_NON_EMPTY_STRING_REQUIRED）
+assertNonEmptyString('node-a', 'node.id');
+
+// 2. 传入领域错误工厂（RetikzDomainError 沿用上节示例定义）：仅在 fontSize 无效时才构造并抛出
 const fontSize = 0;
-assertPositiveNumber(fontSize, 'SVG font size', () => new RetikzDomainError({ source: 'svg' }));
-// 抛出 RetikzDomainError，而不是 RetikzFoundationError
+assertPositiveNumber(
+  fontSize,
+  'SVG font size',
+  () => new RetikzDomainError('SVG font size must be positive.', { source: 'svg' }),
+);
 ```
 
-没有传入 `createOwnerError` 时，断言仍抛 `RetikzFoundationError`。字符串断言使用 `FOUNDATION_NON_EMPTY_STRING_REQUIRED`，正数断言使用 `FOUNDATION_POSITIVE_NUMBER_REQUIRED`，并在 `details` 与 `cause` 中保留原子失败信息。
+## 相关属性
 
-<SourceLinks
-  sources={[
+本节汇总本页涉及的错误类、错误码与断言函数；完整泛型约束与重载签名见 [API 参考](/kernel/packages/foundation/reference)。
+
+<ComponentProps
+  items={[
     {
-      label: '标量断言实现',
-      path: 'packages/kernel/foundation/src/assert.ts',
-      startLine: 12,
-      endLine: 43,
+      name: 'RetikzErrorOptions',
+      kind: 'type',
+      type: 'Readonly<{ code: TCode; message: string; details: TDetails; cause?: unknown }>',
+      description: '构造 `RetikzError` 及其子类所需的结构化参数。',
     },
     {
-      label: '结构化错误实现',
-      path: 'packages/kernel/foundation/src/error.ts',
-      startLine: 3,
-      endLine: 107,
+      name: 'RetikzError',
+      kind: 'type',
+      type: 'class RetikzError<TCode extends string = string, TDetails extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>> extends Error',
+      description: '全仓所有领域结构化错误的统一基类，携带 `code`、`message`、`details` 与 `cause`。',
     },
     {
-      label: '标量断言测试',
-      path: 'packages/kernel/foundation/tests/assert.test.ts',
-      startLine: 1,
-      endLine: 146,
+      name: 'RetikzFoundationError',
+      kind: 'type',
+      type: 'class RetikzFoundationError<TCode extends RetikzFoundationErrorCode = RetikzFoundationErrorCode, TDetails extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>> extends RetikzError<TCode, TDetails>',
+      description: 'Foundation 原子契约失败抛出的结构化错误，支持字符串快捷构造与完整选项构造。',
     },
     {
-      label: '结构化错误测试',
-      path: 'packages/kernel/foundation/tests/error.test.ts',
-      startLine: 6,
-      endLine: 68,
+      name: 'RetikzFoundationErrorCode',
+      kind: 'constant',
+      type: "Readonly<{ Default: 'FOUNDATION_ERROR'; NonEmptyStringRequired: 'FOUNDATION_NON_EMPTY_STRING_REQUIRED'; PositiveNumberRequired: 'FOUNDATION_POSITIVE_NUMBER_REQUIRED'; Json: 'FOUNDATION_JSON_ERROR'; Color: 'FOUNDATION_COLOR_ERROR' }>",
+      description: 'Foundation 包的 5 个稳定错误码常量集合。',
+    },
+    {
+      name: 'isRetikzError',
+      kind: 'function',
+      type: '(value: unknown) => value is RetikzError',
+      description: '运行时类型守卫，判断动态值是否继承自 `RetikzError`。',
+    },
+    {
+      name: 'assertNonEmptyString',
+      kind: 'function',
+      type: '(value: string, label: string, createOwnerError?: () => RetikzError) => void',
+      description:
+        '拒绝空串和全空白字符串；失败时调用 `createOwnerError` 或默认抛出 `FOUNDATION_NON_EMPTY_STRING_REQUIRED`。',
+    },
+    {
+      name: 'assertPositiveNumber',
+      kind: 'function',
+      type: '(value: number, label: string, createOwnerError?: () => RetikzError) => void',
+      description:
+        '拒绝小于等于 `0` 或非有限数；失败时调用 `createOwnerError` 或默认抛出 `FOUNDATION_POSITIVE_NUMBER_REQUIRED`。',
+    },
+  ]}
+/>
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '类型与契约',
+      description: '查看标量断言底层复用的 NonBlankStringSchema 与 PositiveNumberSchema',
+      url: '/kernel/packages/foundation/types-schemas',
+    },
+    {
+      title: '通用工具',
+      description: '查看会抛出 Json、Color 与 Default 错误码的运行时工具',
+      url: '/kernel/packages/foundation/utilities',
+    },
+    {
+      title: 'API 参考',
+      description: '查阅错误类重载与全部公开符号的完整签名',
+      url: '/kernel/packages/foundation/reference',
     },
   ]}
 />

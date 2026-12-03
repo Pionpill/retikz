@@ -20,7 +20,7 @@ import type { ThemeMode } from '../../shared';
 import type { CanonicalPosition } from '../position';
 import type { InputPaintResolution } from '../resource';
 import type { MergedScopeDefaults } from '../style';
-import type { CanonicalTextBlock, ColorResolvedTextLine, LabelTextColorSource } from '../text';
+import type { CanonicalTextBlock, LabelTextColorSource, TextLineColorSource } from '../text';
 
 /** 已解析描边颜色与绘制资源的节点标签引线 */
 export type CanonicalNodeLabelPin = Omit<Exclude<IRNodeLabel['pin'], boolean | undefined>, 'stroke' | 'shadow'> & {
@@ -80,9 +80,9 @@ export type CanonicalNodeLabel = Omit<
 
 /** 已补齐位置与放置默认值、颜色尚待解析的标签 */
 export type NodeLabelPlacementSource = Omit<IRNodeLabel, 'align' | 'position' | 'placement' | 'distance'> & {
-  align: CanonicalNodeLabel['align'];
-  position: CanonicalNodeLabel['position'];
-  placement: CanonicalNodeLabel['placement'];
+  align: NodeTextAlign;
+  position: NodeLabelPosition | number | CanonicalNodeLabelSidePosition;
+  placement: NodeLabelPlacement;
   distance: number;
 };
 
@@ -99,7 +99,7 @@ export type NodeLabelPrimaryColorSource = Omit<NodePrimaryColorSource, 'label'> 
 /** 已解析节点、正文和标签数值颜色的节点输入 */
 export type NodeColorSource = Omit<NodePrimaryColorSource, 'text' | 'label'> & {
   /** 已解析行级与片段颜色的正文 */
-  text?: string | Array<ColorResolvedTextLine>;
+  text?: string | Array<TextLineColorSource>;
   /** 已解析文字和引线颜色的附属标签 */
   label?: Array<NodeLabelColorSource>;
 };
@@ -143,7 +143,7 @@ export type NodeBoundaryResolveContext = {
 /** 结合节点视觉形状解析连接面定义与参数的回调 */
 export type NodeBoundaryResolver = (
   boundary: IRBoundary | undefined,
-  context: Readonly<Pick<NodeBoundaryResolveContext, 'visualDef' | 'visualParams' | 'irPath'>>,
+  context: Pick<NodeBoundaryResolveContext, 'visualDef' | 'visualParams' | 'irPath'>,
 ) => CanonicalNodeBoundary;
 
 /** 已补齐位置默认值并完成尺寸、间距缩放的节点布局配置 */
@@ -200,7 +200,7 @@ export type CanonicalNodeStyle = {
 };
 
 /** 已解析的节点输入、形状与默认连接面 */
-export type CanonicalNode = Readonly<{
+export type CanonicalNode = {
   /** 可选的声明名称 */
   id?: string;
   /** 同一节点的其他声明名称 */
@@ -223,7 +223,7 @@ export type CanonicalNode = Readonly<{
   labels: Array<CanonicalNodeLabel>;
   /** 已校验的元素动画 */
   animations: NonNullable<IRNode['animations']>;
-}>;
+};
 
 /** 节点解析所需的默认配置、扩展定义与诊断能力 */
 export type NodeResolveContext = {

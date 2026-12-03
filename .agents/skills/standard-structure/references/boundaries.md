@@ -15,13 +15,13 @@
 
 - 内部调度按 TypeScript 类型契约设计，消费方通过明确的类型调用；不为纯 JavaScript 调度额外维护类型校验和错误分支，纯 JavaScript 调用由第三方自行负责校验
 - JSON、持久化配置和其他类型不明确的数据，只在 parse / schema 边界完成一次 parse / 校验；Vanilla / adapter 的 `normalizeXxx` 只把已类型化的 `InputXxx` 组装为 Source IR，纵向领域 `resolveXxx` 再消费 context 唯一产出 Canonical / Resolution。进入内部实现后必须使用明确的数据类型，不以 `unknown` 或未收窄的宽联合继续传递
-- 优先让 TypeScript 表达类型约束，避免重复的 `typeof`、对象结构检查和对应的 `throw`；不得在 normalize、resolve、lower 或 emit 重复 schema 已覆盖或明确 TypeScript 类型已保证的约束。只保留入口校验、schema 未覆盖且 TypeScript 无法表达的真实业务不变量或查找失败诊断
+- 优先让 TypeScript 表达类型约束，避免重复的 `typeof`、对象结构检查和对应的 `throw`；不得在 normalize、resolve、lower 或 emit 重复 schema 已覆盖或明确 TypeScript 类型已保证的约束。已类型化标量断言（如 `string` / `number`）直接使用原生谓词，不绕道调用 Zod `.safeParse()`。只保留入口校验、schema 未覆盖且 TypeScript 无法表达的真实业务不变量或查找失败诊断
 
 ## 可变数据与快照边界
 
 - 外部输入和回调返回值按所有权处理：若外部仍持有可写引用，而内部需要稳定快照，只在接收边界隔离需要保留的数据；已独占移交或不可变的数据直接复用。不因对象来自用户、函数调用或跨包传递就深拷贝
-- 内部只读链路用只读类型表达并传原引用；独占数据可直接修改，共享数据需要独立修改时只复制从根到改动处的容器，复用不变子树。向可写回调交付内部缓存时，不得泄露仍需隔离的可变引用
-- `Readonly` 不提供运行时隔离，`Object.freeze` 只冻结当前层。仅在需要运行时只读保证且拥有对象时冻结相应层级，不冻结借用的用户对象，也不逐层重复冻结
+- 仅对外公开快照、防误改共享容器入参（`ReadonlyArray` / `ReadonlyMap` / `ReadonlySet`）及 COW 事务槽使用只读类型；单向内部上下文、阶段产物与可变运行时容器不机械包裹 `Readonly<...>`，禁止外层 `Readonly` 包裹内层可变容器。独占数据可直接修改，共享数据需要独立修改时只复制从根到改动处的容器，复用不变子树；向可写回调交付内部缓存时，不得泄露仍需隔离的可变引用
+- `Readonly` 不提供运行时隔离，`Object.freeze` 只冻结当前层。仅在需要运行时只读保证且拥有对象时冻结相应层级，不冻结借用的用户对象，也不逐层重复冻结；禁止对仅作 `Map` / `WeakMap` 键的空令牌 `{}`、冻结后随即浅展开（`...obj`）的临时对象及纯内部中间产物调用 `Object.freeze`
 
 ## 依赖方向
 

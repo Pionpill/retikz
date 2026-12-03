@@ -5,12 +5,13 @@ import { formatPropertyPath, readPropertyPath } from '@retikz/foundation';
 import { createExecutionInvariantError } from '../runtime';
 import { createOwnerPathResolver } from './identity';
 import type {
-  CompileSceneProvenance,
   CompileNamespaceKey,
   CompileOwnerKey,
   CompileProvenanceEmission,
   CompileProvenanceOwner,
   CompileProvenanceSnapshot,
+  CompileSceneOccurrence,
+  CompileSceneProvenance,
 } from './types';
 
 /** Weave 内部捕获单个基础元素，不经包根导出 */
@@ -18,6 +19,7 @@ export const captureLeafProvenance = Symbol('captureLeafProvenance');
 
 /** 输出提交器仅对确需重新绑定的图元查询局部发射记录 */
 export const readOutputEmission = Symbol('readOutputEmission');
+
 /** 仅提交会话关联生成槽位；未要求公开来源时直接保留局部发射 */
 export const sceneOutputCapture = Symbol('sceneOutputCapture');
 
@@ -27,14 +29,18 @@ export type GeneratedSceneSlot = {
   declaration: object;
   children?: (index: number) => GeneratedSceneSlot | undefined;
 };
+
 const generatedSlots = new WeakMap<CompileOwnerKey, string | object>();
+
 const declarationKeys = new WeakMap<object, object>();
+
 export const bindGeneratedSceneChildren = Symbol('bindGeneratedSceneChildren');
 
 /** 未能证明关联时使用本次来源自身，不把同一位置冒认为同一实体 */
 export const generatedSceneSlot = (owner: CompileOwnerKey): string | object => generatedSlots.get(owner) ?? owner;
 
 const primitiveOrigins = new WeakMap<ScenePrimitive, ScenePrimitive>();
+
 /** 物化副本沿用被借用图元的身份线索，而非依靠同类图元在数组中的位置 */
 export const emittedPrimitiveOrigin = (primitive: ScenePrimitive) => primitiveOrigins.get(primitive) ?? primitive;
 
@@ -45,7 +51,7 @@ export class CompileProvenanceTracker {
   private readonly childSlots = new WeakMap<CompileOwnerKey, NonNullable<GeneratedSceneSlot['children']>>();
 
   /** 文档根身份 */
-  readonly root = Object.freeze({}) as CompileOwnerKey;
+  readonly root = {} as CompileOwnerKey;
 
   /** 按实体键存储来源事实，最终图元路径由 capture 生成 */
   private readonly ownerMap = new Map<CompileOwnerKey, Omit<CompileProvenanceOwner, 'emissions'>>();
@@ -53,7 +59,7 @@ export class CompileProvenanceTracker {
   /** 图元对象对应的来源记录，capture 时补全最终路径 */
   private readonly primitiveRecordMap = new WeakMap<
     ScenePrimitive,
-    Readonly<{ owner: CompileOwnerKey; role: string; ordinal: number }>
+    { owner: CompileOwnerKey; role: string; ordinal: number }
   >();
 
   /** 同次收集内各实体按发射角色递增的序号 */
@@ -61,7 +67,7 @@ export class CompileProvenanceTracker {
 
   constructor(
     /** 本次来源根所在的作用域身份 */
-    readonly rootNamespace: CompileNamespaceKey = Object.freeze({}) as CompileNamespaceKey,
+    readonly rootNamespace: CompileNamespaceKey = {} as CompileNamespaceKey,
   ) {
     this.ownerMap.set(this.root, { kind: 'root', index: 0, generated: false, namespace: rootNamespace });
   }
@@ -144,14 +150,14 @@ export class CompileProvenanceTracker {
       }
     }
     for (const key of provenance.ownerMap.keys()) {
-      if (key !== provenance.root) ownerKeyMap.set(key, Object.freeze({}) as CompileOwnerKey);
+      if (key !== provenance.root) ownerKeyMap.set(key, {} as CompileOwnerKey);
     }
 
     for (const [sourceKey, sourceOwner] of provenance.ownerMap) {
       if (sourceKey === provenance.root) continue;
       let namespace = namespaceKeyMap.get(sourceOwner.namespace);
       if (namespace === undefined) {
-        namespace = Object.freeze({}) as CompileNamespaceKey;
+        namespace = {} as CompileNamespaceKey;
         namespaceKeyMap.set(sourceOwner.namespace, namespace);
       }
       const ownerKey = ownerKeyMap.get(sourceKey)!;
@@ -191,7 +197,7 @@ export class CompileProvenanceTracker {
 
   /** 在完整 Scene 分组排序后确定身份与父子位置，不为局部试算或缓存生成身份 */
   captureScene(primitives: ReadonlyArray<ScenePrimitive>): CompileSceneProvenance {
-    const occurrences: Array<CompileSceneProvenance['occurrences'][number]> = [];
+    const occurrences: Array<CompileSceneOccurrence> = [];
     const ownerPathOf = createOwnerPathResolver(this.ownerMap);
     const provenance = this.captureOwners(
       primitives,
@@ -229,7 +235,7 @@ export class CompileProvenanceTracker {
     generated: boolean,
     namespace: CompileNamespaceKey,
   ): CompileOwnerKey {
-    const key = Object.freeze({}) as CompileOwnerKey;
+    const key = {} as CompileOwnerKey;
     if (generated) {
       const slot = this.childSlots.get(parent)?.(index);
       if (slot) {

@@ -8,9 +8,8 @@ import type {
   IRScopeProps,
 } from '@retikz/core';
 
-import type { CompositeReplayTransaction } from '../../runtime';
+import type { CompositeReplayDeclaration } from '../../runtime';
 
-type Probe = NonNullable<CompositeReplayTransaction['declaration']>;
 // 作者声明快照；运行时句柄在捕获时已转换为可重新物化的值
 export type Declaration = {
   key?: string;
@@ -20,7 +19,7 @@ export type Declaration = {
     | { kind: 'bound'; child: IRChild; inputs: CompositeInputScope }
     | { kind: 'scope'; props: CompositeCompileScopeProps; children: CompositeOutputList }
     | { kind: 'irScope'; props: IRScopeProps; children: CompositeOutputList }
-    | { kind: 'replay'; probe: Probe; wrapper?: CompositeReplayWrapper };
+    | { kind: 'replay'; probe: CompositeReplayDeclaration; wrapper?: CompositeReplayWrapper };
 };
 
 /** 固定大小的输出页；替换不复制同父 key 索引 */

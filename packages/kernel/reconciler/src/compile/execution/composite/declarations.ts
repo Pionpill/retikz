@@ -10,12 +10,10 @@ import type {
 } from '@retikz/core';
 import { createContractViolationError } from '@retikz/core';
 
-import type { CompositeCompileOwner, CompositeCompileState, CompositeReplayTransaction } from '../../runtime';
+import type { CompositeCompileOwner, CompositeCompileState, CompositeReplayDeclaration } from '../../runtime';
 import { readCompositeChild } from './handle';
 import { applyOutputPatches, opaqueDescendantIds, packOutputList } from './output-list';
 import type { CompositeOutputList, Declaration } from './output-list';
-
-type Probe = NonNullable<CompositeReplayTransaction['declaration']>;
 
 const eligiblePages = new WeakMap<Array<Declaration>, boolean>();
 
@@ -181,7 +179,7 @@ export const materializeCompositeDeclaration = (
     ) => CompositeOutputChild;
     irScope: (props: IRScopeProps, children: CompositeOutputList, occurrence: CompileOccurrenceLocator) => IRScope;
     bind: (inputs: CompositeInputScope) => CompositeOutputChild;
-    replay: (probe: Probe, wrapper?: CompositeReplayWrapper) => CompositeOutputChild;
+    replay: (probe: CompositeReplayDeclaration, wrapper?: CompositeReplayWrapper) => CompositeOutputChild;
     freshReplays: WeakMap<Declaration, CompositeOutputChild>;
   },
   duplicates?: ReadonlySet<string>,

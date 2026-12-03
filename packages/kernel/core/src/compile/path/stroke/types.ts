@@ -15,11 +15,11 @@ import type { PathCompileContext, PathEmitOptions, PathEmitOutput, PathTargetCon
 import type { StrokeCommandFragment, StrokeEndpointPlacements } from './decoration';
 import type {
   PathCommandEmitter,
+  StrokeCornerSpan,
   StrokeCursor,
   StrokeLabelSample,
   StrokePathGeometry,
   StrokePositionModel,
-  lowerStrokePathGeometry,
 } from './geometry';
 
 /** 描边路径降解与绘制共享的编译上下文 */
@@ -47,7 +47,27 @@ export type StrokePrimitiveAppearance = ScenePrimitiveBase & PathPrimitiveAppear
 export type CompiledStrokeAppearance = WithRequiredProperties<StrokePrimitiveAppearance, 'strokeWidth'>;
 
 /** 基础路径降级结果，只保存几何命令、参数模型与边界点 */
-export type LoweredStrokePathGeometry = NonNullable<ReturnType<typeof lowerStrokePathGeometry>>;
+export type LoweredStrokePathGeometry = {
+  /** 应用圆角后的有效路径命令 */
+  commands: Array<PathCommand>;
+  /** 圆角前的原始路径命令；无圆角改写时与 commands 共享引用 */
+  originalCommands: Array<PathCommand>;
+  /** 圆角前每条命令对应的源步骤下标 */
+  originalStepIndexes: Array<number>;
+  /** 原始命令到圆角后命令区间的映射 */
+  spans: Array<Array<StrokeCornerSpan>>;
+  /** 当前每条命令对应的源步骤下标 */
+  stepIndexes: Array<number>;
+  /** 路径几何边界点 */
+  boundsPoints: Array<IRPosition>;
+  /** 首末端点是否来自自动连接面求交 */
+  endpointSource: {
+    firstAutoBoundary: boolean;
+    lastAutoBoundary: boolean;
+  };
+  /** 本次降级是否实际改写了圆角命令 */
+  roundedCommands: boolean;
+};
 
 /** 标签的路径放置与断口定位，不包含文本测量 */
 export type StrokeLabelPlacement = Omit<CompiledPathLabelLayout, 'block'> & {

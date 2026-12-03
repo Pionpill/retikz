@@ -22,8 +22,6 @@ import { PathLabelSchema } from './label';
 import { PathMarkPlacementSchema } from './mark';
 import { StepSchema } from './step';
 
-export { PathFillRule, PathFillRuleSchema } from '../style/fill-rule';
-
 /** 路径编译 kind 关键字 */
 export const BuiltinPath = {
   /** 标准描边路径 */

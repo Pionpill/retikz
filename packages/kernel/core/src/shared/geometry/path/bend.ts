@@ -8,7 +8,7 @@ import { DEFAULT_BEND_LOOSENESS } from './constants';
 const assertFiniteBendControls = (control1: Position, control2: Position): void => {
   if (!isFinitePoint(control1) || !isFinitePoint(control2)) {
     throw new RetikzCoreError(
-      RetikzCoreErrorCode.Compile,
+      RetikzCoreErrorCode.Geometry,
       'Bend produced a non-finite control point (looseness / angle too large); use smaller values.',
     );
   }

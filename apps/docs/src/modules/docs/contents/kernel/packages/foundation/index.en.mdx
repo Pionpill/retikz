@@ -1,68 +1,68 @@
 ---
 title: Foundation · foundation
-description: Browse the foundational contracts and shared utilities provided by @retikz/foundation
+description: Explore the domain-agnostic types, base schemas, snapshots, static color helpers, performance tracing, and structured error contracts in @retikz/foundation
 ---
 
-`@retikz/foundation` provides domain-neutral contracts that every package can reuse.
-
-## From configuration to a shared snapshot
-
-A Retikz extension needs contracts for its configuration, stable snapshots for registered data, and errors that identify the responsible package. These correspond to types and schemas, snapshot utilities, and structured errors. They are independent tools, not mandatory consecutive stages for every call.
-
-The example below freezes a detached copy. Editing the original configuration leaves the registered snapshot unchanged. A readonly Map protects only collection structure: its values retain their original identity, so shallow readonly access is not deep freezing.
-
-## Scope
-
-Foundation supplies shared atomic capabilities within the ecosystem. Core owns drawing schemas, Math owns geometry, and theme consumers own inheritance behavior. Use an existing domain schema directly without adding another JSON validation pass. Choose snapshot utilities when data must be copied and frozen independently.
-
-## Installation and usage
-
-<PackageManagerInstall packages="@retikz/foundation" />
-
-```ts
-import { cloneAndFreezeJson } from '@retikz/foundation';
-
-const source = { id: 'diagram', settings: { grid: true } };
-const snapshot = cloneAndFreezeJson(source, 'diagram config');
-
-source.settings.grid = false;
-snapshot.settings.grid; // true
-Object.isFrozen(snapshot.settings); // true
-```
-
-The example above illustrates one utility. Foundation provides reusable, business-domain-neutral capabilities for the Retikz ecosystem.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Foundation root entry',
-      path: 'packages/kernel/foundation/src/index.ts',
-      startLine: 1,
-      endLine: 8,
-    },
-    {
-      label: 'Root-only and subpath contract tests',
-      path: 'packages/kernel/foundation/tests/public-surface.test.ts',
-      startLine: 4,
-      endLine: 39,
-    },
-  ]}
-/>
+`@retikz/foundation` sits at the bottom of the Retikz dependency graph. It knows nothing about nodes, paths, coordinates, or themes—instead, it provides the small, domain-agnostic primitives reused across every package in the workspace, with `zod` as its sole runtime dependency.
 
 <ComponentAlert
   type="tip"
-  title="For Retikz packages and extension authors"
-  description="Foundation serves Retikz internal packages and community extension authors. It is not a general-purpose business utility library and makes no compatibility or maintenance commitment for use outside the Retikz ecosystem."
+  title="Intended audience"
+  description="Foundation targets Retikz maintainers and extension authors. If you only author diagrams with high-level components, you rarely need to install it directly, and it does not promise compatibility as a general-purpose utility library outside Retikz."
 />
 
 ## Responsibilities at a glance
 
-| Document            | Responsibility                                          | Reach for it when                   |
-| ------------------- | ------------------------------------------------------- | ----------------------------------- |
-| Utilities           | Readonly collections, JSON snapshots, and static colors | Reusing general utilities           |
-| Types & Schemas     | Compile-time types and open-value builders              | Reusing foundational type utilities |
-| Validation & Errors | Structured errors and scalar assertions                 | Defining a failure boundary         |
-| API Reference       | Public signatures, types, fields, and validation        | Looking up API or JSON contracts    |
+| Page                | Capabilities covered                                                                                                   | When to read                                                  |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Utilities           | ID allocation, readonly Maps, JSON snapshots & equality, property paths, shallow object helpers, static CSS colors     | When reusing runtime helpers or handling snapshots and colors |
+| Types & Contracts   | 10 compile-time type utilities, 8 built-in scalar/JSON schemas, open-string builder, and performance tracing contracts | When designing public types, Zod validation, or trace sinks   |
+| Validation & Errors | `RetikzError` base class, error-code conventions, Foundation error codes, and scalar assertions                        | When defining domain errors or asserting strings/numbers      |
+| API Reference       | Complete signatures, overloads, JSDoc, and schemas exported from the root entry                                        | When looking up exact parameters, defaults, or schemas        |
+
+## How the pieces work together
+
+When building a Retikz extension, the same non-graphical problems come up in almost every package:
+
+1. **Describe input boundaries**: Combine `RequireExactlyOne`, `OpenString`, and `PositiveNumberSchema` so editors keep autocomplete for built-in values while invalid numbers fail at the entry point.
+2. **Merge and freeze configuration**: Layer defaults and user overrides with `mergeDefinedProperties`, then turn the result into a deeply frozen snapshot with `cloneAndFreezeJson` so external mutations cannot corrupt registered state. When you only need to prevent `set` / `delete` / `clear` on a registry while preserving object identity, use `createReadonlyMap` instead.
+3. **Locate changes and report failures**: Address, sort, and format nested fields with the `PropertyPath` helpers during incremental updates or diagnostics; guard scalar invariants with `assertPositiveNumber` and throw your own `RetikzError` subclass so callers know which package owns the failure.
+4. **Report execution workload**: Emit deterministic phase counts—visited, reused, and changed occurrences—through the shared `PerformanceTraceRecord` and `PerformanceTraceSink` contracts.
+
+Each piece is independent; import only what you need.
+
+## Installation and usage
+
+Foundation exposes only its package root entry (<ApiSourceLink label="src/index.ts" path="packages/kernel/foundation/src/index.ts" startLine={1}>`src/index.ts`</ApiSourceLink>). Import all public APIs from `@retikz/foundation`; internal source files are not stable subpaths.
+
+<PackageManagerInstall packages="@retikz/foundation" />
+
+The minimal example below shallow-merges default options with user overrides and produces a deeply frozen snapshot detached from the input:
+
+```ts
+import { cloneAndFreezeJson, mergeDefinedProperties } from '@retikz/foundation';
+
+type GridOptions = { columns?: number; label?: string };
+
+const merged = mergeDefinedProperties<GridOptions>([
+  { columns: 4, label: 'default' },
+  { columns: undefined, label: 'compact' },
+]);
+
+const snapshot = cloneAndFreezeJson(merged);
+
+merged.label = 'mutated';
+snapshot.label; // 'compact'
+Object.isFrozen(snapshot); // true
+```
+
+## Boundaries
+
+Foundation stays deliberately small and holds only cross-domain primitives:
+
+- **Owned elsewhere**: Geometry, vectors, and matrices belong to `@retikz/math`; drawing intermediate representation (IR), drawing semantics, capability Definitions, and theme inheritance belong to `@retikz/core` and upper domain packages; compilation sessions and incremental scheduling belong to `@retikz/reconciler`.
+- **Avoid redundant validation**: When an input already passes through a domain Zod schema, consume its `parse()` output directly instead of adding an extra `JsonValueSchema` or `assertPlainDataContainers` pass.
+- **No browser dependencies**: Color helpers handle only a deterministic static CSS color subset and never read the DOM, CSS variables, or active theme mode.
 
 ## Contents
 
@@ -70,21 +70,25 @@ The example above illustrates one utility. Foundation provides reusable, busines
   items={[
     {
       title: 'Utilities',
-      description: 'Collection, JSON, and static-color utilities',
+      description:
+        'ID allocation, readonly Maps, JSON snapshots and equality, property paths, object helpers, and static CSS colors',
       url: '/kernel/packages/foundation/utilities',
     },
     {
-      title: 'Types & Schemas',
-      description: 'Type utilities and open-value builders',
+      title: 'Types & Contracts',
+      description:
+        'Compile-time type utilities, built-in base schemas, open-string builder, and performance tracing contracts',
       url: '/kernel/packages/foundation/types-schemas',
     },
     {
       title: 'Validation & Errors',
-      description: 'Structured errors and scalar assertions',
+      description: 'Structured error hierarchy, error-code conventions, and scalar assertion factories',
       url: '/kernel/packages/foundation/validation-errors',
     },
-
-    { title: 'API reference', description: 'Look up the complete public contract', url: '/kernel/packages/foundation/reference' },
-
-]}
+    {
+      title: 'API Reference',
+      description: 'Inspect every public symbol and schema exported from @retikz/foundation',
+      url: '/kernel/packages/foundation/reference',
+    },
+  ]}
 />

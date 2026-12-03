@@ -285,8 +285,8 @@ export class WeaveEditor {
         const state = this.transaction.readState(container);
         const found = state.ids?.get(target.id);
         if (found !== undefined) return found;
-        if (container.type === 'root') break;
-        container = this.transaction.readState(container).parent;
+        if (state.parent === null) break;
+        container = state.parent;
       }
     }
     throw new RetikzReconcilerError(RetikzReconcilerErrorCode.Contract, 'Unknown Weave target', {
@@ -296,15 +296,10 @@ export class WeaveEditor {
 
   /** 按判别类型替换权威输入，不保留被省略的旧覆盖 */
   private replaceEntryInput(entry: WeaveEntry, input: InputWeaveOwn): void {
-    if (entry.type === 'node' && input.type === 'node')
-      this.transaction.editState(entry).origin = { ...this.transaction.readState(entry).origin, own: input };
-    else if (entry.type === 'coordinate' && input.type === 'coordinate')
-      this.transaction.editState(entry).origin = { ...this.transaction.readState(entry).origin, own: input };
-    else if (entry.type === 'scope' && input.type === 'scope')
-      this.transaction.editState(entry).origin = { ...this.transaction.readState(entry).origin, own: input };
-    else if (entry.type === 'path' && input.type === 'path')
-      this.transaction.editState(entry).origin = { ...this.transaction.readState(entry).origin, own: input };
-    else throw new RetikzReconcilerError(RetikzReconcilerErrorCode.Contract, 'Weave input type does not match target');
+    if (entry.type !== input.type)
+      throw new RetikzReconcilerError(RetikzReconcilerErrorCode.Contract, 'Weave input type does not match target');
+    const state = this.transaction.editState(entry);
+    state.origin = { ...state.origin, own: input } as typeof state.origin;
   }
 
   /** 创建子树并收集新增条目，初始 context 在正式编译遍历时解析更新 */

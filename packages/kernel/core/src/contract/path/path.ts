@@ -1,7 +1,15 @@
 import type { PropertyPath } from '@retikz/foundation';
 import type { ZodType } from 'zod';
 
-import type { IRBoundaryLabel, IRPathBase, IRPathLabel, IRPosition, IRStep } from '../../schemas';
+import type {
+  IRBoundaryLabel,
+  IRPathBase,
+  IRPathLabel,
+  IRPosition,
+  IRStep,
+  PathPositionGeometry,
+  PathPositionMode,
+} from '../../schemas';
 import type { PathCommand, PathPrimitiveAppearance, ScenePrimitive } from '../scene';
 import type { TextBlockContent } from '../text';
 
@@ -40,9 +48,9 @@ export type PathDefinitionLabel<TLabel extends IRPathLabel = IRPathLabel> = Omit
   /** 归一化路径位置 */
   position: number;
   /** 已确定的比例解释方式 */
-  positionMode: NonNullable<IRPathLabel['positionMode']>;
+  positionMode: PathPositionMode;
   /** 继承合并后确定的定位几何 */
-  positionGeometry: NonNullable<IRPathLabel['positionGeometry']>;
+  positionGeometry: PathPositionGeometry;
   /** 路径相对放置方向 */
   side: NonNullable<IRPathLabel['side']>;
   /** 与路径的距离 */
@@ -79,7 +87,7 @@ export type PathDefinitionConfig<TPath extends IRPathBase = IRPathBase> = TPath 
 export type CompiledPathAppearance = Readonly<
   {
     /** 宿主生效的主色，保留至选定的路径定义消费 */
-    color?: NonNullable<IRPathBase['style']>['color'];
+    color?: string;
     /** 宿主声明了有效描边或描边宽度，供填充型扩展决定是否绘制轮廓 */
     strokeEnabled: boolean;
   } & PathPrimitiveAppearance

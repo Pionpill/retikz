@@ -1,4 +1,4 @@
-import { DEFAULT_RESOLVED_THEME } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import type { ExternalRow } from '@retikz/data';
 import { lowerPlotWithLineage } from '@retikz/plot';
@@ -31,7 +31,7 @@ const plotOf = (
         guides: { axis: false },
       },
     }),
-    { theme: DEFAULT_RESOLVED_THEME, recipe: slopeChartDefinition, chartThemeDefinitions: [], runtime },
+    { theme: DEFAULT_CANONICAL_THEME, recipe: slopeChartDefinition, chartThemeDefinitions: [], runtime },
   ).plot;
 
 const isScope = (child: IRChild): child is IRScope => child.type === 'scope';

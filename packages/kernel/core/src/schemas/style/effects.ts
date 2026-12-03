@@ -1,6 +1,6 @@
 import type { ValueOf } from '@retikz/foundation';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
-import { object, enum as zodEnum, number, lazy } from 'zod';
+import { strictObject, enum as zodEnum, number } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { CssColorSchema, OpacitySchema } from './color';
@@ -50,19 +50,15 @@ export const BlendMode = {
 export type BlendMode = ValueOf<typeof BlendMode>;
 
 /** 校验预设阴影或显式偏移；单独指定的样式字段覆盖预设值 */
-export const DropShadowSchema = object({
+export const DropShadowSchema = strictObject({
   preset: zodEnum(ShadowPreset).optional().describe('Seeds offsets, blur and color.'),
   offsetX: number().optional().describe('Horizontal offset in user units.'),
   offsetY: number().optional().describe('Vertical offset in user units; positive is down.'),
   blur: NonNegativeNumberSchema.optional().describe('Blur radius in user units; zero gives a hard edge.'),
-  color: lazy(() => CssColorSchema)
-    .optional()
-    .describe(
-      'Shadow color, any CSS color (overrides preset); when neither preset nor color given = translucent black rgba(0,0,0,0.5).',
-    ),
-  opacity: lazy(() => OpacitySchema)
-    .optional()
-    .describe('Shadow opacity multiplier applied to the resolved shadow color.'),
+  color: CssColorSchema.optional().describe(
+    'Shadow color, any CSS color (overrides preset); when neither preset nor color given = translucent black rgba(0,0,0,0.5).',
+  ),
+  opacity: OpacitySchema.optional().describe('Shadow opacity multiplier applied to the resolved shadow color.'),
 })
   .refine(s => s.preset !== undefined || (s.offsetX !== undefined && s.offsetY !== undefined), {
     message: 'Provide a `preset`, or explicit `offsetX` + `offsetY`.',

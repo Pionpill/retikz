@@ -3,6 +3,7 @@ import type { PropertyPath } from '@retikz/foundation';
 import type { CanonicalNodeBoundary } from '../../resolve';
 import type {
   IRAbsoluteTarget,
+  IRAnchorRef,
   IRAtPosition,
   IRBetweenPosition,
   IRNodeTarget,
@@ -22,7 +23,7 @@ export type ReferenceReadKind =
   | 'boundary'
   | {
       /** 实际读取的命名、角度或边比例锚点 */
-      anchor: NonNullable<IRNodeTarget['anchor']>;
+      anchor: IRAnchorRef;
       /** 视觉形状或默认连接面；额外覆盖保持完整边界依赖 */
       boundary?: 'shape';
     };
@@ -31,17 +32,17 @@ export type ReferenceReadKind =
 export type PositionReferenceState = 'resolved' | 'scope-placeholder';
 
 /** 位置解析器可读取的引用状态与节点几何 */
-export type PositionReferenceView = Readonly<{
+export type PositionReferenceView = {
   /** 引用当前是否已经完成布局 */
   state: PositionReferenceState;
   /** 引用目标的几何编译产物 */
   geometry: CompiledReferenceGeometry;
   /** 引用声明来源 */
   irPath?: PropertyPath;
-}>;
+};
 
 /** 位置解析所需的引用查询与坐标转换能力 */
-export type PositionEvaluateContext = Readonly<{
+export type PositionEvaluateContext = {
   /** 相对定位默认距离 */
   nodeDistance: number;
   /** 按当前命名空间的可见范围查询已注册引用 */
@@ -52,34 +53,33 @@ export type PositionEvaluateContext = Readonly<{
   toWorld: (local: IRPosition) => IRPosition;
   /** 解析两目标间插值位置的世界坐标；省略此回调时无法解析 between */
   evaluateBetweenWorld?: (between: IRBetweenPosition) => IRPosition | null;
-}>;
+};
 
 /** 同一位置在当前作用域和世界坐标系中的坐标 */
-export type PositionEvaluation = Readonly<{
+export type PositionEvaluation = {
   /** 当前 Scope 局部坐标 */
   localPoint: IRPosition;
   /** 世界坐标 */
   worldPoint: IRPosition;
-}>;
+};
 
 /** 目标解析额外需要的节点连接面与锚点查询能力 */
-export type PositionTargetEvaluateContext = PositionEvaluateContext &
-  Readonly<{
-    /** 解析目标额外指定的连接面；沿用布局或视觉形状时可省略结果 */
-    bindNodeTargetBoundary?: (
-      target: IRNodeTarget,
-      reference: PositionReferenceView,
-    ) => CanonicalNodeBoundary | undefined;
-    /** 返回节点目标的世界坐标中心或显式锚点，结果不含 target.offset */
-    evaluateNodeTargetPoint: (
-      target: IRNodeTarget,
-      reference: PositionReferenceView,
-      canonicalBoundary: CanonicalNodeBoundary | undefined,
-    ) => IRPosition;
-  }>;
+export type PositionTargetEvaluateContext = PositionEvaluateContext & {
+  /** 解析目标额外指定的连接面；沿用布局或视觉形状时可省略结果 */
+  bindNodeTargetBoundary?: (
+    target: IRNodeTarget,
+    reference: PositionReferenceView,
+  ) => CanonicalNodeBoundary | undefined;
+  /** 返回节点目标的世界坐标中心或显式锚点，结果不含 target.offset */
+  evaluateNodeTargetPoint: (
+    target: IRNodeTarget,
+    reference: PositionReferenceView,
+    canonicalBoundary: CanonicalNodeBoundary | undefined,
+  ) => IRPosition;
+};
 
 /** 目标的位置及直接引用的节点与连接面 */
-export type PositionTargetEvaluation = Readonly<{
+export type PositionTargetEvaluation = {
   /** 原始目标配置 */
   target: IRAbsoluteTarget;
   /** 当前作用域的局部坐标，无法定位时为 null */
@@ -90,7 +90,7 @@ export type PositionTargetEvaluation = Readonly<{
   reference?: PositionReferenceView;
   /** 节点目标选用的连接面 */
   canonicalBoundary?: CanonicalNodeBoundary;
-}>;
+};
 
 /** 目标的世界坐标与引用结果，尚未转换为局部坐标 */
 export type PositionTargetWorldEvaluation = Omit<PositionTargetEvaluation, 'point'>;

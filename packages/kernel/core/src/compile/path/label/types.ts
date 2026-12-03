@@ -1,4 +1,4 @@
-import type { GroupPrimitive } from '../../../contract';
+import type { Transform } from '../../../contract';
 import type { IRPosition } from '../../../schemas';
 import type { CompiledTextBlockLayout, TextLayoutContext } from '../../text';
 import type { PathCompileContext } from '../types';
@@ -22,7 +22,7 @@ export type CompiledPathLabelLayout = {
   /** 旋转前的文本块顶边 */
   top: number;
   /** 图元需要应用的旋转 */
-  transforms?: GroupPrimitive['transforms'];
+  transforms?: Array<Transform>;
   /** 旋转后的文本块边界，用于断线与输出范围计算 */
   boundsPoints: Array<IRPosition>;
 };

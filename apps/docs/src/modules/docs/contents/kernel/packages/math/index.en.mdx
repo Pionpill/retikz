@@ -1,23 +1,34 @@
 ---
 title: Math · math
-description: Browse @retikz/math geometry primitives, coordinate transforms, and algorithms
+description: Explore the zero-dependency 2D geometry primitives, coordinate transforms, and computational geometry algorithms in @retikz/math
 ---
 
-`@retikz/math` owns dependency-free math and geometry computation, without drawing-domain or rendering semantics.
+`@retikz/math` is Retikz's 2D numerical and computational geometry engine. It has **zero runtime dependencies** and knows nothing about nodes, paths, IR, themes, or the DOM—every function operates purely on numbers, tuples, and plain objects so Core, Layout, Plot, and Render share one consistent math contract.
 
-## From geometry to a computed result
+## Responsibilities at a glance
 
-Suppose a connection must meet the boundary of a rotated shape. Primitives describe points, directions, and bounds; transforms put them into a shared space; intersection algorithms find candidate attachment points. These capabilities cooperate through numbers and geometry, without constructing drawing elements or SVG.
+| Page          | Capabilities covered                                                                                      | When to read                                                           |
+| ------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Primitives    | Default tolerance, finiteness guards, angle normalization, points/vectors, AABBs, rects, ellipses, arcs   | When constructing points/vectors, merging bounds, or sampling arcs     |
+| Transforms    | Local/world space conversion, 2D affine matrix composition, invertibility & similarity scale checks       | When working inside rotated shapes or composing multi-step transforms  |
+| Algorithms    | Intersections, circles & triangles, polygons & hulls, curve slicing/metrics/projection, filleted contours | When computing intersections, distance-based curve lookups, or fillets |
+| API Reference | Complete signatures, types, and return contracts for all 87 exported symbols                              | When looking up exact parameter types, defaults, or edge cases         |
 
-The figure shows coordinate conversion: the local point stays fixed while moving or rotating its shape changes world coordinates. Callers can use the result for layout, hit testing, or drawing; Math does not choose that purpose.
+## How the three layers work together
+
+Consider routing a connector edge right up to the border of a rotated rectangle:
+
+1. **Primitives** describe the shape center, local directions, and axis-aligned bounding boxes;
+2. **Transforms** map local coordinates into canvas world space (or pull world points back into local space);
+3. **Algorithms** run ray intersections, curve sampling, or contour filleting and hand exact coordinates back to layout or rendering.
+
+The interactive preview below demonstrates local-to-world conversion: keep the local point fixed while adjusting the shape center or rotation angle to watch its world position move.
 
 <ComponentPreview files="/kernel/packages/math/transforms/coordinate-spaces" size="lg" hideCode />
 
-## Choosing capabilities
-
-Start with points and vectors for displacement and length. Convert different coordinate spaces before testing intersections or containment. Check angle units per function: affine and centered-shape rotations use radians, while methods named Degrees take degrees. Empty, collinear, or zero-length inputs may return a sentinel rather than throw; follow each method’s contract.
-
 ## Installation and usage
+
+Import every public symbol from the package root entry <ApiSourceLink label="src/index.ts" path="packages/kernel/math/src/index.ts" startLine={1}>`@retikz/math`</ApiSourceLink>.
 
 <PackageManagerInstall packages="@retikz/math" />
 
@@ -27,30 +38,17 @@ import { point, vector2, type Position, type Vector2 } from '@retikz/math';
 const start: Position = [20, 10];
 const offset: Vector2 = [40, -15];
 const end = vector2.add(start, offset); // [60, -5]
-const distance = point.distance(start, end); // approximately 42.7
+const distance = point.distance(start, end); // ~42.72
 ```
 
-The example uses the root entry's point and vector operations. Read the corresponding documents for the concrete semantics and boundaries of primitives, transforms, and algorithms.
+## Shared conventions and boundaries
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Math root entry',
-      path: 'packages/kernel/math/src/index.ts',
-      startLine: 1,
-      endLine: 4,
-    },
-  ]}
-/>
+Keeping four package-wide rules in mind avoids most numerical surprises:
 
-## Responsibilities at a glance
-
-| Document      | Responsibility                                         | Reach for it when                 |
-| ------------- | ------------------------------------------------------ | --------------------------------- |
-| Primitives    | Points, vectors, bounds, ellipses, and arcs            | Constructing or reading geometry  |
-| Transforms    | Moving geometry between coordinate spaces              | Working with layout or transforms |
-| Algorithms    | Intersections, curve slicing, and point-fitting curves | Deriving geometric results        |
-| API reference | Public signatures, types, and results                  | Look up an exact contract         |
+- **Coordinate system**: Standard SVG / Canvas screen coordinates (`+x` right, `+y` down); `0°` points along `+x`, `90°` along `+y`, and positive angles sweep clockwise on screen.
+- **Angle units**: Matrices and `CenteredShape.rotate` use **radians**; arc sweeps and functions with `Degrees` in their name use **degrees**. Convert between them with `DEG_TO_RAD` and `RAD_TO_DEG`.
+- **Degenerate inputs return sentinel values**: Parallel lines, empty point sets, and zero-length vectors typically return `null`, `undefined`, or an empty array rather than throwing. Default floating-point tolerance is `DEFAULT_EPSILON` (`1e-9`).
+- **Pure math only**: Functions are deterministic and never mutate input tuples or objects; anchor semantics, styling, and rendering belong to `@retikz/core` and upper packages.
 
 ## Contents
 
@@ -58,21 +56,23 @@ The example uses the root entry's point and vector operations. Read the correspo
   items={[
     {
       title: 'Primitives',
-      description: 'Points, vectors, bounds, ellipses, and arcs',
+      description: 'Finiteness guards, angle sweeps, points and vectors, bounds, ellipses, and arcs',
       url: '/kernel/packages/math/primitives',
     },
     {
       title: 'Transforms',
-      description: 'Conversion between coordinate spaces',
+      description: 'Local/world coordinate conversions and 2D affine matrix composition',
       url: '/kernel/packages/math/transforms',
     },
     {
       title: 'Algorithms',
-      description: 'Intersections, curve slicing, and point-fitting curves',
+      description: 'Intersections, circles, polygons, hulls, curve slicing/metrics, and filleted contours',
       url: '/kernel/packages/math/algorithms',
     },
-
-    { title: 'API reference', description: 'Look up the complete public contract', url: '/kernel/packages/math/reference' },
-
-]}
+    {
+      title: 'API Reference',
+      description: 'Inspect all 87 public symbols and return contracts exported by @retikz/math',
+      url: '/kernel/packages/math/reference',
+    },
+  ]}
 />

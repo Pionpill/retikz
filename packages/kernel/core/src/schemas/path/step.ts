@@ -216,7 +216,7 @@ const refinePartialAngles = (
 export const ArcStepSchema = strictObject({
   type: literal('step'),
   kind: literal('arc'),
-  startAngle: number().describe('Degrees clockwise from +x (90? points down).'),
+  startAngle: number().describe('Degrees clockwise from +x (90° points down).'),
   endAngle: number().describe('Arc end angle in degrees; sweep direction inferred from startAngle vs endAngle'),
   radius: StepRadiusSchema.describe('Arc radius. Number creates a circular arc; `{ x, y }` creates an elliptical arc.'),
   center: TargetSchema.optional().describe('Explicit arc center. Omitted fields use the current cursor as center.'),

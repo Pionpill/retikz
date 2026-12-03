@@ -1,6 +1,6 @@
 import type { ValueOf } from '@retikz/foundation';
 import { PositiveNumberSchema } from '@retikz/foundation';
-import { string, union, enum as zodEnum, number, object, lazy } from 'zod';
+import { string, union, enum as zodEnum, number, strictObject } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 /** CSS font-weight 关键字 */
@@ -89,11 +89,11 @@ export const FontWeightSchema = union([zodEnum(FontWeightKeyword), number()]);
 export const FontStyleSchema = zodEnum(FontStyle);
 
 /** 校验正文、标签和作用域默认样式共用的字体覆盖字段 */
-export const FontSchema = object({
+export const FontSchema = strictObject({
   family: FontFamilySchema.optional().describe('CSS font family or fallback list.'),
-  size: lazy(() => FontSizeSchema)
-    .optional()
-    .describe('Font size in user units, presets, or relative units. Omitted fields use inherited text defaults.'),
+  size: FontSizeSchema.optional().describe(
+    'Font size in user units, presets, or relative units. Omitted fields use inherited text defaults.',
+  ),
   weight: FontWeightSchema.optional(),
   style: FontStyleSchema.optional(),
 });

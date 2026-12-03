@@ -16,8 +16,8 @@ import { createDomRenderTarget } from '@retikz/vanilla/dom';
 import type { CSSProperties, FC, ReactNode, Ref } from 'react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
-import type { ScopeStyleProps } from '../components/Scope';
-import { Scope } from '../components/Scope';
+import type { ScopeStyleProps } from '../components';
+import { Scope } from '../components';
 import { KernelDisplayName } from '../shared';
 import {
   mergeThemeDefinitions,
@@ -202,10 +202,11 @@ export const Layout: FC<LayoutProps> = props => {
       rendererInput = { backend: 'canvas', host, immutableOptions: { backend: 'canvas', idPrefix: resolvedIdPrefix } };
     }
     const { host } = rendererInput;
+    const isInput = isInputScene(resolvedIR);
     if (!previous || previous.host !== host || !compareProperties(previous.options.reconciler, options.reconciler)) {
       const config = { current: renderConfig };
       let target: RenderTarget;
-      const normalized = isInputScene(resolvedIR) ? normalizeScene(resolvedIR) : { ir: resolvedIR, contributions: [] };
+      const normalized = isInput ? normalizeScene(resolvedIR) : { ir: resolvedIR, contributions: [] };
       const runtimeOptions = {
         ...options,
         reconciler:
@@ -219,7 +220,7 @@ export const Layout: FC<LayoutProps> = props => {
       };
       const runtime = new SceneRuntime(normalized.ir, {
         ...runtimeOptions,
-        bindings: isInputScene(resolvedIR) ? normalized : undefined,
+        bindings: isInput ? normalized : undefined,
       });
       previous?.runtime.dispose();
       active.current = { runtime, resolvedIR, normalized, options, host, config };
@@ -246,7 +247,7 @@ export const Layout: FC<LayoutProps> = props => {
         const normalized =
           previous.resolvedIR === resolvedIR
             ? previous.normalized
-            : isInputScene(resolvedIR)
+            : isInput
               ? normalizeScene(resolvedIR)
               : { ir: resolvedIR, contributions: [] };
         if (sameInput) previous.runtime.updateTarget();
@@ -268,11 +269,7 @@ export const Layout: FC<LayoutProps> = props => {
           if (batch === undefined)
             previous.runtime.replace(
               normalized.ir,
-              bindInputCompileOptions(
-                normalized.ir,
-                isInputScene(resolvedIR) ? normalized : undefined,
-                options.compile,
-              ),
+              bindInputCompileOptions(normalized.ir, isInput ? normalized : undefined, options.compile),
             );
           else if (batch.patched.length) previous.runtime.update(batch);
           else if (priorConfig !== renderConfig) previous.runtime.updateTarget();
@@ -284,19 +281,10 @@ export const Layout: FC<LayoutProps> = props => {
       }
     }
 
+    if (!onDiagnostic) return;
     for (const diagnostic of session.diagnostics()) {
-      if (!onDiagnostic || typeof diagnostic !== 'object' || diagnostic === null) continue;
-      const candidate = diagnostic as Partial<ReconcilerDiagnostic>;
-      if (
-        typeof candidate.code !== 'string' ||
-        typeof candidate.phase !== 'string' ||
-        (candidate.severity !== 'warning' && candidate.severity !== 'error') ||
-        typeof candidate.message !== 'string'
-      )
-        continue;
-
       try {
-        onDiagnostic(candidate as ReconcilerDiagnostic);
+        onDiagnostic(diagnostic);
       } catch (cause) {
         if (__DEV__) console.warn('[retikz] <Layout> onDiagnostic callback failed', cause);
       }

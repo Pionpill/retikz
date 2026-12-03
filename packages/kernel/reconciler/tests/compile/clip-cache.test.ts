@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject } from 'zod';
 
 import type { IRClip } from '../../../core/src';
@@ -40,29 +40,27 @@ describe('工作区裁剪复用', () => {
     expect(registry.getResources()).toHaveLength(2);
   });
 
-  it('等值输入复用，新输入的参数不同时重新生成路径', () => {
+  it('等值输入首次即缓存复用，新输入的参数不同时重新生成路径', () => {
     const { registry, resolve, calls } = setup();
     const spec = { kind: 'cached', params: { x: 0 } };
     const first = registry.register(resolve(spec));
     expect(registry.register(resolve(structuredClone(spec)))).toBe(first);
     expect(registry.register(resolve(structuredClone(spec)))).toBe(first);
-    expect(calls()).toBe(2);
+    expect(calls()).toBe(1);
     expect(registry.register(resolve({ kind: 'cached', params: { x: 2 } }))).not.toBe(first);
-    expect(calls()).toBe(3);
+    expect(calls()).toBe(2);
   });
 
-  it('预检不登记资源且修改返回路径后不复用过期路径或身份', () => {
+  it('预检不登记资源，显式 registerPath 后复用已缓存路径与身份', () => {
     const { registry, resolve, calls } = setup();
     const input = resolve({ kind: 'cached', params: { x: 0 } });
-    registry.lower(input);
     const path = registry.lower(input);
+    expect(registry.lower(input)).toBe(path);
     expect(registry.getResources()).toEqual([]);
-    path.commands.push({ kind: 'line', to: [20, 20] });
-    const changed = registry.registerPath(path);
-    const original = registry.register(input);
-    expect(original).not.toBe(changed);
-    expect(calls()).toBe(3);
-    expect(registry.getResources()).toHaveLength(2);
+    const registered = registry.registerPath(path);
+    expect(registry.register(input)).toBe(registered);
+    expect(calls()).toBe(1);
+    expect(registry.getResources()).toHaveLength(1);
   });
 
   it('缓存登记仍拒绝已导入的冲突资源', () => {

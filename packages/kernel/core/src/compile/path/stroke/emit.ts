@@ -1,6 +1,7 @@
 import type { StrokePathResolution } from '../../../resolve';
 import type { RegisterPaint } from '../../resource';
 import { calculateBoundsOfPrimitives } from '../../scene';
+import { hasPreparedOverall } from '../../shared';
 import {
   emitStrokeArrows,
   emitStrokeLabels,
@@ -24,7 +25,7 @@ export const emitStrokePath = (
   context: StrokePathCompileContext,
   prepared?: PreparedStrokePathEmit,
 ): CompiledStrokePath['emit'] => {
-  if (prepared?.overall !== undefined) return { ...prepared, overall: prepared.overall };
+  if (hasPreparedOverall(prepared)) return prepared;
   if (layout === null) return { ...prepared, overall: null };
   const registerPaint: RegisterPaint =
     context.options?.registerPaint ?? (paint => (typeof paint === 'string' || paint === undefined ? paint : undefined));

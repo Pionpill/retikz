@@ -37,7 +37,7 @@ const canonicalizeClipPath = (path: SceneClipPath, owner: string, round: (n: num
       const rounded = round(radius);
       if (!Number.isFinite(rounded) || rounded <= 0) {
         throw createContractViolationError(
-          `Clip shape 'path' has an invalid ${field} (${String(rounded)}); it must be a finite number greater than 0.`,
+          `${owner} has an invalid ${field} (${String(rounded)}); it must be a finite number greater than 0.`,
         );
       }
       return rounded;

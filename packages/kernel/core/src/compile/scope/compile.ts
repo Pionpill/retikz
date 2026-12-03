@@ -1,6 +1,7 @@
 import type { WithRequiredProperties } from '@retikz/foundation';
 
 import type { CanonicalScope } from '../../resolve';
+import { hasPreparedOverall } from '../shared';
 import { layoutScopeEnvelope } from './envelope';
 import { lowerScopePlacementTransforms, prepareScopePlacement } from './placement';
 import type {
@@ -18,7 +19,7 @@ const layoutScope = (
   context: Pick<ScopeCompileContext, 'layouts' | 'positionContext' | 'irPath' | 'onWarn'>,
   prepared?: PreparedScopeLayout,
 ): WithRequiredProperties<PreparedScopeLayout, 'overall'> => {
-  if (prepared?.overall !== undefined) return { ...prepared, overall: prepared.overall };
+  if (hasPreparedOverall(prepared)) return prepared;
   const preparation =
     prepared?.preparation ??
     (prepared?.placement === undefined
@@ -44,7 +45,7 @@ const emitScope = (
   context: Pick<ScopeCompileContext, 'resolvedClipPath' | 'registerClipPath' | 'registerClip' | 'animations'>,
   prepared?: PreparedScopeEmit,
 ): WithRequiredProperties<PreparedScopeEmit, 'overall'> => {
-  if (prepared?.overall !== undefined) return { ...prepared, overall: prepared.overall };
+  if (hasPreparedOverall(prepared)) return prepared;
   const clip = prepared?.clip ?? {
     clipRef:
       context.resolvedClipPath !== undefined

@@ -72,6 +72,8 @@ export const RetikzFoundationErrorCode = {
 /** Foundation 包稳定错误码取值 */
 export type RetikzFoundationErrorCode = ValueOf<typeof RetikzFoundationErrorCode>;
 
+const EMPTY_DETAILS = Object.freeze({});
+
 /**
  * Foundation 原子契约失败的统一结构化错误
  *
@@ -92,7 +94,7 @@ export class RetikzFoundationError<
         ? {
             code: RetikzFoundationErrorCode.Default as TCode,
             message: optionsOrMessage,
-            details: Object.freeze({}) as TDetails,
+            details: EMPTY_DETAILS as TDetails,
           }
         : optionsOrMessage,
     );

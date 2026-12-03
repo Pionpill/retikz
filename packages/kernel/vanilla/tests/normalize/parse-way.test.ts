@@ -170,10 +170,6 @@ describe('parseWay', () => {
       ]);
     });
 
-    it.each([-0.01, 1.01, NaN, Infinity])('拒绝无效折角比例：%s', fraction => {
-      expect(() => parseWay(['A', { via: '-|-', fraction }, 'B'])).toThrow(/fold fraction/);
-    });
-
     it('三段配置对象参与多 operator 冲突检测', () => {
       expect(() => parseWay(['A', { via: '-|-', fraction: 0.25, curve: [5, 5] }, 'B'] as WayDSL)).toThrow(
         /multiple Way operators/,

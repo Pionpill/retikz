@@ -16,7 +16,7 @@ export const resolveFontSize = (size: IRFont['size'] | undefined, context: FontS
   const { rootFontSize, inheritedFontSize } = context;
   if (!Number.isFinite(inheritedFontSize) || inheritedFontSize <= 0) {
     throw new RetikzCoreError(
-      RetikzCoreErrorCode.Compile,
+      RetikzCoreErrorCode.Resolve,
       `resolveFontSize: inherited font size must be positive and finite; received ${inheritedFontSize}.`,
     );
   }
@@ -30,7 +30,7 @@ export const resolveFontSize = (size: IRFont['size'] | undefined, context: FontS
   if (size.endsWith('rem')) return Number.parseFloat(size) * rootFontSize;
   if (size.endsWith('em')) return Number.parseFloat(size) * inheritedFontSize;
 
-  throw new RetikzCoreError(RetikzCoreErrorCode.Compile, `resolveFontSize: unsupported font size '${size}'.`);
+  throw new RetikzCoreError(RetikzCoreErrorCode.Resolve, `resolveFontSize: unsupported font size '${size}'.`);
 };
 
 /** 将字重关键字换算为数值，保留未声明状态 */

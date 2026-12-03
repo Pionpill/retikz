@@ -176,7 +176,7 @@ For an `InputScene`, `SceneRuntime` normalizes authoring shorthand to IR, resolv
 
 Import the DOM mount APIs from `@retikz/vanilla/dom`. Call `mountSceneView(container, source)` with IR or authored input. IR is mounted directly; authored input is normalized once with its embed definitions and instance data. SVG is the default; pass `{ renderer: 'canvas' }` for Canvas. Replace the scene with `view.replace(source, options?)`. A successful transaction publishes the scene, artifacts, and render configuration together; failure publishes no new frame. If rollback fails, dispose and remount the view.
 
-You can also pass a `MountOptions` variable when the backend is chosen at runtime; the root then has type `SVGSVGElement | HTMLCanvasElement`. Calling `view.diagnostics()` drains the diagnostics. Its `ReadonlyArray<unknown>` can include original values thrown by callbacks; narrow each value before accessing its fields.
+You can also pass a `MountOptions` variable when the backend is chosen at runtime; the root then has type `SVGSVGElement | HTMLCanvasElement`. Calling `view.diagnostics()` drains the diagnostics as a `ReadonlyArray<ReconcilerDiagnostic>`, where each item exposes structured `code`, `phase`, `severity`, `message`, and an optional original `cause`.
 
 Both backends accept `animate` and `snapshotAt` in update options. Read the committed artifacts from `view.compileResult.artifacts`. Bind handlers with `view.hydrate({ handlers })` to use the current scene as the event context. Call view methods on the instance; pass `() => view.dispose()` rather than `view.dispose` as a cleanup callback.
 

@@ -9,8 +9,10 @@ import { resolveNodeShape } from '../node';
 import { resolveAbsoluteTarget, resolvePolarPosition } from '../position';
 import { resolveClip } from '../resource';
 import { resolveScopeDefaults } from '../style';
-import { DEFAULT_RESOLVED_THEME, resolveTheme } from '../theme';
+import { DEFAULT_CANONICAL_THEME, resolveTheme } from '../theme';
 import type { CanonicalScope, CanonicalScopeInheritance, ScopeResolveContext } from './types';
+
+const DEFAULT_SCOPE_POSITION = ScopePropsSchema.shape.position.parse(undefined);
 
 /** 确定作用域向子元素传递的默认配置与主题，不编译子元素或聚合几何 */
 export const resolveScopeInheritance = (
@@ -21,11 +23,9 @@ export const resolveScopeInheritance = (
   themePath = formatPropertyPath([...irPath, 'theme']),
 ): CanonicalScopeInheritance => {
   const defaults = resolveScopeDefaults(scope.defaults, parent?.defaults);
-  const theme = resolveTheme(parent?.theme ?? DEFAULT_RESOLVED_THEME, scope.theme, themePath, themeRegistry);
+  const theme = resolveTheme(parent?.theme ?? DEFAULT_CANONICAL_THEME, scope.theme, themePath, themeRegistry);
   // 默认配置与主题各自保留父级引用；没有覆盖时也保留继承外壳
-  return parent !== undefined && defaults === parent.defaults && theme === parent.theme
-    ? parent
-    : Object.freeze({ defaults, theme });
+  return parent !== undefined && defaults === parent.defaults && theme === parent.theme ? parent : { defaults, theme };
 };
 
 /** 在子树执行前确定继承、包络能力及分组配置 */
@@ -42,7 +42,7 @@ export const resolveScope = (input: Omit<IRScope, 'children'>, context: ScopeRes
     position: inputPosition,
   } = input;
   const { parent, themeRegistry, shapeRegistry, clipRegistry, irPath, themePath, nodeDistance } = context;
-  const position = inputPosition ?? ScopePropsSchema.shape.position.parse(undefined);
+  const position = inputPosition ?? DEFAULT_SCOPE_POSITION;
   const shape = resolveNodeShape({
     node: {
       shape:
