@@ -1,11 +1,9 @@
-# 报告
-
-## 报告
+# 模块审查报告
 
 写入：
 
 ```text
-notes/reports/develop-review-YYYY-MM-DD-<module>.md
+notes/reports/module-review-YYYY-MM-DD-<module>.md
 ```
 
 该目录被 `.gitignore` 忽略，报告不 stage、不 commit。
@@ -13,13 +11,13 @@ notes/reports/develop-review-YYYY-MM-DD-<module>.md
 报告结构：
 
 ```md
-# Develop Review Report: <module>
+# Module Review Report: <module>
 
 日期：
 审查范围：
 基准快照：
 所属分组 / 版本通道：
-覆盖率声明：
+审查维度、清单覆盖、细读链路及盲区：
 
 ## 结论概览
 
