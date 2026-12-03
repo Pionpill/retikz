@@ -90,8 +90,9 @@ export const mergeBounds = (...bounds: Array<AxisAlignedBounds | undefined>): Ax
 };
 
 /**
- * 将 min/max bounds 转成左上角 + 尺寸矩形
- * @param bounds 轴对齐的最小与最大坐标
+ * 将最小/最大坐标形式的外接范围转换为左上角加宽高矩形
+ * @param bounds 轴对齐外接范围
+ * @returns 等价的矩形表示
  */
 export const boundsToRect = ({ maxX, maxY, minX, minY }: AxisAlignedBounds): BoundsRect => ({
   x: minX,
@@ -101,8 +102,9 @@ export const boundsToRect = ({ maxX, maxY, minX, minY }: AxisAlignedBounds): Bou
 });
 
 /**
- * 将左上角 + 尺寸矩形转成 min/max bounds
- * @param rect 矩形位置及宽高
+ * 将左上角加宽高矩形转换为最小/最大坐标形式的外接范围
+ * @param rect 矩形位置与宽高
+ * @returns 等价的轴对齐外接范围
  */
 export const rectToBounds = ({ height, width, x, y }: BoundsRect): AxisAlignedBounds => ({
   minX: x,
@@ -112,22 +114,24 @@ export const rectToBounds = ({ height, width, x, y }: BoundsRect): AxisAlignedBo
 });
 
 /**
- * 判断 bounds rect 四个字段是否都是 finite number
- * @param rect 矩形位置及宽高
+ * 判断外接矩形的坐标与尺寸是否均为有限数
+ * @param rect 矩形位置与宽高
+ * @returns 四个字段均为有限数时返回 `true`
  */
 export const isFiniteBoundsRect = ({ height, width, x, y }: BoundsRect): boolean =>
   Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(width) && Number.isFinite(height);
 
 /**
- * 判断 bounds rect 是否 finite 且宽高严格大于 0
- * @param rect 矩形位置及宽高
+ * 判断外接矩形是否为有限数且宽高均严格大于 0
+ * @param rect 矩形位置与宽高
+ * @returns 坐标与尺寸均为有限数且 `width > 0 && height > 0` 时返回 `true`
  */
 export const isPositiveBoundsRect = (rect: BoundsRect): boolean =>
   isFiniteBoundsRect(rect) && rect.width > 0 && rect.height > 0;
 
 /**
- * 轴对齐外接范围中心
- * @param bounds 轴对齐的最小与最大坐标
+ * 计算轴对齐外接范围的中心坐标
+ * @param bounds 轴对齐外接范围
  */
 export const centerOfBounds = ({ maxX, maxY, minX, minY }: AxisAlignedBounds): Position => [
   (minX + maxX) / 2,
@@ -135,8 +139,8 @@ export const centerOfBounds = ({ maxX, maxY, minX, minY }: AxisAlignedBounds): P
 ];
 
 /**
- * 轴对齐外接范围半轴
- * @param bounds 轴对齐的最小与最大坐标
+ * 计算轴对齐外接范围的半宽与半高
+ * @param bounds 轴对齐外接范围
  */
 export const halfAxesOfBounds = ({ maxX, maxY, minX, minY }: AxisAlignedBounds): BoundsHalfAxes => ({
   halfWidth: (maxX - minX) / 2,
@@ -145,8 +149,8 @@ export const halfAxesOfBounds = ({ maxX, maxY, minX, minY }: AxisAlignedBounds):
 
 /**
  * 按四边外扩轴对齐外接范围
- * @param bounds 轴对齐的最小与最大坐标
- * @param insets 各边外扩距离；负值表示内缩
+ * @param bounds 轴对齐外接范围
+ * @param insets 各边外扩距离；负值表示向内收缩
  */
 export const expandBounds = (
   { maxX, maxY, minX, minY }: AxisAlignedBounds,
@@ -159,9 +163,9 @@ export const expandBounds = (
 });
 
 /**
- * 轴对齐外接范围的四个角点
- * @param bounds 轴对齐的最小与最大坐标
- * @returns 依次返回左上、右上、左下、右下角点
+ * 返回轴对齐外接范围的四个角点
+ * @param bounds 轴对齐外接范围
+ * @returns 依次为左上、右上、左下、右下四个角点
  */
 export const cornersOfBounds = ({ maxX, maxY, minX, minY }: AxisAlignedBounds): Array<Position> => [
   [minX, minY],
@@ -170,7 +174,12 @@ export const cornersOfBounds = ({ maxX, maxY, minX, minY }: AxisAlignedBounds): 
   [maxX, maxY],
 ];
 
-/** 合并两个非空矩形，返回覆盖两者的最小轴对齐矩形 */
+/**
+ * 合并两个外接矩形，返回覆盖两者的最小轴对齐矩形
+ * @param left 第一个矩形
+ * @param right 第二个矩形
+ * @returns 覆盖两者的最小轴对齐矩形
+ */
 export const mergeBoundsRects = (left: BoundsRect, right: BoundsRect): BoundsRect => {
   const x = Math.min(left.x, right.x);
   const y = Math.min(left.y, right.y);
