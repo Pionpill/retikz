@@ -27,9 +27,9 @@ export type HydrationAnimationControls = {
   seek: (timeMs: number, id?: string) => void;
 };
 
-/** 语义元素聚合几何（scene user units） */
+/** 语义元素的聚合几何信息（场景坐标系） */
 export type HydrationGeometry = {
-  /** 同 id 全部图元的并集轴对齐包围盒 */
+  /** 同 ID 全部图元的并集轴对齐包围盒 */
   bbox: {
     /** 聚合包围盒左边界的场景横坐标 */
     x: number;
@@ -40,38 +40,37 @@ export type HydrationGeometry = {
     /** 聚合包围盒高度，采用场景单位 */
     height: number;
   };
-  /** 并集 bbox 中心 */
+  /** 并集包围盒中心坐标 */
   center: [number, number];
 };
 
 /**
- * 水合 handler 第二参：renderer 无关的 runtime 上下文
- * @description context 永远传入（绝不 undefined）；信息不全表现为字段缺省（`meta` / `geometry` / `scene` 可选、
- *   `animation` 各方法可 no-op）而非「无 context」。抄 LangChain config——以后加字段不动 handler 签名
+ * 交互事件回调的第二个参数，提供渲染后端无关的运行时上下文
+ * @description 回调触发时始终传入完整上下文对象；缺少场景或运行时信息时表现为可选字段省略与 `animation` 方法空操作
  */
 export type HydrationContext = {
-  /** 命中的语义元素 id（user id）；同 id 的多个平铺图元聚合视为「一个元素」 */
+  /** 命中的语义元素 ID；同一 ID 下的多个平铺图元聚合视为同一个元素 */
   id: string;
-  /** provenance：同 id 图元共享的 meta（认 datum / series / layer）；无 / 无 scene 时 undefined */
+  /** 命中元素携带的业务元数据；未声明或无场景对象时为 `undefined` */
   meta?: JsonObject;
-  /** 渲染后端 */
+  /** 当前渲染后端模式 */
   renderer: RenderMode;
-  /** 命中 DOM 元素：SVG = 被点中的那片 `data-retikz-id` 图元；Canvas → null（无逐元素 DOM，用 `root` + `point`） */
+  /** 命中的 DOM 元素；SVG 模式下为对应的 `data-retikz-id` 元素，Canvas 模式下恒为 `null` */
   element: Element | null;
-  /** figure 根（svg root 或 canvas） */
+  /** 图表根容器元素（`<svg>` 或 `<canvas>`） */
   root: Element;
-  /** 指针在 scene user units 的坐标（逆 meet-fit）；非指针事件 → null */
+  /** 指针在场景坐标系中的坐标；非指针事件为 `null` */
   point: {
     /** 指针逆映射到场景后的横坐标 */
     x: number;
     /** 指针逆映射到场景后的纵坐标 */
     y: number;
   } | null;
-  /** 语义元素聚合几何（scene user units）：同 id 全部图元的并集 bbox + 中心；无 scene 时 undefined */
+  /** 语义元素的聚合几何信息（并集包围盒与中心）；无场景对象时为 `undefined` */
   geometry?: HydrationGeometry;
-  /** 动画控制（缺省作用于命中元素；传 id 控别的元素）；无 runtime / scene 时各方法为 no-op */
+  /** 动画控制句柄（默认作用于当前命中元素，传 ID 可控制其他元素）；无动画运行时各方法为空操作 */
   animation: HydrationAnimationControls;
-  /** 当前 Scene：逃生舱；standalone `hydrate` 未传 scene 时 undefined */
+  /** 当前渲染的场景对象；独立水合且未传入场景时为 `undefined` */
   scene?: Scene;
 };
 

@@ -119,8 +119,7 @@ export const applyPrimAnimations = (
       case AnimationProperty.PathDraw: {
         const v = Number(value);
 
-        // 完全揭示（settled）时不加 dash override，渲染完整 base 描边——approxLength 对曲线低估时，
-        // dashPattern=[len] 会让真实弧长尾部 (len, trueLen] 落进 gap、留永久缺口；v≥1 直接走 base 即可。
+        // 进度达到 1 时直接按完整静态描边绘制，避免近似弧长低估导致尾部出现缺口
         if (v >= 1) break;
         const len = approxLength(prim);
         overrides.dashPattern = [len];
