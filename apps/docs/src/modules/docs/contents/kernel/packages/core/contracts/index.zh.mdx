@@ -1,0 +1,247 @@
+---
+title: 契约 / 语义基础
+description: 了解 @retikz/core 的内部架构分层、100% 可序列化 IR 与 Schema 契约、四态数据演进以及三级错误隔离机制
+---
+
+`@retikz/core` 为整条绘图管线立住了统一的数据语言与底层保障：明确内部单向架构层次、规定哪些数据可以进入持久化 IR、厘清元素从 `Input` 到 `Compiled` 的四态数据演进，并对编译期的错误与警告进行分级隔离。理解这些基础契约，就能顺畅衔接后续的语义解析、能力扩展与编译阶段。
+
+## 内部架构与单向分层
+
+`@retikz/core` 仅依赖 `@retikz/foundation`、`@retikz/math` 与 `zod`，属于环境无关的纯计算包：相同的输入声明与能力配置，在浏览器、Node 与 Worker 中都会产出一致的结果。
+
+包内按单向依赖划分成七个层次：灰色是最底层的错误与绘图几何工具，橙色定义数据与扩展契约，蓝色负责内置能力装配与各元素编译阶段。
+
+<ComponentPreview files="core-layers" size="lg" hideCode type="flow" />
+
+这种自上而下的单向层次保证了关注点分离：底层的 IR 声明、扩展接口与 `Scene` 产物契约保持稳定，内置能力注册表、语义解析和元素编译都建立在这套契约之上。
+
+## 可序列化 IR 与 Schema 契约
+
+**IR 是所有上层入口（React JSX、Vanilla API、JSON 文档与 LLM 生成）共享的公共语言。** 进入 IR 的所有字段都保持 100% 可 JSON 序列化，确保一份场景声明可以完整落盘、跨进程传输或直接由模型生成。
+
+- **版本锚定与根入口**：整份场景声明由 <ApiSourceLink label="SceneSchema" path="packages/kernel/core/src/schemas/scene/scene.ts" startLine={49}>`SceneSchema`</ApiSourceLink> 约束，版本号锚定在 <ApiSourceLink label="CURRENT_IR_VERSION" path="packages/kernel/core/src/schemas/scene/scene.ts" startLine={20}>`CURRENT_IR_VERSION`</ApiSourceLink>（当前为 `1`），方便持久化场景识别协议演进。
+- **入口校验与稀疏保留**：外部 JSON 或不受信任的输入在入口过一次 Zod 校验，拦截非法字段与越界值；校验过程中保留“作者省略字段”的稀疏形态，把缺省样式的补全留给后续的 Scope 继承与 Theme 系统。
+- **自解释的字段语义**：类型签名只能说明 `offsetY` 是数字，调用方和 LLM 还需要知道单位、坐标方向与边界表现。Core 通过 Zod 的 `.describe()` 把这些语义直接沉淀在 Schema 上。以阴影配置 <ApiSourceLink label="DropShadowSchema" path="packages/kernel/core/src/schemas/style/effects.ts" startLine={51}>`DropShadowSchema`</ApiSourceLink> 为例：
+
+```ts
+offsetX: number().optional().describe('Horizontal offset in user units.'),
+offsetY: number().optional().describe('Vertical offset in user units; positive is down.'),
+blur: NonNegativeNumberSchema.optional().describe('Blur radius in user units; zero gives a hard edge.'),
+```
+
+这几行描述明确写出了单位（`user units`）、屏幕坐标系方向（y 轴向下为正）以及边界语义（`blur: 0` 为硬边）。数据结构合法性由 Schema 把关，具体的预设展开与覆盖优先级由下一篇的语义解析阶段落实。
+
+<ComponentAlert
+  type="tip"
+  title="LLM 语义可理解性验证"
+  description={
+    <>
+      retikz 持续维护 <code>evals</code> 语义化测试集，检验属性级 Schema 描述是否能被 LLM
+      准确理解。常规参考标准为：轻量级模型（如 <code>gpt-luna</code>）准确率 95%，通用模型（如 <code>gpt-terra</code>
+      ）准确率 99%。此外，retikz 所有发布包默认不压缩，完整保留 <code>zod</code> 依赖与 <code>.describe()</code>{' '}
+      语义描述，因此包体积中有相当一部分来自这些语义文本，由消费方在打包阶段按需决定保留或裁剪。
+    </>
+  }
+/>
+
+### 属性原子化设计
+
+Core 中的大量 Schema 按“最小可复用单元”拆分，而不是把所有字段揉进少数庞大对象里。以图形样式为例，<ApiSourceLink label="GraphicStyleSchema" path="packages/kernel/core/src/schemas/style/graphic.ts" startLine={134}>`GraphicStyleSchema`</ApiSourceLink> 由颜色、填充、描边、不透明度与特效等独立子 Schema 组合而成；`Node` 与 `Path` 中的定位、箭头、标记等片段也按上游消费的最小粒度拆开。高层包（如 Standard、Diagram、Plot、Table）只需挑选自己需要的原子 Schema 直接组合，就能全生态共享同一套校验规则与 `.describe()` 语义：
+
+```ts
+// Core 按最小单元组合 GraphicStyleSchema
+export const GraphicStyleSchema = strictObject({
+  ...GraphicColorSchema.shape,
+  ...GraphicFillSchema.shape,
+  ...GraphicStrokeSchema.shape,
+  ...GraphicOpacitySchema.shape,
+  ...GraphicEffectsSchema.shape,
+});
+
+// @retikz/standard 按需挑选原子 Schema 封装 CellStyleSchema（不引入多余的特效字段）
+export const CellStyleSchema = strictObject({
+  ...GraphicColorSchema.shape,
+  ...GraphicOpacitySchema.shape,
+  ...PathStrokeSchema.shape,
+  ...GraphicFillSchema.shape,
+  ...TextVisualSchema.shape,
+  cornerRadius: SurfaceSchema.shape.cornerRadius.unwrap().optional(),
+});
+```
+
+### 分层 DSL 与面向人群
+
+IR 与 Schema 是整个体系的基础协议，首要目标是结构明确、无歧义，便于 **LLM 准确理解与稳定生成**；面向开发者的 `@retikz/vanilla` 与 `@retikz/react` 则在体验层持续打磨——提供更顺手的简写语法（如 `position={[0, 0]}`、`way={['A', 'B']}`、`arrow="->"`）与贴合各自框架习惯的写法。无论上层采用哪套 DSL，最终都归一下沉为同一份可序列化 IR，再交由 Core 与 Reconciler 统一编译：
+
+<DocTabs defaultValue="ir">
+<DocTab value="ir" label="Core IR（面向 LLM / 持久化）">
+
+```json
+{
+  "type": "scene",
+  "version": 1,
+  "children": [
+    { "type": "node", "id": "A", "position": [0, 0], "text": "A" },
+    { "type": "node", "id": "B", "position": [180, 0], "text": "B" },
+    {
+      "type": "path",
+      "children": [
+        { "type": "step", "kind": "move", "to": { "id": "A" } },
+        { "type": "step", "kind": "line", "to": { "id": "B" } }
+      ],
+      "arrow": { "end": {} }
+    }
+  ]
+}
+```
+
+</DocTab>
+<DocTab value="react" label="React（面向组件开发）">
+
+```tsx
+<Layout>
+  <Node id="A" position={[0, 0]}>
+    A
+  </Node>
+  <Node id="B" position={[180, 0]}>
+    B
+  </Node>
+  <Draw way={['A', 'B']} arrow="->" />
+</Layout>
+```
+
+</DocTab>
+<DocTab value="vanilla" label="Vanilla（面向脚本与命令式构建）">
+
+```ts
+scene({
+  children: [
+    node({ id: 'A', position: [0, 0], text: 'A' }),
+    node({ id: 'B', position: [180, 0], text: 'B' }),
+    path({ way: ['A', 'B'], arrow: '->' }),
+  ],
+});
+```
+
+</DocTab>
+</DocTabs>
+
+## 数据形态演进
+
+贯穿整个编译管线，同一个绘图元素会按顺序经历四种明确命名的数据形态：**`InputXxx` → `IRXxx` → `CanonicalXxx` → `CompiledXxx`**。
+
+<ComponentPreview files="data-lifecycle" size="sm" hideCode type="flow" />
+
+| 数据形态       | 归属层                              | 如何生成                                                                         | 核心特征与作用                                                                                                                                                                                                                                         |
+| -------------- | ----------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `InputXxx`     | `@retikz/vanilla` / `@retikz/react` | 开发者直接编写 JSX props 或工厂函数参数                                          | 面向书写体验，支持 `way: ['A', 'B']`、`arrow: '->'` 等简写及作者元数据；不直接进入 Core，先归一化为 IR                                                                                                                                                 |
+| `IRXxx`        | `@retikz/core`（Schema 层）         | 由上层 DSL 归一化展开，或由外部 JSON / LLM 生成并在入口经 Zod 校验               | 100% 可 JSON 序列化、字段稀疏（保留省略意图供继承）、不含运行时对象；是跨包、持久化与 LLM 生成的公共契约                                                                                                                                               |
+| `CanonicalXxx` | `@retikz/core`（语义解析阶段）      | 由 `resolveNode` / `resolvePath` 等结合 Scope 继承链、Theme 色板与注册表求值生成 | 所有稀疏字段与样式默认补全、颜色与预设展开完毕、名称已绑定为运行时 Definition 对象；语义歧义完全消除，随时可进入纯几何计算                                                                                                                             |
+| `CompiledXxx`  | `@retikz/core`（元素编译阶段）      | 由 `compileNode` / `compilePath` 等在坐标、文字测量与引用目标就绪后计算生成      | 产出最终几何（布局盒、边界交点、收缩后的路径命令）、结构化绘制图元与可复用阶段切片；最终由 Reconciler 汇总组装为后端中立的 <ApiSourceLink label="Scene" path="packages/kernel/core/src/contract/scene/scene.ts" startLine={32}>`Scene`</ApiSourceLink> |
+
+下面以贯穿全系列的「节点 A」为例，看同一个节点如何沿四步演进：
+
+<DocSteps>
+<DocStep title="InputNode · 作者侧输入">
+
+作者通过 React JSX 或 Vanilla 工厂函数编写（<ApiSourceLink label="InputNode" path="packages/kernel/vanilla/src/normalize/element/node.ts" startLine={4}>`InputNode`</ApiSourceLink>），支持简写语法与作者侧元数据，进入 Core 前会先归一化：
+
+```tsx
+<Node id="A" position={[0, 0]} layout={{ minimumSize: { width: 60, height: 40 } }}>
+  A
+</Node>
+```
+
+</DocStep>
+<DocStep title="IRNode · 可序列化声明">
+
+归一化后的 100% 可序列化 JSON（<ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={200}>`IRNode`</ApiSourceLink>）；作者未写的 `shape` 与 `style` 保持稀疏，留待后续继承：
+
+```json
+{
+  "type": "node",
+  "id": "A",
+  "position": [0, 0],
+  "text": "A",
+  "layout": { "minimumSize": { "width": 60, "height": 40 } }
+}
+```
+
+</DocStep>
+<DocStep title="CanonicalNode · 确定化语义">
+
+`resolve` 阶段生成（<ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink>），`shape` 与 `boundary` 已绑定为运行时定义对象，缺省样式、Theme 色与内边距全部补全：
+
+```ts
+{
+  id: 'A',
+  shape: { definition: rectangleShapeDefinition, options: {} },
+  boundary: { definition: rectBoundaryDefinition, options: {} },
+  style: { stroke: { kind: 'color', value: '#18181b' }, strokeWidth: 1.5, /* ... */ },
+  layout: { minimumSize: { width: 60, height: 40 }, padding: { x: 10, y: 6 }, /* ... */ },
+  text: { /* 补全字体、字号与对齐方式的正文块 */ },
+}
+```
+
+</DocStep>
+<DocStep title="CompiledNode · 几何与图元产物">
+
+`compile` 阶段生成（<ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink>），完成文字测量、外框几何定位并产出最终图元，供 Reconciler 组装进 `Scene`：
+
+```ts
+{
+  layout: {
+    overall: {
+      geometry: {
+        rect: { center: [0, 0], width: 60, height: 40, rotate: 0 },
+        contentCenter: [0, 0],
+        contentSize: { width: 9.2, height: 16 },
+      },
+    },
+  },
+  emit: {
+    overall: {
+      primitives: [/* 矩形外框图元 + 居中文本 "A" 图元 */],
+    },
+  },
+}
+```
+
+</DocStep>
+</DocSteps>
+
+这套四态划分让每一层的职责边界一眼可见：**只有 `IRXxx` 负责持久化与跨界传输，`CanonicalXxx` 只在解析后承接语义确定态，`CompiledXxx` 只表达几何与图元结果**——渲染后端最终消费的 `Scene` 则是所有 `CompiledXxx` 汇总后的完整场景快照。
+
+## 错误与诊断的三级隔离
+
+在常规编译之外，复合组件（Composite）在自动排布时还会执行“隔离试算（layout probe）”——先在沙箱里尝试某种宽度或布局方案，如果放不下就安全回退并换一种方案。为了区分“可以换方案重来”的候选失败与“程序本身出错”的致命异常，Core 将编译期问题分成三级：
+
+| 级别               | 典型场景                                     | 处理方式                                           | 对应入口                                                                                                                                                                           |
+| ------------------ | -------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **致命契约错误**   | 扩展返回非法结构、句柄越权或破坏内部不变量   | **即使处于布局试算中也立刻中止并向上抛出**         | <ApiSourceLink label="createContractViolationError" path="packages/kernel/core/src/resolve/diagnostics.ts" startLine={47}>`createContractViolationError`</ApiSourceLink>           |
+| **试算可恢复失败** | 节点超出固定宽度、引用尚未就绪等候选排布失败 | 由试算求解器安全捕获，丢弃当前候选并切换备选方案   | <ApiSourceLink label="createLayoutProbeRecoverableError" path="packages/kernel/core/src/resolve/diagnostics.ts" startLine={27}>`createLayoutProbeRecoverableError`</ApiSourceLink> |
+| **非致命编译警告** | 重复 id、未注册的复合组件等可降级问题        | 收集到诊断通道中继续完成编译，由调用方决定展示方式 | <ApiSourceLink label="BuiltinCompileWarningCode" path="packages/kernel/core/src/compile/shared/diagnostics.ts" startLine={7}>`BuiltinCompileWarningCode`</ApiSourceLink>           |
+
+所有结构化 Core 异常都继承自 <ApiSourceLink label="RetikzCoreError" path="packages/kernel/core/src/error.ts" startLine={67}>`RetikzCoreError`</ApiSourceLink> 并携带稳定的机器可读错误码 <ApiSourceLink label="RetikzCoreErrorCode" path="packages/kernel/core/src/error.ts" startLine={5}>`RetikzCoreErrorCode`</ApiSourceLink>（覆盖 `Schema`、`Provider`、`Resolve`、`Compile` 等阶段）。内部对致命错误与可恢复试算失败的判定（如 <ApiSourceLink label="isFatalProbeError" path="packages/kernel/core/src/resolve/diagnostics.ts" startLine={72}>`isFatalProbeError`</ApiSourceLink>）按对象身份追踪而非轻信外部抛出的任意属性，确保第三方扩展即使抛出异常对象，错误分类自身也稳定可靠。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '契约 / 语义解析',
+      description: '追踪稀疏声明如何结合作用域继承与 Theme 变成 Canonical 结构',
+      url: '/kernel/packages/core/resolution',
+    },
+    {
+      title: '扩展 / 能力注册',
+      description: '查看扩展如何消费 Definition 契约与错误隔离边界',
+      url: '/kernel/packages/core/definitions',
+    },
+    {
+      title: '编译 / 产物输出',
+      description: '查看最终 Scene、图元与根动画的数据契约',
+      url: '/kernel/packages/core/compilation-output',
+    },
+  ]}
+/>
