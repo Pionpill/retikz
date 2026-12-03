@@ -15,7 +15,7 @@ description: Use when an approved large Retikz task reaches final whole-change r
 
 - 每轮 2–3 个 fresh、独立上下文、不同于主模型的 reviewer 并发检查同一快照；主 agent 不计入 reviewer。
 - 优先不同模型；只有一个非主模型可用时用两个 fresh 实例，明确标注同模型降级。少于两个完成不能宣称 cross-review 通过。
-- 使用工具实际暴露的模型名。已批准具体模型/强度优先；Astra / Sol 编排读 `gpt-develop-flow`，Carbon / Neon 编排读 `gemini-develop-flow`，其他场景在计划中选定实际可用档位，本 skill 不另设冲突默认。
+- 使用工具实际暴露的模型名。已批准具体模型/强度优先；GPT / Gemini 编排读 `llm-roles` 对应参考页，其他场景在计划中选定实际可用档位，本 skill 不另设冲突默认。
 - 以 fork_turns: none 或等价方式隔离历史；只给固定材料、适用规范、目标、输出契约与只读限制，不给主 agent 预判或其他 reviewer 结论。
 - 一轮内收齐全部结果后裁决；不能因某位先返回问题而取消其他评审。快照漂移使本轮失效。
 
