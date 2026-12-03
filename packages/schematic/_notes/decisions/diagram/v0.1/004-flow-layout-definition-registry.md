@@ -7,7 +7,7 @@ keywords: 'Flow、Layout、Definition、Registry、layered、IRFlowDiagram、def
 
 - 状态：Accepted
 - 决策日期：2026-08-30
-- 关联：[Diagram v0.1 roadmap](../../../roadmaps/diagram/v0.1.md) · [ADR-003：Flow Source 模型与 LLM-first Authoring](./003-flow-source-model.md) · [ADR-007：Flow 平级 Source、Group 与 Layout](./007-flow-catalog-source-layout-groups.md) · [Schematic Graph 完备设计](../../../architecture/schematic-graph-complete.md) · [Schematic 制图能力域设计](../../../../../../notes/architecture/schematic-design.md)
+- 关联：[Diagram v0.1 roadmap](../../../roadmaps/diagram/v0.1.md) · [ADR-003：Flow Source 模型与 LLM-first Authoring](./003-flow-source-model.md) · [ADR-007：Flow 平级 Source、Group 与 Layout](./007-flow-catalog-source-layout-groups.md) · [Schematic Graph 完备设计](../../../architecture/schematic-graph-complete.md) · [Schematic 制图能力域设计](../../../architecture/schematic-design.md)
 
 > Theme 修订：本文的文本区域、显式默认值和 Flow layout/routing 契约以 [Diagram / Flow Defaults 与 Theme 来源](./008-theme-source-fragments.md) 为准；其余装配与能力边界继续成立。
 

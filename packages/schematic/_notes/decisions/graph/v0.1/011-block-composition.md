@@ -7,7 +7,7 @@ keywords: 'Block、localNamespace、IRChild、shape'
 
 - 状态：Superseded
 - 决策日期：2026-08-28
-- 关联：[Graph v0.1 alpha.2 roadmap](../../../roadmaps/graph/v0.1.md) · [Schematic Graph 完备设计](../../../architecture/schematic-graph-complete.md) · [Schematic 制图能力域设计](../../../../../../notes/architecture/schematic-design.md) · [Group 通用包含与边界呈现](./010-group-composition.md)
+- 关联：[Graph v0.1 alpha.2 roadmap](../../../roadmaps/graph/v0.1.md) · [Schematic Graph 完备设计](../../../architecture/schematic-graph-complete.md) · [Schematic 制图能力域设计](../../../architecture/schematic-design.md) · [Group 通用包含与边界呈现](./010-group-composition.md)
 
 > 后续演进：[`ADR-013`](./013-block-open-content.md) 已将固定结构迁移为可选独立 composite，并把 Block 重塑为开放内容的布局容器
 

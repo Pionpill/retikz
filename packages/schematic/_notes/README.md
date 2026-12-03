@@ -1,6 +1,6 @@
 # schematic 内部文档
 
-这里放当前仍位于 `packages/schematic/` 的 Schematic 分组内部协作文档。Graph 三包作为首个 foundation package family；未来 `@retikz/diagram` 是 Graph 之上的自动图示能力包，`flow` 只是其中一种布局类型或 preset。Graph editor adapter 继续由独立 roadmap / ADR 决定。
+Graph 提供可独立绘制的关系语义；Diagram 在 Graph 上组合完整图示，负责布局、routing 与结果交付。两者分别维护发布组及 React / Vanilla 入口。Editor 不属于这两个包族。
 
 ## 目录
 
@@ -11,10 +11,11 @@
 ## 当前入口
 
 - [`architecture/schematic-graph-complete.md`](./architecture/schematic-graph-complete.md)：可复用图式元素、Standard / Core 复用与 Graph 排除边界
+- [Diagram 总路线](./roadmaps/diagram/v0.md)与 [v0.1 目标](./roadmaps/diagram/v0.1.md)
 - [`roadmaps/graph/v0.md`](./roadmaps/graph/v0.md)：Graph v0 总路线
 - [`roadmaps/graph/v0.1.md`](./roadmaps/graph/v0.1.md)：Graph v0.1 package family 路线
 - [`decisions/_template.md`](./decisions/_template.md)：Schematic ADR 模板
 
 ADR 在同一 family / 中版本内用三位递增编号；Accepted 表示设计接受，不代表实现或发布完成。Roadmap 不按预发布序号分配任务，具体实施证据在 ignored plan，发布按实际交付及依赖确定。
 
-跨包长期边界以根 [`../../../notes/architecture/schematic-design.md`](../../../notes/architecture/schematic-design.md) 与 [`../../../notes/architecture/capability-design.md`](../../../notes/architecture/capability-design.md) 为准。
+组内分工见 [Schematic 设计](./architecture/schematic-design.md)；跨组能力归属见[全仓能力边界](../../../notes/architecture/capability-design.md)。

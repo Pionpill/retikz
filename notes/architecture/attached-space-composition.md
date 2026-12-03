@@ -1,11 +1,8 @@
-# 空间贴附与复用长期计划
+# 空间贴附与复用：场景与候选设计
 
-> **运行时前提更新：独立 Runtime 已退出当前包边界。** 下文 Runtime sidecar 是原候选方案中的结果协调设想，当前不作为可消费契约；跨领域 sidecar 与 Scene 的一致发布仍须由后续 ADR 明确，不自动归入 Reconciler。
-
-> **状态：长期计划；首个 rect handle / qualified selector 子集由 Core ADR-19 Proposed，attachment 仍未实现。** 本文记录复杂复合可视化所需的底层能力，用于后续 core / plot 架构演进时对齐方向。
-> 关联：[`Core ADR-028`](../../packages/kernel/_notes/decisions/v0.5/028-qualified-spatial-handles.md) · `packages/viz/_notes/architecture/plot-design.md` · `packages/viz/_notes/architecture/chart-design.md` · `packages/viz/_notes/decisions/plot/settled/composition-views.md`。
-
----
+> **状态：未排期的产品方向，不是当前编译契约。** 分面对齐、派生图与跨图选择仍是待解决的场景。下文记录当时的候选机制及其取舍，不是恢复 Runtime 或通用空间索引的实施计划。
+>
+> [ADR-028](../../packages/kernel/_notes/decisions/v0.5/028-qualified-spatial-handles.md) 的空间句柄已由 [ADR-077](../../packages/kernel/_notes/decisions/v0.5/077-compile-output-contract.md) 移除。[ADR-090](../../packages/kernel/_notes/decisions/v0.5/090-remove-inspect.md) 也未提供通用检查或世界坐标查询接口。当前编译返回 Scene 与 Composite 领域产物；如要推进贴附功能，须重新验证领域结果是否足够，而不是按旧路线续做。
 
 ## 1. 背景
 
@@ -440,7 +437,7 @@ LLM 生成的结果应是结构化操作，例如“给 selector 命中的每个
 
 ---
 
-## 9. 分阶段路线
+## 9. 历史方案的阶段拆分（不表示排期）
 
 ### 阶段 0：沉淀方向
 
@@ -452,7 +449,7 @@ LLM 生成的结果应是结构化操作，例如“给 selector 命中的每个
 
 ### 阶段 2：handle / selector / provenance 契约
 
-Core ADR-19 已为首个 rect 子集固定 declaration、qualified owner path、显式 instance id / compile occurrence、closed selector、origin / final provenance 与 compile sidecar。阶段 2 的剩余范围是 contentBox、band、union / intersection、polar span、attachment operation、跨 revision identity 与对应诊断；这些延期能力仍属于 compile / runtime sidecar，不进入 Scene 或 renderer contract。
+当时的 ADR-028 曾为 rect 子集设计 declaration、qualified owner path、显式 instance id / compile occurrence、closed selector、origin / final provenance 与 compile sidecar。旧方案另外设想了 contentBox、band、union / intersection、polar span、attachment operation、跨 revision identity 与对应诊断；这些设想没有随旧契约保留。
 
 ### 阶段 3：plot 输出 view / arrangement handle
 
