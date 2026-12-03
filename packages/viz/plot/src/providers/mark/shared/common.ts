@@ -237,6 +237,8 @@ export const resolveGeometryMarkLabels = (
   return collapseResolvedLabels(resolved);
 };
 
+type PositionEncodedMark = IRPlotPointMark | IRPlotPathMark | IRPlotIntervalMark;
+
 /**
  * priority-1 宿主 label：若位置 mark 带 `label` 且该行解析出内容，给 datum Node 填 core NodeLabelSchema
  * @description 零新建 Node：position / distance / pin 直接落 core label（边框相对定位 + 引线由 core 负责）
@@ -341,8 +343,6 @@ export const attachMarkLayer = (
 export const failLoudMessage = (markType: string, frameType: string): string =>
   `plot: ${markType} mark is not supported under the ${frameType} coordinate system (this coordinate system does not provide the geometry for ${markType} marks this round)`;
 
-type PositionEncodedMark = IRPlotPointMark | IRPlotPathMark | IRPlotIntervalMark;
-
 /** 按真实实例身份注册节点或完整路径锚点 */
 export const attachMarkAnchor = <T extends IRNode | IRPath>(
   node: T,
@@ -387,20 +387,20 @@ export const collectEncodingChannelFields = (mark: PositionEncodedMark, fields: 
   }
 };
 
-/**
- * 收集 datum label 引用的字段
- * @description label 挂在 mark 顶层，但内容仍可能绑定数据字段；它不是位置 role，也不是 channel delivery
- */
-export const collectDatumLabelFields = (mark: PositionEncodedMark, fields: FieldCollector): void => {
-  collectMarkLabelFields(mark.encodings?.label, fields);
-};
-
 /** 收集标签内容及已声明叶子编码的字段依赖 */
 export const collectMarkLabelFields = (label: MarkLabelFieldSource, fields: FieldCollector): void => {
   for (const entry of labelEntries(label)) {
     fields.addField(entry.text);
     for (const [, binding] of labelEncodingBindings(entry)) fields.addChannel(binding);
   }
+};
+
+/**
+ * 收集 datum label 引用的字段
+ * @description label 挂在 mark 顶层，但内容仍可能绑定数据字段；它不是位置 role，也不是 channel delivery
+ */
+export const collectDatumLabelFields = (mark: PositionEncodedMark, fields: FieldCollector): void => {
+  collectMarkLabelFields(mark.encodings?.label, fields);
 };
 
 /** 收集锚点 id 配置引用的源字段 */

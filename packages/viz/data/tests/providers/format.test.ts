@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import type { DataFieldTypeMap } from '../../src';
+import type { FieldMeasurementTypeMap } from '../../src';
 import {
   collectFormatFields,
   BuiltinDataFieldFormat,
-  DataFieldType,
+  FieldMeasurementType,
   defineFieldFormat,
   resolveFormatRegistry,
 } from '../../src';
@@ -56,7 +56,7 @@ describe('字段格式提供者运行时', () => {
   it('注册自定义格式而不改变后续注册表', () => {
     const currency = defineFieldFormat({
       name: 'currency',
-      impliedType: DataFieldType.Continuous,
+      impliedType: FieldMeasurementType.Continuous,
       parse: raw => Number(String(raw).replace('$', '')),
     });
     const registry = resolveFormatRegistry([currency]);
@@ -68,12 +68,12 @@ describe('字段格式提供者运行时', () => {
   it('拒绝重复格式注册', () => {
     const duplicateBuiltin = defineFieldFormat({
       name: BuiltinDataFieldFormat.Percent,
-      impliedType: DataFieldType.Continuous,
+      impliedType: FieldMeasurementType.Continuous,
       parse: () => 0,
     });
     const duplicateCustom = defineFieldFormat({
       name: 'currency',
-      impliedType: DataFieldType.Continuous,
+      impliedType: FieldMeasurementType.Continuous,
       parse: () => 0,
     });
 
@@ -86,40 +86,40 @@ describe('字段格式提供者运行时', () => {
   });
 
   it('仅收集引用模型字段的解析器和隐含类型', () => {
-    const baseTypes: DataFieldTypeMap = new Map([
-      ['amount', DataFieldType.Categorical],
-      ['createdAt', DataFieldType.Categorical],
+    const baseTypes: FieldMeasurementTypeMap = new Map([
+      ['amount', FieldMeasurementType.Categorical],
+      ['createdAt', FieldMeasurementType.Categorical],
     ]);
     const result = collectFormatFields(
       [
         { name: 'amount', format: BuiltinDataFieldFormat.Percent },
-        { name: 'createdAt', type: DataFieldType.Temporal, format: BuiltinDataFieldFormat.EpochMillis },
+        { name: 'createdAt', type: FieldMeasurementType.Temporal, format: BuiltinDataFieldFormat.EpochMillis },
         { name: 'unused', format: 'not-registered' },
       ],
       baseTypes,
       new Set(['amount', 'createdAt']),
     );
 
-    expect(result.fieldTypeMap.get('amount')).toBe(DataFieldType.Continuous);
-    expect(result.fieldTypeMap.get('createdAt')).toBe(DataFieldType.Temporal);
+    expect(result.fieldTypeMap.get('amount')).toBe(FieldMeasurementType.Continuous);
+    expect(result.fieldTypeMap.get('createdAt')).toBe(FieldMeasurementType.Temporal);
     expect(result.parsers.get('amount')?.('25%')).toBe(0.25);
     expect(result.parsers.get('createdAt')?.('1500')).toBe(1500);
     expect(result.parsers.has('unused')).toBe(false);
-    expect(baseTypes.get('amount')).toBe(DataFieldType.Categorical);
+    expect(baseTypes.get('amount')).toBe(FieldMeasurementType.Categorical);
   });
 
   it('由于未知格式和显式类型冲突而失败', () => {
     expect(() =>
       collectFormatFields(
         [{ name: 'value', format: 'not-registered' }],
-        new Map([['value', DataFieldType.Categorical]]),
+        new Map([['value', FieldMeasurementType.Categorical]]),
         new Set(['value']),
       ),
     ).toThrow('data: field format "not-registered" is not registered');
     expect(() =>
       collectFormatFields(
-        [{ name: 'value', type: DataFieldType.Categorical, format: BuiltinDataFieldFormat.Percent }],
-        new Map([['value', DataFieldType.Categorical]]),
+        [{ name: 'value', type: FieldMeasurementType.Categorical, format: BuiltinDataFieldFormat.Percent }],
+        new Map([['value', FieldMeasurementType.Categorical]]),
         new Set(['value']),
       ),
     ).toThrow('declares type "categorical" but format "percent" implies "continuous"');

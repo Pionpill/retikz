@@ -145,7 +145,7 @@ These are the public Data contracts used on this page; see [Data contracts](/viz
     },
     {
       name: 'FieldFormatDefinition',
-      type: '{ name: string; impliedType: DataFieldType; parse: (raw: unknown) => string | number | undefined }',
+      type: '{ name: string; impliedType: FieldMeasurementType; parse: (raw: unknown) => string | number | undefined }',
       description:
         '`impliedType` is `continuous`, `temporal`, or `categorical`. Return milliseconds for time, finite numbers for continuous fields, and strings or finite numbers for categories.',
       kind: 'type',
@@ -158,13 +158,13 @@ These are the public Data contracts used on this page; see [Data contracts](/viz
     },
     {
       name: 'resolveField',
-      type: '(field: string, context: { dataReference: string; physicalPath: string; declaredType?: DataFieldType }) => FieldResolution | undefined',
+      type: '(field: string, context: { dataReference: string; physicalPath: string; declaredType?: FieldMeasurementType }) => FieldResolution | undefined',
       description: 'Override by logical field; `undefined` preserves existing parsing. Inject at runtime, outside IR.',
       kind: 'property',
     },
     {
       name: 'FieldResolution',
-      type: '{ type?: DataFieldType; parse?: (raw: unknown) => string | number | undefined }',
+      type: '{ type?: FieldMeasurementType; parse?: (raw: unknown) => string | number | undefined }',
       description:
         '`type` is `continuous`, `temporal`, or `categorical`. A parser requires an explicit model type or a returned `type`.',
       kind: 'type',

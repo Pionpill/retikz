@@ -45,153 +45,6 @@ const polarSegmentAngles = (skeleton: ReadonlyArray<number>, start: number, end:
   return [start, ...middle, end];
 };
 
-/**
- * 建二维极坐标运行时坐标帧
- * @description θ=primary.coordinate(angleValue)（度）、r=secondary.coordinate(radiusValue)；
- *   返回 [cx + r·cos(θ°), cy + r·sin(θ°)]，屏幕 y 向下、0°=+x、90°=+y（与 core polar 约定一致）。
- *   frame 同时提供 projectCell，将 x/y 输出区间闭式投影为 sector，供 interval / reference band 使用
- */
-export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordinateFrame => {
-  const projectPolar = (thetaDeg: number, radius: number): Position | null =>
-    polarPoint(input.center, thetaDeg, radius);
-
-  const mapRoles = (values: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
-    const theta = input.primary.coordinate(values[0]);
-    const radius = input.secondary.coordinate(values[1]);
-    return Number.isFinite(theta) && Number.isFinite(radius) ? [theta, radius] : null;
-  };
-
-  const projectMappedRoles = (values: ReadonlyArray<number>): Position | null => {
-    const [thetaDeg, radius] = values;
-    if (input.interpolation === PolarInterpolation.Chord && input.primary.step > 0) {
-      return projectPolarChord(input, thetaDeg, radius) ?? projectPolar(thetaDeg, radius);
-    }
-
-    return projectPolar(thetaDeg, radius);
-  };
-
-  const project = (angleValue: unknown, radiusValue: unknown): Position | null => {
-    const mapped = mapRoles([angleValue, radiusValue]);
-    return mapped === null ? null : projectMappedRoles(mapped);
-  };
-
-  return {
-    type: BuiltinPlotCoordinate.Polar2D,
-    roles: ['x', 'y'],
-    center: input.center,
-    innerRadius: input.innerRadius,
-    outerRadius: input.outerRadius,
-    startAngle: input.startAngle,
-    endAngle: input.endAngle,
-    interpolation: input.interpolation,
-    angularSkeleton: input.angularSkeleton,
-    primary: input.primary,
-    secondary: input.secondary,
-    roleScales: { x: input.primary, y: input.secondary },
-    project,
-    projectRoles: values => project(values[0], values[1]),
-    mapRoles,
-    projectMappedRoles,
-    projectSegment: (from, to) => {
-      if (from[0] === to[0]) {
-        const start = projectMappedRoles(from);
-        const end = projectMappedRoles(to);
-        return start && end ? [start, end] : null;
-      }
-      const angles =
-        input.interpolation === PolarInterpolation.Polar
-          ? Array.from(
-              { length: RETIKZ_POLAR_SEGMENT_SAMPLES + 2 },
-              (_, index) => from[0] + ((to[0] - from[0]) * index) / (RETIKZ_POLAR_SEGMENT_SAMPLES + 1),
-            )
-          : polarSegmentAngles(input.angularSkeleton, from[0], to[0]);
-      const points: Array<Position> = [];
-      for (const angle of angles) {
-        const ratio = (angle - from[0]) / (to[0] - from[0]);
-        const point = projectMappedRoles([angle, from[1] + (to[1] - from[1]) * ratio]);
-        if (!point) return null;
-        points.push(point);
-      }
-      return points;
-    },
-    tangentAt: (role, values) => polarTangentAt(input, role, values),
-    placementBoundary: {
-      isCyclic: role => role === 'x' && isClosedPolarSweep(input.startAngle, input.endAngle),
-      unitNormal: (role, mappedRoles) => {
-        const theta = mappedRoles[0];
-        if (!Number.isFinite(theta)) return null;
-        if (input.interpolation === PolarInterpolation.Chord && input.primary.step > 0) {
-          const segment = polarChordSegmentOf(input, theta);
-          if (segment !== null) {
-            if (role === 'x') return polarChordTangent(input, segment);
-            if (role === 'y') return polarChordOutwardNormal(input, segment);
-            return null;
-          }
-        }
-
-        const radians = (theta * Math.PI) / 180;
-        if (role === 'x') return [-Math.sin(radians), Math.cos(radians)];
-        if (role === 'y') return [Math.cos(radians), Math.sin(radians)];
-
-        return null;
-      },
-      glyphExtentInRoleUnits: (role, mappedRoles, screenExtent) => {
-        if (input.interpolation === PolarInterpolation.Chord && input.primary.step > 0) {
-          const chordExtent = polarChordGlyphExtentInRoleUnits(input, role, mappedRoles, screenExtent);
-          if (chordExtent !== null) return chordExtent;
-        }
-
-        if (role === 'y') return screenExtent;
-        if (role !== 'x') return null;
-
-        const radius = Math.abs(mappedRoles[1]);
-        if (!Number.isFinite(radius) || radius <= screenExtent) return null;
-
-        return (Math.asin(screenExtent / radius) * 180) / Math.PI;
-      },
-    },
-    projectPolar,
-    projectCell: (cell, options) => {
-      const [startAngle, endAngle] = cellInterval(cell, 'x');
-      const [innerRadius, outerRadius] = cellInterval(cell, 'y');
-      const pull = options?.pull ?? 0;
-      const center = pull === 0 ? input.center : pointAtArcAngle(input.center, pull, (startAngle + endAngle) / 2);
-      const interpolation = options?.interpolation ?? input.interpolation;
-      if (options?.connection !== 'straight' && interpolation === PolarInterpolation.Polar) {
-        return { kind: 'sector', center, innerRadius, outerRadius, startAngle, endAngle };
-      }
-
-      const fullSweep = options?.connection !== 'straight' && isClosedPolarSweep(startAngle, endAngle);
-      const angles =
-        options?.connection === 'straight'
-          ? [startAngle, endAngle]
-          : fullSweep
-            ? [...input.angularSkeleton].sort((a, b) => (startAngle <= endAngle ? a - b : b - a))
-            : polarSegmentAngles(input.angularSkeleton, startAngle, endAngle);
-      if ((fullSweep && angles.length < 3) || (!fullSweep && angles.length < 2)) {
-        return { kind: 'contour', points: [] };
-      }
-
-      const collapsedInnerBoundary = Math.abs(innerRadius) <= DEFAULT_EPSILON;
-      const projectBoundary = (angle: number, radius: number): Position | null => {
-        const point = projectMappedRoles([angle, radius]);
-        return point ? [point[0] + center[0] - input.center[0], point[1] + center[1] - input.center[1]] : null;
-      };
-      const innerPoints = collapsedInnerBoundary
-        ? fullSweep
-          ? []
-          : [center]
-        : angles.map(angle => projectBoundary(angle, innerRadius));
-      const points = [
-        ...innerPoints,
-        ...[...angles].reverse().map(angle => projectBoundary(angle, outerRadius)),
-      ].filter((point): point is Position => point !== null);
-
-      return { kind: 'contour', points };
-    },
-  };
-};
-
 export const samePolarDirection = (left: number, right: number): boolean => {
   const leftRadians = (left * Math.PI) / 180;
   const rightRadians = (right * Math.PI) / 180;
@@ -422,6 +275,153 @@ const projectPolarChord = (input: InputPolarCoordinate, thetaDeg: number, radius
   if (start === null || end === null) return null;
 
   return [start[0] + (end[0] - start[0]) * segment.ratio, start[1] + (end[1] - start[1]) * segment.ratio];
+};
+
+/**
+ * 建二维极坐标运行时坐标帧
+ * @description θ=primary.coordinate(angleValue)（度）、r=secondary.coordinate(radiusValue)；
+ *   返回 [cx + r·cos(θ°), cy + r·sin(θ°)]，屏幕 y 向下、0°=+x、90°=+y（与 core polar 约定一致）。
+ *   frame 同时提供 projectCell，将 x/y 输出区间闭式投影为 sector，供 interval / reference band 使用
+ */
+export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordinateFrame => {
+  const projectPolar = (thetaDeg: number, radius: number): Position | null =>
+    polarPoint(input.center, thetaDeg, radius);
+
+  const mapRoles = (values: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
+    const theta = input.primary.coordinate(values[0]);
+    const radius = input.secondary.coordinate(values[1]);
+    return Number.isFinite(theta) && Number.isFinite(radius) ? [theta, radius] : null;
+  };
+
+  const projectMappedRoles = (values: ReadonlyArray<number>): Position | null => {
+    const [thetaDeg, radius] = values;
+    if (input.interpolation === PolarInterpolation.Chord && input.primary.step > 0) {
+      return projectPolarChord(input, thetaDeg, radius) ?? projectPolar(thetaDeg, radius);
+    }
+
+    return projectPolar(thetaDeg, radius);
+  };
+
+  const project = (angleValue: unknown, radiusValue: unknown): Position | null => {
+    const mapped = mapRoles([angleValue, radiusValue]);
+    return mapped === null ? null : projectMappedRoles(mapped);
+  };
+
+  return {
+    type: BuiltinPlotCoordinate.Polar2D,
+    roles: ['x', 'y'],
+    center: input.center,
+    innerRadius: input.innerRadius,
+    outerRadius: input.outerRadius,
+    startAngle: input.startAngle,
+    endAngle: input.endAngle,
+    interpolation: input.interpolation,
+    angularSkeleton: input.angularSkeleton,
+    primary: input.primary,
+    secondary: input.secondary,
+    roleScales: { x: input.primary, y: input.secondary },
+    project,
+    projectRoles: values => project(values[0], values[1]),
+    mapRoles,
+    projectMappedRoles,
+    projectSegment: (from, to) => {
+      if (from[0] === to[0]) {
+        const start = projectMappedRoles(from);
+        const end = projectMappedRoles(to);
+        return start && end ? [start, end] : null;
+      }
+      const angles =
+        input.interpolation === PolarInterpolation.Polar
+          ? Array.from(
+              { length: RETIKZ_POLAR_SEGMENT_SAMPLES + 2 },
+              (_, index) => from[0] + ((to[0] - from[0]) * index) / (RETIKZ_POLAR_SEGMENT_SAMPLES + 1),
+            )
+          : polarSegmentAngles(input.angularSkeleton, from[0], to[0]);
+      const points: Array<Position> = [];
+      for (const angle of angles) {
+        const ratio = (angle - from[0]) / (to[0] - from[0]);
+        const point = projectMappedRoles([angle, from[1] + (to[1] - from[1]) * ratio]);
+        if (!point) return null;
+        points.push(point);
+      }
+      return points;
+    },
+    tangentAt: (role, values) => polarTangentAt(input, role, values),
+    placementBoundary: {
+      isCyclic: role => role === 'x' && isClosedPolarSweep(input.startAngle, input.endAngle),
+      unitNormal: (role, mappedRoles) => {
+        const theta = mappedRoles[0];
+        if (!Number.isFinite(theta)) return null;
+        if (input.interpolation === PolarInterpolation.Chord && input.primary.step > 0) {
+          const segment = polarChordSegmentOf(input, theta);
+          if (segment !== null) {
+            if (role === 'x') return polarChordTangent(input, segment);
+            if (role === 'y') return polarChordOutwardNormal(input, segment);
+            return null;
+          }
+        }
+
+        const radians = (theta * Math.PI) / 180;
+        if (role === 'x') return [-Math.sin(radians), Math.cos(radians)];
+        if (role === 'y') return [Math.cos(radians), Math.sin(radians)];
+
+        return null;
+      },
+      glyphExtentInRoleUnits: (role, mappedRoles, screenExtent) => {
+        if (input.interpolation === PolarInterpolation.Chord && input.primary.step > 0) {
+          const chordExtent = polarChordGlyphExtentInRoleUnits(input, role, mappedRoles, screenExtent);
+          if (chordExtent !== null) return chordExtent;
+        }
+
+        if (role === 'y') return screenExtent;
+        if (role !== 'x') return null;
+
+        const radius = Math.abs(mappedRoles[1]);
+        if (!Number.isFinite(radius) || radius <= screenExtent) return null;
+
+        return (Math.asin(screenExtent / radius) * 180) / Math.PI;
+      },
+    },
+    projectPolar,
+    projectCell: (cell, options) => {
+      const [startAngle, endAngle] = cellInterval(cell, 'x');
+      const [innerRadius, outerRadius] = cellInterval(cell, 'y');
+      const pull = options?.pull ?? 0;
+      const center = pull === 0 ? input.center : pointAtArcAngle(input.center, pull, (startAngle + endAngle) / 2);
+      const interpolation = options?.interpolation ?? input.interpolation;
+      if (options?.connection !== 'straight' && interpolation === PolarInterpolation.Polar) {
+        return { kind: 'sector', center, innerRadius, outerRadius, startAngle, endAngle };
+      }
+
+      const fullSweep = options?.connection !== 'straight' && isClosedPolarSweep(startAngle, endAngle);
+      const angles =
+        options?.connection === 'straight'
+          ? [startAngle, endAngle]
+          : fullSweep
+            ? [...input.angularSkeleton].sort((a, b) => (startAngle <= endAngle ? a - b : b - a))
+            : polarSegmentAngles(input.angularSkeleton, startAngle, endAngle);
+      if ((fullSweep && angles.length < 3) || (!fullSweep && angles.length < 2)) {
+        return { kind: 'contour', points: [] };
+      }
+
+      const collapsedInnerBoundary = Math.abs(innerRadius) <= DEFAULT_EPSILON;
+      const projectBoundary = (angle: number, radius: number): Position | null => {
+        const point = projectMappedRoles([angle, radius]);
+        return point ? [point[0] + center[0] - input.center[0], point[1] + center[1] - input.center[1]] : null;
+      };
+      const innerPoints = collapsedInnerBoundary
+        ? fullSweep
+          ? []
+          : [center]
+        : angles.map(angle => projectBoundary(angle, innerRadius));
+      const points = [
+        ...innerPoints,
+        ...[...angles].reverse().map(angle => projectBoundary(angle, outerRadius)),
+      ].filter((point): point is Position => point !== null);
+
+      return { kind: 'contour', points };
+    },
+  };
 };
 
 /**

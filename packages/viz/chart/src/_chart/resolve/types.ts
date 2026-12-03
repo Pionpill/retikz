@@ -25,14 +25,6 @@ export type ChartPresentationResolution = Readonly<{
   slots: ReadonlyArray<'title' | 'subtitle' | 'plot' | 'note' | 'source'>;
 }>;
 
-/** Chart resolve 的完整输出 */
-export type ChartResolution = Readonly<{
-  /** 需要由当前 compile occurrence 提交的非致命 Chart warning */
-  warnings: ReadonlyArray<ChartResolveWarning>;
-  /** 固定顺序的 presentation 与 Surface 结果 */
-  presentation: ChartPresentationResolution;
-}>;
-
 /** Chart resolve 产生、由 Core composite context 定位并提交的 warning */
 export type ChartResolveWarning = Readonly<{
   /** 机器可读 Chart warning code */
@@ -41,6 +33,14 @@ export type ChartResolveWarning = Readonly<{
   message: string;
   /** 相对当前 Chart Source occurrence 的 jq-like 路径 */
   subPath?: PropertyPath;
+}>;
+
+/** Chart resolve 的完整输出 */
+export type ChartResolution = Readonly<{
+  /** 需要由当前 compile occurrence 提交的非致命 Chart warning */
+  warnings: ReadonlyArray<ChartResolveWarning>;
+  /** 固定顺序的 presentation 与 Surface 结果 */
+  presentation: ChartPresentationResolution;
 }>;
 
 /**

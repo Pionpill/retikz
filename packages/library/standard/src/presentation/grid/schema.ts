@@ -77,6 +77,21 @@ type GridLineConfig = ZodInfer<typeof GridLineInputSchema>;
 
 type GridLinePair = { vertical: GridLineConfig; horizontal: GridLineConfig };
 
+const getExplicitGridLines = (line: InputGridRefinement['line']): GridLinePair | false => {
+  if (line === false || line === true) return false;
+  if ('vertical' in line) return line;
+  return { vertical: line, horizontal: line };
+};
+
+const getGridLineSpacingPath = (
+  line: InputGridRefinement['line'],
+  direction: 'vertical' | 'horizontal',
+): Array<string> => {
+  if (line === true) return ['line'];
+  if (typeof line === 'object' && 'vertical' in line) return ['line', direction, 'spacing'];
+  return ['line', 'spacing'];
+};
+
 const refineGrid = (grid: InputGridRefinement, ctx: RefinementCtx): void => {
   const line = getExplicitGridLines(grid.line);
   if (line === false) return;
@@ -118,21 +133,6 @@ const refineGrid = (grid: InputGridRefinement, ctx: RefinementCtx): void => {
       message: horizontalError,
     });
   }
-};
-
-const getExplicitGridLines = (line: InputGridRefinement['line']): GridLinePair | false => {
-  if (line === false || line === true) return false;
-  if ('vertical' in line) return line;
-  return { vertical: line, horizontal: line };
-};
-
-const getGridLineSpacingPath = (
-  line: InputGridRefinement['line'],
-  direction: 'vertical' | 'horizontal',
-): Array<string> => {
-  if (line === true) return ['line'];
-  if (typeof line === 'object' && 'vertical' in line) return ['line', direction, 'spacing'];
-  return ['line', 'spacing'];
 };
 
 /** 校验网格范围、线条与边框配置，并检查格点范围是否合法 */

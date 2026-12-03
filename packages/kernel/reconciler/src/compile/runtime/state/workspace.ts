@@ -4,6 +4,14 @@ import { createClipRegistry, createBoundaryStore, createPaintRegistry } from '@r
 import type { SharedCompileContext } from '../context';
 import { createWorkspaceClipRegistry } from './clip-cache';
 
+/** 单次计算的诊断收集能力，不负责发布 */
+type CompileDiagnosticCollector = {
+  /** 已收集的诊断，只通过 collect 追加 */
+  warnings: ReadonlyArray<CompileWarning>;
+  /** 收集本次计算产生的诊断 */
+  collect: (warning: CompileWarning) => void;
+};
+
 /** 单次计算独占的几何、资源与诊断工作区 */
 export type WorkspaceCompileState = {
   /** 当前计算的连接面缓存与诊断去重状态 */
@@ -14,14 +22,6 @@ export type WorkspaceCompileState = {
   clipRegistry: ClipRegistry;
   /** 当前计算的诊断收集器，失败或丢弃时不发布 */
   diagnosticCollector: CompileDiagnosticCollector;
-};
-
-/** 单次计算的诊断收集能力，不负责发布 */
-type CompileDiagnosticCollector = {
-  /** 已收集的诊断，只通过 collect 追加 */
-  warnings: ReadonlyArray<CompileWarning>;
-  /** 收集本次计算产生的诊断 */
-  collect: (warning: CompileWarning) => void;
 };
 
 /** 为一次全量、元素或探测计算创建隔离的工作区 */

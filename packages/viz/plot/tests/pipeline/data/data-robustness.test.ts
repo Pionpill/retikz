@@ -1,5 +1,5 @@
 import { coerceValue, inferFieldType, resolveDataRows, assertBoundData } from '@retikz/data';
-import { DataFieldType, ScalarValueSchema } from '@retikz/data';
+import { FieldMeasurementType, ScalarValueSchema } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
@@ -107,14 +107,14 @@ const prepare = (spec: IRPlot, rows: Array<Record<string, unknown>>, options: Ro
 describe('contract 数据健壮性 — bigint ingest', () => {
   it('bigint_ingested_as_continuous：无 model 下 bigint 推断 continuous 且归一化成数值', () => {
     // classify(bigint) → continuous（无 model 推断）；resolveDataRows 把 42n coerce 成 42
-    expect(inferFieldType([{ a: 42n }, { a: 7n }], 'a')).toBe(DataFieldType.Continuous);
+    expect(inferFieldType([{ a: 42n }, { a: 7n }], 'a')).toBe(FieldMeasurementType.Continuous);
 
     const { fieldTypeMap, normalized } = prepare(specNoModel(), [
       { a: 42n, b: 1n },
       { a: 7n, b: 2n },
     ]);
 
-    expect(fieldTypeMap.get('a')).toBe(DataFieldType.Continuous);
+    expect(fieldTypeMap.get('a')).toBe(FieldMeasurementType.Continuous);
     expect(normalized[0].a).toBe(42);
     expect(normalized[1].a).toBe(7);
   });
@@ -122,7 +122,7 @@ describe('contract 数据健壮性 — bigint ingest', () => {
   it('safe_integer_bigint_accepted：MAX_SAFE_INTEGER 的 bigint 被接受、转 number', () => {
     const safe = 9007199254740991n; // = Number.MAX_SAFE_INTEGER
 
-    expect(coerceValue(safe, DataFieldType.Continuous)).toBe(Number(safe));
+    expect(coerceValue(safe, FieldMeasurementType.Continuous)).toBe(Number(safe));
 
     const { normalized } = prepare(specWithModel(), [{ a: safe, b: 1 }]);
 
@@ -133,7 +133,7 @@ describe('contract 数据健壮性 — bigint ingest', () => {
     const unsafe = 9007199254740993n; // > MAX_SAFE_INTEGER，Number(unsafe) 仍 finite 但失精
 
     // coerceNumber 只收 Number.isSafeInteger(Number(value))，否则 NaN
-    expect(Number.isNaN(coerceValue(unsafe, DataFieldType.Continuous) as number)).toBe(true);
+    expect(Number.isNaN(coerceValue(unsafe, FieldMeasurementType.Continuous) as number)).toBe(true);
 
     // 默认 skip：归一化写 NaN 哨兵、不删行、不抛
     const { normalized } = prepare(specWithModel(), [{ a: unsafe, b: 1 }]);
@@ -144,7 +144,7 @@ describe('contract 数据健壮性 — bigint ingest', () => {
   it('bigint_with_model_continuous：model 声明 continuous + bigint 数据 → coerce 成 number', () => {
     const { fieldTypeMap, normalized } = prepare(specWithModel(), [{ a: 100n, b: 200n }]);
 
-    expect(fieldTypeMap.get('a')).toBe(DataFieldType.Continuous);
+    expect(fieldTypeMap.get('a')).toBe(FieldMeasurementType.Continuous);
     expect(normalized[0].a).toBe(100);
     expect(normalized[0].b).toBe(200);
   });
@@ -236,8 +236,8 @@ describe('contract 数据健壮性 — validateData 字段级报告', () => {
       { a: 'nope', b: 3 },
     ];
     const fieldTypeMap = new Map([
-      ['a', DataFieldType.Continuous],
-      ['b', DataFieldType.Continuous],
+      ['a', FieldMeasurementType.Continuous],
+      ['b', FieldMeasurementType.Continuous],
     ]);
     let message = '';
 
@@ -282,7 +282,7 @@ describe('contract 数据健壮性 — 恒归一化（去门控）', () => {
       { t: '2024-02-01', v: 7 },
     ]);
 
-    expect(fieldTypeMap.get('t')).toBe(DataFieldType.Temporal);
+    expect(fieldTypeMap.get('t')).toBe(FieldMeasurementType.Temporal);
     expect(normalized[0].t).toBe(Date.parse('2024-01-01'));
     expect(normalized[1].t).toBe(Date.parse('2024-02-01'));
     expect(normalized[0].v).toBe(5);
@@ -295,7 +295,7 @@ describe('contract 数据健壮性 — resolveField 交互', () => {
 
     // resolveField.parse 对 a 返回 undefined（非法）→ 归一化写哨兵；默认 skip 不抛
     const resolveField: PlotsLoweringOptions['resolveField'] = field =>
-      field === 'a' ? { type: DataFieldType.Continuous, parse: () => undefined } : undefined;
+      field === 'a' ? { type: FieldMeasurementType.Continuous, parse: () => undefined } : undefined;
     const { normalized } = prepare(spec, [{ a: 5, b: 1 }], { resolveField });
 
     expect(normalized[0].a).toBeUndefined(); // parse 返非法 → 哨兵

@@ -1,18 +1,18 @@
 import type { TextBlockContent, TextContentLine, TextFont } from '../../contract';
 import type { IRFont, IRLine, IRMathSegment, IRSegmentedLine, IRTextSegment, NodeTextAlign } from '../../schemas';
 
-/** 文本解析结果，补充供节点编译选择输出形式的作者行信息 */
-export type CanonicalTextBlock = Omit<TextBlockContent, 'lines'> & {
-  /** 已解析并保留内部分类信息的作者行 */
-  lines: Array<CanonicalTextLine>;
-};
-
 /** 公共行内容与解析阶段确定的内部分类信息 */
 export type CanonicalTextLine = TextContentLine & {
   /** 拼接后的纯文本，不含公式 */
   plainText: string;
   /** 是否需要按片段输出 */
   mixed: boolean;
+};
+
+/** 文本解析结果，补充供节点编译选择输出形式的作者行信息 */
+export type CanonicalTextBlock = Omit<TextBlockContent, 'lines'> & {
+  /** 已解析并保留内部分类信息的作者行 */
+  lines: Array<CanonicalTextLine>;
 };
 
 type WithStringFill<T> = T extends unknown ? Omit<T, 'fill'> & { fill?: string } : never;
@@ -62,6 +62,24 @@ export type InputTextBlockResolution = {
   maxTextWidth?: number;
 };
 
+/** 字体继承解析上下文 */
+export type FontResolveContext = {
+  /** 字号预设与 rem 使用的基准字号 */
+  rootFontSize: number;
+  /** 缺省字段的继承字体 */
+  inheritedFont: TextFont;
+};
+
+/** 文本行解析所需的字体与诊断配置 */
+export type TextLineResolveContext = FontResolveContext & {
+  /** 是否识别字符串中的 $...$ 和 $$...$$ 公式简写 */
+  gatingOn: boolean;
+  /** 接收未闭合公式分隔符的警告 */
+  warn?: (code: string, message: string) => void;
+  /** 未闭合公式分隔符的自定义警告文案 */
+  warningMessage?: string;
+};
+
 /** 字体继承与宿主提供的文本缩放 */
 export type TextBlockResolveContext = TextLineResolveContext & {
   /** 本阶段需要应用的轴向缩放，省略表示宿主在外层执行变换 */
@@ -76,14 +94,6 @@ export type FontSizeResolveContext = {
   inheritedFontSize: number;
 };
 
-/** 字体继承解析上下文 */
-export type FontResolveContext = {
-  /** 字号预设与 rem 使用的基准字号 */
-  rootFontSize: number;
-  /** 缺省字段的继承字体 */
-  inheritedFont: TextFont;
-};
-
 /** 字符串拆分后的文字与公式片段 */
 export type ParsedInlineSegments = {
   /** 按原文顺序排列的片段 */
@@ -92,16 +102,6 @@ export type ParsedInlineSegments = {
   hasMath: boolean;
   /** 是否遇到未闭合公式分隔符 */
   warn: boolean;
-};
-
-/** 文本行解析所需的字体与诊断配置 */
-export type TextLineResolveContext = FontResolveContext & {
-  /** 是否识别字符串中的 $...$ 和 $$...$$ 公式简写 */
-  gatingOn: boolean;
-  /** 接收未闭合公式分隔符的警告 */
-  warn?: (code: string, message: string) => void;
-  /** 未闭合公式分隔符的自定义警告文案 */
-  warningMessage?: string;
 };
 
 /** 已规范化的文字度量结果 */

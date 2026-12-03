@@ -1,7 +1,7 @@
 import { BendDirection } from '@retikz/core';
 import {
   BuiltinRegressionMethod,
-  BuiltinFieldOrderMode,
+  BuiltinCategoryOrderMode,
   DataSortOrder,
   BuiltinReducerOperationKind,
   RowSelectorTie,
@@ -48,7 +48,7 @@ describe('schema 词汇常量', () => {
       'outside-quantile-band',
       'top',
     ]);
-    expect(Object.values(BuiltinFieldOrderMode).sort()).toEqual([
+    expect(Object.values(BuiltinCategoryOrderMode).sort()).toEqual([
       'appearance',
       'ascending',
       'descending',

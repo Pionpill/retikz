@@ -27,6 +27,9 @@ it('分支中 undefined 间距继承父级，零间距则为显式覆盖', () =>
   expect(gapOf(0)).toBe(0);
 });
 
+const flat = (nodes: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> =>
+  nodes.flatMap(node => (node.type === 'group' ? flat(node.children) : [node]));
+
 it('奇数空轨道留在末端，JSON 数据不猜测分支结构', () => {
   const result = compile({
     ...base,
@@ -56,6 +59,7 @@ it('奇数空轨道留在末端，JSON 数据不猜测分支结构', () => {
   expect(texts).toHaveLength(1);
   expect(texts[0].lines[0].text).toBe(JSON.stringify(value));
 });
+
 it('外部路径连接显式单元边框，局部命名空间隔离同名内容', () => {
   const result = compileTestResult(
     {
@@ -96,6 +100,7 @@ it('外部路径连接显式单元边框，局部命名空间隔离同名内容'
 
   expect(sceneNodes(result.scene).filter(node => node.id === 'target')).toHaveLength(2);
 });
+
 it('共享轨道采用实际相邻项的间距需求，允许嵌套块缩小局部间距', () => {
   const result = compile({
     ...base,
@@ -128,6 +133,7 @@ it('共享轨道采用实际相邻项的间距需求，允许嵌套块缩小局�
 
   expect(after.x - last.x - last.width).toBe(6);
 });
+
 it('父约束不足时失败，充足空间不拉伸单元或间距', () => {
   const run = (proposal: LayoutProposal) => {
     const harness = defineComposite({
@@ -177,6 +183,7 @@ it('父约束不足时失败，充足空间不拉伸单元或间距', () => {
   expect(first.width).toBe(20);
   expect(second.x - first.x).toBe(30);
 });
+
 it('不等尺寸步骤保持中心对齐且嵌套块不摊平成全局轨道', () => {
   const result = compile({
     ...base,
@@ -210,9 +217,6 @@ it('不等尺寸步骤保持中心对齐且嵌套块不摊平成全局轨道', (
   expect(sceneCellBounds(result.scene)).toHaveLength(10);
   expect(flat(result.scene.primitives).filter(p => p.type === 'text')).toHaveLength(8);
 });
-
-const flat = (nodes: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> =>
-  nodes.flatMap(node => (node.type === 'group' ? flat(node.children) : [node]));
 
 const connections = (result: ReturnType<typeof compile>) =>
   flat(result.scene.primitives).filter(

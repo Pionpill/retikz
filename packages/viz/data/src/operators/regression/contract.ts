@@ -31,6 +31,16 @@ export type RegressionFitContext<TModel = RegressionModel | Promise<RegressionMo
     fitRegression: (index: number, pairs: ReadonlyArray<RegressionPair>) => TModel;
   }>;
 
+/** registry 擦除不同方法的参数泛型；调用前必须精确解析 */
+export type AnyRegressionDefinition = {
+  /** 精确参数 schema */
+  schema: ZodType;
+  /** 已解析参数对应的有序依赖 */
+  dependencies?: (operation: never) => ReadonlyArray<IRRegressionMethod>;
+  /** 已解析参数的预测域校验 */
+  validateExtent?: (operation: never, extent: readonly [number, number]) => void;
+};
+
 /** 不含执行状态的拟合依赖树 */
 export type RegressionDependency = Readonly<{
   /** Data 计算依赖类别 */
@@ -67,16 +77,6 @@ export type RegressionDefinition<TSource extends IRRegressionMethod = IRRegressi
 export const defineRegression = <TSource extends IRRegressionMethod, TOperation = TSource>(
   definition: RegressionDefinition<TSource, TOperation>,
 ): RegressionDefinition<TSource, TOperation> => definition;
-
-/** registry 擦除不同方法的参数泛型；调用前必须精确解析 */
-export type AnyRegressionDefinition = {
-  /** 精确参数 schema */
-  schema: ZodType;
-  /** 已解析参数对应的有序依赖 */
-  dependencies?: (operation: never) => ReadonlyArray<IRRegressionMethod>;
-  /** 已解析参数的预测域校验 */
-  validateExtent?: (operation: never, extent: readonly [number, number]) => void;
-};
 
 /** 同步拟合计算；依赖回调只返回模型 */
 type SynchronousRegressionFit<TOperation> = (

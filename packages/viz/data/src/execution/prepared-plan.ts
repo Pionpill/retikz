@@ -34,8 +34,14 @@ import { TransformExecution } from './run';
 export class PreparedTransformPlan<TSource> implements Extract<DataTransformPreparation<TSource>, { kind: 'ready' }> {
   /** 已完成预检后对调用方返回的判别值 */
   readonly kind = 'ready';
+
   /** 本次预检固定的来源保留与事件记录要求 */
   readonly requirements: DataTransformExecutionRequirements;
+
+  /** 当前请求的取消信号，不与其它计划共享可变执行状态 */
+  get signal(): AbortSignal | undefined {
+    return this.request.signal;
+  }
 
   constructor(
     private readonly descriptor: DataTransformInputDescriptor<TSource>,
@@ -54,11 +60,6 @@ export class PreparedTransformPlan<TSource> implements Extract<DataTransformPrep
       preserveProvenance: request.provenance === true,
       ...(lineage === undefined ? {} : { lineage }),
     };
-  }
-
-  /** 当前请求的取消信号，不与其它计划共享可变执行状态 */
-  get signal(): AbortSignal | undefined {
-    return this.request.signal;
   }
 
   /** 校验实际输入并创建独立的一次性执行实例 */

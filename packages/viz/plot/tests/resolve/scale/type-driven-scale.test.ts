@@ -1,4 +1,4 @@
-import { DataFieldType } from '@retikz/data';
+import { FieldMeasurementType } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import { createPlotCompositeDefinitions } from '../../../src/pipeline/expand';
@@ -14,8 +14,12 @@ import { compileTestResult } from '../../helpers/compilation';
 // 内置 scale registry：compat 校验经 registry isFieldCompatible 谓词，测试包一层省去逐处传参
 const scaleRegistry = resolveScaleRegistry();
 
-const assertScaleFieldCompatible = (role: string, scaleType: string, fieldType: DataFieldType, scaleName: string) =>
-  assertScaleFieldCompatibleOp(role, scaleType, fieldType, scaleName, { registry: scaleRegistry });
+const assertScaleFieldCompatible = (
+  role: string,
+  scaleType: string,
+  fieldType: FieldMeasurementType,
+  scaleName: string,
+) => assertScaleFieldCompatibleOp(role, scaleType, fieldType, scaleName, { registry: scaleRegistry });
 
 const compile = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>) =>
   compileTestResult(
@@ -38,17 +42,17 @@ const spec = (
     marks: [{ type: 'point', encodings: { position: { x: { field: 'a' }, y: { field: 'b' } } } }],
   });
 
-describe('derivePositionScale — 按 DataFieldType 派生默认 scale', () => {
+describe('derivePositionScale — 按 FieldMeasurementType 派生默认 scale', () => {
   it('连续到线性', () => {
-    expect(derivePositionScale(DataFieldType.Continuous, 'x').type).toBe('linear');
+    expect(derivePositionScale(FieldMeasurementType.Continuous, 'x').type).toBe('linear');
   });
 
   it('时间到时间', () => {
-    expect(derivePositionScale(DataFieldType.Temporal, 'x').type).toBe('time');
+    expect(derivePositionScale(FieldMeasurementType.Temporal, 'x').type).toBe('time');
   });
 
   it('分类到频带', () => {
-    expect(derivePositionScale(DataFieldType.Categorical, 'x').type).toBe('band');
+    expect(derivePositionScale(FieldMeasurementType.Categorical, 'x').type).toBe('band');
   });
 
   it('undefined 的字段默认线性', () => {
@@ -58,23 +62,25 @@ describe('derivePositionScale — 按 DataFieldType 派生默认 scale', () => {
 
 describe('assertScaleFieldCompatible — 类型↔scale 兼容', () => {
   it('不兼容的分类线性抛出', () => {
-    expect(() => assertScaleFieldCompatible('x', 'linear', DataFieldType.Categorical, 'xs')).toThrow(/incompatible/i);
+    expect(() => assertScaleFieldCompatible('x', 'linear', FieldMeasurementType.Categorical, 'xs')).toThrow(
+      /incompatible/i,
+    );
   });
 
   it('不兼容的时间带抛出', () => {
-    expect(() => assertScaleFieldCompatible('x', 'band', DataFieldType.Temporal, 'xs')).toThrow(/incompatible/i);
+    expect(() => assertScaleFieldCompatible('x', 'band', FieldMeasurementType.Temporal, 'xs')).toThrow(/incompatible/i);
   });
 
   it('允许连续带', () => {
-    expect(() => assertScaleFieldCompatible('x', 'band', DataFieldType.Continuous, 'xs')).not.toThrow();
+    expect(() => assertScaleFieldCompatible('x', 'band', FieldMeasurementType.Continuous, 'xs')).not.toThrow();
   });
 
   it('允许连续线性', () => {
-    expect(() => assertScaleFieldCompatible('x', 'linear', DataFieldType.Continuous, 'xs')).not.toThrow();
+    expect(() => assertScaleFieldCompatible('x', 'linear', FieldMeasurementType.Continuous, 'xs')).not.toThrow();
   });
 
   it('时间字段允许 time 比例尺', () => {
-    expect(() => assertScaleFieldCompatible('x', 'time', DataFieldType.Temporal, 'xs')).not.toThrow();
+    expect(() => assertScaleFieldCompatible('x', 'time', FieldMeasurementType.Temporal, 'xs')).not.toThrow();
   });
 });
 

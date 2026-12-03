@@ -135,9 +135,6 @@ const calculateGroupPadding = (
   return padding;
 };
 
-/** 一次 lowering 内共享的数据与求解状态，不写入 Source */
-export type MarkPaddingContext = ReturnType<typeof createMarkPaddingContext>;
-
 /** 创建一次 lowering 的尺寸缓存及共享域约束协调器 */
 export const createMarkPaddingContext = (
   channels: ChannelResolveContext,
@@ -365,6 +362,9 @@ export const createMarkPaddingContext = (
     },
   };
 };
+
+/** 一次 lowering 内共享的数据与求解状态，不写入 Source */
+export type MarkPaddingContext = ReturnType<typeof createMarkPaddingContext>;
 
 /** 读取公开 mark 分支，普通 padding 不进入逐点路径 */
 export const markDomainPaddingOf = (scale: IRPlotScaleOperation): IRPlotMarkDomainPadding | undefined => {
