@@ -61,5 +61,9 @@ export type MarkDefinition = {
   emit: (context: MarkEmitContext) => Iterable<ScenePrimitive>;
 };
 
-/** 声明标记形状定义 */
+/**
+ * 声明标记形状定义，提供静态类型检查
+ * @param definition 标记几何与绘制定义
+ * @returns 原样返回标记定义
+ */
 export const defineMark = (definition: MarkDefinition): MarkDefinition => definition;
