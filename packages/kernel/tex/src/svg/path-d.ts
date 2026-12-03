@@ -38,10 +38,8 @@ const tokenizePathData = (source: string): Array<string> => {
 };
 
 /**
- * 解析 SVG path `d` 字符串为绝对坐标 `PathCommand[]`
- * @description 支持 M/m L/l H/h V/v C/c S/s Q/q T/t Z/z（字体字形常用集）；S/T 按 SVG 规范做控制点反射。
- *   不支持椭圆弧 A/a（字体字形不产生）——遇到则抛错（caller 据此降级）。坐标先在本地系产出，再由 caller 经
- *   `transformSvgPathCommands` 应用矩阵 + viewBox 归一
+ * 解析 SVG 路径 `d` 字符串为绝对坐标路径命令数组
+ * @description 支持字体字形常用的 `M/m`、`L/l`、`H/h`、`V/v`、`C/c`、`S/s`、`Q/q`、`T/t`、`Z/z` 命令，并按 SVG 规范反射平滑控制点；不支持椭圆弧 `A/a`，遇到时抛出 `RetikzTexError`
  */
 export const parsePathD = (d: string): Array<SvgPathCommand> => {
   const tokens = tokenizePathData(d);
