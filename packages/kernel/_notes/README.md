@@ -25,5 +25,5 @@
 ## 规则
 
 - roadmap 汇总中版本重点能力目标，不分配预发布批次任务；ADR 按中版本三位递增编号，Accepted 仅代表设计接受，不代表实现或发布完成。
-- ADR 长期一致性与发版审计规则以 `.agents/skills/package-publish/SKILL.md` 为准。
+- ADR 长期一致性与发版审计规则以 `.agents/skills/flow/publish/SKILL.md` 为准。
 - 本目录不进入 npm 包；发布包由各自 `package.json` 的 `files` 白名单控制。

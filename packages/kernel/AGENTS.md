@@ -25,4 +25,4 @@
 
 Tier 2（如 plot 组）独立版本线，只依赖 core 组能力，不进 core 组 lockstep。
 
-发包细节、tag、changelog、roadmap 和授权边界按 `.agents/skills/package-publish/SKILL.md` 执行；若技能里的包列表与当前 `package.json` 不一致，以当前源码为准并先修正流程文档。
+发包细节、tag、changelog、roadmap 和授权边界按 `.agents/skills/flow/publish/SKILL.md` 执行；若技能里的包列表与当前 `package.json` 不一致，以当前源码为准并先修正流程文档。

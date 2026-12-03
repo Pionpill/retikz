@@ -41,7 +41,7 @@ pipeline/     创建 context、排阶段并调度 resolver，消费已确定结�
 - 模块外 import 必须走目标 owner 的顶层 barrel（`../shared` / `../schemas` / `../contract` / `../providers` / `../resolve` / `../pipeline`）；同 owner 内部可相邻导入，公共 API barrel 仅在有意裁剪表面时选择性导出，不从非 owner 模块转手导出。
 - 新共享逻辑放到最小合理归属层；多个语法层都需要时优先下沉到更底层，或上移到 `@retikz/math` / `@retikz/core`。
 
-改上述分层、依赖方向或 define-registry 能力前，先按根 AGENTS 读取 `standard-structure` 及对应层级 skill。
+改上述分层、依赖方向或 define-registry 能力前，先按根 AGENTS 读取 [分层规范](../../../.agents/skills/standard/layers/SKILL.md) 及对应层级 skill。
 
 ## 公共能力复用
 

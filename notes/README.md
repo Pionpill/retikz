@@ -26,7 +26,7 @@
 
 先用 `pnpm adr:search 网格 --owner diagram` 搜索标题、摘要与关键词，可加 `--version v0.1` 缩小范围。默认最多返回 10 条摘要，不输出正文；多词要求全部命中。
 
-未命中时更换同义词、扩大范围或加 `--body` 补查正文。选中后阅读全文并追踪前置 / 替代 ADR；摘要不代表实现状态，发布全文审计仍按 `package-publish` 执行。元数据规范见 [`develop-design`](../.agents/skills/develop-design/SKILL.md)，全仓校验用 `pnpm adr:search --check`。
+未命中时更换同义词、扩大范围或加 `--body` 补查正文。选中后阅读全文并追踪前置 / 替代 ADR；摘要不代表实现状态，发布全文审计仍按 [发包流程](../.agents/skills/flow/publish/SKILL.md) 执行。元数据规范见 [设计标准](../.agents/skills/develop/feature/architecture.md)，全仓校验用 `pnpm adr:search --check`。
 
 ## 写到哪里
 

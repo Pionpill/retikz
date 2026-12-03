@@ -20,7 +20,7 @@ retikz 是受 LaTeX TikZ 启发的 TypeScript 绘图库：用组件或 JSON IR �
 - 上层包的底层机制优先复用 `@retikz/foundation`、`@retikz/math`、`@retikz/core` 的公开能力；实现前先检索项目内已有 capability、类型、工具和模式，确认不能满足需求并说明理由后才能自建。移除领域词汇后仍成立、被多个官方 Tier 2 包复用的通用绘图组件进入 `@retikz/standard`。Plot、Table 等领域包可以单向依赖 Standard 的公开 capability，但 Standard 不得反向依赖领域包；React / Vanilla / Docs demo 仍通过 adapter、sugar、composite、lowering、renderer 扩展表达力，不要绕开基础包另造平行 IR、平行渲染语义或平行几何底座。
 - 当前需求明确需要扩展的公开能力，优先建立统一的 Definition / registry / capability contract，再实现内置能力。内置与自定义应复用同一套注册、解析和消费逻辑，不要拆成“内置白名单 + 扩展补丁接口”。
 - 新增或改变公开能力、IR / schema、扩展契约、pipeline / lowering、Scene / manifest、跨包职责或 adapter 独有能力前，先读 `notes/architecture/capability-design.md` 和所属能力域的 completeness 文档，并在 ADR 设计阶段完成能力归属、包边界与闭环检查，结论写入同步镜像 plan。纯 bugfix、文案和行为等价重构只需确认不改变能力边界。
-- 上述设计还必须用 `test-contract` 把行为、可观察结果、不变量、反例与最低测试层写入 ignored 测试契约矩阵；覆盖率不能代替该矩阵。
+- 上述设计还必须用 [功能测试](.agents/skills/test/feature/SKILL.md) 把行为、可观察结果、不变量、反例与最低测试层写入 ignored 测试契约矩阵；覆盖率不能代替该矩阵。
 - 包不是功能收纳桶。每个发布包必须在就近 `AGENTS.md` 明确解决的问题、拥有的契约、不拥有的能力、输入与输出及缺口流向；新增能力只有在直接服务包使命、符合输入输出边界并能形成完整闭环时才能进入。实现方便、当前代码位置或单个消费方需求不能决定长期所有权。
 - 选择能完整满足当前需求的最简单方案；只在当前契约或已验证复用需求要求时抽象，不做预防性抽象，不增加没有当前消费者的配置层、扩展点或间接层。
 - 任何长期保存、跨层传递或对外暴露的状态、契约和中间结果，默认只保留独立事实源与下游必需字段；由现有字段可确定推导出的缓存 key、索引、展示或适配投影应由消费者按需计算，不重复写入源模型或公共契约。多个消费者确实共享且语义稳定时，才抽取命名明确的纯 helper
@@ -33,35 +33,36 @@ retikz 是受 LaTeX TikZ 启发的 TypeScript 绘图库：用组件或 JSON IR �
 ## 动态规则
 
 - 任务开始先按“任务规模与执行策略”判定小 / 中 / 大，再加载对应 flow；多个条件并存时取最高级。
-- 查找 ADR 先用 `pnpm adr:search <关键词> --owner <owner>` 检索摘要，可加 `--version v0.x`；未命中时换词、扩大范围或加 `--body` 补查。再阅读全文命中 ADR 并追踪前置 / 替代关系，不默认全量读取；检索规范见 `develop-design`，发布全文审计不因此省略。
-- 新增、移动、拆分或审查 `packages/**` 的目录、文件、导出类型、函数、枚举、registry 或组件命名时，先读 `.agents/skills/standard-name/SKILL.md`。改文件分层、依赖方向、shared / schemas / contract / providers / resolve / Vanilla normalize / pipeline / compile、define-registry 能力，或进行 Tier 2 composite 设计 / review 前，先读 `.agents/skills/standard-structure/SKILL.md`，再按实际层级读取其 references；命名仍以 standard-name 为准。
-- 写或评审 `apps/docs` 正文、demo、插图与导航前，读 `docs-write` 并按需加载对应 references；写公开 JSDoc、生成 API 参考或维护 Schema registry 读 `docs-reference`；博客与外站转换读 `docs-blog`；改站点 React/UI 代码读 `develop-docs`。
-- 大型任务在执行计划获用户确认后读 `flow-long-task`；性能测试明确获准结果后自动优化时，也按 `test-performance` 使用其状态管理，不因此升级任务规模。其余中小型任务不读 `flow-long-task`。模型选型、已授权的角色分工和 Gemini 文档重写按 `llm-roles`；中型仅在包含可分离实现或专项评审且计划明确授权模型角色分工时启用多 agent 调度。中小型任务不因多文件、多步骤或可能多 commit 自动升级。
-- Alpha / Beta / RC 按 `flow-development` 选择阶段 reference；主题按 `theme-contract` 选择风格 reference。发包、跨模型评审、文档外站转换按对应 skill 执行，不把步骤复制进 AGENTS。
-- ADR 分当期与长期：各 owner 的 `v<major>.<minor>/` 存编号提案，长期决策在 `settled/` 平铺主题文件，不编号；roadmap 按版本平铺在所属组的 `_notes/roadmaps/`（保留 family 层），只记录版本目标与必要边界；未排期待办按最小职责范围进入组或模块的 `_notes/TODO.md`，ADR 仅用编号链接，细则见 `develop-design`。ADR `Accepted` 表示设计获批，不代表实现或发布完成。
-- 所有发布组发包前都必须按 `package-publish` 从实际交付改动及依赖识别相关 ADR，逐篇阅读全文审计长期一致性、状态与当前公开契约；未纳入本次交付且不影响发布快照的未完成能力不阻塞发布、不因 alpha 递增迁移。ADR 不得残留文件 scope、私有实现、测试 case / 路径 / 命令、commit 切分或 review 记录。不得以状态字段、roadmap 勾选或 commit message 代替内容检查。
-- 重构用 `develop-refactor`；审查单包、分组或全部 packages 用 [module-review](.agents/skills/module-review/SKILL.md)，按对象和内容加载细则。
+- 查找 ADR 先用 `pnpm adr:search <关键词> --owner <owner>` 检索摘要，可加 `--version v0.x`；未命中时换词、扩大范围或加 `--body` 补查。再阅读全文命中 ADR 并追踪前置 / 替代关系，不默认全量读取；检索规范见 [设计标准](.agents/skills/develop/feature/architecture.md)，发布全文审计不因此省略。
+- 编写或审查 `packages/**` 源码时，从 [standard](.agents/skills/standard/SKILL.md) 按需选择命名、源码组织或分层规范；跨层改动只读涉及的细则。
+- 文档新写、重写、评审、公开 JSDoc、API/Schema 参考、博客及外站转换、站点 React/UI 均从 [docs](.agents/skills/docs/SKILL.md) 按任务选读。
+- 大型任务在执行计划获用户确认后读 [长任务状态与恢复](.agents/skills/develop/feature/SKILL.md#长任务状态与恢复)；性能测试明确获准结果后自动优化时，也按 [性能测试](.agents/skills/test/performance/SKILL.md) 使用其状态管理，不因此升级任务规模。其余中小型任务不加载该参考页。模型选型、已授权的角色分工和 Gemini 文档重写按 `llm`；中型仅在包含可分离实现或专项评审且计划明确授权模型角色分工时启用多 agent 调度。中小型任务不因多文件、多步骤或可能多 commit 自动升级。
+- Alpha / Beta / RC 按 [flow](.agents/skills/flow/SKILL.md) 选择版本阶段；文档站参考主题按 [主题契约](.agents/skills/docs/reference/theme/index.md) 选择风格参考页。发包、文档外站转换按对应 skill 执行；多模型交叉评审按流程参考页执行，不把步骤复制进 AGENTS。
+- ADR 分当期与长期：各 owner 的 `v<major>.<minor>/` 存编号提案，长期决策在 `settled/` 平铺主题文件，不编号；roadmap 按版本平铺在所属组的 `_notes/roadmaps/`（保留 family 层），只记录版本目标与必要边界；未排期待办按最小职责范围进入组或模块的 `_notes/TODO.md`，ADR 仅用编号链接，细则见 [设计标准](.agents/skills/develop/feature/architecture.md)。ADR `Accepted` 表示设计获批，不代表实现或发布完成。
+- 所有发布组发包前都必须按 [发包流程](.agents/skills/flow/publish/SKILL.md) 从实际交付改动及依赖识别相关 ADR，逐篇阅读全文审计长期一致性、状态与当前公开契约；未纳入本次交付且不影响发布快照的未完成能力不阻塞发布、不因 alpha 递增迁移。ADR 不得残留文件 scope、私有实现、测试 case / 路径 / 命令、commit 切分或 review 记录。不得以状态字段、roadmap 勾选或 commit message 代替内容检查。
+- 设计、完备性检查、实现、重构与收尾按 [develop](.agents/skills/develop/SKILL.md) 选择活动标准；审查单包、分组或全部 packages 用 [review](.agents/skills/review/SKILL.md)，按对象和内容加载细则。
 - 规范沉淀检查是每次任务收尾的必做项，不限于问答。执行过程中发现可复用的约束、用户偏好、流程或操作模式，或实际采用了与现有规范 / skill 不同的命令、参数、步骤时，必须记录候选项，并在完成当前任务后检查是否值得抽象或修正规范。
 - 有值得沉淀的候选项时，必须在最终回复中简述发现、与现有规则的差异及建议写入的 `AGENTS.md` / skill，并明确询问用户是否写入；不得只报告任务完成而省略询问。仅提出已执行验证、具有复用价值的内容，不将一次性变通直接固化；未经用户明确同意不得修改规范 / skill。没有候选项时无需额外汇报。
 - 向 `AGENTS.md` / skill 添加规则必须简洁干练，只写可执行约束，不扩写背景、不放长例子，优先节省 token。
+- 调整 skill 后，收尾时自底向上清理 `.agents/skills/` 下的空目录；含隐藏文件的目录也要保留。
 - 对用户问题保持中立客观，优先考虑功能拓展性和抽象程度；有更好方案或质疑时先对齐讨论，只有把握 ≥ 90% 才编辑内容。
 
 ## 任务规模与执行策略
 
 任务开始先按实际语义、风险和依赖判断规模；文件数与代码行数只能辅助判断，不能单独升级：
 
-| 规模 | 默认范围                                                                  | 执行策略                                                                                                                                                                              |
-| ---- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 小   | 局部文档改动、局部 bugfix、变量或私有命名调整、格式与机械修改             | 主 agent 直接执行，做受影响范围验证；默认不写临时 plan、不调度 subagent、不使用 `flow-long-task` / `llm-roles` 多 agent 调度与 `cross-review`                                         |
-| 中   | 临时 plan 修复、文档大调整、优化型重构、范围清楚的多文件改动              | 执行前在对话中给出一次执行计划并等待用户确认；默认由主 agent 执行；默认不启用专项 reviewer，所有 subagent 均须获批                                                                    |
-| 大   | ADR 执行、功能型重构、新增或重塑公开能力、跨包架构 / 公开契约的大范围变更 | 执行前确认完整计划，默认列出代码范式与性能 reviewer 并建议开启；按需使用 `flow-long-task`，获用户授权时按 `llm-roles` 调度；只有最终整体 review 或用户明确要求时才使用 `cross-review` |
+| 规模 | 默认范围                                                                  | 执行策略                                                                                                                                                                    |
+| ---- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 小   | 局部文档改动、局部 bugfix、变量或私有命名调整、格式与机械修改             | 主 agent 直接执行，做受影响范围验证；默认不写临时 plan、不调度 subagent、不启用长任务状态管理、多 agent 调度或多模型交叉评审                                                |
+| 中   | 临时 plan 修复、文档大调整、优化型重构、范围清楚的多文件改动              | 执行前在对话中给出一次执行计划并等待用户确认；默认由主 agent 执行；默认不启用专项 reviewer，所有 subagent 均须获批                                                          |
+| 大   | ADR 执行、功能型重构、新增或重塑公开能力、跨包架构 / 公开契约的大范围变更 | 执行前确认完整计划，默认列出代码范式与性能 reviewer 并建议开启；按需使用长任务状态管理，获用户授权时按 `llm` 调度；只有最终整体 review 或用户明确要求时才使用多模型交叉评审 |
 
 局部 bugfix 若扩展为公开契约、跨包行为或功能重构，升级到中 / 大；优化型重构若改变功能或能力边界，升级为大。任务执行中发现规模判断失效、scope 超出已确认计划或需要新增外部权限时停止并重新确认。
 
 中大型任务的执行计划必须在对话中一次说明并由用户确认：
 
 - 规模与判断依据、目标、非目标、预期文件 / 包范围和主要步骤。
-- 验证命令、提交边界、预计常规 review 次数与最大循环次数、是否进行最终 `cross-review`。
+- 验证命令、提交边界、预计常规 review 次数与最大循环次数、是否进行最终多模型交叉评审。
 - 是否调度 subagent、使用哪些实际可用模型、角色、并发波次和文件所有权；未写入计划即视为不授权。
 - 是否 stage / commit；计划 commit 时先读取实际生效的 `user.name` / `user.email` 并一并确认。push / tag / publish 仍分别明确授权。
 
@@ -71,9 +72,9 @@ retikz 是受 LaTeX TikZ 启发的 TypeScript 绘图库：用组件或 JSON IR �
 
 ### 主模型匹配
 
-按需求不确定性、决策代价、包边界和验证难度选择主控，不按文件数分档。大型架构决策由 Astra / Sol 或 Carbon / Neon 主控。按当前阶段的主要交付物判断模型是否匹配；明显不符时依 `llm-roles` 提示用户，不因高档模型执行小任务而暂停，不自动切换。
+按需求不确定性、决策代价、包边界和验证难度选择主控，不按文件数分档。大型架构决策由 Astra / Sol 或 Carbon / Neon 主控。按当前阶段的主要交付物判断模型是否匹配；明显不符时依 `llm` 提示用户，不因高档模型执行小任务而暂停，不自动切换。
 
-模型适配不授予调度权限。计划需委派时按 [LLM 分工与选型](.agents/skills/llm-roles/SKILL.md) 选当轮可用的具体 ID；已批准模型不可用且无获批替代方案时再确认。
+模型适配不授予调度权限。计划需委派时按 [LLM 分工与选型](.agents/skills/llm/SKILL.md) 选当轮可用的具体 ID；已批准模型不可用且无获批替代方案时再确认。
 
 ## 文件与依赖
 
@@ -85,7 +86,7 @@ retikz 是受 LaTeX TikZ 启发的 TypeScript 绘图库：用组件或 JSON IR �
 
 - AI / superpower / plugin 为长任务保上下文、做临时决策、审计或计划而生成的报告和计划默认不入库。
 - 这类文件放到 `.gitignore` 已覆盖的本地目录：`notes/reports/`、`notes/plans/`、任意 `**/_notes/reports/`、`**/_notes/plans/`；不要 stage / commit。
-- 正式测试只保留 tracked runtime case `tests/**/*.test.ts(x)`；TypeScript 可直接判断的类型关系由生产代码与 `tsc --noEmit` 负责，不编写独立测试；仅服务当次流程、排查或对照的 case 使用 ignored `tests/_scratch/*.test.ts(x)`，不因先写或跑绿而永久保留。准入与转正按 [单元测试规范](.agents/skills/test-contract/references/unit-tests.md)。
+- 正式测试只保留 tracked runtime case `tests/**/*.test.ts(x)`；TypeScript 可直接判断的类型关系由生产代码与 `tsc --noEmit` 负责，不编写独立测试；仅服务当次流程、排查或对照的 case 使用 ignored `tests/_scratch/*.test.ts(x)`，不因先写或跑绿而永久保留。准入与转正按 [单元测试规范](.agents/skills/test/feature/unit-tests.md)。
 - 不得新增 `*.typecheck.ts(x)`，也不得在 runtime 测试中使用强转、`expectTypeOf` 或 `@ts-expect-error` 触发 TypeScript 已拒绝的字段、互斥 union、必填项或封闭判别分支。
 - 临时 Vitest case 只放受影响 workspace 的 `tests/_scratch/`。用 `pnpm temp:test --workspace <workspace-directory> --file tests/_scratch/<case>.test.ts` 指定单个文件运行；默认完成后自动删除，只有人工显式传 `--keep` 才保留，异常终止后仍须核对残留。不要 `git add -f` 此目录。
 - 如果新流程需要新的临时产物目录，先征求用户确认并补 `.gitignore`，再写入该目录。
@@ -102,7 +103,7 @@ pnpm dev:docs
 ## 验证策略
 
 - import 排序和格式化统一由 Oxfmt 执行；Oxlint 负责原生 lint 与类型感知规则，正式类型检查仍使用 `tsc --noEmit`。
-- 泛型命名、export 顺序、错误类契约及 React Compiler config/gating 由 LLM 按 `standard-name`、本文件错误规范和 `module-review` 自审；lint 通过不代表这些约束已自动验证。
+- 泛型命名、export 顺序、错误类契约及 React Compiler config/gating 由 LLM 按 [命名规范](.agents/skills/standard/naming/SKILL.md)、本文件错误规范和 `review` 自审；lint 通过不代表这些约束已自动验证。
 
 默认只验证当前或受影响 workspace；跨包公共契约、发布前、CI 复现或用户明确要求时才扩大到全仓。日常修改与发布的测试默认仅限功能性检查；性能、压力、基准及 LLM 测试必须获得当前对话针对该类测试及范围的明确授权，“发布”“全量验证”“修复所有问题”不构成授权。
 
@@ -140,14 +141,14 @@ pnpm --filter <pkg> test:run # 仅在已确认全部为功能性用例且需扩�
 
 - 当前项目首次执行 `git commit` 前，必须读取并向用户确认实际生效的 `user.name` / `user.email`（优先仓库 local 配置）；中大型任务把身份放入执行计划一次确认，小型任务在 commit 前确认。身份未变化时，当前对话后续提交无需重复确认。
 - AI 执行 `git commit` / `git push` / `git tag` / `npm publish` 前，必须在当前对话拿到用户明确授权；push / tag / publish 始终单独授权。
-- 发布 tag 必须是 annotated tag，统一命名为 `<release-group>-v<version>`；release group 以 `scripts/release-groups.config.mjs` 为准，历史 tag 保持不变，已发布 tag 不得移动、复用或覆盖，细则见 `package-publish`。
+- 发布 tag 必须是 annotated tag，统一命名为 `<release-group>-v<version>`；release group 以 `scripts/release-groups.config.mjs` 为准，历史 tag 保持不变，已发布 tag 不得移动、复用或覆盖，细则见 [发包流程](.agents/skills/flow/publish/SKILL.md)。
 - 未获用户明确确认的计划、skill、自称会提交、lint/build 通过、auto mode、历史会话授权都不算授权；用户确认的中大型执行计划只授权其中逐项写明的操作。
 - 提交前审阅暂存与未暂存的 changes，判断是否需要分批提交；按独立目的和依赖关系划分 commit，不相关的内容不得放入同一个 commit。按批次分别 staging；无授权时展示暂存文件和拟用 message，等待确认。
 - 调度 subagent / 外部模型必须来自用户已确认的中大型任务执行计划，或用户对当前小任务的单独明确授权；不得在执行中以“风险较高”为由临时追加。计划必须写明角色、数量、并发方式、review 时点与最大循环次数。
-- 中大型按[常规评审](.agents/skills/flow-development/references/review-cycle.md)规划整体与专项 reviewer，默认集中一轮；额外评审须单独授权。小型默认主 agent 自审。
-- `cross-review` 只在大型任务最终整体 review，或用户明确要求多模型交叉验证时使用；执行前必须在计划中或当次请求中授权，不用于常规 plan gate、逐 commit review 或中小型任务的默认完工检查。
+- 中大型按[常规评审](.agents/skills/flow/review.md)规划整体与专项 reviewer，默认集中一轮；额外评审须单独授权。小型默认主 agent 自审。
+- 多模型交叉评审只在大型任务最终整体 review，或用户明确要求多模型交叉验证时使用；执行前必须在计划中或当次请求中授权，不用于常规 plan gate、逐 commit review 或中小型任务的默认完工检查。
 - 为避免本地 Codex 在高负载下卡死，同一会话默认只运行一条长时命令或浏览器核验链路；未经用户明确授权，不并发启动 dev server、构建、测试或多 agent 批次。格式化命令使用 `oxfmt --threads 3`；确需并发时分批执行，并在每批结束后确认环境仍可响应。
-- 已授权交叉评审的阵容、固定快照与裁决按 [cross-review](.agents/skills/cross-review/SKILL.md) 执行。
+- 已授权交叉评审的阵容、固定快照与裁决按 [多模型交叉评审](.agents/skills/flow/cross-review.md) 执行。
 - 不要 `git add -A` 混入无关改动。不要 `git reset --hard` / `git checkout --` 回滚用户改动，除非用户明确要求。
 
 Commit message：
@@ -177,7 +178,7 @@ Control: <human-directed|llm-autonomous>[; llm=<model-id>[,<model-id>...]]
 ## 代码风格
 
 - 仅用于开发调试的代码及其专属计算统一放入 `if (__DEV__)`；生产必需的校验、异常和用户诊断回调不得受此开关控制。Vite 入口接入共享 DEV 插件，仓库内 Node/tsx 源码入口预加载 `config/dev-runtime.mjs`；库产物保留环境判断，由消费方生产构建裁剪。业务源码不自行读取 `NODE_ENV` 或定义运行时 DEV 常量。
-- TypeScript ESM；目录、文件、符号、enum、registry 和组件命名统一遵循 `standard-name`。
+- TypeScript ESM；目录、文件、符号、enum、registry 和组件命名统一遵循 [命名规范](.agents/skills/standard/naming/SKILL.md)。
 - 互斥分支达到 3 个及以上（含默认分支）时，使用 `switch/case`，不用 `if/else if/else` 链。
 - 调用方负责在输入被使用期间保持已类型化的配置、定义及其成员稳定；内部不为防范调用方原地修改而复制、冻结输入或检查其稳定性，违约后果由调用方承担。
 - 外部输入需要运行时不可变快照时，只在接收边界对本方拥有的数据使用 `Object.freeze` 等手段；不冻结借用的调用方对象。仅公开只读快照、共享容器防误改入参及 COW 事务槽使用只读类型；单向内部上下文、阶段产物与可变容器不机械嵌套 `Readonly`，也不为中间结果逐层复制或冻结。
@@ -189,7 +190,7 @@ Control: <human-directed|llm-autonomous>[; llm=<model-id>[,<model-id>...]]
 - 跨 owner 导入必须走目标 owner 的目录 barrel；带独立 barrel 的稳定子域可作为二级 owner（如 `shared/geometry`）；同 owner 内部可相邻导入，不从其它 owner deep import 到子文件。
 - 尽量避免 import / export `as` 重命名；命名冲突优先在定义源头改成准确名称，或由 owner barrel 调整公共面。
 - 数组类型写 `Array<T>`，不用 `T[]`；函数优先箭头形式，确需 hoisting / class 方法时例外。
-- enum 用 const object enum：`as const` 对象 + `ValueOf` 派生类型；具体命名遵循 `standard-name`。
+- enum 用 const object enum：`as const` 对象 + `ValueOf` 派生类型；具体命名遵循 [命名规范](.agents/skills/standard/naming/SKILL.md)。
 - JSDoc 默认必须写：导出类型、接口、函数、组件、重要内部 helper、public props 和复杂对象字段都要注释；纯推断 / 重命名别名（如 `ValueOf`、`z.infer`、re-export 收窄）可省略。
 - JSDoc 写在声明处；文件头、import、re-export 和纯 barrel 默认不写说明，不用普通注释重复文件名、入口职责或导出分组。位于文件首行的声明仍按声明规则注释。
 - 注释和 JSDoc 默认用中文；Zod `.describe(...)` 仍用英文描述契约。
@@ -202,9 +203,9 @@ Control: <human-directed|llm-autonomous>[; llm=<model-id>[,<model-id>...]]
 
 - IR 必须 100% JSON 可序列化，禁止函数、ReactNode、class 实例。
 - 只有可持久化 IR 使用 Zod schema：`XxxSchema` 是运行时真源，允许省略默认字段的 Source 用 `z.input` 派生，解析结果用 `z.output` / `z.infer`；Input、Canonical、compile 消费态不设平行 schema。schema 字段 `.describe(...)` 用英文描述契约，不写 renderer 实现细节。
-- 静态默认值保留真实 `.default()`，resolve 复用同一 schema 的默认，不另写一份常量。继承先合并原始配置，再应用默认与变换；直接 parse 的结果是已物化快照，其默认字段再次参与合并时视为显式值。上下文继承的 ZodDefault 字段可用 `.unwrap().optional()` 精确复用权威字段，不复制约束或 describe；细则见 [schema](.agents/skills/standard-structure/references/schema.md) / [resolve](.agents/skills/standard-structure/references/resolve.md)。
+- 静态默认值保留真实 `.default()`，resolve 复用同一 schema 的默认，不另写一份常量。继承先合并原始配置，再应用默认与变换；直接 parse 的结果是已物化快照，其默认字段再次参与合并时视为显式值。上下文继承的 ZodDefault 字段可用 `.unwrap().optional()` 精确复用权威字段，不复制约束或 describe；细则见 [schema](.agents/skills/standard/layers/schema.md) / [resolve](.agents/skills/standard/layers/resolve.md)。
 - 闭合对象 schema 优先用 `z.strictObject({...})`；不要新增 `z.object({...}).strict()`，除非已有链式组合无法直接表达。
-- `IRXxx`、`InputXxx`、`CanonicalXxx`、`XxxResolveContext`、`XxxResolution`、Definition、enum 和阶段函数的命名及目录归属遵循 `standard-name`；纵向领域的 `CanonicalXxx` 由 `resolve/<domain>/resolve.ts` 产出并定义在同 domain `types.ts`。分层意义的 `normalize/` 与阶段级 `normalizeXxx` 只属于 Vanilla API 包。
+- `IRXxx`、`InputXxx`、`CanonicalXxx`、`XxxResolveContext`、`XxxResolution`、Definition、enum 和阶段函数的命名及目录归属遵循 [命名规范](.agents/skills/standard/naming/SKILL.md)；纵向领域的 `CanonicalXxx` 由 `resolve/<domain>/resolve.ts` 产出并定义在同 domain `types.ts`。分层意义的 `normalize/` 与阶段级 `normalizeXxx` 只属于 Vanilla API 包。
 - 顶层实体判别字段用 `type`，内部子变体用 `kind`。
 - 新增 DSL / IR 能力前先归类：Kernel 进 core IR；Sugar 不进 IR，编译期展开为 Kernel；Tier 2 拥有高层 IR，并经 lowering 下沉到 core。
 - Sugar 必须与手写 Kernel IR 等价，并配等价性测试。子组遇到 core 表达不了的通用能力，先抽象补 core，不要在子组造平行机制。
