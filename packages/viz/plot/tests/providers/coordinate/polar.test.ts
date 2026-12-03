@@ -1,5 +1,5 @@
 import type { IRChild, IRNode, IRScope } from '@retikz/core';
-import { DataFieldType, resolveScale } from '@retikz/data';
+import { FieldMeasurementType, resolveScale } from '@retikz/data';
 import { defineScale } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { strictObject } from 'zod';
@@ -116,7 +116,7 @@ describe('createPlotCompositeDefinitions polar 投影几何 (contract)', () => {
     const customScale = defineScale({
       type: `custom-${continuity}`,
       paramsSchema: strictObject({}),
-      isFieldCompatible: fieldType => fieldType !== DataFieldType.Categorical,
+      isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
       resolve: context => resolveScale({ type: 'linear', domain: [0, 1] }, context),
     });
     const spec = PlotSchema.parse({

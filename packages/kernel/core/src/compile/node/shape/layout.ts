@@ -1,5 +1,5 @@
 import type { ShapeCircumscribedGeometry } from '../../../contract';
-import type { CanonicalNode } from '../../../resolve';
+import type { CanonicalNodeShape } from '../../../resolve';
 import {
   createContractViolationError,
   createLayoutProbeRecoverableError,
@@ -11,7 +11,7 @@ import {
 import { snapshotProviderPosition } from '../../shared';
 
 /** 根据包含内边距的内容半尺寸计算形状外接几何，并快照提供者结果 */
-export const layoutNodeShape = (shape: CanonicalNode['shape'], halfContentWidth: number, halfContentHeight: number) => {
+export const layoutNodeShape = (shape: CanonicalNodeShape, halfContentWidth: number, halfContentHeight: number) => {
   const { definition, params: shapeParams } = shape;
   let raw: ShapeCircumscribedGeometry;
 

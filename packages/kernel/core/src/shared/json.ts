@@ -10,7 +10,6 @@ export const cloneAndFreezeJson = <T>(value: T, path = 'value'): T => {
   try {
     return cloneAndFreezeFoundationJson(value, path);
   } catch (cause) {
-    if (cause instanceof RetikzCoreError && cause.code === RetikzCoreErrorCode.Json) throw cause;
     const message = cause instanceof Error ? cause.message : String(cause);
     throw new RetikzCoreError(RetikzCoreErrorCode.Json, message, { cause });
   }

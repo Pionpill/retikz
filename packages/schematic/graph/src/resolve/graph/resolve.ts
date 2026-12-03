@@ -1,5 +1,5 @@
 import type { CssColorValue, IRChild, IRScope, CanonicalTheme } from '@retikz/core';
-import { categoricalColorAt, DEFAULT_RESOLVED_THEME } from '@retikz/core';
+import { categoricalColorAt, DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import type { NonEmptyReadonlyArray } from '@retikz/foundation';
 
 import type {
@@ -268,7 +268,7 @@ const projectGroupColors = (children: ReadonlyArray<IRChild>, context: GroupColo
 export const resolveGraph = (
   source: IRGraph,
   options: GraphResolveContext,
-  theme: CanonicalTheme = DEFAULT_RESOLVED_THEME,
+  theme: CanonicalTheme = DEFAULT_CANONICAL_THEME,
 ): Array<IRChild> =>
   projectGroupColors(
     projectChildren(source.children ?? [], graphContext(source, { layers: [] }), options),

@@ -14,7 +14,7 @@ retikz schema 是 IR 契约的单一真源：字段、默认语义、JSON 可序
 - 公开 IR 类型从同一 schema 的输入或输出派生，不手写平行字段定义。
 - 枚举与名称类型以 const object 为真源：封闭枚举用 `ValueOf<typeof Xxx>`，开放名称用 `OpenString<BuiltinXxx>`，受限子集从常量类型精确提取或排除，不绕经 schema 推导；对应 schema 复用同一常量。对象、数组、结构联合及含转换或品牌约束的类型仍从 schema 派生，不得因简化类型而改变值域。
 - 静态默认值使用真实 `.default()`，供运行时、JSON Schema 与 LLM 共享；resolver 读取权威字段 schema 的缺省结果，不复制默认常量。上下文默认仍由 resolver 确定。
-- 继承合并消费原始配置，缺省与 undefined 不覆盖父级。直接 parse 结果中的默认字段视为显式值，JSON 往返不恢复省略意图。需要继承的 ZodDefault 字段用 `.unwrap().optional()` 精确投影，不重复约束和 describe。
+- 继承合并消费原始配置，缺省与 undefined 不覆盖父级。直接 parse 结果中的默认字段视为显式值，JSON 往返不恢复省略意图。需要继承的 ZodDefault 字段用 `.unwrap().optional()` 精确投影，不重复约束和 describe；不得对同一字段叠加 `.default(x).optional()`（外层 `.optional()` 会截断直接 parse 时的默认值）。
 - schema 负责 Source IR 契约、静态默认与可在 Source IR 表达的跨字段校验；`resolve/` 负责 context lookup、优先级、默认应用时机、Canonical 化后不变量和值转换；pipeline / compile 负责 context 生命周期、调度、lowering 与 emit
 - JSON、持久化配置等外部数据只在 owner schema / parse 入口用 Zod 完成一次校验，并直接使用 `parse` / `safeParse` 的成功结果作为 Source IR；不得在 schema 前后增加通用 JSON walker、`undefined` 过滤、字段清理、结构优化、克隆、冻结或第二次通用 JSON schema 复核。Vanilla API 的 `normalizeXxx` 只把 `InputXxx` 组装为 IR，纵向领域 `resolveXxx` 将 IR 与当前 context 确定为 Canonical / Resolution。不要在内部重复做 schema 已覆盖的类型判断，或为 TypeScript 已经排除的类型错误增加 `throw`
 - Schema 运行时解析用于外部数据入口，内部调用与跨包传递不重复执行结构校验；例如 Core 已生成的 Scene 交给官方 renderer 时不重新 parse，外部反序列化的 Scene 则在入口校验。已类型化的 Tier 2 封装和扩展回调由作者负责满足契约，不强制 Schema 解析；用户编写的代码不等同于外部数据。内部可复用 schema 派生类型、读取权威默认值，但不因此重新解析完整对象；仅检查当前阶段新增的领域不变量和上下文约束。
@@ -102,7 +102,7 @@ retikz schema 是 IR 契约的单一真源：字段、默认语义、JSON 可序
 - 不写实现故事、历史背景、ADR、renderer 细节或长示例。
 - 按符号职责组织说明，不按文件名区分：Schema 与字段契约使用英文 `.describe(...)`，必要中文 JSDoc 简述用途；非 Schema 导出类型、常量和重要 helper 默认写中文 JSDoc，纯推断 / 重命名别名（如 `ValueOf`、`z.infer`）可省略。
 
-非 schema 符号的公共注释按 [JSDoc](../../docs-doc-reference/references/jsdoc.md)；不重复维护 tag 写法。
+非 schema 符号的公共注释按 [JSDoc](../../docs-reference/references/jsdoc.md)；不重复维护 tag 写法。
 
 ## Refinement 与 vocabulary
 

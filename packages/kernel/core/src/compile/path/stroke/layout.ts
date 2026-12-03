@@ -1,6 +1,7 @@
 import type { WithRequiredProperties } from '@retikz/foundation';
 
 import type { StrokePathResolution } from '../../../resolve';
+import { hasPreparedOverall } from '../../shared';
 import { lowerStrokeBody } from './body';
 import {
   calculateStrokeEndpointContact,
@@ -18,7 +19,7 @@ export const layoutStrokePath = (
   context: StrokePathCompileContext,
   prepared?: PreparedStrokePathLayout,
 ): WithRequiredProperties<PreparedStrokePathLayout, 'overall'> => {
-  if (prepared?.overall !== undefined) return { ...prepared, overall: prepared.overall };
+  if (hasPreparedOverall(prepared)) return prepared;
   const geometry = prepared?.geometry !== undefined ? prepared.geometry : lowerStrokePathGeometry(resolution, context);
   if (geometry === null) return { ...prepared, geometry, overall: null };
   const { canon: path } = resolution;

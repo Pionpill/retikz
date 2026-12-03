@@ -1,5 +1,5 @@
 import type { CanonicalTheme } from '@retikz/core';
-import { DEFAULT_RESOLVED_THEME, ThemeMode } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import type { DiagramThemeDefinition } from '../src/_diagram';
@@ -13,7 +13,7 @@ import {
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../src/errors';
 
 const themeWith = (overrides: Partial<CanonicalTheme>): CanonicalTheme => ({
-  ...DEFAULT_RESOLVED_THEME,
+  ...DEFAULT_CANONICAL_THEME,
   ...overrides,
 });
 
@@ -97,8 +97,8 @@ describe('Diagram 中性主题', () => {
     const theme = themeWith({
       mode: ThemeMode.Dark,
       colors: {
-        ...DEFAULT_RESOLVED_THEME.colors,
-        semantic: { ...DEFAULT_RESOLVED_THEME.colors.semantic, guide: '#94a3b8' },
+        ...DEFAULT_CANONICAL_THEME.colors,
+        semantic: { ...DEFAULT_CANONICAL_THEME.colors.semantic, guide: '#94a3b8' },
       },
     });
 

@@ -57,6 +57,8 @@ type RetikzCoreErrorCauseOptions<TDetails extends Readonly<Record<string, unknow
   Pick<RetikzCoreErrorOptions<RetikzCoreErrorCode, TDetails>, 'details' | 'cause'>
 >;
 
+const EMPTY_DETAILS = Object.freeze({});
+
 /**
  * Core 包统一的结构化错误
  * @template TCode 调用方用于错误分支判断的稳定错误码类型
@@ -86,7 +88,7 @@ export class RetikzCoreError<
     super({
       code: options.code,
       message: options.message,
-      details: options.details ?? (Object.freeze({ code: options.code }) as unknown as TDetails),
+      details: options.details ?? (EMPTY_DETAILS as unknown as TDetails),
       cause: options.cause,
     });
   }

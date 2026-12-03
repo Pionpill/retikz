@@ -284,6 +284,15 @@ describe('custom coordinate — 一维曲线（projectRoles 沿正弦）', () =>
   });
 });
 
+const axisLayersOf = (root: IRScope): Array<IRScope> =>
+  (root.children as ReadonlyArray<unknown>).filter(
+    (child): child is IRScope =>
+      (child as { type?: string; children?: Array<{ type?: string }> }).type === 'scope' &&
+      ((child as { children?: Array<{ type?: string }> }).children ?? []).some(
+        grandchild => grandchild.type === 'path',
+      ),
+  );
+
 describe('custom coordinate — 二维桥（x 沿拱、y 竖直）', () => {
   it('点落在「拱形 x 基线 + 竖直 y」上（坐标系形态任意切换）', () => {
     const rows: Array<Record<string, number>> = [];
@@ -655,15 +664,6 @@ const sineAxisSpec = (type = 'sineFramed'): IRPlot =>
 type StepLike = { kind?: string; to?: [number, number] };
 
 type PathLike = { type?: string; children?: Array<StepLike> };
-
-const axisLayersOf = (root: IRScope): Array<IRScope> =>
-  (root.children as ReadonlyArray<unknown>).filter(
-    (child): child is IRScope =>
-      (child as { type?: string; children?: Array<{ type?: string }> }).type === 'scope' &&
-      ((child as { children?: Array<{ type?: string }> }).children ?? []).some(
-        grandchild => grandchild.type === 'path',
-      ),
-  );
 
 const pathsOf = (layer: IRScope): Array<PathLike> =>
   (layer.children as Array<PathLike>).filter(child => child.type === 'path');

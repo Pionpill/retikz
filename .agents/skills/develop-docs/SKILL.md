@@ -5,18 +5,17 @@ description: Use when editing apps/docs React components, shared components, lay
 
 # Develop Docs: 文档站组件规范
 
-用于修改 `apps/docs/src` 下的 React 组件、布局、共享组件和文档站 UI 代码。正文 MDX、demo 写作仍按 `docs-doc-*` skills；目录归属先读 [code-structure](../docs-doc-principle/references/code-structure.md)。
+用于修改 `apps/docs/src` 下的 React 组件、布局、共享组件和文档站 UI 代码。正文 MDX 与 demo 写作改用 `docs-write`；目录归属先读 [代码结构](references/code-structure.md)。
 
 ## 必读
 
 - 根 `AGENTS.md`
 - `apps/docs/AGENTS.md`
-- `.agents/skills/docs-doc-principle/references/code-structure.md`
+- [代码结构](references/code-structure.md)
 
 ## React 组件
 
-- 涉及 React Compiler 配置或运行时 gating 时，按官方契约核对配置及 gating 函数的导入、布尔返回语义；此项由 LLM 自审，不依赖 Oxlint 自动覆盖
-
+- 涉及 React Compiler 配置或运行时 gating 时，按官方契约核对配置及 gating 函数的导入、布尔返回语义；此项由 LLM 自审，不依赖 Oxlint 自动覆盖。
 - 组件使用 `FC<Props>`，Props 类型独立声明并导出，命名为 `XxxProps`。
 - props 在函数体内解构，不在参数列表里展开复杂结构。
 - 组件文件用 PascalCase；hook / store / context 文件按 `useXxx`、`useXxxStore`、`useXxxContext` 命名；其他非组件文件和目录用 kebab-case。
@@ -30,8 +29,6 @@ description: Use when editing apps/docs React components, shared components, lay
 - 图标优先使用 `lucide-react`；品牌图标放 `components/icons/`。
 - 条件 class 使用 `cn()`；不要手拼 class 字符串。
 - Tailwind 使用 v4 CSS-first 约定；不要新增 v3 风格 `tailwind.config.js`。
-
-目录归属与职责文件见 [代码结构](../docs-doc-principle/references/code-structure.md)。
 
 ## 导入与导出
 

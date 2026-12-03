@@ -1,5 +1,5 @@
 import { inferFieldType, isIsoDateString, resolveFieldTypes } from '@retikz/data';
-import { DataFieldType } from '@retikz/data';
+import { FieldMeasurementType } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import { collectSourceFields } from '../../../src/pipeline/source-fields';
@@ -26,54 +26,56 @@ const rowsOf = (...values: Array<unknown>): Array<Record<string, unknown>> => va
 describe('inferFieldType — 缺省推断（contract）', () => {
   // Happy path
   it('从 iso 推断时间', () => {
-    expect(inferFieldType(rowsOf('2024-01-01', '2024-02-01'), 'f')).toBe(DataFieldType.Temporal);
-    expect(inferFieldType(rowsOf('2024-01-01T08:30:00Z'), 'f')).toBe(DataFieldType.Temporal);
+    expect(inferFieldType(rowsOf('2024-01-01', '2024-02-01'), 'f')).toBe(FieldMeasurementType.Temporal);
+    expect(inferFieldType(rowsOf('2024-01-01T08:30:00Z'), 'f')).toBe(FieldMeasurementType.Temporal);
   });
 
   it('从日期实例推断时间', () => {
-    expect(inferFieldType(rowsOf(new Date('2024-01-01'), new Date('2024-02-01')), 'f')).toBe(DataFieldType.Temporal);
+    expect(inferFieldType(rowsOf(new Date('2024-01-01'), new Date('2024-02-01')), 'f')).toBe(
+      FieldMeasurementType.Temporal,
+    );
   });
 
   it('从编号推断连续', () => {
-    expect(inferFieldType(rowsOf(1, 2, 3.5), 'f')).toBe(DataFieldType.Continuous);
+    expect(inferFieldType(rowsOf(1, 2, 3.5), 'f')).toBe(FieldMeasurementType.Continuous);
   });
 
   it('从字符串推断分类', () => {
-    expect(inferFieldType(rowsOf('apple', 'banana'), 'f')).toBe(DataFieldType.Categorical);
+    expect(inferFieldType(rowsOf('apple', 'banana'), 'f')).toBe(FieldMeasurementType.Categorical);
   });
 
   // 边界
   it('临时防护拒绝裸号码', () => {
     // 数值 5 → continuous；数字串 '5' → categorical（绝不误判 temporal）
-    expect(inferFieldType(rowsOf(5, 6), 'f')).toBe(DataFieldType.Continuous);
-    expect(inferFieldType(rowsOf('5', '6'), 'f')).toBe(DataFieldType.Categorical);
+    expect(inferFieldType(rowsOf(5, 6), 'f')).toBe(FieldMeasurementType.Continuous);
+    expect(inferFieldType(rowsOf('5', '6'), 'f')).toBe(FieldMeasurementType.Categorical);
 
     // YYYY/MM/DD 非严格 ISO → categorical
-    expect(inferFieldType(rowsOf('2024/01/01'), 'f')).toBe(DataFieldType.Categorical);
+    expect(inferFieldType(rowsOf('2024/01/01'), 'f')).toBe(FieldMeasurementType.Categorical);
 
     // 无时区 datetime → categorical（拒模糊本地时间）
-    expect(inferFieldType(rowsOf('2024-01-01T08:30:00'), 'f')).toBe(DataFieldType.Categorical);
+    expect(inferFieldType(rowsOf('2024-01-01T08:30:00'), 'f')).toBe(FieldMeasurementType.Categorical);
   });
 
   it('空或全部为空字段', () => {
-    expect(inferFieldType(rowsOf(null, undefined), 'f')).toBe(DataFieldType.Categorical);
-    expect(inferFieldType([], 'f')).toBe(DataFieldType.Categorical);
+    expect(inferFieldType(rowsOf(null, undefined), 'f')).toBe(FieldMeasurementType.Categorical);
+    expect(inferFieldType([], 'f')).toBe(FieldMeasurementType.Categorical);
   });
 
   it('混合类型回退到分类', () => {
-    expect(inferFieldType(rowsOf(1, 'two', 3), 'f')).toBe(DataFieldType.Categorical);
+    expect(inferFieldType(rowsOf(1, 'two', 3), 'f')).toBe(FieldMeasurementType.Categorical);
   });
 
   it('非标量值被跳过', () => {
     // 非标量（对象 / 数组）跳过，剩余数值 → continuous
-    expect(inferFieldType(rowsOf({ a: 1 }, 2, 3), 'f')).toBe(DataFieldType.Continuous);
+    expect(inferFieldType(rowsOf({ a: 1 }, 2, 3), 'f')).toBe(FieldMeasurementType.Continuous);
   });
 
   it('采样双阈值', () => {
     // 前 1000 行全数值、第 1500 行才出现字符串 → 扫描封顶 1000，仍判 continuous
     const rows = Array.from({ length: 2000 }, (_, i) => ({ f: i < 1500 ? i : 'late-string' }));
 
-    expect(inferFieldType(rows, 'f')).toBe(DataFieldType.Continuous);
+    expect(inferFieldType(rows, 'f')).toBe(FieldMeasurementType.Continuous);
   });
 });
 
@@ -446,15 +448,15 @@ describe('resolveFieldTypes — 类型解析 + strict 校验（contract）', () 
     // model 声明 categorical、数据是数值 → 用声明类型，不推 continuous
     const map = resolveFieldTypes([{ name: 'revenue', type: 'categorical' }], [{ revenue: 5 }], new Set(['revenue']));
 
-    expect(map.get('revenue')).toBe(DataFieldType.Categorical);
+    expect(map.get('revenue')).toBe(FieldMeasurementType.Categorical);
   });
 
   it('没有型号可以推断全部', () => {
     const map = resolveFieldTypes(undefined, rows, new Set(['month', 'revenue', 'cat']));
 
-    expect(map.get('month')).toBe(DataFieldType.Temporal);
-    expect(map.get('revenue')).toBe(DataFieldType.Continuous);
-    expect(map.get('cat')).toBe(DataFieldType.Categorical);
+    expect(map.get('month')).toBe(FieldMeasurementType.Temporal);
+    expect(map.get('revenue')).toBe(FieldMeasurementType.Continuous);
+    expect(map.get('cat')).toBe(FieldMeasurementType.Categorical);
   });
 
   it('已解决的地图覆盖所有字段', () => {
@@ -507,8 +509,8 @@ describe('resolveFieldTypes — 部分声明 model（type 可选，contract）',
       new Set(['month', 'revenue']),
     );
 
-    expect(map.get('month')).toBe(DataFieldType.Temporal);
-    expect(map.get('revenue')).toBe(DataFieldType.Continuous);
+    expect(map.get('month')).toBe(FieldMeasurementType.Temporal);
+    expect(map.get('revenue')).toBe(FieldMeasurementType.Continuous);
   });
 
   it('在部分模型中键入字段使用声明', () => {
@@ -519,8 +521,8 @@ describe('resolveFieldTypes — 部分声明 model（type 可选，contract）',
       new Set(['revenue', 'month']),
     );
 
-    expect(map.get('revenue')).toBe(DataFieldType.Categorical);
-    expect(map.get('month')).toBe(DataFieldType.Temporal);
+    expect(map.get('revenue')).toBe(FieldMeasurementType.Categorical);
+    expect(map.get('month')).toBe(FieldMeasurementType.Temporal);
   });
 
   it('仅名称满足严格', () => {
@@ -529,7 +531,7 @@ describe('resolveFieldTypes — 部分声明 model（type 可选，contract）',
 
     const map = resolveFieldTypes([{ name: 'revenue' }], [{ revenue: 5 }], new Set(['revenue']));
 
-    expect(map.get('revenue')).toBe(DataFieldType.Continuous);
+    expect(map.get('revenue')).toBe(FieldMeasurementType.Continuous);
   });
 
   it('所有名称仅等于推断', () => {
@@ -548,7 +550,7 @@ describe('resolveFieldTypes — 部分声明 model（type 可选，contract）',
     // name-only 字段数据空 → 推断默认 categorical
     const map = resolveFieldTypes([{ name: 'x' }], [], new Set(['x']));
 
-    expect(map.get('x')).toBe(DataFieldType.Categorical);
+    expect(map.get('x')).toBe(FieldMeasurementType.Categorical);
   });
 
   // 错误路径：type 可选不削弱 strict

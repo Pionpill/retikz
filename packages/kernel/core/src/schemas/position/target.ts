@@ -1,12 +1,12 @@
 import { NormalizedFractionSchema, createOpenStringSchema, NonBlankStringSchema } from '@retikz/foundation';
-import { object, enum as zodEnum, union, number, tuple } from 'zod';
+import { strictObject, enum as zodEnum, union, number, tuple } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { Side, CenterAnchor, Anchor } from '../../shared';
 import { BoundarySchema } from '../node/boundary';
 
 /** 校验真实形状边界上按边及比例指定的锚点 */
-export const BoundaryAnchorRefSchema = object({
+export const BoundaryAnchorRefSchema = strictObject({
   side: zodEnum(Side),
   fraction: NormalizedFractionSchema.describe(
     'Proportion along the edge; top/bottom run left to right, right/left run top to bottom.',
@@ -26,7 +26,7 @@ export const AnchorRefSchema = union([
 ]);
 
 /** 校验对节点、坐标或已解析作用域的标识引用及可选锚点和世界坐标偏移 */
-export const NodeTargetSchema = object({
+export const NodeTargetSchema = strictObject({
   id: NonBlankStringSchema.describe('Referenced Node, Coordinate, or resolved Scope id.'),
   anchor: AnchorRefSchema.optional().describe('The consuming position or path determines the anchor when omitted.'),
   offset: tuple([number(), number()]).optional().describe('World-space offset applied after resolving the anchor.'),

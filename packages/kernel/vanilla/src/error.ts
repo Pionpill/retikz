@@ -32,6 +32,8 @@ export type RetikzVanillaErrorOptions = Readonly<{
 
 type RetikzVanillaErrorCauseOptions = Readonly<Pick<RetikzVanillaErrorOptions, 'details' | 'cause'>>;
 
+const EMPTY_DETAILS = Object.freeze({});
+
 /** Vanilla 包未被更精确错误类型覆盖的结构化错误 */
 export class RetikzVanillaError extends RetikzError<RetikzVanillaErrorCode, Readonly<Record<string, unknown>>> {
   /** 使用默认错误码创建 Vanilla 错误 */
@@ -54,7 +56,7 @@ export class RetikzVanillaError extends RetikzError<RetikzVanillaErrorCode, Read
     super({
       code: options.code,
       message: options.message,
-      details: options.details ?? { code: options.code },
+      details: options.details ?? EMPTY_DETAILS,
       cause: options.cause,
     });
   }

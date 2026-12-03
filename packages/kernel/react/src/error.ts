@@ -28,6 +28,8 @@ type RetikzReactErrorOptions = Readonly<{
 
 type RetikzReactErrorCauseOptions = Readonly<Pick<RetikzReactErrorOptions, 'details' | 'cause'>>;
 
+const EMPTY_DETAILS = Object.freeze({});
+
 /** React 包未被更精确错误类型覆盖的结构化错误 */
 export class RetikzReactError extends RetikzError<RetikzReactErrorCode, Readonly<Record<string, unknown>>> {
   /** 使用默认错误码创建 React 错误 */
@@ -50,7 +52,7 @@ export class RetikzReactError extends RetikzError<RetikzReactErrorCode, Readonly
     super({
       code: options.code,
       message: options.message,
-      details: options.details ?? Object.freeze({ code: options.code }),
+      details: options.details ?? EMPTY_DETAILS,
       cause: options.cause,
     });
   }

@@ -12,13 +12,12 @@ import {
   createPathTargetResolver,
   bindPathTargets,
   resolvePath,
-  RetikzCoreError,
-  RetikzCoreErrorCode,
   isFatalProbeError,
 } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { encodePropertyPath } from '@retikz/foundation';
 
+import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../../error';
 import type { CompileRuntime, NamespaceStack } from '../../runtime';
 
 /** 从树执行状态投影 resolver 所需的窄位置上下文，不在查询闭包中保留完整运行时 */
@@ -64,8 +63,8 @@ export const createLayoutTargetResolver =
       } catch (cause) {
         if (isFatalProbeError(cause)) throw cause;
         const field = target === query.source ? 'source' : `points[${query.points.indexOf(target)}]`;
-        throw new RetikzCoreError({
-          code: RetikzCoreErrorCode.Compile,
+        throw new RetikzReconcilerError({
+          code: RetikzReconcilerErrorCode.Compile,
           message: `Path target query could not resolve ${field}.`,
           details: { path: field },
           cause,
@@ -92,8 +91,8 @@ export const createLayoutTargetResolver =
     const pointAt = (locator: PropertyPath, field: string): IRPosition => {
       const point = resolved.targets.get(encodePropertyPath(locator))?.point;
       if (point === undefined || point === null || !point.every(Number.isFinite))
-        throw new RetikzCoreError({
-          code: RetikzCoreErrorCode.Compile,
+        throw new RetikzReconcilerError({
+          code: RetikzReconcilerErrorCode.Compile,
           message: `Path target query could not resolve ${field}.`,
           details: { path: field },
         });

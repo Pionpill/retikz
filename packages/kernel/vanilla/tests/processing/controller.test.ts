@@ -293,7 +293,9 @@ describe('Vanilla 处理', () => {
       controller.replace({ type: 'scene', children: [{ type: 'node', id: 'second', position: [20, 0] }] }),
     ).not.toThrow();
     expect(controller.current.revision).toBe(first.revision + 1);
-    expect(controller.diagnostics()).toContain(failure);
+    expect(controller.diagnostics()).toEqual([
+      expect.objectContaining({ phase: 'subscribe', message: 'expected subscriber failure', cause: failure }),
+    ]);
 
     controller.dispose();
   });
@@ -344,7 +346,7 @@ describe('Vanilla 处理', () => {
     );
     try {
       expect(runtime.current.compilation.result.scene.primitives).toEqual([]);
-      expect(runtime.diagnostics()).toContain(cause);
+      expect(runtime.diagnostics()).toEqual([expect.objectContaining({ code: 'RECONCILER_WARNING_FAILED', cause })]);
       expect(runtime.diagnostics()).toEqual([]);
     } finally {
       runtime.dispose();

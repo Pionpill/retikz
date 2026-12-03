@@ -1,12 +1,11 @@
-import type { IRLine, TextLineSchema } from '@retikz/core';
+import type { IRLine, IRTextLine } from '@retikz/core';
 import { pickDefined } from '@retikz/foundation';
 import type { FC } from 'react';
-import type { output } from 'zod';
 
 import { KernelDisplayName } from '../../shared';
 
 /** Node 内单行文字的内容与样式覆盖 */
-export type TextProps = Pick<output<typeof TextLineSchema>, 'fill' | 'opacity' | 'font'> & {
+export type TextProps = Pick<IRTextLine, 'fill' | 'opacity' | 'font'> & {
   /** 行内容（字符串或数字；数字按文本渲染） */
   children: string | number;
 };

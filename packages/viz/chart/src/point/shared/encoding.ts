@@ -1,4 +1,4 @@
-import { DataFieldType } from '@retikz/data';
+import { FieldMeasurementType } from '@retikz/data';
 import type { JsonObject, JsonValue } from '@retikz/foundation';
 import type { IRPlotGuide } from '@retikz/plot';
 import { PlotGuide, BuiltinPlotScale } from '@retikz/plot';
@@ -80,12 +80,12 @@ export const pointFieldConsumersOf = (
   { slot: 'color', scale: { family: 'channel' } },
   {
     slot: 'size',
-    outputType: DataFieldType.Continuous,
+    outputType: FieldMeasurementType.Continuous,
     scale: { family: 'channel' },
   },
   {
     slot: 'opacity',
-    outputType: DataFieldType.Continuous,
+    outputType: FieldMeasurementType.Continuous,
     scale: { family: 'channel' },
   },
   { slot: 'shape' },

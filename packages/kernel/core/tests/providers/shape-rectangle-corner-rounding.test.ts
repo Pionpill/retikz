@@ -79,6 +79,15 @@ describe('矩形 cornerRadius — 边界感知', () => {
   });
 });
 
+const sharpRectangleBoundary = (
+  rect: { x: number; y: number; width: number; height: number; rotate?: number },
+  toward: [number, number],
+): [number, number] => {
+  const local = worldToLocal(rect, toward);
+  const ratio = Math.max(Math.abs(local[0]) / (rect.width / 2), Math.abs(local[1]) / (rect.height / 2));
+  return localToWorld(rect, ratio === 0 ? [0, 0] : [local[0] / ratio, local[1] / ratio]);
+};
+
 describe('rectangle cornerRadius — r=0 等价于现状矩形边求交', () => {
   // 现状参考：geometry/rect.boundaryPoint（中心 → toward 射线 ∩ 矩形边，含旋转）。
   const towards: Array<Position> = [
@@ -133,12 +142,3 @@ describe('矩形圆角参数的缩放与输出', () => {
     expect(prim.cornerRadius).toBe(7.5);
   });
 });
-
-const sharpRectangleBoundary = (
-  rect: { x: number; y: number; width: number; height: number; rotate?: number },
-  toward: [number, number],
-): [number, number] => {
-  const local = worldToLocal(rect, toward);
-  const ratio = Math.max(Math.abs(local[0]) / (rect.width / 2), Math.abs(local[1]) / (rect.height / 2));
-  return localToWorld(rect, ratio === 0 ? [0, 0] : [local[0] / ratio, local[1] / ratio]);
-};

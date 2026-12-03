@@ -1,7 +1,7 @@
 import type { AnyCompositeDefinition, IRScene } from '@retikz/core';
 import { RetikzError } from '@retikz/foundation';
 
-import type { CompileOptions } from '../compile';
+import type { CompileOptions, SceneCompilationSnapshot } from '../compile';
 import { compileScene, createCompileRuntime, createSceneBindingResolver, formatCompileWarning } from '../compile';
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../error';
 import type { SceneCommit } from '../scene';
@@ -15,7 +15,7 @@ import {
   ReconcilerUpdateStrategy,
 } from './constants';
 import { DeferredPreparation } from './deferred';
-import type { ReconcilerPreparedCommit, ReconcilerResult, SceneReconcilerOptions } from './types';
+import type { ReconcilerDiagnostic, ReconcilerPreparedCommit, ReconcilerResult, SceneReconcilerOptions } from './types';
 
 let nextOutputBaseline = 0;
 
@@ -30,7 +30,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
   /** 已挂载会话等待成功清理的观测记录，清理失败时保留以供重试 */
   private pendingUnmount = false;
   /** 已隔离的观察或资源释放异常，读取后清空 */
-  private readonly diagnosticQueue: Array<unknown> = [];
+  private readonly diagnosticQueue: Array<ReconcilerDiagnostic> = [];
 
   /** 从当前执行选项读取模式，不重复保存派生状态 */
   private get mode(): ReconcilerMode {
@@ -57,7 +57,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
     try {
       let deferred: DeferredPreparation | undefined;
       let weave: WeaveManager<TComposite> | undefined;
-      let compilation: ReconcilerResult<TComposite>['compilation'];
+      let compilation: SceneCompilationSnapshot<TComposite>;
       let traceUnit: ReconcilerTraceUnit;
       let visited: number;
       let message: SceneCommit | undefined;
@@ -177,7 +177,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
   }
 
   /** 读取并清空非致命诊断 */
-  diagnostics(): ReadonlyArray<unknown> {
+  diagnostics(): ReadonlyArray<ReconcilerDiagnostic> {
     return this.diagnosticQueue.splice(0);
   }
 
@@ -279,7 +279,13 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
           if (options.onWarn !== undefined) options.onWarn(warning);
           else if (__DEV__) console.warn(formatCompileWarning(warning));
         } catch (cause) {
-          this.diagnosticQueue.push(cause);
+          this.diagnosticQueue.push({
+            code: 'RECONCILER_WARNING_FAILED',
+            phase: 'warn',
+            severity: 'warning',
+            message: 'Warning callback failed',
+            cause,
+          });
         }
       }
     }
@@ -319,7 +325,13 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
     try {
       target?.dispose();
     } catch (cause) {
-      this.diagnosticQueue.push(cause);
+      this.diagnosticQueue.push({
+        code: 'RECONCILER_CLEANUP_FAILED',
+        phase: 'release',
+        severity: 'warning',
+        message: 'Failed to release the prepared commit',
+        cause,
+      });
     }
   }
 
@@ -334,9 +346,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
   }
 
   private nextRevision(): number {
-    const revision = (this.current?.revision ?? -1) + 1;
-    if (!Number.isSafeInteger(revision)) throw this.contractError('Session revision exhausted');
-    return revision;
+    return (this.current?.revision ?? -1) + 1;
   }
 
   private contractError(message: string): RetikzReconcilerError {

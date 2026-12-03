@@ -12,7 +12,6 @@ export type {
   CurveStepProps,
   CycleStepProps,
   DrawProps,
-  DslTarget,
   EllipsePathStepProps,
   FoldStepProps,
   LineStepProps,

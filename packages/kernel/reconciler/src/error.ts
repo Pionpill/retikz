@@ -5,7 +5,7 @@ import type { ValueOf } from '@retikz/foundation';
 export const RetikzReconcilerErrorCode = {
   /** 未分类错误 */
   Default: 'RECONCILER_ERROR',
-  /** 增量结果装配失败 */
+  /** 编译或结果装配失败 */
   Compile: 'RECONCILER_COMPILE_ERROR',
   /** 输入契约无效 */
   Contract: 'RECONCILER_CONTRACT_ERROR',

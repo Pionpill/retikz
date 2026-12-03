@@ -3,13 +3,13 @@ import { createContractViolationError, createLayoutProbeRecoverableError } from 
 import { formatPropertyPath } from '@retikz/foundation';
 
 import type { LayoutProbeFailureEntry } from '../../runtime';
-import { formatCompileOccurrence } from '../../shared';
+import { formatCompileOccurrence, freezeOccurrence } from '../../shared';
 
 /** 单个 callback 的 failure owner identity */
-type LayoutProbeFailureOwner = Readonly<{
+type LayoutProbeFailureOwner = {
   /** 用于错误消息的回调所属者描述 */
   label: string;
-}>;
+};
 
 /** 创建 public opaque failure，并在 compile-local owner table 中快照诊断信息 */
 export const createLayoutChildFailure = (
@@ -25,10 +25,7 @@ export const createLayoutChildFailure = (
   failures.set(failure, {
     owner,
     providerKey,
-    occurrence: Object.freeze({
-      sourcePath: occurrence.sourcePath,
-      expansionPath: Object.freeze(occurrence.expansionPath.map(segment => Object.freeze({ ...segment }))),
-    }),
+    occurrence: freezeOccurrence(occurrence),
     detail: error.details.detail,
     cause: Object.hasOwn(error, 'cause') ? error.cause : error,
     consumed: false,

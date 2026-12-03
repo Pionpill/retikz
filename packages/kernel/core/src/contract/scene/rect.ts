@@ -1,4 +1,3 @@
-import type { IRNode } from '../../schemas';
 import type {
   ScenePrimitiveBase,
   ScenePrimitiveFill,
@@ -21,7 +20,7 @@ export type RectPrimitiveGeometry = {
    * 圆角半径（同时作用于 rx/ry）
    * @default 0
    */
-  cornerRadius?: IRNode['cornerRadius'];
+  cornerRadius?: number;
 };
 
 /** 矩形原语 */

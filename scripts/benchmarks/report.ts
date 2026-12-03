@@ -93,6 +93,9 @@ export const formatReport = (report: BenchmarkReport, title = '单元性能测�
     'Invalid duration limit': '耗时上限无效',
   };
   let previousDimensions: Array<string> = [];
+  const hasSingleObservation = report.scenarios.some(
+    scenario => scenario.measurement?.mode === 'reference' && scenario.measurement.sampling.iterations === 1,
+  );
   const rows = report.scenarios.map(scenario => {
     const dimensions = report.dimensionLabels.map((_, index) => scenario.dimensions?.[index] || '—');
     // 只省略连续分组内的重复值；父级变化时子级重新显示，避免跨组空白产生歧义
@@ -105,7 +108,9 @@ export const formatReport = (report: BenchmarkReport, title = '单元性能测�
     const stats = scenario.statistics;
     const measurement = scenario.measurement;
     const single = measurement?.mode === 'reference' && measurement.sampling.iterations === 1;
-    const durations = single ? ['—', '—'] : [stats?.mean, stats?.p50].map(formatDuration);
+    const durations = single
+      ? ['—', formatDuration(scenario.samplesMs?.[0])]
+      : [stats?.mean, stats?.p50].map(formatDuration);
     const allocation = scenario.allocation;
     const allocationValue =
       allocation?.status === 'measured'
@@ -229,7 +234,7 @@ export const formatReport = (report: BenchmarkReport, title = '单元性能测�
     '',
     '维度列的空白表示沿用同一分组上一行的值；“—”表示未提供该维度。',
     '',
-    `| ${[...report.dimensionLabels.map(escapeCell), '状态', '耗时样本', '均值', 'P50', '上限', ...(report.allocationEnabled ? ['估算单次分配', '分配样本', '内存提示'] : []), '备注'].join(' | ')} |`,
+    `| ${[...report.dimensionLabels.map(escapeCell), '状态', '耗时样本', '均值', hasSingleObservation ? 'P50 / 单次耗时' : 'P50', '上限', ...(report.allocationEnabled ? ['估算单次分配', '分配样本', '内存提示'] : []), '备注'].join(' | ')} |`,
     `| ${[...report.dimensionLabels.map(() => '---'), '---', '---:', '---:', '---:', '---', ...(report.allocationEnabled ? ['---:', '---:', '---'] : []), '---'].join(' | ')} |`,
     ...rows,
     '',

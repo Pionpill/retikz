@@ -39,6 +39,12 @@ const area = (points: Array<Position>) =>
     }, 0),
   ) / 2;
 
+/** 通过普通 Mark 注册入口验证坐标能力 */
+const lowerGeometry = (mark: IRPlotMark, frame: CoordinateFrame, channels: MarkChannels) => {
+  const resolution = resolveMarkOperation(mark, { registry: MARK_REGISTRY });
+  return lowerMark(resolution, resolveMarkInstances(resolution, []), frame, channels);
+};
+
 describe('坐标连接几何体', () => {
   it('在中间类别处插入映射半径并反转相同的路径', () => {
     const frame = polar();
@@ -150,9 +156,3 @@ describe('坐标连接几何体', () => {
     });
   });
 });
-
-/** 通过普通 Mark 注册入口验证坐标能力 */
-const lowerGeometry = (mark: IRPlotMark, frame: CoordinateFrame, channels: MarkChannels) => {
-  const resolution = resolveMarkOperation(mark, { registry: MARK_REGISTRY });
-  return lowerMark(resolution, resolveMarkInstances(resolution, []), frame, channels);
-};

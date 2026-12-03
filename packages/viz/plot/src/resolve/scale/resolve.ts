@@ -1,5 +1,5 @@
 import type { ScaleDefinition } from '@retikz/data';
-import { coerceTimestamp, DataFieldType } from '@retikz/data';
+import { coerceTimestamp, FieldMeasurementType } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 
 import type {
@@ -278,7 +278,7 @@ export const resolveChannelScale = (
 export const assertScaleFieldCompatible = (
   role: string,
   scaleType: string,
-  fieldType: DataFieldType,
+  fieldType: FieldMeasurementType,
   scaleName: string,
   context: ScaleResolveContext,
 ): void => {
@@ -321,11 +321,11 @@ export const assertBaselineScaleCompatible = (
  * 按字段类型派生默认 position scale operation
  * @description continuous→linear、temporal→time、categorical→band；无字段绑定时使用 linear
  */
-export const derivePositionScale = (fieldType: DataFieldType | undefined, name: string): IRPlotScale => {
+export const derivePositionScale = (fieldType: FieldMeasurementType | undefined, name: string): IRPlotScale => {
   switch (fieldType) {
-    case DataFieldType.Temporal:
+    case FieldMeasurementType.Temporal:
       return { type: BuiltinPlotScale.Time, name };
-    case DataFieldType.Categorical:
+    case FieldMeasurementType.Categorical:
       return { type: BuiltinPlotScale.Band, name };
     default:
       return { type: BuiltinPlotScale.Linear, name };

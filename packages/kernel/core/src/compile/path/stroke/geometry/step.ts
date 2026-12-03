@@ -3,7 +3,6 @@ import { isFinitePoint } from '@retikz/math';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../../../error';
 import type { CanonicalPathStep } from '../../../../resolve';
 import type { IRPosition, IRTarget } from '../../../../schemas';
-import { isRelativeAccumulateTargetLike, isRelativeTargetLike } from '../../../../shared';
 import type { StrokeLoweringContext } from '../types';
 import { isStrokeTargetStep } from './helpers';
 
@@ -16,36 +15,25 @@ export const evaluateStrokeStep = (
 ): CanonicalPathStep => {
   const { cursor, targetView, scopeChain } = context;
   if (cursor.relativeBaseline === null) return step;
-  if (
-    isStrokeTargetStep(step) &&
-    'to' in originalStep &&
-    (isRelativeTargetLike(originalStep.to) || isRelativeAccumulateTargetLike(originalStep.to))
-  ) {
-    const offset = isRelativeTargetLike(originalStep.to)
-      ? originalStep.to.relative
-      : originalStep.to.relativeAccumulate;
-    const resolved: IRPosition = [cursor.relativeBaseline[0] + offset[0], cursor.relativeBaseline[1] + offset[1]];
-    if (!isFinitePoint(resolved)) {
-      throw new RetikzCoreError(RetikzCoreErrorCode.Compile, 'Relative target produced a non-finite endpoint.');
-    }
+  if (isStrokeTargetStep(step) && 'to' in originalStep) {
+    const originalTo = originalStep.to;
+    if (!Array.isArray(originalTo) && ('relative' in originalTo || 'relativeAccumulate' in originalTo)) {
+      const offset = 'relative' in originalTo ? originalTo.relative : originalTo.relativeAccumulate;
+      const resolved: IRPosition = [cursor.relativeBaseline[0] + offset[0], cursor.relativeBaseline[1] + offset[1]];
+      if (!isFinitePoint(resolved)) {
+        throw new RetikzCoreError(RetikzCoreErrorCode.Compile, 'Relative target produced a non-finite endpoint.');
+      }
 
-    const resolvedStep = { ...step, to: resolved };
-    cursor.setTargetAt(index, resolvedStep, resolved);
-    step = resolvedStep;
-    if (isRelativeAccumulateTargetLike(originalStep.to)) {
-      cursor.relativeBaseline = resolved;
+      const resolvedStep = { ...step, to: resolved };
+      cursor.setTargetAt(index, resolvedStep, resolved);
+      step = resolvedStep;
+      if ('relativeAccumulate' in originalTo) {
+        cursor.relativeBaseline = resolved;
+      }
+    } else if (step.kind !== 'axis-line') {
+      const absoluteAnchor = cursor.anchorAt(index);
+      if (absoluteAnchor) cursor.relativeBaseline = absoluteAnchor;
     }
-  }
-
-  if (
-    isStrokeTargetStep(step) &&
-    step.kind !== 'axis-line' &&
-    'to' in originalStep &&
-    !isRelativeTargetLike(originalStep.to) &&
-    !isRelativeAccumulateTargetLike(originalStep.to)
-  ) {
-    const absoluteAnchor = cursor.anchorAt(index);
-    if (absoluteAnchor) cursor.relativeBaseline = absoluteAnchor;
   }
 
   if (step.kind === 'smooth' && originalStep.kind === 'smooth') {
@@ -53,7 +41,7 @@ export const evaluateStrokeStep = (
     const points: Array<IRTarget> = [];
 
     for (const originalPoint of originalStep.points) {
-      if (isRelativeTargetLike(originalPoint)) {
+      if (!Array.isArray(originalPoint) && 'relative' in originalPoint) {
         const resolved: IRPosition = [
           smoothBaseline[0] + originalPoint.relative[0],
           smoothBaseline[1] + originalPoint.relative[1],
@@ -68,7 +56,7 @@ export const evaluateStrokeStep = (
         continue;
       }
 
-      if (isRelativeAccumulateTargetLike(originalPoint)) {
+      if (!Array.isArray(originalPoint) && 'relativeAccumulate' in originalPoint) {
         const resolved: IRPosition = [
           smoothBaseline[0] + originalPoint.relativeAccumulate[0],
           smoothBaseline[1] + originalPoint.relativeAccumulate[1],
@@ -86,13 +74,8 @@ export const evaluateStrokeStep = (
       }
 
       const resolved = targetView.pointOfTarget(originalPoint, scopeChain);
-      if (!resolved) {
-        points.push(originalPoint);
-        continue;
-      }
-
       points.push(originalPoint);
-      smoothBaseline = resolved;
+      if (resolved) smoothBaseline = resolved;
     }
 
     step = { ...step, points };

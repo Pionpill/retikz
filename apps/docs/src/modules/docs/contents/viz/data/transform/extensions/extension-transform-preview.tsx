@@ -1,7 +1,7 @@
 import type { IRDataModel } from '@retikz/data';
 import {
   defineTransformImplementation,
-  DataFieldType,
+  FieldMeasurementType,
   DataTransformBindingClass,
   DataTransformFieldEffect,
   DataTransformPhase,
@@ -27,7 +27,7 @@ export const scaleField = defineTransform({
   inputFields: operation => [operation.params.field],
   outputModel: operation => ({
     kind: 'preserve',
-    outputs: [{ field: operation.params.as, type: DataFieldType.Continuous }],
+    outputs: [{ field: operation.params.as, type: FieldMeasurementType.Continuous }],
   }),
   schedule: {
     phase: DataTransformPhase.FieldDerive,

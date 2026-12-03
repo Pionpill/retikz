@@ -1,314 +1,179 @@
 ---
-title: Geometric algorithms
-description: Compute relationships between geometric objects and derive intersections, circles, convex hulls, point-fitting curves, and sampleable curve segments from existing data with @retikz/math.
+title: Algorithms
+description: Use @retikz/math for line/circle/arc intersections, circles, polygons, convex hulls, curve slicing and precomputed arc-length models, projection extrema, smooth curves, and filleted contours
 ---
 
-Primitives describe points, vectors, circles, and arcs. Algorithms combine those values to answer questions such as “where do they intersect?”, “which circle covers these points?”, or “how can I make a smooth curve through them?”. They handle mathematical and geometric relationships only; they do not create IR or depend on a renderer.
+Built on primitives and transforms, algorithms answer higher-level spatial questions: where two curves meet, whether a point lies inside a concave polygon, where you land after traveling 80px along a Bézier curve, and how to round every corner of a polygon or arc contour with tangent fillets.
 
-## Basic usage
+Every algorithm returns plain mathematical data without creating IR or depending on any renderer.
 
-Import from the root entry. Results are numbers or geometry, not rendered drawings.
+## Line, segment, and circle intersections
 
-```ts
-import { intersect } from '@retikz/math';
+The <ApiSourceLink label="intersect" path="packages/kernel/math/src/algorithms/intersect.ts" startLine={132}>`intersect`</ApiSourceLink> namespace provides four $O(1)$ exact intersection routines paired with <ApiSourceLink label="InputLineLine" path="packages/kernel/math/src/algorithms/intersect.ts" startLine={6}>`InputLineLine`</ApiSourceLink>, <ApiSourceLink label="InputLineCircle" path="packages/kernel/math/src/algorithms/intersect.ts" startLine={18}>`InputLineCircle`</ApiSourceLink>, and <ApiSourceLink label="InputCircleCircle" path="packages/kernel/math/src/algorithms/intersect.ts" startLine={30}>`InputCircleCircle`</ApiSourceLink>:
 
-const crossing = intersect.segmentSegment({
-  a1: [0, 0],
-  a2: [20, 20],
-  b1: [0, 20],
-  b2: [20, 0],
-}); // [10, 10]
-```
+| Method                     | Complexity | Return and degeneracy contract                                                                               |
+| -------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------ |
+| `intersect.lineLine`       | O(1)       | Infinite line intersection; returns `null` when parallel or collinear                                        |
+| `intersect.segmentSegment` | O(1)       | Finite segment intersection; returns `null` when disjoint, parallel, or overlapping                          |
+| `intersect.lineCircle`     | O(1)       | Returns 0 or 2 points; tangent lines keep two coincident points                                              |
+| `intersect.circleCircle`   | O(1)       | Returns 0 or 2 points; disjoint, nested, or identical circles return `[]`, tangents return coincident points |
 
-## Rounded contours
-
-Import `verticesToSegments(vertices)` from `@retikz/math` to convert ordered vertices into a closed ring of line segments for contour algorithms. It preserves vertex order and repeated vertices, and endpoints reuse the input coordinates. Empty input returns an empty array, one vertex produces a self-connected segment, and two vertices produce two opposite segments. It does not repair degenerate contours.
-
-Describe connected lines and circular arcs with `ContourSegment`, then solve their corner fillets with `solveContourFillets`. `buildContourCommands` converts the contour and fillets into neutral commands; `intersectContourRay` finds the nearest intersection along a ray from an origin toward a target. These functions do not create Core IR or Scene data.
-
-```ts
-import { buildContourCommands, intersectContourRay, solveContourFillets } from '@retikz/math';
-import type { ContourSegment } from '@retikz/math';
-
-const segments: Array<ContourSegment> = [
-  { kind: 'line', from: [0, 0], to: [40, 0] },
-  { kind: 'line', from: [40, 0], to: [40, 20] },
-  { kind: 'line', from: [40, 20], to: [0, 20] },
-  { kind: 'line', from: [0, 20], to: [0, 0] },
-];
-const fillets = solveContourFillets(segments, 4);
-if (fillets !== undefined) {
-  const commands = buildContourCommands(segments, fillets);
-  const hit = intersectContourRay(segments, [20, 10], [50, 10], fillets);
-}
-```
-
-Contours are closed by default. For an open contour, set the final `closed` argument to `false` in both the solver and command builder. The ray function consumes the fillet result directly and has no `closed` argument. Radii shrink to fit the available adjacent segment lengths. Arc–arc seams requiring a fillet are unsupported and return `undefined`; no rounding returns an empty array. A ray with no intersection also returns `undefined`. Command building and intersection do not solve fillets automatically: reuse results matching the current segments.
-
-For a rectangle defined by opposite corners, use `rectOutline(from, to, cornerRadius)`. It normalizes corner order and limits the radius to half the shorter side.
-
-## Intersections
-
-Intersection algorithms find the points shared by two lines, two segments, a line and a circle, or two circles. Results are coordinate points; no intersection or degenerate input is expressed as `null` or an empty array.
-
-Use the panel to switch between lines, segments, line/circle, and circle/circle cases. Choose “Line intersection beyond strokes” to see that the solid strokes are only finite visual excerpts: `lineLine` still computes the intersection of the infinitely extended lines, so it can return a purple point even when the two visible strokes do not touch. “Disjoint segments” provides the contrasting finite-range `segmentSegment` result.
+Switch between the four cases below and test parallel, tangent, and disjoint configurations. Under "Show off-segment line intersection", the solid strokes only mark the defining endpoints while `lineLine` extends infinitely; switch to "Disjoint segments" to compare `segmentSegment`:
 
 <ComponentPreview
   files={['intersection-playground', 'intersection-playground.preview.tsx']}
   size="lg"
-  caption="Switch the geometric relation and observe intersections and degenerate cases"
+  caption="Switch geometric relations to inspect intersections and degenerate cases"
   defaultSourceFile="intersection-playground.preview.tsx"
 />
 
-### Algorithm notes
-
-Lines and segments first use the same parameter form: $p=a_1+t\mathbf d_a$ and $q=b_1+u\mathbf d_b$. Equating them and using the two-dimensional cross product removes one unknown:
+Lines and segments use parametric form $p = a_1 + t\mathbf d_a$ and $q = b_1 + u\mathbf d_b$, eliminating one unknown via the 2D cross product:
 
 $$
 \det=\mathbf d_a\times\mathbf d_b,\qquad t=\frac{(b_1-a_1)\times\mathbf d_b}{\det}
 $$
 
-`det` says whether the directions are parallel: near zero means no unique intersection. `lineLine` uses $t$ to locate the infinite-line intersection. `segmentSegment` also requires both $t$ and $u$ to lie in $[0,1]$; that is the step that limits the result to the two finite segments.
+When $\det$ nears zero, the directions are parallel; `segmentSegment` additionally requires $t, u \in [0, 1]$. Line-circle solves a quadratic in ray parameter, while circle-circle rejects disjoint/nested pairs by center distance before offsetting symmetrically from the radical-axis midpoint (zero offset on tangency).
 
-For a line and circle, substituting $p=origin+s\,direction$ into the circle equation gives a quadratic in $s$. A negative discriminant means no candidate point, while zero makes the two roots coincide. For two circles, the center distance $d$ first rejects separated and contained cases; $a$ locates the midpoint of the common chord and the perpendicular offset $h$ produces points on either side. At tangency $h=0$, so two coincident coordinates are retained.
+## Ray and arc intersection
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Line, segment, and circle intersections',
-      path: 'packages/kernel/math/src/algorithms/intersect.ts',
-      startLine: 40,
-      endLine: 123,
-    },
-  ]}
-/>
+Routing an edge to a rounded corner or sector border requires casting a ray from an origin and finding its **nearest hit along a circular arc**.
 
-### Call summary
+Function <ApiSourceLink label="intersectRayWithArc" path="packages/kernel/math/src/algorithms/arc-intersection.ts" startLine={22}>`intersectRayWithArc(input)`</ApiSourceLink> (taking <ApiSourceLink label="InputRayArcIntersection" path="packages/kernel/math/src/algorithms/arc-intersection.ts" startLine={6}>`InputRayArcIntersection`</ApiSourceLink>) solves the full-circle quadratic and filters candidates by two rules:
 
-The input types are `InputLineLine` (two lines or segments defined by endpoints), `InputLineCircle` (a line and a circle), and `InputCircleCircle` (two circles). The table lists the intersection methods
+1. Parameter $s$ exceeds tolerance (forward ray direction only, which also avoids self-hitting at $s = 0$ when a ray starts on the arc itself);
+2. The candidate's angle around the arc center falls inside the arc's directed sweep.
 
-| API                        | Complexity            | Purpose                                                                                                |
-| -------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------ |
-| `intersect.lineLine`       | Time O(1), space O(1) | Find the intersection of two infinite lines; return `null` if parallel or collinear                    |
-| `intersect.segmentSegment` | Time O(1), space O(1) | Find the intersection of two segments; return `null` if disjoint, parallel, collinear, or overlapping  |
-| `intersect.lineCircle`     | Time O(1), space O(1) | Find line/circle intersections; return 0 or 2 points and keep two coincident points for tangency       |
-| `intersect.circleCircle`   | Time O(1), space O(1) | Find circle/circle intersections; return an empty array for disjoint, contained, or coincident circles |
-
-## Ray-arc intersections
-
-Ray-arc input includes a circle center, radius, start angle, and end angle. `intersectRayWithArc` returns a ray parameter `s`; the actual point is `origin + s * direction`. Only intersections in the ray's forward direction are kept.
+It returns **ascending ray parameters** in $O(1)$ time, so index `0` is always the first hit at `origin + s * direction`. Remember that `s` is a ray parameter, not Euclidean distance—multiply by `vector2.length(direction)` if `direction` is not unit-length.
 
 <ComponentPreview
   files={['ray-arc', 'ray-arc.preview.tsx']}
   size="sm"
-  caption="Purple points mark the intersections between the arc and ray"
+  caption="Forward ray-arc intersections highlighted in purple"
   defaultSourceFile="ray-arc.preview.tsx"
 />
 
-### Algorithm notes
-
-Ray/arc intersection does not solve a new equation directly. It first extends the ray into a line and solves the circle equation for two candidate parameters $s$. It then filters twice: $s$ must exceed the tolerance, keeping only the ray's forward direction; the candidate point's `atan2` angle about the center must lie within the arc's actual sweep.
-
-The returned $s$ locates the point in `origin + s * direction`; it is not a geometric distance when `direction` is not normalized. Sorting the survivors means the first result is always the first arc point reached by the ray.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Ray candidates and arc-sweep filtering',
-      path: 'packages/kernel/math/src/algorithms/arc-intersection.ts',
-      startLine: 21,
-      endLine: 58,
-    },
-  ]}
-/>
-
-### Call summary
-
-The `InputRayArcIntersection` type describes the ray origin, direction, and arc range. The table lists the intersection method
-
-| API                   | Complexity            | Purpose                                                                |
-| --------------------- | --------------------- | ---------------------------------------------------------------------- |
-| `intersectRayWithArc` | Time O(1), space O(1) | Return forward ray parameters for arc intersections in ascending order |
-
 ## Circles and triangles
 
-These algorithms construct circles from a triangle or a point set. Use the “Construction” control to view one scheme at a time: a circumcircle passes through the triangle's three vertices, an incircle touches all three sides, and a minimal enclosing circle covers a point set. The panel's point controls are the algorithm inputs, so moving them shows how the result follows the geometry. Collinear or otherwise degenerate triangles return `null`.
+Around <ApiSourceLink label="Circle" path="packages/kernel/math/src/algorithms/circle.ts" startLine={7}>`Circle`</ApiSourceLink> (`{ center, radius }`), the <ApiSourceLink label="triangle" path="packages/kernel/math/src/algorithms/triangle.ts" startLine={7}>`triangle`</ApiSourceLink> and <ApiSourceLink label="circle" path="packages/kernel/math/src/algorithms/circle.ts" startLine={73}>`circle`</ApiSourceLink> namespaces construct three classic circles:
 
-The demo shows only the selected construction, keeping these different geometric questions separate.
+| Method                    | Complexity                        | Purpose and degeneracy contract                                                                  |
+| ------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `triangle.circumCircle`   | O(1)                              | Circumscribed circle through three vertices; returns `null` when collinear                       |
+| `triangle.incircle`       | O(1)                              | Inscribed circle tangent to all three sides (`r = area / semiperimeter`); `null` when degenerate |
+| `circle.minimalEnclosing` | Worst-case O(n³) time, O(1) space | Smallest circle covering all input points; returns `null` for an empty array                     |
+
+Switch the construction mode below and drag the control points to observe how each circle responds:
 
 <ComponentPreview
   files={['circle-constructions', 'circle-constructions.preview.tsx']}
   size="md"
-  caption="Compare a triangle's circumcircle and incircle with a point set's minimal enclosing circle"
+  caption="Compare triangle circumcircle, incircle, and minimal enclosing circle"
   defaultSourceFile="circle-constructions.preview.tsx"
 />
 
-### Algorithm notes
+`circle.minimalEnclosing` grows incrementally: whenever a new point $i$ falls outside the current circle, $i$ must lie on the boundary of the minimal circle—first trying diameter circles with prior points $j$, and upgrading to a 3-point circumcircle if an earlier point $k$ still lies outside (falling back to the largest diameter circle on collinear triples).
 
-The circumcircle uses the signed area of three points as its denominator $d$; when $d$ is near zero, the points are collinear and cannot determine one circle uniquely. The incircle weights each vertex by the opposite side length to find the center, then uses $r=\mathrm{area}/\mathrm{semiperimeter}$ for the radius, which makes its distance to all three sides equal.
+## Polygon containment and convex hull
 
-The minimal enclosing circle starts with a current circle that covers earlier points. When a new point $i$ falls outside, $i$ must be on the result boundary: first try the diameter circle through $i$ and an earlier point $j$; if another point $k$ is still outside, all three $i,j,k$ determine the result, so the algorithm uses their circumcircle. For collinear triples, it falls back to the largest of the three two-point diameter circles.
+The <ApiSourceLink label="polygon" path="packages/kernel/math/src/algorithms/polygon.ts" startLine={4}>`polygon`</ApiSourceLink> namespace's `containsPoint` tests whether a point lies inside any simple polygon (including concave shapes, independent of winding order) in $O(n)$ time via the even-odd ray-casting rule. Points lying strictly on an edge have undefined ownership; add a segment check if boundary points matter.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Triangle circumcircle and incircle',
-      path: 'packages/kernel/math/src/algorithms/triangle.ts',
-      startLine: 12,
-      endLine: 44,
-    },
-    {
-      label: 'Incremental minimal-enclosing candidates',
-      path: 'packages/kernel/math/src/algorithms/circle.ts',
-      startLine: 53,
-      endLine: 75,
-    },
-  ]}
-/>
+Function <ApiSourceLink label="convexHull" path="packages/kernel/math/src/algorithms/hull.ts" startLine={11}>`convexHull(points)`</ApiSourceLink> computes the outer convex hull in $O(n \log n)$ time using Andrew's monotone chain, deduplicating points and pruning collinear interior vertices (when fewer than 3 unique points exist or all points are collinear, it returns the `(x, y)`-sorted deduplicated endpoints). Vertices follow the positive 2D cross-product order (counter-clockwise in standard `+y`-up Cartesian coordinates, visually clockwise in y-down SVG/Canvas coordinates—for example, a square yields `[[0, 0], [10, 0], [10, 10], [0, 10]]`).
 
-### Call summary
-
-The `Circle` type represents a circle with a center and radius. The table lists the three circle-construction methods
-
-| API                       | Complexity                        | Purpose                                                                                 |
-| ------------------------- | --------------------------------- | --------------------------------------------------------------------------------------- |
-| `triangle.circumCircle`   | Time O(1), space O(1)             | Construct a circumcircle; return `null` for collinear or degenerate points              |
-| `triangle.incircle`       | Time O(1), space O(1)             | Construct an incircle; return `null` for a degenerate triangle                          |
-| `circle.minimalEnclosing` | Worst-case time O(n³), space O(1) | Construct the smallest circle covering all input points; return `null` for an empty set |
-
-## Polygons and convex hulls
-
-Polygon containment asks whether a point lies inside a polygon and supports concave polygons and either vertex winding. A convex hull keeps only the outermost points and returns a counter-clockwise convex polygon. The two operations serve different purposes: containment preserves the original polygon, while a hull covers its concave regions.
-
-The demo uses a light-gray line for the original polygon and an orange line for its convex hull. The panel provides multiple movable test points: points turn green inside the polygon and red outside. The default set includes an ordinary interior point, an exterior point, and a point outside the concave indentation.
+Below, the original concave polygon is light gray and its convex hull is orange. Move the test points to see inside (green) vs. outside (red)—points inside the concavity sit within the hull yet outside the polygon:
 
 <ComponentPreview
   files={['polygon-containment', 'polygon-containment.preview.tsx']}
   size="lg"
-  caption="Observe polygon containment and the convex-hull boundary together"
+  caption="Observe polygon containment alongside the outer convex hull"
   defaultSourceFile="polygon-containment.preview.tsx"
 />
 
-The result for a boundary point from `polygon.containsPoint` is undefined; add an explicit point-on-segment test when boundary ownership matters. `convexHull` de-duplicates points and drops collinear middle points. With fewer than three points or an all-collinear set, it returns the sorted endpoint set.
-
-### Algorithm notes
-
-Containment casts a ray to the right from the test point and checks whether each polygon edge crosses it. Every crossing flips `inside`; an odd number ends inside and an even number ends outside. This even-odd rule gives the same result for clockwise and counter-clockwise vertex order.
-
-The hull sorts and de-duplicates points by $(x,y)$, then builds a lower chain from left to right and an upper chain in reverse. Whenever the cross product of the last two edges and the new edge is non-positive, it removes the middle point: it either turns the route inward or is merely a collinear middle point. Joining the chains after removing duplicate endpoints yields the outer boundary in counter-clockwise order.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Even-odd polygon containment',
-      path: 'packages/kernel/math/src/algorithms/polygon.ts',
-      startLine: 10,
-      endLine: 23,
-    },
-    {
-      label: 'Andrew monotone-chain convex hull',
-      path: 'packages/kernel/math/src/algorithms/hull.ts',
-      startLine: 10,
-      endLine: 53,
-    },
-  ]}
-/>
-
-### Call summary
-
-| API                     | Complexity                  | Purpose                                                                  |
-| ----------------------- | --------------------------- | ------------------------------------------------------------------------ |
-| `polygon.containsPoint` | Time O(n), space O(1)       | Use the even-odd rule to test whether a point is inside a simple polygon |
-| `convexHull`            | Time O(n log n), space O(n) | Build a counter-clockwise convex hull and remove collinear middle points |
-
 ## Curve slicing
 
-When a route is not straight, common jobs include placing a label, arrow, or animated object at 40%, finding where a travelled distance lands, or taking a middle section for highlighting, a gap, or a local redraw. `CurveSegment` gives lines, quadratic and cubic Béziers, circular arcs, and elliptical arcs one shared way to sample points and directions and to take shape-preserving slices.
+Placing a label at 40% along a curved edge, animating along a path by distance, or highlighting a middle sub-span all require one uniform representation. <ApiSourceLink label="CurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={94}>`CurveSegment`</ApiSourceLink> is a closed union of five plain-data segment types:
 
-Use the panel to switch curve kinds and move the sample position and slice bounds. Light gray is the complete curve; the highlighted yellow portion comes from `curve.slice`. The blue dot and short line show the current point and direction. Every slice retains its original curve kind instead of degrading into a polyline.
+- **Line segment** (<ApiSourceLink label="LineCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={10}>`LineCurveSegment`</ApiSourceLink>, `kind: 'line'`)
+- **Quadratic Bézier** (<ApiSourceLink label="QuadraticBezierCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={20}>`QuadraticBezierCurveSegment`</ApiSourceLink>, `kind: 'quadraticBezier'`)
+- **Cubic Bézier** (<ApiSourceLink label="CubicBezierCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={32}>`CubicBezierCurveSegment`</ApiSourceLink>, `kind: 'cubicBezier'`)
+- **Circular arc** (<ApiSourceLink label="CircularArcCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={56}>`CircularArcCurveSegment`</ApiSourceLink>, `kind: 'arc'`)
+- **Elliptical arc** (<ApiSourceLink label="EllipseArcCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={72}>`EllipseArcCurveSegment`</ApiSourceLink>, `kind: 'ellipseArc'`)
+
+The <ApiSourceLink label="curve" path="packages/kernel/math/src/algorithms/curve.ts" startLine={594}>`curve`</ApiSourceLink> namespace exposes uniform operations across all five kinds (returning <ApiSourceLink label="CurveSegmentSample" path="packages/kernel/math/src/algorithms/curve.ts" startLine={102}>`CurveSegmentSample`</ApiSourceLink> = `{ point, tangent }`, configured via <ApiSourceLink label="CurveApproximationOptions" path="packages/kernel/math/src/algorithms/curve.ts" startLine={110}>`CurveApproximationOptions`</ApiSourceLink> and <ApiSourceLink label="CurveParameterAtDistanceOptions" path="packages/kernel/math/src/algorithms/curve.ts" startLine={118}>`CurveParameterAtDistanceOptions`</ApiSourceLink>):
+
+| Method                      | Complexity | Purpose                                                                                                                                                                                        |
+| --------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `curve.sampleAt`            | O(1)       | Evaluates point and unit tangent at $t \in [0, 1]$ (clamps out-of-range `t`; zero-length tangent defaults to `[1, 0]`)                                                                         |
+| `curve.approximateLength`   | O(n)       | Exact for lines/arcs; polyline approximation for Béziers/ellipse arcs (`sampleCount` defaults to `32`)                                                                                         |
+| `curve.parameterAtDistance` | O(b · n)   | Inverts traveled distance back to parameter $t$ (clamps out-of-range distance to `[0, totalLength]`; returns `0` on degenerate segments; up to 32 binary-search steps on Béziers/ellipse arcs) |
+| `curve.slice`               | O(1)       | Extracts sub-segment $[t_0, t_1]$ while **preserving exact curve kind** (De Casteljau split for Béziers)                                                                                       |
+
+Switch between all five segment kinds below and scrub the sample parameter and slice endpoints:
 
 <ComponentPreview
   files={['curve-segments', 'curve-segments.preview.tsx']}
   size="lg"
-  caption="Switch among five curve segments and observe parameter sampling, direction, and shape-preserving slices"
+  caption="Compare parameter sampling, forward tangents, and shape-preserving slices across all five segment kinds"
   defaultSourceFile="curve-segments.preview.tsx"
 />
 
-`sampleAt` accepts `0–1`: `0` is the start and `1` is the end. It returns both the point and direction of travel. `approximateLength` answers “how long is this route?” Lines and circular arcs are calculated directly; Béziers and elliptical arcs use a fixed number of sample points. The default `sampleCount` is 32; a higher value is more accurate but costs more work.
+### Converting traveled distance back to parameter `t`
 
-`parameterAtDistance` answers “where do I land after travelling this far?” For Béziers and elliptical arcs, inversion uses at most 32 bisection steps by default. If a midpoint's sampled travelled distance is within the default geometric tolerance of the target distance, it returns early. A cached `totalLength` must use the same sampling budget.
+On Bézier curves and elliptical arcs, parameter $t \in [0, 1]$ is **not proportional to arc length**—$t = 0.5$ rarely lands halfway along the curve. To slice from `20px` to `80px`, Math approximates prefix arc length via polyline steps:
 
-`slice` also clamps and orders its two parameters. Quadratic and cubic Béziers use De Casteljau subdivision; circular and elliptical arcs retain their directed sweep, center, radii, and ellipse rotation. Zero-length or zero-derivative segments still return a deterministic point and `[1, 0]` tangent, while distance inversion returns the start parameter.
+$$
+L(t)=\int_0^t\lVert p'(u)\rVert\,du \approx \sum_{i=1}^{m}\left\lVert p\!\left(\frac{it}{m}\right)-p\!\left(\frac{(i-1)t}{m}\right)\right\rVert,\qquad m=\max(4,\lceil \text{sampleCount}\cdot t\rceil)
+$$
 
-### Algorithm notes
-
-First, `t` here is the curve's internal $0–1$ parameter: `t=0` selects its start and `t=1` selects its end. It chooses a position in the curve definition, not “pixels already travelled,” and is usually not a fraction of the total length. Only lines and circular arcs move at a uniform rate, so `t=0.5` is exactly halfway by distance for those curves; Béziers and elliptical arcs usually do not.
-
-Imagine an arrow that should stop after travelling 80px along a curve, or a highlight that should cover the portion from 20px to 80px. The curve itself only knows its parameter $t$, not “pixels travelled”; on a Bézier curve, equal changes in $t$ do not necessarily cover equal physical distances.
-
-This group of algorithms therefore does three connected jobs: estimate the distance from the start to a given $t$; turn a requested distance back into its $t$; then cut that parameter range from the original curve. The curve is not converted into a polyline—the polyline is only a measuring aid.
-
-The diagram shows one search attempt: take a midpoint $t$ from the current range, estimate the travelled length there, then compare it with the target distance. The loop from the diamond instead of the edge to “Parameter $t$” means “not close enough”: shrink $[lo,hi]$ according to whether the length is too large or too small, then take a new midpoint. Only a result within tolerance produces the parameter.
+and binary-searches $[lo, hi]$ until $L(t)$ falls within tolerance of target distance $d$, before passing the resulting parameters to `curve.slice`:
 
 <ComponentPreview files="curve-distance-search-flow" size="sm" type="flow" hideCode />
 
-Mathematically, each tiny parameter change contributes distance according to the curve's instantaneous speed. Adding those contributions gives the true arc length from the start to $t$:
+When passing a cached `totalLength` via `CurveParameterAtDistanceOptions`, make sure it was computed with the exact same `sampleCount` so both approximations stay consistent.
 
-$$
-L(t)=\int_0^t\lVert p'(u)\rVert\,du
-$$
+## Precomputed curve arc-length model
 
-Lines and circular arcs can compute this length directly. For Béziers and elliptical arcs, the implementation temporarily treats the trip as $m$ short straight steps: sample points, measure each adjacent pair, and add the distances. That is the code's discrete approximation of the integral:
+`curve.parameterAtDistance` works great for **one-off lookups**. When you need dozens of labels, tick marks, or animation frames along the same Bézier or elliptical arc, re-integrating from scratch on every lookup wastes work.
 
-$$
-L(t)\approx\sum_{i=1}^{m}\left\lVert p\!\left(\frac{it}{m}\right)-p\!\left(\frac{(i-1)t}{m}\right)\right\rVert,\qquad m=\max(4,\lceil sampleCount\cdot t\rceil)
-$$
+The <ApiSourceLink label="curveMetrics" path="packages/kernel/math/src/algorithms/curve-metrics.ts" startLine={151}>`curveMetrics`</ApiSourceLink> module provides **prepare-once, query-many** arc-length measurement:
 
-This is the `sampleCount` trade-off: shorter steps make the polyline follow the curve more closely and usually improve the estimate, but require more sampled points. `parameterAtDistance` answers “which parameter is 80px along?” It repeatedly tries a midpoint $t$, checks whether its accumulated length is too large or too small, then narrows the range with bisection. Lines and circular arcs have uniform length, so they can use a direct ratio.
+- **Build the model**: Call `curveMetrics.prepare(segment)` to build a readonly <ApiSourceLink label="CurveLengthModel" path="packages/kernel/math/src/algorithms/curve-metrics.ts" startLine={5}>`CurveLengthModel`</ApiSourceLink> (`{ segment, parameters, distances, length, tolerance }`). Lines and arcs resolve analytically; Béziers and elliptical arcs build a monotonic `(parameters, distances)` table via **adaptive 5-point Gauss-Legendre quadrature**. Returns `null` for non-finite inputs or if subdivision exceeds budget (65,536 boundaries / depth 24).
+- **Forward distance lookup**: Call `curveMetrics.distanceAt(model, parameter)` to binary-search the table and run a single local 5-point Gauss integral within the matched sub-interval. Out-of-range `parameter` clamps to `[0, 1]` (returning `0` or `model.length`).
+- **Inverse parameter lookup**: Call `curveMetrics.parameterAt(model, distance)` to binary-search `model.distances`, then refine locally within that sub-interval (up to 48 iterations) without re-measuring the whole curve. Out-of-range `distance` clamps to `[0, model.length]` (returning `0` or `1`).
 
-A cached `totalLength` must use the same `sampleCount`; otherwise total distance and travelled distance come from different approximations and the recovered position can disagree. To take the section from 20px to 80px, first obtain both parameters with `parameterAtDistance`, then pass them to `slice`. Bézier slicing then uses De Casteljau to retain the original curve shape instead of returning the measuring polyline.
+```ts
+import { curve, curveMetrics, type CubicBezierCurveSegment } from '@retikz/math';
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Polyline length approximation',
-      path: 'packages/kernel/math/src/algorithms/curve.ts',
-      startLine: 346,
-      endLine: 398,
-    },
-    {
-      label: 'Bisection from distance to parameter',
-      path: 'packages/kernel/math/src/algorithms/curve.ts',
-      startLine: 630,
-      endLine: 668,
-    },
-    {
-      label: 'Shape-preserving curve slicing',
-      path: 'packages/kernel/math/src/algorithms/curve.ts',
-      startLine: 444,
-      endLine: 510,
-    },
-  ]}
-/>
+const seg: CubicBezierCurveSegment = {
+  kind: 'cubicBezier',
+  from: [0, 0],
+  control1: [40, -60],
+  control2: [120, 60],
+  to: [160, 0],
+};
 
-### Call summary
+const model = curveMetrics.prepare(seg);
+if (model !== null) {
+  // Query many distance positions against one precomputed table
+  const tHalf = curveMetrics.parameterAt(model, model.length * 0.5);
+  const midSample = curve.sampleAt(seg, tHalf);
+  const prefix = curveMetrics.distanceAt(model, tHalf);
+}
+```
 
-| API                         | Complexity              | Purpose                                                                                                                |
-| --------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `CurveSegment`              | —                       | Closed plain-geometry union: `line`, `quadraticBezier`, `cubicBezier`, `arc`, and `ellipseArc`                         |
-| `CurveSegmentSample`        | —                       | A parameter sample with `point` and a unit forward `tangent`                                                           |
-| `curve.sampleAt`            | Time O(1), space O(1)   | Sample a point and unit tangent at a clamped `0–1` parameter                                                           |
-| `curve.approximateLength`   | Time O(n), space O(1)   | Approximate Bézier / elliptical-arc length with a fixed budget; use analytic length for lines and circular arcs        |
-| `curve.parameterAtDistance` | Time O(b·n), space O(1) | Invert distance with the same discrete model; `b` is the maximum bisection count, with early exit at default tolerance |
-| `curve.slice`               | Time O(1), space O(1)   | Take a parameter-range subcurve without changing its curve kind                                                        |
-
-Drawing semantics remain in Core: it maps final `PathCommand`s into these mathematical segments, then decides labels, gaps, dashes, arrows, and hit testing. To control automatic label gaps, use `interrupt` on [Path labels and stroke gaps](/kernel/components/path/label); Math is not a drawing or label API.
+> **When to choose which**: Use `curve.approximateLength` / `curve.parameterAtDistance` for single lookups with a fixed polyline budget; use `curveMetrics.prepare` + `distanceAt` / `parameterAt` for repeated, higher-precision distance queries on the same segment (never mutate `segment` while the model is alive).
 
 ## Curve projection extrema
 
-`curve.projectedRange(segment, axis)` computes a directional range for a curve, useful for directional bounds or support lines. It accepts five `CurveSegment` kinds: lines, quadratic and cubic Béziers, circular arcs, and elliptical arcs. `axis` is a two-dimensional vector. The returned `{ min, max }` contains dot-product extrema relative to the coordinate origin, rather than two points on the curve or an arc length:
+A Bézier curve's control polygon often bulges far beyond the curve itself, making control-point bounds too loose. Calling `curve.projectedRange(segment, axis)` computes the exact $O(1)$ dot-product range `{ min, max }` along any 2D vector `axis` without sampling:
 
-The blue curve is the input; gray dotted lines show its control polygon, and gray dashed lines show the two support lines. Switch between lines, quadratic/cubic Béziers, circular arcs, and elliptical arcs, then adjust the projection direction indicated on the left. The support lines continue to enclose the whole curve. Bézier modes expose control-point coordinates; cubic mode adjusts C1 while C2 stays at `[-12, 15]`. The top readout shows min / max in the original math units. Initially the control X is 20, while the rightmost curve coordinate is 10.
+$$
+q(t)=p(t)\cdot\mathbf{axis},\qquad \min=\min_{t\in[0,1]}q(t),\quad \max=\max_{t\in[0,1]}q(t)
+$$
+
+Quadratic and cubic Béziers solve derivative roots for interior extrema; circular and rotated elliptical arcs solve trigonometric extrema filtered to their directed sweep.
+
+In the preview below, the curve is blue, the control polygon is dotted gray, and the two support lines are dashed gray. Notice that the default quadratic Bézier has control point `X = 20`, while the curve itself stops at `10`:
 
 <ComponentPreview
   files={['curve-projection', 'curve-projection.preview.tsx']}
@@ -316,73 +181,183 @@ The blue curve is the input; gray dotted lines show its control polygon, and gra
   size="md"
 />
 
-### Algorithm notes
+`axis` is not auto-normalized (a zero vector returns `{ min: 0, max: 0 }`). Pass a unit vector when you want `{ min, max }` to represent geometric distance along the axis.
 
-$$
-q(t)=p(t)\cdot axis,\qquad min=\min_{t\in[0,1]}q(t),\quad max=\max_{t\in[0,1]}q(t)
-$$
+## Smooth curves through knots
 
-The calculation compares both endpoints with interior extrema. Quadratic and cubic Béziers solve for zeros of the projected polynomial derivative. Circular and rotated elliptical arcs find trigonometric extrema and retain only angles within the directed sweep. The result does not depend on `sampleCount` or substitute the control-point range for the curve range. Time and space are both O(1) per segment, subject to ordinary floating-point error.
+To build a smooth curve that **passes strictly through every input knot** (the math behind `<Step kind="smooth">`), call `curve.catmullRomToCubic(knots, tension?)`. In $O(n)$ time it converts at least 2 knots into `knots.length - 1` continuous <ApiSourceLink label="CubicSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={46}>`CubicSegment`</ApiSourceLink> entries (each holding two control points and an endpoint).
 
-For example, a quadratic Bézier from `[0, 0]` through control point `[20, 10]` to `[0, 20]` projects onto `[1, 0]` as `{ min: 0, max: 10 }`. Its rightmost point is inside the curve; the control point at x=20 is outside the curve range. `axis` is not normalized automatically: `[2, 0]` gives `{ min: 0, max: 20 }`, while a zero vector gives `{ min: 0, max: 0 }`. Supply a unit vector when interpreting projection values as distances along the axis.
+Internally it uses **centripetal Catmull–Rom** ($\alpha = 0.5$), adapting knot parameterization to chord lengths so uneven spacing avoids cusps and loops; `tension` scales handle lengths while every segment endpoint still lands exactly on its knot.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Interior extrema of curve projections',
-      path: 'packages/kernel/math/src/algorithms/curve.ts',
-      startLine: 513,
-      endLine: 599,
-    },
-  ]}
-/>
-
-### Call summary
-
-| API                    | Complexity            | Purpose                                                                                    |
-| ---------------------- | --------------------- | ------------------------------------------------------------------------------------------ |
-| `curve.projectedRange` | Time O(1), space O(1) | Dot-product range `{ min, max }` along `axis`, including interior extrema without sampling |
-
-## Curves through points
-
-The point-fitting curve algorithm turns a sequence of knots into connected cubic Bézier segments. The curve passes through the input knots rather than merely approaching them; `tension` controls handle length and bend strength. This is also the algorithm behind `<Step kind="smooth">`.
-
-Use the panel to compare uneven spacing, zigzags, and coincident points, then move the control point to see the curve update. The expandable source view shows `CubicSegment` as two control points and an endpoint for each segment.
+Switch knot presets, adjust tension, and drag points below to observe uneven spacing, reversals, and coincident knots:
 
 <ComponentPreview
   files={['curve-playground', 'curve-playground.preview.tsx']}
   size="md"
-  caption="Compare point sets, tension, and cubic Bézier segments"
+  caption="Compare knot layouts, tension, and resulting cubic Bézier segments"
   defaultSourceFile="curve-playground.preview.tsx"
 />
 
-### Algorithm notes
+## Filleted contours
 
-Internally, this uses centripetal Catmull–Rom ($\alpha=0.5$): each segment derives local tangents from its endpoints and neighbouring knots, then converts them into two Bézier control points. Its parameter spacing follows point distance, which reduces the risk of cusps or unwanted loops when spacing is highly uneven. `tension` scales only the handle lengths; the curve still passes exactly through every knot.
+Polygons, stars, and sectors often round every corner with a tangent fillet arc while still needing accurate ray intersections against the rounded silhouette. The <ApiSourceLink label="contour.ts" path="packages/kernel/math/src/algorithms/contour.ts" startLine={1}>`contour.ts`</ApiSourceLink> module models this as a four-step pure pipeline (note that `LineSegment` and `ArcSegment` belong to `contour` and have different schemas from `curve`'s `LineCurveSegment` and `CircularArcCurveSegment`):
 
-At least two knots are required. The function returns `knots.length - 1` segments, and each segment ends exactly at the next knot. Open ends repeat their endpoint to form one-sided tangents; coincident knots use a tiny spacing to avoid division by zero, so output remains finite, but arbitrary inputs are not guaranteed to be self-intersection-free.
+- **Describe segments**: Represent a contour as an ordered sequence of <ApiSourceLink label="ContourSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={53}>`ContourSegment`</ApiSourceLink> (<ApiSourceLink label="LineSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={16}>`LineSegment`</ApiSourceLink> or <ApiSourceLink label="ArcSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={34}>`ArcSegment`</ApiSourceLink>). For plain polygon vertices, convert them into a closed line ring with <ApiSourceLink label="verticesToSegments" path="packages/kernel/math/src/algorithms/contour.ts" startLine={30}>`verticesToSegments(vertices)`</ApiSourceLink>.
+- **Solve fillets**: Call <ApiSourceLink label="solveContourFillets" path="packages/kernel/math/src/algorithms/contour.ts" startLine={456}>`solveContourFillets(segments, radius, closed?)`</ApiSourceLink> to obtain per-seam <ApiSourceLink label="FilletSolution" path="packages/kernel/math/src/algorithms/contour.ts" startLine={119}>`FilletSolution`</ApiSourceLink> entries (trimmed tangent points, arc center, clamped radius, sweep angles, and `clampedToZero` flag when a corner cannot fit a positive radius).
+- **Build neutral commands**: Call <ApiSourceLink label="buildContourCommands" path="packages/kernel/math/src/algorithms/contour.ts" startLine={487}>`buildContourCommands(segments, fillets, closed?)`</ApiSourceLink> to emit renderer-agnostic <ApiSourceLink label="ContourCommand" path="packages/kernel/math/src/algorithms/contour.ts" startLine={56}>`ContourCommand`</ApiSourceLink> records (`move`, `line`, `arc`, `close`).
+- **Fillet-aware ray intersection**: Call <ApiSourceLink label="intersectContourRay" path="packages/kernel/math/src/algorithms/contour.ts" startLine={587}>`intersectContourRay(segments, rayOrigin, toward, fillets?)`</ApiSourceLink> to find the nearest forward hit from `rayOrigin` toward `toward` against the rounded contour, returning `Position | undefined` (`undefined` when missed or when `toward` coincides with `rayOrigin`).
 
-<SourceLinks
-  sources={[
+Switch contour shapes, fillet radius, and ray angle below: the dashed gray outline shows the original sharp contour, the solid blue path shows the solved filleted contour, and the orange ray with purple dot marks the nearest `intersectContourRay` hit (notice tight star tips automatically clamp their fillet radius at larger values):
+
+<ComponentPreview
+  files={['contour-fillet', 'contour-fillet.preview.tsx']}
+  size="md"
+  caption="Switch contour shapes, fillet radius, and ray angle to observe radius clamping and fillet-aware ray hits"
+  defaultSourceFile="contour-fillet.preview.tsx"
+/>
+
+```ts
+import {
+  buildContourCommands,
+  intersectContourRay,
+  solveContourFillets,
+  verticesToSegments,
+  type ContourSegment,
+} from '@retikz/math';
+
+const segments: Array<ContourSegment> = verticesToSegments([
+  [0, 0],
+  [40, 0],
+  [40, 20],
+  [0, 20],
+]);
+
+const fillets = solveContourFillets(segments, 4);
+if (fillets !== undefined) {
+  const commands = buildContourCommands(segments, fillets);
+  const hit = intersectContourRay(segments, [20, 10], [50, 10], fillets); // Position | undefined ([40, 10] here)
+}
+```
+
+When you only need a rectangle defined by two opposite corners (with optional rounded corners), skip the general solver and call [`rectOutline`](/kernel/packages/math/primitives#bounds-calculations) directly.
+
+## Errors and limitations
+
+- **Ray parameter vs. distance**: `intersectRayWithArc` returns parameter `s` in `origin + s * direction`; multiply by direction length if `direction` is not a unit vector.
+- **Polygon edge points**: `polygon.containsPoint` leaves points sitting directly on edges undefined; test segment membership explicitly when boundary classification matters.
+- **Curve parameters and length caches**: Parameter `t` is generally not arc-length proportion; cached `totalLength` in `curve.parameterAtDistance` must match the same `sampleCount`; do not mutate `segment` while a `CurveLengthModel` is in use.
+- **Minimum knots**: `curve.catmullRomToCubic` requires at least 2 knots; coincident knots stay finite without dividing by zero, though arbitrary inputs are not guaranteed self-intersection-free.
+- **Fillet contour boundaries**: Contours default to closed—pass `closed = false` to both `solveContourFillets` and `buildContourCommands` for open paths. Arc-to-arc filleted seams are not yet supported (`solveContourFillets` returns `undefined`). Neither `buildContourCommands` nor `intersectContourRay` auto-solves fillets; pass the matching `fillets` array.
+
+## Related props
+
+This section summarizes the public algorithm and contour exports covered on this page. See the [API Reference](/kernel/packages/math/reference) for full parameter lists and JSDoc.
+
+<ComponentProps
+  items={[
     {
-      label: 'centripetal Catmull–Rom to cubic Bézier segments',
-      path: 'packages/kernel/math/src/algorithms/curve.ts',
-      startLine: 136,
-      endLine: 198,
+      name: 'intersect',
+      kind: 'constant',
+      type: 'typeof intersect',
+      description:
+        'O(1) intersection namespace for lines, segments, and circles (`lineLine`, `segmentSegment`, `lineCircle`, `circleCircle`); paired with `InputLineLine`, `InputLineCircle`, and `InputCircleCircle`.',
+    },
+    {
+      name: 'intersectRayWithArc',
+      kind: 'function',
+      type: '(input: InputRayArcIntersection) => Array<number>',
+      description: 'Returns forward ray-arc intersection parameters sorted ascending.',
+    },
+    {
+      name: 'Circle',
+      kind: 'type',
+      type: '{ center: Position; radius: number }',
+      description: 'Circle defined by center point and radius.',
+    },
+    {
+      name: 'triangle / circle',
+      kind: 'constant',
+      type: 'typeof triangle | typeof circle',
+      description: 'Includes `triangle.circumCircle`, `triangle.incircle`, and `circle.minimalEnclosing`.',
+    },
+    {
+      name: 'polygon',
+      kind: 'constant',
+      type: '{ containsPoint: (vertices: Array<Position>, p: Position) => boolean }',
+      description: 'Even-odd ray-casting containment test for simple polygons.',
+    },
+    {
+      name: 'convexHull',
+      kind: 'function',
+      type: '(points: Array<Position>) => Array<Position>',
+      description:
+        'O(n log n) Andrew monotone-chain convex hull (positive 2D cross-product order; visually clockwise in y-down screen coordinates).',
+    },
+    {
+      name: 'CurveSegment / CurveSegmentSample / CubicSegment',
+      kind: 'type',
+      type: 'LineCurveSegment | QuadraticBezierCurveSegment | CubicBezierCurveSegment | CircularArcCurveSegment | EllipseArcCurveSegment',
+      description: 'Closed union of five plain-data curve segment types, plus sample and smooth cubic segment types.',
+    },
+    {
+      name: 'curve',
+      kind: 'constant',
+      type: 'typeof curve',
+      description:
+        'Unified sampling, length approximation, distance inversion, shape-preserving slicing, directional projection extrema, and Catmull–Rom conversion; options `CurveApproximationOptions`, `CurveParameterAtDistanceOptions`.',
+    },
+    {
+      name: 'CurveLengthModel',
+      kind: 'type',
+      type: 'Readonly<{ segment: CurveSegment; parameters: ReadonlyArray<number>; distances: ReadonlyArray<number>; length: number; tolerance: number }>',
+      description: 'Readonly cumulative arc-length table produced by `curveMetrics.prepare`.',
+    },
+    {
+      name: 'curveMetrics',
+      kind: 'constant',
+      type: '{ prepare: (segment: CurveSegment) => CurveLengthModel | null; distanceAt: (model: CurveLengthModel, parameter: number) => number; parameterAt: (model: CurveLengthModel, distance: number) => number }',
+      description: 'Adaptive 5-point Gauss-Legendre precomputed arc-length query namespace.',
+    },
+    {
+      name: 'ContourSegment / LineSegment / ArcSegment / ContourCommand / FilletSolution',
+      kind: 'type',
+      type: 'LineSegment | ArcSegment',
+      description: 'Filletable contour segment, renderer-agnostic path command, and per-seam fillet solution types.',
+    },
+    {
+      name: 'verticesToSegments / solveContourFillets / buildContourCommands',
+      kind: 'function',
+      type: '(segments: Array<ContourSegment>, radius: number, closed?: boolean) => Array<FilletSolution> | undefined',
+      description: 'Convert vertices to a closed ring, solve tangent corner fillets, and emit `Array<ContourCommand>`.',
+    },
+    {
+      name: 'intersectContourRay',
+      kind: 'function',
+      type: '(segments: Array<ContourSegment>, rayOrigin: Position, toward: Position, fillets?: Array<FilletSolution>) => Position | undefined',
+      description:
+        'Finds the nearest forward ray hit against a contour (with optional fillets), returning `undefined` on miss or zero direction.',
     },
   ]}
 />
 
-### Call summary
+## Further reading
 
-The `CubicSegment` type represents two control points and an endpoint of a cubic Bézier segment. The table lists the point-fitting curve conversion method
-
-| API                       | Complexity            | Purpose                                                          |
-| ------------------------- | --------------------- | ---------------------------------------------------------------- |
-| `curve.catmullRomToCubic` | Time O(n), space O(n) | Convert a sequence of knots into connected cubic Bézier segments |
-
-## Errors and limitations
-
-- Point-fitting curves require at least two knots and return `knots.length - 1` segments. Repeated points keep finite output, but arbitrary inputs may self-intersect.
-- A curve parameter `t` is generally not an arc-length fraction. Use `parameterAtDistance` for distance-based placement; cached length must use the same sampling budget.
-- A ray intersection parameter is not distance unless its direction is normalized; otherwise multiply by direction length.
+<LinkedSections
+  items={[
+    {
+      title: 'Primitives',
+      description: 'Review points, vectors, default tolerance, ellipses, and rectOutline',
+      url: '/kernel/packages/math/primitives',
+    },
+    {
+      title: 'Transforms',
+      description: 'Align geometry from different coordinate spaces before intersecting or projecting',
+      url: '/kernel/packages/math/transforms',
+    },
+    {
+      title: 'API Reference',
+      description: 'Inspect complete signatures and return contracts for every algorithm',
+      url: '/kernel/packages/math/reference',
+    },
+  ]}
+/>

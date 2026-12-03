@@ -1,3 +1,4 @@
+import { DEFAULT_EPSILON } from '../constants';
 import type { Position } from '../primitives';
 
 /** SVG / Canvas 同序的二维仿射矩阵 `[a,b,c,d,e,f]` */
@@ -50,7 +51,7 @@ export const getAffineSimilarityScale = (matrix: AffineMatrix): number | undefin
   const firstLength = Math.hypot(matrix[0], matrix[1]);
   const secondLength = Math.hypot(matrix[2], matrix[3]);
   const dot = matrix[0] * matrix[2] + matrix[1] * matrix[3];
-  const tolerance = 1e-9 * Math.max(1, firstLength, secondLength);
+  const tolerance = DEFAULT_EPSILON * Math.max(1, firstLength, secondLength);
   if (Math.abs(firstLength - secondLength) > tolerance || Math.abs(dot) > tolerance) return undefined;
 
   return firstLength;

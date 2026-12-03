@@ -69,20 +69,6 @@ const arrowEndSpec: CompiledArrowEnd = {
   ],
 };
 
-const arrowPathScene = (extra: Partial<PathPrimitive>): Scene =>
-  sceneOf([
-    {
-      type: 'path',
-      commands: [
-        { kind: 'move', to: [0, 10] },
-        { kind: 'line', to: [18, 10] },
-      ],
-      stroke: 'steelblue',
-      arrowEnd: arrowEndSpec,
-      ...extra,
-    },
-  ]);
-
 /**
  * Canvas 后端效果：
  *   shadow → set ctx.shadowOffsetX/Y / shadowBlur / shadowColor；
@@ -96,6 +82,20 @@ const sceneOf = (primitives: Scene['primitives']): Scene => ({
   primitives,
   layout: { x: 0, y: 0, width: 20, height: 20 },
 });
+
+const arrowPathScene = (extra: Partial<PathPrimitive>): Scene =>
+  sceneOf([
+    {
+      type: 'path',
+      commands: [
+        { kind: 'move', to: [0, 10] },
+        { kind: 'line', to: [18, 10] },
+      ],
+      stroke: 'steelblue',
+      arrowEnd: arrowEndSpec,
+      ...extra,
+    },
+  ]);
 
 /** 记录每次 draw 时 ctx 上 shadow* / GCO 快照的最小 proxy context */
 const makeRecordingCtx = (

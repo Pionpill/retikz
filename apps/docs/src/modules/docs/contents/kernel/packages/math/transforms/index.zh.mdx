@@ -1,41 +1,22 @@
 ---
 title: 坐标变换
-description: 用 @retikz/math 在图形的局部坐标、画布的世界坐标和二维仿射变换之间进行计算。
+description: 使用 @retikz/math 在局部坐标、世界坐标和二维仿射矩阵之间做精确换算与变换组合
 ---
 
-当一个图形移动或旋转时，图形内部使用的点仍然可以保持不变。坐标变换就是把这个点从图形自己的坐标系转换到整个画布的坐标系，或者再转换回来。
+画一个带旋转的矩形节点时，你肯定不想每次移动或旋转都重新推导四个顶点的世界坐标——更自然的做法是在图形自己的“局部坐标系”里写死顶点，再把它们统一变到画布的“世界坐标系”。
 
-本页先介绍最常见的局部坐标与世界坐标，再介绍可以连续组合平移、缩放和旋转的二维仿射矩阵。第一次阅读时，可以先看懂前一节，再按需要使用仿射矩阵。
-
-## 基础用法
-
-从根入口导入，返回普通数值或几何数据，不负责绘图。
-
-```ts
-import {
-  localToWorld,
-  worldToLocal,
-  applyAffine,
-  multiplyAffine,
-  type CenteredShape,
-  type AffineMatrix,
-} from '@retikz/math';
-
-const shape: CenteredShape = { x: 100, y: 60, rotate: 0 };
-const world = localToWorld(shape, [20, 0]); // [120, 60]
-const local = worldToLocal(shape, world); // [20, 0]
-```
+这一页覆盖两层变换能力：轻量级的**中心图形正反换算**（旋转 + 平移），以及通用的**二维仿射矩阵**（支持缩放、镜像、错切与任意串联组合）。
 
 ## 局部坐标与世界坐标
 
-先想象一个带方向的图形：整个画布有一套固定的坐标，图形自己也有一套坐标。图形的中心是局部坐标的原点，局部的 `x` 轴和 `y` 轴会跟着图形一起旋转；画布坐标则不会跟着图形移动。
+可以这样区分两套坐标系：画布的**世界坐标**固定不动；图形的**局部坐标**把原点钉在图形中心，局部 `x` / `y` 轴会跟着图形一起旋转。
 
-| 坐标系   | 原点和坐标轴                     | 常见用途                         |
-| -------- | -------------------------------- | -------------------------------- |
-| 局部坐标 | 原点在图形中心，坐标轴随图形旋转 | 描述图形内部的顶点、连接点和边界 |
-| 世界坐标 | 原点和坐标轴固定在整个画布上     | 绘制图形、计算图形之间的位置关系 |
+| 坐标系   | 原点与坐标轴                     | 典型用途                           |
+| -------- | -------------------------------- | ---------------------------------- |
+| 局部坐标 | 原点在图形中心，坐标轴随图形旋转 | 描述图形内部顶点、锚点与局部边界   |
+| 世界坐标 | 原点和坐标轴固定在画布上         | 最终绘制、命中检测与跨图形连线计算 |
 
-下面的图中，虚线是固定的世界坐标轴，橙色图形和橙色坐标轴属于同一个局部坐标系。调整控制面板中的图形中心、旋转角和局部点，可以观察同一个局部点如何变成不同的世界坐标。
+在下方交互图中，虚线是固定的世界坐标轴，橙色图形和橙色坐标轴属于局部坐标系。拖动中心位置、旋转角或局部点，观察同一个局部点如何映射到不同的世界坐标：
 
 <ComponentPreview
   files={['coordinate-spaces', 'coordinate-spaces.preview.tsx']}
@@ -44,30 +25,20 @@ const local = worldToLocal(shape, world); // [20, 0]
   defaultSourceFile="coordinate-spaces.preview.tsx"
 />
 
-演示控件用角度（°）输入，调用前按 `角度 × Math.PI / 180` 转成弧度；API 的 `rotate` 始终接收弧度。
+> 上方演示面板为了方便操作使用角度（°）输入，并在调用前换算为弧度；API 层的 `rotate` 始终接收**弧度**。
 
-`CenteredShape` 用图形中心和旋转角描述这套局部坐标系：`x`、`y` 是图形中心在世界坐标中的位置，`rotate` 是图形绕中心旋转的弧度。`Math.PI / 4` 就是 45°；在屏幕坐标中，正角度沿顺时针方向增加。
+类型 <ApiSourceLink label="CenteredShape" path="packages/kernel/math/src/transforms/coordinate.ts" startLine={4}>`CenteredShape`</ApiSourceLink> 用 `{ x, y, rotate? }` 描述中心位置和旋转角（弧度，`Math.PI / 4` 即顺时针 `45°`），配套两个互逆的纯函数：
+
+- **局部 → 世界**：调用 <ApiSourceLink label="localToWorld" path="packages/kernel/math/src/transforms/coordinate.ts" startLine={21}>`localToWorld(shape, localPoint)`</ApiSourceLink>，先把局部点绕原点旋转 `rotate`，再加上中心 `(x, y)`；常用于求图形锚点或顶点在画布上的位置。
+- **世界 → 局部**：调用 <ApiSourceLink label="worldToLocal" path="packages/kernel/math/src/transforms/coordinate.ts" startLine={37}>`worldToLocal(shape, worldPoint)`</ApiSourceLink>，先减去中心 `(x, y)`，再按 `-rotate` 反向旋转；常用于把鼠标命中点或外部目标拉回图形内部做包含/交点判断。
 
 ```ts
 const shape: CenteredShape = { x: 100, y: 60, rotate: Math.PI / 4 };
-const world = localToWorld(shape, [20, 0]); // 约为 [114.1, 74.1]
+const world = localToWorld(shape, [20, 0]); // 约为 [114.14, 74.14]
 const local = worldToLocal(shape, world); // 约为 [20, 0]
 ```
 
-这里的 `[20, 0]` 不是画布上的固定位置，而是“图形中心右侧 20 个单位”。`localToWorld` 先按照图形的旋转方向转动它，再加上图形中心的位置；`worldToLocal` 执行相反的过程。
-
-可以按手里的数据选择方法：
-
-| 已知数据                     | 需要得到的结果     | 使用方法       |
-| ---------------------------- | ------------------ | -------------- |
-| 图形内部的点、连接点或边界点 | 它在画布中的位置   | `localToWorld` |
-| 画布中的鼠标点或命中点       | 它在图形内部的位置 | `worldToLocal` |
-
-两个方法互为逆变换，都会返回新的点，不会修改输入的 tuple。
-
-### 算法解析
-
-上方从局部点到世界点：`localToWorld` 先按 `rotate` 绕局部原点旋转，再加上图形中心。下方则反向执行：`worldToLocal` 先减去图形中心，再按负旋转角旋转。中心图形（`CenteredShape`）位于中间，同时为两条链提供中心位置与旋转角；当 `rotate` 为 `0` 或省略时，旋转保持点不变。图中两条链用不同颜色区分转换方向。
+下图对照了这两条互为逆变换的执行链（当 `rotate` 为 `0` 或省略时，旋转步骤保持点不变）：
 
 <ComponentPreview
   files="coordinate-conversion-flow"
@@ -77,46 +48,18 @@ const local = worldToLocal(shape, world); // 约为 [20, 0]
   caption="上下两条链互为逆变换，中心图形提供共同参数"
 />
 
-<SourceLinks sources={[{ label: '坐标正反转换', path: 'packages/kernel/math/src/transforms/coordinate.ts' }]} />
-
-### 调用速查
-
-| 类别 | API             | 作用                                             |
-| ---- | --------------- | ------------------------------------------------ |
-| 类型 | `CenteredShape` | 描述图形在世界坐标中的中心位置和可选旋转角       |
-| 方法 | `localToWorld`  | 把以图形中心为原点的局部点转换为世界坐标         |
-|      | `worldToLocal`  | 把世界坐标中的点转换为以图形中心为原点的局部坐标 |
-
 ## 二维仿射矩阵
 
-前一节的局部到世界坐标转换，本质上也是“旋转后平移”的仿射变换；`CenteredShape` 将这一常见场景压缩为中心和角度。当还需要缩放、镜像、错切，或连续组合多个变换时，可以使用二维仿射矩阵。它可以理解为一张“坐标计算配方”：输入一个点 `[x, y]`，按照配方计算出新的点 `[x', y']`。
+`CenteredShape` 只能表达“旋转后平移”。一旦涉及**缩放、镜像、错切**，或者嵌套 Scope 需要把多层变换合成一张矩阵再批量作用到几十个点上，就该使用二维仿射矩阵。
 
-`AffineMatrix` 沿用 SVG / Canvas 的表示法：它是一个包含六个数的 tuple，顺序固定为 `[a, b, c, d, e, f]`。这六项分为两部分：
+类型 <ApiSourceLink label="AffineMatrix" path="packages/kernel/math/src/transforms/affine.ts" startLine={5}>`AffineMatrix`</ApiSourceLink> 与 SVG / Canvas 保持完全相同的六元组顺序 `[a, b, c, d, e, f]`，常量 <ApiSourceLink label="AFFINE_IDENTITY" path="packages/kernel/math/src/transforms/affine.ts" startLine={8}>`AFFINE_IDENTITY`</ApiSourceLink> 为冻结的单位矩阵 `[1, 0, 0, 1, 0, 0]`：
 
-| 部分           | 直观作用                                   |
-| -------------- | ------------------------------------------ |
-| `[a, b, c, d]` | 组合旋转、缩放、镜像和错切等方向或尺寸变化 |
-| `[e, f]`       | 把结果整体移动到新的位置                   |
+- 前四项 `[a, b, c, d]` 构成线性变换部分 $\begin{bmatrix} a & c \\ b & d \end{bmatrix}$，负责缩放、旋转、镜像与错切（`a`/`b` 决定输入 `x` 对输出 `x'`/`y'` 的贡献，`c`/`d` 决定输入 `y` 的贡献）。
+- 后两项 `[e, f]` 负责整体平移。
 
-其中前四项组成线性部分：
+本包不内置矩阵构造或求逆辅助函数；在 y 轴向下的屏幕坐标系中，绕原点顺时针旋转弧度 $\theta$ 的常用矩阵为 `[Math.cos(theta), Math.sin(theta), -Math.sin(theta), Math.cos(theta), 0, 0]`。
 
-$$
-\begin{bmatrix}
-a & c \\
-b & d
-\end{bmatrix}
-$$
-
-按输入坐标的来源看，每一项的含义是：
-
-| 参数 | 作用                        |
-| ---- | --------------------------- |
-| `a`  | 输入 `x` 对输出 `x'` 的贡献 |
-| `b`  | 输入 `x` 对输出 `y'` 的贡献 |
-| `c`  | 输入 `y` 对输出 `x'` 的贡献 |
-| `d`  | 输入 `y` 对输出 `y'` 的贡献 |
-
-按照这套六元组顺序，对点的计算公式是：
+调用 <ApiSourceLink label="applyAffine" path="packages/kernel/math/src/transforms/affine.ts" startLine={30}>`applyAffine(matrix, point)`</ApiSourceLink> 按下式映射单个点：
 
 $$
 \begin{aligned}
@@ -125,39 +68,15 @@ y' &= bx + dy + f
 \end{aligned}
 $$
 
-例如，下面的两个矩阵先把点的横坐标放大为 2 倍、纵坐标放大为 3 倍，再把结果向右移动 10、向下移动 20：
+### 组合多个变换：`multiplyAffine(outer, inner)`
 
-```ts
-const translate: AffineMatrix = [1, 0, 0, 1, 10, 20];
-const scale: AffineMatrix = [2, 0, 0, 3, 0, 0];
-const matrix = multiplyAffine(translate, scale);
-
-applyAffine(matrix, [4, 5]); // [18, 35]：先缩放，再平移
-```
-
-也就是说，这个点依次经过 `[4, 5] → [8, 15] → [18, 35]`；中间结果 `[8, 15]` 是缩放后的坐标。
-
-`multiplyAffine(outer, inner)` 中，`inner` 是先执行的内层变换，`outer` 是后执行的外层变换。因此上例先执行 `scale`，再执行 `translate`；交换两个参数，得到的结果也会改变。
-
-### 算法解析
-
-二维仿射计算分成“组合配方”和“应用配方”两步。内层矩阵 `inner` 先处理原始点，外层矩阵 `outer` 再处理内层的结果；它们不是按书写顺序从左到右作用。因此，合成矩阵 `combined` 满足：
+矩阵乘法不满足交换律，参数顺序极容易写反。记住一句话：**右侧的 `inner` 先执行，左侧的 `outer` 后执行**——与函数复合 $f(g(p))$ 完全一致：
 
 $$
-\operatorname{apply}(OI,p)=\operatorname{apply}(O,\operatorname{apply}(I,p))
+\operatorname{apply}(O \times I,\ p) = \operatorname{apply}\bigl(O,\ \operatorname{apply}(I,\ p)\bigr)
 $$
 
-若 `outer = [A, B, C, D, E, F]`、`inner = [a, b, c, d, e, f]`，并记合成结果为 `combined = [a', b', c', d', e', f']`，则：
-
-$$
-\begin{aligned}
-a' &= Aa + Cb & b' &= Ba + Db \\
-c' &= Ac + Cd & d' &= Bc + Dd \\
-e' &= Ae + Cf + E & f' &= Be + Df + F
-\end{aligned}
-$$
-
-前四项组合旋转、缩放、镜像或错切，最后两项先变换内层的平移 `[e, f]`，再加上外层平移 `[E, F]`。`multiplyAffine` 只合成配方，不处理点；随后 `applyAffine` 才让输入点的 `x`、`y` 参与两条线性组合，得到新点。
+调用 <ApiSourceLink label="multiplyAffine" path="packages/kernel/math/src/transforms/affine.ts" startLine={16}>`multiplyAffine(outer, inner)`</ApiSourceLink> 先把两步合成一张新矩阵，再交给 `applyAffine` 作用到输入点：
 
 <ComponentPreview
   files="affine-composition-flow"
@@ -167,25 +86,134 @@ $$
   caption="内层先执行、外层随后；先将二者合成为矩阵，再应用到输入点"
 />
 
-可以这样选择两种能力：只需要围绕图形中心处理局部点时，使用 `localToWorld` / `worldToLocal`；需要表达任意二维仿射变换或组合多步变换时，使用 `AffineMatrix`、`multiplyAffine` 和 `applyAffine`。
+下面的例子把点 `[4, 5]` 先按 `(2, 3)` 缩放为 `[8, 15]`，再平移 `(10, 20)` 得到 `[18, 35]`：
 
-如果需要在消费仿射矩阵前检查它是否由有限数值组成且可逆，可以使用 `isFiniteNonSingularAffine`。对于描边等要求保持统一缩放的场景，可以使用 `getAffineSimilarityScale` 获取缩放因子；矩阵不是相似变换时会返回 `undefined`。
+```ts
+import { applyAffine, multiplyAffine, type AffineMatrix } from '@retikz/math';
 
-<SourceLinks sources={[{ label: '仿射矩阵组合与应用', path: 'packages/kernel/math/src/transforms/affine.ts' }]} />
+const translate: AffineMatrix = [1, 0, 0, 1, 10, 20];
+const scale: AffineMatrix = [2, 0, 0, 3, 0, 0];
 
-### 调用速查
+// inner = scale 先执行，outer = translate 后执行
+const combined = multiplyAffine(translate, scale);
+applyAffine(combined, [4, 5]); // [18, 35]
+```
 
-| 类别 | API                         | 作用                                                 |
-| ---- | --------------------------- | ---------------------------------------------------- |
-| 类型 | `AffineMatrix`              | 按 `[a, b, c, d, e, f]` 顺序表示二维仿射矩阵         |
-| 常量 | `AFFINE_IDENTITY`           | 表示不改变点位置的单位矩阵                           |
-| 方法 | `multiplyAffine`            | 按“先内层、后外层”的顺序组合两个变换                 |
-|      | `applyAffine`               | 按仿射矩阵公式把一个点映射到新的坐标                 |
-|      | `isFiniteNonSingularAffine` | 判断矩阵是否由有限数值组成且可逆                     |
-|      | `getAffineSimilarityScale`  | 获取相似变换的统一缩放因子，不符合时返回 `undefined` |
+若记 `outer = [A, B, C, D, E, F]`、`inner = [a, b, c, d, e, f]`，合成矩阵 `[a', b', c', d', e', f']` 按下式展开：
+
+$$
+\begin{aligned}
+a' &= Aa + Cb & b' &= Ba + Db \\
+c' &= Ac + Cd & d' &= Bc + Dd \\
+e' &= Ae + Cf + E & f' &= Be + Df + F
+\end{aligned}
+$$
+
+### 可逆性与相似缩放检测
+
+在消费调用方传入或嵌套合成后的矩阵前，常见两个安全与几何判断：
+
+- **是否可逆**：调用 <ApiSourceLink label="isFiniteNonSingularAffine" path="packages/kernel/math/src/transforms/affine.ts" startLine={39}>`isFiniteNonSingularAffine(matrix)`</ApiSourceLink> 检查六个分量全部有限，且行列式 $|ad - bc| > 10^{-12}$（排除零缩放或压扁成线的退化矩阵）。
+- **提取统一缩放因子**：描边宽度、圆角半径等场景只有在**相似变换**（旋转 + 等比缩放 + 可选镜像，无非均匀拉伸或错切）下才能乘以单一缩放系数。调用 <ApiSourceLink label="getAffineSimilarityScale" path="packages/kernel/math/src/transforms/affine.ts" startLine={48}>`getAffineSimilarityScale(matrix)`</ApiSourceLink> 在满足相似变换时返回正的统一缩放倍率（即便包含行列式为负的镜像，返回值依然为正数），否则返回 `undefined`。
+
+```ts
+import { getAffineSimilarityScale, isFiniteNonSingularAffine } from '@retikz/math';
+
+isFiniteNonSingularAffine([2, 0, 0, 2, 0, 0]); // true
+getAffineSimilarityScale([0, 2, -2, 0, 10, 0]); // 2（旋转 90° + 2 倍等比缩放）
+getAffineSimilarityScale([2, 0, 0, 3, 0, 0]); // undefined（非等比缩放）
+```
+
+## 错误与限制
+
+- `CenteredShape.rotate` 始终使用**弧度**，不会自动把角度转弧度。
+- `multiplyAffine(outer, inner)` 是先应用 `inner`、后应用 `outer`；交换顺序会改变平移和缩放/旋转的相对效果。
+- 矩阵元素含 `NaN` / `Infinity` 或行列式 $|ad - bc| \le 10^{-12}$ 时，`isFiniteNonSingularAffine` 返回 `false`，`getAffineSimilarityScale` 返回 `undefined`。
+- 所有变换函数均返回新点或新矩阵，不修改输入。
+
+## 相关属性
+
+本节汇总本页覆盖的全部 9 个公开成员；完整 JSDoc 与签名见 [API 参考](/kernel/packages/math/reference)。
+
+<ComponentProps
+  items={[
+    {
+      name: 'CenteredShape',
+      kind: 'type',
+      type: '{ x: number; y: number; rotate?: number }',
+      defaultValue: 'rotate = 0',
+      description: '描述图形中心的世界坐标与绕中心旋转角（弧度）。',
+    },
+    {
+      name: 'localToWorld',
+      kind: 'function',
+      type: '(shape: CenteredShape, localPoint: Position) => Position',
+      description: '把以图形中心为原点的局部点经旋转和平移映射到世界坐标。',
+    },
+    {
+      name: 'worldToLocal',
+      kind: 'function',
+      type: '(shape: CenteredShape, worldPoint: Position) => Position',
+      description: '`localToWorld` 的逆变换，把世界坐标点拉回图形局部坐标。',
+    },
+    {
+      name: 'AffineMatrix',
+      kind: 'type',
+      type: 'readonly [number, number, number, number, number, number]',
+      description: 'SVG / Canvas 同序的二维仿射矩阵 `[a, b, c, d, e, f]`。',
+    },
+    {
+      name: 'AFFINE_IDENTITY',
+      kind: 'constant',
+      type: 'AffineMatrix',
+      value: '[1, 0, 0, 1, 0, 0]',
+      description: '运行时冻结的二维仿射单位矩阵。',
+    },
+    {
+      name: 'multiplyAffine',
+      kind: 'function',
+      type: '(outer: AffineMatrix, inner: AffineMatrix) => AffineMatrix',
+      description: '复合两张仿射矩阵（先应用 `inner`，再应用 `outer`）。',
+    },
+    {
+      name: 'applyAffine',
+      kind: 'function',
+      type: '(matrix: AffineMatrix, point: Position) => Position',
+      description: '用仿射矩阵把二维点映射到新坐标。',
+    },
+    {
+      name: 'isFiniteNonSingularAffine',
+      kind: 'function',
+      type: '(matrix: AffineMatrix) => boolean',
+      description: '检查矩阵分量全部有限且行列式绝对值大于 `1e-12`（可逆）。',
+    },
+    {
+      name: 'getAffineSimilarityScale',
+      kind: 'function',
+      type: '(matrix: AffineMatrix) => number | undefined',
+      description: '当矩阵为相似变换（等比缩放 + 旋转/镜像）时返回正的统一缩放倍率，否则返回 `undefined`。',
+    },
+  ]}
+/>
 
 ## 延伸阅读
 
 <LinkedSections
-  items={[{ title: 'API 参考', description: '查询完整公开 API', url: '/kernel/packages/math/reference' }]}
+  items={[
+    {
+      title: '几何原语',
+      description: '了解局部坐标中的点、向量、椭圆与轴对齐边界',
+      url: '/kernel/packages/math/primitives',
+    },
+    {
+      title: '几何算法',
+      description: '在同一坐标空间内执行求交、曲线投影与轮廓计算',
+      url: '/kernel/packages/math/algorithms',
+    },
+    {
+      title: 'API 参考',
+      description: '查阅坐标变换全部符号的完整签名与 JSDoc',
+      url: '/kernel/packages/math/reference',
+    },
+  ]}
 />

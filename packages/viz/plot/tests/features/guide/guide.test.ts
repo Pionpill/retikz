@@ -122,6 +122,37 @@ const nodeByText = (layer: IRScope, text: string): IRNode => {
   return node as IRNode;
 };
 
+const guidedSpec = (guides: Array<unknown>): IRPlot =>
+  PlotSchema.parse({
+    namespace: 'plot',
+    type: 'plot',
+    data: { reference: 'sales' },
+    scales: [
+      { type: 'linear', name: 'xMonth' },
+      { type: 'linear', name: 'yRevenue' },
+    ],
+    coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+    marks: [
+      { type: 'path', encodings: { order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } } },
+    ],
+    guides,
+  });
+
+// 端到端（经 createPlotCompositeDefinitions）
+const SALES = [
+  { month: 0, revenue: 10 },
+  { month: 1, revenue: 14 },
+  { month: 2, revenue: 9 },
+];
+
+const expandOf = (spec: IRPlot): IRScope => {
+  return lowerPlotWithDataArtifact(
+    spec,
+    { sales: SALES },
+    { layout: { width: 480, height: 300 }, textMeasurer: measureLabel },
+  ).child as IRScope;
+};
+
 describe('lowerGuide（契约）', () => {
   // Happy path
   it('下沉 x 轴结构', () => {
@@ -1327,37 +1358,6 @@ describe('lowerGuide（契约）', () => {
     ).toThrow(/duplicate axis/);
   });
 });
-
-// 端到端（经 createPlotCompositeDefinitions）
-const SALES = [
-  { month: 0, revenue: 10 },
-  { month: 1, revenue: 14 },
-  { month: 2, revenue: 9 },
-];
-
-const guidedSpec = (guides: Array<unknown>): IRPlot =>
-  PlotSchema.parse({
-    namespace: 'plot',
-    type: 'plot',
-    data: { reference: 'sales' },
-    scales: [
-      { type: 'linear', name: 'xMonth' },
-      { type: 'linear', name: 'yRevenue' },
-    ],
-    coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
-    marks: [
-      { type: 'path', encodings: { order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } } },
-    ],
-    guides,
-  });
-
-const expandOf = (spec: IRPlot): IRScope => {
-  return lowerPlotWithDataArtifact(
-    spec,
-    { sales: SALES },
-    { layout: { width: 480, height: 300 }, textMeasurer: measureLabel },
-  ).child as IRScope;
-};
 
 describe('createPlotCompositeDefinitions 指导编排（契约）', () => {
   it('zorder 网格标记轴', () => {

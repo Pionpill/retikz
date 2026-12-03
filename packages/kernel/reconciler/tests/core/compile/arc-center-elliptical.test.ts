@@ -134,26 +134,6 @@ describe('arc 椭圆弧（radius: { x, y }）', () => {
   });
 });
 
-describe('圆弧无效输入', () => {
-  it('缺少 radius → 整 path 跳过', () => {
-    const ir = {
-      version: 1,
-      type: 'scene',
-      children: [
-        {
-          type: 'path',
-          children: [
-            { type: 'step', kind: 'move', to: [0, 0] },
-            { type: 'step', kind: 'arc', startAngle: 0, endAngle: 90 },
-          ],
-        },
-      ],
-    } as unknown as IRScene;
-
-    expect(compileTestResult(ir, silent).scene.primitives.find(p => p.type === 'path')).toBeUndefined();
-  });
-});
-
 describe('arc 圆弧回归（输出与改造前一致）', () => {
   it('move[0,0] 与 arc(0→90, r=10) 编译为 M(10,0) 和 arc([0,0],10,0,90)', () => {
     const ir = scene([

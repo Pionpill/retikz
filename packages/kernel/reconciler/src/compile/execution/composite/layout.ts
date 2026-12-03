@@ -6,7 +6,7 @@ import type {
   LayoutProposal,
 } from '@retikz/core';
 import { canonicalizeBoundsRect, mergeLayoutBounds, createContractViolationError } from '@retikz/core';
-import type { BoundsRect } from '@retikz/math';
+import type { AxisAlignedBounds, BoundsRect } from '@retikz/math';
 import { boundsToRect } from '@retikz/math';
 
 import { formatCompileOccurrence } from '../../shared';
@@ -43,7 +43,7 @@ export const snapshotAlignmentGuides = (
 };
 
 /** 从真实边界提取指定轴，不补齐未查询的尺寸 */
-export const contributionOfBounds = (axis: LayoutMeasurementAxis, bounds: Readonly<BoundsRect>): LayoutContribution =>
+export const contributionOfBounds = (axis: LayoutMeasurementAxis, bounds: BoundsRect): LayoutContribution =>
   axis === 'x'
     ? { axis, width: bounds.width }
     : axis === 'y'
@@ -64,8 +64,8 @@ export const projectContribution = (contribution: LayoutContribution, proposal: 
 };
 
 /** 汇总对父布局可见的分配贡献；空内容保留零尺寸边界 */
-export const boundsRectOf = (result: SubtreeCompilation): Readonly<BoundsRect> => {
-  let allocation: SubtreeCompilation['visualBounds'];
+export const boundsRectOf = (result: SubtreeCompilation): BoundsRect => {
+  let allocation: AxisAlignedBounds | undefined;
   for (const contribution of result.layout.allocations) {
     if (contribution.skipAllocation !== true) allocation = mergeLayoutBounds(allocation, contribution.boundsPoints);
   }
@@ -79,7 +79,7 @@ export const snapshotAllocationBounds = (
   bounds: unknown,
   compositeKey: string,
   occurrence: CompileOccurrenceLocator,
-): Readonly<BoundsRect> => {
+): BoundsRect => {
   if (bounds === null || typeof bounds !== 'object' || Array.isArray(bounds)) {
     throw createContractViolationError(
       `Composite '${compositeKey}' at ${formatCompileOccurrence(occurrence)} returned an invalid allocationBounds.`,
