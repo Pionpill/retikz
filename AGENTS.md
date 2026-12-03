@@ -158,9 +158,10 @@ Commit message：
 可选 body：为什么改、行为/API/兼容性/测试文档同步。
 
 Refs: module=<module>; packages=<pkg...>; version=<version>; adr=<adr|->
-Control: <human-directed|llm-autonomous>
+Control: <human-directed|llm-autonomous>[; llm=<model-id>[,<model-id>...]]
 ```
 
+- 有模型实际参与本次提交的设计、实现或评审时，在 `Control:` 末尾追加 `llm=`，只列可确认的模型 ID，主模型在前，逗号分隔并去重；纯人工提交省略该字段。模型只作标记，不写入 `Co-Authored-By:`。
 - subject 只写改动内容，不写版本号、ADR 编号或“按 ADR 实现”；追溯信息放 footer。release / tag commit 可写版本。
 - `scope` 用包或分组名，不带 `@retikz/`：`core` / `render` / `react` / `vanilla` / `tex` / `plot` / `docs`。
 - 常用 emoji：🚧 开发、✨ 功能、🐛 修复、♻️ 重构、🚚 移动、📝 使用文档、📐 设计与规范（ADR、roadmap、架构设计与规范文档）、🔧 工程、🤖 LLM / Agent 流程、📦 打包、➕ 依赖、🔥 删除、🔖 发布、✅ 功能测试、⏱️ 性能测试（基准用例、采样、预算与报告）、⚡ 性能优化（生产代码运行性能）。
