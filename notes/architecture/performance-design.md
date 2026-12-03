@@ -1,4 +1,4 @@
-﻿# 性能与增量执行设计
+# 性能与增量执行设计
 
 > **状态：当前执行边界与后续演进总则。** Core 提供原子绘图计算，Reconciler 统一完整与增量编译、Weave 缓存及候选事务；独立 Runtime 包及通用 Source / Computation / Participant 注册体系已移除。跨 Tier 增量、cooperative scheduler、渐进物化与 generation 的具体契约仍由后续 ADR 冻结，不作为当前已实现能力。
 >
@@ -44,7 +44,7 @@ Core 不持有树遍历、等待队列、跨次缓存或发布生命周期。Rec
 - 编译缓存属于显式会话，内部临时工作区属于本次执行；含可变状态、局部 token 或闭包的对象不自动具备跨次复用资格
 - 资源定义、资源引用和诊断随复用产物恢复，不能只复用图元而遗失资源或重复派发诊断
 
-字段、上下文与阶段命名遵循 [standard-name](../../.agents/skills/standard-name/SKILL.md)，输入、Canonical 与编译产物的职责遵循 [ADR-065](../../packages/kernel/_notes/decisions/v0.5/065-compiled-layout-paint.md) 和 ADR-080，不在总则复制私有数据结构。
+字段、上下文与阶段命名遵循 [命名规范](../../.agents/skills/standard/naming/SKILL.md)，输入、Canonical 与编译产物的职责遵循 [ADR-065](../../packages/kernel/_notes/decisions/v0.5/065-compiled-layout-paint.md) 和 ADR-080，不在总则复制私有数据结构。
 
 ## 4. 候选隔离与提交
 
@@ -68,7 +68,7 @@ Reconciler 协调编译与可选宿主准备、提交和恢复；Render 拥有�
 
 ## 6. 性能测量与验收
 
-性能工作遵循 [test-performance](../../.agents/skills/test-performance/SKILL.md)，日常功能检查、发布与只读 review 不自动授权性能运行。独立 Bench 应用的旧方案见[历史设计](./bench-design.md)，不作为现行实施要求。
+性能工作遵循 [性能测试](../../.agents/skills/test/performance/SKILL.md)，日常功能检查、发布与只读 review 不自动授权性能运行。独立 Bench 应用的旧方案见[历史设计](./bench-design.md)，不作为现行实施要求。
 
 - Math 测单次算法；Core 测拥有的解析、布局或编译阶段；Reconciler 测完整编译与更新流程。渲染或应用交互成本由相应消费层测量，不能用编译耗时代替帧延迟
 - 每项先确定操作 owner、真实消费或需求假设、输入复杂度与数量、计时边界、输出不变量和预算；采样次数不等于业务规模
@@ -106,4 +106,4 @@ LLM 多批生成修改的是领域声明，与 renderer 分批物化不同。后
 
 优先测清真实消费链路并减少无效工作，再设计剩余工作的调度和呈现。各能力形成最小端到端闭环后扩展，不为未实现的方向拆除已工作的执行路径。
 
-改变包职责、阶段或命名真源时，按 [规范同步](../../.agents/skills/develop-wrapup/SKILL.md#规范同步) 对齐架构总则、相关 ADR、就近指南与 skill。ADR 冻结长期行为，ignored plan 保存工作负载、验证命令与执行证据；未落地方向不写成当前承诺。
+改变包职责、阶段或命名真源时，按 [规范同步](../../.agents/skills/develop/feature/wrapup.md#规范同步) 对齐架构总则、相关 ADR、就近指南与 skill。ADR 冻结长期行为，ignored plan 保存工作负载、验证命令与执行证据；未落地方向不写成当前承诺。

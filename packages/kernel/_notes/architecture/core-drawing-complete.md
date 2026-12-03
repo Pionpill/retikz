@@ -136,9 +136,9 @@ docs / notes 可解释
 ## 7. 与现有设计的关系
 
 - `packages/kernel/core/AGENTS.md` 是主责包硬约束；`packages/kernel/AGENTS.md` 定义协作包职责。
-- `standard-structure` 与适用的 `standard-*` skills 决定代码落层。
+- [分层规范](../../../../.agents/skills/standard/layers/SKILL.md) 与适用的 `standard-*` skills 决定代码落层。
 - kernel ADR 记录具体版本的语义、兼容性和实施取舍。
-- `develop-completeness` 用本文能力面做阶段性横向审计。
+- [完备性检查标准](../../../../.agents/skills/develop/feature/architecture.md#能力完备审计) 用本文能力面做阶段性横向审计。
 
 本文负责稳定边界，不负责维护具体功能清单。改变 Drawing Complete 的问题范围、主责包或 Scene / manifest 基本输出，需要先更新架构决策，不能由单个 renderer 或 adapter 实现倒推。
 
