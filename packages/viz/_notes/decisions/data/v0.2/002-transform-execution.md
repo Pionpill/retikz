@@ -83,7 +83,7 @@ reducer 的 outputs 必须声明全部字段。`extent` 使用 `as: { min, max }
 
 | 运行时契约                            | 必要内容                                                                                                                                                                 |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DataTransformModel`                  | 复用 `IRDataModel` 的 name/type/order，不携带源解析 format                                                                                                               |
+| `FieldModel`                          | 复用 `IRDataModel` 的 name/type/order，不携带源解析 format                                                                                                               |
 | `DataTransformDependency`             | reducer/selector/regression 类别、解析后的 operation 及对应语义 Definition                                                                                               |
 | `DataTransformStage`                  | Definition、operation、稀疏 dataExecution、全部 dependencies、完整 outputModel                                                                                           |
 | `DataTransformResolution`             | inputModel 与有序 stages                                                                                                                                                 |
@@ -166,7 +166,7 @@ requirements 在整次请求准备时固定：显式 provenance 请求、输入�
 ```ts
 /** 数据引用实际绑定的输入；不进入 JSON IR */
 type DataInputBinding<TSource> =
-  | Readonly<{ kind: 'rows'; rows: Array<ExternalRow> }>
+  | Readonly<{ kind: 'rows'; rows: Array<DataRecord> }>
   | Readonly<{ kind: 'result'; result: DataTransformResult }>
   | Readonly<{ kind: 'source'; source: TSource }>;
 

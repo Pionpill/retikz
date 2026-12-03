@@ -1,64 +1,65 @@
 ---
 title: Data Transforms
-description: Data transforms rewrite canonical rows in order and make sorting, summarization, representative-row selection, and statistical annotation reusable across consumers.
+description: Understand transform declaration parsing, field-model propagation, operator collaboration, execution policies, and extensions.
 ---
 
-Data transforms belong to `@retikz/data`. They read canonical rows produced by the data model, process them in order, and return new canonical rows for charts, tables, and other consumers.
+This section covers the **architecture and extension model** of transforms in `@retikz/data`. If you are looking for parameters and live examples of the 12 built-in transforms, go straight to [Built-in Transforms](/viz/data/transforms).
+
+Transforms take canonical rows from the [Data Model](/viz/data/model), run ordered operations, and emit new canonical rows for Plot, Table, or application code.
+
+## Responsibilities at a glance
+
+| Section                                                 | Responsibility                                                     | When to read                                          |
+| ------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------- |
+| [Transform Operations](/viz/data/transform/operations)  | Declaration parsing, field-model propagation, preflight, checks    | To trace how a transform chain validates and runs     |
+| [Computation Operators](/viz/data/transform/statistics) | How selectors, reducers, and regressions work with host transforms | To see how local computation becomes output rows      |
+| [Computation Contract](/viz/data/transform/computation) | Local vs. external execution modes, prepare/bind, cancellation     | To switch execution modes or plug in external engines |
+| [Extensions](/viz/data/transform/extensions)            | Define and register custom transforms and operators                | When built-in transforms or operators are not enough  |
+| [API Reference](/viz/data/transform/reference)          | Look up schemas, definitions, implementations, and executors       | When checking exact signatures and constraints        |
 
 ## Overall flow
 
-The following `summarize` example starts with canonical product-level detail. Grouping by `region` returns region-level summary rows, replacing `product` and `revenue` with the derived `total` and `orders` fields.
+Take `summarize` as an example: 4 product-level detail rows enter, and after grouping by `region`, 2 region-level summary rows come out—replacing `product` and `revenue` with `total` and `orders`.
 
-<ComponentPreview files="data-transform-shape" size="md" previewClassName="!p-3" hideCode />
+<ComponentPreview files="data-transform-shape" size="md" type="illustration" previewClassName="!p-3" hideCode />
 
-This example changes both row grain and the field set, but not every transform changes the column shape: `sort` only reorders rows, `select` primarily changes row count, and `annotate` preserves detail rows while adding statistical fields.
+Not every transform reshapes columns: `sort` reorders rows in place, `select` filters original rows, `annotate` appends summary fields to detail rows, while `summarize` and `bin` rebuild a new row granularity.
 
-| Stage              | Input                        | Output                     | Responsibility                                  |
-| ------------------ | ---------------------------- | -------------------------- | ----------------------------------------------- |
-| Data model         | External rows + field model  | Canonical rows             | Align fields, parse values, and validate intake |
-| Transform pipeline | Canonical rows + operation[] | New canonical rows         | Sort, summarize, select, or annotate in order   |
-| Consumer           | Transformed rows             | Chart, table, or domain UI | Interpret fields and produce a concrete view    |
+| Stage              | Input                       | Output                  | Core responsibility                              |
+| ------------------ | --------------------------- | ----------------------- | ------------------------------------------------ |
+| Data Model         | Raw rows + field model      | Canonical rows          | Align paths, parse values, and validate          |
+| Transform Pipeline | Canonical rows + operations | New canonical rows      | Sort, summarize, derive, bin, or sample in order |
+| Consumers          | Prepared result             | Graphics, tables, logic | Interpret fields for rendering or business logic |
 
-Every operation is JSON-serializable configuration backed by a Definition that supplies runtime behavior. Fields read by transforms participate in model validation; fields produced by transforms do not need to be declared in the model ahead of time.
+Each transform operation is plain JSON. A **Definition** declares parameter validation and field effects, while an **Implementation** or external **Provider** performs the computation. Source fields read by transforms participate in `model` validation; derived output fields do not need to be pre-declared.
 
-## Responsibilities
-
-| Topic                 | Responsibility                                        | Read it when                                             |
-| --------------------- | ----------------------------------------------------- | -------------------------------------------------------- |
-| Transform Operations  | Declaration parsing, model propagation, and execution | You want to understand pipeline validation and execution |
-| Computation Operators | Selector / reducer cooperation with their host        | You want to trace local computation into output rows     |
-| Computation Contracts | Local and external support, binding and execution     | You need another execution engine or asynchronous input  |
-| Extension Mechanisms  | Custom transform, reducer, and selector Definitions   | Built-ins cannot express new processing semantics        |
-
-Data owns all twelve built-ins. Their drawing compositions are shown under [Plot transforms](/viz/plot/transform), and complete contracts live in [API Reference](/viz/data/transform/reference). Registration of custom transforms, selectors, and reducers is centralized under [Extension Mechanisms](/viz/data/transform/extensions), while runtime lineage events live under [Data Provenance](/viz/data/provenance).
-
-## Pages
+## Contents
 
 <LinkedSections
   items={[
     {
       title: 'Transform Operations',
-      description: 'Follow declaration parsing, model propagation, preflight, and validation.',
+      description: 'Trace declaration parsing, field-model propagation, preflight checks, and result validation.',
       url: '/viz/data/transform/operations',
     },
     {
       title: 'Computation Operators',
-      description: 'Understand how hosts assemble reduced fields and row selections.',
+      description: 'See how selectors, reducers, and regressions collaborate with host transforms.',
       url: '/viz/data/transform/statistics',
     },
     {
-      title: 'Computation Contracts',
-      description: 'Understand execution modes, external computation and input/output contracts.',
+      title: 'Computation Contract',
+      description: 'Learn execution modes, preflight binding, and cancellation boundaries.',
       url: '/viz/data/transform/computation',
     },
     {
-      title: 'Extension Mechanisms',
-      description: 'Register custom transform, reducer, and selector Definitions.',
+      title: 'Extensions',
+      description: 'Define and register custom transforms, selectors, reducers, and regressions.',
       url: '/viz/data/transform/extensions',
     },
     {
       title: 'API Reference',
-      description: 'Look up public transform definitions, implementations, registries, and executors.',
+      description: 'Look up public APIs for definitions, implementations, registries, and executors.',
       url: '/viz/data/transform/reference',
     },
   ]}

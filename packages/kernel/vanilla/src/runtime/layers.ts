@@ -15,7 +15,10 @@ export const BuiltinLayerName = { Background: 'background', Main: 'main', Overla
 
 export type LayerName = OpenString<ValueOf<typeof BuiltinLayerName>>;
 
-/** 按画面顺序发布的独立图层结果 */
+/**
+ * 按画面顺序发布的独立图层结果
+ * @template TResult 单个图层的编译结果类型
+ */
 export type NamedLayerResult<TResult> = Readonly<{ name: LayerName; zIndex: number; result: TResult }>;
 
 /** 作者侧图层 */
@@ -25,8 +28,7 @@ export type InputLayer = {
   /** 在视口内唯一的名称 */
   name: LayerName;
   /**
-   * 同值保持声明顺序的分层排序值
-   * @default background: 0; overlay: 100; otherwise: 10
+   * 分层排序值；相同值保持声明顺序，未指定时 `background` 默认为 `0`、`overlay` 默认为 `100`、其余默认为 `10`
    */
   zIndex?: number;
   /** 当前层的完整 Core IR */

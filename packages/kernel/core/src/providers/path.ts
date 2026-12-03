@@ -19,7 +19,12 @@ export const BUILTIN_PATHS: ReadonlyMap<string, AnyPathDefinition> = new Map([[s
 
 const keyOfPath = (definition: AnyPathDefinition): string => definition.name;
 
-/** 解析路径定义注册表，合并内置项与自定义项并诊断命名冲突 */
+/**
+ * 构建路径（path）定义注册表（内置描边路径先注册，自定义路径后注册）
+ * @param paths 可选的自定义路径定义列表
+ * @returns 按名称索引的只读路径注册表
+ * @throws 存在重复名称时抛出 `RetikzCoreError`
+ */
 export const resolvePathRegistry = (paths?: ReadonlyArray<AnyPathDefinition>): ReadonlyMap<string, AnyPathDefinition> =>
   createProviderRegistry({
     capability: 'path',

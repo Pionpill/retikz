@@ -1,4 +1,4 @@
-﻿import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
+import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { Scene, ScenePrimitive, SceneResource } from './scene';
 
 /** 遍历场景内容时的宿主、资源归属与位置上下文 */
@@ -11,8 +11,12 @@ export type SceneContentVisitContext = Readonly<{
   scenePath: string;
 }>;
 
-/** 遍历完整场景及其使用的资源内容，同时检查引用闭包和活动路径循环
- * @returns 当前 Scene 声明的全部绘制与裁剪资源，以资源 ID 索引
+/**
+ * 遍历场景图元及其引用的资源内容，同时校验资源引用完整性与循环依赖
+ * @param scene 包含 `primitives` 与 `resources` 的场景对象
+ * @param visit 可选访问回调；省略时仅执行完整性与环路校验
+ * @returns 当前场景声明的全部绘制与裁剪资源映射（按资源 ID 索引）
+ * @throws 资源 ID 重复、引用缺失、资源类别不匹配或存在循环引用时抛出 `RetikzCoreError`
  */
 export const visitSceneContent = (
   scene: Pick<Scene, 'primitives' | 'resources'>,

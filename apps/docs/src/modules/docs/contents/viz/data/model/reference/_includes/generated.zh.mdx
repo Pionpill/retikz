@@ -16,9 +16,9 @@
 
 <ApiTable>
 
-| 成员     | 类型                           | 默认值 | 说明 |
-| -------- | ------------------------------ | ------ | ---- |
-| 索引签名 | `[key: string]: ExternalRow[]` | —      | —    |
+| 成员     | 类型                          | 默认值 | 说明 |
+| -------- | ----------------------------- | ------ | ---- |
+| 索引签名 | `[key: string]: DataRecord[]` | —      | —    |
 
 </ApiTable>
 
@@ -27,16 +27,16 @@
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type ExternalDatasets = Record<string, Array<ExternalRow>>;
+export type ExternalDatasets = Record<string, Array<DataRecord>>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ExternalRow"} path={"packages/viz/data/src/shared/types.ts"} startLine={5}>ExternalRow</ApiSourceLink>
+#### <ApiSourceLink label={"DataRecord"} path={"packages/viz/data/src/shared/types.ts"} startLine={5}>DataRecord</ApiSourceLink>
 
-消费侧在运行时提供的任意 JS 记录（可嵌套）；字段路径解析后的结果须为标量
+输入和变换结果共享的记录形状；属性可以嵌套，已解析字段存放规范值
 
 <DocTabs defaultValue="members">
 
@@ -55,14 +55,14 @@ export type ExternalDatasets = Record<string, Array<ExternalRow>>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type ExternalRow = Record<string, unknown>;
+export type DataRecord = Record<string, unknown>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FieldResolution"} path={"packages/viz/data/src/model/contract.ts"} startLine={27}>FieldResolution</ApiSourceLink>
+#### <ApiSourceLink label={"FieldResolution"} path={"packages/viz/data/src/model/contract.ts"} startLine={26}>FieldResolution</ApiSourceLink>
 
 `type` 覆盖最终字段测量类型；`parse` 覆盖内置 coercion，返回 undefined 表示该值不可用
 
@@ -94,7 +94,7 @@ export type FieldResolution = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataFieldDefinition"} path={"packages/viz/data/src/model/types.ts"} startLine={9}>IRDataFieldDefinition</ApiSourceLink> / <ApiSourceLink label={"FieldDefinitionSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={34}>FieldDefinitionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataFieldDefinition"} path={"packages/viz/data/src/model/types.ts"} startLine={6}>IRDataFieldDefinition</ApiSourceLink> / <ApiSourceLink label={"FieldDefinitionSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={34}>FieldDefinitionSchema</ApiSourceLink>
 
 **公共属性**
 
@@ -250,13 +250,13 @@ export type IRDataReference = ZodInfer<typeof DataReferenceSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CanonicalFieldValue"} path={"packages/viz/data/src/model/contract.ts"} startLine={21}>CanonicalFieldValue</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalFieldValue"} path={"packages/viz/data/src/model/contract.ts"} startLine={20}>CanonicalFieldValue</ApiSourceLink>
 
 ```ts
 export type CanonicalFieldValue = string | number | undefined;
 ```
 
-#### <ApiSourceLink label={"FieldResolver"} path={"packages/viz/data/src/model/contract.ts"} startLine={41}>FieldResolver</ApiSourceLink>
+#### <ApiSourceLink label={"FieldResolver"} path={"packages/viz/data/src/model/contract.ts"} startLine={40}>FieldResolver</ApiSourceLink>
 
 按字段名返回类型覆盖与可选自定义解析；返回 undefined 时保留已有的模型或格式解析结果
 
@@ -293,9 +293,7 @@ export type FieldResolver = (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FieldMeasurementType"} path={"packages/viz/data/src/model/constants.ts"} startLine={7}>FieldMeasurementType</ApiSourceLink>
-
-区分连续数值、离散类别与时间，决定字段推断与值解析的语义
+#### <ApiSourceLink label={"FieldMeasurementType"} path={"packages/viz/data/src/model/constants.ts"} startLine={4}>FieldMeasurementType</ApiSourceLink>
 
 ```ts
 export const FieldMeasurementType = {
@@ -309,7 +307,7 @@ export type FieldMeasurementType = ValueOf<typeof FieldMeasurementType>;
 
 ## 字段格式
 
-#### <ApiSourceLink label={"FieldFormat"} path={"packages/viz/data/src/model/types.ts"} startLine={6}>FieldFormat</ApiSourceLink>
+#### <ApiSourceLink label={"FieldFormat"} path={"packages/viz/data/src/model/types.ts"} startLine={9}>FieldFormat</ApiSourceLink>
 
 ```ts
 export type FieldFormat = NonNullable<IRDataFieldDefinition['format']>;
@@ -362,7 +360,7 @@ export const BUILTIN_FORMATS: ReadonlyArray<FieldFormatDefinition> = freezeDefin
 ]);
 ```
 
-#### <ApiSourceLink label={"BuiltinDataFieldFormat"} path={"packages/viz/data/src/model/constants.ts"} startLine={31}>BuiltinDataFieldFormat</ApiSourceLink>
+#### <ApiSourceLink label={"BuiltinDataFieldFormat"} path={"packages/viz/data/src/model/constants.ts"} startLine={28}>BuiltinDataFieldFormat</ApiSourceLink>
 
 ```ts
 export const BuiltinDataFieldFormat = {
@@ -498,7 +496,7 @@ export type FieldOrderDefinition = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BUILTIN_FIELD_ORDERS"} path={"packages/viz/data/src/order/definitions.ts"} startLine={38}>BUILTIN_FIELD_ORDERS</ApiSourceLink>
+#### <ApiSourceLink label={"BUILTIN_FIELD_ORDERS"} path={"packages/viz/data/src/order/definitions.ts"} startLine={48}>BUILTIN_FIELD_ORDERS</ApiSourceLink>
 
 ```ts
 export const BUILTIN_FIELD_ORDERS: ReadonlyArray<FieldOrderDefinition> = freezeDefinitions([
@@ -514,7 +512,7 @@ export const BUILTIN_FIELD_ORDERS: ReadonlyArray<FieldOrderDefinition> = freezeD
 ]);
 ```
 
-#### <ApiSourceLink label={"BuiltinCategoryOrderMode"} path={"packages/viz/data/src/model/constants.ts"} startLine={17}>BuiltinCategoryOrderMode</ApiSourceLink>
+#### <ApiSourceLink label={"BuiltinCategoryOrderMode"} path={"packages/viz/data/src/model/constants.ts"} startLine={14}>BuiltinCategoryOrderMode</ApiSourceLink>
 
 ```ts
 export const BuiltinCategoryOrderMode = {
@@ -589,7 +587,7 @@ export declare const resolveCategoryDomain: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveFieldOrderRegistry"} path={"packages/viz/data/src/order/definitions.ts"} startLine={56}>resolveFieldOrderRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveFieldOrderRegistry"} path={"packages/viz/data/src/order/definitions.ts"} startLine={66}>resolveFieldOrderRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

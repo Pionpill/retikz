@@ -3,13 +3,11 @@ title: reducer · Reduction
 description: Use built-in reducers for counts, sums, centers, extrema, extents, and quantile bands, and form summary rows with summarize.
 ---
 
-A batch of orders can become a total revenue, a median, or a numeric interval. A reducer reads a group of rows and returns the declared statistical fields. This page uses `summarize` to combine those fields with group keys into summary rows. See [Computation operators](/viz/data/operators) for the division of responsibilities.
-
-There are nine built-in reducers, grouped below by related behavior. The demos compare one order dataset with its actual output in side-by-side tables. “Group by team” controls the host's `params.groupBy`; turning it off puts all orders in one group. Orange marks source value cells supporting the current result; blue marks statistical columns. For order statistics, all value cells tied at a selected endpoint are highlighted.
+**Reducers** aggregate a group of rows into one or more statistical fields. This page demonstrates all 9 built-in reducers through `summarize`, comparing raw detail rows on the left with summary rows on the right (orange marks supporting inputs, blue marks computed columns).
 
 ## count · Count
 
-`count` counts rows in a group without reading a numeric field, including rows with missing numeric values. Switch between the tabs below to inspect the parameters and schema constraints.
+`count` counts all rows in a group without reading a numeric field, including rows with missing values.
 
 #### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={309}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={270}>ReducerOperationSchema.count</ApiSourceLink>
 

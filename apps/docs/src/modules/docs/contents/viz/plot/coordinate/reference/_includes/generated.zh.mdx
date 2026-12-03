@@ -210,13 +210,13 @@ export type IRPlotCoordinate = ZodInput<typeof CoordinateSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCoordinateOperation"} path={"packages/viz/plot/src/schemas/coordinate/types.ts"} startLine={20}>IRPlotCoordinateOperation</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCoordinateOperation"} path={"packages/viz/plot/src/schemas/coordinate/types.ts"} startLine={23}>IRPlotCoordinateOperation</ApiSourceLink>
 
 ```ts
 export type IRPlotCoordinateOperation = IRPlotCoordinate | IRPlotCustomCoordinate;
 ```
 
-#### <ApiSourceLink label={"IRPlotCartesian1DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/types.ts"} startLine={23}>IRPlotCartesian1DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Cartesian1DSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={56}>Cartesian1DSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCartesian1DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/types.ts"} startLine={26}>IRPlotCartesian1DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Cartesian1DSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={56}>Cartesian1DSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -244,7 +244,7 @@ export type IRPlotCartesian1DCoordinate = ZodInfer<typeof Cartesian1DSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPolar1DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/types.ts"} startLine={26}>IRPlotPolar1DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Polar1DSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={73}>Polar1DSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPolar1DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/types.ts"} startLine={29}>IRPlotPolar1DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Polar1DSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={73}>Polar1DSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -274,7 +274,7 @@ export type IRPlotPolar1DCoordinate = ZodInfer<typeof Polar1DSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPolar2DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/types.ts"} startLine={29}>IRPlotPolar2DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Polar2DSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={25}>Polar2DSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPolar2DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/types.ts"} startLine={32}>IRPlotPolar2DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Polar2DSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={25}>Polar2DSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -306,7 +306,7 @@ export type IRPlotPolar2DCoordinate = ZodInput<typeof Polar2DSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCustomCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/types.ts"} startLine={32}>IRPlotCustomCoordinate</ApiSourceLink> / <ApiSourceLink label={"CustomCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={110}>CustomCoordinateSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCustomCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/types.ts"} startLine={20}>IRPlotCustomCoordinate</ApiSourceLink> / <ApiSourceLink label={"CustomCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={110}>CustomCoordinateSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -547,7 +547,7 @@ definition 不应该绕过这些 helper 另建平行数据 / scale 语义
 | `resolveScaleForRole`            | `(role: DimensionRole, scaleName: string \| undefined, values: Array<unknown>) => IRPlotScaleOperation`                                                       | —      | 解析某个定位角色的 scale operation；未指定 scaleName 时按数据推导默认 scale（含自定义 type）      |
 | `resolveVisibleGuideTicks`       | `(ticks: TickSet, source: NonNullable<IRPlotAxisGuide['ticks']> \| undefined, coordinate: (value: IRDataScalarValue) => number) => TickSet`                   | —      | 按 guide density 从候选刻度中筛出可见刻度；由 resolve 层注入                                      |
 | `roleRangeOverrides?`            | `Partial<Record<DimensionRole, readonly [`<br />`number,`<br />`number`<br />`]>>`                                                                            | —      | 指定 role 的最终 range；用于 scaffold track 把局部 role 映射进 track band                         |
-| `rows`                           | `Array<ExternalRow>`                                                                                                                                          | —      | 已解析的外部数据行；高级坐标系可按需读取完整数据                                                  |
+| `rows`                           | `Array<DataRecord>`                                                                                                                                           | —      | 已解析的外部数据行；高级坐标系可按需读取完整数据                                                  |
 | `textMeasurer`                   | `PlotLabelMeasure`                                                                                                                                            | —      | 当前 Core 编译环境的标签测量                                                                      |
 | `width`                          | `number`                                                                                                                                                      | —      | 画布宽度                                                                                          |
 
@@ -615,7 +615,7 @@ export type CoordinateDefinitionResolveContext = {
     fontSize: number,
     provenance?: ProvenanceContext,
   ) => LoweredGuide;
-  rows: Array<ExternalRow>;
+  rows: Array<DataRecord>;
   marks: ReadonlyArray<IRPlotMark>;
 };
 ```

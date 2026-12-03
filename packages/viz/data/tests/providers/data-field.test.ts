@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ExternalRow } from '../../src';
+import type { DataRecord } from '../../src';
 import {
   coerceValue,
   BuiltinDataFieldFormat,
@@ -14,14 +14,14 @@ import {
 
 describe('数据字段运行时', () => {
   it('在嵌套路径之前解析精确的点键', () => {
-    const row: ExternalRow = { 'user.age': 42, user: { age: 12 } };
+    const row: DataRecord = { 'user.age': 42, user: { age: 12 } };
 
     expect(resolveFieldPath(row, 'user.age')).toBe(42);
     expect(resolveFieldPath({ user: { age: 12 } }, 'user.age')).toBe(12);
   });
 
   it('将逻辑字段映射到物理路径，同时规范化行', () => {
-    const rows: Array<ExternalRow> = [{ user: { age: '42' }, group: true }];
+    const rows: Array<DataRecord> = [{ user: { age: '42' }, group: true }];
     const normalized = resolveDataRows(
       rows,
       new Map([

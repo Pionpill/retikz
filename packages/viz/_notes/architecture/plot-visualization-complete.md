@@ -143,8 +143,8 @@ docs / notes 可解释
 
 - `architecture/plot-design.md` 定义 grammar-of-graphics、Plot IR 与 lowering 的具体语法设计。
 - `packages/viz/plot/AGENTS.md` 是主责包硬约束；`packages/viz/AGENTS.md` 定义 data / plot / adapter 依赖方向。
-- `standard-structure` 与适用的 `standard-*` skills 决定代码落层。
+- [分层规范](../../../../.agents/skills/standard/layers/SKILL.md) 与适用的 `standard-*` skills 决定代码落层。
 - plot roadmap / ADR 记录具体版本决策；Data 缺口进入 data roadmap / ADR。
-- `develop-completeness` 用本文能力面做阶段性横向审计。
+- [完备性检查标准](../../../../.agents/skills/develop/feature/architecture.md#能力完备审计) 用本文能力面做阶段性横向审计。
 
 本文负责稳定 Visualization Complete 的问题范围与跨能力域交界，不维护具体图表清单。改变 Data / Plot / Core 的所有权边界必须先形成架构决策，不能用现存局部代码作为长期归属依据。

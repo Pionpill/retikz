@@ -1,4 +1,4 @@
-import type { ExternalRow, IRDataModel } from '@retikz/data';
+import type { DataRecord, IRDataModel } from '@retikz/data';
 import { IntervalMark, Plot, PlotAxis, PlotScale } from '@retikz/plot-react';
 import type { ReactNode } from 'react';
 import { Component } from 'react';
@@ -49,7 +49,7 @@ const model: IRDataModel = [
 
 /** 按数据与校验策略渲染真实 Plot 校验结果 */
 export const renderValidationPolicyPreview = (values: ValidationPolicyValues, message: string) => {
-  const data: Array<ExternalRow> =
+  const data: Array<DataRecord> =
     values.dataset === 'clean' ? cleanRows : values.dataset === 'allInvalid' ? allInvalidRows : dirtyRows;
   const invalid = values.policy === 'error' ? 'error' : 'skip';
   const validateData = values.policy === 'sample' ? { sampleRows: 100 } : undefined;

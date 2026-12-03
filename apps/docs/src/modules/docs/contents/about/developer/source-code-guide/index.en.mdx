@@ -128,8 +128,8 @@ Before changing source, first decide which layer owns the change. The relevant s
 
 | Question                                                                  | Read this skill first       | What it confirms                                                                                         |
 | ------------------------------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| How should a new directory, file, type, function, or export be named?     | `standard-name`             | Accurate owner, phase names, barrels, and public symbols                                                 |
-| Which layer owns a capability, and which dependency direction is allowed? | `standard-structure`        | The `shared → schemas → contract → providers → resolve → pipeline/compile` direction and boundaries      |
+| How should a new directory, file, type, function, or export be named?     | `standard` (naming)         | Accurate owner, phase names, barrels, and public symbols                                                 |
+| Which layer owns a capability, and which dependency direction is allowed? | `standard` (layers)         | The `shared → schemas → contract → providers → resolve → pipeline/compile` direction and boundaries      |
 | How do I change persistent IR, Zod, defaults, or field descriptions?      | `standard-schema`           | Schema is the single source of truth; context rules do not belong in schemas                             |
 | How do I add a capability shared by built-ins and third parties?          | `standard-contract`         | `XxxDefinition`, `defineXxx()`, and author-visible context boundaries                                    |
 | How do I add a built-in definition or registry behavior?                  | `standard-providers`        | Built-ins and user definitions merge on one path; conflicts are diagnosed centrally                      |

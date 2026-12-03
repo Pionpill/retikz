@@ -1,25 +1,25 @@
 ---
-title: Built-in scales
-description: Choose continuous, categorical, or binned mappings and inspect their outputs and capabilities.
+title: Built-in Scales
+description: Compare all 15 built-in continuous, categorical, and binning scales, their parameters, and math capabilities.
 ---
 
-Choose an algorithm based on how inputs vary and whether outputs should be continuous. All types below use `resolveScale`; see [Scales](/viz/data/scale) for domains, ranges, and runtime samples.
+`@retikz/data` includes 15 built-in scales (`BuiltinDataScale`), all resolved through `resolveScale()`. They fall into three groups: continuous, categorical, and binning.
 
-## Continuous mappings
+## Continuous scales
 
-| Type         | Rule                                           | Parameters or constraints                                                     |
-| ------------ | ---------------------------------------------- | ----------------------------------------------------------------------------- |
-| `linear`     | Equal input changes yield equal output changes | `nice`, `clamp`; string color interpolation requires `interpolation: 'color'` |
-| `log`        | Map by orders of magnitude                     | Positive domain; `base` defaults to 10                                        |
-| `pow`        | Power transform                                | `exponent` defaults to 2; fractional exponents require a nonnegative domain   |
-| `sqrt`       | Square-root transform                          | Nonnegative domain                                                            |
-| `symlog`     | Linear near zero, logarithmic farther away     | `constant` defaults to 1; accepts domains crossing zero                       |
-| `radial`     | Squared output radius varies with input        | Area-related calculations                                                     |
-| `time`       | Map time to numbers                            | UTC calendar ticks                                                            |
-| `sequential` | One-directional string color ramp              | Two colors or a host-supplied named interpolator                              |
-| `diverging`  | Color ramp around a midpoint                   | Three colors or a host-supplied named interpolator                            |
+| Type         | Mapping behavior                      | Key parameters or constraints                                          |
+| ------------ | ------------------------------------- | ---------------------------------------------------------------------- |
+| `linear`     | Proportional linear mapping           | `nice`, `clamp`; color interpolation requires `interpolation: 'color'` |
+| `log`        | Logarithmic mapping                   | Same-sign domain excluding `0`; `base` defaults to `10`                |
+| `pow`        | Power mapping                         | `exponent` defaults to `2`; non-integer exponents require domain ≥ 0   |
+| `sqrt`       | Square-root mapping (`exponent: 0.5`) | Non-negative domain                                                    |
+| `symlog`     | Linear near zero, logarithmic away    | `constant` defaults to `1`; supports domains crossing `0`              |
+| `radial`     | Output squared proportional to input  | Ideal for mapping values to circle radii proportional to area          |
+| `time`       | Linear timestamp mapping              | Millisecond timestamps or parseable dates; UTC calendar `ticks`        |
+| `sequential` | One-way continuous interpolation      | Two color endpoints or a named `context.interpolators` entry           |
+| `diverging`  | Two-way interpolation around a pivot  | Three color endpoints or a named `context.interpolators` entry         |
 
-Parameters belong in `params`. Data does not include Plot theme palettes. When using `scheme`, supply its function through the context's `interpolators`. An explicit color range takes precedence for sequential and diverging mappings.
+Scale-specific options live in `params`. Explicit color `range` overrides named interpolators on `sequential` and `diverging`.
 
 ```ts
 import { resolveScale } from '@retikz/data';
@@ -27,12 +27,14 @@ import { resolveScale } from '@retikz/data';
 const scale = resolveScale({ type: 'pow', domain: [0, 10], range: [0, 100], params: { exponent: 2 } });
 
 scale.map(5); // 25
-scale.ticks?.(5);
+scale.ticks?.(5); // [0, 2, 4, 6, 8, 10]
 ```
 
-## Categorical mappings
+## Categorical scales
 
-`ordinal` assigns numeric or string outputs in category order. `band` and `point` arrange categories within a numeric interval. Band maps to band centers and exposes bandwidth separately; point spacing is not bandwidth.
+- **`ordinal`**: maps categories to output values in order. Unknown categories return `undefined` by default; set `params.unknown: 'extend'` to append them to `domain`. Supports `step` and `offset`.
+- **`band`**: distributes categories across a numeric interval, returning band centers with `scale.bandwidth` and `scale.step`; supports `paddingInner`, `paddingOuter`, and `align`.
+- **`point`**: distributes categories as evenly spaced points with `scale.step`; supports `padding` and `align`.
 
 ```ts
 import { resolveScale } from '@retikz/data';
@@ -43,43 +45,41 @@ scale.map('high'); // 12
 scale.map('other'); // undefined
 ```
 
-Ordinal does not extend unknown categories by default. With `params.unknown: 'extend'`, new categories are appended to the effective domain. `step` and `offset` control cyclic output indexing. Band's `paddingInner / paddingOuter`, point's `padding`, and their `align` parameter control category placement.
+## Binning scales
 
-## Binned mappings
+All three binning scales output numbers or strings defined by `range`:
 
-All three binning rules accept numeric or string outputs. An explicit range assigns each bin its output.
-
-| Type        | Boundaries                   | Use case                |
-| ----------- | ---------------------------- | ----------------------- |
-| `quantize`  | Equal-width domain intervals | Uniform intervals       |
-| `quantile`  | Quantiles of valid samples   | Distribution-based bins |
-| `threshold` | `params.breakpoints`         | Business thresholds     |
+| Type        | Boundary source       | Best for                      |
+| ----------- | --------------------- | ----------------------------- |
+| `quantize`  | Uniform domain splits | Equal-width intervals         |
+| `quantile`  | Sample quantiles      | Equal-count distribution bins |
+| `threshold` | `params.breakpoints`  | Explicit business cutoffs     |
 
 ```ts
 import { resolveScale } from '@retikz/data';
 
 const scale = resolveScale({ type: 'threshold', range: [4, 8, 12], params: { breakpoints: [30, 70] } });
 
-scale.map(30); // 8
+scale.map(30); // 8 (values equal to a breakpoint fall into the right bin)
 scale.thresholds; // [30, 70]
 ```
 
-A value equal to a threshold enters the bin on its right. Threshold requires one more output than breakpoints. If quantize or quantile specifies both `params.count` and a range, count must match its length. Quantile preserves repeated observations instead of replacing the sample distribution with its extent. With no valid samples, thresholds is undefined; consumers must not invent boundaries.
+For `threshold`, `range.length` must equal `breakpoints.length + 1`. For `quantize` and `quantile`, when both `params.count` and `range` are given, their lengths must match. `quantile` keeps duplicate observations to preserve distribution, and sets `thresholds` to `undefined` when no valid samples exist.
 
-## Mathematical results and consumers
+## Math capabilities and reuse
 
-Mappings expose the mathematical members supported by their algorithm: `scale.ticks?.(5)` computes representative values, `scale.thresholds` returns internal boundaries, and `scale.rebuild?.({ range: [0, 1] })` creates an independent mapping. Consumers handle absent optional members. Data provides no tick labels, legend forms, or layout padding protocol, and does not validate strings as mark shapes or numbers as opacity.
+Depending on the algorithm, `ScaleResolution` exposes `ticks(count?)`, `invert(value)`, `thresholds`, `bandwidth`, `step`, and `rebuild({ domain?, range?, clamp? })` (which returns an independent copy without mutating the original scale).
 
 <LinkedSections
   items={[
     {
-      title: 'Custom scales',
-      description: 'Implement new rules using the same contract.',
+      title: 'Custom Scale',
+      description: 'Register new mapping algorithms with defineScale.',
       url: '/viz/data/scale/custom-scale',
     },
     {
       title: 'API Reference',
-      description: 'Inspect operation and capability types.',
+      description: 'Look up full parameter types and return contracts.',
       url: '/viz/data/scale/reference',
     },
   ]}

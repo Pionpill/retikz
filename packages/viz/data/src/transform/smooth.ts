@@ -15,7 +15,7 @@ import {
   resolvePreparedRegression,
   resolveRegressionImplementationRegistry,
 } from '../operators/regression';
-import type { ExternalRow } from '../shared';
+import type { DataRecord } from '../shared';
 import type { DataComputation } from '../shared';
 import { computeDataValue, runDataComputation } from '../shared';
 import type { TransformContext } from './contract';
@@ -29,7 +29,7 @@ type SmoothPair = {
   y: number;
 };
 
-const finitePairsOf = (rows: Array<ExternalRow>, xField: string, yField: string): Array<SmoothPair> => {
+const finitePairsOf = (rows: Array<DataRecord>, xField: string, yField: string): Array<SmoothPair> => {
   const pairs: Array<SmoothPair> = [];
 
   for (const row of rows) {
@@ -59,7 +59,7 @@ const sampleExtentOf = (operation: IRDataSmoothTransform, pairs: Array<SmoothPai
   return [min, max];
 };
 
-const groupSummaryOf = (operation: IRDataSmoothTransform, values: ExternalRow): string =>
+const groupSummaryOf = (operation: IRDataSmoothTransform, values: DataRecord): string =>
   operation.params.groupBy === undefined
     ? 'ungrouped rows'
     : operation.params.groupBy.map(field => `${field}=${JSON.stringify(values[field])}`).join(', ');
@@ -76,16 +76,16 @@ export const smoothInputFields = (operation: IRDataSmoothTransform): Array<strin
 
 /** smooth：按 method 拟合回归模型，每组输出 sampleCount 个预测点 */
 export function* computeSmooth(
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   operation: IRDataSmoothTransform,
   context: TransformContext,
   regression: {
     fit: (pairs: Array<RegressionPair>, options?: RegressionFitOptions) => RegressionModel | Promise<RegressionModel>;
     validateExtent: (extent: [number, number]) => void;
   },
-): DataComputation<Array<ExternalRow>> {
+): DataComputation<Array<DataRecord>> {
   const method = smoothMethodOf(operation);
-  const output: Array<ExternalRow> = [];
+  const output: Array<DataRecord> = [];
 
   for (const group of groupRowsByFields(rows, operation.params.groupBy)) {
     try {
@@ -116,10 +116,10 @@ export function* computeSmooth(
 
 /** 同步拟合入口，使用与异步路径相同的分组与采样算法 */
 export const applySmooth = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   operation: IRDataSmoothTransform,
   context: TransformContext,
-): Array<ExternalRow> =>
+): Array<DataRecord> =>
   runDataComputation(
     computeSmooth(
       rows,

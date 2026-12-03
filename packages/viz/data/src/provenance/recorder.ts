@@ -1,6 +1,6 @@
 import { RetikzDataError } from '../error';
 import { resolveFieldPath } from '../model';
-import type { ExternalRow } from '../shared';
+import type { DataRecord } from '../shared';
 import type {
   DataLineageEvent,
   DataLineageOptions,
@@ -95,16 +95,16 @@ const resolveDataLineageOptions = (options: DataLineageOptions = {}): CanonicalD
 });
 
 /** 按字段白名单裁剪 row 样本 */
-const sampleRows = (rows: Array<ExternalRow>, options: DataValueSampleOptions): Array<ExternalRow> =>
+const sampleRows = (rows: Array<DataRecord>, options: DataValueSampleOptions): Array<DataRecord> =>
   rows.slice(0, options.maxRows).map(row => {
-    const out: ExternalRow = {};
+    const out: DataRecord = {};
     for (const field of options.fields) out[field] = resolveFieldPath(row, field);
     return out;
   });
 
 /** 生成来源索引摘要 */
 const sourceIdentityOf = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   options: false | Required<DataSourceIdentityOptions>,
 ): DataSourceIdentity | undefined => {
   if (options === false) return undefined;
@@ -121,7 +121,12 @@ const sourceIdentityOf = (
   };
 };
 
-/** 创建 data lineage recorder */
+/**
+ * 创建数据血缘记录器，同时返回收集到的 `events` 数组引用
+ * @param options 血缘开关、采样白名单与流式回调配置；省略时按默认开关记录
+ * @returns 兼具写入方法与 `events` 结果列表的记录器对象
+ * @throws {RetikzDataError} 采样行数或字段白名单配置不合法
+ */
 export const createDataLineageRecorder = (options: DataLineageOptions = {}): DataLineageRecorder & DataLineageRun => {
   const resolved = resolveDataLineageOptions(options);
   const events: Array<DataLineageEvent> = [];

@@ -28,7 +28,10 @@ export type PathCompileResult = {
 /** 编译标准描边 */
 export type StrokeEmitter = (path?: IRPathBase) => PathCompileResult | null;
 
-/** 路径扩展消费的确定态标签，位置和共享文本已完成解析 */
+/**
+ * 路径扩展消费的确定态标签，位置与文本样式已完成解析
+ * @template TLabel 原始路径标签类型，默认为 `IRPathLabel`
+ */
 export type PathDefinitionLabel<TLabel extends IRPathLabel = IRPathLabel> = Omit<
   TLabel,
   | 'position'
@@ -71,7 +74,10 @@ type PathDefinitionStep<TStep extends IRStep> = TStep extends unknown
 type ProviderLabelOf<TLabel> =
   TLabel extends ReadonlyArray<infer TItem extends IRPathLabel> ? TItem : Extract<TLabel, IRPathLabel>;
 
-/** 扩展路径的 canonical 配置保留 schema 子类型与 union 的字段关联 */
+/**
+ * 路径扩展消费的规范化配置，保留 schema 子类型与联合分支的字段关联
+ * @template TPath 经路径定义 schema 解析后的路径类型，默认为 `IRPathBase`
+ */
 export type PathDefinitionConfig<TPath extends IRPathBase = IRPathBase> = TPath extends unknown
   ? Omit<TPath, 'style' | 'children' | 'label'> & {
       /** 已确定步骤默认值和标签位置的路径 */
@@ -152,36 +158,41 @@ export type PathDefinitionCompileContext<TPath extends IRPathBase = IRPathBase> 
    * @description 在全部标签发射后调用一次并直接返回；emitStroke 的结果已包装，不应再次调用
    */
   wrapOutput: (output: PathCompileResult) => PathCompileResult;
-  /** 已解析的 renderer-neutral 宿主外观 */
+  /** 已解析的渲染无关宿主外观 */
   appearance: CompiledPathAppearance;
-  /** 与本次 compile 一致的取整函数 */
+  /** 与本次编译一致的精度取整函数 */
   round: (value: number) => number;
 };
 
 /**
- * 注册路径定义的解析与编译契约
- * @template TPath 完整路径 schema 的解析结果类型，同时决定编译上下文的 path 字段；默认使用 IRPathBase
+ * 可注册路径定义的解析与编译契约
+ * @template TPath 完整路径 schema 的解析结果类型，决定编译上下文中 `path` 字段结构，默认为 `IRPathBase`
  */
 export type PathDefinition<TPath extends IRPathBase = IRPathBase> = {
-  /** 非空 path registry key */
+  /** 非空路径注册名称 */
   name: string;
-  /** 该 path 的完整 source subject schema */
+  /** 该路径的完整输入 schema */
   schema: ZodType<TPath>;
-  /** 把该 path 编译成 Scene primitive；返回 null 表示该 path 不产生输出 */
+  /** 将路径编译为场景图元；返回 `null` 表示不产生输出 */
   compile: (context: PathDefinitionCompileContext<TPath>) => PathCompileResult | null;
 };
 
 /** 注册表中擦除路径声明泛型后的路径定义 */
 export type AnyPathDefinition = Readonly<{
-  /** 非空 path registry key */
+  /** 非空路径注册名称 */
   name: string;
-  /** 该 Path 的完整 source subject schema */
+  /** 该路径的完整输入 schema */
   schema: ZodType;
-  /** 只在恢复当前 definition 后调用的擦除编译入口 */
+  /** 仅在恢复具体定义类型后调用的编译入口 */
   compile: (context: never) => PathCompileResult | null;
 }>;
 
-/** 定义路径并保留 schema 与编译上下文的类型关联 */
+/**
+ * 定义路径并保留 schema 与编译上下文的类型关联
+ * @template TPath 经 schema 解析后的路径配置类型，默认为 `IRPathBase`
+ * @param definition 路径名称、schema 与编译回调
+ * @returns 原样返回路径定义
+ */
 export const definePath = <TPath extends IRPathBase = IRPathBase>(
   definition: PathDefinition<TPath>,
 ): PathDefinition<TPath> => definition;

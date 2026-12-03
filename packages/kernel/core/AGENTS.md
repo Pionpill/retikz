@@ -33,7 +33,7 @@ compile/     原子 layout、lowering、emit 与共享阶段产物；不持有�
 animation-presets.ts  从配置创建或组合 IR 动画轨道
 ```
 
-改这些层的依赖方向、文件职责或 define-registry 能力前，按根 AGENTS 的 `standard-structure` 加载对应层级 references。
+改这些层的依赖方向、文件职责或 define-registry 能力前，按根 AGENTS 的 [分层规范](../../../.agents/skills/standard/layers/SKILL.md) 加载对应层级 references。
 
 `schemas/` 是统一 owner，其下目录仅按强相关语义分组；内部直接引用语义文件以保留递归装配的初始化顺序，外部 owner 经 `schemas/index.ts` 消费，包根入口单独裁剪公共导出。
 
@@ -77,11 +77,11 @@ animation-presets.ts  从配置创建或组合 IR 动画轨道
 ## 公开 API
 
 - 只通过 `src/index.ts` 暴露公开 API；adapter 不 import core 内部子路径。
-- 顶层 `src/index.ts` 只从 owner barrel 聚合；各级入口按可见性选择全部或精选导出，遵循根规范与 `standard-structure` 的导入导出规则。
+- 顶层 `src/index.ts` 只从 owner barrel 聚合；各级入口按可见性选择全部或精选导出，遵循根规范与 [分层规范](../../../.agents/skills/standard/layers/SKILL.md) 的导入导出规则。
 - 新增或调整顶层导出前须逐项审查公开必要性、契约稳定性及消费方影响，并跑类型检查确认无同名 / 重复导出冲突；不将仅供 Core 内部复用的成员转为公共 API。
 
 ## 测试
 
-- schema / IR 改动：按 [单元测试规范](../../../.agents/skills/test-contract/references/unit-tests.md) 复用或补齐自定义校验、组合及消费语义的测试，不机械复测 Zod 声明；按 [schema](../../../.agents/skills/standard-structure/references/schema.md) 同步描述、类型和 docs。
+- schema / IR 改动：按 [单元测试规范](../../../.agents/skills/test/feature/unit-tests.md) 复用或补齐自定义校验、组合及消费语义的测试，不机械复测 Zod 声明；按 [schema](../../../.agents/skills/standard/layers/schema.md) 同步描述、类型和 docs。
 - compile / lowering 改动：补 compile 输出和边界输入测试。
 - 几何 / shape / path 改动：补几何或 snapshot 回归，避免只靠视觉 demo。

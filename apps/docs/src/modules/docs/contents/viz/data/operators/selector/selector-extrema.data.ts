@@ -1,5 +1,5 @@
 import { applyTransforms } from '@retikz/data';
-import type { ExternalRow, IRDataTransform } from '@retikz/data';
+import type { DataRecord, IRDataTransform } from '@retikz/data';
 
 /** 极值行示例的可写输入 */
 export type SelectorExtremaValues = { grouped: boolean; method: string; tie: string; tail: number };
@@ -18,7 +18,7 @@ export const selectorExtremaOperationOf = (values: SelectorExtremaValues): IRDat
 });
 
 /** 每组默认包含两条并列最小值与最大值，a4 的收入可单独调整 */
-export const selectorExtremaRowsOf = (values: SelectorExtremaValues): Array<ExternalRow> => [
+export const selectorExtremaRowsOf = (values: SelectorExtremaValues): Array<DataRecord> => [
   { team: 'A', item: 'a1', value: 10 },
   { team: 'A', item: 'a2', value: 10 },
   { team: 'A', item: 'a3', value: 90 },
@@ -30,5 +30,5 @@ export const selectorExtremaRowsOf = (values: SelectorExtremaValues): Array<Exte
 ];
 
 /** 执行选择变换，返回原始记录与排名字段 */
-export const selectorExtremaResultOf = (values: SelectorExtremaValues): Array<ExternalRow> =>
+export const selectorExtremaResultOf = (values: SelectorExtremaValues): Array<DataRecord> =>
   applyTransforms(selectorExtremaRowsOf(values), [selectorExtremaOperationOf(values)]).rows;

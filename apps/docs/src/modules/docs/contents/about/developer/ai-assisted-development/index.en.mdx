@@ -13,7 +13,7 @@ Each task is first sized by semantic risk, dependencies, and verification comple
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Capability and scope            | People decide public contracts, package boundaries, non-goals, and priorities; AI supplies evidence and an implementation approach within existing constraints |
 | Implementation and verification | AI implements within confirmed scope and verifies with affected-workspace checks, tests, and page evidence                                                     |
-| Review and collaboration        | The main agent leads by default; independent reviewers, workers, or cross-review are used only when the plan explicitly authorizes them                        |
+| Review and collaboration        | The main agent leads by default; independent reviewers, workers, or multi-model review are used only when the plan explicitly authorizes them                  |
 | External writes                 | Commit, push, tag, and publish each require explicit human authorization in the current conversation; an old plan or similar task is not enough                |
 
 AI also does not use compatibility layers, skipped checks, or broader edits to make a task look complete. If implementation reveals a need to change public contracts, default semantics, or package ownership, the flow stops for a design decision instead of hiding the change in the original task.
@@ -52,16 +52,13 @@ Finishing implementation does not authorize an external write. AI reports change
 
 retikz delegates most abstractable, reviewable mechanical work to LLMs: finding constraints, drafting plans, implementing, formatting, affected-scope validation, documentation synchronization, and assembling review evidence. Skills turn that repeated work into reusable checklists; they do not decide product direction, public contracts, or external writes for people.
 
-| Group      | Responsibility                                                          | Example                                                                    |
-| ---------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `flow`     | Organize stages and gates for Alpha, Beta, and RC                       | `flow-alpha`: an ADR capability from design through wrap-up                |
-| `develop`  | Define phase rules for design, implementation, refactoring, and wrap-up | `develop-implement`: implement code against the approved plan and contract |
-| `standard` | Constrain source layering, naming, contracts, and compile boundaries    | `standard-structure`: confirm owners and dependency direction              |
-| `docs`     | Guide documentation writing, API/Schema references, blogs, and checks   | `docs-write`: base rules for pages, demos, figures, and navigation         |
-| `test`     | Define test contracts and how existing tests are reviewed               | `test-contract`: observable behavior and the minimum test layer            |
-| `theme`    | Constrain reference-theme design, implementation, and documentation     | `theme-academic`: shared rules for the Academic theme                      |
-| `cross`    | Handle cross-work that needs independent perspectives                   | `cross-review`: fixed-snapshot multi-LLM review                            |
-| `package`  | Organize pre-release audits, versioning, and release gates              | `package-publish`: contract and tag audit for a release group              |
+| Group      | Responsibility                                                       | Example                                                                                 |
+| ---------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `flow`     | Coordinate development stages, reviews, and package releases         | `flow`: Alpha, Beta, RC, release preparation, and publishing                            |
+| `develop`  | Set standards for individual development activities                  | `develop`: implement an approved contract                                               |
+| `standard` | Constrain source layering, naming, contracts, and compile boundaries | `standard` (layers): confirm owners and dependency direction                            |
+| `docs`     | Guide documentation, API references, blogs, and site checks          | `docs`: pages, demos, and site reference themes                                         |
+| `test`     | Define test contracts and validate behavior                          | `test`: choose the lowest test layer or probe an existing contract with counterexamples |
 
 When a task matches a category, AI loads the corresponding skill and works within its authorized scope. A simple task without a matching skill is not made complex by force; a new capability boundary, broader scope, or commit, push, tag, or publish returns to human decision and authorization.
 

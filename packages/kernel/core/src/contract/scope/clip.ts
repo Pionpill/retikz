@@ -25,8 +25,10 @@ export type ClipDefinition<TClip extends IRClip = IRClip> = Readonly<{
 }>;
 
 /**
- * 创建可注册的裁剪能力定义
+ * 创建可注册的裁剪能力定义，保留定义时的裁剪声明类型检查
  * @template TClip 经 schema 解析的裁剪声明类型
+ * @param definition 裁剪类型标识、schema 与路径生成回调
+ * @returns 类型转换为可存入注册表的 `ClipDefinition`
  */
 export const defineClip = <TClip extends IRClip>(definition: ClipDefinition<TClip>): ClipDefinition =>
   definition as unknown as ClipDefinition;

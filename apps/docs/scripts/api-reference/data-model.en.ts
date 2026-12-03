@@ -1,11 +1,12 @@
 const translations: Partial<Record<string, string>> = {
+  数据测量字段类型: 'Field measurement type',
   '格式名称与内置、自定义名称重复': 'A format name duplicates a built-in or custom name',
   外部数据集表: 'External datasets',
   '数据集名 -> 行数组；data.reference 按名查此表':
     'Maps dataset names to row arrays; data.reference looks up a dataset by name',
-  外部数据行: 'External data row',
-  '消费侧在运行时提供的任意 JS 记录（可嵌套）；字段路径解析后的结果须为标量':
-    'An arbitrary, possibly nested JavaScript record supplied by the consumer at runtime; field paths resolve to scalar values',
+  一条数据记录: 'A single data record',
+  '输入和变换结果共享的记录形状；属性可以嵌套，已解析字段存放规范值':
+    'A record shape shared by inputs and transform results; properties may be nested and parsed fields hold canonical values',
   '字段解析格式名：内置关键字或自定义注册名，运行时由 format registry 解析为 parser':
     'A built-in or registered custom format name, resolved to a parser by the runtime format registry',
   '字段解析格式 runtime definition': 'Runtime field-format definition',

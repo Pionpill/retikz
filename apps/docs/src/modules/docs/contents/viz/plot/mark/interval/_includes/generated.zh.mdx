@@ -2,40 +2,115 @@
 
 **组件属性**
 
-#### <ApiSourceLink label={"IntervalMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={21}>IntervalMarkProps</ApiSourceLink>
+#### <ApiSourceLink label={"IntervalMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={23}>IntervalMarkProps</ApiSourceLink>
 
-<DocTabs defaultValue="members">
+**公共属性**
 
-<DocTab value="members" label="属性">
+<ApiTable>
 
-<ApiTable grouped>
+| 成员                  | 类型                                                            | 默认值 | 说明                         |
+| --------------------- | --------------------------------------------------------------- | ------ | ---------------------------- |
+| `angle?`              | `string`                                                        | —      | 饼环份额字段，展开为累积区间 |
+| `arrangement?`        | `'dodge' \| 'stack' \| 'normalize-stack'`                       | —      | 多系列排布方式               |
+| `contributeToDomain?` | `false \| true`                                                 | —      | —                            |
+| `defaultColorGroup?`  | `string`                                                        | —      | —                            |
+| `defaultColorIndex?`  | `number`                                                        | —      | —                            |
+| `direction?`          | `'vertical' \| 'horizontal'`                                    | —      | 柱方向                       |
+| `encodings?`          | `InputPlotIntervalMark['encodings']`                            | —      | —                            |
+| `group?`              | `string`                                                        | —      | 排布使用的分组字段           |
+| `id?`                 | `string`                                                        | —      | —                            |
+| `layer?`              | `{ zIndex?: number \| undefined; }`                             | —      | —                            |
+| `percent?`            | `boolean`                                                       | —      | 百分比堆叠简写               |
+| `properties?`         | `InputPlotIntervalMark['properties']`                           | —      | —                            |
+| `resolveLabel?`       | `(row: DataRecord) => string`                                   | —      | —                            |
+| `stack?`              | `boolean`                                                       | —      | 堆叠简写                     |
+| `stackOffset?`        | `'zero' \| 'normalize' \| 'diverging' \| 'center' \| 'overlap'` | —      | 堆叠基线算法                 |
+| `transforms?`         | `InputPlotIntervalMark['transforms']`                           | —      | —                            |
+| `width?`              | `string`                                                        | —      | 比例区间权重字段             |
+| `x0?`                 | `string`                                                        | —      | 直方区间起点字段             |
+| `x1?`                 | `string`                                                        | —      | 直方区间终点字段             |
 
-| 分组 | 成员                  | 类型                                                            | 默认值 | 说明                         |
-| ---- | --------------------- | --------------------------------------------------------------- | ------ | ---------------------------- |
-| 主要 | `id?`                 | `string`                                                        | —      | —                            |
-| 数据 | `angle?`              | `string`                                                        | —      | 饼环份额字段，展开为累积区间 |
-|      | `arrangement?`        | `'dodge' \| 'stack' \| 'normalize-stack'`                       | —      | 多系列排布方式               |
-|      | `contributeToDomain?` | `false \| true`                                                 | —      | —                            |
-|      | `encodings?`          | `InputPlotIntervalMark['encodings']`                            | —      | —                            |
-|      | `group?`              | `string`                                                        | —      | 排布使用的分组字段           |
-|      | `percent?`            | `boolean`                                                       | —      | 百分比堆叠简写               |
-|      | `stack?`              | `boolean`                                                       | —      | 堆叠简写                     |
-|      | `stackOffset?`        | `'zero' \| 'normalize' \| 'diverging' \| 'center' \| 'overlap'` | —      | 堆叠基线算法                 |
-|      | `transforms?`         | `InputPlotIntervalMark['transforms']`                           | —      | —                            |
-|      | `width?`              | `string`                                                        | —      | 比例区间权重字段             |
-|      | `x0?`                 | `string`                                                        | —      | 直方区间起点字段             |
-|      | `x1?`                 | `string`                                                        | —      | 直方区间终点字段             |
-| 几何 | `coordinateView?`     | `string`                                                        | —      | —                            |
-|      | `direction?`          | `'vertical' \| 'horizontal'`                                    | —      | 柱方向                       |
-|      | `properties?`         | `InputPlotIntervalMark['properties']`                           | —      | —                            |
-|      | `xAxisId?`            | `string`                                                        | —      | —                            |
-|      | `yAxisId?`            | `string`                                                        | —      | —                            |
-| 布局 | `facetId?`            | `string`                                                        | —      | —                            |
-|      | `trackId?`            | `string`                                                        | —      | —                            |
-| 样式 | `defaultColorGroup?`  | `string`                                                        | —      | —                            |
-|      | `defaultColorIndex?`  | `number`                                                        | —      | —                            |
-|      | `layer?`              | `{ zIndex?: number \| undefined; }`                             | —      | —                            |
-| 回调 | `resolveLabel?`       | `(row: ExternalRow) => string`                                  | —      | —                            |
+</ApiTable>
+
+公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
+
+<DocTabs defaultValue="coordinateView">
+
+<DocTab value="coordinateView" label="属性 · 坐标视图">
+
+<ApiTable>
+
+| 成员              | 类型     | 默认值 | 说明 |
+| ----------------- | -------- | ------ | ---- |
+| `coordinateView?` | `string` | —      | —    |
+| `facetId?`        | `never`  | —      | —    |
+| `trackId?`        | `never`  | —      | —    |
+| `xAxisId?`        | `never`  | —      | —    |
+| `yAxisId?`        | `never`  | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="facetId" label="属性 · 分面">
+
+<ApiTable>
+
+| 成员              | 类型     | 默认值 | 说明 |
+| ----------------- | -------- | ------ | ---- |
+| `coordinateView?` | `never`  | —      | —    |
+| `facetId?`        | `string` | —      | —    |
+| `trackId?`        | `never`  | —      | —    |
+| `xAxisId?`        | `never`  | —      | —    |
+| `yAxisId?`        | `never`  | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="trackId" label="属性 · 轨道">
+
+<ApiTable>
+
+| 成员              | 类型     | 默认值 | 说明 |
+| ----------------- | -------- | ------ | ---- |
+| `coordinateView?` | `never`  | —      | —    |
+| `facetId?`        | `never`  | —      | —    |
+| `trackId?`        | `string` | —      | —    |
+| `xAxisId?`        | `never`  | —      | —    |
+| `yAxisId?`        | `never`  | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="xAxisId" label="属性 · X 轴">
+
+<ApiTable>
+
+| 成员              | 类型     | 默认值 | 说明 |
+| ----------------- | -------- | ------ | ---- |
+| `coordinateView?` | `never`  | —      | —    |
+| `facetId?`        | `never`  | —      | —    |
+| `trackId?`        | `never`  | —      | —    |
+| `xAxisId?`        | `string` | —      | —    |
+| `yAxisId?`        | `never`  | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="yAxisId" label="属性 · Y 轴">
+
+<ApiTable>
+
+| 成员              | 类型     | 默认值 | 说明 |
+| ----------------- | -------- | ------ | ---- |
+| `coordinateView?` | `never`  | —      | —    |
+| `facetId?`        | `never`  | —      | —    |
+| `trackId?`        | `never`  | —      | —    |
+| `xAxisId?`        | `never`  | —      | —    |
+| `yAxisId?`        | `string` | —      | —    |
 
 </ApiTable>
 

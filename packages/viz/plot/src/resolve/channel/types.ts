@@ -1,4 +1,4 @@
-import type { DataTransformModel, ExternalRow, IRDataFieldDefinition } from '@retikz/data';
+import type { FieldModel, DataRecord, IRDataFieldDefinition } from '@retikz/data';
 
 import type { ChannelDefinitionResolveContext } from '../../contract';
 import type { ChannelPaletteContext, ChannelScaleResolution } from '../../contract';
@@ -14,9 +14,9 @@ export type ChannelResolveContext = {
   /** 当前 plot source，用于 definition 读取 scale / data model 等声明 */
   node: IRPlot;
   /** 当前 mark 实际消费的数据行 */
-  rows: Array<ExternalRow>;
+  rows: Array<DataRecord>;
   /** 当前数据的完整字段模型；未定类型字段仍保留 */
-  model: DataTransformModel;
+  model: FieldModel;
   /** 已合并的 channel definitions */
   channelRegistry: ChannelRegistry;
   /** 内置图元行为定义，供 channel-kind selection 与 operation validation 使用 */

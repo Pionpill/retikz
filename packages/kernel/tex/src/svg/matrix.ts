@@ -12,9 +12,8 @@ const throwUnsupportedTransformError = (message: string): never => {
 };
 
 /**
- * 解析 SVG `transform` 属性值为单一矩阵（支持 translate / scale / matrix，按出现顺序左乘累积）
- * @description MathJax SVG 仅用 `scale(1,-1)`（全局 y 翻转）+ `translate(x,y)`（字形偏移）；matrix 一并支持兜底。
- *   无 / 空 → 单位阵。未知函数或 malformed 参数会抛错，由上层降级为 null，避免静默错位
+ * 解析 SVG `transform` 属性值为单一二维仿射矩阵（支持 `translate`、`scale`、`matrix`，按出现顺序累积）
+ * @description 空值返回单位矩阵；遇到不支持的函数或格式错误时抛出 `RetikzTexError`，由上层转换为诊断结果
  */
 export const parseSvgTransform = (value: string | undefined): AffineMatrix => {
   const source = value?.trim();

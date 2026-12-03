@@ -3,7 +3,7 @@ import { isFiniteNumber } from '@retikz/math';
 import { RetikzDataError } from '../error';
 import { inferCategoryDomain, resolveFieldPath } from '../model';
 import { sortRowsByField } from '../order';
-import type { ExternalRow } from '../shared';
+import type { DataRecord } from '../shared';
 import { JitterAxis, NormalizeBasis, StackOffset } from './constants';
 import { groupRowsByFields } from './shared';
 import type {
@@ -15,7 +15,7 @@ import type {
 } from './types';
 
 /** sort transform 实现：组按字段层级及每层首次出现顺序输出，组内稳定排序，等键保持原序 */
-export const applySort = (rows: Array<ExternalRow>, operation: IRDataSortTransform): Array<ExternalRow> => {
+export const applySort = (rows: Array<DataRecord>, operation: IRDataSortTransform): Array<DataRecord> => {
   return groupRowsByFields(rows, operation.params.groupBy).flatMap(group =>
     sortRowsByField(group.rows, operation.params.field, operation.params.order),
   );
@@ -43,7 +43,7 @@ export const DEFAULT_JITTER_Y_FIELD = 'y';
  * 堆叠：每个 x 分组内按系列顺序累加 y，给每行派生 [y0, y1]
  * @description 系列顺序取 groupBy 值的全局出现序；缺 y / 非有限值按 0 计入；normalize offset 拒绝有限负值
  */
-export const applyStack = (rows: Array<ExternalRow>, operation: IRDataStackTransform): Array<ExternalRow> => {
+export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransform): Array<DataRecord> => {
   const startField = operation.params.startField ?? DEFAULT_START_FIELD;
   const endField = operation.params.endField ?? DEFAULT_END_FIELD;
   const offset: StackOffset = operation.params.offset ?? StackOffset.Zero;
@@ -52,7 +52,7 @@ export const applyStack = (rows: Array<ExternalRow>, operation: IRDataStackTrans
     groupByField === undefined ? [] : inferCategoryDomain(rows.map(row => resolveFieldPath(row, groupByField)));
   const seriesRank = new Map(seriesOrder.map((series, index) => [series, index] as const));
 
-  const rankOf = (row: ExternalRow): number => {
+  const rankOf = (row: DataRecord): number => {
     if (groupByField === undefined) return 0;
 
     const series = resolveFieldPath(row, groupByField);
@@ -71,7 +71,7 @@ export const applyStack = (rows: Array<ExternalRow>, operation: IRDataStackTrans
     else groups.set(key, [rowIndex]);
   }
 
-  const output = new Array<ExternalRow>(rows.length);
+  const output = new Array<DataRecord>(rows.length);
   for (const positions of groups.values()) {
     positions.sort((a, b) => rankOf(rows[a]) - rankOf(rows[b]));
     const values = positions.map(index => {
@@ -129,11 +129,11 @@ export const applyStack = (rows: Array<ExternalRow>, operation: IRDataStackTrans
  * normalize：同组内各行 field / 组总和 -> 组内占比，保持行数
  * @description groupBy 缺省时全行单组；有限负值会报错，缺失 / 非有限值按 0；basis percent 输出 0..100，组和为 0 时输出 0
  */
-export const applyNormalize = (rows: Array<ExternalRow>, operation: IRDataNormalizeTransform): Array<ExternalRow> => {
+export const applyNormalize = (rows: Array<DataRecord>, operation: IRDataNormalizeTransform): Array<DataRecord> => {
   const outField = operation.params.as ?? operation.params.field;
   const scale = operation.params.basis === NormalizeBasis.Percent ? 100 : 1;
   const sums = new Map<string, number>();
-  const keyOf = (row: ExternalRow): string =>
+  const keyOf = (row: DataRecord): string =>
     operation.params.groupBy === undefined
       ? ''
       : JSON.stringify(operation.params.groupBy.map(field => resolveFieldPath(row, field) ?? null));
@@ -166,9 +166,9 @@ export const applyNormalize = (rows: Array<ExternalRow>, operation: IRDataNormal
  * @description 两字段模式 startFrom + endFrom 优先；否则 from 模式派生 [baseline, fromValue]
  */
 export const applyDeriveInterval = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   operation: IRDataDeriveIntervalTransform,
-): Array<ExternalRow> => {
+): Array<DataRecord> => {
   const startField = operation.params.startField ?? DEFAULT_DERIVE_START_FIELD;
   const endField = operation.params.endField ?? DEFAULT_DERIVE_END_FIELD;
   const baseline = operation.params.baseline ?? 0;
@@ -212,7 +212,7 @@ const mulberry32 = (seed: number): (() => number) => {
  * jitter：给连续数值位置字段加确定性伪随机偏移，保持行数
  * @description 偏移发生在数据空间 pre-scale；非有限值保留原值，但仍消耗一次随机数保持行序确定性
  */
-export const applyJitter = (rows: Array<ExternalRow>, operation: IRDataJitterTransform): Array<ExternalRow> => {
+export const applyJitter = (rows: Array<DataRecord>, operation: IRDataJitterTransform): Array<DataRecord> => {
   const axis = operation.params.axis ?? JitterAxis.X;
   const amount = operation.params.amount ?? 1;
   const seed = operation.params.seed ?? 0;
@@ -223,14 +223,14 @@ export const applyJitter = (rows: Array<ExternalRow>, operation: IRDataJitterTra
   const rng = mulberry32(seed);
   const offset = (): number => (rng() * 2 - 1) * amount;
 
-  const perturb = (row: ExternalRow, field: string): unknown => {
+  const perturb = (row: DataRecord, field: string): unknown => {
     const delta = offset();
     const value = resolveFieldPath(row, field);
     return isFiniteNumber(value) ? value + delta : value;
   };
 
   return rows.map(row => {
-    const next: ExternalRow = { ...row };
+    const next: DataRecord = { ...row };
     if (jitterX) next[xField] = perturb(row, xField);
     if (jitterY) next[yField] = perturb(row, yField);
 

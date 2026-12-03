@@ -1,121 +1,93 @@
 ---
 title: 变换操作
-description: 追踪变换声明如何推导字段模型、匹配计算实现，并按顺序生成经过校验的数据结果。
+description: 追踪变换声明如何解析参数、推进字段模型、预检计算实现并校验输出结果。
 ---
 
-**Transform**（数据变换）是对输入数据进行计算与转换、得到结果数据的处理步骤。原始数据往往记录的是一条条明细，而我们想查看的可能是每组的总量、部分代表记录，或按某个数值排列的结果。Transform 的作用就是把已有数据整理、计算成适合当前问题的数据。
-
-一次变换可以改变字段的值、增加或移除字段、改变行数，也可以只调整行的顺序。结果仍然是数据，可以继续交给下一次变换，也可以交给表格或图形展示。表格的颜色、边框等外观由展示组件负责。
+**Transform**（数据变换）把输入数据行计算、整理成适合下游消费的新数据行：它可以重排行序、筛选子集、派生新列，也可以按组汇总成全新的粒度。
 
 <ComponentAlert
   type="warn"
   title="可视化数据计算的核心"
-  description="Transform 是可视化组数据计算层最重要的内容。后续 Plot、Chart、Table 中几乎所有的数据计算能力都源自 transform；理解它的输入、计算过程与输出，是理解这些组件如何处理数据的基础。"
+  description="Plot、Chart、Table 中几乎所有的数据计算都建立在 @retikz/data 的变换链之上。理解一条变换如何声明、预检、推进字段模型并校验结果，是掌握上层数据处理能力的基础。"
 />
 
-本页说明 transform 的作用与执行过程，不说明具体 transform。阅读前可先了解[数据模型](/viz/data/model)中的行与字段。
-
-下面用同一份四行明细贯穿全文：先按 `team` 汇总，再按新生成的 `total` 降序排列。左表是输入，右表由真实的 Data 执行入口计算，Table 只显示结果。
+本页讲解整条变换链的执行机制；12 种内置变换的具体参数与示例见[内置变换](/viz/data/transforms)。下面用同一份四行明细贯穿全文：先按 `team` 分组汇总，再按新生成的 `total` 降序排列。
 
 <ComponentPreview files="transform-pipeline-example" hideCode type="illustration" size="md" />
 
-右表只剩 `team / total / count`，且 B 组的 60 排在 A 组的 40 前面。这里有两个独立变化：第一阶段改变字段与行粒度，第二阶段读取第一阶段的结果并重排行。`count` 是组内记录数，不是把 `item` 改名。
+右表只保留 `team`、`total` 与 `count`，且 B 组排在 A 组之前：第一阶段改变了行粒度与字段集合，第二阶段直接消费第一阶段产出的 `total` 完成排序。
 
 ## 整体流程
 
-Transform 的过程本质上是**数据内容的计算与转换**：接收输入行，按照指定规则读取字段、计算数值或组织记录，再产出结果行。多个 transform 可以按顺序串联，前一步的输出就是后一步的输入。
+为了在计算真正开始前就拦截非法链路，`@retikz/data` 把一次变换拆成三个角色：
 
-在上面的例子中，四条明细先按 `team` 分组，对每组的 `value` 求和并统计记录数，得到两条汇总记录；随后根据汇总后的 `total` 调整行序，得到右侧的结果。这里的分组、求和和计数共同完成一次汇总变换，排序则是接在它后面的另一次变换。
+- **声明**（Declaration / Operation）：纯 JSON 参数，用 `kind` 指定操作名称。
+- **语义定义**（Definition）：负责校验参数、声明读取字段、推导输出字段模型与子算子依赖。
+- **计算实现**（Implementation）：绑定同一份 Definition，提供真正处理行数据的函数。
 
-为了执行这个过程，系统同时管理**行数据**与**字段模型**：行数据承载实际计算的值，字段模型说明每一步可以读取哪些字段、将产出哪些字段。下面再从实现层面说明如何描述规则、检查输入并执行计算：
-
-- **声明**：可序列化的操作参数，用 `kind` 指明语义。
-- **定义**（Definition）：规定参数结构、输入字段、输出模型和依赖的子算子。
-- **计算实现**（Implementation）：提供真正处理数据的函数，并绑定对应定义。
-
-定义让系统在计算前判断链路是否成立；实现负责产生数据值。下面是同步行数据入口的主线。
+下面是同步执行入口的主链：先完成全部阶段的声明解析、模型推进与实现预检，全部通过后再逐阶段计算并校验结果。
 
 <ComponentPreview files="transform-overview" hideCode type="flow" size="xs" />
-
-模型解析不执行统计。只有整条链的语义与计算实现通过预检后，才开始处理数据行。
 
 <SourceLinks sources={[{ label: '同步变换入口', path: 'packages/viz/data/src/execution/apply.ts' }]} />
 
 ## 声明解析
 
-注册表以 `kind` 找到唯一的 Definition，再用该定义的 schema 解析作者参数。未知操作或不合法参数在这里失败，错误携带操作位置；后面的模型推导消费已解析声明。
-
-以前面例子中的第二步为例，它声明“按 `total` 降序排列”：
+注册表按 `kind` 定位唯一 Definition，并用其完整操作 schema 校验作者参数。以第二步排序声明为例：
 
 ```json
 { "kind": "sort", "params": { "field": "total", "order": "descending" } }
 ```
 
-解析时，系统先用 `kind: 'sort'` 在注册表中找到排序定义，再交给它的完整操作 schema 检查声明。统一外壳包含 `kind` 和 `params`，排序参数由 `SortParamsSchema` 定义；`defineTransform` 将两者组合起来。其中 `params.field` 必须是非空白字符串，`params.order` 若提供，必须是合法的排序方向。这里的 `total` 和 `descending` 满足这些要求，因此得到解析后的排序声明；此时还没有读取数据行，也没有真正排序。
-
-如果把 `kind` 写成未注册的名称，系统找不到定义；如果将 `params.field` 写成空字符串，或将 `params.order` 写成 `'sideways'`，则会在该定义的 schema 校验中失败。
-
-但 `field: 'total'` 通过解析，只代表字段名的写法合法，不代表输入中已经存在 `total`。这个字段由前一步汇总产生，所以还需要下一阶段结合字段模型检查它是否可读。
+解析阶段会检查 `kind` 是否已注册、`params.field` 是否非空以及 `params.order` 是否合法；任何错误都会携带失败阶段的 `operationIndex` 抛出 `RetikzDataError`。此时只校验参数形态，尚未检查 `total` 是否存在于输入数据中。
 
 <SourceLinks sources={[{ label: '声明解析与阶段解析', path: 'packages/viz/data/src/transform/parse.ts' }]} />
 
 ## 字段模型推进
 
-这一阶段在计算开始前，推导**每一步之后的数据结构**。字段模型记录字段名及已知类型；系统读取变换定义中的 `outputModel`，沿声明顺序推导后续阶段可用的字段。
-
-在贯穿本文的例子中，汇总定义说明结果将包含 `team/total/count`，排序定义则保留这些字段。系统因此能提前得到下面的结构变化，此时还没有计算出 40 或 60。
+这一阶段在不读取数据行的前提下，按声明顺序调用每个 Definition 的 `outputModel`，提前推导出每一步之后的数据结构：
 
 <ComponentPreview files="transform-model" hideCode type="flow" size="xs" />
 
-推导出的输出模型会成为下一阶段的输入模型，所以排序可以读取 `total`。如果把排序提前，或者在汇总后读取已移除的 `item`，模型推进时就能发现链路无法衔接。字段类型也随模型一起传递。
-
-这一阶段产出的是各阶段的预期字段模型，供后续执行与结果校验使用。它描述数据将变成什么结构，具体数值由计算实现产生。
+前一步推导出的输出模型会直接作为下一步的输入模型，因此第二步排序可以安全引用第一步汇总生成的 `total`。如果把排序提前到汇总之前，或在汇总后引用已被移除的 `item`，模型推进阶段就会直接报错拦截。
 
 <ComponentAlert
   type="tip"
-  title="补充：子算子依赖"
-  description="子算子会在后续的「计算算子」一节介绍，这里可以先跳过。它们的依赖也在这一阶段解析：例如汇总声明里的两个 metric，会分别关联对应的 reducer 定义，并随阶段一起进入后续预检。"
+  title="子算子依赖同步解析"
+  description="汇总中的 reducer、选择中的 selector 与平滑中的 regression 依赖也在这一阶段一并解析，并随对应变换阶段进入后续的实现预检。"
 />
 
 <SourceLinks
   sources={[
     { label: '模型推进与依赖解析', path: 'packages/viz/data/src/transform/parse.ts' },
-    { label: '内置变换的语义定义', path: 'packages/viz/data/src/transform/definitions.ts' },
+    { label: '内置变换语义定义', path: 'packages/viz/data/src/transform/definitions.ts' },
   ]}
 />
 
 ## 计算实现预检
 
-字段模型确定后，系统还要在计算开始前确认**当前环境能执行整条变换链**。Definition 描述操作的含义与输出结构，Implementation 才提供处理行数据的函数；预检负责为各阶段匹配可用的计算实现。
-
-例如，汇总后的字段足够供排序使用，说明数据结构能够衔接。但如果本次运行环境缺少排序实现，同步入口会在开始汇总之前报错，整条链都不会开始计算。预检覆盖全部阶段，避免前半段已经算完才发现后半段无法执行。
+字段模型衔接成立后，执行前还会确认**当前环境具备整条链所需的全部计算实现**，避免算完前半段才发现后半段无法执行：
 
 <ComponentPreview files="transform-preflight" hideCode type="flow" size="md" />
 
-匹配时，实现必须绑定解析阶段选中的同一个 Definition；仅有相同的 `kind` 还不够。若操作依赖其它子算子，其计算实现也要一并就绪。预检通过后，系统才会依次调用各阶段的 `apply`。
-
-原生数据源或异步计算通过执行器完成准备：`prepare` 协商整条链的执行能力，`bind` 绑定与准备描述匹配的输入，最后由 `execute` 执行。准备结果不支持时不会开始计算，绑定后的执行权只能消费一次。
+匹配实现时不仅核对 `kind`，还要求 `implementation.definition === stage.definition`（同一语义定义对象引用），确保不会用语义不同的同名实现偷换契约。同步入口要求所有阶段及子算子依赖都具备同步实现；异步与外部引擎则通过执行器的 `prepare → bind → execute` 协议完成预检与单次执行。
 
 <SourceLinks
   sources={[
     { label: '同步实现预检', path: 'packages/viz/data/src/execution/apply.ts' },
-    { label: 'prepare：阶段预检', path: 'packages/viz/data/src/execution/executor.ts' },
-    { label: 'bind：绑定输入', path: 'packages/viz/data/src/execution/prepared-plan.ts' },
-    { label: 'execute：单次执行', path: 'packages/viz/data/src/execution/run.ts' },
+    { label: '执行器 prepare 预检', path: 'packages/viz/data/src/execution/executor.ts' },
+    { label: '计划绑定 bind', path: 'packages/viz/data/src/execution/prepared-plan.ts' },
+    { label: '单次执行 execute', path: 'packages/viz/data/src/execution/run.ts' },
   ]}
 />
 
 ## 结果校验
 
-这一阶段发生在**计算实现返回数据之后**。同步入口先执行汇总，得到 A 组总量 40、B 组总量 60，再将返回的结果与提前推导的输出模型核对；通过后才交给排序，排序结果同样经过校验。
-
-例如，`total` 已被声明为连续数值字段，实现却返回字符串 `"forty"`，结果校验就会失败，后续排序不会执行。校验关注结果模型是否符合预期，以及已知类型字段的实际值是否符合值域约束；它不会重新求和来证明 40 算得对不对，算法正确性仍由计算实现负责。
+每个阶段计算完成后，执行器都会对照提前推导出的预期模型校验输出结果：核对字段集合、已确定类型字段的值域以及分类顺序。
 
 <ComponentPreview files="transform-result" hideCode type="flow" size="md" />
 
-校验通过后，结果同时保留规范行与字段模型，供下一阶段或展示组件消费。`applyTransformsToDataView` 返回这两部分，便捷入口 `applyTransforms` 只返回行数组。
-
-计算抛错或结果校验失败都会终止后续阶段。此时计算已经发生，预检和结果校验都不能撤销已产生的外部计算副作用。
+例如 `total` 已确定为连续数值字段，如果计算实现返回了字符串 `"forty"`，结果校验会立即报错并终止后续阶段。校验通过后，`applyTransforms` 返回 `{ rows, lineage? }`，`applyTransformsToDataView` 返回 `{ dataView, lineage? }`（保留完整字段模型与规范行）。
 
 <SourceLinks
   sources={[
@@ -126,38 +98,33 @@ Transform 的过程本质上是**数据内容的计算与转换**：接收输入
 
 ## 完整实现流程
 
-下图沿同步 `applyTransforms` 路径给出源码阅读锚点。上下文与注册表在本次调用中建立；所有阶段模型先解析完成，再逐阶段计算和校验。
+下图给出同步入口 `applyTransforms` 的源码阅读路径：从建立视图与注册表开始，依次走完解析、预检、逐阶段计算与结果接入。
 
 <ComponentPreview files="transform-execution" hideCode type="flow" size="lg" />
 
-先从 `applyTransforms` 看输入如何建立为 DataView，再读 `resolveParsedDataTransforms` 的模型推进，最后回到 `applyToView` 看实现匹配、循环执行与结果接入。
-
 ## 相关属性
 
-以下列出本页涉及的公开成员；完整接口与声明结构见[变换 API 参考](/viz/data/transform/reference)。
+完整签名与声明结构见[变换 API 参考](/viz/data/transform/reference)。
 
 <ComponentProps
   items={[
     {
       name: 'IRDataSortTransform',
       kind: 'type',
-      type: '{ kind: "sort"; params: { field: string; order?: "ascending" | "descending" } }',
-      description:
-        '本文排序示例的完整声明。`kind` 选择变换定义，`params` 保存该变换的参数；`field` 必填，`order` 省略时升序，`descending` 为降序。',
+      type: '{ kind: "sort"; params: { groupBy?: Array<string>; field: string; order?: "ascending" | "descending" } }',
+      description: '排序变换声明；`field` 必填，`order` 省略时按升序稳定排序。',
     },
     {
       name: 'applyTransforms',
       kind: 'function',
-      type: '(rows: Array<ExternalRow>, operations?: Array<IRDataTransform>, options?: ApplyTransformsOptions) => Array<ExternalRow>',
-      description:
-        '同步执行变换链，完成全链预检后依次计算并校验结果，只返回行数组。`operations` 默认为空数组，`options` 默认为空对象。',
+      type: '(rows: Array<DataRecord>, operations?: Array<IRDataTransform>, options?: ApplyTransformsOptions) => ApplyTransformsResult',
+      description: '同步对规范化行数组执行变换链，返回 `{ rows, lineage? }`；全链预检通过后按序计算并校验。',
     },
     {
       name: 'applyTransformsToDataView',
       kind: 'function',
-      type: '(view: DataView, operations?: Array<IRDataTransform>, options?: ApplyTransformsOptions) => DataView',
-      description:
-        '接收已有 DataView，并返回包含行数据与字段模型的 DataView。适合需要保留模型信息的调用方；可选参数默认值与 applyTransforms 相同。',
+      type: '(view: DataView, transforms?: Array<IRDataTransform>, options?: ApplyTransformsOptions) => ApplyTransformsToDataViewResult',
+      description: '同步推进 `DataView`，返回 `{ dataView, lineage? }`，完整保留输出字段模型。',
     },
   ]}
 />
@@ -167,11 +134,16 @@ Transform 的过程本质上是**数据内容的计算与转换**：接收输入
 <LinkedSections
   items={[
     {
+      title: '计算算子',
+      description: '理解 selector、reducer 与 regression 如何与宿主变换协作。',
+      url: '/viz/data/transform/statistics',
+    },
+    {
       title: '计算契约',
-      description: '了解本地与外接计算的匹配、绑定及结果要求。',
+      description: '了解本地与外接计算的匹配、绑定与执行模式。',
       url: '/viz/data/transform/computation',
     },
-    { title: '扩展机制', description: '定义并注册新的数据处理语义与计算实现。', url: '/viz/data/transform/extensions' },
-    { title: 'Data 来源追溯', description: '追踪执行过程中的来源与统计事件。', url: '/viz/data/provenance' },
+    { title: '扩展机制', description: '定义并注册自定义变换与计算实现。', url: '/viz/data/transform/extensions' },
+    { title: '数据溯源', description: '追踪行来源标记与变换执行事件。', url: '/viz/data/provenance' },
   ]}
 />

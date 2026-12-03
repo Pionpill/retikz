@@ -1,19 +1,22 @@
 import type { IRAnimationOrigin, IRAnimationTrack } from './schemas';
 import { AnimationProperty } from './schemas';
 
-/** preset 公共可调项（各 preset 在此之上加专有项；默认值由各 preset 给） */
+/** 动画预设的公共配置项，各预设会在此基础上提供各自的默认时长与缓动 */
 export type AnimationPresetOptions = {
-  /** 单次迭代时长（毫秒）；缺省由各 preset 给 */
+  /** 单次播放时长（毫秒）；省略时使用各预设默认值 */
   duration?: number;
-  /** 首次迭代前延迟（毫秒） */
+  /** 首次播放前的延迟时长（毫秒） */
   delay?: number;
-  /** 缓动：具名预设 / cubic-bezier 四元组 / 注册名；缺省由各 preset 给 */
+  /** 缓动函数，支持具名预设、cubic-bezier 四元组或自定义注册名；省略时使用各预设默认值 */
   easing?: IRAnimationTrack['easing'];
-  /** 播放触发器；缺省 load */
+  /**
+   * 动画触发方式
+   * @default 'load'
+   */
   trigger?: IRAnimationTrack['trigger'];
 };
 
-/** 把公共项叠到 track（duration/easing 取 opts 覆盖否则 preset 默认；delay/trigger 仅在给定时写入） */
+/** 合并动画预设的公共字段与预设默认值 */
 const applyBase = (
   base: { duration: number; easing: NonNullable<IRAnimationTrack['easing']> },
   opts: AnimationPresetOptions,
@@ -24,7 +27,11 @@ const applyBase = (
   ...(opts.trigger !== undefined ? { trigger: opts.trigger } : {}),
 });
 
-/** 淡入：`opacity` 0→1（末帧 = base，降级见完整图） */
+/**
+ * 创建淡入动画轨道，将不透明度从 `0` 过渡到 `1`
+ * @param opts 可选动画配置；默认时长 `400ms`、缓动 `'ease-out'`
+ * @returns 可直接挂入 `animations` 的 `IRAnimationTrack`
+ */
 export const fadeIn = (opts: AnimationPresetOptions = {}): IRAnimationTrack => ({
   property: AnimationProperty.Opacity,
   keyframes: [
@@ -34,7 +41,12 @@ export const fadeIn = (opts: AnimationPresetOptions = {}): IRAnimationTrack => (
   ...applyBase({ duration: 400, easing: 'ease-out' }, opts),
 });
 
-/** 描边画出：`pathDraw` 0→1（仅对有描边元素有效） */
+/**
+ * 创建描边绘制动画轨道，将路径绘制进度从 `0` 过渡到 `1`
+ * @description 仅对带有描边的图形元素有效
+ * @param opts 可选动画配置；默认时长 `600ms`、缓动 `'ease-in-out'`
+ * @returns 可直接挂入 `animations` 的 `IRAnimationTrack`
+ */
 export const drawOn = (opts: AnimationPresetOptions = {}): IRAnimationTrack => ({
   property: AnimationProperty.PathDraw,
   keyframes: [
@@ -44,15 +56,22 @@ export const drawOn = (opts: AnimationPresetOptions = {}): IRAnimationTrack => (
   ...applyBase({ duration: 600, easing: 'ease-in-out' }, opts),
 });
 
-/** `scaleIn` 选项：起始均匀缩放 `from` + 支点 `origin` */
+/** `scaleIn` 缩放入场预设的配置项 */
 export type ScaleInOptions = AnimationPresetOptions & {
-  /** 起始缩放（末帧恒为 1 = base）；缺省 0.8 */
+  /**
+   * 起始缩放倍率，末帧固定为 `1`
+   * @default 0.8
+   */
   from?: number;
-  /** 缩放支点（缺省几何中心） */
+  /** 缩放变换支点；省略时默认以元素几何中心为支点 */
   origin?: IRAnimationOrigin;
 };
 
-/** 缩放入场：`scale` from→1（均匀，绕 origin） */
+/**
+ * 创建缩放入场动画轨道，将缩放倍率从 `from` 均匀过渡到 `1`
+ * @param opts 可选配置；默认 `from: 0.8`、时长 `400ms`、缓动 `'ease-out'`
+ * @returns 可直接挂入 `animations` 的 `IRAnimationTrack`
+ */
 export const scaleIn = (opts: ScaleInOptions = {}): IRAnimationTrack => ({
   property: AnimationProperty.Scale,
   keyframes: [
@@ -63,15 +82,25 @@ export const scaleIn = (opts: ScaleInOptions = {}): IRAnimationTrack => ({
   ...applyBase({ duration: 400, easing: 'ease-out' }, opts),
 });
 
-/** `slideIn` 选项：轴向 + 起始位移 */
+/** `slideIn` 滑入预设的配置项 */
 export type SlideInOptions = AnimationPresetOptions & {
-  /** 滑入轴向；缺省 'x' */
+  /**
+   * 滑入方向轴
+   * @default 'x'
+   */
   axis?: 'x' | 'y';
-  /** 起始位移（末帧恒为 0 = base）；缺省 −20 */
+  /**
+   * 起始位移量，末帧固定归位到 `0`
+   * @default -20
+   */
   offset?: number;
 };
 
-/** 滑入：`translateX|Y` offset→0 */
+/**
+ * 创建滑入动画轨道，沿水平或垂直方向从 `offset` 平移至 `0`
+ * @param opts 可选配置；默认沿 `'x'` 轴、起始位移 `-20`、时长 `400ms`、缓动 `'ease-out'`
+ * @returns 可直接挂入 `animations` 的 `IRAnimationTrack`
+ */
 export const slideIn = (opts: SlideInOptions = {}): IRAnimationTrack => ({
   property: (opts.axis ?? 'x') === 'y' ? AnimationProperty.TranslateY : AnimationProperty.TranslateX,
   keyframes: [
@@ -81,17 +110,25 @@ export const slideIn = (opts: SlideInOptions = {}): IRAnimationTrack => ({
   ...applyBase({ duration: 400, easing: 'ease-out' }, opts),
 });
 
-/** `colorShift` 选项：通道 + 起止色（均必填，纯工厂无法取 base 色） */
+/** `colorShift` 变色预设的配置项 */
 export type ColorShiftOptions = AnimationPresetOptions & {
-  /** 起始颜色（必填） */
+  /** 起始颜色值 */
   from: string;
-  /** 终止颜色（必填） */
+  /** 目标颜色值 */
   to: string;
-  /** 变色通道；缺省 'fill' */
+  /**
+   * 生效的颜色通道
+   * @default 'fill'
+   */
   channel?: 'fill' | 'stroke';
 };
 
-/** 变色：`fill|stroke` from→to（oklch 插值，由 renderer 端处理） */
+/**
+ * 创建颜色过渡动画轨道，将填充或描边色从 `from` 过渡到 `to`
+ * @description 渲染层按 OKLCH 空间执行颜色插值
+ * @param opts 颜色起止值与可选动画配置；默认作用于 `'fill'` 通道、时长 `400ms`、缓动 `'ease-in-out'`
+ * @returns 可直接挂入 `animations` 的 `IRAnimationTrack`
+ */
 export const colorShift = (opts: ColorShiftOptions): IRAnimationTrack => {
   return {
     property: (opts.channel ?? 'fill') === 'stroke' ? AnimationProperty.Stroke : AnimationProperty.Fill,
@@ -103,15 +140,20 @@ export const colorShift = (opts: ColorShiftOptions): IRAnimationTrack => {
   };
 };
 
-/** `cameraTo` 选项：起止取景 `[x,y,w,h]`（均必填，纯工厂无法取当前 layout） */
+/** `cameraTo` 镜头过渡预设的配置项 */
 export type CameraToOptions = AnimationPresetOptions & {
-  /** 起始取景 `[x, y, w, h]`（必填） */
+  /** 起始视口区域 `[x, y, width, height]` */
   from: [number, number, number, number];
-  /** 终止取景 `[x, y, w, h]`（必填） */
+  /** 目标视口区域 `[x, y, width, height]` */
   to: [number, number, number, number];
 };
 
-/** 镜头：scene 根 `viewBox` from→to（挂 `<Layout animations>` / IR 根 `animations`） */
+/**
+ * 创建场景镜头过渡动画轨道，将根 `viewBox` 从 `from` 平滑移动到 `to`
+ * @description 应挂在场景根级 `animations` 上使用
+ * @param opts 起止视口区域与可选动画配置；默认时长 `800ms`、缓动 `'ease-in-out'`
+ * @returns 可直接挂入场景根 `animations` 的 `IRAnimationTrack`
+ */
 export const cameraTo = (opts: CameraToOptions): IRAnimationTrack => {
   return {
     property: AnimationProperty.ViewBox,
@@ -123,15 +165,23 @@ export const cameraTo = (opts: CameraToOptions): IRAnimationTrack => {
   };
 };
 
-/** `loop` 选项：循环次数 + 方向 */
+/** `loop` 循环包装函数的配置项 */
 export type LoopOptions = {
-  /** 循环次数；缺省 'infinite' */
+  /**
+   * 循环次数
+   * @default 'infinite'
+   */
   iterations?: IRAnimationTrack['iterations'];
-  /** 每次迭代方向（如 'alternate'） */
+  /** 每次循环的播放方向（如 `'alternate'` 往返播放） */
   direction?: IRAnimationTrack['direction'];
 };
 
-/** 循环包装：给任意 track 叠加无限（或指定次数）循环 + 方向 */
+/**
+ * 为动画轨道叠加循环次数与播放方向，返回新轨道对象
+ * @param track 原始动画轨道，不会被修改
+ * @param opts 循环配置；默认无限循环（`'infinite'`）
+ * @returns 叠加循环属性后的新 `IRAnimationTrack`
+ */
 export const loop = (track: IRAnimationTrack, opts: LoopOptions = {}): IRAnimationTrack => ({
   ...track,
   iterations: opts.iterations ?? 'infinite',
@@ -139,8 +189,18 @@ export const loop = (track: IRAnimationTrack, opts: LoopOptions = {}): IRAnimati
 });
 
 /**
- * 错峰：给一组 track 依次叠加 delay（`startMs + i*stepMs`），实现「N 元素依次入场」
- * @description 覆盖各 track 原有 delay（错峰编排以本 helper 为准）
+ * 为一组动画轨道按等差步长依次设置延迟，实现多元素错峰入场
+ * @description 第 `i` 条轨道的延迟设为 `startMs + i * stepMs`，会覆盖各轨道原有的 `delay`，不修改输入数组与原轨道对象
+ * @param tracks 待编排的动画轨道列表
+ * @param stepMs 相邻轨道之间的延迟间隔（毫秒）
+ * @param startMs 第一条轨道的起始延迟（毫秒），默认 `0`
+ * @returns 设置好延迟的新动画轨道数组
+ * @example
+ * ```ts
+ * import { fadeIn, stagger } from '@retikz/core';
+ *
+ * const [first, second, third] = stagger([fadeIn(), fadeIn(), fadeIn()], 120);
+ * ```
  */
 export const stagger = (
   tracks: ReadonlyArray<IRAnimationTrack>,

@@ -19,7 +19,7 @@ import {
   collectPreviewChartSources,
 } from '../../src/modules/docs/components/component-preview/utils';
 import { buildVanillaPreview } from '../../src/modules/docs/components/component-preview/vanilla-preview';
-import DataTransformDemo from '../../src/modules/docs/contents/viz/data/transform/data-transform-shape.zh.demo';
+import DataTransformDemo from '../../src/modules/docs/contents/viz/data/transform/data-transform-shape';
 import { createGraphPreviewSource } from '../../src/modules/docs/preview';
 
 const hookedDatasets = { sample: [{ value: 1 }] };

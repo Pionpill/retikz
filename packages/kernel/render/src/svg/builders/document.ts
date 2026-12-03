@@ -19,41 +19,43 @@ import type { SvgPrimitiveBuildContext } from './prim';
 import { buildPrim, buildPrimitiveNodes } from './prim';
 import { buildShadowDef, shadowHash } from './shadow-defs';
 
-/** `buildSvgDocument` / `buildSvgFragment` 选项 */
+/** `buildSvgDocument` 与 `buildSvgFragment` 的构建配置 */
 export type SvgDocumentOptions = {
   /**
-   * id 前缀——所有 `<defs>` 资源 id（marker / paint / clip）与对应 `url(#...)` 引用共用此前缀确保唯一
-   * @description 同 scene + 同 idPrefix → 逐字一致的 id（水合前置）；不同 idPrefix → id 无交集（多实例隔离）。
-   *   caller 注入（React 用剥冒号的 `useId()`；SSR / Vanilla 显式给）
+   * 资源 ID 前缀，用于隔离同一页面中多个图表实例的 `<defs>` 资源与 `url(#...)` 引用
+   * @description 相同场景配合相同前缀会生成完全一致的 ID（用于 SSR 与客户端水合对齐）
    */
   idPrefix: string;
-  /** 根 SVG 的默认字体族；文字自身指定的字体族优先 */
+  /** 根 `<svg>` 的默认字体族；文本图元自身指定的字体族优先 */
   defaultFontFamily?: string;
   /**
-   * 是否产出动画（缺省 true）；`false` → 不 emit `<style>` / WAAPI 描述，渲染 base 静态图（settled 不变量）
-   * @description runtime 据 `{animate:false}` / `prefers-reduced-motion` 走静态路径时传 false
+   * 是否输出声明式动画；为 `false` 时不生成 `<style>` 或交互动画数据，仅渲染静态原貌
+   * @default true
    */
   animate?: boolean;
-  /** 动画降级诊断告警（pathDraw 无描边 / 自定义 property 无映射 / 自定义 easing 未注册）；缺省 console.warn */
+  /** 动画降级诊断回调（如无描边的 `pathDraw` 或未注册缓动）；省略时输出到 `console.warn` */
   onAnimationWarn?: (message: string) => void;
   /**
-   * 静态截帧时刻（毫秒）；给定时不 emit 动画，而是把各 track 在该时刻的值**烘焙成静态属性 / transform**（定格一帧）
-   * @description SSR 海报帧 / 缩略图 / 截图用。覆盖 `animate`（截帧本就是静态产物，复用 `evaluateTrack` 求值）
+   * 静态截帧时刻（毫秒）；指定后将各动画轨道在该时刻的取值烘焙为静态属性，覆盖 `animate`
+   * @description 适用于 SSR 封面帧、缩略图或静态截图
    */
   snapshotAt?: number;
-  /** 记录完整 SVG document build 消费的 Scene primitive occurrence */
+  /** 性能统计回调，记录完整 SVG 文档构建访问的场景图元数量 */
   trace?: PerformanceTraceSink;
 };
 
 /**
- * Scene → SVG 内容子树（`<defs>` + primitives，无 `<svg>` 外壳）
- * @description 给 Vanilla `mountSceneView` 往已有容器塞、或需要自定义 `<svg>` 外壳的 caller 用
+ * 将场景构建为 SVG 内容节点列表（含可选 `<style>`、`<defs>` 与图元，不含外层 `<svg>`）
+ * @description 适用于向已有 `<svg>` 容器挂载或自定义 `<svg>` 外壳的场景
+ * @param scene 待渲染的场景对象
+ * @param options ID 前缀、字体与动画等构建配置
+ * @returns SVG 子节点描述数组
  */
 export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Array<SvgNode> => {
   const safeIdPrefix = toSafeSvgToken(options.idPrefix);
   const resources = resolveSceneResourceMap(scene);
 
-  // 截帧（snapshotAt 给定）→ 烘焙静态帧的收集器；否则按 animate 决定动画收集器 / 无（base）
+  // 给定 snapshotAt 时烘焙静态截帧，否则按 animate 开关决定是否收集动画
   const collector =
     options.snapshotAt !== undefined
       ? createSvgAnimationCollector({
@@ -141,7 +143,7 @@ export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Arr
     : undefined;
   const style = collector?.styleNode();
 
-  // 顺序：<style>（动画）→ <defs>（资源）→ primitives
+  // 子节点顺序：先 <style>（动画样式），再 <defs>（共享资源），最后场景图元
   const head: Array<SvgNode> = [];
   if (style) head.push(style);
   if (defs) head.push(defs);
@@ -150,9 +152,11 @@ export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Arr
 };
 
 /**
- * Scene → 整棵 `<svg>` 描述树（含 viewBox + `<defs>` + primitives）
- * @description `@retikz/render/svg` 的核心总装入口。width / height / className / 框架级 style 等 svg 元素附加由
- *   framework adapter 自理（非本包职责）
+ * 将场景构建为完整的 `<svg>` 描述树（含 `viewBox`、`<defs>` 与全部图元）
+ * @description `width`、`height`、`className` 等宿主属性由上层适配器自行附加
+ * @param scene 待渲染的场景对象
+ * @param options ID 前缀、字体与动画等构建配置
+ * @returns 根 `<svg>` 描述节点
  */
 export const buildSvgDocument = (scene: Scene, options: SvgDocumentOptions): SvgNode => {
   const document: SvgNode = {

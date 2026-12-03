@@ -51,7 +51,12 @@ const coerceCategory = (value: unknown): string | number | undefined => {
   }
 };
 
-/** 字段值转 epoch ms：Date / finite number / ISO string 可解析，其余返回 null */
+/**
+ * 把原始时间值转换为毫秒级 Unix 时间戳
+ * @description 支持有效 `Date` 实例、有限数字和合法日历的 ISO 日期/时间字符串
+ * @param value 待转换的原始值
+ * @returns 对应的毫秒时间戳；无法解析或非法时返回 `null`
+ */
 export const coerceTimestamp = (value: unknown): number | null => {
   switch (typeof value) {
     case 'object': {
@@ -85,8 +90,11 @@ export const resolveValueCoercer = (type: FieldMeasurementType) => {
 };
 
 /**
- * 按字段测量类型把原始 JS 值转成运行时规范值
- * @description continuous -> number；temporal -> epoch ms；categorical -> string|number。非法值返回 NaN / undefined
+ * 按字段测量类型把原始值转换为运行时规范值
+ * @description 连续字段转为数字，时间字段转为毫秒时间戳，分类字段转为字符串或有限数字（布尔值会转为字符串）
+ * @param value 待转换的原始值
+ * @param type 目标字段测量类型
+ * @returns 转换后的规范值；连续或时间字段非法时返回 `NaN`，分类字段非法时返回 `undefined`
  */
 export const coerceValue = (value: unknown, type: FieldMeasurementType): string | number | undefined =>
   resolveValueCoercer(type)(value);
