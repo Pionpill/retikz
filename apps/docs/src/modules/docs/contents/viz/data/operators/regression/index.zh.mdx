@@ -1,17 +1,40 @@
 ---
 title: regression · 拟合
-description: 使用六种内置方法拟合预测模型，逐项比较曲线与原始观测位置上的拟合结果。
+description: 使用七种内置回归方法拟合趋势预测模型，支持自动候选择优与样本内拟合评估。
 ---
 
-拟合从 $(x,y)$ 观测中求出选定公式的系数，返回可调用的预测模型。通过 `resolveRegression(method).fit(rows)` 得到模型后，调用 `predict(x)` 计算预测值；模型只存在于运行时，不写入 IR。曲线不要求经过每个原始点。
+**regression**（回归算子）从有限 `(x, y)` 观测中求解公式参数，返回带 `predict(x)` 的运行时预测模型。既可以通过 `resolveRegression(method).fit(pairs)` 独立调用，也可以在 [`smooth`](/viz/data/transforms/trend-sampling) 变换的 `params.method` 中使用。
 
-下文每种方式各有一个 demo，默认用灰点展示观测、蓝线展示拟合曲线。切换为表格后，左侧保留原始 `x,y`，右侧在相同的 9 行观测上增加蓝色 `fittedY`：它是 demo 调用模型计算的比较列，并非拟合算子自动添加的字段。橙色标记参与拟合的原始数据。两种视图使用同一个模型，采样点数只改变图形的预测点数量。
+下文各示例用灰点表示原始观测、蓝线表示拟合曲线，切换为表格可对照原始 `y` 与预测值 `fittedY`。
 
-通过宿主 [`smooth`](/viz/data/transform/statistics) 使用拟合时，将方法声明放在 `params.method`。`smooth` 只读取 `x,y` 都为有限数值的观测，不转换数值字符串；它另行生成预测行，默认每组 64 行。采样范围默认采用有效观测的 $x$ 范围，不会筛选拟合观测；原始字段也不会自动保留到预测行。观测不足、矩阵秩不足或预测非有限时，计算失败。
+## auto · 自动候选择优
+
+当不确定数据更符合直线、二次曲线还是对数/指数趋势时，使用 `auto`：它按 `candidates` 的声明顺序逐一拟合，跳过不适用于当前观测或预测域的候选方法（例如含 $x \le 0$ 时自动跳过 `logarithmic`），再用 `evaluateRegression()` 比较样本内均方误差（MSE），选出误差最小的模型（误差相等时保留靠前的候选）。
+
+| 属性         | 类型                                  | 说明                                                                                            |
+| ------------ | ------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `kind`       | `'auto'`                              | 拟合方式                                                                                        |
+| `candidates` | `Array<string \| IRRegressionMethod>` | 可选，有序候选列表；省略时默认 `['linear', 'quadratic', 'logarithmic', 'exponential', 'power']` |
+
+```ts
+import { resolveRegression } from '@retikz/data';
+
+const pairs = [
+  { x: 1, y: 2.1 },
+  { x: 2, y: 4.5 },
+  { x: 3, y: 9.2 },
+  { x: 4, y: 16.1 },
+];
+
+const model = resolveRegression({ kind: 'auto' }).fit(pairs);
+model.predict(5); // 自动选中拟合误差最小的候选模型进行预测
+```
+
+所有候选均不适用时抛出 `RetikzDataError`；自定义候选方法也可直接列入 `candidates`。
 
 ## linear · 线性
 
-`linear` 用最小二乘法拟合直线 $y=a+bx$，适合描述近似恒定的变化速率。至少需要两对有效观测，且 $x$ 有变化。参数与校验约束可在下方页签中切换查看。
+`linear` 用最小二乘法拟合直线 $y = a + bx$，至少需要两对不同 $x$ 的有效观测。
 
 #### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Linear"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={29}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Linear</ApiSourceLink>
 
@@ -52,7 +75,7 @@ description: 使用六种内置方法拟合预测模型，逐项比较曲线与�
 
 ## quadratic · 二次
 
-`quadratic` 用最小二乘法拟合二次曲线 $y=a+bx+cx^2$，可以描述弯曲趋势或一个转折。至少需要三个不同的 $x$。参数与校验约束可在下方页签中切换查看。
+`quadratic` 用最小二乘法拟合二次曲线 $y = a + bx + cx^2$，至少需要 3 个不同的 $x$。
 
 #### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Quadratic"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={29}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Quadratic</ApiSourceLink>
 
@@ -93,7 +116,7 @@ description: 使用六种内置方法拟合预测模型，逐项比较曲线与�
 
 ## polynomial · 多项式
 
-`polynomial` 拟合 $y=a_0+a_1x+\cdots+a_dx^d$，其中 `order` 指定最高阶数 $d$，系数由最小二乘法求出。$d$ 阶拟合至少需要 $d+1$ 个不同的 $x$；更高阶可能增加点间或观测范围外的波动，并不一定更合适。参数与校验约束可在下方页签中切换查看。
+`polynomial` 拟合 $y = a_0 + a_1 x + \cdots + a_d x^d$，`order` 指定最高阶数 $d$（2–6，默认 3），至少需要 $d + 1$ 个不同的 $x$。
 
 #### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Polynomial"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={29}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Polynomial</ApiSourceLink>
 
@@ -136,7 +159,7 @@ description: 使用六种内置方法拟合预测模型，逐项比较曲线与�
 
 ## logarithmic · 对数
 
-`logarithmic` 拟合 $y=a+b\ln x$，适合描述变化逐渐放缓的趋势。它对 $x$ 取对数后做线性最小二乘拟合，预测仍返回原空间的 $y$。至少需要两对有效观测，且 $x$ 有变化；观测与预测位置都必须满足 $x>0$。参数与校验约束可在下方页签中切换查看。
+`logarithmic` 拟合 $y = a + b \ln x$，适合变化逐渐放缓的趋势；观测与预测位置均要求 $x > 0$。
 
 #### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Logarithmic"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={29}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Logarithmic</ApiSourceLink>
 
@@ -177,7 +200,7 @@ description: 使用六种内置方法拟合预测模型，逐项比较曲线与�
 
 ## exponential · 指数
 
-`exponential` 拟合 $y=ae^{bx}$，适合描述按比例增长或衰减的趋势。它对 $y$ 取对数后做线性最小二乘拟合，再将预测还原到原空间；误差是在对数空间中最小化的。至少需要两对有效观测，且 $x$ 有变化，观测必须满足 $y>0$。参数与校验约束可在下方页签中切换查看。
+`exponential` 拟合 $y = a e^{bx}$，在对数空间最小化误差并还原到原空间预测；观测要求 $y > 0$。
 
 #### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Exponential"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={29}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Exponential</ApiSourceLink>
 
@@ -218,7 +241,7 @@ description: 使用六种内置方法拟合预测模型，逐项比较曲线与�
 
 ## power · 幂函数
 
-`power` 拟合 $y=ax^b$，适合描述幂律关系。它对 $x$、$y$ 都取对数后做线性最小二乘拟合，再将预测还原到原空间；误差是在对数空间中最小化的。至少需要两对有效观测，且 $x$ 有变化；观测必须满足 $x,y>0$，预测位置必须满足 $x>0$。参数与校验约束可在下方页签中切换查看。
+`power` 拟合 $y = a x^b$，对 $x$、$y$ 取对数拟合后还原预测；观测要求 $x, y > 0$，预测位置要求 $x > 0$。
 
 #### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Power"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={29}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Power</ApiSourceLink>
 
@@ -256,3 +279,20 @@ description: 使用六种内置方法拟合预测模型，逐项比较曲线与�
   previewClassName="h-85 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
   caption="切换图形／表格，比较同一模型的曲线和 fittedY；调整末次观测值后重新拟合"
 />
+
+## 拟合评估（evaluateRegression）
+
+使用 `evaluateRegression(pairs, model)` 可以在原始观测点上直接计算样本内拟合优度，返回决定系数 `rSquared`（所有 $y$ 恒相等时为 `null`）与均方误差 `meanSquaredError`：
+
+```ts
+import { evaluateRegression, resolveRegression } from '@retikz/data';
+
+const pairs = [
+  { x: 1, y: 2 },
+  { x: 2, y: 4.1 },
+  { x: 3, y: 5.9 },
+];
+const model = resolveRegression({ kind: 'linear' }).fit(pairs);
+const score = evaluateRegression(pairs, model);
+// { rSquared: 0.999..., meanSquaredError: 0.006... }
+```

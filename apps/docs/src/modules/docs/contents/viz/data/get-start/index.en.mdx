@@ -1,31 +1,33 @@
 ---
 title: Quick start
-description: Install @retikz/data and run your first field parsing, grouped summary, and standalone scale mapping.
+description: Install @retikz/data and run a minimal field-parsing, grouped-summary, and standalone scale example.
 ---
 
-Walk through a minimal `@retikz/data` workflow: convert string amounts in raw rows into numbers, then summarize total revenue and row counts by region. The output can feed directly into Plot, Table, or your own application logic.
+This page walks you through both entry points of `@retikz/data` in minutes: parsing string revenue into numbers and summarizing by region, then calling a standalone scale to map a single value.
 
 ## Installation and usage
 
 <PackageManagerInstall packages="@retikz/data" />
 
-`@retikz/data` ships as ESM-only and works in modern browsers and bundlers; in Node.js, version 22.12 or later is required.
+`@retikz/data` ships ESM only and works in modern browsers and bundlers. Node.js requires version `22.12` or later.
 
-At runtime, you compose three small steps: resolve field types, parse rows into canonical values, and run transforms. The example below declares `region` as categorical and `revenue` as continuous. `FieldMeasurementType` describes a [field's measurement meaning](/viz/data/model/field-types)—even though `revenue` arrives as strings (such as `'12'`), parsing converts them into numbers before summing:
+### Minimal row pipeline
+
+A typical row preparation run follows three steps: **resolve field types → normalize rows → apply transforms**. The example below declares `region` as categorical and `revenue` as continuous; even though `revenue` arrives as strings like `'12'`, normalization converts it into numbers before summing:
 
 ```ts
-import type { ExternalRow, IRDataModel, IRDataTransform } from '@retikz/data';
+import type { DataRecord, IRDataModel, IRDataTransform } from '@retikz/data';
 
 import { applyTransforms, FieldMeasurementType, resolveDataRows, resolveFieldTypes } from '@retikz/data';
 
 // 1. Raw rows supplied at runtime (revenue arrives as strings)
-const rows: Array<ExternalRow> = [
+const rows: Array<DataRecord> = [
   { region: 'north', revenue: '12' },
   { region: 'north', revenue: '8' },
   { region: 'south', revenue: '5' },
 ];
 
-// 2. Declare field measurement types and parse rows into canonical form
+// 2. Declare measurement types and normalize raw rows
 const model: IRDataModel = [
   { name: 'region', type: FieldMeasurementType.Categorical },
   { name: 'revenue', type: FieldMeasurementType.Continuous },
@@ -33,7 +35,7 @@ const model: IRDataModel = [
 const fieldTypeMap = resolveFieldTypes(model, rows, new Set(['region', 'revenue']));
 const canonicalRows = resolveDataRows(rows, fieldTypeMap);
 
-// 3. Declare and run a grouped summary transform
+// 3. Declare and run a grouped summarize transform
 const transforms: Array<IRDataTransform> = [
   {
     kind: 'summarize',
@@ -47,7 +49,7 @@ const transforms: Array<IRDataTransform> = [
   },
 ];
 
-const summary = applyTransforms(canonicalRows, transforms).rows;
+const { rows: summary } = applyTransforms(canonicalRows, transforms);
 console.log(summary);
 // [
 //   { region: 'north', total: 20, rows: 2 },
@@ -55,17 +57,17 @@ console.log(summary);
 // ]
 ```
 
-Three calls drive the entire flow:
+Each call handles a clear step:
 
-- `resolveFieldTypes(model, rows, fields)` resolves measurement types for the participating fields listed in the third argument, using declarations from `model` and falling back to sampling `rows` when a field type is omitted. Even when every field is declared, passing the field set defines the resolution scope.
-- `resolveDataRows()` parses raw values according to their field types (for example, turning `'12'` into the number `12`) and returns consistently typed canonical rows.
-- `applyTransforms()` executes the declared transforms in order and returns a result object whose `.rows` holds the two regional summary rows (along with optional lineage data when enabled).
+- `resolveFieldTypes(model, rows, fields)`: resolves [measurement types](/viz/data/model/field-types) for the active fields in `fields`; any field omitting `type` is inferred from samples in `rows`.
+- `resolveDataRows(rows, fieldTypeMap)`: converts raw values according to their resolved types (for example `'12'` to `12`) and returns a new array of canonical rows without mutating the input.
+- `applyTransforms(canonicalRows, transforms)`: preflight-checks the full transform chain, runs each stage in order, and returns `{ rows, lineage? }`—where `rows` holds the two region summary records.
 
-`FieldMeasurementType` constants evaluate to plain strings (such as `'continuous'`), so both `model` and `transforms` are plain JSON structures (the `IR` prefix stands for serializable intermediate representation) that can be stored or reused across datasets, while `rows` is passed in at runtime.
+Because `FieldMeasurementType` values are plain strings (such as `'continuous'`), both `model` and `transforms` are pure JSON and can be stored or reused across datasets while `rows` stays a runtime input.
 
 ## Standalone scales
 
-When you only need to map values into a target range, call `resolveScale()` directly without setting up a field model or row pipeline:
+When you only need to map a single number, date, or category to a target range, call `resolveScale()` directly without creating a field model or row dataset:
 
 ```ts
 import { resolveScale } from '@retikz/data';
@@ -74,7 +76,7 @@ const score = resolveScale({ type: 'linear', domain: [0, 100], range: [0, 1] });
 console.log(score.map(75)); // 0.75
 ```
 
-See [Scales](/viz/data/scale) for additional scale types and configuration options.
+See [Scales](/viz/data/scale) for built-in scale types and custom scale definitions.
 
 ## Further reading
 
@@ -82,19 +84,23 @@ See [Scales](/viz/data/scale) for additional scale types and configuration optio
   items={[
     {
       title: 'Data Model',
-      description: 'Configure field mappings, format parsers, category order, and validation.',
+      description: 'Learn field mappings, parsing formats, category order, and data validation.',
       url: '/viz/data/model',
     },
     {
       title: 'Data Transforms',
-      description: 'Explore built-in sorting, summarization, binning, selection, and statistical annotation.',
+      description: 'Explore transform declarations, built-in operations, statistical operators, and execution.',
       url: '/viz/data/transform',
     },
     {
       title: 'Plot Grammar',
-      description: 'Pass prepared canonical rows into Plot to compose custom data graphics.',
+      description: 'Feed prepared canonical rows into Plot to build custom graphics.',
       url: '/viz/plot',
     },
-    { title: 'Table', description: 'Present prepared results in structured rows and cells.', url: '/viz/table' },
+    {
+      title: 'Table',
+      description: 'Present prepared data in structured rows and columns.',
+      url: '/viz/table',
+    },
   ]}
 />

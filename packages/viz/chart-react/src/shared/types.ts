@@ -1,6 +1,6 @@
 import type { ChartThemeDefinition } from '@retikz/chart';
 import type { InputChartPanel } from '@retikz/chart-vanilla';
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import type { PreparedPlotData } from '@retikz/plot';
 import type { PlotsLoweringOptions } from '@retikz/plot';
 import type { FC } from 'react';
@@ -29,7 +29,7 @@ export type ChartThemeDefinitionsProps = Readonly<{
 export type ChartDataRuntimeProps =
   | {
       /** 直接提供的行数据，与 preparedData 互斥 */
-      rows?: Array<ExternalRow>;
+      rows?: Array<DataRecord>;
       preparedData?: never;
     }
   | {

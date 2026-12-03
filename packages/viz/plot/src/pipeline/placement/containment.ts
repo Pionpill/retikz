@@ -1,4 +1,4 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 
 import type {
   AnyPositionAdjustmentDefinition,
@@ -22,7 +22,7 @@ type MarkPlacementRangeOverrides = Partial<Record<DimensionRole, readonly [numbe
  */
 export const resolveMarkPlacementRangeOverrides = (
   resolution: { definition: AnyMarkDefinition; operation: IRPlotMark },
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   frame: CoordinateFrame,
   channels: MarkChannels,
   dimensions: { width: number; height: number },

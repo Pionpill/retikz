@@ -24,10 +24,13 @@ export type RegressionFitOptions = Readonly<{
   extent?: readonly [number, number];
 }>;
 
-/** 已准备的组合拟合依赖；同步入口只注入同步回调 */
+/**
+ * 组合回归拟合的运行时上下文，供方法按声明顺序调用子依赖模型
+ * @template TModel 依赖拟合回调的返回类型；默认允许同步或异步模型，同步执行入口会收窄为 `RegressionModel`
+ */
 export type RegressionFitContext<TModel = RegressionModel | Promise<RegressionModel>> = RegressionFitOptions &
   Readonly<{
-    /** 按 Definition 声明顺序拟合一个依赖，继承当前预测域 */
+    /** 按 `definition.dependencies` 中的顺序拟合指定下标的子依赖，自动继承当前预测域 */
     fitRegression: (index: number, pairs: ReadonlyArray<RegressionPair>) => TModel;
   }>;
 

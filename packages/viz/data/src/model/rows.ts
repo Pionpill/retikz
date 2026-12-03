@@ -1,7 +1,7 @@
 import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzDataError } from '../error';
-import type { ExternalRow } from '../shared';
+import type { DataRecord } from '../shared';
 import { coerceValue, resolveValueCoercer } from './coerce';
 import { FieldMeasurementType } from './constants';
 import type { FieldSourcePathMap, FieldMeasurementTypeMap, CanonicalFieldValue } from './contract';
@@ -25,15 +25,21 @@ const isCoercedValid = (value: unknown, type: FieldMeasurementType): boolean => 
 };
 
 /**
- * 归一化绑定数据行
- * @description 每个逻辑字段先经 fieldMap 映射到物理路径，再通过自定义 parser 或内置 coercion 写回规范化字段；下游 transform / scale / mark / locator 统一读取规范化字段，避免二次 coercion
+ * 按字段类型与解析器把原始数据行归一化为规范行数组
+ * @description 每个逻辑字段会先按 `fieldMap` 找到物理路径读取原始值，再经自定义解析器或内置转换写回顶层逻辑字段名，不修改输入行对象
+ * @param rows 原始数据行数组
+ * @param fieldTypeMap 逻辑字段名到测量类型的映射
+ * @param fieldMap 可选逻辑字段名到原始数据路径的映射
+ * @param parsers 可选逐字段自定义解析函数映射，优先于内置值转换
+ * @returns 归一化后的新行数组，保留原行上的其余属性
+ * @throws {RetikzDataError} 某个字段的自定义解析函数抛出异常
  */
 export const resolveDataRows = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   fieldTypeMap: FieldMeasurementTypeMap,
   fieldMap?: FieldSourcePathMap,
   parsers?: Map<string, (raw: unknown) => CanonicalFieldValue>,
-): Array<ExternalRow> => {
+): Array<DataRecord> => {
   const fields = Array.from(fieldTypeMap, ([logical, type]) => {
     const parser = parsers?.get(logical);
     const convert =
@@ -50,7 +56,7 @@ export const resolveDataRows = (
     return { logical, read: prepareFieldReader(physicalFieldPathOf(logical, fieldMap)), convert };
   });
   return rows.map(row => {
-    const canonical: ExternalRow = { ...row };
+    const canonical: DataRecord = { ...row };
     for (const { logical, read, convert } of fields) canonical[logical] = convert(read(row));
     return canonical;
   });
@@ -60,11 +66,15 @@ export const resolveDataRows = (
 const isMissingRaw = (raw: unknown): boolean => raw === undefined || raw === null;
 
 /**
- * 抽样校验绑定数据：每个用户源字段在样本里至少有一个可 coercion 的值，否则 fail-loud
- * @description validateData 开启时调用，用字段级 invalid / missing 计数解释空图原因；该阶段读取原始绑定数据
+ * 抽样检查绑定数据，确保每个字段在样本内至少有一个可转换的有效值
+ * @description 面向原始数据行；当某字段在样本内全为缺失或非法值时立即报错并给出计数，避免下游静默产出空结果
+ * @param rows 原始数据行数组；为空时直接跳过校验
+ * @param fieldTypeMap 需要检查的逻辑字段及目标类型映射
+ * @param sampleRows 最多抽样检查的前置行数
+ * @throws {RetikzDataError} 某个字段在抽样范围内不存在任何有效值
  */
 export const assertBoundData = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   fieldTypeMap: FieldMeasurementTypeMap,
   sampleRows: number,
 ): void => {
@@ -96,10 +106,12 @@ export const assertBoundData = (
 };
 
 /**
- * 全量严格校验规范化字段值，任一坏值即 fail-loud
- * @description invalid:'error' 使用；该阶段读取已过 parser / coercion 的规范化字段
+ * 全量校验归一化后的数据行，发现任意缺失或非法字段值时立即报错
+ * @param normalized 已归一化的数据行数组
+ * @param fieldTypeMap 需要检查的逻辑字段及测量类型映射
+ * @throws {RetikzDataError} 任意行中存在不符合目标测量类型的字段值或缺失值
  */
-export const assertAllValuesValid = (normalized: Array<ExternalRow>, fieldTypeMap: FieldMeasurementTypeMap): void => {
+export const assertAllValuesValid = (normalized: Array<DataRecord>, fieldTypeMap: FieldMeasurementTypeMap): void => {
   for (const [logical, type] of fieldTypeMap) {
     for (let index = 0; index < normalized.length; index++) {
       const value = normalized[index][logical];

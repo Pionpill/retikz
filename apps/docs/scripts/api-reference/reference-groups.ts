@@ -1641,7 +1641,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       },
       members: [
         'ExternalDatasets',
-        'ExternalRow',
+        'DataRecord',
         'FieldResolution',
         'IRDataFieldDefinition',
         'IRDataModel',
@@ -1800,7 +1800,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Field models and stage resolution',
       },
       members: [
-        'DataTransformModel',
+        'FieldModel',
         'DataTransformInputDescriptor',
         'DataTransformOutputDescriptor',
         'DataTransformOutputModel',

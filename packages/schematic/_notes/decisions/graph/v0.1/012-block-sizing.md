@@ -7,7 +7,7 @@ keywords: 'Block、width、minWidth、height、minHeight'
 
 - 状态：Accepted
 - 决策日期：2026-08-29
-- 关联：[Graph v0.1 roadmap](../../../roadmaps/graph/v0.1.md) · [Block 开放内容与布局容器](./013-block-open-content.md) · [Schematic Graph 完备设计](../../../architecture/schematic-graph-complete.md) · [Schematic 制图能力域设计](../../../../../../notes/architecture/schematic-design.md)
+- 关联：[Graph v0.1 roadmap](../../../roadmaps/graph/v0.1.md) · [Block 开放内容与布局容器](./013-block-open-content.md) · [Schematic Graph 完备设计](../../../architecture/schematic-graph-complete.md) · [Schematic 制图能力域设计](../../../architecture/schematic-design.md)
 
 ## 背景与目标
 

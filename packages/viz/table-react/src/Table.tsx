@@ -1,5 +1,5 @@
 import type { AnyCompositeDefinition } from '@retikz/core';
-import type { ExternalRow, IRDataExecution } from '@retikz/data';
+import type { DataRecord, IRDataExecution } from '@retikz/data';
 import type { RequireExactlyOne } from '@retikz/foundation';
 import type { LayoutProps } from '@retikz/react';
 import type { CompileOptions } from '@retikz/reconciler';
@@ -61,7 +61,7 @@ export type TableDatasetProps = InputTableData;
  */
 export type DetailTableDatasetProps = RequireExactlyOne<{
   /** 明细表直接消费的行数据，与 preparedData 互斥 */
-  rows: Array<ExternalRow>;
+  rows: Array<DataRecord>;
   /** 明细表已完成的数据计算，与 rows 互斥 */
   preparedData: PreparedTableData;
 }>;

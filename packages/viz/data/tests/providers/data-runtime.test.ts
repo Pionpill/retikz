@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { FieldMeasurementTypeMap, ExternalRow } from '../../src';
+import type { FieldMeasurementTypeMap, DataRecord } from '../../src';
 import {
   applyFieldResolver,
   collectTransformFields,
@@ -147,7 +147,7 @@ describe('数据提供者运行时边界', () => {
   });
 
   it('规范化逻辑字段而不改变源行', () => {
-    const source: Array<ExternalRow> = [{ raw: { amount: '$12' }, group: true }];
+    const source: Array<DataRecord> = [{ raw: { amount: '$12' }, group: true }];
     const normalized = resolveDataRows(
       source,
       new Map([
@@ -164,7 +164,7 @@ describe('数据提供者运行时边界', () => {
 
   it('分别诊断采样的无效值和缺失值', () => {
     const types: FieldMeasurementTypeMap = new Map([['value', FieldMeasurementType.Continuous]]);
-    const rows: Array<ExternalRow> = [{ value: null }, { value: 'bad' }, { value: 3 }];
+    const rows: Array<DataRecord> = [{ value: null }, { value: 'bad' }, { value: 3 }];
 
     expect(() => assertBoundData(rows, types, 2)).toThrow(
       'data: field "value" has no valid values in the sampled data: 1/2 invalid, 1/2 missing',

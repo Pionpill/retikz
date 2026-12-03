@@ -72,8 +72,10 @@ export type InputScaleDefinition<TParams extends JsonObject> = {
 export type ScaleDefinition = InputScaleDefinition<JsonObject>;
 
 /**
- * 定义映射，不注册或解析实例参数
- * @template TParams 实例参数的 JSON 对象类型
+ * 定义一种可注册的通用标量映射，保留参数 schema 与解析回调的类型关联
+ * @template TParams 映射实例参数的 JSON 对象类型
+ * @param definition 映射类型名、参数 schema、字段兼容性与解析函数；不会自动注册
+ * @returns 可传入 `resolveScaleRegistry` 注册的映射定义
  */
 export const defineScale = <TParams extends JsonObject>(definition: InputScaleDefinition<TParams>): ScaleDefinition =>
   definition as unknown as ScaleDefinition;

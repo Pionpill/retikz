@@ -1,11 +1,12 @@
 import type { IRDataExecution } from '../transform';
 
 /**
- * 分别继承 mode/external，完整继承后才补 builtin 默认
- * @param defaults 执行器默认配置；省略时没有这一层覆盖
- * @param root 宿主根配置，优先于执行器默认值
- * @param declaration 单条声明配置，优先于宿主根配置
- * @returns 分别继承 mode 与 external 的配置；mode 最终缺省为 builtin
+ * 按优先级合并执行策略中的 `mode` 与 `external` 字段，全部继承后再补默认 `builtin` 模式
+ * @description 优先级从高到低为：单条声明配置 > 宿主根配置 > 执行器默认配置
+ * @param defaults 执行器默认配置；省略时无该层覆盖
+ * @param root 宿主根级执行配置，优先于 `defaults`
+ * @param declaration 单条变换声明的执行配置，优先于 `root`
+ * @returns 合并后的执行配置，`mode` 最终缺省为 `'builtin'`
  */
 export const resolveDataExecution = (
   defaults?: IRDataExecution,

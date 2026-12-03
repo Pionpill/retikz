@@ -1,9 +1,9 @@
-import type { BuiltinReducerOperationKind, ExternalRow } from '@retikz/data';
+import type { BuiltinReducerOperationKind, DataRecord } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 
 /** 标记订单示例中支持统计结果的原始行；排序统计的并列端点全部标记 */
 export const reducerSourceRowIndicesOf = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   grouped: boolean,
   operation: BuiltinReducerOperationKind,
   p: number = 0.5,

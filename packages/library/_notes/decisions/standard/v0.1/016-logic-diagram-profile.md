@@ -7,7 +7,7 @@ keywords: 'Standard、Logic、Diagram、Profile、section、GraphFrame、Composi
 
 - 状态：Superseded（由 [Graph ADR-001](../../../../../schematic/_notes/decisions/graph/v0.1/001-graph-package-family.md) 取代；2026-08-15）
 - 决策日期：2026-08-01
-- 关联：[Standard v0.1 roadmap](../../../roadmaps/standard/v0.1.md) · [Standard v0.1 roadmap](../../../roadmaps/standard/v0.1.md) · [Standard Drawing Library](../../../architecture/standard-library-design.md) · [Schematic 制图能力域设计](../../../../../../notes/architecture/schematic-design.md) · [能力完备性总纲](../../../../../../notes/architecture/capability-design.md)
+- 关联：[Standard v0.1 roadmap](../../../roadmaps/standard/v0.1.md) · [Standard Drawing Library](../../../architecture/standard-library-design.md) · [Schematic 制图能力域设计](../../../../../schematic/_notes/architecture/schematic-design.md) · [能力完备性总纲](../../../../../../notes/architecture/capability-design.md)
 - 后继：[Graph ADR-001](../../../../../schematic/_notes/decisions/graph/v0.1/001-graph-package-family.md) 已把本 ADR 的图式语义迁入 Diagram owner；本页保留为历史设计记录
 
 ## 背景与目标

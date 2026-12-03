@@ -1,68 +1,61 @@
 ---
 title: 数据变换
-description: 理解 transform 如何组织规范化数据行、消费算子结果，并按顺序推进输出字段与行粒度。
+description: 按场景浏览 12 种内置数据变换的输出粒度、适用任务与参数入口。
 ---
 
-画地区收入图需要地区汇总行，展示商品明细需要保留每件商品，绘制趋势则可能需要一组新的采样点。数据变换（transform）将输入数据行处理为适合下一步使用的数据行。
+本组介绍 `@retikz/data` 提供的 **12 种内置数据变换**及其交互示例；如果你关注变换的解析流程、执行契约或自定义扩展，请前往[数据变换机制](/viz/data/transform)。
 
-Data 的变换读取已经规范化的行。字段名称对齐、值解析和接入校验先由[数据模型](/viz/data/model)完成。变换后的行可以继续交给另一项变换，也可以供图形、表格或其它消费模块使用。
+## 按输出粒度选型
 
-## 输出粒度
+选择变换前，先想清楚“输出的一行代表什么”：
 
-粒度表示一条输出行代表什么，例如一件商品、一个地区或一个采样位置。选择变换时，先确定需要哪种粒度，再决定哪些字段应保留或新建。
+| 类别       | 内置变换                                          | 输出行粒度与字段变化                                 |
+| ---------- | ------------------------------------------------- | ---------------------------------------------------- |
+| 行组织     | `sort`、`select`                                  | 重排全部行，或按选择器保留部分原始行（可选排名）     |
+| 汇总与标注 | `summarize`、`annotate`                           | 按组折叠成每组一行汇总，或保留明细并回填组级统计     |
+| 数值派生   | `stack`、`normalize`、`derive-interval`、`jitter` | 保留原行数，新增起止区间、组内占比或扰动数值         |
+| 分桶与密度 | `bin`、`density`                                  | 生成连续分箱统计行，或按高斯核密度估计生成分布采样行 |
+| 趋势采样   | `smooth`                                          | 按组拟合回归模型，在等间距位置生成趋势预测行         |
+| 关系生成   | `relate`                                          | 每组选出起点与终点两条记录，生成带差值的关系行       |
 
-| 任务             | 变换示例    | 输出如何变化                         |
-| ---------------- | ----------- | ------------------------------------ |
-| 改变展示顺序     | `sort`      | 行重排，保留原有字段                 |
-| 得到地区汇总     | `summarize` | 每组一行，保留组键并写入统计字段     |
-| 保留代表商品     | `select`    | 输出所选原始行，可增加排名字段       |
-| 在明细旁对照统计 | `annotate`  | 保留明细行数，增加统计或选择标注字段 |
-| 生成趋势采样     | `smooth`    | 输出采样位置及预测值组成的新行       |
+## 变换与算子的分工
 
-有些变换保留行数，有些减少行数或生成新行。字段集合也可能变化，因此下一步可读取的字段取决于前一步的输出。
+许多变换内部复用[计算算子](/viz/data/operators)：例如同样是 `sum` 归约器，放入 `summarize` 会输出每组一行汇总，放入 `annotate` 则会把总和附加到每条明细行；`select` 与 `relate` 复用行选择器，`smooth` 复用回归拟合器。像 `sort`、`stack` 这类直接操作行序列的变换则无需额外算子。
 
-## 变换与算子
-
-以商品 A 收入 120、商品 B 收入 80 为例，求和算子返回总收入 200。`summarize` 可以把这个结果放入一条地区汇总行，`annotate` 可以把它附加到两条商品明细。
-
-算子负责局部计算，变换负责选择输入、组织计算及形成输出行。求和逻辑因此能服务多种表结构。同样，行选择算子可以供 `select` 使用，拟合模型可以供 `smooth` 采样。
-
-一项变换也可以直接处理行，例如 `sort` 按排序键重排行，无需把它拆成归约或行选择。算子是可复用的计算能力，不是每项变换都必须具备的固定步骤。
-
-## 变换链
-
-变换声明使用可序列化的 `kind` 与 `params`，分别标明操作名称和参数。声明数组按顺序执行，后一个阶段读取前一个阶段产生的行与字段模型。
-
-例如先按地区汇总收入，再按总收入降序排序，就能得到地区排名。汇总之后一条行代表一个地区，字段来自组键和声明的统计输出；后续排序应读取总收入，不能继续假定商品明细字段仍然存在。
-
-执行前，Definition 提供参数约束、输入字段和预期输出模型，数据层据此检查整条链的字段关系。计算阶段由对应 Implementation 或外接计算入口完成。更换执行方式时，声明所表达的行处理语义仍须一致。
-
-## 消费边界
-
-变换处理数据空间中的行和字段。坐标、颜色、线条和单元格布局由消费模块解释，变换本身不决定最终视图。相同的地区汇总数据可以用于柱状图，也可以用于汇总表。
-
-内置与自定义变换通过同一套定义和注册机制接入。具体参数、可用算子范围、默认值及失败条件属于各操作的契约；总览中的结果形态不能代替完整配置说明。
+多条变换可以按顺序放进数组串联执行（例如先 `summarize` 按地区求和，再 `sort` 按总额降序），后一步直接消费前一步产出的行与字段模型。
 
 ## 章节内容
 
 <LinkedSections
   items={[
-    { title: '行组织', description: '排序与选择原始记录。', url: '/viz/data/transforms/row-organization' },
+    {
+      title: '行组织',
+      description: '使用 sort 稳定排序，使用 select 筛选原始记录与排名。',
+      url: '/viz/data/transforms/row-organization',
+    },
     {
       title: '汇总与标注',
-      description: '把统计结果汇总为组行，或回填到明细。',
+      description: '使用 summarize 分组汇总，或用 annotate 把统计回填到明细。',
       url: '/viz/data/transforms/aggregation-annotation',
     },
     {
       title: '数值派生',
-      description: '派生堆叠区间、占比、单行区间与扰动数值。',
+      description: '使用 stack、normalize、derive-interval 与 jitter 派生数值列。',
       url: '/viz/data/transforms/numeric-derivation',
     },
-    { title: '分桶与密度', description: '生成分桶统计行与密度采样行。', url: '/viz/data/transforms/bin-density' },
-    { title: '趋势采样', description: '将拟合模型转换为等间距预测行。', url: '/viz/data/transforms/trend-sampling' },
+    {
+      title: '分桶与密度',
+      description: '使用 bin 分箱统计，使用 density 估计高斯核密度。',
+      url: '/viz/data/transforms/bin-density',
+    },
+    {
+      title: '趋势采样',
+      description: '使用 smooth 拟合回归模型并生成等距预测行。',
+      url: '/viz/data/transforms/trend-sampling',
+    },
     {
       title: '关系生成',
-      description: '选择两端记录并生成关系与差值。',
+      description: '使用 relate 选取端点记录并计算差值。',
       url: '/viz/data/transforms/relation-generation',
     },
   ]}
@@ -72,20 +65,8 @@ Data 的变换读取已经规范化的行。字段名称对齐、值解析和接
 
 <LinkedSections
   items={[
-    {
-      title: '变换操作',
-      description: '查看声明解析、字段模型推进、计算预检与结果校验。',
-      url: '/viz/data/transform/operations',
-    },
-    {
-      title: '计算契约',
-      description: '了解本地与外接计算如何执行同一变换语义。',
-      url: '/viz/data/transform/computation',
-    },
-    {
-      title: '扩展机制',
-      description: '了解如何定义并接入新的行处理语义。',
-      url: '/viz/data/transform/extensions',
-    },
+    { title: '变换操作', description: '追踪声明解析、字段模型推进与结果校验。', url: '/viz/data/transform/operations' },
+    { title: '计算契约', description: '了解本地、异步与外部引擎执行策略。', url: '/viz/data/transform/computation' },
+    { title: '扩展机制', description: '定义并注册自定义数据变换。', url: '/viz/data/transform/extensions' },
   ]}
 />

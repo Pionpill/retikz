@@ -1,7 +1,7 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 
 /** Five-row dataset for the English Table detail layout playground */
-export const tableLayoutPlaygroundRows: Array<ExternalRow> = [
+export const tableLayoutPlaygroundRows: Array<DataRecord> = [
   { name: 'Alpha', group: 'A', score: 92, status: 'Ready', note: 'Owns release verification.' },
   { name: 'Beta', group: 'B', score: 86, status: 'Review', note: 'Reviews API compatibility.' },
   { name: 'Gamma', group: 'A', score: 78, status: 'Draft', note: 'Tracks docs follow-ups.' },

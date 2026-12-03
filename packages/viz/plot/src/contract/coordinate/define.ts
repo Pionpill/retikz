@@ -1,5 +1,5 @@
 import type { IRScope } from '@retikz/core';
-import type { ExternalRow, IRDataScalarValue } from '@retikz/data';
+import type { DataRecord, IRDataScalarValue } from '@retikz/data';
 import type { BoundsInsets, Position } from '@retikz/math';
 import type { ZodType } from 'zod';
 
@@ -135,7 +135,7 @@ export type CoordinateDefinitionResolveContext = {
     provenance?: ProvenanceContext,
   ) => LoweredGuide;
   /** 已解析的外部数据行；高级坐标系可按需读取完整数据 */
-  rows: Array<ExternalRow>;
+  rows: Array<DataRecord>;
   /** 当前 plot 的 mark 列表；主要用于 scale 兼容性与坐标系特定校验 */
   marks: ReadonlyArray<IRPlotMark>;
 };

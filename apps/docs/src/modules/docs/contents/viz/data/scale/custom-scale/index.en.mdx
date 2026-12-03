@@ -1,37 +1,39 @@
 ---
-title: Custom scales
-description: Define mapping rules with defineScale and resolve instances using a registry and JSON params.
+title: Custom Scale
+description: Define custom scalar mappings with defineScale, register them, and evaluate JSON-serializable declarations.
 ---
 
 ## When to extend
 
-Use [built-in scales](/viz/data/scale/builtins) when changing parameters is sufficient. For a new calculation rule, use `defineScale`. Definitions stay at runtime and declarations reference them by type.
+Start with [Built-in Scales](/viz/data/scale/builtins) if tweaking parameters is enough. When you need a new mapping formula, define it with `defineScale`: functions stay at runtime while JSON declarations store only `type` and `params`.
 
-The example divides its input by `maximum`. With maximum 200, input 50 maps to 0.25.
+Below, `fraction` normalizes inputs against `params.maximum` (for example, `50` maps to `0.25` when `maximum` is `200`).
 
-## Define the capability
+## Define the scale
 
 ```ts
-import { defineScale, resolveScale } from '@retikz/data';
+import { defineScale, FieldMeasurementType, resolveScale } from '@retikz/data';
 import { number, strictObject } from 'zod';
 
 const fractionScale = defineScale({
   type: 'fraction',
   paramsSchema: strictObject({ maximum: number().positive() }),
-  isFieldCompatible: fieldType => fieldType === 'continuous',
+  isFieldCompatible: fieldType => fieldType === FieldMeasurementType.Continuous,
   resolve: (context, params) =>
     resolveScale({ type: 'linear', domain: [0, params.maximum], range: context.range ?? [0, 1] }, context),
 });
 ```
 
-`paramsSchema` describes instance parameters and determines the callback's params type. Hosts use `isFieldCompatible` to check field semantics; Data does not select fields or mark properties. Delegating to linear reuses its ticks and independent range rebuilding.
+- `paramsSchema`: validates external JSON parameters and infers the `params` type in `resolve`.
+- `isFieldCompatible`: tells hosts which field measurement types work with this scale.
+- `resolve`: returns a `ScaleResolution` (delegating to built-in `linear` automatically inherits `ticks`, `invert`, and `rebuild`).
 
-## Register and use
+## Register and evaluate
 
-Add the definition to a registry, then use that registry to parse an external declaration and resolve it. This standalone TypeScript API needs no React or Vanilla rendering host.
+Merge built-in and custom scales with `resolveScaleRegistry`, validate external JSON via `parseScaleOperation`, and resolve with `resolveScale`:
 
 ```ts
-import { parseScaleOperation, resolveScaleRegistry } from '@retikz/data';
+import { parseScaleOperation, resolveScale, resolveScaleRegistry } from '@retikz/data';
 
 const registry = resolveScaleRegistry([fractionScale]);
 const operation = parseScaleOperation({ type: 'fraction', params: { maximum: 200 } }, registry);
@@ -40,35 +42,37 @@ const scale = resolveScale(operation, { values: [50] }, registry);
 scale.map(50); // 0.25
 ```
 
-Only the operation is persisted as JSON. Definition functions and registries are not part of the declaration. Existing Plot attribute channels can consume compatible mathematical definitions. Position use requires an explicit [position channel policy](/viz/plot/channel/custom-channel).
+To bind a custom scale to Plot position channels, see [Custom Channel](/viz/plot/channel/custom-channel).
 
-## Errors and limits
+## Errors and limitations
 
-Duplicate types, including attempts to override built-ins, and unregistered types fail. `parseScaleOperation` validates external parameters. Typed resolution does not repeat structural validation, so callers must supply parameters satisfying the definition contract. Data wraps callback errors and retains their original cause.
+- Duplicate or built-in-colliding `type` names throw `RetikzDataError` in `resolveScaleRegistry`; unregistered types throw in `parseScaleOperation` and `resolveScale`.
+- Validate untrusted JSON at the boundary with `parseScaleOperation`; `resolveScale` assumes typed inputs.
+- Exceptions thrown inside custom `resolve` or returned scale methods are wrapped in `RetikzDataError` preserving `cause`.
 
-Custom results only require map, domain, and range. Add optional inverse mapping, tick calculation, or independent rebuilding when the algorithm supports them. Consumers define whether a mapping can drive coordinates, which legend to display, and how layout should use it.
+## Related props
 
-## Related properties
+See [Scales API Reference](/viz/data/scale/reference) for full signatures.
 
 <ComponentProps
   items={[
     {
       name: 'defineScale',
       kind: 'function',
-      type: 'InputScaleDefinition<TParams> → ScaleDefinition',
-      description: 'Connects parameter types to mathematical callbacks without registering instances.',
+      type: '<TParams extends JsonObject>(definition: InputScaleDefinition<TParams>) => ScaleDefinition',
+      description: 'Defines a custom scale linking `paramsSchema` and `resolve` without auto-registering.',
     },
     {
       name: 'resolveScaleRegistry',
       kind: 'function',
-      type: '(definitions) → ReadonlyMap<string, ScaleDefinition>',
-      description: 'Combines built-in and custom definitions and rejects duplicate types.',
+      type: '(definitions?: ReadonlyArray<ScaleDefinition>) => ReadonlyMap<string, ScaleDefinition>',
+      description: 'Merges built-in and custom scale definitions while rejecting duplicates.',
     },
     {
-      name: 'params',
-      kind: 'property',
-      type: 'JsonObject',
-      description: 'Persistable instance parameters interpreted by paramsSchema.',
+      name: 'parseScaleOperation',
+      kind: 'function',
+      type: '(input: unknown, registry?: ReadonlyMap<string, ScaleDefinition>) => IRDataScaleOperation',
+      description: 'Validates both common scale fields and the matching `paramsSchema` at external boundaries.',
     },
   ]}
 />
@@ -79,12 +83,12 @@ Custom results only require map, domain, and range. Add optional inverse mapping
   items={[
     {
       title: 'API Reference',
-      description: 'Inspect definitions, contexts, and result capabilities.',
+      description: 'Look up definition, context, and resolution types.',
       url: '/viz/data/scale/reference',
     },
     {
-      title: 'Plot channel integration',
-      description: 'Use mappings for coordinate roles and mark properties.',
+      title: 'Custom Channel',
+      description: 'Connect custom scales to Plot position or mark channels.',
       url: '/viz/plot/channel/custom-channel',
     },
   ]}

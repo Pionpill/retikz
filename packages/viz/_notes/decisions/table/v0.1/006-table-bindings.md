@@ -95,7 +95,7 @@ type TableProps = TableCommonProps & {
 
 type DetailTableProps = TableCommonProps &
   DetailTableInput & {
-    data: Array<ExternalRow>;
+    data: Array<DataRecord>;
   };
 
 type ManualTableProps = TableCommonProps & ManualTableInput;
@@ -105,7 +105,7 @@ type ManualTableProps = TableCommonProps & ManualTableInput;
 
 - 三个组件共享 `width`、`height`、`className`、`style`、`renderer`、`composites`、`onManifest` 与 Table lowering options；展示 props 透传 `<Layout>`，definition options 进入同一 Table runtime
 - `<Table>` 是唯一通用入口：接收 `spec: IRTable` 与可选 `data: ExternalDatasets`；缺省 dataset map 为 `{}`，因此 manual spec 不需要传空对象，detail/custom 缺少所需 dataset 时仍由 Table pipeline fail-loud
-- `<DetailTable>` 是 detail-only sugar：在共享 `DetailTableInput` 上增加 runtime `data: Array<ExternalRow>`；string header 与 `header: false` 均由 `createDetailTableIR()` 统一处理
+- `<DetailTable>` 是 detail-only sugar：在共享 `DetailTableInput` 上增加 runtime `data: Array<DataRecord>`；string header 与 `header: false` 均由 `createDetailTableIR()` 统一处理
 - `<ManualTable>` 是 manual-only sugar：接收正整数 `rows` / `columns`、可选 `rowKinds`、`cells`、可选 `id` / `layout`；不接收 runtime data，也不推断 header、行列数量或 Cell 地址
 - `DetailTableProps` 不暴露 `spec` / manual 字段，`ManualTableProps` 不暴露 `spec` / detail data 字段；三组件分离后不再使用同一组件内的互斥 props union
 - custom structure/presentation definitions 仍作为三个组件共享的 lowering options；custom structure 本身只通过通用 `<Table spec>` 进入，不为每个 custom kind 生成 React 组件

@@ -1,5 +1,5 @@
 import { applyTransforms } from '@retikz/data';
-import type { ExternalRow, IRDataSortTransform } from '@retikz/data';
+import type { DataRecord, IRDataSortTransform } from '@retikz/data';
 
 import { rowOrganizationRowsOf, rowOrganizationGroupByOf } from './row-organization.data';
 
@@ -7,7 +7,7 @@ import { rowOrganizationRowsOf, rowOrganizationGroupByOf } from './row-organizat
 export type RowSortValues = { field: string; order: string; group: string };
 
 /** 保留重复排序键与行标识，展示稳定排序 */
-export const rowSortRowsOf = (): Array<ExternalRow> => rowOrganizationRowsOf();
+export const rowSortRowsOf = (): Array<DataRecord> => rowOrganizationRowsOf();
 
 /** 用公开 IR 声明单字段排序 */
 export const rowSortOperationOf = (values: RowSortValues): IRDataSortTransform => ({
@@ -20,5 +20,5 @@ export const rowSortOperationOf = (values: RowSortValues): IRDataSortTransform =
 });
 
 /** 执行真实排序，保留输入字段及行数 */
-export const rowSortResultOf = (values: RowSortValues): Array<ExternalRow> =>
+export const rowSortResultOf = (values: RowSortValues): Array<DataRecord> =>
   applyTransforms(rowSortRowsOf(), [rowSortOperationOf(values)]).rows;
