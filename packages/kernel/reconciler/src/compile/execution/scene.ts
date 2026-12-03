@@ -1,12 +1,7 @@
 import type { AnyCompositeDefinition, CompileWarning, IRScene, Scene, CompositeArtifactOf } from '@retikz/core';
-import {
-  RetikzCoreError,
-  RetikzCoreErrorCode,
-  calculateLayoutFromBounds,
-  resolveAnimations,
-  viewBoxToLayout,
-} from '@retikz/core';
+import { calculateLayoutFromBounds, resolveAnimations, viewBoxToLayout } from '@retikz/core';
 
+import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../error';
 import type { CompileProvenanceTracker, CompileSceneProvenance } from '../provenance';
 import type { CompileRuntime } from '../runtime';
 import { orderCompileWarnings } from '../shared';
@@ -30,8 +25,8 @@ export const finalizeSceneCompilation = <TComposite extends AnyCompositeDefiniti
   const round = runtime.context.layout.round;
   const { padding = DEFAULT_LAYOUT_PADDING } = runtime.context;
   if (!Number.isFinite(padding) || padding < 0) {
-    throw new RetikzCoreError(
-      RetikzCoreErrorCode.Compile,
+    throw new RetikzReconcilerError(
+      RetikzReconcilerErrorCode.Contract,
       `CompileOptions.padding '${padding}' must be a non-negative finite number`,
     );
   }

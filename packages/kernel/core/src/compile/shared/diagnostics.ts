@@ -23,8 +23,6 @@ export const BuiltinCompileWarningCode = {
   CompositeNotRegistered: 'COMPOSITE_NOT_REGISTERED',
   /** 动画属性不适用于当前层级：场景根仅接受 viewBox，元素不接受 viewBox，非法轨道被丢弃 */
   AnimationInvalidProperty: 'ANIMATION_INVALID_PROPERTY',
-  /** 圆弧步骤缺少半径，跳过整条路径 */
-  ArcMissingRadius: 'ARC_MISSING_RADIUS',
   /** 局部圆或椭圆弧只提供了起始角或终止角，需要同时提供两者 */
   PartialArcNeedsBothAngles: 'PARTIAL_ARC_NEEDS_BOTH_ANGLES',
   /** 局部圆或椭圆弧使用了不适用的 closed 闭合模式，回退为 chord */
@@ -61,7 +59,6 @@ export const createCompileInvariantError = (message: string, options?: ErrorOpti
   const error = new RetikzCoreError({
     code: RetikzCoreErrorCode.CompileInvariantViolation,
     message,
-    details: Object.freeze({}),
     cause: options?.cause,
   });
   registerFatalProbeError(error);

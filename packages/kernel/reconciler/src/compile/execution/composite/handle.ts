@@ -35,16 +35,6 @@ export const readCompositeChild = (owner: string, value: unknown, location: stri
   );
 };
 
-/** 复制回放外壳，隔离 callback 后续修改 */
-const cloneReplayWrapper = (wrapper: CompositeReplayWrapper | undefined): CompositeReplayWrapper | undefined => {
-  if (wrapper === undefined) return undefined;
-  const { transforms, clip } = wrapper;
-  return structuredClone({
-    ...(transforms === undefined ? {} : { transforms }),
-    ...(clip === undefined ? {} : { clip }),
-  });
-};
-
 /** 创建 callback-local replay output child */
 export const createCompositeReplayChild = (
   session: CompositeCompileState,
@@ -68,11 +58,10 @@ export const createCompositeReplayChild = (
       );
     }
 
-    const clonedWrapper = cloneReplayWrapper(wrapper);
     const child: CompositeRuntimeOutputChild = {
       kind: 'replay',
       replay: layoutResult.replay,
-      ...(clonedWrapper === undefined ? {} : { wrapper: clonedWrapper }),
+      ...(wrapper === undefined ? {} : { wrapper }),
     };
     const handle = Object.freeze({}) as CompositeCompileChild;
     session.outputChildren.set(handle, { owner, child, used: false });

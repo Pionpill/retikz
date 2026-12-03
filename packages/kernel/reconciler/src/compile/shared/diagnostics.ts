@@ -4,7 +4,6 @@ import { formatPropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 
 import type { CompileNamespaceKey } from '../provenance';
-import { freezeOccurrence } from './artifact';
 
 /** 同一 namespace frame 内重复 id 的诊断载荷 */
 export type DuplicateRegisterInfo = {
@@ -46,15 +45,6 @@ export const createDuplicateWarning = (info: DuplicateRegisterInfo): CompileWarn
   return warning;
 };
 
-/** 为内部 warning 绑定完整 occurrence，公开结构仍只保留 code/message/path */
-export const withCompileWarningOccurrence = (
-  warning: CompileWarning,
-  occurrence: CompileOccurrenceLocator | undefined,
-): CompileWarning => {
-  if (occurrence === undefined || compileWarningOccurrence in warning) return warning;
-  return replaceCompileWarningOccurrence(warning, occurrence);
-};
-
 /** 强制替换内部 warning occurrence，供 replay placement 重映射 */
 export const replaceCompileWarningOccurrence = (
   warning: CompileWarning,
@@ -63,8 +53,17 @@ export const replaceCompileWarningOccurrence = (
   const ordered: DuplicateCompileWarning = { ...warning };
   const duplicate = (warning as DuplicateCompileWarning)[duplicateWarningContext];
   if (duplicate !== undefined) Object.defineProperty(ordered, duplicateWarningContext, { value: duplicate });
-  Object.defineProperty(ordered, compileWarningOccurrence, { value: freezeOccurrence(occurrence) });
+  Object.defineProperty(ordered, compileWarningOccurrence, { value: occurrence });
   return ordered;
+};
+
+/** 为内部 warning 绑定完整 occurrence，公开结构仍只保留 code/message/path */
+export const withCompileWarningOccurrence = (
+  warning: CompileWarning,
+  occurrence: CompileOccurrenceLocator | undefined,
+): CompileWarning => {
+  if (occurrence === undefined || compileWarningOccurrence in warning) return warning;
+  return replaceCompileWarningOccurrence(warning, occurrence);
 };
 
 /** 读取 warning 的完整 occurrence；root/global warning 回退到公开 locator */

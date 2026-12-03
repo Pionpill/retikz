@@ -27,4 +27,4 @@
 
 ## 注释
 
-公开能力注释按 [公共 JSDoc](../../docs-doc-reference/references/jsdoc.md)，字段重点说明生命周期、跨字段行为与回调协议。
+公开能力注释按 [公共 JSDoc](../../docs-reference/references/jsdoc.md)，字段重点说明生命周期、跨字段行为与回调协议。

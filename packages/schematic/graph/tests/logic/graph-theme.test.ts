@@ -1,7 +1,7 @@
 import type { IRScene } from '@retikz/core';
 import type { CompileWarning, CanonicalTheme } from '@retikz/core';
 import {
-  DEFAULT_RESOLVED_THEME,
+  DEFAULT_CANONICAL_THEME,
   defineTheme,
   resolveCoreProviderDependencies,
   resolveDefaultCoreThemeColors,
@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import * as Graph from '../../src';
 import { compileTestResult } from '../helpers/compilation';
 
-const themeWithName = (name: string): CanonicalTheme => ({ ...DEFAULT_RESOLVED_THEME, name });
+const themeWithName = (name: string): CanonicalTheme => ({ ...DEFAULT_CANONICAL_THEME, name });
 
 const styleRegistry = (definition: Graph.GraphThemeDefinition): ReadonlyMap<string, Graph.GraphThemeDefinition> =>
   new Map([[definition.name, definition]]);
@@ -24,7 +24,7 @@ describe('Graph Scope 和 Theme 编译语义', () => {
     { mode: ThemeMode.Dark, color: '#888888' },
   ])('在 $mode 模式下提供完整的模式感知中性 Entity 基线', ({ mode, color }) => {
     const theme: CanonicalTheme = {
-      ...DEFAULT_RESOLVED_THEME,
+      ...DEFAULT_CANONICAL_THEME,
       mode,
       colors: resolveDefaultCoreThemeColors(mode),
     };

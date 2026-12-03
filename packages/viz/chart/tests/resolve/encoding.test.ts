@@ -1,6 +1,6 @@
-import { DEFAULT_RESOLVED_THEME } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import {
-  DataFieldType,
+  FieldMeasurementType,
   DataTransformBindingClass,
   DataTransformFieldEffect,
   DataTransformPhase,
@@ -34,7 +34,7 @@ const resolveScatter = (
     ...(plotExtension === undefined ? {} : { plotExtension }),
   });
   return resolveChartContent(source, {
-    theme: DEFAULT_RESOLVED_THEME,
+    theme: DEFAULT_CANONICAL_THEME,
     recipe: scatterChartDefinition,
     chartThemeDefinitions: [],
     runtime,
@@ -366,7 +366,7 @@ describe('分散 Chart 编码解析结果', () => {
         as: NonBlankStringSchema,
       }),
       inputFields: operation => [operation.field],
-      outputs: operation => [{ field: operation.as, type: DataFieldType.Continuous }],
+      outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
     });
     const mono = defineScale({
       type: 'mono-chart',

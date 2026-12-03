@@ -1,4 +1,4 @@
-﻿import { alignAngleSweep } from '../primitives';
+﻿import { alignAngleSweep, DEG_TO_RAD } from '../primitives';
 import type { CurveSegment } from './curve';
 
 /** 一段曲线的只读累计长度模型，独立于查询位置 */
@@ -38,9 +38,9 @@ const speedAt = (segment: CurveSegment, parameter: number): number => {
     segment.endAngleDeg,
     segment.counterClockwise ?? segment.endAngleDeg < segment.startAngleDeg,
   );
-  const sweep = ((end - start) * Math.PI) / 180;
+  const sweep = (end - start) * DEG_TO_RAD;
   if (segment.kind === 'arc') return Math.abs(segment.radius * sweep);
-  const angle = (start * Math.PI) / 180 + parameter * sweep;
+  const angle = start * DEG_TO_RAD + parameter * sweep;
   return Math.abs(sweep) * Math.hypot(segment.radiusX * Math.sin(angle), segment.radiusY * Math.cos(angle));
 };
 
@@ -78,16 +78,7 @@ const prepare = (segment: CurveSegment): CurveLengthModel | null => {
       ? { segment, parameters: [0, 1], distances: [0, length], length, tolerance: Math.max(1e-6, length * 1e-6) }
       : null;
   }
-  let seedCount = 16;
-  if (segment.kind === 'ellipseArc') {
-    const { start, end } = alignAngleSweep(
-      segment.startAngleDeg,
-      segment.endAngleDeg,
-      segment.counterClockwise ?? segment.endAngleDeg < segment.startAngleDeg,
-    );
-    seedCount = Math.max(seedCount, Math.ceil(Math.abs(end - start) / 45));
-  }
-  if (!Number.isFinite(seedCount) || seedCount > 65536) return null;
+  const seedCount = 16;
   let estimate = 0;
   for (let index = 0; index < seedCount; index++)
     estimate += integrateSpeed(segment, index / seedCount, (index + 1) / seedCount);

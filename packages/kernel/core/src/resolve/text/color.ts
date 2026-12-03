@@ -2,7 +2,7 @@ import type { PropertyPath } from '@retikz/foundation';
 
 import type { IRLine, IRMathSegment, IRTextSegment } from '../../schemas';
 import { resolveContextualColor } from '../style';
-import type { InlineSegmentColorSource, ColorResolvedTextLine } from './types';
+import type { InlineSegmentColorSource, TextLineColorSource } from './types';
 
 /** 解析单个文字或公式片段的数值颜色 */
 const resolveInlineSegmentColor = (
@@ -26,7 +26,7 @@ export const resolveTextLineColors = (
   masterColor: string | undefined,
   mode: 'light' | 'dark',
   fieldPath: PropertyPath,
-): ColorResolvedTextLine => {
+): TextLineColorSource => {
   if (typeof line === 'string') return line;
   if ('segments' in line) {
     return {

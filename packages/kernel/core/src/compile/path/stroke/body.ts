@@ -1,12 +1,13 @@
 import type { PathCommand } from '../../../contract';
+import type { IRPosition } from '../../../schemas';
 import { shortenEndpointContacts, splitStrokePathAtInterruptions } from './decoration';
 import type { StrokeInterruptionInterval, StrokeEndpointPlacements } from './decoration';
 import type { StrokePathGeometry } from './geometry';
-import type { LoweredStrokeBody, LoweredStrokePathGeometry, StrokePathCompileContext } from './types';
+import type { LoweredStrokeBody } from './types';
 
 /** Scene 输出边界统一舍入，定位与圆角始终消费未舍入几何 */
-const roundStrokeCommand = (command: PathCommand, round: StrokePathCompileContext['round']): PathCommand => {
-  const point = (position: [number, number]): [number, number] => [round(position[0]), round(position[1])];
+const roundStrokeCommand = (command: PathCommand, round: (value: number) => number): PathCommand => {
+  const point = (position: IRPosition): IRPosition => [round(position[0]), round(position[1])];
   switch (command.kind) {
     case 'close':
       return command;
@@ -36,12 +37,12 @@ const roundStrokeCommand = (command: PathCommand, round: StrokePathCompileContex
 
 /** 应用标签断口和箭头接触截取，不读取图元或绘制外观 */
 export const lowerStrokeBody = (
-  commands: LoweredStrokePathGeometry['commands'],
+  commands: Array<PathCommand>,
   metrics: StrokePathGeometry | undefined,
   intervals: Array<StrokeInterruptionInterval>,
   contact: { shrinkStart: number; shrinkEnd: number },
   strokeWidth: number,
-  round: StrokePathCompileContext['round'],
+  round: (value: number) => number,
 ): LoweredStrokeBody => {
   const { shrinkStart, shrinkEnd } = contact;
   if (metrics === undefined || intervals.length === 0) {

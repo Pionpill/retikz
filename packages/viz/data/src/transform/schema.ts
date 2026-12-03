@@ -40,7 +40,7 @@ import { createTransformSchema } from './factory';
 const GroupBySchema = array(NonBlankStringSchema)
   .optional()
   .describe(
-    'Group key fields in hierarchy order; each level retains first-seen order; omitted or empty means one group',
+    'Fields defining independent groups, in hierarchy order. Groups retain first-seen order at each level; absent or empty runs once over all rows.',
   );
 
 /** 校验各组内按单字段及指定方向稳定排序的数据变换 */
@@ -87,13 +87,13 @@ export const SummarizeTransformSchema = createTransformSchema(
 /** 校验按组选择代表行并可选输出一基排名的操作 */
 export const SelectParamsSchema = strictObject({
   groupBy: GroupBySchema,
-  selector: SelectorOperationSchema.describe('Row selector'),
-  rankAs: NonBlankStringSchema.optional().describe('One-based rank output field'),
-}).describe('Select representative rows per group');
+  selector: SelectorOperationSchema.describe('Built-in or registered rule selecting rows within each group'),
+  rankAs: NonBlankStringSchema.optional().describe('Write the one-based rank on selected rows only'),
+}).describe('Emit only the selected rows. Set groupBy to the fields defining each independent selection group.');
 
 /** SelectTransformSchema 的完整变换操作契约 */
 export const SelectTransformSchema = createTransformSchema(BuiltinDataTransform.Select, SelectParamsSchema).describe(
-  'SelectTransform operation',
+  'Keep only representative rows. groupBy defines independent selections; without it the selector runs once across the entire dataset.',
 );
 
 const AnnotateSelectorTieSchema = union([literal(RowSelectorTie.First), literal(RowSelectorTie.Last)])
@@ -119,7 +119,9 @@ const AnnotateSelectorOperationSchema = discriminatedUnion('kind', [
 /** 校验单行选择器及写入注解结果的字段 */
 export const AnnotateSelectorSchema = strictObject({
   selector: AnnotateSelectorOperationSchema.describe('Single-row selector'),
-  as: NonBlankStringSchema.describe('Annotation output field'),
+  as: NonBlankStringSchema.describe(
+    'Column added to every row in the group: the selected row’s by-field value, or its one-based rank for first, last and nth',
+  ),
 }).describe('Single-row selector annotation');
 
 /** 校验为行追加分组指标或选择器注解的操作，拒绝重复输出字段 */
@@ -151,13 +153,17 @@ export const AnnotateParamsSchema = strictObject({
       outputFields.add(selector.as);
     });
   })
-  .describe('Append group metrics or selector annotations');
+  .describe(
+    'Preserve input rows. Each group receives its own metrics or the value or rank of its selected representative.',
+  );
 
 /** AnnotateTransformSchema 的完整变换操作契约 */
 export const AnnotateTransformSchema = createTransformSchema(
   BuiltinDataTransform.Annotate,
   AnnotateParamsSchema,
-).describe('AnnotateTransform operation');
+).describe(
+  'Keep every input row and broadcast group metrics or a single representative’s value or rank to every row of that group.',
+);
 
 /** 按分组累计数值并生成每行起止字段的变换配置 */
 export const StackParamsSchema = object({
@@ -257,7 +263,7 @@ export const EndpointProjectionSchema = strictObject({
   fields: record(NonBlankStringSchema, NonBlankStringSchema)
     .refine(fields => Object.keys(fields).length > 0, { message: 'endpoint fields must not be empty' })
     .describe(
-      'Output field suffix to source row field map; source outputs sourceX/sourceId, target outputs targetX/targetId',
+      'Map a field suffix to an input column. The endpoint prefix is added and the first suffix letter is capitalized: x gives sourceX or targetX.',
     ),
 }).describe('Relation endpoint projection: selects one row per group and maps source fields to endpoint output fields');
 
@@ -335,8 +341,12 @@ export const DeriveIntervalParamsSchema = object({
   endFrom: NonBlankStringSchema.optional().describe(
     'Explicit two-field mode: field giving the interval end (pairs with startFrom)',
   ),
-  startField: NonBlankStringSchema.optional().describe('Output field for the interval start; default "y0"'),
-  endField: NonBlankStringSchema.optional().describe('Output field for the interval end; default "y1"'),
+  startField: NonBlankStringSchema.optional().describe(
+    'Output column receiving the start value; startFrom names its source. Omit for "y0".',
+  ),
+  endField: NonBlankStringSchema.optional().describe(
+    'Output column receiving the end value; endFrom names its source. Omit for "y1".',
+  ),
 }).describe(
   'Derive-interval transform: per-row [start, end] from one value field (baseline-to-value) or two explicit fields; row-preserving. Distinct from stack (which accumulates across rows into a cumulative chain)',
 );
@@ -345,7 +355,9 @@ export const DeriveIntervalParamsSchema = object({
 export const DeriveIntervalTransformSchema = createTransformSchema(
   BuiltinDataTransform.DeriveInterval,
   DeriveIntervalParamsSchema,
-).describe('DeriveIntervalTransform operation');
+).describe(
+  'Create an interval on each row. Read endpoints from from/baseline or startFrom/endFrom; write them to startField/endField (otherwise y0/y1).',
+);
 
 /** 在数据单位中对数值字段施加确定性扰动的变换配置 */
 export const JitterParamsSchema = object({
@@ -405,7 +417,9 @@ export const DensityParamsSchema = strictObject({
     .describe('Number of evenly spaced density samples emitted for each group; default 64'),
   extent: tuple([number(), number()])
     .optional()
-    .describe('Optional density sampling extent [min, max]; omitted means observed extent padded by three bandwidths'),
+    .describe(
+      'Sample between these two endpoints when the requested interval is fixed. Omit for the observed extent padded by three bandwidths.',
+    ),
   xAs: NonBlankStringSchema.describe('Output field receiving each density sample position'),
   densityAs: NonBlankStringSchema.describe('Output field receiving each KDE density value'),
 })
@@ -440,7 +454,7 @@ export const DensityParamsSchema = strictObject({
 
 /** DensityTransformSchema 的完整变换操作契约 */
 export const DensityTransformSchema = createTransformSchema(BuiltinDataTransform.Density, DensityParamsSchema).describe(
-  'DensityTransform operation',
+  'Emit KDE samples per group. A fixed sampling interval belongs in extent, not bandwidth or sampleCount.',
 );
 
 /** 按组拟合并生成预测采样行的变换配置 */
@@ -522,5 +536,5 @@ export const ExternalTransformSchema = strictObject({
 
 /** 校验内置或自定义的数据变换声明 */
 export const TransformSchema = union([BuiltinTransformSchema, ExternalTransformSchema]).describe(
-  'Built-in or custom data transform operation',
+  'One row transformation. In summarize, select and annotate, groupBy names the independent group keys. Summarize emits metric rows; select keeps only chosen rows; annotate keeps every row, including unselected ones, and broadcasts metrics or a representative’s value or rank through selectors. Use select.params.selector for a custom row selector; its kind is not a transform kind.',
 );

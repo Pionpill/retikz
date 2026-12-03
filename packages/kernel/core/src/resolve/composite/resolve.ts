@@ -23,14 +23,8 @@ export const bindComposite = (source: IRComposite, composites: CompositeRegistry
   };
 };
 
-/**
- * 按已绑定定义的 schema 解析组件 IR，保留后续编译所需的定义信息
- * @template TBinding 已注册的组件绑定类型，解析结果保留该绑定的字段
- */
-export const resolveComposite = <TBinding extends RegisteredCompositeBinding>(
-  binding: TBinding,
-  irPath: PropertyPath,
-): CompositeResolution<TBinding> => ({
+/** 按已绑定定义的 schema 解析组件 IR，保留后续编译所需的定义信息 */
+export const resolveComposite = (binding: RegisteredCompositeBinding, irPath: PropertyPath): CompositeResolution => ({
   ...binding,
   ir: parseProviderPayload({
     capability: 'composite',

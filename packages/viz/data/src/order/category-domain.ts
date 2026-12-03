@@ -1,8 +1,8 @@
 import { RetikzDataError } from '../error';
 import type { IRDataFieldDefinition } from '../model';
-import { BuiltinFieldOrderMode, inferCategoryDomain } from '../model';
+import { BuiltinCategoryOrderMode, inferCategoryDomain } from '../model';
 import type { FieldOrderDefinition } from './contract';
-import { resolveFieldOrderRegistry } from './definitions';
+import { prepareCategoryComparator, resolveFieldOrderRegistry } from './definitions';
 
 /** 校验模型引用的分类顺序，即使当前没有观测值也不能忽略未知名称 */
 export const assertFieldOrders = (
@@ -36,14 +36,15 @@ export const resolveCategoryDomain = (
     const specified = new Set(order);
     return [...order, ...categories.filter(value => !specified.has(value))];
   }
-  const name = order ?? BuiltinFieldOrderMode.Appearance;
+  const name = order ?? BuiltinCategoryOrderMode.Appearance;
   const definition = registry.get(name);
   if (definition === undefined) throw new RetikzDataError(`data: unknown field order "${name}"`);
   const context = { values: categories };
+  const compare = prepareCategoryComparator(definition, context);
   return [...categories].sort((a, b) => {
     let result: number;
     try {
-      result = definition.compare(a, b, context);
+      result = compare(a, b);
     } catch (cause) {
       throw new RetikzDataError(`data: field order "${name}" comparison failed`, { cause });
     }

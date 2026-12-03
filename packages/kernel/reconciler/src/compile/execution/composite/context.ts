@@ -2,8 +2,9 @@ import type {
   CompositeBoundChild,
   CompositeCompileChild,
   CompositeCompileContext,
+  CompositeEvaluation,
   CompositeRuntimeInputContext,
-  IRChild,
+  IRComposite,
   IRScopeProps,
 } from '@retikz/core';
 import {
@@ -14,7 +15,7 @@ import {
   selectCompositeInputScope,
 } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
-import { readPropertyPath } from '@retikz/foundation';
+import { encodePropertyPath, readPropertyPath } from '@retikz/foundation';
 
 import type { SubtreeCompileRuntime } from '../subtree';
 import { raiseLayoutChildFailure } from './failure';
@@ -30,11 +31,11 @@ import type { CompositeProbeContext } from './probe';
 
 /** 装配一次 Composite 作者回调的环境，派生作用域共享句柄与探测序号 */
 export const createCompositeCallbackContext = (
-  child: Extract<IRChild, { namespace: string }>,
+  child: IRComposite,
   frame: SubtreeCompileRuntime,
   compositeIrPath: PropertyPath,
   probeContext: CompositeProbeContext,
-  evaluation: CompositeCompileContext['evaluation'],
+  evaluation: CompositeEvaluation,
   canPatch = false,
 ) => {
   const { runtime, owner } = probeContext;
@@ -49,10 +50,10 @@ export const createCompositeCallbackContext = (
         ('namespace' in target ? target.namespace : undefined)
     );
   };
-  const runtimeInputContext: CompositeRuntimeInputContext = Object.freeze({
+  const runtimeInputContext: CompositeRuntimeInputContext = {
     runtimeInput: sourceInputs.bindings.find(input => input.path.length === 0)?.input,
     selectSourceChild: path => {
-      const pathKey = JSON.stringify(path);
+      const pathKey = encodePropertyPath(path);
       const existing = authoredChildren.get(pathKey);
       if (existing !== undefined) return existing;
 
@@ -72,7 +73,7 @@ export const createCompositeCallbackContext = (
         if (!sameChildKind(selected.source, readPropertyPath(nextChild, to)))
           throw createContractViolationError('Transferred slots must reference corresponding children.');
         return selected.bindings.map(binding => {
-          const key = JSON.stringify([...from, ...binding.path]);
+          const key = encodePropertyPath([...from, ...binding.path]);
           if (transferred.has(key))
             throw createContractViolationError('An authored input cannot be transferred to two slots.');
           transferred.add(key);
@@ -86,7 +87,7 @@ export const createCompositeCallbackContext = (
     },
     bindChild: (nextChild, inputs) =>
       createCompositeBoundChild(runtime.state.composite, owner, captureCompositeInputScope(nextChild, inputs)),
-  });
+  };
 
   /** 当前作者回调的探测序号，所有派生作用域共用 */
   const probeSequence: CompositeProbeSequence = { index: 0 };

@@ -55,11 +55,9 @@ export type IRPathArrow = ZodInfer<typeof PathArrowSchema>;
 export const ArrowDetailSchema = ArrowStyleSchema.extend({
   start: PathArrowEndSchema.optional(),
   end: PathArrowEndSchema.optional(),
-})
-  .strict()
-  .describe(
-    'Path-level arrow detail. Top-level fields are shared defaults for both ends; `start` / `end` override them per field.',
-  );
+}).describe(
+  'Path-level arrow detail. Top-level fields are shared defaults for both ends; `start` / `end` override them per field.',
+);
 
 /** 箭头形状、尺寸与视觉样式 */
 export type IRArrowStyle = ZodInfer<typeof ArrowStyleSchema>;

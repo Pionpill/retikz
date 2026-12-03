@@ -1,6 +1,6 @@
 import { RetikzDataError } from '../error';
 import type { DataTransformModel, DataTransformResult, DataView } from '../model';
-import { createDataView, resolveFieldPath } from '../model';
+import { createDataView, prepareFieldReader } from '../model';
 import { readSourceIndex, readSourceIndices } from '../provenance';
 import type { DataTransformResolution } from '../transform';
 import type { InputDataTransformStage } from './contract';
@@ -30,8 +30,9 @@ export const assertDataTransformResult = (expected: DataTransformModel, result: 
   for (const field of result.model) {
     if (field.type === undefined) continue;
 
+    const read = prepareFieldReader(field.name);
     for (const row of result.rows) {
-      const value = resolveFieldPath(row, field.name);
+      const value = read(row);
       if (value === undefined || (typeof value === 'number' && Number.isNaN(value))) continue;
 
       const valid =

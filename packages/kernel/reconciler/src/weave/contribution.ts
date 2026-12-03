@@ -1,4 +1,5 @@
-import type { ScenePrimitive, SceneResources, CompileOccurrenceLocator, CompileWarning } from '@retikz/core';
+import type { CompileOccurrenceLocator, CompileWarning, ScenePrimitive, SceneResources } from '@retikz/core';
+import { encodePropertyPath } from '@retikz/foundation';
 
 import type {
   CompileNamespaceKey,
@@ -33,12 +34,12 @@ const warningsForOccurrence = (warnings: ReadonlyArray<CompileWarning>, occurren
   }
   while (index.length < warnings.length) {
     const warning = warnings[index.length++];
-    const key = JSON.stringify(compileWarningOccurrenceOf(warning).sourcePath);
+    const key = encodePropertyPath(compileWarningOccurrenceOf(warning).sourcePath);
     const group = index.bySource.get(key);
     if (group) group.push(warning);
     else index.bySource.set(key, [warning]);
   }
-  return index.bySource.get(JSON.stringify(occurrence.sourcePath))?.slice() ?? [];
+  return index.bySource.get(encodePropertyPath(occurrence.sourcePath))?.slice() ?? [];
 };
 
 /** 从已完成的局部输出捕获可复用贡献，不执行领域计算 */

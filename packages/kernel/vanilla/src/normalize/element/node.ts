@@ -10,6 +10,5 @@ export type InputNode = IRNode & {
 export const normalizeNode = (input: InputNode): IRNode => {
   if (!('authoring' in input)) return input;
   const { authoring: _authoring, ...node } = input;
-  void _authoring;
   return node;
 };

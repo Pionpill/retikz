@@ -1,287 +1,290 @@
 ---
 title: Primitives
-description: Construct points, vectors, bounds, ellipses, and arcs with @retikz/math.
+description: Use @retikz/math finiteness guards, angle normalization, points and 2D vectors, axis-aligned bounds, rectangle outlines, ellipses, and arcs
 ---
 
-Primitives describe points, vectors, and basic geometric shapes. `@retikz/math` focuses only on mathematical and geometric relationships.
+Geometry primitives provide the foundational 2D value types and pure helpers: default tolerances and finiteness guards, angle sweep normalization, point/vector arithmetic, axis-aligned bounding boxes, and ellipse/arc boundary calculations.
 
-## Basic usage
+## Default tolerance and finiteness guards
 
-Import from the root entry. Results are numbers or geometry, not rendered drawings.
+Floating-point geometry checks need one shared epsilon threshold, and unchecked `NaN` or `Infinity` values can silently corrupt downstream coordinates.
+
+- **Default tolerance**: The constant <ApiSourceLink label="DEFAULT_EPSILON" path="packages/kernel/math/src/constants.ts" startLine={2}>`DEFAULT_EPSILON`</ApiSourceLink> equals `1e-9` and is reused across vector normalization, intersections, and contour fillets.
+- **Finite number guard**: Call <ApiSourceLink label="isFiniteNumber" path="packages/kernel/math/src/primitives/point.ts" startLine={14}>`isFiniteNumber(value)`</ApiSourceLink> to verify a dynamic value is a finite `number` (excluding `NaN` and `±Infinity`).
+- **Finite point guard**: Call <ApiSourceLink label="isFinitePoint" path="packages/kernel/math/src/primitives/point.ts" startLine={20}>`isFinitePoint(value)`</ApiSourceLink> to verify a value is a 2-tuple of finite numbers (`Position`).
 
 ```ts
-import { point, vector2 } from '@retikz/math';
+import { DEFAULT_EPSILON, isFiniteNumber, isFinitePoint } from '@retikz/math';
 
-const end = vector2.add([20, 10], [40, -15]);
-const distance = point.distance([20, 10], end); // 42.720018726587654
+DEFAULT_EPSILON; // 1e-9
+isFiniteNumber(42); // true
+isFinitePoint([10, Number.NaN]); // false
 ```
 
 ## Angles and sweeps
 
-Angle APIs use degrees; `DEG_TO_RAD` and `RAD_TO_DEG` convert between degrees and radians. `normalizeDegrees` returns a representation in `[0, 360)`, while `normalizeSignedDegrees` returns the representation closest to zero (keeping 180 positive).
+Arcs and sectors frequently cross the `0° / 360°` seam (such as sweeping clockwise from `300°` to `60°`). Raw subtraction gives `-240°` and reverses the arc direction.
+
+All angle helpers use **degrees**; convert to and from radians with <ApiSourceLink label="DEG_TO_RAD" path="packages/kernel/math/src/primitives/angle.ts" startLine={12}>`DEG_TO_RAD`</ApiSourceLink> and <ApiSourceLink label="RAD_TO_DEG" path="packages/kernel/math/src/primitives/angle.ts" startLine={15}>`RAD_TO_DEG`</ApiSourceLink>:
+
+- **Positive wrap**: Function <ApiSourceLink label="normalizeDegrees" path="packages/kernel/math/src/primitives/angle.ts" startLine={18}>`normalizeDegrees(angle)`</ApiSourceLink> maps any angle into `[0, 360)`.
+- **Signed wrap**: Function <ApiSourceLink label="normalizeSignedDegrees" path="packages/kernel/math/src/primitives/angle.ts" startLine={24}>`normalizeSignedDegrees(angle)`</ApiSourceLink> wraps into `(-180, 180]`, keeping `180°` positive.
+- **Unwrapped forward range**: Function <ApiSourceLink label="normalizeAngleRange" path="packages/kernel/math/src/primitives/angle.ts" startLine={34}>`normalizeAngleRange(start, end)`</ApiSourceLink> returns an <ApiSourceLink label="AngleRange" path="packages/kernel/math/src/primitives/angle.ts" startLine={2}>`AngleRange`</ApiSourceLink> (`{ start, end, mid }`), keeping `start` fixed and advancing `end` forward within one full turn.
+- **Directional alignment**: Function <ApiSourceLink label="alignAngleSweep" path="packages/kernel/math/src/primitives/angle.ts" startLine={41}>`alignAngleSweep(start, end, counterClockwise)`</ApiSourceLink> aligns `end` to the requested sweep direction—increasing (clockwise on screen) when `counterClockwise: false` and decreasing when `true`. Equal start/end preserves zero sweep, while non-zero full-turn inputs keep a full `360°` turn instead of collapsing to zero.
 
 ```ts
-import { alignAngleSweep, normalizeAngleRange, normalizeDegrees } from '@retikz/math';
+import { alignAngleSweep, normalizeAngleRange, normalizeDegrees, normalizeSignedDegrees } from '@retikz/math';
 
 normalizeDegrees(-30); // 330
+normalizeSignedDegrees(270); // -90
 normalizeAngleRange(300, 60); // { start: 300, end: 420, mid: 360 }
 alignAngleSweep(300, 60, false); // { start: 300, end: 420 }
 alignAngleSweep(300, 60, true); // { start: 300, end: 60 }
 ```
 
-`normalizeAngleRange` preserves the start, unwraps the end in the increasing direction, and limits the sweep to one turn. `alignAngleSweep` adjusts the end for the requested direction: increasing angles are clockwise in screen coordinates; `counterClockwise: true` means decreasing angles. Identical endpoints keep a zero sweep; a nonzero whole-turn input preserves one full turn instead of becoming zero.
+## Points and 2D vectors
 
-Import pure geometry functions and types directly from `@retikz/math`. A centered rectangle uses `CenteredBox`, whose `x/y` describe its center; `BoundsRect` instead uses the top-left corner. Core continues to own anchors and connection policies.
+Although <ApiSourceLink label="Position" path="packages/kernel/math/src/primitives/point.ts" startLine={8}>`Position`</ApiSourceLink> (a coordinate) and <ApiSourceLink label="Vector2" path="packages/kernel/math/src/primitives/point.ts" startLine={5}>`Vector2`</ApiSourceLink> (a direction or displacement) share the `[x, y]` tuple layout, their semantics differ. Operations are split across the <ApiSourceLink label="point" path="packages/kernel/math/src/primitives/point.ts" startLine={69}>`point`</ApiSourceLink> and <ApiSourceLink label="vector2" path="packages/kernel/math/src/primitives/point.ts" startLine={30}>`vector2`</ApiSourceLink> namespaces plus the linear interpolation helper <ApiSourceLink label="lerp" path="packages/kernel/math/src/primitives/point.ts" startLine={103}>`lerp`</ApiSourceLink>:
 
-## Vector operations
+- **`vector2`**: `add`, `sub`, `scale`, `dot`, `cross` (2D scalar cross product), `length`, `normalize` (returns fallback on degeneracy), `normalizeOrNull` (returns `null` on degeneracy), `fromAngleDegrees`, and `normal` (`[-y, x]`, named after the standard Cartesian left-hand normal).
+- **`point`**: `distance`, `along` (`origin + direction × length`), `against` (`origin - direction × length`), `shiftToward` (moves toward a target by a distance), and `isEqual` (exact equality without epsilon).
+- **`lerp(a, b, t)`**: Evaluates `a + (b - a) * t`; `t` is not clamped to `[0, 1]` and extrapolates outside it.
 
-2D geometric data can represent either a coordinate point or a vector: a point describes a position, while a vector describes direction and displacement. `Position` and `Vector2` both use the `[x, y]` form, but the method group should match the meaning of the data.
-
-| Member     | Category     | Purpose                                                                                                                      |
-| ---------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `Position` | Type         | Represents a 2D coordinate point in `[x, y]` form                                                                            |
-| `Vector2`  | Type         | Represents a 2D vector in `[x, y]` form                                                                                      |
-| `point`    | Method group | Provides point distance, movement along a vector, movement toward a target, and equality                                     |
-| `vector2`  | Method group | Provides vector addition, subtraction, scaling, dot and cross products, length, normalization, angle conversion, and normals |
-
-Change the angle and length to see that the vector and its left-hand normal stay perpendicular.
+Drag the angle and length controls below to observe that the vector and its orthogonal normal stay perpendicular with equal length:
 
 <ComponentPreview
   files={['vector-normal', 'vector-normal.preview.tsx']}
   size="lg"
-  caption="A vector and its left-hand normal"
+  caption="Vector and left-hand normal"
   defaultSourceFile="vector-normal.preview.tsx"
 />
 
-### Algorithm notes
+### Key vector relationships
 
-To move from one point toward another, first take their difference as a direction, normalize it, then scale it by the requested distance and add it back to the origin:
+Moving from a starting point $\mathbf a$ toward target $\mathbf b$ by distance $s$ via `point.shiftToward` computes the direction, normalizes it, and scales by $s$:
 
 $$
-\mathbf d = \mathbf b - \mathbf a,\qquad \hat{\mathbf d} = \frac{\mathbf d}{\lVert\mathbf d\rVert},\qquad \mathbf p' = \mathbf p + s\hat{\mathbf d}
+\mathbf d = \mathbf b - \mathbf a,\qquad \hat{\mathbf d} = \frac{\mathbf d}{\lVert\mathbf d\rVert},\qquad \mathbf a' = \mathbf a + s\hat{\mathbf d}
 $$
 
-`point.shiftToward` follows this chain and leaves the source point unchanged when the two points coincide. `vector2.normalize` returns its fallback when the length is below the tolerance; use `vector2.normalizeOrNull` when zero-length or non-finite input must be handled explicitly. `point.along` and `point.against` do not normalize their direction, so `length` is a geometric distance only when that direction is a unit vector.
+When both points coincide or $s = 0$, the original starting point $\mathbf a$ reference is returned. By contrast, `point.along` and `point.against` **do not normalize `direction`**—`length` equals actual Euclidean distance only when `direction` is already a unit vector.
 
-`vector2.normal` maps a 2D vector to a normal vector, preserving its length and making it perpendicular to the original:
+`vector2.normal` produces an orthogonal vector of identical length:
 
 $$
 \operatorname{normal}(\mathbf v)=(-y,x),\qquad \mathbf v\cdot\operatorname{normal}(\mathbf v)=0,\qquad \lVert\operatorname{normal}(\mathbf v)\rVert=\lVert\mathbf v\rVert
 $$
 
-The page and renderer use SVG coordinates, where y grows downward, so this rotation appears clockwise on screen.
-
-The dot product and 2D cross product reduce the relationship between two vectors to a scalar:
+It is named after the left-hand normal in standard Cartesian coordinates (`+y` up); in y-down SVG/Canvas coordinates, turning from `(x, y)` to `(-y, x)` appears as a `90°` clockwise rotation on screen. Dot and 2D cross products reduce two vectors to scalars used throughout intersections and convex hulls:
 
 $$
 \mathbf a\cdot\mathbf b=a_xb_x+a_yb_y,\qquad \mathbf a\times\mathbf b=a_xb_y-a_yb_x
 $$
 
-A zero dot product means perpendicular vectors; a zero cross product means collinear vectors, while its sign identifies the turn direction. These tests also underpin later algorithms such as convex hulls and segment intersections.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Vector operations and normalization',
-      path: 'packages/kernel/math/src/primitives/point.ts',
-      startLine: 27,
-      endLine: 74,
-    },
-    {
-      label: 'Point movement and interpolation',
-      path: 'packages/kernel/math/src/primitives/point.ts',
-      startLine: 77,
-      endLine: 105,
-    },
-  ]}
-/>
-
-### Call summary
-
-| Category | API                                                                                    | Purpose                                    |
-| -------- | -------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Type     | `Position`, `Vector2`                                                                  | 2D coordinate-point and vector types       |
-| Method   | `point.distance`, `point.along`, `point.against`, `point.shiftToward`, `point.isEqual` | Point distance, movement, and equality     |
-|          | `vector2.add`, `vector2.sub`, `vector2.scale`, `vector2.dot`, `vector2.cross`          | Vector arithmetic and dot/cross products   |
-|          | `vector2.length`, `vector2.normalize`, `vector2.normalizeOrNull`                       | Vector length and normalization            |
-|          | `vector2.fromAngleDegrees`, `vector2.normal`                                           | Construct vectors and compute left normals |
-|          | `lerp`                                                                                 | Linearly interpolate between two points    |
+A zero dot product means perpendicular vectors; a zero cross product means collinearity, and its sign distinguishes left from right turns.
 
 ## Bounds calculations
 
-Bounds calculations find the axis-aligned rectangle occupied by a set of geometry. Although the calculation directly consumes a set of `Position` points, general shapes such as ellipses and arcs can first derive boundary candidates and then join the same bounds calculation.
+Instead of teaching a single bounding-box function about every curve and shape type, Math follows a two-stage model: **each geometry helper emits the candidate points that can affect its outer box, and `boundsOf` reduces all candidates in one pass**.
 
-The demo adds the arc's boundary candidates to the point set, so the dashed rectangle covers the three points and the arc. Change a point coordinate or either arc angle to observe the bounds update in real time.
+In the preview below, three regular points and an arc's boundary candidates feed into the same bounds reduction. Adjust the coordinates or arc angles to watch the dashed box stay tight:
 
 <ComponentPreview
   files={['bounds-playground', 'bounds-playground.preview.tsx']}
   size="lg"
-  caption="Change a point coordinate or arc angle to see how the points and arc jointly affect the axis-aligned bounds"
+  caption="Modify point coordinates or arc angles to see how points and arcs jointly shape axis-aligned bounds"
   defaultSourceFile="bounds-playground.preview.tsx"
 />
 
-### Algorithm notes
+### Candidate reduction pipeline
 
-When the input mixes points, curves, and basic shapes, the goal is one axis-aligned boundary—not a `boundsOf` that needs to understand every primitive. Each primitive helper first identifies the positions that can affect the outer box, then hands them to `boundsOf` for a uniform reduction.
-
-Bounds calculation first generates candidate points from each geometry input type, then reduces those points only once; `boundsOf` does not identify geometry types itself.
+Each input type produces candidate points (points directly, curves via endpoints and axis extrema, basic shapes via derived boundary candidates), which then merge inside `boundsOf`:
 
 <ComponentPreview files="bounds-candidate-flow" size="md" type="flow" hideCode />
 
-#### Points
-
-A point is already a coordinate, so it enters the candidate set directly. For an empty point set, `boundsOf` returns `undefined`; the caller chooses whether to ignore it, provide a fallback, or report an error.
-
-#### Curves
-
-In addition to their endpoints, circular arcs and axis-aligned elliptical arcs include any axis extrema that they sweep across. A circular candidate is computed as:
+For a point set $P$, calling <ApiSourceLink label="boundsOf" path="packages/kernel/math/src/primitives/bounds.ts" startLine={53}>`boundsOf(points)`</ApiSourceLink> finds the four coordinate extrema (returning `undefined` for an empty set):
 
 $$
-p(\theta)=(c_x+r\cos\theta,c_y+r\sin\theta)
+\operatorname{AABB}(P)=\left(\min_{p\in P}p_x,\ \min_{p\in P}p_y,\ \max_{p\in P}p_x,\ \max_{p\in P}p_y\right)
 $$
 
-An axial angle inside the angular span is:
+Around <ApiSourceLink label="AxisAlignedBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={4}>`AxisAlignedBounds`</ApiSourceLink> (`{ minX, minY, maxX, maxY }`) and <ApiSourceLink label="BoundsRect" path="packages/kernel/math/src/primitives/bounds.ts" startLine={16}>`BoundsRect`</ApiSourceLink> (`{ x, y, width, height }`, anchored at the **top-left corner**), <ApiSourceLink label="bounds.ts" path="packages/kernel/math/src/primitives/bounds.ts" startLine={1}>`bounds.ts`</ApiSourceLink> provides pure helpers:
 
-$$
-\theta\in\{0^\circ,90^\circ,180^\circ,270^\circ\}
-$$
-
-It can determine a bound even when neither endpoint does.
-
-#### Basic shapes
-
-Basic shapes such as circles and ellipses first derive their own boundary candidates, then join the point and curve candidates. Rotated ellipses are not handled directly by the elliptical-arc helper: compute them in local coordinates before mapping them to world coordinates.
-
-#### Collect and reduce
-
-`boundsOf` traverses every candidate point and takes the four coordinate extrema:
-
-$$
-\operatorname{AABB}(P)=(\min_{p\in P}p_x,\ \min_{p\in P}p_y,\ \max_{p\in P}p_x,\ \max_{p\in P}p_y)
-$$
-
-`mergeBounds` accepts any number of bounds, combining their min / max values and skipping `undefined`. It returns `undefined` when no bounds are provided, or a new object otherwise. `expandBounds` applies directional insets afterward. For two known rectangles in `{x, y, width, height}` form, use `mergeBoundsRects(left, right)` directly instead of converting to min/max bounds.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Point-extrema reduction',
-      path: 'packages/kernel/math/src/primitives/bounds.ts',
-      startLine: 48,
-      endLine: 68,
-    },
-    {
-      label: 'Circular arc boundary candidates',
-      path: 'packages/kernel/math/src/primitives/arc.ts',
-      startLine: 80,
-      endLine: 119,
-    },
-    {
-      label: 'Elliptical arc boundary candidates',
-      path: 'packages/kernel/math/src/primitives/arc.ts',
-      startLine: 143,
-      endLine: 174,
-    },
-  ]}
-/>
-
-### Call summary
-
-| Category | API                                                                 | Purpose                                       |
-| -------- | ------------------------------------------------------------------- | --------------------------------------------- |
-| Type     | `AxisAlignedBounds`, `BoundsRect`, `BoundsHalfAxes`, `BoundsInsets` | Bounds, rectangle, half-axis, and inset types |
-| Method   | `boundsOf`, `mergeBounds`                                           | Construct or merge bounds                     |
-|          | `boundsToRect`, `rectToBounds`                                      | Convert between bounds and rectangles         |
-|          | `isFiniteBoundsRect`, `isPositiveBoundsRect`                        | Validate rectangle bounds                     |
-|          | `centerOfBounds`, `halfAxesOfBounds`                                | Derive a bounds center and half-axes          |
-|          | `expandBounds`, `cornersOfBounds`                                   | Expand bounds and derive four corners         |
+- **Merging and expansion**: Combine arbitrary bounds (ignoring `undefined`) with <ApiSourceLink label="mergeBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={76}>`mergeBounds(...items)`</ApiSourceLink>; combine two rectangles directly with <ApiSourceLink label="mergeBoundsRects" path="packages/kernel/math/src/primitives/bounds.ts" startLine={174}>`mergeBoundsRects(left, right)`</ApiSourceLink>; pad outward using <ApiSourceLink label="expandBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={151}>`expandBounds(bounds, insets)`</ApiSourceLink> and <ApiSourceLink label="BoundsInsets" path="packages/kernel/math/src/primitives/bounds.ts" startLine={36}>`BoundsInsets`</ApiSourceLink>.
+- **Conversion and queries**: Convert with <ApiSourceLink label="boundsToRect" path="packages/kernel/math/src/primitives/bounds.ts" startLine={96}>`boundsToRect`</ApiSourceLink> / <ApiSourceLink label="rectToBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={107}>`rectToBounds`</ApiSourceLink>, and extract geometry via <ApiSourceLink label="centerOfBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={132}>`centerOfBounds`</ApiSourceLink>, <ApiSourceLink label="halfAxesOfBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={141}>`halfAxesOfBounds`</ApiSourceLink> (returns <ApiSourceLink label="BoundsHalfAxes" path="packages/kernel/math/src/primitives/bounds.ts" startLine={28}>`BoundsHalfAxes`</ApiSourceLink>), and <ApiSourceLink label="cornersOfBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={166}>`cornersOfBounds`</ApiSourceLink>.
+- **Rect validation**: Check finiteness with <ApiSourceLink label="isFiniteBoundsRect" path="packages/kernel/math/src/primitives/bounds.ts" startLine={118}>`isFiniteBoundsRect`</ApiSourceLink> and strictly positive dimensions with <ApiSourceLink label="isPositiveBoundsRect" path="packages/kernel/math/src/primitives/bounds.ts" startLine={125}>`isPositiveBoundsRect`</ApiSourceLink>.
+- **Rectangle outline commands**: To generate clockwise neutral path commands (`Array<ContourCommand>`) from any two opposite corners and an optional corner radius, call <ApiSourceLink label="rectOutline" path="packages/kernel/math/src/primitives/rectangle.ts" startLine={10}>`rectOutline(from, to, cornerRadius?)`</ApiSourceLink>. It normalizes corner ordering and clamps `cornerRadius` to half the shorter side (for general polygon/arc fillets, see [Algorithms · Filleted contours](/kernel/packages/math/algorithms#filleted-contours)).
 
 ## Ellipses and arcs
 
-**Ellipse boundaries.** `ellipse` covers centers, inscribed and circumscribed ellipses, containment, and the boundary point toward a target.
+Ellipse helpers live in the <ApiSourceLink label="ellipse" path="packages/kernel/math/src/primitives/ellipse.ts" startLine={26}>`ellipse`</ApiSourceLink> namespace. Both <ApiSourceLink label="Ellipse" path="packages/kernel/math/src/primitives/ellipse.ts" startLine={7}>`Ellipse`</ApiSourceLink> (`{ x, y, rx, ry, rotate? }`) and <ApiSourceLink label="CenteredBox" path="packages/kernel/math/src/primitives/ellipse.ts" startLine={15}>`CenteredBox`</ApiSourceLink> (`{ x, y, width, height, rotate? }`) extend `CenteredShape`, supporting an optional `rotate` angle in radians (note that their `(x, y)` is the **center**, unlike top-left `BoundsRect`):
 
-**Circular and elliptical arcs.** Angles follow SVG coordinates: y points down, `0°` points along +x, `90°` along +y, and positive angles increase clockwise on screen.
-
-<ComponentPreview
-  files={['ellipse-arc-playground', 'ellipse-arc-playground.preview.tsx']}
-  size="md"
-  caption="Adjust the radii and angles to compare the shapes and their bounds"
-  defaultSourceFile="ellipse-arc-playground.preview.tsx"
-/>
-
-### Algorithm notes
-
-This section answers two curve-specific questions: where a ray from an ellipse center meets its boundary, and which extrema an arc or elliptical arc traverses that can affect its outer box. The first turns “toward a point” into a precise intersection; the second lets curves enter the same bounds calculation described above.
-
-#### Ellipse boundary point
-
-`ellipse.boundaryPoint` first converts the target direction to ellipse-local coordinates, producing $d=(d_x,d_y)$, then normalizes it by the semi-axes to reach the boundary:
+- **Construction and containment**: `ellipse.center`, `ellipse.inscribedInBox` (preserving `rotate`), `ellipse.circumscribedHalfAxes` (using <ApiSourceLink label="EllipseCircumscribeMode" path="packages/kernel/math/src/primitives/ellipse.ts" startLine={23}>`EllipseCircumscribeMode`</ApiSourceLink>, `'proportional' | 'equal'`), and `ellipse.contains` (rotation-aware).
+- **Directional boundary intersection**: `ellipse.boundaryPoint` maps the target into the ellipse's local frame via `worldToLocal` to get $d=(d_x,d_y)$, scales it onto the perimeter, and maps back via `localToWorld` (returning the center when a half-axis is zero or the target lies on the center):
 
 $$
 t=\frac{1}{\sqrt{(d_x/r_x)^2+(d_y/r_y)^2}},\qquad p_{\mathrm{local}}=t\,d
 $$
 
-Each quantity has a distinct role:
+Adjust the half-axes, radius, and sweep angles below to inspect ellipse boundaries and arc extrema:
 
-- $d$ is the local direction from the ellipse center to the target. Without rotation, it is simply the target's displacement from the center
-- $t$ is the scale to travel along $d$. A shorter semi-axis allows less travel in that direction; the scale puts the result exactly on the ellipse boundary
-- $p_{\mathrm{local}}$ is the final boundary point in local coordinates. Mapping it back to world coordinates restores the ellipse position and rotation
-
-A zero semi-axis or a target at the center returns the ellipse center.
-
-`pointAtArcAngle` / `pointAtEllipseArcAngle` select a curve point. An ellipse's `angleDeg` is a parameter angle and does not necessarily equal the polar angle observed from its center.
-
-`collectArcBoundingCandidates` / `collectEllipseArcBoundingCandidates` derive endpoints and axis-extrema candidates for bounds. Elliptical-arc helpers only handle axis-aligned ellipses; compute a rotated ellipse in local space, then map it to world space with the [coordinate transforms](/kernel/packages/math/transforms).
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Ellipse boundary intersection',
-      path: 'packages/kernel/math/src/primitives/ellipse.ts',
-      startLine: 62,
-      endLine: 78,
-    },
-    {
-      label: 'Circular arc points and candidates',
-      path: 'packages/kernel/math/src/primitives/arc.ts',
-      startLine: 80,
-      endLine: 119,
-    },
-    {
-      label: 'Elliptical arc points and candidates',
-      path: 'packages/kernel/math/src/primitives/arc.ts',
-      startLine: 143,
-      endLine: 174,
-    },
-  ]}
+<ComponentPreview
+  files={['ellipse-arc-playground', 'ellipse-arc-playground.preview.tsx']}
+  size="md"
+  caption="Adjust half-axes, radius, and angles to observe ellipse, arc, and bounds"
+  defaultSourceFile="ellipse-arc-playground.preview.tsx"
 />
 
-### Call summary
+### Arc sampling and bounding candidates
 
-| Category | API                                                                                                                  | Purpose                                                                  |
-| -------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Type     | `Ellipse`, `CenteredBox`, `EllipseCircumscribeMode`                                                                  | Ellipse, centered-box, and circumscription types                         |
-|          | `InputArcBoundingCandidates`, `InputArcSweepAngle`, `InputEllipseArcAnglePoint`, `InputEllipseArcBoundingCandidates` | Circular- and elliptical-arc input types                                 |
-| Method   | `ellipse.center`, `ellipse.inscribedInBox`, `ellipse.circumscribedHalfAxes`                                          | Derive an ellipse center, inscribed ellipse, and circumscribed half-axes |
-|          | `ellipse.contains`, `ellipse.boundaryPoint`                                                                          | Test containment and find a boundary point                               |
-|          | `pointAtArcAngle`, `pointAtEllipseArcAngle`                                                                          | Select a point on a circular or elliptical arc                           |
-|          | `collectArcBoundingCandidates`, `collectEllipseArcBoundingCandidates`                                                | Derive arc boundary candidates                                           |
-|          | `isAngleWithinArcSweep`                                                                                              | Test whether an angle lies in a directed interval                        |
+An arc's bounding box can extend beyond its two endpoints whenever the sweep crosses an axis angle ($0^\circ$, $90^\circ$, $180^\circ$, or $270^\circ$):
+
+$$
+p(\theta)=(c_x+r\cos\theta,\ c_y+r\sin\theta),\qquad \theta\in\{0^\circ,90^\circ,180^\circ,270^\circ\}
+$$
+
+Five helpers in <ApiSourceLink label="arc.ts" path="packages/kernel/math/src/primitives/arc.ts" startLine={1}>`arc.ts`</ApiSourceLink> cover circular and axis-aligned elliptical arcs (paired with <ApiSourceLink label="InputArcBoundingCandidates" path="packages/kernel/math/src/primitives/arc.ts" startLine={5}>`InputArcBoundingCandidates`</ApiSourceLink>, <ApiSourceLink label="InputArcSweepAngle" path="packages/kernel/math/src/primitives/arc.ts" startLine={17}>`InputArcSweepAngle`</ApiSourceLink>, <ApiSourceLink label="InputEllipseArcAnglePoint" path="packages/kernel/math/src/primitives/arc.ts" startLine={31}>`InputEllipseArcAnglePoint`</ApiSourceLink>, and <ApiSourceLink label="InputEllipseArcBoundingCandidates" path="packages/kernel/math/src/primitives/arc.ts" startLine={43}>`InputEllipseArcBoundingCandidates`</ApiSourceLink>):
+
+- **Sampling points**: Call <ApiSourceLink label="pointAtArcAngle" path="packages/kernel/math/src/primitives/arc.ts" startLine={80}>`pointAtArcAngle`</ApiSourceLink> and <ApiSourceLink label="pointAtEllipseArcAngle" path="packages/kernel/math/src/primitives/arc.ts" startLine={125}>`pointAtEllipseArcAngle`</ApiSourceLink>. On an ellipse, `angleDeg` is the **parametric angle**, which differs from the visual polar angle whenever $r_x \ne r_y$.
+- **Bounding candidates**: Call <ApiSourceLink label="collectArcBoundingCandidates" path="packages/kernel/math/src/primitives/arc.ts" startLine={90}>`collectArcBoundingCandidates`</ApiSourceLink> and <ApiSourceLink label="collectEllipseArcBoundingCandidates" path="packages/kernel/math/src/primitives/arc.ts" startLine={135}>`collectEllipseArcBoundingCandidates`</ApiSourceLink> to collect endpoints plus interior axis extrema for `boundsOf` (elliptical arc inputs carry no rotation angle and handle axis-aligned arcs only).
+- **Sweep membership**: Call <ApiSourceLink label="isAngleWithinArcSweep" path="packages/kernel/math/src/primitives/arc.ts" startLine={103}>`isAngleWithinArcSweep`</ApiSourceLink> to test whether an angle lies inside a directed arc interval.
 
 ## Errors and limitations
 
-- `normalize` returns a fallback for near-zero length; `normalizeOrNull` returns `null` for zero or non-finite length.
-- `point.along` / `against` do not normalize directions; length means distance only for unit vectors.
-- `boundsOf([])` returns `undefined`; `boundaryPoint` returns the center for a zero ellipse axis or a centered target.
-- Arc angles use degrees, clockwise on screen. An ellipse parameter angle is not its polar angle. Ellipse-arc bounds helpers accept axis-aligned input.
+- `vector2.normalize` returns the `fallback` reference when length is below `epsilon` (default `DEFAULT_EPSILON`); use `vector2.normalizeOrNull` when zero or non-finite vectors must yield `null`.
+- `point.along` and `point.against` do not normalize `direction`; `point.isEqual` performs exact equality with no tolerance.
+- `boundsOf([])` and `mergeBounds()` with only `undefined` inputs return `undefined`.
+- Do not confuse center-anchored `CenteredBox` with top-left `BoundsRect`.
+- `collectEllipseArcBoundingCandidates` handles only axis-aligned elliptical arcs; for rotated ellipses, compute in local space via [Transforms](/kernel/packages/math/transforms) or use [Curve projection extrema](/kernel/packages/math/algorithms#curve-projection-extrema).
+
+## Related props
+
+This section summarizes the public primitive exports covered on this page. See the [API Reference](/kernel/packages/math/reference) for full signatures and JSDoc.
+
+<ComponentProps
+  items={[
+    {
+      name: 'DEFAULT_EPSILON',
+      kind: 'constant',
+      type: 'number',
+      value: '1e-9',
+      description: 'Package-wide default floating-point tolerance.',
+    },
+    {
+      name: 'isFiniteNumber',
+      kind: 'function',
+      type: '(value: unknown) => value is number',
+      description: 'Type guard accepting finite numbers while excluding `NaN` and `±Infinity`.',
+    },
+    {
+      name: 'isFinitePoint',
+      kind: 'function',
+      type: '(value: unknown) => value is Position',
+      description: 'Type guard verifying a 2-tuple of finite numbers.',
+    },
+    {
+      name: 'DEG_TO_RAD / RAD_TO_DEG',
+      kind: 'constant',
+      type: 'number',
+      description: 'Degree-radian conversion multipliers (`Math.PI / 180` and `180 / Math.PI`).',
+    },
+    {
+      name: 'AngleRange',
+      kind: 'type',
+      type: '{ start: number; end: number; mid: number }',
+      description: 'Unwrapped angle interval and midpoint (in degrees) returned by `normalizeAngleRange`.',
+    },
+    {
+      name: 'normalizeDegrees / normalizeSignedDegrees / normalizeAngleRange / alignAngleSweep',
+      kind: 'function',
+      type: '(angle: number) => number | (start: number, end: number) => AngleRange | (start: number, end: number, ccw: boolean) => { start: number; end: number }',
+      description: 'Normalize degrees into `[0, 360)` or `(-180, 180]`, and unwrap directed arc sweeps.',
+    },
+    {
+      name: 'Position / Vector2',
+      kind: 'type',
+      type: '[number, number]',
+      description: '2D coordinate and vector tuple types.',
+    },
+    {
+      name: 'vector2 / point',
+      kind: 'constant',
+      type: 'typeof vector2 | typeof point',
+      description:
+        'Namespaces for vector arithmetic, dot/cross products, normalization, normals, distance, and directional shifts.',
+    },
+    {
+      name: 'lerp',
+      kind: 'function',
+      type: '(a: Position, b: Position, t: number) => Position',
+      description: 'Linearly interpolates between two points (extrapolates when `t` is outside `[0, 1]`).',
+    },
+    {
+      name: 'AxisAlignedBounds / BoundsRect / BoundsHalfAxes / BoundsInsets',
+      kind: 'type',
+      type: '{ minX; minY; maxX; maxY } | { x; y; width; height } | { halfWidth; halfHeight } | { top; right; bottom; left }',
+      description: 'Axis-aligned bounds, top-left rect, half-axes, and four-sided inset types.',
+    },
+    {
+      name: 'boundsOf / mergeBounds / mergeBoundsRects / expandBounds',
+      kind: 'function',
+      type: '(points: ReadonlyArray<Position>) => AxisAlignedBounds | undefined',
+      description: 'Reduce candidate points into an AABB, merge multiple bounds/rects, and expand by insets.',
+    },
+    {
+      name: 'boundsToRect / rectToBounds / isFiniteBoundsRect / isPositiveBoundsRect / centerOfBounds / halfAxesOfBounds / cornersOfBounds',
+      kind: 'function',
+      type: '(bounds: AxisAlignedBounds) => BoundsRect | Position | BoundsHalfAxes | Array<Position>',
+      description:
+        'Convert between `AxisAlignedBounds` and `BoundsRect`, validate rects, and extract center, half-axes, and corners.',
+    },
+    {
+      name: 'rectOutline',
+      kind: 'function',
+      type: '(from: Position, to: Position, cornerRadius?: number) => Array<ContourCommand>',
+      description:
+        'Produces clockwise neutral contour commands from two opposite corners and an optional corner radius.',
+    },
+    {
+      name: 'Ellipse / CenteredBox / EllipseCircumscribeMode',
+      kind: 'type',
+      type: '(CenteredShape & { rx: number; ry: number }) | (CenteredShape & { width: number; height: number }) | "proportional" | "equal"',
+      description: 'Center-anchored ellipse (with optional `rotate`), centered box, and circumscription mode types.',
+    },
+    {
+      name: 'ellipse',
+      kind: 'constant',
+      type: 'typeof ellipse',
+      description:
+        'Inscribed ellipse, circumscribed half-axes, containment checks, and directional boundary intersections.',
+    },
+    {
+      name: 'pointAtArcAngle / pointAtEllipseArcAngle / collectArcBoundingCandidates / collectEllipseArcBoundingCandidates / isAngleWithinArcSweep',
+      kind: 'function',
+      type: '(input) => Position | Array<Position> | boolean',
+      description:
+        'Arc and axis-aligned ellipse-arc sampling, bounding candidates, and sweep checks; paired with `InputArcBoundingCandidates`, `InputArcSweepAngle`, `InputEllipseArcAnglePoint`, and `InputEllipseArcBoundingCandidates`.',
+    },
+  ]}
+/>
 
 ## Further reading
 
 <LinkedSections
   items={[
     {
-      title: 'API reference',
-      description: 'Look up the complete public API',
+      title: 'Transforms',
+      description: 'Map local points, ellipses, and bounds into world coordinates',
+      url: '/kernel/packages/math/transforms',
+    },
+    {
+      title: 'Algorithms',
+      description: 'Build intersections, hulls, curve slicing, and filleted contours on top of primitives',
+      url: '/kernel/packages/math/algorithms',
+    },
+    {
+      title: 'API Reference',
+      description: 'Inspect complete signatures and JSDoc for every primitive symbol',
       url: '/kernel/packages/math/reference',
     },
   ]}

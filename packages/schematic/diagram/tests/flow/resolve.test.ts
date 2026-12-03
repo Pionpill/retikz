@@ -1,4 +1,4 @@
-import { DEFAULT_RESOLVED_THEME } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import { defineEntityKind, defineRelationKind, BuiltinRelationRole } from '@retikz/graph';
 import { describe, expect, it } from 'vitest';
 
@@ -9,7 +9,7 @@ import { resolveFlowDiagram } from '../../src/flow/resolve';
 
 const resolve = (source: unknown, graph?: Parameters<typeof resolveFlowDiagram>[1]['graph']) =>
   resolveFlowDiagram(FlowDiagramSchema.parse(source), {
-    theme: DEFAULT_RESOLVED_THEME,
+    theme: DEFAULT_CANONICAL_THEME,
     flowThemeDefinitions: resolveFlowThemeRegistry(),
     ...(graph === undefined ? {} : { graph }),
   });
@@ -108,7 +108,7 @@ describe('Flow Source 解析', () => {
         { source: 'first', target: 'third' },
       ],
     });
-    const palette = DEFAULT_RESOLVED_THEME.colors.categorical;
+    const palette = DEFAULT_CANONICAL_THEME.colors.categorical;
 
     expect(
       resolved.elements.map(element => (element.type === 'entity' ? element.graph.style?.color : undefined)),

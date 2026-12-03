@@ -3,7 +3,7 @@ import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
 import { resolveTextBlock } from '../../src/resolve/text';
-import type { ColorResolvedTextLine } from '../../src/resolve/text';
+import type { TextLineColorSource } from '../../src/resolve/text';
 import type { TextBlockResolveContext } from '../../src/resolve/text/types';
 
 for (const count of [32, 1_024, 16_384]) {
@@ -41,7 +41,7 @@ for (const count of [8, 128, 1_024]) {
         dimensions: ['Text 块解析', explicit ? '显式片段与相对字号' : '美元公式混排', `${count * 2} 片段`],
       },
       () => {
-        const source: ColorResolvedTextLine = explicit
+        const source: TextLineColorSource = explicit
           ? {
               segments: Array.from({ length: count }, () => [
                 { text: 'a', font: { size: '2em' as const } },

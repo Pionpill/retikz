@@ -1,5 +1,5 @@
 import type { ScenePrimitive } from '@retikz/core';
-import { DEFAULT_RESOLVED_THEME, resolveCoreProviderDependencies } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME, resolveCoreProviderDependencies } from '@retikz/core';
 import { GroupCaptionSchema } from '@retikz/graph';
 import { describe, expect, it } from 'vitest';
 
@@ -17,7 +17,7 @@ const flow = (group: Omit<Flow.IRFlowGroup, 'id' | 'children'>): Flow.IRFlowDiag
 });
 
 const resolve = (source: Flow.IRFlowDiagram) =>
-  resolveFlowDiagram(source, { theme: DEFAULT_RESOLVED_THEME, flowThemeDefinitions: new Map() });
+  resolveFlowDiagram(source, { theme: DEFAULT_CANONICAL_THEME, flowThemeDefinitions: new Map() });
 
 const compile = (source: Flow.IRFlowDiagram, options: Flow.FlowDiagramDefinitionOptions = {}) =>
   compileTestResult(

@@ -39,6 +39,12 @@ const nodes = (child: IRChild): Array<IRNode> =>
 const paths = (child: IRChild): Array<IRPath> =>
   child.type === 'path' ? [child as IRPath] : child.type === 'scope' ? (child as IRScope).children.flatMap(paths) : [];
 
+/** 通过普通 Mark 注册入口验证坐标能力 */
+const lowerGeometry = (mark: IRPlotMark, frame: CoordinateFrame, channels: MarkChannels) => {
+  const resolution = resolveMarkOperation(mark, { registry: MARK_REGISTRY });
+  return lowerMark(resolution, resolveMarkInstances(resolution, []), frame, channels);
+};
+
 describe('独立注释', () => {
   it.each([
     { name: 'label only', properties: {}, encodings: undefined, expected: undefined },
@@ -372,9 +378,3 @@ describe('独立注释', () => {
     }
   });
 });
-
-/** 通过普通 Mark 注册入口验证坐标能力 */
-const lowerGeometry = (mark: IRPlotMark, frame: CoordinateFrame, channels: MarkChannels) => {
-  const resolution = resolveMarkOperation(mark, { registry: MARK_REGISTRY });
-  return lowerMark(resolution, resolveMarkInstances(resolution, []), frame, channels);
-};

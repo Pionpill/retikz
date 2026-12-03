@@ -45,7 +45,6 @@ export const alignAngleSweep = (
 ): { start: number; end: number } => {
   const sweep = end - start;
   if (sweep === 0) return { start, end: start };
-  if (Math.abs(sweep) === 360) return { start, end: start + (counterClockwise ? -360 : 360) };
 
   const normalized = normalizeDegrees(sweep);
   const alignedSweep = counterClockwise

@@ -1,4 +1,4 @@
-import { DEFAULT_RESOLVED_THEME, defineTheme, resolveCoreProviderDependencies } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME, defineTheme, resolveCoreProviderDependencies } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 import { literal, string } from 'zod';
 
@@ -159,7 +159,7 @@ describe('代码块根和组合语义', () => {
         Graph.createBlockHeader({
           title: {
             text: name,
-            textColor: Graph.getDefaultGraphThemePreset(DEFAULT_RESOLVED_THEME).codeBlockTokens.accentColor,
+            textColor: Graph.getDefaultGraphThemePreset(DEFAULT_CANONICAL_THEME).codeBlockTokens.accentColor,
           },
         }),
         Graph.createBlockSection({ id: 'logic', children: [{ type: 'node', position: [0, 0], text: 'Read source' }] }),

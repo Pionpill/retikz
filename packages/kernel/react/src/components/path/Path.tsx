@@ -1,4 +1,4 @@
-import type { IRPathBase, IRPathLabel } from '@retikz/core';
+import type { IRPathArrow, IRPathBase, IRPathLabel } from '@retikz/core';
 import { pickDefined } from '@retikz/foundation';
 import type { InputPath, InputStep, PathOptions } from '@retikz/vanilla';
 import type { FC, ReactElement, ReactNode } from 'react';
@@ -18,8 +18,8 @@ export type PathProps = Omit<PathOptions, 'way' | 'children' | 'key'> &
     | { children: Exclude<ReactNode, undefined> }
     | {
         /** 自定义路径定义直接提供几何，不传步骤来源 */
-        kind: NonNullable<IRPathBase['kind']>;
-        arrow?: IRPathBase['arrow'];
+        kind: string;
+        arrow?: IRPathArrow;
         children?: ReactElement | ReadonlyArray<ReactElement>;
       }
   );
@@ -89,5 +89,5 @@ export const convertPathProps = (props: PathProps): InputPath | IRPathBase => {
       throw new RetikzReactError(RetikzReactErrorCode.Kernel, '普通 Path 必须指定 Step 子元素');
     return { ...path, ...(props.arrow === undefined ? {} : { arrow: props.arrow }) };
   }
-  return { ...path, ...pickDefined(props, ['arrow']), authoring: props.authoring, children: steps };
+  return { ...path, ...pickDefined(props, ['arrow', 'authoring']), children: steps };
 };

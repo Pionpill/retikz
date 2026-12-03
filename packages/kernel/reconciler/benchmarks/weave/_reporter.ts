@@ -76,7 +76,9 @@ const formatLatency = (value: number | undefined): string => {
 /** 仅报告各情况均值和 P50，保留原始样本，不设置时间门槛 */
 export class WeaveTimingReporter implements Reporter {
   private root = '';
+
   private source?: ReturnType<typeof snapshotSources>;
+
   private environment?: BenchmarkEnvironment;
 
   /** 在计时前固定执行环境与实际源码身份 */
@@ -102,31 +104,6 @@ export class WeaveTimingReporter implements Reporter {
       },
       { pool: context.config.pool, maxWorkers: context.config.maxWorkers, isolate: context.config.isolate },
     ).environment;
-  }
-
-  /** 读取真实 Tinybench 样本和调用数，不读取测试运行器 duration */
-  private readTiming(test: TestCase): WeaveTimingResult {
-    const tasks = test.benchmarks().flatMap(group => group.tasks);
-    const samplesMs = tasks.length === 1 ? [...(tasks[0].latency.samples ?? [])] : [];
-    const summary = samplesMs.length > 0 ? summarizeLatency(samplesMs) : undefined;
-    const errors = (test.result().errors ?? []).map(error => error.message);
-    const measurement = test.meta().measurement;
-    if (
-      test.result().state === 'passed' &&
-      (tasks.length !== 1 ||
-        samplesMs.length !== sampling.iterations ||
-        measurement?.calls !== sampling.iterations + sampling.warmupIterations)
-    )
-      errors.push('采样结果不符合 10 次预热、100 次正式测量、110 次调用协议');
-    return {
-      dimensions: test.meta().benchmarkDimensions ?? [],
-      state: errors.length ? 'failed' : test.result().state,
-      errors,
-      measurement,
-      samplesMs,
-      statistics:
-        summary === undefined ? undefined : { samples: summary.samples, mean: summary.mean, p50: summary.p50 },
-    };
   }
 
   /** 失败也保存报告；只有执行、正确性和采样协议错误影响退出状态 */
@@ -189,5 +166,30 @@ export class WeaveTimingReporter implements Reporter {
     console.log(`Weave timings: ${timings.length} cases; ${join(directory, 'report.md')}`);
     for (const error of errors) console.error(error);
     if (errors.length > 0) process.exitCode = 1;
+  }
+
+  /** 读取真实 Tinybench 样本和调用数，不读取测试运行器 duration */
+  private readTiming(test: TestCase): WeaveTimingResult {
+    const tasks = test.benchmarks().flatMap(group => group.tasks);
+    const samplesMs = tasks.length === 1 ? [...(tasks[0].latency.samples ?? [])] : [];
+    const summary = samplesMs.length > 0 ? summarizeLatency(samplesMs) : undefined;
+    const errors = (test.result().errors ?? []).map(error => error.message);
+    const measurement = test.meta().measurement;
+    if (
+      test.result().state === 'passed' &&
+      (tasks.length !== 1 ||
+        samplesMs.length !== sampling.iterations ||
+        measurement?.calls !== sampling.iterations + sampling.warmupIterations)
+    )
+      errors.push('采样结果不符合 10 次预热、100 次正式测量、110 次调用协议');
+    return {
+      dimensions: test.meta().benchmarkDimensions ?? [],
+      state: errors.length ? 'failed' : test.result().state,
+      errors,
+      measurement,
+      samplesMs,
+      statistics:
+        summary === undefined ? undefined : { samples: summary.samples, mean: summary.mean, p50: summary.p50 },
+    };
   }
 }

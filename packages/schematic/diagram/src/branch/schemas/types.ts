@@ -8,6 +8,10 @@ import type {
   BranchSchema,
 } from './schema';
 
+export type IRBranchNode = input<typeof BranchNodeSchema>;
+
+export type IRBranchLayoutIntent = input<typeof BranchLayoutIntentSchema>;
+
 /** 保留节点与布局缺省值尚未物化的分支图作者输入 */
 export type IRBranchDiagram = Omit<output<typeof BranchDiagramSchema>, 'layout' | 'nodes' | 'position'> &
   Pick<input<typeof BranchDiagramSchema>, 'position'> & {
@@ -17,10 +21,6 @@ export type IRBranchDiagram = Omit<output<typeof BranchDiagramSchema>, 'layout' 
     nodes: Array<IRBranchNode>;
   };
 
-export type IRBranchNode = input<typeof BranchNodeSchema>;
-
 export type IRBranch = input<typeof BranchSchema>;
-
-export type IRBranchLayoutIntent = input<typeof BranchLayoutIntentSchema>;
 
 export type BranchDiagramArtifact = output<typeof BranchDiagramArtifactSchema>;

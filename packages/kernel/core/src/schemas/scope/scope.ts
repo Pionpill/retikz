@@ -34,7 +34,7 @@ export const ScopeBoundingShape = {
 export type ScopeBoundingShape = ValueOf<typeof ScopeBoundingShape>;
 
 /** Scope 锚点对齐的父坐标系目标 */
-export const ScopePositionTargetSchema = union([PositionSchema, strictObject(NodeTargetSchema.shape)]).describe(
+export const ScopePositionTargetSchema = union([PositionSchema, NodeTargetSchema]).describe(
   'Parent-frame Cartesian point or previously resolved Node, Coordinate, or Scope target.',
 );
 

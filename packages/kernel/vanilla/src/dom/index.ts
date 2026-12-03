@@ -1,5 +1,5 @@
-export * from './types';
-export type { RenderOptions as RenderToStringOptions } from '../runtime';
+export type { RenderToStringOptions } from '../runtime';
 export * from './mount';
-export type { SceneView, ViewUpdateOptions } from './view';
 export * from './target';
+export * from './types';
+export type { SceneView, ViewUpdateOptions } from './view';

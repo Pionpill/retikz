@@ -1,7 +1,30 @@
 import { RetikzDataError } from '../error';
 import type { ExternalRow } from '../shared';
 import type { DataTransformModel, DataView } from './contract';
-import { resolveFieldPath } from './field';
+import { prepareFieldReader } from './field';
+
+/** ⚡只判别连续值或类别值，异质输入不需要收集其余观测 */
+const observeFieldType = (rows: Array<ExternalRow>, name: string) => {
+  const read = prepareFieldReader(name);
+  let type: 'categorical' | 'continuous' | undefined;
+  for (const row of rows) {
+    const value = read(row);
+    if (value === undefined || Number.isNaN(value)) continue;
+    switch (typeof value) {
+      case 'string':
+        if (type === 'continuous') return undefined;
+        type = 'categorical';
+        break;
+      case 'number':
+        if (type === 'categorical' || !Number.isFinite(value)) return undefined;
+        type = 'continuous';
+        break;
+      default:
+        return undefined;
+    }
+  }
+  return type;
+};
 
 /** 从完整逻辑模型与规范值观测创建视图；不将额外 payload 升格为逻辑字段 */
 export const createDataView = (
@@ -10,19 +33,7 @@ export const createDataView = (
 ): DataView => ({
   rows,
   model: model.map(field => {
-    const values =
-      field.type === undefined
-        ? rows
-            .map(row => resolveFieldPath(row, field.name))
-            .filter(value => value !== undefined && !(typeof value === 'number' && Number.isNaN(value)))
-        : [];
-    const type =
-      field.type ??
-      (values.length > 0 && values.every(value => typeof value === 'number' && Number.isFinite(value))
-        ? 'continuous'
-        : values.length > 0 && values.every(value => typeof value === 'string')
-          ? 'categorical'
-          : undefined);
+    const type = field.type ?? observeFieldType(rows, field.name);
 
     if (field.order !== undefined && type !== undefined && type !== 'categorical') {
       throw new RetikzDataError(

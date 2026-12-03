@@ -17,14 +17,14 @@ export type WeaveCompilation<TComposite extends AnyCompositeDefinition = AnyComp
 };
 
 /** 会话期间稳定的编译配置 */
-export type WeaveCompileContext = Readonly<{
+export type WeaveCompileContext = {
   /** 与 Core 共用的定义、配置与宿主能力 */
   shared: SharedCompileContext;
   /** 最终 Scene 组装选项 */
-  output: Readonly<{ padding?: CompileOptions['padding'] }>;
+  output: { padding?: CompileOptions['padding'] };
   /** 调用方注入的执行选项 */
-  execution: Readonly<ExecuteOptions>;
-}>;
+  execution: ExecuteOptions;
+};
 
 /** 跨批次保留的声明身份与已完成结果 */
 type WeavePersistentState<TComposite extends AnyCompositeDefinition = AnyCompositeDefinition> = {

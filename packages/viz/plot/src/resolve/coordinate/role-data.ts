@@ -1,5 +1,5 @@
-import type { ExternalRow, DataFieldType, IRDataFieldDefinition } from '@retikz/data';
-import { BuiltinFieldOrderMode, resolveFieldPath } from '@retikz/data';
+import type { ExternalRow, FieldMeasurementType, IRDataFieldDefinition } from '@retikz/data';
+import { BuiltinCategoryOrderMode, resolveFieldPath } from '@retikz/data';
 
 import type { DimensionRole, TickSet } from '../../contract';
 import { markPositionInputs, positionField, positionValue } from '../../contract';
@@ -161,8 +161,8 @@ export const createRoleDataAccess = (
   };
 
   // 某角色（跨所有 mark）绑定字段的全部类型——多 mark 共用一角色时须校验 / 派生全部，不能只看首个
-  const roleFieldTypes = (role: DimensionRole): Array<DataFieldType> => {
-    const types: Array<DataFieldType> = [];
+  const roleFieldTypes = (role: DimensionRole): Array<FieldMeasurementType> => {
+    const types: Array<FieldMeasurementType> = [];
 
     for (const { mark, dataView } of markDataViewsForRole(role)) {
       if (mark.contributeToDomain === false) continue;
@@ -196,7 +196,7 @@ export const createRoleDataAccess = (
         const field = positionField(position[role]);
         if (field === undefined) continue;
         const order = dataView.model.find(definition => definition.name === field)?.order;
-        if (order !== undefined && order !== BuiltinFieldOrderMode.Appearance) found.push(order);
+        if (order !== undefined && order !== BuiltinCategoryOrderMode.Appearance) found.push(order);
       }
     }
 

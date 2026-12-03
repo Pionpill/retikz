@@ -2,7 +2,7 @@ import type { IRScope } from '@retikz/core';
 import type { IRShapeValue } from '@retikz/core';
 import { categoricalColorAt } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
-import { createDataView, DataFieldType } from '@retikz/data';
+import { createDataView, FieldMeasurementType } from '@retikz/data';
 import { resolveScale } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
@@ -139,6 +139,15 @@ const selectLegendDescriptor = (
   return matched[0];
 };
 
+const legendRampTickScale = (
+  domain: readonly [number, number],
+  fieldType: FieldMeasurementType | undefined,
+): PositionScale => {
+  const mapping = resolveScale({ type: 'linear', domain: [...domain], range: [0, 1] }, { values: [] });
+  const scale = positionScaleOf(mapping, 'linear', { continuity: 'continuous', allowsBaseline: true });
+  return { ...scale, tickKind: fieldType === FieldMeasurementType.Temporal ? 'time' : 'number' };
+};
+
 /** 数值刻度 nice 化 + 格式化：复用 axis 的 scaleTicks 链，domain → {value, offset 0..1, label} */
 const niceNumericTicks = (
   domain: readonly [number, number],
@@ -153,15 +162,6 @@ const niceNumericTicks = (
     offset: span === 0 ? 0.5 : ((typeof value === 'number' ? value : Number(value)) - lo) / span,
     label: labels[index],
   }));
-};
-
-const legendRampTickScale = (
-  domain: readonly [number, number],
-  fieldType: DataFieldType | undefined,
-): PositionScale => {
-  const mapping = resolveScale({ type: 'linear', domain: [...domain], range: [0, 1] }, { values: [] });
-  const scale = positionScaleOf(mapping, 'linear', { continuity: 'continuous', allowsBaseline: true });
-  return { ...scale, tickKind: fieldType === DataFieldType.Temporal ? 'time' : 'number' };
 };
 
 const legendRampTicks = (

@@ -117,18 +117,18 @@ export type SubtreeCompileHost = {
 };
 
 /** 当前递归子树的继承环境和布局输入 */
-export type SubtreeCompileContext = Readonly<{
+export type SubtreeCompileContext = {
   /** 父通道无人消费局部几何，命名发布与视觉边界仍独立处理 */
   skipGeometries?: boolean;
   /** 当前原始 Source 子树及其组件运行时输入绑定，生成的普通 child 不继承 */
   compositeInput?: CompositeInputScope;
   /** 子树的布局约束与父布局占位策略，省略时使用默认行为 */
-  layout?: Readonly<{
+  layout?: {
     /** 当前子树接收的父布局约束，普通 Scope 会继续透传 */
     childProposal?: LayoutProposal;
     /** 跳过当前子树向父布局贡献的占位汇总，不影响真实几何与可见边界 */
     skipAllocation?: boolean;
-  }>;
+  };
   /** 当前 scope 累计变换 */
   transformChains: ReadonlyArray<Transform>;
   /** 当前层声明路径前缀 */
@@ -137,10 +137,10 @@ export type SubtreeCompileContext = Readonly<{
   inheritance: CanonicalScopeInheritance;
   /** 当前子树的编译溯源归属标识，仅在开启来源追踪时提供 */
   compileOwner?: CompileOwnerKey;
-}>;
+};
 
 /** 当前递归子树正在构建的输出与延迟任务 */
-export type SubtreeCompileState = Readonly<{
+export type SubtreeCompileState = {
   /** 用于组装 Scene 的图元及待回填的路径占位项 */
   primitives: Array<InternalScenePrimitive>;
   /** 用于计算当前 Scope 包络及相关变换的子元素布局 */
@@ -157,15 +157,15 @@ export type SubtreeCompileState = Readonly<{
   alignmentGuides: Array<LayoutAlignmentGuide>;
   /** 汇入最终编译结果、供调用方读取的 Composite 领域产物 */
   artifacts: Array<CompositeArtifact>;
-}>;
+};
 
 /** 当前递归子树的输入环境与收集状态 */
-export type SubtreeCompileRuntime = Readonly<{
+export type SubtreeCompileRuntime = {
   /** 当前子树的稳定输入 */
   context: SubtreeCompileContext;
   /** 当前子树的可变收集容器 */
   state: SubtreeCompileState;
-}>;
+};
 
 /** 完整编译根或隔离子树；工作区由调用方提供，作者增量树由 Weave 调度 */
 export const assembleCompileSubtree = (

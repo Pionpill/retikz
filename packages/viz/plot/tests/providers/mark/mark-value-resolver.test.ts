@@ -1,4 +1,4 @@
-﻿import { DataFieldType } from '@retikz/data';
+import { FieldMeasurementType } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import { createMarkValueResolver } from '../../../src/providers';
@@ -11,14 +11,18 @@ describe('createMarkValueResolver', () => {
 
   it('解析每行字段标记值', () => {
     const value: IRPlotChannel = 'weight';
-    const resolver = createMarkValueResolver<number>(value, [{ name: 'weight', type: DataFieldType.Continuous }], {
-      channelName: 'weight',
-      expectedFieldType: DataFieldType.Continuous,
-      parse: raw => (typeof raw === 'number' ? raw : undefined),
-    });
+    const resolver = createMarkValueResolver<number>(
+      value,
+      [{ name: 'weight', type: FieldMeasurementType.Continuous }],
+      {
+        channelName: 'weight',
+        expectedFieldType: FieldMeasurementType.Continuous,
+        parse: raw => (typeof raw === 'number' ? raw : undefined),
+      },
+    );
 
     expect(resolver?.field).toBe('weight');
-    expect(resolver?.fieldType).toBe(DataFieldType.Continuous);
+    expect(resolver?.fieldType).toBe(FieldMeasurementType.Continuous);
     expect(resolver?.resolver({ weight: 9 })).toBe(9);
     expect(resolver?.resolver({ weight: 'bad' })).toBeUndefined();
   });
@@ -27,9 +31,9 @@ describe('createMarkValueResolver', () => {
     const value: IRPlotChannel = 'group';
 
     expect(() =>
-      createMarkValueResolver<number>(value, [{ name: 'group', type: DataFieldType.Categorical }], {
+      createMarkValueResolver<number>(value, [{ name: 'group', type: FieldMeasurementType.Categorical }], {
         channelName: 'weight',
-        expectedFieldType: DataFieldType.Continuous,
+        expectedFieldType: FieldMeasurementType.Continuous,
         parse: raw => (typeof raw === 'number' ? raw : undefined),
       }),
     ).toThrow(/weight requires a continuous field/i);

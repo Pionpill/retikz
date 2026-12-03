@@ -1,11 +1,11 @@
 export * from './compile';
-export type { CompositeOutputList } from './output-list';
 export * from './context';
 export * from './failure';
 export * from './handle';
 export * from './layout';
 export * from './measurement';
 export * from './output';
+export type { CompositeOutputList } from './output-list';
 export * from './preflight';
 export * from './probe';
 export * from './proposal';

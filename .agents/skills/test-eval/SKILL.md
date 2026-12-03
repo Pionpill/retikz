@@ -9,6 +9,7 @@ description: Use when designing, implementing, running, or reviewing Retikz pack
 
 ## 范围与接入
 
+- 声明包级全覆盖时，离线自检必须从包的实际公开导出和内置注册表反查题库，逐项核对作者输入 schema（含定义专有参数）是否有直接或嵌套的断言证据；新增或遗漏契约且无证据时自检失败。开放参数能通过校验，不代表已覆盖注册定义的精确契约
 - 以完整命名 schema 为评估单元，如 `NodeSchema`、`PathSchema`、`ScatterChartSchema`；属性路径、分支和跨字段关系是评分与归因粒度，不把完整对象拆成脱离上下文的单字段问答
 - 用例数量由覆盖矩阵决定：盘点全部可达属性、相关描述的独立语义、主要 union 分支与跨字段关系，并映射到用例及可执行断言；仅出现在输入、答案或提示中不算覆盖。递归、开放结构及转换缺口按 reference 明确边界，不以固定题数截断覆盖
 - 仅为拥有作者输入或配置生成契约、且存在语义选择的包接入；依赖 Zod 本身不构成接入理由。Kernel 当前优先 Core，Foundation 原子在实际消费场景中覆盖；其他包及 Inspect 简单配置不要求机械建立 evals

@@ -6,14 +6,14 @@ import type { IRContextualColor } from '../../schemas';
 import { ThemeMode } from '../../shared';
 
 /** 解析数值颜色所需的主色、主题明暗模式和错误定位信息 */
-type ContextualColorResolveContext = Readonly<{
+type ContextualColorResolveContext = {
   /** 完成样式继承与覆盖后的主色 */
   masterColor?: string;
   /** 用于选择混色背景的主题明暗模式 */
   mode: ThemeMode;
   /** 当前颜色字段的 IR 路径，用于错误定位 */
   fieldPath: PropertyPath;
-}>;
+};
 
 /** 浅色模式使用白色背景，深色模式使用黑色背景 */
 const backdropOf = (mode: ThemeMode): string => (mode === ThemeMode.Dark ? '#000000' : '#ffffff');

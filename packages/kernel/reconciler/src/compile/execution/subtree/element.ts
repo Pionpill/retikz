@@ -19,6 +19,7 @@ import {
   safeErrorMessage,
   selectCompositeInputScope,
 } from '@retikz/core';
+import type { AxisAlignedBounds } from '@retikz/math';
 
 import type { CompileOwnerKey } from '../../provenance';
 import type { CompileRuntime } from '../../runtime';
@@ -130,7 +131,7 @@ export class CompileElementExecutor {
   /** 完成绘制输出；根 Scene 无需父布局测量与重放数据 */
   finishDrawing(state: SubtreeCompileState) {
     const primitives = this.finishPrimitives(state);
-    let visualBounds: SubtreeCompilation['visualBounds'];
+    let visualBounds: AxisAlignedBounds | undefined;
     for (const contribution of state.bounds) {
       visualBounds = mergeLayoutBounds(visualBounds, contribution.boundsPoints, contribution.shadow);
     }

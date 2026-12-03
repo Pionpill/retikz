@@ -20,7 +20,7 @@ Declare a logical field model, normalize external rows, then apply JSON-serializ
 ```ts
 import type { ExternalRow, IRDataModel, IRDataTransform } from '@retikz/data';
 
-import { applyTransforms, DataFieldType, resolveDataRows, resolveFieldTypes } from '@retikz/data';
+import { applyTransforms, FieldMeasurementType, resolveDataRows, resolveFieldTypes } from '@retikz/data';
 
 const rows: Array<ExternalRow> = [
   { region: 'north', revenue: '12' },
@@ -29,8 +29,8 @@ const rows: Array<ExternalRow> = [
 ];
 
 const model: IRDataModel = [
-  { name: 'region', type: DataFieldType.Categorical },
-  { name: 'revenue', type: DataFieldType.Continuous },
+  { name: 'region', type: FieldMeasurementType.Categorical },
+  { name: 'revenue', type: FieldMeasurementType.Continuous },
 ];
 
 const sourceFields = new Set(['region', 'revenue']);
@@ -58,7 +58,7 @@ The model and transform operations are serializable. `rows`, custom parser funct
 
 | Area             | Public entry points                                                                                                  |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Data contracts   | `DataReferenceSchema`, `DataModelSchema`, `DataFieldType`, and schema-derived `IRDataXxx` types                      |
+| Data contracts   | `DataReferenceSchema`, `DataModelSchema`, `FieldMeasurementType`, and schema-derived `IRDataXxx` types               |
 | Field processing | `resolveFieldTypes`, `collectFormatFields`, `applyFieldResolver`, `resolveDataRows`, `assertBoundData`               |
 | Data transforms  | `applyTransforms`, `applyTransformsToDataView`, `TransformSchema`                                                    |
 | Statistics       | reducer and selector schemas, `defineStatisticsReducer`, `defineRowSelector`                                         |
@@ -69,11 +69,11 @@ The model and transform operations are serializable. `rows`, custom parser funct
 Built-ins and custom definitions use the same registry path. For example, a reusable field format can be registered without putting its parser function into IR:
 
 ```ts
-import { DataFieldType, defineFieldFormat, resolveFormatRegistry } from '@retikz/data';
+import { FieldMeasurementType, defineFieldFormat, resolveFormatRegistry } from '@retikz/data';
 
 const currencyFormat = defineFieldFormat({
   name: 'currency',
-  impliedType: DataFieldType.Continuous,
+  impliedType: FieldMeasurementType.Continuous,
   parse: raw => Number(String(raw).replaceAll(',', '').replace('$', '')),
 });
 

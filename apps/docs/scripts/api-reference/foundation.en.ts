@@ -177,6 +177,51 @@ const translations: Readonly<Record<string, string>> = {
     'Determines whether a dynamic value inherits from a Retikz structured domain error',
   '解析无需宿主环境即可确定的静态 CSS color 子集':
     'Parses the static CSS color subset that can be resolved without a host environment',
+  '相对明确根对象的属性路径；字符串为对象属性，数字为数组下标':
+    'Property path relative to a known root object; strings address object properties and numbers address array indices',
+  按路径段内容与类型判断两条属性路径是否相等:
+    'Checks whether two property paths match in both segment values and segment types',
+  左侧属性路径: 'Left property path',
+  右侧属性路径: 'Right property path',
+  '长度、每段值及字符串/数字类型均完全一致时返回 true':
+    'Returns true when length, every segment value, and string/number types all match',
+  '判断属性路径是否以指定前缀开头（包含前缀自身）':
+    'Checks whether a property path starts with the given prefix (including the prefix itself)',
+  待检查的完整属性路径: 'Full property path to check',
+  预期的前缀路径: 'Expected prefix path',
+  '`path` 的前 `prefix.length` 段与 `prefix` 逐段相等时返回 true':
+    'Returns true when the first `prefix.length` segments of `path` match `prefix` segment by segment',
+  逐段比较两条属性路径的顺序: 'Compares two property paths segment by segment',
+  '数字段按数值大小排序并排在字符串段之前，字符串段按码点顺序比较；前缀相同时祖先路径排在后代之前':
+    'Numeric segments compare numerically and sort before string segments; string segments compare by code point, and ancestors sort before descendants when sharing a prefix.',
+  '负数表示 `left` 靠前，0 表示相等，正数表示 `right` 靠前':
+    'Negative when `left` sorts first, 0 when equal, positive when `right` sorts first',
+  '将属性路径编码为可用于 Map 键的稳定字符串，保留数字与字符串段的区别':
+    'Encodes a property path into a stable Map key string while distinguishing number segments from string segments',
+  待编码的属性路径: 'Property path to encode',
+  'JSON 编码后的路径键字符串': 'JSON-encoded path key string',
+  '将属性路径格式化为可读的属性访问表达式，空路径显示为 `$`':
+    'Formats a property path into a readable property-access expression, rendering an empty path as `$`',
+  待格式化的属性路径: 'Property path to format',
+  '可读路径字符串；合法标识符用点号连接，数组下标与特殊键名使用方括号':
+    'Readable path string; valid identifiers use dot notation while array indices and special keys use brackets',
+  '沿属性路径读取 JSON 数据的自身属性；路径段与容器类型不匹配或属性缺失时返回 undefined':
+    'Reads an own property along a path in JSON data; returns undefined on container/segment mismatch or missing properties',
+  读取起点: 'Root value to read from',
+  相对根对象的属性路径: 'Property path relative to the root object',
+  '目标位置的值；数组仅接受非负安全整数下标，普通对象仅接受字符串自身属性键，否则返回 undefined':
+    'Value at the target location; arrays accept only non-negative safe integer indices and plain objects accept only own string keys, otherwise returns undefined',
+  '一次 owner 执行阶段的确定性工作量记录': 'Deterministic workload record for one execution phase of an owner',
+  '发出记录的 owner': 'Owner that emitted the record',
+  被观测的执行阶段: 'Observed execution phase',
+  阶段使用的计数单位: 'Counting unit used by the phase',
+  阶段的完成方式: 'Outcome describing how the phase completed',
+  '本阶段访问的实体 occurrence 数': 'Number of entity occurrences visited in this phase',
+  '本阶段复用的实体 occurrence 数': 'Number of entity occurrences reused in this phase',
+  '本阶段发生变化的实体 occurrence 数': 'Number of entity occurrences changed in this phase',
+  '接收 owner 性能记录的同步出口': 'Synchronous sink receiving owner performance trace records',
+  '携带 owner 的性能记录': 'Performance trace record emitted by an owner',
+  '无返回值；异常由调用方隔离': 'No return value; exceptions are isolated by the caller',
 };
 
 /** 将中文 JSDoc 投影为英文文案，缺少审阅后的映射时终止生成 */

@@ -1,9 +1,8 @@
-import type { IRCoordinate, PolarPosition, IRAbsoluteTarget } from '../../schemas';
-import { isPositionTuple } from '../../shared';
+import type { IRAbsoluteTarget, IRCoordinate, PolarPosition } from '../../schemas';
 import type {
   CanonicalAbsoluteTarget,
-  CanonicalPosition,
   CanonicalPolarPosition,
+  CanonicalPosition,
   PositionResolveContext,
 } from './types';
 
@@ -11,7 +10,7 @@ import type {
 export const resolvePolarPosition = (position: PolarPosition): CanonicalPolarPosition => {
   const { origin = [0, 0], angle, radius } = position;
   return {
-    origin: typeof origin === 'string' ? origin : isPositionTuple(origin) ? [...origin] : resolvePolarPosition(origin),
+    origin: typeof origin === 'string' || Array.isArray(origin) ? origin : resolvePolarPosition(origin),
     angle,
     radius,
   };
@@ -19,23 +18,19 @@ export const resolvePolarPosition = (position: PolarPosition): CanonicalPolarPos
 
 /** 补齐绝对目标中的嵌套位置表达式 */
 export const resolveAbsoluteTarget = (target: IRAbsoluteTarget): CanonicalAbsoluteTarget => {
-  if (isPositionTuple(target)) return [...target];
-  if ('id' in target) return { ...target };
-  if ('between' in target)
+  if (Array.isArray(target) || 'id' in target) return target;
+  if ('between' in target) {
     return {
       between: [resolveAbsoluteTarget(target.between[0]), resolveAbsoluteTarget(target.between[1])],
       fraction: target.fraction,
     };
-  if ('offset' in target)
+  }
+  if ('offset' in target) {
     return {
-      of:
-        typeof target.of === 'string'
-          ? target.of
-          : isPositionTuple(target.of)
-            ? [...target.of]
-            : resolvePolarPosition(target.of),
-      offset: [...target.offset],
+      of: typeof target.of === 'string' || Array.isArray(target.of) ? target.of : resolvePolarPosition(target.of),
+      offset: target.offset,
     };
+  }
   return resolvePolarPosition(target);
 };
 
@@ -44,23 +39,8 @@ export const resolvePosition = (
   position: IRCoordinate['position'],
   context: PositionResolveContext,
 ): CanonicalPosition => {
-  if (!isPositionTuple(position) && 'direction' in position)
+  if (!Array.isArray(position) && 'direction' in position) {
     return { ...position, distance: position.distance ?? context.nodeDistance };
-  if (isPositionTuple(position)) return [...position];
-  if ('between' in position)
-    return {
-      between: [resolveAbsoluteTarget(position.between[0]), resolveAbsoluteTarget(position.between[1])],
-      fraction: position.fraction,
-    };
-  if ('offset' in position)
-    return {
-      of:
-        typeof position.of === 'string'
-          ? position.of
-          : isPositionTuple(position.of)
-            ? [...position.of]
-            : resolvePolarPosition(position.of),
-      offset: [...position.offset],
-    };
-  return resolvePolarPosition(position);
+  }
+  return resolveAbsoluteTarget(position) as CanonicalPosition;
 };

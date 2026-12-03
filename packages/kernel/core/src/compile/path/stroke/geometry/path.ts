@@ -138,7 +138,7 @@ export const createStrokePathGeometry = (
   for (let commandIndex = 0; commandIndex < commands.length; commandIndex += 1) {
     const command = commands[commandIndex];
     if (command.kind === 'move') {
-      cursor = [command.to[0], command.to[1]];
+      cursor = command.to;
       subPathStart = cursor;
       subPathIndex += 1;
       subPaths.push({ index: subPathIndex, logicalStart: logicalDistance, logicalEnd: logicalDistance });
@@ -149,10 +149,8 @@ export const createStrokePathGeometry = (
 
     let from = cursor;
     let to: IRPosition;
-    if (command.kind === 'line') {
-      to = [command.to[0], command.to[1]];
-    } else if (command.kind === 'quad' || command.kind === 'cubic') {
-      to = [command.to[0], command.to[1]];
+    if (command.kind === 'line' || command.kind === 'quad' || command.kind === 'cubic') {
+      to = command.to;
     } else if (command.kind === 'arc' || command.kind === 'ellipseArc') {
       const arcSegment = curveSegmentOfOccurrence({ command, from: cursor, to: cursor });
       from = curve.sampleAt(arcSegment, 0).point;

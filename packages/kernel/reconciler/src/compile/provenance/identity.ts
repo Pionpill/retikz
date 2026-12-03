@@ -5,6 +5,7 @@ import type {
   CompileNamespaceKey,
   CompileOwnerKey,
   CompileProvenanceOwner,
+  CompileSceneOccurrence,
   CompileSceneProvenance,
   SceneIdentity,
   SceneOccurrence,
@@ -21,11 +22,13 @@ export const createSceneIdentity = (path: ReadonlyArray<string>): SceneIdentity 
     });
   if (path.length === 0) throw invalidPath();
   for (let index = 0; index < path.length; index += 1) {
-    if (!(index in path)) throw invalidPath();
     assertNonEmptyString(path[index], `Runtime identity path segment ${index}`, invalidPath);
   }
   return Object.freeze({ path: Object.freeze([...path]) });
 };
+
+/** 内部快路径：由本模块已验证非空段构造的身份，免重复逐段校验 */
+const createTrustedSceneIdentity = (path: Array<string>): SceneIdentity => Object.freeze({ path: Object.freeze(path) });
 
 /** 按路径长度、顺序和每段的字符串值比较身份 */
 export const sceneIdentityEquals = (left: SceneIdentity, right: SceneIdentity): boolean =>
@@ -78,14 +81,19 @@ export const SCENE_ROOT_IDENTITY = createSceneIdentity(['root']);
 /** 在单次提交内复用同一来源身份，不引入渲染宿主状态 */
 export const createSceneBindingResolver = (revision: number | string) => {
   const owners = new Map<SceneOwnerPath, SceneIdentity>();
-  return ({ ownerPath, emission }: CompileSceneProvenance['occurrences'][number]) => {
+  return ({ ownerPath, emission }: CompileSceneOccurrence) => {
     let semanticOwner = owners.get(ownerPath);
     if (semanticOwner === undefined) {
-      semanticOwner = createSceneIdentity(ownerPath.map(segment => segment ?? String(revision)));
+      semanticOwner = createTrustedSceneIdentity(ownerPath.map(segment => segment ?? String(revision)));
       owners.set(ownerPath, semanticOwner);
     }
     return {
-      identity: createSceneIdentity([...semanticOwner.path, 'emission', emission.role, String(emission.ordinal)]),
+      identity: createTrustedSceneIdentity([
+        ...semanticOwner.path,
+        'emission',
+        emission.role,
+        String(emission.ordinal),
+      ]),
       semanticOwner,
     };
   };

@@ -1,5 +1,5 @@
 import type { IRChild, IRNode, IRPath, IRScope, IRNodeDefault, IRPathDefault } from '@retikz/core';
-import { DEFAULT_RESOLVED_THEME } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import { lowerPlotWithLineage } from '@retikz/plot';
 import { LegendSchema } from '@retikz/standard/presentation';
 import { describe, expect, it } from 'vitest';
@@ -43,7 +43,7 @@ const chartOf = (properties: Record<string, unknown> = {}, series = true, extras
   expect(ConnectedScatterChartSchema.parse(JSON.parse(JSON.stringify(source)))).toEqual(source);
 
   return resolveChartContent(source, {
-    theme: DEFAULT_RESOLVED_THEME,
+    theme: DEFAULT_CANONICAL_THEME,
     recipe: connectedScatterChartDefinition,
     chartThemeDefinitions: [],
     runtime,

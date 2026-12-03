@@ -1,4 +1,4 @@
-import { DEFAULT_RESOLVED_THEME } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import { resolveCoordinateRegistry } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject, string, number } from 'zod';
@@ -77,7 +77,7 @@ const resolve = (input = source) => {
     },
   ]);
   const content = resolveChartContent(input, {
-    theme: { ...DEFAULT_RESOLVED_THEME, name: 'clean' },
+    theme: { ...DEFAULT_CANONICAL_THEME, name: 'clean' },
     recipe,
     chartThemeDefinitions: [registry.themes.get('clean')!],
     runtime: registry.runtime,
@@ -137,7 +137,7 @@ describe('Chart 解析', () => {
     ]);
     expect(() =>
       resolveChartContent(source, {
-        theme: DEFAULT_RESOLVED_THEME,
+        theme: DEFAULT_CANONICAL_THEME,
         recipe: failingRecipe,
         chartThemeDefinitions: [],
         runtime: registry.runtime,
@@ -152,7 +152,7 @@ describe('Chart 解析', () => {
     const coordinates = resolveCoordinateRegistry([{ ...cartesian, schema }]);
     const coordinate = { type: 'offset', height: 20 };
     const result = resolveChartContent(sourceSchema.parse({ ...source, coordinate }), {
-      theme: DEFAULT_RESOLVED_THEME,
+      theme: DEFAULT_CANONICAL_THEME,
       recipe,
       chartThemeDefinitions: [],
       runtime: { ...registry.runtime, coordinates },

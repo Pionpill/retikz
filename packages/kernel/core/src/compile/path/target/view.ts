@@ -8,17 +8,17 @@ import type {
   IRRelativeTarget,
   IRTarget,
 } from '../../../schemas';
-import { isNodeTargetLike, isRelativeAccumulateTargetLike, isRelativeTargetLike } from '../../../shared';
 import type { BoundaryStore } from '../../boundary';
 import { evaluateBoundaryPoint, clipBoundaryPolyline, createBoundaryStore } from '../../boundary';
 import type { PositionTargetEvaluateContext } from '../../reference';
 import { evaluatePositionTarget } from '../../reference';
+import { serializeResourceContent } from '../../resource';
 import type { ComposedScopeTransform } from '../../shared';
 import { applyScopeTransform, composeScopeTransform, inverseScopeTransform } from '../../shared';
 import type { PathTargetView, TargetResolution } from '../types';
 
 /** 判断 target 是否为按 id 引用节点或坐标的对象目标 */
-const isNodeTarget = (t: IRTarget): t is IRNodeTarget => isNodeTargetLike(t);
+const isNodeTarget = (t: IRTarget): t is IRNodeTarget => !Array.isArray(t) && 'id' in t;
 
 /** 判断 target 是否需要由节点边界自动裁剪决定端点 */
 export const isAutoBoundaryTarget = (target: IRTarget): boolean =>
@@ -26,10 +26,10 @@ export const isAutoBoundaryTarget = (target: IRTarget): boolean =>
 
 /** 判断 target 是否为进入 emit 前应被 path 游标归一化的相对端点 */
 const isRelative = (t: IRTarget): t is IRRelativeTarget | IRRelativeAccumulateTarget =>
-  isRelativeTargetLike(t) || isRelativeAccumulateTargetLike(t);
+  !Array.isArray(t) && ('relative' in t || 'relativeAccumulate' in t);
 
 /** 在世界坐标系叠加节点目标的 offset */
-const addOffset = (base: IRPosition, offset: IRNodeTarget['offset']): IRPosition =>
+const addOffset = (base: IRPosition, offset: IRPosition | undefined): IRPosition =>
   offset ? [base[0] + offset[0], base[1] + offset[1]] : base;
 
 /** 在编译阶段绑定路径目标，保留布局引用与来源 */
@@ -56,25 +56,7 @@ export const targetKeyOf = (target: IRTarget): string => {
     return Number.isFinite(target[0]) && Number.isFinite(target[1])
       ? `[${target[0]},${target[1]}]`
       : JSON.stringify(target);
-  const stable = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(stable);
-    if (value !== null && typeof value === 'object') {
-      // ⚡只排序字段名，直接构造规范对象，避免两轮条目元组与数组分配
-      const source = value as Record<string, unknown>;
-      const result: Record<string, unknown> = {};
-      for (const key of Object.keys(source).sort((left, right) => left.localeCompare(right))) {
-        const item = stable(source[key]);
-        if (key === '__proto__')
-          Object.defineProperty(result, key, { value: item, enumerable: true, configurable: true, writable: true });
-        else result[key] = item;
-      }
-      return result;
-    }
-
-    return value;
-  };
-
-  return JSON.stringify(stable(target));
+  return serializeResourceContent(target);
 };
 
 /** 从目标绑定结果构造只读查询视图，不再访问命名空间或定义注册表 */
@@ -90,6 +72,11 @@ export const pathTargetViewOf = (
 
   const bindingOf = (target: IRTarget): TargetResolution | undefined =>
     byTarget.size === 0 ? undefined : byTarget.get(targetKeyOf(target));
+
+  const boundaryStateOf = (binding: TargetResolution, shape: NonNullable<TargetResolution['geometry']>['shape']) => {
+    const state = boundaryStore.getOrCreateState(shape);
+    return binding.irPath === undefined ? state : { ...state, irPath: binding.irPath };
+  };
 
   const pointOf = (target: IRTarget): IRPosition | null => {
     if (isRelative(target)) return null;
@@ -107,20 +94,17 @@ export const pathTargetViewOf = (
       const binding = bindingOf(target);
       if (binding?.geometry === undefined || !isNodeTarget(target) || !isAutoBoundaryTarget(target)) return [...points];
 
-      const transform = resolveTransform(scopeChain);
       const node = binding.geometry;
+      const transform = scopeChain.length === 0 ? undefined : resolveTransform(scopeChain);
       const clipped = clipBoundaryPolyline(
         node,
-        points.map(position => applyScopeTransform(position, transform)),
+        transform === undefined ? points : points.map(position => applyScopeTransform(position, transform)),
         target.boundary,
         binding.canonicalBoundary,
         warn === undefined ? undefined : (code, message) => warn(code, message, binding),
-        {
-          ...boundaryStore.getOrCreateState(node.shape),
-          irPath: binding.irPath ?? boundaryStore.getOrCreateState(node.shape).irPath,
-        },
+        boundaryStateOf(binding, node.shape),
       );
-      return clipped.map(position => inverseScopeTransform(position, transform));
+      return transform === undefined ? clipped : clipped.map(position => inverseScopeTransform(position, transform));
     },
     clipTarget: (target, toward, scopeChain) => {
       const binding = bindingOf(target);
@@ -134,10 +118,11 @@ export const pathTargetViewOf = (
               ? target
               : null;
 
-      const transform = resolveTransform(scopeChain);
       const node = binding.geometry;
       const boundary = target.boundary;
-      const towardGlobal = scopeChain.length === 0 ? toward : applyScopeTransform(toward, transform);
+      const transform = scopeChain.length === 0 ? undefined : resolveTransform(scopeChain);
+      const towardGlobal = transform === undefined ? toward : applyScopeTransform(toward, transform);
+      const state = boundaryStateOf(binding, node.shape);
       const base =
         target.anchor === undefined
           ? evaluateBoundaryPoint(
@@ -146,18 +131,12 @@ export const pathTargetViewOf = (
               boundary,
               binding.canonicalBoundary,
               warn === undefined ? undefined : (code, message) => warn(code, message, binding),
-              {
-                ...boundaryStore.getOrCreateState(node.shape),
-                irPath: binding.irPath ?? boundaryStore.getOrCreateState(node.shape).irPath,
-              },
+              state,
             )
-          : boundaryStore.getOrCreateAnchor(node, target.anchor, boundary, binding.canonicalBoundary, {
-              ...boundaryStore.getOrCreateState(node.shape),
-              irPath: binding.irPath ?? boundaryStore.getOrCreateState(node.shape).irPath,
-            });
+          : boundaryStore.getOrCreateAnchor(node, target.anchor, boundary, binding.canonicalBoundary, state);
       const global = addOffset(base, target.offset);
 
-      return scopeChain.length === 0 ? global : inverseScopeTransform(global, transform);
+      return transform === undefined ? global : inverseScopeTransform(global, transform);
     },
   };
 };

@@ -9,23 +9,20 @@ import type { ClipRegistry } from '../resource';
 import type { CompileWarning } from '../shared';
 
 /** Scope 子元素计算前的准备状态，不代表包络已就绪 */
-export type ScopePlacementPreparation = Readonly<{
+export type ScopePlacementPreparation = {
   /** 已在父坐标系解析的放置目标 */
   positionTarget?: IRPosition;
   /** 不依赖包络时可提前使用的自身变换 */
   preliminaryTransforms?: Array<Transform>;
-}>;
+};
 
-/** Scope 编译结果，不持有子树图元或跨次失效状态 */
-export type CompiledScope = Pick<CompiledBoundaryGeometry, 'shape' | 'boundary'> &
-  Readonly<{
-    /** 完整布局与本次已知的局部产物 */
-    layout: WithRequiredProperties<PreparedScopeLayout, 'overall'>;
-    /** 分组自身绘制属性与已知裁剪产物 */
-    emit: WithRequiredProperties<PreparedScopeEmit, 'overall'>;
-    /** 父级输出排序所需的当前声明 */
-    zIndex?: IRScope['zIndex'];
-  }>;
+/** 子元素聚合形成的最终包络，不包含节点文字 */
+export type CompiledScopeGeometry = {
+  /** 包络最终矩形；circle 包络的宽高相等 */
+  rect: CenteredBox;
+  /** 包络连接外扩距离，默认四边均为零 */
+  margin: BoundsInsets;
+};
 
 /** Scope 完整布局计算结果，不含能力绑定 */
 export type CompiledScopeLayout = {
@@ -44,7 +41,7 @@ export type PreparedScopeLayout = {
   /** 子树执行前冻结的引用与初步变换；对象内缺省字段仍代表已计算 */
   preparation?: ScopePlacementPreparation;
   /** 包络确定后的最终自身变换 */
-  placement?: CompiledScopeLayout['transforms'];
+  placement?: Array<Transform>;
 };
 
 /** 调用方保证当前外观、动画与资源环境有效的 Scope 绘制产物 */
@@ -55,6 +52,16 @@ export type PreparedScopeEmit = {
   clip?: Pick<GroupPrimitive, 'clipRef'>;
 };
 
+/** Scope 编译结果，不持有子树图元或跨次失效状态 */
+export type CompiledScope = Pick<CompiledBoundaryGeometry, 'shape' | 'boundary'> & {
+  /** 完整布局与本次已知的局部产物 */
+  layout: WithRequiredProperties<PreparedScopeLayout, 'overall'>;
+  /** 分组自身绘制属性与已知裁剪产物 */
+  emit: WithRequiredProperties<PreparedScopeEmit, 'overall'>;
+  /** 父级输出排序所需的当前声明 */
+  zIndex?: number;
+};
+
 /** Scope 可复用阶段产物，Core 不判断跨次有效性 */
 export type PreparedScopeCompilation = {
   /** 完整或局部布局 */
@@ -63,19 +70,11 @@ export type PreparedScopeCompilation = {
   emit?: PreparedScopeEmit;
 };
 
-/** 子元素聚合形成的最终包络，不包含节点文字 */
-export type CompiledScopeGeometry = {
-  /** 包络最终矩形；circle 包络的宽高相等 */
-  rect: CenteredBox;
-  /** 包络连接外扩距离，默认四边均为零 */
-  margin: BoundsInsets;
-};
-
 /** Scope 自身几何声明，不包含子树 */
 export type InputScopeCompile = Omit<IRScope, 'children'>;
 
 /** 分组编译使用的子布局、定位、裁剪与诊断能力 */
-export type ScopeCompileContext = Readonly<{
+export type ScopeCompileContext = {
   /** 当前位置读取能力 */
   positionContext: PositionTargetEvaluateContext;
   /** 当前子元素的布局贡献 */
@@ -92,4 +91,4 @@ export type ScopeCompileContext = Readonly<{
   irPath: PropertyPath;
   /** 当前诊断接收器 */
   onWarn: (warning: CompileWarning) => void;
-}>;
+};

@@ -35,20 +35,19 @@ const nodeBaselineYsOf = (layout: Pick<CompiledNodeLayout, 'geometry' | 'text'>,
 
   const emittedLineHeight = round(text.lineHeight);
   const baselineOffsets = text.baselineOffsets;
-  const firstBaseline =
-    baselineOffsets !== undefined && baselineOffsets.length === lineCount
-      ? blockTop + baselineOffsets[0]
-      : calculateAlphabeticBaselineY({
-          y: layout.geometry.contentCenter[1],
-          baseline: 'middle',
-          lineCount,
-          lineHeight: emittedLineHeight,
-          fontSize: text.font.size,
-        });
+  if (baselineOffsets !== undefined && baselineOffsets.length === lineCount) {
+    return baselineOffsets.map(offset => blockTop + offset);
+  }
 
-  return baselineOffsets?.length === lineCount
-    ? baselineOffsets.map(offset => blockTop + offset)
-    : text.lines.map((_, index) => firstBaseline + index * emittedLineHeight);
+  const firstBaseline = calculateAlphabeticBaselineY({
+    y: layout.geometry.contentCenter[1],
+    baseline: 'middle',
+    lineCount,
+    lineHeight: emittedLineHeight,
+    fontSize: text.font.size,
+  });
+
+  return text.lines.map((_, index) => firstBaseline + index * emittedLineHeight);
 };
 
 /** 发出节点正文图元 */

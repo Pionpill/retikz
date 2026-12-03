@@ -1,9 +1,9 @@
 import { createReadonlyMap } from '@retikz/foundation';
 
 import { RetikzDataError } from '../error';
-import { BuiltinFieldOrderMode } from '../model';
+import { BuiltinCategoryOrderMode } from '../model';
 import { freezeDefinitions } from '../shared';
-import type { FieldOrderDefinition } from './contract';
+import type { FieldOrderContext, FieldOrderDefinition } from './contract';
 import { defineFieldOrder } from './contract';
 
 /** 按固定文本序与任意长度 ASCII 整数片段比较类别，不改写原始值 */
@@ -24,27 +24,37 @@ const compareNatural = (a: string | number, b: string | number): number => {
   return left.length - right.length;
 };
 
-/** 保留既有全数字比较与 locale 字符串比较规则 */
+/** 同一类别域的比较模式只需判断一次 */
+const compareCategories = (a: string | number, b: string | number, numeric: boolean): number =>
+  numeric ? (a === b ? 0 : a < b ? -1 : 1) : String(a).localeCompare(String(b));
+
 const compareAscending: FieldOrderDefinition['compare'] = (a, b, context) =>
-  context.values.every(value => typeof value === 'number')
-    ? a === b
-      ? 0
-      : a < b
-        ? -1
-        : 1
-    : String(a).localeCompare(String(b));
+  compareCategories(
+    a,
+    b,
+    context.values.every(value => typeof value === 'number'),
+  );
+
+/** ⚡域排序时准备内置升序比较；自定义定义保留原比较器与调用接收者 */
+export const prepareCategoryComparator = (definition: FieldOrderDefinition, context: FieldOrderContext) => {
+  if (definition.compare === compareAscending) {
+    const numeric = context.values.every(value => typeof value === 'number');
+    return (a: string | number, b: string | number) => compareCategories(a, b, numeric);
+  }
+  return (a: string | number, b: string | number) => definition.compare(a, b, context);
+};
 
 /** 内置与自定义共享相同的比较协议 */
 export const BUILTIN_FIELD_ORDERS: ReadonlyArray<FieldOrderDefinition> = freezeDefinitions([
-  defineFieldOrder({ name: BuiltinFieldOrderMode.Appearance, compare: () => 0 }),
-  defineFieldOrder({ name: BuiltinFieldOrderMode.Ascending, compare: compareAscending }),
+  defineFieldOrder({ name: BuiltinCategoryOrderMode.Appearance, compare: () => 0 }),
+  defineFieldOrder({ name: BuiltinCategoryOrderMode.Ascending, compare: compareAscending }),
   defineFieldOrder({
-    name: BuiltinFieldOrderMode.Descending,
+    name: BuiltinCategoryOrderMode.Descending,
     compare: (a, b, context) =>
       -compareAscending(a, b, context) || context.values.indexOf(b) - context.values.indexOf(a),
   }),
-  defineFieldOrder({ name: BuiltinFieldOrderMode.NaturalAscending, compare: compareNatural }),
-  defineFieldOrder({ name: BuiltinFieldOrderMode.NaturalDescending, compare: (a, b) => -compareNatural(a, b) }),
+  defineFieldOrder({ name: BuiltinCategoryOrderMode.NaturalAscending, compare: compareNatural }),
+  defineFieldOrder({ name: BuiltinCategoryOrderMode.NaturalDescending, compare: (a, b) => -compareNatural(a, b) }),
 ]);
 
 /**

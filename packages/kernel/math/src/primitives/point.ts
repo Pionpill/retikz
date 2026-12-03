@@ -1,4 +1,5 @@
 import { DEFAULT_EPSILON } from '../constants';
+import { DEG_TO_RAD } from './angle';
 
 /** 二维向量，格式为 `[x, y]` */
 export type Vector2 = [number, number];
@@ -10,7 +11,7 @@ export type Position = Vector2;
  * 有限数值守卫，会排除 Infinity 和 NaN
  * @param value 待判定的动态值
  */
-export const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+export const isFiniteNumber = (value: unknown): value is number => Number.isFinite(value);
 
 /**
  * 有限二维点守卫
@@ -18,12 +19,6 @@ export const isFiniteNumber = (value: unknown): value is number => typeof value 
  */
 export const isFinitePoint = (value: unknown): value is Position =>
   Array.isArray(value) && value.length === 2 && isFiniteNumber(value[0]) && isFiniteNumber(value[1]);
-
-/**
- * 无限数值守卫，仅接受正负 Infinity
- * @param value 待判定的动态值
- */
-export const isInfiniteNumber = (value: unknown): value is number => value === Infinity || value === -Infinity;
 
 /** 二维向量运算；不修改输入，单位化退化时可返回传入的 fallback 引用 */
 export const vector2 = {
@@ -57,7 +52,7 @@ export const vector2 = {
   },
   /** 角度（度）转单位向量 */
   fromAngleDegrees: (angle: number): Vector2 => {
-    const radians = (angle * Math.PI) / 180;
+    const radians = angle * DEG_TO_RAD;
     return [Math.cos(radians), Math.sin(radians)];
   },
   /** 左手法向量 `[-y, x]`；不改变输入长度 */

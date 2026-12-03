@@ -15,8 +15,7 @@ export const resolveDropShadow = (shadow: ShadowPreset | IRDropShadow | undefine
   if (shadow === undefined) return undefined;
 
   if (typeof shadow === 'string') {
-    const preset = SHADOW_PRESETS[shadow];
-    return preset ? { ...preset } : undefined;
+    return SHADOW_PRESETS[shadow] ?? undefined;
   }
 
   const { preset, ...explicit } = shadow;

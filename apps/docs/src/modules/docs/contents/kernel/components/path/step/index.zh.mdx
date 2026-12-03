@@ -354,7 +354,7 @@ const view = mount(document.getElementById('diagram')!, ir);
     {
       name: 'Step.to',
       kind: 'property',
-      type: 'DslTarget = IRTarget | string',
+      type: 'InputTarget = IRTarget | string',
       description:
         '目标可使用：\n\n- 节点 id 或 `{ id, anchor?, boundary? }`\n- `[x, y]` 坐标或极坐标\n- `{ of, offset }` 偏移\n- `{ relative: [x, y] }` 或 `{ relativeAccumulate: [x, y] }` 相对坐标\n\n`axis-line` 只接受节点目标或笛卡尔坐标',
     },
@@ -380,7 +380,7 @@ const view = mount(document.getElementById('diagram')!, ir);
     {
       name: 'Step.from',
       kind: 'property',
-      type: 'DslTarget = IRTarget | string',
+      type: 'InputTarget = IRTarget | string',
       description: 'rectangle 的另一对角，写法与 to 相同',
     },
     { name: 'Step.cornerRadius', kind: 'property', type: 'number', description: '矩形四角半径，按边长限制到可用范围' },

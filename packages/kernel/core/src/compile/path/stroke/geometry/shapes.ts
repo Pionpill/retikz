@@ -201,94 +201,26 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
       return true;
     }
 
-    if (typeof step.radius === 'number') {
-      const radius = step.radius;
-      commandEmitter.startSegment(pointAtArcAngle(center, radius, step.startAngle));
-      commandEmitter.emitArc({ center, radius, startAngle: step.startAngle, endAngle: step.endAngle });
-      boundsPoints.push(
-        ...collectArcBoundingCandidates({
-          center,
-          radius,
-          startAngleDeg: step.startAngle,
-          endAngleDeg: step.endAngle,
-        }),
-      );
-      cursor.setPenOverride(pointAtArcAngle(center, radius, step.endAngle));
-
-      return true;
-    }
-
-    warn(BuiltinCompileWarningCode.ArcMissingRadius, 'Arc step requires radius; the entire path is skipped', [
-      'children',
-      index,
-    ]);
-
-    return false;
-  }
-
-  if (step.kind === 'circlePath') {
-    const center = previous.anchor;
     const radius = step.radius;
-    if (step.startAngle !== undefined && step.endAngle !== undefined) {
-      const startAngle = step.startAngle;
-      const endAngle = step.endAngle;
-      commandEmitter.startSegment(
-        pointAtEllipseArcAngle({ center, radiusX: radius, radiusY: radius, angleDeg: startAngle }),
-      );
-      commandEmitter.emitEllipseArc({ center, radiusX: radius, radiusY: radius, startAngle, endAngle });
-
-      boundsPoints.push(
-        ...collectEllipseArcBoundingCandidates({
-          center,
-          radiusX: radius,
-          radiusY: radius,
-          startAngleDeg: startAngle,
-          endAngleDeg: endAngle,
-        }),
-      );
-
-      const closing = lowerPartialArcClosure(step.closed, index, warn);
-      if (closing === 'chord') {
-        commandEmitter.emitClose();
-        cursor.setPenOverride(
-          pointAtEllipseArcAngle({ center, radiusX: radius, radiusY: radius, angleDeg: startAngle }),
-        );
-      } else if (closing === 'sector') {
-        commandEmitter.emitLine(center);
-        commandEmitter.emitClose();
-        cursor.setPenOverride(center);
-      } else {
-        cursor.setPenOverride(pointAtEllipseArcAngle({ center, radiusX: radius, radiusY: radius, angleDeg: endAngle }));
-      }
-
-      return true;
-    }
-
-    if (step.startAngle !== undefined || step.endAngle !== undefined) {
-      warn(
-        BuiltinCompileWarningCode.PartialArcNeedsBothAngles,
-        'circlePath needs both startAngle and endAngle for a partial circle; treated as a full circle',
-        ['children', index],
-      );
-    }
-
-    commandEmitter.startSegment([center[0] + radius, center[1]]);
-    commandEmitter.emitEllipseArc({ center, radiusX: radius, radiusY: radius, startAngle: 0, endAngle: 360 });
+    commandEmitter.startSegment(pointAtArcAngle(center, radius, step.startAngle));
+    commandEmitter.emitArc({ center, radius, startAngle: step.startAngle, endAngle: step.endAngle });
     boundsPoints.push(
-      [center[0] + radius, center[1]],
-      [center[0] - radius, center[1]],
-      [center[0], center[1] + radius],
-      [center[0], center[1] - radius],
+      ...collectArcBoundingCandidates({
+        center,
+        radius,
+        startAngleDeg: step.startAngle,
+        endAngleDeg: step.endAngle,
+      }),
     );
-    cursor.setPenOverride(center);
+    cursor.setPenOverride(pointAtArcAngle(center, radius, step.endAngle));
 
     return true;
   }
 
-  if (step.kind === 'ellipsePath') {
+  if (step.kind === 'circlePath' || step.kind === 'ellipsePath') {
     const center = previous.anchor;
-    const radiusX = step.radius.x;
-    const radiusY = step.radius.y;
+    const radiusX = step.kind === 'circlePath' ? step.radius : step.radius.x;
+    const radiusY = step.kind === 'circlePath' ? step.radius : step.radius.y;
     if (step.startAngle !== undefined && step.endAngle !== undefined) {
       const startAngle = step.startAngle;
       const endAngle = step.endAngle;
@@ -319,9 +251,10 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
     }
 
     if (step.startAngle !== undefined || step.endAngle !== undefined) {
+      const shapeWord = step.kind === 'circlePath' ? 'circle' : 'ellipse';
       warn(
         BuiltinCompileWarningCode.PartialArcNeedsBothAngles,
-        'ellipsePath needs both startAngle and endAngle for a partial ellipse; treated as a full ellipse',
+        `${step.kind} needs both startAngle and endAngle for a partial ${shapeWord}; treated as a full ${shapeWord}`,
         ['children', index],
       );
     }

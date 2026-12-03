@@ -55,6 +55,8 @@ const expandBoxSize = (value: number | IRBoxSize | undefined): { width: number; 
   };
 };
 
+const DEFAULT_NODE_POSITION = NodeSchema.shape.position.parse(undefined);
+
 /** 展开节点简写与默认值，将样式、布局字段合入节点结果，绘制资源随后解析 */
 const expandNodeFields = (node: NodeColorSource) => {
   const { style, layout, ...structure } = node;
@@ -64,7 +66,7 @@ const expandNodeFields = (node: NodeColorSource) => {
 
   return {
     ...source,
-    position: source.position ?? NodeSchema.shape.position.parse(undefined),
+    position: source.position ?? DEFAULT_NODE_POSITION,
     padding: resolveBoxSpacing(source.padding, DEFAULT_NODE_PADDING),
     margin: resolveBoxSpacing(source.margin, 0),
     minimumSize: expandBoxSize(source.minimumSize),

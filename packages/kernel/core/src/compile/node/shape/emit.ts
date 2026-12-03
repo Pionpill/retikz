@@ -1,7 +1,7 @@
 import type { CenteredBox } from '@retikz/math';
 
 import type { CompiledShapeStyle, ScenePrimitive } from '../../../contract';
-import type { CanonicalNode } from '../../../resolve';
+import type { CanonicalNodeShape, CanonicalNodeStyle } from '../../../resolve';
 import {
   createLayoutProbeRecoverableError,
   isFatalProbeError,
@@ -14,7 +14,7 @@ import type { CompiledNodeLayout } from '../types';
 
 /** 节点形状绘制使用的有效样式 */
 type NodeShapeProperties = Pick<
-  CanonicalNode['style'],
+  CanonicalNodeStyle,
   | 'fill'
   | 'fillRule'
   | 'fillOpacity'
@@ -55,7 +55,7 @@ const toShapeStyle = (properties: NodeShapeProperties, registerPaint: RegisterPa
 export const emitNodeShapePrimitives = (
   layout: CompiledNodeLayout,
   properties: NodeShapeProperties,
-  shape: CanonicalNode['shape'],
+  shape: CanonicalNodeShape,
   round: Round,
   registerPaint: RegisterPaint,
 ): Array<ScenePrimitive> => {
