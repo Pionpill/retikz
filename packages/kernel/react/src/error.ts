@@ -5,9 +5,9 @@ import { RetikzError } from '@retikz/foundation';
 export const RetikzReactErrorCode = {
   /** 未被更精确分类覆盖的 React 错误 */
   Default: 'REACT_ERROR',
-  /** Kernel React authoring 或 runtime 错误 */
+  /** 内核 React 声明或运行时错误 */
   Kernel: 'REACT_KERNEL_ERROR',
-  /** Sugar authoring 错误 */
+  /** 语法糖声明错误 */
   Sugar: 'REACT_SUGAR_ERROR',
 } as const;
 
@@ -30,13 +30,24 @@ type RetikzReactErrorCauseOptions = Readonly<Pick<RetikzReactErrorOptions, 'deta
 
 const EMPTY_DETAILS = Object.freeze({});
 
-/** React 包未被更精确错误类型覆盖的结构化错误 */
+/** React 包统一抛出的结构化错误基类 */
 export class RetikzReactError extends RetikzError<RetikzReactErrorCode, Readonly<Record<string, unknown>>> {
-  /** 使用默认错误码创建 React 错误 */
+  /**
+   * 使用默认错误码创建 React 错误
+   * @param message 错误消息
+   */
   constructor(message: string);
-  /** 使用结构化参数创建 React 错误 */
+  /**
+   * 使用结构化参数创建 React 错误
+   * @param options 包含错误码、消息与上下文详情的构造参数
+   */
   constructor(options: RetikzReactErrorOptions);
-  /** 使用显式错误码创建 React 错误 */
+  /**
+   * 使用显式错误码创建 React 错误
+   * @param code 稳定错误码
+   * @param message 错误消息
+   * @param options 可选的上下文详情与原始异常
+   */
   constructor(code: RetikzReactErrorCode, message: string, options?: RetikzReactErrorCauseOptions);
   constructor(
     optionsOrMessageOrCode: RetikzReactErrorOptions | string,

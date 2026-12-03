@@ -6,37 +6,37 @@ import type { ScenePrimitiveBase, ScenePrimitiveOpacity } from './base';
 
 type SceneFontWeight = OpenString<FontWeightKeyword> | number;
 
-/** 行级字段（每行可独立指定），未填走块级 TextPrimitive 默认 */
+/** 单行文本内容与样式覆盖，未指定的样式字段继承块级 `TextPrimitive` */
 export type TextLine = {
   /** 行文字内容 */
   text: string;
   /**
-   * 行级字号覆盖（user units）；缺省走块级 TextPrimitive.fontSize
+   * 行级字号覆盖（绘图坐标单位）；省略时继承块级 `TextPrimitive.fontSize`
    * @default TextPrimitive.fontSize
    */
   fontSize?: number;
   /**
-   * 行级字体族覆盖（CSS font-family）；缺省走块级
+   * 行级字体族覆盖（CSS `font-family`）；省略时继承块级 `TextPrimitive.fontFamily`
    * @default TextPrimitive.fontFamily
    */
   fontFamily?: string;
   /**
-   * 行级字重覆盖（CSS font-weight）；缺省走块级
+   * 行级字重覆盖（CSS `font-weight`）；省略时继承块级 `TextPrimitive.fontWeight`
    * @default TextPrimitive.fontWeight
    */
   fontWeight?: SceneFontWeight;
   /**
-   * 行级字形覆盖；缺省走块级
+   * 行级字形覆盖；省略时继承块级 `TextPrimitive.fontStyle`
    * @default TextPrimitive.fontStyle
    */
   fontStyle?: FontStyle;
   /**
-   * 行级文字颜色覆盖；缺省走块级 TextPrimitive.fill
+   * 行级文字颜色覆盖；省略时继承块级 `TextPrimitive.fill`
    * @default TextPrimitive.fill
    */
   fill?: string;
   /**
-   * 行级透明度 0..1 覆盖；缺省走块级
+   * 行级不透明度覆盖，范围 `[0, 1]`；省略时继承块级 `TextPrimitive.opacity`
    * @default TextPrimitive.opacity
    */
   opacity?: number;
@@ -95,7 +95,11 @@ export type TextPrimitive = ScenePrimitiveBase &
     type: 'text';
   };
 
-/** 从已度量尺寸、对齐和基线推导文本矩形，供边界与命中消费 */
+/**
+ * 根据文本图元的度量尺寸、水平对齐和基线计算其轴对齐外接矩形
+ * @param primitive 文本图元内容
+ * @returns 文本块的轴对齐外接矩形
+ */
 export const computeSceneTextBounds = (primitive: TextPrimitiveContent): BoundsRect => {
   const x =
     primitive.align === 'start'

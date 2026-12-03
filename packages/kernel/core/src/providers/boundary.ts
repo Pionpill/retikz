@@ -97,7 +97,12 @@ export const BUILTIN_BOUNDARIES: ReadonlyMap<string, BoundaryDefinition> = new M
   [ellipseBoundary.name, ellipseBoundary],
 ]);
 
-/** 解析 boundary provider 注册表：内置项先注册，自定义项后注册并复用统一冲突诊断 */
+/**
+ * 构建连接面（boundary）定义注册表（内置连接面先注册，自定义连接面后注册）
+ * @param boundaries 可选的自定义连接面定义列表
+ * @returns 按名称索引的只读连接面注册表
+ * @throws 存在重复名称时抛出 `RetikzCoreError`
+ */
 export const resolveBoundaryRegistry = (
   boundaries?: ReadonlyArray<BoundaryDefinition>,
 ): ReadonlyMap<string, BoundaryDefinition> =>

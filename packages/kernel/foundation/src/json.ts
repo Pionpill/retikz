@@ -61,10 +61,11 @@ export const formatPropertyPath = (path: PropertyPath): string => {
 };
 
 /**
- * 沿属性路径读取 JSON 数据的自身属性；路径段与容器类型不匹配或属性缺失时返回 undefined
+ * 沿属性路径读取自身属性
+ * @description 数组仅接受非负安全整数下标，普通对象仅接受字符串自身属性键；路径段不匹配或属性缺失时返回 `undefined`
  * @param root 读取起点
  * @param path 相对根对象的属性路径
- * @returns 目标位置的值；数组仅接受非负安全整数下标，普通对象仅接受字符串自身属性键，否则返回 undefined
+ * @returns 目标位置的值；路径无效或属性不存在时返回 `undefined`
  */
 export const readPropertyPath = (root: unknown, path: PropertyPath): unknown => {
   let current = root;
@@ -206,35 +207,34 @@ const inspectPlainData = (value: unknown, path: string, shouldCloneJson: boolean
 };
 
 /**
- * 断言一棵外部数据树只使用普通对象、普通数组与安全属性描述符
- *
- * @remarks 叶子值域由调用方 schema 校验；本函数只在读取属性前排除原型对象、accessor、symbol、异常数组与循环引用
+ * 断言外部数据树仅由普通对象、普通数组与安全属性描述符组成
+ * @description 在读取属性前排除自定义原型、accessor、symbol 键、稀疏/扩展数组与循环引用；叶子标量值域交由调用方 schema 校验
  * @param value 待检查的外部数据树
- * @param path 错误消息中用于定位根值的路径，默认 'value'
+ * @param path 错误消息中用于定位根值的路径，默认 `'value'`
+ * @throws 检测到非法容器、属性描述符或循环引用时抛出 `RetikzFoundationError`
  */
 export const assertPlainDataContainers = (value: unknown, path = 'value'): void => {
   inspectPlainData(value, path, false);
 };
 
 /**
- * 校验 JSON 安全的普通数据，创建脱离原输入的深冻结副本
- *
- * @param value 待复制的 JSON 安全数据
- * @param path 错误消息中用于定位当前值的路径，默认 'value'
- * @returns 与输入结构相同但不共享可变对象的深冻结副本
+ * 校验 JSON 安全的普通数据，并创建脱离原输入的深冻结副本
  * @template T 输入值的静态类型
+ * @param value 待校验并复制的 JSON 数据
+ * @param path 错误消息中用于定位根值的路径，默认 `'value'`
+ * @returns 与输入结构相同、不共享可变容器的深冻结副本
+ * @throws 遇到非有限数、非 JSON 标量、非普通对象/数组、accessor、symbol 键或循环引用时抛出 `RetikzFoundationError`
  */
 export const cloneAndFreezeJson = <T>(value: T, path = 'value'): T => {
   return inspectPlainData(value, path, true) as T;
 };
 
 /**
- * 递归比较两棵 JSON 数据树的结构和值
- * @description 对象属性顺序不影响结果，数组按顺序比较，标量使用 Object.is，因此 0 与 -0 不相等；不修改输入
- * @remarks 调用方负责保证输入为合法 JSON 数据树；不执行合法性校验，不支持循环引用、Date、Map 或 class 实例
+ * 递归比较两棵 JSON 数据树的结构与值是否相等
+ * @description 对象属性顺序不影响结果，数组按索引顺序比较，标量使用 `Object.is`（因此 `0` 与 `-0` 不相等），不修改输入。调用方需保证输入为合法 JSON 数据树；不执行合法性校验，不支持循环引用、`Date`、`Map` 或 class 实例
  * @param left 左侧 JSON 数据树
  * @param right 右侧 JSON 数据树
- * @returns 两侧结构和值是否相同
+ * @returns 两侧结构与值完全相等时返回 `true`
  */
 export const jsonStructuralEquals = (left: unknown, right: unknown): boolean => {
   if (Object.is(left, right)) return true;

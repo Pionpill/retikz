@@ -12,7 +12,13 @@ export type PathArrowPlacement = {
   angle: number;
 };
 
-/** 按最终宿主路径计算箭头的位置及朝外角度（弧度），闭合段指回当前子路径起点 */
+/**
+ * 计算路径起点或终点处箭头的位置及朝外旋转角（弧度）
+ * @description 闭合命令会指向当前子路径起点，以确定终点处的切线方向
+ * @param commands 路径绘制命令序列
+ * @param end 需要计算箭头的端点（`'start'` 或 `'end'`）
+ * @returns 箭头对齐点与朝外旋转角；无有效可绘制路径段时返回 `null`
+ */
 export const getPathArrowPlacement = (
   commands: ReadonlyArray<PathCommand>,
   end: 'start' | 'end',

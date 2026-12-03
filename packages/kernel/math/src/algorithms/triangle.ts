@@ -6,8 +6,11 @@ import type { Circle } from './circle';
 /** 三角形外接圆与内切圆构造 */
 export const triangle = {
   /**
-   * 外接圆（过三顶点的圆）
-   * @description 三点共线（面积≈0）返回 null
+   * 计算三角形的外接圆（经过三个顶点的圆）
+   * @param a 第一个顶点
+   * @param b 第二个顶点
+   * @param c 第三个顶点
+   * @returns 外接圆；三点共线或近似共线时返回 `null`
    * @remarks 复杂度：时间 O(1)，空间 O(1)
    */
   circumCircle: (a: Position, b: Position, c: Position): Circle | null => {
@@ -24,8 +27,11 @@ export const triangle = {
     return { center, radius: vector2.length([a[0] - ux, a[1] - uy]) };
   },
   /**
-   * 内切圆（与三边相切的圆）
-   * @description 三点共线或退化时返回 null
+   * 计算三角形的内切圆（与三条边相切的圆）
+   * @param a 第一个顶点
+   * @param b 第二个顶点
+   * @param c 第三个顶点
+   * @returns 内切圆；三点共线或退化时返回 `null`
    * @remarks 复杂度：时间 O(1)，空间 O(1)
    */
   incircle: (a: Position, b: Position, c: Position): Circle | null => {

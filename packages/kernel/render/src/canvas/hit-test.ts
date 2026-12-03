@@ -5,23 +5,22 @@ import { DEG_TO_RAD } from '@retikz/math';
 import { resolveSceneResourceMap } from '../shared';
 import { applyTransform, buildClipPath, buildPath, roundedRectPath } from './path-geometry';
 
-/** hitTest 命中点（Scene user units 坐标系） */
+/** 命中测试坐标点（场景坐标系） */
 export type HitPoint = {
-  /** Scene user units 横坐标 */
+  /** 场景横坐标 */
   x: number;
-  /** Scene user units 纵坐标 */
+  /** 场景纵坐标 */
   y: number;
 };
 
-/** hitTest 选项 */
+/** 命中测试配置 */
 export type HitTestOptions = {
   /**
-   * 描边命中容差（user units）
-   * @description fill='none' / 透明填充的图元只有描边线可命中；判定时按 strokeTolerance 加宽描边宽度。
-   *   缺省按图元自身 strokeWidth/2
+   * 描边命中容差（绘图坐标单位）
+   * @description 指定描边命中判定的半宽（总判定宽度为 `2 * strokeTolerance`）；省略时取图元 `strokeWidth / 2`
    */
   strokeTolerance?: number;
-  /** 路径构建与点测使用的宿主 2D context */
+  /** 用于构建路径并执行点测的宿主 2D 绘图上下文 */
   context2d: CanvasRenderingContext2D;
 };
 
@@ -91,7 +90,7 @@ const hitPrim = (
   return hit;
 };
 
-/** 点是否落在 group 的裁剪区内（无裁剪 → 恒 true；裁剪资源缺失 → 按不裁处理） */
+/** 判断点是否落在分组裁剪区内（无裁剪或资源缺失时返回 `true`） */
 const insideClip = (ctx: CanvasRenderingContext2D, path: SceneClipPath | undefined, point: HitPoint): boolean => {
   if (path === undefined) return true;
   buildClipPath(ctx, path);
@@ -99,15 +98,17 @@ const insideClip = (ctx: CanvasRenderingContext2D, path: SceneClipPath | undefin
 };
 
 /**
- * Canvas 命中测试：把 Scene 坐标点定位到最上层 id-bearing 图元
- * @description 逆 z-order（后画的在上）重走 Scene，复用 drawScene 几何 + 原生 isPointInPath（填充区）/
- *   isPointInStroke（描边线，按 strokeTolerance 加宽）判定；命中即返回该图元或其最近 id-bearing 祖先（group）
- *   的 id，空白处返回 null。函数不进 IR、纯 runtime 定位层
+ * 在场景坐标系中执行 Canvas 命中测试，返回最上层带有 `id` 的图元或其祖先 ID
+ * @description 按渲染逆序（后绘制的在上）遍历场景，依次检测填充区与描边区；未命中任何带 ID 图元时返回 `null`
+ * @param scene 待测试的场景对象
+ * @param point 场景坐标系中的目标点
+ * @param options 2D 上下文与可选描边容差配置
+ * @returns 命中的元素 ID；空白区域返回 `null`
  */
 export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions): string | null => {
   const resourceMap = resolveSceneResourceMap(scene);
   const { context2d: ctx, strokeTolerance } = options;
-  // 逆 z-order：后画的在上，先测最后画的；命中即返回最近 id-bearing 祖先 id。
+  // 按渲染逆序从上往下测试，命中即返回最近的带 ID 祖先
   const walk = (prim: ScenePrimitive, nearestId: string | undefined, isResourceContent = false): string | null => {
     if (prim.pointerEvents === 'none') return null;
 

@@ -14,37 +14,37 @@ import type { PaintValue } from './paint';
 export type ScenePrimitiveBase = {
   /** 禁用该图元及其子树的指针命中；省略时保持正常命中 */
   pointerEvents?: 'none';
-  /** 稳定挂点 id：compile 从 IR 元素 user id stamp，供 renderer emit data-retikz-id / canvas hit-test */
+  /** 稳定的图元标识，编译时从 IR 元素的 `id` 复制，供渲染器输出命中标识 */
   id?: string;
-  /** provenance 元数据：compile 从 IR 元素（node / path / scope）的 `meta` 原样 stamp，renderer 忽略（不进 DOM），交互层 / 工具链从 Scene 读 */
+  /** 透传的业务元数据，编译时从 IR 元素的 `meta` 原样保留，供交互层或工具链读取，渲染器不写入 DOM */
   meta?: JsonObject;
-  /** 时间轴动画 tracks：compile 从 IR 元素的 animations 原样 stamp；renderer 能播则播、不能则渲染 settled 静态态并 warn（不丢图） */
+  /** 声明式动画轨道列表，编译时从 IR 元素的 `animations` 保留；不支持播放的渲染器按最终静态态渲染并发出警告 */
   animations?: Array<IRAnimationTrack>;
 };
 
 /** 图元填充样式 */
 export type ScenePrimitiveFill = {
-  /** 填充：纯色 / 资源表 paint server（gradient）/ contextStroke；不填表示不填充 */
+  /** 填充绘制值（纯色、场景绘制资源引用或继承宿主描边）；省略表示不填充 */
   fill?: PaintValue;
 };
 
 /** 图元描边样式 */
 export type ScenePrimitiveStroke = {
-  /** 描边：纯色 / 资源表 paint server（gradient）/ contextStroke */
+  /** 描边绘制值（纯色、场景绘制资源引用或继承宿主描边） */
   stroke?: PaintValue;
   /** 描边宽度 */
   strokeWidth?: number;
-  /** 描边 dash pattern */
+  /** 描边虚线模式 */
   dashPattern?: StrokeDashPattern;
-  /** 描边 dash offset */
+  /** 描边虚线起始偏移 */
   dashOffset?: number;
   /**
-   * 端点形状
+   * 描边端帽形状
    * @default 'butt'
    */
   lineCap?: PathLineCap;
   /**
-   * 拐点形状
+   * 描边拐角连接形状
    * @default 'miter'
    */
   lineJoin?: PathLineJoin;
@@ -52,10 +52,10 @@ export type ScenePrimitiveStroke = {
 
 /** 图元投影与混合效果 */
 export type ScenePrimitiveEffects = {
-  /** 投影：解析后对象（preset 已展开 + 显式覆盖合并）；undefined = 无投影 */
+  /** 已解析的投影配置（预设已展开并与显式字段合并）；省略表示无投影 */
   shadow?: CanonicalDropShadow;
   /**
-   * 混合模式：解析后值；undefined / normal = 普通 source-over
+   * 混合模式；省略或 `'normal'` 等价于普通 source-over 混合
    * @default 'normal'
    */
   blendMode?: BlendMode;
@@ -64,17 +64,17 @@ export type ScenePrimitiveEffects = {
 /** 图元整体、填充与描边的透明度 */
 export type ScenePrimitiveOpacity = {
   /**
-   * 整体透明度 0~1
+   * 整体不透明度，范围 `[0, 1]`
    * @default 1
    */
   opacity?: number;
   /**
-   * 填充透明度 0~1
+   * 填充不透明度，范围 `[0, 1]`
    * @default 1
    */
   fillOpacity?: number;
   /**
-   * 描边透明度 0~1
+   * 描边不透明度，范围 `[0, 1]`
    * @default 1
    */
   strokeOpacity?: number;

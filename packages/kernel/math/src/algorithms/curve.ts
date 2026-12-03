@@ -42,7 +42,7 @@ export type CubicBezierCurveSegment = {
   to: Position;
 };
 
-/** 一段三次贝塞尔：两控制点 + 终点（起点为上一段终点 / 首段为第一个 knot） */
+/** 连续三次贝塞尔链中的单段数据（不含起点，起点由上一段终点或首点提供） */
 export type CubicSegment = {
   /** 第一个控制点 */
   control1: Position;
@@ -60,11 +60,11 @@ export type CircularArcCurveSegment = {
   center: Position;
   /** 半径 */
   radius: number;
-  /** 起始参数角，单位为度 */
+  /** 起始参数角（度） */
   startAngleDeg: number;
-  /** 结束参数角，单位为度 */
+  /** 终止参数角（度） */
   endAngleDeg: number;
-  /** 是否逆时针扫描；省略时由起止角方向决定 */
+  /** 是否逆时针扫描；省略时由起止角大小关系决定 */
   counterClockwise?: boolean;
 };
 
@@ -78,19 +78,20 @@ export type EllipseArcCurveSegment = {
   radiusX: number;
   /** 本地 y 半轴 */
   radiusY: number;
-  /** 本地椭圆相对世界坐标的旋转角，单位为度
+  /**
+   * 椭圆相对世界坐标系的旋转角（度）
    * @default 0
    */
   rotationDeg?: number;
-  /** 起始参数角，单位为度 */
+  /** 起始参数角（度） */
   startAngleDeg: number;
-  /** 结束参数角，单位为度 */
+  /** 终止参数角（度） */
   endAngleDeg: number;
-  /** 是否逆时针扫描；省略时由起止角方向决定 */
+  /** 是否逆时针扫描；省略时由起止角大小关系决定 */
   counterClockwise?: boolean;
 };
 
-/** 可参数化、可切片的零依赖曲线段 */
+/** 可参数化采样与切片的曲线段联合类型 */
 export type CurveSegment =
   | LineCurveSegment
   | QuadraticBezierCurveSegment
@@ -100,25 +101,27 @@ export type CurveSegment =
 
 /** 曲线参数采样结果 */
 export type CurveSegmentSample = {
-  /** 参数位置对应的点 */
+  /** 参数位置对应的坐标点 */
   point: Position;
-  /** 沿曲线前进方向的单位切线；零导数回退为 `[1, 0]` */
+  /** 沿曲线前进方向的单位切线；零导数时回退为 `[1, 0]` */
   tangent: Vector2;
 };
 
 /** 曲线长度近似配置 */
 export type CurveApproximationOptions = {
-  /** Bezier 与椭圆弧使用的等参数采样数量
+  /**
+   * 贝塞尔曲线与椭圆弧使用的等参数折线采样数
    * @default 32
    */
   sampleCount?: number;
 };
 
-/** 曲线距离到参数反解配置 */
+/** 曲线距离到参数反解的配置 */
 export type CurveParameterAtDistanceOptions = CurveApproximationOptions & {
-  /** 已按同一采样预算计算的完整曲线长度，省略时即时计算 */
+  /** 已按相同 `sampleCount` 计算好的完整曲线长度；省略时即时计算 */
   totalLength?: number;
-  /** 二分反解最多执行次数
+  /**
+   * 二分反解的最大迭代次数
    * @default 32
    */
   bisectionSteps?: number;
@@ -590,32 +593,51 @@ const projectedCurveRange = (segment: CurveSegment, axis: Vector2): { min: numbe
   return { min, max };
 };
 
-/** 可参数化曲线的纯几何运算 */
+/** 可参数化曲线的几何运算集 */
 export const curve = {
-  /** 曲线沿给定向量的精确投影极值；向量无需单位化，复杂度 O(1) */
+  /**
+   * 计算曲线沿给定向量的精确标量投影极值范围（`min` 与 `max`）
+   * @param segment 待投影的曲线段
+   * @param axis 投影方向向量，无需单位化
+   * @returns 曲线上所有点与 `axis` 点积的最小值和最大值
+   * @remarks 复杂度：时间 O(1)，空间 O(1)
+   */
   projectedRange: projectedCurveRange,
-  /** centripetal Catmull-Rom（α=0.5）穿过 knots → 三次贝塞尔段链 */
+  /**
+   * 用向心 Catmull-Rom 样条（`α = 0.5`）穿过给定控制点序列，转换为连续三次贝塞尔段链
+   * @description 输入少于 2 个点时返回空数组；每段终点严格经过下一个输入点
+   * @param knots 曲线需依次穿过的控制点序列
+   * @param tension 张力系数，用于缩放各段切线长度（典型值为 `1`，值越小曲线越紧绷）
+   * @returns 长度为 `knots.length - 1` 的三次贝塞尔段数组
+   * @remarks 复杂度：时间 O(n)，空间 O(n)，n 为输入点数
+   */
   catmullRomToCubic,
   /**
-   * 在曲线参数位置采样点和行进方向切线
-   * @description 参数会 clamp 到 `[0, 1]`；零导数回退为确定的 `[1, 0]` 切线
+   * 在指定归一化参数位置采样曲线坐标与前进方向切线
+   * @description 参数会自动夹紧到 `[0, 1]`；零导数时切线回退为 `[1, 0]`
+   * @param segment 待采样的曲线段
+   * @param parameter 归一化参数（`0` 为起点，`1` 为终点）
+   * @returns 采样点与单位切线向量
    * @remarks 复杂度：时间 O(1)，空间 O(1)
    */
   sampleAt: sampleCurveSegmentAt,
   /**
-   * 用确定的等参数 polyline 近似曲线长度
-   * @description line 与圆弧使用解析长度；Bezier 与椭圆弧按 `sampleCount` 采样
+   * 估算曲线段的弧长
+   * @description 直线与圆弧直接返回解析长度；贝塞尔曲线与椭圆弧按 `sampleCount` 等参数折线近似；需要高精度或多次复用查询时请使用 `curveMetrics`
+   * @param segment 待测量的曲线段
+   * @param options 采样配置；默认 `{}`（`sampleCount` 默认 `32`）
+   * @returns 曲线估算长度
    * @remarks 复杂度：时间 O(n)，空间 O(1)，n 为有效采样数量
    */
   approximateLength: (segment: CurveSegment, options: CurveApproximationOptions = {}): number =>
     createLengthMeasure(segment, resolveSampleCount(options.sampleCount))(1),
   /**
-   * 将沿曲线的距离反解为参数位置
-   * @description 使用与 `approximateLength` 相同的离散长度模型；传入 `totalLength` 时必须与相同 sample count 对应。当中点的近似长度与目标距离相差不超过默认几何容差时提前返回
+   * 将沿曲线的距离反解为归一化参数 `t`
+   * @description 与 `approximateLength` 使用一致的离散长度模型；传入 `totalLength` 时须与相同 `sampleCount` 匹配。当二分中点长度与目标距离之差不超过 `DEFAULT_EPSILON` 时提前返回
    * @param segment 用于距离反解的曲线段
-   * @param distance 沿曲线的距离，会限制到 0 至完整曲线长度
-   * @param options 反解配置；默认 {}，采用字段各自的默认值
-   * @returns 0..1 范围内的曲线参数；完整长度非有限或不大于 DEFAULT_EPSILON 时返回 0
+   * @param distance 沿曲线的距离，超出范围时自动夹紧到 `[0, totalLength]`
+   * @param options 反解配置；默认 `{}`，采用各字段默认值
+   * @returns `[0, 1]` 范围内的曲线参数；完整长度非有限或不大于 `DEFAULT_EPSILON` 时返回 `0`
    * @remarks 复杂度：最坏时间 O(b·n)，空间 O(1)，b 为最大二分次数，n 为有效采样数量
    */
   parameterAtDistance: (
@@ -657,8 +679,12 @@ export const curve = {
     return (lowerParameter + upperParameter) / 2;
   },
   /**
-   * 取曲线参数区间的保形子段
-   * @description 参数先 clamp 并升序排列；Bezier 使用 De Casteljau，圆弧和椭圆弧保留有向角扫描
+   * 截取曲线在参数区间 `[fromParameter, toParameter]` 内的保形子段
+   * @description 两个参数会先夹紧到 `[0, 1]` 并按升序排列；贝塞尔曲线使用 De Casteljau 精确分割，圆弧与椭圆弧保留原扫描方向
+   * @param segment 原始曲线段
+   * @param fromParameter 区间一端参数
+   * @param toParameter 区间另一端参数
+   * @returns 截取后的同类型新曲线段
    * @remarks 复杂度：时间 O(1)，空间 O(1)
    */
   slice: sliceCurveSegment,

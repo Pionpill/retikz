@@ -1,56 +1,56 @@
 import { DEG_TO_RAD, normalizeDegrees } from './angle';
 import type { Position } from './point';
 
-/** 圆弧外接候选点参数 */
+/** 圆弧外接候选点的计算参数 */
 export type InputArcBoundingCandidates = {
-  /** 圆心 */
+  /** 圆心坐标 */
   center: Position;
-  /** 半径 */
+  /** 圆弧半径 */
   radius: number;
-  /** 起始角度，单位为度 */
+  /** 起始角（度） */
   startAngleDeg: number;
-  /** 结束角度，单位为度 */
+  /** 终止角（度） */
   endAngleDeg: number;
 };
 
-/** 圆弧角度区间判定参数 */
+/** 圆弧角度区间判定的输入参数 */
 export type InputArcSweepAngle = {
-  /** 起始角度，单位为度 */
+  /** 起始角（度） */
   startAngleDeg: number;
-  /** 结束角度，单位为度 */
+  /** 终止角（度） */
   endAngleDeg: number;
-  /** 待判定角度，单位为度 */
+  /** 待判定角度（度） */
   angleDeg: number;
-  /** 角度容差，单位为度
+  /**
+   * 角度容差（度）
    * @default 1e-7
    */
   toleranceDeg?: number;
 };
 
-/** 椭圆弧参数点参数 */
+/** 椭圆弧参数点计算的参数 */
 export type InputEllipseArcAnglePoint = {
-  /** 椭圆中心 */
+  /** 椭圆中心坐标 */
   center: Position;
-  /** x 方向半轴 */
+  /** x 方向半轴长度 */
   radiusX: number;
-  /** y 方向半轴 */
+  /** y 方向半轴长度 */
   radiusY: number;
-  /** 参数角，单位为度 */
+  /** 参数角（度） */
   angleDeg: number;
 };
 
-/** 椭圆弧外接候选点参数 */
+/** 椭圆弧外接候选点的计算参数 */
 export type InputEllipseArcBoundingCandidates = Omit<InputEllipseArcAnglePoint, 'angleDeg'> & {
-  /** 起始参数角，单位为度 */
+  /** 起始参数角（度） */
   startAngleDeg: number;
-  /** 结束参数角，单位为度 */
+  /** 终止参数角（度） */
   endAngleDeg: number;
 };
 
 /**
- * 枚举角度区间内的轴向极值候选角
- * @description 返回对应于 `[lo, hi]` 区间的规范轴向角；跨度达到一整圈时最多返回四个方向
- * @remarks 复杂度：时间 O(1)，空间 O(1)；角度按 360° 周期归一化
+ * 枚举角度区间内经过的坐标轴方向角（0°、90°、180°、270°）
+ * @description 区间跨度达到一整圈时返回全部四个方向角
  */
 const collectAxisAngles = (lowerAngle: number, upperAngle: number): Array<number> => {
   if (!Number.isFinite(lowerAngle) || !Number.isFinite(upperAngle)) return [];
@@ -72,10 +72,12 @@ const collectAxisAngles = (lowerAngle: number, upperAngle: number): Array<number
 };
 
 /**
- * 圆心、半径、角度（度，与 polar.toPosition 同约定）→ 圆周上对应点
- * @param center 圆心
- * @param radius 半径
- * @param angleDeg 参数角，单位为度
+ * 计算圆周上指定角度处的坐标点
+ * @description 屏幕坐标系下 `0°` 指向 `+x`，`90°` 指向 `+y`（向下）
+ * @param center 圆心坐标
+ * @param radius 圆半径
+ * @param angleDeg 角度（度）
+ * @returns 圆周上的对应坐标
  */
 export const pointAtArcAngle = (center: Position, radius: number, angleDeg: number): Position => {
   const angleRadians = angleDeg * DEG_TO_RAD;
@@ -83,9 +85,10 @@ export const pointAtArcAngle = (center: Position, radius: number, angleDeg: numb
 };
 
 /**
- * 弧的 bbox 极值候选：起点、终点，加 [startAngle,endAngle] 内所有 90°·k 方向的圆周点
- * @description 跳过与端角重合的轴向角；其余候选点不做进一步坐标去重
- * @param input 几何输入参数，字段含义见对应类型
+ * 收集圆弧计算外接矩形所需的极值候选点
+ * @description 包含起点、终点，以及扫描区间内经过的所有坐标轴极值点（0°、90°、180°、270°）；会跳过与端点重合的轴向角，其余点不做去重
+ * @param input 圆弧的圆心、半径与起止角
+ * @returns 候选点坐标列表，可直接传给 `boundsOf` 计算精确外接范围
  */
 export const collectArcBoundingCandidates = ({
   center,
@@ -96,9 +99,10 @@ export const collectArcBoundingCandidates = ({
   collectEllipseArcBoundingCandidates({ center, radiusX: radius, radiusY: radius, startAngleDeg, endAngleDeg });
 
 /**
- * 角度 a（度）是否落在弧的角度区间 [startAngle, endAngle] 内（含端点，带容差）
- * @description start 到 end 为正时按屏幕顺时针扫描，为负时按逆时针扫描
- * @param input 几何输入参数，字段含义见对应类型
+ * 判断角度是否落在圆弧的扫描区间内（含端点与容差）
+ * @description `endAngleDeg >= startAngleDeg` 时按屏幕顺时针扫描，反之按逆时针扫描；跨度达到整圆时恒返回 `true`
+ * @param input 起止角、待判定角度与可选容差
+ * @returns 角度落在扫描区间内时返回 `true`
  */
 export const isAngleWithinArcSweep = ({
   startAngleDeg,
@@ -118,9 +122,10 @@ export const isAngleWithinArcSweep = ({
 };
 
 /**
- * 椭圆弧参数点：中心 + 半轴 rx/ry + 参数角（度）→ 椭圆周上点
- * @description 与 pointAtArcAngle 同角度约定；θ 是参数角，不一定等于真实极角
- * @param input 几何输入参数，字段含义见对应类型
+ * 计算轴对齐椭圆上指定参数角处的坐标点
+ * @description 角度方向与 `pointAtArcAngle` 一致；当 `radiusX !== radiusY` 时，参数角不一定等于从中心出发的真实极角
+ * @param input 椭圆中心、半轴长度与参数角
+ * @returns 椭圆周上的对应坐标
  */
 export const pointAtEllipseArcAngle = ({ center, radiusX, radiusY, angleDeg }: InputEllipseArcAnglePoint): Position => {
   const angleRadians = angleDeg * DEG_TO_RAD;
@@ -128,9 +133,10 @@ export const pointAtEllipseArcAngle = ({ center, radiusX, radiusY, angleDeg }: I
 };
 
 /**
- * 椭圆弧 bbox 极值候选：起点、终点，加 [start,end] 区间内所有 90°·k 参数角处的椭圆周点
- * @description 只处理轴对齐椭圆弧；跳过与端角重合的轴向角，其余候选点不做进一步坐标去重
- * @param input 几何输入参数，字段含义见对应类型
+ * 收集轴对齐椭圆弧计算外接矩形所需的极值候选点
+ * @description 仅适用于未旋转的轴对齐椭圆弧；包含起终点及扫描区间内经过的 0°、90°、180°、270° 参数角点，跳过与端点重合的轴向角
+ * @param input 椭圆中心、半轴长度与起止参数角
+ * @returns 候选点坐标列表，可直接传给 `boundsOf` 计算精确外接范围
  */
 export const collectEllipseArcBoundingCandidates = ({
   center,

@@ -38,8 +38,10 @@ export type InputCircleCircle = {
   radiusB: number;
 };
 
-/** 两条无限直线（各由两点定）的交点；平行 / 共线返回 null
+/**
+ * 计算两条无限直线的交点
  * @param input 两条直线各自的两个定义点
+ * @returns 唯一交点坐标；两直线平行或共线时返回 `null`
  */
 const lineLine = ({ a1, a2, b1, b2 }: InputLineLine): Position | null => {
   const da: Position = [a2[0] - a1[0], a2[1] - a1[1]];
@@ -54,8 +56,11 @@ const lineLine = ({ a1, a2, b1, b2 }: InputLineLine): Position | null => {
   return [a1[0] + da[0] * t, a1[1] + da[1] * t];
 };
 
-/** 直线（origin + direction，direction 不必单位化）∩ 圆，返回 0/1/2 交点；切线返回 2 个重合点，调用方自判
+/**
+ * 计算无限直线与圆的交点
+ * @description 直线由 `origin` 与 `direction` 定义（`direction` 无需单位化）；相切时返回两个重合点，由调用方按需去重
  * @param input 直线原点、方向与圆心、半径
+ * @returns 交点数组（0 个或 2 个点）；方向退化或无交点时返回空数组
  */
 const lineCircle = ({ origin, direction, center, radius }: InputLineCircle): Array<Position> => {
   const ox = origin[0] - center[0];
@@ -78,8 +83,11 @@ const lineCircle = ({ origin, direction, center, radius }: InputLineCircle): Arr
   return intersections;
 };
 
-/** 圆 ∩ 圆，返回 0/1/2 交点（重合 / 内含 / 相离返回空）；外 / 内切（discriminant≈0）返回 2 个重合点，调用方自判
+/**
+ * 计算两个圆的交点
+ * @description 同心、内含或相离时返回空数组；外切或内切时返回两个重合点，由调用方按需去重
  * @param input 两个圆各自的圆心和半径
+ * @returns 交点数组（0 个或 2 个点）
  */
 const circleCircle = ({ centerA, radiusA, centerB, radiusB }: InputCircleCircle): Array<Position> => {
   const dx = centerB[0] - centerA[0];
@@ -107,8 +115,11 @@ const circleCircle = ({ centerA, radiusA, centerB, radiusB }: InputCircleCircle)
   ];
 };
 
-/** 线段 ∩ 线段：真交叉返回交点；平行 / 共线（含重叠）/ 不相交返回 null
+/**
+ * 计算两条线段的交点
+ * @description 含端点接触；平行、共线（含重叠）或不相交时返回 `null`
  * @param input 两条线段各自的端点
+ * @returns 唯一交点坐标；不相交或共线时返回 `null`
  */
 const segmentSegment = ({ a1, a2, b1, b2 }: InputLineLine): Position | null => {
   const da: Position = [a2[0] - a1[0], a2[1] - a1[1]];
@@ -126,7 +137,7 @@ const segmentSegment = ({ a1, a2, b1, b2 }: InputLineLine): Position | null => {
 };
 
 /**
- * 求交原语集（line / circle / segment），统一返回点（`Position | null` / `Array<Position>`）
- * @description ray∩arc 的返回值是沿射线的标量参数 `Array<number>`，因此由 `./arc-intersection` 单独导出
+ * 基础几何求交运算集（直线、圆与线段），统一返回交点坐标
+ * @description 射线与圆弧求交返回沿射线的标量参数数组，请使用 `intersectRayWithArc`
  */
 export const intersect = { lineLine, lineCircle, circleCircle, segmentSegment };

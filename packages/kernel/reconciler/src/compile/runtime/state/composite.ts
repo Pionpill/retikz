@@ -28,13 +28,13 @@ import type {
 import type { CompileProvenanceSnapshot } from '../../provenance';
 import type { NamespaceFrameChange } from './namespace';
 
-/** layout-aware child probe 保存的全部可提交贡献 */
+/** 布局试算子项在最终作用域中重新物化所需的上下文 */
 export type CompositeReplayMaterializeContext = {
-  /** replay child 在最终 authored Scope 中继承的有效默认配置 */
+  /** 重放子项在最终作用域中继承的有效默认配置 */
   scopeDefaults: MergedScopeDefaults;
-  /** replay child 在最终 authored Scope 中继承的 Theme */
+  /** 重放子项在最终作用域中继承的主题 */
   theme: CanonicalTheme;
-  /** replay child 所处 Scope 的 preliminary transform chain */
+  /** 重放子项所处作用域的变换链 */
   scopeChain: ReadonlyArray<Transform>;
 };
 
@@ -97,7 +97,7 @@ export type CompositeReplayTransaction = {
   theme: CanonicalTheme;
   /** replay transaction 是否已经在当前 Scope preliminary chain 中完成 layout publication 投影 */
   scopeChainApplied?: boolean;
-  /** 在 authored Scope 样式 / Theme 改变时重新走 Core probe channel 的内部物化器 */
+  /** 当最终作用域样式或主题变化时，重新执行探测通道的内部物化函数 */
   materialize?: (context: CompositeReplayMaterializeContext) => CompositeReplayTransaction;
 };
 
@@ -128,7 +128,7 @@ export type CompositeRuntimeOutputChild =
       children: ReadonlyArray<CompositeOutputChild>;
     };
 
-/** opaque output handle 对应的 callback-local context entry */
+/** 不透明输出句柄对应的回调内上下文条目 */
 type CompositeRuntimeOutputEntry = {
   /** 创建该输出句柄的复合组件回调身份 */
   owner: CompositeCompileOwner;
@@ -138,7 +138,7 @@ type CompositeRuntimeOutputEntry = {
   used: boolean;
 };
 
-/** layoutChild 返回对象对应的 callback-local replay identity */
+/** `layoutChild` 返回对象对应的回调内重放条目 */
 type CompositeLayoutResultEntry = {
   /** 创建布局结果的复合组件回调身份 */
   owner: CompositeCompileOwner;
@@ -148,7 +148,7 @@ type CompositeLayoutResultEntry = {
   resolvePathTargets: (query: PathTargetQuery) => PathTargetQueryResult;
 };
 
-/** compile-local WeakMap 保存的 opaque failure 快照 */
+/** 编译内 WeakMap 保存的不透明布局失败快照 */
 export type LayoutProbeFailureEntry = {
   /** 创建失败凭证的回调身份，限制跨回调使用 */
   owner: CompositeCompileOwner;
@@ -184,13 +184,13 @@ export class CompositeCompileState {
   /** 下一个局部身份序号 */
   private nextMeasurementIdentity = 0;
 
-  /** token → 隔离 probe 结果；不跨 compile 共享 */
+  /** 重放令牌到隔离探测事务的映射，不跨编译共享 */
   readonly replayTransactions: WeakMap<object, CompositeReplayTransaction> = new WeakMap();
 
-  /** LayoutChildResult identity → replay token；拒绝复制或伪造 result */
+  /** 布局结果对象身份到重放条目的映射，用于拒绝复制或伪造的结果 */
   readonly layoutResults: WeakMap<object, CompositeLayoutResultEntry> = new WeakMap();
 
-  /** opaque handle → context output 节点；不跨 compile 共享 */
+  /** 不透明输出句柄到上下文输出节点的映射，不跨编译共享 */
   readonly outputChildren: WeakMap<object, CompositeRuntimeOutputEntry> = new WeakMap();
 
   /** 以不透明布局失败标识索引当前回调或编译内的失败元数据 */

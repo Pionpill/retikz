@@ -22,7 +22,12 @@ const rectClip = defineClip({
 /** 内置 clip provider 注册项，按 `kind` 索引 */
 export const BUILTIN_CLIPS: ReadonlyMap<string, ClipDefinition> = new Map([[rectClip.kind, rectClip]]);
 
-/** 解析 clip provider 注册表：内置项先注册，自定义项后注册并复用统一冲突诊断 */
+/**
+ * 构建裁剪（clip）定义注册表（内置裁剪先注册，自定义裁剪后注册）
+ * @param clips 可选的自定义裁剪定义列表
+ * @returns 按 `kind` 索引的只读裁剪注册表
+ * @throws 存在重复 `kind` 时抛出 `RetikzCoreError`
+ */
 export const resolveClipRegistry = (clips?: ReadonlyArray<ClipDefinition>): ReadonlyMap<string, ClipDefinition> =>
   createProviderRegistry({
     capability: 'clip',

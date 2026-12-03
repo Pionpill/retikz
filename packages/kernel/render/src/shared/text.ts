@@ -1,10 +1,10 @@
 import type { TextPrimitive } from '@retikz/core';
 
 /**
- * 多行文本块的首行纵向偏移（dy；SVG tspan dy 与 Canvas 首行下移共用口径）
- * @description 把整块文字按 baseline 在锚点 (x, y) 上对齐，推算首行相对锚点的偏移：
- *   middle（中心对齐）→ 首行上推 `(n-1)/2 × lineHeight`；bottom（块底对齐）→ 上推 `(n-1) × lineHeight`；
- *   top / alphabetic（块顶对齐）→ 0。SVG 与 Canvas 两端共用此式，钉死多行垂直对齐口径不漂移
+ * 计算多行文本块首行相对锚点的纵向偏移（SVG `tspan` 与 Canvas 共享口径）
+ * @description 以 `text.lines.length` 为行数，`middle` 返回 `-(行数 - 1) / 2 * lineHeight`（向上偏移），`bottom` 返回 `-(行数 - 1) * lineHeight`，`top` 与 `alphabetic` 返回 `0`
+ * @param text 包含基线、行高与行数的文本图元信息
+ * @returns 首行相对锚点的纵向偏移量
  */
 export const firstLineDy = (
   text: Pick<TextPrimitive, 'baseline' | 'lineHeight'> & { lines: { length: number } },
