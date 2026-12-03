@@ -70,18 +70,15 @@ export type DrawOptions = {
    */
   resolveCssColor?: (color: string) => string;
   /**
-   * 动画时刻（毫秒，绝对时间轴）
-   * @description 给定时 drawScene 绘制该时刻的一帧（对每个 prim 的 animations 逐 track `evaluateTrack` 求值后应用）；
-   *   缺省（undefined）→ 渲染 base 静态图。连续播放由 runtime 的 rAF 循环推进 time
+   * 动画绘制时刻（绝对时间，毫秒）
+   * @description 传入时绘制该时刻的动画帧；省略时渲染静态原貌
    */
   time?: number;
-  /** Scene root animation 的独立时刻；缺省与 `time` 相同 */
+  /** 场景根级镜头动画的独立时刻（毫秒）；省略时与 `time` 相同 */
   rootAnimationTime?: number;
   /**
-   * 按 id 解析单个 prim 的动画时刻 / 模式（per-id 虚拟时钟用；缺省 → 全部用 `time` + 仅自动播 track）
-   * @description Canvas per-id 控制（`ctx.animation.restart(id)` 等）经此把全局帧时刻折算成各 id 的有效时刻：
-   *   `skip` → 渲染 base（跳过全部 track）；`at` → 按 `time` 播，`includeNonAutoplay` 决定是否含 manual / visible /
-   *   onEvent track。无此项时退回 `options.time` + 仅自动播（与单时钟整图播放一致）
+   * 按元素 ID 解析单个图元的动画时刻与播放模式（用于按元素独立控制虚拟时钟）
+   * @description 返回 `skip` 时跳过该元素全部轨道并渲染静态原貌；返回 `at` 时按指定时刻与是否包含非自动播轨道求值；省略时统一使用 `time` 且仅播放自动触发轨道
    */
   resolvePrimAnimation?: (id: string | undefined) => PrimAnimationResolution;
 };

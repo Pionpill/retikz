@@ -1,10 +1,10 @@
 import { RetikzDataError } from '../error';
-import type { ExternalRow } from '../shared';
-import type { DataTransformModel, DataView } from './contract';
+import type { DataRecord } from '../shared';
+import type { FieldModel, DataView } from './contract';
 import { prepareFieldReader } from './field';
 
 /** ⚡只判别连续值或类别值，异质输入不需要收集其余观测 */
-const observeFieldType = (rows: Array<ExternalRow>, name: string) => {
+const observeFieldType = (rows: Array<DataRecord>, name: string) => {
   const read = prepareFieldReader(name);
   let type: 'categorical' | 'continuous' | undefined;
   for (const row of rows) {
@@ -26,10 +26,17 @@ const observeFieldType = (rows: Array<ExternalRow>, name: string) => {
   return type;
 };
 
-/** 从完整逻辑模型与规范值观测创建视图；不将额外 payload 升格为逻辑字段 */
+/**
+ * 由规范数据行和逻辑字段声明创建 `DataView`
+ * @description 模型中省略 `type` 的字段会从 `rows` 中的规范值自动推断连续或分类类型；未列入 `model` 的行属性不会被自动提升为逻辑字段
+ * @param rows 已归一化的数据行数组
+ * @param model 逻辑字段列表，可省略字段类型待自动观察
+ * @returns 包含行引用与完整字段模型的只读视图
+ * @throws {RetikzDataError} 某字段声明了分类 `order`，但最终解析为连续或时间类型
+ */
 export const createDataView = (
-  rows: Array<ExternalRow>,
-  model: Array<Pick<DataTransformModel[number], 'name' | 'type' | 'order'>>,
+  rows: Array<DataRecord>,
+  model: Array<Pick<FieldModel[number], 'name' | 'type' | 'order'>>,
 ): DataView => ({
   rows,
   model: model.map(field => {

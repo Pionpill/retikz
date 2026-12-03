@@ -143,8 +143,11 @@ export const sampleAnimationTrack = (
 };
 
 /**
- * 给绝对时间 timeMs 求 track 当下值；返回 `null` 表示该时刻 track 不活动（caller 用 base、不施加）
- * @description 减 delay → 算迭代次序 + 迭代内进度 → 按 fill 处理活动区间外 → 按 direction 翻转 → 段插值
+ * 计算动画轨道在指定绝对时刻的属性值
+ * @description 依次扣除延迟、计算迭代序号与进度、按 `fill` 处理活动区间外取值、按 `direction` 翻转方向，再在所在关键帧区间内插值
+ * @param track 动画轨道声明
+ * @param timeMs 绝对时间（毫秒）
+ * @returns 当前时刻的插值结果；轨道在该时刻未激活时返回 `null`（调用方保留元素静态值）
  */
 export const evaluateTrack = (track: IRAnimationTrack, timeMs: number): { value: IRKeyframe['value'] } | null => {
   const dur = track.duration;

@@ -1,4 +1,4 @@
-import type { ExternalRow, IRDataModel } from '@retikz/data';
+import type { DataRecord, IRDataModel } from '@retikz/data';
 import { PathMark, Plot, PlotAxis, PointMark } from '@retikz/plot-react';
 
 import type { PreviewControlValuesFor } from '@/modules/docs/preview';
@@ -20,7 +20,7 @@ const reportModel: IRDataModel = [
 
 /** 按存储形态选择默认转换或声明式格式 */
 export const renderValueParsingPreview = (values: ValueParsingValues) => {
-  const data: Array<ExternalRow> =
+  const data: Array<DataRecord> =
     values.inputShape === 'canonical' ? canonicalRows : values.inputShape === 'report' ? reportRows : mixedRows;
   const model = values.inputShape === 'report' ? reportModel : standardModel;
 

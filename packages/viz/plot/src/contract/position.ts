@@ -1,4 +1,4 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import { resolveFieldPath } from '@retikz/data';
 
 import { RetikzPlotError } from '../error';
@@ -11,7 +11,7 @@ export const positionField = (input: IRPlotPositionInput | undefined): string | 
   input !== undefined && 'field' in input ? input.field : undefined;
 
 /** 读取数据空间位置；边缘没有数据值 */
-export const positionValue = (input: IRPlotPositionInput | undefined, row?: ExternalRow): unknown => {
+export const positionValue = (input: IRPlotPositionInput | undefined, row?: DataRecord): unknown => {
   if (input === undefined || 'edge' in input) return undefined;
   if ('value' in input) return input.value;
   if (row === undefined) throw new RetikzPlotError('Field position requires a row instance');
@@ -22,7 +22,7 @@ export const positionValue = (input: IRPlotPositionInput | undefined, row?: Exte
 export const mapPositionInput = (
   input: IRPlotPositionInput | undefined,
   scale: PositionScale,
-  row?: ExternalRow,
+  row?: DataRecord,
 ): number =>
   input !== undefined && 'edge' in input
     ? scale.range()[input.edge === 'start' ? 0 : 1]

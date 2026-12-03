@@ -7,7 +7,7 @@ keywords: 'Block、IRChild、width、minWidth、direction'
 
 - 状态：Accepted
 - 决策日期：2026-08-30
-- 关联：[Graph v0.1 alpha.2 roadmap](../../../roadmaps/graph/v0.1.md) · [被替代的固定结构决策](./011-block-composition.md) · [Block 整体宽度约束](./012-block-sizing.md) · [Schematic Graph 完备设计](../../../architecture/schematic-graph-complete.md) · [Schematic 制图能力域设计](../../../../../../notes/architecture/schematic-design.md) · [Group 通用包含与边界呈现](./010-group-composition.md)
+- 关联：[Graph v0.1 alpha.2 roadmap](../../../roadmaps/graph/v0.1.md) · [被替代的固定结构决策](./011-block-composition.md) · [Block 整体宽度约束](./012-block-sizing.md) · [Schematic Graph 完备设计](../../../architecture/schematic-graph-complete.md) · [Schematic 制图能力域设计](../../../architecture/schematic-design.md) · [Group 通用包含与边界呈现](./010-group-composition.md)
 
 > Theme 修订：本文的旧作者输入、生成片段和 Theme 切层语义由 [Graph Defaults、Rules 与 Theme 来源](./017-theme-source-fragments.md) 取代；其余能力与结构边界继续成立。
 

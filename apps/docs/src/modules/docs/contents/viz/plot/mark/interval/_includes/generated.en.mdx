@@ -2,40 +2,115 @@
 
 **Component properties**
 
-#### <ApiSourceLink label={"IntervalMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={21}>IntervalMarkProps</ApiSourceLink>
+#### <ApiSourceLink label={"IntervalMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={23}>IntervalMarkProps</ApiSourceLink>
 
-<DocTabs defaultValue="members">
+**Common members**
 
-<DocTab value="members" label="Members">
+<ApiTable>
 
-<ApiTable grouped>
+| Member                | Type                                                            | Default | Description                                                |
+| --------------------- | --------------------------------------------------------------- | ------- | ---------------------------------------------------------- |
+| `angle?`              | `string`                                                        | —       | Pie or ring share field expanded into cumulative intervals |
+| `arrangement?`        | `'dodge' \| 'stack' \| 'normalize-stack'`                       | —       | Arrangement of multiple series                             |
+| `contributeToDomain?` | `false \| true`                                                 | —       | —                                                          |
+| `defaultColorGroup?`  | `string`                                                        | —       | —                                                          |
+| `defaultColorIndex?`  | `number`                                                        | —       | —                                                          |
+| `direction?`          | `'vertical' \| 'horizontal'`                                    | —       | Bar direction                                              |
+| `encodings?`          | `InputPlotIntervalMark['encodings']`                            | —       | —                                                          |
+| `group?`              | `string`                                                        | —       | Grouping field used by the arrangement                     |
+| `id?`                 | `string`                                                        | —       | —                                                          |
+| `layer?`              | `{ zIndex?: number \| undefined; }`                             | —       | —                                                          |
+| `percent?`            | `boolean`                                                       | —       | Percentage stacking shorthand                              |
+| `properties?`         | `InputPlotIntervalMark['properties']`                           | —       | —                                                          |
+| `resolveLabel?`       | `(row: DataRecord) => string`                                   | —       | —                                                          |
+| `stack?`              | `boolean`                                                       | —       | Stacking shorthand                                         |
+| `stackOffset?`        | `'zero' \| 'normalize' \| 'diverging' \| 'center' \| 'overlap'` | —       | Stack baseline algorithm                                   |
+| `transforms?`         | `InputPlotIntervalMark['transforms']`                           | —       | —                                                          |
+| `width?`              | `string`                                                        | —       | Weight field for proportional intervals                    |
+| `x0?`                 | `string`                                                        | —       | Start field for histogram intervals                        |
+| `x1?`                 | `string`                                                        | —       | End field for histogram intervals                          |
 
-| Group     | Member                | Type                                                            | Default | Description                                                |
-| --------- | --------------------- | --------------------------------------------------------------- | ------- | ---------------------------------------------------------- |
-| Main      | `id?`                 | `string`                                                        | —       | —                                                          |
-| Data      | `angle?`              | `string`                                                        | —       | Pie or ring share field expanded into cumulative intervals |
-|           | `arrangement?`        | `'dodge' \| 'stack' \| 'normalize-stack'`                       | —       | Arrangement of multiple series                             |
-|           | `contributeToDomain?` | `false \| true`                                                 | —       | —                                                          |
-|           | `encodings?`          | `InputPlotIntervalMark['encodings']`                            | —       | —                                                          |
-|           | `group?`              | `string`                                                        | —       | Grouping field used by the arrangement                     |
-|           | `percent?`            | `boolean`                                                       | —       | Percentage stacking shorthand                              |
-|           | `stack?`              | `boolean`                                                       | —       | Stacking shorthand                                         |
-|           | `stackOffset?`        | `'zero' \| 'normalize' \| 'diverging' \| 'center' \| 'overlap'` | —       | Stack baseline algorithm                                   |
-|           | `transforms?`         | `InputPlotIntervalMark['transforms']`                           | —       | —                                                          |
-|           | `width?`              | `string`                                                        | —       | Weight field for proportional intervals                    |
-|           | `x0?`                 | `string`                                                        | —       | Start field for histogram intervals                        |
-|           | `x1?`                 | `string`                                                        | —       | End field for histogram intervals                          |
-| Geometry  | `coordinateView?`     | `string`                                                        | —       | —                                                          |
-|           | `direction?`          | `'vertical' \| 'horizontal'`                                    | —       | Bar direction                                              |
-|           | `properties?`         | `InputPlotIntervalMark['properties']`                           | —       | —                                                          |
-|           | `xAxisId?`            | `string`                                                        | —       | —                                                          |
-|           | `yAxisId?`            | `string`                                                        | —       | —                                                          |
-| Layout    | `facetId?`            | `string`                                                        | —       | —                                                          |
-|           | `trackId?`            | `string`                                                        | —       | —                                                          |
-| Style     | `defaultColorGroup?`  | `string`                                                        | —       | —                                                          |
-|           | `defaultColorIndex?`  | `number`                                                        | —       | —                                                          |
-|           | `layer?`              | `{ zIndex?: number \| undefined; }`                             | —       | —                                                          |
-| Callbacks | `resolveLabel?`       | `(row: ExternalRow) => string`                                  | —       | —                                                          |
+</ApiTable>
+
+Common members apply to every branch; a value must also satisfy at least one branch.
+
+<DocTabs defaultValue="coordinateView">
+
+<DocTab value="coordinateView" label="Members · Coordinate view">
+
+<ApiTable>
+
+| Member            | Type     | Default | Description |
+| ----------------- | -------- | ------- | ----------- |
+| `coordinateView?` | `string` | —       | —           |
+| `facetId?`        | `never`  | —       | —           |
+| `trackId?`        | `never`  | —       | —           |
+| `xAxisId?`        | `never`  | —       | —           |
+| `yAxisId?`        | `never`  | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="facetId" label="Members · Facet">
+
+<ApiTable>
+
+| Member            | Type     | Default | Description |
+| ----------------- | -------- | ------- | ----------- |
+| `coordinateView?` | `never`  | —       | —           |
+| `facetId?`        | `string` | —       | —           |
+| `trackId?`        | `never`  | —       | —           |
+| `xAxisId?`        | `never`  | —       | —           |
+| `yAxisId?`        | `never`  | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="trackId" label="Members · Track">
+
+<ApiTable>
+
+| Member            | Type     | Default | Description |
+| ----------------- | -------- | ------- | ----------- |
+| `coordinateView?` | `never`  | —       | —           |
+| `facetId?`        | `never`  | —       | —           |
+| `trackId?`        | `string` | —       | —           |
+| `xAxisId?`        | `never`  | —       | —           |
+| `yAxisId?`        | `never`  | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="xAxisId" label="Members · X axis">
+
+<ApiTable>
+
+| Member            | Type     | Default | Description |
+| ----------------- | -------- | ------- | ----------- |
+| `coordinateView?` | `never`  | —       | —           |
+| `facetId?`        | `never`  | —       | —           |
+| `trackId?`        | `never`  | —       | —           |
+| `xAxisId?`        | `string` | —       | —           |
+| `yAxisId?`        | `never`  | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="yAxisId" label="Members · Y axis">
+
+<ApiTable>
+
+| Member            | Type     | Default | Description |
+| ----------------- | -------- | ------- | ----------- |
+| `coordinateView?` | `never`  | —       | —           |
+| `facetId?`        | `never`  | —       | —           |
+| `trackId?`        | `never`  | —       | —           |
+| `xAxisId?`        | `never`  | —       | —           |
+| `yAxisId?`        | `string` | —       | —           |
 
 </ApiTable>
 

@@ -130,8 +130,12 @@ const lerpOklch = (a: Oklch, b: Oklch, t: number): Oklch => ({
 });
 
 /**
- * 在 oklch 空间插值两个颜色，返回 sRGB hex（带透明度则输出 `#rrggbbaa`）
- * @description 任一端点无法解析 oklch（命名色 / hsl 等）→ 回退：t<0.5 返回 from、否则 to（无平滑过渡，best-effort）
+ * 在 OKLCH 颜色空间内插值两个颜色，返回十六进制 sRGB 颜色（含透明度时输出 `#rrggbbaa`）
+ * @description 若任一端点无法解析为 OKLCH（如命名色或 HSL），则回退为离散切换：`t < 0.5` 返回 `from`，否则返回 `to`
+ * @param from 起始颜色字符串
+ * @param to 目标颜色字符串
+ * @param t 归一化插值进度（`[0, 1]`）
+ * @returns 插值后的颜色字符串
  */
 export const lerpColorOklch = (from: string, to: string, t: number): string => {
   const a = colorToOklch(from);

@@ -22,14 +22,14 @@ export const classifyProperty = (property: IRAnimationTrack['property']): Proper
   return 'css';
 };
 
-/** rect/ellipse 的轴对齐包围盒（user units）；其余 prim 返回 undefined */
+/** 计算矩形或椭圆图元的轴对齐包围盒（绘图坐标单位）；其余图元返回 `undefined` */
 const primBBox = (prim: ScenePrimitive): { x: number; y: number; w: number; h: number } | undefined => {
   if (prim.type === 'rect') return { x: prim.x, y: prim.y, w: prim.width, h: prim.height };
   if (prim.type === 'ellipse') return { x: prim.cx - prim.rx, y: prim.cy - prim.ry, w: 2 * prim.rx, h: 2 * prim.ry };
   return undefined;
 };
 
-/** 中心 + 8 方位 anchor（复用 node 词汇）→ bbox 上的点 */
+/** 将中心或八方位锚点名称换算为包围盒上的坐标点 */
 const anchorOnBBox = (
   name: string,
   bbox: { x: number; y: number; w: number; h: number },
@@ -66,9 +66,11 @@ const anchorOnBBox = (
 };
 
 /**
- * 解析 transform 支点为 user 坐标点（scale / scaleX / scaleY / rotate 用）
- * @description `[x,y]` 直用；命名 anchor 折算 rect/ellipse 的 bbox 点；origin 省略 → 几何中心（rect/ellipse）。
- *   prim 无可解析几何（text/path/group）或 anchor 不识别 → undefined（caller 退回各后端默认支点）
+ * 将变换动画支点解析为绘图坐标系中的坐标点（供缩放与旋转动画使用）
+ * @description 坐标元组 `[x, y]` 直接使用；命名锚点换算为矩形或椭圆的包围盒对应点；省略时取几何中心。对于无直接几何尺寸的图元或无法识别的锚点返回 `undefined`，由各渲染后端使用默认支点
+ * @param prim 目标场景图元
+ * @param origin 动画轨道配置的支点
+ * @returns 解析后的二维坐标；无法解析时返回 `undefined`
  */
 export const resolveTransformOrigin = (
   prim: ScenePrimitive,

@@ -1,6 +1,6 @@
 import type { ChartThemeDefinition, IRChartSource } from '@retikz/chart';
 import type { IRScene, ThemeDefinition } from '@retikz/core';
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import type { RequireExactlyOne } from '@retikz/foundation';
 import type { PreparedPlotData } from '@retikz/plot';
 import type { PlotsLoweringOptions } from '@retikz/plot';
@@ -15,7 +15,7 @@ import type { InputChartPanel } from '../shared';
 export type InputChartCommon<TSource extends IRChartSource> = InputChartPresentation &
   RequireExactlyOne<{
     /** 直接输入的行数据，与 preparedData 互斥 */
-    rows: Array<ExternalRow>;
+    rows: Array<DataRecord>;
     /** 当前图表已完成的数据计算，与 rows 互斥 */
     preparedData: PreparedPlotData;
   }> &

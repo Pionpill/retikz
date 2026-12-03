@@ -4,6 +4,20 @@ const nodeContentBranches = [
   { value: 'children', field: 'text', type: 'never', label: { zh: 'JSX 子元素', en: 'JSX children' } },
 ] as const;
 
+/** 区间与点标记共享同一组可选、互斥的视图绑定 */
+const markViewBranches = [
+  {
+    value: 'coordinateView',
+    field: 'coordinateView',
+    type: 'string',
+    label: { zh: '坐标视图', en: 'Coordinate view' },
+  },
+  { value: 'facetId', field: 'facetId', type: 'string', label: { zh: '分面', en: 'Facet' } },
+  { value: 'trackId', field: 'trackId', type: 'string', label: { zh: '轨道', en: 'Track' } },
+  { value: 'xAxisId', field: 'xAxisId', type: 'string', label: { zh: 'X 轴', en: 'X axis' } },
+  { value: 'yAxisId', field: 'yAxisId', type: 'string', label: { zh: 'Y 轴', en: 'Y axis' } },
+] as const;
+
 /** LLM 审阅的分支名称，以判别字段类型或入口必填性匹配，避免依赖 TypeScript 分支顺序 */
 export const apiReferenceBranchLabels: Readonly<
   Partial<
@@ -20,6 +34,8 @@ export const apiReferenceBranchLabels: Readonly<
     >
   >
 > = {
+  '@retikz/plot-react#IntervalMarkProps': markViewBranches,
+  '@retikz/plot-react#PointMarkProps': markViewBranches,
   '@retikz/plot-react#PlotScaleProps': [
     { value: 'log', field: 'type', type: "'log'", label: { zh: '对数', en: 'Logarithmic' } },
     { value: 'symlog', field: 'type', type: "'symlog'", label: { zh: '对称对数', en: 'Symmetric logarithmic' } },

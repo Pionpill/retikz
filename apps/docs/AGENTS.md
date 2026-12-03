@@ -39,10 +39,7 @@ URL 段、`modules/docs/data/` 节点 `id`、`modules/docs/contents/` 目录段�
 
 docs 内容规则不复制在 AGENTS 中，按场景读取对应 skill 并按需加载其 `references/`：
 
-- 站点 React 组件 / layout / shadcn UI / 目录结构：`.agents/skills/develop-docs/SKILL.md`（目录归属见其 `references/code-structure.md`）
-- 站点文档写作、同步、Demo、插图、导航与评审：`.agents/skills/docs-write/SKILL.md`（按任务加载页型、组件、Demo/Controls、插图、导航与验证 references）
-- 公开 JSDoc、API 参考生成与 Schema 参考：`.agents/skills/docs-reference/SKILL.md`
-- 博客写作与外站 Markdown/SVG 转换：`.agents/skills/docs-blog/SKILL.md`
+- 文档内容与站点 UI 均从 [docs](../../.agents/skills/docs/SKILL.md) 进入：页面使用组件按页型与 demo 规则；修改 React 组件、layout 或 shadcn 组合时按[站点 UI 开发](../../.agents/skills/docs/reference/site-ui.md)。
 
 关键不变量：
 
@@ -54,7 +51,7 @@ docs 内容规则不复制在 AGENTS 中，按场景读取对应 skill 并按需
 
 - `MdxContent` 在浏览器端 compile + run，`useMdxSource()` 按路由和语言读取 raw MDX。
 - `<ComponentPreview>` 负责 demo、源码、IR JSON 等展示；已有 demo 时正文不要重复粘完整代码。
-- 新 demo 使用单份 `<name>.tsx`；可见文案集中在同名 `.i18n.ts`，通过 `lang` 选择。源码展示和旧文件识别遵循 `docs-write/references/demos-and-controls.md`。
+- 新 demo 使用单份 `<name>.tsx`；可见文案集中在同名 `.i18n.ts`，通过 `lang` 选择。源码展示和旧文件识别遵循 `docs/reference/demos-and-controls.md`。
 - MDX 正文不主动加第三方外链。引用项目内文件时，给用户可点击的 GitHub URL；仅操作说明可保留 inline path。
 
 ## UI 与主题
@@ -83,7 +80,7 @@ blog 是 docs 站的顶层 module，路径为 `/blog/<sectionId>/<slug>`，复�
 - 文章路径：`modules/docs/contents/blog/<sectionId>/<slug>/index.{zh,en}.mdx`。
 - zh 必填；en 可选，缺失时页面 fallback 到 zh。
 - frontmatter 额外需要 `date` 与 `tags`。
-- 写作与转掘金 / 公众号 / 知乎等外站 markdown 均读 `docs-blog`。
+- 写作按[博客页型](../../.agents/skills/docs/category/blog.md)，定稿转外站按[导出流程](../../.agents/skills/docs/flow/export.md)。
 
 ## 快捷键
 

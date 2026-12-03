@@ -181,7 +181,7 @@ export const applyRoundedCorners = ({
   radius,
   round,
 }: InputRoundedCorners): RoundedCommandsResult => {
-  // 收集合格 run：连续 line-step 的 line 命令。move / 非 line step 命令打断 run。
+  // 收集连续直线命令段；move 或非直线命令会打断连续段
   const out: Array<PathCommand> = [];
   const outStepIndexes: Array<number> = [];
   const spans: Array<Array<StrokeCornerSpan>> = [];
@@ -201,7 +201,7 @@ export const applyRoundedCorners = ({
       continue;
     }
 
-    // run 起点取上一条命令的终点。
+    // 连续直线段的起点取上一条命令的终点
     const prev = out[out.length - 1];
     const start = endpointOf(prev);
     if (!start) {
@@ -212,7 +212,7 @@ export const applyRoundedCorners = ({
       continue;
     }
 
-    // 收集连续 line-step 命令
+    // 收集连续直线步骤命令
     const lineEnds: Array<[number, number]> = [];
     const cmdStart = i;
 
@@ -229,7 +229,7 @@ export const applyRoundedCorners = ({
     const cmdEnd = i;
     const run: LineRun = { start, lineEnds, cmdStart, cmdEnd };
 
-    // run 后是否紧跟 cycle 的 close、且 run 起点由前一条 move 给出（close 闭回该 move 起点 == run.start）→ 闭合 contour
+    // 连续直线段后紧跟 cycle 闭合且起点来自前一条 move 时，按闭合轮廓处理
     const closeIdx = i;
     const closedByCycle =
       closeIdx < commands.length &&
@@ -239,19 +239,18 @@ export const applyRoundedCorners = ({
       prev.kind === 'move';
 
     if (closedByCycle) {
-      // 闭合 contour 段序列：用户已显式 line 回起点（lastEnd == start）则末段本身即环绕缝，不再追加零长度段；
-      // 否则补一条 lastEnd → start 的环绕缝。两种写法（隐式 cycle / 显式 line 回起点 + cycle）都倒首尾接缝。
+      // 若末段已显式回到起点则直接作为环绕边，否则补一条回起点的闭合边，确保首尾接缝均能倒角
       const lastEnd = lineEnds[lineEnds.length - 1];
       const segs = runSegments(run);
       if (!isSamePoint(lastEnd, start)) segs.push({ kind: 'line', from: lastEnd, to: start });
 
-      // 需 ≥3 段才是可倒角的闭合多边形；退化（如 A→B→A）落开放分支处理
+      // 至少 3 条边才构成可倒角的闭合多边形；退化折返落入开放分支处理
       if (segs.length >= 3) {
         const fillets = filletContour(segs, radius, true);
         const rounded = contourCommands(segs, radius, fillets, true);
 
-        // contourCommands 闭合版自带 move + close；替换 run 的 move（out 末尾）+ line 命令 + 这条 close
-        out.pop(); // 去掉原 move（contourCommands 会重发 move）
+        // 闭合 contourCommands 自带 move 与 close，替换原 move、直线段及该 close
+        out.pop();
         const moveStepIndex = outStepIndexes.pop();
         spans.pop();
         const indexes = Array.from({ length: segs.length }, (_, index) => cmdStart + index);
@@ -265,13 +264,13 @@ export const applyRoundedCorners = ({
           segs,
           moveStepIndex,
         );
-        i = closeIdx + 1; // 跳过被吸收的 close
+        i = closeIdx + 1;
         continue;
       }
     }
 
     if (run.lineEnds.length >= 2) {
-      // 开放 run：只倒内部接缝，不环绕、无 close。run 起点已有 move（out 末尾），故 contourCommands 的 move 丢弃。
+      // 开放折线段只倒内部接缝，不环绕且无 close；起点已有 move，丢弃 contourCommands 重复生成的 move
       const segs = runSegments(run);
       const fillets = filletContour(segs, radius, false);
       const rounded = contourCommands(segs, radius, fillets, false);

@@ -1,5 +1,5 @@
 import { applyTransforms } from '@retikz/data';
-import type { ExternalRow, IRDataTransform } from '@retikz/data';
+import type { DataRecord, IRDataTransform } from '@retikz/data';
 
 import { operatorSamplesOf } from '../operator-samples.data';
 
@@ -15,8 +15,8 @@ export const reducerExtentOperationOf = (values: ReducerExtentValues): IRDataTra
 });
 
 /** 根据收入控件生成本节订单明细 */
-export const reducerExtentRowsOf = (values: ReducerExtentValues): Array<ExternalRow> => operatorSamplesOf(values.tail);
+export const reducerExtentRowsOf = (values: ReducerExtentValues): Array<DataRecord> => operatorSamplesOf(values.tail);
 
 /** 执行本节规约，返回真实汇总行 */
-export const reducerExtentResultOf = (values: ReducerExtentValues): Array<ExternalRow> =>
+export const reducerExtentResultOf = (values: ReducerExtentValues): Array<DataRecord> =>
   applyTransforms(reducerExtentRowsOf(values), [reducerExtentOperationOf(values)]).rows;

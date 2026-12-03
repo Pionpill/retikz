@@ -1,5 +1,5 @@
 import { FieldMeasurementType } from '../../model';
-import type { ExternalRow } from '../../shared';
+import type { DataRecord } from '../../shared';
 import { freezeDefinitions } from '../../shared';
 import {
   finiteExtentOf,
@@ -173,7 +173,7 @@ const quantileBandReducerImplementation = defineStatisticsReducerImplementation(
   definition: quantileBandReducerDefinition,
   reduce: (rows, operation) => {
     const stats = quantileBandStatsOf(rows, operation.field, operation.lowerP, operation.upperP);
-    const out: ExternalRow = {
+    const out: DataRecord = {
       [operation.outputs.lower]: stats.lower,
       [operation.outputs.upper]: stats.upper,
     };

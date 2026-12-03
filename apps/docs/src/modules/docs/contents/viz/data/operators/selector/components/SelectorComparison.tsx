@@ -1,4 +1,4 @@
-﻿import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -9,9 +9,9 @@ import { selectorComparisonI18n } from '../comparison.i18n';
 /** 选择算子演示的原始记录、实际结果与语言 */
 export type SelectorComparisonProps = {
   /** 原始订单；item 唯一标识本数据集的记录 */
-  rows: Array<ExternalRow>;
+  rows: Array<DataRecord>;
   /** 实际 select 输出，包含原始字段及 rank */
-  result: Array<ExternalRow>;
+  result: Array<DataRecord>;
   /** 正在演示的选择算子 */
   operation: string;
   /** 是否按 team 分组 */

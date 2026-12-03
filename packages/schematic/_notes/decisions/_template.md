@@ -10,7 +10,7 @@ keywords: 中文术语、EnglishTerm
 > - 保留 family / major / minor，不设 patch / alpha / beta / rc 子目录
 > - 同一 family / minor 从 `001` 连续编号，后续取最大编号加一，不复用、不随发布重排；slug 用 kebab-case
 > - Roadmap 只管理中版本能力目标，可关联 ADR，但不按预发布序号分配任务；Accepted 表示设计获批，不表示实现或发布完成
-> - 本模板对应 [`develop-design`](../../../../.agents/skills/develop-design/SKILL.md)
+> - 本模板对应 [设计标准](../../../../.agents/skills/develop/feature/architecture.md)
 > - 当期 ADR 记录拟改变的契约，不写施工细节；正式发布时将已交付的有效条款合入 settled 主题。
 > - 起 ADR 时同步在 ignored 镜像路径创建简略 `PLAN.md`；人工确认 ADR 后再细化 plan，并创建 `TEST_CONTRACT.md`、必要的状态与 review 记录
 > - 简略 plan 记录目标 / 非目标、功能与包边界、能力完备性、同类设计、被否决方案、测试策略和待细化项

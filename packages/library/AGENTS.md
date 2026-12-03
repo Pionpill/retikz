@@ -2,7 +2,7 @@
 
 本文件覆盖 `packages/library/`。全仓通用规则见根 [`AGENTS.md`](../../AGENTS.md)。
 
-涉及 Standard 能力归属、Core / Standard 边界或公共契约拆分时，先读 [`Standard Drawing Library 设计`](_notes/architecture/standard-library-design.md)，并按根规则读取能力完备性文档与 `standard-structure` skill
+涉及 Standard 能力归属、Core / Standard 边界或公共契约拆分时，先读 [`Standard Drawing Library 设计`](_notes/architecture/standard-library-design.md)，并按根规则读取能力完备性文档与 [分层规范](../../.agents/skills/standard/layers/SKILL.md) skill
 
 ## 分组职责
 

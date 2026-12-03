@@ -1,8 +1,8 @@
 import type { IRNode, IRPath, IRScope, IRShapeValue, IRNodeLabel, IRPathLabel } from '@retikz/core';
 import type {
-  DataTransformModel,
+  FieldModel,
   FieldMeasurementType,
-  ExternalRow,
+  DataRecord,
   IRDataFieldDefinition,
   IRDataScalarValue,
   ScaleResolution,
@@ -40,14 +40,14 @@ export type ChannelValue = JsonValue;
  * @param row 当前图元使用的数据行
  * @returns 该行的视觉值；undefined 表示该行不应用此通道
  */
-export type ChannelValueResolver<T extends ChannelValue = ChannelValue> = (row: ExternalRow) => T | undefined;
+export type ChannelValueResolver<T extends ChannelValue = ChannelValue> = (row: DataRecord) => T | undefined;
 
 /**
  * 从当前数据行生成标签文本的运行时回调，不写入 IR
  * @param row 当前图元使用的数据行
  * @returns 该行的标签文本
  */
-export type LabelResolver = (row: ExternalRow) => string;
+export type LabelResolver = (row: DataRecord) => string;
 
 /**
  * 通道 definition 类型
@@ -77,7 +77,7 @@ export type NodeChannelDeliveryContext = {
   /** 正在下沉的 mark */
   mark: IRPlotMark;
   /** 当前数据行 */
-  row: ExternalRow;
+  row: DataRecord;
   /** point mark 的具体 node 形态；文本点和 glyph 点的可写样式不同 */
   nodeKind: 'pointGlyph' | 'pointText' | 'cell';
 };
@@ -97,7 +97,7 @@ export type PathChannelDeliveryContext = {
   /** 正在下沉的 mark */
   mark: IRPlotMark;
   /** 当前数据行；series / 聚合 path 暂以代表行传入 */
-  row: ExternalRow;
+  row: DataRecord;
 };
 
 /** 单个 Path 通道的逐行交付项：从 row 取值，再把值落到 core IRPath */
@@ -115,7 +115,7 @@ export type ScopeChannelDeliveryContext = {
   /** 正在下沉的 mark */
   mark: IRPlotMark;
   /** 当前 mark 使用的数据行 */
-  rows: ReadonlyArray<ExternalRow>;
+  rows: ReadonlyArray<DataRecord>;
 };
 
 /** 单个 Scope 通道的交付项：把解析值落到 core IRScope */
@@ -163,7 +163,7 @@ export type LabelChannelDelivery = {
   /** 原始标签索引 */
   index: number;
   /** 已绑定宿主与诊断上下文的逐行投递 */
-  apply: (label: LabelChannelTarget, row: ExternalRow) => void;
+  apply: (label: LabelChannelTarget, row: DataRecord) => void;
 };
 
 /**
@@ -212,7 +212,7 @@ export type FieldCollector = {
  */
 export type ChannelResolution<T> = {
   /** 逐行通道值解析器 */
-  resolver: (row: ExternalRow) => T | undefined;
+  resolver: (row: DataRecord) => T | undefined;
   /** scale descriptor；常量 value 编码通常不入 legend */
   descriptor?: ScaleDescriptor;
 };
@@ -270,9 +270,9 @@ export type ChannelDefinitionResolveContext = {
   /** 当前通道所属的完整 Plot 源描述 */
   node: IRPlot;
   /** 当前解析作用域内的有效数据行 */
-  rows: Array<ExternalRow>;
+  rows: Array<DataRecord>;
   /** 当前数据的完整字段模型；未定类型字段仍保留 */
-  model: DataTransformModel;
+  model: FieldModel;
   /** 解析 channel scale；由 resolve 层注入，provider 不直接依赖 scale resolver */
   resolveChannelScale: (
     operation: IRPlotScaleOperation,

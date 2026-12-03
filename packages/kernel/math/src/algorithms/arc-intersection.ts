@@ -2,22 +2,24 @@ import { DEFAULT_EPSILON } from '../constants';
 import type { InputArcBoundingCandidates, Position } from '../primitives';
 import { isAngleWithinArcSweep, RAD_TO_DEG } from '../primitives';
 
-/** 射线与圆弧求交参数 */
+/** 射线与圆弧求交的输入参数 */
 export type InputRayArcIntersection = InputArcBoundingCandidates & {
   /** 射线起点 */
   origin: Position;
-  /** 射线方向，不要求单位化 */
+  /** 射线方向向量，不要求单位化 */
   direction: Position;
-  /** 正向参数容差
+  /**
+   * 正向参数过滤容差
    * @default DEFAULT_EPSILON
    */
   tolerance?: number;
 };
 
 /**
- * 射线（origin + s·direction）∩ 圆弧（center, radius, [startAngle, endAngle]）
- * @description 返回沿射线的正向参数 s，按升序排列；零方向或无有效交点时返回空数组
- * @param input 几何输入参数，字段含义见对应类型
+ * 计算射线与圆弧的所有正向交点参数
+ * @description 射线方程为 `origin + s * direction`，仅保留 `s > tolerance` 且落入圆弧扫描区间的交点，可通过 `origin + s * direction` 还原交点坐标
+ * @param input 射线起点、方向与圆弧参数
+ * @returns 按升序排列的正向参数 `s` 列表；方向退化或无交点时返回空数组
  */
 export const intersectRayWithArc = ({
   origin,

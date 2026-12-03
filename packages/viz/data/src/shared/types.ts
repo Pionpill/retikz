@@ -1,11 +1,11 @@
 /**
- * 外部数据行
- * @description 消费侧在运行时提供的任意 JS 记录（可嵌套）；字段路径解析后的结果须为标量
+ * 单条数据记录
+ * @description 输入行与变换输出行共用该结构；原始记录允许嵌套对象，归一化后的字段会以规范值挂在顶层逻辑字段名下
  */
-export type ExternalRow = Record<string, unknown>;
+export type DataRecord = Record<string, unknown>;
 
 /**
- * 外部数据集表
- * @description 数据集名 -> 行数组；data.reference 按名查此表
+ * 具名外部数据集映射表
+ * @description 键为数据集名称，值为对应的数据行数组；供 `IRDataReference.reference` 按名称查找
  */
-export type ExternalDatasets = Record<string, Array<ExternalRow>>;
+export type ExternalDatasets = Record<string, Array<DataRecord>>;

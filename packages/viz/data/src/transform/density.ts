@@ -2,7 +2,7 @@ import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzDataError } from '../error';
 import { finiteFieldValuesOf, calculateSortedQuantile } from '../operators';
-import type { ExternalRow } from '../shared';
+import type { DataRecord } from '../shared';
 import { DensityBandwidthKind } from './constants';
 import type { TransformContext } from './contract';
 import { groupRowsByFields, linearSamplesOf, prepareSampleProvenance } from './shared';
@@ -73,10 +73,10 @@ export const densityInputFields = (operation: IRDataDensityTransform): Array<str
 
 /** density：一维 Gaussian KDE 采样，每组输出 sampleCount 行 */
 export const applyDensity = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   operation: IRDataDensityTransform,
   context: TransformContext,
-): Array<ExternalRow> =>
+): Array<DataRecord> =>
   groupRowsByFields(rows, operation.params.groupBy).flatMap(group => {
     const sortedValues = finiteFieldValuesOf(group.rows, operation.params.field).sort((a, b) => a - b);
     if (sortedValues.length === 0) {

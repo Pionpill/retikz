@@ -1,5 +1,5 @@
 import { applyTransforms } from '@retikz/data';
-import type { ExternalRow, IRDataTransform } from '@retikz/data';
+import type { DataRecord, IRDataTransform } from '@retikz/data';
 
 import { operatorSamplesOf } from '../operator-samples.data';
 
@@ -39,8 +39,8 @@ export const reducerBandOperationOf = (values: ReducerBandValues): IRDataTransfo
 });
 
 /** 根据收入控件生成本节订单明细 */
-export const reducerBandRowsOf = (values: ReducerBandValues): Array<ExternalRow> => operatorSamplesOf(values.tail);
+export const reducerBandRowsOf = (values: ReducerBandValues): Array<DataRecord> => operatorSamplesOf(values.tail);
 
 /** 执行本节规约，返回真实汇总行 */
-export const reducerBandResultOf = (values: ReducerBandValues): Array<ExternalRow> =>
+export const reducerBandResultOf = (values: ReducerBandValues): Array<DataRecord> =>
   applyTransforms(reducerBandRowsOf(values), [reducerBandOperationOf(values)]).rows;

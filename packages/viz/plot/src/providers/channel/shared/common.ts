@@ -1,4 +1,4 @@
-import type { DataTransformModel, FieldMeasurementType } from '@retikz/data';
+import type { FieldModel, FieldMeasurementType } from '@retikz/data';
 import { resolveFieldPath } from '@retikz/data';
 
 import type { ChannelResolution } from '../../../contract';
@@ -43,7 +43,7 @@ export type MarkValueResolverOptions<T> = {
  */
 export const createMarkValueResolver = <T>(
   encoding: IRPlotChannel | undefined,
-  model: DataTransformModel,
+  model: FieldModel,
   options: MarkValueResolverOptions<T>,
 ): MarkValueResolution<T> | undefined => {
   if (encoding === undefined) return undefined;

@@ -20,8 +20,8 @@ import { registerRecursiveChildSchema } from './recursive';
 export const CURRENT_IR_VERSION = 1 as const;
 
 /**
- * 顶层 Scene 的子节点：tier1 node / path / coordinate / scope，或 tier2 composite（有 namespace）
- * @description 手写而非 z.infer 派生，与 ScopeSchema 互递归（scope.children 也是 IRChild[]）
+ * 场景与作用域的合法子元素类型：节点、路径、坐标点、作用域或复合组件
+ * @description 与 `IRScope` 互递归，因此显式声明而非由 schema 直接推导
  */
 export type IRChild = IRNode | IRPathBase | IRCoordinate | IRScope | IRComposite;
 

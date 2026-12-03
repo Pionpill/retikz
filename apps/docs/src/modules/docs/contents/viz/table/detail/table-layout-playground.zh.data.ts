@@ -1,7 +1,7 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 
 /** Table detail 中文布局实验台使用的五行记录集 */
-export const tableLayoutPlaygroundRows: Array<ExternalRow> = [
+export const tableLayoutPlaygroundRows: Array<DataRecord> = [
   { name: 'Alpha', group: 'A', score: 92, status: '就绪', note: '负责发布验证' },
   { name: 'Beta', group: 'B', score: 86, status: '评审', note: '复核 API 兼容性' },
   { name: 'Gamma', group: 'A', score: 78, status: '草稿', note: '跟踪文档后续项' },

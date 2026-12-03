@@ -18,10 +18,8 @@ import { ScopeSelfPointSchema } from './self-point';
 import { ThemeSchema } from './theme';
 
 /**
- * scope.id synthetic 包络形状（受控枚举）
- * @description 'rectangle'（轴对齐外接矩形 AABB，默认）/ 'circle'（最小外接圆 Welzl）。
- *   与 Node `shape` / `boundary` 的开放 shape 系统不同：把任意子树点集包进某形状需要逐形状的
- *   "最小外接 X" 算法，无法走 ShapeRegistry 借用任意已注册 shape，故为闭集枚举而非开放 shape 引用
+ * 作用域命名包络的几何形状（闭合枚举）
+ * @description 支持轴对齐外接矩形（`'rectangle'`，默认）与最小外接圆（`'circle'`）；需要针对任意子树点集计算最小外包形状，因此为闭合枚举而非开放形状引用
  */
 export const ScopeBoundingShape = {
   /** 轴对齐外接矩形（默认） */
@@ -107,7 +105,7 @@ export type IRScopeAnchorPosition = ZodInput<typeof ScopeAnchorPositionSchema>;
 /** Scope 原点位置或最终锚点对齐 */
 export type IRScopePosition = ZodInput<typeof ScopePositionSchema>;
 
-/** Scope 除 `type` 与递归 `children` 外的完整 authored 属性集合 */
+/** 作用域除 `type` 与 `children` 外的完整属性集合 */
 export type IRScopeProps = Omit<ZodInfer<typeof ScopePropsSchema>, 'position'> & {
   /** 父坐标系原点位置或最终锚点对齐，省略时为原点 */
   position?: IRScopePosition;

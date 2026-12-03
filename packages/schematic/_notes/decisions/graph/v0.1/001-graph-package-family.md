@@ -8,7 +8,7 @@ keywords: 'Graph、package、family、graph、graphTheme、Group'
 - 状态：Accepted
 - 决策日期：2026-08-15
 - 修订日期：2026-08-28
-- 关联：[alpha.1 roadmap](../../../roadmaps/graph/v0.1.md) · [Schematic Graph 完备设计](../../../architecture/schematic-graph-complete.md) · [Schematic 制图能力域设计](../../../../../../notes/architecture/schematic-design.md)
+- 关联：[alpha.1 roadmap](../../../roadmaps/graph/v0.1.md) · [Schematic Graph 完备设计](../../../architecture/schematic-graph-complete.md) · [Schematic 制图能力域设计](../../../architecture/schematic-design.md)
 
 > Theme 修订：本文的旧作者输入、生成片段和 Theme 切层语义由 [Graph Defaults、Rules 与 Theme 来源](./017-theme-source-fragments.md) 取代；其余能力与结构边界继续成立。
 

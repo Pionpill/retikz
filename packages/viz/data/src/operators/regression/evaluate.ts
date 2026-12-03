@@ -22,7 +22,13 @@ const compensatedSum = (values: ReadonlyArray<number>): number => {
   return sum;
 };
 
-/** 在原始观测位置评价模型，不使用绘制采样点或丢弃观测 */
+/**
+ * 在原始观测点上评估回归模型的拟合优度，不丢弃观测也不依赖采样曲线
+ * @param pairs 原始 `(x, y)` 有限观测点列表，至少需要 2 个点
+ * @param model 待评估的回归预测模型
+ * @returns 决定系数 `rSquared`（所有 `y` 恒相等时为 `null`）与均方误差 `meanSquaredError`
+ * @throws {RetikzDataError} 观测点少于 2 个、模型预测抛错、返回非有限值或指标溢出
+ */
 export const evaluateRegression = (pairs: ReadonlyArray<RegressionPair>, model: RegressionModel): RegressionScore => {
   if (pairs.length < 2) throw new RetikzDataError('data: regression evaluation requires at least two observations');
   let scale = 0;

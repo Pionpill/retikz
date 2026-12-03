@@ -32,9 +32,9 @@ export type CompositeOutputList = {
   authors?: ReadonlySet<number>;
   length: number;
   keys: ReadonlyMap<string, number>;
-  // 当前作者子树内的显式 Scope key → 通往该 Scope 的直接子项
+  // 当前作者子树内的显式 Scope key 到通往该 Scope 的直接子项索引
   scopeKeys: ReadonlyMap<string, number>;
-  // 子树中的绘图 id → 通往最后声明的直接子项，不穿透嵌套组件
+  // 子树中的绘图 id 到最后声明的直接子项索引，不穿透嵌套组件
   ids: ReadonlyMap<string, number>;
 };
 

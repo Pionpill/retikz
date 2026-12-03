@@ -1,9 +1,9 @@
 import { RetikzFoundationError, RetikzFoundationErrorCode } from './error';
 
-/** 属性比较允许展开的容器深度 */
+/** 属性比较的配置项 */
 export type ComparePropertiesOptions = Readonly<{
   /**
-   * 展开普通对象或数组的最大层数，必须为非负安全整数；0 表示仅使用 Object.is
+   * 展开普通对象或数组的最大层数，必须为非负安全整数；0 表示仅使用 `Object.is`
    * @default 1
    */
   depth?: number;
@@ -11,9 +11,13 @@ export type ComparePropertiesOptions = Readonly<{
 
 /**
  * 在有限深度内比较普通对象与数组的自身可枚举属性
- * @description 省略 options 时展开一层；到达深度上限及其他对象类型按 Object.is 比较。包含字符串与 symbol 键，数组长度和空位参与比较，不比较普通对象的 Object.prototype 与 null 原型差异，不修改输入
- * @remarks 循环引用同样受深度限制，不提供无限递归或循环结构等价判断。访问器在遍历到对应属性时读取，属性顺序不参与比较
- * @throws 深度无效或属性检查、读取失败时抛出 RetikzFoundationError，读取异常保留为 cause
+ * @description 到达深度上限或遇到其他对象实例时回退为 `Object.is` 比较；包含字符串与 symbol 键，数组长度与空位参与比较，忽略 `Object.prototype` 与 `null` 原型差异，属性顺序不影响结果，不修改输入
+ * @param previous 左侧待比较值
+ * @param current 右侧待比较值
+ * @param options 比较配置；省略时默认展开 1 层（`{ depth: 1 }`）
+ * @returns 两个值在指定深度内相等时返回 `true`
+ * @throws `depth` 无效或属性读取失败时抛出 `RetikzFoundationError`，原始异常保留为 `cause`
+ * @remarks 循环引用同样受深度上限截断，不提供循环图等价判断；访问器仅在遍历到对应属性时求值
  */
 export const compareProperties = (
   previous: unknown,
@@ -70,24 +74,23 @@ export const compareProperties = (
 
 /**
  * 属性浅合并的写入策略
- *
  * @template T 被合并的对象类型
  */
 export type MergePropertiesOptions<T extends object> = Readonly<{
-  /** 决定源属性是否参与写入；首次写入也调用，返回 false 时保留已有值
-   * @default undefined
+  /**
+   * 决定源属性是否写入目标对象；首次写入时也会调用，返回 `false` 时跳过写入并保留已有值；省略时写入全部属性
    */
   shouldOverride?: (value: T[keyof T], key: PropertyKey) => boolean;
 }>;
 
 /**
  * 从左到右浅合并对象的自身可枚举属性，返回新对象
- * @description 包含字符串与 symbol 键，跳过 undefined 源；默认保留所有属性值，不递归合并或修改输入
- * @param sources 按优先级从低到高排列的源对象
- * @param options 属性写入策略；默认 {}，不筛除源属性
- * @returns 可能经过过滤的新对象，因此返回类型为 `Partial<T>`
- * @throws 属性读取或策略回调失败时抛出 RetikzFoundationError，原始异常保留为 cause
+ * @description 包含字符串与 symbol 键，跳过 `undefined` 源；默认覆盖所有属性，不递归合并，不修改输入
  * @template T 被浅合并的对象类型
+ * @param sources 按优先级从低到高排列的源对象
+ * @param options 属性写入策略；默认 `{}`，不筛除源属性
+ * @returns 合并后的新对象
+ * @throws 属性读取或策略回调失败时抛出 `RetikzFoundationError`，原始异常保留为 `cause`
  */
 export const mergeProperties = <T extends object>(
   sources: ReadonlyArray<Readonly<T> | undefined>,
@@ -121,22 +124,25 @@ export const mergeProperties = <T extends object>(
 };
 
 /**
- * 从左到右浅合并非 undefined 属性，返回新对象
- * @description 跳过 undefined 源和属性值，保留 null、false、0 和空字符串；后面的有效值优先，不递归合并或修改输入
- * @param sources 按优先级从低到高排列的源对象
- * @returns 过滤 undefined 属性后的新对象
- * @throws 属性读取失败时抛出 RetikzFoundationError，原始异常保留为 cause
+ * 从左到右浅合并非 `undefined` 属性，返回新对象
+ * @description 跳过 `undefined` 源与 `undefined` 属性值，保留 `null`、`false`、`0` 和空字符串；靠后的有效值优先，不递归合并，不修改输入
  * @template T 被浅合并的对象类型
+ * @param sources 按优先级从低到高排列的源对象
+ * @returns 过滤 `undefined` 属性后的新对象
+ * @throws 属性读取失败时抛出 `RetikzFoundationError`，原始异常保留为 `cause`
  */
 export const mergeDefinedProperties = <T extends object>(sources: ReadonlyArray<Readonly<T> | undefined>): Partial<T> =>
   mergeProperties(sources, { shouldOverride: value => value !== undefined });
 
 /**
- * 按指定键浅选属性，跳过 undefined，保留 null 和其他值
+ * 按指定键浅选非 `undefined` 属性，返回新对象
+ * @description 跳过值为 `undefined` 的字段，保留 `null`、`false`、`0` 和空字符串
+ * @template TSource 源对象类型
+ * @template TKey 需要选取的属性键类型
  * @param source 待读取的源对象
- * @param fields 要读取的属性键
- * @returns 仅包含选中且有定义的属性的新对象
- * @throws 属性读取失败时抛出 RetikzFoundationError，原始异常保留为 cause
+ * @param fields 要读取的属性键列表
+ * @returns 仅包含选中且值非 `undefined` 属性的新对象
+ * @throws 属性读取失败时抛出 `RetikzFoundationError`，原始异常保留为 `cause`
  */
 export const pickDefined = <TSource extends object, TKey extends keyof TSource>(
   source: TSource,

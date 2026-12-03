@@ -7,9 +7,7 @@ description: 保留数据行，派生堆叠边界、组内占比、单行区间�
 
 ## stack · 堆叠
 
-`stack` 在同一个 `x` 值对应的记录中累计 `y`，为每行增加起点与终点字段。省略 `x` 时，全部行共用一条累计链。这里的 `groupBy` 是一个系列字段名，用于排列组内片段；它不是其它变换使用的计算分组字段数组。系列顺序取该字段在全体输入中首次出现的顺序，最终输出仍保持原行序。
-
-堆叠的 Schema 为 `StackTransformSchema`，参数如下：
+`stack` 在相同 `x` 值内累计 `y`，为每行写入片段起止字段（默认 `y0`、`y1`）并保持原行序。省略 `x` 时全部行共用一条累计链；这里的 `groupBy` 是单个系列字段名，决定组内片段的堆叠顺序。
 
 #### <ApiSourceLink label={"IRDataStackTransform"} path={"packages/viz/data/src/transform/types.ts"} startLine={46}>IRDataStackTransform</ApiSourceLink> / <ApiSourceLink label={"StackTransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={183}>StackTransformSchema</ApiSourceLink> / <ApiSourceLink label={"StackParamsSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={163}>StackParamsSchema</ApiSourceLink>
 
@@ -80,7 +78,7 @@ export type IRDataStackTransform = ZodInfer<typeof StackTransformSchema>;
 
 ## normalize · 归一化
 
-`normalize` 将每行数值除以所在组的总和，得到组内占比；`fraction` 输出 0～1，`percent` 输出 0～100。它保留行数与原行序。省略 `as` 会覆盖输入字段，提供 `as` 则写入新字段。有限负值会报错，缺失或非有限数值按 0 计算，组总和为 0 时输出 0。归一化的 Schema 为 `NormalizeTransformSchema`，参数如下：
+`normalize` 将每行非负数值除以所在组的总和，输出组内占比（`fraction` 为 `0–1`，`percent` 为 `0–100`）并保持原行序。省略 `as` 时覆盖原字段；遇到有限负值报错，缺失值按 `0` 处理，组总和为 `0` 时输出 `0`。
 
 #### <ApiSourceLink label={"IRDataNormalizeTransform"} path={"packages/viz/data/src/transform/types.ts"} startLine={52}>IRDataNormalizeTransform</ApiSourceLink> / <ApiSourceLink label={"NormalizeTransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={319}>NormalizeTransformSchema</ApiSourceLink> / <ApiSourceLink label={"NormalizeParamsSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={298}>NormalizeParamsSchema</ApiSourceLink>
 
@@ -152,7 +150,7 @@ export type IRDataNormalizeTransform = ZodInfer<typeof NormalizeTransformSchema>
 
 ## derive-interval · 派生区间
 
-`derive-interval` 逐行为一个数值建立基线区间，也可以直接从两个端点字段读取区间。它保留行数、原字段与原行序，不累计其它记录。`startFrom` 与 `endFrom` 同时提供时优先使用两字段模式；否则需要 `from`。非有限端点回退到基线，不会自动交换大小颠倒的端点。派生区间的 Schema 为 `DeriveIntervalTransformSchema`，参数如下：
+`derive-interval` 逐行为每条记录生成起止区间（默认写入 `y0`、`y1`），保留行数与原行序。同时传入 `startFrom` 和 `endFrom` 时走双字段模式，否则按 `from` 与 `baseline`（默认 `0`）构造基线区间；非有限端点回退到 `baseline`。
 
 #### <ApiSourceLink label={"IRDataDeriveIntervalTransform"} path={"packages/viz/data/src/transform/types.ts"} startLine={55}>IRDataDeriveIntervalTransform</ApiSourceLink> / <ApiSourceLink label={"DeriveIntervalTransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={345}>DeriveIntervalTransformSchema</ApiSourceLink> / <ApiSourceLink label={"DeriveIntervalParamsSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={325}>DeriveIntervalParamsSchema</ApiSourceLink>
 
@@ -223,7 +221,7 @@ export type IRDataDeriveIntervalTransform = ZodInfer<typeof DeriveIntervalTransf
 
 ## jitter · 数值扰动
 
-`jitter` 给连续数值字段添加确定性的伪随机偏移，常用于分散重叠观测。偏移在数据单位中计算，范围为 `[-amount, amount]`，不是像素距离。相同输入行序、方向、种子与幅度产生相同结果；非有限数值保留原值。它保持行数与行序，直接改写指定字段。数值扰动的 Schema 为 `JitterTransformSchema`，参数如下：
+`jitter` 在数据空间中为连续数值字段添加可复现的伪随机偏移（范围 `[-amount, amount]`，非像素距离），常用于分散重叠散点。相同输入行序、方向、种子与幅度总能产出一致结果；非有限数值保持原值。
 
 #### <ApiSourceLink label={"IRDataJitterTransform"} path={"packages/viz/data/src/transform/types.ts"} startLine={67}>IRDataJitterTransform</ApiSourceLink> / <ApiSourceLink label={"JitterTransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={377}>JitterTransformSchema</ApiSourceLink> / <ApiSourceLink label={"JitterParamsSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={351}>JitterParamsSchema</ApiSourceLink>
 

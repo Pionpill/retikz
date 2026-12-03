@@ -339,8 +339,15 @@ export const StepSchema = discriminatedUnion('kind', [
 });
 
 /**
- * 为数据绑定等上层路径模板复用步骤结构与约束，仅替换位置槽
- * @description 返回不含节点 type 的步骤联合；目标、控制点和单轴目标分别保留各自值域
+ * 复用内置路径步骤结构与校验约束，仅替换位置、控制点与单轴目标槽位
+ * @description 常用于数据绑定等上层路径模板；返回不含节点 `type` 字段的步骤联合 schema
+ * @template TTarget 普通路径目标槽位的 schema 类型
+ * @template TControl 贝塞尔控制点槽位的 schema 类型
+ * @template TAxisTarget 单轴直线目标槽位的 schema 类型
+ * @param target 替换 `to`、`from`、`center` 等普通目标位置的 schema
+ * @param control 替换贝塞尔曲线 `control`、`control1`、`control2` 的 schema
+ * @param axisTarget 替换 `axisLine` 步骤 `to` 字段的 schema
+ * @returns 替换位置槽位后的路径步骤联合 schema
  */
 export const createPathStepSchema = <TTarget extends ZodType, TControl extends ZodType, TAxisTarget extends ZodType>(
   target: TTarget,
@@ -373,47 +380,47 @@ export const createPathStepSchema = <TTarget extends ZodType, TControl extends Z
 /** 路径步骤附属标签的 IR 类型 */
 export type IRStepLabel = IRPathLabel;
 
-/** 椭圆半径对象，供 arc / ellipsePath step 复用 */
+/** 椭圆半轴半径对象，供 `arc` 与 `ellipsePath` 步骤复用 */
 export type IRStepAnisotropicRadius = ZodInfer<typeof StepAnisotropicRadiusSchema>;
 
-/** 路径 step 半径：number 表示正圆，object 表示椭圆 */
+/** 路径步骤半径：数值表示正圆，对象表示椭圆 */
 export type IRStepRadius = ZodInfer<typeof StepRadiusSchema>;
 
-/** 控制点类型（曲线 step 用） */
+/** 贝塞尔曲线控制点坐标类型 */
 export type IRControlPoint = ZodInfer<typeof PositionSchema>;
 
-/** Move step：移动游标但不绘制 */
+/** 移动游标步骤：移动当前位置但不绘制 */
 export type IRMoveStep = ZodInfer<typeof MoveStepSchema>;
 
-/** Line step：从游标到目标画直线 */
+/** 直线步骤：从当前游标绘制直线到目标点 */
 export type IRLineStep = ZodInfer<typeof LineStepSchema>;
 
-/** 单轴连接目标：笛卡尔坐标或节点目标 */
+/** 单轴直线目标：笛卡尔坐标或节点目标 */
 export type IRAxisLineTarget = ZodInfer<typeof AxisLineTargetSchema>;
 
-/** Axis-line step：投影目标后只沿当前 host 的一个局部轴画直线 */
+/** 单轴直线步骤：将目标投影到当前局部坐标轴后绘制直线 */
 export type IRAxisLineStep = ZodInfer<typeof AxisLineStepSchema>;
 
-/** Fold step：折角段，经一个直角中间点（TikZ `-|`/`|-`） */
+/** 正交折线步骤：由 `via` 指定两段或三段水平/垂直折线 */
 export type IRFoldStep = ZodInfer<typeof FoldStepSchema>;
 
-/** Curve step：二次贝塞尔，一个控制点 */
+/** 二次贝塞尔曲线步骤（单个控制点） */
 export type IRCurveStep = ZodInfer<typeof CurveStepSchema>;
 
-/** Cubic step：三次贝塞尔，两控制点 */
+/** 三次贝塞尔曲线步骤（两个控制点） */
 export type IRCubicStep = ZodInfer<typeof CubicStepSchema>;
 
-/** Bend step：弧形简记，按方向+角度生成 */
+/** 弯曲曲线简写步骤：按方向与角度或出入射角生成三次贝塞尔曲线 */
 export type IRBendStep = ZodInfer<typeof BendStepSchema>;
 
-/** Arc step：以游标为圆心的圆弧段，按起末角度+半径定 */
+/** 圆弧或椭圆弧步骤：按起止角度与半径从当前游标出发绘制弧段 */
 export type IRArcStep = ZodInfer<typeof ArcStepSchema>;
 
-/** CirclePath step：以游标为圆心的整圆 */
+/** 圆形路径步骤：以游标为圆心绘制整圆或局部圆弧 */
 export type IRCirclePathStep = ZodInfer<typeof CirclePathStepSchema>;
 
-/** EllipsePath step：以游标为圆心的整椭圆 */
+/** 椭圆路径步骤：以游标为中心绘制整椭圆或局部椭圆弧 */
 export type IREllipsePathStep = ZodInfer<typeof EllipsePathStepSchema>;
 
-/** 路径中的一个绘制或游标移动动作 */
+/** 路径中的单个绘制或游标移动步骤 */
 export type IRStep = ZodInfer<typeof StepSchema>;

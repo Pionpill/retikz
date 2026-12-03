@@ -44,7 +44,7 @@ export const prepareCategoryComparator = (definition: FieldOrderDefinition, cont
   return (a: string | number, b: string | number) => definition.compare(a, b, context);
 };
 
-/** 内置与自定义共享相同的比较协议 */
+/** 内置分类排序规则列表，包含出现序、升降序与自然升降序共 5 种 */
 export const BUILTIN_FIELD_ORDERS: ReadonlyArray<FieldOrderDefinition> = freezeDefinitions([
   defineFieldOrder({ name: BuiltinCategoryOrderMode.Appearance, compare: () => 0 }),
   defineFieldOrder({ name: BuiltinCategoryOrderMode.Ascending, compare: compareAscending }),

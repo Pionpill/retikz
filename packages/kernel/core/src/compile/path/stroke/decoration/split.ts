@@ -3,8 +3,8 @@ import type { StrokePrimitiveAppearance } from '../types';
 import type { StrokeCommandFragment } from './interruption';
 
 /**
- * 多 sub-path + 有端点箭头：按 sub-path split 成多个 PathPrimitive
- * @description 端点箭头只属于整条 path 的首端和末端；单 sub-path 或无箭头时直接产一个 PathPrimitive
+ * 当路径包含多个子路径且存在端点箭头时，按子路径拆分为多个 `PathPrimitive`
+ * @description 端点箭头仅属于整条路径的首端与末端；单子路径或无箭头时直接输出单个 `PathPrimitive`
  */
 export const splitSubPathsForEndpointArrows = (
   commands: Array<PathCommand>,
@@ -15,13 +15,13 @@ export const splitSubPathsForEndpointArrows = (
 
   if (!hasArrows) return { type: 'path', commands, ...appearance, ...endpointArrows };
 
-  // 每个 sub-path 起始命令索引（每个 move 都是新 sub-path）
+  // 记录每个子路径的起始命令索引（每个 move 开启新子路径）
   const subPathStarts: Array<number> = [];
   commands.forEach((cmd, idx) => {
     if (cmd.kind === 'move') subPathStarts.push(idx);
   });
 
-  // 单 sub-path 或无箭头 → 一个 PathPrimitive
+  // 仅包含单个子路径时直接输出单个 PathPrimitive
   if (subPathStarts.length <= 1) {
     const primitive: PathPrimitive = {
       type: 'path',
@@ -32,7 +32,7 @@ export const splitSubPathsForEndpointArrows = (
     return primitive;
   }
 
-  // 多 sub-path + 有箭头：首段挂 arrowStart，末段挂 arrowEnd，中间段不挂箭头。
+  // 多子路径且含端点箭头：仅首段挂起点箭头、末段挂终点箭头，中间段不挂箭头
   const subPathSlices: Array<Array<PathCommand>> = [];
 
   for (let s = 0; s < subPathStarts.length; s++) {
@@ -63,8 +63,8 @@ export const splitSubPathsForEndpointArrows = (
 };
 
 /**
- * 将 interruption fragments 输出为现有 PathPrimitive
- * @description fragment 继承同一视觉 style；只把端点箭头附到含原首尾 drawable occurrence 的 fragment，并按未切断逻辑距离补偿 dash phase
+ * 将标签断线切分后的路径片段输出为场景图元
+ * @description 各片段继承同一视觉样式，仅在包含原路径首尾的片段上附加端点箭头，并按未切断前的逻辑长度补偿虚线相位偏移
  */
 export const emitInterruptedPathFragments = (
   fragments: ReadonlyArray<StrokeCommandFragment>,
