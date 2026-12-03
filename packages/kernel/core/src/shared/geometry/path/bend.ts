@@ -15,8 +15,14 @@ const assertFiniteBendControls = (control1: Position, control2: Position): void 
 };
 
 /**
- * 计算连接两点的弯曲路径控制点
- * @description 按行进方向向左或向右弯曲，角度单位为度；起终点重合时返回该点
+ * 计算连接两点的弯曲三次贝塞尔控制点
+ * @description 沿从 `from` 到 `to` 的行进方向向左或向右弯曲；起终点重合时返回两个重合点
+ * @param from 曲线起点
+ * @param to 曲线终点
+ * @param direction 弯曲方向（相对行进方向的左侧或右侧）
+ * @param bendAngle 弯曲角度（度）
+ * @returns 两个三次贝塞尔控制点 `[control1, control2]`
+ * @throws 计算出非有限控制点坐标时抛出 `RetikzCoreError`
  */
 export const bendControlPoints = (
   from: Position,
@@ -48,8 +54,15 @@ export const bendControlPoints = (
 };
 
 /**
- * 按两端的方向和松紧程度计算曲线控制点
- * @description 角度单位为度，松紧倍率越大，控制点离端点越远；起终点重合时可用于绘制自环
+ * 按起止端方向角与松紧倍率计算三次贝塞尔控制点
+ * @description 角度单位为度，松紧倍率越大，控制点离端点越远；起终点重合时退化为基准距离 1，可用于绘制自环
+ * @param from 曲线起点
+ * @param to 曲线终点
+ * @param outAngle 起点出射方向角（度）
+ * @param inAngle 终点入射方向角（度）
+ * @param looseness 曲线松紧倍率，默认 `DEFAULT_BEND_LOOSENESS`（`1`）
+ * @returns 两个三次贝塞尔控制点 `[control1, control2]`
+ * @throws 计算出非有限控制点坐标时抛出 `RetikzCoreError`
  */
 export const outInControlPoints = (
   from: Position,

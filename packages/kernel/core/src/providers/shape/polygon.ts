@@ -81,7 +81,7 @@ const maxPolygonSupport = (params: PolygonParams, hw: number, hh: number, offset
 const maxAbsCos = (params: PolygonParams): number =>
   (params.rotate ?? 0) === 0 ? 1 : maxPolygonSupport(params, 1, 0, 0);
 
-/** 由外接 AABB（emit / boundaryPoint 收到的 rect）反推外接圆半径：R = halfWidth / max|cosθ_k| */
+/** 根据外接矩形反推正多边形的外接圆半径 */
 const circumradiusFromRect = (bounds: CenteredBox, params: PolygonParams): number =>
   bounds.width / 2 / maxAbsCos(params);
 
@@ -133,9 +133,8 @@ const polygonVertices = (bounds: CenteredBox, params: PolygonParams): Array<Posi
   polygonLocalVerticesForBounds(bounds, params).map(point => localToWorld(bounds, point));
 
 /**
- * polygon 注册项：正多边形文本容器
- * @description sides/rotate 决定顶点环，cornerRadius 做顶点倒角；四边形可用 aspectRatio 生成扁菱形；命名 anchor 走外接 AABB。
- *   scaleParams 只缩 cornerRadius，不缩 sides / rotate。diamond 由 compile 解析为 polygon preset
+ * 内置正多边形节点形状定义
+ * @description 由 `sides` 与 `rotate` 决定顶点分布，`cornerRadius` 控制顶点圆角；四边形配合 `aspectRatio` 可生成扁菱形；节点缩放时仅缩放 `cornerRadius`。内置 `diamond` 预设编译时即展开为正多边形
  */
 export const polygon = defineShape<PolygonParams>({
   name: BuiltinShape.Polygon,
@@ -150,7 +149,7 @@ export const polygon = defineShape<PolygonParams>({
     };
   },
   computeBoundaryPoint: (bounds: CenteredBox, toward: Position, params): Position => {
-    // 带 rotate 的 rect 下取世界系顶点环；rayOrigin = 几何中心（= rect 中心 = node position）
+    // 按旋转后的矩形计算世界坐标顶点，从节点中心向目标点投射射线求交
     const verts = polygonVertices(bounds, params);
     const segments: Array<ContourSegment> = verticesToSegments(verts);
     const center: Position = [bounds.x, bounds.y];
@@ -173,13 +172,13 @@ export const polygon = defineShape<PolygonParams>({
     return pointsConnectionEnvelope(polygonLocalVerticesForBounds(bounds, params), kind);
   },
   *emit(bounds: CenteredBox, style, round, params): Iterable<ScenePrimitive> {
-    // emit 收轴对齐 rect（rotate=0）；顶点世界坐标 → 折线段 → rounded-contour 命令 → path
+    // emit 接收未旋转的轴对齐矩形；将顶点转为闭合折线并应用圆角，再输出路径命令
     const verts = polygonVertices(bounds, params);
     const segments: Array<ContourSegment> = verticesToSegments(verts);
     const commands = contourToPathCommands(contourCommands(segments, params.cornerRadius), round);
     yield contourToPathPrimitive(commands, style);
   },
-  // sides 计数 / rotate 角度不缩（默认深缩会缩坏 sides）；cornerRadius 是长度，随 node scale 用几何均值因子缩。
+  // 边数与自旋角度不随节点缩放；圆角半径为长度量，按 x/y 缩放因子的几何均值缩放
   scaleParams: (params, sx: number, sy: number) =>
     params.cornerRadius === undefined ? params : { ...params, cornerRadius: params.cornerRadius * Math.sqrt(sx * sy) },
 });

@@ -4,7 +4,7 @@ import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
 import { BuiltinArrowShape } from '../schemas';
 import { createProviderRegistry } from './registry';
 
-/** 实心闭合三角 / V 形的 path 工厂：填充走 context.fill（无 override = contextStroke） */
+/** 构造实心闭合箭头路径，填充色取自 `context.fill` */
 const filledPath = (context: MarkEmitContext, points: ReadonlyArray<[number, number]>): ScenePrimitive => ({
   type: 'path',
   commands: [
@@ -78,7 +78,7 @@ const openArrow = defineArrow({
   ],
 });
 
-/** 实心 stealth 箭头：倒钩点用于让路径 shrink 到视觉内凹处 */
+/** 实心燕尾（stealth）箭头，线接触点设在倒钩内凹处 */
 const stealthArrow = defineArrow({
   name: BuiltinArrowShape.Stealth,
   backX: 0,
@@ -223,7 +223,12 @@ const assertFiniteArrowGeometry = (shape: string, definition: ArrowDefinition): 
   }
 };
 
-/** 解析 arrow provider 注册表：内置项先注册，自定义项后注册并复用统一冲突诊断 */
+/**
+ * 构建箭头定义注册表（内置箭头先注册，自定义箭头后注册）
+ * @param arrows 可选的自定义箭头定义列表
+ * @returns 按名称索引的只读箭头注册表
+ * @throws 自定义箭头几何参数无效、与内置箭头重名或彼此重名时抛出 `RetikzCoreError`
+ */
 export const resolveArrowRegistry = (arrows?: ReadonlyArray<ArrowDefinition>): ReadonlyMap<string, ArrowDefinition> =>
   createProviderRegistry({
     capability: 'arrow',
