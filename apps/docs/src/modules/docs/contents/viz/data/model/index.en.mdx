@@ -1,50 +1,51 @@
 ---
 title: Data Model
-description: The data model binds external rows to a stable field contract and produces canonical rows reusable by data transforms and different consumers.
+description: Align raw external rows to a stable field contract and produce canonical rows ready for transforms and downstream consumers.
 ---
 
-The data model answers four questions: which fields the configuration references, how external data binds to those fields, how bad values are diagnosed, and how to extend built-in behavior. Real rows stay outside the serializable configuration and arrive at runtime, so one field contract can be reused across data sources.
+Raw datasets from APIs and files vary in key names and value formats. The **Data Model** sits before transforms and views, turning raw rows into consistently named, consistently typed canonical rows.
 
-If fields and measurement types are new to you, start with [Field Types](/viz/data/model/field-types).
+Actual rows are always supplied at runtime while field declarations remain plain JSON, letting you reuse the same model across different data sources. If you are new here, start with [Field Types](/viz/data/model/field-types).
+
+## Responsibilities at a glance
+
+| Section                                    | Responsibility                                           | When to read                                           |
+| ------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------ |
+| [Field Types](/viz/data/model/field-types) | Declare logical fields, measurement types, and inference | When using the data model for the first time           |
+| [Data Intake](/viz/data/model/intake)      | Map source paths, parse formats, order categories, check | When connecting external sources or debugging bad data |
+| [Extensions](/viz/data/model/extensions)   | Register custom formats, orders, or runtime resolvers    | When built-in formats or orders do not cover your data |
+| [API Reference](/viz/data/model/reference) | Look up schemas, types, and runtime parsing functions    | When verifying signatures, defaults, and constraints   |
 
 ## Overall flow
 
+The diagram below shows the model boundary: external rows are normalized along the main path under the constraints of the field contract above.
+
 <ComponentPreview files="data-model-pipeline" size="sm" hideCode type="flow" />
 
-Solid arrows show the data path: external rows are normalized before data transforms and consumer modules use them. The field contract feeds normalization with logical names, types, parsing formats, and category order; it describes data without containing rows or depending on a particular consumer.
+The data model stops at producing canonical rows. Sorting, summarizing, and statistical derivation belong to [Data Transforms](/viz/data/transform), while encoding fields into axes, colors, or table cells belongs to consumers such as Plot and Table.
 
-## Responsibilities
-
-| Topic                | Responsibility                                         | Read it when                                                |
-| -------------------- | ------------------------------------------------------ | ----------------------------------------------------------- |
-| Field Types          | Field declarations, types, inference, and parsing      | You are new to the data model                               |
-| Data Intake          | Field mapping, parsing, category order, and validation | You connect data, debug blank charts, or enforce validation |
-| Extension Mechanisms | Register field formats and runtime field resolution    | Built-in intake cannot express a storage format             |
-
-The data model stops after producing canonical rows. [Data transforms](/viz/data/transform) own sorting, aggregation, and filtering, while each consumer decides how the result enters a view. In a Plot application, [Plot scales](/viz/plot/scale) own mappings to position, color, or size.
-
-## Pages
+## Contents
 
 <LinkedSections
   items={[
     {
       title: 'Field Types',
-      description: 'Declare fields and understand types, inference, and parsing.',
+      description: 'Declare field models and understand measurement types, inference, and parsing.',
       url: '/viz/data/model/field-types',
     },
     {
       title: 'Data Intake',
-      description: 'Map paths, parse formats, and handle missing or invalid values.',
+      description: 'Configure path mappings, built-in formats, category order, and validation checks.',
       url: '/viz/data/model/intake',
     },
     {
-      title: 'Extension Mechanisms',
-      description: 'Register field formats or provide runtime field resolution.',
+      title: 'Extensions',
+      description: 'Register custom formats, category orders, or runtime field resolvers.',
       url: '/viz/data/model/extensions',
     },
     {
       title: 'API Reference',
-      description: 'Look up data-model and runtime extension APIs.',
+      description: 'Look up public APIs for field models, formats, and runtime extensions.',
       url: '/viz/data/model/reference',
     },
   ]}

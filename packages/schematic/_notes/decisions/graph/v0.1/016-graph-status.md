@@ -7,7 +7,7 @@ keywords: 'Graph、Entity、Relation、status、normal、disabled、params.statu
 
 - 状态：Accepted
 - 决策日期：2026-09-02
-- 关联：[Graph roadmap](../../../roadmaps/graph/v0.1.md) · [Schematic Graph 完备设计](../../../architecture/schematic-graph-complete.md) · [Schematic 制图能力域设计](../../../../../../notes/architecture/schematic-design.md)
+- 关联：[Graph roadmap](../../../roadmaps/graph/v0.1.md) · [Schematic Graph 完备设计](../../../architecture/schematic-graph-complete.md) · [Schematic 制图能力域设计](../../../architecture/schematic-design.md)
 
 ## 背景与目标
 

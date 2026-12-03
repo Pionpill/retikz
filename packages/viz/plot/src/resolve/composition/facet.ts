@@ -1,5 +1,5 @@
 import type { IRNode } from '@retikz/core';
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import { resolveFieldPath } from '@retikz/data';
 
 import { slug } from '../../contract';
@@ -42,7 +42,7 @@ export const facetHeaderLabelRotateOf = (facet: FacetGrid, dimension: FacetLabel
 const isFacetScalar = (value: unknown): value is FacetScalar =>
   value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 
-const facetValueOf = (row: ExternalRow, field: string): FacetScalar => {
+const facetValueOf = (row: DataRecord, field: string): FacetScalar => {
   const value = resolveFieldPath(row, field);
   if (value === undefined) throw new RetikzPlotError(`plot: facet field "${field}" is missing on a row`);
   if (!isFacetScalar(value)) {
@@ -60,7 +60,7 @@ export const facetDimensionsOf = (dimension: FacetDimension | undefined): Array<
   return Array.isArray(dimension) ? dimension : [dimension];
 };
 
-const facetTupleOf = (row: ExternalRow, dimension: FacetDimension | undefined): FacetTuple | undefined => {
+const facetTupleOf = (row: DataRecord, dimension: FacetDimension | undefined): FacetTuple | undefined => {
   const dimensions = facetDimensionsOf(dimension);
   if (dimensions.length === 0) return undefined;
   return dimensions.map(item => facetValueOf(row, item.field));
@@ -78,7 +78,7 @@ const facetPanelTupleOf = (value: FacetPanelValue): FacetTuple => {
 
 const facetValueKey = (value: FacetTuple | undefined): string => (value === undefined ? '' : JSON.stringify(value));
 
-const orderedFacetValues = (dimension: FacetDimensionItem, rows: ReadonlyArray<ExternalRow>): Array<FacetScalar> => {
+const orderedFacetValues = (dimension: FacetDimensionItem, rows: ReadonlyArray<DataRecord>): Array<FacetScalar> => {
   const out: Array<FacetScalar> = [];
   const seen = new Set<string>();
 
@@ -105,7 +105,7 @@ const cartesianFacetTuples = (valuesByDimension: ReadonlyArray<ReadonlyArray<Fac
 
 const orderedFacetTuples = (
   dimension: FacetDimension | undefined,
-  rows: ReadonlyArray<ExternalRow>,
+  rows: ReadonlyArray<DataRecord>,
 ): Array<FacetTuple | undefined> => {
   const dimensions = facetDimensionsOf(dimension);
   if (dimensions.length === 0) return [undefined];
@@ -136,12 +136,12 @@ const facetPanelId = (facet: FacetGrid, row: FacetTuple | undefined, column: Fac
 /** 按 facet 维度、顺序与 empty 策略生成 panel */
 export const resolveFacetPanels = (
   facet: FacetGrid,
-  rows: ReadonlyArray<ExternalRow>,
+  rows: ReadonlyArray<DataRecord>,
   usedIds: Set<string>,
 ): Array<FacetPanel> => {
   const rowValues = orderedFacetTuples(facet.row, rows);
   const columnValues = orderedFacetTuples(facet.column, rows);
-  const groups = new Map<string, Array<ExternalRow>>();
+  const groups = new Map<string, Array<DataRecord>>();
 
   for (const row of rows) {
     const rowValue = facetTupleOf(row, facet.row);

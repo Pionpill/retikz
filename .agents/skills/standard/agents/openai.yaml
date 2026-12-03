@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Retikz 源码规范'
+  short_description: 'Retikz 命名、源码组织与分层规范'
+  default_prompt: '使用 $standard 按当前任务选择 Retikz 命名、源码组织或分层规范。'

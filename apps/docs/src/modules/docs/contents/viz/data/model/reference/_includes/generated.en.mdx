@@ -16,9 +16,9 @@ Maps dataset names to row arrays; data.reference looks up a dataset by name
 
 <ApiTable>
 
-| Member          | Type                           | Default | Description |
-| --------------- | ------------------------------ | ------- | ----------- |
-| Index signature | `[key: string]: ExternalRow[]` | —       | —           |
+| Member          | Type                          | Default | Description |
+| --------------- | ----------------------------- | ------- | ----------- |
+| Index signature | `[key: string]: DataRecord[]` | —       | —           |
 
 </ApiTable>
 
@@ -27,16 +27,16 @@ Maps dataset names to row arrays; data.reference looks up a dataset by name
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type ExternalDatasets = Record<string, Array<ExternalRow>>;
+export type ExternalDatasets = Record<string, Array<DataRecord>>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ExternalRow"} path={"packages/viz/data/src/shared/types.ts"} startLine={5}>ExternalRow</ApiSourceLink>
+#### <ApiSourceLink label={"DataRecord"} path={"packages/viz/data/src/shared/types.ts"} startLine={5}>DataRecord</ApiSourceLink>
 
-An arbitrary, possibly nested JavaScript record supplied by the consumer at runtime; field paths resolve to scalar values
+A record shape shared by inputs and transform results; properties may be nested and parsed fields hold canonical values
 
 <DocTabs defaultValue="members">
 
@@ -55,14 +55,14 @@ An arbitrary, possibly nested JavaScript record supplied by the consumer at runt
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type ExternalRow = Record<string, unknown>;
+export type DataRecord = Record<string, unknown>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FieldResolution"} path={"packages/viz/data/src/model/contract.ts"} startLine={27}>FieldResolution</ApiSourceLink>
+#### <ApiSourceLink label={"FieldResolution"} path={"packages/viz/data/src/model/contract.ts"} startLine={26}>FieldResolution</ApiSourceLink>
 
 `type` overrides the resolved measurement type; `parse` overrides built-in coercion and returns undefined for an unusable value
 
@@ -94,7 +94,7 @@ export type FieldResolution = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataFieldDefinition"} path={"packages/viz/data/src/model/types.ts"} startLine={9}>IRDataFieldDefinition</ApiSourceLink> / <ApiSourceLink label={"FieldDefinitionSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={34}>FieldDefinitionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataFieldDefinition"} path={"packages/viz/data/src/model/types.ts"} startLine={6}>IRDataFieldDefinition</ApiSourceLink> / <ApiSourceLink label={"FieldDefinitionSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={34}>FieldDefinitionSchema</ApiSourceLink>
 
 **Common members**
 
@@ -225,13 +225,13 @@ export type IRDataReference = ZodInfer<typeof DataReferenceSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CanonicalFieldValue"} path={"packages/viz/data/src/model/contract.ts"} startLine={21}>CanonicalFieldValue</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalFieldValue"} path={"packages/viz/data/src/model/contract.ts"} startLine={20}>CanonicalFieldValue</ApiSourceLink>
 
 ```ts
 export type CanonicalFieldValue = string | number | undefined;
 ```
 
-#### <ApiSourceLink label={"FieldResolver"} path={"packages/viz/data/src/model/contract.ts"} startLine={41}>FieldResolver</ApiSourceLink>
+#### <ApiSourceLink label={"FieldResolver"} path={"packages/viz/data/src/model/contract.ts"} startLine={40}>FieldResolver</ApiSourceLink>
 
 Returns a type override and optional parser by field name; undefined preserves the existing model or format resolution
 
@@ -268,9 +268,7 @@ export type FieldResolver = (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FieldMeasurementType"} path={"packages/viz/data/src/model/constants.ts"} startLine={7}>FieldMeasurementType</ApiSourceLink>
-
-Distinguishes continuous quantities, discrete categories, and time to determine field inference and parsing semantics
+#### <ApiSourceLink label={"FieldMeasurementType"} path={"packages/viz/data/src/model/constants.ts"} startLine={4}>FieldMeasurementType</ApiSourceLink>
 
 ```ts
 export const FieldMeasurementType = {
@@ -284,7 +282,7 @@ export type FieldMeasurementType = ValueOf<typeof FieldMeasurementType>;
 
 ## Field formats
 
-#### <ApiSourceLink label={"FieldFormat"} path={"packages/viz/data/src/model/types.ts"} startLine={6}>FieldFormat</ApiSourceLink>
+#### <ApiSourceLink label={"FieldFormat"} path={"packages/viz/data/src/model/types.ts"} startLine={9}>FieldFormat</ApiSourceLink>
 
 ```ts
 export type FieldFormat = NonNullable<IRDataFieldDefinition['format']>;
@@ -337,7 +335,7 @@ export const BUILTIN_FORMATS: ReadonlyArray<FieldFormatDefinition> = freezeDefin
 ]);
 ```
 
-#### <ApiSourceLink label={"BuiltinDataFieldFormat"} path={"packages/viz/data/src/model/constants.ts"} startLine={31}>BuiltinDataFieldFormat</ApiSourceLink>
+#### <ApiSourceLink label={"BuiltinDataFieldFormat"} path={"packages/viz/data/src/model/constants.ts"} startLine={28}>BuiltinDataFieldFormat</ApiSourceLink>
 
 ```ts
 export const BuiltinDataFieldFormat = {
@@ -473,7 +471,7 @@ export type FieldOrderDefinition = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BUILTIN_FIELD_ORDERS"} path={"packages/viz/data/src/order/definitions.ts"} startLine={38}>BUILTIN_FIELD_ORDERS</ApiSourceLink>
+#### <ApiSourceLink label={"BUILTIN_FIELD_ORDERS"} path={"packages/viz/data/src/order/definitions.ts"} startLine={48}>BUILTIN_FIELD_ORDERS</ApiSourceLink>
 
 ```ts
 export const BUILTIN_FIELD_ORDERS: ReadonlyArray<FieldOrderDefinition> = freezeDefinitions([
@@ -489,7 +487,7 @@ export const BUILTIN_FIELD_ORDERS: ReadonlyArray<FieldOrderDefinition> = freezeD
 ]);
 ```
 
-#### <ApiSourceLink label={"BuiltinCategoryOrderMode"} path={"packages/viz/data/src/model/constants.ts"} startLine={17}>BuiltinCategoryOrderMode</ApiSourceLink>
+#### <ApiSourceLink label={"BuiltinCategoryOrderMode"} path={"packages/viz/data/src/model/constants.ts"} startLine={14}>BuiltinCategoryOrderMode</ApiSourceLink>
 
 ```ts
 export const BuiltinCategoryOrderMode = {
@@ -564,7 +562,7 @@ export declare const resolveCategoryDomain: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveFieldOrderRegistry"} path={"packages/viz/data/src/order/definitions.ts"} startLine={56}>resolveFieldOrderRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveFieldOrderRegistry"} path={"packages/viz/data/src/order/definitions.ts"} startLine={66}>resolveFieldOrderRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

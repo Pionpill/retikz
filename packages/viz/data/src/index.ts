@@ -57,7 +57,7 @@ export {
 export type {
   FieldSourcePathMap,
   FieldMeasurementTypeMap,
-  DataTransformModel,
+  FieldModel,
   DataTransformResult,
   DataView,
   FieldCollector,
@@ -209,7 +209,7 @@ export type {
   ScaleRebuildOptions,
   ScaleValue,
 } from './scale';
-export type { ExternalDatasets, ExternalRow } from './shared';
+export type { ExternalDatasets, DataRecord } from './shared';
 export {
   AnnotateParamsSchema,
   AnnotateSelectorSchema,

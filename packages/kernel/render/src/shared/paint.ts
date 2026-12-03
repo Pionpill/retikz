@@ -11,8 +11,10 @@ type RgbBytes = {
 };
 
 /**
- * 解析 `#rgb` / `#rrggbb` hex 颜色串 → sRGB 字节通道（0..255）；非 hex（rgb()/命名色/oklch 等）返回 null
- * @description 只接受不带 alpha 的 hex 写法，由 Foundation 解析后换算到字节通道
+ * 解析 `#rgb` 或 `#rrggbb` 十六进制颜色为 sRGB 字节通道（`0..255`）
+ * @description 仅接受不含透明度的十六进制颜色；其余格式返回 `null`
+ * @param color 待解析的颜色字符串
+ * @returns RGB 字节通道对象；非受支持十六进制格式返回 `null`
  */
 export const parseHexColor = (color: string): RgbBytes | null => {
   const value = color.trim();
@@ -41,9 +43,10 @@ type GradientLine = {
 };
 
 /**
- * 渐变角度 → objectBoundingBox 单位方框内、过中心 (0.5,0.5)、长度 1 的渐变线端点
- * @description angle 单位为度，polar 约定（0 = +x，90 = +y，屏幕 y-down）；缺省 0（左→右）。
- *   SVG 端直接用作 `x1/y1/x2/y2`（objectBoundingBox 坐标）；Canvas 端各分量乘 bbox 宽高再加 bbox 原点
+ * 根据渐变角度计算单位包围盒（`objectBoundingBox`）内经过中心 `(0.5, 0.5)` 的渐变线端点
+ * @description `angle` 单位为度，屏幕坐标系下 `0°` 指向 `+x`（从左到右，默认值），`90°` 指向 `+y`（向下）。SVG 直接作为 `x1`/`y1`/`x2`/`y2` 使用，Canvas 按图元包围盒宽高与原点线性映射
+ * @param angle 渐变方向角（度），省略时默认为 `0`
+ * @returns 单位包围盒坐标系中的渐变起止端点
  */
 export const gradientLineFromAngle = (angle: number | undefined): GradientLine => {
   const rad = ((angle ?? 0) * Math.PI) / 180;

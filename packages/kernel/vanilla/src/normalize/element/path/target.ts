@@ -12,10 +12,11 @@ const RELATIVE_OFFSET_RE = new RegExp(`^(\\+{1,2})\\s*(${RELATIVE_NUMBER})\\s*,\
 const RELATIVE_LIKE_RE = /^\+.*,/;
 
 /**
- * Sugar 字符串解析：TikZ 风格字符串 shorthand → IR 对象（React DSL 层；core IR 只见对象）
- * @description `'+dx,dy'` → `{relative:[dx,dy]}`（TikZ `+`，不更新 prevEnd）；`'++dx,dy'` → `{relativeAccumulate:[dx,dy]}`（TikZ `++`，累积）；
- *   其余字符串作节点 ref 经 `parseNodeTarget` 转 `{ id, anchor? }`（`'A'` / `'A.top'` / `'A.30'`）；非字符串（笛卡尔 / 极坐标 / 已是对象）原样返回。
- *   纯函数无 nodeIndex 依赖，react adapter 与 Draw DSL 共用。core schema 已无字符串 target 分支——eager 解析后才入 IR
+ * 将路径目标输入中的字符串简写解析为标准 `IRTarget` 对象
+ * @description `'+dx,dy'` 转为非累积相对偏移 `{ relative: [dx, dy] }`，`'++dx,dy'` 转为累积相对偏移 `{ relativeAccumulate: [dx, dy] }`，其余字符串交由 `parseNodeTarget` 解析为节点引用；非字符串目标原样返回
+ * @param input 路径目标或字符串简写
+ * @returns 标准 `IRTarget` 对象或坐标元组
+ * @throws 相对偏移语法错误、坐标非有限或节点简写无效时抛出 `RetikzVanillaError`
  */
 export const parseTargetSugar = (input: InputTarget): IRTarget => {
   if (typeof input !== 'string') return input;

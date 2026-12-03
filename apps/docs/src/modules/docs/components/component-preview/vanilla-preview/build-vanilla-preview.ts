@@ -38,7 +38,7 @@ import {
 } from '@retikz/chart/point';
 import type { IRChild, TextFont, TextMeasurer } from '@retikz/core';
 import { fallbackMeasurer, resolveCoreProviderDependencies } from '@retikz/core';
-import type { ExternalDatasets, ExternalRow } from '@retikz/data';
+import type { ExternalDatasets, DataRecord } from '@retikz/data';
 import type { InputBranchDiagram } from '@retikz/diagram-vanilla/branch';
 import { branchDiagram } from '@retikz/diagram-vanilla/branch';
 import type { InputFlowDiagram } from '@retikz/diagram-vanilla/flow';
@@ -879,7 +879,7 @@ const findProviderDataset = (
   reference: string,
   label: string,
 ): ExternalDatasets | null => {
-  let dataset: Array<ExternalRow> | undefined;
+  let dataset: Array<DataRecord> | undefined;
 
   for (const contribution of preview.contributions) {
     for (const provider of contribution.providers) {

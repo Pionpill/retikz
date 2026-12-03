@@ -118,7 +118,7 @@ export const PathSchema = strictObject({
   ),
 });
 
-/** 校验内置描边路径的观察对象，包含完整宿主约束 */
+/** 校验内置描边路径的完整输入，要求提供步骤序列并禁止 `kindOptions` */
 export const StrokePathSchema = PathSchema.extend({
   kind: literal(BuiltinPath.Stroke).optional().describe('Built-in stroke path. May be omitted.'),
   /** 步骤数据留到编译时检查，由描边编译逻辑校验几何有效性并报告警告或错误 */

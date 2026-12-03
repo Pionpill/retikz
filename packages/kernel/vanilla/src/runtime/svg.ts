@@ -11,9 +11,9 @@ export type RenderToStringOptions = {
   output?: {
     /** SVG 资源 id 前缀；SSR 与客户端挂载应使用同一值 */
     idPrefix?: string;
-    /** 根 SVG / Canvas 的显示宽度；缺省由 viewBox 或容器决定 */
+    /** 根 SVG 的显示宽度；缺省时由 viewBox 或容器决定 */
     width?: number;
-    /** 根 SVG / Canvas 的显示高度；缺省由 viewBox 或容器决定 */
+    /** 根 SVG 的显示高度；缺省时由 viewBox 或容器决定 */
     height?: number;
   };
   /** 动画播放或截帧选项 */

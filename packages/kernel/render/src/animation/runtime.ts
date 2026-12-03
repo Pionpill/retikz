@@ -40,13 +40,16 @@ export type AnimationControls = {
 
 const now = (): number => environment().performance?.now?.() ?? 0;
 
-/** rAF 时钟选项 */
+/** 基于 `requestAnimationFrame` 的共享动画时钟配置 */
 export type ClockOptions = {
-  /** 每帧回调（绝对时间毫秒）；Canvas runtime 在此调 drawScene({time}) */
+  /** 每帧渲染回调，接收当前绝对时间（毫秒） */
   onFrame: (timeMs: number) => void;
-  /** 有限总时长（毫秒）→ 到点停 + 画末帧 settled；null/Infinity → 持续（infinite track） */
+  /** 有限总时长（毫秒），到达末尾后停止在末帧；`null` 或 `Infinity` 表示持续播放 */
   durationMs?: number | null;
-  /** 创建即播（缺省 false，由 trigger 决定何时 play） */
+  /**
+   * 是否在创建时立即开始播放
+   * @default false
+   */
   autoplay?: boolean;
 };
 
@@ -59,9 +62,10 @@ type ClockFrameRegistration = {
 };
 
 /**
- * 创建 rAF 共享时钟：维护 scene 级 time，每帧调 onFrame；到有限时长尽头停在末帧
- * @description 缺 requestAnimationFrame（SSR）→ 退化为只画一帧（末帧 / t=0）。所有 track 共用此时钟，
- *   per-track delay 在 evaluateTrack 内偏移，天然支持错峰
+ * 创建场景级共享动画时钟，每帧驱动 `onFrame`，到达有限时长末尾时停在末帧
+ * @description 在无 `requestAnimationFrame` 环境（如 SSR）中退化为只渲染单帧；所有轨道共享同一时钟，各轨道延迟在求值阶段独立偏移
+ * @param options 时钟回调、时长与自动播放配置
+ * @returns 动画播放控制句柄
  */
 export const createClock = (options: ClockOptions): AnimationControls => {
   const { requestAnimationFrame: raf, cancelAnimationFrame: caf } = environment();
@@ -223,7 +227,7 @@ export const createClock = (options: ClockOptions): AnimationControls => {
 
 const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
 
-/** 读 `prefers-reduced-motion: reduce`；无 matchMedia（SSR）→ false */
+/** 读取系统 `prefers-reduced-motion: reduce` 偏好；无 `matchMedia` 环境（如 SSR）返回 `false` */
 export const prefersReducedMotion = (): boolean => environment().matchMedia?.(reducedMotionQuery)?.matches ?? false;
 
 /** 订阅系统动效偏好变化，返回解除订阅的函数 */
@@ -257,15 +261,16 @@ export const sceneHasAnimations = (scene: Scene): boolean => collectTracks(scene
 /** 检查完整内容闭包中的自动播放轨道 */
 export const sceneHasAutoplayTrigger = (scene: Scene): boolean => collectTracks(scene).some(isAutoplayTrigger);
 
-/** 一条 track 的活动结束时刻（毫秒）；iterations infinite → Infinity */
+/** 计算单条动画轨道的结束时刻（毫秒）；无限循环返回 `Infinity` */
 const trackEndMs = (track: IRAnimationTrack): number => {
   const iterations = track.iterations === 'infinite' ? Infinity : (track.iterations ?? 1);
   return (track.delay ?? 0) + track.duration * iterations;
 };
 
 /**
- * scene 动画总时长（毫秒）；任一 track infinite → null（持续播放）
- * @description Canvas runtime 据此决定有限播完即停 / 持续
+ * 计算场景全部动画的总时长（毫秒）
+ * @param scene 待统计的场景对象
+ * @returns 总时长（毫秒）；若无动画返回 `0`，若任一轨道无限循环返回 `null`
  */
 export const sceneAnimationDurationMs = (scene: Scene): number | null => {
   const tracks = collectTracks(scene);

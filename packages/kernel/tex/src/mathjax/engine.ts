@@ -22,19 +22,21 @@ type AdaptorModule = { liteAdaptor: () => LiteAdaptor };
 type HandlerModule = { RegisterHTMLHandler: (adaptor: LiteAdaptor) => void };
 
 /**
- * 创建基于可选 `mathjax-full` peer 的同步 TeX → SVG 引擎
- * @description 异步加载并配置 `mathjax-full`，返回可被 `createLowerTex` 反复同步调用的引擎。输入配置只影响启用的 TeX 扩展；返回值只负责 TeX → SVG，不承担 SVG 路径降解、缓存或 Core 注入
- * @param options 控制内置 profile 与附加 TeX 扩展的可选配置
- * @returns Promise 在引擎初始化完成后兑现为同步 TeX → SVG 引擎
- * @throws 引擎加载或初始化失败时 Promise 拒绝；模块加载失败保留原始 cause
- * @remarks 使用字面量 dynamic import 支持打包器分包；`fontCache: 'none'` 让字形以内联路径输出
+ * 基于可选依赖 `mathjax-full` 创建同步 TeX 转 SVG 引擎
+ * @description 异步加载并配置 `mathjax-full`，返回可供 `createLowerTex` 反复同步调用的引擎；仅负责将 TeX 转为 SVG，不含路径展开或结果缓存
+ * @param options 控制内置配置档与附加 TeX 扩展的可选配置
+ * @returns 初始化完成后兑现为同步 `MathJaxSvgEngine` 的 Promise
+ * @throws 模块加载或引擎初始化失败时拒绝 Promise，抛出 `RetikzTexError` 并保留原始 `cause`
+ * @remarks 使用字面量动态导入以支持打包器分包；启用 `fontCache: 'none'` 使字形以内联路径输出
  * @example
+ * ```ts
  * import { createMathJaxEngine, MathJaxExtension } from '@retikz/tex';
  *
  * const engine = await createMathJaxEngine({
  *   extensions: [MathJaxExtension.Ams],
  * });
  * const svg = engine.convert('\\frac{1}{2}', { display: false });
+ * ```
  */
 export const createMathJaxEngine = async (options?: MathJaxEngineOptions): Promise<MathJaxSvgEngine> => {
   /** 根据有效 extension 集合生成 MathJax TeX package 顺序 */

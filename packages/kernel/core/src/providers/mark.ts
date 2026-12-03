@@ -119,7 +119,14 @@ const assertMarkGeometry = (definition: MarkDefinition): void => {
     throw new RetikzCoreError(RetikzCoreErrorCode.Provider, `Mark '${definition.name}' has a non-finite anchor.`);
 };
 
-/** 合并普通标记定义并诊断重复名称 */
+/**
+ * 构建路径标记（mark）定义注册表
+ * @description 内置标记先注册，已注册的箭头定义也会以尖端为锚点自动加入标记注册表（不含路径截断几何），最后合并自定义标记
+ * @param marks 可选的自定义标记定义列表
+ * @param arrows 已解析的箭头注册表
+ * @returns 按名称索引的只读标记注册表
+ * @throws 自定义标记几何无效或与已有标记重名时抛出 `RetikzCoreError`
+ */
 export const resolveMarkRegistry = (
   marks: ReadonlyArray<MarkDefinition> | undefined,
   arrows: ReadonlyMap<string, ArrowDefinition>,

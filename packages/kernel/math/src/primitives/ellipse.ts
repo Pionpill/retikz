@@ -61,8 +61,11 @@ export const ellipse = {
     return (lx * lx) / (e.rx * e.rx) + (ly * ly) / (e.ry * e.ry) <= 1;
   },
   /**
-   * 从中心向目标方向的射线与椭圆的交点
-   * @description 退化椭圆返回中心，避免零半轴除法
+   * 计算从椭圆中心射向目标点的射线与椭圆边界的交点
+   * @description 椭圆退化（半轴为 0）或目标点与中心重合时返回椭圆中心
+   * @param e 椭圆定义
+   * @param toward 射线指向的目标点
+   * @returns 椭圆边界上的交点坐标
    */
   boundaryPoint: (e: Ellipse, toward: Position): Position => {
     if (e.rx === 0 || e.ry === 0) return [e.x, e.y];

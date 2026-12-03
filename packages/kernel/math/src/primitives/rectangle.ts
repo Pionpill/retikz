@@ -2,10 +2,12 @@ import type { ContourCommand } from '../algorithms';
 import type { Position } from './point';
 
 /**
- * 矩形 outline：两对角 → 顺时针 path 算子序列
- * @description from/to 任意顺序，归一化 (x0,y0)=min、(x1,y1)=max。直角 = 3 line + close（起点左上 (x0,y0)）；
- *   圆角 = 4 line + 4 quarter-arc + close（起点 (x0+r, y0)）。cornerRadius clamp 到 min(w,h)/2。
- *   角度约定同 `@retikz/math` arc（y-down：0=+x, 90=+y/下, 180=-x, 270=-y/上）
+ * 根据两个对角点生成顺时针方向的矩形轮廓命令序列
+ * @description `from` 与 `to` 不限顺序，内部自动归一化为左上角和右下角。未指定圆角或 `cornerRadius <= 0` 时输出直角矩形；指定圆角时自动将半径夹紧至 `min(width, height) / 2`，并用四段 90° 圆弧连接四条边（屏幕坐标系下 `0°` 指向 `+x`、`90°` 指向 `+y`）
+ * @param from 第一个对角点
+ * @param to 第二个对角点
+ * @param cornerRadius 可选圆角半径；省略或不大于 0 时生成直角矩形
+ * @returns 闭合的顺时针 `ContourCommand` 序列
  */
 export const rectOutline = (from: Position, to: Position, cornerRadius?: number): Array<ContourCommand> => {
   const x0 = Math.min(from[0], to[0]);

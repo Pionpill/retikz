@@ -3,26 +3,26 @@ import { mergeDefinedProperties } from '@retikz/foundation';
 import type { Context, FC, ReactNode } from 'react';
 import { createContext, useContext, useMemo } from 'react';
 
-/** 按字段覆盖嵌套 React Theme Provider，未声明 selector 继续继承 */
+/** 按字段合并嵌套的主题覆盖配置，未声明字段继续继承上层值 */
 export const mergeThemeOverlays = (...layers: ReadonlyArray<IRTheme | undefined>): IRTheme | undefined => {
   const merged = mergeDefinedProperties<IRTheme>(layers);
   return merged.name === undefined && merged.mode === undefined ? undefined : merged;
 };
 
-/** React 子树继承的 sparse Theme */
+/** React 子树继承的部分主题覆盖上下文 */
 export const ThemeContext: Context<IRTheme | undefined> = createContext<IRTheme | undefined>(undefined);
 
-/** 读取最近的 ambient Theme */
+/** 读取最近一层上下文提供的主题覆盖配置 */
 export const useTheme = (): IRTheme | undefined => useContext(ThemeContext);
 
-/** 子树 `<Layout>` 可继承的 Core Theme definitions */
+/** 子树 `<Layout>` 可继承的主题风格定义上下文 */
 const ThemeDefinitionsContext = createContext<ReadonlyArray<ThemeDefinition> | undefined>(undefined);
 
-/** 读取当前 ambient Core Theme definitions */
+/** 读取当前上下文提供的主题风格定义列表 */
 export const useThemeDefinitions = (): ReadonlyArray<ThemeDefinition> | undefined =>
   useContext(ThemeDefinitionsContext);
 
-/** 按祖先到局部顺序合并 definitions，重复名留给 Core registry 统一诊断 */
+/** 按祖先到局部顺序合并主题风格定义列表，重名检测留给 Core 注册表统一处理 */
 export const mergeThemeDefinitions = (
   ambient: ReadonlyArray<ThemeDefinition> | undefined,
   local: ReadonlyArray<ThemeDefinition> | undefined,
@@ -32,13 +32,13 @@ export const mergeThemeDefinitions = (
   return [...ambient, ...local];
 };
 
-/** 向子树 Layout 注入主题覆盖与主题风格定义 */
+/** 向子树 `<Layout>` 注入主题覆盖与主题风格定义的属性 */
 export type ThemeProviderProps = {
-  /** 注入给子树 `<Layout>` 的 sparse Theme */
+  /** 注入给子树 `<Layout>` 的部分主题覆盖配置 */
   theme?: IRTheme;
-  /** 注入给子树 `<Layout>` 的 Core Theme definitions */
+  /** 注入给子树 `<Layout>` 的主题风格定义列表 */
   themeDefinitions?: ReadonlyArray<ThemeDefinition>;
-  /** 子树 */
+  /** 子节点 */
   children?: ReactNode;
 };
 

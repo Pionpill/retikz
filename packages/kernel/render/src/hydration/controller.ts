@@ -93,19 +93,14 @@ const runTeardowns = (teardowns: Array<() => void>, reverse = false): void => {
 const hasContains = (target: EventTarget): target is Node => typeof (target as Partial<Node>).contains === 'function';
 
 /**
- * 创建水合控制器：在 root 上挂根级委托，把命中图元 id 的事件分发给 handlers
- * @description renderer 无关上层。直接委托的事件（click / rightClick / pointerMove 等）对每个用到的 RetikzEvent 在
- *   root 注册一个 EVENT_DOM_TYPE 监听器，事件到来时经 locate 定位到图元 id、查 handlers 触发。
- *   pointerEnter / pointerLeave 不直接监听、由 pointermove + 「上一帧命中 id」状态机合成（renderer 无关、经
- *   同一 locate）：仅当 handlers 含任一 enter/leave 时才在 root 挂 pointermove；每次 move 解析 current target，
- *   与 last target 的 SceneIdentity 不同则先 fire 旧 public id 的 leave、再 fire 新 public id 的 enter。离开整图
- *   （root pointerleave，或 pointerout 且 relatedTarget 在 root 外）→ fire last target 的 leave 并清空。SVG 与 Canvas
- *   （hitTest 坐标命中）共用此实现 → 双模等价。返回 { dispose } 解绑全部 listener。
- *
- *   命中 id 后恒以 `handler(event, buildContext(event, id))` 调用——`context` 永远传入（绝不 undefined）。
- *   `buildContext` 由各 runtime（vanilla / react）提供，携 Scene / renderer / 动画句柄构造富 context；省略时退回
- *   最小 context（id + root，meta / geometry / scene 缺省、animation no-op），现有 `(event) => …` handler 忽略 context 照常。
- *   `renderer` 指明实际后端（缺省 svg）：仅在退回最小 context 时用于如实填 `context.renderer`，Canvas 路径应传 `'canvas'`
+ * 创建交互水合控制器，在根容器上注册事件委托并按命中元素 ID 分发给对应回调
+ * @description `click`、`rightClick`、`pointerMove` 等事件直接委托到 `root`；`pointerEnter` 与 `pointerLeave` 通过 `pointermove` 状态机与离场事件统一合成，使 SVG 与 Canvas 行为一致。回调始终以 `(event, context)` 形式调用
+ * @param root 挂载根级监听器的容器目标
+ * @param handlers 按元素 ID 索引的事件回调注册表
+ * @param locate 将原生事件解析为命中元素 ID 或运行时目标的函数
+ * @param buildContext 可选的上下文构造器；省略时回退为最小上下文
+ * @param renderer 当前渲染后端模式，默认 `'svg'`（仅在回退最小上下文时用于填充 `context.renderer`）
+ * @returns 包含 `dispose()` 的控制器句柄，调用后解绑全部监听器
  */
 export const createHydrationController = (
   root: EventTarget,
@@ -128,7 +123,7 @@ export const createHydrationController = (
   };
 
   try {
-    // 直接委托的事件（enter/leave 除外，它们走 pointermove 合成）：locate(event) → 查 handler → 调用。
+    // 直接委托的事件（enter/leave 除外，由下方 pointermove 状态机合成）
     for (const name of used) {
       if (name === RetikzEvent.PointerEnter || name === RetikzEvent.PointerLeave) continue;
 

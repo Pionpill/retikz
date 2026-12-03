@@ -7,7 +7,7 @@ keywords: 'Flow、Orchestration、Result、Artifact、IRFlowDiagram、FlowDiagra
 
 - 状态：Accepted
 - 决策日期：2026-08-30
-- 关联：[Diagram v0.1 roadmap](../../../roadmaps/diagram/v0.1.md) · [ADR-003：Flow Source 模型与 LLM-first Authoring](./003-flow-source-model.md) · [ADR-004：Flow Layout Definition 与 Registry](./004-flow-layout-definition-registry.md) · [ADR-007：Flow 平级 Source、Group 与 Layout](./007-flow-catalog-source-layout-groups.md) · [Schematic Graph 完备设计](../../../architecture/schematic-graph-complete.md) · [Schematic 制图能力域设计](../../../../../../notes/architecture/schematic-design.md)
+- 关联：[Diagram v0.1 roadmap](../../../roadmaps/diagram/v0.1.md) · [ADR-003：Flow Source 模型与 LLM-first Authoring](./003-flow-source-model.md) · [ADR-004：Flow Layout Definition 与 Registry](./004-flow-layout-definition-registry.md) · [ADR-007：Flow 平级 Source、Group 与 Layout](./007-flow-catalog-source-layout-groups.md) · [Schematic Graph 完备设计](../../../architecture/schematic-graph-complete.md) · [Schematic 制图能力域设计](../../../architecture/schematic-design.md)
 
 ## 背景与目标
 

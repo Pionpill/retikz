@@ -21,31 +21,31 @@ export type LoweredTexPaint =
       value: string;
     };
 
-/** renderer-agnostic 的单条 TeX 绘制路径 */
+/** 渲染无关的单条 TeX 字形绘制路径 */
 export type LoweredTexPath = Pick<PathPrimitive, 'dashPattern' | 'dashOffset' | 'shadow' | 'blendMode'> & {
   /** 字形描边端帽 */
   strokeLinecap?: PathPrimitive['lineCap'];
   /** 字形描边连接方式 */
   strokeLinejoin?: PathPrimitive['lineJoin'];
-  /** 归一到 user units 的路径命令 */
+  /** 已换算到绘图坐标单位的路径命令 */
   commands: Array<PathCommand>;
   /** 填充通道 */
   fill: LoweredTexPaint;
-  /** 填充透明度 */
+  /** 填充不透明度 */
   fillOpacity?: number;
   /** 描边通道 */
   stroke: LoweredTexPaint;
   /** 描边宽度 */
   strokeWidth?: number;
-  /** 描边透明度 */
+  /** 描边不透明度 */
   strokeOpacity?: number;
-  /** 路径整体透明度 */
+  /** 路径整体不透明度 */
   opacity?: number;
   /** 填充规则 */
   fillRule?: 'nonzero' | 'evenodd';
 };
 
-/** renderer-agnostic 的 TeX 字形降解结果 */
+/** 渲染无关的 TeX 公式字形展开结果 */
 export type LoweredTex = {
   /** 按绘制顺序排列的字形与装饰路径 */
   paths: Array<LoweredTexPath>;
@@ -74,7 +74,13 @@ const snapshotLoweredTex = (value: LoweredTex): LoweredTex =>
     return snapshot;
   });
 
-/** 按字号降解公式；宿主颜色由绘制阶段解析，无法解析时返回 null */
+/**
+ * 将 LaTeX 公式按给定字号展开为字形路径与度量信息
+ * @description 宿主文字颜色在最终绘制阶段应用；公式无法解析时返回 `null`
+ * @param content LaTeX 源码与行内/块级排版模式
+ * @param style 包含目标字号的样式对象
+ * @returns 展开后的字形路径与布局尺寸；解析失败返回 `null`
+ */
 export type TexLowerer = (content: IRTexContent, style: { fontSize: number }) => LoweredTex | null;
 
 /** 降解单个公式片段，报告不可用情况并快照提供者返回值 */

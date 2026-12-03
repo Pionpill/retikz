@@ -15,10 +15,10 @@ import { BUILTIN_REGRESSION_IMPLEMENTATIONS, BUILTIN_REGRESSIONS } from './defin
 import type { IRRegressionMethod } from './schema';
 
 /**
- * 建立本次运行的拟合 registry，重复键明确失败
- * @param custom 自定义语义定义；省略时仅注册内置定义
+ * 构建回归方法定义注册表，合并内置与自定义定义并校验名称冲突
+ * @param custom 自定义回归方法定义列表；省略时仅包含内置定义
  * @returns 每次调用独立创建的名称到定义映射
- * @throws {RetikzDataError} 注册名称重复或定义的 kind 不符合要求
+ * @throws {RetikzDataError} 方法名称重复或 schema 的 `kind` 字段不符合要求
  */
 export const resolveRegressionRegistry = (
   custom: ReadonlyArray<AnyRegressionDefinition> = [],
@@ -35,12 +35,12 @@ export const resolveRegressionRegistry = (
 };
 
 /**
- * 注册独立拟合计算
- * @template TImplementation 自定义拟合实现类型，默认限定同步模型结果
- * @param definitions 已注册的语义定义；省略时使用内置定义注册表
- * @param custom 自定义计算实现；省略时仅注册内置实现
- * @returns 名称到计算实现的映射，保留同步与异步结果类型
- * @throws {RetikzDataError} 实现重复、对应定义未注册或 Definition 对象身份不一致
+ * 构建回归方法计算实现注册表，校验每个实现与已注册语义定义一一对应
+ * @template TImplementation 自定义回归实现类型，默认限定为同步实现
+ * @param definitions 已注册的回归语义定义映射；省略时使用 `resolveRegressionRegistry()`
+ * @param custom 自定义回归计算实现列表；省略时仅包含内置实现
+ * @returns 名称到计算实现的映射，保留同步或异步结果类型
+ * @throws {RetikzDataError} 实现重复注册、对应定义未注册，或关联的语义定义对象不一致
  */
 export const resolveRegressionImplementationRegistry = <
   TImplementation extends AnyRegressionImplementation = AnySynchronousRegressionImplementation,

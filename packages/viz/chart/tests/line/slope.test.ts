@@ -1,6 +1,6 @@
 import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import { lowerPlotWithLineage } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
 
@@ -37,7 +37,7 @@ const plotOf = (
 const isScope = (child: IRChild): child is IRScope => child.type === 'scope';
 const flatten = (children: Array<IRChild>): Array<IRChild> =>
   children.flatMap(child => (isScope(child) ? flatten(child.children) : [child]));
-const render = (plot: ReturnType<typeof plotOf>, rows: Array<ExternalRow>) => {
+const render = (plot: ReturnType<typeof plotOf>, rows: Array<DataRecord>) => {
   const children = flatten(
     lowerPlotWithLineage(plot, { rows }, { layout: { width: 480, height: 320 }, environment: {} }).children,
   );

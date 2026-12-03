@@ -1,4 +1,4 @@
-import type { ExternalRow, FieldMeasurementType, IRDataFieldDefinition } from '@retikz/data';
+import type { DataRecord, FieldMeasurementType, IRDataFieldDefinition } from '@retikz/data';
 import { BuiltinCategoryOrderMode, resolveFieldPath } from '@retikz/data';
 
 import type { DimensionRole, TickSet } from '../../contract';
@@ -35,7 +35,7 @@ export const intervalBoundConsumesRoleChannel = (mark: IRPlotIntervalMark, role:
 const intervalProportionalAxisTicks = (
   mark: IRPlotIntervalMark,
   role: DimensionRole,
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
 ): TickSet | undefined => {
   const bound = resolveIntervalBound(mark, role);
   if (bound.kind !== IntervalBoundKind.Proportional) return undefined;
@@ -69,7 +69,7 @@ const markEncoding = (mark: IRPlotMark): Record<string, IRPlotPositionInput | un
 /** 从当前角色的数据视图读取域、刻度与字段顺序；不依赖几何布局轮次 */
 export const createRoleDataAccess = (
   node: IRPlot,
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   markRegistry: CoordinateResolveContext['markRegistry'],
   markDataViewsForRole: (role: DimensionRole) => Array<MarkDataView>,
 ) => {
@@ -86,7 +86,7 @@ export const createRoleDataAccess = (
 
     for (const { mark, dataView } of sourceViews) {
       if (mark.contributeToDomain === false) continue;
-      const inputs: Array<ExternalRow | undefined> = isSingleMark(mark, { registry: markRegistry })
+      const inputs: Array<DataRecord | undefined> = isSingleMark(mark, { registry: markRegistry })
         ? [undefined]
         : dataView.rows;
       if (mark.type === BuiltinPlotMark.Interval) {

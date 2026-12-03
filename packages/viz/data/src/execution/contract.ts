@@ -1,9 +1,9 @@
-import type { DataTransformModel, DataTransformResult } from '../model';
+import type { FieldModel, DataTransformResult } from '../model';
 import type { AnyStatisticsReducerImplementation } from '../operators/reducer';
 import type { AnyRegressionImplementation } from '../operators/regression';
 import type { AnyRowSelectorImplementation } from '../operators/selector';
 import type { DataLineageOptions } from '../provenance';
-import type { ExternalRow } from '../shared';
+import type { DataRecord } from '../shared';
 import type {
   AnyTransformDefinition,
   AnyTransformImplementation,
@@ -35,7 +35,7 @@ export type InputDataTransformStage<TSource> =
       /** 只供首阶段消费的原生数据源句柄 */
       source: TSource;
       /** 输入源已确定的字段模型 */
-      model: DataTransformModel;
+      model: FieldModel;
     }>
   | Readonly<{
       /** 区分首阶段原生源和前一阶段计算结果 */
@@ -55,13 +55,13 @@ export type DataTransformInputDescriptor<TSource> =
       /** 用于查询执行能力的原生源句柄，不在预检中读取行 */
       source: TSource;
       /** 当前阶段预期可见的字段模型 */
-      model: DataTransformModel;
+      model: FieldModel;
     }>
   | Readonly<{
       /** 区分原生源预检与下游结果模型预检 */
       kind: 'result';
       /** 当前阶段预期可见的字段模型 */
-      model: DataTransformModel;
+      model: FieldModel;
     }>;
 
 /** 整次请求固定的来源与事件保留要求 */
@@ -99,29 +99,31 @@ export type DataTransformStageImplementation<TSource> = Readonly<{
 }>;
 
 /**
- * 支持声明与能力查询异常分离
+ * 单个变换阶段的能力支持判定结果
+ * @description 明确区分“支持/不支持”与能力查询过程中的运行时异常
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源
  */
 export type DataTransformStageSupport<TSource> =
   | Readonly<{
-      /** 当前阶段是否可由该执行入口支持 */
+      /** 能力支持判别值，表示该阶段可由对应实现执行 */
       kind: 'supported';
-      /** 通过能力预检的具体阶段计算入口 */
+      /** 通过预检的阶段计算入口 */
       implementation: DataTransformStageImplementation<TSource>;
     }>
   | Readonly<{
-      /** 当前阶段是否可由该执行入口支持 */
+      /** 能力支持判别值，表示该阶段无法由当前入口执行 */
       kind: 'unsupported';
-      /** 无法支持当前阶段的可定位原因 */
+      /** 无法支持该阶段的可定位诊断原因 */
       diagnostics: Array<DataTransformDiagnostic>;
     }>;
 
 /**
- * 按模型及真实源能力匹配，不计算或搬运行数据
+ * 外部计算引擎的能力匹配提供者
+ * @description 仅根据字段模型和源句柄判断能否承接某变换阶段，不在预检期间搬运或计算行数据
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源
  */
 export type DataTransformImplementationProvider<TSource> = Readonly<{
-  /** 返回当前参数、统计依赖、输入形态与来源要求的支持结果 */
+  /** 根据阶段参数、统计依赖、输入形态与来源要求返回支持判定结果 */
   resolve: (
     stage: DataTransformStage,
     context: Readonly<{
@@ -134,13 +136,14 @@ export type DataTransformImplementationProvider<TSource> = Readonly<{
 }>;
 
 /**
- * 具名外部入口；注册本身不启用外部模式
+ * 具名外部执行提供者注册项
+ * @description 仅完成注册映射，不会自动启用外部执行模式；需配合 `IRDataExecution` 使用
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源
  */
 export type DataTransformProviderRegistration<TSource> = Readonly<{
-  /** 执行配置中引用的唯一名称 */
+  /** 执行配置 `dataExecution.external` 中引用的唯一名称 */
   name: string;
-  /** 本次执行器的能力 provider */
+  /** 负责能力预检与阶段计算的外部提供者 */
   provider: DataTransformImplementationProvider<TSource>;
 }>;
 
@@ -164,7 +167,7 @@ export type DataTransformExecutionOptions<TSource> = Readonly<{
   /** 明确授权的规范源物化；只在全部预检完成后调用 */
   materializeSource?: (
     source: TSource,
-    model: DataTransformModel,
+    model: FieldModel,
     context: Readonly<{
       requirements: DataTransformExecutionRequirements;
       signal?: AbortSignal;
@@ -218,7 +221,7 @@ export type DataInputBinding<TSource> =
       /** 区分直接行数据、已完成结果与原生源绑定 */
       kind: 'rows';
       /** 直接提供的规范数据行 */
-      rows: Array<ExternalRow>;
+      rows: Array<DataRecord>;
     }>
   | Readonly<{
       /** 区分直接行数据、已完成结果与原生源绑定 */
@@ -234,7 +237,8 @@ export type DataInputBinding<TSource> =
     }>;
 
 /**
- * 引擎句柄、行数据和函数均不进入 JSON IR
+ * 数据集名称到运行时数据输入的映射表
+ * @description 仅在运行时向宿主注入行数据、已完成结果或原生源句柄，不进入 JSON IR
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源
  */
 export type DataInputBindings<TSource> = Readonly<Record<string, DataInputBinding<TSource>>>;

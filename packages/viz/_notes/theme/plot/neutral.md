@@ -1,6 +1,6 @@
 # Neutral Plot Theme
 
-本文把公共 [Neutral Theme](../../../../../.agents/skills/theme-neutral/SKILL.md) 映射到 `@retikz/plot` 拥有的视觉语义。只描述 Plot surface、typography、label、Axis、Legend 与 palette；Chart presentation、Table appearance、Core shared colors、adapter 和 docs shell 不在本文定义。
+本文把公共 [Neutral Theme](../../../../../.agents/skills/docs/reference/theme/neutral.md) 映射到 `@retikz/plot` 拥有的视觉语义。只描述 Plot surface、typography、label、Axis、Legend 与 palette；Chart presentation、Table appearance、Core shared colors、adapter 和 docs shell 不在本文定义。
 
 ## 实现真源
 

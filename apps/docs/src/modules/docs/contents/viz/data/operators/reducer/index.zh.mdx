@@ -3,13 +3,11 @@ title: reducer · 规约
 description: 使用内置 reducer 计算行数、总和、集中趋势、极值、范围和分位区间，并通过 summarize 形成汇总行。
 ---
 
-一批订单可以规约成总收入，也可以规约成中位数或一个数值区间。reducer 读取一组行，返回声明的统计字段；本页用 `summarize` 把这些字段与组键合成汇总行。两者的职责区别见[计算算子总览](/viz/data/operators)。
-
-内置 reducer 共九个，下文按同类能力合并小节。各 demo 用左右表格比较同一批订单的输入与实际输出；“按组统计”对应宿主的 `params.groupBy`，关闭后全部订单属于一组。橙色标记支撑当前结果的原始 value，蓝色标记统计列；排序统计遇到并列端点时，所有同值单元格都会标记。
+**reducer**（归约器）将一组数据计算为一个或多个统计字段。本页通过 `summarize` 变换展示 9 个内置归约器的效果，左右表格分别对应原始明细与汇总结果（橙色标出参与计算的源值，蓝色标出统计列）。
 
 ## count · 计数
 
-`count` 统计组内行数，不读取数值字段，数值缺失的行也会计入。参数与校验约束可在下方页签中切换查看。
+`count` 统计组内总行数，不依赖数值字段，包含缺失值的行也会计入。
 
 #### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={309}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={270}>ReducerOperationSchema.count</ApiSourceLink>
 
@@ -60,7 +58,7 @@ export type IRDataReducerOperation = ZodInfer<typeof ReducerOperationSchema>;
 
 ## sum · 求和
 
-`sum` 将指定字段的有限数值相加，返回总和；缺失值和非有限数值不参与计算。参数与校验约束可在下方页签中切换查看。
+`sum` 累加指定字段的有限数值，跳过缺失与非有限值。
 
 #### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={309}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={270}>ReducerOperationSchema.sum</ApiSourceLink>
 
@@ -118,7 +116,7 @@ export type IRDataReducerOperation = ZodInfer<typeof ReducerOperationSchema>;
 
 ## mean / median · 均值与中位数
 
-`mean` 计算有限数值的算术平均数；`median` 排序后取中间值，偶数个值时取中间两个数的均值。两者都跳过缺失值和非有限数值。参数与校验约束可在下方页签中切换查看。
+`mean` 计算有限数值的算术平均数，`median` 排序后取中值（偶数个值取中间两数均值）；两者均跳过缺失与非有限值。
 
 #### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={309}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={270}>ReducerOperationSchema.mean</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={270}>ReducerOperationSchema.median</ApiSourceLink>
 
@@ -188,7 +186,7 @@ export type IRDataReducerOperation = ZodInfer<typeof ReducerOperationSchema>;
 
 ## min / max · 最小值与最大值
 
-`min` 和 `max` 返回指定字段的有限数值极值。参数与校验约束可在下方页签中切换查看。
+`min` 和 `max` 返回指定字段的最小或最大有限数值。
 
 #### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={309}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={270}>ReducerOperationSchema.min</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={270}>ReducerOperationSchema.max</ApiSourceLink>
 
@@ -245,13 +243,7 @@ export type IRDataReducerOperation = ZodInfer<typeof ReducerOperationSchema>;
 <ComponentAlert
   type="tip"
   title="与 selector min/max 的区别"
-  description={
-    <>
-      reducer 的 min/max 将最值写入 <code>as</code> 指定的统计字段；
-      <a href="/viz/data/operators/selector">selector 的 min/max</a> 选择达到最值的原始记录，保留其它字段，并通过
-      <code>tie</code> 控制并列时选一条还是全部。只需要最值时用 reducer，需要知道哪条记录达到最值时用 selector。
-    </>
-  }
+  description="reducer 的 min/max 只把最值写入 as 指定的统计字段；selector 的 min/max 则返回达到最值的原始记录并保留其余字段。只需数值结果用 reducer，需要整条原始记录用 selector。"
 />
 
 <ComponentPreview
@@ -270,7 +262,7 @@ export type IRDataReducerOperation = ZodInfer<typeof ReducerOperationSchema>;
 
 ## extent · 数值范围
 
-`extent` 同时计算指定字段的有限数值最小值与最大值，分别写入两个连续型字段。参数与校验约束可在下方页签中切换查看。
+`extent` 一次计算最小与最大有限数值，并分别写入 `as.min` 与 `as.max` 两个连续字段。
 
 #### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={309}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={270}>ReducerOperationSchema.extent</ApiSourceLink>
 
@@ -331,7 +323,7 @@ export type IRDataReducerOperation = ZodInfer<typeof ReducerOperationSchema>;
 
 ## quantile · 分位数
 
-`quantile` 输出指定概率位置的分位点。有限数值排序后，位置为 $h=(m-1)p$，其中 $m$ 是参与计算的数值个数；位置落在两个数之间时线性插值，结果可以不是输入中的某个值。`p=0` 和 `p=1` 分别得到最小值和最大值。参数与校验约束可在下方页签中切换查看。
+`quantile` 计算概率位置 $p \in [0, 1]$ 处的分位点：将 $m$ 个有限数值排序后定位 $h = (m - 1)p$，落在两数之间时线性插值（`p = 0` 为最小值，`p = 1` 为最大值）。
 
 #### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={309}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={270}>ReducerOperationSchema.quantile</ApiSourceLink>
 
@@ -391,9 +383,7 @@ export type IRDataReducerOperation = ZodInfer<typeof ReducerOperationSchema>;
 
 ## quantile-band · 分位区间
 
-`quantile-band` 一次计算上下分位点，也可输出额外分位点、区间宽度、有限值计数和须线。各结果通过 `outputs` 单独命名。
-
-令上下分位点为 $L$、$U$，区间宽度为 $S=U-L$。`minMax` 须线取观测最小值与最大值；`spread` 先构造围栏 $[L-fS,U+fS]$，再从围栏内的实际观测取须线端点。围栏与须线是不同结果。参数与校验约束可在下方页签中切换查看。
+`quantile-band` 一次输出上下分位点（$L$、$U$），并可按需输出额外分位点、跨度 $S = U - L$、有限值计数与须线。`minMax` 须线取观测极值；`spread` 先构造围栏 $[L - fS, U + fS]$，再取落在围栏内的实际观测极值。
 
 #### <ApiSourceLink label={"IRDataQuantileBandReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={318}>IRDataQuantileBandReducerOperation</ApiSourceLink> / <ApiSourceLink label={"QuantileBandReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={215}>QuantileBandReducerOperationSchema</ApiSourceLink> / <ApiSourceLink label={"QuantileBandOutputsSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={165}>QuantileBandOutputsSchema</ApiSourceLink> / <ApiSourceLink label={"QuantileBandPointOutputSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={148}>QuantileBandPointOutputSchema</ApiSourceLink> / <ApiSourceLink label={"QuantileBandWhiskerSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={154}>QuantileBandWhiskerSchema</ApiSourceLink>
 

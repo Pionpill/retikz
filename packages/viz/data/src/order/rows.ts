@@ -1,7 +1,7 @@
 import { isFiniteNumber } from '@retikz/math';
 
 import { resolveFieldPath } from '../model';
-import type { ExternalRow } from '../shared';
+import type { DataRecord } from '../shared';
 import type { IRDataOrderBy } from './schema';
 import { DataSortOrder } from './schema';
 
@@ -31,12 +31,17 @@ const compareValues = (va: unknown, vb: unknown, order: DataSortOrder): number =
 };
 
 /**
- * 按字段路径和方向比较两行
- * @description missing / 非有限数值始终排在有效值之后；有限数值按数值比较，其余按稳定字符串序比较
+ * 按指定字段路径和排序方向比较两行数据
+ * @description 缺失值与非有限数字（如 `NaN`、`Infinity`）始终排在有效值之后；两个有限数字按数值大小比较，其余按字符串序比较
+ * @param a 左侧数据行
+ * @param b 右侧数据行
+ * @param path 字段名或点分路径
+ * @param order 排序方向；省略时按 `DataSortOrder.Ascending` 升序
+ * @returns 负数表示 `a` 在前，正数表示 `b` 在前，`0` 表示顺序等价
  */
 export const compareRowsByFieldPath = (
-  a: ExternalRow,
-  b: ExternalRow,
+  a: DataRecord,
+  b: DataRecord,
   path: string,
   order: DataSortOrder = DataSortOrder.Ascending,
 ): number => {
@@ -45,12 +50,12 @@ export const compareRowsByFieldPath = (
 
 /** ⚡单键稳定排序，每行只读取一次排序值 */
 export const sortRowsByField = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   field: string,
   order: DataSortOrder = DataSortOrder.Ascending,
-): Array<ExternalRow> => {
+): Array<DataRecord> => {
   const entries = rows.map(row => ({ row, value: resolveFieldPath(row, field) }));
-  if (entries.every((entry): entry is { row: ExternalRow; value: number } => isFiniteNumber(entry.value))) {
+  if (entries.every((entry): entry is { row: DataRecord; value: number } => isFiniteNumber(entry.value))) {
     const direction = order === DataSortOrder.Descending ? -1 : 1;
     return entries.sort((a, b) => direction * (a.value - b.value)).map(entry => entry.row);
   }
@@ -58,7 +63,7 @@ export const sortRowsByField = (
 };
 
 /** 按 orderBy 稳定排序 rows；未传排序规则时返回浅拷贝 */
-export const orderRows = (rows: Array<ExternalRow>, orderBy?: Array<IRDataOrderBy>): Array<ExternalRow> => {
+export const orderRows = (rows: Array<DataRecord>, orderBy?: Array<IRDataOrderBy>): Array<DataRecord> => {
   if (orderBy === undefined || orderBy.length === 0) return [...rows];
 
   return rows

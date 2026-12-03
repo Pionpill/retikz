@@ -1,26 +1,30 @@
 import type { CoreSemanticColors, CssColorValue, NonEmptyReadonlyArray, ThemeMode } from '../shared';
 
-/** Theme resolver 接收的闭合环境 */
+/** 主题解析函数接收的环境上下文 */
 export type ThemeResolveContext = Readonly<{
   /** 当前主题的明暗模式 */
   mode: ThemeMode;
 }>;
 
-/** Core Theme 相对当前 mode 默认 shared colors 的稀疏覆盖 */
+/** 主题相对当前明暗模式默认颜色的稀疏覆盖 */
 export type ThemeColorOverrides = Readonly<{
   /** 跨领域语义颜色的逐角色覆盖 */
   semantic?: Readonly<Partial<CoreSemanticColors>>;
-  /** 显式提供时整体替换默认 categorical palette */
+  /** 显式提供时整体替换默认分类调色板 */
   categorical?: NonEmptyReadonlyArray<CssColorValue>;
 }>;
 
-/** 为一个可持久化 Theme 名称解析 Core shared colors 的运行时定义 */
+/** 可注册的主题样式定义 */
 export type ThemeDefinition = Readonly<{
-  /** 供主题声明引用的样式定义名称 */
+  /** 供主题声明引用的名称 */
   name: string;
-  /** 按当前 mode 返回相对默认 shared colors 的稀疏覆盖 */
+  /** 根据当前明暗模式返回相对默认颜色的稀疏覆盖 */
   resolve: (context: ThemeResolveContext) => ThemeColorOverrides;
 }>;
 
-/** 定义一个 Core Theme resolver */
+/**
+ * 声明主题定义，提供静态类型检查
+ * @param definition 主题名称与颜色解析函数
+ * @returns 原样返回主题定义
+ */
 export const defineTheme = (definition: ThemeDefinition): ThemeDefinition => definition;

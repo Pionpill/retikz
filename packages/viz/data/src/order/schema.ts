@@ -3,22 +3,22 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import type { infer as ZodInfer } from 'zod';
 import { strictObject, enum as zodEnum } from 'zod';
 
-/** data 排序方向关键字 */
+/** 数据排序方向 */
 export const DataSortOrder = {
-  /** 按字段值升序排序 */
+  /** 按字段值升序排列 */
   Ascending: 'ascending',
-  /** 按字段值降序排序 */
+  /** 按字段值降序排列 */
   Descending: 'descending',
 } as const;
 
-/** data 排序方向取值 */
+/** 数据排序方向取值 */
 export type DataSortOrder = ValueOf<typeof DataSortOrder>;
 
-/** row selector 排序规则 schema；用于 first / last / nth 等代表行选择 */
+/** 校验单条行排序规则（字段名与可选排序方向） */
 export const OrderBySchema = strictObject({
   field: NonBlankStringSchema.describe('Order field'),
   order: zodEnum(DataSortOrder).optional().describe('Sort direction; default ascending'),
 }).describe('Row ordering rule');
 
-/** selector 排序规则（代表行选择前的稳定排序规则） */
+/** 单条行排序规则，用于 `select` 等操作在选取代表行前稳定排序 */
 export type IRDataOrderBy = ZodInfer<typeof OrderBySchema>;

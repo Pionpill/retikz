@@ -1,4 +1,4 @@
-import type { DataTransformResult, InputDataTransformStage, ExternalDatasets, ExternalRow } from '@retikz/data';
+import type { DataTransformResult, InputDataTransformStage, ExternalDatasets, DataRecord } from '@retikz/data';
 import {
   applyTransformsToDataView,
   assertDataTransformModel,
@@ -47,7 +47,7 @@ const tableDataRegistries = (options: TableDataOptions) => {
 };
 
 /** 仅原始rows进入源格式解析，完整模型随后成为消费事实源 */
-const tableRowsResult = (spec: IRTable, rows: Array<ExternalRow>, options: TableDataOptions): DataTransformResult => {
+const tableRowsResult = (spec: IRTable, rows: Array<DataRecord>, options: TableDataOptions): DataTransformResult => {
   const fields = new Set(spec.data?.model?.map(field => field.name) ?? rows.flatMap(row => Object.keys(row)));
   const registries = tableDataRegistries(options);
   const required = new Set<string>();
