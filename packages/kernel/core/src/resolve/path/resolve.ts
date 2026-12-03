@@ -2,7 +2,7 @@ import type { PropertyPath } from '@retikz/foundation';
 import { formatPropertyPath } from '@retikz/foundation';
 
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
-import type { IRMarkStyle, IRPaintValue, IRPathBase, IRPathLabel, IRStep } from '../../schemas';
+import type { IRMarkStyle, IRPaintValue, IRPathBase, IRPathLabel, IRStep, PathLabelPosition } from '../../schemas';
 import {
   BendAngleSchema,
   BuiltinPath,
@@ -31,8 +31,11 @@ import type {
 } from './types';
 
 const DEFAULT_LABEL_POSITION_MODE = PathLabelSchema.shape.positionMode.unwrap().parse(undefined);
+const DEFAULT_MARK_POSITION_MODE = PathMarkPlacementSchema.shape.positionMode.unwrap().parse(undefined);
+const DEFAULT_SMOOTH_TENSION = SmoothTensionSchema.parse(undefined);
+const DEFAULT_BEND_ANGLE = BendAngleSchema.parse(undefined);
 
-const LABEL_POSITION: Record<string, number> = {
+const LABEL_POSITION: Record<PathLabelPosition, number> = {
   'at-start': 0,
   'very-near-start': 0.125,
   'near-start': 0.25,
@@ -124,7 +127,7 @@ const canonicalizeLabelPlacement = <TLabel extends PathLabelGeometryOptions>(
         ? 0.5
         : typeof label.position === 'number'
           ? label.position
-          : (LABEL_POSITION[label.position] ?? 0.5),
+          : LABEL_POSITION[label.position],
     side,
     distance: label.distance ?? 4,
     interrupt: label.interrupt ?? (canAutomaticallyInterrupt && side === 'center'),
@@ -190,13 +193,13 @@ const canonicalizeStep = (
     }
   }
 
-  if (step.kind === 'smooth') return { ...step, label, tension: step.tension ?? SmoothTensionSchema.parse(undefined) };
+  if (step.kind === 'smooth') return { ...step, label, tension: step.tension ?? DEFAULT_SMOOTH_TENSION };
   if (step.kind === 'bend') {
     return {
       ...step,
       label,
       bendDirection: step.bendDirection ?? 'left',
-      bendAngle: step.bendAngle ?? BendAngleSchema.parse(undefined),
+      bendAngle: step.bendAngle ?? DEFAULT_BEND_ANGLE,
     };
   }
 
@@ -243,7 +246,7 @@ const canonicalizePath = (
     ...resolveGraphicOpacity(opacity),
     children: canonicalizeSteps(children, canAutomaticallyInterrupt, resolveText),
     marks: marks?.map(mark => {
-      const positionMode = mark.positionMode ?? PathMarkPlacementSchema.shape.positionMode.unwrap().parse(undefined);
+      const positionMode = mark.positionMode ?? DEFAULT_MARK_POSITION_MODE;
       return {
         ...mark,
         positionMode,
@@ -474,15 +477,11 @@ export const resolvePath = (path: IRPathBase, context: PathResolveContext): Path
   // ⚡无填充的内置 Stroke 接受所有断线取值，不遍历步骤做必然通过的校验
   if (!canAutomaticallyInterrupt) assertPathLabelInterruptionPolicy(colorsResolved, irPath);
   const pathDefinition = resolvePathDefinition(colorsResolved, context, irPath);
-  // ⚡内置描边 schema 保留步骤元素，仅复用已解析的步骤；其它 schema 的变换结果仍重新解析
-  const resolvedSteps = pathDefinition.definition.schema === StrokePathSchema ? colorsResolved.children : undefined;
-  const providerColorsResolved = resolvePathContextualColors(
-    pathDefinition.path,
-    context,
-    irPath,
-    labelMasterColor,
-    resolvedSteps,
-  );
+  // ⚡内置描边 schema 不变换路径内容，直接复用已解析颜色的结果；自定义 schema 变换后再补解析
+  const providerColorsResolved =
+    pathDefinition.definition.schema === StrokePathSchema
+      ? colorsResolved
+      : resolvePathContextualColors(pathDefinition.path, context, irPath, labelMasterColor);
   const canonicalPath = canonicalizePath(providerColorsResolved, canAutomaticallyInterrupt, context);
   const paintContext = {
     mode: context.mode,

@@ -10,7 +10,7 @@ import type {
   LayoutAlignmentGuide,
   ScenePrimitive,
 } from '../../contract';
-import type { CanonicalNode } from '../../resolve';
+import type { CanonicalNodeBoundary, CanonicalNodeShape } from '../../resolve';
 import type { CanonicalDropShadow } from '../../schemas';
 import type { BoundaryState } from '../boundary';
 import type { PositionTargetEvaluateContext } from '../reference';
@@ -18,31 +18,6 @@ import type { RegisterPaint } from '../resource';
 import type { ComposedScopeTransform, CompileWarningCode } from '../shared';
 import type { CompiledTextBlockLayout, CompiledTextBlockLine, TextLayoutContext } from '../text';
 import type { NodeContentLayout } from './content';
-
-/** 节点编译结果，保留整体输出与可供调用方选择复用的阶段产物 */
-export type CompiledNode = {
-  /** 当前形状的能力绑定，直接来自 canon */
-  shape: CanonicalNode['shape'];
-  /** 当前连接面的能力绑定，直接来自 canon */
-  boundary: CanonicalNode['boundary'];
-  /** 整体布局与本次已知的局部布局产物 */
-  layout: WithRequiredProperties<PreparedNodeLayout, 'overall'>;
-  /** 最终输出与本次已知的局部绘制产物 */
-  emit: WithRequiredProperties<PreparedNodeEmit, 'overall'>;
-  /** 可供父布局读取的对齐线 */
-  alignmentGuides?: Array<LayoutAlignmentGuide>;
-};
-
-/** 公式渲染上下文 */
-type TexLoweringContext = Pick<TextLayoutContext, 'lowerTex' | 'warn'>;
-
-/** 物理行排版与其作者行的对应关系 */
-export type CompiledNodeTextLineLayout = Omit<TextLine, 'fill' | 'opacity'> & {
-  /** 该物理行的实际度量高度 */
-  measuredHeight: number;
-  /** 折行前的作者行索引，供绘制阶段读取当前外观 */
-  sourceLineIndex: number;
-};
 
 /** 节点测量和定位产生的几何结果 */
 export type NodeLayoutGeometry = {
@@ -54,6 +29,14 @@ export type NodeLayoutGeometry = {
   contentCenter: Position;
   /** 正文内容尺寸，合成布局也可保留无文本的内容盒 */
   contentSize: { width: number; height: number };
+};
+
+/** 物理行排版与其作者行的对应关系 */
+export type CompiledNodeTextLineLayout = Omit<TextLine, 'fill' | 'opacity'> & {
+  /** 该物理行的实际度量高度 */
+  measuredHeight: number;
+  /** 折行前的作者行索引，供绘制阶段读取当前外观 */
+  sourceLineIndex: number;
 };
 
 /** 节点正文排版结果 */
@@ -73,6 +56,20 @@ export type CompiledNodeTextLayout = {
       lines: Array<CompiledTextBlockLine>;
     }
 );
+
+/** 已完成内容与视觉盒测量、尚未绑定 Node rect 的附属标签 */
+export type MeasuredNodeLabel = {
+  /** 混排计算结果 */
+  lineLayout: CompiledTextBlockLayout;
+};
+
+/** 节点附属标签的最终局部布局 */
+export type NodeLabelLayout = MeasuredNodeLabel & {
+  /** 最终 label 自旋角 */
+  rotateDeg: number;
+  /** 相对最终 Node rect 几何中心的局部偏移 */
+  centerOffset: [number, number];
+};
 
 /** 节点测量、定位和标签排版的计算结果 */
 export type CompiledNodeLayout = {
@@ -122,26 +119,55 @@ export type PreparedNodeLayout = {
   labels?: Array<PreparedNodeLabelLayout>;
 };
 
+/** 节点最终图元与布局边界贡献 */
+export type NodeEmitOutput = {
+  /** 已完成分组、变换和身份绑定的图元 */
+  primitives: Array<ScenePrimitive>;
+  /** 布局与视觉范围使用的边界贡献 */
+  bounds: Array<{ boundsPoints: Array<Position>; shadow?: CanonicalDropShadow }>;
+};
+
+/** 调用方确认有效的单个标签绘制结果 */
+export type PreparedNodeLabelEmit = {
+  /** 完整图元；缺省时重新绘制该标签 */
+  overall?: Array<ScenePrimitive>;
+};
+
+/** 调用方保证适用于当前布局、外观、圆整与资源环境的绘制产物 */
+export type PreparedNodeEmit = {
+  /** 最终完整输出；命中时跳过局部绘制和整体组装 */
+  overall?: NodeEmitOutput;
+  /** 正文图元；空绘制结果表示已计算的空正文 */
+  content?: Array<ScenePrimitive>;
+  /** 形状 provider 输出的图元结构及外观 */
+  shape?: Array<ScenePrimitive>;
+  /** 按当前标签顺序对应的绘制结果，空对象表示需要计算 */
+  labels?: Array<PreparedNodeLabelEmit>;
+};
+
+/** 节点编译结果，保留整体输出与可供调用方选择复用的阶段产物 */
+export type CompiledNode = {
+  /** 当前形状的能力绑定，直接来自 canon */
+  shape: CanonicalNodeShape;
+  /** 当前连接面的能力绑定，直接来自 canon */
+  boundary: CanonicalNodeBoundary;
+  /** 整体布局与本次已知的局部布局产物 */
+  layout: WithRequiredProperties<PreparedNodeLayout, 'overall'>;
+  /** 最终输出与本次已知的局部绘制产物 */
+  emit: WithRequiredProperties<PreparedNodeEmit, 'overall'>;
+  /** 可供父布局读取的对齐线 */
+  alignmentGuides?: Array<LayoutAlignmentGuide>;
+};
+
+/** 公式渲染上下文 */
+type TexLoweringContext = Pick<TextLayoutContext, 'lowerTex' | 'warn'>;
+
 /** 调用方保证适用于当前输入与上下文的节点阶段产物 */
 export type PreparedNodeCompilation = {
   /** 完整或部分布局产物，缺失阶段由 Core 执行 */
   layout?: PreparedNodeLayout;
   /** 已确认有效的绘制结果；调用方同时恢复其引用资源 */
   emit?: PreparedNodeEmit;
-};
-
-/** 已完成内容与视觉盒测量、尚未绑定 Node rect 的附属标签 */
-export type MeasuredNodeLabel = {
-  /** 混排计算结果 */
-  lineLayout: CompiledTextBlockLayout;
-};
-
-/** 节点附属标签的最终局部布局 */
-export type NodeLabelLayout = MeasuredNodeLabel & {
-  /** 最终 label 自旋角 */
-  rotateDeg: number;
-  /** 相对最终 Node rect 几何中心的局部偏移 */
-  centerOffset: [number, number];
 };
 
 /** 节点编译使用的测量、定位、资源与诊断能力 */
@@ -168,30 +194,4 @@ export type NodeCompileContext = {
   round: (value: number) => number;
   /** 绘制资源登记 */
   registerPaint: RegisterPaint;
-};
-
-/** 节点最终图元与布局边界贡献 */
-export type NodeEmitOutput = {
-  /** 已完成分组、变换和身份绑定的图元 */
-  primitives: Array<ScenePrimitive>;
-  /** 布局与视觉范围使用的边界贡献 */
-  bounds: Array<{ boundsPoints: Array<Position>; shadow?: CanonicalDropShadow }>;
-};
-
-/** 调用方确认有效的单个标签绘制结果 */
-export type PreparedNodeLabelEmit = {
-  /** 完整图元；缺省时重新绘制该标签 */
-  overall?: Array<ScenePrimitive>;
-};
-
-/** 调用方保证适用于当前布局、外观、圆整与资源环境的绘制产物 */
-export type PreparedNodeEmit = {
-  /** 最终完整输出；命中时跳过局部绘制和整体组装 */
-  overall?: NodeEmitOutput;
-  /** 正文图元；空绘制结果表示已计算的空正文 */
-  content?: Array<ScenePrimitive>;
-  /** 形状 provider 输出的图元结构及外观 */
-  shape?: Array<ScenePrimitive>;
-  /** 按当前标签顺序对应的绘制结果，空对象表示需要计算 */
-  labels?: Array<PreparedNodeLabelEmit>;
 };

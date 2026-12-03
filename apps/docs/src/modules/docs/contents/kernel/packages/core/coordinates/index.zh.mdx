@@ -1,4 +1,4 @@
-﻿---
+---
 title: 编译 / Coordinate
 description: 从五种位置输入追踪 CanonicalCoordinate、求值上下文与 CompiledCoordinate，理解命名位置如何生成和使用
 ---
@@ -124,8 +124,8 @@ Reconciler 的 <ApiSourceLink label="createTreePositionContext" path="packages/k
 2. toLocal 将它转换为当前 Scope 的局部 [0, 0]。
 3. 调用 <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink>
    叠加局部偏移 [40, 0]，得到 localPoint [40, 0]；toWorld 得到 worldPoint [180, 50]。
-4. <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={15}>`compileCoordinate`</ApiSourceLink> 返回 `{ position: [40, 0] }`。
-5. <ApiSourceLink label="visitCoordinate" path="packages/kernel/reconciler/src/compile/execution/leaf/coordinate.ts" startLine={12}>`visitCoordinate`</ApiSourceLink> 将编译结果投影到世界空间，以 P 注册 `{ position: [180, 50] }`，同时把局部位置提供给 Scope 的布局收集。
+4. 调用 <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={15}>`compileCoordinate`</ApiSourceLink> 返回 `{ position: [40, 0] }`。
+5. 调用 <ApiSourceLink label="visitCoordinate" path="packages/kernel/reconciler/src/compile/execution/leaf/coordinate.ts" startLine={12}>`visitCoordinate`</ApiSourceLink> 将编译结果投影到世界空间，以 P 注册 `{ position: [180, 50] }`，同时把局部位置提供给 Scope 的布局收集。
 
 这条流程生成的是位置几何。后续 Node 定位可以引用 P，Path 也可以将 P 作为目标点。<ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink> 是共享的求点步骤：Node 在此基础上结合自身尺寸和锚点完成放置，Path 则结合目标边界继续计算连接端点。
 

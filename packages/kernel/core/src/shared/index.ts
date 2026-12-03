@@ -11,16 +11,7 @@ export {
   polar,
   rect,
 } from './geometry';
-export type { SharedPolarPosition } from './geometry';
 export * from './json';
-export {
-  isAtPositionLike,
-  isBetweenPositionLike,
-  isNodeTargetLike,
-  isOffsetPositionLike,
-  isPolarPositionLike,
-  isPositionTuple,
-  isRelativeAccumulateTargetLike,
-  isRelativeTargetLike,
-} from './position';
+export { isPositionTuple } from './position';
+export type { SharedPolarPosition } from './position';
 export * from './theme';

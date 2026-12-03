@@ -87,7 +87,7 @@ export const captureCompositeInputScope = (
       );
   }
 
-  return Object.freeze({ source, bindings });
+  return { source, bindings };
 };
 
 /** 在 Source parse/capture 前检查完整配对，并返回内部子树视图 */

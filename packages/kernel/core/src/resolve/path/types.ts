@@ -13,6 +13,11 @@ import type {
   IRPathStyle,
   IRPosition,
   IRStep,
+  PathLineCap,
+  PathLineJoin,
+  PathPositionGeometry,
+  PathPositionMode,
+  StrokeDashPattern,
 } from '../../schemas';
 import type { ThemeMode } from '../../shared';
 import type { InputPaintResolution } from '../resource';
@@ -38,11 +43,11 @@ export type CanonicalPathLabelPlacement = Omit<
   /** 路径上的归一化位置 */
   position: number;
   /** 已确定的比例解释方式 */
-  positionMode: NonNullable<IRPathLabel['positionMode']>;
+  positionMode: PathPositionMode;
   /** 继承合并后确定的定位几何 */
-  positionGeometry: NonNullable<IRPathLabel['positionGeometry']>;
+  positionGeometry: PathPositionGeometry;
   /** 相对宿主的方向 */
-  side: NonNullable<IRPathLabel['side']> | 'center';
+  side: NonNullable<IRPathLabel['side']>;
   /** 相对宿主的距离 */
   distance: number;
   /** 是否中断宿主描边 */
@@ -71,11 +76,11 @@ export type CanonicalPathLabel = Omit<
   /** 路径上的归一化位置 */
   position: number;
   /** 已确定的比例解释方式 */
-  positionMode: NonNullable<IRPathLabel['positionMode']>;
+  positionMode: PathPositionMode;
   /** 继承合并后确定的定位几何 */
-  positionGeometry: NonNullable<IRPathLabel['positionGeometry']>;
+  positionGeometry: PathPositionGeometry;
   /** 相对宿主线段的方向 */
-  side: NonNullable<IRPathLabel['side']> | 'center';
+  side: NonNullable<IRPathLabel['side']>;
   /** 相对宿主线的偏移距离 */
   distance: number;
   /** 是否在兼容的宿主描边上产生断口 */
@@ -188,49 +193,47 @@ export type CanonicalPath = Omit<
   };
 
 /** 路径定义及其 schema 解析后的完整路径输入 */
-export type PathDefinitionResolution = Readonly<{
+export type PathDefinitionResolution = {
   /** 当前路径种类，对应路径定义的注册名称 */
   kind: string;
   /** 与当前路径匹配的路径定义 */
   definition: AnyPathDefinition;
   /** 经过定义的完整 schema 解析、尚未展开为 CanonicalPath 的路径 */
   path: IRPathBase;
-}>;
+};
 
 /** 已补齐默认值并解析绘制资源的标记属性 */
-type CanonicalMark = Readonly<
-  GraphicOpacityResolution &
-    Pick<IRMarkStyle, 'fillRule' | 'blendMode'> & {
-      shadow?: CanonicalDropShadow;
-      /** 标记定义消费的完整实例参数 */
-      params: JsonObject;
-      /** 箭头或标记定义的注册名称 */
-      shape: string;
-      /** 对有效长度与宽度共同应用的比例系数 */
-      scale: number;
-      /** 应用 scale 前的长度参数 */
-      length: number;
-      /** 应用 scale 前的宽度参数 */
-      width: number;
-      /** 标记的有效填充，空心定义缺省不填充 */
-      fill?: InputPaintResolution;
-      /** 已解析的描边 */
-      stroke?: InputPaintResolution;
-      /** 显式虚线序列 */
-      dashPattern?: IRMarkStyle['dashPattern'];
-      /** 虚线相位偏移 */
-      dashOffset?: number;
-      /** 描边端帽 */
-      lineCap?: IRMarkStyle['lineCap'];
-      /** 描边连接形状 */
-      lineJoin?: IRMarkStyle['lineJoin'];
-      /** 空心标记在定义基准坐标中的描边宽度 */
-      strokeWidth: number;
-    }
->;
+type CanonicalMark = GraphicOpacityResolution &
+  Pick<IRMarkStyle, 'fillRule' | 'blendMode'> & {
+    shadow?: CanonicalDropShadow;
+    /** 标记定义消费的完整实例参数 */
+    params: JsonObject;
+    /** 箭头或标记定义的注册名称 */
+    shape: string;
+    /** 对有效长度与宽度共同应用的比例系数 */
+    scale: number;
+    /** 应用 scale 前的长度参数 */
+    length: number;
+    /** 应用 scale 前的宽度参数 */
+    width: number;
+    /** 标记的有效填充，空心定义缺省不填充 */
+    fill?: InputPaintResolution;
+    /** 已解析的描边 */
+    stroke?: InputPaintResolution;
+    /** 显式虚线序列 */
+    dashPattern?: StrokeDashPattern;
+    /** 虚线相位偏移 */
+    dashOffset?: number;
+    /** 描边端帽 */
+    lineCap?: PathLineCap;
+    /** 描边连接形状 */
+    lineJoin?: PathLineJoin;
+    /** 空心标记在定义基准坐标中的描边宽度 */
+    strokeWidth: number;
+  };
 
 /** 箭头放置、边界补偿与路径收缩所需的几何参数 */
-export type CanonicalPathArrowGeometry = Readonly<{
+export type CanonicalPathArrowGeometry = {
   /** 箭头定义采用的几何基准尺寸 */
   baseSize: number;
   /** 箭头尖端在定义基准坐标中的 x */
@@ -247,20 +250,20 @@ export type CanonicalPathArrowGeometry = Readonly<{
   boundaryOuterInset: number;
   /** 路径端点向内收缩的距离，已含接触重叠补偿且尚未乘宿主线宽 */
   shrink: number;
-}>;
+};
 
 /** 已绑定定义并确定外观与几何参数的端点箭头 */
-export type CanonicalPathArrow = Readonly<{
+export type CanonicalPathArrow = {
   /** 当前箭头匹配的形状定义 */
   definition: ArrowDefinition;
   /** 完成默认值与颜色解析的视觉属性 */
   mark: CanonicalMark;
   /** 用于端点放置和路径收缩的几何参数 */
   geometry: CanonicalPathArrowGeometry;
-}>;
+};
 
 /** 路径解析所需的作用域配置、目标查询与扩展定义 */
-export type PathResolveContext = Readonly<{
+export type PathResolveContext = {
   /** 字体预设和相对单位的根字号 */
   rootFontSize: number;
   /** 是否启用公式简写 */
@@ -283,43 +286,10 @@ export type PathResolveContext = Readonly<{
   round: (value: number) => number;
   /** 当前路径的 IR 路径，用于扩展参数校验错误定位，缺省为 path */
   irPath?: PropertyPath;
-}>;
-
-/** 路径输入经样式解析、定义绑定与默认值补全后的结果 */
-export type PathResolution = Readonly<{
-  /** 内置描边已选用的箭头与标记绑定；自定义定义仅在请求描边能力时解析 */
-  stroke?: StrokeProviderBindings;
-  /** 当前路径的 IR 路径，用于扩展定义与输出的错误定位 */
-  irPath: PropertyPath;
-  /** 已补齐默认值并解析绘制资源、供后续编译使用的路径 */
-  canon: CanonicalPath;
-  /** 与当前路径匹配的定义 */
-  definition: AnyPathDefinition;
-}>;
-
-/** 补齐端点箭头与沿线标记定义后，供 Stroke 编译使用的路径结果 */
-export type StrokePathResolution = PathResolution & Readonly<{ stroke: StrokeProviderBindings }>;
-
-/** 标准描边使用的端点和沿线装饰定义 */
-type StrokeProviderBindings = Readonly<{
-  /** 以路径端点箭头声明对象为键的解析结果 */
-  arrows: ReadonlyMap<IRArrowStyle, CanonicalPathArrow>;
-  /** 以沿线标记声明对象为键的解析结果 */
-  marks: ReadonlyMap<IRPathMark, CanonicalPathMark>;
-}>;
-
-/** 标记的已解析定义、样式与放置几何 */
-export type CanonicalPathMark = Readonly<{
-  /** 已绑定的形状定义 */
-  definition: MarkDefinition;
-  /** 有效绘制样式 */
-  mark: CanonicalMark;
-  /** 局部尺寸和锚点 */
-  geometry: CanonicalPathMarkGeometry;
-}>;
+};
 
 /** 标记的有效尺寸与定义坐标系中的定位锚点 */
-type CanonicalPathMarkGeometry = Readonly<{
+type CanonicalPathMarkGeometry = {
   /** 定义采用的基准尺寸 */
   baseSize: number;
   /** 长度乘 scale 后的有效值 */
@@ -328,4 +298,37 @@ type CanonicalPathMarkGeometry = Readonly<{
   resolvedWidth: number;
   /** 标记的定位锚点，使用定义的基准坐标 */
   anchor: IRPosition;
-}>;
+};
+
+/** 标记的已解析定义、样式与放置几何 */
+export type CanonicalPathMark = {
+  /** 已绑定的形状定义 */
+  definition: MarkDefinition;
+  /** 有效绘制样式 */
+  mark: CanonicalMark;
+  /** 局部尺寸和锚点 */
+  geometry: CanonicalPathMarkGeometry;
+};
+
+/** 标准描边使用的端点和沿线装饰定义 */
+type StrokeProviderBindings = {
+  /** 以路径端点箭头声明对象为键的解析结果 */
+  arrows: ReadonlyMap<IRArrowStyle, CanonicalPathArrow>;
+  /** 以沿线标记声明对象为键的解析结果 */
+  marks: ReadonlyMap<IRPathMark, CanonicalPathMark>;
+};
+
+/** 路径输入经样式解析、定义绑定与默认值补全后的结果 */
+export type PathResolution = {
+  /** 内置描边已选用的箭头与标记绑定；自定义定义仅在请求描边能力时解析 */
+  stroke?: StrokeProviderBindings;
+  /** 当前路径的 IR 路径，用于扩展定义与输出的错误定位 */
+  irPath: PropertyPath;
+  /** 已补齐默认值并解析绘制资源、供后续编译使用的路径 */
+  canon: CanonicalPath;
+  /** 与当前路径匹配的定义 */
+  definition: AnyPathDefinition;
+};
+
+/** 补齐端点箭头与沿线标记定义后，供 Stroke 编译使用的路径结果 */
+export type StrokePathResolution = PathResolution & { stroke: StrokeProviderBindings };

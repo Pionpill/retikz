@@ -1,5 +1,5 @@
 import { pickDefined } from '@retikz/foundation';
-import type { InputScope, ScopeOptions } from '@retikz/vanilla';
+import type { InputChild, InputScope, ScopeOptions } from '@retikz/vanilla';
 import type { FC, ReactNode } from 'react';
 
 import type { HydrationEventProps } from '../shared';
@@ -25,7 +25,7 @@ export const Scope: FC<ScopeProps> = () => null;
 Scope.displayName = KernelDisplayName.Scope;
 
 /** 把 <Scope> props 和已收集 children 组装为 Vanilla InputScope */
-export const convertScopeProps = (props: ScopeProps, children: InputScope['children']): InputScope => {
+export const convertScopeProps = (props: ScopeProps, children: ReadonlyArray<InputChild>): InputScope => {
   return {
     type: 'scope',
     ...pickDefined(props, [
@@ -40,8 +40,8 @@ export const convertScopeProps = (props: ScopeProps, children: InputScope['child
       'meta',
       'animations',
       'defaults',
+      'authoring',
     ]),
-    ...(props.authoring === undefined && children.length === 0 ? {} : { authoring: props.authoring }),
     children,
   };
 };

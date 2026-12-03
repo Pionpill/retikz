@@ -7,7 +7,6 @@ import type {
   CompositeCompileChild,
   CompositeOutputChild,
   IRComposite,
-  CompositeCompileContext,
   CompositeCompileScopeProps,
   CompositeInputScope,
   CompositeReplay,
@@ -18,6 +17,8 @@ import type {
   LayoutContribution,
   LayoutProposal,
   MergedScopeDefaults,
+  PathTargetQuery,
+  PathTargetQueryResult,
   ScenePrimitive,
   SceneResources,
   Transform,
@@ -28,27 +29,38 @@ import type { CompileProvenanceSnapshot } from '../../provenance';
 import type { NamespaceFrameChange } from './namespace';
 
 /** layout-aware child probe 保存的全部可提交贡献 */
-export type CompositeReplayMaterializeContext = Readonly<{
+export type CompositeReplayMaterializeContext = {
   /** replay child 在最终 authored Scope 中继承的有效默认配置 */
   scopeDefaults: MergedScopeDefaults;
   /** replay child 在最终 authored Scope 中继承的 Theme */
   theme: CanonicalTheme;
   /** replay child 所处 Scope 的 preliminary transform chain */
   scopeChain: ReadonlyArray<Transform>;
-}>;
+};
+
+/** 可跨提交保存的重放声明；不含句柄、事务或运行时闭包 */
+export type CompositeReplayDeclaration = {
+  child: IRChild;
+  proposal: LayoutProposal;
+  scopes: ReadonlyArray<Pick<IRScopeProps, 'theme' | 'defaults'>>;
+  inputs?: CompositeInputScope;
+  index: number;
+};
+
+/** 单个 layout-aware composite callback 的 context owner */
+export type CompositeCompileOwner = {
+  /** 错误消息使用的 composite key 与 occurrence */
+  label: string;
+  /** 当前回调创建的 keyed 包装与原始子项 */
+  keys?: WeakMap<object, { key: string; child: IRComposite | CompositeBoundChild | CompositeCompileChild }>;
+};
 
 /** 保存布局探测的完整副作用快照，使成功结果可在最终位置仅重放一次 */
 export type CompositeReplayTransaction = {
   // 只有被选中重放时才参与补丁 id 的所有权判断
   nestedIds?: ReadonlyMap<string, number>;
   /** 可跨提交保存的重放声明；不含句柄、事务或运行时闭包 */
-  declaration?: {
-    child: IRChild;
-    proposal: LayoutProposal;
-    scopes: ReadonlyArray<Pick<IRScopeProps, 'theme' | 'defaults'>>;
-    inputs?: CompositeInputScope;
-    index: number;
-  };
+  declaration?: CompositeReplayDeclaration;
   /** 已验证的独立布局快照身份；输出块不持有回调凭证 */
   layoutIdentity?: object;
   /** 创建 transaction 的 layout-aware composite callback owner */
@@ -91,64 +103,53 @@ export type CompositeReplayTransaction = {
 
 /** context output tree 中的递归节点 */
 export type CompositeRuntimeOutputChild =
-  | Readonly<{
+  | {
       /** 区分绑定输入的子项、布局重放与作用域输出 */
       kind: 'bound';
       /** 绑定局部运行时输入的子项 IR */
       child: IRChild;
       /** 仅交给绑定子项消费的运行时输入 */
       runtimeInputs: CompositeInputScope;
-    }>
-  | Readonly<{
+    }
+  | {
       /** 区分绑定输入的子项、布局重放与作用域输出 */
       kind: 'replay';
       /** 同次编译中布局探测结果的重放凭证 */
       replay: CompositeReplay;
       /** 应用于重放结果的外层变换或包装 */
       wrapper?: CompositeReplayWrapper;
-    }>
-  | Readonly<{
+    }
+  | {
       /** 区分绑定输入的子项、布局重放与作用域输出 */
       kind: 'scope';
       /** 生成作用域的继承、变换与布局属性 */
       props: CompositeCompileScopeProps;
       /** 按输出顺序排列的作用域子项 */
       children: ReadonlyArray<CompositeOutputChild>;
-    }>;
-
-/** 单个 layout-aware composite callback 的 context owner */
-export type CompositeCompileOwner = {
-  /** 错误消息使用的 composite key 与 occurrence */
-  label: string;
-  /** 当前回调创建的 keyed 包装与原始子项 */
-  keys?: WeakMap<object, { key: string; child: IRComposite | CompositeBoundChild | CompositeCompileChild }>;
-};
+    };
 
 /** opaque output handle 对应的 callback-local context entry */
-type CompositeRuntimeOutputEntry = Readonly<{
+type CompositeRuntimeOutputEntry = {
   /** 创建该输出句柄的复合组件回调身份 */
   owner: CompositeCompileOwner;
   /** 句柄对应的实际输出子树 */
   child: CompositeRuntimeOutputChild;
-}> & {
   /** 输出句柄是否已经被消费，防止重复放置 */
   used: boolean;
 };
 
 /** layoutChild 返回对象对应的 callback-local replay identity */
-type CompositeLayoutResultEntry = Readonly<{
+type CompositeLayoutResultEntry = {
   /** 创建布局结果的复合组件回调身份 */
   owner: CompositeCompileOwner;
   /** 与该布局结果绑定的重放凭证 */
   replay: CompositeReplay;
   /** 只读取本次布局快照，不重新执行子树编译 */
-  resolvePathTargets: (
-    query: Parameters<CompositeCompileContext['resolvePathTargets']>[1],
-  ) => ReturnType<CompositeCompileContext['resolvePathTargets']>;
-}>;
+  resolvePathTargets: (query: PathTargetQuery) => PathTargetQueryResult;
+};
 
 /** compile-local WeakMap 保存的 opaque failure 快照 */
-export type LayoutProbeFailureEntry = Readonly<{
+export type LayoutProbeFailureEntry = {
   /** 创建失败凭证的回调身份，限制跨回调使用 */
   owner: CompositeCompileOwner;
   /** 最接近失败位置的 provider 标识 */
@@ -159,7 +160,6 @@ export type LayoutProbeFailureEntry = Readonly<{
   detail: string;
   /** 原始抛出值，作为最终错误的原因保留 */
   cause: unknown;
-}> & {
   /** 该失败是否已被提升抛出，防止重复使用 */
   consumed: boolean;
 };

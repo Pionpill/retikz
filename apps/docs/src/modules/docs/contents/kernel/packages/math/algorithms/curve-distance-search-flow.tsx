@@ -41,7 +41,7 @@ const Demo: FC<CurveDistanceSearchFlowI18nFigureProps> = props => {
           { source: 'range', target: 'midpoint' },
           { source: 'midpoint', target: 'length' },
           { source: 'length', target: 'compare' },
-          { source: 'compare', target: 'range' },
+          { source: 'compare', target: 'range', label: i18n.label7 },
           { source: 'compare', target: 'result', label: i18n.label6 },
         ]}
       />

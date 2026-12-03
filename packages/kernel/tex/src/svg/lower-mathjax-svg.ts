@@ -31,13 +31,13 @@ type PaintContext = Pick<LoweredTexPath, 'dashPattern' | 'dashOffset' | 'strokeL
 
 type ParsedStyle = Partial<Record<string, string>>;
 
-const throwUnsupportedSvgError = (message: string): never => {
+function throwUnsupportedSvgError(message: string): never {
   throw new RetikzTexError(RetikzTexErrorCode.SvgUnsupported, message);
-};
+}
 
-const throwMalformedSvgError = (message: string): never => {
+function throwMalformedSvgError(message: string): never {
   throw new RetikzTexError(RetikzTexErrorCode.SvgMalformed, message);
-};
+}
 
 const readSvgAttribute = (node: SvgNode, name: string): string | undefined => node.attributes.get(name);
 
@@ -144,10 +144,7 @@ const readPresentationValue = (node: SvgNode, style: ParsedStyle, name: string):
   style[name] ?? readSvgAttribute(node, name);
 
 /** 将节点自身的 paint、透明度和填充规则与父级上下文合并 */
-const resolvePaintContext = (
-  parent: PaintContext,
-  node: SvgNode,
-): { paint: PaintContext; opacity?: number; hasOpacity: boolean } => {
+const resolvePaintContext = (parent: PaintContext, node: SvgNode): { paint: PaintContext; opacity?: number } => {
   /** 解析限制在 `0..1` 区间内的 SVG 透明度属性 */
   const parseSvgUnitInterval = (value: string | undefined): number | undefined => {
     if (value === undefined) return undefined;
@@ -175,18 +172,17 @@ const resolvePaintContext = (
   const strokeWidth = strokeWidthValue === undefined ? parent.strokeWidth : parseFiniteSvgNumber(strokeWidthValue);
   if (strokeWidth !== undefined && strokeWidth < 0)
     throwMalformedSvgError(`SVG stroke-width must be non-negative: ${strokeWidth}`);
-  const fillRuleValue = readPresentationValue(node, style, 'fill-rule') ?? parent.fillRule;
-  if (fillRuleValue !== undefined && fillRuleValue !== 'nonzero' && fillRuleValue !== 'evenodd') {
-    throwUnsupportedSvgError(`Unsupported SVG fill-rule: ${fillRuleValue}`);
+  const fillRule = readPresentationValue(node, style, 'fill-rule') ?? parent.fillRule;
+  if (fillRule !== undefined && fillRule !== 'nonzero' && fillRule !== 'evenodd') {
+    throwUnsupportedSvgError(`Unsupported SVG fill-rule: ${fillRule}`);
   }
 
-  const fillRule = fillRuleValue as PaintContext['fillRule'];
   const cap = readPresentationValue(node, style, 'stroke-linecap') ?? parent.strokeLinecap;
   if (cap !== undefined && cap !== 'butt' && cap !== 'round' && cap !== 'square')
-    return throwUnsupportedSvgError('Unsupported stroke-linecap: ' + cap);
+    throwUnsupportedSvgError('Unsupported stroke-linecap: ' + cap);
   const join = readPresentationValue(node, style, 'stroke-linejoin') ?? parent.strokeLinejoin;
   if (join !== undefined && join !== 'round' && join !== 'miter' && join !== 'bevel')
-    return throwUnsupportedSvgError('Unsupported stroke-linejoin: ' + join);
+    throwUnsupportedSvgError('Unsupported stroke-linejoin: ' + join);
   const dash = readPresentationValue(node, style, 'stroke-dasharray');
   const dashPattern =
     dash === undefined
@@ -200,7 +196,7 @@ const resolvePaintContext = (
   if (dashPattern?.some(length => length < 0)) throwMalformedSvgError('Negative stroke dash length');
   const offset = readPresentationValue(node, style, 'stroke-dashoffset');
   const dashOffset = offset === undefined ? parent.dashOffset : parseFiniteSvgNumber(offset);
-  const opacityValue = readPresentationValue(node, style, 'opacity');
+  const opacity = parseSvgUnitInterval(readPresentationValue(node, style, 'opacity'));
 
   return {
     paint: {
@@ -216,8 +212,7 @@ const resolvePaintContext = (
       strokeLinecap: cap,
       strokeLinejoin: join,
     },
-    opacity: parseSvgUnitInterval(opacityValue),
-    hasOpacity: opacityValue !== undefined,
+    opacity,
   };
 };
 
@@ -229,9 +224,8 @@ const materializePaint = (value: string, color: SvgColorValue): LoweredTexPaint 
 };
 
 /** 统计节点树中的可绘制节点，用于判断容器透明度是否可安全表达 */
-const countDrawableNodes = (node: SvgNode, insideDefs = false): number => {
-  const defs = insideDefs || node.name === 'defs';
-  if (defs) return 0;
+const countDrawableNodes = (node: SvgNode): number => {
+  if (node.name === 'defs') return 0;
   if (
     node.name === 'path' ||
     node.name === 'use' ||
@@ -242,7 +236,7 @@ const countDrawableNodes = (node: SvgNode, insideDefs = false): number => {
     return 1;
   }
 
-  return node.children.reduce((count, child) => count + countDrawableNodes(child, false), 0);
+  return node.children.reduce((count, child) => count + countDrawableNodes(child), 0);
 };
 
 /** 为 `defs` 中带 id 的路径建立索引，供 `<use>` 解析引用 */
@@ -347,10 +341,9 @@ const lowerSvgDrawable = (
   paint: PaintContext,
   opacity: number | undefined,
 ): void => {
-  let commands: Array<SvgPathCommand> = [];
+  let commands: Array<SvgPathCommand>;
   let effectiveNode = node;
   let effectiveOpacity = opacity;
-  matrix = multiplyAffine(matrix, parseSvgTransform(readSvgAttribute(node, 'transform')));
   if (node.name === 'use') {
     effectiveNode = resolveUseTarget(node, context.definitions);
     const x = parseFiniteSvgNumber(readSvgAttribute(node, 'x'), 0);
@@ -418,8 +411,6 @@ const lowerSvgDrawable = (
 const lowerSvgNode = (node: SvgNode, context: SvgLoweringContext, matrix: AffineMatrix = AFFINE_IDENTITY): void => {
   if (node.name === 'defs') return;
   if (node.name === 'svg' && node !== context.rootSvg) throwUnsupportedSvgError('Nested SVG viewport is not supported');
-  if (node.name === 'text' || node.name === 'foreignObject')
-    throwUnsupportedSvgError(`Unsupported SVG element: ${node.name}`);
   const supportedContainer = node.name === 'svg' || node.name === 'g' || node.name === 'mjx-container';
   const supportedDrawable =
     node.name === 'path' ||
@@ -430,14 +421,14 @@ const lowerSvgNode = (node: SvgNode, context: SvgLoweringContext, matrix: Affine
   if (!supportedContainer && !supportedDrawable) throwUnsupportedSvgError(`Unsupported SVG element: ${node.name}`);
 
   const resolvedPaintContext = resolvePaintContext(context.paint, node);
-  if (resolvedPaintContext.hasOpacity && countDrawableNodes(node) > 1) {
+  if (resolvedPaintContext.opacity !== undefined && countDrawableNodes(node) > 1) {
     throwUnsupportedSvgError('Container opacity with multiple drawables is not supported');
   }
 
   const opacity = multiplyOpacity(context.opacity, resolvedPaintContext.opacity);
   const currentMatrix = multiplyAffine(matrix, parseSvgTransform(readSvgAttribute(node, 'transform')));
   if (supportedDrawable) {
-    lowerSvgDrawable(node, context, matrix, resolvedPaintContext.paint, opacity);
+    lowerSvgDrawable(node, context, currentMatrix, resolvedPaintContext.paint, opacity);
     return;
   }
 

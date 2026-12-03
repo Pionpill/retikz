@@ -6,6 +6,7 @@ import type { BoundaryDefinition } from '../contract';
 import { defineBoundary } from '../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
 import { BoundaryFit, BuiltinShape } from '../schemas';
+import { boundsConnectionEnvelope } from '../shared';
 import { createProviderRegistry } from './registry';
 import { ellipseShape, rectangle } from './shape';
 
@@ -38,18 +39,6 @@ const withGap = (
   return { ...rect, width: effectiveHalfWidth * 2, height: effectiveHalfHeight * 2 };
 };
 
-/** 按 visual AABB 返回规则圆半轴 */
-const boundsCircleHalfAxes = (rect: CenteredBox): { halfWidth: number; halfHeight: number } => {
-  const radius = Math.hypot(rect.width / 2, rect.height / 2);
-  return { halfWidth: radius, halfHeight: radius };
-};
-
-/** 按 visual AABB 返回四角外接椭圆半轴 */
-const boundsEllipseHalfAxes = (rect: CenteredBox): { halfWidth: number; halfHeight: number } => ({
-  halfWidth: (rect.width / 2) * Math.SQRT2,
-  halfHeight: (rect.height / 2) * Math.SQRT2,
-});
-
 /** 圆形连接面：通过视觉外接矩形的外接圆复用 ellipse shape 几何 */
 const circleBoundary = defineBoundary({
   name: BuiltinShape.Circle,
@@ -59,7 +48,7 @@ const circleBoundary = defineBoundary({
     const halfAxes =
       params.fit === BoundaryFit.Tight
         ? { halfWidth: base.width / 2, halfHeight: base.height / 2 }
-        : boundsCircleHalfAxes(base);
+        : boundsConnectionEnvelope(base, 'circle');
 
     return withGap(base, halfAxes.halfWidth, halfAxes.halfHeight, params.gap, BuiltinShape.Circle);
   },
@@ -93,7 +82,7 @@ const ellipseBoundary = defineBoundary({
     const halfAxes =
       params.fit === BoundaryFit.Tight
         ? { halfWidth: base.width / 2, halfHeight: base.height / 2 }
-        : boundsEllipseHalfAxes(base);
+        : boundsConnectionEnvelope(base, 'ellipse');
 
     return withGap(base, halfAxes.halfWidth, halfAxes.halfHeight, params.gap, BuiltinShape.Ellipse);
   },

@@ -593,7 +593,7 @@ describe('盒子 Layout 综合契约', () => {
     expect(result.scene.layout).toEqual({ x: 95, y: 90.4, width: 10, height: 19.2 });
   });
 
-  it('在回调返回之前分离回放包装器变换和裁剪', () => {
+  it('支持在回放包装器中应用变换和裁剪', () => {
     const definition = defineComposite({
       namespace: 'test',
       type: 'detachedReplayWrapper',
@@ -606,8 +606,6 @@ describe('盒子 Layout 综合契约', () => {
         const transforms = [{ kind: 'translate' as const, x: 5, y: 6 }];
         const clip = { kind: 'rect' as const, params: { x: -2, y: -2, width: 4, height: 4 } };
         const replay = context.replay(laid, { transforms, clip });
-        transforms[0].x = 99;
-        clip.params.width = 99;
 
         return { children: [replay] };
       },

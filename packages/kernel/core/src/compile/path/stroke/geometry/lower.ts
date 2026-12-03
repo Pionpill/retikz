@@ -6,7 +6,7 @@ import { RetikzCoreError, RetikzCoreErrorCode } from '../../../../error';
 import type { PathResolution, CanonicalPathStep } from '../../../../resolve';
 import type { IRPosition } from '../../../../schemas';
 import { BuiltinCompileWarningCode } from '../../../shared';
-import type { StrokePathCompileContext } from '../types';
+import type { LoweredStrokePathGeometry, StrokePathCompileContext } from '../types';
 import { PathCommandEmitter } from './commands';
 import { StrokeCursor } from './cursor';
 import { applyRoundedCorners } from './rounded-corners';
@@ -16,7 +16,10 @@ import { isStrokeShapeStep, lowerShapeStep } from './shapes';
 import { evaluateStrokeStep } from './step';
 
 /** 将路径步骤转换为共享的几何命令与采样数据 */
-export const lowerStrokePathGeometry = (resolution: PathResolution, context: StrokePathCompileContext) => {
+export const lowerStrokePathGeometry = (
+  resolution: PathResolution,
+  context: StrokePathCompileContext,
+): LoweredStrokePathGeometry | null => {
   const { targetView, options: pathEmitOptions = {} } = context;
   const { canon: path, irPath } = resolution;
   const canonicalSteps = path.children ?? [];
@@ -147,8 +150,8 @@ export const lowerStrokePathGeometry = (resolution: PathResolution, context: Str
   // 折线几何圆角：对 line step ↔ line step 的内接缝插入圆弧
   // 在 shrink / split / marks 之前作用于未变换的 commands；缺省或 0 时逐字不变
   let roundedCommands = false;
-  const originalCommands = [...commands];
-  const originalStepIndexes = [...stepIndexes];
+  let originalCommands = commands;
+  let originalStepIndexes = stepIndexes;
   let spans: Array<Array<StrokeCornerSpan>> = commands.map((_, sourceCommandIndex) => [
     { sourceCommandIndex, sourceRange: [0, 1], commandRange: [0, 1] },
   ]);
@@ -163,8 +166,10 @@ export const lowerStrokePathGeometry = (resolution: PathResolution, context: Str
     });
     spans = next.spans;
 
-    // 原地替换 commands 内容，下游 applyArrowShrinks / split 直接消费此数组
+    // 仅在确实改写 commands 前快照原数组，无圆角或未改写时直接共享同一引用
     if (next.commands.length !== before || next.commands.some((command, index) => command !== commands[index])) {
+      originalCommands = [...commands];
+      originalStepIndexes = [...stepIndexes];
       commands.length = 0;
       commands.push(...next.commands);
       stepIndexes.length = 0;

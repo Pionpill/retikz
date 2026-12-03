@@ -1,4 +1,4 @@
-import { DEFAULT_RESOLVED_THEME, resolveCompositeInputScope, resolveTheme } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME, resolveCompositeInputScope, resolveTheme } from '@retikz/core';
 import type { IRScene } from '@retikz/core';
 
 import { CompileProvenanceTracker } from '../provenance';
@@ -10,12 +10,12 @@ import type { CompileState } from './state';
 import { createCachedTextMeasurer } from './text-cache';
 
 /** 一次树编译的稳定环境与可变执行状态 */
-export type CompileRuntime = Readonly<{
+export type CompileRuntime = {
   /** 当前编译拥有的状态 */
   state: CompileState;
   /** 编译期间不修改的输入环境 */
   context: CompileContext;
-}>;
+};
 
 /** 创建根树 Runtime，每次调用建立独立工作区与组件会话 */
 export const createCompileRuntime = (
@@ -23,14 +23,14 @@ export const createCompileRuntime = (
   options: Omit<CompileOptions, 'onWarn'>,
   executeOptions: ExecuteOptions = {},
   shared = createSharedCompileContext(options),
-  deferPathTargets?: CompileContext['deferPathTargets'],
+  deferPathTargets?: (prepare: () => void) => void,
 ): CompileRuntime => ({
   context: {
     ...shared,
     deferPathTargets,
     host: { ...shared.host, measureText: createCachedTextMeasurer(shared.host.measureText) },
     compositeInputs: resolveCompositeInputScope(ir, options.compositeInputs),
-    theme: resolveTheme(DEFAULT_RESOLVED_THEME, ir.theme, 'scene.theme', shared.registries.themeRegistry),
+    theme: resolveTheme(DEFAULT_CANONICAL_THEME, ir.theme, 'scene.theme', shared.registries.themeRegistry),
     padding: options.padding,
   },
   state: {

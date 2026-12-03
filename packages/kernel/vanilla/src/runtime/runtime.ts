@@ -5,12 +5,14 @@ import {
   resolveCoreProviderDependencies,
 } from '@retikz/core';
 import type { IRScene, TextMeasurer } from '@retikz/core';
+import { RetikzError } from '@retikz/foundation';
 import type {
   CompileOptions,
   CompileResult,
   FullSceneReconcilerOptions,
   IncrementalSceneReconcilerOptions,
   ReconcilerCommitTarget,
+  ReconcilerDiagnostic,
   ReconcilerResult,
   WeaveBatch,
 } from '@retikz/reconciler';
@@ -20,14 +22,14 @@ import { RetikzVanillaError, RetikzVanillaErrorCode } from '../error';
 import type { InputScene, SceneNormalizationResult } from '../normalize';
 import { isInputScene, normalizeScene } from '../normalize';
 import { renderToSvg } from './svg';
-import type { RenderOptions } from './svg';
+import type { RenderToStringOptions } from './svg';
 
 /** 部分浏览器只提供字宽，不提供实际字形上下边界 */
 type BrowserTextMetrics = Pick<TextMetrics, 'width'> &
   Partial<Pick<TextMetrics, 'actualBoundingBoxAscent' | 'actualBoundingBoxDescent'>>;
 
 /** 为本次编译提供惰性文字测量器；无法获取 Canvas 上下文时使用估算值 */
-export const createDefaultTextMeasurer = (): TextMeasurer => {
+const createDefaultTextMeasurer = (): TextMeasurer => {
   let context: CanvasRenderingContext2D | null | undefined;
   return (text, font) => {
     if (context === undefined) {
@@ -94,11 +96,20 @@ export const bindInputCompileOptions = (
   return options;
 };
 
+const toRuntimeDiagnostic = (phase: 'normalize' | 'publish' | 'subscribe', cause: unknown): ReconcilerDiagnostic => ({
+  code: cause instanceof RetikzError ? cause.code : 'VANILLA_RUNTIME_FAILED',
+  phase,
+  severity: 'error',
+  message: cause instanceof Error ? cause.message : String(cause),
+  owner: 'kernel/vanilla',
+  cause,
+});
+
 /** 单场景会话：将输入交给协调器，并在渲染目标提交成功后发布结果 */
 export class SceneRuntime {
   private readonly baseCompile: CompileOptions;
   private readonly listeners = new Set<(result: ReconcilerResult) => void>();
-  private readonly failures: Array<unknown> = [];
+  private readonly failures: Array<ReconcilerDiagnostic> = [];
   private readonly reconciler: SceneReconciler;
   /** 构造时随首次成功 mount 发布，之后只在底层提交成功后替换 */
   private committedResult!: ReconcilerResult;
@@ -131,7 +142,7 @@ export class SceneRuntime {
   }
 
   /** 导出最后一次成功提交的场景，不重新编译或发送通知 */
-  toSvgString(options?: RenderOptions) {
+  toSvgString(options?: RenderToStringOptions) {
     return renderToSvg(this.current.compilation.result.scene, options);
   }
 
@@ -155,7 +166,7 @@ export class SceneRuntime {
       normalized = normalizeScene(source);
       compile = bindInputCompileOptions(normalized.ir, normalized, compile);
     } catch (cause) {
-      this.failures.push(cause);
+      this.failures.push(toRuntimeDiagnostic('normalize', cause));
       throw cause;
     }
     this.compileIR(normalized.ir, compile);
@@ -178,7 +189,7 @@ export class SceneRuntime {
   }
 
   /** 读取并清空本会话的诊断 */
-  diagnostics(): ReadonlyArray<unknown> {
+  diagnostics(): ReadonlyArray<ReconcilerDiagnostic> {
     const diagnostics = this.reconciler.diagnostics();
     if (this.failures.length === 0) return diagnostics;
     const failures = this.failures.splice(0);
@@ -232,7 +243,7 @@ export class SceneRuntime {
     try {
       committed = commit();
     } catch (cause) {
-      this.failures.push(cause);
+      this.failures.push(toRuntimeDiagnostic('publish', cause));
       throw cause;
     }
     if (committed === this.committedResult) return;
@@ -241,7 +252,7 @@ export class SceneRuntime {
       try {
         listener(committed);
       } catch (cause) {
-        this.failures.push(cause);
+        this.failures.push(toRuntimeDiagnostic('subscribe', cause));
       }
     }
   }

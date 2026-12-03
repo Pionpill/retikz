@@ -1,7 +1,5 @@
-import type { InputCoordinate, InputNode, InputPath, PathOptions, InputScope } from './element';
-import type { InputScene } from './scene';
-
-export type { PathOptions } from './element';
+import type { InputCoordinate, InputNode, InputPath, InputScope, PathOptions } from './element';
+import type { InputChild, InputScene } from './scene';
 
 /** 创建节点时传给 node 的选项 */
 export type NodeOptions = Omit<InputNode, 'type'>;
@@ -48,12 +46,12 @@ export const path = (options: PathOptions): InputPath => ({
  * @param children 按声明顺序保留的子图元，不复制子数组
  * @returns 保留配置与子图元引用的 Scope 输入，尚未归一化或编译
  */
-export const scope = (options: ScopeOptions, children: InputScene['children']): InputScope => ({
+export const scope = (options: ScopeOptions, children: ReadonlyArray<InputChild>): InputScope => ({
   type: 'scope',
   ...options,
   children,
 });
 
 /** 构造单图作者输入，不编译或复制子图元 */
-export const scene = (input: InputScene['children'] | SceneOptions): InputScene =>
+export const scene = (input: ReadonlyArray<InputChild> | SceneOptions): InputScene =>
   'children' in input ? { type: 'scene', ...input } : { type: 'scene', children: input };

@@ -240,6 +240,17 @@ export const subscribeReducedMotion = (notify: () => void): (() => void) => {
 export const resolveAnimationEnabled = (explicit: boolean | undefined, reducedMotion: boolean): boolean =>
   explicit ?? !reducedMotion;
 
+/** 收集 scene 全部 track（元素级 + 根镜头） */
+const collectTracks = (scene: Scene): Array<IRAnimationTrack> => {
+  const out: Array<IRAnimationTrack> = [...scene.animations];
+
+  visitSceneAnimations(scene, primitive => {
+    if (primitive.animations) out.push(...primitive.animations);
+  });
+
+  return out;
+};
+
 /** 判断场景及箭头、Pattern 内容是否包含动画 */
 export const sceneHasAnimations = (scene: Scene): boolean => collectTracks(scene).length > 0;
 
@@ -250,17 +261,6 @@ export const sceneHasAutoplayTrigger = (scene: Scene): boolean => collectTracks(
 const trackEndMs = (track: IRAnimationTrack): number => {
   const iterations = track.iterations === 'infinite' ? Infinity : (track.iterations ?? 1);
   return (track.delay ?? 0) + track.duration * iterations;
-};
-
-/** 收集 scene 全部 track（元素级 + 根镜头） */
-const collectTracks = (scene: Scene): Array<IRAnimationTrack> => {
-  const out: Array<IRAnimationTrack> = [...scene.animations];
-
-  visitSceneAnimations(scene, primitive => {
-    if (primitive.animations) out.push(...primitive.animations);
-  });
-
-  return out;
 };
 
 /**

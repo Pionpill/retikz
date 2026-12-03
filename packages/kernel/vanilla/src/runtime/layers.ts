@@ -2,7 +2,7 @@ import type { IRScene } from '@retikz/core';
 import type { OpenString, ValueOf } from '@retikz/foundation';
 import { compareProperties, mergeDefinedProperties } from '@retikz/foundation';
 import { ReconcilerMode } from '@retikz/reconciler';
-import type { CompileResult, ReconcilerResult } from '@retikz/reconciler';
+import type { CompileOptions, CompileResult, ReconcilerResult } from '@retikz/reconciler';
 
 import { RetikzVanillaError, RetikzVanillaErrorCode } from '../error';
 import { normalizeScene } from '../normalize';
@@ -74,7 +74,7 @@ const mergeLayerOptions = (
   options: ProcessOptions,
   inputLayer: InputLayer,
 ): {
-  compile: NonNullable<ProcessOptions['compile']>;
+  compile: CompileOptions;
   reconciler: LayerReconcilerOptions;
 } => {
   const reconciler = mergeDefinedProperties<LayerReconcilerOptions>([

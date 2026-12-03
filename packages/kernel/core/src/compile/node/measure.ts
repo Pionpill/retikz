@@ -93,7 +93,7 @@ export const measureNodeBody = (
     let selectedCandidate = evaluateContentCandidate(explicitMaxTextWidth);
     if (prepared?.content !== undefined) return selectedCandidate;
     const widthConstraint = fixedVisualWidth ?? proposedAllocationWidth;
-    const candidateWidth = (candidate: ReturnType<typeof evaluateContentCandidate>): number =>
+    const candidateWidth = (candidate: { allocationWidth: number; visualWidth: number }): number =>
       fixedVisualWidth === undefined ? candidate.allocationWidth : candidate.visualWidth;
     if (
       widthConstraint === undefined ||

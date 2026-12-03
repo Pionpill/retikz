@@ -13,7 +13,7 @@ import {
   createLayoutProbeRecoverableError,
   safeThrownDetail,
 } from '../../resolve';
-import type { InputPaintResolution, PaintResolution } from '../../resolve';
+import type { InputPaintResolution, PaintResolution, PatternLineResolution } from '../../resolve';
 import { materializeScenePrimitives } from '../shared';
 import { formatResourceId, serializeResourceContent, createSceneResourceStore } from './identity';
 import { encodePathCommandSequence } from './path';
@@ -78,7 +78,7 @@ const emitPatternTile = (
     if (typeof value === 'object' && value.kind === 'resourceRef') allowed.add(value.id);
     return value;
   };
-  const bindLine = (line: typeof style.base): CanonicalPatternLineStyle => ({ ...line, stroke: bind(line.stroke) });
+  const bindLine = (line: PatternLineResolution): CanonicalPatternLineStyle => ({ ...line, stroke: bind(line.stroke) });
   const context: PatternEmitContext = {
     size,
     ...bindLine(style.base),

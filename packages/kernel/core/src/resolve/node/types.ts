@@ -20,7 +20,7 @@ import type { ThemeMode } from '../../shared';
 import type { CanonicalPosition } from '../position';
 import type { InputPaintResolution } from '../resource';
 import type { MergedScopeDefaults } from '../style';
-import type { CanonicalTextBlock, ColorResolvedTextLine, LabelTextColorSource } from '../text';
+import type { CanonicalTextBlock, LabelTextColorSource, TextLineColorSource } from '../text';
 
 /** 已解析描边颜色与绘制资源的节点标签引线 */
 export type CanonicalNodeLabelPin = Omit<Exclude<IRNodeLabel['pin'], boolean | undefined>, 'stroke' | 'shadow'> & {
@@ -40,32 +40,6 @@ export type NodePrimaryColorSource = Omit<IRNode, 'style'> & {
     /** 已确定的节点正文主色 */
     textColor?: string;
   };
-};
-
-/** 已补齐位置与放置默认值、颜色尚待解析的标签 */
-export type NodeLabelPlacementSource = Omit<IRNodeLabel, 'align' | 'position' | 'placement' | 'distance'> & {
-  align: CanonicalNodeLabel['align'];
-  position: CanonicalNodeLabel['position'];
-  placement: CanonicalNodeLabel['placement'];
-  distance: number;
-};
-
-/** 已展开标签及其默认配置的节点输入 */
-export type NodeLabelSource = Omit<IRNode, 'label'> & {
-  label?: Array<NodeLabelPlacementSource>;
-};
-
-/** 已展开标签默认配置并解析节点自身数值颜色的节点输入 */
-export type NodeLabelPrimaryColorSource = Omit<NodePrimaryColorSource, 'label'> & {
-  label?: Array<NodeLabelPlacementSource>;
-};
-
-/** 已解析节点、正文和标签数值颜色的节点输入 */
-export type NodeColorSource = Omit<NodePrimaryColorSource, 'text' | 'label'> & {
-  /** 已解析行级与片段颜色的正文 */
-  text?: string | Array<ColorResolvedTextLine>;
-  /** 已解析文字和引线颜色的附属标签 */
-  label?: Array<NodeLabelColorSource>;
 };
 
 /** 已补齐边界比例的节点标签位置 */
@@ -102,6 +76,32 @@ export type CanonicalNodeLabel = Omit<
 > & {
   /** 已确定的共享文本块 */
   text: CanonicalTextBlock;
+};
+
+/** 已补齐位置与放置默认值、颜色尚待解析的标签 */
+export type NodeLabelPlacementSource = Omit<IRNodeLabel, 'align' | 'position' | 'placement' | 'distance'> & {
+  align: NodeTextAlign;
+  position: NodeLabelPosition | number | CanonicalNodeLabelSidePosition;
+  placement: NodeLabelPlacement;
+  distance: number;
+};
+
+/** 已展开标签及其默认配置的节点输入 */
+export type NodeLabelSource = Omit<IRNode, 'label'> & {
+  label?: Array<NodeLabelPlacementSource>;
+};
+
+/** 已展开标签默认配置并解析节点自身数值颜色的节点输入 */
+export type NodeLabelPrimaryColorSource = Omit<NodePrimaryColorSource, 'label'> & {
+  label?: Array<NodeLabelPlacementSource>;
+};
+
+/** 已解析节点、正文和标签数值颜色的节点输入 */
+export type NodeColorSource = Omit<NodePrimaryColorSource, 'text' | 'label'> & {
+  /** 已解析行级与片段颜色的正文 */
+  text?: string | Array<TextLineColorSource>;
+  /** 已解析文字和引线颜色的附属标签 */
+  label?: Array<NodeLabelColorSource>;
 };
 
 /** 已绑定的节点形状定义与实例参数 */
@@ -143,34 +143,8 @@ export type NodeBoundaryResolveContext = {
 /** 结合节点视觉形状解析连接面定义与参数的回调 */
 export type NodeBoundaryResolver = (
   boundary: IRBoundary | undefined,
-  context: Readonly<Pick<NodeBoundaryResolveContext, 'visualDef' | 'visualParams' | 'irPath'>>,
+  context: Pick<NodeBoundaryResolveContext, 'visualDef' | 'visualParams' | 'irPath'>,
 ) => CanonicalNodeBoundary;
-
-/** 已解析的节点输入、形状与默认连接面 */
-export type CanonicalNode = Readonly<{
-  /** 可选的声明名称 */
-  id?: string;
-  /** 同一节点的其他声明名称 */
-  aliasIds: Array<string>;
-  /** 用户元数据 */
-  meta?: JsonObject;
-  /** 显式绘制顺序，省略时沿用声明顺序 */
-  zIndex?: number;
-  /** 已补全的布局意图 */
-  layout: CanonicalNodeLayout;
-  /** 视觉形状能力与参数 */
-  shape: CanonicalNodeShape;
-  /** 连接边界能力与参数 */
-  boundary: CanonicalNodeBoundary;
-  /** 已补全的有效绘制属性 */
-  style: CanonicalNodeStyle;
-  /** 正文内容，省略表示无正文 */
-  text?: CanonicalTextBlock;
-  /** 已解析的附属标签 */
-  labels: Array<CanonicalNodeLabel>;
-  /** 已校验的元素动画 */
-  animations: NonNullable<IRNode['animations']>;
-}>;
 
 /** 已补齐位置默认值并完成尺寸、间距缩放的节点布局配置 */
 export type CanonicalNodeLayout = {
@@ -223,6 +197,32 @@ export type CanonicalNodeStyle = {
   blendMode: NonNullable<IRNodeStyle['blendMode']>;
   /** 已展开预设并补齐颜色的阴影 */
   shadow?: CanonicalDropShadow;
+};
+
+/** 已解析的节点输入、形状与默认连接面 */
+export type CanonicalNode = {
+  /** 可选的声明名称 */
+  id?: string;
+  /** 同一节点的其他声明名称 */
+  aliasIds: Array<string>;
+  /** 用户元数据 */
+  meta?: JsonObject;
+  /** 显式绘制顺序，省略时沿用声明顺序 */
+  zIndex?: number;
+  /** 已补全的布局意图 */
+  layout: CanonicalNodeLayout;
+  /** 视觉形状能力与参数 */
+  shape: CanonicalNodeShape;
+  /** 连接边界能力与参数 */
+  boundary: CanonicalNodeBoundary;
+  /** 已补全的有效绘制属性 */
+  style: CanonicalNodeStyle;
+  /** 正文内容，省略表示无正文 */
+  text?: CanonicalTextBlock;
+  /** 已解析的附属标签 */
+  labels: Array<CanonicalNodeLabel>;
+  /** 已校验的元素动画 */
+  animations: NonNullable<IRNode['animations']>;
 };
 
 /** 节点解析所需的默认配置、扩展定义与诊断能力 */

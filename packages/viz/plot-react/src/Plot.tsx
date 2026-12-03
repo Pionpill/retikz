@@ -1,5 +1,5 @@
 import type {
-  DataFieldMap,
+  FieldSourcePathMap,
   ExternalDatasets,
   ExternalRow,
   IRDataModel,
@@ -123,7 +123,7 @@ export type PlotDslProps = PlotCommonProps &
     /** 字段名与字段类型模型 */
     model?: IRDataModel;
     /** 逻辑字段到物理数据路径的映射 */
-    fieldMap?: DataFieldMap;
+    fieldMap?: FieldSourcePathMap;
     /** 坐标系输入 */
     coordinate?: InputPlotCoordinate;
     /** Plot composition 输入 */

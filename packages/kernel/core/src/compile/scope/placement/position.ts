@@ -24,9 +24,8 @@ export const evaluateScopePositionTarget = (
   const target: IRScopePositionTarget | undefined = Array.isArray(child.position) ? undefined : child.position?.target;
   if (target === undefined) return undefined;
   if (Array.isArray(target)) {
-    const finitePoint: IRPosition = [target[0], target[1]];
-    assertFiniteScopePoint(finitePoint, 'scope position target');
-    return finitePoint;
+    assertFiniteScopePoint(target, 'scope position target');
+    return target;
   }
 
   const scopeIrPath = context.irPath;

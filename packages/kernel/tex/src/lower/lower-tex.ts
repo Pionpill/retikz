@@ -1,4 +1,4 @@
-import type { TexLowerer } from '@retikz/core';
+import type { LoweredTex, TexLowerer } from '@retikz/core';
 
 import type { MathJaxSvgEngine } from '../mathjax';
 import { lowerMathJaxSvg } from '../svg';
@@ -21,7 +21,7 @@ import type { TexLoweringOptions, TexLoweringResult } from './types';
  * });
  */
 export const createLowerTex = (engine: MathJaxSvgEngine, options?: TexLoweringOptions): TexLowerer => {
-  const cache = new Map<string, TexLoweringResult<NonNullable<ReturnType<TexLowerer>>>>();
+  const cache = new Map<string, TexLoweringResult<LoweredTex>>();
   return (content, style) => {
     const key = JSON.stringify([style.fontSize, content.displayMode ?? false, content.tex]);
     const cached = cache.get(key);
@@ -30,7 +30,7 @@ export const createLowerTex = (engine: MathJaxSvgEngine, options?: TexLoweringOp
       return cached.ok ? cached.value : null;
     }
 
-    let result: TexLoweringResult<NonNullable<ReturnType<TexLowerer>>>;
+    let result: TexLoweringResult<LoweredTex>;
 
     try {
       const svg = engine.convert(content.tex, { display: content.displayMode ?? false });

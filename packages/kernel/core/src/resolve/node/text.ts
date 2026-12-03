@@ -6,7 +6,7 @@ import type { IRNode, IRNodeLabel, IRNodeLabelDefault } from '../../schemas';
 import { NodeTextColor } from '../../schemas';
 import { resolvePaint } from '../resource';
 import { resolveDropShadow, resolveGraphicOpacity, mergeNodeLabelDefaults, resolveContextualColor } from '../style';
-import type { ColorResolvedTextLine } from '../text';
+import type { TextLineColorSource } from '../text';
 import { resolveTextLineColors } from '../text';
 import type {
   NodePrimaryColorSource,
@@ -130,7 +130,7 @@ export const resolveNodeTextColor = <TNode extends NodePrimaryColorSource>(
 };
 
 /** 展开正文单字符串为单行数组 */
-export const expandNodeText = (text: NodeColorSource['text']): Array<ColorResolvedTextLine> | undefined =>
+export const expandNodeText = (text: NodeColorSource['text']): Array<TextLineColorSource> | undefined =>
   text === undefined ? undefined : typeof text === 'string' ? [text] : text;
 
 /** 补齐标签位置：缺省为 top，边界位置对象缺省比例为 0.5 */
@@ -262,7 +262,7 @@ export const resolveNodeDependentColors = (
     ...(label === undefined
       ? {}
       : {
-          label: (Array.isArray(label) ? label : [label]).map((item, index) =>
+          label: label.map((item, index) =>
             resolveNodeLabelColors(
               item,
               labelDefault.color ?? style?.color,

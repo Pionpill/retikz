@@ -22,7 +22,7 @@ Source IR (`IRXxx`) + `XxxResolveContext`
 
 schema 已覆盖或 TypeScript 已保证的结构不得在 resolve 重复校验。resolve 可在原始配置合并后调用权威 schema 应用默认与变换；不得重解析已变换输出。其它校验只保留 Canonical 化后不变量、provider / reference 查找失败及真实上下文错误。
 
-- 静态默认由唯一 schema 的 `.default()` 声明；resolver 复用其缺省结果，不维护第二份默认常量或 schema
+- 静态默认由唯一 schema 的 `.default()` 声明；resolver 复用其缺省结果，不维护第二份默认常量或 schema。无副作用的静态默认值须在模块初始化时读取一次并复用，不在逐元素热路径反复调用 `.parse(undefined)`
 - 有继承时先合并原始字段，再默认化；上下文默认与 reset / barrier 仍由领域 resolver 决定
 - 外部直接 parse 的结果是已物化快照；其中默认字段再参与继承时是显式值，不追溯省略意图
 - 开放插件可在准入时校验每层原始输入，再对合并后的新输入解析；未匹配或被覆盖的非法层不能漏检，解析输出不参与下一次原始合并

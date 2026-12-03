@@ -59,7 +59,7 @@ export const BUILTIN_SCALES: ReadonlyArray<ScaleDefinition> = [
 | Member                     | Type                                                                 | Default | Description                                                              |
 | -------------------------- | -------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------ |
 | `TParams` (Type parameter) | `extends JsonObject`                                                 | —       | JSON object type of instance parameters                                  |
-| `isFieldCompatible`        | `(fieldType: DataFieldType \| undefined) => boolean`                 | —       | Checks compatibility with declared field semantics                       |
+| `isFieldCompatible`        | `(fieldType: FieldMeasurementType \| undefined) => boolean`          | —       | Checks compatibility with declared field semantics                       |
 | `paramsSchema`             | `ZodType<TParams, TParams>`                                          | —       | External parsing contract for algorithm-specific parameters              |
 | `resolve`                  | `(context: ScaleResolveContext, params: TParams) => ScaleResolution` | —       | Builds an independent mapping from common inputs and instance parameters |
 | `type`                     | `string`                                                             | —       | Unique registered mapping type                                           |
@@ -74,7 +74,7 @@ export const BUILTIN_SCALES: ReadonlyArray<ScaleDefinition> = [
 export type InputScaleDefinition<TParams extends JsonObject> = {
   type: string;
   paramsSchema: ZodType<TParams, TParams>;
-  isFieldCompatible: (fieldType: DataFieldType | undefined) => boolean;
+  isFieldCompatible: (fieldType: FieldMeasurementType | undefined) => boolean;
   resolve: (context: ScaleResolveContext, params: TParams) => ScaleResolution;
 };
 ```
@@ -93,7 +93,7 @@ export type InputScaleDefinition<TParams extends JsonObject> = {
 
 | Member              | Type                                                                                   | Default | Description                                                              |
 | ------------------- | -------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------ |
-| `isFieldCompatible` | `(fieldType: DataFieldType \| undefined) => boolean`                                   | —       | Checks compatibility with declared field semantics                       |
+| `isFieldCompatible` | `(fieldType: FieldMeasurementType \| undefined) => boolean`                            | —       | Checks compatibility with declared field semantics                       |
 | `paramsSchema`      | `ScaleDefinition["paramsSchema"]`                                                      | —       | External parsing contract for algorithm-specific parameters              |
 | `resolve`           | `(context: ScaleResolveContext, params: Record<string, JsonValue>) => ScaleResolution` | —       | Builds an independent mapping from common inputs and instance parameters |
 | `type`              | `string`                                                                               | —       | Unique registered mapping type                                           |

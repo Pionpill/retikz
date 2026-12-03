@@ -43,6 +43,8 @@ export const supportsEntityPatch = (snapshot: SceneRuntimeSnapshot): boolean => 
   return supported;
 };
 
+export type ScenePatch = Extract<SceneCommit, { kind: 'patch' }>;
+
 export const canApplyEntityPatch = (
   current: SceneRuntimeSnapshot | undefined,
   patch: ScenePatch | undefined,
@@ -59,8 +61,6 @@ export const canApplyEntityPatch = (
       outputPatch.kind === 'remove' ||
       outputPatch.kind === 'move',
   );
-
-export type ScenePatch = Extract<SceneCommit, { kind: 'patch' }>;
 
 export type EntitySceneOutputPatch = Extract<
   SceneOutputPatch,

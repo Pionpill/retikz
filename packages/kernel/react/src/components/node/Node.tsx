@@ -1,4 +1,4 @@
-import type { IRLine, IRNodeLabel } from '@retikz/core';
+import type { IRLine, IRNodeLabel, IRTextBlock } from '@retikz/core';
 import { pickDefined } from '@retikz/foundation';
 import type { InputNode, NodeOptions } from '@retikz/vanilla';
 import type { FC, ReactElement, ReactNode } from 'react';
@@ -15,7 +15,7 @@ import type { TextProps } from './Text';
 export type NodeProps = Omit<NodeOptions, 'text' | 'key'> &
   HydrationEventProps &
   (
-    | { text: NonNullable<NodeOptions['text']>; children?: ReactElement | ReadonlyArray<ReactElement> }
+    | { text: IRTextBlock; children?: ReactElement | ReadonlyArray<ReactElement> }
     | {
         text?: never;
         /** 节点文字或带样式的 Text 子元素，可混排 NodeLabel；无正文时可省略 */

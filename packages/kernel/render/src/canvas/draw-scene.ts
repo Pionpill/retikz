@@ -153,6 +153,30 @@ const resolveCanvasShadowStyle = (ctx: CanvasRenderingContext2D, shadow: IRDropS
 };
 
 /**
+ * 把独立 opacity 烘焙进 CSS 颜色
+ * @description 先直接正则烘焙 hex / rgb；命名色 / hsl 等用宿主 `resolveCssColor` 归一成 hex / rgb 后再烘焙。
+ *   归一器缺省（无宿主）时按 best-effort 忽略命名色 / hsl 的独立 opacity
+ */
+const applyColorAlpha = (
+  color: string,
+  opacity: number | undefined,
+  resolveCssColor: ((color: string) => string) | undefined,
+): string => {
+  if (opacity === undefined || opacity >= 1) return color;
+
+  const direct = bakeAlpha(color, opacity);
+  if (direct !== undefined) return direct;
+
+  const normalized = resolveCssColor?.(color);
+  if (normalized !== undefined && normalized !== color) {
+    const baked = bakeAlpha(normalized, opacity);
+    if (baked !== undefined) return baked;
+  }
+
+  return color;
+};
+
+/**
  * 用已解析 IRDropShadow 包裹一段绘制：set `ctx.shadow*`、draw、restore
  * @description `blur` / offset 按当前 Canvas transform 校准到 shadow*；`opacity`（若给）经 CSS 颜色归一后相乘到 color 有效 alpha。
  *   无 shadow → 直接 draw（逐字不变）
@@ -193,30 +217,6 @@ const withBlend = (ctx: CanvasRenderingContext2D, blendMode: BlendMode | undefin
   ctx.globalCompositeOperation = blendMode;
   draw();
   ctx.restore();
-};
-
-/**
- * 把独立 opacity 烘焙进 CSS 颜色
- * @description 先直接正则烘焙 hex / rgb；命名色 / hsl 等用宿主 `resolveCssColor` 归一成 hex / rgb 后再烘焙。
- *   归一器缺省（无宿主）时按 best-effort 忽略命名色 / hsl 的独立 opacity
- */
-const applyColorAlpha = (
-  color: string,
-  opacity: number | undefined,
-  resolveCssColor: ((color: string) => string) | undefined,
-): string => {
-  if (opacity === undefined || opacity >= 1) return color;
-
-  const direct = bakeAlpha(color, opacity);
-  if (direct !== undefined) return direct;
-
-  const normalized = resolveCssColor?.(color);
-  if (normalized !== undefined && normalized !== color) {
-    const baked = bakeAlpha(normalized, opacity);
-    if (baked !== undefined) return baked;
-  }
-
-  return color;
 };
 
 const resolvePaintStyle = (

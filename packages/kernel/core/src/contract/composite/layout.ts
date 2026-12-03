@@ -9,6 +9,7 @@ import type {
   IRPosition,
   IRScopeProps,
   IRTarget,
+  IRTheme,
   IRTransform,
 } from '../../schemas';
 import type { CanonicalTheme } from '../../shared';
@@ -57,32 +58,8 @@ export const LayoutChildProbeKind = {
   Failed: 'failed',
 } as const;
 
-/** 根布局感知复合节点使用的深冻结自然尺寸提案 */
-export const naturalLayoutProposal = Object.freeze({
-  x: Object.freeze({
-    kind: LayoutAxisProposalKind.Intrinsic,
-    mode: LayoutIntrinsicMode.Natural,
-  }),
-  y: Object.freeze({
-    kind: LayoutAxisProposalKind.Intrinsic,
-    mode: LayoutIntrinsicMode.Natural,
-  }),
-}) satisfies LayoutProposal;
-
-/** 单轴 layout proposal 的判别值 */
-export type LayoutAxisProposalKind = ValueOf<typeof LayoutAxisProposalKind>;
-
 /** intrinsic contribution 查询模式 */
 export type LayoutIntrinsicMode = ValueOf<typeof LayoutIntrinsicMode>;
-
-/** alignment guide 所属维度的判别值 */
-export type LayoutAlignmentGuideDimension = ValueOf<typeof LayoutAlignmentGuideDimension>;
-
-/** Core 内置 alignment guide 的稳定名称 */
-export type BuiltinLayoutAlignmentGuideName = ValueOf<typeof BuiltinLayoutAlignmentGuideName>;
-
-/** child probe 的结果判别值 */
-export type LayoutChildProbeKind = ValueOf<typeof LayoutChildProbeKind>;
 
 /** 父布局传给子项的单轴尺寸提案 */
 export type LayoutAxisProposal =
@@ -114,6 +91,30 @@ export type LayoutProposal = Readonly<{
   /** 垂直轴尺寸提案 */
   y: LayoutAxisProposal;
 }>;
+
+/** 根布局感知复合节点使用的深冻结自然尺寸提案 */
+export const naturalLayoutProposal = Object.freeze({
+  x: Object.freeze({
+    kind: LayoutAxisProposalKind.Intrinsic,
+    mode: LayoutIntrinsicMode.Natural,
+  }),
+  y: Object.freeze({
+    kind: LayoutAxisProposalKind.Intrinsic,
+    mode: LayoutIntrinsicMode.Natural,
+  }),
+}) satisfies LayoutProposal;
+
+/** 单轴 layout proposal 的判别值 */
+export type LayoutAxisProposalKind = ValueOf<typeof LayoutAxisProposalKind>;
+
+/** alignment guide 所属维度的判别值 */
+export type LayoutAlignmentGuideDimension = ValueOf<typeof LayoutAlignmentGuideDimension>;
+
+/** Core 内置 alignment guide 的稳定名称 */
+export type BuiltinLayoutAlignmentGuideName = ValueOf<typeof BuiltinLayoutAlignmentGuideName>;
+
+/** child probe 的结果判别值 */
+export type LayoutChildProbeKind = ValueOf<typeof LayoutChildProbeKind>;
 
 /** 子项局部布局坐标中的一维对齐参考线 */
 export type LayoutAlignmentGuide = Readonly<{
@@ -247,19 +248,6 @@ export type LayoutMeasurementProbe =
   | Readonly<{ kind: 'resolved'; result: LayoutContribution }>
   | Readonly<{ kind: 'failed'; failure: LayoutChildFailure }>;
 
-/**
- * 复合组件返回的完整布局结果或按需尺寸贡献
- * @template TArtifact 完整布局结果可携带的 JSON 产物类型，默认 never 表示不声明产物
- * @template TMemo 组件在两次编译间保留的私有数据
- */
-export type CompositeEvaluationResult<TArtifact extends JsonValue = never, TMemo extends object = never> =
-  | (Omit<CompositeCompileResult<TArtifact, TMemo>, 'children'> &
-      RequireExactlyOne<{
-        readonly children: CompositeCompileResult['children'];
-        patches: ReadonlyArray<CompositeOutputPatch>;
-      }>)
-  | CompositeContributionResult;
-
 /** 作者可返回普通图元、嵌套组件或本次回调创建的句柄 */
 export type CompositeOutputChild = IRChild | CompositeBoundChild | CompositeCompileChild;
 
@@ -290,6 +278,35 @@ export type CompositeOutputPatch =
       to: OutputPlacement;
     }>;
 
+/**
+ * 复合组件的编译输出
+ * @template TArtifact 可选 JSON 产物的类型，默认 never 表示不声明产物
+ * @template TMemo 组件在两次编译间保留的私有数据
+ */
+export type CompositeCompileResult<TArtifact extends JsonValue = never, TMemo extends object = never> = Readonly<{
+  /** 普通 IR、绑定子项或当前回调创建的运行时输出 */
+  children: ReadonlyArray<CompositeOutputChild>;
+  /** 供同一作者实例下一轮使用的私有状态；不可原地修改已提交状态或保存回调句柄 */
+  memo?: TMemo;
+  /** 组件对父布局声明的布局占用；省略时合并最终子项 */
+  allocationBounds?: Readonly<BoundsRect>;
+  /** 当前组件局部坐标中的对齐线 */
+  alignmentGuides?: ReadonlyArray<LayoutAlignmentGuide>;
+}> & { artifact?: TArtifact };
+
+/**
+ * 复合组件返回的完整布局结果或按需尺寸贡献
+ * @template TArtifact 完整布局结果可携带的 JSON 产物类型，默认 never 表示不声明产物
+ * @template TMemo 组件在两次编译间保留的私有数据
+ */
+export type CompositeEvaluationResult<TArtifact extends JsonValue = never, TMemo extends object = never> =
+  | (Omit<CompositeCompileResult<TArtifact, TMemo>, 'children'> &
+      RequireExactlyOne<{
+        readonly children: ReadonlyArray<CompositeOutputChild>;
+        patches: ReadonlyArray<CompositeOutputPatch>;
+      }>)
+  | CompositeContributionResult;
+
 /** 复合组件可见的受限编译上下文 */
 export type CompositeCompileContext = CompositeRuntimeInputContext &
   Readonly<{
@@ -313,7 +330,7 @@ export type CompositeCompileContext = CompositeRuntimeInputContext &
      * 创建使用局部 Theme 的编译上下文，复用当前 callback 的 probe、replay 与输入所有权
      * @description 通过 Core 已注册的 Theme definitions 解析覆盖；测量与布局使用解析后的主题，结果查询保留生成结果时的主题，不修改父上下文。最终输出仍须由 createScope() 声明同一主题边界
      */
-    withTheme: (theme: NonNullable<IRScopeProps['theme']>) => CompositeCompileContext;
+    withTheme: (theme: IRTheme) => CompositeCompileContext;
     /** 按普通 Scope 规则叠加 defaults 和 theme 进行探测；输出端须声明相同的作用域 */
     withScope: (scope: Pick<IRScopeProps, 'defaults' | 'theme'>) => CompositeCompileContext;
     /**
@@ -352,19 +369,3 @@ export type CompositeCompileContext = CompositeRuntimeInputContext &
       children: ReadonlyArray<CompositeOutputChild>,
     ) => CompositeCompileChild;
   }>;
-
-/**
- * 复合组件的编译输出
- * @template TArtifact 可选 JSON 产物的类型，默认 never 表示不声明产物
- * @template TMemo 组件在两次编译间保留的私有数据
- */
-export type CompositeCompileResult<TArtifact extends JsonValue = never, TMemo extends object = never> = Readonly<{
-  /** 普通 IR、绑定子项或当前回调创建的运行时输出 */
-  children: ReadonlyArray<CompositeOutputChild>;
-  /** 供同一作者实例下一轮使用的私有状态；不可原地修改已提交状态或保存回调句柄 */
-  memo?: TMemo;
-  /** 组件对父布局声明的布局占用；省略时合并最终子项 */
-  allocationBounds?: Readonly<BoundsRect>;
-  /** 当前组件局部坐标中的对齐线 */
-  alignmentGuides?: ReadonlyArray<LayoutAlignmentGuide>;
-}> & { artifact?: TArtifact };

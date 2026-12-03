@@ -1,5 +1,5 @@
 import type { CanonicalTheme } from '@retikz/core';
-import { DEFAULT_RESOLVED_THEME } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 
 import type { GraphDefinitionRegistries } from '../../providers';
 import type { IRGroup } from '../../schemas';
@@ -11,7 +11,7 @@ import type { CanonicalGroup } from './types';
 export const resolveGroup = (
   source: IRGroup,
   options: GraphDefinitionRegistries,
-  theme: CanonicalTheme = DEFAULT_RESOLVED_THEME,
+  theme: CanonicalTheme = DEFAULT_CANONICAL_THEME,
 ): CanonicalGroup => ({
   source,
   children: resolveGroupChildren(source, options),

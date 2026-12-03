@@ -37,23 +37,12 @@ URL 段、`modules/docs/data/` 节点 `id`、`modules/docs/contents/` 目录段�
 
 ## 写文档先读 skill
 
-docs 内容规则不复制在 AGENTS 中，按需动态加载：
+docs 内容规则不复制在 AGENTS 中，按场景读取对应 skill 并按需加载其 `references/`：
 
-- 代码 / 文件结构：`docs-doc-principle/references/code-structure.md`
-- React 组件 / layout / shadcn UI 规范：`.agents/skills/develop-docs/SKILL.md`
-- 通用入口：`.agents/skills/docs-doc-principle/SKILL.md`；先读其页型词典，按阅读任务选择 skill，难度、页名、章节名与 URL 尾段统一
-- controls、尺寸测量、插图、相关属性和导航：按 `docs-doc-principle` 的触发条件读取对应 references
-- 简介 / 快速开始 / 更新日志：`docs-doc-entry`
-- 基础、专题与扩展用法：`docs-doc-usage`；Standard composite 按需读其 reference
-- 自定义能力：`docs-doc-extension`
-- 分步教程 / 成品展示：`docs-doc-example`
-- 解决方案 / 包 / 组件家族总纲：`docs-doc-group`
-- API / Schema 参考：`docs-doc-reference`
-- 概念页：`docs-doc-concept`
-- 实现原理页：`docs-doc-mechanism`
-- blog：`docs-doc-blog`
-- 文档评审：`docs-doc-review`
-- 外站 markdown 转换：`docs-blog-converter`
+- 站点 React 组件 / layout / shadcn UI / 目录结构：`.agents/skills/develop-docs/SKILL.md`（目录归属见其 `references/code-structure.md`）
+- 站点文档写作、同步、Demo、插图、导航与评审：`.agents/skills/docs-write/SKILL.md`（按任务加载页型、组件、Demo/Controls、插图、导航与验证 references）
+- 公开 JSDoc、API 参考生成与 Schema 参考：`.agents/skills/docs-reference/SKILL.md`
+- 博客写作与外站 Markdown/SVG 转换：`.agents/skills/docs-blog/SKILL.md`
 
 关键不变量：
 
@@ -65,7 +54,7 @@ docs 内容规则不复制在 AGENTS 中，按需动态加载：
 
 - `MdxContent` 在浏览器端 compile + run，`useMdxSource()` 按路由和语言读取 raw MDX。
 - `<ComponentPreview>` 负责 demo、源码、IR JSON 等展示；已有 demo 时正文不要重复粘完整代码。
-- 新 demo 使用单份 `<name>.tsx`；可见文案集中在同名 `.i18n.ts`，通过 `lang` 选择。源码展示和旧文件识别遵循 `docs-doc-principle/references/component-preview.md`。
+- 新 demo 使用单份 `<name>.tsx`；可见文案集中在同名 `.i18n.ts`，通过 `lang` 选择。源码展示和旧文件识别遵循 `docs-write/references/demos-and-controls.md`。
 - MDX 正文不主动加第三方外链。引用项目内文件时，给用户可点击的 GitHub URL；仅操作说明可保留 inline path。
 
 ## UI 与主题
@@ -94,7 +83,7 @@ blog 是 docs 站的顶层 module，路径为 `/blog/<sectionId>/<slug>`，复�
 - 文章路径：`modules/docs/contents/blog/<sectionId>/<slug>/index.{zh,en}.mdx`。
 - zh 必填；en 可选，缺失时页面 fallback 到 zh。
 - frontmatter 额外需要 `date` 与 `tags`。
-- 写作读 `docs-doc-blog`；要转掘金 / 公众号 / 知乎等外站 markdown 读 `docs-blog-converter`。
+- 写作与转掘金 / 公众号 / 知乎等外站 markdown 均读 `docs-blog`。
 
 ## 快捷键
 

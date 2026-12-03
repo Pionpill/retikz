@@ -2,16 +2,9 @@ import type { JsonObject, OpenString } from '@retikz/foundation';
 import type { CenteredBox, Position } from '@retikz/math';
 import type { ZodType } from 'zod';
 
-import type { CanonicalDropShadow, IRGraphicStyle, IRPathBase } from '../../schemas';
+import type { BlendMode, CanonicalDropShadow, PathFillRule, PathLineCap, PathLineJoin } from '../../schemas';
 import type { Anchor, Side } from '../../shared';
 import type { PaintValue, ScenePrimitive } from '../scene';
-
-/** 从 IR graphic style 复用的已解析 shape 样式字段 */
-type CompiledShapeStyleFields = Pick<IRGraphicStyle, 'strokeWidth' | 'blendMode'> & {
-  opacity?: number;
-  fillOpacity?: number;
-  strokeOpacity?: number;
-};
 
 /** Shape provider 接收到的命名 anchor：标准方位名或 shape 自定义扩展名 */
 export type ShapeAnchorName = OpenString<Anchor>;
@@ -29,14 +22,13 @@ export type ConnectionEnvelope = {
 
 /**
  * emit 需要的已解析视觉样式子集
- * @description 从 CompiledNodeLayout 的样式字段收敛（不含几何 / 文本），作为 shape provider 的 runtime 输入。
- *   与 IR style schema 同语义的标量字段通过 `IRGraphicStyle` 复用类型；paint / shadow 等 compile 后字段显式组合
+ * @description 从 CompiledNodeLayout 的样式字段收敛（不含几何 / 文本），作为 shape provider 的 runtime 输入
  */
 export type CompiledShapeStyle = {
   /** 描边线帽 */
-  lineCap?: IRGraphicStyle['lineCap'];
+  lineCap?: PathLineCap;
   /** 描边拐角连接 */
-  lineJoin?: IRGraphicStyle['lineJoin'];
+  lineJoin?: PathLineJoin;
   /**
    * 已解析填充 paint；缺省由 shape emit 按透明填充处理
    * @default 'transparent'
@@ -46,9 +38,9 @@ export type CompiledShapeStyle = {
    * 填充不透明度
    * @default 1
    */
-  fillOpacity?: CompiledShapeStyleFields['fillOpacity'];
+  fillOpacity?: number;
   /** 仅路径形状消费的填充规则 */
-  fillRule?: NonNullable<IRPathBase['style']>['fillRule'];
+  fillRule?: PathFillRule;
   /**
    * 已解析描边 paint；缺省由 shape emit 按当前文字色处理
    * @default 'currentColor'
@@ -58,12 +50,12 @@ export type CompiledShapeStyle = {
    * 描边不透明度
    * @default 1
    */
-  strokeOpacity?: CompiledShapeStyleFields['strokeOpacity'];
+  strokeOpacity?: number;
   /**
    * 描边宽度
    * @default 1
    */
-  strokeWidth?: CompiledShapeStyleFields['strokeWidth'];
+  strokeWidth?: number;
   /**
    * 描边虚线模式；缺省为实线
    * @default []
@@ -73,7 +65,7 @@ export type CompiledShapeStyle = {
    * 描边虚线起始偏移；缺省为 0
    * @default 0
    */
-  dashOffset?: NonNullable<IRPathBase['style']>['dashOffset'];
+  dashOffset?: number;
   /**
    * 圆角半径
    * @default 0
@@ -83,7 +75,7 @@ export type CompiledShapeStyle = {
    * 整体不透明度
    * @default 1
    */
-  opacity?: CompiledShapeStyleFields['opacity'];
+  opacity?: number;
   /**
    * 投影：解析后对象（compile 已把预设展开 + 显式字段覆盖合并；缺省无投影）
    * @default undefined
@@ -93,7 +85,7 @@ export type CompiledShapeStyle = {
    * 混合模式：解析后值（compile 透传；缺省 / normal 等价普通 source-over）
    * @default 'normal'
    */
-  blendMode?: CompiledShapeStyleFields['blendMode'];
+  blendMode?: BlendMode;
 };
 
 /** 形状包围内容所需的未旋转外接盒几何 */

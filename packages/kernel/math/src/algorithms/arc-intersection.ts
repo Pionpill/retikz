@@ -1,6 +1,6 @@
 import { DEFAULT_EPSILON } from '../constants';
 import type { InputArcBoundingCandidates, Position } from '../primitives';
-import { isAngleWithinArcSweep } from '../primitives';
+import { isAngleWithinArcSweep, RAD_TO_DEG } from '../primitives';
 
 /** 射线与圆弧求交参数 */
 export type InputRayArcIntersection = InputArcBoundingCandidates & {
@@ -49,13 +49,11 @@ export const intersectRayWithArc = ({
 
     const pointX = ox + rayParameter * directionX;
     const pointY = oy + rayParameter * directionY;
-    const angle = Math.atan2(pointY, pointX) * (180 / Math.PI);
+    const angle = Math.atan2(pointY, pointX) * RAD_TO_DEG;
     if (isAngleWithinArcSweep({ startAngleDeg, endAngleDeg, angleDeg: angle })) {
       intersections.push(rayParameter);
     }
   }
-
-  intersections.sort((left, right) => left - right);
 
   return intersections;
 };

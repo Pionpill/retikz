@@ -40,6 +40,48 @@ export const createFlowBezierCurve = (route: FlowBezierRoute): CurveSegment =>
         control2: [...route.control2],
       };
 
+/** 每条关系独立的障碍盒，相关祖先外壳不作为实心障碍 */
+export const flowRelationObstacles = (
+  input: InputFlowLayoutComputation,
+  elementLayouts: ReadonlyArray<FlowLayoutElementOutput>,
+  relation: InputFlowLayoutRelation,
+): Array<Readonly<{ id: string; bounds: BoundsRect }>> => {
+  const bounds = new Map(elementLayouts.map(element => [element.id, element.bounds]));
+  const ancestors = new Set<string>();
+
+  const visitAncestors = (elements: ReadonlyArray<InputFlowLayoutElement>, path: ReadonlyArray<string>): void => {
+    for (const element of elements) {
+      if (element.id === relation.source.id || element.id === relation.target.id)
+        for (const id of path) ancestors.add(id);
+      if (element.kind !== 'leaf') visitAncestors(element.elements, [...path, element.id]);
+    }
+  };
+
+  visitAncestors(input.elements, []);
+  const collect = (
+    elements: ReadonlyArray<InputFlowLayoutElement>,
+  ): Array<Readonly<{ id: string; bounds: BoundsRect }>> =>
+    elements.flatMap(element => {
+      const box = bounds.get(element.id)!;
+      const obstacle =
+        element.kind === 'leaf'
+          ? {
+              x: box.x - element.margin.left,
+              y: box.y - element.margin.top,
+              width: box.width + element.margin.left + element.margin.right,
+              height: box.height + element.margin.top + element.margin.bottom,
+            }
+          : { ...box };
+
+      return [
+        ...(element.kind === 'layout' || ancestors.has(element.id) ? [] : [{ id: element.id, bounds: obstacle }]),
+        ...(element.kind === 'leaf' ? [] : collect(element.elements)),
+      ];
+    });
+
+  return collect(input.elements);
+};
+
 /** 检查全部样条段，跨段合并连续接触后只豁免首尾连接区间 */
 export const flowSmoothConflicts = (
   route: FlowSmoothRoute,
@@ -175,48 +217,6 @@ export const flowRouteLabelBounds = (
   );
 
   return boundsToRect(boundsOf(corners)!);
-};
-
-/** 每条关系独立的障碍盒，相关祖先外壳不作为实心障碍 */
-export const flowRelationObstacles = (
-  input: InputFlowLayoutComputation,
-  elementLayouts: ReadonlyArray<FlowLayoutElementOutput>,
-  relation: InputFlowLayoutRelation,
-): Array<Readonly<{ id: string; bounds: BoundsRect }>> => {
-  const bounds = new Map(elementLayouts.map(element => [element.id, element.bounds]));
-  const ancestors = new Set<string>();
-
-  const visitAncestors = (elements: ReadonlyArray<InputFlowLayoutElement>, path: ReadonlyArray<string>): void => {
-    for (const element of elements) {
-      if (element.id === relation.source.id || element.id === relation.target.id)
-        for (const id of path) ancestors.add(id);
-      if (element.kind !== 'leaf') visitAncestors(element.elements, [...path, element.id]);
-    }
-  };
-
-  visitAncestors(input.elements, []);
-  const collect = (
-    elements: ReadonlyArray<InputFlowLayoutElement>,
-  ): Array<Readonly<{ id: string; bounds: BoundsRect }>> =>
-    elements.flatMap(element => {
-      const box = bounds.get(element.id)!;
-      const obstacle =
-        element.kind === 'leaf'
-          ? {
-              x: box.x - element.margin.left,
-              y: box.y - element.margin.top,
-              width: box.width + element.margin.left + element.margin.right,
-              height: box.height + element.margin.top + element.margin.bottom,
-            }
-          : { ...box };
-
-      return [
-        ...(element.kind === 'layout' || ancestors.has(element.id) ? [] : [{ id: element.id, bounds: obstacle }]),
-        ...(element.kind === 'leaf' ? [] : collect(element.elements)),
-      ];
-    });
-
-  return collect(input.elements);
 };
 
 /** 节点优先评分：冲突节点数和连续参数跨度 */

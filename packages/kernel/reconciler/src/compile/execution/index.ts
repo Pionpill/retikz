@@ -1,3 +1,4 @@
+export type { CompositeMemoSlot, CompositeOutputList } from './composite';
 export {
   assembleCoordinate,
   assembleNode,
@@ -20,5 +21,5 @@ export {
 } from './scope';
 export type { ScopeExecutionSteps } from './scope';
 export { createTreePositionContext, resolveStructuralAlignmentGuides, transformAlignmentGuides } from './shared';
-export type { RetainedProbeOutput, TreeOutputState } from './shared';
+export type { CompositeElementDispatcher, RetainedProbeOutput, TreeOutputState } from './shared';
 export * from './subtree';

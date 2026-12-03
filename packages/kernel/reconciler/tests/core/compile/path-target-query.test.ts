@@ -31,6 +31,13 @@ const runQueries = (query: (context: CompositeCompileContext) => void) => {
   expect(result.scene.resources).toEqual({ paints: [], clips: [] });
 };
 
+/** 通过正式布局入口取得查询所需结果 */
+const resolvedResultOf = (context: CompositeCompileContext, child: IRChild): LayoutChildResult => {
+  const probe = context.layoutChild(child, naturalLayoutProposal);
+  if (probe.kind === 'failed') return context.raise(probe.failure);
+  return probe.result;
+};
+
 it('同一布局结果隔离查询游标并保持快照，重新布局后观察输入变化', () => {
   runQueries(context => {
     const child: IRNode = { type: 'node', id: 'n', position: [30, 20] };
@@ -379,13 +386,6 @@ it('在查询的根 Scope 命名空间内解析并返回其本地坐标', () => 
 
   expect(observed).toEqual({ source: [100, 50], points: [[110, 50]] });
 });
-
-/** 通过正式布局入口取得查询所需结果 */
-const resolvedResultOf = (context: CompositeCompileContext, child: IRChild): LayoutChildResult => {
-  const probe = context.layoutChild(child, naturalLayoutProposal);
-  if (probe.kind === 'failed') return context.raise(probe.failure);
-  return probe.result;
-};
 
 it('查询根局部名称但不穿透后代私有命名空间', () => {
   runQueries(context => {

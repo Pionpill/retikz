@@ -2,7 +2,7 @@ import type {
   Transform,
   CompileOccurrenceLocator,
   CompositeEvaluationResult,
-  IRChild,
+  IRComposite,
   IRScope,
   LayoutContribution,
   LayoutMeasurementAxis,
@@ -10,8 +10,6 @@ import type {
 } from '@retikz/core';
 import {
   BuiltinCompileWarningCode,
-  RetikzCoreError,
-  RetikzCoreErrorCode,
   allocationPointsOf,
   bindComposite,
   cloneAndFreezeJson,
@@ -28,23 +26,18 @@ import {
 import type { JsonValue, PropertyPath } from '@retikz/foundation';
 import { formatPropertyPath } from '@retikz/foundation';
 
+import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../../error';
 import type { CompileOwnerKey, GeneratedSceneSlot } from '../../provenance';
 import { bindGeneratedSceneChildren, sceneOutputCapture } from '../../provenance';
-import { createExecutionInvariantError } from '../../runtime';
 import type { CompileRuntime, CompositeCompileOwner } from '../../runtime';
 import { createCompileChildPath, formatCompileOccurrence, freezeCompileArtifact } from '../../shared';
 import type { SubtreeCompileOptions, SubtreeCompileRuntime } from '../subtree';
 import { createCompositeCallbackContext } from './context';
 import { createCompositeDeclarations, materializeCompositeDeclaration, cacheablePage } from './declarations';
-import {
-  createCompositeBoundChild,
-  createCompositeScopeChild,
-  createCompositeReplayChild,
-  isCompositeOutputHandle,
-} from './handle';
+import { createCompositeBoundChild, createCompositeScopeChild, createCompositeReplayChild } from './handle';
 import { snapshotAlignmentGuides, snapshotAllocationBounds } from './layout';
 import { createCompositeMeasurementMethods } from './measurement';
-import { compileCompositeOutput } from './output';
+import { compileCompositeOutputChildren } from './output';
 import type { CompositeOutputList, Declaration } from './output-list';
 import {
   compositePageSize,
@@ -169,13 +162,13 @@ const snapshotCompositeCompileResult = (
 
 /** 查找并解析组件定义，未注册时告警跳过或终止当前隔离试算 */
 const resolveCompositeCallable = (
-  ir: Extract<IRChild, { namespace: string }>,
+  ir: IRComposite,
   irPath: PropertyPath,
   runtime: CompileRuntime,
   occurrence: CompileOccurrenceLocator,
   compositeDepth: number,
   probe?: boolean,
-): ReturnType<typeof resolveComposite> | undefined => {
+) => {
   const binding = bindComposite(ir, runtime.context.registries.compositeRegistry);
   const { key } = binding;
   if (binding.kind === 'unregistered') {
@@ -197,8 +190,8 @@ const resolveCompositeCallable = (
 
   /** 检查展开深度，并按定义的 schema 解析组件输入，交给同一定义的编译回调 */
   if (compositeDepth >= runtime.context.limits.maxCompositeDepth) {
-    throw new RetikzCoreError(
-      RetikzCoreErrorCode.Compile,
+    throw new RetikzReconcilerError(
+      RetikzReconcilerErrorCode.Compile,
       `COMPOSITE_NEST_TOO_DEEP: composite expansion exceeded ${runtime.context.limits.maxCompositeDepth} levels at ${formatPropertyPath(occurrence.sourcePath)}`,
     );
   }
@@ -277,56 +270,19 @@ const compileCompositeLayout = (
     transforms?: ReadonlyArray<Transform>,
   ) => {
     const preparedOutputs = preflightCompositeOutputs(context, outputs, owner);
-
-    /** 按声明顺序处理子项：普通 IR 继续编译，运行时句柄交给绑定子项、生成 Scope 或 replay 分支 */
-    for (const [localIndex, output] of outputs.entries()) {
-      const outputIndex = localIndex + offset;
-      if (!isCompositeOutputHandle(runtime, output)) {
-        const outputOccurrence: CompileOccurrenceLocator = {
-          sourcePath: parent.sourcePath,
-          expansionPath: [...parent.expansionPath, { kind: segment, index: outputIndex }],
-        };
-        host.compilePreparedChild(
-          output,
-          outputIndex,
-          target,
-          outputOccurrence,
-          compositeDepth + 1,
-          true,
-          parentOwner === undefined
-            ? undefined
-            : runtime.state.execution.provenanceTracker?.createOwner(
-                output,
-                outputIndex,
-                parentOwner,
-                true,
-                runtime.state.execution.namespaceStack.identity,
-              ),
-        );
-        continue;
-      }
-
-      const preparedOutput = preparedOutputs.outputs.get(output);
-      if (preparedOutput === undefined) {
-        throw createExecutionInvariantError('internal: composite output child was not preflighted');
-      }
-
-      compileCompositeOutput(
-        context,
-        preparedOutput.output,
-        outputIndex,
-        target,
-        parent,
-        occurrence,
-        segment,
-        compositeDepth + 1,
-        owner,
-        preparedOutputs,
-        parentOwner,
-        preparedOutput.scopeClipPath,
-        transforms,
-      );
-    }
+    compileCompositeOutputChildren(
+      context,
+      outputs,
+      offset,
+      target,
+      parent,
+      segment,
+      compositeDepth + 1,
+      owner,
+      preparedOutputs,
+      parentOwner,
+      transforms,
+    );
   };
   const tree = result.tree;
   if (!tree) compileChildren(children, 0, outputFrame, occurrence, 'output', semanticOwner);
@@ -461,7 +417,7 @@ const compileCompositeLayout = (
 /** 执行组件回调并提交预检后的输出，测量模式返回根组件的分配贡献 */
 export const compileComposite = (
   execution: CompositeExecutionContext,
-  ir: Extract<IRChild, { namespace: string }>,
+  ir: IRComposite,
   index: number,
   frame: SubtreeCompileRuntime,
   occurrence: CompileOccurrenceLocator,

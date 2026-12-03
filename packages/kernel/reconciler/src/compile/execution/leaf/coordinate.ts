@@ -7,25 +7,6 @@ import type { TreeOutputState } from '../shared';
 import { createTreePositionContext } from '../shared';
 import type { SubtreeCompileRuntime } from '../subtree';
 
-/** 编译坐标并直接发布位置，供后续命名引用与 Scope 包络使用 */
-export const visitCoordinate = (
-  runtime: CompileRuntime,
-  ir: IRCoordinate,
-  index: number,
-  frame: SubtreeCompileRuntime,
-  occurrence: CompileOccurrenceLocator,
-  output: TreeOutputState,
-): void => {
-  // 生成坐标可复用编译结果，但仍须在当前作用域注册名称并汇总几何
-  const compiled = output.compositeDispatcher
-    ? output.compositeDispatcher.coordinate(runtime, occurrence, ir, frame.context)
-    : compileCoordinate(
-        resolveCoordinate(ir, runtime.context.layout),
-        createTreePositionContext(runtime, frame.context.transformChains),
-      );
-  assembleCoordinate(runtime, ir, index, frame, compiled);
-};
-
 /** 发布已完成的坐标，不重新计算 */
 export const assembleCoordinate = (
   runtime: CompileRuntime,
@@ -53,4 +34,23 @@ export const assembleCoordinate = (
   publications.push(coordinateLayout);
   allocations.push({ boundsPoints: [localCenter], skipAllocation: layout?.skipAllocation });
   if (!frame.context.skipGeometries) geometries.push(compiled);
+};
+
+/** 编译坐标并直接发布位置，供后续命名引用与 Scope 包络使用 */
+export const visitCoordinate = (
+  runtime: CompileRuntime,
+  ir: IRCoordinate,
+  index: number,
+  frame: SubtreeCompileRuntime,
+  occurrence: CompileOccurrenceLocator,
+  output: TreeOutputState,
+): void => {
+  // 生成坐标可复用编译结果，但仍须在当前作用域注册名称并汇总几何
+  const compiled = output.compositeDispatcher
+    ? output.compositeDispatcher.coordinate(runtime, occurrence, ir, frame.context)
+    : compileCoordinate(
+        resolveCoordinate(ir, runtime.context.layout),
+        createTreePositionContext(runtime, frame.context.transformChains),
+      );
+  assembleCoordinate(runtime, ir, index, frame, compiled);
 };

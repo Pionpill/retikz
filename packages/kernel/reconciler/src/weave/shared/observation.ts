@@ -4,12 +4,12 @@ import type { CompileRuntime, NamespaceEntry } from '../../compile';
 import type { WeaveReferenceRead } from './reference';
 
 /** 本次计算使用的资源和诊断，读取事实通过独立数组交给节点持有 */
-export type WeaveObservationFacts = Readonly<{
+export type WeaveObservationFacts = {
   /** 本次实际登记或导入的资源 */
   resources: SceneResources;
   /** 本轮工作区收集的计算诊断 */
   diagnostics: ReadonlyArray<CompileWarning>;
-}>;
+};
 
 /** 捕获计算的资源、诊断及指定阶段的读取，计算和候选状态回写由调用方负责 */
 export const createWeaveObservation = (
