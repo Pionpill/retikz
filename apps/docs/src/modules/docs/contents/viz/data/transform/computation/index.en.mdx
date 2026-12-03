@@ -267,7 +267,7 @@ See the [Transform API reference](/viz/data/transform/reference) for complete ty
     {
       name: 'DataTransformResult',
       kind: 'type',
-      type: '{ rows: Array<ExternalRow>; model: DataTransformModel; lineage?: DataLineageRun }',
+      type: '{ rows: Array<DataRecord>; model: FieldModel; lineage?: DataLineageRun }',
       description:
         'The canonical result returned by an external stage. model is the complete logical field array, retaining name, type and applicable order. Optional lineage events do not replace row-level provenance.',
     },

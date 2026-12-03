@@ -1,4 +1,4 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 
 import type {
   AnyPositionAdjustmentDefinition,
@@ -76,7 +76,7 @@ const assertKeysAndNulls = <T extends { key: string }>(
 /** 执行单个 Mark 的完整 Placement 管线 */
 export const resolveMarkPlacement = (
   resolution: { definition: AnyMarkDefinition; operation: IRPlotMark },
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   frame: CoordinateFrame,
   channels: MarkChannels,
   dimensions: { width: number; height: number },

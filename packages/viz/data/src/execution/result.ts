@@ -1,12 +1,12 @@
 import { RetikzDataError } from '../error';
-import type { DataTransformModel, DataTransformResult, DataView } from '../model';
+import type { FieldModel, DataTransformResult, DataView } from '../model';
 import { createDataView, prepareFieldReader } from '../model';
 import { readSourceIndex, readSourceIndices } from '../provenance';
 import type { DataTransformResolution } from '../transform';
 import type { InputDataTransformStage } from './contract';
 
 /** 检查完整模型和已证明字段类型，不重复应用源 parser */
-export const assertDataTransformModel = (expected: DataTransformModel, actual: DataTransformModel): void => {
+export const assertDataTransformModel = (expected: FieldModel, actual: FieldModel): void => {
   const fieldsByName = new Map(actual.map(field => [field.name, field]));
   if (fieldsByName.size !== actual.length || actual.length !== expected.length)
     throw new RetikzDataError('data: result field model does not match the expected output');
@@ -24,7 +24,7 @@ export const assertDataTransformModel = (expected: DataTransformModel, actual: D
 };
 
 /** 检查规范结果的值域，未知和非标量字段不伪装测量类型 */
-export const assertDataTransformResult = (expected: DataTransformModel, result: DataTransformResult): void => {
+export const assertDataTransformResult = (expected: FieldModel, result: DataTransformResult): void => {
   assertDataTransformModel(expected, result.model);
 
   for (const field of result.model) {

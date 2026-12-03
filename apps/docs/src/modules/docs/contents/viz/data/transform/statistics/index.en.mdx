@@ -139,7 +139,7 @@ The following public members relate to this page. See the [Data API reference](/
     {
       name: 'RowSelectorImplementation.select',
       kind: 'property',
-      type: '(rows: Array<ExternalRow>, operation: TOperation) => TResult',
+      type: '(rows: Array<DataRecord>, operation: TOperation) => TResult',
       description:
         'Required selector callback. `TResult` is an `Array<RowSelection>` or its Promise, containing zero, one, or multiple selections. Synchronous entry points accept only synchronous results.',
       required: true,
@@ -147,7 +147,7 @@ The following public members relate to this page. See the [Data API reference](/
     {
       name: 'RowSelection',
       kind: 'type',
-      type: '{ row: ExternalRow; rank?: number }',
+      type: '{ row: DataRecord; rank?: number }',
       description:
         '`row` is the selected source row and `rank` is an optional one-based rank. The host assembles output rows from selections; for example, select uses `rankAs` to name the output rank field.',
     },
@@ -162,9 +162,9 @@ The following public members relate to this page. See the [Data API reference](/
     {
       name: 'StatisticsReducerImplementation.reduce',
       kind: 'property',
-      type: '(rows: Array<ExternalRow>, operation: TOperation, context: TransformContext) => TResult',
+      type: '(rows: Array<DataRecord>, operation: TOperation, context: TransformContext) => TResult',
       description:
-        'Required reducer callback. `TResult` is an `ExternalRow` or its Promise: a fragment of declared fields for the host to merge or broadcast. Synchronous entry points accept only synchronous results.',
+        'Required reducer callback. `TResult` is an `DataRecord` or its Promise: a fragment of declared fields for the host to merge or broadcast. Synchronous entry points accept only synchronous results.',
       required: true,
     },
     {

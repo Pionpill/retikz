@@ -1,5 +1,5 @@
 import type { IRChild } from '@retikz/core';
-import type { DataLineageOptions, DataLineageRun, DataSourceIdentity, ExternalRow } from '@retikz/data';
+import type { DataLineageOptions, DataLineageRun, DataSourceIdentity, DataRecord } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
 import type { PlotAnchorResolution, PlotLocatorOptions } from './locator';
@@ -98,7 +98,7 @@ export type PlotMarkLineage = {
   /** root / mark-local transform scope 摘要 */
   transformScope?: PlotLineageTransformScope;
   /** mark 最终行值样本 */
-  rowValues?: Array<ExternalRow>;
+  rowValues?: Array<DataRecord>;
 };
 
 /** 单个 mark 对应的数据 lineage */

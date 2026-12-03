@@ -16,7 +16,7 @@ import {
   tagSourceIndex,
   withGroupProvenance,
 } from '../provenance';
-import type { ExternalRow } from '../shared';
+import type { DataRecord } from '../shared';
 import type {
   AnySynchronousTransformImplementation,
   AnyTransformDefinition,
@@ -69,7 +69,7 @@ export type ApplyTransformsOptions = Readonly<{
 /** 同步行变换结果；来源保存在行上，事件单独返回 */
 export type ApplyTransformsResult = Readonly<{
   /** 完成变换后的数据行 */
-  rows: Array<ExternalRow>;
+  rows: Array<DataRecord>;
   /** 显式启用事件记录时的本次运行 */
   lineage?: DataLineageRun;
 }>;
@@ -238,12 +238,12 @@ export const applyTransformsToDataView = (
  * @throws {RetikzDataError} 语义解析、计算或结果校验失败
  */
 export const applyTransforms = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   operations: Array<IRDataTransform> = [],
   options: ApplyTransformsOptions = {},
 ): ApplyTransformsResult => {
   /** 无 metadata 的同步行输入只从实际规范 scalar 获取证据 */
-  const describeRows = (inputRows: Array<ExternalRow>, fields: ReadonlyArray<string> = []): DataView => {
+  const describeRows = (inputRows: Array<DataRecord>, fields: ReadonlyArray<string> = []): DataView => {
     const names = new Set(fields);
     for (const row of inputRows) for (const key of Object.keys(row)) names.add(key);
     return createDataView(

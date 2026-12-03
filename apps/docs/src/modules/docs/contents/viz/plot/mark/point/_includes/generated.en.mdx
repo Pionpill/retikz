@@ -2,30 +2,105 @@
 
 **Component properties**
 
-#### <ApiSourceLink label={"PointMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={19}>PointMarkProps</ApiSourceLink>
+#### <ApiSourceLink label={"PointMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={21}>PointMarkProps</ApiSourceLink>
 
-<DocTabs defaultValue="members">
+**Common members**
 
-<DocTab value="members" label="Members">
+<ApiTable>
 
-<ApiTable grouped>
+| Member                | Type                                | Default | Description |
+| --------------------- | ----------------------------------- | ------- | ----------- |
+| `contributeToDomain?` | `false \| true`                     | —       | —           |
+| `defaultColorGroup?`  | `string`                            | —       | —           |
+| `defaultColorIndex?`  | `number`                            | —       | —           |
+| `encodings`           | `InputPlotPointMark['encodings']`   | —       | —           |
+| `id?`                 | `string`                            | —       | —           |
+| `layer?`              | `{ zIndex?: number \| undefined; }` | —       | —           |
+| `properties?`         | `InputPlotPointMark['properties']`  | —       | —           |
+| `resolveLabel?`       | `(row: DataRecord) => string`       | —       | —           |
+| `transforms?`         | `InputPlotPointMark['transforms']`  | —       | —           |
 
-| Group     | Member                | Type                                | Default | Description |
-| --------- | --------------------- | ----------------------------------- | ------- | ----------- |
-| Main      | `id?`                 | `string`                            | —       | —           |
-| Data      | `contributeToDomain?` | `false \| true`                     | —       | —           |
-|           | `encodings`           | `InputPlotPointMark['encodings']`   | —       | —           |
-|           | `transforms?`         | `InputPlotPointMark['transforms']`  | —       | —           |
-| Geometry  | `coordinateView?`     | `string`                            | —       | —           |
-|           | `properties?`         | `InputPlotPointMark['properties']`  | —       | —           |
-|           | `xAxisId?`            | `string`                            | —       | —           |
-|           | `yAxisId?`            | `string`                            | —       | —           |
-| Layout    | `facetId?`            | `string`                            | —       | —           |
-|           | `trackId?`            | `string`                            | —       | —           |
-| Style     | `defaultColorGroup?`  | `string`                            | —       | —           |
-|           | `defaultColorIndex?`  | `number`                            | —       | —           |
-|           | `layer?`              | `{ zIndex?: number \| undefined; }` | —       | —           |
-| Callbacks | `resolveLabel?`       | `(row: ExternalRow) => string`      | —       | —           |
+</ApiTable>
+
+Common members apply to every branch; a value must also satisfy at least one branch.
+
+<DocTabs defaultValue="coordinateView">
+
+<DocTab value="coordinateView" label="Members · Coordinate view">
+
+<ApiTable>
+
+| Member            | Type     | Default | Description |
+| ----------------- | -------- | ------- | ----------- |
+| `coordinateView?` | `string` | —       | —           |
+| `facetId?`        | `never`  | —       | —           |
+| `trackId?`        | `never`  | —       | —           |
+| `xAxisId?`        | `never`  | —       | —           |
+| `yAxisId?`        | `never`  | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="facetId" label="Members · Facet">
+
+<ApiTable>
+
+| Member            | Type     | Default | Description |
+| ----------------- | -------- | ------- | ----------- |
+| `coordinateView?` | `never`  | —       | —           |
+| `facetId?`        | `string` | —       | —           |
+| `trackId?`        | `never`  | —       | —           |
+| `xAxisId?`        | `never`  | —       | —           |
+| `yAxisId?`        | `never`  | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="trackId" label="Members · Track">
+
+<ApiTable>
+
+| Member            | Type     | Default | Description |
+| ----------------- | -------- | ------- | ----------- |
+| `coordinateView?` | `never`  | —       | —           |
+| `facetId?`        | `never`  | —       | —           |
+| `trackId?`        | `string` | —       | —           |
+| `xAxisId?`        | `never`  | —       | —           |
+| `yAxisId?`        | `never`  | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="xAxisId" label="Members · X axis">
+
+<ApiTable>
+
+| Member            | Type     | Default | Description |
+| ----------------- | -------- | ------- | ----------- |
+| `coordinateView?` | `never`  | —       | —           |
+| `facetId?`        | `never`  | —       | —           |
+| `trackId?`        | `never`  | —       | —           |
+| `xAxisId?`        | `string` | —       | —           |
+| `yAxisId?`        | `never`  | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="yAxisId" label="Members · Y axis">
+
+<ApiTable>
+
+| Member            | Type     | Default | Description |
+| ----------------- | -------- | ------- | ----------- |
+| `coordinateView?` | `never`  | —       | —           |
+| `facetId?`        | `never`  | —       | —           |
+| `trackId?`        | `never`  | —       | —           |
+| `xAxisId?`        | `never`  | —       | —           |
+| `yAxisId?`        | `string` | —       | —           |
 
 </ApiTable>
 
@@ -41,7 +116,7 @@ export type PointMarkProps = InputPlotPointMark;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPointMark"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={134}>IRPlotPointMark</ApiSourceLink> / <ApiSourceLink label={"PointMarkSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={118}>PointMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPointMark"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={132}>IRPlotPointMark</ApiSourceLink> / <ApiSourceLink label={"PointMarkSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={116}>PointMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 

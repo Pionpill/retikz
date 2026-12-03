@@ -2,7 +2,7 @@ import type { ValueOf } from '@retikz/foundation';
 
 import type { IRDataReducerOperation } from '../operators/reducer';
 import type { IRDataSelectorOperation } from '../operators/selector';
-import type { ExternalRow } from '../shared';
+import type { DataRecord } from '../shared';
 import type { IRDataTransform } from '../transform';
 
 /** 数据来源索引摘要模式 */
@@ -113,7 +113,7 @@ export type DataLineageReducerEvent = {
   /** reducer 输入行来源摘要 */
   sourceIdentity?: DataSourceIdentity;
   /** 诊断详情样本；仅 calculationDetails 开启时存在 */
-  detailRows?: Array<ExternalRow>;
+  detailRows?: Array<DataRecord>;
 };
 
 /** selector 操作摘要事件 */
@@ -133,7 +133,7 @@ export type DataLineageSelectorEvent = {
   /** 被选行来源摘要 */
   selectedSourceIdentity?: DataSourceIdentity;
   /** 诊断详情样本；仅 calculationDetails 开启时存在 */
-  detailRows?: Array<ExternalRow>;
+  detailRows?: Array<DataRecord>;
 };
 
 /** row sample 事件 */
@@ -147,7 +147,7 @@ export type DataLineageSampleEvent = {
   /** 样本来自 transform 输入还是输出 */
   phase: 'input' | 'output';
   /** 裁剪后的 row 样本 */
-  rows: Array<ExternalRow>;
+  rows: Array<DataRecord>;
 };
 
 /** data lineage 事件 */
@@ -219,9 +219,9 @@ export type InputDataLineageTransformStep = {
   /** 数据变换操作 */
   operation: IRDataTransform;
   /** 输入行 */
-  inputRows: Array<ExternalRow>;
+  inputRows: Array<DataRecord>;
   /** 输出行 */
-  outputRows: Array<ExternalRow>;
+  outputRows: Array<DataRecord>;
   /** definition 声明的输入字段 */
   inputFields: Array<string>;
   /** definition 声明的输出字段 */
@@ -233,7 +233,7 @@ export type InputDataLineageReducer = {
   /** 聚合归约操作 */
   operation: IRDataReducerOperation;
   /** reducer 本次消费的行 */
-  rows: Array<ExternalRow>;
+  rows: Array<DataRecord>;
   /** definition 声明的输入字段 */
   inputFields: Array<string>;
   /** definition 声明的输出字段 */
@@ -245,9 +245,9 @@ export type InputDataLineageSelector = {
   /** 数据选择操作 */
   operation: IRDataSelectorOperation;
   /** selector 本次消费的行 */
-  rows: Array<ExternalRow>;
+  rows: Array<DataRecord>;
   /** selector 选中的行 */
-  selectedRows: Array<ExternalRow>;
+  selectedRows: Array<DataRecord>;
   /** definition 声明的输入字段 */
   inputFields: Array<string>;
 };
@@ -255,7 +255,7 @@ export type InputDataLineageSelector = {
 /** data lineage recorder：由 pipeline 创建，contract / providers 只消费抽象协议 */
 export type DataLineageRecorder = {
   /** 记录原始输入数据来源 */
-  recordSource: (rows: Array<ExternalRow>) => void;
+  recordSource: (rows: Array<DataRecord>) => void;
   /** 记录 transform step */
   recordTransformStep: (input: InputDataLineageTransformStep) => void;
   /** 记录 reducer 操作 */

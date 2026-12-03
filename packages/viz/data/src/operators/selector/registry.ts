@@ -1,7 +1,7 @@
 import { createReadonlyMap } from '@retikz/foundation';
 
 import { RetikzDataError } from '../../error';
-import type { ExternalRow } from '../../shared';
+import type { DataRecord } from '../../shared';
 import { resolveImplementationRegistry } from '../../shared';
 import type { DataTransformDependency, TransformContext } from '../../transform';
 import { extractStatisticOperation } from '../registry';
@@ -100,7 +100,7 @@ export const selectorInputFields = (
 export const resolveSelectorComputation = (
   operation: IRDataSelectorOperation,
   context: TransformContext,
-): ((rows: Array<ExternalRow>) => Array<RowSelection>) => {
+): ((rows: Array<DataRecord>) => Array<RowSelection>) => {
   const registry = context.rowSelectorRegistry ?? resolveRowSelectorRegistry();
   const definition = requireSelectorDefinition(operation, registry);
   const parsed = parseSelectorOperation(definition, operation);

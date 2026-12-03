@@ -1,9 +1,9 @@
-import type { DataTransformModel, DataTransformResult } from '../model';
+import type { FieldModel, DataTransformResult } from '../model';
 import type { AnyStatisticsReducerImplementation } from '../operators/reducer';
 import type { AnyRegressionImplementation } from '../operators/regression';
 import type { AnyRowSelectorImplementation } from '../operators/selector';
 import type { DataLineageOptions } from '../provenance';
-import type { ExternalRow } from '../shared';
+import type { DataRecord } from '../shared';
 import type {
   AnyTransformDefinition,
   AnyTransformImplementation,
@@ -35,7 +35,7 @@ export type InputDataTransformStage<TSource> =
       /** 只供首阶段消费的原生数据源句柄 */
       source: TSource;
       /** 输入源已确定的字段模型 */
-      model: DataTransformModel;
+      model: FieldModel;
     }>
   | Readonly<{
       /** 区分首阶段原生源和前一阶段计算结果 */
@@ -55,13 +55,13 @@ export type DataTransformInputDescriptor<TSource> =
       /** 用于查询执行能力的原生源句柄，不在预检中读取行 */
       source: TSource;
       /** 当前阶段预期可见的字段模型 */
-      model: DataTransformModel;
+      model: FieldModel;
     }>
   | Readonly<{
       /** 区分原生源预检与下游结果模型预检 */
       kind: 'result';
       /** 当前阶段预期可见的字段模型 */
-      model: DataTransformModel;
+      model: FieldModel;
     }>;
 
 /** 整次请求固定的来源与事件保留要求 */
@@ -164,7 +164,7 @@ export type DataTransformExecutionOptions<TSource> = Readonly<{
   /** 明确授权的规范源物化；只在全部预检完成后调用 */
   materializeSource?: (
     source: TSource,
-    model: DataTransformModel,
+    model: FieldModel,
     context: Readonly<{
       requirements: DataTransformExecutionRequirements;
       signal?: AbortSignal;
@@ -218,7 +218,7 @@ export type DataInputBinding<TSource> =
       /** 区分直接行数据、已完成结果与原生源绑定 */
       kind: 'rows';
       /** 直接提供的规范数据行 */
-      rows: Array<ExternalRow>;
+      rows: Array<DataRecord>;
     }>
   | Readonly<{
       /** 区分直接行数据、已完成结果与原生源绑定 */

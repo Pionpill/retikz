@@ -50,7 +50,7 @@ Cell;
 ```ts
 type DetailTableRootProps = TableCommonProps &
   Omit<DetailTableInput, 'columns'> & {
-    data: Array<ExternalRow>;
+    data: Array<DataRecord>;
   };
 
 type DetailTableColumnPropsMode = {

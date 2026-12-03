@@ -449,7 +449,7 @@ Plot 通过 `definitions.regressions` 和 `implementations.regressions` 接收�
     {
       name: 'defineTransformImplementation',
       kind: 'function',
-      type: '<TTransform extends IRDataTransform, TResult extends Array<ExternalRow> | Promise<Array<ExternalRow>>>(implementation: TransformImplementation<TTransform, TResult>) => TransformImplementation<TTransform, TResult>',
+      type: '<TTransform extends IRDataTransform, TResult extends Array<DataRecord> | Promise<Array<DataRecord>>>(implementation: TransformImplementation<TTransform, TResult>) => TransformImplementation<TTransform, TResult>',
       description: '用 definition 引用已注册定义，apply 返回计算后的行；同步宿主要求同步实现。',
     },
     {
@@ -473,7 +473,7 @@ Plot 通过 `definitions.regressions` 和 `implementations.regressions` 接收�
     {
       name: 'defineStatisticsReducerImplementation',
       kind: 'function',
-      type: '<TSource extends IRDataReducerOperation, TOperation, TResult extends ExternalRow | Promise<ExternalRow>>(implementation: StatisticsReducerImplementation<TSource, TOperation, TResult>) => StatisticsReducerImplementation<TSource, TOperation, TResult>',
+      type: '<TSource extends IRDataReducerOperation, TOperation, TResult extends DataRecord | Promise<DataRecord>>(implementation: StatisticsReducerImplementation<TSource, TOperation, TResult>) => StatisticsReducerImplementation<TSource, TOperation, TResult>',
       description: '引用 reducer 定义，reduce 接收当前组的行并返回字段片段，由宿主组装结果。',
     },
     {

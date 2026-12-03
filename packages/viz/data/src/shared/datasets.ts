@@ -1,9 +1,9 @@
 import { RetikzDataError } from '../error';
-import type { ExternalDatasets, ExternalRow } from './types';
+import type { ExternalDatasets, DataRecord } from './types';
 
 /** 合并具名行数据集；同名条目只接受相同行数组引用，不复制行数据 */
 export const mergeExternalDatasets = (contributions: ReadonlyArray<ExternalDatasets>): ExternalDatasets => {
-  const datasets = new Map<string, Array<ExternalRow>>();
+  const datasets = new Map<string, Array<DataRecord>>();
 
   for (const contribution of contributions) {
     for (const [reference, rows] of Object.entries(contribution)) {

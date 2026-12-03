@@ -2,7 +2,7 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { literal, number, object } from 'zod';
 
-import type { ExternalRow } from '../../src';
+import type { DataRecord } from '../../src';
 import {
   defineStatisticsReducerImplementation,
   defineRowSelectorImplementation,
@@ -19,7 +19,7 @@ import {
   tagSourceIndex,
 } from '../../src';
 
-const ORDERS: Array<ExternalRow> = [
+const ORDERS: Array<DataRecord> = [
   { region: 'N', product: 'A', revenue: 3 },
   { region: 'N', product: 'B', revenue: 5 },
   { region: 'S', product: 'A', revenue: 2 },

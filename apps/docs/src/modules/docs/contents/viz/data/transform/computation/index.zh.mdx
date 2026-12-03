@@ -263,7 +263,7 @@ const table = <Table spec={spec} preparedData={preparedData} />;
     {
       name: 'DataTransformResult',
       kind: 'type',
-      type: '{ rows: Array<ExternalRow>; model: DataTransformModel; lineage?: DataLineageRun }',
+      type: '{ rows: Array<DataRecord>; model: FieldModel; lineage?: DataLineageRun }',
       description:
         '外接阶段返回的规范结果。model 是完整逻辑字段数组，保留 name、type 与适用的 order；lineage 是可选执行事件，不替代行级来源。',
     },

@@ -31,7 +31,7 @@ export const dataModelApiReferenceConfig: ApiReferencePackageConfig = {
     {
       source: path.join(root, 'packages/viz/data/src/index.ts'),
       title: { zh: '`@retikz/data`', en: '`@retikz/data`' },
-      declarationOnlySymbols: ['ExternalRow', 'ExternalDatasets'],
+      declarationOnlySymbols: ['DataRecord', 'ExternalDatasets'],
       memberTypeLabels: { IRDataReference: { model: 'IRDataModel' } },
       symbols: [
         'IRDataReference',
@@ -40,7 +40,7 @@ export const dataModelApiReferenceConfig: ApiReferencePackageConfig = {
         'FieldMeasurementType',
         'BuiltinDataFieldFormat',
         'FieldFormat',
-        'ExternalRow',
+        'DataRecord',
         'ExternalDatasets',
         'CanonicalFieldValue',
         'FieldFormatDefinition',

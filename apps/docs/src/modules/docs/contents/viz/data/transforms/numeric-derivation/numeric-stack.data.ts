@@ -1,12 +1,12 @@
 import { applyTransforms } from '@retikz/data';
-import type { ExternalRow, IRDataStackTransform } from '@retikz/data';
+import type { DataRecord, IRDataStackTransform } from '@retikz/data';
 
 import { numericRowsOf } from './numeric-derivation.data';
 
 /** 本节控件对应的变换参数 */
 export type NumericStackValues = { grouped: boolean; series: boolean; offset: string };
 /** 计算与展示共用同一组输入 */
-export const numericStackRowsOf = (): Array<ExternalRow> => {
+export const numericStackRowsOf = (): Array<DataRecord> => {
   return numericRowsOf().map((row, index) => (index === 2 ? { ...row, value: -15 } : row));
 };
 /** 使用公开 kind / params 声明实际变换 */
@@ -27,5 +27,5 @@ export const numericStackOperationOf = (values: NumericStackValues): IRDataStack
   },
 });
 /** 执行当前控件对应的真实变换 */
-export const numericStackResultOf = (values: NumericStackValues): Array<ExternalRow> =>
+export const numericStackResultOf = (values: NumericStackValues): Array<DataRecord> =>
   applyTransforms(numericStackRowsOf(), [numericStackOperationOf(values)]).rows;

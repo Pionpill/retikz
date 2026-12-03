@@ -148,7 +148,7 @@ Transform 的过程本质上是**数据内容的计算与转换**：接收输入
     {
       name: 'applyTransforms',
       kind: 'function',
-      type: '(rows: Array<ExternalRow>, operations?: Array<IRDataTransform>, options?: ApplyTransformsOptions) => Array<ExternalRow>',
+      type: '(rows: Array<DataRecord>, operations?: Array<IRDataTransform>, options?: ApplyTransformsOptions) => Array<DataRecord>',
       description:
         '同步执行变换链，完成全链预检后依次计算并校验结果，只返回行数组。`operations` 默认为空数组，`options` 默认为空对象。',
     },

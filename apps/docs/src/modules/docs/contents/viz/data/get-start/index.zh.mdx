@@ -14,12 +14,12 @@ description: 安装 @retikz/data，完成第一份数据的字段解析、分组
 运行时通常按“解析字段类型 → 整理数据行 → 执行变换”三步组合调用。下面的示例将 `region` 声明为类别、将 `revenue` 声明为连续数值——`FieldMeasurementType` 描述的是[字段的测量含义](/viz/data/model/field-types)，即使原始数据里的 `revenue` 是字符串（如 `'12'`），解析后也会自动转为数字参与求和：
 
 ```ts
-import type { ExternalRow, IRDataModel, IRDataTransform } from '@retikz/data';
+import type { DataRecord, IRDataModel, IRDataTransform } from '@retikz/data';
 
 import { applyTransforms, FieldMeasurementType, resolveDataRows, resolveFieldTypes } from '@retikz/data';
 
 // 1. 运行时传入的原始数据（revenue 为字符串）
-const rows: Array<ExternalRow> = [
+const rows: Array<DataRecord> = [
   { region: 'north', revenue: '12' },
   { region: 'north', revenue: '8' },
   { region: 'south', revenue: '5' },

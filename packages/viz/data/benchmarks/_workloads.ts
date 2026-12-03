@@ -9,7 +9,7 @@ import {
   resolveRowSelectorRegistry,
   resolveRegressionRegistry,
 } from '@retikz/data';
-import type { DataTransformModel, IRDataTransform } from '@retikz/data';
+import type { FieldModel, IRDataTransform } from '@retikz/data';
 
 import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
 import type { BenchmarkExecution } from '../../../../scripts/benchmarks/scenario';
@@ -46,7 +46,7 @@ export const makeRows = (count: number, groups = 10, skewed = false) =>
   });
 
 /** 与已绑定的宿主 DataView 一致，模型无须从行键重新推断 */
-export const model: DataTransformModel = [
+export const model: FieldModel = [
   { name: 'group', type: 'categorical' },
   { name: 'x', type: 'continuous' },
   { name: 'y', type: 'continuous' },

@@ -150,7 +150,7 @@ The following public members relate to this page. See the [Transform API referen
     {
       name: 'applyTransforms',
       kind: 'function',
-      type: '(rows: Array<ExternalRow>, operations?: Array<IRDataTransform>, options?: ApplyTransformsOptions) => Array<ExternalRow>',
+      type: '(rows: Array<DataRecord>, operations?: Array<IRDataTransform>, options?: ApplyTransformsOptions) => Array<DataRecord>',
       description:
         'Executes the transform chain synchronously after whole-chain preflight, validating each result and returning rows only. `operations` defaults to an empty array and `options` to an empty object.',
     },

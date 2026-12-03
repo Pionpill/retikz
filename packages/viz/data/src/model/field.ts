@@ -1,7 +1,7 @@
 import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzDataError } from '../error';
-import type { ExternalRow } from '../shared';
+import type { DataRecord } from '../shared';
 import { FieldMeasurementType } from './constants';
 import type { FieldSourcePathMap, FieldMeasurementTypeMap } from './contract';
 import type { IRDataModel } from './types';
@@ -10,7 +10,7 @@ import type { IRDataModel } from './types';
 export const physicalFieldPathOf = (field: string, mapping?: FieldSourcePathMap): string =>
   mapping !== undefined && Object.hasOwn(mapping, field) ? mapping[field] : field;
 
-const readPathSegments = (row: ExternalRow, segments: Array<string>): unknown => {
+const readPathSegments = (row: DataRecord, segments: Array<string>): unknown => {
   let current: unknown = row;
 
   for (const key of segments) {
@@ -26,14 +26,14 @@ const readPathSegments = (row: ExternalRow, segments: Array<string>): unknown =>
  * @description 先查 exact own key（归一化后的行把逻辑名 `user.age` 写成扁平 key，须命中它而非下钻原始嵌套值），
  *   未命中再按点路径下钻（原始嵌套数据 / MongoDB 文档）。两者兼容：原始行无字面点键时退化为纯下钻
  */
-export const resolveFieldPath = (row: ExternalRow, path: string): unknown => {
+export const resolveFieldPath = (row: DataRecord, path: string): unknown => {
   if (Object.prototype.hasOwnProperty.call(row, path)) return row[path];
 
   return readPathSegments(row, path.split('.'));
 };
 
 /** ⚡为同一批行准备读取函数，保留带点字面键优先的路径语义 */
-export const prepareFieldReader = (path: string): ((row: ExternalRow) => unknown) => {
+export const prepareFieldReader = (path: string): ((row: DataRecord) => unknown) => {
   if (!path.includes('.')) return row => row[path];
   const segments = path.split('.');
   return row => (Object.hasOwn(row, path) ? row[path] : readPathSegments(row, segments));
@@ -85,7 +85,7 @@ const classifyFieldType = (value: unknown): FieldMeasurementType | undefined => 
 };
 
 /** 从绑定数据推断某字段的测量类型；仅在没有 data.model 或 model 缺省 type 时使用 */
-export const inferFieldType = (rows: Array<ExternalRow>, path: string): FieldMeasurementType => {
+export const inferFieldType = (rows: Array<DataRecord>, path: string): FieldMeasurementType => {
   const observedTypes = new Set<FieldMeasurementType>();
   let sampleCount = 0;
   const scanLimit = Math.min(rows.length, MAX_SCAN_ROWS);
@@ -117,7 +117,7 @@ export const inferFieldType = (rows: Array<ExternalRow>, path: string): FieldMea
  */
 export const resolveFieldTypes = (
   model: IRDataModel | undefined,
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   sourceFields: Set<string>,
   fieldMap?: FieldSourcePathMap,
 ): FieldMeasurementTypeMap => {

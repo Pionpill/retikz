@@ -27,9 +27,9 @@ export const previewSource = {
             lang: 'ts',
             code: [
               "import { applyTransforms } from '@retikz/data';",
-              "import type { ExternalRow, IRDataTransform } from '@retikz/data';",
+              "import type { DataRecord, IRDataTransform } from '@retikz/data';",
               '',
-              `const rows: Array<ExternalRow> = ${rowsCode};`,
+              `const rows: Array<DataRecord> = ${rowsCode};`,
               '',
               `const operation = ${operationCode} satisfies IRDataTransform;`,
               '',

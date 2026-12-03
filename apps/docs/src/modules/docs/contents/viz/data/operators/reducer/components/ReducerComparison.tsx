@@ -1,4 +1,4 @@
-﻿import type { BuiltinReducerOperationKind, ExternalRow } from '@retikz/data';
+import type { BuiltinReducerOperationKind, DataRecord } from '@retikz/data';
 import type { FC } from 'react';
 
 import { DataTransformComparison } from '@/modules/docs/components/data-transform-comparison';
@@ -8,9 +8,9 @@ import { reducerSourceRowIndicesOf } from '../source-highlights';
 /** 规约演示的输入、实际输出和表格标注 */
 export type ReducerComparisonProps = {
   /** 变换前的订单明细 */
-  rows: Array<ExternalRow>;
+  rows: Array<DataRecord>;
   /** 数据 API 返回的汇总行 */
-  result: Array<ExternalRow>;
+  result: Array<DataRecord>;
   /** 本次计算的算子 kind */
   operation: BuiltinReducerOperationKind;
   /** 是否按 team 分组 */

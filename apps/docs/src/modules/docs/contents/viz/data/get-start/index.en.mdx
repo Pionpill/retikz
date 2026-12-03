@@ -14,12 +14,12 @@ Walk through a minimal `@retikz/data` workflow: convert string amounts in raw ro
 At runtime, you compose three small steps: resolve field types, parse rows into canonical values, and run transforms. The example below declares `region` as categorical and `revenue` as continuous. `FieldMeasurementType` describes a [field's measurement meaning](/viz/data/model/field-types)—even though `revenue` arrives as strings (such as `'12'`), parsing converts them into numbers before summing:
 
 ```ts
-import type { ExternalRow, IRDataModel, IRDataTransform } from '@retikz/data';
+import type { DataRecord, IRDataModel, IRDataTransform } from '@retikz/data';
 
 import { applyTransforms, FieldMeasurementType, resolveDataRows, resolveFieldTypes } from '@retikz/data';
 
 // 1. Raw rows supplied at runtime (revenue arrives as strings)
-const rows: Array<ExternalRow> = [
+const rows: Array<DataRecord> = [
   { region: 'north', revenue: '12' },
   { region: 'north', revenue: '8' },
   { region: 'south', revenue: '5' },

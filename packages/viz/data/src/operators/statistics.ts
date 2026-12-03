@@ -2,14 +2,14 @@ import { isFiniteNumber } from '@retikz/math';
 
 import { resolveFieldPath } from '../model';
 import { DataSortOrder } from '../order';
-import type { ExternalRow } from '../shared';
+import type { DataRecord } from '../shared';
 
 /** quantile-band spread whisker 的默认倍率 */
 const DEFAULT_QUANTILE_BAND_SPREAD_FACTOR = 1.5;
 
 /** 提取一组 rows 中某字段的有限数值，并保留原始行引用 */
-const finiteValueEntriesOf = (rows: Array<ExternalRow>, field: string): Array<{ row: ExternalRow; value: number }> => {
-  const entries: Array<{ row: ExternalRow; value: number }> = [];
+const finiteValueEntriesOf = (rows: Array<DataRecord>, field: string): Array<{ row: DataRecord; value: number }> => {
+  const entries: Array<{ row: DataRecord; value: number }> = [];
 
   for (const row of rows) {
     const value = resolveFieldPath(row, field);
@@ -95,12 +95,12 @@ export const spreadFactorOf = (factor: number | undefined): number => factor ?? 
 
 /** 计算参数化分位区间及其复用统计量 */
 export const quantileBandStatsOf = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   field: string,
   lowerP: number,
   upperP: number,
 ): {
-  entries: Array<{ row: ExternalRow; value: number }>;
+  entries: Array<{ row: DataRecord; value: number }>;
   sortedValues: Array<number>;
   lower: number;
   upper: number;
@@ -131,11 +131,11 @@ export const valuesWithin = (values: Array<number>, lower: number, upper: number
 
 /** 按数值字段稳定排名，并自动剔除非有限数值行 */
 export const rankedByNumericField = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   field: string,
   direction: DataSortOrder,
-): Array<ExternalRow> => {
-  const entries: Array<{ row: ExternalRow; value: number }> = [];
+): Array<DataRecord> => {
+  const entries: Array<{ row: DataRecord; value: number }> = [];
   for (const row of rows) {
     const value = resolveFieldPath(row, field);
     if (isFiniteNumber(value)) entries.push({ row, value });
@@ -145,7 +145,7 @@ export const rankedByNumericField = (
 };
 
 /** 读取指定字段的有限数值序列，非数值、NaN 和无穷值会被跳过 */
-export const finiteFieldValuesOf = (rows: Array<ExternalRow>, field: string): Array<number> => {
+export const finiteFieldValuesOf = (rows: Array<DataRecord>, field: string): Array<number> => {
   const values: Array<number> = [];
 
   for (const row of rows) {

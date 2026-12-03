@@ -1,4 +1,4 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import type { JsonObject, JsonValue } from '@retikz/foundation';
 
 /**
@@ -17,7 +17,7 @@ export type ProvenanceContext = {
 };
 
 /** datum id 登记器：行 -> `<plotId>.datum.<slug>`，由 expand 构造一次并跨 mark 共享 */
-export type DatumIdRegistrar = (row: ExternalRow) => string;
+export type DatumIdRegistrar = (row: DataRecord) => string;
 
 /**
  * 单个 mark 下沉时的 provenance 上下文

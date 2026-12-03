@@ -1,7 +1,7 @@
 import { isFiniteNumber } from '@retikz/math';
 
 import { resolveFieldPath } from '../model';
-import type { ExternalRow } from '../shared';
+import type { DataRecord } from '../shared';
 import type { IRDataOrderBy } from './schema';
 import { DataSortOrder } from './schema';
 
@@ -35,8 +35,8 @@ const compareValues = (va: unknown, vb: unknown, order: DataSortOrder): number =
  * @description missing / 非有限数值始终排在有效值之后；有限数值按数值比较，其余按稳定字符串序比较
  */
 export const compareRowsByFieldPath = (
-  a: ExternalRow,
-  b: ExternalRow,
+  a: DataRecord,
+  b: DataRecord,
   path: string,
   order: DataSortOrder = DataSortOrder.Ascending,
 ): number => {
@@ -45,12 +45,12 @@ export const compareRowsByFieldPath = (
 
 /** ⚡单键稳定排序，每行只读取一次排序值 */
 export const sortRowsByField = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   field: string,
   order: DataSortOrder = DataSortOrder.Ascending,
-): Array<ExternalRow> => {
+): Array<DataRecord> => {
   const entries = rows.map(row => ({ row, value: resolveFieldPath(row, field) }));
-  if (entries.every((entry): entry is { row: ExternalRow; value: number } => isFiniteNumber(entry.value))) {
+  if (entries.every((entry): entry is { row: DataRecord; value: number } => isFiniteNumber(entry.value))) {
     const direction = order === DataSortOrder.Descending ? -1 : 1;
     return entries.sort((a, b) => direction * (a.value - b.value)).map(entry => entry.row);
   }
@@ -58,7 +58,7 @@ export const sortRowsByField = (
 };
 
 /** 按 orderBy 稳定排序 rows；未传排序规则时返回浅拷贝 */
-export const orderRows = (rows: Array<ExternalRow>, orderBy?: Array<IRDataOrderBy>): Array<ExternalRow> => {
+export const orderRows = (rows: Array<DataRecord>, orderBy?: Array<IRDataOrderBy>): Array<DataRecord> => {
   if (orderBy === undefined || orderBy.length === 0) return [...rows];
 
   return rows

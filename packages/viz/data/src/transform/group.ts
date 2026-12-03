@@ -8,7 +8,7 @@ import type { IRDataReducerOperation } from '../operators/reducer';
 import { BuiltinReducerOperationKind, resolveReducerComputation } from '../operators/reducer';
 import type { IRDataSelectorOperation, RowSelection } from '../operators/selector';
 import { resolveSelectorComputation } from '../operators/selector';
-import type { ExternalRow } from '../shared';
+import type { DataRecord } from '../shared';
 import type { DataComputation } from '../shared';
 import { computeDataValue, runDataComputation } from '../shared';
 import type { TransformContext, TransformSemanticContext } from './contract';
@@ -26,10 +26,10 @@ import type {
 /** 分组算法共享的计算调度，语义与实际同步/异步实现分离 */
 export type GroupComputation = Readonly<{
   /** 对当前分组执行统计归约，允许同步或异步结果 */
-  reduce: (rows: Array<ExternalRow>, operation: IRDataReducerOperation) => ExternalRow | Promise<ExternalRow>;
+  reduce: (rows: Array<DataRecord>, operation: IRDataReducerOperation) => DataRecord | Promise<DataRecord>;
   /** 对当前分组执行行选择，允许同步或异步结果 */
   select: (
-    rows: Array<ExternalRow>,
+    rows: Array<DataRecord>,
     operation: IRDataSelectorOperation,
   ) => Array<RowSelection> | Promise<Array<RowSelection>>;
 }>;
@@ -91,12 +91,12 @@ export const assertReducerMetrics = (
 
 /** 对一组 rows 执行多个 reducer，并把每个 reducer 输出字段合并为同一行片段 */
 function* computeReducerMetrics(
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   metrics: ReadonlyArray<IRDataReducerOperation>,
   context: TransformContext,
   computation: GroupComputation = synchronousGroupComputation(context),
-): DataComputation<ExternalRow> {
-  const out: ExternalRow = {};
+): DataComputation<DataRecord> {
+  const out: DataRecord = {};
 
   for (const metric of metrics) Object.assign(out, yield* computeDataValue(() => computation.reduce(rows, metric)));
 
@@ -112,12 +112,12 @@ const selectorValueFieldOf = (selector: IRDataAnnotateSelector['selector']): str
 
 /** 执行 annotate selector 并产出要广播到组内每一行的字段片段 */
 function* computeSelectorAnnotations(
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   operation: IRDataAnnotateTransform,
   context: TransformContext,
   computation: GroupComputation,
-): DataComputation<ExternalRow> {
-  const out: ExternalRow = {};
+): DataComputation<DataRecord> {
+  const out: DataRecord = {};
 
   for (const annotation of operation.params.selectors ?? []) {
     const selections = yield* computeDataValue(() => computation.select(rows, annotation.selector));
@@ -133,12 +133,12 @@ function* computeSelectorAnnotations(
 
 /** summarize transform：按 groupBy 分组并执行多个 reducer，每组输出一行 */
 export function* computeSummarize(
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   operation: IRDataSummarizeTransform,
   context: TransformContext,
   computation: GroupComputation,
-): DataComputation<Array<ExternalRow>> {
-  const output: Array<ExternalRow> = [];
+): DataComputation<Array<DataRecord>> {
+  const output: Array<DataRecord> = [];
   let validated = false;
 
   for (const group of groupRowsByFields(rows, operation.params.groupBy)) {
@@ -165,20 +165,20 @@ export function* computeSummarize(
 
 /** 同步执行分组归约，为每组生成聚合结果行 */
 export const applySummarize = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   operation: IRDataSummarizeTransform,
   context: TransformContext,
-): Array<ExternalRow> =>
+): Array<DataRecord> =>
   runDataComputation(computeSummarize(rows, operation, context, synchronousGroupComputation(context)));
 
 /** select transform：按 groupBy 分组并输出 selector 选中的原始行 */
 export function* computeSelect(
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   operation: IRDataSelectTransform,
   context: TransformContext,
   computation: GroupComputation,
-): DataComputation<Array<ExternalRow>> {
-  const output: Array<ExternalRow> = [];
+): DataComputation<Array<DataRecord>> {
+  const output: Array<DataRecord> = [];
 
   for (const group of groupRowsByFields(rows, operation.params.groupBy)) {
     const selections = yield* computeDataValue(() => computation.select(group.rows, operation.params.selector));
@@ -197,20 +197,20 @@ export function* computeSelect(
 
 /** 同步执行分组行选择，复制所选行并按需写入排名字段 */
 export const applySelect = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   operation: IRDataSelectTransform,
   context: TransformContext,
-): Array<ExternalRow> =>
+): Array<DataRecord> =>
   runDataComputation(computeSelect(rows, operation, context, synchronousGroupComputation(context)));
 
 /** annotate transform：按 groupBy 分组，把 reducer / selector 结果回填到组内每一行 */
 export function* computeAnnotate(
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   operation: IRDataAnnotateTransform,
   context: TransformContext,
   computation: GroupComputation,
-): DataComputation<Array<ExternalRow>> {
-  const output: Array<ExternalRow> = [];
+): DataComputation<Array<DataRecord>> {
+  const output: Array<DataRecord> = [];
   let validated = false;
 
   for (const group of groupRowsByFields(rows, operation.params.groupBy)) {
@@ -237,10 +237,10 @@ export function* computeAnnotate(
 
 /** 同步计算分组统计与选择结果，并回填到组内每行的副本 */
 export const applyAnnotate = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   operation: IRDataAnnotateTransform,
   context: TransformContext,
-): Array<ExternalRow> =>
+): Array<DataRecord> =>
   runDataComputation(computeAnnotate(rows, operation, context, synchronousGroupComputation(context)));
 
 /** bin 默认输出字段名 */
@@ -315,11 +315,11 @@ const binEdges = (operation: IRDataBinTransform, values: Array<number>): Array<n
 
 /** 合并分桶内的 reducer 结果，保持分桶操作的字段覆盖语义 */
 function* computeBinMetrics(
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   metrics: ReadonlyArray<IRDataReducerOperation>,
   computation: GroupComputation,
-): DataComputation<ExternalRow> {
-  const out: ExternalRow = {};
+): DataComputation<DataRecord> {
+  const out: DataRecord = {};
 
   for (const metric of metrics) Object.assign(out, yield* computeDataValue(() => computation.reduce(rows, metric)));
 
@@ -331,22 +331,22 @@ function* computeBinMetrics(
  * @description 半开区间 [edge_i, edge_{i+1})，末箱包含上界；metrics 缺省输出 binCount
  */
 export function* computeBin(
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   operation: IRDataBinTransform,
   context: TransformContext,
   computation: GroupComputation,
-): DataComputation<Array<ExternalRow>> {
+): DataComputation<Array<DataRecord>> {
   if (rows.length === 0) return [];
 
   const { startField, endField } = binOutputFields(operation);
   const metrics = binMetricOperations(operation);
-  const output: Array<ExternalRow> = [];
+  const output: Array<DataRecord> = [];
 
   for (const group of groupRowsByFields(rows, operation.params.groupBy)) {
     const observed = finiteFieldValuesOf(group.rows, operation.params.field);
     const edges = binEdges(operation, observed);
     const binCount = edges.length - 1;
-    const buckets: Array<Array<ExternalRow>> = Array.from({ length: binCount }, () => []);
+    const buckets: Array<Array<DataRecord>> = Array.from({ length: binCount }, () => []);
 
     for (const row of group.rows) {
       const value = resolveFieldPath(row, operation.params.field);
@@ -369,7 +369,7 @@ export function* computeBin(
     for (const [i, members] of buckets.entries()) {
       const start = edges[i];
       const end = edges[i + 1];
-      const out: ExternalRow = {
+      const out: DataRecord = {
         ...group.values,
         [startField]: start,
         [endField]: end,
@@ -385,10 +385,10 @@ export function* computeBin(
 
 /** 同步按指定策略分箱并计算每个箱的统计指标 */
 export const applyBin = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   operation: IRDataBinTransform,
   context: TransformContext,
-): Array<ExternalRow> => runDataComputation(computeBin(rows, operation, context, synchronousGroupComputation(context)));
+): Array<DataRecord> => runDataComputation(computeBin(rows, operation, context, synchronousGroupComputation(context)));
 
 const capitalize = (value: string): string => `${value.charAt(0).toUpperCase()}${value.slice(1)}`;
 
@@ -399,9 +399,9 @@ export const relationEndpointOutputField = (prefix: 'source' | 'target', suffix:
 const endpointFieldsOf = (
   prefix: 'source' | 'target',
   projection: IRDataRelateTransform['params']['source'],
-  row: ExternalRow,
-): ExternalRow => {
-  const out: ExternalRow = {};
+  row: DataRecord,
+): DataRecord => {
+  const out: DataRecord = {};
 
   for (const [suffix, sourceField] of Object.entries(projection.fields)) {
     out[relationEndpointOutputField(prefix, suffix)] = resolveFieldPath(row, sourceField);
@@ -410,12 +410,8 @@ const endpointFieldsOf = (
   return out;
 };
 
-const pairMeasureFieldsOf = (
-  operation: IRDataRelateTransform,
-  source: ExternalRow,
-  target: ExternalRow,
-): ExternalRow => {
-  const out: ExternalRow = {};
+const pairMeasureFieldsOf = (operation: IRDataRelateTransform, source: DataRecord, target: DataRecord): DataRecord => {
+  const out: DataRecord = {};
 
   for (const measure of operation.params.measures ?? []) {
     const sourceValue = Number(resolveFieldPath(source, measure.field));
@@ -433,12 +429,12 @@ const pairMeasureFieldsOf = (
 
 /** relate：按 groupBy 选择 source / target 行并输出 relation rows */
 export function* computeRelate(
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   operation: IRDataRelateTransform,
   context: TransformContext,
   computation: GroupComputation,
-): DataComputation<Array<ExternalRow>> {
-  const output: Array<ExternalRow> = [];
+): DataComputation<Array<DataRecord>> {
+  const output: Array<DataRecord> = [];
 
   for (const group of groupRowsByFields(rows, operation.params.groupBy)) {
     const sources = yield* computeDataValue(() => computation.select(group.rows, operation.params.source.selector));
@@ -465,8 +461,8 @@ export function* computeRelate(
 
 /** 同步选取每组的首个源、目标结果，生成带端点字段、差值及来源的关系行 */
 export const applyRelate = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   operation: IRDataRelateTransform,
   context: TransformContext,
-): Array<ExternalRow> =>
+): Array<DataRecord> =>
   runDataComputation(computeRelate(rows, operation, context, synchronousGroupComputation(context)));

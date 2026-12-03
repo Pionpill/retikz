@@ -1,12 +1,12 @@
 import type { ZodType } from 'zod';
 
-import type { ExternalRow } from '../../shared';
+import type { DataRecord } from '../../shared';
 import type { IRDataSelectorOperation } from './schema';
 
 /** row selector 的单行选择结果 */
 export type RowSelection = {
   /** 被 selector 选中的原始行 */
-  row: ExternalRow;
+  row: DataRecord;
   /** 可选一基排名；`select.rankAs` 会把它写进输出行 */
   rank?: number;
 };
@@ -70,7 +70,7 @@ export type RowSelectorImplementation<
   /** 唯一选择语义身份 */
   definition: RowSelectorDefinition<TSource, TOperation>;
   /** 选择本组原始行及一基排名 */
-  select: (rows: Array<ExternalRow>, operation: TOperation) => TResult;
+  select: (rows: Array<DataRecord>, operation: TOperation) => TResult;
 }>;
 
 /**
@@ -94,12 +94,12 @@ export type AnyRowSelectorImplementation = Readonly<{
   /** 唯一语义身份 */
   definition: AnyRowSelectorDefinition;
   /** 已解析参数的计算 */
-  select: (rows: Array<ExternalRow>, operation: never) => Array<RowSelection> | Promise<Array<RowSelection>>;
+  select: (rows: Array<DataRecord>, operation: never) => Array<RowSelection> | Promise<Array<RowSelection>>;
 }>;
 
 /** 同步选择入口限定结果类型 */
 export type AnySynchronousRowSelectorImplementation = Omit<AnyRowSelectorImplementation, 'select'> &
   Readonly<{
     /** 不返回 Promise 的计算 */
-    select: (rows: Array<ExternalRow>, operation: never) => Array<RowSelection>;
+    select: (rows: Array<DataRecord>, operation: never) => Array<RowSelection>;
   }>;
