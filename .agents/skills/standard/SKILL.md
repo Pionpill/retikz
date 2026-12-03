@@ -1,6 +1,6 @@
 ---
 name: standard
-description: Use when naming or organizing Retikz source files and symbols, reviewing package ownership and public exports, or changing schemas, providers, adapters, compilation layers and Tier 2 composites.
+description: Use when writing or reviewing TypeScript declarations, comments, debug code and error contracts, naming or organizing Retikz source files and symbols, reviewing package ownership and public exports, or changing schemas, providers, adapters, compilation layers and Tier 2 composites.
 ---
 
 # 源码规范
@@ -14,3 +14,5 @@ description: Use when naming or organizing Retikz source files and symbols, revi
 | 这一层负责什么？           | [数据流与分层](layers/SKILL.md)：输入、输出、依赖与校验职责   |
 
 开发任务的设计与验收按 [develop](../develop/SKILL.md)；公开 JSDoc 的写法按[声明注释](../docs/standard/jsdoc.md)。
+
+通用源码写法和注释见[声明组织](organization/declarations.md)，调试代码、错误契约与输入所有权见[分层与所有权](organization/boundaries.md)。

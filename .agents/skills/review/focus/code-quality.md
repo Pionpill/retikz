@@ -1,6 +1,6 @@
 # 代码质量
 
-- 补查 Oxlint 未覆盖的约束：按 [命名规范](../../standard/naming/SKILL.md) 检查泛型命名、export 顺序、类成员顺序（属性 → get/set → constructor → 公开方法 → 私有方法）与禁用箭头函数类字段；生产源码不得创建或调用原生 Error 家族及 `globalThis` 变体，只有 `RetikzError` 可直接继承原生错误，派生类遵循根 AGENTS 命名契约
+- 补查 Oxlint 未覆盖的约束：按 [命名规范](../../standard/naming/SKILL.md) 检查泛型命名、export 顺序、类成员顺序（属性 → get/set → constructor → 公开方法 → 私有方法）与禁用箭头函数类字段；生产源码不得创建或调用原生 Error 家族及 `globalThis` 变体，只有 `RetikzError` 可直接继承原生错误，派生类与异常包装遵循[错误契约](../../standard/organization/boundaries.md#调试与错误边界)
 - 核查公开 API 抛出 `Retikz<Package>Error` 时包根是否导出该错误类与错误码；错误缺省 `details` 复用共享空对象，不重复写入 `code`
 - 核查热路径比较与缓存键：已有专用比较器或编码器时禁止手写 `JSON.stringify` / `jsonStructuralEquals`；固定结构高频比较禁止 `new Set([...Object.keys(...)])` 与仅为计数分配临时数组
 - 改动涉及 React Compiler 配置或 gating 时，核对官方配置契约、gating 函数的导入和布尔返回语义；不以 lint 通过代替此项审查
