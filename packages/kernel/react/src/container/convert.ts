@@ -130,7 +130,13 @@ const readSceneChildren = (children: ReactNode, context: InputContext): Array<In
   return output;
 };
 
-/** 收集 JSX children 为唯一 Vanilla InputScene */
+/**
+ * 将 React JSX 子树收集并转换为 Vanilla `InputScene`
+ * @param children React 子节点树
+ * @param options 场景收集选项（如匿名嵌入组件的 ID 前缀）
+ * @returns 收集后的 `InputScene`
+ * @throws {RetikzReactError} 子树包含不支持的类组件、非法图元结构或缺失适配器的可嵌入组件时抛出
+ */
 export const convertReactToInputScene = (children: ReactNode, options: InputSceneCreationOptions = {}): InputScene => {
   const context: InputContext = {
     ...(options.embedIdPrefix === undefined ? {} : { embedIdPrefix: options.embedIdPrefix }),

@@ -18,5 +18,9 @@ export type ArrowDefinition = Omit<MarkDefinition, 'anchor'> & {
   tipX?: number;
 };
 
-/** 声明端点箭头定义 */
+/**
+ * 声明端点箭头定义，提供静态类型检查
+ * @param definition 箭头几何与绘制定义
+ * @returns 原样返回箭头定义
+ */
 export const defineArrow = (definition: ArrowDefinition): ArrowDefinition => definition;

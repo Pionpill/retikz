@@ -57,7 +57,7 @@ Chart Source 已有稳定的 `data`、`layout`、`coordinate`、`presentation`�
 
 ```ts
 type TypedChartRootAuthoring<TSource extends IRChartSource> = Readonly<{
-  rows?: Array<ExternalRow>;
+  rows?: Array<DataRecord>;
   data?: TSource['data'];
   layout?: TSource['layout'];
   coordinate?: InputChartCoordinate;

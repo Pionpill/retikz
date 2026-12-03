@@ -1,4 +1,4 @@
-import type { DataLineageEvent, ExternalRow } from '@retikz/data';
+import type { DataLineageEvent, DataRecord } from '@retikz/data';
 import { readSourceIndices } from '@retikz/data';
 import { Layout } from '@retikz/react';
 import { DetailColumn } from '@retikz/table-react';
@@ -11,7 +11,7 @@ import { provenanceDemoI18n } from './provenance-demo.i18n';
 
 /** 结果、配置和事件来自同一次执行 */
 export type ProvenanceRecordPreviewProps = {
-  rows: Array<ExternalRow>;
+  rows: Array<DataRecord>;
   configuration: Record<string, unknown>;
   events: Array<DataLineageEvent>;
   delivery?: { delivered: Array<DataLineageEvent>; retained: Array<DataLineageEvent> };

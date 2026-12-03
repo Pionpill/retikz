@@ -1,6 +1,6 @@
 import type { IRChartSource } from '@retikz/chart';
 import type { CoreProviderContribution } from '@retikz/core';
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import type { PreparedPlotData } from '@retikz/plot';
 import type { PlotsLoweringOptions } from '@retikz/plot';
 
@@ -37,7 +37,7 @@ type TypedChartParts<TSource extends IRChartSource> = Readonly<{
       plotExtension?: TSource['plotExtension'];
     }>;
   /** 由直接行数据构造的具名数据集 */
-  datasets: Readonly<Record<string, Array<ExternalRow>>>;
+  datasets: Readonly<Record<string, Array<DataRecord>>>;
   /** 已完成的 Plot 数据，不进入 JSON IR */
   preparedData?: PreparedPlotData;
   /** 当前 chartType 可用的主题定义 */

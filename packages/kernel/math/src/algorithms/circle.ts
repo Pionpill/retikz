@@ -72,8 +72,10 @@ const solveMinimumCircle = (points: Array<Position>, epsilon: number): Circle =>
 /** 圆相关几何算法 */
 export const circle = {
   /**
-   * 点集的最小外接圆（Welzl 迭代式）
-   * @description 覆盖输入点集的最小圆；空集返回 null。epsilon 默认 DEFAULT_EPSILON，用于判断点是否落在圆内
+   * 计算覆盖二维点集的最小外接圆（Welzl 迭代式算法）
+   * @param points 待包围的二维点集；不会修改输入数组或顺序
+   * @param epsilon 判断点是否落在圆内的浮点容差，默认 `DEFAULT_EPSILON`
+   * @returns 最小外接圆；输入为空集时返回 `null`
    * @remarks 复杂度：时间最坏 O(n^3)，空间 O(1)，n 为输入点数
    */
   minimalEnclosing: (points: Array<Position>, epsilon = DEFAULT_EPSILON): Circle | null => {

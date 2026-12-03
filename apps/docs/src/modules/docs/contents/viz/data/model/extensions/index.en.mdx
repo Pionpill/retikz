@@ -1,46 +1,42 @@
 ---
-title: Extension Mechanisms
-description: Define field formats, category orders, and runtime resolvers while keeping model configuration serializable.
+title: Extensions
+description: Register custom field parsing formats, category ordering rules, or runtime field resolvers while keeping field models JSON-serializable.
 ---
 
-Data-model extensions cover field parsing and category ordering. Reusable parsing rules become named formats, while one-off or source-specific rules use a runtime resolver. Neither form writes functions into serializable configuration.
+When built-in formats or ordering modes cannot handle domain-specific encodings—such as `'1.2K'` revenue shorthands, `'2026Q1'` quarter labels, or custom category orders—extend the data model through three runtime entry points. Functions and comparators always stay at runtime while the field model stores only serializable names.
 
-## Applicability
+## When to extend
 
-Read [Field Types](/viz/data/model/field-types) and [Data Intake](/viz/data/model/intake) first; prefer built-in formats and ordering rules. Register a `FieldFormatDefinition` only when a storage format must be reused across data sources; use `resolveField` for parsing branches local to the current source.
+Start with built-in formats and orders in [Data Intake](/viz/data/model/intake). When extending, pick the entry that matches reuse scope:
 
-| Extension entry point | Responsibility                     | Stored configuration |
-| --------------------- | ---------------------------------- | -------------------- |
-| `defineFieldOrder`    | Custom category comparison         | `order` name         |
-| `defineFieldFormat`   | Reusable field storage formats     | `format` name        |
-| `resolveField`        | Temporary type and parser override | Nothing              |
+| Entry point         | Best for                                              | Stored in model config |
+| ------------------- | ----------------------------------------------------- | ---------------------- |
+| `defineFieldFormat` | Reusable value-parsing formats shared across datasets | `format` name          |
+| `defineFieldOrder`  | Reusable category-domain ordering comparators         | `order` name           |
+| `resolveField`      | One-off per-source type or parser overrides           | Not stored in config   |
 
-`fieldMap` only maps logical fields to physical paths; it neither parses values nor registers an extension. Measurement types remain the closed set `continuous`, `temporal`, and `categorical`. Custom parsing must normalize values into one of those domains.
+Custom parsers must still output canonical values for `continuous`, `temporal`, or `categorical`.
 
-## Defining Field Formats
+## Custom field formats
 
-Use `defineFieldFormat` for formats referenced by name and reused across data sources. `name` is the model lookup key, `impliedType` declares the canonical value type, and `parse` converts raw input to text, a finite number, or `undefined`.
+Use `defineFieldFormat` to declare a named format: `name` is the key referenced by `model`, `impliedType` declares the measurement type, and `parse` converts raw values to canonical values (returning `undefined` or `NaN` for invalid inputs).
 
-A report may express revenue as `'1.2K'`, while calculation and plotting need the number `1200`. The example defines a format named `thousands` for the K suffix (thousands). It removes the suffix, multiplies the preceding number by `1000`, and sets the field type to `continuous`: `'1.2K' → 1200` and `'2.4K' → 2400`. Plain numbers and numeric strings without the suffix retain their numeric value.
-
-`thousands` is a custom name registered by this example, not a built-in format. Add its definition to the format registry for this data-processing request, then reference it on the revenue field with `format: 'thousands'`. The model stores only the name; the parser remains at runtime.
+The example below parses `'1.2K'` and `'2.4K'` into continuous numbers `1200` and `2400` under the format name `thousands`:
 
 <ComponentPreview
   files={['extension-format', 'extension-format-preview.tsx', 'extension-format.data.ts']}
   defaultSourceFile="extension-format-preview.tsx"
   size="lg"
-  caption="The input table keeps the raw K-suffixed strings; the Definition supplies the parser while the model stores only its name."
+  caption="Input rows keep the original 'K' strings; the model stores only the name thousands while parsing runs at runtime."
 />
-
-Define the parser, register its name, and reference it from the model. The Data API can be used directly:
 
 ```ts
 import type { IRDataModel } from '@retikz/data';
-import { defineFieldFormat, resolveFormatRegistry } from '@retikz/data';
+import { defineFieldFormat, FieldMeasurementType, resolveFormatRegistry } from '@retikz/data';
 
 const thousands = defineFieldFormat({
   name: 'thousands',
-  impliedType: 'continuous',
+  impliedType: FieldMeasurementType.Continuous,
   parse: raw => {
     if (typeof raw === 'number') return raw;
     if (typeof raw !== 'string') return undefined;
@@ -49,14 +45,17 @@ const thousands = defineFieldFormat({
     return Number.isFinite(value) ? value : undefined;
   },
 });
+
 const model: IRDataModel = [{ name: 'revenue', format: 'thousands' }];
 const registry = resolveFormatRegistry([thousands]);
 registry.get('thousands')?.parse('1.2K'); // 1200
 ```
 
-## Defining Category Orders
+## Custom category orders
 
-Use `defineFieldOrder` for language-specific or business ordering. This example registers `labelLength` and selects it by default. Equal-length labels keep their appearance order. Switch to built-in rules to compare results; length ordering demonstrates a custom comparator, not version ordering.
+Use `defineFieldOrder` when built-in ordering modes are not enough. `compare(a, b, context)` returns a finite number (negative places `a` first, positive places `b` first, `0` treats them as equivalent without merging); `context.values` holds the deduplicated valid categories in appearance order.
+
+Below, `labelLength` sorts categories by label length for comparison with built-in orders:
 
 <ComponentPreview
   files={[
@@ -68,8 +67,6 @@ Use `defineFieldOrder` for language-specific or business ordering. This example 
   size="lg"
 />
 
-After defining and registering a comparator, generate the category domain directly with the Data API:
-
 ```ts
 import { defineFieldOrder, resolveCategoryDomain, resolveFieldOrderRegistry } from '@retikz/data';
 
@@ -77,37 +74,35 @@ const labelLength = defineFieldOrder({
   name: 'labelLength',
   compare: (a, b) => String(a).length - String(b).length,
 });
+
 const registry = resolveFieldOrderRegistry([labelLength]);
 const domain = resolveCategoryDomain(['10.18', '2.0', '10.2', '10.2.0'], 'labelLength', registry);
 // ['2.0', '10.2', '10.18', '10.2.0']
 ```
 
-A definition contains `name` and `compare(a, b, context)`. Return a finite number: negative places a first, zero keeps relative order, and positive places a last. `context.values` holds deduplicated effective categories in appearance order. Comparators must be pure, antisymmetric, and transitive, without modifying values or context.
+Custom orders affect only the category domain and do not reorder rows.
 
-Category ordering determines the domain without reordering source rows. The model stores `order: 'labelLength'`; the runtime registry supplies the comparator.
+## Runtime field resolver
 
-## Runtime Field Resolution
+For one-off parsing logic tied to a single data source, supply a `FieldResolver` (`resolveField`). Return `{ type, parse }` to override a logical field, or `undefined` to keep existing resolution.
 
-Use `resolveField` for one-off or source-specific logic. It returns optional `type` and `parse` overrides for each logical field; returning `undefined` preserves existing results. Format registration and type compatibility are checked first, so a resolver cannot bypass an unknown format or a conflicting explicit type.
-
-The example converts quarter labels such as `2026Q1` to quarter start timestamps. The model explicitly declares `quarter` as temporal, so the resolver only returns `parse`. Without an explicit model type, a parser override must also return `type`, even if a format or inference has already determined a type.
+The example below parses quarter labels like `'2026Q1'` into UTC millisecond timestamps:
 
 <ComponentPreview
   files={['extension-resolver', 'extension-resolver-preview.tsx', 'extension-resolver.data.ts']}
   defaultSourceFile="extension-resolver-preview.tsx"
   size="lg"
-  caption="The input remains quarter strings; the runtime resolver only overrides parsing for the quarter field."
+  caption="Input keeps raw quarter strings; the runtime resolver overrides only the quarter field."
 />
-
-A runtime resolver only needs the field and raw values. This version explicitly returns a temporal type and converts quarter labels to quarter start timestamps:
 
 ```ts
 import type { FieldResolver } from '@retikz/data';
+import { FieldMeasurementType } from '@retikz/data';
 
 const resolveField: FieldResolver = field =>
   field === 'quarter'
     ? {
-        type: 'temporal',
+        type: FieldMeasurementType.Temporal,
         parse: raw => {
           const match = /^(\d{4})Q([1-4])$/.exec(String(raw));
           return match ? Date.UTC(Number(match[1]), (Number(match[2]) - 1) * 3, 1) : undefined;
@@ -116,84 +111,56 @@ const resolveField: FieldResolver = field =>
     : undefined;
 ```
 
-`resolveField` is a runtime escape hatch that bypasses the registry. Neither the callback nor the parser it returns can be serialized or included in IR; both remain in the consuming application’s runtime code. Use a `FieldFormatDefinition` when a stable name, cross-host reuse, or persisted configuration is required: IR stores only the format name, while the consumer still supplies the definition and its parser at runtime.
+Apply a resolver over base types with `applyFieldResolver()`. Whenever a resolver returns `parse`, it must also return `type` unless `model` already declares `type` explicitly.
 
-## Errors And Limits
+## Errors and limitations
 
-| Condition                                                                | Result                                                                                                                  |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| Empty format name, blank order name, or duplicate/built-in name          | Registry construction fails                                                                                             |
-| Unknown format or order in the model                                     | Intake fails; receiving processes must also inject the named definition                                                 |
-| Format type conflicts with explicit `type`                               | Fails before the resolver runs                                                                                          |
-| Resolver returns `parse` without an explicit type in the model or result | Intake fails; inference and format-implied types do not satisfy this requirement                                        |
-| Parser returns an incompatible value, `undefined`, or a nonfinite number | Unusable value follows [validation policies](/viz/data/model/intake#validation-policy); default coercion is not retried |
-| Order comparator throws or returns a nonfinite number                    | Throws `RetikzDataError`; callback exceptions are preserved as `cause`                                                  |
+| Condition                                                          | Behavior                                                               |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| Blank name, duplicate registration, or colliding with a built-in   | Throws `RetikzDataError` when building the registry                    |
+| Model references an unregistered format or order name              | Intake fails; any consumer reusing the model must register it too      |
+| Format implied type conflicts with explicit `type`                 | Fails before `resolveField` runs                                       |
+| `resolveField` returns `parse` without explicit `type`             | Intake fails; inferred or format-implied types do not satisfy this     |
+| Parser returns `undefined`, non-finite number, or wrong value type | Handled as an invalid value by validation; default coercion is skipped |
+| Order comparator throws or returns a non-finite number             | Wrapped in `RetikzDataError` preserving the original `cause`           |
 
-Field parsing normalizes individual values. It does not reorder rows, change row counts, or produce statistical fields; those capabilities belong to [Data Transform Extensions](/viz/data/transform/extensions).
+Field parsing only normalizes individual values; to add, remove, reorder rows, or compute statistics, see [Data Transform Extensions](/viz/data/transform/extensions).
 
 ## Related props
 
-These are the public Data contracts used on this page; see [Data contracts](/viz/data/model/reference) for the full reference.
+See [Data Model API Reference](/viz/data/model/reference) for full signatures.
 
 <ComponentProps
   items={[
     {
       name: 'defineFieldFormat',
       type: '(def: FieldFormatDefinition) => FieldFormatDefinition',
-      description: 'Define a named parser; this does not register it globally.',
+      description: 'Defines a named field format without auto-registering it.',
       kind: 'function',
-    },
-    {
-      name: 'FieldFormatDefinition',
-      type: '{ name: string; impliedType: FieldMeasurementType; parse: (raw: unknown) => string | number | undefined }',
-      description:
-        '`impliedType` is `continuous`, `temporal`, or `categorical`. Return milliseconds for time, finite numbers for continuous fields, and strings or finite numbers for categories.',
-      kind: 'type',
     },
     {
       name: 'resolveFormatRegistry',
       type: '(custom?: ReadonlyArray<FieldFormatDefinition>) => Map<string, FieldFormatDefinition>',
-      description: 'Combine built-in and custom formats; field format names select parsers.',
+      description: 'Merges built-in and custom formats while checking for duplicate names.',
       kind: 'function',
-    },
-    {
-      name: 'resolveField',
-      type: '(field: string, context: { dataReference: string; physicalPath: string; declaredType?: FieldMeasurementType }) => FieldResolution | undefined',
-      description: 'Override by logical field; `undefined` preserves existing parsing. Inject at runtime, outside IR.',
-      kind: 'property',
-    },
-    {
-      name: 'FieldResolution',
-      type: '{ type?: FieldMeasurementType; parse?: (raw: unknown) => string | number | undefined }',
-      description:
-        '`type` is `continuous`, `temporal`, or `categorical`. A parser requires an explicit model type or a returned `type`.',
-      kind: 'type',
     },
     {
       name: 'defineFieldOrder',
       type: '(definition: FieldOrderDefinition) => FieldOrderDefinition',
-      description: 'Define a named pure comparator; register it through runtime definitions.',
+      description: 'Defines a named pure category comparator without auto-registering it.',
       kind: 'function',
-    },
-    {
-      name: 'FieldOrderDefinition',
-      type: 'Readonly<{ name: string; compare: (a: string | number, b: string | number, context: FieldOrderContext) => number }>',
-      description:
-        '`context.values` contains deduplicated effective categories in appearance order for this scope. Return negative, zero, or positive for before, equivalent, or after.',
-      kind: 'type',
     },
     {
       name: 'resolveFieldOrderRegistry',
       type: '(definitions?: ReadonlyArray<FieldOrderDefinition>) => ReadonlyMap<string, FieldOrderDefinition>',
-      description: 'Combine built-in and custom category orders for domain resolution.',
+      description: 'Merges built-in and custom category orders for `resolveCategoryDomain`.',
       kind: 'function',
     },
     {
-      name: 'resolveCategoryDomain',
-      type: "(values: Array<unknown>, order: IRDataFieldDefinition['order'], registry?: ReadonlyMap<string, FieldOrderDefinition>) => Array<string | number>",
-      description:
-        'Extract valid categories, deduplicate, and apply the specified order. Returns a domain without changing source rows.',
-      kind: 'function',
+      name: 'FieldResolver',
+      type: '(field: string, context: { dataReference: string; physicalPath: string; declaredType?: FieldMeasurementType }) => FieldResolution | undefined',
+      description: 'Runtime per-field override callback applied via `applyFieldResolver`.',
+      kind: 'type',
     },
   ]}
 />
@@ -204,12 +171,12 @@ These are the public Data contracts used on this page; see [Data contracts](/viz
   items={[
     {
       title: 'Data Intake',
-      description: 'Learn field paths, built-in formats, and normalization order.',
+      description: 'Review path mappings, built-in formats, and validation.',
       url: '/viz/data/model/intake',
     },
     {
-      title: 'Data Transform Extensions',
-      description: 'Define custom transforms, selectors, and reducers.',
+      title: 'Transform Extensions',
+      description: 'Define custom transforms, selectors, reducers, and regression methods.',
       url: '/viz/data/transform/extensions',
     },
   ]}

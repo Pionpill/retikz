@@ -1,4 +1,4 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 
 import type { IRPlot, IRPlotAxisGuide, IRPlotCoordinateOperation } from '../../schemas';
 import type { CoordinateArrangementKind, CoordinateViewPlacementKind } from '../../schemas';
@@ -91,7 +91,7 @@ export type FacetPanel = {
   /** 面板在分面网格中的列索引 */
   columnIndex: number;
   /** 筛选到当前面板的有效数据行 */
-  rows: Array<ExternalRow>;
+  rows: Array<DataRecord>;
 };
 
 /** 坐标 scope 在 composition 中的确定放置结果 */

@@ -330,7 +330,7 @@ export const evaluateNamedBoundaryAnchor = (
       return own ?? [layout.geometry.rect.x, layout.geometry.rect.y];
     }
 
-    // 标准方位名优先走视觉 shape 自身 anchor；未实现时回退外接 AABB。
+    // 标准方位名优先使用视觉形状自身的锚点解析，未实现时回退到外接矩形
     if (boundary === 'shape') {
       const shapeRect = applyMargin
         ? calculateExpandedBoundaryRect(layout.geometry.rect, layout.geometry.margin)
@@ -351,7 +351,7 @@ export const evaluateNamedBoundaryAnchor = (
     );
   }
 
-  // 形状专属命名 anchor 恒走视觉形状。
+  // 形状专属命名锚点始终由视觉形状解析
   const p = snapshotOptionalProviderPosition(
     `Shape '${layout.shape.name}' anchor`,
     layout.shape.definition.resolveAnchor(layout.geometry.rect, name, layout.shape.params),
@@ -381,7 +381,7 @@ export const evaluateAngleBoundaryPoint = (
   const cosR = Math.cos(rot);
   const sinR = Math.sin(rot);
 
-  // 局部方向转为世界方向。
+  // 将局部方向向量旋转到世界坐标系
   const toward: Position = [boundaryRect.x + lx * cosR - ly * sinR, boundaryRect.y + lx * sinR + ly * cosR];
   const raw = def.computeBoundaryPoint(boundaryRect, toward, params);
 

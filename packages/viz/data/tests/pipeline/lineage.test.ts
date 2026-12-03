@@ -2,7 +2,7 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { literal, object } from 'zod';
 
-import type { DataLineageEvent, DataLineageRun, ExternalRow } from '../../src';
+import type { DataLineageEvent, DataLineageRun, DataRecord } from '../../src';
 import {
   applyTransforms,
   defineStatisticsReducer,
@@ -19,7 +19,7 @@ import {
 } from '../../src';
 import { withGroupProvenance } from '../../src/provenance';
 
-const SALES: Array<ExternalRow> = [
+const SALES: Array<DataRecord> = [
   { month: 'Jan', product: 'A', revenue: 3 },
   { month: 'Jan', product: 'B', revenue: 5 },
   { month: 'Feb', product: 'A', revenue: 2 },

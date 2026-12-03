@@ -1,5 +1,5 @@
 import { applyTransforms } from '@retikz/data';
-import type { ExternalRow, IRDataTransform } from '@retikz/data';
+import type { DataRecord, IRDataTransform } from '@retikz/data';
 
 /** 计数示例的可写输入 */
 export type ReducerCountValues = { grouped: boolean };
@@ -10,7 +10,7 @@ export const reducerCountOperationOf = (values: ReducerCountValues): IRDataTrans
 });
 
 /** 计数示例的订单明细 */
-export const reducerCountRows: Array<ExternalRow> = [
+export const reducerCountRows: Array<DataRecord> = [
   { team: 'A', item: 'a1', value: 10 },
   { team: 'A', item: 'a2', value: 20 },
   { team: 'A', item: 'a3', value: 20 },
@@ -22,5 +22,5 @@ export const reducerCountRows: Array<ExternalRow> = [
 ];
 
 /** 执行计数变换，返回每组或全部订单的行数 */
-export const reducerCountResultOf = (values: ReducerCountValues): Array<ExternalRow> =>
+export const reducerCountResultOf = (values: ReducerCountValues): Array<DataRecord> =>
   applyTransforms(reducerCountRows, [reducerCountOperationOf(values)]).rows;

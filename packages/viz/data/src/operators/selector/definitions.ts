@@ -1,6 +1,6 @@
 import { resolveFieldPath } from '../../model';
 import { DataSortOrder, orderRows } from '../../order';
-import type { ExternalRow } from '../../shared';
+import type { DataRecord } from '../../shared';
 import { freezeDefinitions } from '../../shared';
 import { quantileBandStatsOf, rankedByNumericField, spreadFactorOf } from '../statistics';
 import type { AnyRowSelectorDefinition, AnySynchronousRowSelectorImplementation } from './contract';
@@ -9,9 +9,9 @@ import { BUILTIN_SELECTOR_OPERATION_SCHEMAS, RowSelectorTie } from './schema';
 
 /** 按 top/bottom 的第 N 名阈值处理边界并列行，支持 first / last / all tie 策略 */
 const selectTopBottomRows = (
-  ranked: Array<ExternalRow>,
+  ranked: Array<DataRecord>,
   operation: { by: string; n: number; tie?: RowSelectorTie },
-): Array<ExternalRow> => {
+): Array<DataRecord> => {
   const selected = ranked.slice(0, operation.n);
   if (selected.length === 0 || ranked.length <= selected.length) return selected;
 

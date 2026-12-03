@@ -25,7 +25,7 @@ import type { SubtreeCompileRuntime } from '../subtree';
 export type PendingPathEmission = InputPathCompilation & {
   /** 入队时的编译出现位置，仅供驱动绑定诊断 */
   occurrence: CompileOccurrenceLocator;
-  /** path 几何完成后写入的当前 frame bbox 贡献 */
+  /** 路径几何完成后写入的当前作用域边界贡献 */
   bounds: Array<LayoutBoundsContribution>;
   /** path allocation 几何贡献 */
   allocations: Array<LayoutBoundsContribution>;

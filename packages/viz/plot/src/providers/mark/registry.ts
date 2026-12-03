@@ -1,5 +1,5 @@
 import type { IRChild, IRScope } from '@retikz/core';
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 
 import type { CoordinateFrame, MarkChannels, InputMarkInstance, MarkLoweringContext } from '../../contract';
 import type { IRPlotMark } from '../../schemas';
@@ -24,7 +24,7 @@ const isScopeLayer = (layer: IRChild | null): layer is IRScope =>
 const applyScopeChannelDeliveries = (
   layer: IRChild | null,
   mark: IRPlotMark,
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   channels: MarkChannels,
 ): IRChild | null => {
   if (!isScopeLayer(layer)) return layer;

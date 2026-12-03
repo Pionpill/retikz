@@ -1,4 +1,4 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 
 import type { CoordinateFrame, FieldCollector, IntervalContext, MarkInstance, InputMarkInstance } from '../../contract';
 import { cellGeometryAnchor } from '../../contract';
@@ -50,7 +50,7 @@ export const datumAnchor = (
 /** 按 Definition 声明的有效字段消费者确定实例来源 */
 export const resolveMarkInstances = (
   resolution: MarkOperationResolution,
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
 ): InputMarkInstance => {
   const fields = new Set<string>();
   resolution.definition.collectFields?.(resolution.operation as never, createFieldCollector(fields));

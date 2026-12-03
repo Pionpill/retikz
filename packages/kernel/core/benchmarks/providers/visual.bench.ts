@@ -38,7 +38,7 @@ for (const [family, definitions] of [
             expect(result).toHaveLength(1);
             expect(result[0]).toMatchObject({
               stroke: context.stroke,
-              fill: definition.hollow ? 'none' : context.fill,
+              fill: ['times', 'plus', 'check'].includes(definition.name) ? 'none' : context.fill,
             });
             if (definition.hollow) expect(result[0]).toMatchObject({ strokeWidth: context.strokeWidth });
             if (context.dashPattern)

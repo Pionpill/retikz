@@ -812,14 +812,14 @@ intent
 
 ### 16.1 六条固有软肋
 
-当前实现核对入口是 `packages/viz/plot/src/providers/mark/` 与 `packages/viz/plot/src/pipeline/`；下列判断描述结构代价，不把具体 helper 文件当长期契约：
+本节描述 2026-06-07 的实现快照，核对当时判断的入口是 `packages/viz/plot/src/providers/mark/` 与 `packages/viz/plot/src/pipeline/`；下列判断描述结构代价，不把具体 helper 文件当长期契约：
 
 1. **高基数性能天花板**：当前 point / interval provider 通常让每行下沉成**一个 `IRNode`**，IR 体积 O(数据点数) 个重对象 → Scene O(N) primitive → SVG O(N) DOM。「一切可见物是 Node」直接与「大数据合批渲染」相冲（可连接 ⊥ 合批）。
    - _已缓解的一半_：颜色不逐 node 写，按色分组到 O(色数) 子 Scope（`colorGroupedScope`），样式不是 O(N)；但 node 数量仍 O(行数)。§8.1 风险备注已点出 datum 逐点绑 id 的同类问题（locator 不预注册即对此的缓解）。
 2. **JSON 可序列化 IR 的物理代价**：禁 typed-array（数值只能 `number[]`/对象，内存/GC 重于 Float64Array）；禁 function（**无 in-spec escape hatch**，自定义 mark/stat 只能改包源码，不能像 Vega 在 spec 塞表达式/lambda）。这是 §3.1「数据不进 IR」+ IR 全 JSON-safe 的必然代价。
 3. **Plot 仍是批量急切 lowering**：Core 已有受限的 incremental program，但 Plot 尚未提供领域 incremental program；数据变化仍重跑 Plot pipeline，再交给 Core compile。对比 Vega 细粒度响应式，数据过滤型交互仍会触及这道墙。
 4. **像素尺寸 lower 期钉死**：`lowerPlots` 必须知道 `width/height`（`pipeline/expand`），scale range 即像素区间 `[0,width]`。plot 不能参与 intrinsic sizing；响应式 resize = 整张重 lower（SVG `viewBox` + CSS 那种纯浏览器缩放默认拿不到）。
-5. **当前纯 `expand` lowering 无文字度量**：`fontSize`/`margin` 是输入参数，现有管线仍依赖字符估算和固定预留，无法完成测量驱动的 tick label 防重叠/旋转/抽稀与 Legend 自适应宽度。metrics 不进入 JSON IR，但可以作为 Core compile capability 由 layout-aware composite 消费；这是当前 Plot 主链尚未接入通用测量的问题，不再视为永久结构上限。
+5. **快照中的纯 `expand` lowering 无文字度量**：`fontSize`/`margin` 是输入参数，现有管线仍依赖字符估算和固定预留，无法完成测量驱动的 tick label 防重叠/旋转/抽稀与 Legend 自适应宽度。metrics 不进入 JSON IR，但可以作为 Core compile capability 由 layout-aware composite 消费；这一限制已非现状：[笛卡尔轴](../../plot/src/pipeline/guide/cartesian-axis.ts)和[极坐标轴](../../plot/src/pipeline/guide/polar-axis.ts)均会测量刻度标签。是否覆盖某一种避让策略，须以相应轴的实现为准。
 6. **Tier1/Tier2 双层 = 表达力被 Kernel 词汇量门控**：plot 每个能力都得能用 Tier 1 图元表达；表达不了就必须由 core owner 补通用原语，并经 `next-kernel → next → next-viz` 集成。这是 PGFPlots/TikZ 税——既是表达力上限也是组织延迟。**这是设计原则本身（§1 / §8 / §9），不是 bug。**
 
 ### 16.2 候选处置（2026-06-07 快照）

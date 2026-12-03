@@ -26,7 +26,7 @@ pipeline/     数据流编排，消费 providers / contract
 - 宿主特有 definition 可以留在宿主包，但必须复用 data 的 contract / registry / pipeline；不依赖视觉语义的 rows / fields / statistics 能力归 data。
 - 函数保持纯计算和 plain data；不要把 ReactNode、class 实例、d3 scale 函数或 renderer 对象放入数据 schema。
 - 数据 schema 必须 100% JSON 可序列化；运行时函数只出现在 definition、resolver option 或 adapter 选项中。
-- 新增或迁移分层能力前，先按根 AGENTS 读取 `standard-structure` 及对应层级 skill。
+- 新增或迁移分层能力前，先按根 AGENTS 读取 [分层规范](../../../.agents/skills/standard/layers/SKILL.md) 及对应层级 skill。
 
 ## 验证
 

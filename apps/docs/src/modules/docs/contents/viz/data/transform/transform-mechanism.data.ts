@@ -1,7 +1,7 @@
-import type { ExternalRow, IRDataTransform } from '@retikz/data';
+import type { DataRecord, IRDataTransform } from '@retikz/data';
 
 /** 两篇原理页共用的最小明细集 */
-export const mechanismRows: Array<ExternalRow> = [
+export const mechanismRows: Array<DataRecord> = [
   { team: 'A', item: 'a1', value: 10 },
   { team: 'A', item: 'a2', value: 30 },
   { team: 'B', item: 'b1', value: 25 },

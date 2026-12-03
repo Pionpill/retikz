@@ -1,14 +1,14 @@
 import { RetikzFoundationError, RetikzFoundationErrorCode } from './error';
 
-/** 归一化 sRGB 颜色与 alpha */
+/** 归一化的 sRGB 颜色与不透明度 */
 export type ParsedCssColor = {
-  /** 红色通道，范围 0~1 */
+  /** 红色通道，范围 `[0, 1]` */
   r: number;
-  /** 绿色通道，范围 0~1 */
+  /** 绿色通道，范围 `[0, 1]` */
   g: number;
-  /** 蓝色通道，范围 0~1 */
+  /** 蓝色通道，范围 `[0, 1]` */
   b: number;
-  /** 不透明度，范围 0~1 */
+  /** 不透明度，范围 `[0, 1]` */
   a: number;
 };
 
@@ -165,8 +165,8 @@ const CSS_NAMED_COLOR_HEX: Readonly<Record<string, number>> = {
 };
 
 /**
- * 静态 CSS 命名颜色对应的小写十六进制清单
- * @description 仅包含 `parseStaticCssColor()` 支持的命名颜色，不包含 transparent、函数和十六进制写法
+ * 静态 CSS 命名颜色对应的小写十六进制映射表
+ * @description 仅包含 `parseStaticCssColor` 支持的标准命名颜色，不包含 `transparent`
  */
 export const staticCssNamedColorHexByName: Readonly<Record<string, `#${string}`>> = Object.freeze(
   Object.fromEntries(
@@ -345,10 +345,10 @@ const parseHexColor = (value: string): ParsedCssColor | null => {
 };
 
 /**
- * 解析无需宿主环境即可确定的静态 CSS color 子集
- * @description 支持命名颜色、transparent、十六进制、逗号分隔的 rgb/rgba/hsl/hsla 和空格分隔的 rgb/hsl；不解析 currentColor 或 var 等环境相关表达式
+ * 解析不依赖宿主环境的静态 CSS 颜色字符串
+ * @description 支持命名颜色、`transparent`、十六进制、逗号分隔的 `rgb`/`rgba`/`hsl`/`hsla` 和空格分隔的 `rgb`/`hsl`；不解析 `currentColor` 或 `var(...)` 等依赖运行环境的表达式
  * @param input 静态 CSS 颜色字符串
- * @returns 归一化 sRGB 通道与 alpha；无效或不支持的颜色返回 null
+ * @returns 归一化的 sRGB 通道与不透明度；无效或不支持时返回 `null`
  */
 export const parseStaticCssColor = (input: string): ParsedCssColor | null => {
   const value = trimAsciiWhitespace(input).toLowerCase();
@@ -376,13 +376,13 @@ export const parseStaticCssColor = (input: string): ParsedCssColor | null => {
 };
 
 /**
- * 把静态 CSS 前景色按权重预合成到不透明静态底色
- * @description 前景自身 alpha 与 weight 相乘，再按 source-over sRGB 得到不含透明度的确定性颜色
- * @param foreground 可带透明度的静态 CSS 前景色
+ * 将静态 CSS 前景色按权重预合成到不透明底色上
+ * @description 前景自身不透明度与 `weight` 相乘作为有效不透明度，再按 sRGB source-over 与 `backdrop` 混合，得到不含透明度的颜色
+ * @param foreground 可含透明度的静态 CSS 前景色
  * @param backdrop 必须完全不透明的静态 CSS 底色
- * @param weight 闭区间 0..1 内的有限合成权重
+ * @param weight 闭区间 `[0, 1]` 内的有限合成权重
  * @returns 六位小写十六进制不透明颜色
- * @throws 颜色不支持、底色含透明度或权重越界时抛出 RetikzFoundationError
+ * @throws 颜色不支持、底色含透明度或权重越界时抛出 `RetikzFoundationError`
  */
 export const compositeOpaqueColor = (foreground: string, backdrop: string, weight: number): `#${string}` => {
   /** 创建颜色原子输入错误 */

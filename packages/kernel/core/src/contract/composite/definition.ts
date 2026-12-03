@@ -41,18 +41,20 @@ type RegisteredDefinition<TArtifact extends JsonValue> = Omit<
   compile: (ir: never, context: CompositeCompileContext, memo?: never) => CompositeEvaluationResult<TArtifact, object>;
 };
 
-/** registry 与 adapter 使用的异构复合定义 */
+/** 供注册表与适配器统一持有的异构复合组件定义 */
 export type AnyCompositeDefinition = RegisteredDefinition<never> | RegisteredDefinition<JsonValue>;
 
 /**
- * 定义 Tier 2 composite 注册项
- * @remarks 保留精确 key、复合组件声明、artifact 与编译回调；注册键一致性由类型约束，定义时不执行运行时校验
+ * 定义复合组件并保留精确的命名空间、类型与产物类型约束
+ * @description 注册键与 schema 输出的一致性在类型层校验，定义时不执行运行时检查
  * @template TNamespace 复合组件注册命名空间的字面量类型
  * @template TType 复合组件注册类型的字面量类型
- * @template TComposite schema 解析后传入编译回调的复合组件声明类型
- * @template TArtifact 组件产物 schema 校验的 JSON 类型，默认 never 表示未声明产物
- * @template TMemo 组件在两次编译间保留的私有数据
+ * @template TComposite 经 schema 解析后传入编译回调的复合组件声明类型
+ * @template TArtifact 产物 schema 校验后的 JSON 类型，默认 `never` 表示不声明产物
+ * @template TMemo 组件在连续编译间保留的私有状态类型，默认 `never`
  * @template TDefinition 保留具体编译回调及扩展字段的完整定义类型
+ * @param definition 复合组件定义对象
+ * @returns 原样返回定义对象
  */
 export const defineComposite = <
   const TNamespace extends string,

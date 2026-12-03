@@ -3,7 +3,7 @@ import type { output, ZodType } from 'zod';
 import { ZodLiteral, ZodObject } from 'zod';
 
 import { RetikzDataError } from '../error';
-import type { FieldMeasurementType, DataTransformModel } from '../model';
+import type { FieldMeasurementType, FieldModel } from '../model';
 import type {
   AnyStatisticsReducerDefinition,
   AnySynchronousStatisticsReducerImplementation,
@@ -15,159 +15,158 @@ import type {
 } from '../operators/regression';
 import type { AnyRowSelectorDefinition, AnySynchronousRowSelectorImplementation } from '../operators/selector';
 import type { DataLineageRecorder } from '../provenance';
-import type { ExternalRow } from '../shared';
+import type { DataRecord } from '../shared';
 import { createTransformSchema } from './factory';
 import type { DataTransformDependency } from './plan';
 import type { IRDataTransform } from './types';
 
-/** transform的闭合调度阶段 */
+/** 数据变换的闭合调度阶段 */
 export const DataTransformPhase = {
-  /** 改变行shape或粒度 */
+  /** 改变行数或数据粒度（如汇总、分箱、筛选） */
   RowShape: 'row-shape',
-  /** 从现有字段派生新字段 */
+  /** 基于现有字段派生新字段 */
   FieldDerive: 'field-derive',
-  /** 只改变行顺序 */
+  /** 仅重排行顺序，不改变字段结构 */
   RowOrder: 'row-order',
-  /** 依赖前序行或分组累计状态派生字段 */
+  /** 依赖前序行或分组累计状态派生字段（如堆叠） */
   CumulativeDerive: 'cumulative-derive',
-  /** 对已绑定位置字段做最终调整 */
+  /** 对已绑定位置字段做最终微调（如抖动） */
   FieldAdjust: 'field-adjust',
 } as const;
 
-/** transform调度阶段取值 */
+/** 数据变换调度阶段取值 */
 export type DataTransformPhase = ValueOf<typeof DataTransformPhase>;
 
-/** transform调度允许绑定的结构类别 */
+/** 数据变换在调度时允许绑定的结构类别 */
 export const DataTransformBindingClass = {
-  /** 产生或覆盖一个字段binding */
+  /** 产出或覆盖一个逻辑字段 */
   Field: 'field',
-  /** 只表达有序consumer */
+  /** 仅表达有序消费关系，不产出新字段 */
   Order: 'order',
 } as const;
 
-/** transform调度结构类别取值 */
+/** 数据变换调度结构类别取值 */
 export type DataTransformBindingClass = ValueOf<typeof DataTransformBindingClass>;
 
-/** transform调度对行和字段结构的闭合影响 */
+/** 数据变换对行结构与字段集合的影响类别 */
 export const DataTransformFieldEffect = {
-  /** 保留现有行和字段并增加或覆盖字段 */
+  /** 保留现有行与字段，仅新增或覆盖输出字段 */
   Preserve: 'preserve',
-  /** 替换现有行shape与字段集合 */
+  /** 替换原有行结构与字段集合 */
   Replace: 'replace',
-  /** 只重排行 */
+  /** 仅重排行顺序，保留全部字段 */
   Reorder: 'reorder',
 } as const;
 
-/** transform调度字段影响取值 */
+/** 数据变换字段影响取值 */
 export type DataTransformFieldEffect = ValueOf<typeof DataTransformFieldEffect>;
 
-/** Definition声明的闭合调度描述 */
+/** 变换定义声明的固定调度元信息，供上层宿主自动编排顺序 */
 export type DataTransformSchedule = Readonly<{
-  /** 固定调度阶段 */
+  /** 所属调度阶段 */
   phase: DataTransformPhase;
-  /** 当前Definition允许的mapping binding类别 */
+  /** 允许的绑定类别 */
   bindingClass: DataTransformBindingClass;
-  /** operation对行和字段结构的影响 */
+  /** 对行结构与字段集合的影响类别 */
   fieldEffect: DataTransformFieldEffect;
 }>;
 
-/** transform输出字段的运行时类型描述 */
+/** 单个变换输出字段的运行时类型描述 */
 export type DataTransformOutputDescriptor = Readonly<{
-  /** operation输出的逻辑字段名 */
+  /** 产出的逻辑字段名 */
   field: string;
-  /** 固定字段类型，或复用当前DataView中另一个字段的类型 */
+  /** 固定测量类型，或声明继承当前视图中另一个已有字段的类型 */
   type?:
     | FieldMeasurementType
     | Readonly<{
-        /** 继承其字段类型的已有输入字段名 */
+        /** 继承其测量类型的已有输入字段名 */
         from: string;
       }>;
 }>;
 
-/** transform对字段类型图的完整影响 */
+/** 变换操作对当前字段模型的完整影响 */
 export type DataTransformOutputModel =
   | Readonly<{
-      /** 保留当前字段类型图并增加或覆盖outputs */
+      /** 保留当前字段模型，并新增或覆盖 `outputs` 列出的字段 */
       kind: 'preserve';
-      /** operation产生的已类型化字段 */
+      /** 本次变换新增或覆盖的字段列表 */
       outputs: Array<DataTransformOutputDescriptor>;
     }>
   | Readonly<{
-      /** 丢弃当前字段类型图并由fields完整重建 */
+      /** 丢弃原有字段模型，按 `fields` 完整重建输出字段集合 */
       kind: 'replace';
-      /** operation之后仍存在的全部已类型化字段 */
+      /** 变换完成后保留的全部字段列表 */
       fields: Array<DataTransformOutputDescriptor>;
     }>;
 
 /**
- * transform apply 上下文
- * @description 自定义 transform 用它读取 / 写入数据来源标记：保行数 transform 通常透传行对象即可保留 sourceIndex；
- *   改行数 transform 若输出行代表一组源行，必须用 groupProvenance 给输出行挂 sourceIndices，避免 locator / datum meta 丢失组级来源；
- *   生成行没有源行时可自然降级
+ * 变换计算函数可访问的运行时上下文
+ * @description 提供行级/组级来源标记的读写方法，以及本次运行的算子注册表与血缘记录器。保行数变换通常浅拷贝行对象即可保留 `SOURCE_INDEX`；改行数变换若一条输出行对应多条源行，应通过 `groupProvenance` 挂载组级来源
  */
 export type TransformContext = {
-  /** 当前阶段已精确解析的拟合依赖 */
+  /** 当前阶段已解析好的回归依赖列表 */
   regressionDependencies?: ReadonlyArray<RegressionDependency>;
-  /** 读单行源序标记；未开启 provenance 或行未打标记时返回 undefined */
-  readSourceIndex: (row: ExternalRow) => number | undefined;
-  /** 读组级源序标记；bin / summarize 或自定义改行数 transform 输出行可能携带 */
-  readSourceIndices: (row: ExternalRow) => Array<number> | undefined;
-  /** 给一个改行数输出行打组级源序标记；成员行无标记时原样返回 */
-  groupProvenance: (out: ExternalRow, members: Array<ExternalRow>) => ExternalRow;
-  /** 当前运行的拟合方法 registry */
+  /** 读取单行来源下标；未开启来源追踪或该行未打标记时返回 `undefined` */
+  readSourceIndex: (row: DataRecord) => number | undefined;
+  /** 读取组级来源下标集合；分箱、汇总或自定义改行数变换的输出行可能携带 */
+  readSourceIndices: (row: DataRecord) => Array<number> | undefined;
+  /** 为改行数变换的输出行挂载组级来源下标；成员行均无标记时原样返回 */
+  groupProvenance: (out: DataRecord, members: Array<DataRecord>) => DataRecord;
+  /** 本次运行的回归方法定义注册表 */
   regressionRegistry?: ReadonlyMap<string, AnyRegressionDefinition>;
-  /** 统计 reducer registry；缺省时使用内置 reducer */
+  /** 统计归约定义注册表；省略时使用内置归约定义 */
   statisticsReducerRegistry?: ReadonlyMap<string, AnyStatisticsReducerDefinition>;
-  /** row selector registry；缺省时使用内置 selector */
+  /** 行选择器定义注册表；省略时使用内置选择器定义 */
   rowSelectorRegistry?: ReadonlyMap<string, AnyRowSelectorDefinition>;
-  /** data lineage recorder；缺省时不记录 transform / reducer / selector 事件 */
+  /** 数据血缘记录器；省略时不记录变换、归约或选择事件 */
   lineage?: DataLineageRecorder;
-  /** 本次明确注册的同步 transform 计算实现 */
+  /** 本次运行的同步变换计算实现注册表 */
   transformImplementationRegistry?: ReadonlyMap<string, AnySynchronousTransformImplementation>;
-  /** 本次同步统计实现 */
+  /** 本次运行的同步统计归约实现注册表 */
   statisticsReducerImplementationRegistry?: ReadonlyMap<string, AnySynchronousStatisticsReducerImplementation>;
-  /** 本次同步选择实现 */
+  /** 本次运行的同步行选择器实现注册表 */
   rowSelectorImplementationRegistry?: ReadonlyMap<string, AnySynchronousRowSelectorImplementation>;
-  /** 本次同步拟合实现 */
+  /** 本次运行的同步回归实现注册表 */
   regressionImplementationRegistry?: ReadonlyMap<string, AnySynchronousRegressionImplementation>;
 };
 
-/** 不读取行、不计算统计量的语义上下文 */
+/** 语义分析阶段使用的只读上下文，不读取行数据也不执行计算 */
 export type TransformSemanticContext = Readonly<{
-  /** 当前阶段的完整字段模型 */
-  model: DataTransformModel;
-  /** 统计语义 registry */
+  /** 当前阶段可见的完整字段模型 */
+  model: FieldModel;
+  /** 统计归约语义定义注册表 */
   statisticsReducerRegistry?: ReadonlyMap<string, AnyStatisticsReducerDefinition>;
-  /** 选择语义 registry */
+  /** 行选择器语义定义注册表 */
   rowSelectorRegistry?: ReadonlyMap<string, AnyRowSelectorDefinition>;
-  /** 拟合语义 registry */
+  /** 回归方法语义定义注册表 */
   regressionRegistry?: ReadonlyMap<string, AnyRegressionDefinition>;
 }>;
 
 /**
- * 数据变换的运行时定义
- * @description definition 是运行时对象，不进入 JSON IR；IR 只保存 `{ kind, params }` 形态的 IRDataTransform
+ * 数据变换的运行时语义定义
+ * @description 描述参数校验、输入输出字段与统计依赖；定义对象仅在运行时注册使用，JSON IR 只保存 `{ kind, params }` 形态的 `IRDataTransform`
  * @template TTransform schema 校验后用于字段分析、依赖声明和执行的数据变换类型
  */
 export type TransformDefinition<TTransform extends IRDataTransform = IRDataTransform> = {
-  /** 完整 transform operation schema；必须含非空 z.literal('kind') 供 registry 提取注册键 */
+  /** 完整变换操作 schema，必须包含非空 `kind` 字面量作为注册键 */
   schema: ZodType<TTransform>;
-  /** 该 transform 消费的源字段名；参与 data.model strict 校验 */
+  /** 声明该变换读取的输入字段名，参与严格模型校验 */
   inputFields?: (operation: TTransform, context: TransformSemanticContext) => Array<string>;
-  /** 完整字段影响；没有类型证据的输出只声明字段名 */
+  /** 声明该变换对字段模型的完整影响；无确定类型证据的输出可省略字段 `type` */
   outputModel: (operation: TTransform, context: TransformSemanticContext) => DataTransformOutputModel;
-  /** 模型和参数的领域不变量 */
+  /** 校验字段模型与参数之间的领域约束，不满足时抛出 `RetikzDataError` */
   validate?: (operation: TTransform, context: TransformSemanticContext) => void;
-  /** 当前 operation 的全部精确统计依赖 */
+  /** 声明当前操作间接依赖的归约、行选择或回归算子 */
   dependencies?: (operation: TTransform, context: TransformSemanticContext) => Array<DataTransformDependency>;
-  /** 允许上层宿主闭合调度该Definition的固定描述 */
+  /** 可选调度元信息，供上层宿主自动排序变换阶段 */
   schedule?: DataTransformSchedule;
 };
 
 /**
- * 变换作者提供参数 schema，完整操作 schema 由统一工厂组装
+ * 调用 `defineTransform` 时传入的变换作者配置
+ * @description 只需提供 `kind` 与参数 `paramsSchema`，完整 `{ kind, params }` schema 会由统一工厂自动组装
  * @template TKind 变换操作的固定注册名称
- * @template TParamsSchema 参数对象的输入与解析契约，决定回调中 params 的类型
+ * @template TParamsSchema 参数对象的输入与解析契约，决定回调中 `params` 的类型
  */
 export type InputTransformDefinition<
   TKind extends string,
@@ -175,16 +174,31 @@ export type InputTransformDefinition<
 > = Omit<TransformDefinition<{ kind: TKind; params: output<TParamsSchema> }>, 'schema'> & {
   /** 变换注册名称 */
   kind: TKind;
-  /** 具体参数的持久化契约，保留默认值及跨字段约束 */
+  /** 变换参数的持久化 schema，可包含默认值及跨字段约束 */
   paramsSchema: TParamsSchema;
 };
 
 /**
- * 组装变换定义，保留判别名称、参数解析结果与语义回调之间的关联
+ * 组装数据变换语义定义，自动构建 `{ kind, params }` schema 并保留参数类型关联
  * @template TKind 变换操作的固定注册名称
- * @template TParamsSchema 参数对象的输入与解析契约，决定回调中 params 的类型
- * @param def 名称、参数 schema 与字段语义；不会自动注册
- * @returns 由统一工厂组装完整操作 schema 的语义定义
+ * @template TParamsSchema 参数对象的输入与解析契约，决定回调中 `params` 的类型
+ * @param def 名称、参数 schema 与字段语义回调；不会自动注册
+ * @returns 带完整操作 schema 的 `TransformDefinition`
+ * @example
+ * ```ts
+ * import { z } from 'zod';
+ * import { defineTransform, FieldMeasurementType } from '@retikz/data';
+ *
+ * const doubleField = defineTransform({
+ *   kind: 'double',
+ *   paramsSchema: z.strictObject({ field: z.string(), as: z.string() }),
+ *   inputFields: op => [op.params.field],
+ *   outputModel: op => ({
+ *     kind: 'preserve',
+ *     outputs: [{ field: op.params.as, type: FieldMeasurementType.Continuous }],
+ *   }),
+ * });
+ * ```
  */
 export const defineTransform = <
   const TKind extends string,
@@ -197,79 +211,79 @@ export const defineTransform = <
 };
 
 /**
- * registry 内部使用的宽类型
- * @description registry 需要存放不同 operation 泛型的 definition；真正调用前必须用对应 schema parse 收窄
+ * 注册表存放异构变换定义时使用的擦除类型
+ * @description 调用语义回调前必须先用对应 `schema` 解析操作参数
  */
 export type AnyTransformDefinition = Omit<
   TransformDefinition<IRDataTransform>,
   'schema' | 'inputFields' | 'outputModel' | 'validate' | 'dependencies'
 > & {
-  /** 不同 definition 的 schema 泛型不同，registry 只关心能从中提取 kind 并执行 parse */
+  /** 用于提取 `kind` 并解析变换参数的 schema */
   schema: ZodType<IRDataTransform>;
-  /** 内部宽类型占位；真正调用前必须用该 definition.schema 解析 operation */
+  /** 声明读取的输入字段；调用前须用 `schema` 解析参数 */
   inputFields?: (operation: never, context: TransformSemanticContext) => Array<string>;
-  /** 内部宽类型占位；真正调用前必须用该definition.schema解析operation */
+  /** 声明对字段模型的完整影响；调用前须用 `schema` 解析参数 */
   outputModel: (operation: never, context: TransformSemanticContext) => DataTransformOutputModel;
-  /** 解析完成后的领域不变量 */
+  /** 校验字段模型与参数的领域约束；调用前须用 `schema` 解析参数 */
   validate?: (operation: never, context: TransformSemanticContext) => void;
-  /** 完整统计依赖 */
+  /** 声明间接统计依赖；调用前须用 `schema` 解析参数 */
   dependencies?: (operation: never, context: TransformSemanticContext) => Array<DataTransformDependency>;
 };
 
 /**
- * 引用唯一语义 Definition 的独立计算实现
+ * 数据变换的独立计算实现
  * @template TTransform schema 校验后用于字段分析、依赖声明和执行的数据变换类型
  * @template TResult 变换计算返回的数据行数组或其 Promise 类型
  */
 export type TransformImplementation<
   TTransform extends IRDataTransform = IRDataTransform,
-  TResult extends Array<ExternalRow> | Promise<Array<ExternalRow>> = Array<ExternalRow> | Promise<Array<ExternalRow>>,
+  TResult extends Array<DataRecord> | Promise<Array<DataRecord>> = Array<DataRecord> | Promise<Array<DataRecord>>,
 > = Readonly<{
-  /** 计算遵守的语义身份 */
+  /** 关联的变换语义定义 */
   definition: TransformDefinition<TTransform>;
-  /** 计算规范行，不修改声明 */
-  apply: (rows: Array<ExternalRow>, operation: TTransform, context: TransformContext) => TResult;
+  /** 对规范化数据行执行变换，不修改操作声明对象 */
+  apply: (rows: Array<DataRecord>, operation: TTransform, context: TransformContext) => TResult;
 }>;
 
 /**
- * 保留语义定义与实际计算参数之间的泛型关联
+ * 定义数据变换的计算实现，保留语义定义与 `apply` 参数之间的类型关联
  * @template TTransform schema 校验后用于字段分析、依赖声明和执行的数据变换类型
  * @template TResult 变换计算返回的数据行数组或其 Promise 类型
- * @param implementation 具备精确参数关联的定义或实现；不会自动注册
- * @returns 原样返回传入对象，保留泛型关联
+ * @param implementation 变换计算实现；不会自动注册
+ * @returns 原样返回传入的实现对象
  */
 export const defineTransformImplementation = <
   TTransform extends IRDataTransform,
-  TResult extends Array<ExternalRow> | Promise<Array<ExternalRow>>,
+  TResult extends Array<DataRecord> | Promise<Array<DataRecord>>,
 >(
   implementation: TransformImplementation<TTransform, TResult>,
 ): TransformImplementation<TTransform, TResult> => implementation;
 
-/** 异构实现注册表中的计算入口 */
+/** 注册表存放异构变换计算实现时使用的类型 */
 export type AnyTransformImplementation = Readonly<{
-  /** 本次 registry 中相同的语义 Definition */
+  /** 关联的变换语义定义 */
   definition: AnyTransformDefinition;
-  /** 精确解析后才能调用的计算入口 */
+  /** 对已解析参数执行变换计算 */
   apply: (
-    rows: Array<ExternalRow>,
+    rows: Array<DataRecord>,
     operation: never,
     context: TransformContext,
-  ) => Array<ExternalRow> | Promise<Array<ExternalRow>>;
+  ) => Array<DataRecord> | Promise<Array<DataRecord>>;
 }>;
 
-/** 同步入口只接受不会返回 Promise 的计算实现 */
+/** 仅允许同步返回的数据变换计算实现 */
 export type AnySynchronousTransformImplementation = Readonly<Omit<AnyTransformImplementation, 'apply'>> &
   Readonly<{
-    /** 同步计算，不探测或启动异步任务 */
-    apply: (rows: Array<ExternalRow>, operation: never, context: TransformContext) => Array<ExternalRow>;
+    /** 同步执行变换计算，不返回 Promise */
+    apply: (rows: Array<DataRecord>, operation: never, context: TransformContext) => Array<DataRecord>;
   }>;
 
 /**
- * 从 transform definition schema 中提取 registry key
- * @description definition schema 必须是包含 `kind: z.literal('<transform-kind>')` 的 ZodObject；该 literal 值就是 registry 唯一键
- * @param schema 注册定义的对象 schema，kind 必须是非空字符串字面量
- * @returns kind 字面量的字符串值
- * @throws {RetikzDataError} schema 不是对象或 kind 不是有效字面量
+ * 从数据变换定义的 schema 中提取唯一注册键
+ * @description schema 必须是对象，且 `kind` 字段必须声明为非空字符串字面量
+ * @param schema 变换定义的对象 schema
+ * @returns `kind` 字面量对应的字符串值
+ * @throws {RetikzDataError} `schema` 不是对象，或 `kind` 不是非空字符串字面量
  */
 export const extractTransformKind = (schema: ZodType): string => {
   if (!(schema instanceof ZodObject)) {

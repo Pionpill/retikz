@@ -8,7 +8,7 @@ import type {
   IRPath,
   IRScope,
 } from '@retikz/core';
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import { readSourceIndex, readSourceIndices } from '@retikz/data';
 import type { IRRibbonWidth } from '@retikz/extension';
 
@@ -134,7 +134,7 @@ export const constantNodeStyleOverrides = (mark: IRPlotMark): Partial<IRNodeDefa
  */
 export const decorateDatum = <T extends IRNode | IRPath>(
   node: T,
-  row: ExternalRow,
+  row: DataRecord,
   transformedIndex: number,
   markType: string,
   markProvenance: MarkProvenance | undefined,
@@ -171,7 +171,7 @@ const omitDisplayFormat = <T extends { text?: unknown; displayFormat?: unknown }
 
 const textForLabel = (
   label: IRPlotMarkNodeLabel | IRPlotMarkPathLabel,
-  row: ExternalRow | undefined,
+  row: DataRecord | undefined,
   labelResolver: ChannelValueResolver<LabelText> | undefined,
   index: number,
   field?: string,
@@ -189,7 +189,7 @@ const collapseResolvedLabels = <T>(labels: Array<T>): T | Array<T> | undefined =
 /** 把 plot Node label 配置解析为 core Node label */
 export const resolveNodeMarkLabels = (
   labels: string | IRPlotMarkNodeLabel | ReadonlyArray<string | IRPlotMarkNodeLabel> | undefined,
-  row: ExternalRow | undefined,
+  row: DataRecord | undefined,
   labelResolver: ChannelValueResolver<LabelText> | undefined,
   encodings?: MarkLabelFieldSource,
   channels?: MarkChannels,
@@ -215,7 +215,7 @@ export const resolveNodeMarkLabels = (
 /** 把 plot path label 配置解析为 core Path label */
 export const resolveGeometryMarkLabels = (
   labels: string | IRPlotMarkPathLabel | ReadonlyArray<string | IRPlotMarkPathLabel> | undefined,
-  row: ExternalRow | undefined,
+  row: DataRecord | undefined,
   labelResolver: ChannelValueResolver<LabelText> | undefined,
   encodings?: MarkLabelFieldSource,
   channels?: MarkChannels,
@@ -246,7 +246,7 @@ type PositionEncodedMark = IRPlotPointMark | IRPlotPathMark | IRPlotIntervalMark
 export const attachDatumLabel = (
   node: IRNode,
   mark: PositionEncodedMark,
-  row: ExternalRow,
+  row: DataRecord,
   labelResolver: ChannelValueResolver<LabelText> | undefined,
   channels?: MarkChannels,
 ): IRNode => {
@@ -267,7 +267,7 @@ export const attachDatumLabel = (
 export const applyNodeChannelDeliveries = (
   node: IRNode,
   mark: IRPlotMark,
-  row: ExternalRow,
+  row: DataRecord,
   channels: MarkChannels,
   nodeKind: 'pointGlyph' | 'pointText' | 'cell',
 ): void => {
@@ -281,7 +281,7 @@ export const applyNodeChannelDeliveries = (
 export const applyPathChannelDeliveries = (
   path: IRPath,
   mark: IRPlotMark,
-  row: ExternalRow | undefined,
+  row: DataRecord | undefined,
   channels: MarkChannels,
 ): IRPath => {
   if (row !== undefined)

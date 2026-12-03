@@ -136,9 +136,11 @@ const canonicalizeLabelPlacement = <TLabel extends PathLabelGeometryOptions>(
 };
 
 /**
- * 将标签位置简写换算为比例，并补齐方向、距离和断线配置
- * @description 默认位置为 0.5，距离和断口每侧留白均为 4；未指定 side 时，随线倾斜的标签居中，其余位于上方
- * @param canAutomaticallyInterrupt 宿主是否允许自动断线；为 true 且标签居中时，缺省的 interrupt 取 true，显式值始终优先
+ * 将路径标签位置简写换算为归一化比例，并补齐方向、距离和断线配置
+ * @description 默认位置为 `0.5`，距离和断口每侧留白均为 `4`；未指定 `side` 时，随线倾斜的标签居中，其余位于上方
+ * @param label 标签的几何放置配置
+ * @param canAutomaticallyInterrupt 宿主是否允许自动断线；为 `true` 且标签居中时，省略的 `interrupt` 取 `true`，显式值始终优先
+ * @returns 补齐全部几何默认值后的标签放置配置
  */
 export const resolvePathLabelPlacement = (
   label: PathLabelGeometryOptions,

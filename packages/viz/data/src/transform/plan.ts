@@ -1,4 +1,4 @@
-import type { DataTransformModel } from '../model';
+import type { FieldModel } from '../model';
 import type { AnyStatisticsReducerDefinition, IRDataReducerOperation } from '../operators/reducer';
 import type { RegressionDependency } from '../operators/regression';
 import type { AnyRowSelectorDefinition, IRDataSelectorOperation } from '../operators/selector';
@@ -37,13 +37,13 @@ export type DataTransformStage = Readonly<{
   /** 全部间接计算依赖 */
   dependencies: Array<DataTransformDependency>;
   /** 当前阶段的完整预期输出模型 */
-  outputModel: DataTransformModel;
+  outputModel: FieldModel;
 }>;
 
 /** 不依赖行数据的语义解析结果 */
 export type DataTransformResolution = Readonly<{
   /** 第一阶段输入模型 */
-  inputModel: DataTransformModel;
+  inputModel: FieldModel;
   /** 固定声明顺序的阶段 */
   stages: Array<DataTransformStage>;
 }>;

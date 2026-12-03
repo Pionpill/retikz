@@ -22,65 +22,63 @@ import type { StepLabelProps } from './StepLabel';
 
 /** 可用 StepLabel 子元素声明步骤标签 */
 type StepLabelChildren = {
-  /** sugar 形态 */
+  /** 通过 `<StepLabel>` 子元素声明步骤标注 */
   children?: ReactNode;
 };
 
 /** 对每个输入分支独立移除 JSX 已表达的 type，保留 fold 的 via 与 fraction 关联 */
 type StepFields<TStep extends InputStep> = TStep extends InputStep ? Omit<TStep, 'type'> : never;
 
-/** Move action：移动游标但不绘制 */
+/** 移动步骤属性：移动当前位置但不绘制路径 */
 export type MoveStepProps = StepFields<InputMoveStep>;
 
-/** Line action：从当前游标到目标点画直线 */
+/** 直线步骤属性：从当前位置到目标点绘制直线 */
 export type LineStepProps = Omit<InputLineStep, 'type' | 'kind'> &
   Partial<Pick<InputLineStep, 'kind'>> &
   StepLabelChildren;
 
-/** Axis-line action：把目标投影到当前 host 的一个局部轴并画单段直线 */
+/** 单轴直线步骤属性：将目标投影到当前局部坐标系的水平或垂直轴并绘制单段直线 */
 export type AxisLineStepProps = StepFields<InputAxisLineStep> & StepLabelChildren;
 
 /**
- * Fold action：两段或三段正交折线
- * @description `-|` / `|-` 使用一个转折点；`-|-` / `|-|` 使用两个转折点，并可用归一化 `fraction` 调整中间腿位置
+ * 折线步骤属性：两段或三段正交折线
+ * @description `-|` / `|-` 使用一个转折点；`-|-` / `|-|` 使用两个转折点，并可用归一化 `fraction` 调整中间段位置
  */
 export type FoldStepProps = StepFields<InputFoldStep> & StepLabelChildren;
 
-/** Cycle action：把当前子路径闭合回最近一次 move 起点 */
+/** 闭合步骤属性：将当前子路径闭合回最近一次移动起点 */
 export type CycleStepProps = StepFields<Extract<InputStep, { kind: 'cycle' }>>;
 
-/** Curve action：二次贝塞尔，一个控制点 */
+/** 二次贝塞尔步骤属性：使用单个控制点绘制二次贝塞尔曲线 */
 export type CurveStepProps = StepFields<InputCurveStep> & StepLabelChildren;
 
-/** Cubic action：三次贝塞尔，两个控制点 */
+/** 三次贝塞尔步骤属性：使用两个控制点绘制三次贝塞尔曲线 */
 export type CubicStepProps = StepFields<InputCubicStep> & StepLabelChildren;
 
 /**
- * Bend action：弧形简记，自动算控制点生成 cubic
- * @description 支持对称弯与非对称弯 / 自环两种模式；同给时 out/in 优先（编译层）。
- *   三者全省时默认 left 对称弯。`from == to`（同节点 / 同坐标）配合 out/in 画自环
+ * 弯曲步骤属性：按方向与角度自动计算三次贝塞尔控制点
+ * @description 支持对称弯与非对称弯/自环两种模式；提供 `outAngle` 或 `inAngle` 时按出射/入射角优先计算，两者均省略时进入对称模式（`bendDirection` 默认 `'left'`、`bendAngle` 默认 `30`）；起点与终点重合时配合 `outAngle` / `inAngle` 可绘制自环
  */
 export type BendStepProps = StepFields<InputBendStep> & StepLabelChildren;
 
-/** Arc action：按起末角度绘制圆弧 / 椭圆弧段；圆心缺省取游标，可显式指定 */
+/** 圆弧步骤属性：按起止角度绘制圆弧或椭圆弧段；圆心缺省时取当前位置，也可显式指定 */
 export type ArcStepProps = StepFields<InputArcStep> & StepLabelChildren;
 
-/** CirclePath action：以游标为圆心绘制圆；无角度=整圆（画完回圆心），带角度=部分圆 */
+/** 整圆/圆弧路径步骤属性：以当前位置为圆心绘制圆；省略起止角度时绘制闭合整圆并停留在圆心，指定角度时绘制部分圆弧 */
 export type CirclePathStepProps = StepFields<IRCirclePathStep> & StepLabelChildren;
 
-/** EllipsePath action：以游标为圆心绘制椭圆；无角度=整椭圆（画完回圆心），带角度=部分椭圆 */
+/** 椭圆路径步骤属性：以当前位置为中心绘制椭圆；省略起止角度时绘制闭合整椭圆并停留在中心，指定角度时绘制部分椭圆弧 */
 export type EllipsePathStepProps = StepFields<IREllipsePathStep> & StepLabelChildren;
 
-/** Rectangle action：两对角定义的轴对齐矩形（可圆角）；编译为 path 命令 */
+/** 矩形路径步骤属性：由两个对角点定义的轴对齐矩形（支持圆角），编译为路径命令 */
 export type RectangleStepProps = StepFields<InputRectangleStep>;
 
 /**
- * Smooth action：过当前游标 + `points` 的平滑曲线
- * @description 游标为隐式首 knot，曲线依次穿过 `points` 每个点；编译期经 centripetal Catmull-Rom 转成 cubic 链。
- *   需前置 step 设游标；游标终于 `points` 末项。`tension` 缺省 1（标准 centripetal CR），<1 更紧、>1 更鼓
+ * 平滑曲线步骤属性：从当前位置出发依次穿过 `points` 生成平滑曲线
+ * @description 当前位置作为隐式起点，编译时通过向心 Catmull-Rom 样条转换为连续三次贝塞尔段，最终停留在 `points` 末点；`tension` 默认为 `1`，小于 `1` 更贴近折线、大于 `1` 更饱满
  */
 export type SmoothStepProps = Omit<InputSmoothStep, 'type' | 'points'> & {
-  /** 游标之后依次穿过的点（顺序敏感）；单点 = 一段曲线，游标终于末点 */
+  /** 当前位置之后依次穿过的目标点列表（顺序敏感）；仅有一个点时生成单段曲线 */
   points: ReadonlyArray<InputTarget>;
 } & StepLabelChildren;
 
@@ -111,7 +109,7 @@ export const Step: FC<StepProps> = () => null;
 Step.displayName = KernelDisplayName.Step;
 
 type StepLabelElementProps = Omit<StepLabelProps, 'children'> & { children?: unknown };
-/** 从 <StepLabel> sugar 中读取首个标签 */
+/** 从 `<StepLabel>` 子元素中读取首个标注 */
 const readStepLabel = (children: ReactNode): IRStepLabel | undefined => {
   let result: IRStepLabel | undefined;
 

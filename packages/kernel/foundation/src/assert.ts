@@ -4,11 +4,11 @@ import { RetikzFoundationError, RetikzFoundationErrorCode } from './error';
 const NON_WHITESPACE_PATTERN = /\S/u;
 
 /**
- * 拒绝空串和全空白字符串
+ * 断言字符串非空且包含非空白字符
  * @param value 待检查的字符串
  * @param label 错误消息中的字段名称
- * @param createOwnerError 仅在校验失败时调用一次的领域错误工厂；返回的错误原样抛出，省略时使用 Foundation 错误
- * @throws 校验失败时抛出工厂返回的领域错误或 RetikzFoundationError；工厂自身抛出的异常原样传播
+ * @param createOwnerError 校验失败时调用的自定义错误工厂；省略时抛出 `RetikzFoundationError`
+ * @throws 校验失败时抛出 `createOwnerError` 返回的错误或 `RetikzFoundationError`
  */
 export const assertNonEmptyString = (value: string, label: string, createOwnerError?: () => RetikzError): void => {
   if (!NON_WHITESPACE_PATTERN.test(value)) {
@@ -24,11 +24,11 @@ export const assertNonEmptyString = (value: string, label: string, createOwnerEr
 };
 
 /**
- * 拒绝非有限数值以及小于等于零的数值
+ * 断言数值为严格大于 0 的有限数
  * @param value 待检查的数值
  * @param label 错误消息中的字段名称
- * @param createOwnerError 仅在校验失败时调用一次的领域错误工厂；返回的错误原样抛出，省略时使用 Foundation 错误
- * @throws 校验失败时抛出工厂返回的领域错误或 RetikzFoundationError；工厂自身抛出的异常原样传播
+ * @param createOwnerError 校验失败时调用的自定义错误工厂；省略时抛出 `RetikzFoundationError`
+ * @throws 校验失败时抛出 `createOwnerError` 返回的错误或 `RetikzFoundationError`
  */
 export const assertPositiveNumber = (value: number, label: string, createOwnerError?: () => RetikzError): void => {
   if (!Number.isFinite(value) || value <= 0) {

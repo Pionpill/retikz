@@ -30,81 +30,79 @@ export type CanonicalPatternLineStyleCycle = {
 };
 
 /**
- * pattern emit 的运行时上下文
- * @description 提供基础尺寸、基础样式、可选方向/周期样式和取整函数，供定义生成 motif 几何
+ * 填充图案生成图元时的运行时上下文
+ * @description 提供基础尺寸、基础样式、可选方向/周期样式与精度取整函数，供图案定义生成单元（tile）内的重复图元
  */
 export type PatternEmitContext = Pick<
   PathPrimitive,
   'stroke' | 'fill' | 'fillRule' | 'opacity' | 'fillOpacity' | 'strokeOpacity' | 'shadow' | 'blendMode'
 > & {
-  /** 解析后的基础尺寸或间距（user units）；最终 tile 周期可由 PatternEmitResult.tileSize 覆盖 */
+  /** 解析后的基础尺寸或间距（绘图坐标单位）；最终单元周期可由 `PatternEmitResult.tileSize` 覆盖 */
   size: number;
-  /** motif 主色（CSS 串，缺省 `currentColor`） */
+  /** 图案主色（CSS 颜色字符串，默认 `'currentColor'`） */
   color: string;
-  /**
-   * tile 背景填充（CSS 串）；缺省透明（字段缺省）
-   * @default undefined
-   */
+  /** 单元背景填充色（CSS 颜色字符串）；省略时背景透明 */
   background?: string;
   /**
-   * motif 描边宽，与圆点半径独立
-   * @description 仅当用户在 `pattern.strokeWidth` 显式给值时存在；缺省时由 motif 自行决定默认值
-   * @default undefined
+   * 图案线条描边宽度，与圆点半径相互独立
+   * @description 仅当用户在 `pattern.strokeWidth` 显式指定时存在；省略时由各图案自行决定默认值
    */
   strokeWidth?: number;
   /** 圆点半径，不参与线型覆盖 */
   radius?: number;
-  /** 解析后的描边 dash pattern；已应用显式值与 dashed / dotted 预设优先级 */
+  /** 已解析的描边虚线模式（已按显式值与 `dashed`/`dotted` 预设优先级合并） */
   dashPattern?: StrokeDashPattern;
-  /** 描边 dash offset */
+  /** 描边虚线起始偏移 */
   dashOffset?: number;
-  /** 描边端点线帽 */
+  /** 描边端帽形状 */
   lineCap?: PathLineCap;
-  /** 描边拐角连接 */
+  /** 描边拐角连接形状 */
   lineJoin?: PathLineJoin;
-  /** 已继承基础字段并解析 preset 的横向线条样式 */
+  /** 已继承基础字段并解析预设的横向线条样式 */
   horizontalStyle?: CanonicalPatternLineStyle;
-  /** 已继承基础字段并解析 preset 的纵向线条样式 */
+  /** 已继承基础字段并解析预设的纵向线条样式 */
   verticalStyle?: CanonicalPatternLineStyle;
-  /** 已按 index 展开并解析继承关系的线条样式周期 */
+  /** 已按索引展开并解析继承关系的线条样式周期 */
   lineStyleCycle?: CanonicalPatternLineStyleCycle;
-  /** 精度取整函数（与 compile/render 同一 round，保几何一致） */
+  /** 与当前编译共享的精度取整函数 */
   round: (n: number) => number;
 };
 
 /**
- * Pattern definition 的扩展 tile 输出
- * @description 用于 motif 周期不同于 `context.size` 的图案；编译器校验并写入最终 Scene tile
+ * 填充图案的扩展单元输出
+ * @description 用于实际重复周期不同于 `context.size` 的图案（如多线周期）；编译器会校验并写入最终场景单元
  */
 export type PatternEmitResult = {
-  /** 最终 tile 周期（user units），必须为 finite 正数 */
+  /** 最终重复单元周期（绘图坐标单位），必须为有限正数 */
   tileSize: number;
-  /** 局部 tile 坐标中的 motif 几何 */
+  /** 局部单元坐标系内的重复图元 */
   motif: Iterable<ScenePrimitive>;
 };
 
-/** Pattern definition 可返回默认周期的 motif iterable，或显式 tile 周期结果 */
+/** 图案定义可返回默认周期的图元集合，或显式指定重复周期的 `PatternEmitResult` */
 export type PatternEmitOutput = Iterable<ScenePrimitive> | PatternEmitResult;
 
 /**
- * 可注册的 pattern 定义
- * @description 描述默认基础尺寸和 motif 几何生成能力；定义本身不进入 IR
+ * 可注册的填充图案定义
+ * @description 描述默认单元尺寸与局部重复图元生成逻辑；定义本身不进入 IR
  */
 export type PatternDefinition = {
-  /** pattern 名称，由 IR pattern paint 的 `shape` 引用 */
+  /** 图案名称，由 IR 图案填充的 `shape` 字段引用 */
   name: string;
   /**
-   * `pattern.size` 省略时的基础尺寸（user units），必须为有限正数；最终 tile 周期可由 emit 结果改写
+   * `pattern.size` 省略时的默认尺寸（绘图坐标单位），必须为有限正数；最终周期可由 `emit` 结果改写
    * @default 8
    */
   defaultSize?: number;
-  /** 局部 tile 坐标中的 motif 几何 */
+  /** 生成局部单元坐标系内的重复图元 */
   emit: (ctx: PatternEmitContext) => PatternEmitOutput;
 };
 
 /**
- * 校验默认尺寸并返回 pattern motif 注册项
- * @throws RetikzCoreError 显式 defaultSize 不是有限正数时抛出
+ * 校验默认尺寸并声明填充图案定义
+ * @param def 填充图案名称、默认尺寸与绘制回调
+ * @returns 原样返回图案定义
+ * @throws 显式 `defaultSize` 不是有限正数时抛出 `RetikzCoreError`
  */
 export const definePattern = (def: PatternDefinition): PatternDefinition => {
   if (def.defaultSize !== undefined && (!Number.isFinite(def.defaultSize) || def.defaultSize <= 0)) {

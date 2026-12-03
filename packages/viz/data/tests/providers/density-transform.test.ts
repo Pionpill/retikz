@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { object } from 'zod';
 
-import type { ExternalRow } from '../../src';
+import type { DataRecord } from '../../src';
 import {
   applyTransforms as applyDataTransforms,
   defineTransform,
@@ -12,10 +12,10 @@ import {
 } from '../../src';
 
 const applyTransforms = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   operations?: Parameters<typeof applyDataTransforms>[1],
   options?: Parameters<typeof applyDataTransforms>[2],
-): Array<ExternalRow> => applyDataTransforms(rows, operations, options).rows;
+): Array<DataRecord> => applyDataTransforms(rows, operations, options).rows;
 
 const densityOperation = (operation: unknown) => TransformSchema.parse(operation);
 
@@ -65,7 +65,7 @@ describe('密度变换 schema（契约）', () => {
 });
 
 describe('密度变换行为（契约）', () => {
-  const rows: Array<ExternalRow> = [
+  const rows: Array<DataRecord> = [
     { species: 'setosa', value: 0 },
     { species: 'setosa', value: 4 },
     { species: 'virginica', value: 10 },

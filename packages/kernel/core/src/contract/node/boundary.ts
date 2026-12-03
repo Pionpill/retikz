@@ -31,14 +31,13 @@ export type InputBoundaryDefinition<TParams extends JsonObject> = {
   /** 从中心指向 toward 的射线与连接面的交点 */
   computeBoundaryPoint: (rect: CenteredBox, toward: Position, params: TParams) => Position;
   /**
-   * 可选的标准方位 anchor 支持；Node 引用中的中心与形状专属名称不调用此回调
-   * @description 未提供时由调用方回退或报告不支持该 anchor
-   * @default undefined
+   * 可选的标准方位锚点解析；节点引用中心或形状专属锚点时不调用此回调
+   * @description 省略时由调用方回退或报错
    */
   resolveAnchor?: (rect: CenteredBox, name: OpenString<Anchor>, params: TParams) => Position | undefined;
 };
 
-/** Boundary 定义的擦除形态：registry 存这个 */
+/** 供注册表统一存储的连接面定义（参数类型擦除为 `JsonObject`） */
 export type BoundaryDefinition = InputBoundaryDefinition<JsonObject>;
 
 /**

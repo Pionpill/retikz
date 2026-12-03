@@ -59,28 +59,30 @@
 
 ## 4. 当前能力域与包角色
 
-| 能力域                         | 主责包          | 解决的问题                                                      | 主要输入                                  | 主要输出                                    | 关键协作包                                                |
-| ------------------------------ | --------------- | --------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------- | --------------------------------------------------------- |
-| Drawing Complete               | `@retikz/core`  | 后端中立的二维图形表达、扩展与编译                              | Core IR、definition、compile options      | Scene、headless manifest                    | `math`、`runtime`、`render`、Standard、adapters、Tier 2   |
-| Data Complete                  | `@retikz/data`  | 宿主无关的数据、字段、transform、statistics、输入解析与 lineage | Data IR、external data、definition        | data view、lineage / provenance             | plot、table、未来 chart / geo                             |
-| Visualization Complete         | `@retikz/plot`  | 把数据语义映射成 core 图形语义                                  | Plot IR、Data 能力、definitions           | Core IR、visualization provenance / locator | `data`、`standard`、`core`、plot adapters                 |
-| Tabular Visualization Complete | `@retikz/table` | 把数据或显式内容组织成具有二维语义结构的表格                    | Table IR、Data 能力、definitions          | Core IR、table manifest / lineage           | `data`、`standard`、`core`、table adapters                |
-| Schematic Graph Complete       | `@retikz/graph` | 提供可组合关系语义、可选 Graph 上下文与可独立绘制的图式呈现     | Graph / Entity / Relation IR、definitions | Core IR、Core namespace identity            | `standard`、`core`、graph adapters、未来 Diagram / Editor |
+| 能力域                         | 主责包          | 解决的问题                                                      | 主要输入                                  | 主要输出                                    | 关键协作包                                                 |
+| ------------------------------ | --------------- | --------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------- | ---------------------------------------------------------- |
+| Drawing Complete               | `@retikz/core`  | 后端中立的二维图形表达、扩展与编译                              | Core IR、definition、compile options      | 原子编译产物（由 Reconciler 组装 Scene）    | `math`、`reconciler`、`render`、Standard、adapters、Tier 2 |
+| Data Complete                  | `@retikz/data`  | 宿主无关的数据、字段、transform、statistics、输入解析与 lineage | Data IR、external data、definition        | data view、lineage / provenance             | Plot、Chart、Table                                         |
+| Visualization Complete         | `@retikz/plot`  | 把数据语义映射成 core 图形语义                                  | Plot IR、Data 能力、definitions           | Core IR、visualization provenance / locator | `data`、`standard`、`core`、plot adapters                  |
+| Chart Encapsulation Complete   | `@retikz/chart` | 用图表配方组合 Plot 语义与外围说明                              | Chart Source、recipe、definitions         | Plot 与展示组件组合                         | Plot、Layout、Standard、Chart adapters                     |
+| Tabular Visualization Complete | `@retikz/table` | 把数据或显式内容组织成具有二维语义结构的表格                    | Table IR、Data 能力、definitions          | Core IR、table manifest / lineage           | `data`、`standard`、`core`、table adapters                 |
+| Schematic Graph Complete       | `@retikz/graph` | 提供可组合关系语义、可选 Graph 上下文与可独立绘制的图式呈现     | Graph / Entity / Relation IR、definitions | Core IR、Core namespace identity            | `standard`、`core`、graph adapters、Diagram、未来 Editor   |
 
 对应设计：
 
 - [`Core 绘图完备设计`](../../packages/kernel/_notes/architecture/core-drawing-complete.md)
 - [`Data 能力完备设计`](../../packages/viz/_notes/architecture/data-capability-complete.md)
 - [`Plot 可视化完备设计`](../../packages/viz/_notes/architecture/plot-visualization-complete.md)
+- [Chart 封装完备设计](../../packages/viz/_notes/architecture/chart-encapsulation-complete.md)
 - [`Table 表格可视化完备设计`](../../packages/viz/_notes/architecture/table-visualization-complete.md)
-- [`Schematic 制图能力域设计`](./schematic-design.md)
-- `packages/schematic/_notes/architecture/schematic-graph-complete.md`（随首个 Graph ADR 建立）
+- [`Schematic 制图能力域设计`](../../packages/schematic/_notes/architecture/schematic-design.md)
+- [Graph 完备设计](../../packages/schematic/_notes/architecture/schematic-graph-complete.md)
 
 `@retikz/math`、`@retikz/reconciler`、`@retikz/render`、React / Vanilla adapters 当前不定义独立完备目标。它们的职责由就近 `AGENTS.md` 约束，并在所属能力域中分别承担纯计算、完整与增量编译执行、Scene 执行、等价暴露或宿主接入义务。未来 geo 等成为独立核心能力域时，必须先定义自己的问题边界和 completeness 文档。
 
 `@retikz/standard` 是 Drawing Complete 在 Core 之上的官方通用 Tier 2 能力层。它相对 Core 保持可选安装，但 Plot、Table、Graph 等官方领域包可以把已经去除领域词汇的绘图能力作为声明依赖消费；依赖只能从领域包指向 Standard，Standard 不得读取领域 IR、scale、数据模型、pipeline 或 runtime。领域包仍拥有从自身语义解析到 Standard 输入的过程，以及 provenance、locator、交互意图和领域诊断。
 
-`@retikz/graph` 是 Schematic 领域的通用关系与呈现基础。它长期拥有 JSON-safe 的 Entity / Relation 语义、可选 `graphDefaults` 与独立 `graphRules` 作者上下文、领域 Definition / resolve，以及直接下沉到 Core Node / Path / Scope 的 composite。Graph Source 组合完整 Core Scope public surface，保持 Core Theme、默认样式、placement、namespace 与失败语义；Graph Theme definition 生成与 Source 同形的稀疏默认，作者通过 graphDefaults 显式覆盖；语义规则独立按 role、kind、predicate、status、direction 等条件选择目标，并复用受限的 Source style / layout 字段。单例精确覆盖继续使用 Core-compatible 字段，不建立平行 Variant 轴。standalone React Graph 复用 Layout 建立 Scene，embedded Graph 只贡献 Scope。Entity 与 Relation 可独立放入任意 Core 内容树；Graph 不维护成员数据库、私有 identity 索引或 Graph-only child grammar。Relation endpoint 复用 Core NodeTarget 与 namespace，因此可以引用 Core 已公开寻址的 Node、Coordinate、resolved Scope，以及把公开 id 下沉到这些 target 的 Plot / Table 等上层 composite。位置、路径、尺寸和内容等实例输入复用对应 Core lower target 的字段与语义，不建立平行 geometry、appearance 或 reference 模型。当前 v0.1 的 Source IR 与 lower surface 正由 ADR-07～09 重新设计。未来 `@retikz/diagram` 单向依赖 Graph，拥有 LLM-first 的 Flow 高层 Source、结构化关系图的布局意图、与 Flow Source 同形的 flowDefaults 及其 Theme 生成来源、独立 routing 配置、单项 style / layout、Graph 语义投影、约束确定化、provider 编排、自动 routing 与布局调度；Flow 配置只投影 Graph element 已开放字段，不反向放宽或绕过 Graph 屏蔽项。Graph 不反向依赖 Diagram，也不拥有实例字段来源的裁决协议。`flow` 是 Diagram 的具体 drawing core，不再作为独立 package owner。Core Sugar 直接输出 Core IR，需要局部布局、target 或 artifact 的元素继续通过公开 Layout / Standard / Core capability lowering；Graph 与 Diagram 都不拥有 Editor 交互状态或 renderer。
+`@retikz/graph` 是 Schematic 领域的通用关系与呈现基础。它长期拥有 JSON-safe 的 Entity / Relation 语义、可选 `defaultGraph` 与独立 `graphRules` 作者上下文、领域 Definition / resolve，以及直接下沉到 Core Node / Path / Scope 的 composite。Graph Source 组合完整 Core Scope public surface，保持 Core Theme、默认样式、placement、namespace 与失败语义；Graph Theme definition 生成与 Source 同形的稀疏默认，作者通过 defaultGraph 显式覆盖；语义规则独立按 role、kind、predicate、status、direction 等条件选择目标，并复用受限的 Source style / layout 字段。单例精确覆盖继续使用 Core-compatible 字段，不建立平行 Variant 轴。standalone React Graph 复用 Layout 建立 Scene，embedded Graph 只贡献 Scope。Entity 与 Relation 可独立放入任意 Core 内容树；Graph 不维护成员数据库、私有 identity 索引或 Graph-only child grammar。Relation endpoint 复用 Core NodeTarget 与 namespace，因此可以引用 Core 已公开寻址的 Node、Coordinate、resolved Scope，以及把公开 id 下沉到这些 target 的 Plot / Table 等上层 composite。位置、路径、尺寸和内容等实例输入复用对应 Core lower target 的字段与语义，不建立平行 geometry、appearance 或 reference 模型。`@retikz/diagram` 单向依赖 Graph，拥有 LLM-first 的 Flow 高层 Source、结构化关系图的布局意图、与 Flow Source 同形的 defaultFlow 及其 Theme 生成来源、独立 routing 配置、单项 style / layout、Graph 语义投影、约束确定化、provider 编排、自动 routing 与布局调度；Flow 配置只投影 Graph element 已开放字段，不反向放宽或绕过 Graph 屏蔽项。Graph 不反向依赖 Diagram，也不拥有实例字段来源的裁决协议。`flow` 是 Diagram 的具体 drawing core，不再作为独立 package owner。Core Sugar 直接输出 Core IR，需要局部布局、target 或 artifact 的元素继续通过公开 Layout / Standard / Core capability lowering；Graph 与 Diagram 都不拥有 Editor 交互状态或 renderer。
 
 ## 5. 完备性的三个维度
 
@@ -155,7 +157,7 @@
 - completeness 文档定义各能力域解决的问题、边界和闭环标准。
 - 根与就近 `AGENTS.md`、`standard-*` skills 负责执行包职责和代码落层。
 - ADR 冻结单次迭代的长期公开决策，镜像 plan 证明它符合适用完备目标；roadmap 只安排已确认缺口的实施顺序。
-- Alpha ADR 与同步简略 plan 在人工确认和实现前，必须共同通过 `develop-completeness` 的 `adr-gate`。主 agent 先自审；只有已确认执行计划授权时才增加一个只读 reviewer，并在修订后复用同一 reviewer 检查新快照。循环上限以计划为准，达到上限仍未 PASS 时交人工决策。
+- Alpha ADR 与同步简略 plan 在人工确认和实现前，必须共同通过 [完备性检查标准](../../.agents/skills/develop/feature/architecture.md#能力完备审计) 的 `adr-gate`。在已确认计划内由独立只读 reviewer 审查，主控裁决；没有独立评审证据不得通过。循环上限以计划为准，达到上限仍未 PASS 时交人工决策。
 - Beta milestone 在实施前和全部 TODO 集成后，分别对 Drawing、Data、Visualization 执行 `code-audit`。入口 findings 只生成候选 TODO，scope 经人工确认后才能实施；出口只允许修复已批准 scope 内的 beta 问题。需要净新增公开能力、组件、IR、schema 或用户可见行为契约的缺口必须退回 Alpha 或延期。
 - subagent、reviewer 与评审轮次必须来自已确认的任务计划，不存在自动派遣授权；ADR 修订与 Beta 修复仍受对应 flow 和当前任务授权约束，不替代人工 scope、commit 或发布授权。
 

@@ -1,7 +1,7 @@
 import { createReadonlyMap } from '@retikz/foundation';
 
 import { RetikzDataError } from '../../error';
-import type { ExternalRow } from '../../shared';
+import type { DataRecord } from '../../shared';
 import { resolveImplementationRegistry } from '../../shared';
 import type { DataTransformDependency, DataTransformOutputDescriptor, TransformContext } from '../../transform';
 import { extractStatisticOperation } from '../registry';
@@ -19,10 +19,10 @@ const BUILTIN_STATISTICS_REDUCER_REGISTRY = createReadonlyMap(
 );
 
 /**
- * 合并内置与自定义统计 reducer 定义，并集中检查 kind 冲突
- * @param custom 自定义语义定义；省略时仅注册内置定义
+ * 构建统计归约定义注册表，合并内置与自定义定义并校验名称冲突
+ * @param custom 自定义统计归约定义列表；省略时仅包含内置定义
  * @returns 每次调用独立创建的名称到定义映射
- * @throws {RetikzDataError} 注册名称重复或定义的 kind 不符合要求
+ * @throws {RetikzDataError} 归约名称重复或 schema 的 `kind` 字段不符合要求
  */
 export const resolveStatisticsReducerRegistry = (
   custom?: ReadonlyArray<AnyStatisticsReducerDefinition>,
@@ -39,12 +39,12 @@ export const resolveStatisticsReducerRegistry = (
 };
 
 /**
- * 注册独立统计计算，不以 kind 猜测语义等价
- * @template TImplementation 自定义归约实现类型，默认限定同步数据行结果
- * @param definitions 已注册的语义定义；省略时使用内置定义注册表
- * @param custom 自定义计算实现；省略时仅注册内置实现
- * @returns 名称到计算实现的映射，保留同步与异步结果类型
- * @throws {RetikzDataError} 实现重复、对应定义未注册或 Definition 对象身份不一致
+ * 构建统计归约计算实现注册表，校验每个实现与已注册语义定义一一对应
+ * @template TImplementation 自定义归约实现类型，默认限定为同步实现
+ * @param definitions 已注册的统计归约语义定义映射；省略时使用 `resolveStatisticsReducerRegistry()`
+ * @param custom 自定义归约计算实现列表；省略时仅包含内置实现
+ * @returns 名称到计算实现的映射，保留同步或异步结果类型
+ * @throws {RetikzDataError} 实现重复注册、对应定义未注册，或关联的语义定义对象不一致
  */
 export const resolveStatisticsReducerImplementationRegistry = <
   TImplementation extends AnyStatisticsReducerImplementation = AnySynchronousStatisticsReducerImplementation,
@@ -118,7 +118,7 @@ export const reducerOutputDescriptors = (
 export const resolveReducerComputation = (
   operation: IRDataReducerOperation,
   context: TransformContext,
-): ((rows: Array<ExternalRow>) => ExternalRow) => {
+): ((rows: Array<DataRecord>) => DataRecord) => {
   const registry = context.statisticsReducerRegistry ?? resolveStatisticsReducerRegistry();
   const definition = requireReducerDefinition(operation, registry);
   const parsed = parseReducerOperation(definition, operation);
@@ -130,7 +130,7 @@ export const resolveReducerComputation = (
     throw new RetikzDataError(`data: reducer "${operation.kind}" has no local implementation`);
 
   return rows => {
-    let out: ExternalRow;
+    let out: DataRecord;
 
     try {
       out = implementation.reduce(rows, parsed, context);

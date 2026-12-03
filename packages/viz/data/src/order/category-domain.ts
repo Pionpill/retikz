@@ -4,7 +4,13 @@ import { BuiltinCategoryOrderMode, inferCategoryDomain } from '../model';
 import type { FieldOrderDefinition } from './contract';
 import { prepareCategoryComparator, resolveFieldOrderRegistry } from './definitions';
 
-/** 校验模型引用的分类顺序，即使当前没有观测值也不能忽略未知名称 */
+/**
+ * 校验字段模型中引用的具名分类排序规则是否均已注册
+ * @description 即使当前尚未读入数据行，也会提前拦截未知排序名称
+ * @param model 待检查的字段模型列表；省略时不执行检查
+ * @param registry 分类排序注册表；省略时使用 `resolveFieldOrderRegistry()`
+ * @throws {RetikzDataError} 某字段引用了未注册的排序规则名称
+ */
 export const assertFieldOrders = (
   model: ReadonlyArray<Pick<IRDataFieldDefinition, 'name' | 'order'>> | undefined,
   registry: ReadonlyMap<string, FieldOrderDefinition> = resolveFieldOrderRegistry(),

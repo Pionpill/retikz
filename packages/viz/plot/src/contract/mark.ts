@@ -1,10 +1,10 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 
 /** 下沉、位置调整与域留白共同消费的实例来源 */
-export type InputMarkInstance = { kind: 'single' } | { kind: 'rows'; rows: Array<ExternalRow> };
+export type InputMarkInstance = { kind: 'single' } | { kind: 'rows'; rows: Array<DataRecord> };
 
 /** 单个几何目标的真实实例身份，独立实例没有数据行 */
-export type MarkInstance = { kind: 'single' } | { kind: 'row'; row: ExternalRow; transformedIndex: number };
+export type MarkInstance = { kind: 'single' } | { kind: 'row'; row: DataRecord; transformedIndex: number };
 
 /** 将实例来源展开为稳定有序的几何消费目标，空结果保持为空 */
 export const markInstances = (input: InputMarkInstance): Array<MarkInstance> =>
@@ -39,5 +39,5 @@ export type IntervalContext = {
     >
   >;
   /** 按 role 保存的比例宽度累积区间；供 variable-width interval lowering / locator 共享，不进 IR */
-  proportionalByRole?: Partial<Record<string, Map<ExternalRow, [number, number]>>>;
+  proportionalByRole?: Partial<Record<string, Map<DataRecord, [number, number]>>>;
 };

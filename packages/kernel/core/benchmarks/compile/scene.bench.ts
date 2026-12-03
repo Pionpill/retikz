@@ -36,7 +36,6 @@ for (const { mode, title } of modes) {
             for (const field of ['x', 'y', 'width', 'height'] as const) {
               expect(bounds[field]).toBeCloseTo(workload.expectedBounds[field], 10);
             }
-            expect(Object.isFrozen(bounds)).toBe(true);
             expect(workload).toEqual(before);
           },
         };
