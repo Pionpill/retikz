@@ -11,7 +11,12 @@ export const BUILTIN_SHAPES: ReadonlyMap<string, ShapeDefinition> = new Map([
   [polygon.name, polygon],
 ]);
 
-/** 解析 shape provider 注册表：内置项先注册，自定义项后注册并复用统一冲突诊断 */
+/**
+ * 构建节点形状（shape）定义注册表（内置形状先注册，自定义形状后注册）
+ * @param shapes 可选的自定义节点形状定义列表
+ * @returns 按名称索引的只读形状注册表
+ * @throws 存在重复名称时抛出 `RetikzCoreError`
+ */
 export const resolveShapeRegistry = (shapes?: ReadonlyArray<ShapeDefinition>): ReadonlyMap<string, ShapeDefinition> =>
   createProviderRegistry({
     capability: 'shape',
