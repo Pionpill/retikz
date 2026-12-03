@@ -101,7 +101,7 @@ export const materializeWeaveOutput = (
   const { provenanceTracker } = runtime.state.execution;
   const { paintRegistry, clipRegistry } = runtime.state.workspace;
   importSceneResources(contribution.resources, paintRegistry, clipRegistry);
-  // 已为本次或先前贡献登记身份，保留原有图元对象，无需克隆后再导入来源。
+  // 已为本次或先前贡献登记身份，保留原有图元对象，无需克隆后再导入来源
   if (provenanceTracker?.[sceneOutputCapture]?.capture && !contribution.provenance) {
     for (const [i, primitive] of contribution.output.primitives.entries()) {
       const z = contribution.zIndices[i];
