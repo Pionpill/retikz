@@ -68,7 +68,7 @@ Reconciler 协调编译与可选宿主准备、提交和恢复；Render 拥有�
 
 ## 6. 性能测量与验收
 
-性能工作遵循 [性能测试](../../.agents/skills/test/performance/SKILL.md)，日常功能检查、发布与只读 review 不自动授权性能运行。独立 Bench 应用的旧方案见[历史设计](./bench-design.md)，不作为现行实施要求。
+性能工作遵循 [性能测试](../../.agents/skills/test/performance/SKILL.md)，日常功能检查、发布与只读 review 不自动授权性能运行。独立 Bench 应用已移除；性能用例在所属包维护。
 
 - Math 测单次算法；Core 测拥有的解析、布局或编译阶段；Reconciler 测完整编译与更新流程。渲染或应用交互成本由相应消费层测量，不能用编译耗时代替帧延迟
 - 每项先确定操作 owner、真实消费或需求假设、输入复杂度与数量、计时边界、输出不变量和预算；采样次数不等于业务规模

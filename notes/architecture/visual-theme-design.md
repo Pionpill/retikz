@@ -8,7 +8,7 @@
 
 ## 1. 定位与效力
 
-领域默认值与目标 Source 同构且稀疏；Theme 是这些默认值的一个来源。Theme 按视觉环境通过 definition 生成默认值，作者通过 `xxxDefaults` 显式指定默认值，实例通过自己的正式字段覆盖。三者复用字段契约，但来源、作用域与优先级不同。
+领域默认值与目标 Source 同构且稀疏；Theme 是这些默认值的一个来源。Theme 按视觉环境通过 definition 生成默认值，作者通过 `defaultXxx` 显式指定默认值，实例通过自己的正式字段覆盖。三者复用字段契约，但来源、作用域与优先级不同。
 
 长期架构维护模型、包边界、结构不变量与视觉人格。版本 ADR 冻结公开字段、行为、失败语义与兼容性；文件范围、测试 case、实施步骤与评审记录进入 ignored 镜像 plan。领域默认片段的精确字段由领域 owner 决定，不构建全仓巨型 Theme schema。
 
@@ -16,7 +16,7 @@
 
 主题与实例若各自维护字段词汇，会产生 token 到 Source 的重复映射、双入口优先级和 schema 漂移。把整个 Source 机械变成 DeepPartial 又会开放 identity、数据、成员列表与 provider 选择，并产生数组和判别联合的合并歧义。
 
-目标是让作者在 xxxDefaults 与实例中使用同一套正式字段，同时保留内置风格、稀疏覆盖、JSON 持久化、可解释解析和 renderer 等价性。结构化本身不是目标；只有具有稳定语义的对象才分组，不按字段数量机械嵌套。
+目标是让作者在 defaultXxx 与实例中使用同一套正式字段，同时保留内置风格、稀疏覆盖、JSON 持久化、可解释解析和 renderer 等价性。结构化本身不是目标；只有具有稳定语义的对象才分组，不按字段数量机械嵌套。
 
 ## 3. 环境、实例与领域默认
 
@@ -26,15 +26,15 @@
 | 实例 `style`                    | 当前对象的直接视觉覆盖；Scope 只接受其既有可级联字段             |
 | 实例 `layout`                   | 当前对象的尺寸、间距与内容排布                                   |
 | 容器 `defaults`                 | 后代具名默认通道与既有继承屏障                                   |
-| owner-local `xxxDefaults`       | 作者直接为领域目标指定稀疏默认，不执行具名 Theme 选择            |
+| owner-local `defaultXxx`        | 作者直接为领域目标指定稀疏默认，不执行具名 Theme 选择            |
 | 领域 rules                      | 按真实语义选择目标后应用受限的 Source 覆盖                       |
 | 已确定的 appearance             | resolve、manifest、inspection 等消费结果，不是作者输入的平行结构 |
 
 Core 只持久化 style / mode selector，通过现有 style definition registry 产生 shared colors 并向 Composite 传递有效环境。领域 definition 接收环境并产生本地默认片段。Core 不静态引用领域 Theme 类型，不把领域配置放入 Scene / Scope 的环境对象。
 
-领域入口采用复数 `graphDefaults`、`diagramDefaults`、`flowDefaults`、`plotDefaults`、`chartDefaults`、`tableDefaults`，按 owner 实际能力提供，不为无消费者的包预建入口。条件规则单独承载，例如 `graphRules`；不把规则数组塞入无条件 defaults。现有 Core `defaults` 仍专用于 node/path/label/arrow 等原通道，不新增 `defaults.graph` 或全仓领域 bag。`xxxDefault`、`xxxDefaultStyle`、同义 `xxxTheme` 和 flat tokens 不与新入口并存。
+领域入口使用 default 前缀： `defaultGraph`、`defaultDiagram`、`defaultFlow`、`defaultPlot`、`defaultChart`、`defaultTable`，按 owner 实际能力提供，不为无消费者的包预建入口。条件规则单独承载，例如 `graphRules`；不把规则数组塞入无条件 defaults。现有 Core `defaults` 仍负责 style、node、path 等继承通道，标签与箭头配置归所属通道，不新增 `defaults.graph` 或全仓领域 bag。`xxxDefault`、`xxxDefaultStyle`、同义 `xxxTheme` 和 flat tokens 不与新入口并存。
 
-具名 Theme 通过 definition 扩展，既可内置也可由宿主注入，不是内置关键字白名单。需要按条件生成默认的 definition 可以返回分离的 defaults 与 rules；其中默认片段与 `xxxDefaults` 复用同一 schema，不再经 token 字典转译。普通作者直接配置默认值无需声明新 Theme 或运行 callback。
+具名 Theme 通过 definition 扩展，既可内置也可由宿主注入，不是内置关键字白名单。需要按条件生成默认的 definition 可以返回分离的 defaults 与 rules；其中默认片段与 `defaultXxx` 复用同一 schema，不再经 token 字典转译。普通作者直接配置默认值无需声明新 Theme 或运行 callback。
 
 `defaults` 的既有几何默认、通道边界与 reset 行为继续成立；Theme 不替代它，reset 不重置 Theme 环境。裸 Core Node / Path 不因具名 Theme 自动获得新的 preset 行为。React Layout 的宿主 CSS 与绘图输入仍按各自 authoring 契约表达。
 
@@ -44,7 +44,7 @@ Core 只持久化 style / mode selector，通过现有 style definition registry
 
 默认值对象外层按 entity、relation、axis、legend、cell 等实际消费目标选择片段，不复制 entities、relations、guides 等实例数组。一个目标片段里的每条路径都必须在对应正式 Source 或命名配置契约中存在，并保持同名、同层级、同值域与同语义。
 
-例如 Entity Source 的 `style.font` 与 `layout.align` 分别对应 `graphDefaults.entity.style.font` 与 `graphDefaults.entity.layout.align`。Theme definition 生成同样的 entity 片段。目标类型是额外的默认作用域；它不声称与整个 Source 根对象逐路径相同。
+例如 Entity Source 的 `style.font` 与 `layout.align` 分别对应 `defaultGraph.entity.style.font` 与 `defaultGraph.entity.layout.align`。Theme definition 生成同样的 entity 片段。目标类型是额外的默认作用域；它不声称与整个 Source 根对象逐路径相同。
 
 片段从权威 owner schema 选择允许默认化的字段。预设、definition 输出、用户覆盖使用同一片段路径；允许字段可以因入口职责进一步收窄。已有小型叶子继续保留原结构，不为追求统一给 label、arrow 或所有 Guide 配置强加 style 包装。
 
@@ -61,7 +61,7 @@ presentation 的文本内容与区域格式应由同一正式区域对象表达�
 
 ### 4.3 单一真源
 
-持久化 `xxxDefaults` 使用闭合嵌套对象，复用正式片段 schema。Theme definition 生成的默认值使用相同路径和值域；只有输入来源不同，不新增平行 token schema。dotted path 仅用于诊断、inspection 或工具导出，不是第二套 authored token map。旧 flat token、同义 xxxTheme、别名和双向 projection 在对应 owner 迁移时删除，不保留双读兼容。
+持久化 `defaultXxx` 使用闭合嵌套对象，复用正式片段 schema。Theme definition 生成的默认值使用相同路径和值域；只有输入来源不同，不新增平行 token schema。dotted path 仅用于诊断、inspection 或工具导出，不是第二套 authored token map。旧 flat token、同义 xxxTheme、别名和双向 projection 在对应 owner 迁移时删除，不保留双读兼容。
 
 用户 Source 由 owner Zod 入口一次解析；不添加通用 JSON walker、undefined 清理、克隆、冻结或二次 schema 复核。运行时 definition 仍通过既有公开注入路径进入，不持久化函数。
 
@@ -83,9 +83,9 @@ Theme、rules、defaults、实例之间同一字段也遵循同一覆盖粒度�
 
 ### 5.3 级联
 
-Core 先按 Scene、外到内 Scope 确定环境与 shared colors。领域用共享值建立 baseline，并经同名 style definition 生成主题默认，再应用作者 `xxxDefaults`，最后应用实例显式字段。shared categorical 没有领域显式覆盖时来自 Core；definition palette 高于共享 baseline，作者 defaults palette 再覆盖它，实例显式 range / scheme 最终胜出。
+Core 先按 Scene、外到内 Scope 确定环境与 shared colors。领域用共享值建立 baseline，并经同名 style definition 生成主题默认，再应用作者 `defaultXxx`，最后应用实例显式字段。shared categorical 没有领域显式覆盖时来自 Core；definition palette 高于共享 baseline，作者 defaults palette 再覆盖它，实例显式 range / scheme 最终胜出。
 
-这条顺序只确定 Theme 生成值、作者领域默认、实例值三种来源的关系；不声称涵盖所有 Scope 通道。具名主题切换不能被当作清空作者 defaults 的操作，条件规则与嵌套 defaults 的具体作用域由 owner 明确冻结。`xxxDefaults` 仍是已有对象的受限表现默认，不因为名称不带 Theme 就开放内容、结构、provider 或 routing 策略。
+这条顺序只确定 Theme 生成值、作者领域默认、实例值三种来源的关系；不声称涵盖所有 Scope 通道。具名主题切换不能被当作清空作者 defaults 的操作，条件规则与嵌套 defaults 的具体作用域由 owner 明确冻结。`defaultXxx` 仍是已有对象的受限表现默认，不因为名称不带 Theme 就开放内容、结构、provider 或 routing 策略。
 
 领域规则遵守原 owner 的匹配与作用域；Theme 默认低于明确的实例覆盖。Core 的 Scope style、defaults 通道、reset 与元素字段仍按 Core 原契约处理，不把跨 owner 的级联压成一个全仓深合并顺序。领域必须冻结其规则与显式默认通道相遇时的优先级，不能让 lowering 新增的默认字段意外遮蔽作者输入。
 
@@ -139,19 +139,19 @@ Core 保持 shared categorical 单一真源。受维护 palette 的长度、色�
 
 ## 9. 自定义与 mode
 
-用户可把 `xxxDefaults` 内联到 Source、保存为 JSON 或作为数据包共享；具名风格由实际消费的各 owner 同名 definition 注入。默认值数据本身不承担 Theme 选择、loader 或 registry 生命周期；不同时接受 Theme 名称、token 对象和结构化默认三种同义输入。
+用户可把 `defaultXxx` 内联到 Source、保存为 JSON 或作为数据包共享；具名风格由实际消费的各 owner 同名 definition 注入。默认值数据本身不承担 Theme 选择、loader 或 registry 生命周期；不同时接受 Theme 名称、token 对象和结构化默认三种同义输入。
 
 light / dark 与视觉人格正交，保持内容、语义对象、布局层级与装饰密度连续。默认只改变背景、前景、对比度、透明度及 palette 的明暗适配，不借 mode 切换改变轴、图例、布局方向或路由策略。风格可以控制已有对象中允许隐藏的装饰部件，不能撤销语义对象。
 
 ## 10. Diagnostics 与 inspection
 
-诊断指向实际 owner 与嵌套 Source 路径，区分环境、definition 生成值、作者 xxxDefaults、规则及实例入口。不能因 defaults 与 definition 输出同形而混淆来源。未知字段、非法值、无效 palette、缺失 definition 与补全后的真实领域不变量由相应边界 fail-loud。
+诊断指向实际 owner 与嵌套 Source 路径，区分环境、definition 生成值、作者 defaultXxx、规则及实例入口。不能因 defaults 与 definition 输出同形而混淆来源。未知字段、非法值、无效 palette、缺失 definition 与补全后的真实领域不变量由相应边界 fail-loud。
 
 inspection 可展示有效值、实际消费者与来源；dotted path 只是结构化字段的定位投影。Core 现有 ThemeTokenSource 的 inherit / local 只表示共享值来源或本地构建，不表示完整优先级；结构迁移不自动重命名这一既有公共类型。不能通过值相等反推来源，也不伪造 Core 未提供的逐 Scope winning lineage。
 
 ## 11. 不变量
 
-- 默认片段与目标 Source 路径及值契约一致；preset、definition 生成值与作者 xxxDefaults 无平行词汇
+- 默认片段与目标 Source 路径及值契约一致；preset、definition 生成值与作者 defaultXxx 无平行词汇
 - 每个字段有实际 consumer；环境默认与内容相关的默认在各自阶段确定
 - 未知字段由 owner schema 拒绝；不引入平行 Source 校验或通用深合并
 - 合法显式值、空组、复合叶子、palette 替换和默认屏障行为稳定
@@ -166,7 +166,7 @@ inspection 可展示有效值、实际消费者与来源；dotted path 只是结
 
 ## 12. 演进边界
 
-新增 Theme 字段先确认正式 Source 语义、默认化资格、owner、consumer 和覆盖粒度。字段移位必须同步目标 Source、xxxDefaults、rules、definition 与文档，不从当前 token 名反推新结构。
+新增 Theme 字段先确认正式 Source 语义、默认化资格、owner、consumer 和覆盖粒度。字段移位必须同步目标 Source、defaultXxx、rules、definition 与文档，不从当前 token 名反推新结构。
 
 跨领域公共规范由架构与 Core 协议 ADR 承载；领域字段集合、规则优先级及 Source 扩展由对应 owner ADR 冻结。Core 协议落在 Kernel milestone 不表示领域包加入 Kernel lockstep，也不授权 Core 引入领域依赖。
 
