@@ -16,6 +16,12 @@ const corePage: Page = {
   sidebarGroup: 'kernel.pkgGroupCore',
   children: [
     {
+      id: 'contracts',
+      label: 'kernel.pkgCoreContracts',
+      difficulty: DocDifficulty.Internals,
+      meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+    },
+    {
       id: 'resolution',
       label: 'kernel.pkgCoreResolution',
       difficulty: DocDifficulty.Advanced,

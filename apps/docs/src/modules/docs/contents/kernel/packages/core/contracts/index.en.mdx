@@ -1,0 +1,249 @@
+---
+title: Contract / Semantic Foundations
+description: Understand @retikz/core internal layering, 100% serializable IR and Schema contracts, four-stage data morphologies, and three-tier error isolation
+---
+
+`@retikz/core` establishes the shared data language and foundational guarantees for the entire drawing pipeline: a unidirectional internal layering, strict rules for what can enter persistent IR, the four-stage evolution from `Input` to `Compiled`, and three-tier isolation for compile-time errors and warnings. Understanding these contracts provides the mental model for semantic resolution, extensions, and compilation stages.
+
+## Internal architecture and unidirectional layers
+
+`@retikz/core` depends only on `@retikz/foundation`, `@retikz/math`, and `zod`. As a runtime-agnostic pure computation package, identical declarations and capability contexts produce deterministic outputs across browsers, Node, and Workers.
+
+Internally, Core is organized into seven unidirectional layers: gray holds low-level error and drawing-geometry utilities, orange defines data and extension contracts, and blue wires built-in registries and atomic compilation stages.
+
+<ComponentPreview files="core-layers" size="lg" hideCode type="flow" />
+
+This top-down layering keeps concerns cleanly separated: persistent IR declarations, extension interfaces, and `Scene` output contracts stay stable at the foundation, while built-in registries, semantic resolution, and element compilation build directly on top of them.
+
+## Serializable IR and Schema contracts
+
+**IR is the common language shared by every authoring entry—React JSX, Vanilla APIs, persisted JSON, and LLM generation.** Every field that enters IR stays 100% JSON-serializable so a scene declaration can be stored, transferred across processes, or generated directly by a model.
+
+- **Version anchor and root entry**: Full scene declarations are validated by <ApiSourceLink label="SceneSchema" path="packages/kernel/core/src/schemas/scene/scene.ts" startLine={49}>`SceneSchema`</ApiSourceLink> and pinned to <ApiSourceLink label="CURRENT_IR_VERSION" path="packages/kernel/core/src/schemas/scene/scene.ts" startLine={20}>`CURRENT_IR_VERSION`</ApiSourceLink> (currently `1`), letting persisted documents track protocol evolution cleanly.
+- **Ingress validation with sparse preservation**: External JSON or untrusted input passes through Zod validation once at ingress to reject invalid fields and out-of-range values. Validation preserves omitted fields as sparse input so Scope inheritance and Themes can supply defaults in the resolution stage.
+- **Self-describing field semantics**: A type signature only tells you `offsetY` is a number, whereas callers and LLMs also need units, axis direction, and boundary behavior. Core encodes those semantics directly on Schema fields via Zod `.describe()`. In <ApiSourceLink label="DropShadowSchema" path="packages/kernel/core/src/schemas/style/effects.ts" startLine={51}>`DropShadowSchema`</ApiSourceLink>:
+
+```ts
+offsetX: number().optional().describe('Horizontal offset in user units.'),
+offsetY: number().optional().describe('Vertical offset in user units; positive is down.'),
+blur: NonNegativeNumberSchema.optional().describe('Blur radius in user units; zero gives a hard edge.'),
+```
+
+Those descriptions spell out user units, screen y-down orientation, and boundary behavior (`blur: 0` yields a hard edge). Structural validity stays in the Schema, while preset expansion and override precedence belong to the semantic resolution stage covered next.
+
+<ComponentAlert
+  type="tip"
+  title="LLM semantic verification"
+  description={
+    <>
+      retikz maintains an <code>evals</code> semantic test suite to verify that property-level Schema descriptions are
+      reliably understood by LLMs. Typical accuracy targets are 95% for lightweight models (such as{' '}
+      <code>gpt-luna</code>) and 99% for general-purpose models (such as <code>gpt-terra</code>). All published retikz
+      packages also ship unminified with the <code>zod</code> dependency and <code>.describe()</code> text intact, so a
+      notable share of package size comes from semantic descriptions—leaving consumers in control of how to bundle or
+      strip them downstream.
+    </>
+  }
+/>
+
+### Atomic schema composition
+
+Many Schemas in Core are factored into minimal reusable units rather than bundled into monolithic objects. For example, <ApiSourceLink label="GraphicStyleSchema" path="packages/kernel/core/src/schemas/style/graphic.ts" startLine={134}>`GraphicStyleSchema`</ApiSourceLink> is composed from standalone color, fill, stroke, opacity, and effect sub-schemas, and fragments of `Node` and `Path` (such as positioning, arrows, and marks) are likewise split along upstream consumption boundaries. Higher-level packages (Standard, Diagram, Plot, Table) cherry-pick only the atomic Schemas they need, keeping validation rules and `.describe()` semantics consistent across the ecosystem:
+
+```ts
+// Core composes GraphicStyleSchema from minimal reusable units
+export const GraphicStyleSchema = strictObject({
+  ...GraphicColorSchema.shape,
+  ...GraphicFillSchema.shape,
+  ...GraphicStrokeSchema.shape,
+  ...GraphicOpacitySchema.shape,
+  ...GraphicEffectsSchema.shape,
+});
+
+// @retikz/standard picks only the atomic Schemas needed for CellStyleSchema
+export const CellStyleSchema = strictObject({
+  ...GraphicColorSchema.shape,
+  ...GraphicOpacitySchema.shape,
+  ...PathStrokeSchema.shape,
+  ...GraphicFillSchema.shape,
+  ...TextVisualSchema.shape,
+  cornerRadius: SurfaceSchema.shape.cornerRadius.unwrap().optional(),
+});
+```
+
+### Layered DSLs and target audiences
+
+IR and Schema form the foundational contract, designed primarily for unambiguous structure so **LLMs can interpret and generate scenes reliably**. Human-facing packages such as `@retikz/vanilla` and `@retikz/react` build ergonomic authoring layers on top—offering shorthands such as `position={[0, 0]}`, `way={['A', 'B']}`, and `arrow="->"` alongside idiomatic framework APIs. Regardless of the authoring surface, every DSL lowers into the same serializable IR before entering Core and Reconciler compilation:
+
+<DocTabs defaultValue="ir">
+<DocTab value="ir" label="Core IR (LLMs & persistence)">
+
+```json
+{
+  "type": "scene",
+  "version": 1,
+  "children": [
+    { "type": "node", "id": "A", "position": [0, 0], "text": "A" },
+    { "type": "node", "id": "B", "position": [180, 0], "text": "B" },
+    {
+      "type": "path",
+      "children": [
+        { "type": "step", "kind": "move", "to": { "id": "A" } },
+        { "type": "step", "kind": "line", "to": { "id": "B" } }
+      ],
+      "arrow": { "end": {} }
+    }
+  ]
+}
+```
+
+</DocTab>
+<DocTab value="react" label="React (component authoring)">
+
+```tsx
+<Layout>
+  <Node id="A" position={[0, 0]}>
+    A
+  </Node>
+  <Node id="B" position={[180, 0]}>
+    B
+  </Node>
+  <Draw way={['A', 'B']} arrow="->" />
+</Layout>
+```
+
+</DocTab>
+<DocTab value="vanilla" label="Vanilla (imperative scripts)">
+
+```ts
+scene({
+  children: [
+    node({ id: 'A', position: [0, 0], text: 'A' }),
+    node({ id: 'B', position: [180, 0], text: 'B' }),
+    path({ way: ['A', 'B'], arrow: '->' }),
+  ],
+});
+```
+
+</DocTab>
+</DocTabs>
+
+## Data morphologies across the pipeline
+
+As an element moves through the pipeline, it passes through four explicitly named data forms: **`InputXxx` → `IRXxx` → `CanonicalXxx` → `CompiledXxx`**.
+
+<ComponentPreview files="data-lifecycle" size="sm" hideCode type="flow" />
+
+| Data form      | Owning layer                         | How it is produced                                                                                         | Key traits and role                                                                                                                                                                                                                                                                                                            |
+| -------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `InputXxx`     | `@retikz/vanilla` / `@retikz/react`  | Authored directly as JSX props or factory arguments                                                        | Optimized for developer ergonomics (`way: ['A', 'B']`, `arrow: '->'`, authoring metadata); normalized into IR before entering Core                                                                                                                                                                                             |
+| `IRXxx`        | `@retikz/core` (Schema layer)        | Normalized from upper DSLs, or produced as external JSON / LLM output and validated via Zod at ingress     | 100% JSON-serializable, sparse (preserving omitted fields for inheritance), free of runtime objects; the shared contract for persistence, transfer, and LLM generation                                                                                                                                                         |
+| `CanonicalXxx` | `@retikz/core` (Semantic resolution) | Produced by `resolveNode` / `resolvePath` using Scope inheritance, Theme palettes, and registries          | All sparse fields and defaults resolved, colors and presets expanded, names bound to runtime Definition objects; zero semantic ambiguity, ready for pure geometry compilation                                                                                                                                                  |
+| `CompiledXxx`  | `@retikz/core` (Element compilation) | Computed by `compileNode` / `compilePath` once coordinates, text metrics, and referenced targets are ready | Carries final geometry (layout boxes, boundary intersections, shortened path commands), structured drawing primitives, and reusable stage slices; assembled by Reconciler into the backend-neutral <ApiSourceLink label="Scene" path="packages/kernel/core/src/contract/scene/scene.ts" startLine={32}>`Scene`</ApiSourceLink> |
+
+Following node A from the running example, trace one node step by step across all four forms:
+
+<DocSteps>
+<DocStep title="InputNode · Authoring input">
+
+Authored via React JSX or a Vanilla factory (<ApiSourceLink label="InputNode" path="packages/kernel/vanilla/src/normalize/element/node.ts" startLine={4}>`InputNode`</ApiSourceLink>), supporting shorthands and authoring metadata before normalization:
+
+```tsx
+<Node id="A" position={[0, 0]} layout={{ minimumSize: { width: 60, height: 40 } }}>
+  A
+</Node>
+```
+
+</DocStep>
+<DocStep title="IRNode · Serializable declaration">
+
+Normalized 100% serializable JSON (<ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={200}>`IRNode`</ApiSourceLink>); omitted `shape` and `style` stay sparse for downstream inheritance:
+
+```json
+{
+  "type": "node",
+  "id": "A",
+  "position": [0, 0],
+  "text": "A",
+  "layout": { "minimumSize": { "width": 60, "height": 40 } }
+}
+```
+
+</DocStep>
+<DocStep title="CanonicalNode · Resolved semantics">
+
+Produced in `resolve` (<ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink>), with `shape` and `boundary` bound to runtime definitions and all default styles, Theme colors, and padding filled in:
+
+```ts
+{
+  id: 'A',
+  shape: { definition: rectangleShapeDefinition, options: {} },
+  boundary: { definition: rectBoundaryDefinition, options: {} },
+  style: { stroke: { kind: 'color', value: '#18181b' }, strokeWidth: 1.5, /* ... */ },
+  layout: { minimumSize: { width: 60, height: 40 }, padding: { x: 10, y: 6 }, /* ... */ },
+  text: { /* resolved text block with font, size, and alignment */ },
+}
+```
+
+</DocStep>
+<DocStep title="CompiledNode · Geometry and primitives">
+
+Produced in `compile` (<ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink>), with measured text, final box geometry, and drawing primitives ready for `Scene` assembly:
+
+```ts
+{
+  layout: {
+    overall: {
+      geometry: {
+        rect: { center: [0, 0], width: 60, height: 40, rotate: 0 },
+        contentCenter: [0, 0],
+        contentSize: { width: 9.2, height: 16 },
+      },
+    },
+  },
+  emit: {
+    overall: {
+      primitives: [/* rectangle frame primitive + centered "A" text primitive */],
+    },
+  },
+}
+```
+
+</DocStep>
+</DocSteps>
+
+This four-state split keeps every boundary unmistakable: **only `IRXxx` crosses serialization and persistence boundaries, `CanonicalXxx` carries resolved semantics without geometry, and `CompiledXxx` carries computed geometry and primitives**—which Reconciler then aggregates into the final `Scene` snapshot for render backends.
+
+## Three-tier error and diagnostic isolation
+
+Beyond normal compilation, composite components also run isolated layout probes—testing a candidate width or arrangement in a sandbox so a failed fit can roll back and try another candidate. To separate retryable candidate failures from genuine bugs, Core splits compile-time issues into three tiers:
+
+| Tier                          | Typical scenarios                                                               | Handling                                                                                   | Entry point                                                                                                                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Fatal contract error**      | Invalid extension return values, misused handles, or broken internal invariants | **Aborts immediately and propagates upward even inside a layout probe**                    | <ApiSourceLink label="createContractViolationError" path="packages/kernel/core/src/resolve/diagnostics.ts" startLine={47}>`createContractViolationError`</ApiSourceLink>           |
+| **Recoverable probe failure** | Candidate overflow against a fixed width or an unready reference during layout  | Caught safely by the layout solver, which discards the candidate and tries an alternative  | <ApiSourceLink label="createLayoutProbeRecoverableError" path="packages/kernel/core/src/resolve/diagnostics.ts" startLine={27}>`createLayoutProbeRecoverableError`</ApiSourceLink> |
+| **Non-fatal compile warning** | Recoverable authoring issues such as duplicate ids or unregistered Composites   | Collected into diagnostics while compilation continues; callers decide how to surface them | <ApiSourceLink label="BuiltinCompileWarningCode" path="packages/kernel/core/src/compile/shared/diagnostics.ts" startLine={7}>`BuiltinCompileWarningCode`</ApiSourceLink>           |
+
+All structured Core errors derive from <ApiSourceLink label="RetikzCoreError" path="packages/kernel/core/src/error.ts" startLine={67}>`RetikzCoreError`</ApiSourceLink> and carry a stable machine-readable <ApiSourceLink label="RetikzCoreErrorCode" path="packages/kernel/core/src/error.ts" startLine={5}>`RetikzCoreErrorCode`</ApiSourceLink> covering stages such as `Schema`, `Provider`, `Resolve`, and `Compile`. Internal classification checks such as <ApiSourceLink label="isFatalProbeError" path="packages/kernel/core/src/resolve/diagnostics.ts" startLine={72}>`isFatalProbeError`</ApiSourceLink> track errors by object identity rather than trusting arbitrary properties on thrown values, keeping error classification reliable even when third-party extensions throw unexpected objects.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Contract / Semantic Resolution',
+      description: 'Follow how sparse declarations combine with scope inheritance and Theme into Canonical structures',
+      url: '/kernel/packages/core/resolution',
+    },
+    {
+      title: 'Extension / Capability Registration',
+      description: 'See how extensions consume Definition contracts and error isolation boundaries',
+      url: '/kernel/packages/core/definitions',
+    },
+    {
+      title: 'Compile / Output Artifacts',
+      description: 'Inspect the final Scene, primitive, and root animation data contracts',
+      url: '/kernel/packages/core/compilation-output',
+    },
+  ]}
+/>

@@ -137,6 +137,7 @@
     "pkgRenderSvg": "render · SVG",
     "pkgRenderCanvas": "render · Canvas",
     "pkgHydration": "render · Hydration",
+    "pkgCoreContracts": "Contract / Semantic Foundations",
     "pkgCoreCompilation": "Compilation / Overview",
     "pkgCoreResolution": "Basics / Semantic Resolution",
     "pkgCoreCoordinates": "Compilation / Coordinate",
