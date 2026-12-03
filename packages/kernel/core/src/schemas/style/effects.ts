@@ -1,6 +1,6 @@
 import type { ValueOf } from '@retikz/foundation';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
-import { object, enum as zodEnum, number, lazy } from 'zod';
+import { strictObject, enum as zodEnum, number } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { CssColorSchema, OpacitySchema } from './color';
@@ -19,19 +19,8 @@ export const ShadowPreset = {
   Xxl: '2xl',
 } as const;
 
-/**
- * 预设档位 → 解析后投影对象单一真源表
- * @description compile 用本表把预设字符串 / `{ preset }` 展开成解析后对象；`none` → null（不产阴影，等价省略）。
- *   单层近似 Tailwind 阴影刻度：`offsetX=0`、暗化半透明黑；exact 值实现期按快照微调
- */
-export const SHADOW_PRESETS: Record<ShadowPreset, CanonicalDropShadow | null> = {
-  none: null,
-  sm: { offsetX: 0, offsetY: 1, blur: 2, color: 'rgba(0,0,0,0.10)' },
-  md: { offsetX: 0, offsetY: 3, blur: 6, color: 'rgba(0,0,0,0.12)' },
-  lg: { offsetX: 0, offsetY: 8, blur: 15, color: 'rgba(0,0,0,0.12)' },
-  xl: { offsetX: 0, offsetY: 12, blur: 25, color: 'rgba(0,0,0,0.12)' },
-  '2xl': { offsetX: 0, offsetY: 20, blur: 40, color: 'rgba(0,0,0,0.18)' },
-};
+/** 阴影预设档位值联合 */
+export type ShadowPreset = ValueOf<typeof ShadowPreset>;
 
 /**
  * W3C 分离式混合模式集（16 个）
@@ -57,26 +46,19 @@ export const BlendMode = {
   Luminosity: 'luminosity',
 } as const;
 
-/** 阴影预设档位值联合 */
-export type ShadowPreset = ValueOf<typeof ShadowPreset>;
-
 /** 混合模式值联合 */
 export type BlendMode = ValueOf<typeof BlendMode>;
 
 /** 校验预设阴影或显式偏移；单独指定的样式字段覆盖预设值 */
-export const DropShadowSchema = object({
+export const DropShadowSchema = strictObject({
   preset: zodEnum(ShadowPreset).optional().describe('Seeds offsets, blur and color.'),
   offsetX: number().optional().describe('Horizontal offset in user units.'),
   offsetY: number().optional().describe('Vertical offset in user units; positive is down.'),
   blur: NonNegativeNumberSchema.optional().describe('Blur radius in user units; zero gives a hard edge.'),
-  color: lazy(() => CssColorSchema)
-    .optional()
-    .describe(
-      'Shadow color, any CSS color (overrides preset); when neither preset nor color given = translucent black rgba(0,0,0,0.5).',
-    ),
-  opacity: lazy(() => OpacitySchema)
-    .optional()
-    .describe('Shadow opacity multiplier applied to the resolved shadow color.'),
+  color: CssColorSchema.optional().describe(
+    'Shadow color, any CSS color (overrides preset); when neither preset nor color given = translucent black rgba(0,0,0,0.5).',
+  ),
+  opacity: OpacitySchema.optional().describe('Shadow opacity multiplier applied to the resolved shadow color.'),
 })
   .refine(s => s.preset !== undefined || (s.offsetX !== undefined && s.offsetY !== undefined), {
     message: 'Provide a `preset`, or explicit `offsetX` + `offsetY`.',
@@ -89,3 +71,17 @@ export type IRDropShadow = ZodInfer<typeof DropShadowSchema>;
 /** 解析后的投影对象（preset 已展开，offset / color 已补齐，不再携带 preset） */
 export type CanonicalDropShadow = Omit<IRDropShadow, 'preset'> &
   Required<Pick<IRDropShadow, 'offsetX' | 'offsetY' | 'color'>>;
+
+/**
+ * 预设档位 → 解析后投影对象单一真源表
+ * @description compile 用本表把预设字符串 / `{ preset }` 展开成解析后对象；`none` → null（不产阴影，等价省略）。
+ *   单层近似 Tailwind 阴影刻度：`offsetX=0`、暗化半透明黑；exact 值实现期按快照微调
+ */
+export const SHADOW_PRESETS: Record<ShadowPreset, CanonicalDropShadow | null> = {
+  none: null,
+  sm: { offsetX: 0, offsetY: 1, blur: 2, color: 'rgba(0,0,0,0.10)' },
+  md: { offsetX: 0, offsetY: 3, blur: 6, color: 'rgba(0,0,0,0.12)' },
+  lg: { offsetX: 0, offsetY: 8, blur: 15, color: 'rgba(0,0,0,0.12)' },
+  xl: { offsetX: 0, offsetY: 12, blur: 25, color: 'rgba(0,0,0,0.12)' },
+  '2xl': { offsetX: 0, offsetY: 20, blur: 40, color: 'rgba(0,0,0,0.18)' },
+};

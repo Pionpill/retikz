@@ -1,4 +1,4 @@
-import { DEFAULT_RESOLVED_THEME } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import * as Graph from '../../src';
@@ -157,8 +157,8 @@ describe('Graph 上下文投影', () => {
       ],
     });
 
-    const projected = Graph.resolveGraph(source, Graph.resolveGraphDefinitionOptions(), DEFAULT_RESOLVED_THEME);
-    const palette = DEFAULT_RESOLVED_THEME.colors.categorical;
+    const projected = Graph.resolveGraph(source, Graph.resolveGraphDefinitionOptions(), DEFAULT_CANONICAL_THEME);
+    const palette = DEFAULT_CANONICAL_THEME.colors.categorical;
 
     expect(projected[0]).toMatchObject({
       style: { color: palette.at(0) },
@@ -187,8 +187,8 @@ describe('Graph 上下文投影', () => {
       ],
     });
 
-    const projected = Graph.resolveGraph(source, Graph.resolveGraphDefinitionOptions(), DEFAULT_RESOLVED_THEME);
-    const paletteColor = DEFAULT_RESOLVED_THEME.colors.categorical.at(0);
+    const projected = Graph.resolveGraph(source, Graph.resolveGraphDefinitionOptions(), DEFAULT_CANONICAL_THEME);
+    const paletteColor = DEFAULT_CANONICAL_THEME.colors.categorical.at(0);
 
     expect(projected[0]).toMatchObject({ style: { color: '#f97316' } });
     expect(projected[1]).toMatchObject({ style: { color: '#16a34a' } });
@@ -210,9 +210,9 @@ describe('Graph 上下文投影', () => {
       ],
     });
 
-    const projected = Graph.resolveGraph(source, Graph.resolveGraphDefinitionOptions(), DEFAULT_RESOLVED_THEME);
+    const projected = Graph.resolveGraph(source, Graph.resolveGraphDefinitionOptions(), DEFAULT_CANONICAL_THEME);
 
     expect(projected[0]).toMatchObject({ style: { color: '#16a34a' } });
-    expect(projected[1]).toMatchObject({ style: { color: DEFAULT_RESOLVED_THEME.colors.categorical.at(1) } });
+    expect(projected[1]).toMatchObject({ style: { color: DEFAULT_CANONICAL_THEME.colors.categorical.at(1) } });
   });
 });

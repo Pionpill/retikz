@@ -22,15 +22,17 @@ export {
   transformAlignmentGuides,
 } from './execution';
 export type {
+  CompositeElementDispatcher,
+  CompositeMemoSlot,
+  CompositeOutputList,
   PendingPathEmission,
+  RetainedProbeOutput,
   ScopeExecutionSteps,
   SubtreeCompileContext,
   SubtreeCompileRuntime,
   SubtreeCompileState,
-  RetainedProbeOutput,
   TreeOutputState,
 } from './execution';
-export type { CompositeMemoSlot } from './execution/composite';
 export * from './provenance';
 export {
   NamespaceStack,

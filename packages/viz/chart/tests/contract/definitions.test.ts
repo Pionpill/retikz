@@ -1,4 +1,4 @@
-import { DEFAULT_RESOLVED_THEME } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject } from 'zod';
@@ -80,7 +80,7 @@ describe('Chart Definition 契约', () => {
 
     expect(
       resolveChartContent(source, {
-        theme: DEFAULT_RESOLVED_THEME,
+        theme: DEFAULT_CANONICAL_THEME,
         recipe: guideRecipe,
         chartThemeDefinitions: [],
         runtime: registry.runtime,

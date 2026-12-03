@@ -178,24 +178,6 @@ export class WeaveEditor {
     }
   }
 
-  /** 空间切换只收集变动子树的名称；普通改名只访问该声明 */
-  private collectIndexChanges(entry: WeaveEntry, changes: WeaveEditResult, descendants = true): void {
-    const state = this.transaction.readState(entry);
-    let parent = state.parent;
-    while (parent.type !== 'root' && !this.transaction.readState(parent).origin.own.localNamespace)
-      parent = this.transaction.readState(parent).parent;
-    changes.namespaces.add(parent);
-    const own = state.origin.own;
-    if (!('namespace' in own)) {
-      if (own.id !== undefined) changes.names.add(own.id);
-      if (own.type === 'node') for (const name of own.aliasIds ?? []) changes.names.add(name);
-    }
-    if (entry.type === 'scope' && descendants) {
-      changes.namespaces.add(entry);
-      for (const child of this.transaction.readState(entry).children) this.collectIndexChanges(child, changes);
-    }
-  }
-
   /** 创建声明条目并登记本次编译的条目与容器索引 */
   createEntry(
     childElement: IRChild,
@@ -259,6 +241,24 @@ export class WeaveEditor {
     return entry;
   }
 
+  /** 空间切换只收集变动子树的名称；普通改名只访问该声明 */
+  private collectIndexChanges(entry: WeaveEntry, changes: WeaveEditResult, descendants = true): void {
+    const state = this.transaction.readState(entry);
+    let parent = state.parent;
+    while (parent.type !== 'root' && !this.transaction.readState(parent).origin.own.localNamespace)
+      parent = this.transaction.readState(parent).parent;
+    changes.namespaces.add(parent);
+    const own = state.origin.own;
+    if (!('namespace' in own)) {
+      if (own.id !== undefined) changes.names.add(own.id);
+      if (own.type === 'node') for (const name of own.aliasIds ?? []) changes.names.add(name);
+    }
+    if (entry.type === 'scope' && descendants) {
+      changes.namespaces.add(entry);
+      for (const child of this.transaction.readState(entry).children) this.collectIndexChanges(child, changes);
+    }
+  }
+
   /** 解析批次容器，地址仅在当前候选结构内有效 */
   private findScope(scopeId: string): WeaveRoot | WeaveScopeEntry {
     const scopeEntry = this.transaction.readState(this.root).scopeIds.get(scopeId);
@@ -285,8 +285,8 @@ export class WeaveEditor {
         const state = this.transaction.readState(container);
         const found = state.ids?.get(target.id);
         if (found !== undefined) return found;
-        if (container.type === 'root') break;
-        container = this.transaction.readState(container).parent;
+        if (state.parent === null) break;
+        container = state.parent;
       }
     }
     throw new RetikzReconcilerError(RetikzReconcilerErrorCode.Contract, 'Unknown Weave target', {
@@ -296,15 +296,10 @@ export class WeaveEditor {
 
   /** 按判别类型替换权威输入，不保留被省略的旧覆盖 */
   private replaceEntryInput(entry: WeaveEntry, input: InputWeaveOwn): void {
-    if (entry.type === 'node' && input.type === 'node')
-      this.transaction.editState(entry).origin = { ...this.transaction.readState(entry).origin, own: input };
-    else if (entry.type === 'coordinate' && input.type === 'coordinate')
-      this.transaction.editState(entry).origin = { ...this.transaction.readState(entry).origin, own: input };
-    else if (entry.type === 'scope' && input.type === 'scope')
-      this.transaction.editState(entry).origin = { ...this.transaction.readState(entry).origin, own: input };
-    else if (entry.type === 'path' && input.type === 'path')
-      this.transaction.editState(entry).origin = { ...this.transaction.readState(entry).origin, own: input };
-    else throw new RetikzReconcilerError(RetikzReconcilerErrorCode.Contract, 'Weave input type does not match target');
+    if (entry.type !== input.type)
+      throw new RetikzReconcilerError(RetikzReconcilerErrorCode.Contract, 'Weave input type does not match target');
+    const state = this.transaction.editState(entry);
+    state.origin = { ...state.origin, own: input } as typeof state.origin;
   }
 
   /** 创建子树并收集新增条目，初始 context 在正式编译遍历时解析更新 */

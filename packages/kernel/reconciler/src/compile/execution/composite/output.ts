@@ -1,6 +1,7 @@
 import type {
   CompileOccurrenceLocator,
   CompositeCompileScopeProps,
+  CompositeOutputChild,
   IRScope,
   SceneClipPath,
   Transform,
@@ -48,6 +49,85 @@ const describeOutputBlock = (
   return primitives ? { input, layouts } : undefined;
 };
 
+/** 将组件生成的 Scope 属性转换为普通作用域声明 */
+const runtimeScopeChildOf = (props: CompositeCompileScopeProps): IRScope => {
+  const { transforms, animations, ...rest } = props;
+  return {
+    type: 'scope',
+    ...rest,
+    ...(transforms === undefined ? {} : { transforms: [...transforms] }),
+    ...(animations === undefined ? {} : { animations: [...animations] }),
+    children: [],
+  };
+};
+
+/** 按声明顺序分发组件输出子项：普通 IR 直接编译，句柄交给绑定子项、重放或生成作用域 */
+export const compileCompositeOutputChildren = (
+  execution: CompositeExecutionContext,
+  outputs: ReadonlyArray<CompositeOutputChild>,
+  offset: number,
+  target: SubtreeCompileRuntime,
+  parentOccurrence: CompileOccurrenceLocator,
+  scopeSegment: typeof CompileExpansionKind.Output | typeof CompileExpansionKind.ScopeChild,
+  compositeDepth: number,
+  owner: CompositeCompileOwner,
+  prepared: PreparedCompositeOutputs,
+  semanticOwner?: CompileOwnerKey,
+  authoredPreliminaryTransforms?: ReadonlyArray<Transform>,
+  clearCompositeInput = false,
+): void => {
+  const childFrame = clearCompositeInput
+    ? { context: { ...target.context, compositeInput: undefined }, state: target.state }
+    : target;
+  for (const [localIndex, child] of outputs.entries()) {
+    const outputIndex = localIndex + offset;
+    if (!isCompositeOutputHandle(execution.runtime, child)) {
+      const childOccurrence: CompileOccurrenceLocator = {
+        sourcePath: parentOccurrence.sourcePath,
+        expansionPath: [...parentOccurrence.expansionPath, { kind: scopeSegment, index: outputIndex }],
+      };
+      execution.host.compilePreparedChild(
+        child,
+        outputIndex,
+        childFrame,
+        childOccurrence,
+        compositeDepth,
+        true,
+        semanticOwner === undefined
+          ? undefined
+          : execution.runtime.state.execution.provenanceTracker?.createOwner(
+              child,
+              outputIndex,
+              semanticOwner,
+              true,
+              execution.runtime.state.execution.namespaceStack.identity,
+            ),
+      );
+      continue;
+    }
+
+    const preparedChild = prepared.outputs.get(child);
+    if (preparedChild === undefined) {
+      throw createExecutionInvariantError('internal: composite output child was not preflighted');
+    }
+
+    compileCompositeOutput(
+      execution,
+      preparedChild.output,
+      outputIndex,
+      target,
+      parentOccurrence,
+      scopeSegment,
+      compositeDepth,
+      owner,
+      prepared,
+      semanticOwner,
+      preparedChild.scopeClipPath,
+      authoredPreliminaryTransforms,
+    );
+  }
+};
+
 /** 编译组件句柄所表示的绑定子项、重放或作用域 */
 export const compileCompositeOutput = (
   execution: CompositeExecutionContext,
@@ -55,11 +135,7 @@ export const compileCompositeOutput = (
   index: number,
   frame: SubtreeCompileRuntime,
   parentOccurrence: CompileOccurrenceLocator,
-  ownerOccurrence: CompileOccurrenceLocator,
-  scopeSegment:
-    | typeof CompileExpansionKind.Output
-    | typeof CompileExpansionKind.ScopeChild
-    | typeof CompileExpansionKind.Output,
+  scopeSegment: typeof CompileExpansionKind.Output | typeof CompileExpansionKind.ScopeChild,
   compositeDepth: number,
   owner: CompositeCompileOwner,
   prepared: PreparedCompositeOutputs,
@@ -137,69 +213,21 @@ export const compileCompositeOutput = (
     semanticOwner: scopeSemanticOwner,
     compileNested: (scopeFrame, scopePreliminaryTransforms) => {
       if (retainedScope) return retainedScope(scopeFrame, scopeSemanticOwner, scopePreliminaryTransforms);
-      for (const [childIndex, child] of output.children.entries()) {
-        if (!isCompositeOutputHandle(execution.runtime, child)) {
-          const childOccurrence: CompileOccurrenceLocator = {
-            sourcePath: scopeOccurrence.sourcePath,
-            expansionPath: [
-              ...scopeOccurrence.expansionPath,
-              { kind: CompileExpansionKind.ScopeChild, index: childIndex },
-            ],
-          };
-          execution.host.compilePreparedChild(
-            child,
-            childIndex,
-            { context: { ...scopeFrame.context, compositeInput: undefined }, state: scopeFrame.state },
-            childOccurrence,
-            compositeDepth,
-            true,
-            scopeSemanticOwner === undefined
-              ? undefined
-              : execution.runtime.state.execution.provenanceTracker?.createOwner(
-                  child,
-                  childIndex,
-                  scopeSemanticOwner,
-                  true,
-                  execution.runtime.state.execution.namespaceStack.identity,
-                ),
-          );
-          continue;
-        }
-
-        const preparedChild = prepared.outputs.get(child);
-        if (preparedChild === undefined) {
-          throw createExecutionInvariantError('internal: execution Scope output child was not preflighted');
-        }
-
-        compileCompositeOutput(
-          execution,
-          preparedChild.output,
-          childIndex,
-          scopeFrame,
-          scopeOccurrence,
-          ownerOccurrence,
-          'scopeChild',
-          compositeDepth,
-          owner,
-          prepared,
-          scopeSemanticOwner,
-          preparedChild.scopeClipPath,
-          scopePreliminaryTransforms,
-        );
-      }
+      compileCompositeOutputChildren(
+        execution,
+        output.children,
+        0,
+        scopeFrame,
+        scopeOccurrence,
+        CompileExpansionKind.ScopeChild,
+        compositeDepth,
+        owner,
+        prepared,
+        scopeSemanticOwner,
+        scopePreliminaryTransforms,
+        true,
+      );
     },
     preResolvedClipPath: preparedScopeClipPath,
   });
-};
-
-/** 将组件生成的 Scope 属性转换为普通作用域声明 */
-const runtimeScopeChildOf = (props: CompositeCompileScopeProps): IRScope => {
-  const { transforms, animations, ...rest } = props;
-  return {
-    type: 'scope',
-    ...rest,
-    ...(transforms === undefined ? {} : { transforms: [...transforms] }),
-    ...(animations === undefined ? {} : { animations: [...animations] }),
-    children: [],
-  };
 };

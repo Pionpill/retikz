@@ -1,5 +1,5 @@
 import type {
-  DataFieldTypeMap,
+  FieldMeasurementTypeMap,
   DataTransformPreparation,
   DataTransformResult,
   InputDataTransformStage,
@@ -87,7 +87,7 @@ export const preparePlotData = async <TSource = never>(
       const rows = binding.result.rows.map(copyRowWithoutSourceIndices);
       const view = createDataView(provenance ? tagSourceIndex(rows) : rows, binding.result.model);
       if (options.invalid === 'error' || options.validateData) {
-        const fieldTypeMap: DataFieldTypeMap = new Map();
+        const fieldTypeMap: FieldMeasurementTypeMap = new Map();
 
         for (const field of view.model) {
           if (field.type !== undefined) fieldTypeMap.set(field.name, field.type);

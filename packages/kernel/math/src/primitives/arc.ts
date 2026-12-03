@@ -53,7 +53,7 @@ export type InputEllipseArcBoundingCandidates = Omit<InputEllipseArcAnglePoint, 
  * @remarks 复杂度：时间 O(1)，空间 O(1)；角度按 360° 周期归一化
  */
 const collectAxisAngles = (lowerAngle: number, upperAngle: number): Array<number> => {
-  if (!Number.isFinite(lowerAngle) || !Number.isFinite(upperAngle) || upperAngle < lowerAngle) return [];
+  if (!Number.isFinite(lowerAngle) || !Number.isFinite(upperAngle)) return [];
 
   const span = upperAngle - lowerAngle;
   if (!Number.isFinite(span) || span >= 360) return [0, 90, 180, 270];
@@ -84,7 +84,7 @@ export const pointAtArcAngle = (center: Position, radius: number, angleDeg: numb
 
 /**
  * 弧的 bbox 极值候选：起点、终点，加 [startAngle,endAngle] 内所有 90°·k 方向的圆周点
- * @description 不去重；端角恰在 90°·k 上时由调用方处理
+ * @description 跳过与端角重合的轴向角；其余候选点不做进一步坐标去重
  * @param input 几何输入参数，字段含义见对应类型
  */
 export const collectArcBoundingCandidates = ({
@@ -92,25 +92,8 @@ export const collectArcBoundingCandidates = ({
   radius,
   startAngleDeg,
   endAngleDeg,
-}: InputArcBoundingCandidates): Array<Position> => {
-  const points: Array<Position> = [
-    pointAtArcAngle(center, radius, startAngleDeg),
-    pointAtArcAngle(center, radius, endAngleDeg),
-  ];
-
-  const lowerAngle = Math.min(startAngleDeg, endAngleDeg);
-  const upperAngle = Math.max(startAngleDeg, endAngleDeg);
-  const normalizedStartAngle = normalizeDegrees(startAngleDeg);
-  const normalizedEndAngle = normalizeDegrees(endAngleDeg);
-
-  for (const angle of collectAxisAngles(lowerAngle, upperAngle)) {
-    // 端角已通过端点投影包含
-    if (angle === normalizedStartAngle || angle === normalizedEndAngle) continue;
-    points.push(pointAtArcAngle(center, radius, angle));
-  }
-
-  return points;
-};
+}: InputArcBoundingCandidates): Array<Position> =>
+  collectEllipseArcBoundingCandidates({ center, radiusX: radius, radiusY: radius, startAngleDeg, endAngleDeg });
 
 /**
  * 角度 a（度）是否落在弧的角度区间 [startAngle, endAngle] 内（含端点，带容差）
@@ -146,7 +129,7 @@ export const pointAtEllipseArcAngle = ({ center, radiusX, radiusY, angleDeg }: I
 
 /**
  * 椭圆弧 bbox 极值候选：起点、终点，加 [start,end] 区间内所有 90°·k 参数角处的椭圆周点
- * @description 只处理轴对齐椭圆弧，候选点不去重
+ * @description 只处理轴对齐椭圆弧；跳过与端角重合的轴向角，其余候选点不做进一步坐标去重
  * @param input 几何输入参数，字段含义见对应类型
  */
 export const collectEllipseArcBoundingCandidates = ({

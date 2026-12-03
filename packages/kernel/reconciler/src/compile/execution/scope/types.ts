@@ -5,13 +5,13 @@ import type {
   CompileOccurrenceLocator,
   IRChild,
   SceneClipPath,
+  ScopePlacementPreparation,
   Transform,
-  prepareScopePlacement,
 } from '@retikz/core';
 
 import type { CompileOwnerKey } from '../../provenance';
 import type { InternalScenePrimitive } from '../shared';
-import type { SubtreeCompileOptions, SubtreeCompileRuntime } from '../subtree';
+import type { SubtreeCompileOptions, SubtreeCompileRuntime, SubtreeCompileState } from '../subtree';
 
 /** 创建 Scope 布局占位项所需的遍历位置与父帧 */
 export type ScopeLayoutPlaceholderContext = {
@@ -51,9 +51,7 @@ export type ScopeVisitHost = {
 /** 单个 Scope 的来源、执行方式与已准备的阶段产物 */
 export type ScopeExecutionOptions = Pick<SubtreeCompileOptions, 'captureScopeTargets' | 'compositeDepth'> & {
   /** 已验证且只读借用的子输出，不再遍历或写入 */
-  selectChildren?: (
-    preparation: ReturnType<typeof prepareScopePlacement>,
-  ) => SubtreeCompileRuntime['state'] | undefined;
+  selectChildren?: (preparation: ScopePlacementPreparation) => SubtreeCompileState | undefined;
   /** 生成 Scope 的出现位置，普通作者 Scope 省略 */
   generatedOccurrence?: CompileOccurrenceLocator;
   /** 经过预检的输出事实，不包含本轮句柄 */
@@ -77,7 +75,7 @@ export type ScopeExecutionSteps = {
   /** 包络阶段完成后的 Core 产物 */
   readonly compiled: CompiledScope;
   /** Core 的放置准备结果 */
-  preparation: ReturnType<typeof prepareScopePlacement>;
+  preparation: ScopePlacementPreparation;
   /** 普通匿名 Scope 不查询自身几何时使用的内部空产物 */
   unusedEnvelope?: CompiledScope['layout']['envelope'];
   /** 在已准备的继承与局部变换下构建子布局 */

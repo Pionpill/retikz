@@ -13,9 +13,10 @@ import type { CompileRuntime, ScopeExecutionSteps, SubtreeCompileContext } from 
 import { createWeaveObservation, matchWeaveReferences, restoreWeaveResources } from '../../shared';
 import type { WeaveStages, WeaveScopeState, WeaveReferenceRead } from '../../shared';
 import {
-  compareScopeCompileProperties,
-  compareScopeCompileInputs,
+  compareInheritance,
   compareScopeClip,
+  compareScopeCompileInputs,
+  compareScopeCompileProperties,
   compareScopeLayoutInputs,
   retainCanonicalScope,
 } from './compare';
@@ -32,10 +33,10 @@ export const resolveWeaveScope = (
 ) => {
   // 1. 输入与继承上下文相同且旧编译无诊断时，复用供后代继承的 canon
   if (
-    previous?.resolve?.value != null &&
+    previous?.resolve?.value !== undefined &&
     previous.compile?.diagnostics.length === 0 &&
     jsonStructuralEquals(previous.resolve.input, child) &&
-    jsonStructuralEquals(previous.resolve.context.inheritedStyle, context.inheritance)
+    compareInheritance(previous.resolve.context.inheritedStyle, context.inheritance)
   )
     return previous.resolve.value;
 
@@ -76,9 +77,9 @@ export const executeWeaveScope = (
 
   // 2. 配置、编译上下文与引用均有效且新旧诊断为空时，恢复资源并复用包络
   if (
-    previous?.resolve?.value != null &&
-    previous.compile != null &&
-    previousCompile?.diagnostics.length === 0 &&
+    previous?.resolve !== undefined &&
+    previousCompile !== undefined &&
+    previousCompile.diagnostics.length === 0 &&
     preparedDiagnostics.length === 0 &&
     compareScopeCompileProperties(previous.resolve.value, canon) &&
     compareScopeCompileInputs(previousCompile.context, compileInputs) &&
@@ -96,7 +97,10 @@ export const executeWeaveScope = (
   // 3. 重新计算包络，并合并准备阶段与本轮编译的诊断和读取事实
   const before = previous?.resolve;
   const reusable =
-    previousCompile?.diagnostics.length === 0 && preparedDiagnostics.length === 0 && before?.value != null;
+    previousCompile !== undefined &&
+    previousCompile.diagnostics.length === 0 &&
+    preparedDiagnostics.length === 0 &&
+    before !== undefined;
   // 含历史引用读取的放置仍走原求值路径，避免跳过本轮依赖登记
   const layout =
     reusable &&

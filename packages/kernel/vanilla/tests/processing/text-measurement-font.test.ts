@@ -1,9 +1,24 @@
 // @vitest-environment jsdom
+import type { ScenePrimitive } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
-describe('browserMeasurer 浏览器端字体与指标适配', () => {
-  it('继承页面默认 font-family 作为测量兜底', async () => {
-    vi.resetModules();
+import { compileToScene } from '../../src';
+
+const findTextPrimitive = (
+  primitives: ReadonlyArray<ScenePrimitive>,
+): Extract<ScenePrimitive, { type: 'text' }> | undefined => {
+  for (const primitive of primitives) {
+    if (primitive.type === 'text') return primitive;
+    if (primitive.type === 'group') {
+      const nested = findTextPrimitive(primitive.children);
+      if (nested !== undefined) return nested;
+    }
+  }
+  return undefined;
+};
+
+describe('默认文字测量器在浏览器端的字体与指标适配', () => {
+  it('继承页面默认 font-family 作为测量兜底', () => {
     const body = document.body;
     const previousFontFamily = body.style.fontFamily;
     body.style.fontFamily = 'Inter, sans-serif';
@@ -27,9 +42,10 @@ describe('browserMeasurer 浏览器端字体与指标适配', () => {
       );
 
     try {
-      const { createDefaultTextMeasurer } = await import('../../src/runtime/runtime');
-      const browserMeasurer = createDefaultTextMeasurer();
-      browserMeasurer('abc', { size: 14 });
+      compileToScene({
+        type: 'scene',
+        children: [{ type: 'node', position: [0, 0], text: [{ segments: [{ text: 'abc' }], font: { size: 14 } }] }],
+      });
 
       expect(context.font).toBe('normal normal 14px Inter, sans-serif');
     } finally {
@@ -38,8 +54,7 @@ describe('browserMeasurer 浏览器端字体与指标适配', () => {
     }
   });
 
-  it('显式 font.family 仍然优先于页面默认字体族', async () => {
-    vi.resetModules();
+  it('显式 font.family 仍然优先于页面默认字体族', () => {
     const measureText = vi.fn(
       () =>
         ({
@@ -59,9 +74,16 @@ describe('browserMeasurer 浏览器端字体与指标适配', () => {
       );
 
     try {
-      const { createDefaultTextMeasurer } = await import('../../src/runtime/runtime');
-      const browserMeasurer = createDefaultTextMeasurer();
-      browserMeasurer('abc', { size: 14, family: 'monospace' });
+      compileToScene({
+        type: 'scene',
+        children: [
+          {
+            type: 'node',
+            position: [0, 0],
+            text: [{ segments: [{ text: 'abc' }], font: { size: 14, family: 'monospace' } }],
+          },
+        ],
+      });
 
       expect(context.font).toBe('normal normal 14px monospace');
     } finally {
@@ -69,8 +91,7 @@ describe('browserMeasurer 浏览器端字体与指标适配', () => {
     }
   });
 
-  it('把 Canvas 返回的负 descent 规范为非负文本度量', async () => {
-    vi.resetModules();
+  it('把 Canvas 返回的负 descent 规范为非负文本度量', () => {
     const context = {
       font: '',
       measureText: () =>
@@ -87,22 +108,30 @@ describe('browserMeasurer 浏览器端字体与指标适配', () => {
       );
 
     try {
-      const { createDefaultTextMeasurer } = await import('../../src/runtime/runtime');
-      const browserMeasurer = createDefaultTextMeasurer();
+      const { scene } = compileToScene(
+        {
+          type: 'scene',
+          children: [
+            {
+              type: 'node',
+              position: [0, 0],
+              shape: 'rectangle',
+              style: { fill: '#000', stroke: 'none' },
+              layout: { padding: 0, minWidth: 0, minHeight: 0 },
+              text: [{ segments: [{ text: '一' }], font: { size: 16 } }],
+            },
+          ],
+        },
+        { compile: { padding: 0 } },
+      );
 
-      expect(browserMeasurer('一', { size: 16 })).toEqual({
-        width: 16,
-        height: 7,
-        ascent: 7,
-        descent: 0,
-      });
+      expect(findTextPrimitive(scene.primitives)?.y).toBe(3.5);
     } finally {
       getContextSpy.mockRestore();
     }
   });
 
-  it('把 Canvas 返回的负 ascent 规范为非负文本度量', async () => {
-    vi.resetModules();
+  it('把 Canvas 返回的负 ascent 规范为非负文本度量', () => {
     const context = {
       font: '',
       measureText: () =>
@@ -119,15 +148,24 @@ describe('browserMeasurer 浏览器端字体与指标适配', () => {
       );
 
     try {
-      const { createDefaultTextMeasurer } = await import('../../src/runtime/runtime');
-      const browserMeasurer = createDefaultTextMeasurer();
+      const { scene } = compileToScene(
+        {
+          type: 'scene',
+          children: [
+            {
+              type: 'node',
+              position: [0, 0],
+              shape: 'rectangle',
+              style: { fill: '#000', stroke: 'none' },
+              layout: { padding: 0, minWidth: 0, minHeight: 0 },
+              text: [{ segments: [{ text: '_' }], font: { size: 16 } }],
+            },
+          ],
+        },
+        { compile: { padding: 0 } },
+      );
 
-      expect(browserMeasurer('_', { size: 16 })).toEqual({
-        width: 16,
-        height: 3,
-        ascent: 0,
-        descent: 3,
-      });
+      expect(findTextPrimitive(scene.primitives)?.y).toBe(-1.5);
     } finally {
       getContextSpy.mockRestore();
     }

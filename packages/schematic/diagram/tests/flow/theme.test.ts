@@ -1,5 +1,5 @@
 import type { CanonicalTheme } from '@retikz/core';
-import { DEFAULT_RESOLVED_THEME } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../src/errors';
@@ -10,7 +10,7 @@ import { resolveFlowDiagram } from '../../src/flow/resolve';
 import { parseTestFlowDiagram } from './fixtures';
 
 const themeWith = (overrides: Partial<CanonicalTheme>): CanonicalTheme => ({
-  ...DEFAULT_RESOLVED_THEME,
+  ...DEFAULT_CANONICAL_THEME,
   ...overrides,
 });
 

@@ -1,4 +1,5 @@
 import type { StrokePathResolution } from '../../../resolve';
+import { hasPreparedOverall } from '../../shared';
 import { emitStrokePath } from './emit';
 import { layoutStrokePath } from './layout';
 import type { CompiledStrokePath, PreparedStrokePathCompilation, StrokePathCompileContext } from './types';
@@ -9,8 +10,7 @@ export const compileStrokePath = (
   context: StrokePathCompileContext,
   prepared?: PreparedStrokePathCompilation,
 ): CompiledStrokePath => {
-  if (prepared?.emit?.overall !== undefined)
-    return { ...prepared, emit: { ...prepared.emit, overall: prepared.emit.overall } };
+  if (hasPreparedOverall(prepared?.emit)) return { ...prepared, emit: prepared.emit };
   const layout = layoutStrokePath(resolution, context, prepared?.layout);
   const emit = emitStrokePath(resolution, layout.overall, context, prepared?.emit);
   return { layout, emit };

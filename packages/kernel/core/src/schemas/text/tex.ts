@@ -1,8 +1,8 @@
-import { object, string, boolean } from 'zod';
+import { strictObject, string, boolean } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 /** 校验供公式转换能力消费的 LaTeX 源码与行内或块级度量模式 */
-export const TexContentSchema = object({
+export const TexContentSchema = strictObject({
   tex: string().describe('LaTeX source rendered to glyph paths by an injected lowerTex capability.'),
   displayMode: boolean().optional().describe('Use display metrics instead of the default inline metrics.'),
 }).describe('Formula passed to lowerTex.');

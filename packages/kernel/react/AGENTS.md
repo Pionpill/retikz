@@ -60,11 +60,11 @@ shared/                 跨模块共享的组件展示名、事件契约与嵌�
 ## Renderer 接线
 
 - 输入是 Vanilla readonly processing result，不在 renderer 里重做 IR -> Scene 编译或 Runtime session。
-- `Layout` 复用 Vanilla 的 `SceneViewOptions`，只补 JSX 与 React 生命周期属性；客户端复用 `SceneRuntime`，完整 IR / JSX 输入变化走 `replace`。React 不定义编译模式或推导增量批次。
+- `Layout` 复用 Vanilla 的 `SceneViewOptions`，只补 JSX 与 React 生命周期属性；客户端复用 `SceneRuntime` 与 `@retikz/vanilla/dom` 的 `createDomRenderTarget`，未显式指定模式时默认启用增量协调器，能构造元素补丁时通过 `element-batch.ts` 提交 `update`，否则走 `replace`。
 - SSR SVG 只输出 opaque seed，首次客户端 layout effect 以 `adopt` 接管；后续 render 不重写 Render-owned descendants。
 - 坐标、anchor、bbox 等几何计算属于 core；react renderer 不重复实现。
 - SVG 输出形态优先改 `@retikz/render/svg`；react 侧保持 `SvgNode -> ReactElement` 薄映射。
-- `browser-measurer.ts` 只实现浏览器端 text measurement，并注入 Vanilla processing；服务端 / 测试环境使用 fallback measurer。
+- 默认浏览器端文字测量与 SSR 降级统一由 `@retikz/vanilla` 的 `SceneRuntime` 负责，不在 react 侧重复维护测量器。
 - 多个 `<Layout>` 实例共享页面时，资源 id 必须通过 idPrefix / hash 避免冲突。
 
 ## 公开 API
@@ -78,5 +78,5 @@ shared/                 跨模块共享的组件展示名、事件契约与嵌�
 
 ## 测试
 
-- core 侧优先覆盖几何和编译；react 侧重点测 `buildIR`、prop 传递、Sugar 展开、hydration / renderer 接线。
+- core 侧优先覆盖几何和编译；react 侧重点测 `convertReactToInputScene`、prop 传递、Sugar 展开、hydration / renderer 接线。
 - DOM 相关测试用 `happy-dom` / `jsdom` 环境，并在测试或 vitest config 中明确标注。

@@ -35,7 +35,7 @@ retikz 是受 LaTeX TikZ 启发的 TypeScript 绘图库：用组件或 JSON IR �
 - 任务开始先按“任务规模与执行策略”判定小 / 中 / 大，再加载对应 flow；多个条件并存时取最高级。
 - 查找 ADR 先用 `pnpm adr:search <关键词> --owner <owner>` 检索摘要，可加 `--version v0.x`；未命中时换词、扩大范围或加 `--body` 补查。再阅读全文命中 ADR 并追踪前置 / 替代关系，不默认全量读取；检索规范见 `develop-design`，发布全文审计不因此省略。
 - 新增、移动、拆分或审查 `packages/**` 的目录、文件、导出类型、函数、枚举、registry 或组件命名时，先读 `.agents/skills/standard-name/SKILL.md`。改文件分层、依赖方向、shared / schemas / contract / providers / resolve / Vanilla normalize / pipeline / compile、define-registry 能力，或进行 Tier 2 composite 设计 / review 前，先读 `.agents/skills/standard-structure/SKILL.md`，再按实际层级读取其 references；命名仍以 standard-name 为准。
-- 写 `apps/docs` 正文、demo、导航、i18n、schema registry 前，先读 `docs-doc-principle`；再按页型选择主写作 skill，共享组件、controls、测量、插图与导航规则只按触发条件加载 references，不全量读取。
+- 写或评审 `apps/docs` 正文、demo、插图与导航前，读 `docs-write` 并按需加载对应 references；写公开 JSDoc、生成 API 参考或维护 Schema registry 读 `docs-reference`；博客与外站转换读 `docs-blog`；改站点 React/UI 代码读 `develop-docs`。
 - 大型任务在执行计划获用户确认后读 `flow-long-task`；性能测试明确获准结果后自动优化时，也按 `test-performance` 使用其状态管理，不因此升级任务规模。其余中小型任务不读 `flow-long-task`。主模型为 Astra / Sol 且计划已授权多 agent 协作时再读 `gpt-develop-flow`，主模型为 Carbon / Neon 时读 `gemini-develop-flow`（Gemini 写改文档时也可直接遵循其中的文档重写规则）；中型仅在包含可分离实现或专项评审且计划明确授权模型角色分工时启用多 agent 调度。中小型任务不因多文件、多步骤或可能多 commit 自动升级。
 - Alpha / Beta / RC 按 `flow-development` 选择阶段 reference；主题按 `theme-contract` 选择风格 reference。发包、跨模型评审、文档外站转换按对应 skill 执行，不把步骤复制进 AGENTS。
 - ADR 分当期与长期：各 owner 的 `v<major>.<minor>/` 存编号提案，长期决策在 `settled/` 平铺主题文件，不编号；roadmap 按版本平铺在所属组的 `_notes/roadmaps/`（保留 family 层），只记录版本目标与必要边界；未排期待办按最小职责范围进入组或模块的 `_notes/TODO.md`，ADR 仅用编号链接，细则见 `develop-design`。ADR `Accepted` 表示设计获批，不代表实现或发布完成。
@@ -177,8 +177,9 @@ Control: <human-directed|llm-autonomous>
 
 - 仅用于开发调试的代码及其专属计算统一放入 `if (__DEV__)`；生产必需的校验、异常和用户诊断回调不得受此开关控制。Vite 入口接入共享 DEV 插件，仓库内 Node/tsx 源码入口预加载 `config/dev-runtime.mjs`；库产物保留环境判断，由消费方生产构建裁剪。业务源码不自行读取 `NODE_ENV` 或定义运行时 DEV 常量。
 - TypeScript ESM；目录、文件、符号、enum、registry 和组件命名统一遵循 `standard-name`。
+- 互斥分支达到 3 个及以上（含默认分支）时，使用 `switch/case`，不用 `if/else if/else` 链。
 - 调用方负责在输入被使用期间保持已类型化的配置、定义及其成员稳定；内部不为防范调用方原地修改而复制、冻结输入或检查其稳定性，违约后果由调用方承担。
-- 外部输入需要运行时不可变快照时，只在接收边界对本方拥有的数据使用 `Object.freeze` 等手段；不冻结借用的调用方对象。内部只读约束用 `readonly` / `ReadonlyArray` 表达，不为中间结果逐层复制或冻结。
+- 外部输入需要运行时不可变快照时，只在接收边界对本方拥有的数据使用 `Object.freeze` 等手段；不冻结借用的调用方对象。仅公开只读快照、共享容器防误改入参及 COW 事务槽使用只读类型；单向内部上下文、阶段产物与可变容器不机械嵌套 `Readonly`，也不为中间结果逐层复制或冻结。
 - 内部代码依赖明确的 TypeScript 类型契约，不为纯 JavaScript 调用额外维护 `unknown`、`typeof`、`Array.isArray`、对象结构探测、重复 `throw` 或错误分支；纯 JavaScript 调用方自行负责类型校验。
 - `packages/**/src` 由 Retikz 主动创建的错误必须是 `RetikzError` 或其子类，自定义错误类统一命名为 `RetikzXxxError`；每个发布包一般只保留一个统一的 `Retikz<Package>Error`，通过 code、message、details 与 cause 区分失败。只有错误边界独立且调用方确实需要按 class 分支，或存在额外稳定结构字段时，才允许增加专用错误类型。生产源码不得创建原生 `Error`；第三方或用户回调异常在 Retikz API 边界包装为 owner 错误并原样保留为 `cause`，测试可用原生 `Error` 模拟外部失败。
 - JSON、持久化配置和其他类型不明确的外部输入只在 parse / schema 入口完成一次解析和校验；adapter 只将已类型化的 `InputXxx` 调度至 Vanilla API `normalizeXxx`。纵向领域 `resolveXxx` 只校验补全后才出现的领域不变量与真实上下文错误；不得在 normalize、resolve、lower 或 emit 重复 schema 已覆盖或明确 TypeScript 类型已保证的校验。已类型化的 Tier 2 封装和扩展回调由作者负责满足契约，不强制 Schema 解析；用户编写的代码不等同于外部数据。校验边界按数据来源判断，不按包边界判断；内部调用、跨包传递和官方编译产物消费不得重复执行 schema 结构校验。Schema 仍可用于类型派生与权威默认值复用，不得借此重新解析完整内部对象。

@@ -3,7 +3,8 @@ import { compileBuiltinStroke } from '../../../providers';
 import { createContractViolationError, guardProviderOutput } from '../../../resolve';
 import type { IRPosition } from '../../../schemas';
 import { snapshotProviderPosition, snapshotScenePrimitives } from '../../shared';
-import type { BoundPathResolution, PathCompileContext, PreparedPathCompilation } from '../types';
+import type { PreparedStrokePathCompilation } from '../stroke';
+import type { BoundPathResolution, PathCompileContext } from '../types';
 import { createPathDefinitionContext } from './context';
 
 /** 校验并快照化路径 Definition 返回的图元与边界点 */
@@ -30,7 +31,7 @@ const snapshotPathCompileResult = (
 export const emitDefinedPath = (
   resolution: BoundPathResolution,
   context: PathCompileContext,
-  prepared?: PreparedPathCompilation['stroke'],
+  prepared?: PreparedStrokePathCompilation,
 ) => {
   const { definition } = resolution;
   const allowedResourceIds = new Set<string>();

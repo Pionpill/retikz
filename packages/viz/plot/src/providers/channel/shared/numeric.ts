@@ -1,4 +1,4 @@
-import { DataFieldType, resolveFieldPath } from '@retikz/data';
+import { FieldMeasurementType, resolveFieldPath } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 
 import type { ChannelDefinitionResolveContext, ChannelResolution } from '../../../contract';
@@ -32,7 +32,7 @@ export const resolveNumericChannel = (
   const fieldType = context.model.find(item => item.name === field)?.type;
   const scaleName = channelScale(channel);
   const values = context.rows.map(row => resolveFieldPath(row, field));
-  if (scaleName === undefined && fieldType !== undefined && fieldType !== DataFieldType.Continuous)
+  if (scaleName === undefined && fieldType !== undefined && fieldType !== FieldMeasurementType.Continuous)
     throw new RetikzPlotError(`${channelName} requires a continuous field`);
   let operation: IRPlotScaleOperation | undefined;
   if (scaleName !== undefined) {

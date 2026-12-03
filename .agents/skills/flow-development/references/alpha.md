@@ -10,7 +10,7 @@
 | 实施准备 | develop-design 的计划细化 + test-contract         | reviewed PLAN、TEST_CONTRACT；Plan Gate PASS 且实施获准 |
 | 实现     | develop-implement                                 | 按风险选择 Spec-First，受影响验证通过                   |
 | 自测     | cross-test 的 Alpha 模式                          | red/yellow 的 adversarial BLOCKING 清空，green 可跳过   |
-| 文档     | develop-document                                  | 公开行为 zh/en、demo、API 与实现一致                    |
+| 文档     | docs-write                                        | 公开行为 zh/en、demo、API 与实现一致                    |
 | 收尾     | develop-wrapup                                    | 契约对账、changelog、plan 完成证据                      |
 
 Architecture Gate 检查 ADR 的长期契约与 plan 的设计检查，rubric 由 develop-completeness 拥有；不要求 ADR 填入施工步骤。设计与实施准备的细节读 [ADR 与镜像计划](../../develop-design/references/adr.md)。

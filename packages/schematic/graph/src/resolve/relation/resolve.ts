@@ -154,6 +154,23 @@ const resolvePredicateStructure = (relation: CanonicalRelation): IRGraphRelation
   }
 };
 
+const relationSubject = (relation: CanonicalRelation) => ({
+  role: relation.source.role,
+  ...(relation.source.kind === undefined ? {} : { kind: relation.source.kind }),
+  ...(relation.source.status === undefined ? {} : { status: relation.source.status }),
+  ...(relation.predicate === undefined
+    ? {}
+    : { predicate: { name: relation.predicate.definition.name, params: relation.predicate.params } }),
+  direction: relation.effectiveDirection,
+});
+
+const selectorContextOf = (context: RelationResolveContext) => ({
+  member: 'Relation' as const,
+  roles: context.relationRoles,
+  kinds: context.relationKinds,
+  predicates: context.relationPredicates,
+});
+
 const resolveRelationThemeStructure = (
   relation: CanonicalRelation,
   context: RelationStructureResolveContext,
@@ -214,23 +231,6 @@ const relationRuleAppearance = (rule: IRGraphRelationRule): IRGraphRelationDefau
   ...(rule.labelTextForeground === undefined ? {} : { labelTextForeground: rule.labelTextForeground }),
   ...(rule.labelFont === undefined ? {} : { labelFont: rule.labelFont }),
   ...(rule.labelOpacity === undefined ? {} : { labelOpacity: rule.labelOpacity }),
-});
-
-const relationSubject = (relation: CanonicalRelation) => ({
-  role: relation.source.role,
-  ...(relation.source.kind === undefined ? {} : { kind: relation.source.kind }),
-  ...(relation.source.status === undefined ? {} : { status: relation.source.status }),
-  ...(relation.predicate === undefined
-    ? {}
-    : { predicate: { name: relation.predicate.definition.name, params: relation.predicate.params } }),
-  direction: relation.effectiveDirection,
-});
-
-const selectorContextOf = (context: RelationResolveContext) => ({
-  member: 'Relation' as const,
-  roles: context.relationRoles,
-  kinds: context.relationKinds,
-  predicates: context.relationPredicates,
 });
 
 const resolveRelationAuthorAppearance = (

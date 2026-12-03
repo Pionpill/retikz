@@ -10,7 +10,6 @@ import type {
 } from '@retikz/render/runtime';
 import { computeDisplaySize } from '@retikz/render/runtime';
 
-import { RetikzVanillaError, RetikzVanillaErrorCode } from '../error';
 import type { InputScene } from '../normalize';
 import type { SceneInputBindings, SceneViewOptions } from '../runtime';
 import { SceneRuntime } from '../runtime';
@@ -111,8 +110,6 @@ export class SceneView<TRoot extends RendererHost = RendererHost> {
   /** 注册事件处理函数，返回仅用于解除本次注册的句柄 */
   hydrate({ handlers }: { handlers: HydrationHandlers }) {
     const registration = this.nextRegistration;
-    if (!Number.isSafeInteger(registration))
-      throw new RetikzVanillaError(RetikzVanillaErrorCode.Dom, 'Vanilla DOM hydration registration overflow');
 
     this.commitHandlers([...this.handlerContributions, { registration, handlers }]);
     this.nextRegistration += 1;

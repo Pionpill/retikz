@@ -66,8 +66,8 @@ export const placePathLabel = (
     [right, bottom],
   ];
   if (!sloped) return { left, top, boundsPoints: corners };
-  const angleDeg = Math.atan2(sample.tangent[1], sample.tangent[0]) * RAD_TO_DEG;
-  const angleRad = angleDeg / RAD_TO_DEG;
+  const angleRad = Math.atan2(sample.tangent[1], sample.tangent[0]);
+  const angleDeg = angleRad * RAD_TO_DEG;
   const cos = Math.cos(angleRad);
   const sin = Math.sin(angleRad);
   return {

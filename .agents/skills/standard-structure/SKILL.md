@@ -19,7 +19,7 @@ description: Use when changing Retikz package structure, dependencies, schemas, 
 - 同一领域的 context、prepared 和阶段产物优先维护一份主类型；内部输入与返回值按需通过 `Pick` / `Omit` 及必填性工具派生。字段已有具名类型时按[类型引用规范](../standard-name/SKILL.md#类型引用与参数形态)直接引用（如 `CompileOptions`，而非 `LayoutProps['compile']`），不因运行细节重复定义同构类型或为传参构造字段副本。保留字段的必填、可选与只读语义；具有独立语义的能力契约或不同生命周期的数据不强行合并。
 - 依赖沿 shared → schemas → contract → providers → resolve → pipeline/compile，不反向导入。
 - 同一 composite 的具体 Definition、创建工厂与依赖 Provider 合并为 owner-local `composite.ts`；schema、resolve、编译算法及独立 registry / 数据准备保持各自边界，`index.ts` 仍只做导出。合并时保持公开符号、初始化顺序与依赖方向，不跨包合并 adapter 工厂；删除原文件与遗留空目录，不保留转发层。
-- 命名读 [standard-name](../standard-name/SKILL.md)；公共 JSDoc 读 [JSDoc](../docs-doc-reference/references/jsdoc.md)。
+- 命名读 [standard-name](../standard-name/SKILL.md)；公共 JSDoc 读 [JSDoc](../docs-reference/references/jsdoc.md)。
 
 ## 按改动加载
 

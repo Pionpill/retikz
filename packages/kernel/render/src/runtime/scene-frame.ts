@@ -105,9 +105,17 @@ class FrameSiblingOrder {
 /** 保留绘制树和寻址索引。准备仅写入局部覆盖表，提交或回滚才切换已发布的索引 */
 export class RenderSceneFrame {
   private locations = new Map<string, Location>();
+
   private paintUsers = new Set<string>();
+
   private roots: ReadonlyArray<FrameNode> = [];
+
   private current?: SceneRuntimeSnapshot;
+
+  /** 仅返回已提交状态 */
+  get snapshot() {
+    return this.current;
+  }
 
   /** 后端销毁时释放画面；lease 交接不调用此方法 */
   clear() {
@@ -115,11 +123,6 @@ export class RenderSceneFrame {
     this.paintUsers.clear();
     this.roots = [];
     this.current = undefined;
-  }
-
-  /** 仅返回已提交状态 */
-  get snapshot() {
-    return this.current;
   }
 
   /** 将权威消息准备为可读取的下一帧；完整拓扑仅在消费者读取时展开 */

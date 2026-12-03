@@ -12,7 +12,6 @@ import {
   isFiniteNonSingularAffine,
   isFiniteNumber,
   isFinitePoint,
-  isInfiniteNumber,
   isPositiveBoundsRect,
   lerp,
   localToWorld,
@@ -141,7 +140,6 @@ for (const [index, label] of ['相同', '不同'].entries())
   });
 const guardLabels = {
   isFiniteNumber: '有限数判定',
-  isInfiniteNumber: '无限数判定',
   isFinitePoint: '有限点判定',
   isFiniteBoundsRect: '有限矩形判定',
   isPositiveBoundsRect: '正尺寸矩形判定',
@@ -149,7 +147,6 @@ const guardLabels = {
 const values: Array<unknown> = [1, NaN, Infinity, -Infinity, '1', null, [1, 2], [NaN, 0]];
 for (const [name, compute, expected] of [
   ['isFiniteNumber', isFiniteNumber, [true, false, false, false, false, false, false, false]],
-  ['isInfiniteNumber', isInfiniteNumber, [false, false, true, true, false, false, false, false]],
   ['isFinitePoint', isFinitePoint, [false, false, false, false, false, false, true, false]],
 ] as const)
   for (const [index, label] of ['有限数', 'NaN', '正无穷', '负无穷', '字符串', 'null', '有效点', '非有限点'].entries())

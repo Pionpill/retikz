@@ -1,5 +1,5 @@
 import type { CanonicalTheme, IRChild, IRScope, ScenePrimitive } from '@retikz/core';
-import { DEFAULT_RESOLVED_THEME, defineTheme, LayoutAxisProposalKind, ThemeMode } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME, defineTheme, LayoutAxisProposalKind, ThemeMode } from '@retikz/core';
 import type { IRFlexLayout } from '@retikz/layout';
 import { FlexLayoutArtifactSchema, FlexLayoutDirection, FlexLayoutSchema, LayoutAlignment } from '@retikz/layout';
 import { LegendArtifactSchema, LegendSchema } from '@retikz/standard/presentation';
@@ -81,7 +81,7 @@ const resolveFoundation = (
   }> = {},
 ) =>
   resolveDiagramFoundation(source, {
-    theme: DEFAULT_RESOLVED_THEME,
+    theme: DEFAULT_CANONICAL_THEME,
     diagramThemeDefinitions: resolveDiagramThemeRegistry(),
   });
 

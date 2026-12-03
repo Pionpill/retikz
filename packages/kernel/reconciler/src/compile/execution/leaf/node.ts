@@ -16,28 +16,6 @@ import type { TreeOutputState } from '../shared';
 import { createTreePositionContext } from '../shared';
 import type { SubtreeCompileContext, SubtreeCompileRuntime } from '../subtree';
 
-/** 布局并 emit node，同时注册 id、收集边界点和父 scope layout 输入 */
-export const visitNode = (
-  runtime: CompileRuntime,
-  outputState: TreeOutputState,
-  ir: IRNode,
-  index: number,
-  frame: SubtreeCompileRuntime,
-  occurrence: CompileOccurrenceLocator,
-  semanticOwner?: CompileOwnerKey,
-): void => {
-  const nodeIrPath = createCompileChildPath(frame.context.pathPrefix, index);
-  const compileDirectly = () => {
-    const canon = resolveNode(ir, createNodeResolveContext(runtime, nodeIrPath, frame.context));
-    return compileNode(canon, createNodeCompileContext(runtime, canon, nodeIrPath, frame.context));
-  };
-  // 生成 Node 按出现位置核对解析与编译记录；复用的产物仍由本轮装配
-  const compiled = outputState.compositeDispatcher
-    ? outputState.compositeDispatcher.node(runtime, occurrence, ir, nodeIrPath, frame.context)
-    : compileDirectly();
-  assembleNode(runtime, outputState, ir, nodeIrPath, frame, compiled, semanticOwner);
-};
-
 /** 发布已完成的 Node 产物，不选择计算或缓存 */
 export const assembleNode = (
   runtime: CompileRuntime,
@@ -140,4 +118,26 @@ export const createNodeCompileContext = (
     texLowering: { lowerTex: runtime.context.host.lowerTex, warn },
     warn,
   };
+};
+
+/** 布局并 emit node，同时注册 id、收集边界点和父 scope layout 输入 */
+export const visitNode = (
+  runtime: CompileRuntime,
+  outputState: TreeOutputState,
+  ir: IRNode,
+  index: number,
+  frame: SubtreeCompileRuntime,
+  occurrence: CompileOccurrenceLocator,
+  semanticOwner?: CompileOwnerKey,
+): void => {
+  const nodeIrPath = createCompileChildPath(frame.context.pathPrefix, index);
+  const compileDirectly = () => {
+    const canon = resolveNode(ir, createNodeResolveContext(runtime, nodeIrPath, frame.context));
+    return compileNode(canon, createNodeCompileContext(runtime, canon, nodeIrPath, frame.context));
+  };
+  // 生成 Node 按出现位置核对解析与编译记录；复用的产物仍由本轮装配
+  const compiled = outputState.compositeDispatcher
+    ? outputState.compositeDispatcher.node(runtime, occurrence, ir, nodeIrPath, frame.context)
+    : compileDirectly();
+  assembleNode(runtime, outputState, ir, nodeIrPath, frame, compiled, semanticOwner);
 };

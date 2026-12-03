@@ -176,7 +176,7 @@ Vanilla 构造函数不接收独立的 ID 字符串参数。`node({ id, position
 
 DOM 挂载入口从 `@retikz/vanilla/dom` 导入。`mountSceneView(container, source)` 直接挂载 IR；作者输入只归一化一次，并保留本帧的嵌入定义与实例数据。默认使用 SVG，传入 `{ renderer: 'canvas' }` 可选择 Canvas。用 `view.replace(source, options?)` 替换场景。成功时原子发布场景、产物与渲染配置；失败不发布新帧，若回滚失败则需要释放并重新挂载。
 
-若后端在运行时才确定，可以传入 `MountOptions` 变量；此时根元素类型为 `SVGSVGElement | HTMLCanvasElement`。用 `view.diagnostics()` 读取并清空诊断；返回值是 `ReadonlyArray<unknown>`，可能含回调抛出的原始值，处理前应先判型。
+若后端在运行时才确定，可以传入 `MountOptions` 变量；此时根元素类型为 `SVGSVGElement | HTMLCanvasElement`。用 `view.diagnostics()` 读取并清空诊断；返回值是 `ReadonlyArray<ReconcilerDiagnostic>`，每条诊断都包含结构化的 `code`、`phase`、`severity`、`message` 及可选原始异常 `cause`。
 
 两个后端通过 `animate`、`snapshotAt` 更新动画。从 `view.compileResult.artifacts` 读取最近成功提交的编译产物。用 `view.hydrate({ handlers })` 绑定事件，事件上下文跟随当前场景。视图方法通过实例调用；如需传递清理回调，使用 `() => view.dispose()`，不要直接传 `view.dispose`。
 

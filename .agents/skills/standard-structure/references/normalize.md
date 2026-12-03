@@ -15,7 +15,7 @@ Vanilla normalize 负责：
 - authoring shorthand 与便利字段组装
 - 已类型化 Input 的稳定字段映射
 - TypeScript 无法表达且 schema 尚未覆盖的 authoring 组合不变量
-- 保留显式 `0`、`false`、空字符串与空数组
+- 保留显式 `0`、`false`、空字符串与空数组；未传入的可选字段须经 `pickDefined` 或条件展开省略，不写入显式 `{ prop: undefined }` 自有属性
 - 输出领域 owner 定义的 `IRXxx`
 
 Vanilla normalize 不负责：

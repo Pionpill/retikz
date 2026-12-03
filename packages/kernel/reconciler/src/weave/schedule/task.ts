@@ -13,12 +13,11 @@ export const WeaveTaskPhase = {
 export type WeaveTaskPhase = ValueOf<typeof WeaveTaskPhase>;
 
 /** 稳定条目加就绪阶段，不以会随结构修改变化的声明路径作为身份 */
-export type WeaveTaskAddress = Readonly<
+export type WeaveTaskAddress =
   | { entry: WeaveEntry; phase: typeof WeaveTaskPhase.Output }
   | { entry: Extract<WeaveEntry, { type: 'node' | 'coordinate' | 'path' }>; phase: typeof WeaveTaskPhase.Compile }
   | { entry: Extract<WeaveEntry, { type: 'scope' | 'composite' }>; phase: typeof WeaveTaskPhase.Prepare }
-  | { entry: Extract<WeaveEntry, { type: 'scope' }>; phase: typeof WeaveTaskPhase.Project }
->;
+  | { entry: Extract<WeaveEntry, { type: 'scope' }>; phase: typeof WeaveTaskPhase.Project };
 
 /** 只在本批存活的执行记录，不保存领域产物或逐条目回调 */
 export type WeaveTaskRecord = {

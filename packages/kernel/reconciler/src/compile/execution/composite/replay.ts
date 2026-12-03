@@ -26,6 +26,23 @@ import {
 import type { SubtreeCompileRuntime, SubtreeOutputContribution } from '../subtree';
 import type { CompositeExecutionContext, PreparedReplay } from './types';
 
+/** 将试编译内的出现位置重定位到最终重放位置，保留内部展开后缀 */
+const replayOccurrence = (
+  parent: CompileOccurrenceLocator,
+  index: number,
+  origin: CompileOccurrenceLocator,
+  child: CompileOccurrenceLocator,
+): CompileOccurrenceLocator => {
+  return {
+    sourcePath: parent.sourcePath,
+    expansionPath: [
+      ...parent.expansionPath,
+      { kind: CompileExpansionKind.Replay, index },
+      ...child.expansionPath.slice(origin.expansionPath.length),
+    ],
+  };
+};
+
 /**
  * 将选中试编译的全部贡献提交到当前输出帧
  * @description 消费已通过输出预检的重放事务，应用放置变换与裁剪，同步提交图元、引用几何、边界、资源、诊断及领域产物。继承默认值或主题变化时重新生成事务
@@ -218,21 +235,4 @@ export const commitCompositeReplay = (
 
   /** 将整理后的图元、几何、边界和领域产物汇入当前输出帧 */
   execution.host.acceptContribution(frame, contribution);
-};
-
-/** 将试编译内的出现位置重定位到最终重放位置，保留内部展开后缀 */
-const replayOccurrence = (
-  parent: CompileOccurrenceLocator,
-  index: number,
-  origin: CompileOccurrenceLocator,
-  child: CompileOccurrenceLocator,
-): CompileOccurrenceLocator => {
-  return {
-    sourcePath: parent.sourcePath,
-    expansionPath: [
-      ...parent.expansionPath,
-      { kind: CompileExpansionKind.Replay, index },
-      ...child.expansionPath.slice(origin.expansionPath.length),
-    ],
-  };
 };

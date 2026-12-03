@@ -2139,10 +2139,10 @@ export type DataTransformInputDescriptor<TSource> =
 
 <ApiTable>
 
-| 成员             | 类型                                                         | 默认值 | 说明                                               |
-| ---------------- | ------------------------------------------------------------ | ------ | -------------------------------------------------- |
-| `readonly field` | `string`                                                     | —      | operation输出的逻辑字段名                          |
-| `readonly type?` | `DataFieldType \| Readonly<{`<br />`from: string;`<br />`}>` | —      | 固定字段类型，或复用当前DataView中另一个字段的类型 |
+| 成员             | 类型                                                                | 默认值 | 说明                                               |
+| ---------------- | ------------------------------------------------------------------- | ------ | -------------------------------------------------- |
+| `readonly field` | `string`                                                            | —      | operation输出的逻辑字段名                          |
+| `readonly type?` | `FieldMeasurementType \| Readonly<{`<br />`from: string;`<br />`}>` | —      | 固定字段类型，或复用当前DataView中另一个字段的类型 |
 
 </ApiTable>
 
@@ -2154,7 +2154,7 @@ export type DataTransformInputDescriptor<TSource> =
 export type DataTransformOutputDescriptor = Readonly<{
   field: string;
   type?:
-    | DataFieldType
+    | FieldMeasurementType
     | Readonly<{
         from: string;
       }>;
@@ -2384,7 +2384,7 @@ export type DataTransformResolution = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformResolveOptions"} path={"packages/viz/data/src/transform/parse.ts"} startLine={41}>DataTransformResolveOptions</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformResolveOptions"} path={"packages/viz/data/src/transform/parse.ts"} startLine={43}>DataTransformResolveOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2484,7 +2484,7 @@ export declare const describeDataTransformInput: <TSource>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataTransforms"} path={"packages/viz/data/src/parse.ts"} startLine={13}>resolveDataTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataTransforms"} path={"packages/viz/data/src/transform/parse.ts"} startLine={142}>resolveDataTransforms</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2518,7 +2518,7 @@ export declare const resolveDataTransforms: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataTransformOutputModel"} path={"packages/viz/data/src/transform/parse.ts"} startLine={54}>resolveDataTransformOutputModel</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataTransformOutputModel"} path={"packages/viz/data/src/transform/parse.ts"} startLine={56}>resolveDataTransformOutputModel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

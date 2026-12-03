@@ -82,6 +82,6 @@ Alpha 按 reviewed `PLAN.md` 的文件 scope 使用 [alpha](../flow-development/
 - ADR 功能边界和 reviewed plan / TODO scope 内代码已实现。
 - Alpha 的 plan、测试契约与任务状态已按真实执行更新，未把施工细节回写 ADR。
 - 相关测试、lint、类型检查通过，或阻塞原因已明确报告。
-- 用户可见改动已有 docs 同步计划或已进入 `develop-document`。
+- 用户可见改动已有 docs 同步计划或已按 `docs-write` 完成同步。
 - Review、subagent 和循环次数按任务开始时确认的执行计划完成；实现结束后不临时追加询问。小型任务默认由主 agent 自审。
 - 未经当前对话授权不 commit / push / publish。

@@ -1,4 +1,4 @@
-import type { DataFieldType, ParsedFieldValue } from '../model';
+import type { FieldMeasurementType, CanonicalFieldValue } from '../model';
 
 /**
  * 字段解析格式 runtime definition
@@ -8,9 +8,9 @@ export type FieldFormatDefinition = {
   /** 注册键 = IR 中 IRDataFieldDefinition.format 字符串；必须非空，且不与内置格式名冲突 */
   name: string;
   /** 该格式唯一蕴含的字段测量类型；字段省略 type 时由它覆盖推断 */
-  impliedType: DataFieldType;
+  impliedType: FieldMeasurementType;
   /** 原始值 -> 运行时字段规范值；返回 undefined / NaN 表示该值非法 */
-  parse: (raw: unknown) => ParsedFieldValue;
+  parse: (raw: unknown) => CanonicalFieldValue;
 };
 
 /**

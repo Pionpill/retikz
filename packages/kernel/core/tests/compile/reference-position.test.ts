@@ -6,7 +6,7 @@ import { composeScopeTransform, createPositionEvaluateContext, evaluatePosition 
 import { createBoundaryStore, projectLayoutWithTransform } from '../../src/compile/boundary';
 import type { CompiledNodeLayout } from '../../src/compile/node';
 import { evaluatePositionTarget } from '../../src/compile/reference/target';
-import { evaluateTransformTranslation } from '../../src/compile/scope/placement/transform';
+import { lowerScopeTransforms } from '../../src/compile/scope/placement/transform';
 import { BUILTIN_SHAPES } from '../../src/providers/shape/shape';
 import type { CanonicalNodeBoundary } from '../../src/resolve';
 import type { IRNodeTarget, IRPosition, IRTransform } from '../../src/schemas';
@@ -208,10 +208,10 @@ describe('evaluatePositionTarget', () => {
   });
 });
 
-describe('evaluateTransformTranslation', () => {
+describe('lowerScopeTransforms', () => {
   it('按当前坐标系解析每种平移变换', () => {
     const base = contextOf([reference('A', [120, 80]), reference('B', [140, 100])]);
-    const context: PositionTargetEvaluateContext = {
+    const positionContext: PositionTargetEvaluateContext = {
       ...base,
       evaluateBetweenWorld: between => {
         const fraction = between.fraction;
@@ -226,18 +226,20 @@ describe('evaluateTransformTranslation', () => {
       { kind: 'between-translate', between: [{ id: 'A' }, { id: 'B' }], fraction: 0.25 },
     ];
 
-    expect(transforms.map(transform => evaluateTransformTranslation(transform, context)?.localPoint)).toEqual([
-      [3, 4],
-      [15, 20],
-      [30, 30],
-      [20, 30],
-      [25, 35],
+    expect(lowerScopeTransforms(transforms, { positionContext })).toEqual([
+      { kind: 'translate', x: 3, y: 4 },
+      { kind: 'translate', x: 15, y: 20 },
+      { kind: 'translate', x: 30, y: 30 },
+      { kind: 'translate', x: 20, y: 30 },
+      { kind: 'translate', x: 25, y: 35 },
     ]);
   });
 
   it('当无法解析转换引用时返回 null', () => {
     expect(
-      evaluateTransformTranslation({ kind: 'at-translate', direction: 'top', of: 'missing' }, contextOf()),
+      lowerScopeTransforms([{ kind: 'at-translate', direction: 'top', of: 'missing' }], {
+        positionContext: contextOf(),
+      }),
     ).toBeNull();
   });
 });

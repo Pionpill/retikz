@@ -5,7 +5,7 @@ import { finiteFieldValuesOf, calculateSortedQuantile } from '../operators';
 import type { ExternalRow } from '../shared';
 import { DensityBandwidthKind } from './constants';
 import type { TransformContext } from './contract';
-import { groupRowsByFields, linearSamplesOf } from './shared';
+import { groupRowsByFields, linearSamplesOf, prepareSampleProvenance } from './shared';
 import type { IRDataDensityTransform } from './types';
 
 const DEFAULT_DENSITY_SAMPLE_COUNT = 64;
@@ -87,14 +87,12 @@ export const applyDensity = (
     const extent = sampleExtentOf(operation, sortedValues, bandwidth);
     const sampleCount = operation.params.sampleCount ?? DEFAULT_DENSITY_SAMPLE_COUNT;
 
+    const attachSource = prepareSampleProvenance(group.rows, context);
     return linearSamplesOf(extent, sampleCount).map(x =>
-      context.groupProvenance(
-        {
-          ...group.values,
-          [operation.params.xAs]: x,
-          [operation.params.densityAs]: densityAt(x, sortedValues, bandwidth),
-        },
-        group.rows,
-      ),
+      attachSource({
+        ...group.values,
+        [operation.params.xAs]: x,
+        [operation.params.densityAs]: densityAt(x, sortedValues, bandwidth),
+      }),
     );
   });

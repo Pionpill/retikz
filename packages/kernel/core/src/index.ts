@@ -18,7 +18,7 @@ export {
   resolveThemeRegistry,
 } from './providers';
 export {
-  DEFAULT_RESOLVED_THEME,
+  DEFAULT_CANONICAL_THEME,
   bindComposite,
   createContractViolationError,
   createLayoutProbeRecoverableError,
@@ -337,6 +337,7 @@ export type {
   IRTarget,
   IRTexContent,
   IRTextBlock,
+  IRTextLine,
   IRTextSegment,
   IRTheme,
   IRTransform,

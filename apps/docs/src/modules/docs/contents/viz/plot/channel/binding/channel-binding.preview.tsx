@@ -1,5 +1,5 @@
 import { BuiltinShape } from '@retikz/core';
-import { DataFieldType } from '@retikz/data';
+import { FieldMeasurementType } from '@retikz/data';
 import { Plot, PlotAxis, PlotLegend, PlotScale, PointMark } from '@retikz/plot-react';
 
 import { cities } from './channel-binding.data';
@@ -19,11 +19,11 @@ export const ChannelBindingPreview = (values: ChannelBindingPreviewValues) => (
   <Plot
     rows={cities}
     model={[
-      { name: 'gdp', type: DataFieldType.Continuous },
-      { name: 'life', type: DataFieldType.Continuous },
-      { name: 'population', type: DataFieldType.Continuous },
-      { name: 'region', type: DataFieldType.Categorical },
-      { name: 'abbr', type: DataFieldType.Categorical },
+      { name: 'gdp', type: FieldMeasurementType.Continuous },
+      { name: 'life', type: FieldMeasurementType.Continuous },
+      { name: 'population', type: FieldMeasurementType.Continuous },
+      { name: 'region', type: FieldMeasurementType.Categorical },
+      { name: 'abbr', type: FieldMeasurementType.Categorical },
     ]}
     width={480}
     height={320}
