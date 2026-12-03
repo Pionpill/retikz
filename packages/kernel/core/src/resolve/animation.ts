@@ -20,8 +20,11 @@ export type AnimationResolveContext = {
 };
 
 /**
- * 按根级或元素级上下文确定可用动画轨道
- * @description 非法 track 会触发 warning 并被丢弃；全空返回 undefined
+ * 按场景根级或元素级上下文筛选可用的动画轨道
+ * @description 场景根级仅允许 `viewBox` 镜头动画，元素级禁止 `viewBox`；不符合约束的轨道会触发警告并被丢弃
+ * @param tracks 原始动画轨道列表
+ * @param context 目标层级与警告回调上下文
+ * @returns 筛选后的有效动画轨道数组；无有效轨道时返回 `undefined`
  */
 export const resolveAnimations = (
   tracks: ReadonlyArray<IRAnimationTrack> | undefined,
