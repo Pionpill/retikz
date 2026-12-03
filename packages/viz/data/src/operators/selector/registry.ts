@@ -20,10 +20,10 @@ const BUILTIN_ROW_SELECTOR_REGISTRY = createReadonlyMap(
 );
 
 /**
- * 合并内置与自定义 row selector 定义，并集中检查 kind 冲突
- * @param custom 自定义语义定义；省略时仅注册内置定义
+ * 构建行选择器定义注册表，合并内置与自定义定义并校验名称冲突
+ * @param custom 自定义行选择器定义列表；省略时仅包含内置定义
  * @returns 每次调用独立创建的名称到定义映射
- * @throws {RetikzDataError} 注册名称重复或定义的 kind 不符合要求
+ * @throws {RetikzDataError} 选择器名称重复或 schema 的 `kind` 字段不符合要求
  */
 export const resolveRowSelectorRegistry = (
   custom?: ReadonlyArray<AnyRowSelectorDefinition>,
@@ -40,12 +40,12 @@ export const resolveRowSelectorRegistry = (
 };
 
 /**
- * 注册独立选择计算
- * @template TImplementation 自定义行选择实现类型，默认限定同步选择结果
- * @param definitions 已注册的语义定义；省略时使用内置定义注册表
- * @param custom 自定义计算实现；省略时仅注册内置实现
- * @returns 名称到计算实现的映射，保留同步与异步结果类型
- * @throws {RetikzDataError} 实现重复、对应定义未注册或 Definition 对象身份不一致
+ * 构建行选择器计算实现注册表，校验每个实现与已注册语义定义一一对应
+ * @template TImplementation 自定义行选择器实现类型，默认限定为同步实现
+ * @param definitions 已注册的行选择器语义定义映射；省略时使用 `resolveRowSelectorRegistry()`
+ * @param custom 自定义行选择器计算实现列表；省略时仅包含内置实现
+ * @returns 名称到计算实现的映射，保留同步或异步结果类型
+ * @throws {RetikzDataError} 实现重复注册、对应定义未注册，或关联的语义定义对象不一致
  */
 export const resolveRowSelectorImplementationRegistry = <
   TImplementation extends AnyRowSelectorImplementation = AnySynchronousRowSelectorImplementation,

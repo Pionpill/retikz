@@ -113,7 +113,7 @@ const percentFormat = defineFieldFormat({
   parse: parsePercent,
 });
 
-/** 内置字段解析格式 definition 列表；内置 6 个与自定义格式共享同一 registry 分派流程 */
+/** 内置字段值解析格式列表，包含 ISO 日期、时间戳、斜杠日期、数字串与百分比共 6 种 */
 export const BUILTIN_FORMATS: ReadonlyArray<FieldFormatDefinition> = freezeDefinitions([
   isoFormat,
   epochSecondsFormat,
@@ -123,15 +123,15 @@ export const BUILTIN_FORMATS: ReadonlyArray<FieldFormatDefinition> = freezeDefin
   percentFormat,
 ]);
 
-/** 默认格式 registry 的私有稳定索引；公开只读视图与每次 resolver 副本均从此生成 */
+/** 默认格式注册表的只读索引 */
 const BUILTIN_FORMAT_REGISTRY = new Map(BUILTIN_FORMATS.map(def => [def.name, def] as const));
 
 /**
- * 解析字段格式 registry
- * @description 内置格式总是先注册；用户自定义 definition 不能覆盖内置格式名，也不能彼此重复
+ * 构建字段解析格式注册表
+ * @description 默认包含全部内置格式；自定义格式不能覆盖内置名称，也不能彼此重名
  * @param custom 自定义格式列表；省略时仅包含内置格式
- * @returns 每次调用独立创建的名称到定义映射
- * @throws {RetikzDataError} 格式名称与内置、自定义名称重复
+ * @returns 每次调用独立创建的名称到格式定义映射
+ * @throws {RetikzDataError} 自定义格式名称与内置或其他自定义格式重复
  */
 export const resolveFormatRegistry = (
   custom?: ReadonlyArray<FieldFormatDefinition>,

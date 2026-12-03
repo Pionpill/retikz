@@ -174,11 +174,27 @@ class TransformExecutor<TSource> implements DataTransformExecutor<TSource> {
 }
 
 /**
- * 创建有作用域的执行策略；所有支持检查完成后才绑定并计算
- * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源；默认 never 表示不接入原生源
- * @param options 执行默认值、本地实现和具名外接 Provider；省略时使用内置计算
- * @returns 可预检、绑定并执行固定阶段计划的执行器
- * @throws {RetikzDataError} Provider 名称重复或计算实现重复注册
+ * 创建数据变换执行器，将能力预检与实际数据计算分离
+ * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源；默认 `never` 表示不接入原生源
+ * @param options 默认执行策略、本地计算实现与具名外部提供者；省略时仅使用内置本地计算
+ * @returns 可执行 `prepare` 预检并绑定执行的 `DataTransformExecutor`
+ * @throws {RetikzDataError} 外部提供者名称重复或本地计算实现重复注册
+ * @example
+ * ```ts
+ * import { createDataTransformExecutor, executeDataTransforms, resolveDataTransforms } from '@retikz/data';
+ *
+ * const executor = createDataTransformExecutor();
+ * const model = [{ name: 'sales', type: 'continuous' as const }];
+ * const resolution = resolveDataTransforms(
+ *   [{ operation: { kind: 'sort', params: { field: 'sales', order: 'descending' } } }],
+ *   model,
+ * );
+ * const result = await executeDataTransforms(
+ *   { kind: 'result', result: { rows: [{ sales: 10 }, { sales: 30 }], model } },
+ *   resolution,
+ *   executor,
+ * );
+ * ```
  */
 export const createDataTransformExecutor = <TSource = never>(
   options: DataTransformExecutionOptions<TSource> = {},

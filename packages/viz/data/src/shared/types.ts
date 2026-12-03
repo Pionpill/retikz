@@ -1,11 +1,11 @@
 /**
- * 一条数据记录
- * @description 输入和变换结果共享的记录形状；属性可以嵌套，已解析字段存放规范值
+ * 单条数据记录
+ * @description 输入行与变换输出行共用该结构；原始记录允许嵌套对象，归一化后的字段会以规范值挂在顶层逻辑字段名下
  */
 export type DataRecord = Record<string, unknown>;
 
 /**
- * 外部数据集表
- * @description 数据集名 -> 行数组；data.reference 按名查此表
+ * 具名外部数据集映射表
+ * @description 键为数据集名称，值为对应的数据行数组；供 `IRDataReference.reference` 按名称查找
  */
 export type ExternalDatasets = Record<string, Array<DataRecord>>;

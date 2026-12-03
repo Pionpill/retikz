@@ -22,9 +22,11 @@ const readPathSegments = (row: DataRecord, segments: Array<string>): unknown => 
 };
 
 /**
- * 解析字段路径 a.b.c，返回叶子值（任一段缺失返回 undefined）
- * @description 先查 exact own key（归一化后的行把逻辑名 `user.age` 写成扁平 key，须命中它而非下钻原始嵌套值），
- *   未命中再按点路径下钻（原始嵌套数据 / MongoDB 文档）。两者兼容：原始行无字面点键时退化为纯下钻
+ * 按点分路径从数据行中读取字段值
+ * @description 优先匹配行顶层的精确同名键（兼容已扁平化写入的 `user.age` 字段），未命中时再按 `.` 分段逐层下钻
+ * @param row 目标数据行
+ * @param path 字段名或点分路径（如 `'customer.city'`）
+ * @returns 读取到的字段值；路径中任意一级缺失时返回 `undefined`
  */
 export const resolveFieldPath = (row: DataRecord, path: string): unknown => {
   if (Object.prototype.hasOwnProperty.call(row, path)) return row[path];
@@ -54,12 +56,18 @@ const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 /** 带时间部分的 ISO 日期时间字面量；用于 temporal 自动推断 */
 const ISO_DATETIME_RE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
-/** 判断字符串是否符合 data 层内置 temporal 自动推断的 ISO 日期 / 日期时间形态 */
+/**
+ * 判断字符串是否符合内置时间推断支持的 ISO 日期或日期时间格式
+ * @param value 待检测字符串
+ * @returns 匹配 `YYYY-MM-DD` 或带时区的 ISO 日期时间格式时返回 `true`
+ */
 export const isIsoDateString = (value: string): boolean => ISO_DATE_RE.test(value) || ISO_DATETIME_RE.test(value);
 
 /**
- * 分类域推断：按数据出现顺序去重（非排序、非 extent）
- * @description band / point / ordinal 共用。分类顺序属于 data domain 语义；排序是 transform 的显式职责
+ * 从原始值列表中提取去重后的分类值集合
+ * @description 仅保留字符串与有限数字，按首次出现顺序去重，不执行排序
+ * @param values 待扫描的字段值数组
+ * @returns 按首次出现顺序排列的不重复分类值数组
  */
 export const inferCategoryDomain = (values: Array<unknown>): Array<string | number> => {
   const domain = new Set<string | number>();
@@ -84,7 +92,13 @@ const classifyFieldType = (value: unknown): FieldMeasurementType | undefined => 
   return undefined;
 };
 
-/** 从绑定数据推断某字段的测量类型；仅在没有 data.model 或 model 缺省 type 时使用 */
+/**
+ * 从数据行抽样推断指定字段的测量类型
+ * @description 最多扫描前 1000 行、采集 100 个非空样本；无有效样本或混有多种类型时回退为 `FieldMeasurementType.Categorical`
+ * @param rows 原始数据行数组
+ * @param path 字段名或点分路径
+ * @returns 推断得到的字段测量类型
+ */
 export const inferFieldType = (rows: Array<DataRecord>, path: string): FieldMeasurementType => {
   const observedTypes = new Set<FieldMeasurementType>();
   let sampleCount = 0;
@@ -112,8 +126,14 @@ export const inferFieldType = (rows: Array<DataRecord>, path: string): FieldMeas
 };
 
 /**
- * 解析源字段测量类型映射
- * @description data.model 声明时执行 strict 字段引用校验；字段未声明 type 时仍从绑定数据采样推断
+ * 解析所有被引用源字段的测量类型映射
+ * @description 提供了 `model` 时启用严格模式，所有被引用的字段都必须在模型中声明；模型中省略 `type` 的字段仍会从数据抽样推断
+ * @param model 可选数据模型声明
+ * @param rows 原始数据行数组
+ * @param sourceFields 被引用的逻辑字段名集合
+ * @param fieldMap 可选逻辑字段名到物理路径的映射
+ * @returns 逻辑字段名到测量类型的映射
+ * @throws {RetikzDataError} `model` 中存在重复字段名，或严格模式下引用了未声明字段
  */
 export const resolveFieldTypes = (
   model: IRDataModel | undefined,
