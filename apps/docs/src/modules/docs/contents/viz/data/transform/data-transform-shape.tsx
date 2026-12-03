@@ -1,4 +1,4 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import { Entity, Relation } from '@retikz/graph-react';
 import { Layout, Scope } from '@retikz/react';
 import type { IRTableCellPayload } from '@retikz/table';
@@ -40,13 +40,13 @@ export type DataTransformShapeFigureProps = {
 /** 展示 summarize 如何同时改变数据行粒度与字段集合 */
 export const DataTransformShapeFigure: FC<DataTransformShapeFigureProps> = props => {
   const { sourceTitle, resultTitle, east, west } = props;
-  const sourceRows: Array<ExternalRow> = [
+  const sourceRows: Array<DataRecord> = [
     { region: east, product: 'A', revenue: 40 },
     { region: east, product: 'B', revenue: 60 },
     { region: west, product: 'A', revenue: 30 },
     { region: west, product: 'B', revenue: 70 },
   ];
-  const resultRows: Array<ExternalRow> = [
+  const resultRows: Array<DataRecord> = [
     { region: east, total: 100, orders: 2 },
     { region: west, total: 100, orders: 2 },
   ];

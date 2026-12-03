@@ -1,5 +1,5 @@
 import { applyTransforms } from '@retikz/data';
-import type { ExternalRow, IRDataSelectTransform } from '@retikz/data';
+import type { DataRecord, IRDataSelectTransform } from '@retikz/data';
 
 import { rowOrganizationRowsOf, rowOrganizationGroupByOf } from './row-organization.data';
 
@@ -7,7 +7,7 @@ import { rowOrganizationRowsOf, rowOrganizationGroupByOf } from './row-organizat
 export type RowSelectValues = { group: string; ranked: boolean };
 
 /** 共享重复商品与记录样本，组合分组包含并列最大值 */
-export const rowSelectRowsOf = (): Array<ExternalRow> => rowOrganizationRowsOf();
+export const rowSelectRowsOf = (): Array<DataRecord> => rowOrganizationRowsOf();
 
 /** 固定选择全部并列最大值，控件只改变宿主参数 */
 export const rowSelectOperationOf = (values: RowSelectValues): IRDataSelectTransform => ({
@@ -20,5 +20,5 @@ export const rowSelectOperationOf = (values: RowSelectValues): IRDataSelectTrans
 });
 
 /** 执行真实选择，输出所选原始记录及可选排名 */
-export const rowSelectResultOf = (values: RowSelectValues): Array<ExternalRow> =>
+export const rowSelectResultOf = (values: RowSelectValues): Array<DataRecord> =>
   applyTransforms(rowSelectRowsOf(), [rowSelectOperationOf(values)]).rows;

@@ -1,6 +1,6 @@
 import type { ZodType } from 'zod';
 
-import type { ExternalRow } from '../../shared';
+import type { DataRecord } from '../../shared';
 import type { DataTransformOutputDescriptor, TransformContext } from '../../transform';
 import type { IRDataReducerOperation } from './schema';
 
@@ -60,12 +60,12 @@ export type AnyStatisticsReducerDefinition = {
 export type StatisticsReducerImplementation<
   TSource extends IRDataReducerOperation = IRDataReducerOperation,
   TOperation = TSource,
-  TResult extends ExternalRow | Promise<ExternalRow> = ExternalRow | Promise<ExternalRow>,
+  TResult extends DataRecord | Promise<DataRecord> = DataRecord | Promise<DataRecord>,
 > = Readonly<{
   /** 唯一统计语义身份 */
   definition: StatisticsReducerDefinition<TSource, TOperation>;
   /** 规约当前组并返回声明字段 */
-  reduce: (rows: Array<ExternalRow>, operation: TOperation, context: TransformContext) => TResult;
+  reduce: (rows: Array<DataRecord>, operation: TOperation, context: TransformContext) => TResult;
 }>;
 
 /**
@@ -79,7 +79,7 @@ export type StatisticsReducerImplementation<
 export const defineStatisticsReducerImplementation = <
   TSource extends IRDataReducerOperation,
   TOperation,
-  TResult extends ExternalRow | Promise<ExternalRow>,
+  TResult extends DataRecord | Promise<DataRecord>,
 >(
   implementation: StatisticsReducerImplementation<TSource, TOperation, TResult>,
 ): StatisticsReducerImplementation<TSource, TOperation, TResult> => implementation;
@@ -89,12 +89,12 @@ export type AnyStatisticsReducerImplementation = Readonly<{
   /** 唯一语义身份 */
   definition: AnyStatisticsReducerDefinition;
   /** 已解析参数的计算 */
-  reduce: (rows: Array<ExternalRow>, operation: never, context: TransformContext) => ExternalRow | Promise<ExternalRow>;
+  reduce: (rows: Array<DataRecord>, operation: never, context: TransformContext) => DataRecord | Promise<DataRecord>;
 }>;
 
 /** 同步统计入口限定结果类型 */
 export type AnySynchronousStatisticsReducerImplementation = Omit<AnyStatisticsReducerImplementation, 'reduce'> &
   Readonly<{
     /** 不返回 Promise 的计算 */
-    reduce: (rows: Array<ExternalRow>, operation: never, context: TransformContext) => ExternalRow;
+    reduce: (rows: Array<DataRecord>, operation: never, context: TransformContext) => DataRecord;
   }>;

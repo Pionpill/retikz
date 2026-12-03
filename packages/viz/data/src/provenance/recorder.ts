@@ -1,6 +1,6 @@
 import { RetikzDataError } from '../error';
 import { resolveFieldPath } from '../model';
-import type { ExternalRow } from '../shared';
+import type { DataRecord } from '../shared';
 import type {
   DataLineageEvent,
   DataLineageOptions,
@@ -95,16 +95,16 @@ const resolveDataLineageOptions = (options: DataLineageOptions = {}): CanonicalD
 });
 
 /** 按字段白名单裁剪 row 样本 */
-const sampleRows = (rows: Array<ExternalRow>, options: DataValueSampleOptions): Array<ExternalRow> =>
+const sampleRows = (rows: Array<DataRecord>, options: DataValueSampleOptions): Array<DataRecord> =>
   rows.slice(0, options.maxRows).map(row => {
-    const out: ExternalRow = {};
+    const out: DataRecord = {};
     for (const field of options.fields) out[field] = resolveFieldPath(row, field);
     return out;
   });
 
 /** 生成来源索引摘要 */
 const sourceIdentityOf = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   options: false | Required<DataSourceIdentityOptions>,
 ): DataSourceIdentity | undefined => {
   if (options === false) return undefined;

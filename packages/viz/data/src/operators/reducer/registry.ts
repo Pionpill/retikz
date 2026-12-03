@@ -1,7 +1,7 @@
 import { createReadonlyMap } from '@retikz/foundation';
 
 import { RetikzDataError } from '../../error';
-import type { ExternalRow } from '../../shared';
+import type { DataRecord } from '../../shared';
 import { resolveImplementationRegistry } from '../../shared';
 import type { DataTransformDependency, DataTransformOutputDescriptor, TransformContext } from '../../transform';
 import { extractStatisticOperation } from '../registry';
@@ -118,7 +118,7 @@ export const reducerOutputDescriptors = (
 export const resolveReducerComputation = (
   operation: IRDataReducerOperation,
   context: TransformContext,
-): ((rows: Array<ExternalRow>) => ExternalRow) => {
+): ((rows: Array<DataRecord>) => DataRecord) => {
   const registry = context.statisticsReducerRegistry ?? resolveStatisticsReducerRegistry();
   const definition = requireReducerDefinition(operation, registry);
   const parsed = parseReducerOperation(definition, operation);
@@ -130,7 +130,7 @@ export const resolveReducerComputation = (
     throw new RetikzDataError(`data: reducer "${operation.kind}" has no local implementation`);
 
   return rows => {
-    let out: ExternalRow;
+    let out: DataRecord;
 
     try {
       out = implementation.reduce(rows, parsed, context);

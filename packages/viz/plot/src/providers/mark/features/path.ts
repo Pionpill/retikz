@@ -1,6 +1,6 @@
 import type { IRChild, IRCoordinate, IRNodeLabel, IRPath, IRScope, IRStep } from '@retikz/core';
 import { mergeGraphicStyle } from '@retikz/core';
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import { compareRowsByFieldPath, inferCategoryDomain, resolveFieldPath } from '@retikz/data';
 
 import type {
@@ -54,7 +54,7 @@ import { lowerPathInstances } from './path-instances';
  * 取一行的位置通道值 → [xValue, yValue]（坐标系无关；投影交给 frame.project，frame 把 x/y 重解释为对应角色）
  * @description x/y 是唯一位置通道（坐标系决定其含义）
  */
-export const resolveRolePosition = (mark: IRPlotPathMark, row: ExternalRow): [unknown, unknown] => [
+export const resolveRolePosition = (mark: IRPlotPathMark, row: DataRecord): [unknown, unknown] => [
   roleValue(mark, 'x', row),
   roleValue(mark, 'y', row),
 ];
@@ -69,7 +69,7 @@ const effectivePathCurve = (curve: PathCurve | undefined, frame: CoordinateFrame
 };
 
 /** 按图元 order 字段稳定排序数据行 */
-export const orderRows = (rows: Array<ExternalRow>, order: string | undefined): Array<ExternalRow> =>
+export const orderRows = (rows: Array<DataRecord>, order: string | undefined): Array<DataRecord> =>
   order ? [...rows].sort((a, b) => compareRowsByFieldPath(a, b, order)) : rows;
 
 /**
@@ -78,7 +78,7 @@ export const orderRows = (rows: Array<ExternalRow>, order: string | undefined): 
  */
 export const buildOutlinePoints = (
   mark: IRPlotPathMark,
-  ordered: Array<ExternalRow>,
+  ordered: Array<DataRecord>,
   frame: CoordinateFrame,
   closed: boolean,
 ): Array<[number, number]> => {
@@ -114,17 +114,17 @@ const pathDefaultBaseline = (frame: CoordinateFrame): number => {
 
 const pathClosureOf = (mark: IRPlotPathMark): IRPlotPathClosure | undefined => mark.properties?.closure;
 
-type PathRowSegment = Array<ExternalRow>;
+type PathRowSegment = Array<DataRecord>;
 
 type PathStepSegment = { rows: PathRowSegment; steps: Array<IRStep>; bridgesNulls?: boolean };
 
-const projectableTopPoint = (mark: IRPlotPathMark, row: ExternalRow, frame: CoordinateFrame): boolean =>
+const projectableTopPoint = (mark: IRPlotPathMark, row: DataRecord, frame: CoordinateFrame): boolean =>
   roleAnchor(mark, row, frame) !== null;
 
 /** 闭合基线仅替换次轴，主轴仍使用相同的字段或最终边缘映射 */
 const projectBaselinePoint = (
   mark: IRPlotPathMark,
-  row: ExternalRow,
+  row: DataRecord,
   frame: CoordinateFrame,
   baseline: unknown,
 ): [number, number] | null => {
@@ -142,7 +142,7 @@ export const pathBaselineField = (mark: IRPlotPathMark): string => {
 
 const projectableClosurePoint = (
   mark: IRPlotPathMark,
-  row: ExternalRow,
+  row: DataRecord,
   frame: CoordinateFrame,
   closure: IRPlotPathClosure,
 ): boolean => {
@@ -157,8 +157,8 @@ const projectableClosurePoint = (
 };
 
 const splitRowsByProjectability = (
-  rows: Array<ExternalRow>,
-  projectable: (row: ExternalRow) => boolean,
+  rows: Array<DataRecord>,
+  projectable: (row: DataRecord) => boolean,
   connectNulls: boolean,
 ): Array<PathRowSegment> => {
   if (connectNulls) {
@@ -185,13 +185,13 @@ const splitRowsByProjectability = (
 
 const pathRowSegments = (
   mark: IRPlotPathMark,
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   frame: CoordinateFrame,
   closure: IRPlotPathClosure | undefined,
 ): Array<PathRowSegment> => {
   const ordered = orderRows(rows, mark.encodings.order);
   const connectNulls = mark.properties?.connectNulls !== undefined && mark.properties.connectNulls !== false;
-  const projectable = (row: ExternalRow): boolean =>
+  const projectable = (row: DataRecord): boolean =>
     closure === undefined ? projectableTopPoint(mark, row, frame) : projectableClosurePoint(mark, row, frame, closure);
 
   return splitRowsByProjectability(ordered, projectable, connectNulls);
@@ -199,7 +199,7 @@ const pathRowSegments = (
 
 const buildConstantBaselinePoints = (
   mark: IRPlotPathMark,
-  ordered: Array<ExternalRow>,
+  ordered: Array<DataRecord>,
   frame: CoordinateFrame,
   baseline: number,
 ): Array<[number, number]> =>
@@ -210,7 +210,7 @@ const buildConstantBaselinePoints = (
 
 const buildStackBaselinePoints = (
   mark: IRPlotPathMark,
-  ordered: Array<ExternalRow>,
+  ordered: Array<DataRecord>,
   frame: CoordinateFrame,
   baselineField: string,
 ): Array<[number, number]> =>
@@ -221,7 +221,7 @@ const buildStackBaselinePoints = (
 
 const buildClosureReturnPoints = (
   mark: IRPlotPathMark,
-  ordered: Array<ExternalRow>,
+  ordered: Array<DataRecord>,
   frame: CoordinateFrame,
   closure: IRPlotPathClosure,
 ): Array<[number, number]> => {
@@ -238,7 +238,7 @@ const buildClosureReturnPoints = (
 
 const buildLineStepSegments = (
   mark: IRPlotPathMark,
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   frame: CoordinateFrame,
   closed: boolean,
 ): Array<PathStepSegment> => {
@@ -346,7 +346,7 @@ const buildClosureStepSegment = (
 
 const buildClosureStepSegments = (
   mark: IRPlotPathMark,
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   frame: CoordinateFrame,
   closure: IRPlotPathClosure,
   closed: boolean,
@@ -357,7 +357,7 @@ const buildClosureStepSegments = (
   });
 
 /** 多系列 series 拆分通用：每条 series 一个 Scope，内部承载一个或多个 Path segment */
-export type SeriesPathBuilder = (seriesRows: Array<ExternalRow>) => Array<PathStepSegment>;
+export type SeriesPathBuilder = (seriesRows: Array<DataRecord>) => Array<PathStepSegment>;
 
 /** path child 的可变形态（series 多段时按需补 segment id），直接复用 core IRPath 属性面 */
 type IRPathChild = IRPath;
@@ -370,10 +370,10 @@ const pathMarkOptions = (mark: IRPlotPathMark): Partial<Pick<IRPath, 'marks' | '
 /** 按 series 分组并构造独立 scope owner */
 export const buildSeriesPathScopes = (
   mark: IRPlotPathMark,
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   seriesField: string,
   buildSteps: SeriesPathBuilder,
-  paintOf: (seriesRows: Array<ExternalRow>) => Partial<Pick<NonNullable<IRPath['style']>, 'fill' | 'stroke'>>,
+  paintOf: (seriesRows: Array<DataRecord>) => Partial<Pick<NonNullable<IRPath['style']>, 'fill' | 'stroke'>>,
   channels: MarkChannels,
   markProvenance: MarkProvenance | undefined,
 ): Array<IRScope> => {
@@ -446,7 +446,7 @@ export const markPaintOf = (
   mark: IRPlotMark,
   channels: MarkChannels,
   channel: 'fill' | 'stroke',
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   fallback?: MarkPaint,
 ): MarkPaint | undefined => {
   const resolver = channelValueOf<MarkPaint>(channels, channel);
@@ -457,7 +457,7 @@ export const markPaintOf = (
 /**
  * 显式 series + color 字段并存时，校验 color 在每个 series 组内恒定（否则 fail-loud）
  */
-const assertColorConstantWithinSeries = (rows: Array<ExternalRow>, seriesField: string, colorField: string): void => {
+const assertColorConstantWithinSeries = (rows: Array<DataRecord>, seriesField: string, colorField: string): void => {
   const colorsBySeries = new Map<unknown, Set<unknown>>();
 
   for (const row of rows) {
@@ -482,7 +482,7 @@ const assertColorConstantWithinSeries = (rows: Array<ExternalRow>, seriesField: 
  * @description 显式 mark.encodings.series 优先；无显式 series 但有 categorical color 字段 → 隐式按 color 拆系列。
  *   显式 series 与 color 字段并存且 color 在 series 内不恒定 → fail-loud
  */
-export const pathSeriesField = (mark: IRPlotMark, rows: Array<ExternalRow>): string | undefined => {
+export const pathSeriesField = (mark: IRPlotMark, rows: Array<DataRecord>): string | undefined => {
   if (mark.type !== BuiltinPlotMark.Path) return undefined;
 
   const colorField = mark.encodings.color === undefined ? undefined : channelField(mark.encodings.color);
@@ -498,7 +498,7 @@ export const pathSeriesField = (mark: IRPlotMark, rows: Array<ExternalRow>): str
 /** 折线（path mark）：单线（常量 color → stroke）或多系列（series 拆多线、各取系列色）（坐标系无关） */
 const lowerPath = (
   mark: IRPlotMark,
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   frame: CoordinateFrame,
   channels: MarkChannels,
   colorOf: ChannelValueResolver<string> | undefined,
@@ -525,7 +525,7 @@ const lowerPath = (
     throw new RetikzPlotError('plot: connectNulls stroke configuration requires an open unfilled path');
   }
 
-  const lineSegments = (segmentRows: Array<ExternalRow>): Array<PathStepSegment> =>
+  const lineSegments = (segmentRows: Array<DataRecord>): Array<PathStepSegment> =>
     filled && !closed && !closure
       ? pathRowSegments(mark, segmentRows, frame, undefined).flatMap(run => {
           const steps = pointsToCurveSteps(
@@ -626,7 +626,7 @@ const lowerPath = (
 /** 为 Path datum anchor 按当前 coordinate roles 投影稳定坐标 */
 const pathAnchorCoordinates = (
   mark: IRPlotPathMark,
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   frame: CoordinateFrame,
   ctx: MarkLoweringContext | undefined,
 ): Array<IRCoordinate> => {
@@ -664,7 +664,7 @@ const pathAnchorCoordinates = (
 /** 把 path mark 与数据行下沉为 core IR 图层 */
 export const lowerPathLayer = (
   mark: IRPlotMark,
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   frame: CoordinateFrame,
   channels: MarkChannels,
   ctx: MarkLoweringContext | undefined,

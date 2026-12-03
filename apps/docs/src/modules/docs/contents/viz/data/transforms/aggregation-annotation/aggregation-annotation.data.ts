@@ -1,7 +1,7 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 
 /** 同组数值与交错行序用于比较分组结果 */
-export const groupRowsOf = (): Array<ExternalRow> => [
+export const groupRowsOf = (): Array<DataRecord> => [
   { team: 'A', item: 'phone', value: 10 },
   { team: 'B', item: 'phone', value: 5 },
   { team: 'A', item: 'book', value: 30 },

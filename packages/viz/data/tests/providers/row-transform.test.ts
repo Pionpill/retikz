@@ -1,7 +1,7 @@
 import { DEFAULT_EPSILON } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
 
-import type { DataView, ExternalRow } from '../../src';
+import type { DataView, DataRecord } from '../../src';
 import {
   applyTransforms as applyDataTransforms,
   applyTransformsToDataView,
@@ -16,12 +16,12 @@ import {
 const TRANSFORM_REGISTRY = resolveTransformRegistry();
 
 const applyTransforms = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   operations?: Parameters<typeof applyDataTransforms>[1],
   options?: Parameters<typeof applyDataTransforms>[2],
-): Array<ExternalRow> => applyDataTransforms(rows, operations, options).rows;
+): Array<DataRecord> => applyDataTransforms(rows, operations, options).rows;
 
-const SALES: Array<ExternalRow> = [
+const SALES: Array<DataRecord> = [
   { month: 'Jan', product: 'A', revenue: 3 },
   { month: 'Jan', product: 'B', revenue: 5 },
   { month: 'Feb', product: 'A', revenue: 2 },
@@ -276,7 +276,7 @@ describe('applyTransforms（契约）', () => {
 // contract：bin（连续分箱，改行数）
 describe('applyBin（契约）', () => {
   // [0,10] 域、count 10 → 10 个等宽箱（含空箱），值落箱：0,1,2,8,9,10
-  const GAPPED: Array<ExternalRow> = [{ m: 0 }, { m: 1 }, { m: 2 }, { m: 8 }, { m: 9 }, { m: 10 }];
+  const GAPPED: Array<DataRecord> = [{ m: 0 }, { m: 1 }, { m: 2 }, { m: 8 }, { m: 9 }, { m: 10 }];
 
   it('箱计数直方图精确箱和空箱', () => {
     const out = applyTransforms(GAPPED, [{ kind: 'bin', params: { field: 'm', count: 10 } }]);
@@ -414,7 +414,7 @@ describe('applyBin（契约）', () => {
 
   it('箱步浮动漂移保持域最大值', () => {
     // 浮点箱宽（0.1）+ extent 上界观测：末边乘法/钉值须覆盖 domainMax，否则 1.0 落空被丢（bug hunt 回归）
-    const rows: Array<ExternalRow> = Array.from({ length: 11 }, (_, i) => ({ v: i * 0.1 }));
+    const rows: Array<DataRecord> = Array.from({ length: 11 }, (_, i) => ({ v: i * 0.1 }));
     const out = applyTransforms(rows, [{ kind: 'bin', params: { field: 'v', step: 0.1, extent: [0, 1] } }]);
 
     // 11 个观测一个不丢
@@ -423,7 +423,7 @@ describe('applyBin（契约）', () => {
 
   it('箱计数浮点漂移保持域最大值', () => {
     // count 策略下末边钉到 hi：非整除域不丢上界观测
-    const rows: Array<ExternalRow> = Array.from({ length: 8 }, (_, i) => ({ v: i }));
+    const rows: Array<DataRecord> = Array.from({ length: 8 }, (_, i) => ({ v: i }));
     const out = applyTransforms(rows, [{ kind: 'bin', params: { field: 'v', count: 3, extent: [0, 7] } }]);
 
     expect(out.reduce((acc, r) => acc + (r.binCount as number), 0)).toBe(8);
@@ -431,7 +431,7 @@ describe('applyBin（契约）', () => {
 
   it('超出过滤范围的箱阈值', () => {
     // 域外阈值剔除：thresholds [3,100] + 观测域 [1,9] → 内部仅 3 → [1,3,9] 两箱，无倒退/丢数
-    const rows: Array<ExternalRow> = [{ m: 1 }, { m: 5 }, { m: 9 }];
+    const rows: Array<DataRecord> = [{ m: 1 }, { m: 5 }, { m: 9 }];
     const out = applyTransforms(rows, [{ kind: 'bin', params: { field: 'm', thresholds: [3, 100] } }]);
 
     expect(out.length).toBe(2);
@@ -455,7 +455,7 @@ describe('applyBin（契约）', () => {
 
 // contract：summarize（分组统计，改行数）
 describe('applySummarize（契约）', () => {
-  const ORDERS: Array<ExternalRow> = [
+  const ORDERS: Array<DataRecord> = [
     { region: 'N', product: 'A', revenue: 3 },
     { region: 'N', product: 'B', revenue: 5 },
     { region: 'S', product: 'A', revenue: 2 },
@@ -576,7 +576,7 @@ describe('applySummarize（契约）', () => {
 
 // contract：normalize（组内百分比归一化，保行数）
 describe('applyNormalize（契约）', () => {
-  const REVENUE: Array<ExternalRow> = [
+  const REVENUE: Array<DataRecord> = [
     { quarter: 'Q1', product: 'A', amount: 3 },
     { quarter: 'Q1', product: 'B', amount: 1 },
     { quarter: 'Q2', product: 'A', amount: 5 },
@@ -738,7 +738,7 @@ describe('applyDeriveInterval（契约）', () => {
 
 // contract：jitter（确定性位置抖动，保行数）
 describe('applyJitter（契约）', () => {
-  const SAMPLES: Array<ExternalRow> = [
+  const SAMPLES: Array<DataRecord> = [
     { dose: 1, r: 10 },
     { dose: 1, r: 12 },
     { dose: 2, r: 8 },

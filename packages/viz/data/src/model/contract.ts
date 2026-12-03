@@ -1,5 +1,5 @@
 import type { DataLineageRun } from '../provenance';
-import type { ExternalRow } from '../shared';
+import type { DataRecord } from '../shared';
 import type { FieldMeasurementType } from './constants';
 import type { IRDataFieldDefinition } from './types';
 
@@ -55,23 +55,23 @@ type DataTransformField<TField extends IRDataFieldDefinition> = TField extends I
   ? Pick<TField, 'name' | 'type' | 'order'>
   : never;
 
-/** 规范逻辑字段模型；不重复执行源格式解析 */
-export type DataTransformModel = Array<DataTransformField<IRDataFieldDefinition>>;
+/** 当前数据处理阶段的逻辑字段定义集合，描述字段而不包含记录值 */
+export type FieldModel = Array<DataTransformField<IRDataFieldDefinition>>;
 
-/** 一次数据处理阶段的完整逻辑模型与规范行 */
+/** 一个数据处理阶段的记录集合及其字段模型 */
 export type DataView = Readonly<{
   /** 当前阶段实际输出的行 */
-  rows: Array<ExternalRow>;
+  rows: Array<DataRecord>;
   /** 唯一字段事实源；未定类型字段仍存在，分类顺序随作用域保留 */
-  model: DataTransformModel;
+  model: FieldModel;
 }>;
 
 /** 实际计算结果；事件历史不替代行级 provenance */
 export type DataTransformResult = Readonly<{
   /** 规范值行及可选 runtime 来源标记 */
-  rows: Array<ExternalRow>;
+  rows: Array<DataRecord>;
   /** 实际输出字段及类型证据 */
-  model: DataTransformModel;
+  model: FieldModel;
   /** 实际执行事件 */
   lineage?: DataLineageRun;
 }>;

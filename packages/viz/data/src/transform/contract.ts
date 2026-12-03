@@ -3,7 +3,7 @@ import type { output, ZodType } from 'zod';
 import { ZodLiteral, ZodObject } from 'zod';
 
 import { RetikzDataError } from '../error';
-import type { FieldMeasurementType, DataTransformModel } from '../model';
+import type { FieldMeasurementType, FieldModel } from '../model';
 import type {
   AnyStatisticsReducerDefinition,
   AnySynchronousStatisticsReducerImplementation,
@@ -15,7 +15,7 @@ import type {
 } from '../operators/regression';
 import type { AnyRowSelectorDefinition, AnySynchronousRowSelectorImplementation } from '../operators/selector';
 import type { DataLineageRecorder } from '../provenance';
-import type { ExternalRow } from '../shared';
+import type { DataRecord } from '../shared';
 import { createTransformSchema } from './factory';
 import type { DataTransformDependency } from './plan';
 import type { IRDataTransform } from './types';
@@ -109,11 +109,11 @@ export type TransformContext = {
   /** 当前阶段已精确解析的拟合依赖 */
   regressionDependencies?: ReadonlyArray<RegressionDependency>;
   /** 读单行源序标记；未开启 provenance 或行未打标记时返回 undefined */
-  readSourceIndex: (row: ExternalRow) => number | undefined;
+  readSourceIndex: (row: DataRecord) => number | undefined;
   /** 读组级源序标记；bin / summarize 或自定义改行数 transform 输出行可能携带 */
-  readSourceIndices: (row: ExternalRow) => Array<number> | undefined;
+  readSourceIndices: (row: DataRecord) => Array<number> | undefined;
   /** 给一个改行数输出行打组级源序标记；成员行无标记时原样返回 */
-  groupProvenance: (out: ExternalRow, members: Array<ExternalRow>) => ExternalRow;
+  groupProvenance: (out: DataRecord, members: Array<DataRecord>) => DataRecord;
   /** 当前运行的拟合方法 registry */
   regressionRegistry?: ReadonlyMap<string, AnyRegressionDefinition>;
   /** 统计 reducer registry；缺省时使用内置 reducer */
@@ -135,7 +135,7 @@ export type TransformContext = {
 /** 不读取行、不计算统计量的语义上下文 */
 export type TransformSemanticContext = Readonly<{
   /** 当前阶段的完整字段模型 */
-  model: DataTransformModel;
+  model: FieldModel;
   /** 统计语义 registry */
   statisticsReducerRegistry?: ReadonlyMap<string, AnyStatisticsReducerDefinition>;
   /** 选择语义 registry */
@@ -223,12 +223,12 @@ export type AnyTransformDefinition = Omit<
  */
 export type TransformImplementation<
   TTransform extends IRDataTransform = IRDataTransform,
-  TResult extends Array<ExternalRow> | Promise<Array<ExternalRow>> = Array<ExternalRow> | Promise<Array<ExternalRow>>,
+  TResult extends Array<DataRecord> | Promise<Array<DataRecord>> = Array<DataRecord> | Promise<Array<DataRecord>>,
 > = Readonly<{
   /** 计算遵守的语义身份 */
   definition: TransformDefinition<TTransform>;
   /** 计算规范行，不修改声明 */
-  apply: (rows: Array<ExternalRow>, operation: TTransform, context: TransformContext) => TResult;
+  apply: (rows: Array<DataRecord>, operation: TTransform, context: TransformContext) => TResult;
 }>;
 
 /**
@@ -240,7 +240,7 @@ export type TransformImplementation<
  */
 export const defineTransformImplementation = <
   TTransform extends IRDataTransform,
-  TResult extends Array<ExternalRow> | Promise<Array<ExternalRow>>,
+  TResult extends Array<DataRecord> | Promise<Array<DataRecord>>,
 >(
   implementation: TransformImplementation<TTransform, TResult>,
 ): TransformImplementation<TTransform, TResult> => implementation;
@@ -251,17 +251,17 @@ export type AnyTransformImplementation = Readonly<{
   definition: AnyTransformDefinition;
   /** 精确解析后才能调用的计算入口 */
   apply: (
-    rows: Array<ExternalRow>,
+    rows: Array<DataRecord>,
     operation: never,
     context: TransformContext,
-  ) => Array<ExternalRow> | Promise<Array<ExternalRow>>;
+  ) => Array<DataRecord> | Promise<Array<DataRecord>>;
 }>;
 
 /** 同步入口只接受不会返回 Promise 的计算实现 */
 export type AnySynchronousTransformImplementation = Readonly<Omit<AnyTransformImplementation, 'apply'>> &
   Readonly<{
     /** 同步计算，不探测或启动异步任务 */
-    apply: (rows: Array<ExternalRow>, operation: never, context: TransformContext) => Array<ExternalRow>;
+    apply: (rows: Array<DataRecord>, operation: never, context: TransformContext) => Array<DataRecord>;
   }>;
 
 /**

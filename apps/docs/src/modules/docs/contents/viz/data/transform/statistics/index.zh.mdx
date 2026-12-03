@@ -127,7 +127,7 @@ reducer 的返回值不是完整的数据表，也不一定只是一个数。多
     {
       name: 'RowSelectorImplementation.select',
       kind: 'property',
-      type: '(rows: Array<ExternalRow>, operation: TOperation) => TResult',
+      type: '(rows: Array<DataRecord>, operation: TOperation) => TResult',
       description:
         '选择实现的必填回调。`TResult` 为 `Array<RowSelection>` 或其 Promise，返回零条、一条或多条选择记录；同步入口只接受同步结果。',
       required: true,
@@ -135,7 +135,7 @@ reducer 的返回值不是完整的数据表，也不一定只是一个数。多
     {
       name: 'RowSelection',
       kind: 'type',
-      type: '{ row: ExternalRow; rank?: number }',
+      type: '{ row: DataRecord; rank?: number }',
       description:
         '`row` 为所选原始行，`rank` 为可选的一基排名。宿主负责把选择记录组织为输出行，例如 select 通过 `rankAs` 指定排名输出字段。',
     },
@@ -150,9 +150,9 @@ reducer 的返回值不是完整的数据表，也不一定只是一个数。多
     {
       name: 'StatisticsReducerImplementation.reduce',
       kind: 'property',
-      type: '(rows: Array<ExternalRow>, operation: TOperation, context: TransformContext) => TResult',
+      type: '(rows: Array<DataRecord>, operation: TOperation, context: TransformContext) => TResult',
       description:
-        '归约实现的必填回调。`TResult` 为 `ExternalRow` 或其 Promise，返回声明字段组成的片段，由宿主合并或回填；同步入口只接受同步结果。',
+        '归约实现的必填回调。`TResult` 为 `DataRecord` 或其 Promise，返回声明字段组成的片段，由宿主合并或回填；同步入口只接受同步结果。',
       required: true,
     },
     {

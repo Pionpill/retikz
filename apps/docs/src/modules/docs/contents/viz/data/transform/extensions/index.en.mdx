@@ -450,7 +450,7 @@ These are the definition and computation entries used on this page. See the [Dat
     {
       name: 'defineTransformImplementation',
       kind: 'function',
-      type: '<TTransform extends IRDataTransform, TResult extends Array<ExternalRow> | Promise<Array<ExternalRow>>>(implementation: TransformImplementation<TTransform, TResult>) => TransformImplementation<TTransform, TResult>',
+      type: '<TTransform extends IRDataTransform, TResult extends Array<DataRecord> | Promise<Array<DataRecord>>>(implementation: TransformImplementation<TTransform, TResult>) => TransformImplementation<TTransform, TResult>',
       description:
         'References the registered definition and computes rows through apply. Synchronous hosts require synchronous implementations.',
     },
@@ -477,7 +477,7 @@ These are the definition and computation entries used on this page. See the [Dat
     {
       name: 'defineStatisticsReducerImplementation',
       kind: 'function',
-      type: '<TSource extends IRDataReducerOperation, TOperation, TResult extends ExternalRow | Promise<ExternalRow>>(implementation: StatisticsReducerImplementation<TSource, TOperation, TResult>) => StatisticsReducerImplementation<TSource, TOperation, TResult>',
+      type: '<TSource extends IRDataReducerOperation, TOperation, TResult extends DataRecord | Promise<DataRecord>>(implementation: StatisticsReducerImplementation<TSource, TOperation, TResult>) => StatisticsReducerImplementation<TSource, TOperation, TResult>',
       description:
         'References a reducer definition. reduce receives the current group and returns fields for the host to assemble.',
     },

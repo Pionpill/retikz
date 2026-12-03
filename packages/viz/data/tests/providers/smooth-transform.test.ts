@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { object } from 'zod';
 
-import type { ExternalRow } from '../../src';
+import type { DataRecord } from '../../src';
 import {
   applyTransforms,
   defineTransform,
@@ -79,7 +79,7 @@ describe('平滑变换 schema（契约）', () => {
 });
 
 describe('平滑变换行为（契约）', () => {
-  const rows: Array<ExternalRow> = [
+  const rows: Array<DataRecord> = [
     { series: 'A', time: 0, value: 1 },
     { series: 'A', time: 1, value: 3 },
     { series: 'A', time: 2, value: 5 },
@@ -108,8 +108,8 @@ describe('平滑变换行为（契约）', () => {
   });
 
   it('恢复已知的二次和多项式模型', () => {
-    const quadraticRows: Array<ExternalRow> = [-2, -1, 0, 1, 2].map(x => ({ x, y: x ** 2 + 2 * x + 1 }));
-    const cubicRows: Array<ExternalRow> = [-2, -1, 0, 1, 2].map(x => ({ x, y: x ** 3 - 2 * x + 1 }));
+    const quadraticRows: Array<DataRecord> = [-2, -1, 0, 1, 2].map(x => ({ x, y: x ** 2 + 2 * x + 1 }));
+    const cubicRows: Array<DataRecord> = [-2, -1, 0, 1, 2].map(x => ({ x, y: x ** 3 - 2 * x + 1 }));
 
     const quadratic = applyTransforms(quadraticRows, [
       smoothOperation({

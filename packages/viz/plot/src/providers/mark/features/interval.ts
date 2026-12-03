@@ -1,5 +1,5 @@
 import type { IRChild, IRNode, IRNodeLabel, IRScope } from '@retikz/core';
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import { inferCategoryDomain, resolveFieldPath } from '@retikz/data';
 import { DEFAULT_EPSILON, isFiniteNumber } from '@retikz/math';
 
@@ -88,7 +88,7 @@ export const requireIntervalEndpoint = (
 const buildBandContext = (
   bandwidth: number,
   group: string | undefined,
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
 ): IntervalRoleContext => {
   const seriesValues = group ? inferCategoryDomain(rows.map(row => resolveFieldPath(row, group))) : [];
   const seriesRank = new Map(seriesValues.map((series, index) => [series, index] as const));
@@ -110,10 +110,10 @@ const assertProportionalWidth = (field: string, value: unknown): number | null =
 /** 按数据权重构造每行对应的比例累计区间 */
 export const buildProportionalIntervals = (
   field: string,
-  rows: Array<ExternalRow>,
-): Map<ExternalRow, [number, number]> => {
+  rows: Array<DataRecord>,
+): Map<DataRecord, [number, number]> => {
   let cursor = 0;
-  const intervals = new Map<ExternalRow, [number, number]>();
+  const intervals = new Map<DataRecord, [number, number]>();
 
   for (const row of rows) {
     const width = assertProportionalWidth(field, resolveFieldPath(row, field));
@@ -137,7 +137,7 @@ export const buildProportionalIntervals = (
 };
 
 /** 收集比例区间需要贡献给位置比例尺的域值 */
-export const proportionalIntervalDomainValues = (field: string, rows: Array<ExternalRow>): Array<number> => {
+export const proportionalIntervalDomainValues = (field: string, rows: Array<DataRecord>): Array<number> => {
   const values: Array<number> = [0];
   let cursor = 0;
 
@@ -162,7 +162,7 @@ export const proportionalIntervalDomainValues = (field: string, rows: Array<Exte
 const buildProportionalContext = (
   mark: IRPlotIntervalMark,
   roles: ReadonlyArray<DimensionRole>,
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
 ): IntervalContext['proportionalByRole'] => {
   const byRole: NonNullable<IntervalContext['proportionalByRole']> = {};
 
@@ -183,7 +183,7 @@ const buildProportionalContext = (
 export const buildIntervalContext = (
   mark: IRPlotIntervalMark,
   frame: CoordinateFrame,
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
 ): IntervalContext | undefined => {
   if (isCartesianCoordinateFrame(frame) || isPolarCoordinateFrame(frame)) {
     const bounds: Partial<NonNullable<NonNullable<IRPlotIntervalMark['encodings']>['bounds']>> | undefined =
@@ -237,7 +237,7 @@ export const buildIntervalContext = (
 };
 
 /** 取某行的 group 子带序号（值不在 rank 表 / 非标量 → 0，与 lowering 兜底一致） */
-const subBandIndexOf = (ctx: IntervalRoleContext, row: ExternalRow | undefined): number => {
+const subBandIndexOf = (ctx: IntervalRoleContext, row: DataRecord | undefined): number => {
   if (ctx.group === undefined) return 0;
   const series = resolveFieldPath(row!, ctx.group);
   return (typeof series === 'string' || typeof series === 'number' ? ctx.seriesRank.get(series) : undefined) ?? 0;
@@ -248,7 +248,7 @@ const mapIntervalEndpoints = (
   bound: Extract<IRPlotIntervalBound, { kind: 'span' | 'extent' }>,
   role: DimensionRole,
   mark: IRPlotIntervalMark,
-  row: ExternalRow | undefined,
+  row: DataRecord | undefined,
   scale: PositionScale,
 ): [number, number] | null => {
   if (bound.kind === IntervalBoundKind.Span) {
@@ -271,7 +271,7 @@ const boundOutputInterval = (
   axis: 'primary' | 'secondary',
   scale: PositionScale,
   mark: IRPlotIntervalMark,
-  row: ExternalRow | undefined,
+  row: DataRecord | undefined,
   frame: CartesianCoordinateFrame | PolarCoordinateFrame,
   ctx: IntervalContext,
 ): [number, number] | null => {
@@ -320,7 +320,7 @@ const boundOutputInterval = (
  */
 export const intervalCell = (
   mark: IRPlotIntervalMark,
-  row: ExternalRow | undefined,
+  row: DataRecord | undefined,
   frame: CartesianCoordinateFrame | PolarCoordinateFrame,
   ctx: IntervalContext,
 ): Cell | null => {
@@ -354,7 +354,7 @@ const genericBoundOutputInterval = (
   bound: IRPlotIntervalBound,
   role: DimensionRole,
   mark: IRPlotIntervalMark,
-  row: ExternalRow | undefined,
+  row: DataRecord | undefined,
   frame: CoordinateFrame,
   ctx?: IntervalContext,
 ): [number, number] | null => {
@@ -416,7 +416,7 @@ const genericBoundOutputInterval = (
 /** 带 projectCell 的通用坐标帧：按 frame.roles 和各 role scale 构造正交 cell */
 const genericIntervalCell = (
   mark: IRPlotIntervalMark,
-  row: ExternalRow | undefined,
+  row: DataRecord | undefined,
   frame: CoordinateFrame,
   ctx?: IntervalContext,
 ): Cell | null => {
@@ -438,7 +438,7 @@ const genericIntervalCell = (
  */
 export const markCell = (
   mark: IRPlotMark,
-  row: ExternalRow | undefined,
+  row: DataRecord | undefined,
   frame: CoordinateFrame,
   ctx?: IntervalContext,
 ): Cell | null => {
@@ -451,12 +451,12 @@ export const markCell = (
 };
 
 /** interval cell 类 mark 某行的 series 值（写进 datum meta；series 字段拆分） */
-const cellSeriesValue = (mark: IRPlotMark, row: ExternalRow | undefined): unknown =>
+const cellSeriesValue = (mark: IRPlotMark, row: DataRecord | undefined): unknown =>
   mark.type === BuiltinPlotMark.Interval && mark.encodings?.series !== undefined
     ? resolveFieldPath(row!, mark.encodings.series)
     : undefined;
 
-const resolvePolarCellPull = (mark: IRPlotIntervalMark, row: ExternalRow | undefined): number => {
+const resolvePolarCellPull = (mark: IRPlotIntervalMark, row: DataRecord | undefined): number => {
   const binding = mark.encodings?.pull;
   const value = binding === undefined ? (mark.properties?.pull ?? 0) : resolveFieldPath(row!, channelField(binding));
   if (!isFiniteNumber(value) || value < 0) {
@@ -495,7 +495,7 @@ const paddedPolarCell = (cell: Cell, mark: IRPlotIntervalMark): Cell => {
 /** 解析单行 interval 在当前坐标帧中的 cell 几何 */
 export const intervalCellGeometry = (
   mark: IRPlotIntervalMark,
-  row: ExternalRow | undefined,
+  row: DataRecord | undefined,
   frame: CoordinateFrame,
   ctx: IntervalContext | undefined,
   pull?: number,

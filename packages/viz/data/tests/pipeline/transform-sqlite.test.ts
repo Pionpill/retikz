@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { expect, it } from 'vitest';
 
-import type { DataTransformImplementationProvider, DataTransformModel, ExternalRow } from '../../src';
+import type { DataTransformImplementationProvider, FieldModel, DataRecord } from '../../src';
 import {
   applyTransforms,
   createDataTransformExecutor,
@@ -18,7 +18,7 @@ it('通过内置排序将 SQLite 聚合结果传递到第二个 SQLite 聚合中
     { group: 'A', value: 2 },
     { group: 'B', value: 4 },
   ];
-  const model: DataTransformModel = [
+  const model: FieldModel = [
     { name: 'group', type: 'categorical' },
     { name: 'value', type: 'continuous' },
   ];
@@ -92,7 +92,7 @@ it('通过内置排序将 SQLite 聚合结果传递到第二个 SQLite 聚合中
               `COALESCE(SUM(${quote(metricField)}), 0) AS ${quote(metricAlias)}`,
             ];
             const sql = `SELECT ${selection.join(', ')} FROM input ${groupBy.length ? `GROUP BY ${groupBy.map(quote).join(', ')} ORDER BY MIN(ordinal)` : ''}`;
-            const result: Array<ExternalRow> = database
+            const result: Array<DataRecord> = database
               .prepare(sql)
               .all()
               .map(row => Object.fromEntries(fields.map(field => [field, row[field]])));

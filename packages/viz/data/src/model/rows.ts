@@ -1,7 +1,7 @@
 import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzDataError } from '../error';
-import type { ExternalRow } from '../shared';
+import type { DataRecord } from '../shared';
 import { coerceValue, resolveValueCoercer } from './coerce';
 import { FieldMeasurementType } from './constants';
 import type { FieldSourcePathMap, FieldMeasurementTypeMap, CanonicalFieldValue } from './contract';
@@ -29,11 +29,11 @@ const isCoercedValid = (value: unknown, type: FieldMeasurementType): boolean => 
  * @description 每个逻辑字段先经 fieldMap 映射到物理路径，再通过自定义 parser 或内置 coercion 写回规范化字段；下游 transform / scale / mark / locator 统一读取规范化字段，避免二次 coercion
  */
 export const resolveDataRows = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   fieldTypeMap: FieldMeasurementTypeMap,
   fieldMap?: FieldSourcePathMap,
   parsers?: Map<string, (raw: unknown) => CanonicalFieldValue>,
-): Array<ExternalRow> => {
+): Array<DataRecord> => {
   const fields = Array.from(fieldTypeMap, ([logical, type]) => {
     const parser = parsers?.get(logical);
     const convert =
@@ -50,7 +50,7 @@ export const resolveDataRows = (
     return { logical, read: prepareFieldReader(physicalFieldPathOf(logical, fieldMap)), convert };
   });
   return rows.map(row => {
-    const canonical: ExternalRow = { ...row };
+    const canonical: DataRecord = { ...row };
     for (const { logical, read, convert } of fields) canonical[logical] = convert(read(row));
     return canonical;
   });
@@ -64,7 +64,7 @@ const isMissingRaw = (raw: unknown): boolean => raw === undefined || raw === nul
  * @description validateData 开启时调用，用字段级 invalid / missing 计数解释空图原因；该阶段读取原始绑定数据
  */
 export const assertBoundData = (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   fieldTypeMap: FieldMeasurementTypeMap,
   sampleRows: number,
 ): void => {
@@ -99,7 +99,7 @@ export const assertBoundData = (
  * 全量严格校验规范化字段值，任一坏值即 fail-loud
  * @description invalid:'error' 使用；该阶段读取已过 parser / coercion 的规范化字段
  */
-export const assertAllValuesValid = (normalized: Array<ExternalRow>, fieldTypeMap: FieldMeasurementTypeMap): void => {
+export const assertAllValuesValid = (normalized: Array<DataRecord>, fieldTypeMap: FieldMeasurementTypeMap): void => {
   for (const [logical, type] of fieldTypeMap) {
     for (let index = 0; index < normalized.length; index++) {
       const value = normalized[index][logical];

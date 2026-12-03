@@ -1,5 +1,5 @@
 import type { IRGraphicStyle } from '@retikz/core';
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import type {
   IRPlotPointMark,
   IRPlotPathMark,
@@ -24,7 +24,7 @@ type InputPlotCoordinateScope = PlotViewBinding<'coordinateView' | 'facetId' | '
 
 /** 仅在运行时注入的文本解析器 */
 export type InputPlotDatumLabel = {
-  resolveLabel?: (row: ExternalRow) => string;
+  resolveLabel?: (row: DataRecord) => string;
 };
 
 export type InputPlotPointMark = Omit<IRPlotPointMark, 'type'> & InputPlotCoordinateScope & InputPlotDatumLabel;

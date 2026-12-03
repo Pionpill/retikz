@@ -1,10 +1,10 @@
 import { RetikzDataError } from '../error';
-import type { ExternalRow } from '../shared';
-import type { DataTransformModel, DataView } from './contract';
+import type { DataRecord } from '../shared';
+import type { FieldModel, DataView } from './contract';
 import { prepareFieldReader } from './field';
 
 /** ⚡只判别连续值或类别值，异质输入不需要收集其余观测 */
-const observeFieldType = (rows: Array<ExternalRow>, name: string) => {
+const observeFieldType = (rows: Array<DataRecord>, name: string) => {
   const read = prepareFieldReader(name);
   let type: 'categorical' | 'continuous' | undefined;
   for (const row of rows) {
@@ -28,8 +28,8 @@ const observeFieldType = (rows: Array<ExternalRow>, name: string) => {
 
 /** 从完整逻辑模型与规范值观测创建视图；不将额外 payload 升格为逻辑字段 */
 export const createDataView = (
-  rows: Array<ExternalRow>,
-  model: Array<Pick<DataTransformModel[number], 'name' | 'type' | 'order'>>,
+  rows: Array<DataRecord>,
+  model: Array<Pick<FieldModel[number], 'name' | 'type' | 'order'>>,
 ): DataView => ({
   rows,
   model: model.map(field => {

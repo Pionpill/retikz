@@ -1,4 +1,4 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import { isRetikzError, RetikzError } from '@retikz/foundation';
 import type { IRPlotGuide, IRPlotScaleOperation } from '@retikz/plot';
 import type {
@@ -156,7 +156,7 @@ describe('Plot 图表扩展声明规范化', () => {
   });
 
   it('保留 Plot 运行时 sidecar，而不将它们序列化到成员片段中', () => {
-    const resolveLabel = (row: ExternalRow): string => String(row.label);
+    const resolveLabel = (row: DataRecord): string => String(row.label);
     const result = normalizeExtension(
       <PointMark
         id="labelled"

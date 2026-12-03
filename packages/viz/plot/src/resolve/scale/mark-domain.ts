@@ -1,4 +1,4 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 
 import type {
   CoordinateFrame,
@@ -140,10 +140,10 @@ export const createMarkPaddingContext = (
   channels: ChannelResolveContext,
   place?: (view: MarkDataView, frame: CoordinateFrame) => MarkPositionResolution | undefined,
 ) => {
-  const identities = new WeakMap<Array<ExternalRow>, number>();
+  const identities = new WeakMap<Array<DataRecord>, number>();
   let nextIdentity = 0;
   let revision = 0;
-  const targets = new WeakMap<object, WeakMap<Array<ExternalRow>, Map<string, Array<DomainPaddingTarget>>>>();
+  const targets = new WeakMap<object, WeakMap<Array<DataRecord>, Map<string, Array<DomainPaddingTarget>>>>();
   const mappings = new Map<string, DomainPaddingScale>();
   const protectedMarks = new WeakMap<PositionScale, ReadonlyArray<string | IRPlotMark>>();
   const groups = new Map<
@@ -151,7 +151,7 @@ export const createMarkPaddingContext = (
     { observations: Map<string, DomainPaddingObservation>; padding?: MarkPaddingResolution }
   >();
 
-  const identityOf = (rows: Array<ExternalRow>): number => {
+  const identityOf = (rows: Array<DataRecord>): number => {
     let identity = identities.get(rows);
     if (identity === undefined) {
       identity = nextIdentity++;
