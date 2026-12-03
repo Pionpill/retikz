@@ -13,9 +13,11 @@ const buildUniformBoxInsets = (value: number): BoundsInsets => ({
 
 /**
  * 将数值或分方向的间距配置展开为上下左右四边值
- * @description 数值应用到四边；对象中每边依次取单边字段、轴向字段 x / y、default、fallback 中首个已提供的值
- * @param fallback 配置未提供相应值时使用的间距，必须是有限非负数
- * @throws fallback 不满足要求时抛出 RetikzCoreError
+ * @description 单个数值会同时应用到四边；对象中每边依次取单边字段、轴向字段 `x`/`y`、`default` 与 `fallback` 中首个已提供的值
+ * @param value 统一数值或分方向间距配置；省略时四边均取 `fallback`
+ * @param fallback 配置未提供相应值时使用的兜底间距，必须为有限非负数
+ * @returns 包含 `top`、`right`、`bottom`、`left` 的四边间距对象
+ * @throws `fallback` 不是有限非负数时抛出 `RetikzCoreError`
  */
 export const resolveBoxSpacing = (value: number | IRBoxSpacing | undefined, fallback: number): BoundsInsets => {
   if (!Number.isFinite(fallback) || fallback < 0) {

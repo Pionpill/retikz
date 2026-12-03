@@ -69,8 +69,12 @@ export const parseProviderPayload = <TOutput>({
 };
 
 /**
- * 执行扩展输出校验，将失败归为必须中止布局试算的契约错误
+ * 执行扩展输出校验，将非致命异常包装为必须中止布局试算的契约违规错误
  * @template T 校验成功时原样返回的结果类型
+ * @param owner 产生输出的扩展或模块标识，用于错误消息
+ * @param validate 执行输出校验的回调函数
+ * @returns `validate` 的返回值
+ * @throws 校验失败时原样传播契约错误与致命试算错误，其余异常包装为契约违规错误抛出
  */
 export const guardProviderOutput = <T>(owner: string, validate: () => T): T => {
   try {
