@@ -159,7 +159,9 @@ export const QuantileBandWhiskerSchema = discriminatedUnion('kind', [
     kind: literal('spread').describe('Discriminator: spread fences'),
     factor: NonNegativeNumberSchema.optional().describe('Spread multiplier; default 1.5'),
   }).describe('Spread fence whisker strategy'),
-]).describe('Quantile-band whisker strategy');
+]).describe(
+  'How to compute whisker endpoints. To emit them as columns, name the two outputs in outputs.whiskerMin and outputs.whiskerMax.',
+);
 
 /** quantile-band reducer 输出字段映射 schema；所有输出字段名必须唯一 */
 export const QuantileBandOutputsSchema = strictObject({

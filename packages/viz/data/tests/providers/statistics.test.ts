@@ -4,7 +4,7 @@ import { literal, strictObject, string } from 'zod';
 import {
   BuiltinReducerOperationKind,
   BuiltinSelectorOperationKind,
-  DataFieldType,
+  FieldMeasurementType,
   DEFAULT_TRANSFORM_CONTEXT,
   defineRowSelector,
   defineRowSelectorImplementation,
@@ -68,17 +68,17 @@ describe('统计提供者 schema 边界', () => {
 
   it('公开标量缩减器和两个扩展端点的连续输出描述符', () => {
     expect(reducerOutputDescriptors({ kind: 'count', as: 'rows' })).toEqual([
-      { field: 'rows', type: DataFieldType.Continuous },
+      { field: 'rows', type: FieldMeasurementType.Continuous },
     ]);
     expect(reducerOutputDescriptors({ kind: 'mean', field: 'value', as: 'average' })).toEqual([
-      { field: 'average', type: DataFieldType.Continuous },
+      { field: 'average', type: FieldMeasurementType.Continuous },
     ]);
     expect(reducerOutputDescriptors({ kind: 'quantile', field: 'value', p: 0.5, as: 'median' })).toEqual([
-      { field: 'median', type: DataFieldType.Continuous },
+      { field: 'median', type: FieldMeasurementType.Continuous },
     ]);
     expect(reducerOutputDescriptors({ kind: 'extent', field: 'value', as: { min: 'low', max: 'high' } })).toEqual([
-      { field: 'low', type: DataFieldType.Continuous },
-      { field: 'high', type: DataFieldType.Continuous },
+      { field: 'low', type: FieldMeasurementType.Continuous },
+      { field: 'high', type: FieldMeasurementType.Continuous },
     ]);
     expect(reducerOutputFields({ kind: 'extent', field: 'value', as: { min: 'low', max: 'high' } })).toEqual([
       'low',
@@ -89,12 +89,12 @@ describe('统计提供者 schema 边界', () => {
   it('将注册的归约器描述符用于自定义标量候选', () => {
     const definition = defineStatisticsReducer({
       schema: strictObject({ kind: literal('custom-scalar'), as: string() }),
-      outputs: operation => [{ field: operation.as, type: DataFieldType.Continuous }],
+      outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
     });
     const registry = resolveStatisticsReducerRegistry([definition]);
 
     expect(reducerOutputDescriptors({ kind: 'custom-scalar', as: 'metric' }, registry)).toEqual([
-      { field: 'metric', type: DataFieldType.Continuous },
+      { field: 'metric', type: FieldMeasurementType.Continuous },
     ]);
     expect(reducerOutputFields({ kind: 'custom-scalar', as: 'metric' }, registry)).toEqual(['metric']);
   });

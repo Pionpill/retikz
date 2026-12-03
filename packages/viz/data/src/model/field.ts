@@ -2,13 +2,24 @@ import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzDataError } from '../error';
 import type { ExternalRow } from '../shared';
-import { DataFieldType } from './constants';
-import type { DataFieldMap, DataFieldTypeMap } from './contract';
+import { FieldMeasurementType } from './constants';
+import type { FieldSourcePathMap, FieldMeasurementTypeMap } from './contract';
 import type { IRDataModel } from './types';
 
 /** 未显式映射的逻辑字段保留原名，不从映射对象的原型读取路径 */
-export const physicalFieldPathOf = (field: string, mapping?: DataFieldMap): string =>
+export const physicalFieldPathOf = (field: string, mapping?: FieldSourcePathMap): string =>
   mapping !== undefined && Object.hasOwn(mapping, field) ? mapping[field] : field;
+
+const readPathSegments = (row: ExternalRow, segments: Array<string>): unknown => {
+  let current: unknown = row;
+
+  for (const key of segments) {
+    if (current === null || typeof current !== 'object') return undefined;
+    current = (current as Record<string, unknown>)[key];
+  }
+
+  return current;
+};
 
 /**
  * 解析字段路径 a.b.c，返回叶子值（任一段缺失返回 undefined）
@@ -18,14 +29,14 @@ export const physicalFieldPathOf = (field: string, mapping?: DataFieldMap): stri
 export const resolveFieldPath = (row: ExternalRow, path: string): unknown => {
   if (Object.prototype.hasOwnProperty.call(row, path)) return row[path];
 
-  let current: unknown = row;
+  return readPathSegments(row, path.split('.'));
+};
 
-  for (const key of path.split('.')) {
-    if (current === null || typeof current !== 'object') return undefined;
-    current = (current as Record<string, unknown>)[key];
-  }
-
-  return current;
+/** ⚡为同一批行准备读取函数，保留带点字面键优先的路径语义 */
+export const prepareFieldReader = (path: string): ((row: ExternalRow) => unknown) => {
+  if (!path.includes('.')) return row => row[path];
+  const segments = path.split('.');
+  return row => (Object.hasOwn(row, path) ? row[path] : readPathSegments(row, segments));
 };
 
 /**
@@ -62,19 +73,20 @@ export const inferCategoryDomain = (values: Array<unknown>): Array<string | numb
 };
 
 /** 单个字段样本值的测量类型推断策略：Date/string ISO -> temporal，bigint/finite number -> continuous，boolean/string -> categorical */
-const classifyFieldType = (value: unknown): DataFieldType | undefined => {
-  if (value instanceof Date) return DataFieldType.Temporal;
-  if (typeof value === 'bigint') return DataFieldType.Continuous;
-  if (typeof value === 'number') return isFiniteNumber(value) ? DataFieldType.Continuous : undefined;
-  if (typeof value === 'string') return isIsoDateString(value) ? DataFieldType.Temporal : DataFieldType.Categorical;
-  if (typeof value === 'boolean') return DataFieldType.Categorical;
+const classifyFieldType = (value: unknown): FieldMeasurementType | undefined => {
+  if (value instanceof Date) return FieldMeasurementType.Temporal;
+  if (typeof value === 'bigint') return FieldMeasurementType.Continuous;
+  if (typeof value === 'number') return isFiniteNumber(value) ? FieldMeasurementType.Continuous : undefined;
+  if (typeof value === 'string')
+    return isIsoDateString(value) ? FieldMeasurementType.Temporal : FieldMeasurementType.Categorical;
+  if (typeof value === 'boolean') return FieldMeasurementType.Categorical;
 
   return undefined;
 };
 
 /** 从绑定数据推断某字段的测量类型；仅在没有 data.model 或 model 缺省 type 时使用 */
-export const inferFieldType = (rows: Array<ExternalRow>, path: string): DataFieldType => {
-  const observedTypes = new Set<DataFieldType>();
+export const inferFieldType = (rows: Array<ExternalRow>, path: string): FieldMeasurementType => {
+  const observedTypes = new Set<FieldMeasurementType>();
   let sampleCount = 0;
   const scanLimit = Math.min(rows.length, MAX_SCAN_ROWS);
 
@@ -89,14 +101,14 @@ export const inferFieldType = (rows: Array<ExternalRow>, path: string): DataFiel
     sampleCount++;
   }
 
-  if (sampleCount === 0) return DataFieldType.Categorical;
-  if (observedTypes.size > 1) return DataFieldType.Categorical;
+  if (sampleCount === 0) return FieldMeasurementType.Categorical;
+  if (observedTypes.size > 1) return FieldMeasurementType.Categorical;
 
-  return observedTypes.has(DataFieldType.Temporal)
-    ? DataFieldType.Temporal
-    : observedTypes.has(DataFieldType.Continuous)
-      ? DataFieldType.Continuous
-      : DataFieldType.Categorical;
+  return observedTypes.has(FieldMeasurementType.Temporal)
+    ? FieldMeasurementType.Temporal
+    : observedTypes.has(FieldMeasurementType.Continuous)
+      ? FieldMeasurementType.Continuous
+      : FieldMeasurementType.Categorical;
 };
 
 /**
@@ -107,12 +119,12 @@ export const resolveFieldTypes = (
   model: IRDataModel | undefined,
   rows: Array<ExternalRow>,
   sourceFields: Set<string>,
-  fieldMap?: DataFieldMap,
-): DataFieldTypeMap => {
-  const fieldTypeMap: DataFieldTypeMap = new Map();
+  fieldMap?: FieldSourcePathMap,
+): FieldMeasurementTypeMap => {
+  const fieldTypeMap: FieldMeasurementTypeMap = new Map();
   if (model !== undefined) {
     const declaredNameMap = new Set<string>();
-    const declaredTypeMap: DataFieldTypeMap = new Map();
+    const declaredTypeMap: FieldMeasurementTypeMap = new Map();
 
     for (const field of model) {
       if (declaredNameMap.has(field.name)) {

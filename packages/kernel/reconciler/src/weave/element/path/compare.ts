@@ -78,13 +78,6 @@ export const comparePathMarkContent = (
   });
 };
 
-/** 路径能力绑定及当前完整语义的比较 */
-export const comparePathResolutions = (previous: PathResolution, current: PathResolution): boolean =>
-  previous === current ||
-  (previous.definition === current.definition &&
-    compareCanonicalPaths(previous.canon, current.canon) &&
-    compareStrokeBindings(previous.stroke, current.stroke));
-
 /** 分开比较端点与 mark 槽位；Map 来自 provider 的声明顺序，不拼接数组或构造空 Map */
 export const compareStrokeBindings = (
   previous: PathResolution['stroke'],
@@ -113,6 +106,13 @@ export const compareStrokeBindings = (
   };
   return compareBindings(previous.arrows, current.arrows) && (!marks || compareBindings(previous.marks, current.marks));
 };
+
+/** 路径能力绑定及当前完整语义的比较 */
+export const comparePathResolutions = (previous: PathResolution, current: PathResolution): boolean =>
+  previous === current ||
+  (previous.definition === current.definition &&
+    compareCanonicalPaths(previous.canon, current.canon) &&
+    compareStrokeBindings(previous.stroke, current.stroke));
 
 /** 保留等价解析结果；canon 与以其声明对象为键的绑定 Map 必须成组复用 */
 export const retainPathResolution = (

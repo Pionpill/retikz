@@ -1,5 +1,8 @@
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
 
+/** 按注册键索引的能力定义集合 */
+export type ProviderRegistry<TDefinition> = ReadonlyMap<string, TDefinition>;
+
 /**
  * 创建能力注册表所需的内置项、自定义项与键提取规则
  * @template TDefinition 内置项、自定义项和键提取回调共享的定义类型
@@ -20,9 +23,6 @@ type ProviderRegistryOptions<TDefinition> = {
   /** 从 definition 读取 registry key */
   keyOf: (definition: TDefinition) => string;
 };
-
-/** 按注册键索引的能力定义集合 */
-export type ProviderRegistry<TDefinition> = ReadonlyMap<string, TDefinition>;
 
 /**
  * 按内置项、自定义项顺序创建新的能力注册表

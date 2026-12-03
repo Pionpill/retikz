@@ -134,16 +134,15 @@ export const rankedByNumericField = (
   rows: Array<ExternalRow>,
   field: string,
   direction: DataSortOrder,
-): Array<ExternalRow> =>
-  rows
-    .map((row, index) => ({ row, index, value: resolveFieldPath(row, field) }))
-    .filter((entry): entry is { row: ExternalRow; index: number; value: number } => isFiniteNumber(entry.value))
-    .sort((left, right) => {
-      const compared = left.value === right.value ? 0 : left.value < right.value ? -1 : 1;
-      const directed = direction === DataSortOrder.Ascending ? compared : -compared;
-      return directed === 0 ? left.index - right.index : directed;
-    })
-    .map(entry => entry.row);
+): Array<ExternalRow> => {
+  const entries: Array<{ row: ExternalRow; value: number }> = [];
+  for (const row of rows) {
+    const value = resolveFieldPath(row, field);
+    if (isFiniteNumber(value)) entries.push({ row, value });
+  }
+  const sign = direction === DataSortOrder.Ascending ? 1 : -1;
+  return entries.sort((a, b) => sign * (a.value - b.value)).map(entry => entry.row);
+};
 
 /** 读取指定字段的有限数值序列，非数值、NaN 和无穷值会被跳过 */
 export const finiteFieldValuesOf = (rows: Array<ExternalRow>, field: string): Array<number> => {

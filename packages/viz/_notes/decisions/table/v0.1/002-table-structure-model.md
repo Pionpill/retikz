@@ -130,7 +130,7 @@ type TableStructureContext = Readonly<{
     model?: ReadonlyTableDataModel;
     sourceIndices: ReadonlyArray<number>;
   }>;
-  resolveFieldTypes: (sourceFields: ReadonlySet<string>) => ReadonlyMap<string, DataFieldType>;
+  resolveFieldTypes: (sourceFields: ReadonlySet<string>) => ReadonlyMap<string, FieldMeasurementType>;
   resolveField: (sourceIndex: number, field: string) => IRDataScalarValue | undefined;
 }>;
 

@@ -6,7 +6,7 @@ import {
   applyTransforms as applyDataTransforms,
   applyTransformsToDataView,
   createDataView,
-  DataFieldType,
+  FieldMeasurementType,
   readSourceIndices,
   readSourceIndex,
   tagSourceIndex,
@@ -31,9 +31,9 @@ const SALES: Array<ExternalRow> = [
 describe('applyTransforms（契约）', () => {
   it('通过共享 DataView 管线传播内置输出类型', () => {
     const baseView: DataView = createDataView(SALES, [
-      { name: 'month', type: DataFieldType.Categorical },
-      { name: 'product', type: DataFieldType.Categorical },
-      { name: 'revenue', type: DataFieldType.Continuous },
+      { name: 'month', type: FieldMeasurementType.Categorical },
+      { name: 'product', type: FieldMeasurementType.Categorical },
+      { name: 'revenue', type: FieldMeasurementType.Continuous },
     ]);
     const stacked = applyTransformsToDataView(
       baseView,
@@ -42,11 +42,11 @@ describe('applyTransforms（契约）', () => {
     ).dataView;
 
     expect(stacked.model).toEqual([
-      { name: 'month', type: DataFieldType.Categorical },
-      { name: 'product', type: DataFieldType.Categorical },
-      { name: 'revenue', type: DataFieldType.Continuous },
-      { name: 'y0', type: DataFieldType.Continuous },
-      { name: 'y1', type: DataFieldType.Continuous },
+      { name: 'month', type: FieldMeasurementType.Categorical },
+      { name: 'product', type: FieldMeasurementType.Categorical },
+      { name: 'revenue', type: FieldMeasurementType.Continuous },
+      { name: 'y0', type: FieldMeasurementType.Continuous },
+      { name: 'y1', type: FieldMeasurementType.Continuous },
     ]);
 
     const binned = applyTransformsToDataView(baseView, [{ kind: 'bin', params: { field: 'revenue' } }], {
@@ -54,10 +54,10 @@ describe('applyTransforms（契约）', () => {
     }).dataView;
 
     expect(binned.model).toEqual([
-      { name: 'revenue', type: DataFieldType.Continuous },
-      { name: 'binStart', type: DataFieldType.Continuous },
-      { name: 'binEnd', type: DataFieldType.Continuous },
-      { name: 'binCount', type: DataFieldType.Continuous },
+      { name: 'revenue', type: FieldMeasurementType.Continuous },
+      { name: 'binStart', type: FieldMeasurementType.Continuous },
+      { name: 'binEnd', type: FieldMeasurementType.Continuous },
+      { name: 'binCount', type: FieldMeasurementType.Continuous },
     ]);
   });
 

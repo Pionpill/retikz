@@ -61,6 +61,24 @@ const convertHeaderProps = (
   return { ...child, text: child.text };
 };
 
+/** 声明 Frame 的 Node-like 主标题，只能作为 Frame 的直接 child */
+export const FrameTitle: FC<FrameTitleProps> = () => {
+  throw new RetikzStandardError({
+    code: RetikzStandardErrorCode.AuthoringInvalid,
+    message: 'FrameTitle must be used as a direct child of Frame.',
+    details: { component: 'FrameTitle' },
+  });
+};
+
+/** 声明 Frame 的 Node-like 辅助说明，只能作为 Frame 的直接 child */
+export const FrameDescription: FC<FrameDescriptionProps> = () => {
+  throw new RetikzStandardError({
+    code: RetikzStandardErrorCode.AuthoringInvalid,
+    message: 'FrameDescription must be used as a direct child of Frame.',
+    details: { component: 'FrameDescription' },
+  });
+};
+
 /** 从 Frame 的透明 Fragment 与直接 children 中提取唯一语义 parts */
 const readFrameParts = (children: ReactNode): FrameParts => {
   const result: FrameParts = { body: [] };
@@ -139,28 +157,13 @@ const FrameComponent: FC<FrameProps> = () => null;
 export const Frame = FrameComponent as StandardEmbeddableComponent<FrameProps>;
 
 Frame.displayName = StandardDisplayName.Frame;
+
 Frame.isTier2Embeddable = true;
+
 Frame.inputEmbedAdapter = frameInputEmbedAdapter;
+
 Frame.createInputEmbedProps = createFrameInput;
 
-/** 声明 Frame 的 Node-like 主标题，只能作为 Frame 的直接 child */
-export const FrameTitle: FC<FrameTitleProps> = () => {
-  throw new RetikzStandardError({
-    code: RetikzStandardErrorCode.AuthoringInvalid,
-    message: 'FrameTitle must be used as a direct child of Frame.',
-    details: { component: 'FrameTitle' },
-  });
-};
-
 FrameTitle.displayName = StandardDisplayName.FrameTitle;
-
-/** 声明 Frame 的 Node-like 辅助说明，只能作为 Frame 的直接 child */
-export const FrameDescription: FC<FrameDescriptionProps> = () => {
-  throw new RetikzStandardError({
-    code: RetikzStandardErrorCode.AuthoringInvalid,
-    message: 'FrameDescription must be used as a direct child of Frame.',
-    details: { component: 'FrameDescription' },
-  });
-};
 
 FrameDescription.displayName = StandardDisplayName.FrameDescription;

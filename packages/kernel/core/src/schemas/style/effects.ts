@@ -19,19 +19,8 @@ export const ShadowPreset = {
   Xxl: '2xl',
 } as const;
 
-/**
- * 预设档位 → 解析后投影对象单一真源表
- * @description compile 用本表把预设字符串 / `{ preset }` 展开成解析后对象；`none` → null（不产阴影，等价省略）。
- *   单层近似 Tailwind 阴影刻度：`offsetX=0`、暗化半透明黑；exact 值实现期按快照微调
- */
-export const SHADOW_PRESETS: Record<ShadowPreset, CanonicalDropShadow | null> = {
-  none: null,
-  sm: { offsetX: 0, offsetY: 1, blur: 2, color: 'rgba(0,0,0,0.10)' },
-  md: { offsetX: 0, offsetY: 3, blur: 6, color: 'rgba(0,0,0,0.12)' },
-  lg: { offsetX: 0, offsetY: 8, blur: 15, color: 'rgba(0,0,0,0.12)' },
-  xl: { offsetX: 0, offsetY: 12, blur: 25, color: 'rgba(0,0,0,0.12)' },
-  '2xl': { offsetX: 0, offsetY: 20, blur: 40, color: 'rgba(0,0,0,0.18)' },
-};
+/** 阴影预设档位值联合 */
+export type ShadowPreset = ValueOf<typeof ShadowPreset>;
 
 /**
  * W3C 分离式混合模式集（16 个）
@@ -56,9 +45,6 @@ export const BlendMode = {
   Color: 'color',
   Luminosity: 'luminosity',
 } as const;
-
-/** 阴影预设档位值联合 */
-export type ShadowPreset = ValueOf<typeof ShadowPreset>;
 
 /** 混合模式值联合 */
 export type BlendMode = ValueOf<typeof BlendMode>;
@@ -85,3 +71,17 @@ export type IRDropShadow = ZodInfer<typeof DropShadowSchema>;
 /** 解析后的投影对象（preset 已展开，offset / color 已补齐，不再携带 preset） */
 export type CanonicalDropShadow = Omit<IRDropShadow, 'preset'> &
   Required<Pick<IRDropShadow, 'offsetX' | 'offsetY' | 'color'>>;
+
+/**
+ * 预设档位 → 解析后投影对象单一真源表
+ * @description compile 用本表把预设字符串 / `{ preset }` 展开成解析后对象；`none` → null（不产阴影，等价省略）。
+ *   单层近似 Tailwind 阴影刻度：`offsetX=0`、暗化半透明黑；exact 值实现期按快照微调
+ */
+export const SHADOW_PRESETS: Record<ShadowPreset, CanonicalDropShadow | null> = {
+  none: null,
+  sm: { offsetX: 0, offsetY: 1, blur: 2, color: 'rgba(0,0,0,0.10)' },
+  md: { offsetX: 0, offsetY: 3, blur: 6, color: 'rgba(0,0,0,0.12)' },
+  lg: { offsetX: 0, offsetY: 8, blur: 15, color: 'rgba(0,0,0,0.12)' },
+  xl: { offsetX: 0, offsetY: 12, blur: 25, color: 'rgba(0,0,0,0.12)' },
+  '2xl': { offsetX: 0, offsetY: 20, blur: 40, color: 'rgba(0,0,0,0.18)' },
+};

@@ -14,18 +14,6 @@ export type MeasuredChainItem =
       branches: Array<Array<MeasuredChainItem>>;
     });
 
-/** 已确定端点与自动通道比例的连接，几何路径由 Core 生成 */
-type ChainConnectionPlacement = {
-  /** 前一块的出口格子 */
-  from: ChainCellPlacement;
-  /** 后一块的入口格子 */
-  to: ChainCellPlacement;
-  /** 已解析的连接参数 */
-  options: CanonicalChainConnection;
-  /** 自动通道在两格中心间的主轴比例；省略时自动路由为直线 */
-  autoFraction?: number;
-};
-
 /** 主轴坐标中的单元位置 */
 export type ChainCellPlacement = {
   /** 用于最终内容回放的单格测量结果 */
@@ -38,6 +26,18 @@ export type ChainCellPlacement = {
   width: number;
   /** 格子沿链交叉轴占用的尺寸 */
   height: number;
+};
+
+/** 已确定端点与自动通道比例的连接，几何路径由 Core 生成 */
+type ChainConnectionPlacement = {
+  /** 前一块的出口格子 */
+  from: ChainCellPlacement;
+  /** 后一块的入口格子 */
+  to: ChainCellPlacement;
+  /** 已解析的连接参数 */
+  options: CanonicalChainConnection;
+  /** 自动通道在两格中心间的主轴比例；省略时自动路由为直线 */
+  autoFraction?: number;
 };
 
 /** 保留主轴基线的完整布局块 */

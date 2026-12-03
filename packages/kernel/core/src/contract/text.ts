@@ -47,22 +47,6 @@ export type TextMetrics = {
  */
 export type TextMeasurer = (text: string, font: TextFont, disableCache?: boolean) => TextMetrics;
 
-/** 已完成字体、排版配置与内容解析的共享文本块 */
-export type TextBlockContent = Readonly<{
-  /** 有效块字体 */
-  font: TextFont;
-  /** 块内行对齐 */
-  textAlign: 'start' | 'middle' | 'end';
-  /** 有效行槽高度 */
-  lineHeight: number;
-  /** 有效折行宽度，省略表示无作者限制 */
-  maxTextWidth?: number;
-  /** 有效文字主色 */
-  color?: string;
-  /** 已解析的作者行 */
-  lines: Array<TextContentLine>;
-}>;
-
 /** 已完成字体继承并换算字号的文字片段 */
 type TextContentSegment = Omit<IRTextSegment, 'font' | 'fill'> & { fill?: string } & Readonly<{
     /** 当前文本片段完成继承与默认值补全的字体 */
@@ -90,4 +74,20 @@ export type TextContentLine = Readonly<{
   segments: Array<TextInlineSegment>;
   /** 仅包含作者显式写出的行级样式 */
   style?: TextContentLineStyle;
+}>;
+
+/** 已完成字体、排版配置与内容解析的共享文本块 */
+export type TextBlockContent = Readonly<{
+  /** 有效块字体 */
+  font: TextFont;
+  /** 块内行对齐 */
+  textAlign: 'start' | 'middle' | 'end';
+  /** 有效行槽高度 */
+  lineHeight: number;
+  /** 有效折行宽度，省略表示无作者限制 */
+  maxTextWidth?: number;
+  /** 有效文字主色 */
+  color?: string;
+  /** 已解析的作者行 */
+  lines: Array<TextContentLine>;
 }>;

@@ -50,6 +50,47 @@ const evaluateScopeSelfPoint = (
   return finitePoint;
 };
 
+/** 位置解析器支持的平移配置 */
+type IRTranslationTransform =
+  | IRTranslateTransform
+  | IRPolarTranslateTransform
+  | IRAtTranslateTransform
+  | IROffsetTranslateTransform
+  | IRBetweenTranslateTransform;
+
+/** 解析平移配置对应的局部与世界坐标；依赖的位置无法解析时返回 null */
+const evaluateTransformTranslation = (
+  source: IRTranslationTransform,
+  context: PositionEvaluateContext,
+): PositionEvaluation | null => {
+  switch (source.kind) {
+    case 'translate': {
+      const localPoint: IRPosition = [source.x, source.y];
+      return { localPoint, worldPoint: context.toWorld(localPoint) };
+    }
+    case 'polar-translate': {
+      const position: PolarPosition = { angle: source.angle, radius: source.radius };
+      if (source.origin !== undefined) position.origin = source.origin;
+      return evaluatePosition(position, context);
+    }
+    case 'at-translate':
+      return evaluatePosition(
+        {
+          direction: source.direction,
+          of: source.of,
+          ...(source.distance === undefined ? {} : { distance: source.distance }),
+        },
+        context,
+      );
+    case 'offset-translate':
+      return evaluatePosition({ of: source.of, offset: source.offset ?? [0, 0] }, context);
+    case 'between-translate': {
+      const position: IRBetweenPosition = { between: source.between, fraction: source.fraction };
+      return evaluatePosition(position, context);
+    }
+  }
+};
+
 /**
  * 将已确定的 Scope transform lowered 为 Scene transform
  *
@@ -120,45 +161,4 @@ export const lowerScopeTransforms = (
   }
 
   return out;
-};
-
-/** 位置解析器支持的平移配置 */
-type IRTranslationTransform =
-  | IRTranslateTransform
-  | IRPolarTranslateTransform
-  | IRAtTranslateTransform
-  | IROffsetTranslateTransform
-  | IRBetweenTranslateTransform;
-
-/** 解析平移配置对应的局部与世界坐标；依赖的位置无法解析时返回 null */
-const evaluateTransformTranslation = (
-  source: IRTranslationTransform,
-  context: PositionEvaluateContext,
-): PositionEvaluation | null => {
-  switch (source.kind) {
-    case 'translate': {
-      const localPoint: IRPosition = [source.x, source.y];
-      return { localPoint, worldPoint: context.toWorld(localPoint) };
-    }
-    case 'polar-translate': {
-      const position: PolarPosition = { angle: source.angle, radius: source.radius };
-      if (source.origin !== undefined) position.origin = source.origin;
-      return evaluatePosition(position, context);
-    }
-    case 'at-translate':
-      return evaluatePosition(
-        {
-          direction: source.direction,
-          of: source.of,
-          ...(source.distance === undefined ? {} : { distance: source.distance }),
-        },
-        context,
-      );
-    case 'offset-translate':
-      return evaluatePosition({ of: source.of, offset: source.offset ?? [0, 0] }, context);
-    case 'between-translate': {
-      const position: IRBetweenPosition = { between: source.between, fraction: source.fraction };
-      return evaluatePosition(position, context);
-    }
-  }
 };

@@ -22,6 +22,117 @@ type AxesAxisLabel = Exclude<AxesAxis['label'], false>;
 
 type AxesOriginLabel = Exclude<CanonicalAxes['origin']['label'], false>;
 
+/** 将刻度完整长度分配到轴线两侧 */
+const resolveTickSideLengths = (side: AxesTicks['side'], length: number): { negative: number; positive: number } => {
+  if (side === AxesTickSide.Positive) return { negative: 0, positive: length };
+  if (side === AxesTickSide.Negative) return { negative: length, positive: 0 };
+  return { negative: length / 2, positive: length / 2 };
+};
+
+const createLinePath = (from: IRPosition, to: IRPosition, style: IRStandardPathStrokeStyle | undefined): IRPath => {
+  const { zIndex, ...appearance } = style ?? {};
+  return {
+    ...(zIndex === undefined ? {} : { zIndex }),
+    ...(style === undefined ? {} : { style: appearance }),
+    type: 'path',
+    children: [
+      { type: 'step', kind: 'move', to: from },
+      { type: 'step', kind: 'line', to },
+    ],
+  };
+};
+
+const appendAxisTicks = (
+  children: Array<AxesChild>,
+  axisName: 'x' | 'y',
+  axis: AxesAxis,
+  extentInput: AxesAxis['extent'],
+  origin: IRPosition,
+): void => {
+  if (axis.ticks === undefined || axis.ticks === false) return;
+
+  const ticks = axis.ticks;
+  const [originX, originY] = origin;
+  const tickLengths = resolveTickSideLengths(ticks.side, ticks.length);
+  enumerateAxesTickValues(ticks.source, extentInput, ticks.endpointGap).forEach(value => {
+    if (axisName === 'x') {
+      const x = originX + value;
+      children.push(
+        createLinePath([x, originY - tickLengths.positive], [x, originY + tickLengths.negative], ticks.style),
+      );
+    } else {
+      const y = originY - value;
+      children.push(
+        createLinePath([originX - tickLengths.negative, y], [originX + tickLengths.positive, y], ticks.style),
+      );
+    }
+  });
+};
+
+const createTextNode = (position: IRPosition, text: IRTextBlock, style: AxesTextStyle | undefined): IRNode => ({
+  type: 'node',
+  position,
+  text,
+  zIndex: 1,
+  style: { ...style, strokeWidth: 0 },
+  layout: { padding: 0 },
+});
+
+const appendTickLabels = (
+  children: Array<AxesChild>,
+  axisName: 'x' | 'y',
+  axis: AxesAxis,
+  origin: IRPosition,
+): void => {
+  const ticks = axis.ticks;
+  if (ticks === undefined || ticks === false) return;
+
+  const labels = ticks.labels;
+  if (labels === undefined || labels === false) return;
+
+  const [originX, originY] = origin;
+  const distance = resolveTickSideLengths(ticks.side, ticks.length).negative + labels.offset;
+  labels.entries.forEach(entry => {
+    const position: IRPosition =
+      axisName === 'x' ? [originX + entry.value, originY + distance] : [originX - distance, originY - entry.value];
+    children.push(createTextNode(position, entry.text, labels.style));
+  });
+};
+
+const createAxisLabel = (
+  axisName: 'x' | 'y',
+  label: AxesAxisLabel,
+  origin: IRPosition,
+  extent: { negative: number; positive: number },
+): IRNode => {
+  const resolved = label;
+  const direction = resolved.end === AxesLabelEnd.Positive ? 1 : -1;
+  const length = resolved.end === AxesLabelEnd.Positive ? extent.positive : extent.negative;
+  const [originX, originY] = origin;
+  const position: IRPosition =
+    axisName === 'x'
+      ? [originX + direction * (length + resolved.offset), originY]
+      : [originX, originY - direction * (length + resolved.offset)];
+
+  return createTextNode(position, resolved.text, resolved.style);
+};
+
+const createAxisPath = (from: IRPosition, to: IRPosition, line: Exclude<AxesAxis['line'], false>): IRPath => {
+  const { start, end, ...shared } = line.arrowDetail ?? {};
+  const arrow: IRPath['arrow'] =
+    line.arrows === AxesArrowMode.None
+      ? undefined
+      : {
+          ...(line.arrows === AxesArrowMode.Both || line.arrows === AxesArrowMode.Negative
+            ? { start: { ...shared, ...start } }
+            : {}),
+          ...(line.arrows === AxesArrowMode.Both || line.arrows === AxesArrowMode.Positive
+            ? { end: { ...shared, ...end } }
+            : {}),
+        };
+  return { ...createLinePath(from, to, line.style), ...(arrow === undefined ? {} : { arrow }) };
+};
+
 /** 将 Standard Axes 规则确定性下沉为已有 Core Path 与 Node */
 export const lowerAxes = (axes: IRAxes): IRScope => {
   const createOriginLabel = (label: AxesOriginLabel, origin: IRPosition): IRNode => {
@@ -96,114 +207,3 @@ export const lowerAxes = (axes: IRAxes): IRScope => {
 
   return { type: 'scope', ...scopeProps, children };
 };
-
-const appendAxisTicks = (
-  children: Array<AxesChild>,
-  axisName: 'x' | 'y',
-  axis: AxesAxis,
-  extentInput: AxesAxis['extent'],
-  origin: IRPosition,
-): void => {
-  if (axis.ticks === undefined || axis.ticks === false) return;
-
-  const ticks = axis.ticks;
-  const [originX, originY] = origin;
-  const tickLengths = resolveTickSideLengths(ticks.side, ticks.length);
-  enumerateAxesTickValues(ticks.source, extentInput, ticks.endpointGap).forEach(value => {
-    if (axisName === 'x') {
-      const x = originX + value;
-      children.push(
-        createLinePath([x, originY - tickLengths.positive], [x, originY + tickLengths.negative], ticks.style),
-      );
-    } else {
-      const y = originY - value;
-      children.push(
-        createLinePath([originX - tickLengths.negative, y], [originX + tickLengths.positive, y], ticks.style),
-      );
-    }
-  });
-};
-
-const appendTickLabels = (
-  children: Array<AxesChild>,
-  axisName: 'x' | 'y',
-  axis: AxesAxis,
-  origin: IRPosition,
-): void => {
-  const ticks = axis.ticks;
-  if (ticks === undefined || ticks === false) return;
-
-  const labels = ticks.labels;
-  if (labels === undefined || labels === false) return;
-
-  const [originX, originY] = origin;
-  const distance = resolveTickSideLengths(ticks.side, ticks.length).negative + labels.offset;
-  labels.entries.forEach(entry => {
-    const position: IRPosition =
-      axisName === 'x' ? [originX + entry.value, originY + distance] : [originX - distance, originY - entry.value];
-    children.push(createTextNode(position, entry.text, labels.style));
-  });
-};
-
-const createAxisLabel = (
-  axisName: 'x' | 'y',
-  label: AxesAxisLabel,
-  origin: IRPosition,
-  extent: { negative: number; positive: number },
-): IRNode => {
-  const resolved = label;
-  const direction = resolved.end === AxesLabelEnd.Positive ? 1 : -1;
-  const length = resolved.end === AxesLabelEnd.Positive ? extent.positive : extent.negative;
-  const [originX, originY] = origin;
-  const position: IRPosition =
-    axisName === 'x'
-      ? [originX + direction * (length + resolved.offset), originY]
-      : [originX, originY - direction * (length + resolved.offset)];
-
-  return createTextNode(position, resolved.text, resolved.style);
-};
-
-/** 将刻度完整长度分配到轴线两侧 */
-const resolveTickSideLengths = (side: AxesTicks['side'], length: number): { negative: number; positive: number } => {
-  if (side === AxesTickSide.Positive) return { negative: 0, positive: length };
-  if (side === AxesTickSide.Negative) return { negative: length, positive: 0 };
-  return { negative: length / 2, positive: length / 2 };
-};
-
-const createLinePath = (from: IRPosition, to: IRPosition, style: IRStandardPathStrokeStyle | undefined): IRPath => {
-  const { zIndex, ...appearance } = style ?? {};
-  return {
-    ...(zIndex === undefined ? {} : { zIndex }),
-    ...(style === undefined ? {} : { style: appearance }),
-    type: 'path',
-    children: [
-      { type: 'step', kind: 'move', to: from },
-      { type: 'step', kind: 'line', to },
-    ],
-  };
-};
-
-const createAxisPath = (from: IRPosition, to: IRPosition, line: Exclude<AxesAxis['line'], false>): IRPath => {
-  const { start, end, ...shared } = line.arrowDetail ?? {};
-  const arrow: IRPath['arrow'] =
-    line.arrows === AxesArrowMode.None
-      ? undefined
-      : {
-          ...(line.arrows === AxesArrowMode.Both || line.arrows === AxesArrowMode.Negative
-            ? { start: { ...shared, ...start } }
-            : {}),
-          ...(line.arrows === AxesArrowMode.Both || line.arrows === AxesArrowMode.Positive
-            ? { end: { ...shared, ...end } }
-            : {}),
-        };
-  return { ...createLinePath(from, to, line.style), ...(arrow === undefined ? {} : { arrow }) };
-};
-
-const createTextNode = (position: IRPosition, text: IRTextBlock, style: AxesTextStyle | undefined): IRNode => ({
-  type: 'node',
-  position,
-  text,
-  zIndex: 1,
-  style: { ...style, strokeWidth: 0 },
-  layout: { padding: 0 },
-});

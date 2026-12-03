@@ -1,4 +1,4 @@
-import { DataFieldType } from '../../model';
+import { FieldMeasurementType } from '../../model';
 import type { ExternalRow } from '../../shared';
 import { freezeDefinitions } from '../../shared';
 import {
@@ -19,7 +19,7 @@ import { BUILTIN_REDUCER_OPERATION_SCHEMAS } from './schema';
 /** count reducer definition：统计组内行数，不读取源字段 */
 const countReducerDefinition = defineStatisticsReducer({
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Count,
-  outputs: operation => [{ field: operation.as, type: DataFieldType.Continuous }],
+  outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
 
 /** 与 countReducerDefinition 共享语义的内置计算 */
@@ -32,7 +32,7 @@ const countReducerImplementation = defineStatisticsReducerImplementation({
 const sumReducerDefinition = defineStatisticsReducer({
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Sum,
   inputFields: operation => [operation.field],
-  outputs: operation => [{ field: operation.as, type: DataFieldType.Continuous }],
+  outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
 
 /** 与 sumReducerDefinition 共享语义的内置计算 */
@@ -47,7 +47,7 @@ const sumReducerImplementation = defineStatisticsReducerImplementation({
 const meanReducerDefinition = defineStatisticsReducer({
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Mean,
   inputFields: operation => [operation.field],
-  outputs: operation => [{ field: operation.as, type: DataFieldType.Continuous }],
+  outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
 
 /** 与 meanReducerDefinition 共享语义的内置计算 */
@@ -63,7 +63,7 @@ const meanReducerImplementation = defineStatisticsReducerImplementation({
 const medianReducerDefinition = defineStatisticsReducer({
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Median,
   inputFields: operation => [operation.field],
-  outputs: operation => [{ field: operation.as, type: DataFieldType.Continuous }],
+  outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
 
 /** 与 medianReducerDefinition 共享语义的内置计算 */
@@ -76,7 +76,7 @@ const medianReducerImplementation = defineStatisticsReducerImplementation({
 const minReducerDefinition = defineStatisticsReducer({
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Min,
   inputFields: operation => [operation.field],
-  outputs: operation => [{ field: operation.as, type: DataFieldType.Continuous }],
+  outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
 
 /** 与 minReducerDefinition 共享语义的内置计算 */
@@ -92,7 +92,7 @@ const minReducerImplementation = defineStatisticsReducerImplementation({
 const maxReducerDefinition = defineStatisticsReducer({
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Max,
   inputFields: operation => [operation.field],
-  outputs: operation => [{ field: operation.as, type: DataFieldType.Continuous }],
+  outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
 
 /** 与 maxReducerDefinition 共享语义的内置计算 */
@@ -109,8 +109,8 @@ const extentReducerDefinition = defineStatisticsReducer({
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Extent,
   inputFields: operation => [operation.field],
   outputs: operation => [
-    { field: operation.as.min, type: DataFieldType.Continuous },
-    { field: operation.as.max, type: DataFieldType.Continuous },
+    { field: operation.as.min, type: FieldMeasurementType.Continuous },
+    { field: operation.as.max, type: FieldMeasurementType.Continuous },
   ],
 });
 
@@ -128,7 +128,7 @@ const extentReducerImplementation = defineStatisticsReducerImplementation({
 const quantileReducerDefinition = defineStatisticsReducer({
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Quantile,
   inputFields: operation => [operation.field],
-  outputs: operation => [{ field: operation.as, type: DataFieldType.Continuous }],
+  outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
 
 /** 与 quantileReducerDefinition 共享语义的内置计算 */
@@ -164,7 +164,7 @@ const quantileBandReducerDefinition = defineStatisticsReducer({
       if (field !== undefined) fields.push(field);
     }
 
-    return fields.map(field => ({ field, type: DataFieldType.Continuous }));
+    return fields.map(field => ({ field, type: FieldMeasurementType.Continuous }));
   },
 });
 

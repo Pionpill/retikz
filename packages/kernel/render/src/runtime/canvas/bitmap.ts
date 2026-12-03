@@ -33,6 +33,12 @@ export const readCanvasHostStyle = (host: HTMLCanvasElement): CanvasHostStyle =>
 /** Canvas transaction 的目标设备像素尺寸 */
 type CanvasBitmapSize = Readonly<{ width: number; height: number }>;
 
+export const resolvedDevicePixelRatio = (options: CanvasRendererImmutableOptions): number => {
+  if (options.devicePixelRatio !== undefined) return options.devicePixelRatio;
+  const ratio = globalThis.devicePixelRatio;
+  return typeof ratio === 'number' && Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
+};
+
 /** 按 committed Scene 与 transaction config 解析目标设备像素尺寸 */
 export const resolveCanvasBitmapSize = (
   snapshot: SceneRuntimeSnapshot,
@@ -77,12 +83,6 @@ export const createBitmap = (
   });
 
   return bitmap;
-};
-
-export const resolvedDevicePixelRatio = (options: CanvasRendererImmutableOptions): number => {
-  if (options.devicePixelRatio !== undefined) return options.devicePixelRatio;
-  const ratio = globalThis.devicePixelRatio;
-  return typeof ratio === 'number' && Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
 };
 
 /** Canvas 增量事务使用的候选像素、回滚像素与设备像素区域 */

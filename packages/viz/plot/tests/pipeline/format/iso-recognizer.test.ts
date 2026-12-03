@@ -1,5 +1,5 @@
 import { coerceTimestamp, inferFieldType, isIsoDateString } from '@retikz/data';
-import { DataFieldType } from '@retikz/data';
+import { FieldMeasurementType } from '@retikz/data';
 import { tagSourceIndex } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
@@ -42,12 +42,12 @@ const parseFirst = (
 describe('ISO 识别器扩宽（contract）— happy path', () => {
   it('空间 tz 推断时间', () => {
     // 空格分隔 + Z 时区（SQL 时间戳）→ 推断 temporal
-    expect(inferOne(['2024-01-01 12:00:00Z', '2024-06-30 08:30:00Z'])).toBe(DataFieldType.Temporal);
+    expect(inferOne(['2024-01-01 12:00:00Z', '2024-06-30 08:30:00Z'])).toBe(FieldMeasurementType.Temporal);
   });
 
   it('空间偏移推断时间', () => {
     // 空格分隔 + ±HH:MM offset → 推断 temporal
-    expect(inferOne(['2024-01-01 12:00:00+08:00'])).toBe(DataFieldType.Temporal);
+    expect(inferOne(['2024-01-01 12:00:00+08:00'])).toBe(FieldMeasurementType.Temporal);
   });
 
   it('空间形式解析等于 T', () => {
@@ -61,7 +61,7 @@ describe('ISO 识别器扩宽（contract）— 边界', () => {
   it('仅日期未更改', () => {
     // 纯日期正则不动，仍 temporal
     expect(isIsoDateString('2024-01-01')).toBe(true);
-    expect(inferOne(['2024-01-01', '2024-12-31'])).toBe(DataFieldType.Temporal);
+    expect(inferOne(['2024-01-01', '2024-12-31'])).toBe(FieldMeasurementType.Temporal);
   });
 
   it('严格的 T 日期时间不变', () => {
@@ -82,19 +82,19 @@ describe('ISO 识别器扩宽（contract）— 错误路径（歧义形态仍拒
     // 无时区（本地歧义）→ 非 temporal、不解析
     expect(isIsoDateString('2024-01-01 12:00:00')).toBe(false);
     expect(coerceTimestamp('2024-01-01 12:00:00')).toBe(null);
-    expect(inferOne(['2024-01-01 12:00:00'])).toBe(DataFieldType.Categorical);
+    expect(inferOne(['2024-01-01 12:00:00'])).toBe(FieldMeasurementType.Categorical);
   });
 
   it('斜杠仍然不是临时的', () => {
     // 斜杠日期仍走声明、非自动 temporal
     expect(isIsoDateString('2024/01/01')).toBe(false);
-    expect(inferOne(['2024/01/01', '2024/02/01'])).toBe(DataFieldType.Categorical);
+    expect(inferOne(['2024/01/01', '2024/02/01'])).toBe(FieldMeasurementType.Categorical);
   });
 
   it('紧凑数值不推断为时间类型', () => {
     // 紧凑数字串与裸数字歧义，不收
     expect(isIsoDateString('20240101')).toBe(false);
-    expect(inferOne(['20240101', '20240102'])).toBe(DataFieldType.Categorical);
+    expect(inferOne(['20240101', '20240102'])).toBe(FieldMeasurementType.Categorical);
   });
 });
 

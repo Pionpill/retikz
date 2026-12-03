@@ -1,7 +1,7 @@
 import type { IRNode, IRPath, IRScope, IRShapeValue, IRNodeLabel, IRPathLabel } from '@retikz/core';
 import type {
   DataTransformModel,
-  DataFieldType,
+  FieldMeasurementType,
   ExternalRow,
   IRDataFieldDefinition,
   IRDataScalarValue,
@@ -129,6 +129,44 @@ export type ScopeChannelDelivery = {
 };
 
 /**
+ * 通道 scale 描述符：legend 据此画 swatch / ramp / 分箱 / 梯度符号
+ * @description lowering 内部类型，不进 IR。resolver 与 legend 共读同一 descriptor，保证图例与实绘同源
+ */
+export type ScaleDescriptor = {
+  /** 图元实际使用的数学映射，图例按通道解释而不重建算法 */
+  mapping?: ScaleResolution;
+  /** 描述的非位置通道（color / size / opacity / shape / 自定义通道） */
+  channel: LegendChannelValue;
+  /** 绑定 scale 的 type 串 */
+  scaleType: string;
+  /** 域：连续 = [min, max]、分类 = 类别序、离散化 = 边界 / 类别 */
+  domain: ReadonlyArray<IRDataScalarValue>;
+  /** 值域：色串 / 半径 / 不透明度 / shape 名 */
+  range: ReadonlyArray<JsonValue>;
+  /** 未绑定分类颜色时，mark 使用的有效默认颜色 */
+  defaultColor?: string;
+  /** 绑定字段名；常量通道无字段 */
+  field?: string;
+  /** 绑定字段类型；常量 / 类型未知时省略 */
+  fieldType?: FieldMeasurementType;
+  /** 绑定 scale 名；legend.scale 据此在同通道多 scale 时消歧 */
+  scaleName?: string;
+  /** color scale 的 legend 解析结果；仅 color-like mark 通道需要 */
+  colorScale?: ChannelScaleResolution;
+};
+
+/** 标签通道共用的 Core 投递目标 */
+export type LabelChannelTarget = IRNodeLabel | IRPathLabel;
+
+/** 保留声明索引的标签样式投递 */
+export type LabelChannelDelivery = {
+  /** 原始标签索引 */
+  index: number;
+  /** 已绑定宿主与诊断上下文的逐行投递 */
+  apply: (label: LabelChannelTarget, row: ExternalRow) => void;
+};
+
+/**
  * 一个 mark 下沉时消费的通道集合
  * @description `values` 存放按名字索引的求值器（如 color / label 这种 mark 需要特殊消费的通道）；
  *   `defaults` 存放同名默认值；`scopeDeliveries` / `nodeDeliveries` / `pathDeliveries`
@@ -166,33 +204,6 @@ export type FieldCollector = {
   addFields: (...fields: Array<string | undefined>) => void;
   /** 加入编码引用的字段路径，固定属性不经过字段收集器 */
   addChannel: (channel?: IRPlotChannel) => void;
-};
-
-/**
- * 通道 scale 描述符：legend 据此画 swatch / ramp / 分箱 / 梯度符号
- * @description lowering 内部类型，不进 IR。resolver 与 legend 共读同一 descriptor，保证图例与实绘同源
- */
-export type ScaleDescriptor = {
-  /** 图元实际使用的数学映射，图例按通道解释而不重建算法 */
-  mapping?: ScaleResolution;
-  /** 描述的非位置通道（color / size / opacity / shape / 自定义通道） */
-  channel: LegendChannelValue;
-  /** 绑定 scale 的 type 串 */
-  scaleType: string;
-  /** 域：连续 = [min, max]、分类 = 类别序、离散化 = 边界 / 类别 */
-  domain: ReadonlyArray<IRDataScalarValue>;
-  /** 值域：色串 / 半径 / 不透明度 / shape 名 */
-  range: ReadonlyArray<JsonValue>;
-  /** 未绑定分类颜色时，mark 使用的有效默认颜色 */
-  defaultColor?: string;
-  /** 绑定字段名；常量通道无字段 */
-  field?: string;
-  /** 绑定字段类型；常量 / 类型未知时省略 */
-  fieldType?: DataFieldType;
-  /** 绑定 scale 名；legend.scale 据此在同通道多 scale 时消歧 */
-  scaleName?: string;
-  /** color scale 的 legend 解析结果；仅 color-like mark 通道需要 */
-  colorScale?: ChannelScaleResolution;
 };
 
 /**
@@ -249,7 +260,7 @@ export type ChannelOutputSpace =
 /** 通道提交给数学映射的输入与字段语义 */
 export type ChannelScaleMappingContext = Partial<ScaleResolveContext> & {
   /** 消费方已确定的字段语义 */
-  fieldType?: DataFieldType;
+  fieldType?: FieldMeasurementType;
 };
 
 /** 通道解析上下文：当前 Plot、有效数据行与完整字段模型 */
@@ -330,16 +341,6 @@ type BaseChannelDefinition<TKind extends ChannelDefinitionKind> = {
   kind: TKind;
 };
 
-/** 位置通道定义：角色由 CoordinateDefinition.roles 提供，本 definition 只承接统一命名和绑定读取 */
-export type PositionChannelDefinition = BaseChannelDefinition<typeof ChannelDefinitionKind.Position> & {
-  /** 该位置通道明确接受的数学映射及消费策略 */
-  scales?: Readonly<Partial<Record<string, PositionScalePolicy>>>;
-  /** 坐标系 role 名 */
-  role: DimensionRole;
-  /** 从 mark 上读取该位置角色的 channel 绑定 */
-  pick: ChannelBindingResolver;
-};
-
 /** 位置通道消费数学映射时必须确定的语义 */
 export type PositionScalePolicy = {
   /** 映射在位置空间中的连续性 */
@@ -350,6 +351,16 @@ export type PositionScalePolicy = {
   tickKind?: 'number' | 'time' | 'category';
   /** 在半径平方空间处理留白 */
   padding?: 'radial';
+};
+
+/** 位置通道定义：角色由 CoordinateDefinition.roles 提供，本 definition 只承接统一命名和绑定读取 */
+export type PositionChannelDefinition = BaseChannelDefinition<typeof ChannelDefinitionKind.Position> & {
+  /** 该位置通道明确接受的数学映射及消费策略 */
+  scales?: Readonly<Partial<Record<string, PositionScalePolicy>>>;
+  /** 坐标系 role 名 */
+  role: DimensionRole;
+  /** 从 mark 上读取该位置角色的 channel 绑定 */
+  pick: ChannelBindingResolver;
 };
 
 /**
@@ -420,6 +431,24 @@ export type PathChannelDefinition<T extends ChannelValue = ChannelValue> = BaseC
   resolve: (ctx: PathChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<T> | undefined;
   /** 把逐行解析值落到 core IRPath 的既有属性 */
   deliver: (path: IRPath, value: T, context: PathChannelDeliveryContext) => void;
+};
+
+/** 标签几何宿主，沿用 Core 的两个标签消费面 */
+export type LabelHost = 'node' | 'geometry';
+
+/** 标签字段通道定义，内置与自定义共用注册、解析和投递入口 */
+export type LabelChannelDefinition = BaseChannelDefinition<typeof ChannelDefinitionKind.Label> & {
+  /** 允许消费本通道的标签宿主 */
+  hosts: ReadonlyArray<LabelHost>;
+  /** 根据字段绑定与宿主解析逐行值 */
+  resolve: (
+    context: ChannelDefinitionResolveContext,
+    binding: IRPlotChannel,
+    host: LabelHost,
+    mark: IRPlotMark,
+  ) => ChannelResolution<ChannelValue>;
+  /** 将确定值写入 Core 标签 */
+  deliver: (label: LabelChannelTarget, value: ChannelValue, host: LabelHost) => void;
 };
 
 /**
@@ -539,36 +568,7 @@ export type AnyChannelDefinition =
       deliver: (path: IRPath, value: never, context: PathChannelDeliveryContext) => void;
     };
 
-/** 标签几何宿主，沿用 Core 的两个标签消费面 */
-export type LabelHost = 'node' | 'geometry';
-
-/** 标签通道共用的 Core 投递目标 */
-export type LabelChannelTarget = IRNodeLabel | IRPathLabel;
-
-/** 标签字段通道定义，内置与自定义共用注册、解析和投递入口 */
-export type LabelChannelDefinition = BaseChannelDefinition<typeof ChannelDefinitionKind.Label> & {
-  /** 允许消费本通道的标签宿主 */
-  hosts: ReadonlyArray<LabelHost>;
-  /** 根据字段绑定与宿主解析逐行值 */
-  resolve: (
-    context: ChannelDefinitionResolveContext,
-    binding: IRPlotChannel,
-    host: LabelHost,
-    mark: IRPlotMark,
-  ) => ChannelResolution<ChannelValue>;
-  /** 将确定值写入 Core 标签 */
-  deliver: (label: LabelChannelTarget, value: ChannelValue, host: LabelHost) => void;
-};
-
 /** 定义标签通道，不创建独立 registry */
 export const defineLabelChannel = (
   definition: WithOptionalProperties<LabelChannelDefinition, 'kind'>,
 ): LabelChannelDefinition => ({ ...definition, kind: ChannelDefinitionKind.Label });
-
-/** 保留声明索引的标签样式投递 */
-export type LabelChannelDelivery = {
-  /** 原始标签索引 */
-  index: number;
-  /** 已绑定宿主与诊断上下文的逐行投递 */
-  apply: (label: LabelChannelTarget, row: ExternalRow) => void;
-};
