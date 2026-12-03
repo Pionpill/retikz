@@ -1,34 +1,34 @@
 import type { PropertyPath, ValueOf } from '@retikz/foundation';
 import { comparePropertyPaths } from '@retikz/foundation';
 
-/** compile occurrence 展开路径的阶段类别 */
+/** 编译展开路径中各阶段节点的类别 */
 export const CompileExpansionKind = {
-  /** provider 输出结果中的 child 序号 */
+  /** 组件输出列表中的子项序号 */
   Output: 'output',
-  /** layout probe 结果中的 child 序号 */
+  /** 布局试算结果中的子项序号 */
   Probe: 'probe',
-  /** replay 结果中的 child 序号 */
+  /** 重放结果中的子项序号 */
   Replay: 'replay',
-  /** 生成 scope 子节点中的 child 序号 */
+  /** 生成作用域中的子项序号 */
   ScopeChild: 'scopeChild',
 } as const;
 
-/** compile occurrence 展开路径的阶段类别取值 */
+/** 编译展开路径阶段类别取值 */
 export type CompileExpansionKind = ValueOf<typeof CompileExpansionKind>;
 
-/** compile dispatch、展开与输出相对原始 occurrence 的结构化路径段 */
+/** 编译展开过程中相对原始 IR 节点的结构化路径段 */
 export type CompileExpansionSegment = Readonly<{
-  /** 路径段类别 */
+  /** 展开阶段类别 */
   kind: CompileExpansionKind;
-  /** 同类输出中的稳定索引 */
+  /** 同类输出中的稳定序号 */
   index: number;
 }>;
 
-/** 同一次 canonical compile 内确定的 occurrence locator */
+/** 同一次编译内唯一标识某个展开实例的位置定位符 */
 export type CompileOccurrenceLocator = Readonly<{
-  /** 最近的原始输入 IR occurrence */
+  /** 最近的原始输入 IR 节点路径 */
   sourcePath: PropertyPath;
-  /** 从原始 occurrence 到 provider 产物的结构化索引链 */
+  /** 从原始 IR 节点到展开产物的结构化索引链 */
   expansionPath: ReadonlyArray<CompileExpansionSegment>;
 }>;
 
@@ -44,7 +44,12 @@ const compareIndexes = (left: ReadonlyArray<number>, right: ReadonlyArray<number
   return left.length - right.length;
 };
 
-/** 按 canonical 逻辑树 preorder 比较两个 compile occurrence */
+/**
+ * 按逻辑树先序顺序比较两个编译实例定位符
+ * @param left 左侧定位符
+ * @param right 右侧定位符
+ * @returns 负数表示 `left` 靠前，0 表示相等，正数表示 `right` 靠前
+ */
 export const compareCompileOccurrences = (left: CompileOccurrenceLocator, right: CompileOccurrenceLocator): number => {
   const sourceDifference = comparePropertyPaths(left.sourcePath, right.sourcePath);
   if (sourceDifference !== 0) return sourceDifference;

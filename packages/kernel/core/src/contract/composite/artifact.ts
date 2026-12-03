@@ -4,10 +4,10 @@ import type { CompileOccurrenceLocator } from '../occurrence';
 import type { CompositeDefinition } from './definition';
 
 /**
- * layout-aware composite 返回的显式领域产物
- * @template TNamespace 产生该产物的复合组件命名空间
- * @template TType 产生该产物的复合组件类型标识
- * @template TValue 复合组件声明的 JSON 值类型
+ * 复合组件在编译阶段产出的显式领域结果
+ * @template TNamespace 产生该产物的复合组件命名空间，默认为 `string`
+ * @template TType 产生该产物的复合组件类型标识，默认为 `string`
+ * @template TValue 复合组件声明的 JSON 产物值类型，默认为 `JsonValue`
  */
 export type CompositeArtifact<
   TNamespace extends string = string,
@@ -18,9 +18,9 @@ export type CompositeArtifact<
   namespace: TNamespace;
   /** 产物所属复合组件的注册类型 */
   type: TType;
-  /** 产生该产物的最终编译出现位置 */
+  /** 产生该产物的最终编译位置定位符 */
   occurrence: CompileOccurrenceLocator;
-  /** 组件声明的领域结果 */
+  /** 组件产出的领域数据 */
   value: TValue;
 }>;
 
