@@ -230,12 +230,25 @@ export const applyTransformsToDataView = (
     : applyToView(view, transforms, options);
 
 /**
- * 同步行数据便捷入口；全计划预检后只执行一次
- * @param rows 已规范化的输入行数组
- * @param operations 按顺序执行的变换操作；省略时为空列表
- * @param options 语义注册表、同步计算实现与可选来源/事件记录
- * @returns 行数组及可选执行事件
- * @throws {RetikzDataError} 语义解析、计算或结果校验失败
+ * 同步对裸数据行数组执行一系列数据变换
+ * @description 所有变换会在首个计算前完成完整语义预检，确认通过后按顺序执行一次
+ * @param rows 已规范化的输入数据行数组
+ * @param operations 按顺序执行的变换操作列表；省略时为空数组
+ * @param options 语义注册表、同步计算实现及可选的来源追踪与血缘配置
+ * @returns 变换后的数据行数组及可选血缘事件记录
+ * @throws {RetikzDataError} 语义解析、缺少同步实现、计算失败或结果校验不通过
+ * @example
+ * ```ts
+ * import { applyTransforms } from '@retikz/data';
+ *
+ * const { rows } = applyTransforms(
+ *   [
+ *     { city: '杭州', sales: 120 },
+ *     { city: '上海', sales: 260 },
+ *   ],
+ *   [{ kind: 'sort', params: { field: 'sales', order: 'descending' } }],
+ * );
+ * ```
  */
 export const applyTransforms = (
   rows: Array<DataRecord>,

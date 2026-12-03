@@ -31,8 +31,13 @@ const compareValues = (va: unknown, vb: unknown, order: DataSortOrder): number =
 };
 
 /**
- * 按字段路径和方向比较两行
- * @description missing / 非有限数值始终排在有效值之后；有限数值按数值比较，其余按稳定字符串序比较
+ * 按指定字段路径和排序方向比较两行数据
+ * @description 缺失值与非有限数字（如 `NaN`、`Infinity`）始终排在有效值之后；两个有限数字按数值大小比较，其余按字符串序比较
+ * @param a 左侧数据行
+ * @param b 右侧数据行
+ * @param path 字段名或点分路径
+ * @param order 排序方向；省略时按 `DataSortOrder.Ascending` 升序
+ * @returns 负数表示 `a` 在前，正数表示 `b` 在前，`0` 表示顺序等价
  */
 export const compareRowsByFieldPath = (
   a: DataRecord,

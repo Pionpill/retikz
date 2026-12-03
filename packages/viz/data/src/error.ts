@@ -3,37 +3,47 @@ import { RetikzError } from '@retikz/foundation';
 
 import type { IRRegressionMethod } from './operators/regression';
 
-/** Data 包稳定错误码 */
+/** `@retikz/data` 对外抛出的稳定错误码 */
 export const RetikzDataErrorCode = {
-  /** 未被更精确分类覆盖的 Data 错误 */
+  /** 通用数据层错误，未被更细分类目覆盖 */
   Default: 'DATA_ERROR',
-  /** 拟合方法不适用于当前观测或预测域 */
+  /** 当前回归方法不适用于给定的观测值或预测区间 */
   RegressionNotApplicable: 'DATA_REGRESSION_NOT_APPLICABLE',
 } as const;
 
-/** Data 包稳定错误码取值 */
+/** `@retikz/data` 稳定错误码取值 */
 export type RetikzDataErrorCode = ValueOf<typeof RetikzDataErrorCode>;
 
-/** Data 包运行时错误的可选构造参数 */
+/** `RetikzDataError` 构造参数 */
 type RetikzDataErrorOptions = Readonly<{
-  /** 已明确分类的领域错误 */
+  /**
+   * 细分错误码
+   * @default RetikzDataErrorCode.Default
+   */
   code?: RetikzDataErrorCode;
-  /** 导致当前错误的原始异常或值 */
+  /** 触发当前错误的底层异常或原始原因 */
   cause?: unknown;
-  /** 导致拟合失败的方法参数，供宿主补充 Source 路径 */
+  /** 导致回归拟合失败的方法配置，便于宿主补充定位信息 */
   regressionMethod?: IRRegressionMethod;
-  /** 失败阶段的零基下标 */
+  /** 失败变换阶段在声明数组中的零基下标 */
   operationIndex?: number;
-  /** 精确参数或字段路径 */
+  /** 出错的参数路径或字段名 */
   path?: string;
 }>;
 
-/** Data 包未细分领域错误的统一结构化错误 */
+/**
+ * `@retikz/data` 统一抛出的结构化错误
+ * @description 通过 `code`、`details` 与 `cause` 携带失败原因和定位信息，供调用方按错误码分支处理
+ */
 export class RetikzDataError extends RetikzError<
   RetikzDataErrorCode,
   Readonly<{ message: string; regressionMethod?: IRRegressionMethod; operationIndex?: number; path?: string }>
 > {
-  /** 创建保留原始消息与 cause 的 Data 包错误 */
+  /**
+   * 创建数据层错误实例
+   * @param message 面向调用者的错误描述
+   * @param options 可选错误码、原始异常与定位字段
+   */
   constructor(message: string, options?: RetikzDataErrorOptions) {
     super({
       code: options?.code ?? RetikzDataErrorCode.Default,
