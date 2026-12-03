@@ -1,9 +1,13 @@
 import type { Scene } from '@retikz/core';
 
 /**
- * Scene → canvas setTransform 的 2×3 仿射矩阵：meet-fit 等比缩放 + letterbox 居中 + devicePixelRatio
- * @description scale 取宽高比中较小者（保证 scene 完整可见、四周留黑边）；offset 使 scaled scene 在 css 尺寸内居中；
- *   再整体乘 dpr 映射到位图像素。`cssWidth`/`cssHeight` 为 CSS 逻辑尺寸（浏览器端 = 位图尺寸/dpr，node 端 = 入参宽高）
+ * 计算从场景坐标到 Canvas `setTransform` 的二维仿射矩阵（等比缩放、居中留边并乘以设备像素比）
+ * @description 取宽高缩放比中较小者以保证整图完整可见，居中偏移后再乘以 `devicePixelRatio` 映射到位图像素
+ * @param layout 场景布局边界
+ * @param cssWidth 目标画布逻辑宽度（CSS 像素）
+ * @param cssHeight 目标画布逻辑高度（CSS 像素）
+ * @param devicePixelRatio 设备像素比
+ * @returns 可直接传给 `ctx.setTransform(...)` 的 6 元仿射矩阵
  */
 export const sceneFitMatrix = (
   layout: Scene['layout'],

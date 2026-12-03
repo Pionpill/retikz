@@ -4,8 +4,11 @@ import type { Transform } from '@retikz/core';
 const defaultRound = (n: number) => Math.round(n * 100) / 100;
 
 /**
- * Transform[] → SVG `transform` 属性字符串
- * @description 按数组顺序拼接（与 SVG transform 多操作列表语义一致）；scale 缺省 y 等比 x；rotate cx/cy 缺省绕原点；空数组 / undefined 返回 undefined（让消费方直接不写 transform 属性）
+ * 将结构化变换列表转换为 SVG `transform` 属性字符串
+ * @description 按数组顺序拼接；缩放省略 `y` 时等比取 `x`，旋转省略中心时绕原点
+ * @param transforms 结构化变换列表
+ * @param round 可选的数值取整函数，默认保留 2 位小数
+ * @returns SVG `transform` 属性值；输入为空或 `undefined` 时返回 `undefined`
  */
 export const buildTransform = (
   transforms: ReadonlyArray<Transform> | undefined,
