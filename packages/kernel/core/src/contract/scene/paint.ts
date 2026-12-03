@@ -19,23 +19,20 @@ export type PaintValue =
     };
 
 /**
- * 已解析 pattern tile
- * @description 描述 tile 周期、可选底色 / 旋转和局部 motif 几何；纯 JSON 数据
+ * 已解析的填充图案单元（tile）
+ * @description 描述重复周期、可选底色、旋转角与局部重复图元，为纯 JSON 数据
  */
 export type CompiledPatternTile = {
-  /** tile 周期（user units）；= 解析后 pattern.size（缺省 8） */
+  /** 图案重复周期（绘图坐标单位），默认 `8` */
   size: number;
-  /**
-   * tile 背景填充（CSS 串）；缺省透明（字段缺省）
-   * @default undefined
-   */
+  /** 单元背景填充色（CSS 颜色字符串）；省略表示背景透明 */
   background?: string;
   /**
-   * 整体旋转角（度）；= pattern.rotation，缺省不旋转（字段缺省）
+   * 整体旋转角度（度）
    * @default 0
    */
   rotation?: number;
-  /** 局部 tile 坐标系下的基础场景图元，使用所属 Scene 的资源 */
+  /** 局部单元坐标系下的场景图元，共享所属场景的资源表 */
   motif: Array<ScenePrimitive>;
 };
 

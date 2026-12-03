@@ -5,7 +5,10 @@ import type { ExecuteOptions, SceneCompilationSnapshot } from '../compile';
 import type { SceneCommit } from '../scene';
 import type { ReconcilerMode, ReconcilerUpdateStrategy } from './constants';
 
-/** 同一会话发布的完整编译结果 */
+/**
+ * 同一会话发布的完整编译结果
+ * @template TComposite 会话注册的复合组件定义联合类型，默认为 `AnyCompositeDefinition`
+ */
 export type ReconcilerResult<TComposite extends AnyCompositeDefinition = AnyCompositeDefinition> = Readonly<{
   /** 会话内的已提交版本，首次发布为零 */
   revision: number;

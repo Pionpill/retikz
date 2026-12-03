@@ -15,7 +15,7 @@ export const CompositeBaseSchema = strictObject(compositeBaseShape);
 /** 校验组合节点公共字段，并允许领域定义进一步解析的 JSON 扩展字段 */
 export const CompositeNodeSchema = object(compositeBaseShape).catchall(JsonValueSchema);
 
-/** Tier 2 开放节点 IR 类型（宽松；精确类型由各 domain schema 的 z.infer 给出） */
+/** 开放复合组件 IR 基类型（宽松形态；各具体组件的精确类型由对应领域 schema 推导） */
 export type IRComposite = {
   /** 同父声明身份 */
   key?: string;

@@ -60,8 +60,11 @@ const pointsEqual = (a: Position, b: Position): boolean =>
   Math.abs(a[0] - b[0]) <= DEFAULT_EPSILON && Math.abs(a[1] - b[1]) <= DEFAULT_EPSILON;
 
 /**
- * PathCommand[] → SVG `<path>` d 字符串
- * @description core 出结构化命令；本 builder 做 SVG mini-language 翻译。round 缺省按原值（compile 阶段已 round 过坐标，但允许 adapter 二次精度控制）。arc 命令拆 360° 退化为两段半弧；ellipseArc 同理；其他命令一一对应 SVG d 片段
+ * 将结构化路径命令序列转换为 SVG `<path>` 的 `d` 属性字符串
+ * @description 360° 整圆/整椭圆弧会自动拆分为两段半弧，避免 SVG `A` 命令因起终点重合而退化
+ * @param commands 结构化路径命令数组
+ * @param round 可选的坐标取整函数，默认保留 2 位小数
+ * @returns SVG `d` 属性字符串；命令为空时返回空字符串
  */
 export const buildPathD = (
   commands: ReadonlyArray<PathCommand>,

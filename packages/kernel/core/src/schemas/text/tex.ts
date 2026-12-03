@@ -7,5 +7,5 @@ export const TexContentSchema = strictObject({
   displayMode: boolean().optional().describe('Use display metrics instead of the default inline metrics.'),
 }).describe('Formula passed to lowerTex.');
 
-/** 公式降解载荷：tex 源 + 行/块级度量模式；编译期经注入 `lowerTex` 渲染成字形路径（`MathSegment` / `TexLowerer` 入参同型） */
+/** 数学公式内容：LaTeX 源码与行内/块级排版模式；编译期经注入的 `lowerTex` 转换为字形路径 */
 export type IRTexContent = ZodInfer<typeof TexContentSchema>;

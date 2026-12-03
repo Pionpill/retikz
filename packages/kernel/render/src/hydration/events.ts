@@ -3,17 +3,13 @@ import type { SceneIdentity } from '@retikz/reconciler';
 
 import type { HydrationContext } from './context';
 
-/**
- * 水合事件名（面向用户的语义名，全程无缩写）
- * @description as const 对象 + ValueOf 派生联合；rightClick 不写 contextmenu、doubleClick 不写 dblclick。
- *   事件集即注册表，加值即扩展
- */
+/** 面向用户的语义化水合事件名称 */
 export const RetikzEvent = {
   /** 单击 */
   Click: 'click',
   /** 双击 */
   DoubleClick: 'doubleClick',
-  /** 右键（默认不抑制浏览器菜单，handler 自行 preventDefault） */
+  /** 右键（默认不阻止浏览器右键菜单，需在回调中自行调用 `preventDefault`） */
   RightClick: 'rightClick',
   /** 指针按下 */
   PointerDown: 'pointerDown',
@@ -21,9 +17,9 @@ export const RetikzEvent = {
   PointerUp: 'pointerUp',
   /** 指针移动 */
   PointerMove: 'pointerMove',
-  /** 指针进入图元（由 pointermove + 命中 id 状态机合成，跨子元素不重复） */
+  /** 指针进入图元（由 `pointermove` 状态机合成，跨子元素不重复触发） */
   PointerEnter: 'pointerEnter',
-  /** 指针离开图元（由 pointermove + 命中 id 状态机合成） */
+  /** 指针离开图元（由 `pointermove` 状态机合成） */
   PointerLeave: 'pointerLeave',
   /** 滚轮 */
   Wheel: 'wheel',
@@ -33,10 +29,8 @@ export const RetikzEvent = {
 export type RetikzEvent = ValueOf<typeof RetikzEvent>;
 
 /**
- * RetikzEvent → 真实 DOM 事件类型（根级 addEventListener 用）
- * @description doubleClick→dblclick、rightClick→contextmenu。pointerEnter / pointerLeave 不在表内、不直接
- *   addEventListener——它们由控制器经 pointermove + 「上一帧命中 id」状态机合成（renderer 无关，经 locate），
- *   故类型用 Exclude 把这两个排除掉
+ * `RetikzEvent` 到原生 DOM 事件名的映射表（供根级 `addEventListener` 使用）
+ * @description 不包含 `pointerEnter` 与 `pointerLeave`，这两项由水合控制器通过 `pointermove` 统一合成
  */
 export const EVENT_DOM_TYPE: Record<Exclude<RetikzEvent, 'pointerEnter' | 'pointerLeave'>, string> = {
   click: 'click',
@@ -49,27 +43,27 @@ export const EVENT_DOM_TYPE: Record<Exclude<RetikzEvent, 'pointerEnter' | 'point
 };
 
 /**
- * 水合 handler：原生事件 + renderer 无关 runtime 上下文
- * @description `context` 携带命中语义元素的 id / meta(provenance) / 几何 / DOM element / scene 指针坐标 / 动画控制 /
- *   scene。第二参 additive——现有 `(event) => …` handler 忽略 `context` 照常工作（零破坏）
+ * 水合事件回调函数，接收原生事件与渲染无关的运行时上下文
+ * @param event 原生 DOM 事件对象
+ * @param context 包含命中元素 ID、元数据、几何、坐标与动画控制的运行时上下文
  */
 export type HydrationHandler = (event: Event, context: HydrationContext) => void;
 
-/** 单个图元 id 的事件 → handler 映射 */
+/** 单个元素 ID 对应的事件名到回调映射 */
 export type ElementHandlers = Partial<Record<RetikzEvent, HydrationHandler>>;
 
-/** 水合 handler 注册表：id → 事件名 → handler */
+/** 按元素 ID 索引的水合事件回调注册表 */
 export type HydrationHandlers = Record<string, ElementHandlers>;
 
-/** 事件绑定 命中的 runtime occurrence 与语义 owner */
+/** 事件定位命中的运行时实例与语义归属 */
 export type HydrationTarget = Readonly<{
   /** 图元在逻辑树中当前出现位置的身份 */
   identity: SceneIdentity;
-  /** 聚合多个 primitive 的 semantic owner identity */
+  /** 聚合多个图元的语义归属身份 */
   semanticOwner: SceneIdentity;
-  /** handler registry 使用的公开 id；anonymous occurrence 可缺省 */
+  /** 事件注册表使用的公开 ID；匿名实例可省略 */
   publicId?: string;
 }>;
 
-/** 把一次事件定位到公开 id 或 运行时目标，命不中返回 null */
+/** 将原生事件定位到公开元素 ID 或运行时目标；未命中时返回 `null` */
 export type Locate = (event: Event) => string | HydrationTarget | null;

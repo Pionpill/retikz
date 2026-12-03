@@ -29,13 +29,20 @@ type MaybeEmbeddableType = {
 const asMaybeEmbeddable = (type: ReactElement['type']): MaybeEmbeddableType | null =>
   typeof type === 'string' ? null : (type as MaybeEmbeddableType);
 
-/** 读取组件类型的可嵌入静态标记 */
+/**
+ * 检查组件类型是否带有可嵌入静态标记
+ * @param type React 元素类型
+ * @returns 若标记了 `isTier2Embeddable` 则返回 `true`
+ */
 export const isEmbeddableMarked = (type: ReactElement['type']): boolean =>
   asMaybeEmbeddable(type)?.isTier2Embeddable === true;
 
 /**
- * 解析一个元素的 Vanilla 嵌入适配器
- * @description 组件声明自己可嵌入但缺少 adapter 时会抛出带组件名的错误；普通组件返回 null
+ * 解析组件对应的 Vanilla 嵌入适配器
+ * @description 组件声明可嵌入但缺少适配器时会抛出带组件名的错误；普通组件返回 `null`
+ * @param type React 元素类型
+ * @returns 嵌入适配器；普通组件返回 `null`
+ * @throws {RetikzReactError} 组件标记了 `isTier2Embeddable` 但未提供 `inputEmbedAdapter` 时抛出
  */
 export const resolveInputEmbedAdapter = (type: ReactElement['type']): AnyInputEmbedAdapter | null => {
   const candidate = asMaybeEmbeddable(type);
@@ -53,7 +60,13 @@ export const resolveInputEmbedAdapter = (type: ReactElement['type']): AnyInputEm
   return null;
 };
 
-/** 将 React props 收集为匹配 Vanilla adapter 的 typed Input */
+/**
+ * 将 React 组件属性转换为匹配 Vanilla 嵌入适配器的输入对象
+ * @param type React 元素类型
+ * @param props 原始 React 属性对象
+ * @param context React 嵌入转换上下文
+ * @returns 传递给嵌入适配器的输入属性
+ */
 export const createInputEmbedProps = (
   type: ReactElement['type'],
   props: Readonly<Record<string, unknown>>,
