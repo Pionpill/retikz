@@ -11,12 +11,14 @@ export const DEFAULT_CANONICAL_THEME: CanonicalTheme = Object.freeze({
 });
 
 /**
- * 将当前层的主题配置与父级合并，得到有效主题和配色
- * @description name 和 mode 未提供时分别继承父级；两者均未改变时直接返回父级对象，否则按合并后的配置重新计算配色
- * @param sparse 当前层提供的部分主题配置；省略时直接沿用父级
+ * 将当前层的主题配置与父级合并，得到有效主题与配色
+ * @description `name` 与 `mode` 未提供时分别继承父级；两者均未变化时直接返回 `parent` 原引用，否则重新计算配色
+ * @param parent 父级生效的完整主题
+ * @param sparse 当前层提供的稀疏主题覆盖；省略时直接沿用 `parent`
  * @param path 主题配置的 IR 路径，用于错误定位
- * @param definitions 可用的主题定义；省略时使用默认注册表
- * @throws 需要重新解析的主题名称未注册，或主题配色计算失败时抛出 RetikzCoreError
+ * @param definitions 可用的主题定义注册表；省略时使用默认空注册表
+ * @returns 合并并冻结后的完整主题
+ * @throws 需要重新解析的主题名称未注册，或主题配色计算失败时抛出 `RetikzCoreError`
  */
 export const resolveTheme = (
   parent: CanonicalTheme,

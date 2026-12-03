@@ -1,23 +1,23 @@
 ---
 title: Scales
-description: Map numbers, time, or categories to output values shared by plots, tables, and other consumers.
+description: Map single numbers, dates, or categories directly to target output ranges for Plot, Table, or standalone app logic.
 ---
 
-A scale relates input values to output values. Mapping a score from `0–100` to `0–1`, for example, turns `75` into `0.75`. The input range is the **domain** and the output range is the **range**.
+A **Scale** maps input values to output values—for example, mapping scores from `0–100` to `0–1` so `75` becomes `0.75`. The input span is the **domain** and the output span is the **range**.
 
-`@retikz/data` owns the mathematical mapping. Its caller decides whether `0.75` represents a position, opacity, or another numeric property. Scales work independently of marks and do not require a data transformation first.
+Scales in `@retikz/data` are pure math mappings that work independently without row datasets, field models, or a renderer. Callers decide whether `0.75` drives position, opacity, or a color ramp.
 
 ## Responsibilities at a glance
 
-| Chapter                                       | Responsibility                                       | When to read                                       |
-| --------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------- |
-| [Built-in scales](/viz/data/scale/builtins)   | Choose continuous, categorical, or binned mappings   | Use an existing algorithm                          |
-| [Custom scales](/viz/data/scale/custom-scale) | Define, register, and reference a mapping            | Implement a new calculation rule                   |
-| [API Reference](/viz/data/scale/reference)    | Inspect public declarations and runtime capabilities | Check parameters, results, and extension contracts |
+| Section                                      | Responsibility                                         | When to read                             |
+| -------------------------------------------- | ------------------------------------------------------ | ---------------------------------------- |
+| [Built-in Scales](/viz/data/scale/builtins)  | Compare 15 continuous, categorical, and bin algorithms | Choosing and configuring built-in scales |
+| [Custom Scale](/viz/data/scale/custom-scale) | Register new mappings with `defineScale`               | When built-in algorithms are not enough  |
+| [API Reference](/viz/data/scale/reference)   | Look up schemas, resolvers, and return types           | Checking signatures and capabilities     |
 
 ## From declaration to evaluation
 
-A declaration selects an algorithm and supplies its domain, range, and parameters. Runtime samples are used to resolve a mapping that can evaluate multiple values.
+A scale declaration specifies `type` plus optional `domain`, `range`, and `params`. Pass it to `resolveScale()` to get an independent mapping object:
 
 ```ts
 import { resolveScale } from '@retikz/data';
@@ -27,35 +27,29 @@ const scale = resolveScale({ type: 'linear', domain: [0, 100], range: [0, 1] }, 
 scale.map(75); // 0.75
 ```
 
-`type` selects the rule. An explicit domain takes precedence; otherwise, built-ins determine the domain from samples and their own rules. A range can come from the declaration or the caller's runtime context. Algorithm-specific parameters belong in `params`, such as `params.exponent` for a power mapping.
+- **Explicit wins**: `operation.domain` and `operation.range` take precedence over runtime context; when `domain` is omitted, built-in algorithms derive it from `context.values`.
+- **Optional context**: omit the second argument (`resolveScale(operation)`) when samples are not needed; omitting `values` is equivalent to `[]`.
+- **Validation boundary**: declarations are plain JSON. Validate untrusted external JSON once with `parseScaleOperation()`, and call `resolveScale()` directly for already-typed objects.
 
-## Declarations and runtime
+The returned `ScaleResolution` always includes `map`, `domain`, and `range`, plus algorithm-specific members such as `ticks`, `invert`, `rebuild`, `bandwidth`, `step`, and `thresholds`. Axis formatting, legends, and channel binding belong to consumers such as [Plot Scales](/viz/plot/scale).
 
-When samples are unnecessary, call `resolveScale(operation)` without runtime arguments. Supplying a range or interpolator also does not require an extra `values: []`. Omitting values is equivalent to an empty array and preserves each algorithm's empty-sample rules; custom definition callbacks still receive an array.
-
-Declarations contain only JSON values and can be persisted. Definition functions, registries, and resolved mappings remain at runtime. Use `parseScaleOperation` for external JSON to validate the common structure and registered parameters. Use `resolveScale` for typed internal calls without reparsing the whole object.
-
-A result includes `map` and the effective domain/range. Algorithms may also expose mathematical operations or results through `ticks`, `invert`, `rebuild`, `bandwidth`, `step`, and `thresholds`. Read categories directly from the domain and bin outputs from the range. Consumers decide axis labels, legend forms, property suitability, and automatic padding; Data does not define those consumption protocols.
-
-Data does not select default chart channel mappings or create axes, legends, or layouts. See [Plot scales](/viz/plot/scale) for naming, bindings, and visual policies. Table can also consume the mappings while retaining its own cell rules.
-
-## Chapters
+## Contents
 
 <LinkedSections
   items={[
     {
-      title: 'Built-in scales',
-      description: 'Compare continuous, categorical, and binned mappings.',
+      title: 'Built-in Scales',
+      description: 'Compare all 15 continuous, categorical, and binning algorithms.',
       url: '/viz/data/scale/builtins',
     },
     {
-      title: 'Custom scales',
-      description: 'Define and register calculation rules with params.',
+      title: 'Custom Scale',
+      description: 'Define and register custom scales with defineScale and paramsSchema.',
       url: '/viz/data/scale/custom-scale',
     },
     {
       title: 'API Reference',
-      description: 'Inspect public types, functions, and capabilities.',
+      description: 'Look up public types, schemas, and resolution contracts.',
       url: '/viz/data/scale/reference',
     },
   ]}

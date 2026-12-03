@@ -7,7 +7,7 @@ keywords: Branch、分支图、BranchDiagram、BranchNode、branches、mainBranc
 
 - 状态：Accepted
 - 决策日期：2026-10-04
-- 关联：[Diagram v0.1 roadmap](../../../roadmaps/diagram/v0.1.md) · [Diagram 装配](./001-diagram-assembly-presentation.md) · [Frame](./002-diagram-frame-spacing-appearance.md) · [Defaults 与 Theme](./008-theme-source-fragments.md) · [Schematic 能力域](../../../../../../notes/architecture/schematic-design.md)
+- 关联：[Diagram v0.1 roadmap](../../../roadmaps/diagram/v0.1.md) · [Diagram 装配](./001-diagram-assembly-presentation.md) · [Frame](./002-diagram-frame-spacing-appearance.md) · [Defaults 与 Theme](./008-theme-source-fragments.md) · [Schematic 能力域](../../../architecture/schematic-design.md)
 
 ## 背景与目标
 

@@ -36,7 +36,7 @@ const serializeAttrs = (node: SvgNode): string => {
   return parts.length ? ` ${parts.join(' ')}` : '';
 };
 
-/** 单个 `SvgNode`（或文本）→ SVG 字符串 */
+/** 将单个 `SvgNode` 或文本序列化为 SVG 字符串 */
 const serializeNode = (node: SvgNode | string): string => {
   if (typeof node === 'string') return escapeText(node);
 
@@ -49,18 +49,21 @@ const serializeNode = (node: SvgNode | string): string => {
   return `<${node.tag}${attrs}>${inner}</${node.tag}>`;
 };
 
-/** `renderToSvgString` 选项：文档构建项 + 根 `<svg>` 显示尺寸 */
+/** `renderToSvgString` 的配置项，包含文档构建配置与根 `<svg>` 显示尺寸 */
 export type RenderToStringOptions = SvgDocumentOptions & {
   /**
-   * 根 `<svg>` 的 `width` 属性（显示尺寸）
-   * @description 缺省取 Scene.layout 宽度；只指定一个尺寸时，另一轴按内容比例推导
+   * 根 `<svg>` 的显示宽度
+   * @description 省略时取 `Scene.layout.width`；仅指定宽或高时，另一轴按原图宽高比自动推导
    */
   width?: number;
-  /** 根 `<svg>` 的 `height` 属性（同 `width`） */
+  /**
+   * 根 `<svg>` 的显示高度
+   * @description 省略时取 `Scene.layout.height`；仅指定宽或高时，另一轴按原图宽高比自动推导
+   */
   height?: number;
 };
 
-/** 给根 `<svg>` 节点补 width/height（结构化写 attrs，避免对序列化后的字符串做正则后处理） */
+/** 为根 `<svg>` 节点写入显示宽高属性 */
 const withRootSize = (root: SvgNode, width: number, height: number): SvgNode => {
   return {
     ...root,
@@ -73,9 +76,11 @@ const withRootSize = (root: SvgNode, width: number, height: number): SvgNode => 
 };
 
 /**
- * Scene → SVG 字符串（SSR / 构建期产出）
- * @description 逐字序列化 `buildSvgDocument` 的描述树——零名字转换（attrs 本就是 SVG 真名）。同 scene +
- *   同 idPrefix 产逐字一致的字符串（水合前置）。给定 `width`/`height` 时结构化写进根 `<svg>` attrs（不做字符串后处理）
+ * 将场景序列化为完整的 SVG 字符串（适用于 SSR 与构建期导出）
+ * @description 相同场景配合相同 `idPrefix` 生成确定性一致的 SVG 标记，可直接用于客户端水合
+ * @param scene 待序列化的场景对象
+ * @param options ID 前缀、显示尺寸、字体与动画等配置
+ * @returns 完整的 `<svg>...</svg>` 字符串
  */
 export const renderToSvgString = (scene: Scene, options: RenderToStringOptions): string => {
   const size = computeDisplaySize(scene.layout, options.width, options.height);

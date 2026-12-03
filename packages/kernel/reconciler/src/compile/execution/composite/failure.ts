@@ -11,7 +11,7 @@ type LayoutProbeFailureOwner = {
   label: string;
 };
 
-/** 创建 public opaque failure，并在 compile-local owner table 中快照诊断信息 */
+/** 创建对外不透明的布局失败句柄，并在当前编译表内记录诊断快照 */
 export const createLayoutChildFailure = (
   failures: WeakMap<object, LayoutProbeFailureEntry>,
   owner: LayoutProbeFailureOwner,

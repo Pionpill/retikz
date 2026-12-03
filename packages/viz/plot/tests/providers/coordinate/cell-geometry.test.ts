@@ -1,5 +1,5 @@
 import type { IRNode, IRScope } from '@retikz/core';
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import { contourShapeDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 import { literal, object } from 'zod';
@@ -34,10 +34,10 @@ type Datasets = Record<string, Array<Record<string, unknown>>>;
 
 const markRegistry = MARK_REGISTRY;
 
-const lowerMark = (mark: IRPlotIntervalMark, rows: Array<ExternalRow>, frame: CoordinateFrame) =>
+const lowerMark = (mark: IRPlotIntervalMark, rows: Array<DataRecord>, frame: CoordinateFrame) =>
   lowerMarkDefinition(resolveMarkOperation(mark, { registry: markRegistry }), { kind: 'rows', rows }, frame);
 
-const datumAnchor = (mark: IRPlotIntervalMark, row: ExternalRow, frame: CoordinateFrame, context?: IntervalContext) =>
+const datumAnchor = (mark: IRPlotIntervalMark, row: DataRecord, frame: CoordinateFrame, context?: IntervalContext) =>
   resolveDatumAnchor(mark, { kind: 'row', row, transformedIndex: 0 }, frame, { registry: markRegistry }, context);
 
 const expandOf = (spec: IRPlot, datasets: Datasets, options: PlotsLoweringOptions): IRScope => {

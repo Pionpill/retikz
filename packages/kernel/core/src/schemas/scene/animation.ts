@@ -13,11 +13,8 @@ import { OpacitySchema, CssColorSchema } from '../style/color';
 import { StrokeWidthSchema, StrokeDashOffsetSchema } from '../style/graphic';
 
 /**
- * 可动画属性通道（renderer 无关；DrawWay 风格 const + 派生类型，裸字面量 'opacity' 仍第一形态）
- * @description `viewBox` 仅在 scene 根合法（镜头），元素级 viewBox track 由 compile / render 拒；
- *   `pathDraw` 是 0..1 路径画出进度；`scaleX` / `scaleY` 是非均匀缩放（柱状图从基线长出等），`scale` 是均匀缩放；
- *   transform 通道（scale / scaleX / scaleY / rotate）的支点见 track 级 `origin`，缺省几何中心。
- *   各后端按通道翻译：SVG WAAPI/CSS、Canvas rAF 几何 lerp
+ * 内置可动画属性通道
+ * @description `viewBox` 仅可用于场景根级动画（控制镜头）；`pathDraw` 表示 `[0, 1]` 路径绘制进度；`scale` 为均匀缩放，`scaleX` / `scaleY` 为单轴缩放；变换类通道（`scale`、`scaleX`、`scaleY`、`rotate`）的支点由轨道级 `origin` 指定，默认取元素几何中心
  */
 export const AnimationProperty = {
   Opacity: 'opacity',
@@ -37,7 +34,7 @@ export const AnimationProperty = {
   ViewBox: 'viewBox',
 } as const;
 
-/** 缓动具名预设（与 CSS 同名）；track / keyframe 亦可改用 cubic-bezier 四元组 */
+/** 具名缓动预设（与 CSS 缓动关键字一致）；轨道或关键帧也可使用三次贝塞尔四元组 */
 export const AnimationEasing = {
   Linear: 'linear',
   Ease: 'ease',
@@ -46,7 +43,7 @@ export const AnimationEasing = {
   EaseInOut: 'ease-in-out',
 } as const;
 
-/** 每次迭代的播放方向（抄 WAAPI / CSS animation-direction） */
+/** 每次迭代的播放方向（与 Web Animations / CSS `animation-direction` 语义一致） */
 export const AnimationDirection = {
   Normal: 'normal',
   Reverse: 'reverse',
@@ -54,7 +51,7 @@ export const AnimationDirection = {
   AlternateReverse: 'alternate-reverse',
 } as const;
 
-/** 活动区间外取值（抄 WAAPI / CSS animation-fill-mode） */
+/** 动画活动区间外的取值保持方式（与 Web Animations / CSS `animation-fill-mode` 语义一致） */
 export const AnimationFill = {
   None: 'none',
   Forwards: 'forwards',
@@ -62,7 +59,7 @@ export const AnimationFill = {
   Both: 'both',
 } as const;
 
-/** 播放触发器关键字（runtime 落地；DrawWay 风格 const + 派生类型，与其它 Animation 枚举单一真源一致） */
+/** 内置动画播放触发方式关键字 */
 export const AnimationTrigger = { Load: 'load', Visible: 'visible', Manual: 'manual' } as const;
 
 /** 内置可动画属性通道名联合 */
@@ -190,11 +187,11 @@ export const AnimationTrackSchema = discriminatedUnion('property', [
   createAnimationTrackSchema(literal(AnimationProperty.ViewBox), animationViewBoxSchema),
 ]).describe('Declarative animation track with property-specific keyframe values and shared timing.');
 
-/** 时间轴动画 track（renderer 无关、JSON 可序列化、无函数；keyframe 给绝对展示值、末帧 = 元素 base 终态） */
+/** 渲染无关、可 JSON 序列化的时间轴动画轨道；关键帧使用绝对属性值 */
 export type IRAnimationTrack = ZodInfer<typeof AnimationTrackSchema>;
 
 /** 单个动画关键帧 */
 export type IRKeyframe = ZodInfer<typeof KeyframeSchema>;
 
-/** transform 支点（命名 anchor ∪ 局部坐标点；scale / scaleX / scaleY / rotate 用，缺省几何中心） */
+/** 变换动画支点（命名锚点或元素局部坐标点）；用于缩放与旋转动画，省略时取元素几何中心 */
 export type IRAnimationOrigin = ZodInfer<typeof OriginSchema>;

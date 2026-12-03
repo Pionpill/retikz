@@ -1,22 +1,21 @@
 ---
 title: Data provenance
-description: Trace transform outputs to input records, record transform, field-flow and operator events, and limit samples or consume events through a callback.
+description: Trace output rows back to original input records and record transform steps, field flow, operator summaries, and safe row samples.
 ---
 
-A summary row can represent several detail records, and sorting changes output positions. Data preserves source indices so an application can look up contributing records or inspect a computation. See [Data transforms](/viz/data/transform) for operation declarations.
+Sorting shuffles row positions, and grouped summarization collapses many detail rows into one. **Data provenance** gives you two orthogonal tools for tracing results and debugging pipelines:
 
-| Provenance type | Records and purpose                                                                                  | How to read it                                                                  |
-| --------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Row provenance  | Input indices behind an output row, for looking up one or more original records                      | Call `readSourceIndex` or `readSourceIndices` on the output row                 |
-| Lineage events  | Transform stages, field flow and operator records from one execution, for inspecting the computation | Read the returned `lineage.events`, or receive events through a `sink` callback |
+| Capability     | What it records                                                   | How to read it                                          |
+| -------------- | ----------------------------------------------------------------- | ------------------------------------------------------- |
+| Row provenance | Zero-based input row index or group index list on each output row | Call `readSourceIndex(row)` or `readSourceIndices(row)` |
+| Lineage events | Transform steps, field flow, operator summaries, and row samples  | Read `lineage.events` or stream via the `sink` callback |
 
-Both forms remain separate from business fields.
+## Getting started
 
-## Using provenance
-
-Use `applyTransforms` to execute operations. `provenance: true` assigns sources to unmarked inputs, and `lineage: true` records events with the default configuration. The example enables both, sorts four sales records and sums revenue by region, producing West with a total of 6 and East with a total of 8.
+Enable `provenance: true` on `applyTransforms` (or `applyTransformsToDataView`) to attach row source indices, and `lineage: true` to record default execution events:
 
 ```ts
+import type { IRDataTransform } from '@retikz/data';
 import { applyTransforms, readSourceIndices } from '@retikz/data';
 
 const sourceRows = [
@@ -25,7 +24,7 @@ const sourceRows = [
   { region: 'West', period: 1, revenue: 2 },
   { region: 'West', period: 2, revenue: 4 },
 ];
-const operations = [
+const operations: Array<IRDataTransform> = [
   { kind: 'sort', params: { field: 'revenue', order: 'ascending' } },
   {
     kind: 'summarize',
@@ -34,57 +33,50 @@ const operations = [
       metrics: [{ kind: 'sum', field: 'revenue', as: 'total' }],
     },
   },
-] satisfies Array<import('@retikz/data').IRDataTransform>;
+];
+
 const { rows, lineage } = applyTransforms(sourceRows, operations, { provenance: true, lineage: true });
-const indices = readSourceIndices(rows[0]); // [2, 3], the two West records
+const indices = readSourceIndices(rows[0]); // [2, 3], the two original West rows
 const details = indices?.map(index => sourceRows[index]);
 console.log(details, lineage?.events);
 ```
 
-| Property     | Default | Description                                                                                                                                                                                                                                |
-| ------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `provenance` | `false` | Set it to `true` to assign source indices to unmarked inputs. Existing sources are always retained.                                                                                                                                        |
-| `lineage`    | `false` | Omit it or pass `false` to disable event recording, `true` to use the default configuration, or an object to customize event content, samples and a callback. Source summaries read existing markers without assigning new source indices. |
+| Top-level option | Default | Description                                                                         |
+| ---------------- | ------- | ----------------------------------------------------------------------------------- |
+| `provenance`     | `false` | Tags untagged inputs with zero-based indices when `true`; existing tags stay intact |
+| `lineage`        | `false` | `true` uses default events; an object customizes event scope, samples, and `sink`   |
 
-To customize recording scope, use a `lineage` object with these properties. Omitted properties use their defaults:
+Options supported on the `lineage` object:
 
-| Property                    | Default                                          | Description                                                                                                                                     |
-| --------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sourceIdentity`            | `{ mode: 'summary', maxIndices: 20 }`            | Records source count, an index prefix and truncation. `false` disables source summaries; `true` or `{}` uses the default summary configuration. |
-| `sourceIdentity.mode`       | `'summary'`                                      | `'summary'` retains an index prefix; `'full'` retains all indices.                                                                              |
-| `sourceIdentity.maxIndices` | `20`                                             | A positive integer limiting the number of indices retained in summary mode.                                                                     |
-| `transformSteps`            | `true`                                           | Records transform order, names, input/output row counts and fields.                                                                             |
-| `fieldFlow`                 | `false`                                          | Set it to `true` to record field reads and outputs declared by the Definition.                                                                  |
-| `reducerOperations`         | `false`                                          | Set it to `true` to record reducer configuration, fields, row counts and sources.                                                               |
-| `selectorOperations`        | `false`                                          | Set it to `true` to record selector configuration, input sources and selected sources.                                                          |
-| `rowSamples`                | `false`                                          | Pass `{ maxRows, fields }` to record field-value samples before and after transforms.                                                           |
-| `calculationDetails`        | `false`                                          | Pass `{ maxRows, fields }` to sample reducer inputs or selector candidates. The corresponding operator recording must also be enabled.          |
-| `sink`                      | Not set                                          | Pass `event => ...` to receive events individually during execution.                                                                            |
-| `retainEvents`              | With `sink`: `false`<br />Without `sink`: `true` | Set it to `true` to also retain the returned event array. Without a `sink`, events are always retained.                                         |
+| Option               | Default                                     | Description                                                              |
+| -------------------- | ------------------------------------------- | ------------------------------------------------------------------------ |
+| `sourceIdentity`     | `{ mode: 'summary', maxIndices: 20 }`       | Source summary in events; `false` disables, `{ mode: 'full' }` keeps all |
+| `transformSteps`     | `true`                                      | Records step order, kind, row counts, and declared fields                |
+| `fieldFlow`          | `false`                                     | Records field-level read/write lineage                                   |
+| `reducerOperations`  | `false`                                     | Records reducer config, fields, row count, and source summary            |
+| `selectorOperations` | `false`                                     | Records selector config, candidate and selected source summaries         |
+| `rowSamples`         | `false`                                     | `{ maxRows, fields }` allowlist for pre/post-transform row samples       |
+| `calculationDetails` | `false`                                     | `{ maxRows, fields }` for operator details (requires operator toggle)    |
+| `sink`               | Unset                                       | Streaming callback invoked per event                                     |
+| `retainEvents`       | With `sink`: `false`<br />No `sink`: `true` | Whether to still retain `lineage.events` when `sink` is supplied         |
 
-For an existing `DataView`, use `applyTransformsToDataView` with the same provenance options. For external execution, see [External computation](/viz/data/transform/computation).
+## How provenance propagates
 
-## How sources propagate
-
-Switch operations to compare output fields and sources for the same inputs. Every option first sorts by `revenue` ascending. See [Transform operations](/viz/data/transforms) for details on each operation.
+Switch transforms below to compare single-row `index` and group-level `indices` (each run sorts ascending by `revenue` first):
 
 <ComponentPreview
   mode="showcase"
   files={['provenance-rows', 'provenance-rows.preview.tsx', 'provenance-demo.data.ts']}
   defaultSourceFile="provenance-demo.data.ts"
   size="md"
-  caption="index and indices display single-row and group sources. - or [] means the corresponding marker is absent."
+  caption="index and indices show row-level and group-level provenance; - and [] mean no marker is present."
 />
 
-`readSourceIndex(row)` reads a single-row source; `readSourceIndices(row)` reads group sources. The markers use `SOURCE_INDEX` and `SOURCE_INDICES` Symbol keys. Field paths and `JSON.stringify` ignore them, while object spread preserves these enumerable Symbols. A JSON round trip loses provenance.
+Markers are stored under enumerable Symbol keys (`SOURCE_INDEX` and `SOURCE_INDICES`): path lookup and `JSON.stringify` ignore them, while object spread (`{ ...row }`) preserves them. When rebinding output rows as a brand-new dataset, strip old markers with `copyRowWithoutSourceIndices(row)`; to tag rows manually, call `tagSourceIndex(rows)`.
 
-`provenance` is off by default. For row sources without events, pass `{ provenance: true }`, or tag rows separately with `tagSourceIndex`. Existing single-row or group sources survive subsequent calls without renumbering; look them up in the dataset where their indices were first assigned.
+## Event scope and safe allowlists
 
-## Recording scope
-
-With `lineage: true`, the entry records a `source` event and `transformStep` summaries, with row counts, declared input/output fields and source summaries. Source summaries retain at most 20 indices by default; enable other records individually.
-
-The next example always runs sort, select each group's maximum row, then sum each group. Its summary limit is 2 to expose `count`, `indices` and `truncated`; the API default remains 20.
+With `lineage: true`, a run records one `source` event and a `transformStep` summary per stage. The demo below runs "sort → select max per group → sum per group" with `maxIndices: 2` to illustrate truncation:
 
 <ComponentPreview
   mode="showcase"
@@ -96,18 +88,14 @@ The next example always runs sort, select each group's maximum row, then sum eac
   ]}
   defaultSourceFile="provenance-demo.data.ts"
   size="xxl"
-  caption="Options change events without changing calculation results. Inspect records in the event table on the right; samples include only whitelisted fields."
+  caption="Toggles change recorded events without altering computation; samples keep only allowlisted fields."
 />
 
-`sourceIdentity: false` omits event source summaries without removing row markers. `{ mode: 'full' }` records all indices. `maxIndices` limits summaries only, not a row's group provenance.
-
-Both `rowSamples` and `calculationDetails` require a positive integer `maxRows` and a nonempty `fields` whitelist. The limit applies to each sample, not the whole run. `calculationDetails` also needs `selectorOperations` or `reducerOperations`; it does not generate operator events by itself. There is currently no separate regression event. Transform steps and row samples still describe fitting inputs and outputs.
-
-Field flow uses declarations, without tracing individual cells or every step in a callback. Event source collections concatenate row sources and can repeat indices. Multiple predictions referencing one group, for example, make `count` differ from the number of distinct original records.
+`rowSamples` and `calculationDetails` require a positive integer `maxRows` and a non-empty `fields` allowlist so entire rows are never leaked into logs accidentally. `calculationDetails` also requires `reducerOperations` or `selectorOperations`.
 
 ## Consuming events
 
-Read the returned `lineage.events` by default. Supply `sink` to receive events individually during execution; the returned array is then empty by default. Set `retainEvents: true` when both forms are needed.
+By default, events are returned in `lineage.events`. Supply `sink` to stream events as they happen (which stops retaining `events` unless `retainEvents: true` is set):
 
 <ComponentPreview
   mode="showcase"
@@ -119,7 +107,7 @@ Read the returned `lineage.events` by default. Supply `sink` to receive events i
   ]}
   defaultSourceFile="provenance-delivery.preview.tsx"
   size="md"
-  caption="Results and options appear on the left; the event table on the right marks callback delivery and retention in the returned array."
+  caption="Compare live sink callbacks with retaining events in the returned object."
 />
 
 ```ts
@@ -132,11 +120,9 @@ const result = applyTransforms(sourceRows, operations, {
 });
 ```
 
-Without `sink`, events always remain in the returned array, even with `retainEvents: false`. A failed computation throws instead of returning a complete result; events already delivered describe only a partial execution. The application chooses storage and display behavior. Events are not written into data IR.
+## Preserving provenance in custom transforms
 
-## Custom transforms
-
-A row-preserving implementation can use `{ ...row, derived: value }` to carry sources. When constructing an output representing multiple inputs, call `context.groupProvenance(output, members)` with the actual contributing rows:
+Row-preserving transforms keep single-row provenance automatically via `{ ...row, derived: value }`. When an output row aggregates multiple source rows, attach group provenance with `context.groupProvenance(output, members)`:
 
 ```ts
 apply: (rows, operation, context) => [
@@ -147,11 +133,9 @@ apply: (rows, operation, context) => [
 ],
 ```
 
-This is the computation callback of a transform Implementation; see [Extension mechanisms](/viz/data/transform/extensions) for definition and registration. Stage records read field declarations from the Definition, so custom computations must declare fields accurately and preserve sources. An output position is not an original index. A result without a unique source must not claim single-row provenance.
-
 ## API Reference
 
-This section documents public row provenance, recording options, and event results. For `applyTransforms`, `applyTransformsToDataView`, and their input and output options, see the [data transform API reference](/viz/data/transform/reference).
+Public types and helpers for row provenance and lineage events; see [Data Transforms API Reference](/viz/data/transform/reference) for execution entry options.
 
 {/* @include viz/data/provenance/generated */}
 
@@ -160,24 +144,19 @@ This section documents public row provenance, recording options, and event resul
 <LinkedSections
   items={[
     {
-      title: 'Transform operations',
-      description: 'Follow row and field changes across a transform chain.',
+      title: 'Transform Operations',
+      description: 'Trace how transform chains validate and execute.',
       url: '/viz/data/transform/operations',
     },
     {
-      title: 'Computation operators',
-      description: 'Distinguish statistics, selected records and prediction models.',
-      url: '/viz/data/transform/statistics',
+      title: 'Computation Contract',
+      description: 'See how async and external executors propagate provenance and lineage.',
+      url: '/viz/data/transform/computation',
     },
     {
-      title: 'Extension mechanisms',
+      title: 'Extensions',
       description: 'Define and register custom transforms and implementations.',
       url: '/viz/data/transform/extensions',
-    },
-    {
-      title: 'API reference',
-      description: 'Look up transform execution entry points and their input and output contracts.',
-      url: '/viz/data/transform/reference',
     },
   ]}
 />

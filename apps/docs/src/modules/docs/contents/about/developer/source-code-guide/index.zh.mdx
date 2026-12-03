@@ -128,8 +128,8 @@ chart/src/
 
 | 遇到的问题                             | 先看哪个 skill              | 它帮助确认什么                                                                      |
 | -------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------- |
-| 新目录、文件、类型、函数或导出怎么命名 | `standard-name`             | owner、阶段名称、barrel 和公共符号是否准确                                          |
-| 不确定能力应放哪层、能否依赖           | `standard-structure`        | `shared → schemas → contract → providers → resolve → pipeline/compile` 的方向与边界 |
+| 新目录、文件、类型、函数或导出怎么命名 | `standard`（命名）          | owner、阶段名称、barrel 和公共符号是否准确                                          |
+| 不确定能力应放哪层、能否依赖           | `standard`（分层）          | `shared → schemas → contract → providers → resolve → pipeline/compile` 的方向与边界 |
 | 改持久化 IR、Zod、默认或字段描述       | `standard-schema`           | schema 是唯一真源；context 规则不放在 schema                                        |
 | 新增可供内置与第三方共用的能力         | `standard-contract`         | `XxxDefinition`、`defineXxx()` 和作者可见 context 的契约边界                        |
 | 添加内置 definition 或 registry 行为   | `standard-providers`        | 内置与用户定义同路合并；冲突集中诊断，不建两套消费路径                              |

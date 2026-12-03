@@ -101,10 +101,14 @@ const CORE_COLOR_PRESETS: Readonly<Record<ThemeMode, CanonicalThemeColors>> = Ob
   ),
 });
 
-/** 解析默认 baseline 的完整 shared colors */
+/**
+ * 返回指定明暗模式下的 Core 默认语义色与分类调色板
+ * @param mode 明暗模式（`'light'` 或 `'dark'`）
+ * @returns 冻结的默认主题颜色集合
+ */
 export const resolveDefaultCoreThemeColors = (mode: ThemeMode): CanonicalThemeColors => CORE_COLOR_PRESETS[mode];
 
-/** 按当前 mode 的默认 shared colors 补全一层 Theme 稀疏覆盖 */
+/** 按当前明暗模式的默认颜色补全主题的稀疏颜色覆盖 */
 export const resolveCoreThemeColors = (mode: ThemeMode, overrides: ThemeColorOverrides): CanonicalThemeColors => {
   const preset = CORE_COLOR_PRESETS[mode];
 
@@ -119,7 +123,12 @@ export const resolveCoreThemeColors = (mode: ThemeMode, overrides: ThemeColorOve
   );
 };
 
-/** 创建主题注册表并拒绝同名定义 */
+/**
+ * 构建主题定义注册表
+ * @param custom 可选的自定义主题定义列表
+ * @returns 按名称索引的只读主题注册表
+ * @throws 存在重复主题名称时抛出 `RetikzCoreError`
+ */
 export const resolveThemeRegistry = (
   custom: ReadonlyArray<ThemeDefinition> | undefined = undefined,
 ): ReadonlyMap<string, ThemeDefinition> =>

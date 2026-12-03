@@ -1,12 +1,18 @@
 import { RetikzDataError } from '../error';
-import type { DataTransformModel, DataTransformResult, DataView } from '../model';
+import type { FieldModel, DataTransformResult, DataView } from '../model';
 import { createDataView, prepareFieldReader } from '../model';
 import { readSourceIndex, readSourceIndices } from '../provenance';
 import type { DataTransformResolution } from '../transform';
 import type { InputDataTransformStage } from './contract';
 
-/** 检查完整模型和已证明字段类型，不重复应用源 parser */
-export const assertDataTransformModel = (expected: DataTransformModel, actual: DataTransformModel): void => {
+/**
+ * 校验实际输出字段模型是否与预期模型完全一致
+ * @description 核对字段集合、已确定的测量类型及分类顺序，不重复执行原始值解析
+ * @param expected 语义计划推导出的预期字段模型
+ * @param actual 计算结果返回的实际字段模型
+ * @throws {RetikzDataError} 字段数量不一致、存在重复字段，或字段类型与分类顺序不匹配
+ */
+export const assertDataTransformModel = (expected: FieldModel, actual: FieldModel): void => {
   const fieldsByName = new Map(actual.map(field => [field.name, field]));
   if (fieldsByName.size !== actual.length || actual.length !== expected.length)
     throw new RetikzDataError('data: result field model does not match the expected output');
@@ -23,8 +29,14 @@ export const assertDataTransformModel = (expected: DataTransformModel, actual: D
   }
 };
 
-/** 检查规范结果的值域，未知和非标量字段不伪装测量类型 */
-export const assertDataTransformResult = (expected: DataTransformModel, result: DataTransformResult): void => {
+/**
+ * 校验变换结果的字段模型与所有已确定类型字段的值域
+ * @description 忽略 `undefined` 与 `NaN` 缺失值；分类字段须为字符串或有限数字，连续与时间字段须为有限数字
+ * @param expected 预期输出字段模型
+ * @param result 待校验的变换计算结果
+ * @throws {RetikzDataError} 模型不匹配，或任意行的字段值不符合其声明的测量类型
+ */
+export const assertDataTransformResult = (expected: FieldModel, result: DataTransformResult): void => {
   assertDataTransformModel(expected, result.model);
 
   for (const field of result.model) {
@@ -65,7 +77,12 @@ export const assertDataExecutionActive = (signal?: AbortSignal): void => {
   if (signal?.aborted) throw new RetikzDataError('data: execution cancelled', { cause: signal.reason });
 };
 
-/** 检查实际输入是否携带需要预检保障的行级或组级来源 */
+/**
+ * 检查实际输入是否已携带需要预检保障的行级或组级来源标记
+ * @template TSource 原生数据源句柄类型
+ * @param input 当前阶段的实际输入
+ * @returns 输入为计算结果且任意行携带 `SOURCE_INDEX` 或 `SOURCE_INDICES` 时返回 `true`
+ */
 export const hasDataProvenance = <TSource>(input: InputDataTransformStage<TSource>): boolean =>
   input.kind === 'result' &&
   input.result.rows.some(row => readSourceIndex(row) !== undefined || readSourceIndices(row) !== undefined);

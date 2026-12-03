@@ -1,54 +1,42 @@
 ---
-title: Extension mechanisms
-description: Extend data processing with custom transforms and operators, from definitions and implementations to host registration.
+title: Extensions
+description: Define and register custom transforms, row selectors, reducers, and regression methods while keeping declarations JSON-serializable.
 ---
 
-A custom extension describes its parameters, results and computation. Data separates these responsibilities into a Definition and an Implementation, which the host registers and calls.
+When built-in transforms or operators cannot express your computation, extend `@retikz/data` by pairing a **Definition** (semantics) with an **Implementation** (computation). Both are registered at runtime while JSON declarations store only operation names and parameters.
 
 ## When to extend
 
-First check whether a combination of built-in operations can do the job. If you need an extension, choose its scope:
+First check whether combining [Built-in Transforms](/viz/data/transforms) covers your case. When extending:
 
-- A custom transform adds a complete row-processing operation, such as deriving a field from parameters.
-- A custom operator adds a computation, selection or fitting rule while keeping the existing transform's grouping and result assembly. A selector returns original rows, a reducer returns computed fields, and a regression operator returns a prediction model.
+- **Custom transform** (`defineTransform`): add a full row-processing stage with custom row/field effects.
+- **Custom operator**: reuse host grouping and output assembly while plugging in custom row selection (`defineRowSelector`), aggregation (`defineStatisticsReducer`), or curve fitting (`defineRegression`).
 
-See [Transform Operations](/viz/data/transform/operations) and [Computation Operators](/viz/data/transform/statistics) for how they work together. To run an existing operation on another engine, reuse its Definition and follow [Computation Contracts](/viz/data/transform/computation).
+To run an existing built-in transform on another compute engine, reuse its Definition and register a Provider as described in [Computation Contract](/viz/data/transform/computation). Custom `kind` names cannot collide with built-in or duplicate registrations.
 
-The definition functions below are exported from `@retikz/data`. A custom `kind` can be a new string, but it must not duplicate a built-in name or another name in the same registry.
+## Custom transform
 
-## Custom transforms
-
-The `scale-field` example reads `x`, multiplies it by `factor`, and writes the result to `scaledX`. Changing the factor moves the blue points while the gray source points stay in place:
+Below, `scale-field` multiplies `x` by `factor` and writes `scaledX`. Adjusting `factor` moves the blue derived points while gray raw points stay fixed:
 
 <ComponentPreview
   files={['extension-transform', 'extension-transform-preview.tsx', 'extension-transform.data.ts']}
   defaultSourceFile="extension-transform-preview.tsx"
   size="lg"
-  caption="Gray points read x; blue points read scaledX. A fixed x-axis domain makes factor changes easy to compare."
+  caption="Gray points read x, blue points read scaledX; fixed x extent highlights factor changes."
 />
 
 <DocSteps>
-<DocStep title="Declare parameters and field changes">
+<DocStep title="Declare parameters and field effects">
 
-Use `defineTransform` to declare the operation name, parameter constraints and field changes. It accepts a configuration object:
-
-- `kind` (required): the unique operation name. This example uses `scale-field`, referenced through `operation.kind`.
-- `paramsSchema` (required): defines the structure, defaults and validation rules for `operation.params`. Here it contains the input `field`, output name `as` and positive multiplier `factor`.
-- `inputFields` (optional): returns the field names read by the operation so the system can check field dependencies. Here it reads `operation.params.field`.
-- `outputModel` (required): declares the field model after computation. `preserve.outputs` retains existing fields and adds or overwrites fields; `replace.fields` lists the complete replacement field set. This example adds a continuous field.
-- `schedule` (optional): describes the execution `phase`, allowed `bindingClass` and `fieldEffect` for host scheduling. Here these mean field derivation, field binding, and preserving and extending existing fields.
-- `validate` (optional): checks constraints involving operation parameters and the current field model.
-- `dependencies` (optional): declares computation dependencies for this operation, such as selectors or reducers it calls.
-
-These callbacks analyze parameters and field models without processing rows. The `scaleField` below only reads a field and adds another, so it does not configure `validate` or `dependencies`.
+`defineTransform` wraps `kind` and `paramsSchema` into a complete operation schema alongside `inputFields`, `outputModel` (`preserve` or `replace`), and optional `schedule`, `validate`, and `dependencies`:
 
 ```ts
 import {
-  FieldMeasurementType,
   DataTransformBindingClass,
   DataTransformFieldEffect,
   DataTransformPhase,
   defineTransform,
+  FieldMeasurementType,
 } from '@retikz/data';
 import { z } from 'zod';
 
@@ -73,9 +61,9 @@ const scaleField = defineTransform({
 ```
 
 </DocStep>
-<DocStep title="Provide the computation">
+<DocStep title="Provide the computation implementation">
 
-Reference the definition with `defineTransformImplementation` and compute the result in `apply`. This implementation multiplies each value and returns new rows, preserving existing fields and provenance without modifying the input.
+Bind the Definition via `defineTransformImplementation`; shallow-copying rows automatically preserves row provenance markers:
 
 ```ts
 import { defineTransformImplementation } from '@retikz/data';
@@ -91,9 +79,9 @@ const scaleFieldImplementation = defineTransformImplementation({
 ```
 
 </DocStep>
-<DocStep title="Register and reference the operation">
+<DocStep title="Register and invoke">
 
-Register the definition and implementation on Plot, then reference the operation name and parameters through `PlotTransform`. This code continues from the previous steps and plots the derived `scaledX` field.
+Pass `resolveTransformRegistry([scaleField])` and `transformImplementations: [scaleFieldImplementation]` to `applyTransforms`, or register them via Plot's `definitions` and `implementations` props:
 
 ```tsx
 import type { IRDataModel } from '@retikz/data';
@@ -126,33 +114,24 @@ export const CustomTransformExample: FC = () => (
 );
 ```
 
-Definitions and implementations are registered at runtime; JSON stores only operation names and parameters. An implementation must reference the same definition object and cannot be registered twice. Other hosts accept these registrations through their lowering options. See [Computation Contracts](/viz/data/transform/computation) for external computation and Promises.
-
 </DocStep>
 </DocSteps>
 
 ## Custom operators
 
-An operator processes the group of rows supplied by its host. Both examples below use the same groups: the left plot uses `midpoint` to compute the midpoint of the minimum and maximum, while the right plot uses `closest-to-mean` to select the original row nearest to the mean.
+Below, the same grouped dataset compares a custom reducer (`midpoint`) on the left with a custom selector (`closest-to-mean`) on the right:
 
 <ComponentPreview
   files={['extension-statistics', 'extension-statistics-preview.tsx', 'extension-statistics.data.ts']}
   defaultSourceFile="extension-statistics-preview.tsx"
   size="lg"
-  caption="The selector keeps an original row that matches its rule; the reducer produces a new statistical value."
+  caption="Selectors keep original rows; reducers output newly computed fields."
 />
 
-Group A has scores of 62, 74 and 91. Its midpoint on the left is 76.5; the right plot selects the row with score 74. The host operations, `summarize` and `select`, still handle grouping and output-row assembly.
-
 <DocTabs defaultValue="selector">
-<DocTab value="selector" label="Selector">
+<DocTab value="selector" label="selector">
 <DocSteps>
-<DocStep title="Declare parameters and input fields">
-
-Use `defineRowSelector` to declare the selection parameters. It adds no statistical fields:
-
-- `schema` (required): the complete operator structure, here containing its `kind` and input `field`.
-- `inputFields` (optional): returns the field names read during selection.
+<DocStep title="Define the selector">
 
 ```ts
 import { defineRowSelector } from '@retikz/data';
@@ -168,9 +147,7 @@ const closestToMean = defineRowSelector({
 ```
 
 </DocStep>
-<DocStep title="Provide the selection">
-
-`select` returns selected original rows as `[{ row }]`, optionally with a `rank` starting at 1. This implementation selects the row nearest to the mean, keeps the first row on a tie, and returns an empty array when no valid candidates exist.
+<DocStep title="Implement selection">
 
 ```ts
 import { defineRowSelectorImplementation } from '@retikz/data';
@@ -194,9 +171,7 @@ const closestToMeanImplementation = defineRowSelectorImplementation({
 ```
 
 </DocStep>
-<DocStep title="Register and reference the operator">
-
-Register the definition and implementation on Plot, then reference the operator through `select.selector`. This example keeps the original row with score 74 in group A.
+<DocStep title="Register and use in select">
 
 ```tsx
 import type { IRDataModel } from '@retikz/data';
@@ -237,23 +212,18 @@ export const CustomSelectorExample: FC = () => (
 );
 ```
 
-Custom selectors work with `select` and transforms that explicitly support them. `annotate` accepts only a built-in subset of single-row selectors.
+Custom selectors work with `select` and hosts that explicitly support them; `annotate` accepts only the built-in single-row selector subset.
 
 </DocStep>
 </DocSteps>
 </DocTab>
-<DocTab value="reducer" label="Reducer">
+
+<DocTab value="reducer" label="reducer">
 <DocSteps>
-<DocStep title="Declare parameters and outputs">
-
-Use `defineStatisticsReducer` to declare the operator parameters and output fields:
-
-- `schema` (required): the complete operator structure, including its `kind`, input `field` and output name `as`.
-- `inputFields` (optional): returns the field names read by the operator for dependency checks.
-- `outputs` (required): lists every returned field and its type. For non-scalar or unknown output types, declare only the field name.
+<DocStep title="Define the reducer and outputs">
 
 ```ts
-import { FieldMeasurementType, defineStatisticsReducer } from '@retikz/data';
+import { defineStatisticsReducer, FieldMeasurementType } from '@retikz/data';
 import { z } from 'zod';
 
 const midpoint = defineStatisticsReducer({
@@ -268,9 +238,7 @@ const midpoint = defineStatisticsReducer({
 ```
 
 </DocStep>
-<DocStep title="Provide the computation">
-
-`reduce` receives the current group of rows and returns the computed fields. This implementation takes the midpoint of the minimum and maximum, or returns `NaN` when no finite values exist.
+<DocStep title="Implement reduction">
 
 ```ts
 import { defineStatisticsReducerImplementation } from '@retikz/data';
@@ -286,9 +254,7 @@ const midpointImplementation = defineStatisticsReducerImplementation({
 ```
 
 </DocStep>
-<DocStep title="Register and reference the operator">
-
-Register the definition and implementation on Plot, then reference the operator in `summarize.metrics`. The host groups the rows and combines the returned `midpoint` with the grouping fields.
+<DocStep title="Register and use in summarize">
 
 ```tsx
 import type { IRDataModel } from '@retikz/data';
@@ -332,9 +298,10 @@ export const CustomReducerExample: FC = () => (
 </DocStep>
 </DocSteps>
 </DocTab>
-<DocTab value="regression" label="regression operator">
 
-This example defines a line through the origin, $y=bx$. Gray points show observations; the blue line comes from `smooth` sampling the model.
+<DocTab value="regression" label="regression">
+
+Below, a custom `through-origin` regression fits $y = bx$; gray points are observations and the blue line is sampled by `smooth`:
 
 <ComponentPreview
   files={[
@@ -345,16 +312,11 @@ This example defines a line through the origin, $y=bx$. Gray points show observa
   ]}
   defaultSourceFile="extension-regression.definition.ts"
   size="lg"
-  caption="Offset the observations: the slope changes while the line still passes through the origin."
+  caption="Adjusting the offset updates the slope while the line always passes through the origin."
 />
 
 <DocSteps>
-<DocStep title="Declare the fitting method">
-
-`defineRegression` accepts these members:
-
-- `schema` (required): the complete method parameters. This example only declares `kind`.
-- `validateExtent` (optional): checks whether the sampling range lies within the method’s prediction domain. This model accepts any finite $x$ and needs no additional constraint.
+<DocStep title="Define the regression method">
 
 ```ts
 import { defineRegression } from '@retikz/data';
@@ -366,9 +328,7 @@ const throughOrigin = defineRegression({
 ```
 
 </DocStep>
-<DocStep title="Fit and return a prediction model">
-
-`fit` receives the group’s finite observation pairs, computes $b=\frac{\sum xy}{\sum x^2}$, and returns a model with `predict(x)`. `smooth` handles grouping, sampling and output fields; this callback does not generate rows.
+<DocStep title="Implement fitting and prediction">
 
 ```ts
 import { defineRegressionImplementation, RetikzDataError } from '@retikz/data';
@@ -387,9 +347,7 @@ const throughOriginImplementation = defineRegressionImplementation({
 ```
 
 </DocStep>
-<DocStep title="Register and use the method">
-
-The synchronous Data entry receives a fitting registry and a separate implementation. `smooth.params.method` references the same `kind` and produces 32 predictions. The range starts at zero, so the first point is the origin.
+<DocStep title="Register and invoke via smooth">
 
 ```ts
 import { applyTransforms, resolveRegressionRegistry } from '@retikz/data';
@@ -402,6 +360,7 @@ const rows = [
   { x: 5, y: 11 },
   { x: 6, y: 13 },
 ];
+
 const trend = applyTransforms(
   rows,
   [
@@ -425,79 +384,75 @@ const trend = applyTransforms(
 ).rows;
 ```
 
-Plot accepts the same registrations through `definitions.regressions` and `implementations.regressions`; see the demo source for rendering. Method names and parameters can be stored in JSON, while prediction functions exist only at runtime. Predictions must be finite; failures stop the current transform. Promise implementations require an asynchronous execution entry and cannot be passed to `applyTransforms`.
+Regression implementations must supply at least one of synchronous `fit` or asynchronous `fitAsync`. Composite methods declare sub-dependencies via `dependencies` and invoke them with `context.fitRegression(index, pairs)`.
 
 </DocStep>
 </DocSteps>
 </DocTab>
 </DocTabs>
 
-For local execution, register both the definition and implementation, with the implementation referencing the same definition object. Duplicate names and implementations follow the same checks as custom transforms. Hosts also accept these registrations through their lowering options.
+## Errors and limitations
+
+- Duplicate `kind` names (including overriding built-ins) or duplicate implementations throw when building registries.
+- Every implementation's `definition` must be the exact same object reference registered in the definition registry.
+- Synchronous entries such as `applyTransforms` reject Promise-returning implementations; use `createDataTransformExecutor` for async computation.
 
 ## Related props
 
-These are the definition and computation entries used on this page. See the [Data API reference](/viz/data/transform/reference) for complete parameters.
+See [Transform API Reference](/viz/data/transform/reference) for full signatures.
 
 <ComponentProps
   items={[
     {
       name: 'defineTransform',
       kind: 'function',
-      type: '<TKind extends string, TParamsSchema extends z.ZodType<Record<string, JsonValue>, Record<string, JsonValue>>>(definition: InputTransformDefinition<TKind, TParamsSchema>) => TransformDefinition<{ kind: TKind; params: z.output<TParamsSchema> }>',
-      description:
-        'Declares a name, parameter schema and field changes. outputModel is required; semantic callbacks do not compute rows.',
+      type: '(definition: InputTransformDefinition<TKind, TParamsSchema>) => TransformDefinition<...>',
+      description: 'Assembles a transform semantic definition with `{ kind, params }` schema.',
     },
     {
       name: 'defineTransformImplementation',
       kind: 'function',
-      type: '<TTransform extends IRDataTransform, TResult extends Array<ExternalRow> | Promise<Array<ExternalRow>>>(implementation: TransformImplementation<TTransform, TResult>) => TransformImplementation<TTransform, TResult>',
-      description:
-        'References the registered definition and computes rows through apply. Synchronous hosts require synchronous implementations.',
+      type: '(implementation: TransformImplementation<TTransform, TResult>) => TransformImplementation<TTransform, TResult>',
+      description: 'Pairs a transform Definition with its `apply` computation function.',
     },
     {
       name: 'defineRowSelector',
       kind: 'function',
-      type: '<TSource extends IRDataSelectorOperation, TOperation = TSource>(definition: RowSelectorDefinition<TSource, TOperation>) => RowSelectorDefinition<TSource, TOperation>',
-      description:
-        'Declares the complete schema and inputFields for select and transforms that explicitly support the selector.',
+      type: '(definition: RowSelectorDefinition<TSource, TOperation>) => RowSelectorDefinition<TSource, TOperation>',
+      description: 'Defines selector parameter schema and input fields.',
     },
     {
       name: 'defineRowSelectorImplementation',
       kind: 'function',
-      type: '<TSource extends IRDataSelectorOperation, TOperation, TResult extends Array<RowSelection> | Promise<Array<RowSelection>>>(implementation: RowSelectorImplementation<TSource, TOperation, TResult>) => RowSelectorImplementation<TSource, TOperation, TResult>',
-      description:
-        'References a selector definition. select returns an array of { row, rank? }; row is an original selected row and rank starts at 1.',
+      type: '(implementation: RowSelectorImplementation<TSource, TOperation, TResult>) => RowSelectorImplementation<...>',
+      description: 'Pairs a selector Definition with its `select` callback.',
     },
     {
       name: 'defineStatisticsReducer',
       kind: 'function',
-      type: '<TSource extends IRDataReducerOperation, TOperation = TSource>(definition: StatisticsReducerDefinition<TSource, TOperation>) => StatisticsReducerDefinition<TSource, TOperation>',
-      description: 'Declares the complete schema, inputFields and required outputs listing every returned field.',
+      type: '(definition: StatisticsReducerDefinition<TSource, TOperation>) => StatisticsReducerDefinition<...>',
+      description: 'Defines reducer schema, input fields, and output descriptors.',
     },
     {
       name: 'defineStatisticsReducerImplementation',
       kind: 'function',
-      type: '<TSource extends IRDataReducerOperation, TOperation, TResult extends ExternalRow | Promise<ExternalRow>>(implementation: StatisticsReducerImplementation<TSource, TOperation, TResult>) => StatisticsReducerImplementation<TSource, TOperation, TResult>',
-      description:
-        'References a reducer definition. reduce receives the current group and returns fields for the host to assemble.',
+      type: '(implementation: StatisticsReducerImplementation<TSource, TOperation, TResult>) => StatisticsReducerImplementation<...>',
+      description: 'Pairs a reducer Definition with its `reduce` callback.',
     },
     {
       name: 'defineRegression',
       kind: 'function',
-      type: '<TSource extends IRRegressionMethod, TOperation = TSource>(definition: RegressionDefinition<TSource, TOperation>) => RegressionDefinition<TSource, TOperation>',
-      description: 'Declares the exact method schema and optional prediction-domain checks without registering it.',
+      type: '(definition: RegressionDefinition<TSource, TOperation>) => RegressionDefinition<TSource, TOperation>',
+      description: 'Defines regression method schema, dependencies, and extent validation.',
     },
     {
       name: 'defineRegressionImplementation',
       kind: 'function',
-      type: '<TSource extends IRRegressionMethod, TOperation>(implementation: RegressionImplementation<TSource, TOperation>) => RegressionImplementation<TSource, TOperation>',
-      description:
-        'References a regression Definition and provides fit, fitAsync, or both. fit is synchronous; fitAsync may await declared dependencies and return a model Promise.',
+      type: '(implementation: RegressionImplementation<TSource, TOperation>) => RegressionImplementation<...>',
+      description: 'Pairs a regression Definition with sync `fit` and/or async `fitAsync`.',
     },
   ]}
 />
-
-A regression implementation provides synchronous `fit`, asynchronous `fitAsync`, or both. Synchronous execution requires `fit` throughout the dependency tree. Asynchronous execution prefers `fitAsync`, otherwise it reuses a fully synchronous tree without probing callbacks. Composite methods declare `dependencies` on their Definition and invoke them through `context.fitRegression(index, pairs)`.
 
 ## Further reading
 
@@ -505,22 +460,22 @@ A regression implementation provides synchronous `fit`, asynchronous `fitAsync`,
   items={[
     {
       title: 'Transform Operations',
-      description: 'Understand declaration parsing and field-model propagation.',
+      description: 'Trace declaration parsing and field-model propagation.',
       url: '/viz/data/transform/operations',
     },
     {
       title: 'Computation Operators',
-      description: 'Understand how the three operator families cooperate with hosts.',
+      description: 'Understand how operators collaborate with host transforms.',
       url: '/viz/data/transform/statistics',
     },
     {
-      title: 'Computation Contracts',
-      description: 'Connect external computation to existing definitions and choose execution modes.',
+      title: 'Computation Contract',
+      description: 'Connect async or external compute engines to existing definitions.',
       url: '/viz/data/transform/computation',
     },
     {
-      title: 'Data API Reference',
-      description: 'Look up complete definition, implementation and runtime types.',
+      title: 'API Reference',
+      description: 'Look up full definition and implementation types.',
       url: '/viz/data/transform/reference',
     },
   ]}

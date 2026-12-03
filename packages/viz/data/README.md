@@ -18,11 +18,11 @@ This package is ESM-only and requires Node.js 22.12 or newer.
 Declare a logical field model, normalize external rows, then apply JSON-serializable transforms:
 
 ```ts
-import type { ExternalRow, IRDataModel, IRDataTransform } from '@retikz/data';
+import type { DataRecord, IRDataModel, IRDataTransform } from '@retikz/data';
 
 import { applyTransforms, FieldMeasurementType, resolveDataRows, resolveFieldTypes } from '@retikz/data';
 
-const rows: Array<ExternalRow> = [
+const rows: Array<DataRecord> = [
   { region: 'north', revenue: '12' },
   { region: 'north', revenue: '8' },
   { region: 'south', revenue: '5' },

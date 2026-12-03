@@ -4,41 +4,41 @@ import { encodePropertyPath, hasPropertyPathPrefix, readPropertyPath, jsonStruct
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { IRChild, IRScene } from '../../schemas';
 
-/** 一个 composite 实例的已准备同步运行时输入 */
+/** 单个复合组件实例的同步运行时输入绑定 */
 export type CompositeInputBinding = Readonly<{
-  /** 相对绑定 Source 的属性路径 */
+  /** 相对所绑定场景源数据的属性路径 */
   path: PropertyPath;
-  /** 由领域消费、调用期间借用的只读运行时值 */
+  /** 由领域组件在编译期间只读借用的运行时值 */
   input: unknown;
 }>;
 
 declare const compositeInputBindingsBrand: unique symbol;
 
-/** 与完整 Source 配对、不会进入 JSON 的运行时绑定集合 */
+/** 与完整场景源数据配对、不会进入 JSON 的运行时输入绑定句柄 */
 export type CompositeInputBindings = Readonly<{ [compositeInputBindingsBrand]: never }>;
 
 declare const compositeBoundChildBrand: unique symbol;
 
-/** 当前 callback 独占的可重复测量、单次放置子项句柄 */
+/** 仅限当前编译回调使用的子项句柄，可重复测量但最多放置一次 */
 export type CompositeBoundChild = Readonly<{ [compositeBoundChildBrand]: never }>;
 
-/** 作者子树和生成子树中对应的相对槽位 */
+/** 作者原始子树与生成子树之间的相对槽位映射 */
 export type CompositeSlotTransfer = Readonly<{
-  /** 相对当前 composite Source 的路径 */
+  /** 相对当前复合组件源数据的路径 */
   from: PropertyPath;
-  /** 相对生成 child 的路径 */
+  /** 相对生成子项的路径 */
   to: PropertyPath;
 }>;
 
-/** 复合编译的实例输入上下文 */
+/** 复合组件编译时读取和转交运行时输入的上下文 */
 export type CompositeRuntimeInputContext = Readonly<{
-  /** 当前 Source 位置的同步输入；未绑定时为 undefined */
+  /** 当前复合组件实例绑定的同步运行时输入；未绑定时为 `undefined` */
   runtimeInput: unknown;
-  /** 选择当前 composite 原始 Source 的作者子项并转交全部子树绑定 */
+  /** 从当前复合组件源数据中选择作者子项，并整体转交其子树绑定 */
   selectSourceChild: (path: PropertyPath) => CompositeBoundChild;
-  /** 按显式槽位映射转交作者子树绑定，不复制输入值 */
+  /** 按显式槽位映射将作者子树绑定转交给新生成的子项，不复制输入值 */
   transferChild: (child: IRChild, slots: ReadonlyArray<CompositeSlotTransfer>) => CompositeBoundChild;
-  /** 为生成的子项显式提供相对 child 的运行时绑定 */
+  /** 为生成的子项显式附加相对该子项的运行时绑定 */
   bindChild: (child: IRChild, bindings: ReadonlyArray<CompositeInputBinding>) => CompositeBoundChild;
 }>;
 
@@ -116,7 +116,14 @@ export const selectCompositeInputScope = (scope: CompositeInputScope, path: Prop
     .map(binding => ({ path: binding.path.slice(path.length), input: binding.input })),
 });
 
-/** 为完整 Source 创建实例绑定；调用方须在绑定使用期间保持 Source、路径和输入稳定 */
+/**
+ * 为完整场景源数据创建复合组件运行时输入绑定句柄
+ * @description 调用方须在绑定句柄使用期间保持 `source`、绑定路径与输入对象稳定
+ * @param source 完整场景源数据
+ * @param bindings 各复合组件路径对应的运行时输入列表
+ * @returns 冻结的绑定句柄，可传给编译配置
+ * @throws 路径不存在、重复绑定或目标不是复合组件时抛出 `RetikzCoreError`
+ */
 export const createCompositeInputBindings = (
   source: IRScene,
   bindings: ReadonlyArray<CompositeInputBinding>,

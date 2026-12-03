@@ -1,5 +1,5 @@
 import { defineTransformImplementation } from '@retikz/data';
-import type { AnyTransformDefinition, ExternalRow } from '@retikz/data';
+import type { AnyTransformDefinition, DataRecord } from '@retikz/data';
 import {
   applyTransforms,
   defineTransform,
@@ -54,7 +54,7 @@ const groupSumDefinition = defineTransform({
 const groupSumDefinitionImplementation = defineTransformImplementation({
   definition: groupSumDefinition,
   apply: (rows, operation, context) => {
-    const groups = new Map<string, Array<ExternalRow>>();
+    const groups = new Map<string, Array<DataRecord>>();
 
     for (const row of rows) {
       const key = String(row[operation.params.groupBy]);

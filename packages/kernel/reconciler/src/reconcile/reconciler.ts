@@ -19,7 +19,10 @@ import type { ReconcilerDiagnostic, ReconcilerPreparedCommit, ReconcilerResult, 
 
 let nextOutputBaseline = 0;
 
-/** 同步协调编译与一个输出目标，不依赖 DOM 或 Runtime 注册图 */
+/**
+ * 同步协调场景编译与单个输出目标的事务性会话管理器，不依赖 DOM
+ * @template TComposite 会话注册的复合组件定义联合类型，默认为 `AnyCompositeDefinition`
+ */
 export class SceneReconciler<const TComposite extends AnyCompositeDefinition = AnyCompositeDefinition> {
   private current: ReconcilerResult<TComposite> | undefined;
   private weave: WeaveManager<TComposite> | undefined;
@@ -37,19 +40,35 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
     return this.execution.mode ?? ReconcilerMode.Full;
   }
 
+  /**
+   * 创建新的场景协调会话
+   * @param options 初始编译配置，默认 `{}`
+   * @param execution 编译模式、输出目标与观测配置，默认 `{}`
+   */
   constructor(
     private options: CompileOptions<TComposite> = {},
     private readonly execution: SceneReconcilerOptions = {},
   ) {}
 
-  /** 首次建立计算状态并发布完整结果 */
+  /**
+   * 首次建立计算状态并发布完整编译结果
+   * @param source 初始场景 IR
+   * @returns 首次发布的会话结果（`revision` 为 `0`）
+   * @throws 会话非空闲、已挂载或编译/提交失败时抛出 `RetikzReconcilerError` 或领域错误
+   */
   mount(source: IRScene): ReconcilerResult<TComposite> {
     this.assertIdle();
     if (this.current !== undefined) throw this.contractError('Session is already mounted');
     return this.replace(source);
   }
 
-  /** 显式完整重建，准备失败仍保留原计算状态 */
+  /**
+   * 使用新场景 IR 执行完整重建；准备阶段失败时保留原有已发布状态
+   * @param source 新的完整场景 IR
+   * @param options 本次及后续复用的编译配置，默认沿用当前配置
+   * @returns 发布后的最新会话结果
+   * @throws 会话非空闲或编译/提交失败时抛出 `RetikzReconcilerError` 或领域错误
+   */
   replace(source: IRScene, options = this.options): ReconcilerResult<TComposite> {
     this.assertIdle();
     const phase = this.current === undefined ? ReconcilerLifecyclePhase.Mount : ReconcilerLifecyclePhase.Update;
@@ -109,7 +128,13 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
     }
   }
 
-  /** 使用权威基础元素批次更新；期望结果按对象身份绑定会话与版本 */
+  /**
+   * 应用增量元素批次更新；`expected` 按对象身份校验会话与版本一致性
+   * @param batch 待应用的元素变更批次
+   * @param expected 批次基于的当前会话结果，默认调用 `this.read()`
+   * @returns 更新后的会话结果；无变更且非强制全量策略时返回 `expected`
+   * @throws 会话非空闲、`expected` 过期、非增量会话或编译/提交失败时抛出 `RetikzReconcilerError` 或领域错误
+   */
   update(batch: WeaveBatch, expected: ReconcilerResult<TComposite> = this.read()): ReconcilerResult<TComposite> {
     this.assertIdle();
     if (expected !== this.current) throw this.contractError('The update belongs to a stale session result');
@@ -139,7 +164,11 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
     }
   }
 
-  /** 复用编译结果，仅准备并提交输出目标的新配置 */
+  /**
+   * 复用当前编译结果，仅重新准备并提交输出目标
+   * @returns 递增版本号后的会话结果
+   * @throws 会话非空闲、未挂载或输出提交失败时抛出 `RetikzReconcilerError`
+   */
   updateTarget(): ReconcilerResult<TComposite> {
     this.assertIdle();
     const current = this.read();
@@ -151,7 +180,11 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
     }
   }
 
-  /** 读取已发布结果；准备期间仍返回旧结果，提交期间拒绝重入 */
+  /**
+   * 读取当前已发布的会话结果；准备期间仍返回旧结果，提交期间拒绝重入
+   * @returns 最近一次成功发布的会话结果
+   * @throws 会话未挂载、正在提交、已损坏或已释放时抛出 `RetikzReconcilerError`
+   */
   read(): ReconcilerResult<TComposite> {
     if (
       this.status === ReconcilerStatus.Committing ||
@@ -164,10 +197,11 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
   }
 
   /**
-   * 查询当前已发布作者树中的作用域标识，仅允许空闲的增量会话调用
-   * @param path 从根开始逐层选择 children 的下标；空路径表示根，每一步必须指向作者 Scope
-   * @param expected 路径所属的当前结果，旧结果或其它会话的结果会被拒绝
-   * @returns 容器存续期间稳定的标识，可用于批次的 scopeId 或 parentId；完整替换后需重新查询
+   * 查询当前已发布树中的作用域稳定标识，仅允许空闲的增量会话调用
+   * @param path 从根开始逐层定位 `children` 的下标路径，默认 `[]`（表示根）
+   * @param expected 路径所属的当前会话结果，默认调用 `this.read()`；旧结果或其它会话的结果会被拒绝
+   * @returns 容器存续期间稳定的作用域标识，可用于批次的 `scopeId` 或 `parentId`；完整替换后需重新查询
+   * @throws 会话非空闲、`expected` 过期、非增量会话或路径无效时抛出 `RetikzReconcilerError`
    */
   getScopeId(path: ReadonlyArray<number> = [], expected: ReconcilerResult<TComposite> = this.read()): string {
     this.assertIdle();
@@ -176,12 +210,18 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
     return this.weave.getScopeId(path);
   }
 
-  /** 读取并清空非致命诊断 */
+  /**
+   * 读取并清空已累积的非致命诊断列表
+   * @returns 自上次读取以来的非致命诊断快照
+   */
   diagnostics(): ReadonlyArray<ReconcilerDiagnostic> {
     return this.diagnosticQueue.splice(0);
   }
 
-  /** 释放计算与宿主资源；允许在恢复失败后清理 */
+  /**
+   * 释放会话持有的编译状态与输出目标资源；允许在恢复失败后调用清理
+   * @throws 在准备或提交进行期间调用时抛出 `RetikzReconcilerError`
+   */
   dispose(): void {
     if (this.targetDisposed) return;
     if (this.status === ReconcilerStatus.Preparing || this.status === ReconcilerStatus.Committing)

@@ -1,5 +1,5 @@
 import type {
-  ExternalRow,
+  DataRecord,
   IRDataModel,
   IRDataReference,
   IRDataTransform,
@@ -183,7 +183,7 @@ export type PlotMemberFragment = {
 };
 
 /** 运行时 datum label 解析器 */
-export type LabelResolverByField = Record<string, (row: ExternalRow) => string>;
+export type LabelResolverByField = Record<string, (row: DataRecord) => string>;
 
 /** declaration normalization 产生的 runtime-only sidecar */
 export type PlotAuthoringRuntime = {
@@ -298,7 +298,7 @@ export type PlotAuthoringRuntimeSource = {
   /** callback 绑定的 mark id */
   markId?: string;
   /** 仅在运行时使用的标签解析函数 */
-  resolveLabel: (row: ExternalRow) => string;
+  resolveLabel: (row: DataRecord) => string;
 };
 
 /** raw ReactNode collector 的完整输出 */

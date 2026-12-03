@@ -2,105 +2,13 @@
 
 **组件属性**
 
-#### <ApiSourceLink label={"PathMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={10}>PathMarkProps</ApiSourceLink>
-
-**公共属性**
-
-<ApiTable>
-
-| 成员                  | 类型                                       | 默认值 | 说明                                                     |
-| --------------------- | ------------------------------------------ | ------ | -------------------------------------------------------- |
-| `arrow?`              | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —      | 端点箭头配置，或用方向字符串快捷启用起点、终点或两端箭头 |
-| `contributeToDomain?` | `false \| true`                            | —      | —                                                        |
-| `coordinateView?`     | `string`                                   | —      | —                                                        |
-| `defaultColorGroup?`  | `string`                                   | —      | —                                                        |
-| `defaultColorIndex?`  | `number`                                   | —      | —                                                        |
-| `facetId?`            | `string`                                   | —      | —                                                        |
-| `id?`                 | `string`                                   | —      | —                                                        |
-| `layer?`              | `{ zIndex?: number \| undefined; }`        | —      | —                                                        |
-| `properties?`         | `PathMarkProps["properties"]`              | —      | —                                                        |
-| `resolveLabel?`       | `(row: ExternalRow) => string`             | —      | —                                                        |
-| `trackId?`            | `string`                                   | —      | —                                                        |
-| `transforms?`         | `PathMarkProps["transforms"]`              | —      | —                                                        |
-| `xAxisId?`            | `string`                                   | —      | —                                                        |
-| `yAxisId?`            | `string`                                   | —      | —                                                        |
-
-</ApiTable>
-
-公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
-
-<DocTabs defaultValue="encodings">
-
-<DocTab value="encodings" label="属性 · 显式编码">
-
-<ApiTable>
-
-| 成员        | 类型                          | 默认值 | 说明 |
-| ----------- | ----------------------------- | ------ | ---- |
-| `children?` | `never`                       | —      | —    |
-| `encodings` | `IRPlotPathMark['encodings']` | —      | —    |
-| `way?`      | `never`                       | —      | —    |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="way" label="属性 · 路径简写">
-
-<ApiTable>
-
-| 成员         | 类型                         | 默认值 | 说明 |
-| ------------ | ---------------------------- | ------ | ---- |
-| `children?`  | `never`                      | —      | —    |
-| `encodings?` | `PlotPathAppearanceEncoding` | —      | —    |
-| `way`        | `InputPlotPathWay`           | —      | —    |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="children" label="属性 · 步骤子组件">
-
-<ApiTable>
-
-| 成员         | 类型                         | 默认值 | 说明 |
-| ------------ | ---------------------------- | ------ | ---- |
-| `children`   | `ReactNode`                  | —      | —    |
-| `encodings?` | `PlotPathAppearanceEncoding` | —      | —    |
-| `way?`       | `never`                      | —      | —    |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
+#### <ApiSourceLink label={"PathMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={14}>PathMarkProps</ApiSourceLink>
 
 ```ts
-export type PathMarkProps =
-  | Exclude<
-      InputPlotPathMark,
-      {
-        children: Array<IRPlotPathStep>;
-      }
-    >
-  | (Omit<
-      Extract<
-        InputPlotPathMark,
-        {
-          children: Array<IRPlotPathStep>;
-        }
-      >,
-      'children'
-    > & {
-      children: ReactNode;
-    });
+export type PathMarkProps = ReactPathChildren<InputPlotPathMark>;
 ```
 
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"IRPlotPathMark"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={296}>IRPlotPathMark</ApiSourceLink> / <ApiSourceLink label={"PathMarkSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={223}>PathMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPathMark"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={299}>IRPlotPathMark</ApiSourceLink> / <ApiSourceLink label={"PathMarkSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={226}>PathMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -167,7 +75,7 @@ export type IRPlotPathMark = ZodInfer<typeof PathMarkSchema>;
 
 目标位置接受 Core 绘图坐标、Plot 数据位置或图元引用；贝塞尔控制点只接受绝对坐标或数据位置。详细写法见[路径构造](/viz/plot/mark/path#路径构造)。
 
-#### <ApiSourceLink label={"PathClosureSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={134}>PathClosureSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathClosureSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={137}>PathClosureSchema</ApiSourceLink>
 
 <ZodSchema name="PathClosureSchema" description="直接回到起点、回到常量基线，或回到每行堆叠基线的闭合联合。" />
 

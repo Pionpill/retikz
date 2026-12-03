@@ -1,4 +1,4 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type {
   PlotDeclarationScopeContext,
@@ -184,7 +184,7 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
         kind: 'resolve-label',
         path: [...path, 'props', 'resolveLabel'],
         ...(typeof rawProps.id === 'string' ? { markId: rawProps.id } : {}),
-        resolveLabel: resolveLabel as (row: ExternalRow) => string,
+        resolveLabel: resolveLabel as (row: DataRecord) => string,
       });
     }
 

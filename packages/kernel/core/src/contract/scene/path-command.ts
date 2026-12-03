@@ -25,14 +25,24 @@ type CommandArcSweep = {
   direction: 1 | -1;
 };
 
-/** 按 PathCommand 的显式方向或角度顺序解析实际有向 sweep */
+/**
+ * 解析圆弧或椭圆弧命令的实际有向扫描区间
+ * @description 当未显式指定 `counterClockwise` 时，按 `endAngle < startAngle` 判定为逆时针
+ * @param command 圆弧或椭圆弧路径命令
+ * @returns 对齐后的起止角度与扫描方向（`1` 为顺时针，`-1` 为逆时针）
+ */
 export const commandArcSweep = (command: ArcCommand): CommandArcSweep => {
   const counterClockwise = command.counterClockwise ?? command.endAngle < command.startAngle;
   const aligned = alignAngleSweep(command.startAngle, command.endAngle, counterClockwise);
   return { ...aligned, direction: counterClockwise ? -1 : 1 };
 };
 
-/** 在给定参数角（度）求弧上的场景坐标，椭圆弧按命令旋转 */
+/**
+ * 计算圆弧或椭圆弧命令在指定参数角处的场景坐标
+ * @param command 圆弧或椭圆弧路径命令
+ * @param angleDeg 参数角（度）
+ * @returns 弧上对应的场景坐标
+ */
 export const commandArcPointAt = (command: ArcCommand, angleDeg: number): Position => {
   if (command.kind === 'arc') return pointAtArcAngle(command.center, command.radius, angleDeg);
   const { center, radiusX, radiusY, rotation } = command;
@@ -41,13 +51,18 @@ export const commandArcPointAt = (command: ArcCommand, angleDeg: number): Positi
   return localToWorld({ x: center[0], y: center[1], rotate: rotation * DEG_TO_RAD }, local);
 };
 
-/** 计算弧命令的几何起点 */
+/**
+ * 计算圆弧或椭圆弧命令的几何起点坐标
+ * @param command 圆弧或椭圆弧路径命令
+ * @returns 起始角对应的场景坐标
+ */
 export const commandArcStart = (command: ArcCommand): Position => commandArcPointAt(command, command.startAngle);
 
 /**
- * 取一个 PathCommand 的末端 endpoint（与 core 同口径）
- * @description move/line/quad/cubic → `to`；arc/ellipseArc → 极坐标末点（绕 center 按 endAngle）；close 无端点 → null。
- *   drawScene 末端箭头定位、animate pathDraw 弧长揭示等共用，避免多处口径漂移
+ * 获取单条路径命令的几何终点坐标
+ * @description `move`、`line`、`quad`、`cubic` 返回 `to` 的副本；`arc` 与 `ellipseArc` 返回终止角处的弧上坐标；`close` 无独立终点返回 `null`
+ * @param cmd 路径命令
+ * @returns 终点坐标；`close` 命令返回 `null`
  */
 export const commandEndpoint = (cmd: PathCommand): Position | null => {
   switch (cmd.kind) {
@@ -80,7 +95,12 @@ const arcTangent = (command: ArcCommand, angleDeg: number): Vector2 | null => {
   return vector2.normalizeOrNull(rotated, Number.EPSILON);
 };
 
-/** 计算命令起点处沿绘制方向的单位切线；无可绘制切线时返回 null */
+/**
+ * 计算路径命令起点处沿绘制方向的单位切线向量
+ * @param command 路径命令
+ * @param from 该命令之前的当前游标坐标（圆弧类命令可为 `null`）
+ * @returns 单位切线向量；不可绘制或退化为零长度时返回 `null`
+ */
 export const commandStartTangent = (command: PathCommand, from: Position | null): Vector2 | null => {
   switch (command.kind) {
     case 'move':
@@ -102,7 +122,12 @@ export const commandStartTangent = (command: PathCommand, from: Position | null)
   }
 };
 
-/** 计算命令终点处沿绘制方向的单位切线；无可绘制切线时返回 null */
+/**
+ * 计算路径命令终点处沿绘制方向的单位切线向量
+ * @param command 路径命令
+ * @param from 该命令之前的当前游标坐标（圆弧类命令可为 `null`）
+ * @returns 单位切线向量；不可绘制或退化为零长度时返回 `null`
+ */
 export const commandEndTangent = (command: PathCommand, from: Position | null): Vector2 | null => {
   switch (command.kind) {
     case 'move':

@@ -1,5 +1,5 @@
 import type { AnyCompositeDefinition } from '@retikz/core';
-import type { ExternalDatasets, ExternalRow } from '@retikz/data';
+import type { ExternalDatasets, DataRecord } from '@retikz/data';
 import type { AssertEqual, ValueOf } from '@retikz/foundation';
 import type { LayoutProps } from '@retikz/react';
 import type { PreparedTableData } from '@retikz/table';
@@ -83,7 +83,7 @@ export type ReactTableRuntime = Readonly<{
   /** 已完成的 Table 数据计算结果 */
   preparedData?: PreparedTableData;
   /** 保留原始引用的 dataset 输入，用于 standalone compile memo */
-  datasetSource: ExternalDatasets | Array<ExternalRow>;
+  datasetSource: ExternalDatasets | Array<DataRecord>;
   /** detail datasetSource 对应的 runtime reference */
   datasetReference?: string;
   /** Table definitions 与其它 lowering 选项 */
@@ -206,7 +206,7 @@ export const resolveReactTableRuntime = (
 
   let table: InputTableEmbed['table'];
   let datasets: ExternalDatasets;
-  let datasetSource: ExternalDatasets | Array<ExternalRow>;
+  let datasetSource: ExternalDatasets | Array<DataRecord>;
   let datasetReference: string | undefined;
   let preparedData: PreparedTableData | undefined;
   if (kind === ReactTableRuntimeKind.Table) {

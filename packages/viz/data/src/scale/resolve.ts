@@ -4,7 +4,12 @@ import type { ScaleDefinition, ScaleResolution, ScaleResolveContext } from './co
 import { ScaleOperationSchema } from './schema';
 import type { IRDataScaleOperation } from './schema';
 
-/** 合并内置与自定义数学定义，禁止重复注册 */
+/**
+ * 构建通用标量映射注册表，合并内置映射与自定义映射
+ * @param definitions 自定义映射定义列表；省略时仅包含内置映射
+ * @returns 只读的映射类型名到定义映射
+ * @throws {RetikzDataError} 自定义映射类型名与内置或其他自定义名称重复
+ */
 export const resolveScaleRegistry = (
   definitions: ReadonlyArray<ScaleDefinition> = [],
 ): ReadonlyMap<string, ScaleDefinition> => {
@@ -55,7 +60,13 @@ const protectScaleResolution = (resolution: ScaleResolution, type: string): Scal
   };
 };
 
-/** 在外部输入边界解析公共声明与注册参数，内部消费不重复解析 */
+/**
+ * 在外部输入边界校验映射声明及其专有参数
+ * @param input 待校验的原始输入对象
+ * @param registry 映射定义注册表；省略时使用内置映射注册表
+ * @returns 经过公共 schema 与对应映射 `paramsSchema` 解析后的映射声明
+ * @throws {RetikzDataError} 输入结构非法、映射类型未注册或专有参数校验失败
+ */
 export const parseScaleOperation = (
   input: unknown,
   registry: ReadonlyMap<string, ScaleDefinition> = builtinRegistry,
@@ -72,11 +83,22 @@ export const parseScaleOperation = (
 };
 
 /**
- * 从已类型化声明建立数学映射，宿主负责样本与默认策略选择
- * @param operation 映射声明
- * @param context 可选运行时输入；省略 values 等同空样本，定义回调始终收到数组
- * @param registry 映射定义注册表，省略时使用内置定义
- * @returns 独立的数学映射与算法结果
+ * 根据映射声明与样本数据构建可执行的标量映射
+ * @description `operation` 中显式提供的 `domain` / `range` 优先于 `context` 中的对应字段；返回的映射方法会把第三方异常统一包装为 `RetikzDataError`
+ * @param operation 已类型化的映射声明
+ * @param context 可选运行时上下文（样本值、默认范围与插值器）；省略 `values` 时按空数组处理
+ * @param registry 映射定义注册表；省略时使用内置映射注册表
+ * @returns 独立的标量映射结果对象
+ * @throws {RetikzDataError} 映射类型未注册，或映射解析过程失败
+ * @example
+ * ```ts
+ * import { BuiltinDataScale, resolveScale } from '@retikz/data';
+ *
+ * const scale = resolveScale(
+ *   { type: BuiltinDataScale.Linear, domain: [0, 100], range: [0, 400] },
+ * );
+ * const px = scale.map(25); // 100
+ * ```
  */
 export const resolveScale = (
   operation: IRDataScaleOperation,

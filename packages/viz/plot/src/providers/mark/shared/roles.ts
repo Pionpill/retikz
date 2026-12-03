@@ -1,4 +1,4 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 
 import type { CoordinateFrame, DimensionRole, PositionScale } from '../../../contract';
 import { mapPositionInput, positionValue } from '../../../contract';
@@ -15,12 +15,12 @@ export const fixedRoleValue = (mark: IRPlotMark, role: DimensionRole) => {
 };
 
 /** 读取数据空间角色值，边缘引用不参与数据域推导 */
-export const roleValue = (mark: IRPlotMark, role: DimensionRole, row: ExternalRow | undefined): unknown => {
+export const roleValue = (mark: IRPlotMark, role: DimensionRole, row: DataRecord | undefined): unknown => {
   return positionValue(positionForRole(mark, role), row);
 };
 
 /** 按 frame.roles 序取某 mark 某行的位置值数组（喂 frame.projectRoles；坐标系无关） */
-export const roleValues = (mark: IRPlotMark, row: ExternalRow | undefined, frame: CoordinateFrame): Array<unknown> =>
+export const roleValues = (mark: IRPlotMark, row: DataRecord | undefined, frame: CoordinateFrame): Array<unknown> =>
   frame.roles.map(role => roleValue(mark, role, row));
 
 /** 映射数据角色，并将固定边缘解析到最终尺度范围 */
@@ -45,7 +45,7 @@ export const mapMarkRoles = (
 export const mappedRoleValue = (
   mark: IRPlotMark,
   role: DimensionRole,
-  row: ExternalRow | undefined,
+  row: DataRecord | undefined,
   scale: PositionScale,
 ): number => {
   return mapPositionInput(positionForRole(mark, role), scale, row);

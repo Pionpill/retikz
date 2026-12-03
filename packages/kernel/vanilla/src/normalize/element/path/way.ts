@@ -22,23 +22,23 @@ import { RetikzVanillaError, RetikzVanillaErrorCode } from '../../../error';
 import { parseAxisLineTarget, parseTargetSugar } from './target';
 
 /**
- * Sugar 层 way 数组的关键字常量
- * @description Cycle 闭合到 way 起点（底层字符串故意写丑避节点 id 冲突，只通过 DrawWay.Cycle 引用）；Hv/Vh/Hvh/Vhv 是两段或三段折角算子；Relative/Accumulate 相对偏移 way item 的 type 鉴别值（Relative=TikZ `(+x,+y)` 不推进 prevEnd，Accumulate=TikZ `(++x,++y)` 累积更新）。用 const + as const 而非 TS enum 避免 reverse-mapping 与字面量不互通
+ * 路径 `way` 简写数组使用的关键字常量
+ * @description `Cycle` 表示闭合回起点；`Hv`、`Vh`、`Hvh`、`Vhv` 表示两段或三段正交折线；`Relative` 与 `Accumulate` 用于区分非累积与累积相对偏移项（请始终通过 `DrawWay.*` 引用，不要硬编码底层字符串）
  */
 export const DrawWay = {
-  /** 闭合到起点（TikZ `cycle` / SVG `Z`），底层字符串刻意写丑，不要硬编码 */
+  /** 闭合回当前子路径起点（对应 TikZ `cycle` / SVG `Z`） */
   Cycle: 'retikz-keyword_cycle',
-  /** 折角：先水平后垂直（TikZ `-|`） */
+  /** 两段正交折线：先水平后垂直（TikZ `-|`） */
   Hv: '-|',
-  /** 折角：先垂直后水平（TikZ `|-`） */
+  /** 两段正交折线：先垂直后水平（TikZ `|-`） */
   Vh: '|-',
-  /** 三段折角：水平、垂直、水平 */
+  /** 三段正交折线：水平、垂直、水平 */
   Hvh: '-|-',
-  /** 三段折角：垂直、水平、垂直 */
+  /** 三段正交折线：垂直、水平、垂直 */
   Vhv: '|-|',
-  /** 相对偏移 type：非累积（TikZ `(+x,+y)`），不推进 prevEnd */
+  /** 非累积相对偏移（TikZ `(+x, +y)`），不推进后续相对基准点 */
   Relative: 'retikz-keyword_relative',
-  /** 相对偏移 type：累积（TikZ `(++x,++y)`），每段更新 prevEnd */
+  /** 累积相对偏移（TikZ `(++x, ++y)`），每段更新后续相对基准点 */
   Accumulate: 'retikz-keyword_accumulate',
 } as const;
 
@@ -57,8 +57,8 @@ export type WayFoldOp = {
 export type WayCycle = typeof DrawWay.Cycle;
 
 /**
- * 相对偏移 way item（sugar，TS-friendly），与字符串 `'+dx,dy'`/`'++dx,dy'` 等价
- * @description 以前一 step 终点为基准（首项回退 [0,0]）；Relative 不更新 prevEnd，Accumulate 累积更新。对象形态便于 IDE 补全字段；parseWay 在 sugar 层就地翻译为 IR `{relative}`/`{relativeAccumulate}`
+ * 相对偏移对象项，与字符串简写 `'+dx,dy'` / `'++dx,dy'` 等价
+ * @description 以前一段终点为基准（首项回退 `[0, 0]`）；`DrawWay.Relative` 只偏移当前目标，`DrawWay.Accumulate` 同时推进后续基准点。对象形式便于类型补全，解析时展开为 Core IR 的 `{ relative }` 或 `{ relativeAccumulate }`
  */
 export type WayRelativeItem = {
   /** 以前一段终点为基准的水平与垂直偏移 */
@@ -67,32 +67,38 @@ export type WayRelativeItem = {
   type: typeof DrawWay.Relative | typeof DrawWay.Accumulate;
 };
 
-/** 二次贝塞尔算子（infix）：把"上一项→下一项"段改成 curve step，curve 字段携控制点 */
+/**
+ * 二次贝塞尔中缀算子，将前后两项之间的连接转为二次贝塞尔曲线
+ * @template TControl 控制点类型，默认为 `IRControlPoint`
+ */
 export type WayCurveOp<TControl = IRControlPoint> = {
   /** 上一目标与下一目标之间的二次贝塞尔控制点 */
   curve: TControl;
 };
 
-/** 三次贝塞尔算子（infix）：cubic step；cubic 字段携两个控制点 */
+/**
+ * 三次贝塞尔中缀算子，将前后两项之间的连接转为三次贝塞尔曲线
+ * @template TControl 控制点类型，默认为 `IRControlPoint`
+ */
 export type WayCubicOp<TControl = IRControlPoint> = {
   /** 从上一目标到下一目标依次使用的两个三次贝塞尔控制点 */
   cubic: [TControl, TControl];
 };
 
-/** 弧形简记算子（infix）：bend step；bend=方向，angle 可选缺省 30° */
+/** 弯曲连接中缀算子，按给定方向和角度生成平滑弧线连接 */
 export type WayBendOp = {
   /** 相对行进方向选择左弯或右弯 */
   bend: 'left' | 'right';
   /**
-   * bend 角度（度）
+   * 弯曲角度（度）
    * @default 30
    */
   angle?: number;
 };
 
 /**
- * 弧段算子（infix），以上一项为圆心
- * @description 按起末角度 + 半径画弧；与 curve/fold infix 不同——只消耗前一 target 作圆心，不与下一项合并
+ * 圆弧算子，以上一项为圆心按起止角度与半径绘制弧段
+ * @description 仅消费前一项作为圆心，不与下一项合并
  */
 export type WayArcOp = {
   /** 以上一目标为圆心的圆弧参数 */
@@ -106,7 +112,7 @@ export type WayArcOp = {
   };
 };
 
-/** 整圆算子（infix），以上一项为圆心、给定半径画整圆，pen 留圆心 */
+/** 整圆算子，以上一项为圆心按给定半径绘制闭合圆，绘制后当前位置仍停留在圆心 */
 export type WayCircleOp = {
   /** 以上一目标为圆心绘制整圆的参数 */
   circle: {
@@ -115,7 +121,7 @@ export type WayCircleOp = {
   };
 };
 
-/** 整椭圆算子（infix），以上一项为圆心、给定 x/y 半径画整椭圆，pen 留圆心 */
+/** 整椭圆算子，以上一项为中心按水平与垂直半径绘制闭合椭圆，绘制后当前位置仍停留在中心 */
 export type WayEllipseOp = {
   /** 以上一目标为中心绘制整椭圆的参数 */
   ellipse: {
@@ -124,19 +130,22 @@ export type WayEllipseOp = {
   };
 };
 
-/** 边标注 parser grammar：字符串=`{text:s}`，对象接收可写入 IR 的 canonical side */
+/** 路径段标注输入：纯字符串等价于 `{ text }`，对象形式直接沿用 Core IR 步骤标注配置 */
 export type WayLabel = IRStepLabel | string;
 
 /**
- * 边标注 prefix 算子（infix），修饰下一段
- * @description line/fold/curve/cubic/bend/arc/circle/ellipse 都可承载；下一个产生段的 way item 消耗到自己的 step.label 上。cycle 不允许挂 label；连续 label/末尾未消费 label 均抛错
+ * 路径段标注前缀算子，为紧随其后的绘制段附加标注
+ * @description 可作用于直线、折线、贝塞尔曲线、弯曲、圆弧、整圆和整椭圆；不能修饰 `DrawWay.Cycle`，连续使用或置于末尾未消费时会抛出异常
  */
 export type WayLabelOp = {
   /** 应用于后续绘制段的标签文字或配置 */
   label: WayLabel;
 };
 
-/** 单轴连接算子：把目标投影到当前 host 的水平或垂直轴 */
+/**
+ * 单轴连接算子，将目标投影到当前局部坐标系的水平或垂直轴
+ * @template TAxisTarget 单轴目标类型，默认为 `IRAxisLineTarget`
+ */
 export type WayAxisLineOp<TAxisTarget = IRAxisLineTarget> =
   | {
       /** 提供水平连接终点横坐标的目标 */
@@ -148,12 +157,15 @@ export type WayAxisLineOp<TAxisTarget = IRAxisLineTarget> =
     };
 
 /**
- * Sugar 层 way 数组 DSL 元素
- * @description 节点 id 字符串/笛卡尔/极坐标 → line（首项 move）；`{position,type}` 相对偏移对象 → IR relative/relativeAccumulate；horizontalTo/verticalTo → axis-line；四种裸 via 或 `{via,fraction}` 与下一项合并 fold；DrawWay.Cycle → cycle；curve/cubic/bend infix 与下一项合并；arc/circle/ellipse infix 以上一项为圆心不消耗下一项。Cycle/Relative/Accumulate 底层字符串刻意写丑避节点 id 撞结构
+ * 路径 `way` 简写数组中的单个元素
+ * @description 坐标、极坐标或节点引用字符串会展开为 `line`（首项为 `move`）；`WayRelativeItem` 展开为相对偏移；`horizontalTo`/`verticalTo` 展开为单轴直线；折线、贝塞尔与弯曲算子与下一项合并；圆弧、整圆、整椭圆算子以上一项为圆心；`DrawWay.Cycle` 闭合当前子路径
+ * @template TTarget 目标点类型，默认为 `IRTarget`
+ * @template TControl 贝塞尔控制点类型，默认为 `IRControlPoint`
+ * @template TAxisTarget 单轴直线目标类型，默认为 `IRAxisLineTarget`
  */
 export type WayItem<TTarget = IRTarget, TControl = IRControlPoint, TAxisTarget = IRAxisLineTarget> =
   | TTarget
-  // 节点 id / anchor / 角度 / 相对偏移字符串 shorthand（React DSL 层）——core IRTarget 已对象化，way 仍接受字符串、parseTargetSugar eager 转对象
+  // 支持节点 ID、锚点、角度或相对偏移的字符串简写，由 parseTargetSugar 转为对象形式
   | string
   | WayRelativeItem
   | WayVia
@@ -168,14 +180,24 @@ export type WayItem<TTarget = IRTarget, TControl = IRControlPoint, TAxisTarget =
   | WayLabelOp
   | WayAxisLineOp<TAxisTarget>;
 
-/** way DSL 数组：sugar `<Draw way={...}>` 输入形态 */
+/**
+ * 路径 `way` 简写数组，作为路径步骤序列的紧凑输入形态
+ * @template TTarget 目标点类型，默认为 `IRTarget`
+ * @template TControl 贝塞尔控制点类型，默认为 `IRControlPoint`
+ * @template TAxisTarget 单轴直线目标类型，默认为 `IRAxisLineTarget`
+ */
 export type WayDSL<TTarget = IRTarget, TControl = IRControlPoint, TAxisTarget = IRAxisLineTarget> = Array<
   WayItem<TTarget, TControl, TAxisTarget>
 >;
 
 const normalizeLabel = (label: WayLabel): IRStepLabel => (typeof label === 'string' ? { text: label } : label);
 
-/** 统一路径语法的位置适配契约；适配器不执行几何或数据求值 */
+/**
+ * 统一路径语法的位置适配契约，适配器只做结构转换，不执行几何或数据求值
+ * @template TTarget 目标点类型
+ * @template TControl 贝塞尔控制点类型
+ * @template TAxisTarget 单轴直线目标类型
+ */
 export type WayTargetAdapter<TTarget, TControl, TAxisTarget> = {
   /** 普通目标与目标简写 */
   target: (value: TTarget | string | WayRelativeItem) => TTarget;
@@ -185,7 +207,12 @@ export type WayTargetAdapter<TTarget, TControl, TAxisTarget> = {
   axisTarget: (value: TAxisTarget | string) => TAxisTarget;
 };
 
-/** 语法产物沿用 Core 步骤字段，只替换位置槽 */
+/**
+ * 保留领域位置类型的路径解析步骤，其余字段与 Core IR 步骤一致
+ * @template TTarget 目标点类型
+ * @template TControl 贝塞尔控制点类型
+ * @template TAxisTarget 单轴直线目标类型
+ */
 export type WayParsedStep<TTarget, TControl, TAxisTarget> =
   | (Omit<IRMoveStep, 'to'> & { to: TTarget })
   | (Omit<IRLineStep, 'to'> & { to: TTarget })
@@ -214,8 +241,15 @@ const WAY_OPERATOR_KEYS = [
 ] as const;
 
 /**
- * 将同一套 way 算子语法归约为保留领域位置的步骤
- * @description 领域目标不能使用保留算子字段；目标适配不改变算子顺序与标签消费规则
+ * 将 `way` 算子数组归约为保留领域位置类型的路径步骤序列
+ * @description 领域目标对象不能使用保留算子字段；目标适配不改变算子顺序与标注消费规则
+ * @template TTarget 目标点类型
+ * @template TControl 贝塞尔控制点类型
+ * @template TAxisTarget 单轴直线目标类型
+ * @param way 路径 `way` 简写数组
+ * @param adapter 将目标、控制点与单轴目标转换为领域类型的适配器
+ * @returns 解析后的路径步骤序列
+ * @throws {RetikzVanillaError} 算子顺序非法、缺少必要前后项、包含冲突算子或末尾存在未消费标注时抛出
  */
 export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
   way: WayDSL<TTarget, TControl, TAxisTarget>,
@@ -338,7 +372,12 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
   return output;
 };
 
-/** 将 way 简写解析为 Core 步骤；各领域复用同一语法归约过程 */
+/**
+ * 将 `way` 简写数组解析为标准 Core IR 路径步骤序列
+ * @param way 路径 `way` 简写数组
+ * @returns 解析后的 Core IR 步骤列表
+ * @throws {RetikzVanillaError} 语法错误或目标字符串简写非法时抛出
+ */
 export const parseWay = (way: WayDSL): Array<IRStep> =>
   parseWayWithTargets(way, {
     target: value => {

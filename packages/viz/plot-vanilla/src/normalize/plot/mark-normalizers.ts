@@ -1,4 +1,4 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 
 import { RetikzPlotVanillaError } from '../../error';
 import type { PlotDeclarationNormalizationState } from './contracts';
@@ -7,7 +7,7 @@ import type { PlotDeclarationNormalizationState } from './contracts';
 export const recordResolveLabel = (
   into: PlotDeclarationNormalizationState,
   id: string | undefined,
-  resolveLabel: ((row: ExternalRow) => string) | undefined,
+  resolveLabel: ((row: DataRecord) => string) | undefined,
 ): void => {
   if (resolveLabel === undefined) return;
   if (id === undefined) {

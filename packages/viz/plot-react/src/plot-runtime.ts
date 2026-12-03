@@ -1,4 +1,4 @@
-import type { ExternalDatasets, ExternalRow } from '@retikz/data';
+import type { ExternalDatasets, DataRecord } from '@retikz/data';
 import type { RequireExactlyOne } from '@retikz/foundation';
 import type { PlotCompileEnvironment } from '@retikz/plot';
 import type { IRPlot, PreparedPlotData, PlotsLoweringOptions, PlotLineageRun } from '@retikz/plot';
@@ -37,11 +37,11 @@ export type PlotAuthoringResolveOptions = Readonly<{
 /** 组合 DSL 内部固定的数据集名（用户不可见） */
 const DSL_DATA_REF = '__plot';
 
-const embeddedDataRefs = new WeakMap<Array<ExternalRow>, string>();
+const embeddedDataRefs = new WeakMap<Array<DataRecord>, string>();
 
 let embeddedDataRefSeed = 0;
 
-const getOrCreateEmbeddedDataReference = (rows: Array<ExternalRow>): string => {
+const getOrCreateEmbeddedDataReference = (rows: Array<DataRecord>): string => {
   const existing = embeddedDataRefs.get(rows);
   if (existing !== undefined) return existing;
 

@@ -12,7 +12,14 @@ const roundLayout = ({ height, width, x, y }: BoundsRect, round: (n: number) => 
   height: round(height),
 });
 
-/** 由 bbox 算出有限的 Scene 布局边界；无 bbox 时返回 100x100 兜底 */
+/**
+ * 根据累计几何边界与外边距计算场景布局矩形；无几何内容时返回 `100×100` 兜底矩形
+ * @param bounds 场景累计轴对齐边界
+ * @param padding 四周附加的外边距
+ * @param round 输出精度取整函数
+ * @returns 有限的场景布局矩形
+ * @throws 计算或取整后出现非有限坐标时抛出 `RetikzCoreError`
+ */
 export const calculateLayoutFromBounds = (
   bounds: AxisAlignedBounds | undefined,
   padding: number,
@@ -32,7 +39,13 @@ export const calculateLayoutFromBounds = (
   return layout;
 };
 
-/** 把显式 viewBox 转为 Scene.layout，确保取整后坐标有限且宽高为正 */
+/**
+ * 将显式 `viewBox` 转换为场景布局矩形，并校验取整后坐标有限且宽高为正
+ * @param viewBox 显式视口配置
+ * @param round 输出精度取整函数
+ * @returns 取整后的有效布局矩形
+ * @throws 取整后坐标非有限或宽高非正时抛出 `RetikzCoreError`
+ */
 export const viewBoxToLayout = (viewBox: IRViewBox, round: (n: number) => number): BoundsRect => {
   const layout = roundLayout(viewBox, round);
   if (!isPositiveBoundsRect(layout)) {
@@ -45,10 +58,14 @@ export const viewBoxToLayout = (viewBox: IRViewBox, round: (n: number) => number
   return layout;
 };
 
-/** 输出精度常量 */
+/** 默认坐标输出小数位数 */
 export const DEFAULT_PRECISION = 2;
 
-/** 创建 Scene 输出 rounder，并把 -0 归一为 0 */
+/**
+ * 创建按指定小数位取整的函数，并将 `-0` 规范化为 `0`
+ * @param precision 保留的小数位数
+ * @returns 数值取整函数
+ */
 export const createRound = (precision: number) => {
   const factor = 10 ** precision;
   return (n: number) => {

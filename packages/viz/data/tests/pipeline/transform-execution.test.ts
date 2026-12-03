@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject, string } from 'zod';
 
-import type { DataTransformImplementationProvider, DataTransformModel, InputDataTransformStage } from '../../src';
+import type { DataTransformImplementationProvider, FieldModel, InputDataTransformStage } from '../../src';
 import {
   createDataTransformExecutor,
   createDataLineageRecorder,
@@ -27,7 +27,7 @@ import {
   readSourceIndices,
 } from '../../src';
 
-const model: DataTransformModel = [{ name: 'value', type: 'continuous' }];
+const model: FieldModel = [{ name: 'value', type: 'continuous' }];
 
 const input = (values: Array<number>): InputDataTransformStage<never> => ({
   kind: 'result',
@@ -132,7 +132,7 @@ it.each(['preserve', 'inherit'] as const)('通过空的本地 %s 结果保留精
     definition,
     apply: rows => rows.map(row => ({ copy: row.value })),
   });
-  const unknownModel: DataTransformModel = [{ name: 'value' }];
+  const unknownModel: FieldModel = [{ name: 'value' }];
   const resolution = resolveDataTransforms(
     [
       {
@@ -295,7 +295,7 @@ it('仅路由指定的提供者，并在执行前拒绝重复或缺失的注册'
 });
 
 it('检查实际的本机功能和来源追溯要求，而不使用类别顺序作为行顺序', async () => {
-  const nativeModel: DataTransformModel = [{ name: 'label', type: 'categorical', order: ['a', 'b'] }];
+  const nativeModel: FieldModel = [{ name: 'label', type: 'categorical', order: ['a', 'b'] }];
   type Native = { stableRows: boolean; provenance: boolean };
   let computed = 0;
   const provider: DataTransformImplementationProvider<Native> = {
@@ -723,7 +723,7 @@ it('不会将提供者异常、拒绝、取消或无效结果转变为混合回�
 });
 
 it('在绑定期间拒绝模型/源漂移，并在等待时消费执行权', async () => {
-  let finish: ((result: { rows: Array<{ value: number }>; model: DataTransformModel }) => void) | undefined;
+  let finish: ((result: { rows: Array<{ value: number }>; model: FieldModel }) => void) | undefined;
   let executions = 0;
   const provider: DataTransformImplementationProvider<never> = {
     resolve: stage => ({
@@ -1048,7 +1048,7 @@ it('自动拟合在异步组合依赖中保留候选顺序与完整外部预检'
     fitAsync: async (pairs, _operation, context) => context.fitRegression(0, pairs),
   });
   const regressionRegistry = resolveRegressionRegistry([leaf, composite]);
-  const observationModel: DataTransformModel = [
+  const observationModel: FieldModel = [
     { name: 'x', type: 'continuous' },
     { name: 'y', type: 'continuous' },
   ];
@@ -1152,7 +1152,7 @@ it.each([false, true])('异步执行器预检同步组合的完整依赖能力 a
           return { predict: (x: number) => x * 2 };
         },
       });
-  const observationModel: DataTransformModel = [
+  const observationModel: FieldModel = [
     { name: 'x', type: 'continuous' },
     { name: 'y', type: 'continuous' },
   ];

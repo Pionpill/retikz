@@ -1,49 +1,41 @@
 import type { ValueOf } from './types';
 
 /**
- * Retikz 结构化领域错误的基础构造参数
- *
+ * Retikz 结构化错误的构造参数
  * @template TCode 错误分类代码的字符串类型
  * @template TDetails 与错误代码关联的结构化详情类型
  */
 export type RetikzErrorOptions<TCode extends string, TDetails extends Readonly<Record<string, unknown>>> = Readonly<{
-  /** 结构化错误的分类代码 */
+  /** 错误分类代码 */
   code: TCode;
   /** 面向调用方的错误消息 */
   message: string;
-  /** 与错误代码关联的结构化错误详情 */
+  /** 与错误代码关联的结构化详情 */
   details: TDetails;
-  /**
-   * 导致当前错误的原始异常或值
-   * @default undefined
-   */
+  /** 导致当前错误的原始异常或值 */
   cause?: unknown;
 }>;
 
 /**
- * Retikz 结构化领域错误的基础骨架
- *
- * @template TCode 错误分类代码的字符串类型
- * @template TDetails 与错误代码关联的结构化详情类型
+ * Retikz 结构化错误的基类
+ * @template TCode 错误分类代码的字符串类型，默认为 `string`
+ * @template TDetails 与错误代码关联的结构化详情类型，默认为只读字符串键值记录
  */
 export class RetikzError<
   TCode extends string = string,
   TDetails extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>,
 > extends Error {
-  /** 结构化错误的分类代码 */
+  /** 错误分类代码 */
   readonly code: TCode;
 
-  /** 与错误代码关联的结构化错误详情 */
+  /** 与错误代码关联的结构化详情 */
   readonly details: TDetails;
 
-  /**
-   * 导致当前错误的原始异常或值
-   * @default undefined
-   */
+  /** 导致当前错误的原始异常或值 */
   readonly cause?: unknown;
 
   /**
-   * 使用结构化参数创建领域错误，保留原始 cause
+   * 使用结构化参数创建错误实例，并保留原始 `cause`
    * @param options 错误代码、消息、详情与可选的原始原因
    */
   constructor(options: RetikzErrorOptions<TCode, TDetails>) {
@@ -57,11 +49,11 @@ export class RetikzError<
 
 /** Foundation 包稳定错误码 */
 export const RetikzFoundationErrorCode = {
-  /** 未被更精确分类覆盖的 Foundation 错误 */
+  /** 未被更细分错误码覆盖的通用 Foundation 错误 */
   Default: 'FOUNDATION_ERROR',
   /** 字符串为空或只包含空白 */
   NonEmptyStringRequired: 'FOUNDATION_NON_EMPTY_STRING_REQUIRED',
-  /** 数值不是严格大于零的有限数 */
+  /** 数值不是严格大于 0 的有限数 */
   PositiveNumberRequired: 'FOUNDATION_POSITIVE_NUMBER_REQUIRED',
   /** JSON 数据无效 */
   Json: 'FOUNDATION_JSON_ERROR',
@@ -75,18 +67,23 @@ export type RetikzFoundationErrorCode = ValueOf<typeof RetikzFoundationErrorCode
 const EMPTY_DETAILS = Object.freeze({});
 
 /**
- * Foundation 原子契约失败的统一结构化错误
- *
- * @template TCode Foundation 错误码的具体字面量类型
- * @template TDetails 与 Foundation 错误码关联的结构化详情类型
+ * Foundation 包的统一结构化错误
+ * @template TCode Foundation 错误码的具体字面量类型，默认为 `RetikzFoundationErrorCode`
+ * @template TDetails 与错误码关联的结构化详情类型，默认为只读字符串键值记录
  */
 export class RetikzFoundationError<
   TCode extends RetikzFoundationErrorCode = RetikzFoundationErrorCode,
   TDetails extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>,
 > extends RetikzError<TCode, TDetails> {
-  /** 使用默认错误码创建 Foundation 错误 */
+  /**
+   * 使用默认错误码创建 Foundation 错误
+   * @param message 面向调用方的错误消息
+   */
   constructor(message: string);
-  /** 使用结构化参数创建 Foundation 错误 */
+  /**
+   * 使用结构化参数创建 Foundation 错误
+   * @param options 错误码、消息、详情与可选的原始原因
+   */
   constructor(options: RetikzErrorOptions<TCode, TDetails>);
   constructor(optionsOrMessage: RetikzErrorOptions<TCode, TDetails> | string) {
     super(
@@ -102,8 +99,8 @@ export class RetikzFoundationError<
 }
 
 /**
- * 判断动态值是否继承自 Retikz 结构化领域错误
- * @param value 待判断的动态值
- * @returns 是否为 RetikzError 实例；返回 true 时收窄类型
+ * 判断值是否为 `RetikzError` 实例（含子类）
+ * @param value 待判断的值
+ * @returns 为 `RetikzError` 实例时返回 `true` 并收窄类型
  */
 export const isRetikzError = (value: unknown): value is RetikzError => value instanceof RetikzError;

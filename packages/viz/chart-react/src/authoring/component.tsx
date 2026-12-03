@@ -1,7 +1,7 @@
 import type { IRChartPlotExtension, IRChartSource } from '@retikz/chart';
 import type { InputChartCoordinate } from '@retikz/chart-vanilla';
 import type { IRScene } from '@retikz/core';
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import type { PreparedPlotData } from '@retikz/plot';
 import { collectPlotExtensionAuthoring, usePlotThemeDefinitions } from '@retikz/plot-react';
 import { Layout } from '@retikz/react';
@@ -58,7 +58,7 @@ export type TypedChartCommonProps<TSource extends IRChartSource> = ChartPanelPro
   }>;
 
 type InputChartFactory = Readonly<{
-  rows?: Array<ExternalRow>;
+  rows?: Array<DataRecord>;
   preparedData?: PreparedPlotData;
   coordinate?: InputChartCoordinate;
   encodings: unknown;
