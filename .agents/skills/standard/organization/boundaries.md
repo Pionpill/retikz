@@ -47,3 +47,8 @@ shared/schemas <- Vanilla normalize
 ## 校验边界与互斥输入
 
 - 已类型化输入的冲突优先在声明处排除：平级字段必须恰选一个时用 `RequireExactlyOne`；存在分支专属字段时用联合类型，将字段限定在对应分支。允许都不传时保留空分支。适配层保留约束，不用运行时优先级、告警或抛错代替类型约束。
+
+## 调试与错误边界
+
+- 仅用于开发调试的代码及其专属计算统一放入 `if (__DEV__)`；生产必需的校验、异常和用户诊断回调不得受此开关控制。Vite 入口接入共享 DEV 插件，仓库内 Node/tsx 源码入口预加载 `config/dev-runtime.mjs`；库产物保留环境判断，由消费方生产构建裁剪。业务源码不自行读取 `NODE_ENV` 或定义运行时 DEV 常量。
+- `packages/**/src` 由 Retikz 主动创建的错误必须是 `RetikzError` 或其子类，自定义错误类统一命名为 `RetikzXxxError`；每个发布包一般只保留一个统一的 `Retikz<Package>Error`，通过 code、message、details 与 cause 区分失败。只有错误边界独立且调用方确实需要按 class 分支，或存在额外稳定结构字段时，才允许增加专用错误类型。生产源码不得创建原生 `Error`；第三方或用户回调异常在 Retikz API 边界包装为 owner 错误并原样保留为 `cause`，测试可用原生 `Error` 模拟外部失败。

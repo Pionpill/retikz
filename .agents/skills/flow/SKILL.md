@@ -1,6 +1,6 @@
 ---
 name: flow
-description: Use for Retikz Alpha, Beta, and RC development workflows, authorized multi-model reviews, and alpha, beta, rc, or stable npm release status, preparation, verification, and publishing.
+description: Use for Retikz Alpha, Beta, and RC development workflows, authorized multi-model reviews, and alpha, beta, rc, or stable npm release status, preparation, verification, and publishing, or formatting repository commit messages.
 ---
 
 # 版本开发与发布流程
@@ -23,3 +23,5 @@ description: Use for Retikz Alpha, Beta, and RC development workflows, authorize
 - 任一阶段需核对版本或 tag、准备或执行 alpha / beta / rc / stable 发包时，读[发包流程](publish/SKILL.md)。只查状态时停在只读核对；进入版本阶段不等于获准发布。
 
 已授权的大型任务最终交叉评审，或用户明确要求对固定材料独立交叉验证时，读[多模型交叉评审](cross-review.md)。可独立使用，不要求先进入版本阶段，也不替代常规专项分审。
+
+普通提交与发布提交共用[提交消息格式](commit.md)；操作授权以根指南为准。

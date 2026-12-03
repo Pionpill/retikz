@@ -37,7 +37,7 @@ retikz schema 是 IR 契约的单一真源：字段、默认语义、JSON 可序
 
 - 字段名语义化，避免 `t`、`v`、`mode2` 等需要额外解释的缩写。
 - `type` / `kind` 值短、稳定、区分度大；同一 union 内不要出现易混判别名。
-- 字段结构优先于长说明。能用字段名、discriminator、union 拆分表达清楚的，不靠长 `.describe(...)` 补救。
+- 字段描述用英文说明契约，不写 renderer 实现细节。字段结构优先于长说明。能用字段名、discriminator、union 拆分表达清楚的，不靠长 `.describe(...)` 补救。
 - 开放式自定义字段要说明边界：provider name、custom kind，还是普通 string。
 - 同一概念在不同 schema 中保持同名同义。
 

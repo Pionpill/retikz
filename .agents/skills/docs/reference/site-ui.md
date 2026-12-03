@@ -17,7 +17,7 @@
 - 不直接修改 `components/ui/*`；需要项目级语义或组合时，在 `components/shared/` 或具体模块内封装。
 - 图标优先使用 `lucide-react`；品牌图标放 `components/icons/`。
 - 条件 class 使用 `cn()`；不要手拼 class 字符串。
-- Tailwind 使用 v4 CSS-first 约定；不要新增 v3 风格 `tailwind.config.js`。
+- Tailwind v4：入口 CSS 用 `@import 'tailwindcss';`，主题走 CSS-first（`@theme` / CSS variables / `@plugin`），不建 v3 风格 JS config；新 token 同步 `:root` 与 `.dark`。
 
 ## 导入与导出
 
