@@ -1,39 +1,33 @@
 import type { HydrationHandler, RetikzEvent } from '@retikz/render/hydration';
 
 /**
- * Kernel 图元的水合事件 props（`on<Event>`）
- * @description 仅类型声明——handler 不进 IR、不在组件 render 时使用，由 `collectHydrationHandlers`
- *   按元素 `id` 收集后喂给 `createHydrationController`。每个 `on<Event>` 对应一个 RetikzEvent：
- *   prop 名 = `on` + RetikzEvent 首字母大写；签名是 HydrationHandler `(event, context)`——第二参
- *   携命中语义元素的 id / meta / 几何 / DOM element / 动画控制等（additive，旧式只用 `event` 仍可）。
- *   `<Node>` / `<Path>` / `<Scope>` 复用此类型；`<Coordinate>` 无可点面积、不带这些 props
+ * 内核图元的水合事件属性（`on<Event>`）
+ * @description 仅作类型声明；回调不进入 Core IR，也不在组件渲染阶段执行，而是由 `<Layout>` 在收集阶段按元素 `id` 提取并交由渲染运行时绑定。回调签名为 `(event, context)`，第二参数提供命中图元的 `id`、元数据、几何、DOM 节点（Canvas 模式下为 `null`）与动画控制，仅接收第一参数的写法同样兼容。`<Node>`、`<Path>`、`<Draw>` 与 `<Scope>` 复用此类型，`<Coordinate>` 无可命中区域不提供事件属性
  */
 export type HydrationEventProps = {
-  /** 单击该图元（DOM `click`） */
+  /** 单击该图元（对应 DOM `click`） */
   onClick?: HydrationHandler;
-  /** 双击该图元（DOM `dblclick`） */
+  /** 双击该图元（对应 DOM `dblclick`） */
   onDoubleClick?: HydrationHandler;
-  /** 右键该图元（DOM `contextmenu`）；默认不抑制浏览器菜单，handler 自行 `event.preventDefault()` */
+  /** 右键该图元（对应 DOM `contextmenu`）；默认不阻止浏览器菜单，如需禁用请在回调内调用 `event.preventDefault()` */
   onRightClick?: HydrationHandler;
-  /** 指针在该图元上按下（DOM `pointerdown`） */
+  /** 指针在该图元上按下（对应 DOM `pointerdown`） */
   onPointerDown?: HydrationHandler;
-  /** 指针在该图元上抬起（DOM `pointerup`） */
+  /** 指针在该图元上抬起（对应 DOM `pointerup`） */
   onPointerUp?: HydrationHandler;
-  /** 指针在该图元上移动（DOM `pointermove`） */
+  /** 指针在该图元上移动（对应 DOM `pointermove`） */
   onPointerMove?: HydrationHandler;
-  /** 指针进入该图元（由 `pointermove` + 命中 id 状态机合成，跨子元素不重复触发） */
+  /** 指针进入该图元（由 `pointermove` 与命中 `id` 状态机合成，跨子元素不重复触发） */
   onPointerEnter?: HydrationHandler;
-  /** 指针离开该图元（由 `pointermove` + 命中 id 状态机合成） */
+  /** 指针离开该图元（由 `pointermove` 与命中 `id` 状态机合成） */
   onPointerLeave?: HydrationHandler;
-  /** 在该图元上滚轮（DOM `wheel`） */
+  /** 在该图元上滚动滚轮（对应 DOM `wheel`） */
   onWheel?: HydrationHandler;
 };
 
 /**
- * `HydrationEventProps` 的 prop 名 → RetikzEvent 映射
- * @description 收集逻辑用它把组件上的 `on<Event>` props 翻译为注册表里的 RetikzEvent 键
- *   （`onClick` → `click`、`onRightClick` → `rightClick`、`onPointerEnter` → `pointerEnter`）。
- *   单一来源，避免在收集器里散写字符串规则
+ * `HydrationEventProps` 属性名到 `RetikzEvent` 事件名的映射表
+ * @description 作为唯一真源将组件上的 `on<Event>` 属性转换为注册表中的事件键（例如 `onClick` 对应 `click`、`onPointerEnter` 对应 `pointerEnter`），避免在收集逻辑中分散维护字符串规则
  */
 export const EVENT_PROP_TO_NAME = {
   onClick: 'click',
