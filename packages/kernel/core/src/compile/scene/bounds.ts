@@ -5,7 +5,11 @@ import type { Transform } from '../../contract';
 import type { CanonicalDropShadow, IRPosition } from '../../schemas';
 import { applyTransformChain } from '../shared';
 
-/** 把 bounds 字段中的负零规范化为稳定的正零 */
+/**
+ * 将边界矩形四个字段中的 `-0` 规范化为 `0`
+ * @param bounds 待规范化的边界矩形
+ * @returns 无负零的新边界矩形
+ */
 export const canonicalizeBoundsRect = (bounds: BoundsRect): BoundsRect => ({
   x: Object.is(bounds.x, -0) ? 0 : bounds.x,
   y: Object.is(bounds.y, -0) ? 0 : bounds.y,
@@ -13,7 +17,7 @@ export const canonicalizeBoundsRect = (bounds: BoundsRect): BoundsRect => ({
   height: Object.is(bounds.height, -0) ? 0 : bounds.height,
 });
 
-/** 返回 shadow 影响后的外溢 bbox */
+/** 计算阴影外溢后的轴对齐边界 */
 export const expandBoundsForShadow = (
   bounds: AxisAlignedBounds,
   shadow: CanonicalDropShadow | undefined,
@@ -32,7 +36,13 @@ export const expandBoundsForShadow = (
   });
 };
 
-/** 将几何点及其 shadow 外溢范围合并到自动 layout bbox */
+/**
+ * 将几何边界点及其阴影外溢范围合并到当前自动布局边界中
+ * @param current 当前已累计的边界；无历史边界时传 `undefined`
+ * @param boundsPoints 新增图元的边界贡献点
+ * @param canon 可选的已解析阴影配置
+ * @returns 合并后的轴对齐边界；无有效贡献点时原样返回 `current`
+ */
 export const mergeLayoutBounds = (
   current: AxisAlignedBounds | undefined,
   boundsPoints: ReadonlyArray<IRPosition>,
