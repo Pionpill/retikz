@@ -12,7 +12,7 @@ description: Use when auditing an existing retikz test suite, module test direct
 | 场景                             | 用哪个 skill                               |
 | -------------------------------- | ------------------------------------------ |
 | 审计已有测试是否过期、重复或临时 | test-review                                |
-| 横向审实现、架构与文档一致性     | develop-review                             |
+| 横向审实现、架构与文档一致性     | module-review                              |
 | 为疑似缺陷构造边界 case          | cross-test                                 |
 | Alpha 实现完成后的对抗性验证     | [alpha](../cross-test/references/alpha.md) |
 | 已接受测试清理建议并实施         | develop-refactor                           |

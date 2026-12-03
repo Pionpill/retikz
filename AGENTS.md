@@ -40,7 +40,7 @@ retikz 是受 LaTeX TikZ 启发的 TypeScript 绘图库：用组件或 JSON IR �
 - Alpha / Beta / RC 按 `flow-development` 选择阶段 reference；主题按 `theme-contract` 选择风格 reference。发包、跨模型评审、文档外站转换按对应 skill 执行，不把步骤复制进 AGENTS。
 - ADR 分当期与长期：各 owner 的 `v<major>.<minor>/` 存编号提案，长期决策在 `settled/` 平铺主题文件，不编号；roadmap 按版本平铺在所属组的 `_notes/roadmaps/`（保留 family 层），只记录版本目标与必要边界；未排期待办按最小职责范围进入组或模块的 `_notes/TODO.md`，ADR 仅用编号链接，细则见 `develop-design`。ADR `Accepted` 表示设计获批，不代表实现或发布完成。
 - 所有发布组发包前都必须按 `package-publish` 从实际交付改动及依赖识别相关 ADR，逐篇阅读全文审计长期一致性、状态与当前公开契约；未纳入本次交付且不影响发布快照的未完成能力不阻塞发布、不因 alpha 递增迁移。ADR 不得残留文件 scope、私有实现、测试 case / 路径 / 命令、commit 切分或 review 记录。不得以状态字段、roadmap 勾选或 commit message 代替内容检查。
-- 重构用 `develop-refactor`，局部只读审计用 `develop-review`；对指定范围按专项全量检查并逐条汇总裁决时，用 [full-audit](.agents/skills/full-audit/SKILL.md)。
+- 重构用 `develop-refactor`；审查单包、分组或全部 packages 用 [module-review](.agents/skills/module-review/SKILL.md)，按对象和内容加载细则。
 - 规范沉淀检查是每次任务收尾的必做项，不限于问答。执行过程中发现可复用的约束、用户偏好、流程或操作模式，或实际采用了与现有规范 / skill 不同的命令、参数、步骤时，必须记录候选项，并在完成当前任务后检查是否值得抽象或修正规范。
 - 有值得沉淀的候选项时，必须在最终回复中简述发现、与现有规则的差异及建议写入的 `AGENTS.md` / skill，并明确询问用户是否写入；不得只报告任务完成而省略询问。仅提出已执行验证、具有复用价值的内容，不将一次性变通直接固化；未经用户明确同意不得修改规范 / skill。没有候选项时无需额外汇报。
 - 向 `AGENTS.md` / skill 添加规则必须简洁干练，只写可执行约束，不扩写背景、不放长例子，优先节省 token。
@@ -102,7 +102,7 @@ pnpm dev:docs
 ## 验证策略
 
 - import 排序和格式化统一由 Oxfmt 执行；Oxlint 负责原生 lint 与类型感知规则，正式类型检查仍使用 `tsc --noEmit`。
-- 泛型命名、export 顺序、错误类契约及 React Compiler config/gating 由 LLM 按 `standard-name`、本文件错误规范和 `develop-review` 自审；lint 通过不代表这些约束已自动验证。
+- 泛型命名、export 顺序、错误类契约及 React Compiler config/gating 由 LLM 按 `standard-name`、本文件错误规范和 `module-review` 自审；lint 通过不代表这些约束已自动验证。
 
 默认只验证当前或受影响 workspace；跨包公共契约、发布前、CI 复现或用户明确要求时才扩大到全仓。日常修改与发布的测试默认仅限功能性检查；性能、压力、基准及 LLM 测试必须获得当前对话针对该类测试及范围的明确授权，“发布”“全量验证”“修复所有问题”不构成授权。
 
