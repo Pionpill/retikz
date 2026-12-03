@@ -42,7 +42,7 @@ const placeAnchorPositionedNode = (
   if (canon.id === position.target.id || canon.aliasIds.includes(position.target.id)) {
     throw new RetikzCoreError(
       RetikzCoreErrorCode.Compile,
-      `Node anchor position cannot reference itself ('${canon.id}')`,
+      `Node anchor position cannot reference itself ('${position.target.id}')`,
     );
   }
 

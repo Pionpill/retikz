@@ -1,20 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Position, Vector2 } from '../../src';
-import { isFiniteNumber, isFinitePoint, isInfiniteNumber, lerp, point, vector2 } from '../../src';
+import { isFiniteNumber, isFinitePoint, lerp, point, vector2 } from '../../src';
 
 describe('point / vector2 原语', () => {
-  it('区分 finite / infinite number', () => {
+  it('区分有限数值与非有限值', () => {
     expect(isFiniteNumber(1)).toBe(true);
     expect(isFiniteNumber(0)).toBe(true);
     expect(isFiniteNumber(Infinity)).toBe(false);
     expect(isFiniteNumber(NaN)).toBe(false);
     expect(isFiniteNumber('1')).toBe(false);
-
-    expect(isInfiniteNumber(Infinity)).toBe(true);
-    expect(isInfiniteNumber(-Infinity)).toBe(true);
-    expect(isInfiniteNumber(NaN)).toBe(false);
-    expect(isInfiniteNumber(1)).toBe(false);
   });
 
   it('isFinitePoint 只接受精确二维 finite 元组', () => {

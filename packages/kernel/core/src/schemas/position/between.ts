@@ -1,6 +1,6 @@
 import { NormalizedFractionSchema } from '@retikz/foundation';
 import type { ZodType } from 'zod';
-import { lazy, union, object, tuple } from 'zod';
+import { lazy, union, strictObject, tuple } from 'zod';
 
 import { OffsetPositionSchema } from './offset';
 import type { IROffsetPosition } from './offset';
@@ -20,7 +20,7 @@ export const AbsoluteTargetSchema: ZodType<IRAbsoluteTarget, IRAbsoluteTarget> =
 );
 
 /** 校验编译时从两端点按归一化比例求得的位置 */
-export const BetweenPositionSchema = object({
+export const BetweenPositionSchema = strictObject({
   between: tuple([AbsoluteTargetSchema, AbsoluteTargetSchema]).describe('Path-relative endpoints are not supported.'),
   fraction: NormalizedFractionSchema.describe('Proportion from the first endpoint to the second endpoint.'),
 }).describe('Interpolate between two absolute endpoints.');

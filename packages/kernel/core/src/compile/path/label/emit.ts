@@ -1,6 +1,6 @@
 import type { CurveSegmentSample } from '@retikz/math';
 
-import type { ScenePrimitive, PathDefinitionLabel } from '../../../contract';
+import type { GroupPrimitive, PathDefinitionLabel, ScenePrimitive, TextPrimitive } from '../../../contract';
 import { combineOpacity } from '../../../resolve';
 import type { IRPosition } from '../../../schemas';
 import { emitTextBlock } from '../../text';
@@ -9,13 +9,13 @@ import { layoutPathLabel } from './layout';
 import type { CompiledPathLabelLayout, PathLabelContext } from './types';
 
 /** 尚未放置与舍入的标签局部内容 */
-export type PathLabelContent = ReturnType<typeof emitTextBlock>;
+export type PathLabelContent = Array<TextPrimitive | GroupPrimitive>;
 
 /** 在原点产生可复用的文本和公式内容，保留未舍入坐标 */
 export const emitPathLabelContent = (
   canon: PathDefinitionLabel,
   block: CompiledTextBlockLayout,
-  hostOpacity: PathLabelContext['hostOpacity'],
+  hostOpacity: number | undefined,
 ): PathLabelContent =>
   emitTextBlock(
     block,
@@ -34,7 +34,7 @@ export const emitPathLabelContent = (
 export const placePathLabelContent = (
   content: PathLabelContent,
   placement: Omit<CompiledPathLabelLayout, 'block'>,
-  round: PathLabelContext['round'],
+  round: (value: number) => number,
 ): ScenePrimitive => {
   const { left, top, transforms } = placement;
   const children = content.map(primitive => {

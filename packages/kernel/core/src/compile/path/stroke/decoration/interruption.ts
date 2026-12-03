@@ -134,12 +134,10 @@ export const createStrokeInterruptionIntervals = (
     }
   }
 
-  const ordered = [...intervals].sort(
-    (left, right) => left.subPathIndex - right.subPathIndex || left.start - right.start,
-  );
+  intervals.sort((left, right) => left.subPathIndex - right.subPathIndex || left.start - right.start);
   const merged: Array<StrokeInterruptionInterval> = [];
 
-  for (const interval of ordered) {
+  for (const interval of intervals) {
     const previous = merged.at(-1);
     if (
       previous !== undefined &&
@@ -148,7 +146,7 @@ export const createStrokeInterruptionIntervals = (
     ) {
       previous.end = Math.max(previous.end, interval.end);
     } else {
-      merged.push({ ...interval });
+      merged.push(interval);
     }
   }
 
@@ -206,17 +204,16 @@ export const splitStrokePathAtInterruptions = (
   const lastDrawableCommandIndex = geometry.occurrences.findLast(
     item => item.subPathIndex === lastSubPath && item.logicalEnd > item.logicalStart,
   )?.commandIndex;
-  let current:
-    | {
-        subPathIndex: number;
-        commands: Array<PathCommand>;
-        logicalStart: number;
-        logicalEnd: number;
-        lastPoint: IRPosition;
-        hasPathStart: boolean;
-        hasPathEnd: boolean;
-      }
-    | undefined;
+  type OpenStrokeFragment = {
+    subPathIndex: number;
+    commands: Array<PathCommand>;
+    logicalStart: number;
+    logicalEnd: number;
+    lastPoint: IRPosition;
+    hasPathStart: boolean;
+    hasPathEnd: boolean;
+  };
+  let current: OpenStrokeFragment | undefined;
 
   const finishCurrentFragment = (): void => {
     if (current !== undefined && current.commands.length > 1) {
@@ -260,14 +257,17 @@ export const splitStrokePathAtInterruptions = (
       const toParameter = parameterAtStrokeOccurrenceDistance(occurrence, toDistance);
       const startPoint = sampleStrokeOccurrence(occurrence, fromParameter).point;
       const endPoint = sampleStrokeOccurrence(occurrence, toParameter).point;
-      const joinsCurrent =
+      let fragment: OpenStrokeFragment;
+      if (
         current !== undefined &&
         current.subPathIndex === occurrence.subPathIndex &&
         Math.abs(range.start - occurrence.logicalStart) <= DISTANCE_EPSILON &&
-        arePointsEqual(current.lastPoint, startPoint);
-      if (!joinsCurrent) {
+        arePointsEqual(current.lastPoint, startPoint)
+      ) {
+        fragment = current;
+      } else {
         finishCurrentFragment();
-        current = {
+        fragment = {
           subPathIndex: occurrence.subPathIndex,
           commands: [{ kind: 'move', to: roundPoint(startPoint, round) }],
           logicalStart: range.start,
@@ -276,13 +276,8 @@ export const splitStrokePathAtInterruptions = (
           hasPathStart: false,
           hasPathEnd: false,
         };
+        current = fragment;
       }
-
-      if (current === undefined) {
-        throw new RetikzCoreError(RetikzCoreErrorCode.Compile, 'Cannot create an interrupted Stroke fragment.');
-      }
-
-      const fragment = current;
 
       if (
         occurrence.command.kind === 'close' &&

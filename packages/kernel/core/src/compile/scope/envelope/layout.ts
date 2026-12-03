@@ -50,7 +50,7 @@ const collectScopeCornerPoints = (layouts: ReadonlyArray<CompiledReferenceGeomet
 /** 按声明顺序提取 Scope 角点极值，不改变外边界与旋转语义 */
 export const calculateScopeEnvelopeBounds = (
   layouts: ReadonlyArray<CompiledReferenceGeometry>,
-): Readonly<AxisAlignedBounds> | undefined => {
+): AxisAlignedBounds | undefined => {
   if (layouts.length === 0) return undefined;
   let minX = Infinity;
   let minY = Infinity;

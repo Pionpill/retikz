@@ -143,14 +143,17 @@ export const executeWeaveNode = (
   // 2. 核对引用、编译上下文与解析结果，并要求新旧诊断均允许整体复用
   const referencesValid =
     previousCompile !== undefined && matchWeaveReferences(previousReads, runtime.state.execution.namespaceStack);
+  const sameProposal =
+    previousCompile !== undefined && jsonStructuralEquals(previousCompile.context.proposal, compileInputs.proposal);
   const canRetain =
-    previousCompile?.diagnostics.length === 0 &&
+    previousCompile !== undefined &&
+    previousCompile.diagnostics.length === 0 &&
     (jsonStructuralEquals(previousCompile.context.scopeChain, compileInputs.scopeChain) ||
       (Array.isArray(before?.layout.position) && Array.isArray(canon.layout.position) && !previousReads.length)) &&
-    jsonStructuralEquals(previousCompile.context.proposal, compileInputs.proposal);
+    sameProposal;
   if (
-    before != null &&
-    previous?.compile?.value != null &&
+    before !== undefined &&
+    previousCompile !== undefined &&
     canRetain &&
     referencesValid &&
     !observation?.diagnostics.length &&
@@ -172,10 +175,7 @@ export const executeWeaveNode = (
   observation ??= createWeaveObservation(runtime);
   // 3. 整体不能复用时，选择仍有效的测量或布局产物参与重新编译
   const reusable =
-    before != null &&
-    previousCompile?.value != null &&
-    previousCompile.diagnostics.length === 0 &&
-    jsonStructuralEquals(previousCompile.context.proposal, compileInputs.proposal)
+    before !== undefined && previousCompile !== undefined && previousCompile.diagnostics.length === 0 && sameProposal
       ? { canon: before, compiled: previousCompile.value }
       : undefined;
   const compiled = runtime.state.execution.namespaceStack.observeReferences(observation.read, () =>

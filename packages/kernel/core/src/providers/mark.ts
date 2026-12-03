@@ -111,12 +111,12 @@ const assertMarkGeometry = (definition: MarkDefinition): void => {
   const baseSize = definition.baseSize ?? 10;
   if (!Number.isFinite(baseSize) || baseSize <= 0)
     throw new RetikzCoreError(
-      RetikzCoreErrorCode.Resolve,
+      RetikzCoreErrorCode.Provider,
       `Mark '${definition.name}' has invalid baseSize; expected a finite positive number.`,
     );
   const anchor = definition.anchor;
   if (anchor !== undefined && !anchor.every(Number.isFinite))
-    throw new RetikzCoreError(RetikzCoreErrorCode.Resolve, `Mark '${definition.name}' has a non-finite anchor.`);
+    throw new RetikzCoreError(RetikzCoreErrorCode.Provider, `Mark '${definition.name}' has a non-finite anchor.`);
 };
 
 /** 合并普通标记定义并诊断重复名称 */

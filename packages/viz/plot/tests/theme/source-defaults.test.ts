@@ -1,5 +1,5 @@
 import type { ScenePrimitive } from '@retikz/core';
-import { DEFAULT_RESOLVED_THEME } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { createPlotCompositeDefinitions, PlotSchema, resolvePlotTheme } from '../../src';
@@ -146,7 +146,7 @@ describe('Plot Source 默认值和规则', () => {
       );
     }
 
-    const resolution = resolvePlotTheme(DEFAULT_RESOLVED_THEME, {
+    const resolution = resolvePlotTheme(DEFAULT_CANONICAL_THEME, {
       defaultPlot: { palette: { categorical: ['#2563eb'] } },
     });
 

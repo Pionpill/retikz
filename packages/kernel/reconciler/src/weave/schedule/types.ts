@@ -12,7 +12,7 @@ import type {
   SubtreeCompileState,
 } from '../../compile';
 import type { executeWeaveScope } from '../element';
-import type { WeaveContribution, WeaveEntry, WeaveReferenceRead, WeaveRoot } from '../shared';
+import type { InputWeavePending, WeaveContribution, WeaveEntry, WeaveReferenceRead, WeaveRoot } from '../shared';
 import type { WeaveNameIndex, WeaveTransaction } from '../state';
 
 /** 父容器读取的子输出，来自本批子树或已发布的只读贡献 */
@@ -23,7 +23,7 @@ export type WeaveUpdateRequest = {
   /** 自身输入未变时可以核对的旧贡献 */
   check?: WeaveContribution;
   /** 本批声明变化 */
-  inputs: NonNullable<WeaveEntry['pending']>['pendingInputs'];
+  inputs: ReadonlyArray<InputWeavePending>;
   /** 完成后清除输入通知 */
   consume: () => void;
 };

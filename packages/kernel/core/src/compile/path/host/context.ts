@@ -8,9 +8,9 @@ import type { IRPathBase, IRStep } from '../../../schemas';
 import type { RegisterPaint } from '../../resource';
 import { createPathLabelCallbacks } from '../label';
 import { compileStrokePath, lowerStrokePathGeometry, wrapPathPrimitiveOutput } from '../stroke';
-import type { CompiledStrokePath } from '../stroke';
+import type { CompiledStrokePath, PreparedStrokePathCompilation } from '../stroke';
 import { bindPathTargets, pathTargetViewOf } from '../target';
-import type { BoundPathResolution, PathCompileContext, PathEmitOutput, PreparedPathCompilation } from '../types';
+import type { BoundPathResolution, PathCompileContext, PathEmitOutput } from '../types';
 
 /** 判断路径是否已经绑定标准描边的装饰定义 */
 const hasStrokeBindings = (path: BoundPathResolution): path is BoundPathResolution & StrokePathResolution =>
@@ -49,7 +49,7 @@ export const createPathDefinitionContext = (
   context: PathCompileContext,
   allowedResourceIds: Set<string>,
   reuseStrokeOutput: boolean,
-  prepared?: PreparedPathCompilation['stroke'],
+  prepared?: PreparedStrokePathCompilation,
 ) => {
   let compiledStroke: CompiledStrokePath | undefined;
   const {
@@ -151,7 +151,7 @@ export const createPathDefinitionContext = (
     return reuseStrokeOutput ? output : cloneStrokeOutput(output);
   };
 
-  const materializePath = (input?: Readonly<{ children?: ReadonlyArray<IRStep> }>) => {
+  const materializePath = (input?: { children?: ReadonlyArray<IRStep> }) => {
     const base =
       input?.children === undefined
         ? resolution

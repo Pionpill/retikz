@@ -1,12 +1,12 @@
 import { NonBlankStringSchema } from '@retikz/foundation';
-import { object, union, lazy, number } from 'zod';
+import { strictObject, union, lazy, number } from 'zod';
 import type { ZodType, infer as ZodInfer } from 'zod';
 
 import type { SharedPolarPosition } from '../../shared';
 import { PositionSchema } from './position';
 
 /** 校验可嵌套原点引用的极坐标；角度从正 x 轴沿屏幕坐标方向计量 */
-export const PolarPositionSchema = object({
+export const PolarPositionSchema = strictObject({
   origin: union([
     NonBlankStringSchema,
     PositionSchema,

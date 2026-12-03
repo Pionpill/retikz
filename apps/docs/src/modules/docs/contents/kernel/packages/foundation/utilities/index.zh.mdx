@@ -1,30 +1,15 @@
 ---
 title: 通用工具
-description: 复用 @retikz/foundation 的只读集合、JSON 快照与静态 CSS 颜色工具，并明确它们的静态边界。
+description: 使用 @retikz/foundation 提供的 ID 分配、只读 Map、JSON 快照与比较、属性路径、对象浅操作与静态 CSS 颜色工具
 ---
 
-这些工具不携带绘图领域语义，可被 Retikz 内部包和扩展按需复用。
-
-## 基础用法
-
-以下能力统一从包根入口导入：
-
-```ts
-import {
-  createReadonlyMap,
-  cloneAndFreezeJson,
-  jsonStructuralEquals,
-  assertPlainDataContainers,
-  parseStaticCssColor,
-  compositeOpaqueColor,
-} from '@retikz/foundation';
-
-const color = compositeOpaqueColor('#336699', '#ffffff', 0.2); // '#d6e0eb'
-```
+这一页覆盖 `@retikz/foundation` 中全部无领域运行时工具：从分配递增 ID、保护集合与 JSON 快照，到读写属性路径、比较或合并普通对象，以及在无浏览器环境下解析和预合成静态 CSS 颜色。
 
 ## ID 分配器
 
-`createIdAllocator(prefix)` 返回 `IdAllocator`，通过 `next()` 用 `-` 连接固定前缀与从 0 开始的递增序号。空前缀生成 `-0`、`-1` 等 ID。每个实例独立计数，不回收已分配编号，也不使用全局状态。
+编译或构建内部结构时，常常需要给同一作用域内的临时实体分配确定、可复现的编号，但又不想引入全局自增计数器污染多次编译。
+
+调用 <ApiSourceLink label="createIdAllocator" path="packages/kernel/foundation/src/id.ts" startLine={14}>`createIdAllocator(prefix)`</ApiSourceLink> 会返回一个独立的 <ApiSourceLink label="IdAllocator" path="packages/kernel/foundation/src/id.ts" startLine={2}>`IdAllocator`</ApiSourceLink> 实例，每次调用 `next()` 都用 `-` 拼出 `<prefix>-<n>`（从 `0` 开始递增，永不回收旧号；空前缀生成 `-0`、`-1`）。
 
 ```ts
 import { createIdAllocator } from '@retikz/foundation';
@@ -34,62 +19,194 @@ ids.next(); // 'tree-1/scope-0'
 ids.next(); // 'tree-1/scope-1'
 ```
 
-分配器不保证不同实例之间的唯一性；需要跨实例唯一性时，调用方负责提供互不重叠的前缀命名域，并维护分配器生命周期和既有 ID。Scope、事务和树根等领域语义留在调用方。
+每个分配器只管自己内部计数，不使用全局状态；如果你需要跨多个分配器实例保持唯一，只需要传入互不重叠的前缀命名域。
 
 ## 只读集合快照
 
-`createReadonlyMap(entries)` 将输入条目复制为独立的浅快照。结果保持原生 Map 的查询、迭代和插入顺序，但不暴露 `set`、`delete` 或 `clear`；entry value 保持原对象身份，不会被深拷贝或冻结。
+把内部的 `Map` 暴露给下游读取时，直接返回原实例会被意外 `set` / `clear`，而整份深拷贝又会破坏里面扩展定义（Definition）或实例对象的引用身份。
+
+调用 <ApiSourceLink label="createReadonlyMap" path="packages/kernel/foundation/src/collections.ts" startLine={9}>`createReadonlyMap(entries)`</ApiSourceLink> 会把传入的键值对复制到一份私有的底层 `Map` 中，再返回冻结后的只读包装：
+
+- 保留 `size`、`get`、`has`、`keys`、`values`、`entries`、`forEach` 与迭代顺序（`forEach` 的第三个参数指向这份只读快照本身，不会泄漏底层 `Map`）。
+- 不暴露 `set`、`delete`、`clear`。
+- **只做浅快照**：原容器后续被清空不会影响快照，但键和值对象本身保留原有引用，不会被深拷贝或冻结。
 
 ```ts
+import { createReadonlyMap } from '@retikz/foundation';
+
 const definition = { kind: 'point' };
 const source = new Map([['point', definition]]);
-const definitions = createReadonlyMap(source);
+const snapshot = createReadonlyMap(source);
 
 source.clear();
-definitions.has('point'); // true
+snapshot.has('point'); // true
+snapshot.get('point') === definition; // true
 ```
 
-## JSON 数据快照
+## JSON 快照与结构比较
 
-`cloneAndFreezeJson(value, path)` 校验 JSON-safe plain data，并返回与原输入脱离的深冻结副本。循环引用、访问器、symbol key、稀疏数组、数组额外属性、非有限数和 class 实例都会抛出 `RetikzFoundationError`。
+当数据需要持久化、缓存或脱离调用方生命周期保存时，普通浅拷贝不够安全——外部改一个嵌套字段就能悄悄污染缓存。Foundation 提供三个职责分明的 JSON 工具：
+
+| 函数                                                                                                                                                       | 是否校验结构 | 是否复制并冻结 | 典型场景                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | -------------- | ------------------------------------------------- |
+| <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={227}>`cloneAndFreezeJson`</ApiSourceLink>               | 是（全树）   | 是（深冻结）   | 把外部配置或 IR 保存为不可变快照                  |
+| <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={215}>`assertPlainDataContainers`</ApiSourceLink> | 仅容器层     | 否             | 读取外部数据前拦住原型链污染、getter、symbol 与环 |
+| <ApiSourceLink label="jsonStructuralEquals" path="packages/kernel/foundation/src/json.ts" startLine={239}>`jsonStructuralEquals`</ApiSourceLink>           | 否           | 否             | 快速比较两份合法 JSON 树的值是否等价              |
+
+### 深冻结与容器断言
+
+`cloneAndFreezeJson(value, path = 'value')` 会一边校验 JSON 安全性一边构造脱离原对象的深冻结副本（生成对象使用 `null` 原型）。遇到循环引用、非有限数（`NaN` / `Infinity`）、symbol 键、getter/setter、稀疏数组、数组额外属性或 class 实例，会立刻抛出 `RetikzFoundationError`（错误码 `FOUNDATION_JSON_ERROR`，`details.path` 指出具体出错路径）。
 
 ```ts
-const snapshot = cloneAndFreezeJson({ filters: [{ field: 'age', value: 18 }] });
+import { cloneAndFreezeJson } from '@retikz/foundation';
 
-Object.isFrozen(snapshot); // true
-Object.isFrozen(snapshot.filters); // true
+const raw = { filters: [{ field: 'age', value: 18 }] };
+const snapshot = cloneAndFreezeJson(raw, 'query');
+
+raw.filters[0].value = 99;
+snapshot.filters[0].value; // 18
+Object.isFrozen(snapshot.filters[0]); // true
 ```
 
-`assertPlainDataContainers(value, path)` 只检查容器结构，不复制数据，也不读取访问器。它用于没有持久化 schema、但仍需隔离 runtime Definition 容器的边界；已有 owner schema 的 Source 输入直接消费 Zod `parse()` 结果，不再把该断言作为通用前置校验。
+如果你不需要复制，只是想在把未知对象交给后续逻辑前排除危险容器（例如运行时扩展定义的参数边界），改用 `assertPlainDataContainers(value, path = 'value')`。它**只检查普通对象/数组容器、属性描述符与循环引用**，绝不触发 getter，也不校验叶子值域（已有 Zod Schema 的输入直接消费 `parse()` 结果即可）。
 
-## JSON 结构比较
+### 结构等价比较
 
-`jsonStructuralEquals(left, right)` 判断两份 JSON 数据的结构和值是否相同。即使对象引用不同、属性插入顺序不同，也可以得到 `true`；数组的元素顺序则参与比较。
+`jsonStructuralEquals(left, right)` 递归比较两棵合法 JSON 树：对象键顺序无关，数组顺序敏感，标量用 `Object.is`（因此 `NaN` 等于 `NaN`，而 `0` 与 `-0` 不相等）。调用前需确保输入已是合法 JSON 树——它不做合法性校验，也不支持循环引用、`Date`、`Map` 或 class 实例。
 
 ```ts
+import { jsonStructuralEquals } from '@retikz/foundation';
+
 jsonStructuralEquals({ field: 'age', value: 18 }, { value: 18, field: 'age' }); // true
 jsonStructuralEquals({ values: [1, 2] }, { values: [2, 1] }); // false
 jsonStructuralEquals({ value: 0 }, { value: -0 }); // false
 ```
 
-该方法可用于比较配置快照或确认数据内容是否变化。它逐层读取数据，不修改输入；标量按 `Object.is` 比较，因此区分 `0` 与 `-0`。
+## 属性路径工具
 
-调用前应保证两侧都是合法 JSON 数据树。它不执行 JSON 校验，也不处理循环引用、`Date`、`Map` 或 class 实例；外部未知输入应先通过所属 schema 校验。
+在编译诊断、增量变更追踪和声明定位里，常需要用结构化数组（<ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={69}>`PropertyPath`</ApiSourceLink> = `ReadonlyArray<string | number>`）来表示对象树里的位置——字符串段对应对象属性，数字段对应数组下标。用字符串拼接路径容易混淆 `"0"` 与 `0`，也无法稳定按祖先/后代排序。
+
+Foundation 提供 6 个配套纯函数：
+
+| 函数                                                                                                                                              | 作用                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| <ApiSourceLink label="isPropertyPathEqual" path="packages/kernel/foundation/src/json.ts" startLine={10}>`isPropertyPathEqual`</ApiSourceLink>     | 逐段比较长度、值与类型（`[0]` 与 `['0']` 不相等）                            |
+| <ApiSourceLink label="hasPropertyPathPrefix" path="packages/kernel/foundation/src/json.ts" startLine={19}>`hasPropertyPathPrefix`</ApiSourceLink> | 判断路径是否落在某个前缀子树内（包含前缀自身）                               |
+| <ApiSourceLink label="comparePropertyPaths" path="packages/kernel/foundation/src/json.ts" startLine={29}>`comparePropertyPaths`</ApiSourceLink>   | 按段排序：数字按数值大小且排在字符串之前，字符串按码点，祖先排在后代之前     |
+| <ApiSourceLink label="encodePropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={46}>`encodePropertyPath`</ApiSourceLink>       | JSON 编码为可用于 `Map` / `Set` 的稳定键，保留数字与字符串段的区别           |
+| <ApiSourceLink label="formatPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={53}>`formatPropertyPath`</ApiSourceLink>       | 转为人类可读表达式：标识符用点号，数字与特殊键用方括号，空路径显示为 `$`     |
+| <ApiSourceLink label="readPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={69}>`readPropertyPath`</ApiSourceLink>           | 沿路径安全读取自身属性；容器与段类型不匹配、越界或非自身属性返回 `undefined` |
+
+```ts
+import {
+  comparePropertyPaths,
+  encodePropertyPath,
+  formatPropertyPath,
+  hasPropertyPathPrefix,
+  isPropertyPathEqual,
+  readPropertyPath,
+} from '@retikz/foundation';
+
+const scene = { children: [{ id: 'A', 'data-role': 'start' }] };
+const path = ['children', 0, 'data-role'] as const;
+
+readPropertyPath(scene, path); // 'start'
+formatPropertyPath(path); // 'children[0]["data-role"]'
+formatPropertyPath([]); // '$'
+hasPropertyPathPrefix(path, ['children', 0]); // true
+isPropertyPathEqual([0], ['0']); // false
+encodePropertyPath([0]) === encodePropertyPath(['0']); // false
+
+// 按祖先优先、数字按数值排序（2 排在 10 前面）
+[['children', 10], ['children'], ['children', 2]].sort(comparePropertyPaths);
+// [['children'], ['children', 2], ['children', 10]]
+```
+
+## 对象比较、浅合并与字段选取
+
+这组工具面向运行时配置对象（可能包含 symbol 键、函数或实例引用），不要求输入一定是纯 JSON。属性读取或策略回调抛出异常时，统一包装为 `RetikzFoundationError` 并保留原始异常为 `cause`。
+
+### 有限深度比较
+
+如果你只想在增量更新里快速判断“两份 props 的浅层字段有没有变”，全树递归的 `jsonStructuralEquals` 既不能接受函数/实例，也没法限制深度。此时改用 <ApiSourceLink label="compareProperties" path="packages/kernel/foundation/src/objects.ts" startLine={18}>`compareProperties(previous, current, options?)`</ApiSourceLink>：
+
+- 省略 `options` 时默认 `depth: 1`（展开一层普通对象或原生数组）；到达深度上限、或遇到 `Date` / `Map` / `Set` / 函数 / class 实例时，直接按 `Object.is` 比较引用。
+- 比较包含自身可枚举的字符串和 symbol 键，忽略属性顺序与普通对象的 `Object.prototype` / `null` 原型差异；数组长度与稀疏空位参与比较（空位不等于显式 `undefined`）。
+- 传入负数或非安全整数 `depth` 会抛出 `RetikzFoundationError`；循环引用也会在到达 `depth` 时自然停止，不会无限递归。
+
+```ts
+import { compareProperties } from '@retikz/foundation';
+
+compareProperties({ value: 1 }, { value: 1 }); // true（默认 depth: 1）
+compareProperties({ child: { value: 1 } }, { child: { value: 1 } }); // false
+compareProperties({ child: { value: 1 } }, { child: { value: 1 } }, { depth: 2 }); // true
+compareProperties({ value: 1 }, { value: 1 }, { depth: 0 }); // false（等价于 Object.is）
+```
+
+### 属性浅合并与字段选取
+
+多层配置叠加时（例如默认主题 → 作用域 Scope 继承 → 节点显式 props），直接用对象展开 `{ ...parent, ...child }` 有一个常见坑：如果 `child` 里带着 `{ color: undefined }`，展开会把 `parent.color` 冲成 `undefined`。
+
+Foundation 提供三个递进的浅操作工具，均返回新对象、不修改输入、不递归合并嵌套对象：
+
+- **过滤 `undefined` 合并**（<ApiSourceLink label="mergeDefinedProperties" path="packages/kernel/foundation/src/objects.ts" startLine={79}>`mergeDefinedProperties(sources)`</ApiSourceLink>）：从左到右合并（右侧优先级更高），跳过 `undefined` 源和值为 `undefined` 的属性，但**完整保留 `null`、`false`、`0` 与空字符串**。
+- **自定义策略合并**（<ApiSourceLink label="mergeProperties" path="packages/kernel/foundation/src/objects.ts" startLine={103}>`mergeProperties(sources, options?)`</ApiSourceLink>）：通用底层版本。不传 `options` 时保留所有自身可枚举属性值（含 `undefined`）；传入 `shouldOverride(value, key)` 可自定义写入策略（首次写入也会调用，返回 `false` 仅跳过当前属性，不会删掉前面已合并的值）。因为任意字段都可能被过滤，返回类型为 `Partial<T>`。
+- **按字段浅选**（<ApiSourceLink label="pickDefined" path="packages/kernel/foundation/src/objects.ts" startLine={141}>`pickDefined(source, fields)`</ApiSourceLink>）：只从单个源对象里挑出指定键，且自动跳过值为 `undefined` 的字段（同样保留 `null`、`false`、`0`、`''`），非常适合把组件 props 的子集透传给下游配置。
+
+```ts
+import { mergeDefinedProperties, mergeProperties, pickDefined } from '@retikz/foundation';
+
+const resolved = mergeDefinedProperties<{ color?: string | null; width?: number }>([
+  { color: 'red', width: 1 },
+  undefined,
+  { color: undefined, width: 0 },
+]);
+// { color: 'red', width: 0 }
+
+// 同时忽略 undefined 与 null（避免用 Boolean(value) 误杀 0 / false / ''）
+const nonNull = mergeProperties([{ color: 'red' }, { color: null }], {
+  shouldOverride: value => value !== undefined && value !== null,
+});
+// { color: 'red' }
+
+// 仅挑出有定义的字段
+const subset = pickDefined({ fill: 'blue', stroke: undefined, opacity: 0 }, ['fill', 'stroke', 'opacity']);
+// { fill: 'blue', opacity: 0 }
+```
 
 ## 静态 CSS 颜色
 
-`parseStaticCssColor(input)` 把无需宿主环境即可确定的 CSS color 解析为归一化 sRGB 通道 `{ r, g, b, a }`；`compositeOpaqueColor(foreground, backdrop, weight)` 则按 `0..1` 权重把静态前景色预合成到不透明背景，并返回小写 `#rrggbb`。
+在服务端、Node 基准测试或纯计算阶段，无法读取浏览器的 DOM 与计算样式。如果你需要解析颜色通道，或者把半透明前景色按权重预合成到白底/暗底上得到确定的不透明色值，可以使用这一组静态颜色原子：
 
-```ts
-parseStaticCssColor('darkorange');
-compositeOpaqueColor('#336699', '#ffffff', 0.2); // '#d6e0eb'
-```
+- **解析颜色通道**（<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={349}>`parseStaticCssColor(input)`</ApiSourceLink>）：将静态 CSS 颜色解析为归一化的 <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={4}>`ParsedCssColor`</ApiSourceLink>（`{ r, g, b, a }`，各通道均在 `0..1`）；不支持或格式错误时返回 `null`。
+- **不透明预合成**（<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={395}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>）：按闭区间 `0..1` 的权重，把静态前景色预合成到**必须完全不透明**的静态底色上，返回小写六位 `#rrggbb`。
+- **内置命名颜色表**（<ApiSourceLink label="staticCssNamedColorHexByName" path="packages/kernel/foundation/src/color.ts" startLine={171}>`staticCssNamedColorHexByName`</ApiSourceLink>）：解析器内置的 CSS 命名颜色到小写 `#rrggbb` 的冻结映射表。
 
-正常路径按下面的顺序运行：先校验权重，再解析前景与背景色，确认背景不透明后，才以 `foreground.a × weight` 作为有效 alpha 做 source-over sRGB 预合成。任一校验或解析失败都会抛出 `RetikzFoundationError`。
+### 支持的语法子集
+
+`parseStaticCssColor` 大小写不敏感，允许首尾 ASCII 空白，支持以下静态格式：
+
+- CSS 标准命名颜色（见下方目录）与 `transparent`
+- 十六进制：`#rgb`、`#rgba`、`#rrggbb`、`#rrggbbaa`
+- 逗号分隔旧语法：`rgb(r, g, b)`、`rgba(r, g, b, a)`、`hsl(h, s%, l%)`、`hsla(h, s%, l%, a)`（RGB 三通道须同为数值或同为百分比）
+- 空格分隔现代语法：`rgb(r g b / a)`、`hsl(h s% l% / a)`（色相支持无单位、`deg`、`grad`、`rad`、`turn`）
+
+依赖宿主环境的 `currentColor`、`var(--token)`、系统色与 `color(display-p3 ...)` 等动态或广色域写法**一律不猜测、不兜底**：`parseStaticCssColor` 返回 `null`，`compositeOpaqueColor` 抛出 `RetikzFoundationError`（错误码 `FOUNDATION_COLOR_ERROR`，`details` 标明失败的是 `foreground`、`backdrop` 还是 `weight`）。
+
+### 预合成步骤与色卡查询
+
+`compositeOpaqueColor` 先校验权重，再解析前景与底色、确认底色完全不透明，最后以 `foreground.a × weight` 作为有效不透明度执行 sRGB source-over 合成并四舍五入输出 `#rrggbb`：
 
 <ComponentPreview files="opaque-color-flow" size="sm" type="flow" hideCode />
 
-`staticCssNamedColorHexByName` 是解析器支持的命名颜色清单。下面的目录直接使用该公开清单；可按颜色名或十六进制值搜索，也可以输入 Foundation 支持的静态 hex、`rgb()` 或 `hsl()` 色值预览。
+```ts
+import { compositeOpaqueColor, parseStaticCssColor } from '@retikz/foundation';
+
+parseStaticCssColor('hsl(0.5turn 100% 50% / 50%)'); // { r: 0, g: 1, b: 1, a: 0.5 }
+compositeOpaqueColor('#336699', '#ffffff', 0.2); // '#d6e0eb'
+```
+
+下方目录直接读取公开的 `staticCssNamedColorHexByName`：可以按名称或十六进制筛选，也可以直接输入 Foundation 支持的静态色值做即时预览。
 
 <StaticCssColorCatalog
   searchLabel="搜索颜色名或 CSS 色值"
@@ -97,77 +214,124 @@ compositeOpaqueColor('#336699', '#ffffff', 0.2); // '#d6e0eb'
   previewLabel="静态颜色预览"
 />
 
-动态的 `currentColor`、CSS variable、系统色和 P3 等宿主颜色不在范围内；Foundation 不读取 Theme mode，也不判断任何图形字段。
+## 相关属性
 
-## 有限深度属性比较
+本节汇总本页涉及的公开工具成员；完整签名、泛型与 JSDoc 见 [API 参考](/kernel/packages/foundation/reference)。
 
-`compareProperties(previous, current, options)` 比较普通对象与数组的自身可枚举属性。第三个参数省略时，默认只展开一层；用 `depth` 指定最多展开的层数，到达边界后按 `Object.is` 比较。
-
-```ts
-import { compareProperties } from '@retikz/foundation';
-
-compareProperties({ value: 1 }, { value: 1 }); // true，默认 depth: 1
-compareProperties({ child: { value: 1 } }, { child: { value: 1 } }); // false
-compareProperties({ child: { value: 1 } }, { child: { value: 1 } }, { depth: 2 }); // true
-compareProperties({ value: 1 }, { value: 1 }, { depth: 0 }); // false，仅比较引用
-```
-
-| 选项    | 类型     | 默认值 | 含义                                             |
-| ------- | -------- | ------ | ------------------------------------------------ |
-| `depth` | `number` | `1`    | 非负安全整数；`0` 只使用 `Object.is`，不读取属性 |
-
-比较包含字符串和 symbol 键，忽略属性插入顺序与不可枚举属性。数组长度、空位和额外的可枚举属性参与比较，因此空位与显式 `undefined` 不相等，数组与普通对象也不相等。普通对象的 `Object.prototype` 与 `null` 原型差异不参与比较。
-
-`Date`、`Map`、`Set`、class 实例和函数只按引用比较；数值遵循 `Object.is`，相同的 `NaN` 相等，`0` 与 `-0` 不相等。循环引用也受深度边界限制，不判断循环结构是否等价。
-
-函数不修改输入，但会读取遍历到的可枚举访问器。无效深度或属性检查、读取失败会抛出 `RetikzFoundationError`，读取异常保留为 `cause`。需要比较完整 JSON 数据树时，使用上面的 `jsonStructuralEquals`。
-
-## 属性浅合并
-
-用 `mergeProperties(sources, options)` 合并多个优先级层：数组从左到右，后面的属性覆盖前面的属性。返回新对象，不修改输入，也不递归合并嵌套对象。
-
-需要保留父级值、跳过 `undefined` 属性时，使用 `mergeDefinedProperties(sources)`；它仍保留 `null`、`false`、`0` 和空字符串。
-
-```ts
-import { mergeDefinedProperties } from '@retikz/foundation';
-
-const options = mergeDefinedProperties<{ color?: string | null; width?: number }>([
-  { color: 'red', width: 1 },
-  { width: 2 },
-  { color: undefined, width: 0 },
-]);
-// { color: 'red', width: 0 }
-```
-
-`mergeProperties` 的 `shouldOverride(value, key)` 对首次写入和后续覆盖都生效；返回 `false` 只跳过当前属性，不删除已合并的值。若还要忽略 `null`，可写 `value => value !== undefined && value !== null`；不要用真假值判断，否则会丢失 `false`、`0` 和空字符串。
-
-默认不设策略时，属性值 `undefined` 和 `null` 都会覆盖前值；源数组中的 `undefined` 则始终跳过。仅复制自身可枚举字符串和 symbol 属性，嵌套对象与数组保留引用。因为策略可以过滤任意字段，返回类型为 `Partial<T>`，必填字段由消费方补齐。属性读取或策略回调失败会抛出 `RetikzFoundationError`，原异常保留为 `cause`。
-
-<SourceLinks
-  sources={[
+<ComponentProps
+  items={[
     {
-      label: '只读 Map 浅快照实现',
-      path: 'packages/kernel/foundation/src/collections.ts',
-      startLine: 1,
-      endLine: 32,
+      name: 'createIdAllocator',
+      kind: 'function',
+      type: '(prefix: string) => IdAllocator',
+      description: '创建实例级递增 ID 分配器，输出 `<prefix>-0`、`<prefix>-1`；不共享全局状态。',
     },
     {
-      label: 'plain-data 容器断言与 JSON 深冻结实现',
-      path: 'packages/kernel/foundation/src/json.ts',
-      startLine: 1,
-      endLine: 111,
+      name: 'createReadonlyMap',
+      kind: 'function',
+      type: '<TKey, TValue>(entries: Iterable<readonly [TKey, TValue]>) => ReadonlyMap<TKey, TValue>',
+      description: '复制键值对为不暴露写方法的浅快照，保留键和值的原对象引用。',
     },
     {
-      label: '命名颜色清单',
-      path: 'packages/kernel/foundation/src/color.ts',
-      startLine: 168,
-      endLine: 180,
+      name: 'cloneAndFreezeJson',
+      kind: 'function',
+      type: '<T>(value: T, path?: string) => T',
+      defaultValue: "path = 'value'",
+      description: '校验 JSON 安全性并返回脱离原输入的深冻结副本；非法结构抛出 `FOUNDATION_JSON_ERROR`。',
     },
     {
-      label: '静态 CSS 颜色解析与预合成',
-      path: 'packages/kernel/foundation/src/color.ts',
-      startLine: 343,
-      endLine: 429,
+      name: 'assertPlainDataContainers',
+      kind: 'function',
+      type: '(value: unknown, path?: string) => void',
+      defaultValue: "path = 'value'",
+      description: '只校验普通对象/数组容器、属性描述符与循环引用，不复制数据也不触发 getter。',
+    },
+    {
+      name: 'jsonStructuralEquals',
+      kind: 'function',
+      type: '(left: unknown, right: unknown) => boolean',
+      description: '递归比较两份合法 JSON 树的结构与值；忽略对象键顺序，标量使用 `Object.is`。',
+    },
+    {
+      name: 'isPropertyPathEqual',
+      kind: 'function',
+      type: '(left: PropertyPath, right: PropertyPath) => boolean',
+      description: '逐段比较两条属性路径的长度、值及字符串/数字类型是否完全一致。',
+    },
+    {
+      name: 'hasPropertyPathPrefix',
+      kind: 'function',
+      type: '(path: PropertyPath, prefix: PropertyPath) => boolean',
+      description: '判断 `path` 是否以 `prefix` 开头（含前缀自身）。',
+    },
+    {
+      name: 'comparePropertyPaths',
+      kind: 'function',
+      type: '(left: PropertyPath, right: PropertyPath) => number',
+      description: '逐段排序属性路径：数字按数值优先于字符串，同前缀时祖先先于后代。',
+    },
+    {
+      name: 'encodePropertyPath',
+      kind: 'function',
+      type: '(path: PropertyPath) => string',
+      description: '将属性路径编码为适合用作 `Map` 键的稳定 JSON 字符串。',
+    },
+    {
+      name: 'formatPropertyPath',
+      kind: 'function',
+      type: '(path: PropertyPath) => string',
+      description: '将属性路径格式化为可读属性访问表达式，空路径返回 `$`。',
+    },
+    {
+      name: 'readPropertyPath',
+      kind: 'function',
+      type: '(root: unknown, path: PropertyPath) => unknown',
+      description: '沿属性路径读取自身属性，容器类型不匹配或属性缺失时返回 `undefined`。',
+    },
+    {
+      name: 'compareProperties',
+      kind: 'function',
+      type: '(previous: unknown, current: unknown, options?: ComparePropertiesOptions) => boolean',
+      defaultValue: '{ depth: 1 }',
+      description:
+        '在指定深度内比较普通对象与数组的自身可枚举属性（含 symbol 键）；超界或非普通容器按 `Object.is` 比较。',
+    },
+    {
+      name: 'mergeDefinedProperties',
+      kind: 'function',
+      type: '<T extends object>(sources: ReadonlyArray<Readonly<T> \| undefined>) => Partial<T>',
+      description: '从左到右浅合并属性，跳过 `undefined` 源与属性值，保留 `null`、`false`、`0`、`""`。',
+    },
+    {
+      name: 'mergeProperties',
+      kind: 'function',
+      type: '<T extends object>(sources: ReadonlyArray<Readonly<T> \| undefined>, options?: MergePropertiesOptions<NoInfer<T>>) => Partial<T>',
+      defaultValue: '{}',
+      description: '支持自定义 `shouldOverride(value, key)` 策略的从左到右浅合并。',
+    },
+    {
+      name: 'pickDefined',
+      kind: 'function',
+      type: '<TSource extends object, TKey extends keyof TSource>(source: TSource, fields: ReadonlyArray<TKey>) => Partial<Pick<TSource, TKey>>',
+      description: '按指定键浅选属性并过滤 `undefined`，保留 `null` 及其他假值。',
+    },
+    {
+      name: 'parseStaticCssColor',
+      kind: 'function',
+      type: '(input: string) => ParsedCssColor \| null',
+      description: '解析静态 CSS 颜色子集为归一化 `{ r, g, b, a }`，不支持动态颜色并返回 `null`。',
+    },
+    {
+      name: 'compositeOpaqueColor',
+      kind: 'function',
+      type: '(foreground: string, backdrop: string, weight: number) => `#${string}`',
+      description: '将静态前景色按 `[0, 1]` 权重 sRGB 预合成到不透明底色，输出小写 `#rrggbb`。',
+    },
+    {
+      name: 'staticCssNamedColorHexByName',
+      kind: 'constant',
+      type: 'Readonly<Record<string, `#${string}`>>',
+      description: '`parseStaticCssColor` 支持的全部 CSS 标准命名颜色及其小写 `#rrggbb` 映射。',
     },
   ]}
 />
@@ -175,5 +339,21 @@ const options = mergeDefinedProperties<{ color?: string | null; width?: number }
 ## 延伸阅读
 
 <LinkedSections
-  items={[{ title: 'API 参考', description: '查询公开类型与完整契约', url: '/kernel/packages/foundation/reference' }]}
+  items={[
+    {
+      title: '类型与契约',
+      description: '了解 PropertyPath、JSON 类型、内置基础 Schema 与性能追踪契约',
+      url: '/kernel/packages/foundation/types-schemas',
+    },
+    {
+      title: '校验与错误',
+      description: '了解上述工具抛出的 RetikzFoundationError 及其错误码分类',
+      url: '/kernel/packages/foundation/validation-errors',
+    },
+    {
+      title: 'API 参考',
+      description: '查阅全部公开工具的完整签名与 JSDoc',
+      url: '/kernel/packages/foundation/reference',
+    },
+  ]}
 />

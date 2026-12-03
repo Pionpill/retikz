@@ -1,4 +1,4 @@
-import type { CompiledScope, IRScope, Transform } from '@retikz/core';
+import type { CompiledScope, IRScope, ScopePlacementPreparation, Transform } from '@retikz/core';
 import {
   compileScope,
   compileScopeRectangleEnvelope,
@@ -29,10 +29,7 @@ import type {
 const unusedEnvelope = compileScopeRectangleEnvelope(undefined);
 
 /** 当前契约下，具名、显式形状及依赖自身锚点的放置仍需包络 */
-export const needsScopeEnvelope = (
-  ir: Omit<IRScope, 'children'>,
-  preparation: ReturnType<typeof prepareScopePlacement>,
-): boolean =>
+export const needsScopeEnvelope = (ir: Omit<IRScope, 'children'>, preparation: ScopePlacementPreparation): boolean =>
   ir.id !== undefined ||
   ir.boundingShape !== undefined ||
   preparation.preliminaryTransforms === undefined ||

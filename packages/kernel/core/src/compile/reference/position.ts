@@ -13,7 +13,7 @@ const evaluateLocalPosition = (position: EvaluablePosition, context: PositionEva
   }
 
   // ⚡消费已类型化的位置union，只按结构分支，不在每层重复校验字段值
-  if (Array.isArray(position)) return [position[0], position[1]];
+  if (Array.isArray(position)) return position;
   if ('direction' in position) {
     const reference = context.lookupReference(position.of, 'position');
     if (reference === undefined) return null;

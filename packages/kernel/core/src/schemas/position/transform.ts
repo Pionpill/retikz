@@ -1,4 +1,4 @@
-import { object, literal, number, strictObject, discriminatedUnion } from 'zod';
+import { literal, number, strictObject, discriminatedUnion } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { ScopeSelfPointSchema } from '../scope/self-point';
@@ -8,26 +8,26 @@ import { OffsetPositionSchema } from './offset';
 import { PolarPositionSchema } from './polar';
 
 /** 校验水平和竖直平移量 */
-const TranslateSchema = object({
+const TranslateSchema = strictObject({
   kind: literal('translate'),
   x: number(),
   y: number(),
 }).describe('Cartesian offsets in user units; positive y points down.');
 
 /** 校验按角度和距离指定的平移 */
-const PolarTranslateSchema = object({
+const PolarTranslateSchema = strictObject({
   kind: literal('polar-translate'),
   ...PolarPositionSchema.shape,
 });
 
 /** 校验相对已有节点的方向平移 */
-const AtTranslateSchema = object({
+const AtTranslateSchema = strictObject({
   kind: literal('at-translate'),
   ...AtPositionSchema.shape,
 });
 
 /** 校验相对参考位置的坐标偏移 */
-const OffsetTranslateSchema = object({
+const OffsetTranslateSchema = strictObject({
   kind: literal('offset-translate'),
   ...OffsetPositionSchema.shape,
   // 平移允许省略偏移量，此时直接移动到参考点
@@ -37,7 +37,7 @@ const OffsetTranslateSchema = object({
 });
 
 /** 校验按两点之间的比例指定的平移 */
-const BetweenTranslateSchema = object({
+const BetweenTranslateSchema = strictObject({
   kind: literal('between-translate'),
   ...BetweenPositionSchema.shape,
 });

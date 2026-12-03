@@ -6,6 +6,7 @@ import type { CanonicalNode } from '../../resolve';
 import { Anchor } from '../../shared';
 import { rect } from '../../shared/geometry';
 import { calculateOuterBoundaryRect } from '../boundary';
+import { hasPreparedOverall } from '../shared';
 import { emitCompiledNodeText, buildNodeTextStyle } from './content';
 import { emitNodeLabelPrimitives, calculateNodeLabelExtentPoints } from './label';
 import { emitNodeShapePrimitives } from './shape';
@@ -77,7 +78,7 @@ export const emitNode = (
   context: Pick<NodeCompileContext, 'round' | 'registerPaint'>,
   prepared?: PreparedNodeEmit,
 ): WithRequiredProperties<PreparedNodeEmit, 'overall'> => {
-  if (prepared?.overall !== undefined) return { ...prepared, overall: prepared.overall };
+  if (hasPreparedOverall(prepared)) return prepared;
 
   const { round, registerPaint } = context;
   const drawing = {

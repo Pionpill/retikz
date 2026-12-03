@@ -1,7 +1,7 @@
 import type { CurveSegmentSample } from '@retikz/math';
 
 import type { PathDefinitionLabel, ScenePrimitive } from '../../../../contract';
-import type { StrokePathResolution } from '../../../../resolve';
+import type { CanonicalPathStep, StrokePathResolution } from '../../../../resolve';
 import type { IRPosition } from '../../../../schemas';
 import { fallbackMeasurer } from '../../../text';
 import { emitPathLabelContent, measurePathLabel, placePathLabel, placePathLabelContent } from '../../label';
@@ -14,6 +14,10 @@ import type {
   StrokePathCompileContext,
 } from '../types';
 import type { StrokeInterruptionLabel } from './interruption';
+
+/** 提取可承载步骤标签的步骤配置 */
+const stepLabelOf = (step: CanonicalPathStep): PathDefinitionLabel | undefined =>
+  'label' in step ? step.label : undefined;
 
 /** 按当前声明计算标签测量与放置，几何记录不保存旧标签 */
 export const layoutStrokeLabels = (
@@ -57,15 +61,8 @@ export const layoutStrokeLabels = (
   };
   return {
     steps: (path.children ?? []).map((step, index) => {
-      if (
-        step.kind === 'move' ||
-        step.kind === 'cycle' ||
-        step.kind === 'rectangle' ||
-        !('label' in step) ||
-        step.label === undefined
-      )
-        return {};
-      const label = step.label;
+      const label = stepLabelOf(step);
+      if (label === undefined) return {};
       return layoutLabel(label, prepared?.steps?.[index], () =>
         positions === undefined
           ? {}
@@ -92,17 +89,10 @@ const visitStrokeLabels = <TLabel>(
   const children = resolution.canon.children ?? [];
   let interrupted: Array<{ label: PathDefinitionLabel; index: number }> | undefined;
   for (let index = 0; index < children.length; index++) {
-    const step = children[index];
-    if (
-      step.kind === 'move' ||
-      step.kind === 'rectangle' ||
-      step.kind === 'cycle' ||
-      !('label' in step) ||
-      step.label === undefined
-    )
-      continue;
-    if (step.label.interrupt) (interrupted ??= []).push({ label: step.label, index });
-    else visit(step.label, slots.steps?.[index], 'steps', index);
+    const label = stepLabelOf(children[index]);
+    if (label === undefined) continue;
+    if (label.interrupt) (interrupted ??= []).push({ label, index });
+    else visit(label, slots.steps?.[index], 'steps', index);
   }
   if (interrupted !== undefined)
     for (const { label, index } of interrupted) visit(label, slots.steps?.[index], 'steps', index);
@@ -125,7 +115,7 @@ export const emitStrokeLabels = (
   const boundsPoints: Array<IRPosition> = [];
   visitStrokeLabels(resolution, layouts, (label, layout, kind, index) => {
     const cached = prepared?.[kind]?.[index];
-    if (layout?.placement == null) {
+    if (layout?.placement === undefined || layout.placement === null) {
       slots[kind][index] = { ...cached, overall: null };
       return;
     }

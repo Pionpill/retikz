@@ -1,78 +1,92 @@
 ---
 title: 基座 · foundation
-description: 浏览 @retikz/foundation 为全仓提供的基础契约与通用工具
+description: 了解 @retikz/foundation 为全仓提供的通用类型、基础校验、数据结构快照、静态颜色、性能追踪与结构化错误骨架
 ---
 
-`@retikz/foundation` 提供不属于特定绘图领域、但可被所有包复用的基础契约。
-
-## 从配置到共享快照
-
-假设你正在编写一个 Retikz 扩展：配置需要用类型或 schema 表达边界，注册后又要避免外部修改影响运行结果，失败时还要让调用方知道由哪个包负责。这三件事分别对应基础契约、快照工具和结构化错误。它们可以独立使用，不要求每次调用都经过全部步骤。
-
-下面的例子把配置复制为冻结快照。随后修改原始配置，快照仍保持注册时的值；这适合将一份配置交给多个消费者读取。若只需保护集合结构，可以使用只读 Map；集合中的对象仍保留原身份，不能把浅只读当作深冻结。
-
-## 使用边界
-
-Foundation 只提供生态内共享的原子能力。图元字段由 Core 校验，几何计算由 Math 负责，主题继承由消费主题的能力处理。已有领域 schema 时直接使用其解析结果，不要额外套一轮 JSON 校验。需要复制并冻结独立数据时，再选择快照工具。
-
-## 安装与使用
-
-<PackageManagerInstall packages="@retikz/foundation" />
-
-```ts
-import { cloneAndFreezeJson } from '@retikz/foundation';
-
-const source = { id: 'diagram', settings: { grid: true } };
-const snapshot = cloneAndFreezeJson(source, 'diagram config');
-
-source.settings.grid = false;
-snapshot.settings.grid; // true
-Object.isFrozen(snapshot.settings); // true
-```
-
-上面的代码只是一个示例。Foundation 提供 Retikz 生态内可复用、与业务领域无关的基础能力。
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Foundation 根入口',
-      path: 'packages/kernel/foundation/src/index.ts',
-      startLine: 1,
-      endLine: 8,
-    },
-    {
-      label: '根入口与 subpath 契约测试',
-      path: 'packages/kernel/foundation/tests/public-surface.test.ts',
-      startLine: 4,
-      endLine: 39,
-    },
-  ]}
-/>
+`@retikz/foundation` 是 Retikz 依赖链最底层的基础包。它不包含任何节点、路径、坐标或主题语义，只沉淀全仓各个包都会反复用到的原子工具与公共契约——唯一生产依赖是 `zod`。
 
 <ComponentAlert
   type="tip"
-  title="面向 Retikz 内部与扩展作者"
-  description="Foundation 仅服务于 Retikz 内部包和社区扩展作者；它不是通用业务工具库，也不承诺对 Retikz 生态之外的场景提供兼容性或维护支持。"
+  title="适用读者"
+  description="Foundation 主要面向 Retikz 内部维护者和扩展作者。如果你只是用组件画图，通常不需要直接安装它；它也不承诺对 Retikz 生态之外的通用业务场景保持兼容。"
 />
 
 ## 职责一览
 
-| 文档       | 职责                           | 适合何时查阅               |
-| ---------- | ------------------------------ | -------------------------- |
-| 通用工具   | 只读集合、JSON 快照与静态颜色  | 需要复用通用工具时         |
-| 类型与契约 | 编译期类型与开放值构造器       | 需要复用基础类型工具时     |
-| 校验与错误 | 结构化错误与标量断言           | 需要确定失败边界时         |
-| API 参考   | 公开签名、类型、字段与校验契约 | 精确查询接口或 JSON 契约时 |
+| 文档       | 覆盖能力                                                                      | 何时查阅                                 |
+| ---------- | ----------------------------------------------------------------------------- | ---------------------------------------- |
+| 通用工具   | ID 分配、只读 Map、JSON 快照与比较、属性路径、对象浅合并/选取、静态 CSS 颜色  | 需要复用无领域工具或处理配置快照与色值   |
+| 类型与契约 | 10 个编译期类型工具、8 个内置标量/JSON Schema、开放字符串构造器与性能追踪契约 | 设计包内公开类型、Zod 校验或追踪输出     |
+| 校验与错误 | `RetikzError` 异常骨架、错误码命名规范、Foundation 错误码与标量断言           | 定义领域错误类或收窄非空字符串/正数      |
+| API 参考   | 根入口全部公开类型、函数、常量与 Schema 的完整签名与校验结构                  | 精确查阅参数、重载、默认值或 Schema 字段 |
+
+## 一份扩展配置如何串起这些能力
+
+写一个 Retikz 扩展时，你会连续遇到几类跟具体图形无关、但每个包都要处理的问题：
+
+1. **定义输入边界**：用 `RequireExactlyOne`、`OpenString` 和 `PositiveNumberSchema` 约束配置结构，既给编辑器保留内置值提示，又在入口拦住非法数值。
+2. **合并并冻结配置**：用 `mergeDefinedProperties` 叠加默认配置与用户输入，再用 `cloneAndFreezeJson` 把结果变成脱离原对象的深冻结快照，避免注册后被外部原地改动；若只需保护注册表本身不被增删，改用 `createReadonlyMap` 做浅快照即可。
+3. **定位变化与报告错误**：增量更新或校验失败时，用 `PropertyPath` 工具定位、排序和格式化出错字段；参数违约时通过 `assertPositiveNumber` 抛出你自己的 `RetikzError` 子类，让调用方一眼知道是哪个包、哪条契约失败了。
+4. **统计执行开销**：如果扩展需要向上层观测工具汇报“访问了多少元素、复用了多少、重算了多少”，直接实现统一的 `PerformanceTraceRecord` 与 `PerformanceTraceSink`。
+
+这些模块彼此独立，按需引入即可，不需要整套一起用。
+
+## 安装与使用
+
+Foundation 只提供包根入口（<ApiSourceLink label="src/index.ts" path="packages/kernel/foundation/src/index.ts" startLine={1}>`src/index.ts`</ApiSourceLink>），所有能力统一从 `@retikz/foundation` 导入，不暴露内部子路径。
+
+<PackageManagerInstall packages="@retikz/foundation" />
+
+下面演示一个最小闭环：把默认配置与用户覆写浅合并后，生成脱离原对象的深冻结快照。
+
+```ts
+import { cloneAndFreezeJson, mergeDefinedProperties } from '@retikz/foundation';
+
+type GridOptions = { columns?: number; label?: string };
+
+const merged = mergeDefinedProperties<GridOptions>([
+  { columns: 4, label: 'default' },
+  { columns: undefined, label: 'compact' },
+]);
+
+const snapshot = cloneAndFreezeJson(merged);
+
+merged.label = 'mutated';
+snapshot.label; // 'compact'
+Object.isFrozen(snapshot); // true
+```
+
+## 使用边界
+
+Foundation 刻意保持克制，只保留跨领域共享的最小原语：
+
+- **归其他包负责的能力**：几何向量与矩阵归 `@retikz/math`；绘图中间表示（IR）、图元语义、扩展定义（Definition）与主题继承归 `@retikz/core` 及上层领域包；编译会话与增量调度归 `@retikz/reconciler`。
+- **不重复校验**：已经有领域 Zod Schema 的输入，直接消费其 `parse()` 结果，不必再额外包一层 `JsonValueSchema` 或 `assertPlainDataContainers`。
+- **不依赖浏览器环境**：颜色工具只处理静态 CSS 颜色子集，不读取 DOM、CSS 变量或主题模式。
 
 ## 章节内容
 
 <LinkedSections
   items={[
-    { title: '通用工具', description: '集合、JSON 与静态颜色工具', url: '/kernel/packages/foundation/utilities' },
-    { title: '类型与契约', description: '类型工具与开放值构造器', url: '/kernel/packages/foundation/types-schemas' },
-    { title: '校验与错误', description: '结构化错误与标量断言', url: '/kernel/packages/foundation/validation-errors' },
-
-    { title: 'API 参考', description: '查询完整公开契约', url: '/kernel/packages/foundation/reference' },
-
-]}
+    {
+      title: '通用工具',
+      description: 'ID 分配、只读 Map、JSON 快照与比较、属性路径、对象操作与静态 CSS 颜色',
+      url: '/kernel/packages/foundation/utilities',
+    },
+    {
+      title: '类型与契约',
+      description: '编译期类型工具、内置基础 Schema、开放字符串构造器与性能追踪契约',
+      url: '/kernel/packages/foundation/types-schemas',
+    },
+    {
+      title: '校验与错误',
+      description: '结构化错误骨架、错误码规范与标量断言工厂',
+      url: '/kernel/packages/foundation/validation-errors',
+    },
+    {
+      title: 'API 参考',
+      description: '查阅 @retikz/foundation 根入口的全部公开符号与 Schema 定义',
+      url: '/kernel/packages/foundation/reference',
+    },
+  ]}
 />

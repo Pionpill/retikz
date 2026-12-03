@@ -10,8 +10,8 @@ import type { AxisAlignedBounds } from '@retikz/math';
 export const updateWeaveScopeEnvelope = (
   layouts: ReadonlyArray<CompiledReferenceGeometry>,
   previousLayouts: ReadonlyArray<CompiledReferenceGeometry>,
-  previousBounds: Readonly<AxisAlignedBounds>,
-): Readonly<AxisAlignedBounds> | undefined => {
+  previousBounds: AxisAlignedBounds,
+): AxisAlignedBounds | undefined => {
   if (layouts.length !== previousLayouts.length) return calculateScopeEnvelopeBounds(layouts);
   let bounds = previousBounds;
   for (let index = 0; index < layouts.length; index++) {

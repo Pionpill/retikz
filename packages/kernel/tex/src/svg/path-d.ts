@@ -71,9 +71,6 @@ export const parsePathD = (d: string): Array<SvgPathCommand> => {
       tokenIndex++;
     } else if (currentCommand === '') {
       throwMalformedPathError('Path d starts with a number');
-    } else if (currentCommand === 'M' || currentCommand === 'm') {
-      // 隐式后续坐标对在 M 后视作 L
-      currentCommand = currentCommand === 'M' ? 'M' : 'm';
     }
 
     const activeCommand = currentCommand;

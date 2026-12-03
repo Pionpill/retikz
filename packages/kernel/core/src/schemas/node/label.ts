@@ -1,6 +1,6 @@
 import type { ValueOf } from '@retikz/foundation';
 import { NormalizedFractionSchema } from '@retikz/foundation';
-import { strictObject, enum as zodEnum, object, union, number, boolean } from 'zod';
+import { strictObject, enum as zodEnum, union, number, boolean } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { Anchor, Side } from '../../shared';
@@ -54,7 +54,7 @@ export const NodeLabelPinSchema = strictObject({
 }).describe('Leader line style overrides for an outside node label.');
 
 /** 校验节点标签的非内容配置及内外放置与引线约束 */
-export const NodeLabelConfigSchema = object({
+export const NodeLabelConfigSchema = strictObject({
   ...createLabelVisualStyleShape({
     textColor: 'Label text color; falls back to currentColor.',
     opacity: 'Overrides the node opacity; omitted values inherit it.',

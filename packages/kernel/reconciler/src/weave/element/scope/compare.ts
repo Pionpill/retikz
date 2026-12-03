@@ -1,11 +1,11 @@
-import type { CanonicalScope } from '@retikz/core';
+import type { CanonicalScope, CanonicalScopeInheritance, CanonicalScopeTransform } from '@retikz/core';
 import { compareProperties, jsonStructuralEquals } from '@retikz/foundation';
 
 import { compareReferenceGeometry } from '../../shared';
 import type { WeaveScopeState } from '../../shared';
 
 /** 继承来自父级和局部默认合并；只比较默认通道及主题字段，不深扫整个继承树 */
-const compareInheritance = (previous: CanonicalScope['inheritance'], current: CanonicalScope['inheritance']): boolean =>
+export const compareInheritance = (previous: CanonicalScopeInheritance, current: CanonicalScopeInheritance): boolean =>
   compareProperties(previous, current) ||
   (compareProperties(previous.defaults, current.defaults) &&
     previous.theme.name === current.theme.name &&
@@ -14,7 +14,7 @@ const compareInheritance = (previous: CanonicalScope['inheritance'], current: Ca
     compareProperties(previous.theme.colors.categorical, current.theme.colors.categorical));
 
 /** 变换内可能含嵌套目标表达式；域内值比较用于消除显式默认值与省略值的差异 */
-const compareTransform = (previous: CanonicalScope['transform'], current: CanonicalScope['transform']): boolean =>
+const compareTransform = (previous: CanonicalScopeTransform, current: CanonicalScopeTransform): boolean =>
   compareProperties(previous, current) ||
   (jsonStructuralEquals(previous.position, current.position) &&
     jsonStructuralEquals(previous.transforms, current.transforms));

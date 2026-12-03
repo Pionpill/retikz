@@ -97,10 +97,10 @@ export class WeaveSceneOutput {
   private readonly captured = new WeakMap<ScenePrimitive, Pick<OutputRow, 'author' | 'slot' | 'binding'>>();
 
   /** 仅借用仍属于本次会话成功基线的图元 */
-  readonly retains = (primitive: ScenePrimitive) => {
+  private retains(primitive: ScenePrimitive): boolean {
     const saved = this.captured.get(primitive);
     return saved !== undefined && this.committed.get(saved.author)?.get(saved.slot)?.binding === saved.binding;
-  };
+  }
 
   /** 对已保留的顶层单图元贡献就地确定变化，不遍历整图寻找发生变化的节点 */
   prepareRetained(changed: ReadonlySet<WeaveEntry>, before: Scene, after: Scene, revision: number) {

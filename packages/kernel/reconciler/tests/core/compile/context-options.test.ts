@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { RetikzCoreError } from '../../../../core/src';
 import type { IRScene } from '../../../../core/src';
 import { createSharedCompileContext } from '../../../src/compile';
 import type { CompileOptions } from '../../../src/compile';
+import { RetikzReconcilerError } from '../../../src/error';
 import { compileTestResult } from '../../helpers/compilation';
 
 describe('编译配置数值边界', () => {
@@ -23,7 +23,7 @@ describe('编译配置数值边界', () => {
     expect(compileTestResult(fixed, { padding: 7 }).scene.layout).toEqual(
       compileTestResult(fixed, { padding: 0 }).scene.layout,
     );
-    expect(() => compileTestResult(fixed, { padding: -1 })).toThrow(RetikzCoreError);
+    expect(() => compileTestResult(fixed, { padding: -1 })).toThrow(RetikzReconcilerError);
   });
 
   const invalidOptions: Array<CompileOptions> = [
@@ -45,7 +45,9 @@ describe('编译配置数值边界', () => {
   ];
 
   it.each(invalidOptions)('空场景也拒绝非法配置 %j', options => {
-    expect(() => compileTestResult({ type: 'scene', version: 1, children: [] }, options)).toThrow(RetikzCoreError);
+    expect(() => compileTestResult({ type: 'scene', version: 1, children: [] }, options)).toThrow(
+      RetikzReconcilerError,
+    );
   });
 
   it('接受零边界并保留负相对距离', () => {

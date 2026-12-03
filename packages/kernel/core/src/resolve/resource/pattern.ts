@@ -45,7 +45,7 @@ const resolvePatternLineStyle = (
   if (hasOwn(override, 'dashPattern') || hasOwn(override, 'dashed') || hasOwn(override, 'dotted')) {
     const dashPattern = resolveDashPattern(override.dashPattern, override.dashed, override.dotted);
     if (dashPattern === undefined) delete resolved.dashPattern;
-    else resolved.dashPattern = [...dashPattern];
+    else resolved.dashPattern = dashPattern;
   }
 
   return resolved;
@@ -63,12 +63,7 @@ export const resolvePatternStyle = (
     baseInput,
     bindStroke,
   );
-  const resolved: {
-    base: PatternLineResolution;
-    horizontalStyle?: PatternLineResolution;
-    verticalStyle?: PatternLineResolution;
-    lineStyleCycle?: NonNullable<PatternStyleResolution['lineStyleCycle']>;
-  } = { base };
+  const resolved: PatternStyleResolution = { base };
 
   if (spec.horizontalStyle !== undefined) {
     resolved.horizontalStyle = resolvePatternLineStyle(base, spec.horizontalStyle, bindStroke);
@@ -85,9 +80,7 @@ export const resolvePatternStyle = (
       period: cycle.period,
       styles: Array.from({ length: cycle.period }, (_, index) => {
         const override = overridesByIndex.get(index);
-        return override === undefined
-          ? resolvePatternLineStyle(base, {}, bindStroke)
-          : resolvePatternLineStyle(base, override, bindStroke);
+        return override === undefined ? base : resolvePatternLineStyle(base, override, bindStroke);
       }),
     };
   }

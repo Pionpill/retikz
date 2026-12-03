@@ -1,6 +1,7 @@
 import type { RetikzError } from './error';
 import { RetikzFoundationError, RetikzFoundationErrorCode } from './error';
-import { NonBlankStringSchema, PositiveNumberSchema } from './schema';
+
+const NON_WHITESPACE_PATTERN = /\S/u;
 
 /**
  * 拒绝空串和全空白字符串
@@ -10,7 +11,7 @@ import { NonBlankStringSchema, PositiveNumberSchema } from './schema';
  * @throws 校验失败时抛出工厂返回的领域错误或 RetikzFoundationError；工厂自身抛出的异常原样传播
  */
 export const assertNonEmptyString = (value: string, label: string, createOwnerError?: () => RetikzError): void => {
-  if (!NonBlankStringSchema.safeParse(value).success) {
+  if (!NON_WHITESPACE_PATTERN.test(value)) {
     if (createOwnerError !== undefined) throw createOwnerError();
 
     throw new RetikzFoundationError({
@@ -30,7 +31,7 @@ export const assertNonEmptyString = (value: string, label: string, createOwnerEr
  * @throws 校验失败时抛出工厂返回的领域错误或 RetikzFoundationError；工厂自身抛出的异常原样传播
  */
 export const assertPositiveNumber = (value: number, label: string, createOwnerError?: () => RetikzError): void => {
-  if (!PositiveNumberSchema.safeParse(value).success) {
+  if (!Number.isFinite(value) || value <= 0) {
     if (createOwnerError !== undefined) throw createOwnerError();
 
     throw new RetikzFoundationError({

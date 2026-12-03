@@ -6,18 +6,18 @@ import { WeaveLookup } from './lookup';
 import { readWeaveCandidate, readWeaveCurrent } from './read';
 
 /** 名称查询保留消费者身份与原有声明阶段，不以队列执行顺序改变可见性 */
-export type WeaveNameQuery = Readonly<{
+export type WeaveNameQuery = {
   consumer: WeaveEntry;
   name: string;
   visibility: 'declaration' | 'closed';
-}>;
+};
 
 /** 查询命中的作者身份与具体声明；生成名称仍归所属 Composite */
-export type WeaveNameBinding = Readonly<{
+export type WeaveNameBinding = {
   entry: WeaveEntry;
   path: PropertyPath;
   generated?: NamespaceFrameChange;
-}>;
+};
 
 type CompositeEntry = Extract<WeaveEntry, { type: 'composite' }>;
 
@@ -26,7 +26,7 @@ export class WeaveNameIndex {
   /** 名称与可能生成名称的作者声明，结构地址由共享索引提供 */
   private readonly declarations: WeaveLookup<string, ReadonlySet<WeaveEntry>>;
 
-  private readonly composites: WeaveLookup<Extract<WeaveEntry, { type: 'composite' }>, true>;
+  private readonly composites: WeaveLookup<CompositeEntry, true>;
 
   private ordered?: Array<{ entry: CompositeEntry; path: PropertyPath }>;
 
@@ -109,7 +109,7 @@ export class WeaveNameIndex {
   /** 外部生成名称按实例准备结果查询；调用方先完成可见 Composite 的名称发布 */
   lookup(
     query: WeaveNameQuery,
-    generatedBindings: (entry: Extract<WeaveEntry, { type: 'composite' }>) => ReadonlyArray<NamespaceFrameChange>,
+    generatedBindings: (entry: CompositeEntry) => ReadonlyArray<NamespaceFrameChange>,
     committed = false,
     previousCandidate?: (index: number, entry: CompositeEntry) => number,
   ): WeaveNameBinding | undefined {
