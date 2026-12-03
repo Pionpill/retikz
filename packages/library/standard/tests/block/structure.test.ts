@@ -15,14 +15,15 @@ import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
 import {
-  composeBlock,
-  composeBlockContent,
-  composeBlockFooter,
-  composeBlockHeader,
-  composeBlockSection,
-  composeBlockTitle,
-  composeBlockDescription,
-} from '../../src/block/_structure';
+  block,
+  blockContent,
+  blockFooter,
+  blockField,
+  blockHeader,
+  blockSection,
+  blockTitle,
+  blockDescription,
+} from '../../src/block';
 import { createSurface, surfaceDefinition } from '../../src/presentation';
 import { fullScopeProps } from '../composites/presentation/scope-props';
 import { compileTestResult } from '../helpers/compilation';
@@ -84,14 +85,14 @@ const groups = (primitives: ReadonlyArray<ScenePrimitive>): Array<GroupPrimitive
 
 describe('Block 内部结构编译', () => {
   it('按内容确定尺寸，padding 只消费一次且没有旧最小宽度', () => {
-    const result = compile(composeBlock({ id: 'block', padding: 5, children: [node('child')] }));
+    const result = compile(block({ id: 'block', padding: 5, children: [node('child')] }));
     expect(result.observed.slotSize).toEqual({ width: 30, height: 20 });
     expect(bounds(result, 'child')).toMatchObject({ x: 5, y: 5, width: 20, height: 10 });
   });
 
   it('固定尺寸包含 padding，根 transform 与 meta 仅落一次', () => {
     const result = compile(
-      composeBlock({
+      block({
         id: 'block',
         padding: 5,
         size: { x: { kind: 'fixed', value: 100 }, y: { kind: 'fixed', value: 50 } },
@@ -108,7 +109,7 @@ describe('Block 内部结构编译', () => {
   });
 
   it('fill 使用父级有限尺寸，缺少有限 proposal 时保留下层失败', () => {
-    const child = composeBlockContent({ padding: 5, size: { x: { kind: 'fill' } }, children: [node('child')] });
+    const child = blockContent({ padding: 5, size: { x: { kind: 'fill' } }, children: [node('child')] });
     expect(
       compile(child, { x: { kind: 'exact', value: 80 }, y: { kind: 'intrinsic', mode: 'natural' } }).observed.slotSize,
     ).toEqual({ width: 80, height: 20 });
@@ -117,11 +118,11 @@ describe('Block 内部结构编译', () => {
 
   it('开放树保留区域重复、嵌套及 authored 顺序', () => {
     const result = compile(
-      composeBlock({
+      block({
         children: [
-          composeBlockFooter({ padding: 0, children: [node('first')] }),
-          composeBlockContent({ padding: 0, children: [composeBlockSection({ children: [node('second')] })] }),
-          composeBlockFooter({ padding: 0, children: [node('third')] }),
+          blockFooter({ padding: 0, children: [node('first')] }),
+          blockContent({ padding: 0, children: [blockSection({ children: [node('second')] })] }),
+          blockFooter({ padding: 0, children: [node('third')] }),
         ],
       }),
     );
@@ -136,25 +137,25 @@ describe('Block 内部结构编译', () => {
       schema: CompositeBaseSchema.extend({ namespace: literal('third'), type: literal('annotation') }),
       compile: () => ({ children: [node('annotation', 25, 12)] }),
     });
-    const result = compile(composeBlockContent({ children: [{ namespace: 'third', type: 'annotation' }] }), undefined, [
+    const result = compile(blockContent({ children: [{ namespace: 'third', type: 'annotation' }] }), undefined, [
       annotation,
     ]);
-    expect(result.observed.slotSize).toEqual({ width: 49, height: 36 });
-    expect(bounds(result, 'annotation')).toEqual({ x: 12, y: 12, width: 25, height: 12 });
+    expect(result.observed.slotSize).toEqual({ width: 49, height: 30 });
+    expect(bounds(result, 'annotation')).toEqual({ x: 12, y: 6, width: 25, height: 12 });
   });
 
   it.each([
-    ['Header', composeBlockHeader, 44, 34],
-    ['Content', composeBlockContent, 44, 34],
-    ['Footer', composeBlockFooter, 44, 34],
-    ['Section', composeBlockSection, 20, 10],
+    ['Header', blockHeader, 44, 28],
+    ['Content', blockContent, 44, 28],
+    ['Footer', blockFooter, 44, 34],
+    ['Section', blockSection, 20, 10],
   ] as const)('%s 可独立组合并应用自身默认 padding', (_name, composeRegion, width, height) => {
     expect(compile(composeRegion({ children: [node('child')] })).observed.slotSize).toEqual({ width, height });
   });
 
   it('显式零间距/内边距/圆角和 none 边框覆盖默认', () => {
     const result = compile(
-      composeBlockContent({
+      blockContent({
         padding: 0,
         gap: 0,
         cornerRadius: 0,
@@ -166,36 +167,45 @@ describe('Block 内部结构编译', () => {
     expect(bounds(result, 'b').y).toBe(10);
   });
 
-  it('Header 主体增长，accessory 保持自然宽度', () => {
+  it('Header 主体增长，suffix 保持自然宽度', () => {
     const result = compile(
-      composeBlockHeader({
+      blockHeader({
         padding: 0,
         size: { x: { kind: 'fixed', value: 100 } },
         children: [node('main')],
-        accessory: node('accessory', 10, 6),
+        suffix: node('suffix', 10, 6),
       }),
     );
     expect(result.observed.slotSize).toEqual({ width: 100, height: 10 });
-    expect(bounds(result, 'accessory')).toMatchObject({ x: 90, y: 2, width: 10, height: 6 });
+    expect(bounds(result, 'suffix')).toMatchObject({ x: 90, y: 0, width: 10, height: 6 });
   });
 
   it('Header 空槽不产生间距，主体 contentGap 只作用于主体', () => {
-    const accessoryOnly = compile(composeBlockHeader({ padding: 0, children: [], accessory: node('accessory') }));
-    expect(accessoryOnly.observed.slotSize).toEqual({ width: 20, height: 10 });
-    expect(bounds(accessoryOnly, 'accessory').x).toBe(0);
-    const mainOnly = compile(composeBlockHeader({ padding: 0, children: [node('a'), node('b')] }));
+    const suffixOnly = compile(blockHeader({ padding: 0, children: [], suffix: node('suffix') }));
+    expect(suffixOnly.observed.slotSize).toEqual({ width: 20, height: 10 });
+    expect(bounds(suffixOnly, 'suffix').x).toBe(0);
+    const mainOnly = compile(blockHeader({ padding: 0, children: [node('a'), node('b')] }));
     expect(mainOnly.observed.slotSize).toEqual({ width: 20, height: 24 });
     expect(bounds(mainOnly, 'b').y).toBe(14);
   });
 
+  it('省略 label 不生成列或间距；显式空标签仍保留标签列', () => {
+    const value = node('value');
+    const onlyValue = compile(blockField({ value, labelWidth: 90 }));
+    expect(bounds(onlyValue, 'value').x).toBe(0);
+    expect(onlyValue.observed.slotSize.width).toBe(20);
+    for (const label of ['', 'Name']) {
+      expect(bounds(compile(blockField({ label, value, labelWidth: 90 })), 'value').x).toBe(98);
+    }
+    const onlyText = compile(blockField({ value: 'Logic' }));
+    expect(sceneNodes(onlyText.output.scene)).toHaveLength(1);
+  });
+
   it('Footer 使用 row/end，自然参与根布局而不贴底', () => {
     const result = compile(
-      composeBlock({
+      block({
         size: { x: { kind: 'fixed', value: 100 }, y: { kind: 'fixed', value: 80 } },
-        children: [
-          node('content'),
-          composeBlockFooter({ padding: 0, children: [node('left', 10), node('right', 10)] }),
-        ],
+        children: [node('content'), blockFooter({ padding: 0, children: [node('left', 10), node('right', 10)] })],
       }),
     );
     expect(bounds(result, 'left')).toMatchObject({ x: 72, y: 10 });
@@ -203,16 +213,14 @@ describe('Block 内部结构编译', () => {
   });
 
   it('空区域保留确定尺寸、padding 和根身份', () => {
-    const result = compile(
-      composeBlockHeader({ id: 'empty', size: { x: { kind: 'fixed', value: 60 } }, children: [] }),
-    );
-    expect(result.observed.slotSize).toEqual({ width: 60, height: 24 });
+    const result = compile(blockHeader({ id: 'empty', size: { x: { kind: 'fixed', value: 60 } }, children: [] }));
+    expect(result.observed.slotSize).toEqual({ width: 60, height: 18 });
     expect(groups(result.output.scene.primitives).filter(group => group.id === 'empty')).toHaveLength(1);
   });
 
   it('完整 Scope 与手写 Surface/Flex 结果等价，保留公开下层产物', () => {
-    const children = [composeBlockTitle({ id: 'title', text: 'Title', meta: { authored: true } })];
-    const result = compile(composeBlockContent({ ...fullScopeProps, padding: 0, gap: 0, children }));
+    const children = [blockTitle({ id: 'title', text: 'Title', meta: { authored: true } })];
+    const result = compile(blockContent({ ...fullScopeProps, padding: 0, gap: 0, children }));
     const ordinary = compile(
       createSurface({
         ...fullScopeProps,
@@ -233,7 +241,7 @@ describe('Block 内部结构编译', () => {
 
   it('Surface 保持背景/内容/边框隔离与双层裁剪，不改变 allocation', () => {
     const result = compile(
-      composeBlock({
+      block({
         id: 'clipped',
         size: { x: { kind: 'fixed', value: 40 }, y: { kind: 'fixed', value: 30 } },
         background: { fill: '#fff' },
@@ -262,11 +270,11 @@ describe('Block 内部结构编译', () => {
       primitives.flatMap(primitive =>
         primitive.type === 'group' ? pathsOf(primitive.children) : primitive.type === 'path' ? [primitive] : [],
       );
-    const defaults = pathsOf(compile(composeBlock({ children: [node('child')] })).output.scene.primitives);
+    const defaults = pathsOf(compile(block({ children: [node('child')] })).output.scene.primitives);
     expect(defaults).toHaveLength(1);
     expect(defaults[0]).toMatchObject({ strokeOpacity: 0.2, strokeWidth: 1, fill: 'none' });
     const replacement = pathsOf(
-      compile(composeBlock({ border: { stroke: '#000' }, children: [node('child')] })).output.scene.primitives,
+      compile(block({ border: { stroke: '#000' }, children: [node('child')] })).output.scene.primitives,
     );
     expect(replacement[0]).toMatchObject({ stroke: '#000' });
     expect(replacement[0]).not.toHaveProperty('strokeOpacity');
@@ -274,11 +282,11 @@ describe('Block 内部结构编译', () => {
 
   it('显式局部 namespace 隔离同名 child，不产生内部公共身份', () => {
     const result = compile(
-      composeBlock({
+      block({
         id: 'root',
         children: [
-          composeBlockContent({ id: 'a', localNamespace: true, children: [node('member')] }),
-          composeBlockContent({ id: 'b', localNamespace: true, children: [node('member')] }),
+          blockContent({ id: 'a', localNamespace: true, children: [node('member')] }),
+          blockContent({ id: 'b', localNamespace: true, children: [node('member')] }),
         ],
       }),
     );
@@ -292,41 +300,39 @@ describe('Block 内部结构编译', () => {
 
   it('padding 无法容纳时保留下层失败，不改成 content fallback', () => {
     expect(() =>
-      compile(
-        composeBlockContent({ padding: 12, size: { x: { kind: 'fixed', value: 10 } }, children: [node('child')] }),
-      ),
+      compile(blockContent({ padding: 12, size: { x: { kind: 'fixed', value: 10 } }, children: [node('child')] })),
     ).toThrow(/padding|minimum|fit/i);
   });
 
   it('省略与可选 undefined 等价，生成的下层 IR 可直接消费', () => {
-    const title = composeBlockTitle({
+    const title = blockTitle({
       text: 'Title',
       id: undefined,
       style: { font: { size: undefined } },
       layout: { padding: undefined },
     });
-    expect(compile(composeBlockContent({ padding: undefined, size: undefined, children: [title] })).output).toEqual(
-      compile(composeBlockContent({ children: [composeBlockTitle({ text: 'Title' })] })).output,
+    expect(compile(blockContent({ padding: undefined, size: undefined, children: [title] })).output).toEqual(
+      compile(blockContent({ children: [blockTitle({ text: 'Title' })] })).output,
     );
   });
 
   it('生成的合法 child JSON 往返等价，编译不修改输入', () => {
-    const options = { padding: 0, children: [composeBlockTitle({ text: 'Title' })] };
+    const options = { padding: 0, children: [blockTitle({ text: 'Title' })] };
     const before = JSON.stringify(options);
-    const child = composeBlockContent(options);
+    const child = blockContent(options);
     expect(compile(JSON.parse(JSON.stringify(child))).output).toEqual(compile(child).output);
     expect(JSON.stringify(options)).toBe(before);
   });
 
   it('普通 Node 承担标题/说明的测量，字体覆盖逐字段保留', () => {
-    const title = composeBlockTitle({ id: 'title', text: 'Title', style: { font: { family: 'serif', size: 20 } } });
-    const description = composeBlockDescription({ text: 'Description' });
-    expect(title.style?.font).toEqual({ family: 'serif', size: 20, weight: 'bold' });
+    const title = blockTitle({ id: 'title', text: 'Title', style: { font: { family: 'serif', size: 20 } } });
+    const description = blockDescription({ text: 'Description' });
+    expect(title.style?.font).toEqual({ family: 'serif', size: 20, weight: 600 });
     const ordinary: IRNode = {
       type: 'node',
       id: 'title',
       text: 'Title',
-      style: { fill: 'none', stroke: 'none', font: { size: 20, weight: 'bold', family: 'serif' } },
+      style: { fill: 'none', stroke: 'none', font: { size: 20, weight: 600, family: 'serif' } },
       layout: { padding: 0, margin: 0, minimumSize: 0 },
     };
     expect(compile(title).output.scene).toEqual(compile(ordinary).output.scene);
@@ -334,11 +340,11 @@ describe('Block 内部结构编译', () => {
   });
 
   it('布局 refinement、缺失 child provider 和重复身份保持真实诊断', () => {
-    expect(() => compile(composeBlockContent({ alignItems: 'first-baseline', children: [node('child')] }))).toThrow(
+    expect(() => compile(blockContent({ alignItems: 'first-baseline', children: [node('child')] }))).toThrow(
       /baseline/i,
     );
-    expect(() => compile(composeBlock({ children: [{ namespace: 'missing', type: 'child' }] }))).toThrow(/missing/i);
-    expect(compile(composeBlock({ children: [node('duplicate'), node('duplicate')] })).warnings).toEqual(
+    expect(() => compile(block({ children: [{ namespace: 'missing', type: 'child' }] }))).toThrow(/missing/i);
+    expect(compile(block({ children: [node('duplicate'), node('duplicate')] })).warnings).toEqual(
       expect.arrayContaining([expect.objectContaining({ code: 'DUPLICATE_NODE_ID' })]),
     );
   });

@@ -18,7 +18,7 @@ const composeText = (options: BlockTextOptions, defaults: NonNullable<IRNode['st
   layout: mergeBlockProperties<NonNullable<IRNode['layout']>>(BLOCK_TEXT_LAYOUT, options.layout),
 });
 
-/** 以普通 Node 提供 base/bold 标题角色 */
+/** 以普通 Node 提供 base/600 标题角色 */
 export const composeBlockTitle = (options: BlockTextOptions): IRNode => composeText(options, BLOCK_TEXT_STYLES.title);
 
 /** 以普通 Node 提供 xs 与 0.7 opacity 的说明角色 */

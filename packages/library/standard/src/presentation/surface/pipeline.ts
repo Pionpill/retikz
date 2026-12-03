@@ -129,8 +129,19 @@ export const compileSurface = (sourceSurface: IRSurface, context: CompositeCompi
   void _border;
   void _cornerRadius;
 
+  // Path 外观不参与 Core Scope 的锚点包络。用私有坐标把 padding 和空白分配区也纳入具名 Surface 的几何。
+  const envelope =
+    scopeProps.id === undefined
+      ? []
+      : [
+          context.createScope({ localNamespace: true }, [
+            { type: 'coordinate', id: 'min', position: [0, 0] },
+            { type: 'coordinate', id: 'max', position: [width, height] },
+          ]),
+        ];
+
   return {
     allocationBounds,
-    children: [context.createScope(scopeProps, [...background, content, ...border])],
+    children: [context.createScope(scopeProps, [...background, ...envelope, content, ...border])],
   };
 };
