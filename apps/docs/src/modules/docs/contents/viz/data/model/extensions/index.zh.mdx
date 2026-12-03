@@ -1,46 +1,44 @@
 ---
 title: 扩展机制
-description: 定义字段格式、分类顺序与运行时解析器，同时保持数据模型配置可序列化。
+description: 注册自定义字段解析格式、分类排序规则或运行时字段解析器，同时保持字段模型可序列化为 JSON。
 ---
 
-数据模型支持扩展字段解析与分类顺序。可复用的解析规则注册为具名格式，一次性或数据源专用规则通过运行时字段解析器（resolver）提供；两者都不会把函数写进可序列化配置。
+当内置格式或排序规则无法表达业务数据（例如 `'1.2K'` 缩写金额、`'2026Q1'` 季度标签或按特定规则排序的类别）时，可以通过数据模型的三个扩展入口补齐能力。所有解析函数与比较器都留在运行时，字段模型中只保存可序列化的名称。
 
 ## 适用边界
 
-先阅读[字段类型](/viz/data/model/field-types)与[数据接入](/viz/data/model/intake)，优先使用内置格式和排序规则。只有新的存储格式会跨数据源复用时才注册 `FieldFormatDefinition`；只服务当前数据源的解析分支使用 `resolveField`。
+先优先复用[数据接入](/viz/data/model/intake)中的内置格式与排序规则。需要扩展时按复用范围选择入口：
 
-| 扩展入口            | 解决什么                 | 配置保存什么  |
-| ------------------- | ------------------------ | ------------- |
-| `defineFieldOrder`  | 自定义类别比较规则       | `order` 名称  |
-| `defineFieldFormat` | 可复用字段存储格式       | `format` 名称 |
-| `resolveField`      | 临时类型覆盖与字段解析器 | 不进入配置    |
+| 扩展入口            | 适用场景                               | 进入模型配置的内容 |
+| ------------------- | -------------------------------------- | ------------------ |
+| `defineFieldFormat` | 可跨数据源复用的值解析格式             | `format` 名称      |
+| `defineFieldOrder`  | 可跨数据源复用的分类域排序规则         | `order` 名称       |
+| `resolveField`      | 仅针对当前数据源的一次性类型或解析覆盖 | 不进入配置         |
 
-`fieldMap` 只负责把逻辑字段映射到真实路径，不执行解析，也不是扩展注册机制。字段测量类型仍是封闭的 `continuous`、`temporal` 与 `categorical`；自定义解析最终必须落到这三种规范值域。
+自定义解析的输出仍须落入三种规范测量值域（`continuous`、`temporal`、`categorical`）。
 
 ## 定义字段格式
 
-需要通过名称引用、可跨数据源复用的格式使用 `defineFieldFormat`。`name` 是 model 中的引用键，`impliedType` 声明规范值类型，`parse` 把原始值转换为字符串、有限数值或 `undefined`。
+使用 `defineFieldFormat` 声明具名解析格式：`name` 是模型中的引用键，`impliedType` 声明目标测量类型，`parse` 把原始值转为规范值（返回 `undefined` 或 `NaN` 表示无法解析）。
 
-报表中的收入可能写成 `'1.2K'`，但计算和绘图需要数值 `1200`。下面自定义一个名为 `thousands` 的解析格式：`K` 表示千，去掉 `K` 后缀，将前面的数字乘以 `1000`，并把字段类型确定为 `continuous`。例如，`'1.2K' → 1200`、`'2.4K' → 2400`；普通数值和不带后缀的数字串按原数值处理。
-
-`thousands` 是本示例注册的名称，不是内置格式。将定义加入本次数据处理使用的格式注册表后，收入字段用 `format: 'thousands'` 引用它；`model` 只保存格式名，解析函数留在运行时。
+下面的例子把 `'1.2K'`、`'2.4K'` 这样的千分缩写字符串解析为连续数值 `1200`、`2400`，并注册为 `thousands` 格式：
 
 <ComponentPreview
   files={['extension-format', 'extension-format-preview.tsx', 'extension-format.data.ts']}
   defaultSourceFile="extension-format-preview.tsx"
   size="lg"
-  caption="输入表保留原始“K”字符串；定义提供解析器，model 只保存格式名。"
+  caption="输入表保留原始 'K' 字符串；模型只保存格式名 thousands，解析函数在运行时注入。"
 />
 
-关键是定义解析规则、注册名称，再由字段声明引用；下面直接展示 Data API：
+定义并通过 `resolveFormatRegistry` 注册即可直接用于 Data API：
 
 ```ts
 import type { IRDataModel } from '@retikz/data';
-import { defineFieldFormat, resolveFormatRegistry } from '@retikz/data';
+import { defineFieldFormat, FieldMeasurementType, resolveFormatRegistry } from '@retikz/data';
 
 const thousands = defineFieldFormat({
   name: 'thousands',
-  impliedType: 'continuous',
+  impliedType: FieldMeasurementType.Continuous,
   parse: raw => {
     if (typeof raw === 'number') return raw;
     if (typeof raw !== 'string') return undefined;
@@ -49,6 +47,7 @@ const thousands = defineFieldFormat({
     return Number.isFinite(value) ? value : undefined;
   },
 });
+
 const model: IRDataModel = [{ name: 'revenue', format: 'thousands' }];
 const registry = resolveFormatRegistry([thousands]);
 registry.get('thousands')?.parse('1.2K'); // 1200
@@ -56,7 +55,9 @@ registry.get('thousands')?.parse('1.2K'); // 1200
 
 ## 定义分类顺序
 
-内置自然排序适合版本标签与编号；语言排序或其它业务规则可通过 `defineFieldOrder` 定义。下面注册 `labelLength`，默认按标签长度比较，等长标签保持出现顺序。切换内置规则可以比较结果；长度排序只是演示自定义比较器，并不等价于版本号排序。
+内置自然排序覆盖了常见版本号与编号；需要自定义类别比较逻辑时，使用 `defineFieldOrder` 定义具名比较器。比较函数 `compare(a, b, context)` 返回有限数值：负数表示 `a` 在前、正数表示 `b` 在前、`0` 表示顺序等价（不会合并类别）；`context.values` 提供当前去重后的有效类别列表。
+
+下面注册按标签长度排序的 `labelLength` 规则，并与内置排序对照：
 
 <ComponentPreview
   files={[
@@ -68,8 +69,6 @@ registry.get('thousands')?.parse('1.2K'); // 1200
   size="lg"
 />
 
-定义比较器并注册后，可以直接用 Data API 生成分类域：
-
 ```ts
 import { defineFieldOrder, resolveCategoryDomain, resolveFieldOrderRegistry } from '@retikz/data';
 
@@ -77,37 +76,35 @@ const labelLength = defineFieldOrder({
   name: 'labelLength',
   compare: (a, b) => String(a).length - String(b).length,
 });
+
 const registry = resolveFieldOrderRegistry([labelLength]);
 const domain = resolveCategoryDomain(['10.18', '2.0', '10.2', '10.2.0'], 'labelLength', registry);
 // ['2.0', '10.2', '10.18', '10.2.0']
 ```
 
-定义包含 `name` 与 `compare(a, b, context)`。比较器返回有限数值：负数表示 a 在前，零表示同序，正数表示 a 在后；`context.values` 是当前作用域去重后的有效类别，按出现序排列。比较器应为纯函数，满足反对称性与传递性，不修改值或上下文。
-
-分类顺序只决定类别域，不改变原始数据行的顺序。字段模型用 `order: 'labelLength'` 保存名称，比较器由运行时注册表提供。
+自定义排序只影响分类域顺序，不改变数据行排列。
 
 ## 运行时字段解析
 
-一次性逻辑或数据源专用分支使用 `resolveField`。它按逻辑字段返回可选的 `type` 与 `parse`，覆盖已确定的类型或解析器；返回 `undefined` 时保留原有结果。格式注册和类型兼容检查先于 resolver，因此它不能绕过未知格式或格式与显式类型冲突。
+如果某套解析逻辑只服务于当前数据源、不需要跨处按名称复用，可以直接传入 `FieldResolver`（`resolveField`）。它按逻辑字段名返回可选的 `{ type, parse }` 覆盖；返回 `undefined` 时保留原有解析结果。
 
-下面把 `2026Q1` 这样的季度标签转成季度起始时刻。模型已经声明 `quarter` 为时间类型，因此 resolver 只需返回 `parse`。如果模型未显式声明类型，返回解析函数时必须同时返回 `type`，即使格式或样本已能确定类型也一样。
+下面把 `'2026Q1'` 这样的季度标签解析为季度起始的 UTC 毫秒时间戳：
 
 <ComponentPreview
   files={['extension-resolver', 'extension-resolver-preview.tsx', 'extension-resolver.data.ts']}
   defaultSourceFile="extension-resolver-preview.tsx"
   size="lg"
-  caption="输入仍是季度字符串；运行时解析器只覆盖 quarter 字段的解析。"
+  caption="输入保留原始季度字符串；运行时解析器仅覆盖 quarter 字段的解析。"
 />
-
-运行时解析器只关心字段与原始值。下面显式返回时间类型，将季度标签转换为该季度起始时刻：
 
 ```ts
 import type { FieldResolver } from '@retikz/data';
+import { FieldMeasurementType } from '@retikz/data';
 
 const resolveField: FieldResolver = field =>
   field === 'quarter'
     ? {
-        type: 'temporal',
+        type: FieldMeasurementType.Temporal,
         parse: raw => {
           const match = /^(\d{4})Q([1-4])$/.exec(String(raw));
           return match ? Date.UTC(Number(match[1]), (Number(match[2]) - 1) * 3, 1) : undefined;
@@ -116,83 +113,56 @@ const resolveField: FieldResolver = field =>
     : undefined;
 ```
 
-`resolveField` 是运行时逃生舱，不经过注册表（registry）。它及其返回的解析函数不能序列化，也不会进入 IR，只保留在消费侧的运行时代码中。需要稳定名称、跨宿主复用或持久化配置时，应改为 `FieldFormatDefinition`：IR 只保存格式名称，定义及其解析函数仍由消费侧在运行时提供。
+通过 `applyFieldResolver()` 把解析器叠加在基础类型映射之上。若回调返回了 `parse`，则必须同时返回 `type`，或已在 `model` 中显式声明了该字段的 `type`。
 
 ## 错误与限制
 
-| 情况                                                  | 结果                                                                          |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------- |
-| 格式名为空、排序名为空白，或名称重复、覆盖内置名      | 注册表构建报错                                                                |
-| 模型引用未注册格式或排序名                            | 接入失败；接收模型的进程也必须注入同名定义                                    |
-| 格式类型与显式 `type` 冲突                            | 在 resolver 执行前报错                                                        |
-| resolver 返回 `parse`，但模型和返回值都未显式给出类型 | 接入失败；推断类型或格式蕴含类型不能代替这项声明                              |
-| 解析器返回与类型不符的值、`undefined` 或非有限数值    | 形成不可用值，交给[校验策略](/viz/data/model/intake#校验策略)，不重试默认转换 |
-| 排序比较器抛错或返回非有限数值                        | 抛出 `RetikzDataError`；回调异常保留为 `cause`                                |
+| 触发条件                                               | 行为与诊断                                               |
+| ------------------------------------------------------ | -------------------------------------------------------- |
+| 格式名或排序名为空白、重复注册或试图覆盖内置名称       | 构建注册表时抛出 `RetikzDataError`                       |
+| 模型引用了未注册的格式名或排序名                       | 解析阶段直接报错；跨进程复用模型时目标端也须注入同名定义 |
+| 格式蕴含类型与字段显式 `type` 冲突                     | 在 `resolveField` 执行前直接报错                         |
+| `resolveField` 返回 `parse` 但未提供显式类型声明       | 接入失败；样本自动推断或格式蕴含类型不能替代此显式声明   |
+| 解析器返回 `undefined`、非有限数字或与目标类型不符的值 | 视作不可用值交给校验策略处理，不回退默认转换             |
+| 分类比较器抛出异常或返回非有限数值                     | 包装为 `RetikzDataError` 并保留原始 `cause`              |
 
-字段解析只负责单值规范化，不重排行、不改变行数，也不生成统计字段；这些能力属于[数据变换扩展](/viz/data/transform/extensions)。
+字段解析只负责单个字段值规范化；如需增删行、重排行或派生统计列，见[数据变换扩展](/viz/data/transform/extensions)。
 
 ## 相关属性
 
-以下是本页使用的 Data 公开契约；完整说明见[API 参考](/viz/data/model/reference)。
+完整签名与类型定义见[数据模型 API 参考](/viz/data/model/reference)。
 
 <ComponentProps
   items={[
     {
       name: 'defineFieldFormat',
       type: '(def: FieldFormatDefinition) => FieldFormatDefinition',
-      description: '定义具名解析规则；不会自动全局注册。',
+      description: '定义具名字段解析格式，返回原定义对象，不自动注册。',
       kind: 'function',
-    },
-    {
-      name: 'FieldFormatDefinition',
-      type: '{ name: string; impliedType: FieldMeasurementType; parse: (raw: unknown) => string | number | undefined }',
-      description:
-        '`impliedType` 为 `continuous`、`temporal` 或 `categorical`。时间返回毫秒数；连续值返回有限数值；离散值返回字符串或有限数值。',
-      kind: 'type',
     },
     {
       name: 'resolveFormatRegistry',
       type: '(custom?: ReadonlyArray<FieldFormatDefinition>) => Map<string, FieldFormatDefinition>',
-      description: '合并内置与自定义格式；字段的 format 按名称查找解析器。',
+      description: '合并内置与自定义格式，校验名称冲突。',
       kind: 'function',
-    },
-    {
-      name: 'resolveField',
-      type: '(field: string, context: { dataReference: string; physicalPath: string; declaredType?: FieldMeasurementType }) => FieldResolution | undefined',
-      description: '按逻辑字段决定覆盖；返回 `undefined` 保留原解析。运行时注入，不写入 IR。',
-      kind: 'property',
-    },
-    {
-      name: 'FieldResolution',
-      type: '{ type?: FieldMeasurementType; parse?: (raw: unknown) => string | number | undefined }',
-      description:
-        '`type` 可为 `continuous`、`temporal`、`categorical`。提供 `parse` 时必须显式声明模型类型或同时返回 `type`。',
-      kind: 'type',
     },
     {
       name: 'defineFieldOrder',
       type: '(definition: FieldOrderDefinition) => FieldOrderDefinition',
-      description: '定义具名纯比较器；通过运行时定义数组注册。',
+      description: '定义具名纯分类比较器，不自动注册。',
       kind: 'function',
-    },
-    {
-      name: 'FieldOrderDefinition',
-      type: 'Readonly<{ name: string; compare: (a: string | number, b: string | number, context: FieldOrderContext) => number }>',
-      description:
-        '`context.values` 是当前作用域去重后的有效类别，按出现序排列。返回负数、零、正数分别表示在前、同序、在后。',
-      kind: 'type',
     },
     {
       name: 'resolveFieldOrderRegistry',
       type: '(definitions?: ReadonlyArray<FieldOrderDefinition>) => ReadonlyMap<string, FieldOrderDefinition>',
-      description: '合并内置与自定义分类顺序，供分类域解析使用。',
+      description: '合并内置与自定义分类排序规则，供 `resolveCategoryDomain` 使用。',
       kind: 'function',
     },
     {
-      name: 'resolveCategoryDomain',
-      type: "(values: Array<unknown>, order: IRDataFieldDefinition['order'], registry?: ReadonlyMap<string, FieldOrderDefinition>) => Array<string | number>",
-      description: '提取有效类别、去重并按指定 order 排列；返回分类域，不改变源行。',
-      kind: 'function',
+      name: 'FieldResolver',
+      type: '(field: string, context: { dataReference: string; physicalPath: string; declaredType?: FieldMeasurementType }) => FieldResolution | undefined',
+      description: '运行时逐字段覆盖类型或解析函数的回调；通过 `applyFieldResolver` 应用。',
+      kind: 'type',
     },
   ]}
 />
@@ -201,14 +171,10 @@ const resolveField: FieldResolver = field =>
 
 <LinkedSections
   items={[
-    {
-      title: '数据接入',
-      description: '了解字段路径、内置格式与规范化顺序。',
-      url: '/viz/data/model/intake',
-    },
+    { title: '数据接入', description: '了解路径映射、内置格式与校验流程。', url: '/viz/data/model/intake' },
     {
       title: '数据变换扩展',
-      description: '定义自定义变换、行选择器与规约器。',
+      description: '定义自定义变换、行选择器、归约器与回归方法。',
       url: '/viz/data/transform/extensions',
     },
   ]}

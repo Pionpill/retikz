@@ -1,22 +1,20 @@
 ---
-title: Computation Contracts
-description: Understand how local and external computation honor the same transform semantics through preparation, binding and execution.
+title: Computation Contract
+description: Understand how local and external engines share transform semantics via preflight, binding, and single-use execution.
 ---
 
-The same transform declaration can run through a local implementation or an external computation entry. **Computation contracts** specify support checks, input binding and result delivery so that changing execution preserves field semantics. An external entry may return a Promise; it need not be remote and does not automatically provide database or network adapters.
+The same transform declaration can run on a local implementation or an external compute engine (such as a Worker, SQLite, or remote query service). The **Computation Contract** defines how engines report support, bind inputs, and return validated results without changing field semantics.
 
 ## Overall flow
 
-- **Definition**: declares parameters, field dependencies and the expected output model.
-- **Implementation**: computes the operation described by that Definition.
-- **Provider**: determines whether an external entry can handle a stage, returning an implementation or diagnostics.
-- **Executor**: selects implementations according to execution settings, prepares the whole chain, then binds actual input and executes it.
+The executor separates capability preflight from data computation across four roles:
 
-The diagram starts with an already resolved transform plan. Preparation determines support for the whole chain; binding and computation use that fixed plan.
+- **Definition**: declares parameter schemas, input fields, and expected output models.
+- **Implementation**: local compute function bound to a Definition.
+- **Provider**: external engine capability resolver returning either a stage implementation or diagnostics.
+- **Executor**: selects stage implementations according to policy, preflights the entire chain, then binds and runs.
 
 <ComponentPreview files="computation-overview" hideCode type="flow" size="xs" />
-
-For example, built-in `sort` orders records by `value`. Local and external implementations must use the same comparison rules, preserve the field model, and retain the original order of equal keys.
 
 <SourceLinks
   sources={[
@@ -25,33 +23,25 @@ For example, built-in `sort` orders records by `value`. Local and external imple
   ]}
 />
 
-## Forming the transform chain
+## Transform chains and schedule metadata
 
-Data provides transform semantics and computation. Its executor receives a transform chain with an established order. When you declare a `transform` array directly, Data processes it in declaration order; consumers of the result only need its rows and field model.
+When given an explicit `transform` array, the executor runs stages in declared order. Hosts that assemble chains from scattered declarations can inspect optional `schedule` metadata on each Definition:
 
-A consumer assembling a transform chain from separate declarations can read the optional `schedule` on each Definition to arrange phases and check applicability under its own rules. Data exposes three markers through this contract:
-
-| Field          | Meaning                                                                                                         |
-| -------------- | --------------------------------------------------------------------------------------------------------------- |
-| `phase`        | The operation's phase, such as field derivation, row ordering or field adjustment                               |
-| `bindingClass` | The allowed binding category: `field` for a field binding, or `order` for an ordering requirement               |
-| `fieldEffect`  | Whether the operation preserves and extends fields, replaces the row and field structure, or only reorders rows |
-
-For example, a consumer collecting normalization and jitter declarations can form a `normalize → jitter` chain under a rule that field derivation precedes field adjustment. The consumer determines phase order, ordering within a phase and allowed binding categories. `schedule` itself does not sort or add operations.
-
-The diagram reads left to right: the consumer checks multiple transforms as one chain using their scheduling metadata and input/output contracts. Validation passes when there is no conflict and throws otherwise. The operations on the left belong to the same chain; they do not indicate parallel execution:
+| Field          | Meaning                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------ |
+| `phase`        | Scheduling phase (`row-shape`, `field-derive`, `row-order`, `cumulative-derive`, `field-adjust`) |
+| `bindingClass` | `field` for field-producing transforms, `order` for ordering transforms                          |
+| `fieldEffect`  | `preserve` (extend), `replace` (rebuild shape), or `reorder` (rows only)                         |
 
 <ComponentPreview files="computation-chain" hideCode type="flow" size="sm" />
 
-Consumers can use `inputFields` and `outputModel` to check dependencies in advance, such as a later operation reading a field removed by an earlier one, and throw when their assembly rules are violated. Data remains responsible for validating parameters, field semantics and execution results. The Provider preflight described below checks support for the whole chain; actual input is bound and stages execute sequentially only after preparation succeeds.
+Hosts combine `schedule`, `inputFields`, and `outputModel` to reject conflicting chains upfront; the Data executor never reorders explicit chains.
 
-For example, `sort` declares `row-order`, `order` and `reorder`, indicating that it only changes row order. A consumer can use these markers to decide whether it fits a declaration position. The Data executor does not use them to reorder explicit transform chains, and `schedule` does not record provenance events.
+## Plugging in an external provider
 
-## External computation
+External engines implement `DataTransformImplementationProvider`. `resolve(stage, context)` inspects only models and input descriptors without moving rows, returning either `{ kind: 'supported', implementation }` bound to `stage.definition` or `{ kind: 'unsupported', diagnostics }`.
 
-`DataTransformImplementationProvider.resolve(stage, context)` reports support before computation. A supported entry references `stage.definition` and supplies `execute(input)`, returning `{ rows, model }` or a Promise. Recognize an adapted Definition's identity and check parameters, statistical dependencies, input types and provenance requirements; a matching `kind` alone does not establish support.
-
-This example uses built-in `sort` without registering a custom Definition. The provider obtains its definition from the built-in registry, reuses the public sorting algorithm and returns a Promise to demonstrate asynchronous execution. Switching execution modes preserves row order; switching sort direction changes the table order. The counter records completed external computations:
+The demo below wires a Promise-based provider for built-in `sort`. All three execution modes produce the same row order, while the counter increments only when the external provider actually runs:
 
 <ComponentPreview
   files={[
@@ -63,16 +53,14 @@ This example uses built-in `sort` without registering a custom Definition. The p
   defaultSourceFile="external-execution.engine.ts"
   hideCode={false}
   size="md"
-  caption="All three modes produce the same sorted rows; the counter increases only when external computation completes."
+  caption="All three modes produce identical order; the counter increments only when external execution completes."
 />
-
-The following steps build the integration in order. Demo controls and the counter are omitted to focus on external computation.
 
 <DocSteps>
 
-<DocStep title="Obtain the built-in sort definition">
+<DocStep title="Obtain the target Definition identity">
 
-This supplies another implementation of built-in sorting. Obtain its Definition identity and import the parameter schema and public transform entry point so the implementation follows the same sorting semantics.
+External implementations must reference the exact same Definition object—not merely a matching `kind` string:
 
 ```ts
 import { applyTransforms, BuiltinDataTransform, resolveTransformRegistry, SortTransformSchema } from '@retikz/data';
@@ -83,11 +71,9 @@ const sortDefinition = resolveTransformRegistry().get(BuiltinDataTransform.Sort)
 
 </DocStep>
 
-<DocStep title="Implement the provider and stage computation">
+<DocStep title="Implement preflight resolution and stage execution">
 
-Look at the `provider` object in the code below: during preflight, the executor calls its `resolve(stage, context)` method to check the Definition and input descriptor, without reading or sorting rows. When supported, `resolve` returns a result containing `implementation.execute`. The executor later calls this `execute(input)` method with actual rows and receives a Promise for the computed result.
-
-Sorting still runs on the current thread here. `Promise.resolve()` demonstrates asynchronous return, not a remote call or a worker. To connect a real computation service, call it inside `execute` and convert its output to canonical `{ rows, model }`. This example reuses Data sorting, including groupBy semantics, and preserves the field model.
+`resolve` checks compatibility without reading rows; `execute` runs the computation and returns `{ rows, model }` (or a Promise):
 
 ```ts
 const provider: DataTransformImplementationProvider<never> = {
@@ -120,9 +106,9 @@ const provider: DataTransformImplementationProvider<never> = {
 
 </DocStep>
 
-<DocStep title="Register the provider with an executor">
+<DocStep title="Register the provider on an executor">
 
-Name the provider so execution settings can reference it through `external`. Create the executor outside the component to keep its reference stable. Registration makes the entry available; execution settings determine whether it is selected.
+Register named providers with `createDataTransformExecutor`. Registration makes the provider available without enabling external mode by itself:
 
 ```ts
 import { createDataTransformExecutor } from '@retikz/data';
@@ -132,13 +118,11 @@ const executor = createDataTransformExecutor({
 });
 ```
 
-The executor’s `prepare(inputDescriptor, resolution, options)` checks support for the entire transform chain using input models, parameters and dependencies, without computing or moving rows. It returns `ready` only when the whole chain can execute, or `unsupported` with diagnostics otherwise. Exceptions during capability queries stop the request.
-
 </DocStep>
 
-<DocStep title="Inject the executor and select external execution">
+<DocStep title="Prepare and execute in a host">
 
-Await Table’s data computation before handing the result to the component.
+Await the host's async preparation helper, then render with the prepared data:
 
 ```tsx
 import { prepareTableData } from '@retikz/table';
@@ -172,95 +156,60 @@ const table = <Table spec={spec} preparedData={preparedData} />;
 
 </DocSteps>
 
-The rendered order is B, C, D, A. C and D retain their original order because their keys are equal.
+## Execution modes and inheritance
 
-## Execution modes
-
-Consider the same `summarize → sort` chain, with complete local implementations and an external provider that supports only `sort`. In `builtin` mode, both stages run locally. In `external` mode, unsupported aggregation stops the request before computation. In `hybrid` mode, local aggregation passes its result to external sorting.
+For `summarize → sort` where the external provider supports only `sort`, the three modes route as follows:
 
 <ComponentPreview files="computation-modes" hideCode type="flow" size="lg" />
 
-Every mode completes whole-chain preflight before computation starts. The hybrid route shown here is fixed during preflight; a failure after external computation begins does not switch execution to a local implementation.
+| `mode`     | Routing behavior                                                                |
+| ---------- | ------------------------------------------------------------------------------- |
+| `builtin`  | Local implementations only (final default)                                      |
+| `external` | Every stage must be supported externally; any unsupported stage fails preflight |
+| `hybrid`   | Prefers external; falls back to local only when preflight returns `unsupported` |
 
-| mode       | Stage selection                                                                            |
-| ---------- | ------------------------------------------------------------------------------------------ |
-| `builtin`  | Local implementations only; the final default                                              |
-| `external` | Every stage must be supported externally, otherwise the request fails                      |
-| `hybrid`   | Prefer external support; choose local only when preflight explicitly reports `unsupported` |
-
-Priority increases from executor defaults to Plot / Chart / Table root settings to individual declarations. `mode` and `external` inherit independently. Registering a provider does not change the mode. Exceptions, rejections, cancellation and invalid results never trigger hybrid recomputation.
+Configuration inherits in order **executor defaults < host root < per-declaration**, with `mode` and `external` inherited independently. Routing is fixed during preflight; runtime exceptions, cancellations, or invalid results never trigger `hybrid` fallback.
 
 <SourceLinks
-  sources={[{ label: 'Execution modes and stage selection', path: 'packages/viz/data/src/execution/executor.ts' }]}
+  sources={[{ label: 'Execution modes and stage routing', path: 'packages/viz/data/src/execution/executor.ts' }]}
 />
 
-## Results and failures
+## Validation, cancellation, and data bindings
 
-An external implementation returns `{ rows, model, lineage? }`. The `rows` contain the computed canonical value rows, and `model` describes their complete logical field model. The executor checks the model and row values before passing the result to the next stage. Extra payload fields in a row are not automatically added to the field model.
+External stages return `{ rows, model, lineage? }`, validated before the next stage runs (even empty `rows` must carry the complete `model`). Cancellation flows through `AbortSignal`.
 
-Return the complete `model` even when there are no output rows, preserving field information and categorical order. External results may also supply field types that were unknown during preflight. Subsequent local stages that preserve those fields or inherit them through `{ from: field }` continue to use the types established by the result. This also applies to empty results and does not change the local or external implementations selected during preflight.
+Async preparation accepts three runtime binding kinds via `dataBindings`:
 
-`lineage: true` records execution events with default options. Supply an object to customize recording scope, or omit it or pass `false` to disable new recording. Events describe the execution process; `provenance` controls row sources independently. See [Data provenance](/viz/data/provenance) for the full configuration.
+| Binding  | Description                                                                                    |
+| -------- | ---------------------------------------------------------------------------------------------- |
+| `rows`   | Raw rows that go through source field mapping and value parsing                                |
+| `result` | Already-normalized `DataTransformResult`, skipping source parsing                              |
+| `source` | Native source handle (requires explicit `data.model`), read by provider or `materializeSource` |
 
-The executor stops the request if computation throws, a Promise rejects, result validation fails or the request is cancelled. Hybrid mode does not switch to a local implementation at this point; see “Execution modes” above for when local implementations are selected.
-
-Cancellation requests reach the external implementation through `signal`. The adapter must respond and stop the underlying computation. Applications and adapters still manage connections, credentials and network resources. The executor cannot undo external side effects that have already occurred.
-
-<SourceLinks
-  sources={[
-    { label: 'Canonical result validation', path: 'packages/viz/data/src/execution/result.ts' },
-    { label: 'Cancellation and execution errors', path: 'packages/viz/data/src/execution/run.ts' },
-  ]}
-/>
-
-## Hosts and bindings
-
-Standalone components and Layout children both take ready input. For a frame with several charts, await the external computations and then submit all children together. The application decides whether to discard a stale request. For SSR, `renderPlotAsync`, `renderChartAsync` and `renderTableAsync` each await their own domain computation.
-
-Domain preparation functions and async SSR accept these input forms by reference name in `dataBindings`:
-
-| Binding  | Required input and handling                                                                                                        |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `rows`   | Raw rows that go through source parsing.                                                                                           |
-| `result` | A canonical result with a complete logical `model`. Source data is not parsed again.                                               |
-| `source` | A native data source with an explicit, complete `data.model`. An adapter or `materializeSource` converts it to a canonical result. |
-
-Source format / parser / field map settings apply only to inputs that require source parsing. They cannot be used with canonical results or native sources.
-
-<SourceLinks
-  sources={[{ label: 'Input binding and execution requests', path: 'packages/viz/data/src/execution/contract.ts' }]}
-/>
-
-## Implementation walkthrough
-
-Follow these source entry points: resolve declarations, prepare and bind actual input, then execute and validate canonical results.
+## Full lifecycle
 
 <ComponentPreview files="computation-execution" hideCode type="flow" size="md" />
 
-Start at `resolveDataTransforms`, then follow `prepare`, `bind` and `execute` for stage selection and result propagation. The internal implementation manages state across three lifetimes:
+Internally, execution spans three lifecycles behind the public `prepare → bind → execute` interface:
 
-| Internal implementation | Lifetime and responsibility                                                                                                                                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `TransformExecutor`     | Created by `createDataTransformExecutor` and reusable across requests; owns registrations and matches stage implementations through `prepare`.                                                               |
-| `PreparedTransformPlan` | Each preflight uses a separate plan. Once ready, it can `bind` multiple inputs matching its descriptor without selecting stage implementations again.                                                        |
-| `TransformExecution`    | Each binding creates a separate instance for that input's computation and lineage records. The first `execute` call consumes its execution right, including while awaiting or after failure or cancellation. |
-
-For example, one plan can bind two partitions and execute them independently. They reuse the selected implementations while keeping separate computation cursors and lineage records. Cancellation belongs to the request that prepared the plan: separate requests remain independent, while bindings of the same plan respond to the same request signal.
-
-These classes are internal. Callers continue to use `createDataTransformExecutor` and its returned `prepare → bind → execute` interfaces.
+| Internal class          | Responsibility and lifecycle                                                            |
+| ----------------------- | --------------------------------------------------------------------------------------- |
+| `TransformExecutor`     | Holds registries and defaults across requests; runs whole-chain preflight via `prepare` |
+| `PreparedTransformPlan` | Fixed stage plan from one `prepare` call; `bind` can attach multiple partitions         |
+| `TransformExecution`    | Single-use execution handle; consumed on first `execute`, never retryable               |
 
 <SourceLinks
   sources={[
-    { label: 'Semantic resolution entry', path: 'packages/viz/data/src/transform/parse.ts' },
+    { label: 'Semantic resolution', path: 'packages/viz/data/src/transform/parse.ts' },
     { label: 'Executor and preflight', path: 'packages/viz/data/src/execution/executor.ts' },
     { label: 'Prepared plan and binding', path: 'packages/viz/data/src/execution/prepared-plan.ts' },
-    { label: 'Single execution and result propagation', path: 'packages/viz/data/src/execution/run.ts' },
+    { label: 'Single-use execution', path: 'packages/viz/data/src/execution/run.ts' },
   ]}
 />
 
 ## Related props
 
-See the [Transform API reference](/viz/data/transform/reference) for complete types.
+See [Transform API Reference](/viz/data/transform/reference) for complete signatures.
 
 <ComponentProps
   items={[
@@ -268,22 +217,25 @@ See the [Transform API reference](/viz/data/transform/reference) for complete ty
       name: 'DataTransformResult',
       kind: 'type',
       type: '{ rows: Array<DataRecord>; model: FieldModel; lineage?: DataLineageRun }',
-      description:
-        'The canonical result returned by an external stage. model is the complete logical field array, retaining name, type and applicable order. Optional lineage events do not replace row-level provenance.',
+      description: 'Canonical output returned by stages and executors; preserves full `model` even when empty.',
     },
     {
-      name: 'dataExecution',
-      kind: 'property',
+      name: 'IRDataExecution',
+      kind: 'type',
       type: '{ mode?: "builtin" | "external" | "hybrid"; external?: string }',
-      description:
-        '`mode` and `external` inherit independently. `builtin` uses local implementations, `external` requires external support, and `hybrid` prefers external support and selects local only on preflight unsupported. The final default mode is builtin; root and declaration settings override executor defaults.',
+      description: 'Sparse execution policy; `mode` and `external` inherit independently and default to `builtin`.',
     },
     {
       name: 'createDataTransformExecutor',
       kind: 'function',
       type: '<TSource = never>(options?: DataTransformExecutionOptions<TSource>) => DataTransformExecutor<TSource>',
-      description:
-        'Holds named externalProviders, local implementations, optional materializeSource and function defaults.',
+      description: 'Creates an executor with named `externalProviders`, local implementations, and defaults.',
+    },
+    {
+      name: 'executeDataTransforms',
+      kind: 'function',
+      type: '<TSource>(input, resolution, executor, options?) => Promise<DataTransformResult>',
+      description: 'Unified async helper running `prepare → bind → execute`; rejects if preflight is unsupported.',
     },
   ]}
 />

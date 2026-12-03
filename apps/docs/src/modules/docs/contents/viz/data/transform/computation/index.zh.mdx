@@ -1,22 +1,20 @@
 ---
 title: 计算契约
-description: 理解本地与外接计算如何匹配同一变换语义，并通过准备、绑定、执行返回规范数据。
+description: 理解本地与外接计算如何遵守同一变换语义，并通过预检、绑定与单次执行返回规范化结果。
 ---
 
-同一条变换声明可以交给本地实现，也可以交给外接计算入口。**计算契约**规定如何确认支持、绑定输入和交回结果，使更换计算方式后仍遵守相同的字段语义。外接入口可以返回 Promise；它不必是远程服务，也不自动提供数据库或网络适配。
+同一条变换声明既可以由本地实现执行，也可以交给外接计算引擎（如 Worker、SQLite 或远程查询服务）执行。**计算契约**规定了如何查询能力支持、绑定实际输入并校验输出，使切换执行方式时字段语义保持完全一致。
 
 ## 整体流程
 
-- **Definition**：声明操作参数、字段依赖与预期输出模型。
-- **Implementation**：提供与该 Definition 对应的具体计算。
-- **Provider**：在计算前判断某个阶段能否由外接入口执行，并返回阶段实现或不支持的原因。
-- **执行器**：按执行配置选择各阶段实现，先准备整条链，再绑定实际输入并执行。
+执行器把“能力预检”和“真正算数据”分成两个阶段，涉及四个角色：
 
-下图从已经解析的变换计划开始。准备阶段确定整条链能否执行；绑定和计算使用这份固定计划。
+- **Definition**：声明参数约束、输入字段与预期输出模型。
+- **Implementation**：与 Definition 绑定的本地计算实现。
+- **Provider**：外接引擎的能力查询入口，在计算前声明支持或返回诊断原因。
+- **Executor**（执行器）：按执行策略为每个阶段选定实现，先完成整链预检，再绑定输入并执行。
 
 <ComponentPreview files="computation-overview" hideCode type="flow" size="xs" />
-
-例如内置 `sort` 按 `value` 升序排列记录。本地与外接实现都必须遵守相同的比较规则，保持字段模型，并在排序键相等时保留原有顺序。
 
 <SourceLinks
   sources={[
@@ -25,33 +23,25 @@ description: 理解本地与外接计算如何匹配同一变换语义，并通�
   ]}
 />
 
-## 变换链的形成
+## 变换链与调度元信息
 
-Data 提供变换的语义描述与计算能力，执行器接收的是已有顺序的变换链。直接声明 `transform` 数组时，Data 按声明顺序处理；接收结果的消费方只需使用结果行和字段模型。
+当消费方直接传入 `transform` 数组时，执行器严格按数组顺序执行。如果上层宿主需要从分散的声明自动拼装变换链，可读取 Definition 上可选的 `schedule` 元信息：
 
-当消费方需要从分散的声明中组装变换链时，可以读取 Definition 上可选的 `schedule`，依据自己的规则安排阶段并检查操作是否适用。Data 通过这份契约提供三个标记：
-
-| 字段           | 表达的含义                                                 |
-| -------------- | ---------------------------------------------------------- |
-| `phase`        | 操作所属阶段，如字段派生、行排序或字段调整                 |
-| `bindingClass` | 允许的绑定类别：`field` 表达字段绑定，`order` 表达顺序要求 |
-| `fieldEffect`  | 操作保留并扩展字段、替换行与字段结构，还是只重排行         |
-
-例如，消费方收集到归一化和抖动两条声明，可以按“字段派生先于字段调整”的规则生成 `normalize → jitter` 链。阶段顺序、同阶段的先后规则以及允许哪些绑定类别，由消费方确定；`schedule` 本身不会执行排序或增加操作。
-
-下图从左到右展示消费方对多个变换的整链检查：结合各操作的调度标记与输入输出契约，无冲突则通过，存在冲突则抛错。左侧列出同一条链中的操作，不表示并行执行：
+| 字段           | 含义                                                                  |
+| -------------- | --------------------------------------------------------------------- |
+| `phase`        | 所属调度阶段（如字段派生、行排序、累计派生、字段微调）                |
+| `bindingClass` | 结构类别：`field` 表示产出或覆盖字段，`order` 表示有序消费            |
+| `fieldEffect`  | 对行与字段的影响：`preserve` 保留扩展、`replace` 重建、`reorder` 重排 |
 
 <ComponentPreview files="computation-chain" hideCode type="flow" size="sm" />
 
-消费方可以结合 `inputFields`、`outputModel` 提前检查字段依赖，例如后续操作是否读取了前序操作已移除的字段；不符合其组链规则时抛错。Data 仍负责自身的参数、字段语义与执行结果校验。下文的 Provider 预检则检查整条链能否由指定计算入口完成，准备成功后才绑定实际输入并依次执行。
+宿主可结合 `schedule`、`inputFields` 和 `outputModel` 在组链时提前拦截字段冲突；Data 执行器本身不会重排显式传入的变换链。
 
-以 `sort` 为例，它声明 `row-order`、`order`、`reorder`，表达只改变行顺序。消费方可以据此判断它是否适合某个声明位置。Data 执行器不会根据这些标记重排显式变换链；`schedule` 也不记录溯源事件。
+## 外接计算接入
 
-## 外接计算
+外接引擎通过实现 `DataTransformImplementationProvider` 接入：`resolve(stage, context)` 仅根据字段模型和源描述判断能否承接当前阶段，支持时返回绑定同一 `stage.definition` 的阶段计算入口 `execute(input)`，不支持时返回带诊断原因的 `unsupported`。
 
-`DataTransformImplementationProvider.resolve(stage, context)` 在计算前声明支持或不支持。支持项引用当前 `stage.definition`，返回 `execute(input)`；计算返回 `{ rows, model }` 或其 Promise。adapter 应明确识别已适配的 Definition 身份，并确认参数、统计依赖、输入类型与来源要求，不能仅凭同名 `kind` 推断支持。
-
-下面使用内置 `sort`，无需注册自定义 Definition。演示 Provider 从内置注册表取得排序定义，复用公开排序算法并通过 Promise 返回结果，用于观察异步执行流程。切换执行模式应得到相同顺序；切换排序方向会改变表格行序。累计次数只统计外接入口真正完成的计算：
+下面的示例为内置 `sort` 接入一个异步 Promise 提供者。切换执行模式可以看到排序结果完全一致，但只有外接入口真正执行时计数才会增加：
 
 <ComponentPreview
   files={[
@@ -63,16 +53,16 @@ Data 提供变换的语义描述与计算能力，执行器接收的是已有顺
   defaultSourceFile="external-execution.engine.ts"
   hideCode={false}
   size="md"
-  caption="三种模式得到相同的排序结果；只有外接计算完成时计数增加。"
+  caption="三种模式输出相同顺序；仅外接计算真正完成时计数增加。"
 />
 
-下面按接入顺序拆解代码，省略 demo 的控件和计数器，保留外接计算所需的部分。
+按以下四步即可完成接入：
 
 <DocSteps>
 
-<DocStep title="取得内置 sort 定义">
+<DocStep title="取得目标变换的 Definition 身份">
 
-这里接入的是内置排序的另一种计算实现。先取得它的 Definition 身份，并导入参数 schema 和公开变换入口，使外接实现遵守同一套排序语义。
+外接实现必须引用与解析阶段完全相同的 Definition 对象，而不仅是同名的 `kind` 字符串：
 
 ```ts
 import { applyTransforms, BuiltinDataTransform, resolveTransformRegistry, SortTransformSchema } from '@retikz/data';
@@ -83,11 +73,9 @@ const sortDefinition = resolveTransformRegistry().get(BuiltinDataTransform.Sort)
 
 </DocStep>
 
-<DocStep title="实现 Provider 与阶段计算">
+<DocStep title="实现 Provider 的预检与阶段计算">
 
-对照下面代码中的 `provider` 对象：执行器在预检时调用其 `resolve(stage, context)` 方法，检查 Definition 和输入描述，此时不读取或排序行数据。支持时，`resolve` 返回包含 `implementation.execute` 的结果；执行器随后调用这个 `execute(input)` 方法，传入实际行数据并取得计算结果的 Promise。
-
-这里仍在当前线程排序，`Promise.resolve()` 只演示异步返回，不代表远程调用或后台线程。接入真实计算服务时，将计算调用放在 `execute` 内，并把结果转换为规范的 `{ rows, model }`。本例复用 Data 排序及 groupBy 语义，保留原字段模型。
+`resolve` 在预检期只检查定义与输入形态，不搬运行数据；真正计算发生在 `execute` 中，返回 `{ rows, model }` 或其 Promise：
 
 ```ts
 const provider: DataTransformImplementationProvider<never> = {
@@ -122,7 +110,7 @@ const provider: DataTransformImplementationProvider<never> = {
 
 <DocStep title="将 Provider 注册到执行器">
 
-给 Provider 一个名称，后续通过 `external` 引用。执行器在组件外创建，保持稳定引用；注册只让入口可用，具体是否选择它由执行配置决定。
+用 `createDataTransformExecutor` 注册具名提供者。注册本身不会启用外接模式，实际路由由 `dataExecution` 决定：
 
 ```ts
 import { createDataTransformExecutor } from '@retikz/data';
@@ -132,13 +120,11 @@ const executor = createDataTransformExecutor({
 });
 ```
 
-执行器的 `prepare(inputDescriptor, resolution, options)` 会依据输入模型、操作参数和依赖，查询整条变换链的支持情况，不计算或搬运行数据。整链可执行才返回 `ready`，否则返回带诊断的 `unsupported`；查询异常会终止请求。
-
 </DocStep>
 
-<DocStep title="注入宿主并选择外接执行">
+<DocStep title="交给宿主准备并执行">
 
-应用先等待 Table 的领域计算，再把结果交给组件。
+应用先通过宿主准备入口等待异步计算，再把就绪结果交给视图组件：
 
 ```tsx
 import { prepareTableData } from '@retikz/table';
@@ -172,78 +158,45 @@ const table = <Table spec={spec} preparedData={preparedData} />;
 
 </DocSteps>
 
-渲染结果为 B、C、D、A；C、D 的排序键相同，原有先后顺序保留。
+## 执行模式与继承
 
-## 执行模式
-
-以同一条 `summarize → sort` 变换链为例，假设本地实现完整，而外接 Provider 只支持 `sort`。下图对比三种模式：`builtin` 全部本地计算；`external` 因汇总不受支持而在计算前终止；`hybrid` 先本地汇总，再将汇总结果交给外接排序。
+以 `summarize → sort` 为例，假设外接 Provider 只支持 `sort`，三种模式在预检期的路由差异如下：
 
 <ComponentPreview files="computation-modes" hideCode type="flow" size="lg" />
 
-所有模式都先完成整链预检，再开始计算。图中的 hybrid 路由在预检时已经确定；外接计算开始后的失败不会改用本地实现。
+| `mode`     | 路由行为                                                     |
+| ---------- | ------------------------------------------------------------ |
+| `builtin`  | 仅使用本地实现（最终缺省模式）                               |
+| `external` | 要求每个阶段都由外接 Provider 支持；任一阶段不支持则预检失败 |
+| `hybrid`   | 优先外接；仅在预检明确返回 `unsupported` 时回退到本地实现    |
 
-| mode       | 阶段选择                                                |
-| ---------- | ------------------------------------------------------- |
-| `builtin`  | 只使用本地实现；这是最终缺省模式                        |
-| `external` | 每个阶段都必须被外接入口支持；不支持则整次请求失败      |
-| `hybrid`   | 优先外接；只在预检明确返回 `unsupported` 时选择本地实现 |
-
-执行器默认配置 < Plot / Chart / Table 根配置 < 单条 declaration 配置，优先级从左到右升高。`mode` 与 `external` 分别继承；注册 provider 本身不切换模式。异常、拒绝、取消和非法结果均不触发 hybrid 补算。
+执行配置按 **执行器默认 < 宿主根配置 < 单条声明配置** 的优先级逐层覆盖，`mode` 与 `external` 各自独立继承。路由在预检阶段即已固定，计算期间抛错、取消或结果校验失败不会触发 `hybrid` 本地补算。
 
 <SourceLinks sources={[{ label: '执行模式与阶段选择', path: 'packages/viz/data/src/execution/executor.ts' }]} />
 
-## 结果与失败
+## 结果校验、取消与数据绑定
 
-外接实现返回 `{ rows, model, lineage? }`。其中，`rows` 保存计算后的规范值行，`model` 描述这些行的完整逻辑字段模型。执行器会检查字段模型和行中的值，通过校验后才把结果交给下一阶段。行中额外附带的 payload 字段不会自动加入字段模型。
+外接阶段返回 `{ rows, model, lineage? }`，执行器会在进入下一阶段前核对模型与值域（即使 `rows` 为空也必须返回完整 `model`）。请求取消通过 `AbortSignal` 传入，适配器需自行响应并停止底层计算。
 
-即使没有输出行，也要返回完整的 `model`，保留字段信息和分类顺序。外接结果还可以补充预检时未确定的字段类型；后续本地阶段保留这些字段，或通过 `{ from: field }` 继承字段时，会继续使用结果中确定的类型。这对空结果同样有效，也不会改变预检时选定的本地或外接实现。
+异步准备入口通过 `dataBindings` 接收三种运行时输入：
 
-`lineage: true` 按默认配置记录执行事件，也可传入对象自定义记录范围；省略或设为 `false` 时不追加记录。事件描述执行过程，行来源由 `provenance` 独立控制，完整配置见[数据溯源](/viz/data/provenance)。
+| 绑定形式 | 说明                                                                             |
+| -------- | -------------------------------------------------------------------------------- |
+| `rows`   | 原始行数组，由系统执行字段映射与值解析                                           |
+| `result` | 已规范化的 `DataTransformResult`，跳过源解析直接进入变换                         |
+| `source` | 原生数据源句柄（须显式声明 `data.model`），由外接引擎或 `materializeSource` 读取 |
 
-计算抛出异常、Promise 被拒绝、结果未通过校验或请求被取消时，执行器会终止本次请求。hybrid 模式也不会在此时改用本地实现；选择本地实现的条件见前面的“执行模式”。
-
-取消请求通过 `signal` 传给外接实现，适配器需要响应它并停止底层计算。连接、凭据和网络资源仍由应用及适配器管理；已经发生的外部副作用，执行器无法撤销。
-
-<SourceLinks
-  sources={[
-    { label: '规范结果校验', path: 'packages/viz/data/src/execution/result.ts' },
-    { label: '取消与执行错误边界', path: 'packages/viz/data/src/execution/run.ts' },
-  ]}
-/>
-
-## 宿主与数据绑定
-
-独立组件和 Layout 中的子项都接收就绪输入。多图共用一帧时，应用先等待需要外接计算的部分，再一次提交全部子项。是否丢弃过期请求由应用决定。SSR 可用 `renderPlotAsync`、`renderChartAsync` 或 `renderTableAsync` 等待对应领域的计算。
-
-领域准备函数和异步 SSR 使用 `dataBindings` 按引用名接收以下输入：
-
-| 绑定形式 | 输入要求与处理方式                                                                                   |
-| -------- | ---------------------------------------------------------------------------------------------------- |
-| `rows`   | 提供原始行数据，由系统完成源格式解析。                                                               |
-| `result` | 提供规范结果及完整的逻辑 `model`，系统不会再次解析源数据。                                           |
-| `source` | 提供原生数据源，并显式设置完整的 `data.model`；适配器或 `materializeSource` 负责将其转换为规范结果。 |
-
-源数据的 format / parser / field map 配置只适用于需要源解析的输入，不能用于规范结果或原生源。
-
-<SourceLinks sources={[{ label: '输入绑定与执行请求', path: 'packages/viz/data/src/execution/contract.ts' }]} />
-
-## 完整实现流程
-
-下图给出源码阅读顺序：先解析声明，再准备和绑定实际输入，最后执行并校验规范结果。
+## 完整生命周期
 
 <ComponentPreview files="computation-execution" hideCode type="flow" size="md" />
 
-从 `resolveDataTransforms` 读取语义解析入口，再沿 `prepare`、`bind` 和 `execute` 查看各阶段选择及结果传递。内部实现按三个生命周期管理状态：
+内部生命周期拆分为三层，调用方统一通过公开的 `prepare → bind → execute` 接口协作：
 
-| 内部实现                | 生命周期与职责                                                                                                          |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `TransformExecutor`     | 由 `createDataTransformExecutor` 创建，可复用于多个请求；管理注册环境，通过 `prepare` 匹配阶段实现。                    |
-| `PreparedTransformPlan` | 每次预检使用独立计划，准备成功后可通过 `bind` 绑定多个符合描述的输入，不重新选择阶段实现。                              |
-| `TransformExecution`    | 每次绑定产生独立实例，管理该输入的计算与溯源记录；首次调用 `execute` 即消费执行权，等待、失败或取消后也不能重试该实例。 |
-
-例如，同一计划可以分别绑定两个分区，并独立执行；它们复用已选定的实现，各自维护计算游标和溯源记录。取消信号属于准备计划对应的请求：不同请求彼此独立，同一计划的多个绑定则响应同一个请求信号。
-
-这些 class 是内部实现。调用方继续使用 `createDataTransformExecutor` 及其返回的 `prepare → bind → execute` 接口。
+| 内部对象                | 职责与生命周期                                                                |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| `TransformExecutor`     | 持有注册环境与默认策略，可跨多次请求复用，通过 `prepare` 完成整链预检         |
+| `PreparedTransformPlan` | 单次预检产出的固定阶段计划，可通过 `bind` 多次绑定不同数据分区而无需重新路由  |
+| `TransformExecution`    | 单次绑定的执行权；首次调用 `execute` 即消费，等待、失败或取消后均不可重复调用 |
 
 <SourceLinks
   sources={[
@@ -256,7 +209,7 @@ const table = <Table spec={spec} preparedData={preparedData} />;
 
 ## 相关属性
 
-完整类型见[变换 API 参考](/viz/data/transform/reference)。
+完整签名见[变换 API 参考](/viz/data/transform/reference)。
 
 <ComponentProps
   items={[
@@ -264,21 +217,25 @@ const table = <Table spec={spec} preparedData={preparedData} />;
       name: 'DataTransformResult',
       kind: 'type',
       type: '{ rows: Array<DataRecord>; model: FieldModel; lineage?: DataLineageRun }',
-      description:
-        '外接阶段返回的规范结果。model 是完整逻辑字段数组，保留 name、type 与适用的 order；lineage 是可选执行事件，不替代行级来源。',
+      description: '单次阶段或整链输出的规范化结果，空行也须保留完整 `model`。',
     },
     {
-      name: 'dataExecution',
-      kind: 'property',
+      name: 'IRDataExecution',
+      kind: 'type',
       type: '{ mode?: "builtin" | "external" | "hybrid"; external?: string }',
-      description:
-        '`mode` 与 `external` 独立继承。`builtin` 只用本地实现，`external` 要求外接支持，`hybrid` 优先外接且仅在预检不支持时选本地。最终未指定 mode 时使用 builtin；根和单条声明可以覆盖执行器默认配置。',
+      description: '稀疏执行策略；`mode` 与 `external` 独立继承，最终缺省为 `builtin`。',
     },
     {
       name: 'createDataTransformExecutor',
       kind: 'function',
       type: '<TSource = never>(options?: DataTransformExecutionOptions<TSource>) => DataTransformExecutor<TSource>',
-      description: '持有具名 externalProviders、本地 implementations、可选 materializeSource 与函数默认配置。',
+      description: '创建执行器，配置具名 `externalProviders`、本地实现、可选 `materializeSource` 与默认执行策略。',
+    },
+    {
+      name: 'executeDataTransforms',
+      kind: 'function',
+      type: '<TSource>(input, resolution, executor, options?) => Promise<DataTransformResult>',
+      description: '统一异步便捷入口：自动完成 `prepare → bind → execute`，预检不支持时直接拒绝。',
     },
   ]}
 />

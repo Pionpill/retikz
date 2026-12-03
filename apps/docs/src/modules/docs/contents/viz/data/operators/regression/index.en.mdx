@@ -1,17 +1,40 @@
 ---
 title: regression · Fitting
-description: Fit prediction models with six built-in methods and compare curves with fitted values at the original observation positions.
+description: Fit prediction models with seven built-in regression methods, including automatic candidate selection and in-sample evaluation.
 ---
 
-Fitting estimates the coefficients of a chosen formula from $(x,y)$ observations and returns a callable prediction model. Call `resolveRegression(method).fit(rows)` to obtain the model, then `predict(x)` to calculate predictions. The model exists only at runtime and is not stored in IR. The curve need not pass through every observation.
+**Regression operators** fit finite `(x, y)` pairs into a callable runtime `RegressionModel` with `predict(x)`. Call them directly via `resolveRegression(method).fit(pairs)` or inside the [`smooth`](/viz/data/transforms/trend-sampling) transform via `params.method`.
 
-Each method below has its own demo. The default graph shows gray observations and a blue fitted curve. In table mode, the left table keeps the original `x,y`; the right table adds a blue `fittedY` column to the same 9 observations. This column is a demo projection calculated from the model, not a field automatically added by the fitting operator. Orange marks the data used for fitting. Both views use the same model; sample count only changes the number of prediction points in the graph.
+Each demo plots raw observations in gray and the fitted curve in blue; switch to table mode to compare raw `y` against `fittedY`.
 
-To use fitting through the [`smooth` host](/viz/data/transform/statistics), place the method declaration in `params.method`. `smooth` reads observations whose `x,y` are both finite numbers, without converting numeric strings, and generates separate prediction rows: 64 per group by default. Its default sampling range spans valid observed $x$ values and does not filter fitting observations. Prediction rows do not automatically preserve other original fields. Insufficient observations, a rank-deficient matrix or non-finite predictions cause computation to fail.
+## auto · Automatic selection
+
+When you are unsure which functional form best fits the data, use `auto`. It tries `candidates` in declared order, skips candidates inapplicable to the current observations or prediction extent (for example `logarithmic` when $x \le 0$), scores each fitted model with `evaluateRegression()`, and returns the model with the lowest mean squared error (breaking ties by candidate order).
+
+| Property     | Type                                  | Description                                                                                               |
+| ------------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `kind`       | `'auto'`                              | Fitting method                                                                                            |
+| `candidates` | `Array<string \| IRRegressionMethod>` | Optional ordered candidates; defaults to `['linear', 'quadratic', 'logarithmic', 'exponential', 'power']` |
+
+```ts
+import { resolveRegression } from '@retikz/data';
+
+const pairs = [
+  { x: 1, y: 2.1 },
+  { x: 2, y: 4.5 },
+  { x: 3, y: 9.2 },
+  { x: 4, y: 16.1 },
+];
+
+const model = resolveRegression({ kind: 'auto' }).fit(pairs);
+model.predict(5); // Predicts using the lowest-MSE applicable candidate
+```
+
+If no candidate is applicable, `auto` throws `RetikzDataError`. Custom registered methods can also be included in `candidates`.
 
 ## linear · Linear
 
-`linear` fits the line $y=a+bx$ by least squares. It describes relationships with an approximately constant rate of change. It requires at least two valid observations with varying $x$. Switch between the tabs below to inspect the parameters and schema constraints.
+`linear` fits $y = a + bx$ by least squares and requires at least two valid observations with distinct $x$ values.
 
 #### <ApiSourceLink label={"BUILTIN_REGRESSION_METHOD_SCHEMAS.Linear"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={29}>BUILTIN_REGRESSION_METHOD_SCHEMAS.Linear</ApiSourceLink>
 
@@ -249,3 +272,20 @@ Built-in `power` parameter schema
   previewClassName="h-85 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
   caption="Switch between graph and table to compare the same model’s curve and fittedY; changing the last observation refits the model"
 />
+
+## Model evaluation (`evaluateRegression`)
+
+Call `evaluateRegression(pairs, model)` to measure in-sample fit directly on the original observations, returning `rSquared` (`null` when all $y$ values are constant) and `meanSquaredError`:
+
+```ts
+import { evaluateRegression, resolveRegression } from '@retikz/data';
+
+const pairs = [
+  { x: 1, y: 2 },
+  { x: 2, y: 4.1 },
+  { x: 3, y: 5.9 },
+];
+const model = resolveRegression({ kind: 'linear' }).fit(pairs);
+const score = evaluateRegression(pairs, model);
+// { rSquared: 0.999..., meanSquaredError: 0.006... }
+```

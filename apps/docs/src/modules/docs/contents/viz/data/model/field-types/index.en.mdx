@@ -1,71 +1,63 @@
 ---
 title: Field Types
-description: Declare logical fields and measurement types, and understand inference and value parsing.
+description: Declare logical fields and measurement types, and understand automatic inference and value-parsing branches.
 ---
 
-A field model gives data stable names and meanings. Decide whether a field represents categories, quantities, or time, then use `model` to declare parsing rules and any required category order. Transforms and consumers can use the same contract.
+A field model establishes stable names and meanings for external data. Once you specify whether each field is categorical, continuous, or temporal—along with any parsing format or category order—transforms and view consumers share the exact same contract.
 
-## Field model
+## Logical fields and physical paths
 
-A sales API might return `{ region: 'north', revenue: 12 }`, while a forecast API returns `{ area: 'north', pricing: { amount: '12' } }`. Both describe a region and revenue, but their paths and stored values differ.
+A sales endpoint might return `{ region: 'north', revenue: 12 }`, while a forecast endpoint returns `{ area: 'north', pricing: { amount: '12' } }`. Both represent region and revenue, just stored under different keys and nesting levels.
 
-The model establishes `region` and `revenue` as **logical fields** for downstream use. The raw record's `area` and `pricing.amount` are **physical paths**. Intake maps the names and parses the numeric string. The two records below are alternative sources that produce the same logical fields:
+The model standardizes downstream references to `region` and `revenue` (**logical fields**), while `area` and `pricing.amount` are **physical paths**. During intake, field mapping aligns physical paths to logical names and parsing turns `'12'` into the number `12`:
 
 <ComponentPreview files="source-to-logical-fields" size="md" hideCode type="illustration" />
 
-No mapping is needed when physical and logical names match; see [Data Intake](/viz/data/model/intake) for configuration. A field model (`IRDataModel`) stores declarations only. Actual rows arrive separately at runtime.
+When a physical path matches the logical name, no mapping is needed—see [Data Intake](/viz/data/model/intake) for details. The field model (`IRDataModel`) stores only plain JSON declarations; actual rows are passed at runtime.
 
 <ComponentAlert
   type="tip"
   title="Decouple sources from consumers"
-  description="  Field mapping and value parsing form an adapter between data sources and consumers. Plot, Table, and other consumers
-  depend on stable logical fields without knowing the raw data's physical paths. When a source or path changes, update
-  the mapping and any required parsing rules. As long as the output still satisfies the same logical names, measurement
-  types, and other field contracts, downstream field references and consumer configuration can stay unchanged."
+  description="Field mapping and value parsing form an adapter layer between raw sources and downstream views. When an upstream API renames keys or changes nesting, updating the mapping and parsing rules keeps transforms, Plot, and Table configurations unchanged."
 />
 
 ## Measurement types
 
-The number `10` might be an amount whose differences matter, or it might only be a stage code. In `@retikz/data`, a field type describes **how to interpret and use a field**, not whether its raw values happen to be stored as JavaScript `number`, `string`, or `Date` values.
+The number `10` could be a revenue figure you sum, or simply a stage code like "Stage 10". In `@retikz/data`, a **measurement type** describes how a field behaves semantically—not whether it arrived as a `number`, `string`, or `Date`.
 
-`@retikz/data` provides three built-in measurement types:
+| Measurement type | Meaning     | How to tell                                | Examples                          |
+| ---------------- | ----------- | ------------------------------------------ | --------------------------------- |
+| `continuous`     | Continuous  | Magnitude and differences are meaningful   | revenue `12`, temperature `20`    |
+| `categorical`    | Categorical | Identifies discrete groups; gaps mean none | region `north`, stage code `10`   |
+| `temporal`       | Temporal    | Represents dates or timestamps in order    | `2026-09-23`, timezone timestamps |
 
-| Measurement type | Type name  | Meaning                                      | Example                         |
-| ---------------- | ---------- | -------------------------------------------- | ------------------------------- |
-| `continuous`     | Continuous | Numeric magnitudes and differences matter    | Revenue `12`, temperature `20`  |
-| `categorical`    | Discrete   | Values identify categories; code gaps do not | Region `north`, stage code `10` |
-| `temporal`       | Timestamp  | Values represent dates or points in time     | `2026-09-23`, zoned timestamps  |
+After normalization, continuous fields hold finite numbers, temporal fields hold millisecond timestamps, and categorical fields hold strings or finite numbers.
 
-These three types capture the basic distinctions shared by current data processing and visualization: numeric distance, category identity, and time order. `@retikz/data` uses them to normalize valid values in participating fields: continuous values become finite numbers, temporal values become millisecond timestamps, and categorical values retain string or finite-number category values. Consumers can transform or map fields using the same semantics instead of guessing from raw values again. Field types describe data semantics without prescribing how consumers present them.
+<Comparison target="vega" title="Comparison with Vega-Lite field types">
+This compares against Vega-Lite's encoding `type` (semantic role, not loader parse type):
 
-<Comparison target="vega" title="Vega-Lite Field Semantic Types">
-This compares the `type` of an encoded field in Vega-Lite, within the Vega ecosystem. It describes a field's measurement meaning or geographic shape role, not its input parsing type.
+| Vega-Lite type | Meaning                               | Mapping to `@retikz/data`                                   |
+| -------------- | ------------------------------------- | ----------------------------------------------------------- |
+| `quantitative` | Measurable quantities and differences | Maps to `continuous`                                        |
+| `nominal`      | Unordered discrete categories         | Maps to `categorical`                                       |
+| `ordinal`      | Ordered discrete categories           | Maps to `categorical` with `order` specifying category rank |
+| `temporal`     | Dates or timestamps                   | Maps to `temporal`                                          |
+| `geojson`      | Geographic shape objects              | Not a measurement type in `@retikz/data`                    |
 
-| Vega-Lite type | Field meaning                        | Relationship to `@retikz/data`                             |
-| -------------- | ------------------------------------ | ---------------------------------------------------------- |
-| `quantitative` | Magnitudes and differences matter    | Corresponds to `continuous`                                |
-| `nominal`      | Unordered discrete categories        | Corresponds to `categorical`                               |
-| `ordinal`      | Ordered discrete categories          | Falls under `categorical`; `order` can specify the order   |
-| `temporal`     | Dates or times                       | Corresponds to `temporal`                                  |
-| `geojson`      | Geographic shapes for geoshape marks | `@retikz/data` has no corresponding field measurement type |
-
-`@retikz/data` groups ordered and unordered categories under `categorical`; it has no separate `ordinal` type. Vega-Lite's `geojson` is specific to geographic shapes. Numeric latitude and longitude channels still use `quantitative`, so not every geographic field is `geojson`. There is currently no field type corresponding to `geojson`.
+`@retikz/data` unifies ordered and unordered categories under `categorical` with an optional `order`. Latitude and longitude are ordinary continuous numbers (`continuous`).
 
 </Comparison>
 
-Choose a measurement type by the field's meaning, not how its raw values are stored. Consider these two fields:
+Choose the measurement type by meaning rather than raw storage. For `{ "stage": 10, "revenue": "12" }`:
 
-```json
-{ "stage": 10, "revenue": "12" }
-```
+- Declare `stage` as `categorical`: `10` and `20` identify stages, not a distance of ten units.
+- Declare `revenue` as `continuous`: although stored as a string, normalization converts it to `12` for summing or sorting.
 
-Declare `stage` as `categorical`: `10` and `20` are different stages, not stages separated by ten units. Declare `revenue` as `continuous`: although the raw value is a string, normalization can produce the number `12` for operations such as summation. Numbers can identify categories, and strings can represent quantities. Choose a type by meaning.
-
-Like continuous values, `temporal` values can be ordered and compared by interval, but their time semantics let consumers use time ticks and date formatting. An ordinary number is not inferred as a timestamp simply because it looks like one; non-default date formats also need explicit parsing.
+Plain numbers are never guessed as timestamps automatically; non-ISO date formats should declare an explicit `format`.
 
 ## Field declarations
 
-`model` is an array of field declarations. This example treats regions as categories and revenue as a continuous quantity:
+`model` is an array of `IRDataFieldDefinition` entries:
 
 ```ts
 import type { IRDataModel } from '@retikz/data';
@@ -76,96 +68,88 @@ const model: IRDataModel = [
 ];
 ```
 
-Pass it to the consumer's `model` property to parse `revenue: '12'` as `revenue: 12`. Simple, unambiguous data can omit the model and use inference. Declare fields explicitly when their meaning must remain stable across samples.
+Simple, unambiguous datasets can omit `model` and rely on inference; declare `model` explicitly whenever field semantics must stay stable. Every entry shares these common properties:
 
-Each field declaration is an `IRDataFieldDefinition` exported from `@retikz/data`. It is a union distinguished by `type`, with these shared fields:
+| Property  | Type                                                    | Description                                                                  |
+| --------- | ------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `name`    | `string`                                                | Required non-blank logical field name referenced by transforms and consumers |
+| `format?` | <ApiValues name="BuiltinDataFieldFormat" /> \| `string` | Optional built-in or custom format name; omitted uses default coercion       |
 
-| Shared field | Type                                                    | Responsibility                                                                                                  |
-| ------------ | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `name`       | `string`                                                | Required non-blank logical field name referenced by transforms and consumers                                    |
-| `format?`    | <ApiValues name="BuiltinDataFieldFormat" /> \| `string` | Optional built-in or custom parsing format; omission uses default coercion, and a named format can imply a type |
+`type` and `order` are constrained together:
 
-Besides the shared fields, a field declaration has two further fields: `type` specifies the measurement type, inferred from format or data when omitted; `order` specifies the category-domain order, and whether it is allowed depends on `type`. Their combination constraints are:
+| `type`                        | Meaning                   | `order` constraint                                                                                                 |
+| ----------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `'categorical'`               | Discrete categories       | Optional; accepts <ApiValues name="BuiltinCategoryOrderMode" />, a custom order name, or `Array<string \| number>` |
+| `'continuous'` / `'temporal'` | Continuous or temporal    | Disallowed (including `'appearance'`)                                                                              |
+| Omitted                       | Inferred from format/data | Optional; if provided, the resolved type must be `categorical` or resolution throws                                |
 
-| `type`                        | Field meaning                        | `order` constraint                                                                                                                                                                  |
-| ----------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `'categorical'`               | Discrete categories                  | Optional; accepts <ApiValues name="BuiltinCategoryOrderMode" />, a custom name, or a non-empty `Array<string \| number>`                                                            |
-| `'continuous'` / `'temporal'` | Continuous numbers / dates and times | Forbidden, including `'appearance'`                                                                                                                                                 |
-| Omitted                       | Type inferred from format or data    | Optional; accepts <ApiValues name="BuiltinCategoryOrderMode" />, a custom name, or a non-empty `Array<string \| number>`; resolution fails if the resulting type is non-categorical |
+**Omitting `type` is not the same as omitting a field.** Writing `{ name: 'region' }` still enables automatic type inference, but once `model` is provided, every source field referenced by the pipeline must be listed in `model` with unique names. Unreferenced columns in raw rows do not need to be declared.
 
-**Omitting a field type is different from omitting a field declaration.** You can write `{ name: 'region' }` to retain type inference. Once `model` is declared, however, every source field referenced by the current pipeline must be listed, and field names must be unique. For example, referencing `revenue` when the model contains only `size` fails. Unreferenced extra columns in the raw data need not be listed.
+## Field resolution flow
 
-## Field resolution
-
-`name` identifies the logical field to read; `type` and `format` determine its type and parsing rule. The diagram separates three cases according to whether `format` and `type` are declared. Follow one branch, then continue to value parsing and order handling:
+At runtime, each field is located by `name`, routed through one of three branches based on `format` and `type`, and then passed to value coercion and category ordering:
 
 <ComponentPreview files="field-resolution" hideCode type="flow" size="xl" />
 
-- **With `format`**: use the registered format's type and parser. An explicit `type` must agree with the format; unknown formats and conflicting types fail. For example, `percent` implies `continuous` and parses `'50%'` as `0.5`.
-- **Without `format`, with `type`**: use default coercion for the declared type. For example, `continuous` converts a strict numeric string such as `'12'` to the number `12`.
-- **Neither declared**: infer the type from samples, then use default coercion. Declare numeric category codes explicitly as `categorical`; numeric strings are not inferred as continuous merely from their content.
+- **With `format`**: uses the registered format's implied type and parser (for example, `percent` implies `continuous` and parses `'50%'` to `0.5`). Any explicit `type` must match the implied type.
+- **No `format`, with `type`**: applies default coercion for that type (for example, `continuous` converts strict numeric strings like `'12'` to `12`).
+- **Neither `format` nor `type`**: infers the type from samples first, then applies default coercion.
 
-`order` does not participate in type inference. An explicit non-categorical type with `order` is rejected during declaration validation. With `type` omitted, resolution also fails if the resulting type is non-categorical. See [category order in Data Intake](/viz/data/model/intake#category-order).
+`order` does not influence type inference; see [Data Intake · Category order](/viz/data/model/intake#category-order) for ordering rules and [Extensions](/viz/data/model/extensions) for custom formats or runtime resolvers.
 
-The diagram reads logical fields. See [Data Intake](/viz/data/model/intake) for physical-path mapping and built-in formats. To override a type or parsing rule programmatically before values are parsed, see [Extensions](/viz/data/model/extensions).
+### Automatic inference rules
 
-### Automatic inference
+When both `type` and `format` are omitted, `@retikz/data` classifies raw values as follows:
 
-When `type` is omitted and no `format` implies a type, `@retikz/data` classifies raw samples as follows:
+| JavaScript value    | Example or condition                                          | Classified as         |
+| ------------------- | ------------------------------------------------------------- | --------------------- |
+| `number`            | Finite number such as `12` (numeric timestamps included)      | `continuous`          |
+| `bigint`            | Such as `12n`                                                 | `continuous`          |
+| `Date`              | `Date` instance                                               | `temporal`            |
+| `string` (ISO date) | `2026-09-23` or ISO datetime with `Z` / timezone offset       | `temporal`            |
+| `string` (other)    | `'north'`, `'12'`, `'2026/09/23'`, datetimes without offset   | `categorical`         |
+| `boolean`           | `true`, `false`                                               | `categorical`         |
+| Other values        | `null`, `undefined`, `NaN`, `Infinity`, objects, arrays, etc. | Skipped (not sampled) |
 
-| JavaScript value     | Example or condition                                                                      | Sample measurement type               |
-| -------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------- |
-| `number`             | Finite values such as `12`, including numeric timestamps                                  | `continuous`                          |
-| `bigint`             | Such as `12n`                                                                             | `continuous`                          |
-| `Date`               | A `Date` instance                                                                         | `temporal`                            |
-| Date-shaped `string` | `2026-09-23`, or a date-time with `Z` / a timezone offset, such as `2026-09-23T08:00:00Z` | `temporal`                            |
-| Other `string`       | `'north'`, `'12'`, `'2026/09/23'`, or a date-time without a timezone                      | `categorical`                         |
-| `boolean`            | `true`, `false`                                                                           | `categorical`                         |
-| Other values         | `null`, `undefined`, `NaN`, infinities, plain objects, arrays, functions, `symbol`        | Skipped; not counted as valid samples |
-
-Inference applies to the whole column: it scans at most the first 1000 rows and collects up to 100 valid samples. If all samples share one measurement type, that type is used; mixed measurement types or no valid samples fall back to `categorical`. For example, `12` and `12n` both imply `continuous`, while mixing `12` and `'12'` yields `categorical`. Recognizing a date-shaped value does not validate the date; actual values still undergo parsing afterward.
-
-Normalized rows use logical field names and preserve the row count; normalization does not invent missing data. See [validation policies](/viz/data/model/intake#validation-policy) for missing values, parsing failures, and handling policies.
+Inference scans up to the first 1,000 rows and collects up to 100 valid samples. If all samples agree on one type, that type is used; mixed types (such as `12` and `'12'`) or zero valid samples fall back to `categorical`. Normalization preserves row count and never fabricates missing values.
 
 ## Related props
 
-These entries summarize the field declarations used on this page. See the [Data reference](/viz/data/model/reference) for the complete contract.
+See [Data Model API Reference](/viz/data/model/reference) for the complete contract.
 
 <ComponentProps
   items={[
     {
       name: 'IRDataModel',
       type: 'Array<IRDataFieldDefinition>',
-      description:
-        'An array of field declarations. Each item has a required `name: string`, an optional `format: string`, and the `type` / `order` union constraints below. Field names must be unique.',
+      description: 'Array of unique field declarations; when provided, every referenced source field must be listed.',
       kind: 'type',
     },
     {
       name: 'name',
       type: 'string',
-      description: 'A nonblank logical field name used by transforms and consumers.',
+      description: 'Non-blank logical field name referenced by transforms and consumers.',
       kind: 'property',
       required: true,
     },
     {
       name: 'type',
       type: "'continuous' | 'categorical' | 'temporal'",
-      description:
-        '`continuous` represents numeric quantities, `categorical` represents discrete categories, and `temporal` represents time. When omitted, the format-implied type takes precedence; otherwise the type is inferred from data samples.',
+      description: 'Measurement type; omitted uses the format implied type or falls back to sample inference.',
       kind: 'property',
     },
     {
       name: 'format',
       type: 'string',
       description:
-        'A named parsing format. Built-ins are `iso` (ISO time), `epochSeconds` (epoch seconds), `epochMillis` (epoch milliseconds), `slashDate` (slash-separated dates), `numberString` (permissive numeric strings), and `percent` (percentage strings). Registered custom names are also accepted. When omitted, default coercion follows the resolved measurement type. An explicit type must match the format-implied type.',
+        'Built-in format (`iso`, `epochSeconds`, `epochMillis`, `slashDate`, `numberString`, `percent`) or a registered custom format name.',
       kind: 'property',
     },
     {
       name: 'order',
       type: 'string | Array<string | number>',
       description:
-        'Only valid for categorical fields. It may be declared with an omitted `type`, but the resolved type must be categorical. Accepts a built-in or custom name, or a nonempty explicit category array. `appearance` preserves appearance order; `ascending` / `descending` compare numbers numerically and text alphabetically; `naturalAscending` / `naturalDescending` compare text and integer segments in natural order. See [category order](/viz/data/model/intake#category-order).',
+        'Categorical fields only; accepts a built-in/custom order name or a non-empty explicit category array. See [Category order](/viz/data/model/intake#category-order).',
       kind: 'property',
       defaultValue: 'appearance',
     },
@@ -178,12 +162,12 @@ These entries summarize the field declarations used on this page. See the [Data 
   items={[
     {
       title: 'Data Intake',
-      description: 'Configure mapping, parsing, and invalid-value policies.',
+      description: 'Configure path mappings, built-in formats, category order, and validation checks.',
       url: '/viz/data/model/intake',
     },
     {
-      title: 'Schema Reference',
-      description: 'Look up the complete field and model schemas.',
+      title: 'API Reference',
+      description: 'Look up full types and schemas for field declarations and data models.',
       url: '/viz/data/model/reference',
     },
   ]}
