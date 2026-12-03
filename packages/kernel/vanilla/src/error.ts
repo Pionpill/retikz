@@ -34,13 +34,24 @@ type RetikzVanillaErrorCauseOptions = Readonly<Pick<RetikzVanillaErrorOptions, '
 
 const EMPTY_DETAILS = Object.freeze({});
 
-/** Vanilla 包未被更精确错误类型覆盖的结构化错误 */
+/** Vanilla 包统一的结构化错误 */
 export class RetikzVanillaError extends RetikzError<RetikzVanillaErrorCode, Readonly<Record<string, unknown>>> {
-  /** 使用默认错误码创建 Vanilla 错误 */
+  /**
+   * 使用默认错误码创建 Vanilla 错误
+   * @param message 面向调用方的错误消息
+   */
   constructor(message: string);
-  /** 使用结构化参数创建 Vanilla 错误 */
+  /**
+   * 使用结构化参数创建 Vanilla 错误
+   * @param options 错误码、消息、详情与可选的原始原因
+   */
   constructor(options: RetikzVanillaErrorOptions);
-  /** 使用显式错误码创建 Vanilla 错误 */
+  /**
+   * 使用显式错误码与消息创建 Vanilla 错误
+   * @param code 稳定错误码
+   * @param message 面向调用方的错误消息
+   * @param options 可选的详情与原始原因
+   */
   constructor(code: RetikzVanillaErrorCode, message: string, options?: RetikzVanillaErrorCauseOptions);
   constructor(
     optionsOrMessageOrCode: RetikzVanillaErrorOptions | string,
