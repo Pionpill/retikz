@@ -8,7 +8,7 @@ keywords: 'Relation、kind、role、Definition、registry、用户注册'
 - 状态：Accepted
 - 决策日期：2026-09-02
 - 修订日期：2026-09-26
-- 关联：[Graph roadmap](../../../roadmaps/graph/v0.1.md) · [Relation contract](./008-relation-data-geometry.md) · [Schematic Graph 完备设计](../../../architecture/schematic-graph-complete.md) · [Schematic 制图能力域设计](../../../../../../notes/architecture/schematic-design.md)
+- 关联：[Graph roadmap](../../../roadmaps/graph/v0.1.md) · [Relation contract](./008-relation-data-geometry.md) · [Schematic Graph 完备设计](../../../architecture/schematic-graph-complete.md) · [Schematic 制图能力域设计](../../../architecture/schematic-design.md)
 
 ## 背景与目标
 

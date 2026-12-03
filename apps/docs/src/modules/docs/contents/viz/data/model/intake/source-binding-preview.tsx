@@ -1,4 +1,4 @@
-import type { ExternalRow, IRDataModel } from '@retikz/data';
+import type { DataRecord, IRDataModel } from '@retikz/data';
 import { PathMark, Plot, PlotAxis, PointMark } from '@retikz/plot-react';
 
 import type { PreviewControlValuesFor } from '@/modules/docs/preview';
@@ -15,7 +15,7 @@ const model: IRDataModel = [
 
 /** 保持消费字段不变并按状态切换物理数据源 */
 export const renderSourceBindingPreview = (values: SourceBindingValues) => {
-  const data: Array<ExternalRow> =
+  const data: Array<DataRecord> =
     values.source === 'forecast' ? forecastSales : values.source === 'finance' ? financeFeed : currentSales;
   const fieldMap = values.source === 'finance' ? { month: 'period', revenue: 'amount' } : undefined;
 

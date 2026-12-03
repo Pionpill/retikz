@@ -100,7 +100,7 @@ export const dataTransformApiReferenceConfig: ApiReferencePackageConfig = {
         'AnySynchronousRegressionImplementation',
         'extractRegressionKind',
         'RegressionResolution',
-        'DataTransformModel',
+        'FieldModel',
         'DataTransformDependency',
         'DataTransformStage',
         'DataTransformResolution',

@@ -1,6 +1,6 @@
 import type { IRScope } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
-import type { DataTransformModel, DataView, FieldOrderDefinition, ExternalRow, IRDataScalarValue } from '@retikz/data';
+import type { FieldModel, DataView, FieldOrderDefinition, DataRecord, IRDataScalarValue } from '@retikz/data';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import type {
@@ -57,9 +57,9 @@ export type CoordinateResolveContext = {
   /** composition 已确定的有效坐标 operation；source.coordinate 缺省时由 pipeline 提供 */
   coordinate?: IRPlotCoordinateOperation;
   /** 当前 plot 绑定的数据行 */
-  rows: Array<ExternalRow>;
+  rows: Array<DataRecord>;
   /** 当前数据的完整字段模型；未定类型字段仍保留 */
-  model: DataTransformModel;
+  model: FieldModel;
   /** 画布宽度 */
   width: number;
   /** 画布高度 */

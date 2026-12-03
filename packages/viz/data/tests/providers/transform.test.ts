@@ -2,7 +2,7 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { literal, number, object, strictObject } from 'zod';
 
-import type { ExternalRow } from '../../src';
+import type { DataRecord } from '../../src';
 import {
   defineTransformImplementation,
   defineStatisticsReducerImplementation,
@@ -20,7 +20,7 @@ import {
   tagSourceIndex,
 } from '../../src';
 
-const SALES: Array<ExternalRow> = [
+const SALES: Array<DataRecord> = [
   { month: 'Jan', product: 'A', revenue: 3 },
   { month: 'Jan', product: 'B', revenue: 5 },
   { month: 'Feb', product: 'A', revenue: 2 },
@@ -142,7 +142,7 @@ describe('数据转换运行时', () => {
       reduce: (rows, operation) => ({ [operation.as]: rows.length * operation.factor }),
     });
     const registry = resolveStatisticsReducerRegistry([reducer]);
-    const run = (rows: Array<ExternalRow>) =>
+    const run = (rows: Array<DataRecord>) =>
       applyTransforms(
         rows,
         [
@@ -379,7 +379,7 @@ describe('数据转换运行时', () => {
   });
 
   it('在顶部和底部选择器中使用最后一个阈值行', () => {
-    const rows: Array<ExternalRow> = [
+    const rows: Array<DataRecord> = [
       { id: 'A', score: 10 },
       { id: 'B', score: 9 },
       { id: 'C', score: 9 },
@@ -402,7 +402,7 @@ describe('数据转换运行时', () => {
       ]).rows.map(row => row.id),
     ).toEqual(['A', 'B', 'C']);
 
-    const bottomRows: Array<ExternalRow> = [
+    const bottomRows: Array<DataRecord> = [
       { id: 'A', score: 1 },
       { id: 'B', score: 2 },
       { id: 'C', score: 2 },
@@ -427,7 +427,7 @@ describe('数据转换运行时', () => {
   });
 
   it('将升序和降序选择器的缺失顺序值保留在最后', () => {
-    const rows: Array<ExternalRow> = [
+    const rows: Array<DataRecord> = [
       { id: 'missing-undefined' },
       { id: 'two', value: 2 },
       { id: 'one', value: 1 },
@@ -488,7 +488,7 @@ describe('数据转换运行时', () => {
   });
 
   it('将缺失和非有限排序值保留在两个方向上的最后', () => {
-    const rows: Array<ExternalRow> = [
+    const rows: Array<DataRecord> = [
       { id: 'missing-undefined' },
       { id: 'two', value: 2 },
       { id: 'invalid-nan', value: Number.NaN },

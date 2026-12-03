@@ -1,5 +1,5 @@
 import type { IRNodeLabel } from '@retikz/core';
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import { resolveFieldPath } from '@retikz/data';
 import { FieldMeasurementType } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
@@ -16,7 +16,7 @@ import type { IRPlotChannel } from '../../../schemas';
  * @param row 当前图元使用的数据行
  * @returns 字段值；绑定或字段缺失时返回 undefined
  */
-export const channelValue = (channel: IRPlotChannel | undefined, row: ExternalRow): unknown => {
+export const channelValue = (channel: IRPlotChannel | undefined, row: DataRecord): unknown => {
   return channel === undefined ? undefined : resolveFieldPath(row, channelField(channel));
 };
 
@@ -56,7 +56,7 @@ const applyDisplayFormat = (
  */
 export const labelOf = (
   text: IRNodeLabel['text'] | undefined,
-  row: ExternalRow,
+  row: DataRecord,
   fieldType?: FieldMeasurementType,
   resolveLabel?: LabelResolver,
   field?: string,

@@ -1,4 +1,4 @@
-import type { ApplyTransformsOptions, ExternalRow, IRDataTransform } from '@retikz/data';
+import type { ApplyTransformsOptions, DataRecord, IRDataTransform } from '@retikz/data';
 import { applyTransforms } from '@retikz/data';
 
 import type { PreviewTableView } from '../components/component-preview/author';
@@ -8,8 +8,8 @@ export type TransformTableViewOptions = ApplyTransformsOptions;
 
 /** transform table view 的静态或按实时控件派生的数据行 */
 export type TransformTableRows<TValues extends object> =
-  | ReadonlyArray<ExternalRow>
-  | ((values: TValues) => ReadonlyArray<ExternalRow>);
+  | ReadonlyArray<DataRecord>
+  | ((values: TValues) => ReadonlyArray<DataRecord>);
 
 /** 创建一个按实时 controls 执行 Data transform 的 table view */
 export const createTransformResultView = <TValues extends object>(

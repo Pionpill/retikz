@@ -1,4 +1,4 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import { Draw, Layout, Node, Scope } from '@retikz/react';
 import type { DetailColumnProps, DetailTableProps } from '@retikz/table-react';
 import { DetailColumn } from '@retikz/table-react';
@@ -11,7 +11,7 @@ export type DataTransformComparisonTable = {
   /** 表格读取的数据源名称 */
   dataRef: string;
   /** 实际输入或输出记录 */
-  rows: Array<ExternalRow>;
+  rows: Array<DataRecord>;
   /** 展示列及其格式；空结果也保留列定义 */
   columns: Array<Pick<DetailColumnProps, 'id' | 'field' | 'header' | 'formatter'>>;
   /** 表格下方的说明；组件追加行列数 */

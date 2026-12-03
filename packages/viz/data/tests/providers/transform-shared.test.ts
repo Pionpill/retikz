@@ -1,4 +1,4 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import { finiteFieldValuesOf } from '../../src/operators';
@@ -6,7 +6,7 @@ import { groupRowsByFields, linearSamplesOf } from '../../src/transform';
 
 describe('转换共享助手', () => {
   it('按字段顺序分层分组，同时保留每个级别首次看到的键', () => {
-    const rows: Array<ExternalRow> = [
+    const rows: Array<DataRecord> = [
       { region: 'north', series: 'A', value: 1 },
       { region: 'south', series: 'A', value: 2 },
       { region: 'north', series: 'A', value: 3 },
@@ -32,7 +32,7 @@ describe('转换共享助手', () => {
   });
 
   it('在每个级别将嵌套的缺失键和空键保持在一起，而不合并数字和字符串键', () => {
-    const rows: Array<ExternalRow> = [
+    const rows: Array<DataRecord> = [
       { team: { name: 'Z' }, item: null, category: 1, value: 1 },
       { team: { name: 'A' }, item: 'x', category: 1, value: 2 },
       { team: { name: 'Z' }, item: 'x', category: 1, value: 3 },
@@ -47,13 +47,13 @@ describe('转换共享助手', () => {
   });
 
   it('省略字段时返回单个全局组', () => {
-    const rows: Array<ExternalRow> = [{ value: 1 }, { value: 2 }];
+    const rows: Array<DataRecord> = [{ value: 1 }, { value: 2 }];
 
     expect(groupRowsByFields(rows)).toEqual([{ key: '__all__', rows, values: {} }]);
   });
 
   it('仅提取有限的数字字段值', () => {
-    const rows: Array<ExternalRow> = [
+    const rows: Array<DataRecord> = [
       { value: 0 },
       { value: Number.NaN },
       { value: 2 },

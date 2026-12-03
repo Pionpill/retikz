@@ -1,5 +1,5 @@
 import { applyTransforms } from '@retikz/data';
-import type { ExternalRow, IRDataTransform } from '@retikz/data';
+import type { DataRecord, IRDataTransform } from '@retikz/data';
 
 import { operatorSamplesOf } from '../operator-samples.data';
 
@@ -12,8 +12,8 @@ export const reducerSumOperationOf = (values: ReducerSumValues): IRDataTransform
 });
 
 /** 根据收入控件生成本节订单明细 */
-export const reducerSumRowsOf = (values: ReducerSumValues): Array<ExternalRow> => operatorSamplesOf(values.tail);
+export const reducerSumRowsOf = (values: ReducerSumValues): Array<DataRecord> => operatorSamplesOf(values.tail);
 
 /** 执行本节规约，返回真实汇总行 */
-export const reducerSumResultOf = (values: ReducerSumValues): Array<ExternalRow> =>
+export const reducerSumResultOf = (values: ReducerSumValues): Array<DataRecord> =>
   applyTransforms(reducerSumRowsOf(values), [reducerSumOperationOf(values)]).rows;

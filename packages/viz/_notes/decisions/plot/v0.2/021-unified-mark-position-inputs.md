@@ -116,10 +116,10 @@ Mark 采用 [023](./023-closed-mark-vocabulary.md) 的封闭内置类型集合�
 MarkDefinition 的 schema 统一覆盖该类型支持的几何形态；lower、placement.targets 与 domainPadding 统一消费以下运行时实例输入，其余 frame、channels、context 的职责保持不变：
 
 ```ts
-type MarkInstanceInput = { kind: 'single' } | { kind: 'rows'; rows: Array<ExternalRow> };
+type MarkInstanceInput = { kind: 'single' } | { kind: 'rows'; rows: Array<DataRecord> };
 
 /** 单个几何或位置调整目标消费的实例 */
-type MarkInstance = { kind: 'single' } | { kind: 'row'; row: ExternalRow; transformedIndex: number };
+type MarkInstance = { kind: 'single' } | { kind: 'row'; row: DataRecord; transformedIndex: number };
 ```
 
 该输入由有效字段依赖派生，不进入 Source IR，不建立平行 Zod schema，也不与 rows 另存重复的实例数量。rows 分支包括空表；single 分支没有 datum。具体几何实现必须处理所声明支持的分支，域贡献、字段读取与 locator 使用相同的实例事实，不各自推断。旧 annotation capability 的独立 schema 和 lower 不作为兼容入口保留。

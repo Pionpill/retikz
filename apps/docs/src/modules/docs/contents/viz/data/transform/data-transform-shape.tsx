@@ -1,4 +1,4 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import { Entity, Relation } from '@retikz/graph-react';
 import { Layout, Scope } from '@retikz/react';
 import type { IRTableCellPayload } from '@retikz/table';
@@ -6,12 +6,15 @@ import type { DetailTableProps } from '@retikz/table-react';
 import { DetailColumn } from '@retikz/table-react';
 import type { FC } from 'react';
 
+import type { Lang } from '@/i18n';
 import { PreviewDetailTable, PreviewGraph } from '@/modules/docs/components/component-preview/theme';
 import {
   LogicFigureEntityKind,
   logicFigureEntityDefinitions,
   logicFigureRelationKinds,
 } from '@/modules/docs/components/logic-figure';
+
+import { dataTransformShapeI18n } from './data-transform-shape.i18n';
 
 const COLUMN_WIDTH = 64;
 
@@ -40,13 +43,13 @@ export type DataTransformShapeFigureProps = {
 /** 展示 summarize 如何同时改变数据行粒度与字段集合 */
 export const DataTransformShapeFigure: FC<DataTransformShapeFigureProps> = props => {
   const { sourceTitle, resultTitle, east, west } = props;
-  const sourceRows: Array<ExternalRow> = [
+  const sourceRows: Array<DataRecord> = [
     { region: east, product: 'A', revenue: 40 },
     { region: east, product: 'B', revenue: 60 },
     { region: west, product: 'A', revenue: 30 },
     { region: west, product: 'B', revenue: 70 },
   ];
-  const resultRows: Array<ExternalRow> = [
+  const resultRows: Array<DataRecord> = [
     { region: east, total: 100, orders: 2 },
     { region: west, total: 100, orders: 2 },
   ];
@@ -95,3 +98,14 @@ export const DataTransformShapeFigure: FC<DataTransformShapeFigureProps> = props
     </Layout>
   );
 };
+
+/** 变换前后表结构对照图的语言参数 */
+export type DataTransformShapeProps = Readonly<{ lang?: Lang }>;
+
+/** 展示汇总变换前后数据粒度与字段集合的对照 */
+const Demo: FC<DataTransformShapeProps> = props => {
+  const { lang = 'zh' } = props;
+  return <DataTransformShapeFigure {...dataTransformShapeI18n[lang]} />;
+};
+
+export default Demo;

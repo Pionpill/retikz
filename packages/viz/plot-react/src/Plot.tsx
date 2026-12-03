@@ -1,7 +1,7 @@
 import type {
   FieldSourcePathMap,
   ExternalDatasets,
-  ExternalRow,
+  DataRecord,
   IRDataModel,
   IRDataTransformDeclaration,
 } from '@retikz/data';
@@ -115,7 +115,7 @@ export type PlotDslProps = PlotCommonProps &
     /** 嵌入式 DSL 使用的显式数据集引用 */
     dataRef?: string;
     /** 运行时数据行 */
-    rows: Array<ExternalRow>;
+    rows: Array<DataRecord>;
     /** 行数据 DSL 不叠加第二份 runtime 绑定 */
     preparedData?: never;
     /** mark 与 guide React 子组件 */

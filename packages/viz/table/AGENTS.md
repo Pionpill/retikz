@@ -32,7 +32,7 @@ pipeline/     数据接入、结构规范化、呈现、布局、lowering 与 lo
 - 通用 `IRChild` 测量缺口优先补 Core，不在 Table 内建立私有 bbox 系统
 - 虚拟滚动等大表展示能力必须复用 Table layout / manifest；核心只拥有 window 计算，瞬时滚动状态和 DOM 生命周期留在 adapter
 
-改变目录分层、依赖方向或 define-registry 能力前，先按根 AGENTS 读取 `standard-structure` 及对应层级 skill。
+改变目录分层、依赖方向或 define-registry 能力前，先按根 AGENTS 读取 [分层规范](../../../.agents/skills/standard/layers/SKILL.md) 及对应层级 skill。
 
 ## 当前状态
 

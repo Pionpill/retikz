@@ -1,123 +1,93 @@
 ---
 title: Transform Operations
-description: Follow transform declarations through field-model resolution, implementation matching, ordered execution, and result validation.
+description: Trace how transform declarations parse parameters, advance field models, preflight implementations, and validate results.
 ---
 
-A **transform** is a processing step that computes and converts input data into result data. Raw data often contains individual records, while the question we want to answer calls for group totals, representative records, or results ordered by a value. A transform organizes and computes existing data into a form suited to that question.
-
-A transform may change field values, add or remove fields, change the number of rows, or simply reorder rows. Its result is still data: another transform can process it, or a table or chart can display it. Presentation components own appearance, such as table colors and borders.
+A **Transform** computes and reshapes input rows into new rows ready for downstream consumers—reordering rows, selecting subsets, deriving fields, or summarizing into a new granularity.
 
 <ComponentAlert
   type="warn"
-  title="The core of visualization data computation"
-  description="Transforms are the most important part of the visualization group’s data computation layer. Almost all data computation capabilities in Plot, Chart, and Table are built on transforms. Understanding their inputs, computation, and outputs is fundamental to understanding how these components process data."
+  title="Core of visualization data computation"
+  description="Nearly all data computation in Plot, Chart, and Table builds on the @retikz/data transform pipeline. Understanding how transforms declare semantics, preflight, advance field models, and validate results unlocks the entire viz layer."
 />
 
-This page explains what transforms do and how they execute; it does not explain individual transforms. For background on rows and fields, start with the [data model](/viz/data/model).
-
-The same four-row dataset runs through this page. First summarize by `team`, then sort by the new `total` field in descending order. The left table is the input; the right table is computed by Data. Table only displays the result.
+This page explains how a transform chain executes; for parameters and live demos of the 12 built-in transforms, see [Built-in Transforms](/viz/data/transforms). Throughout this page, we trace four detail rows summarized by `team` and then sorted descending by `total`:
 
 <ComponentPreview files="transform-pipeline-example" hideCode type="illustration" size="md" />
 
-Only `team / total / count` remain. Team B, with 60, precedes team A, with 40. The first stage changes fields and row granularity; the second reads that result and reorders rows. `count` counts records in each group; it does not rename `item`.
+The output keeps only `team`, `total`, and `count`, with team B ordered ahead of team A: stage 1 reshapes rows and columns, and stage 2 reads the newly derived `total`.
 
 ## Overall flow
 
-A transform fundamentally **computes and converts data content**: it receives input rows, follows specified rules to read fields, calculate values or organize records, and produces result rows. Multiple transforms can run in sequence, with each output becoming the next input.
+To catch broken chains before touching data rows, `@retikz/data` separates three roles:
 
-In the example above, four detail records are grouped by `team`. Summing `value` and counting records within each group produces two summary records. A subsequent step orders them by the resulting `total`, producing the right-hand table. Grouping, summation, and counting together perform one summary transform; sorting is a separate transform that follows it.
+- **Declaration / Operation**: plain JSON parameters with a `kind` discriminator.
+- **Definition**: validates parameters and declares input fields, output field models, and operator dependencies.
+- **Implementation**: binds to the exact same Definition and supplies the row-processing function.
 
-To execute this process, the system manages both **rows** and a **field model**. Rows carry computed values; the field model describes what each stage can read and what it will produce. The implementation below describes the rules, checks inputs, and runs the computation:
-
-- **Declaration**: serializable parameters whose `kind` identifies the operation semantics.
-- **Definition**: specifies parameter structure, input fields, output model, and suboperator dependencies.
-- **Implementation**: supplies the computation and binds to its definition.
-
-Definitions let the system check the chain before computation. Implementations produce values. The diagram follows the synchronous row-data entry point.
+The synchronous pipeline parses declarations, advances field models, and preflights every implementation before executing stage by stage:
 
 <ComponentPreview files="transform-overview" hideCode type="flow" size="xs" />
 
-Model resolution does not calculate statistics. Row processing starts only after the semantics and implementations of the entire chain pass preflight.
-
-<SourceLinks sources={[{ label: 'Synchronous entry point', path: 'packages/viz/data/src/execution/apply.ts' }]} />
+<SourceLinks sources={[{ label: 'Synchronous transform entry', path: 'packages/viz/data/src/execution/apply.ts' }]} />
 
 ## Declaration parsing
 
-The registry finds the unique Definition by `kind`; its schema parses the author parameters. Unknown operations and invalid parameters fail here, with the operation position attached. Model resolution consumes these parsed declarations.
-
-Take the second step of the example: it declares a descending sort by `total`.
+The registry looks up the Definition by `kind` and validates author parameters against its full schema. For the sorting step:
 
 ```json
 { "kind": "sort", "params": { "field": "total", "order": "descending" } }
 ```
 
-The system looks up the sorting definition using `kind: 'sort'`, then validates the declaration with its complete operation schema. The shared envelope contains `kind` and `params`; `SortParamsSchema` defines the sorting parameters, and `defineTransform` assembles both. `params.field` must be a nonblank string, and `params.order`, when provided, must be a valid sort direction. Both `total` and `descending` satisfy these requirements, producing a parsed sort declaration. No rows have been read or sorted yet.
+Parsing checks that `kind` is registered, `params.field` is non-blank, and `params.order` is valid, throwing `RetikzDataError` with `operationIndex` on failure. Existence of `total` in the dataset is verified in the next stage.
 
-An unregistered `kind` fails definition lookup. An empty `field` or an `order` such as `'sideways'` fails the definition's schema validation.
-
-However, parsing `field: 'total'` only establishes that the field name is valid, not that the input contains it. The preceding summary produces this field, so the next phase must use the field model to check whether it is available.
-
-<SourceLinks
-  sources={[{ label: 'Declaration and stage resolution', path: 'packages/viz/data/src/transform/parse.ts' }]}
-/>
+<SourceLinks sources={[{ label: 'Declaration and stage parsing', path: 'packages/viz/data/src/transform/parse.ts' }]} />
 
 ## Field-model propagation
 
-Before computation begins, this stage derives **the data structure after each operation**. A field model records field names and known types. The system reads each Definition's `outputModel` in declaration order to determine which fields later stages can use.
-
-In the running example, the summary definition declares `team/total/count` as its output, and the sort definition preserves those fields. This produces the following structural progression before either 40 or 60 has been calculated.
+Without reading any data rows, the resolver runs each Definition's `outputModel` in order to derive the field structure after every stage:
 
 <ComponentPreview files="transform-model" hideCode type="flow" size="xs" />
 
-Each derived output model becomes the next stage's input model, so sorting can read `total`. Moving the sort earlier, or reading the removed `item` after aggregation, reveals a broken connection during model propagation. Field types travel with the model too.
-
-This stage produces the expected field model for each step, which execution and result validation consume later. It describes the resulting structure; computation implementations produce the actual values.
+Each stage's output model becomes the next stage's input model, so sorting can safely reference `total`. Placing `sort` before `summarize` or referencing the dropped `item` field fails immediately here.
 
 <ComponentAlert
   type="tip"
-  title="Additional detail: suboperator dependencies"
-  description="Suboperators are introduced in the following Computation Operators section; you can skip this detail for now. Their dependencies are also resolved at this stage: the two summary metrics each bind to a reducer definition, and these dependencies travel with the stage into preflight."
+  title="Operator dependencies resolve here too"
+  description="Reducer, selector, and regression dependencies referenced inside a transform are resolved during model propagation and checked together during preflight."
 />
 
 <SourceLinks
   sources={[
-    { label: 'Models and dependencies', path: 'packages/viz/data/src/transform/parse.ts' },
-    { label: 'Built-in semantic definitions', path: 'packages/viz/data/src/transform/definitions.ts' },
+    { label: 'Model propagation and dependencies', path: 'packages/viz/data/src/transform/parse.ts' },
+    { label: 'Built-in transform definitions', path: 'packages/viz/data/src/transform/definitions.ts' },
   ]}
 />
 
 ## Implementation preflight
 
-Once field models are resolved, the system must confirm **the current environment can execute the whole chain**, still before computation begins. A Definition describes semantics and output structure; an Implementation supplies the function that processes rows. Preflight matches each stage to an available implementation.
-
-For example, the summary output contains the fields sorting needs, so the structures connect. But if the current environment lacks a sort implementation, the synchronous entry point fails before aggregation begins. No stage starts computing. Checking the entire chain prevents discovering an unavailable later step after earlier work has run.
+Once field models align, preflight verifies that **every stage and operator dependency has a matching implementation** before any computation starts:
 
 <ComponentPreview files="transform-preflight" hideCode type="flow" size="md" />
 
-An implementation must bind to the same Definition selected during resolution; matching `kind` alone is insufficient. Any required suboperator implementations must also be available. Only after preflight succeeds does the system call each stage's `apply` in order.
-
-Native sources and asynchronous computations prepare through an executor: `prepare` negotiates execution capabilities for the whole chain, `bind` attaches input matching the prepared descriptor, and `execute` performs the computation. Unsupported preparation does not start computation, and a bound execution right can be consumed only once.
+Matching requires object identity (`implementation.definition === stage.definition`), not just a matching `kind` string. Synchronous entries require synchronous implementations throughout; asynchronous and external engines use the executor's `prepare → bind → execute` protocol.
 
 <SourceLinks
   sources={[
     { label: 'Synchronous preflight', path: 'packages/viz/data/src/execution/apply.ts' },
-    { label: 'prepare: stage preflight', path: 'packages/viz/data/src/execution/executor.ts' },
-    { label: 'bind: attach input', path: 'packages/viz/data/src/execution/prepared-plan.ts' },
-    { label: 'execute: run once', path: 'packages/viz/data/src/execution/run.ts' },
+    { label: 'Executor prepare', path: 'packages/viz/data/src/execution/executor.ts' },
+    { label: 'Prepared plan bind', path: 'packages/viz/data/src/execution/prepared-plan.ts' },
+    { label: 'Single-use execute', path: 'packages/viz/data/src/execution/run.ts' },
   ]}
 />
 
 ## Result validation
 
-This stage happens **after an implementation returns data**. The synchronous entry point first computes the summary, producing totals of 40 for A and 60 for B. It checks the result against the previously derived output model before passing it to sorting. The sort result is validated in turn.
-
-For example, if `total` is declared as a continuous numeric field but an implementation returns the string `"forty"`, validation fails and sorting does not run. Validation checks that the result model matches expectations and that values in fields with known types satisfy their value constraints. It does not recompute the sum to prove that 40 is correct; algorithm correctness remains the implementation's responsibility.
+After each stage returns, its output model and typed field values are checked against the pre-computed expected model:
 
 <ComponentPreview files="transform-result" hideCode type="flow" size="md" />
 
-A validated result retains both canonical rows and their field model for the next stage or a display component. `applyTransformsToDataView` returns both parts; the convenience entry point `applyTransforms` returns only the row array.
-
-A computation error or validation failure stops subsequent stages. Computation has already occurred at this point, and neither preflight nor result validation can undo external computation side effects.
+If `total` is typed as continuous but an implementation returns `"forty"`, validation aborts the chain immediately. On success, `applyTransforms` returns `{ rows, lineage? }` and `applyTransformsToDataView` returns `{ dataView, lineage? }`.
 
 <SourceLinks
   sources={[
@@ -126,40 +96,36 @@ A computation error or validation failure stops subsequent stages. Computation h
   ]}
 />
 
-## Implementation walkthrough
+## Full execution flow
 
-The diagram gives source anchors along the synchronous `applyTransforms` path. Context and registries are created for the call; all stage models are resolved before ordered computation and validation.
+Follow the synchronous `applyTransforms` source path from view creation through parsing, preflight, execution, and result ingestion:
 
 <ComponentPreview files="transform-execution" hideCode type="flow" size="lg" />
 
-Start with `applyTransforms` to see input becoming a DataView, follow `resolveParsedDataTransforms` for model propagation, then return to `applyToView` for implementation matching, execution, and ingestion.
-
 ## Related props
 
-The following public members relate to this page. See the [Transform API reference](/viz/data/transform/reference) for complete interfaces and declarations.
+See [Transform API Reference](/viz/data/transform/reference) for full signatures.
 
 <ComponentProps
   items={[
     {
       name: 'IRDataSortTransform',
       kind: 'type',
-      type: '{ kind: "sort"; params: { field: string; order?: "ascending" | "descending" } }',
-      description:
-        'The complete sort declaration used on this page. `kind` selects the definition and `params` holds its parameters. `field` is required; omitted `order` means ascending, while `descending` means descending.',
+      type: '{ kind: "sort"; params: { groupBy?: Array<string>; field: string; order?: "ascending" | "descending" } }',
+      description: 'Sort transform declaration; `field` is required and `order` defaults to ascending.',
     },
     {
       name: 'applyTransforms',
       kind: 'function',
-      type: '(rows: Array<ExternalRow>, operations?: Array<IRDataTransform>, options?: ApplyTransformsOptions) => Array<ExternalRow>',
-      description:
-        'Executes the transform chain synchronously after whole-chain preflight, validating each result and returning rows only. `operations` defaults to an empty array and `options` to an empty object.',
+      type: '(rows: Array<DataRecord>, operations?: Array<IRDataTransform>, options?: ApplyTransformsOptions) => ApplyTransformsResult',
+      description: 'Runs a transform chain synchronously over canonical rows and returns `{ rows, lineage? }`.',
     },
     {
       name: 'applyTransformsToDataView',
       kind: 'function',
-      type: '(view: DataView, operations?: Array<IRDataTransform>, options?: ApplyTransformsOptions) => DataView',
+      type: '(view: DataView, transforms?: Array<IRDataTransform>, options?: ApplyTransformsOptions) => ApplyTransformsToDataViewResult',
       description:
-        'Accepts an existing DataView and returns a DataView containing rows and their field model. Use it when the model must be retained; optional arguments have the same defaults as applyTransforms.',
+        'Advances a `DataView` synchronously and returns `{ dataView, lineage? }` preserving the field model.',
     },
   ]}
 />
@@ -169,18 +135,23 @@ The following public members relate to this page. See the [Transform API referen
 <LinkedSections
   items={[
     {
-      title: 'Computation Contracts',
-      description: 'Understand support matching, input binding and result requirements.',
+      title: 'Computation Operators',
+      description: 'See how selectors, reducers, and regressions work with host transforms.',
+      url: '/viz/data/transform/statistics',
+    },
+    {
+      title: 'Computation Contract',
+      description: 'Learn local vs. external execution modes, binding, and cancellation.',
       url: '/viz/data/transform/computation',
     },
     {
-      title: 'Extension Mechanisms',
-      description: 'Define and register new semantics and computation implementations.',
+      title: 'Extensions',
+      description: 'Define and register custom transforms and implementations.',
       url: '/viz/data/transform/extensions',
     },
     {
-      title: 'Data Provenance',
-      description: 'Trace provenance and statistical events during execution.',
+      title: 'Data provenance',
+      description: 'Track row source indices and transform lineage events.',
       url: '/viz/data/provenance',
     },
   ]}

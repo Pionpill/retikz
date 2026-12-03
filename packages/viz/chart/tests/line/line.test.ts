@@ -1,6 +1,6 @@
 import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import type { IRChild, IRPath, IRScope } from '@retikz/core';
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import { lowerPlotWithLineage } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
 
@@ -38,7 +38,7 @@ const isScope = (child: IRChild): child is IRScope => child.type === 'scope';
 const isPath = (child: IRChild): child is IRPath => child.type === 'path';
 const pathsOf = (children: Array<IRChild>): Array<IRPath> =>
   children.flatMap(child => (isScope(child) ? pathsOf(child.children) : isPath(child) ? [child] : []));
-const render = (plot: ReturnType<typeof plotOf>, rows: Array<ExternalRow>) =>
+const render = (plot: ReturnType<typeof plotOf>, rows: Array<DataRecord>) =>
   pathsOf(lowerPlotWithLineage(plot, { rows }, { layout: { width: 480, height: 320 }, environment: {} }).children);
 
 describe('Line 序列契约', () => {

@@ -1,5 +1,5 @@
 import { RetikzDataError } from '../error';
-import type { DataTransformModel } from '../model';
+import type { FieldModel } from '../model';
 import { resolveStatisticsReducerRegistry } from '../operators/reducer';
 import { resolveRegressionRegistry } from '../operators/regression';
 import { resolveRowSelectorRegistry } from '../operators/selector';
@@ -53,14 +53,11 @@ export type DataTransformResolveOptions = Omit<TransformSemanticContext, 'model'
  * @returns 推进后的完整字段模型，不修改输入数组
  * @throws {RetikzDataError} 输出字段重复或类型继承引用不存在的输入字段
  */
-export const resolveDataTransformOutputModel = (
-  input: DataTransformModel,
-  output: DataTransformOutputModel,
-): DataTransformModel => {
+export const resolveDataTransformOutputModel = (input: FieldModel, output: DataTransformOutputModel): FieldModel => {
   const fields =
     output.kind === 'preserve'
       ? new Map(input.map(field => [field.name, field]))
-      : new Map<string, DataTransformModel[number]>();
+      : new Map<string, FieldModel[number]>();
   const descriptors = output.kind === 'preserve' ? output.outputs : output.fields;
   const seen = new Set<string>();
 
@@ -68,7 +65,7 @@ export const resolveDataTransformOutputModel = (
     if (seen.has(descriptor.field)) throw new RetikzDataError(`data: duplicate output field "${descriptor.field}"`);
 
     seen.add(descriptor.field);
-    let source: DataTransformModel[number] | undefined;
+    let source: FieldModel[number] | undefined;
     if (descriptor.type !== undefined && typeof descriptor.type !== 'string') {
       const sourceName = descriptor.type.from;
       source = input.find(field => field.name === sourceName);
@@ -90,7 +87,7 @@ export const resolveDataTransformOutputModel = (
 /** 逐声明解析全部语义和统计依赖，不读取 rows 或查询引擎 */
 export const resolveParsedDataTransforms = (
   declarations: ReadonlyArray<ParsedDataTransformDeclaration>,
-  inputModel: DataTransformModel,
+  inputModel: FieldModel,
   options: DataTransformResolveOptions = {},
 ): DataTransformResolution => {
   let model = inputModel;
@@ -141,7 +138,7 @@ export const resolveParsedDataTransforms = (
  */
 export const resolveDataTransforms = (
   declarations: ReadonlyArray<IRDataTransformDeclaration>,
-  inputModel: DataTransformModel,
+  inputModel: FieldModel,
   options: DataTransformResolveOptions = {},
 ): DataTransformResolution =>
   resolveParsedDataTransforms(

@@ -1,5 +1,5 @@
 import { applyTransforms } from '@retikz/data';
-import type { ExternalRow, IRDataTransform } from '@retikz/data';
+import type { DataRecord, IRDataTransform } from '@retikz/data';
 
 import { operatorSamplesOf } from '../operator-samples.data';
 
@@ -20,8 +20,8 @@ export const selectorNthOperationOf = (values: SelectorNthValues): IRDataTransfo
 });
 
 /** 生成本节的原始订单明细 */
-export const selectorNthRowsOf = (_values: SelectorNthValues): Array<ExternalRow> => operatorSamplesOf();
+export const selectorNthRowsOf = (_values: SelectorNthValues): Array<DataRecord> => operatorSamplesOf();
 
 /** 执行选择变换，返回原始记录与排名字段 */
-export const selectorNthResultOf = (values: SelectorNthValues): Array<ExternalRow> =>
+export const selectorNthResultOf = (values: SelectorNthValues): Array<DataRecord> =>
   applyTransforms(selectorNthRowsOf(values), [selectorNthOperationOf(values)]).rows;

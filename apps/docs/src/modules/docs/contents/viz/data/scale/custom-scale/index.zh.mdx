@@ -1,37 +1,39 @@
 ---
 title: 自定义比例尺
-description: 用 defineScale 声明计算规则，通过 registry 和 JSON params 建立可求值的实例。
+description: 使用 defineScale 定义新的标量映射算法，并通过注册表与 JSON 参数解析求值。
 ---
 
 ## 适用边界
 
-现有算法只需调整参数时，直接使用[内置比例尺](/viz/data/scale/builtins)。需要新的计算规则时，通过 `defineScale` 定义映射；定义保存在运行时，声明只通过 type 引用它。
+如果只需调整参数，优先使用[内置比例尺](/viz/data/scale/builtins)。需要全新映射公式时，用 `defineScale` 定义并注册：算法函数留在运行时，可序列化配置中只保存 `type` 与 `params`。
 
-下面的映射把输入除以 `maximum`。参数为 200 时，输入 50 得到 0.25。
+下面定义一个 `fraction` 比例尺，把输入按 `params.maximum` 换算到目标范围（如 `maximum: 200` 时，`50` 映射为 `0.25`）。
 
 ## 定义能力
 
 ```ts
-import { defineScale, resolveScale } from '@retikz/data';
+import { defineScale, FieldMeasurementType, resolveScale } from '@retikz/data';
 import { number, strictObject } from 'zod';
 
 const fractionScale = defineScale({
   type: 'fraction',
   paramsSchema: strictObject({ maximum: number().positive() }),
-  isFieldCompatible: fieldType => fieldType === 'continuous',
+  isFieldCompatible: fieldType => fieldType === FieldMeasurementType.Continuous,
   resolve: (context, params) =>
     resolveScale({ type: 'linear', domain: [0, params.maximum], range: context.range ?? [0, 1] }, context),
 });
 ```
 
-`paramsSchema` 描述实例参数，回调中的 params 与其类型关联。`isFieldCompatible` 供宿主判断字段语义是否适用；Data 不自动选择字段或图元属性。示例委托内置 linear，复用其刻度和独立范围重建能力。
+- `paramsSchema`：校验外部传入的专有参数，同时自动推导 `resolve` 中 `params` 的类型。
+- `isFieldCompatible`：供宿主判断字段测量类型是否适配该比例尺。
+- `resolve`：返回 `ScaleResolution`（上例直接委托内置 `linear`，自动继承 `ticks`、`invert` 与 `rebuild` 能力）。
 
 ## 注入与使用
 
-将定义加入 registry，再用同一个 registry 解析外部声明并求值。这是独立 TypeScript API，不需要 React 或 Vanilla 绘图宿主。
+用 `resolveScaleRegistry` 合并内置与自定义定义，再在外部边界用 `parseScaleOperation` 校验 JSON 声明，最后传给 `resolveScale` 求值：
 
 ```ts
-import { parseScaleOperation, resolveScaleRegistry } from '@retikz/data';
+import { parseScaleOperation, resolveScale, resolveScaleRegistry } from '@retikz/data';
 
 const registry = resolveScaleRegistry([fractionScale]);
 const operation = parseScaleOperation({ type: 'fraction', params: { maximum: 200 } }, registry);
@@ -40,31 +42,38 @@ const scale = resolveScale(operation, { values: [50] }, registry);
 scale.map(50); // 0.25
 ```
 
-只有 operation 可以保存为 JSON。definition 中的函数和 registry 不进入声明。Plot 的已有属性通道可以消费适用的数学定义；用于位置时，需要在[位置通道](/viz/plot/channel/custom-channel)中显式声明消费策略。
+如需在 Plot 的位置通道中使用自定义比例尺，参见[自定义通道](/viz/plot/channel/custom-channel)。
 
 ## 错误与限制
 
-重复 type（包括覆盖内置 type）和未注册类型会报错。`parseScaleOperation` 校验外部参数；typed resolve 不承担重复结构校验，因此调用方必须保证传入参数满足定义契约。自定义函数异常在 Data 边界包装，并保留原始 cause。
-
-自定义结果只需提供 map、domain、range。算法支持反向映射、刻度计算或独立重建时，再提供对应可选成员。是否能用于坐标位置、采用哪种图例、如何处理布局，由消费方自己的定义和策略决定。
+- `type` 重复或覆盖内置类型会在 `resolveScaleRegistry` 抛出 `RetikzDataError`；引用未注册类型会在 `parseScaleOperation` / `resolveScale` 报错。
+- 外部 JSON 必须在入口经 `parseScaleOperation` 校验；`resolveScale` 假定传入对象已满足类型契约。
+- 自定义 `resolve` 或其返回方法抛出的异常都会被统一包装为 `RetikzDataError` 并保留原始 `cause`。
 
 ## 相关属性
+
+完整签名见[比例尺 API 参考](/viz/data/scale/reference)。
 
 <ComponentProps
   items={[
     {
       name: 'defineScale',
       kind: 'function',
-      type: 'InputScaleDefinition<TParams> → ScaleDefinition',
-      description: '关联参数类型与数学回调，不注册实例。',
+      type: '<TParams extends JsonObject>(definition: InputScaleDefinition<TParams>) => ScaleDefinition',
+      description: '定义自定义比例尺并保留 `paramsSchema` 与 `resolve` 的类型关联，不自动注册。',
     },
     {
       name: 'resolveScaleRegistry',
       kind: 'function',
-      type: '(definitions) → ReadonlyMap<string, ScaleDefinition>',
-      description: '合并内置与自定义定义，检查重复类型。',
+      type: '(definitions?: ReadonlyArray<ScaleDefinition>) => ReadonlyMap<string, ScaleDefinition>',
+      description: '合并内置与自定义比例尺定义并校验类型名冲突。',
     },
-    { name: 'params', kind: 'property', type: 'JsonObject', description: '可持久化的实例参数，由 paramsSchema 解释。' },
+    {
+      name: 'parseScaleOperation',
+      kind: 'function',
+      type: '(input: unknown, registry?: ReadonlyMap<string, ScaleDefinition>) => IRDataScaleOperation',
+      description: '在外部输入边界同时校验公共字段与对应比例尺的 `paramsSchema`。',
+    },
   ]}
 />
 
@@ -72,10 +81,10 @@ scale.map(50); // 0.25
 
 <LinkedSections
   items={[
-    { title: 'API 参考', description: '查询 Definition、上下文和结果能力。', url: '/viz/data/scale/reference' },
+    { title: 'API 参考', description: '查询比例尺定义、上下文与结果类型。', url: '/viz/data/scale/reference' },
     {
-      title: 'Plot 通道接入',
-      description: '把数学映射接入坐标角色或图元属性。',
+      title: '自定义通道',
+      description: '了解如何在 Plot 通道中接入自定义比例尺。',
       url: '/viz/plot/channel/custom-channel',
     },
   ]}
