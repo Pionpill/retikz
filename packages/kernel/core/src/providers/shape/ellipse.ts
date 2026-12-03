@@ -19,8 +19,8 @@ const ellipseParamsSchema = strictObject({
 type EllipseParams = ZodInfer<typeof ellipseParamsSchema>;
 
 /**
- * ellipse 注册项
- * @description circumscribe 支持默认比例外接和等轴外接；circle 由 compile 解析为等轴 ellipse preset
+ * 内置椭圆节点形状定义
+ * @description `circumscribe` 支持按内容盒比例外接（`'proportional'`）或等轴圆形外接（`'equal'`）；内置 `circle` 预设编译时即展开为等轴椭圆
  */
 export const ellipseShape = defineShape<EllipseParams>({
   name: BuiltinShape.Ellipse,

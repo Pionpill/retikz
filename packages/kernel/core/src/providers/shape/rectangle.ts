@@ -18,7 +18,7 @@ const rectangleParamsSchema = strictObject({
 
 type RectangleParams = ZodInfer<typeof rectangleParamsSchema>;
 
-/** 轴对齐 / 旋转矩形的 4 个角（CW 绕向：左上 → 右上 → 右下 → 左下），局部系经 localToWorld 投世界 */
+/** 按顺时针顺序（左上、右上、右下、左下）计算矩形四个角的世界坐标 */
 const rectVertices = (bounds: CenteredBox): Array<Position> => {
   const halfW = bounds.width / 2;
   const halfH = bounds.height / 2;
@@ -32,9 +32,8 @@ const rectVertices = (bounds: CenteredBox): Array<Position> => {
 };
 
 /**
- * rectangle 注册项：文本容器矩形
- * @description anchor / edgePoint 走 rect 几何；cornerRadius 影响 boundaryPoint 和 emit。
- *   scaleParams 只缩 cornerRadius
+ * 内置矩形节点形状定义
+ * @description 方位锚点与边取点使用矩形几何，`cornerRadius` 同时影响圆角渲染与射线边界求交；节点缩放时仅按几何均值缩放 `cornerRadius`
  */
 export const rectangle = defineShape<RectangleParams>({
   name: BuiltinShape.Rectangle,
@@ -82,7 +81,7 @@ export const rectangle = defineShape<RectangleParams>({
     const halfW = r.width / 2;
     const halfH = r.height / 2;
 
-    // resolve/node/shape.ts 已把顶层 Node.cornerRadius 合进 params，故与 boundaryPoint 一致只读 params.cornerRadius
+    // 节点解析阶段已将顶层 cornerRadius 合并到 params 中，这里直接读取以保持与边界求交一致
     const cornerRadius = params.cornerRadius === undefined ? undefined : Math.min(params.cornerRadius, halfW, halfH);
     yield {
       type: 'rect',

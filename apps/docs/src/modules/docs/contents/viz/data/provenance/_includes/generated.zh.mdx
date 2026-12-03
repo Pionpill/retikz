@@ -18,7 +18,7 @@ export const SOURCE_INDEX = Symbol('retikz.data.sourceIndex');
 export const SOURCE_INDICES = Symbol('retikz.data.sourceIndices');
 ```
 
-#### <ApiSourceLink label={"tagSourceIndex"} path={"packages/viz/data/src/provenance/source.ts"} startLine={68}>tagSourceIndex</ApiSourceLink>
+#### <ApiSourceLink label={"tagSourceIndex"} path={"packages/viz/data/src/provenance/source.ts"} startLine={76}>tagSourceIndex</ApiSourceLink>
 
 已有行级或组级来源身份保持不变；未标记行才使用当前数组下标。object spread 会保留可枚举 symbol 属性，resolveFieldPath / JSON 都忽略它
 
@@ -28,10 +28,10 @@ export const SOURCE_INDICES = Symbol('retikz.data.sourceIndices');
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称   | 类型 / 签名          | 说明                                                           |
-| ------ | ------ | -------------------- | -------------------------------------------------------------- |
-| 参数   | `rows` | `Array<ExternalRow>` | 待标记的输入行                                                 |
-| 返回值 | —      | `Array<ExternalRow>` | 新数组及各行的浅拷贝；保留已有来源，为未标记行建立当前下标来源 |
+| 类别   | 名称   | 类型 / 签名         | 说明                                                           |
+| ------ | ------ | ------------------- | -------------------------------------------------------------- |
+| 参数   | `rows` | `Array<DataRecord>` | 待标记的输入行                                                 |
+| 返回值 | —      | `Array<DataRecord>` | 新数组及各行的浅拷贝；保留已有来源，为未标记行建立当前下标来源 |
 
 </ApiTable>
 
@@ -40,7 +40,7 @@ export const SOURCE_INDICES = Symbol('retikz.data.sourceIndices');
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const tagSourceIndex: (rows: Array<ExternalRow>) => Array<ExternalRow>;
+export declare const tagSourceIndex: (rows: Array<DataRecord>) => Array<DataRecord>;
 ```
 
 </DocTab>
@@ -57,7 +57,7 @@ export declare const tagSourceIndex: (rows: Array<ExternalRow>) => Array<Externa
 
 | 类别   | 名称  | 类型 / 签名           | 说明                                 |
 | ------ | ----- | --------------------- | ------------------------------------ |
-| 参数   | `row` | `ExternalRow`         | 待读取来源的行                       |
+| 参数   | `row` | `DataRecord`          | 待读取来源的行                       |
 | 返回值 | —     | `number \| undefined` | 单行来源索引；不存在时返回 undefined |
 
 </ApiTable>
@@ -67,14 +67,14 @@ export declare const tagSourceIndex: (rows: Array<ExternalRow>) => Array<Externa
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const readSourceIndex: (row: ExternalRow) => number | undefined;
+export declare const readSourceIndex: (row: DataRecord) => number | undefined;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"readSourceIndices"} path={"packages/viz/data/src/provenance/source.ts"} startLine={30}>readSourceIndices</ApiSourceLink>
+#### <ApiSourceLink label={"readSourceIndices"} path={"packages/viz/data/src/provenance/source.ts"} startLine={38}>readSourceIndices</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -84,7 +84,7 @@ export declare const readSourceIndex: (row: ExternalRow) => number | undefined;
 
 | 类别   | 名称  | 类型 / 签名                  | 说明                                               |
 | ------ | ----- | ---------------------------- | -------------------------------------------------- |
-| 参数   | `row` | `ExternalRow`                | 待读取来源的行                                     |
+| 参数   | `row` | `DataRecord`                 | 待读取来源的行                                     |
 | 返回值 | —     | `Array<number> \| undefined` | 行上保存的来源索引数组引用；不存在时返回 undefined |
 
 </ApiTable>
@@ -94,7 +94,7 @@ export declare const readSourceIndex: (row: ExternalRow) => number | undefined;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const readSourceIndices: (row: ExternalRow) => Array<number> | undefined;
+export declare const readSourceIndices: (row: DataRecord) => Array<number> | undefined;
 ```
 
 </DocTab>
@@ -103,7 +103,7 @@ export declare const readSourceIndices: (row: ExternalRow) => Array<number> | un
 
 **记录配置**
 
-#### <ApiSourceLink label={"DataLineageOptions"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={42}>DataLineageOptions</ApiSourceLink>
+#### <ApiSourceLink label={"DataLineageOptions"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={170}>DataLineageOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -220,7 +220,7 @@ export type DataValueSampleOptions = {
 
 **事件与结果**
 
-#### <ApiSourceLink label={"DataSourceIdentity"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={88}>DataSourceIdentity</ApiSourceLink>
+#### <ApiSourceLink label={"DataSourceIdentity"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={42}>DataSourceIdentity</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -254,7 +254,7 @@ export type DataSourceIdentity = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataLineageEvent"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={200}>DataLineageEvent</ApiSourceLink>
+#### <ApiSourceLink label={"DataLineageEvent"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={154}>DataLineageEvent</ApiSourceLink>
 
 <DocTabs defaultValue="source">
 
@@ -314,7 +314,7 @@ export type DataSourceIdentity = {
 
 | 成员              | 类型                     | 默认值 | 说明                                                                    |
 | ----------------- | ------------------------ | ------ | ----------------------------------------------------------------------- |
-| `detailRows?`     | `Array<ExternalRow>`     | —      | 诊断详情样本；仅 calculationDetails 开启时存在                          |
+| `detailRows?`     | `Array<DataRecord>`      | —      | 诊断详情样本；仅 calculationDetails 开启时存在                          |
 | `inputFields`     | `Array<string>`          | —      | definition 声明的输入字段                                               |
 | `kind`            | `'reducerOperation'`     | —      | 事件类型                                                                |
 | `operation`       | `IRDataReducerOperation` | —      | reducer operation 配置摘要；只包含 JSON-safe operation 字段，不包含行值 |
@@ -333,7 +333,7 @@ export type DataSourceIdentity = {
 
 | 成员                      | 类型                      | 默认值 | 说明                                                                     |
 | ------------------------- | ------------------------- | ------ | ------------------------------------------------------------------------ |
-| `detailRows?`             | `Array<ExternalRow>`      | —      | 诊断详情样本；仅 calculationDetails 开启时存在                           |
+| `detailRows?`             | `Array<DataRecord>`       | —      | 诊断详情样本；仅 calculationDetails 开启时存在                           |
 | `inputFields`             | `Array<string>`           | —      | definition 声明的输入字段                                                |
 | `kind`                    | `'selectorOperation'`     | —      | 事件类型                                                                 |
 | `operation`               | `IRDataSelectorOperation` | —      | selector operation 配置摘要；只包含 JSON-safe operation 字段，不包含行值 |
@@ -356,7 +356,7 @@ export type DataSourceIdentity = {
 | `operationIndex` | `number`              | —      | transform 在声明数组中的下标    |
 | `operationKind`  | `string`              | —      | 数据变换种类                    |
 | `phase`          | `'input' \| 'output'` | —      | 样本来自 transform 输入还是输出 |
-| `rows`           | `Array<ExternalRow>`  | —      | 裁剪后的 row 样本               |
+| `rows`           | `Array<DataRecord>`   | —      | 裁剪后的 row 样本               |
 
 </ApiTable>
 
@@ -378,7 +378,7 @@ export type DataLineageEvent =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataLineageSourceEvent"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={100}>DataLineageSourceEvent</ApiSourceLink>
+#### <ApiSourceLink label={"DataLineageSourceEvent"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={54}>DataLineageSourceEvent</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -410,7 +410,7 @@ export type DataLineageSourceEvent = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataLineageTransformStepEvent"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={110}>DataLineageTransformStepEvent</ApiSourceLink>
+#### <ApiSourceLink label={"DataLineageTransformStepEvent"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={64}>DataLineageTransformStepEvent</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -454,7 +454,7 @@ export type DataLineageTransformStepEvent = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataLineageFieldFlowEvent"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={132}>DataLineageFieldFlowEvent</ApiSourceLink>
+#### <ApiSourceLink label={"DataLineageFieldFlowEvent"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={86}>DataLineageFieldFlowEvent</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -490,7 +490,7 @@ export type DataLineageFieldFlowEvent = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataLineageReducerEvent"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={146}>DataLineageReducerEvent</ApiSourceLink>
+#### <ApiSourceLink label={"DataLineageReducerEvent"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={100}>DataLineageReducerEvent</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -500,7 +500,7 @@ export type DataLineageFieldFlowEvent = {
 
 | 成员              | 类型                     | 默认值 | 说明                                                                    |
 | ----------------- | ------------------------ | ------ | ----------------------------------------------------------------------- |
-| `detailRows?`     | `Array<ExternalRow>`     | —      | 诊断详情样本；仅 calculationDetails 开启时存在                          |
+| `detailRows?`     | `Array<DataRecord>`      | —      | 诊断详情样本；仅 calculationDetails 开启时存在                          |
 | `inputFields`     | `Array<string>`          | —      | definition 声明的输入字段                                               |
 | `kind`            | `'reducerOperation'`     | —      | 事件类型                                                                |
 | `operation`       | `IRDataReducerOperation` | —      | reducer operation 配置摘要；只包含 JSON-safe operation 字段，不包含行值 |
@@ -524,7 +524,7 @@ export type DataLineageReducerEvent = {
   outputFields: Array<string>;
   rowCount: number;
   sourceIdentity?: DataSourceIdentity;
-  detailRows?: Array<ExternalRow>;
+  detailRows?: Array<DataRecord>;
 };
 ```
 
@@ -532,7 +532,7 @@ export type DataLineageReducerEvent = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataLineageSelectorEvent"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={166}>DataLineageSelectorEvent</ApiSourceLink>
+#### <ApiSourceLink label={"DataLineageSelectorEvent"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={120}>DataLineageSelectorEvent</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -542,7 +542,7 @@ export type DataLineageReducerEvent = {
 
 | 成员                      | 类型                      | 默认值 | 说明                                                                     |
 | ------------------------- | ------------------------- | ------ | ------------------------------------------------------------------------ |
-| `detailRows?`             | `Array<ExternalRow>`      | —      | 诊断详情样本；仅 calculationDetails 开启时存在                           |
+| `detailRows?`             | `Array<DataRecord>`       | —      | 诊断详情样本；仅 calculationDetails 开启时存在                           |
 | `inputFields`             | `Array<string>`           | —      | definition 声明的输入字段                                                |
 | `kind`                    | `'selectorOperation'`     | —      | 事件类型                                                                 |
 | `operation`               | `IRDataSelectorOperation` | —      | selector operation 配置摘要；只包含 JSON-safe operation 字段，不包含行值 |
@@ -566,7 +566,7 @@ export type DataLineageSelectorEvent = {
   rowCount: number;
   sourceIdentity?: DataSourceIdentity;
   selectedSourceIdentity?: DataSourceIdentity;
-  detailRows?: Array<ExternalRow>;
+  detailRows?: Array<DataRecord>;
 };
 ```
 
@@ -574,7 +574,7 @@ export type DataLineageSelectorEvent = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataLineageSampleEvent"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={186}>DataLineageSampleEvent</ApiSourceLink>
+#### <ApiSourceLink label={"DataLineageSampleEvent"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={140}>DataLineageSampleEvent</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -588,7 +588,7 @@ export type DataLineageSelectorEvent = {
 | `operationIndex` | `number`              | —      | transform 在声明数组中的下标    |
 | `operationKind`  | `string`              | —      | 数据变换种类                    |
 | `phase`          | `'input' \| 'output'` | —      | 样本来自 transform 输入还是输出 |
-| `rows`           | `Array<ExternalRow>`  | —      | 裁剪后的 row 样本               |
+| `rows`           | `Array<DataRecord>`   | —      | 裁剪后的 row 样本               |
 
 </ApiTable>
 
@@ -602,7 +602,7 @@ export type DataLineageSampleEvent = {
   operationIndex: number;
   operationKind: string;
   phase: 'input' | 'output';
-  rows: Array<ExternalRow>;
+  rows: Array<DataRecord>;
 };
 ```
 
@@ -610,7 +610,7 @@ export type DataLineageSampleEvent = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataLineageSink"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={213}>DataLineageSink</ApiSourceLink>
+#### <ApiSourceLink label={"DataLineageSink"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={167}>DataLineageSink</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

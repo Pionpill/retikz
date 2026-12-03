@@ -550,8 +550,7 @@ const drawPrim = (
   }
   ctx.save();
 
-  // 动画：把该 prim 的 tracks 在「有效时刻」应用到 ctx（transform / dash）并取覆盖后的 prim（opacity / 色 / 线宽）。
-  // per-id 虚拟时钟经 resolvePrimAnimation 折算各 id 的有效时刻 / 模式（skip=渲染 base）；缺省退回全局 time + 仅自动播。
+  // 在有效时刻应用当前图元的动画轨道（变换、虚线及视觉覆盖）；支持按元素 ID 的独立虚拟时钟，缺省时回退到全局时间与自动播放
   if (p.animations !== undefined && p.animations.length > 0) {
     const resolution = options.resolvePrimAnimation?.(options.hostId);
     const primTime = resolution?.mode === 'at' ? resolution.time : options.time;

@@ -126,21 +126,21 @@ const normalizeEmbed = (input: AnyInputEmbed, embedId: string, ctx: SceneNormali
   return contribution.node;
 };
 
-/** 归一化一个 authored child，并收集作者信息 */
+/** 归一化单个作者子项并收集来源信息 */
 export const normalizeChild = (input: InputChild, ctx: SceneNormalizeContext): IRChild => {
-  /** 记录内置子项显式提供的作者来源 */
+  // 记录内置子项显式提供的作者来源
   const recordAuthoringSite = (kind: 'path' | 'scope' | 'node' | 'coordinate', authoring: unknown): void => {
     if (authoring === undefined) return;
     ctx.authoringSites.push({ kind, type: kind, sourcePath: `${ctx.sourcePath}.${kind}`, authoring });
   };
 
-  /** 带命名空间的复合节点已经是 Core IR，不按内置图元的 type 分派 */
+  // 带命名空间的复合节点已经是 Core IR，不按内置图元的 type 分派
   if ('namespace' in input) return input;
 
-  /** 嵌入项按作者位置确定身份，调用绑定的 adapter 下沉 */
+  // 嵌入项按作者位置确定身份，调用绑定的 adapter 下沉
   if (input.type === 'embed') return normalizeEmbed(input, inputEmbedIdentityOf(input, ctx), ctx);
 
-  /** 含作者简写或来源信息的路径需要归一化，纯 IR 路径可直接保留 */
+  // 含作者简写或来源信息的路径需要归一化，纯 IR 路径可直接保留
   if (isInputPath(input)) {
     const path = normalizePath(input);
     recordAuthoringSite('path', input.authoring);
@@ -148,7 +148,7 @@ export const normalizeChild = (input: InputChild, ctx: SceneNormalizeContext): I
     return path;
   }
 
-  /** 单次遍历作用域；仅当子项或作者字段发生转换时重建容器 */
+  // 单次遍历作用域；仅当子项或作者字段发生转换时重建容器
   if (input.type === 'scope') {
     const nestedContext = scopeContextOf(input, ctx);
     if ('authoring' in input) recordAuthoringSite('scope', input.authoring);
@@ -171,13 +171,13 @@ export const normalizeChild = (input: InputChild, ctx: SceneNormalizeContext): I
     return changed ? { ...input, children: changed } : (input as IRScope);
   }
 
-  /** 节点的作者来源单独记录，绘图字段交给节点归一化逻辑 */
+  // 节点的作者来源单独记录，绘图字段交给节点归一化逻辑
   if (input.type === 'node') {
     recordAuthoringSite('node', 'authoring' in input ? input.authoring : undefined);
     return normalizeNode(input);
   }
 
-  /** 坐标无需转换绘图字段，只分离不进入 IR 的作者来源 */
+  // 坐标无需转换绘图字段，只分离不进入 IR 的作者来源
   if (input.type === 'coordinate' && 'authoring' in input) {
     const { authoring, ...coordinate } = input;
     recordAuthoringSite('coordinate', authoring);

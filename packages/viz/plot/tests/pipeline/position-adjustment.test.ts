@@ -1,5 +1,5 @@
 import type { IRChild, IRNode, IRScope } from '@retikz/core';
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject } from 'zod';
 
@@ -43,7 +43,7 @@ const isScopeChild = (child: IRChild): child is IRScope => child.type === 'scope
 const loweredOf = (
   spec: IRPlot,
   options: Omit<Parameters<typeof lowerPlotWithDataArtifact>[2], 'textMeasurer'> = {},
-  data: Array<ExternalRow> = rows,
+  data: Array<DataRecord> = rows,
 ) =>
   lowerPlotWithDataArtifact(
     spec,
@@ -54,7 +54,7 @@ const loweredOf = (
 const positionsOf = (
   spec: IRPlot,
   options: Omit<Parameters<typeof lowerPlotWithDataArtifact>[2], 'textMeasurer'> = {},
-  data: Array<ExternalRow> = rows,
+  data: Array<DataRecord> = rows,
 ): Array<[number, number]> => {
   const root = loweredOf(spec, options, data).child as IRScope;
   const nodes: Array<IRNode> = [];
@@ -71,7 +71,7 @@ const positionsOf = (
   return nodes.map(node => node.position as [number, number]);
 };
 
-const defaultFrameOf = (spec: IRPlot, data: Array<ExternalRow> = rows) =>
+const defaultFrameOf = (spec: IRPlot, data: Array<DataRecord> = rows) =>
   [...loweredOf(spec, {}, data).dataArtifact.frameByCoordinateScopeId.values()][0];
 
 describe('标记放置管线', () => {

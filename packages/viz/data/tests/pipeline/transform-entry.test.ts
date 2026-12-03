@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { object } from 'zod';
 
-import type { ExternalRow, IRDataTransform } from '../../src';
+import type { DataRecord, IRDataTransform } from '../../src';
 import {
   applyTransforms,
   applyTransformsToDataView,
@@ -16,7 +16,7 @@ import {
   SOURCE_INDICES,
 } from '../../src';
 
-const input: Array<ExternalRow> = [{ value: 3 }, { value: 1 }];
+const input: Array<DataRecord> = [{ value: 3 }, { value: 1 }];
 const sort: IRDataTransform = { kind: 'sort', params: { field: 'value' } };
 
 describe('同步变换入口', () => {

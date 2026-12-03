@@ -64,7 +64,7 @@ export const layoutNode = (
     );
   }
 
-  // shape 可声明 AABB 中心相对 position 的偏移。
+  // 形状可声明外接矩形中心相对节点位置的偏移
   const aabbOffset = offset;
   const rectCenterX = initialPlacement?.rect.x ?? center[0] + paddingOffsetX + (aabbOffset?.[0] ?? 0);
   const rectCenterY = initialPlacement?.rect.y ?? center[1] + paddingOffsetY + (aabbOffset?.[1] ?? 0);
@@ -79,12 +79,12 @@ export const layoutNode = (
   const provisional: CompiledNodeLayout = {
     geometry: {
       rect: {
-        // x, y 是外接 AABB 几何中心。
+        // x、y 为外接矩形几何中心
         x: rectCenterX,
         y: rectCenterY,
         width: size.width,
         height: size.height,
-        // geometry 用弧度。
+        // 几何层旋转角使用弧度
         rotate: rotateDeg * DEG_TO_RAD,
       },
       contentCenter,

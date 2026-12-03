@@ -1,7 +1,7 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 
 /** 交错分组、重复商品及并列数值的共享样本，record 唯一标识每条记录 */
-export const rowOrganizationRowsOf = (): Array<ExternalRow> => [
+export const rowOrganizationRowsOf = (): Array<DataRecord> => [
   { team: 'A', item: 'phone', record: 'r1', value: 10 },
   { team: 'B', item: 'phone', record: 'r2', value: 60 },
   { team: 'A', item: 'book', record: 'r3', value: 30 },

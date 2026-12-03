@@ -340,9 +340,11 @@ const freezeResolvedDefinitions = (definitions: MutableCoreProviderDefinitions):
 };
 
 /**
- * 解析 Core 提供者贡献的可达定义闭包
- * @description 在调用任何创建函数前完成提供者、缺失依赖与环路预检，再按依赖优先顺序把同键参数交给所属方物化定义
- * @throws 工厂执行失败时抛出 RetikzCoreError，保留原始异常为 cause，并通过 details.key 标识失败的提供者
+ * 解析 Core 提供者依赖图并物化可达的能力定义集合
+ * @description 在调用任何工厂前先完成冲突检查、缺失依赖检查与环路检测，再按依赖优先顺序聚合参数并生成定义，最后合并显式传入的定义
+ * @param options 提供者贡献列表与可选的显式定义集合
+ * @returns 按能力分类并冻结的定义集合
+ * @throws 存在冲突声明、缺失依赖、循环依赖或工厂执行失败时抛出 `RetikzCoreError`（工厂异常保留为 `cause`，并通过 `details.key` 标识失败提供者）
  */
 export const resolveCoreProviderDependencies = (
   options: CoreProviderDependenciesResolveOptions,

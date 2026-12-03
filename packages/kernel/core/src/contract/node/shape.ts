@@ -76,13 +76,10 @@ export type CompiledShapeStyle = {
    * @default 1
    */
   opacity?: number;
-  /**
-   * 投影：解析后对象（compile 已把预设展开 + 显式字段覆盖合并；缺省无投影）
-   * @default undefined
-   */
+  /** 已解析的投影配置（预设已展开并与显式字段合并）；省略表示无投影 */
   shadow?: CanonicalDropShadow;
   /**
-   * 混合模式：解析后值（compile 透传；缺省 / normal 等价普通 source-over）
+   * 混合模式；省略或 `'normal'` 等价于普通 source-over 混合
    * @default 'normal'
    */
   blendMode?: BlendMode;
@@ -133,9 +130,8 @@ export type InputShapeDefinition<TParams extends JsonObject> = {
    */
   resolveAnchor: (rect: CenteredBox, name: ShapeAnchorName, params: TParams) => Position | undefined;
   /**
-   * 返回安全包含视觉几何轮廓的规则连接面半轴
-   * @description 结果与 `rect` 同心、同旋转；不含 stroke、shadow、filter 或 label 的视觉外扩。未提供时 tight boundary 回退到 bounds 并发出 warning
-   * @default undefined
+   * 返回安全包住视觉几何轮廓的规则连接面半轴
+   * @description 结果与 `rect` 同心、同旋转，不含描边、投影、滤镜或标签的视觉外扩；省略时 `tight` 连接面回退为外接矩形并发出警告
    */
   computeConnectionEnvelope?: (
     rect: CenteredBox,
@@ -143,14 +139,11 @@ export type InputShapeDefinition<TParams extends JsonObject> = {
     params: TParams,
   ) => ConnectionEnvelope | undefined;
   /**
-   * 解析标准 side 上 `t ∈ [0, 1]` 的比例点
-   * @description `rect` 可包含旋转；未实现表示该 shape 不支持 side anchor
-   * @default undefined
+   * 解析标准边上比例 `t ∈ [0, 1]` 处的点坐标
+   * @description `rect` 可包含旋转；省略表示该形状不支持按边比例取点
    */
   computeEdgePoint?: (rect: CenteredBox, side: Side, t: number, params: TParams) => Position;
-  /**
-   * 生成轴对齐 rect 内的视觉 primitive
-   */
+  /** 生成轴对齐 `rect` 内的视觉场景图元 */
   emit: (
     rect: CenteredBox,
     style: CompiledShapeStyle,
@@ -158,17 +151,16 @@ export type InputShapeDefinition<TParams extends JsonObject> = {
     params: TParams,
   ) => Iterable<ScenePrimitive>;
   /**
-   * 缩放已解析的参数并返回相同输出类型，不再执行 Source 字段转换
-   * @description 适用于 params 含角度等非长度字段的 shape；省略时按 Math.sqrt(sx * sy) 深度缩放 params 中的数值叶子
+   * 缩放已解析的参数并返回相同输出类型，不再执行源字段转换
+   * @description 适用于 `params` 含角度等非长度字段的形状；省略时按 `Math.sqrt(sx * sy)` 深度缩放 `params` 中的数值叶子
    * @default scaleJsonObjectNumbers
    */
   scaleParams?: (params: TParams, sx: number, sy: number) => TParams;
 };
 
 /**
- * shape 定义的擦除形态：registry 存这个
- * @description 所有函数收 `JsonObject`（实际类型由 `paramsSchema.parse` 在编译期保证）；registry 同构
- *   不泛型化（避免逆变 / 落 any）。定义点用 `defineShape<TParams>` 拿类型安全
+ * 供注册表统一存储的形状定义（参数类型擦除为 `JsonObject`）
+ * @description 运行时参数由 `paramsSchema.parse` 保证类型一致；定义形状时请使用 `defineShape<TParams>` 获得静态类型检查
  */
 export type ShapeDefinition = InputShapeDefinition<JsonObject>;
 

@@ -44,6 +44,6 @@ export type SceneNormalizationResult = {
   ir: IRScene;
   /** 原样收集，待 processing 唯一调用 Core resolver */
   contributions: ReadonlyArray<CoreProviderContribution>;
-  /** 按作者顺序收集的 provenance */
+  /** 按作者声明顺序收集的来源追踪信息 */
   authoringSites: ReadonlyArray<InputAuthoringSite>;
 };

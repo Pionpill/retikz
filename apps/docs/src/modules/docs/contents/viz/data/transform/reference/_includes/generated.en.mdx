@@ -2,7 +2,7 @@
 
 ## Transform declarations
 
-#### <ApiSourceLink label={"IRDataTransform"} path={"packages/viz/data/src/transform/types.ts"} startLine={43}>IRDataTransform</ApiSourceLink> / <ApiSourceLink label={"TransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={524}>TransformSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataTransform"} path={"packages/viz/data/src/transform/types.ts"} startLine={43}>IRDataTransform</ApiSourceLink> / <ApiSourceLink label={"TransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={538}>TransformSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -57,7 +57,7 @@ export type IRDataTransformDeclaration = ZodInfer<typeof DataTransformDeclaratio
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ExternalTransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={514}>ExternalTransformSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ExternalTransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={528}>ExternalTransformSchema</ApiSourceLink>
 
 This schema checks the JSON shape. The registered Definition validates exact parameters with its paramsSchema.
 
@@ -204,7 +204,7 @@ export type AnyTransformDefinition = Omit<
 
 | Member                                | Type                                                  | Default | Description                               |
 | ------------------------------------- | ----------------------------------------------------- | ------- | ----------------------------------------- |
-| `readonly model`                      | `DataTransformModel`                                  | —       | Complete field model of the current stage |
+| `readonly model`                      | `FieldModel`                                          | —       | Complete field model of the current stage |
 | `readonly regressionRegistry?`        | `ReadonlyMap<string, AnyRegressionDefinition>`        | —       | Regression Definition registry            |
 | `readonly rowSelectorRegistry?`       | `ReadonlyMap<string, AnyRowSelectorDefinition>`       | —       | Selector Definition registry              |
 | `readonly statisticsReducerRegistry?` | `ReadonlyMap<string, AnyStatisticsReducerDefinition>` | —       | Reducer Definition registry               |
@@ -217,7 +217,7 @@ export type AnyTransformDefinition = Omit<
 
 ```ts
 export type TransformSemanticContext = Readonly<{
-  model: DataTransformModel;
+  model: FieldModel;
   statisticsReducerRegistry?: ReadonlyMap<string, AnyStatisticsReducerDefinition>;
   rowSelectorRegistry?: ReadonlyMap<string, AnyRowSelectorDefinition>;
   regressionRegistry?: ReadonlyMap<string, AnyRegressionDefinition>;
@@ -236,12 +236,12 @@ export type TransformSemanticContext = Readonly<{
 
 <ApiTable>
 
-| Member                        | Type                                                                                                            | Default | Description                                                                          |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------ |
-| `TTransform` (Type parameter) | `extends IRDataTransform = IRDataTransform`                                                                     | —       | Schema-validated operation type used for field analysis, dependencies, and execution |
-| `TResult` (Type parameter)    | `extends Array<ExternalRow> \| Promise<Array<ExternalRow>> = Array<ExternalRow> \| Promise<Array<ExternalRow>>` | —       | Row array or its Promise returned by transform computation                           |
-| `readonly apply`              | `(rows: Array<ExternalRow>, operation: TTransform, context: TransformContext) => TResult`                       | —       | Computes normalized rows without modifying the declaration                           |
-| `readonly definition`         | `TransformDefinition<TTransform>`                                                                               | —       | Definition identity governing this computation                                       |
+| Member                        | Type                                                                                                        | Default | Description                                                                          |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------ |
+| `TTransform` (Type parameter) | `extends IRDataTransform = IRDataTransform`                                                                 | —       | Schema-validated operation type used for field analysis, dependencies, and execution |
+| `TResult` (Type parameter)    | `extends Array<DataRecord> \| Promise<Array<DataRecord>> = Array<DataRecord> \| Promise<Array<DataRecord>>` | —       | Row array or its Promise returned by transform computation                           |
+| `readonly apply`              | `(rows: Array<DataRecord>, operation: TTransform, context: TransformContext) => TResult`                    | —       | Computes normalized rows without modifying the declaration                           |
+| `readonly definition`         | `TransformDefinition<TTransform>`                                                                           | —       | Definition identity governing this computation                                       |
 
 </ApiTable>
 
@@ -252,10 +252,10 @@ export type TransformSemanticContext = Readonly<{
 ```ts
 export type TransformImplementation<
   TTransform extends IRDataTransform = IRDataTransform,
-  TResult extends Array<ExternalRow> | Promise<Array<ExternalRow>> = Array<ExternalRow> | Promise<Array<ExternalRow>>,
+  TResult extends Array<DataRecord> | Promise<Array<DataRecord>> = Array<DataRecord> | Promise<Array<DataRecord>>,
 > = Readonly<{
   definition: TransformDefinition<TTransform>;
-  apply: (rows: Array<ExternalRow>, operation: TTransform, context: TransformContext) => TResult;
+  apply: (rows: Array<DataRecord>, operation: TTransform, context: TransformContext) => TResult;
 }>;
 ```
 
@@ -271,10 +271,10 @@ export type TransformImplementation<
 
 <ApiTable>
 
-| Member                | Type                                                                                                                           | Default | Description                                          |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------- |
-| `readonly apply`      | `(rows: Array<ExternalRow>, operation: never, context: TransformContext) => Array<ExternalRow> \| Promise<Array<ExternalRow>>` | —       | Computation entry callable only after exact parsing  |
-| `readonly definition` | `AnyTransformDefinition`                                                                                                       | —       | The identical Definition registered for this request |
+| Member                | Type                                                                                                                        | Default | Description                                          |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------- |
+| `readonly apply`      | `(rows: Array<DataRecord>, operation: never, context: TransformContext) => Array<DataRecord> \| Promise<Array<DataRecord>>` | —       | Computation entry callable only after exact parsing  |
+| `readonly definition` | `AnyTransformDefinition`                                                                                                    | —       | The identical Definition registered for this request |
 
 </ApiTable>
 
@@ -286,10 +286,10 @@ export type TransformImplementation<
 export type AnyTransformImplementation = Readonly<{
   definition: AnyTransformDefinition;
   apply: (
-    rows: Array<ExternalRow>,
+    rows: Array<DataRecord>,
     operation: never,
     context: TransformContext,
-  ) => Array<ExternalRow> | Promise<Array<ExternalRow>>;
+  ) => Array<DataRecord> | Promise<Array<DataRecord>>;
 }>;
 ```
 
@@ -305,10 +305,10 @@ export type AnyTransformImplementation = Readonly<{
 
 <ApiTable>
 
-| Member                | Type                                                                                            | Default | Description                                                          |
-| --------------------- | ----------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------- |
-| `readonly apply`      | `(rows: Array<ExternalRow>, operation: never, context: TransformContext) => Array<ExternalRow>` | —       | Computes synchronously without probing or starting asynchronous work |
-| `readonly definition` | `AnyTransformDefinition`                                                                        | —       | The identical Definition registered for this request                 |
+| Member                | Type                                                                                          | Default | Description                                                          |
+| --------------------- | --------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------- |
+| `readonly apply`      | `(rows: Array<DataRecord>, operation: never, context: TransformContext) => Array<DataRecord>` | —       | Computes synchronously without probing or starting asynchronous work |
+| `readonly definition` | `AnyTransformDefinition`                                                                      | —       | The identical Definition registered for this request                 |
 
 </ApiTable>
 
@@ -319,7 +319,7 @@ export type AnyTransformImplementation = Readonly<{
 ```ts
 export type AnySynchronousTransformImplementation = Readonly<Omit<AnyTransformImplementation, 'apply'>> &
   Readonly<{
-    apply: (rows: Array<ExternalRow>, operation: never, context: TransformContext) => Array<ExternalRow>;
+    apply: (rows: Array<DataRecord>, operation: never, context: TransformContext) => Array<DataRecord>;
   }>;
 ```
 
@@ -339,10 +339,10 @@ Custom transforms use these helpers to read and write provenance. Row-preserving
 
 | Member                                     | Type                                                                 | Default | Description                                                                                           |
 | ------------------------------------------ | -------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
-| `groupProvenance`                          | `(out: ExternalRow, members: Array<ExternalRow>) => ExternalRow`     | —       | Attaches group provenance to an output row; returns it unchanged when member rows have no markers     |
+| `groupProvenance`                          | `(out: DataRecord, members: Array<DataRecord>) => DataRecord`        | —       | Attaches group provenance to an output row; returns it unchanged when member rows have no markers     |
 | `lineage?`                                 | `DataLineageRecorder`                                                | —       | Lineage recorder; transform, reducer, and selector events are not recorded when omitted               |
-| `readSourceIndex`                          | `(row: ExternalRow) => number \| undefined`                          | —       | Reads a single-row source index; returns undefined when provenance is disabled or the row is unmarked |
-| `readSourceIndices`                        | `(row: ExternalRow) => Array<number> \| undefined`                   | —       | Reads group source indices that may be carried by bin, summarize, or custom row-changing outputs      |
+| `readSourceIndex`                          | `(row: DataRecord) => number \| undefined`                           | —       | Reads a single-row source index; returns undefined when provenance is disabled or the row is unmarked |
+| `readSourceIndices`                        | `(row: DataRecord) => Array<number> \| undefined`                    | —       | Reads group source indices that may be carried by bin, summarize, or custom row-changing outputs      |
 | `regressionDependencies?`                  | `ReadonlyArray<RegressionDependency>`                                | —       | Precisely parsed regression dependencies for the current stage                                        |
 | `regressionImplementationRegistry?`        | `ReadonlyMap<string, AnySynchronousRegressionImplementation>`        | —       | Synchronous regression implementations for this request                                               |
 | `regressionRegistry?`                      | `ReadonlyMap<string, AnyRegressionDefinition>`                       | —       | Regression Definition registry for the current run                                                    |
@@ -361,9 +361,9 @@ Custom transforms use these helpers to read and write provenance. Row-preserving
 ```ts
 export type TransformContext = {
   regressionDependencies?: ReadonlyArray<RegressionDependency>;
-  readSourceIndex: (row: ExternalRow) => number | undefined;
-  readSourceIndices: (row: ExternalRow) => Array<number> | undefined;
-  groupProvenance: (out: ExternalRow, members: Array<ExternalRow>) => ExternalRow;
+  readSourceIndex: (row: DataRecord) => number | undefined;
+  readSourceIndices: (row: DataRecord) => Array<number> | undefined;
+  groupProvenance: (out: DataRecord, members: Array<DataRecord>) => DataRecord;
   regressionRegistry?: ReadonlyMap<string, AnyRegressionDefinition>;
   statisticsReducerRegistry?: ReadonlyMap<string, AnyStatisticsReducerDefinition>;
   rowSelectorRegistry?: ReadonlyMap<string, AnyRowSelectorDefinition>;
@@ -455,12 +455,12 @@ export declare const defineTransform: <
 
 <ApiTable variant="parameters">
 
-| Category        | Name             | Type / signature                                            | Description                                                                          |
-| --------------- | ---------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Type parameters | `TTransform`     | `extends IRDataTransform`                                   | Schema-validated operation type used for field analysis, dependencies, and execution |
-|                 | `TResult`        | `extends Array<ExternalRow> \| Promise<Array<ExternalRow>>` | Row array or its Promise returned by transform computation                           |
-| Parameters      | `implementation` | `TransformImplementation<TTransform, TResult>`              | Definition or implementation with exact parameter associations; does not register it |
-| Returns         | —                | `TransformImplementation<TTransform, TResult>`              | Returns the supplied object unchanged, preserving generic associations               |
+| Category        | Name             | Type / signature                                          | Description                                                                          |
+| --------------- | ---------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Type parameters | `TTransform`     | `extends IRDataTransform`                                 | Schema-validated operation type used for field analysis, dependencies, and execution |
+|                 | `TResult`        | `extends Array<DataRecord> \| Promise<Array<DataRecord>>` | Row array or its Promise returned by transform computation                           |
+| Parameters      | `implementation` | `TransformImplementation<TTransform, TResult>`            | Definition or implementation with exact parameter associations; does not register it |
+| Returns         | —                | `TransformImplementation<TTransform, TResult>`            | Returns the supplied object unchanged, preserving generic associations               |
 
 </ApiTable>
 
@@ -471,7 +471,7 @@ export declare const defineTransform: <
 ```ts
 export declare const defineTransformImplementation: <
   TTransform extends IRDataTransform,
-  TResult extends Array<ExternalRow> | Promise<Array<ExternalRow>>,
+  TResult extends Array<DataRecord> | Promise<Array<DataRecord>>,
 >(
   implementation: TransformImplementation<TTransform, TResult>,
 ) => TransformImplementation<TTransform, TResult>;
@@ -511,7 +511,7 @@ export declare const extractTransformKind: (schema: ZodType) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveTransformRegistry"} path={"packages/viz/data/src/transform/definitions.ts"} startLine={525}>resolveTransformRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveTransformRegistry"} path={"packages/viz/data/src/transform/definitions.ts"} startLine={515}>resolveTransformRegistry</ApiSourceLink>
 
 Built-ins are registered first; custom Definitions cannot override built-in kinds or duplicate one another
 
@@ -543,7 +543,7 @@ export declare const resolveTransformRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveTransformImplementationRegistry"} path={"packages/viz/data/src/transform/definitions.ts"} startLine={567}>resolveTransformImplementationRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveTransformImplementationRegistry"} path={"packages/viz/data/src/transform/definitions.ts"} startLine={557}>resolveTransformImplementationRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -610,10 +610,10 @@ Each branch accepts its own parameters. Additional custom selector fields must b
 
 <ApiTable>
 
-| Member  | Type          | Default | Description                                                     |
-| ------- | ------------- | ------- | --------------------------------------------------------------- |
-| `rank?` | `number`      | —       | Optional one-based rank written to output rows by select.rankAs |
-| `row`   | `ExternalRow` | —       | Original row selected by the selector                           |
+| Member  | Type         | Default | Description                                                     |
+| ------- | ------------ | ------- | --------------------------------------------------------------- |
+| `rank?` | `number`     | —       | Optional one-based rank written to output rows by select.rankAs |
+| `row`   | `DataRecord` | —       | Original row selected by the selector                           |
 
 </ApiTable>
 
@@ -623,7 +623,7 @@ Each branch accepts its own parameters. Additional custom selector fields must b
 
 ```ts
 export type RowSelection = {
-  row: ExternalRow;
+  row: DataRecord;
   rank?: number;
 };
 ```
@@ -715,7 +715,7 @@ export type AnyRowSelectorDefinition = {
 | `TOperation` (Type parameter) | `= TSource`                                                                                                                   | —       | Parsed parameters passed to the computation callback                  |
 | `TResult` (Type parameter)    | `extends Array<RowSelection> \| Promise<Array<RowSelection>> = \| Array<RowSelection>`<br />`\| Promise<Array<RowSelection>>` | —       | Array of row selections or its Promise returned by selection          |
 | `readonly definition`         | `RowSelectorDefinition<TSource, TOperation>`                                                                                  | —       | Unique selector Definition identity                                   |
-| `readonly select`             | `(rows: Array<ExternalRow>, operation: TOperation) => TResult`                                                                | —       | Selects original rows in this group with optional one-based ranks     |
+| `readonly select`             | `(rows: Array<DataRecord>, operation: TOperation) => TResult`                                                                 | —       | Selects original rows in this group with optional one-based ranks     |
 
 </ApiTable>
 
@@ -731,7 +731,7 @@ export type RowSelectorImplementation<
     Array<RowSelection> | Promise<Array<RowSelection>>,
 > = Readonly<{
   definition: RowSelectorDefinition<TSource, TOperation>;
-  select: (rows: Array<ExternalRow>, operation: TOperation) => TResult;
+  select: (rows: Array<DataRecord>, operation: TOperation) => TResult;
 }>;
 ```
 
@@ -747,10 +747,10 @@ export type RowSelectorImplementation<
 
 <ApiTable>
 
-| Member                | Type                                                                                                  | Default | Description                     |
-| --------------------- | ----------------------------------------------------------------------------------------------------- | ------- | ------------------------------- |
-| `readonly definition` | `AnyRowSelectorDefinition`                                                                            | —       | Unique Definition identity      |
-| `readonly select`     | `(rows: Array<ExternalRow>, operation: never) => Array<RowSelection> \| Promise<Array<RowSelection>>` | —       | Computes with parsed parameters |
+| Member                | Type                                                                                                 | Default | Description                     |
+| --------------------- | ---------------------------------------------------------------------------------------------------- | ------- | ------------------------------- |
+| `readonly definition` | `AnyRowSelectorDefinition`                                                                           | —       | Unique Definition identity      |
+| `readonly select`     | `(rows: Array<DataRecord>, operation: never) => Array<RowSelection> \| Promise<Array<RowSelection>>` | —       | Computes with parsed parameters |
 
 </ApiTable>
 
@@ -761,7 +761,7 @@ export type RowSelectorImplementation<
 ```ts
 export type AnyRowSelectorImplementation = Readonly<{
   definition: AnyRowSelectorDefinition;
-  select: (rows: Array<ExternalRow>, operation: never) => Array<RowSelection> | Promise<Array<RowSelection>>;
+  select: (rows: Array<DataRecord>, operation: never) => Array<RowSelection> | Promise<Array<RowSelection>>;
 }>;
 ```
 
@@ -777,10 +777,10 @@ export type AnyRowSelectorImplementation = Readonly<{
 
 <ApiTable>
 
-| Member                | Type                                                                  | Default | Description                          |
-| --------------------- | --------------------------------------------------------------------- | ------- | ------------------------------------ |
-| `readonly definition` | `AnyRowSelectorDefinition`                                            | —       | Unique Definition identity           |
-| `readonly select`     | `(rows: Array<ExternalRow>, operation: never) => Array<RowSelection>` | —       | Computes without returning a Promise |
+| Member                | Type                                                                 | Default | Description                          |
+| --------------------- | -------------------------------------------------------------------- | ------- | ------------------------------------ |
+| `readonly definition` | `AnyRowSelectorDefinition`                                           | —       | Unique Definition identity           |
+| `readonly select`     | `(rows: Array<DataRecord>, operation: never) => Array<RowSelection>` | —       | Computes without returning a Promise |
 
 </ApiTable>
 
@@ -791,7 +791,7 @@ export type AnyRowSelectorImplementation = Readonly<{
 ```ts
 export type AnySynchronousRowSelectorImplementation = Omit<AnyRowSelectorImplementation, 'select'> &
   Readonly<{
-    select: (rows: Array<ExternalRow>, operation: never) => Array<RowSelection>;
+    select: (rows: Array<DataRecord>, operation: never) => Array<RowSelection>;
   }>;
 ```
 
@@ -873,7 +873,7 @@ export declare const defineRowSelectorImplementation: <
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveRowSelectorRegistry"} path={"packages/viz/data/src/operators/selector/registry.ts"} startLine={48}>resolveRowSelectorRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveRowSelectorRegistry"} path={"packages/viz/data/src/operators/selector/registry.ts"} startLine={28}>resolveRowSelectorRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -903,7 +903,7 @@ export declare const resolveRowSelectorRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveRowSelectorImplementationRegistry"} path={"packages/viz/data/src/operators/selector/registry.ts"} startLine={25}>resolveRowSelectorImplementationRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveRowSelectorImplementationRegistry"} path={"packages/viz/data/src/operators/selector/registry.ts"} startLine={50}>resolveRowSelectorImplementationRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -940,7 +940,7 @@ export declare const resolveRowSelectorImplementationRegistry: <
 
 ## Statistical reduction
 
-#### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={309}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={270}>ReducerOperationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={311}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={272}>ReducerOperationSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -962,7 +962,7 @@ Shared reducer operation configuration. Additional custom fields must be JSON va
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataReducerMetrics"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={315}>IRDataReducerMetrics</ApiSourceLink> / <ApiSourceLink label={"ReducerMetricsSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={287}>ReducerMetricsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataReducerMetrics"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={317}>IRDataReducerMetrics</ApiSourceLink> / <ApiSourceLink label={"ReducerMetricsSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={289}>ReducerMetricsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -1063,13 +1063,13 @@ export type AnyStatisticsReducerDefinition = {
 
 <ApiTable>
 
-| Member                        | Type                                                                                      | Default | Description                                                           |
-| ----------------------------- | ----------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------- |
-| `TSource` (Type parameter)    | `extends IRDataReducerOperation = IRDataReducerOperation`                                 | —       | Source declaration type accepted by the computation Definition schema |
-| `TOperation` (Type parameter) | `= TSource`                                                                               | —       | Parsed parameters passed to the computation callback                  |
-| `TResult` (Type parameter)    | `extends ExternalRow \| Promise<ExternalRow> = ExternalRow \| Promise<ExternalRow>`       | —       | Record or its Promise returned by reduction                           |
-| `readonly definition`         | `StatisticsReducerDefinition<TSource, TOperation>`                                        | —       | Unique reducer Definition identity                                    |
-| `readonly reduce`             | `(rows: Array<ExternalRow>, operation: TOperation, context: TransformContext) => TResult` | —       | Reduces this group and returns declared fields                        |
+| Member                        | Type                                                                                     | Default | Description                                                           |
+| ----------------------------- | ---------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------- |
+| `TSource` (Type parameter)    | `extends IRDataReducerOperation = IRDataReducerOperation`                                | —       | Source declaration type accepted by the computation Definition schema |
+| `TOperation` (Type parameter) | `= TSource`                                                                              | —       | Parsed parameters passed to the computation callback                  |
+| `TResult` (Type parameter)    | `extends DataRecord \| Promise<DataRecord> = DataRecord \| Promise<DataRecord>`          | —       | Record or its Promise returned by reduction                           |
+| `readonly definition`         | `StatisticsReducerDefinition<TSource, TOperation>`                                       | —       | Unique reducer Definition identity                                    |
+| `readonly reduce`             | `(rows: Array<DataRecord>, operation: TOperation, context: TransformContext) => TResult` | —       | Reduces this group and returns declared fields                        |
 
 </ApiTable>
 
@@ -1081,10 +1081,10 @@ export type AnyStatisticsReducerDefinition = {
 export type StatisticsReducerImplementation<
   TSource extends IRDataReducerOperation = IRDataReducerOperation,
   TOperation = TSource,
-  TResult extends ExternalRow | Promise<ExternalRow> = ExternalRow | Promise<ExternalRow>,
+  TResult extends DataRecord | Promise<DataRecord> = DataRecord | Promise<DataRecord>,
 > = Readonly<{
   definition: StatisticsReducerDefinition<TSource, TOperation>;
-  reduce: (rows: Array<ExternalRow>, operation: TOperation, context: TransformContext) => TResult;
+  reduce: (rows: Array<DataRecord>, operation: TOperation, context: TransformContext) => TResult;
 }>;
 ```
 
@@ -1100,10 +1100,10 @@ export type StatisticsReducerImplementation<
 
 <ApiTable>
 
-| Member                | Type                                                                                                             | Default | Description                     |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------- |
-| `readonly definition` | `AnyStatisticsReducerDefinition`                                                                                 | —       | Unique Definition identity      |
-| `readonly reduce`     | `(rows: Array<ExternalRow>, operation: never, context: TransformContext) => ExternalRow \| Promise<ExternalRow>` | —       | Computes with parsed parameters |
+| Member                | Type                                                                                                          | Default | Description                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------- |
+| `readonly definition` | `AnyStatisticsReducerDefinition`                                                                              | —       | Unique Definition identity      |
+| `readonly reduce`     | `(rows: Array<DataRecord>, operation: never, context: TransformContext) => DataRecord \| Promise<DataRecord>` | —       | Computes with parsed parameters |
 
 </ApiTable>
 
@@ -1114,7 +1114,7 @@ export type StatisticsReducerImplementation<
 ```ts
 export type AnyStatisticsReducerImplementation = Readonly<{
   definition: AnyStatisticsReducerDefinition;
-  reduce: (rows: Array<ExternalRow>, operation: never, context: TransformContext) => ExternalRow | Promise<ExternalRow>;
+  reduce: (rows: Array<DataRecord>, operation: never, context: TransformContext) => DataRecord | Promise<DataRecord>;
 }>;
 ```
 
@@ -1130,10 +1130,10 @@ export type AnyStatisticsReducerImplementation = Readonly<{
 
 <ApiTable>
 
-| Member                | Type                                                                                     | Default | Description                          |
-| --------------------- | ---------------------------------------------------------------------------------------- | ------- | ------------------------------------ |
-| `readonly definition` | `AnyStatisticsReducerDefinition`                                                         | —       | Unique Definition identity           |
-| `readonly reduce`     | `(rows: Array<ExternalRow>, operation: never, context: TransformContext) => ExternalRow` | —       | Computes without returning a Promise |
+| Member                | Type                                                                                   | Default | Description                          |
+| --------------------- | -------------------------------------------------------------------------------------- | ------- | ------------------------------------ |
+| `readonly definition` | `AnyStatisticsReducerDefinition`                                                       | —       | Unique Definition identity           |
+| `readonly reduce`     | `(rows: Array<DataRecord>, operation: never, context: TransformContext) => DataRecord` | —       | Computes without returning a Promise |
 
 </ApiTable>
 
@@ -1144,7 +1144,7 @@ export type AnyStatisticsReducerImplementation = Readonly<{
 ```ts
 export type AnySynchronousStatisticsReducerImplementation = Omit<AnyStatisticsReducerImplementation, 'reduce'> &
   Readonly<{
-    reduce: (rows: Array<ExternalRow>, operation: never, context: TransformContext) => ExternalRow;
+    reduce: (rows: Array<DataRecord>, operation: never, context: TransformContext) => DataRecord;
   }>;
 ```
 
@@ -1202,7 +1202,7 @@ export declare const defineStatisticsReducer: <
 | --------------- | ---------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | Type parameters | `TSource`        | `extends IRDataReducerOperation`                                | Source declaration type accepted by the computation Definition schema                |
 |                 | `TOperation`     | —                                                               | Parsed parameters passed to the computation callback                                 |
-|                 | `TResult`        | `extends ExternalRow \| Promise<ExternalRow>`                   | Record or its Promise returned by reduction                                          |
+|                 | `TResult`        | `extends DataRecord \| Promise<DataRecord>`                     | Record or its Promise returned by reduction                                          |
 | Parameters      | `implementation` | `StatisticsReducerImplementation<TSource, TOperation, TResult>` | Definition or implementation with exact parameter associations; does not register it |
 | Returns         | —                | `StatisticsReducerImplementation<TSource, TOperation, TResult>` | Returns the supplied object unchanged, preserving generic associations               |
 
@@ -1216,7 +1216,7 @@ export declare const defineStatisticsReducer: <
 export declare const defineStatisticsReducerImplementation: <
   TSource extends IRDataReducerOperation,
   TOperation,
-  TResult extends ExternalRow | Promise<ExternalRow>,
+  TResult extends DataRecord | Promise<DataRecord>,
 >(
   implementation: StatisticsReducerImplementation<TSource, TOperation, TResult>,
 ) => StatisticsReducerImplementation<TSource, TOperation, TResult>;
@@ -1256,7 +1256,7 @@ export declare const extractStatisticOperation: (schema: ZodType) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveStatisticsReducerRegistry"} path={"packages/viz/data/src/operators/reducer/registry.ts"} startLine={47}>resolveStatisticsReducerRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveStatisticsReducerRegistry"} path={"packages/viz/data/src/operators/reducer/registry.ts"} startLine={27}>resolveStatisticsReducerRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1286,7 +1286,7 @@ export declare const resolveStatisticsReducerRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveStatisticsReducerImplementationRegistry"} path={"packages/viz/data/src/operators/reducer/registry.ts"} startLine={24}>resolveStatisticsReducerImplementationRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveStatisticsReducerImplementationRegistry"} path={"packages/viz/data/src/operators/reducer/registry.ts"} startLine={49}>resolveStatisticsReducerImplementationRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1508,7 +1508,7 @@ export type RegressionFitContext<TModel = RegressionModel | Promise<RegressionMo
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RegressionDependency"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={35}>RegressionDependency</ApiSourceLink>
+#### <ApiSourceLink label={"RegressionDependency"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={45}>RegressionDependency</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1600,7 +1600,7 @@ export type RegressionResolution = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RegressionDefinition"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={51}>RegressionDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"RegressionDefinition"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={61}>RegressionDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1634,7 +1634,7 @@ export type RegressionDefinition<TSource extends IRRegressionMethod = IRRegressi
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyRegressionDefinition"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={72}>AnyRegressionDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyRegressionDefinition"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={35}>AnyRegressionDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1813,7 +1813,7 @@ export type AnySynchronousRegressionImplementation = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineRegression"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={67}>defineRegression</ApiSourceLink>
+#### <ApiSourceLink label={"defineRegression"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={77}>defineRegression</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1906,7 +1906,7 @@ export declare const extractRegressionKind: (schema: ZodType) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveRegression"} path={"packages/viz/data/src/operators/regression/registry.ts"} startLine={95}>resolveRegression</ApiSourceLink>
+#### <ApiSourceLink label={"resolveRegression"} path={"packages/viz/data/src/operators/regression/registry.ts"} startLine={158}>resolveRegression</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1940,7 +1940,7 @@ export declare const resolveRegression: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveRegressionRegistry"} path={"packages/viz/data/src/operators/regression/registry.ts"} startLine={59}>resolveRegressionRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveRegressionRegistry"} path={"packages/viz/data/src/operators/regression/registry.ts"} startLine={23}>resolveRegressionRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1970,7 +1970,7 @@ export declare const resolveRegressionRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveRegressionImplementationRegistry"} path={"packages/viz/data/src/operators/regression/registry.ts"} startLine={25}>resolveRegressionImplementationRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveRegressionImplementationRegistry"} path={"packages/viz/data/src/operators/regression/registry.ts"} startLine={45}>resolveRegressionImplementationRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2007,10 +2007,10 @@ export declare const resolveRegressionImplementationRegistry: <
 
 ## Field models and stage resolution
 
-#### <ApiSourceLink label={"DataTransformModel"} path={"packages/viz/data/src/model/contract.ts"} startLine={55}>DataTransformModel</ApiSourceLink>
+#### <ApiSourceLink label={"FieldModel"} path={"packages/viz/data/src/model/contract.ts"} startLine={59}>FieldModel</ApiSourceLink>
 
 ```ts
-export type DataTransformModel = Array<DataTransformField<IRDataFieldDefinition>>;
+export type FieldModel = Array<DataTransformField<IRDataFieldDefinition>>;
 ```
 
 #### <ApiSourceLink label={"DataTransformInputDescriptor"} path={"packages/viz/data/src/execution/contract.ts"} startLine={51}>DataTransformInputDescriptor</ApiSourceLink>
@@ -2019,10 +2019,10 @@ export type DataTransformModel = Array<DataTransformField<IRDataFieldDefinition>
 
 <ApiTable>
 
-| Member                     | Type                 | Default | Description                                                   |
-| -------------------------- | -------------------- | ------- | ------------------------------------------------------------- |
-| `TSource` (Type parameter) | `—`                  | —       | Native source-handle type shared by bindings and the executor |
-| `readonly model`           | `DataTransformModel` | —       | Expected field model visible to the current stage             |
+| Member                     | Type         | Default | Description                                                   |
+| -------------------------- | ------------ | ------- | ------------------------------------------------------------- |
+| `TSource` (Type parameter) | `—`          | —       | Native source-handle type shared by bindings and the executor |
+| `readonly model`           | `FieldModel` | —       | Expected field model visible to the current stage             |
 
 </ApiTable>
 
@@ -2062,11 +2062,11 @@ export type DataTransformInputDescriptor<TSource> =
   | Readonly<{
       kind: 'source';
       source: TSource;
-      model: DataTransformModel;
+      model: FieldModel;
     }>
   | Readonly<{
       kind: 'result';
-      model: DataTransformModel;
+      model: FieldModel;
     }>;
 ```
 
@@ -2275,7 +2275,7 @@ export type DataTransformDependency =
 | `readonly definition`     | `AnyTransformDefinition`         | —       | Unique Definition identity for the current stage    |
 | `readonly dependencies`   | `Array<DataTransformDependency>` | —       | All indirect computation dependencies               |
 | `readonly operation`      | `IRDataTransform`                | —       | Operation parameters parsed by the exact schema     |
-| `readonly outputModel`    | `DataTransformModel`             | —       | Complete expected output field model for this stage |
+| `readonly outputModel`    | `FieldModel`                     | —       | Complete expected output field model for this stage |
 
 </ApiTable>
 
@@ -2289,7 +2289,7 @@ export type DataTransformStage = Readonly<{
   operation: IRDataTransform;
   dataExecution?: IRDataExecution;
   dependencies: Array<DataTransformDependency>;
-  outputModel: DataTransformModel;
+  outputModel: FieldModel;
 }>;
 ```
 
@@ -2307,7 +2307,7 @@ export type DataTransformStage = Readonly<{
 
 | Member                | Type                        | Default | Description                           |
 | --------------------- | --------------------------- | ------- | ------------------------------------- |
-| `readonly inputModel` | `DataTransformModel`        | —       | Input field model for the first stage |
+| `readonly inputModel` | `FieldModel`                | —       | Input field model for the first stage |
 | `readonly stages`     | `Array<DataTransformStage>` | —       | Stages in fixed declaration order     |
 
 </ApiTable>
@@ -2318,7 +2318,7 @@ export type DataTransformStage = Readonly<{
 
 ```ts
 export type DataTransformResolution = Readonly<{
-  inputModel: DataTransformModel;
+  inputModel: FieldModel;
   stages: Array<DataTransformStage>;
 }>;
 ```
@@ -2359,7 +2359,7 @@ export type DataTransformResolveOptions = Omit<TransformSemanticContext, 'model'
 
 </DocTabs>
 
-#### <ApiSourceLink label={"collectTransformFields"} path={"packages/viz/data/src/transform/fields.ts"} startLine={16}>collectTransformFields</ApiSourceLink>
+#### <ApiSourceLink label={"collectTransformFields"} path={"packages/viz/data/src/transform/fields.ts"} startLine={17}>collectTransformFields</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2427,7 +2427,7 @@ export declare const describeDataTransformInput: <TSource>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataTransforms"} path={"packages/viz/data/src/transform/parse.ts"} startLine={142}>resolveDataTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataTransforms"} path={"packages/viz/data/src/transform/parse.ts"} startLine={139}>resolveDataTransforms</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2438,7 +2438,7 @@ export declare const describeDataTransformInput: <TSource>(
 | Category   | Name           | Type / signature                            | Description                                                                                                 |
 | ---------- | -------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Parameters | `declarations` | `ReadonlyArray<IRDataTransformDeclaration>` | Transform declarations in execution order                                                                   |
-|            | `inputModel`   | `DataTransformModel`                        | Complete field model visible to the first stage                                                             |
+|            | `inputModel`   | `FieldModel`                                | Complete field model visible to the first stage                                                             |
 |            | `options?`     | `DataTransformResolveOptions`               | Request Definition registries; omitted uses built-in Definitions                                            |
 | Returns    | —              | `DataTransformResolution`                   | Plan containing every stage, parsed operation, and expected output model without computing rows             |
 | Throws     | —              | —                                           | A transform is unregistered, parameters are invalid, input fields are missing, or a semantic callback fails |
@@ -2452,7 +2452,7 @@ export declare const describeDataTransformInput: <TSource>(
 ```ts
 export declare const resolveDataTransforms: (
   declarations: ReadonlyArray<IRDataTransformDeclaration>,
-  inputModel: DataTransformModel,
+  inputModel: FieldModel,
   options?: DataTransformResolveOptions,
 ) => DataTransformResolution;
 ```
@@ -2471,9 +2471,9 @@ export declare const resolveDataTransforms: (
 
 | Category   | Name     | Type / signature           | Description                                                                       |
 | ---------- | -------- | -------------------------- | --------------------------------------------------------------------------------- |
-| Parameters | `input`  | `DataTransformModel`       | Current complete field model                                                      |
+| Parameters | `input`  | `FieldModel`               | Current complete field model                                                      |
 |            | `output` | `DataTransformOutputModel` | Semantic declaration preserving or replacing fields in this stage                 |
-| Returns    | —        | `DataTransformModel`       | Advanced complete field model without modifying the input array                   |
+| Returns    | —        | `FieldModel`               | Advanced complete field model without modifying the input array                   |
 | Throws     | —        | —                          | Output fields are duplicated or type inheritance references a missing input field |
 
 </ApiTable>
@@ -2484,9 +2484,9 @@ export declare const resolveDataTransforms: (
 
 ```ts
 export declare const resolveDataTransformOutputModel: (
-  input: DataTransformModel,
+  input: FieldModel,
   output: DataTransformOutputModel,
-) => DataTransformModel;
+) => FieldModel;
 ```
 
 </DocTab>
@@ -2538,11 +2538,11 @@ Configuration is inherited from executor defaults, host configuration, then the 
 
 <ApiTable>
 
-| Member                     | Type                 | Default | Description                                                              |
-| -------------------------- | -------------------- | ------- | ------------------------------------------------------------------------ |
-| `TSource` (Type parameter) | `—`                  | —       | Native source-handle type shared by bindings and the executor            |
-| `readonly kind`            | `'rows'`             | —       | Distinguishes direct rows, completed results, and native source bindings |
-| `readonly rows`            | `Array<ExternalRow>` | —       | Normalized rows provided directly                                        |
+| Member                     | Type                | Default | Description                                                              |
+| -------------------------- | ------------------- | ------- | ------------------------------------------------------------------------ |
+| `TSource` (Type parameter) | `—`                 | —       | Native source-handle type shared by bindings and the executor            |
+| `readonly kind`            | `'rows'`            | —       | Distinguishes direct rows, completed results, and native source bindings |
+| `readonly rows`            | `Array<DataRecord>` | —       | Normalized rows provided directly                                        |
 
 </ApiTable>
 
@@ -2582,7 +2582,7 @@ Configuration is inherited from executor defaults, host configuration, then the 
 export type DataInputBinding<TSource> =
   | Readonly<{
       kind: 'rows';
-      rows: Array<ExternalRow>;
+      rows: Array<DataRecord>;
     }>
   | Readonly<{
       kind: 'result';
@@ -2633,12 +2633,12 @@ export type DataInputBindings<TSource> = Readonly<Record<string, DataInputBindin
 
 <ApiTable>
 
-| Member                     | Type                 | Default | Description                                                         |
-| -------------------------- | -------------------- | ------- | ------------------------------------------------------------------- |
-| `TSource` (Type parameter) | `—`                  | —       | Native source-handle type shared by bindings and the executor       |
-| `readonly kind`            | `'source'`           | —       | Distinguishes the first-stage source from the previous stage result |
-| `readonly model`           | `DataTransformModel` | —       | Known field model of the input source                               |
-| `readonly source`          | `TSource`            | —       | Native source handle consumed only by the first stage               |
+| Member                     | Type         | Default | Description                                                         |
+| -------------------------- | ------------ | ------- | ------------------------------------------------------------------- |
+| `TSource` (Type parameter) | `—`          | —       | Native source-handle type shared by bindings and the executor       |
+| `readonly kind`            | `'source'`   | —       | Distinguishes the first-stage source from the previous stage result |
+| `readonly model`           | `FieldModel` | —       | Known field model of the input source                               |
+| `readonly source`          | `TSource`    | —       | Native source handle consumed only by the first stage               |
 
 </ApiTable>
 
@@ -2665,7 +2665,7 @@ export type InputDataTransformStage<TSource> =
   | Readonly<{
       kind: 'source';
       source: TSource;
-      model: DataTransformModel;
+      model: FieldModel;
     }>
   | Readonly<{
       kind: 'result';
@@ -2898,16 +2898,16 @@ export type DataTransformRequestOptions = Readonly<{
 
 <ApiTable>
 
-| Member                                       | Type                                                                                                                                                                                                                       | Default | Description                                                                                  |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
-| `TSource` (Type parameter)                   | `—`                                                                                                                                                                                                                        | —       | Native source-handle type shared by bindings and the executor                                |
-| `readonly dataExecution?`                    | `IRDataExecution`                                                                                                                                                                                                          | —       | Execution configuration with the lowest precedence                                           |
-| `readonly externalProviders?`                | `ReadonlyArray<DataTransformProviderRegistration<TSource>>`                                                                                                                                                                | —       | External providers referenced by unique names                                                |
-| `readonly materializeSource?`                | `(source: TSource, model: DataTransformModel, context: Readonly<{`<br />`requirements: DataTransformExecutionRequirements;`<br />`signal?: AbortSignal;`<br />`}>) => DataTransformResult \| Promise<DataTransformResult>` | —       | Explicit normalized-source materialization, called only after all preparation checks succeed |
-| `readonly regressionImplementations?`        | `ReadonlyArray<AnyRegressionImplementation>`                                                                                                                                                                               | —       | Explicit local regression implementations                                                    |
-| `readonly rowSelectorImplementations?`       | `ReadonlyArray<AnyRowSelectorImplementation>`                                                                                                                                                                              | —       | Explicit local selector implementations                                                      |
-| `readonly statisticsReducerImplementations?` | `ReadonlyArray<AnyStatisticsReducerImplementation>`                                                                                                                                                                        | —       | Explicit local reducer implementations                                                       |
-| `readonly transformImplementations?`         | `ReadonlyArray<AnyTransformImplementation>`                                                                                                                                                                                | —       | Explicit local transform implementations                                                     |
+| Member                                       | Type                                                                                                                                                                                                               | Default | Description                                                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | -------------------------------------------------------------------------------------------- |
+| `TSource` (Type parameter)                   | `—`                                                                                                                                                                                                                | —       | Native source-handle type shared by bindings and the executor                                |
+| `readonly dataExecution?`                    | `IRDataExecution`                                                                                                                                                                                                  | —       | Execution configuration with the lowest precedence                                           |
+| `readonly externalProviders?`                | `ReadonlyArray<DataTransformProviderRegistration<TSource>>`                                                                                                                                                        | —       | External providers referenced by unique names                                                |
+| `readonly materializeSource?`                | `(source: TSource, model: FieldModel, context: Readonly<{`<br />`requirements: DataTransformExecutionRequirements;`<br />`signal?: AbortSignal;`<br />`}>) => DataTransformResult \| Promise<DataTransformResult>` | —       | Explicit normalized-source materialization, called only after all preparation checks succeed |
+| `readonly regressionImplementations?`        | `ReadonlyArray<AnyRegressionImplementation>`                                                                                                                                                                       | —       | Explicit local regression implementations                                                    |
+| `readonly rowSelectorImplementations?`       | `ReadonlyArray<AnyRowSelectorImplementation>`                                                                                                                                                                      | —       | Explicit local selector implementations                                                      |
+| `readonly statisticsReducerImplementations?` | `ReadonlyArray<AnyStatisticsReducerImplementation>`                                                                                                                                                                | —       | Explicit local reducer implementations                                                       |
+| `readonly transformImplementations?`         | `ReadonlyArray<AnyTransformImplementation>`                                                                                                                                                                        | —       | Explicit local transform implementations                                                     |
 
 </ApiTable>
 
@@ -2925,7 +2925,7 @@ export type DataTransformExecutionOptions<TSource> = Readonly<{
   regressionImplementations?: ReadonlyArray<AnyRegressionImplementation>;
   materializeSource?: (
     source: TSource,
-    model: DataTransformModel,
+    model: FieldModel,
     context: Readonly<{
       requirements: DataTransformExecutionRequirements;
       signal?: AbortSignal;
@@ -3081,7 +3081,7 @@ export type DataTransformExecutor<TSource> = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformResult"} path={"packages/viz/data/src/model/contract.ts"} startLine={63}>DataTransformResult</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformResult"} path={"packages/viz/data/src/model/contract.ts"} startLine={70}>DataTransformResult</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3089,11 +3089,11 @@ export type DataTransformExecutor<TSource> = Readonly<{
 
 <ApiTable>
 
-| Member              | Type                 | Default | Description                                              |
-| ------------------- | -------------------- | ------- | -------------------------------------------------------- |
-| `readonly lineage?` | `DataLineageRun`     | —       | Actual execution events                                  |
-| `readonly model`    | `DataTransformModel` | —       | Actual output fields and type evidence                   |
-| `readonly rows`     | `Array<ExternalRow>` | —       | Normalized rows with optional runtime provenance markers |
+| Member              | Type                | Default | Description                                              |
+| ------------------- | ------------------- | ------- | -------------------------------------------------------- |
+| `readonly lineage?` | `DataLineageRun`    | —       | Actual execution events                                  |
+| `readonly model`    | `FieldModel`        | —       | Actual output fields and type evidence                   |
+| `readonly rows`     | `Array<DataRecord>` | —       | Normalized rows with optional runtime provenance markers |
 
 </ApiTable>
 
@@ -3103,8 +3103,8 @@ export type DataTransformExecutor<TSource> = Readonly<{
 
 ```ts
 export type DataTransformResult = Readonly<{
-  rows: Array<ExternalRow>;
-  model: DataTransformModel;
+  rows: Array<DataRecord>;
+  model: FieldModel;
   lineage?: DataLineageRun;
 }>;
 ```
@@ -3180,7 +3180,7 @@ export declare const resolveDataExecution: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createDataTransformExecutor"} path={"packages/viz/data/src/execution/executor.ts"} startLine={182}>createDataTransformExecutor</ApiSourceLink>
+#### <ApiSourceLink label={"createDataTransformExecutor"} path={"packages/viz/data/src/execution/executor.ts"} startLine={183}>createDataTransformExecutor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3211,7 +3211,7 @@ export declare const createDataTransformExecutor: <TSource = never>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"executeDataTransforms"} path={"packages/viz/data/src/execution/executor.ts"} startLine={196}>executeDataTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"executeDataTransforms"} path={"packages/viz/data/src/execution/executor.ts"} startLine={197}>executeDataTransforms</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3248,7 +3248,7 @@ export declare const executeDataTransforms: <TSource>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ingestDataTransformResult"} path={"packages/viz/data/src/execution/result.ts"} startLine={53}>ingestDataTransformResult</ApiSourceLink>
+#### <ApiSourceLink label={"ingestDataTransformResult"} path={"packages/viz/data/src/execution/result.ts"} startLine={54}>ingestDataTransformResult</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3282,7 +3282,7 @@ export declare const ingestDataTransformResult: (
 
 ## Synchronous calls
 
-#### <ApiSourceLink label={"applyTransforms"} path={"packages/viz/data/src/execution/apply.ts"} startLine={236}>applyTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"applyTransforms"} path={"packages/viz/data/src/execution/apply.ts"} startLine={240}>applyTransforms</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3292,7 +3292,7 @@ export declare const ingestDataTransformResult: (
 
 | Category   | Name          | Type / signature         | Description                                                                                  |
 | ---------- | ------------- | ------------------------ | -------------------------------------------------------------------------------------------- |
-| Parameters | `rows`        | `Array<ExternalRow>`     | Normalized input rows                                                                        |
+| Parameters | `rows`        | `Array<DataRecord>`      | Normalized input rows                                                                        |
 |            | `operations?` | `Array<IRDataTransform>` | Transform operations in execution order; omitted means an empty list                         |
 |            | `options?`    | `ApplyTransformsOptions` | Semantic registries, synchronous implementations, and optional provenance or event recording |
 | Returns    | —             | `ApplyTransformsResult`  | Rows and optional execution events                                                           |
@@ -3306,7 +3306,7 @@ export declare const ingestDataTransformResult: (
 
 ```ts
 export declare const applyTransforms: (
-  rows: Array<ExternalRow>,
+  rows: Array<DataRecord>,
   operations?: Array<IRDataTransform>,
   options?: ApplyTransformsOptions,
 ) => ApplyTransformsResult;
@@ -3366,10 +3366,10 @@ export type ApplyTransformsOptions = Readonly<{
 
 <ApiTable>
 
-| Member              | Type                 | Default | Description                                                |
-| ------------------- | -------------------- | ------- | ---------------------------------------------------------- |
-| `readonly lineage?` | `DataLineageRun`     | —       | The current run when event recording is explicitly enabled |
-| `readonly rows`     | `Array<ExternalRow>` | —       | The transformed rows                                       |
+| Member              | Type                | Default | Description                                                |
+| ------------------- | ------------------- | ------- | ---------------------------------------------------------- |
+| `readonly lineage?` | `DataLineageRun`    | —       | The current run when event recording is explicitly enabled |
+| `readonly rows`     | `Array<DataRecord>` | —       | The transformed rows                                       |
 
 </ApiTable>
 
@@ -3379,7 +3379,7 @@ export type ApplyTransformsOptions = Readonly<{
 
 ```ts
 export type ApplyTransformsResult = Readonly<{
-  rows: Array<ExternalRow>;
+  rows: Array<DataRecord>;
   lineage?: DataLineageRun;
 }>;
 ```
@@ -3388,7 +3388,7 @@ export type ApplyTransformsResult = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"applyTransformsToDataView"} path={"packages/viz/data/src/execution/apply.ts"} startLine={219}>applyTransformsToDataView</ApiSourceLink>
+#### <ApiSourceLink label={"applyTransformsToDataView"} path={"packages/viz/data/src/execution/apply.ts"} startLine={223}>applyTransformsToDataView</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

@@ -5,7 +5,7 @@ import type {
   FieldMeasurementTypeMap,
   DataView,
   ExternalDatasets,
-  ExternalRow,
+  DataRecord,
   TransformContext,
 } from '@retikz/data';
 import {
@@ -138,13 +138,13 @@ export const prepareRows = (
   spec: IRPlot,
   datasets: ExternalDatasets,
   options: PlotsLoweringOptions,
-  ingested: Array<ExternalRow>,
+  ingested: Array<DataRecord>,
   registries = preparePlotRegistries(options),
 ): {
   /** 规范 rows 与完整逻辑字段模型 */
   dataView: DataView;
   fieldTypeMap: FieldMeasurementTypeMap;
-  normalized: Array<ExternalRow>;
+  normalized: Array<DataRecord>;
   transformRegistry: Map<string, AnyTransformDefinition>;
   transformContext: TransformContext;
   scaleRegistry: Map<string, ScaleDefinition>;

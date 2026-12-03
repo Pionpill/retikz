@@ -1,40 +1,38 @@
 import type { ZodType } from 'zod';
 
-import type { ExternalRow } from '../../shared';
+import type { DataRecord } from '../../shared';
 import type { IRDataSelectorOperation } from './schema';
 
-/** row selector 的单行选择结果 */
+/** 行选择器的单条选中结果 */
 export type RowSelection = {
-  /** 被 selector 选中的原始行 */
-  row: ExternalRow;
-  /** 可选一基排名；`select.rankAs` 会把它写进输出行 */
+  /** 被选中的原始数据行 */
+  row: DataRecord;
+  /** 可选的一基排名；`select` 变换配置 `rankAs` 时会写入输出行 */
   rank?: number;
 };
 
 /**
- * row selector 运行时定义
- * @description 自定义 selector 供 `select` 与明确声明支持它的宿主 transform（如 Plot `relate`）复用；Data `annotate` 只接受内置单行 selector 子集。定义对象不进入 JSON IR
- * @template TSelectorSource 行选择 schema 接受的原始声明类型
- * @template TSelectorOperation schema 解析后用于字段分析和选择的参数类型
+ * 行选择器的运行时定义
+ * @description 可用于 `select` 变换及显式支持的宿主变换；`annotate` 变换仅支持内置单行选择器子集。定义对象仅在运行时注册，不进入 JSON IR
+ * @template TSelectorSource 选择器 schema 接受的原始声明类型
+ * @template TSelectorOperation schema 解析后用于字段分析与选择的参数类型
  */
 export type RowSelectorDefinition<
   TSelectorSource extends IRDataSelectorOperation = IRDataSelectorOperation,
   TSelectorOperation = TSelectorSource,
 > = {
-  /** 完整 selector operation schema；必须含非空 z.literal('kind') 供注册表提取注册键 */
+  /** 选择器操作 schema，必须包含非空 `kind` 字面量作为注册键 */
   schema: ZodType<TSelectorOperation, TSelectorSource>;
-  /** 该 selector 消费的源字段名；参与 data.model strict 校验 */
+  /** 声明该选择器读取的源字段名，参与严格模型校验 */
   inputFields?: (operation: TSelectorOperation) => Array<string>;
 };
 
 /**
- * 定义一个 row selector
- * @description 保留 schema 与输入字段声明之间的泛型关联；内置与自定义 selector 都经同一 registry 入口解析
- * @remarks 该入口是 typed identity：在保持定义对象原样的同时，为后续运行时校验、默认值归一或泛型收敛预留稳定 contract hook
- * @template TSelectorSource 行选择 schema 接受的原始声明类型
- * @template TSelectorOperation schema 解析后用于字段分析和选择的参数类型
- * @param def 具备精确参数关联的定义或实现；不会自动注册
- * @returns 原样返回传入对象，保留泛型关联
+ * 定义一个行选择器，保留 schema 与输入字段声明之间的类型关联
+ * @template TSelectorSource 选择器 schema 接受的原始声明类型
+ * @template TSelectorOperation schema 解析后用于字段分析与选择的参数类型
+ * @param def 选择器定义对象；不会自动注册
+ * @returns 原样返回传入的定义对象
  */
 export const defineRowSelector = <
   TSelectorSource extends IRDataSelectorOperation,
@@ -44,21 +42,21 @@ export const defineRowSelector = <
 ): RowSelectorDefinition<TSelectorSource, TSelectorOperation> => def;
 
 /**
- * 注册表内部使用的 selector 宽类型
- * @description registry 需要存放不同 operation 泛型的 definition；真正调用前必须用对应 schema parse 收窄
+ * 注册表存放异构行选择器定义时使用的擦除类型
+ * @description 调用 `inputFields` 前必须先用对应 `schema` 解析参数
  */
 export type AnyRowSelectorDefinition = {
-  /** 调用选择回调前用于解析具体选择参数的 schema */
+  /** 用于解析具体选择器参数的 schema */
   schema: ZodType;
-  /** 列出选择操作引用的输入字段；调用前须恢复对应 schema 的参数关联 */
+  /** 列出选择器读取的输入字段；调用前须用 `schema` 解析参数 */
   inputFields?: (operation: never) => Array<string>;
 };
 
 /**
- * selector 的独立计算实现
- * @template TSource 计算定义 schema 接受的原始声明类型
- * @template TOperation schema 解析后传给计算回调的参数类型
- * @template TResult 选择回调返回的行选择数组或其 Promise 类型
+ * 行选择器的计算实现
+ * @template TSource 对应定义 schema 接受的原始声明类型
+ * @template TOperation schema 解析后传给 `select` 的参数类型
+ * @template TResult 选中结果数组或其 Promise 类型
  */
 export type RowSelectorImplementation<
   TSource extends IRDataSelectorOperation = IRDataSelectorOperation,
@@ -67,19 +65,19 @@ export type RowSelectorImplementation<
     | Array<RowSelection>
     | Promise<Array<RowSelection>>,
 > = Readonly<{
-  /** 唯一选择语义身份 */
+  /** 关联的行选择器语义定义 */
   definition: RowSelectorDefinition<TSource, TOperation>;
-  /** 选择本组原始行及一基排名 */
-  select: (rows: Array<ExternalRow>, operation: TOperation) => TResult;
+  /** 从当前分组候选行中筛选出目标行及可选一基排名 */
+  select: (rows: Array<DataRecord>, operation: TOperation) => TResult;
 }>;
 
 /**
- * 保留 selector 定义与解析参数关联
- * @template TSource 计算定义 schema 接受的原始声明类型
- * @template TOperation schema 解析后传给计算回调的参数类型
- * @template TResult 选择回调返回的行选择数组或其 Promise 类型
- * @param implementation 具备精确参数关联的定义或实现；不会自动注册
- * @returns 原样返回传入对象，保留泛型关联
+ * 定义行选择器的计算实现，保留语义定义与 `select` 参数的类型关联
+ * @template TSource 对应定义 schema 接受的原始声明类型
+ * @template TOperation schema 解析后传给 `select` 的参数类型
+ * @template TResult 选中结果数组或其 Promise 类型
+ * @param implementation 选择器计算实现；不会自动注册
+ * @returns 原样返回传入的实现对象
  */
 export const defineRowSelectorImplementation = <
   TSource extends IRDataSelectorOperation,
@@ -89,17 +87,17 @@ export const defineRowSelectorImplementation = <
   implementation: RowSelectorImplementation<TSource, TOperation, TResult>,
 ): RowSelectorImplementation<TSource, TOperation, TResult> => implementation;
 
-/** 异构 selector 计算注册项 */
+/** 注册表存放异构行选择器实现时使用的类型 */
 export type AnyRowSelectorImplementation = Readonly<{
-  /** 唯一语义身份 */
+  /** 关联的行选择器语义定义 */
   definition: AnyRowSelectorDefinition;
-  /** 已解析参数的计算 */
-  select: (rows: Array<ExternalRow>, operation: never) => Array<RowSelection> | Promise<Array<RowSelection>>;
+  /** 对已解析参数执行行选择 */
+  select: (rows: Array<DataRecord>, operation: never) => Array<RowSelection> | Promise<Array<RowSelection>>;
 }>;
 
-/** 同步选择入口限定结果类型 */
+/** 仅允许同步返回的行选择器计算实现 */
 export type AnySynchronousRowSelectorImplementation = Omit<AnyRowSelectorImplementation, 'select'> &
   Readonly<{
-    /** 不返回 Promise 的计算 */
-    select: (rows: Array<ExternalRow>, operation: never) => Array<RowSelection>;
+    /** 同步执行行选择，不返回 Promise */
+    select: (rows: Array<DataRecord>, operation: never) => Array<RowSelection>;
   }>;

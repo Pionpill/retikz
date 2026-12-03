@@ -1,10 +1,10 @@
 # library 内部文档
 
-这里放 Library 分组的内部协作文档。Standard 与 Layout 三包均已实现，并分别使用独立的 `standard`、`layout` release group；Layout v0.1 alpha.1 ADR 是当前排版布局 owner 的长期真源。
+Library 包含三个独立发布组：Extension 提供官方 Core provider，Standard 提供跨领域绘图组合，Layout 负责容器排版。
 
 ## 目录
 
-- [`architecture`](./architecture)：Library、Standard 与 Layout 的长期边界与准入标准
+- [`architecture`](./architecture)：Library、Extension、Standard 与 Layout 的长期边界与准入标准
 - [`decisions`](./decisions)：各 family 的当期编号 ADR 放在 `v<major>.<minor>/`，版本路线图平铺在 `roadmaps/` 的对应 owner 下，长期决策平铺在 `settled/` 中
 
 ## 当前入口
@@ -12,6 +12,7 @@
 - [`architecture/library-design.md`](./architecture/library-design.md)：Library 分组、Standard / Layout 能力轴与依赖方向
 - [`architecture/standard-library-design.md`](./architecture/standard-library-design.md)：Standard 横向绘图拓展与 Layout 消费边界
 - [`architecture/layout-library-design.md`](./architecture/layout-library-design.md)：Layout 排版模型、composition 与算法布局边界
+- [Extension 决策](./decisions/extension/)：官方 provider 的能力边界
 - [`roadmaps/layout/v0.md`](./roadmaps/layout/v0.md)：Layout v0 总路线
 - [`roadmaps/layout/v0.1.md`](./roadmaps/layout/v0.1.md)：Layout v0.1 package family 路线
 - [`decisions/layout/v0.1/001-layout-package-family.md`](./decisions/layout/v0.1/001-layout-package-family.md)：Layout owner 迁移 ADR

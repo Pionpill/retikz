@@ -1,7 +1,7 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 
 /** 各算子比较使用同一批订单，包含并列收入和一条偏大的收入 */
-export const operatorSamples: Array<ExternalRow> = [
+export const operatorSamples: Array<DataRecord> = [
   { team: 'A', item: 'a1', value: 10 },
   { team: 'A', item: 'a2', value: 20 },
   { team: 'A', item: 'a3', value: 20 },
@@ -13,5 +13,5 @@ export const operatorSamples: Array<ExternalRow> = [
 ];
 
 /** 调整 a4 的收入，其它记录保持不变 */
-export const operatorSamplesOf = (tail: number = 90): Array<ExternalRow> =>
+export const operatorSamplesOf = (tail: number = 90): Array<DataRecord> =>
   operatorSamples.map(row => (row.item === 'a4' ? { ...row, value: tail } : row));

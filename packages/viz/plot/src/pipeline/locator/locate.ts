@@ -1,5 +1,5 @@
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
-import type { ExternalDatasets, ExternalRow } from '@retikz/data';
+import type { ExternalDatasets, DataRecord } from '@retikz/data';
 import { readSourceIndex, readSourceIndices, resolveFieldPath } from '@retikz/data';
 import type { JsonObject, JsonValue } from '@retikz/foundation';
 
@@ -247,7 +247,7 @@ export const buildPlotLocatorFromDataArtifact = (
   const structuralPathAnchorAt = (
     markIndex: number,
     transformedIndex: number,
-  ): { position: [number, number]; row: ExternalRow; mark: IRPlotMark } | null => {
+  ): { position: [number, number]; row: DataRecord; mark: IRPlotMark } | null => {
     const markDataView = structuralMarkDataViewOf(markIndex);
     if (markDataView === undefined || markDataView.mark.type !== BuiltinPlotMark.Path) {
       return null;

@@ -1,4 +1,4 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import { resolveFieldPath } from '@retikz/data';
 
 import type { DatumIdRegistrar } from '../contract';
@@ -11,7 +11,7 @@ import { RetikzPlotError } from '../error';
  */
 export const createDatumIdRegistrar = (datumIdField: string, plotId: string): DatumIdRegistrar => {
   const seenIds = new Map<string, unknown>();
-  return (row: ExternalRow): string => {
+  return (row: DataRecord): string => {
     const raw = resolveFieldPath(row, datumIdField);
     if (raw === undefined) {
       throw new RetikzPlotError(

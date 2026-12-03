@@ -12,47 +12,48 @@ import {
 import { intersectRayWithArc } from './arc-intersection';
 import { intersect } from './intersect';
 
-/** 直线段：从 from 到 to 的有向线段 */
+/** 直线段：从 `from` 到 `to` 的有向线段 */
 export type LineSegment = {
-  /** 鉴别字面量 */
+  /** 段类型标识 */
   kind: 'line';
-  /** 起点 [x, y] */
+  /** 起点坐标 `[x, y]` */
   from: Position;
-  /** 终点 [x, y] */
+  /** 终点坐标 `[x, y]` */
   to: Position;
 };
 
 /**
  * 按顶点顺序构造闭合有向线段环，末段连接最后一个顶点与首个顶点
- * @description 空数组返回空数组；单顶点产生自连接线段，双顶点产生方向相反的两段
- *   保留输入绕向与重复顶点，线段端点复用输入坐标，不修改或复制坐标
+ * @description 空数组返回空数组；单顶点产生自连接线段，双顶点产生方向相反的两段。保留输入绕向与重复顶点，线段端点直接复用输入坐标引用
+ * @param vertices 按边界顺序排列的顶点列表
+ * @returns 首尾相接的有向直线段数组
  */
 export const verticesToSegments = (vertices: Array<Position>): Array<LineSegment> =>
   vertices.map((from, index) => ({ kind: 'line', from, to: vertices[(index + 1) % vertices.length] }));
 
-/** 圆弧段：圆心、半径、起末角（度）与扫描方向 */
+/** 圆弧段：由圆心、半径、起止角（度）与扫描方向定义 */
 export type ArcSegment = {
-  /** 鉴别字面量 */
+  /** 段类型标识 */
   kind: 'arc';
-  /** 圆心 [x, y] */
+  /** 圆心坐标 `[x, y]` */
   center: Position;
-  /** 半径（user units） */
+  /** 圆弧半径（使用当前绘图坐标单位） */
   radius: number;
-  /** 起始角度（度，0=+x、90=+y 视觉下） */
+  /** 起始角（度；屏幕坐标系下 `0°` 指向 `+x`，`90°` 指向 `+y`） */
   startAngle: number;
-  /** 终止角度（度） */
+  /** 终止角（度） */
   endAngle: number;
   /**
-   * 是否逆时针扫描；缺省 / false = CW（角度递增 / 屏幕顺时针）
+   * 是否沿屏幕坐标系逆时针扫描；`false` 或省略时为顺时针（角度递增）
    * @default false
    */
   counterClockwise?: boolean;
 };
 
-/** 轮廓段：组成开放或闭合轮廓的直线或圆弧 */
+/** 轮廓段：组成开放或闭合轮廓的直线段或圆弧段 */
 export type ContourSegment = LineSegment | ArcSegment;
 
-/** 中立轮廓命令，描述移动、直线、圆弧与闭合 */
+/** 渲染无关的轮廓路径命令，描述移动、直线、圆弧与闭合 */
 export type ContourCommand =
   | {
       /** 移动到目标坐标，不绘制线段 */
@@ -71,14 +72,14 @@ export type ContourCommand =
       kind: 'arc';
       /** 圆弧中心坐标 */
       center: Position;
-      /** 圆弧半径，使用绘图坐标单位 */
+      /** 圆弧半径（使用当前绘图坐标单位） */
       radius: number;
-      /** 圆弧起始角，单位为度；0 指向水平正向 */
+      /** 圆弧起始角（度；`0°` 指向 `+x`） */
       startAngle: number;
-      /** 圆弧终止角，单位为度 */
+      /** 圆弧终止角（度） */
       endAngle: number;
       /**
-       * 是否逆时针扫描；缺省 / false = CW
+       * 是否沿屏幕坐标系逆时针扫描；`false` 或省略时为顺时针
        * @default false
        */
       counterClockwise?: boolean;
@@ -111,27 +112,23 @@ const tangentAt = (seg: ContourSegment, atStart: boolean): Position => {
   return [-Math.sin(rad) * sign, Math.cos(rad) * sign];
 };
 
-/**
- * 一个接缝处 fillet 的解算结果
- * @description tangentInPoint = 前段被裁短到此点（前段新终点）；tangentOutPoint = 后段从此点起（后段新起点）；
- *   圆心、半径与起末角描述连接两切点的圆弧。clampedToZero=true 表示该角夹紧后 r→0，不倒角（保持尖角）
- */
+/** 轮廓接缝处的圆角（fillet）求解结果 */
 export type FilletSolution = {
-  /** 前段切点（前段新终点） */
+  /** 前段切点（前段裁短后的新终点） */
   tangentInPoint: Position;
-  /** 后段切点（后段新起点） */
+  /** 后段切点（后段裁短后的新起点） */
   tangentOutPoint: Position;
-  /** fillet 圆心 */
+  /** 圆角圆心坐标 */
   center: Position;
-  /** fillet 半径 */
+  /** 实际生效的圆角半径（可能因相邻段长度不足而小于请求半径） */
   radius: number;
-  /** fillet 弧起始角（度，从 center 看 tangentInPoint） */
+  /** 圆角弧起始角（度，从 `center` 指向 `tangentInPoint`） */
   startAngle: number;
-  /** fillet 弧终止角（度，从 center 看 tangentOutPoint） */
+  /** 圆角弧终止角（度，从 `center` 指向 `tangentOutPoint`） */
   endAngle: number;
-  /** fillet 弧是否逆时针 */
+  /** 圆角弧是否沿屏幕坐标系逆时针扫描 */
   counterClockwise: boolean;
-  /** 夹紧后 r→0，本角不倒（emit 走原尖角） */
+  /** 为 `true` 时表示可用空间不足以倒角，该接缝保留原尖角 */
   clampedToZero: boolean;
 };
 
@@ -447,11 +444,20 @@ const solveFillet = (segA: ContourSegment, segB: ContourSegment, r: number): Fil
 };
 
 /**
- * 对轮廓的每个接缝做 fillet，返回 fillet 解算列表（与接缝一一对应，下标 i = 段 i 终点接段下一段起点）
- * @description cornerRadius 省略 / ≤0 → 返回空数组；需要倒角的 arc-arc 接缝返回 undefined。
- *   closed（缺省 true）= 闭合轮廓，含首尾环绕接缝（下标 n-1 = 段 n-1 终点接段 0 起点）；
- *   closed=false = 开放折线，只倒内部接缝（下标 0..n-2），末位补一个 clampedToZero 占位使返回长度恒 = n，
- *   下游轮廓构造与射线求交据 clampedToZero 跳过该「不存在的」环绕缝
+ * 为轮廓的每个接缝求解相切圆角
+ * @description 返回数组与接缝一一对应：下标 `i` 对应第 `i` 段终点与下一段起点之间的接缝。相邻段空间不足时会自动夹紧半径（极端情况标记 `clampedToZero: true` 保留尖角）。当 `closed` 为 `false` 时，末位补充 `clampedToZero: true` 占位，使返回长度恒等于 `segments.length`，便于直接传给 `buildContourCommands` 与 `intersectContourRay`
+ * @param segments 连续的轮廓段序列
+ * @param cornerRadius 期望圆角半径；省略、不大于 0 或段数少于 2 时返回空数组
+ * @param closed 是否为闭合轮廓（闭合时包含末段与首段的环绕接缝），默认 `true`
+ * @returns 各接缝的圆角求解列表；遇到需要倒角的圆弧-圆弧接缝时返回 `undefined`
+ * @example
+ * ```ts
+ * import { buildContourCommands, solveContourFillets, verticesToSegments } from '@retikz/math';
+ *
+ * const segments = verticesToSegments([[0, 0], [100, 0], [100, 60], [0, 60]]);
+ * const fillets = solveContourFillets(segments, 8) ?? [];
+ * const commands = buildContourCommands(segments, fillets);
+ * ```
  */
 export const solveContourFillets = (
   segments: Array<ContourSegment>,
@@ -524,9 +530,12 @@ const emitSegmentBody = (
 };
 
 /**
- * 将轮廓与已求解的圆角组装为中立路径命令
- * @description fillets 为空时保留原轮廓；非空时必须与同一段序列及 closed 配对，逐段裁剪并插入相切圆弧。
- *   夹紧到零的接缝保持尖角；closed 为 false 时不添加闭合命令
+ * 将轮廓段与已求解的圆角组装为渲染无关的路径命令序列
+ * @description `fillets` 为空时直接输出原轮廓；非空时须与同一 `segments` 和 `closed` 配对（由 `solveContourFillets` 生成），逐段裁剪并在未夹零的接缝处插入圆角弧
+ * @param segments 轮廓段序列
+ * @param fillets 各接缝的圆角解列表，默认 `[]`
+ * @param closed 是否在末尾追加 `close` 命令，默认 `true`
+ * @returns 轮廓路径命令序列；`segments` 为空时返回空数组
  */
 export const buildContourCommands = (
   segments: Array<ContourSegment>,
@@ -579,10 +588,13 @@ export const buildContourCommands = (
 };
 
 /**
- * 从 rayOrigin 朝 toward 射线 ∩ fillet 后轮廓全部段，返回最近正向交点
- * @description rayOrigin 显式传（不假设中心）；toward 是射线指向的目标点（方向 = toward − rayOrigin）。
- *   遍历 fillet 后的有效段（缩短 line / 裁剪 arc / fillet arc），对每段求 ray∩段、取最小正参数命中点。
- *   fillets 为空时查询原轮廓；非空时复用与同一段序列配对的圆角结果。无命中返回 undefined
+ * 计算从起点射向目标点的射线与轮廓（含可选圆角）的最近正向交点
+ * @description 射线方向为 `toward - rayOrigin`；`fillets` 为空时直接与原轮廓求交，非空时与圆角裁剪后的有效段及圆角弧求交，返回沿射线最近的正向交点
+ * @param segments 轮廓段序列
+ * @param rayOrigin 射线起点坐标
+ * @param toward 射线指向的目标点坐标（与 `rayOrigin` 重合时返回 `undefined`）
+ * @param fillets 与 `segments` 配对的圆角求解列表，默认 `[]`
+ * @returns 最近正向交点坐标；无交点或方向退化时返回 `undefined`
  */
 export const intersectContourRay = (
   segments: Array<ContourSegment>,

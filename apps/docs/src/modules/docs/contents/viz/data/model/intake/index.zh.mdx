@@ -1,19 +1,15 @@
 ---
 title: 数据接入
-description: 映射字段路径、解析存储格式、指定分类顺序并选择校验策略，让外部数据满足同一份字段模型。
+description: 配置字段路径映射、内置格式解析、分类顺序与坏值校验，让外部数据平滑对齐字段模型。
 ---
 
-先在[字段类型](/viz/data/model/field-types)中约定逻辑字段，再把真实数据接入这份约定。字段映射负责“从哪里取值”，字段类型与格式负责“如何解释值”；例如把 `pricing.amount` 读成逻辑字段 `revenue`，再将 `'50%'` 解析为 `0.5`。接入后再选择跳过、抽样诊断或严格拒绝坏值。示例通过可视化展示 Data 的处理结果。
+在[字段类型](/viz/data/model/field-types)中约定好逻辑字段后，就可以把真实数据接入这份约定：先用路径映射确定“从哪里读值”，再按类型与格式完成“如何解析”，最后决定分类域顺序与坏值校验策略。本页交互示例借用 Plot 直观呈现 `@retikz/data` 的处理结果。
 
 ## 字段映射
 
-数据源使用相同字段名与类型时，只需替换数据行；名字不同时，用 `fieldMap` 指定“逻辑字段名 → 物理路径”，消费方继续引用逻辑名。映射必须配合 `model`，且只能映射模型中已声明的字段。省略映射项时按逻辑字段名取值。
+数据源键名与逻辑字段一致时直接传入数据即可；键名不同或值在嵌套对象里时，通过 `fieldMap`（`FieldSourcePathMap`）建立“逻辑字段名 → 物理路径”的映射。省略的字段默认按同名读取。
 
-物理路径支持 `pricing.amount` 这样的点路径。读取时先查找完整名称对应的直接键，再逐段访问嵌套属性。数组不会自动展开；需要一条记录生成多行时，应先整理源数据。
-
-切换下面的实际值、预测值和财务数据源：前两者只替换数据，财务数据额外使用路径映射，下游始终引用 `month` 与 `revenue`。
-
-关键是根据数据源选择 `fieldMap`。下面省略数据选择和消费配置，仅保留映射逻辑：
+物理路径支持点分写法（如 `pricing.amount`）：读取时优先匹配行顶层的精确同名键，未命中再按 `.` 逐层下钻。
 
 ```ts
 import type { FieldSourcePathMap } from '@retikz/data';
@@ -22,94 +18,90 @@ const fieldMap: FieldSourcePathMap | undefined =
   source === 'finance' ? { month: 'period', revenue: 'amount' } : undefined;
 ```
 
-实际值和预测值都含有 `month`、`revenue`，因此不需要映射。财务数据使用 `period`、`amount`，由 `fieldMap` 对齐逻辑名。无论选择哪一组数据，`model` 和下游引用的逻辑字段都保持一致。
+切换下方的实际值、预测值和财务数据源：财务数据使用 `period` / `amount`，通过 `fieldMap` 对齐后，下游依然统一引用 `month` 和 `revenue`。
 
 <ComponentPreview
   files={['source-binding', 'source-binding-preview.tsx', 'source-binding.data.ts']}
   defaultSourceFile="source-binding-preview.tsx"
   size="lg"
-  caption="下游始终引用 month/revenue；只有财务数据源通过 fieldMap 对齐物理字段。"
+  caption="下游始终引用 month 与 revenue；仅财务数据源通过 fieldMap 对齐物理路径。"
 />
 
-映射只改变取值路径，不转换值。映射到不同物理路径时，建议在模型中显式声明 `type` 或 `format`；不要依赖逻辑字段名对原始行进行的自动类型推断。
+`fieldMap` 只决定读取路径，不负责值转换；映射到不同路径时，建议在 `model` 中显式声明 `type` 或 `format`。
 
-字段映射与真实数据都放在运行时，字段模型只保存字段约定。映射改变时，下游仍按同一组逻辑字段读取数据。
+## 值解析与内置格式
 
-## 值解析
+确定字段测量类型后，默认转换即可覆盖常见形态：连续字段接受有限数字、安全整数 `bigint` 与严格数字串；时间字段接受 `Date`、严格 ISO 字符串与毫秒时间戳；分类字段保留字符串与有限数字（布尔值会转为字符串）。
 
-确定字段类型后，默认转换可把有限数值、安全整数 `bigint` 与严格数字串统一为连续值，把 `Date`、严格 ISO 字符串与 Unix 毫秒时间戳统一为时间值。数字串能否转换，与未声明类型时如何推断是两件事；推断规则见[测量类型](/viz/data/model/field-types#测量类型)。
+如果原始数据采用其他存储格式（如斜杠日期、千分位数字串或百分比），在字段上声明 `format` 即可：
 
-默认转换不支持的存储格式通过字段 `format` 声明。格式名进入模型，内置或运行时注入的定义提供解析函数：
+| `format`       | 蕴含类型     | 解析规则                          |
+| -------------- | ------------ | --------------------------------- |
+| `iso`          | `temporal`   | 严格 ISO 日期/时间，等价默认解析  |
+| `epochSeconds` | `temporal`   | 秒级 Unix 时间戳换算为毫秒        |
+| `epochMillis`  | `temporal`   | 毫秒级 Unix 时间戳                |
+| `slashDate`    | `temporal`   | 严格 `YYYY/MM/DD`，按 UTC 零点    |
+| `numberString` | `continuous` | 允许前后空白与千分位逗号的数字串  |
+| `percent`      | `continuous` | 百分比串（如 `'50%'` 转为 `0.5`） |
 
-| `format`       | 类型         | 解析                           |
-| -------------- | ------------ | ------------------------------ |
-| `iso`          | `temporal`   | 严格 ISO，与默认时间解析等价   |
-| `epochSeconds` | `temporal`   | Unix 时间戳秒转毫秒            |
-| `epochMillis`  | `temporal`   | Unix 时间戳毫秒                |
-| `slashDate`    | `temporal`   | 严格 `YYYY/MM/DD`，按 UTC 零点 |
-| `numberString` | `continuous` | 容许空白与千分位逗号的数字串   |
-| `percent`      | `continuous` | 百分比串 `'50%'` 转为 `0.5`    |
+`format` 会蕴含字段类型；若同时显式声明 `type`，两者必须一致。存在格式解析器时直接按该格式解析，失败后交给校验阶段处理，不再回退默认转换。在直接调用 `@retikz/data` 时，用 `collectFormatFields()` 收集模型中的格式解析器并传给 `resolveDataRows()`。
 
-`format` 同时确定字段类型；与显式 `type` 冲突时会报错。有格式解析器时只使用该解析器，没有时才使用默认转换；解析失败不会再次尝试默认转换，而是交给[校验策略](/viz/data/model/intake#校验策略)处理。
-
-切换规范数据、混合数据与报表数据，观察同一消费配置如何接收不同存储形态：
+切换下方规范数据、混合数据与报表数据，观察同一消费配置如何接入不同存储格式：
 
 <ComponentPreview
   files={['value-parsing', 'value-parsing-preview.tsx', 'value-parsing.data.ts']}
   defaultSourceFile="value-parsing-preview.tsx"
   size="lg"
-  caption="规范数据与混合数据使用默认转换；报表数据由 slashDate 与 percent 格式解析。"
+  caption="规范与混合数据走默认转换；报表数据由 slashDate 与 percent 解析。"
 />
-
-自定义格式与运行时解析器见[扩展机制](/viz/data/model/extensions)。规范化后的值按逻辑字段名提供给后续变换和消费方。
 
 ## 分类顺序
 
-`categorical` 字段默认按数据出现顺序形成分类域。需要 `S → M → L → XL` 这样的业务顺序时，在字段上写 `order`：
+`categorical` 字段默认按首次出现顺序生成分类域。需要业务顺序时，在字段声明中配置 `order`：
 
-| `order`                                      | 效果                                              |
-| -------------------------------------------- | ------------------------------------------------- |
-| 不写 / `'appearance'`                        | 按数据出现序                                      |
-| `'ascending'` / `'descending'`               | 全数值按数值比较，否则按字符串比较                |
-| `'naturalAscending'` / `'naturalDescending'` | 按数字片段自然升序 / 降序排列，适合版本标签与编号 |
-| 数组，如 `['S', 'M', 'L']`                   | 以数组为先，其余实际类别追加到末尾                |
+| `order`                                      | 排列规则                                           |
+| -------------------------------------------- | -------------------------------------------------- |
+| 省略 / `'appearance'`                        | 按数据中首次出现的顺序                             |
+| `'ascending'` / `'descending'`               | 全数值按大小比较，其余按字符串比较                 |
+| `'naturalAscending'` / `'naturalDescending'` | 按文本与整数片段自然升降序，适合版本号与编号       |
+| 非空数组，如 `['S', 'M', 'L']`               | 指定类别排在最前，数据中其余未列出的类别追加在末尾 |
 
 <ComponentPreview
   files={['data-model-order', 'data-model-order-preview.tsx', 'data-model-order.data.ts']}
   defaultSourceFile="data-model-order-preview.tsx"
   size="lg"
-  caption="源表始终是 XL、S、L、M；控件改变分类域，不重排数据行。"
+  caption="源数据始终是 XL、S、L、M；order 只改变分类域顺序，不重排数据行。"
 />
 
-`model.order` 排的是**分类域**，不会重排数据行。消费方可以复用这份类别顺序；要改变行的排列，请使用 `sort` 变换；其执行链路见[变换操作](/viz/data/transform/operations)。
+`order` 仅决定**分类域**的顺序，不会重排数据行；要改变行的排列顺序，请使用[排序变换](/viz/data/transforms/row-organization)。在直接调用 `@retikz/data` 时，使用 `assertFieldOrders()` 预检具名排序是否已注册，用 `resolveCategoryDomain()` 生成排序后的分类域。
 
-版本号应保留为字符串。`'10.2'` 和 `'10.18'` 按字母升序得到 `10.18 → 10.2`；使用 `order: 'naturalAscending'` 则得到 `10.2 → 10.18`。`naturalDescending` 按相反方向排列。
+版本号应保留为字符串。`'10.2'` 和 `'10.18'` 按字母序会得到 `10.18 → 10.2`，而 `order: 'naturalAscending'` 会识别整数片段，得到正确的 `10.2 → 10.18`：
 
 <ComponentPreview
   files={['version-order', 'version-order.preview.tsx', 'version-order.data.ts']}
   defaultSourceFile="version-order.preview.tsx"
   size="lg"
-  caption="默认使用自然升序；切换字母排序，观察版本位置与颜色域的变化。源行始终不变。"
+  caption="默认采用自然升序；切换字母排序对比版本顺序与颜色映射的变化。"
 />
 
-自然排序将连续 ASCII 数字按整数片段比较，其余文本按区分大小写的 UTF-16 顺序比较；数字片段在文本片段前，公共片段相同时较短标签在前。它不解析小数、负数或 SemVer，超长整数片段也不会因数值精度而混淆。`'v02'` 与 `'v2'` 比较等价，在自然升降序中都保持出现顺序，但仍是不同类别。
+自然排序按连续 ASCII 数字片段做整数比较，超长整数不会丢失精度；`'v02'` 与 `'v2'` 比较等价时保留出现顺序，但仍是两个独立类别。
 
-## 校验策略
+## 校验策略与诊断
 
-示例的接入配置使用 `invalid: 'skip'` 作为默认策略：规范化保留数据行，不补造替代值，如何跳过不可用值由消费方决定。若整个字段都没有有效值，应通过抽样诊断定位问题。
+`@retikz/data` 提供两个独立的校验入口，分别对应“抽样防空”与“全量严格准入”：
 
-`invalid` 决定是否严格拒绝坏值，只有 `skip` 和 `error` 两个取值；`validateData` 是独立的抽样诊断开关，不是第三种 `invalid` 策略。
+- **`assertBoundData(rows, fieldTypeMap, sampleRows)`**：针对原始数据行抽样检查前 `sampleRows` 行，要求每个参与字段在样本内至少存在一个可转换的有效值，否则立即报错并给出 `invalid` / `missing` 计数。适合快速排查路径映射写错或整列为空。
+- **`assertAllValuesValid(normalizedRows, fieldTypeMap)`**：针对归一化后的行做全量逐值检查，任意行出现缺失或非法值时立即抛错并定位到逻辑字段名与零基行号。
 
-| 属性           | 取值                            | 行为与用途                                                             |
-| -------------- | ------------------------------- | ---------------------------------------------------------------------- |
-| `invalid`      | `'skip'`（默认）                | 保留规范化行，由消费方跳过非法值，适合容忍少量坏点                     |
-| `invalid`      | `'error'`                       | 全量检查参与字段，遇到非法或缺失值报错，适合数据准入与严格报表         |
-| `validateData` | `false`（默认）                 | 关闭抽样诊断                                                           |
-| `validateData` | `true` 或 `{ sampleRows: 100 }` | 每个参与字段在样本中至少有一个有效值，否则报错，适合排查空图与路径映射 |
+在 Plot 等消费宿主中，这两项能力通常封装为 `validateData`（抽样诊断开关，默认 `false`，`true` 默认抽样 100 行）与 `invalid`（坏值策略：`'skip'` 默认跳过、`'error'` 全量严格拒绝）：
 
-`validateData: true` 默认检查前 100 行；传入对象可通过 `sampleRows` 调整抽样行数。抽样诊断允许样本中存在部分坏值，因此不能替代 `invalid: 'error'` 的逐值检查。
+| 场景               | 直接调用 `@retikz/data`           | 宿主常见配置（如 Plot）                  |
+| ------------------ | --------------------------------- | ---------------------------------------- |
+| 容忍少量坏值       | 归一化后直接交给下游              | `invalid: 'skip'`（默认）                |
+| 排查整列为空或错位 | `assertBoundData(rows, map, 100)` | `validateData: true` 或 `{ sampleRows }` |
+| 严格拒绝任意坏值   | `assertAllValuesValid(rows, map)` | `invalid: 'error'`                       |
 
-下面先选择数据，再切换策略：部分坏值可通过抽样诊断，但严格模式会拒绝；全坏字段会触发抽样错误。切回有效数据可以恢复预览。
+切换下方数据集与策略，观察部分坏值与全坏字段在不同策略下的表现：
 
 <ComponentPreview
   files={['validation-policy', 'validation-policy-preview.tsx', 'validation-policy.data.ts']}
@@ -118,93 +110,71 @@ const fieldMap: FieldSourcePathMap | undefined =
   caption="少量坏值可跳过；全坏字段触发抽样诊断；严格模式在首个坏值处失败。"
 />
 
-`validateData` 与 `invalid` 是示例接入配置中的运行时检查选项，不进入字段模型。`validateData: true` 配合 `invalid: 'skip'` 可在容忍少量坏值的同时发现全坏字段；配合 `invalid: 'error'` 时，先做抽样诊断，再做严格检查。
-
 <ComponentAlert
   type="tip"
-  title="校验范围"
-  description={
-    <>
-      {' '}
-      本例的检查范围包含配置依赖的源字段，以及 <code>model</code> 显式声明的所有字段。因此，即使下游只使用{' '}
-      <code>x</code>、<code>y</code>
-      ，模型中另一个连续字段缺失也会使严格检查失败。未声明且未被引用的额外源列不参与检查。{' '}
-    </>
-  }
+  title="校验范围与错误定位"
+  description="校验覆盖参与计算的源字段及 model 显式声明的全部字段；未声明且未被引用的额外源列不参与检查。错误信息中的字段名为逻辑字段名，行号为输入行的零基下标。"
 />
 
-## 诊断信息
-
-检查针对接入后的规范化值，在数据变换之前发生；错误中的字段名是逻辑字段名，行号是输入行的从零开始索引，不是排序或筛选后的序号。
-
-| 错误信息                                  | 含义与排查方向                                                 |
-| ----------------------------------------- | -------------------------------------------------------------- |
-| `has no valid values in the sampled data` | 该字段在抽样范围内没有有效值；检查物理路径、字段类型与解析格式 |
-| `missing or invalid at row 1`             | 第二条输入行的该字段不可用；检查原始值及解析结果               |
-| 未注册格式或类型冲突                      | 配置本身不成立；先修正声明或注册定义，切换跳过策略无法绕过     |
-
-抽样错误中的 `invalid` / `missing` 计数描述规范化结果，不一定保留原始值失败的原因。抽样通过也不保证其余行有效；`sampleRows: 0` 或空数据不会执行抽样检查。需要逐值保证时选择严格策略。
-
-自定义解析返回不可用值后的处理也遵循上述策略。
+| 常见错误信息                              | 含义与排查方向                                              |
+| ----------------------------------------- | ----------------------------------------------------------- |
+| `has no valid values in the sampled data` | 该字段在抽样范围内全为空或非法；检查 `fieldMap` 与 `format` |
+| `missing or invalid at row 1`             | 第 2 行（下标 1）的字段值不可用；检查原始值或自定义解析器   |
+| 未注册格式或类型冲突                      | 属于声明配置错误，须先修正 `model` 或注册格式定义           |
 
 ## 相关属性
 
-本页涉及的接入成员如下；完整契约见[Data 参考](/viz/data/model/reference)。
+完整签名与 Schema 见[数据模型 API 参考](/viz/data/model/reference)。
 
 <ComponentProps
   items={[
     {
-      name: 'fieldMap',
-      kind: 'property',
+      name: 'FieldSourcePathMap',
+      kind: 'type',
       type: 'Record<string, string>',
-      description: '本例接入配置中的逻辑名到物理路径映射，需配合 `model`。省略项使用同名路径。',
+      description: '逻辑字段名到原始物理路径的映射（`fieldMap`），支持点分嵌套路径；省略项按同名读取。',
     },
     {
-      name: 'format',
-      kind: 'property',
-      type: 'string',
-      description:
-        '字段格式名。内置 `iso`、`epochSeconds`、`epochMillis`、`slashDate` 解析时间，`numberString`、`percent` 解析连续值；自定义名需注入定义。',
-    },
-
-    {
-      name: 'order',
-      kind: 'property',
-      type: 'string | Array<string | number>',
-      description: '分类字段的域顺序：`appearance` 按出现序，`ascending` / `descending` 按数值或字符串比较，`naturalAscending` / `naturalDescending` 按数字片段自然排序；非空数组先列出指定类别，其余类别追加。仅允许最终解析为 categorical 的字段使用。自定义名称需注册。',
-      defaultValue: "'appearance'",
+      name: 'collectFormatFields',
+      kind: 'function',
+      type: '(model, baseTypes, userSourceFields, registry?) => { fieldTypeMap, parsers }',
+      description: '按模型中的 `format` 声明解析格式，返回更新后的类型映射与逐字段解析器。',
     },
     {
-      name: 'invalid',
-      kind: 'property',
-      type: "'skip' | 'error'",
-      description: '`skip` 保留行并交给消费方处理不可用值；`error` 在变换前检查全部参与字段值。',
-      defaultValue: "'skip'",
+      name: 'resolveDataRows',
+      kind: 'function',
+      type: '(rows, fieldTypeMap, fieldMap?, parsers?) => Array<DataRecord>',
+      description: '按路径映射、字段类型与解析器把原始行归一化为新行数组。',
     },
     {
-      name: 'validateData',
-      kind: 'property',
-      type: 'boolean | { sampleRows?: number }',
-      description:
-        '`true` 或对象启用抽样诊断；`false` 关闭。`sampleRows` 默认 100，0 不检查。检查模型声明和配置依赖的源字段。',
-      defaultValue: 'false',
+      name: 'resolveCategoryDomain',
+      kind: 'function',
+      type: '(values, order, registry?) => Array<string | number>',
+      description: '提取去重分类值并按 `order` 排序，返回分类域数组，不修改源行。',
     },
-
-]}
+    {
+      name: 'assertBoundData',
+      kind: 'function',
+      type: '(rows, fieldTypeMap, sampleRows) => void',
+      description: '抽样检查原始行，确保每个字段在样本内至少有一个可转换的有效值。',
+    },
+    {
+      name: 'assertAllValuesValid',
+      kind: 'function',
+      type: '(normalized, fieldTypeMap) => void',
+      description: '全量检查归一化行，任意字段出现缺失或非法值时立即抛出 `RetikzDataError`。',
+    },
+  ]}
 />
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
-    {
-      title: '字段类型',
-      description: '先确定逻辑字段、类型与分类顺序。',
-      url: '/viz/data/model/field-types',
-    },
+    { title: '字段类型', description: '先确定逻辑字段、测量类型与自动推断规则。', url: '/viz/data/model/field-types' },
     {
       title: '扩展机制',
-      description: '集中了解自定义字段解析与运行时注入。',
+      description: '注册自定义格式、分类顺序与运行时字段解析器。',
       url: '/viz/data/model/extensions',
     },
   ]}

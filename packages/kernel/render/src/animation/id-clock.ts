@@ -10,23 +10,23 @@ type IdEntry = {
   stopped: boolean;
 };
 
-/** 按 id 的虚拟时钟登记表 */
+/** 按元素 ID 维护的虚拟时钟登记表 */
 export type IdClockRegistry = {
-  /** 该 id 的有效时刻（`pausedAt` 优先，否则 `globalTime − offset`）；无 entry → `globalTime` */
+  /** 获取指定 ID 的有效播放时刻（暂停时返回暂停时刻，否则返回相对播放起点的已流逝时间；未登记时返回 `globalTime`） */
   timeFor: (id: string | undefined, globalTime: number) => number;
-  /** 是否应用该 id 的非自动播 track（play / restart 后为 true） */
+  /** 判断是否应播放该 ID 的非自动播轨道（调用 `play` 或 `restart` 后为 `true`） */
   isActive: (id: string | undefined) => boolean;
-  /** 该 id 是否处于 stop（渲染 base，跳过全部 track） */
+  /** 判断该 ID 是否处于停止状态（停止时跳过全部轨道、渲染静态原貌） */
   isStopped: (id: string | undefined) => boolean;
-  /** 是否至少有一个 id 正在驱动非自动播 track */
+  /** 判断是否至少有一个 ID 正在驱动非自动播轨道 */
   hasActive: () => boolean;
-  /** 播放 / 继续：清暂停、激活非自动播 track */
+  /** 开始或继续播放：清除暂停状态并激活非自动播轨道 */
   play: (id: string, globalTime: number) => void;
-  /** 暂停：定格在当前有效时刻 */
+  /** 暂停播放：定格在当前有效时刻 */
   pause: (id: string, globalTime: number) => void;
-  /** 从头重播：有效时刻归零、激活 */
+  /** 从头重播：有效时刻归零并激活 */
   restart: (id: string, globalTime: number) => void;
-  /** 停止：渲染 base 静止态 */
+  /** 停止播放：恢复静态原貌 */
   stop: (id: string) => void;
   /** 跳到有效时刻 timeMs */
   seek: (id: string, timeMs: number, globalTime: number) => void;

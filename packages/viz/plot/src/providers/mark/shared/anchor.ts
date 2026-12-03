@@ -1,4 +1,4 @@
-import type { ExternalRow } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 
 import type { Cell, CoordinateFrame } from '../../../contract';
 import { cellGeometryAnchor, hasProjectCell } from '../../../contract';
@@ -8,7 +8,7 @@ import { roleValues, fixedRoleValue, mapMarkRoles } from './roles';
 /** 按坐标系 roles 投影某一行的 mark 位置 */
 export const roleAnchor = (
   mark: IRPlotMark,
-  row: ExternalRow | undefined,
+  row: DataRecord | undefined,
   frame: CoordinateFrame,
 ): [number, number] | null => {
   const values = roleValues(mark, row, frame);

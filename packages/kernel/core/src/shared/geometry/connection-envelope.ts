@@ -18,7 +18,13 @@ const positiveRadius = (radius: number): number => {
   return radius;
 };
 
-/** 根据图形外框计算能包住它的连接面半宽和半高 */
+/**
+ * 根据图形外框计算能包住它的连接面半宽和半高
+ * @param rect 图形的中心化外框
+ * @param kind 连接面形状种类（`'circle'`、`'ellipse'` 或 `'rectangle'`）
+ * @returns 外包连接面的半宽与半高
+ * @throws 圆形或椭圆连接面退化（无正半轴）时抛出 `RetikzCoreError`
+ */
 export const boundsConnectionEnvelope = (rect: CenteredBox, kind: ConnectionEnvelopeKind): BoundsHalfAxes => {
   const halfWidth = rect.width / 2;
   const halfHeight = rect.height / 2;
@@ -41,8 +47,12 @@ export const boundsConnectionEnvelope = (rect: CenteredBox, kind: ConnectionEnve
 };
 
 /**
- * 根据相对中心的点坐标，计算能包住全部点的连接面半宽和半高
- * @description 椭圆保持点集外框的宽高比例；宽或高为零时改用圆形包围
+ * 根据相对中心的点集计算能包住全部点的连接面半宽和半高
+ * @description 椭圆连接面保持点集外框的宽高比例；宽或高为 0 时退化为圆形包围
+ * @param points 相对图形中心的局部坐标点集
+ * @param kind 连接面形状种类（`'circle'`、`'ellipse'` 或 `'rectangle'`）
+ * @returns 外包连接面的半宽与半高
+ * @throws 圆形或椭圆连接面退化（无正半轴）时抛出 `RetikzCoreError`
  */
 export const pointsConnectionEnvelope = (
   points: ReadonlyArray<Position>,

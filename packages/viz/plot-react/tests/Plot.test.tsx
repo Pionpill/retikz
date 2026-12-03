@@ -1,4 +1,4 @@
-import type { ExternalDatasets, ExternalRow, IRDataModel } from '@retikz/data';
+import type { ExternalDatasets, DataRecord, IRDataModel } from '@retikz/data';
 import type { IRPlot, PlotLineageRun } from '@retikz/plot';
 import { definePositionAdjustment, createPlotCompositeDefinitions } from '@retikz/plot';
 import { Layout } from '@retikz/react';
@@ -138,8 +138,8 @@ describe('<Plot spec data> 薄包装', () => {
   });
 
   it('resolvePlotAuthoring 保留 DSL mark 的 runtime label sidecar 并保持 Plot IR 可序列化', () => {
-    const pointResolveLabel = (row: ExternalRow): string => String(row.label);
-    const intervalResolveLabel = (row: ExternalRow): string => String(row.label);
+    const pointResolveLabel = (row: DataRecord): string => String(row.label);
+    const intervalResolveLabel = (row: DataRecord): string => String(row.label);
     const runtime = resolvePlotAuthoring({
       rows: [{ month: 'Jan', revenue: 10, label: 'January' }],
       children: (

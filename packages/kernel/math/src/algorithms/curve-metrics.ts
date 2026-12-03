@@ -1,4 +1,4 @@
-﻿import { alignAngleSweep, DEG_TO_RAD } from '../primitives';
+import { alignAngleSweep, DEG_TO_RAD } from '../primitives';
 import type { CurveSegment } from './curve';
 
 /** 一段曲线的只读累计长度模型，独立于查询位置 */
@@ -70,7 +70,12 @@ const intervalAt = (boundaries: ReadonlyArray<number>, target: number): number =
   return lower;
 };
 
-/** 准备可反复查询的曲线长度模型；非有限或细分预算耗尽时返回 null */
+/**
+ * 预构建可反复查询的高精度曲线长度模型
+ * @description 直线与圆弧直接解析建表；贝塞尔曲线与椭圆弧通过自适应 5 点 Gauss 求积细分区间，适合需要对同一条曲线多次执行弧长正反解的场景
+ * @param segment 待建表的曲线段；在模型使用期间不得原地修改
+ * @returns 曲线长度模型；若曲线长度非有限或细分预算耗尽，返回 `null`
+ */
 const prepare = (segment: CurveSegment): CurveLengthModel | null => {
   if (segment.kind === 'line' || segment.kind === 'arc') {
     const length = speedAt(segment, 0);
@@ -113,7 +118,12 @@ const prepare = (segment: CurveSegment): CurveLengthModel | null => {
   return { segment, parameters, distances, length, tolerance };
 };
 
-/** 复用单调度量表，计算曲线参数对应的前缀长度 */
+/**
+ * 根据归一化参数查询从曲线起点到该处的累计弧长
+ * @param model 由 `curveMetrics.prepare` 构建的曲线长度模型
+ * @param parameter 归一化参数；小于等于 0 返回 `0`，大于等于 1 返回 `model.length`
+ * @returns 从起点到 `parameter` 处的前缀弧长
+ */
 const distanceAt = (model: CurveLengthModel, parameter: number): number => {
   if (parameter <= 0) return 0;
   if (parameter >= 1) return model.length;
@@ -125,7 +135,13 @@ const distanceAt = (model: CurveLengthModel, parameter: number): number => {
   );
 };
 
-/** 先二分累计表，再在命中区间内反解距离，不重新测量整条曲线 */
+/**
+ * 根据沿曲线的累计距离反解归一化参数 `t`
+ * @description 先在累计距离表中二分定位小区间，再在区间内高精度二分求解，不重新测量整条曲线
+ * @param model 由 `curveMetrics.prepare` 构建的曲线长度模型
+ * @param distance 沿曲线的距离；小于等于 0 或总长为 0 返回 `0`，大于等于总长返回 `1`
+ * @returns `[0, 1]` 范围内的归一化参数
+ */
 const parameterAt = (model: CurveLengthModel, distance: number): number => {
   if (distance <= 0 || model.length === 0) return 0;
   if (distance >= model.length) return 1;
@@ -147,5 +163,19 @@ const parameterAt = (model: CurveLengthModel, distance: number): number => {
   return (lower + upper) / 2;
 };
 
-/** 曲线长度准备与无状态位置查询 */
+/**
+ * 高精度曲线弧长建表与正反查询工具集
+ * @description 与 `curve.approximateLength` 的单次折线近似不同，本工具集先通过自适应积分预建累计表，再支持对同一曲线进行 O(log n) 的高精度距离/参数互查
+ * @example
+ * ```ts
+ * import { curve, curveMetrics } from '@retikz/math';
+ *
+ * const segment = { kind: 'cubicBezier', from: [0, 0], control1: [20, 60], control2: [80, 60], to: [100, 0] } as const;
+ * const model = curveMetrics.prepare(segment);
+ * if (model) {
+ *   const midParam = curveMetrics.parameterAt(model, model.length / 2);
+ *   const midSample = curve.sampleAt(segment, midParam);
+ * }
+ * ```
+ */
 export const curveMetrics = { prepare, distanceAt, parameterAt };

@@ -187,21 +187,21 @@ export type CompositeCompileChild = Readonly<{
   [compositeCompileChildBrand]: never;
 }>;
 
-/** 复合组件创建的完整 authored Scope props */
+/** 复合组件创建作用域子项时传入的完整作用域属性 */
 export type CompositeCompileScopeProps = Readonly<
   Omit<IRScopeProps, 'transforms' | 'animations'> & {
-    /** Scope authored transform，沿普通 Scope pipeline 在 compile 阶段 lowering */
+    /** 作用域变换列表，按普通作用域流水线在编译阶段展开 */
     transforms?: ReadonlyArray<IRTransform>;
-    /** Scope group 的声明式动画轨道 */
+    /** 作用域分组的声明式动画轨道 */
     animations?: ReadonlyArray<IRAnimationTrack>;
   }
 >;
 
-/** replay 外层允许附加的无 identity Scope 语义 */
+/** 重放布局结果时可附加的局部变换与裁剪外壳 */
 export type CompositeReplayWrapper = Readonly<{
-  /** replay root primitive 共享的已 lowering 数值变换 */
+  /** 应用于重放根图元的数值变换列表 */
   transforms?: ReadonlyArray<Transform>;
-  /** placement transform 后、parent allocation coordinate 中的裁剪区域 */
+  /** 在放置变换之后、父级布局坐标系中生效的裁剪区域 */
   clip?: IRClip;
 }>;
 
@@ -327,42 +327,49 @@ export type CompositeCompileContext = CompositeRuntimeInputContext &
     /** 当前复合组件实例从父级收到的完整双轴尺寸提案 */
     proposal: LayoutProposal;
     /**
-     * 创建使用局部 Theme 的编译上下文，复用当前 callback 的 probe、replay 与输入所有权
-     * @description 通过 Core 已注册的 Theme definitions 解析覆盖；测量与布局使用解析后的主题，结果查询保留生成结果时的主题，不修改父上下文。最终输出仍须由 createScope() 声明同一主题边界
+     * 创建使用局部主题的派生编译上下文，共享当前回调的探测、重放与输入所有权
+     * @description 通过已注册主题定义解析覆盖；测量与布局均在解析后的主题下执行，不修改父上下文。最终输出中仍须通过 `createScope` 声明同一主题边界
+     * @param theme 要叠加的局部主题声明
+     * @returns 绑定了新主题的派生编译上下文
      */
     withTheme: (theme: IRTheme) => CompositeCompileContext;
-    /** 按普通 Scope 规则叠加 defaults 和 theme 进行探测；输出端须声明相同的作用域 */
+    /** 按普通作用域规则叠加 `defaults` 与 `theme` 以便探测；最终输出端须声明相同的作用域 */
     withScope: (scope: Pick<IRScopeProps, 'defaults' | 'theme'>) => CompositeCompileContext;
     /**
-     * 从当前 composite Source occurrence 发出非致命编译 warning
-     * @param code 开放的机器可读 warning code
-     * @param message 面向调用方的英文消息
-     * @param subPath 相对当前 composite Source occurrence 的可选 jq-like 路径
+     * 在当前复合组件实例位置发出一条非致命编译警告
+     * @param code 机器可读的警告码
+     * @param message 面向调用方的英文警告消息
+     * @param subPath 相对当前复合组件源位置的可选属性路径
      */
     warn: (code: string, message: string, subPath?: PropertyPath) => void;
     /** 在完整编译环境中试算任意子项的布局 */
     layoutChild: (child: IRChild | CompositeBoundChild, proposal: LayoutProposal) => LayoutChildProbe;
     /**
-     * 读取当前回调已布局结果中的有序目标，不重新编译或消费重放凭据
-     * @description 使用结果生成时的主题、引用快照和根局部坐标；每次查询独立推进游标，不修改作者点列或提交绘图
+     * 在当前回调已布局结果中解析有序路径目标，不重新编译也不消耗重放令牌
+     * @description 使用该结果生成时的主题、引用快照和局部坐标；每次查询独立推进游标，不修改输入点列
+     * @param result 当前回调中试算成功的布局结果
+     * @param query 起点与有序目标点查询
+     * @returns 与输入一一对应的有限局部坐标
      */
     resolvePathTargets: (result: LayoutChildResult, query: PathTargetQuery) => PathTargetQueryResult;
     /**
-     * 把当前回调的一次布局结果转为只能放置一次的输出子项
+     * 将当前回调的一次布局结果转为只能放置一次的输出子项
      * @param result 当前回调中试算成功的布局结果
-     * @param wrapper replay 提交时应用的数值变换与裁剪外壳
+     * @param wrapper 重放提交时附加的数值变换与裁剪外壳
+     * @returns 可放入输出 `children` 的不透明子项句柄
      */
     replay: (result: LayoutChildResult, wrapper?: CompositeReplayWrapper) => CompositeCompileChild;
     /**
-     * 抛出当前回调创建的子项试算失败
+     * 将当前回调中捕获的子项试算失败重新抛出以中止编译
      * @param failure 当前回调中试算失败的句柄
      */
     raise: (failure: LayoutChildFailure) => never;
     /**
-     * 创建递归 runtime Scope output child
-     * @description props 沿普通 Scope orchestration 消费；replay child 仍只通过 replay wrapper 接收布局提交变换与裁剪
-     * @param props 完整 authored Scope props
-     * @param children 普通 IR child 或当前 callback 创建的 opaque child
+     * 创建包裹若干输出子项的作用域子项
+     * @description `props` 按普通作用域规则生效；已通过 `replay` 得到的子项仍仅由其 `wrapper` 接收布局提交变换与裁剪
+     * @param props 完整的作用域属性
+     * @param children 普通 IR 子项或当前回调创建的不透明子项列表
+     * @returns 可放入输出 `children` 的作用域子项句柄
      */
     createScope: (
       props: CompositeCompileScopeProps,

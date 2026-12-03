@@ -158,7 +158,12 @@ export const BUILTIN_PATTERNS: ReadonlyMap<string, PatternDefinition> = new Map(
   [dotsPattern.name, dotsPattern],
 ]);
 
-/** 解析 pattern provider 注册表：内置项先注册，自定义项后注册并复用统一冲突诊断 */
+/**
+ * 构建填充图案（pattern）定义注册表（内置图案先注册，自定义图案后注册）
+ * @param patterns 可选的自定义填充图案定义列表
+ * @returns 按名称索引的只读图案注册表
+ * @throws 存在重复名称时抛出 `RetikzCoreError`
+ */
 export const resolvePatternRegistry = (
   patterns?: ReadonlyArray<PatternDefinition>,
 ): ReadonlyMap<string, PatternDefinition> =>

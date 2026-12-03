@@ -92,7 +92,7 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
         dispose: () => undefined,
       };
     }
-    // 局部属性变化且没有资源、动画或事件索引要重建时，仅访问补丁指定的宿主。
+    // 局部属性变化且没有资源、动画或事件索引需要重建时，仅访问补丁指定的宿主
     if (
       patch &&
       patch.patches.length &&

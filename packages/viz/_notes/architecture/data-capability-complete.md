@@ -103,7 +103,7 @@ docs / notes 可解释
 ## 6. 与现有设计的关系
 
 - `packages/viz/data/AGENTS.md` 是包内硬约束。
-- `standard-structure` 与适用的 `standard-*` skills 决定代码落层。
+- [分层规范](../../../../.agents/skills/standard/layers/SKILL.md) 与适用的 `standard-*` skills 决定代码落层。
 - data roadmap / ADR 记录具体版本决策。
 - Plot Visualization Complete 把 Data Complete 作为上游依赖，不重新拥有通用数据语义。
 

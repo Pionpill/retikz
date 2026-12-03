@@ -114,7 +114,8 @@ const translations: Partial<Record<string, string>> = {
   区分原生源预检与下游结果模型预检: 'Distinguishes native-source preparation from downstream-result model preparation',
   '用于查询执行能力的原生源句柄，不在预检中读取行':
     'Native source handle used to query capabilities without reading rows',
-  '规范逻辑字段模型；不重复执行源格式解析': 'Normalized logical field model; source-format parsing is not repeated',
+  '当前数据处理阶段的逻辑字段定义集合，描述字段而不包含记录值':
+    'Logical field definitions for the current stage, without record values',
   transform输出字段的运行时类型描述: 'Runtime type descriptor for a transform output field',
   operation输出的逻辑字段名: 'Logical output field name',
   '固定字段类型，或复用当前DataView中另一个字段的类型':
