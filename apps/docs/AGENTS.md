@@ -106,7 +106,9 @@ Retikz 本地 Web 服务统一使用 `7xxx`：Docs 使用 `71xx`，Bench 使用 
 
 每次提交 Docs 改动前，必须运行 `pnpm --filter @retikz/docs run check:static`。完成静态检查后，提示用户选择是否运行生产构建 `check:build` 和生产运行时巡检 `check:runtime`；两者仅在用户明确要求时执行。用户明确要求运行 `check:runtime` 时，包含其依赖的 `check:build`。
 
-demo 渲染巡检使用 `pnpm --filter @retikz/docs run check:demos`，运行前先执行 `check:build`；只在用户授权运行时检测时执行。默认串行检查中英文普通预览、画廊缩略图及响应式实例，可用 `--path` / `--lang` 限定范围；报告写入 ignored `notes/reports/`。页面加载通过不代表 demo 渲染通过，失败和未能进入检测的页面必须单独报告；默认巡检不覆盖全部 controls 组合。
+demo 渲染巡检使用 `pnpm --filter @retikz/docs run check:demos`，只在用户授权运行时检测时执行。默认复用当前工作区的 Docs 开发服务；没有服务则启动，并在检查结束后关闭本次启动的实例。用 `--path` / `--lang` 限定范围，或用 `--url` 直接检查已运行服务上的单页。仅检查生产产物时，先执行 `check:build` 再加 `--preview`。
+
+巡检串行验证中英文普通预览、画廊缩略图及响应式实例，报告写入 ignored `notes/reports/`。页面加载通过不代表 demo 渲染通过，失败和未能进入检测的页面必须单独报告；默认巡检不覆盖全部 controls 组合。
 
 | 改动类型                                                          | 最小验证                                                  |
 | ----------------------------------------------------------------- | --------------------------------------------------------- |

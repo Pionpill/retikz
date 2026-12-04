@@ -1,35 +1,57 @@
 ---
-title: block · 结构块
-description: 为类、对象和逻辑说明组合统一的标题、主体与结尾结构。
+title: Block · 结构块
+description: 自由组合卡片内容，按显式 id 连到某个分区。
 ---
 
-Block 家族用于呈现类、对象和逻辑块的结构化说明。当前已建立包内基础框架；ClassBlock 等上层组件将在后续提供各自的公开接口与语义。
+Block 按声明顺序排列绘图，不要求先定义类或工作流模型。下面的橙色箭头指向 **Output 分区**，而不是 Webhook 卡片外框。
 
-## 基础框架
+<ComponentPreview files="webhook" size="xl" />
 
-框架采用可组合的区域结构，布局与编译不依赖 DOM、React 或特定渲染后端。
+要画对象、类型、类、实例或函数，可直接用[代码实体预设](/schematic/graph/block#代码实体)。它们接收成员或签名，最终绘制为这里的基础 Block。
 
-包内结构的一种组合形式如下：
+## 组合内容
 
-```text
-Block
-├── BlockHeader
-│   ├── BlockTitle
-│   ├── BlockDescription
-│   └── BlockAccessory
-├── BlockContent
-│   └── BlockSection
-└── BlockFooter
+在 Block 上设置 `note="extends Base"`，旁注会紧跟直属 Header 的标题并与其底部对齐；description 仍在下一行。带标题的分区可通过 `hideTitle` 隐去标题而保留背景和内边距。
+
+Header 底部与 Content 顶部的默认内边距各为 6px，两者相邻时内容相隔 12px。
+
+Header 的 `prefix` 和 `suffix` 分别在主体前后放置绘图；省略时不占位。Header 默认将两个插槽与主体顶部对齐。前置插槽默认使用 14px 文字和 8px 圆角；后置标签默认使用 12px 文字和 4px 圆角，上下内边距各 2px，左右各 4px。两个插槽均无描边，文字采用 Block 的 `color`（默认蓝色 `#2563eb`），背景采用同色的 12% 不透明度。
+
+Content、Footer、Section 均可省略、重复或重排，也可以直接放入普通绘图。`BlockInputSection`、`BlockOutputSection`、`BlockLogicSection`、`BlockConstructorSection`、`BlockMethodSection`、`BlockPropertySection` 都是带默认标题的分区：用 `title` 改标题、`summary` 放同行摘要、children 放正文。BlockField 的 `label` 可选，`value` 必填。两者都接受字符串或至少含 `text` 的文字配置，例如 `{ text: 'POST', style: { font: { weight: 600 } } }`。只覆盖指定属性；用 `layout.maxTextWidth` 限制文本换行宽度，不传绘图节点。
+
+有标签时，两列默认平分扣除间距后的可用宽度。`columnRatio={[1, 2]}` 表示标签占三分之一、值占三分之二。设在分区上只影响直属字段，字段可以覆盖；没有外部宽度约束时按内容测量。省略标签时值独占一行，不留标签列或列间距。
+
+BlockTitle 默认为 14px、600 字重。分区标题、字段名称与字符串值的默认字号均为 14px。分区标题和字段名称使用灰色（`gray`），默认不加粗。字段值保留自身颜色和样式。
+
+## 连接到分区
+
+给分区设置可见作用域内唯一的 `id="payload"`，外部连线直接指定 `{ id: 'payload', anchor: 'right' }`。移动分区不需要改引用。要连整块则指定 `webhook`。显式局部命名空间中的 id 仍然只在内部可见，不需要端口声明，也不拼接点分路径。
+
+给字段设置 `id="payloadField"`，用 `{ id: 'payloadField', anchor: 'in' }` 或 `anchor: 'out'` 连到字段。直属分区的左、右 padding 分别计入两端：例如 padding 为 8px 时，入口比字段左边缘再向左 8px，出口比右边缘再向右 8px。独立字段默认不外移，也可用字段的 `anchorOutset={{ left: 4, right: 8 }}` 指定距离。图中的青色箭头对准标签、值各自排版后的首行中点；值折行不改变它们的含义。省略标签时两端都取值的首行。普通 `left` / `right` 仍在整行边缘中点。
+
+## 无 JSX 用法
+
+从 `@retikz/standard-vanilla/block` 导入小写构造函数，宿主会收集绘图依赖。从 `@retikz/standard/block` 导入同名函数可生成可序列化的 Block IR。每个组件用自己的 `type` 标识，例如外框是 `block`，分区是 `blockSection`。用有序的 `children` 数组表示嵌套，显式 id 保留在对应节点上；编译时才展开为 Surface、Flex、Grid 和 Node。直接编译需注册 `blockDefinitions` 中的定义，以及 `surfaceDefinition`、`gridLayoutDefinition`、`flexLayoutDefinition` 和 `pathClipDefinition`。具名字段的连线使用 Standard 的形状定义：直接编译时将 `blockFieldShape` 放入 `shapes`；Vanilla 和 React 自动注册。
+
+```ts
+import { block, blockInputSection, blockOutputSection } from '@retikz/standard-vanilla/block';
+
+const card = block({
+  id: 'webhook',
+  children: [blockInputSection({ summary: 'start_time' }), blockOutputSection({ id: 'payload', summary: 'JSON' })],
+});
 ```
 
-> **备注：** 上述 Block 与 BlockXxx 均为 Standard 包内实现，不对外导出，也不是可供用户直接调用的组件 API。后续仅 ClassBlock 等上层组件对外暴露。
+上面的卡片保存为如下 JSON；输入、输出预设都是普通分区：
 
-树中的名称表示内部结构角色，统一使用 Block 前缀。Block 提供统一外框，按声明顺序纵向排列内容；BlockHeader 放置 BlockTitle、BlockDescription 和可选的 BlockAccessory 辅助图形；BlockContent 容纳任意主体绘图，可用 BlockSection 进一步分区。BlockFooter 在自然布局中排列结尾内容，默认向主轴末端对齐。
-
-区域可以省略、重复或嵌套。外框复用 [Surface](/library/standard/presentation/surface)，尺寸与排列复用 [Layout](/library/layout)，标题和说明使用普通 Node。框架共享结构，不解释类成员、对象字段或执行语义。
-
-## 使用边界
-
-基础框架仅供 Standard 包内封装使用，不提供独立导入入口、React 组件、Vanilla helper 或 JSON 类型。最终作者将使用 ClassBlock 等上层组件；这些组件目前尚未提供。
-
-当前需要组合内容面板时，可以使用 Surface 和 Layout。已有 [Graph Block](/schematic/graph/block) 仍按现行接口使用，其替代迁移将在上层组件完成后进行。
+```json
+{
+  "namespace": "standard",
+  "type": "block",
+  "id": "webhook",
+  "children": [
+    { "namespace": "standard", "type": "blockSection", "title": "Input", "summary": "start_time" },
+    { "namespace": "standard", "type": "blockSection", "id": "payload", "title": "Output", "summary": "JSON" }
+  ]
+}
+```

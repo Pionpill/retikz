@@ -5,6 +5,8 @@ keywords: Block、Header、Content、Footer、Section、headless、内部框架�
 
 # ADR-044：Block 内部结构框架
 
+> 发布边界及区域的外部寻址已由 [ADR-045](./045-headless-block.md) 替代；其余基础组合与布局约束继续有效。
+
 - 状态：Accepted
 - 决策日期：2026-10-08
 - 关联：[roadmap](../../../roadmaps/standard/v0.1.md) · [Standard 设计](../../../architecture/standard-library-design.md) · [Layout 设计](../../../architecture/layout-library-design.md) · [能力完备性](../../../../../../notes/architecture/capability-design.md) · [Surface](./022-arbitrary-child-surface.md) · [Graph 开放 Block](../../../../../schematic/_notes/decisions/graph/v0.1/013-block-open-content.md)
