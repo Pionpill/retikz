@@ -138,7 +138,7 @@
     "pkgRenderCanvas": "Canvas",
     "pkgHydration": "水合",
     "pkgCoreContracts": "契约 / 语义基础",
-    "pkgCoreCompilation": "编译 / 整体流程",
+    "pkgCoreCompilation": "编译 / 阶段模型",
     "pkgCoreResolution": "契约 / 声明解析",
     "pkgCoreCoordinates": "编译 / Coordinate",
     "pkgCoreNodeCompilation": "编译 / Node",

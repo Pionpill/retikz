@@ -212,7 +212,7 @@ Produced in `compile` (<ApiSourceLink label="CompiledNode" path="packages/kernel
 </DocStep>
 </DocSteps>
 
-This four-state split keeps every boundary unmistakable: **only `IRXxx` crosses serialization and persistence boundaries, `CanonicalXxx` carries resolved semantics without geometry, and `CompiledXxx` carries computed geometry and primitives**—which Reconciler then aggregates into the final `Scene` snapshot for render backends.
+This four-state split keeps every boundary unmistakable: **only `IRXxx` crosses serialization and persistence boundaries, `CanonicalXxx` carries normalized internal data without geometry, and `CompiledXxx` carries computed geometry and primitives**—which Reconciler then aggregates into the final `Scene` snapshot for render backends.
 
 ## Three-tier error and diagnostic isolation
 
