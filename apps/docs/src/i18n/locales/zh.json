@@ -142,9 +142,9 @@
     "pkgCoreCompilationEnvironment": "编译 / 执行环境",
     "pkgCoreResolution": "契约 / 声明解析",
     "pkgCoreCoordinates": "元素 / Coordinate",
-    "pkgCoreNodeCompilation": "编译 / Node",
-    "pkgCorePathCompilation": "编译 / Path",
-    "pkgCoreCompositeCompilation": "编译 / Composite",
+    "pkgCoreNodeCompilation": "元素 / Node",
+    "pkgCorePathCompilation": "元素 / Path",
+    "pkgCoreCompositeCompilation": "元素 / Composite",
     "pkgCoreCompilationOutput": "编译 / 产物输出",
     "pkgOverview": "概览",
     "pkgFoundationUtilities": "通用工具",
@@ -192,7 +192,7 @@
     "visualExtendedUsage": "扩展用法",
     "pkgCoreDefinitions": "扩展 / 能力注册",
     "pkgCoreProviders": "扩展 / 能力依赖",
-    "pkgCoreScopeCompilation": "编译 / Scope"
+    "pkgCoreScopeCompilation": "元素 / Scope"
   },
   "library": {
     "components": "组件",

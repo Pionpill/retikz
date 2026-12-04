@@ -58,7 +58,7 @@ The figure places the path, A and B inside one Scope. This adds a dependency tha
 2. **Compute the Scope layout, then fill the path slot.** After child traversal returns, Reconciler calls Core’s `compileScope`. It applies the resulting transforms to published geometry and updates the transform chain of each pending path before flushing those paths. The connection therefore uses updated endpoints even when the Scope moves its children.
 3. **Leave the Scope and return its output to the parent.** Path computation finishes while names in this Scope are still available. The executor then leaves the Scope and contributes its drawing output and visible bounds to the parent frame, which can continue with the next sibling.
 
-This sequence explains when Reconciler invokes each stage. For the calculation of bounds and transforms, see [Scope Compilation in Core](/kernel/packages/core/scope-compilation).
+This sequence explains when Reconciler invokes each stage. For the calculation of bounds and transforms, see [Scope Compilation in Core](/kernel/packages/core/scope).
 
 ## From subtree to scene snapshot
 
