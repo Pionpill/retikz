@@ -1,133 +1,139 @@
 ---
-title: Basics / Capability Registration
-description: Understand Core entities, extension contracts and how registered definitions participate in resolution and compilation
+title: Extension / Capability Registration
+description: Master Core Definition contracts for standard drawing capabilities and Theme, built-in registry keys, single/two-level conflict rules, and guardProviderOutput isolation
 ---
 
-[Semantic Resolution](/kernel/packages/core/resolution) explains how declarations become determined inputs. When a node says `shape: 'rectangle'`, resolution also needs to know which implementation computes dimensions, attachment points and primitives. A Definition describes that capability; a registry associates its name with the implementation.
+When [Declaration Resolution](/kernel/packages/core/resolution) encounters open-string names like `shape: 'rectangle'` or `arrow: { end: { shape: 'stealth' } }`, it maps serializable names to executable logic. Built-in capabilities and custom extensions share the exact same `Definition → Registry → Consumer` contract.
 
-This page follows definition, registration, reference and consumption. A definition can contain functions and Schemas. IR continues to store serializable names, parameters and domain declarations.
+## How built-ins and custom definitions converge
 
-## Overall flow
+In the flow below, `BUILTIN_*` tables and custom definitions constructed with `defineXxx` enter the same registry on equal footing. During `resolve`, Core looks up the definition by key and validates parameters through its Schema; during `compile`, callbacks execute inside `guardProviderOutput`.
 
-Reconciler accepts compilation options and calls Core's registry resolvers. Domain resolvers then select definitions from IR, determine parameters and pass the results to layout, geometry or compilation callbacks.
+<ComponentPreview files="definition-overview" size="sm" hideCode type="flow" />
 
-<ComponentPreview files="definition-overview" size="lg" hideCode type="flow" />
+Any third-party package implementing the same `Definition` participates on equal footing with built-in shapes, arrows, and stroke paths across measurement, layout, connection boundaries, and emission.
 
-The shared pattern is lookup and consumption through a contract. The contracts differ: shapes supply geometry and primitives, path definitions own path compilation, and composites produce children that require further execution.
+<ComponentAlert
+  type="tip"
+  title="Built-ins and custom extensions as first-class peers"
+  description={
+    <>
+      By design, built-in capabilities and custom extensions are equal first-class citizens—registration, lookup,
+      resolution, and consumption run through the exact same pipeline. Core bundles only the most universal primitives,
+      while richer out-of-the-box shapes, arrows, and paths live in <code>@retikz/extension</code>.
+    </>
+  }
+/>
 
-## Extension capabilities and registration
+## Capability matrix and built-in index
 
-Scope, Node, Path and Composite organize declarations or define processing subjects. Their extension points follow the capabilities they need.
+Core splits extensible drawing capabilities into 7 standard graphics categories, a domain Composite category, and a dedicated Theme registry—each paired with a typed `defineXxx` constructor. Built-in keys are already loaded into default registries without extra registration:
 
-| Entity    | Extension points                                 | What remains with the core mechanism                    |
-| --------- | ------------------------------------------------ | ------------------------------------------------------- |
-| Scope     | Referenced capabilities such as Clip             | Inheritance, local space and grouping products          |
-| Node      | Shape and Boundary                               | Text measurement, node layout, labels and shared output |
-| Path      | Path Definition, Arrow and Mark                  | Shared target evaluation, resources and host services   |
-| Composite | Domain definition identified by namespace / type | Child-layout contracts and Reconciler execution         |
+| Capability    | Builder & registry resolver                                                                                                                                                                                                                                                                                                 | Built-in Core keys                                                  | Responsibility                                                |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------- |
+| **Shape**     | <ApiSourceLink label="defineShape" path="packages/kernel/core/src/contract/node/shape.ts" startLine={174}>`defineShape`</ApiSourceLink> / <ApiSourceLink label="resolveShapeRegistry" path="packages/kernel/core/src/providers/shape/shape.ts" startLine={20}>`resolveShapeRegistry`</ApiSourceLink>                        | `rectangle`, `ellipse`, `polygon` (`circle`/`diamond` as presets)   | Circumscribed sizing, named anchors, boundary points, shapes  |
+| **Boundary**  | <ApiSourceLink label="defineBoundary" path="packages/kernel/core/src/contract/node/boundary.ts" startLine={50}>`defineBoundary`</ApiSourceLink> / <ApiSourceLink label="resolveBoundaryRegistry" path="packages/kernel/core/src/providers/boundary.ts" startLine={106}>`resolveBoundaryRegistry`</ApiSourceLink>            | `circle`, `rectangle`, `ellipse`                                    | Connection geometry surface (supports `fit`/`gap`)            |
+| **Clip**      | <ApiSourceLink label="defineClip" path="packages/kernel/core/src/contract/scope/clip.ts" startLine={33}>`defineClip`</ApiSourceLink> / <ApiSourceLink label="resolveClipRegistry" path="packages/kernel/core/src/providers/clip.ts" startLine={31}>`resolveClipRegistry`</ApiSourceLink>                                    | `rect`                                                              | Scope clipping path generation                                |
+| **Path**      | <ApiSourceLink label="definePath" path="packages/kernel/core/src/contract/path/path.ts" startLine={196}>`definePath`</ApiSourceLink> / <ApiSourceLink label="resolvePathRegistry" path="packages/kernel/core/src/providers/path.ts" startLine={28}>`resolvePathRegistry`</ApiSourceLink>                                    | `stroke`                                                            | Full path input Schema and compilation callback               |
+| **Arrow**     | <ApiSourceLink label="defineArrow" path="packages/kernel/core/src/contract/path/arrow.ts" startLine={26}>`defineArrow`</ApiSourceLink> / <ApiSourceLink label="resolveArrowRegistry" path="packages/kernel/core/src/providers/arrow.ts" startLine={232}>`resolveArrowRegistry`</ApiSourceLink>                              | `normal`, `open`, `stealth`, `openStealth`, `circle`, `openCircle`  | Endpoint marker geometry, contact anchor, body shortening     |
+| **Mark**      | <ApiSourceLink label="defineMark" path="packages/kernel/core/src/contract/path/mark.ts" startLine={69}>`defineMark`</ApiSourceLink> / <ApiSourceLink label="resolveMarkRegistry" path="packages/kernel/core/src/providers/mark.ts" startLine={130}>`resolveMarkRegistry`</ApiSourceLink>                                    | `times`, `plus`, `check`, `star` + all registered Arrow projections | Along-path mark primitives                                    |
+| **Pattern**   | <ApiSourceLink label="definePattern" path="packages/kernel/core/src/contract/style/pattern.ts" startLine={107}>`definePattern`</ApiSourceLink> / <ApiSourceLink label="resolvePatternRegistry" path="packages/kernel/core/src/providers/pattern.ts" startLine={167}>`resolvePatternRegistry`</ApiSourceLink>                | `lines`, `grid`, `dots`                                             | Backend-neutral repeating tile motif                          |
+| **Theme**     | <ApiSourceLink label="defineTheme" path="packages/kernel/core/src/contract/theme.ts" startLine={30}>`defineTheme`</ApiSourceLink> / <ApiSourceLink label="resolveThemeRegistry" path="packages/kernel/core/src/providers/theme.ts" startLine={132}>`resolveThemeRegistry`</ApiSourceLink>                                   | Default light/dark palettes (no named built-in)                     | Named theme palette resolution (separate from provider graph) |
+| **Composite** | <ApiSourceLink label="defineComposite" path="packages/kernel/core/src/contract/composite/definition.ts" startLine={59}>`defineComposite`</ApiSourceLink> / <ApiSourceLink label="resolveCompositeRegistry" path="packages/kernel/core/src/providers/composite.ts" startLine={11}>`resolveCompositeRegistry`</ApiSourceLink> | None built-in (supplied by domain packages or callers)              | Domain expansion, layout collaboration, domain artifacts      |
 
-Pattern supplies paint for fills and strokes across entities. Theme has its own definition and registry contract for resolving the effective theme. It is separate from the drawing-provider dependency graph described next.
+Extension authors can reuse Core `shared/` helpers (`rect`, `polar`, `filletContour`, `contourCommands`, `boundaryFromContour`) so custom definitions share exact coordinate and contour semantics with built-ins.
 
-A different fill color does not require a new Definition. New content envelopes, named anchors or shape drawing behavior belong to Shape Definition. Layout algorithms and domain compositions generally belong to Composite. Choose the contract that owns the behavior.
+## Single-level keys, two-level keys, and conflict rules
 
-Once the capability category is determined, registration keys connect definitions to IR references. Named capabilities are identified by category and name: for example, `node.shape` looks up a definition by name in the shape registry. Composite uses separate `namespace` and `type` keys.
+Core indexes definitions with two map shapes: standard capabilities use a flat `ReadonlyMap<string, Definition>` built by <ApiSourceLink label="createProviderRegistry" path="packages/kernel/core/src/providers/registry.ts" startLine={32}>`createProviderRegistry`</ApiSourceLink>, while Composites use a nested `Map<namespace, Map<type, Definition>>` built by <ApiSourceLink label="resolveCompositeRegistry" path="packages/kernel/core/src/providers/composite.ts" startLine={11}>`resolveCompositeRegistry`</ApiSourceLink> to prevent short-name collisions across domain packages.
 
-These excerpts show how runtime wiring corresponds to instance references; they are not complete compilation options:
+Compare both structures below: on the left, a custom `cloud` shape resolves by single name; on the right, `example / pair` resolves through namespace then type.
 
-| Runtime wiring                 | IR selection                         | Consumer                         |
-| ------------------------------ | ------------------------------------ | -------------------------------- |
-| `shapes: [shapeDefinition]`    | `shape: { type: name, params }`      | Node resolution and layout       |
-| `paths: [pathDefinition]`      | `type: 'path', kind: name`           | Path resolution and compilation  |
-| `composites: [pairDefinition]` | `namespace: 'example', type: 'pair'` | Composite binding and evaluation |
+<ComponentPreview files="registry-map" size="md" hideCode type="illustration" />
 
-The built-in shape registry contains rectangle, ellipse and polygon definitions. Circle and diamond are declaration-side presets that node resolution maps to definitions and parameters.
+Conflict and missing-key rules are fixed at the contract boundary:
 
-## Following one definition
+- **No silent overrides**: `createProviderRegistry` inserts built-ins first, then explicit custom definitions. Any duplicate name—whether colliding with a built-in or within custom items—throws `RetikzCoreErrorCode.Provider` rather than using last-write-wins. Composite registries enforce no built-in namespace allowlist and likewise throw on duplicate `type` within the same `namespace`.
+- **Distinct missing-key behavior**: Missing Shape, Path, or Theme definitions fail resolution directly. An unregistered Composite returns `kind: 'unregistered'` from <ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={8}>`bindComposite`</ApiSourceLink>: normal compilation emits a warning and skips it, whereas isolated layout probing turns it into a recoverable failure.
 
-The following small domain composition declares a gap and expands into two nodes. It illustrates registration and consumption; the Composite compilation topic covers layout cooperation.
+## Minimal standard capability loop
+
+This minimal `diamond` arrow constructed with `defineArrow` illustrates the single-level flow of defining, registering, and consuming a standard capability:
 
 ```ts
-import { defineComposite } from '@retikz/core';
-import { SceneReconciler } from '@retikz/reconciler';
-import { z } from 'zod';
+import { defineArrow } from '@retikz/core';
+import { compileToScene } from '@retikz/vanilla';
 
-const pair = defineComposite({
-  namespace: 'example',
-  type: 'pair',
-  schema: z.strictObject({
-    namespace: z.literal('example'),
-    type: z.literal('pair'),
-    gap: z.number().positive().default(180),
-  }),
-  compile: input => ({
-    children: [
-      { type: 'node', position: [0, 0], text: 'A' },
-      { type: 'node', position: [input.gap, 0], text: 'B' },
-    ],
-  }),
+const diamondArrow = defineArrow({
+  name: 'diamond',
+  backX: 0,
+  lineContactX: 0,
+  emit: ctx => [
+    {
+      type: 'path',
+      commands: [
+        { kind: 'move', to: [0, 5] },
+        { kind: 'line', to: [5, 0] },
+        { kind: 'line', to: [10, 5] },
+        { kind: 'line', to: [5, 10] },
+        { kind: 'close' },
+      ],
+      fill: ctx.fill,
+      stroke: ctx.stroke,
+      strokeWidth: ctx.strokeWidth,
+    },
+  ],
 });
 
-const reconciler = new SceneReconciler({ composites: [pair] });
-try {
-  const output = reconciler.mount({
+const { scene } = compileToScene(
+  {
     type: 'scene',
     version: 1,
-    children: [{ namespace: 'example', type: 'pair', gap: 180 }],
-  });
-  console.log(output.compilation.result.scene);
-} finally {
-  reconciler.dispose();
-}
+    children: [
+      {
+        type: 'path',
+        arrow: { end: { shape: 'diamond' } },
+        children: [
+          { type: 'step', kind: 'move', to: [0, 0] },
+          { type: 'step', kind: 'line', to: [120, 0] },
+        ],
+      },
+    ],
+  },
+  { compile: { arrows: [diamondArrow] } },
+);
+console.log(scene);
 ```
 
-First a definition object is created, then explicitly supplied to Reconciler. Core finds the definition by its full key and validates the input through its Schema: a supplied `gap` must be a positive number, and omitting it applies the default value of `180`. Reconciler invokes the definition's `compile` callback at the Composite execution point and continues processing the returned children. Its returned nodes go through normal node processing.
+At compile time, `resolveArrowRegistry` places `diamond` into the same flat registry as built-in `normal` and `stealth` arrows. Because `resolveMarkRegistry` automatically projects every registered arrow, `diamond` also becomes available for along-path `marks`. When extensions involve two-level Composite keys, transitive cross-capability dependencies, or multi-instance parameter aggregation, the dependency graph on the next page assembles them automatically.
 
-## Built-ins and custom definitions
+## Callback boundary and `guardProviderOutput`
 
-Ordinary registries add built-ins before explicitly supplied definitions. Duplicate keys within a capability are errors; order cannot be used to override a built-in. Composite has no reserved official namespace list, and duplicate types within a namespace are also errors.
+External callbacks cross an untrusted execution boundary: input validation failures (handled by <ApiSourceLink label="parseProviderPayload" path="packages/kernel/core/src/resolve/provider.ts" startLine={51}>`parseProviderPayload`</ApiSourceLink>) become recoverable layout-probe candidate failures, while output-side violations (thrown values, non-finite numbers, or invalid output structures) are isolated by <ApiSourceLink label="guardProviderOutput" path="packages/kernel/core/src/resolve/provider.ts" startLine={79}>`guardProviderOutput`</ApiSourceLink> as a fault barrier:
 
-Unknown shapes and paths fail through their compilation error paths. An unregistered Composite currently warns and skips that item. Callback failures also preserve diagnostics and causes at the owning boundary.
-
-Built-ins use the same Definition, resolution and consumption contracts as extensions. Registries own keys and conflicts, callers own references, and each definition owns its domain semantics.
-
-## Complete implementation flow
-
-The implementation diagram locates environment assembly and consumption. Registries live in Reconciler's shared compilation context; Core resolvers receive only their required capabilities.
-
-<ComponentPreview files="definition-implementation" size="xxl" hideCode type="flow" />
-
-Start with compilation options and shared context, inspect each registry's keys and built-ins, then follow the domain resolver and compiler. The next topic explains how dependency providers generate these option collections.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Shared context and registries',
-      path: 'packages/kernel/reconciler/src/compile/runtime/context.ts',
-    },
-    { label: 'Registry construction and lookup', path: 'packages/kernel/core/src/providers/registry.ts' },
-    { label: 'Composite two-level registry', path: 'packages/kernel/core/src/providers/composite.ts' },
-    { label: 'Precise Composite Schema parsing', path: 'packages/kernel/core/src/resolve/composite/resolve.ts' },
-  ]}
-/>
+- Preserves registered contract violations (`isContractViolationError`) and fatal probe errors (`isFatalProbeError`) by object identity;
+- Wraps and escalates any other non-fatal or unexpected throw into a `RetikzCoreErrorCode.ContractViolation` carrying the `owner` label and original `cause`, aborting layout probing immediately;
+- Pairs with downstream output checks so a faulty extension cannot be silently swallowed by probe retries or corrupt geometry and `Scene` data.
 
 ## Further reading
 
 <LinkedSections
   items={[
     {
-      title: 'Semantic Resolution',
-      description: 'Review declarations and compilation inputs',
-      url: '/kernel/packages/core/resolution',
+      title: 'Extension / Capability Dependencies',
+      description:
+        'Follow how CoreDependencyProvider collects transitive requirements and materializes registry options',
+      url: '/kernel/packages/core/providers',
     },
     {
-      title: 'Composite Compilation',
-      description: 'Follow child generation and layout cooperation',
+      title: 'Contract / Semantic Foundations',
+      description: 'Review internal layers, IR serialization contracts, and three-tier error isolation',
+      url: '/kernel/packages/core/contracts',
+    },
+    {
+      title: 'Compile / Composite',
+      description: 'Dive into Composite layout proposals, isolated probes, replay, and local patches',
       url: '/kernel/packages/core/composite-compilation',
-    },
-    {
-      title: 'Node Compilation',
-      description: 'See shape definitions in node processing',
-      url: '/kernel/packages/core/node-compilation',
     },
   ]}
 />
