@@ -9,3 +9,4 @@ export * from './graph';
 export * from './group';
 export * from './normalize';
 export * from './relation';
+export * from './code-entities';

@@ -1,16 +1,36 @@
-import { ExternalLink, Eye, EyeOff, FileCode, RotateCcw, X } from 'lucide-react';
+import {
+  AppWindow,
+  Check,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  FileCode,
+  PanelRight,
+  RotateCcw,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import type { FC } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button, buttonVariants } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib';
 import { HighlightCode } from '@/modules/docs/components/highlight-code';
 import { buildBlobUrl, buildRawUrl } from '@/modules/docs/lib';
+import type { ResolvedSourceViewerMode, SourceViewerMode } from '@/modules/docs/store';
 import { useRightPanelStore } from '@/modules/docs/store';
 
 import type { SourceLinkItem } from './types';
+
+const sourceCodeCache = new Map<string, string>();
 
 const getSourceLanguage = (path: string): string => {
   const extension = path.split('.').at(-1)?.toLowerCase();
@@ -25,26 +45,39 @@ const sourcePanelIconButtonClassName = cn(
   'size-7 cursor-pointer rounded-sm',
 );
 
-export type SourcePanelProps = {
-  /** 当前在右侧查看的源码入口 */
-  source: SourceLinkItem;
+const MODE_OPTIONS: ReadonlyArray<SourceViewerMode> = ['auto', 'drawer', 'dialog'];
+
+const renderModeIcon = (mode: SourceViewerMode) => {
+  if (mode === 'drawer') return <PanelRight className="size-4" />;
+  if (mode === 'dialog') return <AppWindow className="size-4" />;
+
+  return <Sparkles className="size-4" />;
 };
 
-/** 右侧源码查看器 */
+export type SourcePanelProps = {
+  /** 当前查看的源码入口 */
+  source: SourceLinkItem;
+  /** 推荐模式在当前视口下解析出的实际容器形态 */
+  recommendedMode?: ResolvedSourceViewerMode;
+};
+
+/** 源码查看器（支持抽屉、弹窗与推荐三种显示模式） */
 export const SourcePanel: FC<SourcePanelProps> = props => {
-  const { source } = props;
+  const { source, recommendedMode = 'drawer' } = props;
   const { t } = useTranslation();
   const close = useRightPanelStore(state => state.close);
-  const [code, setCode] = useState<string>();
-  const [failed, setFailed] = useState(false);
-  const [showLineHighlight, setShowLineHighlight] = useState(true);
-  const [retryNonce, setRetryNonce] = useState(0);
-  const sourceContentRef = useRef<HTMLDivElement>(null);
+  const sourceMode = useRightPanelStore(state => state.sourceMode);
+  const setSourceMode = useRightPanelStore(state => state.setSourceMode);
   let rawUrl = buildRawUrl(source.path);
   if (__DEV__) {
     rawUrl = `/__docs-source?path=${encodeURIComponent(source.path)}`;
   }
   const blobUrl = buildBlobUrl(source.path);
+  const [code, setCode] = useState<string | undefined>(() => sourceCodeCache.get(rawUrl));
+  const [failed, setFailed] = useState(false);
+  const [showLineHighlight, setShowLineHighlight] = useState(true);
+  const [retryNonce, setRetryNonce] = useState(0);
+  const sourceContentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -56,10 +89,13 @@ export const SourcePanel: FC<SourcePanelProps> = props => {
         return response.text();
       })
       .then(nextCode => {
-        if (active) setCode(nextCode);
+        if (active) {
+          sourceCodeCache.set(rawUrl, nextCode);
+          setCode(nextCode);
+        }
       })
       .catch(() => {
-        if (active) setFailed(true);
+        if (active && sourceCodeCache.get(rawUrl) === undefined) setFailed(true);
       });
 
     return () => {
@@ -71,10 +107,22 @@ export const SourcePanel: FC<SourcePanelProps> = props => {
   useEffect(() => {
     if (code === undefined || source.startLine === undefined) return;
 
-    sourceContentRef.current
-      ?.querySelector<HTMLElement>(`[data-source-line="${source.startLine}"]`)
-      ?.scrollIntoView({ block: 'center' });
+    const container = sourceContentRef.current;
+    const target = container?.querySelector<HTMLElement>(`[data-source-line="${source.startLine}"]`);
+    if (!container || !target) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    container.scrollTop += targetRect.top - containerRect.top - (container.clientHeight - targetRect.height) / 2;
   }, [code, source.startLine]);
+
+  const recommendedLabel = t(recommendedMode === 'drawer' ? 'sourceViewer.modeDrawer' : 'sourceViewer.modeDialog');
+  const getModeLabel = (mode: SourceViewerMode): string => {
+    if (mode === 'auto') return t('sourceViewer.modeAutoWithResolved', { mode: recommendedLabel });
+    if (mode === 'drawer') return t('sourceViewer.modeDrawer');
+
+    return t('sourceViewer.modeDialog');
+  };
 
   return (
     <aside className="flex h-full min-w-0 flex-col" data-source-panel>
@@ -98,6 +146,38 @@ export const SourcePanel: FC<SourcePanelProps> = props => {
               {t(showLineHighlight ? 'sourceViewer.hideLineHighlight' : 'sourceViewer.showLineHighlight')}
             </TooltipContent>
           </Tooltip>
+          <DropdownMenu modal={false}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex">
+                  <DropdownMenuTrigger
+                    className={sourcePanelIconButtonClassName}
+                    data-source-mode-trigger
+                    aria-label={t('sourceViewer.displayMode')}
+                  >
+                    {renderModeIcon(sourceMode)}
+                  </DropdownMenuTrigger>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>{t('sourceViewer.displayMode')}</TooltipContent>
+            </Tooltip>
+            <DropdownMenuContent align="end" className="min-w-36">
+              {MODE_OPTIONS.map(mode => (
+                <DropdownMenuItem
+                  key={mode}
+                  data-source-mode-option={mode}
+                  className="cursor-pointer justify-between"
+                  onSelect={() => setSourceMode(mode)}
+                >
+                  <span className="flex items-center gap-2">
+                    {renderModeIcon(mode)}
+                    <span>{getModeLabel(mode)}</span>
+                  </span>
+                  {sourceMode === mode ? <Check className="size-3.5 text-foreground" /> : null}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Tooltip>
             <TooltipTrigger asChild>
               <a
@@ -123,7 +203,7 @@ export const SourcePanel: FC<SourcePanelProps> = props => {
           </Button>
         </TooltipProvider>
       </header>
-      <div ref={sourceContentRef} className="min-h-0 flex-1 overflow-auto bg-background [&_.shiki]:!p-0">
+      <div ref={sourceContentRef} className="min-h-0 flex-1 overflow-auto bg-background">
         {code === undefined && !failed ? (
           <p className="p-4 text-sm text-muted-foreground">{t('sourceViewer.loading')}</p>
         ) : null}
@@ -136,6 +216,7 @@ export const SourcePanel: FC<SourcePanelProps> = props => {
               className="cursor-pointer gap-1.5"
               data-source-retry
               onClick={() => {
+                sourceCodeCache.delete(rawUrl);
                 setFailed(false);
                 setRetryNonce(value => value + 1);
               }}

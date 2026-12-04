@@ -1,31 +1,25 @@
 ---
 title: 编译核心 · core
-description: 了解 @retikz/core 如何定义绘图语义、提供可扩展能力与原子编译阶段，以及它和 Reconciler、Render 的职责边界
+description: 了解 @retikz/core 如何定义后端中立的绘图契约、可扩展能力与无状态元素编译阶段，以及它和 Reconciler 在计算层的职责边界
 ---
 
-`@retikz/core` 定义 retikz 能表达的图形，以及这些图形如何得到布局和绘制数据。它提供可序列化的 IR、能力扩展契约，以及语义解析、坐标求值、布局和图元生成等原子阶段。
+**Core 负责契约定义与元素编译，Reconciler 负责调度执行与增量更新——两者共同构成 retikz 的计算层。** `@retikz/core` 提供 100% 可序列化的 IR 与 Zod Schema、内置与自定义共用的能力契约，以及解析、坐标求值、布局、几何计算与图元生成等无状态元素编译阶段。
 
-整个编译生命周期由 `@retikz/reconciler` 调度：它接收图形声明，维护编译上下文，按依赖调用 Core 的阶段，再将产物组织成 Scene。后续更新中的缓存复用和输出事务也由 Reconciler 负责。`@retikz/render` 则将 Scene 绘制到 SVG、Canvas 等后端。
-
-本系列面向需要理解图形语义、编写扩展或接入编译过程的开发者。日常绘图可以从 React 或 Vanilla 开始，使用同一套 Core 契约。
+本系列面向需要深入内部机制的底层开发者——包括 Tier 2 领域包作者（Plot、Table、Diagram 等）、宿主或渲染后端集成者以及内核维护者。如果你只需要使用组件或了解表层行为，可以从 [Kernel 组件指南](/kernel/components/introduction) 开始。
 
 ## 职责一览
 
-IR 是图形声明的数据形式，例如节点的位置、形状与文字，以及一条路径要连接的目标。Scene 是编译后的绘制数据，包含已布局的图元与资源。两者之间的语义和计算由以下部分承接：
+`@retikz/core` 的源码围绕三条职责主线组织：先定静态与运行时契约，再定能力扩展与装配方式，最后按绘图实体拆解原子计算阶段。
 
-| 组成                  | 职责                                                       | 何时阅读                         |
-| --------------------- | ---------------------------------------------------------- | -------------------------------- |
-| IR / Schema           | 定义可保存、可交换的图形声明，说明字段含义、约束和默认值   | 理解作者可以表达什么             |
-| Resolve               | 结合当前上下文，展开简写、处理继承并确定下游消费的值与能力 | 追踪声明如何变成内部确定形态     |
-| Definition / registry | 定义扩展能力，并按名称找到对应实现；内置与自定义共用契约   | 理解形状、路径或复合组件如何接入 |
-| 原子编译阶段          | 计算布局与几何，生成图元及供后续阶段消费的产物             | 理解节点、路径和作用域如何处理   |
-| Scene / Primitive     | 定义后端中立的场景、图元与资源契约                         | 理解结果如何交给渲染器           |
-
-Definition 描述一种能力的实现契约，例如形状如何参与尺寸计算和绘制；registry 保存按名称索引的定义。IR 中记录的是可序列化的声明，扩展实现则通过编译选项等运行时接线提供。
+| 主线     | 对应源码层                                                       | 解决的问题                                                                                                        |
+| -------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **契约** | `schemas/`、`contract/scene/`、`error.ts`、`shared/`、`resolve/` | 定义可序列化的输入 IR / Schema、输出 `Scene` 图元契约与错误分级，并将稀疏声明结合作用域与主题确定化为 `Canonical` |
+| **扩展** | `contract/`、`providers/`                                        | 统一 Shape、Boundary、Path、Arrow、Mark、Clip、Pattern、Theme、Composite 的定义契约、注册表冲突规则与依赖图装配   |
+| **编译** | `compile/`                                                       | 拆解 Coordinate、Node、Path、Scope、Composite 的无状态元素编译，暴露可跳过的 `Prepared*` 阶段切片，计算图元与边界 |
 
 ## 从声明到图元
 
-下面的场景有两个节点 A、B，中心分别位于 `[0, 0]` 和 `[180, 0]`。连线声明引用节点名称，连接点需要结合节点的形状与布局才能确定。观察连线两端：它们落在节点边缘。
+全系列沿用一组贯穿场景：节点 A 与 B 中心分别位于 `[0, 0]` 和 `[180, 0]`，最小尺寸为 `60 × 40`；一条路径写在两节点之前，只按名称引用 `A` 和 `B`。观察连线两端：它们自动停在节点边缘 `[30, 0]` 与 `[150, 0]`，同时连线绘制在节点下方。
 
 <ComponentPreview
   files={[
@@ -37,21 +31,31 @@ Definition 描述一种能力的实现契约，例如形状如何参与尺寸计
   type="illustration"
 />
 
-处理这张图时，Reconciler 根据依赖安排阶段执行。Core 解析节点配置，结合文字度量和形状定义计算布局；有了节点边界，路径阶段才能求出连接端点并生成绘制图元。图中指定了节点的最小尺寸，便于看清边界与连线的关系。
+这张图背后同时展现了 Core 与 Reconciler 的分工：Core 提供节点解析、文字测量与形状外框计算、路径目标绑定与边界交点求值等纯阶段；Reconciler 决定何时访问节点、为前置路径保留输出槽位、在节点几何就绪后调用 Core 计算连线，并将最终图元组装进 `Scene`。同一份 `Scene` 可直接交给 SVG 或 Canvas 后端绘制。
 
-Reconciler 将这些产物组织成 Scene，Render 再消费 Scene。图元是结构化绘制数据，例如矩形、文字和路径命令；同一份 Scene 可以由不同渲染后端消费。完整的阶段衔接见[编译流程](/kernel/packages/core/compilation)。
+<Comparison target="react" title="与 React 架构对照">
+
+两者都将“定义层”“协调调度层”与“宿主渲染层”拆分为独立包，核心差异在于**几何与布局由哪一层算出**：React 把布局交给浏览器或原生宿主，而 Retikz 在 `@retikz/core` 中提前完成了后端中立的布局与几何编译。
+
+| 职责               | React                                                                | Retikz                                                                                |
+| ------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **契约与元素计算** | `react`：定义 Element、组件与 Hook 契约                              | `@retikz/core`：定义 IR / Schema 与扩展契约，并执行单元素的解析、布局与几何编译       |
+| **调度与增量协调** | `react-reconciler`：遍历 Fiber 树、diff 更新并协调提交               | `@retikz/reconciler`：遍历声明树、处理前向引用与隔离试算，经 Weave 维护增量更新与提交 |
+| **宿主后端绘制**   | `react-dom` / `react-native`：挂载并更新宿主节点，由宿主引擎完成排版 | `@retikz/render`：直接消费已算好的 `Scene` 图元与坐标，绘制到 SVG / Canvas            |
+
+</Comparison>
 
 ## 安装与使用
 
-若要直接声明 IR 并执行编译，需要 Core 的类型与 Reconciler 的执行入口：
+日常绘图建议直接使用 [React](/kernel/packages/react) 或 [Vanilla](/kernel/packages/vanilla) 入口。若要直接声明 Core IR 并编译为 `Scene`，可以搭配 `@retikz/vanilla` 提供的同步入口：
 
-<PackageManagerInstall packages="@retikz/core @retikz/reconciler" />
+<PackageManagerInstall packages="@retikz/core @retikz/vanilla" />
 
-从 Core 导入 `IRScene` 声明场景，从 Reconciler 导入 `SceneReconciler` 执行。下面只进行一次完整编译，使用默认的全量模式，不启用后续增量更新所需的状态保留。`mount(ir)` 建立会话的首次结果，`compilation.result.scene` 是可交给渲染器的 Scene。
+下面声明一份最小 `IRScene`，经 `compileToScene` 一次性编译并取得结构化 `Scene`：
 
 ```ts
 import type { IRScene } from '@retikz/core';
-import { SceneReconciler } from '@retikz/reconciler';
+import { compileToScene } from '@retikz/vanilla';
 
 const ir: IRScene = {
   type: 'scene',
@@ -69,85 +73,81 @@ const ir: IRScene = {
   ],
 };
 
-const reconciler = new SceneReconciler();
-
-try {
-  const { compilation } = reconciler.mount(ir);
-  console.log(compilation.result.scene);
-} finally {
-  reconciler.dispose();
-}
+const { scene } = compileToScene(ir);
+console.log(scene);
 ```
 
-这段代码在控制台输出绘制数据；绘制画面还需要接入渲染器。示例中的节点采用默认布局，前面的插图则指定了最小尺寸。
+<ComponentAlert
+  type="tip"
+  title="简化同步入口"
+  description={
+    <>
+      这里使用了 <code>@retikz/vanilla</code> 的简化 API <code>compileToScene</code>
+      ，只执行单次全量编译，不提供增量更新能力；如需会话管理与增量编译，详见{' '}
+      <a href="/kernel/packages/reconciler">编译协调 · reconciler</a>。
+    </>
+  }
+/>
 
-来自 JSON 等外部输入的数据应先通过对应 Schema 校验。类型明确的 TypeScript 声明可以直接传入；文字测量和扩展定义等能力通过编译选项接入。有关字段含义与内部确定形态的说明，将沿着本系列的语义解析主线展开。
-
-## 包边界
-
-选择扩展位置时，先看需要改变的是绘图表达、执行过程还是后端呈现：
-
-| 需要处理的问题                                         | 负责方                                |
-| ------------------------------------------------------ | ------------------------------------- |
-| IR 字段、绘图语义、能力定义、布局与图元计算            | Core                                  |
-| 完整与增量编译、树遍历、上下文生命周期、缓存及输出事务 | Reconciler                            |
-| SVG / Canvas 绘制及后端资源                            | Render                                |
-| React 组件或 Vanilla 编写入口、输入组织与宿主接线      | React / Vanilla                       |
-| 通用计算几何与基础数学                                 | Math                                  |
-| Plot、Table 等领域声明与领域逻辑                       | 对应领域包，通过 Composite 等契约接入 |
-
-Core 的阶段接收当前操作需要的输入与能力上下文，返回对应产物。何时执行阶段、某份产物是否可以跨次复用，以及何时向输出目标提交，由 Reconciler 决定。
-
-## 阅读顺序
-
-本系列先从语义解析讲起：IR 如何定义、字段描述如何表达含义，以及 resolve 如何将声明确定为内部消费形态。接着介绍能力注册，说明内置和自定义实现如何参与。最后沿坐标求值、Node、Path、Scope 与 Composite 展开编译过程，追踪到输出契约。
-
-下面列出当前已有的专题入口；各页的内部处理顺序由其所需的上下文和依赖决定。
+来自外部 JSON 的输入应在入口通过对应 Schema 校验一次；编译选项（文本测量器、自定义定义表等）在运行时注入。
 
 ## 章节内容
 
 <LinkedSections
   items={[
-    { title: '基础 / 语义解析', description: '理解 IR、Schema 与声明确定化', url: '/kernel/packages/core/resolution' },
     {
-      title: '基础 / 能力注册',
-      description: '理解能力契约、注册键与统一消费',
+      title: '契约 / 语义基础',
+      description: '理解 Core 内部架构分层、IR 序列化契约、四态数据演进与三级错误隔离',
+      url: '/kernel/packages/core/contracts',
+    },
+    {
+      title: '契约 / 声明解析',
+      description: '追踪 Source IR 经作用域继承、Theme 语义色与简写展开成为 Canonical 的过程',
+      url: '/kernel/packages/core/resolution',
+    },
+    {
+      title: '扩展 / 能力注册',
+      description: '掌握常规图形能力与 Theme 的 Definition 契约、内置键清单、注册表冲突规则与输出隔离',
       url: '/kernel/packages/core/definitions',
     },
     {
-      title: '基础 / 能力依赖',
-      description: '理解提供者贡献、依赖闭包与内置能力',
+      title: '扩展 / 能力依赖',
+      description: '追踪 CoreDependencyProvider 依赖闭包、拓扑物化与跨能力参数聚合',
       url: '/kernel/packages/core/providers',
     },
     {
-      title: '编译 / 整体流程',
-      description: '衔接 resolve、compile 与实体依赖',
+      title: '编译 / 阶段模型',
+      description: '梳理 canon、compiled 与 Prepared 阶段切片契约，划清与 Reconciler 的调用边界',
       url: '/kernel/packages/core/compilation',
     },
-    { title: '编译 / Coordinate', description: '追踪引用读取与空间求值', url: '/kernel/packages/core/coordinates' },
+    {
+      title: '编译 / Coordinate',
+      description: '深入五种位置表达、局部/世界双空间变换、锚点目标求值与引用就绪规则',
+      url: '/kernel/packages/core/coordinates',
+    },
     {
       title: '编译 / Node',
-      description: '追踪文字度量、形状布局与图元',
+      description: '追踪正文测量反馈、三层盒模型、基线、附属标签与 Shape/Boundary 分离机制',
       url: '/kernel/packages/core/node-compilation',
     },
     {
       title: '编译 / Path',
-      description: '追踪目标绑定、路径几何与装饰',
+      description: '分清通用 PathDefinition 宿主协议与内置 stroke 几何、裁剪、标签留白及箭头收缩',
       url: '/kernel/packages/core/path-compilation',
     },
     {
       title: '编译 / Scope',
-      description: '追踪继承、子项布局与局部变换',
+      description: '追踪作用域继承、矩形/圆形包络纯函数、两段放置变换与裁剪输出投影',
       url: '/kernel/packages/core/scope-compilation',
     },
     {
       title: '编译 / Composite',
-      description: '追踪子项生成、布局协作与领域产物',
+      description: '掌握领域组件双向协议：绑定输入、布局提案、试算重放、局部补丁与产物契约',
       url: '/kernel/packages/core/composite-compilation',
     },
     {
       title: '编译 / 产物输出',
-      description: '理解图元、资源与最终输出契约',
+      description: '理解 Scene 图元最大公约子集、资源登记与 visitSceneContent、视口布局及根动画',
       url: '/kernel/packages/core/compilation-output',
     },
   ]}

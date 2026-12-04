@@ -5,7 +5,7 @@ keywords: 'FunctionBlock、function、函数、Block'
 
 # ADR-021：FunctionBlock
 
-- 状态：Proposed
+- 状态：Superseded by [ADR-024](./024-standard-code-entities.md)；下文保留原提案。
 - 决策日期：2026-09-08
 - 关联：[roadmap](../../../roadmaps/graph/v0.1.md) · [Tier 3 与共享内容](./019-code-block-contract.md)
 
