@@ -7,17 +7,21 @@ Block 按声明顺序排列绘图，不要求先定义类或工作流模型。�
 
 <ComponentPreview files="webhook" size="xl" />
 
+要画对象、类型、类、实例或函数，可直接用[代码实体预设](/schematic/graph/block#代码实体)。它们接收成员或签名，最终绘制为这里的基础 Block。
+
 ## 组合内容
+
+在 Block 上设置 `note="extends Base"`，旁注会紧跟直属 Header 的标题并与其底部对齐；description 仍在下一行。带标题的分区可通过 `hideTitle` 隐去标题而保留背景和内边距。
 
 Header 底部与 Content 顶部的默认内边距各为 6px，两者相邻时内容相隔 12px。
 
-Header 的 `prefix` 和 `suffix` 分别在主体前后放置绘图；省略时不占位。Header 默认将两个插槽与主体顶部对齐。插槽文字默认为 14px，无描边，使用 8px 圆角，文字采用 Block 的 `color`（默认蓝色 `#2563eb`），背景采用同色的 12% 不透明度。
+Header 的 `prefix` 和 `suffix` 分别在主体前后放置绘图；省略时不占位。Header 默认将两个插槽与主体顶部对齐。前置插槽默认使用 14px 文字和 8px 圆角；后置标签默认使用 12px 文字和 4px 圆角，上下内边距各 2px，左右各 4px。两个插槽均无描边，文字采用 Block 的 `color`（默认蓝色 `#2563eb`），背景采用同色的 12% 不透明度。
 
 Content、Footer、Section 均可省略、重复或重排，也可以直接放入普通绘图。`BlockInputSection`、`BlockOutputSection`、`BlockLogicSection`、`BlockConstructorSection`、`BlockMethodSection`、`BlockPropertySection` 都是带默认标题的分区：用 `title` 改标题、`summary` 放同行摘要、children 放正文。BlockField 的 `label` 可选，`value` 必填。两者都接受字符串或至少含 `text` 的文字配置，例如 `{ text: 'POST', style: { font: { weight: 600 } } }`。只覆盖指定属性；用 `layout.maxTextWidth` 限制文本换行宽度，不传绘图节点。
 
 有标签时，两列默认平分扣除间距后的可用宽度。`columnRatio={[1, 2]}` 表示标签占三分之一、值占三分之二。设在分区上只影响直属字段，字段可以覆盖；没有外部宽度约束时按内容测量。省略标签时值独占一行，不留标签列或列间距。
 
-BlockTitle 默认使用基础字号和 600 字重。分区标题、字段名称与字符串值的默认字号均为 14px。分区标题和字段名称使用灰色（`gray`），默认不加粗。字段值保留自身颜色和样式。
+BlockTitle 默认为 14px、600 字重。分区标题、字段名称与字符串值的默认字号均为 14px。分区标题和字段名称使用灰色（`gray`），默认不加粗。字段值保留自身颜色和样式。
 
 ## 连接到分区
 

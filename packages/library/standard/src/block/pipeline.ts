@@ -101,7 +101,19 @@ const wrapRegion = (appearance: SurfaceOptions, size: FlexOptions['size'], child
     ? surface
     : host.flex({ direction: 'column', size, children: [{ kind: 'flex', grow: 1, child: surface }] });
 };
-const blockTitle = (options: BlockTextOptions) => host.node(composeBlockTitle(options));
+const blockTitle = (options: BlockTextOptions, note?: string) => {
+  const title = host.node(composeBlockTitle(options));
+  if (!note) return title;
+  return host.flex({
+    direction: 'row',
+    alignItems: 'end',
+    gap: 4,
+    children: [
+      { kind: 'flex', shrink: 0, child: title },
+      { kind: 'flex', min: 0, child: plainText(note, undefined, { font: { size: 'xs' }, textColor: 'gray' }) },
+    ],
+  });
+};
 const blockDescription = (options: BlockTextOptions) => host.node(composeBlockDescription(options));
 const headerRow = ({
   prefix,
@@ -116,27 +128,29 @@ const headerRow = ({
     items.push({
       kind: 'flex',
       grow: 1,
+      min: 0,
       child: host.flex({ direction: 'column', gap: contentGap, children: itemsOf(children) }),
     });
   if (suffix !== undefined) items.push({ kind: 'flex', shrink: 0, child: suffix });
   return region('header', options, 'row', items);
 };
-const affix = (child: Lowered, color: string) =>
+const affix = (child: Lowered, color: string, slot: 'prefix' | 'suffix') =>
   host.surface({
-    ...blockAffixAppearance(color),
+    ...blockAffixAppearance(color, slot),
     child,
   });
 const blockHeader = ({ prefix, suffix, ...options }: BlockHeaderOptions<Lowered>, color: string) =>
   headerRow({
     ...options,
-    prefix: prefix == null ? undefined : affix(prefix, color),
-    suffix: suffix == null ? undefined : affix(suffix, color),
+    prefix: prefix == null ? undefined : affix(prefix, color, 'prefix'),
+    suffix: suffix == null ? undefined : affix(suffix, color, 'suffix'),
   });
 const sectionPadding = (section: Pick<BlockSectionOptions<unknown>, 'padding' | 'title' | 'summary'>) =>
   section.padding ??
   (section.title !== undefined || section.summary !== undefined ? 8 : BLOCK_STRUCTURE_DEFAULTS.section.padding);
 const blockSection = ({
   title,
+  hideTitle,
   summary,
   children = [],
   columnRatio: _ratio,
@@ -146,7 +160,8 @@ const blockSection = ({
   const heading = headerRow({
     alignItems: 'center',
     padding: 0,
-    children: title === undefined ? [] : [plainText(title, undefined, { font: { size: 14 }, textColor: 'gray' })],
+    children:
+      title === undefined || hideTitle ? [] : [plainText(title, undefined, { font: { size: 14 }, textColor: 'gray' })],
     suffix: typeof summary === 'string' ? plainText(summary) : summary,
   });
   return region(
@@ -156,7 +171,7 @@ const blockSection = ({
       cornerRadius: 5,
       background: { fill: 'currentColor', opacity: { fill: 0.04 } },
       ...options,
-      children: [heading, ...children],
+      children: hideTitle && summary === undefined ? children : [heading, ...children],
     },
     'column',
   );
@@ -312,11 +327,11 @@ function compileField(options: BlockFieldOptions, context: CompositeCompileConte
   });
 }
 
-function layoutPart(part: BlockPart<Lowered>, color: string): Lowered {
+function layoutPart(part: BlockPart<Lowered>, color: string, note?: string): Lowered {
   switch (part.type) {
     case 'blockTitle': {
       const { type: _type, ...props } = part;
-      return blockTitle(props);
+      return blockTitle(props, note);
     }
     case 'blockDescription': {
       const { type: _type, ...props } = part;
@@ -334,7 +349,7 @@ function layoutPart(part: BlockPart<Lowered>, color: string): Lowered {
       return blockHeader(props, color);
     }
     case 'block': {
-      const { type, color: _color, ...props } = part;
+      const { type, color: _color, note: _note, ...props } = part;
       return region(type, props, 'column');
     }
     default: {
@@ -378,7 +393,7 @@ function lowerWrapped(child: IRChild, from: PropertyPath, color: string): Lowere
   return undefined;
 }
 
-function lower(source: IRBlock, path: PropertyPath, inherited: string): Lowered {
+function lower(source: IRBlock, path: PropertyPath, inherited: string, note?: string): Lowered {
   const { namespace: _namespace, ...part } = source;
   const color = part.type === 'block' ? (part.color ?? DEFAULT_BLOCK_COLOR) : inherited;
   const mapped = mapBlockChildren(part, (node, slot) => {
@@ -395,10 +410,19 @@ function lower(source: IRBlock, path: PropertyPath, inherited: string): Lowered 
       };
     }
     return isBlockPart(node)
-      ? lower(node, from, color)
+      ? lower(
+          node,
+          from,
+          color,
+          part.type === 'block' && node.type === 'blockHeader'
+            ? part.note
+            : part.type === 'blockHeader' && node.type === 'blockTitle' && slot[0] === 'children'
+              ? note
+              : undefined,
+        )
       : ((color === DEFAULT_BLOCK_COLOR ? undefined : lowerWrapped(node, from, color)) ?? authoredSlot(node, from));
   });
-  return layoutPart(mapped, color);
+  return layoutPart(mapped, color, note);
 }
 /** 在当前尺寸提案下编译语义结构，并返回实际分配包络。 */
 export function compileBlock(source: IRBlock, context: CompositeCompileContext): CompositeCompileResult {

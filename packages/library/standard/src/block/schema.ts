@@ -2,7 +2,7 @@ import { ChildSchema, CompositeBaseSchema, CssColorSchema, NodeSchema, TextBlock
 import type { IRChild } from '@retikz/core';
 import { PositiveNumberSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import { FlexLayoutSchema } from '@retikz/layout/compose';
-import { array, discriminatedUnion, lazy, literal, strictObject, string, tuple, union } from 'zod';
+import { array, boolean, discriminatedUnion, lazy, literal, strictObject, string, tuple, union } from 'zod';
 import type { ZodType } from 'zod';
 
 import { SurfaceSchema } from '../presentation';
@@ -38,7 +38,13 @@ const columnRatio = tuple([PositiveNumberSchema, PositiveNumberSchema]).optional
 const fieldText = union([string(), strictObject(textOptions)]);
 
 export const BlockSchema = region
-  .extend({ type: literal('block'), color: CssColorSchema.optional() })
+  .extend({
+    type: literal('block'),
+    color: CssColorSchema.optional(),
+    note: string()
+      .optional()
+      .describe('Secondary text shown beside the title of a direct header, aligned at the bottom.'),
+  })
   .describe('Card shell that stacks its children in order and sets the theme color for header accents.');
 export const BlockHeaderSchema = region
   .extend({
@@ -59,6 +65,9 @@ export const BlockSectionSchema = region
     type: literal('blockSection'),
     columnRatio: columnRatio.describe('Default label and value weights for direct field children.'),
     title: string().optional(),
+    hideTitle: boolean()
+      .optional()
+      .describe('Hide the heading text while retaining the titled section surface and padding.'),
     summary: union([string(), drawing]).optional(),
   })
   .describe(
