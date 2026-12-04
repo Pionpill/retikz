@@ -144,7 +144,7 @@
     "pkgCoreNodeCompilation": "Compilation / Node",
     "pkgCorePathCompilation": "Compilation / Path",
     "pkgCoreCompositeCompilation": "Compilation / Composite",
-    "pkgCoreCompilationOutput": "Compilation / Output Artifacts",
+    "pkgCoreCompilationOutput": "Compile / Output Artifacts",
     "pkgOverview": "Overview",
     "pkgFoundationUtilities": "Utilities",
     "pkgFoundationTypesSchemas": "Types & Schemas",
