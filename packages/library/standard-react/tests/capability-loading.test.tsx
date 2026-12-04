@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { convertReactToInputScene, Layout, Node } from '@retikz/react';
 import { Axes, Frame, FrameTitle, Grid, Legend, LegendItem } from '@retikz/standard-react/presentation';
 import {
@@ -8,8 +9,22 @@ import {
   legendProvider,
 } from '@retikz/standard/presentation';
 import { normalizeScene } from '@retikz/vanilla';
+import type { ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+
+const mountedMarkup = (node: ReactNode): string => {
+  const container = document.createElement('div');
+  const root = createRoot(container);
+  try {
+    flushSync(() => root.render(node));
+    return container.innerHTML;
+  } finally {
+    root.unmount();
+  }
+};
 
 describe('Standard React 定义加载', () => {
   it('保持 JSX 组件通过其静态适配器进行自注册', () => {
@@ -68,9 +83,7 @@ describe('Standard React 定义加载', () => {
       children: [createGrid({ bounds: { start: [0, 0], end: [20, 20] }, line: { spacing: 10 } })],
     };
 
-    const svg = renderToStaticMarkup(
-      <Layout ir={ir} compile={{ composites: [gridDefinition] }} width={120} height={80} />,
-    );
+    const svg = mountedMarkup(<Layout ir={ir} compile={{ composites: [gridDefinition] }} width={120} height={80} />);
 
     expect(svg).toContain('<path');
   });

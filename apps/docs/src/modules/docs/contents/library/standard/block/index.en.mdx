@@ -1,35 +1,57 @@
 ---
-title: Blocks
-description: Compose a shared header, body, and closing structure for class, object, and logic descriptions.
+title: Block
+description: Compose a card from drawings and connect to a named section.
 ---
 
-The Block family presents structured descriptions of classes, objects, and logic blocks. An internal framework is now available within the package. Higher-level components such as ClassBlock will provide their own public interfaces and semantics in a later step.
+Use a Block to arrange drawings in the order you declare them. No class or workflow model is required. In this example the orange arrow points to the **Output section**, not the outer card.
 
-## Internal framework
+<ComponentPreview files="webhook" size="xl" />
 
-The framework uses composable regions. Its layout and compilation are independent of DOM, React, and any particular rendering backend.
+To draw objects, types, classes, instances or functions, use the [code entity presets](/schematic/graph/block#code-entities). They take members or signatures and render using these same Standard Block components.
 
-One possible internal composition is:
+## Sections and content
 
-```text
-Block
-├── BlockHeader
-│   ├── BlockTitle
-│   ├── BlockDescription
-│   └── BlockAccessory
-├── BlockContent
-│   └── BlockSection
-└── BlockFooter
+Set `note="extends Base"` on Block for a bottom-aligned note beside its direct header title. The description stays below. Set `hideTitle` on a titled section to keep its surface and padding without the heading.
+
+Header has 6px of bottom padding and Content has 6px of top padding, leaving 12px between their contents when adjacent.
+
+Header accepts drawings in `prefix` and `suffix`, before and after its main content. Omitted slots take no space. Header top-aligns both slots with the main content by default. The prefix defaults to 14px text and an 8px corner radius. Suffix labels use 12px text, a 4px corner radius, and padding of 2px vertically and 4px horizontally. Both slots have no outline and use the Block's `color` (blue `#2563eb` by default) for text and a 12%-opacity background.
+
+Content, Footer and Section can be omitted, repeated or reordered. Ordinary drawings can be children directly. `BlockInputSection`, `BlockOutputSection`, `BlockLogicSection`, `BlockConstructorSection`, `BlockMethodSection` and `BlockPropertySection` are styled sections: use `title` to override the heading, `summary` for inline content, and children for the body. BlockField accepts an optional `label` and a required `value`. Both accept a string or text options with a required `text`, such as `{ text: 'POST', style: { font: { weight: 600 } } }`. Only supplied properties override the defaults. Use `layout.maxTextWidth` to limit text wrapping; drawings are not field values.
+
+Labeled fields share the available width equally after the gap. Set `columnRatio={[1, 2]}` to give the label one third and the value two thirds. A section sets the default only for its direct fields; a field can override it. Without an external width constraint, content determines the natural size. Omit the label to give the value the entire row with no column gap.
+
+BlockTitle defaults to 14px and a weight of 600. Section headings, field labels and string values default to 14px. Headings and labels use `gray` and are not bold by default. Field values retain their own color and style.
+
+## Connect by ID
+
+Give the section a unique visible ID, e.g. `id="payload"`, then target `{ id: 'payload', anchor: 'right' }`. The same reference follows the section when it is reordered. To connect to the whole card, target `webhook` instead. IDs inside a local namespace stay local. No port declaration or dotted path is needed.
+
+Give a field an ID such as `payloadField`. The teal paths use `{ id: 'payloadField', anchor: 'in' }` and `anchor: 'out'` at horizontal distances beyond the field edges inherited from the direct section’s padding (8px padding moves each end outward by 8px). A standalone field defaults to zero; set `anchorOutset={{ left: 4, right: 8 }}` to override the distances. The ends remain level with the first laid-out line of the label and value respectively. Without a label both follow the value. Ordinary `left` and `right` still target the middle of the full edge.
+
+## Without JSX
+
+Import lower-case builders from `@retikz/standard-vanilla/block` to collect providers automatically. Direct builders from `@retikz/standard/block` produce serializable Block IR. Each component has its own `type`, such as `block` for the shell and `blockSection` for a section. Ordered `children` arrays express nesting; explicit IDs stay on their nodes. Only compilation lowers these to Surface, Flex, Grid and Node. For direct compilation register the definitions in `blockDefinitions` along with `surfaceDefinition`, `gridLayoutDefinition`, `flexLayoutDefinition` and `pathClipDefinition`. Named field connections use a Standard shape: include `blockFieldShape` in `shapes` for direct compilation. Vanilla and React register it automatically.
+
+```ts
+import { block, blockInputSection, blockOutputSection } from '@retikz/standard-vanilla/block';
+
+const card = block({
+  id: 'webhook',
+  children: [blockInputSection({ summary: 'start_time' }), blockOutputSection({ id: 'payload', summary: 'JSON' })],
+});
 ```
 
-> **Note:** Block and the BlockXxx roles above are internal Standard implementations. They are not publicly exported or component APIs that users can call directly. Only higher-level components such as ClassBlock will be exposed in a later step.
+The card above produces the following IR. Both input and output presets are ordinary sections:
 
-The names in the tree represent internal structural roles and consistently use the Block prefix. Block provides the outer shell and arranges content vertically in authored order. BlockHeader holds BlockTitle, BlockDescription, and an optional BlockAccessory drawing. BlockContent accepts arbitrary body drawings, with BlockSection available for further grouping. BlockFooter arranges closing content in normal flow, aligned to the main-axis end by default.
-
-Regions may be omitted, repeated, or nested. The shell reuses [Surface](/library/standard/presentation/surface), sizing and arrangement reuse [Layout](/library/layout), and titles and descriptions use ordinary Nodes. The framework shares structure without interpreting class members, object fields, or execution semantics.
-
-## Usage boundary
-
-The framework is for composition within Standard. It has no independent import entry, React components, Vanilla helpers, or JSON types. Authors will use higher-level components such as ClassBlock, which are not available yet.
-
-Use Surface and Layout to compose content panels today. Existing [Graph Block](/schematic/graph/block) continues to use its current interface; replacement will be handled after the higher-level components are ready.
+```json
+{
+  "namespace": "standard",
+  "type": "block",
+  "id": "webhook",
+  "children": [
+    { "namespace": "standard", "type": "blockSection", "title": "Input", "summary": "start_time" },
+    { "namespace": "standard", "type": "blockSection", "id": "payload", "title": "Output", "summary": "JSON" }
+  ]
+}
+```
