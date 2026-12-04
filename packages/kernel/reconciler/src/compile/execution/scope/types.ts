@@ -1,6 +1,5 @@
 import type {
   CanonicalScope,
-  CompositeCompileScopeProps,
   ScopeCompileContext,
   CompiledScope,
   CompileOccurrenceLocator,
@@ -51,7 +50,6 @@ export type ScopeVisitHost = {
 
 /** 单个 Scope 的来源、执行方式与已准备的阶段产物 */
 export type ScopeExecutionOptions = Pick<SubtreeCompileOptions, 'captureScopeTargets' | 'compositeDepth'> & {
-  namedAnchors?: CompositeCompileScopeProps['namedAnchors'];
   /** 已验证且只读借用的子输出，不再遍历或写入 */
   selectChildren?: (preparation: ScopePlacementPreparation) => SubtreeCompileState | undefined;
   /** 生成 Scope 的出现位置，普通作者 Scope 省略 */

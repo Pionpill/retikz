@@ -359,7 +359,6 @@ export function compileGridLayout(
 
   const placedBySource: Array<PlacedGridItem | undefined> = Array.from({ length: measured.length });
 
-  const forwardedGuides: Array<LayoutAlignmentGuide> = [];
   for (const item of measured) {
     const result = finalResults[item.sourceIndex];
     const column = gridSpanRange(positionedColumns, item.columnStart, item.columnSpan);
@@ -400,17 +399,6 @@ export function compileGridLayout(
       y = alignAllocationInSlot(slot, result.allocationBounds, 'y', alignment);
     }
 
-    const { forwardGuides, key } = item.authored;
-    if (forwardGuides?.length) {
-      for (const guide of result.alignmentGuides ?? []) {
-        if (forwardGuides.includes(guide.name))
-          forwardedGuides.push({
-            name: `${key}/${guide.name}`,
-            dimension: guide.dimension,
-            position: guide.position + (guide.dimension === 'x' ? x : y),
-          });
-      }
-    }
     placedBySource[item.sourceIndex] = Object.freeze({
       sourceIndex: item.sourceIndex,
       columnStart: item.columnStart,
@@ -454,7 +442,6 @@ export function compileGridLayout(
   let alignmentGuides: ReadonlyArray<LayoutAlignmentGuide> | undefined;
   if (rowsWithItems.length > 0) {
     alignmentGuides = Object.freeze([
-      ...forwardedGuides,
       Object.freeze({
         name: BuiltinLayoutAlignmentGuideName.FirstBaseline,
         dimension: LayoutAlignmentGuideDimension.Y,

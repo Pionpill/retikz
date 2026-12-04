@@ -46,8 +46,6 @@ export const LayoutAlignmentGuideDimension = {
 export const BuiltinLayoutAlignmentGuideName = {
   /** 首行基线 */
   FirstBaseline: 'first-baseline',
-  /** 排版后首个物理行槽的中线 */
-  FirstLineCenter: 'first-line-center',
   /** 末行基线 */
   LastBaseline: 'last-baseline',
 } as const;
@@ -192,8 +190,6 @@ export type CompositeCompileChild = Readonly<{
 /** 复合组件创建作用域子项时传入的完整作用域属性 */
 export type CompositeCompileScopeProps = Readonly<
   Omit<IRScopeProps, 'transforms' | 'animations'> & {
-    /** 具名 Scope 的额外锚点，使用 Scope 局部坐标，不覆盖标准锚点 */
-    namedAnchors?: Readonly<Record<string, IRPosition>>;
     /** 作用域变换列表，按普通作用域流水线在编译阶段展开 */
     transforms?: ReadonlyArray<IRTransform>;
     /** 作用域分组的声明式动画轨道 */

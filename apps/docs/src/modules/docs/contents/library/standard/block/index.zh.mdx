@@ -27,7 +27,7 @@ BlockTitle 默认使用基础字号和 600 字重。分区标题、字段名称�
 
 ## 无 JSX 用法
 
-从 `@retikz/standard-vanilla/block` 导入小写构造函数，宿主会收集绘图依赖。从 `@retikz/standard/block` 导入同名函数可生成可序列化的 Block IR。每个组件用自己的 `type` 标识，例如外框是 `block`，分区是 `blockSection`。用有序的 `children` 数组表示嵌套，显式 id 保留在对应节点上；编译时才展开为 Surface、Flex、Grid 和 Node。直接编译需注册 `blockDefinitions` 中的定义，以及 `surfaceDefinition`、`gridLayoutDefinition`、`flexLayoutDefinition` 和 `pathClipDefinition`。
+从 `@retikz/standard-vanilla/block` 导入小写构造函数，宿主会收集绘图依赖。从 `@retikz/standard/block` 导入同名函数可生成可序列化的 Block IR。每个组件用自己的 `type` 标识，例如外框是 `block`，分区是 `blockSection`。用有序的 `children` 数组表示嵌套，显式 id 保留在对应节点上；编译时才展开为 Surface、Flex、Grid 和 Node。直接编译需注册 `blockDefinitions` 中的定义，以及 `surfaceDefinition`、`gridLayoutDefinition`、`flexLayoutDefinition` 和 `pathClipDefinition`。具名字段的连线使用 Standard 的形状定义：直接编译时将 `blockFieldShape` 放入 `shapes`；Vanilla 和 React 自动注册。
 
 ```ts
 import { block, blockInputSection, blockOutputSection } from '@retikz/standard-vanilla/block';

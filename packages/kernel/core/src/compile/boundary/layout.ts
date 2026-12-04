@@ -351,10 +351,7 @@ export const evaluateNamedBoundaryAnchor = (
     );
   }
 
-  const points = layout.geometry.namedAnchors;
-  if (points && Object.hasOwn(points, name)) return points[name];
-
-  // 形状专属命名锚点由视觉形状解析
+  // 形状专属命名锚点始终由视觉形状解析
   const p = snapshotOptionalProviderPosition(
     `Shape '${layout.shape.name}' anchor`,
     layout.shape.definition.resolveAnchor(layout.geometry.rect, name, layout.shape.params),

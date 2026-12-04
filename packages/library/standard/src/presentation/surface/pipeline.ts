@@ -1,7 +1,6 @@
 import type {
-  CompositeBoundChild,
-  CompositeCompileScopeProps,
-  LayoutChildResult,
+  CompositeOutputChild,
+  IRNode,
   CompositeCompileContext,
   CompositeCompileResult,
   LayoutAxisProposal,
@@ -64,40 +63,46 @@ const surfaceAxisSize = (proposal: LayoutAxisProposal, childSlotSize: number, pa
 
 /** 将一个 canonical Surface 编译为普通 Core Scope/Path/replay 输出 */
 export const compileSurface = (sourceSurface: IRSurface, context: CompositeCompileContext): CompositeCompileResult => {
-  return compileSurfaceContent(sourceSurface, context, context.selectSourceChild(['child']));
+  return compileSurfaceContent(sourceSurface, context, (next, proposal) => {
+    const result = requiredLayoutProbe(next, next.selectSourceChild(['child']), proposal);
+    return { bounds: result.allocationBounds, size: result.slotSize, children: [next.replay(result)] };
+  });
 };
 
-/** 复用 Surface 盒模型，用最终子项布局为具名 Scope 提供附加锚点。 */
+type SurfaceContentLayout = {
+  bounds: { x: number; y: number };
+  size: { width: number; height: number };
+  children: ReadonlyArray<CompositeOutputChild>;
+  reference?: (id: string, width: number, height: number, top: number) => IRNode;
+};
+
+/** 复用 Surface 的内边距、布局提案与绘制；组合可提供自有的引用节点。 */
 export function compileSurfaceContent(
   sourceSurface: IRSurface,
   context: CompositeCompileContext,
-  contentChild: IRSurface['child'] | CompositeBoundChild,
-  anchors?: (child: LayoutChildResult, width: number, top: number) => CompositeCompileScopeProps['namedAnchors'],
+  layout: (context: CompositeCompileContext, proposal: LayoutProposal) => SurfaceContentLayout,
 ): CompositeCompileResult {
   const surface = resolveSurface(sourceSurface);
   context = context.withScope(surface);
-  const child = requiredLayoutProbe(context, contentChild, childProposal(surface, context.proposal));
-
-  const width = surfaceAxisSize(context.proposal.x, child.slotSize.width, axisPadding(surface, 'x'));
-  const height = surfaceAxisSize(context.proposal.y, child.slotSize.height, axisPadding(surface, 'y'));
+  const child = layout(context, childProposal(surface, context.proposal));
+  const width = surfaceAxisSize(context.proposal.x, child.size.width, axisPadding(surface, 'x'));
+  const height = surfaceAxisSize(context.proposal.y, child.size.height, axisPadding(surface, 'y'));
   const allocationBounds = { x: 0, y: 0, width, height };
   const cornerRadius = Math.min(surface.cornerRadius, width / 2, height / 2);
-
-  const replay = context.replay(child, {
-    transforms: [
-      {
-        kind: 'translate',
-        x: surface.padding.left - child.allocationBounds.x,
-        y: surface.padding.top - child.allocationBounds.y,
-      },
-    ],
-  });
+  const top = surface.padding.top - child.bounds.y;
+  const reference = surface.id && child.reference ? child.reference(surface.id, width, height, top) : undefined;
   const content = context.createScope(
     {
       zIndex: 0,
+      ...(reference && surface.localNamespace ? { localNamespace: true } : {}),
       ...(surface.overflow === LayoutOverflow.Clip ? { clip: surfaceClip(width, height, cornerRadius) } : {}),
     },
-    [replay],
+    [
+      context.createScope(
+        { transforms: [{ kind: 'translate', x: surface.padding.left - child.bounds.x, y: top }] },
+        child.children,
+      ),
+    ],
   );
 
   const background =
@@ -145,7 +150,7 @@ export function compileSurfaceContent(
 
   // Path 外观不参与 Core Scope 的锚点包络。用私有坐标把 padding 和空白分配区也纳入具名 Surface 的几何。
   const envelope =
-    scopeProps.id === undefined
+    scopeProps.id === undefined || reference
       ? []
       : [
           context.createScope({ localNamespace: true }, [
@@ -154,16 +159,16 @@ export function compileSurfaceContent(
           ]),
         ];
 
-  const namedAnchors =
-    scopeProps.id && anchors ? anchors(child, width, surface.padding.top - child.allocationBounds.y) : undefined;
+  const { id: _id, localNamespace: _localNamespace, ...placement } = scopeProps;
   return {
     allocationBounds,
     children: [
-      context.createScope(namedAnchors ? { ...scopeProps, namedAnchors } : scopeProps, [
+      context.createScope(reference ? placement : scopeProps, [
         ...background,
         ...envelope,
         content,
         ...border,
+        ...(reference ? [context.createScope({ defaults: { reset: true } }, [reference])] : []),
       ]),
     ],
   };

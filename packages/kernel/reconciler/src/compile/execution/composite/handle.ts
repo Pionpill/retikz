@@ -7,7 +7,7 @@ import type {
   CompositeReplayWrapper,
   CompositeOutputChild,
 } from '@retikz/core';
-import { createContractViolationError, guardProviderOutput, isPositionTuple } from '@retikz/core';
+import { createContractViolationError, guardProviderOutput } from '@retikz/core';
 
 import type {
   CompileRuntime,
@@ -77,13 +77,6 @@ export const createCompositeScopeChild = (
   children: ReadonlyArray<CompositeOutputChild>,
 ): CompositeCompileChild =>
   guardProviderOutput(owner.label, () => {
-    if (props.namedAnchors !== undefined) {
-      if (!props.id) throw createContractViolationError('Published scope anchors require a scope id.');
-      for (const [name, point] of Object.entries(props.namedAnchors)) {
-        if (!name.trim() || !isPositionTuple(point) || !point.every(Number.isFinite))
-          throw createContractViolationError('Scope anchors require a nonblank name and a finite coordinate pair.');
-      }
-    }
     for (const [index, child] of children.entries()) {
       if (owner.keys?.has(child)) continue;
       const entry = session.outputChildren.get(child);

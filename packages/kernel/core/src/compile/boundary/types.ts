@@ -14,8 +14,6 @@ export type CompiledBoundaryGeometry = {
   boundary: CanonicalNodeBoundary;
   /** 连接查询必需的最终几何 */
   geometry: {
-    /** 与 rect 位于同一坐标系的附加锚点 */
-    namedAnchors?: Readonly<Record<string, Position>>;
     /** 最终视觉矩形 */
     rect: CenteredBox;
     /** 连接外扩距离 */

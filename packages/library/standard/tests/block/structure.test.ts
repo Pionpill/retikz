@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
 import {
+  blockFieldShape,
   blockDefinitions,
   block,
   blockContent,
@@ -75,6 +76,7 @@ const compile = (
         gridLayoutDefinition,
         ...additionalDefinitions,
       ],
+      shapes: [blockFieldShape],
       clips: [pathClipDefinition],
       padding: 0,
       onWarn: warning => warnings.push(warning),

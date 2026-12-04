@@ -6,6 +6,7 @@ import { flexLayoutProvider, gridLayoutProvider } from '@retikz/layout';
 
 import { surfaceProvider } from '../presentation';
 import type { IRBlock, BlockPart } from './builders';
+import { blockFieldShapeProvider } from './field-shape';
 import { compileBlock } from './pipeline';
 import { BlockPartSchema } from './schema';
 import type { BlockTextOptions } from './structure';
@@ -39,8 +40,16 @@ export const blockDefinitions = BlockPartSchema.options.map(schema =>
     compile: compileBlock,
   }),
 );
-export const blockProviders: Array<CoreDependencyProvider> = blockDefinitions.map(definition => ({
-  key: { capability: 'composite', namespace: definition.namespace, type: definition.type },
-  dependencies: [surfaceProvider.key, flexLayoutProvider.key, gridLayoutProvider.key],
-  makeDefinition: () => definition,
-}));
+export const blockProviders: Array<CoreDependencyProvider> = [
+  blockFieldShapeProvider,
+  ...blockDefinitions.map((definition): CoreDependencyProvider => ({
+    key: { capability: 'composite', namespace: definition.namespace, type: definition.type },
+    dependencies: [
+      surfaceProvider.key,
+      flexLayoutProvider.key,
+      gridLayoutProvider.key,
+      ...(definition.type === 'blockField' ? [blockFieldShapeProvider.key] : []),
+    ],
+    makeDefinition: () => definition,
+  })),
+];
