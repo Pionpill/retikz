@@ -1,3 +1,5 @@
+// TODO-动画系统重设计: 下个版本重新设计动画模型、轨道预设契约与跨后端播放机制
+
 import type { IRAnimationOrigin, IRAnimationTrack } from './schemas';
 import { AnimationProperty } from './schemas';
 
