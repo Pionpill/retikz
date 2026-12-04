@@ -45,6 +45,7 @@ export const compareReferenceGeometry = (
     previous.boundary.definition === current.boundary.definition &&
     previous.boundary.isShape === current.boundary.isShape &&
     jsonStructuralEquals(previous.geometry.rect, current.geometry.rect) &&
+    jsonStructuralEquals(previous.geometry.namedAnchors, current.geometry.namedAnchors) &&
     jsonStructuralEquals(previous.geometry.margin, current.geometry.margin) &&
     jsonStructuralEquals(previous.shape.params, current.shape.params) &&
     jsonStructuralEquals(previous.boundary.params, current.boundary.params)

@@ -28,6 +28,15 @@ export const calculateExpandedBoundaryRect = (rect: CenteredBox, margin: BoundsI
   };
 };
 
+function projectAnchors(layout: CompiledBoundaryGeometry, project: (point: IRPosition) => IRPosition) {
+  const anchors = layout.geometry.namedAnchors;
+  return anchors === undefined
+    ? {}
+    : {
+        namedAnchors: Object.fromEntries(Object.entries(anchors).map(([name, point]) => [name, project(point)])),
+      };
+}
+
 /** 保持既有布局投影口径，只复用合成的点变换与旋转/缩放累计量 */
 export const projectLayoutWithTransform = <
   TGeometry extends CompiledBoundaryGeometry & { geometry: { contentCenter?: IRPosition } },
@@ -42,6 +51,7 @@ export const projectLayoutWithTransform = <
     ...layout,
     geometry: {
       ...layout.geometry,
+      ...projectAnchors(layout, point => applyScopeTransform(point, transform)),
       ...(layout.geometry.contentCenter === undefined
         ? {}
         : {
@@ -112,6 +122,7 @@ export const projectPublishedCompileLayout = <
     ...layout,
     geometry: {
       ...layout.geometry,
+      ...projectAnchors(layout, projectAcrossParent),
       rect,
       margin,
       ...(layout.geometry.contentCenter === undefined

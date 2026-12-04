@@ -28,6 +28,7 @@ describe('布局公共 API', () => {
     expect(LayoutChildProbeKind).toEqual({ Resolved: 'resolved', Failed: 'failed' });
     expect(BuiltinLayoutAlignmentGuideName).toEqual({
       FirstBaseline: 'first-baseline',
+      FirstLineCenter: 'first-line-center',
       LastBaseline: 'last-baseline',
     });
     expect(LayoutAlignmentGuideDimension).toEqual({ X: 'x', Y: 'y' });
