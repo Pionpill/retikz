@@ -46,6 +46,12 @@ const corePage: Page = {
       meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
     },
     {
+      id: 'compilation-environment',
+      label: 'kernel.pkgCoreCompilationEnvironment',
+      difficulty: DocDifficulty.Internals,
+      meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+    },
+    {
       id: 'coordinates',
       label: 'kernel.pkgCoreCoordinates',
       difficulty: DocDifficulty.Internals,

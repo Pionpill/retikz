@@ -3,7 +3,7 @@ title: 编译 / 产物输出
 description: 深入 Scene 与五类后端中立图元契约、分组局部坐标、资源登记与 visitSceneContent 校验、视口边界计算及根镜头动画
 ---
 
-**所有原子编译阶段的终点都是一份后端中立的 <ApiSourceLink label="Scene" path="packages/kernel/core/src/contract/scene/scene.ts" startLine={32}>`Scene`</ApiSourceLink>**。紧承[阶段模型](/kernel/packages/core/compilation)，本篇先收束整体编译管线的最终交付契约——已布局图元、共享资源、视口边界与根镜头动画，随后的「元素」系列再逐篇展开五类元素的内部解析与编译细节。
+**所有原子编译阶段的终点都是一份后端中立的 <ApiSourceLink label="Scene" path="packages/kernel/core/src/contract/scene/scene.ts" startLine={32}>`Scene`</ApiSourceLink>**。承接[阶段模型](/kernel/packages/core/compilation)与[执行环境](/kernel/packages/core/compilation-environment)，本篇收束整体编译管线的最终交付契约——已布局图元、共享资源、视口边界与根镜头动画，随后的「元素」系列再逐篇展开五类元素的内部解析与编译细节。
 
 ## `Scene` 结构与五类后端中立图元
 
@@ -116,6 +116,11 @@ Core 在此止步于无状态的 `Scene` 与边界算法。如何把整棵声明
       title: '编译 / 阶段模型',
       description: '回顾各实体如何经 canon、compiled 与 Prepared 切片汇入输出',
       url: '/kernel/packages/core/compilation',
+    },
+    {
+      title: '编译 / 执行环境',
+      description: '回看窄上下文传递链、共用能力契约与单元素 layout / emit 产物分层',
+      url: '/kernel/packages/core/compilation-environment',
     },
     {
       title: '元素 / Coordinate',

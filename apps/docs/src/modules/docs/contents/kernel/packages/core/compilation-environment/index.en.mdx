@@ -1,0 +1,125 @@
+---
+title: Compile / Execution Environment
+description: 'Understand the shared execution environment and element artifact model across Core compile stages: context provenance and Pick/Omit narrowing, shared capability contracts, layout vs emit artifact layers, query geometry, and Prepared isomorphism'
+---
+
+**Every atomic Core stage runs inside an explicitly injected narrow context and produces element artifacts organized into two fine-grained layers: `layout` and `emit`.** Before closing on the final `Scene` contract and walking through each element, this page explains the two cross-cutting skeletons shared across Core compilation: where contexts come from and how they narrow down the pipeline, and how element outputs separate geometry, measurement, placement, and emission.
+
+## Context provenance and progressive narrowing
+
+Core distinguishes three runtime roles by responsibility: **`Context`** declares read-only conditions and controlled capability callbacks required by a stage; **`State`** holds mutable working state shared across lookups (such as boundary caches); **`Runtime`** combines `context` and `state` only at the driver layer.
+
+During a compilation pass, contexts narrow across three hops—from driver-owned broad runtime to domain context to sub-stage slices:
+
+<ComponentPreview files="context-narrowing" size="lg" hideCode type="flow" />
+
+1. **Driver assembles the broad environment**: Both <ApiSourceLink label="SharedCompileContext" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={92}>`SharedCompileContext`</ApiSourceLink> and <ApiSourceLink label="CompileRuntime" path="packages/kernel/reconciler/src/compile/runtime/runtime.ts" startLine={13}>`CompileRuntime`</ApiSourceLink> originate in `@retikz/reconciler`, holding cross-pass compile options alongside per-run namespace stacks, resource registries, boundary caches, and diagnostics collectors. Here you only need to know that Core's contexts originate from them; their full structure and lifecycle are covered in Reconciler's [Execution / Runtime Context](/kernel/packages/reconciler/compile-runtime) and [Execution / Runtime State](/kernel/packages/reconciler/compile-state).
+2. **Projection across the package boundary**: As traversal visits an element, the caller projects the broad runtime into Core's narrow domain contracts—`XxxResolveContext` during resolution (<ApiSourceLink label="PositionResolveContext" path="packages/kernel/core/src/resolve/position/types.ts" startLine={39}>`PositionResolveContext`</ApiSourceLink>, <ApiSourceLink label="NodeResolveContext" path="packages/kernel/core/src/resolve/node/types.ts" startLine={229}>`NodeResolveContext`</ApiSourceLink>, <ApiSourceLink label="ScopeResolveContext" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={65}>`ScopeResolveContext`</ApiSourceLink>) and <ApiSourceLink label="NodeCompileContext" path="packages/kernel/core/src/compile/node/types.ts" startLine={174}>`NodeCompileContext`</ApiSourceLink>, <ApiSourceLink label="PathCompileContext" path="packages/kernel/core/src/compile/path/types.ts" startLine={85}>`PathCompileContext`</ApiSourceLink>, or <ApiSourceLink label="ScopeCompileContext" path="packages/kernel/core/src/compile/scope/types.ts" startLine={77}>`ScopeCompileContext`</ApiSourceLink> during compilation.
+3. **Internal narrowing with `Pick` / `Omit`**: Each domain maintains one primary compile context, and internal sub-stages slice out their exact subset via TypeScript `Pick` / `Omit`. In Node compilation, <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={31}>`layoutNode`</ApiSourceLink> and <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={75}>`emitNode`</ApiSourceLink> consume complementary subsets:
+
+```ts
+// Layout stage: excludes round and registerPaint so geometry stays independent of precision and paint resources
+layoutNode(canon, context: Omit<NodeCompileContext, 'round' | 'registerPaint'>, prepared?.layout);
+
+// Emit stage: picks only round and registerPaint, consuming finalized layout to emit primitives and resources
+emitNode(canon, layout.overall, context: Pick<NodeCompileContext, 'round' | 'registerPaint'>, prepared?.emit);
+```
+
+Scope (`layoutScope` vs `emitScope`) and Path (`StrokePathCompileContext`) follow the same `Pick` / `Omit` discipline. Enforcing this boundary in the type system ensures changes to fill color, paint resources, or rounding precision never invalidate layout, making `Prepared*` slice reuse reliable.
+
+## Shared capability contexts across elements
+
+Beneath per-element compile contexts, Core defines five capability contracts reused across multiple element families:
+
+| Shared capability         | Core contract                                                                                                                                                                                                                                                                                                                                      | Consumers                           | Role                                                                           |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------ |
+| **Position & targets**    | <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={45}>`PositionEvaluateContext`</ApiSourceLink>, <ApiSourceLink label="PositionTargetEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={67}>`PositionTargetEvaluateContext`</ApiSourceLink> | Coordinate, Node, Scope, Path       | Looks up named reference geometry in scope and projects between local/world    |
+| **Boundary state**        | <ApiSourceLink label="BoundaryState" path="packages/kernel/core/src/compile/boundary/types.ts" startLine={25}>`BoundaryState`</ApiSourceLink>, <ApiSourceLink label="BoundaryStore" path="packages/kernel/core/src/compile/boundary/types.ts" startLine={57}>`BoundaryStore`</ApiSourceLink>                                                       | Node, Path                          | Caches connection envelopes, anchors, and deduplicated warnings by `shape` id  |
+| **Text & TeX layout**     | <ApiSourceLink label="TextLayoutContext" path="packages/kernel/core/src/compile/text/types.ts" startLine={32}>`TextLayoutContext`</ApiSourceLink>                                                                                                                                                                                                  | Node body, Node labels, Path labels | Supplies `measureText`, `lowerTex`, block font, and layout warnings            |
+| **Resources & rounding**  | <ApiSourceLink label="RegisterPaint" path="packages/kernel/core/src/compile/resource/paint.ts" startLine={53}>`RegisterPaint`</ApiSourceLink>, <ApiSourceLink label="ClipRegistry" path="packages/kernel/core/src/compile/resource/clip.ts" startLine={15}>`ClipRegistry`</ApiSourceLink>, `round`                                                 | All `emit` stages                   | Registers gradients, patterns, and clip paths and rounds output coordinates    |
+| **Transforms & warnings** | <ApiSourceLink label="ComposedScopeTransform" path="packages/kernel/core/src/compile/shared/transform.ts" startLine={72}>`ComposedScopeTransform`</ApiSourceLink>, <ApiSourceLink label="CompileWarning" path="packages/kernel/core/src/compile/shared/diagnostics.ts" startLine={48}>`CompileWarning`</ApiSourceLink>                             | All compile stages                  | Provides forward/inverse ancestor affine matrices and `irPath`-tagged warnings |
+
+<ComponentAlert
+  type="tip"
+  title="Controlled side effects inside read-only contexts"
+  description={
+    <>
+      A read-only <code>Context</code> guarantees Core does not mutate the context object itself, while callbacks like{' '}
+      <code>registerPaint</code>, <code>registerClip</code>, and <code>warn</code> still write resources and diagnostics
+      into the active workspace. For discardable runs such as isolated Composite layout probes, the caller binds these
+      callbacks to a scratch workspace so rejected candidates leave the committed output untouched.
+    </>
+  }
+/>
+
+## Element artifact layers: `layout` vs `emit`
+
+When compiling an element, Core runs two coordinated passes so geometry stays decoupled from visual styling:
+
+- **Layout** (`layout`): Measures text and formulas, solves dimensions and envelopes, and resolves placement, producing appearance-free geometry for queries and caching.
+- **Emission** (`emit`): Consumes that finalized layout alongside colors, shadows, and rounding precision to register paint and clip resources, emit backend-neutral primitives, and collect visual bounds.
+
+Intermediate types follow a two-axis naming rule—**stage prefix × purpose noun**: prefixes indicate pipeline stage (`IR*` → `Merged*` → `Canonical*` → `Lowered*` / `Measured*` → `Compiled*` / `Prepared*`), while nouns identify artifact role (`Geometry`, `Layout`, `Placement`, `EmitOutput`). Using <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink> as an example, each element output splits into `layout` and `emit` buckets, keeping both fine-grained sub-slices and an `overall` entry:
+
+<ComponentPreview files="artifact-layers" size="lg" hideCode type="illustration" />
+
+Comparing Node, Scope, and Path (built-in `stroke`) side by side reveals the same layered taxonomy:
+
+| Artifact layer                 | Semantics                                                | Node (<ApiSourceLink label="PreparedNodeLayout" path="packages/kernel/core/src/compile/node/types.ts" startLine={109}>`Layout`</ApiSourceLink> / <ApiSourceLink label="PreparedNodeEmit" path="packages/kernel/core/src/compile/node/types.ts" startLine={137}>`Emit`</ApiSourceLink>) | Scope (<ApiSourceLink label="PreparedScopeLayout" path="packages/kernel/core/src/compile/scope/types.ts" startLine={36}>`Layout`</ApiSourceLink> / <ApiSourceLink label="PreparedScopeEmit" path="packages/kernel/core/src/compile/scope/types.ts" startLine={48}>`Emit`</ApiSourceLink>) | Path · Stroke (<ApiSourceLink label="PreparedStrokePathLayout" path="packages/kernel/core/src/compile/path/stroke/types.ts" startLine={156}>`Layout`</ApiSourceLink> / <ApiSourceLink label="PreparedStrokePathEmit" path="packages/kernel/core/src/compile/path/stroke/types.ts" startLine={170}>`Emit`</ApiSourceLink>) |
+| ------------------------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`layout` · Geometry/lower**  | Base geometric box, envelope, or lowered command stream  | `NodeLayoutGeometry` (`rect`, `margin`, `contentCenter`, `contentSize`)                                                                                                                                                                                                                | `CompiledScopeGeometry` (`rect`, `margin`)                                                                                                                                                                                                                                                | `geometry: LoweredStrokePathGeometry` (commands, corner spans, bounds points)                                                                                                                                                                                                                                             |
+| **`layout` · Metrics/text**    | Position- and color-independent sizing and text layout   | `content` (body wrapping), `labels[i].measurement`                                                                                                                                                                                                                                     | No text measurement                                                                                                                                                                                                                                                                       | `metrics` / `originalMetrics` (logical length model), `labels.*.measurement`                                                                                                                                                                                                                                              |
+| **`layout` · Shape/envelope**  | Constrained sizing or child-envelope aggregation         | `shape` (`NodeShapeLayout` with width budget & offset)                                                                                                                                                                                                                                 | `envelope` (rect or circle envelope from child layouts)                                                                                                                                                                                                                                   | Driven by `targets` binding and endpoint boundaries                                                                                                                                                                                                                                                                       |
+| **`layout` · Placement/body**  | Reference-dependent placement, transforms, and trimming  | `placement` (final `rect` & `contentCenter`), `labels[i].placement`                                                                                                                                                                                                                    | `preparation` (pre-subtree) + `placement` (final `transforms`)                                                                                                                                                                                                                            | `positions`, `labels.*.placement`, `marks[i].placement`, `body` (interrupted/shortened stroke)                                                                                                                                                                                                                            |
+| **`emit` · Local part slices** | Unwrapped per-part primitives before host grouping       | `shape`, `content`, `labels[i].overall`                                                                                                                                                                                                                                                | `clip` (`{ clipRef }` registration result)                                                                                                                                                                                                                                                | `body`, `labels.*`, `arrows.{start,end}`, `marks[i]`                                                                                                                                                                                                                                                                      |
+| **`emit` · Final assembly**    | Group wrapping, transforms/animations, and visual bounds | `overall: NodeEmitOutput` (`primitives` + `bounds`)                                                                                                                                                                                                                                    | `overall: Omit<GroupPrimitive, 'children'>`                                                                                                                                                                                                                                               | `overall: PathEmitOutput` (`primitives` + `boundsPoints`)                                                                                                                                                                                                                                                                 |
+
+Coordinate declares only a zero-size point with no primitives, so its output reduces to `{ position }` (`CompiledCoordinate`). The Path host output (<ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={150}>`CompiledPath`</ApiSourceLink>) bundles generic `targets` bindings, the definition's `emit` result, and optional built-in `stroke` slices.
+
+## Unified query geometry and `Prepared*` isomorphism
+
+This layered artifact contract directly powers two cross-module mechanisms:
+
+### Unified query geometry for downstream references
+
+Elements reading a named reference for positioning or path clipping consume a single geometry surface regardless of whether the target is a Node, Scope, or Coordinate:
+
+- Type <ApiSourceLink label="CompiledBoundaryGeometry" path="packages/kernel/core/src/compile/boundary/types.ts" startLine={10}>`CompiledBoundaryGeometry`</ApiSourceLink> normalizes bounded elements to `shape`, `boundary`, and `geometry: { rect, margin }`. Node projects this view on demand via <ApiSourceLink label="projectNodeGeometry" path="packages/kernel/core/src/compile/node/layout.ts" startLine={22}>`projectNodeGeometry`</ApiSourceLink> without cloning geometry, and Scope satisfies the exact same shape from its `envelope`.
+- Type <ApiSourceLink label="CompiledReferenceGeometry" path="packages/kernel/core/src/compile/reference/types.ts" startLine={18}>`CompiledReferenceGeometry`</ApiSourceLink> unions `CompiledBoundaryGeometry` with `CompiledCoordinate` as the single geometry type stored in namespaces and read by position evaluators.
+
+### Output-as-cache isomorphism and zero-copy short-circuit
+
+In <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink>, <ApiSourceLink label="CompiledScope" path="packages/kernel/core/src/compile/scope/types.ts" startLine={56}>`CompiledScope`</ApiSourceLink>, and <ApiSourceLink label="CompiledStrokePath" path="packages/kernel/core/src/compile/path/stroke/types.ts" startLine={192}>`CompiledStrokePath`</ApiSourceLink>, both `layout` and `emit` are typed as `WithRequiredProperties<PreparedXxx, 'overall'>`.
+
+This structural isomorphism delivers two key properties:
+
+1. **No parallel cache model**: Reconciler's Weave stores Core's actual compile outputs directly; on subsequent incremental updates, it selects whichever sub-slices remain valid and passes them straight back as `Prepared*`.
+2. **Zero-copy `overall` short-circuit**: When an entire `layout` or `emit` bucket hits cache, Core checks <ApiSourceLink label="hasPreparedOverall" path="packages/kernel/core/src/compile/shared/prepared.ts" startLine={4}>`hasPreparedOverall`</ApiSourceLink> and returns the original `prepared` reference directly without shallow cloning or reverse-deriving local slices.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Compile / Stage Model',
+      description: 'Review stateless atomic stages, five-entity dependency topology, and the Core/Reconciler boundary',
+      url: '/kernel/packages/core/compilation',
+    },
+    {
+      title: 'Compile / Output Artifacts',
+      description:
+        'Continue to see how element outputs converge into backend-neutral Scene primitives, resources, and layout bounds',
+      url: '/kernel/packages/core/compilation-output',
+    },
+    {
+      title: 'Element / Coordinate',
+      description: 'Start the Element series with the simplest position context and dual-space evaluation',
+      url: '/kernel/packages/core/coordinate',
+    },
+    {
+      title: 'Execution / Runtime Context',
+      description: 'Compare how Reconciler builds SharedCompileContext and per-run CompileRuntime',
+      url: '/kernel/packages/reconciler/compile-runtime',
+    },
+  ]}
+/>
