@@ -238,6 +238,7 @@ describe('Standard-backed code entities', () => {
           name="cache"
           id="cache"
           className="Cache"
+          size={{ x: { kind: 'fixed', value: 240 } }}
           methods={['clear()']}
           attributes={[{ id: 'cache-size', name: 'size', value: 0, visibility: 'private' }]}
         />
@@ -319,5 +320,75 @@ describe('Standard-backed code entities', () => {
     expect(svg.indexOf('parse token')).toBeLessThan(svg.indexOf('Params'));
     expect(svg).not.toContain('Templates');
     expect(svg).toContain('#ff0033');
+  });
+
+  it('supports custom sectionTitles orthogonally with hiddenSectionTitles across code entities', () => {
+    const fnInput = convertReactToInputScene(
+      <FunctionBlock
+        name="resolveCoordinate"
+        sectionTitles={{ params: '输入参数', body: '解析逻辑', returns: '返回值' }}
+        sectionFootnotes={{ body: '注: 源自 resolvePosition' }}
+        params={[{ name: 'input', type: 'IRCoordinate' }]}
+        body="resolvePosition(input.position, context)"
+        returns="CanonicalCoordinate"
+      />,
+    );
+    const fnSvg = renderToSvg(compileToScene(fnInput).scene);
+    expect(fnSvg).toContain('输入参数');
+    expect(fnSvg).toContain('解析逻辑');
+    expect(fnSvg).toContain('返回值');
+    expect(fnSvg).toContain('注: 源自 resolvePosition');
+    expect(fnSvg).toContain('font-size="12"');
+    expect(fnSvg).not.toContain('Params');
+    expect(fnSvg).not.toContain('Body');
+    expect(fnSvg).not.toContain('Returns');
+
+    const clsInput = convertReactToInputScene(
+      <ClassBlock
+        name="Box"
+        hiddenSectionTitles={false}
+        sectionTitles={{ constructor: '构造', staticMethods: '静态方法' }}
+        sectionFootnotes={{ constructor: '注: 默认空盒' }}
+        constructor={[{ params: ['seed'] }]}
+        staticMethods={['empty()']}
+      />,
+    );
+    const clsSvg = renderToSvg(compileToScene(clsInput).scene);
+    expect(clsSvg).toContain('构造');
+    expect(clsSvg).toContain('静态方法');
+    expect(clsSvg).toContain('注: 默认空盒');
+    expect(clsSvg).not.toContain('Static Methods');
+
+    const hiddenInput = convertReactToInputScene(
+      <FunctionBlock
+        name="hidden"
+        sectionTitles={{ body: '自定义逻辑' }}
+        hiddenSectionTitles={['body']}
+        body="return 1"
+      />,
+    );
+    expect(renderToSvg(compileToScene(hiddenInput).scene)).not.toContain('自定义逻辑');
+  });
+
+  it('stacks methods and constructors vertically by default and allows sectionFieldDirections overrides', () => {
+    const stackedInput = convertReactToInputScene(
+      <TypeBlock
+        name="Ctx"
+        size={{ x: { kind: 'fixed', value: 320 } }}
+        methods={['toLocal(world: IRPosition) => IRPosition']}
+      />,
+    );
+    const rowInput = convertReactToInputScene(
+      <TypeBlock
+        name="Ctx"
+        size={{ x: { kind: 'fixed', value: 320 } }}
+        sectionFieldDirections={{ methods: 'row' }}
+        methods={['toLocal(world: IRPosition) => IRPosition']}
+      />,
+    );
+    const stackedScene = compileToScene(stackedInput).scene;
+    const rowScene = compileToScene(rowInput).scene;
+    expect(renderToSvg(stackedScene)).toContain('(world: IRPosition) =&gt; IRPosition');
+    expect(renderToSvg(rowScene)).not.toContain('(world: IRPosition) =&gt; IRPosition');
   });
 });
