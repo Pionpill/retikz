@@ -41,7 +41,7 @@ export const BLOCK_TEXT_LAYOUT = { padding: 0, margin: 0, minimumSize: 0 } satis
 
 /** 标题与说明的组合视觉默认，字体允许逐字段覆盖 */
 const BLOCK_TEXT_STYLES = {
-  title: { fill: 'none', stroke: 'none', font: { size: 'base', weight: 600 } },
+  title: { fill: 'none', stroke: 'none', font: { size: 14, weight: 600 } },
   description: { fill: 'none', stroke: 'none', opacity: 0.7, font: { size: 'xs' } },
 } satisfies Record<string, NonNullable<IRNode['style']>>;
 
@@ -56,7 +56,7 @@ export const composeText = (options: BlockTextOptions, defaults: NonNullable<IRN
   layout: mergeDefinedProperties<NonNullable<IRNode['layout']>>([BLOCK_TEXT_LAYOUT, options.layout]),
 });
 
-/** 以普通 Node 提供 base/600 标题角色 */
+/** 以普通 Node 提供 14px/600 标题角色 */
 export const composeBlockTitle = (options: BlockTextOptions): IRNode => composeText(options, BLOCK_TEXT_STYLES.title);
 
 /** 以普通 Node 提供 xs 与 0.7 opacity 的说明角色 */

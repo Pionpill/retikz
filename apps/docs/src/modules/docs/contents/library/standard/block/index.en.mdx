@@ -7,17 +7,21 @@ Use a Block to arrange drawings in the order you declare them. No class or workf
 
 <ComponentPreview files="webhook" size="xl" />
 
+To draw objects, types, classes, instances or functions, use the [code entity presets](/schematic/graph/block#code-entities). They take members or signatures and render using these same Standard Block components.
+
 ## Sections and content
+
+Set `note="extends Base"` on Block for a bottom-aligned note beside its direct header title. The description stays below. Set `hideTitle` on a titled section to keep its surface and padding without the heading.
 
 Header has 6px of bottom padding and Content has 6px of top padding, leaving 12px between their contents when adjacent.
 
-Header accepts drawings in `prefix` and `suffix`, before and after its main content. Omitted slots take no space. Header top-aligns both slots with the main content by default. Both slots use 14px text, default to no outline and have 8px corners and use the Block's `color` (blue `#2563eb` by default) for text and a 12%-opacity background.
+Header accepts drawings in `prefix` and `suffix`, before and after its main content. Omitted slots take no space. Header top-aligns both slots with the main content by default. The prefix defaults to 14px text and an 8px corner radius. Suffix labels use 12px text, a 4px corner radius, and padding of 2px vertically and 4px horizontally. Both slots have no outline and use the Block's `color` (blue `#2563eb` by default) for text and a 12%-opacity background.
 
 Content, Footer and Section can be omitted, repeated or reordered. Ordinary drawings can be children directly. `BlockInputSection`, `BlockOutputSection`, `BlockLogicSection`, `BlockConstructorSection`, `BlockMethodSection` and `BlockPropertySection` are styled sections: use `title` to override the heading, `summary` for inline content, and children for the body. BlockField accepts an optional `label` and a required `value`. Both accept a string or text options with a required `text`, such as `{ text: 'POST', style: { font: { weight: 600 } } }`. Only supplied properties override the defaults. Use `layout.maxTextWidth` to limit text wrapping; drawings are not field values.
 
 Labeled fields share the available width equally after the gap. Set `columnRatio={[1, 2]}` to give the label one third and the value two thirds. A section sets the default only for its direct fields; a field can override it. Without an external width constraint, content determines the natural size. Omit the label to give the value the entire row with no column gap.
 
-BlockTitle defaults to the base font size and a weight of 600. Section headings, field labels and string values default to 14px. Headings and labels use `gray` and are not bold by default. Field values retain their own color and style.
+BlockTitle defaults to 14px and a weight of 600. Section headings, field labels and string values default to 14px. Headings and labels use `gray` and are not bold by default. Field values retain their own color and style.
 
 ## Connect by ID
 

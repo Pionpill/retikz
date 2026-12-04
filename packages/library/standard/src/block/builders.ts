@@ -9,7 +9,7 @@ type FlexOptions = Omit<IRFlexLayout, 'type' | 'namespace' | 'children'>;
 
 export type BlockRegionOptions<TChild = IRChild> = SurfaceOptions &
   Pick<FlexOptions, 'size' | 'gap' | 'justifyContent' | 'alignItems'> & { children?: Array<TChild> };
-export type BlockOptions<TChild = IRChild> = BlockRegionOptions<TChild> & { color?: string };
+export type BlockOptions<TChild = IRChild> = BlockRegionOptions<TChild> & { color?: string; note?: string };
 export type BlockHeaderOptions<TChild = IRChild> = BlockRegionOptions<TChild> & {
   prefix?: TChild;
   suffix?: TChild;
@@ -19,6 +19,7 @@ export type BlockSectionOptions<TChild = IRChild> = BlockRegionOptions<TChild> &
   columnRatio?: [number, number];
   title?: string;
   summary?: string | TChild;
+  hideTitle?: boolean;
 };
 export type BlockFieldOptions = Omit<BlockRegionOptions, 'children'> & {
   columnRatio?: BlockSectionOptions['columnRatio'];
