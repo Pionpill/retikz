@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import {
   defineEntityRole,
   defineGraphTheme,
@@ -13,10 +14,22 @@ import { graph, normalizeGraph, relation } from '@retikz/graph-vanilla';
 import { convertReactToInputScene, Node, Step, Text } from '@retikz/react';
 import type { InputEmbedAdapter, InputEmbedContext } from '@retikz/vanilla';
 import { normalizeScene, compileToScene } from '@retikz/vanilla';
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 import { createElement, Fragment } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
+
+const mountedMarkup = (node: ReactNode): string => {
+  const container = document.createElement('div');
+  const root = createRoot(container);
+  try {
+    flushSync(() => root.render(node));
+    return container.innerHTML;
+  } finally {
+    root.unmount();
+  }
+};
 
 import type { GraphProps } from '../../src';
 import {
@@ -643,7 +656,7 @@ describe('Graph Source 和儿童编写', () => {
 
 describe('Graph 独立式和嵌入式宿主分类', () => {
   it('通过一台 Layout Scene 宿主渲染独立的 Graph', () => {
-    const markup = renderToStaticMarkup(
+    const markup = mountedMarkup(
       createElement(
         Graph,
         { width: 240, height: 120 },
@@ -655,7 +668,7 @@ describe('Graph 独立式和嵌入式宿主分类', () => {
   });
 
   it('standalone Graph 将 defaults.style 级联到绘图内容', () => {
-    const markup = renderToStaticMarkup(
+    const markup = mountedMarkup(
       createElement(Graph, { defaults: { style: { fill: '#123456' } } }, createElement(Node, { position: [0, 0] })),
     );
 
@@ -848,7 +861,7 @@ describe('GraphThemeProvider', () => {
       return createElement('span', null, styles?.map(style => style.name).join(','));
     };
 
-    const markup = renderToStaticMarkup(
+    const markup = mountedMarkup(
       createElement(
         GraphThemeProvider,
         { graphThemeDefinitions: [parent] },
@@ -873,7 +886,7 @@ describe('GraphThemeProvider', () => {
       }),
     };
 
-    const markup = renderToStaticMarkup(
+    const markup = mountedMarkup(
       createElement(
         GraphThemeProvider,
         { graphThemeDefinitions: [ambient] },

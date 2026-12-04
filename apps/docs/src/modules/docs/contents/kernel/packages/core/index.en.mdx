@@ -1,31 +1,25 @@
 ---
 title: Compilation Core · core
-description: Understand drawing semantics, extensible capabilities and atomic compilation stages in @retikz/core, and their boundaries with Reconciler and Render
+description: Understand how @retikz/core defines backend-neutral drawing contracts, extensible capabilities, and stateless element compilation stages, plus its computation-layer boundary with Reconciler
 ---
 
-`@retikz/core` defines the drawings retikz can express and the operations that produce their layout and drawing data. It provides serializable IR, capability extension contracts, and atomic stages for semantic resolution, coordinate evaluation, layout and primitive generation.
+**Core owns contract definitions and element compilation, while Reconciler handles execution scheduling and incremental updates—together they form retikz's computation layer.** `@retikz/core` provides 100% serializable IR and Zod schemas, shared contracts for built-in and custom capabilities, and stateless element compilation stages for resolution, coordinate evaluation, layout, geometry, and primitive emission.
 
-`@retikz/reconciler` schedules the compilation lifecycle: it accepts drawing declarations, maintains compilation context, calls Core stages as their dependencies become available, and assembles their products into a Scene. Reconciler also owns cache reuse and output transactions for subsequent updates. `@retikz/render` draws the Scene through SVG, Canvas and other backends.
-
-This series is for developers who need to understand drawing semantics, implement extensions or integrate compilation. Everyday drawing can start with React or Vanilla, which use the same Core contracts.
+This series targets low-level developers who need to understand internal mechanics—including Tier 2 domain package authors (Plot, Table, Diagram), host or renderer integrators, and kernel maintainers. If you only need everyday drawing APIs or high-level behavior notes, start with the [Kernel Component Guide](/kernel/components/introduction).
 
 ## Responsibilities at a glance
 
-IR is the data representation of a drawing declaration: a node's position, shape and text, for example, or the targets a path connects. Scene is the compiled drawing data, containing laid-out primitives and resources. The following parts supply the semantics and computation between them:
+`@retikz/core` is organized around three vertical tracks: static and runtime contracts, capability registration and assembly, and stateless per-entity compilation stages.
 
-| Part                      | Responsibility                                                                                                             | When to read                                              |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| IR / Schema               | Define drawing declarations that can be stored and exchanged, including field meanings, constraints and defaults           | To understand what an author can express                  |
-| Resolve                   | Use the current context to expand shorthand, apply inheritance and determine values and capabilities for downstream stages | To trace declarations into an internal, determined form   |
-| Definition / registry     | Define extension capabilities and look up implementations by name; built-ins and custom implementations share contracts    | To understand how shapes, paths or composites participate |
-| Atomic compilation stages | Compute layout and geometry, producing primitives and intermediate products                                                | To understand node, path and scope processing             |
-| Scene / Primitive         | Define backend-independent scene, primitive and resource contracts                                                         | To understand what renderers consume                      |
-
-A Definition describes an implementation contract, such as how a shape participates in sizing and drawing. A registry indexes definitions by name. IR stores serializable declarations; extension implementations are supplied through runtime wiring such as compilation options.
+| Track         | Source layers                                                    | Responsibility                                                                                                                                                                 |
+| ------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Contract**  | `schemas/`, `contract/scene/`, `error.ts`, `shared/`, `resolve/` | Define serializable input IR / Schema, output `Scene` primitive contracts, and error tiers, resolving sparse declarations with scope defaults and themes into `Canonical` form |
+| **Extension** | `contract/`, `providers/`                                        | Unify definitions, registry conflict rules, and dependency-graph assembly across Shape, Boundary, Path, Arrow, Mark, Clip, Pattern, Theme, and Composite                       |
+| **Compile**   | `compile/`                                                       | Break Coordinate, Node, Path, Scope, and Composite compilation into stateless stages with skippable `Prepared*` slices, computing primitives, resources, and bounds            |
 
 ## From declarations to primitives
 
-The scene below contains two nodes, A and B, centered at `[0, 0]` and `[180, 0]`. Its path declaration references the nodes by name. Connection points depend on their shapes and layout. Observe the line's endpoints: they meet the node edges.
+This series follows one running scene: nodes A and B sit at `[0, 0]` and `[180, 0]` with a `60 × 40` minimum box, while a path declared before both nodes references `A` and `B` by name. Notice both endpoints: the line stops at the node boundaries `[30, 0]` and `[150, 0]` while still painting underneath the nodes.
 
 <ComponentPreview
   files={[
@@ -37,21 +31,31 @@ The scene below contains two nodes, A and B, centered at `[0, 0]` and `[180, 0]`
   type="illustration"
 />
 
-Reconciler schedules stages according to their dependencies. Core resolves node configuration and combines text measurements with shape definitions to compute layout. Once node boundaries are available, the path stage can determine connection endpoints and emit primitives. The figure specifies minimum node sizes to make this relationship visible.
+This diagram reflects the split between Core and Reconciler. Core supplies pure stages for node resolution, text measurement, shape sizing, target binding, and boundary clipping; Reconciler decides traversal order, reserves an output slot for the forward-referenced path, invokes Core once node geometry is published, and assembles the resulting `Scene`. SVG and Canvas backends consume that same `Scene`.
 
-Reconciler assembles these products into a Scene for Render to consume. Primitives are structured drawing data, such as rectangles, text and path commands. Different rendering backends can consume the same Scene. See [Compilation Flow](/kernel/packages/core/compilation) for the stage relationships.
+<Comparison target="react" title="Comparison with React architecture">
+
+Both split definitions, reconciliation, and host rendering into separate packages. The key difference is **where layout and geometry happen**: React delegates layout to the browser or native host, whereas Retikz completes backend-neutral layout and geometry compilation inside `@retikz/core`.
+
+| Layer                           | React                                                                                    | Retikz                                                                                                                           |
+| ------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Contracts & element work**    | `react`: defines Element, component, and Hook contracts                                  | `@retikz/core`: defines IR / Schema and extension contracts, plus pure per-element resolution, layout, and geometry              |
+| **Scheduling & reconciliation** | `react-reconciler`: traverses the Fiber tree, diffs updates, and coordinates commits     | `@retikz/reconciler`: traverses declarations, handles forward references and isolated probes, and runs Weave incremental updates |
+| **Host rendering**              | `react-dom` / `react-native`: mounts and updates host nodes; host engines compute layout | `@retikz/render`: draws precomputed `Scene` primitives and coordinates directly to SVG / Canvas                                  |
+
+</Comparison>
 
 ## Installation and usage
 
-To declare IR and compile it directly, use Core's types and Reconciler's execution entry:
+For regular authoring, prefer [React](/kernel/packages/react) or [Vanilla](/kernel/packages/vanilla). To declare raw Core IR and compile it into a `Scene`, pair `@retikz/core` with the synchronous helper from `@retikz/vanilla`:
 
-<PackageManagerInstall packages="@retikz/core @retikz/reconciler" />
+<PackageManagerInstall packages="@retikz/core @retikz/vanilla" />
 
-Import `IRScene` from Core to declare the scene, and `SceneReconciler` from Reconciler to execute it. This example performs one full compilation, using the default full mode without state retention for later incremental updates. `mount(ir)` establishes the session's first result; `compilation.result.scene` is the Scene that can be passed to a renderer.
+The snippet below declares a minimal `IRScene` and compiles it in one call via `compileToScene`:
 
 ```ts
 import type { IRScene } from '@retikz/core';
-import { SceneReconciler } from '@retikz/reconciler';
+import { compileToScene } from '@retikz/vanilla';
 
 const ir: IRScene = {
   type: 'scene',
@@ -69,93 +73,90 @@ const ir: IRScene = {
   ],
 };
 
-const reconciler = new SceneReconciler();
-
-try {
-  const { compilation } = reconciler.mount(ir);
-  console.log(compilation.result.scene);
-} finally {
-  reconciler.dispose();
-}
+const { scene } = compileToScene(ir);
+console.log(scene);
 ```
 
-This code logs drawing data; displaying it requires a renderer. The nodes use default layout, while the illustration above specifies minimum sizes.
+<ComponentAlert
+  type="tip"
+  title="Simplified one-shot API"
+  description={
+    <>
+      This snippet uses the simplified <code>compileToScene</code> helper from <code>@retikz/vanilla</code>, which runs
+      a single full compilation without incremental updates. For stateful sessions and incremental compilation, see{' '}
+      <a href="/kernel/packages/reconciler">Compilation Coordination · reconciler</a>.
+    </>
+  }
+/>
 
-External input such as JSON should first pass through the appropriate Schema validation. Typed TypeScript declarations can be passed directly. Compilation options supply capabilities such as text measurement and extension definitions. The semantic resolution part of this series explains field meanings and how declarations become internal, determined values.
-
-## Package boundaries
-
-Choose an extension point according to whether the change concerns drawing expression, execution or backend presentation:
-
-| Concern                                                                                              | Owner                                                              |
-| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| IR fields, drawing semantics, capability definitions, layout and primitive computation               | Core                                                               |
-| Full and incremental compilation, tree traversal, context lifecycle, caching and output transactions | Reconciler                                                         |
-| SVG / Canvas drawing and backend resources                                                           | Render                                                             |
-| React components or Vanilla authoring APIs, input assembly and host wiring                           | React / Vanilla                                                    |
-| General computational geometry and basic mathematics                                                 | Math                                                               |
-| Domain declarations and logic for Plot, Table and similar capabilities                               | The domain package, integrated through contracts such as Composite |
-
-Each Core stage accepts the inputs and capability context needed for its operation and returns the corresponding products. Reconciler decides when to execute a stage, whether a product can be reused across updates, and when to commit to an output target.
-
-## Reading order
-
-The series begins with semantic resolution: how IR is defined, how field descriptions express meaning, and how resolve turns declarations into an internal form. Capability definitions and registration then explain how built-in and custom implementations participate. Compilation topics follow coordinate evaluation, Node, Path, Scope and Composite through to the output contracts.
-
-The existing topic pages are listed below. Within each process, execution order depends on the context and dependencies it requires.
+External JSON input should be validated once at the entry boundary via the matching Schema. Runtime capabilities such as text measurers and custom definitions are injected through compile options.
 
 ## Contents
 
 <LinkedSections
   items={[
     {
-      title: 'Basics / Semantic Resolution',
-      description: 'Follow IR, Schema and semantic resolution',
+      title: 'Contract / Semantic Foundations',
+      description: 'Understand Core internal layers, IR serialization, four-stage data morphologies, and error tiers',
+      url: '/kernel/packages/core/contracts',
+    },
+    {
+      title: 'Contract / Declaration Resolution',
+      description:
+        'Trace Source IR through scope inheritance, Theme semantic colors, and shorthand expansion into Canonical form',
       url: '/kernel/packages/core/resolution',
     },
     {
-      title: 'Basics / Capability Registration',
-      description: 'Follow capability contracts, keys and consumers',
+      title: 'Extension / Capability Registration',
+      description:
+        'Master Definition contracts for standard capabilities and Theme, built-in keys, conflict rules, and output isolation',
       url: '/kernel/packages/core/definitions',
     },
     {
-      title: 'Basics / Capability Dependencies',
-      description: 'Follow provider contributions, dependencies and built-ins',
+      title: 'Extension / Capability Dependencies',
+      description:
+        'Follow CoreDependencyProvider dependency closure, topological materialization, and cross-capability parameter aggregation',
       url: '/kernel/packages/core/providers',
     },
     {
-      title: 'Compilation / Overview',
-      description: 'Connect resolve, compile and entity dependencies',
+      title: 'Compile / Stage Model',
+      description: 'Connect canon, compiled, and Prepared stage slices while drawing a crisp boundary with Reconciler',
       url: '/kernel/packages/core/compilation',
     },
     {
-      title: 'Compilation / Coordinate',
-      description: 'Follow reference reads and spatial evaluation',
+      title: 'Compile / Coordinate',
+      description:
+        'Dive into five position forms, local/world space transforms, anchor target evaluation, and reference readiness',
       url: '/kernel/packages/core/coordinates',
     },
     {
-      title: 'Compilation / Node',
-      description: 'Follow text measurement, shape layout and emission',
+      title: 'Compile / Node',
+      description:
+        'Trace text measurement feedback, three-layer box model, baselines, labels, and Shape/Boundary separation',
       url: '/kernel/packages/core/node-compilation',
     },
     {
-      title: 'Compilation / Path',
-      description: 'Follow target binding, path geometry and decorations',
+      title: 'Compile / Path',
+      description:
+        'Separate the generic PathDefinition host protocol from built-in stroke geometry, clipping, label gaps, and arrow shortening',
       url: '/kernel/packages/core/path-compilation',
     },
     {
-      title: 'Compilation / Scope',
-      description: 'Follow inheritance, child layout and local transforms',
+      title: 'Compile / Scope',
+      description:
+        'Trace inheritance, pure rectangle/circle envelope functions, two-phase placement transforms, and clip projection',
       url: '/kernel/packages/core/scope-compilation',
     },
     {
-      title: 'Compilation / Composite',
-      description: 'Follow child generation, layout and domain artifacts',
+      title: 'Compile / Composite',
+      description:
+        'Master the domain protocol: bound inputs, layout proposals, isolated probes and replay, patches, and artifacts',
       url: '/kernel/packages/core/composite-compilation',
     },
     {
-      title: 'Compilation / Output Artifacts',
-      description: 'Understand primitive, resource and output contracts',
+      title: 'Compile / Output Artifacts',
+      description:
+        'Understand the Scene primitive subset, resource registration vs visitSceneContent, viewport layout, and root animations',
       url: '/kernel/packages/core/compilation-output',
     },
   ]}

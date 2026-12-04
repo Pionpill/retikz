@@ -49,6 +49,10 @@
     "./collection": {
       "types": "./src/collection/index.ts",
       "default": "./src/collection/index.ts"
+    },
+    "./block": {
+      "types": "./src/block/index.tsx",
+      "default": "./src/block/index.tsx"
     }
   },
   "publishConfig": {
@@ -75,6 +79,11 @@
         "types": "./dist/types/collection/index.d.ts",
         "import": "./dist/collection/index.js",
         "default": "./dist/collection/index.js"
+      },
+      "./block": {
+        "types": "./dist/types/block/index.d.ts",
+        "import": "./dist/block/index.js",
+        "default": "./dist/block/index.js"
       }
     }
   },

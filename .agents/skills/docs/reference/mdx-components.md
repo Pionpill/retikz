@@ -14,10 +14,10 @@
 
 ## `DocTabs` / `DocSteps`
 
-用于同一任务的替代方案（如 React / Vanilla / IR 入口对照）与分步接入操作。使用 `DocTabs > DocTab` 和 `DocSteps > DocStep`，不嵌套方案 Tab，不使用 `items[].content`。
+用于同一任务的互斥替代方案（读者按需择一阅读，如 React / Vanilla / IR 入口对照），以及带代码或图示的分步演进操作。必读的多项独立规则应直接平铺（`###` 小节或 `DocSteps`），不要藏进 `DocTabs`。使用 `DocTabs > DocTab` 和 `DocSteps > DocStep`，不嵌套方案 Tab，不使用 `items[].content`。
 
 - `DocTabs`：`defaultValue` 指定默认项，子元素为 `DocTab`（`value` 组内唯一、`label` 显示名）。
-- `DocSteps`：子元素为 `DocStep`（`title` 步骤标题，不进入 TOC、不手写序号，全部展开）。
+- `DocSteps`：子元素为 `DocStep`（`title` 步骤标题，不进入 TOC、不手写序号，全部展开）。凡逻辑较复杂、需要结合代码或流程图阅读且有明确前后步骤的内容，使用 `DocSteps` / `DocStep` 分步展开；常规简短条目仍用普通有序列表。
 - **宿主联动**：仅含 `react`、`vanilla` 两项的 `DocTabs` 在同篇内联动并跟随全局“接入方式”初始化；其余分组按 `defaultValue` 独立运行。双语保持 `value` 一致，翻译 `label`、`title` 与正文。
 - **用法页“接入方式”四栏规范**：同时支持 React / Vanilla 与原生 IR 时，依次放说明文字 → 无 controls 且 `hideCode` 的最小 `ComponentPreview` → 四栏 `DocTabs`：
   - `react-jsx`（React + JSX）、`react-ir`（React + IR）、`vanilla-api`（Vanilla API）、`vanilla-ir`（Vanilla + IR）

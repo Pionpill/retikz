@@ -1,17 +1,18 @@
-/** 根需求 + 显式 provider 目录流程图的双语文案 */
+import type { Lang } from '@/i18n';
+
 export const providerOverviewI18n = {
   zh: {
-    catalog: '根需求 + 显式 provider 目录',
-    closure: '检查缺失与环，依赖优先',
-    make: '每个可达键创建一次定义',
-    defs: '分类定义交给编译环境',
-    explicit: '追加显式定义，检查冲突',
+    contrib: ['Contributions', 'roots + providers 目录'],
+    index: ['索引与一致性检查', 'buildProviderIndex'],
+    closure: ['可达闭包与环检查', 'collectReachableProviders'],
+    materialize: ['拓扑物化与参数聚合', 'makeDefinition(params)'],
+    output: ['冻结 Definitions', '追加显式定义 → 移交编译'],
   },
   en: {
-    catalog: 'Roots + explicit provider catalog',
-    closure: 'Check missing keys and cycles',
-    make: 'One definition per reachable key',
-    defs: 'Typed collections for compilation',
-    explicit: 'Append explicit definitions',
+    contrib: ['Contributions', 'roots + providers catalog'],
+    index: ['Index & consistency', 'buildProviderIndex'],
+    closure: ['Reachable closure & cycles', 'collectReachableProviders'],
+    materialize: ['Topological materialize', 'makeDefinition(params)'],
+    output: ['Frozen Definitions', 'Append explicit → compile options'],
   },
-};
+} as const satisfies Record<Lang, Record<string, readonly [string, string]>>;
