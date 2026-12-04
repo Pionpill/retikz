@@ -139,6 +139,7 @@
     "pkgHydration": "render · Hydration",
     "pkgCoreContracts": "Contract / Semantic Foundations",
     "pkgCoreCompilation": "Compile / Stage Model",
+    "pkgCoreCompilationEnvironment": "Compile / Execution Environment",
     "pkgCoreResolution": "Contract / Declaration Resolution",
     "pkgCoreCoordinates": "Compilation / Coordinate",
     "pkgCoreNodeCompilation": "Compilation / Node",

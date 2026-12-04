@@ -83,12 +83,18 @@ From this dependency map, three structural rules follow directly:
 - **Inside Core**: space transform math, text wrapping and shape width feedback, path cursor/clipping/arrow shortening, rectangle/circle envelopes, `Prepared*` short-circuiting, and `Scene` layout bounds.
 - **Inside Reconciler**: tree traversal order, namespace stack frames, deferred path placeholder slots and flushing, `zIndex` sorting, Composite probe workspace isolation and preflight commit, and Weave dependency tracking / cache invalidation (see [Execution / Compilation Scheduling](/kernel/packages/reconciler/compile-scheduling) and [Incremental / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling)).
 
-Next, `Compile / Output Artifacts` closes the generic compilation backbone with the `Scene` contract, followed by the five-page **Element** series walking through Coordinate, Node, Path, Scope, and Composite end-to-end (`resolveXxx → compileXxx`).
+Next, [Compile / Execution Environment](/kernel/packages/core/compilation-environment) details the shared narrow-context hierarchy and `layout` / `emit` element artifact layers, [Compile / Output Artifacts](/kernel/packages/core/compilation-output) closes on the final `Scene` contract, and the five-page **Element** series walks through Coordinate, Node, Path, Scope, and Composite end-to-end.
 
 ## Further reading
 
 <LinkedSections
   items={[
+    {
+      title: 'Compile / Execution Environment',
+      description:
+        'Trace narrow context projection, shared capability contracts, and layout/emit element artifact layers',
+      url: '/kernel/packages/core/compilation-environment',
+    },
     {
       title: 'Compile / Output Artifacts',
       description: 'See how atomic stages converge into backend-neutral Scene primitives, resources, and layout bounds',
