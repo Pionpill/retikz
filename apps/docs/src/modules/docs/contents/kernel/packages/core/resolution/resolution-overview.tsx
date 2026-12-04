@@ -1,64 +1,69 @@
 import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { BuiltinRelationRole } from '@retikz/graph';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import {
+  LogicFigureEntityKind,
+  LogicFigureRelationKind,
+  logicFigureGraphProps,
+} from '@/modules/docs/components/logic-figure';
 
 import { resolutionOverviewI18n } from './resolution-overview.i18n';
 
-/** 语义解析总览图的语言 */
+/** 声明解析主链图的语言 */
 export type ResolutionOverviewProps = { lang?: Lang };
 
-/** 区分外部输入校验与依赖上下文的语义解析 */
+const lines = (pair: readonly [string, string]) => [
+  { text: pair[0] },
+  { text: pair[1], font: { size: 12 }, fill: 'gray' },
+];
+
+/** 展示 IRXxx 与解析上下文汇入 resolve 产出 CanonicalXxx 的主链 */
 const ResolutionOverview: FC<ResolutionOverviewProps> = props => {
   const { lang = 'zh' } = props;
-  const text = resolutionOverviewI18n[lang];
-  const activities = ['schema', 'resolve', 'compile'] as const;
-  const states = ['external', 'typed', 'source', 'context', 'canonical'] as const;
+  const t = resolutionOverviewI18n[lang];
 
   return (
     <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout
-        id="resolution"
+        id="resolution-overview"
         kind="grid"
-        gap={{ row: 20, column: 24 }}
+        gap={{ row: 24, column: 24 }}
         placements={[
-          ['external', 'schema', null],
-          ['typed', 'source', null],
-          [null, 'resolve', 'context'],
-          [null, 'canonical', null],
-          [null, 'compile', null],
+          ['source', 'merge', 'expand', 'canonical'],
+          [null, 'context', null, null],
         ]}
       >
         <FlowEntities
-          items={activities.map(id => ({
-            id,
-            role: 'activity',
-            text: text[id],
-            layout: { width: 200 },
-            ...(id === 'resolve' ? { kind: 'docs.logic.important' } : {}),
-          }))}
-        />
-        <FlowEntities
-          items={states.map(id => ({
-            id,
-            role: 'state',
-            text: text[id],
-            layout: { width: id === 'source' || id === 'canonical' ? 200 : 180 },
-            ...(id === 'canonical' ? { kind: 'docs.logic.importantData' } : {}),
-          }))}
+          items={[
+            { id: 'source', role: 'activity', text: lines(t.source) },
+            { id: 'merge', role: 'activity', text: lines(t.merge), kind: LogicFigureEntityKind.Important },
+            { id: 'expand', role: 'activity', text: lines(t.expand), kind: LogicFigureEntityKind.Important },
+            { id: 'canonical', role: 'activity', text: lines(t.canonical) },
+            { id: 'context', role: 'activity', text: lines(t.context), kind: LogicFigureEntityKind.Secondary },
+          ]}
         />
       </FlowLayout>
       <FlowRelations
         items={[
-          { source: 'external', target: 'schema' },
-          { source: { id: 'schema', anchor: 'bottom' }, target: { id: 'source', anchor: 'top' } },
-          { source: 'typed', target: 'source' },
-          { source: 'source', target: 'resolve' },
-          { source: 'context', target: 'resolve' },
-          { source: 'resolve', target: 'canonical' },
-          { source: 'canonical', target: 'compile' },
+          { source: 'source', target: 'merge' },
+          { source: 'merge', target: 'expand' },
+          { source: 'expand', target: 'canonical' },
+          {
+            source: 'context',
+            target: 'merge',
+            role: BuiltinRelationRole.Dependency,
+            kind: LogicFigureRelationKind.Secondary,
+          },
+          {
+            source: 'context',
+            target: 'expand',
+            role: BuiltinRelationRole.Dependency,
+            kind: LogicFigureRelationKind.Secondary,
+            routing: { kind: '-|' },
+          },
         ]}
       />
     </PreviewFlowDiagram>

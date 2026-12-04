@@ -7,7 +7,7 @@ export const coreLayersI18n = {
     schemas: ['IR 与 Schema', '可序列化声明 · Zod 校验'],
     contract: ['能力与产物契约', 'Definition · Provider · Scene'],
     providers: ['内置能力装配', '内置定义 · 注册表构建'],
-    resolve: ['语义解析', '继承 · Theme · Canonical'],
+    resolve: ['声明解析', '继承 · Theme · Canonical'],
     compile: ['元素编译', 'Coordinate · Node · Path · Scope'],
   },
   en: {
@@ -16,7 +16,7 @@ export const coreLayersI18n = {
     schemas: ['IR & Schemas', 'Serializable IR · Zod validation'],
     contract: ['Capability & Scene Contracts', 'Definition · Provider · Scene'],
     providers: ['Built-in Assembly', 'Built-in defs · registry builder'],
-    resolve: ['Semantic Resolution', 'Inheritance · Theme · Canonical'],
+    resolve: ['Declaration Resolution', 'Inheritance · Theme · Canonical'],
     compile: ['Element Compilation', 'Coordinate · Node · Path · Scope'],
   },
 } as const satisfies Record<Lang, Record<string, readonly [string, string]>>;
