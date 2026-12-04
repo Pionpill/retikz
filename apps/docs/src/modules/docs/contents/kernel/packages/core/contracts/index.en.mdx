@@ -3,7 +3,7 @@ title: Contract / Semantic Foundations
 description: Understand @retikz/core internal layering, 100% serializable IR and Schema contracts, four-stage data morphologies, and three-tier error isolation
 ---
 
-`@retikz/core` establishes the shared data language and foundational guarantees for the entire drawing pipeline: a unidirectional internal layering, strict rules for what can enter persistent IR, the four-stage evolution from `Input` to `Compiled`, and three-tier isolation for compile-time errors and warnings. Understanding these contracts provides the mental model for semantic resolution, extensions, and compilation stages.
+`@retikz/core` establishes the shared data language and foundational guarantees for the entire drawing pipeline: a unidirectional internal layering, strict rules for what can enter persistent IR, the four-stage evolution from `Input` to `Compiled`, and three-tier isolation for compile-time errors and warnings. Understanding these contracts provides the mental model for declaration resolution, extensions, and compilation stages.
 
 ## Internal architecture and unidirectional layers
 
@@ -13,7 +13,7 @@ Internally, Core is organized into seven unidirectional layers: muted gray holds
 
 <ComponentPreview files="core-layers" size="lg" hideCode type="flow" />
 
-This top-down layering keeps concerns cleanly separated: persistent IR declarations, extension interfaces, and `Scene` output contracts stay stable at the foundation, while built-in registries, semantic resolution, and element compilation build directly on top of them.
+This top-down layering keeps concerns cleanly separated: persistent IR declarations, extension interfaces, and `Scene` output contracts stay stable at the foundation, while built-in registries, declaration resolution, and element compilation build directly on top of them.
 
 ## Serializable IR and Schema contracts
 
@@ -29,7 +29,7 @@ offsetY: number().optional().describe('Vertical offset in user units; positive i
 blur: NonNegativeNumberSchema.optional().describe('Blur radius in user units; zero gives a hard edge.'),
 ```
 
-Those descriptions spell out user units, screen y-down orientation, and boundary behavior (`blur: 0` yields a hard edge). Structural validity stays in the Schema, while preset expansion and override precedence belong to the semantic resolution stage covered next.
+Those descriptions spell out user units, screen y-down orientation, and boundary behavior (`blur: 0` yields a hard edge). Structural validity stays in the Schema, while preset expansion and override precedence belong to the declaration resolution stage covered next.
 
 <ComponentAlert
   type="tip"
@@ -134,12 +134,12 @@ As an element moves through the pipeline, it passes through four explicitly name
 
 <ComponentPreview files="data-lifecycle" size="sm" hideCode type="flow" />
 
-| Data form      | Owning layer                         | How it is produced                                                                                         | Key traits and role                                                                                                                                                                                                                                                                                                            |
-| -------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `InputXxx`     | `@retikz/vanilla` / `@retikz/react`  | Authored directly as JSX props or factory arguments                                                        | Optimized for developer ergonomics (`way: ['A', 'B']`, `arrow: '->'`, authoring metadata); normalized into IR before entering Core                                                                                                                                                                                             |
-| `IRXxx`        | `@retikz/core` (Schema layer)        | Normalized from upper DSLs, or produced as external JSON / LLM output and validated via Zod at ingress     | 100% JSON-serializable, sparse (preserving omitted fields for inheritance), free of runtime objects; the shared contract for persistence, transfer, and LLM generation                                                                                                                                                         |
-| `CanonicalXxx` | `@retikz/core` (Semantic resolution) | Produced by `resolveNode` / `resolvePath` using Scope inheritance, Theme palettes, and registries          | All sparse fields and defaults resolved, colors and presets expanded, names bound to runtime Definition objects; zero semantic ambiguity, ready for pure geometry compilation                                                                                                                                                  |
-| `CompiledXxx`  | `@retikz/core` (Element compilation) | Computed by `compileNode` / `compilePath` once coordinates, text metrics, and referenced targets are ready | Carries final geometry (layout boxes, boundary intersections, shortened path commands), structured drawing primitives, and reusable stage slices; assembled by Reconciler into the backend-neutral <ApiSourceLink label="Scene" path="packages/kernel/core/src/contract/scene/scene.ts" startLine={32}>`Scene`</ApiSourceLink> |
+| Data form      | Owning layer                            | How it is produced                                                                                         | Key traits and role                                                                                                                                                                                                                                                                                                            |
+| -------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `InputXxx`     | `@retikz/vanilla` / `@retikz/react`     | Authored directly as JSX props or factory arguments                                                        | Optimized for developer ergonomics (`way: ['A', 'B']`, `arrow: '->'`, authoring metadata); normalized into IR before entering Core                                                                                                                                                                                             |
+| `IRXxx`        | `@retikz/core` (Schema layer)           | Normalized from upper DSLs, or produced as external JSON / LLM output and validated via Zod at ingress     | 100% JSON-serializable, sparse (preserving omitted fields for inheritance), free of runtime objects; the shared contract for persistence, transfer, and LLM generation                                                                                                                                                         |
+| `CanonicalXxx` | `@retikz/core` (Declaration resolution) | Produced by `resolveNode` / `resolvePath` using Scope inheritance, Theme palettes, and registries          | All sparse fields and defaults resolved, colors and presets expanded, names bound to runtime Definition objects; fully resolved data ready for pure geometry compilation                                                                                                                                                       |
+| `CompiledXxx`  | `@retikz/core` (Element compilation)    | Computed by `compileNode` / `compilePath` once coordinates, text metrics, and referenced targets are ready | Carries final geometry (layout boxes, boundary intersections, shortened path commands), structured drawing primitives, and reusable stage slices; assembled by Reconciler into the backend-neutral <ApiSourceLink label="Scene" path="packages/kernel/core/src/contract/scene/scene.ts" startLine={32}>`Scene`</ApiSourceLink> |
 
 Following node A from the running example, trace one node step by step across all four forms:
 
@@ -170,15 +170,15 @@ Normalized 100% serializable JSON (<ApiSourceLink label="IRNode" path="packages/
 ```
 
 </DocStep>
-<DocStep title="CanonicalNode · Resolved semantics">
+<DocStep title="CanonicalNode · Resolved data">
 
 Produced in `resolve` (<ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink>), with `shape` and `boundary` bound to runtime definitions and all default styles, Theme colors, and padding filled in:
 
 ```ts
 {
   id: 'A',
-  shape: { definition: rectangleShapeDefinition, options: {} },
-  boundary: { definition: rectBoundaryDefinition, options: {} },
+  shape: { name: 'rectangle', definition: rectangleShapeDefinition, params: {} },
+  boundary: { name: 'rectangle', definition: rectBoundaryDefinition, params: {}, isShape: true },
   style: { stroke: { kind: 'color', value: '#18181b' }, strokeWidth: 1.5, /* ... */ },
   layout: { minimumSize: { width: 60, height: 40 }, padding: { x: 10, y: 6 }, /* ... */ },
   text: { /* resolved text block with font, size, and alignment */ },
@@ -231,7 +231,7 @@ All structured Core errors derive from <ApiSourceLink label="RetikzCoreError" pa
 <LinkedSections
   items={[
     {
-      title: 'Contract / Semantic Resolution',
+      title: 'Contract / Declaration Resolution',
       description: 'Follow how sparse declarations combine with scope inheritance and Theme into Canonical structures',
       url: '/kernel/packages/core/resolution',
     },

@@ -139,7 +139,7 @@
     "pkgHydration": "水合",
     "pkgCoreContracts": "契约 / 语义基础",
     "pkgCoreCompilation": "编译 / 整体流程",
-    "pkgCoreResolution": "基础 / 语义解析",
+    "pkgCoreResolution": "契约 / 声明解析",
     "pkgCoreCoordinates": "编译 / Coordinate",
     "pkgCoreNodeCompilation": "编译 / Node",
     "pkgCorePathCompilation": "编译 / Path",

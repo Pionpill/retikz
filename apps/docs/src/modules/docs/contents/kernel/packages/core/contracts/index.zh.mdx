@@ -3,7 +3,7 @@ title: 契约 / 语义基础
 description: 了解 @retikz/core 的内部架构分层、100% 可序列化 IR 与 Schema 契约、四态数据演进以及三级错误隔离机制
 ---
 
-`@retikz/core` 为整条绘图管线立住了统一的数据语言与底层保障：明确内部单向架构层次、规定哪些数据可以进入持久化 IR、厘清元素从 `Input` 到 `Compiled` 的四态数据演进，并对编译期的错误与警告进行分级隔离。理解这些基础契约，就能顺畅衔接后续的语义解析、能力扩展与编译阶段。
+`@retikz/core` 为整条绘图管线立住了统一的数据语言与底层保障：明确内部单向架构层次、规定哪些数据可以进入持久化 IR、厘清元素从 `Input` 到 `Compiled` 的四态数据演进，并对编译期的错误与警告进行分级隔离。理解这些基础契约，就能顺畅衔接后续的声明解析、能力扩展与编译阶段。
 
 ## 内部架构与单向分层
 
@@ -13,7 +13,7 @@ description: 了解 @retikz/core 的内部架构分层、100% 可序列化 IR �
 
 <ComponentPreview files="core-layers" size="lg" hideCode type="flow" />
 
-这种自上而下的单向层次保证了关注点分离：底层的 IR 声明、扩展接口与 `Scene` 产物契约保持稳定，内置能力注册表、语义解析和元素编译都建立在这套契约之上。
+这种自上而下的单向层次保证了关注点分离：底层的 IR 声明、扩展接口与 `Scene` 产物契约保持稳定，内置能力注册表、声明解析和元素编译都建立在这套契约之上。
 
 ## 可序列化 IR 与 Schema 契约
 
@@ -29,7 +29,7 @@ offsetY: number().optional().describe('Vertical offset in user units; positive i
 blur: NonNegativeNumberSchema.optional().describe('Blur radius in user units; zero gives a hard edge.'),
 ```
 
-这几行描述明确写出了单位（`user units`）、屏幕坐标系方向（y 轴向下为正）以及边界语义（`blur: 0` 为硬边）。数据结构合法性由 Schema 把关，具体的预设展开与覆盖优先级由下一篇的语义解析阶段落实。
+这几行描述明确写出了单位（`user units`）、屏幕坐标系方向（y 轴向下为正）以及边界语义（`blur: 0` 为硬边）。数据结构合法性由 Schema 把关，具体的预设展开与覆盖优先级由下一篇的声明解析阶段落实。
 
 <ComponentAlert
   type="tip"
@@ -136,7 +136,7 @@ scene({
 | -------------- | ----------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `InputXxx`     | `@retikz/vanilla` / `@retikz/react` | 开发者直接编写 JSX props 或工厂函数参数                                          | 面向书写体验，支持 `way: ['A', 'B']`、`arrow: '->'` 等简写及作者元数据；不直接进入 Core，先归一化为 IR                                                                                                                                                 |
 | `IRXxx`        | `@retikz/core`（Schema 层）         | 由上层 DSL 归一化展开，或由外部 JSON / LLM 生成并在入口经 Zod 校验               | 100% 可 JSON 序列化、字段稀疏（保留省略意图供继承）、不含运行时对象；是跨包、持久化与 LLM 生成的公共契约                                                                                                                                               |
-| `CanonicalXxx` | `@retikz/core`（语义解析阶段）      | 由 `resolveNode` / `resolvePath` 等结合 Scope 继承链、Theme 色板与注册表求值生成 | 所有稀疏字段与样式默认补全、颜色与预设展开完毕、名称已绑定为运行时 Definition 对象；语义歧义完全消除，随时可进入纯几何计算                                                                                                                             |
+| `CanonicalXxx` | `@retikz/core`（声明解析阶段）      | 由 `resolveNode` / `resolvePath` 等结合 Scope 继承链、Theme 色板与注册表求值生成 | 所有稀疏字段与样式默认补全、颜色与预设展开完毕、名称已绑定为运行时 Definition 对象；字段确定无歧义，随时可进入纯几何计算                                                                                                                               |
 | `CompiledXxx`  | `@retikz/core`（元素编译阶段）      | 由 `compileNode` / `compilePath` 等在坐标、文字测量与引用目标就绪后计算生成      | 产出最终几何（布局盒、边界交点、收缩后的路径命令）、结构化绘制图元与可复用阶段切片；最终由 Reconciler 汇总组装为后端中立的 <ApiSourceLink label="Scene" path="packages/kernel/core/src/contract/scene/scene.ts" startLine={32}>`Scene`</ApiSourceLink> |
 
 下面以贯穿全系列的「节点 A」为例，看同一个节点如何沿四步演进：
@@ -168,15 +168,15 @@ scene({
 ```
 
 </DocStep>
-<DocStep title="CanonicalNode · 确定化语义">
+<DocStep title="CanonicalNode · 确定化数据">
 
 `resolve` 阶段生成（<ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink>），`shape` 与 `boundary` 已绑定为运行时定义对象，缺省样式、Theme 色与内边距全部补全：
 
 ```ts
 {
   id: 'A',
-  shape: { definition: rectangleShapeDefinition, options: {} },
-  boundary: { definition: rectBoundaryDefinition, options: {} },
+  shape: { name: 'rectangle', definition: rectangleShapeDefinition, params: {} },
+  boundary: { name: 'rectangle', definition: rectBoundaryDefinition, params: {}, isShape: true },
   style: { stroke: { kind: 'color', value: '#18181b' }, strokeWidth: 1.5, /* ... */ },
   layout: { minimumSize: { width: 60, height: 40 }, padding: { x: 10, y: 6 }, /* ... */ },
   text: { /* 补全字体、字号与对齐方式的正文块 */ },
@@ -229,7 +229,7 @@ scene({
 <LinkedSections
   items={[
     {
-      title: '契约 / 语义解析',
+      title: '契约 / 声明解析',
       description: '追踪稀疏声明如何结合作用域继承与 Theme 变成 Canonical 结构',
       url: '/kernel/packages/core/resolution',
     },

@@ -24,7 +24,7 @@ const corePage: Page = {
     {
       id: 'resolution',
       label: 'kernel.pkgCoreResolution',
-      difficulty: DocDifficulty.Advanced,
+      difficulty: DocDifficulty.Internals,
       meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
     },
     {

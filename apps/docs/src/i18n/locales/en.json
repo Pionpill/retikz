@@ -139,7 +139,7 @@
     "pkgHydration": "render · Hydration",
     "pkgCoreContracts": "Contract / Semantic Foundations",
     "pkgCoreCompilation": "Compilation / Overview",
-    "pkgCoreResolution": "Basics / Semantic Resolution",
+    "pkgCoreResolution": "Contract / Declaration Resolution",
     "pkgCoreCoordinates": "Compilation / Coordinate",
     "pkgCoreNodeCompilation": "Compilation / Node",
     "pkgCorePathCompilation": "Compilation / Path",
