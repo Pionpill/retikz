@@ -18,6 +18,36 @@ Block organizes content into an object that relations can connect to. It lays ou
 
 The Header describes User, the Section groups its fields, and the Row places a field name beside its type. The outer Block controls vertical layout and the connection boundary.
 
+## Code entities
+
+Use these components for code diagrams instead of hand-authoring headers and fields. Each persists as a distinct Graph schema and compiles to a [Standard Block](/library/standard/block) with the same layout and connection behavior.
+
+<ComponentPreview files="code-entities" size="xl" />
+
+| Component       | Represents                                          | Optional sections in default order                                           | Default color |
+| --------------- | --------------------------------------------------- | ---------------------------------------------------------------------------- | ------------- |
+| `ObjectBlock`   | Concrete object and current values                  | templates, attributes, methods                                               | Blue          |
+| `TypeBlock`     | Type alias, union or structural declaration         | templates; definition or attributes, methods                                 | Blue          |
+| `ClassBlock`    | Class declaration                                   | templates, attributes, staticAttributes, constructor, methods, staticMethods | Green         |
+| `InstanceBlock` | Instance state, optionally qualified by `className` | templates, attributes, constructors, methods                                 | Green         |
+| `FunctionBlock` | Function signature and logic                        | templates, params, body, returns                                             | Orange        |
+
+A type block has two forms. For an expression, write `<TypeBlock name="UserId" definition="string" />`. For a structure, list attributes and methods. Both forms support templates; when supplying `definition`, omit both structural fields, even empty arrays.
+
+All five entities forward the Standard Block `note`, such as `note="extends Base"`, beside the title with bottom alignment. Set `hiddenSectionTitles` to true for all headings, or pass a list such as `['templates']` to hide only those headings. Omitting the option hides Templates on all entities and also Constructor on classes. Explicit false shows all headings. Section contents, padding, backgrounds and IDs remain intact.
+
+Only `name` is required. Empty sections take no space. Use `sectionOrder={['methods', 'attributes']}` to move those sections first, or `color` to override the accent. Use `templates` for generic parameters or bindings. The function `body` accepts text or an ordered mix of text and drawings; it does not execute code.
+
+Supply members as strings or records: `{ name, type, value }` for attributes, `{ name, params, returns }` for methods and `{ params }` for constructors. Parameters support `optional` and `defaultValue`. Class and instance members default to public. All-public members omit markers; if any member is private or protected, every member gets a marker: private `-`, protected `#`, public `+`. Set `showVisibility` to true or false to override this behavior.
+
+A class may supply `constructor={[{ params: ['seed'] }]}`; each overload puts the visibility marker and constructor name in the left column and its parameter list in the right. Alternatively put `{ name: 'constructor', params: ['seed'] }` in `methods` as a regular method. Static attributes and methods use the same input, visibility and links as their non-static counterparts, in separate sections.
+
+Methods and instance constructors show the name and visibility marker on the left, and the signature on the right. Parameters follow the same layout, e.g. `limit?` beside `number = 20`. A name alone leaves the right column blank. Use `returns={{ fields: [{ id: 'itemsField', name: 'items', type: 'T[]' }] }}` for an object result with an addressable row per field. Strings and `{ id, text }` results still span the whole row.
+
+Name a section with `sectionIds={{ attributes: 'state' }}`, or give a field its own ID with `{ id: 'count', name: 'count', value: 0 }`. Connect from the field with `{ id: 'count', anchor: 'out' }`. Reordering leaves these references intact.
+
+Import the React components from `@retikz/graph-react`, or their lower-camel-case factories such as `classBlock` from `@retikz/graph-vanilla`. For direct IR, use `createClassBlock` and its peers from `@retikz/graph`, or validate JSON against the corresponding schema, such as `ClassBlockSchema`. Register the definitions with `codeEntityContribution`.
+
 ## Boundaries
 
 Use [Entity](/schematic/graph/entity) for a single semantic text object. Use [Group](/schematic/graph/group) to surround already positioned content without rearranging it. Block actively lays out content but does not interpret class, interface, or function semantics.
