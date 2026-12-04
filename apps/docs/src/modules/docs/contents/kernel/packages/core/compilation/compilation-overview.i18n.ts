@@ -1,21 +1,20 @@
-/** 实体编译依赖图的双语文案 */
+import type { Lang } from '@/i18n';
+
 export const compilationOverviewI18n = {
   zh: {
-    input: '实体声明与配置',
-    scope: '传递继承与空间上下文',
-    node: '内容测量、布局与查询几何',
-    coordinate: '位置求值与命名坐标',
-    envelope: '子布局 → 包络与变换',
-    path: '目标就绪 → 路径与装饰',
-    scene: '按绘制顺序组装图元',
+    ir: ['IR 实体声明', 'IRNode / IRPath / IRScope / …'],
+    resolve: ['resolveXxx', '合并继承 · 绑定能力'],
+    canon: ['Canonical / Resolution', '内部规范化结构与能力绑定'],
+    compile: ['compileXxx', '测量 · 布局 · 几何 · 图元'],
+    compiled: ['CompiledXxx', '查询几何 + 局部图元与边界'],
+    caller: ['调用方（如 Reconciler）注入', '窄上下文 + 可选 Prepared* 切片'],
   },
   en: {
-    input: 'Entity declarations and options',
-    scope: 'Pass inheritance and spatial context',
-    node: 'Measure, lay out and expose geometry',
-    coordinate: 'Evaluate named positions',
-    envelope: 'Child layouts → envelope and transforms',
-    path: 'Ready targets → route and decorations',
-    scene: 'Assemble primitives in drawing order',
+    ir: ['IR Entity', 'IRNode / IRPath / IRScope / …'],
+    resolve: ['resolveXxx', 'Merge defaults · bind definitions'],
+    canon: ['Canonical / Resolution', 'Normalized internal data & bindings'],
+    compile: ['compileXxx', 'Measure · layout · geometry · emit'],
+    compiled: ['CompiledXxx', 'Query geometry + primitives & bounds'],
+    caller: ['Injected by caller (e.g. Reconciler)', 'Narrow context + optional Prepared* slices'],
   },
-};
+} as const satisfies Record<Lang, Record<string, readonly [string, string]>>;

@@ -15,6 +15,7 @@
 
 - 优先使用 `components/ui/*` 中 vendored shadcn 组件，不重复手写基础 button、dialog、popover、tooltip、dropdown、kbd 等控件。
 - 不直接修改 `components/ui/*`；需要项目级语义或组合时，在 `components/shared/` 或具体模块内封装。
+- Radix 组合：`sticky` 容器内的 `DropdownMenu` 设 `modal={false}`；与 `Tooltip` 组合时用 `<span className="inline-flex">` 隔离 `TooltipTrigger` 与 `DropdownMenuTrigger`；首焦为 Tooltip 按钮的 `DialogContent` 设 `onOpenAutoFocus={e => e.preventDefault()}`。
 - 图标优先使用 `lucide-react`；品牌图标放 `components/icons/`。
 - 条件 class 使用 `cn()`；不要手拼 class 字符串。
 - Tailwind v4：入口 CSS 用 `@import 'tailwindcss';`，主题走 CSS-first（`@theme` / CSS variables / `@plugin`），不建 v3 风格 JS config；新 token 同步 `:root` 与 `.dark`。

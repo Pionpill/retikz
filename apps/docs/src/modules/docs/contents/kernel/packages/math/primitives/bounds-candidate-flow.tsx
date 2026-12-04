@@ -15,7 +15,7 @@ const Demo: FC<BoundsCandidateFlowI18nFigureProps> = props => {
   const i18n = boundsCandidateFlowI18n[lang];
 
   return (
-    <FlowDiagram {...logicFigureGraphProps()}>
+    <FlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout kind="linear" id="bounds" direction="right" align="center" gap={32}>
         <FlowEntities items={[{ id: 'input', text: i18n.label1, role: 'participant' }]} />
         <FlowLayout kind="linear" id="geometry-types" direction="down" align="center" gap={32}>

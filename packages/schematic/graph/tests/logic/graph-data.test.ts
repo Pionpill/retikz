@@ -183,7 +183,10 @@ describe('Graph Source 数据组装', () => {
       ],
     } as const;
 
-    expect(schema.parse(pathCompatibleRelation)).toEqual(pathCompatibleRelation);
+    expect(schema.parse(pathCompatibleRelation)).toEqual({
+      ...pathCompatibleRelation,
+      labels: pathCompatibleRelation.labels.map(label => ({ ...label, positionMode: 'step' })),
+    });
     expect(() => schema.parse({ ...relation, children: relation.route })).toThrow();
     expect(() => schema.parse({ ...relation, kindOptions: {} })).toThrow();
     expect(() => schema.parse({ ...relation, fill: '#fff' })).toThrow();
@@ -203,9 +206,13 @@ describe('Graph Source 数据组装', () => {
     const groupedRelation = { ...relation, group: '' } as const;
 
     const parsed = schema.parse(groupedRelation);
+    const expected = {
+      ...groupedRelation,
+      labels: groupedRelation.labels.map(label => ({ ...label, positionMode: 'step' })),
+    };
 
-    expect(parsed).toEqual(groupedRelation);
-    expect(JSON.parse(JSON.stringify(parsed))).toEqual(groupedRelation);
+    expect(parsed).toEqual(expected);
+    expect(JSON.parse(JSON.stringify(parsed))).toEqual(expected);
     expect(() => schema.parse({ ...relation, group: 1 })).toThrow();
   });
 
