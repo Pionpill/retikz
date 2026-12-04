@@ -138,7 +138,7 @@
     "pkgRenderCanvas": "render · Canvas",
     "pkgHydration": "render · Hydration",
     "pkgCoreContracts": "Contract / Semantic Foundations",
-    "pkgCoreCompilation": "Compilation / Overview",
+    "pkgCoreCompilation": "Compile / Stage Model",
     "pkgCoreResolution": "Contract / Declaration Resolution",
     "pkgCoreCoordinates": "Compilation / Coordinate",
     "pkgCoreNodeCompilation": "Compilation / Node",
