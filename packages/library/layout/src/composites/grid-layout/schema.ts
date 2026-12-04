@@ -1,5 +1,6 @@
 import { CompositeBaseSchema } from '@retikz/core';
 import {
+  NonBlankStringSchema,
   NonNegativeIntegerSchema,
   NonNegativeNumberSchema,
   PositiveIntegerSchema,
@@ -76,6 +77,9 @@ export const GridPlacementSchema = strictObject({
 /** 校验 Grid 子项的行列位置与跨度，以及槽位内对齐方式 */
 export const GridLayoutItemSchema = LayoutItemBaseSchema.extend({
   kind: literal(LayoutItemKind.Grid).describe('Discriminator for an item owned by GridLayout.'),
+  forwardGuides: array(NonBlankStringSchema)
+    .optional()
+    .describe('Child alignment guides to publish at final placement as <item key>/<guide name>.'),
   column: GridPlacementSchema.optional().describe('Optional explicit column placement.'),
   row: GridPlacementSchema.optional().describe('Optional explicit row placement.'),
   justifySelf: LayoutEdgeAlignmentSchema.optional().describe('Optional horizontal alignment within the grid area.'),

@@ -8,3 +8,5 @@ This page covers the React component, Vanilla inputs, public IR / factory APIs f
 Shared sizing and alignment constants are documented in [FlexLayout API reference](/library/layout/flex-layout/reference).
 
 {/* @include library/layout/grid-layout/reference/generated */}
+
+An item's `forwardGuides` selects child alignment guides to expose after placement. For example, forwarding `first-line-center` from the item keyed `value` publishes `value/first-line-center` in grid-local coordinates.
