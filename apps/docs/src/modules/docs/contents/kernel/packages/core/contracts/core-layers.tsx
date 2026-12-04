@@ -44,13 +44,13 @@ const CoreLayers: FC<CoreLayersProps> = props => {
       >
         <FlowEntities
           items={[
-            { id: 'error', role: 'resource', text: lines(t.error), kind: LogicFigureEntityKind.Secondary },
-            { id: 'shared', role: 'resource', text: lines(t.shared), kind: LogicFigureEntityKind.Secondary },
+            { id: 'error', role: 'activity', text: lines(t.error), kind: LogicFigureEntityKind.Secondary },
+            { id: 'shared', role: 'activity', text: lines(t.shared), kind: LogicFigureEntityKind.Secondary },
             { id: 'schemas', role: 'resource', text: lines(t.schemas), kind: LogicFigureEntityKind.ImportantData },
             { id: 'contract', role: 'resource', text: lines(t.contract), kind: LogicFigureEntityKind.ImportantData },
-            { id: 'providers', role: 'activity', text: lines(t.providers), kind: LogicFigureEntityKind.Important },
-            { id: 'resolve', role: 'activity', text: lines(t.resolve), kind: LogicFigureEntityKind.Important },
-            { id: 'compile', role: 'activity', text: lines(t.compile), kind: LogicFigureEntityKind.Important },
+            { id: 'providers', role: 'activity', text: lines(t.providers) },
+            { id: 'resolve', role: 'activity', text: lines(t.resolve) },
+            { id: 'compile', role: 'activity', text: lines(t.compile) },
           ]}
         />
       </FlowLayout>

@@ -31,9 +31,9 @@ const DataLifecycle: FC<DataLifecycleProps> = props => {
         <FlowEntities
           items={[
             { id: 'input', role: 'state', text: lines(t.input), kind: LogicFigureEntityKind.Secondary },
-            { id: 'ir', role: 'resource', text: lines(t.ir), kind: LogicFigureEntityKind.ImportantData },
-            { id: 'canonical', role: 'state', text: lines(t.canonical), kind: LogicFigureEntityKind.ImportantData },
-            { id: 'compiled', role: 'activity', text: lines(t.compiled), kind: LogicFigureEntityKind.Important },
+            { id: 'ir', role: 'state', text: lines(t.ir), kind: LogicFigureEntityKind.ImportantData },
+            { id: 'canonical', role: 'state', text: lines(t.canonical) },
+            { id: 'compiled', role: 'state', text: lines(t.compiled) },
           ]}
         />
       </FlowLayout>
