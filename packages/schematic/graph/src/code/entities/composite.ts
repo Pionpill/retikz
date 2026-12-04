@@ -149,6 +149,10 @@ function addMemberSections(source: Exclude<IRCodeEntity, FunctionSource>, sectio
 function expand(source: IRCodeEntity) {
   const { name, description, templates, sectionOrder, color, type } = source;
   const sectionIds: Readonly<Record<string, string | undefined>> | undefined = source.sectionIds;
+  const sectionTitles: Readonly<Record<string, string | undefined>> | undefined = source.sectionTitles;
+  const sectionFootnotes: Readonly<Record<string, string | undefined>> | undefined = source.sectionFootnotes;
+  const sectionFieldDirections: Readonly<Record<string, 'row' | 'column' | undefined>> | undefined =
+    source.sectionFieldDirections;
   const [label, defaultColor] = themes[type];
   const sections = new Map<SectionKey, Array<IRChild>>();
   if (templates?.length) sections.set('templates', templates.map(textRow));
@@ -190,11 +194,20 @@ function expand(source: IRCodeEntity) {
       blockSection({
         id: sectionIds && Object.hasOwn(sectionIds, key) ? sectionIds[key] : undefined,
         title:
-          key === 'staticAttributes'
+          (sectionTitles && Object.hasOwn(sectionTitles, key) ? sectionTitles[key] : undefined) ??
+          (key === 'staticAttributes'
             ? 'Static Attributes'
             : key === 'staticMethods'
               ? 'Static Methods'
-              : key[0].toUpperCase() + key.slice(1),
+              : key[0].toUpperCase() + key.slice(1)),
+        footnote: sectionFootnotes && Object.hasOwn(sectionFootnotes, key) ? sectionFootnotes[key] : undefined,
+        fieldDirection:
+          (sectionFieldDirections && Object.hasOwn(sectionFieldDirections, key)
+            ? sectionFieldDirections[key]
+            : undefined) ??
+          (key === 'methods' || key === 'staticMethods' || key === 'constructor' || key === 'constructors'
+            ? 'column'
+            : undefined),
         hideTitle:
           hidden === undefined ? key === 'templates' || key === 'constructor' : hidden === true || hiddenKeys.has(key),
         children: rows,

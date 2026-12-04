@@ -16,6 +16,7 @@ import {
 import type { input as ZodInput, infer as ZodInfer } from 'zod';
 
 const name = string().min(1);
+const fieldDirection = enumeration(['row', 'column']);
 const id = BlockSchema.shape.id;
 const visibility = enumeration(['private', 'protected', 'public']).optional();
 const literalValue = union([string(), number(), boolean(), nullType()]);
@@ -56,6 +57,13 @@ function sections<const S extends readonly [string, ...Array<string>]>(...names:
       .optional()
       .describe('List sections to display first; remaining nonempty sections follow.'),
     sectionIds: partialRecord(key, name).optional().describe('Optional explicit IDs for rendered sections.'),
+    sectionTitles: partialRecord(key, name).optional().describe('Optional custom headings for rendered sections.'),
+    sectionFootnotes: partialRecord(key, name)
+      .optional()
+      .describe('Optional secondary footnotes shown at the bottom of rendered sections.'),
+    sectionFieldDirections: partialRecord(key, fieldDirection)
+      .optional()
+      .describe("Optional label and value layout direction per rendered section ('row' or 'column')."),
     hiddenSectionTitles: union([boolean(), array(key)])
       .optional()
       .describe(
@@ -91,8 +99,20 @@ const classShell = base.extend({
   staticAttributes: members.attributes,
   staticMethods: members.methods,
   ...sections(...classKeys),
-  // Ordinary JS objects inherit a function called constructor; its absence is not a string ID.
+  // Ordinary JS objects inherit a function called constructor; its absence is not a string ID, title, footnote, or direction.
   sectionIds: union([partialRecord(classKey.exclude(['constructor']), name), partialRecord(classKey, name)]).optional(),
+  sectionTitles: union([
+    partialRecord(classKey.exclude(['constructor']), name),
+    partialRecord(classKey, name),
+  ]).optional(),
+  sectionFootnotes: union([
+    partialRecord(classKey.exclude(['constructor']), name),
+    partialRecord(classKey, name),
+  ]).optional(),
+  sectionFieldDirections: union([
+    partialRecord(classKey.exclude(['constructor']), fieldDirection),
+    partialRecord(classKey, fieldDirection),
+  ]).optional(),
 });
 // An omitted JSON field must not be validated as the inherited Object.prototype.constructor.
 export const ClassBlockSchema = union([classShell, classShell.extend({ constructor: constructorRows })]).describe(
