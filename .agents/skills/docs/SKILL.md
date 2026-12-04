@@ -27,4 +27,4 @@ description: Use for Retikz documentation writing, rewriting, restructuring and 
 ## 通用标准与参考
 
 - 普通文档遵循[表达与可读性](standard/writing.md)、[页面与双语契约](standard/page-contract.md)和[验证标准](standard/validation.md)；站点改动先读[文档站指南](../../../apps/docs/AGENTS.md)。
-- 页面里使用组件看 [MDX 组件](reference/mdx-components.md)，做交互示例看 [demo 与 controls](reference/demos-and-controls.md)，画机制图看 [Retikz 插图](reference/figures.md)。修改组件本身才看站点 UI 规范。
+- 页面里使用组件看 [MDX 组件](reference/mdx-components.md)，做交互示例看 [demo 与 controls](reference/demos-and-controls.md)，画机制图看 [Retikz 插图](figures/SKILL.md)。修改组件本身才看站点 UI 规范。
