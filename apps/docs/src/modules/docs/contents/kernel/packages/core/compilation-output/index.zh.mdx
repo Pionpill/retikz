@@ -1,55 +1,88 @@
 ---
 title: 编译 / 产物输出
-description: 理解 Scene 图元、局部坐标、资源引用与布局边界
+description: 深入 Scene 与五类后端中立图元契约、分组局部坐标、资源登记与 visitSceneContent 校验、视口边界计算及根镜头动画
 ---
 
-Core 的 <ApiSourceLink label="Scene" path="packages/kernel/core/src/contract/scene/scene.ts" startLine={32}>`Scene`</ApiSourceLink> 描述一张已经完成布局的图：节点 B 的位置、形状和文字都已确定，Render 不需要再读取节点声明。
+**所有原子编译阶段的终点都是一份后端中立的 <ApiSourceLink label="Scene" path="packages/kernel/core/src/contract/scene/scene.ts" startLine={32}>`Scene`</ApiSourceLink>**。紧承[阶段模型](/kernel/packages/core/compilation)，本篇先收束整体编译管线的最终交付契约——已布局图元、共享资源、视口边界与根镜头动画，随后的「元素」系列再逐篇展开五类元素的内部解析与编译细节。
 
-## Scene 的数据结构
+## `Scene` 结构与五类后端中立图元
+
+一份完整的 `Scene` 包含四个必有顶层字段：`primitives`（按绘制顺序排列的图元树）、`layout`（最终视口 `BoundsRect`）、`resources`（<ApiSourceLink label="SceneResources" path="packages/kernel/core/src/contract/scene/scene.ts" startLine={24}>`SceneResources`</ApiSourceLink>，分 `paints` 与 `clips` 两张表）和 `animations`（根级镜头动画轨道，无轨道时为空数组）。
+
+联合类型 <ApiSourceLink label="ScenePrimitive" path="packages/kernel/core/src/contract/scene/scene.ts" startLine={15}>`ScenePrimitive`</ApiSourceLink> 是所有渲染后端共享的结构化绘图子集，也是对接新渲染器时所需实现的最小图元集合——渲染器只要能将这五类图元转换为屏幕上的画面，就能完整承接全部上层组件与领域包的输出：
+
+| 图元契约                                                                                                                                            | 承载的确定绘制数据                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| <ApiSourceLink label="RectPrimitive" path="packages/kernel/core/src/contract/scene/rect.ts" startLine={27}>`RectPrimitive`</ApiSourceLink>          | 矩形坐标、尺寸、圆角与解析后的填充/描边/阴影                                  |
+| <ApiSourceLink label="EllipsePrimitive" path="packages/kernel/core/src/contract/scene/ellipse.ts" startLine={27}>`EllipsePrimitive`</ApiSourceLink> | 椭圆中心、两轴半径与外观                                                      |
+| <ApiSourceLink label="TextPrimitive" path="packages/kernel/core/src/contract/scene/text.ts" startLine={91}>`TextPrimitive`</ApiSourceLink>          | 物理行、基线偏移、字体与颜色（排版已完成）                                    |
+| <ApiSourceLink label="PathPrimitive" path="packages/kernel/core/src/contract/scene/path.ts" startLine={160}>`PathPrimitive`</ApiSourceLink>         | **结构化 `commands` 数组**（非 SVG `d` 字符串）、样式与结构化箭头 marker 数据 |
+| <ApiSourceLink label="GroupPrimitive" path="packages/kernel/core/src/contract/scene/group.ts" startLine={88}>`GroupPrimitive`</ApiSourceLink>       | 子图元、**结构化 `transforms` 数组**、`clipRef`、身份元数据与元素动画         |
+
+从上层领域组件到屏幕画面，整条生态按四层逐级收敛再发散——无论上层有多少种 Composite 封装，最终都会先展开为 Core 基础元素、再编译收敛到这 5 类 `ScenePrimitive`，由任意渲染后端绘制输出：
+
+<ComponentPreview files="scene-lowering" size="sm" hideCode type="flow" />
+
+## 分组局部坐标与查询几何
+
+`Scene` 不把外层 Scope 变换“烘焙”进每个叶子图元的坐标里，而是通过嵌套的 `GroupPrimitive.transforms` 持久化结构化变换链（<ApiSourceLink label="Transform" path="packages/kernel/core/src/contract/scene/group.ts" startLine={51}>`Transform`</ApiSourceLink> 支持 `translate`、`rotate`、`scale`，按数组顺序复合，即末项先作用于局部点）：
 
 ```ts
-export type Scene = {
-  primitives: Array<ScenePrimitive>;
-  layout: BoundsRect;
-  resources: SceneResources;
-  animations: Array<IRAnimationTrack>;
+// 外层 Scope 平移 [100, 50] 并缩放 2 倍；组内节点 A 局部位于 [20, 0] 且绕自身中心旋转 15°
+const group: GroupPrimitive = {
+  type: 'group',
+  transforms: [
+    { kind: 'translate', x: 100, y: 50 },
+    { kind: 'scale', x: 2 },
+  ],
+  children: [
+    {
+      type: 'group',
+      id: 'A',
+      // 节点旋转挂在子 GroupPrimitive 上，内部矩形保持轴对齐局部坐标
+      transforms: [{ kind: 'rotate', degrees: 15, cx: 20, cy: 0 }],
+      children: [{ type: 'rect', x: -10, y: -20, width: 60, height: 40 }],
+    },
+  ],
 };
 ```
 
-| 字段         | 是否必有 | 用途                                                                                 |
-| ------------ | -------- | ------------------------------------------------------------------------------------ |
-| `primitives` | 是       | 按绘制顺序排列的图元。节点 B 的矩形和文字都在这棵图元树中。                          |
-| `layout`     | 是       | 整张图的布局边界。指定了根 `viewBox` 时使用该范围，否则由可见边界和 `padding` 算出。 |
-| `resources`  | 是       | 图元引用的绘制资源（如渐变）和裁剪资源。无资源时两张表均为空数组。                   |
-| `animations` | 是       | 整张图的镜头动画轨道，用于随时间改变 `viewBox`。没有根动画轨道时为空数组。           |
+这套分层结构把三类坐标职责彻底分开：
 
-## 图元
+- **图元与裁剪留在局部空间**：`children` 与 `clipRef` 指向的裁剪路径全部使用所属分组的局部坐标，由渲染后端在绘制时沿树形变换栈逐层组合（上例节点 A 中心 `[20, 0]` 经外层分组组合后绘制在世界 `[140, 50]`）。
+- **跨 Scope 引用使用世界查询几何**：编译期如果外层 Path 要连接到组内节点 A，Core 会单独把节点的锚点与连接面投影为世界坐标，不破坏最终 `Scene` 的局部树结构。
+- **领域 `artifact` 自定空间**：`Composite` 交付的领域 `artifact` 不走渲染变换栈，其坐标空间由对应领域包契约显式约定。
 
-| 图元               | 已经确定的内容                       |
-| ------------------ | ------------------------------------ |
-| `RectPrimitive`    | 矩形位置、尺寸与外观                 |
-| `EllipsePrimitive` | 椭圆几何与外观                       |
-| `TextPrimitive`    | 文字、行、基线和字体等排版结果       |
-| `PathPrimitive`    | 结构化路径命令、描边、填充及装饰数据 |
-| `GroupPrimitive`   | 子图元及共享变换、裁剪、身份与动画   |
+<ComponentAlert
+  type="tip"
+  title="编译期变换链合成与缓存"
+  description={
+    <>
+      <code>Scene</code> 中每层 <code>GroupPrimitive.transforms</code>{' '}
+      仅保留局部声明链，不会提前拍平；但在编译期计算世界查询几何时，Core 会通过 <code>composeScopeTransform</code>{' '}
+      将祖先到当前层的变换链合成为内部消费态 <code>ComposedScopeTransform</code>（含正逆仿射矩阵与累计旋转缩放），并由
+      Reconciler 的 <code>ScopeTransformComposer</code> 按链引用缓存拼接结果与合成矩阵，尾部追加时直接复用父链结果。
+    </>
+  }
+/>
 
-这些契约描述可供不同后端解释的绘图语义，不存 DOM、Canvas context 或 SVG-only 回调。Path 的端点装饰仍可以通过结构化 marker 数据交付。
+## 资源生命周期：编译登记与 `visitSceneContent` 校验
 
-## 分组坐标与查询几何
+纯色直接内联在图元上；渐变、图案、图片与裁剪路径则以 ID 关联到 `Scene.resources`，避免同一资源在多处图元上重复序列化。Core 把资源操作拆为**编译期登记**与**消费期读取校验**两端：
 
-Scene 不要求所有图元摊平成世界坐标。Scope 或 Node 可以保留 Group 变换，其 children 使用所属局部空间。renderer 组合这些变换完成绘制；编译期查询几何则按需要投影为世界记录，用于跨 Scope 引用。
+### 编译期登记与子集读取
 
-因此，某个局部矩形 x 为 0、外组平移 20 时，其世界 x 为 20；不应把两者都写成 20 再叠加一次。Composite artifact 的坐标空间也由所属领域契约定义，不因 Scene 中存在分组就自动成为世界坐标。
+编译期由 <ApiSourceLink label="createPaintRegistry" path="packages/kernel/core/src/compile/resource/paint.ts" startLine={135}>`createPaintRegistry`</ApiSourceLink> 与 <ApiSourceLink label="createClipRegistry" path="packages/kernel/core/src/compile/resource/clip.ts" startLine={142}>`createClipRegistry`</ApiSourceLink>（受 <ApiSourceLink label="DEFAULT_MAX_CLIP_DEPTH" path="packages/kernel/core/src/compile/resource/clip.ts" startLine={29}>`DEFAULT_MAX_CLIP_DEPTH`</ApiSourceLink> 约束嵌套深度）负责生成稳定 ID 并去重登记。编译过程中若已知若干资源 ID，可直接调用 `getResources(ids)` 按首次登记顺序读取子集（忽略未登记 ID），无参调用再导出完整列表。
 
-## 绘制资源与根动画
+### 消费期统一遍历与完整性校验
 
-纯色可以直接写在图元上。渐变、图案或图片由填充或描边按 ID 引用 `resources.paints` 中的定义；组的 `clipRef` 则指向 `resources.clips` 中的裁剪路径。资源 ID 用来关联同一份 Scene 中的引用和定义，不是业务标识。
+需要按 ID 查找资源或遍历整棵图元树时，调用 <ApiSourceLink label="visitSceneContent" path="packages/kernel/core/src/contract/scene/content.ts" startLine={21}>`visitSceneContent`</ApiSourceLink>。它返回包含全部 `paints` 与 `clips` 的只读 `Map`（含未被图元引用的声明项），并递归进入 Pattern `tile.motif` 与 Path 箭头 `marker`（自动传递 `hostId` 与 `isResourceContent`），同时执行三项校验：
 
-需要按 ID 查询资源时，调用 Core 的 `visitSceneContent(scene)`。它检查图元的资源引用，并返回包含全部绘制和裁剪定义的只读索引；未被图元引用的定义也可以查到。
+1. 拦截重复资源 ID；
+2. 拦截引用缺失或 `paint` / `clip` 类别错配；
+3. 用活动对象栈检测图元或资源间的循环引用（仅校验模式不传 `visit` 回调时，还会记忆已验证对象避免共享资源重复展开）。
 
-在编译过程中，如果已经从当前绘制或裁剪注册表取得资源 id，可调用 `getResources(ids)` 读取子集，不必为查找单项先导出整个资源表。它返回首次登记顺序的资源对象，忽略未登记的 id；无参调用仍然导出完整列表。
-
-下图左侧是图元保存的引用，右侧是对应的资源定义。镜头轨道独立保存在根的 `animations` 中，它描述随时间变化的 `viewBox`，不是资源表的一项。
+下图左侧展示图元持有的引用，右侧是对应的 `resources` 定义表；镜头轨道独立保存在根 `animations` 中，不属于资源表。
 
 <ComponentPreview
   files="/kernel/packages/reconciler/compile-artifacts/scene-data"
@@ -58,36 +91,46 @@ Scene 不要求所有图元摊平成世界坐标。Scope 或 Node 可以保留 G
   type="illustration"
 />
 
-## layout 与边界
+## 四类边界区分与 `Scene.layout` 视口计算
 
-Scope 几何包络供连接与放置，Composite allocationBounds 供父布局，visualBounds 是静态图元树的保守视觉包络。最终 Scene.layout 则是编译输出边界经视口策略处理的结果。
+源码中存在四种用途完全不同的边界概念，阅读或扩展编译时需严格区分：
 
-路径的几何边界取贝塞尔曲线实际达到的极值和圆弧或椭圆弧实际扫过的部分。孤立的移动命令不贡献几何边界。描边、箭头和阴影可能扩大图元的可见边界。自动视口采用这类可见边界时会更贴近曲线；普通路径还可以提供独立的布局点。
+| 边界概念                           | 语义与用途                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Scope 包络**                     | 由子节点外框与 Coordinate 聚合，供连线附着与分组放置                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Composite `allocationBounds`**   | 领域组件向父布局容器声明的局部占位                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **图元视觉边界（`visualBounds`）** | 经 <ApiSourceLink label="calculateBoundsOfPrimitives" path="packages/kernel/core/src/compile/scene/bounds-visual.ts" startLine={210}>`calculateBoundsOfPrimitives`</ApiSourceLink> 与 <ApiSourceLink label="calculatePathBounds" path="packages/kernel/core/src/compile/scene/bounds-path.ts" startLine={31}>`calculatePathBounds`</ApiSourceLink> 算出的静态图元保守包络；贝塞尔曲线取真实极值、圆弧/椭圆弧只计实际扫过弧段、孤立 `move` 不贡献边界，并计入描边、箭头与阴影外扩 |
+| **`Scene.layout`**                 | 最终视口范围，由根 `viewBox` 或汇总视觉边界加留白算出                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
-没有显式 viewBox 时，Reconciler 汇总的布局贡献经 Core 边界计算，再加 padding 并舍入。默认 padding 为 10；完全没有边界时返回 [0, 0, 100, 100] 所表示的默认画布，而不是从未知几何推导尺寸。显式 viewBox 直接决定 layout，仍需满足取整后的有限坐标和正宽高要求。
+当声明未指定 `viewBox` 时，<ApiSourceLink label="calculateLayoutFromBounds" path="packages/kernel/core/src/compile/scene/layout.ts" startLine={23}>`calculateLayoutFromBounds`</ApiSourceLink> 在汇总边界外加默认 `padding: 10` 并按精度舍入；若整张场景完全没有边界贡献，返回默认画布 `{ x: 0, y: 0, width: 100, height: 100 }`。以全系列贯穿的 A/B 场景为例（A 在 `[0, 0]`、B 在 `[180, 0]`，各 `60 × 40`），汇总范围为 `x = -30..210`、`y = -20..20`，加默认留白 `10` 后最终 `Scene.layout` 为 `{ x: -40, y: -30, width: 260, height: 60 }`。若显式指定了根 `viewBox`，则由 <ApiSourceLink label="viewBoxToLayout" path="packages/kernel/core/src/compile/scene/layout.ts" startLine={49}>`viewBoxToLayout`</ApiSourceLink> 直接校验并取整生成 `layout`（要求有限坐标与正宽高）。
 
-例如贯穿 A/B 示例的布局贡献范围为 x=-30 到 210、y=-20 到 20。默认留白后 layout 是 `{ x: -40, y: -30, width: 260, height: 60 }`。标签、阴影或装饰会改变相关输出贡献。
+## 与 Reconciler 和 Render 的交接
+
+Core 在此止步于无状态的 `Scene` 与边界算法。如何把整棵声明树的图元、资源、领域 `artifacts`、编译警告以及每个图元的来源记录（provenance）组装成一次编译快照，继续阅读 [执行 / 产物来源](/kernel/packages/reconciler/compile-artifacts)；如何把这份 `Scene` 绘制到 SVG / Canvas 并驱动根 `animations` 镜头轨道，则由 [渲染后端 · render](/kernel/packages/render) 承接。
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
     {
-      title: '执行 / 产物来源',
-      description: '查看一次编译如何组装快照及记录图元来源',
-      url: '/kernel/packages/reconciler/compile-artifacts',
-    },
-    { title: '总览', description: '回顾 Core、Reconciler 与 Render 的职责', url: '/kernel/packages/core/' },
-    {
-      title: '编译 / 整体流程',
-      description: '回到 IR 到 Scene 的阶段与就绪关系',
+      title: '编译 / 阶段模型',
+      description: '回顾各实体如何经 canon、compiled 与 Prepared 切片汇入输出',
       url: '/kernel/packages/core/compilation',
     },
-    { title: '编译 / Scope', description: '查看分组、布局和输出投影', url: '/kernel/packages/core/scope-compilation' },
     {
-      title: '编译 / Composite',
-      description: '查看领域产物与试算事务如何产生',
-      url: '/kernel/packages/core/composite-compilation',
+      title: '元素 / Coordinate',
+      description: '进入元素系列，从最基础的位置解析与双空间求值开始逐篇展开',
+      url: '/kernel/packages/core/coordinate',
+    },
+    {
+      title: '元素 / Node',
+      description: '追踪 Node 的形状正文解析、测量反馈、盒模型与图元输出',
+      url: '/kernel/packages/core/node',
+    },
+    {
+      title: '执行 / 产物来源',
+      description: '进入 Reconciler，追踪整图快照组装与图元来源记录',
+      url: '/kernel/packages/reconciler/compile-artifacts',
     },
   ]}
 />
