@@ -30,7 +30,7 @@ const corePage: Page = {
     {
       id: 'definitions',
       label: 'kernel.pkgCoreDefinitions',
-      difficulty: DocDifficulty.Advanced,
+      difficulty: DocDifficulty.Internals,
       meta: { pageType: 'architecture', audience: 'extension-author', sourceOfTruth: 'runtime' },
     },
     {
