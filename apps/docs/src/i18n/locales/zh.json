@@ -549,6 +549,11 @@
     "retry": "重试",
     "showLineHighlight": "显示定位条",
     "hideLineHighlight": "隐藏定位条",
+    "displayMode": "显示方式",
+    "modeAuto": "推荐",
+    "modeAutoWithResolved": "推荐（{{mode}}）",
+    "modeDrawer": "抽屉",
+    "modeDialog": "弹窗",
     "openOnGithub": "在 GitHub 打开",
     "close": "关闭源码"
   },
