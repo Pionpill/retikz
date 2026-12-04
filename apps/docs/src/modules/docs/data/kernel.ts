@@ -36,7 +36,7 @@ const corePage: Page = {
     {
       id: 'providers',
       label: 'kernel.pkgCoreProviders',
-      difficulty: DocDifficulty.Advanced,
+      difficulty: DocDifficulty.Internals,
       meta: { pageType: 'architecture', audience: 'extension-author', sourceOfTruth: 'runtime' },
     },
     {

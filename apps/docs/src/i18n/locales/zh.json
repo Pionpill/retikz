@@ -190,7 +190,7 @@
     "visualCustomShadow": "自定义阴影",
     "visualExtendedUsage": "扩展用法",
     "pkgCoreDefinitions": "扩展 / 能力注册",
-    "pkgCoreProviders": "基础 / 能力依赖",
+    "pkgCoreProviders": "扩展 / 能力依赖",
     "pkgCoreScopeCompilation": "编译 / Scope"
   },
   "library": {

@@ -3,7 +3,7 @@ title: Extension / Capability Registration
 description: Master Core Definition contracts for standard drawing capabilities and Theme, built-in registry keys, single/two-level conflict rules, and guardProviderOutput isolation
 ---
 
-When [Declaration Resolution](/kernel/packages/core/resolution) encounters open-string names like `shape: 'rectangle'` or `arrow: { end: { shape: 'stealth' } }`, it maps serializable names to executable logic. Built-in capabilities and custom extensions share the exact same `Definition → Registry → Consumer` contract.
+**Core owns only the core resolution and compilation backbone, opening arbitrary horizontal capability extension through one unified `Definition → Registry` contract.** When [Declaration Resolution](/kernel/packages/core/resolution) encounters open-string names such as `shape: 'rectangle'` or `arrow: { end: { shape: 'stealth' } }`, it maps serializable names to executable logic so built-in capabilities and custom extensions plug into measurement, layout, and emission on equal footing.
 
 ## How built-ins and custom definitions converge
 

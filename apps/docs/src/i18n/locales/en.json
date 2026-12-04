@@ -190,7 +190,7 @@
     "visualCustomShadow": "Custom shadows",
     "visualExtendedUsage": "Extended usage",
     "pkgCoreDefinitions": "Extension / Capability Registration",
-    "pkgCoreProviders": "Basics / Capability Dependencies",
+    "pkgCoreProviders": "Extension / Capability Dependencies",
     "pkgCoreScopeCompilation": "Compilation / Scope"
   },
   "library": {

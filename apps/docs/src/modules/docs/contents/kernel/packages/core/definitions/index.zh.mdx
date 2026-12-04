@@ -3,7 +3,7 @@ title: 扩展 / 能力注册
 description: 掌握 Core 常规图形能力与 Theme 的 Definition 契约、内置注册键清单、单双级注册表冲突策略，以及 guardProviderOutput 输出隔离机制
 ---
 
-[声明解析](/kernel/packages/core/resolution)在遇到 `shape: 'rectangle'` 或 `arrow: { end: { shape: 'stealth' } }` 等开放字符串时，需要把可序列化名称映射到可执行的计算逻辑。所有内置能力与自定义扩展共用同一套 `Definition → Registry → Consumer` 契约。
+**Core 只负责核心逻辑解析与编译主干，通过统一的 `Definition → Registry` 契约开放任意的横向能力拓展**。[声明解析](/kernel/packages/core/resolution)在遇到 `shape: 'rectangle'` 或 `arrow: { end: { shape: 'stealth' } }` 等开放字符串时，通过这套契约把可序列化名称映射到可执行的计算逻辑，让内置能力与自定义扩展在同等地位接入测量、布局与图元输出。
 
 ## 内置与自定义如何汇流
 
