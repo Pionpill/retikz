@@ -1,0 +1,39 @@
+# 流程图（FlowDiagram）
+
+用于**真实执行流、控制流、数据管道、分支判定与反馈循环**。MDX 预览设 `type="flow"`。
+
+## 核心组件与装配
+
+- 使用 `@retikz/diagram-react/flow` 的 `FlowLayout`、`FlowEntities`、`FlowRelations`、`FlowGroup`，根容器用站点封装的 `PreviewFlowDiagram` 配合 `logicFigureGraphProps()`；仅实际使用次要边时传入 `relationKinds={logicFigureRelationKinds}`。
+- 卡片文字用 `TextBlock` 两行分层（主标题 `13–14px`，次行 `11–12px` `gray`），靠内容自然定宽，不硬写巨大 `minimumSize`。
+
+## 语义词汇与角色配对
+
+`logicFigureGraphProps()` 注入以下 `kind` 词汇，**必须按合法 `role` 配对**（否则运行期校验抛错）：
+
+| `kind`                     | 合法 `role`                                | 含义                                   |
+| -------------------------- | ------------------------------------------ | -------------------------------------- |
+| 省略                       | 实际语义角色                               | 普通主链节点                           |
+| `docs.logic.important`     | `participant` / `activity` / `concept`     | 重要逻辑（`dodgerblue`）               |
+| `docs.logic.importantData` | `event` / `state` / `gateway` / `resource` | 重要数据契约（`darkorange`）           |
+| `docs.logic.secondary`     | 全部                                       | 辅助、背景或派生内容（无描边中性底色） |
+| `docs.logic.algorithm`     | `activity`                                 | 算法或性能机制（`darkviolet`）         |
+
+- 主链关系省略 `kind`，次要依赖用 `role={BuiltinRelationRole.Dependency}` + `kind={LogicFigureRelationKind.Secondary}`。
+
+## 规模控维
+
+按节点规模控制外形、强调色与分组，避免小图出现“彩虹图”或全图上色：
+
+| 规模 | 节点数 | 外形（`role`）                             | 强调色（`kind`）                                         | 分组与线型                         |
+| ---- | ------ | ------------------------------------------ | -------------------------------------------------------- | ---------------------------------- |
+| 小图 | ≤ 5    | 统一 1 种（最多 2 种），不强行混用多种轮廓 | 中性基底 + 最多 1 种强调色（可配 `secondary`）           | 不分组；最多区分主链实线与辅助虚线 |
+| 中图 | 6–9    | 最多 2 种主要外形                          | 中性基底 + 最多 2 种强调色，强调节点不过半               | 仅存在明确跨层或并行边界时加分组   |
+| 大图 | ≥ 10   | 按真实语义区分 `role`                      | 最多 2 种强调色 + `secondary`（第三类才用 `darkviolet`） | 善用分组降噪，跨图同对象保持同色   |
+
+## 布局、换行与路由
+
+- **方向与主链**：默认横向展开，省略 `gap` / `rowGap` / `columnGap` 沿用默认间距；辅助输入从侧边汇入具体阶段。
+- **多行网格折返**：多行 `FlowLayout kind="grid"` 使用 `routing={{ kind: 'orthogonal' }}` 时在 `PreviewFlowDiagram` 上设 `layout={{ direction: 'down' }}`，使行间折返走两行走廊而不绕外圈压过中排。
+- **单折角与边标签**：单折角优先用 `routing={{ kind: '|-' }}` 或 `'-|'`；`|-` / `-|` 折线上带文字时，使用 `label: { text, position: 0.72 }`（或合适比例）将标签移到水平臂中段，避免压在 90° 拐角上。
+- **分组与齐边**：仅在区分多条并行链路或明确跨层边界时使用 `FlowGroup` + `caption`，普通串行主链不加；换行 Flow 的纵向父布局设 `containerWidth="match-largest"`，横向行设 `itemWidth="fill"`，纵向同组并列节点用 `itemWidth="match-largest"`。
