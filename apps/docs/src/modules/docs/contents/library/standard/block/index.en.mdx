@@ -13,7 +13,9 @@ Header has 6px of bottom padding and Content has 6px of top padding, leaving 12p
 
 Header accepts drawings in `prefix` and `suffix`, before and after its main content. Omitted slots take no space. Header top-aligns both slots with the main content by default. Both slots use 14px text, default to no outline and have 8px corners and use the Block's `color` (blue `#2563eb` by default) for text and a 12%-opacity background.
 
-Content, Footer and Section can be omitted, repeated or reordered. Ordinary drawings can be children directly. `BlockInputSection`, `BlockOutputSection`, `BlockLogicSection`, `BlockConstructorSection`, `BlockMethodSection` and `BlockPropertySection` are styled sections: use `title` to override the heading, `summary` for inline content, and children for the body. BlockField requires a `value` (text or a drawing). Omit `label` to start the value at the left edge without a label column or gap, as in Transform Logic. For labeled fields, use the same `labelWidth` across rows to align their values and `valueWidth` to set the wrapping width of text values.
+Content, Footer and Section can be omitted, repeated or reordered. Ordinary drawings can be children directly. `BlockInputSection`, `BlockOutputSection`, `BlockLogicSection`, `BlockConstructorSection`, `BlockMethodSection` and `BlockPropertySection` are styled sections: use `title` to override the heading, `summary` for inline content, and children for the body. BlockField accepts an optional `label` and a required `value`. Both accept a string or text options with a required `text`, such as `{ text: 'POST', style: { font: { weight: 600 } } }`. Only supplied properties override the defaults. Use `layout.maxTextWidth` to limit text wrapping; drawings are not field values.
+
+Labeled fields share the available width equally after the gap. Set `columnRatio={[1, 2]}` to give the label one third and the value two thirds. A section sets the default only for its direct fields; a field can override it. Without an external width constraint, content determines the natural size. Omit the label to give the value the entire row with no column gap.
 
 BlockTitle defaults to the base font size and a weight of 600. Section headings, field labels and string values default to 14px. Headings and labels use `gray` and are not bold by default. Field values retain their own color and style.
 
@@ -21,9 +23,11 @@ BlockTitle defaults to the base font size and a weight of 600. Section headings,
 
 Give the section a unique visible ID, e.g. `id="payload"`, then target `{ id: 'payload', anchor: 'right' }`. The same reference follows the section when it is reordered. To connect to the whole card, target `webhook` instead. IDs inside a local namespace stay local. No port declaration or dotted path is needed.
 
+Give a field an ID such as `payloadField`. The teal paths use `{ id: 'payloadField', anchor: 'in' }` and `anchor: 'out'` at horizontal distances beyond the field edges inherited from the direct section’s padding (8px padding moves each end outward by 8px). A standalone field defaults to zero; set `anchorOutset={{ left: 4, right: 8 }}` to override the distances. The ends remain level with the first laid-out line of the label and value respectively. Without a label both follow the value. Ordinary `left` and `right` still target the middle of the full edge.
+
 ## Without JSX
 
-Import lower-case builders from `@retikz/standard-vanilla/block` to collect providers automatically, or from `@retikz/standard/block` to generate JSON-safe Surface, Flex and Node IR. For direct compilation register the ordinary Surface and Flex definitions and their dependencies. No Block-specific definition is needed.
+Import lower-case builders from `@retikz/standard-vanilla/block` to collect providers automatically. Direct builders from `@retikz/standard/block` produce serializable Block IR. Each component has its own `type`, such as `block` for the shell and `blockSection` for a section. Ordered `children` arrays express nesting; explicit IDs stay on their nodes. Only compilation lowers these to Surface, Flex, Grid and Node. For direct compilation register the definitions in `blockDefinitions` along with `surfaceDefinition`, `gridLayoutDefinition`, `flexLayoutDefinition` and `pathClipDefinition`.
 
 ```ts
 import { block, blockInputSection, blockOutputSection } from '@retikz/standard-vanilla/block';
@@ -32,4 +36,18 @@ const card = block({
   id: 'webhook',
   children: [blockInputSection({ summary: 'start_time' }), blockOutputSection({ id: 'payload', summary: 'JSON' })],
 });
+```
+
+The card above produces the following IR. Both input and output presets are ordinary sections:
+
+```json
+{
+  "namespace": "standard",
+  "type": "block",
+  "id": "webhook",
+  "children": [
+    { "namespace": "standard", "type": "blockSection", "title": "Input", "summary": "start_time" },
+    { "namespace": "standard", "type": "blockSection", "id": "payload", "title": "Output", "summary": "JSON" }
+  ]
+}
 ```

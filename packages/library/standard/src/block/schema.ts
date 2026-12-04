@@ -1,0 +1,105 @@
+import { ChildSchema, CompositeBaseSchema, CssColorSchema, NodeSchema, TextBlockSchema } from '@retikz/core';
+import type { IRChild } from '@retikz/core';
+import { PositiveNumberSchema, NonNegativeNumberSchema } from '@retikz/foundation';
+import { FlexLayoutSchema } from '@retikz/layout/compose';
+import { array, discriminatedUnion, lazy, literal, strictObject, string, tuple, union } from 'zod';
+import type { ZodType } from 'zod';
+
+import { SurfaceSchema } from '../presentation';
+import type { IRBlock } from './builders';
+
+const identity = { ...CompositeBaseSchema.shape, namespace: literal('standard') };
+const drawing: ZodType<IRChild> = lazy(() =>
+  union([BlockPartSchema, ChildSchema.refine(child => !isBlockPart(child))]),
+);
+const flex = FlexLayoutSchema.shape;
+const surface = SurfaceSchema.shape;
+const region = SurfaceSchema.omit({ child: true }).extend({
+  ...identity,
+  position: surface.position.unwrap().optional(),
+  overflow: surface.overflow.unwrap().optional(),
+  padding: surface.padding.unwrap().optional(),
+  cornerRadius: surface.cornerRadius.unwrap().optional(),
+  size: flex.size.unwrap().optional(),
+  gap: flex.gap.unwrap().optional(),
+  alignItems: flex.alignItems.unwrap().optional(),
+  justifyContent: flex.justifyContent.unwrap().optional(),
+  children: array(drawing).optional(),
+});
+const { type: _nodeType, ...nodeFields } = NodeSchema.shape;
+const textOptions = {
+  ...nodeFields,
+  position: NodeSchema.shape.position.unwrap().optional(),
+  text: TextBlockSchema,
+};
+
+const text = { ...textOptions, ...identity };
+const columnRatio = tuple([PositiveNumberSchema, PositiveNumberSchema]).optional();
+const fieldText = union([string(), strictObject(textOptions)]);
+
+export const BlockSchema = region
+  .extend({ type: literal('block'), color: CssColorSchema.optional() })
+  .describe('Card shell that stacks its children in order and sets the theme color for header accents.');
+export const BlockHeaderSchema = region
+  .extend({
+    type: literal('blockHeader'),
+    prefix: drawing.optional(),
+    suffix: drawing.optional(),
+    contentGap: flex.gap.unwrap().optional(),
+  })
+  .describe('Header row with optional prefix and suffix drawings around a vertical stack of children.');
+export const BlockContentSchema = region
+  .extend({ type: literal('blockContent') })
+  .describe('Body of a card that stacks sections and other drawings in declaration order.');
+export const BlockFooterSchema = region
+  .extend({ type: literal('blockFooter') })
+  .describe('Footer row for actions or other drawings, aligned to the end by default.');
+export const BlockSectionSchema = region
+  .extend({
+    type: literal('blockSection'),
+    columnRatio: columnRatio.describe('Default label and value weights for direct field children.'),
+    title: string().optional(),
+    summary: union([string(), drawing]).optional(),
+  })
+  .describe(
+    'Group of drawings with an optional heading and inline summary. Give it an explicit id to target it with a connector.',
+  );
+export const BlockFieldSchema = region
+  .omit({ children: true })
+  .extend({
+    type: literal('blockField'),
+    columnRatio: columnRatio.describe(
+      'Positive label and value weights after the gap. Defaults to the section ratio or [1, 1].',
+    ),
+    anchorOutset: strictObject({ left: NonNegativeNumberSchema, right: NonNegativeNumberSchema })
+      .optional()
+      .describe(
+        'Horizontal distances beyond the field edges for in/out. Defaults to the direct section padding, otherwise zero.',
+      ),
+    label: fieldText.optional().describe('Optional label string or text node options without a type discriminator.'),
+    value: fieldText.describe('Required value string or text node options without a type discriminator.'),
+  })
+  .describe(
+    'Two-column text row. A named field exposes in and out relative to its left and right edges at the first line centers. If the label is absent both follow the value.',
+  );
+export const BlockTitleSchema = strictObject({ ...text, type: literal('blockTitle') }).describe(
+  'Primary title text for a card, styled with a default font weight of 600.',
+);
+export const BlockDescriptionSchema = strictObject({ ...text, type: literal('blockDescription') }).describe(
+  'Secondary text for a short description, typically placed after the card title.',
+);
+
+export const BlockPartSchema = discriminatedUnion('type', [
+  BlockSchema,
+  BlockHeaderSchema,
+  BlockContentSchema,
+  BlockFooterSchema,
+  BlockSectionSchema,
+  BlockFieldSchema,
+  BlockTitleSchema,
+  BlockDescriptionSchema,
+]);
+const blockTypes = new Set<string>(BlockPartSchema.options.map(schema => schema.shape.type.value));
+export function isBlockPart(child: IRChild): child is IRBlock {
+  return 'namespace' in child && child.namespace === 'standard' && blockTypes.has(child.type);
+}

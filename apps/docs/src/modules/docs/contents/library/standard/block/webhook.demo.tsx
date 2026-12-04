@@ -21,8 +21,8 @@ export default function WebhookExample() {
           <BlockDescription>Handles incoming HTTP requests</BlockDescription>
         </BlockHeader>
         <BlockContent>
-          <BlockSection title="Configurations">
-            <BlockField label="Method" value="POST" />
+          <BlockSection title="Configurations" columnRatio={[2, 3]}>
+            <BlockField label="Method" value={{ text: 'POST', style: { font: { weight: 600 } } }} />
             <BlockField label="Endpoint" value="/api/flow/webhook" />
             <BlockField label="Authentication" value="Optional (API key)" />
           </BlockSection>
@@ -32,12 +32,18 @@ export default function WebhookExample() {
             <BlockField value="session_data = { user_id, email }" />
           </BlockLogicSection>
           <BlockOutputSection id="payload">
-            <BlockField label="payload" value="JSON body from request" />
+            <BlockField
+              id="payloadField"
+              label="payload"
+              value={{ text: 'JSON body from request', layout: { maxTextWidth: 95 } }}
+            />
             <BlockField label="headers" value="Metadata from request" />
           </BlockOutputSection>
         </BlockContent>
       </Block>
       <Draw way={[[360, 180], { id: 'payload', anchor: 'right' }]} arrow="->" style={{ stroke: 'darkorange' }} />
+      <Draw way={[[-32, 270], { id: 'payloadField', anchor: 'in' }]} arrow="->" style={{ stroke: 'teal' }} />
+      <Draw way={[{ id: 'payloadField', anchor: 'out' }, [360, 320]]} arrow="->" style={{ stroke: 'teal' }} />
     </Layout>
   );
 }

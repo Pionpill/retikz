@@ -1,7 +1,9 @@
-import { FlexLayout, FlexLayoutItem } from '@retikz/layout-react';
-import { Node } from '@retikz/react';
-import { blockSurfaceAdapter } from '@retikz/standard-vanilla/block';
+import { convertReactToInputScene } from '@retikz/react';
+import type { ReactInputEmbedContext } from '@retikz/react';
+import { blockInputEmbedAdapter } from '@retikz/standard-vanilla/block';
+import { createBlockBuilders, mapBlockChildren } from '@retikz/standard/block';
 import type {
+  BlockPart,
   BlockFieldOptions,
   BlockHeaderOptions,
   BlockOptions,
@@ -9,40 +11,34 @@ import type {
   BlockSectionOptions,
   BlockTextOptions,
 } from '@retikz/standard/block';
-import { createBlockBuilders } from '@retikz/standard/block';
-import type { FC, ReactNode, ReactElement } from 'react';
+import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard/presentation';
+import type { FC, ReactNode } from 'react';
 import { Children, Fragment, isValidElement } from 'react';
 
-import type { SurfaceProps } from '../presentation/surface';
-import { Surface } from '../presentation/surface';
 import type { StandardEmbeddableComponent } from '../shared';
 
-type BlockSurfaceProps = SurfaceProps & { color: string };
-const BlockSurfaceComponent: FC<BlockSurfaceProps> = () => null;
-const BlockSurface = BlockSurfaceComponent as StandardEmbeddableComponent<BlockSurfaceProps>;
-BlockSurface.isTier2Embeddable = true;
-BlockSurface.inputEmbedAdapter = blockSurfaceAdapter;
-BlockSurface.createInputEmbedProps = Surface.createInputEmbedProps;
-
-const builders = createBlockBuilders<ReactNode, ReactElement>({
-  blockSurface: ({ child, ...props }) => <BlockSurface {...props}>{child}</BlockSurface>,
-  node: ({ type: _type, text, ...props }) => <Node {...props} text={text ?? ''} />,
-  surface: ({ child, ...props }) => <Surface {...props}>{child}</Surface>,
-  flex: ({ children, ...props }) => (
-    <FlexLayout {...props}>
-      {children.map(({ child, kind: _kind, key, ...item }, index) => (
-        <FlexLayoutItem key={key ?? index} {...item}>
-          {child}
-        </FlexLayoutItem>
-      ))}
-    </FlexLayout>
-  ),
-});
+type PartProps = { part: BlockPart<ReactNode> };
+const PartComponent: FC<PartProps> = () => null;
+const Part = PartComponent as StandardEmbeddableComponent<PartProps>;
+Part.isTier2Embeddable = true;
+Part.inputEmbedAdapter = blockInputEmbedAdapter;
+Part.createInputEmbedProps = (props, context: ReactInputEmbedContext) =>
+  mapBlockChildren((props as PartProps).part, (child, path) => {
+    const children = convertReactToInputScene(child, { embedIdPrefix: [context.id, ...path].join(':') }).children;
+    if (children.length !== 1)
+      throw new RetikzStandardError({
+        code: RetikzStandardErrorCode.AuthoringInvalid,
+        message: 'Block drawing slots require one drawing.',
+        details: { path },
+      });
+    return children[0];
+  });
+const builders = createBlockBuilders((part: BlockPart<ReactNode>) => <Part part={part} />);
 type WithChildren<TOptions> = Omit<TOptions, 'children'> & { children?: ReactNode };
 export type BlockProps = WithChildren<BlockOptions<ReactNode>>;
 export type BlockHeaderProps = WithChildren<BlockHeaderOptions<ReactNode>>;
 export type BlockSectionProps = WithChildren<BlockSectionOptions<ReactNode>>;
-export type BlockFieldProps = BlockFieldOptions<ReactNode>;
+export type BlockFieldProps = BlockFieldOptions;
 export type BlockTextProps = Omit<BlockTextOptions, 'text'> &
   ({ text: BlockTextOptions['text']; children?: never } | { children: string; text?: never });
 
@@ -57,7 +53,8 @@ function drawings(children: ReactNode): Array<ReactNode> {
 }
 /** 仅展开 React.Fragment 与有序 children，布局和样式由 Standard 定义。 */
 function regionProps<TProps extends BlockProps>(props: TProps) {
-  return { ...props, children: drawings(props.children) };
+  const { children, ...rest } = props;
+  return children === undefined ? rest : { ...rest, children: drawings(children) };
 }
 export const Block = (props: BlockProps) => builders.block(regionProps(props));
 export const BlockHeader = (props: BlockHeaderProps) => builders.blockHeader(regionProps(props));
