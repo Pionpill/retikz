@@ -19,9 +19,9 @@ Header accepts drawings in `prefix` and `suffix`, before and after its main cont
 
 Content, Footer and Section can be omitted, repeated or reordered. Ordinary drawings can be children directly. `BlockInputSection`, `BlockOutputSection`, `BlockLogicSection`, `BlockConstructorSection`, `BlockMethodSection` and `BlockPropertySection` are styled sections: use `title` to override the heading, `summary` for inline content, and children for the body. BlockField accepts an optional `label` and a required `value`. Both accept a string or text options with a required `text`, such as `{ text: 'POST', style: { font: { weight: 600 } } }`. Only supplied properties override the defaults. Use `layout.maxTextWidth` to limit text wrapping; drawings are not field values.
 
-Labeled fields share the available width equally after the gap. Set `columnRatio={[1, 2]}` to give the label one third and the value two thirds. A section sets the default only for its direct fields; a field can override it. Without an external width constraint, content determines the natural size. Omit the label to give the value the entire row with no column gap.
+Labeled fields split the available width after the gap `1:2` horizontally by default (one third for the label, two thirds for the value). Set `columnRatio={[1, 1]}` to share the width equally, or set `fieldDirection="column"` on a section (or `direction="column"` on a field) to stack the label above the value. `BlockMethodSection` and `BlockConstructorSection` default to `fieldDirection="column"`. Section settings apply only to direct fields and can be overridden per field. Without an external width constraint, content determines the natural size. Omit the label to give the value the entire row with no column gap.
 
-BlockTitle defaults to 14px and a weight of 600. Section headings, field labels and string values default to 14px. Headings and labels use `gray` and are not bold by default. Field values retain their own color and style.
+BlockTitle defaults to 14px and a weight of 600. Section headings, field labels and string values default to 14px. Headings and labels use `gray` and are not bold by default. Field values retain their own color and style. A section also accepts `footnote` to place a 12px gray note after its children.
 
 ## Connect by ID
 

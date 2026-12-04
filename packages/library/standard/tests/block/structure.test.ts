@@ -23,6 +23,8 @@ import {
   blockField,
   blockHeader,
   blockSection,
+  blockMethodSection,
+  blockConstructorSection,
   blockTitle,
   blockDescription,
 } from '../../src/block';
@@ -203,13 +205,13 @@ describe('Block 内部结构编译', () => {
     const size = { x: { kind: 'fixed' as const, value: 248 } };
     const value = { id: 'value', text: 'v' };
     for (const label of ['', { text: 'Name', style: { font: { weight: 600 } } }]) {
-      expect(bounds(compile(blockField({ label, value, size })), 'value').x).toBe(128);
+      expect(bounds(compile(blockField({ label, value, size })), 'value').x).toBe(88);
     }
     expect(bounds(compile(blockField({ value, size })), 'value').x).toBe(0);
     const group = compile(
       blockSection({
         size,
-        columnRatio: [1, 2],
+        columnRatio: [1, 1],
         children: [
           blockField({ label: 'A', value }),
           blockField({ label: 'B', value: { id: 'override', text: 'v' }, columnRatio: [3, 1] }),
@@ -217,9 +219,9 @@ describe('Block 内部结构编译', () => {
         ],
       }),
     );
-    expect(bounds(group, 'value').x).toBe(88);
+    expect(bounds(group, 'value').x).toBe(128);
     expect(bounds(group, 'override').x).toBe(188);
-    expect(bounds(group, 'nested').x).toBe(128);
+    expect(bounds(group, 'nested').x).toBe(88);
     expect(compile(blockField({ value })).observed.slotSize.width).toBeGreaterThan(0);
   });
 
@@ -377,5 +379,69 @@ describe('Block 内部结构编译', () => {
     expect(compile(block({ children: [node('duplicate'), node('duplicate')] })).warnings).toEqual(
       expect.arrayContaining([expect.objectContaining({ code: 'DUPLICATE_NODE_ID' })]),
     );
+  });
+
+  it('Section footnote 在末尾渲染为 12px 灰色附注', () => {
+    const plain = compile(blockSection({ title: 'Body', children: [blockField({ value: 'step 1' })] }));
+    const withFootnote = compile(
+      blockSection({
+        title: 'Body',
+        children: [blockField({ value: 'step 1' })],
+        footnote: 'Note: helper',
+      }),
+    );
+    const texts = (primitives: ReadonlyArray<ScenePrimitive>): Array<Extract<ScenePrimitive, { type: 'text' }>> =>
+      primitives.flatMap(primitive =>
+        primitive.type === 'text' ? [primitive] : primitive.type === 'group' ? texts(primitive.children) : [],
+      );
+    const allTexts = texts(withFootnote.output.scene.primitives);
+    const footnoteText = allTexts.find(item => item.lines.some(line => line.text === 'Note: helper'));
+    expect(footnoteText).toBeDefined();
+    expect(footnoteText!.fill).toBe('gray');
+    expect(footnoteText!.fontSize).toBe(12);
+    expect(allTexts.at(-1)).toBe(footnoteText);
+    expect(withFootnote.observed.slotSize.height).toBeGreaterThan(plain.observed.slotSize.height);
+  });
+
+  it('BlockSection fieldDirection 与 BlockField direction 支持上下/左右布局，方法与构造预设默认上下', () => {
+    const size = { x: { kind: 'fixed' as const, value: 248 } };
+    const stacked = compile(
+      blockSection({
+        size,
+        fieldDirection: 'column',
+        children: [
+          blockField({
+            label: { id: 'lbl', text: 'toLocal' },
+            value: { id: 'val', text: '(world: IRPosition) => IRPosition' },
+          }),
+          blockField({ label: 'row', value: { id: 'rowVal', text: 'v' }, direction: 'row' }),
+          blockSection({
+            children: [blockField({ label: 'nested', value: { id: 'nestedVal', text: 'v' } })],
+          }),
+        ],
+      }),
+    );
+    expect(bounds(stacked, 'val').x).toBe(bounds(stacked, 'lbl').x);
+    expect(bounds(stacked, 'val').y).toBeGreaterThan(bounds(stacked, 'lbl').y);
+    expect(bounds(stacked, 'rowVal').x).toBe(88);
+    expect(bounds(stacked, 'nestedVal').x).toBe(88);
+
+    const method = compile(
+      blockMethodSection({
+        size,
+        children: [blockField({ label: { id: 'mLbl', text: 'fn' }, value: { id: 'mVal', text: '() => void' } })],
+      }),
+    );
+    expect(bounds(method, 'mVal').x).toBe(bounds(method, 'mLbl').x);
+    expect(bounds(method, 'mVal').y).toBeGreaterThan(bounds(method, 'mLbl').y);
+
+    const ctor = compile(
+      blockConstructorSection({
+        size,
+        children: [blockField({ label: { id: 'cLbl', text: 'constructor' }, value: { id: 'cVal', text: '()' } })],
+      }),
+    );
+    expect(bounds(ctor, 'cVal').x).toBe(bounds(ctor, 'cLbl').x);
+    expect(bounds(ctor, 'cVal').y).toBeGreaterThan(bounds(ctor, 'cLbl').y);
   });
 });
