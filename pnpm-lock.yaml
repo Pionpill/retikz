@@ -1034,6 +1034,12 @@ importers:
       '@retikz/extension':
         specifier: workspace:^
         version: link:../extension
+      '@retikz/foundation':
+        specifier: workspace:^
+        version: link:../../kernel/foundation
+      '@retikz/layout':
+        specifier: workspace:^
+        version: link:../layout
       '@retikz/standard':
         specifier: workspace:*
         version: link:../standard
