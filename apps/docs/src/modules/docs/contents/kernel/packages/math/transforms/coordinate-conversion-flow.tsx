@@ -5,6 +5,7 @@ import type { FC } from 'react';
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram as FlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
+  LogicFigureEntityKind,
   logicFigureGraphProps,
   LogicFigureRelationKind,
   logicFigureRelationKinds,
@@ -20,7 +21,11 @@ const Demo: FC<CoordinateConversionFlowI18nFigureProps> = props => {
   const i18n = coordinateConversionFlowI18n[lang];
 
   return (
-    <FlowDiagram {...logicFigureGraphProps()} relationKinds={logicFigureRelationKinds}>
+    <FlowDiagram
+      {...logicFigureGraphProps()}
+      relationKinds={logicFigureRelationKinds}
+      style={{ maxWidth: '100%', height: 'auto' }}
+    >
       <FlowLayout kind="linear" id="conversion" direction="right" align="center">
         <FlowEntities items={[{ id: 'local-point', text: i18n.label1, role: 'participant' }]} />
         <FlowLayout kind="linear" id="left-steps" direction="down" align="center">
@@ -46,7 +51,8 @@ const Demo: FC<CoordinateConversionFlowI18nFigureProps> = props => {
             {
               id: 'centered-shape',
               text: i18n.label4,
-              role: 'resource',
+              role: 'activity',
+              kind: LogicFigureEntityKind.Secondary,
             },
           ]}
         />

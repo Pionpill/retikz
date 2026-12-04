@@ -62,7 +62,8 @@ it.each([undefined, '#bc3210'])('binds both header slots to the nearest block co
   const svg = renderToSvg(compileToScene(jsx).scene);
   expect(svg.match(new RegExp('fill="' + (color ?? '#2563eb') + '"', 'g'))).toHaveLength(4);
   expect(svg).not.toMatch(/<rect\b[^>]* stroke="currentColor"/);
-  expect(svg.match(/font-size="14"/g)).toHaveLength(2);
+  expect(svg.match(/font-size="14"/g)).toHaveLength(1);
+  expect(svg.match(/font-size="12"/g)).toHaveLength(1);
   expect(svg.match(/fill-opacity="0\.12"/g)).toHaveLength(2);
 });
 

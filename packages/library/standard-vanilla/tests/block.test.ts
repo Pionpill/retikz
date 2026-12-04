@@ -24,7 +24,7 @@ it('从源槽位向展开后的不同路径转交运行时输入', () => {
       block({
         children: [
           blockHeader({
-            size: { x: { kind: 'fixed', value: 320 } },
+            size: { x: { kind: 'fixed', value: 420 } },
             prefix: slot('prefix-ready'),
             suffix: slot('suffix-ready'),
             children: [slot('body-ready')],
