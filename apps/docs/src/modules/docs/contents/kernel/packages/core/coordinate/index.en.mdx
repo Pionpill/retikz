@@ -1,0 +1,131 @@
+---
+title: Element / Coordinate
+description: 'Trace Coordinate end-to-end across Core resolution and compilation: five position forms and local/world dual-space evaluation'
+---
+
+**Coordinate is a lightweight helper element: it declares only a zero-size named point with no visual primitives, yet it reuses Core's shared position resolution and dual-space evaluation (also used by Node positioning, Scope placement, and Path targets).** Opening the **Element** series from the simplest case, this page walks through `resolveCoordinate → compileCoordinate` across static normalization and dual-space evaluation.
+
+## Atomic chain and shared target entry
+
+Coordinate's pipeline is compact: <ApiSourceLink label="resolveCoordinate" path="packages/kernel/core/src/resolve/coordinate/resolve.ts" startLine={7}>`resolveCoordinate`</ApiSourceLink> fills static defaults into <ApiSourceLink label="CanonicalCoordinate" path="packages/kernel/core/src/resolve/coordinate/types.ts" startLine={5}>`CanonicalCoordinate`</ApiSourceLink>, and <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={15}>`compileCoordinate`</ApiSourceLink> calls shared <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink>, wrapping `localPoint` into <ApiSourceLink label="CompiledCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={9}>`CompiledCoordinate`</ApiSourceLink>.
+
+The lower `evaluatePositionTarget` branch shows how Path and `between` reuse the same context while preserving reference geometry:
+
+<ComponentPreview files="coordinate-flow" size="md" hideCode type="flow" />
+
+Boundary note: Core returns only the local coordinate `CompiledCoordinate.position`. Projecting it into world space, publishing it to the namespace, and feeding parent Scope layout belong to the caller (Reconciler's `visitCoordinate`).
+
+## Resolution: five position forms and static defaults
+
+Coordinate does not participate in style inheritance or theming (see [Contract / Declaration Resolution](/kernel/packages/core/resolution)); its dedicated resolution step is <ApiSourceLink label="resolvePosition" path="packages/kernel/core/src/resolve/position/resolve.ts" startLine={38}>`resolvePosition`</ApiSourceLink>, consuming <ApiSourceLink label="PositionResolveContext" path="packages/kernel/core/src/resolve/position/types.ts" startLine={39}>`PositionResolveContext`</ApiSourceLink> (carrying only `nodeDistance`) to normalize the five forms of <ApiSourceLink label="CoordinateSchema" path="packages/kernel/core/src/schemas/node/coordinate.ts" startLine={12}>`CoordinateSchema`</ApiSourceLink> into <ApiSourceLink label="CanonicalPosition" path="packages/kernel/core/src/resolve/position/types.ts" startLine={31}>`CanonicalPosition`</ApiSourceLink>:
+
+<ComponentPreview files="coordinate-resolve" size="xxl" hideCode type="illustration" />
+
+| Form            | Example                                                  | Fixed during resolve                                                                                                                                                                       | Computed during compile                                        |
+| --------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| **Tuple**       | `[20, 10]`                                               | Preserved as a fixed pair                                                                                                                                                                  | Used directly as `localPoint`, then `toWorld`                  |
+| **Polar**       | `{ angle: 90, radius: 40 }`                              | Defaults missing `origin` to `[0, 0]`, recurses on nested polar                                                                                                                            | Evaluates origin locally, offsets by degree angle under y-down |
+| **Directional** | `{ of: 'A', direction: 'right' }`                        | Fills missing `distance` from `nodeDistance`                                                                                                                                               | Reads `A`'s center into local space, shifts by `distance`      |
+| **Offset**      | `{ of: 'A', offset: [40, 0] }`                           | Keeps `offset`, normalizes nested polar base                                                                                                                                               | Evaluates base locally, adds `offset` in **local space**       |
+| **Between**     | `{ between: [{ id: 'A' }, { id: 'B' }], fraction: 0.5 }` | Recurses over both <ApiSourceLink label="AbsoluteTargetSchema" path="packages/kernel/core/src/schemas/position/between.ts" startLine={18}>`AbsoluteTargetSchema`</ApiSourceLink> endpoints | Evaluates both world targets, interpolates, then `toLocal`     |
+
+```ts
+// Resolution fills static defaults only—no reference lookup or transform inspection (Reconciler defaults nodeDistance to 24)
+resolvePosition({ angle: 90, radius: 40 }, { nodeDistance: 24 });
+// => { origin: [0, 0], angle: 90, radius: 40 }
+
+resolvePosition({ of: 'A', direction: 'right' }, { nodeDistance: 24 });
+// => { of: 'A', direction: 'right', distance: 24 }
+```
+
+## Compilation: dual-space `localPoint` and `worldPoint`
+
+During compilation, the caller builds <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={45}>`PositionEvaluateContext`</ApiSourceLink> via <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={53}>`createPositionEvaluateContext`</ApiSourceLink>, injecting four narrow capabilities into Core:
+
+- `lookupReference`: queries a registered reference's geometry and readiness within the visible namespace;
+- `toLocal` / `toWorld`: projects coordinates between the current Scope's local space and world space;
+- `nodeDistance`: provides the fallback distance for directional positioning;
+- `evaluateBetweenWorld` (optional): evaluates the world coordinate of a `between` interpolation.
+
+<ComponentPreview files="coordinate-compile" size="xxxl" hideCode type="illustration" />
+
+Calling <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink> returns <ApiSourceLink label="PositionEvaluation" path="packages/kernel/core/src/compile/reference/types.ts" startLine={59}>`PositionEvaluation`</ApiSourceLink> (`localPoint` + `worldPoint`), and <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={15}>`compileCoordinate`</ApiSourceLink> extracts `localPoint` into `CompiledCoordinate.position`. Below are the details of the three core context callbacks:
+
+### `lookupReference`: reference lookup and read kinds
+
+Implemented by the outer host over the visible namespace, `lookupReference(id, kind?)` returns a <ApiSourceLink label="PositionReferenceView" path="packages/kernel/core/src/compile/reference/types.ts" startLine={35}>`PositionReferenceView`</ApiSourceLink> (`state`, `geometry`, and optional `irPath`) or `undefined`:
+
+<ComponentPreview files="coordinate-lookup" size="md" hideCode type="flow" />
+
+- **Read-kind gating**: The second parameter <ApiSourceLink label="ReferenceReadKind" path="packages/kernel/core/src/compile/reference/types.ts" startLine={21}>`ReferenceReadKind`</ApiSourceLink> separates point-only reads from boundary/anchor reads. `evaluatePosition` passes `'position'` for string references and directional bases so center-point queries succeed even on a named Scope placeholder, whereas target evaluation passes `'boundary'` or `{ anchor, boundary? }` so unfinalized placeholders are rejected.
+- **Recoverable failure on miss**: Whenever `lookupReference` returns `undefined`, `evaluatePosition` returns `null`, and `compileCoordinate` wraps it in a `LayoutProbeRecoverableError` so Composite layout probing can discard candidates cleanly while normal compilation aborts.
+
+### `toLocal` and `toWorld`: local/world dual-space conversion
+
+The factory <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={53}>`createPositionEvaluateContext`</ApiSourceLink> wraps the accumulated Scope transform into inverse projections: `toLocal` maps world coordinates back into the enclosing Scope's local space, and `toWorld` projects local coordinates out to world space.
+
+- Tuples, polar positions, directional positions, and local offsets compute `localPoint` in the enclosing Scope first, then derive `worldPoint` via `toWorld`;
+- Top-level string references and `between` preserve their world coordinate directly and compute `localPoint` via `toLocal`, avoiding round-trip distortion.
+
+For example, given node `A` at world `[100, 50]` inside a Scope translated to `[100, 50]` with `scale: 2`, evaluating `{ of: 'A', offset: [40, 0] }` proceeds in four steps:
+
+<DocSteps>
+<DocStep title="Look up the world reference">
+
+Calls `lookupReference('A')` to retrieve `A`'s world coordinate `[100, 50]`.
+
+</DocStep>
+<DocStep title="Invert into the enclosing Scope's local space">
+
+Calls `toLocal([100, 50])`, inverting the Scope transform (translate `[100, 50]`, scale `2`) to local `[0, 0]`.
+
+</DocStep>
+<DocStep title="Apply the local offset">
+
+Adds `offset: [40, 0]` in local space, yielding `localPoint: [40, 0]`.
+
+</DocStep>
+<DocStep title="Project back to world space">
+
+Calls `toWorld([40, 0])` to obtain `worldPoint: [180, 50]` (`100 + 40 × 2`) for cross-Scope references.
+
+</DocStep>
+</DocSteps>
+
+### `evaluateBetweenWorld`: world-space endpoint interpolation
+
+Both endpoints of `between` are <ApiSourceLink label="AbsoluteTargetSchema" path="packages/kernel/core/src/schemas/position/between.ts" startLine={18}>`AbsoluteTargetSchema`</ApiSourceLink> values that may reference node anchors, connection boundaries, target world offsets, or nested `between` expressions, going beyond point-only evaluation:
+
+<ComponentPreview files="coordinate-between" size="md" hideCode type="illustration" />
+
+- Context factory <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={98}>`createPositionEvaluateContext`</ApiSourceLink> delegates `evaluateBetweenWorld` to <ApiSourceLink label="evaluatePositionTargetWorld" path="packages/kernel/core/src/compile/reference/target.ts" startLine={8}>`evaluatePositionTargetWorld`</ApiSourceLink>, resolving both endpoints' world `referencePoint`;
+- Once both endpoints resolve, it linearly interpolates via `lerp(start, end, fraction)` and verifies both coordinates are finite;
+- If `evaluateBetweenWorld` is omitted, either endpoint fails to resolve, or the interpolated point is non-finite, it returns `null`; otherwise `evaluatePosition` keeps the world point directly and derives `localPoint` through `toLocal`.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Compile / Stage Model',
+      description: 'Review where Coordinate sits in the five-entity dependency topology',
+      url: '/kernel/packages/core/compilation',
+    },
+    {
+      title: 'Element / Node',
+      description:
+        'See how Node layers shape/text resolution, self-anchor alignment, and sizing onto position evaluation',
+      url: '/kernel/packages/core/node',
+    },
+    {
+      title: 'Element / Path',
+      description: 'See how Path target binding consumes evaluatePositionTarget and boundaries',
+      url: '/kernel/packages/core/path',
+    },
+    {
+      title: 'Execution / Element Assembly',
+      description: 'Follow how Reconciler publishes CompiledCoordinate into the namespace and parent layout',
+      url: '/kernel/packages/reconciler/compile-elements',
+    },
+  ]}
+/>

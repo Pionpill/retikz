@@ -52,7 +52,7 @@ const corePage: Page = {
       meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
     },
     {
-      id: 'coordinates',
+      id: 'coordinate',
       label: 'kernel.pkgCoreCoordinates',
       difficulty: DocDifficulty.Internals,
       meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
