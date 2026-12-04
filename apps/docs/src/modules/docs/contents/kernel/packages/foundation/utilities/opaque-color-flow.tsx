@@ -21,7 +21,11 @@ const Demo: FC<OpaqueColorFlowI18nFigureProps> = props => {
   const i18n = opaqueColorFlowI18n[lang];
 
   return (
-    <FlowDiagram {...logicFigureGraphProps()} relationKinds={logicFigureRelationKinds}>
+    <FlowDiagram
+      {...logicFigureGraphProps()}
+      relationKinds={logicFigureRelationKinds}
+      style={{ maxWidth: '100%', height: 'auto' }}
+    >
       <FlowLayout kind="linear" id="rows" direction="down" align="center">
         <FlowLayout kind="linear" id="prepare" direction="right" align="center">
           <FlowEntities
@@ -32,8 +36,8 @@ const Demo: FC<OpaqueColorFlowI18nFigureProps> = props => {
                 text: i18n.label2,
                 role: 'activity',
               },
-              { id: 'parse', text: i18n.label3, role: 'activity', kind: LogicFigureEntityKind.Important },
-              { id: 'colors', text: i18n.label4, role: 'resource', kind: LogicFigureEntityKind.Secondary },
+              { id: 'parse', text: i18n.label3, role: 'activity' },
+              { id: 'colors', text: i18n.label4, role: 'activity', kind: LogicFigureEntityKind.Secondary },
             ]}
           />
         </FlowLayout>
@@ -44,9 +48,8 @@ const Demo: FC<OpaqueColorFlowI18nFigureProps> = props => {
                 id: 'backdrop',
                 text: i18n.label5,
                 role: 'activity',
-                kind: LogicFigureEntityKind.Important,
               },
-              { id: 'compose', text: i18n.label6, role: 'activity', kind: LogicFigureEntityKind.Algorithm },
+              { id: 'compose', text: i18n.label6, role: 'activity', kind: LogicFigureEntityKind.Important },
               { id: 'output', text: '#rrggbb', role: 'participant' },
             ]}
           />

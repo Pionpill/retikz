@@ -21,17 +21,17 @@ const adapterManifests = [
 ];
 
 describe('Standard 包导出', () => {
-  it('公开三个 Standard 组件系列', () => {
-    const entries = ['.', './shape', './presentation', './collection'];
+  const entries = ['.', './shape', './presentation', './collection', './block'];
 
+  it('公开四个 Standard 组件系列', () => {
     expect(Object.keys(standardManifest.exports)).toEqual(entries);
     expect(Object.keys(standardManifest.publishConfig.exports)).toEqual(entries);
   });
 
   it('通过两个适配器公开相同的系列子路径', () => {
     for (const manifest of adapterManifests) {
-      expect(Object.keys(manifest.exports)).toEqual(['.', './shape', './presentation', './collection']);
-      expect(Object.keys(manifest.publishConfig.exports)).toEqual(['.', './shape', './presentation', './collection']);
+      expect(Object.keys(manifest.exports)).toEqual(entries);
+      expect(Object.keys(manifest.publishConfig.exports)).toEqual(entries);
     }
   });
 });

@@ -1,201 +1,181 @@
 ---
-title: 基础 / 语义解析
-description: 理解 Core 如何用 IR 与 Schema 定义绘图语义，再结合上下文将简写、继承和能力引用确定为编译可消费的结构
+title: 契约 / 声明解析
+description: 追踪 IRXxx 如何结合 Scope 继承、Theme 色板与能力注册表，经纯数据解析确定化为 CanonicalXxx
 ---
 
-[Core 总览](/kernel/packages/core)区分了图形声明、原子编译阶段和 Reconciler 的调度职责。本页从一个节点的 `shadow: 'md'` 出发，追踪声明如何经过 Schema 约束、字段语义描述与 resolve，成为下游可以直接消费的阴影配置。
+[语义基础](/kernel/packages/core/contracts)梳理了元素从 `Input` 到 `Compiled` 的四态数据演进。本篇聚焦其中承上启下的第二步——**`IRXxx` → `CanonicalXxx`**，拆解 Core 如何把稀疏的可序列化声明（省略字段、阴影预设、数值混色与形状名）结合 Scope 继承、Theme 色板与能力注册表，解析为下游编译可直接消费的确定化数据结构。
 
-这里的终点是“语义已经确定、可以继续编译”的结构。文字有多大、节点最终放在哪里、连线如何与边界相交，需要后续布局与几何求值才能回答。
+## 为什么必须先解析再编译
 
-## 整体流程
+作者侧表达追求简洁：一个节点可以只写 `style: { fill: 0.12, shadow: 'md' }`，把线宽留给外层 Scope，把形状写成字符串 `'rectangle'`。但如果布局、路径和渲染阶段各自去猜默认值、查继承链、展开阴影预设和找形状实现，规则很快就会分叉。
 
-IR 是作者保存或传入的图形声明。Schema 定义它允许的结构；resolve 在当前默认配置和能力上下文就绪时，展开声明中的不同写法，产出 Canonical 或带有额外绑定信息的 Resolution。
+声明解析（`resolve`）属于**纯数据解析阶段**：在进入任何几何测量之前，把“这份声明在当前作用域与能力表下的完整参数与绑定结果”唯一确定下来。下图展示稀疏的 `IRXxx` 如何与调用方传入的解析上下文（Scope 默认值、Theme、能力注册表）共同完成合并与展开，产出 `CanonicalXxx`：
 
-下图区分两种输入来源：JSON 等外部数据先由 Schema 校验；已经类型明确的 TypeScript 声明可以直接进入解析。图中箭头表示数据交接，不代表每次编译都先执行一个全局 Schema pass。
+<ComponentPreview files="resolution-overview" size="sm" hideCode type="flow" />
 
-<ComponentPreview files="resolution-overview" size="lg" hideCode type="flow" />
+每个实体的解析器都是按类型拆开的纯函数（`resolveNode`、`resolvePath`、`resolveScope`、`resolveCoordinate`、`resolveComposite`），由 Reconciler 按树遍历顺序准备父级上下文并逐个调用。
 
-Reconciler 负责准备上下文和安排调用，Core 提供对应领域的 resolver。本文用 Node 展开一条具体主线；Path、Scope 与 Composite 按各自需要的上下文执行，不要求所有元素同时完成 resolve。
+## 先合并继承，再补默认与展开
 
-## IR 与 Schema
+样式解析最容易犯的错误是过早补默认值——一旦在子层提前填上默认线宽 `1`，父 Scope 的 `node.strokeWidth: 2` 就会被遮盖。因此 Core 严格执行**先合并稀疏声明，再展开简写与缺省值**。
 
-下面是一份节点声明。它只保存绘图意图：节点 A 使用中等阴影预设，文字是 A。
+以节点 A 为例，合并过程按严格优先级叠加三层来源（<ApiSourceLink label="mergeNodeStyle" path="packages/kernel/core/src/resolve/style/node.ts" startLine={9}>`mergeNodeStyle`</ApiSourceLink>）：
 
-```json
-{
-  "type": "node",
-  "id": "A",
-  "text": "A",
-  "style": { "shadow": "md" }
-}
+<DocSteps>
+<DocStep title="Scope 通用样式（最底层基准）">
+
+外层 Scope 的通用样式通道（`defaults.style`）作为基准生效：
+
+```ts
+// defaults.style
+{ color: '#2563eb', strokeWidth: 1 }
 ```
 
-IR 是所有 DSL 最终遵循的统一规范，100% 可用 JSON 表达，由 Zod Schema 定义和管理。
+</DocStep>
+<DocStep title="Scope 实体通道（覆盖同名通用字段）">
 
-Schema 允许省略部分字段，并定义输入的校验规则。外部数据在 Schema 入口完成结构校验；进入 resolve 后，再结合上下文补全默认值并检查语义约束。
+对应实体通道（`defaults.node` / `defaults.path`）覆盖同名通用字段；这里把线宽覆盖为 `2`，并指定节点默认阴影：
 
-为简化声明，Schema 保留了一部分语法糖，例如 `shadow: 'md'`。resolve 会将它展开为包含偏移、模糊和颜色的内部数据结构，供后续编译使用。
+```ts
+// defaults.node
+{ strokeWidth: 2, shadow: { offsetX: 0, offsetY: 2, blur: 4 } }
+```
+
+</DocStep>
+<DocStep title="元素自身声明（最高优先级）">
+
+节点自身样式拥有最高优先级；省略或显式写为 `undefined` 的字段视为未声明，保留继承值：
+
+```ts
+// 节点 A 自身稀疏声明（省略 strokeWidth）
+{ fill: 0.12, shadow: 'md' }
+```
+
+</DocStep>
+<DocStep title="叠加结果（尚未展开预设与数值色）">
+
+三层合并完成：`color` 沿用 `'#2563eb'`，`strokeWidth` 继承节点通道的 `2`，`shadow` 整体替换为 `'md'`，数值色与预设留待后续步骤统一展开：
+
+```ts
+{ color: '#2563eb', strokeWidth: 2, fill: 0.12, shadow: 'md' }
+```
+
+</DocStep>
+</DocSteps>
+
+像透明度这类可拆分字段会按子维度细粒度合并（<ApiSourceLink label="mergeGraphicStyle" path="packages/kernel/core/src/resolve/style/opacity.ts" startLine={16}>`mergeGraphicStyle`</ApiSourceLink>、<ApiSourceLink label="resolveGraphicOpacity" path="packages/kernel/core/src/resolve/style/opacity.ts" startLine={30}>`resolveGraphicOpacity`</ApiSourceLink>）；而 `shadow` 属于整体覆盖字段——节点若声明了自己的阴影对象，不会把父级阴影的子字段拼进来，想在某预设上微调时在自身对象里显式写出 `{ preset: 'md', blur: 10 }` 即可。
+
+这也呼应了上一篇的“入口单次校验”原则：内部跨阶段传递已收窄的数据时跳过重复 Zod parse，正是为了防止 Schema 默认值提前物化而破坏继承链。
+
+## 四类确定化规则
+
+完成稀疏合并后，声明解析按四类独立规则把主题、数值色、值简写与能力名全部定型：
+
+### Theme 继承
+
+在 Scope 边界合并当前层稀疏 `IRTheme` 与父级 `CanonicalTheme`（根默认 <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={8}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink>）。当主题名与明暗模式都未变化时，<ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={23}>`resolveTheme`</ApiSourceLink> **直接返回父级原引用**，省去色板重算并支持下游引用相等判断；只有真正切换主题或模式时，才重新计算并冻结新对象。
+
+```ts
+// 未切换 name / mode：零分配短路径
+resolveTheme({ mode: 'light' }, parentLightTheme) === parentLightTheme; // true
+
+// 切换 mode：查注册表生成并冻结新 CanonicalTheme
+resolveTheme({ mode: 'dark' }, parentLightTheme); // 新的 dark CanonicalTheme
+```
+
+### 数值混色
+
+`fill` 或 `stroke` 写成 `[0, 1]` 之间的数值时，<ApiSourceLink label="resolveContextualColor" path="packages/kernel/core/src/resolve/style/contextual-color.ts" startLine={26}>`resolveContextualColor`</ApiSourceLink> 将其视为主色 `masterColor` 的不透明度倍率，按当前明暗模式选取底色（浅色 `#ffffff`、深色 `#000000`）静态预合成不透明 CSS 颜色；缺少主色或主色非法时直接抛出 `RetikzCoreErrorCode.Color`。
+
+```ts
+// masterColor = '#2563eb'，fill = 0.12
+// 浅色底 #ffffff 预合成 → '#e5ecfd'
+// 深色底 #000000 预合成 → '#040c1c'
+// 无 masterColor       → throw RetikzCoreError(Color)
+```
+
+### 值简写展开
+
+预设名与局部覆盖对象在解析期全部展开为规范结构。以阴影（<ApiSourceLink label="resolveDropShadow" path="packages/kernel/core/src/resolve/style/drawable.ts" startLine={14}>`resolveDropShadow`</ApiSourceLink> → <ApiSourceLink label="CanonicalDropShadow" path="packages/kernel/core/src/schemas/style/effects.ts" startLine={70}>`CanonicalDropShadow`</ApiSourceLink>）为例，输出中不再保留 `preset` 字段：
+
+```ts
+// 预设名展开
+resolveDropShadow('md');
+// → { offsetX: 0, offsetY: 3, blur: 6, color: 'rgba(0,0,0,0.12)' }
+
+// 预设 + 局部覆盖（输出去掉 preset）
+resolveDropShadow({ preset: 'md', blur: 10 });
+// → { offsetX: 0, offsetY: 3, blur: 10, color: 'rgba(0,0,0,0.12)' }
+
+// 关闭或省略
+resolveDropShadow('none'); // → undefined
+```
+
+### 能力绑定
+
+声明中的字符串能力名会从注册表绑定为运行时 `{ name, definition, params }`，同时处理预设映射（如 `circle`、`diamond` 映射到基础形状定义）；未注册的名称在此阶段立刻报错。节点形状、连接面与正文块分别由 <ApiSourceLink label="resolveNodeShape" path="packages/kernel/core/src/resolve/node/shape.ts" startLine={80}>`resolveNodeShape`</ApiSourceLink>、<ApiSourceLink label="resolveNodeBoundary" path="packages/kernel/core/src/resolve/node/boundary.ts" startLine={11}>`resolveNodeBoundary`</ApiSourceLink> 与 <ApiSourceLink label="resolveNodeContent" path="packages/kernel/core/src/resolve/node/content.ts" startLine={27}>`resolveNodeContent`</ApiSourceLink> 完成绑定。
+
+```ts
+// 输入（IRNode）
+{ shape: 'rectangle' }
+
+// 输出（CanonicalNode.shape）
+{ name: 'rectangle', definition: rectangleShapeDefinition, params: {} }
+```
+
+把这四类规则综合落到节点 A 上，可以看到左侧稀疏 `IRNode` 与 Scope 上下文经 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> 变为右侧 <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink> 的关键字段变化——橙色表示值确定化，蓝色表示运行时能力绑定：
+
+<ComponentPreview files="resolution-canonical" size="lg" hideCode type="illustration" />
+
+运行时能力对象（如 `rectangle` 定义）只存在于内存中的 `Canonical` 产物里，用于驱动后续几何编译。
+
+## resolve 与 compile 的边界分工
+
+两者的首要区别在于对运行环境的依赖程度：**`resolve` 是从固定流程中抽出的纯函数集合**，只依据输入声明、Scope 默认值、Theme 与能力注册表做确定性数据转换，行为与结果都有明确预期；**`compile` 则直接受编译环境与动态上下文影响**，依赖宿主文字测量、已发布的目标几何、作用域变换链及资源登记等运行时状态。
+
+具体到字段与校验上，两阶段按如下边界分工：
+
+| 字段或概念                           | resolve 完成什么                                                          | 留给 compile 计算什么                                |
+| ------------------------------------ | ------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `shadow` / 数值颜色                  | 展开预设、结合主题与主色算出具体绘制值                                    | 直接写入图元输出                                     |
+| `shape` / `boundary`                 | 绑定 Definition 并用定义 Schema 校验参数                                  | 调用定义计算外接框、连接面与图元                     |
+| `padding` / `margin` / `minimumSize` | 展开四边/宽高简写并折入节点 `scale`                                       | 结合文字度量确定最终视觉盒                           |
+| 相对 `position` / 路径 `target`      | 补齐静态默认距离（如 `nodeDistance`），保留命名引用                       | 读取已发布的目标几何并求坐标                         |
+| 声明校验                             | 检查合并后才暴露的不变量（如 `width < minimumWidth`、未知形状、缺失主色） | 检查布局与引用期失败（如文字放不下固定宽、引用缺失） |
+
+Node、Scope 与 Path 共用同一套“稀疏合并 → 值展开 → 能力绑定”模式（对应入口分别为 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink>、<ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> 与 <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={471}>`resolvePath`</ApiSourceLink>）。
 
 <ComponentAlert
   type="tip"
-  title="API 输入适配"
-  description="Vanilla、React 等 API 还会按各自的调用方式简化输入，例如 Vanilla 的简写和 React 的 JSX 组合。这些输入经适配与 normalize 转换为 IR，再进入 resolve。"
-/>
-
-<SourceLinks
-  sources={[
-    { label: '节点结构、位置默认值与 IRNode', path: 'packages/kernel/core/src/schemas/node/node.ts' },
-    { label: '阴影预设与对象分支', path: 'packages/kernel/core/src/schemas/style/effects.ts' },
-    { label: '通用样式中的 shadow 字段', path: 'packages/kernel/core/src/schemas/style/graphic.ts' },
-  ]}
-/>
-
-## 用描述表达语义
-
-类型能说明 `offsetY` 是数字，但读者还需要知道它使用什么单位、正值朝哪个方向，以及与预设同时出现时采用哪个值。这些信息通过 Schema 字段的 `.describe()` 写入契约。
-
-例如，`DropShadowSchema` 对 `offsetY` 的实际描述是：
-
-```ts
-offsetY: number()
-  .optional()
-  .describe('Vertical shadow offset in user units (overrides preset); positive = downward under screen y-down.'),
-```
-
-这段描述同时给出单位、覆盖规则和坐标方向。与 `preset` 字段的说明结合，调用者或 LLM 就能理解：要保留 `md` 的其余设置、只让阴影向下偏移 8，可以声明 `{ preset: 'md', offsetY: 8 }`。
-
-描述应回答字段使用时的具体问题：
-
-| 问题           | 阴影中的说明                                     |
-| -------------- | ------------------------------------------------ |
-| 值表达什么     | `preset` 提供偏移、模糊和颜色的预设              |
-| 单位与参考系   | 偏移使用 user units；屏幕坐标中 y 正向向下       |
-| 字段如何组合   | 显式字段覆盖预设中的对应值                       |
-| 省略意味着什么 | 阴影整体省略时不投影；对象没有预设时需要显式偏移 |
-
-`.describe()` 是可供人和工具读取的语义元数据，不执行上述行为。允许的结构由 Schema 约束，预设展开和覆盖由 resolver 实现，最终效果还需要编译与渲染支持。三者一致，描述才足以指导生成与调用。
-
-## 从简写到确定值
-
-对作者而言，`'md'` 是有意义的表达：它选择一组协调的阴影参数。下游绘制阶段需要的是偏移、模糊和颜色，而不需要反复判断预设字符串与对象分支。
-
-节点解析中的内部 helper `resolveDropShadow` 负责完成这次转换。以下只展示同一个节点的阴影字段：
-
-<DocTabs defaultValue="source">
-<DocTab value="source" label="Source IR">
-
-```json
-{ "shadow": "md" }
-```
-
-</DocTab>
-<DocTab value="canonical" label="Canonical">
-
-```json
-{
-  "shadow": {
-    "offsetX": 0,
-    "offsetY": 3,
-    "blur": 6,
-    "color": "rgba(0,0,0,0.12)"
+  title="与 Reconciler 增量缓存的配合"
+  description={
+    <>
+      在增量更新（weave）过程中，<code>@retikz/reconciler</code> 会按 <code>input</code> 与解析后的 <code>canon</code>{' '}
+      依次判定复用：即便两次传入的原始 <code>IR</code> 写法不同（例如从省略字段改成显式写出同值默认），只要纯函数{' '}
+      <code>resolve</code> 产出的 <code>Canonical</code> 结果相同，仍可命中缓存并跳过昂贵的 <code>compile</code>{' '}
+      几何计算。详见 <a href="/kernel/packages/reconciler/weave-state">Reconciler 增量状态</a>。
+    </>
   }
-}
-```
-
-</DocTab>
-<DocTab value="override" label="显式覆盖">
-
-```json
-{ "shadow": { "preset": "md", "blur": 10 } }
-```
-
-解析后仍使用相同偏移和颜色，只有 `blur` 变为 10，结果不再保留 `preset`。
-
-</DocTab>
-</DocTabs>
-
-这些数值来自当前 Core 的阴影预设表。换成显式偏移对象时，resolver 不查预设；未提供颜色则补默认颜色。省略阴影或使用 `'none'` 时，结果没有阴影配置。
-
-“作者侧语义表达”和“编译消费形态”各自是所在阶段的一等内容：IR 用适合描述意图的形式，Canonical 用适合计算的形式。阴影简写是正式 IR 能力；它进入绘制阶段前展开，目的是让每个下游消费者都遵循同一套解释。
-
-这种分工遵循一个原则：IR 面向人类编写与 LLM 生成，表达应尽量简单，降低心智负担；Canonical 值则直接供编译流程消费，需要保证结构严谨、语义明确，满足所属阶段的不变量。
-
-<SourceLinks
-  sources={[
-    { label: '预设数值与 CanonicalDropShadow', path: 'packages/kernel/core/src/schemas/style/effects.ts' },
-    { label: '预设展开、显式覆盖与省略处理', path: 'packages/kernel/core/src/resolve/style/drawable.ts' },
-  ]}
-/>
-
-## 合并后再确定默认
-
-真实节点还可能继承 Scope 的默认配置。Reconciler 将当前作用域的有效默认值交给 `resolveNode`；后者先合并，再展开字段和应用相应默认，避免过早补值遮住父级配置。
-
-以描边宽度为例：Scope 的共同样式设为 1，节点通道设为 2，A 自身设为 3，最终使用 3。如果 A 省略线宽，就保留节点通道的 2。这里决定的是“哪个声明生效”，随后才轮到字段的默认与值转换。
-
-`undefined` 不覆盖继承值，但已经由 Schema 物化的默认字段会作为实际值参与合并。因此，外部输入的解析结果与作者保留省略字段的声明，不一定具有相同的后续继承行为。不能在每一层重新 parse 完整对象，期待它仍保留原先的省略意图。
-
-合并也不是对所有对象无限递归。阴影配置作为一个样式字段覆盖；节点自己指定阴影对象时，不会自动拼入父级阴影对象的各个属性。节点想沿用某个预设并修改一项，应在自己的对象中明确写出 `preset`。字体、不透明度等有各自的合并规则。
-
-<SourceLinks
-  sources={[
-    { label: 'Scope 默认配置的通道与覆盖', path: 'packages/kernel/core/src/resolve/style/defaults.ts' },
-    { label: '节点自身配置与继承值合并', path: 'packages/kernel/core/src/resolve/style/node.ts' },
-    { label: '通用样式与不透明度的合并', path: 'packages/kernel/core/src/resolve/style/opacity.ts' },
-  ]}
-/>
-
-## 解析结果与编译边界
-
-阴影说明了无需查询外部对象的值展开；其他字段还需要语义上下文。例如，节点的形状名称需要从当前注册表找到 Definition，再按该定义的参数契约解析。Definition 是能力的实现契约，registry 是按名称索引的定义集合。
-
-这些运行时能力不会写回可持久化 IR。解析结果可以携带已选定的 Definition、参数与绘制能力，后续阶段直接消费它们。注册过程与扩展实现的细节属于后续定义注册专题。
-
-不是每个字段都需要展开。节点的 `id: 'A'` 保留其标识语义，明确给出的数值线宽在合并后直接成为有效线宽。resolve 只在简写、默认、优先级或上下文要求时做对应处理，不为已经确定的值增加另一套表示。
-
-| 表达或产物           | resolve 完成什么                 | 后续仍需做什么             |
-| -------------------- | -------------------------------- | -------------------------- |
-| `shadow: 'md'`       | 展开为具体阴影配置               | 随图元交给后端呈现         |
-| `shape: 'rectangle'` | 绑定形状定义并确定参数           | 结合内容计算形状尺寸与边界 |
-| 数值颜色             | 结合有效主色与主题模式确定颜色   | 使用已确定的 paint 绘制    |
-| 相对位置表达         | 补齐距离等配置，保留目标引用     | 读取目标布局并求实际坐标   |
-| `CanonicalNode`      | 汇集布局意图、有效样式与能力绑定 | 文字度量、布局、图元生成   |
-
-Canonical 表示本领域的输入形态已确定，不表示所有结果都已经变成数值。最终节点尺寸依赖文字度量，引用位置依赖目标几何；这些属于后续编译。没有文字、阴影或显式宽度时，相关字段仍可省略，因为“没有内容”或“由布局决定”本身具有语义。
-
-Schema 与 resolve 的校验边界也不同。外部输入的结构在 Schema 入口检查一次；resolver 检查合并后才出现的不变量和真实上下文错误。例如节点自身的宽度小于继承来的最小宽度，只有有效配置合并后才能判断。形状不存在同样需要当前注册表才能发现。
-
-## 完整实现流程
-
-下面沿节点 A 进入 `resolveNode` 的实际处理链读源码。图中保留与本文相关的步骤；颜色、正文和标签的处理在同一 resolver 中按其依赖穿插执行，未全部展开。
-
-<ComponentPreview files="resolution-implementation" size="xxl" hideCode type="flow" />
-
-先读 `NodeSchema` 确认声明允许的写法，再从 Reconciler 的节点入口看到 `resolveNode` 如何接收上下文。进入 resolver 后，依次追踪样式合并、字段展开、形状和绘制能力绑定，最后看返回的 `CanonicalNode` 如何交给节点编译。
-
-`expandNodeFields` 与 `resolveDropShadow` 是阅读节点解析源码时的内部实现入口。
-
-<SourceLinks
-  sources={[
-    { label: 'Reconciler 准备节点解析上下文', path: 'packages/kernel/reconciler/src/compile/execution/leaf/node.ts' },
-    { label: 'resolveNode 主链与 expandNodeFields', path: 'packages/kernel/core/src/resolve/node/resolve.ts' },
-    { label: '形状绑定与参数解析', path: 'packages/kernel/core/src/resolve/node/shape.ts' },
-    { label: 'CanonicalNode 与解析上下文', path: 'packages/kernel/core/src/resolve/node/types.ts' },
-    { label: '位置结构确定化与引用保留', path: 'packages/kernel/core/src/resolve/position/resolve.ts' },
-  ]}
 />
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
-    { title: '节点编译', description: '继续追踪度量、布局与图元生成', url: '/kernel/packages/core/node-compilation' },
-    { title: '坐标解析', description: '理解已确定的位置表达如何求值', url: '/kernel/packages/core/coordinates' },
     {
-      title: '路径编译',
-      description: '查看路径解析结果如何接入几何处理',
-      url: '/kernel/packages/core/path-compilation',
+      title: '契约 / 语义基础',
+      description: '回看内部架构分层、IR 序列化契约、四态数据演进与错误分级',
+      url: '/kernel/packages/core/contracts',
     },
-    { title: '编译流程', description: '理解 Reconciler 如何安排这些阶段', url: '/kernel/packages/core/compilation' },
+    {
+      title: '扩展 / 能力注册',
+      description: '理解 resolve 绑定的 Definition 如何通过注册表接入',
+      url: '/kernel/packages/core/definitions',
+    },
+    {
+      title: '编译 / 阶段模型',
+      description: '追踪 Canonical 产物如何继续进入原子 compile 阶段',
+      url: '/kernel/packages/core/compilation',
+    },
   ]}
 />

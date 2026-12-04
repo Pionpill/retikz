@@ -1,55 +1,89 @@
 ---
-title: Compilation / Output Artifacts
-description: Read Scene primitives, local coordinates, resource references and layout bounds
+title: Compile / Output Artifacts
+description: Dive into the Scene contract and five backend-neutral primitives, local group coordinates, resource registration vs visitSceneContent validation, viewport layout bounds, and root animations
 ---
 
-Core’s <ApiSourceLink label="Scene" path="packages/kernel/core/src/contract/scene/scene.ts" startLine={32}>`Scene`</ApiSourceLink> describes a drawing after layout. Node B’s position, shape and text are already determined; Render does not need the node declaration.
+**Every atomic compilation stage converges into one backend-neutral <ApiSourceLink label="Scene" path="packages/kernel/core/src/contract/scene/scene.ts" startLine={32}>`Scene`</ApiSourceLink>.** Following [Stage Model](/kernel/packages/core/compilation), this page closes Core's generic compilation backbone—packaging laid-out primitives, shared resources, viewport bounds, and root camera animations—before the five-page **Element** series dives into per-element resolution and compilation.
 
-## Scene structure
+## `Scene` shape and five backend-neutral primitives
+
+Every `Scene` carries four required top-level fields: `primitives` (paint-ordered primitive tree), `layout` (final viewport `BoundsRect`), `resources` (<ApiSourceLink label="SceneResources" path="packages/kernel/core/src/contract/scene/scene.ts" startLine={24}>`SceneResources`</ApiSourceLink>, split into `paints` and `clips`), and `animations` (root camera tracks, empty array when unused).
+
+Union <ApiSourceLink label="ScenePrimitive" path="packages/kernel/core/src/contract/scene/scene.ts" startLine={15}>`ScenePrimitive`</ApiSourceLink> is the structured drawing subset shared across all rendering backends and the minimal surface a renderer needs to implement—once a renderer turns these five primitives into pixels or vector output on screen, it supports every higher-level component and domain package:
+
+| Primitive contract                                                                                                                                  | Resolved drawing payload                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| <ApiSourceLink label="RectPrimitive" path="packages/kernel/core/src/contract/scene/rect.ts" startLine={27}>`RectPrimitive`</ApiSourceLink>          | Coordinates, size, corner radius, and resolved fill/stroke/shadow                                         |
+| <ApiSourceLink label="EllipsePrimitive" path="packages/kernel/core/src/contract/scene/ellipse.ts" startLine={27}>`EllipsePrimitive`</ApiSourceLink> | Center, radii, and resolved appearance                                                                    |
+| <ApiSourceLink label="TextPrimitive" path="packages/kernel/core/src/contract/scene/text.ts" startLine={91}>`TextPrimitive`</ApiSourceLink>          | Physical lines, baseline offsets, font, and colors (already laid out)                                     |
+| <ApiSourceLink label="PathPrimitive" path="packages/kernel/core/src/contract/scene/path.ts" startLine={160}>`PathPrimitive`</ApiSourceLink>         | **Structured `commands` array** (no SVG `d` string), style, and structured arrow marker data              |
+| <ApiSourceLink label="GroupPrimitive" path="packages/kernel/core/src/contract/scene/group.ts" startLine={88}>`GroupPrimitive`</ApiSourceLink>       | Child primitives, **structured `transforms` array**, `clipRef`, identity metadata, and element animations |
+
+Across the ecosystem, every diagram passes through four conversion tiers—arbitrary high-level Composites expand into Core elements, compile down to these five `ScenePrimitive` types, and fan back out to any rendering backend:
+
+<ComponentPreview files="scene-lowering" size="sm" hideCode type="flow" />
+
+## Local group coordinates vs query geometry
+
+Rather than baking ancestor Scope transforms into every leaf primitive, `Scene` persists structured transform chains on nested `GroupPrimitive.transforms` (<ApiSourceLink label="Transform" path="packages/kernel/core/src/contract/scene/group.ts" startLine={51}>`Transform`</ApiSourceLink> supports `translate`, `rotate`, and `scale`, composed in SVG list order so the last entry acts on local points first):
 
 ```ts
-export type Scene = {
-  primitives: Array<ScenePrimitive>;
-  layout: BoundsRect;
-  resources: SceneResources;
-  animations: Array<IRAnimationTrack>;
+// Enclosing Scope translates [100, 50] and scales 2x; child node A sits at local [20, 0] rotated 15°
+const group: GroupPrimitive = {
+  type: 'group',
+  transforms: [
+    { kind: 'translate', x: 100, y: 50 },
+    { kind: 'scale', x: 2 },
+  ],
+  children: [
+    {
+      type: 'group',
+      id: 'A',
+      // Node rotation wraps on an inner GroupPrimitive; the rect stays axis-aligned locally
+      transforms: [{ kind: 'rotate', degrees: 15, cx: 20, cy: 0 }],
+      children: [{ type: 'rect', x: -10, y: -20, width: 60, height: 40 }],
+    },
+  ],
 };
 ```
 
-| Field        | Required | Purpose                                                                                                                                   |
-| ------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `primitives` | Yes      | Primitives in drawing order. Both B’s rectangle and its text belong to this primitive tree.                                               |
-| `layout`     | Yes      | Bounds of the whole drawing. An explicit root `viewBox` sets these bounds; otherwise they are computed from visible bounds and `padding`. |
-| `resources`  | Yes      | Paint resources (such as gradients) and clipping resources referenced by primitives. Both collections are present even when empty.        |
-| `animations` | Yes      | Camera animation tracks that change the root `viewBox` over time. An empty array means there are no root tracks.                          |
+This separation keeps three coordinate spaces cleanly isolated:
 
-## Primitives
+- **Local primitives and clips**: Both `children` and any `clipRef` path live in their owning group's local coordinates; renderers compose the nested transform stack at draw time (placing node A's center `[20, 0]` at world `[140, 50]` above).
+- **World query geometry for cross-Scope links**: When an outer Path connects to node A inside a transformed Scope, Core projects anchors and connection boundaries to world coordinates separately without flattening the `Scene` group tree.
+- **Domain-defined `artifact` spaces**: `Composite` domain `artifact` payloads bypass the render transform stack and follow each domain package's own coordinate contract.
 
-| Primitive          | Determined content                                             |
-| ------------------ | -------------------------------------------------------------- |
-| `RectPrimitive`    | Rectangle geometry and appearance                              |
-| `EllipsePrimitive` | Ellipse geometry and appearance                                |
-| `TextPrimitive`    | Text, lines, baselines and fonts                               |
-| `PathPrimitive`    | Structured commands, paint and decoration data                 |
-| `GroupPrimitive`   | Children, shared transforms, clipping, identity and animations |
+<ComponentAlert
+  type="tip"
+  title="Compile-time transform composition and caching"
+  description={
+    <>
+      Each <code>GroupPrimitive.transforms</code> in <code>Scene</code> keeps its local declaration chain rather than
+      flattening ahead of time. During compilation, Core composes ancestor-to-current chains into internal{' '}
+      <code>ComposedScopeTransform</code> values (forward/inverse affine matrices plus accumulated rotation and scale)
+      via <code>composeScopeTransform</code>, while Reconciler&apos;s <code>ScopeTransformComposer</code> caches both
+      concatenated chains and composed matrices by array identity—reusing parent results on tail appends.
+    </>
+  }
+/>
 
-These contracts hold drawing semantics for multiple backends, not DOM, Canvas contexts or SVG-only callbacks. Structured marker data can still carry endpoint decoration.
+## Resource lifecycle: compile registration and `visitSceneContent`
 
-## Group Coordinates and Query Geometry
+Solid colors inline directly onto primitives; gradients, patterns, images, and clips reference entries in `Scene.resources` by ID to avoid duplicating definitions. Core splits resource handling into **compile-time registration** and **consumer-side validation**:
 
-Scene need not flatten all primitives into world coordinates. Scope and Node groups can retain transforms while children remain local. Renderers compose transforms; compilation projects query geometry as needed for cross-Scope references.
+### Compile-time registration and subset reads
 
-A local rectangle at x=0 inside a group translated by 20 has world x=20. Writing 20 into both would apply the translation twice. Artifact coordinate spaces likewise follow their domain contracts rather than automatically becoming world-space data.
+At compile time, <ApiSourceLink label="createPaintRegistry" path="packages/kernel/core/src/compile/resource/paint.ts" startLine={135}>`createPaintRegistry`</ApiSourceLink> and <ApiSourceLink label="createClipRegistry" path="packages/kernel/core/src/compile/resource/clip.ts" startLine={142}>`createClipRegistry`</ApiSourceLink> (bounded by <ApiSourceLink label="DEFAULT_MAX_CLIP_DEPTH" path="packages/kernel/core/src/compile/resource/clip.ts" startLine={29}>`DEFAULT_MAX_CLIP_DEPTH`</ApiSourceLink>) assign stable IDs and deduplicate definitions. During compilation, callers holding specific IDs can read only that subset in registration order via `getResources(ids)` (ignoring unknown IDs), or call it with no arguments to export the full list.
 
-## Drawing resources and root animations
+### Consumer-side traversal and integrity checks
 
-A primitive can carry a solid color directly. For a gradient, pattern or image, fill or stroke references a definition in `resources.paints` by ID. A group’s `clipRef` references a path in `resources.clips`. These IDs link uses to definitions within one Scene; they are not business identifiers.
+Call <ApiSourceLink label="visitSceneContent" path="packages/kernel/core/src/contract/scene/content.ts" startLine={21}>`visitSceneContent`</ApiSourceLink> to index resources or walk the primitive tree. It returns a read-only `Map` of all declared `paints` and `clips` (including unreferenced ones), recurses into Pattern `tile.motif` and Path arrow `marker` trees (propagating `hostId` and `isResourceContent`), and enforces three checks:
 
-To look up resources by ID, call Core’s `visitSceneContent(scene)`. It checks primitive resource references and returns a read-only index of all declared paints and clips, including unused definitions.
+1. Rejects duplicate resource IDs;
+2. Rejects missing references or `paint` / `clip` category mismatches;
+3. Tracks active objects to reject cyclic content or resource dependencies (memoizing validated subtrees in validate-only mode when `visit` is omitted).
 
-During compilation, use `getResources(ids)` on the active paint or clip registry to read a known subset without exporting the whole registry. It returns the registered objects in first-registration order, ignoring unknown IDs. Calling it without arguments still returns the complete list.
-
-The diagram pairs primitive references on the left with definitions on the right. Camera tracks live separately in the root’s `animations` field: they describe a changing `viewBox`, not a resource in either table.
+Below, primitive references on the left point to definitions in `resources` on the right; camera tracks sit independently on root `animations`.
 
 <ComponentPreview
   files="/kernel/packages/reconciler/compile-artifacts/scene-data"
@@ -58,40 +92,46 @@ The diagram pairs primitive references on the left with definitions on the right
   type="illustration"
 />
 
-## Layout and the Different Bounds
+## Four bounds concepts and `Scene.layout`
 
-A Scope envelope serves connection and placement. Composite allocationBounds serves parent layout. VisualBounds conservatively encloses the static primitive tree. Scene.layout applies viewport policy to compilation output bounds.
+Core keeps four bounds concepts strictly separated:
 
-Path geometry bounds use the actual extrema of Bézier curves and only the swept portion of circular or elliptical arcs. An isolated move contributes no geometry. Strokes, arrowheads, and shadows can extend the primitive’s visible bounds. An automatic viewport based on these bounds fits curves more tightly; ordinary paths can also supply separate layout points.
+| Bounds concept                   | Meaning & consumer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Scope envelope**               | Aggregated from child node rects and Coordinates for path attachment and placement                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Composite `allocationBounds`** | Domain component's declared local layout slot for parent containers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **Primitive `visualBounds`**     | Conservative static visual envelope computed by <ApiSourceLink label="calculateBoundsOfPrimitives" path="packages/kernel/core/src/compile/scene/bounds-visual.ts" startLine={210}>`calculateBoundsOfPrimitives`</ApiSourceLink> and <ApiSourceLink label="calculatePathBounds" path="packages/kernel/core/src/compile/scene/bounds-path.ts" startLine={31}>`calculatePathBounds`</ApiSourceLink>; Bezier curves use analytic extrema, arcs measure only swept spans, isolated `move` contributes nothing, and stroke/arrow/shadow extents are included |
+| **`Scene.layout`**               | Final viewport rect from explicit `viewBox` or padded visual bounds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
-Without viewBox, collected layout contributions are processed by Core bounds helpers, expanded by padding and rounded. Padding defaults to 10. No bounds produces the default canvas x=0, y=0, width=100, height=100. An explicit viewBox directly determines layout and must retain finite coordinates and positive dimensions after rounding.
+Without an explicit `viewBox`, <ApiSourceLink label="calculateLayoutFromBounds" path="packages/kernel/core/src/compile/scene/layout.ts" startLine={23}>`calculateLayoutFromBounds`</ApiSourceLink> adds default `padding: 10` and rounds to precision, falling back to `{ x: 0, y: 0, width: 100, height: 100 }` when a scene contributes no bounds at all. For our running A/B scene (A at `[0, 0]`, B at `[180, 0]`, both `60 × 40`), raw bounds span `x = -30..210`, `y = -20..20`, giving `Scene.layout` `{ x: -40, y: -30, width: 260, height: 60 }` after default padding. An explicit root `viewBox` goes through <ApiSourceLink label="viewBoxToLayout" path="packages/kernel/core/src/compile/scene/layout.ts" startLine={49}>`viewBoxToLayout`</ApiSourceLink>, requiring finite coordinates and positive width/height after rounding.
 
-The A/B example contributes x=-30 through 210 and y=-20 through 20. Default padding gives `{ x: -40, y: -30, width: 260, height: 60 }`. Labels, shadows and decorations can affect output contributions.
+## Handoff to Reconciler and Render
 
-## Further Reading
+Core stops at stateless `Scene` contracts and bounds algorithms. To see how tree-wide primitives, resources, domain `artifacts`, warnings, and per-primitive provenance assemble into a compilation snapshot, continue to [Execution / Output Provenance](/kernel/packages/reconciler/compile-artifacts); to see how SVG and Canvas draw the `Scene` and play root `animations`, see [Rendering Backend · render](/kernel/packages/render).
+
+## Further reading
 
 <LinkedSections
   items={[
     {
-      title: 'Execution / Output Provenance',
-      description: 'See how a compilation assembles a snapshot and records primitive provenance',
-      url: '/kernel/packages/reconciler/compile-artifacts',
-    },
-    { title: 'Overview', description: 'Core, Reconciler and Render responsibilities', url: '/kernel/packages/core/' },
-    {
-      title: 'Compilation / Overview',
-      description: 'IR-to-Scene stages and readiness',
+      title: 'Compile / Stage Model',
+      description: 'Review how canon, compiled, and Prepared slices converge into output',
       url: '/kernel/packages/core/compilation',
     },
     {
-      title: 'Compilation / Scope',
-      description: 'Groups, layout and output projection',
-      url: '/kernel/packages/core/scope-compilation',
+      title: 'Element / Coordinate',
+      description: 'Start the Element series with position resolution and dual-space evaluation',
+      url: '/kernel/packages/core/coordinate',
     },
     {
-      title: 'Compilation / Composite',
-      description: 'Domain artifacts and isolated transactions',
-      url: '/kernel/packages/core/composite-compilation',
+      title: 'Element / Node',
+      description: 'Trace Node shape/text resolution, measurement feedback, box layers, and emission',
+      url: '/kernel/packages/core/node',
+    },
+    {
+      title: 'Execution / Output Provenance',
+      description: 'Enter Reconciler to trace full snapshot assembly and primitive provenance',
+      url: '/kernel/packages/reconciler/compile-artifacts',
     },
   ]}
 />

@@ -1,0 +1,436 @@
+import type {
+  LayoutChildResult,
+  LayoutProposal,
+  CompositeCompileContext,
+  CompositeCompileResult,
+  CompositeSlotTransfer,
+  IRChild,
+  IRNode,
+  IRTextBlock,
+} from '@retikz/core';
+import { BuiltinLayoutAlignmentGuideName, naturalLayoutProposal, resolveBoxSpacing } from '@retikz/core';
+import { mergeDefinedProperties } from '@retikz/foundation';
+import type { PropertyPath } from '@retikz/foundation';
+import { createGridLayout } from '@retikz/layout';
+import { compileGridLayout, requiredLayoutProbe } from '@retikz/layout/compose';
+import type { IRFlexLayout, IRFlexLayoutItem } from '@retikz/layout/compose';
+
+import { createSurface } from '../presentation';
+import type { InputSurfaceConfig, IRSurface } from '../presentation';
+import { compileSurfaceContent } from '../presentation/surface/pipeline';
+import type {
+  BlockPart,
+  IRBlock,
+  BlockRegionOptions,
+  BlockFieldOptions,
+  BlockHeaderOptions,
+  BlockSectionOptions,
+} from './builders';
+import { fieldReference } from './field-shape';
+import { BlockPartSchema, isBlockPart } from './schema';
+import { mapBlockChildren } from './slots';
+import {
+  BLOCK_HEADER_CONTENT_GAP,
+  BLOCK_STRUCTURE_DEFAULTS,
+  BLOCK_TEXT_LAYOUT,
+  composeText,
+  composeBlockTitle,
+  composeBlockDescription,
+} from './structure';
+import type { BlockTextOptions } from './structure';
+import { blockAffixAppearance, DEFAULT_BLOCK_COLOR } from './theme';
+
+type SurfaceOptions = Omit<InputSurfaceConfig, 'type' | 'namespace' | 'child'>;
+type FlexOptions = Omit<IRFlexLayout, 'type' | 'namespace' | 'children'>;
+type FlexItem<TChild> = Omit<IRFlexLayoutItem, 'child'> & { child: TChild };
+/** 生成的布局树及作者子项在其中的位置，用于重放第三方组件的运行时输入。 */
+type Lowered = { node: IRChild; slots: Array<CompositeSlotTransfer> };
+const nested = (child: Lowered, path: PropertyPath) =>
+  child.slots.map(({ from, to }) => ({ from, to: [...path, ...to] }));
+const host = {
+  node: (node: IRNode): Lowered => ({ node, slots: [] }),
+  surface: ({ child, ...props }: SurfaceOptions & { child: Lowered }): Lowered => ({
+    node: createSurface({ ...props, namespace: 'standard', type: 'surface', child: child.node }),
+    slots: nested(child, ['child']),
+  }),
+  flex: ({ children, ...props }: FlexOptions & { children: Array<FlexItem<Lowered>> }): Lowered => ({
+    node: {
+      ...props,
+      namespace: 'layout',
+      type: 'flexLayout',
+      children: children.map(({ child, ...item }) => ({ ...item, child: child.node })),
+    },
+    slots: children.flatMap(({ child }, i) => nested(child, ['children', i, 'child'])),
+  }),
+};
+
+const itemsOf = (children: Array<Lowered>): Array<FlexItem<Lowered>> =>
+  children.map(child => ({ kind: 'flex', child }));
+const plainText = (
+  text: string,
+  maxTextWidth?: number,
+  style?: Pick<NonNullable<IRNode['style']>, 'font' | 'textColor'>,
+) =>
+  host.node({
+    type: 'node',
+    text,
+    layout: { ...BLOCK_TEXT_LAYOUT, textAlign: 'start', ...(maxTextWidth === undefined ? {} : { maxTextWidth }) },
+    style: { fill: 'none', stroke: 'none', ...style },
+  });
+const region = (
+  role: keyof typeof BLOCK_STRUCTURE_DEFAULTS,
+  options: BlockRegionOptions<Lowered>,
+  direction: FlexOptions['direction'],
+  items?: Array<FlexItem<Lowered>>,
+) => {
+  const { children = [], size, gap, justifyContent, alignItems, ...appearance } = options;
+  const defaults = BLOCK_STRUCTURE_DEFAULTS[role];
+  const { gap: defaultGap, justifyContent: distribution, alignItems: alignment, ...visual } = defaults;
+  const child = host.flex({
+    direction,
+    gap: gap ?? defaultGap,
+    justifyContent: justifyContent ?? distribution,
+    alignItems: alignItems ?? alignment,
+    children: items ?? itemsOf(children),
+  });
+  return wrapRegion(mergeDefinedProperties<SurfaceOptions>([visual, appearance]), size, child);
+};
+const wrapRegion = (appearance: SurfaceOptions, size: FlexOptions['size'], child: Lowered) => {
+  const surface = host.surface({ ...appearance, child });
+  return size === undefined
+    ? surface
+    : host.flex({ direction: 'column', size, children: [{ kind: 'flex', grow: 1, child: surface }] });
+};
+const blockTitle = (options: BlockTextOptions, note?: string) => {
+  const title = host.node(composeBlockTitle(options));
+  if (!note) return title;
+  return host.flex({
+    direction: 'row',
+    alignItems: 'end',
+    gap: 4,
+    children: [
+      { kind: 'flex', shrink: 0, child: title },
+      { kind: 'flex', min: 0, child: plainText(note, undefined, { font: { size: 'xs' }, textColor: 'gray' }) },
+    ],
+  });
+};
+const blockDescription = (options: BlockTextOptions) => host.node(composeBlockDescription(options));
+const headerRow = ({
+  prefix,
+  suffix,
+  children = [],
+  contentGap = BLOCK_HEADER_CONTENT_GAP,
+  ...options
+}: BlockHeaderOptions<Lowered> = {}) => {
+  const items: Array<FlexItem<Lowered>> = [];
+  if (prefix !== undefined) items.push({ kind: 'flex', shrink: 0, child: prefix });
+  if (children.length)
+    items.push({
+      kind: 'flex',
+      grow: 1,
+      min: 0,
+      child: host.flex({ direction: 'column', gap: contentGap, children: itemsOf(children) }),
+    });
+  if (suffix !== undefined) items.push({ kind: 'flex', shrink: 0, child: suffix });
+  return region('header', options, 'row', items);
+};
+const affix = (child: Lowered, color: string, slot: 'prefix' | 'suffix') =>
+  host.surface({
+    ...blockAffixAppearance(color, slot),
+    child,
+  });
+const blockHeader = ({ prefix, suffix, ...options }: BlockHeaderOptions<Lowered>, color: string) =>
+  headerRow({
+    ...options,
+    prefix: prefix == null ? undefined : affix(prefix, color, 'prefix'),
+    suffix: suffix == null ? undefined : affix(suffix, color, 'suffix'),
+  });
+const sectionPadding = (section: Pick<BlockSectionOptions<unknown>, 'padding' | 'title' | 'summary'>) =>
+  section.padding ??
+  (section.title !== undefined || section.summary !== undefined ? 8 : BLOCK_STRUCTURE_DEFAULTS.section.padding);
+const blockSection = ({
+  title,
+  hideTitle,
+  summary,
+  children = [],
+  columnRatio: _ratio,
+  ...options
+}: BlockSectionOptions<Lowered> = {}) => {
+  if (title === undefined && summary === undefined) return region('section', { ...options, children }, 'column');
+  const heading = headerRow({
+    alignItems: 'center',
+    padding: 0,
+    children:
+      title === undefined || hideTitle ? [] : [plainText(title, undefined, { font: { size: 14 }, textColor: 'gray' })],
+    suffix: typeof summary === 'string' ? plainText(summary) : summary,
+  });
+  return region(
+    'section',
+    {
+      padding: sectionPadding({ ...options, title, summary }),
+      cornerRadius: 5,
+      background: { fill: 'currentColor', opacity: { fill: 0.04 } },
+      ...options,
+      children: hideTitle && summary === undefined ? children : [heading, ...children],
+    },
+    'column',
+  );
+};
+const firstBaseline = (result: LayoutChildResult) =>
+  result.alignmentGuides?.find(guide => guide.name === BuiltinLayoutAlignmentGuideName.FirstBaseline)?.position;
+
+function firstHardLine(text: IRTextBlock): IRTextBlock {
+  const line = typeof text === 'string' ? text : text[0];
+  const beforeBreak = (value: string) => value.split(/\r\n|[\r\n]/u, 1)[0];
+  if (typeof line === 'string') return beforeBreak(line);
+  if ('text' in line) return [{ ...line, text: beforeBreak(line.text) }];
+  const segments: typeof line.segments = [];
+  for (const segment of line.segments) {
+    if ('text' in segment && /[\r\n]/u.test(segment.text)) {
+      segments.push({ ...segment, text: beforeBreak(segment.text) });
+      break;
+    }
+    segments.push(segment);
+  }
+  return [{ ...line, segments }];
+}
+
+/** 用宿主相同的字形度量校准首行基线；不把基线当行中点，也不按字体比例估计。 */
+function firstLineCenter(context: CompositeCompileContext, cell: IRNode, width: number): number {
+  const proposal: LayoutProposal = { x: { kind: 'exact', value: width }, y: naturalLayoutProposal.y };
+  const id = cell.id ?? 'cell';
+  const layout = requiredLayoutProbe(context, { ...cell, id }, proposal);
+  const sample: IRNode = {
+    type: 'node',
+    shape: 'rectangle',
+    position: [0, 0],
+    rotate: 0,
+    text: firstHardLine(cell.text!),
+    style: cell.style,
+    scale: cell.scale,
+    layout: { padding: 0, margin: 0, minimumSize: 0, lineHeight: cell.layout?.lineHeight },
+  };
+  const natural = requiredLayoutProbe(context, sample, naturalLayoutProposal);
+  const padding = resolveBoxSpacing(cell.layout?.padding, 0);
+  const margin = resolveBoxSpacing(cell.layout?.margin, 0);
+  const sx = typeof cell.scale === 'number' ? cell.scale : (cell.scale?.x ?? cell.scale?.default ?? 1);
+  const sy = typeof cell.scale === 'number' ? cell.scale : (cell.scale?.y ?? cell.scale?.default ?? 1);
+  const available = (cell.layout?.width ?? width / sx - margin.left - margin.right) - padding.left - padding.right;
+  const budget = Math.min(available, cell.layout?.maxTextWidth ?? Infinity);
+  let bias = firstBaseline(natural) ?? 0;
+  if (budget > 0 && natural.allocationBounds.width > budget * sx) {
+    // 以未折行样本的高度作为统一行槽，再在实际宽度下测量。
+    // 即使后面的字或公式更高，取到的也是第一条物理行的基线偏移。
+    const slot = natural.allocationBounds.height;
+    const wrapped = requiredLayoutProbe(
+      context,
+      {
+        ...sample,
+        layout: { ...sample.layout, lineHeight: slot / sy, maxTextWidth: budget },
+      },
+      naturalLayoutProposal,
+    );
+    bias = (firstBaseline(wrapped) ?? 0) - wrapped.allocationBounds.y - slot / 2;
+  }
+  const baseline = firstBaseline(layout);
+  if (baseline !== undefined) return baseline - bias;
+  // 旋转后的基线不是水平线。按实际边界查询文字中心，再投影局部首行高度。
+  const target = (anchor: string) => ({ id, anchor, boundary: 'rectangle' as const });
+  const {
+    points: [left, right],
+  } = context.resolvePathTargets(layout, {
+    source: target('center'),
+    points: [target('left'), target('right')],
+  });
+  const dx = right[0] - left[0],
+    dy = right[1] - left[1];
+  const angle = Math.atan2(dy, dx);
+  const unrotated = requiredLayoutProbe(
+    context,
+    { ...cell, position: [0, 0], rotate: 0 },
+    {
+      ...proposal,
+      x: { kind: 'exact', value: Math.hypot(dx, dy) },
+    },
+  );
+  return (
+    (left[1] + right[1]) / 2 +
+    ((firstBaseline(unrotated) ?? 0) - bias - ((padding.bottom - padding.top) * sy) / 2) * Math.cos(angle) -
+    (((padding.right - padding.left) * sx) / 2) * Math.sin(angle)
+  );
+}
+
+function compileField(options: BlockFieldOptions, context: CompositeCompileContext): CompositeCompileResult {
+  const { size, ...row } = options;
+  if (size !== undefined) {
+    const child: Lowered = { node: { namespace: 'standard', type: 'blockField', ...row }, slots: [] };
+    const wrapper = host.flex({ direction: 'column', size, children: [{ kind: 'flex', grow: 1, child }] });
+    const result = requiredLayoutProbe(context, wrapper.node, context.proposal);
+    return { allocationBounds: result.allocationBounds, children: [context.replay(result)] };
+  }
+  const {
+    label,
+    value,
+    anchorOutset,
+    columnRatio = [1, 1],
+    gap = 8,
+    justifyContent,
+    alignItems = 'start',
+    ...appearance
+  } = row;
+  function cell(input: string | BlockTextOptions, isLabel: boolean) {
+    const textOptions = typeof input === 'string' ? { text: input } : input;
+    return composeText(
+      { ...textOptions, layout: { textAlign: 'start', ...textOptions.layout } },
+      {
+        fill: 'none',
+        stroke: 'none',
+        font: { size: 14 },
+        ...(isLabel ? { textColor: 'gray' } : {}),
+      },
+    );
+  }
+  const cells = label === undefined ? [cell(value, false)] : [cell(label, true), cell(value, false)];
+  const grid = createGridLayout({
+    columns: (label === undefined ? [1] : columnRatio).map(factor => ({ kind: 'fraction', factor })),
+    columnGap: typeof gap === 'number' ? gap : gap.column,
+    ...(justifyContent === undefined ? {} : { justifyContent }),
+    alignItems,
+    children: cells.map(child => ({ kind: 'grid', child })),
+  });
+  const surface = createSurface({ namespace: 'standard', type: 'surface', ...appearance, child: grid });
+  return compileSurfaceContent(surface, context, (next, proposal) => {
+    if (!appearance.id) {
+      const result = requiredLayoutProbe(next, grid, proposal);
+      return { bounds: result.allocationBounds, size: result.slotSize, children: [next.replay(result)] };
+    }
+    // Grid 的产物给出每一列的最终槽位与平移，不向布局包引入字段语义。
+    const handles = cells.map(node => next.bindChild(node, []));
+    const result = compileGridLayout(grid, {
+      ...next,
+      proposal,
+      evaluation: { kind: 'layout' },
+      selectSourceChild: path => handles[Number(path[1])],
+    });
+    const artifact = result.artifact!;
+    const bounds = artifact.container.allocationBounds;
+    const centers = artifact.items.map(
+      (item, index) => item.translation.y + firstLineCenter(next, cells[index], item.slotBounds.width),
+    );
+    return {
+      bounds,
+      size: bounds,
+      children: result.children,
+      reference: (id, width, height, top) =>
+        fieldReference(id, width, height, top + centers[0], top + centers[centers.length - 1], anchorOutset),
+    };
+  });
+}
+
+function layoutPart(part: BlockPart<Lowered>, color: string, note?: string): Lowered {
+  switch (part.type) {
+    case 'blockTitle': {
+      const { type: _type, ...props } = part;
+      return blockTitle(props, note);
+    }
+    case 'blockDescription': {
+      const { type: _type, ...props } = part;
+      return blockDescription(props);
+    }
+    case 'blockField': {
+      return { node: { namespace: 'standard', ...part }, slots: [] };
+    }
+    case 'blockSection': {
+      const { type: _type, ...props } = part;
+      return blockSection(props);
+    }
+    case 'blockHeader': {
+      const { type: _type, ...props } = part;
+      return blockHeader(props, color);
+    }
+    case 'block': {
+      const { type, color: _color, note: _note, ...props } = part;
+      return region(type, props, 'column');
+    }
+    default: {
+      const { type, ...props } = part;
+      return type === 'blockContent' ? region('content', props, 'column') : region('footer', props, 'row');
+    }
+  }
+}
+const authoredSlot = (node: IRChild, from: PropertyPath): Lowered => ({ node, slots: [{ from, to: [] }] });
+
+/** 显式 Scope、Surface 和 Flex 容器不截断主题色；其他 composite 的字段由其 provider 解释。 */
+function lowerWrapped(child: IRChild, from: PropertyPath, color: string): Lowered | undefined {
+  if (isBlockPart(child)) {
+    // 嵌套外框建立自己的颜色作用域，交给注册的 Block definition 编译。
+    if (child.type === 'block') return undefined;
+    return lower(BlockPartSchema.parse(child), from, color);
+  }
+  const slots: Array<CompositeSlotTransfer> = [];
+  function visit(node: IRChild, path: PropertyPath) {
+    const location = [...from, ...path];
+    const result = lowerWrapped(node, location, color);
+    for (const slot of nested(result ?? authoredSlot(node, location), path)) slots.push(slot);
+    return result?.node ?? node;
+  }
+  if (!('namespace' in child) && child.type === 'scope') {
+    const children = child.children.map((node, i) => visit(node, ['children', i]));
+    return children.some((node, i) => node !== child.children[i]) ? { node: { ...child, children }, slots } : undefined;
+  }
+  if ('namespace' in child && child.namespace === 'standard' && child.type === 'surface') {
+    const surface = child as IRSurface;
+    const content = visit(surface.child, ['child']);
+    return content !== surface.child ? { node: { ...surface, child: content }, slots } : undefined;
+  }
+  if ('namespace' in child && child.namespace === 'layout' && child.type === 'flexLayout') {
+    const flex = child as IRFlexLayout;
+    const children = flex.children?.map((item, i) => ({ ...item, child: visit(item.child, ['children', i, 'child']) }));
+    return children?.some((item, i) => item.child !== flex.children?.[i].child)
+      ? { node: { ...flex, children }, slots }
+      : undefined;
+  }
+  return undefined;
+}
+
+function lower(source: IRBlock, path: PropertyPath, inherited: string, note?: string): Lowered {
+  const { namespace: _namespace, ...part } = source;
+  const color = part.type === 'block' ? (part.color ?? DEFAULT_BLOCK_COLOR) : inherited;
+  const mapped = mapBlockChildren(part, (node, slot) => {
+    const from = [...path, ...slot];
+    if (part.type === 'blockSection' && slot[0] === 'children' && isBlockPart(node) && node.type === 'blockField') {
+      const { left, right } = resolveBoxSpacing(sectionPadding(part), 0);
+      return {
+        node: {
+          ...node,
+          ...(node.columnRatio === undefined && part.columnRatio ? { columnRatio: part.columnRatio } : {}),
+          ...(node.id && !node.anchorOutset && (left || right) ? { anchorOutset: { left, right } } : {}),
+        },
+        slots: [],
+      };
+    }
+    return isBlockPart(node)
+      ? lower(
+          node,
+          from,
+          color,
+          part.type === 'block' && node.type === 'blockHeader'
+            ? part.note
+            : part.type === 'blockHeader' && node.type === 'blockTitle' && slot[0] === 'children'
+              ? note
+              : undefined,
+        )
+      : ((color === DEFAULT_BLOCK_COLOR ? undefined : lowerWrapped(node, from, color)) ?? authoredSlot(node, from));
+  });
+  return layoutPart(mapped, color, note);
+}
+/** 在当前尺寸提案下编译语义结构，并返回实际分配包络。 */
+export function compileBlock(source: IRBlock, context: CompositeCompileContext): CompositeCompileResult {
+  if (source.type === 'blockField') {
+    const { namespace: _namespace, type: _type, ...props } = source;
+    return compileField(props, context);
+  }
+  const { node, slots } = lower(source, [], DEFAULT_BLOCK_COLOR);
+  const result = requiredLayoutProbe(context, context.transferChild(node, slots), context.proposal);
+  return { allocationBounds: result.allocationBounds, children: [context.replay(result)] };
+}

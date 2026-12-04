@@ -16,21 +16,27 @@ const corePage: Page = {
   sidebarGroup: 'kernel.pkgGroupCore',
   children: [
     {
+      id: 'contracts',
+      label: 'kernel.pkgCoreContracts',
+      difficulty: DocDifficulty.Internals,
+      meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+    },
+    {
       id: 'resolution',
       label: 'kernel.pkgCoreResolution',
-      difficulty: DocDifficulty.Advanced,
+      difficulty: DocDifficulty.Internals,
       meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
     },
     {
       id: 'definitions',
       label: 'kernel.pkgCoreDefinitions',
-      difficulty: DocDifficulty.Advanced,
+      difficulty: DocDifficulty.Internals,
       meta: { pageType: 'architecture', audience: 'extension-author', sourceOfTruth: 'runtime' },
     },
     {
       id: 'providers',
       label: 'kernel.pkgCoreProviders',
-      difficulty: DocDifficulty.Advanced,
+      difficulty: DocDifficulty.Internals,
       meta: { pageType: 'architecture', audience: 'extension-author', sourceOfTruth: 'runtime' },
     },
     {
