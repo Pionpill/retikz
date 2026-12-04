@@ -222,3 +222,5 @@ Read Core's <ApiSourceLink label="bindComposite" path="packages/kernel/core/src/
     },
   ]}
 />
+
+A generated scope with an `id` can publish extra named anchors through `context.createScope({ id, namedAnchors: { entry: [x, y] } }, children)`. Supply finite scope-local coordinates, typically from final child layout. These points follow scope transforms and replay; they do not replace standard anchors or add fields to authored Scope IR.

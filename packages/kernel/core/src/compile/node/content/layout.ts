@@ -116,37 +116,41 @@ export const alignmentGuidesOfNode = (
 ): Array<LayoutAlignmentGuide> | undefined => {
   const text = layout.text;
   const offsets = text?.baselineOffsets;
-  if (
-    text === undefined ||
-    offsets === undefined ||
-    offsets.length === 0 ||
-    !isEffectiveIdentityRotation((layout.geometry.rect.rotate ?? 0) * RAD_TO_DEG)
-  ) {
+  if (text === undefined || offsets === undefined || offsets.length === 0) {
     return undefined;
   }
 
   const blockTop = layout.geometry.contentCenter[1] - layout.geometry.contentSize.height / 2;
   const firstBaseline = round(blockTop + offsets[0]);
-  if (
-    text.kind === 'inline' ||
-    !offsets.every((offset, index) => Math.abs(offset - offsets[0] - index * text.lineHeight) < 1e-8)
-  ) {
+  const firstHeight =
+    text.kind === 'plain'
+      ? text.lines[0].measuredHeight
+      : text.lines[0].lineLayout.ascent + text.lines[0].lineLayout.descent;
+  const centerY = blockTop + Math.max(text.lineHeight, firstHeight) / 2;
+  const centerGuide: LayoutAlignmentGuide = {
+    name: BuiltinLayoutAlignmentGuideName.FirstLineCenter,
+    dimension: LayoutAlignmentGuideDimension.Y,
+    position: round(centerY),
+  };
+  const rect = layout.geometry.rect;
+  const angle = rect.rotate ?? 0;
+  if (!isEffectiveIdentityRotation(angle * RAD_TO_DEG)) {
+    // 旋转后的基线不再水平；仍可投影首行槽中心点的纵坐标。
     return [
       {
-        name: BuiltinLayoutAlignmentGuideName.FirstBaseline,
-        dimension: LayoutAlignmentGuideDimension.Y,
-        position: firstBaseline,
-      },
-      {
-        name: BuiltinLayoutAlignmentGuideName.LastBaseline,
-        dimension: LayoutAlignmentGuideDimension.Y,
-        position: round(blockTop + offsets[offsets.length - 1]),
+        ...centerGuide,
+        position: round(
+          rect.y + (layout.geometry.contentCenter[0] - rect.x) * Math.sin(angle) + (centerY - rect.y) * Math.cos(angle),
+        ),
       },
     ];
   }
-
-  const emittedLineHeight = round(text.lineHeight);
-
+  const uniformPlain =
+    text.kind === 'plain' &&
+    offsets.every((offset, index) => Math.abs(offset - offsets[0] - index * text.lineHeight) < 1e-8);
+  const lastBaseline = uniformPlain
+    ? firstBaseline + (offsets.length - 1) * round(text.lineHeight)
+    : round(blockTop + offsets[offsets.length - 1]);
   return [
     {
       name: BuiltinLayoutAlignmentGuideName.FirstBaseline,
@@ -156,7 +160,8 @@ export const alignmentGuidesOfNode = (
     {
       name: BuiltinLayoutAlignmentGuideName.LastBaseline,
       dimension: LayoutAlignmentGuideDimension.Y,
-      position: firstBaseline + (offsets.length - 1) * emittedLineHeight,
+      position: lastBaseline,
     },
+    centerGuide,
   ];
 };

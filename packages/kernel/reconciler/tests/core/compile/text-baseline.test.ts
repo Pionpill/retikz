@@ -216,6 +216,7 @@ describe('Node 布局对齐基线', () => {
     ).toEqual([
       { name: 'first-baseline', dimension: 'y', position: 13 },
       { name: 'last-baseline', dimension: 'y', position: 13 },
+      { name: 'first-line-center', dimension: 'y', position: 10 },
     ]);
     expect(measureText).toHaveBeenCalledTimes(1);
   });
@@ -241,6 +242,7 @@ describe('Node 布局对齐基线', () => {
     ).toEqual([
       { name: 'first-baseline', dimension: 'y', position: 3 },
       { name: 'last-baseline', dimension: 'y', position: 21 },
+      { name: 'first-line-center', dimension: 'y', position: 0 },
     ]);
     expect(measureText).toHaveBeenCalledTimes(2);
   });
@@ -281,7 +283,9 @@ describe('Node 布局对齐基线', () => {
       fixedMeasurer,
     );
 
-    expect(emittedFirstLastBaselines(output.primitives)).toEqual(output.guides?.map(guide => guide.position));
+    expect(emittedFirstLastBaselines(output.primitives)).toEqual(
+      output.guides?.filter(guide => guide.name.endsWith('baseline')).map(guide => guide.position),
+    );
   });
 
   it('内容超出指定行高时扩展行槽并同步输出基线', () => {
@@ -299,6 +303,7 @@ describe('Node 布局对齐基线', () => {
     expect(output.guides).toEqual([
       { name: 'first-baseline', dimension: 'y', position: 2 },
       { name: 'last-baseline', dimension: 'y', position: 26 },
+      { name: 'first-line-center', dimension: 'y', position: -2 },
     ]);
     expect(emittedPhysicalBaselines(output.primitives)).toEqual([2, 26]);
   });
@@ -323,6 +328,7 @@ describe('Node 布局对齐基线', () => {
     expect(output.guides).toEqual([
       { name: 'first-baseline', dimension: 'y', position: 3 },
       { name: 'last-baseline', dimension: 'y', position: 21 },
+      { name: 'first-line-center', dimension: 'y', position: 0 },
     ]);
     expect(emittedPhysicalBaselines(output.primitives)).toEqual([3, 21]);
     expect(emittedTextPrimitives(output.primitives)).toHaveLength(2);
@@ -351,6 +357,7 @@ describe('Node 布局对齐基线', () => {
     expect(output.guides).toEqual([
       { name: 'first-baseline', dimension: 'y', position: 2.9 },
       { name: 'last-baseline', dimension: 'y', position: 21.1 },
+      { name: 'first-line-center', dimension: 'y', position: -0.1 },
     ]);
     expect(emittedPhysicalBaselines(output.primitives)).toEqual([2.9, 21.1]);
     expect(emittedTextPrimitives(output.primitives)).toHaveLength(2);
@@ -376,7 +383,7 @@ describe('Node 布局对齐基线', () => {
     );
 
     expect(emittedPhysicalBaselines(output.primitives)).toEqual([-2, 25]);
-    expect(output.guides?.map(guide => guide.position)).toEqual([-2, 25]);
+    expect(output.guides?.map(guide => guide.position)).toEqual([-2, 25, -5]);
     expect(emittedTextPrimitives(output.primitives)).toHaveLength(2);
   });
 });

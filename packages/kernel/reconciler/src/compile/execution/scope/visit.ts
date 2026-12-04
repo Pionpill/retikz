@@ -193,7 +193,10 @@ export const prepareScopeExecution = (
     const intrinsicLayout = {
       shape: compiled.shape,
       boundary: compiled.boundary,
-      geometry: compiled.layout.overall.geometry,
+      geometry:
+        options.namedAnchors === undefined
+          ? compiled.layout.overall.geometry
+          : { ...compiled.layout.overall.geometry, namedAnchors: options.namedAnchors },
     };
     compiledScope = compiled;
     scopeTransforms = compiled.layout.overall.transforms;
