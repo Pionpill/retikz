@@ -8,3 +8,5 @@ description: 查询 GridLayout 的公开组件、输入与工厂
 共享的尺寸与对齐常量见 [FlexLayout API 参考](/library/layout/flex-layout/reference)。
 
 {/* @include library/layout/grid-layout/reference/generated */}
+
+子项的 `forwardGuides` 可选择向父布局转交的对齐线。例如 key 为 `value` 的子项转交 `first-line-center` 时，Grid 会以 `value/first-line-center` 给出它在最终放置后的坐标。
