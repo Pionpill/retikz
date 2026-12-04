@@ -549,6 +549,11 @@
     "retry": "Retry",
     "showLineHighlight": "Show line highlight",
     "hideLineHighlight": "Hide line highlight",
+    "displayMode": "Display mode",
+    "modeAuto": "Recommended",
+    "modeAutoWithResolved": "Recommended ({{mode}})",
+    "modeDrawer": "Drawer",
+    "modeDialog": "Dialog",
     "openOnGithub": "Open on GitHub",
     "close": "Close source"
   },
