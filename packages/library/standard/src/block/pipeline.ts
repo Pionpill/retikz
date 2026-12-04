@@ -152,11 +152,15 @@ const blockSection = ({
   title,
   hideTitle,
   summary,
+  footnote,
   children = [],
   columnRatio: _ratio,
+  fieldDirection: _fieldDirection,
   ...options
 }: BlockSectionOptions<Lowered> = {}) => {
-  if (title === undefined && summary === undefined) return region('section', { ...options, children }, 'column');
+  const footer = footnote ? [plainText(footnote, undefined, { font: { size: 12 }, textColor: 'gray' })] : [];
+  if (title === undefined && summary === undefined)
+    return region('section', { ...options, children: [...children, ...footer] }, 'column');
   const heading = headerRow({
     alignItems: 'center',
     padding: 0,
@@ -171,7 +175,7 @@ const blockSection = ({
       cornerRadius: 5,
       background: { fill: 'currentColor', opacity: { fill: 0.04 } },
       ...options,
-      children: hideTitle && summary === undefined ? children : [heading, ...children],
+      children: hideTitle && summary === undefined ? [...children, ...footer] : [heading, ...children, ...footer],
     },
     'column',
   );
@@ -272,8 +276,9 @@ function compileField(options: BlockFieldOptions, context: CompositeCompileConte
     label,
     value,
     anchorOutset,
-    columnRatio = [1, 1],
-    gap = 8,
+    columnRatio = [1, 2],
+    direction = 'row',
+    gap,
     justifyContent,
     alignItems = 'start',
     ...appearance
@@ -291,9 +296,13 @@ function compileField(options: BlockFieldOptions, context: CompositeCompileConte
     );
   }
   const cells = label === undefined ? [cell(value, false)] : [cell(label, true), cell(value, false)];
+  const stacked = direction === 'column' && label !== undefined;
+  const resolvedGap = gap ?? (stacked ? 2 : 8);
   const grid = createGridLayout({
-    columns: (label === undefined ? [1] : columnRatio).map(factor => ({ kind: 'fraction', factor })),
-    columnGap: typeof gap === 'number' ? gap : gap.column,
+    columns: (label === undefined || stacked ? [1] : columnRatio).map(factor => ({ kind: 'fraction', factor })),
+    ...(stacked
+      ? { rowGap: typeof resolvedGap === 'number' ? resolvedGap : resolvedGap.row }
+      : { columnGap: typeof resolvedGap === 'number' ? resolvedGap : resolvedGap.column }),
     ...(justifyContent === undefined ? {} : { justifyContent }),
     alignItems,
     children: cells.map(child => ({ kind: 'grid', child })),
@@ -404,6 +413,7 @@ function lower(source: IRBlock, path: PropertyPath, inherited: string, note?: st
         node: {
           ...node,
           ...(node.columnRatio === undefined && part.columnRatio ? { columnRatio: part.columnRatio } : {}),
+          ...(node.direction === undefined && part.fieldDirection ? { direction: part.fieldDirection } : {}),
           ...(node.id && !node.anchorOutset && (left || right) ? { anchorOutset: { left, right } } : {}),
         },
         slots: [],
