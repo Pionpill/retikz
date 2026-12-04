@@ -141,7 +141,7 @@
     "pkgCoreCompilation": "Compile / Stage Model",
     "pkgCoreCompilationEnvironment": "Compile / Execution Environment",
     "pkgCoreResolution": "Contract / Declaration Resolution",
-    "pkgCoreCoordinates": "Compilation / Coordinate",
+    "pkgCoreCoordinates": "Element / Coordinate",
     "pkgCoreNodeCompilation": "Compilation / Node",
     "pkgCorePathCompilation": "Compilation / Path",
     "pkgCoreCompositeCompilation": "Compilation / Composite",

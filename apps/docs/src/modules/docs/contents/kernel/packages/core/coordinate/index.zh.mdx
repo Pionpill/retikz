@@ -1,0 +1,130 @@
+---
+title: 元素 / Coordinate
+description: 纵贯 Coordinate 在 Core 中的声明解析与编译流程：五种位置表达确定化、局部与世界双空间求值
+---
+
+**Coordinate 是一个轻量的辅助定位元素：它本身只声明一个零尺寸的命名点（不产出可见图元），但背后复用了 Core 通用的位置解析与双空间求值机制**（同样服务于 Node 定位、Scope 放置与 Path 目标）。作为「元素」系列第一篇，本篇从最简单的它切入，拆解 `resolveCoordinate → compileCoordinate` 的位置确定化与双空间求值。
+
+## 阶段主链与复用入口
+
+Coordinate 的原子阶段非常精炼：<ApiSourceLink label="resolveCoordinate" path="packages/kernel/core/src/resolve/coordinate/resolve.ts" startLine={7}>`resolveCoordinate`</ApiSourceLink> 补齐位置表达式的静态默认值，得到 <ApiSourceLink label="CanonicalCoordinate" path="packages/kernel/core/src/resolve/coordinate/types.ts" startLine={5}>`CanonicalCoordinate`</ApiSourceLink>；<ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={15}>`compileCoordinate`</ApiSourceLink> 再调用共享的 <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink>，把 `localPoint` 封装进 <ApiSourceLink label="CompiledCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={9}>`CompiledCoordinate`</ApiSourceLink> 返回给调用方。
+
+下图中下方的 `evaluatePositionTarget` 分支展示了 Path 与 `between` 如何复用同一套上下文并进一步附带引用几何：
+
+<ComponentPreview files="coordinate-flow" size="md" hideCode type="flow" />
+
+注意职责边界：Core 只返回当前 Scope 局部坐标 `CompiledCoordinate.position`；将它投影到世界空间并登记进名称环境、贡献给父 Scope 布局由调用方（Reconciler 的 `visitCoordinate`）完成。
+
+## 声明解析：五种位置表达与静态确定化
+
+Coordinate 不参与样式继承与主题解析（详见[契约 / 声明解析](/kernel/packages/core/resolution)）；它的专属解析只做一件事：由 <ApiSourceLink label="resolvePosition" path="packages/kernel/core/src/resolve/position/resolve.ts" startLine={38}>`resolvePosition`</ApiSourceLink> 消费仅含 `nodeDistance` 的 <ApiSourceLink label="PositionResolveContext" path="packages/kernel/core/src/resolve/position/types.ts" startLine={39}>`PositionResolveContext`</ApiSourceLink>，把 <ApiSourceLink label="CoordinateSchema" path="packages/kernel/core/src/schemas/node/coordinate.ts" startLine={12}>`CoordinateSchema`</ApiSourceLink> 接受的五种位置形式整理为 <ApiSourceLink label="CanonicalPosition" path="packages/kernel/core/src/resolve/position/types.ts" startLine={31}>`CanonicalPosition`</ApiSourceLink>：
+
+<ComponentPreview files="coordinate-resolve" size="xxl" hideCode type="illustration" />
+
+| 位置形式     | 示例输入                                                 | resolve 确定什么                                                                                                                                                           | compile 计算什么                              |
+| ------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| **坐标对**   | `[20, 10]`                                               | 保留确定元组                                                                                                                                                               | 直接作为 `localPoint`，再 `toWorld`           |
+| **极坐标**   | `{ angle: 90, radius: 40 }`                              | 省略 `origin` 时补 `[0, 0]`，递归整理嵌套极坐标                                                                                                                            | 求原点局部点，按度数与 y 向下规则偏移         |
+| **方向定位** | `{ of: 'A', direction: 'right' }`                        | 省略 `distance` 时从 `nodeDistance` 补齐                                                                                                                                   | 读取 `A` 中心转局部点，沿方向移 `distance`    |
+| **基点偏移** | `{ of: 'A', offset: [40, 0] }`                           | 保留 `offset`，递归整理嵌套极坐标基点                                                                                                                                      | 求基点局部坐标，再在**局部空间**叠加 `offset` |
+| **两点插值** | `{ between: [{ id: 'A' }, { id: 'B' }], fraction: 0.5 }` | 递归整理两端 <ApiSourceLink label="AbsoluteTargetSchema" path="packages/kernel/core/src/schemas/position/between.ts" startLine={18}>`AbsoluteTargetSchema`</ApiSourceLink> | 求两个世界参考点并线性插值，再 `toLocal`      |
+
+```ts
+// resolve 阶段只补齐静态默认值，不查询任何引用位置或外层变换（Reconciler 默认 nodeDistance 为 24）
+resolvePosition({ angle: 90, radius: 40 }, { nodeDistance: 24 });
+// => { origin: [0, 0], angle: 90, radius: 40 }
+
+resolvePosition({ of: 'A', direction: 'right' }, { nodeDistance: 24 });
+// => { of: 'A', direction: 'right', distance: 24 }
+```
+
+## 编译求值：`localPoint` 与 `worldPoint`
+
+进入编译阶段，调用方通过 <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={53}>`createPositionEvaluateContext`</ApiSourceLink> 构造 <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={45}>`PositionEvaluateContext`</ApiSourceLink>，向 Core 注入四个窄能力：
+
+- `lookupReference`：按当前命名空间可见范围查询已注册引用的几何与就绪态；
+- `toLocal` / `toWorld`：在当前 Scope 局部空间与世界空间之间双向投影；
+- `nodeDistance`：相对定位未显式指定距离时的兜底距离；
+- `evaluateBetweenWorld`（可选）：计算 `between` 两目标插值的世界坐标。
+
+<ComponentPreview files="coordinate-compile" size="xxxl" hideCode type="illustration" />
+
+调用 <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink> 会返回同时包含 `localPoint` 与 `worldPoint` 的 <ApiSourceLink label="PositionEvaluation" path="packages/kernel/core/src/compile/reference/types.ts" startLine={59}>`PositionEvaluation`</ApiSourceLink>，<ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={15}>`compileCoordinate`</ApiSourceLink> 取其中的 `localPoint` 封装为 `CompiledCoordinate.position` 返回。下面拆解上下文里三个核心回调的具体逻辑：
+
+### `lookupReference`：引用查询与读取粒度
+
+`lookupReference(id, kind?)` 由外层宿主按当前命名空间可见范围实现，返回 <ApiSourceLink label="PositionReferenceView" path="packages/kernel/core/src/compile/reference/types.ts" startLine={35}>`PositionReferenceView`</ApiSourceLink>（包含就绪态 `state`、几何产物 `geometry` 与可选来源 `irPath`）或 `undefined`：
+
+<ComponentPreview files="coordinate-lookup" size="md" hideCode type="flow" />
+
+- **按读取粒度分级校验**：第二个参数 <ApiSourceLink label="ReferenceReadKind" path="packages/kernel/core/src/compile/reference/types.ts" startLine={21}>`ReferenceReadKind`</ApiSourceLink> 将「只读点位置」与「读取边界/锚点」分开。`evaluatePosition` 解析字符串引用与 `direction` 基准时传入 `'position'`，只读取中心点坐标；目标求值解析锚点或连接面时则传入 `'boundary'` 或 `{ anchor, boundary? }`，未完成完整布局的具名 Scope 占位会被宿主拦截。
+- **缺失时的可恢复失败**：只要 `lookupReference` 返回 `undefined`，`evaluatePosition` 就会返回 `null`，再由 `compileCoordinate` 包装为 `LayoutProbeRecoverableError`——在 Composite 隔离试算中可被安全捕获，而在正式编译中报错终止。
+
+### `toLocal` 与 `toWorld`：局部与世界双空间互转
+
+工厂函数 <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={53}>`createPositionEvaluateContext`</ApiSourceLink> 将当前 Scope 累积变换封装为互逆投影：`toLocal` 通过逆变换把世界点投回当前 Scope 局部空间，`toWorld` 将局部点投影到世界空间。
+
+- 坐标对、极坐标、方向定位与局部偏移均先在当前 Scope 局部空间内求得 `localPoint`，最后再调用 `toWorld` 补出 `worldPoint`；
+- 根级字符串引用与 `between` 直接保留世界点，再经 `toLocal` 得到 `localPoint`，避免局部往返带来额外误差。
+
+例如，假设节点 `A` 位于世界 `[100, 50]`，在平移 `[100, 50]` 且 `scale: 2` 的 Scope 内求值 `{ of: 'A', offset: [40, 0] }`：
+
+<DocSteps>
+<DocStep title="查询世界参考点">
+
+调用 `lookupReference('A')` 取得 `A` 的世界位置 `[100, 50]`。
+
+</DocStep>
+<DocStep title="反变换至当前 Scope 局部空间">
+
+调用 `toLocal([100, 50])`，按当前 Scope（平移 `[100, 50]`、缩放 `2`）反变换为局部基点 `[0, 0]`。
+
+</DocStep>
+<DocStep title="在局部空间叠加偏移">
+
+在局部基点 `[0, 0]` 上叠加 `offset: [40, 0]`，得到 `localPoint: [40, 0]`。
+
+</DocStep>
+<DocStep title="投影回世界空间供跨 Scope 引用">
+
+调用 `toWorld([40, 0])` 投影回世界空间，得到 `worldPoint: [180, 50]`（`100 + 40 × 2`）。
+
+</DocStep>
+</DocSteps>
+
+### `evaluateBetweenWorld`：两端点世界插值
+
+`between` 的两端都是 <ApiSourceLink label="AbsoluteTargetSchema" path="packages/kernel/core/src/schemas/position/between.ts" startLine={18}>`AbsoluteTargetSchema`</ApiSourceLink>，可携带节点锚点、连接面、目标世界偏移或嵌套 `between`，无法仅靠点位置求值完成：
+
+<ComponentPreview files="coordinate-between" size="md" hideCode type="illustration" />
+
+- 上下文工厂 <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={98}>`createPositionEvaluateContext`</ApiSourceLink> 将 `evaluateBetweenWorld` 委托给 <ApiSourceLink label="evaluatePositionTargetWorld" path="packages/kernel/core/src/compile/reference/target.ts" startLine={8}>`evaluatePositionTargetWorld`</ApiSourceLink>，在世界空间分别求出两端 `referencePoint`；
+- 两端就绪后按 `lerp(start, end, fraction)` 线性插值，并校验结果两个分量均为有限数值；
+- 若上下文未提供 `evaluateBetweenWorld`，或任一端点无法定位、插值非有限，则返回 `null` 并触发上层缺失处理；成功时 `evaluatePosition` 直接保留该世界点并调用 `toLocal` 算出 `localPoint`。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '编译 / 阶段模型',
+      description: '回看 Coordinate 在五类实体依赖拓扑中的位置',
+      url: '/kernel/packages/core/compilation',
+    },
+    {
+      title: '元素 / Node',
+      description: '看 Node 如何在位置求值之上叠加形状解析、自身锚点对齐与尺寸布局',
+      url: '/kernel/packages/core/node',
+    },
+    {
+      title: '元素 / Path',
+      description: '看 Path 目标绑定如何消费 evaluatePositionTarget 与连接面',
+      url: '/kernel/packages/core/path',
+    },
+    {
+      title: '执行 / 元素组装',
+      description: '查看 Reconciler 怎样把 CompiledCoordinate 发布到名称环境与父布局',
+      url: '/kernel/packages/reconciler/compile-elements',
+    },
+  ]}
+/>
