@@ -13,7 +13,9 @@ Header 底部与 Content 顶部的默认内边距各为 6px，两者相邻时内
 
 Header 的 `prefix` 和 `suffix` 分别在主体前后放置绘图；省略时不占位。Header 默认将两个插槽与主体顶部对齐。插槽文字默认为 14px，无描边，使用 8px 圆角，文字采用 Block 的 `color`（默认蓝色 `#2563eb`），背景采用同色的 12% 不透明度。
 
-Content、Footer、Section 均可省略、重复或重排，也可以直接放入普通绘图。`BlockInputSection`、`BlockOutputSection`、`BlockLogicSection`、`BlockConstructorSection`、`BlockMethodSection`、`BlockPropertySection` 都是带默认标题的分区：用 `title` 改标题、`summary` 放同行摘要、children 放正文。BlockField 必须提供 `value`。像 Transform Logic 那样省略 `label` 时，值从行首开始，不预留标签列或列间距。传入 `label` 时，将名称与文本或绘图值排成一行；多行使用相同的 `labelWidth` 即可对齐值列，`valueWidth` 控制文本值的换行宽度。
+Content、Footer、Section 均可省略、重复或重排，也可以直接放入普通绘图。`BlockInputSection`、`BlockOutputSection`、`BlockLogicSection`、`BlockConstructorSection`、`BlockMethodSection`、`BlockPropertySection` 都是带默认标题的分区：用 `title` 改标题、`summary` 放同行摘要、children 放正文。BlockField 的 `label` 可选，`value` 必填。两者都接受字符串或至少含 `text` 的文字配置，例如 `{ text: 'POST', style: { font: { weight: 600 } } }`。只覆盖指定属性；用 `layout.maxTextWidth` 限制文本换行宽度，不传绘图节点。
+
+有标签时，两列默认平分扣除间距后的可用宽度。`columnRatio={[1, 2]}` 表示标签占三分之一、值占三分之二。设在分区上只影响直属字段，字段可以覆盖；没有外部宽度约束时按内容测量。省略标签时值独占一行，不留标签列或列间距。
 
 BlockTitle 默认使用基础字号和 600 字重。分区标题、字段名称与字符串值的默认字号均为 14px。分区标题和字段名称使用灰色（`gray`），默认不加粗。字段值保留自身颜色和样式。
 
@@ -21,9 +23,11 @@ BlockTitle 默认使用基础字号和 600 字重。分区标题、字段名称�
 
 给分区设置可见作用域内唯一的 `id="payload"`，外部连线直接指定 `{ id: 'payload', anchor: 'right' }`。移动分区不需要改引用。要连整块则指定 `webhook`。显式局部命名空间中的 id 仍然只在内部可见，不需要端口声明，也不拼接点分路径。
 
+给字段设置 `id="payloadField"`，用 `{ id: 'payloadField', anchor: 'in' }` 或 `anchor: 'out'` 连到字段。直属分区的左、右 padding 分别计入两端：例如 padding 为 8px 时，入口比字段左边缘再向左 8px，出口比右边缘再向右 8px。独立字段默认不外移，也可用字段的 `anchorOutset={{ left: 4, right: 8 }}` 指定距离。图中的青色箭头对准标签、值各自排版后的首行中点；值折行不改变它们的含义。省略标签时两端都取值的首行。普通 `left` / `right` 仍在整行边缘中点。
+
 ## 无 JSX 用法
 
-从 `@retikz/standard-vanilla/block` 导入小写构造函数，宿主会收集绘图依赖。从 `@retikz/standard/block` 导入同名函数则生成可序列化的 Surface、Flex 和 Node IR；直接编译时注册普通 Surface、Flex 定义及其依赖，无需 Block 专用定义。
+从 `@retikz/standard-vanilla/block` 导入小写构造函数，宿主会收集绘图依赖。从 `@retikz/standard/block` 导入同名函数可生成可序列化的 Block IR。每个组件用自己的 `type` 标识，例如外框是 `block`，分区是 `blockSection`。用有序的 `children` 数组表示嵌套，显式 id 保留在对应节点上；编译时才展开为 Surface、Flex、Grid 和 Node。直接编译需注册 `blockDefinitions` 中的定义，以及 `surfaceDefinition`、`gridLayoutDefinition`、`flexLayoutDefinition` 和 `pathClipDefinition`。
 
 ```ts
 import { block, blockInputSection, blockOutputSection } from '@retikz/standard-vanilla/block';
@@ -32,4 +36,18 @@ const card = block({
   id: 'webhook',
   children: [blockInputSection({ summary: 'start_time' }), blockOutputSection({ id: 'payload', summary: 'JSON' })],
 });
+```
+
+上面的卡片保存为如下 JSON；输入、输出预设都是普通分区：
+
+```json
+{
+  "namespace": "standard",
+  "type": "block",
+  "id": "webhook",
+  "children": [
+    { "namespace": "standard", "type": "blockSection", "title": "Input", "summary": "start_time" },
+    { "namespace": "standard", "type": "blockSection", "id": "payload", "title": "Output", "summary": "JSON" }
+  ]
+}
 ```

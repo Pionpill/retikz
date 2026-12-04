@@ -107,8 +107,7 @@
     "@retikz/react": "workspace:^",
     "@retikz/standard": "workspace:*",
     "@retikz/standard-vanilla": "workspace:*",
-    "@retikz/vanilla": "workspace:^",
-    "@retikz/layout-react": "workspace:^"
+    "@retikz/vanilla": "workspace:^"
   },
   "devDependencies": {
     "@types/node": "catalog:",

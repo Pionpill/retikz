@@ -10,11 +10,12 @@ import type {
 } from '@retikz/core';
 import { ChildSchema, CompositeBaseSchema, defineComposite, LayoutChildProbeKind } from '@retikz/core';
 import { pathClipDefinition } from '@retikz/extension';
-import { createFlexLayout, flexLayoutDefinition } from '@retikz/layout';
+import { createFlexLayout, flexLayoutDefinition, gridLayoutDefinition } from '@retikz/layout';
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
 import {
+  blockDefinitions,
   block,
   blockContent,
   blockFooter,
@@ -66,7 +67,14 @@ const compile = (
   const output = compileTestResult(
     { type: 'scene', version: 1, children: [{ namespace: 'block-test', type: 'harness', child }] },
     {
-      composites: [harness, surfaceDefinition, flexLayoutDefinition, ...additionalDefinitions],
+      composites: [
+        harness,
+        ...blockDefinitions,
+        surfaceDefinition,
+        flexLayoutDefinition,
+        gridLayoutDefinition,
+        ...additionalDefinitions,
+      ],
       clips: [pathClipDefinition],
       padding: 0,
       onWarn: warning => warnings.push(warning),
@@ -189,16 +197,28 @@ describe('Block 内部结构编译', () => {
     expect(bounds(mainOnly, 'b').y).toBe(14);
   });
 
-  it('省略 label 不生成列或间距；显式空标签仍保留标签列', () => {
-    const value = node('value');
-    const onlyValue = compile(blockField({ value, labelWidth: 90 }));
-    expect(bounds(onlyValue, 'value').x).toBe(0);
-    expect(onlyValue.observed.slotSize.width).toBe(20);
-    for (const label of ['', 'Name']) {
-      expect(bounds(compile(blockField({ label, value, labelWidth: 90 })), 'value').x).toBe(98);
+  it('按比例分配去除间距后的空间，省略标签则独占一列', () => {
+    const size = { x: { kind: 'fixed' as const, value: 248 } };
+    const value = { id: 'value', text: 'v' };
+    for (const label of ['', { text: 'Name', style: { font: { weight: 600 } } }]) {
+      expect(bounds(compile(blockField({ label, value, size })), 'value').x).toBe(128);
     }
-    const onlyText = compile(blockField({ value: 'Logic' }));
-    expect(sceneNodes(onlyText.output.scene)).toHaveLength(1);
+    expect(bounds(compile(blockField({ value, size })), 'value').x).toBe(0);
+    const group = compile(
+      blockSection({
+        size,
+        columnRatio: [1, 2],
+        children: [
+          blockField({ label: 'A', value }),
+          blockField({ label: 'B', value: { id: 'override', text: 'v' }, columnRatio: [3, 1] }),
+          blockSection({ children: [blockField({ label: 'C', value: { id: 'nested', text: 'v' } })] }),
+        ],
+      }),
+    );
+    expect(bounds(group, 'value').x).toBe(88);
+    expect(bounds(group, 'override').x).toBe(188);
+    expect(bounds(group, 'nested').x).toBe(128);
+    expect(compile(blockField({ value })).observed.slotSize.width).toBeGreaterThan(0);
   });
 
   it('Footer 使用 row/end，自然参与根布局而不贴底', () => {
@@ -234,7 +254,15 @@ describe('Block 内部结构编译', () => {
         }),
       }),
     );
-    expect(result.output).toEqual(ordinary.output);
+    expect(result.output.scene.layout).toEqual(ordinary.output.scene.layout);
+    expect(bounds(result, 'title')).toEqual(bounds(ordinary, 'title'));
+    expect(groups(result.output.scene.primitives).find(group => group.id === fullScopeProps.id)).toMatchObject({
+      meta: fullScopeProps.meta,
+      transforms: expect.arrayContaining(fullScopeProps.transforms),
+    });
+    expect(result.output.artifacts.map(entry => entry.value)).toEqual(
+      ordinary.output.artifacts.map(entry => entry.value),
+    );
     expect(result.output.artifacts.length > 0).toBe(true);
     expect(sceneNodes(result.output.scene).filter(entry => entry.id === 'title')).toHaveLength(1);
   });
@@ -327,7 +355,7 @@ describe('Block 内部结构编译', () => {
   it('普通 Node 承担标题/说明的测量，字体覆盖逐字段保留', () => {
     const title = blockTitle({ id: 'title', text: 'Title', style: { font: { family: 'serif', size: 20 } } });
     const description = blockDescription({ text: 'Description' });
-    expect(title.style?.font).toEqual({ family: 'serif', size: 20, weight: 600 });
+    expect(title).toMatchObject({ type: 'blockTitle', style: { font: { family: 'serif', size: 20 } } });
     const ordinary: IRNode = {
       type: 'node',
       id: 'title',
@@ -336,7 +364,7 @@ describe('Block 内部结构编译', () => {
       layout: { padding: 0, margin: 0, minimumSize: 0 },
     };
     expect(compile(title).output.scene).toEqual(compile(ordinary).output.scene);
-    expect(description.style).toMatchObject({ opacity: 0.7, font: { size: 'xs' } });
+    expect(description).toMatchObject({ type: 'blockDescription', text: 'Description' });
   });
 
   it('布局 refinement、缺失 child provider 和重复身份保持真实诊断', () => {

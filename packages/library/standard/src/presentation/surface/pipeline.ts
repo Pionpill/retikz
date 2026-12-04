@@ -1,4 +1,12 @@
-import type { CompositeCompileContext, CompositeCompileResult, LayoutAxisProposal, LayoutProposal } from '@retikz/core';
+import type {
+  CompositeBoundChild,
+  CompositeCompileScopeProps,
+  LayoutChildResult,
+  CompositeCompileContext,
+  CompositeCompileResult,
+  LayoutAxisProposal,
+  LayoutProposal,
+} from '@retikz/core';
 import { LayoutAxisProposalKind } from '@retikz/core';
 import { LayoutOverflow, requiredLayoutProbe } from '@retikz/layout/compose';
 
@@ -56,13 +64,19 @@ const surfaceAxisSize = (proposal: LayoutAxisProposal, childSlotSize: number, pa
 
 /** 将一个 canonical Surface 编译为普通 Core Scope/Path/replay 输出 */
 export const compileSurface = (sourceSurface: IRSurface, context: CompositeCompileContext): CompositeCompileResult => {
+  return compileSurfaceContent(sourceSurface, context, context.selectSourceChild(['child']));
+};
+
+/** 复用 Surface 盒模型，用最终子项布局为具名 Scope 提供附加锚点。 */
+export function compileSurfaceContent(
+  sourceSurface: IRSurface,
+  context: CompositeCompileContext,
+  contentChild: IRSurface['child'] | CompositeBoundChild,
+  anchors?: (child: LayoutChildResult, width: number, top: number) => CompositeCompileScopeProps['namedAnchors'],
+): CompositeCompileResult {
   const surface = resolveSurface(sourceSurface);
   context = context.withScope(surface);
-  const child = requiredLayoutProbe(
-    context,
-    context.selectSourceChild(['child']),
-    childProposal(surface, context.proposal),
-  );
+  const child = requiredLayoutProbe(context, contentChild, childProposal(surface, context.proposal));
 
   const width = surfaceAxisSize(context.proposal.x, child.slotSize.width, axisPadding(surface, 'x'));
   const height = surfaceAxisSize(context.proposal.y, child.slotSize.height, axisPadding(surface, 'y'));
@@ -140,8 +154,17 @@ export const compileSurface = (sourceSurface: IRSurface, context: CompositeCompi
           ]),
         ];
 
+  const namedAnchors =
+    scopeProps.id && anchors ? anchors(child, width, surface.padding.top - child.allocationBounds.y) : undefined;
   return {
     allocationBounds,
-    children: [context.createScope(scopeProps, [...background, ...envelope, content, ...border])],
+    children: [
+      context.createScope(namedAnchors ? { ...scopeProps, namedAnchors } : scopeProps, [
+        ...background,
+        ...envelope,
+        content,
+        ...border,
+      ]),
+    ],
   };
-};
+}

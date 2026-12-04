@@ -1,17 +1,16 @@
-import type { IRChild } from '@retikz/core';
-
-import { createSurface } from '../presentation';
 import { createBlockBuilders } from './builders';
-import { bindBlockColor } from './theme';
+import { createBlock } from './composite';
 
-export { bindBlockColor } from './theme';
-export { composeBlockTitle as blockTitle, composeBlockDescription as blockDescription } from './_structure/text';
 export * from './builders';
-export type { BlockTextOptions } from './_structure/types';
-/** 稀疏、可序列化的标准绘图 IR，无独立 Block discriminator。 */
+export * from './composite';
+export * from './schema';
+export * from './slots';
+export type { BlockTextOptions } from './structure';
 export const {
   block,
   blockHeader,
+  blockTitle,
+  blockDescription,
   blockContent,
   blockFooter,
   blockSection,
@@ -22,10 +21,4 @@ export const {
   blockConstructorSection,
   blockMethodSection,
   blockPropertySection,
-} = createBlockBuilders<IRChild>({
-  node: node => node,
-  blockSurface: ({ color, child, ...props }) =>
-    createSurface({ namespace: 'standard', type: 'surface', ...props, child: bindBlockColor(child, color) }),
-  surface: options => createSurface({ namespace: 'standard', type: 'surface', ...options }),
-  flex: options => ({ namespace: 'layout', type: 'flexLayout', ...options }),
-});
+} = createBlockBuilders(createBlock);

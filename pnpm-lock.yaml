@@ -979,9 +979,6 @@ importers:
 
   packages/library/standard-react:
     dependencies:
-      '@retikz/layout-react':
-        specifier: workspace:^
-        version: link:../layout-react
       '@retikz/react':
         specifier: workspace:^
         version: link:../../kernel/react
@@ -1037,9 +1034,12 @@ importers:
       '@retikz/extension':
         specifier: workspace:^
         version: link:../extension
-      '@retikz/layout-vanilla':
+      '@retikz/foundation':
         specifier: workspace:^
-        version: link:../layout-vanilla
+        version: link:../../kernel/foundation
+      '@retikz/layout':
+        specifier: workspace:^
+        version: link:../layout
       '@retikz/standard':
         specifier: workspace:*
         version: link:../standard
