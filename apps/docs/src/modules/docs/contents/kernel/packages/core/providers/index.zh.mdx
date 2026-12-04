@@ -1,116 +1,259 @@
 ---
-title: 基础 / 能力依赖
-description: 追踪编写贡献如何通过有序依赖图物化 Core 定义，并区分 provider、注册表和内置能力
+title: 扩展 / 能力依赖
+description: 结合具体场景渐进拆解 CoreDependencyProvider 依赖闭包、拓扑物化与参数聚合，掌握带传递依赖的 Composite 装配与官方包 Provider 约定
 ---
 
-[能力注册](/kernel/packages/core/definitions)说明了 Definition 如何被消费。一个领域组件可能同时需要自己的 Composite、扩展形状和裁剪能力。依赖 provider 描述“这项能力需要哪些定义”，将多个编写实例的需求汇总为一组编译选项。
+**在[能力注册](/kernel/packages/core/definitions)开放横向能力拓展的基础上，Core 通过依赖图解析与拓扑物化支持任意复杂的 Composite 纵向封装**。在真实场景中，高层领域组件往往层层复用其他 Composite 与基础图形能力——例如 `example/linkPair` 展开后会用到子组件 `example/badge` 与自定义箭头 `arrow:diamond`；即使不涉及 Composite，同一张图里也可能出现多条各自带不同宽度函数的 `Ribbon` 路径，需要聚合到同一个 `path:ribbon` 定义。如果让调用方手工拼齐全部 `shapes`、`arrows`、`clips`、`paths`、`composites` 数组，既脆弱又容易漏项。
 
-Definition 是可执行的能力实现；`CoreDependencyProvider` 是生成一个 Definition 的声明；registry 是编译时按键查找 Definition 的表。三者处于不同阶段。IR 只引用能力，不保存 provider、工厂或依赖图。
+Core 因此把能力装配分成三个清晰对象：**Definition** 是可执行的能力实现；<ApiSourceLink label="CoreDependencyProvider" path="packages/kernel/core/src/contract/provider/types.ts" startLine={80}>`CoreDependencyProvider`</ApiSourceLink> 是声明依赖与工厂的装配单元；**Registry** 是编译期按键查找的运行表。
 
-## 整体流程
+## 五步流水线：从贡献到冻结定义
 
-每个 contribution 提供实际需要的 `roots`，以及可供查找的 `providers` 目录。解析器先检查根的依赖闭包，再执行可达 provider 的工厂，最后将结果分到 shapes、paths、composites 等集合。Reconciler 随后用这些定义创建编译环境。
+每个 <ApiSourceLink label="CoreProviderContribution" path="packages/kernel/core/src/contract/provider/types.ts" startLine={105}>`CoreProviderContribution`</ApiSourceLink> 申报两件事：本次场景实际要用的入口键 `roots`，以及可供查找的候选目录 `providers`。函数 <ApiSourceLink label="resolveCoreProviderDependencies" path="packages/kernel/core/src/contract/provider/resolve.ts" startLine={349}>`resolveCoreProviderDependencies`</ApiSourceLink> 沿以下五步将其装配为冻结的编译定义集合：
 
-<ComponentPreview files="provider-overview" size="lg" hideCode type="flow" />
+<ComponentPreview files="provider-overview" size="md" hideCode type="flow" />
 
-解析器只物化从根可达的 provider，所需依赖由 contributions 中的目录显式提供。
+下面假设同一张图里同时出现三类输入——**依赖子组件与自定义箭头的 `example/linkPair`**、**两条分别带参数 `p1` / `p2` 的 `path:ribbon`**，以及**目录里顺手携带但本次用不到的 `clip:unused`**——逐步跟踪这五步究竟做了什么：
 
-## 从需求到完整标识
+<DocSteps>
+<DocStep title="汇总贡献并建索引（先做全目录一致性检查）">
 
-普通键使用 `{ capability, name }`，例如 `{ capability: 'clip', name: 'path' }`。Composite 使用 `{ capability: 'composite', namespace, type }`；namespace 与 type 是两个独立标识维度。
+遍历所有 `contributions`，把 `roots` 并集记录为 `[example/linkPair, path:ribbon]`，同时按 <ApiSourceLink label="CoreProviderKey" path="packages/kernel/core/src/contract/provider/types.ts" startLine={43}>`CoreProviderKey`</ApiSourceLink> 索引整张 `providers` 目录：
 
-一个 provider 的 `dependencies` 是有序的完整键列表。Standard 的 Surface provider 就依赖 Extension 的 path clip provider：Surface 可以生成使用该裁剪能力的子项，因此接入 Surface 时也必须提供对应 Clip Definition。依赖顺序决定稳定的物化顺序，不代表绘图顺序。
+```text
+# 索引后的逻辑视图（同一 key 合并收集 params）
+composite:example/linkPair -> { deps: [badge, arrow:diamond], params: [] }
+composite:example/badge    -> { deps: [], params: [] }
+arrow:diamond              -> { deps: [], params: [] }
+path:ribbon                -> { deps: [], params: [p1, p2] }  # 两条贡献聚合
+clip:unused                -> { deps: [], params: [] }        # 目录冗余项
+```
 
-<SourceLinks
-  sources={[
-    { label: 'Surface 的真实依赖', path: 'packages/library/standard/src/presentation/surface/composite.ts' },
-    { label: 'Extension 的 Clip provider', path: 'packages/library/extension/src/clip/providers.ts' },
-  ]}
-/>
+只要同一个键出现多次，就必须满足**完全相同的 `makeDefinition` 函数引用**和**逐项一致的 `dependencies`**，否则立刻报错——**即使像 `clip:unused` 这样最终不会被 `roots` 用到的目录项，声明冲突也会在此阶段暴露**。
 
-假设上一页的 `pair` 已定义，以下代码将同一个 Composite 包装为依赖 provider。返回的 definitions 可以作为 `SceneReconciler` 的编译选项；如果只有少量静态定义，也可以继续直接传 `composites: [pair]`。
+</DocStep>
+<DocStep title="从 roots 算可达闭包并查环">
+
+从 `roots` 出发沿每个 provider 声明的有序 `dependencies` 做深度优先遍历：
+
+```text
+# 可达路径展开
+example/linkPair -> [example/badge, arrow:diamond]
+path:ribbon      -> []
+# clip:unused 不在任何可达链上 → 跳过，后续不会执行它的工厂
+```
+
+若依赖链中出现目录里找不到的键（缺失依赖）或互相引用（循环依赖），这一步会直接报错中止。
+
+</DocStep>
+<DocStep title="按拓扑序物化并传入聚合参数">
+
+按“**依赖先于消费方**”的后序顺序依次调用 `makeDefinition(frozenParams)`：先物化 `example/badge` 与 `arrow:diamond`，再物化 `example/linkPair`，最后以只读数组 `[p1, p2]` 一次性调用 `path:ribbon` 的工厂：
+
+```ts
+// 工厂只收到针对自身键收集的只读参数数组，不接收依赖项的返回值
+makeRibbonDefinition(Object.freeze([p1, p2])); // 只执行一次，产出唯一的 Ribbon PathDefinition
+```
+
+</DocStep>
+<DocStep title="校验返回身份并按能力分桶">
+
+核对每个工厂返回的 Definition 身份（`name` / `kind` / `{ namespace, type }`）是否与声明的 key 完全一致，防止工厂张冠李戴，随后按 <ApiSourceLink label="ProviderCapability" path="packages/kernel/core/src/contract/provider/types.ts" startLine={10}>`ProviderCapability`</ApiSourceLink> 分拣进对应数组：
+
+```ts
+const bucketed = {
+  arrows: [diamondArrow],
+  paths: [ribbonPath],
+  composites: [badge, linkPair],
+};
+```
+
+</DocStep>
+<DocStep title="合并显式 definitions 并冻结输出">
+
+如果调用方还额外传入了显式 `options.definitions`，解析器会将其追加到对应分类数组：同键指向**同一个对象引用**时去重，指向**不同对象**则直接报错（不后写覆盖）。最终返回冻结后的 `CoreProviderDefinitions`，可直接传给 `compileToScene(..., { compile: definitions })`。
+
+</DocStep>
+</DocSteps>
+
+把上面这五步压成一张结构快照，就能一眼看清“索引表 + 传递依赖指针 + 拓扑物化顺序”的对应关系——注意 `clip:unused` 出现在索引表中参与一致性校验，却被排除在底部物化数组之外：
+
+<ComponentPreview files="provider-closure" size="lg" hideCode type="illustration" />
+
+## 完整示例：带传递依赖的 Composite 装配
+
+下面把上一篇的自定义箭头 `diamondArrow` 接进来，构造一个真正带**两类传递依赖**的 Composite：`example/linkPair` 展开后会生成两个 `example/badge` 子组件，并用带 `diamond` 箭头的路径把它们连起来：
 
 ```ts
 import type { CoreProviderKey } from '@retikz/core';
-import { ProviderCapability, resolveCoreProviderDependencies } from '@retikz/core';
+import { defineArrow, defineComposite, ProviderCapability, resolveCoreProviderDependencies } from '@retikz/core';
+import { compileToScene } from '@retikz/vanilla';
+import { z } from 'zod';
 
-const pairKey = {
+// 1. 底层图形能力：自定义菱形箭头（与上一篇一致）
+const diamondArrow = defineArrow({
+  name: 'diamond',
+  backX: 0,
+  lineContactX: 0,
+  emit: ctx => [
+    {
+      type: 'path',
+      commands: [
+        { kind: 'move', to: [0, 5] },
+        { kind: 'line', to: [5, 0] },
+        { kind: 'line', to: [10, 5] },
+        { kind: 'line', to: [5, 10] },
+        { kind: 'close' },
+      ],
+      fill: ctx.fill,
+      stroke: ctx.stroke,
+      strokeWidth: ctx.strokeWidth,
+    },
+  ],
+});
+
+// 2. 子 Composite：渲染单个带文本的徽章节点
+const badge = defineComposite({
+  namespace: 'example',
+  type: 'badge',
+  schema: z.strictObject({
+    namespace: z.literal('example'),
+    type: z.literal('badge'),
+    id: z.string(),
+    position: z.tuple([z.number(), z.number()]),
+    label: z.string(),
+  }),
+  compile: input => ({
+    children: [{ type: 'node', id: input.id, position: input.position, text: input.label }],
+  }),
+});
+
+// 3. 上层 Composite：展开为两个 badge + 一条带 diamond 箭头的连线
+const linkPair = defineComposite({
+  namespace: 'example',
+  type: 'linkPair',
+  schema: z.strictObject({
+    namespace: z.literal('example'),
+    type: z.literal('linkPair'),
+    gap: z.number().positive().default(180),
+  }),
+  compile: input => ({
+    children: [
+      { namespace: 'example', type: 'badge', id: 'src', position: [0, 0], label: 'Source' },
+      { namespace: 'example', type: 'badge', id: 'dst', position: [input.gap, 0], label: 'Target' },
+      {
+        type: 'path',
+        arrow: { end: { shape: 'diamond' } },
+        children: [
+          { type: 'step', kind: 'move', to: { id: 'src' } },
+          { type: 'step', kind: 'line', to: { id: 'dst' } },
+        ],
+      },
+    ],
+  }),
+});
+
+// 4. 封装为模块级单例 provider，并在 dependencies 中声明传递依赖
+const diamondArrowKey: CoreProviderKey = { capability: ProviderCapability.Arrow, name: 'diamond' };
+const badgeKey: CoreProviderKey = { capability: ProviderCapability.Composite, namespace: 'example', type: 'badge' };
+const linkPairKey: CoreProviderKey = {
   capability: ProviderCapability.Composite,
   namespace: 'example',
-  type: 'pair',
-} satisfies CoreProviderKey;
-const pairProvider = { key: pairKey, makeDefinition: () => pair };
-const definitions = resolveCoreProviderDependencies({
-  contributions: [{ roots: [pairKey], providers: [pairProvider] }],
+  type: 'linkPair',
+};
+
+export const diamondArrowProvider = Object.freeze({
+  key: diamondArrowKey,
+  makeDefinition: () => diamondArrow,
 });
+
+export const badgeProvider = Object.freeze({
+  key: badgeKey,
+  makeDefinition: () => badge,
+});
+
+export const linkPairProvider = Object.freeze({
+  key: linkPairKey,
+  dependencies: Object.freeze([badgeKey, diamondArrowKey]),
+  makeDefinition: () => linkPair,
+});
+
+// 5. 调用方只需把入口 linkPairKey 放进 roots，解析器自动拉起全部传递依赖并分桶
+const definitions = resolveCoreProviderDependencies({
+  contributions: [
+    {
+      roots: [linkPairKey],
+      providers: [linkPairProvider, badgeProvider, diamondArrowProvider],
+    },
+  ],
+});
+
+const { scene } = compileToScene(
+  {
+    type: 'scene',
+    version: 1,
+    children: [{ namespace: 'example', type: 'linkPair', gap: 180 }],
+  },
+  { compile: definitions },
+);
+console.log(scene);
 ```
 
-依赖键必须能在 contributions 携带的目录中找到。即使某个能力已经内置，或放在最终 `definitions` 中，也不能据此满足图中一个缺失的 provider 键；两条路径的装配阶段不同。
+注意两条严格边界：
 
-## 多个实例怎样贡献参数
+- **只解析显式传入的 `providers` 目录**：即使某个能力已在 Core [默认注册表](/kernel/packages/core/definitions)中内置，或在最终 `definitions` 中显式提供，也不能替代依赖图中缺失的 provider 键。
+- **同键结构一致性**：跨贡献重复出现同一键时，`makeDefinition` 必须是**同一个函数引用**（哪怕函数体完全相同的新匿名箭头函数也会报错），且有序 `dependencies` 必须逐项相等；非 `undefined` 的 `params` 按贡献顺序收集后交给拥有方自行去重或合并。
 
-同键多次出现时，解析器要求 `makeDefinition` 是同一个函数引用，且有序依赖列表逐项相同。每次提供的非 undefined `params` 按贡献顺序收集，工厂收到一个冻结的参数数组，并为该键生成唯一定义。参数如何合并由 provider 所属方决定，Core 不做任意对象深合并。
+## 官方包 Provider 约定与直接复用
+
+所有官方维护的 Composite 与扩展包都会**直接导出开箱即用的 provider 或 contribution 构造器**，调用方无需从零封装；如果在 Vanilla / React 作者层使用组件（例如 `@retikz/standard-vanilla` 的 `surface(...)`），适配器会在 `normalizeScene` 阶段自动上报 `providerDependencies`，用户连 `resolveCoreProviderDependencies` 都不必手写。
+
+当你在底层直接编译 `IRScene` 时，可以直接组合官方包导出的 provider 与 contribution：
+
+```ts
+import { resolveCoreProviderDependencies } from '@retikz/core';
+import { createRibbonProviderContribution, pathClipProvider } from '@retikz/extension';
+import { surfaceProvider } from '@retikz/standard/presentation';
+import { compileToScene } from '@retikz/vanilla';
+
+// 1. 直接复用官方导出的单例 provider 与带参 contribution 工厂
+const definitions = resolveCoreProviderDependencies({
+  contributions: [
+    // surfaceProvider 内部已声明 dependencies: [pathClipProvider.key]
+    { roots: [surfaceProvider.key], providers: [surfaceProvider, pathClipProvider] },
+    // createRibbonProviderContribution 内部复用模块级单例 makeDefinition，多次调用不冲突
+    createRibbonProviderContribution(),
+  ],
+});
+
+// 2. 一次性交给编译器，无需手工拆拼 clips / paths / composites
+const { scene } = compileToScene(irScene, { compile: definitions });
+```
+
+包含多个协同组件的官方领域包（如 `@retikz/graph`）还会额外导出整包目录函数（例如 `createGraphProviders()`），一次提供该领域所需的全部 Composite、布局、形状与箭头 provider。
 
 <ComponentAlert
   type="tip"
-  title="优先复用包提供的 provider"
-  description="使用者通常直接导入所属包提供的 provider，或调用其贡献项创建函数。官方包已有这样的入口，例如 Standard 的 surfaceProvider、Extension 的 pathClipProvider 和 createRibbonProviderContribution，可保持工厂引用与依赖声明一致，避免重复声明导致的冲突。项目和扩展包作者也应尽量提供统一入口，让使用者直接复用。"
-/>
-
-例如 Extension 的 Ribbon provider 会汇总多个实例贡献的宽度函数和端帽，按定义对象引用去重，再创建一个 Ribbon Path Definition。每次调用若重新构造不同的工厂函数，即使函数体相同，也会触发同键冲突。
-
-<SourceLinks sources={[{ label: 'Ribbon 参数聚合', path: 'packages/library/extension/src/ribbon/provider.ts' }]} />
-
-## 失败边界与显式定义
-
-解析器在执行任何工厂前完成声明一致性、可达闭包缺项与环检查。不可达目录项的声明冲突仍会在索引阶段失败；不可达工厂不会执行。工厂异常会包装为带原始 cause 的 Core 错误，返回定义也必须匹配 provider 的标识。
-
-生成定义之后才追加显式 `definitions`。相同键引用同一个定义对象时去重；不同对象占用同一键时失败，不采用后写覆盖。最终对象与分类数组会被冻结，参数和 Definition 内部对象没有因此被深冻结。
-
-## Core 当前内置哪些能力
-
-内置定义已经由 Core 各注册表提供，通常不需要再贡献同名 provider。下表是当前实现的索引；扩展包里的能力仍由所属包提供。
-
-| 类别      | 内置注册键                                             | 说明                                           |
-| --------- | ------------------------------------------------------ | ---------------------------------------------- |
-| Shape     | rectangle、ellipse、polygon                            | circle、diamond 是形状配置预设，不是独立注册键 |
-| Boundary  | circle、rectangle、ellipse                             | 连线使用的几何表面                             |
-| Clip      | rect                                                   | 其他裁剪定义可由扩展包接入                     |
-| Path      | stroke                                                 | 标准描边路径                                   |
-| Arrow     | normal、open、stealth、openStealth、circle、openCircle | 箭头定义也会进入 Mark registry                 |
-| Mark      | times、plus、check、star                               | 加上已注册 Arrow 的标记投影，包括自定义 Arrow  |
-| Pattern   | lines、grid、dots                                      | 后端中立的图案描述                             |
-| Composite | 无                                                     | 由领域包或调用者注册                           |
-
-Theme 有独立的 `resolveThemeRegistry` 与默认明暗主题色，不属于 `ProviderCapability` 的依赖图。
-
-<SourceLinks
-  sources={[
-    { label: 'Shape 与 Boundary', path: 'packages/kernel/core/src/providers/shape/index.ts' },
-    { label: 'Boundary 注册表', path: 'packages/kernel/core/src/providers/boundary.ts' },
-    { label: 'Clip 注册表', path: 'packages/kernel/core/src/providers/clip.ts' },
-    { label: 'Path 注册表', path: 'packages/kernel/core/src/providers/path.ts' },
-    { label: 'Arrow 注册表', path: 'packages/kernel/core/src/providers/arrow.ts' },
-    { label: 'Mark 与 Arrow 投影', path: 'packages/kernel/core/src/providers/mark.ts' },
-    { label: 'Pattern 注册表', path: 'packages/kernel/core/src/providers/pattern.ts' },
-    { label: 'Theme 注册表', path: 'packages/kernel/core/src/providers/theme.ts' },
-  ]}
-/>
-
-## 完整实现流程
-
-在 Vanilla 的 typed InputScene 路径中，normalize 产生 IR 和 contributions；preparation 调用 Core 依赖解析器，将其结果合入编译选项。直接传入已类型化 IRScene 的路径不会从 IR 自动发现 provider，调用者应显式提供所需定义。
-
-<ComponentPreview files="provider-implementation" size="xxl" hideCode type="flow" />
-
-阅读源码时，先看类型中的 key / contribution / definitions，再沿 `buildProviderIndex → collectReachableProviders → makeDefinition → appendExplicitDefinitions → freezeResolvedDefinitions` 追踪。依赖先于消费方物化，但工厂只收到自身参数贡献，不会自动收到依赖的返回值。
-
-<SourceLinks
-  sources={[
-    { label: 'Provider contract', path: 'packages/kernel/core/src/contract/provider/types.ts' },
-    { label: 'Dependency resolver', path: 'packages/kernel/core/src/contract/provider/resolve.ts' },
-    { label: 'Vanilla preparation', path: 'packages/kernel/vanilla/src/runtime/runtime.ts' },
-  ]}
+  title="建议第三方扩展作者遵守同一导出约定"
+  description={
+    <>
+      <ul>
+        <li>
+          <strong>无参静态能力</strong>：导出 <code>Object.freeze</code> 后的模块级单例 <code>xxxProvider</code>（如{' '}
+          <code>pathClipProvider</code>、<code>surfaceProvider</code>），在 <code>dependencies</code>{' '}
+          里显式声明所需依赖键。
+        </li>
+        <li>
+          <strong>带实例参数的能力</strong>：导出 <code>createXxxProviderContribution(options)</code> 工厂，并将{' '}
+          <code>makeDefinition</code> 提升为模块级单例函数，避免同一场景多次调用触发同键工厂冲突。
+        </li>
+        <li>
+          <strong>多组件领域包</strong>：额外提供聚合目录构造器（如 <code>createGraphProviders()</code>
+          ），并在配套 Vanilla / React 适配器里通过 <code>providerDependencies</code> 自动收集，让上层用户零手动装配。
+        </li>
+      </ul>
+    </>
+  }
 />
 
 ## 延伸阅读
@@ -118,14 +261,18 @@ Theme 有独立的 `resolveThemeRegistry` 与默认明暗主题色，不属于 `
 <LinkedSections
   items={[
     {
-      title: '能力注册',
-      description: '回顾 Definition 与各类 registry 的消费边界',
+      title: '扩展 / 能力注册',
+      description: '回看 Definition 构造契约、内置键清单、单双级注册表与 guardProviderOutput 隔离',
       url: '/kernel/packages/core/definitions',
     },
-    { title: '编译流程', description: '查看定义装配后怎样进入原子编译阶段', url: '/kernel/packages/core/compilation' },
     {
-      title: 'Composite 编译',
-      description: '理解领域定义怎样生成与布局子项',
+      title: '编译 / 阶段模型',
+      description: '看装配好的注册表与上下文如何进入 Core 原子编译阶段',
+      url: '/kernel/packages/core/compilation',
+    },
+    {
+      title: '编译 / Composite',
+      description: '深入领域组件在编译期的布局提案、试算与产物协作',
       url: '/kernel/packages/core/composite-compilation',
     },
   ]}
