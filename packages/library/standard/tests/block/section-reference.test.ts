@@ -4,7 +4,7 @@ import { flexLayoutDefinition, gridLayoutDefinition } from '@retikz/layout';
 import { SceneReconciler, ReconcilerMode } from '@retikz/reconciler';
 import { expect, it } from 'vitest';
 
-import { blockField, blockDefinitions, block, blockContent, blockSection } from '../../src/block';
+import { blockField, blockFieldShape, blockDefinitions, block, blockContent, blockSection } from '../../src/block';
 import { surfaceDefinition } from '../../src/presentation';
 import { compileTestResult } from '../helpers/compilation';
 import { sceneCellBounds, sceneNodeBounds } from '../helpers/scene-geometry';
@@ -43,6 +43,7 @@ it.each([false, true])('重排分区 %s：外部路径通过显式 id 连接 Sec
     },
     {
       composites: [...blockDefinitions, surfaceDefinition, flexLayoutDefinition],
+      shapes: [blockFieldShape],
       clips: [pathClipDefinition],
       onWarn: warning => warnings.push(warning),
     },
@@ -85,6 +86,7 @@ it('显式区名仍受现有命名空间隔离，不解析点分路径', () => {
     },
     {
       composites: [...blockDefinitions, surfaceDefinition, flexLayoutDefinition],
+      shapes: [blockFieldShape],
       clips: [pathClipDefinition],
       onWarn: warning => warnings.push(warning),
     },
@@ -129,6 +131,7 @@ it.each([true, false])('in/out 计入直属 Section 左右 padding 并对准实�
     },
     {
       composites: [...blockDefinitions, surfaceDefinition, gridLayoutDefinition, flexLayoutDefinition],
+      shapes: [blockFieldShape],
       clips: [pathClipDefinition],
       padding: 0,
       onWarn: w => warnings.push(w),
@@ -150,9 +153,77 @@ it.each([true, false])('in/out 计入直属 Section 左右 padding 并对准实�
   expect(lines[1][1]).toBeLessThan(lines[3][1]);
 });
 
+it('同一作者行内的大号片段换行后不改变首行锚点', () => {
+  const { scene } = compileTestResult(
+    {
+      type: 'scene',
+      version: 1,
+      children: [
+        blockField({
+          id: 'field',
+          value: {
+            id: 'body',
+            text: [{ segments: [{ text: 'foo ' }, { text: 'BIG', font: { size: 30 } }] }],
+            layout: { maxTextWidth: 44, lineHeight: 20 },
+          },
+        }),
+        {
+          type: 'path',
+          children: [
+            { type: 'step', kind: 'move', to: [-50, 0] },
+            { type: 'step', kind: 'line', to: { id: 'field', anchor: 'in' } },
+          ],
+        },
+      ],
+    },
+    {
+      composites: [...blockDefinitions, surfaceDefinition, flexLayoutDefinition, gridLayoutDefinition],
+      shapes: [blockFieldShape],
+    },
+  );
+  const bounds = sceneNodeBounds(scene, 'body');
+  const path = scene.primitives.at(-1);
+  expect(bounds.height).toBeGreaterThan(40);
+  expect(path).toMatchObject({
+    commands: expect.arrayContaining([{ kind: 'line', to: [expect.any(Number), expect.closeTo(bounds.y + 10)] }]),
+  });
+});
+
+it('直属字段隔离文字 id 时，旋转文字的进出点仍能从外部引用', () => {
+  const { scene } = compileTestResult(
+    {
+      type: 'scene',
+      version: 1,
+      children: [
+        blockField({ id: 'field', localNamespace: true, value: { id: 'body', text: ['a', 'b'], rotate: 90 } }),
+        {
+          type: 'path',
+          children: [
+            { type: 'step', kind: 'move', to: { id: 'field', anchor: 'in' } },
+            { type: 'step', kind: 'line', to: { id: 'field', anchor: 'out' } },
+          ],
+        },
+      ],
+    },
+    {
+      composites: [...blockDefinitions, surfaceDefinition, flexLayoutDefinition, gridLayoutDefinition],
+      shapes: [blockFieldShape],
+    },
+  );
+  const bounds = sceneNodeBounds(scene, 'body');
+  const y = expect.closeTo(bounds.y + bounds.height / 2);
+  expect(scene.primitives.at(-1)).toMatchObject({
+    commands: [
+      { kind: 'move', to: [expect.any(Number), y] },
+      { kind: 'line', to: [expect.any(Number), y] },
+    ],
+  });
+});
+
 it('字段外框不变但首行移动时，增量路径与独立全量编译一致', () => {
   const options = {
     composites: [...blockDefinitions, surfaceDefinition, flexLayoutDefinition, gridLayoutDefinition],
+    shapes: [blockFieldShape],
     clips: [pathClipDefinition],
     padding: 0,
   };

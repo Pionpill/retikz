@@ -270,7 +270,7 @@ describe('布局对齐辅助线所有权', () => {
       ],
     });
 
-    expect(one?.map(guide => guide.name)).toEqual(['first-baseline', 'last-baseline', 'first-line-center']);
+    expect(one?.map(guide => guide.name)).toEqual(['first-baseline', 'last-baseline']);
     expect(Object.isFrozen(one)).toBe(true);
     expect(one?.every(guide => Object.isFrozen(guide))).toBe(true);
     expect(duplicate).toBeUndefined();

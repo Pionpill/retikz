@@ -210,5 +210,3 @@ else {
     },
   ]}
 />
-
-有 id 的生成作用域可用 `context.createScope({ id, namedAnchors: { entry: [x, y] } }, children)` 发布额外锚点。坐标必须是作用域内的有限值，通常来自最终子项排版；锚点随变换和重放一起移动，不覆盖标准锚点，也不改变作者 Scope IR。

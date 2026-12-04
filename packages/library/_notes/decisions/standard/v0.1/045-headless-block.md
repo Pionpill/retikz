@@ -36,7 +36,7 @@ Header 以 `prefix` / `suffix` 接收主体前后的任意绘图，取代旧槽�
 
 Block 的 `id: 'a'` 引用外框；其中 Section 的 `id: 'b'` 允许外部通过 `{ id: 'b', anchor: 'right' }` 连接 **Section 自身边界**。不生成 `a.b`，不创建 BlockPort、端口表或隐藏代理节点。重排、移动或改标题不改变目标身份。未命名区域不会因其位置获得名字。
 
-Field 的 in / out 是以整行左右边缘为基准的命名点，分别向外计入直属 Section 的左、右 padding，纵坐标来自 label / value 最终排版的首行槽中线；缺少 label 时二者使用 value。Grid 转交最终放置的子项参考线，Surface 将局部点交给生成的 Scope，与普通命名几何一起变换和重放；不发布文本别名，不改变 left / right，也不按字号估算。
+Field 的 in / out 是以整行左右边缘为基准的命名点，分别向外计入直属 Section 的左、右 padding，纵坐标来自 label / value 最终排版的首行槽中线；缺少 label 时二者使用 value。Block 根据 Grid 已有的单元格放置结果和文字度量计算两端，由带字段 id 的不可见矩形通过既有 shape provider 解析锚点。Core、Scope 和 Grid 不新增字段锚点或首行中线能力；不发布文本别名，不改变 left / right，也不按字号估算。
 
 可见性、重名和缺失引用沿用普通 Scope / NodeTarget：需要对外连接的 Section 应使用可见作用域内唯一的 id，不置于隔离该 id 的 localNamespace 内。缺失目标不回退外框。布局与变换由既有编译链处理，不新增 Graph 语义。
 

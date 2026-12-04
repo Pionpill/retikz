@@ -51,7 +51,7 @@ const describeOutputBlock = (
 
 /** 将组件生成的 Scope 属性转换为普通作用域声明 */
 const runtimeScopeChildOf = (props: CompositeCompileScopeProps): IRScope => {
-  const { transforms, animations, namedAnchors: _anchors, ...rest } = props;
+  const { transforms, animations, ...rest } = props;
   return {
     type: 'scope',
     ...rest,
@@ -201,7 +201,6 @@ export const compileCompositeOutput = (
   };
   const retainedScope = execution.scopes?.get(output);
   execution.host.compileScopeChild(runtimeScopeChild, index, frame, {
-    namedAnchors: output.props.namedAnchors,
     generatedOccurrence: scopeOccurrence,
     // 子项由 compileNested 提交，不能只比较 Scope 外壳；整块复用还需核对预检后的子项声明与布局身份
     blockStage:

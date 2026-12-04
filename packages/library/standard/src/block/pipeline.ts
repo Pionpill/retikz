@@ -1,17 +1,18 @@
 import type {
   LayoutChildResult,
-  IRPosition,
+  LayoutProposal,
   CompositeCompileContext,
   CompositeCompileResult,
   CompositeSlotTransfer,
   IRChild,
   IRNode,
+  IRTextBlock,
 } from '@retikz/core';
-import { BuiltinLayoutAlignmentGuideName, resolveBoxSpacing } from '@retikz/core';
+import { BuiltinLayoutAlignmentGuideName, naturalLayoutProposal, resolveBoxSpacing } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 import { createGridLayout } from '@retikz/layout';
-import { requiredLayoutProbe } from '@retikz/layout/compose';
+import { compileGridLayout, requiredLayoutProbe } from '@retikz/layout/compose';
 import type { IRFlexLayout, IRFlexLayoutItem } from '@retikz/layout/compose';
 
 import { createSurface } from '../presentation';
@@ -25,6 +26,7 @@ import type {
   BlockHeaderOptions,
   BlockSectionOptions,
 } from './builders';
+import { fieldReference } from './field-shape';
 import { BlockPartSchema, isBlockPart } from './schema';
 import { mapBlockChildren } from './slots';
 import {
@@ -159,6 +161,90 @@ const blockSection = ({
     'column',
   );
 };
+const firstBaseline = (result: LayoutChildResult) =>
+  result.alignmentGuides?.find(guide => guide.name === BuiltinLayoutAlignmentGuideName.FirstBaseline)?.position;
+
+function firstHardLine(text: IRTextBlock): IRTextBlock {
+  const line = typeof text === 'string' ? text : text[0];
+  const beforeBreak = (value: string) => value.split(/\r\n|[\r\n]/u, 1)[0];
+  if (typeof line === 'string') return beforeBreak(line);
+  if ('text' in line) return [{ ...line, text: beforeBreak(line.text) }];
+  const segments: typeof line.segments = [];
+  for (const segment of line.segments) {
+    if ('text' in segment && /[\r\n]/u.test(segment.text)) {
+      segments.push({ ...segment, text: beforeBreak(segment.text) });
+      break;
+    }
+    segments.push(segment);
+  }
+  return [{ ...line, segments }];
+}
+
+/** 用宿主相同的字形度量校准首行基线；不把基线当行中点，也不按字体比例估计。 */
+function firstLineCenter(context: CompositeCompileContext, cell: IRNode, width: number): number {
+  const proposal: LayoutProposal = { x: { kind: 'exact', value: width }, y: naturalLayoutProposal.y };
+  const id = cell.id ?? 'cell';
+  const layout = requiredLayoutProbe(context, { ...cell, id }, proposal);
+  const sample: IRNode = {
+    type: 'node',
+    shape: 'rectangle',
+    position: [0, 0],
+    rotate: 0,
+    text: firstHardLine(cell.text!),
+    style: cell.style,
+    scale: cell.scale,
+    layout: { padding: 0, margin: 0, minimumSize: 0, lineHeight: cell.layout?.lineHeight },
+  };
+  const natural = requiredLayoutProbe(context, sample, naturalLayoutProposal);
+  const padding = resolveBoxSpacing(cell.layout?.padding, 0);
+  const margin = resolveBoxSpacing(cell.layout?.margin, 0);
+  const sx = typeof cell.scale === 'number' ? cell.scale : (cell.scale?.x ?? cell.scale?.default ?? 1);
+  const sy = typeof cell.scale === 'number' ? cell.scale : (cell.scale?.y ?? cell.scale?.default ?? 1);
+  const available = (cell.layout?.width ?? width / sx - margin.left - margin.right) - padding.left - padding.right;
+  const budget = Math.min(available, cell.layout?.maxTextWidth ?? Infinity);
+  let bias = firstBaseline(natural) ?? 0;
+  if (budget > 0 && natural.allocationBounds.width > budget * sx) {
+    // 以未折行样本的高度作为统一行槽，再在实际宽度下测量。
+    // 即使后面的字或公式更高，取到的也是第一条物理行的基线偏移。
+    const slot = natural.allocationBounds.height;
+    const wrapped = requiredLayoutProbe(
+      context,
+      {
+        ...sample,
+        layout: { ...sample.layout, lineHeight: slot / sy, maxTextWidth: budget },
+      },
+      naturalLayoutProposal,
+    );
+    bias = (firstBaseline(wrapped) ?? 0) - wrapped.allocationBounds.y - slot / 2;
+  }
+  const baseline = firstBaseline(layout);
+  if (baseline !== undefined) return baseline - bias;
+  // 旋转后的基线不是水平线。按实际边界查询文字中心，再投影局部首行高度。
+  const target = (anchor: string) => ({ id, anchor, boundary: 'rectangle' as const });
+  const {
+    points: [left, right],
+  } = context.resolvePathTargets(layout, {
+    source: target('center'),
+    points: [target('left'), target('right')],
+  });
+  const dx = right[0] - left[0],
+    dy = right[1] - left[1];
+  const angle = Math.atan2(dy, dx);
+  const unrotated = requiredLayoutProbe(
+    context,
+    { ...cell, position: [0, 0], rotate: 0 },
+    {
+      ...proposal,
+      x: { kind: 'exact', value: Math.hypot(dx, dy) },
+    },
+  );
+  return (
+    (left[1] + right[1]) / 2 +
+    ((firstBaseline(unrotated) ?? 0) - bias - ((padding.bottom - padding.top) * sy) / 2) * Math.cos(angle) -
+    (((padding.right - padding.left) * sx) / 2) * Math.sin(angle)
+  );
+}
+
 function compileField(options: BlockFieldOptions, context: CompositeCompileContext): CompositeCompileResult {
   const { size, ...row } = options;
   if (size !== undefined) {
@@ -195,35 +281,35 @@ function compileField(options: BlockFieldOptions, context: CompositeCompileConte
     columnGap: typeof gap === 'number' ? gap : gap.column,
     ...(justifyContent === undefined ? {} : { justifyContent }),
     alignItems,
-    children: cells.map((child, i) => ({
-      kind: 'grid',
-      child,
-      ...(appearance.id === undefined
-        ? {}
-        : {
-            key: label !== undefined && i === 0 ? 'label' : 'value',
-            forwardGuides: [BuiltinLayoutAlignmentGuideName.FirstLineCenter],
-          }),
-    })),
+    children: cells.map(child => ({ kind: 'grid', child })),
   });
-  function anchors(child: LayoutChildResult, width: number, top: number) {
-    const points: Record<string, IRPosition> = {};
-    for (const guide of child.alignmentGuides ?? []) {
-      const y = top + guide.position;
-      if (guide.name === 'label/first-line-center') points.in = [anchorOutset?.left ? -anchorOutset.left : 0, y];
-      if (guide.name === 'value/first-line-center') {
-        points.out = [width + (anchorOutset?.right ?? 0), y];
-        if (label === undefined) points.in = [anchorOutset?.left ? -anchorOutset.left : 0, y];
-      }
+  const surface = createSurface({ namespace: 'standard', type: 'surface', ...appearance, child: grid });
+  return compileSurfaceContent(surface, context, (next, proposal) => {
+    if (!appearance.id) {
+      const result = requiredLayoutProbe(next, grid, proposal);
+      return { bounds: result.allocationBounds, size: result.slotSize, children: [next.replay(result)] };
     }
-    return points;
-  }
-  return compileSurfaceContent(
-    createSurface({ namespace: 'standard', type: 'surface', ...appearance, child: grid }),
-    context,
-    grid,
-    anchors,
-  );
+    // Grid 的产物给出每一列的最终槽位与平移，不向布局包引入字段语义。
+    const handles = cells.map(node => next.bindChild(node, []));
+    const result = compileGridLayout(grid, {
+      ...next,
+      proposal,
+      evaluation: { kind: 'layout' },
+      selectSourceChild: path => handles[Number(path[1])],
+    });
+    const artifact = result.artifact!;
+    const bounds = artifact.container.allocationBounds;
+    const centers = artifact.items.map(
+      (item, index) => item.translation.y + firstLineCenter(next, cells[index], item.slotBounds.width),
+    );
+    return {
+      bounds,
+      size: bounds,
+      children: result.children,
+      reference: (id, width, height, top) =>
+        fieldReference(id, width, height, top + centers[0], top + centers[centers.length - 1], anchorOutset),
+    };
+  });
 }
 
 function layoutPart(part: BlockPart<Lowered>, color: string): Lowered {

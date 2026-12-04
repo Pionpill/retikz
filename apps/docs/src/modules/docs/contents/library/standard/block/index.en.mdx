@@ -27,7 +27,7 @@ Give a field an ID such as `payloadField`. The teal paths use `{ id: 'payloadFie
 
 ## Without JSX
 
-Import lower-case builders from `@retikz/standard-vanilla/block` to collect providers automatically. Direct builders from `@retikz/standard/block` produce serializable Block IR. Each component has its own `type`, such as `block` for the shell and `blockSection` for a section. Ordered `children` arrays express nesting; explicit IDs stay on their nodes. Only compilation lowers these to Surface, Flex, Grid and Node. For direct compilation register the definitions in `blockDefinitions` along with `surfaceDefinition`, `gridLayoutDefinition`, `flexLayoutDefinition` and `pathClipDefinition`.
+Import lower-case builders from `@retikz/standard-vanilla/block` to collect providers automatically. Direct builders from `@retikz/standard/block` produce serializable Block IR. Each component has its own `type`, such as `block` for the shell and `blockSection` for a section. Ordered `children` arrays express nesting; explicit IDs stay on their nodes. Only compilation lowers these to Surface, Flex, Grid and Node. For direct compilation register the definitions in `blockDefinitions` along with `surfaceDefinition`, `gridLayoutDefinition`, `flexLayoutDefinition` and `pathClipDefinition`. Named field connections use a Standard shape: include `blockFieldShape` in `shapes` for direct compilation. Vanilla and React register it automatically.
 
 ```ts
 import { block, blockInputSection, blockOutputSection } from '@retikz/standard-vanilla/block';
