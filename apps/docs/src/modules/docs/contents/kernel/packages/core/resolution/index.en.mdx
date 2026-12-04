@@ -1,197 +1,162 @@
 ---
-title: Basics / Semantic Resolution
-description: Understand how Core defines drawing semantics with IR and Schema, then resolves shorthand, inheritance and capability references into compilation inputs
+title: Contract / Declaration Resolution
+description: Trace how IRXxx combines with Scope inheritance, Theme palettes, and capability registries through pure data resolution into CanonicalXxx
 ---
 
-The [Core overview](/kernel/packages/core) distinguishes drawing declarations, atomic compilation stages and Reconciler's scheduling role. This page starts with a node's `shadow: 'md'` and follows Schema constraints, field descriptions and resolve into a shadow configuration that downstream stages can consume directly.
+[Semantic Foundations](/kernel/packages/core/contracts) mapped the four data forms from `Input` to `Compiled`. This page focuses on the pivotal second transition—**`IRXxx` → `CanonicalXxx`**—explaining how Core resolves sparse serializable declarations (omitted fields, shadow presets, numeric colors, and shape names) into deterministic data structures ready for compilation.
 
-The endpoint here is a structure whose semantics are determined enough to continue compilation. Text dimensions, final node placement and intersections with connection boundaries require later layout and geometry evaluation.
+## Why resolve before compile
 
-## Overall flow
+Authoring favors conciseness: a node can declare only `style: { fill: 0.12, shadow: 'md' }`, inherit stroke width from its enclosing Scope, and name its shape `'rectangle'`. If layout, path, and renderer stages each guessed defaults, walked inheritance, expanded presets, and looked up shapes independently, rules would quickly diverge.
 
-IR is the drawing declaration an author stores or supplies. Schema defines its permitted structure. When the required defaults and capability context are available, resolve expands the different forms into Canonical data or a Resolution carrying additional binding information.
+Declaration resolution (`resolve`) is a **pure data-resolution stage**: before any geometric measurement begins, it computes the complete resolved fields and capability bindings for a declaration under the current scope and registries. The flow below shows sparse `IRXxx` joining caller-supplied resolution context (Scope defaults, Theme, and registries) to merge, expand, and produce `CanonicalXxx`:
 
-The diagram distinguishes two input sources: external data such as JSON first passes through Schema validation; typed TypeScript declarations can enter resolution directly. Arrows show data handoffs, not a mandatory global Schema pass at the start of every compilation.
+<ComponentPreview files="resolution-overview" size="sm" hideCode type="flow" />
 
-<ComponentPreview files="resolution-overview" size="lg" hideCode type="flow" />
+Each entity resolver is a pure per-type function (`resolveNode`, `resolvePath`, `resolveScope`, `resolveCoordinate`, `resolveComposite`); Reconciler prepares parent contexts and invokes them as it traverses the scene tree.
 
-Reconciler prepares context and schedules calls; Core supplies the domain resolvers. This page follows Node. Path, Scope and Composite resolve when their own contexts are available, rather than all elements completing resolution at once.
+## Merge inheritance before applying defaults
 
-## IR and Schema
+The classic pitfall in style resolution is filling defaults too early—materializing a default `strokeWidth: 1` on a child would shadow `node.strokeWidth: 2` from its parent Scope. Core therefore **merges sparse declarations first, and expands shorthands and defaults afterward**.
 
-This node declaration stores drawing intent: node A uses a medium shadow preset and contains the text A.
+For node A, three style sources layer in strict precedence (<ApiSourceLink label="mergeNodeStyle" path="packages/kernel/core/src/resolve/style/node.ts" startLine={9}>`mergeNodeStyle`</ApiSourceLink>):
 
-```json
-{
-  "type": "node",
-  "id": "A",
-  "text": "A",
-  "style": { "shadow": "md" }
-}
+<DocSteps>
+<DocStep title="Scope shared defaults (base layer)">
+
+The enclosing Scope's shared style channel (`defaults.style`) establishes the base values:
+
+```ts
+// defaults.style
+{ color: '#2563eb', strokeWidth: 1 }
 ```
 
-IR is the shared specification that all DSLs ultimately follow. It is 100% representable as JSON and is defined and managed through Zod Schemas.
+</DocStep>
+<DocStep title="Scope entity channel (overrides shared fields)">
 
-Schema allows some fields to be omitted and defines input validation rules. External data receives structural validation at the Schema entry point. Resolve then applies defaults using the current context and checks semantic constraints.
+The entity-specific channel (`defaults.node` / `defaults.path`) overrides matching shared fields; here it raises `strokeWidth` to `2` and sets a default node shadow:
 
-To simplify declarations, Schema retains some syntactic sugar, such as `shadow: 'md'`. Resolve expands it into an internal data structure containing offsets, blur and color for later compilation.
+```ts
+// defaults.node
+{ strokeWidth: 2, shadow: { offsetX: 0, offsetY: 2, blur: 4 } }
+```
+
+</DocStep>
+<DocStep title="Element-local declaration (highest priority)">
+
+The node's own declaration wins on top; omitted fields or explicit `undefined` behave as undeclared and preserve inherited values:
+
+```ts
+// Sparse declaration on node A (omits strokeWidth)
+{ fill: 0.12, shadow: 'md' }
+```
+
+</DocStep>
+<DocStep title="Merged sparse result (before expansion)">
+
+All three layers combine: `color` stays `'#2563eb'`, `strokeWidth` inherits `2` from `defaults.node`, and `shadow` replaces wholesale with `'md'`, leaving preset expansion and color compositing to the next steps:
+
+```ts
+{ color: '#2563eb', strokeWidth: 2, fill: 0.12, shadow: 'md' }
+```
+
+</DocStep>
+</DocSteps>
+
+Multi-factor fields such as opacity merge along individual sub-dimensions (<ApiSourceLink label="mergeGraphicStyle" path="packages/kernel/core/src/resolve/style/opacity.ts" startLine={16}>`mergeGraphicStyle`</ApiSourceLink>, <ApiSourceLink label="resolveGraphicOpacity" path="packages/kernel/core/src/resolve/style/opacity.ts" startLine={30}>`resolveGraphicOpacity`</ApiSourceLink>), whereas `shadow` overrides as a whole field: declaring a shadow object on a node does not inherit sub-fields from a parent shadow object—write `{ preset: 'md', blur: 10 }` explicitly when tweaking a preset.
+
+This echoes the ingress-only validation rule from the previous page: skipping redundant Zod re-parsing between internal stages prevents Schema defaults from materializing early and breaking inheritance.
+
+## Four resolution rules
+
+After sparse merging, declaration resolution finalizes themes, numeric colors, value shorthands, and capability bindings across four independent rules:
+
+### Theme inheritance
+
+At Scope boundaries, sparse `IRTheme` merges with the parent `CanonicalTheme` (defaulting to <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={8}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink>). When neither `name` nor `mode` changes, <ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={23}>`resolveTheme`</ApiSourceLink> **returns the exact parent reference**, skipping palette recomputation and enabling fast reference checks; only an actual theme or mode switch builds and freezes a new `CanonicalTheme`.
+
+```ts
+// Unchanged name / mode: zero-allocation fast path
+resolveTheme({ mode: 'light' }, parentLightTheme) === parentLightTheme; // true
+
+// Mode changed: resolves from registry and freezes a new CanonicalTheme
+resolveTheme({ mode: 'dark' }, parentLightTheme); // new dark CanonicalTheme
+```
+
+### Numeric color compositing
+
+When `fill` or `stroke` is a number in `[0, 1]`, <ApiSourceLink label="resolveContextualColor" path="packages/kernel/core/src/resolve/style/contextual-color.ts" startLine={26}>`resolveContextualColor`</ApiSourceLink> treats it as an opacity factor over `masterColor` and statically composites an opaque CSS color against `#ffffff` (light mode) or `#000000` (dark mode). A missing or invalid master color throws `RetikzCoreErrorCode.Color`.
+
+```ts
+// masterColor = '#2563eb', fill = 0.12
+// Light backdrop #ffffff → '#e5ecfd'
+// Dark backdrop #000000  → '#040c1c'
+// Missing masterColor    → throws RetikzCoreError(Color)
+```
+
+### Shorthand expansion
+
+Presets and partial override objects expand into canonical records during resolution. Taking shadows (<ApiSourceLink label="resolveDropShadow" path="packages/kernel/core/src/resolve/style/drawable.ts" startLine={14}>`resolveDropShadow`</ApiSourceLink> → <ApiSourceLink label="CanonicalDropShadow" path="packages/kernel/core/src/schemas/style/effects.ts" startLine={70}>`CanonicalDropShadow`</ApiSourceLink>) as an example, the output drops `preset`:
+
+```ts
+// Preset name expansion
+resolveDropShadow('md');
+// → { offsetX: 0, offsetY: 3, blur: 6, color: 'rgba(0,0,0,0.12)' }
+
+// Preset + local override (preset removed in output)
+resolveDropShadow({ preset: 'md', blur: 10 });
+// → { offsetX: 0, offsetY: 3, blur: 10, color: 'rgba(0,0,0,0.12)' }
+
+// Disabled or omitted
+resolveDropShadow('none'); // → undefined
+```
+
+### Capability binding
+
+String capability names bind from registries into runtime `{ name, definition, params }` objects, including mapping presets like `circle` and `diamond` onto base shape definitions; unknown names fail immediately. Node shapes, boundaries, and text blocks bind through <ApiSourceLink label="resolveNodeShape" path="packages/kernel/core/src/resolve/node/shape.ts" startLine={80}>`resolveNodeShape`</ApiSourceLink>, <ApiSourceLink label="resolveNodeBoundary" path="packages/kernel/core/src/resolve/node/boundary.ts" startLine={11}>`resolveNodeBoundary`</ApiSourceLink>, and <ApiSourceLink label="resolveNodeContent" path="packages/kernel/core/src/resolve/node/content.ts" startLine={27}>`resolveNodeContent`</ApiSourceLink>.
+
+```ts
+// Input (IRNode)
+{ shape: 'rectangle' }
+
+// Output (CanonicalNode.shape)
+{ name: 'rectangle', definition: rectangleShapeDefinition, params: {} }
+```
+
+Bringing all four rules together on node A, the key-value snapshot below compares sparse `IRNode` and its Scope context on the left with the <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink> returned by <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> on the right—orange marks value expansion and blue marks runtime capability binding:
+
+<ComponentPreview files="resolution-canonical" size="lg" hideCode type="illustration" />
+
+Runtime capability objects (such as the `rectangle` definition) live exclusively on in-memory `Canonical` records to drive downstream geometry compilation.
+
+## Boundary between resolve and compile
+
+The primary difference is environmental dependency: **`resolve` is a set of pure functions extracted from a fixed pipeline**, transforming input declarations, Scope defaults, Theme, and capability registries into predictable outputs; **`compile` depends directly on the compilation environment and dynamic context**, including host text measurement, published target geometry, scope transform chains, and resource registration.
+
+At the field and validation level, the two stages split responsibilities as follows:
+
+| Field or concern                     | Done in resolve                                                                           | Deferred to compile                                                |
+| ------------------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `shadow` / numeric colors            | Expand presets and composite final paint values with Theme and master color               | Emit directly onto primitives                                      |
+| `shape` / `boundary`                 | Bind Definition and validate params against its Schema                                    | Compute circumscribed boxes, boundary points, and primitives       |
+| `padding` / `margin` / `minimumSize` | Expand shorthand insets and fold in node `scale`                                          | Combine with text metrics into final visual rect                   |
+| Relative `position` / path `target`  | Fill static default distances (e.g. `nodeDistance`) while keeping named references        | Read published target geometry and evaluate coordinates            |
+| Declaration validation               | Check post-merge invariants (`width < minimumWidth`, unknown shape, missing master color) | Check layout/reference failures (text overflow, missing reference) |
+
+Nodes, Scopes, and Paths all follow this same "sparse merge → value expansion → capability binding" pattern (<ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink>, <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink>, and <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={471}>`resolvePath`</ApiSourceLink>).
 
 <ComponentAlert
   type="tip"
-  title="API input adaptation"
-  description="APIs such as Vanilla and React also simplify input to suit their calling conventions, including Vanilla shorthand and React JSX composition. Adaptation and normalize convert these inputs into IR before resolve."
-/>
-
-<SourceLinks
-  sources={[
-    { label: 'Node structure, position defaults and IRNode', path: 'packages/kernel/core/src/schemas/node/node.ts' },
-    { label: 'Shadow presets and the object branch', path: 'packages/kernel/core/src/schemas/style/effects.ts' },
-    { label: 'The shared shadow style field', path: 'packages/kernel/core/src/schemas/style/graphic.ts' },
-  ]}
-/>
-
-## Describing semantics
-
-A type can say that `offsetY` is a number. Readers also need its units, the direction of positive values, and which value wins when it accompanies a preset. Schema fields record this information through `.describe()`.
-
-For example, `DropShadowSchema` describes `offsetY` as follows:
-
-```ts
-offsetY: number()
-  .optional()
-  .describe('Vertical shadow offset in user units (overrides preset); positive = downward under screen y-down.'),
-```
-
-This description supplies units, precedence and coordinate direction. Together with the description of `preset`, it tells a caller or LLM that `{ preset: 'md', offsetY: 8 }` retains the other medium-preset values while moving the shadow downward by 8.
-
-A description should answer concrete questions about a field:
-
-| Question                                | Shadow example                                                                     |
-| --------------------------------------- | ---------------------------------------------------------------------------------- |
-| What does the value mean?               | `preset` supplies offsets, blur and color                                          |
-| What are its units and reference frame? | Offsets use user units; positive y points down in screen coordinates               |
-| How do fields combine?                  | Explicit fields override corresponding preset values                               |
-| What does omission mean?                | Omitting the shadow disables it; an object without a preset needs explicit offsets |
-
-`.describe()` is semantic metadata for people and tools; it does not execute these behaviors. Schema constrains the structure, the resolver expands presets and applies overrides, and compilation and rendering produce the effect. Descriptions can guide generation and calls only when those parts agree.
-
-## From shorthand to determined values
-
-For authors, `'md'` selects a coordinated set of shadow parameters. Downstream drawing stages need offsets, blur and color without repeatedly branching on strings and objects.
-
-The internal node-resolution helper `resolveDropShadow` performs this conversion. Only the shadow field of the same node is shown below:
-
-<DocTabs defaultValue="source">
-<DocTab value="source" label="Source IR">
-
-```json
-{ "shadow": "md" }
-```
-
-</DocTab>
-<DocTab value="canonical" label="Canonical">
-
-```json
-{
-  "shadow": {
-    "offsetX": 0,
-    "offsetY": 3,
-    "blur": 6,
-    "color": "rgba(0,0,0,0.12)"
+  title="How this powers Reconciler incremental caching"
+  description={
+    <>
+      During incremental updates (weave), <code>@retikz/reconciler</code> checks reuse sequentially against{' '}
+      <code>input</code> and resolved <code>canon</code>: even when two raw <code>IR</code> inputs differ (for example,
+      switching an omitted field to an explicit equivalent default), if pure <code>resolve</code> produces an identical{' '}
+      <code>Canonical</code> result, the cache still hits and skips expensive <code>compile</code> geometry work. See{' '}
+      <a href="/kernel/packages/reconciler/weave-state">Reconciler Weave State</a>.
+    </>
   }
-}
-```
-
-</DocTab>
-<DocTab value="override" label="Explicit override">
-
-```json
-{ "shadow": { "preset": "md", "blur": 10 } }
-```
-
-The resolved result keeps the same offsets and color, changes `blur` to 10, and no longer carries `preset`.
-
-</DocTab>
-</DocTabs>
-
-These values come from Core's current shadow preset table. With explicit offsets, the resolver does not look up a preset and supplies a default color when none is provided. Omission and `'none'` produce no shadow configuration.
-
-Author-facing expressions and compilation inputs are each first-class within their stage: IR expresses intent, while Canonical data supports computation. Shadow shorthand is a supported IR capability. Expanding it before drawing gives downstream consumers one consistent interpretation.
-
-This division follows one principle: IR is written by humans and generated by LLMs, so its expressions should stay simple and reduce cognitive load. Canonical values feed directly into compilation, so they require rigorous structure, unambiguous semantics and the invariants of their stage.
-
-<SourceLinks
-  sources={[
-    { label: 'Preset values and CanonicalDropShadow', path: 'packages/kernel/core/src/schemas/style/effects.ts' },
-    {
-      label: 'Preset expansion, explicit overrides and omission',
-      path: 'packages/kernel/core/src/resolve/style/drawable.ts',
-    },
-  ]}
-/>
-
-## Merge before applying defaults
-
-A node can also inherit Scope defaults. Reconciler supplies the effective defaults to `resolveNode`, which merges them before expanding fields and applying the corresponding defaults. This prevents early completion from hiding inherited values.
-
-Consider stroke width: shared Scope style supplies 1, node defaults supply 2, and A supplies 3. The result is 3. If A omits the field, the inherited 2 remains. This selects the effective declaration before field defaults and value conversions take place.
-
-`undefined` does not override inherited values, but defaults already materialized by Schema participate as actual values. Parsed external input and an author declaration retaining omitted fields can therefore behave differently in later inheritance. Repeatedly parsing complete objects at every layer does not preserve the original omission intent.
-
-Merging is not universally recursive. A shadow configuration overrides as one style field; a node's own shadow object does not automatically receive individual properties from its parent's shadow object. To modify one property of a preset, the node should name that `preset` in its own object. Font and opacity have their own merge rules.
-
-<SourceLinks
-  sources={[
-    { label: 'Scope default channels and precedence', path: 'packages/kernel/core/src/resolve/style/defaults.ts' },
-    { label: 'Merging node overrides with inherited values', path: 'packages/kernel/core/src/resolve/style/node.ts' },
-    { label: 'Shared style and opacity merging', path: 'packages/kernel/core/src/resolve/style/opacity.ts' },
-  ]}
-/>
-
-## Resolution results and compilation boundaries
-
-Shadow illustrates value expansion without looking up another object. Other fields require semantic context. A shape name, for example, must select a Definition from the current registry and resolve parameters against that definition's contract. A Definition is a capability implementation contract; a registry indexes definitions by name.
-
-These runtime capabilities do not become part of persistent IR. A resolution result can carry the selected Definition, parameters and paint capabilities for later stages to consume. Registration and extension implementation are covered by the capability registration topics.
-
-Not every field needs expansion. A node's `id: 'A'` retains its identity meaning, and an explicit numeric stroke width becomes the effective width after merging. Resolve handles shorthand, defaults, precedence or context where needed, without inventing another representation for values that are already determined.
-
-| Expression or product | What resolve determines                                   | What remains                                      |
-| --------------------- | --------------------------------------------------------- | ------------------------------------------------- |
-| `shadow: 'md'`        | Concrete shadow configuration                             | Backend presentation through primitives           |
-| `shape: 'rectangle'`  | Shape definition and parameters                           | Shape dimensions and boundaries based on content  |
-| Numeric color         | Color based on effective master color and theme mode      | Drawing with the determined paint                 |
-| Relative position     | Defaults such as distance, retaining the target reference | Reading target layout and evaluating coordinates  |
-| `CanonicalNode`       | Layout intent, effective styles and capability bindings   | Text measurement, layout and primitive generation |
-
-Canonical means the domain input form has been determined, not that every result is already numeric. Final node dimensions depend on text measurement, and reference positions depend on target geometry. These belong to later compilation. Text, shadow or an explicit width can remain absent because absence or layout-driven sizing carries meaning.
-
-Schema and resolve also have different validation boundaries. External structure is checked once at its Schema entry. A resolver checks invariants that emerge after merging and actual context errors. A node width smaller than an inherited minimum width, for example, can only be detected once effective configuration is available. An unknown shape likewise requires the current registry.
-
-## Complete implementation flow
-
-The diagram follows node A through `resolveNode`, retaining the steps relevant to this page. Color, body text and label processing occur within the same resolver according to their dependencies and are not expanded in full.
-
-<ComponentPreview files="resolution-implementation" size="xxl" hideCode type="flow" />
-
-Start with `NodeSchema` to see the permitted declaration forms. Reconciler's node entry shows how `resolveNode` receives context. Inside the resolver, follow style merging, field expansion, shape and paint binding, then the returned `CanonicalNode` as it passes to node compilation.
-
-`expandNodeFields` and `resolveDropShadow` are internal landmarks for reading the node-resolution implementation.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Reconciler prepares node resolution context',
-      path: 'packages/kernel/reconciler/src/compile/execution/leaf/node.ts',
-    },
-    { label: 'resolveNode and expandNodeFields', path: 'packages/kernel/core/src/resolve/node/resolve.ts' },
-    { label: 'Shape binding and parameter parsing', path: 'packages/kernel/core/src/resolve/node/shape.ts' },
-    { label: 'CanonicalNode and resolution context', path: 'packages/kernel/core/src/resolve/node/types.ts' },
-    {
-      label: 'Position canonicalization retains references',
-      path: 'packages/kernel/core/src/resolve/position/resolve.ts',
-    },
-  ]}
 />
 
 ## Further reading
@@ -199,23 +164,18 @@ Start with `NodeSchema` to see the permitted declaration forms. Reconciler's nod
 <LinkedSections
   items={[
     {
-      title: 'Node Compilation',
-      description: 'Continue through measurement, layout and primitive generation',
-      url: '/kernel/packages/core/node-compilation',
+      title: 'Contract / Semantic Foundations',
+      description: 'Review internal layers, IR serialization contracts, four-stage data morphologies, and error tiers',
+      url: '/kernel/packages/core/contracts',
     },
     {
-      title: 'Coordinate resolution',
-      description: 'Evaluate determined position expressions',
-      url: '/kernel/packages/core/coordinates',
+      title: 'Extension / Capability Registration',
+      description: 'See how Definitions bound during resolve enter through registries',
+      url: '/kernel/packages/core/definitions',
     },
     {
-      title: 'Path Compilation',
-      description: 'Follow path resolution into geometry processing',
-      url: '/kernel/packages/core/path-compilation',
-    },
-    {
-      title: 'Compilation Flow',
-      description: 'Understand how Reconciler schedules the stages',
+      title: 'Compile / Stage Model',
+      description: 'Follow how Canonical structures continue into atomic compile stages',
       url: '/kernel/packages/core/compilation',
     },
   ]}

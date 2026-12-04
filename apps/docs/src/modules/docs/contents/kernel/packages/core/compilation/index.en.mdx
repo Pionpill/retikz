@@ -1,149 +1,108 @@
 ---
-title: Compilation / Overview
-description: Connect resolve and compile, explaining canon, compiled and the path from entity declarations to Scene output
+title: Compile / Stage Model
+description: Connect Core stateless canon, compiled, and Prepared slice contracts, inter-entity data dependencies, and the exact invocation boundary with Reconciler
 ---
 
-The preceding pages on [Resolution](/kernel/packages/core/resolution), [Capability Registration](/kernel/packages/core/definitions) and [Capability Dependencies](/kernel/packages/core/providers) cover resolve and compilation preparation: how declarations acquire concrete semantics and how their definitions are registered and assembled. This page connects that preparation to compile, where resolved data becomes layout, geometry and emitted output. The following pages expand coordinate evaluation and Node, Path, Scope and Composite compilation, then explain compilation output.
+**Core exposes stateless per-element stage functions rather than a tree traverser.** Before walking through individual element types, this page anchors Core's shared three-tier data model (`canon` / `compiled` / `prepared`), the data-dependency topology across Coordinate, Node, Path, Scope, and Composite, and the crisp boundary with Reconciler.
 
-Nodes provide shapes and content, Coordinates provide named positions, Scopes organize local spaces, and Paths connect geometric targets. We follow nodes A and B and their connecting path. Core supplies entity resolution and computation; Reconciler calls these stages as dependencies become ready.
+## Stateless atomic stages and `Prepared*` slices
 
-## Overall Flow
+For each drawing entity, Core exposes two pure stateless entry points: `resolveXxx` normalizes declarations into internal canonical data (`canon`), and `compileXxx` consumes a narrow context to produce geometry and primitives (`compiled`).
 
-For an entity, resolve establishes what its declaration means; compile computes its position, dimensions and output. Source code often names the resolved data canon and the computed result compiled:
+Notice the dashed boundary below: Core accepts only the narrow context and optional `Prepared*` slices required for one entity, returning pure stage outputs back to its caller (such as Reconciler).
 
-| Concept  | Meaning                                                                                                           | Node example                                                                                                             |
-| -------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| resolve  | Apply inheritance and definitions to resolve defaults, shorthand and capability parameters into a consumable form | Resolve style, bind the shape definition and prepare layout configuration, producing CanonicalNode                       |
-| canon    | Short for canonical: resolved entity data, usually typed as CanonicalXxx                                          | Effective style, shape bindings and layout requirements; dimensions and referenced positions are computed during compile |
-| compile  | Consume resolved data and context such as measurement and positioning to compute the entity's results             | Measure content, lay out the shape, evaluate position, then emit shape and text primitives                               |
-| compiled | An entity's computed results, usually typed as CompiledXxx                                                        | CompiledNode contains layout and emission results for geometry queries, parent layout and Scene assembly                 |
+<ComponentPreview files="compilation-overview" size="sm" hideCode type="flow" />
 
-For Node, the data flow is **IRNode → resolveNode → CanonicalNode → compileNode → CompiledNode**. canon establishes semantics and configuration; compiled contains results computed in the current context. Each entity organizes its products as needed: PathResolution passes canon together with its definition and other resolution data to compilePath; CompiledCoordinate provides only the evaluated position. Emitted products are assembled into a Scene for a rendering backend to consume.
+Three naming conventions recur throughout the compilation pipeline with strict invariants:
 
-Compilation starts with the children of an IRScene. Each entity resolves the style, definitions and position context needed for its current stage, then computes layout or geometry. Nodes and Coordinates provide queryable positions. Scopes use child layouts to establish envelopes and transforms. Paths compute connections once target geometry is ready. The emitted results form the Scene.
+| Term                   | Responsibility                                                                                                                                      | Representative types & entries                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `resolve` / `canon`    | Combine inheritance, theme, and registries to turn sparse IR into immutable canonical data for internal compilation                                 | <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink>, <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={322}>`PathResolution`</ApiSourceLink>, <ApiSourceLink label="CanonicalScope" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={47}>`CanonicalScope`</ApiSourceLink>                                                           |
+| `compile` / `compiled` | Consume measurement, references, and resource registries to emit query geometry and primitives                                                      | <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink>, <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={150}>`CompiledPath`</ApiSourceLink>, <ApiSourceLink label="CompiledScope" path="packages/kernel/core/src/compile/scope/types.ts" startLine={56}>`CompiledScope`</ApiSourceLink>                                                                   |
+| `prepared`             | Caller-validated partial stage outputs (such as text layout, bound targets, or envelope); Core skips supplied slices and computes only missing ones | <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={166}>`PreparedNodeCompilation`</ApiSourceLink>, <ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={140}>`PreparedPathCompilation`</ApiSourceLink>, <ApiSourceLink label="PreparedScopeCompilation" path="packages/kernel/core/src/compile/scope/types.ts" startLine={66}>`PreparedScopeCompilation`</ApiSourceLink> |
 
-<ComponentPreview files="compilation-overview" size="lg" hideCode type="flow" />
+**`Prepared*` is how Core enables incremental compilation without owning cache invalidation.** Trace a concrete edit—changing Node A's fill color without altering text or position:
 
-Arrows show processing dependencies. A Scope can contain the same entities, repeating the process locally. Children expanded from a Composite enter this chain too; see [Composite Compilation](/kernel/packages/core/composite-compilation) for details.
+<DocSteps>
+<DocStep title="Resolution produces a fresh CanonicalNode">
 
-## Follow One Diagram Through the Stages
+The caller runs `resolveNode` and gets a new `canon` whose `style.fill` changed while `text`, `shape`, and placement stayed identical.
 
-Both nodes below have a minimum 60 × 40 outer box, at centers [0, 0] and [180, 0], with zero padding and margin. The path is declared first. Its final segment still runs from A's right boundary [30, 0] to B's left boundary [150, 0].
+</DocStep>
+<DocStep title="Caller injects the validated partial slice">
+
+Reconciler's Weave verifies the previous `layout` slice (text measurement + shape box) is still valid and passes `prepared = { layout }` into `compileNode(canon, ctx, prepared)`.
+
+</DocStep>
+<DocStep title="Core short-circuits layout and runs only emission">
+
+Trusting the caller contract, Core reuses `prepared.layout`, skips measurement and sizing, and runs only `emitNode` to emit updated primitives.
+
+</DocStep>
+</DocSteps>
+
+<ComponentAlert
+  type="tip"
+  title="Prepared* and the O(1) incremental lower bound"
+  description={
+    <>
+      <code>Prepared*</code> slices are Core&apos;s key lever for incremental compilation: paired with Reconciler
+      caching and dependency tracking, a localized edit recomputes only the genuinely affected sub-stages—decoupling
+      update cost from total scene size and reaching the theoretical <code>O(1)</code> lower bound regardless of scene
+      scale.
+    </>
+  }
+/>
+
+## Data dependency topology across entities
+
+Revisit our running scene: nodes A (centered at `[0, 0]`) and B (`[180, 0]`) have a `60 × 40` minimum box, while the connecting path is declared before both nodes yet terminates cleanly at `[30, 0]` and `[150, 0]`.
 
 <ComponentPreview files={['compilation-example', 'compilation-example.data']} size="xs" hideCode type="illustration" />
 
-```ts
-import { SceneReconciler } from '@retikz/reconciler';
-import type { IRScene } from '@retikz/core';
+Those ordering constraints stem from the natural geometric data dependencies among the five entity types:
 
-const ir: IRScene = {
-  type: 'scene',
-  version: 1,
-  children: [
-    {
-      type: 'path',
-      children: [
-        { type: 'step', kind: 'move', to: { id: 'A' } },
-        { type: 'step', kind: 'line', to: { id: 'B' } },
-      ],
-    },
-    {
-      type: 'node',
-      id: 'A',
-      position: [0, 0],
-      text: 'A',
-      layout: { minimumSize: { width: 60, height: 40 }, padding: 0, margin: 0 },
-    },
-    {
-      type: 'node',
-      id: 'B',
-      position: [180, 0],
-      text: 'B',
-      layout: { minimumSize: { width: 60, height: 40 }, padding: 0, margin: 0 },
-    },
-  ],
-};
-const reconciler = new SceneReconciler();
-try {
-  const result = reconciler.mount(ir).compilation.result;
-  console.log(result.scene);
-} finally {
-  reconciler.dispose();
-}
-```
+| Entity         | Atomic entry                                                                                                                                                                                   | Required upstream data                                          | Produced geometry / outputs                                                  |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **Coordinate** | <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={15}>`compileCoordinate`</ApiSourceLink>                                      | Published named positions, current Scope transform              | Local point (caller projects to world namespace)                             |
+| **Node**       | <ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink>                                                         | Text measurement, TeX lowering, target references               | Visual rect, connection boundary, shape/content/label primitives             |
+| **Scope**      | <ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={74}>`compileScope`</ApiSourceLink>                                                     | Child layout geometries, anchor targets                         | Rectangle/circle envelope, final group transforms, group attrs (no children) |
+| **Path**       | <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink>                                                         | Target centers, anchors, connection boundaries, Scope transform | Path/arrow/mark/label primitives and layout bounds points                    |
+| **Composite**  | Bidirectional protocol (<ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={311}>`CompositeCompileContext`</ApiSourceLink>) | Parent `LayoutProposal`, child measure/probe results            | Emitted children or `patches`, explicit allocation bounds, domain `artifact` |
 
-A node first becomes a CanonicalNode with effective style and capability bindings, then geometry and emitted output. The path retains named targets until node geometry is published; it can then select boundary intersections and produce commands.
+From this dependency map, three structural rules follow directly:
 
-## Entity Dependencies and Execution Order
+- **Coordinate and Node positioning** read already-published named geometry; self-anchor positioning (`kind: 'anchor'`) must measure content and shape size first so it knows where the node's own anchor sits before translating.
+- **Scope envelopes and envelope-dependent placement** wait for child layouts, which is why Core splits placement into preliminary (`prepareScopePlacement`) and final passes.
+- **Path boundary clipping** depends on finalized node or named-Scope boundaries and transforms, motivating deferred path flushing in the caller.
 
-Each entity runs when the context it needs to read is available:
+## Core vs Reconciler boundary checklist
 
-| Entity     | Processing                                                                                                            | Results used downstream                                                          |
-| ---------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Node       | Resolve inherited style and shape definitions, measure content, determine shape size and position                     | Query geometry such as anchors and boundaries, plus shape and content primitives |
-| Coordinate | Evaluate a position expression in the current space using existing named references                                   | A named position for subsequent placement and paths                              |
-| Scope      | Pass inheritance and spatial context to children, then derive an envelope and placement transforms from child layouts | Group geometry, transforms, clipping and group attributes                        |
-| Path       | Read target geometry, convert it to the owning space, compute endpoints, route and decorations                        | Path primitives, layout bounds and resource references                           |
+**Core owns Retikz's drawing computation itself, while Reconciler orchestrates tree-wide execution and scheduling.** Keep this split in mind across the output contract and all five element pages that follow:
 
-In the example, visiting the Path declaration reserves an output slot. Once A and B finish layout and publish geometry, the Path can query their boundaries and determine the endpoints [30, 0] and [150, 0]. If the nodes belong to a Scope, path queries also need its established transforms; the Scope envelope in turn depends on child layout results.
+- **Inside Core**: space transform math, text wrapping and shape width feedback, path cursor/clipping/arrow shortening, rectangle/circle envelopes, `Prepared*` short-circuiting, and `Scene` layout bounds.
+- **Inside Reconciler**: tree traversal order, namespace stack frames, deferred path placeholder slots and flushing, `zIndex` sorting, Composite probe workspace isolation and preflight commit, and Weave dependency tracking / cache invalidation (see [Execution / Compilation Scheduling](/kernel/packages/reconciler/compile-scheduling) and [Incremental / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling)).
 
-Node placement and Coordinate positions are evaluated during their visit, so referenced targets must already be readable. Paths have dedicated deferred processing, which supports the forward references in this example. Unresolvable references report failure according to the relevant contract.
+Next, `Compile / Output Artifacts` closes the generic compilation backbone with the `Scene` contract, followed by the five-page **Element** series walking through Coordinate, Node, Path, Scope, and Composite end-to-end (`resolveXxx → compileXxx`).
 
-Evaluation and drawing order are tracked separately. A completed deferred Path fills its original declaration slot. Sibling output is then stably sorted by zIndex, preserving order for equal values. Thus the example computes node geometry first while retaining the path's drawing position before the nodes.
-
-<SourceLinks
-  sources={[
-    { label: 'Coordinate', path: 'packages/kernel/reconciler/src/compile/execution/leaf/coordinate.ts' },
-    { label: 'Path', path: 'packages/kernel/reconciler/src/compile/execution/leaf/path.ts' },
-    { label: 'zIndex', path: 'packages/kernel/reconciler/src/compile/execution/subtree/element.ts' },
-  ]}
-/>
-
-## Complete Implementation Flow
-
-The diagram maps entity processing to Core entry points. Node layout and Coordinate evaluation each produce geometry. Scope consumes child layouts to compute its envelope and transforms. Path binds targets to ready geometry and emits its result. The two Scope stages show entry into the subtree and subsequent collection of child layouts.
-
-<ComponentPreview files="compilation-implementation" size="xxl" hideCode type="flow" />
-
-Start with layoutNode and emitNode inside compileNode, then see how compileCoordinate calls evaluatePosition. Follow compileScope to see child layouts become an envelope, and compilePath to see bindPathTargets bind targets before output is generated. [Reconciler](/kernel/components/runtime-mechanics/incremental-updates) covers the execution environment, caching and output transactions.
-
-<SourceLinks
-  sources={[
-    { label: 'Node', path: 'packages/kernel/core/src/compile/node/compile.ts' },
-    { label: 'Coordinate', path: 'packages/kernel/core/src/compile/coordinate/compile.ts' },
-    { label: 'Scope', path: 'packages/kernel/core/src/compile/scope/compile.ts' },
-    { label: 'Path', path: 'packages/kernel/core/src/compile/path/compile.ts' },
-  ]}
-/>
-
-## Further Reading
+## Further reading
 
 <LinkedSections
   items={[
     {
-      title: 'Coordinate Evaluation',
-      description: 'Understand readable geometry and coordinate spaces',
-      url: '/kernel/packages/core/coordinates',
-    },
-    {
-      title: 'Node Compilation',
-      description: 'Follow measurement, shape layout and emission',
-      url: '/kernel/packages/core/node-compilation',
-    },
-    {
-      title: 'Path Compilation',
-      description: 'Follow ready targets through path processing',
-      url: '/kernel/packages/core/path-compilation',
-    },
-    {
-      title: 'Scope Compilation',
-      description: 'Follow child layouts, envelopes and spaces',
-      url: '/kernel/packages/core/scope-compilation',
-    },
-    {
-      title: 'Compilation Output',
-      description: 'Distinguish Scene, resources and artifacts',
+      title: 'Compile / Output Artifacts',
+      description: 'See how atomic stages converge into backend-neutral Scene primitives, resources, and layout bounds',
       url: '/kernel/packages/core/compilation-output',
+    },
+    {
+      title: 'Element / Coordinate',
+      description: 'Start the Element series with position resolution, dual-space transforms, and reference readiness',
+      url: '/kernel/packages/core/coordinate',
+    },
+    {
+      title: 'Execution / Compilation Scheduling',
+      description: 'Compare how Reconciler orchestrates traversal, path placeholders, and slot flushing',
+      url: '/kernel/packages/reconciler/compile-scheduling',
     },
   ]}
 />

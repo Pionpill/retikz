@@ -1,17 +1,18 @@
-/** 声明能力名称与实例参数流程图的双语文案 */
+import type { Lang } from '@/i18n';
+
 export const definitionOverviewI18n = {
   zh: {
-    declare: '声明能力名称与实例参数',
-    lookup: '按能力与注册键查找定义',
-    resolve: '确定参数与编译消费配置',
-    consume: '通过契约调用已选定的能力',
-    definitions: '显式提供的运行时定义',
+    builtins: ['内置定义', 'BUILTIN_*'],
+    custom: ['自定义定义', 'defineXxx(...)'],
+    registry: ['统一注册表', 'createProviderRegistry', 'resolveCompositeRegistry'],
+    resolve: ['声明绑定', '按键查表 + Schema 解析参数'],
+    consume: ['受控消费', 'guardProviderOutput 隔离回调'],
   },
   en: {
-    declare: 'Declare a capability name and parameters',
-    lookup: 'Look up the capability and key',
-    resolve: 'Determine parameters and compilation input',
-    consume: 'Invoke the selected capability contract',
-    definitions: 'Explicit runtime definitions',
+    builtins: ['Built-in definitions', 'BUILTIN_*'],
+    custom: ['Custom definitions', 'defineXxx(...)'],
+    registry: ['Unified registry', 'createProviderRegistry', 'resolveCompositeRegistry'],
+    resolve: ['Declaration binding', 'Key lookup + Schema param parsing'],
+    consume: ['Guarded consumption', 'guardProviderOutput isolates callbacks'],
   },
-};
+} as const satisfies Record<Lang, Record<string, readonly [string, ...Array<string>]>>;

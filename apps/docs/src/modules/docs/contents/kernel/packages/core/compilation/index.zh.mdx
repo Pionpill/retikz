@@ -1,133 +1,107 @@
 ---
-title: 编译 / 整体流程
-description: 衔接 resolve 与 compile，理解 canon、compiled 及各实体从声明到 Scene 输出的过程
+title: 编译 / 阶段模型
+description: 梳理 Core 无状态原子阶段的 canon、compiled 与 Prepared 切片契约、实体间数据依赖拓扑，以及与 Reconciler 的调用边界
 ---
 
-前面的[语义解析](/kernel/packages/core/resolution)、[能力注册](/kernel/packages/core/definitions)和[能力依赖](/kernel/packages/core/providers)围绕 resolve 与编译准备展开：声明如何获得确定的语义，所需定义如何注册和装配。本页把这些准备接到 compile，说明解析后的数据怎样变成布局、几何和绘制结果。后续各篇再分别展开坐标求值、Node、Path、Scope 与 Composite 的编译过程，最后说明编译输出。
+**Core 暴露的是无状态的单元素阶段函数，而不是整树遍历器**。在逐个元素展开细节之前，本篇先把 Core 编译层共通的三层数据形态（`canon` / `compiled` / `prepared`）、Coordinate、Node、Path、Scope、Composite 之间的数据依赖拓扑，以及 Core 与 Reconciler 的精确交界一次讲清。
 
-Node 提供形状与内容，Coordinate 提供命名位置，Scope 组织局部空间，Path 连接几何目标。下面沿 A、B 两节点及连线追踪这些实体。Core 提供实体的解析与计算，Reconciler 按依赖就绪情况调用它们。
+## 无状态原子阶段与 `Prepared*` 切片
 
-## 整体流程
+对每一个绘图实体，Core 把计算拆成两级无状态纯入口：先经 `resolveXxx` 得到内部消费的规范化结构（`canon`），再经 `compileXxx` 消费窄上下文得到几何与图元产物（`compiled`）。
 
-对一个实体来说，resolve 负责确定“这份声明是什么意思”，compile 负责计算“它的位置、尺寸和输出是什么”。两者之间传递的解析结果，以及编译后得到的计算结果，在源码中常用 canon 和 compiled 命名：
+观察下图中的虚线边界：Core 只接收当前实体本次计算必需的窄上下文与可选 `Prepared*` 阶段切片，计算完成后把结果交回调用方（如 Reconciler）。
 
-| 概念     | 含义                                                                | 以 Node 为例                                                          |
-| -------- | ------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| resolve  | 结合继承与定义，将默认值、简写和能力参数解析为当前实体可消费的形式  | 确定样式、绑定形状定义、解析布局配置，产出 CanonicalNode              |
-| canon    | canonical 的简称，表示已解析的实体数据，类型通常命名为 CanonicalXxx | 包含有效样式、形状绑定与布局要求；尺寸和引用位置继续交给 compile 计算 |
-| compile  | 消费解析结果与测量、定位等上下文，完成实体所需的计算和输出          | 测量内容、布局形状、求值位置，再生成形状与文字图元                    |
-| compiled | 编译结果，类型通常命名为 CompiledXxx，保存该实体的计算产物          | CompiledNode 包含布局与绘制结果，供几何查询、父布局和 Scene 组装使用  |
+<ComponentPreview files="compilation-overview" size="sm" hideCode type="flow" />
 
-因此，Node 的数据变化是 **IRNode → resolveNode → CanonicalNode → compileNode → CompiledNode**。canon 中确定的是语义与配置；compiled 中得到的是本次上下文下的计算结果。不同实体按需组织产物：Path 的解析结果 PathResolution 将 canon 与定义等信息一起传给 compilePath；CompiledCoordinate 只提供求值后的位置。各实体的绘制产物汇总后形成 Scene，再由渲染后端消费。
+整套编译主干围绕三组核心命名组织，每组对应严格的数据不变量：
 
-编译从 IRScene 的子项开始。每个实体先确定当前阶段所需的样式、定义和位置上下文，再计算布局或几何。Node 和 Coordinate 提供可查询的位置；Scope 根据子布局形成包络并确定空间变换；Path 在目标几何就绪后计算连线。各实体的绘制结果最终组成 Scene。
+| 命名                   | 职责                                                                                              | 典型产物与入口                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `resolve` / `canon`    | 结合继承、主题与注册表，把稀疏 IR 转为供内部编译消费的规范化不可变结构                            | <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink>、<ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={322}>`PathResolution`</ApiSourceLink>、<ApiSourceLink label="CanonicalScope" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={47}>`CanonicalScope`</ApiSourceLink>                                                           |
+| `compile` / `compiled` | 消费测量、引用与资源登记能力，产出可查询几何与后端中立图元                                        | <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink>、<ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={150}>`CompiledPath`</ApiSourceLink>、<ApiSourceLink label="CompiledScope" path="packages/kernel/core/src/compile/scope/types.ts" startLine={56}>`CompiledScope`</ApiSourceLink>                                                                   |
+| `prepared`             | 调用方确认仍有效的局部阶段切片（如已有文本测量、目标绑定或包络）；Core 跳过已提供切片，只补算缺项 | <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={166}>`PreparedNodeCompilation`</ApiSourceLink>、<ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={140}>`PreparedPathCompilation`</ApiSourceLink>、<ApiSourceLink label="PreparedScopeCompilation" path="packages/kernel/core/src/compile/scope/types.ts" startLine={66}>`PreparedScopeCompilation`</ApiSourceLink> |
 
-<ComponentPreview files="compilation-overview" size="lg" hideCode type="flow" />
+**`Prepared*` 是 Core 支撑增量编译的关键接口，但 Core 本身不判断跨次有效性**。下面以“只修改节点 A 的填充色，不改文字与位置”为例，看调用方如何借助切片跳过昂贵阶段：
 
-图中箭头表示处理依赖。Scope 的子树可以继续包含这些实体，局部重复同样的过程。Composite 展开出的子项也进入这条处理链，具体展开机制见[复合编译](/kernel/packages/core/composite-compilation)。
+<DocSteps>
+<DocStep title="声明解析产出新的 CanonicalNode">
 
-## 用同一张图追踪数据变化
+调用方运行 `resolveNode` 得到新的 `canon`——其中 `style.fill` 变化，但 `text`、`shape` 与定位字段未变。
 
-下面两节点的最小外框均为 60 × 40，中心在 [0, 0] 和 [180, 0]。padding 与 margin 均为零。路径声明刻意放在节点前；最终连线仍从 A 的右边界 [30, 0] 到 B 的左边界 [150, 0]。
+</DocStep>
+<DocStep title="调用方复用已验证的局部切片">
+
+Reconciler 的 Weave 确认上一帧的 `layout` 切片（文本度量 + 形状外框）依然有效，将其封装进 `prepared = { layout }` 传给 `compileNode(canon, ctx, prepared)`。
+
+</DocStep>
+<DocStep title="Core 短路跳过前置计算，只补跑图元输出">
+
+Core 信任调用方契约，直接采用 `prepared.layout` 跳过文字测量与形状求框，仅重跑 `emitNode` 生成新填充色的图元。
+
+</DocStep>
+</DocSteps>
+
+<ComponentAlert
+  type="tip"
+  title="Prepared* 与增量更新的计算下界"
+  description={
+    <>
+      <code>Prepared*</code> 切片是 Core 支撑增量编译优化的核心支点：配合 Reconciler
+      的缓存与依赖追踪机制，无论整张场景包含多少元素，单点局部修改都只需补算真正受影响的子阶段，使增量更新的计算开销与总场景规模解耦，达到{' '}
+      <code>O(1)</code> 的理论下界。
+    </>
+  }
+/>
+
+## 实体间的数据依赖拓扑
+
+回看总纲中的贯穿场景：节点 A（中心 `[0, 0]`）和 B（中心 `[180, 0]`）最小尺寸均为 `60 × 40`，连线声明写在两节点之前，但最终两端准确落在 A 的右边缘 `[30, 0]` 与 B 的左边缘 `[150, 0]`。
 
 <ComponentPreview files={['compilation-example', 'compilation-example.data']} size="xs" hideCode type="illustration" />
 
-```ts
-import { SceneReconciler } from '@retikz/reconciler';
-import type { IRScene } from '@retikz/core';
+之所以存在这种先后约束，是因为五类实体在几何语义上存在天然的数据依赖方向：
 
-const ir: IRScene = {
-  type: 'scene',
-  version: 1,
-  children: [
-    {
-      type: 'path',
-      children: [
-        { type: 'step', kind: 'move', to: { id: 'A' } },
-        { type: 'step', kind: 'line', to: { id: 'B' } },
-      ],
-    },
-    {
-      type: 'node',
-      id: 'A',
-      position: [0, 0],
-      text: 'A',
-      layout: { minimumSize: { width: 60, height: 40 }, padding: 0, margin: 0 },
-    },
-    {
-      type: 'node',
-      id: 'B',
-      position: [180, 0],
-      text: 'B',
-      layout: { minimumSize: { width: 60, height: 40 }, padding: 0, margin: 0 },
-    },
-  ],
-};
-const reconciler = new SceneReconciler();
-try {
-  const result = reconciler.mount(ir).compilation.result;
-  console.log(result.scene);
-} finally {
-  reconciler.dispose();
-}
-```
+| 实体           | 原子入口                                                                                                                                                                          | 必须消费的上游数据                           | 产出的可查询几何 / 贡献                                |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------ |
+| **Coordinate** | <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={15}>`compileCoordinate`</ApiSourceLink>                         | 已发布的命名位置、当前 Scope 变换            | 局部点位（调用方投影为世界命名点）                     |
+| **Node**       | <ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink>                                            | 文本度量、TeX 降级、引用位置（定位时）       | 视觉外框、连接面几何、形状/正文/标签图元               |
+| **Scope**      | <ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={74}>`compileScope`</ApiSourceLink>                                        | 全部子项布局贡献、引用位置（锚点对齐时）     | 矩形/圆形包络、最终分组变换与分组属性（不含 children） |
+| **Path**       | <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink>                                            | 目标中心、锚点与连接面几何、所属 Scope 变换  | 路径/箭头/标记/标签图元与布局边界点                    |
+| **Composite**  | 双向协议（<ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={311}>`CompositeCompileContext`</ApiSourceLink>） | 父级 `LayoutProposal`、子项测量/隔离试算结果 | 生成子项或 `patches`、显式布局占用与领域 `artifact`    |
 
-沿这份输入，节点先得到包含确定样式与能力绑定的 CanonicalNode，再得到几何与 emit 产物。路径暂存命名目标，等节点发布几何后，才选择边界交点并生成路径指令。
+沿这份依赖表可以立刻看出几个核心设计约束：
 
-## 实体之间的依赖与执行顺序
+- **Coordinate 与 Node 定位**在计算点位时读取已发布的命名几何；如果节点使用 `kind: 'anchor'` 自身锚点对齐，还必须先完成自身内容与形状测量，求出自身锚点后再整体平移。
+- **Scope 的包络与依赖包络的放置**必须等子项布局产出后才能计算，因此 Core 将 Scope 放置拆成前置准备（`prepareScopePlacement`）和最终放置两段。
+- **Path 的边界裁剪**依赖两端节点或具名 Scope 的最终边界与空间变换，因此调用方才需要延迟求值 Path 并在回填后保持声明顺序。
 
-四类实体需要的上下文和产物不同，处理时机取决于它们要读取什么：
+## Core 与 Reconciler 的交界清单
 
-| 实体       | 处理过程                                                       | 后续使用的结果                           |
-| ---------- | -------------------------------------------------------------- | ---------------------------------------- |
-| Node       | 根据继承样式和形状定义解析属性，测量内容，确定形状尺寸与位置   | 锚点、边界等查询几何，以及形状和内容图元 |
-| Coordinate | 在当前坐标空间中求值位置表达式，读取已有命名引用               | 命名位置，可供后续定位和路径引用         |
-| Scope      | 向子项传递继承配置与空间上下文，再根据子布局确定包络和放置变换 | 分组几何、空间变换、裁剪和分组属性       |
-| Path       | 读取目标几何，换算到所属空间，计算端点、路径和装饰             | 路径图元、布局边界与资源引用             |
+**Core 聚焦 Retikz 自身的绘图计算，Reconciler 负责整棵声明树的流程调度**。阅读后续的产物输出与五篇元素专题时，牢记下面这条职责分界线：
 
-在上例中，访问 Path 声明时先保留输出槽位。A、B 完成布局并发布几何后，Path 才能查询它们的边界，确定 [30, 0] 与 [150, 0] 两个端点。若把节点放入 Scope，路径查询还要使用该 Scope 确定后的空间变换；Scope 的包络则依赖子项提供的布局结果。
+- **在 Core 内部**：位置变换公式、文字折行与形状宽度反馈、路径游标与箭头收缩算法、矩形/圆形包络计算、`Prepared*` 局部跳过逻辑，以及 `Scene` 与视口边界计算。
+- **在 Reconciler 内部**：声明树遍历顺序、名称栈压栈与出栈、前置路径的占位入队与原位回填、`zIndex` 排序、Composite 隔离工作区与 preflight 事务提交、以及 Weave 增量依赖追踪与 `Prepared*` 失效裁决（见 [执行 / 编译调度](/kernel/packages/reconciler/compile-scheduling) 与 [增量 / 依赖调度](/kernel/packages/reconciler/weave-scheduling)）。
 
-Node 的定位和 Coordinate 的位置在访问时求值，引用目标需要已经可查。Path 有专门的延迟处理，因此支持示例中的前向引用。引用无法求值时，按对应契约报告失败。
-
-求值顺序与绘制顺序分别保留：延迟 Path 完成后回填原声明位置的槽位，同层输出再按 zIndex 稳定排序，同值维持原有次序。因此本例虽然先计算节点，路径仍处于节点之前的绘制位置。
-
-<SourceLinks
-  sources={[
-    { label: 'Coordinate', path: 'packages/kernel/reconciler/src/compile/execution/leaf/coordinate.ts' },
-    { label: 'Path', path: 'packages/kernel/reconciler/src/compile/execution/leaf/path.ts' },
-    { label: 'zIndex', path: 'packages/kernel/reconciler/src/compile/execution/subtree/element.ts' },
-  ]}
-/>
-
-## 完整实现流程
-
-下图把实体处理过程对应到 Core 的实现入口。Node 的布局与 Coordinate 的位置求值各自产出几何；Scope 消费子布局计算包络与变换；Path 绑定就绪的目标几何，再生成绘制结果。图中的两处 Scope 表示进入子树与汇总子布局两个阶段。
-
-<ComponentPreview files="compilation-implementation" size="xxl" hideCode type="flow" />
-
-阅读源码时，可以先看 compileNode 中的 layoutNode 与 emitNode，再看 compileCoordinate 如何调用 evaluatePosition。随后沿 compileScope 查看子布局怎样形成包络，最后看 compilePath 如何通过 bindPathTargets 绑定目标并生成输出。执行环境、缓存与输出事务见 [Reconciler](/kernel/components/runtime-mechanics/incremental-updates)。
-
-<SourceLinks
-  sources={[
-    { label: 'Node', path: 'packages/kernel/core/src/compile/node/compile.ts' },
-    { label: 'Coordinate', path: 'packages/kernel/core/src/compile/coordinate/compile.ts' },
-    { label: 'Scope', path: 'packages/kernel/core/src/compile/scope/compile.ts' },
-    { label: 'Path', path: 'packages/kernel/core/src/compile/path/compile.ts' },
-  ]}
-/>
+下一篇先把整体编译主线收束到最终交付物 `Scene` 契约，随后的「元素」系列再按依赖顺序逐篇纵贯 Coordinate、Node、Path、Scope 与 Composite 的 `resolveXxx → compileXxx` 全流程。
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
-    { title: '坐标求值', description: '理解可查几何和所属坐标空间', url: '/kernel/packages/core/coordinates' },
-    { title: 'Node 编译', description: '追踪度量、形状布局和图元输出', url: '/kernel/packages/core/node-compilation' },
     {
-      title: 'Path 编译',
-      description: '理解依赖就绪后的目标与路径处理',
-      url: '/kernel/packages/core/path-compilation',
+      title: '编译 / 产物输出',
+      description: '看所有原子编译阶段最终如何汇聚为后端中立的 Scene、资源表与视口边界',
+      url: '/kernel/packages/core/compilation-output',
     },
-    { title: 'Scope 编译', description: '理解子布局、包络与坐标空间', url: '/kernel/packages/core/scope-compilation' },
-    { title: '编译输出', description: '区分 Scene、资源和领域产物', url: '/kernel/packages/core/compilation-output' },
+    {
+      title: '元素 / Coordinate',
+      description: '进入元素系列第一篇，从位置解析与双空间变换开始纵贯单元素流程',
+      url: '/kernel/packages/core/coordinate',
+    },
+    {
+      title: '执行 / 编译调度',
+      description: '对照 Reconciler 如何编排整树遍历、路径占位与原位回填',
+      url: '/kernel/packages/reconciler/compile-scheduling',
+    },
   ]}
 />
