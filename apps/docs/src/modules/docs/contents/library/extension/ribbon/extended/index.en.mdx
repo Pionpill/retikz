@@ -110,7 +110,7 @@ These are the Ribbon endpoint options and boundary-mode fields used on this page
     {
       name: 'Path.kindOptions.start.direction',
       kind: 'property',
-      type: "'auto' | number | [number, number] | PolarPosition",
+      type: "'auto' | number | [number, number] | IRPolarPosition",
       description:
         'The start section axis in centerline mode; auto uses the endpoint tangent normal. Numbers are degrees (90° gives a vertical section); vectors must be nonzero, and polar coordinates cannot reference a node origin. Changes the section, cap, and cap label without rerouting the centerline; must not be parallel to the endpoint tangent',
       defaultValue: "'auto'",
@@ -118,7 +118,7 @@ These are the Ribbon endpoint options and boundary-mode fields used on this page
     {
       name: 'Path.kindOptions.end.direction',
       kind: 'property',
-      type: "'auto' | number | [number, number] | PolarPosition",
+      type: "'auto' | number | [number, number] | IRPolarPosition",
       description:
         'The end section axis in centerline mode; auto uses the endpoint tangent normal. Numbers are degrees (90° gives a vertical section); vectors must be nonzero, and polar coordinates cannot reference a node origin. Changes the section, cap, and cap label without rerouting the centerline; must not be parallel to the endpoint tangent',
       defaultValue: "'auto'",

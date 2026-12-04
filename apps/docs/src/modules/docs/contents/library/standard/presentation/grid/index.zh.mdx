@@ -83,7 +83,7 @@ console.log(svg);
 
 - `bounds` 可以是无序的 `start`、`end` 笛卡尔角点，也可以是中心 `position` 加 `width`、`height`
 - `start`、`end` 会在 lowering 时按 x、y 分别排序，因此允许反向或相等坐标；角点只能使用笛卡尔 `Position`
-- 中心形式的 `position` 是几何中心，支持 `Position` 或 `PolarPosition`；`width`、`height` 必须为非负数，PolarPosition 由 Core 解析，网格本身仍是笛卡尔网格
+- 中心形式的 `position` 是几何中心，支持 `Position` 或 `IRPolarPosition`；`width`、`height` 必须为非负数，IRPolarPosition 由 Core 解析，网格本身仍是笛卡尔网格
 - `line` 省略或设为 `true` 时启用两个方向，默认格距为 `10`；设为 `false` 时关闭全部格线，但仍可独立保留 `border`
 - 共享的 `line` 对象会同时配置两个方向；`{ vertical, horizontal }` 形式可以分别配置两个方向
 - 每个 `InputGridLine` 可以配置正数 `spacing`、可选的数值 `origin`、`includeBoundary`、普通线 `style` 和周期性的 `major`
@@ -94,7 +94,7 @@ console.log(svg);
 
 <ComponentPreview files="grid-basic" size="sm" />
 
-`line.origin` 的坐标系取决于 `bounds` 形式：角点形式使用场景坐标，省略时取排序后的起点；中心形式使用中心局部坐标，省略时取 `[-width / 2, -height / 2]`。中心形式传 `line: { origin: 0 }` 即可让两个方向的格点穿过几何中心。使用方向对象时，可以为两个方向设置不同的数值 origin。中心的 `PolarPosition` 由 Core 解析
+`line.origin` 的坐标系取决于 `bounds` 形式：角点形式使用场景坐标，省略时取排序后的起点；中心形式使用中心局部坐标，省略时取 `[-width / 2, -height / 2]`。中心形式传 `line: { origin: 0 }` 即可让两个方向的格点穿过几何中心。使用方向对象时，可以为两个方向设置不同的数值 origin。中心的 `IRPolarPosition` 由 Core 解析
 
 ## 扩展用法
 
@@ -129,7 +129,7 @@ console.log(svg);
 
 Grid 的 IR 不直接成为新的渲染图元。角点形式先按两个轴独立规范化；中心形式先在中心局部矩形中生成格线。Standard 会先规范化共享或方向独立的 `line`，再枚举两个格点序列、应用普通线和主线样式，并按边框顺序组装 Core `Path`
 
-中心形式额外使用既有 Core `Scope` 保存 `position` 的平移。这样 Cartesian Position、递归 PolarPosition 和节点引用都由 Core Scene compile 解析；Standard 不实现第二套位置解析器，也不会把它当成极坐标网格
+中心形式额外使用既有 Core `Scope` 保存 `position` 的平移。这样 Cartesian Position、递归 IRPolarPosition 和节点引用都由 Core Scene compile 解析；Standard 不实现第二套位置解析器，也不会把它当成极坐标网格
 
 下图从左到右展示这条确定性转换链。输出到达 `Core Path[]` 或带定位的 `Scope` 后，Grid 的职责就结束了
 

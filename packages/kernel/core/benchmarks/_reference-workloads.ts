@@ -5,7 +5,7 @@ import { composeScopeTransform } from '../src/compile/shared';
 import { BUILTIN_BOUNDARIES } from '../src/providers/boundary';
 import { BUILTIN_SHAPES } from '../src/providers/shape/shape';
 import { resolveNodeBoundary } from '../src/resolve';
-import type { IRAbsoluteTarget, IRPosition, PolarPosition } from '../src/schemas';
+import type { IRAbsoluteTarget, IRPosition, IRPolarPosition } from '../src/schemas';
 import { createBoundaryGeometry } from './_boundary-workloads';
 import { createSharedTransformWorkload } from './_shared-transform-workloads';
 
@@ -32,8 +32,8 @@ export const createReferenceWorkload = () => {
 };
 
 /** 构造合法的嵌套极坐标原点，每层沿局部x轴平移2 */
-export const createNestedPolarPosition = (depth: 3 | 24): PolarPosition => {
-  let position: PolarPosition = { origin: [4, 5], angle: 0, radius: 2 };
+export const createNestedPolarPosition = (depth: 3 | 24): IRPolarPosition => {
+  let position: IRPolarPosition = { origin: [4, 5], angle: 0, radius: 2 };
   for (let index = 1; index < depth; index++) position = { origin: position, angle: 0, radius: 2 };
   return position;
 };

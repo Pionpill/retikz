@@ -9,7 +9,7 @@ import type {
   IRScopeSelfPoint,
   IRTransform,
   IRTranslateTransform,
-  PolarPosition,
+  IRPolarPosition,
 } from '../../../schemas';
 import { evaluateAnchorReference } from '../../boundary';
 import type { CompiledBoundaryGeometry } from '../../boundary';
@@ -69,7 +69,7 @@ const evaluateTransformTranslation = (
       return { localPoint, worldPoint: context.toWorld(localPoint) };
     }
     case 'polar-translate': {
-      const position: PolarPosition = { angle: source.angle, radius: source.radius };
+      const position: IRPolarPosition = { angle: source.angle, radius: source.radius };
       if (source.origin !== undefined) position.origin = source.origin;
       return evaluatePosition(position, context);
     }
