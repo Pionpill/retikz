@@ -102,7 +102,7 @@ Now change the inner pivot to **the group’s center**. The executor cannot loca
 
 The envelope is the geometric boundary used to position the group or connect a path to it as a whole. On entry, the executor knows whether the scope uses a rectangle or a circle. Its dimensions and center depend on the layouts returned by the children.
 
-During full traversal, Reconciler passes the child frame’s `state.geometries` to Core’s <ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={16}>`compileScope`</ApiSourceLink> as `context.layouts`. Core computes the envelope in local coordinates before resolving placement that depends on the group’s own boundary. For example, a rotation about the group’s center uses the center calculated here. For the rectangle and circle calculations on the same child layouts, see [Core: Building the Envelope](/kernel/packages/core/scope-compilation#building-the-envelope).
+During full traversal, Reconciler passes the child frame’s `state.geometries` to Core’s <ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={16}>`compileScope`</ApiSourceLink> as `context.layouts`. Core computes the envelope in local coordinates before resolving placement that depends on the group’s own boundary. For example, a rotation about the group’s center uses the center calculated here. For the rectangle and circle calculations on the same child layouts, see [Core: Child envelopes and three pure envelope functions](/kernel/packages/core/scope#child-envelopes-and-three-pure-envelope-functions).
 
 The diagram compares two returns for the same child layouts A and B. The top row shows the child frame’s geometry array on the left and Core’s local envelope E and scope transforms T on the right. The bottom row shows only the entries appended to the parent frame’s `state.geometries`: two for an anonymous scope (left), or one for a named scope (right).
 
@@ -143,7 +143,7 @@ After the inner paths are resolved, <ApiSourceLink label="dispose" path="package
     {
       title: 'Scope Compilation',
       description: 'See how Core derives the scope bounds and placement',
-      url: '/kernel/packages/core/scope-compilation',
+      url: '/kernel/packages/core/scope',
     },
   ]}
 />
