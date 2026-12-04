@@ -83,7 +83,7 @@ You define a grid with `bounds` and `line`; spacing, alignment, styles, and majo
 
 - `bounds` accepts unordered `start` and `end` Cartesian corners, or a center `position` with `width` and `height`
 - `start` and `end` are sorted independently on x and y during lowering, so reversed and equal coordinates are valid; corner positions must be Cartesian `Position` values
-- centered `position` is the geometric center and accepts `Position` or `PolarPosition`; Core resolves PolarPosition, while the grid itself remains Cartesian
+- centered `position` is the geometric center and accepts `Position` or `IRPolarPosition`; Core resolves IRPolarPosition, while the grid itself remains Cartesian
 - `line` may be omitted or set to `true` to enable both directions with default spacing `10`; `false` disables all grid lines while leaving `border` independent
 - a shared `line` object applies one `InputGridLine` to both directions; `{ vertical, horizontal }` configures each direction independently
 - each `InputGridLine` accepts positive `spacing`, an optional scalar `origin`, `includeBoundary`, ordinary-line `style`, and periodic `major` settings
@@ -94,7 +94,7 @@ The grid below covers `[20, 20]` through `[260, 150]` and emits a line every 20 
 
 <ComponentPreview files="grid-basic" size="sm" />
 
-`line.origin` follows the bounds form. Corner bounds use scene coordinates and default to the normalized start; centered bounds use center-local coordinates and default to `[-width / 2, -height / 2]`. Set `line: { origin: 0 }` in a centered configuration to align both lattices through the geometric center. Direction-specific configurations can use different scalar origins. Core resolves the center `PolarPosition`.
+`line.origin` follows the bounds form. Corner bounds use scene coordinates and default to the normalized start; centered bounds use center-local coordinates and default to `[-width / 2, -height / 2]`. Set `line: { origin: 0 }` in a centered configuration to align both lattices through the geometric center. Direction-specific configurations can use different scalar origins. Core resolves the center `IRPolarPosition`.
 
 ## Extended usage
 
@@ -129,7 +129,7 @@ Spacing must be positive, major.every a positive integer, and dimensions and bor
 
 Grid IR does not become a renderer primitive. Corner bounds are normalized independently on both axes; centered bounds are expanded in a center-local rectangle. Standard normalizes the shared or direction-specific `line` input, enumerates each lattice, applies ordinary and major styles, and assembles Core `Path` nodes in border order.
 
-Centered bounds additionally use an existing Core `Scope` to carry the center translation. Cartesian Position, recursive PolarPosition, and node references are therefore resolved by Core Scene compilation; Standard does not add a second position resolver, and this is not a polar grid.
+Centered bounds additionally use an existing Core `Scope` to carry the center translation. Cartesian Position, recursive IRPolarPosition, and node references are therefore resolved by Core Scene compilation; Standard does not add a second position resolver, and this is not a polar grid.
 
 The figure follows this deterministic transformation from left to right. Grid's responsibility ends once the output reaches `Core Path[]` or a positioned `Scope`.
 

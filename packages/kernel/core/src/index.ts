@@ -343,7 +343,7 @@ export type {
   IRTransform,
   IRTranslateTransform,
   IRViewBox,
-  PolarPosition,
+  IRPolarPosition,
   StrokeDashPattern,
 } from './schemas';
 export {

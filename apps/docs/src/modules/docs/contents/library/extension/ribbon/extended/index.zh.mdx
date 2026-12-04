@@ -110,7 +110,7 @@ Path 的 `rotate` / `scale` 会围绕包含标签的完整布局边界中心变�
     {
       name: 'Path.kindOptions.start.direction',
       kind: 'property',
-      type: "'auto' | number | [number, number] | PolarPosition",
+      type: "'auto' | number | [number, number] | IRPolarPosition",
       description:
         '中心线模式的起点端面轴线；auto 取该端切线的法线，数值为角度（90° 为竖直截口），向量必须非零；极坐标不能引用节点 origin。只改变端面、端帽及端帽标签，不改变中心线；不能与端点切线平行',
       defaultValue: "'auto'",
@@ -118,7 +118,7 @@ Path 的 `rotate` / `scale` 会围绕包含标签的完整布局边界中心变�
     {
       name: 'Path.kindOptions.end.direction',
       kind: 'property',
-      type: "'auto' | number | [number, number] | PolarPosition",
+      type: "'auto' | number | [number, number] | IRPolarPosition",
       description:
         '中心线模式的终点端面轴线；auto 取该端切线的法线，数值为角度（90° 为竖直截口），向量必须非零；极坐标不能引用节点 origin。只改变端面、端帽及端帽标签，不改变中心线；不能与端点切线平行',
       defaultValue: "'auto'",

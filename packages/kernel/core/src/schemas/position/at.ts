@@ -13,5 +13,5 @@ export const AtPositionSchema = strictObject({
   ),
 }).describe('Place relative to an earlier reference.');
 
-/** 相对定位 IR 类型 `{ direction, of, distance? }`，与 IRPosition/PolarPosition union 平级 */
+/** 相对定位 IR 类型 `{ direction, of, distance? }`，与 IRPosition/IRPolarPosition union 平级 */
 export type IRAtPosition = ZodInfer<typeof AtPositionSchema>;

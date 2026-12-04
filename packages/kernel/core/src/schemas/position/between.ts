@@ -5,14 +5,14 @@ import { lazy, union, strictObject, tuple } from 'zod';
 import { OffsetPositionSchema } from './offset';
 import type { IROffsetPosition } from './offset';
 import { PolarPositionSchema } from './polar';
-import type { PolarPosition } from './polar';
+import type { IRPolarPosition } from './polar';
 import { PositionSchema } from './position';
 import type { IRPosition } from './position';
 import { NodeTargetSchema } from './target';
 import type { IRNodeTarget } from './target';
 
 /** 不依赖上一段路径游标的目标位置，支持坐标、引用和嵌套定位 */
-export type IRAbsoluteTarget = IRPosition | PolarPosition | IRNodeTarget | IROffsetPosition | IRBetweenPosition;
+export type IRAbsoluteTarget = IRPosition | IRPolarPosition | IRNodeTarget | IROffsetPosition | IRBetweenPosition;
 
 /** 递归校验不依赖路径相对游标的绝对目标 */
 export const AbsoluteTargetSchema: ZodType<IRAbsoluteTarget, IRAbsoluteTarget> = lazy(() =>
