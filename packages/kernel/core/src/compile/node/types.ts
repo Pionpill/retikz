@@ -14,7 +14,7 @@ import type { CanonicalNodeBoundary, CanonicalNodeShape } from '../../resolve';
 import type { CanonicalDropShadow } from '../../schemas';
 import type { BoundaryState } from '../boundary';
 import type { PositionTargetEvaluateContext } from '../reference';
-import type { RegisterPaint } from '../resource';
+import type { ClipRegistry, RegisterPaint } from '../resource';
 import type { ComposedScopeTransform, CompileWarningCode } from '../shared';
 import type { CompiledTextBlockLayout, CompiledTextBlockLine, TextLayoutContext } from '../text';
 import type { NodeContentLayout } from './content';
@@ -194,4 +194,6 @@ export type NodeCompileContext = {
   round: (value: number) => number;
   /** 绘制资源登记 */
   registerPaint: RegisterPaint;
+  /** 登记文本局部裁区；仅几何裁绘需要 */
+  registerClipPath?: ClipRegistry['registerPath'];
 };

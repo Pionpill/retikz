@@ -1,3 +1,4 @@
+import { jsonStructuralEquals } from '@retikz/foundation';
 import type { Position } from '@retikz/math';
 
 import type { PathPrimitiveAppearance, ScenePrimitive } from '../../contract';
@@ -22,6 +23,7 @@ export const snapshotProviderOutputJson = <T>(
   value: T,
   path: string,
   allowedResourceIds?: ReadonlySet<string>,
+  hostClips?: WeakMap<object, ScenePrimitive>,
 ): T => {
   /** ⚡复用递归路径槽位，仅失败时组装完整诊断字符串，减少路径字符串分配 */
   const pathSegments: Array<string | number> = [];
@@ -53,22 +55,7 @@ export const snapshotProviderOutputJson = <T>(
         return snapshotValue(entry, depth + 1, shouldCheckResources);
       });
     }
-    if (shouldCheckResources) {
-      if ('resources' in input || ('clipRef' in input && input.clipRef !== undefined)) {
-        throw createContractViolationError(
-          `${owner} output ${formatCurrentPath(depth)}: provider cannot declare resources or clipRef; use input properties instead.`,
-        );
-      }
-      if (
-        'kind' in input &&
-        input.kind === 'resourceRef' &&
-        (!('id' in input) || !allowedResourceIds?.has(input.id as string))
-      ) {
-        throw createContractViolationError(
-          `${owner} output ${formatCurrentPath(depth)}: resource reference '${'id' in input ? String(input.id) : ''}' was not supplied to this provider; use input fill or stroke instead.`,
-        );
-      }
-    }
+    const expectedClip = shouldCheckResources ? hostClips?.get(input) : undefined;
     const output = Object.create(null) as Record<string, unknown>;
     const fields = input as Record<string, unknown>;
     // ⚡直接在隔离的输出对象上暂存字段值，先完成所有 getter，再递归复制子容器
@@ -77,12 +64,31 @@ export const snapshotProviderOutputJson = <T>(
       const entry = fields[key];
       if (entry !== undefined) output[key] = entry;
     }
+    if (shouldCheckResources) {
+      if ('resources' in input || ('clipRef' in output && output.clipRef !== undefined && expectedClip === undefined)) {
+        throw createContractViolationError(
+          `${owner} output ${formatCurrentPath(depth)}: provider cannot declare resources or clipRef; use input properties instead.`,
+        );
+      }
+      if (
+        'kind' in output &&
+        output.kind === 'resourceRef' &&
+        (!('id' in output) || !allowedResourceIds?.has(output.id as string))
+      ) {
+        throw createContractViolationError(
+          `${owner} output ${formatCurrentPath(depth)}: resource reference '${'id' in output ? String(output.id) : ''}' was not supplied to this provider; use input fill or stroke instead.`,
+        );
+      }
+    }
     for (const key of keys) {
       const entry = output[key];
       if ((entry !== null && typeof entry === 'object') || (typeof entry === 'number' && !Number.isFinite(entry))) {
         pathSegments[depth] = key;
         output[key] = snapshotValue(entry, depth + 1, shouldCheckResources && key !== 'meta');
       }
+    }
+    if (expectedClip !== undefined && !jsonStructuralEquals(expectedClip, output)) {
+      throw createContractViolationError(`${owner} cannot modify a host text clip group.`);
     }
     return output;
   };
@@ -151,12 +157,19 @@ export const snapshotScenePrimitives = (
   owner: string,
   emitted: Iterable<ScenePrimitive>,
   allowedResourceIds: ReadonlySet<string> = new Set(),
+  hostClips?: WeakMap<object, ScenePrimitive>,
 ): Array<ScenePrimitive> =>
   guardProviderOutput(owner, () => {
     if ('resources' in emitted)
       throw createContractViolationError(`${owner} output: provider cannot declare resources.`);
     return Array.from(emitted, primitive => {
-      const primitiveSnapshot = snapshotProviderOutputJson(owner, primitive, 'Scene primitive', allowedResourceIds);
+      const primitiveSnapshot = snapshotProviderOutputJson(
+        owner,
+        primitive,
+        'Scene primitive',
+        allowedResourceIds,
+        hostClips,
+      );
       assertScenePrimitive(owner, primitiveSnapshot, 'Scene primitive');
       return primitiveSnapshot;
     });

@@ -1,5 +1,13 @@
 import type { TextBlockContent, TextContentLine, TextFont } from '../../contract';
-import type { IRFont, IRLine, IRMathSegment, IRSegmentedLine, IRTextSegment, NodeTextAlign } from '../../schemas';
+import type {
+  IRTextFlow,
+  IRFont,
+  IRLine,
+  IRMathSegment,
+  IRSegmentedLine,
+  IRTextSegment,
+  NodeTextAlign,
+} from '../../schemas';
 
 /** 公共行内容与解析阶段确定的内部分类信息 */
 export type CanonicalTextLine = TextContentLine & {
@@ -47,7 +55,7 @@ export type TextLineColorSource =
 export type LabelTextColorSource = string | Array<TextLineColorSource>;
 
 /** 共享文本块解析输入，颜色已由宿主确定 */
-export type InputTextBlockResolution = {
+export type InputTextBlockResolution = IRTextFlow & {
   /** 作者文本内容 */
   text: LabelTextColorSource;
   /** 块字体覆盖 */

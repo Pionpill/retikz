@@ -1,4 +1,4 @@
-import type { PathCompileResult, PathDefinitionCompileContext } from '../../../contract';
+import type { ScenePrimitive, PathCompileResult, PathDefinitionCompileContext } from '../../../contract';
 import { compileBuiltinStroke } from '../../../providers';
 import { createContractViolationError, guardProviderOutput } from '../../../resolve';
 import type { IRPosition } from '../../../schemas';
@@ -12,13 +12,14 @@ const snapshotPathCompileResult = (
   kind: string,
   value: PathCompileResult | null,
   allowedResourceIds: ReadonlySet<string>,
+  hostClips: WeakMap<object, ScenePrimitive>,
 ) =>
   guardProviderOutput(`Path '${kind}'`, () => {
     if (value === null) return null;
     if ('resources' in value)
       throw createContractViolationError(`Path '${kind}' output: provider cannot declare resources.`);
     const result = value;
-    const primitives = snapshotScenePrimitives(`Path '${kind}'`, result.primitives, allowedResourceIds);
+    const primitives = snapshotScenePrimitives(`Path '${kind}'`, result.primitives, allowedResourceIds, hostClips);
     const rawBoundsPoints = result.boundsPoints;
     const boundsPoints = Array.from(rawBoundsPoints, (point, index): IRPosition =>
       snapshotProviderPosition(`Path '${kind}' bounds point at index ${index}`, point),
@@ -34,18 +35,20 @@ export const emitDefinedPath = (
   prepared?: PreparedStrokePathCompilation,
 ) => {
   const { definition } = resolution;
+  const hostClips = new WeakMap<object, ScenePrimitive>();
   const allowedResourceIds = new Set<string>();
   const compileDefinition = definition.compile as (context: PathDefinitionCompileContext) => PathCompileResult | null;
   const { definitionContext, getCompiledStroke } = createPathDefinitionContext(
     resolution,
     context,
     allowedResourceIds,
+    hostClips,
     compileDefinition === compileBuiltinStroke,
     prepared,
   );
   const produced = compileDefinition(definitionContext);
   return {
-    emit: snapshotPathCompileResult(definition.name, produced, allowedResourceIds),
+    emit: snapshotPathCompileResult(definition.name, produced, allowedResourceIds, hostClips),
     stroke: getCompiledStroke(),
   };
 };
