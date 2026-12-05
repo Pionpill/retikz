@@ -9,7 +9,7 @@ description: Master Core Definition contracts for standard drawing capabilities 
 
 In the flow below, `BUILTIN_*` tables and custom definitions constructed with `defineXxx` enter the same registry on equal footing. During `resolve`, Core looks up the definition by key and validates parameters through its Schema; during `compile`, callbacks execute inside `guardProviderOutput`.
 
-<ComponentPreview files="definition-overview" size="sm" hideCode type="flow" />
+<ComponentPreview files="definition-overview" mode="simple" type="flow" />
 
 Any third-party package implementing the same `Definition` participates on equal footing with built-in shapes, arrows, and stroke paths across measurement, layout, connection boundaries, and emission.
 
@@ -49,7 +49,7 @@ Core indexes definitions with two map shapes: standard capabilities use a flat `
 
 Compare both structures below: on the left, a custom `cloud` shape resolves by single name; on the right, `example / pair` resolves through namespace then type.
 
-<ComponentPreview files="registry-map" size="md" hideCode type="illustration" />
+<ComponentPreview files="registry-map" mode="simple" type="illustration" />
 
 Conflict and missing-key rules are fixed at the contract boundary:
 

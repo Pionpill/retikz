@@ -21,7 +21,7 @@ description: 深入 Scene 与五类后端中立图元契约、分组局部坐标
 
 从上层领域组件到屏幕画面，整条生态按四层逐级收敛再发散——无论上层有多少种 Composite 封装，最终都会先展开为 Core 基础元素、再编译收敛到这 5 类 `ScenePrimitive`，由任意渲染后端绘制输出：
 
-<ComponentPreview files="scene-lowering" size="sm" hideCode type="flow" />
+<ComponentPreview files="scene-lowering" mode="simple" type="flow" />
 
 ## 分组局部坐标与查询几何
 
@@ -84,12 +84,7 @@ const group: GroupPrimitive = {
 
 下图左侧展示图元持有的引用，右侧是对应的 `resources` 定义表；镜头轨道独立保存在根 `animations` 中，不属于资源表。
 
-<ComponentPreview
-  files="/kernel/packages/reconciler/compile-artifacts/scene-data"
-  size="lg"
-  hideCode
-  type="illustration"
-/>
+<ComponentPreview files="/kernel/packages/reconciler/compile-artifacts/scene-data" mode="simple" type="illustration" />
 
 ## 四类边界区分与 `Scene.layout` 视口计算
 

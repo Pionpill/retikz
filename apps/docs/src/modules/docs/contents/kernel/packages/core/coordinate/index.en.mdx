@@ -56,7 +56,7 @@ By responsibility, Coordinate properties fall into three groups:
 
 Two stages drive the chain: <ApiSourceLink label="resolveCoordinate" path="packages/kernel/core/src/resolve/coordinate/resolve.ts" startLine={7}>`resolveCoordinate`</ApiSourceLink> produces `CanonicalCoordinate`, and <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={15}>`compileCoordinate`</ApiSourceLink> delegates to shared <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink> to emit `CompiledCoordinate`. Below, the dashed branch shows how Path and `between` share the same <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={45}>`PositionEvaluateContext`</ApiSourceLink> to drive `evaluatePositionTarget`:
 
-<ComponentPreview files="coordinate-flow" size="sm" hideCode type="flow" />
+<ComponentPreview files="coordinate-flow" mode="simple" type="flow" />
 
 Boundary note: Core returns only the local coordinate `CompiledCoordinate.position`. Projecting it into world space, publishing it to the namespace, and feeding parent Scope layout belong to the caller (Reconciler's `visitCoordinate`).
 
@@ -64,7 +64,7 @@ Boundary note: Core returns only the local coordinate `CompiledCoordinate.positi
 
 Coordinate does not participate in style inheritance or theming (see [Contract / Declaration Resolution](/kernel/packages/core/resolution)); its dedicated resolution step is <ApiSourceLink label="resolvePosition" path="packages/kernel/core/src/resolve/position/resolve.ts" startLine={38}>`resolvePosition`</ApiSourceLink>, consuming <ApiSourceLink label="PositionResolveContext" path="packages/kernel/core/src/resolve/position/types.ts" startLine={39}>`PositionResolveContext`</ApiSourceLink> (carrying only `nodeDistance`) to normalize the five forms of <ApiSourceLink label="CoordinateSchema" path="packages/kernel/core/src/schemas/node/coordinate.ts" startLine={12}>`CoordinateSchema`</ApiSourceLink> into <ApiSourceLink label="CanonicalPosition" path="packages/kernel/core/src/resolve/position/types.ts" startLine={31}>`CanonicalPosition`</ApiSourceLink>:
 
-<ComponentPreview files="coordinate-resolve" size="xxl" hideCode type="illustration" />
+<ComponentPreview files="coordinate-resolve" mode="simple" type="code" />
 
 | Form            | Example                                                  | Fixed during resolve                                                                                                                                                                       | Computed during compile                                        |
 | --------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
@@ -92,7 +92,7 @@ During compilation, the caller builds <ApiSourceLink label="PositionEvaluateCont
 - `nodeDistance`: provides the fallback distance for directional positioning;
 - `evaluateBetweenWorld` (optional): evaluates the world coordinate of a `between` interpolation.
 
-<ComponentPreview files="coordinate-compile" size="xxxl" hideCode type="illustration" />
+<ComponentPreview files="coordinate-compile" mode="simple" type="code" />
 
 Calling <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink> returns <ApiSourceLink label="PositionEvaluation" path="packages/kernel/core/src/compile/reference/types.ts" startLine={59}>`PositionEvaluation`</ApiSourceLink> (`localPoint` + `worldPoint`), and <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={15}>`compileCoordinate`</ApiSourceLink> extracts `localPoint` into `CompiledCoordinate.position`. Below are the details of the three core context callbacks:
 
@@ -100,7 +100,7 @@ Calling <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/c
 
 Implemented by the outer host over the visible namespace, `lookupReference(id, kind?)` returns a <ApiSourceLink label="PositionReferenceView" path="packages/kernel/core/src/compile/reference/types.ts" startLine={35}>`PositionReferenceView`</ApiSourceLink> (`state`, `geometry`, and optional `irPath`) or `undefined`:
 
-<ComponentPreview files="coordinate-lookup" size="md" hideCode type="flow" />
+<ComponentPreview files="coordinate-lookup" mode="simple" type="flow" />
 
 - **Read-kind gating**: The second parameter <ApiSourceLink label="ReferenceReadKind" path="packages/kernel/core/src/compile/reference/types.ts" startLine={21}>`ReferenceReadKind`</ApiSourceLink> separates point-only reads from boundary/anchor reads. `evaluatePosition` passes `'position'` for string references and directional bases so center-point queries succeed even on a named Scope placeholder, whereas target evaluation passes `'boundary'` or `{ anchor, boundary? }` so unfinalized placeholders are rejected.
 - **Recoverable failure on miss**: Whenever `lookupReference` returns `undefined`, `evaluatePosition` returns `null`, and `compileCoordinate` wraps it in a `LayoutProbeRecoverableError` so Composite layout probing can discard candidates cleanly while normal compilation aborts.
@@ -141,7 +141,7 @@ Calls `toWorld([40, 0])` to obtain `worldPoint: [180, 50]` (`100 + 40 × 2`) for
 
 Both endpoints of `between` are <ApiSourceLink label="AbsoluteTargetSchema" path="packages/kernel/core/src/schemas/position/between.ts" startLine={18}>`AbsoluteTargetSchema`</ApiSourceLink> values that may reference node anchors, connection boundaries, target world offsets, or nested `between` expressions, going beyond point-only evaluation:
 
-<ComponentPreview files="coordinate-between" size="md" hideCode type="illustration" />
+<ComponentPreview files="coordinate-between" mode="simple" type="illustration" />
 
 - Context factory <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={98}>`createPositionEvaluateContext`</ApiSourceLink> delegates `evaluateBetweenWorld` to <ApiSourceLink label="evaluatePositionTargetWorld" path="packages/kernel/core/src/compile/reference/target.ts" startLine={8}>`evaluatePositionTargetWorld`</ApiSourceLink>, resolving both endpoints' world `referencePoint`;
 - Once both endpoints resolve, it linearly interpolates via `lerp(start, end, fraction)` and verifies both coordinates are finite;

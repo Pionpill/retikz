@@ -11,7 +11,7 @@ Authoring favors conciseness: a node can declare only `style: { fill: 0.12, shad
 
 Declaration resolution (`resolve`) is a **pure data-resolution stage**: before any geometric measurement begins, it computes the complete resolved fields and capability bindings for a declaration under the current scope and registries. The flow below shows sparse `IRXxx` joining caller-supplied resolution context (Scope defaults, Theme, and registries) to merge, expand, and produce `CanonicalXxx`:
 
-<ComponentPreview files="resolution-overview" size="sm" hideCode type="flow" />
+<ComponentPreview files="resolution-overview" mode="simple" type="flow" />
 
 Each entity resolver is a pure per-type function (`resolveNode`, `resolvePath`, `resolveScope`, `resolveCoordinate`, `resolveComposite`); Reconciler prepares parent contexts and invokes them as it traverses the scene tree.
 
@@ -125,7 +125,7 @@ String capability names bind from registries into runtime `{ name, definition, p
 
 Bringing all four rules together on node A, the key-value snapshot below compares sparse `IRNode` and its Scope context on the left with the <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink> returned by <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> on the right—orange marks value expansion and blue marks runtime capability binding:
 
-<ComponentPreview files="resolution-canonical" size="lg" hideCode type="illustration" />
+<ComponentPreview files="resolution-canonical" mode="simple" type="illustration" />
 
 Runtime capability objects (such as the `rectangle` definition) live exclusively on in-memory `Canonical` records to drive downstream geometry compilation.
 

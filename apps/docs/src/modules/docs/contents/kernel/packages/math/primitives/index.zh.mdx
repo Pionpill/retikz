@@ -100,7 +100,7 @@ $$
 
 不同几何输入先在各自阶段生成候选点（常规点直接纳入，曲线补充端点与轴向极值，基本图形派生自身边界候选点），最后统一汇入 `boundsOf` 计算四个极值：
 
-<ComponentPreview files="bounds-candidate-flow" size="md" type="flow" hideCode />
+<ComponentPreview files="bounds-candidate-flow" mode="simple" type="flow" />
 
 对于点集 $P$，调用 <ApiSourceLink label="boundsOf" path="packages/kernel/math/src/primitives/bounds.ts" startLine={53}>`boundsOf(points)`</ApiSourceLink> 遍历候选点求出最小轴对齐边界（空点集返回 `undefined`）：
 

@@ -100,7 +100,7 @@ In the preview below, three regular points and an arc's boundary candidates feed
 
 Each input type produces candidate points (points directly, curves via endpoints and axis extrema, basic shapes via derived boundary candidates), which then merge inside `boundsOf`:
 
-<ComponentPreview files="bounds-candidate-flow" size="md" type="flow" hideCode />
+<ComponentPreview files="bounds-candidate-flow" mode="simple" type="flow" />
 
 For a point set $P$, calling <ApiSourceLink label="boundsOf" path="packages/kernel/math/src/primitives/bounds.ts" startLine={53}>`boundsOf(points)`</ApiSourceLink> finds the four coordinate extrema (returning `undefined` for an empty set):
 

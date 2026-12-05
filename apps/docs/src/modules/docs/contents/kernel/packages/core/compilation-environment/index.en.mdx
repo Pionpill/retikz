@@ -11,7 +11,7 @@ Core distinguishes three runtime roles by responsibility: **`Context`** declares
 
 During a compilation pass, contexts narrow across three hops—from driver-owned broad runtime to domain context to sub-stage slices:
 
-<ComponentPreview files="context-narrowing" size="lg" hideCode type="flow" />
+<ComponentPreview files="context-narrowing" mode="simple" type="flow" />
 
 1. **Driver assembles the broad environment**: Both <ApiSourceLink label="SharedCompileContext" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={92}>`SharedCompileContext`</ApiSourceLink> and <ApiSourceLink label="CompileRuntime" path="packages/kernel/reconciler/src/compile/runtime/runtime.ts" startLine={13}>`CompileRuntime`</ApiSourceLink> originate in `@retikz/reconciler`, holding cross-pass compile options alongside per-run namespace stacks, resource registries, boundary caches, and diagnostics collectors. Here you only need to know that Core's contexts originate from them; their full structure and lifecycle are covered in Reconciler's [Execution / Runtime Context](/kernel/packages/reconciler/compile-runtime) and [Execution / Runtime State](/kernel/packages/reconciler/compile-state).
 2. **Projection across the package boundary**: As traversal visits an element, the caller projects the broad runtime into Core's narrow domain contracts—`XxxResolveContext` during resolution (<ApiSourceLink label="PositionResolveContext" path="packages/kernel/core/src/resolve/position/types.ts" startLine={39}>`PositionResolveContext`</ApiSourceLink>, <ApiSourceLink label="NodeResolveContext" path="packages/kernel/core/src/resolve/node/types.ts" startLine={229}>`NodeResolveContext`</ApiSourceLink>, <ApiSourceLink label="ScopeResolveContext" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={65}>`ScopeResolveContext`</ApiSourceLink>) and <ApiSourceLink label="NodeCompileContext" path="packages/kernel/core/src/compile/node/types.ts" startLine={174}>`NodeCompileContext`</ApiSourceLink>, <ApiSourceLink label="PathCompileContext" path="packages/kernel/core/src/compile/path/types.ts" startLine={85}>`PathCompileContext`</ApiSourceLink>, or <ApiSourceLink label="ScopeCompileContext" path="packages/kernel/core/src/compile/scope/types.ts" startLine={77}>`ScopeCompileContext`</ApiSourceLink> during compilation.
@@ -61,7 +61,7 @@ When compiling an element, Core runs two coordinated passes so geometry stays de
 
 Intermediate types follow a two-axis naming rule—**stage prefix × purpose noun**: prefixes indicate pipeline stage (`IR*` → `Merged*` → `Canonical*` → `Lowered*` / `Measured*` → `Compiled*` / `Prepared*`), while nouns identify artifact role (`Geometry`, `Layout`, `Placement`, `EmitOutput`). Using <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink> as an example, each element output splits into `layout` and `emit` buckets, keeping both fine-grained sub-slices and an `overall` entry:
 
-<ComponentPreview files="artifact-layers" size="lg" hideCode type="illustration" />
+<ComponentPreview files="artifact-layers" mode="simple" type="illustration" />
 
 Comparing Node, Scope, and Path (built-in `stroke`) side by side reveals the same layered taxonomy:
 

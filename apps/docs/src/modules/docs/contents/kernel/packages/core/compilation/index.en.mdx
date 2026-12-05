@@ -11,7 +11,7 @@ For each drawing entity, Core exposes two pure stateless entry points: `resolveX
 
 Notice the dashed boundary below: Core accepts only the narrow context and optional `Prepared*` slices required for one entity, returning pure stage outputs back to its caller (such as Reconciler).
 
-<ComponentPreview files="compilation-overview" size="sm" hideCode type="flow" />
+<ComponentPreview files="compilation-overview" mode="simple" type="flow" />
 
 Three naming conventions recur throughout the compilation pipeline with strict invariants:
 
@@ -58,7 +58,7 @@ Trusting the caller contract, Core reuses `prepared.layout`, skips measurement a
 
 Revisit our running scene: nodes A (centered at `[0, 0]`) and B (`[180, 0]`) have a `60 × 40` minimum box, while the connecting path is declared before both nodes yet terminates cleanly at `[30, 0]` and `[150, 0]`.
 
-<ComponentPreview files={['compilation-example', 'compilation-example.data']} size="xs" hideCode type="illustration" />
+<ComponentPreview files={['compilation-example', 'compilation-example.data']} mode="simple" type="illustration" />
 
 Those ordering constraints stem from the natural geometric data dependencies among the five entity types:
 

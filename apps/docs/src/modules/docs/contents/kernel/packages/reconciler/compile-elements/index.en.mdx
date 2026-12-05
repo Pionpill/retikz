@@ -9,7 +9,7 @@ description: Follow a node, a named coordinate, and a path as their Core results
 
 The example declares **the path first, then node A, then coordinate C**. A is a rectangle centered at [0, 0] with a width of 60. C is at [180, 0]. The line starts at A’s right edge and stops at C. There is no dot at the far end: the coordinate supplies only a position.
 
-<ComponentPreview files="element-example" size="sm" hideCode type="illustration" />
+<ComponentPreview files="element-example" mode="simple" type="illustration" />
 
 | Declaration  | Work during the visit                                                         | Where the result is used                                                       |
 | ------------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -75,7 +75,7 @@ When this level finishes, <ApiSourceLink label="flushPendingPathEmissions" path=
 
 The diagram shows the primitive list at two moments: after all three visits but before path evaluation (top), and after replacement (bottom). A’s primitives are grouped into one cell for readability. C has no slot in either row.
 
-<ComponentPreview files="assembly-slots" size="md" hideCode type="illustration" />
+<ComponentPreview files="assembly-slots" mode="simple" type="illustration" />
 
 After Core returns the path results, <ApiSourceLink label="assemblePaths" path="packages/kernel/reconciler/src/compile/execution/leaf/path.ts" startLine={128}>`assemblePaths`</ApiSourceLink> groups replacements by destination list and scans each original list in order. Each placeholder expands into the corresponding path primitives, leaving the other primitives in place. The task also contributes the path’s bounds points to this level. Although computed last, the path still draws before A in this example, which sets no explicit drawing layers.
 

@@ -15,7 +15,7 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 
 首次编译时，路径是**消费者**，节点 A 是**生产者**。计算起点时，两条路径都查询名称 `a`，但传给 `lookupReference` 的第二个参数不同：显式中心锚点传 `{ anchor: 'center', boundary: undefined }`，隐式边界传 `'boundary'`。这是编译器实际读取的几何类型，不是 Weave 从路径声明里猜出的依赖。
 
-<ComponentPreview files="path-starts" size="md" hideCode type="illustration" />
+<ComponentPreview files="path-starts" mode="simple" type="illustration" />
 
 路径编译器用 <ApiSourceLink label="observeReferences" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={199}>`observeReferences`</ApiSourceLink> 包住 `compilePath`，记录这次端点查询。<ApiSourceLink label="recordComputed" path="packages/kernel/reconciler/src/weave/manager.ts" startLine={346}>`recordComputed`</ApiSourceLink> 将读取写入路径的候选状态，再由 <ApiSourceLink label="updateEntryReadDependencies" path="packages/kernel/reconciler/src/weave/state/tracker.ts" startLine={75}>`updateEntryReadDependencies`</ApiSourceLink> 更新正反两个方向的索引：
 
@@ -25,7 +25,7 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 | 路径的 `dependencies`   | 以 A 条目为键，值是这条路径从 A 读取的种类                     | A 变化时，只比较这条路径关心的几何                 |
 | A 的 `consumers`        | 两条路径的条目                                                 | 从 A 找到直接消费者，不必遍历场景中所有路径        |
 
-<ComponentPreview files="read-lifecycle" size="md" hideCode type="illustration" />
+<ComponentPreview files="read-lifecycle" mode="simple" type="illustration" />
 
 这两个索引随实际读取更新。例如，一条路径改读 B 后，如果它不再以任何方式依赖 A，跟踪器会从路径的 `dependencies` 删除 A，也从 A 的 `consumers` 移除这条路径。
 

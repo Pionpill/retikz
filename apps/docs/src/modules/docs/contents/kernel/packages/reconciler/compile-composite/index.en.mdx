@@ -48,7 +48,7 @@ const probe = context.measureChild(child, proposal, 'y');
 
 Read the four snapshots of rectangle A from left to right. The dimension line marks its measured natural width of 60. The second snapshot shows A at the local origin. In the third, the arrow and dashed outline show a proposed shift of 100 to the right; the parent frame still contains no A. The solid rectangle in the fourth snapshot is the committed A, centered at (100, 0) in the parent frame. If the width is known, start with the second snapshot.
 
-<ComponentPreview files="evaluation-flow" size="md" hideCode type="illustration" />
+<ComponentPreview files="evaluation-flow" mode="simple" type="illustration" />
 
 - **Measure:** The component calls `measureChild` for a contribution along the requested axis. The method supplied by <ApiSourceLink label="createCompositeMeasurementMethods" path="packages/kernel/reconciler/src/compile/execution/composite/measurement.ts" startLine={196}>`createCompositeMeasurementMethods`</ApiSourceLink> reuses results within this compilation when the child, proposal, axis, and execution environment match. Measurement appends no primitives to the parent frame.
 - **Probe:** When the component calls `layoutChild`, <ApiSourceLink label="evaluateCompositeLayout" path="packages/kernel/reconciler/src/compile/execution/composite/probe.ts" startLine={55}>`evaluateCompositeLayout`</ApiSourceLink> evaluates the subtree in isolation. The component reads allocation bounds and alignment information to decide placement. Reconciler associates the pending primitives, resources, and warnings with a replay token. Discarding the result leaves the parent frame unchanged.

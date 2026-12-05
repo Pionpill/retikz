@@ -197,7 +197,7 @@ const subset = pickDefined({ fill: 'blue', stroke: undefined, opacity: 0 }, ['fi
 
 `compositeOpaqueColor` 先校验权重，再解析前景与底色、确认底色完全不透明，最后以 `foreground.a × weight` 作为有效不透明度执行 sRGB source-over 合成并四舍五入输出 `#rrggbb`：
 
-<ComponentPreview files="opaque-color-flow" size="sm" type="flow" hideCode />
+<ComponentPreview files="opaque-color-flow" mode="simple" type="flow" />
 
 ```ts
 import { compositeOpaqueColor, parseStaticCssColor } from '@retikz/foundation';

@@ -11,7 +11,7 @@ Core separates capability assembly into three distinct concepts: a **Definition*
 
 Each <ApiSourceLink label="CoreProviderContribution" path="packages/kernel/core/src/contract/provider/types.ts" startLine={105}>`CoreProviderContribution`</ApiSourceLink> declares two things: the required entry keys (`roots`) for this scene and the lookup catalog (`providers`). Calling <ApiSourceLink label="resolveCoreProviderDependencies" path="packages/kernel/core/src/contract/provider/resolve.ts" startLine={349}>`resolveCoreProviderDependencies`</ApiSourceLink> turns them into frozen compile definitions in five steps:
 
-<ComponentPreview files="provider-overview" size="md" hideCode type="flow" />
+<ComponentPreview files="provider-overview" mode="simple" type="flow" />
 
 Trace all five steps on a concrete scene that mixes three inputs—**`example/linkPair`** (depending on a child Composite and a custom arrow), **two `path:ribbon` instances** carrying params `p1` and `p2`, and an **unused catalog entry `clip:unused`** not referenced by `roots`:
 
@@ -78,7 +78,7 @@ Appends any caller-supplied `options.definitions`: identical object references u
 
 The snapshot below maps all five steps onto concrete data structures—notice how `clip:unused` participates in index consistency checks yet stays out of the topological materialization array at the bottom:
 
-<ComponentPreview files="provider-closure" size="lg" hideCode type="illustration" />
+<ComponentPreview files="provider-closure" mode="simple" type="illustration" />
 
 ## Complete example: Composite with transitive dependencies
 

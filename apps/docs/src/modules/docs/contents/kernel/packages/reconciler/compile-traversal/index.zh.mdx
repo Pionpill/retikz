@@ -25,7 +25,7 @@ Reconciler 以子树（subtree）为单位遍历声明：从场景根的 `childr
 
 下图把这三个阶段对应到实际调用。路径求值排在退出之前，因此还能查询本层的名字；发布排在清理之后，中途抛错也会经过 `finally` 离开作用域。
 
-<ComponentPreview files="scope-visit" size="lg" hideCode type="flow" />
+<ComponentPreview files="scope-visit" mode="simple" type="flow" />
 
 ## 默认样式
 
@@ -61,7 +61,7 @@ export type MergedScopeDefaults = Readonly<{
 
 下图对照同一次遍历中的两个执行帧，只展开填充色和主题。外层的 I₁ 保存蓝色；内层只覆盖节点填充，因此它的执行帧引用另一份继承数据 I₂，填充为红色，两者的主题仍引用同一个 T。
 
-<ComponentPreview files="scope-inheritance" size="md" hideCode type="illustration" />
+<ComponentPreview files="scope-inheritance" mode="simple" type="illustration" />
 
 内层节点 A 从 I₂ 取得红色。回到外层后，兄弟节点从外层帧的 I₁ 取得蓝色，执行器无需把填充色改回去。如果内层既没有设置默认值，也没有改变主题，就可以直接沿用 I₁。
 
@@ -89,12 +89,7 @@ const preliminaryScopeChain =
 
 下图给内层加上绕原点旋转 90° 的变换。左侧两行是外层和内层各自传给子项的数组；右侧是每条链对应的合成结果。外层的链只有平移 T，内层的链是 [T, R]。将内层节点投影到全局时，先在局部旋转 R，再随外层平移 T。同一帧中的多个节点可以复用这条链的合成结果。
 
-<ComponentPreview
-  files="/kernel/packages/reconciler/compile-state/transform-cache"
-  size="md"
-  hideCode
-  type="illustration"
-/>
+<ComponentPreview files="/kernel/packages/reconciler/compile-state/transform-cache" mode="simple" type="illustration" />
 
 如果把内层的旋转中心改成**整组的中心**，进入时还不知道该绕哪里转。子项返回布局后，Core 才能确定旋转中心和最终变换。此时 <ApiSourceLink label="project" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={166}>`project`</ApiSourceLink> 用补出的变换更新已登记的几何，并在待处理路径的变换链中、父链之后插入这段变换。这样回填路径时，它和目标节点使用同一套坐标；外层已经计入的平移也无需再加一次。
 
@@ -106,7 +101,7 @@ const preliminaryScopeChain =
 
 下图用同一对子布局 A、B 对照两种返回结果。上排左侧是子帧收集的几何数组，右侧是 Core 算出的局部包络 E 和本层变换 T。下排只画本次追加到父帧 `state.geometries` 的条目：左边是匿名 Scope 的两项，右边是具名 Scope 的一项。两列是二选一的结果。
 
-<ComponentPreview files="envelope-layouts" size="md" hideCode type="illustration" />
+<ComponentPreview files="envelope-layouts" mode="simple" type="illustration" />
 
 回到父层时，具名 Scope 把自己的包络作为一项布局贡献，并用最终几何替换名称帧里的占位，供路径连接整组。匿名 Scope 则把经过本层变换的子布局继续传给父层。两者的绘制范围都另行汇总：例如阴影可以扩大画布的可见边界，却不会因此改变连线使用的 Scope 包络。
 
@@ -121,7 +116,7 @@ const preliminaryScopeChain =
 
 下图追踪这个例子：p 求值时，内层帧还在栈顶，查到的是中心为 [110, 5] 的内层 A。退出内层后，q 仍继承外层的平移，但查找 A 时只能看到根层的绑定。
 
-<ComponentPreview files="/kernel/packages/reconciler/compile-state/execution-lookup" size="md" hideCode type="flow" />
+<ComponentPreview files="/kernel/packages/reconciler/compile-state/execution-lookup" mode="simple" type="flow" />
 
 如果 Scope 自己也有名字，执行器会先在**父名称帧**登记它的位置占位，再按需压入局部帧。子项布局完成后，占位会被 Scope 的最终几何替换。这样外部路径可以引用整个具名 Scope，同时它的子项仍能使用局部名字。
 

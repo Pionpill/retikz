@@ -56,7 +56,7 @@ CompiledCoordinate
 
 这三层数据由 <ApiSourceLink label="resolveCoordinate" path="packages/kernel/core/src/resolve/coordinate/resolve.ts" startLine={7}>`resolveCoordinate`</ApiSourceLink> 与 <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={15}>`compileCoordinate`</ApiSourceLink>（内部调用共享的 <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink>）完成转换；下方虚线分支展示 Path 与 `between` 如何复用同一份 <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={45}>`PositionEvaluateContext`</ApiSourceLink> 驱动 `evaluatePositionTarget`：
 
-<ComponentPreview files="coordinate-flow" size="sm" hideCode type="flow" />
+<ComponentPreview files="coordinate-flow" mode="simple" type="flow" />
 
 注意职责边界：Core 只返回当前 Scope 局部坐标 `CompiledCoordinate.position`；将它投影到世界空间并登记进名称环境、贡献给父 Scope 布局由调用方（Reconciler 的 `visitCoordinate`）完成。
 
@@ -64,7 +64,7 @@ CompiledCoordinate
 
 Coordinate 不参与样式继承与主题解析（详见[契约 / 声明解析](/kernel/packages/core/resolution)）；它的专属解析只做一件事：由 <ApiSourceLink label="resolvePosition" path="packages/kernel/core/src/resolve/position/resolve.ts" startLine={38}>`resolvePosition`</ApiSourceLink> 消费仅含 `nodeDistance` 的 <ApiSourceLink label="PositionResolveContext" path="packages/kernel/core/src/resolve/position/types.ts" startLine={39}>`PositionResolveContext`</ApiSourceLink>，把 <ApiSourceLink label="CoordinateSchema" path="packages/kernel/core/src/schemas/node/coordinate.ts" startLine={12}>`CoordinateSchema`</ApiSourceLink> 接受的五种位置形式整理为 <ApiSourceLink label="CanonicalPosition" path="packages/kernel/core/src/resolve/position/types.ts" startLine={31}>`CanonicalPosition`</ApiSourceLink>：
 
-<ComponentPreview files="coordinate-resolve" size="xxl" hideCode type="illustration" />
+<ComponentPreview files="coordinate-resolve" mode="simple" type="code" />
 
 | 位置形式     | 示例输入                                                 | resolve 确定什么                                                                                                                                                           | compile 计算什么                              |
 | ------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
@@ -92,7 +92,7 @@ resolvePosition({ of: 'A', direction: 'right' }, { nodeDistance: 24 });
 - `nodeDistance`：相对定位未显式指定距离时的兜底距离；
 - `evaluateBetweenWorld`（可选）：计算 `between` 两目标插值的世界坐标。
 
-<ComponentPreview files="coordinate-compile" size="xxxl" hideCode type="illustration" />
+<ComponentPreview files="coordinate-compile" mode="simple" type="code" />
 
 调用 <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink> 会返回同时包含 `localPoint` 与 `worldPoint` 的 <ApiSourceLink label="PositionEvaluation" path="packages/kernel/core/src/compile/reference/types.ts" startLine={59}>`PositionEvaluation`</ApiSourceLink>，<ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={15}>`compileCoordinate`</ApiSourceLink> 取其中的 `localPoint` 封装为 `CompiledCoordinate.position` 返回。下面拆解上下文里三个核心回调的具体逻辑：
 
@@ -100,7 +100,7 @@ resolvePosition({ of: 'A', direction: 'right' }, { nodeDistance: 24 });
 
 `lookupReference(id, kind?)` 由外层宿主按当前命名空间可见范围实现，返回 <ApiSourceLink label="PositionReferenceView" path="packages/kernel/core/src/compile/reference/types.ts" startLine={35}>`PositionReferenceView`</ApiSourceLink>（包含就绪态 `state`、几何产物 `geometry` 与可选来源 `irPath`）或 `undefined`：
 
-<ComponentPreview files="coordinate-lookup" size="md" hideCode type="flow" />
+<ComponentPreview files="coordinate-lookup" mode="simple" type="flow" />
 
 - **按读取粒度分级校验**：第二个参数 <ApiSourceLink label="ReferenceReadKind" path="packages/kernel/core/src/compile/reference/types.ts" startLine={21}>`ReferenceReadKind`</ApiSourceLink> 将「只读点位置」与「读取边界/锚点」分开。`evaluatePosition` 解析字符串引用与 `direction` 基准时传入 `'position'`，只读取中心点坐标；目标求值解析锚点或连接面时则传入 `'boundary'` 或 `{ anchor, boundary? }`，未完成完整布局的具名 Scope 占位会被宿主拦截。
 - **缺失时的可恢复失败**：只要 `lookupReference` 返回 `undefined`，`evaluatePosition` 就会返回 `null`，再由 `compileCoordinate` 包装为 `LayoutProbeRecoverableError`——在 Composite 隔离试算中可被安全捕获，而在正式编译中报错终止。
@@ -141,7 +141,7 @@ resolvePosition({ of: 'A', direction: 'right' }, { nodeDistance: 24 });
 
 `between` 的两端都是 <ApiSourceLink label="AbsoluteTargetSchema" path="packages/kernel/core/src/schemas/position/between.ts" startLine={18}>`AbsoluteTargetSchema`</ApiSourceLink>，可携带节点锚点、连接面、目标世界偏移或嵌套 `between`，无法仅靠点位置求值完成：
 
-<ComponentPreview files="coordinate-between" size="md" hideCode type="illustration" />
+<ComponentPreview files="coordinate-between" mode="simple" type="illustration" />
 
 - 上下文工厂 <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={98}>`createPositionEvaluateContext`</ApiSourceLink> 将 `evaluateBetweenWorld` 委托给 <ApiSourceLink label="evaluatePositionTargetWorld" path="packages/kernel/core/src/compile/reference/target.ts" startLine={8}>`evaluatePositionTargetWorld`</ApiSourceLink>，在世界空间分别求出两端 `referencePoint`；
 - 两端就绪后按 `lerp(start, end, fraction)` 线性插值，并校验结果两个分量均为有限数值；

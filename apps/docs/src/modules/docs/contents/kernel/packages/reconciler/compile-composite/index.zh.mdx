@@ -48,7 +48,7 @@ const probe = context.measureChild(child, proposal, 'y');
 
 从左到右看同一个矩形 A。第一帧的尺寸线标出测得的自然宽度 60；第二帧在局部原点试排 A。第三帧的箭头和虚线轮廓表示计划向右平移 100，此时父帧还没有 A。第四帧的实线矩形才是提交后的 A，中心位于父帧的 (100, 0)。若宽度已知，可以从第二帧开始。
 
-<ComponentPreview files="evaluation-flow" size="md" hideCode type="illustration" />
+<ComponentPreview files="evaluation-flow" mode="simple" type="illustration" />
 
 - **测量**：组件通过 `measureChild` 查询指定轴的尺寸贡献。<ApiSourceLink label="createCompositeMeasurementMethods" path="packages/kernel/reconciler/src/compile/execution/composite/measurement.ts" startLine={196}>`createCompositeMeasurementMethods`</ApiSourceLink> 提供的测量方法按子项、提案、查询轴和执行环境等条件复用本次编译的结果；测量不会向父帧追加图元。
 - **试排**：调用 `layoutChild` 时，<ApiSourceLink label="evaluateCompositeLayout" path="packages/kernel/reconciler/src/compile/execution/composite/probe.ts" startLine={55}>`evaluateCompositeLayout`</ApiSourceLink> 在隔离环境中计算子树。组件可以读取占用边界和对齐信息来决定如何放置子项；Reconciler 通过回放凭证关联本次试排的图元、资源和警告。舍弃试排结果不会改变父帧。

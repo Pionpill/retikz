@@ -9,7 +9,7 @@ description: 对照节点、命名坐标和连接线，追踪 Core 的计算结�
 
 下图的声明顺序是**路径、节点 A、坐标 C**。A 是中心在 [0, 0]、宽 60 的矩形；C 在 [180, 0]。连线从 A 的右边界出发，停在 C 的位置。右端没有圆点，因为坐标只提供位置。
 
-<ComponentPreview files="element-example" size="sm" hideCode type="illustration" />
+<ComponentPreview files="element-example" mode="simple" type="illustration" />
 
 | 读到的声明 | 当时能做什么                               | 后续从哪里取结果                                 |
 | ---------- | ------------------------------------------ | ------------------------------------------------ |
@@ -75,7 +75,7 @@ placeholderSlot: {
 
 下图截取两次快照：上排是三个声明都已访问、路径还没求值时的图元列表，下排是回填后的列表。为便于对照，A 的图元合写为一格。注意 C 在两排都没有自己的槽位。
 
-<ComponentPreview files="assembly-slots" size="md" hideCode type="illustration" />
+<ComponentPreview files="assembly-slots" mode="simple" type="illustration" />
 
 拿到 Core 的路径结果后，<ApiSourceLink label="assemblePaths" path="packages/kernel/reconciler/src/compile/execution/leaf/path.ts" startLine={128}>`assemblePaths`</ApiSourceLink> 按目标列表归集替换项，再顺序扫描原列表。遇到占位对象，就在原处展开对应的路径图元；其余图元照原顺序保留。任务还将路径的边界点写回本层。这样，路径虽然最后算出，却仍在 A 之前绘制（示例没有指定额外的绘制层级）。
 

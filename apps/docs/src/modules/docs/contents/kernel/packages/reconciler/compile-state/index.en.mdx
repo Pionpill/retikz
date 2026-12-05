@@ -30,7 +30,7 @@ type ExecutionCompileState = Readonly<{
 
 Suppose the root contains A. A child Scope enables `localNamespace`, translates 100 units to the right, and declares a path referencing A before another node named A. The inner A has local center [10, 5]. Resolving the path requires two independent answers: **which A is visible, and in which coordinate system is its geometry expressed?**
 
-<ComponentPreview files="execution-lookup" size="md" hideCode type="flow" />
+<ComponentPreview files="execution-lookup" mode="simple" type="flow" />
 
 ### namespaceStack: which A is visible?
 
@@ -45,7 +45,7 @@ The <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/c
 
 Insert a local scope that declares only B between the root and the inner scope. The maps on the right show the two frames that bind A. Lookup starts at the top and finds A in `frame[2]`. After leaving the inner scope, the next lookup finds only B in `frame[1]` and continues to `frame[0]`, where it finds the root A.
 
-<ComponentPreview files="namespace-frames" size="md" hideCode type="illustration" />
+<ComponentPreview files="namespace-frames" mode="simple" type="illustration" />
 
 ### scopeTransformComposer: coordinates across scopes
 
@@ -60,7 +60,7 @@ The composer has two caches. Here, `Chain` stands for `ReadonlyArray<Transform>`
 
 In the figure, the outer Scope₁ translates 100 units to the right (T). Its child Scope₂ adds a 90° rotation about the origin (R). The arrays on the left store declarations from outermost to innermost; the cache on the right shows the `forward` matrix of each chain’s `ComposedScopeTransform`. In the outer scope, the local point `[10, 5]` translates to `[110, 5]`. In the inner scope, `T × R` first rotates it to `[-5, 10]`, then translates it to `[95, 10]`. Other nodes in the same scope can reuse that matrix.
 
-<ComponentPreview files="transform-cache" size="md" hideCode type="illustration" />
+<ComponentPreview files="transform-cache" mode="simple" type="illustration" />
 
 The composer does not maintain a mutable current coordinate system. The caller supplies a chain, and `append` leaves the parent chain untouched, so a sibling does not inherit the translation on returning from the child. For a point, `apply` projects local to global; `inverse` performs the reverse conversion.
 
@@ -70,7 +70,7 @@ The compiler uses <ApiSourceLink label="withWarningOccurrence" path="packages/ke
 
 The three rows show the same stack over time. The parent declaration starts on top. Entering the path callback pushes the path, so a warning raised there is recorded against it. **When the callback returns or throws**, the `finally` block pops the path, restoring the parent to the top. The warning on the right keeps its path attribution.
 
-<ComponentPreview files="warning-stack" size="md" hideCode type="illustration" />
+<ComponentPreview files="warning-stack" mode="simple" type="illustration" />
 
 ### provenanceTracker: trace a final primitive to its declaration
 
@@ -82,7 +82,7 @@ With `captureProvenance` enabled, three maps record which declaration emitted ea
 
 For a rectangle object `p` emitted by A, the left-hand record can be made during traversal using the object itself as the key. On the right, suppose `p` ends up second in the root array: only `capture` can fill in that final index.
 
-<ComponentPreview files="primitive-provenance" size="md" hideCode type="illustration" />
+<ComponentPreview files="primitive-provenance" mode="simple" type="illustration" />
 
 Only after path slots are filled and Scope groups assembled does <ApiSourceLink label="CompileProvenanceTracker.capture" path="packages/kernel/reconciler/src/compile/provenance/tracker.ts" startLine={131}>`capture`</ApiSourceLink> walk the final tree. It derives each `primitivePath` from the actual position and adds it to the corresponding owner’s emissions. Multiple primitives from one declaration remain distinguishable. Disabling capture skips this source index without changing name lookup, coordinate projection, or warning attribution.
 
@@ -101,7 +101,7 @@ export type WorkspaceCompileState = Readonly<{
 
 Follow node A through the three rows below: where a path gets its endpoint, where the renderer finds gradients and clips, and where the caller reads warnings.
 
-<ComponentPreview files="workspace-outputs" size="md" hideCode type="flow" />
+<ComponentPreview files="workspace-outputs" mode="simple" type="flow" />
 
 ### boundaryStore: reuse connection boundaries and anchors
 
@@ -120,7 +120,7 @@ The endpoint becomes part of the path. The finished Scene retains the path primi
 
 In the figure, rectangle A is centered at `[100, 50]`, is 40 units wide, and uses its edges as the connection boundary. The top row looks up `BoundaryState` by A’s shape binding: the map caches connection envelopes and the set records which envelope kinds have already triggered a fallback warning. The bottom row looks up anchors by A’s final geometry. Its right and left anchors cache `[120, 50]` and `[80, 50]`; `A.right` and `A.left` stand for their lookup keys.
 
-<ComponentPreview files="boundary-state" size="md" hideCode type="illustration" />
+<ComponentPreview files="boundary-state" mode="simple" type="illustration" />
 
 ### paintRegistry and clipRegistry: supply Scene resources
 
@@ -165,7 +165,7 @@ export class CompositeCompileState {
 
 When sizing columns, Grid calls <ApiSourceLink label="measureLayoutAxis" path="packages/library/layout/src/composites/grid-layout/pipeline.ts" startLine={277}>`measureLayoutAxis`</ApiSourceLink> for a child’s minimum and natural widths. Those proposals differ, so each needs its own result. Suppose A’s natural width is 80. The top row shows the first request; the bottom row repeats it in the same environment.
 
-<ComponentPreview files="measurement-cache" size="md" hideCode type="flow" />
+<ComponentPreview files="measurement-cache" mode="simple" type="flow" />
 
 - `measurements: Map<string, LayoutContribution>` distinguishes the child and bound inputs, measurement axis, proposal, and effective compilation environment. Its value is a successful layout contribution such as `{ axis: 'x', width: 80 }`, ready for Grid’s column calculation.
 - On a miss, the executor evaluates the child and stores the result. A hit returns the contribution directly and refreshes its recency. The cache holds up to 4096 entries and evicts the least recently used one when full. Failed probes are not cached.
@@ -174,7 +174,7 @@ When sizing columns, Grid calls <ApiSourceLink label="measureLayoutAxis" path="p
 
 A width is enough to size a column. To place A in a cell, Grid also needs its primitives, geometry, and resources. `layoutChild` lays out A in isolation. On success, <ApiSourceLink label="createLayoutChild" path="packages/kernel/reconciler/src/compile/execution/composite/measurement.ts" startLine={107}>`createLayoutChild`</ApiSourceLink> records the two entries below. Follow the arrow from the returned layout result through its replay token to the transaction awaiting placement.
 
-<ComponentPreview files="replay-identity" size="sm" hideCode type="illustration" />
+<ComponentPreview files="replay-identity" mode="simple" type="illustration" />
 
 - `layoutResults: WeakMap<object, CompositeLayoutResultEntry>` associates the original result object with its owning callback and replay token. Once Grid chooses a position, it calls `context.replay(result, wrapper)`. The executor checks ownership and creates an output child with the placement transform.
 - `replayTransactions: WeakMap<object, CompositeReplayTransaction>` maps the token to the probe’s primitives, geometry, resources, namespace changes, and warnings. Discarded candidates stay isolated. Once the selected output passes preflight, the executor marks the transaction `used` and replays it at the final position. One token permits one placement, so neither primitives nor warnings are published twice.

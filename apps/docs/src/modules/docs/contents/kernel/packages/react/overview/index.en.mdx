@@ -132,7 +132,7 @@ Layout passes `reconciler` to Vanilla. The default `full` mode does not retain a
 
 `<Layout>` first calls the React collector to adapt JSX into Vanilla Input. After the client commit, Vanilla processes subsequent input or compile option changes. In the figure, blue nodes belong to `@retikz/react` authoring / hosting, green nodes are shared `@retikz/vanilla` processing, and orange nodes are the data contracts and compiler owned by `@retikz/core`.
 
-<ComponentPreview files="react-to-scene" size="xs" hideCode />
+<ComponentPreview files="react-to-scene" mode="simple" />
 
 | Stage                        | Owner                | Responsibility                                                                                 |
 | ---------------------------- | -------------------- | ---------------------------------------------------------------------------------------------- |
