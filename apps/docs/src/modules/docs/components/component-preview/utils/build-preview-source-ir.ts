@@ -34,17 +34,9 @@ import type { InputFlowDiagram } from '@retikz/diagram-vanilla/flow';
 import { flowDiagramEmbedKind, normalizeFlowDiagram } from '@retikz/diagram-vanilla/flow';
 import type { InputGraphChild, InputGraphMember } from '@retikz/graph-vanilla';
 import {
-  blockEmbedKind,
-  blockHeaderEmbedKind,
-  blockRowEmbedKind,
-  blockSectionEmbedKind,
   entityEmbedKind,
   graphEmbedKind,
   groupEmbedKind,
-  normalizeBlock,
-  normalizeBlockHeader,
-  normalizeBlockRow,
-  normalizeBlockSection,
   normalizeEntity,
   normalizeGraph,
   normalizeGroup,
@@ -101,16 +93,11 @@ const graphInputChildrenOf = (value: unknown): ReadonlyArray<InputGraphChild> | 
 };
 
 const graphChildrenOf = (value: IRChild | undefined): ReadonlyArray<IRChild> | undefined => {
-  if (value === undefined || !('namespace' in value) || value.type === 'blockRow' || !('children' in value)) {
+  if (value === undefined || !('namespace' in value) || !('children' in value)) {
     return undefined;
   }
 
   return value.children as ReadonlyArray<IRChild>;
-};
-
-const runtimePropertyOf = (value: IRChild | undefined, key: string): IRChild | undefined => {
-  if (value === undefined || !(key in value)) return undefined;
-  return (value as Readonly<Record<string, unknown>>)[key] as IRChild | undefined;
 };
 
 const isInputGraphEmbed = (child: InputGraphChild): child is AnyInputEmbed =>
@@ -173,48 +160,6 @@ const sourceGraphMemberOf = (
       const children = sourceGraphChildrenOf(input.children, runtime, chartSources, chartIndex);
       return normalizeGroup({ ...input, ...(children === undefined ? {} : { children }) });
     }
-    case 'block': {
-      const children = sourceGraphChildrenOf(input.children, runtime, chartSources, chartIndex);
-      return normalizeBlock({ ...input, ...(children === undefined ? {} : { children }) });
-    }
-    case 'blockHeader':
-      return normalizeBlockHeader({
-        ...input,
-        ...(input.icon === undefined
-          ? {}
-          : { icon: sourceGraphChildOf(input.icon, runtimePropertyOf(runtime, 'icon'), chartSources, chartIndex) }),
-        ...(input.trail === undefined
-          ? {}
-          : {
-              trail: sourceGraphChildOf(input.trail, runtimePropertyOf(runtime, 'trail'), chartSources, chartIndex),
-            }),
-      });
-    case 'blockSection': {
-      const children = sourceGraphChildrenOf(input.children, runtime, chartSources, chartIndex);
-      return normalizeBlockSection({ ...input, ...(children === undefined ? {} : { children }) });
-    }
-    case 'blockRow': {
-      if (input.content !== undefined) return normalizeBlockRow(input);
-
-      const runtimeItems =
-        runtime !== undefined &&
-        'namespace' in runtime &&
-        runtime.type === 'blockRow' &&
-        Array.isArray(runtime.children)
-          ? runtime.children
-          : undefined;
-
-      return normalizeBlockRow({
-        ...input,
-        ...(input.children === undefined
-          ? {}
-          : {
-              children: input.children.map((item, index) =>
-                sourceGraphChildOf(item, runtimeItems?.[index], chartSources, chartIndex),
-              ),
-            }),
-      });
-    }
     case 'entity':
       return normalizeEntity(input);
     case 'relation':
@@ -249,29 +194,6 @@ const sourceGraphEmbedOf = (
         chartSources,
         chartIndex,
       );
-    case blockEmbedKind:
-      return sourceGraphMemberOf(
-        { ...props, type: 'block', children: graphInputChildrenOf(props) },
-        runtime,
-        chartSources,
-        chartIndex,
-      );
-    case blockHeaderEmbedKind:
-      return sourceGraphMemberOf(
-        { ...props, type: 'blockHeader' } as InputGraphMember,
-        runtime,
-        chartSources,
-        chartIndex,
-      );
-    case blockSectionEmbedKind:
-      return sourceGraphMemberOf(
-        { ...props, type: 'blockSection', children: graphInputChildrenOf(props) },
-        runtime,
-        chartSources,
-        chartIndex,
-      );
-    case blockRowEmbedKind:
-      return sourceGraphMemberOf({ ...props, type: 'blockRow' }, runtime, chartSources, chartIndex);
     case entityEmbedKind:
       return sourceGraphMemberOf({ ...props, type: 'entity' } as InputGraphMember, runtime, chartSources, chartIndex);
     case relationEmbedKind:
@@ -305,20 +227,12 @@ const sourceGraphChildOf = (
       return source ?? runtime ?? (input as unknown as IRChild);
     }
 
+    if (input.adapter.kind === 'standard.block') return normalizeScene(scene({ children: [input] })).ir.children[0];
     return sourceGraphEmbedOf(input, runtime, chartSources, chartIndex) ?? runtime ?? (input as unknown as IRChild);
   }
 
   if ('namespace' in input) return input;
-  if (
-    input.type === 'graph' ||
-    input.type === 'group' ||
-    input.type === 'block' ||
-    input.type === 'blockHeader' ||
-    input.type === 'blockSection' ||
-    input.type === 'blockRow' ||
-    input.type === 'entity' ||
-    input.type === 'relation'
-  ) {
+  if (input.type === 'graph' || input.type === 'group' || input.type === 'entity' || input.type === 'relation') {
     return sourceGraphMemberOf(input, runtime, chartSources, chartIndex);
   }
 

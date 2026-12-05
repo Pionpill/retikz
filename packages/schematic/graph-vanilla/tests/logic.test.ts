@@ -1,8 +1,4 @@
 import {
-  blockHeaderProviderKey,
-  blockProviderKey,
-  blockRowProviderKey,
-  blockSectionProviderKey,
   defineEntityRole,
   defineRelationRole,
   entityProviderKey,
@@ -11,30 +7,19 @@ import {
   groupProviderKey,
   relationProviderKey,
 } from '@retikz/graph';
+import { block, blockSection, blockHeader, blockTitle } from '@retikz/standard-vanilla/block';
 import type { InputEmbed, InputEmbedAdapter, InputEmbedContext } from '@retikz/vanilla';
 import { embed, normalizeScene, compileToScene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
-import type { InputBlock, InputBlockHeader, InputBlockRow, InputBlockSection, InputGraph, InputGroup } from '../src';
+import type { InputGraph, InputGroup } from '../src';
 import {
-  block,
-  blockHeader,
-  blockHeaderInputEmbedAdapter,
-  blockInputEmbedAdapter,
-  blockRow,
-  blockRowInputEmbedAdapter,
-  blockSection,
-  blockSectionInputEmbedAdapter,
   entity,
   entityInputEmbedAdapter,
   graph,
   graphInputEmbedAdapter,
   group,
   groupInputEmbedAdapter,
-  normalizeBlock,
-  normalizeBlockHeader,
-  normalizeBlockRow,
-  normalizeBlockSection,
   normalizeGraph,
   normalizeGroup,
   normalizeRelation,
@@ -77,7 +62,7 @@ describe('@retikz/graph-vanilla 封装边界', () => {
     const source = {
       namespace: 'graph',
       type: 'graph',
-      children: [{ namespace: 'graph', type: 'block', children: 42 }],
+      children: [{ namespace: 'graph', type: 'group', children: 42 }],
     };
     const result = GraphSchema.safeParse(source);
     expect(result.success).toBe(false);
@@ -107,21 +92,21 @@ describe('@retikz/graph-vanilla 封装边界', () => {
       children: [
         block({
           children: [
-            { type: 'blockHeader', title: { text: 'header' }, trail: prepared(a) },
-            { type: 'blockRow', children: [{ namespace: 'fixture', type: 'plain' }, prepared(b)] },
+            blockHeader({ children: [blockTitle({ text: 'header' })], suffix: prepared(a) }),
+            blockSection({ children: [{ namespace: 'fixture', type: 'plain' }, prepared(b)] }),
           ],
         }),
-        blockHeader({ title: { text: 'header' }, trail: prepared(b) }),
+        blockHeader({ suffix: prepared(b) }),
       ],
     });
     expect(result.runtimeInputs?.map(binding => binding.path)).toEqual([
-      ['children', 0, 'children', 0, 'trail'],
+      ['children', 0, 'children', 0, 'suffix'],
       ['children', 0, 'children', 1, 'children', 1],
-      ['children', 1, 'trail'],
+      ['children', 1, 'suffix'],
     ]);
     expect(result.ir.children[0]).toMatchObject({
       children: [
-        { trail: { namespace: 'fixture', type: 'prepared' } },
+        { suffix: { namespace: 'fixture', type: 'prepared' } },
         {
           children: [
             { namespace: 'fixture', type: 'plain' },
@@ -136,7 +121,7 @@ describe('@retikz/graph-vanilla 封装边界', () => {
 
   it('独立 Block 为裸 Group 子项提供可解析的完整定义', () => {
     expect(() =>
-      compileToScene({ type: 'scene', children: [block({ children: [{ type: 'group', children: [] }] })] }),
+      compileToScene({ type: 'scene', children: [block({ children: [group({ children: [] })] })] }),
     ).not.toThrow();
   });
 
@@ -144,151 +129,27 @@ describe('@retikz/graph-vanilla 封装边界', () => {
     const graphVanilla = await import('../src');
 
     expect(graphVanilla.graphInputEmbedAdapter).toBeDefined();
-    expect(graphVanilla.blockInputEmbedAdapter).toBeDefined();
-    expect(graphVanilla.blockHeaderInputEmbedAdapter).toBeDefined();
-    expect(graphVanilla.blockSectionInputEmbedAdapter).toBeDefined();
-    expect(graphVanilla.blockRowInputEmbedAdapter).toBeDefined();
+    expect(graphVanilla).not.toHaveProperty('blockInputEmbedAdapter');
+    expect(graphVanilla).not.toHaveProperty('blockHeaderInputEmbedAdapter');
+    expect(graphVanilla).not.toHaveProperty('blockSectionInputEmbedAdapter');
+    expect(graphVanilla).not.toHaveProperty('blockRowInputEmbedAdapter');
     expect(graphVanilla.entityInputEmbedAdapter).toBeDefined();
     expect(graphVanilla.groupInputEmbedAdapter).toBeDefined();
     expect(graphVanilla.relationInputEmbedAdapter).toBeDefined();
     expect(graphVanilla.graph).toBeTypeOf('function');
-    expect(graphVanilla.block).toBeTypeOf('function');
-    expect(graphVanilla.blockHeader).toBeTypeOf('function');
-    expect(graphVanilla.blockSection).toBeTypeOf('function');
-    expect(graphVanilla.blockRow).toBeTypeOf('function');
+    expect(graphVanilla).not.toHaveProperty('block');
+    expect(graphVanilla).not.toHaveProperty('blockHeader');
+    expect(graphVanilla).not.toHaveProperty('blockSection');
+    expect(graphVanilla).not.toHaveProperty('blockRow');
     expect(graphVanilla.entity).toBeTypeOf('function');
     expect(graphVanilla.group).toBeTypeOf('function');
     expect(graphVanilla.relation).toBeTypeOf('function');
     expect(graphVanilla.normalizeGraph).toBeTypeOf('function');
-    expect(graphVanilla.normalizeBlock).toBeTypeOf('function');
-    expect(graphVanilla.normalizeBlockHeader).toBeTypeOf('function');
-    expect(graphVanilla.normalizeBlockSection).toBeTypeOf('function');
-    expect(graphVanilla.normalizeBlockRow).toBeTypeOf('function');
+    expect(graphVanilla).not.toHaveProperty('normalizeBlock');
+    expect(graphVanilla).not.toHaveProperty('normalizeBlockHeader');
+    expect(graphVanilla).not.toHaveProperty('normalizeBlockSection');
+    expect(graphVanilla).not.toHaveProperty('normalizeBlockRow');
     expect(graphVanilla.normalizeGroup).toBeTypeOf('function');
-  });
-});
-describe('normalizeBlock', () => {
-  it('归一化普通 Vanilla sugar 并保留零值，不接受丢失 authoring 的独立调用', () => {
-    expect(
-      normalizeBlock({ children: [{ type: 'node', position: [0, 0], text: 'label', style: { opacity: 0 } }] }),
-    ).toMatchObject({
-      children: [{ type: 'node', position: [0, 0], text: 'label', style: { opacity: 0 } }],
-    });
-    expect(() => normalizeBlock({ children: [{ type: 'scope', children: [], authoring: { inspect: true } }] })).toThrow(
-      /outer normalizeScene embed context/,
-    );
-  });
-
-  it('将字符串 Header 和 Section 文本保留为稀疏 Source 值', () => {
-    expect(normalizeBlockHeader({ title: 'User', description: 'Domain entity' })).toEqual({
-      namespace: 'graph',
-      type: 'blockHeader',
-      title: 'User',
-      description: 'Domain entity',
-    });
-    expect(normalizeBlockSection({ title: 'Fields' })).toEqual({
-      namespace: 'graph',
-      type: 'blockSection',
-      title: 'Fields',
-    });
-  });
-
-  it('将 Row 文本内容保留为最小 Source 值', () => {
-    expect(normalizeBlockRow({ content: 'name' })).toEqual({
-      namespace: 'graph',
-      type: 'blockRow',
-      content: 'name',
-    });
-    expect(normalizeBlockRow({ content: ['name', 'string'] })).toEqual({
-      namespace: 'graph',
-      type: 'blockRow',
-      content: ['name', 'string'],
-    });
-    expect(
-      normalizeBlockRow({
-        content: ['name', { text: 'string', textColor: '#64748b', font: { weight: 'bold' }, opacity: 0.6 }],
-      }),
-    ).toEqual({
-      namespace: 'graph',
-      type: 'blockRow',
-      content: ['name', { text: 'string', textColor: '#64748b', font: { weight: 'bold' }, opacity: 0.6 }],
-    });
-  });
-
-  it('将开放的 Block 系列语义子规范化为与直接编写相同的稀疏 Source', () => {
-    const header = {
-      type: 'blockHeader',
-      title: { text: 'User' },
-      direction: 'horizontal',
-      itemGap: 6,
-      justifyContent: 'space-between',
-      icon: { type: 'entity', role: 'state', position: [0, 0] },
-      trail: { type: 'entity', role: 'concept', position: [20, 0] },
-    } satisfies InputBlockHeader &
-      Readonly<{
-        type: 'blockHeader';
-      }>;
-    const row = {
-      type: 'blockRow',
-      id: 'name',
-      children: [
-        { type: 'node', position: [0, 0], text: 'name' },
-        { type: 'entity', role: 'concept', position: [0, 0] },
-      ],
-    } satisfies InputBlockRow &
-      Readonly<{
-        type: 'blockRow';
-      }>;
-    const section = {
-      type: 'blockSection',
-      id: 'fields',
-      children: [row],
-    } satisfies InputBlockSection &
-      Readonly<{
-        type: 'blockSection';
-      }>;
-    const input: InputBlock = {
-      id: 'user',
-      width: 240,
-      minWidth: 160,
-      gap: 0,
-      children: [header, section],
-    };
-
-    expect(normalizeBlock(input)).toEqual({
-      namespace: 'graph',
-      type: 'block',
-      id: 'user',
-      width: 240,
-      minWidth: 160,
-      gap: 0,
-      children: [normalizeBlockHeader(header), normalizeBlockSection(section)],
-    });
-    expect(normalizeBlockHeader(header)).toMatchObject({
-      direction: 'horizontal',
-      itemGap: 6,
-      justifyContent: 'space-between',
-      trail: { namespace: 'graph', type: 'entity', role: 'concept', position: [20, 0] },
-    });
-
-    const normalizedRow = normalizeBlockRow(row);
-
-    expect('children' in normalizedRow ? normalizedRow.children : undefined).toEqual([
-      { type: 'node', position: [0, 0], text: 'name' },
-      { namespace: 'graph', type: 'entity', role: 'concept', position: [0, 0] },
-    ]);
-  });
-
-  it('保留省略的和显式的空 Block 系列子代', () => {
-    expect(normalizeBlock({})).toEqual({ namespace: 'graph', type: 'block' });
-    expect(normalizeBlock({ children: [] })).toEqual({ namespace: 'graph', type: 'block', children: [] });
-    expect(normalizeBlockSection({})).toEqual({ namespace: 'graph', type: 'blockSection' });
-    expect(normalizeBlockRow({ children: [] })).toEqual({ namespace: 'graph', type: 'blockRow', children: [] });
-    expect(normalizeBlockRow({ children: [{ type: 'node', position: [0, 0] }] })).toEqual({
-      namespace: 'graph',
-      type: 'blockRow',
-      children: [{ type: 'node', position: [0, 0] }],
-    });
   });
 });
 describe('normalizeGroup', () => {
@@ -495,10 +356,6 @@ describe('Graph Vanilla 嵌入适配器', () => {
       relationInputEmbedAdapter,
     );
     const groupContribution = lower(group({}), groupInputEmbedAdapter);
-    const blockContribution = lower(block({}), blockInputEmbedAdapter);
-    const headerContribution = lower(blockHeader({ title: { text: 'Block' } }), blockHeaderInputEmbedAdapter);
-    const sectionContribution = lower(blockSection({}), blockSectionInputEmbedAdapter);
-    const rowContribution = lower(blockRow({}), blockRowInputEmbedAdapter);
 
     expect(graphContribution.node).toEqual({ namespace: 'graph', type: 'graph' });
     expect(entityContribution.node).toEqual({
@@ -517,22 +374,10 @@ describe('Graph Vanilla 嵌入适配器', () => {
       status: 'warning',
     });
     expect(groupContribution.node).toEqual({ namespace: 'graph', type: 'group' });
-    expect(blockContribution.node).toEqual({ namespace: 'graph', type: 'block' });
-    expect(headerContribution.node).toEqual({
-      namespace: 'graph',
-      type: 'blockHeader',
-      title: { text: 'Block' },
-    });
-    expect(sectionContribution.node).toEqual({ namespace: 'graph', type: 'blockSection' });
-    expect(rowContribution.node).toEqual({ namespace: 'graph', type: 'blockRow' });
     expect(graphContribution.node).not.toHaveProperty('id');
     expect(entityContribution.node).not.toHaveProperty('id');
     expect(relationContribution.node).not.toHaveProperty('id');
     expect(groupContribution.node).not.toHaveProperty('id');
-    expect(blockContribution.node).not.toHaveProperty('id');
-    expect(headerContribution.node).not.toHaveProperty('id');
-    expect(sectionContribution.node).not.toHaveProperty('id');
-    expect(rowContribution.node).not.toHaveProperty('id');
   });
 
   it('标准化 Relation 方式，同时保留完整的 Core NodeTargets', () => {
@@ -639,83 +484,6 @@ describe('Graph Vanilla 嵌入适配器', () => {
     ]);
   });
 
-  it('在合并提供者贡献的同时标准化嵌套的独立结构嵌入', () => {
-    const normalized = normalizeScene({
-      type: 'scene',
-      children: [
-        block({
-          children: [
-            blockHeader({
-              icon: entity({ role: 'state', position: [0, 0] }),
-              title: { text: 'Block' },
-            }),
-            blockSection({
-              children: [
-                blockRow({
-                  children: [
-                    group({
-                      children: [{ type: 'node', position: [0, 0], text: 'Nested' }],
-                    }),
-                  ],
-                }),
-              ],
-            }),
-          ],
-        }),
-      ],
-    });
-
-    expect(normalized.ir.children[0]).toMatchObject({
-      namespace: 'graph',
-      type: 'block',
-      children: [
-        { namespace: 'graph', type: 'blockHeader', icon: { namespace: 'graph', type: 'entity' } },
-        {
-          namespace: 'graph',
-          type: 'blockSection',
-          children: [
-            {
-              namespace: 'graph',
-              type: 'blockRow',
-              children: [{ namespace: 'graph', type: 'group' }],
-            },
-          ],
-        },
-      ],
-    });
-    expect(normalized.contributions.flatMap(contribution => contribution.roots)).toEqual(
-      expect.arrayContaining([
-        blockProviderKey,
-        blockHeaderProviderKey,
-        blockSectionProviderKey,
-        blockRowProviderKey,
-        entityProviderKey,
-        groupProviderKey,
-      ]),
-    );
-  });
-
-  it('编译直接在独立 Group 内声明的并置 Block', () => {
-    expect(() =>
-      compileToScene(
-        {
-          type: 'scene',
-          children: [
-            group({
-              children: [
-                {
-                  type: 'block',
-                  children: [{ type: 'blockHeader', title: { text: 'Nested Block' } }],
-                },
-              ],
-            }),
-          ],
-        },
-        { compile: { padding: 0 } },
-      ),
-    ).not.toThrow();
-  });
-
   it('贡献基于匹配语义组合的提供者闭包', () => {
     const graphContribution = lower(graph({}), graphInputEmbedAdapter);
     const entityContribution = lower(entity({ role: 'participant', position: [0, 0] }), entityInputEmbedAdapter);
@@ -728,40 +496,16 @@ describe('Graph Vanilla 嵌入适配器', () => {
       relationInputEmbedAdapter,
     );
     const groupContribution = lower(group({}), groupInputEmbedAdapter);
-    const blockContribution = lower(block({}), blockInputEmbedAdapter);
-    const headerContribution = lower(blockHeader({ title: { text: 'Block' } }), blockHeaderInputEmbedAdapter);
-    const sectionContribution = lower(blockSection({}), blockSectionInputEmbedAdapter);
-    const rowContribution = lower(blockRow({}), blockRowInputEmbedAdapter);
 
     expect(graphContribution.providerDependencies.roots).toEqual([graphProviderKey]);
     expect(entityContribution.providerDependencies.roots).toEqual([entityProviderKey]);
     expect(relationContribution.providerDependencies.roots).toEqual([relationProviderKey]);
     expect(groupContribution.providerDependencies.roots).toEqual([groupProviderKey]);
-    expect(blockContribution.providerDependencies.roots).toEqual([blockProviderKey]);
-    expect(headerContribution.providerDependencies.roots).toEqual([blockHeaderProviderKey]);
-    expect(sectionContribution.providerDependencies.roots).toEqual([blockSectionProviderKey]);
-    expect(rowContribution.providerDependencies.roots).toEqual([blockRowProviderKey]);
     expect(graphContribution.providerDependencies.providers.map(provider => provider.key)).toEqual(
-      expect.arrayContaining([
-        graphProviderKey,
-        groupProviderKey,
-        blockProviderKey,
-        entityProviderKey,
-        relationProviderKey,
-      ]),
+      expect.arrayContaining([graphProviderKey, groupProviderKey, entityProviderKey, relationProviderKey]),
     );
     expect(groupContribution.providerDependencies.providers.map(provider => provider.key)).toEqual(
-      expect.arrayContaining([groupProviderKey, blockProviderKey, entityProviderKey, relationProviderKey]),
-    );
-    expect(blockContribution.providerDependencies.providers.map(provider => provider.key)).toEqual(
-      expect.arrayContaining([
-        blockProviderKey,
-        blockHeaderProviderKey,
-        blockSectionProviderKey,
-        blockRowProviderKey,
-        entityProviderKey,
-        relationProviderKey,
-      ]),
+      expect.arrayContaining([groupProviderKey, entityProviderKey, relationProviderKey]),
     );
     expect(entityContribution.providerDependencies.providers.map(provider => provider.key)).toHaveLength(3);
     expect(relationContribution.providerDependencies.providers.map(provider => provider.key)).toHaveLength(5);

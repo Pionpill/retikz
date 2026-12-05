@@ -70,6 +70,8 @@
     "@retikz/core": "workspace:^"
   },
   "devDependencies": {
+    "@retikz/standard-vanilla": "workspace:*",
+    "@retikz/standard": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

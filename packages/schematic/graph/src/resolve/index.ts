@@ -1,4 +1,3 @@
-export * from './block';
 export * from './entity';
 export * from './graph';
 export * from './group';
@@ -10,7 +9,6 @@ export {
   doesGraphSubjectMatchThemeSelector,
   mergeGraphDefaults,
   mergeGraphSurfaceDefaults,
-  resolveCodeBlockTokens,
   resolveGraphAuthorSurfaceDefaults,
   resolveGraphTheme,
 } from './theme';

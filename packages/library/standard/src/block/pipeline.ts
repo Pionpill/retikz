@@ -2,7 +2,7 @@ import type {
   LayoutChildResult,
   LayoutProposal,
   CompositeCompileContext,
-  CompositeCompileResult,
+  CompositeEvaluationResult,
   CompositeSlotTransfer,
   IRChild,
   IRNode,
@@ -26,6 +26,7 @@ import type {
   BlockHeaderOptions,
   BlockSectionOptions,
 } from './builders';
+import { evaluateBlockChild } from './evaluate';
 import { fieldReference } from './field-shape';
 import { BlockPartSchema, isBlockPart } from './schema';
 import { mapBlockChildren } from './slots';
@@ -264,13 +265,12 @@ function firstLineCenter(context: CompositeCompileContext, cell: IRNode, width: 
   );
 }
 
-function compileField(options: BlockFieldOptions, context: CompositeCompileContext): CompositeCompileResult {
+function compileField(options: BlockFieldOptions, context: CompositeCompileContext): CompositeEvaluationResult {
   const { size, ...row } = options;
   if (size !== undefined) {
     const child: Lowered = { node: { namespace: 'standard', type: 'blockField', ...row }, slots: [] };
     const wrapper = host.flex({ direction: 'column', size, children: [{ kind: 'flex', grow: 1, child }] });
-    const result = requiredLayoutProbe(context, wrapper.node, context.proposal);
-    return { allocationBounds: result.allocationBounds, children: [context.replay(result)] };
+    return evaluateBlockChild(context, wrapper.node);
   }
   const {
     label,
@@ -308,6 +308,7 @@ function compileField(options: BlockFieldOptions, context: CompositeCompileConte
     children: cells.map(child => ({ kind: 'grid', child })),
   });
   const surface = createSurface({ namespace: 'standard', type: 'surface', ...appearance, child: grid });
+  if (context.evaluation.kind === 'contribution') return evaluateBlockChild(context, surface);
   return compileSurfaceContent(surface, context, (next, proposal) => {
     if (!appearance.id) {
       const result = requiredLayoutProbe(next, grid, proposal);
@@ -435,12 +436,11 @@ function lower(source: IRBlock, path: PropertyPath, inherited: string, note?: st
   return layoutPart(mapped, color, note);
 }
 /** 在当前尺寸提案下编译语义结构，并返回实际分配包络。 */
-export function compileBlock(source: IRBlock, context: CompositeCompileContext): CompositeCompileResult {
+export function compileBlock(source: IRBlock, context: CompositeCompileContext): CompositeEvaluationResult {
   if (source.type === 'blockField') {
     const { namespace: _namespace, type: _type, ...props } = source;
     return compileField(props, context);
   }
   const { node, slots } = lower(source, [], DEFAULT_BLOCK_COLOR);
-  const result = requiredLayoutProbe(context, context.transferChild(node, slots), context.proposal);
-  return { allocationBounds: result.allocationBounds, children: [context.replay(result)] };
+  return evaluateBlockChild(context, context.transferChild(node, slots));
 }

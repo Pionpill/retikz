@@ -409,27 +409,6 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'skeleton', field: 'skeleton', required: true, label: { zh: '示意骨架', en: 'Skeleton' } },
     { value: 'children', field: 'children', type: 'ReactNode', label: { zh: 'JSX 子项', en: 'JSX children' } },
   ],
-  '@retikz/graph#IRBlockRow': [
-    { value: 'text', field: 'content', required: true, label: { zh: '文本内容', en: 'Text content' } },
-    {
-      value: 'children',
-      field: 'children',
-      type: 'Array<IRChild>',
-      label: { zh: '任意子元素', en: 'Arbitrary children' },
-    },
-  ],
-  '@retikz/graph-react#BlockRowProps': [
-    { value: 'text', field: 'content', required: true, label: { zh: '文本内容', en: 'Text content' } },
-    { value: 'children', field: 'content', type: 'never', label: { zh: '任意子元素', en: 'Arbitrary children' } },
-  ],
-  '@retikz/graph-vanilla#BlockRowOptions': [
-    { value: 'text', field: 'content', required: true, label: { zh: '文本内容', en: 'Text content' } },
-    { value: 'children', field: 'content', type: 'never', label: { zh: '任意子元素', en: 'Arbitrary children' } },
-  ],
-  '@retikz/graph-vanilla#InputBlockRow': [
-    { value: 'text', field: 'content', required: true, label: { zh: '文本内容', en: 'Text content' } },
-    { value: 'children', field: 'content', type: 'never', label: { zh: '任意子元素', en: 'Arbitrary children' } },
-  ],
   '@retikz/standard-react/presentation#LegendProps': [
     {
       value: 'items',
@@ -792,20 +771,6 @@ export const apiReferenceBranchLabels: Readonly<
   '@retikz/standard-react/collection#ArrayItemProps': [
     { value: 'text', field: 'text', type: 'string', label: { zh: '文本或空格', en: 'Text or empty cell' } },
     { value: 'drawable', field: 'text', type: 'never', label: { zh: '图形内容', en: 'Drawable content' } },
-  ],
-  '@retikz/graph#BlockRowCreateOptions': [
-    {
-      value: 'text',
-      field: 'content',
-      type: 'BlockRowCreateOptions["content"]',
-      label: { zh: '文本内容', en: 'Text content' },
-    },
-    {
-      value: 'children',
-      field: 'children',
-      type: 'Array<IRChild>',
-      label: { zh: '任意子元素', en: 'Arbitrary children' },
-    },
   ],
   '@retikz/tex#MathJaxLowerTexState': [
     { value: 'loading', field: 'status', type: "'loading'", label: { zh: '初始化中', en: 'Loading' } },
