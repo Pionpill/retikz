@@ -138,3 +138,109 @@ describe('共享文本块布局', () => {
     ]);
   });
 });
+
+describe('可见行与文本溢出', () => {
+  it.each([
+    ['ABCD', 'truncate', 'AB'],
+    ['A👩‍💻BC', 'ellipsis', 'A…'],
+    ['AB', 'ellipsis', 'AB'],
+  ] as const)('nowrap %s / %s → %s', (text, mode, expected) => {
+    const block = layoutTextBlock(
+      [resolveTestLine(text, resolveContext)],
+      { lineHeight: 10, maxTextWidth: 10, textWrap: 'nowrap', textOverflow: { mode } },
+      context,
+    );
+    expect(
+      block.lines.map(line => line.lineLayout.pieces.map(piece => (piece.kind === 'text' ? piece.text : '')).join('')),
+    ).toEqual([expected]);
+  });
+
+  it('第四行存在时只在第三行省略，隐藏行不撑大盒子', () => {
+    const source = resolveTestLine('A\nB\nCD\nEF', resolveContext);
+    const block = layoutTextBlock(
+      [source],
+      { lineHeight: 10, maxTextWidth: 10, textOverflow: { mode: 'ellipsis', maxLines: 3 } },
+      context,
+    );
+    expect(block.height).toBe(30);
+    expect(block.lines[2].lineLayout.pieces.map(piece => (piece.kind === 'text' ? piece.text : '')).join('')).toBe(
+      'C…',
+    );
+  });
+});
+
+describe('省略与截断的边界', () => {
+  it.each([
+    ['ab\nc', undefined, 1, 'ab…'],
+    ['ab\nc', 10, 1, 'a…'],
+    ['ab\nc', 5, 1, '…'],
+    ['ab\nc', 4, 1, ''],
+    ['a\n\nc', 10, 2, 'a|…'],
+    ['ab\nc', 10, 2, 'ab|c'],
+  ] as const)('限行与宽度预算分别生效 %j / %s / %s', (text, maxTextWidth, maxLines, expected) => {
+    const block = layoutTextBlock(
+      [resolveTestLine(text, resolveContext)],
+      { textWrap: 'nowrap', lineHeight: 10, maxTextWidth, textOverflow: { mode: 'ellipsis', maxLines } },
+      context,
+    );
+    expect(
+      block.lines.map(line => line.lineLayout.pieces.map(p => (p.kind === 'text' ? p.text : '')).join('')).join('|'),
+    ).toBe(expected);
+  });
+  it.each(['…', 'abc…'])('非法候选 %s 的测量结果保留原有诊断', invalid => {
+    expect(() =>
+      layoutTextBlock(
+        [resolveTestLine('abcd', resolveContext)],
+        { textWrap: 'nowrap', lineHeight: 10, maxTextWidth: 5, textOverflow: { mode: 'ellipsis' } },
+        { ...context, measureText: text => ({ width: text === invalid ? Infinity : text.length * 5, height: 10 }) },
+      ),
+    ).toThrow(/invalid width/);
+  });
+  it('不以样式分界拆开字素', () => {
+    const source = resolveTestLine(
+      {
+        segments: [
+          { text: 'a', fill: 'red' },
+          { text: '\u0301b', fill: 'blue' },
+        ],
+      },
+      resolveContext,
+    );
+    const block = layoutTextBlock(
+      [source],
+      { textWrap: 'nowrap', lineHeight: 10, maxTextWidth: 5, textOverflow: { mode: 'truncate' } },
+      context,
+    );
+    expect(block.lines[0].lineLayout.pieces).toEqual([]);
+  });
+  it('最终显示宽度不单调时仍保留最长前缀', () => {
+    const block = layoutTextBlock(
+      [resolveTestLine('abcd', resolveContext)],
+      { textWrap: 'nowrap', lineHeight: 10, maxTextWidth: 5, textOverflow: { mode: 'ellipsis' } },
+      { ...context, measureText: text => ({ width: text === 'abc…' ? 5 : text.length * 5, height: 10 }) },
+    );
+    expect(block.lines[0].lineLayout.pieces).toMatchObject([{ text: 'abc…', width: 5 }]);
+  });
+});
+
+it.each(['truncate', 'ellipsis', 'clip'] as const)('行内公式是原子内容：%s', mode => {
+  const source = {
+    segments: [
+      { text: 'A', font },
+      { tex: 'x', fontSize: 10 },
+      { text: 'B', font },
+    ],
+  };
+  const block = layoutTextBlock(
+    [source],
+    { lineHeight: 10, textWrap: 'nowrap', maxTextWidth: 10, textOverflow: { mode } },
+    { ...context, lowerTex: () => ({ width: 50, height: 12, depth: 3, paths: [] }) },
+  );
+  const line = block.lines[0].lineLayout;
+  if (mode === 'clip') {
+    expect(line.clipHeight).toBe(12);
+    expect(line.pieces.map(p => p.kind)).toEqual(['text', 'math', 'text']);
+  } else {
+    expect(line.pieces.map(p => (p.kind === 'text' ? p.text : null)).join('')).toBe(mode === 'ellipsis' ? 'A…' : 'A');
+  }
+});

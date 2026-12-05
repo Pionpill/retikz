@@ -1,0 +1,116 @@
+---
+title: 元素 / Path
+description: 纵贯 Path 在 Core 中的声明解析与编译流程：路径定义与策略校验、通用 PathDefinition 宿主协议、内置 stroke 算法（目标绑定、裁剪、标签断口、箭头收缩）及 PreparedPath 切片
+---
+
+**Path 在 Core 中最重要的是划清「通用 Path 宿主边界」与「内置 `stroke` 算法」**。承接[元素 / Coordinate](/kernel/packages/core/coordinate) 的位置求值与[元素 / Node](/kernel/packages/core/node) 发布的连接面，本篇纵贯 `resolvePath → compilePath` 全流程：任何自定义路径 `kind`（如 Ribbon、双线、弹簧线）都接入同一宿主边界，只有内置 `stroke` 或显式复用它的定义才走标准描边管线。
+
+## 阶段主链：通用宿主与内置 `stroke`
+
+函数 <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={471}>`resolvePath`</ApiSourceLink> 产出包含 <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={162}>`CanonicalPath`</ApiSourceLink> 与绑定定义的 <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={322}>`PathResolution`</ApiSourceLink>；进入 <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink> 后，Core 先做一次通用目标绑定，再把受控宿主上下文交给 `definition.compile`，最终产出 <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={150}>`CompiledPath`</ApiSourceLink>：
+
+<ComponentPreview files="path-flow" size="md" hideCode type="flow" />
+
+观察紫色的 `emitStroke` 节点：它是内置 `stroke` 的实现体，自定义 `kind` 可以选择调用 `context.emitStroke()` 复用它，也可以完全自绘几何并返回结构化图元。
+
+## 声明解析：`resolvePath` 的专属步骤
+
+在[契约 / 声明解析](/kernel/packages/core/resolution)讲过的通用样式继承与主题混色之外，<ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={471}>`resolvePath`</ApiSourceLink> 在解析期完成三项 Path 独有工作：
+
+### 装饰上下文色与宿主策略前置断言
+
+除路径自身的 `fill` / `stroke` 外，同时解析端点箭头、步骤级与路径级标签、沿线标记各自的上下文色；并前置校验两项策略——端点 `endpointOverlap` 的宿主限制，以及**只有无填充的内置 `stroke` 才允许标签自动断线**，不合法的断线配置在解析期直接拦截。
+
+### `PathDefinition` 绑定与自定义 Schema 快慢路径
+
+经 <ApiSourceLink label="resolvePathDefinition" path="packages/kernel/core/src/resolve/path/provider.ts" startLine={26}>`resolvePathDefinition`</ApiSourceLink> 按 `kind`（默认 `'stroke'`）绑定 <ApiSourceLink label="PathDefinition" path="packages/kernel/core/src/contract/path/path.ts" startLine={171}>`PathDefinition`</ApiSourceLink> 并校验其 Schema。内置 `StrokePathSchema` 不变换路径结构，直接复用前一步已解析的颜色；自定义 Schema 若改写了路径数据，再补跑一次上下文色解析。
+
+### 规范化与按需绑定箭头 / 标记
+
+统一 `label` 与 `marks` 的数组形态并解析 `fill` / `stroke` Paint；**只有内置 `stroke`** 会紧接着调用 <ApiSourceLink label="resolveStrokePathProviders" path="packages/kernel/core/src/resolve/path/provider.ts" startLine={113}>`resolveStrokePathProviders`</ApiSourceLink> 绑定全部箭头与标记定义，自定义路径保持轻量，仅在显式请求描边能力时才绑定。
+
+## 目标绑定与游标语义
+
+契约 <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={111}>`PathSchema`</ApiSourceLink> 的步骤目标由 <ApiSourceLink label="TargetSchema" path="packages/kernel/core/src/schemas/path/target.ts" startLine={21}>`TargetSchema`</ApiSourceLink> 描述，共七种形式（坐标、极坐标、节点目标、`relative`、`relativeAccumulate`、`offset`、`between`）。
+
+调用 <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/compile/path/target/bind.ts" startLine={174}>`bindPathTargets`</ApiSourceLink> 在引用就绪后生成 <ApiSourceLink label="BoundPathResolution" path="packages/kernel/core/src/compile/path/types.ts" startLine={134}>`BoundPathResolution`</ApiSourceLink>，为每个目标路径记录 <ApiSourceLink label="TargetResolution" path="packages/kernel/core/src/compile/path/types.ts" startLine={59}>`TargetResolution`</ApiSourceLink>（局部坐标 `point`、世界参考点 `referencePoint`、节点几何与 `canonicalBoundary`）。
+
+**两类相对目标的游标差异**：普通 `relative` 以当前参考点计算位移而不改写基准，`relativeAccumulate` 则将新落点推为后续参考游标；对于轴向线（`axis-line`）或平滑步骤后的相对表达，无法脱离前序几何直接定位，因此留给下游几何游标按真实前点展开。
+
+<ComponentPreview files="path-relative" size="md" hideCode type="illustration" />
+
+## 通用 `PathDefinition` 宿主协议
+
+`PathDefinition.compile` 接收的是经过收窄的宿主上下文（由 <ApiSourceLink label="PathCompileContext" path="packages/kernel/core/src/compile/path/types.ts" startLine={85}>`PathCompileContext`</ApiSourceLink> 派生的安全视图），硬性约束有四条：
+
+1. **资源必须经宿主登记**：定义不得自行拼装 `resources` 表，渐变、图案等必须通过宿主 `registerPaint` 登记；输出收尾时宿主要核验所有资源引用均在许可范围内。
+2. **禁止重复包装**：内置 `stroke` 的 `compile` 回调本质只有一行 `context.emitStroke()`，其返回值已完成宿主包装与快照化，不得再次调用 `wrapOutput`。
+3. **区分 `null` 与 `undefined`**：<ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={150}>`CompiledPath.emit`</ApiSourceLink> 为 `null` 表示合法的空绘制结果（例如零长度路径）；只有 `PreparedPathCompilation.emit === undefined` 才表示该切片尚未计算。
+4. **多图元输出**：一条 Path 可输出由主线、箭头、沿线标记与标签组成的多个图元或分组（含若干 <ApiSourceLink label="PathPrimitive" path="packages/kernel/core/src/contract/scene/path.ts" startLine={160}>`PathPrimitive`</ApiSourceLink>）。
+
+## 内置 `stroke` 的四步几何与装饰算法
+
+对照贯穿场景（节点 A/B 外框 `60 × 40`，连线从 `[30, 0]` 到 `[150, 0]`），下面另用两个圆形节点对比显式中心坐标（左）与节点边界引用加箭头/标签（右）的几何差异：
+
+<ComponentPreview files="path-example" size="lg" hideCode type="illustration" />
+
+进入 <ApiSourceLink label="StrokePathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={122}>`StrokePathSchema`</ApiSourceLink> 对应的内置 `stroke` 管线后，Core 按顺序执行四个纯几何子阶段：
+
+### 游标命令生成与节点边界裁剪
+
+几何游标逐个消费 `move`、`line`、`axis-line`、`fold`、`curve`、`cubic`、`bend`、`smooth`、`arc`、`rectangle`、`circlePath`、`ellipsePath`、`cycle` 步骤，经 <ApiSourceLink label="PathTargetView" path="packages/kernel/core/src/compile/path/types.ts" startLine={37}>`PathTargetView`</ApiSourceLink> 查询连接面：
+
+- **裸节点引用**：按出射/入射方向求连接面交点；多段折线还会经 `clipPolylineTarget` 裁掉穿行在节点内部的前后缀。
+- **曲线与圆角**：贝塞尔曲线使用控制点方向确定附着点，而非对整条三次曲线做数值求交；圆角在适用直线拐角处插入圆弧命令，后续标签与箭头都消费这份已圆角化的几何。
+- **缺失目标**：按段规则跳过或通过宿主诊断报告。
+
+<ComponentPreview files="path-clipping" size="md" hideCode type="illustration" />
+
+### 沿线标签、断线留白与沿线标记
+
+函数 <ApiSourceLink label="layoutStrokeLabels" path="packages/kernel/core/src/compile/path/stroke/decoration/labels.ts" startLine={23}>`layoutStrokeLabels`</ApiSourceLink> 与 <ApiSourceLink label="layoutStrokeMarks" path="packages/kernel/core/src/compile/path/stroke/decoration/decorations.ts" startLine={53}>`layoutStrokeMarks`</ApiSourceLink> 消费已生成的路径几何并按采样点与切线方向布局 <ApiSourceLink label="PathLabelSchema" path="packages/kernel/core/src/schemas/path/label.ts" startLine={33}>`PathLabelSchema`</ApiSourceLink> 和 <ApiSourceLink label="PathMarkPlacementSchema" path="packages/kernel/core/src/schemas/path/mark.ts" startLine={57}>`PathMarkPlacementSchema`</ApiSourceLink>。步骤级标签只在所属步骤上采样，路径级标签在整条路径上采样。对**无填充的内置 `stroke`**，启用断线的标签会把视觉盒加 `gap` 投影成路径上的留白区间。
+
+下图演示 `[0, 0] → [240, 0]` 直线：中点标签两侧留白 `8`，`0.2` 与 `0.8` 处的标记方向自动贴合切线。
+
+<ComponentPreview files="path-label-marks" size="lg" hideCode type="illustration" />
+
+### 端点箭头与线身收缩
+
+函数 <ApiSourceLink label="calculateStrokeEndpointContact" path="packages/kernel/core/src/compile/path/stroke/decoration/decorations.ts" startLine={36}>`calculateStrokeEndpointContact`</ApiSourceLink> 读取 <ApiSourceLink label="PathArrowSchema" path="packages/kernel/core/src/schemas/path/arrow.ts" startLine={47}>`PathArrowSchema`</ApiSourceLink> 绑定定义的尖端与接合退缩量；函数 <ApiSourceLink label="lowerStrokeBody" path="packages/kernel/core/src/compile/path/stroke/body.ts" startLine={39}>`lowerStrokeBody`</ApiSourceLink> 将箭头保护区与标签留白区间合并，从原路径向内裁出可见主线子段——**保留原曲线形态，使箭头尖端精准落回目标点，粗线端头不会刺出箭头外缘**。
+
+<ComponentPreview files="path-shortening" size="lg" hideCode type="illustration" />
+
+当路径过短时，端点箭头会按比例缩小；路径没有有效长度时跳过该端点箭头。沿线 `Mark` 虽可复用 `Arrow` 的视觉定义，但**不触发端点线身收缩**。
+
+### `PreparedPathCompilation` 切片与 Reconciler 边界
+
+类型 <ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={140}>`PreparedPathCompilation`</ApiSourceLink> 支持三个粒度的跳过切片：`targets`（目标绑定 Map，空 Map 也是合法缓存）、`emit`（完整 <ApiSourceLink label="PathEmitOutput" path="packages/kernel/core/src/compile/path/types.ts" startLine={126}>`PathEmitOutput`</ApiSourceLink> 或 `null`）以及 `stroke`（内置描边的中间阶段产物）。
+
+至于前置 Path 何时入队占位、何时等节点几何就绪后 flush 回填、如何按声明槽位与 `zIndex` 排序以及跨次更新何时失效这些切片，全部属于 Reconciler（见 [执行 / 编译调度](/kernel/packages/reconciler/compile-scheduling)）。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '元素 / Node',
+      description: '回看节点如何计算 Shape 与 Boundary 连接面供 Path 消费',
+      url: '/kernel/packages/core/node',
+    },
+    {
+      title: '元素 / Scope',
+      description: '查看嵌套 Scope 变换如何影响跨空间路径连接与分组输出',
+      url: '/kernel/packages/core/scope',
+    },
+    {
+      title: '编译 / 产物输出',
+      description: '查看 PathPrimitive 结构化命令、箭头 marker 与路径极值边界计算',
+      url: '/kernel/packages/core/compilation-output',
+    },
+    {
+      title: '执行 / 编译调度',
+      description: '查看 Reconciler 如何通过占位与 flush 支持前向引用路径',
+      url: '/kernel/packages/reconciler/compile-scheduling',
+    },
+  ]}
+/>

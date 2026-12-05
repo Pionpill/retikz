@@ -13,12 +13,12 @@
 
 先用 `pnpm exec oxfmt --threads 3 <changed-files>` 格式化，再按改动分级验证：
 
-| 改动类型                                           | 必做检查                                                                                         |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| 纯 MDX 正文、表格、链接                            | Oxfmt、`git diff --check`、`check:static`、关键页面与链接核对                                    |
-| frontmatter、章节、MDX 组件                        | 上述 + `zh`/`en` 标题、TOC、侧栏与渲染布局                                                       |
-| demo、data、helper、MDX import、导航/i18n/registry | 上述 + `pnpm --filter @retikz/docs exec tsc --noEmit`、受影响 `oxlint`、对应页面与 controls 交互 |
-| 仅改 skill / 迁移脚本                              | frontmatter、相对链接、旧入口残留；脚本加 `node --check` 与已有脚本测试                          |
+| 改动类型                                           | 必做检查                                                                                                                                                |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 纯 MDX 正文、表格、链接                            | Oxfmt、`git diff --check`、`check:static`、关键页面与链接核对                                                                                           |
+| frontmatter、章节、MDX 组件                        | 上述 + `zh`/`en` 标题、TOC、侧栏与渲染布局                                                                                                              |
+| demo、data、helper、MDX import、导航/i18n/registry | 上述 + 受影响 `oxlint`、对应页面与 controls 交互；**文档局部/单次小改不跑 `tsc --noEmit`**，仅在完整重写、多轮累计改动或提交前统一跑一次 `tsc --noEmit` |
+| 仅改 skill / 迁移脚本                              | frontmatter、相对链接、旧入口残留；脚本加 `node --check` 与已有脚本测试                                                                                 |
 
 - **机械完整性检查**（提交任何 Docs 改动前必跑）：
   ```bash

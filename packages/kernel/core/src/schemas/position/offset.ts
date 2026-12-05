@@ -11,5 +11,5 @@ export const OffsetPositionSchema = strictObject({
   offset: tuple([number(), number()]).describe('Offset [dx, dy] from the reference point in user units.'),
 }).describe('Offsets a base point; a node ID refers to its center.');
 
-/** 偏移定位 IR 类型 `{ of, offset }`，与 IRPosition/PolarPosition/IRAtPosition union 平级 */
+/** 偏移定位 IR 类型 `{ of, offset }`，与 IRPosition/IRPolarPosition/IRAtPosition union 平级 */
 export type IROffsetPosition = ZodInfer<typeof OffsetPositionSchema>;

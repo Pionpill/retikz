@@ -1,11 +1,12 @@
 import type { PropertyPath } from '@retikz/foundation';
 
-import type { CompiledPathAppearance, PathDefinitionCompileContext } from '../../../contract';
+import type { ScenePrimitive, CompiledPathAppearance, PathDefinitionCompileContext } from '../../../contract';
 import { visitSceneContent } from '../../../contract';
 import type { StrokePathResolution } from '../../../resolve';
 import { guardProviderOutput, resolvePath as resolvePathValue, resolveStrokePathProviders } from '../../../resolve';
 import type { IRPathBase, IRStep } from '../../../schemas';
 import type { RegisterPaint } from '../../resource';
+import { snapshotProviderOutputJson } from '../../shared';
 import { createPathLabelCallbacks } from '../label';
 import { compileStrokePath, lowerStrokePathGeometry, wrapPathPrimitiveOutput } from '../stroke';
 import type { CompiledStrokePath, PreparedStrokePathCompilation } from '../stroke';
@@ -48,6 +49,7 @@ export const createPathDefinitionContext = (
   resolution: BoundPathResolution,
   context: PathCompileContext,
   allowedResourceIds: Set<string>,
+  hostClips: WeakMap<object, ScenePrimitive>,
   reuseStrokeOutput: boolean,
   prepared?: PreparedStrokePathCompilation,
 ) => {
@@ -81,6 +83,7 @@ export const createPathDefinitionContext = (
   };
 
   const emitOptions = {
+    registerClipPath: context.registerClipPath,
     resources,
     onWarn,
     scopeChain,
@@ -134,13 +137,25 @@ export const createPathDefinitionContext = (
     );
   };
 
+  /** 只认证本次返回给 Definition 的宿主裁绘组，校验时比对其隔离快照。 */
+  const recordHostClips = (primitives: ReadonlyArray<ScenePrimitive>) => {
+    for (const primitive of primitives) {
+      if (primitive.type !== 'group') continue;
+      if (primitive.clipRef !== undefined)
+        hostClips.set(primitive, snapshotProviderOutputJson('Path host', primitive, 'text clip'));
+      recordHostClips(primitive.children);
+    }
+    return primitives;
+  };
+
   const emitStroke = (nextPath?: IRPathBase) => {
     // ⚡缓存命中先于 provider 解析和视图构建
     const emitted = nextPath === undefined ? (compiledStroke ??= compileStroke()) : compileStroke(nextPath);
     const output = emitted.emit.overall;
     if (output === null) return null;
     // 只许可本次宿主实际取得的可信缓存内容；配套资源由调用方恢复
-    visitSceneContent({ primitives: output.primitives, resources: resources() }, primitive => {
+    const strokeResources = resources();
+    visitSceneContent({ primitives: output.primitives, resources: strokeResources }, primitive => {
       if (primitive.type === 'group' || primitive.type === 'text') return;
       for (const field of ['fill', 'stroke'] as const) {
         const paint = primitive[field];
@@ -148,7 +163,9 @@ export const createPathDefinitionContext = (
       }
     });
     // ⚡内置描边只转交宿主结果；自定义 Definition 每次调用仍得到独立副本
-    return reuseStrokeOutput ? output : cloneStrokeOutput(output);
+    const result = reuseStrokeOutput ? output : cloneStrokeOutput(output);
+    if (strokeResources.clips.length > 0) recordHostClips(result.primitives);
+    return result;
   };
 
   const materializePath = (input?: { children?: ReadonlyArray<IRStep> }) => {
@@ -221,9 +238,9 @@ export const createPathDefinitionContext = (
     path: canonicalPath,
     materializePath,
     emitStroke,
-    emitHostLabels,
+    emitHostLabels: input => recordHostClips(emitHostLabels(input)),
     resolveHostLabel,
-    emitBoundaryLabels,
+    emitBoundaryLabels: input => recordHostClips(emitBoundaryLabels(input)),
     wrapOutput: output =>
       guardProviderOutput(`Path '${kind}'`, () => {
         const boundsPoints = [...output.boundsPoints, ...hostLabelBoundsPoints];

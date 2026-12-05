@@ -327,18 +327,18 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '沿路径在归一化位置放标记（首批仅箭头）': 'Place marks at normalized positions along the path; currently only arrows',
   '用户自定义元数据；可在事件 / 水合上下文中读取，不参与布局。须为 JSON 可序列化对象':
     'JSON-serializable user metadata available in event and hydration contexts; does not participate in layout',
-  '单击该图元（DOM `click`）': 'Click on this element (DOM `click`)',
-  '双击该图元（DOM `dblclick`）': 'Double-click on this element (DOM `dblclick`)',
-  '指针在该图元上按下（DOM `pointerdown`）': 'Pointer pressed on this element (DOM `pointerdown`)',
-  '指针进入该图元（由 `pointermove` + 命中 id 状态机合成，跨子元素不重复触发）':
+  '单击该图元（对应 DOM `click`）': 'Click on this element (DOM `click`)',
+  '双击该图元（对应 DOM `dblclick`）': 'Double-click on this element (DOM `dblclick`)',
+  '指针在该图元上按下（对应 DOM `pointerdown`）': 'Pointer pressed on this element (DOM `pointerdown`)',
+  '指针进入该图元（由 `pointermove` 与命中 `id` 状态机合成，跨子元素不重复触发）':
     'Pointer enters this element, synthesized from `pointermove` and hit-ID state; moving between children does not trigger it again',
-  '指针离开该图元（由 `pointermove` + 命中 id 状态机合成）':
+  '指针离开该图元（由 `pointermove` 与命中 `id` 状态机合成）':
     'Pointer leaves this element, synthesized from `pointermove` and hit-ID state',
-  '指针在该图元上移动（DOM `pointermove`）': 'Pointer moves over this element (DOM `pointermove`)',
-  '指针在该图元上抬起（DOM `pointerup`）': 'Pointer released on this element (DOM `pointerup`)',
-  '右键该图元（DOM `contextmenu`）；默认不抑制浏览器菜单，handler 自行 `event.preventDefault()`':
-    'Context menu on this element (DOM `contextmenu`); call `event.preventDefault()` in the handler to suppress the browser menu',
-  '在该图元上滚轮（DOM `wheel`）': 'Wheel input over this element (DOM `wheel`)',
+  '指针在该图元上移动（对应 DOM `pointermove`）': 'Pointer moves over this element (DOM `pointermove`)',
+  '指针在该图元上抬起（对应 DOM `pointerup`）': 'Pointer released on this element (DOM `pointerup`)',
+  '右键该图元（对应 DOM `contextmenu`）；默认不阻止浏览器菜单，如需禁用请在回调内调用 `event.preventDefault()`':
+    'Context menu on this element (DOM `contextmenu`); the browser menu is not suppressed by default, so call `event.preventDefault()` in the handler when needed',
+  '在该图元上滚动滚轮（对应 DOM `wheel`）': 'Wheel input over this element (DOM `wheel`)',
   '整条 path 旋转（度，绕包围盒中心，正向 = 屏幕 y-down 视觉顺时针）':
     'Rotate the whole path in degrees about its bounding-box center; positive angles are visually clockwise in screen-down coordinates',
   '等价把 path 包一层绕其包围盒中心旋转的 Scope；端点先在当前 scope resolve 再整体旋转':
@@ -507,6 +507,83 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'Star sugar: expands to `<Path>` with `move + (2·points-1) line + cycle`, alternating outer and inner vertices',
   '纯几何 sugar，无 IR 改动。center 须 literal 笛卡尔。`points >= 2`。\n  缺省 innerRadius = outerRadius × 0.5':
     'Pure geometric sugar with no IR changes. Center must be literal Cartesian coordinates. `points >= 2`. By default, innerRadius = outerRadius × 0.5.',
+  '圆弧步骤属性：按起止角度绘制圆弧或椭圆弧段；圆心缺省时取当前位置，也可显式指定':
+    'Arc step properties: draws a circular or elliptical arc segment between start and end angles; defaults to the current cursor as center or accepts an explicit center',
+  '通过 `<StepLabel>` 子元素声明步骤标注': 'Declare step labels through `<StepLabel>` children',
+  '单轴直线步骤属性：将目标投影到当前局部坐标系的水平或垂直轴并绘制单段直线':
+    'Axis-line step properties: projects the target onto the horizontal or vertical axis of the current local coordinate system and draws a single straight segment',
+  '弯曲步骤属性：按方向与角度自动计算三次贝塞尔控制点':
+    'Bend step properties: automatically computes cubic Bézier control points from bend direction and angles',
+  "支持对称弯与非对称弯/自环两种模式；提供 `outAngle` 或 `inAngle` 时按出射/入射角优先计算，两者均省略时进入对称模式（`bendDirection` 默认 `'left'`、`bendAngle` 默认 `30`）；起点与终点重合时配合 `outAngle` / `inAngle` 可绘制自环":
+    "Supports symmetric bends and asymmetric bends or self-loops. Supplying `outAngle` or `inAngle` computes control points from exit/entry angles; omitting both enters symmetric mode (`bendDirection` defaults to `'left'`, `bendAngle` defaults to `30`). Coincident endpoints with `outAngle` / `inAngle` draw a self-loop",
+  '整圆/圆弧路径步骤属性：以当前位置为圆心绘制圆；省略起止角度时绘制闭合整圆并停留在圆心，指定角度时绘制部分圆弧':
+    'Circle path step properties: draws a circle centered at the current cursor; omitting start and end angles draws a closed full circle and stays at the center, while specifying angles draws a partial arc',
+  '三次贝塞尔步骤属性：使用两个控制点绘制三次贝塞尔曲线':
+    'Cubic Bézier step properties: draws a cubic Bézier curve using two control points',
+  '二次贝塞尔步骤属性：使用单个控制点绘制二次贝塞尔曲线':
+    'Quadratic Bézier step properties: draws a quadratic Bézier curve using a single control point',
+  '闭合步骤属性：将当前子路径闭合回最近一次移动起点':
+    'Cycle step properties: closes the current subpath back to the most recent move start point',
+  '椭圆路径步骤属性：以当前位置为中心绘制椭圆；省略起止角度时绘制闭合整椭圆并停留在中心，指定角度时绘制部分椭圆弧':
+    'Ellipse path step properties: draws an ellipse centered at the current cursor; omitting start and end angles draws a closed full ellipse and stays at the center, while specifying angles draws a partial elliptical arc',
+  '折线步骤属性：两段或三段正交折线': 'Fold step properties: two- or three-segment orthogonal polyline',
+  '`-|` / `|-` 使用一个转折点；`-|-` / `|-|` 使用两个转折点，并可用归一化 `fraction` 调整中间段位置':
+    '`-|` / `|-` uses one corner; `-|-` / `|-|` uses two corners with a normalized `fraction` controlling the middle segment position',
+  '直线步骤属性：从当前位置到目标点绘制直线':
+    'Line step properties: draws a straight line from the current cursor to the target',
+  '移动步骤属性：移动当前位置但不绘制路径': 'Move step properties: moves the current cursor without drawing',
+  '矩形路径步骤属性：由两个对角点定义的轴对齐矩形（支持圆角），编译为路径命令':
+    'Rectangle step properties: an axis-aligned rectangle defined by two opposite corners (with optional corner radius), compiled into path commands',
+  '平滑曲线步骤属性：从当前位置出发依次穿过 `points` 生成平滑曲线':
+    'Smooth curve step properties: draws a smooth curve from the current cursor passing through `points` in order',
+  '当前位置作为隐式起点，编译时通过向心 Catmull-Rom 样条转换为连续三次贝塞尔段，最终停留在 `points` 末点；`tension` 默认为 `1`，小于 `1` 更贴近折线、大于 `1` 更饱满':
+    'Uses the current cursor as the implicit start point, compiles via centripetal Catmull-Rom splines into continuous cubic Bézier segments, and ends at the last point; `tension` defaults to `1` (smaller values hug the polyline, larger values curve more widely)',
+  '当前位置之后依次穿过的目标点列表（顺序敏感）；仅有一个点时生成单段曲线':
+    'Ordered list of target points to pass through after the current cursor; a single point produces a one-segment curve',
+  '路径 `way` 简写数组，作为路径步骤序列的紧凑输入形态':
+    'Compact `way` shorthand array representing a sequence of path steps',
+  '目标点类型，默认为 `IRTarget`': 'Target point type; defaults to `IRTarget`',
+  '贝塞尔控制点类型，默认为 `IRControlPoint`': 'Bézier control point type; defaults to `IRControlPoint`',
+  '单轴直线目标类型，默认为 `IRAxisLineTarget`': 'Axis-line target type; defaults to `IRAxisLineTarget`',
+  '路径 `way` 简写数组中的单个元素': 'A single item in a path `way` shorthand array',
+  '坐标、极坐标或节点引用字符串会展开为 `line`（首项为 `move`）；`WayRelativeItem` 展开为相对偏移；`horizontalTo`/`verticalTo` 展开为单轴直线；折线、贝塞尔与弯曲算子与下一项合并；圆弧、整圆、整椭圆算子以上一项为圆心；`DrawWay.Cycle` 闭合当前子路径':
+    'Coordinates, polar positions, and node reference strings expand to `line` (or `move` for the first item); `WayRelativeItem` expands to a relative offset; `horizontalTo`/`verticalTo` expand to axis lines; fold, Bézier, and bend operators combine with the next item; arc, circle, and ellipse operators center on the previous item; `DrawWay.Cycle` closes the current subpath',
+  '路径 `way` 简写数组使用的关键字常量': 'Keyword constants used in path `way` shorthand arrays',
+  '`Cycle` 表示闭合回起点；`Hv`、`Vh`、`Hvh`、`Vhv` 表示两段或三段正交折线；`Relative` 与 `Accumulate` 用于区分非累积与累积相对偏移项（请始终通过 `DrawWay.*` 引用，不要硬编码底层字符串）':
+    '`Cycle` closes back to the start; `Hv`, `Vh`, `Hvh`, and `Vhv` represent two- or three-segment orthogonal bends; `Relative` and `Accumulate` distinguish non-accumulating and accumulating relative offsets (always reference via `DrawWay.*` rather than hardcoding strings)',
+  "混合模式；省略或 `'normal'` 等价于普通 source-over 混合":
+    "Blend mode; omitted or `'normal'` uses standard source-over compositing",
+  '填充不透明度，范围 `[0, 1]`': 'Fill opacity in `[0, 1]`',
+  '已解析的投影配置（预设已展开并与显式字段合并）；省略表示无投影':
+    'Resolved drop shadow configuration (presets expanded and merged with explicit fields); omitted when there is no shadow',
+  '描边不透明度，范围 `[0, 1]`': 'Stroke opacity in `[0, 1]`',
+  可注册路径定义的解析与编译契约: 'Parsing and compilation contract for registerable path definitions',
+  '完整路径 schema 的解析结果类型，决定编译上下文中 `path` 字段结构，默认为 `IRPathBase`':
+    'Parsed output type of the path schema, determining the `path` field shape in the compile context; defaults to `IRPathBase`',
+  '将路径编译为场景图元；返回 `null` 表示不产生输出':
+    'Compiles the path into scene primitives; returns `null` to emit nothing',
+  非空路径注册名称: 'Non-empty path registration name',
+  '该路径的完整输入 schema': 'Complete input schema for this path',
+  已解析的渲染无关宿主外观: 'Resolved renderer-agnostic host appearance',
+  与本次编译一致的精度取整函数: 'Precision rounding helper matching the current compilation',
+  '声明端点箭头定义，提供静态类型检查': 'Declares an endpoint arrow definition with static type checking',
+  箭头几何与绘制定义: 'Arrow geometry and drawing definition',
+  原样返回箭头定义: 'Returns the arrow definition unchanged',
+  '声明标记形状定义，提供静态类型检查': 'Declares a mark shape definition with static type checking',
+  标记几何与绘制定义: 'Mark geometry and drawing definition',
+  原样返回标记定义: 'Returns the mark definition unchanged',
+  '经 schema 解析后的路径配置类型，默认为 `IRPathBase`':
+    'Path configuration type after schema parsing; defaults to `IRPathBase`',
+  '路径名称、schema 与编译回调': 'Path name, schema, and compile callback',
+  原样返回路径定义: 'Returns the path definition unchanged',
+  '将路径标签位置简写换算为归一化比例，并补齐方向、距离和断线配置':
+    'Converts path label position shorthands to normalized ratios and fills in side, distance, and interruption defaults',
+  '默认位置为 `0.5`，距离和断口每侧留白均为 `4`；未指定 `side` 时，随线倾斜的标签居中，其余位于上方':
+    'Defaults position to `0.5`, distance and gap clearance to `4`; when `side` is omitted, sloped labels default to center and others default to top',
+  标签的几何放置配置: 'Geometric placement options for the label',
+  '宿主是否允许自动断线；为 `true` 且标签居中时，省略的 `interrupt` 取 `true`，显式值始终优先':
+    'Whether the host supports automatic interruption; when `true` and centered, omitted `interrupt` defaults to `true` while explicit values take precedence',
+  补齐全部几何默认值后的标签放置配置: 'Label placement options with all geometric defaults filled in',
 };
 
 /** 缺少中文说明的翻译时阻止参考生成 */

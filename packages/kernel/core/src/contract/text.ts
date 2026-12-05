@@ -1,4 +1,4 @@
-import type { IRTextSegment, IRMathSegment } from '../schemas';
+import type { IRTextFlow, IRTextSegment, IRMathSegment } from '../schemas';
 
 /** 字体规格：传给 TextMeasurer 的最小信息 */
 export type TextFont = {
@@ -77,17 +77,19 @@ export type TextContentLine = Readonly<{
 }>;
 
 /** 已完成字体、排版配置与内容解析的共享文本块 */
-export type TextBlockContent = Readonly<{
-  /** 有效块字体 */
-  font: TextFont;
-  /** 块内行对齐 */
-  textAlign: 'start' | 'middle' | 'end';
-  /** 有效行槽高度 */
-  lineHeight: number;
-  /** 有效折行宽度，省略表示无作者限制 */
-  maxTextWidth?: number;
-  /** 有效文字主色 */
-  color?: string;
-  /** 已解析的作者行 */
-  lines: Array<TextContentLine>;
-}>;
+export type TextBlockContent = Readonly<
+  IRTextFlow & {
+    /** 有效块字体 */
+    font: TextFont;
+    /** 块内行对齐 */
+    textAlign: 'start' | 'middle' | 'end';
+    /** 有效行槽高度 */
+    lineHeight: number;
+    /** 有效折行宽度，省略表示无作者限制 */
+    maxTextWidth?: number;
+    /** 有效文字主色 */
+    color?: string;
+    /** 已解析的作者行 */
+    lines: Array<TextContentLine>;
+  }
+>;

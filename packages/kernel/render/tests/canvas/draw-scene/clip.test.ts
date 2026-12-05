@@ -1,10 +1,68 @@
 import type { ClipResource, Scene } from '@retikz/core';
+import { SceneReconciler } from '@retikz/reconciler';
 import { describe, expect, it } from 'vitest';
 
 import { drawScene } from '../../../src/canvas';
+import { renderToSvgString } from '../../../src/svg';
 import { createSpyCanvasContext } from './helpers';
 
 describe('drawScene clip 裁剪', () => {
+  it('旋转的末端对齐正文在 SVG 与 Canvas 中共享局部四边裁区', () => {
+    const reconciler = new SceneReconciler({ measureText: text => ({ width: text.length * 5, height: 10 }) });
+    try {
+      const { scene } = reconciler.mount({
+        type: 'scene',
+        version: 1,
+        children: [
+          {
+            type: 'node',
+            text: 'ABCD\nZ',
+            rotate: 30,
+            layout: {
+              maxTextWidth: 13,
+              lineHeight: 20,
+              textWrap: 'nowrap',
+              textAlign: 'end',
+              textOverflow: { mode: 'clip' },
+            },
+          },
+        ],
+      }).compilation.result;
+      const commands = scene.resources.clips[0].path.commands;
+      expect(commands.map(command => command.kind)).toEqual(['move', 'line', 'line', 'line', 'close']);
+      const corners = commands.flatMap(command => ('to' in command ? [command.to] : []));
+      const [x, y] = corners[0];
+      expect(corners).toEqual([
+        [x, y],
+        [x + 13, y],
+        [x + 13, y + 20],
+        [x, y + 20],
+      ]);
+      const svg = renderToSvgString(scene, { idPrefix: 'text' });
+      expect(svg).toMatch(/rotate\(30[^]*clip-path="url\(#[^"]+\)"[^]*ABCD/);
+      const context = createSpyCanvasContext();
+      drawScene(context as unknown as CanvasRenderingContext2D, scene);
+      const calls = context.calls;
+      const clip = calls.findIndex(call => call.name === 'clip');
+      expect(calls.slice(clip - 5, clip).map(call => call.name)).toEqual([
+        'moveTo',
+        'lineTo',
+        'lineTo',
+        'lineTo',
+        'closePath',
+      ]);
+      expect(calls.slice(clip - 5, clip - 1).map(call => call.args)).toEqual(corners);
+      expect(calls.slice(0, clip).some(call => call.name === 'rotate')).toBe(true);
+      expect(
+        calls
+          .slice(clip + 1)
+          .filter(call => call.name === 'fillText')
+          .map(call => call.args[0]),
+      ).toEqual(['ABCD', 'Z']);
+    } finally {
+      reconciler.dispose();
+    }
+  });
   it('canonical path：group.clipRef 指向裁剪资源 → 重放路径并 ctx.clip()，子图元随后绘制', () => {
     const context = createSpyCanvasContext();
     const warnings: Array<string> = [];

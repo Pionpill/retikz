@@ -109,6 +109,38 @@ describe('普通 Node 对布局提议的消费', () => {
     expect(minimum.textPrimitives[0].lines.map(line => line.text)).toEqual(['aa', 'bbbb', 'cc d']);
   });
 
+  it('禁止自动折行时最小固有提议不制造截断宽度', () => {
+    const child = plainNode('aa bbbb');
+    const probe = probeChild(
+      { ...child, layout: { ...child.layout, textWrap: 'nowrap', textOverflow: { mode: 'ellipsis' } } },
+      { x: minimumAxis, y: naturalAxis },
+    );
+    expect(probe.result.slotSize).toEqual({ width: 70, height: 10 });
+    expect(probe.textPrimitives[0].lines.map(line => line.text)).toEqual(['aa bbbb']);
+  });
+
+  it('带较大 padding 的溢出节点在精确分配宽度下直接命中可用预算而不溢出', () => {
+    const child = plainNode('abcdefghij');
+    const clipped = probeChild(
+      {
+        ...child,
+        layout: { ...child.layout, padding: { x: 20 }, textWrap: 'nowrap', textOverflow: { mode: 'clip' } },
+      },
+      { x: { kind: LayoutAxisProposalKind.Exact, value: 45 }, y: naturalAxis },
+    );
+    expect(clipped.result.allocationBounds.width).toBe(45);
+
+    const zeroBudget = probeChild(
+      {
+        ...child,
+        layout: { ...child.layout, padding: { x: 20 }, textWrap: 'nowrap', textOverflow: { mode: 'clip' } },
+      },
+      { x: { kind: LayoutAxisProposalKind.Exact, value: 40 }, y: naturalAxis },
+    );
+    expect(zeroBudget.result.allocationBounds.width).toBe(40);
+    expect(zeroBudget.textPrimitives).toHaveLength(0);
+  });
+
   it('以精确的分配宽度回流并报告所得的自然 y 贡献', () => {
     const probed = probeChild(plainNode('aa bb cc'), {
       x: { kind: LayoutAxisProposalKind.Exact, value: 40 },
