@@ -5,13 +5,58 @@ description: 'Trace Coordinate end-to-end across Core resolution and compilation
 
 **Coordinate is a lightweight helper element: it declares only a zero-size named point with no visual primitives, yet it reuses Core's shared position resolution and dual-space evaluation (also used by Node positioning, Scope placement, and Path targets).** Opening the **Element** series from the simplest case, this page walks through `resolveCoordinate → compileCoordinate` across static normalization and dual-space evaluation.
 
-## Atomic chain and shared target entry
+## Data layers and conversion pipeline
 
-Coordinate's pipeline is compact: <ApiSourceLink label="resolveCoordinate" path="packages/kernel/core/src/resolve/coordinate/resolve.ts" startLine={7}>`resolveCoordinate`</ApiSourceLink> fills static defaults into <ApiSourceLink label="CanonicalCoordinate" path="packages/kernel/core/src/resolve/coordinate/types.ts" startLine={5}>`CanonicalCoordinate`</ApiSourceLink>, and <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={15}>`compileCoordinate`</ApiSourceLink> calls shared <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink>, wrapping `localPoint` into <ApiSourceLink label="CompiledCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={9}>`CompiledCoordinate`</ApiSourceLink>.
+A coordinate moves through three data structures inside Core: authored <ApiSourceLink label="IRCoordinate" path="packages/kernel/core/src/schemas/node/coordinate.ts" startLine={22}>`IRCoordinate`</ApiSourceLink>, statically normalized <ApiSourceLink label="CanonicalCoordinate" path="packages/kernel/core/src/resolve/coordinate/types.ts" startLine={5}>`CanonicalCoordinate`</ApiSourceLink>, and the final local point <ApiSourceLink label="CompiledCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={9}>`CompiledCoordinate`</ApiSourceLink>:
 
-The lower `evaluatePositionTarget` branch shows how Path and `between` reuse the same context while preserving reference geometry:
+<DocColumns cols={3}>
+<DocColumn title="IRCoordinate" description="Authored named point accepting five position forms">
 
-<ComponentPreview files="coordinate-flow" size="md" hideCode type="flow" />
+```text showLineNumbers={false}
+IRCoordinate
+├── id / key
+├── type ('coordinate')
+└── position
+    ├── [x, y] / polar
+    ├── at / offset
+    └── between
+```
+
+</DocColumn>
+<DocColumn title="CanonicalCoordinate" description="Static position with default origins & distances filled">
+
+```text showLineNumbers={false}
+CanonicalCoordinate
+├── id
+└── position (CanonicalPosition)
+    ├── origin → [0, 0]
+    ├── distance → nodeDistance
+    └── nested targets normalized
+```
+
+</DocColumn>
+<DocColumn title="CompiledCoordinate" description="Evaluated point in current Scope local space">
+
+```text showLineNumbers={false}
+CompiledCoordinate
+└── position
+    └── [x, y] (localPoint)
+```
+
+</DocColumn>
+</DocColumns>
+
+By responsibility, Coordinate properties fall into three groups:
+
+| Category     | Properties  | Description                                                                                                             |
+| ------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Identity** | `id`, `key` | Names the point for external references and sibling tracking; kept during resolution and registered by the host         |
+| **Tag**      | `type`      | Marks the element as a helper point that skips style inheritance and emits no visual primitives                         |
+| **Position** | `position`  | Accepts tuple, polar, directional, offset, or between forms; resolution fills static defaults and compilation solves it |
+
+Two stages drive the chain: <ApiSourceLink label="resolveCoordinate" path="packages/kernel/core/src/resolve/coordinate/resolve.ts" startLine={7}>`resolveCoordinate`</ApiSourceLink> produces `CanonicalCoordinate`, and <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={15}>`compileCoordinate`</ApiSourceLink> delegates to shared <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink> to emit `CompiledCoordinate`. Below, the dashed branch shows how Path and `between` share the same <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={45}>`PositionEvaluateContext`</ApiSourceLink> to drive `evaluatePositionTarget`:
+
+<ComponentPreview files="coordinate-flow" size="sm" hideCode type="flow" />
 
 Boundary note: Core returns only the local coordinate `CompiledCoordinate.position`. Projecting it into world space, publishing it to the namespace, and feeding parent Scope layout belong to the caller (Reconciler's `visitCoordinate`).
 
