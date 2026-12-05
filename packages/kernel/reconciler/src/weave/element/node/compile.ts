@@ -33,7 +33,7 @@ export const compileWeaveNode = (
     const measured = compareNodeMeasurementInputs(previous.canon, canon);
     return compileNode(canon, context, {
       layout: {
-        ...(measured ? { content: previous.compiled.layout.content, shape: previous.compiled.layout.shape } : {}),
+        ...(measured ? { content: previous.compiled.layout.content, frame: previous.compiled.layout.frame } : {}),
         labels: canon.labels.map((label, index) => ({
           measurement: compareTextBlocks(previous.canon.labels[index]?.text, label.text)
             ? previous.compiled.layout.labels?.[index]?.measurement
@@ -57,7 +57,7 @@ export const compileWeaveNode = (
     ? old.layout
     : {
         content: old.layout.content,
-        shape: old.layout.shape,
+        frame: old.layout.frame,
         placement: stablePlacement ? old.layout.placement : undefined,
         labels: canon.labels.map((label, index) =>
           sameLabel[index]
@@ -72,14 +72,14 @@ export const compileWeaveNode = (
   const sameOpacity = previous.canon.style.opacity === canon.style.opacity;
   const emit = stablePlacement
     ? {
-        shape: previous.canon.style === canon.style ? old.emit.shape : undefined,
+        frame: previous.canon.style === canon.style ? old.emit.frame : undefined,
         content: sameOpacity && previous.canon.text === canon.text ? old.emit.content : undefined,
         labels: sameLabel.map((same, index) => (same && sameOpacity ? (old.emit.labels?.[index] ?? {}) : {})),
       }
     : undefined;
   if (restoreDrawing && emit)
     restoreDrawing([
-      ...(emit.shape ?? []),
+      ...(emit.frame ?? []),
       ...(emit.content ?? []),
       ...emit.labels.flatMap(label => label.overall ?? []),
     ]);

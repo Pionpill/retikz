@@ -39,7 +39,7 @@ export const layoutNode = (
   const { positionContext } = context;
   const measured = measureNodeBody(canon, context, prepared);
   const { content: contentLayout } = measured;
-  const { size, offset } = measured.shape;
+  const { size, offset } = measured.frame;
   const { margin, padding } = canon.layout;
   const paddingOffsetX = (padding.right - padding.left) / 2;
   const paddingOffsetY = (padding.bottom - padding.top) / 2;
@@ -121,7 +121,7 @@ export const layoutNode = (
   const placement = prepared?.placement ?? placeNode(canon, provisional, context);
   return {
     content: measured.content,
-    shape: measured.shape,
+    frame: measured.frame,
     placement,
     labels,
     overall: {
