@@ -1,12 +1,11 @@
 import type { AnyCompositeDefinition, AnyCoreDependencyProvider } from '@retikz/core';
-import { flexLayoutDefinition } from '@retikz/layout';
+import { flexLayoutDefinition, gridLayoutDefinition } from '@retikz/layout';
+import { blockDefinitions } from '@retikz/standard/block';
 import { surfaceDefinition } from '@retikz/standard/presentation';
 
 import type { GraphDefinitionOptions } from '../contract';
 import { resolveGraphDefinitionOptions } from '../providers';
 import { createBaseGraphProviders } from './base-providers';
-import { createBlockDefinitionFromOptions } from './block/composite';
-import { blockHeaderDefinition, blockRowDefinition, blockSectionDefinition } from './block/structure-composite';
 import { createEntityDefinitionFromOptions } from './entity/composite';
 import { createGraphDefinitionFromOptions } from './graph/composite';
 import { groupBodyAllocationDefinition } from './group';
@@ -25,10 +24,8 @@ export const createGraphDefinitions = (options: GraphDefinitionOptions = {}): Ar
     createGraphDefinitionFromOptions(resolved),
     createGroupDefinitionFromOptions(resolved),
     groupBodyAllocationDefinition,
-    createBlockDefinitionFromOptions(resolved),
-    blockHeaderDefinition,
-    blockSectionDefinition,
-    blockRowDefinition,
+    ...blockDefinitions,
+    gridLayoutDefinition,
     createEntityDefinitionFromOptions(resolved),
     createRelationDefinitionFromOptions(resolved),
     flexLayoutDefinition,

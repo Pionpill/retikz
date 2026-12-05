@@ -1,11 +1,11 @@
 import { resolveCoreProviderDependencies } from '@retikz/core';
 import {
   CodeBlockPropsSchema,
-  createBlockHeader,
+  blockHeader,
+  blockTitle,
   createCodeBlockContribution,
   defineCodeBlock,
-  defineGraphTheme,
-} from '@retikz/graph';
+} from '@retikz/standard/block';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { embed, SceneRuntime, normalizeScene, compileToScene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
@@ -17,17 +17,15 @@ const definition = defineCodeBlock({
   namespace: 'test',
   type: 'service',
   schema,
+  resolveTokens: theme => (theme.name === 'custom' ? { accentColor: '#123456' } : {}),
   compose: (source, context) => [
-    createBlockHeader({ title: { text: source.name, textColor: context.codeBlockTokens.accentColor } }),
+    blockHeader({
+      children: [blockTitle({ text: source.name, style: { textColor: context.codeBlockTokens.accentColor } })],
+    }),
   ],
 });
 
-const style = defineGraphTheme({
-  name: 'custom',
-  resolve: () => ({ codeBlockTokens: { accentColor: '#123456' } }),
-});
-
-const contribution = createCodeBlockContribution(definition, { graphThemeDefinitions: [style] });
+const contribution = createCodeBlockContribution(definition);
 
 const coreStyle = { name: 'custom', resolve: () => ({}) };
 

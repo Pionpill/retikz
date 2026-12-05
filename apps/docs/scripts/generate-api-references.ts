@@ -42,7 +42,7 @@ await writeStandardPresentationApiReferences(
 );
 await writeGroupApiReferenceMdx(path.resolve(docsRoot, 'src/modules/docs/contents/schematic/graph/group/_includes'));
 await writeBlockApiReferenceMdx(
-  path.resolve(docsRoot, 'src/modules/docs/contents/schematic/graph/block/reference/_includes'),
+  path.resolve(docsRoot, 'src/modules/docs/contents/library/standard/block/reference/_includes'),
 );
 await writeStandardCollectionApiReferences(
   path.resolve(docsRoot, 'src/modules/docs/contents/library/standard/collection'),

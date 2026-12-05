@@ -1,7 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 
-import { readSchemaDescriptions } from '../schema-reference/descriptions';
 import { translateBlockApiReference } from './block.en';
 import { writeReferenceFile } from './merged-reference';
 import type { ApiReferenceLanguage, ApiReferencePackageConfig } from './tex';
@@ -9,143 +8,74 @@ import { createApiReferenceMdx } from './tex';
 
 const repositoryRoot = path.resolve(import.meta.dirname, '../../../..');
 
-const schemaNames = [
-  'BlockSchema',
-  'BlockHeaderSchema',
-  'BlockSectionSchema',
-  'BlockRowSchema',
-  'BlockTextSchema',
-  'CodeBlockPropsSchema',
-  'CodeParameterSchema',
-  'CodeSignatureSchema',
-  'CodePropertySchema',
-  'CodeMethodSchema',
-  'CodeLogicSchema',
+const cards = ['ObjectBlock', 'TypeBlock', 'ClassBlock', 'InstanceBlock', 'FunctionBlock'];
+const parts = [
+  'Block',
+  'BlockHeader',
+  'BlockTitle',
+  'BlockDescription',
+  'BlockContent',
+  'BlockSection',
+  'BlockField',
+  'BlockFooter',
 ];
+const lower = (name: string) => name[0].toLowerCase() + name.slice(1);
 
-/** Block 与代码实体的公开入口切片 */
+/** 从各宿主的真实 Block 子路径生成公开入口参考。 */
 export const blockApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
   {
-    owner: 'graph-react',
-    symbols: [
-      'Block',
-      'BlockProps',
-      'BlockHeader',
-      'BlockHeaderProps',
-      'BlockSection',
-      'BlockSectionProps',
-      'BlockRow',
-      'BlockRowProps',
-    ],
-    pairs: [
-      ['Block', 'BlockProps'],
-      ['BlockHeader', 'BlockHeaderProps'],
-      ['BlockSection', 'BlockSectionProps'],
-      ['BlockRow', 'BlockRowProps'],
-    ],
+    owner: 'standard-react',
+    entry: 'index.tsx',
+    symbols: [...parts, ...cards, 'BlockProps', 'BlockSectionProps', 'BlockFieldProps'],
   },
+  { owner: 'standard-vanilla', entry: 'index.ts', symbols: [...parts, ...cards].map(lower) },
   {
-    owner: 'graph-vanilla',
-    symbols: [
-      'block',
-      'BlockOptions',
-      'blockHeader',
-      'BlockHeaderOptions',
-      'blockSection',
-      'BlockSectionOptions',
-      'blockRow',
-      'BlockRowOptions',
-      'InputBlock',
-      'InputBlockHeader',
-      'InputBlockSection',
-      'InputBlockRow',
-      'blockInputEmbedAdapter',
-      'blockHeaderInputEmbedAdapter',
-      'blockSectionInputEmbedAdapter',
-      'blockRowInputEmbedAdapter',
-      'normalizeBlock',
-      'normalizeBlockHeader',
-      'normalizeBlockSection',
-      'normalizeBlockRow',
-    ],
-    pairs: [
-      ['block', 'BlockOptions'],
-      ['blockHeader', 'BlockHeaderOptions'],
-      ['blockSection', 'BlockSectionOptions'],
-      ['blockRow', 'BlockRowOptions'],
-      ['normalizeBlock', 'InputBlock'],
-      ['normalizeBlockHeader', 'InputBlockHeader'],
-      ['normalizeBlockSection', 'InputBlockSection'],
-      ['normalizeBlockRow', 'InputBlockRow'],
-    ],
-  },
-  {
-    owner: 'graph',
+    owner: 'standard',
+    entry: 'index.ts',
     symbols: [
       'IRBlock',
-      'IRBlockHeader',
-      'IRBlockSection',
-      'IRBlockRow',
-      'IRBlockText',
-      'createBlock',
-      'BlockCreateOptions',
-      'createBlockHeader',
-      'BlockHeaderCreateOptions',
-      'createBlockSection',
-      'BlockSectionCreateOptions',
-      'createBlockRow',
-      'BlockRowCreateOptions',
+      'BlockOptions',
+      'BlockPartSchema',
+      ...parts.map(name => name + 'Schema'),
+      ...cards.map(name => 'create' + name),
+      ...cards.map(name => name + 'Schema'),
+      'codeEntityContribution',
       'IRCodeBlock',
-      'IRCodeBlockProps',
-      'IRCodeParameter',
-      'IRCodeSignature',
-      'IRCodeProperty',
-      'IRCodeMethod',
-      'IRCodeLogic',
-      'defineCodeBlock',
       'CodeBlockDefinition',
       'CodeBlockComposeContext',
-      'createCodeBlockContribution',
       'CodeBlockTokens',
-      'GraphDefinitionOptions',
-      'createGraphDefinitions',
-      'createGraphProviders',
-    ],
-    pairs: [
-      ['createBlock', 'BlockCreateOptions'],
-      ['createBlockHeader', 'BlockHeaderCreateOptions'],
-      ['createBlockSection', 'BlockSectionCreateOptions'],
-      ['createBlockRow', 'BlockRowCreateOptions'],
+      'defineCodeBlock',
+      'createCodeBlockContribution',
+      'CodeBlockPropsSchema',
+      'CodeParameterSchema',
+      'CodeMethodSchema',
+      'CodeLogicSchema',
+      'CodePropertySchema',
+      'CodeSignatureSchema',
     ],
   },
-].map(({ owner, symbols, pairs }): ApiReferencePackageConfig => ({
-  packageName: `@retikz/${owner}`,
-  packageDirectory: `packages/schematic/${owner}`,
-  tsconfigPath: path.resolve(repositoryRoot, `packages/schematic/${owner}/tsconfig.json`),
-  entries: [
-    {
-      source: path.resolve(repositoryRoot, `packages/schematic/${owner}/src/index.ts`),
-      title: { zh: `\`@retikz/${owner}\``, en: `\`@retikz/${owner}\`` },
-      symbols,
-      symbolPairs: pairs.map(([entry, input]) => [entry, input]),
-    },
-  ],
-  schemaLocalizations: Object.fromEntries(
-    schemaNames.map(name => [
-      name,
+].map(({ owner, entry, symbols }) => {
+  const packageName = '@retikz/' + owner + '/block';
+  const packageDirectory = 'packages/library/' + owner;
+  return {
+    packageName,
+    packageDirectory,
+    tsconfigPath: path.resolve(repositoryRoot, packageDirectory, 'tsconfig.json'),
+    entries: [
       {
-        descriptions: readSchemaDescriptions(
-          path.resolve(
-            repositoryRoot,
-            'apps/docs/src/modules/docs/contents/schematic/graph/block/reference/_includes/schemas.zh.mdx',
-          ),
-          name,
+        source: path.resolve(repositoryRoot, packageDirectory, 'src/block', entry),
+        title: { zh: packageName, en: packageName },
+        symbols,
+        declarationOnlySymbols: symbols.filter(
+          name =>
+            name.endsWith('Schema') ||
+            cards.some(card => name === card || name === lower(card) || name === 'create' + card),
         ),
       },
-    ]),
-  ),
-  translate: translateBlockApiReference,
-}));
+    ],
+    translate: translateBlockApiReference,
+  };
+});
 
 /** 从公开声明生成 Block 双语参考 */
 export const writeBlockApiReferenceMdx = async (outputDirectory: string): Promise<void> => {

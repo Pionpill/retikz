@@ -173,9 +173,12 @@ export const librarySection: Array<Section> = [
       {
         id: 'block',
         label: 'library.standardBlocks',
-        difficulty: 'beginner',
         sidebarGroup: 'library.components',
         meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
+        children: [
+          { id: 'custom', label: 'schematic.customUsage', difficulty: 'advanced' },
+          { id: 'reference', label: 'schematic.apiReference' },
+        ],
       },
       {
         id: 'collection',
