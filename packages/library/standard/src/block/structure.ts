@@ -37,7 +37,19 @@ export const BLOCK_STRUCTURE_DEFAULTS = {
 export const BLOCK_HEADER_CONTENT_GAP = 4;
 
 /** 文字角色共用的普通 Node 布局默认 */
-export const BLOCK_TEXT_LAYOUT = { padding: 0, margin: 0, minimumSize: 0 } satisfies IRNode['layout'];
+export const BLOCK_TEXT_LAYOUT = {
+  padding: 0,
+  margin: 0,
+  minimumSize: 0,
+  textAlign: 'start',
+} satisfies IRNode['layout'];
+
+/** 单行省略文字角色的普通 Node 布局默认 */
+export const BLOCK_ELLIPSIS_TEXT_LAYOUT = {
+  ...BLOCK_TEXT_LAYOUT,
+  textWrap: 'nowrap',
+  textOverflow: { mode: 'ellipsis', maxLines: 1 },
+} satisfies IRNode['layout'];
 
 /** 标题与说明的组合视觉默认，字体允许逐字段覆盖 */
 const BLOCK_TEXT_STYLES = {
@@ -46,19 +58,31 @@ const BLOCK_TEXT_STYLES = {
 } satisfies Record<string, NonNullable<IRNode['style']>>;
 
 /** 在原 Core 字段粒度合并角色默认，不持久化独立文字模型 */
-export const composeText = (options: BlockTextOptions, defaults: NonNullable<IRNode['style']>): IRNode => ({
-  ...mergeDefinedProperties([options]),
-  type: 'node',
-  style: {
-    ...mergeDefinedProperties([defaults, options.style]),
-    font: mergeDefinedProperties([defaults.font, options.style?.font]),
-  },
-  layout: mergeDefinedProperties<NonNullable<IRNode['layout']>>([BLOCK_TEXT_LAYOUT, options.layout]),
-});
+export const composeText = (
+  options: BlockTextOptions,
+  defaults: NonNullable<IRNode['style']>,
+  layoutDefaults: NonNullable<IRNode['layout']> = BLOCK_TEXT_LAYOUT,
+): IRNode => {
+  // 作者显式切回自动折行且未指定溢出策略时，不沿用角色默认的单行省略。
+  const effectiveLayoutDefaults =
+    options.layout?.textWrap === 'wrap' && options.layout.textOverflow === undefined
+      ? BLOCK_TEXT_LAYOUT
+      : layoutDefaults;
+  return {
+    ...mergeDefinedProperties([options]),
+    type: 'node',
+    style: {
+      ...mergeDefinedProperties([defaults, options.style]),
+      font: mergeDefinedProperties([defaults.font, options.style?.font]),
+    },
+    layout: mergeDefinedProperties<NonNullable<IRNode['layout']>>([effectiveLayoutDefaults, options.layout]),
+  };
+};
 
-/** 以普通 Node 提供 14px/600 标题角色 */
-export const composeBlockTitle = (options: BlockTextOptions): IRNode => composeText(options, BLOCK_TEXT_STYLES.title);
+/** 以普通 Node 提供 14px/600、首部对齐且单行省略的标题角色 */
+export const composeBlockTitle = (options: BlockTextOptions): IRNode =>
+  composeText(options, BLOCK_TEXT_STYLES.title, BLOCK_ELLIPSIS_TEXT_LAYOUT);
 
-/** 以普通 Node 提供 xs 与 0.7 opacity 的说明角色 */
+/** 以普通 Node 提供 xs、0.7 opacity 且首部对齐换行的说明角色 */
 export const composeBlockDescription = (options: BlockTextOptions): IRNode =>
-  composeText(options, BLOCK_TEXT_STYLES.description);
+  composeText(options, BLOCK_TEXT_STYLES.description, BLOCK_TEXT_LAYOUT);

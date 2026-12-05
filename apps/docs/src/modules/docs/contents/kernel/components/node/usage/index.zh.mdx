@@ -172,7 +172,7 @@ Node 需要提供 `id` 才会登记为可引用的节点；Coordinate 也会登�
 <Node text={'第一段正文\n第二段正文'} layout={{ maxTextWidth: 80, textOverflow: { mode: 'ellipsis', maxLines: 3 } }} />
 ```
 
-默认按可用宽度折行。恰好三行不加省略号；出现第四行时，第三行末尾会为 `…` 留出空间。硬换行和空行也计数。不想自动换行时用 `textWrap: 'nowrap'`，它不会删除硬换行。超宽时，`clip` 沿行槽矩形裁绘（可能露出半个字），`truncate` 只保留完整字素或公式，`ellipsis` 再添加省略号。放不下省略号时该行留空。省略 `textOverflow` 不会主动裁掉内容。
+默认按可用宽度折行。恰好三行不加省略号；出现第四行时，第三行末尾会为 `…` 留出空间。硬换行和空行也计数。不想自动换行时用 `textWrap: 'nowrap'`，它不会删除硬换行。超宽时，`clip` 沿行槽矩形裁绘（可能露出半个字），`trim` 只保留完整字素或公式，`ellipsis` 再添加省略号。放不下省略号时该行留空。省略 `textOverflow` 不会主动裁掉内容。
 
 ## 补充说明
 

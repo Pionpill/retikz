@@ -244,4 +244,66 @@ describe('ComponentPreviewCard 对话框边界', () => {
 
     act(() => root.unmount());
   });
+
+  it('simple 模式无边框、默认隐藏源码并按图自然高度展示，仅在左下角保留源码、问号、下载与放大操作', () => {
+    const onSourceRequested = vi.fn();
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    act(() => {
+      root.render(
+        <ComponentPreviewCard
+          mode="simple"
+          name="simple-figure"
+          Component={Demo}
+          size="xl"
+          figureType="code"
+          onSourceRequested={onSourceRequested}
+          source={{ react: { files: [{ filename: 'demo.tsx', code: 'export default null', lang: 'tsx' }] } }}
+        />,
+      );
+    });
+
+    const frame = container.querySelector('[data-slot="component-preview-frame"]');
+    const workspace = container.querySelector('[data-slot="preview-workspace"]');
+    const previewPanel = container.querySelector('.group\\/preview');
+    const bottomStart = container.querySelector('.bottom-2.left-2');
+
+    expect(frame?.getAttribute('data-preview-mode')).toBe('simple');
+    expect(frame?.classList.contains('border')).toBe(false);
+    expect(workspace?.classList.contains('h-94')).toBe(false);
+    expect(workspace?.classList.contains('h-54')).toBe(false);
+    expect(previewPanel?.classList.contains('p-5')).toBe(false);
+    expect(container.querySelector('[data-slot="preview-context-bar"]')).toBeNull();
+    expect(container.querySelector('.bottom-2.right-2')).toBeNull();
+    expect(bottomStart).not.toBeNull();
+    expect(bottomStart?.querySelector('button[aria-label="Show code"]')).not.toBeNull();
+    expect(bottomStart?.querySelector('button[aria-label="代码结构图说明"]')).not.toBeNull();
+    expect(bottomStart?.querySelector('button[aria-label="Download SVG"]')).not.toBeNull();
+    expect(bottomStart?.querySelector('button[aria-label="Maximize"]')).not.toBeNull();
+    expect(container.querySelector('button[aria-label="Zoom in"]')).toBeNull();
+    expect(container.querySelector('button[aria-label="Zoom out"]')).toBeNull();
+    expect(container.querySelector('button[aria-label="Preview size md"]')).toBeNull();
+    expect(onSourceRequested).not.toHaveBeenCalled();
+
+    const showCodeButton = bottomStart?.querySelector<HTMLButtonElement>('button[aria-label="Show code"]');
+    act(() => showCodeButton?.click());
+
+    expect(onSourceRequested).toHaveBeenCalledTimes(1);
+    expect(bottomStart?.querySelector('button[aria-label="Show code"]')).toBeNull();
+    expect(bottomStart?.querySelector('button[aria-label="代码结构图说明"]')).not.toBeNull();
+    expect(bottomStart?.querySelector('button[aria-label="Download SVG"]')).not.toBeNull();
+    expect(bottomStart?.querySelector('button[aria-label="Maximize"]')).not.toBeNull();
+
+    const maximizeButton = bottomStart?.querySelector<HTMLButtonElement>('button[aria-label="Maximize"]');
+    act(() => maximizeButton?.click());
+
+    expect(dialogCapture.props).toHaveLength(1);
+    expect(dialogCapture.props[0].mode).toBe('default');
+    expect(dialogCapture.props[0].figureType).toBe('code');
+    expect(dialogCapture.props[0].showContextBar).toBe(true);
+
+    act(() => root.unmount());
+  });
 });

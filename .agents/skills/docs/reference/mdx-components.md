@@ -31,6 +31,27 @@
   ```
 - **步骤拆法**：基础结构为“导入内容”（只列本页关键导出）+ “接入渲染”（补齐辅助导入并到最终渲染结果）；替代写法标明“可选”。块级标签与 Markdown 之间留空行，直接写代码围栏（不要手写 HTML 段落或 `\n` 字符串）。
 
+## `DocColumns` / `DocColumn`
+
+用于 2–4 列无边框并排对照（`md` / `768px+` 显示竖向分割线，移动端 `< 768px` 自动切换单列横向分割线）：
+
+````mdx
+<DocColumns cols={3}>
+<DocColumn title="IRNode" description="作者声明的稀疏输入">
+
+```text showLineNumbers={false}
+IRNode
+├── id / aliasIds
+└── ...
+```
+
+</DocColumn>
+</DocColumns>
+````
+
+- `DocColumns`：`cols` 支持 `2 | 3 | 4`（默认 `2`），子元素为 `DocColumn`（`title` 标题、`description` 可选简短副标题，children 支持 Markdown 与无行号代码块 `showLineNumbers={false}`）。
+- 块级标签与代码块之间留空行；各栏行数尽量齐平，仅放紧凑结构树或精炼要点，长正文或分步逻辑改用 `###` 小节或 `DocSteps`。
+
 ## `ComponentProps`（相关属性）
 
 用于独立用法页与自定义页（位于错误/补充说明之后、延伸阅读之前），集中回查本页实际讲过的公开成员。API 参考、Schema 参考、实现原理页及小体量组件合页不设本节。

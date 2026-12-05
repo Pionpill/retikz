@@ -9,7 +9,7 @@ description: 使用 @retikz/math 执行直线与圆求交、射线圆弧求交�
 
 ## 直线、线段与圆求交
 
-命名空间 <ApiSourceLink label="intersect" path="packages/kernel/math/src/algorithms/intersect.ts" startLine={132}>`intersect`</ApiSourceLink> 收录四个 $O(1)$ 精确求交方法，配套输入类型 <ApiSourceLink label="InputLineLine" path="packages/kernel/math/src/algorithms/intersect.ts" startLine={6}>`InputLineLine`</ApiSourceLink>、<ApiSourceLink label="InputLineCircle" path="packages/kernel/math/src/algorithms/intersect.ts" startLine={18}>`InputLineCircle`</ApiSourceLink> 与 <ApiSourceLink label="InputCircleCircle" path="packages/kernel/math/src/algorithms/intersect.ts" startLine={30}>`InputCircleCircle`</ApiSourceLink>：
+命名空间 <ApiSourceLink label="intersect" path="packages/kernel/math/src/algorithms/intersect.ts" startLine={143}>`intersect`</ApiSourceLink> 收录四个 $O(1)$ 精确求交方法，配套输入类型 <ApiSourceLink label="InputLineLine" path="packages/kernel/math/src/algorithms/intersect.ts" startLine={6}>`InputLineLine`</ApiSourceLink>、<ApiSourceLink label="InputLineCircle" path="packages/kernel/math/src/algorithms/intersect.ts" startLine={18}>`InputLineCircle`</ApiSourceLink> 与 <ApiSourceLink label="InputCircleCircle" path="packages/kernel/math/src/algorithms/intersect.ts" startLine={30}>`InputCircleCircle`</ApiSourceLink>：
 
 | 方法                       | 复杂度 | 返回与退化约定                                                 |
 | -------------------------- | ------ | -------------------------------------------------------------- |
@@ -39,7 +39,7 @@ $$
 
 连线指向圆角边框或扇形边界时，常需要从起点沿固定方向发射射线，找它**最先碰到的圆弧交点**。
 
-函数 <ApiSourceLink label="intersectRayWithArc" path="packages/kernel/math/src/algorithms/arc-intersection.ts" startLine={22}>`intersectRayWithArc(input)`</ApiSourceLink>（输入类型 <ApiSourceLink label="InputRayArcIntersection" path="packages/kernel/math/src/algorithms/arc-intersection.ts" startLine={6}>`InputRayArcIntersection`</ApiSourceLink>）先把射线延成直线与整圆求候选参数 $s$，再按两个条件过滤：
+函数 <ApiSourceLink label="intersectRayWithArc" path="packages/kernel/math/src/algorithms/arc-intersection.ts" startLine={24}>`intersectRayWithArc(input)`</ApiSourceLink>（输入类型 <ApiSourceLink label="InputRayArcIntersection" path="packages/kernel/math/src/algorithms/arc-intersection.ts" startLine={6}>`InputRayArcIntersection`</ApiSourceLink>）先把射线延成直线与整圆求候选参数 $s$，再按两个条件过滤：
 
 1. $s$ 必须大于容差（只保留射线正方向，也避免从圆弧自身起点发出的射线在 $s = 0$ 处自交命中）；
 2. 候选点相对圆心的角度落在圆弧实际扫描范围内。
@@ -91,7 +91,7 @@ $$
 
 ## 曲线切片
 
-要沿一条非直线路径在 40% 处放标签、按已走距离定位动画对象，或截取中间一段高亮重绘，先要把不同曲线统一成同一套数学描述。<ApiSourceLink label="CurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={94}>`CurveSegment`</ApiSourceLink> 是由五种具名纯数据段组成的闭合联合类型：
+要沿一条非直线路径在 40% 处放标签、按已走距离定位动画对象，或截取中间一段高亮重绘，先要把不同曲线统一成同一套数学描述。<ApiSourceLink label="CurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={95}>`CurveSegment`</ApiSourceLink> 是由五种具名纯数据段组成的闭合联合类型：
 
 - **直线段**（<ApiSourceLink label="LineCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={10}>`LineCurveSegment`</ApiSourceLink>，`kind: 'line'`）
 - **二次贝塞尔段**（<ApiSourceLink label="QuadraticBezierCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={20}>`QuadraticBezierCurveSegment`</ApiSourceLink>，`kind: 'quadraticBezier'`）
@@ -99,7 +99,7 @@ $$
 - **圆弧段**（<ApiSourceLink label="CircularArcCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={56}>`CircularArcCurveSegment`</ApiSourceLink>，`kind: 'arc'`）
 - **椭圆弧段**（<ApiSourceLink label="EllipseArcCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={72}>`EllipseArcCurveSegment`</ApiSourceLink>，`kind: 'ellipseArc'`）
 
-命名空间 <ApiSourceLink label="curve" path="packages/kernel/math/src/algorithms/curve.ts" startLine={594}>`curve`</ApiSourceLink> 针对这五种曲线段提供统一接口（采样结果为 <ApiSourceLink label="CurveSegmentSample" path="packages/kernel/math/src/algorithms/curve.ts" startLine={102}>`CurveSegmentSample`</ApiSourceLink> = `{ point, tangent }`，近似选项为 <ApiSourceLink label="CurveApproximationOptions" path="packages/kernel/math/src/algorithms/curve.ts" startLine={110}>`CurveApproximationOptions`</ApiSourceLink> 与 <ApiSourceLink label="CurveParameterAtDistanceOptions" path="packages/kernel/math/src/algorithms/curve.ts" startLine={118}>`CurveParameterAtDistanceOptions`</ApiSourceLink>）：
+命名空间 <ApiSourceLink label="curve" path="packages/kernel/math/src/algorithms/curve.ts" startLine={597}>`curve`</ApiSourceLink> 针对这五种曲线段提供统一接口（采样结果为 <ApiSourceLink label="CurveSegmentSample" path="packages/kernel/math/src/algorithms/curve.ts" startLine={103}>`CurveSegmentSample`</ApiSourceLink> = `{ point, tangent }`，近似选项为 <ApiSourceLink label="CurveApproximationOptions" path="packages/kernel/math/src/algorithms/curve.ts" startLine={111}>`CurveApproximationOptions`</ApiSourceLink> 与 <ApiSourceLink label="CurveParameterAtDistanceOptions" path="packages/kernel/math/src/algorithms/curve.ts" startLine={120}>`CurveParameterAtDistanceOptions`</ApiSourceLink>）：
 
 | 方法                        | 复杂度   | 作用                                                                                                                                  |
 | --------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -127,7 +127,7 @@ $$
 
 再在 $[lo, hi]$ 上二分查找让 $L(t)$ 落入目标距离容差内的 $t$，最后交给 `curve.slice` 做保形切分：
 
-<ComponentPreview files="curve-distance-search-flow" size="sm" type="flow" hideCode />
+<ComponentPreview files="curve-distance-search-flow" mode="simple" type="flow" />
 
 注意：如果通过 `CurveParameterAtDistanceOptions.totalLength` 传入外部缓存的总长，它必须使用与当前查询相同的 `sampleCount`，否则两套近似口径对不上会导致反查位置偏移。
 
@@ -135,7 +135,7 @@ $$
 
 `curve.parameterAtDistance` 适合**偶尔查一两次**；但如果一条贝塞尔或椭圆弧要反复查询几十个标签、刻度或动画帧位置，每次都从头跑折线近似 + 二分既重复又不划算。
 
-模块 <ApiSourceLink label="curveMetrics" path="packages/kernel/math/src/algorithms/curve-metrics.ts" startLine={151}>`curveMetrics`</ApiSourceLink> 提供“**一次准备、多次无状态精确查询**”的方案：
+模块 <ApiSourceLink label="curveMetrics" path="packages/kernel/math/src/algorithms/curve-metrics.ts" startLine={181}>`curveMetrics`</ApiSourceLink> 提供“**一次准备、多次无状态精确查询**”的方案：
 
 - **构建模型**：调用 `curveMetrics.prepare(segment)` 返回只读的 <ApiSourceLink label="CurveLengthModel" path="packages/kernel/math/src/algorithms/curve-metrics.ts" startLine={5}>`CurveLengthModel`</ApiSourceLink>（`{ segment, parameters, distances, length, tolerance }`）。直线和圆弧直接解析出总长；贝塞尔和椭圆弧使用**自适应 5 点 Gauss 求积**细分出单调递增的 `(parameters, distances)` 查找表。输入非有限或超出细分预算（最多 65536 个边界、深度 24）时返回 `null`。
 - **正查前缀弧长**：调用 `curveMetrics.distanceAt(model, parameter)` 先二分定位所属小区间，再仅在命中区间内做一次 5 点 Gauss 局部积分；`parameter` 越界时自动夹紧到 `[0, 1]`（分别返回 `0` 与 `model.length`）。
@@ -202,10 +202,10 @@ $$
 
 多边形、星形、扇形等形状需要给每个拐角倒出指定半径的相切圆角，而且外部连线还要能准确命中倒角后的轮廓边缘。模块 <ApiSourceLink label="contour.ts" path="packages/kernel/math/src/algorithms/contour.ts" startLine={1}>`contour.ts`</ApiSourceLink> 把这套几何计算抽象成四步纯函数链（注意这里的 `LineSegment` / `ArcSegment` 属于 `contour` 轮廓模块，与上文 `curve` 模块的 `LineCurveSegment` / `CircularArcCurveSegment` 字段结构不同，不要混用）：
 
-- **数据结构**：轮廓由有序的 <ApiSourceLink label="ContourSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={53}>`ContourSegment`</ApiSourceLink>（<ApiSourceLink label="LineSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={16}>`LineSegment`</ApiSourceLink> 或 <ApiSourceLink label="ArcSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={34}>`ArcSegment`</ApiSourceLink>）构成；若是纯多边形顶点，先用 <ApiSourceLink label="verticesToSegments" path="packages/kernel/math/src/algorithms/contour.ts" startLine={30}>`verticesToSegments(vertices)`</ApiSourceLink> 转为闭合直线段环。
-- **求解圆角**：调用 <ApiSourceLink label="solveContourFillets" path="packages/kernel/math/src/algorithms/contour.ts" startLine={456}>`solveContourFillets(segments, radius, closed?)`</ApiSourceLink> 计算每个接缝的 <ApiSourceLink label="FilletSolution" path="packages/kernel/math/src/algorithms/contour.ts" startLine={119}>`FilletSolution`</ApiSourceLink>（含裁短后的前后切点、圆角圆心、半径与起止角；半径自动按相邻段可用长度夹紧，夹紧至 `0` 时 `clampedToZero: true` 保持原尖角）。
-- **生成中立命令**：调用 <ApiSourceLink label="buildContourCommands" path="packages/kernel/math/src/algorithms/contour.ts" startLine={487}>`buildContourCommands(segments, fillets, closed?)`</ApiSourceLink> 将轮廓与圆角解合并为中立的 <ApiSourceLink label="ContourCommand" path="packages/kernel/math/src/algorithms/contour.ts" startLine={56}>`ContourCommand`</ApiSourceLink> 序列（`move` / `line` / `arc` / `close`）。
-- **倒角感知的射线求交**：调用 <ApiSourceLink label="intersectContourRay" path="packages/kernel/math/src/algorithms/contour.ts" startLine={587}>`intersectContourRay(segments, rayOrigin, toward, fillets?)`</ApiSourceLink> 求从 `rayOrigin` 朝 `toward` 的射线与轮廓（含已倒角圆弧）的最近正向交点，返回 `Position | undefined`（无命中或 `toward` 与 `rayOrigin` 重合时返回 `undefined`）。
+- **数据结构**：轮廓由有序的 <ApiSourceLink label="ContourSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={54}>`ContourSegment`</ApiSourceLink>（<ApiSourceLink label="LineSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={16}>`LineSegment`</ApiSourceLink> 或 <ApiSourceLink label="ArcSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={35}>`ArcSegment`</ApiSourceLink>）构成；若是纯多边形顶点，先用 <ApiSourceLink label="verticesToSegments" path="packages/kernel/math/src/algorithms/contour.ts" startLine={31}>`verticesToSegments(vertices)`</ApiSourceLink> 转为闭合直线段环。
+- **求解圆角**：调用 <ApiSourceLink label="solveContourFillets" path="packages/kernel/math/src/algorithms/contour.ts" startLine={462}>`solveContourFillets(segments, radius, closed?)`</ApiSourceLink> 计算每个接缝的 <ApiSourceLink label="FilletSolution" path="packages/kernel/math/src/algorithms/contour.ts" startLine={116}>`FilletSolution`</ApiSourceLink>（含裁短后的前后切点、圆角圆心、半径与起止角；半径自动按相邻段可用长度夹紧，夹紧至 `0` 时 `clampedToZero: true` 保持原尖角）。
+- **生成中立命令**：调用 <ApiSourceLink label="buildContourCommands" path="packages/kernel/math/src/algorithms/contour.ts" startLine={540}>`buildContourCommands(segments, fillets, closed?)`</ApiSourceLink> 将轮廓与圆角解合并为中立的 <ApiSourceLink label="ContourCommand" path="packages/kernel/math/src/algorithms/contour.ts" startLine={57}>`ContourCommand`</ApiSourceLink> 序列（`move` / `line` / `arc` / `close`）。
+- **倒角感知的射线求交**：调用 <ApiSourceLink label="intersectContourRay" path="packages/kernel/math/src/algorithms/contour.ts" startLine={599}>`intersectContourRay(segments, rayOrigin, toward, fillets?)`</ApiSourceLink> 求从 `rayOrigin` 朝 `toward` 的射线与轮廓（含已倒角圆弧）的最近正向交点，返回 `Position | undefined`（无命中或 `toward` 与 `rayOrigin` 重合时返回 `undefined`）。
 
 切换轮廓形状、圆角半径与射线角度：灰虚线为原尖角轮廓，蓝实线为求解后的圆角轮廓，橙色射线与紫点标出 `intersectContourRay` 在倒角后的最近命中点（凹星形锐角在大半径下会自动夹紧半径）：
 
