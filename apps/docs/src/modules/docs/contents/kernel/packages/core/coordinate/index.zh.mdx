@@ -5,13 +5,58 @@ description: 纵贯 Coordinate 在 Core 中的声明解析与编译流程：五�
 
 **Coordinate 是一个轻量的辅助定位元素：它本身只声明一个零尺寸的命名点（不产出可见图元），但背后复用了 Core 通用的位置解析与双空间求值机制**（同样服务于 Node 定位、Scope 放置与 Path 目标）。作为「元素」系列第一篇，本篇从最简单的它切入，拆解 `resolveCoordinate → compileCoordinate` 的位置确定化与双空间求值。
 
-## 阶段主链与复用入口
+## 数据结构与转换主链
 
-Coordinate 的原子阶段非常精炼：<ApiSourceLink label="resolveCoordinate" path="packages/kernel/core/src/resolve/coordinate/resolve.ts" startLine={7}>`resolveCoordinate`</ApiSourceLink> 补齐位置表达式的静态默认值，得到 <ApiSourceLink label="CanonicalCoordinate" path="packages/kernel/core/src/resolve/coordinate/types.ts" startLine={5}>`CanonicalCoordinate`</ApiSourceLink>；<ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={15}>`compileCoordinate`</ApiSourceLink> 再调用共享的 <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink>，把 `localPoint` 封装进 <ApiSourceLink label="CompiledCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={9}>`CompiledCoordinate`</ApiSourceLink> 返回给调用方。
+一个坐标在 Core 中依次经历三态数据结构：作者声明的 <ApiSourceLink label="IRCoordinate" path="packages/kernel/core/src/schemas/node/coordinate.ts" startLine={22}>`IRCoordinate`</ApiSourceLink>、补全静态默认值后的 <ApiSourceLink label="CanonicalCoordinate" path="packages/kernel/core/src/resolve/coordinate/types.ts" startLine={5}>`CanonicalCoordinate`</ApiSourceLink>，以及最终交付局部点位的 <ApiSourceLink label="CompiledCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={9}>`CompiledCoordinate`</ApiSourceLink>：
 
-下图中下方的 `evaluatePositionTarget` 分支展示了 Path 与 `between` 如何复用同一套上下文并进一步附带引用几何：
+<DocColumns cols={3}>
+<DocColumn title="IRCoordinate" description="作者声明的命名坐标，支持五种位置形式">
 
-<ComponentPreview files="coordinate-flow" size="md" hideCode type="flow" />
+```text showLineNumbers={false}
+IRCoordinate
+├── id / key
+├── type ('coordinate')
+└── position
+    ├── [x, y] / polar
+    ├── at / offset
+    └── between
+```
+
+</DocColumn>
+<DocColumn title="CanonicalCoordinate" description="已补齐原点与默认距离的静态位置配置">
+
+```text showLineNumbers={false}
+CanonicalCoordinate
+├── id
+└── position (CanonicalPosition)
+    ├── origin → [0, 0]
+    ├── distance → nodeDistance
+    └── 嵌套目标递归整理
+```
+
+</DocColumn>
+<DocColumn title="CompiledCoordinate" description="当前 Scope 局部坐标系中的最终点位">
+
+```text showLineNumbers={false}
+CompiledCoordinate
+└── position
+    └── [x, y] (localPoint)
+```
+
+</DocColumn>
+</DocColumns>
+
+按字段职责，Coordinate 的属性可分为三类：
+
+| 分类         | 属性        | 说明                                                                                     |
+| ------------ | ----------- | ---------------------------------------------------------------------------------------- |
+| **身份标识** | `id`、`key` | 命名该点以便其他元素引用，并维持同父列表中的节点身份；解析期保留名称，编译期交由宿主登记 |
+| **类型判别** | `type`      | 标记该元素为纯辅助坐标，不参与样式继承，也不产出任何可见绘制图元                         |
+| **位置声明** | `position`  | 接受坐标对、极坐标、方向、偏移与插值五种形式；解析期补齐默认值，编译期结合上下文求局部点 |
+
+这三层数据由 <ApiSourceLink label="resolveCoordinate" path="packages/kernel/core/src/resolve/coordinate/resolve.ts" startLine={7}>`resolveCoordinate`</ApiSourceLink> 与 <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate/compile.ts" startLine={15}>`compileCoordinate`</ApiSourceLink>（内部调用共享的 <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink>）完成转换；下方虚线分支展示 Path 与 `between` 如何复用同一份 <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={45}>`PositionEvaluateContext`</ApiSourceLink> 驱动 `evaluatePositionTarget`：
+
+<ComponentPreview files="coordinate-flow" size="sm" hideCode type="flow" />
 
 注意职责边界：Core 只返回当前 Scope 局部坐标 `CompiledCoordinate.position`；将它投影到世界空间并登记进名称环境、贡献给父 Scope 布局由调用方（Reconciler 的 `visitCoordinate`）完成。
 
