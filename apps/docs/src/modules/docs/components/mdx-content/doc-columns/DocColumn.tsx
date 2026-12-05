@@ -31,7 +31,7 @@ export const DocColumn: FC<DocColumnProps> = props => {
       ) : null}
       <div
         className={cn(
-          'min-w-0 flex-1 text-sm leading-5.5 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&>p]:leading-5.5 [&>p+p]:mt-2.5 [&_.group]:my-0 [&_.group]:h-full [&_.group]:rounded-md [&_pre]:px-3 [&_pre]:py-2.5 [&_pre]:leading-5.5 [&_[data-source-line]]:min-h-5.5',
+          'min-w-0 flex-1 text-sm leading-5.5 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&>p]:leading-5.5 [&>p+p]:mt-2.5 [&_.group]:my-0 [&_.group]:h-full [&_.group]:rounded-md [&_code]:text-[13px] [&_pre]:px-3 [&_pre]:py-2.5 [&_pre]:text-[13px] [&_pre]:leading-5 [&_[data-source-line]]:min-h-5',
           hasHeader && 'mt-3',
         )}
       >

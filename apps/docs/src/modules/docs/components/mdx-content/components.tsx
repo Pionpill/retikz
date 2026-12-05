@@ -158,7 +158,10 @@ export const mdxComponents: MDXComponents = {
   table: ({ className, ...props }) => (
     <div className="my-6 w-full overflow-x-auto">
       <table
-        className={cn('w-full table-auto border-collapse text-sm [&_tbody_tr:last-child]:border-b-0', className)}
+        className={cn(
+          'w-full table-auto border-collapse text-sm [&_tbody_tr:last-child]:border-b-0 [&_code]:text-[13px]',
+          className,
+        )}
         {...props}
       />
     </div>
