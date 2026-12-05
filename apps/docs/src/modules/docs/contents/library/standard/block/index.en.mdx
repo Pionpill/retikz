@@ -11,7 +11,7 @@ To draw objects, types, classes, instances or functions, use the [code entity pr
 
 ## Sections and content
 
-Set `note="extends Base"` on Block for a bottom-aligned note beside its direct header title. The description stays below. Set `hideTitle` on a titled section to keep its surface and padding without the heading.
+Set `note="extends Base"` on Block for a bottom-aligned note beside its direct header title; both the title and note default to start-aligned single-line ellipsis when constrained. The description stays below and wraps with start alignment. Set `hideTitle` on a titled section to keep its surface and padding without the heading.
 
 Header has 6px of bottom padding and Content has 6px of top padding, leaving 12px between their contents when adjacent.
 
@@ -19,7 +19,7 @@ Header accepts drawings in `prefix` and `suffix`, before and after its main cont
 
 Content, Footer and Section can be omitted, repeated or reordered. Ordinary drawings can be children directly. `BlockInputSection`, `BlockOutputSection`, `BlockLogicSection`, `BlockConstructorSection`, `BlockMethodSection` and `BlockPropertySection` are styled sections: use `title` to override the heading, `summary` for inline content, and children for the body. BlockField accepts an optional `label` and a required `value`. Both accept a string or text options with a required `text`, such as `{ text: 'POST', style: { font: { weight: 600 } } }`. Only supplied properties override the defaults. Use `layout.maxTextWidth` to limit text wrapping; drawings are not field values.
 
-Labeled fields split the available width after the gap `1:2` horizontally by default (one third for the label, two thirds for the value). Set `columnRatio={[1, 1]}` to share the width equally, or set `fieldDirection="column"` on a section (or `direction="column"` on a field) to stack the label above the value. `BlockMethodSection` and `BlockConstructorSection` default to `fieldDirection="column"`. Section settings apply only to direct fields and can be overridden per field. Without an external width constraint, content determines the natural size. Omit the label to give the value the entire row with no column gap.
+Labeled row fields split the available width after the gap (default 8px for `row`, 2px for `column`) `1:2` horizontally by default (one third for the label, two thirds for the value), and both label and value default to start-aligned single-line ellipsis under a width constraint (pass `layout: { textWrap: 'wrap' }` to opt back into wrapping). Set `columnRatio={[1, 1]}` to share the width equally, or set `fieldDirection="column"` on a section (or `direction="column"` on a field) to stack the label above the value. `BlockMethodSection` and `BlockConstructorSection` default to `fieldDirection="column"`, and sections with `fieldDirection="column"` default to a 6px child gap instead of 4px (overridable via `gap`). Stacked column fields and unlabeled single-column fields wrap with start alignment by default. Section settings apply only to direct fields and can be overridden per field. Without an external width constraint, content determines the natural size without truncating either column. Omit the label to give the value the entire row with no column gap.
 
 BlockTitle defaults to 14px and a weight of 600. Section headings, field labels and string values default to 14px. Headings and labels use `gray` and are not bold by default. Field values retain their own color and style. A section also accepts `footnote` to place a 12px gray note after its children.
 
