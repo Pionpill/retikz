@@ -37,6 +37,7 @@ export const createPathLabelCallbacks = (
       const sample = input.samples[index];
       const sourcePath = [...irPath, ...input.sourcePath, index];
       const emittedLabel = emitLabelPrimitive({ ...label, interrupt: false, gap: 0 }, sample, {
+        registerClipPath: context.registerClipPath,
         measureText,
         round,
         hostOpacity: canonicalPath.opacity,
@@ -71,6 +72,7 @@ export const createPathLabelCallbacks = (
           },
         ),
         {
+          registerClipPath: context.registerClipPath,
           measureText,
           round,
           hostOpacity: canonicalPath.opacity,

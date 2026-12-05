@@ -1,0 +1,116 @@
+---
+title: 元素 / Node
+description: 纵贯 Node 在 Core 中的声明解析与编译流程：缩放折入与形状绑定、正文测量反馈、三层盒模型与基线、标签与 Shape/Boundary 分离及 PreparedNode 切片
+---
+
+**Node 是 Core 中把文本排版与几何轮廓耦合求解的核心元素**。承接[元素 / Coordinate](/kernel/packages/core/coordinate)，本篇沿贯穿场景的节点 A 纵贯 `resolveNode → compileNode` 全流程：先看解析期如何把缩放、对比色、形状预设与连接面确定化，再看编译期如何求解正文与形状的相互约束、自身锚点定位及图元输出。
+
+## 阶段主链与 `PreparedNode` 切片
+
+函数 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> 产出供内部编译消费的规范化结构 <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink>；随后 <ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink> 调度 <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={31}>`layoutNode`</ApiSourceLink> 与 <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={75}>`emitNode`</ApiSourceLink>，交付 <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink>。
+
+观察下图下方汇入的 <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={166}>`PreparedNodeCompilation`</ApiSourceLink>：Core 把布局与绘制分别细分到 `content`、`shape`、`placement`、`labels` 与 `overall` 切片，调用方注入已确认有效的切片时，Core 直接跳过对应子阶段，只补算缺失部分。
+
+<ComponentPreview files="node-flow" size="md" hideCode type="flow" />
+
+## 声明解析：`resolveNode` 的专属步骤
+
+在[契约 / 声明解析](/kernel/packages/core/resolution)讲过的通用样式继承、Theme 语义色与数值混色之外，<ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> 还完成四项 Node 独有的确定化工作：
+
+### 对比色与附属标签色推导
+
+先解析 `fill`、`stroke` 与 `textColor` 的主色，再根据有效填充色自动推导高可读性的默认文字颜色，随后展开全部附属 `label`（合并 `scopeDefaults.node.label` 与 `labelDistance`）并解析标签依赖色。
+
+### 字段展开与前置尺寸校验
+
+展开四边 `padding`（默认 `8`）、`margin`（默认 `0`）、`minimumSize` 与双轴 `scale`；若显式 `width < minimumSize.width`，在解析期直接抛出 `RetikzCoreErrorCode.Resolve`，不拖到布局阶段。
+
+### 形状预设、连接面绑定与 `scale` 折入
+
+- **能力绑定**：按注册表绑定视觉 `shape`（将 `circle`、`diamond` 等声明预设映射到基础形状定义）与 `boundary`（省略时复用视觉形状）。
+- **缩放折入**：将 `scale.x` / `scale.y` 直接折入 `padding`、`margin`、`minimumSize`、`width` 及正文与字号，因此下游 `compileNode` 拿到的尺寸全部是缩放后的有效值，无需再额外套一层缩放变换。
+- **定位预处理**：`kind: 'anchor'` 补齐默认 `selfAnchor: 'center'`，其余定位形式交由 `resolvePosition`。
+
+## 正文测量与形状宽度反馈
+
+Node 尺寸由正文折行与形状外接几何耦合求解得出，核心位于 <ApiSourceLink label="measureNodeBody" path="packages/kernel/core/src/compile/node/measure.ts" startLine={15}>`measureNodeBody`</ApiSourceLink>：
+
+- **两类文本排版**：普通文本保留作者显式换行，按宽度预算折成物理行；含行内样式或公式片段的 <ApiSourceLink label="TextBlockSchema" path="packages/kernel/core/src/schemas/text/text.ts" startLine={78}>`TextBlockSchema`</ApiSourceLink> 走混排测量，通过 `NodeCompileContext.texLowering` 把 TeX 降级为字形路径，不可拆的公式超宽时允许溢出。宿主未提供 `ascent`/`descent` 时按行高对半分。
+- **有界宽度反馈**：对圆、菱形或自定义形状，形状外接盒往往大于内容盒，且视觉宽与可用正文宽是非线性关系。当存在固定 `width` 或父级 `allocationWidthProposal` 时，`measureNodeBody` 结合形状定义的 `computeCircumscribedGeometry` 执行有界迭代收敛正文宽度预算，并考虑 `margin` 与旋转对占位的放大。
+
+下表区分四个容易混淆的尺寸约束，以及触发失败的精确边界：
+
+| 约束来源                  | 作用域                                | 放不下时的行为                                                                              |
+| ------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `maxTextWidth`            | 正文折行预算，不强迫视觉形状等宽      | 折行增高；不可拆片段溢出                                                                    |
+| `minimumSize`             | 视觉外框下限（已折入 `scale`）        | 只放大外框，不压缩正文                                                                      |
+| 固定 `width`              | 节点视觉外框宽度                      | 扣除 `padding` 与形状余量后仍放不下内容时抛出 `RetikzCoreErrorCode.Compile`（试算中可恢复） |
+| `allocationWidthProposal` | 父级（如 Flex/Table）给布局占位的预算 | 先扣除 `margin` 与旋转影响再反推正文预算，实际返回真实贡献                                  |
+
+下面三个节点使用同一段正文：收紧文字宽度会增加行数撑高主体，而增加外侧标签不改变主体视觉尺寸。
+
+<ComponentPreview files="layout-example" size="md" hideCode type="illustration" />
+
+## 三层盒模型、基线与自身锚点对齐
+
+节点布局在 <ApiSourceLink label="NodeLayoutGeometry" path="packages/kernel/core/src/compile/node/types.ts" startLine={23}>`NodeLayoutGeometry`</ApiSourceLink> 中严格区分三个嵌套矩形层（而非把它们混成一个包围盒）：
+
+1. **正文盒（`contentSize` + `contentCenter`）**：纯文本/混排测量结果；
+2. **视觉外框（`rect: CenteredBox`）**：正文盒加四边 `padding` 经形状外接计算，再应用 `minimumSize` / `width` 得到；这是绘制形状的真实尺寸；
+3. **布局占位（`rect` + `margin`）**：供父级布局与连接面外扩使用，**不放大可见形状，附属标签也不反向撑大主体**。
+
+观察下图的具体数值：正文 `40 × 24` 加 `padding: 8` 得到 `56 × 40`，`minimumSize: 80 × 48` 扩大视觉外框，`margin: 6` 再把布局占位外扩至 `92 × 60`。
+
+<ComponentPreview files="layout-boxes" size="lg" hideCode type="illustration" />
+
+因为不对称 `padding` 或形状 `offset` 会使正文中心偏离视觉中心，布局将两者分开记录。当 <ApiSourceLink label="NodePositionSchema" path="packages/kernel/core/src/schemas/node/node.ts" startLine={83}>`NodePositionSchema`</ApiSourceLink> 使用 <ApiSourceLink label="AnchorPositionSchema" path="packages/kernel/core/src/schemas/position/anchor.ts" startLine={7}>`AnchorPositionSchema`</ApiSourceLink>（`kind: 'anchor'`）时，`layoutNode` 先在原点完成正文与形状测量，求出自身 `selfAnchor` 相对中心的偏移，再把视觉中心与正文中心整体平移到目标位置。
+
+**基线确定化**：行槽必须容纳真实 `ascent + descent`。如下例行高 `24`、`ascent: 14`、`descent: 4` 时，上下各留 `3`，基线距槽顶 `17`。`emitNode` 直接沿用布局算出的 `baselineOffsets`。
+
+<ComponentPreview files="layout-baseline" size="lg" hideCode type="illustration" />
+
+## 标签附着与 Shape / Boundary 分离
+
+节点的视觉轮廓（<ApiSourceLink label="ShapeValueSchema" path="packages/kernel/core/src/schemas/node/shape.ts" startLine={30}>`ShapeValueSchema`</ApiSourceLink>）与自动连线表面（<ApiSourceLink label="BoundarySchema" path="packages/kernel/core/src/schemas/node/boundary.ts" startLine={31}>`BoundarySchema`</ApiSourceLink>）解耦设计：
+
+- **附属标签**：每条 <ApiSourceLink label="NodeLabelSchema" path="packages/kernel/core/src/schemas/node/label.ts" startLine={101}>`NodeLabelSchema`</ApiSourceLink> 先经 <ApiSourceLink label="measureNodeLabel" path="packages/kernel/core/src/compile/node/label/layout.ts" startLine={201}>`measureNodeLabel`</ApiSourceLink> 独立测量，再由 <ApiSourceLink label="placeNodeLabel" path="packages/kernel/core/src/compile/node/label/layout.ts" startLine={127}>`placeNodeLabel`</ApiSourceLink> 按附着方位/角度/边比例点、`placement`（内外）和旋转计算相对中心偏移；`pin` 为外侧标签补充引线。标签计入最终画布视框，但不改变主体连接面。
+- **两套锚点路由**：标准方位（`top`/`right` 等）与数字角度锚点走 `boundary` + `margin`（受 `boundaryState` 缓存）；形状专属命名锚点与边比例点走视觉 `shape`。省略 `boundary` 时默认与视觉 `shape` 一致。
+
+<ComponentPreview files="layout-boundaries" size="lg" hideCode type="illustration" />
+
+## 局部图元、投影与切片复用边界
+
+函数 <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={75}>`emitNode`</ApiSourceLink> 分别生成 `shape`、`content`、`labels` 三段图元，并输出 <ApiSourceLink label="NodeEmitOutput" path="packages/kernel/core/src/compile/node/types.ts" startLine={123}>`NodeEmitOutput`</ApiSourceLink>（含图元数组与带阴影的边界贡献点）。形状的 `emit` 回调始终接收轴对齐 `rect`，旋转与节点元数据由外层 `GroupPrimitive` 统一施加。
+
+在切片复用边界上，Core 遵循精确的只补缺项原则：
+
+- 类型 <ApiSourceLink label="PreparedNodeLayout" path="packages/kernel/core/src/compile/node/types.ts" startLine={109}>`PreparedNodeLayout`</ApiSourceLink> 允许分别传入 `overall`、`content`、`shape`、`placement`、`labels`；
+- 类型 <ApiSourceLink label="PreparedNodeEmit" path="packages/kernel/core/src/compile/node/types.ts" startLine={137}>`PreparedNodeEmit`</ApiSourceLink> 允许分别传入 `overall`、`content`、`shape`、`labels`；
+- 函数 <ApiSourceLink label="projectNodeGeometry" path="packages/kernel/core/src/compile/node/layout.ts" startLine={22}>`projectNodeGeometry`</ApiSourceLink> 提供纯投影 helper，供 Reconciler 将节点局部布局与能力绑定按当前 Scope 变换投影到世界空间并登记进名称环境。何时复用切片、何时重建资源由 Reconciler 裁决。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '元素 / Coordinate',
+      description: '回看节点定位消费的双空间求值与引用就绪规则',
+      url: '/kernel/packages/core/coordinate',
+    },
+    {
+      title: '元素 / Path',
+      description: '追踪节点发布的连接面如何被路径目标绑定与裁剪消费',
+      url: '/kernel/packages/core/path',
+    },
+    {
+      title: '元素 / Scope',
+      description: '看节点布局贡献如何聚合成外层 Scope 包络',
+      url: '/kernel/packages/core/scope',
+    },
+    {
+      title: '执行 / 元素组装',
+      description: '对照 Reconciler 如何调度 compileNode 并登记节点几何',
+      url: '/kernel/packages/reconciler/compile-elements',
+    },
+  ]}
+/>

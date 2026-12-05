@@ -5,7 +5,7 @@ description: 理解普通文字与公式的尺寸从哪里来，以及 Core 如�
 
 把节点 A 的文字从 `A` 改成 `Alpha`，自动尺寸的节点通常会变宽，连接到它边缘的路径也会改变。这个变化从文字度量开始：先得到文字占用的宽度和基线信息，再计算正文、节点与连线，最后生成画面。
 
-本文沿这个例子说明度量提供方、React / Vanilla、Core、Tex 与 Render 的交接。阅读前先了解[渲染链路](/kernel/components/runtime-mechanics/rendering-pipeline)；节点内部的尺寸求解细节见[节点编译](/kernel/packages/core/node-compilation)。
+本文沿这个例子说明度量提供方、React / Vanilla、Core、Tex 与 Render 的交接。阅读前先了解[渲染链路](/kernel/components/runtime-mechanics/rendering-pipeline)；节点内部的尺寸求解细节见[节点编译](/kernel/packages/core/node)。
 
 ## 整体流程
 
@@ -143,7 +143,7 @@ Reconciler 为每次全量编译或增量更新创建文字度量缓存，按文
     {
       title: '节点编译',
       description: '深入正文、基线、节点尺寸与连接边界的内部计算',
-      url: '/kernel/packages/core/node-compilation',
+      url: '/kernel/packages/core/node',
     },
     { title: 'LaTeX 公式 · tex', description: '查看公式引擎初始化、下沉与接入方式', url: '/kernel/packages/tex' },
     {

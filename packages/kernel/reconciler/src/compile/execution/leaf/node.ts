@@ -107,6 +107,7 @@ export const createNodeCompileContext = (
   boundaryState.irPath = irPath;
   return {
     round: runtime.context.layout.round,
+    registerClipPath: runtime.state.workspace.clipRegistry.registerPath,
     registerPaint: runtime.state.workspace.paintRegistry.register,
     irPath,
     measureText: runtime.context.host.measureText,

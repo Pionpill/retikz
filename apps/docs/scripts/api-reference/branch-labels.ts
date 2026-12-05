@@ -36,6 +36,17 @@ export const apiReferenceBranchLabels: Readonly<
 > = {
   '@retikz/plot-react#IntervalMarkProps': markViewBranches,
   '@retikz/plot-react#PointMarkProps': markViewBranches,
+  '@retikz/plot-react#PlotAxisProps': [
+    {
+      value: 'coordinateView',
+      field: 'coordinateView',
+      type: 'string',
+      label: { zh: '坐标视图', en: 'Coordinate view' },
+    },
+    { value: 'facetId', field: 'facetId', type: 'string', label: { zh: '分面', en: 'Facet' } },
+    { value: 'scaffoldId', field: 'scaffoldId', type: 'string', label: { zh: '脚手架', en: 'Scaffold' } },
+    { value: 'trackId', field: 'trackId', type: 'string', label: { zh: '轨道', en: 'Track' } },
+  ],
   '@retikz/plot-react#PlotScaleProps': [
     { value: 'log', field: 'type', type: "'log'", label: { zh: '对数', en: 'Logarithmic' } },
     { value: 'symlog', field: 'type', type: "'symlog'", label: { zh: '对称对数', en: 'Symmetric logarithmic' } },

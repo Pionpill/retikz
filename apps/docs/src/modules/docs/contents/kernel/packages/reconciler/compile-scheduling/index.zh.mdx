@@ -57,7 +57,7 @@ description: 跟随一次完整编译，看 Reconciler 如何组织 Core 的计�
 2. **确定 Scope 布局，再回填路径。** 子项遍历返回后，Reconciler 调用 Core 的 `compileScope` 计算 Scope 布局。随后用确定的变换更新已登记的几何和待处理路径的变换链，再回填本层的路径。这样，即使 Scope 改变了子项的位置，连线也能使用更新后的端点。
 3. **退出 Scope，将结果交给父层。** 路径在本层的名称仍可查询时完成计算。执行器随后退出作用域，将这一层的绘制输出和可见边界汇入父执行帧，父层继续处理后面的兄弟元素。
 
-这里关注的是 Reconciler 何时调用各阶段；Scope 的边界和变换怎样算出，见 [Core 的 Scope 编译](/kernel/packages/core/scope-compilation)。
+这里关注的是 Reconciler 何时调用各阶段；Scope 的边界和变换怎样算出，见 [Core 的 Scope 编译](/kernel/packages/core/scope)。
 
 ## 从子树到整图快照
 

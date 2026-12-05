@@ -1,4 +1,4 @@
-import type { IRAbsoluteTarget, IRCoordinate, PolarPosition } from '../../schemas';
+import type { IRAbsoluteTarget, IRCoordinate, IRPolarPosition } from '../../schemas';
 import type {
   CanonicalAbsoluteTarget,
   CanonicalPolarPosition,
@@ -7,7 +7,7 @@ import type {
 } from './types';
 
 /** 补齐嵌套极坐标原点，不执行引用查询 */
-export const resolvePolarPosition = (position: PolarPosition): CanonicalPolarPosition => {
+export const resolvePolarPosition = (position: IRPolarPosition): CanonicalPolarPosition => {
   const { origin = [0, 0], angle, radius } = position;
   return {
     origin: typeof origin === 'string' || Array.isArray(origin) ? origin : resolvePolarPosition(origin),

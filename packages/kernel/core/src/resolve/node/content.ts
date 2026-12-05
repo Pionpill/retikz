@@ -1,10 +1,10 @@
-import type { IRFont } from '../../schemas';
+import type { IRTextFlow, IRFont } from '../../schemas';
 import { resolveFont, resolveTextBlock } from '../text';
 import type { TextLineColorSource } from '../text';
 import type { NodeLabelColorSource, NodeResolveContext } from './types';
 
 /** 节点字体和已确定颜色的正文、标签输入 */
-type InputNodeContent = {
+type InputNodeContent = IRTextFlow & {
   /** 节点作者字体 */
   font?: IRFont;
   /** 作者显式行高 */
@@ -28,7 +28,18 @@ export const resolveNodeContent = (
   input: InputNodeContent,
   context: Pick<NodeResolveContext, 'rootFontSize' | 'gatingOn' | 'warn'>,
 ) => {
-  const { font: sourceFont, lineHeight, maxTextWidth, textAlign, scale, text, label, textColor } = input;
+  const {
+    font: sourceFont,
+    lineHeight,
+    maxTextWidth,
+    textAlign,
+    textWrap,
+    textOverflow,
+    scale,
+    text,
+    label,
+    textColor,
+  } = input;
   const { rootFontSize, gatingOn, warn } = context;
   const baseFont = resolveFont(sourceFont, { rootFontSize, inheritedFont: { size: rootFontSize } });
   const textContext = { rootFontSize, gatingOn, warn, inheritedFont: baseFont, scale };
@@ -36,7 +47,10 @@ export const resolveNodeContent = (
     text:
       text === undefined
         ? undefined
-        : resolveTextBlock({ text, textColor, lineHeight, maxTextWidth, textAlign }, textContext),
+        : resolveTextBlock(
+            { text, textColor, lineHeight, maxTextWidth, textAlign, textWrap, textOverflow },
+            textContext,
+          ),
     label: label?.map(
       ({
         text: labelText,
@@ -45,6 +59,8 @@ export const resolveNodeContent = (
         lineHeight: labelLineHeight,
         maxTextWidth: labelWidth,
         textAlign: labelAlign,
+        textWrap: labelWrap,
+        textOverflow: labelOverflow,
         ...host
       }) => ({
         ...host,
@@ -55,6 +71,8 @@ export const resolveNodeContent = (
             textColor: labelColor ?? textColor,
             lineHeight: labelLineHeight,
             maxTextWidth: labelWidth,
+            textWrap: labelWrap,
+            textOverflow: labelOverflow,
             textAlign: labelAlign,
           },
           textContext,

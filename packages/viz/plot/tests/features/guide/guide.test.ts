@@ -208,6 +208,13 @@ describe('lowerGuide（契约）', () => {
     expect((title.position as [number, number])[1]).toBe(135);
   });
 
+  it('轴标题下沉共享溢出字段到 Node layout', () => {
+    const flow = { textWrap: 'nowrap', textOverflow: { mode: 'ellipsis', maxLines: 2 } } as const;
+    const { axisLayer } = lowerGuide({ type: 'axis', dimension: 'y', title: { text: 'Revenue', ...flow } }, ctx);
+    const title = nodeByText(axisLayer as IRScope, 'Revenue');
+    expect(title.layout).toMatchObject(flow);
+    expect(title.style).not.toHaveProperty('textOverflow');
+  });
   it('保留显式 y 轴标题旋转角', () => {
     const { axisLayer } = lowerGuide({ type: 'axis', dimension: 'y', title: { text: 'Revenue', rotate: 0 } }, ctx);
     const title = nodeByText(axisLayer as IRScope, 'Revenue');

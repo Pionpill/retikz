@@ -178,9 +178,9 @@ Produced in `resolve` (<ApiSourceLink label="CanonicalNode" path="packages/kerne
 {
   id: 'A',
   shape: { name: 'rectangle', definition: rectangleShapeDefinition, params: {} },
-  boundary: { name: 'rectangle', definition: rectBoundaryDefinition, params: {}, isShape: true },
-  style: { stroke: { kind: 'color', value: '#18181b' }, strokeWidth: 1.5, /* ... */ },
-  layout: { minimumSize: { width: 60, height: 40 }, padding: { x: 10, y: 6 }, /* ... */ },
+  boundary: { name: 'rectangle', definition: rectangleShapeDefinition, params: {}, isShape: true },
+  style: { stroke: 'currentColor', strokeWidth: 1, /* ... */ },
+  layout: { minimumSize: { width: 60, height: 40 }, padding: { top: 8, right: 8, bottom: 8, left: 8 }, /* ... */ },
   text: { /* resolved text block with font, size, and alignment */ },
 }
 ```
@@ -195,7 +195,7 @@ Produced in `compile` (<ApiSourceLink label="CompiledNode" path="packages/kernel
   layout: {
     overall: {
       geometry: {
-        rect: { center: [0, 0], width: 60, height: 40, rotate: 0 },
+        rect: { x: 0, y: 0, width: 60, height: 40, rotate: 0 },
         contentCenter: [0, 0],
         contentSize: { width: 9.2, height: 16 },
       },
