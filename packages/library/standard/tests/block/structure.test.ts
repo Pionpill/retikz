@@ -403,7 +403,14 @@ describe('Block 内部结构编译', () => {
       id: 'title',
       text: 'Title',
       style: { fill: 'none', stroke: 'none', font: { size: 20, weight: 600, family: 'serif' } },
-      layout: { padding: 0, margin: 0, minimumSize: 0 },
+      layout: {
+        padding: 0,
+        margin: 0,
+        minimumSize: 0,
+        textAlign: 'start',
+        textWrap: 'nowrap',
+        textOverflow: { mode: 'ellipsis', maxLines: 1 },
+      },
     };
     expect(compile(title).output.scene).toEqual(compile(ordinary).output.scene);
     expect(description).toMatchObject({ type: 'blockDescription', text: 'Description' });
@@ -481,5 +488,143 @@ describe('Block 内部结构编译', () => {
     );
     expect(bounds(ctor, 'cVal').x).toBe(bounds(ctor, 'cLbl').x);
     expect(bounds(ctor, 'cVal').y).toBeGreaterThan(bounds(ctor, 'cLbl').y);
+
+    const rowGapSection = compile(blockSection({ children: [node('a'), node('b')] }));
+    const colGapSection = compile(blockSection({ fieldDirection: 'column', children: [node('a'), node('b')] }));
+    const customGapSection = compile(
+      blockSection({ fieldDirection: 'column', gap: 10, children: [node('a'), node('b')] }),
+    );
+    expect(bounds(rowGapSection, 'b').y - (bounds(rowGapSection, 'a').y + bounds(rowGapSection, 'a').height)).toBe(4);
+    expect(bounds(colGapSection, 'b').y - (bounds(colGapSection, 'a').y + bounds(colGapSection, 'a').height)).toBe(6);
+    expect(
+      bounds(customGapSection, 'b').y - (bounds(customGapSection, 'a').y + bounds(customGapSection, 'a').height),
+    ).toBe(10);
+  });
+
+  it('description 左对齐换行，title 与 note 默认单行省略', () => {
+    const texts = (primitives: ReadonlyArray<ScenePrimitive>): Array<Extract<ScenePrimitive, { type: 'text' }>> =>
+      primitives.flatMap(primitive =>
+        primitive.type === 'text' ? [primitive] : primitive.type === 'group' ? texts(primitive.children) : [],
+      );
+    const result = compile(
+      block({
+        size: { x: { kind: 'fixed', value: 180 } },
+        note: 'extends VeryLongBaseClassName',
+        children: [
+          blockHeader({
+            children: [
+              blockTitle({ id: 'title', text: 'VeryLongBlockTitleIdentifier' }),
+              blockDescription({
+                id: 'desc',
+                text: '补全默认值、折入缩放并绑定形状与连接面，并在固定宽度卡片中自动折行且保持首部对齐',
+              }),
+            ],
+          }),
+        ],
+      }),
+    );
+    const allTexts = texts(result.output.scene.primitives);
+    const titleText = allTexts.find(item => item.fontWeight === 600);
+    const noteText = allTexts.find(item => item.fill === 'gray');
+    const descText = allTexts.find(item => item.opacity === 0.7);
+    expect(titleText).toBeDefined();
+    expect(titleText!.align).toBe('start');
+    expect(titleText!.lines).toHaveLength(1);
+    expect(titleText!.lines[0].text.endsWith('…')).toBe(true);
+    expect(noteText).toBeDefined();
+    expect(noteText!.align).toBe('start');
+    expect(noteText!.lines).toHaveLength(1);
+    expect(noteText!.lines[0].text.endsWith('…')).toBe(true);
+    expect(descText).toBeDefined();
+    expect(descText!.align).toBe('start');
+    expect(descText!.lines.length).toBeGreaterThan(1);
+    expect(result.observed.slotSize.width).toBe(180);
+  });
+
+  it('双列 row 字段固定宽度下严格按比例省略并保留 gap，无固定宽度时不误截断；column 与无 label 保持左对齐换行', () => {
+    const texts = (primitives: ReadonlyArray<ScenePrimitive>): Array<Extract<ScenePrimitive, { type: 'text' }>> =>
+      primitives.flatMap(primitive =>
+        primitive.type === 'text' ? [primitive] : primitive.type === 'group' ? texts(primitive.children) : [],
+      );
+    const fixed = compile(
+      block({
+        size: { x: { kind: 'fixed', value: 270 } },
+        children: [
+          blockContent({
+            children: [
+              blockSection({
+                title: 'Attributes',
+                children: [
+                  blockField({ label: { id: 'lbl1', text: 'mode' }, value: { id: 'val1', text: 'ThemeMode' } }),
+                  blockField({
+                    label: { id: 'lbl2', text: 'boundaryRegistry' },
+                    value: { id: 'val2', text: 'CanonicalNodeBoundary' },
+                  }),
+                ],
+              }),
+              blockSection({
+                title: 'Body',
+                children: [
+                  blockField({
+                    value: { id: 'bodyVal', text: 'mergeNodeStyle resolve padding margin and bind boundary shape' },
+                  }),
+                ],
+              }),
+              blockMethodSection({
+                children: [
+                  blockField({
+                    label: { id: 'colLbl', text: 'resolveNodeWithLongName' },
+                    value: {
+                      id: 'colVal',
+                      text: '(source: IRNode, context: NodeResolveContext) => CanonicalNode',
+                    },
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+    );
+    // 270 - content(24) - section(16) = 230；扣除 gap(8) 得 222，1:2 比例下值列固定从 20 + 74 + 8 = 102 开始
+    expect(bounds(fixed, 'val1').x).toBeCloseTo(bounds(fixed, 'val2').x);
+    expect(bounds(fixed, 'val2').x - (bounds(fixed, 'lbl2').x + bounds(fixed, 'lbl2').width)).toBeGreaterThanOrEqual(8);
+    expect(bounds(fixed, 'val2').x + bounds(fixed, 'val2').width).toBeLessThanOrEqual(250);
+
+    const fixedTexts = texts(fixed.output.scene.primitives);
+    const truncatedLabel = fixedTexts.find(item => item.lines[0].text.startsWith('boundary'));
+    const truncatedValue = fixedTexts.find(item => item.lines[0].text.startsWith('Canonical'));
+    const wrappedBody = fixedTexts.find(item => item.lines[0].text.startsWith('mergeNodeStyle'));
+    const wrappedMethodSig = fixedTexts.find(item => item.lines[0].text.startsWith('(source:'));
+    expect(truncatedLabel?.lines).toHaveLength(1);
+    expect(truncatedLabel?.lines[0].text.endsWith('…')).toBe(true);
+    expect(truncatedValue?.lines).toHaveLength(1);
+    expect(truncatedValue?.lines[0].text.endsWith('…')).toBe(true);
+    expect(wrappedBody?.align).toBe('start');
+    expect(wrappedBody!.lines.length).toBeGreaterThan(1);
+    expect(wrappedMethodSig?.align).toBe('start');
+    expect(wrappedMethodSig!.lines.length).toBeGreaterThan(1);
+
+    // 未指定固定宽度时，双列 row 字段按比例撑开且完整展示，不触发误截断
+    const autoSized = compile(
+      block({
+        children: [
+          blockContent({
+            children: [
+              blockSection({
+                title: 'Attributes',
+                children: [
+                  blockField({ label: 'boundaryRegistry', value: 'id' }),
+                  blockField({ label: 'mode', value: 'CanonicalNodeBoundary' }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+    );
+    const autoTexts = texts(autoSized.output.scene.primitives).flatMap(item => item.lines.map(line => line.text));
+    expect(autoTexts).toContain('boundaryRegistry');
+    expect(autoTexts).toContain('CanonicalNodeBoundary');
   });
 });

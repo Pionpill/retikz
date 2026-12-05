@@ -81,8 +81,8 @@ export type CompiledNodeLayout = {
   labels?: Array<NodeLabelLayout>;
 };
 
-/** 应用节点尺寸约束后的形状布局，不包含节点位置 */
-export type NodeShapeLayout = {
+/** 应用节点尺寸约束后的外框布局，不包含节点位置 */
+export type NodeFrameLayout = {
   /** 最终正文排版采用的宽度预算；省略表示不限制宽度 */
   contentWidthBudget?: number;
   /** 应用最小尺寸与固定宽度后的视觉尺寸 */
@@ -111,8 +111,8 @@ export type PreparedNodeLayout = {
   overall?: CompiledNodeLayout;
   /** 已适用于当前最终宽度条件的正文排版 */
   content?: NodeContentLayout;
-  /** 已适用于当前内容和节点约束的形状尺寸 */
-  shape?: NodeShapeLayout;
+  /** 已适用于当前内容和节点约束的外框尺寸 */
+  frame?: NodeFrameLayout;
   /** 最终节点位置；缺省时读取当前定位依赖 */
   placement?: NodePlacement;
   /** 与当前 Canonical 标签顺序对应的阶段产物；缺项按需计算 */
@@ -139,8 +139,8 @@ export type PreparedNodeEmit = {
   overall?: NodeEmitOutput;
   /** 正文图元；空绘制结果表示已计算的空正文 */
   content?: Array<ScenePrimitive>;
-  /** 形状 provider 输出的图元结构及外观 */
-  shape?: Array<ScenePrimitive>;
+  /** 形状 provider 输出的节点外框图元及外观 */
+  frame?: Array<ScenePrimitive>;
   /** 按当前标签顺序对应的绘制结果，空对象表示需要计算 */
   labels?: Array<PreparedNodeLabelEmit>;
 };

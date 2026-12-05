@@ -11,13 +11,13 @@ description: 了解 @retikz/core 的内部架构分层、100% 可序列化 IR �
 
 包内按单向依赖划分成七个层次：浅灰是最底层的错误与绘图几何工具，橙色突出数据与扩展契约核心，其余中性卡片负责内置能力装配与各编译阶段。
 
-<ComponentPreview files="core-layers" size="lg" hideCode type="flow" />
+<ComponentPreview files="core-layers" mode="simple" type="flow" />
 
 这种自上而下的单向层次保证了关注点分离：底层的 IR 声明、扩展接口与 `Scene` 产物契约保持稳定，内置能力注册表、声明解析和元素编译都建立在这套契约之上。
 
 ## 可序列化 IR 与 Schema 契约
 
-**IR 是所有上层入口（React JSX、Vanilla API、JSON 文档与 LLM 生成）共享的公共语言。** 进入 IR 的所有字段都保持 100% 可 JSON 序列化，确保一份场景声明可以完整落盘、跨进程传输或直接由模型生成。
+**IR 是所有上层入口共享的公共语言**（涵盖 React JSX、Vanilla API、JSON 文档与 LLM 生成）。进入 IR 的所有字段都保持 100% 可 JSON 序列化，确保一份场景声明可以完整落盘、跨进程传输或直接由模型生成。
 
 - **版本锚定与根入口**：整份场景声明由 <ApiSourceLink label="SceneSchema" path="packages/kernel/core/src/schemas/scene/scene.ts" startLine={49}>`SceneSchema`</ApiSourceLink> 约束，版本号锚定在 <ApiSourceLink label="CURRENT_IR_VERSION" path="packages/kernel/core/src/schemas/scene/scene.ts" startLine={20}>`CURRENT_IR_VERSION`</ApiSourceLink>（当前为 `1`），方便持久化场景识别协议演进。
 - **入口校验与稀疏保留**：外部 JSON 或不受信任的输入在入口过一次 Zod 校验，拦截非法字段与越界值；校验过程中保留“作者省略字段”的稀疏形态，把缺省样式的补全留给后续的 Scope 继承与 Theme 系统。
@@ -128,9 +128,9 @@ scene({
 
 ## 数据形态演进
 
-贯穿整个编译管线，同一个绘图元素会按顺序经历四种明确命名的数据形态：**`InputXxx` → `IRXxx` → `CanonicalXxx` → `CompiledXxx`**。
+贯穿整个编译管线，同一个绘图元素会按顺序经历四种明确命名的数据形态：**`InputXxx` → `IRXxx` → `CanonicalXxx` → `CompiledXxx`**。观察下图中每个箭头对应的转换阶段，以及各形态归属的包边界：
 
-<ComponentPreview files="data-lifecycle" size="sm" hideCode type="flow" />
+<ComponentPreview files="data-lifecycle" mode="simple" type="flow" />
 
 | 数据形态       | 归属层                              | 如何生成                                                                         | 核心特征与作用                                                                                                                                                                                                                                         |
 | -------------- | ----------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -210,7 +210,7 @@ scene({
 </DocStep>
 </DocSteps>
 
-这套四态划分让每一层的职责边界一眼可见：**只有 `IRXxx` 负责持久化与跨界传输，`CanonicalXxx` 只承接供内部编译消费的规范化数据，`CompiledXxx` 只表达几何与图元结果**——渲染后端最终消费的 `Scene` 则是所有 `CompiledXxx` 汇总后的完整场景快照。
+这套四态划分让每一层的职责边界一眼可见：**只有 `IRXxx` 负责持久化与跨界传输，`CanonicalXxx` 只承接供内部编译消费的规范化数据，`CompiledXxx` 只表达几何与图元结果**——渲染后端最终消费的 `Scene` 则是所有 `CompiledXxx` 汇总后的完整场景快照。少数需要在解析期把能力定义与规范化载荷打包返回的元素（Path 与 Composite）将解析产物命名为 `PathResolution` / `CompositeResolution`，Composite 的编译回调则通过双向协议返回 `CompositeEvaluationResult`，但仍遵循同一四态边界。
 
 ## 错误与诊断的三级隔离
 

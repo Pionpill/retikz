@@ -3,90 +3,198 @@ title: Element / Path
 description: 'Trace Path end-to-end across Core resolution and compilation: definition binding and policy checks, generic PathDefinition host protocol, built-in stroke algorithms, and PreparedPath slices'
 ---
 
-**The key architectural boundary in Path is separating the generic Path host contract from the built-in `stroke` algorithm.** Building on [Element / Coordinate](/kernel/packages/core/coordinate) and published node boundaries from [Element / Node](/kernel/packages/core/node), this page traces `resolvePath → compilePath`: every custom `kind` (ribbons, double lines, springs) plugs into the same host boundary, while only built-in `stroke` (or definitions delegating to it) runs the standard stroke pipeline.
+**Path is where target references, path geometry, and along-path decorations compile into vector primitives inside Core.** Building on [Element / Coordinate](/kernel/packages/core/coordinate) and node boundaries from [Element / Node](/kernel/packages/core/node), this page traces `resolvePath → compilePath` end-to-end: first establishing Path's three data layers, then walking through declaration resolution, compilation, and the built-in `stroke` pipeline.
 
-## Pipeline: generic host vs built-in `stroke`
+## Data layers and conversion pipeline
 
-Function <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={471}>`resolvePath`</ApiSourceLink> produces <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={322}>`PathResolution`</ApiSourceLink> containing <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={162}>`CanonicalPath`</ApiSourceLink> and the bound definition. Function <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink> then performs generic target binding and hands a controlled host context to `definition.compile`, producing <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={150}>`CompiledPath`</ApiSourceLink>:
+A path moves through three data structures inside Core: authored <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={111}>`IRPath`</ApiSourceLink>, definition-bound <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={324}>`PathResolution`</ApiSourceLink> (holding <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={164}>`CanonicalPath`</ApiSourceLink>), and final <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={152}>`CompiledPath`</ApiSourceLink> containing target bindings, primitives, and optional stroke slices:
 
-<ComponentPreview files="path-flow" size="md" hideCode type="flow" />
+<DocColumns cols={3}>
+<DocColumn title="IRPath" description="Authored path steps, decorations & style shorthands">
 
-Notice the purple `emitStroke` block: it is the built-in `stroke` implementation. Custom `kind` definitions can delegate to `context.emitStroke()` or emit entirely custom primitives through the same host contract.
+```text showLineNumbers={false}
+IRPath
+├── id / key / type
+├── kind / kindOptions
+├── children (Step[])
+├── cornerRadius / rotate / scale
+├── arrow / label / marks
+├── style
+│   ├── stroke / strokeWidth / fill
+│   ├── dashPattern / lineCap / join
+│   └── opacity / shadow / fillRule
+└── zIndex / animations / meta
+```
 
-## Resolution: what `resolvePath` fixes exclusively
+</DocColumn>
+<DocColumn title="PathResolution" description="Bound PathDefinition with normalized path config">
 
-Beyond shared style inheritance and theme color mixing covered in [Contract / Declaration Resolution](/kernel/packages/core/resolution), <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={471}>`resolvePath`</ApiSourceLink> handles three Path-specific tasks:
+```text showLineNumbers={false}
+PathResolution
+├── definition (PathDefinition)
+├── stroke? (arrows / marks bound)
+└── canon (CanonicalPath)
+    ├── id / key / kind
+    ├── children (CanonicalStep[])
+    ├── cornerRadius / rotate / scale
+    ├── arrow / label[] / marks[]
+    ├── stroke / fill (Paint)
+    └── zIndex / animations / meta
+```
 
-### Decoration colors and upfront policy assertions
+</DocColumn>
+<DocColumn title="CompiledPath" description="Target bindings, snapshotted primitives & stroke slices">
 
-Resolves contextual colors across arrows, step/path labels, and along-path marks, and enforces two policies before compilation—`endpointOverlap` host constraints and label interruption rules (**only unfilled built-in `stroke` paths allow automatic label interruption**; invalid settings fail during resolution).
+```text showLineNumbers={false}
+CompiledPath
+├── targets (Map<path, Target>)
+├── emit (PathEmitOutput | null)
+│   ├── primitives[]
+│   └── boundsPoints[]
+├── stroke? (PreparedStrokePath)
+│   ├── layout (overall / geometry /
+│   │   metrics / positions / labels /
+│   │   marks / body)
+│   └── emit (overall / body /
+│       arrows / labels / marks)
+└── style.shadow
+```
 
-### `PathDefinition` binding and Schema fast/slow paths
+</DocColumn>
+</DocColumns>
 
-Binds <ApiSourceLink label="PathDefinition" path="packages/kernel/core/src/contract/path/path.ts" startLine={171}>`PathDefinition`</ApiSourceLink> by `kind` (defaulting to `'stroke'`) via <ApiSourceLink label="resolvePathDefinition" path="packages/kernel/core/src/resolve/path/provider.ts" startLine={26}>`resolvePathDefinition`</ApiSourceLink> and validates its Schema. Built-in `StrokePathSchema` reuses already-resolved colors directly; custom schemas that transform path fields trigger a second contextual-color pass.
+By responsibility, Path properties fall into six groups:
 
-### Canonicalization and on-demand arrow / mark binding
+| Category           | Properties                                    | Description                                                                                                                                       |
+| ------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Identity**       | `id`, `key`, `type`                           | Identifies the path instance, sibling slot, and element tag; resolution preserves the primary ID for target indexing and scene output             |
+| **Path kind**      | `kind`, `kindOptions`                         | Selects the path provider and passes provider-specific JSON options; resolution binds `PathDefinition`, routing compilation to built-in or custom |
+| **Geometry**       | `children`, `cornerRadius`, `rotate`, `scale` | Describes path steps, corner rounding, and whole-path transforms; resolution normalizes steps, while compilation binds targets and builds paths   |
+| **Decorations**    | `arrow`, `label`, `marks`                     | Defines endpoint arrows, labels, and along-path marks; resolution binds built-in providers, while compilation places and shortens                 |
+| **Visual effects** | `style`, `zIndex`, `animations`               | Controls stroke, fill, dashes, shadow, draw order, and animation tracks; resolution inherits theme paints and validates tracks for emission       |
+| **External data**  | `meta`                                        | Carries custom JSON metadata attached to the path; does not affect geometry or decorations and passes through unchanged to Scene primitives       |
 
-Normalizes `label` and `marks` arrays and resolves `fill` / `stroke` paints. **Only built-in `stroke`** immediately invokes <ApiSourceLink label="resolveStrokePathProviders" path="packages/kernel/core/src/resolve/path/provider.ts" startLine={113}>`resolveStrokePathProviders`</ApiSourceLink> to bind arrow and mark definitions; custom path kinds bind them only if they request stroke emission.
+Two transitions drive these layers: <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={471}>`resolvePath`</ApiSourceLink> builds `PathResolution`, and <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink> runs target binding followed by `emitDefinedPath` (with built-in `stroke` invoking `emitStroke`) to produce `CompiledPath`. Below, <ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={142}>`PreparedPathCompilation`</ApiSourceLink> lets callers skip validated `targets`, `stroke`, or `emit` slices:
 
-## Target binding and cursor semantics
+<ComponentPreview files="path-flow" mode="simple" type="flow" />
 
-Step targets in <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={111}>`PathSchema`</ApiSourceLink> follow <ApiSourceLink label="TargetSchema" path="packages/kernel/core/src/schemas/path/target.ts" startLine={21}>`TargetSchema`</ApiSourceLink>'s seven forms (coordinate, polar, node target, `relative`, `relativeAccumulate`, `offset`, `between`).
+Inside `compilePath`, custom `kind` definitions can call `context.emitStroke()` to reuse the built-in stroke pipeline or emit entirely custom primitives through the same host contract.
 
-Once references are ready, <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/compile/path/target/bind.ts" startLine={174}>`bindPathTargets`</ApiSourceLink> produces <ApiSourceLink label="BoundPathResolution" path="packages/kernel/core/src/compile/path/types.ts" startLine={134}>`BoundPathResolution`</ApiSourceLink>, mapping each target path to a <ApiSourceLink label="TargetResolution" path="packages/kernel/core/src/compile/path/types.ts" startLine={59}>`TargetResolution`</ApiSourceLink> (local `point`, world `referencePoint`, geometry, and `canonicalBoundary`).
+## Resolution: policy assertions, kind binding, and lazy decorations
 
-**Relative cursor rules**: Plain `relative` measures from the active reference without shifting the base, whereas `relativeAccumulate` advances the reference cursor to the newly evaluated point. Relative targets following `axis-line` or `smooth` steps depend on generated intermediate geometry and stay deferred to the geometry cursor.
+Beyond shared style inheritance and theme color mixing covered in [Contract / Declaration Resolution](/kernel/packages/core/resolution), <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={471}>`resolvePath`</ApiSourceLink> executes a four-stage dependency chain: mix style/decoration colors and assert policies upfront, bind `PathDefinition` (re-mixing colors only if a custom schema transforms fields), normalize steps and paints, and eagerly bind arrow/mark providers only for built-in `stroke`:
 
-<ComponentPreview files="path-relative" size="md" hideCode type="illustration" />
+<ComponentPreview files="path-resolve-flow" mode="simple" type="flow" />
 
-## Generic `PathDefinition` host contract
+The concrete inputs, <ApiSourceLink label="PathResolveContext" path="packages/kernel/core/src/resolve/path/types.ts" startLine={268}>`PathResolveContext`</ApiSourceLink> registries, and <ApiSourceLink label="resolvePathDefinition" path="packages/kernel/core/src/resolve/path/provider.ts" startLine={26}>`resolvePathDefinition`</ApiSourceLink> lookup path map onto the contract below:
 
-`PathDefinition.compile` receives a narrowed host view derived from <ApiSourceLink label="PathCompileContext" path="packages/kernel/core/src/compile/path/types.ts" startLine={85}>`PathCompileContext`</ApiSourceLink> with four strict invariants:
+<ComponentPreview files="path-resolve" mode="simple" type="code" />
 
-1. **Resources go through the host**: Definitions never emit their own `resources` tables; paints register via `registerPaint`, and the host validates every emitted resource reference before snapshot return.
-2. **No double wrapping**: Built-in `stroke` simply returns `context.emitStroke()`, whose output is already wrapped and snapshotted—never pass it through `wrapOutput` again.
-3. **`null` vs `undefined`**: Field <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={150}>`CompiledPath.emit`</ApiSourceLink> being `null` is a valid empty emission (such as a zero-length path), whereas `PreparedPathCompilation.emit === undefined` means the slice has not been computed yet.
-4. **Multi-primitive emission**: A single Path may emit groups, arrows, marks, and labels alongside strokes (producing multiple primitives or <ApiSourceLink label="PathPrimitive" path="packages/kernel/core/src/contract/scene/path.ts" startLine={160}>`PathPrimitive`</ApiSourceLink> entries).
+| Resolution step               | Core behavior                                                                                                                                                              |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Colors & feature checks**   | Resolves contextual colors for the path, arrows, labels, and along-path marks, and ensures automatic label interruption applies only to unfilled built-in `stroke`         |
+| **Kind binding & fast path**  | Looks up the path definition by `kind` (default `'stroke'`); built-in strokes reuse prior colors directly, while custom kinds that rewrite fields trigger a second pass    |
+| **Normalization & lazy bind** | Normalizes `label` / `marks` arrays and resolves fill/stroke paints; **only built-in `stroke`** eagerly binds arrow and mark definitions, keeping custom kinds lightweight |
 
-## Built-in `stroke`: four geometry and decoration steps
+## Compilation: target binding, host contract, and slice skipping
 
-Beside our running rectangle A → B scene (`[30, 0] → [150, 0]`), the pair of circles below contrasts explicit center coordinates (left) against boundary-aware node targets with a label and endpoint arrow (right):
+During compilation, <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink> splits execution into two stages organized around three incrementally reusable slices:
 
-<ComponentPreview files="path-example" size="lg" hideCode type="illustration" />
+- **`targets` (target binding)**: once references are ready, resolves all seven step-target forms into a step-indexed lookup table; hitting `prepared.targets` skips lookups and replays cached targets;
+- **`emitDefinedPath` (controlled host boundary)**: derives an isolated context for the bound definition to run either built-in `stroke` (consuming `prepared.stroke` slices) or a custom provider, then snapshots the output;
+- **`prepared.emit` top-level bypass**: when callers supply a validated full output (including a legal `null` empty draw), target binding and provider compilation are skipped altogether.
 
-Inside <ApiSourceLink label="StrokePathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={122}>`StrokePathSchema`</ApiSourceLink>'s built-in `stroke` pipeline, Core runs four pure geometric steps:
+<ComponentPreview files="path-compile-flow" mode="simple" type="flow" />
 
-### Cursor commands and boundary clipping
+<ComponentAlert
+  type="tip"
+  title="Why does Path have a top-level prepared.emit early return unlike Node and Scope?"
+  description={
+    <>
+      Node and Scope must always publish <code>layout.overall</code> (contours, anchors, or envelopes) for downstream
+      references even when <code>emit.overall</code> hits. Path is a terminal consumer that publishes no reference
+      geometry and supports custom <code>kind</code> definitions without a <code>stroke</code> layout/emit split, so a
+      valid <code>prepared.emit</code> (including legal <code>null</code>) can short-circuit{' '}
+      <code>bindPathTargets</code> and provider compilation immediately.
+    </>
+  }
+/>
 
-The geometry cursor lowers `move`, `line`, `axis-line`, `fold`, `curve`, `cubic`, `bend`, `smooth`, `arc`, `rectangle`, `circlePath`, `ellipsePath`, and `cycle` steps using <ApiSourceLink label="PathTargetView" path="packages/kernel/core/src/compile/path/types.ts" startLine={37}>`PathTargetView`</ApiSourceLink>:
+The concrete contracts for <ApiSourceLink label="PathCompileContext" path="packages/kernel/core/src/compile/path/types.ts" startLine={85}>`PathCompileContext`</ApiSourceLink>, <ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={142}>`PreparedPathCompilation`</ApiSourceLink>, `bindPathTargets`, and `emitDefinedPath` are shown below:
 
-- **Bare node targets**: Intersect the connection boundary along segment direction; polylines also run `clipPolylineTarget` to strip interior prefixes/suffixes inside target nodes.
-- **Curves and rounded corners**: Cubic curves attach along control-point direction rather than intersecting the full Bezier analytically; rounded corners splice arc commands at eligible line joins before downstream decorations sample the path.
-- **Missing targets**: Skipped or reported through segment and host diagnostics.
+<ComponentPreview files="path-compile" mode="simple" type="code" />
 
-<ComponentPreview files="path-clipping" size="md" hideCode type="illustration" />
+Below, we first map every `Prepared` cache hit path, then trace target indexing, host-boundary invariants, and the built-in `stroke` implementation (for user-facing cursor, clipping, label-gap, and arrow-shortening examples, see [Components / Path Implementation](/kernel/components/path/mechanism)).
 
-### Labels, interruption gaps, and marks
+### `Prepared` cache hits and slice reuse
 
-Functions <ApiSourceLink label="layoutStrokeLabels" path="packages/kernel/core/src/compile/path/stroke/decoration/labels.ts" startLine={23}>`layoutStrokeLabels`</ApiSourceLink> and <ApiSourceLink label="layoutStrokeMarks" path="packages/kernel/core/src/compile/path/stroke/decoration/decorations.ts" startLine={53}>`layoutStrokeMarks`</ApiSourceLink> sample the lowered geometry to place <ApiSourceLink label="PathLabelSchema" path="packages/kernel/core/src/schemas/path/label.ts" startLine={33}>`PathLabelSchema`</ApiSourceLink> and <ApiSourceLink label="PathMarkPlacementSchema" path="packages/kernel/core/src/schemas/path/mark.ts" startLine={57}>`PathMarkPlacementSchema`</ApiSourceLink> along tangent angles. Step-level labels sample their own step; path-level labels sample the full path. On **unfilled built-in strokes**, interrupting labels project their visual box plus `gap` into body break intervals.
+Core holds no cross-run state, yet <ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={142}>`PreparedPathCompilation`</ApiSourceLink> and built-in <ApiSourceLink label="PreparedStrokePathCompilation" path="packages/kernel/core/src/compile/path/stroke/types.ts" startLine={184}>`PreparedStrokePathCompilation`</ApiSourceLink> expose multi-level hit points from top-level bypass down to per-label and per-mark slices so callers skip unchanged work:
 
-In the `[0, 0] → [240, 0]` segment below, the midpoint label opens a gap of `8` on each side, while marks at `0.2` and `0.8` align with the tangent.
+<ComponentPreview files="path-prepared-flow" mode="simple" type="flow" />
 
-<ComponentPreview files="path-label-marks" size="lg" hideCode type="illustration" />
+The table below summarizes the relative compute cost (grounded in <ApiSourceLink label="path.bench.ts" path="packages/kernel/core/benchmarks/compile/path.bench.ts" startLine={1}>`path.bench.ts`</ApiSourceLink> workloads) and primary work skipped by each cacheable slice:
+
+| Category        | Cache property                    | Compute cost | Brief description                                                                      |
+| --------------- | --------------------------------- | ------------ | -------------------------------------------------------------------------------------- |
+| **Overall**     | `emit`                            | High         | Top-level bypass (including legal `null`); skips target binding, host, and all strokes |
+| `Top-level`     | `targets`                         | Low-Med      | Reference lookups, target evaluation, and step restoration (empty Map is valid)        |
+| `stroke.layout` | `overall`                         | High         | Full stroke layout bypass; skips geometry, metrics, decorations, and body splitting    |
+|                 | `geometry`                        | Med-High     | Step cursor lowering, node boundary clipping, and dual-buffer corner rounding          |
+|                 | `metrics` / `originalMetrics`     | Med-High     | Lazy arc-length sampling model; `originalMetrics` survives corner-radius-only edits    |
+|                 | `positions`                       | Low-Med      | Dual-mode (`original` / `effective`) along-path position index                         |
+|                 | `labels` (`steps[i]` / `host[i]`) | Medium       | Per-label text measurement (`measurement`) and along-path offset placement             |
+|                 | `marks[i].placement`              | Low-Med      | Per-mark path sampling point and tangent orientation transform                         |
+|                 | `body`                            | Medium       | Arrow contact pullbacks, protected ranges, interruption merging, and curve splitting   |
+| `stroke.emit`   | `overall`                         | High         | Short-circuits at `compileStrokePath` entry, skipping `stroke.layout` as well          |
+|                 | `body`                            | Medium       | Endpoint arrow evaluation, paint registration, and stroke body primitive emission      |
+|                 | `arrows` (`start` / `end`)        | Low          | Active only on `body` miss; skips start/end arrow provider local primitives            |
+|                 | `labels` (`steps[i]` / `host[i]`) | Low-Med      | Per-label local text/TeX primitives (`content`) or placed label primitive (`overall`)  |
+|                 | `marks[i]`                        | Low-Med      | Per-mark provider local primitives (`content`) or materialized group (`overall`)       |
+
+### `bindPathTargets`: `PropertyPath` indexing and deferred cursor expansion
+
+Function <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/compile/path/target/bind.ts" startLine={174}>`bindPathTargets`</ApiSourceLink> resolves the seven forms of <ApiSourceLink label="TargetSchema" path="packages/kernel/core/src/schemas/path/target.ts" startLine={21}>`TargetSchema`</ApiSourceLink> into <ApiSourceLink label="BoundPathResolution" path="packages/kernel/core/src/compile/path/types.ts" startLine={136}>`BoundPathResolution`</ApiSourceLink>:
+
+<ComponentPreview files="path-bind-targets" mode="simple" type="flow" />
+
+- **Indexed by step slot with direct cache replay**: Every step target (node reference, coordinate, or offset) is stored in a lookup table keyed by its step index and field. On a cache hit, those resolved targets are written straight back into the steps without re-querying namespaces—even an empty table counts as a valid hit when a path has no targets.
+- **Two relative-offset modes and deferred expansion**: A plain relative offset shifts from the current reference without moving it, whereas an accumulating offset advances the cursor to the new point. After an orthogonal (`axis-line`) or `smooth` step whose intermediate geometry is not yet known, trailing relative targets are left untouched for the downstream geometry cursor to expand from the real preceding point.
+
+### `emitDefinedPath`: host isolation and output snapshotting
+
+Function <ApiSourceLink label="emitDefinedPath" path="packages/kernel/core/src/compile/path/host/emit.ts" startLine={32}>`emitDefinedPath`</ApiSourceLink> provides a single controlled execution boundary for both built-in `stroke` and custom path kinds, then packages the output:
+
+<ComponentPreview files="path-emit-defined" mode="simple" type="flow" />
+
+- **Single-wrap guarantee**: Built-in `stroke` returns an already wrapped result with transforms and metadata in place; only custom-drawn primitives invoke the host wrapper, preventing double-wrapped groups.
+- **Empty draw (`null`) vs. cache miss (`undefined`)**: Returning `null` means the path was compiled and legitimately draws nothing (such as a zero-length path), whereas `undefined` means no cached output was supplied and compilation must run.
+- **Scheduling stays outside Core**: Queuing forward-referenced paths, flushing once target nodes are ready, and deciding when cached slices expire all belong to Reconciler (see [Execution / Compilation Scheduling](/kernel/packages/reconciler/compile-scheduling)).
+
+## Built-in `stroke`: `layoutStrokePath` and `emitStrokePath` pipeline
+
+Core strictly separates the generic Path host contract from the built-in `stroke` algorithm: every custom `kind` (ribbons, double lines, springs) plugs into the same `PathDefinition` host boundary, while only built-in `stroke` (or definitions explicitly calling `context.emitStroke()`) enters the standard <ApiSourceLink label="compileStrokePath" path="packages/kernel/core/src/compile/path/stroke/compile.ts" startLine={8}>`compileStrokePath`</ApiSourceLink> pipeline. Like `Node`, it splits into **`layoutStrokePath`** (geometry, lazy arc-length metrics, decorations, and body splitting) and **`emitStrokePath`** (three primitive lanes plus wrapping), each supporting either `overall` short-circuiting or per-slice reuse:
+
+<ComponentPreview files="path-stroke-flow" mode="simple" type="flow" />
+
+### Geometry lowering, dual command buffers, and lazy metrics
+
+In the first half of <ApiSourceLink label="layoutStrokePath" path="packages/kernel/core/src/compile/path/stroke/layout.ts" startLine={17}>`layoutStrokePath`</ApiSourceLink>, Core materializes geometry and lazily builds arc-length models:
+
+<ComponentPreview files="path-stroke-geometry" mode="simple" type="flow" />
+
+- **Cursor lowering and node boundary clipping**: Steps are walked in order to emit concrete lines and curves, intersecting node boundaries so connectors stop cleanly at node edges instead of piercing interiors. Multi-segment polylines also trim segments that pass through a node, and Core notes whether each endpoint came from an automatic boundary intersection for downstream arrow placement.
+- **Pre- and post-rounding geometry**: When corner rounding rewrites corners, Core keeps both the rounded path and the original unrounded path (sharing one buffer when unrounded so no extra copy is made). Labels and marks can therefore sample either the original polyline or the rounded curve accurately.
+- **Skip arc-length indexing on plain lines**: Arc-length sampling and position indices are built only when at least one label or mark needs placement or an interrupting label needs to split the stroke; plain connectors bypass that work completely.
 
 ### Endpoint arrows and body shortening
 
-Function <ApiSourceLink label="calculateStrokeEndpointContact" path="packages/kernel/core/src/compile/path/stroke/decoration/decorations.ts" startLine={36}>`calculateStrokeEndpointContact`</ApiSourceLink> reads tip and stem pullback geometry from <ApiSourceLink label="PathArrowSchema" path="packages/kernel/core/src/schemas/path/arrow.ts" startLine={47}>`PathArrowSchema`</ApiSourceLink> bindings, and <ApiSourceLink label="lowerStrokeBody" path="packages/kernel/core/src/compile/path/stroke/body.ts" startLine={39}>`lowerStrokeBody`</ApiSourceLink> merges arrow guard zones with label gaps to trim visible stroke sub-segments—**preserving original curve curvature so the arrow tip lands on target without thick stroke caps poking past it**.
+Decoration layout and emission preserve geometric precision while avoiding redundant work on cache hits:
 
-<ComponentPreview files="path-shortening" size="lg" hideCode type="illustration" />
+<ComponentPreview files="path-stroke-body-emit" mode="simple" type="flow" />
 
-Short paths scale arrows down proportionally, and zero-length paths omit endpoint arrows. Marks may share visual arrow definitions without invoking endpoint shortening.
-
-### `PreparedPathCompilation` slices and Reconciler boundary
-
-Type <ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={140}>`PreparedPathCompilation`</ApiSourceLink> exposes three skippable slices: `targets` (a bound Map, where an empty Map is still valid), `emit` (full <ApiSourceLink label="PathEmitOutput" path="packages/kernel/core/src/compile/path/types.ts" startLine={126}>`PathEmitOutput`</ApiSourceLink> or `null`), and `stroke` (built-in stroke intermediate products).
-
-Queuing forward-referenced paths, flushing them into original output slots, `zIndex` sorting, and cross-run invalidation all belong to Reconciler (see [Execution / Compilation Scheduling](/kernel/packages/reconciler/compile-scheduling)).
+- **Arrow protected zones and visible body splitting**: After computing how far start/end arrowheads pull back the stem, Core reserves a small protected zone at each end so label gaps never cut into arrowheads. Pullbacks and label gaps are then merged to slice out visible curve segments without distorting geometry (scaling arrows down on short paths and omitting them at zero length).
+- **Body cache hits also skip arrows and style setup**: Appearance and endpoint arrows are evaluated lazily on demand; when the cached body primitive hits, endpoint arrows and style prep are skipped along with it.
+- **Bounds aggregation and wrapping**: Path skeleton points, label bounds, mark anchor points, and mark primitive extents are combined before applying path-level transforms and metadata to the final output.
 
 ## Further reading
 

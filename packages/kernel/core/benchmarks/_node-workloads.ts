@@ -184,7 +184,7 @@ export const prepareNodeBenchmarkReuse = (
     return {
       layout: {
         content: compiled.layout.content,
-        shape: compiled.layout.shape,
+        frame: compiled.layout.frame,
         ...(reuse === 'body'
           ? {}
           : {
@@ -203,7 +203,7 @@ export const prepareNodeBenchmarkReuse = (
   return {
     layout,
     emit: {
-      shape: compiled.emit.shape,
+      frame: compiled.emit.frame,
       ...(labels === undefined || labels.length === 0
         ? {}
         : {
@@ -247,7 +247,7 @@ export const createNodeBenchmarkUpdate = (kind: 'move' | 'color' | 'label') => {
       : {
           layout: {
             content: fixture.expected.layout.content,
-            shape: fixture.expected.layout.shape,
+            frame: fixture.expected.layout.frame,
             labels: fixture.expected.layout.labels?.map((label, index) =>
               kind === 'label' && index === 0 ? {} : { measurement: label.measurement },
             ),

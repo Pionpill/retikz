@@ -263,7 +263,7 @@ describe('PointMark 坐标方向', () => {
 });
 
 it('Point 固定文字策略投影为 Node.layout 而不是 encoding channel', () => {
-  const flow = { textWrap: 'nowrap', textOverflow: { mode: 'truncate' } } as const;
+  const flow = { textWrap: 'nowrap', textOverflow: { mode: 'trim' } } as const;
   const nodes = render({ properties: flow, encodings: { text: 'text' } });
   expect(nodes[0].layout).toMatchObject(flow);
 });

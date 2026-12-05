@@ -11,7 +11,7 @@ Core 因此把能力装配分成三个清晰对象：**Definition** 是可执行
 
 每个 <ApiSourceLink label="CoreProviderContribution" path="packages/kernel/core/src/contract/provider/types.ts" startLine={105}>`CoreProviderContribution`</ApiSourceLink> 申报两件事：本次场景实际要用的入口键 `roots`，以及可供查找的候选目录 `providers`。函数 <ApiSourceLink label="resolveCoreProviderDependencies" path="packages/kernel/core/src/contract/provider/resolve.ts" startLine={349}>`resolveCoreProviderDependencies`</ApiSourceLink> 沿以下五步将其装配为冻结的编译定义集合：
 
-<ComponentPreview files="provider-overview" size="md" hideCode type="flow" />
+<ComponentPreview files="provider-overview" mode="simple" type="flow" />
 
 下面假设同一张图里同时出现三类输入——**依赖子组件与自定义箭头的 `example/linkPair`**、**两条分别带参数 `p1` / `p2` 的 `path:ribbon`**，以及**目录里顺手携带但本次用不到的 `clip:unused`**——逐步跟踪这五步究竟做了什么：
 
@@ -78,7 +78,9 @@ const bucketed = {
 
 把上面这五步压成一张结构快照，就能一眼看清“索引表 + 传递依赖指针 + 拓扑物化顺序”的对应关系——注意 `clip:unused` 出现在索引表中参与一致性校验，却被排除在底部物化数组之外：
 
-<ComponentPreview files="provider-closure" size="lg" hideCode type="illustration" />
+<ComponentPreview files="provider-closure" mode="simple" type="illustration" />
+
+这样既在入口提前拦截了整份目录的冲突，又保证只有从 `roots` 可达的能力才会真正执行工厂并进入最终冻结表。
 
 ## 完整示例：带传递依赖的 Composite 装配
 

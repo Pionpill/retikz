@@ -9,7 +9,7 @@ description: 使用 @retikz/foundation 提供的 ID 分配、只读 Map、JSON �
 
 编译或构建内部结构时，常常需要给同一作用域内的临时实体分配确定、可复现的编号，但又不想引入全局自增计数器污染多次编译。
 
-调用 <ApiSourceLink label="createIdAllocator" path="packages/kernel/foundation/src/id.ts" startLine={14}>`createIdAllocator(prefix)`</ApiSourceLink> 会返回一个独立的 <ApiSourceLink label="IdAllocator" path="packages/kernel/foundation/src/id.ts" startLine={2}>`IdAllocator`</ApiSourceLink> 实例，每次调用 `next()` 都用 `-` 拼出 `<prefix>-<n>`（从 `0` 开始递增，永不回收旧号；空前缀生成 `-0`、`-1`）。
+调用 <ApiSourceLink label="createIdAllocator" path="packages/kernel/foundation/src/id.ts" startLine={13}>`createIdAllocator(prefix)`</ApiSourceLink> 会返回一个独立的 <ApiSourceLink label="IdAllocator" path="packages/kernel/foundation/src/id.ts" startLine={2}>`IdAllocator`</ApiSourceLink> 实例，每次调用 `next()` 都用 `-` 拼出 `<prefix>-<n>`（从 `0` 开始递增，永不回收旧号；空前缀生成 `-0`、`-1`）。
 
 ```ts
 import { createIdAllocator } from '@retikz/foundation';
@@ -49,8 +49,8 @@ snapshot.get('point') === definition; // true
 
 | 函数                                                                                                                                                       | 是否校验结构 | 是否复制并冻结 | 典型场景                                          |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | -------------- | ------------------------------------------------- |
-| <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={227}>`cloneAndFreezeJson`</ApiSourceLink>               | 是（全树）   | 是（深冻结）   | 把外部配置或 IR 保存为不可变快照                  |
-| <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={215}>`assertPlainDataContainers`</ApiSourceLink> | 仅容器层     | 否             | 读取外部数据前拦住原型链污染、getter、symbol 与环 |
+| <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={228}>`cloneAndFreezeJson`</ApiSourceLink>               | 是（全树）   | 是（深冻结）   | 把外部配置或 IR 保存为不可变快照                  |
+| <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={216}>`assertPlainDataContainers`</ApiSourceLink> | 仅容器层     | 否             | 读取外部数据前拦住原型链污染、getter、symbol 与环 |
 | <ApiSourceLink label="jsonStructuralEquals" path="packages/kernel/foundation/src/json.ts" startLine={239}>`jsonStructuralEquals`</ApiSourceLink>           | 否           | 否             | 快速比较两份合法 JSON 树的值是否等价              |
 
 ### 深冻结与容器断言
@@ -84,7 +84,7 @@ jsonStructuralEquals({ value: 0 }, { value: -0 }); // false
 
 ## 属性路径工具
 
-在编译诊断、增量变更追踪和声明定位里，常需要用结构化数组（<ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={69}>`PropertyPath`</ApiSourceLink> = `ReadonlyArray<string | number>`）来表示对象树里的位置——字符串段对应对象属性，数字段对应数组下标。用字符串拼接路径容易混淆 `"0"` 与 `0`，也无法稳定按祖先/后代排序。
+在编译诊断、增量变更追踪和声明定位里，常需要用结构化数组（<ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={63}>`PropertyPath`</ApiSourceLink> = `ReadonlyArray<string | number>`）来表示对象树里的位置——字符串段对应对象属性，数字段对应数组下标。用字符串拼接路径容易混淆 `"0"` 与 `0`，也无法稳定按祖先/后代排序。
 
 Foundation 提供 6 个配套纯函数：
 
@@ -95,7 +95,7 @@ Foundation 提供 6 个配套纯函数：
 | <ApiSourceLink label="comparePropertyPaths" path="packages/kernel/foundation/src/json.ts" startLine={29}>`comparePropertyPaths`</ApiSourceLink>   | 按段排序：数字按数值大小且排在字符串之前，字符串按码点，祖先排在后代之前     |
 | <ApiSourceLink label="encodePropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={46}>`encodePropertyPath`</ApiSourceLink>       | JSON 编码为可用于 `Map` / `Set` 的稳定键，保留数字与字符串段的区别           |
 | <ApiSourceLink label="formatPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={53}>`formatPropertyPath`</ApiSourceLink>       | 转为人类可读表达式：标识符用点号，数字与特殊键用方括号，空路径显示为 `$`     |
-| <ApiSourceLink label="readPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={69}>`readPropertyPath`</ApiSourceLink>           | 沿路径安全读取自身属性；容器与段类型不匹配、越界或非自身属性返回 `undefined` |
+| <ApiSourceLink label="readPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={70}>`readPropertyPath`</ApiSourceLink>           | 沿路径安全读取自身属性；容器与段类型不匹配、越界或非自身属性返回 `undefined` |
 
 ```ts
 import {
@@ -128,7 +128,7 @@ encodePropertyPath([0]) === encodePropertyPath(['0']); // false
 
 ### 有限深度比较
 
-如果你只想在增量更新里快速判断“两份 props 的浅层字段有没有变”，全树递归的 `jsonStructuralEquals` 既不能接受函数/实例，也没法限制深度。此时改用 <ApiSourceLink label="compareProperties" path="packages/kernel/foundation/src/objects.ts" startLine={18}>`compareProperties(previous, current, options?)`</ApiSourceLink>：
+如果你只想在增量更新里快速判断“两份 props 的浅层字段有没有变”，全树递归的 `jsonStructuralEquals` 既不能接受函数/实例，也没法限制深度。此时改用 <ApiSourceLink label="compareProperties" path="packages/kernel/foundation/src/objects.ts" startLine={22}>`compareProperties(previous, current, options?)`</ApiSourceLink>：
 
 - 省略 `options` 时默认 `depth: 1`（展开一层普通对象或原生数组）；到达深度上限、或遇到 `Date` / `Map` / `Set` / 函数 / class 实例时，直接按 `Object.is` 比较引用。
 - 比较包含自身可枚举的字符串和 symbol 键，忽略属性顺序与普通对象的 `Object.prototype` / `null` 原型差异；数组长度与稀疏空位参与比较（空位不等于显式 `undefined`）。
@@ -149,9 +149,9 @@ compareProperties({ value: 1 }, { value: 1 }, { depth: 0 }); // false（等价�
 
 Foundation 提供三个递进的浅操作工具，均返回新对象、不修改输入、不递归合并嵌套对象：
 
-- **过滤 `undefined` 合并**（<ApiSourceLink label="mergeDefinedProperties" path="packages/kernel/foundation/src/objects.ts" startLine={79}>`mergeDefinedProperties(sources)`</ApiSourceLink>）：从左到右合并（右侧优先级更高），跳过 `undefined` 源和值为 `undefined` 的属性，但**完整保留 `null`、`false`、`0` 与空字符串**。
-- **自定义策略合并**（<ApiSourceLink label="mergeProperties" path="packages/kernel/foundation/src/objects.ts" startLine={103}>`mergeProperties(sources, options?)`</ApiSourceLink>）：通用底层版本。不传 `options` 时保留所有自身可枚举属性值（含 `undefined`）；传入 `shouldOverride(value, key)` 可自定义写入策略（首次写入也会调用，返回 `false` 仅跳过当前属性，不会删掉前面已合并的值）。因为任意字段都可能被过滤，返回类型为 `Partial<T>`。
-- **按字段浅选**（<ApiSourceLink label="pickDefined" path="packages/kernel/foundation/src/objects.ts" startLine={141}>`pickDefined(source, fields)`</ApiSourceLink>）：只从单个源对象里挑出指定键，且自动跳过值为 `undefined` 的字段（同样保留 `null`、`false`、`0`、`''`），非常适合把组件 props 的子集透传给下游配置。
+- **过滤 `undefined` 合并**（<ApiSourceLink label="mergeDefinedProperties" path="packages/kernel/foundation/src/objects.ts" startLine={134}>`mergeDefinedProperties(sources)`</ApiSourceLink>）：从左到右合并（右侧优先级更高），跳过 `undefined` 源和值为 `undefined` 的属性，但**完整保留 `null`、`false`、`0` 与空字符串**。
+- **自定义策略合并**（<ApiSourceLink label="mergeProperties" path="packages/kernel/foundation/src/objects.ts" startLine={95}>`mergeProperties(sources, options?)`</ApiSourceLink>）：通用底层版本。不传 `options` 时保留所有自身可枚举属性值（含 `undefined`）；传入 `shouldOverride(value, key)` 可自定义写入策略（首次写入也会调用，返回 `false` 仅跳过当前属性，不会删掉前面已合并的值）。因为任意字段都可能被过滤，返回类型为 `Partial<T>`。
+- **按字段浅选**（<ApiSourceLink label="pickDefined" path="packages/kernel/foundation/src/objects.ts" startLine={147}>`pickDefined(source, fields)`</ApiSourceLink>）：只从单个源对象里挑出指定键，且自动跳过值为 `undefined` 的字段（同样保留 `null`、`false`、`0`、`''`），非常适合把组件 props 的子集透传给下游配置。
 
 ```ts
 import { mergeDefinedProperties, mergeProperties, pickDefined } from '@retikz/foundation';
@@ -178,8 +178,8 @@ const subset = pickDefined({ fill: 'blue', stroke: undefined, opacity: 0 }, ['fi
 
 在服务端、Node 基准测试或纯计算阶段，无法读取浏览器的 DOM 与计算样式。如果你需要解析颜色通道，或者把半透明前景色按权重预合成到白底/暗底上得到确定的不透明色值，可以使用这一组静态颜色原子：
 
-- **解析颜色通道**（<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={349}>`parseStaticCssColor(input)`</ApiSourceLink>）：将静态 CSS 颜色解析为归一化的 <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={4}>`ParsedCssColor`</ApiSourceLink>（`{ r, g, b, a }`，各通道均在 `0..1`）；不支持或格式错误时返回 `null`。
-- **不透明预合成**（<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={395}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>）：按闭区间 `0..1` 的权重，把静态前景色预合成到**必须完全不透明**的静态底色上，返回小写六位 `#rrggbb`。
+- **解析颜色通道**（<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={353}>`parseStaticCssColor(input)`</ApiSourceLink>）：将静态 CSS 颜色解析为归一化的 <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={4}>`ParsedCssColor`</ApiSourceLink>（`{ r, g, b, a }`，各通道均在 `0..1`）；不支持或格式错误时返回 `null`。
+- **不透明预合成**（<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={387}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>）：按闭区间 `0..1` 的权重，把静态前景色预合成到**必须完全不透明**的静态底色上，返回小写六位 `#rrggbb`。
 - **内置命名颜色表**（<ApiSourceLink label="staticCssNamedColorHexByName" path="packages/kernel/foundation/src/color.ts" startLine={171}>`staticCssNamedColorHexByName`</ApiSourceLink>）：解析器内置的 CSS 命名颜色到小写 `#rrggbb` 的冻结映射表。
 
 ### 支持的语法子集
@@ -197,7 +197,7 @@ const subset = pickDefined({ fill: 'blue', stroke: undefined, opacity: 0 }, ['fi
 
 `compositeOpaqueColor` 先校验权重，再解析前景与底色、确认底色完全不透明，最后以 `foreground.a × weight` 作为有效不透明度执行 sRGB source-over 合成并四舍五入输出 `#rrggbb`：
 
-<ComponentPreview files="opaque-color-flow" size="sm" type="flow" hideCode />
+<ComponentPreview files="opaque-color-flow" mode="simple" type="flow" />
 
 ```ts
 import { compositeOpaqueColor, parseStaticCssColor } from '@retikz/foundation';

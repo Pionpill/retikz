@@ -78,9 +78,9 @@ describe('Node 阶段复用', () => {
       expect(current.emit.labels![0].overall).toBe(old.emit.labels![0].overall);
       if (next === recolored) {
         expect(current.layout.overall).toBe(old.layout.overall);
-        expect(current.emit.shape).not.toBe(old.emit.shape);
+        expect(current.emit.frame).not.toBe(old.emit.frame);
       } else {
-        expect(current.emit.shape).toBe(old.emit.shape);
+        expect(current.emit.frame).toBe(old.emit.frame);
         expect(current.emit.labels![1].overall).not.toBe(old.emit.labels![1].overall);
       }
     }
@@ -135,7 +135,7 @@ describe('Node 阶段复用', () => {
     if (entry.type !== 'node') throw new Error('Expected node');
     const layout = readWeaveCurrent(entry).compile?.value.layout;
     expect(layout?.content).toBeDefined();
-    expect(layout?.shape).toBeDefined();
+    expect(layout?.frame).toBeDefined();
     const beforeMove = measurements;
     const moved: IRNode = { ...node, position: [50, 30] };
     const move = session.prepareUpdate({
@@ -146,7 +146,7 @@ describe('Node 阶段复用', () => {
     move.commit();
     move.finish();
     expect(readWeaveCurrent(entry).compile?.value.layout.content).toBe(layout?.content);
-    expect(readWeaveCurrent(entry).compile?.value.layout.shape).toBe(layout?.shape);
+    expect(readWeaveCurrent(entry).compile?.value.layout.frame).toBe(layout?.frame);
     const narrower: IRNode = { ...moved, layout: { width: 80 } };
     const beforeResize = measurements;
     const resize = session.prepareUpdate({

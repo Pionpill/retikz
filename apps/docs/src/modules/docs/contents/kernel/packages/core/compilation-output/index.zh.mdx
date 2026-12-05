@@ -21,7 +21,9 @@ description: 深入 Scene 与五类后端中立图元契约、分组局部坐标
 
 从上层领域组件到屏幕画面，整条生态按四层逐级收敛再发散——无论上层有多少种 Composite 封装，最终都会先展开为 Core 基础元素、再编译收敛到这 5 类 `ScenePrimitive`，由任意渲染后端绘制输出：
 
-<ComponentPreview files="scene-lowering" size="sm" hideCode type="flow" />
+<ComponentPreview files="scene-lowering" mode="simple" type="flow" />
+
+正因为存在这层五类图元的最大公约接口，上层新增领域包无需改动渲染器，渲染后端也无需理解任何领域语义。
 
 ## 分组局部坐标与查询几何
 
@@ -84,12 +86,9 @@ const group: GroupPrimitive = {
 
 下图左侧展示图元持有的引用，右侧是对应的 `resources` 定义表；镜头轨道独立保存在根 `animations` 中，不属于资源表。
 
-<ComponentPreview
-  files="/kernel/packages/reconciler/compile-artifacts/scene-data"
-  size="lg"
-  hideCode
-  type="illustration"
-/>
+<ComponentPreview files="/kernel/packages/reconciler/compile-artifacts/scene-data" mode="simple" type="illustration" />
+
+这种“引用与定义分离 + 统一遍历校验”的设计让共享渐变、图案与裁剪路径只序列化一次，同时保证渲染后端拿到的所有资源引用都真实有效。
 
 ## 四类边界区分与 `Scene.layout` 视口计算
 
@@ -99,10 +98,10 @@ const group: GroupPrimitive = {
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Scope 包络**                     | 由子节点外框与 Coordinate 聚合，供连线附着与分组放置                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | **Composite `allocationBounds`**   | 领域组件向父布局容器声明的局部占位                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| **图元视觉边界（`visualBounds`）** | 经 <ApiSourceLink label="calculateBoundsOfPrimitives" path="packages/kernel/core/src/compile/scene/bounds-visual.ts" startLine={210}>`calculateBoundsOfPrimitives`</ApiSourceLink> 与 <ApiSourceLink label="calculatePathBounds" path="packages/kernel/core/src/compile/scene/bounds-path.ts" startLine={31}>`calculatePathBounds`</ApiSourceLink> 算出的静态图元保守包络；贝塞尔曲线取真实极值、圆弧/椭圆弧只计实际扫过弧段、孤立 `move` 不贡献边界，并计入描边、箭头与阴影外扩 |
+| **图元视觉边界**（`visualBounds`） | 经 <ApiSourceLink label="calculateBoundsOfPrimitives" path="packages/kernel/core/src/compile/scene/bounds-visual.ts" startLine={210}>`calculateBoundsOfPrimitives`</ApiSourceLink> 与 <ApiSourceLink label="calculatePathBounds" path="packages/kernel/core/src/compile/scene/bounds-path.ts" startLine={31}>`calculatePathBounds`</ApiSourceLink> 算出的静态图元保守包络；贝塞尔曲线取真实极值、圆弧/椭圆弧只计实际扫过弧段、孤立 `move` 不贡献边界，并计入描边、箭头与阴影外扩 |
 | **`Scene.layout`**                 | 最终视口范围，由根 `viewBox` 或汇总视觉边界加留白算出                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
-当声明未指定 `viewBox` 时，<ApiSourceLink label="calculateLayoutFromBounds" path="packages/kernel/core/src/compile/scene/layout.ts" startLine={23}>`calculateLayoutFromBounds`</ApiSourceLink> 在汇总边界外加上调用方传入的 `padding`（Reconciler 默认 `10`）并按精度舍入；若整张场景完全没有边界贡献，返回默认画布 `{ x: 0, y: 0, width: 100, height: 100 }`。以全系列贯穿的 A/B 场景为例（A 在 `[0, 0]`、B 在 `[180, 0]`，各 `60 × 40`），汇总范围为 `x = -30..210`、`y = -20..20`，加默认留白 `10` 后最终 `Scene.layout` 为 `{ x: -40, y: -30, width: 260, height: 60 }`。若显式指定了根 `viewBox`，则由 <ApiSourceLink label="viewBoxToLayout" path="packages/kernel/core/src/compile/scene/layout.ts" startLine={49}>`viewBoxToLayout`</ApiSourceLink> 直接校验并取整生成 `layout`（要求有限坐标与正宽高）。
+当声明未指定 `viewBox` 时，<ApiSourceLink label="calculateLayoutFromBounds" path="packages/kernel/core/src/compile/scene/layout.ts" startLine={23}>`calculateLayoutFromBounds`</ApiSourceLink> 在汇总边界外加上调用方传入的 `padding`（Reconciler 默认 `10`）并按精度舍入；若整张场景完全没有边界贡献，返回默认画布 `{ x: 0, y: 0, width: 100, height: 100 }`。以全系列贯穿的 A/B 场景为例（A 在 `[0, 0]`、B 在 `[180, 0]`，各 `60 × 40`，不计描边外扩时），汇总范围为 `x = -30..210`、`y = -20..20`，加默认留白 `10` 后最终 `Scene.layout` 为 `{ x: -40, y: -30, width: 260, height: 60 }`。若显式指定了根 `viewBox`，则由 <ApiSourceLink label="viewBoxToLayout" path="packages/kernel/core/src/compile/scene/layout.ts" startLine={49}>`viewBoxToLayout`</ApiSourceLink> 直接校验并取整生成 `layout`（要求有限坐标与正宽高）。
 
 ## 与 Reconciler 和 Render 的交接
 

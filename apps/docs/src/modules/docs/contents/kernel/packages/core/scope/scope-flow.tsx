@@ -1,4 +1,4 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
 import { BuiltinRelationRole } from '@retikz/graph';
 import type { FC } from 'react';
 
@@ -8,11 +8,12 @@ import {
   LogicFigureEntityKind,
   LogicFigureRelationKind,
   logicFigureGraphProps,
+  logicFigureRelationKinds,
 } from '@/modules/docs/components/logic-figure';
 
 import { scopeFlowI18n } from './scope-flow.i18n';
 
-/** Scope 两段放置与编译主链图的语言 */
+/** Scope 三态数据结构转换、上下游上下文与两段编译主链图的语言 */
 export type ScopeFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
@@ -20,7 +21,7 @@ const lines = (pair: readonly [string, string]) => [
   { text: pair[1], font: { size: 11 }, fill: 'gray' },
 ];
 
-/** 展示 Scope 跨越子树执行前后的 Core 阶段与 Reconciler 交接点 */
+/** 展示 IRScope → CanonicalScope → CompiledScope 横向主链、上下游上下文与跨子树两段编译分组 */
 const ScopeFlow: FC<ScopeFlowProps> = props => {
   const { lang = 'zh' } = props;
   const t = scopeFlowI18n[lang];
@@ -28,38 +29,97 @@ const ScopeFlow: FC<ScopeFlowProps> = props => {
   return (
     <PreviewFlowDiagram
       {...logicFigureGraphProps()}
-      layout={{ direction: 'down' }}
+      relationKinds={logicFigureRelationKinds}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
-      <FlowLayout
-        id="scope-flow"
-        kind="grid"
-        gap={{ row: 28, column: 24 }}
-        placements={[
-          ['resolve', 'prep', 'subtree'],
-          ['prepared', 'compile', 'compiled'],
-        ]}
-      >
+      <FlowLayout id="scope-flow" kind="linear" direction="right" gap={20} align="center">
         <FlowEntities
-          items={[
-            { id: 'resolve', role: 'activity', text: lines(t.resolve) },
-            { id: 'prep', role: 'activity', text: lines(t.prep), kind: LogicFigureEntityKind.Important },
-            { id: 'subtree', role: 'activity', text: lines(t.subtree), kind: LogicFigureEntityKind.Secondary },
-            { id: 'prepared', role: 'activity', text: lines(t.prepared), kind: LogicFigureEntityKind.Secondary },
-            { id: 'compile', role: 'activity', text: lines(t.compile), kind: LogicFigureEntityKind.Important },
-            { id: 'compiled', role: 'activity', text: lines(t.compiled) },
-          ]}
+          items={[{ id: 'ir', role: 'activity', text: lines(t.ir), kind: LogicFigureEntityKind.Important }]}
+        />
+        <FlowLayout
+          id="resolve-column"
+          kind="linear"
+          direction="down"
+          gap={18}
+          align="center"
+          excludeFromBounds={['resolveCtx']}
+        >
+          <FlowEntities
+            items={[
+              { id: 'resolveCtx', role: 'activity', text: lines(t.resolveCtx), kind: LogicFigureEntityKind.Secondary },
+              { id: 'resolve', role: 'activity', text: lines(t.resolve) },
+            ]}
+          />
+        </FlowLayout>
+        <FlowEntities
+          items={[{ id: 'canon', role: 'activity', text: lines(t.canon), kind: LogicFigureEntityKind.Important }]}
+        />
+        <FlowLayout
+          id="compile-column"
+          kind="linear"
+          direction="down"
+          gap={16}
+          align="center"
+          excludeFromBounds={['compileCtx', 'prepared']}
+        >
+          <FlowEntities
+            items={[
+              { id: 'compileCtx', role: 'activity', text: lines(t.compileCtx), kind: LogicFigureEntityKind.Secondary },
+            ]}
+          />
+          <FlowGroup
+            id="compile-group"
+            caption={{
+              side: 'top',
+              title: { text: t.groupCaption, textColor: 'gray', font: { size: 12, weight: 'normal' } },
+            }}
+            border={{ stroke: 'lightgray', dashPattern: [4, 3] }}
+            padding={{ top: 8, right: 12, bottom: 10, left: 12 }}
+            cornerRadius={6}
+          >
+            <FlowLayout id="compile-steps" kind="linear" direction="down" gap={12} itemWidth="match-largest">
+              <FlowEntities
+                items={[
+                  { id: 'prep', role: 'activity', text: lines(t.prep) },
+                  { id: 'subtree', role: 'activity', text: lines(t.subtree), kind: LogicFigureEntityKind.Secondary },
+                  { id: 'compile', role: 'activity', text: lines(t.compile) },
+                ]}
+              />
+            </FlowLayout>
+          </FlowGroup>
+          <FlowEntities
+            items={[
+              { id: 'prepared', role: 'activity', text: lines(t.prepared), kind: LogicFigureEntityKind.Secondary },
+            ]}
+          />
+        </FlowLayout>
+        <FlowEntities
+          items={[{ id: 'compiled', role: 'activity', text: lines(t.compiled), kind: LogicFigureEntityKind.Important }]}
         />
       </FlowLayout>
       <FlowRelations
         items={[
-          { source: 'resolve', target: 'prep' },
-          { source: 'prep', target: 'subtree' },
-          { source: 'subtree', target: 'compile', routing: { kind: 'orthogonal' } },
-          { source: 'compile', target: 'compiled' },
+          { source: 'ir', target: 'resolve' },
           {
-            source: 'prepared',
-            target: 'compile',
+            source: { id: 'resolveCtx', side: 'bottom' },
+            target: { id: 'resolve', side: 'top' },
+            role: BuiltinRelationRole.Dependency,
+            kind: LogicFigureRelationKind.Secondary,
+          },
+          { source: 'resolve', target: 'canon' },
+          { source: 'canon', target: 'compile-group' },
+          {
+            source: { id: 'compileCtx', side: 'bottom' },
+            target: { id: 'compile-group', side: 'top' },
+            role: BuiltinRelationRole.Dependency,
+            kind: LogicFigureRelationKind.Secondary,
+          },
+          { source: 'prep', target: 'subtree' },
+          { source: 'subtree', target: 'compile' },
+          { source: 'compile-group', target: 'compiled' },
+          {
+            source: { id: 'prepared', side: 'top' },
+            target: { id: 'compile-group', side: 'bottom' },
             role: BuiltinRelationRole.Dependency,
             kind: LogicFigureRelationKind.Secondary,
           },

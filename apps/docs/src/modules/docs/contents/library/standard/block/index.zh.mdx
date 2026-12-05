@@ -11,7 +11,7 @@ Block 按声明顺序排列绘图，不要求先定义类或工作流模型。�
 
 ## 组合内容
 
-在 Block 上设置 `note="extends Base"`，旁注会紧跟直属 Header 的标题并与其底部对齐；description 仍在下一行。带标题的分区可通过 `hideTitle` 隐去标题而保留背景和内边距。
+在 Block 上设置 `note="extends Base"`，旁注会紧跟直属 Header 的标题并与其底部对齐，标题与旁注在受限宽度下均默认首部对齐单行省略；description 仍在下一行，默认首部对齐并自动换行。带标题的分区可通过 `hideTitle` 隐去标题而保留背景和内边距。
 
 Header 底部与 Content 顶部的默认内边距各为 6px，两者相邻时内容相隔 12px。
 
@@ -19,7 +19,7 @@ Header 的 `prefix` 和 `suffix` 分别在主体前后放置绘图；省略时�
 
 Content、Footer、Section 均可省略、重复或重排，也可以直接放入普通绘图。`BlockInputSection`、`BlockOutputSection`、`BlockLogicSection`、`BlockConstructorSection`、`BlockMethodSection`、`BlockPropertySection` 都是带默认标题的分区：用 `title` 改标题、`summary` 放同行摘要、children 放正文。BlockField 的 `label` 可选，`value` 必填。两者都接受字符串或至少含 `text` 的文字配置，例如 `{ text: 'POST', style: { font: { weight: 600 } } }`。只覆盖指定属性；用 `layout.maxTextWidth` 限制文本换行宽度，不传绘图节点。
 
-有标签时，扣除间距后的可用宽度默认按 `1:2` 左右分配给标签和值（标签占三分之一、值占三分之二）。设 `columnRatio={[1, 1]}` 可改为两列平分；设 `fieldDirection="column"`（或字段 `direction="column"`）可改为标签在上、值在下的上下布局，`BlockMethodSection` 与 `BlockConstructorSection` 默认使用上下布局。设在分区上只影响直属字段，字段可以覆盖；没有外部宽度约束时按内容测量。省略标签时值独占一行，不留标签列或列间距。
+有标签时，扣除间距（`row` 默认 8px、`column` 默认 2px）后的可用宽度默认按 `1:2` 左右分配给标签和值（标签占三分之一、值占三分之二），标签与值在固定宽度下均默认首部对齐单行省略（可通过 `layout: { textWrap: 'wrap' }` 恢复自动换行）。设 `columnRatio={[1, 1]}` 可改为两列平分；设 `fieldDirection="column"`（或字段 `direction="column"`）可改为标签在上、值在下的上下布局，`BlockMethodSection` 与 `BlockConstructorSection` 默认使用上下布局，且 `fieldDirection="column"` 时分区子项默认间距由 4px 增至 6px（显式 `gap` 可覆盖）。上下布局和省略标签的单列字段均默认首部对齐并自动换行。设在分区上只影响直属字段，字段可以覆盖；没有外部宽度约束时按内容完整测量，不触发误截断。省略标签时值独占一行，不留标签列或列间距。
 
 BlockTitle 默认为 14px、600 字重。分区标题、字段名称与字符串值的默认字号均为 14px。分区标题和字段名称使用灰色（`gray`），默认不加粗。字段值保留自身颜色和样式。分区还可通过 `footnote` 在内容末尾附加一行 12px 灰色附注。
 
@@ -74,7 +74,7 @@ const card = block({
 
 五种实体都支持基础 Block 的 `note`：例如 `note="extends Base"` 紧跟标题，底部对齐，不占用分区。用 `sectionTitles={{ body: '处理逻辑' }}` 可覆写任意分区的默认标题，用 `sectionFootnotes={{ body: '注: 源自内部辅助函数' }}` 可在分区末尾添加 12px 灰色附注；用 `hiddenSectionTitles={true}` 隐藏所有分区标题，或用 `hiddenSectionTitles={['templates']}` 只隐藏 Templates 标题；省略时，所有实体默认隐藏 Templates 标题，类还会隐藏 Constructor 标题，显式 false 显示全部。分区内容、背景、内边距和显式 id 均保留。
 
-只需提供 `name`。空分区不占位；用 `sectionOrder={['methods', 'attributes']}` 等把指定分区提前，或用 `color` 改主题色。`templates` 是泛型参数或绑定；`body` 可传一段文字，或按顺序混排文字和绘图，不执行代码。
+只需提供 `name`。空分区不占位；用 `sectionOrder={['methods', 'attributes']}` 等把指定分区提前，或用 `color` 改主题色。`templates` 是泛型参数或绑定；`body` 不执行代码，支持三种形态：一段纯文本、按顺序混排的数组（元素可以是纯文本、`{ id?, label?, value, direction? }` 结构化键值行或嵌入式绘图——纯文本或省略 `label` 时只展示值，带 `id` 时可参与 `in`/`out` 连线），以及多逻辑分区 `body={{ sections: [{ id?, title?, hideTitle?, footnote?, fieldDirection?, items }] }}`（`sections` 与 `items` 均非空，在 `sectionOrder` 的 `'body'` 位展开为连续分区；各子分区自行声明 `id`/`title`/`footnote` 而不能同时使用 `sectionIds.body`/`sectionTitles.body`/`sectionFootnotes.body`，省略 `title` 时始终隐藏标题但保留分区底色与留白，写 `title` 时按 `section.hideTitle` 优先于 `hiddenSectionTitles` 判定，`fieldDirection` 省略时继承 `sectionFieldDirections.body`）。
 
 成员可直接写字符串，也可用对象描述：属性用 `{ name, type, value }`，方法用 `{ name, params, returns }`，构造函数用 `{ params }`。参数支持 `optional` 和 `defaultValue`。类和实例成员的 `visibility` 默认为 `public`。只含公开成员时不显示前缀；任一成员为 `private` 或 `protected` 时，分别用 `-`、`#`、`+` 标出私有、受保护和公开成员。用 `showVisibility={true}` 强制显示或用 `false` 隐藏。
 

@@ -11,7 +11,7 @@ export const artifactLayersI18n: Record<
     layoutVal: string;
     emitVal: string;
     contentVal: string;
-    shapeLayoutVal: string;
+    frameLayoutVal: string;
     placementVal: string;
     labelsLayoutVal: string;
     layoutOverallVal: string;
@@ -28,11 +28,11 @@ export const artifactLayersI18n: Record<
     layoutVal: 'PreparedNodeLayout & { overall }',
     emitVal: 'PreparedNodeEmit & { overall }',
     contentVal: '正文纯排版与公式降级',
-    shapeLayoutVal: '尺寸约束与形状中心偏移',
+    frameLayoutVal: '外框尺寸约束与形状中心偏移',
     placementVal: '定位后的 rect 与内容中心',
     labelsLayoutVal: 'measurement + placement',
     layoutOverallVal: 'CompiledNodeLayout（命中短路）',
-    partsEmitVal: '形状与正文局部 ScenePrimitive[]',
+    partsEmitVal: '外框与正文局部 ScenePrimitive[]',
     labelsEmitVal: '逐标签局部绘制切片',
     emitOverallVal: 'NodeEmitOutput { primitives, bounds }',
   },
@@ -44,11 +44,11 @@ export const artifactLayersI18n: Record<
     layoutVal: 'PreparedNodeLayout & { overall }',
     emitVal: 'PreparedNodeEmit & { overall }',
     contentVal: 'Pure text & TeX metrics',
-    shapeLayoutVal: 'Size constraints & shape offset',
+    frameLayoutVal: 'Frame size constraints & shape offset',
     placementVal: 'Placed rect & content center',
     labelsLayoutVal: 'measurement + placement',
     layoutOverallVal: 'CompiledNodeLayout (short-circuit)',
-    partsEmitVal: 'Local shape/content ScenePrimitive[]',
+    partsEmitVal: 'Local frame/content ScenePrimitive[]',
     labelsEmitVal: 'Per-label emitted slices',
     emitOverallVal: 'NodeEmitOutput { primitives, bounds }',
   },
