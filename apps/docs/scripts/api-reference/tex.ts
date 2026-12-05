@@ -1009,6 +1009,7 @@ const resolveSourceSignature = (
   sourceFile: ts.SourceFile,
   name: string,
   fallbackSignature: string,
+  declarationOnly: boolean,
 ): string | undefined => {
   const checker = program.getTypeChecker();
   const moduleSymbol = checker.getSymbolAtLocation(sourceFile);
@@ -1083,7 +1084,8 @@ const resolveSourceSignature = (
         explicitType &&
         ts.isTypeReferenceNode(explicitType) &&
         explicitType.typeArguments?.length &&
-        checker.getPropertiesOfType(checker.getTypeOfSymbolAtLocation(symbol, declaration)).length === 0
+        (declarationOnly ||
+          checker.getPropertiesOfType(checker.getTypeOfSymbolAtLocation(symbol, declaration)).length === 0)
       )
         return `export declare ${declarationKind} ${declaration.name.getText()}: ${print(explicitType)};`;
 
@@ -2210,7 +2212,13 @@ export const createApiReferenceMdx = async (
                 reflection.kind === ReflectionKind.TypeAlias || reflection.kind === ReflectionKind.Interface
                   ? resolveObjectMembers(program, sourceFile, symbol.name, showFullMembers)
                   : undefined;
-              const sourceSignature = resolveSourceSignature(program, sourceFile, symbol.name, symbol.signature);
+              const sourceSignature = resolveSourceSignature(
+                program,
+                sourceFile,
+                symbol.name,
+                symbol.signature,
+                declarationOnly,
+              );
               if (resolved) {
                 const unresolvedMembers =
                   (showFullMembers ? resolved.members : (resolved.directMembers ?? resolved.members)) ??
