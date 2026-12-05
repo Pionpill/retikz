@@ -19,7 +19,7 @@
 | `docs.logic.secondary`     | 全部                                       | 辅助、背景或派生内容（无描边中性底色） |
 | `docs.logic.algorithm`     | `activity`                                 | 算法或性能机制（`darkviolet`）         |
 
-- 主链关系省略 `kind`，次要依赖用 `role={BuiltinRelationRole.Dependency}` + `kind={LogicFigureRelationKind.Secondary}`。
+- 主链关系省略 `kind`（保持实线）；次要依赖、缓存注入与缓存短路旁路（如 `prepared` 命中跳过主计算链路）统一用 `role: BuiltinRelationRole.Dependency` + `kind: LogicFigureRelationKind.Secondary`（虚线）。
 
 ## 规模控维
 

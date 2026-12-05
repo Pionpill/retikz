@@ -1,6 +1,6 @@
 # 结构块与代码实体图（Block / Code Entities）
 
-用于展示**代码级结构与带分区字段连线的契约图**：TypeScript 类型、类成员、对象/实例快照、函数签名与主体逻辑，以及多分区结构块。MDX 预览设 `type="illustration"`。
+用于展示**代码级结构与带分区字段连线的契约图**：TypeScript 类型、类成员、对象/实例快照、函数签名与主体逻辑，以及多分区结构块。MDX 预览使用 `mode="simple"`（不写 `size` 与 `hideCode`）；代码实体图设 `type="code"`，纯基础 `Block` 设 `type="illustration"`。
 
 ## 两层组件选型
 
