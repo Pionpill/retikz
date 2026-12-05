@@ -127,7 +127,7 @@ $$
 
 and binary-searches $[lo, hi]$ until $L(t)$ falls within tolerance of target distance $d$, before passing the resulting parameters to `curve.slice`:
 
-<ComponentPreview files="curve-distance-search-flow" size="sm" type="flow" hideCode />
+<ComponentPreview files="curve-distance-search-flow" mode="simple" type="flow" />
 
 When passing a cached `totalLength` via `CurveParameterAtDistanceOptions`, make sure it was computed with the exact same `sampleCount` so both approximations stay consistent.
 

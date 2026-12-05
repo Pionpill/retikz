@@ -9,7 +9,7 @@ description: Trace how the runtime supplies shared configuration, host services,
 
 Given the root declaration, <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/compile/runtime/runtime.ts" startLine={21}>`createCompileRuntime`</ApiSourceLink> builds the context from the compile options and current input, and allocates fresh state for this run. During traversal, the executor reads the context and updates the state. At finalization, resources accompany the primitives in the Scene and diagnostics are returned in the snapshot.
 
-<ComponentPreview files="runtime-storage" size="md" hideCode type="flow" />
+<ComponentPreview files="runtime-storage" mode="simple" type="flow" />
 
 | Type                                                                                                                                                                      | Key members                              | When they are prepared                                                             |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------- |

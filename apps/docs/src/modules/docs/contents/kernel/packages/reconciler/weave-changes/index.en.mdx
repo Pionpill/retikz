@@ -48,7 +48,7 @@ Each step calls <ApiSourceLink label="applyPatch" path="packages/kernel/reconcil
 
 The insertion leaves B’s declaration untouched but changes its address in the IR. The <ApiSourceLink label="WeaveAddressIndex" path="packages/kernel/reconciler/src/weave/state/address.ts" startLine={11}>`WeaveAddressIndex`</ApiSourceLink> maps entries to their current paths and paths back to entries. Weave refreshes the affected siblings and subtrees starting at the insertion index. B keeps its identity, but its old address no longer identifies it. Moving X in the second step does not require rebuilding the address index.
 
-<ComponentPreview files="address-index" size="md" hideCode type="illustration" />
+<ComponentPreview files="address-index" mode="simple" type="illustration" />
 
 Read down for `paths` (entry → IR path) and up for `entries` (serialized path → entry). The blue B is the same entry in both snapshots: after insertion its path is `children[2]`, while looking up its old address `children[1]` returns X.
 

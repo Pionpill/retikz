@@ -25,7 +25,7 @@ Full compilation starts with <ApiSourceLink label="compileRootChildren" path="pa
 
 The diagram maps these stages to the calls in the executor. Paths are resolved before exit, while local names are visible. Publication follows cleanup; even if traversal throws, the executor leaves the scope in `finally`.
 
-<ComponentPreview files="scope-visit" size="lg" hideCode type="flow" />
+<ComponentPreview files="scope-visit" mode="simple" type="flow" />
 
 ## Default styles
 
@@ -61,7 +61,7 @@ export type MergedScopeDefaults = Readonly<{
 
 The diagram compares two frames during the same visit, showing only the fill and theme. The outer frame refers to I₁, whose node fill is blue. The inner scope overrides just that fill, so its frame refers to I₂ with a red fill. Both still refer to the same theme T.
 
-<ComponentPreview files="scope-inheritance" size="md" hideCode type="illustration" />
+<ComponentPreview files="scope-inheritance" mode="simple" type="illustration" />
 
 The inner node A gets red from I₂. After traversal returns, the next sibling gets blue from the outer frame’s I₁; no fill needs to be restored. If the inner scope supplies no defaults and leaves the theme unchanged, its frame can reuse I₁ directly.
 
@@ -89,12 +89,7 @@ const preliminaryScopeChain =
 
 In the diagram, the inner scope now adds a 90° rotation about the origin. The rows on the left show the arrays passed to children of the outer and inner scopes. The right side shows the composed result for each chain. The outer chain contains only translation T; the inner chain contains [T, R]. Projecting an inner node into global coordinates applies rotation R locally, then the outer translation T. Nodes using the same chain can reuse its composed transform.
 
-<ComponentPreview
-  files="/kernel/packages/reconciler/compile-state/transform-cache"
-  size="md"
-  hideCode
-  type="illustration"
-/>
+<ComponentPreview files="/kernel/packages/reconciler/compile-state/transform-cache" mode="simple" type="illustration" />
 
 Now change the inner pivot to **the group’s center**. The executor cannot locate that center on entry. Once the children return their layouts, Core can determine the pivot and the final transform. Then <ApiSourceLink label="project" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={166}>`project`</ApiSourceLink> updates the registered geometry and inserts the newly determined transforms into each pending path’s chain immediately after the parent chain. When the path is filled, it uses the same coordinates as its target without applying the outer translation twice.
 
@@ -106,7 +101,7 @@ During full traversal, Reconciler passes the child frame’s `state.geometries` 
 
 The diagram compares two returns for the same child layouts A and B. The top row shows the child frame’s geometry array on the left and Core’s local envelope E and scope transforms T on the right. The bottom row shows only the entries appended to the parent frame’s `state.geometries`: two for an anonymous scope (left), or one for a named scope (right).
 
-<ComponentPreview files="envelope-layouts" size="md" hideCode type="illustration" />
+<ComponentPreview files="envelope-layouts" mode="simple" type="illustration" />
 
 On return, a named scope contributes its own envelope as one layout to the parent. Its final geometry replaces the placeholder in the name frame so a path can connect to the group. An anonymous scope passes the transformed child layouts up instead. Both accumulate visible bounds separately: a shadow can enlarge the canvas without changing the scope envelope used for connections.
 
@@ -121,7 +116,7 @@ Now give the root its own A and enable `localNamespace` on the inner scope. A pa
 
 The diagram traces the lookup. When p is evaluated, the inner frame is on top, so p finds the inner A at [110, 5]. After that frame is popped, q still inherits the outer translation but finds the root binding for A.
 
-<ComponentPreview files="/kernel/packages/reconciler/compile-state/execution-lookup" size="md" hideCode type="flow" />
+<ComponentPreview files="/kernel/packages/reconciler/compile-state/execution-lookup" mode="simple" type="flow" />
 
 If the scope itself has a name, the executor first registers a placeholder for it in the **parent name frame**, then pushes a local frame if requested. Once child layout is complete, the scope’s final geometry replaces the placeholder. An outside path can therefore target the named scope even when its children use local names.
 

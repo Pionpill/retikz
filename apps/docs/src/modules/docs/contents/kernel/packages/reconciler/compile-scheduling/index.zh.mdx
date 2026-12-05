@@ -15,7 +15,7 @@ description: 跟随一次完整编译，看 Reconciler 如何组织 Core 的计�
 
 一次全量编译从会话收到场景声明开始。Reconciler 先为这次编译准备执行环境，再由执行器遍历声明树，在所需数据就绪时调用 Core 计算各个元素。例如，节点的边界可供查询后，执行器就能安排路径计算连接端点。等整棵树的图元和可见边界都就绪，Reconciler 将它们组装成 Scene，随编译快照一起交回会话。
 
-<ComponentPreview files="scheduling-overview" size="sm" hideCode type="flow" />
+<ComponentPreview files="scheduling-overview" mode="simple" type="flow" />
 
 会话接收根声明和编译选项，调用 <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={58}>`createCompileRuntime`</ApiSourceLink> 准备这次计算要用的能力与工作区，例如名称查询、资源登记和诊断收集。接着进入 <ApiSourceLink label="compileScene" path="packages/kernel/reconciler/src/compile/execution/scene.ts" startLine={69}>`compileScene`</ApiSourceLink>：它把根的子项交给子树执行器，再把根声明、同一个运行环境和绘制结果交给整图组装函数。会话从这个入口取回快照；具体何时计算一个元素，由执行器安排。
 
@@ -28,8 +28,7 @@ description: 跟随一次完整编译，看 Reconciler 如何组织 Core 的计�
     '/kernel/packages/core/compilation/compilation-example',
     '/kernel/packages/core/compilation/compilation-example.data',
   ]}
-  size="xs"
-  hideCode
+  mode="simple"
   type="illustration"
 />
 
@@ -43,7 +42,7 @@ description: 跟随一次完整编译，看 Reconciler 如何组织 Core 的计�
 
 把同样的三个声明放进一个 Scope：`children` 保存原始声明，子执行帧的 `state.paths` 保存待计算的路径任务，`state.primitives` 保存按绘制顺序排列的输出。下图只展开一个任务和两个节点的相关字段。
 
-<ComponentPreview files="scope-storage" size="xl" hideCode type="illustration" />
+<ComponentPreview files="scope-storage" mode="simple" type="illustration" />
 
 ① 入队时，`PendingPathEmission.placeholderSlot` 同时引用输出数组和其中的占位对象 P。② 处理 Node 时，A、B 的图元写入这个数组，它们的几何则按名称登记在运行环境的 `namespaceStack` 中。③ Scope 收尾时，flush 读取待处理任务，按 A、B 查询几何，算出路径图元，沿任务保存的引用替换 P。图中右侧上下两个数组是同一数组回填前后的状态。
 
@@ -69,7 +68,7 @@ description: 跟随一次完整编译，看 Reconciler 如何组织 Core 的计�
 
 沿下图追踪路径在本次挂载中的一生：它先取得一个输出位置，稍后才取得连接端点。
 
-<ComponentPreview files="path-scheduling" size="md" hideCode type="flow" />
+<ComponentPreview files="path-scheduling" mode="simple" type="flow" />
 
 读源码时从 `compileScene` 进入 `assembleCompileSubtree`：先沿子项遍历找到占位和几何登记，再沿执行器的 `finish` 找到路径回填与排序，最后回到 `finalizeSceneCompilation` 看整图如何收尾。
 

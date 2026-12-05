@@ -127,7 +127,7 @@ $$
 
 再在 $[lo, hi]$ 上二分查找让 $L(t)$ 落入目标距离容差内的 $t$，最后交给 `curve.slice` 做保形切分：
 
-<ComponentPreview files="curve-distance-search-flow" size="sm" type="flow" hideCode />
+<ComponentPreview files="curve-distance-search-flow" mode="simple" type="flow" />
 
 注意：如果通过 `CurveParameterAtDistanceOptions.totalLength` 传入外部缓存的总长，它必须使用与当前查询相同的 `sampleCount`，否则两套近似口径对不上会导致反查位置偏移。
 

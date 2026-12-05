@@ -9,7 +9,7 @@ description: 从运行环境的创建过程理解编译器共用的配置、宿�
 
 收到根声明后，<ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/compile/runtime/runtime.ts" startLine={21}>`createCompileRuntime`</ApiSourceLink> 根据编译配置和当前输入建立上下文，并为这次执行分配新的状态。遍历声明树时，执行器读取上下文，随计算推进更新状态。整图收尾时，资源随图元进入 Scene，诊断随快照返回。
 
-<ComponentPreview files="runtime-storage" size="md" hideCode type="flow" />
+<ComponentPreview files="runtime-storage" mode="simple" type="flow" />
 
 | 类型                                                                                                                                                                      | 重要成员                                 | 何时准备                                                   |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------- |

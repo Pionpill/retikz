@@ -21,7 +21,7 @@ Union <ApiSourceLink label="ScenePrimitive" path="packages/kernel/core/src/contr
 
 Across the ecosystem, every diagram passes through four conversion tiers—arbitrary high-level Composites expand into Core elements, compile down to these five `ScenePrimitive` types, and fan back out to any rendering backend:
 
-<ComponentPreview files="scene-lowering" size="sm" hideCode type="flow" />
+<ComponentPreview files="scene-lowering" mode="simple" type="flow" />
 
 ## Local group coordinates vs query geometry
 
@@ -85,12 +85,7 @@ Call <ApiSourceLink label="visitSceneContent" path="packages/kernel/core/src/con
 
 Below, primitive references on the left point to definitions in `resources` on the right; camera tracks sit independently on root `animations`.
 
-<ComponentPreview
-  files="/kernel/packages/reconciler/compile-artifacts/scene-data"
-  size="lg"
-  hideCode
-  type="illustration"
-/>
+<ComponentPreview files="/kernel/packages/reconciler/compile-artifacts/scene-data" mode="simple" type="illustration" />
 
 ## Four bounds concepts and `Scene.layout`
 

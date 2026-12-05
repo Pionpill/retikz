@@ -11,7 +11,7 @@ description: 梳理 Core 无状态原子阶段的 canon、compiled 与 Prepared 
 
 观察下图中的虚线边界：Core 只接收当前实体本次计算必需的窄上下文与可选 `Prepared*` 阶段切片，计算完成后把结果交回调用方（如 Reconciler）。
 
-<ComponentPreview files="compilation-overview" size="sm" hideCode type="flow" />
+<ComponentPreview files="compilation-overview" mode="simple" type="flow" />
 
 整套编译主干围绕三组核心命名组织，每组对应严格的数据不变量：
 
@@ -57,7 +57,7 @@ Core 信任调用方契约，直接采用 `prepared.layout` 跳过文字测量�
 
 回看总纲中的贯穿场景：节点 A（中心 `[0, 0]`）和 B（中心 `[180, 0]`）最小尺寸均为 `60 × 40`，连线声明写在两节点之前，但最终两端准确落在 A 的右边缘 `[30, 0]` 与 B 的左边缘 `[150, 0]`。
 
-<ComponentPreview files={['compilation-example', 'compilation-example.data']} size="xs" hideCode type="illustration" />
+<ComponentPreview files={['compilation-example', 'compilation-example.data']} mode="simple" type="illustration" />
 
 之所以存在这种先后约束，是因为五类实体在几何语义上存在天然的数据依赖方向：
 

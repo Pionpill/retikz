@@ -197,7 +197,7 @@ Host-dependent colors—`currentColor`, `var(--token)`, system colors, and wide-
 
 `compositeOpaqueColor` validates `weight`, parses `foreground` and `backdrop`, ensures the backdrop is opaque, and runs sRGB source-over compositing with effective alpha `foreground.a × weight` before rounding to `#rrggbb`:
 
-<ComponentPreview files="opaque-color-flow" size="sm" type="flow" hideCode />
+<ComponentPreview files="opaque-color-flow" mode="simple" type="flow" />
 
 ```ts
 import { compositeOpaqueColor, parseStaticCssColor } from '@retikz/foundation';

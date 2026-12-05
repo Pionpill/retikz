@@ -15,7 +15,7 @@ description: Trace a full compilation through Core stage execution, forward path
 
 A full compilation begins when the session receives a scene declaration. Reconciler prepares the runtime, then the executor walks the declaration tree and calls Core as the data each element needs becomes available. For example, once the node boundaries are available, the executor can schedule the path calculation that determines its endpoints. When the primitives and visible bounds for the whole tree are ready, Reconciler assembles the Scene and returns it to the session as part of the compilation snapshot.
 
-<ComponentPreview files="scheduling-overview" size="sm" hideCode type="flow" />
+<ComponentPreview files="scheduling-overview" mode="simple" type="flow" />
 
 The session passes the root declaration and compilation options to <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={58}>`createCompileRuntime`</ApiSourceLink>, preparing capabilities and workspace state for name lookup, resource registration and diagnostics. <ApiSourceLink label="compileScene" path="packages/kernel/reconciler/src/compile/execution/scene.ts" startLine={69}>`compileScene`</ApiSourceLink> then hands the root’s children to the subtree executor. It passes the resulting drawing output, the root declaration and the same runtime to scene assembly. The session receives a snapshot from this entry point; the executor determines when each element can be computed.
 
@@ -28,8 +28,7 @@ In the Core example below, the root declares a path, node A and node B in that o
     '/kernel/packages/core/compilation/compilation-example',
     '/kernel/packages/core/compilation/compilation-example.data',
   ]}
-  size="xs"
-  hideCode
+  mode="simple"
   type="illustration"
 />
 
@@ -44,7 +43,7 @@ list:
 
 Place the same three declarations inside a Scope: its `children` hold the input declarations, while the child execution frame holds pending path tasks in `state.paths` and drawing output in `state.primitives`. The figure shows the relevant fields for one task and two nodes.
 
-<ComponentPreview files="scope-storage" size="xl" hideCode type="illustration" />
+<ComponentPreview files="scope-storage" mode="simple" type="illustration" />
 
 ① When the path is queued, `PendingPathEmission.placeholderSlot` references both the output array and the slot object P inside it. ② Processing each node writes its primitives to that array and registers its geometry by name in the runtime’s `namespaceStack`. ③ As the Scope finishes, the flush reads the pending task, looks up A and B, computes the path primitives and replaces P using the stored references. The two arrays on the right show the same array before and after that replacement.
 
@@ -70,7 +69,7 @@ The caller reads the renderable Scene from `compilation.result.scene` on the mou
 
 Follow the path through this mount: its output position is known before its endpoints are.
 
-<ComponentPreview files="path-scheduling" size="md" hideCode type="flow" />
+<ComponentPreview files="path-scheduling" mode="simple" type="flow" />
 
 Start at `compileScene` and enter `assembleCompileSubtree`. Follow child traversal to find the path slot and node registration, then the executor’s `finish` method for path materialization and sorting. Return to `finalizeSceneCompilation` for scene assembly.
 

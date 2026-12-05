@@ -48,7 +48,7 @@ const next = session.update({
 
 第一次操作没有修改 B 的声明，却改变了它在 IR 中的地址。<ApiSourceLink label="WeaveAddressIndex" path="packages/kernel/reconciler/src/weave/state/address.ts" startLine={11}>`WeaveAddressIndex`</ApiSourceLink> 同时维护“条目 → 当前路径”和“路径 → 条目”。插入 X 后，Weave 刷新插入位置及其后受影响的兄弟和子树；B 还是原来的条目，但旧地址不能再用来指代 B。第二步只改 X 的位置，不需要重建地址索引。
 
-<ComponentPreview files="address-index" size="md" hideCode type="illustration" />
+<ComponentPreview files="address-index" mode="simple" type="illustration" />
 
 向下读是 `paths`（条目 → IR 路径），向上读是 `entries`（序列化路径 → 条目）。蓝色的 B 是同一条目：插入后它指向 `children[2]`，反查原地址 `children[1]` 则得到 X。
 

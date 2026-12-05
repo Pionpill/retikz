@@ -9,7 +9,7 @@ description: 掌握 Core 常规图形能力与 Theme 的 Definition 契约、内
 
 下图中，内置 `BUILTIN_*` 与作者通过 `defineXxx` 创建的自定义定义从同级入口进入统一注册表；`resolve` 阶段按键查表并用定义自带的 Schema 解析参数，随后编译阶段在 `guardProviderOutput` 保护下消费回调。
 
-<ComponentPreview files="definition-overview" size="sm" hideCode type="flow" />
+<ComponentPreview files="definition-overview" mode="simple" type="flow" />
 
 只要满足同一个 `Definition` 接口，扩展包就可以与内置形状、箭头和描边路径在同等地位接入测量、布局、连接几何和图元输出。
 
@@ -48,7 +48,7 @@ Core 内部用两种数据结构索引定义：普通图形能力由 <ApiSourceL
 
 观察下面两张注册表快照：左侧按名称定位自定义形状 `cloud`，右侧先查命名空间 `example` 再查类型 `pair`。
 
-<ComponentPreview files="registry-map" size="md" hideCode type="illustration" />
+<ComponentPreview files="registry-map" mode="simple" type="illustration" />
 
 冲突与缺失策略在契约层严格确定：
 

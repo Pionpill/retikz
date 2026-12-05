@@ -73,7 +73,7 @@ origin: Omit<IRScene, 'children'>;
 children: ReadonlyArray<WeaveEntry>;
 ```
 
-<ComponentPreview files="entry-structure" size="md" hideCode type="illustration" />
+<ComponentPreview files="entry-structure" mode="simple" type="illustration" />
 
 在源码中，<ApiSourceLink label="WeaveScopeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={200}>`WeaveScopeState`</ApiSourceLink> 把 Scope 自己的 IR 输入放在 `origin.own`，继承上下文放在 `origin.context`。子项只在 `children`
 中排列，不重复存进自身输入。在 B 前插入节点时，改变的是 Scope 的子项顺序，B 仍是原来的条目。
@@ -92,7 +92,7 @@ consumers: ReadonlySet<WeaveEntry>;
 - `dependencies`：记录这个条目用到了哪些条目的哪类结果。例如，路径以 A、B 的条目为键，记录自己读取了它们的边界。
 - `consumers`：记录哪些条目用到了当前条目的结果。例如，B 的边界被路径读取，因此 B 的 `consumers` 中有这条路径。
 
-<ComponentPreview files="entry-relations" size="md" hideCode type="illustration" />
+<ComponentPreview files="entry-relations" mode="simple" type="illustration" />
 
 ## 阶段状态属性
 

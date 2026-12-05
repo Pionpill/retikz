@@ -73,7 +73,7 @@ origin: Omit<IRScene, 'children'>;
 children: ReadonlyArray<WeaveEntry>;
 ```
 
-<ComponentPreview files="entry-structure" size="md" hideCode type="illustration" />
+<ComponentPreview files="entry-structure" mode="simple" type="illustration" />
 
 The <ApiSourceLink label="WeaveScopeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={200}>`WeaveScopeState`</ApiSourceLink> keeps the Scope’s own IR in `origin.own` and its inherited context in `origin.context`. Its children are stored in order
 in `children`, separately from that input. Inserting a node before B changes the order, but B is still the same entry.
@@ -92,7 +92,7 @@ consumers: ReadonlySet<WeaveEntry>;
 - `dependencies` maps each entry this one read to the kinds of result it used. For example, the path records A and B as keys and a boundary read for each.
 - `consumers` records the entries that used a result from this entry. Since the path read B’s boundary, B lists the path as a consumer.
 
-<ComponentPreview files="entry-relations" size="md" hideCode type="illustration" />
+<ComponentPreview files="entry-relations" mode="simple" type="illustration" />
 
 ## Stage state fields
 

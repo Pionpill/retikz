@@ -15,7 +15,7 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 
 On the first compilation, each path is a **consumer** and node A is its **producer**. Both paths look up the name `a`, but they pass different second arguments to `lookupReference`: `{ anchor: 'center', boundary: undefined }` for the explicit center anchor and `'boundary'` for the implicit boundary. Weave records the geometry the compiler actually asks for rather than inferring a dependency from the path declaration.
 
-<ComponentPreview files="path-starts" size="md" hideCode type="illustration" />
+<ComponentPreview files="path-starts" mode="simple" type="illustration" />
 
 The path compiler wraps `compilePath` in <ApiSourceLink label="observeReferences" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={199}>`observeReferences`</ApiSourceLink> to capture the endpoint lookup. <ApiSourceLink label="recordComputed" path="packages/kernel/reconciler/src/weave/manager.ts" startLine={346}>`recordComputed`</ApiSourceLink> saves the read in the path’s candidate state, then <ApiSourceLink label="updateEntryReadDependencies" path="packages/kernel/reconciler/src/weave/state/tracker.ts" startLine={75}>`updateEntryReadDependencies`</ApiSourceLink> updates both directions of the index:
 
@@ -25,7 +25,7 @@ The path compiler wraps `compilePath` in <ApiSourceLink label="observeReferences
 | Path’s `dependencies`   | Entry A as the key and the kinds of geometry this path reads from A as its value | Compare only the geometry this path needs when A changes                          |
 | A’s `consumers`         | The two path entries                                                             | Find A’s direct consumers without walking every path in the scene                 |
 
-<ComponentPreview files="read-lifecycle" size="md" hideCode type="illustration" />
+<ComponentPreview files="read-lifecycle" mode="simple" type="illustration" />
 
 Both indexes follow the actual reads. If a path switches to B and no longer depends on A in any way, the tracker removes A from the path’s `dependencies` and the path from A’s `consumers`.
 
