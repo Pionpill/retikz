@@ -25,7 +25,10 @@ export type PreviewThemeMode = 'inherit' | 'light' | 'dark';
 export type PreviewThemeSelection = 'inherit' | PreviewThemeName;
 
 /** 叙述性图示的说明类型。 */
-export type PreviewFigureType = 'flow' | 'illustration';
+export type PreviewFigureType = 'flow' | 'code' | 'illustration';
+
+/** 预览卡展示布局模式。 */
+export type PreviewMode = 'default' | 'showcase' | 'simple';
 
 /** 预览区控制插槽位置。 */
 export type PreviewControlPlacement =

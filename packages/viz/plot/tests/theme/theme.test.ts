@@ -501,11 +501,11 @@ describe('Plot Source 默认并引导下降', () => {
       {
         type: 'axis',
         dimension: 'x',
-        title: { text: 'Revenue', textOverflow: { mode: 'truncate' } },
+        title: { text: 'Revenue', textOverflow: { mode: 'trim' } },
       },
     );
 
-    expect(resolvedAxis.title).toMatchObject({ textOverflow: { mode: 'truncate' } });
+    expect(resolvedAxis.title).toMatchObject({ textOverflow: { mode: 'trim' } });
     expect((resolvedAxis.title as { textOverflow?: { maxLines?: number } }).textOverflow?.maxLines).toBeUndefined();
   });
 });

@@ -175,7 +175,7 @@ To show at most three lines, set the overflow policy on the body layout:
 />
 ```
 
-Text wraps to the available width by default. Exactly three lines need no marker; a fourth line makes the third reserve room for `…`. Hard breaks and empty lines count. Set `textWrap: 'nowrap'` to disable soft wrapping without losing hard breaks. On width overflow, `clip` crops to the line rectangle (even through a glyph), `truncate` keeps only whole graphemes or formulas, and `ellipsis` reserves space for a marker. If the marker cannot fit, the line stays empty. Omitting `textOverflow` does not discard text.
+Text wraps to the available width by default. Exactly three lines need no marker; a fourth line makes the third reserve room for `…`. Hard breaks and empty lines count. Set `textWrap: 'nowrap'` to disable soft wrapping without losing hard breaks. On width overflow, `clip` crops to the line rectangle (even through a glyph), `trim` keeps only whole graphemes or formulas, and `ellipsis` reserves space for a marker. If the marker cannot fit, the line stays empty. Omitting `textOverflow` does not discard text.
 
 ## Additional notes
 

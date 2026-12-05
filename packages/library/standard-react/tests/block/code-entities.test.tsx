@@ -367,4 +367,208 @@ describe('Standard-backed code entities', () => {
     expect(renderToSvg(stackedScene)).toContain('(world: IRPosition) =&gt; IRPosition');
     expect(renderToSvg(rowScene)).not.toContain('(world: IRPosition) =&gt; IRPosition');
   });
+
+  it('supports structured body fields mixed with text and drawings across direct, Vanilla, and React', () => {
+    const directSource = standard.createFunctionBlock({
+      name: 'resolveNode',
+      size: { x: { kind: 'fixed', value: 460 } },
+      body: [
+        'merge defaults',
+        { id: 'shapeStep', label: 'resolveNodeShape', value: 'bind shape' },
+        { id: 'valueStep', value: 'fold scale' },
+        { type: 'node', id: 'bodyNode', text: 'inner node' },
+      ],
+    });
+    const vanillaInput = {
+      type: 'scene' as const,
+      children: [
+        vanilla.functionBlock({
+          name: 'resolveNode',
+          size: { x: { kind: 'fixed', value: 460 } },
+          body: [
+            'merge defaults',
+            { id: 'shapeStep', label: 'resolveNodeShape', value: 'bind shape' },
+            { id: 'valueStep', value: 'fold scale' },
+            { type: 'node', id: 'bodyNode', text: 'inner node' },
+          ],
+        }),
+      ],
+    };
+    const jsx = convertReactToInputScene(
+      <FunctionBlock
+        name="resolveNode"
+        size={{ x: { kind: 'fixed', value: 460 } }}
+        body={[
+          'merge defaults',
+          { id: 'shapeStep', label: 'resolveNodeShape', value: 'bind shape' },
+          { id: 'valueStep', value: 'fold scale' },
+          <Node id="bodyNode" text="inner node" />,
+        ]}
+      />,
+    );
+    expect(normalizeScene(jsx).ir.children).toEqual([directSource]);
+    expect(normalizeScene(vanillaInput).ir.children).toEqual([directSource]);
+
+    const connected = convertReactToInputScene(
+      <>
+        <FunctionBlock
+          name="resolveNode"
+          size={{ x: { kind: 'fixed', value: 460 } }}
+          body={[
+            'merge defaults',
+            { id: 'shapeStep', label: 'resolveNodeShape', value: 'bind shape' },
+            { id: 'valueStep', value: 'fold scale' },
+          ]}
+        />
+        <Draw
+          way={[
+            { id: 'shapeStep', anchor: 'out' },
+            { id: 'valueStep', anchor: 'in' },
+          ]}
+        />
+      </>,
+    );
+    const { scene } = compileToScene(connected);
+    const svg = renderToSvg(scene);
+    for (const text of ['merge defaults', 'resolveNodeShape', 'bind shape', 'fold scale'])
+      expect(svg).toContain('>' + text + '</tspan>');
+    expect(scene.primitives.at(-1)).toMatchObject({ type: 'path', commands: [{ kind: 'move' }, { kind: 'line' }] });
+  });
+
+  it('expands multi-section body in sectionOrder, respects title/direction defaults, and connects across sections', () => {
+    const element = (
+      <>
+        <FunctionBlock
+          name="resolveNode"
+          size={{ x: { kind: 'fixed', value: 360 } }}
+          sectionOrder={['body', 'params']}
+          sectionFieldDirections={{ body: 'column' }}
+          params={[{ name: 'source', type: 'IRNode' }]}
+          body={{
+            sections: [
+              {
+                id: 'secColors',
+                title: '1. Colors',
+                items: ['resolve primary colors', { id: 'contrast', label: 'contrast', value: 'derive text color' }],
+              },
+              {
+                id: 'secShapes',
+                footnote: 'pseudo note',
+                fieldDirection: 'row',
+                items: [
+                  { id: 'shapeCall', label: 'shape', value: 'bind' },
+                  <Node id="nestedInSection" text="inline node" />,
+                ],
+              },
+            ],
+          }}
+        />
+        <Draw
+          way={[
+            { id: 'secColors', anchor: 'left' },
+            { id: 'shapeCall', anchor: 'in' },
+          ]}
+        />
+        <Draw
+          way={[
+            { id: 'shapeCall', anchor: 'out' },
+            { id: 'nestedInSection', anchor: 'right' },
+          ]}
+        />
+      </>
+    );
+    const { scene } = compileToScene(convertReactToInputScene(element));
+    const svg = renderToSvg(scene);
+    expect(svg).toContain('>1. Colors</tspan>');
+    expect(svg).not.toContain('>Body</tspan>');
+    expect(svg).toContain('>pseudo note</tspan>');
+    expect(svg).toContain('>inline node</tspan>');
+    expect(svg.indexOf('1. Colors')).toBeLessThan(svg.indexOf('Params'));
+    expect(svg.indexOf('inline node')).toBeLessThan(svg.indexOf('Params'));
+    expect(scene.primitives.slice(-2).every(p => p.type === 'path')).toBe(true);
+  });
+
+  it('keeps direct/Vanilla/React parity for body.sections, honors heading & direction precedence, and flattens Fragments', () => {
+    const sections = [
+      {
+        title: 'Part A',
+        items: [{ label: 'longFieldLabelName', value: 'inherited column value' }],
+      },
+      {
+        title: 'Part B',
+        hideTitle: false,
+        fieldDirection: 'row' as const,
+        items: [{ label: 'longFieldLabelName', value: 'row value' }],
+      },
+      {
+        hideTitle: false,
+        items: [{ label: 'longFieldLabelName', value: 'field column override', direction: 'column' as const }],
+      },
+    ];
+    const directSource = standard.createFunctionBlock({
+      name: 'parity',
+      size: { x: { kind: 'fixed', value: 320 } },
+      sectionFieldDirections: { body: 'column' },
+      hiddenSectionTitles: ['body'],
+      body: { sections },
+    });
+    const vanillaScene = {
+      type: 'scene' as const,
+      children: [
+        vanilla.functionBlock({
+          name: 'parity',
+          size: { x: { kind: 'fixed', value: 320 } },
+          sectionFieldDirections: { body: 'column' },
+          hiddenSectionTitles: ['body'],
+          body: { sections },
+        }),
+      ],
+    };
+    const jsx = convertReactToInputScene(
+      <FunctionBlock
+        name="parity"
+        size={{ x: { kind: 'fixed', value: 320 } }}
+        sectionFieldDirections={{ body: 'column' }}
+        hiddenSectionTitles={['body']}
+        body={{ sections }}
+      />,
+    );
+    expect(normalizeScene(jsx).ir.children).toEqual([directSource]);
+    expect(normalizeScene(vanillaScene).ir.children).toEqual([directSource]);
+
+    const svg = renderToSvg(compileToScene(jsx).scene);
+    // Part A inherits hiddenSectionTitles=['body'] -> hidden; Part B overrides hideTitle=false -> visible; untitled stays hidden (never prints 'Body')
+    expect(svg).not.toContain('>Part A</tspan>');
+    expect(svg).toContain('>Part B</tspan>');
+    expect(svg).not.toContain('>Body</tspan>');
+    // Column sections keep full long label, while row override ellipsizes it at 320px width
+    expect(svg).toContain('>longFieldLabelName</tspan>');
+    expect(svg).toContain('…');
+
+    // Multi-child Fragment inside body.sections[i].items flattens cleanly
+    const fragSvg = renderToSvg(
+      compileToScene(
+        convertReactToInputScene(
+          <FunctionBlock
+            name="withFrag"
+            body={{
+              sections: [
+                {
+                  title: 'Diagrams',
+                  items: [
+                    <>
+                      <Node id="f1" text="frag-one" />
+                      <Node id="f2" text="frag-two" />
+                    </>,
+                  ],
+                },
+              ],
+            }}
+          />,
+        ),
+      ).scene,
+    );
+    expect(fragSvg).toContain('>frag-one</tspan>');
+    expect(fragSvg).toContain('>frag-two</tspan>');
+  });
 });

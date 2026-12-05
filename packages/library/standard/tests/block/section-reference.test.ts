@@ -102,7 +102,12 @@ it.each([true, false])('in/out 计入直属 Section 左右 padding 并对准实�
     ...(labeled
       ? { label: { id: 'name', text: 'payload', style: { font: { size: 12 } }, layout: { lineHeight: 22 } } }
       : {}),
-    value: { id: 'body', text: ['JSON body', 'request'], style: { font: { size: 20 } }, layout: { lineHeight: 34 } },
+    value: {
+      id: 'body',
+      text: ['JSON body', 'request'],
+      style: { font: { size: 20 } },
+      layout: { lineHeight: 34, textWrap: 'wrap' },
+    },
   });
   const warnings: Array<CompileWarning> = [];
   const targets = ['in', 'out', 'left', 'right'];

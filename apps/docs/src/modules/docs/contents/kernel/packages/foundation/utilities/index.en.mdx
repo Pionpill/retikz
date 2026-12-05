@@ -9,7 +9,7 @@ This page covers every domain-agnostic runtime helper in `@retikz/foundation`: d
 
 During compilation or internal tree building, you often need deterministic, reproducible IDs within a single session without leaking global counter state across runs.
 
-Calling <ApiSourceLink label="createIdAllocator" path="packages/kernel/foundation/src/id.ts" startLine={14}>`createIdAllocator(prefix)`</ApiSourceLink> returns an independent <ApiSourceLink label="IdAllocator" path="packages/kernel/foundation/src/id.ts" startLine={2}>`IdAllocator`</ApiSourceLink>. Each `next()` call joins `prefix` and an incrementing sequence starting at `0` with `-` (never recycling old numbers; an empty prefix yields `-0`, `-1`, and so on).
+Calling <ApiSourceLink label="createIdAllocator" path="packages/kernel/foundation/src/id.ts" startLine={13}>`createIdAllocator(prefix)`</ApiSourceLink> returns an independent <ApiSourceLink label="IdAllocator" path="packages/kernel/foundation/src/id.ts" startLine={2}>`IdAllocator`</ApiSourceLink>. Each `next()` call joins `prefix` and an incrementing sequence starting at `0` with `-` (never recycling old numbers; an empty prefix yields `-0`, `-1`, and so on).
 
 ```ts
 import { createIdAllocator } from '@retikz/foundation';
@@ -49,8 +49,8 @@ When configuration or IR must outlive the caller or sit in a cache, a shallow co
 
 | Function                                                                                                                                                   | Validates structure | Clones & freezes | Typical use                                                        |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ---------------- | ------------------------------------------------------------------ |
-| <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={227}>`cloneAndFreezeJson`</ApiSourceLink>               | Yes (full tree)     | Yes (deep)       | Capture external config or IR as an immutable snapshot             |
-| <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={215}>`assertPlainDataContainers`</ApiSourceLink> | Containers only     | No               | Reject prototype pollution, accessors, symbols, and cycles upfront |
+| <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={228}>`cloneAndFreezeJson`</ApiSourceLink>               | Yes (full tree)     | Yes (deep)       | Capture external config or IR as an immutable snapshot             |
+| <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={216}>`assertPlainDataContainers`</ApiSourceLink> | Containers only     | No               | Reject prototype pollution, accessors, symbols, and cycles upfront |
 | <ApiSourceLink label="jsonStructuralEquals" path="packages/kernel/foundation/src/json.ts" startLine={239}>`jsonStructuralEquals`</ApiSourceLink>           | No                  | No               | Compare two valid JSON trees by structure and value                |
 
 ### Deep freeze and container assertion
@@ -84,7 +84,7 @@ jsonStructuralEquals({ value: 0 }, { value: -0 }); // false
 
 ## Property path utilities
 
-Diagnostics, incremental change tracking, and provenance locators address nested data using structured arrays (<ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={69}>`PropertyPath`</ApiSourceLink> = `ReadonlyArray<string | number>`), where strings name object properties and numbers name array indices. Unlike concatenated strings, structured paths never confuse `"0"` with `0` and sort cleanly by ancestor order.
+Diagnostics, incremental change tracking, and provenance locators address nested data using structured arrays (<ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={63}>`PropertyPath`</ApiSourceLink> = `ReadonlyArray<string | number>`), where strings name object properties and numbers name array indices. Unlike concatenated strings, structured paths never confuse `"0"` with `0` and sort cleanly by ancestor order.
 
 Foundation exports six pure helpers for working with `PropertyPath`:
 
@@ -95,7 +95,7 @@ Foundation exports six pure helpers for working with `PropertyPath`:
 | <ApiSourceLink label="comparePropertyPaths" path="packages/kernel/foundation/src/json.ts" startLine={29}>`comparePropertyPaths`</ApiSourceLink>   | Sorts segment by segment: numbers numerically before strings, strings by code point, ancestors before descendants               |
 | <ApiSourceLink label="encodePropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={46}>`encodePropertyPath`</ApiSourceLink>       | JSON-encodes a path into a stable `Map` / `Set` key preserving number vs. string distinctions                                   |
 | <ApiSourceLink label="formatPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={53}>`formatPropertyPath`</ApiSourceLink>       | Formats into a readable access expression: dot notation for identifiers, brackets for indices/special keys, `$` for empty paths |
-| <ApiSourceLink label="readPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={69}>`readPropertyPath`</ApiSourceLink>           | Safely reads an own property along the path; returns `undefined` on type mismatch, out-of-range index, or missing key           |
+| <ApiSourceLink label="readPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={70}>`readPropertyPath`</ApiSourceLink>           | Safely reads an own property along the path; returns `undefined` on type mismatch, out-of-range index, or missing key           |
 
 ```ts
 import {
@@ -128,7 +128,7 @@ These helpers operate on runtime JavaScript objects (which may hold symbol keys,
 
 ### Bounded-depth comparison
 
-When checking whether shallow props changed during incremental compilation, full-tree `jsonStructuralEquals` cannot accept functions or instances and cannot cap traversal depth. Use <ApiSourceLink label="compareProperties" path="packages/kernel/foundation/src/objects.ts" startLine={18}>`compareProperties(previous, current, options?)`</ApiSourceLink> instead:
+When checking whether shallow props changed during incremental compilation, full-tree `jsonStructuralEquals` cannot accept functions or instances and cannot cap traversal depth. Use <ApiSourceLink label="compareProperties" path="packages/kernel/foundation/src/objects.ts" startLine={22}>`compareProperties(previous, current, options?)`</ApiSourceLink> instead:
 
 - Defaults to `depth: 1` (expands one level of plain objects or native arrays). At the depth limit, or for `Date`, `Map`, `Set`, functions, and class instances, comparison falls back to `Object.is`.
 - Inspects own enumerable string and symbol keys, ignores insertion order and the difference between `Object.prototype` and `null`-prototype plain objects, and compares array length and holes (a hole does not equal explicit `undefined`).
@@ -149,9 +149,9 @@ When layering configuration (theme defaults → scope inheritance → explicit n
 
 Foundation provides three shallow helpers that always return a new object without mutating inputs or recursively merging nested objects:
 
-- **Merge defined properties** (<ApiSourceLink label="mergeDefinedProperties" path="packages/kernel/foundation/src/objects.ts" startLine={79}>`mergeDefinedProperties(sources)`</ApiSourceLink>): Merges left to right (later sources win), skipping `undefined` sources and `undefined` property values while **preserving `null`, `false`, `0`, and `""`**.
-- **Merge with custom policy** (<ApiSourceLink label="mergeProperties" path="packages/kernel/foundation/src/objects.ts" startLine={103}>`mergeProperties(sources, options?)`</ApiSourceLink>): General-purpose shallow merge. Keeps all own enumerable property values (including `undefined`) by default; pass `shouldOverride(value, key)` to customize writes (invoked for initial writes too; returning `false` skips the write without deleting an existing merged value). Returns `Partial<T>` because any field may be filtered out.
-- **Pick defined fields** (<ApiSourceLink label="pickDefined" path="packages/kernel/foundation/src/objects.ts" startLine={141}>`pickDefined(source, fields)`</ApiSourceLink>): Extracts only the listed keys from a single source object while omitting `undefined` values (keeping `null`, `false`, `0`, and `""`)—handy when forwarding a clean prop subset downstream.
+- **Merge defined properties** (<ApiSourceLink label="mergeDefinedProperties" path="packages/kernel/foundation/src/objects.ts" startLine={134}>`mergeDefinedProperties(sources)`</ApiSourceLink>): Merges left to right (later sources win), skipping `undefined` sources and `undefined` property values while **preserving `null`, `false`, `0`, and `""`**.
+- **Merge with custom policy** (<ApiSourceLink label="mergeProperties" path="packages/kernel/foundation/src/objects.ts" startLine={95}>`mergeProperties(sources, options?)`</ApiSourceLink>): General-purpose shallow merge. Keeps all own enumerable property values (including `undefined`) by default; pass `shouldOverride(value, key)` to customize writes (invoked for initial writes too; returning `false` skips the write without deleting an existing merged value). Returns `Partial<T>` because any field may be filtered out.
+- **Pick defined fields** (<ApiSourceLink label="pickDefined" path="packages/kernel/foundation/src/objects.ts" startLine={147}>`pickDefined(source, fields)`</ApiSourceLink>): Extracts only the listed keys from a single source object while omitting `undefined` values (keeping `null`, `false`, `0`, and `""`)—handy when forwarding a clean prop subset downstream.
 
 ```ts
 import { mergeDefinedProperties, mergeProperties, pickDefined } from '@retikz/foundation';
@@ -178,8 +178,8 @@ const subset = pickDefined({ fill: 'blue', stroke: undefined, opacity: 0 }, ['fi
 
 In server builds, Node benchmarks, or pure compilation passes, there is no browser DOM or computed style engine. When you need deterministic color parsing or want to pre-composite a translucent foreground onto an opaque backdrop, use these static color primitives:
 
-- **Parse channels** (<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={349}>`parseStaticCssColor(input)`</ApiSourceLink>): Parses a static CSS color into a normalized <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={4}>`ParsedCssColor`</ApiSourceLink> (`{ r, g, b, a }` in `0..1`), returning `null` for invalid or unsupported inputs.
-- **Pre-composite onto opaque backdrop** (<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={395}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>): Pre-composites a static foreground color onto a **fully opaque** static backdrop using a `[0, 1]` weight, returning lowercase six-digit `#rrggbb`.
+- **Parse channels** (<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={353}>`parseStaticCssColor(input)`</ApiSourceLink>): Parses a static CSS color into a normalized <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={4}>`ParsedCssColor`</ApiSourceLink> (`{ r, g, b, a }` in `0..1`), returning `null` for invalid or unsupported inputs.
+- **Pre-composite onto opaque backdrop** (<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={387}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>): Pre-composites a static foreground color onto a **fully opaque** static backdrop using a `[0, 1]` weight, returning lowercase six-digit `#rrggbb`.
 - **Built-in named color map** (<ApiSourceLink label="staticCssNamedColorHexByName" path="packages/kernel/foundation/src/color.ts" startLine={171}>`staticCssNamedColorHexByName`</ApiSourceLink>): Frozen lookup map of all CSS named colors supported by the parser to lowercase `#rrggbb`.
 
 ### Supported syntax subset
@@ -197,7 +197,7 @@ Host-dependent colors—`currentColor`, `var(--token)`, system colors, and wide-
 
 `compositeOpaqueColor` validates `weight`, parses `foreground` and `backdrop`, ensures the backdrop is opaque, and runs sRGB source-over compositing with effective alpha `foreground.a × weight` before rounding to `#rrggbb`:
 
-<ComponentPreview files="opaque-color-flow" size="sm" type="flow" hideCode />
+<ComponentPreview files="opaque-color-flow" mode="simple" type="flow" />
 
 ```ts
 import { compositeOpaqueColor, parseStaticCssColor } from '@retikz/foundation';

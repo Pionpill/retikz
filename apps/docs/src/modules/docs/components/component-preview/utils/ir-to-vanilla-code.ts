@@ -543,10 +543,22 @@ export const collectPreviewDefinitions = (
     if ('namespace' in child) {
       if (child.namespace === 'standard' && BLOCK_HELPERS.has(child.type)) {
         if (isBlockPart(child)) mapBlockChildren(child, visit);
-        else if (child.type === 'functionBlock' && Array.isArray(child.body)) {
-          child.body.forEach(line => {
-            if (typeof line !== 'string') visit(line);
-          });
+        else if (child.type === 'functionBlock' && child.body !== undefined && typeof child.body !== 'string') {
+          const visitItem = (item: unknown) => {
+            if (typeof item === 'object' && item !== null && 'type' in item) visit(item as IRChild);
+          };
+          if (Array.isArray(child.body)) child.body.forEach(visitItem);
+          else if (
+            typeof child.body === 'object' &&
+            child.body !== null &&
+            'sections' in child.body &&
+            Array.isArray(child.body.sections)
+          ) {
+            child.body.sections.forEach(section => {
+              if (typeof section === 'object' && section !== null && 'items' in section && Array.isArray(section.items))
+                section.items.forEach(visitItem);
+            });
+          }
         }
         return;
       }
@@ -636,12 +648,28 @@ const standardCompositeCode = (child: IRChild, indent: number, ctx: Ctx): string
     const props = mapBlockChildren(child, item => new NestedDrawingCode(childCode(item, indent + 1, ctx)));
     return record.type + '(' + formatObject(stripKeys(props, ['namespace', 'type']), indent) + ')';
   }
-  if (record.type === 'functionBlock' && Array.isArray(record.body)) {
+  if (record.type === 'functionBlock' && record.body !== undefined && typeof record.body !== 'string') {
+    const formatBodyItem = (item: unknown, depth: number) =>
+      typeof item === 'object' && item !== null && 'type' in item
+        ? new NestedDrawingCode(childCode(item as IRChild, depth, ctx))
+        : item;
+    const body = Array.isArray(record.body)
+      ? record.body.map(item => formatBodyItem(item, indent + 1))
+      : typeof record.body === 'object' &&
+          record.body !== null &&
+          'sections' in record.body &&
+          Array.isArray(record.body.sections)
+        ? {
+            sections: record.body.sections.map(section =>
+              typeof section === 'object' && section !== null && 'items' in section && Array.isArray(section.items)
+                ? { ...section, items: section.items.map((item: unknown) => formatBodyItem(item, indent + 3)) }
+                : section,
+            ),
+          }
+        : record.body;
     const props = {
       ...stripKeys(record, ['namespace', 'type']),
-      body: record.body.map(line =>
-        typeof line === 'string' ? line : new NestedDrawingCode(childCode(line, indent + 1, ctx)),
-      ),
+      body,
     };
     return 'functionBlock(' + formatObject(props, indent) + ')';
   }

@@ -132,7 +132,7 @@ const explicit = (
 
 `<Layout>` 先调用 React collector 把 JSX 适配为 Vanilla Input；客户端提交后由 Vanilla 处理后续输入或编译选项变化。下图蓝色节点属于 `@retikz/react` 的 authoring / host，绿色节点是 `@retikz/vanilla` 的共享 processing，橙色节点是 `@retikz/core` 拥有的数据契约与编译器。
 
-<ComponentPreview files="react-to-scene" size="xs" hideCode />
+<ComponentPreview files="react-to-scene" mode="simple" />
 
 | 阶段                         | 所有者               | 做什么                                                             |
 | ---------------------------- | -------------------- | ------------------------------------------------------------------ |

@@ -30,11 +30,11 @@ type ExecutionCompileState = Readonly<{
 
 假设根里有一个 A，子 Scope 开启了 `localNamespace`，向右平移 100，并依次声明一条引用 A 的路径和另一个 A。内层 A 的局部中心是 [10, 5]。沿这个例子看，路径需要回答两个独立的问题：**名字 A 指的是谁？它的几何在哪个坐标系里？**
 
-<ComponentPreview files="execution-lookup" size="md" hideCode type="flow" />
+<ComponentPreview files="execution-lookup" mode="simple" type="flow" />
 
 ### namespaceStack：当前可见的 A 是哪一个
 
-遍历器通过 <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/compile/runtime/state/namespace.ts" startLine={78}>`NamespaceStack`</ApiSourceLink> 管理两个栈；名字与几何保存在名称帧里：
+遍历器通过 <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/compile/runtime/state/namespace.ts" startLine={79}>`NamespaceStack`</ApiSourceLink> 管理两个栈；名字与几何保存在名称帧里：
 
 - `scopeAncestorStack: Array<{ scopeId: string; id?: string }>`：每进入一个 Scope，`enterScope` 就压入一项。即使 Scope 匿名，也会分配内部标识 `scopeId`；可选的 `id` 是声明中写的名字。`leaveScope` 弹出栈顶项。
 - `frameStack: Array<NamespaceFrame>`：从栈底的根帧到栈顶的当前帧。只有开启 `localNamespace` 的 Scope 才会压入和弹出局部帧。每个 `NamespaceFrame` 有三个字段：
@@ -45,7 +45,7 @@ type ExecutionCompileState = Readonly<{
 
 在根和内层 Scope 之间再嵌一层局部作用域，只声明 B。右图展开了两个声明 A 的帧：从栈顶查 A，先命中内层的 `frame[2]`；退出内层后再查，中间的 `frame[1]` 只有 B，查找继续到根帧 `frame[0]`，返回根节点 A。
 
-<ComponentPreview files="namespace-frames" size="md" hideCode type="illustration" />
+<ComponentPreview files="namespace-frames" mode="simple" type="illustration" />
 
 ### scopeTransformComposer：作用域的坐标变换
 
@@ -60,7 +60,7 @@ type ExecutionCompileState = Readonly<{
 
 下图中，外层 Scope₁ 向右平移 100（T），内层 Scope₂ 在父层的基础上绕原点旋转 90°（R）。左侧按从外到内的顺序保存声明，右侧展示每条链对应的 `ComposedScopeTransform` 的正向矩阵 `forward`。对同一个局部点 `[10, 5]`，外层只做平移，得到 `[110, 5]`；内层使用 `T × R`，先旋转到 `[-5, 10]`，再平移到 `[95, 10]`。同层的其他节点可以直接复用该层的矩阵。
 
-<ComponentPreview files="transform-cache" size="md" hideCode type="illustration" />
+<ComponentPreview files="transform-cache" mode="simple" type="illustration" />
 
 组合器并不持有一个随遍历移动的“当前坐标系”。调用者传入变换链，`append` 不就地修改父链，所以返回父层、访问兄弟节点时不会沿用子层平移。需要转换一个点时，`apply` 从局部投影到全局，`inverse` 则反向转换。
 
@@ -70,7 +70,7 @@ type ExecutionCompileState = Readonly<{
 
 图中三行是同一个来源栈的三个时刻：开始时栈顶是父级声明；进入路径回调时压入路径，此时发出的警告就记录在这条路径上。**路径回调返回或抛错时**，`finally` 执行 `pop`，父级声明重新成为栈顶。右侧已经收集的警告仍保留路径来源。
 
-<ComponentPreview files="warning-stack" size="md" hideCode type="illustration" />
+<ComponentPreview files="warning-stack" mode="simple" type="illustration" />
 
 ### provenanceTracker：从最终图元找回产生它的声明
 
@@ -82,13 +82,13 @@ type ExecutionCompileState = Readonly<{
 
 以 A 发出的矩形 `p` 为例：左侧用对象本身作键，遍历时就能登记。右侧假设 `p` 最终位于根数组的第二项；这个下标要等 `capture` 遍历最终图元树才能填入。
 
-<ComponentPreview files="primitive-provenance" size="md" hideCode type="illustration" />
+<ComponentPreview files="primitive-provenance" mode="simple" type="illustration" />
 
-等路径占位已经回填、Scope 分组也已组装，<ApiSourceLink label="CompileProvenanceTracker.capture" path="packages/kernel/reconciler/src/compile/provenance/tracker.ts" startLine={131}>`capture`</ApiSourceLink> 才遍历最终图元树，按实际位置生成 `primitivePath`，把它归入相应 owner 的输出记录。因此同一条声明即使发射多个图元，也能区分每次输出。未开启捕获时不会创建这份来源索引；名称查找、坐标投影和警告归属仍然正常工作。
+等路径占位已经回填、Scope 分组也已组装，<ApiSourceLink label="CompileProvenanceTracker.capture" path="packages/kernel/reconciler/src/compile/provenance/tracker.ts" startLine={194}>`capture`</ApiSourceLink> 才遍历最终图元树，按实际位置生成 `primitivePath`，把它归入相应 owner 的输出记录。因此同一条声明即使发射多个图元，也能区分每次输出。未开启捕获时不会创建这份来源索引；名称查找、坐标投影和警告归属仍然正常工作。
 
 ## workspace：一次计算留下哪些结果
 
-工作区（<ApiSourceLink label="WorkspaceCompileState" path="packages/kernel/reconciler/src/compile/runtime/state/workspace.ts" startLine={8}>`WorkspaceCompileState`</ApiSourceLink>）用于保存本次计算的连接边界、绘制与裁剪资源以及警告。
+工作区（<ApiSourceLink label="WorkspaceCompileState" path="packages/kernel/reconciler/src/compile/runtime/state/workspace.ts" startLine={16}>`WorkspaceCompileState`</ApiSourceLink>）用于保存本次计算的连接边界、绘制与裁剪资源以及警告。
 
 ```ts
 export type WorkspaceCompileState = Readonly<{
@@ -101,7 +101,7 @@ export type WorkspaceCompileState = Readonly<{
 
 沿着节点 A 的编译过程看，下图三行分别回答：连线从哪里取得端点，渲染器从哪里取得渐变和裁剪，调用方又从哪里读到警告。
 
-<ComponentPreview files="workspace-outputs" size="md" hideCode type="flow" />
+<ComponentPreview files="workspace-outputs" mode="simple" type="flow" />
 
 ### boundaryStore：复用连接边界和锚点
 
@@ -120,7 +120,7 @@ export type WorkspaceCompileState = Readonly<{
 
 下图以矩形 A 为例：中心是 `[100, 50]`，宽 40，连接边界与矩形边缘重合。上行按 A 的形状绑定找到 `BoundaryState`，里面的 Map 缓存连接轮廓，Set 记录已经发过回退警告的轮廓种类。下行按 A 的最终几何找到锚点表：右侧和左侧分别缓存 `[120, 50]` 和 `[80, 50]`。图中用 `A.right`、`A.left` 简写对应的查询键。
 
-<ComponentPreview files="boundary-state" size="md" hideCode type="illustration" />
+<ComponentPreview files="boundary-state" mode="simple" type="illustration" />
 
 ### paintRegistry、clipRegistry：把资源交给 Scene
 
@@ -133,7 +133,7 @@ export type WorkspaceCompileState = Readonly<{
 
 传入资源 id 集合时，`getResources(ids)` 只返回已登记的匹配对象，仍按首次登记顺序排列；省略集合时返回完整资源列表。
 
-收尾时，<ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/compile/execution/scene.ts" startLine={21}>`finalizeSceneCompilation`</ApiSourceLink> 从两张表读取资源，分别放进 `scene.resources.paints` 和 `scene.resources.clips`。渲染器据此解析图元上的引用。没有登记资源时，两张表均为空数组。
+收尾时，<ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/compile/execution/scene.ts" startLine={16}>`finalizeSceneCompilation`</ApiSourceLink> 从两张表读取资源，分别放进 `scene.resources.paints` 和 `scene.resources.clips`。渲染器据此解析图元上的引用。没有登记资源时，两张表均为空数组。
 
 ### diagnosticCollector：汇总本次警告
 
@@ -141,7 +141,7 @@ export type WorkspaceCompileState = Readonly<{
 
 ## composite：先试排，再决定是否放置
 
-`composite` 保存复合组件在本次编译中测量和试排子项的结果。组件可以复用已测得的尺寸，也可以在确定位置后，把选中的试排结果放入最终布局。各次试算使用独立的工作区，但共享本次根编译的 <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/compile/runtime/state/composite.ts" startLine={153}>`CompositeCompileState`</ApiSourceLink>；下一次全量编译会创建新的状态。
+`composite` 保存复合组件在本次编译中测量和试排子项的结果。组件可以复用已测得的尺寸，也可以在确定位置后，把选中的试排结果放入最终布局。各次试算使用独立的工作区，但共享本次根编译的 <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/compile/runtime/state/composite.ts" startLine={168}>`CompositeCompileState`</ApiSourceLink>；下一次全量编译会创建新的状态。
 
 <ComponentAlert
   type="tip"
@@ -163,18 +163,18 @@ export class CompositeCompileState {
 
 ### measurements：相同条件下复用尺寸
 
-Grid 求列宽时通过 <ApiSourceLink label="measureLayoutAxis" path="packages/library/layout/src/composites/grid-layout/pipeline.ts" startLine={277}>`measureLayoutAxis`</ApiSourceLink> 分别询问子项的最小宽度和自然宽度。两次请求的约束不同，要分别求值。假设 A 的自然宽度为 80，下图上行是首次查询，下行是同一环境下再次询问自然宽度：
+Grid 求列宽时通过 <ApiSourceLink label="measureLayoutAxis" path="packages/library/layout/src/composites/grid-layout/pipeline.ts" startLine={278}>`measureLayoutAxis`</ApiSourceLink> 分别询问子项的最小宽度和自然宽度。两次请求的约束不同，要分别求值。假设 A 的自然宽度为 80，下图上行是首次查询，下行是同一环境下再次询问自然宽度：
 
-<ComponentPreview files="measurement-cache" size="md" hideCode type="flow" />
+<ComponentPreview files="measurement-cache" mode="simple" type="flow" />
 
 - `measurements: Map<string, LayoutContribution>`：键区分子项及其绑定输入、测量轴、布局约束和有效编译环境。值是成功的布局贡献，例如 `{ axis: 'x', width: 80 }`，Grid 可以直接拿宽度参与列宽计算。
 - 首次未命中时才试算子项并写入结果；再次命中时直接返回贡献，并把条目移到最近使用的位置。最多保留 4096 项，超出时淘汰最久未使用的一项。失败的试算不写入这张表。
 
 ### layoutResults、replayTransactions：把选中的试排放回正式布局
 
-尺寸只够决定列宽。要把 A 放进单元格，Grid 还需要它的图元、几何及引用的资源。`layoutChild` 在隔离环境里试排 A；成功后，<ApiSourceLink label="createLayoutChild" path="packages/kernel/reconciler/src/compile/execution/composite/measurement.ts" startLine={107}>`createLayoutChild`</ApiSourceLink> 登记下图中的两条记录。沿箭头读：从返回给布局的结果对象出发，用其中关联的凭证找到仍待提交的事务。
+尺寸只够决定列宽。要把 A 放进单元格，Grid 还需要它的图元、几何及引用的资源。`layoutChild` 在隔离环境里试排 A；成功后，<ApiSourceLink label="createLayoutChild" path="packages/kernel/reconciler/src/compile/execution/composite/measurement.ts" startLine={106}>`createLayoutChild`</ApiSourceLink> 登记下图中的两条记录。沿箭头读：从返回给布局的结果对象出发，用其中关联的凭证找到仍待提交的事务。
 
-<ComponentPreview files="replay-identity" size="sm" hideCode type="illustration" />
+<ComponentPreview files="replay-identity" mode="simple" type="illustration" />
 
 - `layoutResults: WeakMap<object, CompositeLayoutResultEntry>`：以原始结果对象为键，保存所属回调和重放凭证。Grid 决定位置后调用 `context.replay(result, wrapper)`，执行器据此校验归属，并创建带放置变换的输出子项。
 - `replayTransactions: WeakMap<object, CompositeReplayTransaction>`：以凭证为键，保存试排生成的图元、几何、资源、名称变更及警告。未选中的候选留在隔离环境中；选中的输出通过预检后，执行器标记 `used`，在最终位置重放这些结果。同一凭证只能放置一次，避免重复输出图元或发布警告。

@@ -102,6 +102,42 @@ const collectInternalLinks = content => {
   return [...new Set(links)];
 };
 
+const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const collectApiSourceLinks = content => {
+  const links = [];
+  const stripped = content.replace(/```[\s\S]*?```/g, match => match.replace(/[^\n]/g, ''));
+  const lines = stripped.split(/\r?\n/);
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    const lineNumber = index + 1;
+
+    for (const match of line.matchAll(/(?<!`)<ApiSourceLink\b([^>\n]*)>/g)) {
+      const attrs = match[1];
+      const pathMatch = /\bpath\s*=\s*['"]([^'"]+)['"]/.exec(attrs);
+      if (!pathMatch) continue;
+
+      const labelMatch = /\blabel\s*=\s*['"]([^'"]+)['"]/.exec(attrs);
+      const startMatch = /\bstartLine\s*=\s*\{(\d+)\}/.exec(attrs);
+      links.push({
+        label: labelMatch?.[1],
+        lineNumber,
+        path: pathMatch[1],
+        startLine: startMatch ? Number(startMatch[1]) : undefined,
+      });
+    }
+  }
+
+  return links;
+};
+
+const apiSourceLinkSymbolToken = (label, targetPath) => {
+  if (!label || /\.[cm]?[jt]sx?$/.test(label) || targetPath.endsWith(label)) return undefined;
+  const token = label.replace(/\(\)$/, '').split('.').at(-1) ?? '';
+  return /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(token) ? token : undefined;
+};
+
 const collectSourceLinks = content => {
   const sources = [];
 
@@ -562,13 +598,55 @@ const collectInlineJsxIssues = content => {
   return issues;
 };
 
-const validateFile = async ({ contentsRoot, file, registeredRoutes, repoRoot, showcase, showcaseTaxonomy }) => {
+const collectBoldFullwidthParenIssues = (content, language) => {
+  if (language !== 'zh') return [];
+
+  const issues = [];
+  const stripped = content.replace(/```[\s\S]*?```/g, match => match.replace(/[^\n]/g, ''));
+  const lines = stripped.split(/\r?\n/);
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const lineNumber = index + 1;
+    const noInlineCode = lines[index].replace(/`[^`]*`/g, '``');
+
+    for (const match of noInlineCode.matchAll(/(?<!\*)\*\*([^*\r\n]+?)\*\*(?!\*)/g)) {
+      if (match[1].includes('（') || match[1].endsWith('）')) {
+        issues.push(
+          `line ${lineNumber}: bold span must not contain fullwidth parentheses (write "**Term**（说明）" instead): ${match[0]}`,
+        );
+      }
+    }
+  }
+
+  return issues;
+};
+
+const validateFile = async ({
+  contentsRoot,
+  file,
+  registeredRoutes,
+  repoRoot,
+  showcase,
+  showcaseTaxonomy,
+  sourceLinesCache,
+}) => {
   const errors = [];
   const content = await readFile(file, 'utf8');
   const language = languageOf(file);
   const label = relativeLabel(repoRoot, file);
+  const readSourceLines = async target => {
+    if (!sourceLinesCache.has(target)) {
+      sourceLinesCache.set(target, (await readFile(target, 'utf8')).split(/\r?\n/));
+    }
+
+    return sourceLinesCache.get(target);
+  };
 
   for (const issue of collectInlineJsxIssues(content)) {
+    errors.push(`${label}: ${issue}`);
+  }
+
+  for (const issue of collectBoldFullwidthParenIssues(content, language)) {
     errors.push(`${label}: ${issue}`);
   }
 
@@ -614,6 +692,37 @@ const validateFile = async ({ contentsRoot, file, registeredRoutes, repoRoot, sh
 
     if (endLine > lineCount) {
       errors.push(`${label}: SourceLinks endLine ${endLine} exceeds ${lineCount} lines: ${source.path}`);
+    }
+  }
+
+  for (const source of collectApiSourceLinks(content)) {
+    const target = path.resolve(repoRoot, source.path);
+    if (!(await exists(target))) {
+      errors.push(`${label}: line ${source.lineNumber}: ApiSourceLink path does not exist: ${source.path}`);
+      continue;
+    }
+
+    if (source.startLine === undefined) continue;
+
+    const lines = await readSourceLines(target);
+    const lineCount = lines.at(-1) === '' ? lines.length - 1 : lines.length;
+    if (source.startLine < 1 || source.startLine > lineCount) {
+      errors.push(
+        `${label}: line ${source.lineNumber}: ApiSourceLink startLine ${source.startLine} out of range (1..${lineCount}): ${source.path}`,
+      );
+      continue;
+    }
+
+    const token = apiSourceLinkSymbolToken(source.label, source.path);
+    if (!token) continue;
+
+    const lineText = (lines[source.startLine - 1] ?? '').trim();
+    const isCommentOrBlank =
+      lineText === '' || lineText.startsWith('/**') || lineText.startsWith('*') || lineText.startsWith('//');
+    if (isCommentOrBlank || !new RegExp(`\\b${escapeRegExp(token)}\\b`).test(lineText)) {
+      errors.push(
+        `${label}: line ${source.lineNumber}: ApiSourceLink "${source.label}" startLine ${source.startLine} does not match symbol in ${source.path}`,
+      );
     }
   }
 
@@ -719,6 +828,7 @@ export const auditDocs = async ({ contentsRoot, repoRoot, scope = '.' }) => {
   const errors = [];
   const { registeredRoutes, showcaseDataErrors, showcasePages } = await collectDocsData(repoRoot);
   const showcaseTaxonomy = await collectShowcaseTaxonomy(repoRoot);
+  const sourceLinesCache = new Map();
   let checkedPages = 0;
 
   for (const directory of directories) {
@@ -740,10 +850,26 @@ export const auditDocs = async ({ contentsRoot, repoRoot, scope = '.' }) => {
     const showcase = showcasePages.get(route);
     errors.push(...(showcaseDataErrors.get(route) ?? []));
     const zh = hasZh
-      ? await validateFile({ contentsRoot, file: zhFile, registeredRoutes, repoRoot, showcase, showcaseTaxonomy })
+      ? await validateFile({
+          contentsRoot,
+          file: zhFile,
+          registeredRoutes,
+          repoRoot,
+          showcase,
+          showcaseTaxonomy,
+          sourceLinesCache,
+        })
       : undefined;
     const en = hasEn
-      ? await validateFile({ contentsRoot, file: enFile, registeredRoutes, repoRoot, showcase, showcaseTaxonomy })
+      ? await validateFile({
+          contentsRoot,
+          file: enFile,
+          registeredRoutes,
+          repoRoot,
+          showcase,
+          showcaseTaxonomy,
+          sourceLinesCache,
+        })
       : undefined;
 
     if (zh) errors.push(...zh.errors);

@@ -690,21 +690,21 @@ export type SmoothStepProps = Omit<InputSmoothStep, 'type' | 'points'> & {
 
 <ApiTable>
 
-| Member             | Type                                                                            | Default | Description                                                                           |
-| ------------------ | ------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------- |
-| `distance`         | `number`                                                                        | —       | Distance relative to the host                                                         |
-| `gap`              | `number`                                                                        | —       | Gap around the stroke interruption                                                    |
-| `interrupt`        | `boolean`                                                                       | —       | Whether to interrupt the host stroke                                                  |
-| `lineHeight?`      | `number`                                                                        | —       | Line height in user units; falls back to `font.size × 1.2` when omitted.              |
-| `maxTextWidth?`    | `number`                                                                        | —       | Maximum line width in user units for automatic wrapping and inline overflow handling. |
-| `position`         | `number`                                                                        | —       | Normalized position along the path                                                    |
-| `positionGeometry` | `PathPositionGeometry`                                                          | —       | Position geometry resolved after inheritance                                          |
-| `positionMode`     | `PathPositionMode`                                                              | —       | Resolved position interpretation                                                      |
-| `side`             | `NonNullable<IRPathLabel['side']>`                                              | —       | Side relative to the host                                                             |
-| `sloped?`          | `false \| true`                                                                 | —       | Rotate along the sampled tangent.                                                     |
-| `textAlign?`       | `"start" \| "middle" \| "end"`                                                  | —       | Multi-line text alignment within the text block. Omitted fields use middle.           |
-| `textOverflow?`    | `{ mode: "clip" \| "truncate" \| "ellipsis"; maxLines?: number \| undefined; }` | —       | Visible line overflow policy and optional physical line count limit.                  |
-| `textWrap?`        | `"wrap" \| "nowrap"`                                                            | —       | Automatic line wrapping; hard breaks are always preserved. Defaults to wrap.          |
+| Member             | Type                                                                        | Default | Description                                                                           |
+| ------------------ | --------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------- |
+| `distance`         | `number`                                                                    | —       | Distance relative to the host                                                         |
+| `gap`              | `number`                                                                    | —       | Gap around the stroke interruption                                                    |
+| `interrupt`        | `boolean`                                                                   | —       | Whether to interrupt the host stroke                                                  |
+| `lineHeight?`      | `number`                                                                    | —       | Line height in user units; falls back to `font.size × 1.2` when omitted.              |
+| `maxTextWidth?`    | `number`                                                                    | —       | Maximum line width in user units for automatic wrapping and inline overflow handling. |
+| `position`         | `number`                                                                    | —       | Normalized position along the path                                                    |
+| `positionGeometry` | `PathPositionGeometry`                                                      | —       | Position geometry resolved after inheritance                                          |
+| `positionMode`     | `PathPositionMode`                                                          | —       | Resolved position interpretation                                                      |
+| `side`             | `NonNullable<IRPathLabel['side']>`                                          | —       | Side relative to the host                                                             |
+| `sloped?`          | `false \| true`                                                             | —       | Rotate along the sampled tangent.                                                     |
+| `textAlign?`       | `"start" \| "middle" \| "end"`                                              | —       | Multi-line text alignment within the text block. Omitted fields use middle.           |
+| `textOverflow?`    | `{ mode: "clip" \| "trim" \| "ellipsis"; maxLines?: number \| undefined; }` | —       | Visible line overflow policy and optional physical line count limit.                  |
+| `textWrap?`        | `"wrap" \| "nowrap"`                                                        | —       | Automatic line wrapping; hard breaks are always preserved. Defaults to wrap.          |
 
 </ApiTable>
 

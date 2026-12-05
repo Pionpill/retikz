@@ -6,7 +6,13 @@ import {
   createFunctionBlock,
   createTypeBlock,
 } from '@retikz/standard/block';
-import type { CodeEntityOptions, IRCodeEntity } from '@retikz/standard/block';
+import type {
+  CodeEntityOptions,
+  FunctionBody,
+  FunctionBodyField,
+  FunctionBodyItem,
+  IRCodeEntity,
+} from '@retikz/standard/block';
 import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard/presentation';
 import type { InputChild, InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 import { embed } from '@retikz/vanilla';
@@ -19,24 +25,44 @@ export const typeBlockAdapter = createEntityAdapter('standard.typeBlock', create
 export const classBlockAdapter = createEntityAdapter('standard.classBlock', createClassBlock);
 export const instanceBlockAdapter = createEntityAdapter('standard.instanceBlock', createInstanceBlock);
 export type FunctionBlockOptions = Omit<CodeEntityOptions<'functionBlock'>, 'body'> & {
-  body?: string | Array<string | InputChild>;
+  body?: FunctionBody<InputChild>;
 };
+const isFunctionBodyField = (row: FunctionBodyItem<InputChild>): row is FunctionBodyField =>
+  typeof row === 'object' && !('type' in row) && !('adapter' in row);
+const isFunctionBodyDrawing = (row: FunctionBodyItem<InputChild>): row is InputChild =>
+  typeof row !== 'string' && !isFunctionBodyField(row);
 export const functionBlockAdapter: InputEmbedAdapter<FunctionBlockOptions> = {
   kind: 'standard.functionBlock',
   lower({ body, ...props }, context) {
-    if (!Array.isArray(body))
+    if (body === undefined || typeof body === 'string')
       return {
         node: createFunctionBlock({ ...props, ...(body === undefined ? {} : { body }) }),
         providerDependencies: codeEntityContribution,
       };
-    const indices: Array<number> = [];
+    const drawingPaths: Array<ReadonlyArray<string | number>> = [];
     const drawings: Array<InputChild> = [];
-    body.forEach((row, i) => {
-      if (typeof row !== 'string') {
-        drawings.push(row);
-        indices.push(i);
-      }
-    });
+    if (Array.isArray(body)) {
+      body.forEach((row, i) => {
+        if (isFunctionBodyDrawing(row)) {
+          drawings.push(row);
+          drawingPaths.push(['body', i]);
+        }
+      });
+    } else {
+      body.sections.forEach((section, sectionIndex) => {
+        section.items.forEach((item, itemIndex) => {
+          if (isFunctionBodyDrawing(item)) {
+            drawings.push(item);
+            drawingPaths.push(['body', 'sections', sectionIndex, 'items', itemIndex]);
+          }
+        });
+      });
+    }
+    if (drawings.length === 0)
+      return {
+        node: createFunctionBlock({ ...props, body: body as FunctionBody }),
+        providerDependencies: codeEntityContribution,
+      };
     if (!context.normalizeChildren)
       throw new RetikzStandardError({
         code: RetikzStandardErrorCode.AuthoringInvalid,
@@ -45,18 +71,23 @@ export const functionBlockAdapter: InputEmbedAdapter<FunctionBlockOptions> = {
       });
     const nested = context.normalizeChildren(drawings);
     let cursor = 0;
+    const normalizedBody: FunctionBody = Array.isArray(body)
+      ? body.map(row => (isFunctionBodyDrawing(row) ? nested.children[cursor++] : row))
+      : {
+          sections: body.sections.map(section => ({
+            ...section,
+            items: section.items.map(item => (isFunctionBodyDrawing(item) ? nested.children[cursor++] : item)),
+          })),
+        };
     return {
-      node: createFunctionBlock({
-        ...props,
-        body: body.map(row => (typeof row === 'string' ? row : nested.children[cursor++])),
-      }),
+      node: createFunctionBlock({ ...props, body: normalizedBody }),
       providerDependencies: {
         roots: [...codeEntityContribution.roots, ...nested.providerDependencies.roots],
         providers: [...codeEntityContribution.providers, ...nested.providerDependencies.providers],
       },
       runtimeInputs: nested.runtimeInputs?.map(({ path, input }) => ({
         input,
-        path: ['body', indices[Number(path[0])], ...path.slice(1)],
+        path: [...drawingPaths[Number(path[0])], ...path.slice(1)],
       })),
       authoringSites: nested.authoringSites,
     };

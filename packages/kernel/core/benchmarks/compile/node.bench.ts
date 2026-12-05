@@ -137,16 +137,16 @@ const proposals: Array<{ name: string; proposal: LayoutAxisProposal }> = [
   { name: 'intrinsic', proposal: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Minimum } },
 ];
 for (const { name, proposal } of proposals) {
-  for (const reuse of ['none', 'shape'] as const) {
+  for (const reuse of ['none', 'frame'] as const) {
     defineBenchmark(
       {
         id: `compile/node/body-${name}-${reuse}/1024`,
-        dimensions: ['主体宽度求解', `${name} · 1024字符`, reuse === 'none' ? '不复用' : '仅形状尺寸'],
+        dimensions: ['主体宽度求解', `${name} · 1024字符`, reuse === 'none' ? '不复用' : '仅外框尺寸'],
       },
       () => {
         const fixture = createNodeBenchmarkFixture('words', 1024, { proposal });
         const expected = measureNodeBody(fixture.canon, fixture.context);
-        const prepared = reuse === 'shape' ? { shape: expected.shape } : undefined;
+        const prepared = reuse === 'frame' ? { frame: expected.frame } : undefined;
         if (name === 'intrinsic') {
           // 最宽英文词35；当前折行保留最后一行尾空格，最终内容宽度40
           expect(expected.content.textWidth).toBe(40);
@@ -154,10 +154,10 @@ for (const { name, proposal } of proposals) {
           expect(expected.content.lines?.[0].text).toBe('abcdefg');
           expect(expected.content.lines?.at(-1)?.text).toBe('abcdefg ');
         } else {
-          const { size } = expected.shape;
+          const { size } = expected.frame;
           const allocationWidth = (size.width + 12) * Math.cos(Math.PI / 6) + (size.height + 8) * 0.5;
           expect(allocationWidth).toBeLessThanOrEqual(700);
-          expect(expected.shape.contentWidthBudget).toBeLessThan(5120);
+          expect(expected.frame.contentWidthBudget).toBeLessThan(5120);
           expect(fixture.expected.layout.overall.text!.lines.length).toBeGreaterThan(1);
         }
         return {
