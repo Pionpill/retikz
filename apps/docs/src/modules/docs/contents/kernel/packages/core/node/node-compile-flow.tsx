@@ -56,8 +56,8 @@ const NodeCompileFlow: FC<NodeCompileFlowProps> = props => {
                 items={[
                   { id: 'l-content', role: 'activity', text: lines(t.layoutContent) },
                   { id: 'l-frame', role: 'activity', text: lines(t.layoutFrame) },
-                  { id: 'l-placement', role: 'activity', text: lines(t.layoutPlacement) },
                   { id: 'l-labels', role: 'activity', text: lines(t.layoutLabels) },
+                  { id: 'l-placement', role: 'activity', text: lines(t.layoutPlacement) },
                 ]}
               />
             </FlowLayout>
@@ -143,8 +143,8 @@ const NodeCompileFlow: FC<NodeCompileFlowProps> = props => {
       <FlowRelations
         items={[
           { source: 'l-content', target: 'l-frame' },
-          { source: 'l-frame', target: 'l-placement' },
-          { source: 'l-placement', target: 'l-labels' },
+          { source: 'l-frame', target: 'l-labels' },
+          { source: 'l-labels', target: 'l-placement' },
           {
             source: { id: 'prep-layout', side: 'top' },
             target: { id: 'layout-group', side: 'bottom' },

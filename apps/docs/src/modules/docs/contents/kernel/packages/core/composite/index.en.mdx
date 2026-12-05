@@ -158,6 +158,8 @@ Below, the committed baseline is addressed by `key`; two patches replace `b1` an
 
 <ComponentPreview files="composite-patches" mode="simple" type="illustration" />
 
+This lets incremental updates express only the changed slots while untouched siblings keep their previously committed outputs without rebuilding the whole subtree.
+
 ### Runtime input bindings and derived scopes
 
 Synchronous runtime values (functions, dataset objects) that **cannot enter JSON IR** are isolated via <ApiSourceLink label="CompositeRuntimeInputContext" path="packages/kernel/core/src/contract/composite/input.ts" startLine={34}>`CompositeRuntimeInputContext`</ApiSourceLink>:
@@ -177,6 +179,8 @@ Synchronous runtime values (functions, dataset objects) that **cannot enter JSON
 - **Domain `artifact`**: Components can deliver structured domain metadata (such as scale ticks or table headers) alongside compilation output via `artifact` paired with `artifactSchema`, keeping domain data separate from rendering primitives.
 - **Nested expansion ordering**: Across nested composite expansions, Core uses unified occurrence locators to keep draw order and diagnostic attribution deterministic.
 - **Unregistered & probe failure tiers**: Unregistered Composites warn and skip during normal compilation, or yield recoverable failures inside probes so parent containers can fall back. For isolated workspace and atomic commit internals, see [Execution / Composite Evaluation](/kernel/packages/reconciler/compile-composite).
+
+This wraps up the `@retikz/core` series—from foundational contracts and extensions through the shared compilation pipeline and all five element types. To see how these stateless stages are orchestrated into full-tree compilation and incremental updates, continue to [Compilation Coordination · reconciler](/kernel/packages/reconciler).
 
 ## Further reading
 

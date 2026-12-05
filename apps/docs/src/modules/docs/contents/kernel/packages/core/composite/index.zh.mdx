@@ -66,15 +66,15 @@ CompositeEvaluationResult
 
 <ComponentPreview files="composite-resolve" mode="simple" type="code" />
 
-1. **两级键查表（<ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={8}>`bindComposite`</ApiSourceLink>）**：按 `namespace` 和 `type` 在注册表中查找组件定义；找不到时返回未注册状态，交给上层按正常编译或试算场景分别处理。
-2. **载荷校验（<ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={27}>`resolveComposite`</ApiSourceLink>）**：找到定义后，用组件自带的校验规则解析领域配置；若载荷不合法，按可恢复试算失败处理，避免一次坏候选打断父容器的整体布局试算。
+1. **两级键查表**（<ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={8}>`bindComposite`</ApiSourceLink>）：按 `namespace` 和 `type` 在注册表中查找组件定义；找不到时返回未注册状态，交给上层按正常编译或试算场景分别处理。
+2. **载荷校验**（<ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={27}>`resolveComposite`</ApiSourceLink>）：找到定义后，用组件自带的校验规则解析领域配置；若载荷不合法，按可恢复试算失败处理，避免一次坏候选打断父容器的整体布局试算。
 
 ## 编译协议：`CompositeCompileContext` 与双向协作
 
 进入编译回调，`definition.compile` 通过 <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={311}>`CompositeCompileContext`</ApiSourceLink> 与宿主双向协作，按 `context.evaluation.kind` 分为两条求值路径：
 
-- **`contribution` 模式（快速轴向尺寸）**：直接返回 `CompositeContributionResult` 汇报目标轴自然/最小尺寸，省去整棵子树展开；
-- **`layout` 模式（完整布局与增量补丁）**：
+- **`contribution` 模式**（快速轴向尺寸）：直接返回 `CompositeContributionResult` 汇报目标轴自然/最小尺寸，省去整棵子树展开；
+- **`layout` 模式**（完整布局与增量补丁）：
   - **隔离试算与查询**：按 `proposal` 调用 `measureChild` / `layoutChild` 探查子项，或用 `resolvePathTargets` 读取根局部目标点，期间可消费 `runtimeInput`、`transferChild` 与 `withScope` 派生上下文；
   - **两类互斥输出**：返回全量 `children`（配合单次 `replay` 令牌与 `createScope`），或在 `canPatch === true` 时返回局部 `patches` + 私有 `memo`；
   - **Preflight 原子提交**：全部校验（重放令牌单次性、Scope `key` 唯一性、`artifact` 声明与 JSON 形态）通过后才原子提交输出。
@@ -151,12 +151,14 @@ const shiftedNode = defineComposite({
 大型 Composite（如含上千数据点的图表）在增量更新中仅局部变化时，可以通过局部输出补丁协议避免重建整组 `children`：
 
 - **排他基线与 `canPatch`**：仅当 `context.canPatch === true`（存在当前组件独占的已提交输出基线）时，回调才能返回 `patches` 代替 `children`（两者互斥），并可选返回 `memo` 在同一作者实例的下轮编译间保存只读私有状态（不得保存回调句柄或原地修改）。
-- **四类结构补丁（<ApiSourceLink label="CompositeOutputPatch" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={271}>`CompositeOutputPatch`</ApiSourceLink>）**：支持 `insert`、`remove`、`replace`（保留槽位 key）与 `move`，按顺序原子应用于本轮输出子项列表。
+- **四类结构补丁**（<ApiSourceLink label="CompositeOutputPatch" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={271}>`CompositeOutputPatch`</ApiSourceLink>）：支持 `insert`、`remove`、`replace`（保留槽位 key）与 `move`，按顺序原子应用于本轮输出子项列表。
 - **稳定寻址 `keyed`**：普通图元、Scope 与嵌套组件可直接写 `key`，运行时句柄通过 `context.keyed(key, child)` 标 key；同父下普通子项重复 `key` 会告警并按最后声明定位，而同一作者输出树内重复的显式 Scope `key`（用于跨层定位目标）直接报错。
 
 观察下方数据结构快照：基线输出按 `key` 寻址，本轮两条补丁先替换 `b1` 再在 `b2` 后插入 `b3`，全部校验通过后才原子提交。
 
 <ComponentPreview files="composite-patches" mode="simple" type="illustration" />
+
+这样在局部数据变动时只需表达差异操作，未受影响的兄弟槽位直接沿用上一轮已提交产物，避免整棵子树重建。
 
 ### 运行时输入绑定与作用域派生
 
@@ -177,6 +179,8 @@ const shiftedNode = defineComposite({
 - **领域产物 `artifact`**：组件可在编译结果之外独立交付结构化的领域数据（如坐标系刻度、表头元数据），与声明 `artifactSchema` 配套使用，不混入底层渲染图元。
 - **嵌套展开定位**：跨多层复合组件嵌套展开时，Core 通过统一的展开位置编码维持稳定的排序与诊断归属。
 - **未注册与试算失败分级**：未注册组件在普通编译中会告警并跳过，在隔离试算中则转为可恢复失败让父容器回退；隔离工作区与原子提交调度实现见 [执行 / Composite 求值](/kernel/packages/reconciler/compile-composite)。
+
+至此，`@retikz/core` 从契约、扩展、编译主干到五类元素的完整机制已全部收束。若想继续追踪这些无状态纯阶段如何被编排成整树编译与增量更新，可以从 [编译协调 · reconciler](/kernel/packages/reconciler) 接着往下读。
 
 ## 延伸阅读
 

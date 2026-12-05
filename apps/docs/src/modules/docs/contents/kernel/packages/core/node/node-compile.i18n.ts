@@ -31,8 +31,8 @@ export const nodeCompileI18n: Record<
     layoutDesc: '按片补算布局并产出三层盒与标签位置',
     layoutBody: [
       { label: 'measureNodeBody', value: '正文折行与形状宽度反馈' },
+      { label: 'measure / placeNodeLabel', value: '测量并按锚点计算标签相对偏移' },
       { label: 'evaluatePosition / placeNode', value: '求三层盒并处理 anchor 对齐平移' },
-      { label: 'measure / placeNodeLabel', value: '测量并按锚点排布附属标签' },
     ],
     emitDesc: '按片补算图元并汇总视框边界',
     emitBody: [
@@ -55,8 +55,8 @@ export const nodeCompileI18n: Record<
     layoutDesc: 'Compute missing layout slices, boxes & labels',
     layoutBody: [
       { label: 'measureNodeBody', value: 'Text wrapping & shape width feedback' },
+      { label: 'measure / placeNodeLabel', value: 'Measure & compute relative label offsets' },
       { label: 'evaluatePosition / placeNode', value: 'Solve boxes & apply anchor shift' },
-      { label: 'measure / placeNodeLabel', value: 'Measure & place attached labels' },
     ],
     emitDesc: 'Emit missing primitives & collect bounds',
     emitBody: [

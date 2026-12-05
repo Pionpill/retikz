@@ -23,6 +23,8 @@ Across the ecosystem, every diagram passes through four conversion tiers—arbit
 
 <ComponentPreview files="scene-lowering" mode="simple" type="flow" />
 
+Because every domain converges onto this five-primitive contract, new Tier 2 packages need no renderer changes and render backends never have to understand domain semantics.
+
 ## Local group coordinates vs query geometry
 
 Rather than baking ancestor Scope transforms into every leaf primitive, `Scene` persists structured transform chains on nested `GroupPrimitive.transforms` (<ApiSourceLink label="Transform" path="packages/kernel/core/src/contract/scene/group.ts" startLine={51}>`Transform`</ApiSourceLink> supports `translate`, `rotate`, and `scale`, composed in SVG list order so the last entry acts on local points first):
@@ -87,6 +89,8 @@ Below, primitive references on the left point to definitions in `resources` on t
 
 <ComponentPreview files="/kernel/packages/reconciler/compile-artifacts/scene-data" mode="simple" type="illustration" />
 
+Separating references from definitions and validating them through one traversal ensures shared gradients, patterns, and clip paths serialize once while guaranteeing valid references for every renderer.
+
 ## Four bounds concepts and `Scene.layout`
 
 Core keeps four bounds concepts strictly separated:
@@ -98,7 +102,7 @@ Core keeps four bounds concepts strictly separated:
 | **Primitive `visualBounds`**     | Conservative static visual envelope computed by <ApiSourceLink label="calculateBoundsOfPrimitives" path="packages/kernel/core/src/compile/scene/bounds-visual.ts" startLine={210}>`calculateBoundsOfPrimitives`</ApiSourceLink> and <ApiSourceLink label="calculatePathBounds" path="packages/kernel/core/src/compile/scene/bounds-path.ts" startLine={31}>`calculatePathBounds`</ApiSourceLink>; Bezier curves use analytic extrema, arcs measure only swept spans, isolated `move` contributes nothing, and stroke/arrow/shadow extents are included |
 | **`Scene.layout`**               | Final viewport rect from explicit `viewBox` or padded visual bounds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
-Without an explicit `viewBox`, <ApiSourceLink label="calculateLayoutFromBounds" path="packages/kernel/core/src/compile/scene/layout.ts" startLine={23}>`calculateLayoutFromBounds`</ApiSourceLink> expands raw bounds by the caller-supplied `padding` (Reconciler defaults to `10`) and rounds to precision, falling back to `{ x: 0, y: 0, width: 100, height: 100 }` when a scene contributes no bounds at all. For our running A/B scene (A at `[0, 0]`, B at `[180, 0]`, both `60 × 40`), raw bounds span `x = -30..210`, `y = -20..20`, giving `Scene.layout` `{ x: -40, y: -30, width: 260, height: 60 }` after default padding. An explicit root `viewBox` goes through <ApiSourceLink label="viewBoxToLayout" path="packages/kernel/core/src/compile/scene/layout.ts" startLine={49}>`viewBoxToLayout`</ApiSourceLink>, requiring finite coordinates and positive width/height after rounding.
+Without an explicit `viewBox`, <ApiSourceLink label="calculateLayoutFromBounds" path="packages/kernel/core/src/compile/scene/layout.ts" startLine={23}>`calculateLayoutFromBounds`</ApiSourceLink> expands raw bounds by the caller-supplied `padding` (Reconciler defaults to `10`) and rounds to precision, falling back to `{ x: 0, y: 0, width: 100, height: 100 }` when a scene contributes no bounds at all. For our running A/B scene (A at `[0, 0]`, B at `[180, 0]`, both `60 × 40`, ignoring stroke expansion), raw bounds span `x = -30..210`, `y = -20..20`, giving `Scene.layout` `{ x: -40, y: -30, width: 260, height: 60 }` after default padding. An explicit root `viewBox` goes through <ApiSourceLink label="viewBoxToLayout" path="packages/kernel/core/src/compile/scene/layout.ts" startLine={49}>`viewBoxToLayout`</ApiSourceLink>, requiring finite coordinates and positive width/height after rounding.
 
 ## Handoff to Reconciler and Render
 

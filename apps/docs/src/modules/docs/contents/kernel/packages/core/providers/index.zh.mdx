@@ -80,6 +80,8 @@ const bucketed = {
 
 <ComponentPreview files="provider-closure" mode="simple" type="illustration" />
 
+这样既在入口提前拦截了整份目录的冲突，又保证只有从 `roots` 可达的能力才会真正执行工厂并进入最终冻结表。
+
 ## 完整示例：带传递依赖的 Composite 装配
 
 下面把上一篇的自定义箭头 `diamondArrow` 接进来，构造一个真正带**两类传递依赖**的 Composite：`example/linkPair` 展开后会生成两个 `example/badge` 子组件，并用带 `diamond` 箭头的路径把它们连起来：
