@@ -99,9 +99,13 @@ export const measureNodeBody = (
     const widthConstraint = fixedVisualWidth ?? proposedAllocationWidth;
     const candidateWidth = (candidate: { allocationWidth: number; visualWidth: number }): number =>
       fixedVisualWidth === undefined ? candidate.allocationWidth : candidate.visualWidth;
+    const widthTolerance =
+      fixedVisualWidth === undefined && widthConstraint !== undefined
+        ? Math.max(1, Math.abs(widthConstraint)) * 16 * Number.EPSILON
+        : 0;
     if (
       widthConstraint === undefined ||
-      candidateWidth(selectedCandidate) <= widthConstraint ||
+      candidateWidth(selectedCandidate) <= widthConstraint + widthTolerance ||
       canon.text === undefined
     )
       return selectedCandidate;

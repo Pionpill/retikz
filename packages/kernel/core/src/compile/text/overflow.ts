@@ -47,11 +47,14 @@ const fitPrefix = (
     weight: lineFont?.weight ?? context.font.weight,
     style: lineFont?.style ?? context.font.style,
   };
+  const markerWidth = marker ? resolveTextMetrics(context.measureText(marker, font)).width : 0;
+  // ⚡零预算不可能容纳可见字素或标记，直接返回空行槽避免逐字素回扫
+  if (budget <= 0)
+    return { width: 0, ascent: font.size * ASCENT_FACTOR, descent: font.size * DESCENT_FACTOR, pieces: [] };
   const text = layout.pieces.map(piece => (piece.kind === 'math' ? '\u0000' : piece.text)).join('');
   // 从最长边界向前寻找：字距或宿主测量可能导致前缀宽度不单调。
   // piece.x 是其完整前缀宽度；每个候选只需重新测量最后一个文字片段。
   const ends = Array.from(segmenter.segment(text), entry => entry.index + entry.segment.length);
-  const markerWidth = marker ? resolveTextMetrics(context.measureText(marker, font)).width : 0;
   let slot = layout.pieces.length - 1;
   let endOfPiece = text.length;
   const lineStyle = source.style;

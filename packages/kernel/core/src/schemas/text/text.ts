@@ -100,7 +100,7 @@ export const TextLayoutSchema = strictObject({
     .optional()
     .describe('Automatic line wrapping; hard breaks are always preserved. Defaults to wrap.'),
   textOverflow: strictObject({
-    mode: zodEnum(['clip', 'truncate', 'ellipsis']),
+    mode: zodEnum(['clip', 'trim', 'ellipsis']),
     maxLines: PositiveIntegerSchema.optional(),
   })
     .optional()

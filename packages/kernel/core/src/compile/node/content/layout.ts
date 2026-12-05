@@ -42,10 +42,16 @@ export type NodeContentLayout = {
 
 /** 混排按实际片段度量确定行槽与基线 */
 const layoutInlineContent = (canon: CanonicalTextBlock, input: InputNodeContentLayout): NodeContentLayout => {
-  const { measureText, texLowering, lineHeight, maxTextWidth } = input;
+  const { measureText, texLowering, lineHeight, maxTextWidth, minimumTextWidth = false } = input;
+  const overflowMinimum = minimumTextWidth && canon.textOverflow !== undefined;
   const block = layoutTextBlock(
     canon.lines,
-    { textWrap: canon.textWrap, textOverflow: canon.textOverflow, lineHeight, maxTextWidth },
+    {
+      textWrap: overflowMinimum ? 'nowrap' : canon.textWrap,
+      textOverflow: canon.textOverflow,
+      lineHeight,
+      maxTextWidth: overflowMinimum ? 0 : maxTextWidth,
+    },
     {
       font: canon.font,
       observeLineWidth: input.observeLineWidth,
@@ -65,8 +71,10 @@ const layoutInlineContent = (canon: CanonicalTextBlock, input: InputNodeContentL
 /** 普通正文按硬换行与宽度预算生成物理行 */
 const layoutPlainContent = (canon: CanonicalTextBlock, input: InputNodeContentLayout): NodeContentLayout => {
   const { measureText, lineHeight, maxTextWidth, minimumTextWidth = false } = input;
-  const intrinsicWidth =
-    minimumTextWidth && canon.textWrap !== 'nowrap'
+  const overflowMinimum = minimumTextWidth && canon.textOverflow !== undefined;
+  const intrinsicWidth = overflowMinimum
+    ? 0
+    : minimumTextWidth && canon.textWrap !== 'nowrap'
       ? canon.lines.reduce((width, line) => {
           const font = { ...canon.font, ...line.style?.font };
           return Math.max(width, measureMaxTextTokenWidth(line.plainText, { font, measureText }));
@@ -75,7 +83,12 @@ const layoutPlainContent = (canon: CanonicalTextBlock, input: InputNodeContentLa
   const budget = intrinsicWidth === undefined ? maxTextWidth : Math.min(intrinsicWidth, maxTextWidth ?? Infinity);
   const block = layoutTextBlock(
     canon.lines,
-    { textWrap: canon.textWrap, textOverflow: canon.textOverflow, lineHeight, maxTextWidth: budget },
+    {
+      textWrap: overflowMinimum ? 'nowrap' : canon.textWrap,
+      textOverflow: canon.textOverflow,
+      lineHeight,
+      maxTextWidth: budget,
+    },
     {
       font: canon.font,
       observeLineWidth: input.observeLineWidth,
