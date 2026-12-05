@@ -3,6 +3,7 @@ import type {
   IRNode,
   CompositeCompileContext,
   CompositeCompileResult,
+  CompositeEvaluationResult,
   LayoutAxisProposal,
   LayoutProposal,
 } from '@retikz/core';
@@ -68,6 +69,35 @@ export const compileSurface = (sourceSurface: IRSurface, context: CompositeCompi
     return { bounds: result.allocationBounds, size: result.slotSize, children: [next.replay(result)] };
   });
 };
+
+export function evaluateSurface(source: IRSurface, context: CompositeCompileContext): CompositeEvaluationResult {
+  if (context.evaluation.kind === 'layout') return compileSurface(source, context);
+  const { axis } = context.evaluation;
+  const surface = resolveSurface(source);
+  const next = context.withScope(surface);
+  const proposal = childProposal(surface, next.proposal);
+  const probe = next.measureChild(next.selectSourceChild(['child']), proposal, axis);
+  if (probe.kind === 'failed') return next.raise(probe.failure);
+  const result = probe.result;
+  if (result.axis === 'x')
+    return {
+      kind: 'contribution',
+      contribution: { axis: 'x', width: surfaceAxisSize(next.proposal.x, result.width, axisPadding(surface, 'x')) },
+    };
+  if (result.axis === 'y')
+    return {
+      kind: 'contribution',
+      contribution: { axis: 'y', height: surfaceAxisSize(next.proposal.y, result.height, axisPadding(surface, 'y')) },
+    };
+  return {
+    kind: 'contribution',
+    contribution: {
+      axis: 'both',
+      width: surfaceAxisSize(next.proposal.x, result.width, axisPadding(surface, 'x')),
+      height: surfaceAxisSize(next.proposal.y, result.height, axisPadding(surface, 'y')),
+    },
+  };
+}
 
 type SurfaceContentLayout = {
   bounds: { x: number; y: number };

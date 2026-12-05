@@ -1,12 +1,6 @@
 import type { IRScene } from '@retikz/core';
-import {
-  BlockHeaderSchema,
-  BlockRowSchema,
-  BlockSchema,
-  BlockSectionSchema,
-  GraphSchema,
-  GroupSchema,
-} from '@retikz/graph';
+import { GraphSchema, GroupSchema } from '@retikz/graph';
+import { block, blockField, blockSection } from '@retikz/standard/block';
 import { parseWay } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
@@ -71,57 +65,17 @@ describe('irToVanillaCode', () => {
     expect(code).not.toContain('groupDefinition');
   });
 
-  it('block-codegen：保留开放 children 与独立 Header / Section / Row composite', () => {
+  it('从 Standard 子路径导入 Block，嵌套绘图保留作者顺序', () => {
     const code = irToVanillaCode(
       ir([
-        BlockSchema.parse({
-          namespace: 'graph',
-          type: 'block',
-          id: 'user',
-          children: [
-            BlockHeaderSchema.parse({
-              namespace: 'graph',
-              type: 'blockHeader',
-              icon: { type: 'node', position: [0, 0], text: 'U' },
-              title: { text: 'User' },
-              description: { text: 'Domain entity' },
-              trail: { namespace: 'graph', type: 'entity', role: 'state', text: 'public' },
-            }),
-            BlockSectionSchema.parse({
-              namespace: 'graph',
-              type: 'blockSection',
-              id: 'user.fields',
-              title: { text: 'Fields' },
-              children: [
-                BlockRowSchema.parse({
-                  namespace: 'graph',
-                  type: 'blockRow',
-                  id: 'user.name',
-                  children: [{ namespace: 'graph', type: 'entity', role: 'concept', text: 'name' }],
-                }),
-              ],
-            }),
-          ],
+        block({
+          children: [blockSection({ title: 'Fields', children: [blockField({ label: 'name', value: 'string' })] })],
         }),
       ]),
     );
-
-    expect(code).toContain('block({');
-    expect(code).toContain('blockHeader({');
-    expect(code).toContain('blockSection({');
-    expect(code).toContain('blockRow({');
-    expect(code).toContain("title: { text: 'User' }");
-    expect(code).toContain("description: { text: 'Domain entity' }");
-    expect(code).toContain('trail: entity(');
-    expect(code).toContain("id: 'user.fields'");
-    expect(code).toContain("id: 'user.name'");
-    expect(code).toContain('entity({');
-    expect(code).not.toContain('blockInputEmbedAdapter');
-    expect(code).not.toContain('blockHeaderInputEmbedAdapter');
-    expect(code).not.toContain('blockSectionInputEmbedAdapter');
-    expect(code).not.toContain('blockRowInputEmbedAdapter');
-    expect(code).not.toContain('entityInputEmbedAdapter');
-    expect(code).not.toContain('blockDefinition');
+    expect(code).toContain('@retikz/standard-vanilla/block');
+    expect(code).not.toContain('@retikz/graph');
+    for (const factory of ['block', 'blockSection', 'blockField']) expect(code).toContain(factory + '({');
   });
 
   it('import-header：恒定 vanilla import + scene 装配', () => {

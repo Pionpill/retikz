@@ -63,3 +63,5 @@ export const {
 } = createBlockBuilders((props: BlockPart<InputChild>) =>
   embed({ adapter: blockInputEmbedAdapter, props, id: props.id }),
 );
+
+export * from './code-entities';

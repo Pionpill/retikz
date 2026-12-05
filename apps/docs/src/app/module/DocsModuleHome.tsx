@@ -167,7 +167,7 @@ const MODULE_HOME_CONFIGURATIONS: Record<DocModuleId, ModuleHomeConfiguration> =
       {
         id: 'block',
         span: { columns: 6, rows: 3 },
-        location: ['schematic', 'graph', 'block', 'usage'],
+        location: ['library', 'standard', 'block'],
         preview: { files: 'block-connection', size: 'md', ...MODULE_LANDING_PREVIEW },
       },
       {

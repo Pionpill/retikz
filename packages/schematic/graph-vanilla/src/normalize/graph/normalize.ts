@@ -1,33 +1,11 @@
 import type { IRChild } from '@retikz/core';
-import type {
-  IRBlock,
-  IRBlockHeader,
-  IRBlockRow,
-  IRBlockSection,
-  IRGraph,
-  IRGraphEntity,
-  IRGraphRelation,
-  IRGroup,
-} from '@retikz/graph';
-import {
-  createBlock,
-  createBlockHeader,
-  createBlockRow,
-  createBlockSection,
-  createEntity,
-  createGraph,
-  createGroup,
-  createRelation,
-} from '@retikz/graph';
+import type { IRGraph, IRGraphEntity, IRGraphRelation, IRGroup } from '@retikz/graph';
+import { createEntity, createGraph, createGroup, createRelation } from '@retikz/graph';
 import type { InputChild } from '@retikz/vanilla';
 import { normalizePath, normalizeScene } from '@retikz/vanilla';
 
 import { RetikzGraphVanillaError, RetikzGraphVanillaErrorCode } from '../../errors';
 import type {
-  InputBlock,
-  InputBlockHeader,
-  InputBlockRow,
-  InputBlockSection,
   InputEntity,
   InputGraph,
   InputGraphChild,
@@ -88,14 +66,6 @@ export const createGraphNormalizers = (external: (child: InputChild) => IRChild)
         return normalizeGraph(child);
       case 'group':
         return normalizeGroup(child);
-      case 'block':
-        return normalizeBlock(child);
-      case 'blockHeader':
-        return normalizeBlockHeader(child);
-      case 'blockSection':
-        return normalizeBlockSection(child);
-      case 'blockRow':
-        return normalizeBlockRow(child);
       case 'entity':
         return normalizeEntity(child);
       case 'relation':
@@ -103,64 +73,6 @@ export const createGraphNormalizers = (external: (child: InputChild) => IRChild)
       default:
         return external(child);
     }
-  };
-
-  /** 将 Block Header authoring 输入组装为独立 Source composite */
-  const normalizeBlockHeader = (input: InputBlockHeader): IRBlockHeader => {
-    const { type: _type, icon, trail, ...header } = input;
-    void _type;
-
-    return createBlockHeader({
-      ...header,
-      ...(icon === undefined ? {} : { icon: normalizeGraphChild(icon) }),
-      ...(trail === undefined ? {} : { trail: normalizeGraphChild(trail) }),
-    });
-  };
-
-  /** 将 Block Section authoring 输入组装为独立 Source composite */
-  const normalizeBlockSection = (input: InputBlockSection): IRBlockSection => {
-    const { type: _type, children, ...section } = input;
-    void _type;
-
-    return createBlockSection({
-      ...section,
-      ...(children === undefined ? {} : { children: children.map(normalizeGraphChild) }),
-    });
-  };
-
-  /** 将 Block Row authoring 输入组装为独立 Source composite */
-  const normalizeBlockRow = (input: InputBlockRow): IRBlockRow => {
-    if (input.content !== undefined) {
-      const { type: _type, content, children: _children, ...row } = input;
-      void _type;
-      void _children;
-
-      return createBlockRow({ ...row, content });
-    }
-
-    const { type: _type, content: _content, children, ...row } = input;
-    void _type;
-    void _content;
-
-    return createBlockRow({
-      ...row,
-      ...(children === undefined
-        ? {}
-        : {
-            children: children.map(normalizeGraphChild),
-          }),
-    });
-  };
-
-  /** 将 Block 开放内容 authoring 输入组装为单个 Source composite */
-  const normalizeBlock = (input: InputBlock): IRBlock => {
-    const { type: _type, children, ...block } = input;
-    void _type;
-
-    return createBlock({
-      ...block,
-      ...(children === undefined ? {} : { children: children.map(normalizeGraphChild) }),
-    });
   };
 
   /** 将 Group authoring 输入组装为单个 Source composite */
@@ -189,10 +101,6 @@ export const createGraphNormalizers = (external: (child: InputChild) => IRChild)
     normalizeGraphChild,
     normalizeGraph,
     normalizeGroup,
-    normalizeBlock,
-    normalizeBlockHeader,
-    normalizeBlockSection,
-    normalizeBlockRow,
   };
 };
 
@@ -218,11 +126,3 @@ export const normalizeGraphChild = standalone.normalizeGraphChild;
 export const normalizeGraph = standalone.normalizeGraph;
 /** 将 Group 作者输入归一为 Graph Source */
 export const normalizeGroup = standalone.normalizeGroup;
-/** 将 Block 作者输入归一为 Graph Source */
-export const normalizeBlock = standalone.normalizeBlock;
-/** 将 BlockHeader 作者输入归一为 Graph Source */
-export const normalizeBlockHeader = standalone.normalizeBlockHeader;
-/** 将 BlockSection 作者输入归一为 Graph Source */
-export const normalizeBlockSection = standalone.normalizeBlockSection;
-/** 将 BlockRow 作者输入归一为 Graph Source */
-export const normalizeBlockRow = standalone.normalizeBlockRow;

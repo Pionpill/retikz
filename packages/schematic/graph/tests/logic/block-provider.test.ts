@@ -1,5 +1,6 @@
 import type { CoreDependencyProvider } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite, resolveCoreProviderDependencies } from '@retikz/core';
+import { block, blockTitle, blockProviders } from '@retikz/standard/block';
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
@@ -7,38 +8,20 @@ import * as Graph from '../../src';
 import { compileTestResult } from '../helpers/compilation';
 
 describe('Block 提供者关闭', () => {
-  it('解析 Block、公共结构、Entity、Relation、FlexLayout 和 Surface', () => {
-    const definitions = resolveCoreProviderDependencies({
-      contributions: [{ roots: [Graph.blockProviderKey], providers: Graph.createGraphProviders() }],
+  it('Graph 消费 Standard 定义而不注册同名图式组件', () => {
+    const result = resolveCoreProviderDependencies({
+      contributions: [{ roots: [Graph.graphProviderKey], providers: Graph.createGraphProviders() }],
     });
-    const keys = definitions.composites?.map(definition => `${definition.namespace}.${definition.type}`);
-
+    const keys = result.composites?.map(definition => definition.namespace + '.' + definition.type);
     expect(keys).toEqual(
       expect.arrayContaining([
-        'graph.block',
-        'graph.blockHeader',
-        'graph.blockSection',
-        'graph.blockRow',
-        'graph.entity',
-        'graph.relation',
-        'layout.flexLayout',
-        'standard.surface',
+        'standard.block',
+        'standard.blockHeader',
+        'standard.blockSection',
+        'standard.blockField',
       ]),
     );
-    expect(keys).not.toContain('graph.internalBlockRegion');
-  });
-
-  it('使结构提供者独立于 Block 和 Group 提供者', () => {
-    for (const root of [Graph.blockHeaderProviderKey, Graph.blockSectionProviderKey, Graph.blockRowProviderKey]) {
-      const definitions = resolveCoreProviderDependencies({
-        contributions: [{ roots: [root], providers: Graph.createGraphProviders() }],
-      });
-      const keys = definitions.composites?.map(definition => `${definition.namespace}.${definition.type}`);
-
-      expect(keys).not.toContain('graph.block');
-      expect(keys).not.toContain('graph.group');
-      expect(keys).toEqual(expect.arrayContaining(['graph.entity', 'graph.relation', 'layout.flexLayout']));
-    }
+    expect(keys?.filter(key => key.startsWith('graph.block'))).toEqual([]);
   });
 
   it('通过 Core 提供者路径将自定义第 3 层复合下沉到 Block', () => {
@@ -48,15 +31,15 @@ describe('Block 提供者关闭', () => {
       schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('serviceBlock') }),
       compile: () => ({
         children: [
-          Graph.createBlock({
-            children: [Graph.createBlockHeader({ title: { text: 'Service' } })],
+          block({
+            children: [blockTitle({ text: 'Service' })],
           }),
         ],
       }),
     });
     const provider: CoreDependencyProvider = Object.freeze({
       key: Object.freeze({ capability: 'composite', namespace: 'test', type: 'serviceBlock' }),
-      dependencies: Object.freeze([Graph.blockProviderKey]),
+      dependencies: Object.freeze(blockProviders.map(p => p.key)),
       makeDefinition: () => definition,
     });
     const definitions = resolveCoreProviderDependencies({

@@ -1,13 +1,14 @@
 import type { IRScene, Scene, ScenePrimitive } from '@retikz/core';
-import { ThemeMode } from '@retikz/core';
+import { ThemeMode, resolveCoreProviderDependencies } from '@retikz/core';
 import type { IRGraph } from '@retikz/graph';
-import { createGraphDefinitions } from '@retikz/graph';
+import { graphProviderKey, createGraphProviders } from '@retikz/graph';
 import { Entity, Graph, Relation } from '@retikz/graph-react';
 import type { InputGraph } from '@retikz/graph-vanilla';
 import { graph, normalizeGraph } from '@retikz/graph-vanilla';
 import { Node } from '@retikz/react';
 import { drawScene } from '@retikz/render/canvas';
 import { renderToSvgString } from '@retikz/render/svg';
+import { block, blockHeader, blockTitle, blockDescription, blockSection, blockField } from '@retikz/standard/block';
 import { compileToScene, normalizeScene, renderToSvg, scene } from '@retikz/vanilla';
 import type { FC } from 'react';
 import { createElement, Fragment } from 'react';
@@ -74,7 +75,9 @@ const sceneOf = (graphSource: IRGraph, theme?: IRScene['theme']): Scene =>
       children: [graphSource],
     },
     {
-      composites: createGraphDefinitions(),
+      ...resolveCoreProviderDependencies({
+        contributions: [{ roots: [graphProviderKey], providers: createGraphProviders() }],
+      }),
       padding: 0,
     },
   ).scene;
@@ -212,35 +215,13 @@ describe('Graph 渲染器集成', () => {
   it('让包含 Block 的同一 Core Scene 通过 SVG 与 Canvas 渲染', () => {
     const source = normalizeGraph({
       children: [
-        {
-          type: 'block',
+        block({
           id: 'user',
           children: [
-            {
-              type: 'blockHeader',
-              title: { text: 'User' },
-              description: { text: 'Domain entity' },
-            },
-            {
-              type: 'blockSection',
-              id: 'user.fields',
-              children: [
-                {
-                  type: 'blockRow',
-                  id: 'user.name',
-                  children: [
-                    {
-                      type: 'node',
-                      position: [0, 0],
-                      text: 'name',
-                      layout: { padding: 0, margin: 0 },
-                    },
-                  ],
-                },
-              ],
-            },
+            blockHeader({ children: [blockTitle({ text: 'User' }), blockDescription({ text: 'Domain entity' })] }),
+            blockSection({ id: 'user.fields', children: [blockField({ id: 'user.name', value: 'name' })] }),
           ],
-        },
+        }),
       ],
     });
     const compiled = sceneOf(source);
