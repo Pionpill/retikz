@@ -4,29 +4,85 @@
 
 #### <ApiSourceLink label={"PlotAxisProps"} path={"packages/viz/plot-react/src/components/guides.tsx"} startLine={4}>PlotAxisProps</ApiSourceLink>
 
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
+**公共属性**
 
 <ApiTable>
 
-| 成员              | 类型                            | 默认值 | 说明                                                                                                                                                                                     |
-| ----------------- | ------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `coordinateView?` | `string`                        | —      | 选择坐标轴所属的具名坐标视图                                                                                                                                                             |
-| `crossing?`       | `IRPlotAxisGuide['crossing']`   | —      | 轴线交叉值处的 tick / label 冲突策略                                                                                                                                                     |
-| `dimension`       | `string`                        | —      | 装饰哪个定位维度：cartesian 的 x（水平）/ y（垂直）；polar 的 x（角向）/ y（径向）；<br />custom coordinate 使用 definition 声明的 role。维度须匹配坐标系合法集，否则 lowering fail-loud |
-| `facetId?`        | `string`                        | —      | 将坐标轴限定到指定分面                                                                                                                                                                   |
-| `grid?`           | `IRPlotAxisGuide['grid']`       | —      | 是否画对齐本轴刻度的网格线，以及在组合坐标中投放到哪些目标；缺省 = false                                                                                                                 |
-| `id?`             | `string`                        | —      | 可选 guide 句柄，用于稳定标识生成的坐标轴                                                                                                                                                |
-| `layer?`          | `IRPlotAxisGuide['layer']`      | —      | 语义图层覆盖；控制坐标轴外层 scope 在 plot 内的 zIndex                                                                                                                                   |
-| `line?`           | `IRPlotAxisGuide['line']`       | —      | 轴线样式；false 隐藏轴线但保留 ticks / labels / grid                                                                                                                                     |
-| `placement?`      | `IRPlotAxisGuide['placement']`  | —      | 控制轴线的放置侧或交叉位置                                                                                                                                                               |
-| `scaffoldId?`     | `string`                        | —      | 选择坐标轴所属的共享坐标骨架                                                                                                                                                             |
-| `scale?`          | `InputPlotPositionScaleType`    | —      | 位置 scale 快捷配置；对可缩放维度等价于同维度的 &lt;PlotScale dimension=&#123;dimension&#125; type=&#123;scale&#125; />                                                                  |
-| `tickLabels?`     | `IRPlotAxisGuide['tickLabels']` | —      | 刻度标签开关、格式化和文本样式；false 隐藏刻度标签，缺省显示                                                                                                                             |
-| `ticks?`          | `IRPlotAxisGuide['ticks']`      | —      | 刻度来源和刻度线样式；grid 复用同一批 ticks                                                                                                                                              |
-| `title?`          | `IRPlotAxisGuide['title']`      | —      | 坐标轴标题的内容与外观                                                                                                                                                                   |
-| `trackId?`        | `string`                        | —      | 在共享坐标骨架中选择目标轨道                                                                                                                                                             |
+| 成员          | 类型                            | 默认值 | 说明                                                                                                                                                                                     |
+| ------------- | ------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `crossing?`   | `IRPlotAxisGuide['crossing']`   | —      | 轴线交叉值处的 tick / label 冲突策略                                                                                                                                                     |
+| `dimension`   | `string`                        | —      | 装饰哪个定位维度：cartesian 的 x（水平）/ y（垂直）；polar 的 x（角向）/ y（径向）；<br />custom coordinate 使用 definition 声明的 role。维度须匹配坐标系合法集，否则 lowering fail-loud |
+| `grid?`       | `IRPlotAxisGuide['grid']`       | —      | 是否画对齐本轴刻度的网格线，以及在组合坐标中投放到哪些目标；缺省 = false                                                                                                                 |
+| `id?`         | `string`                        | —      | 可选 guide 句柄，用于稳定标识生成的坐标轴                                                                                                                                                |
+| `layer?`      | `IRPlotAxisGuide['layer']`      | —      | 语义图层覆盖；控制坐标轴外层 scope 在 plot 内的 zIndex                                                                                                                                   |
+| `line?`       | `IRPlotAxisGuide['line']`       | —      | 轴线样式；false 隐藏轴线但保留 ticks / labels / grid                                                                                                                                     |
+| `placement?`  | `IRPlotAxisGuide['placement']`  | —      | 控制轴线的放置侧或交叉位置                                                                                                                                                               |
+| `scale?`      | `InputPlotPositionScaleType`    | —      | 位置 scale 快捷配置；对可缩放维度等价于同维度的 &lt;PlotScale dimension=&#123;dimension&#125; type=&#123;scale&#125; />                                                                  |
+| `tickLabels?` | `IRPlotAxisGuide['tickLabels']` | —      | 刻度标签开关、格式化和文本样式；false 隐藏刻度标签，缺省显示                                                                                                                             |
+| `ticks?`      | `IRPlotAxisGuide['ticks']`      | —      | 刻度来源和刻度线样式；grid 复用同一批 ticks                                                                                                                                              |
+| `title?`      | `IRPlotAxisGuide['title']`      | —      | 坐标轴标题的内容与外观                                                                                                                                                                   |
+
+</ApiTable>
+
+公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
+
+<DocTabs defaultValue="coordinateView">
+
+<DocTab value="coordinateView" label="属性 · 坐标视图">
+
+<ApiTable>
+
+| 成员              | 类型     | 默认值 | 说明 |
+| ----------------- | -------- | ------ | ---- |
+| `coordinateView?` | `string` | —      | —    |
+| `facetId?`        | `never`  | —      | —    |
+| `scaffoldId?`     | `never`  | —      | —    |
+| `trackId?`        | `never`  | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="facetId" label="属性 · 分面">
+
+<ApiTable>
+
+| 成员              | 类型     | 默认值 | 说明 |
+| ----------------- | -------- | ------ | ---- |
+| `coordinateView?` | `never`  | —      | —    |
+| `facetId?`        | `string` | —      | —    |
+| `scaffoldId?`     | `never`  | —      | —    |
+| `trackId?`        | `never`  | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="trackId" label="属性 · 轨道">
+
+<ApiTable>
+
+| 成员              | 类型     | 默认值 | 说明 |
+| ----------------- | -------- | ------ | ---- |
+| `coordinateView?` | `never`  | —      | —    |
+| `facetId?`        | `never`  | —      | —    |
+| `scaffoldId?`     | `never`  | —      | —    |
+| `trackId?`        | `string` | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="scaffoldId" label="属性 · 脚手架">
+
+<ApiTable>
+
+| 成员              | 类型     | 默认值 | 说明 |
+| ----------------- | -------- | ------ | ---- |
+| `coordinateView?` | `never`  | —      | —    |
+| `facetId?`        | `never`  | —      | —    |
+| `scaffoldId?`     | `string` | —      | —    |
+| `trackId?`        | `never`  | —      | —    |
 
 </ApiTable>
 
@@ -146,6 +202,8 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
     opacity: '刻度标签不透明度。',
     textAlign: '多行刻度标签对齐。',
     lineHeight: '刻度标签行高。',
+    textWrap: '是否自动换行；nowrap 仍保留硬换行。',
+    textOverflow: '超宽行裁绘、字素截断或省略，可限制可见排版行数。',
     maxTextWidth: '刻度标签换行前的最大行宽。',
   }}
 />
@@ -206,6 +264,8 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
     opacity: '轴标题不透明度。',
     textAlign: '多行轴标题对齐。',
     lineHeight: '轴标题行高。',
+    textWrap: '是否自动换行；nowrap 仍保留硬换行。',
+    textOverflow: '超宽行裁绘、字素截断或省略，可限制可见排版行数。',
     maxTextWidth: '轴标题换行前的最大行宽。',
   }}
 />

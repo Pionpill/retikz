@@ -27,18 +27,10 @@ import {
   starShapeDefinition,
   trapezoidShapeDefinition,
 } from '@retikz/extension';
-import type { IRBlock, IRBlockHeader, IRBlockRow, IRBlockSection, IRGraph, IRGroup } from '@retikz/graph';
-import {
-  BlockHeaderSchema,
-  BlockRowSchema,
-  BlockSchema,
-  BlockSectionSchema,
-  EntitySchema,
-  GraphSchema,
-  GroupSchema,
-  RelationSchema,
-} from '@retikz/graph';
+import type { IRGraph, IRGroup } from '@retikz/graph';
+import { EntitySchema, GraphSchema, GroupSchema, RelationSchema } from '@retikz/graph';
 import type { InputGraphChild } from '@retikz/graph-vanilla';
+import { BlockPartSchema, isBlockPart, mapBlockChildren, codeEntityContribution } from '@retikz/standard/block';
 import type {
   IRQueue,
   IRStack,
@@ -104,8 +96,14 @@ const stripKeys = (obj: Record<string, unknown>, keys: ReadonlyArray<string>): R
   return copy;
 };
 
+// An authored string must never be interpreted as a nested builder call.
+class NestedDrawingCode {
+  constructor(readonly code: string) {}
+}
+
 const formatValue = (value: unknown, indent: number): string => {
   if (value === null) return 'null';
+  if (value instanceof NestedDrawingCode) return value.code;
   if (typeof value === 'string') return formatString(value);
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
   if (Array.isArray(value)) return formatArray(value, indent);
@@ -335,12 +333,18 @@ const STANDARD_SHAPE_KINDS: ReadonlyArray<string> = [
   'sector',
 ];
 
+const BLOCK_HELPERS = new Set<string>([
+  ...BlockPartSchema.options.map(schema => schema.shape.type.value),
+  ...codeEntityContribution.roots.flatMap(key => (key.capability === 'composite' ? [key.type] : [])),
+]);
+
 const STANDARD_HELPER_ORDER: ReadonlyArray<string> = [
   'grid',
   'axes',
   'frame',
   'surface',
   'surfaceChild',
+  ...BLOCK_HELPERS,
   'queue',
   'tree',
   'stack',
@@ -354,16 +358,7 @@ const STANDARD_HELPER_ORDER: ReadonlyArray<string> = [
 
 const LAYOUT_HELPER_ORDER: ReadonlyArray<string> = ['flexLayout', 'gridLayout', 'overlayLayout'];
 
-const GRAPH_HELPER_ORDER: ReadonlyArray<string> = [
-  'graph',
-  'group',
-  'block',
-  'blockHeader',
-  'blockSection',
-  'blockRow',
-  'entity',
-  'relation',
-];
+const GRAPH_HELPER_ORDER: ReadonlyArray<string> = ['graph', 'group', 'entity', 'relation'];
 
 /** docs 预览能够显式注入的 Standard definition 名 */
 export type StandardPreviewDefinitionName =
@@ -394,10 +389,6 @@ export type LayoutPreviewDefinitionName = 'flexLayoutDefinition' | 'gridLayoutDe
 export type GraphPreviewDefinitionName =
   | 'graphDefinition'
   | 'groupDefinition'
-  | 'blockDefinition'
-  | 'blockHeaderDefinition'
-  | 'blockSectionDefinition'
-  | 'blockRowDefinition'
   | 'entityDefinition'
   | 'relationDefinition';
 
@@ -432,31 +423,14 @@ const LAYOUT_DEFINITION_BY_KIND: Readonly<Record<string, LayoutPreviewDefinition
 const GRAPH_DEFINITION_BY_KIND: Readonly<Record<string, GraphPreviewDefinitionName>> = {
   graph: 'graphDefinition',
   group: 'groupDefinition',
-  block: 'blockDefinition',
-  blockHeader: 'blockHeaderDefinition',
-  blockSection: 'blockSectionDefinition',
-  blockRow: 'blockRowDefinition',
   entity: 'entityDefinition',
   relation: 'relationDefinition',
 };
 
 const previewOwnedChildren = (child: IRChild & { namespace: string; type: string }): Array<IRChild> => {
   const record = child as unknown as Record<string, unknown>;
-  if (
-    child.namespace === 'graph' &&
-    (child.type === 'graph' || child.type === 'group' || child.type === 'block' || child.type === 'blockSection')
-  ) {
+  if (child.namespace === 'graph' && (child.type === 'graph' || child.type === 'group')) {
     return (record.children as Array<IRChild> | undefined) ?? [];
-  }
-
-  if (child.namespace === 'graph' && child.type === 'blockHeader') {
-    const header = BlockHeaderSchema.parse(child);
-    return [...(header.icon === undefined ? [] : [header.icon]), ...(header.trail === undefined ? [] : [header.trail])];
-  }
-
-  if (child.namespace === 'graph' && child.type === 'blockRow') {
-    const row = BlockRowSchema.parse(child);
-    return 'children' in row ? [...(row.children ?? [])] : [];
   }
 
   if (child.namespace === 'standard' && child.type === 'chain') {
@@ -567,6 +541,15 @@ export const collectPreviewDefinitions = (
 
   const visit = (child: IRChild): void => {
     if ('namespace' in child) {
+      if (child.namespace === 'standard' && BLOCK_HELPERS.has(child.type)) {
+        if (isBlockPart(child)) mapBlockChildren(child, visit);
+        else if (child.type === 'functionBlock' && Array.isArray(child.body)) {
+          child.body.forEach(line => {
+            if (typeof line !== 'string') visit(line);
+          });
+        }
+        return;
+      }
       if (child.namespace === 'standard') {
         const definitionName = (
           STANDARD_DEFINITION_BY_KIND as Readonly<Record<string, StandardPreviewDefinitionName | undefined>>
@@ -649,6 +632,19 @@ const standardCompositeCode = (child: IRChild, indent: number, ctx: Ctx): string
   const count = (ctx.standardCounts.get(record.type) ?? 0) + 1;
   ctx.standardCounts.set(record.type, count);
   ctx.standardHelpers.add(STANDARD_SHAPE_KINDS.includes(record.type) ? 'shape' : record.type);
+  if (isBlockPart(child)) {
+    const props = mapBlockChildren(child, item => new NestedDrawingCode(childCode(item, indent + 1, ctx)));
+    return record.type + '(' + formatObject(stripKeys(props, ['namespace', 'type']), indent) + ')';
+  }
+  if (record.type === 'functionBlock' && Array.isArray(record.body)) {
+    const props = {
+      ...stripKeys(record, ['namespace', 'type']),
+      body: record.body.map(line =>
+        typeof line === 'string' ? line : new NestedDrawingCode(childCode(line, indent + 1, ctx)),
+      ),
+    };
+    return 'functionBlock(' + formatObject(props, indent) + ')';
+  }
   if (record.type === 'tree') return `tree(${formatObject(stripKeys(record, ['namespace', 'type']), indent)})`;
   if (record.type === 'chain') {
     const source = child as IRChain;
@@ -803,101 +799,6 @@ const groupAuthoringCode = (group: IRGroup, indent: number, ctx: Ctx): string =>
   return code;
 };
 
-const blockAuthoringCode = (block: IRBlock, indent: number, ctx: Ctx): string => {
-  const { namespace: _namespace, type: _type, children: sourceChildren, ...input } = block;
-  void _namespace;
-  void _type;
-  const replacements = new Map<string, string>();
-  const children = sourceChildren?.map((child, index) => {
-    const placeholder = `__BLOCK_CONTENT_CHILD_${index}__`;
-    replacements.set(formatString(placeholder), childCode(child, indent + 2, ctx));
-    return placeholder;
-  });
-  const encoded: Record<string, unknown> = {
-    ...input,
-    ...(children === undefined ? {} : { children }),
-  };
-  let code = formatObject(encoded, indent);
-
-  for (const [placeholder, child] of replacements) code = code.split(placeholder).join(child);
-
-  return code;
-};
-
-const blockHeaderAuthoringCode = (header: IRBlockHeader, indent: number, ctx: Ctx): string => {
-  const { namespace: _namespace, type: _type, icon, trail, ...input } = header;
-  void _namespace;
-  void _type;
-  const replacements = new Map<string, string>();
-
-  const encodeSlot = (child: IRChild, slot: string): string => {
-    const placeholder = `__BLOCK_HEADER_${slot.toUpperCase()}__`;
-    replacements.set(formatString(placeholder), childCode(child, indent + 2, ctx));
-    return placeholder;
-  };
-
-  const encoded = {
-    ...input,
-    ...(icon === undefined ? {} : { icon: encodeSlot(icon, 'icon') }),
-    ...(trail === undefined ? {} : { trail: encodeSlot(trail, 'trail') }),
-  };
-  let code = formatObject(encoded, indent);
-
-  for (const [placeholder, child] of replacements) code = code.split(placeholder).join(child);
-
-  return code;
-};
-
-const blockSectionAuthoringCode = (section: IRBlockSection, indent: number, ctx: Ctx): string => {
-  const { namespace: _namespace, type: _type, children: sourceChildren, ...input } = section;
-  void _namespace;
-  void _type;
-  const replacements = new Map<string, string>();
-  const children = sourceChildren?.map((child, index) => {
-    const placeholder = `__BLOCK_SECTION_CHILD_${index}__`;
-    replacements.set(formatString(placeholder), childCode(child, indent + 2, ctx));
-    return placeholder;
-  });
-  const encoded = {
-    ...input,
-    ...(children === undefined ? {} : { children }),
-  };
-  let code = formatObject(encoded, indent);
-
-  for (const [placeholder, child] of replacements) code = code.split(placeholder).join(child);
-
-  return code;
-};
-
-const blockRowAuthoringCode = (row: IRBlockRow, indent: number, ctx: Ctx): string => {
-  if ('content' in row) {
-    const { namespace: _namespace, type: _type, ...input } = row;
-    void _namespace;
-    void _type;
-
-    return formatObject(input, indent);
-  }
-
-  const { namespace: _namespace, type: _type, children: sourceChildren, ...input } = row;
-  void _namespace;
-  void _type;
-  const replacements = new Map<string, string>();
-  const children = sourceChildren?.map((child, index) => {
-    const placeholder = `__BLOCK_ROW_CHILD_${index}__`;
-    replacements.set(formatString(placeholder), childCode(child, indent + 2, ctx));
-    return placeholder;
-  });
-  const encoded = {
-    ...input,
-    ...(children === undefined ? {} : { children }),
-  };
-  let code = formatObject(encoded, indent);
-
-  for (const [placeholder, child] of replacements) code = code.split(placeholder).join(child);
-
-  return code;
-};
-
 const graphCompositeCode = (child: IRChild, indent: number, ctx: Ctx): string => {
   const record = child as IRChild & { namespace: string; type: string };
   const helperName = record.type;
@@ -914,22 +815,6 @@ const graphCompositeCode = (child: IRChild, indent: number, ctx: Ctx): string =>
 
   if (helperName === 'group') {
     return `group(${groupAuthoringCode(GroupSchema.parse(child), indent, ctx)})`;
-  }
-
-  if (helperName === 'block') {
-    return `block(${blockAuthoringCode(BlockSchema.parse(child), indent, ctx)})`;
-  }
-
-  if (helperName === 'blockHeader') {
-    return `blockHeader(${blockHeaderAuthoringCode(BlockHeaderSchema.parse(child), indent, ctx)})`;
-  }
-
-  if (helperName === 'blockSection') {
-    return `blockSection(${blockSectionAuthoringCode(BlockSectionSchema.parse(child), indent, ctx)})`;
-  }
-
-  if (helperName === 'blockRow') {
-    return `blockRow(${blockRowAuthoringCode(BlockRowSchema.parse(child), indent, ctx)})`;
   }
 
   if (helperName === 'entity') {
@@ -1074,7 +959,12 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
     const shapeMembers = members.filter(name => name === 'shape');
     const collectionMemberNames = new Set<string>(['queue', 'tree', 'stack', 'chain', 'matrix', 'array', 'map']);
     const collectionMembers = members.filter(name => collectionMemberNames.has(name));
-    const presentationMembers = members.filter(name => name !== 'shape' && !collectionMemberNames.has(name));
+    const presentationMembers = members.filter(
+      name => name !== 'shape' && !collectionMemberNames.has(name) && !BLOCK_HELPERS.has(name),
+    );
+    const blockMembers = members.filter(name => BLOCK_HELPERS.has(name));
+    if (blockMembers.length)
+      imports.push(`import { ${blockMembers.join(', ')} } from '@retikz/standard-vanilla/block';`);
     if (presentationMembers.length > 0)
       imports.push(`import { ${presentationMembers.join(', ')} } from '@retikz/standard-vanilla/presentation';`);
     if (collectionMembers.length > 0)

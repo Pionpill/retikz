@@ -1,0 +1,123 @@
+---
+title: 编译 / 执行环境
+description: '梳理 Core 编译阶段共通的执行环境与元素产物模型：上下文来源与 Pick/Omit 逐层窄化、跨元素共用能力契约、layout 与 emit 产物分类，以及统一查询几何与 Prepared 同构复用'
+---
+
+**Core 的每个原子阶段都运行在显式注入的窄上下文中，并将元素产物按 `layout` 与 `emit` 两层细粒度输出**。在进入最终 `Scene` 契约与五篇元素专题之前，本篇先把跨元素复用的两套共通骨架一次讲清：上下文从哪里来、如何沿编译链逐层窄化传递，以及单元素内部为什么统一按几何、测量、放置与绘制分层组织产物。
+
+## 上下文来源与逐层窄化
+
+Core 源码按职责严格区分三类运行期概念：`Context` 声明阶段所需的只读条件与受控能力回调；`State` 表示跨查询复用的可变工作状态（如连接面缓存）；`Runtime` 则仅在驱动层同时持有 `context` 与 `state`。
+
+一次编译中，上下文沿“驱动宽环境 → 领域主上下文 → 子阶段切片”三段逐层收窄：
+
+<ComponentPreview files="context-narrowing" size="lg" hideCode type="flow" />
+
+1. **驱动侧装配宽环境**：<ApiSourceLink label="SharedCompileContext" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={92}>`SharedCompileContext`</ApiSourceLink> 与 <ApiSourceLink label="CompileRuntime" path="packages/kernel/reconciler/src/compile/runtime/runtime.ts" startLine={13}>`CompileRuntime`</ApiSourceLink> 均源自 `@retikz/reconciler`，分别承载跨次复用的编译配置与单次执行的命名栈、资源表、边界缓存及诊断收集器。本篇只需了解 Core 上下文源自此处，它们的完整结构与生命周期将在 Reconciler 的 [执行 / 运行上下文](/kernel/packages/reconciler/compile-runtime) 与 [执行 / 运行状态](/kernel/packages/reconciler/compile-state) 中详细展开。
+2. **跨包投影为领域窄上下文**：遍历到具体元素时，调用方通过适配函数将宽运行时投影为 Core 声明的窄契约——解析期提供 `XxxResolveContext`（如 <ApiSourceLink label="PositionResolveContext" path="packages/kernel/core/src/resolve/position/types.ts" startLine={39}>`PositionResolveContext`</ApiSourceLink>、<ApiSourceLink label="NodeResolveContext" path="packages/kernel/core/src/resolve/node/types.ts" startLine={229}>`NodeResolveContext`</ApiSourceLink>、<ApiSourceLink label="ScopeResolveContext" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={65}>`ScopeResolveContext`</ApiSourceLink>），编译期提供 <ApiSourceLink label="NodeCompileContext" path="packages/kernel/core/src/compile/node/types.ts" startLine={174}>`NodeCompileContext`</ApiSourceLink>、<ApiSourceLink label="PathCompileContext" path="packages/kernel/core/src/compile/path/types.ts" startLine={85}>`PathCompileContext`</ApiSourceLink> 或 <ApiSourceLink label="ScopeCompileContext" path="packages/kernel/core/src/compile/scope/types.ts" startLine={77}>`ScopeCompileContext`</ApiSourceLink>。
+3. **Core 内部按 `Pick` / `Omit` 切给子阶段**：同一领域只维护一份主上下文，内部子阶段直接用类型运算声明自身最小依赖。以节点编译为例，<ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={31}>`layoutNode`</ApiSourceLink> 与 <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={75}>`emitNode`</ApiSourceLink> 的上下文依赖正好互补：
+
+```ts
+// 布局阶段：排除 round 与 registerPaint，保证布局计算与输出精度、画笔资源彻底解耦
+layoutNode(canon, context: Omit<NodeCompileContext, 'round' | 'registerPaint'>, prepared?.layout);
+
+// 绘制阶段：只取 round 与 registerPaint，消费布局结果生成最终图元与资源引用
+emitNode(canon, layout.overall, context: Pick<NodeCompileContext, 'round' | 'registerPaint'>, prepared?.emit);
+```
+
+同样的 `Pick` / `Omit` 窄化也贯穿 Scope（`layoutScope` vs `emitScope`）与 Path（`StrokePathCompileContext`）。依赖边界一旦在类型层钉死，像填充色、描边画笔或输出精度变化就不会污染布局层，为 `Prepared*` 局部切片复用提供直接保证。
+
+## 跨元素共用的核心能力上下文
+
+除了各元素专属的顶层主上下文，Core 抽出了五组横跨多类元素的共享能力契约：
+
+| 共享能力           | 核心契约                                                                                                                                                                                                                                                                                                                                           | 消费方                          | 职责                                                             |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ---------------------------------------------------------------- |
+| **位置与目标求值** | <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={45}>`PositionEvaluateContext`</ApiSourceLink>、<ApiSourceLink label="PositionTargetEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={67}>`PositionTargetEvaluateContext`</ApiSourceLink> | Coordinate、Node、Scope、Path   | 按当前命名帧查询引用几何，并在局部坐标与世界坐标间互转           |
+| **连接面状态**     | <ApiSourceLink label="BoundaryState" path="packages/kernel/core/src/compile/boundary/types.ts" startLine={25}>`BoundaryState`</ApiSourceLink>、<ApiSourceLink label="BoundaryStore" path="packages/kernel/core/src/compile/boundary/types.ts" startLine={57}>`BoundaryStore`</ApiSourceLink>                                                       | Node、Path                      | 按共享的 `CanonicalNodeShape` 身份缓存连接面包络、锚点与去重警告 |
+| **文本与公式排版** | <ApiSourceLink label="TextLayoutContext" path="packages/kernel/core/src/compile/text/types.ts" startLine={32}>`TextLayoutContext`</ApiSourceLink>                                                                                                                                                                                                  | Node 正文、Node 标签、Path 标签 | 注入 `measureText`、`lowerTex`、块级字体与排版诊断               |
+| **资源与圆整**     | <ApiSourceLink label="RegisterPaint" path="packages/kernel/core/src/compile/resource/paint.ts" startLine={53}>`RegisterPaint`</ApiSourceLink>、<ApiSourceLink label="ClipRegistry" path="packages/kernel/core/src/compile/resource/clip.ts" startLine={15}>`ClipRegistry`</ApiSourceLink>、`round`                                                 | 所有 `emit` 阶段                | 登记渐变/图案/裁剪资源并按统一精度圆整最终图元坐标               |
+| **变换与诊断**     | <ApiSourceLink label="ComposedScopeTransform" path="packages/kernel/core/src/compile/shared/transform.ts" startLine={72}>`ComposedScopeTransform`</ApiSourceLink>、<ApiSourceLink label="CompileWarning" path="packages/kernel/core/src/compile/shared/diagnostics.ts" startLine={48}>`CompileWarning`</ApiSourceLink>                             | 全部编译阶段                    | 提供祖先链合成后的正逆仿射矩阵，以及带 `irPath` 的结构化警告出口 |
+
+<ComponentAlert
+  type="tip"
+  title="只读 Context 中的受控副作用"
+  description={
+    <>
+      <code>Context</code> 成员只读意味着 Core 不会原地篡改上下文对象本身，但其中的 <code>registerPaint</code>、
+      <code>registerClip</code> 与 <code>warn</code> 回调会向当前工作区写入资源与诊断。当调用方执行可丢弃的试算（如
+      Composite 隔离试算）时，只需注入独立工作区对应的回调，即可防止失败候选污染主输出。
+    </>
+  }
+/>
+
+## 元素产物分类：`layout` 与 `emit` 双层结构
+
+编译单个元素时，Core 会依次调度「布局」与「绘制」两块计算，把外观无关的几何求解和最终图元输出拆开：
+
+- **布局**（`layout`）：负责文字与公式测量、尺寸求解、包络聚合以及相对定位，产出供查询和缓存复用的纯几何结果；
+- **绘制**（`emit`）：消费已经算好的布局，结合颜色、阴影与精度规则登记画笔与裁剪资源，生成后端中立图元并汇总视觉边界。
+
+所有中间类型遵循「**阶段前缀 × 用途主体**」的二维命名：前缀标记数据所处阶段（`IR*` → `Merged*` → `Canonical*` → `Lowered*` / `Measured*` → `Compiled*` / `Prepared*`），主体标记产物角色（`Geometry`、`Layout`、`Placement`、`EmitOutput`）。以 <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink> 为例，元素产物同时按 `layout` 与 `emit` 分桶，并在每个桶内保留子阶段切片与 `overall` 总结果：
+
+<ComponentPreview files="artifact-layers" size="lg" hideCode type="illustration" />
+
+横向对照 Node、Scope 与 Path（内置 `stroke`），可以看到一套高度一致的细分维度：
+
+| 产物维度                  | 核心语义                                   | Node（<ApiSourceLink label="PreparedNodeLayout" path="packages/kernel/core/src/compile/node/types.ts" startLine={109}>`Layout`</ApiSourceLink> / <ApiSourceLink label="PreparedNodeEmit" path="packages/kernel/core/src/compile/node/types.ts" startLine={137}>`Emit`</ApiSourceLink>） | Scope（<ApiSourceLink label="PreparedScopeLayout" path="packages/kernel/core/src/compile/scope/types.ts" startLine={36}>`Layout`</ApiSourceLink> / <ApiSourceLink label="PreparedScopeEmit" path="packages/kernel/core/src/compile/scope/types.ts" startLine={48}>`Emit`</ApiSourceLink>） | Path · Stroke（<ApiSourceLink label="PreparedStrokePathLayout" path="packages/kernel/core/src/compile/path/stroke/types.ts" startLine={156}>`Layout`</ApiSourceLink> / <ApiSourceLink label="PreparedStrokePathEmit" path="packages/kernel/core/src/compile/path/stroke/types.ts" startLine={170}>`Emit`</ApiSourceLink>） |
+| ------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`layout` · 几何与降级** | 最底层的几何框、包络或原始命令序列         | `NodeLayoutGeometry`（`rect`、`margin`、`contentCenter`、`contentSize`）                                                                                                                                                                                                                | `CompiledScopeGeometry`（`rect`、`margin`）                                                                                                                                                                                                                                                | `geometry: LoweredStrokePathGeometry`（路径命令、圆角映射、边界点）                                                                                                                                                                                                                                                        |
+| **`layout` · 测量与排版** | 独立于位置与颜色的纯尺寸、折行与长度模型   | `content`（正文排版）、`labels[i].measurement`（标签纯测量）                                                                                                                                                                                                                            | 无正文测量                                                                                                                                                                                                                                                                                 | `metrics` / `originalMetrics`（逻辑长度模型）、`labels.*.measurement`                                                                                                                                                                                                                                                      |
+| **`layout` · 形状与包络** | 应用约束后的尺寸求解或子项包络聚合         | `shape`（`NodeShapeLayout`，含宽度预算与中心偏移）                                                                                                                                                                                                                                      | `envelope`（由子布局聚合得到的矩形或圆形包络）                                                                                                                                                                                                                                             | 由 `targets` 绑定与端点连接面决定                                                                                                                                                                                                                                                                                          |
+| **`layout` · 放置与截短** | 依赖外部引用或包络后的最终位置、变换与裁剪 | `placement`（最终 `rect` 与 `contentCenter`）、`labels[i].placement`                                                                                                                                                                                                                    | `preparation`（子树前定位）+ `placement`（最终 `transforms`）                                                                                                                                                                                                                              | `positions`（双模式定位）、`labels.*.placement`、`marks[i].placement`、`body`（断线与箭头收缩后主线）                                                                                                                                                                                                                      |
+| **`emit` · 局部图元切片** | 尚未绑定分组元数据或整体变换的部件绘制     | `shape`、`content`、`labels[i].overall`                                                                                                                                                                                                                                                 | `clip`（`{ clipRef }` 裁剪登记结果）                                                                                                                                                                                                                                                       | `body`、`labels.*`、`arrows.{start,end}`、`marks[i]`                                                                                                                                                                                                                                                                       |
+| **`emit` · 整体交付**     | 分组包装、变换/动画挂载与视觉边界贡献      | `overall: NodeEmitOutput`（`primitives` + `bounds`）                                                                                                                                                                                                                                    | `overall: Omit<GroupPrimitive, 'children'>`                                                                                                                                                                                                                                                | `overall: PathEmitOutput`（`primitives` + `boundsPoints`）                                                                                                                                                                                                                                                                 |
+
+Coordinate 只有零尺寸点位、不产出图元，因此其产物精简为单个 `{ position }`（`CompiledCoordinate`）；Path 宿主层（<ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={150}>`CompiledPath`</ApiSourceLink>）则由通用目标绑定 `targets`、完整绘制输出 `emit` 与可选内置描边切片 `stroke` 构成。
+
+## 统一查询几何与 `Prepared*` 同构复用
+
+这套双层产物结构直接服务两个高频跨模块接口：
+
+### 向下游暴露统一的查询几何
+
+其他元素在定位或连线裁剪时，无需关心目标究竟是 Node、Scope 还是 Coordinate。Core 定义了两层共享几何视图：
+
+- 类型 <ApiSourceLink label="CompiledBoundaryGeometry" path="packages/kernel/core/src/compile/boundary/types.ts" startLine={10}>`CompiledBoundaryGeometry`</ApiSourceLink> 统一收束拥有轮廓的元素，只保留 `shape`、`boundary` 与 `geometry: { rect, margin }`。Node 经 <ApiSourceLink label="projectNodeGeometry" path="packages/kernel/core/src/compile/node/layout.ts" startLine={22}>`projectNodeGeometry`</ApiSourceLink> 按需投影出该视图（复用原对象，不复制几何），Scope 则由 `envelope` 直接满足同一结构。
+- 类型 <ApiSourceLink label="CompiledReferenceGeometry" path="packages/kernel/core/src/compile/reference/types.ts" startLine={18}>`CompiledReferenceGeometry`</ApiSourceLink> 将 `CompiledBoundaryGeometry` 与 `CompiledCoordinate` 联合，作为命名环境与位置求值器的唯一几何输入。
+
+### 返回值即切片容器与零拷贝短路
+
+观察 <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink>、<ApiSourceLink label="CompiledScope" path="packages/kernel/core/src/compile/scope/types.ts" startLine={56}>`CompiledScope`</ApiSourceLink> 与 <ApiSourceLink label="CompiledStrokePath" path="packages/kernel/core/src/compile/path/stroke/types.ts" startLine={192}>`CompiledStrokePath`</ApiSourceLink> 的类型定义，它们的 `layout` 与 `emit` 字段统一声明为 `WithRequiredProperties<PreparedXxx, 'overall'>`。
+
+这种同构设计带来两个直接收益：
+
+1. **缓存无需另造数据模型**：调用方（Reconciler 的 Weave）直接保存 Core 返回的实际阶段产物；下次局部更新时，按依赖失效结果挑选仍然有效的子字段，以 `Prepared*` 形态原样回传即可。
+2. **命中 `overall` 零拷贝短路**：当调用方确认整块 `layout` 或 `emit` 依然有效时，Core 通过共享守卫 <ApiSourceLink label="hasPreparedOverall" path="packages/kernel/core/src/compile/shared/prepared.ts" startLine={4}>`hasPreparedOverall`</ApiSourceLink> 直接原引用返回 `prepared`，既不做浅拷贝，也不从 `overall` 反推局部子切片。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '编译 / 阶段模型',
+      description: '回看无状态原子阶段、五类实体依赖拓扑与 Core / Reconciler 分界',
+      url: '/kernel/packages/core/compilation',
+    },
+    {
+      title: '编译 / 产物输出',
+      description: '继续看各元素产物如何汇聚为后端中立的 Scene、资源表与视口布局',
+      url: '/kernel/packages/core/compilation-output',
+    },
+    {
+      title: '元素 / Coordinate',
+      description: '进入元素系列第一篇，从最精简的位置上下文与双空间求值开始追踪',
+      url: '/kernel/packages/core/coordinate',
+    },
+    {
+      title: '执行 / 运行上下文',
+      description: '对照 Reconciler 如何创建 SharedCompileContext 与单次 CompileRuntime',
+      url: '/kernel/packages/reconciler/compile-runtime',
+    },
+  ]}
+/>

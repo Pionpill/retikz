@@ -139,6 +139,7 @@ export const createPathCompileContext = (
     ...runtime.context.layout,
     ...runtime.context.host,
     boundaryStore: runtime.state.workspace.boundaryStore,
+    registerClipPath: runtime.state.workspace.clipRegistry.registerPath,
     registerPaint: runtime.state.workspace.paintRegistry.register,
     resources: () => ({
       paints: runtime.state.workspace.paintRegistry.getResources(),

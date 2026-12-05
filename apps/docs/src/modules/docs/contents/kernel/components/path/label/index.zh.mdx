@@ -7,7 +7,7 @@ description: 区分整条路径与单步标签，控制位置、朝向、多行�
 
 ## 接入方式
 
-Path 与 Node 标签、Node 正文共用文本能力。标签直接设置 `textAlign`、`lineHeight` 和 `maxTextWidth`；正文对应字段位于 `Node.layout`。内部对齐默认 `middle`，行高默认有效字号的 1.2 倍，实际内容更高时扩展行槽。自动折行优先词边界，过长单词按字素拆分，公式不拆分；空行保留。宿主、标签、行和片段的透明度逐层相乘，省略的因子为 1，显式 0 保留。
+Path 与 Node 标签、Node 正文共用文本能力。标签直接设置 `textAlign`、`lineHeight`、`textWrap`、`textOverflow` 和 `maxTextWidth`；正文对应字段位于 `Node.layout`。内部对齐默认 `middle`，行高默认有效字号的 1.2 倍，实际内容更高时扩展行槽。自动折行优先词边界，过长单词按字素拆分，公式不拆分；空行保留。宿主、标签、行和片段的透明度逐层相乘，省略的因子为 1，显式 0 保留。
 
 下面四种写法都在同一条线段上附加 `status` 标签；Vanilla 示例需要页面已有 `<div id="diagram"></div>`。
 
@@ -172,6 +172,10 @@ Path 和 Step 标签都默认使用 `positionMode: 'step'`。改为 `'length'` �
 任意有效 `fill`（包括 `style.fill: 'transparent'`，以及设置 fill 后再令 `style.opacity.fill: 0`）都会关闭自动断线，且 `interrupt: true` 会明确报错。Ribbon、custom Path 与其它非内置 Stroke Path 上的任意显式布尔值同样明确报错。断口不移动标签、marks、dash 或端点箭头，也不处理标签与箭头 / mark 的碰撞。
 
 曲线在参数处取点、按距离反解参数和保形裁切是 [`@retikz/math` 的曲线段算法](/kernel/packages/math/algorithms#曲线切片)。它只处理 纯几何数据；标签是否断线、断口间距和 Path 输出仍由 Core 决定。
+
+标签直接使用共享文本字段，不放在 `layout` 下。例如 `label: { text: title, maxTextWidth: 80, textOverflow: { mode: 'ellipsis', maxLines: 3 } }` 最多显示三行，描边断口按可见文本盒计算。
+
+自定义 Path 可原样返回本次宿主标签或描边服务生成的文本裁绘组；不要复制它的 `clipRef`、替换子图元，或在另一次调用中重用该组。
 
 ## 相关属性
 

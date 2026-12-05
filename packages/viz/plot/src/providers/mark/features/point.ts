@@ -116,6 +116,12 @@ export const lowerPoint = (
       nodeKind: 'pointGlyph' | 'pointText',
       deliveries: ReturnType<typeof resolveChannelDeliveries>,
     ): void => {
+      if (mark.properties?.textWrap !== undefined || mark.properties?.textOverflow !== undefined)
+        node.layout = {
+          ...node.layout,
+          ...(mark.properties.textWrap === undefined ? {} : { textWrap: mark.properties.textWrap }),
+          ...(mark.properties.textOverflow === undefined ? {} : { textOverflow: mark.properties.textOverflow }),
+        };
       if (constantZIndex !== undefined) node.zIndex = constantZIndex;
 
       for (const { entry, value } of deliveries) {

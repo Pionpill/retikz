@@ -33,10 +33,6 @@ const mountedMarkup = (node: ReactNode): string => {
 
 import type { GraphProps } from '../../src';
 import {
-  Block,
-  BlockHeader,
-  BlockRow,
-  BlockSection,
   Entity,
   Graph,
   GraphThemeProvider,
@@ -81,161 +77,6 @@ const normalizeReact = (element: ReturnType<typeof createElement>) => {
   const input = convertReactToInputScene(element);
   return normalizeScene(input);
 };
-
-describe('Block React 编写', () => {
-  it('将字符串 Header 文本保留为稀疏 Source 文本', () => {
-    const result = normalizeReact(createElement(BlockHeader, { title: 'User', description: 'Domain entity' }));
-
-    expect(result.ir.children[0]).toEqual({
-      namespace: 'graph',
-      type: 'blockHeader',
-      title: 'User',
-      description: 'Domain entity',
-    });
-  });
-
-  it('将 BlockRow 内容保留为稀疏 Source 文本，而不生成子项', () => {
-    const content = ['name', { text: 'string', textColor: '#64748b', font: { weight: 'bold' as const } }];
-    const result = normalizeReact(createElement(BlockRow, { id: 'name', content }));
-
-    expect(result.ir.children[0]).toEqual({
-      namespace: 'graph',
-      type: 'blockRow',
-      id: 'name',
-      content,
-    });
-    expect(result.ir.children[0]).not.toHaveProperty('children');
-  });
-
-  it('通过片段和函数包装器按编写顺序规范任意 Block 子项', () => {
-    const WrappedContent: FC = () =>
-      createElement(
-        Fragment,
-        null,
-        createElement(BlockHeader, {
-          icon: createElement(Node, { position: [0, 0], children: 'U' }),
-          title: { text: 'User' },
-          description: { text: 'Domain entity' },
-          direction: 'horizontal',
-          itemGap: 6,
-          justifyContent: 'space-between',
-          trail: createElement(Decoration, { id: 'visibility' }),
-        }),
-        createElement(Node, { position: [0, 40], children: 'Custom content' }),
-      );
-
-    const result = normalizeReact(
-      createElement(
-        Block,
-        { id: 'user', width: 240, minWidth: 160 },
-        createElement(WrappedContent),
-        createElement(Group, null, createElement(Node, { position: [0, 80], children: 'Nested group' })),
-      ),
-    );
-
-    expect(result.ir.children[0]).toEqual({
-      namespace: 'graph',
-      type: 'block',
-      id: 'user',
-      width: 240,
-      minWidth: 160,
-      children: [
-        {
-          namespace: 'graph',
-          type: 'blockHeader',
-          icon: { type: 'node', position: [0, 0], text: 'U' },
-          title: { text: 'User' },
-          description: { text: 'Domain entity' },
-          direction: 'horizontal',
-          itemGap: 6,
-          justifyContent: 'space-between',
-          trail: { namespace: 'fixture', type: 'decoration', id: 'visibility' },
-        },
-        { type: 'node', position: [0, 40], text: 'Custom content' },
-        {
-          namespace: 'graph',
-          type: 'group',
-          children: [{ type: 'node', position: [0, 80], text: 'Nested group' }],
-        },
-      ],
-    });
-  });
-
-  it('将 Header、Section 和 Row 公开为具有嵌套适配器集合的独立复合组件', () => {
-    const WrappedEntity: FC = () => createElement(Entity, { role: 'concept', position: [0, 0] });
-    const result = normalizeReact(
-      createElement(
-        Fragment,
-        null,
-        createElement(BlockHeader, {
-          icon: createElement(Decoration, { id: 'icon' }),
-          title: { text: 'Standalone header' },
-        }),
-        createElement(
-          BlockSection,
-          { id: 'fields', title: { text: 'Fields' } },
-          createElement(Node, { position: [0, 0], children: 'Arbitrary section content' }),
-        ),
-        createElement(
-          BlockRow,
-          { id: 'name' },
-          createElement(Node, { position: [0, 0], children: 'name' }),
-          createElement(WrappedEntity),
-        ),
-      ),
-    );
-
-    expect(result.ir.children).toEqual([
-      {
-        namespace: 'graph',
-        type: 'blockHeader',
-        icon: { namespace: 'fixture', type: 'decoration', id: 'icon' },
-        title: { text: 'Standalone header' },
-      },
-      {
-        namespace: 'graph',
-        type: 'blockSection',
-        id: 'fields',
-        title: { text: 'Fields' },
-        children: [{ type: 'node', position: [0, 0], text: 'Arbitrary section content' }],
-      },
-      {
-        namespace: 'graph',
-        type: 'blockRow',
-        id: 'name',
-        children: [
-          { type: 'node', position: [0, 0], text: 'name' },
-          { namespace: 'graph', type: 'entity', role: 'concept', position: [0, 0] },
-        ],
-      },
-    ]);
-  });
-
-  it('将直接的 Row 子项保持在 Source IR 中展开', () => {
-    const result = normalizeReact(
-      createElement(BlockRow, null, createElement(Node, { position: [0, 0], children: 'name' })),
-    );
-    const row = result.ir.children[0] as { children: Array<Record<string, unknown>> };
-
-    expect(row.children[0]).toEqual({ type: 'node', position: [0, 0], text: 'name' });
-    expect(row.children[0]).not.toHaveProperty('child');
-    expect(row.children[0]).not.toHaveProperty('key');
-  });
-
-  it('当 React 子项标准化为零项目时，省略可选的 Header 槽位', () => {
-    for (const empty of [null, false, createElement(Fragment)] as const) {
-      const result = normalizeReact(
-        createElement(BlockHeader, { title: { text: 'Empty slots' }, icon: empty, trail: empty }),
-      );
-
-      expect(result.ir.children[0]).toEqual({
-        namespace: 'graph',
-        type: 'blockHeader',
-        title: { text: 'Empty slots' },
-      });
-    }
-  });
-});
 
 const hostPropKeys = [
   'authoring',
@@ -306,10 +147,10 @@ describe('@retikz/graph-react 封装边界', () => {
     const graphReact = await import('../../src');
 
     expect(Graph.inputEmbedAdapter.kind).toBe('graph.graph');
-    expect(Block.inputEmbedAdapter.kind).toBe('graph.block');
-    expect(BlockHeader.inputEmbedAdapter.kind).toBe('graph.blockHeader');
-    expect(BlockSection.inputEmbedAdapter.kind).toBe('graph.blockSection');
-    expect(BlockRow.inputEmbedAdapter.kind).toBe('graph.blockRow');
+    expect(graphReact).not.toHaveProperty('Block');
+    expect(graphReact).not.toHaveProperty('BlockHeader');
+    expect(graphReact).not.toHaveProperty('BlockSection');
+    expect(graphReact).not.toHaveProperty('BlockRow');
     expect(Entity.inputEmbedAdapter.kind).toBe('graph.entity');
     expect(Relation.inputEmbedAdapter.kind).toBe('graph.relation');
     expect(graphReact).not.toHaveProperty('BlockCell');

@@ -58,6 +58,8 @@ export const nodeSchemas = {
     descriptions: {
       textAlign: '多行文字块内的水平对齐，缺省为 middle',
       lineHeight: '行高，单位为用户单位；省略时使用字号的 1.2 倍',
+      textWrap: '是否自动换行；nowrap 仍保留硬换行',
+      textOverflow: '超宽行裁绘、字素截断或省略，可限制可见排版行数',
       maxTextWidth: '自动折行阈值，单位为用户单位；省略时不自动折行',
       width: '缩放前可见边框的精确宽度，不含 margin，不能小于有效最小宽度',
       minimumSize: '节点可见边框的尺寸下限，以用户单位计',
@@ -73,6 +75,8 @@ export const nodeSchemas = {
       opacity: '与节点整体透明度相乘',
       textAlign: '文本块内部行对齐，缺省 middle；独立于边界附着 align',
       lineHeight: '最小行槽高度，缺省为有效字号的 1.2 倍，实际内容更高时扩展',
+      textWrap: '是否自动换行；nowrap 仍保留硬换行',
+      textOverflow: '超宽行裁绘、字素截断或省略，可限制可见排版行数',
       maxTextWidth: '自动折行宽度；过长文字按字素拆分，公式保持完整',
       font: '未指定的字体字段继承节点字体',
       align: '标签视觉框沿附着点切线的对齐方式，缺省 middle',

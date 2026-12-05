@@ -102,7 +102,7 @@ const preliminaryScopeChain =
 
 包络是把这一组子项视为一个整体时，用于定位和连接的几何边界。进入 Scope 时，执行器已经知道要用矩形还是圆形包住子项，但要等子项遍历返回，才知道这个形状应该有多大、中心在哪里。
 
-全量遍历中，Reconciler 把子执行帧收集的 `state.geometries` 作为 `context.layouts` 交给 Core 的 <ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={16}>`compileScope`</ApiSourceLink>。Core 先在本层坐标系里算出包络，再用它确定依赖自身边界的放置。例如，要求整组绕中心旋转时，用的就是这次计算出的中心。矩形和圆形怎样从同一组子布局算出，见 [Core：子布局怎样形成包络](/kernel/packages/core/scope-compilation#子布局怎样形成包络)。
+全量遍历中，Reconciler 把子执行帧收集的 `state.geometries` 作为 `context.layouts` 交给 Core 的 <ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={16}>`compileScope`</ApiSourceLink>。Core 先在本层坐标系里算出包络，再用它确定依赖自身边界的放置。例如，要求整组绕中心旋转时，用的就是这次计算出的中心。矩形和圆形怎样从同一组子布局算出，见 [Core：子布局包络与三个纯包络函数](/kernel/packages/core/scope#子布局包络与三个纯包络函数)。
 
 下图用同一对子布局 A、B 对照两种返回结果。上排左侧是子帧收集的几何数组，右侧是 Core 算出的局部包络 E 和本层变换 T。下排只画本次追加到父帧 `state.geometries` 的条目：左边是匿名 Scope 的两项，右边是具名 Scope 的一项。两列是二选一的结果。
 
@@ -143,7 +143,7 @@ const preliminaryScopeChain =
     {
       title: 'Core / Scope 编译',
       description: '查看 Core 怎样根据子项布局确定作用域的边界与位置',
-      url: '/kernel/packages/core/scope-compilation',
+      url: '/kernel/packages/core/scope',
     },
   ]}
 />

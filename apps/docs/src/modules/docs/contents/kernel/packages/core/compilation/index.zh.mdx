@@ -82,12 +82,17 @@ Core 信任调用方契约，直接采用 `prepared.layout` 跳过文字测量�
 - **在 Core 内部**：位置变换公式、文字折行与形状宽度反馈、路径游标与箭头收缩算法、矩形/圆形包络计算、`Prepared*` 局部跳过逻辑，以及 `Scene` 与视口边界计算。
 - **在 Reconciler 内部**：声明树遍历顺序、名称栈压栈与出栈、前置路径的占位入队与原位回填、`zIndex` 排序、Composite 隔离工作区与 preflight 事务提交、以及 Weave 增量依赖追踪与 `Prepared*` 失效裁决（见 [执行 / 编译调度](/kernel/packages/reconciler/compile-scheduling) 与 [增量 / 依赖调度](/kernel/packages/reconciler/weave-scheduling)）。
 
-下一篇先把整体编译主线收束到最终交付物 `Scene` 契约，随后的「元素」系列再按依赖顺序逐篇纵贯 Coordinate、Node、Path、Scope 与 Composite 的 `resolveXxx → compileXxx` 全流程。
+下一篇先展开跨元素共通的[编译 / 执行环境](/kernel/packages/core/compilation-environment)（窄上下文与 `layout` / `emit` 产物分层），再以[产物输出](/kernel/packages/core/compilation-output)收束最终交付物 `Scene`，随后的「元素」系列再按依赖顺序逐篇纵贯 Coordinate、Node、Path、Scope 与 Composite。
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
+    {
+      title: '编译 / 执行环境',
+      description: '追踪窄上下文的逐层投影、跨元素共用能力契约与 layout / emit 产物分层',
+      url: '/kernel/packages/core/compilation-environment',
+    },
     {
       title: '编译 / 产物输出',
       description: '看所有原子编译阶段最终如何汇聚为后端中立的 Scene、资源表与视口边界',

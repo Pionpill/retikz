@@ -1,5 +1,6 @@
 import type { CompositeDefinition, CompositeCoreProviderKey, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
+import { blockProviders } from '@retikz/standard/block';
 import type { output } from 'zod';
 
 import type { GraphDefinitionOptions } from '../../contract';
@@ -7,7 +8,6 @@ import type { GraphDefinitionRegistries } from '../../providers';
 import { resolveGraphDefinitionOptions, resolveGraphRuntimeOptions } from '../../providers';
 import { GraphSchema } from '../../schemas';
 import { GRAPH_NAMESPACE, GraphType } from '../../shared';
-import { blockProviderKey } from '../block';
 import { entityProviderKey } from '../entity';
 import { groupProviderKey } from '../group';
 import { relationProviderKey } from '../relation';
@@ -54,7 +54,12 @@ export const createGraphProvider = (
 ): CoreDependencyProvider<GraphDefinitionOptions> =>
   Object.freeze({
     key: graphProviderKey,
-    dependencies: Object.freeze([entityProviderKey, relationProviderKey, groupProviderKey, blockProviderKey]),
+    dependencies: Object.freeze([
+      entityProviderKey,
+      relationProviderKey,
+      groupProviderKey,
+      ...blockProviders.map(provider => provider.key),
+    ]),
     params: options,
     makeDefinition: makeGraphDefinition,
   });

@@ -6,6 +6,7 @@ keywords: Block、Section、BlockField、显式引用、NodeTarget、无头组�
 # ADR-045：可自由组合、可引用内容区域的 Block
 
 - 状态：Accepted（设计；不表示实现或发布）
+- 更新：[ADR-046](./046-block-ownership.md) 统一基础 Block 和代码卡片的发布归属；本文的基础结构契约继续有效。
 - 决策日期：2026-12-03
 - 关联：[Standard 路线图](../../../roadmaps/standard/v0.1.md) · [内部结构框架](./044-block-composition.md) · [Standard 设计](../../../architecture/standard-library-design.md)
 

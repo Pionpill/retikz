@@ -45,6 +45,8 @@ export type PathDefinitionLabel<TLabel extends IRPathLabel = IRPathLabel> = Omit
   | 'textAlign'
   | 'lineHeight'
   | 'maxTextWidth'
+  | 'textWrap'
+  | 'textOverflow'
 > & {
   /** 已解析字体、颜色和排版配置的共享文本块 */
   text: TextBlockContent;

@@ -16,3 +16,10 @@ describe('Node 可选位置', () => {
     ]);
   });
 });
+
+it('React 和 Vanilla 按 Core 分组透传换行与溢出策略', () => {
+  const layout = { textWrap: 'nowrap', textOverflow: { mode: 'ellipsis', maxLines: 2 } } as const;
+  expect(normalizeReactInput(<Node layout={layout}>Text</Node>).children).toStrictEqual([
+    { type: 'node', text: 'Text', layout },
+  ]);
+});

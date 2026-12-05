@@ -77,10 +77,10 @@ At Scope boundaries, sparse `IRTheme` merges with the parent `CanonicalTheme` (d
 
 ```ts
 // Unchanged name / mode: zero-allocation fast path
-resolveTheme({ mode: 'light' }, parentLightTheme) === parentLightTheme; // true
+resolveTheme(parentLightTheme, { mode: 'light' }, 'scope.theme') === parentLightTheme; // true
 
 // Mode changed: resolves from registry and freezes a new CanonicalTheme
-resolveTheme({ mode: 'dark' }, parentLightTheme); // new dark CanonicalTheme
+resolveTheme(parentLightTheme, { mode: 'dark' }, 'scope.theme'); // new dark CanonicalTheme
 ```
 
 ### Numeric color compositing

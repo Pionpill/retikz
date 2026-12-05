@@ -577,6 +577,12 @@ const lowerCells = (
     const cellNode = cellGeometryNode(geometry);
     if (cellNode === null) continue;
 
+    if (mark.properties?.textWrap !== undefined || mark.properties?.textOverflow !== undefined)
+      cellNode.layout = {
+        ...cellNode.layout,
+        ...(mark.properties.textWrap === undefined ? {} : { textWrap: mark.properties.textWrap }),
+        ...(mark.properties.textOverflow === undefined ? {} : { textOverflow: mark.properties.textOverflow }),
+      };
     const fill = row === undefined ? undefined : fillOf?.(row);
     if (fill !== undefined) cellNode.style = { ...cellNode.style, fill };
     const stroke = row === undefined ? undefined : strokeOf?.(row);

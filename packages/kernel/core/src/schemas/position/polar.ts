@@ -19,4 +19,4 @@ export const PolarPositionSchema = strictObject({
 }).describe('Polar position relative to an origin.');
 
 /** 极坐标位置 IR 类型 */
-export type PolarPosition = ZodInfer<typeof PolarPositionSchema>;
+export type IRPolarPosition = ZodInfer<typeof PolarPositionSchema>;

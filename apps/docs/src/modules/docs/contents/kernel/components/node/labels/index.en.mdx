@@ -92,7 +92,7 @@ Each label's `text` uses the same Core text block as path labels: `\n` in a stri
 - `placement` defaults to `'outside'`; use `'inside'` to place the label inside the border
 - `font` / `textColor` use explicit label values first, then `Scope.defaults.node.label`, and finally inherit missing values from the node
 - `opacity` is 0..1 and multiplies the node opacity. Omitted factors count as 1; line and segment opacity multiply further, and an explicit 0 is preserved
-- `textAlign` aligns lines within the text block and defaults to `middle`. It is independent of attachment `align`. `lineHeight` defaults to 1.2 times the effective font size; taller content expands its line slot. `maxTextWidth` enables wrapping; omitting it preserves only explicit line breaks
+- `textAlign` aligns lines within the text block and defaults to `middle`. It is independent of attachment `align`. `lineHeight` defaults to 1.2 times the effective font size; taller content expands its line slot. `maxTextWidth` sets the wrapping and overflow width budget, while `textWrap` and `textOverflow` control soft wrapping, inline clipping/truncation/ellipsis, and visible line limits
 
 Node body text and both label hosts share wrapping rules: prefer word boundaries, split oversized words at grapheme boundaries, and keep formulas intact. An oversized formula occupies its own overflowing line. Empty lines still occupy a line slot.
 

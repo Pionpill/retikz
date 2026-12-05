@@ -23,6 +23,8 @@ import {
   blockField,
   blockHeader,
   blockSection,
+  blockMethodSection,
+  blockConstructorSection,
   blockTitle,
   blockDescription,
 } from '../../src/block';
@@ -94,6 +96,44 @@ const groups = (primitives: ReadonlyArray<ScenePrimitive>): Array<GroupPrimitive
   primitives.flatMap(primitive => (primitive.type === 'group' ? [primitive, ...groups(primitive.children)] : []));
 
 describe('Block 内部结构编译', () => {
+  it.each(['x', 'y', 'both'] as const)('传递 %s 尺寸查询时不为后代请求完整布局', axis => {
+    const evaluations: Array<string> = [];
+    const measured = defineComposite({
+      namespace: 'test',
+      type: 'measured',
+      schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('measured') }),
+      compile: (_source, context) => {
+        const request = context.evaluation;
+        evaluations.push(request.kind);
+        if (request.kind === 'layout') throw new Error('unexpected full layout during measurement');
+        const contribution =
+          request.axis === 'x'
+            ? { axis: request.axis, width: 16 }
+            : request.axis === 'y'
+              ? { axis: request.axis, height: 12 }
+              : { axis: request.axis, width: 16, height: 12 };
+        return { kind: 'contribution', contribution };
+      },
+    });
+    const drawing = blockContent({ padding: 4, children: [{ namespace: 'test', type: 'measured' }] });
+    const measuring = defineComposite({
+      namespace: 'test',
+      type: 'measure',
+      schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('measure') }),
+      compile: (_source, context) => {
+        const probe = context.measureChild(drawing, context.proposal, axis);
+        if (probe.kind === 'failed') return context.raise(probe.failure);
+        const size = probe.result;
+        expect(size.axis).toBe(axis);
+        if ('width' in size) expect(size.width).toBe(24);
+        if ('height' in size) expect(size.height).toBe(20);
+        return { children: [] };
+      },
+    });
+    compile({ namespace: 'test', type: 'measure' }, undefined, [measuring, measured]);
+    expect(evaluations).toContain('contribution');
+  });
+
   it('按内容确定尺寸，padding 只消费一次且没有旧最小宽度', () => {
     const result = compile(block({ id: 'block', padding: 5, children: [node('child')] }));
     expect(result.observed.slotSize).toEqual({ width: 30, height: 20 });
@@ -203,13 +243,13 @@ describe('Block 内部结构编译', () => {
     const size = { x: { kind: 'fixed' as const, value: 248 } };
     const value = { id: 'value', text: 'v' };
     for (const label of ['', { text: 'Name', style: { font: { weight: 600 } } }]) {
-      expect(bounds(compile(blockField({ label, value, size })), 'value').x).toBe(128);
+      expect(bounds(compile(blockField({ label, value, size })), 'value').x).toBe(88);
     }
     expect(bounds(compile(blockField({ value, size })), 'value').x).toBe(0);
     const group = compile(
       blockSection({
         size,
-        columnRatio: [1, 2],
+        columnRatio: [1, 1],
         children: [
           blockField({ label: 'A', value }),
           blockField({ label: 'B', value: { id: 'override', text: 'v' }, columnRatio: [3, 1] }),
@@ -217,9 +257,9 @@ describe('Block 内部结构编译', () => {
         ],
       }),
     );
-    expect(bounds(group, 'value').x).toBe(88);
+    expect(bounds(group, 'value').x).toBe(128);
     expect(bounds(group, 'override').x).toBe(188);
-    expect(bounds(group, 'nested').x).toBe(128);
+    expect(bounds(group, 'nested').x).toBe(88);
     expect(compile(blockField({ value })).observed.slotSize.width).toBeGreaterThan(0);
   });
 
@@ -377,5 +417,69 @@ describe('Block 内部结构编译', () => {
     expect(compile(block({ children: [node('duplicate'), node('duplicate')] })).warnings).toEqual(
       expect.arrayContaining([expect.objectContaining({ code: 'DUPLICATE_NODE_ID' })]),
     );
+  });
+
+  it('Section footnote 在末尾渲染为 12px 灰色附注', () => {
+    const plain = compile(blockSection({ title: 'Body', children: [blockField({ value: 'step 1' })] }));
+    const withFootnote = compile(
+      blockSection({
+        title: 'Body',
+        children: [blockField({ value: 'step 1' })],
+        footnote: 'Note: helper',
+      }),
+    );
+    const texts = (primitives: ReadonlyArray<ScenePrimitive>): Array<Extract<ScenePrimitive, { type: 'text' }>> =>
+      primitives.flatMap(primitive =>
+        primitive.type === 'text' ? [primitive] : primitive.type === 'group' ? texts(primitive.children) : [],
+      );
+    const allTexts = texts(withFootnote.output.scene.primitives);
+    const footnoteText = allTexts.find(item => item.lines.some(line => line.text === 'Note: helper'));
+    expect(footnoteText).toBeDefined();
+    expect(footnoteText!.fill).toBe('gray');
+    expect(footnoteText!.fontSize).toBe(12);
+    expect(allTexts.at(-1)).toBe(footnoteText);
+    expect(withFootnote.observed.slotSize.height).toBeGreaterThan(plain.observed.slotSize.height);
+  });
+
+  it('BlockSection fieldDirection 与 BlockField direction 支持上下/左右布局，方法与构造预设默认上下', () => {
+    const size = { x: { kind: 'fixed' as const, value: 248 } };
+    const stacked = compile(
+      blockSection({
+        size,
+        fieldDirection: 'column',
+        children: [
+          blockField({
+            label: { id: 'lbl', text: 'toLocal' },
+            value: { id: 'val', text: '(world: IRPosition) => IRPosition' },
+          }),
+          blockField({ label: 'row', value: { id: 'rowVal', text: 'v' }, direction: 'row' }),
+          blockSection({
+            children: [blockField({ label: 'nested', value: { id: 'nestedVal', text: 'v' } })],
+          }),
+        ],
+      }),
+    );
+    expect(bounds(stacked, 'val').x).toBe(bounds(stacked, 'lbl').x);
+    expect(bounds(stacked, 'val').y).toBeGreaterThan(bounds(stacked, 'lbl').y);
+    expect(bounds(stacked, 'rowVal').x).toBe(88);
+    expect(bounds(stacked, 'nestedVal').x).toBe(88);
+
+    const method = compile(
+      blockMethodSection({
+        size,
+        children: [blockField({ label: { id: 'mLbl', text: 'fn' }, value: { id: 'mVal', text: '() => void' } })],
+      }),
+    );
+    expect(bounds(method, 'mVal').x).toBe(bounds(method, 'mLbl').x);
+    expect(bounds(method, 'mVal').y).toBeGreaterThan(bounds(method, 'mLbl').y);
+
+    const ctor = compile(
+      blockConstructorSection({
+        size,
+        children: [blockField({ label: { id: 'cLbl', text: 'constructor' }, value: { id: 'cVal', text: '()' } })],
+      }),
+    );
+    expect(bounds(ctor, 'cVal').x).toBe(bounds(ctor, 'cLbl').x);
+    expect(bounds(ctor, 'cVal').y).toBeGreaterThan(bounds(ctor, 'cLbl').y);
   });
 });

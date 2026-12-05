@@ -5,7 +5,7 @@ description: Follow a line chart with a title through definitions, child layouts
 
 A line chart with a title contains text, a plotting area, and a container. Chart knows where the title belongs and which fields define the line plot. Layout components allocate space, and Core compiles text and geometry into a Scene. This page follows the data exchanged between those packages until the final primitives enter the Scene.
 
-Start with the declarations, IR, and Scene introduced in [Rendering Pipeline](/kernel/components/runtime-mechanics/rendering-pipeline). This page covers composition across packages. For Core's isolated probes, resource replay, and references, see [Composite Compilation](/kernel/packages/core/composite-compilation).
+Start with the declarations, IR, and Scene introduced in [Rendering Pipeline](/kernel/components/runtime-mechanics/rendering-pipeline). This page covers composition across packages. For Core's isolated probes, resource replay, and references, see [Composite Compilation](/kernel/packages/core/composite).
 
 ## Overall flow
 
@@ -159,7 +159,7 @@ Start at `connectedScatterChartInputEmbedAdapter` to see how input becomes Sourc
     {
       title: 'Composite Compilation',
       description: 'Follow Reconciler probe isolation, result replay, and resource merging',
-      url: '/kernel/packages/core/composite-compilation',
+      url: '/kernel/packages/core/composite',
     },
     {
       title: 'Text Metrics',
