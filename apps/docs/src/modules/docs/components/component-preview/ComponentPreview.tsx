@@ -25,6 +25,7 @@ import type {
   PreviewControlsDefinition,
   PreviewControlsOptions,
   PreviewFigureType,
+  PreviewMode,
   PreviewThemeSelection,
   SizeKey,
 } from './types';
@@ -33,8 +34,8 @@ import { normalizeComponentPreviewFiles } from './utils';
 export type ComponentPreviewProps = {
   /** 向 demo 提供绘图区实际宽高，默认关闭 */
   responsive?: boolean;
-  /** 初始展示布局，可通过工具栏切换；默认保留完整调试卡片 */
-  mode?: 'default' | 'showcase';
+  /** 初始展示布局；default 为完整调试卡，showcase 为演示布局，simple 按图自然高度并仅保留左下精简操作 */
+  mode?: PreviewMode;
   /** 主 demo 与附加源码文件；主 demo id 不含后缀，以 / 开头时相对 contents 根目录，其余相对当前页面 */
   files: ComponentPreviewFiles;
   /** React 源码视图默认选中的附加文件；缺省显示主 demo。 */
@@ -55,7 +56,7 @@ export type ComponentPreviewProps = {
   size?: SizeKey;
   /** 透传给 demo 渲染区父级 div 的 className，可覆盖默认高度 / p-5 / 居中等。 */
   previewClassName?: string;
-  /** 源码初始可见性。未传时带 controls 的预览默认隐藏，并在预览左下角提供展开入口。 */
+  /** 源码初始可见性。未传时带 controls 或 simple 模式的预览默认隐藏，并在预览左下角提供展开入口。 */
   hideCode?: boolean;
   /** 叙述性图示的说明类型；指定后显示图示说明入口。 */
   type?: PreviewFigureType;
@@ -148,7 +149,7 @@ const LoadedComponentPreview: FC<ComponentPreviewProps> = props => {
       : resolvePreviewControlContract(controlModule, lang);
   const controlDefinition: PreviewControlsDefinition | undefined = controlContract?.controls;
 
-  const codeInitiallyHidden = hideCode ?? controlDefinition !== undefined;
+  const codeInitiallyHidden = hideCode ?? (controlDefinition !== undefined || mode === 'simple');
   const baselineRawSource = resources?.baselineRawSource;
   const irJsonOverride = resources?.irJsonOverride;
   const vanillaOverride = resources?.vanillaOverride;
