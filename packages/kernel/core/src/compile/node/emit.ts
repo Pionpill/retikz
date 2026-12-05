@@ -16,7 +16,7 @@ import type { CompiledNodeLayout, NodeCompileContext, NodeEmitOutput, PreparedNo
 const emitNodeOutput = (
   canon: CanonicalNode,
   layout: CompiledNodeLayout,
-  drawing: Required<Pick<PreparedNodeEmit, 'content' | 'shape'>> & { labels: Array<Array<ScenePrimitive>> },
+  drawing: Required<Pick<PreparedNodeEmit, 'content' | 'frame'>> & { labels: Array<Array<ScenePrimitive>> },
   round: (value: number) => number,
 ): NodeEmitOutput => {
   const { geometry, text } = layout;
@@ -34,7 +34,7 @@ const emitNodeOutput = (
       {
         type: 'group',
         ...primitiveMetadata,
-        children: [...drawing.shape, ...drawing.content, ...drawing.labels.flat()],
+        children: [...drawing.frame, ...drawing.content, ...drawing.labels.flat()],
         ...(rotated
           ? {
               transforms: [
@@ -51,7 +51,7 @@ const emitNodeOutput = (
     ];
   } else {
     primitives = [
-      ...drawing.shape.map(primitive => ({ ...primitive, ...primitiveMetadata })),
+      ...drawing.frame.map(primitive => ({ ...primitive, ...primitiveMetadata })),
       ...drawing.content,
       ...drawing.labels.flat(),
     ];
@@ -82,7 +82,7 @@ export const emitNode = (
 
   const { round, registerPaint } = context;
   const drawing = {
-    shape: prepared?.shape ?? emitNodeShapePrimitives(layout, canon.style, canon.shape, round, registerPaint),
+    frame: prepared?.frame ?? emitNodeShapePrimitives(layout, canon.style, canon.shape, round, registerPaint),
     content:
       prepared?.content ?? emitCompiledNodeText(layout, buildNodeTextStyle(canon), round, context.registerClipPath),
     labels: (layout.labels ?? []).map(

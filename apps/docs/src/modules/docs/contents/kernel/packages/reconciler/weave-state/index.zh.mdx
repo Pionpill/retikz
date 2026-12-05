@@ -127,6 +127,6 @@ export type WeaveNodeState = WeaveElementStateBase & {
 | `compile.value` | `CompiledNode`      | Core 的编译结果；同一记录还保存变换链、布局提案、本次使用的资源和诊断。 |
 | `contribution`  | `WeaveContribution` | 交给父层组装的局部输出，包括图元、边界、名称绑定和资源。                |
 
-移动 B 时，旧位置不能直接沿用；如果测量输入未变，重新编译仍可复用原有的内容和形状测量。对没有变化的 A，组装 Scene 时直接取它保留的贡献。这两种复用分别发生在节点计算和输出组装阶段。
+移动 B 时，旧位置不能直接沿用；如果测量输入未变，重新编译仍可复用原有的内容和外框测量。对没有变化的 A，组装 Scene 时直接取它保留的贡献。这两种复用分别发生在节点计算和输出组装阶段。
 
 不同条目保留的结果也不同：Scope 缓存自己的包络计算，再从子项组装输出；Composite 以整个实例为单位保存贡献，没有独立的基础元素确定化或编译记录。最终快照的结构见[执行 / 产物来源](/kernel/packages/reconciler/compile-artifacts)。

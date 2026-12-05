@@ -128,6 +128,6 @@ export type WeaveNodeState = WeaveElementStateBase & {
 | `compile.value` | `CompiledNode`      | Core’s compiled node. The record also keeps the transform chain, layout proposal, resources and diagnostics for this computation. |
 | `contribution`  | `WeaveContribution` | Local output for the parent to assemble, including primitives, bounds, name bindings and resources.                               |
 
-When B moves, its position must change, but its content and shape measurements can be reused if their inputs still match. For unchanged A, Scene assembly can use the retained contribution directly. The first case saves work within node compilation; the second reuses output during assembly.
+When B moves, its position must change, but its content and frame measurements can be reused if their inputs still match. For unchanged A, Scene assembly can use the retained contribution directly. The first case saves work within node compilation; the second reuses output during assembly.
 
 Other entries retain different results. A Scope caches its envelope computation and assembles output from its children. A Composite retains a contribution for the whole instance, without separate basic-element resolution or compilation records. For the resulting snapshot, see [Execution / Output Provenance](/kernel/packages/reconciler/compile-artifacts).

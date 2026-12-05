@@ -15,8 +15,8 @@ const MAX_ALLOCATION_REFLOW_ATTEMPTS = 32;
 export const measureNodeBody = (
   canon: CanonicalNode,
   context: Pick<NodeCompileContext, 'measureText' | 'texLowering' | 'allocationWidthProposal' | 'irPath'>,
-  prepared?: Pick<PreparedNodeLayout, 'content' | 'shape'>,
-): Required<Pick<PreparedNodeLayout, 'content' | 'shape'>> => {
+  prepared?: Pick<PreparedNodeLayout, 'content' | 'frame'>,
+): Required<Pick<PreparedNodeLayout, 'content' | 'frame'>> => {
   const { measureText, texLowering, allocationWidthProposal, irPath = [] } = context;
   const {
     padding: { left: paddingLeft, right: paddingRight, top: paddingTop, bottom: paddingBottom },
@@ -37,7 +37,7 @@ export const measureNodeBody = (
     allocationWidthProposal?.kind === LayoutAxisProposalKind.Intrinsic &&
     allocationWidthProposal.mode === LayoutIntrinsicMode.Minimum;
 
-  if (prepared?.shape !== undefined) {
+  if (prepared?.frame !== undefined) {
     const content =
       prepared.content ??
       layoutNodeContent({
@@ -45,10 +45,10 @@ export const measureNodeBody = (
         measureText,
         texLowering,
         lineHeight,
-        maxTextWidth: prepared.shape.contentWidthBudget,
+        maxTextWidth: prepared.frame.contentWidthBudget,
         minimumTextWidth,
       });
-    return { content, shape: prepared.shape };
+    return { content, frame: prepared.frame };
   }
 
   const minHalfW = minimumSize.width / 2;
@@ -215,7 +215,7 @@ export const measureNodeBody = (
 
   return {
     content: contentLayout,
-    shape: {
+    frame: {
       contentWidthBudget: contentLayout.widthBudget,
       size: { width: 2 * boundsHalfW, height: 2 * boundsHalfH },
       offset: circumscribed.offset,
