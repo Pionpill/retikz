@@ -8,17 +8,11 @@ import {
   ellipticCapsuleShapeProvider,
   hexagonShapeProvider,
 } from '@retikz/extension';
-import { flexLayoutProvider } from '@retikz/layout';
+import { flexLayoutProvider, gridLayoutProvider } from '@retikz/layout';
+import { blockProviders } from '@retikz/standard/block';
 import { surfaceProvider } from '@retikz/standard/presentation';
 
 import type { GraphDefinitionOptions } from '../../contract';
-import {
-  blockProvider,
-  createBlockProvider,
-  blockHeaderProvider,
-  blockRowProvider,
-  blockSectionProvider,
-} from '../block';
 import { createEntityProvider, entityProvider } from '../entity';
 import { createGraphProvider, graphProvider } from '../graph';
 import { groupBodyAllocationProvider, createGroupProvider, groupProvider } from '../group';
@@ -30,10 +24,8 @@ const DEFAULT_GRAPH_PROVIDERS: ReadonlyArray<AnyCoreDependencyProvider> = Object
   relationProvider,
   groupProvider,
   groupBodyAllocationProvider,
-  blockProvider,
-  blockHeaderProvider,
-  blockSectionProvider,
-  blockRowProvider,
+  ...blockProviders,
+  gridLayoutProvider,
   flexLayoutProvider,
   surfaceProvider,
   pathClipProvider,
@@ -57,10 +49,8 @@ export const createBaseGraphProviders = (
     createRelationProvider(options),
     createGroupProvider(options),
     groupBodyAllocationProvider,
-    createBlockProvider(options),
-    blockHeaderProvider,
-    blockSectionProvider,
-    blockRowProvider,
+    ...blockProviders,
+    gridLayoutProvider,
     flexLayoutProvider,
     surfaceProvider,
     pathClipProvider,

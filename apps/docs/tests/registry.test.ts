@@ -3,14 +3,7 @@ import { resolve } from 'node:path';
 
 import { AxisLineStepSchema, ContextualColorSchema, CoordinateSchema, MoveStepSchema, SceneSchema } from '@retikz/core';
 import { TransformSchema } from '@retikz/data';
-import {
-  BlockHeaderSchema,
-  BlockRowSchema,
-  BlockSchema,
-  BlockSectionSchema,
-  EntitySchema,
-  RelationSchema,
-} from '@retikz/graph';
+import { EntitySchema, RelationSchema } from '@retikz/graph';
 import {
   CoordinateSchema as PlotCoordinateSchema,
   VisualEncodingSchema,
@@ -22,6 +15,7 @@ import {
   PlotThemeResolutionSchema,
   ScaleSchema,
 } from '@retikz/plot';
+import { BlockSchema, BlockHeaderSchema, BlockSectionSchema } from '@retikz/standard/block';
 import { LegendArtifactSchema, LegendSchema, SurfaceSchema } from '@retikz/standard/presentation';
 import { TableSchema } from '@retikz/table';
 import GithubSlugger from 'github-slugger';
@@ -63,10 +57,9 @@ describe('SCHEMA_REGISTRY', () => {
         schema: SurfaceSchema,
         url: '/library/standard/presentation/surface#surfaceschema',
       },
-      BlockSchema: { schema: BlockSchema, url: '/schematic/graph/block/reference' },
-      BlockHeaderSchema: { schema: BlockHeaderSchema, url: '/schematic/graph/block/reference' },
-      BlockSectionSchema: { schema: BlockSectionSchema, url: '/schematic/graph/block/reference' },
-      BlockRowSchema: { schema: BlockRowSchema, url: '/schematic/graph/block/reference' },
+      BlockSchema: { schema: BlockSchema, url: '/library/standard/block/reference' },
+      BlockHeaderSchema: { schema: BlockHeaderSchema, url: '/library/standard/block/reference' },
+      BlockSectionSchema: { schema: BlockSectionSchema, url: '/library/standard/block/reference' },
       EntitySchema: { schema: EntitySchema, url: '/schematic/graph/entity/reference' },
       RelationSchema: { schema: RelationSchema },
     };

@@ -24,15 +24,15 @@
 | `label?`          | `PathOptions['label']`                | —      | 附着在 Path 或其它 path-like 宿主上的路径标签                                                                                                                                |
 | `marks?`          | `PathOptions['marks']`                | —      | 沿整条路径按步骤参数或累计长度放置内容；每项包含 pos、positionMode、positionGeometry、shape 及外观字段，不截断宿主路径                                                       |
 | `meta?`           | `Record<string, JsonValue>`           | —      | provenance 元数据：原样透传进本路径 emit 的 Scene 图元，renderer 忽略、不参与布局 / 样式；典型由 Tier 2 lowering 注入（标记来自哪个 datum / series / layer），须为 JSON 对象 |
-| `onClick?`        | `HydrationHandler`                    | —      | 单击该图元（DOM `click`）                                                                                                                                                    |
-| `onDoubleClick?`  | `HydrationHandler`                    | —      | 双击该图元（DOM `dblclick`）                                                                                                                                                 |
-| `onPointerDown?`  | `HydrationHandler`                    | —      | 指针在该图元上按下（DOM `pointerdown`）                                                                                                                                      |
-| `onPointerEnter?` | `HydrationHandler`                    | —      | 指针进入该图元（由 `pointermove` + 命中 id 状态机合成，跨子元素不重复触发）                                                                                                  |
-| `onPointerLeave?` | `HydrationHandler`                    | —      | 指针离开该图元（由 `pointermove` + 命中 id 状态机合成）                                                                                                                      |
-| `onPointerMove?`  | `HydrationHandler`                    | —      | 指针在该图元上移动（DOM `pointermove`）                                                                                                                                      |
-| `onPointerUp?`    | `HydrationHandler`                    | —      | 指针在该图元上抬起（DOM `pointerup`）                                                                                                                                        |
-| `onRightClick?`   | `HydrationHandler`                    | —      | 右键该图元（DOM `contextmenu`）；默认不抑制浏览器菜单，handler 自行 `event.preventDefault()`                                                                                 |
-| `onWheel?`        | `HydrationHandler`                    | —      | 在该图元上滚轮（DOM `wheel`）                                                                                                                                                |
+| `onClick?`        | `HydrationHandler`                    | —      | 单击该图元（对应 DOM `click`）                                                                                                                                               |
+| `onDoubleClick?`  | `HydrationHandler`                    | —      | 双击该图元（对应 DOM `dblclick`）                                                                                                                                            |
+| `onPointerDown?`  | `HydrationHandler`                    | —      | 指针在该图元上按下（对应 DOM `pointerdown`）                                                                                                                                 |
+| `onPointerEnter?` | `HydrationHandler`                    | —      | 指针进入该图元（由 `pointermove` 与命中 `id` 状态机合成，跨子元素不重复触发）                                                                                                |
+| `onPointerLeave?` | `HydrationHandler`                    | —      | 指针离开该图元（由 `pointermove` 与命中 `id` 状态机合成）                                                                                                                    |
+| `onPointerMove?`  | `HydrationHandler`                    | —      | 指针在该图元上移动（对应 DOM `pointermove`）                                                                                                                                 |
+| `onPointerUp?`    | `HydrationHandler`                    | —      | 指针在该图元上抬起（对应 DOM `pointerup`）                                                                                                                                   |
+| `onRightClick?`   | `HydrationHandler`                    | —      | 右键该图元（对应 DOM `contextmenu`）；默认不阻止浏览器菜单，如需禁用请在回调内调用 `event.preventDefault()`                                                                  |
+| `onWheel?`        | `HydrationHandler`                    | —      | 在该图元上滚动滚轮（对应 DOM `wheel`）                                                                                                                                       |
 | `rotate?`         | `number`                              | —      | 整条 path 旋转角（度，绕包围盒中心）                                                                                                                                         |
 | `scale?`          | `number \| { x: number; y: number; }` | —      | 整条 path 缩放（数字等比，或 `{ x, y }` 非等比，绕包围盒中心）                                                                                                               |
 | `style?`          | `PathOptions['style']`                | —      | 当前实例的视觉覆盖，按字段继承与覆盖                                                                                                                                         |
@@ -48,11 +48,11 @@
 
 <ApiTable>
 
-| 成员       | 类型                                       | 默认值 | 说明                                                     |
-| ---------- | ------------------------------------------ | ------ | -------------------------------------------------------- |
-| `arrow?`   | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —      | 端点箭头配置，或用方向字符串快捷启用起点、终点或两端箭头 |
-| `children` | `Exclude<ReactNode, undefined>`            | —      | —                                                        |
-| `kind?`    | `string & {} \| "stroke"`                  | —      | Path provider 名；省略时使用内置 `stroke`                |
+| 成员       | 类型                                   | 默认值 | 说明                                                     |
+| ---------- | -------------------------------------- | ------ | -------------------------------------------------------- |
+| `arrow?`   | `IRPathArrow \| '->' \| '<-' \| '<->'` | —      | 端点箭头配置，或用方向字符串快捷启用起点、终点或两端箭头 |
+| `children` | `Exclude<ReactNode, undefined>`        | —      | —                                                        |
+| `kind?`    | `string & {} \| "stroke"`              | —      | Path provider 名；省略时使用内置 `stroke`                |
 
 </ApiTable>
 
@@ -66,7 +66,7 @@
 | ----------- | --------------------------------------------- | ------ | -------------------------------------------------------- |
 | `arrow?`    | `PathOptions['arrow']`                        | —      | 端点箭头配置，或用方向字符串快捷启用起点、终点或两端箭头 |
 | `children?` | `ReactElement \| ReadonlyArray<ReactElement>` | —      | —                                                        |
-| `kind`      | `NonNullable<IRPathBase['kind']>`             | —      | Path provider 名；省略时使用内置 `stroke`                |
+| `kind`      | `string`                                      | —      | Path provider 名；省略时使用内置 `stroke`                |
 
 </ApiTable>
 
@@ -84,8 +84,8 @@ export type PathProps = Omit<PathOptions, 'way' | 'children' | 'key'> &
         children: Exclude<ReactNode, undefined>;
       }
     | {
-        kind: NonNullable<IRPathBase['kind']>;
-        arrow?: IRPathBase['arrow'];
+        kind: string;
+        arrow?: IRPathArrow;
         children?: ReactElement | ReadonlyArray<ReactElement>;
       }
   );
@@ -118,15 +118,15 @@ export type PathProps = Omit<PathOptions, 'way' | 'children' | 'key'> &
 | `readonly label?`          | `PathProps['label']`                          | —      | 附着在 Path 或其它 path-like 宿主上的路径标签                                                                                                                                |
 | `readonly marks?`          | `PathProps['marks']`                          | —      | 沿整条路径按步骤参数或累计长度放置内容；每项包含 pos、positionMode、positionGeometry、shape 及外观字段，不截断宿主路径                                                       |
 | `readonly meta?`           | `Record<string, JsonValue>`                   | —      | provenance 元数据：原样透传进本路径 emit 的 Scene 图元，renderer 忽略、不参与布局 / 样式；典型由 Tier 2 lowering 注入（标记来自哪个 datum / series / layer），须为 JSON 对象 |
-| `readonly onClick?`        | `HydrationHandler`                            | —      | 单击该图元（DOM `click`）                                                                                                                                                    |
-| `readonly onDoubleClick?`  | `HydrationHandler`                            | —      | 双击该图元（DOM `dblclick`）                                                                                                                                                 |
-| `readonly onPointerDown?`  | `HydrationHandler`                            | —      | 指针在该图元上按下（DOM `pointerdown`）                                                                                                                                      |
-| `readonly onPointerEnter?` | `HydrationHandler`                            | —      | 指针进入该图元（由 `pointermove` + 命中 id 状态机合成，跨子元素不重复触发）                                                                                                  |
-| `readonly onPointerLeave?` | `HydrationHandler`                            | —      | 指针离开该图元（由 `pointermove` + 命中 id 状态机合成）                                                                                                                      |
-| `readonly onPointerMove?`  | `HydrationHandler`                            | —      | 指针在该图元上移动（DOM `pointermove`）                                                                                                                                      |
-| `readonly onPointerUp?`    | `HydrationHandler`                            | —      | 指针在该图元上抬起（DOM `pointerup`）                                                                                                                                        |
-| `readonly onRightClick?`   | `HydrationHandler`                            | —      | 右键该图元（DOM `contextmenu`）；默认不抑制浏览器菜单，handler 自行 `event.preventDefault()`                                                                                 |
-| `readonly onWheel?`        | `HydrationHandler`                            | —      | 在该图元上滚轮（DOM `wheel`）                                                                                                                                                |
+| `readonly onClick?`        | `HydrationHandler`                            | —      | 单击该图元（对应 DOM `click`）                                                                                                                                               |
+| `readonly onDoubleClick?`  | `HydrationHandler`                            | —      | 双击该图元（对应 DOM `dblclick`）                                                                                                                                            |
+| `readonly onPointerDown?`  | `HydrationHandler`                            | —      | 指针在该图元上按下（对应 DOM `pointerdown`）                                                                                                                                 |
+| `readonly onPointerEnter?` | `HydrationHandler`                            | —      | 指针进入该图元（由 `pointermove` 与命中 `id` 状态机合成，跨子元素不重复触发）                                                                                                |
+| `readonly onPointerLeave?` | `HydrationHandler`                            | —      | 指针离开该图元（由 `pointermove` 与命中 `id` 状态机合成）                                                                                                                    |
+| `readonly onPointerMove?`  | `HydrationHandler`                            | —      | 指针在该图元上移动（对应 DOM `pointermove`）                                                                                                                                 |
+| `readonly onPointerUp?`    | `HydrationHandler`                            | —      | 指针在该图元上抬起（对应 DOM `pointerup`）                                                                                                                                   |
+| `readonly onRightClick?`   | `HydrationHandler`                            | —      | 右键该图元（对应 DOM `contextmenu`）；默认不阻止浏览器菜单，如需禁用请在回调内调用 `event.preventDefault()`                                                                  |
+| `readonly onWheel?`        | `HydrationHandler`                            | —      | 在该图元上滚动滚轮（对应 DOM `wheel`）                                                                                                                                       |
 | `readonly rotate?`         | `number`                                      | —      | 整条 path 旋转角（度，绕包围盒中心）                                                                                                                                         |
 | `readonly scale?`          | `number \| { x: number; y: number; }`         | —      | 整条 path 缩放（数字等比，或 `{ x, y }` 非等比，绕包围盒中心）                                                                                                               |
 | `readonly style?`          | `PathProps['style']`                          | —      | 当前实例的视觉覆盖，按字段继承与覆盖                                                                                                                                         |
@@ -154,7 +154,7 @@ export type DrawProps = Readonly<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"Step"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={115}>Step</ApiSourceLink> / <ApiSourceLink label={"StepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={96}>StepProps</ApiSourceLink>
+#### <ApiSourceLink label={"Step"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={108}>Step</ApiSourceLink> / <ApiSourceLink label={"StepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={89}>StepProps</ApiSourceLink>
 
 声明移动、连线或闭合等路径动作
 
@@ -225,9 +225,9 @@ export type StepLabelProps = Pick<IRStepLabel, 'position' | 'side' | 'sloped' | 
 
 <ApiTable>
 
-| 成员       | 类型                  | 默认值 | 说明     |
-| ---------- | --------------------- | ------ | -------- |
-| `children` | `IRPathLabel['text']` | —      | 标签正文 |
+| 成员       | 类型          | 默认值 | 说明     |
+| ---------- | ------------- | ------ | -------- |
+| `children` | `IRTextBlock` | —      | 标签正文 |
 
 </ApiTable>
 
@@ -239,7 +239,7 @@ export type StepLabelProps = Pick<IRStepLabel, 'position' | 'side' | 'sloped' | 
 export declare const PathLabel: FC<PathLabelProps>;
 
 export type PathLabelProps = Omit<IRPathLabel, 'text'> & {
-  children: IRPathLabel['text'];
+  children: IRTextBlock;
 };
 ```
 
@@ -249,7 +249,7 @@ export type PathLabelProps = Omit<IRPathLabel, 'text'> & {
 
 ## 执行与辅助契约
 
-#### <ApiSourceLink label={"ArcStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={71}>ArcStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"ArcStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={65}>ArcStepProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -260,7 +260,7 @@ export type PathLabelProps = Omit<IRPathLabel, 'text'> & {
 | 成员         | 类型                                  | 默认值 | 说明                                                          |
 | ------------ | ------------------------------------- | ------ | ------------------------------------------------------------- |
 | `center?`    | `InputTarget`                         | —      | 显式圆心目标，省略时沿用 Core 弧段的圆心推导语义              |
-| `children?`  | `ReactNode`                           | —      | sugar 形态                                                    |
+| `children?`  | `ReactNode`                           | —      | 通过 `<StepLabel>` 子元素声明步骤标注                         |
 | `endAngle`   | `number`                              | —      | 弧终止角（°）；扫向由 startAngle 与 endAngle 大小关系隐式决定 |
 | `kind`       | `"arc"`                               | —      | —                                                             |
 | `label?`     | `ArcStepProps["label"]`               | —      | 边标注：附在本段上的文字标签                                  |
@@ -281,7 +281,7 @@ export type ArcStepProps = StepFields<InputArcStep> & StepLabelChildren;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisLineStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={46}>AxisLineStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"AxisLineStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={41}>AxisLineStepProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -292,7 +292,7 @@ export type ArcStepProps = StepFields<InputArcStep> & StepLabelChildren;
 | 成员        | 类型                         | 默认值 | 说明                                                       |
 | ----------- | ---------------------------- | ------ | ---------------------------------------------------------- |
 | `axis`      | `"horizontal" \| "vertical"` | —      | 当前 host 的局部轴：horizontal 取目标 x；vertical 取目标 y |
-| `children?` | `ReactNode`                  | —      | sugar 形态                                                 |
+| `children?` | `ReactNode`                  | —      | 通过 `<StepLabel>` 子元素声明步骤标注                      |
 | `kind`      | `"axis-line"`                | —      | —                                                          |
 | `label?`    | `AxisLineStepProps["label"]` | —      | 边标注：按投影后的真实线段采样                             |
 | `to`        | `InputAxisLineTarget`        | —      | 仅决定指定轴分量的目标，可使用目标标识字符串简写           |
@@ -311,10 +311,9 @@ export type AxisLineStepProps = StepFields<InputAxisLineStep> & StepLabelChildre
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BendStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={68}>BendStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"BendStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={62}>BendStepProps</ApiSourceLink>
 
-支持对称弯与非对称弯 / 自环两种模式；同给时 out/in 优先（编译层）。
-三者全省时默认 left 对称弯。`from == to`（同节点 / 同坐标）配合 out/in 画自环
+支持对称弯与非对称弯/自环两种模式；提供 `outAngle` 或 `inAngle` 时按出射/入射角优先计算，两者均省略时进入对称模式（`bendDirection` 默认 `'left'`、`bendAngle` 默认 `30`）；起点与终点重合时配合 `outAngle` / `inAngle` 可绘制自环
 
 <DocTabs defaultValue="members">
 
@@ -326,7 +325,7 @@ export type AxisLineStepProps = StepFields<InputAxisLineStep> & StepLabelChildre
 | ---------------- | ------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bendAngle?`     | `number`                 | —      | 弯曲角度（°），默认 30；限 (-180, 180)                                                                                                                     |
 | `bendDirection?` | `"right" \| "left"`      | —      | 弧形偏转方向（相对 from→to 弦的视觉左 / 右），可选；给 bendDirection/bendAngle 出对称弧，或给 outAngle/inAngle 出非对称曲线 / 自环（同时给时 out/in 优先） |
-| `children?`      | `ReactNode`              | —      | sugar 形态                                                                                                                                                 |
+| `children?`      | `ReactNode`              | —      | 通过 `<StepLabel>` 子元素声明步骤标注                                                                                                                      |
 | `inAngle?`       | `number`                 | —      | 屏幕绝对入射角（°）；任一 out/in 触发切线模式，缺省入射角为 180                                                                                            |
 | `kind`           | `"bend"`                 | —      | —                                                                                                                                                          |
 | `label?`         | `BendStepProps["label"]` | —      | 边标注：附在本段上的文字标签                                                                                                                               |
@@ -348,7 +347,7 @@ export type BendStepProps = StepFields<InputBendStep> & StepLabelChildren;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CirclePathStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={74}>CirclePathStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"CirclePathStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={68}>CirclePathStepProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -358,7 +357,7 @@ export type BendStepProps = StepFields<InputBendStep> & StepLabelChildren;
 
 | 成员          | 类型                                        | 默认值 | 说明                                                                                    |
 | ------------- | ------------------------------------------- | ------ | --------------------------------------------------------------------------------------- |
-| `children?`   | `ReactNode`                                 | —      | sugar 形态                                                                              |
+| `children?`   | `ReactNode`                                 | —      | 通过 `<StepLabel>` 子元素声明步骤标注                                                   |
 | `closed?`     | `"closed" \| "chord" \| "open" \| "sector"` | —      | 闭合模式：整圆只允许 closed；部分圆允许 chord（弦，默认）/ open（纯弧）/ sector（扇形） |
 | `endAngle?`   | `number`                                    | —      | 部分圆终止角（°）                                                                       |
 | `kind`        | `"circlePath"`                              | —      | 动作种类：`circlePath` —— 无角度时整圆（笔回圆心）；带 startAngle+endAngle 时部分圆     |
@@ -380,7 +379,7 @@ export type CirclePathStepProps = StepFields<IRCirclePathStep> & StepLabelChildr
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CubicStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={61}>CubicStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"CubicStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={56}>CubicStepProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -390,7 +389,7 @@ export type CirclePathStepProps = StepFields<IRCirclePathStep> & StepLabelChildr
 
 | 成员        | 类型                      | 默认值 | 说明                                         |
 | ----------- | ------------------------- | ------ | -------------------------------------------- |
-| `children?` | `ReactNode`               | —      | sugar 形态                                   |
+| `children?` | `ReactNode`               | —      | 通过 `<StepLabel>` 子元素声明步骤标注        |
 | `control1`  | `[number, number]`        | —      | 第一个控制点（影响起点切线）                 |
 | `control2`  | `[number, number]`        | —      | 第二个控制点（影响终点切线）                 |
 | `kind`      | `"cubic"`                 | —      | —                                            |
@@ -411,7 +410,7 @@ export type CubicStepProps = StepFields<InputCubicStep> & StepLabelChildren;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CurveStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={58}>CurveStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"CurveStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={53}>CurveStepProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -421,7 +420,7 @@ export type CubicStepProps = StepFields<InputCubicStep> & StepLabelChildren;
 
 | 成员        | 类型                      | 默认值 | 说明                                         |
 | ----------- | ------------------------- | ------ | -------------------------------------------- |
-| `children?` | `ReactNode`               | —      | sugar 形态                                   |
+| `children?` | `ReactNode`               | —      | 通过 `<StepLabel>` 子元素声明步骤标注        |
 | `control`   | `[number, number]`        | —      | 二次贝塞尔单控制点                           |
 | `kind`      | `"curve"`                 | —      | —                                            |
 | `label?`    | `CurveStepProps["label"]` | —      | 边标注：附在本段上的文字标签                 |
@@ -441,7 +440,7 @@ export type CurveStepProps = StepFields<InputCurveStep> & StepLabelChildren;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CycleStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={55}>CycleStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"CycleStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={50}>CycleStepProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -474,7 +473,7 @@ export type CycleStepProps = StepFields<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"EllipsePathStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={77}>EllipsePathStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"EllipsePathStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={71}>EllipsePathStepProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -484,7 +483,7 @@ export type CycleStepProps = StepFields<
 
 | 成员          | 类型                                        | 默认值 | 说明                                                                                     |
 | ------------- | ------------------------------------------- | ------ | ---------------------------------------------------------------------------------------- |
-| `children?`   | `ReactNode`                                 | —      | sugar 形态                                                                               |
+| `children?`   | `ReactNode`                                 | —      | 通过 `<StepLabel>` 子元素声明步骤标注                                                    |
 | `closed?`     | `"closed" \| "chord" \| "open" \| "sector"` | —      | 闭合模式：整椭圆只允许 closed；部分椭圆允许 chord（默认）/ open / sector                 |
 | `endAngle?`   | `number`                                    | —      | 部分椭圆终止角（°）                                                                      |
 | `kind`        | `"ellipsePath"`                             | —      | 动作种类：`ellipsePath` —— 无角度时整椭圆（笔回中心）；带 startAngle+endAngle 时部分椭圆 |
@@ -506,9 +505,9 @@ export type EllipsePathStepProps = StepFields<IREllipsePathStep> & StepLabelChil
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FoldStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={52}>FoldStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"FoldStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={47}>FoldStepProps</ApiSourceLink>
 
-`-|` / `|-` 使用一个转折点；`-|-` / `|-|` 使用两个转折点，并可用归一化 `fraction` 调整中间腿位置
+`-|` / `|-` 使用一个转折点；`-|-` / `|-|` 使用两个转折点，并可用归一化 `fraction` 调整中间段位置
 
 **公共属性**
 
@@ -516,7 +515,7 @@ export type EllipsePathStepProps = StepFields<IREllipsePathStep> & StepLabelChil
 
 | 成员        | 类型                     | 默认值 | 说明                                                     |
 | ----------- | ------------------------ | ------ | -------------------------------------------------------- |
-| `children?` | `ReactNode`              | —      | sugar 形态                                               |
+| `children?` | `ReactNode`              | —      | 通过 `<StepLabel>` 子元素声明步骤标注                    |
 | `kind`      | `"fold"`                 | —      | 动作种类：`fold`（两段或三段正交折线）                   |
 | `label?`    | `FoldStepProps["label"]` | —      | 边标注：附在本段上的文字标签（按 position 落在对应支段） |
 | `to`        | `InputTarget`            | —      | —                                                        |
@@ -562,7 +561,7 @@ export type FoldStepProps = StepFields<InputFoldStep> & StepLabelChildren;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LineStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={41}>LineStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"LineStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={36}>LineStepProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -570,12 +569,12 @@ export type FoldStepProps = StepFields<InputFoldStep> & StepLabelChildren;
 
 <ApiTable>
 
-| 成员        | 类型                     | 默认值 | 说明                               |
-| ----------- | ------------------------ | ------ | ---------------------------------- |
-| `children?` | `ReactNode`              | —      | sugar 形态                         |
-| `kind?`     | `"line"`                 | —      | —                                  |
-| `label?`    | `InputLineStep['label']` | —      | 边标注：附在本段上的文字标签       |
-| `to`        | `InputTarget`            | —      | 直线终点，可使用目标标识字符串简写 |
+| 成员        | 类型                     | 默认值 | 说明                                  |
+| ----------- | ------------------------ | ------ | ------------------------------------- |
+| `children?` | `ReactNode`              | —      | 通过 `<StepLabel>` 子元素声明步骤标注 |
+| `kind?`     | `"line"`                 | —      | —                                     |
+| `label?`    | `InputLineStep['label']` | —      | 边标注：附在本段上的文字标签          |
+| `to`        | `InputTarget`            | —      | 直线终点，可使用目标标识字符串简写    |
 
 </ApiTable>
 
@@ -593,7 +592,7 @@ export type LineStepProps = Omit<InputLineStep, 'type' | 'kind'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MoveStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={38}>MoveStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"MoveStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={33}>MoveStepProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -620,7 +619,7 @@ export type MoveStepProps = StepFields<InputMoveStep>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RectangleStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={80}>RectangleStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"RectangleStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={74}>RectangleStepProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -649,10 +648,9 @@ export type RectangleStepProps = StepFields<InputRectangleStep>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SmoothStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={87}>SmoothStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"SmoothStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={80}>SmoothStepProps</ApiSourceLink>
 
-游标为隐式首 knot，曲线依次穿过 `points` 每个点；编译期经 centripetal Catmull-Rom 转成 cubic 链。
-需前置 step 设游标；游标终于 `points` 末项。`tension` 缺省 1（标准 centripetal CR），&lt;1 更紧、>1 更鼓
+当前位置作为隐式起点，编译时通过向心 Catmull-Rom 样条转换为连续三次贝塞尔段，最终停留在 `points` 末点；`tension` 默认为 `1`，小于 `1` 更贴近折线、大于 `1` 更饱满
 
 <DocTabs defaultValue="members">
 
@@ -660,13 +658,13 @@ export type RectangleStepProps = StepFields<InputRectangleStep>;
 
 <ApiTable>
 
-| 成员        | 类型                       | 默认值 | 说明                                                            |
-| ----------- | -------------------------- | ------ | --------------------------------------------------------------- |
-| `children?` | `ReactNode`                | —      | sugar 形态                                                      |
-| `kind`      | `"smooth"`                 | —      | —                                                               |
-| `label?`    | `InputSmoothStep['label']` | —      | 附着在整条平滑曲线上的边标注                                    |
-| `points`    | `Array<InputTarget>`       | —      | 游标之后依次穿过的点（顺序敏感）；单点 = 一段曲线，游标终于末点 |
-| `tension?`  | `number`                   | —      | 控制切线长度与曲线松紧的正数倍率；默认 1                        |
+| 成员        | 类型                         | 默认值 | 说明                                                                   |
+| ----------- | ---------------------------- | ------ | ---------------------------------------------------------------------- |
+| `children?` | `ReactNode`                  | —      | 通过 `<StepLabel>` 子元素声明步骤标注                                  |
+| `kind`      | `"smooth"`                   | —      | —                                                                      |
+| `label?`    | `InputSmoothStep['label']`   | —      | 附着在整条平滑曲线上的边标注                                           |
+| `points`    | `ReadonlyArray<InputTarget>` | —      | 当前位置之后依次穿过的目标点列表（顺序敏感）；仅有一个点时生成单段曲线 |
+| `tension?`  | `number`                     | —      | 控制切线长度与曲线松紧的正数倍率；默认 1                               |
 
 </ApiTable>
 
@@ -676,7 +674,7 @@ export type RectangleStepProps = StepFields<InputRectangleStep>;
 
 ```ts
 export type SmoothStepProps = Omit<InputSmoothStep, 'type' | 'points'> & {
-  points: Array<InputTarget>;
+  points: ReadonlyArray<InputTarget>;
 } & StepLabelChildren;
 ```
 
@@ -684,7 +682,7 @@ export type SmoothStepProps = Omit<InputSmoothStep, 'type' | 'points'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CanonicalPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={34}>CanonicalPathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={39}>CanonicalPathLabelPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -692,19 +690,21 @@ export type SmoothStepProps = Omit<InputSmoothStep, 'type' | 'points'> & {
 
 <ApiTable>
 
-| 成员               | 类型                                           | 默认值 | 说明                                                                                          |
-| ------------------ | ---------------------------------------------- | ------ | --------------------------------------------------------------------------------------------- |
-| `distance`         | `number`                                       | —      | 相对宿主的距离                                                                                |
-| `gap`              | `number`                                       | —      | 断口留白                                                                                      |
-| `interrupt`        | `boolean`                                      | —      | 是否中断宿主描边                                                                              |
-| `lineHeight?`      | `number`                                       | —      | 最小行槽高度；缺省为有效字号的 1.2 倍，内容更高时扩展                                         |
-| `maxTextWidth?`    | `number`                                       | —      | 自动折行宽度；省略时只按硬换行分行                                                            |
-| `position`         | `number`                                       | —      | 路径上的归一化位置                                                                            |
-| `positionGeometry` | `NonNullable<IRPathLabel['positionGeometry']>` | —      | 继承合并后确定的定位几何                                                                      |
-| `positionMode`     | `NonNullable<IRPathLabel['positionMode']>`     | —      | 已确定的比例解释方式                                                                          |
-| `side`             | `NonNullable<IRPathLabel['side']> \| 'center'` | —      | 相对宿主的方向                                                                                |
-| `sloped?`          | `false \| true`                                | —      | 是否沿采样点切线旋转标签；为 true 且省略 side 时 canonicalize 为 center，显式 side 仍控制方位 |
-| `textAlign?`       | `"start" \| "middle" \| "end"`                 | —      | 文本块内的行对齐，缺省 middle；与路径附着方位独立                                             |
+| 成员               | 类型                                                                            | 默认值 | 说明                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------- |
+| `distance`         | `number`                                                                        | —      | 相对宿主的距离                                                                                |
+| `gap`              | `number`                                                                        | —      | 断口留白                                                                                      |
+| `interrupt`        | `boolean`                                                                       | —      | 是否中断宿主描边                                                                              |
+| `lineHeight?`      | `number`                                                                        | —      | 最小行槽高度；缺省为有效字号的 1.2 倍，内容更高时扩展                                         |
+| `maxTextWidth?`    | `number`                                                                        | —      | 自动折行与行内溢出宽度预算；省略时不自动折行                                                  |
+| `position`         | `number`                                                                        | —      | 路径上的归一化位置                                                                            |
+| `positionGeometry` | `PathPositionGeometry`                                                          | —      | 继承合并后确定的定位几何                                                                      |
+| `positionMode`     | `PathPositionMode`                                                              | —      | 已确定的比例解释方式                                                                          |
+| `side`             | `NonNullable<IRPathLabel['side']>`                                              | —      | 相对宿主的方向                                                                                |
+| `sloped?`          | `false \| true`                                                                 | —      | 是否沿采样点切线旋转标签；为 true 且省略 side 时 canonicalize 为 center，显式 side 仍控制方位 |
+| `textAlign?`       | `"start" \| "middle" \| "end"`                                                  | —      | 文本块内的行对齐，缺省 middle；与路径附着方位独立                                             |
+| `textOverflow?`    | `{ mode: "clip" \| "truncate" \| "ellipsis"; maxLines?: number \| undefined; }` | —      | 超宽行裁绘、字素截断或省略，可限制可见排版行数                                                |
+| `textWrap?`        | `"wrap" \| "nowrap"`                                                            | —      | 是否自动换行；nowrap 仍保留硬换行                                                             |
 
 </ApiTable>
 
@@ -718,9 +718,9 @@ export type CanonicalPathLabelPlacement = Omit<
   'position' | 'side' | 'distance' | 'interrupt' | 'gap'
 > & {
   position: number;
-  positionMode: NonNullable<IRPathLabel['positionMode']>;
-  positionGeometry: NonNullable<IRPathLabel['positionGeometry']>;
-  side: NonNullable<IRPathLabel['side']> | 'center';
+  positionMode: PathPositionMode;
+  positionGeometry: PathPositionGeometry;
+  side: NonNullable<IRPathLabel['side']>;
   distance: number;
   interrupt: boolean;
   gap: number;
@@ -731,41 +731,11 @@ export type CanonicalPathLabelPlacement = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathLabelGeometryOptions"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={31}>PathLabelGeometryOptions</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员                | 类型                                                                                                                 | 默认值   | 说明                                                                                                        |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------- |
-| `distance?`         | `number`                                                                                                             | —        | side 偏移距离，默认与 Path step label 一致                                                                  |
-| `gap?`              | `number`                                                                                                             | —        | 文字断口两侧的额外间距；仅在 interrupt 生效时使用                                                           |
-| `interrupt?`        | `false \| true`                                                                                                      | —        | 是否请求在兼容宿主描边中产生文字断口；省略时由宿主策略决定，无填充内置 Stroke 的 canonical center 自动启用  |
-| `lineHeight?`       | `number`                                                                                                             | —        | 最小行槽高度；缺省为有效字号的 1.2 倍，内容更高时扩展                                                       |
-| `maxTextWidth?`     | `number`                                                                                                             | —        | 自动折行宽度；省略时只按硬换行分行                                                                          |
-| `position?`         | `number \| "at-start" \| "very-near-start" \| "near-start" \| "midway" \| "near-end" \| "very-near-end" \| "at-end"` | —        | 沿段归一化位置：7 个 keyword 或 0..1 数字；默认 midway                                                      |
-| `positionGeometry?` | `"original" \| "rounded"`                                                                                            | —        | 定位几何：original 为圆角前，rounded 为圆角后；继承合并后省略时，step 使用 original，length 使用 rounded    |
-| `positionMode?`     | `"length" \| "step"`                                                                                                 | `"step"` | 比例解释方式：step 按有效绘制段等分并使用段内参数，length 按累计长度；标签默认 step                         |
-| `side?`             | `"center" \| "top" \| "right" \| "bottom" \| "left"`                                                                 | —        | 标签相对锚点的方位：top / bottom / left / right / center。center 放在线上，是否沿切线旋转由 sloped 独立控制 |
-| `sloped?`           | `false \| true`                                                                                                      | —        | 是否沿采样点切线旋转标签；为 true 且省略 side 时 canonicalize 为 center，显式 side 仍控制方位               |
-| `textAlign?`        | `"start" \| "middle" \| "end"`                                                                                       | —        | 文本块内的行对齐，缺省 middle；与路径附着方位独立                                                           |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
+#### <ApiSourceLink label={"PathLabelGeometryOptions"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={36}>PathLabelGeometryOptions</ApiSourceLink>
 
 ```ts
 export type PathLabelGeometryOptions = Omit<IRPathLabel, 'text' | 'textColor' | 'font' | 'opacity'>;
 ```
-
-</DocTab>
-
-</DocTabs>
 
 #### <ApiSourceLink label={"PathPositionMode"} path={"packages/kernel/core/src/schemas/path/position.ts"} startLine={5}>PathPositionMode</ApiSourceLink>
 
@@ -789,7 +759,7 @@ export const PathPositionGeometry = {
 export type PathPositionGeometry = ValueOf<typeof PathPositionGeometry>;
 ```
 
-#### <ApiSourceLink label={"InputPathBoundaryLabel"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={111}>InputPathBoundaryLabel</ApiSourceLink>
+#### <ApiSourceLink label={"InputPathBoundaryLabel"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={127}>InputPathBoundaryLabel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -823,7 +793,7 @@ export type InputPathBoundaryLabel = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinitionCompileContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={127}>PathDefinitionCompileContext</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinitionCompileContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={143}>PathDefinitionCompileContext</ApiSourceLink>
 
 自定义路径可以完全接管输出，也可以调用回调复用标准描边逻辑
 
@@ -836,14 +806,14 @@ export type InputPathBoundaryLabel = Readonly<{
 | 成员                 | 类型                                                                                                    | 默认值 | 说明                                                                                                                                                         |
 | -------------------- | ------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `TPath` (泛型)       | `extends IRPathBase = IRPathBase`                                                                       | —      | 经当前路径定义的 schema 解析后的路径类型，决定 path 字段的结构；默认使用 IRPathBase                                                                          |
-| `appearance`         | `CompiledPathAppearance`                                                                                | —      | 已解析的 renderer-neutral 宿主外观                                                                                                                           |
+| `appearance`         | `CompiledPathAppearance`                                                                                | —      | 已解析的渲染无关宿主外观                                                                                                                                     |
 | `emitBoundaryLabels` | `(input: ReadonlyArray<InputPathBoundaryLabel>) => ReadonlyArray<ScenePrimitive>`                       | —      | 通过 Kernel 共享布局编译已定位的边界标签                                                                                                                     |
 | `emitHostLabels`     | `(input: InputPathLabel) => ReadonlyArray<ScenePrimitive>`                                              | —      | 编译共享宿主标签，并支持路径定义提供侧向距离                                                                                                                 |
 | `emitStroke`         | `StrokeEmitter`                                                                                         | —      | 复用 core 标准描边编译逻辑；不传 path 时使用当前 `path`                                                                                                      |
 | `materializePath`    | `(input?: Readonly<{`<br />`children?: ReadonlyArray<IRStep>;`<br />`}>) => ReadonlyArray<PathCommand>` | —      | 物化选定 steps，不应用 marker、dash、fill 或 custom path geometry                                                                                            |
 | `path`               | `PathDefinitionConfig<TPath>`                                                                           | —      | 经 schema、继承及默认值解析后的配置，不保留 Source 简写                                                                                                      |
 | `resolveHostLabel`   | `(label: IRPathLabel) => PathDefinitionLabel`                                                           | —      | 合并宿主标签默认配置，供路径定义在采样前确定标签位置                                                                                                         |
-| `round`              | `(value: number) => number`                                                                             | —      | 与本次 compile 一致的取整函数                                                                                                                                |
+| `round`              | `(value: number) => number`                                                                             | —      | 与本次编译一致的精度取整函数                                                                                                                                 |
 | `wrapOutput`         | `(output: PathCompileResult) => PathCompileResult`                                                      | —      | 包装自定义几何的完整输出，汇总宿主标签边界并应用 Path rotate / scale 与元数据<br />在全部标签发射后调用一次并直接返回；emitStroke 的结果已包装，不应再次调用 |
 
 </ApiTable>
@@ -874,7 +844,7 @@ export type PathDefinitionCompileContext<TPath extends IRPathBase = IRPathBase> 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathCompileResult"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={13}>PathCompileResult</ApiSourceLink>
+#### <ApiSourceLink label={"PathCompileResult"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={21}>PathCompileResult</ApiSourceLink>
 
 path definition 把高层 path 形态编译成当前 Path 局部坐标系中的 Scene primitive，
 并返回同一坐标系内参与 bbox / transform 计算的关键点集合
@@ -907,7 +877,7 @@ export type PathCompileResult = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"WayDSL"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={172}>WayDSL</ApiSourceLink>
+#### <ApiSourceLink label={"WayDSL"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={189}>WayDSL</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -915,11 +885,11 @@ export type PathCompileResult = {
 
 <ApiTable>
 
-| 成员                 | 类型                 | 默认值 | 说明 |
-| -------------------- | -------------------- | ------ | ---- |
-| `TTarget` (泛型)     | `= IRTarget`         | —      | —    |
-| `TControl` (泛型)    | `= IRControlPoint`   | —      | —    |
-| `TAxisTarget` (泛型) | `= IRAxisLineTarget` | —      | —    |
+| 成员                 | 类型                 | 默认值 | 说明                                        |
+| -------------------- | -------------------- | ------ | ------------------------------------------- |
+| `TTarget` (泛型)     | `= IRTarget`         | —      | 目标点类型，默认为 `IRTarget`               |
+| `TControl` (泛型)    | `= IRControlPoint`   | —      | 贝塞尔控制点类型，默认为 `IRControlPoint`   |
+| `TAxisTarget` (泛型) | `= IRAxisLineTarget` | —      | 单轴直线目标类型，默认为 `IRAxisLineTarget` |
 
 </ApiTable>
 
@@ -937,9 +907,9 @@ export type WayDSL<TTarget = IRTarget, TControl = IRControlPoint, TAxisTarget = 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"WayItem"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={154}>WayItem</ApiSourceLink>
+#### <ApiSourceLink label={"WayItem"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={166}>WayItem</ApiSourceLink>
 
-节点 id 字符串/笛卡尔/极坐标 → line（首项 move）；`{position,type}` 相对偏移对象 → IR relative/relativeAccumulate；horizontalTo/verticalTo → axis-line；四种裸 via 或 `{via,fraction}` 与下一项合并 fold；DrawWay.Cycle → cycle；curve/cubic/bend infix 与下一项合并；arc/circle/ellipse infix 以上一项为圆心不消耗下一项。Cycle/Relative/Accumulate 底层字符串刻意写丑避节点 id 撞结构
+坐标、极坐标或节点引用字符串会展开为 `line`（首项为 `move`）；`WayRelativeItem` 展开为相对偏移；`horizontalTo`/`verticalTo` 展开为单轴直线；折线、贝塞尔与弯曲算子与下一项合并；圆弧、整圆、整椭圆算子以上一项为圆心；`DrawWay.Cycle` 闭合当前子路径
 
 <DocTabs defaultValue="members">
 
@@ -947,11 +917,11 @@ export type WayDSL<TTarget = IRTarget, TControl = IRControlPoint, TAxisTarget = 
 
 <ApiTable>
 
-| 成员                 | 类型                 | 默认值 | 说明 |
-| -------------------- | -------------------- | ------ | ---- |
-| `TTarget` (泛型)     | `= IRTarget`         | —      | —    |
-| `TControl` (泛型)    | `= IRControlPoint`   | —      | —    |
-| `TAxisTarget` (泛型) | `= IRAxisLineTarget` | —      | —    |
+| 成员                 | 类型                 | 默认值 | 说明                                        |
+| -------------------- | -------------------- | ------ | ------------------------------------------- |
+| `TTarget` (泛型)     | `= IRTarget`         | —      | 目标点类型，默认为 `IRTarget`               |
+| `TControl` (泛型)    | `= IRControlPoint`   | —      | 贝塞尔控制点类型，默认为 `IRControlPoint`   |
+| `TAxisTarget` (泛型) | `= IRAxisLineTarget` | —      | 单轴直线目标类型，默认为 `IRAxisLineTarget` |
 
 </ApiTable>
 
@@ -983,7 +953,7 @@ export type WayItem<TTarget = IRTarget, TControl = IRControlPoint, TAxisTarget =
 
 #### <ApiSourceLink label={"DrawWay"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={28}>DrawWay</ApiSourceLink>
 
-Cycle 闭合到 way 起点（底层字符串故意写丑避节点 id 冲突，只通过 DrawWay.Cycle 引用）；Hv/Vh/Hvh/Vhv 是两段或三段折角算子；Relative/Accumulate 相对偏移 way item 的 type 鉴别值（Relative=TikZ `(+x,+y)` 不推进 prevEnd，Accumulate=TikZ `(++x,++y)` 累积更新）。用 const + as const 而非 TS enum 避免 reverse-mapping 与字面量不互通
+`Cycle` 表示闭合回起点；`Hv`、`Vh`、`Hvh`、`Vhv` 表示两段或三段正交折线；`Relative` 与 `Accumulate` 用于区分非累积与累积相对偏移项（请始终通过 `DrawWay.*` 引用，不要硬编码底层字符串）
 
 ```ts
 export const DrawWay = {
@@ -997,9 +967,9 @@ export const DrawWay = {
 } as const;
 ```
 
-#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={140}>resolvePathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={145}>resolvePathLabelPlacement</ApiSourceLink>
 
-默认位置为 0.5，距离和断口每侧留白均为 4；未指定 side 时，随线倾斜的标签居中，其余位于上方
+默认位置为 `0.5`，距离和断口每侧留白均为 `4`；未指定 `side` 时，随线倾斜的标签居中，其余位于上方
 
 <DocTabs defaultValue="members">
 
@@ -1007,11 +977,11 @@ export const DrawWay = {
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称                        | 类型 / 签名                   | 说明                                                                                 |
-| ------ | --------------------------- | ----------------------------- | ------------------------------------------------------------------------------------ |
-| 参数   | `label`                     | `PathLabelGeometryOptions`    | —                                                                                    |
-|        | `canAutomaticallyInterrupt` | `boolean`                     | 宿主是否允许自动断线；为 true 且标签居中时，缺省的 interrupt 取 true，显式值始终优先 |
-| 返回值 | —                           | `CanonicalPathLabelPlacement` | —                                                                                    |
+| 类别   | 名称                        | 类型 / 签名                   | 说明                                                                                       |
+| ------ | --------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
+| 参数   | `label`                     | `PathLabelGeometryOptions`    | 标签的几何放置配置                                                                         |
+|        | `canAutomaticallyInterrupt` | `boolean`                     | 宿主是否允许自动断线；为 `true` 且标签居中时，省略的 `interrupt` 取 `true`，显式值始终优先 |
+| 返回值 | —                           | `CanonicalPathLabelPlacement` | 补齐全部几何默认值后的标签放置配置                                                         |
 
 </ApiTable>
 
@@ -1030,7 +1000,7 @@ export declare const resolvePathLabelPlacement: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"samplePathRoute"} path={"packages/kernel/core/src/compile/path/stroke/geometry/path.ts"} startLine={348}>samplePathRoute</ApiSourceLink>
+#### <ApiSourceLink label={"samplePathRoute"} path={"packages/kernel/core/src/compile/path/stroke/geometry/path.ts"} startLine={346}>samplePathRoute</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1065,30 +1035,30 @@ export declare const samplePathRoute: (
 
 ## 直接调用
 
-#### <ApiSourceLink label={"path"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={40}>path</ApiSourceLink> / <ApiSourceLink label={"InputPath"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={114}>InputPath</ApiSourceLink>
+#### <ApiSourceLink label={"path"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={38}>path</ApiSourceLink> / <ApiSourceLink label={"InputPath"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={115}>InputPath</ApiSourceLink>
 
 **公共属性**
 
 <ApiTable>
 
-| 成员            | 类型                                       | 默认值 | 说明                                                                                                                                                                         |
-| --------------- | ------------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animations?`   | `PathOptions['animations']`                | —      | 声明式动画 track 数组（关键帧 + 时长 / 缓动 / 触发器）；用法与 preset 见动画组件文档                                                                                         |
-| `arrow?`        | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —      | 端点箭头配置，或用方向字符串快捷启用起点、终点或两端箭头                                                                                                                     |
-| `authoring?`    | `unknown`                                  | —      | 归一化时保留的作者元数据，不进入 Core IR                                                                                                                                     |
-| `cornerRadius?` | `number`                                   | —      | 线段相交处的几何圆角半径；与只改变描边外观的 `lineJoin` 不同                                                                                                                 |
-| `id?`           | `string`                                   | —      | 可选稳定 id：供其它元素 anchor 引用，也是水合事件绑定的挂点（带 id 才能给 path 绑 onClick 等 handler）                                                                       |
-| `key?`          | `string`                                   | —      | 同级声明身份，省略时按位置匹配                                                                                                                                               |
-| `kind?`         | `string & {} \| "stroke"`                  | —      | Path provider 名；省略时使用内置 `stroke`                                                                                                                                    |
-| `kindOptions?`  | `Record<string, JsonValue>`                | —      | 由选定 Path provider 消费的 JSON-safe 参数对象；完整 schema 在后续解析                                                                                                       |
-| `label?`        | `PathOptions['label']`                     | —      | 附着在 Path 或其它 path-like 宿主上的路径标签                                                                                                                                |
-| `marks?`        | `PathOptions['marks']`                     | —      | 沿整条路径按步骤参数或累计长度放置内容；每项包含 pos、positionMode、positionGeometry、shape 及外观字段，不截断宿主路径                                                       |
-| `meta?`         | `Record<string, JsonValue>`                | —      | provenance 元数据：原样透传进本路径 emit 的 Scene 图元，renderer 忽略、不参与布局 / 样式；典型由 Tier 2 lowering 注入（标记来自哪个 datum / series / layer），须为 JSON 对象 |
-| `rotate?`       | `number`                                   | —      | 整条 path 旋转角（度，绕包围盒中心）                                                                                                                                         |
-| `scale?`        | `number \| { x: number; y: number; }`      | —      | 整条 path 缩放（数字等比，或 `{ x, y }` 非等比，绕包围盒中心）                                                                                                               |
-| `style?`        | `PathOptions['style']`                     | —      | 当前实例的视觉覆盖，按字段继承与覆盖                                                                                                                                         |
-| `type`          | `"path"`                                   | —      | 判别字段，标记此子节点为 path                                                                                                                                                |
-| `zIndex?`       | `number`                                   | —      | 显式栈序：大者在上；缺省 0、同值保持声明顺序；只在同层子节点间生效                                                                                                           |
+| 成员            | 类型                                   | 默认值 | 说明                                                                                                                                                                         |
+| --------------- | -------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `animations?`   | `PathOptions['animations']`            | —      | 声明式动画 track 数组（关键帧 + 时长 / 缓动 / 触发器）；用法与 preset 见动画组件文档                                                                                         |
+| `arrow?`        | `IRPathArrow \| '->' \| '<-' \| '<->'` | —      | 端点箭头配置，或用方向字符串快捷启用起点、终点或两端箭头                                                                                                                     |
+| `authoring?`    | `unknown`                              | —      | 归一化时保留的作者元数据，不进入 Core IR                                                                                                                                     |
+| `cornerRadius?` | `number`                               | —      | 线段相交处的几何圆角半径；与只改变描边外观的 `lineJoin` 不同                                                                                                                 |
+| `id?`           | `string`                               | —      | 可选稳定 id：供其它元素 anchor 引用，也是水合事件绑定的挂点（带 id 才能给 path 绑 onClick 等 handler）                                                                       |
+| `key?`          | `string`                               | —      | 同级声明身份，省略时按位置匹配                                                                                                                                               |
+| `kind?`         | `string & {} \| "stroke"`              | —      | Path provider 名；省略时使用内置 `stroke`                                                                                                                                    |
+| `kindOptions?`  | `Record<string, JsonValue>`            | —      | 由选定 Path provider 消费的 JSON-safe 参数对象；完整 schema 在后续解析                                                                                                       |
+| `label?`        | `PathOptions['label']`                 | —      | 附着在 Path 或其它 path-like 宿主上的路径标签                                                                                                                                |
+| `marks?`        | `PathOptions['marks']`                 | —      | 沿整条路径按步骤参数或累计长度放置内容；每项包含 pos、positionMode、positionGeometry、shape 及外观字段，不截断宿主路径                                                       |
+| `meta?`         | `Record<string, JsonValue>`            | —      | provenance 元数据：原样透传进本路径 emit 的 Scene 图元，renderer 忽略、不参与布局 / 样式；典型由 Tier 2 lowering 注入（标记来自哪个 datum / series / layer），须为 JSON 对象 |
+| `rotate?`       | `number`                               | —      | 整条 path 旋转角（度，绕包围盒中心）                                                                                                                                         |
+| `scale?`        | `number \| { x: number; y: number; }`  | —      | 整条 path 缩放（数字等比，或 `{ x, y }` 非等比，绕包围盒中心）                                                                                                               |
+| `style?`        | `PathOptions['style']`                 | —      | 当前实例的视觉覆盖，按字段继承与覆盖                                                                                                                                         |
+| `type`          | `"path"`                               | —      | 判别字段，标记此子节点为 path                                                                                                                                                |
+| `zIndex?`       | `number`                               | —      | 显式栈序：大者在上；缺省 0、同值保持声明顺序；只在同层子节点间生效                                                                                                           |
 
 </ApiTable>
 
@@ -1134,11 +1104,11 @@ export type InputPath = Pick<IRPath, 'type'> & PathOptions;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathOptions"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={101}>PathOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PathOptions"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={102}>PathOptions</ApiSourceLink>
 
 ```ts
 export type PathOptions = Omit<IRPath, 'type' | 'children' | 'arrow'> & {
-  arrow?: IRPath['arrow'] | '->' | '<-' | '<->';
+  arrow?: IRPathArrow | '->' | '<-' | '<->';
   authoring?: unknown;
 } & RequireExactlyOne<{
     children: ReadonlyArray<InputStep>;
@@ -1146,7 +1116,7 @@ export type PathOptions = Omit<IRPath, 'type' | 'children' | 'arrow'> & {
   }>;
 ```
 
-#### <ApiSourceLink label={"InputStep"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={85}>InputStep</ApiSourceLink>
+#### <ApiSourceLink label={"InputStep"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={86}>InputStep</ApiSourceLink>
 
 ```ts
 export type InputStep =
@@ -1260,22 +1230,22 @@ export type MarkDefinition = {
 
 <ApiTable>
 
-| 成员             | 类型                         | 默认值      | 说明                                                                 |
-| ---------------- | ---------------------------- | ----------- | -------------------------------------------------------------------- |
-| `blendMode?`     | `BlendMode`                  | `'normal'`  | 混合模式：解析后值；undefined / normal = 普通 source-over            |
-| `dashOffset?`    | `number`                     | —           | 虚线偏移                                                             |
-| `dashPattern?`   | `IRMarkStyle['dashPattern']` | —           | 虚线节奏                                                             |
-| `fill`           | `PaintValue`                 | —           | 已解析的填充                                                         |
-| `fillOpacity?`   | `number`                     | `1`         | 填充透明度 0~1                                                       |
-| `fillRule?`      | `PathFillRule`               | `'nonzero'` | 填充规则：`nonzero`（默认）/ `evenodd`（环形 / 孔洞场景）            |
-| `lineCap?`       | `IRMarkStyle['lineCap']`     | —           | 描边端帽                                                             |
-| `lineJoin?`      | `IRMarkStyle['lineJoin']`    | —           | 描边连接                                                             |
-| `params`         | `JsonObject`                 | —           | 自定义形状参数                                                       |
-| `round`          | `(value: number) => number`  | —           | 坐标取整函数                                                         |
-| `shadow?`        | `CanonicalDropShadow`        | —           | 投影：解析后对象（preset 已展开 + 显式覆盖合并）；undefined = 无投影 |
-| `stroke`         | `PaintValue`                 | —           | 已解析的描边                                                         |
-| `strokeOpacity?` | `number`                     | `1`         | 描边透明度 0~1                                                       |
-| `strokeWidth`    | `number`                     | —           | 局部轮廓线宽                                                         |
+| 成员             | 类型                        | 默认值      | 说明                                                           |
+| ---------------- | --------------------------- | ----------- | -------------------------------------------------------------- |
+| `blendMode?`     | `BlendMode`                 | `'normal'`  | 混合模式；省略或 `'normal'` 等价于普通 source-over 混合        |
+| `dashOffset?`    | `number`                    | —           | 虚线偏移                                                       |
+| `dashPattern?`   | `StrokeDashPattern`         | —           | 虚线节奏                                                       |
+| `fill`           | `PaintValue`                | —           | 已解析的填充                                                   |
+| `fillOpacity?`   | `number`                    | `1`         | 填充不透明度，范围 `[0, 1]`                                    |
+| `fillRule?`      | `PathFillRule`              | `'nonzero'` | 填充规则：`nonzero`（默认）/ `evenodd`（环形 / 孔洞场景）      |
+| `lineCap?`       | `PathLineCap`               | —           | 描边端帽                                                       |
+| `lineJoin?`      | `PathLineJoin`              | —           | 描边连接                                                       |
+| `params`         | `JsonObject`                | —           | 自定义形状参数                                                 |
+| `round`          | `(value: number) => number` | —           | 坐标取整函数                                                   |
+| `shadow?`        | `CanonicalDropShadow`       | —           | 已解析的投影配置（预设已展开并与显式字段合并）；省略表示无投影 |
+| `stroke`         | `PaintValue`                | —           | 已解析的描边                                                   |
+| `strokeOpacity?` | `number`                    | `1`         | 描边不透明度，范围 `[0, 1]`                                    |
+| `strokeWidth`    | `number`                    | —           | 局部轮廓线宽                                                   |
 
 </ApiTable>
 
@@ -1292,10 +1262,10 @@ export type MarkEmitContext = Pick<
   stroke: PaintValue;
   fill: PaintValue;
   strokeWidth: number;
-  dashPattern?: IRMarkStyle['dashPattern'];
+  dashPattern?: StrokeDashPattern;
   dashOffset?: number;
-  lineCap?: IRMarkStyle['lineCap'];
-  lineJoin?: IRMarkStyle['lineJoin'];
+  lineCap?: PathLineCap;
+  lineJoin?: PathLineJoin;
   round: (value: number) => number;
 };
 ```
@@ -1304,7 +1274,7 @@ export type MarkEmitContext = Pick<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinition"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={157}>PathDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinition"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={173}>PathDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1312,12 +1282,12 @@ export type MarkEmitContext = Pick<
 
 <ApiTable>
 
-| 成员           | 类型                                                                          | 默认值 | 说明                                                                                |
-| -------------- | ----------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------- |
-| `TPath` (泛型) | `extends IRPathBase = IRPathBase`                                             | —      | 完整路径 schema 的解析结果类型，同时决定编译上下文的 path 字段；默认使用 IRPathBase |
-| `compile`      | `(context: PathDefinitionCompileContext<TPath>) => PathCompileResult \| null` | —      | 把该 path 编译成 Scene primitive；返回 null 表示该 path 不产生输出                  |
-| `name`         | `string`                                                                      | —      | 非空 path registry key                                                              |
-| `schema`       | `ZodType<TPath>`                                                              | —      | 该 path 的完整 source subject schema                                                |
+| 成员           | 类型                                                                          | 默认值 | 说明                                                                                  |
+| -------------- | ----------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------- |
+| `TPath` (泛型) | `extends IRPathBase = IRPathBase`                                             | —      | 完整路径 schema 的解析结果类型，决定编译上下文中 `path` 字段结构，默认为 `IRPathBase` |
+| `compile`      | `(context: PathDefinitionCompileContext<TPath>) => PathCompileResult \| null` | —      | 将路径编译为场景图元；返回 `null` 表示不产生输出                                      |
+| `name`         | `string`                                                                      | —      | 非空路径注册名称                                                                      |
+| `schema`       | `ZodType<TPath>`                                                              | —      | 该路径的完整输入 schema                                                               |
 
 </ApiTable>
 
@@ -1337,7 +1307,7 @@ export type PathDefinition<TPath extends IRPathBase = IRPathBase> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"definePath"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={177}>definePath</ApiSourceLink>
+#### <ApiSourceLink label={"definePath"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={198}>definePath</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1345,11 +1315,11 @@ export type PathDefinition<TPath extends IRPathBase = IRPathBase> = {
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称         | 类型 / 签名                       | 说明 |
-| ------ | ------------ | --------------------------------- | ---- |
-| 泛型   | `TPath`      | `extends IRPathBase = IRPathBase` | —    |
-| 参数   | `definition` | `PathDefinition<TPath>`           | —    |
-| 返回值 | —            | `PathDefinition<TPath>`           | —    |
+| 类别   | 名称         | 类型 / 签名                       | 说明                                                |
+| ------ | ------------ | --------------------------------- | --------------------------------------------------- |
+| 泛型   | `TPath`      | `extends IRPathBase = IRPathBase` | 经 schema 解析后的路径配置类型，默认为 `IRPathBase` |
+| 参数   | `definition` | `PathDefinition<TPath>`           | 路径名称、schema 与编译回调                         |
+| 返回值 | —            | `PathDefinition<TPath>`           | 原样返回路径定义                                    |
 
 </ApiTable>
 
@@ -1367,7 +1337,7 @@ export declare const definePath: <TPath extends IRPathBase = IRPathBase>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineArrow"} path={"packages/kernel/core/src/contract/path/arrow.ts"} startLine={22}>defineArrow</ApiSourceLink>
+#### <ApiSourceLink label={"defineArrow"} path={"packages/kernel/core/src/contract/path/arrow.ts"} startLine={26}>defineArrow</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1375,10 +1345,10 @@ export declare const definePath: <TPath extends IRPathBase = IRPathBase>(
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称         | 类型 / 签名       | 说明 |
-| ------ | ------------ | ----------------- | ---- |
-| 参数   | `definition` | `ArrowDefinition` | —    |
-| 返回值 | —            | `ArrowDefinition` | —    |
+| 类别   | 名称         | 类型 / 签名       | 说明               |
+| ------ | ------------ | ----------------- | ------------------ |
+| 参数   | `definition` | `ArrowDefinition` | 箭头几何与绘制定义 |
+| 返回值 | —            | `ArrowDefinition` | 原样返回箭头定义   |
 
 </ApiTable>
 
@@ -1394,7 +1364,7 @@ export declare const defineArrow: (definition: ArrowDefinition) => ArrowDefiniti
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineMark"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={65}>defineMark</ApiSourceLink>
+#### <ApiSourceLink label={"defineMark"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={69}>defineMark</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1402,10 +1372,10 @@ export declare const defineArrow: (definition: ArrowDefinition) => ArrowDefiniti
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称         | 类型 / 签名      | 说明 |
-| ------ | ------------ | ---------------- | ---- |
-| 参数   | `definition` | `MarkDefinition` | —    |
-| 返回值 | —            | `MarkDefinition` | —    |
+| 类别   | 名称         | 类型 / 签名      | 说明               |
+| ------ | ------------ | ---------------- | ------------------ |
+| 参数   | `definition` | `MarkDefinition` | 标记几何与绘制定义 |
+| 返回值 | —            | `MarkDefinition` | 原样返回标记定义   |
 
 </ApiTable>
 
@@ -1423,7 +1393,7 @@ export declare const defineMark: (definition: MarkDefinition) => MarkDefinition;
 
 ## 配置与校验
 
-#### <ApiSourceLink label={"PathSchema"} path={"packages/kernel/core/src/schemas/path/path.ts"} startLine={113}>PathSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathSchema"} path={"packages/kernel/core/src/schemas/path/path.ts"} startLine={111}>PathSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -1681,7 +1651,9 @@ export declare const defineMark: (definition: MarkDefinition) => MarkDefinition;
     text: '标签文字；支持字符串、换行文本和 TextBlock 行数组',
     textAlign: '文本块内的行对齐，缺省 middle；与路径附着方位独立',
     lineHeight: '最小行槽高度；缺省为有效字号的 1.2 倍，内容更高时扩展',
-    maxTextWidth: '自动折行宽度；省略时只按硬换行分行',
+    textWrap: '是否自动换行；nowrap 仍保留硬换行',
+    textOverflow: '超宽行裁绘、字素截断或省略，可限制可见排版行数',
+    maxTextWidth: '自动折行与行内溢出宽度预算；省略时不自动折行',
     position: '沿段归一化位置：7 个 keyword 或 0..1 数字；默认 midway',
     positionMode: '比例解释方式：step 按有效绘制段等分并使用段内参数，length 按累计长度；标签默认 step',
     positionGeometry:

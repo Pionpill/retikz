@@ -434,6 +434,13 @@ export const kernelV05: Release = {
       },
       highlights: [
         {
+          label: { zh: '文本换行与多行省略', en: 'Text wrapping and multiline ellipsis' },
+          content: {
+            zh: '节点正文和节点、路径标签可分别控制自动换行、行内裁绘或截断，以及最大可见行数。',
+            en: 'Node bodies and node or path labels support independent wrapping, clipping or truncation, and a visible line limit.',
+          },
+        },
+        {
           label: { zh: '移除仅用于 IR 转 JSX 的类型', en: 'Removed types for IR-to-JSX conversion' },
           content: {
             zh: 'Core 不再导出 IRKernelScene、IRKernelChild 和 IRKernelScope。它们描述旧 React 转换入口使用的不含复合组件的 IR 子集。渲染已有 IRScene 仍可直接使用 <Layout ir={ir} />。',

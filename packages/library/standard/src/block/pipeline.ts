@@ -2,7 +2,7 @@ import type {
   LayoutChildResult,
   LayoutProposal,
   CompositeCompileContext,
-  CompositeCompileResult,
+  CompositeEvaluationResult,
   CompositeSlotTransfer,
   IRChild,
   IRNode,
@@ -26,6 +26,7 @@ import type {
   BlockHeaderOptions,
   BlockSectionOptions,
 } from './builders';
+import { evaluateBlockChild } from './evaluate';
 import { fieldReference } from './field-shape';
 import { BlockPartSchema, isBlockPart } from './schema';
 import { mapBlockChildren } from './slots';
@@ -152,11 +153,15 @@ const blockSection = ({
   title,
   hideTitle,
   summary,
+  footnote,
   children = [],
   columnRatio: _ratio,
+  fieldDirection: _fieldDirection,
   ...options
 }: BlockSectionOptions<Lowered> = {}) => {
-  if (title === undefined && summary === undefined) return region('section', { ...options, children }, 'column');
+  const footer = footnote ? [plainText(footnote, undefined, { font: { size: 12 }, textColor: 'gray' })] : [];
+  if (title === undefined && summary === undefined)
+    return region('section', { ...options, children: [...children, ...footer] }, 'column');
   const heading = headerRow({
     alignItems: 'center',
     padding: 0,
@@ -171,7 +176,7 @@ const blockSection = ({
       cornerRadius: 5,
       background: { fill: 'currentColor', opacity: { fill: 0.04 } },
       ...options,
-      children: hideTitle && summary === undefined ? children : [heading, ...children],
+      children: hideTitle && summary === undefined ? [...children, ...footer] : [heading, ...children, ...footer],
     },
     'column',
   );
@@ -260,20 +265,20 @@ function firstLineCenter(context: CompositeCompileContext, cell: IRNode, width: 
   );
 }
 
-function compileField(options: BlockFieldOptions, context: CompositeCompileContext): CompositeCompileResult {
+function compileField(options: BlockFieldOptions, context: CompositeCompileContext): CompositeEvaluationResult {
   const { size, ...row } = options;
   if (size !== undefined) {
     const child: Lowered = { node: { namespace: 'standard', type: 'blockField', ...row }, slots: [] };
     const wrapper = host.flex({ direction: 'column', size, children: [{ kind: 'flex', grow: 1, child }] });
-    const result = requiredLayoutProbe(context, wrapper.node, context.proposal);
-    return { allocationBounds: result.allocationBounds, children: [context.replay(result)] };
+    return evaluateBlockChild(context, wrapper.node);
   }
   const {
     label,
     value,
     anchorOutset,
-    columnRatio = [1, 1],
-    gap = 8,
+    columnRatio = [1, 2],
+    direction = 'row',
+    gap,
     justifyContent,
     alignItems = 'start',
     ...appearance
@@ -291,14 +296,19 @@ function compileField(options: BlockFieldOptions, context: CompositeCompileConte
     );
   }
   const cells = label === undefined ? [cell(value, false)] : [cell(label, true), cell(value, false)];
+  const stacked = direction === 'column' && label !== undefined;
+  const resolvedGap = gap ?? (stacked ? 2 : 8);
   const grid = createGridLayout({
-    columns: (label === undefined ? [1] : columnRatio).map(factor => ({ kind: 'fraction', factor })),
-    columnGap: typeof gap === 'number' ? gap : gap.column,
+    columns: (label === undefined || stacked ? [1] : columnRatio).map(factor => ({ kind: 'fraction', factor })),
+    ...(stacked
+      ? { rowGap: typeof resolvedGap === 'number' ? resolvedGap : resolvedGap.row }
+      : { columnGap: typeof resolvedGap === 'number' ? resolvedGap : resolvedGap.column }),
     ...(justifyContent === undefined ? {} : { justifyContent }),
     alignItems,
     children: cells.map(child => ({ kind: 'grid', child })),
   });
   const surface = createSurface({ namespace: 'standard', type: 'surface', ...appearance, child: grid });
+  if (context.evaluation.kind === 'contribution') return evaluateBlockChild(context, surface);
   return compileSurfaceContent(surface, context, (next, proposal) => {
     if (!appearance.id) {
       const result = requiredLayoutProbe(next, grid, proposal);
@@ -404,6 +414,7 @@ function lower(source: IRBlock, path: PropertyPath, inherited: string, note?: st
         node: {
           ...node,
           ...(node.columnRatio === undefined && part.columnRatio ? { columnRatio: part.columnRatio } : {}),
+          ...(node.direction === undefined && part.fieldDirection ? { direction: part.fieldDirection } : {}),
           ...(node.id && !node.anchorOutset && (left || right) ? { anchorOutset: { left, right } } : {}),
         },
         slots: [],
@@ -425,12 +436,11 @@ function lower(source: IRBlock, path: PropertyPath, inherited: string, note?: st
   return layoutPart(mapped, color, note);
 }
 /** 在当前尺寸提案下编译语义结构，并返回实际分配包络。 */
-export function compileBlock(source: IRBlock, context: CompositeCompileContext): CompositeCompileResult {
+export function compileBlock(source: IRBlock, context: CompositeCompileContext): CompositeEvaluationResult {
   if (source.type === 'blockField') {
     const { namespace: _namespace, type: _type, ...props } = source;
     return compileField(props, context);
   }
   const { node, slots } = lower(source, [], DEFAULT_BLOCK_COLOR);
-  const result = requiredLayoutProbe(context, context.transferChild(node, slots), context.proposal);
-  return { allocationBounds: result.allocationBounds, children: [context.replay(result)] };
+  return evaluateBlockChild(context, context.transferChild(node, slots));
 }

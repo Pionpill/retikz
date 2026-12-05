@@ -122,7 +122,13 @@ export const emitStrokeLabels = (
     const content =
       cached?.content ??
       (cached?.overall === undefined
-        ? emitPathLabelContent(label, layout.measurement!, resolution.canon.opacity)
+        ? emitPathLabelContent(
+            label,
+            layout.measurement!,
+            resolution.canon.opacity,
+            context.options?.registerClipPath,
+            context.round,
+          )
         : undefined);
     const overall =
       cached?.overall !== undefined ? cached.overall : placePathLabelContent(content!, layout.placement, context.round);

@@ -12,8 +12,11 @@ export const resolveGroup = (
   source: IRGroup,
   options: GraphDefinitionRegistries,
   theme: CanonicalTheme = DEFAULT_CANONICAL_THEME,
-): CanonicalGroup => ({
-  source,
-  children: resolveGroupChildren(source, options),
-  shellAppearance: resolveGraphTheme(theme, options.graphThemeDefinitions).defaults.group ?? {},
-});
+): CanonicalGroup => {
+  const defaults = resolveGraphTheme(theme, options.graphThemeDefinitions).defaults;
+  return {
+    source,
+    children: resolveGroupChildren(source, options, defaults.block),
+    shellAppearance: defaults.group ?? {},
+  };
+};

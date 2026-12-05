@@ -837,6 +837,21 @@ describe('Chart 提供者通过 Core 编译', () => {
     ).toThrow(/chartType|scatter|bubble/i);
   });
 
+  it('presentation 的标题按 Core 的排版行数省略', () => {
+    const source = ScatterChartSchema.parse({
+      namespace: 'chart',
+      type: 'point',
+      data: { reference: 'scatter.rows' },
+      layout: { width: 800, height: 500 },
+      presentation: { title: { text: 'Title\nHidden', layout: { textOverflow: { mode: 'ellipsis', maxLines: 1 } } } },
+      recipe: { chartType: 'scatter', encodings: { x: 'x', y: 'y' } },
+    });
+    const result = compileTestResult(sceneOf(source), compileDefinitionsOf([createScatterChartProviderContribution()]));
+    expect(scenePrimitivesOfType(result.scene.primitives, 'text').flatMap(p => p.lines?.map(l => l.text))).toContain(
+      'Title…',
+    );
+  });
+
   it.each([120, 184, 248, 500])('适合 Plot 项目或报告 %ipx 演示空间不足', height => {
     const source = ScatterChartSchema.parse({
       namespace: 'chart',

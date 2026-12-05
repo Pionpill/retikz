@@ -1,4 +1,4 @@
-import { resolveCoreProviderDependencies } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME, resolveCoreProviderDependencies } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import * as Graph from '../../src';
@@ -18,6 +18,61 @@ const fillsOf = (output: ReturnType<typeof compileGraph>): Array<unknown> =>
   primitivesOf(output.scene.primitives).flatMap(primitive => ('fill' in primitive ? [primitive.fill] : []));
 
 describe('Graph 默认并规则 Source 片段', () => {
+  it('经过 Standard 的内容槽投影 Graph 默认值，但不修改作者显式指定的 Block 外观', () => {
+    const entity = { namespace: 'graph', type: 'entity', role: 'activity', position: [0, 0] };
+    const source = {
+      namespace: 'graph',
+      type: 'graph',
+      defaultGraph: { block: { cornerRadius: 8 }, entity: { style: { color: '#123456' } } },
+      children: [
+        {
+          namespace: 'standard',
+          type: 'block',
+          cornerRadius: 2,
+          children: [
+            { namespace: 'standard', type: 'blockHeader', prefix: entity },
+            { namespace: 'standard', type: 'blockSection', summary: entity },
+          ],
+        },
+      ],
+    };
+    const graph = Graph.GraphSchema.parse(source);
+    const projected = Graph.resolveGraph(graph, Graph.resolveGraphDefinitionOptions());
+    const styled = { style: { color: '#123456' } };
+    expect(projected).toMatchObject([{ cornerRadius: 2, children: [{ prefix: styled }, { summary: styled }] }]);
+    expect(
+      Graph.GraphSchema.safeParse({
+        ...source,
+        children: [{ namespace: 'standard', type: 'blockHeader', prefix: { ...entity, role: 42 } }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('由 Graph 宿主把具名主题外观投影到 Standard 根，显式字段优先', () => {
+    const source = Graph.GraphSchema.parse({
+      namespace: 'graph',
+      type: 'graph',
+      children: [{ namespace: 'standard', type: 'block', border: { stroke: '#abcdef' } }],
+    });
+    const definition = Graph.defineGraphTheme({
+      name: 'diagram',
+      resolve: () => ({
+        defaults: { block: { cornerRadius: 14, border: { stroke: '#111111' } } },
+      }),
+    });
+    const result = Graph.resolveGraph(
+      source,
+      Graph.resolveGraphDefinitionOptions({ graphThemeDefinitions: [definition] }),
+      { ...DEFAULT_CANONICAL_THEME, name: 'diagram' },
+    );
+    expect(result[0]).toMatchObject({
+      namespace: 'standard',
+      type: 'block',
+      cornerRadius: 14,
+      border: { stroke: '#abcdef' },
+    });
+  });
+
   it.each([{}, { entity: { style: { font: {} }, layout: {} } }])(
     '当 Graph 没有贡献字体值时，保持 Core Node 字体默认有效',
     defaultGraph => {
@@ -280,11 +335,12 @@ describe('Graph 默认并规则 Source 片段', () => {
           children: [{ namespace: 'graph', type: 'group', id: 'inner-group', children: [] }],
         },
         {
-          namespace: 'graph',
+          namespace: 'standard',
           type: 'block',
           id: 'outer-block',
-          defaultGraph: { block: { background: { fill: '#444444' } } },
-          children: [{ namespace: 'graph', type: 'block', id: 'inner-block', children: [] }],
+          children: [
+            { namespace: 'standard', type: 'block', id: 'inner-block', background: { fill: '#444444' }, children: [] },
+          ],
         },
       ],
     });

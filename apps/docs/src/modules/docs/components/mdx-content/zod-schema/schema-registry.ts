@@ -151,6 +151,7 @@ import {
 import * as GraphIR from '@retikz/graph';
 import * as LayoutIR from '@retikz/layout';
 import * as IRPlot from '@retikz/plot';
+import * as StandardBlock from '@retikz/standard/block';
 import * as StandardCollectionIR from '@retikz/standard/collection';
 import * as StandardPresentationIR from '@retikz/standard/presentation';
 import {
@@ -1419,60 +1420,50 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'Group',
     url: '/schematic/graph/group',
   },
-  BlockTextSchema: {
-    schema: GraphIR.BlockTextSchema,
-    label: 'BlockText',
-    url: '/schematic/graph/block/reference',
-  },
   CodeBlockPropsSchema: {
-    schema: GraphIR.CodeBlockPropsSchema,
+    schema: StandardBlock.CodeBlockPropsSchema,
     label: 'CodeBlockProps',
-    url: '/schematic/graph/block/reference',
+    url: '/library/standard/block/reference',
   },
   CodeParameterSchema: {
-    schema: GraphIR.CodeParameterSchema,
+    schema: StandardBlock.CodeParameterSchema,
     label: 'CodeParameter',
-    url: '/schematic/graph/block/reference',
+    url: '/library/standard/block/reference',
   },
   CodeSignatureSchema: {
-    schema: GraphIR.CodeSignatureSchema,
+    schema: StandardBlock.CodeSignatureSchema,
     label: 'CodeSignature',
-    url: '/schematic/graph/block/reference',
+    url: '/library/standard/block/reference',
   },
   CodePropertySchema: {
-    schema: GraphIR.CodePropertySchema,
+    schema: StandardBlock.CodePropertySchema,
     label: 'CodeProperty',
-    url: '/schematic/graph/block/reference',
+    url: '/library/standard/block/reference',
   },
   CodeMethodSchema: {
-    schema: GraphIR.CodeMethodSchema,
+    schema: StandardBlock.CodeMethodSchema,
     label: 'CodeMethod',
-    url: '/schematic/graph/block/reference',
+    url: '/library/standard/block/reference',
   },
   CodeLogicSchema: {
-    schema: GraphIR.CodeLogicSchema,
+    schema: StandardBlock.CodeLogicSchema,
     label: 'CodeLogic',
-    url: '/schematic/graph/block/reference',
+    url: '/library/standard/block/reference',
   },
   BlockSchema: {
-    schema: GraphIR.BlockSchema,
+    schema: StandardBlock.BlockSchema,
     label: 'Block',
-    url: '/schematic/graph/block/reference',
+    url: '/library/standard/block/reference',
   },
   BlockHeaderSchema: {
-    schema: GraphIR.BlockHeaderSchema,
+    schema: StandardBlock.BlockHeaderSchema,
     label: 'BlockHeader',
-    url: '/schematic/graph/block/reference',
+    url: '/library/standard/block/reference',
   },
   BlockSectionSchema: {
-    schema: GraphIR.BlockSectionSchema,
+    schema: StandardBlock.BlockSectionSchema,
     label: 'BlockSection',
-    url: '/schematic/graph/block/reference',
-  },
-  BlockRowSchema: {
-    schema: GraphIR.BlockRowSchema,
-    label: 'BlockRow',
-    url: '/schematic/graph/block/reference',
+    url: '/library/standard/block/reference',
   },
   EntitySchema: {
     schema: GraphIR.EntitySchema,

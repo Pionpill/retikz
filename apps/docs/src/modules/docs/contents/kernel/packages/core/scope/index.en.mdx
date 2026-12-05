@@ -1,0 +1,89 @@
+---
+title: Element / Scope
+description: 'Trace Scope end-to-end across Core resolution and two-phase compilation: zero-allocation inheritance reuse, transform and clip resolution, rectangle/circle envelopes, two-phase placement, and PreparedScope slices'
+---
+
+**Scope binds inherited defaults, local namespaces, and local coordinate transforms into a single boundary spanning subtree execution.** Because a Scope's envelope depends on child layouts while children need its inheritance and preliminary transforms first, Core splits Scope work into **pre-subtree (`resolveScope` + `prepareScopePlacement`)** and **post-subtree (`compileScope`)** pure stages, leaving recursion and child mounting to Reconciler.
+
+## Two-phase model across subtree execution
+
+Notice the gray Reconciler node in the flow below: before entering children, Core runs <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> and <ApiSourceLink label="prepareScopePlacement" path="packages/kernel/core/src/compile/scope/placement/layout.ts" startLine={137}>`prepareScopePlacement`</ApiSourceLink>; once the caller visits children and collects `layouts`, it passes them to <ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={74}>`compileScope`</ApiSourceLink> to compute the envelope, final placement transforms, and group attributes in <ApiSourceLink label="CompiledScope" path="packages/kernel/core/src/compile/scope/types.ts" startLine={56}>`CompiledScope`</ApiSourceLink>.
+
+<ComponentPreview files="scope-flow" size="md" hideCode type="flow" />
+
+## Resolution: `resolveScope` and inheritance fast path
+
+Schema <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={89}>`ScopeSchema`</ApiSourceLink> combines <ApiSourceLink label="ScopePropsSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={54}>`ScopePropsSchema`</ApiSourceLink> with recursive `children`. Function <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> explicitly excludes `children` (`Omit<IRScope, 'children'>`) and completes three tasks before traversal:
+
+### Downward inheritance with zero-allocation reuse
+
+Function <ApiSourceLink label="resolveScopeInheritance" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={18}>`resolveScopeInheritance`</ApiSourceLink> merges parent `defaults` and `theme` into <ApiSourceLink label="CanonicalScopeInheritance" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={13}>`CanonicalScopeInheritance`</ApiSourceLink> (see [Contract / Declaration Resolution](/kernel/packages/core/resolution)). When neither `defaults` nor `theme` changes, it **returns the parent reference directly**, enabling downstream reference-equality cache hits.
+
+### Envelope binding, transforms, and clip resolution
+
+Consuming <ApiSourceLink label="ScopeResolveContext" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={65}>`ScopeResolveContext`</ApiSourceLink>, `resolveScope` builds <ApiSourceLink label="CanonicalScope" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={47}>`CanonicalScope`</ApiSourceLink>:
+
+- **Envelope binding**: Maps `boundingShape` to a shape definition (`circle` maps to `{ type: 'ellipse', params: { circumscribe: 'equal' } }`, default `rectangle`).
+- **Transform defaults**: Fills default `pivot: 'origin'` and `y = x` on `rotate` / `scale`, and delegates `polar-translate`, `at-translate`, `offset-translate`, and `between-translate` to position resolvers to fill origin and `nodeDistance` in <ApiSourceLink label="CanonicalScopeTransform" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={28}>`CanonicalScopeTransform`</ApiSourceLink>.
+- **Clip & namespace boundary**: Resolves optional `clip` via `clipRegistry`; `id` exposes the Scope envelope for external references, while `localNamespace: true` instructs the caller to open an isolated namespace frame.
+
+## Child envelopes and three pure envelope functions
+
+Placing nodes A (`[0, 0]`) and B (`[180, 0]`, each `60 × 40`) inside a Scope at `position: [100, 60]`, <ApiSourceLink label="ScopeCompileContext" path="packages/kernel/core/src/compile/scope/types.ts" startLine={77}>`ScopeCompileContext`</ApiSourceLink> receives the ordered child `layouts`:
+
+- **Rectangle and circle envelopes**: A rectangle envelope aggregates child box corners and Coordinate points (local center `[90, 0]`, size `240 × 40`; translated center `[190, 60]`). A circle envelope computes the minimum enclosing circle over the same points; empty children yield a zero-size box at the origin. Path, label, and shadow visuals contribute to viewport bounds separately rather than inflating the connection envelope.
+- **Named vs anonymous upward contribution**: A named Scope contributes its transformed envelope to its parent, while an anonymous Scope passes through its transformed child layouts.
+
+<ComponentPreview files="scope-envelope" size="xl" hideCode type="illustration" />
+
+**Three pure functions for incremental envelope merging**: Core exports three stateless functions at package root that operate directly on raw extreme bounds:
+
+| Exported pure function                                                                                                                                                               | Input & output contract                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <ApiSourceLink label="calculateScopeEnvelopeBounds" path="packages/kernel/core/src/compile/scope/envelope/layout.ts" startLine={51}>`calculateScopeEnvelopeBounds`</ApiSourceLink>   | Ordered `ReadonlyArray<CompiledReferenceGeometry>` → four extreme bounds (`undefined` when empty)                                                                                                                    |
+| <ApiSourceLink label="mergeScopeEnvelopeBounds" path="packages/kernel/core/src/compile/scope/envelope/layout.ts" startLine={70}>`mergeScopeEnvelopeBounds`</ApiSourceLink>           | Leading and trailing bounds in the same space → merged bounds (`undefined` = empty; ties preserve leading value for declaration order and signed-zero semantics)                                                     |
+| <ApiSourceLink label="compileScopeRectangleEnvelope" path="packages/kernel/core/src/compile/scope/envelope/layout.ts" startLine={85}>`compileScopeRectangleEnvelope`</ApiSourceLink> | Bounds or `undefined` → <ApiSourceLink label="CompiledScopeGeometry" path="packages/kernel/core/src/compile/scope/types.ts" startLine={20}>`CompiledScopeGeometry`</ApiSourceLink> (zero-size origin box when empty) |
+
+Deciding whether a mutated child stays strictly inside the previous envelope, when to recompute in full, and when to pass `PreparedScopeLayout.envelope` belongs to Reconciler (see [Execution / Scope Traversal](/kernel/packages/reconciler/compile-traversal) and [Incremental / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling)).
+
+## Two-phase placement, clipping, and group output
+
+Schema <ApiSourceLink label="ScopePositionSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={49}>`ScopePositionSchema`</ApiSourceLink> supports a coordinate tuple or `kind: 'anchor'` envelope alignment, and `transforms` apply from last entry to first on local points. Placement therefore splits in two:
+
+1. **Preliminary pass (<ApiSourceLink label="prepareScopePlacement" path="packages/kernel/core/src/compile/scope/placement/layout.ts" startLine={137}>`prepareScopePlacement`</ApiSourceLink>)**: Resolves envelope-independent targets and preliminary transforms into <ApiSourceLink label="ScopePlacementPreparation" path="packages/kernel/core/src/compile/scope/types.ts" startLine={12}>`ScopePlacementPreparation`</ApiSourceLink> so children already have a usable coordinate context during traversal.
+2. **Final pass (`compileScope`)**: Once the envelope is known, resolves envelope-anchored pivots and `selfAnchor` alignment into the final numeric `transforms` on <ApiSourceLink label="CompiledScopeLayout" path="packages/kernel/core/src/compile/scope/types.ts" startLine={28}>`CompiledScopeLayout`</ApiSourceLink>.
+
+**Clipping and bounds projection**: `clip` registers shared resources via `registerClip` / `registerClipPath` and emits `clipRef` on the group. <ApiSourceLink label="projectScopeOutputBounds" path="packages/kernel/core/src/compile/scope/output.ts" startLine={13}>`projectScopeOutputBounds`</ApiSourceLink> separates layout contributions (transformed only) from decorative visual bounds (additionally bounded by clip).
+
+<ComponentPreview files="scope-placement-clip" size="lg" hideCode type="illustration" />
+
+Above, the node's local width remains `160`, its visible area is clipped to `80`, and the whole group translates afterward.
+
+**Output and slice boundaries**: `compileScope` emits only child-free `GroupPrimitive` attributes (`overall` and `clip` on <ApiSourceLink label="PreparedScopeEmit" path="packages/kernel/core/src/compile/scope/types.ts" startLine={48}>`PreparedScopeEmit`</ApiSourceLink>); <ApiSourceLink label="PreparedScopeCompilation" path="packages/kernel/core/src/compile/scope/types.ts" startLine={66}>`PreparedScopeCompilation`</ApiSourceLink> allows skipping `envelope`, `preparation`, `placement`, `overall`, or `clip` individually. Subtree traversal, named-Scope placeholder replacement, deferred path flushing, and eliding empty anonymous groups remain Reconciler responsibilities.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Element / Node',
+      description: 'Review how child nodes emit local layout geometries for Scope aggregation',
+      url: '/kernel/packages/core/node',
+    },
+    {
+      title: 'Element / Composite',
+      description: 'See how domain components reuse Scope rules via createScope and withScope',
+      url: '/kernel/packages/core/composite',
+    },
+    {
+      title: 'Compile / Output Artifacts',
+      description: 'Understand local coordinates inside GroupPrimitive vs Scene.layout bounds',
+      url: '/kernel/packages/core/compilation-output',
+    },
+    {
+      title: 'Execution / Scope Traversal',
+      description: 'Compare how Reconciler manages namespace stacks, placeholders, and subtree assembly',
+      url: '/kernel/packages/reconciler/compile-traversal',
+    },
+  ]}
+/>

@@ -868,7 +868,7 @@ export const lowerPlotWithDataArtifact = (
           ? { font: { ...(resolvedTheme.typography.font ?? {}), ...(localStyle?.font ?? {}) } }
           : {}),
       };
-      const { textAlign, lineHeight, maxTextWidth: authoredMaxTextWidth, ...nodeStyle } = style;
+      const { textAlign, lineHeight, textWrap, textOverflow, maxTextWidth: authoredMaxTextWidth, ...nodeStyle } = style;
       const rotate = facetHeaderLabelRotateOf(facet, dimension);
       const maxTextWidth = authoredMaxTextWidth ?? Math.max(1, ((rotate ?? 0) === 0 ? rect.width : rect.height) - 8);
       const position: [number, number] = [rect.x + rect.width / 2, rect.y + rect.height / 2];
@@ -895,6 +895,8 @@ export const lowerPlotWithDataArtifact = (
             ...(rotate !== undefined ? { rotate } : {}),
             layout: {
               ...(textAlign === undefined ? {} : { textAlign }),
+              ...(textWrap === undefined ? {} : { textWrap }),
+              ...(textOverflow === undefined ? {} : { textOverflow }),
               ...(lineHeight === undefined ? {} : { lineHeight }),
               maxTextWidth,
             },

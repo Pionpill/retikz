@@ -1,4 +1,5 @@
 import { DEFAULT_CANONICAL_THEME, defineTheme, resolveCoreProviderDependencies } from '@retikz/core';
+import * as Standard from '@retikz/standard/block';
 import { describe, expect, it } from 'vitest';
 import { literal, string } from 'zod';
 
@@ -6,33 +7,64 @@ import * as Graph from '../../src';
 import { compileTestResult } from '../helpers/compilation';
 import { primitivesOf } from './test-utils';
 
-const schema = () => Graph.CodeBlockPropsSchema.safeExtend({ namespace: literal('test'), type: literal('service') });
+const schema = () => Standard.CodeBlockPropsSchema.safeExtend({ namespace: literal('test'), type: literal('service') });
 
-const serviceDefinition = () =>
-  Graph.defineCodeBlock({
+const serviceDefinition = (resolveTokens?: Standard.CodeBlockDefinition<Standard.IRCodeBlock>['resolveTokens']) =>
+  Standard.defineCodeBlock({
     namespace: 'test',
     type: 'service',
     schema: schema(),
+    resolveTokens,
     compose: (source, context) => [
-      Graph.createBlockHeader({ title: { text: source.name, textColor: context.codeBlockTokens.accentColor } }),
-      Graph.createBlockSection({ id: 'logic', children: [{ type: 'node', position: [0, 0], text: 'Read source' }] }),
+      Standard.blockTitle({ text: source.name, style: { textColor: context.codeBlockTokens.accentColor } }),
+      Standard.blockSection({ id: 'logic', children: [{ type: 'node', position: [0, 0], text: 'Read source' }] }),
     ],
   });
 
 describe('代码块贡献关闭', () => {
+  it.each(['light', 'dark'] as const)('Standard 根据有效 %s 主题计算默认 token；稀疏覆盖不清空默认值', mode => {
+    const definition = Standard.defineCodeBlock({
+      namespace: 'test',
+      type: 'service',
+      schema: schema(),
+      resolveTokens: () => ({ codeFontFamily: undefined, sectionBackground: { fill: '#abcdef' } }),
+      compose: (_source, { theme, codeBlockTokens }) => {
+        expect(theme.mode).toBe(mode);
+        expect(codeBlockTokens).toEqual({
+          textColor: 'currentColor',
+          mutedTextColor: theme.colors.semantic.guide,
+          accentColor: theme.colors.categorical[0],
+          codeFontFamily: 'monospace',
+          sectionBackground: { fill: '#abcdef' },
+        });
+        return [];
+      },
+    });
+    const providers = resolveCoreProviderDependencies({
+      contributions: [Standard.createCodeBlockContribution(definition)],
+    });
+    compileTestResult(
+      {
+        type: 'scene',
+        version: 1,
+        children: [{ namespace: 'test', type: 'service', name: 'Service', theme: { mode } }],
+      },
+      providers,
+    );
+  });
   it('作者 schema 只转换一次，compose 收到首次解析的结果', () => {
     const seen: Array<string> = [];
-    const definition = Graph.defineCodeBlock({
+    const definition = Standard.defineCodeBlock({
       namespace: 'test',
       type: 'service',
       schema: schema().safeExtend({ name: string().transform(name => name + '!') }),
       compose: source => {
         seen.push(source.name);
-        return [Graph.createBlockHeader({ title: { text: source.name } })];
+        return [Standard.blockTitle({ text: source.name })];
       },
     });
     const providers = resolveCoreProviderDependencies({
-      contributions: [Graph.createCodeBlockContribution(definition)],
+      contributions: [Standard.createCodeBlockContribution(definition)],
     });
     compileTestResult(
       { version: 1, type: 'scene', children: [{ namespace: 'test', type: 'service', name: 'X' }] },
@@ -42,9 +74,9 @@ describe('代码块贡献关闭', () => {
   });
   it('仅使用其公共贡献来编译自定义 Source 并保留根身份', () => {
     const definition = serviceDefinition();
-    const contribution = Graph.createCodeBlockContribution(definition);
+    const contribution = Standard.createCodeBlockContribution(definition);
     const providers = resolveCoreProviderDependencies({
-      contributions: [contribution, Graph.createCodeBlockContribution(definition)],
+      contributions: [contribution, Standard.createCodeBlockContribution(definition)],
     });
     const source = schema().parse({
       namespace: 'test',
@@ -61,13 +93,9 @@ describe('代码块贡献关闭', () => {
   });
 
   it('在编写内容之前解析本地名为 Core 的主题', () => {
-    const definition = serviceDefinition();
-    const style = Graph.defineGraphTheme({
-      name: 'local',
-      resolve: theme => ({ codeBlockTokens: { accentColor: theme.mode === 'dark' ? '#fedcba' : '#123456' } }),
-    });
+    const definition = serviceDefinition(theme => ({ accentColor: theme.mode === 'dark' ? '#fedcba' : '#123456' }));
     const providers = resolveCoreProviderDependencies({
-      contributions: [Graph.createCodeBlockContribution(definition, { graphThemeDefinitions: [style] })],
+      contributions: [Standard.createCodeBlockContribution(definition)],
     });
     const source = schema().parse({
       namespace: 'test',
@@ -87,8 +115,8 @@ describe('代码块贡献关闭', () => {
     expect(() =>
       resolveCoreProviderDependencies({
         contributions: [
-          Graph.createCodeBlockContribution(serviceDefinition()),
-          Graph.createCodeBlockContribution(serviceDefinition()),
+          Standard.createCodeBlockContribution(serviceDefinition()),
+          Standard.createCodeBlockContribution(serviceDefinition()),
         ],
       }),
     ).toThrow(/conflict/i);
@@ -96,7 +124,7 @@ describe('代码块贡献关闭', () => {
 
   it('包装组合失败，同时保留原始原因', () => {
     const cause = new Error('compose failed');
-    const definition = Graph.defineCodeBlock({
+    const definition = Standard.defineCodeBlock({
       namespace: 'test',
       type: 'service',
       schema: schema(),
@@ -105,7 +133,7 @@ describe('代码块贡献关闭', () => {
       },
     });
     const providers = resolveCoreProviderDependencies({
-      contributions: [Graph.createCodeBlockContribution(definition)],
+      contributions: [Standard.createCodeBlockContribution(definition)],
     });
 
     expect(() =>
@@ -124,7 +152,7 @@ describe('代码块贡献关闭', () => {
 describe('代码块根和组合语义', () => {
   it('与手工编写的 Block 匹配，用于几何、变换、裁剪、默认值和标识', () => {
     const definition = serviceDefinition();
-    const contribution = Graph.createCodeBlockContribution(definition);
+    const contribution = Standard.createCodeBlockContribution(definition);
     const providers = resolveCoreProviderDependencies({ contributions: [contribution] });
     const source = schema().parse({
       namespace: 'test',
@@ -132,8 +160,7 @@ describe('代码块根和组合语义', () => {
       id: 'service',
       name: 'Service',
       localNamespace: true,
-      width: 260,
-      minWidth: 0,
+      size: { x: { kind: 'fixed', value: 260 } },
       transforms: [{ kind: 'translate', x: 15, y: 25 }],
       position: { kind: 'anchor', target: [100, 100], selfAnchor: 'center' },
       clip: { kind: 'rect', params: { x: 0, y: 0, width: 300, height: 160 } },
@@ -144,8 +171,7 @@ describe('代码块根和组合语义', () => {
     const shell = {
       id: source.id,
       localNamespace: source.localNamespace,
-      width: source.width,
-      minWidth: source.minWidth,
+      size: source.size,
       transforms: source.transforms,
       position: source.position,
       clip: source.clip,
@@ -153,16 +179,11 @@ describe('代码块根和组合语义', () => {
       defaults: source.defaults,
     };
     const name = source.name;
-    const block = Graph.createBlock({
+    const block = Standard.block({
       ...shell,
       children: [
-        Graph.createBlockHeader({
-          title: {
-            text: name,
-            textColor: Graph.getDefaultGraphThemePreset(DEFAULT_CANONICAL_THEME).codeBlockTokens.accentColor,
-          },
-        }),
-        Graph.createBlockSection({ id: 'logic', children: [{ type: 'node', position: [0, 0], text: 'Read source' }] }),
+        Standard.blockTitle({ text: name, style: { textColor: DEFAULT_CANONICAL_THEME.colors.categorical[0] } }),
+        Standard.blockSection({ id: 'logic', children: [{ type: 'node', position: [0, 0], text: 'Read source' }] }),
       ],
     });
     const expected = compileTestResult({ type: 'scene', version: 1, children: [block] }, providers);
@@ -173,18 +194,22 @@ describe('代码块根和组合语义', () => {
 
   it('编译多个定义并连接显式成员而不生成 id', () => {
     const a = serviceDefinition();
-    const otherSchema = Graph.CodeBlockPropsSchema.safeExtend({
+    const otherSchema = Standard.CodeBlockPropsSchema.safeExtend({
       namespace: literal('other'),
       type: literal('service'),
     });
-    const b = Graph.defineCodeBlock({
+    const b = Standard.defineCodeBlock({
       namespace: 'other',
       type: 'service',
       schema: otherSchema,
-      compose: source => [Graph.createBlockHeader({ title: source.name })],
+      compose: source => [Standard.blockTitle({ text: source.name })],
     });
     const providers = resolveCoreProviderDependencies({
-      contributions: [Graph.createCodeBlockContribution(a), Graph.createCodeBlockContribution(b)],
+      contributions: [
+        Standard.createCodeBlockContribution(a),
+        Standard.createCodeBlockContribution(b),
+        { roots: [Graph.relationProviderKey], providers: Graph.createGraphProviders() },
+      ],
     });
     const output = compileTestResult(
       {
@@ -220,14 +245,22 @@ describe('代码块根和组合语义', () => {
   });
 
   it('将 defaultGraph 传递给生成的后代，并将空的组合内容保留为一个 Block', () => {
-    const definition = Graph.defineCodeBlock({
+    const definition = Standard.defineCodeBlock({
       namespace: 'test',
       type: 'service',
       schema: schema(),
-      compose: () => [Graph.createEntity({ role: 'state', position: [0, 0], text: 'Child' })],
+      compose: () => [
+        Graph.createGroup({
+          defaultGraph: { entity: { style: { fill: '#fedcba' } } },
+          children: [Graph.createEntity({ role: 'state', position: [0, 0], text: 'Child' })],
+        }),
+      ],
     });
     const providers = resolveCoreProviderDependencies({
-      contributions: [Graph.createCodeBlockContribution(definition)],
+      contributions: [
+        Standard.createCodeBlockContribution(definition),
+        { roots: [Graph.groupProviderKey], providers: Graph.createGraphProviders() },
+      ],
     });
     const output = compileTestResult(
       {
@@ -238,7 +271,6 @@ describe('代码块根和组合语义', () => {
             namespace: 'test',
             type: 'service',
             name: 'Service',
-            defaultGraph: { entity: { style: { fill: '#fedcba' } } },
           }),
         ],
       },
@@ -247,9 +279,9 @@ describe('代码块根和组合语义', () => {
 
     expect(JSON.stringify(output.scene)).toContain('#fedcba');
 
-    const empty = Graph.defineCodeBlock({ namespace: 'test', type: 'service', schema: schema(), compose: () => [] });
+    const empty = Standard.defineCodeBlock({ namespace: 'test', type: 'service', schema: schema(), compose: () => [] });
     const emptyProviders = resolveCoreProviderDependencies({
-      contributions: [Graph.createCodeBlockContribution(empty)],
+      contributions: [Standard.createCodeBlockContribution(empty)],
     });
     const emptyOutput = compileTestResult(
       {

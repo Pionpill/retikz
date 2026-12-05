@@ -56,7 +56,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | Member      | Type                                          | Default | Description |
 | ----------- | --------------------------------------------- | ------- | ----------- |
 | `children?` | `ReactElement \| ReadonlyArray<ReactElement>` | —       | —           |
-| `text`      | `NonNullable<NodeOptions['text']>`            | —       | —           |
+| `text`      | `IRTextBlock`                                 | —       | —           |
 
 </ApiTable>
 
@@ -84,7 +84,7 @@ export type NodeProps = Omit<NodeOptions, 'text' | 'key'> &
   HydrationEventProps &
   (
     | {
-        text: NonNullable<NodeOptions['text']>;
+        text: IRTextBlock;
         children?: ReactElement | ReadonlyArray<ReactElement>;
       }
     | {
@@ -98,7 +98,7 @@ export type NodeProps = Omit<NodeOptions, 'text' | 'key'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"Text"} path={"packages/kernel/react/src/components/node/Text.tsx"} startLine={18}>Text</ApiSourceLink> / <ApiSourceLink label={"TextProps"} path={"packages/kernel/react/src/components/node/Text.tsx"} startLine={9}>TextProps</ApiSourceLink>
+#### <ApiSourceLink label={"Text"} path={"packages/kernel/react/src/components/node/Text.tsx"} startLine={17}>Text</ApiSourceLink> / <ApiSourceLink label={"TextProps"} path={"packages/kernel/react/src/components/node/Text.tsx"} startLine={8}>TextProps</ApiSourceLink>
 
 Declares a line of node text with optional line-specific styling
 
@@ -124,7 +124,7 @@ Declares a line of node text with optional line-specific styling
 ```ts
 export declare const Text: FC<TextProps>;
 
-export type TextProps = Pick<output<typeof TextLineSchema>, 'fill' | 'opacity' | 'font'> & {
+export type TextProps = Pick<IRTextLine, 'fill' | 'opacity' | 'font'> & {
   children: string | number;
 };
 ```
@@ -143,9 +143,9 @@ The remaining members are inherited from `IRNodeLabel`, with `'text'` removed. S
 
 <ApiTable>
 
-| Member     | Type                  | Default | Description   |
-| ---------- | --------------------- | ------- | ------------- |
-| `children` | `IRNodeLabel['text']` | —       | Label content |
+| Member     | Type          | Default | Description   |
+| ---------- | ------------- | ------- | ------------- |
+| `children` | `IRTextBlock` | —       | Label content |
 
 </ApiTable>
 
@@ -157,7 +157,7 @@ The remaining members are inherited from `IRNodeLabel`, with `'text'` removed. S
 export declare const NodeLabel: FC<NodeLabelProps>;
 
 export type NodeLabelProps = Omit<IRNodeLabel, 'text'> & {
-  children: IRNodeLabel['text'];
+  children: IRTextBlock;
 };
 ```
 
@@ -199,7 +199,7 @@ export type CoordinateProps = Omit<CoordinateOptions, 'key'>;
 
 ## Direct calls
 
-#### <ApiSourceLink label={"node"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={23}>node</ApiSourceLink> / <ApiSourceLink label={"InputNode"} path={"packages/kernel/vanilla/src/normalize/element/node.ts"} startLine={4}>InputNode</ApiSourceLink>
+#### <ApiSourceLink label={"node"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={21}>node</ApiSourceLink> / <ApiSourceLink label={"InputNode"} path={"packages/kernel/vanilla/src/normalize/element/node.ts"} startLine={4}>InputNode</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -248,13 +248,13 @@ export type InputNode = IRNode & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"NodeOptions"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={7}>NodeOptions</ApiSourceLink>
+#### <ApiSourceLink label={"NodeOptions"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={5}>NodeOptions</ApiSourceLink>
 
 ```ts
 export type NodeOptions = Omit<InputNode, 'type'>;
 ```
 
-#### <ApiSourceLink label={"coordinate"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={30}>coordinate</ApiSourceLink> / <ApiSourceLink label={"InputCoordinate"} path={"packages/kernel/vanilla/src/normalize/element/coordinate.ts"} startLine={4}>InputCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"coordinate"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={28}>coordinate</ApiSourceLink> / <ApiSourceLink label={"InputCoordinate"} path={"packages/kernel/vanilla/src/normalize/element/coordinate.ts"} startLine={4}>InputCoordinate</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -290,7 +290,7 @@ export type InputCoordinate = IRCoordinate & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateOptions"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={10}>CoordinateOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateOptions"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={8}>CoordinateOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -363,7 +363,7 @@ export type NodeTextColor = ValueOf<typeof NodeTextColor>;
 
 ## Extension definitions and registration
 
-#### <ApiSourceLink label={"BoundaryDefinition"} path={"packages/kernel/core/src/contract/node/boundary.ts"} startLine={42}>BoundaryDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"BoundaryDefinition"} path={"packages/kernel/core/src/contract/node/boundary.ts"} startLine={41}>BoundaryDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -371,13 +371,13 @@ export type NodeTextColor = ValueOf<typeof NodeTextColor>;
 
 <ApiTable>
 
-| Member                 | Type                                                                                                        | Default              | Description                                                                                                                                                                                               |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `computeBoundaryPoint` | `(rect: CenteredBox, toward: Position, params: Record<string, JsonValue>) => Position`                      | —                    | Intersection between the boundary and a ray from the center toward the target                                                                                                                             |
-| `name`                 | `string`                                                                                                    | —                    | Registry key referenced by IR `boundary`                                                                                                                                                                  |
-| `paramsSchema`         | `BoundaryDefinition["paramsSchema"]`                                                                        | —                    | Runtime schema for boundary parameters                                                                                                                                                                    |
-| `resolveAnchor?`       | `(rect: CenteredBox, name: OpenString<Anchor>, params: Record<string, JsonValue>) => Position \| undefined` | `undefined`          | Optional standard directional anchors; Node references to the center or shape-specific names do not call this callback<br />When omitted, the caller falls back or reports that the anchor is unsupported |
-| `resolveRect?`         | `(context: BoundaryFitContext, params: Record<string, JsonValue>) => CenteredBox`                           | `context.visualRect` | Resolve the boundary rectangle from the visual shape and instance parameters<br />Uses the visual rectangle when omitted                                                                                  |
+| Member                 | Type                                                                                                        | Default              | Description                                                                                                                                                 |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `computeBoundaryPoint` | `(rect: CenteredBox, toward: Position, params: Record<string, JsonValue>) => Position`                      | —                    | Intersection between the boundary and a ray from the center toward the target                                                                               |
+| `name`                 | `string`                                                                                                    | —                    | Registry key referenced by IR `boundary`                                                                                                                    |
+| `paramsSchema`         | `BoundaryDefinition["paramsSchema"]`                                                                        | —                    | Runtime schema for boundary parameters                                                                                                                      |
+| `resolveAnchor?`       | `(rect: CenteredBox, name: OpenString<Anchor>, params: Record<string, JsonValue>) => Position \| undefined` | —                    | Optional standard compass anchor resolver; not called for the center or shape-specific anchors<br />When omitted, the caller falls back or reports an error |
+| `resolveRect?`         | `(context: BoundaryFitContext, params: Record<string, JsonValue>) => CenteredBox`                           | `context.visualRect` | Resolve the boundary rectangle from the visual shape and instance parameters<br />Uses the visual rectangle when omitted                                    |
 
 </ApiTable>
 
@@ -401,14 +401,14 @@ export type BoundaryDefinition = InputBoundaryDefinition<JsonObject>;
 
 <ApiTable>
 
-| Member                     | Type                                                                                      | Default              | Description                                                                                                                                                                                               |
-| -------------------------- | ----------------------------------------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TParams` (Type parameter) | `extends JsonObject`                                                                      | —                    | JSON object type parsed by paramsSchema and shared by all boundary callbacks                                                                                                                              |
-| `computeBoundaryPoint`     | `(rect: CenteredBox, toward: Position, params: TParams) => Position`                      | —                    | Intersection between the boundary and a ray from the center toward the target                                                                                                                             |
-| `name`                     | `string`                                                                                  | —                    | Registry key referenced by IR `boundary`                                                                                                                                                                  |
-| `paramsSchema`             | `ZodType<TParams>`                                                                        | —                    | Runtime schema for boundary parameters                                                                                                                                                                    |
-| `resolveAnchor?`           | `(rect: CenteredBox, name: OpenString<Anchor>, params: TParams) => Position \| undefined` | `undefined`          | Optional standard directional anchors; Node references to the center or shape-specific names do not call this callback<br />When omitted, the caller falls back or reports that the anchor is unsupported |
-| `resolveRect?`             | `(context: BoundaryFitContext, params: TParams) => CenteredBox`                           | `context.visualRect` | Resolve the boundary rectangle from the visual shape and instance parameters<br />Uses the visual rectangle when omitted                                                                                  |
+| Member                     | Type                                                                                      | Default              | Description                                                                                                                                                 |
+| -------------------------- | ----------------------------------------------------------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TParams` (Type parameter) | `extends JsonObject`                                                                      | —                    | JSON object type parsed by paramsSchema and shared by all boundary callbacks                                                                                |
+| `computeBoundaryPoint`     | `(rect: CenteredBox, toward: Position, params: TParams) => Position`                      | —                    | Intersection between the boundary and a ray from the center toward the target                                                                               |
+| `name`                     | `string`                                                                                  | —                    | Registry key referenced by IR `boundary`                                                                                                                    |
+| `paramsSchema`             | `ZodType<TParams>`                                                                        | —                    | Runtime schema for boundary parameters                                                                                                                      |
+| `resolveAnchor?`           | `(rect: CenteredBox, name: OpenString<Anchor>, params: TParams) => Position \| undefined` | —                    | Optional standard compass anchor resolver; not called for the center or shape-specific anchors<br />When omitted, the caller falls back or reports an error |
+| `resolveRect?`             | `(context: BoundaryFitContext, params: TParams) => CenteredBox`                           | `context.visualRect` | Resolve the boundary rectangle from the visual shape and instance parameters<br />Uses the visual rectangle when omitted                                    |
 
 </ApiTable>
 
@@ -430,9 +430,9 @@ export type InputBoundaryDefinition<TParams extends JsonObject> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ShapeDefinition"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={181}>ShapeDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ShapeDefinition"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={165}>ShapeDefinition</ApiSourceLink>
 
-All functions receive `JsonObject`; `paramsSchema.parse` guarantees the concrete type during compilation. The registry is homogeneous and non-generic to avoid variance issues or any. Use `defineShape<TParams>` for type safety at the definition site.
+Runtime parameters are checked by `paramsSchema.parse`; use `defineShape<TParams>` for static checks when declaring a shape
 
 <DocTabs defaultValue="members">
 
@@ -440,17 +440,17 @@ All functions receive `JsonObject`; `paramsSchema.parse` guarantees the concrete
 
 <ApiTable>
 
-| Member                         | Type                                                                                                                                          | Default                  | Description                                                                                                                                                                                                                                                                               |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `computeBoundaryPoint`         | `(rect: CenteredBox, toward: Position, params: Record<string, JsonValue>) => Position`                                                        | —                        | Return the intersection of the shape boundary with a ray from the rect center toward `toward`<br />`rect` may include rotation; transform coordinates as needed                                                                                                                           |
-| `computeCircumscribedGeometry` | `(innerHalfWidth: number, innerHalfHeight: number, params: Record<string, JsonValue>) => ShapeCircumscribedGeometry`                          | —                        | Compute the unrotated bounding-box half-axes and center offset of the complete shape from the content half-axes including padding and the shape parameters                                                                                                                                |
-| `computeConnectionEnvelope?`   | `(rect: CenteredBox, kind: ConnectionEnvelopeKind, params: Record<string, JsonValue>) => ConnectionEnvelope \| undefined`                     | `undefined`              | Return regular connection-envelope half-axes that safely contain the visual outline<br />The result shares the center and rotation of `rect`, excluding visual expansion from strokes, shadows, filters, or labels. When omitted, tight boundaries fall back to bounds and emit a warning |
-| `computeEdgePoint?`            | `(rect: CenteredBox, side: Side, t: number, params: Record<string, JsonValue>) => Position`                                                   | `undefined`              | Resolve a proportional point at `t ∈ [0, 1]` on a standard side<br />`rect` may include rotation; omission means side anchors are unsupported                                                                                                                                             |
-| `emit`                         | `(rect: CenteredBox, style: CompiledShapeStyle, round: (n: number) => number, params: Record<string, JsonValue>) => Iterable<ScenePrimitive>` | —                        | Emit visual primitives inside an axis-aligned rect                                                                                                                                                                                                                                        |
-| `name`                         | `string`                                                                                                                                      | —                        | Shape name referenced by IR `node.shape`                                                                                                                                                                                                                                                  |
-| `paramsSchema`                 | `ShapeDefinition["paramsSchema"]`                                                                                                             | —                        | Instance parameter schema<br />The parsed result must be a JSON object; use `z.strictObject({})` for a shape without parameters                                                                                                                                                           |
-| `resolveAnchor`                | `(rect: CenteredBox, name: ShapeAnchorName, params: Record<string, JsonValue>) => Position \| undefined`                                      | —                        | Resolve a named anchor in world coordinates; return `undefined` when unsupported                                                                                                                                                                                                          |
-| `scaleParams?`                 | `(params: Record<string, JsonValue>, sx: number, sy: number) => Record<string, JsonValue>`                                                    | `scaleJsonObjectNumbers` | Scales the parsed parameters and returns the same output type without running Source field transforms again<br />Use for shapes whose params contain non-length fields such as angles; when omitted, numeric leaves in params are recursively scaled by Math.sqrt(sx \* sy)               |
+| Member                         | Type                                                                                                                                          | Default                  | Description                                                                                                                                                                                                                                          |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `computeBoundaryPoint`         | `(rect: CenteredBox, toward: Position, params: Record<string, JsonValue>) => Position`                                                        | —                        | Return the intersection of the shape boundary with a ray from the rect center toward `toward`<br />`rect` may include rotation; transform coordinates as needed                                                                                      |
+| `computeCircumscribedGeometry` | `(innerHalfWidth: number, innerHalfHeight: number, params: Record<string, JsonValue>) => ShapeCircumscribedGeometry`                          | —                        | Compute the unrotated bounding-box half-axes and center offset of the complete shape from the content half-axes including padding and the shape parameters                                                                                           |
+| `computeConnectionEnvelope?`   | `(rect: CenteredBox, kind: ConnectionEnvelopeKind, params: Record<string, JsonValue>) => ConnectionEnvelope \| undefined`                     | —                        | Returns connection-envelope half axes enclosing the visual contour<br />Shares the center and rotation of `rect`, excluding strokes, shadows, filters and labels. When omitted, a tight boundary falls back to the bounding rectangle with a warning |
+| `computeEdgePoint?`            | `(rect: CenteredBox, side: Side, t: number, params: Record<string, JsonValue>) => Position`                                                   | —                        | Resolves a point at fraction `t ∈ [0, 1]` on a standard edge<br />The rectangle may be rotated; omit when the shape does not support edge fractions                                                                                                  |
+| `emit`                         | `(rect: CenteredBox, style: CompiledShapeStyle, round: (n: number) => number, params: Record<string, JsonValue>) => Iterable<ScenePrimitive>` | —                        | Emits visual scene primitives within the axis-aligned rectangle                                                                                                                                                                                      |
+| `name`                         | `string`                                                                                                                                      | —                        | Shape name referenced by IR `node.shape`                                                                                                                                                                                                             |
+| `paramsSchema`                 | `ShapeDefinition["paramsSchema"]`                                                                                                             | —                        | Instance parameter schema<br />The parsed result must be a JSON object; use `z.strictObject({})` for a shape without parameters                                                                                                                      |
+| `resolveAnchor`                | `(rect: CenteredBox, name: ShapeAnchorName, params: Record<string, JsonValue>) => Position \| undefined`                                      | —                        | Resolve a named anchor in world coordinates; return `undefined` when unsupported                                                                                                                                                                     |
+| `scaleParams?`                 | `(params: Record<string, JsonValue>, sx: number, sy: number) => Record<string, JsonValue>`                                                    | `scaleJsonObjectNumbers` | Scales resolved parameters without repeating source conversion or changing the output type<br />Use for shapes with non-length parameters such as angles. Otherwise numeric parameter leaves scale by `Math.sqrt(sx * sy)`                           |
 
 </ApiTable>
 
@@ -466,7 +466,7 @@ export type ShapeDefinition = InputShapeDefinition<JsonObject>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputShapeDefinition"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={118}>InputShapeDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"InputShapeDefinition"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={107}>InputShapeDefinition</ApiSourceLink>
 
 Runtime capability contract shared by third-party and built-in shapes; the definition itself is not stored in IR. Each capability function receives instance-level `params` as its last argument.
 
@@ -476,18 +476,18 @@ Runtime capability contract shared by third-party and built-in shapes; the defin
 
 <ApiTable>
 
-| Member                         | Type                                                                                                                        | Default                  | Description                                                                                                                                                                                                                                                                               |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TParams` (Type parameter)     | `extends JsonObject`                                                                                                        | —                        | JSON object type parsed by paramsSchema and shared by all shape callbacks                                                                                                                                                                                                                 |
-| `computeBoundaryPoint`         | `(rect: CenteredBox, toward: Position, params: TParams) => Position`                                                        | —                        | Return the intersection of the shape boundary with a ray from the rect center toward `toward`<br />`rect` may include rotation; transform coordinates as needed                                                                                                                           |
-| `computeCircumscribedGeometry` | `(innerHalfWidth: number, innerHalfHeight: number, params: TParams) => ShapeCircumscribedGeometry`                          | —                        | Compute the unrotated bounding-box half-axes and center offset of the complete shape from the content half-axes including padding and the shape parameters                                                                                                                                |
-| `computeConnectionEnvelope?`   | `(rect: CenteredBox, kind: ConnectionEnvelopeKind, params: TParams) => ConnectionEnvelope \| undefined`                     | `undefined`              | Return regular connection-envelope half-axes that safely contain the visual outline<br />The result shares the center and rotation of `rect`, excluding visual expansion from strokes, shadows, filters, or labels. When omitted, tight boundaries fall back to bounds and emit a warning |
-| `computeEdgePoint?`            | `(rect: CenteredBox, side: Side, t: number, params: TParams) => Position`                                                   | `undefined`              | Resolve a proportional point at `t ∈ [0, 1]` on a standard side<br />`rect` may include rotation; omission means side anchors are unsupported                                                                                                                                             |
-| `emit`                         | `(rect: CenteredBox, style: CompiledShapeStyle, round: (n: number) => number, params: TParams) => Iterable<ScenePrimitive>` | —                        | Emit visual primitives inside an axis-aligned rect                                                                                                                                                                                                                                        |
-| `name`                         | `string`                                                                                                                    | —                        | Shape name referenced by IR `node.shape`                                                                                                                                                                                                                                                  |
-| `paramsSchema`                 | `ZodType<TParams>`                                                                                                          | —                        | Instance parameter schema<br />The parsed result must be a JSON object; use `z.strictObject({})` for a shape without parameters                                                                                                                                                           |
-| `resolveAnchor`                | `(rect: CenteredBox, name: ShapeAnchorName, params: TParams) => Position \| undefined`                                      | —                        | Resolve a named anchor in world coordinates; return `undefined` when unsupported                                                                                                                                                                                                          |
-| `scaleParams?`                 | `(params: TParams, sx: number, sy: number) => TParams`                                                                      | `scaleJsonObjectNumbers` | Scales the parsed parameters and returns the same output type without running Source field transforms again<br />Use for shapes whose params contain non-length fields such as angles; when omitted, numeric leaves in params are recursively scaled by Math.sqrt(sx \* sy)               |
+| Member                         | Type                                                                                                                        | Default                  | Description                                                                                                                                                                                                                                          |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TParams` (Type parameter)     | `extends JsonObject`                                                                                                        | —                        | JSON object type parsed by paramsSchema and shared by all shape callbacks                                                                                                                                                                            |
+| `computeBoundaryPoint`         | `(rect: CenteredBox, toward: Position, params: TParams) => Position`                                                        | —                        | Return the intersection of the shape boundary with a ray from the rect center toward `toward`<br />`rect` may include rotation; transform coordinates as needed                                                                                      |
+| `computeCircumscribedGeometry` | `(innerHalfWidth: number, innerHalfHeight: number, params: TParams) => ShapeCircumscribedGeometry`                          | —                        | Compute the unrotated bounding-box half-axes and center offset of the complete shape from the content half-axes including padding and the shape parameters                                                                                           |
+| `computeConnectionEnvelope?`   | `(rect: CenteredBox, kind: ConnectionEnvelopeKind, params: TParams) => ConnectionEnvelope \| undefined`                     | —                        | Returns connection-envelope half axes enclosing the visual contour<br />Shares the center and rotation of `rect`, excluding strokes, shadows, filters and labels. When omitted, a tight boundary falls back to the bounding rectangle with a warning |
+| `computeEdgePoint?`            | `(rect: CenteredBox, side: Side, t: number, params: TParams) => Position`                                                   | —                        | Resolves a point at fraction `t ∈ [0, 1]` on a standard edge<br />The rectangle may be rotated; omit when the shape does not support edge fractions                                                                                                  |
+| `emit`                         | `(rect: CenteredBox, style: CompiledShapeStyle, round: (n: number) => number, params: TParams) => Iterable<ScenePrimitive>` | —                        | Emits visual scene primitives within the axis-aligned rectangle                                                                                                                                                                                      |
+| `name`                         | `string`                                                                                                                    | —                        | Shape name referenced by IR `node.shape`                                                                                                                                                                                                             |
+| `paramsSchema`                 | `ZodType<TParams>`                                                                                                          | —                        | Instance parameter schema<br />The parsed result must be a JSON object; use `z.strictObject({})` for a shape without parameters                                                                                                                      |
+| `resolveAnchor`                | `(rect: CenteredBox, name: ShapeAnchorName, params: TParams) => Position \| undefined`                                      | —                        | Resolve a named anchor in world coordinates; return `undefined` when unsupported                                                                                                                                                                     |
+| `scaleParams?`                 | `(params: TParams, sx: number, sy: number) => TParams`                                                                      | `scaleJsonObjectNumbers` | Scales resolved parameters without repeating source conversion or changing the output type<br />Use for shapes with non-length parameters such as angles. Otherwise numeric parameter leaves scale by `Math.sqrt(sx * sy)`                           |
 
 </ApiTable>
 
@@ -526,7 +526,7 @@ export type InputShapeDefinition<TParams extends JsonObject> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ShapeCircumscribedGeometry"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={100}>ShapeCircumscribedGeometry</ApiSourceLink>
+#### <ApiSourceLink label={"ShapeCircumscribedGeometry"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={89}>ShapeCircumscribedGeometry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -558,7 +558,7 @@ export type ShapeCircumscribedGeometry = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineBoundary"} path={"packages/kernel/core/src/contract/node/boundary.ts"} startLine={51}>defineBoundary</ApiSourceLink>
+#### <ApiSourceLink label={"defineBoundary"} path={"packages/kernel/core/src/contract/node/boundary.ts"} startLine={50}>defineBoundary</ApiSourceLink>
 
 Add the result to CompileOptions.boundaries so nodes or path endpoints can reference its name through boundary. This function does not register the boundary or parse instance parameters
 
@@ -590,7 +590,7 @@ export declare const defineBoundary: <TParams extends JsonObject>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineShape"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={190}>defineShape</ApiSourceLink>
+#### <ApiSourceLink label={"defineShape"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={174}>defineShape</ApiSourceLink>
 
 Add the result to CompileOptions.shapes so nodes can reference its name through shape. This function does not register the shape or parse instance parameters
 
@@ -716,15 +716,17 @@ export type IRNode = Omit<ZodInput<typeof NodeSchema>, 'position'> & {
 | `font?`         | `{ family?: string \| undefined; size?: string \| number \| undefined; weight?: number \| "normal" \| "bold" \| undefined; style?: "normal" \| "italic" \| "oblique" \| undefined; }`                               | —       | Unspecified font fields inherit from the node.                                                               |
 | `keepUpright?`  | `false \| true`                                                                                                                                                                                                     | —       | Flips the label by 180° if its rotation would leave it upside down.                                          |
 | `lineHeight?`   | `number`                                                                                                                                                                                                            | —       | Line height in user units; falls back to `font.size × 1.2` when omitted.                                     |
-| `maxTextWidth?` | `number`                                                                                                                                                                                                            | —       | Maximum line width before wrapping, in user units. Omitted fields disable automatic wrapping.                |
+| `maxTextWidth?` | `number`                                                                                                                                                                                                            | —       | Maximum line width in user units for automatic wrapping and inline overflow handling.                        |
 | `opacity?`      | `number`                                                                                                                                                                                                            | —       | Overrides the node opacity; omitted values inherit it.                                                       |
 | `pin?`          | `ZodInfer<typeof NodeLabelSchema.shape["pin"]>`                                                                                                                                                                     | —       | Draws a leader line with true or a style object. Cannot be enabled with inside placement.                    |
 | `placement?`    | `"outside" \| "inside"`                                                                                                                                                                                             | —       | Defaults to outside.                                                                                         |
-| `position?`     | `number \| "center" \| "top" \| "right" \| "bottom" \| "left" \| "top-right" \| "top-left" \| "bottom-right" \| "bottom-left" \| { side: "top" \| "right" \| "bottom" \| "left"; fraction?: number \| undefined; }` | —       | Defaults to top. At center, placement, distance, and align have no effect on label placement.                |
+| `position?`     | `number \| "top" \| "right" \| "bottom" \| "left" \| "top-right" \| "top-left" \| "bottom-right" \| "bottom-left" \| "center" \| { side: "top" \| "right" \| "bottom" \| "left"; fraction?: number \| undefined; }` | —       | Defaults to top. At center, placement, distance, and align have no effect on label placement.                |
 | `rotate?`       | `number \| "none" \| "radial" \| "tangent"`                                                                                                                                                                         | —       | Rotates the label about its center. Radial follows the outward direction; tangent adds 90°.                  |
 | `text`          | `ZodInfer<typeof NodeLabelSchema.shape["text"]>`                                                                                                                                                                    | —       | —                                                                                                            |
 | `textAlign?`    | `"start" \| "middle" \| "end"`                                                                                                                                                                                      | —       | Multi-line text alignment within the text block. Omitted fields use middle.                                  |
 | `textColor?`    | `string \| number`                                                                                                                                                                                                  | —       | Label text color; falls back to currentColor.                                                                |
+| `textOverflow?` | `{ mode: "clip" \| "truncate" \| "ellipsis"; maxLines?: number \| undefined; }`                                                                                                                                     | —       | Visible line overflow policy and optional physical line count limit.                                         |
+| `textWrap?`     | `"wrap" \| "nowrap"`                                                                                                                                                                                                | —       | Automatic line wrapping; hard breaks are always preserved. Defaults to wrap.                                 |
 
 </ApiTable>
 
@@ -758,10 +760,12 @@ export type IRNodeLabel = ZodInfer<typeof NodeLabelSchema>;
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `lineHeight?`   | `number`                                                                                                                                                                                                           | —       | Line height in user units; falls back to `font.size × 1.2` when omitted.                                                     |
 | `margin?`       | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —       | Outer offset around the connection boundary.                                                                                 |
-| `maxTextWidth?` | `number`                                                                                                                                                                                                           | —       | Maximum line width before wrapping, in user units. Omitted fields disable automatic wrapping.                                |
+| `maxTextWidth?` | `number`                                                                                                                                                                                                           | —       | Maximum line width in user units for automatic wrapping and inline overflow handling.                                        |
 | `minimumSize?`  | `number \| { default?: number \| undefined; width?: number \| undefined; height?: number \| undefined; }`                                                                                                          | —       | Lower bound on the node's visible border size, in user units.                                                                |
 | `padding?`      | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —       | Inner spacing from content to border.                                                                                        |
 | `textAlign?`    | `"start" \| "middle" \| "end"`                                                                                                                                                                                     | —       | Multi-line text alignment within the text block. Omitted fields use middle.                                                  |
+| `textOverflow?` | `{ mode: "clip" \| "truncate" \| "ellipsis"; maxLines?: number \| undefined; }`                                                                                                                                    | —       | Visible line overflow policy and optional physical line count limit.                                                         |
+| `textWrap?`     | `"wrap" \| "nowrap"`                                                                                                                                                                                               | —       | Automatic line wrapping; hard breaks are always preserved. Defaults to wrap.                                                 |
 | `width?`        | `number`                                                                                                                                                                                                           | —       | Exact unscaled visible border width in user units. Excludes margin and must not be smaller than the effective minimum width. |
 
 </ApiTable>
@@ -806,7 +810,7 @@ export type IRNodeLayout = ZodInfer<typeof NodeLayoutSchema>;
 | `lineCap?`     | `"butt" \| "round" \| "square"`                                                                                                                                                                                                                                                       | —       | Stroke endpoint shape. Omitted fields use butt; round adds a half-disc cap and square extends past the endpoint.                                              |
 | `lineJoin?`    | `"round" \| "miter" \| "bevel"`                                                                                                                                                                                                                                                       | —       | Stroke corner shape. Omitted fields use miter; round rounds the join and bevel cuts the corner flat.                                                          |
 | `opacity?`     | `number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; }`                                                                                                                                                                              | —       | A scalar overall opacity or sparse overall, fill and stroke factors; omitted factors inherit.                                                                 |
-| `shadow?`      | `"none" \| "sm" \| "lg" \| "xl" \| "2xl" \| "md" \| { preset?: "none" \| "sm" \| "lg" \| "xl" \| "2xl" \| "md" \| undefined; offsetX?: number \| undefined; offsetY?: number \| undefined; blur?: number \| undefined; color?: string \| undefined; opacity?: number \| undefined; }` | —       | Drop shadow on the primary geometry.                                                                                                                          |
+| `shadow?`      | `"none" \| "sm" \| "md" \| "lg" \| "xl" \| "2xl" \| { preset?: "none" \| "sm" \| "md" \| "lg" \| "xl" \| "2xl" \| undefined; offsetX?: number \| undefined; offsetY?: number \| undefined; blur?: number \| undefined; color?: string \| undefined; opacity?: number \| undefined; }` | —       | Drop shadow on the primary geometry.                                                                                                                          |
 | `stroke?`      | `ZodInfer<typeof NodeStyleSchema.shape["stroke"]>`                                                                                                                                                                                                                                    | —       | Stroke paint for primary geometry: contextual color or IRPaint.                                                                                               |
 | `strokeWidth?` | `number`                                                                                                                                                                                                                                                                              | —       | Stroke width in user units. Defaults to 1 if no width is inherited.                                                                                           |
 | `textColor?`   | `string \| number`                                                                                                                                                                                                                                                                    | —       | Node text color. A number derives from the effective node color; `contrast` selects black or white from the resolved static fill. Defaults to `currentColor`. |

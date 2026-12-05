@@ -43,30 +43,10 @@ describe('@retikz/graph 封装边界', () => {
       namespace: 'graph',
       type: 'relation',
     });
-    expect(graphExports.blockDefinition).toBeDefined();
-    expect(graphExports.blockProviderKey).toEqual({
-      capability: 'composite',
-      namespace: 'graph',
-      type: 'block',
-    });
-    expect(graphExports.blockHeaderDefinition).toBeDefined();
-    expect(graphExports.blockHeaderProviderKey).toEqual({
-      capability: 'composite',
-      namespace: 'graph',
-      type: 'blockHeader',
-    });
-    expect(graphExports.blockSectionDefinition).toBeDefined();
-    expect(graphExports.blockSectionProviderKey).toEqual({
-      capability: 'composite',
-      namespace: 'graph',
-      type: 'blockSection',
-    });
-    expect(graphExports.blockRowDefinition).toBeDefined();
-    expect(graphExports.blockRowProviderKey).toEqual({
-      capability: 'composite',
-      namespace: 'graph',
-      type: 'blockRow',
-    });
+    expect(graphExports).not.toHaveProperty('blockDefinition');
+    expect(graphExports).not.toHaveProperty('blockHeaderDefinition');
+    expect(graphExports).not.toHaveProperty('blockSectionDefinition');
+    expect(graphExports).not.toHaveProperty('blockRowDefinition');
     expect(graphExports.GraphSchema).toBeDefined();
     expect(graphExports.GraphDefaultsSchema).toBeDefined();
     expect(graphExports.GraphRuleSchema).toBeDefined();
@@ -81,10 +61,10 @@ describe('@retikz/graph 封装边界', () => {
     expect(graphExports.GraphSurfaceDefaultsSchema).toBeDefined();
     expect(graphExports.EntitySchema).toBeDefined();
     expect(graphExports.RelationSchema).toBeDefined();
-    expect(graphExports.BlockSchema).toBeDefined();
-    expect(graphExports.BlockHeaderSchema).toBeDefined();
-    expect(graphExports.BlockSectionSchema).toBeDefined();
-    expect(graphExports.BlockRowSchema).toBeDefined();
+    expect(graphExports).not.toHaveProperty('BlockSchema');
+    expect(graphExports).not.toHaveProperty('BlockHeaderSchema');
+    expect(graphExports).not.toHaveProperty('BlockSectionSchema');
+    expect(graphExports).not.toHaveProperty('BlockRowSchema');
     expect(graphExports).not.toHaveProperty('BlockCellSchema');
     expect(graphExports).not.toHaveProperty('GraphChildSchema');
     expect(graphExports).not.toHaveProperty('GraphContentChildSchema');
@@ -92,10 +72,10 @@ describe('@retikz/graph 封装边界', () => {
     expect(graphExports.createEntity).toBeTypeOf('function');
     expect(graphExports.createRelation).toBeTypeOf('function');
     expect(graphExports.createGraph).toBeTypeOf('function');
-    expect(graphExports.createBlock).toBeTypeOf('function');
-    expect(graphExports.createBlockHeader).toBeTypeOf('function');
-    expect(graphExports.createBlockSection).toBeTypeOf('function');
-    expect(graphExports.createBlockRow).toBeTypeOf('function');
+    expect(graphExports).not.toHaveProperty('createBlock');
+    expect(graphExports).not.toHaveProperty('createBlockHeader');
+    expect(graphExports).not.toHaveProperty('createBlockSection');
+    expect(graphExports).not.toHaveProperty('createBlockRow');
     expect(graphExports.createGraphDefinitions).toBeTypeOf('function');
     expect(graphExports.createGraphProviders).toBeTypeOf('function');
   });
