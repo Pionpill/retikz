@@ -17,7 +17,7 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 
 <ComponentPreview files="path-starts" mode="simple" type="illustration" />
 
-路径编译器用 <ApiSourceLink label="observeReferences" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={199}>`observeReferences`</ApiSourceLink> 包住 `compilePath`，记录这次端点查询。<ApiSourceLink label="recordComputed" path="packages/kernel/reconciler/src/weave/manager.ts" startLine={346}>`recordComputed`</ApiSourceLink> 将读取写入路径的候选状态，再由 <ApiSourceLink label="updateEntryReadDependencies" path="packages/kernel/reconciler/src/weave/state/tracker.ts" startLine={75}>`updateEntryReadDependencies`</ApiSourceLink> 更新正反两个方向的索引：
+路径编译器用 <ApiSourceLink label="observeReferences" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={274}>`observeReferences`</ApiSourceLink> 包住 `compilePath`，记录这次端点查询。<ApiSourceLink label="recordComputed" path="packages/kernel/reconciler/src/weave/manager.ts" startLine={400}>`recordComputed`</ApiSourceLink> 将读取写入路径的候选状态，再由 <ApiSourceLink label="updateEntryReadDependencies" path="packages/kernel/reconciler/src/weave/state/tracker.ts" startLine={71}>`updateEntryReadDependencies`</ApiSourceLink> 更新正反两个方向的索引：
 
 | 状态字段                | 本例写入什么                                                   | 调度时如何使用                                     |
 | ----------------------- | -------------------------------------------------------------- | -------------------------------------------------- |
@@ -39,11 +39,11 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 | `require`（读取前就绪） | 消费者现在就要结果。如果生产者的相应阶段还没完成，就在当前调用中先完成它；已完成则直接返回。若再次要求正在执行的同一阶段，队列报告依赖环。 |
 | `flush`（推进）         | 依次处理队列，并继续处理执行中追加的任务。被读取方提前完成的阶段不再重复执行。                                                             |
 
-本次编辑直接改的是 A。调度器先为 A 登记 `compile` 和 `output` 两个任务，而不是先给两条路径都排队。反过来，如果路径先执行并读取 A，<ApiSourceLink label="lookup" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={184}>`lookup`</ApiSourceLink> 会调用 `ensure(A)`：若 A 有待处理的请求，先核对其依赖，再在当前调用栈里 `require` A 的 `compile` 任务。绑定就绪后，查询优先取本批执行产生的 `bindings`；A 未在本批执行时，沿用 `A.current.contribution.bindings`。路径需要的是 A 的几何，不必等 A 完成绘制输出。
+本次编辑直接改的是 A。调度器先为 A 登记 `compile` 和 `output` 两个任务，而不是先给两条路径都排队。反过来，如果路径先执行并读取 A，<ApiSourceLink label="lookup" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={200}>`lookup`</ApiSourceLink> 会调用 `ensure(A)`：若 A 有待处理的请求，先核对其依赖，再在当前调用栈里 `require` A 的 `compile` 任务。绑定就绪后，查询优先取本批执行产生的 `bindings`；A 未在本批执行时，沿用 `A.current.contribution.bindings`。路径需要的是 A 的几何，不必等 A 完成绘制输出。
 
 ## 只传播发生变化的读取
 
-A 的 `compile` 任务完成时，队列调用 <ApiSourceLink label="notifyConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={135}>`notifyConsumers`</ApiSourceLink>。它从 A 的候选状态读取 `consumers`，再逐条查询 `consumer.dependencies.get(A)`。对于本例中名称未变的绑定，<ApiSourceLink label="compareReferenceGeometry" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={36}>`compareReferenceGeometry`</ApiSourceLink> 比较的是 **A 上次提交的绑定几何** 和 **本批执行产生的绑定几何**：中心读取分别求出新旧中心坐标再比较；边界读取则比较形状与边界定义、矩形、边距及参数，并非只比最终端点。
+A 的 `compile` 任务完成时，队列调用 <ApiSourceLink label="notifyConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={138}>`notifyConsumers`</ApiSourceLink>。它从 A 的候选状态读取 `consumers`，再逐条查询 `consumer.dependencies.get(A)`。对于本例中名称未变的绑定，<ApiSourceLink label="compareReferenceGeometry" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={20}>`compareReferenceGeometry`</ApiSourceLink> 比较的是 **A 上次提交的绑定几何** 和 **本批执行产生的绑定几何**：中心读取分别求出新旧中心坐标再比较；边界读取则比较形状与边界定义、矩形、边距及参数，并非只比最终端点。
 
 A 的位置不变，最小尺寸从 40 增至 80：
 
@@ -54,4 +54,4 @@ A 的位置不变，最小尺寸从 40 增至 80：
 
 现有功能用例为两条路径分别统计编译回调：更新后，中心路径的调用次数不变，边界路径增加一次，最终结果与完整编译一致。
 
-中心读取相等，通知循环直接跳过这条路径。边界读取不同，`notify` 把边界路径上次的 `contribution` 作为待核对的结果，登记它的 `compile` 和 `output` 任务。**入队不等于丢弃缓存**：执行时，<ApiSourceLink label="matchWeaveReferences" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={21}>`matchWeaveReferences`</ApiSourceLink> 按路径保存的读取重新核对绑定和几何。本例的边界已变，整条旧路径不能直接复用。这也是为什么只需从直接变化的 A 开始调度。
+中心读取相等，通知循环直接跳过这条路径。边界读取不同，`notify` 把边界路径上次的 `contribution` 作为待核对的结果，登记它的 `compile` 和 `output` 任务。**入队不等于丢弃缓存**：执行时，<ApiSourceLink label="matchWeaveReferences" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={55}>`matchWeaveReferences`</ApiSourceLink> 按路径保存的读取重新核对绑定和几何。本例的边界已变，整条旧路径不能直接复用。这也是为什么只需从直接变化的 A 开始调度。

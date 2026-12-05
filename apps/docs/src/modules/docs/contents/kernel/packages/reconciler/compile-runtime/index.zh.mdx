@@ -13,8 +13,8 @@ description: 从运行环境的创建过程理解编译器共用的配置、宿�
 
 | 类型                                                                                                                                                                      | 重要成员                                 | 何时准备                                                   |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------- |
-| <ApiSourceLink label="SharedCompileContext" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={93}>`SharedCompileContext`</ApiSourceLink>        | `registries`、`host`、`layout`、`limits` | 从编译选项建立；根执行为宿主测量器加上独立缓存             |
-| <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={189}>`ExecutionCompileContext`</ApiSourceLink> | `theme`、`compositeInputs`、`padding`    | 收到根声明后解析，不能从上一张图照搬                       |
+| <ApiSourceLink label="SharedCompileContext" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={92}>`SharedCompileContext`</ApiSourceLink>        | `registries`、`host`、`layout`、`limits` | 从编译选项建立；根执行为宿主测量器加上独立缓存             |
+| <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={188}>`ExecutionCompileContext`</ApiSourceLink> | `theme`、`compositeInputs`、`padding`    | 收到根声明后解析，不能从上一张图照搬                       |
 | <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/compile/runtime/state/state.ts" startLine={23}>`CompileState`</ApiSourceLink>                    | `execution`、`workspace`、`composite`    | 创建根运行环境时分配，分别服务于树遍历、产物归集和组件试算 |
 
 执行器从 `runtime.context` 读取编译所需的配置和服务。它的类型 `CompileContext` 由两部分组成：一部分可以跨次编译共享，另一部分随本次编译的输入确定。
@@ -40,7 +40,7 @@ export type CompileContext = SharedCompileContext & ExecutionCompileContext;
 
 ## registries：按声明找到实现
 
-注册表按能力分开，只有复合组件使用专门的索引类型（<ApiSourceLink label="CompileContextRegistries" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={45} endLine={64}>`CompileContextRegistries`</ApiSourceLink>）：
+注册表按能力分开，只有复合组件使用专门的索引类型（<ApiSourceLink label="CompileContextRegistries" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={46} endLine={64}>`CompileContextRegistries`</ApiSourceLink>）：
 
 ```ts
 export type CompileContextRegistries = Readonly<{
@@ -76,7 +76,7 @@ A 声明一种形状，编译器从 `shapeRegistry` 找形状定义；路径连�
 
 ## host：把宿主能力接入编译
 
-执行器总能调用文字测量服务，TeX 转换则取决于宿主是否提供钩子（<ApiSourceLink label="CompileContextHost" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={67} endLine={72}>`CompileContextHost`</ApiSourceLink>）：
+执行器总能调用文字测量服务，TeX 转换则取决于宿主是否提供钩子（<ApiSourceLink label="CompileContextHost" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={68} endLine={72}>`CompileContextHost`</ApiSourceLink>）：
 
 ```ts
 export type CompileContextHost = Readonly<{
@@ -87,7 +87,7 @@ export type CompileContextHost = Readonly<{
 
 `host.measureText` 是执行器请求文字度量的入口；宿主未提供实现时使用默认测量器。另一个成员 `lowerTex` 是可选的 TeX 转换钩子。根运行环境复用宿主服务，但会包装测量函数，因此**函数可以跨次复用，测量结果只在本次根编译中共享**。
 
-假设 A、B 都需要以相同字体测量「X」。第一次请求没有命中，<ApiSourceLink label="createCachedTextMeasurer" path="packages/kernel/reconciler/src/compile/runtime/text-cache.ts" startLine={5}>`createCachedTextMeasurer`</ApiSourceLink> 调用宿主测量器，保存宽、高、上升和下降距离。第二次请求即使来自另一棵子树，也可以直接取回度量值的副本。缓存键包含**文本、字号、字体族、字重和字形样式**，不含节点名和坐标。
+假设 A、B 都需要以相同字体测量「X」。第一次请求没有命中，<ApiSourceLink label="createCachedTextMeasurer" path="packages/kernel/reconciler/src/compile/runtime/text-cache.ts" startLine={15}>`createCachedTextMeasurer`</ApiSourceLink> 调用宿主测量器，保存宽、高、上升和下降距离。第二次请求即使来自另一棵子树，也可以直接取回度量值的副本。缓存键包含**文本、字号、字体族、字重和字形样式**，不含节点名和坐标。
 
 | 接下来的请求                                   | 是否再次调用宿主测量器           |
 | ---------------------------------------------- | -------------------------------- |
@@ -98,7 +98,7 @@ export type CompileContextHost = Readonly<{
 
 ## layout 与 limits：布局按什么尺度算，展开到哪里停止
 
-布局参数与执行限制分别由两个类型描述（<ApiSourceLink label="CompileContextLayout" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={75} endLine={82}>`CompileContextLayout`</ApiSourceLink>、<ApiSourceLink label="CompileContextLimits" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={85} endLine={90}>`CompileContextLimits`</ApiSourceLink>）：
+布局参数与执行限制分别由两个类型描述（<ApiSourceLink label="CompileContextLayout" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={76} endLine={82}>`CompileContextLayout`</ApiSourceLink>、<ApiSourceLink label="CompileContextLimits" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={84} endLine={90}>`CompileContextLimits`</ApiSourceLink>）：
 
 ```ts
 export type CompileContextLayout = Readonly<
@@ -120,7 +120,7 @@ export type CompileContextLimits = Readonly<{
 
 ## theme、compositeInputs 与 padding：本次根声明带来了什么
 
-根运行环境在共享配置之上组装本次执行的上下文（<ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/compile/runtime/runtime.ts" startLine={27} endLine={33}>`createCompileRuntime`</ApiSourceLink>）：
+根运行环境在共享配置之上组装本次执行的上下文（<ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/compile/runtime/runtime.ts" startLine={21} endLine={33}>`createCompileRuntime`</ApiSourceLink>）：
 
 ```ts
 context: {

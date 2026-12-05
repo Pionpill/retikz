@@ -13,8 +13,8 @@ Given the root declaration, <ApiSourceLink label="createCompileRuntime" path="pa
 
 | Type                                                                                                                                                                      | Key members                              | When they are prepared                                                             |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------- |
-| <ApiSourceLink label="SharedCompileContext" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={93}>`SharedCompileContext`</ApiSourceLink>        | `registries`, `host`, `layout`, `limits` | From compile options; each root execution wraps the host measurer in its own cache |
-| <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={189}>`ExecutionCompileContext`</ApiSourceLink> | `theme`, `compositeInputs`, `padding`    | Resolved for this root, not copied from the previous scene                         |
+| <ApiSourceLink label="SharedCompileContext" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={92}>`SharedCompileContext`</ApiSourceLink>        | `registries`, `host`, `layout`, `limits` | From compile options; each root execution wraps the host measurer in its own cache |
+| <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={188}>`ExecutionCompileContext`</ApiSourceLink> | `theme`, `compositeInputs`, `padding`    | Resolved for this root, not copied from the previous scene                         |
 | <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/compile/runtime/state/state.ts" startLine={23}>`CompileState`</ApiSourceLink>                    | `execution`, `workspace`, `composite`    | Allocated for traversal, collecting outputs, and composite probes respectively     |
 
 The executor reads its configuration and services from `runtime.context`. Its type, `CompileContext`, combines two parts: one can be shared across compilations, while the other is determined by the input for this run.
@@ -40,7 +40,7 @@ export type CompileContext = SharedCompileContext & ExecutionCompileContext;
 
 ## registries: finding the implementation for a declaration
 
-Definitions are grouped by capability; composites have their own index type (<ApiSourceLink label="CompileContextRegistries" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={45} endLine={64}>`CompileContextRegistries`</ApiSourceLink>):
+Definitions are grouped by capability; composites have their own index type (<ApiSourceLink label="CompileContextRegistries" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={46} endLine={64}>`CompileContextRegistries`</ApiSourceLink>):
 
 ```ts
 export type CompileContextRegistries = Readonly<{
@@ -76,7 +76,7 @@ To extend a drawing capability, find its registry in the table below. For exampl
 
 ## host: calling services supplied by the host
 
-Text measurement is always available to the executor; TeX lowering depends on the host (<ApiSourceLink label="CompileContextHost" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={67} endLine={72}>`CompileContextHost`</ApiSourceLink>):
+Text measurement is always available to the executor; TeX lowering depends on the host (<ApiSourceLink label="CompileContextHost" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={68} endLine={72}>`CompileContextHost`</ApiSourceLink>):
 
 ```ts
 export type CompileContextHost = Readonly<{
@@ -87,7 +87,7 @@ export type CompileContextHost = Readonly<{
 
 The executor calls `host.measureText` for text metrics, using a fallback if the host supplied no measurer. The optional `lowerTex` hook handles TeX lowering. A root runtime wraps the underlying measurer: **the service may be shared across runs, but its cached metrics belong to one root compilation**.
 
-Suppose nodes A and B both need the metrics for “X” in the same font. On the first miss, <ApiSourceLink label="createCachedTextMeasurer" path="packages/kernel/reconciler/src/compile/runtime/text-cache.ts" startLine={5}>`createCachedTextMeasurer`</ApiSourceLink> calls the host measurer and stores the width, height, ascent, and descent. A second request can get a copy of those metrics, even in a different subtree of the same run. The key comprises **text, font size, family, weight, and style**. It does not include the node name or its coordinates.
+Suppose nodes A and B both need the metrics for “X” in the same font. On the first miss, <ApiSourceLink label="createCachedTextMeasurer" path="packages/kernel/reconciler/src/compile/runtime/text-cache.ts" startLine={15}>`createCachedTextMeasurer`</ApiSourceLink> calls the host measurer and stores the width, height, ascent, and descent. A second request can get a copy of those metrics, even in a different subtree of the same run. The key comprises **text, font size, family, weight, and style**. It does not include the node name or its coordinates.
 
 | Next request                                                                                   | Does it call the underlying measurer again?           |
 | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
@@ -98,7 +98,7 @@ Suppose nodes A and B both need the metrics for “X” in the same font. On the
 
 ## layout and limits: units, precision, and bounds on work
 
-Layout settings and execution limits have separate types (<ApiSourceLink label="CompileContextLayout" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={75} endLine={82}>`CompileContextLayout`</ApiSourceLink> and <ApiSourceLink label="CompileContextLimits" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={85} endLine={90}>`CompileContextLimits`</ApiSourceLink>):
+Layout settings and execution limits have separate types (<ApiSourceLink label="CompileContextLayout" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={76} endLine={82}>`CompileContextLayout`</ApiSourceLink> and <ApiSourceLink label="CompileContextLimits" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={84} endLine={90}>`CompileContextLimits`</ApiSourceLink>):
 
 ```ts
 export type CompileContextLayout = Readonly<
@@ -120,7 +120,7 @@ The two `limits` constrain work, not drawing size. `maxCompositeDepth` bounds re
 
 ## theme, compositeInputs, and padding: settings for this root
 
-The root runtime builds the context for this execution on top of the shared configuration (<ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/compile/runtime/runtime.ts" startLine={27} endLine={33}>`createCompileRuntime`</ApiSourceLink>):
+The root runtime builds the context for this execution on top of the shared configuration (<ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/compile/runtime/runtime.ts" startLine={21} endLine={33}>`createCompileRuntime`</ApiSourceLink>):
 
 ```ts
 context: {
