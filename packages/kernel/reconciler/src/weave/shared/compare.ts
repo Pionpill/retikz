@@ -29,9 +29,14 @@ export const compareTextBlocks = (
 ): boolean => {
   if (previous === current) return true;
   if (previous === undefined || current === undefined) return false;
+  // 省略标记与末尾文字能否作为同一样式一起测量也取决于外观。
+  appearance ||= previous.textOverflow?.mode === 'ellipsis';
   if (
     !compareProperties(previous.font, current.font) ||
     previous.textAlign !== current.textAlign ||
+    previous.textWrap !== current.textWrap ||
+    previous.textOverflow?.mode !== current.textOverflow?.mode ||
+    previous.textOverflow?.maxLines !== current.textOverflow?.maxLines ||
     previous.maxTextWidth !== current.maxTextWidth ||
     previous.lineHeight !== current.lineHeight ||
     (appearance && previous.color !== current.color) ||

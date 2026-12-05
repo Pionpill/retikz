@@ -27,11 +27,11 @@ const discriminatorOf = (value: JsonRecord): string | undefined => {
 
 /**
  * 合并两个正式 Source 值
- * @description array、scalar、false、null 与不同 discriminator 整体替换；同 discriminator 的 object 逐字段合并。空对象和空 font 不产生覆盖
+ * @description array、scalar、false、null、font、textOverflow 与不同 discriminator 整体替换；同 discriminator 的 object 逐字段合并。空对象和空 font 不产生覆盖
  */
 const mergeSourceValue = (base: unknown, override: unknown, field: string | undefined = undefined): unknown => {
   if (override === undefined || !hasDefinedValue(override, field)) return cloneValue(base);
-  if (field === 'font') return cloneValue(override);
+  if (field === 'font' || field === 'textOverflow') return cloneValue(override);
   if (!isPlainRecord(base) || !isPlainRecord(override)) return cloneValue(override);
 
   const baseDiscriminator = discriminatorOf(base);
@@ -66,7 +66,7 @@ export const mergePlotDefaults = (
 ): IRPlotDefaults => mergeSourceValue(base ?? {}, override) ?? {};
 
 /**
- * 合并一个 guide 文本样式；非空 font 作为一个原子字段替换
+ * 合并一个 guide 文本样式；非空 font 与 textOverflow 作为原子字段整体替换
  * @template T 合并后保留的参考线文本样式结构类型
  */
 export const mergeGuideTextStyle = <T extends object>(base: T | undefined, override: object | undefined): T =>

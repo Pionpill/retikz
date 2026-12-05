@@ -164,6 +164,19 @@ Each column uses one width setting: short text above and the same longer sentenc
 
 A fixed width must accommodate the effective minimum size, padding, and shape geometry. If an indivisible grapheme or formula still cannot fit, compilation fails rather than clipping it or shrinking its font. See [text](/kernel/components/node/text#multiple-lines-and-wrapping) for multiline and mixed-segment limits.
 
+### Wrapping and overflow
+
+To show at most three lines, set the overflow policy on the body layout:
+
+```tsx
+<Node
+  text={'First paragraph\nSecond paragraph'}
+  layout={{ maxTextWidth: 80, textOverflow: { mode: 'ellipsis', maxLines: 3 } }}
+/>
+```
+
+Text wraps to the available width by default. Exactly three lines need no marker; a fourth line makes the third reserve room for `…`. Hard breaks and empty lines count. Set `textWrap: 'nowrap'` to disable soft wrapping without losing hard breaks. On width overflow, `clip` crops to the line rectangle (even through a glyph), `truncate` keeps only whole graphemes or formulas, and `ellipsis` reserves space for a marker. If the marker cannot fit, the line stays empty. Omitting `textOverflow` does not discard text.
+
 ## Additional notes
 
 Put visual properties in `style`, and size and text layout in `layout`. [Scope](/kernel/components/scope/usage) supplies shared defaults.

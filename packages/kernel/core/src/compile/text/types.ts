@@ -1,7 +1,7 @@
 import type { Position } from '@retikz/math';
 
 import type { TextFont, TextInlineSegment, TextMeasurer } from '../../contract';
-import type { IRBoundaryLabel } from '../../schemas';
+import type { IRTextFlow, IRBoundaryLabel } from '../../schemas';
 import type { CompileWarningCode } from '../shared';
 import type { LoweredTexPath, TexLowerer } from './tex';
 
@@ -20,6 +20,8 @@ type InlineSegmentPaint = {
 
 /** 混排行当前外观，独立于测量结果 */
 export type TextLinePaint = {
+  /** 省略标记继承的作者行外观 */
+  readonly lineStyle?: InlineSegmentPaint;
   /** 块继承色 */
   readonly color?: string;
   /** 块透明度 */
@@ -36,6 +38,8 @@ export type TextLayoutContext = {
   lowerTex?: TexLowerer;
   /** 块级字体 */
   font: TextFont;
+  /** 固定外框求解时收集实际候选行宽；不参与文本度量结果 */
+  observeLineWidth?: (width: number) => void;
   /** 接收混排行布局与公式降解产生的诊断 */
   warn: (code: CompileWarningCode, message: string) => void;
 };
@@ -81,6 +85,8 @@ export type InlinePiece = InlineTextPiece | InlineTexPiece;
 
 /** 一行混排的布局结果 */
 export type CompiledTextLineLayout = {
+  /** 超宽行的可见裁区高度，其宽度为 width */
+  clipHeight?: number;
   /** 行宽 = Σ segment 宽 */
   width: number;
   /** 基线之上最大上伸（文字 ascent / 公式 height-depth） */
@@ -112,7 +118,7 @@ export type CompiledTextBlockLayout = {
 };
 
 /** 文本块有效行高与宿主提供的宽度预算 */
-export type TextBlockLayoutOptions = {
+export type TextBlockLayoutOptions = IRTextFlow & {
   /** 已确定并缩放的行高 */
   lineHeight: number;
   /** 自动折行预算，省略时只处理硬换行 */

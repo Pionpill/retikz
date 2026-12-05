@@ -489,4 +489,23 @@ describe('Plot Source 默认并引导下降', () => {
     expect(legend.label.textColor).toBe('#dc2626');
     expect(legend.title.textColor).toBe('currentColor');
   });
+
+  it('局部 textOverflow 整体替换主题默认值，不残留旧 maxLines', () => {
+    const resolvedAxis = resolveAxis(
+      {
+        defaultPlot: {
+          typography: { textOverflow: { mode: 'ellipsis', maxLines: 1 } },
+          axis: { title: { textOverflow: { mode: 'ellipsis', maxLines: 2 } } },
+        },
+      },
+      {
+        type: 'axis',
+        dimension: 'x',
+        title: { text: 'Revenue', textOverflow: { mode: 'truncate' } },
+      },
+    );
+
+    expect(resolvedAxis.title).toMatchObject({ textOverflow: { mode: 'truncate' } });
+    expect((resolvedAxis.title as { textOverflow?: { maxLines?: number } }).textOverflow?.maxLines).toBeUndefined();
+  });
 });

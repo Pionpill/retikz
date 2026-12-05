@@ -50,6 +50,8 @@ const textStyleProps = (style: GuideTextStyle | undefined): GuideTextStyle => ({
   ...(style?.opacity !== undefined ? { opacity: style.opacity } : {}),
   ...(style?.textAlign !== undefined ? { textAlign: style.textAlign } : {}),
   ...(style?.lineHeight !== undefined ? { lineHeight: style.lineHeight } : {}),
+  ...(style?.textWrap !== undefined ? { textWrap: style.textWrap } : {}),
+  ...(style?.textOverflow !== undefined ? { textOverflow: style.textOverflow } : {}),
   ...(style?.maxTextWidth !== undefined ? { maxTextWidth: style.maxTextWidth } : {}),
   ...(style?.rotate !== undefined ? { rotate: style.rotate } : {}),
 });

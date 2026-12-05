@@ -63,7 +63,10 @@ export const measureNodeBody = (
   };
 
   /** 前向求值一个正文 budget 对应的真实 content、shape 与 allocation width */
-  const evaluateContentCandidate = (textWidthBudget: number | undefined) => {
+  const evaluateContentCandidate = (
+    textWidthBudget: number | undefined,
+    observeLineWidth?: (width: number) => void,
+  ) => {
     const contentLayout =
       prepared?.content ??
       layoutNodeContent({
@@ -72,6 +75,7 @@ export const measureNodeBody = (
         texLowering,
         lineHeight,
         maxTextWidth: textWidthBudget,
+        observeLineWidth,
         minimumTextWidth,
       });
     const circumscribed = layoutNodeShape(
@@ -101,6 +105,73 @@ export const measureNodeBody = (
       canon.text === undefined
     )
       return selectedCandidate;
+    if (canon.text.textOverflow) {
+      // 外框必然容纳带 padding（及容器分配下的 margin）的正文；先验证最宽候选，矩形可直接精确命中。
+      const cos = Math.abs(Math.cos(rotateDeg * DEG_TO_RAD));
+      const hostBudget =
+        fixedVisualWidth !== undefined
+          ? Math.max(0, fixedVisualWidth - paddingLeft - paddingRight)
+          : cos > 1e-12
+            ? Math.max(0, widthConstraint / cos - margin.left - margin.right - paddingLeft - paddingRight)
+            : selectedCandidate.contentLayout.textWidth;
+      const upper = Math.min(explicitMaxTextWidth ?? Infinity, hostBudget);
+      const breakpoints = new Set<number>();
+      const recordBreakpoint = (width: number) => {
+        if (width > 0 && width < upper) breakpoints.add(width);
+      };
+      const observe = canon.text.textWrap === 'nowrap' ? undefined : recordBreakpoint;
+      let smallest = selectedCandidate;
+      const track = (candidate: typeof selectedCandidate) => {
+        if (candidateWidth(candidate) < candidateWidth(smallest)) smallest = candidate;
+        return candidate;
+      };
+      const atUpper = track(upper === explicitMaxTextWidth ? selectedCandidate : evaluateContentCandidate(upper));
+      if (upper === 0 || candidateWidth(atUpper) <= widthConstraint) return atUpper;
+      // 排版行数改变会改变外接高度；沿候选行宽探测，不能把零宽失败当作无解。
+      let previous = upper;
+      let previousHeight = atUpper.contentLayout.textHeight;
+      const heightJumpIntervals: Array<[number, number]> = [];
+      let best: typeof atUpper | undefined;
+      for (let i = 1; i <= MAX_ALLOCATION_REFLOW_ATTEMPTS; i++) {
+        const width = upper * (1 - i / MAX_ALLOCATION_REFLOW_ATTEMPTS);
+        const candidate = track(evaluateContentCandidate(width, observe));
+        if (candidateWidth(candidate) <= widthConstraint) {
+          best = candidate;
+          let lower = width;
+          for (let refine = 0; refine < MAX_ALLOCATION_REFLOW_ATTEMPTS; refine++) {
+            const mid = (lower + previous) / 2;
+            if (mid === lower || mid === previous) break;
+            const next = evaluateContentCandidate(mid);
+            if (candidateWidth(next) <= widthConstraint) {
+              lower = mid;
+              best = next;
+            } else previous = mid;
+          }
+          return best;
+        }
+        if (candidate.contentLayout.textHeight !== previousHeight) heightJumpIntervals.push([width, previous]);
+        previous = width;
+        previousHeight = candidate.contentLayout.textHeight;
+      }
+      // 黑盒外接形状可能仅在排版断点处可行；优先在高度跳变区间内按有界次数补查。
+      if (breakpoints.size > 0) {
+        const prioritized: Array<number> = [];
+        const fallback: Array<number> = [];
+        for (const width of [...breakpoints].sort((a, b) => b - a)) {
+          if (heightJumpIntervals.some(([low, high]) => width > low && width < high)) prioritized.push(width);
+          else fallback.push(width);
+        }
+        const candidates =
+          prioritized.length >= MAX_ALLOCATION_REFLOW_ATTEMPTS
+            ? prioritized.slice(0, MAX_ALLOCATION_REFLOW_ATTEMPTS)
+            : [...prioritized, ...fallback].slice(0, MAX_ALLOCATION_REFLOW_ATTEMPTS);
+        for (const width of candidates) {
+          const candidate = track(evaluateContentCandidate(width));
+          if (candidateWidth(candidate) <= widthConstraint) return candidate;
+        }
+      }
+      return smallest;
+    }
     let currentCandidate = selectedCandidate;
     let textWidthBudget = explicitMaxTextWidth ?? currentCandidate.contentLayout.textWidth;
 
