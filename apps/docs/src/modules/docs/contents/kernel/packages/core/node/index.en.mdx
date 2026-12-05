@@ -27,7 +27,7 @@ IRNode
 ├── style
 │   ├── fill / stroke / opacity
 │   └── shadow / textColor
-└── zIndex
+└── zIndex / animations / meta
 ```
 
 </DocColumn>
@@ -47,7 +47,7 @@ CanonicalNode
 ├── style
 │   ├── fill / stroke (Paint)
 │   └── shadow / dashPattern
-└── zIndex
+└── zIndex / animations / meta
 ```
 
 </DocColumn>
@@ -75,34 +75,34 @@ CompiledNode
 
 By responsibility, Node properties fall into seven groups that follow distinct paths through resolution and compilation:
 
-| Category             | Properties                      | Description                                                                                                                                      |
-| -------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Identity**         | `id`, `aliasIds`, `key`, `type` | Names the node, aliases, sibling slot, and element tag; id and aliases pass through resolution for anchor and path lookups                       |
-| **Transform**        | `position`, `rotate`, `scale`   | Controls placement, rotation, and scaling; resolution folds scale and normalizes position, while compilation solves final coordinates            |
-| **Text & layout**    | `text`, `layout`                | Defines body content, spacing, and sizing bounds; resolution fills defaults, while compilation measures wrapping, boxes, and guides              |
-| **Shape & boundary** | `shape`, `boundary`             | Separates visual contour from the connection surface; resolution binds definitions, while compilation solves geometry, anchors, and shape output |
-| **Labels**           | `label`                         | Defines perimeter annotations; resolution expands default label styles, while compilation places and emits them                                  |
-| **Drawing style**    | `style`                         | Controls fill, stroke, opacity, shadow, and text color; resolution inherits theme defaults and derives contrast colors for emission              |
-| **Stacking**         | `zIndex`                        | Controls explicit draw order; passed through resolution and applied when ordering rendered primitives                                            |
+| Category             | Properties                      | Description                                                                                                                                                |
+| -------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Identity**         | `id`, `aliasIds`, `key`, `type` | Names the node, aliases, sibling slot, and element tag; id and aliases pass through resolution for anchor and path lookups                                 |
+| **Transform**        | `position`, `rotate`, `scale`   | Controls placement, rotation, and scaling; resolution folds scale and normalizes position, while compilation solves final coordinates                      |
+| **Text & layout**    | `text`, `layout`                | Defines body content, spacing, and sizing bounds; resolution fills defaults, while compilation measures wrapping, boxes, and guides                        |
+| **Shape & boundary** | `shape`, `boundary`             | Separates visual contour from the connection surface; resolution binds definitions, while compilation solves geometry, anchors, and shape output           |
+| **Labels**           | `label`                         | Defines perimeter annotations; resolution expands default label styles, while compilation places and emits them                                            |
+| **Visual effects**   | `style`, `zIndex`, `animations` | Controls fill, stroke, opacity, shadow, text color, draw order, and animation tracks; resolution inherits theme defaults and validates tracks for emission |
+| **External data**    | `meta`                          | Carries custom JSON metadata attached to the node; does not affect layout or geometry and passes through unchanged to Scene primitives                     |
 
 Two transitions drive these three layers: <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> produces `CanonicalNode`, and <ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink> orchestrates <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={31}>`layoutNode`</ApiSourceLink> and <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={75}>`emitNode`</ApiSourceLink> to emit `CompiledNode`. Below, <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={166}>`PreparedNodeCompilation`</ApiSourceLink> lets callers supply validated `content`, `frame`, `placement`, `labels`, or `overall` slices so Core skips completed sub-stages and computes only missing parts:
 
-<ComponentPreview files="node-flow" size="lg" hideCode type="flow" />
+<ComponentPreview files="node-flow" mode="simple" type="flow" />
 
 ## Resolution: color derivation, capability binding, and scale folding
 
 Beyond the shared style inheritance, Theme palettes, and contextual color mixing covered in [Contract / Declaration Resolution](/kernel/packages/core/resolution), <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> follows a five-step dependency chain: resolve effective fill and contrast text colors, expand insets and guard invalid widths, bind `shape` so omitted `boundary` can reuse it, resolve paint and content, and finally fold per-axis `scale` into sizing and fonts:
 
-<ComponentPreview files="node-resolve-flow" size="sm" hideCode type="flow" />
+<ComponentPreview files="node-resolve-flow" mode="simple" type="flow" />
 
 The concrete inputs, <ApiSourceLink label="NodeResolveContext" path="packages/kernel/core/src/resolve/node/types.ts" startLine={229}>`NodeResolveContext`</ApiSourceLink> registries, and `resolveNodeShape` lookup path map onto the contract below:
 
-<ComponentPreview files="node-resolve" size="xxxl" hideCode type="illustration" />
+<ComponentPreview files="node-resolve" mode="simple" type="code" />
 
 | Resolution step                | Core inputs                                             | Fixed during resolve                                                                                                                                                      |
 | ------------------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Contrast & label expansion** | `style`, `label`, `scopeDefaults.node.label`            | Resolves primary `fill`/`stroke`/`textColor`, derives high-contrast default text color, and expands labels                                                                |
-| **Spacing & upfront check**    | `padding`, `margin`, `minimumSize`, `width`, `scale`    | Expands four-sided insets (`padding: 8`, `margin: 0`); throws `RetikzCoreErrorCode.Resolve` if `width < minimumSize.width`                                                |
+| **Spacing & upfront check**    | `padding`, `margin`, `minimumSize`, `width`, `scale`    | Expands four-sided insets (`padding: 8`, `margin: 0`) and checks fixed-width vs. minimum-size constraints                                                                 |
 | **Shape & boundary binding**   | `shape`, `boundary`, `shapeRegistry`/`boundaryRegistry` | Maps authoring presets (`circle`, `diamond`, etc.) to definitions; omitted `boundary` reuses visual `shape`                                                               |
 | **Scale folding & position**   | `scale.x` / `scale.y`, `position`                       | Folds per-axis `scale` into spacing, sizing, width, and fonts; defaults `selfAnchor` to `'center'` when `kind` is `'anchor'`, delegating other forms to `resolvePosition` |
 
@@ -120,55 +120,78 @@ During compilation, <ApiSourceLink label="compileNode" path="packages/kernel/cor
   - **`content`**: body text, inline run, and lowered TeX primitives;
   - **`labels`**: per-label primitives and leader pins.
 
-<ComponentPreview files="node-compile-flow" size="xl" hideCode type="flow" />
+<ComponentPreview files="node-compile-flow" mode="simple" type="flow" />
 
 The concrete contracts for <ApiSourceLink label="NodeCompileContext" path="packages/kernel/core/src/compile/node/types.ts" startLine={174}>`NodeCompileContext`</ApiSourceLink>, <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={166}>`PreparedNodeCompilation`</ApiSourceLink>, <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={31}>`layoutNode`</ApiSourceLink>, and <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={75}>`emitNode`</ApiSourceLink> are shown below:
 
-<ComponentPreview files="node-compile" size="xxxl" hideCode type="illustration" />
+<ComponentPreview files="node-compile" mode="simple" type="code" />
 
-Below, we walk through the four core implementation stages of `compileNode` (`content ↔ frame`, `placement`, `labels`, and `emit`). For user-facing box model visuals and Shape/Boundary connection rules, see [Components / Node Implementation](/kernel/components/node/mechanism).
+Below, we map out `Prepared` cache hit paths first, then walk through the four core implementation stages of `compileNode` (`content ↔ frame`, `placement`, `labels`, and `emit`). For user-facing box model visuals and Shape/Boundary connection rules, see [Components / Node Implementation](/kernel/components/node/mechanism).
+
+### `Prepared` cache hits and slice reuse
+
+Core holds no cross-run state itself, but <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={166}>`PreparedNodeCompilation`</ApiSourceLink> exposes multi-level hit points inside `layoutNode` and `emitNode`—from whole-pass short-circuits down to per-label slices—so callers can skip unchanged sub-work:
+
+<ComponentPreview files="node-prepared-flow" mode="simple" type="flow" />
+
+The table below summarizes relative compute cost (referencing Core's <ApiSourceLink label="node.bench.ts" path="packages/kernel/core/benchmarks/compile/node.bench.ts" startLine={1}>`node.bench.ts`</ApiSourceLink> workloads) and primary compute focus for each cacheable slot:
+
+| Category    | Cache slot                      | Compute cost | Summary                                                                      |
+| ----------- | ------------------------------- | ------------ | ---------------------------------------------------------------------------- |
+| **Overall** | `layout.overall + emit.overall` | High         | Whole-node short-circuit; skips nearly all layout & emit, leaving guides     |
+| `layout`    | `overall`                       | High         | Whole-layout short-circuit; skips text, frame, placement, and all labels     |
+|             | `content`                       | High         | Body text measurement, wrapping, baselines, and inline TeX lowering          |
+|             | `frame`                         | Medium-High  | Circumscribed shape sizing and bounded width-feedback reflow                 |
+|             | `placement`                     | Low          | Position evaluation, center offsets, and dual-space anchor inversion         |
+|             | `labels[i].measurement`         | Medium       | Per-label text and inline measurement (scales with label count)              |
+|             | `labels[i].placement`           | Medium-Low   | Per-label boundary sampling, offset placement, and upright rotation          |
+| `emit`      | `overall`                       | Medium       | Whole-emit short-circuit; skips all primitives, grouping, and `bounds`       |
+|             | `frame`                         | Low          | Shape provider primitive emission, paint registration, and snapshotting      |
+|             | `content`                       | Medium-Low   | Text, inline, and TeX primitive emission plus clip-path registration         |
+|             | `labels[i].overall`             | Medium-Low   | Per-label text primitive and `pin` leader emission (scales with label count) |
 
 ### `measureNodeBody`: coupled content and frame solver
 
 Function <ApiSourceLink label="measureNodeBody" path="packages/kernel/core/src/compile/node/measure.ts" startLine={15}>`measureNodeBody`</ApiSourceLink> jointly solves `layout.content` and `layout.frame`. Because circumscribed shapes such as circles, diamonds, and black-box custom shapes scale non-linearly with inner content size, a fixed `width` or parent `allocationWidthProposal` (which also accounts for `margin` and rotated width `|W·cos θ| + |H·sin θ|`) cannot always converge in a single pass. Core solves this with slice short-circuiting and bounded feedback:
 
-<ComponentPreview files="node-measure-feedback" size="lg" hideCode type="flow" />
+<ComponentPreview files="node-measure-feedback" mode="simple" type="flow" />
 
-- **`prepared.frame` short-circuit**: When a validated <ApiSourceLink label="NodeFrameLayout" path="packages/kernel/core/src/compile/node/types.ts" startLine={85}>`NodeFrameLayout`</ApiSourceLink> is supplied, shape circumscription and reflow loops are skipped entirely; its stored `contentWidthBudget` is passed directly to <ApiSourceLink label="layoutNodeContent" path="packages/kernel/core/src/compile/node/content/layout.ts" startLine={127}>`layoutNodeContent`</ApiSourceLink> to reuse or recompute `content`.
-- **Intrinsic minimum width and `clip` promotion**: Under `LayoutAxisProposalKind.Intrinsic` (`Minimum`), plain text constrains its budget to the widest unbreakable token (`measureMaxTextTokenWidth`), while `textOverflow` forces `nowrap` with budget `0`. Plain text that triggers `textOverflow.mode === 'clip'` promotes directly to the `inlineBlock` layout structure so `clipHeight` survives into emission.
-- **Two bounded 32-attempt solvers (`MAX_ALLOCATION_REFLOW_ATTEMPTS = 32`)**:
-  - **`textOverflow` path**: Extra wrapped lines can grow height and push a non-linear circumscribed shape wider, so naive proportional shrinking can miss feasible budgets. Core probes `hostBudget` first (rectangles usually converge immediately), then runs up to 32 linear downward steps across `[0, upper]` followed by up to 32 binary-refinement steps once feasible; meanwhile `observeLineWidth` records wrapping breakpoints and prioritizes height-jump intervals if the scan misses.
-  - **Standard wrap path**: Shrinks `textWidthBudget` iteratively by `widthConstraint / candidateWidth` with a `Number.EPSILON` floor step to prevent floating-point stagnation.
-- **Error boundaries and provider sandbox**: Exceeding a fixed `width` after convergence throws `RetikzCoreErrorCode.Compile`. When invoking a custom shape's `computeCircumscribedGeometry`, <ApiSourceLink label="layoutNodeShape" path="packages/kernel/core/src/compile/node/shape/layout.ts" startLine={14}>`layoutNodeShape`</ApiSourceLink> wraps unexpected errors as recoverable layout-probe errors (so parent containers can recover during trial probes) and validates finite non-negative dimensions plus an immutable `offset` snapshot via `guardProviderOutput`.
+- **Skip reflow on `frame` cache hit**: When a cached frame layout is valid, shape circumscription and feedback loops are skipped completely; Core reuses its recorded text-width budget directly to reuse or recompute body text.
+- **Minimum-width probing and text clipping**: When a parent container probes minimum width, plain text tightens its budget to the widest unbreakable word, while overflow-configured text disables wrapping. Plain text clipped by overflow automatically upgrades to block layout carrying a clip height for emission.
+- **Two bounded feedback solvers (up to 32 rounds)**:
+  - **With text overflow**: Extra wrapped lines make the node taller and can push non-linear shapes like circles or diamonds wider, so naive proportional shrinking can miss valid solutions. Core tries the upper budget first (rectangles typically converge in one shot), then steps down linearly and refines by binary search while recording wrap breakpoints.
+  - **Standard wrapping**: Shrinks the text width budget proportionally by `allowedWidth / measuredWidth` each round until the outer frame fits within the constraint.
 
 ### `placeNode`: decoupled centers and dual-space anchor alignment
 
 Type <ApiSourceLink label="NodeLayoutGeometry" path="packages/kernel/core/src/compile/node/types.ts" startLine={23}>`NodeLayoutGeometry`</ApiSourceLink> stores visual `rect` and `contentCenter` separately: in <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={31}>`layoutNode`</ApiSourceLink>, asymmetric `padding` (`(padding.right - padding.left) / 2`) and shape-declared `offset` shift the visual center away from the text center, so keeping both avoids recomputing offsets during emission and alignment-guide extraction.
 
-Placement branches into two paths:
+<ComponentPreview files="node-place-flow" mode="simple" type="flow" />
 
-- **Non-anchor positions**: Evaluates the local center directly via `evaluatePosition` (or reuses `prepared.placement`), applying `paddingOffset` and shape `offset` in one step.
-- **Self-anchor positions (`kind: 'anchor'`)**: `layoutNode` intentionally ignores any initial `prepared.placement` and delegates to <ApiSourceLink label="placeAnchorPositionedNode" path="packages/kernel/core/src/compile/node/placement.ts" startLine={34}>`placeAnchorPositionedNode`</ApiSourceLink> inside <ApiSourceLink label="placeNode" path="packages/kernel/core/src/compile/node/placement.ts" startLine={98}>`placeNode`</ApiSourceLink>:
+Placement splits into two paths:
+
+- **Standard positions (coordinates / relative offsets)**: Evaluates the local center directly (or reuses cached placement), applying padding asymmetry and shape offset in one pass.
+- **Self-anchor alignment (`kind: 'anchor'`)**: Bypasses any initial placement cache and aligns in world space before converting back to a local translation:
 
 <DocSteps>
-<DocStep title="Build provisional body at the origin">
+<DocStep title="Build a provisional body at the origin">
 
-Constructs `provisional.geometry` at `[0, 0]` and samples all relative `labels` offsets against this provisional body first.
+Places the node temporarily at `[0, 0]` and computes all attached label offsets relative to this provisional body first.
 
 </DocStep>
-<DocStep title="Validate reference readiness and target world point">
+<DocStep title="Resolve the target world point">
 
-Rejects self-references (checking both `id` and `aliasIds`), queries `lookupReference` to block undefined targets or unfinalized named-Scope placeholders (`scope-placeholder`), and evaluates the target world point via `evaluatePositionTargetWorld`.
+Looks up the finalized target reference in the current namespace and computes its alignment point in world space.
 
 </DocStep>
 <DocStep title="Project provisional body and compute world delta">
 
-Projects `provisional.geometry` through the active Scope transform (`projectLayoutWithTransform`), evaluates `selfAnchor` via `evaluateAnchorReference`, and subtracts it from the target point to obtain `deltaGlobal`.
+Projects the origin-placed body through enclosing Scope transforms into world space, then subtracts the node's own anchor from the target point to get the world displacement.
 
 </DocStep>
 <DocStep title="Invert into local space and translate both centers">
 
-Calls <ApiSourceLink label="localDeltaOf" path="packages/kernel/core/src/compile/node/placement.ts" startLine={14}>`localDeltaOf`</ApiSourceLink> (`inverseScopeTransform`) to map `deltaGlobal` into `deltaLocal` (throwing `RetikzCoreErrorCode.Compile` if a zero-scale Scope transform is non-invertible), then translates `rect` and `contentCenter` together.
+Maps the world displacement back into the current Scope's local coordinate system via the inverse transform, then translates both the visual frame and text center together.
 
 </DocStep>
 </DocSteps>
@@ -177,21 +200,25 @@ Calls <ApiSourceLink label="localDeltaOf" path="packages/kernel/core/src/compile
 
 Attached labels split into two per-label slices in <ApiSourceLink label="PreparedNodeLabelLayout" path="packages/kernel/core/src/compile/node/types.ts" startLine={101}>`PreparedNodeLabelLayout`</ApiSourceLink>—`measurement` and `placement`—and deliberately execute before `placeNode`:
 
-- **Zero-rotation fast path**: <ApiSourceLink label="placeNodeLabel" path="packages/kernel/core/src/compile/node/label/layout.ts" startLine={127}>`placeNodeLabel`</ApiSourceLink> queries attachment points through <ApiSourceLink label="calculateNodeLabelBorderPoint" path="packages/kernel/core/src/compile/node/label/layout.ts" startLine={84}>`calculateNodeLabelBorderPoint`</ApiSourceLink> in an unrotated local frame; when `rect.rotate` is already `0`, it reuses the layout object directly without copying three nested objects.
-- **Strict edge-fraction validation**: Object-form `{ side, fraction }` label positions assert `shape.name === 'rectangle'` (throwing `RetikzCoreErrorCode.Compile` on other shapes), while numeric angles and named anchors delegate to `compile/boundary`.
-- **Relative offsets and `keepUpright`**: `placeLabelBox` combines outward normal, tangent, and `keepUpright` orientation flipping to output `centerOffset` relative to `rect` plus `rotateDeg`. Storing **relative offsets** instead of absolute points means translating the node under anchor alignment moves all labels automatically without recomputation.
+<ComponentPreview files="node-label-flow" mode="simple" type="flow" />
+
+- **Zero-copy unrotated fast path**: Attachment points are always sampled in an unrotated local frame; when the node is not rotated, Core reuses the layout object directly without copying.
+- **Unified boundary sampling**: Edge fractions (`{ side, fraction }` on box-like shapes), numeric angles, and named anchors all resolve onto the node's contour along with outward normal and tangent directions.
+- **Relative offsets over absolute positions**: Distance, normal, tangent, and upright orientation rules yield a center offset relative to the node's frame. Storing **relative offsets** means translating the node under anchor alignment moves every label automatically without recomputation.
 
 ### `emitNode`: appearance decoupling, conditional grouping, and outputs
 
 Function <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={75}>`emitNode`</ApiSourceLink> consumes `layout.overall` to build `frame`, `content`, and `labels` primitives independently, then delegates final assembly to <ApiSourceLink label="emitNodeOutput" path="packages/kernel/core/src/compile/node/emit.ts" startLine={16}>`emitNodeOutput`</ApiSourceLink> to produce <ApiSourceLink label="NodeEmitOutput" path="packages/kernel/core/src/compile/node/types.ts" startLine={123}>`NodeEmitOutput`</ApiSourceLink>:
 
-- **Layout/appearance decoupling (`sourceLineIndex` lookup)**: <ApiSourceLink label="CompiledNodeTextLineLayout" path="packages/kernel/core/src/compile/node/types.ts" startLine={35}>`CompiledNodeTextLineLayout`</ApiSourceLink> strips `fill` and `opacity` during layout and retains only `sourceLineIndex`; at emit time, <ApiSourceLink label="emitCompiledNodeText" path="packages/kernel/core/src/compile/node/content/emit.ts" startLine={55}>`emitCompiledNodeText`</ApiSourceLink> reads live author-line styles from `CanonicalNode`. This structural split lets Reconciler reuse `prepared.layout` when only text colors change and recompute only `emit.content`.
-- **Per-lane guards and primitive merging**:
-  - `frame` (<ApiSourceLink label="emitNodeShapePrimitives" path="packages/kernel/core/src/compile/node/shape/emit.ts" startLine={55}>`emitNodeShapePrimitives`</ApiSourceLink>): always passes an axis-aligned (`rotate: 0`) rect to the shape provider, registers `fill`/`stroke` paints to build an `allowedResourceIds` allowlist, wraps provider failures as recoverable probe errors, and snapshots/validates output via `snapshotScenePrimitives`;
-  - `content`: merges plain text into a single `text` primitive when physical baselines step uniformly within `1e-8`, otherwise emits per-line primitives; `inline` and clipped text delegate to `emitTextLine` and register clip paths via `registerClipPath`;
-  - `labels`: reconstructs local centers from `rect` + `centerOffset` to emit label primitives and `pin` leaders.
-- **Conditional grouping and dual bounds**: `emitNodeOutput` wraps primitives in an outer `GroupPrimitive` (applying `rotate(deg, cx, cy)`, metadata, and animations uniformly) only when `rotated || text !== undefined`; unrotated textless nodes attach metadata directly onto `frame` primitives to avoid redundant groups. Bounds emit two entries: the margin-expanded body corners (with `shadow`) and label extent points (without body shadow).
-- **Alignment guides and zero-copy projection**: At the end of compilation, <ApiSourceLink label="alignmentGuidesOfNode" path="packages/kernel/core/src/compile/node/content/layout.ts" startLine={139}>`alignmentGuidesOfNode`</ApiSourceLink> emits `FirstBaseline` / `LastBaseline` only for unrotated nodes (`degrees % 360 === 0`), stepping uniform plain text with rounded `lineHeight` so layout guides never drift from emitted SVG text; <ApiSourceLink label="projectNodeGeometry" path="packages/kernel/core/src/compile/node/layout.ts" startLine={22}>`projectNodeGeometry`</ApiSourceLink> zero-copy pairs `{ shape, boundary, geometry }` for Reconciler projection into the namespace.
+<ComponentPreview files="node-emit-flow" mode="simple" type="flow" />
+
+- **Why text-color edits skip layout**: Layout keeps only wrapped lines and their original line indices without baking fill color or opacity into layout results; emission looks up live text styles by line index. As a result, changing text colors reuses the entire `layout` cache and only re-emits `content`.
+- **Three on-demand emission lanes**:
+  - **Frame (`frame`)**: Always passes an unrotated rectangle to the shape provider, letting the outer wrapper apply rotation uniformly;
+  - **Content (`content`)**: Merges uniformly spaced plain-text lines into a single text primitive; inline mixed runs and clipped text emit per-line primitives with a local clip region;
+  - **Labels (`labels`)**: Combines the final node center with each label's relative offset to emit label text and leader pins.
+- **Conditional grouping and dual bounds**: Wraps primitives in a `GroupPrimitive` (applying rotation, metadata, and animations together) only when the node is rotated or has body text; unrotated textless nodes attach metadata directly to frame primitives to avoid redundant groups. Bounds emit two entries—body corners with shadow, and label extents without body shadow.
+- **Baseline guides and geometry publishing**: Unrotated nodes also emit first/last baseline guides for parent layout alignment, while the node's finalized geometry is packaged for Reconciler to publish into the namespace for downstream paths and anchors.
 
 ## Further reading
 

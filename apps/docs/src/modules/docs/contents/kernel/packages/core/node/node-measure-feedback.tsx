@@ -113,7 +113,13 @@ const NodeMeasureFeedback: FC<NodeMeasureFeedbackProps> = props => {
 
       <FlowRelations
         items={[
-          { source: { id: 'entry', side: 'top' }, target: { id: 'fast-frame', side: 'left' }, routing: { kind: '|-' } },
+          {
+            source: { id: 'entry', side: 'top' },
+            target: { id: 'fast-frame', side: 'left' },
+            routing: { kind: '|-' },
+            role: BuiltinRelationRole.Dependency,
+            kind: LogicFigureRelationKind.Secondary,
+          },
           { source: 'entry', target: 'forward' },
           {
             source: { id: 'guard', side: 'top' },
@@ -127,6 +133,8 @@ const NodeMeasureFeedback: FC<NodeMeasureFeedbackProps> = props => {
             source: { id: 'fast-frame', side: 'right' },
             target: { id: 'output', side: 'top' },
             routing: { kind: '-|' },
+            role: BuiltinRelationRole.Dependency,
+            kind: LogicFigureRelationKind.Secondary,
           },
           { source: 'clamp', target: 'output' },
         ]}
