@@ -1,5 +1,25 @@
 /** 经审阅的节点 API 英文说明，代码标识符保持原样 */
 const translations: Readonly<Partial<Record<string, string>>> = {
+  '供注册表统一存储的连接面定义（参数类型擦除为 `JsonObject`）':
+    'Registry boundary definition with parameters erased to JsonObject',
+  '可选的标准方位锚点解析；节点引用中心或形状专属锚点时不调用此回调':
+    'Optional standard compass anchor resolver; not called for the center or shape-specific anchors',
+  省略时由调用方回退或报错: 'When omitted, the caller falls back or reports an error',
+  返回安全包住视觉几何轮廓的规则连接面半轴: 'Returns connection-envelope half axes enclosing the visual contour',
+  '结果与 `rect` 同心、同旋转，不含描边、投影、滤镜或标签的视觉外扩；省略时 `tight` 连接面回退为外接矩形并发出警告':
+    'Shares the center and rotation of `rect`, excluding strokes, shadows, filters and labels. When omitted, a tight boundary falls back to the bounding rectangle with a warning',
+  '解析标准边上比例 `t ∈ [0, 1]` 处的点坐标': 'Resolves a point at fraction `t ∈ [0, 1]` on a standard edge',
+  '`rect` 可包含旋转；省略表示该形状不支持按边比例取点':
+    'The rectangle may be rotated; omit when the shape does not support edge fractions',
+  '生成轴对齐 `rect` 内的视觉场景图元': 'Emits visual scene primitives within the axis-aligned rectangle',
+  '缩放已解析的参数并返回相同输出类型，不再执行源字段转换':
+    'Scales resolved parameters without repeating source conversion or changing the output type',
+  '适用于 `params` 含角度等非长度字段的形状；省略时按 `Math.sqrt(sx * sy)` 深度缩放 `params` 中的数值叶子':
+    'Use for shapes with non-length parameters such as angles. Otherwise numeric parameter leaves scale by `Math.sqrt(sx * sy)`',
+  '供注册表统一存储的形状定义（参数类型擦除为 `JsonObject`）':
+    'Registry shape definition with parameters erased to JsonObject',
+  '运行时参数由 `paramsSchema.parse` 保证类型一致；定义形状时请使用 `defineShape<TParams>` 获得静态类型检查':
+    'Runtime parameters are checked by `paramsSchema.parse`; use `defineShape<TParams>` for static checks when declaring a shape',
   声明附着于节点的标签: 'Declares a label attached to the node',
   'Node 标签的内容和外观': 'Node label content and appearance',
   标签正文: 'Label content',
@@ -70,18 +90,18 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '节点尺寸、间距与文本布局': 'Node size, spacing, and text layout',
   '用户自定义元数据；可在事件 / 水合上下文中读取，不参与布局。须为 JSON 可序列化对象':
     'JSON-serializable user metadata available in event and hydration contexts; does not participate in layout',
-  '单击该图元（DOM `click`）': 'Click on this element (DOM `click`)',
-  '双击该图元（DOM `dblclick`）': 'Double-click on this element (DOM `dblclick`)',
-  '指针在该图元上按下（DOM `pointerdown`）': 'Pointer pressed on this element (DOM `pointerdown`)',
-  '指针进入该图元（由 `pointermove` + 命中 id 状态机合成，跨子元素不重复触发）':
+  '单击该图元（对应 DOM `click`）': 'Click on this element (DOM `click`)',
+  '双击该图元（对应 DOM `dblclick`）': 'Double-click on this element (DOM `dblclick`)',
+  '指针在该图元上按下（对应 DOM `pointerdown`）': 'Pointer pressed on this element (DOM `pointerdown`)',
+  '指针进入该图元（由 `pointermove` 与命中 `id` 状态机合成，跨子元素不重复触发）':
     'Pointer enters this element, synthesized from `pointermove` and hit-ID state; moving between children does not trigger it again',
-  '指针离开该图元（由 `pointermove` + 命中 id 状态机合成）':
+  '指针离开该图元（由 `pointermove` 与命中 `id` 状态机合成）':
     'Pointer leaves this element, synthesized from `pointermove` and hit-ID state',
-  '指针在该图元上移动（DOM `pointermove`）': 'Pointer moves over this element (DOM `pointermove`)',
-  '指针在该图元上抬起（DOM `pointerup`）': 'Pointer released on this element (DOM `pointerup`)',
-  '右键该图元（DOM `contextmenu`）；默认不抑制浏览器菜单，handler 自行 `event.preventDefault()`':
+  '指针在该图元上移动（对应 DOM `pointermove`）': 'Pointer moves over this element (DOM `pointermove`)',
+  '指针在该图元上抬起（对应 DOM `pointerup`）': 'Pointer released on this element (DOM `pointerup`)',
+  '右键该图元（对应 DOM `contextmenu`）；默认不阻止浏览器菜单，如需禁用请在回调内调用 `event.preventDefault()`':
     'Context menu on this element (DOM `contextmenu`); the browser menu is not suppressed by default, so call `event.preventDefault()` in the handler when needed',
-  '在该图元上滚轮（DOM `wheel`）': 'Wheel input over this element (DOM `wheel`)',
+  '在该图元上滚动滚轮（对应 DOM `wheel`）': 'Wheel input over this element (DOM `wheel`)',
   '节点中心位置；省略时使用当前局部坐标系的原点':
     'Node center position; defaults to the origin of the current local coordinate system',
   "六种形态：笛卡尔 `[x, y]` / 极坐标 `{ angle, radius, origin? }` / 相对定位 `{ direction, of, distance? }` / 偏移定位 `{ of, offset }` / 比例位置 `{ between: [A, B], fraction }` / 锚点对齐 `{ kind: 'anchor', target, selfAnchor? }`。锚点对齐会先完成当前 Node 的文本、shape、padding、margin、scale、rotate 布局，再整体平移；双方 anchor 缺省为 center":

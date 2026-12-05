@@ -6,7 +6,7 @@
 
 `@retikz/diagram` 解决完整图示如何装配，以及高层关系结构如何按图示布局规则自动排列的问题。它单向消费 `@retikz/graph`，长期拥有 Diagram Presentation / Frame / Drawing Core 的区域装配语义、LLM-first Flow Source、Diagram 专属 Theme、Flow 显式 defaults、正式实例配置、单项 style / layout、布局意图、Graph 语义投影、约束确定化、provider 编排、自动 routing，以及按 element authored identity 与 relation Source 顺序对齐的几何结果。
 
-本包不拥有 Graph 的 Group / Block / Entity / Relation、Graph Theme 或 identity，也不复制 Core Text / Theme、Layout、Standard Surface / Legend、Scene 或 renderer 契约。它也不拥有 Editor 状态、DOM 或框架生命周期。Graph 当前没有端口契约；后续通用 endpoint / 局部连接点能力必须先由独立设计冻结。移除 Schematic 领域词汇后仍成立且被多个领域复用的算法或几何能力应进入对应 Kernel / Library owner。
+本包不拥有 Graph 的 Group / Entity / Relation、Standard Block、Graph Theme 或 identity，也不复制 Core Text / Theme、Layout、Standard Surface / Legend、Scene 或 renderer 契约。它也不拥有 Editor 状态、DOM 或框架生命周期。Graph 当前没有端口契约；后续通用 endpoint / 局部连接点能力必须先由独立设计冻结。移除 Schematic 领域词汇后仍成立且被多个领域复用的算法或几何能力应进入对应 Kernel / Library owner。
 
 ## 输入与输出
 
@@ -14,7 +14,7 @@
 
 Flow 通过三个包对称的 `./flow` 子入口公开，不从包根聚合；不得添加占位 drawing core、schema、类型、provider、算法或 fallback
 
-当前 Flow Source 支持 Entity、Group、Layout 与 Relation：三类 element 在平级 catalog 中声明，根、Group 与 Layout 的 `children` 是唯一包含事实源。Group 始终自动布局并下沉为可见 Graph Group，可作为 Relation endpoint；Layout 必填 `kind`，以 `linear` 顺序排列或 `grid` 共享行列中心，复用 Layout 的 Flex/Grid，不绘制、没有 Graph identity 且不能作为 endpoint。Graph Block 在其结构与连接契约稳定并出现真实 Flow 消费者后再通过独立设计引入；当前不预留 Block schema、Theme token、adapter、artifact 或兼容入口
+当前 Flow Source 支持 Entity、Group、Layout 与 Relation：三类 element 在平级 catalog 中声明，根、Group 与 Layout 的 `children` 是唯一包含事实源。Group 始终自动布局并下沉为可见 Graph Group，可作为 Relation endpoint；Layout 必填 `kind`，以 `linear` 顺序排列或 `grid` 共享行列中心，复用 Layout 的 Flex/Grid，不绘制、没有 Graph identity 且不能作为 endpoint。Standard Block 在其结构与连接契约稳定并出现真实 Flow 消费者后再通过独立设计引入；当前不预留 Block schema、Theme token、adapter、artifact 或兼容入口
 
 Flow Group 直接复用 Graph Group Schema 的呈现与上下文字段，只替换 Flow 的 identity/children，排除 transforms、placement、localNamespace，并增加 rank/layout/routing。caption、labels 与 Scope 字段不建平行契约；测量和物化使用同一 Graph 包含树投影。
 

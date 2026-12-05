@@ -159,6 +159,8 @@ const resolveBlockWithFont = (
     color: textColor,
     textAlign: textAlign ?? 'middle',
     lineHeight: lineHeight === undefined ? resolveTextLineHeight(undefined, font.size) : lineHeight * scale.y,
+    textWrap: source.textWrap ?? 'wrap',
+    textOverflow: source.textOverflow,
     maxTextWidth: maxTextWidth === undefined ? undefined : maxTextWidth * scale.x,
   };
 };

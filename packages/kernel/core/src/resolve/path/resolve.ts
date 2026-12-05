@@ -160,10 +160,10 @@ const canonicalizeLabel = (
   canAutomaticallyInterrupt: boolean,
   resolveText: ReturnType<typeof createLabelTextResolver>,
 ): CanonicalPathLabel => {
-  const { text, font, textColor, textAlign, lineHeight, maxTextWidth, ...host } = label;
+  const { text, font, textColor, textAlign, lineHeight, textWrap, textOverflow, maxTextWidth, ...host } = label;
   // ⚡直接在本次新建的放置结果上补入文本，避免再复制整份标签
   return Object.assign(canonicalizeLabelPlacement(host, canAutomaticallyInterrupt), {
-    text: resolveText({ text, font, textColor, textAlign, lineHeight, maxTextWidth }),
+    text: resolveText({ text, font, textColor, textAlign, lineHeight, textWrap, textOverflow, maxTextWidth }),
   });
 };
 

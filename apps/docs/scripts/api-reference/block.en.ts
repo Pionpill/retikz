@@ -105,6 +105,22 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '领域 schema 与内容组合回调': 'Domain schema and content composition callback',
   '冻结后的同一个 Definition 对象；注册由 createCodeBlockContribution 完成':
     'The same Definition object, frozen; register through createCodeBlockContribution',
+  '父坐标系原点位置或最终锚点对齐，省略时为原点':
+    'Origin in parent coordinates or final anchor alignment; defaults to the origin',
+  '当前 Block 的有限视觉 token': 'Visual tokens for this Block',
+  '用独立 Source 描述一个封装代码实体，内容下沉为唯一 Standard Block':
+    'Describe a code entity with its own source and lower its content into a single Standard Block',
+  '由有效 Core 主题自定义视觉角色；省略的字段继承默认值。':
+    'Customize visual roles for the effective Core theme; omitted fields inherit their defaults.',
+  '校验代码实体可用的块外观字段，排除判别字段与作者子项':
+    'Validate the public shell fields without discriminators or authored children',
+  校验具名或匿名的描述性逻辑区域: 'Validate a named or anonymous descriptive logic section',
+  '校验方法成员的名称、签名与逻辑描述': 'Validate a method name, signature and optional logic description',
+  '校验参数的描述性签名，不包含可执行默认值': 'Validate a descriptive parameter without an executable default',
+  '校验属性声明的名称、类型与修饰信息，不包含实际值或初始值':
+    'Validate a property name, type and modifiers without an actual or initial value',
+  '校验可调用成员的参数、返回类型文本与说明':
+    'Validate parameters, return type text and the description of a callable member',
 };
 
 /** 复用共享 Graph 译文，缺失时停止生成 */

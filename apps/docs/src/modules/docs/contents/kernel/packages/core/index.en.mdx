@@ -9,13 +9,14 @@ This series targets low-level developers who need to understand internal mechani
 
 ## Responsibilities at a glance
 
-`@retikz/core` is organized around three vertical tracks: static and runtime contracts, capability registration and assembly, and stateless per-entity compilation stages.
+`@retikz/core` documentation is organized into four tracks—three cross-cutting foundations followed by a per-element walkthrough:
 
-| Track         | Source layers                                                    | Responsibility                                                                                                                                                                 |
-| ------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Contract**  | `schemas/`, `contract/scene/`, `error.ts`, `shared/`, `resolve/` | Define serializable input IR / Schema, output `Scene` primitive contracts, and error tiers, resolving sparse declarations with scope defaults and themes into `Canonical` form |
-| **Extension** | `contract/`, `providers/`                                        | Unify definitions, registry conflict rules, and dependency-graph assembly across Shape, Boundary, Path, Arrow, Mark, Clip, Pattern, Theme, and Composite                       |
-| **Compile**   | `compile/`                                                       | Break Coordinate, Node, Path, Scope, and Composite compilation into stateless stages with skippable `Prepared*` slices, computing primitives, resources, and bounds            |
+| Track         | Source layers                                                           | Responsibility                                                                                                                                       |
+| ------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Contract**  | `schemas/`, `contract/scene/`, `error.ts`, `shared/`, `resolve/`        | Define serializable input IR / Schema, `Scene` contracts, error tiers, and shared declaration resolution rules                                       |
+| **Extension** | `contract/`, `providers/`                                               | Unify horizontal capability registration and dependency-graph assembly for arbitrarily deep Composite encapsulation                                  |
+| **Compile**   | `compile/`, `compile/reference/`, `compile/boundary/`, `compile/scene/` | Explain the generic `resolve → compile` stage model, narrow contexts and `layout`/`emit` element artifact layers, and final `Scene` output artifacts |
+| **Element**   | `resolve/<elem>/`, `compile/<elem>/`                                    | Trace Coordinate, Node, Path, Scope, and Composite end-to-end across Core (`resolveXxx → compileXxx`)                                                |
 
 ## From declarations to primitives
 
@@ -124,40 +125,45 @@ External JSON input should be validated once at the entry boundary via the match
       url: '/kernel/packages/core/compilation',
     },
     {
-      title: 'Compile / Coordinate',
+      title: 'Compile / Execution Environment',
       description:
-        'Dive into five position forms, local/world space transforms, anchor target evaluation, and reference readiness',
-      url: '/kernel/packages/core/coordinates',
-    },
-    {
-      title: 'Compile / Node',
-      description:
-        'Trace text measurement feedback, three-layer box model, baselines, labels, and Shape/Boundary separation',
-      url: '/kernel/packages/core/node-compilation',
-    },
-    {
-      title: 'Compile / Path',
-      description:
-        'Separate the generic PathDefinition host protocol from built-in stroke geometry, clipping, label gaps, and arrow shortening',
-      url: '/kernel/packages/core/path-compilation',
-    },
-    {
-      title: 'Compile / Scope',
-      description:
-        'Trace inheritance, pure rectangle/circle envelope functions, two-phase placement transforms, and clip projection',
-      url: '/kernel/packages/core/scope-compilation',
-    },
-    {
-      title: 'Compile / Composite',
-      description:
-        'Master the domain protocol: bound inputs, layout proposals, isolated probes and replay, patches, and artifacts',
-      url: '/kernel/packages/core/composite-compilation',
+        'Understand context provenance, Pick/Omit narrowing, shared capability contracts, and layout/emit element artifact layers',
+      url: '/kernel/packages/core/compilation-environment',
     },
     {
       title: 'Compile / Output Artifacts',
       description:
         'Understand the Scene primitive subset, resource registration vs visitSceneContent, viewport layout, and root animations',
       url: '/kernel/packages/core/compilation-output',
+    },
+    {
+      title: 'Element / Coordinate',
+      description: 'Trace Coordinate resolution across five position forms and local/world dual-space evaluation',
+      url: '/kernel/packages/core/coordinate',
+    },
+    {
+      title: 'Element / Node',
+      description:
+        'Trace Node shape/text resolution, measurement feedback, three-layer box model, baselines, labels, and Shape/Boundary separation',
+      url: '/kernel/packages/core/node',
+    },
+    {
+      title: 'Element / Path',
+      description:
+        'Trace Path step/target resolution, generic PathDefinition host protocol, and built-in stroke geometry, clipping, gaps, and arrow shortening',
+      url: '/kernel/packages/core/path',
+    },
+    {
+      title: 'Element / Scope',
+      description:
+        'Trace Scope channel resolution, pure rectangle/circle envelope functions, two-phase placement transforms, and clip projection',
+      url: '/kernel/packages/core/scope',
+    },
+    {
+      title: 'Element / Composite',
+      description:
+        'Trace Composite binding resolution, layout proposals, isolated probes and replay, patches, and domain artifacts',
+      url: '/kernel/packages/core/composite',
     },
   ]}
 />

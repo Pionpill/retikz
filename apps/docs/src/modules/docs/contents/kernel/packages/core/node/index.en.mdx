@@ -1,0 +1,116 @@
+---
+title: Element / Node
+description: 'Trace Node end-to-end across Core resolution and compilation: scale folding, shape binding, text wrapping and width feedback, three-layer box model, baselines, labels, Shape/Boundary separation, and PreparedNode slices'
+---
+
+**Node is where text layout and geometric contour sizing converge inside Core.** Building on [Element / Coordinate](/kernel/packages/core/coordinate), this page traces `resolveNode → compileNode` using node A from our running scene: how resolution folds `scale`, derives text contrast, and binds shapes/boundaries, and how compilation solves coupled sizing, self-anchor placement, and emission.
+
+## Pipeline and `PreparedNode` slices
+
+Function <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> produces <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink>, and <ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink> orchestrates <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={31}>`layoutNode`</ApiSourceLink> and <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={75}>`emitNode`</ApiSourceLink> to return <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink>.
+
+Notice <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={166}>`PreparedNodeCompilation`</ApiSourceLink> entering from below: Core splits both layout and emission into granular `content`, `shape`, `placement`, `labels`, and `overall` slices, skipping any validated slice supplied by the caller.
+
+<ComponentPreview files="node-flow" size="md" hideCode type="flow" />
+
+## Resolution: what `resolveNode` fixes exclusively
+
+Beyond the shared style inheritance, Theme palettes, and contextual color mixing covered in [Contract / Declaration Resolution](/kernel/packages/core/resolution), <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> performs four Node-specific steps:
+
+### Contrast text color and label expansion
+
+After resolving primary `fill`, `stroke`, and `textColor`, Core automatically derives a readable default text color against the effective fill, expands attached `label` entries (merging `scopeDefaults.node.label` and `labelDistance`), and resolves label-dependent colors.
+
+### Field expansion and upfront width checks
+
+Expands four-sided `padding` (default `8`), `margin` (default `0`), `minimumSize`, and per-axis `scale`. If explicit `width < minimumSize.width`, resolution throws `RetikzCoreErrorCode.Resolve` immediately instead of deferring to layout.
+
+### Shape/Boundary binding and `scale` folding
+
+- **Capability binding**: Binds the visual `shape` (mapping authoring presets like `circle` and `diamond` to base definitions) and `boundary` (defaulting to the visual shape when omitted).
+- **Scale folding**: Multiplies `scale.x` / `scale.y` directly into `padding`, `margin`, `minimumSize`, `width`, and text/font metrics, so downstream `compileNode` operates on already-scaled effective dimensions without adding an extra scale transform.
+- **Position prep**: Defaults `selfAnchor` to `'center'` on `kind: 'anchor'` positions and delegates all other position forms to `resolvePosition`.
+
+## Text measurement and shape width feedback
+
+Node sizing is a coupled loop between text wrapping and circumscribed shape geometry inside <ApiSourceLink label="measureNodeBody" path="packages/kernel/core/src/compile/node/measure.ts" startLine={15}>`measureNodeBody`</ApiSourceLink>:
+
+- **Two text pipelines**: Plain text preserves explicit line breaks and wraps to the width budget; rich inline <ApiSourceLink label="TextBlockSchema" path="packages/kernel/core/src/schemas/text/text.ts" startLine={78}>`TextBlockSchema`</ApiSourceLink> lowers TeX via `NodeCompileContext.texLowering`, allowing unbreakable formulas to overflow when wider than the budget. Missing `ascent`/`descent` metrics fall back to half the line height each.
+- **Bounded width feedback**: For circles, diamonds, or custom shapes, the circumscribed rect exceeds the inner text box non-linearly. Under a fixed `width` or parent `allocationWidthProposal`, `measureNodeBody` runs bounded feedback against the shape's `computeCircumscribedGeometry`, accounting for `margin` and rotation expansion.
+
+These four sizing constraints act on different layers and fail under distinct rules:
+
+| Constraint                | Scope                                                   | Overflow behavior                                                                                                            |
+| ------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `maxTextWidth`            | Text wrapping budget; does not force equal visual width | Wraps into extra lines; unbreakable inline pieces overflow                                                                   |
+| `minimumSize`             | Lower bound on visual rect (post-`scale`)               | Expands visual box only; never shrinks text                                                                                  |
+| Fixed `width`             | Fixed visual rect width                                 | Throws `RetikzCoreErrorCode.Compile` (recoverable in layout probes) if content cannot fit after `padding` and shape overhead |
+| `allocationWidthProposal` | Parent layout slot budget (e.g. Flex/Table)             | Subtracts `margin` and rotation impact to derive text budget, then reports actual contribution                               |
+
+Below, all three nodes share the same text: tightening the text width adds lines and grows the body, while attaching an outer label leaves body size unchanged.
+
+<ComponentPreview files="layout-example" size="md" hideCode type="illustration" />
+
+## Three-layer box model, baselines, and self-anchor placement
+
+Type <ApiSourceLink label="NodeLayoutGeometry" path="packages/kernel/core/src/compile/node/types.ts" startLine={23}>`NodeLayoutGeometry`</ApiSourceLink> keeps three nested boxes distinct:
+
+1. **Content box (`contentSize` + `contentCenter`)**: Measured text/inline block;
+2. **Visual rect (`rect: CenteredBox`)**: Content box plus four-sided `padding`, circumscribed by the bound shape and clamped by `minimumSize` / `width`;
+3. **Allocation box (`rect` + `margin`)**: Consumed by parent layouts and connection boundary margins; **margin never enlarges the drawn shape, and labels never push the body bigger**.
+
+In the example below, `40 × 24` text plus `padding: 8` yields `56 × 40`, `minimumSize: 80 × 48` sets the visual rect, and `margin: 6` expands allocation to `92 × 60`.
+
+<ComponentPreview files="layout-boxes" size="lg" hideCode type="illustration" />
+
+Asymmetric `padding` or shape `offset` can separate `contentCenter` from the visual rect center, so both are stored explicitly. When <ApiSourceLink label="NodePositionSchema" path="packages/kernel/core/src/schemas/node/node.ts" startLine={83}>`NodePositionSchema`</ApiSourceLink> uses <ApiSourceLink label="AnchorPositionSchema" path="packages/kernel/core/src/schemas/position/anchor.ts" startLine={7}>`AnchorPositionSchema`</ApiSourceLink> (`kind: 'anchor'`), `layoutNode` first measures at the origin, resolves `selfAnchor` relative to the center, and translates both centers together.
+
+**Deterministic baselines**: Each line slot must fit actual `ascent + descent`. With line height `24`, `ascent: 14`, and `descent: 4`, top/bottom leading is `3` each, placing the baseline `17` below slot top. `emitNode` reuses these computed `baselineOffsets` verbatim.
+
+<ComponentPreview files="layout-baseline" size="lg" hideCode type="illustration" />
+
+## Labels and Shape / Boundary separation
+
+Visual contour (<ApiSourceLink label="ShapeValueSchema" path="packages/kernel/core/src/schemas/node/shape.ts" startLine={30}>`ShapeValueSchema`</ApiSourceLink>) and automatic connection surface (<ApiSourceLink label="BoundarySchema" path="packages/kernel/core/src/schemas/node/boundary.ts" startLine={31}>`BoundarySchema`</ApiSourceLink>) are decoupled:
+
+- **Attached labels**: Each <ApiSourceLink label="NodeLabelSchema" path="packages/kernel/core/src/schemas/node/label.ts" startLine={101}>`NodeLabelSchema`</ApiSourceLink> is measured independently via <ApiSourceLink label="measureNodeLabel" path="packages/kernel/core/src/compile/node/label/layout.ts" startLine={201}>`measureNodeLabel`</ApiSourceLink> and positioned by <ApiSourceLink label="placeNodeLabel" path="packages/kernel/core/src/compile/node/label/layout.ts" startLine={127}>`placeNodeLabel`</ApiSourceLink> using attachment side/angle/edge fraction, `placement`, and rotation (`pin` adds a leader line). Labels expand final viewport bounds without altering the body connection surface.
+- **Dual anchor routing**: Standard compass anchors (`top`, `right`, etc.) and numeric angle anchors query `boundary` + `margin` (cached via `boundaryState`); shape-specific named anchors and proportional edge points query the visual `shape`. Omitting `boundary` defaults to the visual `shape`.
+
+<ComponentPreview files="layout-boundaries" size="lg" hideCode type="illustration" />
+
+## Local primitives, projection, and slice reuse
+
+Function <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={75}>`emitNode`</ApiSourceLink> emits `shape`, `content`, and `labels` into <ApiSourceLink label="NodeEmitOutput" path="packages/kernel/core/src/compile/node/types.ts" startLine={123}>`NodeEmitOutput`</ApiSourceLink> (primitives plus shadow-aware bounds points). Shape `emit` callbacks always receive an axis-aligned `rect`; rotation and node metadata are applied uniformly by an enclosing `GroupPrimitive`.
+
+Core's slice-reuse contract is strictly additive:
+
+- Type <ApiSourceLink label="PreparedNodeLayout" path="packages/kernel/core/src/compile/node/types.ts" startLine={109}>`PreparedNodeLayout`</ApiSourceLink> accepts `overall`, `content`, `shape`, `placement`, and per-label slices;
+- Type <ApiSourceLink label="PreparedNodeEmit" path="packages/kernel/core/src/compile/node/types.ts" startLine={137}>`PreparedNodeEmit`</ApiSourceLink> accepts `overall`, `content`, `shape`, and per-label emit slices;
+- Function <ApiSourceLink label="projectNodeGeometry" path="packages/kernel/core/src/compile/node/layout.ts" startLine={22}>`projectNodeGeometry`</ApiSourceLink> projects local layout and capability bindings through the active Scope transform so Reconciler can publish them into the namespace. Slice validity across updates remains Reconciler's decision.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Element / Coordinate',
+      description: 'Review dual-space evaluation and reference readiness consumed by node placement',
+      url: '/kernel/packages/core/coordinate',
+    },
+    {
+      title: 'Element / Path',
+      description: 'Follow how published node boundaries drive path target binding and clipping',
+      url: '/kernel/packages/core/path',
+    },
+    {
+      title: 'Element / Scope',
+      description: 'See how node layout geometries aggregate into parent Scope envelopes',
+      url: '/kernel/packages/core/scope',
+    },
+    {
+      title: 'Execution / Element Assembly',
+      description: 'Compare how Reconciler invokes compileNode and publishes node geometry',
+      url: '/kernel/packages/reconciler/compile-elements',
+    },
+  ]}
+/>

@@ -2,7 +2,18 @@ import { ChildSchema, CompositeBaseSchema, CssColorSchema, NodeSchema, TextBlock
 import type { IRChild } from '@retikz/core';
 import { PositiveNumberSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import { FlexLayoutSchema } from '@retikz/layout/compose';
-import { array, boolean, discriminatedUnion, lazy, literal, strictObject, string, tuple, union } from 'zod';
+import {
+  array,
+  boolean,
+  discriminatedUnion,
+  enum as enumeration,
+  lazy,
+  literal,
+  strictObject,
+  string,
+  tuple,
+  union,
+} from 'zod';
 import type { ZodType } from 'zod';
 
 import { SurfaceSchema } from '../presentation';
@@ -35,6 +46,7 @@ const textOptions = {
 
 const text = { ...textOptions, ...identity };
 const columnRatio = tuple([PositiveNumberSchema, PositiveNumberSchema]).optional();
+const fieldDirection = enumeration(['row', 'column']).optional();
 const fieldText = union([string(), strictObject(textOptions)]);
 
 export const BlockSchema = region
@@ -64,11 +76,15 @@ export const BlockSectionSchema = region
   .extend({
     type: literal('blockSection'),
     columnRatio: columnRatio.describe('Default label and value weights for direct field children.'),
+    fieldDirection: fieldDirection.describe(
+      "Default label and value layout direction for direct field children ('row' or 'column').",
+    ),
     title: string().optional(),
     hideTitle: boolean()
       .optional()
       .describe('Hide the heading text while retaining the titled section surface and padding.'),
     summary: union([string(), drawing]).optional(),
+    footnote: string().optional().describe('Secondary gray 12px note shown at the bottom of the section.'),
   })
   .describe(
     'Group of drawings with an optional heading and inline summary. Give it an explicit id to target it with a connector.',
@@ -78,7 +94,10 @@ export const BlockFieldSchema = region
   .extend({
     type: literal('blockField'),
     columnRatio: columnRatio.describe(
-      'Positive label and value weights after the gap. Defaults to the section ratio or [1, 1].',
+      'Positive label and value weights after the gap. Defaults to the section ratio or [1, 2].',
+    ),
+    direction: fieldDirection.describe(
+      "Label and value layout direction ('row' or 'column'). Defaults to the section fieldDirection or 'row'.",
     ),
     anchorOutset: strictObject({ left: NonNegativeNumberSchema, right: NonNegativeNumberSchema })
       .optional()

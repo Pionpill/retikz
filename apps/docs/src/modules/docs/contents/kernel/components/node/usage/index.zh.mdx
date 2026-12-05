@@ -164,6 +164,16 @@ Node 需要提供 `id` 才会登记为可引用的节点；Coordinate 也会登�
 
 固定宽度必须容纳有效最小尺寸、padding 和形状几何。不可拆分的字素或公式仍装不下时会报错，不会自动裁切或缩小字号。多行与混排规则见[文本](/kernel/components/node/text#多行与折行)。
 
+### 换行与溢出
+
+要让节点最多显示三行，在正文布局中设置：
+
+```tsx
+<Node text={'第一段正文\n第二段正文'} layout={{ maxTextWidth: 80, textOverflow: { mode: 'ellipsis', maxLines: 3 } }} />
+```
+
+默认按可用宽度折行。恰好三行不加省略号；出现第四行时，第三行末尾会为 `…` 留出空间。硬换行和空行也计数。不想自动换行时用 `textWrap: 'nowrap'`，它不会删除硬换行。超宽时，`clip` 沿行槽矩形裁绘（可能露出半个字），`truncate` 只保留完整字素或公式，`ellipsis` 再添加省略号。放不下省略号时该行留空。省略 `textOverflow` 不会主动裁掉内容。
+
 ## 补充说明
 
 视觉属性集中写在 `style`，尺寸和文本排布集中写在 `layout`；共享默认值由 [Scope](/kernel/components/scope/usage) 管理。

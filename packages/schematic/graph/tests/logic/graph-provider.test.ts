@@ -12,10 +12,15 @@ describe('Graph 提供者关闭', () => {
 
     expect(resolved.composites?.map(definition => `${definition.namespace}.${definition.type}`).sort()).toEqual(
       [
-        'graph.block',
-        'graph.blockHeader',
-        'graph.blockRow',
-        'graph.blockSection',
+        'standard.block',
+        'standard.blockTitle',
+        'standard.blockDescription',
+        'standard.blockFooter',
+        'standard.blockContent',
+        'layout.gridLayout',
+        'standard.blockHeader',
+        'standard.blockField',
+        'standard.blockSection',
         'graph.entity',
         'graph.graph',
         'graph.group',
@@ -25,7 +30,11 @@ describe('Graph 提供者关闭', () => {
         'standard.surface',
       ].sort(),
     );
-    expect(resolved.shapes?.map(definition => definition.name).sort()).toEqual(['ellipticCapsule', 'hexagon']);
+    expect(resolved.shapes?.map(definition => definition.name).sort()).toEqual([
+      'ellipticCapsule',
+      'hexagon',
+      'standard.blockField',
+    ]);
     expect(resolved.arrows?.map(definition => definition.name).sort()).toEqual(
       ['diamond', 'openDiamond', 'square', 'straightBarb'].sort(),
     );

@@ -1,4 +1,4 @@
-import type { PolarPosition } from '@retikz/core';
+import type { IRPolarPosition } from '@retikz/core';
 import type { Vector2 } from '@retikz/math';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
@@ -19,7 +19,7 @@ import type {
 } from './schema';
 
 /** 端面轴线的作者输入：角度、非零向量或无命名 origin 的极坐标 */
-type RibbonPolarDirection = Omit<PolarPosition, 'origin'> & { origin?: Vector2 | RibbonPolarDirection };
+type RibbonPolarDirection = Omit<IRPolarPosition, 'origin'> & { origin?: Vector2 | RibbonPolarDirection };
 export type IRRibbonDirection = number | Vector2 | RibbonPolarDirection;
 
 export type IRRibbonWidthStop = ZodInfer<typeof RibbonWidthStopSchema>;

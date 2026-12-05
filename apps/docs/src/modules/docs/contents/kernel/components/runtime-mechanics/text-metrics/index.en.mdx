@@ -5,7 +5,7 @@ description: Learn where text and formula dimensions come from, and how Core use
 
 Change node A's text from `A` to `Alpha`. An automatically sized node will usually become wider, and a path connected to its edge will move with it. This starts with text metrics: measure width and baseline information, calculate the content, node and connection geometry, then produce the drawing.
 
-This article follows that example across metric providers, React / Vanilla, Core, Tex and Render. Read [Rendering Pipeline](/kernel/components/runtime-mechanics/rendering-pipeline) first. For the node's internal sizing algorithm, see [Node Compilation](/kernel/packages/core/node-compilation).
+This article follows that example across metric providers, React / Vanilla, Core, Tex and Render. Read [Rendering Pipeline](/kernel/components/runtime-mechanics/rendering-pipeline) first. For the node's internal sizing algorithm, see [Node Compilation](/kernel/packages/core/node).
 
 ## Overall flow
 
@@ -161,7 +161,7 @@ Start with `Layout`'s compile options to identify the measurer, then read `creat
     {
       title: 'Node Compilation',
       description: 'Explore content, baselines, node sizes and connection boundaries',
-      url: '/kernel/packages/core/node-compilation',
+      url: '/kernel/packages/core/node',
     },
     {
       title: 'LaTeX formulas · tex',

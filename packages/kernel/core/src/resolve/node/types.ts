@@ -72,7 +72,7 @@ export type NodeLabelColorSource = Omit<
 /** 已完成字体、正文和外观解析的节点标签 */
 export type CanonicalNodeLabel = Omit<
   NodeLabelColorSource,
-  'text' | 'font' | 'textColor' | 'lineHeight' | 'maxTextWidth' | 'textAlign'
+  'text' | 'font' | 'textColor' | 'lineHeight' | 'maxTextWidth' | 'textWrap' | 'textOverflow' | 'textAlign'
 > & {
   /** 已确定的共享文本块 */
   text: CanonicalTextBlock;

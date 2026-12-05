@@ -2,11 +2,12 @@ import { ChartData, ChartLayout } from '@retikz/chart-react';
 import { BubbleChart, BubbleEncodings, ScatterChart, ScatterEncodings } from '@retikz/chart-react/point';
 import type { CoreProviderContribution } from '@retikz/core';
 import { Entity, Graph } from '@retikz/graph-react';
-import { graph, block } from '@retikz/graph-vanilla';
+import { graph } from '@retikz/graph-vanilla';
 import { Plot, PointMark } from '@retikz/plot-react';
 import { Draw, Layout, Node } from '@retikz/react';
 import type { ScopeStyleProps } from '@retikz/react';
 import { Circle, Ellipse, Rectangle, Polygon, Star, Arc, Sector } from '@retikz/standard-react/shape';
+import { block } from '@retikz/standard-vanilla/block';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import type { FC } from 'react';
 import { useMemo } from 'react';
@@ -295,7 +296,7 @@ describe('buildPreviewIR', () => {
             type: 'graph',
             children: [
               {
-                namespace: 'graph',
+                namespace: 'standard',
                 type: 'block',
                 id: 'block',
                 padding: 8,
@@ -313,7 +314,7 @@ describe('buildPreviewIR', () => {
       {
         namespace: 'graph',
         type: 'graph',
-        children: [{ namespace: 'graph', type: 'block', id: 'block' }],
+        children: [{ namespace: 'standard', type: 'block', id: 'block' }],
       },
     ]);
   });

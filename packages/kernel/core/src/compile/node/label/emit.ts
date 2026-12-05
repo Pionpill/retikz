@@ -3,7 +3,7 @@ import { DEFAULT_EPSILON, DEG_TO_RAD } from '@retikz/math';
 
 import type { ScenePrimitive } from '../../../contract';
 import type { CanonicalNode, CanonicalNodeLabel } from '../../../resolve';
-import type { RegisterPaint } from '../../resource';
+import type { ClipRegistry, RegisterPaint } from '../../resource';
 import { emitTextBlock } from '../../text';
 import type { CompiledNodeLayout, NodeLabelLayout } from '../types';
 import { calculateNodeLabelBorderPoint, calculateNodeLabelCenter } from './layout';
@@ -105,6 +105,7 @@ const emitNodeLabelContentPrimitive = (
   properties: CanonicalNode,
   labelCenterPosition: [number, number],
   round: Round,
+  registerClipPath?: ClipRegistry['registerPath'],
 ): ScenePrimitive => {
   const [lx, ly] = labelCenterPosition;
   const children = emitTextBlock(
@@ -118,6 +119,7 @@ const emitNodeLabelContentPrimitive = (
     lx - label.lineLayout.width / 2,
     ly - label.lineLayout.height / 2,
     round,
+    registerClipPath,
   );
   return children.length === 1 ? children[0] : { type: 'group', children };
 };
@@ -130,6 +132,7 @@ export const emitNodeLabelPrimitives = (
   properties: CanonicalNode,
   round: Round,
   registerPaint: RegisterPaint,
+  registerClipPath?: ClipRegistry['registerPath'],
 ): Array<ScenePrimitive> => {
   const labelCenterPosition = calculateNodeLabelCenter(layout, label);
   const [lx, ly] = labelCenterPosition;
@@ -145,7 +148,14 @@ export const emitNodeLabelPrimitives = (
   );
   if (pinPrimitive !== undefined) primitives.push(pinPrimitive);
 
-  const labelContent = emitNodeLabelContentPrimitive(label, labelProperties, properties, labelCenterPosition, round);
+  const labelContent = emitNodeLabelContentPrimitive(
+    label,
+    labelProperties,
+    properties,
+    labelCenterPosition,
+    round,
+    registerClipPath,
+  );
   const deg = label.rotateDeg;
   primitives.push(
     deg === 0

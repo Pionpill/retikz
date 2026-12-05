@@ -208,6 +208,8 @@ export const measureNodeLabel = (
     canon.text.lines,
     {
       lineHeight: canon.text.lineHeight,
+      textWrap: canon.text.textWrap,
+      textOverflow: canon.text.textOverflow,
       maxTextWidth: canon.text.maxTextWidth,
     },
     { measureText, lowerTex: texLowering?.lowerTex, font: canon.text.font, warn: inlineWarn },

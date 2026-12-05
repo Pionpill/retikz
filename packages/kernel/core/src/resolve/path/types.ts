@@ -70,6 +70,8 @@ export type CanonicalPathLabel = Omit<
   | 'textAlign'
   | 'lineHeight'
   | 'maxTextWidth'
+  | 'textWrap'
+  | 'textOverflow'
 > & {
   /** 已确定的共享文本块 */
   text: CanonicalTextBlock;

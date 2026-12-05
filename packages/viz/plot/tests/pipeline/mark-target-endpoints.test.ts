@@ -319,3 +319,28 @@ describe('标记目标连接', () => {
     expect(paths(lower(plot([nodes, connection]), { data: [] }))).toHaveLength(0);
   });
 });
+
+it('Interval 固定文本策略透传到每个区域节点', () => {
+  const flow = { textWrap: 'nowrap', textOverflow: { mode: 'clip' } } as const;
+  const tree = lower(
+    plot([
+      {
+        type: 'interval',
+        encodings: {
+          bounds: { x: { from: { field: 'x' }, to: { value: 9 } }, y: { from: { value: 0 }, to: { field: 'y' } } },
+        },
+        properties: { ...flow, bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
+      },
+    ]),
+    { data: rows },
+  );
+  const layouts = (child: IRChild): Array<unknown> =>
+    child.type === 'node' && 'layout' in child
+      ? [child.layout]
+      : child.type === 'scope'
+        ? (child as IRScope).children.flatMap(layouts)
+        : [];
+  expect(layouts(tree).filter(layout => layout && typeof layout === 'object' && 'textOverflow' in layout)).toEqual(
+    rows.map(() => expect.objectContaining(flow)),
+  );
+});
