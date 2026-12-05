@@ -11,3 +11,4 @@
 - TODO-路径求交与装饰: 据至少两个独立领域场景评估 Math 求交原语、motif 与现有沿线标记能力的缺口和归属；先验证扩展或语法糖，不为单个成品增加 Core 契约。
 - TODO-运行机制文档验收: [渲染链路、增量更新、文字度量与组件组合](../../../apps/docs/src/modules/docs/contents/kernel/components/runtime-mechanics)均已有双语正文；收口尚未确认的读者反馈，不再按旧计划编写已退役的 Inspect 与空间句柄专题。
 - TODO-动画系统重设计: 下个版本重新设计动画模型、轨道预设契约与跨后端播放机制
+- TODO-自定义Scope包络: 评估是否将 ScopeBoundingShape 从闭合枚举扩展为支持自定义包络计算契约
