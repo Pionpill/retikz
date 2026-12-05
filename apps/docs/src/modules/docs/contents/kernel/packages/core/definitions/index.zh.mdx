@@ -9,19 +9,19 @@ description: 掌握 Core 常规图形能力与 Theme 的 Definition 契约、内
 
 下图中，内置 `BUILTIN_*` 与作者通过 `defineXxx` 创建的自定义定义从同级入口进入统一注册表；`resolve` 阶段按键查表并用定义自带的 Schema 解析参数，随后编译阶段在 `guardProviderOutput` 保护下消费回调。
 
-<ComponentPreview files="definition-overview" size="sm" hideCode type="flow" />
+<ComponentPreview files="definition-overview" mode="simple" type="flow" />
 
 只要满足同一个 `Definition` 接口，扩展包就可以与内置形状、箭头和描边路径在同等地位接入测量、布局、连接几何和图元输出。
 
 <ComponentAlert
-  type="tip"
-  title="内置与自定义同等地位"
-  description={
-    <>
-      在设计上，内置能力与自定义扩展都是同等的一等公民，注册、查找、解析与消费完全走同一套逻辑。Core
-      只内置最通用的基础能力，更丰富的形状、箭头与路径等开箱扩展由 <code>@retikz/extension</code> 提供。
-    </>
-  }
+    type="tip"
+    title="内置与自定义同等地位"
+    description={
+        <>
+            在设计上，内置能力与自定义扩展都是同等的一等公民，注册、查找、解析与消费完全走同一套逻辑。Core
+            只内置最通用的基础能力，更丰富的形状、箭头与路径等开箱扩展由 <code>@retikz/extension</code> 提供。
+        </>
+    }
 />
 
 ## 能力矩阵与内置清单
@@ -33,7 +33,7 @@ Core 按绘图职责划出 7 类常规图形能力、1 类领域复合能力（C
 | **Shape**     | <ApiSourceLink label="defineShape" path="packages/kernel/core/src/contract/node/shape.ts" startLine={174}>`defineShape`</ApiSourceLink> / <ApiSourceLink label="resolveShapeRegistry" path="packages/kernel/core/src/providers/shape/shape.ts" startLine={20}>`resolveShapeRegistry`</ApiSourceLink>                        | `rectangle`、`ellipse`、`polygon`（`circle`/`diamond` 为声明预设） | 外接盒计算、命名锚点、边界点与形状图元     |
 | **Boundary**  | <ApiSourceLink label="defineBoundary" path="packages/kernel/core/src/contract/node/boundary.ts" startLine={50}>`defineBoundary`</ApiSourceLink> / <ApiSourceLink label="resolveBoundaryRegistry" path="packages/kernel/core/src/providers/boundary.ts" startLine={106}>`resolveBoundaryRegistry`</ApiSourceLink>            | `circle`、`rectangle`、`ellipse`                                   | 自动连线使用的几何表面（支持 `fit`/`gap`） |
 | **Clip**      | <ApiSourceLink label="defineClip" path="packages/kernel/core/src/contract/scope/clip.ts" startLine={33}>`defineClip`</ApiSourceLink> / <ApiSourceLink label="resolveClipRegistry" path="packages/kernel/core/src/providers/clip.ts" startLine={31}>`resolveClipRegistry`</ApiSourceLink>                                    | `rect`                                                             | Scope 裁剪路径几何生成                     |
-| **Path**      | <ApiSourceLink label="definePath" path="packages/kernel/core/src/contract/path/path.ts" startLine={196}>`definePath`</ApiSourceLink> / <ApiSourceLink label="resolvePathRegistry" path="packages/kernel/core/src/providers/path.ts" startLine={28}>`resolvePathRegistry`</ApiSourceLink>                                    | `stroke`                                                           | 整条路径的输入 Schema 与编译输出           |
+| **Path**      | <ApiSourceLink label="definePath" path="packages/kernel/core/src/contract/path/path.ts" startLine={198}>`definePath`</ApiSourceLink> / <ApiSourceLink label="resolvePathRegistry" path="packages/kernel/core/src/providers/path.ts" startLine={28}>`resolvePathRegistry`</ApiSourceLink>                                    | `stroke`                                                           | 整条路径的输入 Schema 与编译输出           |
 | **Arrow**     | <ApiSourceLink label="defineArrow" path="packages/kernel/core/src/contract/path/arrow.ts" startLine={26}>`defineArrow`</ApiSourceLink> / <ApiSourceLink label="resolveArrowRegistry" path="packages/kernel/core/src/providers/arrow.ts" startLine={232}>`resolveArrowRegistry`</ApiSourceLink>                              | `normal`、`open`、`stealth`、`openStealth`、`circle`、`openCircle` | 端点箭头几何、尖端接合与线身收缩           |
 | **Mark**      | <ApiSourceLink label="defineMark" path="packages/kernel/core/src/contract/path/mark.ts" startLine={69}>`defineMark`</ApiSourceLink> / <ApiSourceLink label="resolveMarkRegistry" path="packages/kernel/core/src/providers/mark.ts" startLine={130}>`resolveMarkRegistry`</ApiSourceLink>                                    | `times`、`plus`、`check`、`star` + 全部已注册 Arrow 投影           | 沿路径采样的标记图元                       |
 | **Pattern**   | <ApiSourceLink label="definePattern" path="packages/kernel/core/src/contract/style/pattern.ts" startLine={107}>`definePattern`</ApiSourceLink> / <ApiSourceLink label="resolvePatternRegistry" path="packages/kernel/core/src/providers/pattern.ts" startLine={167}>`resolvePatternRegistry`</ApiSourceLink>                | `lines`、`grid`、`dots`                                            | 后端中立的重复瓦片（tile motif）图案       |
@@ -48,7 +48,7 @@ Core 内部用两种数据结构索引定义：普通图形能力由 <ApiSourceL
 
 观察下面两张注册表快照：左侧按名称定位自定义形状 `cloud`，右侧先查命名空间 `example` 再查类型 `pair`。
 
-<ComponentPreview files="registry-map" size="md" hideCode type="illustration" />
+<ComponentPreview files="registry-map" mode="simple" type="illustration" />
 
 冲突与缺失策略在契约层严格确定：
 
@@ -60,46 +60,46 @@ Core 内部用两种数据结构索引定义：普通图形能力由 <ApiSourceL
 下面用 `defineArrow` 构造一个自定义的菱形端点箭头 `diamond`，展示“定义 → 显式注入 → 查表消费”的常规单级能力闭环：
 
 ```ts
-import { defineArrow } from '@retikz/core';
-import { compileToScene } from '@retikz/vanilla';
+import { defineArrow } from "@retikz/core";
+import { compileToScene } from "@retikz/vanilla";
 
 const diamondArrow = defineArrow({
-  name: 'diamond',
-  backX: 0,
-  lineContactX: 0,
-  emit: ctx => [
-    {
-      type: 'path',
-      commands: [
-        { kind: 'move', to: [0, 5] },
-        { kind: 'line', to: [5, 0] },
-        { kind: 'line', to: [10, 5] },
-        { kind: 'line', to: [5, 10] },
-        { kind: 'close' },
-      ],
-      fill: ctx.fill,
-      stroke: ctx.stroke,
-      strokeWidth: ctx.strokeWidth,
-    },
-  ],
+    name: "diamond",
+    backX: 0,
+    lineContactX: 0,
+    emit: (ctx) => [
+        {
+            type: "path",
+            commands: [
+                { kind: "move", to: [0, 5] },
+                { kind: "line", to: [5, 0] },
+                { kind: "line", to: [10, 5] },
+                { kind: "line", to: [5, 10] },
+                { kind: "close" },
+            ],
+            fill: ctx.fill,
+            stroke: ctx.stroke,
+            strokeWidth: ctx.strokeWidth,
+        },
+    ],
 });
 
 const { scene } = compileToScene(
-  {
-    type: 'scene',
-    version: 1,
-    children: [
-      {
-        type: 'path',
-        arrow: { end: { shape: 'diamond' } },
+    {
+        type: "scene",
+        version: 1,
         children: [
-          { type: 'step', kind: 'move', to: [0, 0] },
-          { type: 'step', kind: 'line', to: [120, 0] },
+            {
+                type: "path",
+                arrow: { end: { shape: "diamond" } },
+                children: [
+                    { type: "step", kind: "move", to: [0, 0] },
+                    { type: "step", kind: "line", to: [120, 0] },
+                ],
+            },
         ],
-      },
-    ],
-  },
-  { compile: { arrows: [diamondArrow] } },
+    },
+    { compile: { arrows: [diamondArrow] } },
 );
 console.log(scene);
 ```
@@ -108,30 +108,30 @@ console.log(scene);
 
 ## 回调边界与 `guardProviderOutput`
 
-外部定义提供的回调函数处于不受信任的执行边界：输入校验失败（由 <ApiSourceLink label="parseProviderPayload" path="packages/kernel/core/src/resolve/provider.ts" startLine={51}>`parseProviderPayload`</ApiSourceLink> 处理）会转为可恢复的布局候选失败；而输出阶段一旦违约（抛出异常、返回非有限数值或违反返回结构），则由 <ApiSourceLink label="guardProviderOutput" path="packages/kernel/core/src/resolve/provider.ts" startLine={79}>`guardProviderOutput`</ApiSourceLink> 充当故障屏障（Fault Barrier）：
+外部定义提供的回调函数处于不受信任的执行边界，直接对接[语义基础](/kernel/packages/core/contracts)中的三级错误隔离：输入校验失败（由 <ApiSourceLink label="parseProviderPayload" path="packages/kernel/core/src/resolve/provider.ts" startLine={51}>`parseProviderPayload`</ApiSourceLink> 处理）会转为可恢复的布局候选失败；而输出阶段一旦违约（抛出异常、返回非有限数值或违反返回结构），则由 <ApiSourceLink label="guardProviderOutput" path="packages/kernel/core/src/resolve/provider.ts" startLine={79}>`guardProviderOutput`</ApiSourceLink> 充当故障屏障（Fault Barrier）：
 
-- 按对象身份识别并原样透传已登记的契约违规错误（`isContractViolationError`）与致命试算错误（`isFatalProbeError`）；
+- 按对象身份识别并原样透传已登记的契约违规错误与致命试算错误；
 - 将回调抛出的其余非致命或未知异常统一包装升级为带 `owner` 标识与 `cause` 的 `RetikzCoreErrorCode.ContractViolation`，强制中止布局试算；
 - 配合下游返回值校验，确保坏扩展无法被试算循环静默吞掉或悄悄污染后续几何与 `Scene` 数据。
 
 ## 延伸阅读
 
 <LinkedSections
-  items={[
-    {
-      title: '扩展 / 能力依赖',
-      description: '追踪多个领域组件如何通过 CoreDependencyProvider 自动收集并物化注册表选项',
-      url: '/kernel/packages/core/providers',
-    },
-    {
-      title: '契约 / 语义基础',
-      description: '回看内部架构分层、IR 序列化契约与三级错误隔离机制',
-      url: '/kernel/packages/core/contracts',
-    },
-    {
-      title: '元素 / Composite',
-      description: '深入 Composite 的绑定解析、布局提案、隔离试算、重放与局部补丁协议',
-      url: '/kernel/packages/core/composite',
-    },
-  ]}
+    items={[
+        {
+            title: "扩展 / 能力依赖",
+            description: "追踪多个领域组件如何通过 CoreDependencyProvider 自动收集并物化注册表选项",
+            url: "/kernel/packages/core/providers",
+        },
+        {
+            title: "契约 / 语义基础",
+            description: "回看内部架构分层、IR 序列化契约与三级错误隔离机制",
+            url: "/kernel/packages/core/contracts",
+        },
+        {
+            title: "元素 / Composite",
+            description: "深入 Composite 的绑定解析、布局提案、隔离试算、重放与局部补丁协议",
+            url: "/kernel/packages/core/composite",
+        },
+    ]}
 />

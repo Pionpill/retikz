@@ -3,63 +3,192 @@ title: 元素 / Scope
 description: 纵贯 Scope 在 Core 中的声明解析与两段编译流程：继承环境零分配复用、变换与裁剪确定化、矩形/圆形包络纯函数、两段放置变换及 PreparedScope 切片
 ---
 
-**Scope 把继承环境、局部命名空间与局部坐标变换捆绑成一个跨子树边界**。由于 Scope 的包络依赖子项布局，而子项又必须先读取 Scope 的继承配置与初步变换，Core 把 Scope 拆成**子树执行前**（`resolveScope` + `prepareScopePlacement`）与**子树执行后**（`compileScope`）两段纯阶段，把树递归和子图元挂载严格留给 Reconciler。
+**Scope 把继承环境、局部命名空间与局部坐标变换捆绑成一个跨子树边界。** 由于 Scope 的包络依赖子项布局，而子项又必须先读取 Scope 的继承配置与初步变换，Core 将 Scope 拆分为**子树执行前**（`resolveScope` + `prepareScopePlacement`）与**子树执行后**（`compileScope`）两段纯阶段，把树递归和子图元挂载留给 Reconciler。
 
-## 跨子树的两段阶段模型
+## 数据结构与转换主链
 
-观察下图灰色节点标出的 Reconciler 边界：Core 在进入子树前完成 <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> 与 <ApiSourceLink label="prepareScopePlacement" path="packages/kernel/core/src/compile/scope/placement/layout.ts" startLine={137}>`prepareScopePlacement`</ApiSourceLink>；调用方遍历子项并收集到 `layouts` 后，再交回 <ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={74}>`compileScope`</ApiSourceLink> 算出包络、最终放置变换与分组属性，产出 <ApiSourceLink label="CompiledScope" path="packages/kernel/core/src/compile/scope/types.ts" startLine={56}>`CompiledScope`</ApiSourceLink>。
+一个作用域在 Core 中依次经历三态数据结构：作者书写的 <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={90}>`IRScope`</ApiSourceLink>、进入子树前确定继承与能力的 <ApiSourceLink label="CanonicalScope" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={47}>`CanonicalScope`</ApiSourceLink>（不含 `children`），以及子树遍历结束后产出包络、最终变换与分组属性的 <ApiSourceLink label="CompiledScope" path="packages/kernel/core/src/compile/scope/types.ts" startLine={56}>`CompiledScope`</ApiSourceLink>：
 
-<ComponentPreview files="scope-flow" size="md" hideCode type="flow" />
+<DocColumns cols={3}>
+<DocColumn title="IRScope" description="作者声明的作用域配置与递归子树">
 
-## 声明解析：`resolveScope` 与继承环境
+```text showLineNumbers={false}
+IRScope
+├── id / key / localNamespace
+├── theme / defaults
+├── position / transforms
+├── boundingShape / clip
+├── children (IRChild[])
+└── zIndex / animations / meta
+```
 
-契约 <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={89}>`ScopeSchema`</ApiSourceLink> 由 <ApiSourceLink label="ScopePropsSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={54}>`ScopePropsSchema`</ApiSourceLink> 与递归 `children` 构成。<ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> 签名明确剔除 `children`（`Omit<IRScope, 'children'>`），在进入子树前只做三件事：
+</DocColumn>
+<DocColumn title="CanonicalScope" description="进入子树前冻结继承、包络与变换意图">
 
-### 向下继承与零分配快路径
+```text showLineNumbers={false}
+CanonicalScope
+├── localNamespace
+├── inheritance (theme + defaults)
+├── transform (position + transforms)
+├── envelope (kind + shape)
+├── clip? (ClipResolution)
+├── style (id / zIndex / meta)
+└── animations[]
+```
 
-函数 <ApiSourceLink label="resolveScopeInheritance" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={18}>`resolveScopeInheritance`</ApiSourceLink> 合并父级 `defaults` 与 `theme` 得到 <ApiSourceLink label="CanonicalScopeInheritance" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={13}>`CanonicalScopeInheritance`</ApiSourceLink>（合并规则见[契约 / 声明解析](/kernel/packages/core/resolution)）。当子 Scope 既未覆盖 `defaults` 也未切换 `theme` 时，**直接返回父级 `parent` 原引用**，下游缓存可借引用相等跳过重算。
+</DocColumn>
+<DocColumn title="CompiledScope" description="包络、最终变换、分组属性与可复用切片">
 
-### 包络能力、变换步骤与裁剪确定化
+```text showLineNumbers={false}
+CompiledScope
+├── shape / boundary
+├── layout
+│   ├── overall (geometry + transforms)
+│   └── envelope / preparation / placement
+├── emit
+│   ├── overall (GroupPrimitive 属性)
+│   └── clip? (clipRef)
+└── zIndex
+```
 
-结合 <ApiSourceLink label="ScopeResolveContext" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={65}>`ScopeResolveContext`</ApiSourceLink> 产出 <ApiSourceLink label="CanonicalScope" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={47}>`CanonicalScope`</ApiSourceLink>：
+</DocColumn>
+</DocColumns>
 
-- **包络能力绑定**：将 `boundingShape` 映射到形状定义（`circle` 映射为等比外接椭圆 `{ type: 'ellipse', params: { circumscribe: 'equal' } }`，默认 `rectangle`）。
-- **变换步骤补全**：按 <ApiSourceLink label="CanonicalScopeTransform" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={28}>`CanonicalScopeTransform`</ApiSourceLink> 为 `rotate` / `scale` 补齐默认 `pivot: 'origin'` 与 `y = x`，为 `polar-translate`、`at-translate`、`offset-translate`、`between-translate` 复用位置解析器补齐原点与 `nodeDistance`。
-- **裁剪与命名边界**：可选 `clip` 经 `clipRegistry` 绑定；`id` 只决定包络能否被外部引用，`localNamespace: true` 才会要求调用方开启隔离命名帧。
+按字段职责，Scope 的属性可分为七类：
 
-## 子布局包络与三个纯包络函数
+| 分类               | 属性                          | 说明                                                                                               |
+| ------------------ | ----------------------------- | -------------------------------------------------------------------------------------------------- |
+| **身份与命名空间** | `id`、`key`、`localNamespace` | 标识分组并控制子元素名称是否局部隔离；解析期决定命名帧边界，编译期控制对外发布自身包络或透传子布局 |
+| **继承环境**       | `theme`、`defaults`           | 向下层后代传递主题覆写与默认配置；解析期与父级合并（无变化时零分配复用），供子树编译期间读取       |
+| **定位与变换**     | `position`、`transforms`      | 控制整组在父坐标系中的放置与局部变换；解析期补齐默认值，编译期分子树前后两段求解最终数值变换       |
+| **包络与裁剪**     | `boundingShape`、`clip`       | 定义具名包络形状与局部可见裁剪区；解析期绑定对应能力定义，编译期聚合子布局包络并登记裁剪资源       |
+| **子树**           | `children`                    | 声明作用域内的子元素列表；解析期剥离，编译期由宿主驱动递归遍历并收集子布局                         |
+| **视觉效果**       | `zIndex`、`animations`        | 控制整组的显式绘制层叠顺序与动画轨道；解析期校验透传，编译期交由父级排序与分组图元消费             |
+| **外部数据**       | `meta`                        | 承载附加给分组的自定义 JSON 元数据；不参与包络与变换计算，解析与编译期原样透传至 `GroupPrimitive`  |
 
-在贯穿场景的基础上，把节点 A（`[0, 0]`）和 B（`[180, 0]`，各 `60 × 40`）放入 `position: [100, 60]` 的 Scope。子树布局完成后，<ApiSourceLink label="ScopeCompileContext" path="packages/kernel/core/src/compile/scope/types.ts" startLine={77}>`ScopeCompileContext`</ApiSourceLink> 传入有序的子布局数组 `layouts`：
+这三层数据由 <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> 与跨子树的两段编译（<ApiSourceLink label="prepareScopePlacement" path="packages/kernel/core/src/compile/scope/placement/layout.ts" startLine={137}>`prepareScopePlacement`</ApiSourceLink> → Reconciler 遍历子树收集 `layouts` → <ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={74}>`compileScope`</ApiSourceLink>）完成转换；下方汇入的 <ApiSourceLink label="PreparedScopeCompilation" path="packages/kernel/core/src/compile/scope/types.ts" startLine={66}>`PreparedScopeCompilation`</ApiSourceLink> 允许跳过已验证的包络、放置或裁剪切片：
 
-- **矩形与圆形包络**：矩形包络聚合子节点外框角点与 Coordinate 点位，本例局部中心为 `[90, 0]`、尺寸 `240 × 40`，平移后中心为 `[190, 60]`；圆形包络基于同一批点求最小包围圆；空子布局产出原点零尺寸包络。路径、标签与阴影的视觉外扩另行计入画布边界，不撑大连接包络。
-- **具名 vs 匿名布局贡献**：向父层汇报布局时，具名 Scope 贡献自身变换后的包络，匿名 Scope 透传全部变换后的子布局。
+<ComponentPreview files="scope-flow" mode="simple" type="flow" />
 
-<ComponentPreview files="scope-envelope" size="xl" hideCode type="illustration" />
+## 声明解析：继承复用、包络绑定与变换补全
 
-**面向增量合并的三个纯包络函数**：为了支持调用方在局部子项变化时合并或复用矩形包络，Core 从包根直接导出三个基于原始极值的纯函数：
+契约 <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={90}>`ScopeSchema`</ApiSourceLink> 由 <ApiSourceLink label="ScopePropsSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={55}>`ScopePropsSchema`</ApiSourceLink> 与递归 `children` 构成。函数 <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> 在进入子树前按四步冻结配置——先执行零分配继承复用、再绑定包络形状并补全全部变换步骤的默认支点与位置参数，最后绑定可选裁剪与命名边界：
+
+<ComponentPreview files="scope-resolve-flow" mode="simple" type="flow" />
+
+对应到 <ApiSourceLink label="InputScopeCompile" path="packages/kernel/core/src/compile/scope/types.ts" startLine={74}>`InputScopeCompile`</ApiSourceLink>、<ApiSourceLink label="ScopeResolveContext" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={65}>`ScopeResolveContext`</ApiSourceLink> 与 `resolveScopeInheritance` 引用复用快路径如下：
+
+<ComponentPreview files="scope-resolve" mode="simple" type="code" />
+
+| 确定化步骤               | 核心处理                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **向下继承与零分配复用** | <ApiSourceLink label="resolveScopeInheritance" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={18}>`resolveScopeInheritance`</ApiSourceLink> 合并父级 `defaults` 与 `theme` 得到 <ApiSourceLink label="CanonicalScopeInheritance" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={13}>`CanonicalScopeInheritance`</ApiSourceLink>；两者均无变化时**直接返回 `parent` 原引用**，下游缓存可按引用相等跳过重算 |
+| **包络能力绑定**         | 将 `boundingShape` 映射为外接形状定义：`circle` 映射为等比外接圆，默认 `rectangle`                                                                                                                                                                                                                                                                                                                                                                |
+| **变换步骤补全**         | 为 `rotate` / `scale` 补齐默认支点原点与等比纵轴，并把各类位置型平移（极坐标、目标、偏移、插值）交由位置解析补齐原点与默认间距                                                                                                                                                                                                                                                                                                                    |
+| **裁剪与命名边界**       | 绑定可选 `clip` 定义；`id` 控制该包络能否被外部元素引用，`localNamespace: true` 指示宿主为子树开启隔离命名空间                                                                                                                                                                                                                                                                                                                                    |
+
+## 编译求值：包络、两段放置与分组输出
+
+子树遍历完成并收集有序子布局 `layouts` 后，<ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={74}>`compileScope`</ApiSourceLink> 将自身计算拆为 **`layoutScope`** 与 **`emitScope`** 两段，均支持整体 `overall` 短路或逐项切片复用：
+
+- **`layoutScope`**（包络与两段放置）：可命中 `prepared.layout.overall` 整体跳过，或按三步分别命中切片：
+  - **`preparation`**：由 <ApiSourceLink label="prepareScopePlacement" path="packages/kernel/core/src/compile/scope/placement/layout.ts" startLine={137}>`prepareScopePlacement`</ApiSourceLink> 冻结不依赖包络的前置变换（命中 `prepared.layout.placement` 时直接跳过）；
+  - **`envelope`**：对有序 `layouts` 聚合矩形极值或最小包围圆，空集合产出原点零尺寸包络；
+  - **`placement`**：由 `lowerScopePlacementTransforms` 结合已定包络求值 `pivot` 与 `selfAnchor`，产出最终数值变换链。
+- **`emitScope`**（裁剪登记与分组属性）：消费 `layout.overall`，可命中 `prepared.emit.overall` 或 `clip` 切片，优先登记 `resolvedClipPath`（否则登记 `canon.clip`）并拼装不含 `children` 的 `GroupPrimitive` 属性。
+
+<ComponentPreview files="scope-compile-flow" mode="simple" type="flow" />
+
+对应到 <ApiSourceLink label="ScopeCompileContext" path="packages/kernel/core/src/compile/scope/types.ts" startLine={77}>`ScopeCompileContext`</ApiSourceLink>、<ApiSourceLink label="PreparedScopeCompilation" path="packages/kernel/core/src/compile/scope/types.ts" startLine={66}>`PreparedScopeCompilation`</ApiSourceLink> 与 `layoutScope` / `emitScope` 的具体契约如下：
+
+<ComponentPreview files="scope-compile" mode="simple" type="code" />
+
+下面先梳理 `Prepared` 缓存命中路径，再按执行顺序拆解包络纯函数、两段放置与边界投影的源码实现（面向使用者的变换、包络对比与裁剪示例见[组件 / Scope 实现原理](/kernel/components/scope/mechanism)）。
+
+### `Prepared` 缓存命中与切片复用
+
+Core 本身不持有跨次状态，但 <ApiSourceLink label="PreparedScopeCompilation" path="packages/kernel/core/src/compile/scope/types.ts" startLine={66}>`PreparedScopeCompilation`</ApiSourceLink> 在 `layoutScope` 与 `emitScope` 内部提供了整体短路与局部切片命中点，让调用方在子树包络、变换或裁剪未变时跳过对应计算：
+
+<ComponentPreview files="scope-prepared-flow" mode="simple" type="flow" />
+
+下表汇总全部可命中项的相对计算开销（参考 <ApiSourceLink label="scope.bench.ts" path="packages/kernel/core/benchmarks/compile/scope.bench.ts" startLine={1}>`scope.bench.ts`</ApiSourceLink> 多类典型负载表现）与主要计算点：
+
+| 缓存分类 | 缓存属性                        | 计算开销 | 简易说明                                                                            |
+| -------- | ------------------------------- | -------- | ----------------------------------------------------------------------------------- |
+| **整体** | `layout.overall + emit.overall` | 高       | 整分组短路，跳过全部包络、变换、裁剪登记与属性组装                                  |
+| `layout` | `overall`                       | 高       | 整段布局短路，跳过前置变换、子布局包络与最终放置                                    |
+|          | `envelope`                      | 高       | 聚合子布局角点求矩形极值或最小包围圆（不需要包络的匿名 Scope 也可传空占位直接跳过） |
+|          | `preparation`                   | 低       | 子树前目标坐标求值与不依赖包络的初步变换准备                                        |
+|          | `placement`                     | 中低     | 包络就绪后的 `pivot` / `selfAnchor` 最终变换链求值（命中时同步跳过 `preparation`）  |
+| `emit`   | `overall`                       | 中低     | 整段绘制短路，跳过裁剪登记与 `GroupPrimitive` 属性组装                              |
+|          | `clip`                          | 中低     | 裁剪定义或裁剪路径资源登记（空对象 `{}` 也表示合法无裁剪命中）                      |
+
+### 子布局包络与三个纯包络函数
+
+函数 `layoutScopeEnvelope` 仅消费有序子布局 `layouts`（节点外框角点与 Coordinate 点位），路径、标签与阴影的视觉外扩另行计入画布视框、不影响连接包络。为支持 Reconciler 在局部子项变化时增量合并矩形包络，Core 从包根导出三个无状态纯函数：
+
+<ComponentPreview files="scope-envelope-flow" mode="simple" type="flow" />
 
 | 公开纯函数                                                                                                                                                                           | 输入与输出契约                                                                                                                                                                                            |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | <ApiSourceLink label="calculateScopeEnvelopeBounds" path="packages/kernel/core/src/compile/scope/envelope/layout.ts" startLine={51}>`calculateScopeEnvelopeBounds`</ApiSourceLink>   | 有序 `ReadonlyArray<CompiledReferenceGeometry>` → 四条角点极值；空数组返回 `undefined`                                                                                                                    |
-| <ApiSourceLink label="mergeScopeEnvelopeBounds" path="packages/kernel/core/src/compile/scope/envelope/layout.ts" startLine={70}>`mergeScopeEnvelopeBounds`</ApiSourceLink>           | 同坐标系前后两段极值 → 合并结果；`undefined` 为空集合，数值相等时保留前段（维持声明序与正负零语义）                                                                                                       |
+| <ApiSourceLink label="mergeScopeEnvelopeBounds" path="packages/kernel/core/src/compile/scope/envelope/layout.ts" startLine={70}>`mergeScopeEnvelopeBounds`</ApiSourceLink>           | 同坐标系前后两段极值 → 合并结果；`undefined` 代表空集合，数值相等时保留前段（维持声明序与正负零语义）                                                                                                     |
 | <ApiSourceLink label="compileScopeRectangleEnvelope" path="packages/kernel/core/src/compile/scope/envelope/layout.ts" startLine={85}>`compileScopeRectangleEnvelope`</ApiSourceLink> | 极值或 `undefined` → <ApiSourceLink label="CompiledScopeGeometry" path="packages/kernel/core/src/compile/scope/types.ts" startLine={20}>`CompiledScopeGeometry`</ApiSourceLink>；空集合返回原点零尺寸矩形 |
 
-何时判定变更子项严格位于旧包络内部、是否触发全量重算以及如何经 `PreparedScopeLayout.envelope` 注入复用结果，由 Reconciler 负责（见 [执行 / 作用域与遍历](/kernel/packages/reconciler/compile-traversal) 与 [增量 / 依赖调度](/kernel/packages/reconciler/weave-scheduling)）。
+向父层汇报布局由 <ApiSourceLink label="projectScopeCompileLayouts" path="packages/kernel/core/src/compile/scope/output.ts" startLine={43}>`projectScopeCompileLayouts`</ApiSourceLink> 决定：具名 Scope（`id !== undefined`）仅向上贡献自身变换后的 `[envelope]`，匿名 Scope 透传全部变换后的 `children`。局部子项是否落在旧包络内由 Reconciler 裁决（见 [执行 / 作用域与遍历](/kernel/packages/reconciler/compile-traversal)）。
 
-## 两段放置、裁剪与分组输出
+<ComponentAlert
+  type="tip"
+  title="什么时候根本不需要计算包络？"
+  description={
+    <>
+      匿名 Scope（未声明 <code>id</code>，向上汇报时直接透传子布局）只要同时满足：未指定 <code>boundingShape</code>
+      、变换里没有依赖包络锚点的 <code>pivot</code>
+      、且放置不依赖自身锚点对齐，就没有任何消费者会读取它的包络。此时调用方（如
+      Reconciler）可直接把共享的空包络占位传入 <code>prepared.layout.envelope</code>，整步跳过子布局包络聚合。
+    </>
+  }
+/>
 
-Scope 的 <ApiSourceLink label="ScopePositionSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={49}>`ScopePositionSchema`</ApiSourceLink> 支持坐标对或 `kind: 'anchor'` 自身包络对齐，`transforms` 数组末项先作用于局部点。因为部分变换依赖自身包络，放置拆成两段：
+### 两段放置与矩阵数值演算
 
-1. **前置准备（<ApiSourceLink label="prepareScopePlacement" path="packages/kernel/core/src/compile/scope/placement/layout.ts" startLine={137}>`prepareScopePlacement`</ApiSourceLink>）**：解析不依赖自身包络的目标与初步变换，产出 <ApiSourceLink label="ScopePlacementPreparation" path="packages/kernel/core/src/compile/scope/types.ts" startLine={12}>`ScopePlacementPreparation`</ApiSourceLink>，使子项在遍历期间即可拿到可用的空间上下文。
-2. **最终放置（`compileScope`）**：待包络就绪后，再对使用自身包络锚点作为旋转/缩放支点或 `selfAnchor` 对齐的变换完成求值，产出 <ApiSourceLink label="CompiledScopeLayout" path="packages/kernel/core/src/compile/scope/types.ts" startLine={28}>`CompiledScopeLayout`</ApiSourceLink> 中的最终数值 `transforms`。
+Scope 的定位既可以是直接坐标，也可以用自身包络锚点对齐外部目标；`transforms` 按从后往前的顺序作用于局部点。因为「子元素编译前需要知道外层变换，而自身包络又必须等子元素排完才能算出」，放置过程自然拆成跨子树的四步：
 
-**裁剪与边界投影**：`clip` 经 `registerClip` / `registerClipPath` 登记共享资源后在分组上输出 `clipRef`。函数 <ApiSourceLink label="projectScopeOutputBounds" path="packages/kernel/core/src/compile/scope/output.ts" startLine={13}>`projectScopeOutputBounds`</ApiSourceLink> 分别处理布局贡献与装饰贡献——布局贡献只应用 Scope 变换，装饰可见范围额外受裁剪约束。
+<ComponentPreview files="scope-placement-flow" mode="simple" type="flow" />
 
-<ComponentPreview files="scope-placement-clip" size="lg" hideCode type="illustration" />
+<DocSteps>
+<DocStep title="进入子树前：先冻结不依赖包络的变换">
 
-上图中节点的局部宽度仍为 `160`，可见部分被限制在宽 `80` 的裁剪区内，随后与分组一起平移。
+提前求出不依赖自身包络的目标位置与前置变换，让子树遍历期间能正常做局部与世界坐标换算。
 
-**输出与切片边界**：`compileScope` 只产出不含 `children` 的 `GroupPrimitive` 属性（<ApiSourceLink label="PreparedScopeEmit" path="packages/kernel/core/src/compile/scope/types.ts" startLine={48}>`PreparedScopeEmit`</ApiSourceLink> 的 `overall` 与 `clip`）；<ApiSourceLink label="PreparedScopeCompilation" path="packages/kernel/core/src/compile/scope/types.ts" startLine={66}>`PreparedScopeCompilation`</ApiSourceLink> 支持独立跳过 `envelope`、`preparation`、`placement`、`overall` 与 `clip`。实际子树遍历、具名 Scope 占位替换、延迟路径回填与空匿名分组裁剪均由 Reconciler 完成。
+</DocStep>
+<DocStep title="子树遍历：收集全部子布局">
+
+Reconciler 带着继承配置与初步变换遍历子节点，把每个子项算好的局部几何按顺序收集起来。
+
+</DocStep>
+<DocStep title="退出子树：聚合局部包络">
+
+把收集到的子布局合并成 Scope 自身的局部包络（矩形取四边极值，圆形求最小包围圆）。
+
+</DocStep>
+<DocStep title="包络就绪：补算依赖包络的最终变换">
+
+有了包络后，再算出依赖包络中心或锚点的旋转支点与对齐平移，拼出最终数值变换链。
+
+</DocStep>
+</DocSteps>
+
+### `output`：双通道边界投影与分组输出契约
+
+函数 <ApiSourceLink label="projectScopeOutputBounds" path="packages/kernel/core/src/compile/scope/output.ts" startLine={13}>`projectScopeOutputBounds`</ApiSourceLink> 在把子树边界投影给父层时，刻意把「视觉装饰」与「逻辑布局」分成两条通道：
+
+<ComponentPreview files="scope-output-flow" mode="simple" type="flow" />
+
+- **装饰贡献**（标签、描边外扩等视觉范围）：同时施加 Scope 变换与裁剪区，超出裁剪区域的部分会被截断，避免看不见的装饰撑大最终画布视野；
+- **布局贡献**（节点占位与连接参考）：保留阴影并只施加 Scope 变换，不因裁剪区缩小节点本身的逻辑占位，确保外部连线与父层包络位置稳定。
+
+收口输出时，`compileScope` 只交付不含子元素的分组属性，并透出包络形状与边界供外部 Path 连接；子树挂载、具名占位替换、延迟路径回填与空匿名分组裁剪由 Reconciler 统一完成。
 
 ## 延伸阅读
 

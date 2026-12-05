@@ -31,6 +31,7 @@ import { fieldReference } from './field-shape';
 import { BlockPartSchema, isBlockPart } from './schema';
 import { mapBlockChildren } from './slots';
 import {
+  BLOCK_ELLIPSIS_TEXT_LAYOUT,
   BLOCK_HEADER_CONTENT_GAP,
   BLOCK_STRUCTURE_DEFAULTS,
   BLOCK_TEXT_LAYOUT,
@@ -69,13 +70,13 @@ const itemsOf = (children: Array<Lowered>): Array<FlexItem<Lowered>> =>
   children.map(child => ({ kind: 'flex', child }));
 const plainText = (
   text: string,
-  maxTextWidth?: number,
+  layout?: Pick<NonNullable<IRNode['layout']>, 'maxTextWidth' | 'textWrap' | 'textOverflow'>,
   style?: Pick<NonNullable<IRNode['style']>, 'font' | 'textColor'>,
 ) =>
   host.node({
     type: 'node',
     text,
-    layout: { ...BLOCK_TEXT_LAYOUT, textAlign: 'start', ...(maxTextWidth === undefined ? {} : { maxTextWidth }) },
+    layout: { ...BLOCK_TEXT_LAYOUT, ...layout },
     style: { fill: 'none', stroke: 'none', ...style },
   });
 const region = (
@@ -110,8 +111,16 @@ const blockTitle = (options: BlockTextOptions, note?: string) => {
     alignItems: 'end',
     gap: 4,
     children: [
-      { kind: 'flex', shrink: 0, child: title },
-      { kind: 'flex', min: 0, child: plainText(note, undefined, { font: { size: 'xs' }, textColor: 'gray' }) },
+      { kind: 'flex', min: 0, child: title },
+      {
+        kind: 'flex',
+        min: 0,
+        child: plainText(
+          note,
+          { textWrap: 'nowrap', textOverflow: { mode: 'ellipsis', maxLines: 1 } },
+          { font: { size: 'xs' }, textColor: 'gray' },
+        ),
+      },
     ],
   });
 };
@@ -156,12 +165,13 @@ const blockSection = ({
   footnote,
   children = [],
   columnRatio: _ratio,
-  fieldDirection: _fieldDirection,
+  fieldDirection,
   ...options
 }: BlockSectionOptions<Lowered> = {}) => {
+  const gap = options.gap ?? (fieldDirection === 'column' ? 6 : undefined);
   const footer = footnote ? [plainText(footnote, undefined, { font: { size: 12 }, textColor: 'gray' })] : [];
   if (title === undefined && summary === undefined)
-    return region('section', { ...options, children: [...children, ...footer] }, 'column');
+    return region('section', { ...options, gap, children: [...children, ...footer] }, 'column');
   const heading = headerRow({
     alignItems: 'center',
     padding: 0,
@@ -176,6 +186,7 @@ const blockSection = ({
       cornerRadius: 5,
       background: { fill: 'currentColor', opacity: { fill: 0.04 } },
       ...options,
+      gap,
       children: hideTitle && summary === undefined ? [...children, ...footer] : [heading, ...children, ...footer],
     },
     'column',
@@ -223,7 +234,7 @@ function firstLineCenter(context: CompositeCompileContext, cell: IRNode, width: 
   const available = (cell.layout?.width ?? width / sx - margin.left - margin.right) - padding.left - padding.right;
   const budget = Math.min(available, cell.layout?.maxTextWidth ?? Infinity);
   let bias = firstBaseline(natural) ?? 0;
-  if (budget > 0 && natural.allocationBounds.width > budget * sx) {
+  if (cell.layout?.textWrap !== 'nowrap' && budget > 0 && natural.allocationBounds.width > budget * sx) {
     // 以未折行样本的高度作为统一行槽，再在实际宽度下测量。
     // 即使后面的字或公式更高，取到的也是第一条物理行的基线偏移。
     const slot = natural.allocationBounds.height;
@@ -283,26 +294,56 @@ function compileField(options: BlockFieldOptions, context: CompositeCompileConte
     alignItems = 'start',
     ...appearance
   } = row;
+  const stacked = direction === 'column' && label !== undefined;
+  const twoColumnRow = label !== undefined && !stacked;
+  const cellLayoutDefaults = twoColumnRow ? BLOCK_ELLIPSIS_TEXT_LAYOUT : BLOCK_TEXT_LAYOUT;
   function cell(input: string | BlockTextOptions, isLabel: boolean) {
     const textOptions = typeof input === 'string' ? { text: input } : input;
     return composeText(
-      { ...textOptions, layout: { textAlign: 'start', ...textOptions.layout } },
+      textOptions,
       {
         fill: 'none',
         stroke: 'none',
         font: { size: 14 },
         ...(isLabel ? { textColor: 'gray' } : {}),
       },
+      cellLayoutDefaults,
     );
   }
   const cells = label === undefined ? [cell(value, false)] : [cell(label, true), cell(value, false)];
-  const stacked = direction === 'column' && label !== undefined;
   const resolvedGap = gap ?? (stacked ? 2 : 8);
+  const columnGap = typeof resolvedGap === 'number' ? resolvedGap : resolvedGap.column;
+  const rowGap = typeof resolvedGap === 'number' ? resolvedGap : resolvedGap.row;
+  let naturalGridWidth: number | undefined;
+  if (
+    twoColumnRow &&
+    ((context.proposal.x.kind === 'intrinsic' && context.proposal.x.mode === 'natural') ||
+      context.proposal.x.kind === 'range')
+  ) {
+    const padding = resolveBoxSpacing(appearance.padding, 0);
+    const padX = padding.left + padding.right;
+    if (context.proposal.x.kind !== 'range' || context.proposal.x.max === undefined || context.proposal.x.max >= padX) {
+      const widths = cells.map(node => {
+        const probe = context.measureChild(node, naturalLayoutProposal, 'x');
+        if (probe.kind === 'failed') return context.raise(probe.failure);
+        return probe.result.axis === 'x' ? probe.result.width : 0;
+      });
+      const [labelRatio, valueRatio] = columnRatio;
+      const proportional =
+        Math.max(widths[0] / labelRatio, widths[1] / valueRatio) * (labelRatio + valueRatio) + columnGap;
+      if (context.proposal.x.kind === 'range') {
+        const innerMax = context.proposal.x.max === undefined ? Infinity : Math.max(0, context.proposal.x.max - padX);
+        const innerMin = Math.max(0, context.proposal.x.min - padX);
+        naturalGridWidth = Math.max(innerMin, Math.min(innerMax, proportional));
+      } else {
+        naturalGridWidth = proportional;
+      }
+    }
+  }
   const grid = createGridLayout({
     columns: (label === undefined || stacked ? [1] : columnRatio).map(factor => ({ kind: 'fraction', factor })),
-    ...(stacked
-      ? { rowGap: typeof resolvedGap === 'number' ? resolvedGap : resolvedGap.row }
-      : { columnGap: typeof resolvedGap === 'number' ? resolvedGap : resolvedGap.column }),
+    ...(naturalGridWidth === undefined ? {} : { size: { x: { kind: 'fixed', value: naturalGridWidth } } }),
+    ...(stacked ? { rowGap } : { columnGap }),
     ...(justifyContent === undefined ? {} : { justifyContent }),
     alignItems,
     children: cells.map(child => ({ kind: 'grid', child })),

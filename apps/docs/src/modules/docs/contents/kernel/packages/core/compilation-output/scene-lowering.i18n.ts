@@ -12,7 +12,7 @@ export const sceneLoweringI18n = {
   },
   en: {
     composite: ['Composite Components', 'Plot · Table · Diagram · …'],
-    core: ['Core Primitives', 'Coordinate · Node · Path · Scope'],
+    core: ['Core Base Elements', 'Coordinate · Node · Path · Scope'],
     primitive: ['ScenePrimitive', 'Rect · Ellipse · Text · Path · Group'],
     render: ['Rendered Output', 'SVG · Canvas · Custom Backends'],
     lower: 'expand',

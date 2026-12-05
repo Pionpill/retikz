@@ -3,7 +3,7 @@ import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { embed, compileToScene, scene, renderToSvg } from '@retikz/vanilla';
 import { expect, it } from 'vitest';
 
-import { block, blockHeader, blockSection, blockField } from '../src/block';
+import { block, blockHeader, blockSection, blockField, functionBlock } from '../src/block';
 
 it('从源槽位向展开后的不同路径转交运行时输入', () => {
   const adapter: InputEmbedAdapter<string> = {
@@ -37,4 +37,88 @@ it('从源槽位向展开后的不同路径转交运行时输入', () => {
   const svg = renderToSvg(compileToScene(source, { compile: { composites: [definition] } }).scene);
   for (const text of ['prefix-ready', 'suffix-ready', 'body-ready', 'summary-ready', 'field-value'])
     expect(svg).toContain(text);
+});
+
+it('functionBlock 支持混合 body 行与多 section 中嵌套绘图的运行时输入转交', () => {
+  const adapter: InputEmbedAdapter<string> = {
+    kind: 'prepared',
+    lower: input => ({
+      node: createFrame({ children: [{ type: 'node', text: 'source' }] }),
+      runtimeInputs: [{ path: [], input }],
+      providerDependencies: { roots: [], providers: [] },
+    }),
+  };
+  const slot = (props: string) => embed({ adapter, props });
+  const definition: typeof frameDefinition = {
+    ...frameDefinition,
+    compile: (_source, context) => ({ children: [{ type: 'node', text: String(context.runtimeInput) }] }),
+  };
+  const source = scene({
+    children: [
+      functionBlock({
+        name: 'resolveNode',
+        size: { x: { kind: 'fixed', value: 460 } },
+        body: {
+          sections: [
+            {
+              title: 'Stage 1',
+              items: [
+                'merge defaults',
+                { id: 'step1', label: 'resolveNodeShape', value: 'bind shape' },
+                slot('slot-section-1'),
+              ],
+            },
+            {
+              items: [{ value: 'value-only row' }, slot('slot-section-2')],
+            },
+          ],
+        },
+      }),
+    ],
+  });
+  const svg = renderToSvg(compileToScene(source, { compile: { composites: [definition] } }).scene);
+  for (const text of [
+    'Stage 1',
+    'merge defaults',
+    'resolveNodeShape',
+    'bind shape',
+    'slot-section-1',
+    'value-only row',
+    'slot-section-2',
+  ])
+    expect(svg).toContain(text);
+
+  const mixedArraySvg = renderToSvg(
+    compileToScene(
+      scene({
+        children: [
+          functionBlock({
+            name: 'mixedFn',
+            size: { x: { kind: 'fixed', value: 420 } },
+            body: ['intro', { label: 'step', value: 'detail' }, slot('slot-array')],
+          }),
+        ],
+      }),
+      { compile: { composites: [definition] } },
+    ).scene,
+  );
+  for (const text of ['intro', 'step', 'detail', 'slot-array']) expect(mixedArraySvg).toContain(text);
+
+  // 无绘图时走零 normalizeChildren 路径
+  const textOnlySectionsSvg = renderToSvg(
+    compileToScene(
+      scene({
+        children: [
+          functionBlock({
+            name: 'textOnlySections',
+            size: { x: { kind: 'fixed', value: 420 } },
+            body: { sections: [{ title: 'OnlyText', items: [{ label: 'k', value: 'v' }] }] },
+          }),
+        ],
+      }),
+    ).scene,
+  );
+  expect(textOnlySectionsSvg).toContain('OnlyText');
+  expect(textOnlySectionsSvg).toContain('>k</tspan>');
+  expect(textOnlySectionsSvg).toContain('>v</tspan>');
 });

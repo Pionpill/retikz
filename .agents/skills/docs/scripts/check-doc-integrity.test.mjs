@@ -576,3 +576,56 @@ description: 内联 JSX 校验
     await fixture.cleanup();
   }
 });
+
+test('报告漂移的 ApiSourceLink 行号与中文加粗内的全角括号，并放行合法写法', async () => {
+  const fixture = await createFixture();
+
+  try {
+    await fixture.write(
+      'packages/kernel/core/src/demo.ts',
+      ['/** 示例常量 */', 'export const demo = 1;', 'export class Helper {', '  run() {}', '}', ''].join('\n'),
+    );
+    const zhPage = `---
+title: 示例
+description: 行号与加粗校验
+---
+
+## 说明
+
+正确指向 <ApiSourceLink label="demo" path="packages/kernel/core/src/demo.ts" startLine={2}>\`demo\`</ApiSourceLink>、方法 <ApiSourceLink label="Helper.run" path="packages/kernel/core/src/demo.ts" startLine={4}>\`Helper.run\`</ApiSourceLink> 与文件 <ApiSourceLink label="demo.ts" path="packages/kernel/core/src/demo.ts" startLine={1}>\`demo.ts\`</ApiSourceLink>。
+
+漂移到注释 <ApiSourceLink label="demo" path="packages/kernel/core/src/demo.ts" startLine={1}>\`demo\`</ApiSourceLink>、越界 <ApiSourceLink label="demo" path="packages/kernel/core/src/demo.ts" startLine={99}>\`demo\`</ApiSourceLink> 与缺失文件 <ApiSourceLink label="demo" path="packages/kernel/core/src/missing.ts" startLine={1}>\`demo\`</ApiSourceLink>。
+
+规范写法：**布局**（\`layout\`）与 **绘制**（\`emit\`）。
+
+违规写法：**布局（\`layout\`）** 与 **图元视觉边界（说明）**。
+`;
+    const enPage = `---
+title: Demo
+description: Line and bold checks
+---
+
+## Notes
+
+Valid <ApiSourceLink label="demo" path="packages/kernel/core/src/demo.ts" startLine={2}>\`demo\`</ApiSourceLink>.
+`;
+    await fixture.write('apps/docs/src/modules/docs/contents/kernel/demo/index.zh.mdx', zhPage);
+    await fixture.write('apps/docs/src/modules/docs/contents/kernel/demo/index.en.mdx', enPage);
+
+    const result = await auditDocs({
+      contentsRoot: fixture.contentsRoot,
+      repoRoot: fixture.repoRoot,
+      scope: 'kernel/demo',
+    });
+    const zhErrors = result.errors.filter(error => error.includes('index.zh.mdx'));
+
+    assert.equal(zhErrors.length, 5);
+    assert.match(zhErrors[0], /line 14: bold span must not contain fullwidth parentheses/i);
+    assert.match(zhErrors[1], /line 14: bold span must not contain fullwidth parentheses/i);
+    assert.match(zhErrors[2], /line 10: ApiSourceLink "demo" startLine 1 does not match symbol/i);
+    assert.match(zhErrors[3], /line 10: ApiSourceLink startLine 99 out of range/i);
+    assert.match(zhErrors[4], /line 10: ApiSourceLink path does not exist: packages\/kernel\/core\/src\/missing\.ts/i);
+  } finally {
+    await fixture.cleanup();
+  }
+});

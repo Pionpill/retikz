@@ -218,7 +218,7 @@ export declare const BlockFooter: (props: WithChildren<BlockRegionOptions<ReactN
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ObjectBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={18}>ObjectBlock</ApiSourceLink>
+#### <ApiSourceLink label={"ObjectBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={19}>ObjectBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -244,7 +244,7 @@ export declare const ObjectBlock: StandardEmbeddableComponent<CodeEntityOptions<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"TypeBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={22}>TypeBlock</ApiSourceLink>
+#### <ApiSourceLink label={"TypeBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={23}>TypeBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -270,7 +270,7 @@ export declare const TypeBlock: StandardEmbeddableComponent<CodeEntityOptions<'t
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ClassBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={26}>ClassBlock</ApiSourceLink>
+#### <ApiSourceLink label={"ClassBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={27}>ClassBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -296,7 +296,7 @@ export declare const ClassBlock: StandardEmbeddableComponent<CodeEntityOptions<'
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InstanceBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={30}>InstanceBlock</ApiSourceLink>
+#### <ApiSourceLink label={"InstanceBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={31}>InstanceBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -322,7 +322,7 @@ export declare const InstanceBlock: StandardEmbeddableComponent<CodeEntityOption
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FunctionBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={37}>FunctionBlock</ApiSourceLink>
+#### <ApiSourceLink label={"FunctionBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={38}>FunctionBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -719,7 +719,7 @@ export type BlockFieldProps = BlockFieldOptions;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"objectBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={65}>objectBlock</ApiSourceLink>
+#### <ApiSourceLink label={"objectBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={96}>objectBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -748,7 +748,7 @@ export declare const objectBlock: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"typeBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={67}>typeBlock</ApiSourceLink>
+#### <ApiSourceLink label={"typeBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={98}>typeBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -775,7 +775,7 @@ export declare const typeBlock: (props: CodeEntityOptions<'typeBlock'>) => Input
 
 </DocTabs>
 
-#### <ApiSourceLink label={"classBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={69}>classBlock</ApiSourceLink>
+#### <ApiSourceLink label={"classBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={100}>classBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -804,7 +804,7 @@ export declare const classBlock: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"instanceBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={71}>instanceBlock</ApiSourceLink>
+#### <ApiSourceLink label={"instanceBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={102}>instanceBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -833,7 +833,7 @@ export declare const instanceBlock: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"functionBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={74}>functionBlock</ApiSourceLink>
+#### <ApiSourceLink label={"functionBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={105}>functionBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1045,7 +1045,7 @@ export const BlockFooterSchema = region
   .describe('Footer row for actions or other drawings, aligned to the end by default.');
 ```
 
-#### <ApiSourceLink label={"ObjectBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={75}>ObjectBlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ObjectBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={76}>ObjectBlockSchema</ApiSourceLink>
 
 ```ts
 export const ObjectBlockSchema = base
@@ -1053,7 +1053,7 @@ export const ObjectBlockSchema = base
   .describe('Concrete object: properties and their current values, with optional methods.');
 ```
 
-#### <ApiSourceLink label={"TypeBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={86}>TypeBlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"TypeBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={87}>TypeBlockSchema</ApiSourceLink>
 
 ```ts
 export const TypeBlockSchema = union([
@@ -1062,7 +1062,7 @@ export const TypeBlockSchema = union([
 ]).describe('Type declaration: either a definition expression or any combination of structural fields, never both.');
 ```
 
-#### <ApiSourceLink label={"ClassBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={119}>ClassBlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ClassBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={120}>ClassBlockSchema</ApiSourceLink>
 
 ```ts
 export const ClassBlockSchema = union([classShell, classShell.extend({ constructor: constructorRows })]).describe(
@@ -1070,7 +1070,7 @@ export const ClassBlockSchema = union([classShell, classShell.extend({ construct
 );
 ```
 
-#### <ApiSourceLink label={"InstanceBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={122}>InstanceBlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"InstanceBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={123}>InstanceBlockSchema</ApiSourceLink>
 
 ```ts
 export const InstanceBlockSchema = base
@@ -1084,7 +1084,7 @@ export const InstanceBlockSchema = base
   .describe('Concrete instance with actual state and optional class name and construction details.');
 ```
 
-#### <ApiSourceLink label={"FunctionBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={131}>FunctionBlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FunctionBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={158}>FunctionBlockSchema</ApiSourceLink>
 
 ```ts
 export const FunctionBlockSchema = base
@@ -1094,11 +1094,25 @@ export const FunctionBlockSchema = base
     returns: union([textRow, strictObject({ fields: array(attribute.omit({ value: true })) })])
       .optional()
       .describe('Return text, or an ordered list of named object fields with optional types and IDs.'),
-    body: union([string(), array(union([string(), ChildSchema]))]).optional(),
+    body: functionBody
+      .optional()
+      .describe('Function body text, mixed items of text/key-value fields/drawings, or grouped body sections.'),
     ...sections('templates', 'params', 'body', 'returns'),
   })
+  .superRefine((value, ctx) => {
+    if (value.body === undefined || typeof value.body === 'string' || Array.isArray(value.body)) return;
+    for (const key of ['sectionIds', 'sectionTitles', 'sectionFootnotes'] as const) {
+      if (value[key]?.body !== undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key, 'body'],
+          message: `${key}.body cannot be used with body.sections; set the property on individual body sections instead.`,
+        });
+      }
+    }
+  })
   .describe(
-    'Callable with parameters, return description, generic parameters, and a non-executable body of text or drawings.',
+    'Callable with parameters, return description, generic parameters, and a non-executable body of text, structured fields, drawings, or sections.',
   );
 ```
 
@@ -1232,7 +1246,7 @@ export type IRCodeBlock = IRCodeBlockProps & {
 
 ## Code cards
 
-#### <ApiSourceLink label={"createObjectBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={246}>createObjectBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createObjectBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={299}>createObjectBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1264,7 +1278,7 @@ export declare const createObjectBlock: (options: CodeEntityOptions<'objectBlock
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createTypeBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={249}>createTypeBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createTypeBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={302}>createTypeBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1296,7 +1310,7 @@ export declare const createTypeBlock: (options: CodeEntityOptions<'typeBlock'>) 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createClassBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={252}>createClassBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createClassBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={305}>createClassBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1328,7 +1342,7 @@ export declare const createClassBlock: (options: CodeEntityOptions<'classBlock'>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createInstanceBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={255}>createInstanceBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createInstanceBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={308}>createInstanceBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1360,7 +1374,7 @@ export declare const createInstanceBlock: (options: CodeEntityOptions<'instanceB
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createFunctionBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={258}>createFunctionBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createFunctionBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={311}>createFunctionBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1392,7 +1406,7 @@ export declare const createFunctionBlock: (options: CodeEntityOptions<'functionB
 
 </DocTabs>
 
-#### <ApiSourceLink label={"codeEntityContribution"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={235}>codeEntityContribution</ApiSourceLink>
+#### <ApiSourceLink label={"codeEntityContribution"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={288}>codeEntityContribution</ApiSourceLink>
 
 ```ts
 export declare const codeEntityContribution: CoreProviderContribution;

@@ -103,7 +103,7 @@ description: 解释节点尺寸、连接面、文字处理与引用时序
 
 ### 命名表保存布局记录
 
-`NamespaceStack` 是编译器管理命名引用的栈结构。它把命名表按从外到内的层级组织起来，每一层称为一个 **frame（命名帧）**，用 `Map<string, NamespaceEntry>` 保存这一层的 `id → 布局记录`。
+`NamespaceStack` 是编译器管理命名引用的栈结构。它把命名表按从外到内的层级组织起来，每一层称为一个 **frame**（命名帧），用 `Map<string, NamespaceEntry>` 保存这一层的 `id → 布局记录`。
 
 这些 frame 存在内部数组 `frames` 中：首项是始终保留的根 frame，末项是当前栈顶。初始时只有根 frame；进入独立命名空间时在末尾压入新 frame，离开时弹出。`register` 只写入栈顶的 Map，查询则从栈顶向外逐层查找。
 

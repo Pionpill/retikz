@@ -79,6 +79,7 @@ import type { InputChainItem } from '@retikz/standard-vanilla/collection';
 import { axes, frame, grid, legend, surface, surfaceChild } from '@retikz/standard-vanilla/presentation';
 import { shape } from '@retikz/standard-vanilla/shape';
 import { isBlockPart, mapBlockChildren, CodeEntitySchema } from '@retikz/standard/block';
+import type { FunctionBodyItem } from '@retikz/standard/block';
 import type {
   IRTree,
   IRQueue,
@@ -297,13 +298,21 @@ const convertStandardChild = (
         return blocks.typeBlock(source);
       case 'instanceBlock':
         return blocks.instanceBlock(source);
-      case 'functionBlock':
-        return blocks.functionBlock({
-          ...source,
-          body: Array.isArray(source.body)
-            ? source.body.map(line => (typeof line === 'string' ? line : convertPreviewChild(line, state, graphState)))
-            : source.body,
-        });
+      case 'functionBlock': {
+        const { body: rawBody, ...rest } = source;
+        if (rawBody === undefined || typeof rawBody === 'string') return blocks.functionBlock(source);
+        const convertBodyItem = (item: FunctionBodyItem): FunctionBodyItem<InputChild> =>
+          typeof item === 'string' || !('type' in item) ? item : convertPreviewChild(item, state, graphState);
+        const body = Array.isArray(rawBody)
+          ? rawBody.map(convertBodyItem)
+          : {
+              sections: rawBody.sections.map(section => ({
+                ...section,
+                items: section.items.map(convertBodyItem),
+              })),
+            };
+        return blocks.functionBlock({ ...rest, body });
+      }
     }
   }
   state.kinds.add(child.type as StandardKind);

@@ -6,9 +6,10 @@ import {
   typeBlockAdapter,
   instanceBlockAdapter,
 } from '@retikz/standard-vanilla/block';
-import type { CodeEntityOptions } from '@retikz/standard/block';
-import type { InputEmbedAdapter } from '@retikz/vanilla';
+import type { CodeEntityOptions, FunctionBody, FunctionBodyItem } from '@retikz/standard/block';
+import type { InputChild, InputEmbedAdapter } from '@retikz/vanilla';
 import type { ReactElement } from 'react';
+import { isValidElement } from 'react';
 
 import type { StandardEmbeddableComponent } from '../shared';
 
@@ -32,22 +33,32 @@ export const InstanceBlock: StandardEmbeddableComponent<CodeEntityOptions<'insta
   instanceBlockAdapter,
 );
 export type FunctionBlockProps = Omit<CodeEntityOptions<'functionBlock'>, 'body'> & {
-  body?: string | Array<string | ReactElement>;
+  body?: FunctionBody<ReactElement>;
 };
 export const FunctionBlock: StandardEmbeddableComponent<FunctionBlockProps> = Object.assign(() => null, {
   displayName: 'FunctionBlock',
   isTier2Embeddable: true as const,
   inputEmbedAdapter: functionBlockAdapter,
 });
+const isBodyDrawing = (row: FunctionBodyItem<ReactElement>): row is ReactElement => isValidElement(row);
+const convertBodyItems = (
+  items: ReadonlyArray<FunctionBodyItem<ReactElement>>,
+  prefix: string,
+): Array<FunctionBodyItem<InputChild>> =>
+  items.flatMap<FunctionBodyItem<InputChild>>((row, i) =>
+    isBodyDrawing(row) ? convertReactToInputScene(row, { embedIdPrefix: `${prefix}:${i}` }).children : [row],
+  );
 FunctionBlock.createInputEmbedProps = (props, context) => {
   const { body, ...rest } = props as FunctionBlockProps;
-  if (!Array.isArray(body)) return props;
+  if (body === undefined || typeof body === 'string') return props;
+  if (Array.isArray(body)) return { ...rest, body: convertBodyItems(body, `${context.id}:body`) };
   return {
     ...rest,
-    body: body.flatMap<string | ReturnType<typeof convertReactToInputScene>['children'][number]>((row, i) =>
-      typeof row === 'string'
-        ? [row]
-        : convertReactToInputScene(row, { embedIdPrefix: `${context.id}:body:${i}` }).children,
-    ),
+    body: {
+      sections: body.sections.map((section, sectionIndex) => ({
+        ...section,
+        items: convertBodyItems(section.items, `${context.id}:body:${sectionIndex}`),
+      })),
+    },
   };
 };
