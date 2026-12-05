@@ -42,7 +42,7 @@ const ArtifactLayers: FC<ArtifactLayersProps> = props => {
         label={{ text: t.layoutTitle }}
         entries={[
           { key: { content: 'content' }, value: { content: t.contentVal } },
-          { key: { content: 'shape' }, value: { content: t.shapeLayoutVal } },
+          { key: { content: 'frame' }, value: { content: t.frameLayoutVal } },
           { key: { id: 'layout-anchor', content: 'placement' }, value: { content: t.placementVal } },
           { key: { content: 'labels' }, value: { content: t.labelsLayoutVal } },
           {
@@ -61,7 +61,7 @@ const ArtifactLayers: FC<ArtifactLayersProps> = props => {
         position={[376, 188]}
         label={{ text: t.emitTitle }}
         entries={[
-          { key: { content: 'shape / content' }, value: { content: t.partsEmitVal } },
+          { key: { content: 'frame / content' }, value: { content: t.partsEmitVal } },
           { key: { id: 'emit-anchor', content: 'labels' }, value: { content: t.labelsEmitVal } },
           {
             key: { content: 'overall', style: { fill: 'darkorange' } },

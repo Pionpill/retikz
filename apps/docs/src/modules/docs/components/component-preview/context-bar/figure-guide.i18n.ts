@@ -32,6 +32,28 @@ export const figureGuideI18n: Record<Lang, Record<PreviewFigureType, FigureGuide
         },
       ],
     },
+    code: {
+      title: '代码结构图说明',
+      introduction: '右上角标签颜色区分代码实体类别，分区与连线表达字段契约和调用流向。',
+      sections: [
+        {
+          title: '实体类别',
+          items: [
+            '蓝色（Type / Object）：数据结构、类型契约或对象快照',
+            '绿色（Class / Instance）：类定义或运行期实例',
+            '橙色（Function）：函数参数、逻辑体与返回值',
+          ],
+        },
+        {
+          title: '连线与标注',
+          items: [
+            '实线箭头：主输入输出或返回值传递',
+            '虚线箭头：上下文、缓存依赖或子函数分派',
+            '分区后缀 (part) 表示节选关键字段，(pseudo) 表示逻辑概要',
+          ],
+        },
+      ],
+    },
     illustration: {
       title: '示意图说明',
       introduction: '颜色用于区分同一张图里的角色类别，不表示 Retikz 的全局 API 语义。',
@@ -71,6 +93,29 @@ export const figureGuideI18n: Record<Lang, Record<PreviewFigureType, FigureGuide
             'Orange: data, state, or schema',
             'Purple: algorithmic or complex logic',
             'Gray: secondary or background content',
+          ],
+        },
+      ],
+    },
+    code: {
+      title: 'Code structure guide',
+      introduction:
+        'Top-right badge colors distinguish code entity kinds; sections and connectors express field contracts and call flow.',
+      sections: [
+        {
+          title: 'Entity kinds',
+          items: [
+            'Blue (Type / Object): data structure, type contract, or object snapshot',
+            'Green (Class / Instance): class definition or runtime instance',
+            'Orange (Function): function parameters, body logic, and return value',
+          ],
+        },
+        {
+          title: 'Connectors & annotations',
+          items: [
+            'Solid arrow: primary data flow or return value',
+            'Dashed arrow: context, prepared dependency, or helper dispatch',
+            'Section suffix (part) marks selected fields; (pseudo) marks summarized logic',
           ],
         },
       ],

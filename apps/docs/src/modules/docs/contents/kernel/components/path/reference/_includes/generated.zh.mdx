@@ -690,21 +690,21 @@ export type SmoothStepProps = Omit<InputSmoothStep, 'type' | 'points'> & {
 
 <ApiTable>
 
-| 成员               | 类型                                                                            | 默认值 | 说明                                                                                          |
-| ------------------ | ------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------- |
-| `distance`         | `number`                                                                        | —      | 相对宿主的距离                                                                                |
-| `gap`              | `number`                                                                        | —      | 断口留白                                                                                      |
-| `interrupt`        | `boolean`                                                                       | —      | 是否中断宿主描边                                                                              |
-| `lineHeight?`      | `number`                                                                        | —      | 最小行槽高度；缺省为有效字号的 1.2 倍，内容更高时扩展                                         |
-| `maxTextWidth?`    | `number`                                                                        | —      | 自动折行与行内溢出宽度预算；省略时不自动折行                                                  |
-| `position`         | `number`                                                                        | —      | 路径上的归一化位置                                                                            |
-| `positionGeometry` | `PathPositionGeometry`                                                          | —      | 继承合并后确定的定位几何                                                                      |
-| `positionMode`     | `PathPositionMode`                                                              | —      | 已确定的比例解释方式                                                                          |
-| `side`             | `NonNullable<IRPathLabel['side']>`                                              | —      | 相对宿主的方向                                                                                |
-| `sloped?`          | `false \| true`                                                                 | —      | 是否沿采样点切线旋转标签；为 true 且省略 side 时 canonicalize 为 center，显式 side 仍控制方位 |
-| `textAlign?`       | `"start" \| "middle" \| "end"`                                                  | —      | 文本块内的行对齐，缺省 middle；与路径附着方位独立                                             |
-| `textOverflow?`    | `{ mode: "clip" \| "truncate" \| "ellipsis"; maxLines?: number \| undefined; }` | —      | 超宽行裁绘、字素截断或省略，可限制可见排版行数                                                |
-| `textWrap?`        | `"wrap" \| "nowrap"`                                                            | —      | 是否自动换行；nowrap 仍保留硬换行                                                             |
+| 成员               | 类型                                                                        | 默认值 | 说明                                                                                          |
+| ------------------ | --------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------- |
+| `distance`         | `number`                                                                    | —      | 相对宿主的距离                                                                                |
+| `gap`              | `number`                                                                    | —      | 断口留白                                                                                      |
+| `interrupt`        | `boolean`                                                                   | —      | 是否中断宿主描边                                                                              |
+| `lineHeight?`      | `number`                                                                    | —      | 最小行槽高度；缺省为有效字号的 1.2 倍，内容更高时扩展                                         |
+| `maxTextWidth?`    | `number`                                                                    | —      | 自动折行与行内溢出宽度预算；省略时不自动折行                                                  |
+| `position`         | `number`                                                                    | —      | 路径上的归一化位置                                                                            |
+| `positionGeometry` | `PathPositionGeometry`                                                      | —      | 继承合并后确定的定位几何                                                                      |
+| `positionMode`     | `PathPositionMode`                                                          | —      | 已确定的比例解释方式                                                                          |
+| `side`             | `NonNullable<IRPathLabel['side']>`                                          | —      | 相对宿主的方向                                                                                |
+| `sloped?`          | `false \| true`                                                             | —      | 是否沿采样点切线旋转标签；为 true 且省略 side 时 canonicalize 为 center，显式 side 仍控制方位 |
+| `textAlign?`       | `"start" \| "middle" \| "end"`                                              | —      | 文本块内的行对齐，缺省 middle；与路径附着方位独立                                             |
+| `textOverflow?`    | `{ mode: "clip" \| "trim" \| "ellipsis"; maxLines?: number \| undefined; }` | —      | 超宽行裁绘、字素截断或省略，可限制可见排版行数                                                |
+| `textWrap?`        | `"wrap" \| "nowrap"`                                                        | —      | 是否自动换行；nowrap 仍保留硬换行                                                             |
 
 </ApiTable>
 

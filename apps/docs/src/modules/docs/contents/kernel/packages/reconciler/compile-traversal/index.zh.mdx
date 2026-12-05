@@ -17,7 +17,7 @@ Reconciler 以子树（subtree）为单位遍历声明：从场景根的 `childr
 
 ## 遍历 Scope 承载的子树
 
-全量编译从 <ApiSourceLink label="compileRootChildren" path="packages/kernel/reconciler/src/compile/execution/subtree/element.ts" startLine={95}>`compileRootChildren`</ApiSourceLink> 遍历根子项。遇到 Scope 时，<ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={303}>`visitScope`</ApiSourceLink> 为它的子树安排下面三个阶段；内层结束后，父层才继续处理下一个兄弟项。
+全量编译从 <ApiSourceLink label="compileRootChildren" path="packages/kernel/reconciler/src/compile/execution/subtree/element.ts" startLine={108}>`compileRootChildren`</ApiSourceLink> 遍历根子项。遇到 Scope 时，<ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={362}>`visitScope`</ApiSourceLink> 为它的子树安排下面三个阶段；内层结束后，父层才继续处理下一个兄弟项。
 
 1. **进入**：根据父层配置准备子执行帧，按需压入局部名称帧，然后按声明顺序访问子项。
 2. **返回**：子项遍历结束，用收集到的布局计算 Scope 的边界和最终变换，更新几何，再求值本层待处理的路径。
@@ -25,11 +25,11 @@ Reconciler 以子树（subtree）为单位遍历声明：从场景根的 `childr
 
 下图把这三个阶段对应到实际调用。路径求值排在退出之前，因此还能查询本层的名字；发布排在清理之后，中途抛错也会经过 `finally` 离开作用域。
 
-<ComponentPreview files="scope-visit" size="lg" hideCode type="flow" />
+<ComponentPreview files="scope-visit" mode="simple" type="flow" />
 
 ## 默认样式
 
-假设外层 Scope 把节点的默认填充设为蓝色。进入内层时，<ApiSourceLink label="prepareScopeExecution" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={57}>`prepareScopeExecution`</ApiSourceLink> 取出父帧的有效配置，由 Core 合并当前 Scope 的设置，再把合并结果作为子执行帧的 `inheritance` 传给子项。内层没有设置填充色时，里面的节点 A 就沿用蓝色。
+假设外层 Scope 把节点的默认填充设为蓝色。进入内层时，<ApiSourceLink label="prepareScopeExecution" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={68}>`prepareScopeExecution`</ApiSourceLink> 取出父帧的有效配置，由 Core 合并当前 Scope 的设置，再把合并结果作为子执行帧的 `inheritance` 传给子项。内层没有设置填充色时，里面的节点 A 就沿用蓝色。
 
 子帧的 `context.inheritance` 引用一份 <ApiSourceLink label="CanonicalScopeInheritance" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={13}>`CanonicalScopeInheritance`</ApiSourceLink>。其中 `defaults` 保存子元素的有效默认配置，`theme` 保存当前主题：
 
@@ -61,7 +61,7 @@ export type MergedScopeDefaults = Readonly<{
 
 下图对照同一次遍历中的两个执行帧，只展开填充色和主题。外层的 I₁ 保存蓝色；内层只覆盖节点填充，因此它的执行帧引用另一份继承数据 I₂，填充为红色，两者的主题仍引用同一个 T。
 
-<ComponentPreview files="scope-inheritance" size="md" hideCode type="illustration" />
+<ComponentPreview files="scope-inheritance" mode="simple" type="illustration" />
 
 内层节点 A 从 I₂ 取得红色。回到外层后，兄弟节点从外层帧的 I₁ 取得蓝色，执行器无需把填充色改回去。如果内层既没有设置默认值，也没有改变主题，就可以直接沿用 I₁。
 
@@ -89,24 +89,19 @@ const preliminaryScopeChain =
 
 下图给内层加上绕原点旋转 90° 的变换。左侧两行是外层和内层各自传给子项的数组；右侧是每条链对应的合成结果。外层的链只有平移 T，内层的链是 [T, R]。将内层节点投影到全局时，先在局部旋转 R，再随外层平移 T。同一帧中的多个节点可以复用这条链的合成结果。
 
-<ComponentPreview
-  files="/kernel/packages/reconciler/compile-state/transform-cache"
-  size="md"
-  hideCode
-  type="illustration"
-/>
+<ComponentPreview files="/kernel/packages/reconciler/compile-state/transform-cache" mode="simple" type="illustration" />
 
-如果把内层的旋转中心改成**整组的中心**，进入时还不知道该绕哪里转。子项返回布局后，Core 才能确定旋转中心和最终变换。此时 <ApiSourceLink label="project" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={166}>`project`</ApiSourceLink> 用补出的变换更新已登记的几何，并在待处理路径的变换链中、父链之后插入这段变换。这样回填路径时，它和目标节点使用同一套坐标；外层已经计入的平移也无需再加一次。
+如果把内层的旋转中心改成**整组的中心**，进入时还不知道该绕哪里转。子项返回布局后，Core 才能确定旋转中心和最终变换。此时 <ApiSourceLink label="project" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={192}>`project`</ApiSourceLink> 用补出的变换更新已登记的几何，并在待处理路径的变换链中、父链之后插入这段变换。这样回填路径时，它和目标节点使用同一套坐标；外层已经计入的平移也无需再加一次。
 
 ## 作用域包络
 
 包络是把这一组子项视为一个整体时，用于定位和连接的几何边界。进入 Scope 时，执行器已经知道要用矩形还是圆形包住子项，但要等子项遍历返回，才知道这个形状应该有多大、中心在哪里。
 
-全量遍历中，Reconciler 把子执行帧收集的 `state.geometries` 作为 `context.layouts` 交给 Core 的 <ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={16}>`compileScope`</ApiSourceLink>。Core 先在本层坐标系里算出包络，再用它确定依赖自身边界的放置。例如，要求整组绕中心旋转时，用的就是这次计算出的中心。矩形和圆形怎样从同一组子布局算出，见 [Core：子布局包络与三个纯包络函数](/kernel/packages/core/scope#子布局包络与三个纯包络函数)。
+全量遍历中，Reconciler 把子执行帧收集的 `state.geometries` 作为 `context.layouts` 交给 Core 的 <ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={74}>`compileScope`</ApiSourceLink>。Core 先在本层坐标系里算出包络，再用它确定依赖自身边界的放置。例如，要求整组绕中心旋转时，用的就是这次计算出的中心。矩形和圆形怎样从同一组子布局算出，见 [Core：子布局包络与三个纯包络函数](/kernel/packages/core/scope#子布局包络与三个纯包络函数)。
 
 下图用同一对子布局 A、B 对照两种返回结果。上排左侧是子帧收集的几何数组，右侧是 Core 算出的局部包络 E 和本层变换 T。下排只画本次追加到父帧 `state.geometries` 的条目：左边是匿名 Scope 的两项，右边是具名 Scope 的一项。两列是二选一的结果。
 
-<ComponentPreview files="envelope-layouts" size="md" hideCode type="illustration" />
+<ComponentPreview files="envelope-layouts" mode="simple" type="illustration" />
 
 回到父层时，具名 Scope 把自己的包络作为一项布局贡献，并用最终几何替换名称帧里的占位，供路径连接整组。匿名 Scope 则把经过本层变换的子布局继续传给父层。两者的绘制范围都另行汇总：例如阴影可以扩大画布的可见边界，却不会因此改变连线使用的 Scope 包络。
 
@@ -116,12 +111,12 @@ const preliminaryScopeChain =
 
 | 帧                                                                                                                                                                                          | 何时创建                       | 在例子中的作用                                                                 |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------ |
-| 子执行帧（<ApiSourceLink label="SubtreeCompileRuntime" path="packages/kernel/reconciler/src/compile/execution/subtree/compile.ts" startLine={155}>`SubtreeCompileRuntime`</ApiSourceLink>） | 每次进入 Scope                 | 上下文传下有效配置、变换链和声明路径；本层单独收集图元、子项布局和待计算路径。 |
+| 子执行帧（<ApiSourceLink label="SubtreeCompileRuntime" path="packages/kernel/reconciler/src/compile/execution/subtree/compile.ts" startLine={163}>`SubtreeCompileRuntime`</ApiSourceLink>） | 每次进入 Scope                 | 上下文传下有效配置、变换链和声明路径；本层单独收集图元、子项布局和待计算路径。 |
 | 名称帧                                                                                                                                                                                      | Scope 开启 `localNamespace` 时 | 外层共享根的名称帧；内层压入新帧，把内层 A 登记在栈顶。                        |
 
 下图追踪这个例子：p 求值时，内层帧还在栈顶，查到的是中心为 [110, 5] 的内层 A。退出内层后，q 仍继承外层的平移，但查找 A 时只能看到根层的绑定。
 
-<ComponentPreview files="/kernel/packages/reconciler/compile-state/execution-lookup" size="md" hideCode type="flow" />
+<ComponentPreview files="/kernel/packages/reconciler/compile-state/execution-lookup" mode="simple" type="flow" />
 
 如果 Scope 自己也有名字，执行器会先在**父名称帧**登记它的位置占位，再按需压入局部帧。子项布局完成后，占位会被 Scope 的最终几何替换。这样外部路径可以引用整个具名 Scope，同时它的子项仍能使用局部名字。
 
@@ -129,7 +124,7 @@ const preliminaryScopeChain =
 
 如果 p 声明在内层 A 之前，遍历到 p 时，执行器先在图元列表中为它占位。等 A 登记几何、本层变换确定后，再计算端点并把路径填回原位。因此 p 虽然后算，仍按声明顺序画在 A 下面。
 
-内层路径处理完，<ApiSourceLink label="dispose" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={241}>`dispose`</ApiSourceLink> 退出当前作用域，并弹出进入时压入的局部名称帧。接着 <ApiSourceLink label="publish" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={248}>`publish`</ApiSourceLink> 将内层绘制输出交给父执行帧，并把投影后的可见边界汇入父层。父层拿到的是内层已经组装好的内容，不必再遍历一次 A 和 p。
+内层路径处理完，<ApiSourceLink label="dispose" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={266}>`dispose`</ApiSourceLink> 退出当前作用域，并弹出进入时压入的局部名称帧。接着 <ApiSourceLink label="publish" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={273}>`publish`</ApiSourceLink> 将内层绘制输出交给父执行帧，并把投影后的可见边界汇入父层。父层拿到的是内层已经组装好的内容，不必再遍历一次 A 和 p。
 
 ## 延伸阅读
 

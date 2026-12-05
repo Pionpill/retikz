@@ -118,7 +118,7 @@ export const resolveCoreBudget = (scenario: BenchmarkScenario): BenchmarkBudget 
       /^complete-(empty|plain|mixed|labels|fixed)-(none|content|body|labels-half|labels-all|layout|drawing|all)$/.test(
         variant,
       );
-    const body = /^body-(exact|range|intrinsic)-(none|shape)$/.test(variant);
+    const body = /^body-(exact|range|intrinsic)-(none|frame)$/.test(variant);
     const emit = /^emit-(plain|mixed|labels|gradient)$/.test(variant);
     const update = /^update-(move|color|label)-(none|partial)$/.test(variant);
     const anchor = variant === 'layout-anchor';

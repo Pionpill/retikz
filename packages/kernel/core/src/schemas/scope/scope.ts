@@ -20,6 +20,7 @@ import { ThemeSchema } from './theme';
 /**
  * 作用域命名包络的几何形状（闭合枚举）
  * @description 支持轴对齐外接矩形（`'rectangle'`，默认）与最小外接圆（`'circle'`）；需要针对任意子树点集计算最小外包形状，因此为闭合枚举而非开放形状引用
+ * @todo 自定义Scope包络: 评估是否将 ScopeBoundingShape 从闭合枚举扩展为支持自定义包络计算契约
  */
 export const ScopeBoundingShape = {
   /** 轴对齐外接矩形（默认） */

@@ -10,7 +10,14 @@ import { evaluateBlockChild } from '../evaluate';
 import { block, blockContent, blockDescription, blockField, blockHeader, blockSection, blockTitle } from '../factories';
 import { BlockSchema } from '../schema';
 import { CodeEntitySchema } from './schema';
-import type { IRCodeEntity, CodeEntityKind, CodeEntityOptions } from './schema';
+import type {
+  IRCodeEntity,
+  CodeEntityKind,
+  CodeEntityOptions,
+  FunctionBodyField,
+  FunctionBodyItem,
+  FunctionBodySection,
+} from './schema';
 
 const surfaceKeys = BlockSchema.omit({ namespace: true, type: true, children: true }).keyof().options;
 const themes = {
@@ -54,6 +61,18 @@ function parameterRow(parameter: Parameter) {
 }
 const textRow = (row: string | { id?: string; text: string }) =>
   typeof row === 'string' ? blockField({ value: row }) : blockField({ id: row.id, value: row.text });
+const isFunctionBodyField = (item: FunctionBodyItem): item is FunctionBodyField =>
+  typeof item === 'object' && !('type' in item);
+const isFunctionBodySections = (
+  body: NonNullable<FunctionSource['body']>,
+): body is { sections: Array<FunctionBodySection> } =>
+  typeof body === 'object' && !Array.isArray(body) && 'sections' in body;
+const lowerFunctionBodyItem = (item: FunctionBodyItem): IRChild =>
+  typeof item === 'string'
+    ? blockField({ value: item })
+    : isFunctionBodyField(item)
+      ? blockField({ id: item.id, label: item.label, value: item.value, direction: item.direction })
+      : item;
 const marker = { private: '- ', protected: '# ', public: '+ ' };
 type SectionKey = NonNullable<IRCodeEntity['sectionOrder']>[number];
 type ClassSource = Extract<IRCodeEntity, { type: 'classBlock' }>;
@@ -151,14 +170,20 @@ function expand(source: IRCodeEntity) {
   if (source.type === 'typeBlock') {
     if (source.definition) sections.set('definition', [textRow(source.definition)]);
   }
+  let bodySections: Array<FunctionBodySection> | undefined;
   if (source.type === 'functionBlock') {
     if (source.params?.length) sections.set('params', source.params.map(parameterRow));
-    const lines = typeof source.body === 'string' ? [source.body] : source.body;
-    if (lines?.length)
-      sections.set(
-        'body',
-        lines.map(line => (typeof line === 'string' ? blockField({ value: line }) : line)),
-      );
+    if (source.body !== undefined) {
+      if (isFunctionBodySections(source.body)) {
+        if (source.body.sections.length) {
+          bodySections = source.body.sections;
+          sections.set('body', []);
+        }
+      } else {
+        const lines = typeof source.body === 'string' ? [source.body] : source.body;
+        if (lines.length) sections.set('body', lines.map(lowerFunctionBodyItem));
+      }
+    }
     const result = source.returns;
     if (typeof result === 'object' && 'fields' in result) {
       if (result.fields.length) sections.set('returns', result.fields.map(parameterRow));
@@ -176,9 +201,37 @@ function expand(source: IRCodeEntity) {
   for (const key of new Set([...(sectionOrder ?? []), ...sections.keys()])) {
     const rows = sections.get(key);
     if (!rows) continue;
+    if (key === 'body' && bodySections !== undefined) {
+      const defaultDirection =
+        sectionFieldDirections && Object.hasOwn(sectionFieldDirections, 'body')
+          ? sectionFieldDirections.body
+          : undefined;
+      const bodyHidden = hidden === true || hiddenKeys.has('body');
+      bodySections.forEach((section, sectionIndex) => {
+        const targetIndex = children.length;
+        section.items.forEach((item, itemIndex) => {
+          if (typeof item !== 'string' && !isFunctionBodyField(item))
+            slots.push({
+              from: ['body', 'sections', sectionIndex, 'items', itemIndex],
+              to: ['children', 1, 'children', targetIndex, 'children', itemIndex],
+            });
+        });
+        children.push(
+          blockSection({
+            id: section.id,
+            title: section.title ?? 'Body',
+            footnote: section.footnote,
+            fieldDirection: section.fieldDirection ?? defaultDirection,
+            hideTitle: section.title === undefined ? true : (section.hideTitle ?? bodyHidden),
+            children: section.items.map(lowerFunctionBodyItem),
+          }),
+        );
+      });
+      continue;
+    }
     if (key === 'body' && source.type === 'functionBlock' && Array.isArray(source.body)) {
       source.body.forEach((item, i) => {
-        if (typeof item !== 'string')
+        if (typeof item !== 'string' && !isFunctionBodyField(item))
           slots.push({ from: ['body', i], to: ['children', 1, 'children', children.length, 'children', i] });
       });
     }
