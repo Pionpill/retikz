@@ -1,11 +1,6 @@
 import type { IRNodeTarget } from '@retikz/core';
 import type {
   IRGraphRelationRouteStep,
-  IRBlockText,
-  BlockCreateOptions,
-  BlockHeaderCreateOptions,
-  BlockRowCreateOptions,
-  BlockSectionCreateOptions,
   EntityCreateOptions,
   GraphCreateOptions,
   GroupCreateOptions,
@@ -58,54 +53,6 @@ export type InputRelationWay = Readonly<{
 /** Relation 的 Vanilla authoring 输入 */
 export type InputRelation = InputRelationFields & (InputRelationRoute | InputRelationWay);
 
-type InputBlockRowContent = IRBlockText | Array<IRBlockText>;
-
-type InputBlockRowFields = Omit<BlockRowCreateOptions, 'content' | 'children'> & Readonly<{ type?: 'blockRow' }>;
-
-/** 与 Block Row Source 对齐、但允许 children 使用 Vanilla child authoring sugar 的输入 */
-export type InputBlockRow = InputBlockRowFields &
-  (
-    | Readonly<{
-        /** 行的便捷内容入口，与显式 children 互斥 */
-        content: InputBlockRowContent;
-        children?: never;
-      }>
-    | Readonly<{
-        content?: never;
-        /** 当前行按作者顺序排列的绘制子内容，与 content 互斥 */
-        children?: ReadonlyArray<InputGraphChild>;
-      }>
-  );
-
-/** 与 Block Section Source 对齐、但允许任意 Vanilla child authoring sugar 的输入 */
-export type InputBlockSection = Omit<BlockSectionCreateOptions, 'children'> &
-  Readonly<{
-    /** 可省略的 BlockSection 作者输入判别值 */
-    type?: 'blockSection';
-    /** 当前区段按作者顺序排列的绘制子内容 */
-    children?: ReadonlyArray<InputGraphChild>;
-  }>;
-
-/** 与 Block Header Source 对齐、但允许 icon / trail 使用 Vanilla child authoring sugar 的输入 */
-export type InputBlockHeader = Omit<BlockHeaderCreateOptions, 'icon' | 'trail'> &
-  Readonly<{
-    /** 可省略的 BlockHeader 作者输入判别值 */
-    type?: 'blockHeader';
-    /** 标题前方的可选绘制内容 */
-    icon?: InputGraphChild;
-    /** 标题尾部的可选绘制内容 */
-    trail?: InputGraphChild;
-  }>;
-
-/** 与 Block Source 对齐、但允许开放 children 使用 Vanilla child authoring sugar 的输入 */
-export type InputBlock = Omit<BlockCreateOptions, 'children'> &
-  Readonly<{
-    /** 可省略的 Block 作者输入判别值 */
-    type?: 'block';
-    /** 块容器内按作者顺序排列的绘制子内容 */
-    children?: ReadonlyArray<InputGraphChild>;
-  }>;
-
 /** 与 Group Source 对齐、但允许 Vanilla child authoring sugar 的输入 */
 export type InputGroup = Omit<GroupCreateOptions, 'children'> &
   Readonly<{
@@ -136,34 +83,11 @@ export type InputGraphMember =
         /** 在混合子内容中识别具体 Graph 组件的显式判别值 */
         type: 'group';
       }>)
-  | (InputBlock &
-      Readonly<{
-        /** 在混合子内容中识别具体 Graph 组件的显式判别值 */
-        type: 'block';
-      }>)
-  | (InputBlockHeader &
-      Readonly<{
-        /** 在混合子内容中识别具体 Graph 组件的显式判别值 */
-        type: 'blockHeader';
-      }>)
-  | (InputBlockSection &
-      Readonly<{
-        /** 在混合子内容中识别具体 Graph 组件的显式判别值 */
-        type: 'blockSection';
-      }>)
-  | (InputBlockRow &
-      Readonly<{
-        /** 在混合子内容中识别具体 Graph 组件的显式判别值 */
-        type: 'blockRow';
-      }>)
   | InputEntity
   | InputRelation;
 
 /** Graph-family content 的 Vanilla authoring union */
 export type InputGraphChild = InputGraphMember | InputChild;
-
-/** Block children 的 Vanilla authoring union */
-export type InputBlockChild = InputGraphChild;
 
 /** Group children 的 Vanilla authoring union */
 export type InputGroupChild = InputGraphChild;

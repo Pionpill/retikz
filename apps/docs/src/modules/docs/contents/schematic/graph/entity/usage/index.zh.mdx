@@ -116,7 +116,7 @@ Source Schema 允许省略 `position`，以便布局阶段补齐位置；但实�
 
 JSX 使用 Entity 的 children；Vanilla 和 IR 使用 `text`。两种形式表达相同的文字内容，不要在一个 Entity 上同时设置 children 与 `text`。JSX children 支持字符串、数字、Fragment 和 `Text`，不支持塞入任意形状、路径或布局组件。
 
-文字变长时，实体尺寸会结合文字测量和 role 的内边距增长。需要独立的结构化内容区时，改用 [Block](/schematic/graph/block)，不要把 Entity 当作容器。
+文字变长时，实体尺寸会结合文字测量和 role 的内边距增长。需要独立的结构化内容区时，改用 [Block](/library/standard/block)，不要把 Entity 当作容器。
 
 ## 实体语义
 

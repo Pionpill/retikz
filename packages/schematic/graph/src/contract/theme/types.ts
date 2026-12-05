@@ -1,28 +1,11 @@
-import type { IRContextualColor, CanonicalTheme } from '@retikz/core';
-import type { InputSurfaceConfig } from '@retikz/standard/presentation';
+import type { CanonicalTheme } from '@retikz/core';
 
 import type { IRGraphDefaults, IRGraphRule } from '../../schemas';
-
-/** 代码实体内部共享的有限视觉角色 */
-export type CodeBlockTokens = Readonly<{
-  /** 标题、成员名称与逻辑正文颜色 */
-  textColor: IRContextualColor;
-  /** 说明、类型与默认 trail 颜色 */
-  mutedTextColor: IRContextualColor;
-  /** 默认 icon 颜色 */
-  accentColor: IRContextualColor;
-  /** 签名与方法名称字体 */
-  codeFontFamily: string;
-  /** 内容分区背景；省略使用基础 Section 默认 */
-  sectionBackground?: InputSurfaceConfig['background'];
-}>;
 
 /** 当前 Core Theme 下确定的 Graph defaults 与 ordered rules */
 export type GraphThemeResolution = Readonly<{
   /** 已确定的稀疏 Graph Source defaults */
   defaults: IRGraphDefaults;
-  /** 代码实体的有效视觉 token */
-  codeBlockTokens: CodeBlockTokens;
   /** Neutral 与 named definition 生成的有序 Graph rules */
   rules: ReadonlyArray<IRGraphRule>;
 }>;
@@ -31,8 +14,6 @@ export type GraphThemeResolution = Readonly<{
 export type GraphThemeSource = Readonly<{
   /** 可选稀疏 Graph Source defaults */
   defaults?: IRGraphDefaults;
-  /** 相对 Neutral 的稀疏代码实体视觉 token */
-  codeBlockTokens?: Partial<CodeBlockTokens>;
   /** 可选有序 Graph Source rules */
   rules?: ReadonlyArray<IRGraphRule>;
 }>;

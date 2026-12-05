@@ -19,3 +19,5 @@
 - 各 family 的 shared 目录按职责使用 `schemas/`、`types/` 或语义子域；包内共享但不公开的子域可以有自己的 barrel，但不得进入向上公共 barrel
 - 新能力仍需在 ADR 中确认 package metadata、release group、schema、definition / registry、lowering 和文档闭环
 - package exports 为根入口与 `/shape`、`/presentation`、`/collection`；可选 Core provider 归 `@retikz/extension`，通过其根入口消费，不转手导出
+
+- `/block` 持有基础卡片、具名字段、内置代码卡片和自定义代码卡片的 JSON、Definition 与 provider；不持有 Graph 的关系、规则或源码解析。

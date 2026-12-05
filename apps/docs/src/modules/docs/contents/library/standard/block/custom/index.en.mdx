@@ -1,0 +1,10 @@
+---
+title: Custom usage
+description: Encapsulate Block content with an independent code entity Source and Definition while reusing themes, layout, and three host entries.
+---
+
+Import `CodeBlockPropsSchema` from `@retikz/standard/block` and use `safeExtend` to add a namespace, discriminator and domain fields. The `compose` callback in `defineCodeBlock` returns ordered content. Standard creates the single Block root and owns its size, placement and identity; do not return a second root.
+
+Use `resolveTokens(theme)` to override internal colors and fonts for the effective Core theme. Register the custom root and its Standard dependencies with `createCodeBlockContribution(definition)`; React and Vanilla reuse the same contribution. Content from other packages needs its own providers.
+
+<ComponentPreview files={['code-block-extension', 'code-block-extension.i18n.ts']} size="md" />

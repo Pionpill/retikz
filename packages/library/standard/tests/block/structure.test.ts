@@ -96,6 +96,44 @@ const groups = (primitives: ReadonlyArray<ScenePrimitive>): Array<GroupPrimitive
   primitives.flatMap(primitive => (primitive.type === 'group' ? [primitive, ...groups(primitive.children)] : []));
 
 describe('Block 内部结构编译', () => {
+  it.each(['x', 'y', 'both'] as const)('传递 %s 尺寸查询时不为后代请求完整布局', axis => {
+    const evaluations: Array<string> = [];
+    const measured = defineComposite({
+      namespace: 'test',
+      type: 'measured',
+      schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('measured') }),
+      compile: (_source, context) => {
+        const request = context.evaluation;
+        evaluations.push(request.kind);
+        if (request.kind === 'layout') throw new Error('unexpected full layout during measurement');
+        const contribution =
+          request.axis === 'x'
+            ? { axis: request.axis, width: 16 }
+            : request.axis === 'y'
+              ? { axis: request.axis, height: 12 }
+              : { axis: request.axis, width: 16, height: 12 };
+        return { kind: 'contribution', contribution };
+      },
+    });
+    const drawing = blockContent({ padding: 4, children: [{ namespace: 'test', type: 'measured' }] });
+    const measuring = defineComposite({
+      namespace: 'test',
+      type: 'measure',
+      schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('measure') }),
+      compile: (_source, context) => {
+        const probe = context.measureChild(drawing, context.proposal, axis);
+        if (probe.kind === 'failed') return context.raise(probe.failure);
+        const size = probe.result;
+        expect(size.axis).toBe(axis);
+        if ('width' in size) expect(size.width).toBe(24);
+        if ('height' in size) expect(size.height).toBe(20);
+        return { children: [] };
+      },
+    });
+    compile({ namespace: 'test', type: 'measure' }, undefined, [measuring, measured]);
+    expect(evaluations).toContain('contribution');
+  });
+
   it('按内容确定尺寸，padding 只消费一次且没有旧最小宽度', () => {
     const result = compile(block({ id: 'block', padding: 5, children: [node('child')] }));
     expect(result.observed.slotSize).toEqual({ width: 30, height: 20 });

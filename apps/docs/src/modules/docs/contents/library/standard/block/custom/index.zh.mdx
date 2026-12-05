@@ -1,0 +1,10 @@
+---
+title: 自定义用法
+description: 用独立代码实体 Source 与 Definition 封装 Block 内容，复用主题、布局和三种宿主入口。
+---
+
+从 `@retikz/standard/block` 导入 `CodeBlockPropsSchema`，用 `safeExtend` 添加自己的命名空间、判别字段和领域数据。`defineCodeBlock` 的 `compose` 返回有序内容；Standard 创建唯一的 Block 根，负责尺寸、位置和身份。不要在回调内再创建一个根。
+
+`resolveTokens(theme)` 可根据当前 Core 主题覆盖内部颜色和字体。用 `createCodeBlockContribution(definition)` 将自定义根和它的 Standard 依赖一起注册；React 与 Vanilla 复用同一份 contribution。嵌入其他包的组件时，由其提供自己的依赖。
+
+<ComponentPreview files={['code-block-extension', 'code-block-extension.i18n.ts']} size="md" />

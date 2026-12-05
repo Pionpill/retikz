@@ -16,7 +16,7 @@ Most Graph drawing capabilities come directly from Kernel, with a small amount o
 | Entity           | Core Node shapes, text, and boundaries          | An object's role and default structure                |
 | Relation         | Core Path geometry, endpoints, and markers      | Relationship role, direction, and default line style  |
 | Group            | Scope and Standard Surface                      | A visible boundary and caption around related content |
-| Block            | Standard Surface and Layout content arrangement | Headings, sections, and entries inside one object     |
+| Standard Block   | Standard Surface and Layout content arrangement | Headings, sections, and entries inside one object     |
 
 For example, an Entity with `role="gateway"` uses the default gateway shape, while a Relation with `role="generalization"` uses the endpoint conventions of generalization. The final drawing still consists of nodes and paths. Rendering backends do not need to understand gateways or generalization, so Graph can reuse existing text, theme, boundary, and rendering capabilities.
 
@@ -60,7 +60,7 @@ Graph
 │   └── Relation
 ├── Block
 │   ├── BlockHeader
-│   └── BlockRow
+│   └── BlockField
 └── Relation
 ```
 

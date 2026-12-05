@@ -100,37 +100,6 @@ export const schematicSection: Array<Section> = [
         ],
       },
       {
-        id: 'block',
-        label: 'schematic.block',
-        sidebarGroup: 'schematic.components',
-        meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'runtime' },
-        children: [
-          { id: 'usage', label: 'schematic.basicUsage', difficulty: DocDifficulty.Beginner },
-          {
-            id: 'custom',
-            label: 'schematic.customUsage',
-            difficulty: DocDifficulty.Advanced,
-            meta: {
-              pageType: 'extension',
-              audience: 'extension-author',
-              capability: 'graph.codeBlock',
-              sourceOfTruth: 'runtime',
-            },
-          },
-          {
-            id: 'mechanism',
-            label: 'schematic.mechanism',
-            difficulty: DocDifficulty.Internals,
-            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
-          },
-          {
-            id: 'reference',
-            label: 'schematic.apiReference',
-            meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
-          },
-        ],
-      },
-      {
         id: 'group',
         label: 'schematic.group',
         difficulty: DocDifficulty.Beginner,
