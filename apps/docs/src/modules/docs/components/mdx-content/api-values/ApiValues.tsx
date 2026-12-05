@@ -32,7 +32,7 @@ export const ApiValues: FC<ApiValuesProps> = props => {
           <code
             tabIndex={0}
             aria-label={`${name}: ${entry.values.join(', ')}`}
-            className="relative cursor-help rounded-md bg-muted px-[0.3rem] py-[0.2rem] font-mono text-[0.8rem] break-words underline decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="relative cursor-help rounded-md bg-muted px-[0.3rem] py-[0.2rem] font-mono text-[0.875em] break-words underline decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {name}
           </code>
