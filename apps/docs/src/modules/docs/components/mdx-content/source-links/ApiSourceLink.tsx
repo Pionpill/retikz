@@ -25,7 +25,7 @@ export const ApiSourceLink: FC<ApiSourceLinkProps> = props => {
       type="button"
       data-source-link-open="true"
       onClick={() => openSource({ label, path, startLine, endLine })}
-      className="cursor-pointer text-left underline decoration-border underline-offset-4 transition-colors hover:text-foreground"
+      className="cursor-pointer text-left text-[dodgerblue] transition-colors hover:text-[dodgerblue]/80"
     >
       {children}
     </button>

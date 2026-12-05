@@ -1,6 +1,5 @@
-import { Blocks, Braces, Layers, Monitor, Puzzle, Sparkles } from 'lucide-react';
-
 /* oxlint-disable react/only-export-components -- 此文件导出 MDX 元素映射表（对象），不是 fast-refresh 边界 */
+import { Blocks, Braces, Layers, Monitor, Puzzle, Sparkles } from 'lucide-react';
 import type { MDXComponents } from 'mdx/types';
 import type { ComponentPropsWithoutRef, FC } from 'react';
 import { Link } from 'react-router';
@@ -70,7 +69,7 @@ const Code: FC<CodeProps> = ({ className, children, showLineNumbers, ...rest }) 
   return (
     <code
       className={cn(
-        'relative rounded-md bg-muted px-[0.3rem] py-[0.2rem] font-mono text-[0.8rem] break-words outline-none',
+        'relative rounded-md bg-muted px-[0.3rem] py-[0.1rem] font-mono text-[0.8rem] break-words outline-none',
         className,
       )}
       {...rest}
@@ -176,7 +175,7 @@ export const mdxComponents: MDXComponents = {
   td: ({ className, ...props }) => (
     <td
       className={cn(
-        'px-4 py-2 text-left align-middle first:font-semibold [&_br+code]:mt-1 [&_br+code]:inline-block [&[align=center]]:text-center [&[align=right]]:text-right',
+        'px-4 py-2 text-left align-middle leading-5.5 first:font-semibold [&_br+code]:mt-1 [&_br+code]:inline-block [&[align=center]]:text-center [&[align=right]]:text-right',
         className,
       )}
       {...props}

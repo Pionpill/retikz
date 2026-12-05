@@ -75,7 +75,7 @@ const emitNodeOutput = (
 export const emitNode = (
   canon: CanonicalNode,
   layout: CompiledNodeLayout,
-  context: Pick<NodeCompileContext, 'round' | 'registerPaint'>,
+  context: Pick<NodeCompileContext, 'round' | 'registerPaint' | 'registerClipPath'>,
   prepared?: PreparedNodeEmit,
 ): WithRequiredProperties<PreparedNodeEmit, 'overall'> => {
   if (hasPreparedOverall(prepared)) return prepared;
@@ -83,11 +83,20 @@ export const emitNode = (
   const { round, registerPaint } = context;
   const drawing = {
     shape: prepared?.shape ?? emitNodeShapePrimitives(layout, canon.style, canon.shape, round, registerPaint),
-    content: prepared?.content ?? emitCompiledNodeText(layout, buildNodeTextStyle(canon), round),
+    content:
+      prepared?.content ?? emitCompiledNodeText(layout, buildNodeTextStyle(canon), round, context.registerClipPath),
     labels: (layout.labels ?? []).map(
       (label, index) =>
         prepared?.labels?.[index]?.overall ??
-        emitNodeLabelPrimitives(layout, label, canon.labels[index], canon, round, registerPaint),
+        emitNodeLabelPrimitives(
+          layout,
+          label,
+          canon.labels[index],
+          canon,
+          round,
+          registerPaint,
+          context.registerClipPath,
+        ),
     ),
   };
   return {

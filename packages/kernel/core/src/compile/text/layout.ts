@@ -9,6 +9,7 @@ import {
   calculateLabelRotation,
   visitTextTokens,
 } from './helpers';
+import { applyTextOverflow } from './overflow';
 import { lowerTexSegment } from './tex';
 import type {
   CompiledTextBlockLayout,
@@ -171,6 +172,7 @@ export const layoutTextBlock = (
         result.ascent = Math.max(result.ascent, lineLayout.ascent);
         result.descent = Math.max(result.descent, lineLayout.descent);
       }
+      context.observeLineWidth?.(result.width);
       return result;
     };
     let lineStart = 0;
@@ -186,7 +188,7 @@ export const layoutTextBlock = (
     };
 
     // 无自动折行时每个硬换行范围只求值一次，不重复测量逐片段增长的前缀
-    if (maxTextWidth === undefined) {
+    if (maxTextWidth === undefined || options.textWrap === 'nowrap') {
       for (const match of sourceText.matchAll(/\r\n|[\r\n]/g)) {
         setRange(lineStart, match.index);
         flushLine();
@@ -243,7 +245,7 @@ export const layoutTextBlock = (
     }
     flushLine();
   }
-  return { width, height, lines };
+  return applyTextOverflow({ width, height, lines }, sourceLines, options, context);
 };
 
 /** 测量按空白和 CJK 字符切分后的最宽文本单元，不代表字素折行的最小宽度 */

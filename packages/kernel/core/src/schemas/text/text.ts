@@ -1,5 +1,5 @@
 import type { ValueOf } from '@retikz/foundation';
-import { PositiveNumberSchema } from '@retikz/foundation';
+import { PositiveIntegerSchema, PositiveNumberSchema } from '@retikz/foundation';
 import { enum as zodEnum, strictObject, string, boolean, array, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
@@ -96,10 +96,22 @@ export const TextLayoutSchema = strictObject({
   lineHeight: LineHeightSchema.optional().describe(
     'Line height in user units; falls back to `font.size × 1.2` when omitted.',
   ),
+  textWrap: zodEnum(['wrap', 'nowrap'])
+    .optional()
+    .describe('Automatic line wrapping; hard breaks are always preserved. Defaults to wrap.'),
+  textOverflow: strictObject({
+    mode: zodEnum(['clip', 'truncate', 'ellipsis']),
+    maxLines: PositiveIntegerSchema.optional(),
+  })
+    .optional()
+    .describe('Visible line overflow policy and optional physical line count limit.'),
   maxTextWidth: PositiveNumberSchema.optional().describe(
-    'Maximum line width before wrapping, in user units. Omitted fields disable automatic wrapping.',
+    'Maximum line width in user units for automatic wrapping and inline overflow handling.',
   ),
 });
+
+/** 共享文本换行与溢出选项 */
+export type IRTextFlow = Pick<ZodInfer<typeof TextLayoutSchema>, 'textWrap' | 'textOverflow'>;
 
 /** 混排文字段 IR 类型 */
 export type IRTextSegment = ZodInfer<typeof TextSegmentSchema>;

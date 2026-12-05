@@ -1,0 +1,121 @@
+---
+title: 元素 / Composite
+description: 纵贯 Composite 在 Core 中的绑定解析与双向编译协议：bindComposite / resolveComposite、LayoutProposal 与隔离试算、replay 与局部 patches、运行时绑定 transferChild、领域 artifact 与错误分级
+---
+
+**Composite 是 Plot、Table、Flex、Flow 等所有 Tier 2 领域包接入 Kernel 的统一元素通道**。本篇纵贯 Composite 在 Core 中的完整契约——先看声明解析期如何按两级键绑定定义并用 Schema 校验载荷，再看编译期 Core 如何定义双向协作协议（读取父级尺寸提案、测量或试算子项、提交子图或增量补丁，并交付结构化领域产物；展开循环与隔离工作区由 Reconciler 执行）。
+
+## 声明解析：`bindComposite` 与 `resolveComposite`
+
+一个领域节点由 <ApiSourceLink label="CompositeNodeSchema" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={16}>`CompositeNodeSchema`</ApiSourceLink> 接收（要求非空 `namespace` 与 `type`，其余字段全为 JSON 值）。与普通图形元素不同，Composite 不在 Core 解析样式继承，而是先经两步纯解析：
+
+1. **两级键查表（<ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={8}>`bindComposite`</ApiSourceLink>）**：在 <ApiSourceLink label="CompositeRegistry" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={48}>`CompositeRegistry`</ApiSourceLink> 中按 `namespace` → `type` 查找定义，返回 <ApiSourceLink label="CompositeBinding" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={8}>`CompositeBinding`</ApiSourceLink>（未命中返回 `kind: 'unregistered'`，不在此处硬抛异常）；
+2. **载荷校验（<ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={27}>`resolveComposite`</ApiSourceLink>）**：已注册分支经 <ApiSourceLink label="parseProviderPayload" path="packages/kernel/core/src/resolve/provider.ts" startLine={51}>`parseProviderPayload`</ApiSourceLink> 调用定义自带的 `schema` 解析 `source`，产出 <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={42}>`CompositeResolution`</ApiSourceLink>——若校验失败会转为可恢复的 `LayoutProbeRecoverableError`，避免一次坏候选直接打崩父容器的布局试算。
+
+随后，Reconciler 构造 <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={311}>`CompositeCompileContext`</ApiSourceLink> 调用 `definition.compile(node, context)`，并在隔离事务与 preflight 校验后提交返回结果：
+
+<ComponentPreview files="composite-flow" size="md" hideCode type="flow" />
+
+## 布局提案与两类求值模式
+
+容器型 Composite（如 Flex、Table、Grid）常需要先探查子项的自然尺寸，再决定最终分配槽位。协议在 `context.proposal` 与 `context.evaluation` 上明确表达父级诉求：
+
+- **三类双轴提案（<ApiSourceLink label="LayoutProposal" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={88}>`LayoutProposal`</ApiSourceLink>）**：`x` / `y` 轴各自独立指定 `intrinsic`（探查最小/自然尺寸）、`range`（允许区间）或 `exact`（固定槽位）。**提案只描述布局槽位分配，不会把超出槽位的几何自动缩放**：如下图固定宽度 `100` 的路径收到 `exact 60` 时，`slotSize` 为 `60`，但实际 `allocationBounds.width` 仍为 `100`，溢出与裁剪策略由父容器显式决定。
+
+<ComponentPreview files="composite-proposal" size="lg" hideCode type="illustration" />
+
+- **两类求值模式（<ApiSourceLink label="CompositeEvaluation" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={234}>`CompositeEvaluation`</ApiSourceLink>）**：回调返回 <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={302}>`CompositeEvaluationResult`</ApiSourceLink>——当 `evaluation.kind === 'contribution'` 时，能够直接算出目标轴尺寸的组件可返回 <ApiSourceLink label="CompositeContributionResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={239}>`CompositeContributionResult`</ApiSourceLink>，省去整棵子树生成；当 `evaluation.kind === 'layout'` 时，返回 <ApiSourceLink label="CompositeCompileResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={286}>`CompositeCompileResult`</ApiSourceLink>（输出子项或补丁，并可附带显式 `allocationBounds` 与 `alignmentGuides`）。
+
+## 隔离试算、目标查询与选中重放
+
+回调内通过四组方法与子布局交互，同时必须遵守**借用不复制**的输入稳定契约（交给测量、试算或返回输出的普通 IR 子项与属性数组在本次编译结束前不得原地修改）：
+
+| 上下文方法                                                  | 职责与硬性约束                                                                                                                                                   |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `measureChild(child, proposal, axis)`                       | 按轴查询尺寸贡献，返回 `resolved \| failed`；不产生重放令牌                                                                                                      |
+| `layoutChild(child, proposal)`                              | 完整隔离试算子项，返回 `slotSize`、`allocationBounds`、`visualBounds`、`alignmentGuides` 与不透明结果令牌；未选中的试算不污染父输出、名称表或诊断                |
+| `resolvePathTargets(result, query)`                         | 读取已试算结果的根局部坐标与有序目标点（不重编译、不消耗重放令牌，可多次查询）；使用结果生成时的主题与引用快照，不含未来 `replay` 变换，且不穿透后代私有命名空间 |
+| `replay(result, wrapper?)` / `createScope(props, children)` | 将一次试算成功结果转为只能放置一次的输出句柄（`wrapper` 只接受数值变换与裁剪）；需要完整 authored Scope 语义（继承、主题、命名空间）时用 `createScope`           |
+
+下面展示一次完整的“试算 → 失败上抛或选中平移重放”：
+
+```ts
+import { defineComposite } from '@retikz/core';
+import { z } from 'zod';
+
+const shiftedNode = defineComposite({
+  namespace: 'example',
+  type: 'shiftedNode',
+  schema: z.strictObject({
+    namespace: z.literal('example'),
+    type: z.literal('shiftedNode'),
+  }),
+  compile: (_, context) => {
+    const probe = context.layoutChild({ type: 'node', text: 'A' }, context.proposal);
+    if (probe.kind === 'failed') return context.raise(probe.failure);
+    return {
+      children: [
+        context.replay(probe.result, {
+          transforms: [{ kind: 'translate', x: 20, y: 0 }],
+        }),
+      ],
+    };
+  },
+});
+```
+
+重放令牌绝不能序列化、跨回调保存或放置两次——越权操作会在 preflight 阶段触发致命契约错误。
+
+## 局部输出补丁：`patches`、`memo` 与 `keyed`
+
+当一个大型 Composite（例如包含上千个数据点的图表）在增量更新中只有局部子项变化时，每轮重造整组 `children` 会带来不必要的声明对比开销。Core 因此提供受控的局部输出补丁协议：
+
+- **排他基线与 `canPatch`**：只有当 `context.canPatch === true`（存在当前组件独占的已提交输出基线）时，回调才能返回 `patches` 代替 `children`（两者互斥），并可选返回 `memo` 在同一作者实例的下轮编译间保存只读私有状态（不得保存回调句柄或原地修改）。
+- **四类结构补丁（<ApiSourceLink label="CompositeOutputPatch" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={271}>`CompositeOutputPatch`</ApiSourceLink>）**：支持 `insert`、`remove`、`replace`（保留槽位 key）与 `move`，按顺序原子应用于候选输出声明树，针对输出项列表执行结构更新。
+- **稳定寻址 `keyed`**：普通图元、Scope 与嵌套组件可直接写 `key`，运行时句柄通过 `context.keyed(key, child)` 标 key；同一作者输出树内重复的显式 Scope key 直接报错。
+
+观察下方数据结构快照：基线输出按 `key` 寻址，本轮两条补丁先替换 `b1` 再在 `b2` 后插入 `b3`，全部校验通过后才原子提交。
+
+<ComponentPreview files="composite-patches" size="lg" hideCode type="illustration" />
+
+## 运行时输入绑定与作用域派生
+
+某些领域能力需要同步传入函数、数据集对象等**不可进入 JSON IR 的运行时值**。Core 通过 <ApiSourceLink label="CompositeRuntimeInputContext" path="packages/kernel/core/src/contract/composite/input.ts" startLine={34}>`CompositeRuntimeInputContext`</ApiSourceLink> 将它们与持久化声明彻底隔离：
+
+- 外部入口用 <ApiSourceLink label="createCompositeInputBindings" path="packages/kernel/core/src/contract/composite/input.ts" startLine={127}>`createCompositeInputBindings`</ApiSourceLink> 将运行时值按精确 `PropertyPath` 绑定到 `IRScene`，并在读取前做结构配对校验；
+- 回调内通过 `context.runtimeInput` 读取当前实例的运行时值；
+- 包装作者子图时，用 `selectSourceChild(path)` 整体转交原路径子树绑定，用 `transferChild(child, slots)`（按 <ApiSourceLink label="CompositeSlotTransfer" path="packages/kernel/core/src/contract/composite/input.ts" startLine={26}>`CompositeSlotTransfer`</ApiSourceLink> 的 `{ from, to }` 映射）把作者子树绑定转交给新包装的生成子项，或用 `bindChild(child, bindings)` 为新子项附加绑定——三者均返回限当前回调使用的 <ApiSourceLink label="CompositeBoundChild" path="packages/kernel/core/src/contract/composite/input.ts" startLine={23}>`CompositeBoundChild`</ApiSourceLink>，未映射的槽位不会自动继承输入。
+- **试算作用域派生**：`context.withTheme(theme)` 与 `context.withScope({ defaults, theme })` 创建带局部主题或默认样式的派生上下文供测量与试算使用（仍可测量原回调的 `selectSourceChild` 句柄）；最终输出中**必须通过 `createScope` 声明同一作用域边界**，确保试算环境与正式输出一致。
+
+## 领域产物、展开定位与失败分级
+
+- **`artifact` 契约**：领域数据通过 `artifact` 随编译结果独立交付。返回 `artifact` 的定义必须声明 `artifactSchema`；运行时核验 `artifactSchema` 已声明并检查产物 JSON 可序列化形态后冻结，跳过重复的 `artifactSchema.parse`。
+- **展开定位器**：跨多次嵌套展开的稳定排序与错误归属由 <ApiSourceLink label="CompileOccurrenceLocator" path="packages/kernel/core/src/contract/occurrence.ts" startLine={28}>`CompileOccurrenceLocator`</ApiSourceLink>、<ApiSourceLink label="CompileExpansionKind" path="packages/kernel/core/src/contract/occurrence.ts" startLine={5}>`CompileExpansionKind`</ApiSourceLink> 与 <ApiSourceLink label="compareCompileOccurrences" path="packages/kernel/core/src/contract/occurrence.ts" startLine={53}>`compareCompileOccurrences`</ApiSourceLink> 统一约定。
+- **失败边界**：未注册 Composite 在普通编译中发出警告并跳过，在隔离试算中转为可恢复失败；超出展开深度、返回非法结构、跨回调误用句柄、重复 `replay` 或无基线返回 `patches` 均触发 `createContractViolationError` 致命错误，立即中止试算与编译。隔离工作区、preflight 校验与事务提交实现见 [执行 / Composite 求值](/kernel/packages/reconciler/compile-composite)。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '扩展 / 能力依赖',
+      description: '回看带传递依赖的 Composite Provider 装配闭环与官方导出约定',
+      url: '/kernel/packages/core/providers',
+    },
+    {
+      title: '元素 / Scope',
+      description: '查看 createScope 与 withScope 所依赖的作用域继承与变换语义',
+      url: '/kernel/packages/core/scope',
+    },
+    {
+      title: '编译 / 产物输出',
+      description: '理解 Scene 与领域 artifact 的交付边界',
+      url: '/kernel/packages/core/compilation-output',
+    },
+    {
+      title: '执行 / Composite 求值',
+      description: '对照 Reconciler 如何实现隔离工作区、同次查询复用与 preflight 提交',
+      url: '/kernel/packages/reconciler/compile-composite',
+    },
+  ]}
+/>

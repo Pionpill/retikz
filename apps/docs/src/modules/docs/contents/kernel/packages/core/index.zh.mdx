@@ -9,13 +9,14 @@ description: 了解 @retikz/core 如何定义后端中立的绘图契约、可�
 
 ## 职责一览
 
-`@retikz/core` 的源码围绕三条职责主线组织：先定静态与运行时契约，再定能力扩展与装配方式，最后按绘图实体拆解原子计算阶段。
+`@retikz/core` 的文档沿“先横切主线、后逐元素纵贯”的四组结构展开：
 
-| 主线     | 对应源码层                                                       | 解决的问题                                                                                                        |
-| -------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| **契约** | `schemas/`、`contract/scene/`、`error.ts`、`shared/`、`resolve/` | 定义可序列化的输入 IR / Schema、输出 `Scene` 图元契约与错误分级，并将稀疏声明结合作用域与主题确定化为 `Canonical` |
-| **扩展** | `contract/`、`providers/`                                        | 统一 Shape、Boundary、Path、Arrow、Mark、Clip、Pattern、Theme、Composite 的定义契约、注册表冲突规则与依赖图装配   |
-| **编译** | `compile/`                                                       | 拆解 Coordinate、Node、Path、Scope、Composite 的无状态元素编译，暴露可跳过的 `Prepared*` 阶段切片，计算图元与边界 |
+| 分组     | 对应源码层                                                              | 解决的问题                                                                                                    |
+| -------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **契约** | `schemas/`、`contract/scene/`、`error.ts`、`shared/`、`resolve/`        | 定义可序列化的输入 IR / Schema、输出 `Scene` 契约与错误分级，以及通用的声明解析规则                           |
+| **扩展** | `contract/`、`providers/`                                               | 统一常规能力与 Theme 的横向注册契约，以及面向多层 Composite 纵向封装的依赖图装配                              |
+| **编译** | `compile/`、`compile/reference/`、`compile/boundary/`、`compile/scene/` | 梳理通用的 `resolve → compile` 阶段模型、窄上下文与元素 `layout`/`emit` 产物分层，以及最终 `Scene` 产物输出   |
+| **元素** | `resolve/<elem>/`、`compile/<elem>/`                                    | 按 Coordinate、Node、Path、Scope、Composite 逐篇纵贯每个元素在 Core 中的完整流程（`resolveXxx → compileXxx`） |
 
 ## 从声明到图元
 
@@ -121,34 +122,39 @@ console.log(scene);
       url: '/kernel/packages/core/compilation',
     },
     {
-      title: '编译 / Coordinate',
-      description: '深入五种位置表达、局部/世界双空间变换、锚点目标求值与引用就绪规则',
-      url: '/kernel/packages/core/coordinates',
-    },
-    {
-      title: '编译 / Node',
-      description: '追踪正文测量反馈、三层盒模型、基线、附属标签与 Shape/Boundary 分离机制',
-      url: '/kernel/packages/core/node-compilation',
-    },
-    {
-      title: '编译 / Path',
-      description: '分清通用 PathDefinition 宿主协议与内置 stroke 几何、裁剪、标签留白及箭头收缩',
-      url: '/kernel/packages/core/path-compilation',
-    },
-    {
-      title: '编译 / Scope',
-      description: '追踪作用域继承、矩形/圆形包络纯函数、两段放置变换与裁剪输出投影',
-      url: '/kernel/packages/core/scope-compilation',
-    },
-    {
-      title: '编译 / Composite',
-      description: '掌握领域组件双向协议：绑定输入、布局提案、试算重放、局部补丁与产物契约',
-      url: '/kernel/packages/core/composite-compilation',
+      title: '编译 / 执行环境',
+      description: '理解窄上下文的来源与 Pick/Omit 传递链、跨元素共用能力契约，以及 layout / emit 双层产物分类',
+      url: '/kernel/packages/core/compilation-environment',
     },
     {
       title: '编译 / 产物输出',
       description: '理解 Scene 图元最大公约子集、资源登记与 visitSceneContent、视口布局及根动画',
       url: '/kernel/packages/core/compilation-output',
+    },
+    {
+      title: '元素 / Coordinate',
+      description: '纵贯 Coordinate 的五种位置声明解析与局部/世界双空间编译求值',
+      url: '/kernel/packages/core/coordinate',
+    },
+    {
+      title: '元素 / Node',
+      description: '纵贯 Node 的形状与正文解析、测量反馈、三层盒模型、基线、标签与 Shape/Boundary 分离',
+      url: '/kernel/packages/core/node',
+    },
+    {
+      title: '元素 / Path',
+      description: '纵贯 Path 的步骤与目标解析、通用宿主协议与内置 stroke 几何、裁剪、标签留白及箭头收缩',
+      url: '/kernel/packages/core/path',
+    },
+    {
+      title: '元素 / Scope',
+      description: '纵贯 Scope 的默认通道解析、矩形/圆形包络纯函数、两段放置变换与裁剪投影',
+      url: '/kernel/packages/core/scope',
+    },
+    {
+      title: '元素 / Composite',
+      description: '纵贯 Composite 的绑定解析、布局提案、试算重放、局部补丁与领域产物契约',
+      url: '/kernel/packages/core/composite',
     },
   ]}
 />

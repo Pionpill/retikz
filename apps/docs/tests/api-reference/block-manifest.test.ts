@@ -9,7 +9,7 @@ describe('Block 公共 API 参考', () => {
     for (const lang of ['zh', 'en']) {
       const source = readFileSync(
         new URL(
-          `../../src/modules/docs/contents/schematic/graph/block/reference/_includes/generated.${lang}.mdx`,
+          `../../src/modules/docs/contents/library/standard/block/reference/_includes/generated.${lang}.mdx`,
           import.meta.url,
         ),
         'utf8',
@@ -17,10 +17,10 @@ describe('Block 公共 API 参考', () => {
 
       for (const name of [
         'Block / BlockProps',
-        'BlockHeader / BlockHeaderProps',
+        'BlockHeader',
         'BlockSection / BlockSectionProps',
-        'BlockRow / BlockRowProps',
-        'createBlock / BlockCreateOptions',
+        'BlockField / BlockFieldProps',
+        'createTypeBlock',
         'CodeBlockDefinition',
         'CodeBlockComposeContext',
         'createCodeBlockContribution',
@@ -28,8 +28,17 @@ describe('Block 公共 API 参考', () => {
         for (const member of name.split(' / ')) expect(source).toContain(`>${member}</ApiSourceLink>`);
 
       expect(source).not.toMatch(/^### /gm);
-      expect(source).toContain('BlockRowCreateOptions');
+      expect(source).not.toContain('@retikz/graph');
       expect(source).toContain('compose');
+      for (const kind of ['objectBlock', 'typeBlock', 'classBlock', 'instanceBlock', 'functionBlock']) {
+        const component = kind[0].toUpperCase() + kind.slice(1);
+        for (const name of [component, kind, 'create' + component]) {
+          const section = source.split('>' + name + '</ApiSourceLink>')[1]?.split('#### ')[0];
+          expect(section).toBeDefined();
+          expect(section).toMatch(/CodeEntityOptions<|FunctionBlock(?:Options|Props)/);
+          expect(section).not.toContain('dashOffset');
+        }
+      }
 
       if (lang === 'en') expect(source).not.toMatch(/[\u3400-\u9fff]/u);
 

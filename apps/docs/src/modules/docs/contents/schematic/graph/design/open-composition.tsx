@@ -1,5 +1,6 @@
-import { Block, BlockHeader, BlockRow, Entity, Graph, Group, Relation } from '@retikz/graph-react';
+import { Entity, Graph, Group, Relation } from '@retikz/graph-react';
 import { Node } from '@retikz/react';
+import { Block, BlockHeader, BlockTitle, BlockField } from '@retikz/standard-react/block';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -26,9 +27,11 @@ const OpenComposition: FC<OpenCompositionProps> = props => {
         </Entity>
         <Relation role="flow" source={{ id: 'input' }} target={{ id: 'activity' }} />
       </Group>
-      <Block id="order" width={170} position={[350, 40]}>
-        <BlockHeader title={t.block} />
-        <BlockRow content={t.row} />
+      <Block id="order" size={{ x: { kind: 'fixed', value: 170 } }} position={[350, 40]}>
+        <BlockHeader>
+          <BlockTitle text={t.block} />
+        </BlockHeader>
+        <BlockField value={t.row} />
       </Block>
       <Relation role="dependency" source={{ id: 'activity' }} target={{ id: 'order' }} />
     </Graph>

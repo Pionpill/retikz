@@ -9,7 +9,7 @@ import type {
   IRNodeTarget,
   IROffsetPosition,
   IRPosition,
-  PolarPosition,
+  IRPolarPosition,
 } from '../../schemas';
 import type { CompiledBoundaryGeometry } from '../boundary';
 import type { CompiledCoordinate } from '../coordinate';
@@ -98,7 +98,7 @@ export type PositionTargetWorldEvaluation = Omit<PositionTargetEvaluation, 'poin
 /** 位置解析器接受的坐标、引用与定位配置 */
 export type EvaluablePosition =
   | IRPosition
-  | PolarPosition
+  | IRPolarPosition
   | IRAtPosition
   | IROffsetPosition
   | IRBetweenPosition

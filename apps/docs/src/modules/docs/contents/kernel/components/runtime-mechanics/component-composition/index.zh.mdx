@@ -5,7 +5,7 @@ description: 以带标题的折线图为例，追踪高层组件如何通过定�
 
 一张带标题的折线图同时包含文字、绘图区和容器。Chart 知道标题放在哪里、哪些字段构成折线；布局组件知道怎样分配空间；Core 负责把文字和几何编译成 Scene。本页沿这张图追踪它们交接的数据，直到最终图元进入 Scene。
 
-阅读前先了解[渲染链路](/kernel/components/runtime-mechanics/rendering-pipeline)中的声明、IR 与 Scene。本文关注跨包组合；Core 内部如何隔离试算、重放资源与引用，见[复合编译](/kernel/packages/core/composite-compilation)。
+阅读前先了解[渲染链路](/kernel/components/runtime-mechanics/rendering-pipeline)中的声明、IR 与 Scene。本文关注跨包组合；Core 内部如何隔离试算、重放资源与引用，见[复合编译](/kernel/packages/core/composite)。
 
 ## 整体流程
 
@@ -147,7 +147,7 @@ Reconciler 提供递归执行、试算与重放，Core 提供度量和绘图原�
     {
       title: '复合编译',
       description: '继续查看 Core 内部的试算隔离、结果重放与资源合并',
-      url: '/kernel/packages/core/composite-compilation',
+      url: '/kernel/packages/core/composite',
     },
     {
       title: '文字度量',

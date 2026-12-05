@@ -77,10 +77,10 @@ description: 追踪 IRXxx 如何结合 Scope 继承、Theme 色板与能力注�
 
 ```ts
 // 未切换 name / mode：零分配短路径
-resolveTheme({ mode: 'light' }, parentLightTheme) === parentLightTheme; // true
+resolveTheme(parentLightTheme, { mode: 'light' }, 'scope.theme') === parentLightTheme; // true
 
 // 切换 mode：查注册表生成并冻结新 CanonicalTheme
-resolveTheme({ mode: 'dark' }, parentLightTheme); // 新的 dark CanonicalTheme
+resolveTheme(parentLightTheme, { mode: 'dark' }, 'scope.theme'); // 新的 dark CanonicalTheme
 ```
 
 ### 数值混色

@@ -14,7 +14,7 @@ import type { CanonicalNodeBoundary, MergedScopeDefaults, PathResolution } from 
 import type { IRPathBase, IRPosition, IRTarget, CanonicalDropShadow } from '../../schemas';
 import type { CanonicalTheme } from '../../shared';
 import type { BoundaryStore, CompiledBoundaryGeometry } from '../boundary';
-import type { RegisterPaint } from '../resource';
+import type { ClipRegistry, RegisterPaint } from '../resource';
 import type { ComposedScopeTransform, CompileWarning } from '../shared';
 import type { TexLowerer } from '../text';
 import type { PreparedStrokePathCompilation } from './stroke';
@@ -108,6 +108,8 @@ export type PathCompileContext = Omit<InputPathCompilation, 'path'> & {
   boundaryStore: BoundaryStore;
   /** 资源登记 */
   registerPaint: RegisterPaint;
+  /** 登记文本局部裁区；仅几何裁绘需要 */
+  registerClipPath?: ClipRegistry['registerPath'];
   /** 当前可读取的绘制与裁剪资源 */
   resources: () => SceneResources;
   /** 收集诊断，不向用户发布 */
@@ -118,7 +120,7 @@ export type PathCompileContext = Omit<InputPathCompilation, 'path'> & {
 
 /** 路径绘制的可选服务；调用方可省略资源、诊断、变换和公式能力 */
 export type PathEmitOptions = Partial<
-  Pick<PathCompileContext, 'resources' | 'onWarn' | 'scopeChain' | 'registerPaint' | 'lowerTex'> &
+  Pick<PathCompileContext, 'resources' | 'onWarn' | 'scopeChain' | 'registerPaint' | 'registerClipPath' | 'lowerTex'> &
     Pick<PathTargetContext, 'targetView'>
 >;
 

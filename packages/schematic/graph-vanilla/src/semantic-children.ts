@@ -1,16 +1,7 @@
 import type { CompositeCoreProviderKey } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import type { GraphType } from '@retikz/graph';
-import {
-  blockHeaderProviderKey,
-  blockProviderKey,
-  blockRowProviderKey,
-  blockSectionProviderKey,
-  entityProviderKey,
-  graphProviderKey,
-  groupProviderKey,
-  relationProviderKey,
-} from '@retikz/graph';
+import { entityProviderKey, graphProviderKey, groupProviderKey, relationProviderKey } from '@retikz/graph';
 import type { InputChild, InputEmbedContext } from '@retikz/vanilla';
 
 import { RetikzGraphVanillaError, RetikzGraphVanillaErrorCode } from './errors';
@@ -20,10 +11,6 @@ import { createGraphNormalizers } from './normalize/graph/normalize';
 const providerKeyByType: Readonly<Record<GraphType, CompositeCoreProviderKey>> = Object.freeze({
   graph: graphProviderKey,
   group: groupProviderKey,
-  block: blockProviderKey,
-  blockHeader: blockHeaderProviderKey,
-  blockSection: blockSectionProviderKey,
-  blockRow: blockRowProviderKey,
   entity: entityProviderKey,
   relation: relationProviderKey,
 });
@@ -43,19 +30,7 @@ const visitSemanticChildren = (
   switch (child.type) {
     case 'graph':
     case 'group':
-    case 'block':
-    case 'blockSection':
       child.children?.forEach((nested, index) => visit(nested, [...path, 'children', index]));
-      return;
-    case 'blockHeader':
-      if (child.icon !== undefined) visit(child.icon, [...path, 'icon']);
-      if (child.trail !== undefined) visit(child.trail, [...path, 'trail']);
-      return;
-    case 'blockRow':
-      if ('children' in child) {
-        child.children?.forEach((nested, index) => visit(nested, [...path, 'children', index]));
-      }
-
       return;
     case 'entity':
     case 'relation':

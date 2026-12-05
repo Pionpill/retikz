@@ -168,7 +168,7 @@ const view = mount(document.getElementById('diagram')!, ir);
 
 `to` 除了绝对坐标，还接受 `{ of, offset }`、`{ relative }` 与 `{ relativeAccumulate }`。在面板中切换定位方式并调整 x / y，可以直接观察三者的锚点差异：
 
-- `offset`：以节点、坐标或 PolarPosition 为基准再偏移
+- `offset`：以节点、坐标或 IRPolarPosition 为基准再偏移
 - `relative`：基于前一终点，但不推进 `prevEnd`
 - `relativeAccumulate`：基于前一终点，并推进 `prevEnd`
 

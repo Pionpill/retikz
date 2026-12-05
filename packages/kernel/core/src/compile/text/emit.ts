@@ -1,5 +1,7 @@
 import type { GroupPrimitive, TextContentLine, TextPrimitive } from '../../contract';
 import { combineOpacity } from '../../resolve';
+import type { ClipRegistry } from '../resource';
+import { createCompileInvariantError } from '../shared';
 import { emitTexPrimitive } from './tex';
 import type { CompiledTextBlockLayout, CompiledTextLineLayout, TextLinePaint } from './types';
 
@@ -13,11 +15,13 @@ export const emitTextLine = (
   originX: number,
   baselineY: number,
   round: (value: number) => number,
+  registerClipPath?: ClipRegistry['registerPath'],
 ): Array<TextPrimitive | GroupPrimitive> => {
   const primitives: Array<TextPrimitive | GroupPrimitive> = [];
 
   for (const piece of layout.pieces) {
-    const segmentPaint = paint.segments[piece.segmentIndex];
+    const segmentPaint =
+      piece.segmentIndex === paint.segments.length ? (paint.lineStyle ?? {}) : paint.segments[piece.segmentIndex];
     if (piece.kind === 'text') {
       const textPrimitive: TextPrimitive = {
         type: 'text',
@@ -51,7 +55,25 @@ export const emitTextLine = (
     }
   }
 
-  return primitives;
+  if (layout.clipHeight === undefined) return primitives;
+  if (layout.width === 0) return [];
+  if (!registerClipPath) throw createCompileInvariantError('Text clipping requires a clip registry.');
+  const top = baselineY - (layout.clipHeight + layout.ascent - layout.descent) / 2;
+  const x0 = round(originX);
+  const y0 = round(top);
+  const x1 = round(originX + layout.width);
+  const y1 = round(top + layout.clipHeight);
+  const clipRef = registerClipPath({
+    fillRule: 'nonzero',
+    commands: [
+      { kind: 'move', to: [x0, y0] },
+      { kind: 'line', to: [x1, y0] },
+      { kind: 'line', to: [x1, y1] },
+      { kind: 'line', to: [x0, y1] },
+      { kind: 'close' },
+    ],
+  });
+  return [{ type: 'group', clipRef, children: primitives }];
 };
 
 /** 使用已完成的物理行布局和当前文本外观绘制文本块 */
@@ -70,6 +92,7 @@ export const emitTextBlock = (
   left: number,
   top: number,
   round: (value: number) => number,
+  registerClipPath?: ClipRegistry['registerPath'],
 ): Array<TextPrimitive | GroupPrimitive> =>
   layout.lines.flatMap(({ lineLayout, sourceLineIndex, baselineOffset }) => {
     const offset =
@@ -79,11 +102,13 @@ export const emitTextBlock = (
       {
         color: paint.color,
         opacity: paint.opacity,
+        lineStyle: paint.lines[sourceLineIndex].style,
         segments: paint.lines[sourceLineIndex].segments,
       },
       left + offset,
       top + baselineOffset,
       round,
+      registerClipPath,
     );
     // 单片段行直接使用块对齐，保持图元锚点与作者的行对齐一致
     if (primitives.length === 1 && primitives[0].type === 'text') {

@@ -11,6 +11,8 @@ import type { CompiledNodeLayout, CompiledNodeTextLineLayout, NodeCompileContext
 type InputNodeContentLayout = Pick<NodeCompileContext, 'measureText' | 'texLowering'> & {
   /** 待布局节点 */
   canon: CanonicalNode;
+  /** 向固定外框求解器反馈实际断点宽度 */
+  observeLineWidth?: (width: number) => void;
   /** 已确定的行高 */
   lineHeight: number;
   /** 已按节点缩放处理的最大文本宽度 */
@@ -43,9 +45,10 @@ const layoutInlineContent = (canon: CanonicalTextBlock, input: InputNodeContentL
   const { measureText, texLowering, lineHeight, maxTextWidth } = input;
   const block = layoutTextBlock(
     canon.lines,
-    { lineHeight, maxTextWidth },
+    { textWrap: canon.textWrap, textOverflow: canon.textOverflow, lineHeight, maxTextWidth },
     {
       font: canon.font,
+      observeLineWidth: input.observeLineWidth,
       measureText,
       lowerTex: texLowering?.lowerTex,
       warn: texLowering?.warn ?? (() => {}),
@@ -62,22 +65,32 @@ const layoutInlineContent = (canon: CanonicalTextBlock, input: InputNodeContentL
 /** 普通正文按硬换行与宽度预算生成物理行 */
 const layoutPlainContent = (canon: CanonicalTextBlock, input: InputNodeContentLayout): NodeContentLayout => {
   const { measureText, lineHeight, maxTextWidth, minimumTextWidth = false } = input;
-  const intrinsicWidth = minimumTextWidth
-    ? canon.lines.reduce((width, line) => {
-        const font = { ...canon.font, ...line.style?.font };
-        return Math.max(width, measureMaxTextTokenWidth(line.plainText, { font, measureText }));
-      }, 0)
-    : undefined;
+  const intrinsicWidth =
+    minimumTextWidth && canon.textWrap !== 'nowrap'
+      ? canon.lines.reduce((width, line) => {
+          const font = { ...canon.font, ...line.style?.font };
+          return Math.max(width, measureMaxTextTokenWidth(line.plainText, { font, measureText }));
+        }, 0)
+      : undefined;
   const budget = intrinsicWidth === undefined ? maxTextWidth : Math.min(intrinsicWidth, maxTextWidth ?? Infinity);
   const block = layoutTextBlock(
     canon.lines,
-    { lineHeight, maxTextWidth: budget },
+    { textWrap: canon.textWrap, textOverflow: canon.textOverflow, lineHeight, maxTextWidth: budget },
     {
       font: canon.font,
+      observeLineWidth: input.observeLineWidth,
       measureText,
       warn: () => {},
     },
   );
+  if (canon.textOverflow?.mode === 'clip' && block.lines.some(line => line.lineLayout.clipHeight !== undefined)) {
+    return {
+      inlineBlock: { lines: block.lines },
+      textBaselineOffsets: block.lines.map(line => line.baselineOffset),
+      textWidth: block.width,
+      textHeight: block.height,
+    };
+  }
   return {
     lines: block.lines.map(({ lineLayout, sourceLineIndex }) => {
       const font = canon.lines[sourceLineIndex].style?.font;

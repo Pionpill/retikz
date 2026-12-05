@@ -48,14 +48,6 @@ import { BranchDiagramSchema } from '@retikz/diagram/branch';
 import type { IRFlowDiagram } from '@retikz/diagram/flow';
 import { FlowDiagramSchema } from '@retikz/diagram/flow';
 import {
-  blockDefinition,
-  blockHeaderDefinition,
-  BlockHeaderSchema,
-  blockRowDefinition,
-  BlockRowSchema,
-  BlockSchema,
-  blockSectionDefinition,
-  BlockSectionSchema,
   createGraphProviders,
   entityDefinition,
   EntitySchema,
@@ -67,8 +59,8 @@ import {
   relationDefinition,
   RelationSchema,
 } from '@retikz/graph';
-import type { InputBlockChild, InputGraphChild, InputGroupChild } from '@retikz/graph-vanilla';
-import { block, blockHeader, blockRow, blockSection, entity, graph, group, relation } from '@retikz/graph-vanilla';
+import type { InputGraphChild, InputGroupChild } from '@retikz/graph-vanilla';
+import { entity, graph, group, relation } from '@retikz/graph-vanilla';
 import {
   flexLayoutDefinition,
   FlexLayoutSchema,
@@ -81,10 +73,12 @@ import { flexLayout, gridLayout, overlayLayout } from '@retikz/layout-vanilla';
 import type { IRPlot, PlotProviderParams } from '@retikz/plot';
 import { PlotSchema } from '@retikz/plot';
 import { renderPlot } from '@retikz/plot-vanilla';
+import * as blocks from '@retikz/standard-vanilla/block';
 import { tree, queue, stack, chain, matrix, array, map } from '@retikz/standard-vanilla/collection';
 import type { InputChainItem } from '@retikz/standard-vanilla/collection';
 import { axes, frame, grid, legend, surface, surfaceChild } from '@retikz/standard-vanilla/presentation';
 import { shape } from '@retikz/standard-vanilla/shape';
+import { isBlockPart, mapBlockChildren, CodeEntitySchema } from '@retikz/standard/block';
 import type {
   IRTree,
   IRQueue,
@@ -136,6 +130,7 @@ import {
 import type { IRTable, TableProviderParams } from '@retikz/table';
 import { TableSchema, TableStructureKind } from '@retikz/table';
 import { embedTable } from '@retikz/table-vanilla';
+import { embed as embedCard } from '@retikz/vanilla';
 import type { InputChild } from '@retikz/vanilla';
 import { compileToScene, renderToSvg, scene, scope } from '@retikz/vanilla';
 
@@ -264,7 +259,7 @@ type LayoutKind = 'flexLayout' | 'gridLayout' | 'overlayLayout';
 
 type LibraryKind = StandardKind | LayoutKind;
 
-type GraphKind = 'graph' | 'group' | 'block' | 'blockHeader' | 'blockSection' | 'blockRow' | 'entity' | 'relation';
+type GraphKind = 'graph' | 'group' | 'entity' | 'relation';
 
 type LibraryConversionState = {
   kinds: Set<LibraryKind>;
@@ -284,6 +279,33 @@ const convertStandardChild = (
   state: LibraryConversionState,
   graphState: GraphConversionState,
 ): InputChild => {
+  if (isBlockPart(child)) {
+    return embedCard({
+      adapter: blocks.blockInputEmbedAdapter,
+      id: child.id,
+      props: mapBlockChildren(child, nested => convertPreviewChild(nested, state, graphState)),
+    });
+  }
+  if (child.type.endsWith('Block')) {
+    const source = CodeEntitySchema.parse(child);
+    switch (source.type) {
+      case 'classBlock':
+        return blocks.classBlock(source);
+      case 'objectBlock':
+        return blocks.objectBlock(source);
+      case 'typeBlock':
+        return blocks.typeBlock(source);
+      case 'instanceBlock':
+        return blocks.instanceBlock(source);
+      case 'functionBlock':
+        return blocks.functionBlock({
+          ...source,
+          body: Array.isArray(source.body)
+            ? source.body.map(line => (typeof line === 'string' ? line : convertPreviewChild(line, state, graphState)))
+            : source.body,
+        });
+    }
+  }
   state.kinds.add(child.type as StandardKind);
 
   switch (child.type) {
@@ -637,78 +659,6 @@ const convertGraphChild = (
         ...(children === undefined ? {} : { children }),
       });
     }
-    case 'block': {
-      const { namespace: _namespace, type: _type, children: sourceChildren, ...input } = BlockSchema.parse(child);
-      void _namespace;
-      void _type;
-      const children: ReadonlyArray<InputBlockChild> | undefined = sourceChildren?.map(nested =>
-        convertPreviewChild(nested, libraryState, state),
-      );
-      recordGraphKind('block', state);
-
-      return block({
-        ...input,
-        ...(children === undefined ? {} : { children }),
-      });
-    }
-    case 'blockHeader': {
-      const { namespace: _namespace, type: _type, icon, trail, ...input } = BlockHeaderSchema.parse(child);
-      void _namespace;
-      void _type;
-      recordGraphKind('blockHeader', state);
-
-      return blockHeader({
-        ...input,
-        ...(icon === undefined ? {} : { icon: convertPreviewChild(icon, libraryState, state) }),
-        ...(trail === undefined ? {} : { trail: convertPreviewChild(trail, libraryState, state) }),
-      });
-    }
-    case 'blockSection': {
-      const {
-        namespace: _namespace,
-        type: _type,
-        children: sourceChildren,
-        ...input
-      } = BlockSectionSchema.parse(child);
-      void _namespace;
-      void _type;
-      const children: ReadonlyArray<InputGraphChild> | undefined = sourceChildren?.map(nested =>
-        convertPreviewChild(nested, libraryState, state),
-      );
-      recordGraphKind('blockSection', state);
-
-      return blockSection({
-        ...input,
-        ...(children === undefined ? {} : { children }),
-      });
-    }
-    case 'blockRow': {
-      const row = BlockRowSchema.parse(child);
-      if ('content' in row) {
-        const { namespace: _namespace, type: _type, ...input } = row;
-        void _namespace;
-        void _type;
-        recordGraphKind('blockRow', state);
-
-        return blockRow({
-          ...input,
-        });
-      }
-
-      const { namespace: _namespace, type: _type, children: sourceChildren, ...input } = row;
-      void _namespace;
-      void _type;
-      recordGraphKind('blockRow', state);
-
-      return blockRow({
-        ...input,
-        ...(sourceChildren === undefined
-          ? {}
-          : {
-              children: sourceChildren.map(item => convertPreviewChild(item, libraryState, state)),
-            }),
-      });
-    }
     case 'entity':
       recordGraphKind('entity', state);
       return entity(entityPreviewAuthoringInput(EntitySchema.parse(child)));
@@ -776,10 +726,6 @@ const layoutDefinitionByName = {
 const graphDefinitionByName = {
   graphDefinition,
   groupDefinition,
-  blockDefinition,
-  blockHeaderDefinition,
-  blockSectionDefinition,
-  blockRowDefinition,
   entityDefinition,
   relationDefinition,
 } as const;

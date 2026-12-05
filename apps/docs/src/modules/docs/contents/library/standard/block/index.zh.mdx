@@ -7,7 +7,7 @@ Block 按声明顺序排列绘图，不要求先定义类或工作流模型。�
 
 <ComponentPreview files="webhook" size="xl" />
 
-要画对象、类型、类、实例或函数，可直接用[代码实体预设](/schematic/graph/block#代码实体)。它们接收成员或签名，最终绘制为这里的基础 Block。
+要画对象、类型、类、实例或函数，可直接用[代码实体预设](/library/standard/block#代码实体)。它们接收成员或签名，最终绘制为这里的基础 Block。
 
 ## 组合内容
 
@@ -19,9 +19,9 @@ Header 的 `prefix` 和 `suffix` 分别在主体前后放置绘图；省略时�
 
 Content、Footer、Section 均可省略、重复或重排，也可以直接放入普通绘图。`BlockInputSection`、`BlockOutputSection`、`BlockLogicSection`、`BlockConstructorSection`、`BlockMethodSection`、`BlockPropertySection` 都是带默认标题的分区：用 `title` 改标题、`summary` 放同行摘要、children 放正文。BlockField 的 `label` 可选，`value` 必填。两者都接受字符串或至少含 `text` 的文字配置，例如 `{ text: 'POST', style: { font: { weight: 600 } } }`。只覆盖指定属性；用 `layout.maxTextWidth` 限制文本换行宽度，不传绘图节点。
 
-有标签时，两列默认平分扣除间距后的可用宽度。`columnRatio={[1, 2]}` 表示标签占三分之一、值占三分之二。设在分区上只影响直属字段，字段可以覆盖；没有外部宽度约束时按内容测量。省略标签时值独占一行，不留标签列或列间距。
+有标签时，扣除间距后的可用宽度默认按 `1:2` 左右分配给标签和值（标签占三分之一、值占三分之二）。设 `columnRatio={[1, 1]}` 可改为两列平分；设 `fieldDirection="column"`（或字段 `direction="column"`）可改为标签在上、值在下的上下布局，`BlockMethodSection` 与 `BlockConstructorSection` 默认使用上下布局。设在分区上只影响直属字段，字段可以覆盖；没有外部宽度约束时按内容测量。省略标签时值独占一行，不留标签列或列间距。
 
-BlockTitle 默认为 14px、600 字重。分区标题、字段名称与字符串值的默认字号均为 14px。分区标题和字段名称使用灰色（`gray`），默认不加粗。字段值保留自身颜色和样式。
+BlockTitle 默认为 14px、600 字重。分区标题、字段名称与字符串值的默认字号均为 14px。分区标题和字段名称使用灰色（`gray`），默认不加粗。字段值保留自身颜色和样式。分区还可通过 `footnote` 在内容末尾附加一行 12px 灰色附注。
 
 ## 连接到分区
 
@@ -55,3 +55,37 @@ const card = block({
   ]
 }
 ```
+
+## 代码实体
+
+要画具体对象、类型、类、实例或函数时，不必手写 Header 和 Field。以下组件各有独立的 Standard schema；绘制时才映射到 [Standard Block](/library/standard/block)，没有额外的布局或端口系统。
+
+<ComponentPreview files="code-entities" size="xl" />
+
+| 组件            | 适用场景                               | 可选分区（默认顺序）                                                         | 默认主题 |
+| --------------- | -------------------------------------- | ---------------------------------------------------------------------------- | -------- |
+| `ObjectBlock`   | 具体对象及属性值                       | templates、attributes、methods                                               | 蓝       |
+| `TypeBlock`     | 类型别名、联合类型或结构声明           | templates；definition 或 attributes、methods                                 | 蓝       |
+| `ClassBlock`    | 类的定义                               | templates、attributes、staticAttributes、constructor、methods、staticMethods | 绿       |
+| `InstanceBlock` | 实例当前状态；`className` 可标明所属类 | templates、attributes、constructors、methods                                 | 绿       |
+| `FunctionBlock` | 函数签名及逻辑                         | templates、params、body、returns                                             | 橙       |
+
+类型块有两种写法：表达式写法如 `<TypeBlock name="UserId" definition="string" />`；结构写法则列出属性和方法。两种写法都支持泛型，但有 `definition` 时不能传任何结构字段，即使是空数组。
+
+五种实体都支持基础 Block 的 `note`：例如 `note="extends Base"` 紧跟标题，底部对齐，不占用分区。用 `sectionTitles={{ body: '处理逻辑' }}` 可覆写任意分区的默认标题，用 `sectionFootnotes={{ body: '注: 源自内部辅助函数' }}` 可在分区末尾添加 12px 灰色附注；用 `hiddenSectionTitles={true}` 隐藏所有分区标题，或用 `hiddenSectionTitles={['templates']}` 只隐藏 Templates 标题；省略时，所有实体默认隐藏 Templates 标题，类还会隐藏 Constructor 标题，显式 false 显示全部。分区内容、背景、内边距和显式 id 均保留。
+
+只需提供 `name`。空分区不占位；用 `sectionOrder={['methods', 'attributes']}` 等把指定分区提前，或用 `color` 改主题色。`templates` 是泛型参数或绑定；`body` 可传一段文字，或按顺序混排文字和绘图，不执行代码。
+
+成员可直接写字符串，也可用对象描述：属性用 `{ name, type, value }`，方法用 `{ name, params, returns }`，构造函数用 `{ params }`。参数支持 `optional` 和 `defaultValue`。类和实例成员的 `visibility` 默认为 `public`。只含公开成员时不显示前缀；任一成员为 `private` 或 `protected` 时，分别用 `-`、`#`、`+` 标出私有、受保护和公开成员。用 `showVisibility={true}` 强制显示或用 `false` 隐藏。
+
+类的可选 `constructor={[{ params: ['seed'] }]}` 支持重载，每个重载独占一行：左列是访问标记和 constructor，右列是参数列表。也可省略此分区，将 `{ name: 'constructor', params: ['seed'] }` 放在 `methods` 中按普通方法显示。`staticAttributes` 和 `staticMethods` 与对应非静态成员的输入、访问标记和连线规则相同，只是独立分区。
+
+方法和构造分区（`methods`、`staticMethods`、`constructor`、`constructors`）默认采用上下布局：上行是名称（含访问标记），下行是完整参数列表及返回声明；属性与函数入参默认左右分列（如 `limit?` 和 `number = 20`），只有名字时右列留空。任一分区均可通过 `sectionFieldDirections={{ methods: 'row' }}` 手动切换 `'row'` 或 `'column'`。对象返回值写成 `returns={{ fields: [{ id: 'itemsField', name: 'items', type: 'T[]' }] }}`，每个字段独占一行，可按 id 连线；字符串和 `{ id, text }` 返回值保持整行展示。
+
+用 `sectionIds={{ attributes: 'state' }}` 指名分区，或给一行属性设置 `{ id: 'count', name: 'count', value: 0 }`，即可用 `{ id: 'count', anchor: 'out' }` 从该字段连线。重排不会改变显式 id。
+
+React 从 `@retikz/standard-react/block` 导入表中组件；Vanilla 从 `@retikz/standard-vanilla/block` 导入小写开头的同名工厂，例如 `classBlock`。Direct IR 使用 `@retikz/standard/block` 的 `createClassBlock` 等工厂，或按 `ClassBlockSchema` 等验证 JSON，再用 `codeEntityContribution` 注册定义。
+
+## 在 Graph 中连线
+
+<ComponentPreview files={['block-connection', 'block-connection.i18n.ts']} size="md" />

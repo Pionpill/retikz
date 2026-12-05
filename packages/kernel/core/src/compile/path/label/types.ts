@@ -4,7 +4,7 @@ import type { CompiledTextBlockLayout, TextLayoutContext } from '../../text';
 import type { PathCompileContext } from '../types';
 
 /** 路径标签的文字、定位和绘制共享能力 */
-export type PathLabelContext = Pick<PathCompileContext, 'measureText' | 'round'> & {
+export type PathLabelContext = Pick<PathCompileContext, 'measureText' | 'round' | 'registerClipPath'> & {
   /** 与标签自身透明度合成的宿主透明度 */
   hostOpacity?: number;
   /** 公式降解与诊断能力 */
