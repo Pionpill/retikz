@@ -16,6 +16,7 @@ import { usePreviewControlState } from './hooks';
 import {
   buildPreviewControlsLockSlot,
   buildPreviewToolSlots,
+  buildSimplePreviewToolSlots,
   PreviewToolbarButton,
   usePreviewPanelState,
 } from './preview-panel';
@@ -30,6 +31,7 @@ import type {
   PreviewControlSlot,
   PreviewControlValues,
   PreviewFigureType,
+  PreviewMode,
   PreviewThemeMode,
   PreviewThemeSelection,
   SizeKey,
@@ -41,10 +43,10 @@ export type { ComponentRenderSource } from './types';
 export type ComponentPreviewCardProps = {
   /** 向 demo 提供绘图区实际宽高，默认关闭 */
   responsive?: boolean;
-  /** 展示布局；默认保留完整调试卡片 */
-  mode?: 'default' | 'showcase';
+  /** 展示布局；default 为完整调试卡，showcase 为演示布局，simple 按图自然高度并仅保留左下精简操作 */
+  mode?: PreviewMode;
   /** 更新受控展示布局 */
-  onModeChange?: (mode: 'default' | 'showcase') => void;
+  onModeChange?: (mode: PreviewMode) => void;
   /** demo 标识，仅用于 Dialog header 显示。 */
   name: string;
   Component: ComponentPreviewDemoComponent;
@@ -118,7 +120,7 @@ export const ComponentPreviewCard: FC<ComponentPreviewCardProps> = props => {
     showAskAi = true,
     showTools = true,
     showBottomStartControls = true,
-    codeInitiallyHidden = false,
+    codeInitiallyHidden = initialMode === 'simple',
     figureType,
     controlDefinition,
     controlPanelDefaultOpen,
@@ -135,6 +137,7 @@ export const ComponentPreviewCard: FC<ComponentPreviewCardProps> = props => {
 
   const [localMode, setLocalMode] = useState(initialMode);
   const mode = onModeChange ? initialMode : localMode;
+  const isSimple = mode === 'simple';
 
   const toggleMode = () => {
     const nextMode = mode === 'showcase' ? 'default' : 'showcase';
@@ -180,15 +183,15 @@ export const ComponentPreviewCard: FC<ComponentPreviewCardProps> = props => {
   const previewState = usePreviewPanelState({
     controlState,
     rendererMode: globalRendererMode,
-    rendererModeOverride: mode === 'default' ? sourceState.activeRendererMode : undefined,
+    rendererModeOverride: mode !== 'showcase' ? sourceState.activeRendererMode : undefined,
     size,
-    dragEnabled: globalDragEnabled,
+    dragEnabled: isSimple ? false : globalDragEnabled,
     expanded: isMaximized,
   });
 
   const isCodeVisible = resolvePreviewCodeVisible(globalHideCode, localIsCodeVisible);
   useEffect(() => {
-    if (mode === 'default' && (!codeInitiallyHidden || isCodeVisible || isMaximized)) onSourceRequested?.();
+    if (mode !== 'showcase' && (!codeInitiallyHidden || isCodeVisible || isMaximized)) onSourceRequested?.();
   }, [mode, codeInitiallyHidden, isCodeVisible, isMaximized, onSourceRequested]);
   const isExpanded = localIsExpanded ?? globalIsExpand;
   const controlPanelOpen = localControlPanelOpen ?? controlPanelDefaultOpen ?? globalControlPanelDefaultOpen;
@@ -210,52 +213,67 @@ export const ComponentPreviewCard: FC<ComponentPreviewCardProps> = props => {
   }, [aiCurrentPage, fillAiDraft, name, openAi]);
   const handleShowCode = useCallback(() => setLocalIsCodeVisible(true), []);
 
-  const previewToolSlots = showTools
-    ? buildPreviewToolSlots({
-        compactSizes: mode === 'showcase',
-        onToggleMode: toggleMode,
-        width: previewWidth,
-        onWidthChange: setPreviewWidth,
-        lang,
-        transform: previewState.transform,
-        isTransformed: previewState.isTransformed,
-        zoomBy: previewState.zoomBy,
-        resetTransform: previewState.resetTransform,
-        dragEnabled: previewState.dragEnabled,
-        toggleDrag: previewState.toggleDrag,
-        onMaximize: () => setIsMaximized(true),
-        size: previewState.size,
-        onSizeChange: previewState.setSize,
-        name,
-        rendererMode: previewState.rendererMode,
-        rendererModeFixed: previewState.rendererModeFixed,
-        toggleRendererMode: previewState.toggleRendererMode,
-      })
-    : [];
+  const previewToolSlots =
+    showTools && !isSimple
+      ? buildPreviewToolSlots({
+          compactSizes: mode === 'showcase',
+          onToggleMode: toggleMode,
+          width: previewWidth,
+          onWidthChange: setPreviewWidth,
+          lang,
+          transform: previewState.transform,
+          isTransformed: previewState.isTransformed,
+          zoomBy: previewState.zoomBy,
+          resetTransform: previewState.resetTransform,
+          dragEnabled: previewState.dragEnabled,
+          toggleDrag: previewState.toggleDrag,
+          onMaximize: () => setIsMaximized(true),
+          size: previewState.size,
+          onSizeChange: previewState.setSize,
+          name,
+          rendererMode: previewState.rendererMode,
+          rendererModeFixed: previewState.rendererModeFixed,
+          toggleRendererMode: previewState.toggleRendererMode,
+        })
+      : [];
 
-  const resolvedCardControlSlots = mergePreviewControlSlots(
-    controlSlots,
-    previewToolSlots,
-    showBottomStartControls
-      ? [
-          buildPreviewControlsLockSlot({
-            leading:
-              hasCode && codeInitiallyHidden && !isCodeVisible ? (
-                <PreviewToolbarButton label="Show code" onClick={handleShowCode}>
-                  <FileCode2 className="size-3.5" />
-                </PreviewToolbarButton>
-              ) : undefined,
-          }),
-        ]
-      : [],
-  );
+  const resolvedCardControlSlots = isSimple
+    ? mergePreviewControlSlots(
+        controlSlots,
+        buildSimplePreviewToolSlots({
+          showCodeButton: showBottomStartControls && hasCode && codeInitiallyHidden && !isCodeVisible,
+          onShowCode: handleShowCode,
+          figureType,
+          lang,
+          showTools,
+          name,
+          rendererMode: previewState.rendererMode,
+          onMaximize: () => setIsMaximized(true),
+        }),
+      )
+    : mergePreviewControlSlots(
+        controlSlots,
+        previewToolSlots,
+        showBottomStartControls
+          ? [
+              buildPreviewControlsLockSlot({
+                leading:
+                  hasCode && codeInitiallyHidden && !isCodeVisible ? (
+                    <PreviewToolbarButton label="Show code" onClick={handleShowCode}>
+                      <FileCode2 className="size-3.5" />
+                    </PreviewToolbarButton>
+                  ) : undefined,
+              }),
+            ]
+          : [],
+      );
 
   return (
     <div ref={containerRef} className="my-6">
       <div
         data-slot="component-preview-frame"
         data-preview-name={name}
-        className={cn('overflow-hidden', mode !== 'showcase' && 'rounded-xl border')}
+        className={cn('overflow-hidden', mode === 'default' && 'rounded-xl border')}
         data-preview-mode={mode}
       >
         {mode === 'showcase' ? (
@@ -283,7 +301,7 @@ export const ComponentPreviewCard: FC<ComponentPreviewCardProps> = props => {
             definition={resolvedControlDefinition}
             controlContract={controlContract}
             controlState={controlState}
-            showContextBar={showContextBar}
+            showContextBar={!isSimple && showContextBar}
             figureType={figureType}
             themeMode={themeMode}
             onThemeModeChange={setThemeMode}
@@ -291,7 +309,7 @@ export const ComponentPreviewCard: FC<ComponentPreviewCardProps> = props => {
             controlPanelDefaultSize={controlPanelDefaultSize}
             controlDensity="compact"
             onControlPanelOpenChange={setLocalControlPanelOpen}
-            workspaceClassName={sizeClass[previewState.size]}
+            workspaceClassName={isSimple ? undefined : sizeClass[previewState.size]}
             enableThemeSwitch={enableThemeSwitch}
             themeNameSelection={themeNameSelection}
             onThemeChange={onThemeChange}
@@ -302,7 +320,8 @@ export const ComponentPreviewCard: FC<ComponentPreviewCardProps> = props => {
             activeRender={sourceState.activeRender}
             controlSlots={resolvedCardControlSlots}
             previewClassName={cn(
-              'flex h-full w-full justify-center overflow-hidden p-5 select-none',
+              'flex h-full w-full justify-center overflow-hidden select-none',
+              !isSimple && 'p-5',
               alignClass[align],
               previewClassName,
             )}
@@ -318,11 +337,12 @@ export const ComponentPreviewCard: FC<ComponentPreviewCardProps> = props => {
             onExpandedChange={setLocalIsExpanded}
             onHideSource={handleHideAll}
             onShowCode={handleShowCode}
+            className={isSimple ? 'mt-2 rounded-xl border' : undefined}
           />
         ) : null}
         {isMaximized ? (
           <ComponentPreviewDialog
-            mode={mode}
+            mode={mode === 'showcase' ? 'showcase' : 'default'}
             name={name}
             Component={Component}
             responsive={responsive}

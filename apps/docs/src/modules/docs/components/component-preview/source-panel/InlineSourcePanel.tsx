@@ -34,11 +34,23 @@ export type InlineSourcePanelProps = {
   onHideSource: () => void;
   /** 从 teaser 切换为完整源码。 */
   onShowCode: () => void;
+  /** 容器附加样式。 */
+  className?: string;
 };
 
 /** 带 teaser、折叠与卡片动作的内联源码面板。 */
 const InlineSourcePanelComponent: FC<InlineSourcePanelProps> = props => {
-  const { state, isCodeVisible, showAskAi, onAskAi, isExpanded, onExpandedChange, onHideSource, onShowCode } = props;
+  const {
+    state,
+    isCodeVisible,
+    showAskAi,
+    onAskAi,
+    isExpanded,
+    onExpandedChange,
+    onHideSource,
+    onShowCode,
+    className,
+  } = props;
   const teaser = state.display(false);
   const full = state.display(true);
   const usesTeaser = (state.activeFile?.code.split('\n').length ?? 0) > 3;
@@ -66,7 +78,7 @@ const InlineSourcePanelComponent: FC<InlineSourcePanelProps> = props => {
   );
 
   return (
-    <div className="relative overflow-hidden border-t bg-muted/50 text-sm">
+    <div className={cn('relative overflow-hidden border-t bg-muted/50 text-sm', className)}>
       {showFull ? (
         <SourcePanel
           state={state}
