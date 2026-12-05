@@ -3,39 +3,119 @@ title: Element / Composite
 description: 'Trace Composite end-to-end across Core resolution and compilation: bindComposite / resolveComposite, LayoutProposal and isolated probing, replay and local patches, transferChild runtime bindings, artifacts, and error tiers'
 ---
 
-**Composite is the unified element seam through which Plot, Table, Flex, Flow, and every other Tier 2 package plugs into Kernel.** This closing Element page traces Composite end-to-end inside Core: two-level binding and Schema payload resolution first, followed by Core's bidirectional compilation protocol for inspecting parent proposals, probing children, emitting children or patches, and delivering structured domain artifacts (while Reconciler executes expansion loops and probe workspaces).
+**Composite is the unified element seam through which Plot, Table, Flex, Flow, and every other Tier 2 package plugs into Kernel.** This closing Element page traces Composite end-to-end inside Core: two-level binding and Schema payload validation first, followed by Core's bidirectional compilation protocol for inspecting parent proposals, probing children, emitting children or patches, and delivering structured domain artifacts (while Reconciler executes expansion loops and probe workspaces).
+
+## Data layers and conversion pipeline
+
+A composite node moves through three data structures inside Core: authored <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={19}>`IRComposite`</ApiSourceLink>, definition-bound and schema-parsed <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={42}>`CompositeResolution`</ApiSourceLink>, and the evaluation-mode output <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={302}>`CompositeEvaluationResult`</ApiSourceLink>:
+
+<DocColumns cols={3}>
+<DocColumn title="IRComposite" description="Two-level routing keys plus JSON domain payload">
+
+```text showLineNumbers={false}
+IRComposite
+├── id / key
+├── namespace / type
+└── ...domainFields (JSON)
+```
+
+</DocColumn>
+<DocColumn title="CompositeResolution" description="Bound definition callback & schema-parsed payload">
+
+```text showLineNumbers={false}
+CompositeResolution
+├── kind ('compile') / key
+├── namespace / type
+├── schema / compile
+├── artifactSchema?
+└── ir (schema-parsed payload)
+```
+
+</DocColumn>
+<DocColumn title="CompositeEvaluationResult" description="Full children / patches or axis size contribution">
+
+```text showLineNumbers={false}
+CompositeEvaluationResult
+├── layout result
+│   ├── children | patches
+│   ├── allocationBounds?
+│   ├── alignmentGuides?
+│   └── artifact? / memo?
+└── contribution result
+    └── contribution (x / y / both)
+```
+
+</DocColumn>
+</DocColumns>
+
+By responsibility, Composite protocol data falls into three groups:
+
+| Category               | Properties                                                                                        | Description                                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **Identity & routing** | `id`, `key`, `namespace`, `type`                                                                  | Addresses the declaration slot and looks up the registered definition by two-level key; does not publish visual geometry               |
+| **Domain payload**     | Domain JSON fields                                                                                | Carries domain-specific options and data; parsed and validated by the definition's schema during resolution before entering compile    |
+| **Compile outputs**    | `children` / `patches`, `contribution`, `allocationBounds`, `alignmentGuides`, `artifact`, `memo` | Returns lowered children, local patches, or axis size contributions plus optional domain artifacts and memo, committed after preflight |
+
+Two pure resolution steps inside Core (<ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={8}>`bindComposite`</ApiSourceLink> and <ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={27}>`resolveComposite`</ApiSourceLink>) bind and validate the payload; Reconciler then supplies <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={311}>`CompositeCompileContext`</ApiSourceLink> to `definition.compile(ir, context, memo?)` and commits the result after isolated transaction preflight checks:
+
+<ComponentPreview files="composite-flow" mode="simple" type="flow" />
 
 ## Resolution: `bindComposite` and `resolveComposite`
 
-A domain node enters through <ApiSourceLink label="CompositeNodeSchema" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={16}>`CompositeNodeSchema`</ApiSourceLink> (non-empty `namespace` and `type`, plus arbitrary JSON fields). Rather than running style inheritance in Core, Composite executes two pure resolution steps:
+A domain node enters through <ApiSourceLink label="CompositeNodeSchema" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={16}>`CompositeNodeSchema`</ApiSourceLink> (typed as <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={19}>`IRComposite`</ApiSourceLink>, requiring non-empty `namespace` and `type` plus JSON-serializable fields). Unlike visual primitives, Composite skips style inheritance in Core and runs two pure resolution steps:
 
-1. **Two-level lookup (<ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={8}>`bindComposite`</ApiSourceLink>)**: Queries <ApiSourceLink label="CompositeRegistry" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={48}>`CompositeRegistry`</ApiSourceLink> by `namespace` then `type`, returning a <ApiSourceLink label="CompositeBinding" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={8}>`CompositeBinding`</ApiSourceLink> (`kind: 'unregistered'` when missing instead of throwing directly);
-2. **Payload parsing (<ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={27}>`resolveComposite`</ApiSourceLink>)**: Routes registered bindings through <ApiSourceLink label="parseProviderPayload" path="packages/kernel/core/src/resolve/provider.ts" startLine={51}>`parseProviderPayload`</ApiSourceLink> using the definition's `schema` into <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={42}>`CompositeResolution`</ApiSourceLink>—so invalid payloads become recoverable `LayoutProbeRecoverableError`s instead of aborting parent layout probes.
+<ComponentPreview files="composite-resolve" mode="simple" type="code" />
 
-Reconciler then constructs <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={311}>`CompositeCompileContext`</ApiSourceLink>, invokes `definition.compile(node, context)`, runs preflight checks, and commits the chosen transaction:
+1. **Two-level lookup (<ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={8}>`bindComposite`</ApiSourceLink>)**: Looks up the component definition by `namespace` and `type`; when unregistered, returns an unregistered binding so the caller decides how to handle it in compilation vs. probing.
+2. **Payload parsing (<ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={27}>`resolveComposite`</ApiSourceLink>)**: Parses the domain payload with the component's own schema; invalid payloads surface as recoverable probe failures instead of aborting parent layout probes.
 
-<ComponentPreview files="composite-flow" size="md" hideCode type="flow" />
+## Compilation protocol: `CompositeCompileContext` and bidirectional collaboration
 
-## Layout proposals and two evaluation modes
+Inside the compile callback, `definition.compile` collaborates with the host through <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={311}>`CompositeCompileContext`</ApiSourceLink>, branching on `context.evaluation.kind`:
 
-Container Composites (Flex, Table, Grid) often query child natural sizes before assigning final slots. The protocol encodes parent intent on `context.proposal` and `context.evaluation`:
+- **`contribution` mode (fast axis sizing)**: returns `CompositeContributionResult` directly to report target-axis size without expanding full children;
+- **`layout` mode (full layout & incremental patching)**:
+  - **Isolated probing & queries**: calls `measureChild` / `layoutChild` under `proposal` or queries root-local points via `resolvePathTargets`, consuming `runtimeInput`, `transferChild`, and `withScope` derived contexts as needed;
+  - **Mutually exclusive outputs**: returns full `children` (with single-use `replay` tokens and `createScope`), or local `patches` + private `memo` when `canPatch === true`;
+  - **Preflight atomic commit**: commits only after validating single-use replay tokens, Scope `key` uniqueness, and `artifact` schema/JSON constraints.
 
-- **Dual-axis <ApiSourceLink label="LayoutProposal" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={88}>`LayoutProposal`</ApiSourceLink>**: Each axis (`x`, `y`) independently requests `intrinsic`, `range`, or `exact`. **A proposal expresses slot allocation, not automatic geometry scaling**: below, a fixed `100`-wide path under `exact 60` yields `slotSize: 60` while keeping `allocationBounds.width: 100`, leaving overflow or clipping up to the parent container.
+<ComponentPreview files="composite-compile-flow" mode="simple" type="flow" />
 
-<ComponentPreview files="composite-proposal" size="lg" hideCode type="illustration" />
+The concrete contracts for `CompositeResolution`, `CompositeCompileContext`, and the <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={302}>`CompositeEvaluationResult`</ApiSourceLink> union are shown below:
 
-- **Two evaluation modes (<ApiSourceLink label="CompositeEvaluation" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={234}>`CompositeEvaluation`</ApiSourceLink>)**: Callbacks return <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={302}>`CompositeEvaluationResult`</ApiSourceLink>. When `evaluation.kind === 'contribution'`, components that can compute axis size directly return <ApiSourceLink label="CompositeContributionResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={239}>`CompositeContributionResult`</ApiSourceLink> without expanding full children. When `evaluation.kind === 'layout'`, they return <ApiSourceLink label="CompositeCompileResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={286}>`CompositeCompileResult`</ApiSourceLink> (emitted children or patches, plus optional explicit `allocationBounds` and `alignmentGuides`).
+<ComponentPreview files="composite-compile" mode="simple" type="code" />
 
-## Isolated probing, target queries, and replay
+### Layout proposals and two evaluation modes
 
-Callbacks interact with child layouts through four method groups while honoring a **borrow-without-clone** stability contract (never mutate plain IR children or prop arrays passed to measurement, probing, or output before the compilation ends):
+Container Composites (Flex, Table, Grid) often query child natural sizes before assigning final slots. The protocol expresses dual-axis sizing intent via `context.proposal` and distinguishes sizing-only queries from full expansion via `context.evaluation`.
 
-| Context method                                              | Responsibility & invariants                                                                                                                                                                                                                                          |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `measureChild(child, proposal, axis)`                       | Queries axis size contribution (`resolved \| failed`); produces no replay token                                                                                                                                                                                      |
-| `layoutChild(child, proposal)`                              | Runs full isolated layout, returning `slotSize`, `allocationBounds`, `visualBounds`, `alignmentGuides`, and an opaque replay token; discarded probes never leak primitives, names, or warnings                                                                       |
-| `resolvePathTargets(result, query)`                         | Reads root-local `source` and ordered `points` from a probed result (no recompile, never consumes the replay token, repeatable); uses the result's snapshot theme/references, excludes future `replay` transforms, and does not pierce descendant private namespaces |
-| `replay(result, wrapper?)` / `createScope(props, children)` | Turns a probed result into a single-use output handle (`wrapper` accepts only numeric transforms and clip); use `createScope` whenever full authored Scope semantics (inheritance, theme, namespace) are required                                                    |
+**Dual-axis layout proposals** (<ApiSourceLink label="LayoutProposal" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={88}>`LayoutProposal`</ApiSourceLink>, configured independently on `x` and `y`):
+
+| Proposal    | Parameters                     | Semantics & usage                                                                                                                                                                                                                                                                                                      |
+| ----------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `intrinsic` | `mode: 'minimum' \| 'natural'` | Queries a child's self-determined size with no outer cap (root Composites default both axes to `natural`).<br />For example, `minimum` probes the narrowest non-overlapping floor (e.g. minimum column width in a table), while `natural` probes preferred size (e.g. a button or single-line label)                   |
+| `range`     | `min`, `max?`                  | Supplies an allowed size interval (omitting `max` leaves it unbounded) so the child flexes or wraps within bounds.<br />For example, `{ min: 0, max: 240 }` lets a card wrap within remaining Flex row space and grow vertically; `{ min: 80 }` enforces a floor of `80` with room to expand                           |
+| `exact`     | `value`                        | Assigns a fixed layout slot—**describes slot allocation only and never auto-scales overflowing geometry** (parents decide alignment or clipping).<br />For example, after a table resolves column widths, it passes `{ value: 120 }` so every cell lays out to `120` while overflow is clipped or aligned by the table |
+
+**Two evaluation modes** (<ApiSourceLink label="CompositeEvaluation" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={234}>`CompositeEvaluation`</ApiSourceLink>):
+
+| Evaluation mode | Extra field                  | When used & returned output                                                                                                                                                                                                                                                                    |
+| --------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contribution`  | `axis: 'x' \| 'y' \| 'both'` | Parent needs only target-axis size (triggered by `measureChild`); the child returns width/height directly without expanding its subtree.<br />For example, a table's column-width pass queries cells with `axis: 'x'` alone, skipping inner primitives                                         |
+| `layout`        | —                            | Parent needs full geometry and primitives (triggered by `layoutChild` or final compilation); emits `children` or `patches` plus optional bounds and alignment guides.<br />For example, once column widths and row heights are locked in, a table runs `layout` to emit cell nodes and borders |
+
+### Isolated probing, target queries, and replay
+
+Callbacks interact with child layouts through four method groups:
+
+<ComponentPreview files="composite-probe-flow" mode="simple" type="flow" />
+
+| Context method                                              | Responsibility & invariants                                                                                                                                                                                                                                                                      |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `measureChild(child, proposal, axis)`                       | Queries axis size contribution (`resolved \| failed`); produces no replay token                                                                                                                                                                                                                  |
+| `layoutChild(child, proposal)` / `raise(failure)`           | Runs full isolated layout, returning `slotSize`, `allocationBounds`, `visualBounds`, `alignmentGuides`, and an opaque replay token; call `context.raise(probe.failure)` to rethrow a probe failure and abort compilation                                                                         |
+| `resolvePathTargets(result, query)`                         | Reads the origin `source` and ordered target `points` in root-local coordinates from a probed result (no recompile, preserves the replay token, repeatable); uses the result's snapshot theme/references, excludes future `replay` transforms, and does not pierce descendant private namespaces |
+| `replay(result, wrapper?)` / `createScope(props, children)` | Turns a probed result into a single-use `CompositeCompileChild` output handle (`wrapper` accepts only numeric transforms and clip); use `createScope` whenever full authored Scope semantics (inheritance, theme, namespace) are required                                                        |
 
 A minimal probe-and-replay callback:
 
@@ -64,34 +144,39 @@ const shiftedNode = defineComposite({
 });
 ```
 
-Replay tokens cannot be serialized, held across callbacks, or placed twice—misuse fails fatally during preflight.
+Replay tokens can only be placed once within the current callback and are not retained across callbacks.
 
-## Local output patches: `patches`, `memo`, and `keyed`
+### Local output patches: `patches`, `memo`, and `keyed`
 
-When a large Composite (such as a chart with thousands of marks) updates only a few children incrementally, rebuilding the entire `children` array on every update wastes diffing work. Core exposes a controlled local patching protocol:
+When a large Composite (such as a chart with thousands of marks) updates only a few children incrementally, Core's local patching protocol avoids rebuilding the entire `children` array:
 
 - **Exclusive baseline & `canPatch`**: Only when `context.canPatch === true` (an exclusive committed output baseline exists) may the callback return `patches` instead of `children` (mutually exclusive), optionally returning `memo` to persist read-only private state across updates for the same author instance (never store callback handles or mutate committed memo).
-- **Four structural ops (<ApiSourceLink label="CompositeOutputPatch" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={271}>`CompositeOutputPatch`</ApiSourceLink>)**: `insert`, `remove`, `replace` (preserving slot key), and `move`, applied atomically in order onto the candidate output declaration list.
-- **Stable addressing via `keyed`**: Plain primitives, Scopes, and nested Composites accept `key` directly, while runtime handles use `context.keyed(key, child)`. Duplicate explicit Scope keys within the same author output tree throw immediately.
+- **Four structural ops (<ApiSourceLink label="CompositeOutputPatch" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={271}>`CompositeOutputPatch`</ApiSourceLink>)**: `insert`, `remove`, `replace` (preserving slot key), and `move`, applied atomically in order onto the output child list.
+- **Stable addressing via `keyed`**: Plain primitives, Scopes, and nested Composites accept `key` directly, while runtime handles use `context.keyed(key, child)`. Duplicate sibling keys warn and resolve to the last declaration, whereas duplicate explicit Scope keys (used for cross-level targeting) within the same author output tree throw immediately.
 
 Below, the committed baseline is addressed by `key`; two patches replace `b1` and insert `b3` after `b2`, committing atomically only if every patch succeeds.
 
-<ComponentPreview files="composite-patches" size="lg" hideCode type="illustration" />
+<ComponentPreview files="composite-patches" mode="simple" type="illustration" />
 
-## Runtime input bindings and derived scopes
+### Runtime input bindings and derived scopes
 
-Domain components sometimes require synchronous runtime values (functions, dataset objects) that **cannot enter JSON IR**. Core isolates them via <ApiSourceLink label="CompositeRuntimeInputContext" path="packages/kernel/core/src/contract/composite/input.ts" startLine={34}>`CompositeRuntimeInputContext`</ApiSourceLink>:
+Synchronous runtime values (functions, dataset objects) that **cannot enter JSON IR** are isolated via <ApiSourceLink label="CompositeRuntimeInputContext" path="packages/kernel/core/src/contract/composite/input.ts" startLine={34}>`CompositeRuntimeInputContext`</ApiSourceLink>:
 
-- Callers attach bindings to an `IRScene` at exact `PropertyPath` locations with <ApiSourceLink label="createCompositeInputBindings" path="packages/kernel/core/src/contract/composite/input.ts" startLine={127}>`createCompositeInputBindings`</ApiSourceLink>, structurally verified against the paired source;
+<ComponentPreview files="composite-runtime-flow" mode="simple" type="flow" />
+
+- Callers attach bindings to an `IRScene` by component path using <ApiSourceLink label="createCompositeInputBindings" path="packages/kernel/core/src/contract/composite/input.ts" startLine={127}>`createCompositeInputBindings`</ApiSourceLink>;
 - Callbacks read the instance's bound value via `context.runtimeInput`;
-- When wrapping authored subtrees, use `selectSourceChild(path)` to forward a subtree's bindings intact, `transferChild(child, slots)` (with <ApiSourceLink label="CompositeSlotTransfer" path="packages/kernel/core/src/contract/composite/input.ts" startLine={26}>`CompositeSlotTransfer`</ApiSourceLink> `{ from, to }` mappings) to re-home author bindings onto generated wrapper children, or `bindChild(child, bindings)` to attach fresh bindings—all returning single-callback <ApiSourceLink label="CompositeBoundChild" path="packages/kernel/core/src/contract/composite/input.ts" startLine={23}>`CompositeBoundChild`</ApiSourceLink> handles; unmapped slots never inherit bindings implicitly.
-- **Derived probing scopes**: `context.withTheme(theme)` and `context.withScope({ defaults, theme })` create derived contexts for measurement and probing (still able to measure original `selectSourceChild` handles); **remember to declare the matching Scope via `createScope` in the emitted output** so probing matches final output.
+- Three methods wrap or forward runtime bindings (unmapped slots do not inherit bindings implicitly):
+  - `selectSourceChild(path)`: selects an authored subtree by relative path and forwards its bindings intact;
+  - `transferChild(child, slots)`: maps authored bindings onto a generated wrapper child via `{ from, to }` slot paths;
+  - `bindChild(child, bindings)`: attaches fresh runtime bindings directly to a generated child.
+- **Derived probing scopes**: `context.withTheme(theme)` and `context.withScope({ defaults, theme })` create derived contexts for measurement and probing; **declare the matching Scope via `createScope` in the emitted output** so probing matches final output.
 
 ## Domain artifacts, occurrence locators, and failure tiers
 
-- **`artifact` contract**: Deliver domain metadata through `artifact` alongside compilation output. Returning `artifact` requires declaring `artifactSchema`; runtime verifies `artifactSchema` exists and freezes JSON-serializable values directly without re-running `artifactSchema.parse`.
-- **Expansion locators**: Deterministic ordering and error attribution across nested expansions are governed by <ApiSourceLink label="CompileOccurrenceLocator" path="packages/kernel/core/src/contract/occurrence.ts" startLine={28}>`CompileOccurrenceLocator`</ApiSourceLink>, <ApiSourceLink label="CompileExpansionKind" path="packages/kernel/core/src/contract/occurrence.ts" startLine={5}>`CompileExpansionKind`</ApiSourceLink>, and <ApiSourceLink label="compareCompileOccurrences" path="packages/kernel/core/src/contract/occurrence.ts" startLine={53}>`compareCompileOccurrences`</ApiSourceLink>.
-- **Failure tiers**: Unregistered Composites warn and skip in normal compilation, or yield recoverable failures inside probes. Exceeding expansion depth, invalid return shapes, cross-callback handles, double `replay`, or returning `patches` without a baseline all throw fatal `createContractViolationError` errors. For isolated workspace and preflight commit internals, see [Execution / Composite Evaluation](/kernel/packages/reconciler/compile-composite).
+- **Domain `artifact`**: Components can deliver structured domain metadata (such as scale ticks or table headers) alongside compilation output via `artifact` paired with `artifactSchema`, keeping domain data separate from rendering primitives.
+- **Nested expansion ordering**: Across nested composite expansions, Core uses unified occurrence locators to keep draw order and diagnostic attribution deterministic.
+- **Unregistered & probe failure tiers**: Unregistered Composites warn and skip during normal compilation, or yield recoverable failures inside probes so parent containers can fall back. For isolated workspace and atomic commit internals, see [Execution / Composite Evaluation](/kernel/packages/reconciler/compile-composite).
 
 ## Further reading
 
@@ -114,7 +199,8 @@ Domain components sometimes require synchronous runtime values (functions, datas
     },
     {
       title: 'Execution / Composite Evaluation',
-      description: 'Compare how Reconciler implements isolated workspaces, probe caching, and preflight commits',
+      description:
+        'Compare how Reconciler implements isolated workspaces, same-pass probe reuse, and preflight commits',
       url: '/kernel/packages/reconciler/compile-composite',
     },
   ]}
