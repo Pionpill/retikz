@@ -29,6 +29,8 @@ export type {
   PreviewControlValues,
   PreviewControlValuesFor,
   PreviewControlVisibility,
+  PreviewFigureType,
+  PreviewMode,
   PreviewNumberControlField,
   PreviewOverlayControlField,
   PreviewOverlayControlsDefinition,

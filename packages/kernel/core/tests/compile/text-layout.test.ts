@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { layoutNodeContent } from '../../src/compile/node/content';
 import { layoutTextBlock } from '../../src/compile/text';
+import type { CanonicalNode } from '../../src/resolve';
 import { resolveTextBlock } from '../../src/resolve/text';
 
 const font = { size: 10 };
@@ -141,7 +143,7 @@ describe('共享文本块布局', () => {
 
 describe('可见行与文本溢出', () => {
   it.each([
-    ['ABCD', 'truncate', 'AB'],
+    ['ABCD', 'trim', 'AB'],
     ['A👩‍💻BC', 'ellipsis', 'A…'],
     ['AB', 'ellipsis', 'AB'],
   ] as const)('nowrap %s / %s → %s', (text, mode, expected) => {
@@ -208,7 +210,7 @@ describe('省略与截断的边界', () => {
     );
     const block = layoutTextBlock(
       [source],
-      { textWrap: 'nowrap', lineHeight: 10, maxTextWidth: 5, textOverflow: { mode: 'truncate' } },
+      { textWrap: 'nowrap', lineHeight: 10, maxTextWidth: 5, textOverflow: { mode: 'trim' } },
       context,
     );
     expect(block.lines[0].lineLayout.pieces).toEqual([]);
@@ -223,7 +225,7 @@ describe('省略与截断的边界', () => {
   });
 });
 
-it.each(['truncate', 'ellipsis', 'clip'] as const)('行内公式是原子内容：%s', mode => {
+it.each(['trim', 'ellipsis', 'clip'] as const)('行内公式是原子内容：%s', mode => {
   const source = {
     segments: [
       { text: 'A', font },
@@ -243,4 +245,56 @@ it.each(['truncate', 'ellipsis', 'clip'] as const)('行内公式是原子内容�
   } else {
     expect(line.pieces.map(p => (p.kind === 'text' ? p.text : null)).join('')).toBe(mode === 'ellipsis' ? 'A…' : 'A');
   }
+});
+
+describe('最小固有宽度与溢出策略', () => {
+  it.each(['clip', 'trim', 'ellipsis'] as const)('普通与混排正文配置 %s 时最小宽度可缩至 0，自然宽度保持完整', mode => {
+    const plainText = resolveTextBlock(
+      { text: 'CanonicalNodeBoundary', textWrap: 'nowrap', textOverflow: { mode, maxLines: 1 } },
+      resolveContext,
+    );
+    const plainCanon = { text: plainText } as CanonicalNode;
+    const plainMin = layoutNodeContent({
+      canon: plainCanon,
+      measureText: context.measureText,
+      lineHeight: 12,
+      minimumTextWidth: true,
+    });
+    const plainNatural = layoutNodeContent({
+      canon: plainCanon,
+      measureText: context.measureText,
+      lineHeight: 12,
+      minimumTextWidth: false,
+    });
+    expect(plainMin.textWidth).toBe(0);
+    expect(plainMin.textHeight).toBe(12);
+    expect(plainNatural.textWidth).toBe('CanonicalNodeBoundary'.length * 5);
+
+    const inlineText = resolveTextBlock(
+      {
+        text: [{ segments: [{ text: 'foo' }, { tex: 'x' }, { text: 'bar' }] }],
+        textWrap: 'wrap',
+        textOverflow: { mode, maxLines: 1 },
+      },
+      resolveContext,
+    );
+    const inlineCanon = { text: inlineText } as CanonicalNode;
+    const texLowering = { lowerTex: () => ({ width: 40, height: 12, depth: 2, paths: [] }), warn: () => {} };
+    const inlineMin = layoutNodeContent({
+      canon: inlineCanon,
+      measureText: context.measureText,
+      texLowering,
+      lineHeight: 12,
+      minimumTextWidth: true,
+    });
+    const inlineNatural = layoutNodeContent({
+      canon: inlineCanon,
+      measureText: context.measureText,
+      texLowering,
+      lineHeight: 12,
+      minimumTextWidth: false,
+    });
+    expect(inlineMin.textWidth).toBe(0);
+    expect(inlineNatural.textWidth).toBe(70);
+  });
 });

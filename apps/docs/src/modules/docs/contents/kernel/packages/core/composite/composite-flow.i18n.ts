@@ -2,17 +2,38 @@ import type { Lang } from '@/i18n';
 
 export const compositeFlowI18n = {
   zh: {
-    bind: ['bindComposite', '按 namespace/type 查注册表'],
-    resolve: ['resolveComposite', '领域 Schema 校验与默认值'],
-    ctx: ['CompositeCompileContext', 'proposal · measure/layout · replay · binding'],
-    callback: ['definition.compile', '返回 children / patches 或 contribution'],
-    runtime: ['Reconciler 事务执行器', '隔离试算工作区 · preflight · 提交'],
+    ir: ['IRComposite', '两级键 + JSON 载荷'],
+    registry: ['CompositeRegistry', 'namespace → type 两级注册表'],
+    groupCaption: 'Core 纯解析',
+    bind: ['bindComposite', '按 namespace/type 查表'],
+    resolve: ['resolveComposite', '经 definition.schema 校验'],
+    resolution: ['CompositeResolution', '绑定定义 + 解析后载荷'],
+    ctx: ['CompositeCompileContext', 'Reconciler 注入 · 试算与绑定'],
+    compile: ['definition.compile', '消费提案 · 试算 · 返回产出'],
+    result: ['CompositeEvaluationResult', 'children / patches / contribution'],
   },
   en: {
-    bind: ['bindComposite', 'Look up namespace/type in registry'],
-    resolve: ['resolveComposite', 'Domain Schema parse & defaults'],
-    ctx: ['CompositeCompileContext', 'proposal · measure/layout · replay · binding'],
-    callback: ['definition.compile', 'Returns children / patches or contribution'],
-    runtime: ['Reconciler executor', 'Isolated probe workspace · preflight · commit'],
+    ir: ['IRComposite', 'Keys + JSON payload'],
+    registry: ['CompositeRegistry', 'namespace → type registry'],
+    groupCaption: 'Core resolution',
+    bind: ['bindComposite', 'Lookup namespace/type'],
+    resolve: ['resolveComposite', 'Validate via schema'],
+    resolution: ['CompositeResolution', 'Bound def + parsed IR'],
+    ctx: ['CompositeCompileContext', 'Reconciler host · probe & bind'],
+    compile: ['definition.compile', 'Inspect · probe · emit'],
+    result: ['CompositeEvaluationResult', 'children / patches / contribution'],
   },
-} as const satisfies Record<Lang, Record<string, readonly [string, string]>>;
+} as const satisfies Record<
+  Lang,
+  {
+    ir: readonly [string, string];
+    registry: readonly [string, string];
+    groupCaption: string;
+    bind: readonly [string, string];
+    resolve: readonly [string, string];
+    resolution: readonly [string, string];
+    ctx: readonly [string, string];
+    compile: readonly [string, string];
+    result: readonly [string, string];
+  }
+>;

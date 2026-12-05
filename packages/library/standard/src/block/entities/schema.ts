@@ -1,4 +1,5 @@
 import { ChildSchema } from '@retikz/core';
+import type { IRChild } from '@retikz/core';
 import type { RequireExactlyOne } from '@retikz/foundation';
 import {
   array,
@@ -12,7 +13,7 @@ import {
   string,
   union,
 } from 'zod';
-import type { input as ZodInput, infer as ZodInfer } from 'zod';
+import type { input as ZodInput } from 'zod';
 
 import { BlockSchema } from '../schema';
 
@@ -128,6 +129,34 @@ export const InstanceBlockSchema = base
     ...sections('templates', 'attributes', 'constructors', 'methods'),
   })
   .describe('Concrete instance with actual state and optional class name and construction details.');
+const functionBodyField = strictObject({
+  id,
+  label: name.optional().describe('Optional left/top field label; omit to render a value-only row.'),
+  value: name.describe('Required field text value.'),
+  direction: fieldDirection
+    .optional()
+    .describe("Optional per-field layout direction ('row' or 'column'), overriding section fieldDirection."),
+});
+const functionBodyItem = union([string(), functionBodyField, ChildSchema]);
+const functionBodySection = strictObject({
+  id,
+  title: name
+    .optional()
+    .describe('Optional subsection heading; omitted titles stay hidden while keeping section padding.'),
+  hideTitle: boolean().optional().describe('Explicitly hide or show this subsection heading when a title is provided.'),
+  footnote: name.optional().describe('Optional 12px secondary note shown at the bottom of this subsection.'),
+  fieldDirection: fieldDirection
+    .optional()
+    .describe(
+      'Optional layout direction for structured fields in this subsection; inherits sectionFieldDirections.body.',
+    ),
+  items: array(functionBodyItem).min(1).describe('Non-empty ordered items of text, structured fields, or drawings.'),
+});
+const functionBody = union([
+  string(),
+  array(functionBodyItem),
+  strictObject({ sections: array(functionBodySection).min(1) }),
+]);
 export const FunctionBlockSchema = base
   .extend({
     type: literal('functionBlock'),
@@ -135,11 +164,25 @@ export const FunctionBlockSchema = base
     returns: union([textRow, strictObject({ fields: array(attribute.omit({ value: true })) })])
       .optional()
       .describe('Return text, or an ordered list of named object fields with optional types and IDs.'),
-    body: union([string(), array(union([string(), ChildSchema]))]).optional(),
+    body: functionBody
+      .optional()
+      .describe('Function body text, mixed items of text/key-value fields/drawings, or grouped body sections.'),
     ...sections('templates', 'params', 'body', 'returns'),
   })
+  .superRefine((value, ctx) => {
+    if (value.body === undefined || typeof value.body === 'string' || Array.isArray(value.body)) return;
+    for (const key of ['sectionIds', 'sectionTitles', 'sectionFootnotes'] as const) {
+      if (value[key]?.body !== undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key, 'body'],
+          message: `${key}.body cannot be used with body.sections; set the property on individual body sections instead.`,
+        });
+      }
+    }
+  })
   .describe(
-    'Callable with parameters, return description, generic parameters, and a non-executable body of text or drawings.',
+    'Callable with parameters, return description, generic parameters, and a non-executable body of text, structured fields, drawings, or sections.',
   );
 export const CodeEntitySchema = union([
   ObjectBlockSchema,
@@ -148,12 +191,34 @@ export const CodeEntitySchema = union([
   InstanceBlockSchema,
   FunctionBlockSchema,
 ]);
+/** 函数逻辑区中的结构化键值字段，省略 label 时退化为纯值行并保留可选连线 id */
+export type FunctionBodyField = ZodInput<typeof functionBodyField>;
+/**
+ * 函数逻辑区单个行项：纯文本、结构化字段或嵌入式绘图
+ * @template TChild 嵌入式绘图节点类型，默认使用 Core `IRChild`
+ */
+export type FunctionBodyItem<TChild = IRChild> = string | FunctionBodyField | TChild;
+/**
+ * 函数逻辑区中的独立子分区，对应展开后的一个 `BlockSection`
+ * @template TChild 子分区内嵌入式绘图节点类型，默认使用 Core `IRChild`
+ */
+export type FunctionBodySection<TChild = IRChild> = Omit<ZodInput<typeof functionBodySection>, 'items'> & {
+  items: Array<FunctionBodyItem<TChild>>;
+};
+/**
+ * 函数逻辑区输入：单段描述、混合行数组或多子分区
+ * @template TChild 逻辑区内嵌入式绘图节点类型，默认使用 Core `IRChild`
+ */
+export type FunctionBody<TChild = IRChild> =
+  | string
+  | Array<FunctionBodyItem<TChild>>
+  | { sections: Array<FunctionBodySection<TChild>> };
 type Source = ZodInput<typeof CodeEntitySchema>;
 // Keep sparse Block surface options, but type validated body drawings as Core children.
 export type IRCodeEntity =
   | Exclude<Source, { type: 'functionBlock' | 'typeBlock' }>
   | (ZodInput<typeof typeShell> & TypeContents)
-  | (Omit<ZodInput<typeof FunctionBlockSchema>, 'body'> & Pick<ZodInfer<typeof FunctionBlockSchema>, 'body'>);
+  | (Omit<ZodInput<typeof FunctionBlockSchema>, 'body'> & { body?: FunctionBody });
 export type CodeEntityKind = IRCodeEntity['type'];
 type WithoutIdentity<T> = T extends unknown ? Omit<T, 'namespace' | 'type'> : never;
 export type CodeEntityOptions<K extends CodeEntityKind> = WithoutIdentity<Extract<IRCodeEntity, { type: K }>>;

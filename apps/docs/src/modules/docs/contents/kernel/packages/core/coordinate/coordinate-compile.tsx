@@ -1,6 +1,6 @@
-import { FunctionBlock, TypeBlock } from '@retikz/graph-react';
 import { FlexLayout, FlexLayoutItem } from '@retikz/layout-react';
 import { Draw, Layout } from '@retikz/react';
+import { FunctionBlock, TypeBlock } from '@retikz/standard-react/block';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';

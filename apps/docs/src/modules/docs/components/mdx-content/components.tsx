@@ -15,6 +15,7 @@ import { Comparison } from './comparison';
 import { ComponentAlert } from './component-alert';
 import { ComponentPreviews } from './component-previews';
 import { ComponentProps } from './component-props';
+import { DocColumn, DocColumns } from './doc-columns';
 import { DocStep, DocSteps } from './doc-steps';
 import { DocTab, DocTabs } from './doc-tabs';
 import { ExamplePrompt } from './example-prompt';
@@ -69,7 +70,7 @@ const Code: FC<CodeProps> = ({ className, children, showLineNumbers, ...rest }) 
   return (
     <code
       className={cn(
-        'relative rounded-md bg-muted px-[0.3rem] py-[0.1rem] font-mono text-[0.8rem] break-words outline-none',
+        'relative rounded-md bg-muted px-[0.3rem] py-[0.1rem] font-mono text-[0.875em] break-words outline-none',
         className,
       )}
       {...rest}
@@ -95,7 +96,7 @@ export const mdxComponents: MDXComponents = {
   h2: ({ className, ...props }) => (
     <h2
       className={cn(
-        'mt-10 scroll-mt-[var(--doc-heading-offset,calc(var(--spacing)*14+25px))] font-heading text-xl font-medium tracking-tight first:mt-0 lg:mt-12 [&+h3]:mt-6! [&+p]:mt-4! *:[code]:text-xl',
+        'mt-10 scroll-mt-[var(--doc-heading-offset,calc(var(--spacing)*14+25px))] font-heading text-xl font-medium tracking-tight first:mt-0 lg:mt-12 [&+h3]:mt-6! [&+p]:mt-4!',
         className,
       )}
       {...props}
@@ -104,7 +105,7 @@ export const mdxComponents: MDXComponents = {
   h3: ({ className, ...props }) => (
     <h3
       className={cn(
-        'mt-12 scroll-mt-[var(--doc-heading-offset,calc(var(--spacing)*14+25px))] font-heading text-lg font-medium tracking-tight [&+p]:mt-4! *:[code]:text-xl',
+        'mt-12 scroll-mt-[var(--doc-heading-offset,calc(var(--spacing)*14+25px))] font-heading text-lg font-medium tracking-tight [&+p]:mt-4!',
         className,
       )}
       {...props}
@@ -157,7 +158,10 @@ export const mdxComponents: MDXComponents = {
   table: ({ className, ...props }) => (
     <div className="my-6 w-full overflow-x-auto">
       <table
-        className={cn('w-full table-auto border-collapse text-sm [&_tbody_tr:last-child]:border-b-0', className)}
+        className={cn(
+          'w-full table-auto border-collapse text-sm [&_tbody_tr:last-child]:border-b-0 [&_code]:text-[13px]',
+          className,
+        )}
         {...props}
       />
     </div>
@@ -175,7 +179,7 @@ export const mdxComponents: MDXComponents = {
   td: ({ className, ...props }) => (
     <td
       className={cn(
-        'px-4 py-2 text-left align-middle leading-5.5 first:font-semibold [&_br+code]:mt-1 [&_br+code]:inline-block [&[align=center]]:text-center [&[align=right]]:text-right',
+        'px-4 py-2 text-left align-middle leading-5.5 first:font-semibold first:break-keep [&_br+code]:mt-1 [&_br+code]:inline-block [&[align=center]]:text-center [&[align=right]]:text-right',
         className,
       )}
       {...props}
@@ -183,6 +187,8 @@ export const mdxComponents: MDXComponents = {
   ),
   Comparison,
   CodeBlock,
+  DocColumns,
+  DocColumn,
   DocSteps,
   DocStep,
   DocTabs,

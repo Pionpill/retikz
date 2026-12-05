@@ -11,7 +11,7 @@ description: 追踪 IRXxx 如何结合 Scope 继承、Theme 色板与能力注�
 
 声明解析（`resolve`）属于**纯数据解析阶段**：在进入任何几何测量之前，把“这份声明在当前作用域与能力表下的完整参数与绑定结果”唯一确定下来。下图展示稀疏的 `IRXxx` 如何与调用方传入的解析上下文（Scope 默认值、Theme、能力注册表）共同完成合并与展开，产出 `CanonicalXxx`：
 
-<ComponentPreview files="resolution-overview" size="sm" hideCode type="flow" />
+<ComponentPreview files="resolution-overview" mode="simple" type="flow" />
 
 每个实体的解析器都是按类型拆开的纯函数（`resolveNode`、`resolvePath`、`resolveScope`、`resolveCoordinate`、`resolveComposite`），由 Reconciler 按树遍历顺序准备父级上下文并逐个调用。
 
@@ -125,7 +125,7 @@ resolveDropShadow('none'); // → undefined
 
 把这四类规则综合落到节点 A 上，可以看到左侧稀疏 `IRNode` 与 Scope 上下文经 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> 变为右侧 <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink> 的关键字段变化——橙色表示值确定化，蓝色表示运行时能力绑定：
 
-<ComponentPreview files="resolution-canonical" size="lg" hideCode type="illustration" />
+<ComponentPreview files="resolution-canonical" mode="simple" type="illustration" />
 
 运行时能力对象（如 `rectangle` 定义）只存在于内存中的 `Canonical` 产物里，用于驱动后续几何编译。
 
@@ -143,7 +143,7 @@ resolveDropShadow('none'); // → undefined
 | 相对 `position` / 路径 `target`      | 补齐静态默认距离（如 `nodeDistance`），保留命名引用                       | 读取已发布的目标几何并求坐标                         |
 | 声明校验                             | 检查合并后才暴露的不变量（如 `width < minimumWidth`、未知形状、缺失主色） | 检查布局与引用期失败（如文字放不下固定宽、引用缺失） |
 
-Node、Scope 与 Path 共用同一套“稀疏合并 → 值展开 → 能力绑定”模式（对应入口分别为 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink>、<ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> 与 <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={471}>`resolvePath`</ApiSourceLink>）。
+Node、Scope 与 Path 共用同一套“稀疏合并 → 值展开 → 能力绑定”模式（对应入口分别为 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink>、<ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> 与 <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={471}>`resolvePath`</ApiSourceLink>）。不承载图形样式的 [Coordinate](/kernel/packages/core/coordinate)（仅做静态位置默认补全）与 [Composite](/kernel/packages/core/composite)（仅做定义绑定与领域 Schema 校验）则跳过样式继承与主题混色。
 
 <ComponentAlert
   type="tip"
