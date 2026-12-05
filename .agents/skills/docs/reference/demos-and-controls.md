@@ -8,9 +8,9 @@
   - `<name>.tsx` 默认导出接收 `lang?: Lang` 的 React FC，通过 `const i18n = <name>I18n[lang ?? 'zh']` 读文案。
   - `<name>.i18n.ts` 导出 `<name>I18n: Record<Lang, ...>`（不追加 `Labels` 后缀），图内与同级 controls 共用该字典。
   - MDX 写 `<ComponentPreview files="<name>" />`，宿主自动传入 `lang`（`*.demo.tsx` / `*.zh.demo.tsx` 仅作既有兼容，新图不创建）。
-- **`hideCode` 与 `type`**：
-  - 显式 `hideCode={true/false}` 强制控制；未传时，带 controls 默认收起源码，其他默认展开。
-  - 叙述图传 `hideCode` 并设 `type="flow"`（使用 `FlowDiagram` / `FlowLayout` / `FlowEntities` / `FlowRelations`）或 `type="illustration"`（其他叙述图）。可复制组件用法 demo 不设 `type`。
+- **`mode`、`hideCode` 与 `type`**：
+  - 显式 `hideCode={true/false}` 强制控制；未传时，带 controls 或 `mode="simple"` 默认收起源码，其他默认展开。
+  - 叙述图与常规静态图使用 `mode="simple"`（无边框、无内边距、按图自然高度展示，不写 `size` 与多余 `hideCode`，仅左下角保留源码 / `?` / 下载 / 放大），并设 `type="flow"`（`FlowDiagram` / `FlowLayout` / `FlowEntities` / `FlowRelations`）、`type="code"`（`TypeBlock` / `FunctionBlock` / `ClassBlock` / `ObjectBlock` / `InstanceBlock`）或 `type="illustration"`（其他叙述图）。可复制组件用法 demo 不设 `type`。
 - **拆出纯预览文件**：可查看源码的 demo 若入口含 controls、尺寸测量或源码派生包装，将纯图形 JSX 拆到 `<name>.preview.tsx` 并在 `files` 中通过 `defaultSourceFile` 默认选中它。
 - **源码派生（IR / Vanilla）**：
   - 静态 demo 自动静态执行派生 Source IR 与 Vanilla 代码（保持上层 authoring 语义，不暴露 lower 后的 `base`）。
@@ -73,7 +73,7 @@ demo 含坐标、引用、边界、控制柄或测量辅助线时统一编码：
 
 会改变位置、尺寸、旋转、阴影或描边的交互 demo 使用固定 `viewBox`，保持 1 user unit = 1 CSS px，避免主体漂移或缩放。
 
-调整 `size` 或面板宽度前，在 ~1440px viewport 的真实页面运行实测脚本（只接受 `--url` 及可选 `--figure` / `--browser`，无 `--help`）：
+`mode="simple"` 按图自然高度渲染，不设 `size`、无需运行 `check:figure-size`。调整 `default` / `showcase` / 带 controls 预览的 `size` 或面板宽度前，在 ~1440px viewport 的真实页面运行实测脚本（只接受 `--url` 及可选 `--figure` / `--browser`，无 `--help`）：
 
 ```bash
 pnpm --filter @retikz/docs run check:figure-size --url http://localhost:<port>/<route> --figure <demo>
