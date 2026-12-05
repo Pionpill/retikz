@@ -80,6 +80,8 @@ The snapshot below maps all five steps onto concrete data structures—notice ho
 
 <ComponentPreview files="provider-closure" mode="simple" type="illustration" />
 
+This catches catalog-wide conflicts upfront while ensuring only capabilities reachable from `roots` actually run their factories and enter the frozen output buckets.
+
 ## Complete example: Composite with transitive dependencies
 
 Building on `diamondArrow` from the previous page, the example below constructs `example/linkPair`, which expands into two `example/badge` child Composites connected by a path using the custom `diamond` arrow:

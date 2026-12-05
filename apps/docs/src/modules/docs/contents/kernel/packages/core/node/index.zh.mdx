@@ -108,14 +108,14 @@ CompiledNode
 
 ## 编译求值：布局、绘制与切片编排
 
-进入编译阶段，<ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink> 将节点清晰拆成 **`layout`**（几何与排版）和 **`emit`**（图元绘制与组装）两段，并围绕四类局部产物组织增量复用：
+进入编译阶段，<ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink> 将节点清晰拆成 **`layout`**（几何与排版）和 **`emit`**（图元绘制与组装）两段，并围绕多级局部切片（`layout` 四步与 `emit` 三路）组织增量复用：
 
-- **`layout`（几何与排版）**：既可整体命中 `prepared.layout.overall` 直接跳过，也可按以下四步分别命中切片只补算缺项：
+- **`layout`**（几何与排版）：既可整体命中 `prepared.layout.overall` 直接跳过，也可按以下四步分别命中切片只补算缺项：
   - **`content`**：正文文本测量、折行与基线计算；
   - **`frame`**：结合 `padding`、形状外接与宽约束求解节点外框尺寸（存在宽约束时与 `content` 有界反馈）；
-  - **`placement`**：求解节点主体的最终放置位置（含自身锚点对齐平移）；
-  - **`labels`**：逐条测量附属标签并计算相对主体的局部偏移（锚点定位下先在原点算好相对偏移，再随主体整体平移）。
-- **`emit`（图元绘制与组装）**：消费完整的 `layout.overall`，可整体命中 `prepared.emit.overall` 或按以下三路分别复用，最后统一组装分组、旋转变换与 `bounds`：
+  - **`labels`**：逐条测量附属标签，并在临时主体上预先算出相对主体的局部偏移；
+  - **`placement`**：求解节点主体的最终放置位置（含自身锚点对齐平移，已算好的标签偏移自动随主体移动）。
+- **`emit`**（图元绘制与组装）：消费完整的 `layout.overall`，可整体命中 `prepared.emit.overall` 或按以下三路分别复用，最后统一组装分组、旋转变换与 `bounds`：
   - **`frame`**：由形状 provider 输出节点外框图元并登记绘制资源；
   - **`content`**：输出正文、行内混排与公式图元；
   - **`labels`**：逐条输出附属标签图元与引线。
@@ -126,7 +126,7 @@ CompiledNode
 
 <ComponentPreview files="node-compile" mode="simple" type="code" />
 
-下面先梳理 `Prepared` 缓存命中路径，再按 `content ↔ frame`、`placement`、`labels`、`emit` 四段依次拆解 `compileNode` 的核心源码逻辑（面向使用者的三层盒视觉效果与 Shape / Boundary 连线规则见[组件 / Node 实现原理](/kernel/components/node/mechanism)）。
+下面先梳理 `Prepared` 缓存命中路径，再按 `content ↔ frame`、`labels`、`placement`、`emit` 的真实执行顺序依次拆解 `compileNode` 的核心源码逻辑（面向使用者的三层盒视觉效果与 Shape / Boundary 连线规则见[组件 / Node 实现原理](/kernel/components/node/mechanism)）。
 
 ### `Prepared` 缓存命中与切片复用
 
@@ -158,9 +158,19 @@ Core 本身不持有跨次状态，但 <ApiSourceLink label="PreparedNodeCompila
 
 - **命中外框缓存直接跳过反馈**：如果上次算好的外框布局仍然有效，会完全跳过形状外接求解与多轮重排，直接沿用上次记录的正文宽度预算来复用或补算正文。
 - **最小宽度探查与文本裁切**：父容器探查节点最小宽度时，普通文本会按最宽的不可拆词元收紧预算；配置了溢出策略时则不折行。若正文触发裁剪溢出，会自动切到带局部裁区高度的块级排版，留给绘制期做裁剪。
-- **两类有界重排策略（最多 32 轮）**：
+- **两类有界重排策略**（最多 32 轮）：
   - **带溢出策略时**：正文折行增高后会反过来撑大圆、菱形等非线性形状的宽度，简单按比例缩小预算容易错过可行解。因此先试探上界预算（矩形通常一步命中），否则在可行区间内逐步回退并在首次满足后二分精炼，同时记录折行断点用于补查。
   - **常规折行路径**：按「允许宽度 / 当前算出宽度」逐轮等比收紧正文宽度预算，直到外框落入约束内为止。
+
+### `label` 布局：轴对齐采样与相对偏移解耦
+
+附属标签在 <ApiSourceLink label="PreparedNodeLabelLayout" path="packages/kernel/core/src/compile/node/types.ts" startLine={101}>`PreparedNodeLabelLayout`</ApiSourceLink> 中按每条标签拆成 `measurement`（文本测量）与 `placement`（相对主体偏移）两级切片，且刻意安排在 `placeNode` 之前求值：
+
+<ComponentPreview files="node-label-flow" mode="simple" type="flow" />
+
+- **未旋转时的零拷贝快路径**：附着点始终在节点未旋转的局部坐标系里求值——节点本身没旋转时直接复用当前布局对象，省去归零旋转时的临时拷贝。
+- **三类附着统一求边界**：边比例定位（如 `{ side, fraction }`，适用于矩形类外框）、数值角度与命名锚点都统一落到节点外轮廓上的附着点，并算出对应的外法向与切向方向。
+- **存相对偏移而非绝对坐标**：结合间距、外法向、切向与防倒置旋转算出标签相对节点中心的偏移量。正因为存的是**相对偏移**，后续 `placeNode` 按自身锚点整体平移节点时，所有标签自动跟随，无需重算。
 
 ### `placeNode`：局部中心分离与锚点双空间对齐
 
@@ -170,13 +180,13 @@ Core 本身不持有跨次状态，但 <ApiSourceLink label="PreparedNodeCompila
 
 对于 `position`，计算分两条路径：
 
-- **普通位置（坐标对 / 相对位置）**：直接算出局部中心（或复用缓存），叠加留白半差与形状偏移后一步确定外框和正文中心。
-- **自身锚点对齐（`kind: 'anchor'`）**：跳过初始位置缓存，改按四步在世界空间对齐后再换算回局部平移：
+- **普通位置**（坐标对 / 相对位置）：直接算出局部中心（或复用缓存），叠加留白半差与形状偏移后一步确定外框和正文中心。
+- **自身锚点对齐**（`kind: 'anchor'`）：跳过初始位置缓存，改按四步在世界空间对齐后再换算回局部平移：
 
 <DocSteps>
 <DocStep title="在原点构造临时主体">
 
-先把节点暂放在 `[0, 0]`，并在这个临时主体上提前算好所有附属标签的相对偏移。
+先把节点暂放在 `[0, 0]`，沿用上一步已在临时主体上算好的全部附属标签相对偏移。
 
 </DocStep>
 <DocStep title="查询目标的世界坐标">
@@ -196,16 +206,6 @@ Core 本身不持有跨次状态，但 <ApiSourceLink label="PreparedNodeCompila
 </DocStep>
 </DocSteps>
 
-### `label` 布局：轴对齐采样与相对偏移解耦
-
-附属标签在 <ApiSourceLink label="PreparedNodeLabelLayout" path="packages/kernel/core/src/compile/node/types.ts" startLine={101}>`PreparedNodeLabelLayout`</ApiSourceLink> 中按每条标签拆成 `measurement`（文本测量）与 `placement`（相对主体偏移）两级切片，且刻意安排在 `placeNode` 之前求值：
-
-<ComponentPreview files="node-label-flow" mode="simple" type="flow" />
-
-- **未旋转时的零拷贝快路径**：附着点始终在节点未旋转的局部坐标系里求值——节点本身没旋转时直接复用当前布局对象，省去归零旋转时的临时拷贝。
-- **三类附着统一求边界**：边比例定位（如 `{ side, fraction }`，适用于矩形类外框）、数值角度与命名锚点都统一落到节点外轮廓上的附着点，并算出对应的外法向与切向方向。
-- **存相对偏移而非绝对坐标**：结合间距、外法向、切向与防倒置旋转算出标签相对节点中心的偏移量。正因为存的是**相对偏移**，后续锚点对齐整体平移节点时，所有标签自动跟随，无需重算。
-
 ### `emitNode`：外观解耦、分组组装与对外契约
 
 函数 <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={75}>`emitNode`</ApiSourceLink> 消费 `layout.overall` 并行生成 `frame`、`content`、`labels` 三路图元，再由 <ApiSourceLink label="emitNodeOutput" path="packages/kernel/core/src/compile/node/emit.ts" startLine={16}>`emitNodeOutput`</ApiSourceLink> 汇总输出 <ApiSourceLink label="NodeEmitOutput" path="packages/kernel/core/src/compile/node/types.ts" startLine={123}>`NodeEmitOutput`</ApiSourceLink>：
@@ -214,9 +214,9 @@ Core 本身不持有跨次状态，但 <ApiSourceLink label="PreparedNodeCompila
 
 - **为什么改文字颜色能跳过布局**：布局阶段只保留折行结果与原始行号，不把文字颜色和不透明度写死进布局里；绘制正文时再按行号从当前配置回读最新文字样式。这样只改文字颜色时，整段 `layout` 都能命中缓存，只需重绘 `content` 这一路。
 - **三路按需绘制**：
-  - **外框（`frame`）**：始终按未旋转矩形交给形状定义生成轮廓图元，旋转留给外层统一处理；
-  - **正文（`content`）**：多行等距纯文本会合并成单个文本图元减少节点数；含行内混排或裁剪溢出时再按行输出并附带局部裁区；
-  - **标签（`labels`）**：把节点最终中心与标签相对偏移相加，逐条输出标签文字与引线。
+  - **外框**（`frame`）：始终按未旋转矩形交给形状定义生成轮廓图元，旋转留给外层统一处理；
+  - **正文**（`content`）：多行等距纯文本会合并成单个文本图元减少节点数；含行内混排或裁剪溢出时再按行输出并附带局部裁区；
+  - **标签**（`labels`）：把节点最终中心与标签相对偏移相加，逐条输出标签文字与引线。
 - **按需套分组与双通道边界**：只有节点带旋转或有正文时才包一层分组统一施加旋转、元数据与动画；无旋转且无正文时直接把元数据挂在形状图元上省去多余分组。对外边界拆成两条汇报——带阴影的主体四角范围，以及不带主体阴影的标签范围。
 - **对齐引导线与几何发布**：未旋转节点会在收尾阶段额外输出首行/末行基线引导线供外层对齐布局消费；节点几何则直接打包交由 Reconciler 投影发布给后续路径与锚点引用。
 

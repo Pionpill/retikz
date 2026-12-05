@@ -3,7 +3,7 @@ title: 元素 / Coordinate
 description: 纵贯 Coordinate 在 Core 中的声明解析与编译流程：五种位置表达确定化、局部与世界双空间求值
 ---
 
-**Coordinate 是一个轻量的辅助定位元素：它本身只声明一个零尺寸的命名点（不产出可见图元），但背后复用了 Core 通用的位置解析与双空间求值机制**（同样服务于 Node 定位、Scope 放置与 Path 目标）。作为「元素」系列第一篇，本篇从最简单的它切入，拆解 `resolveCoordinate → compileCoordinate` 的位置确定化与双空间求值。
+**Coordinate 是一个轻量的辅助定位元素**：它本身只声明一个零尺寸的命名点（不产出可见图元），但背后复用了 Core 通用的位置解析与双空间求值机制（同样服务于 Node 定位、Scope 放置与 Path 目标）。作为「元素」系列第一篇，本篇从最简单的它切入，拆解 `resolveCoordinate → compileCoordinate` 的位置确定化与双空间求值。
 
 ## 数据结构与转换主链
 
@@ -18,7 +18,7 @@ IRCoordinate
 ├── type ('coordinate')
 └── position
     ├── [x, y] / polar
-    ├── at / offset
+    ├── direction / offset
     └── between
 ```
 
@@ -98,19 +98,19 @@ resolvePosition({ of: 'A', direction: 'right' }, { nodeDistance: 24 });
 
 ### `lookupReference`：引用查询与读取粒度
 
-`lookupReference(id, kind?)` 由外层宿主按当前命名空间可见范围实现，返回 <ApiSourceLink label="PositionReferenceView" path="packages/kernel/core/src/compile/reference/types.ts" startLine={35}>`PositionReferenceView`</ApiSourceLink>（包含就绪态 `state`、几何产物 `geometry` 与可选来源 `irPath`）或 `undefined`：
+`lookupReference(id, kind?)` 由外层宿主按当前命名空间可见范围实现，返回目标的就绪态与几何信息（找不到时返回 `undefined`）：
 
 <ComponentPreview files="coordinate-lookup" mode="simple" type="flow" />
 
-- **按读取粒度分级校验**：第二个参数 <ApiSourceLink label="ReferenceReadKind" path="packages/kernel/core/src/compile/reference/types.ts" startLine={21}>`ReferenceReadKind`</ApiSourceLink> 将「只读点位置」与「读取边界/锚点」分开。`evaluatePosition` 解析字符串引用与 `direction` 基准时传入 `'position'`，只读取中心点坐标；目标求值解析锚点或连接面时则传入 `'boundary'` 或 `{ anchor, boundary? }`，未完成完整布局的具名 Scope 占位会被宿主拦截。
-- **缺失时的可恢复失败**：只要 `lookupReference` 返回 `undefined`，`evaluatePosition` 就会返回 `null`，再由 `compileCoordinate` 包装为 `LayoutProbeRecoverableError`——在 Composite 隔离试算中可被安全捕获，而在正式编译中报错终止。
+- **按读取粒度区分就绪条件**：只查中心点位置（字符串引用或方向定位基准）与查边界/锚点（路径或锚点连接）是分开的；后者要求目标已完成最终布局，尚未收口的具名 Scope 占位会被拦截。
+- **缺失时的处理差异**：引用不存在时求值返回空——在 Composite 布局试算阶段会按可恢复失败处理（允许父容器换候选），在正式编译中则直接报错终止。
 
 ### `toLocal` 与 `toWorld`：局部与世界双空间互转
 
 工厂函数 <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={53}>`createPositionEvaluateContext`</ApiSourceLink> 将当前 Scope 累积变换封装为互逆投影：`toLocal` 通过逆变换把世界点投回当前 Scope 局部空间，`toWorld` 将局部点投影到世界空间。
 
 - 坐标对、极坐标、方向定位与局部偏移均先在当前 Scope 局部空间内求得 `localPoint`，最后再调用 `toWorld` 补出 `worldPoint`；
-- 根级字符串引用与 `between` 直接保留世界点，再经 `toLocal` 得到 `localPoint`，避免局部往返带来额外误差。
+- 根级字符串引用（供复用 `evaluatePosition` 的 Node / Scope 位置声明使用，如 `position: 'A'`）与 `between` 直接保留世界点，再经 `toLocal` 得到 `localPoint`，避免局部往返带来额外误差。
 
 例如，假设节点 `A` 位于世界 `[100, 50]`，在平移 `[100, 50]` 且 `scale: 2` 的 Scope 内求值 `{ of: 'A', offset: [40, 0] }`：
 
@@ -143,9 +143,9 @@ resolvePosition({ of: 'A', direction: 'right' }, { nodeDistance: 24 });
 
 <ComponentPreview files="coordinate-between" mode="simple" type="illustration" />
 
-- 上下文工厂 <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={98}>`createPositionEvaluateContext`</ApiSourceLink> 将 `evaluateBetweenWorld` 委托给 <ApiSourceLink label="evaluatePositionTargetWorld" path="packages/kernel/core/src/compile/reference/target.ts" startLine={8}>`evaluatePositionTargetWorld`</ApiSourceLink>，在世界空间分别求出两端 `referencePoint`；
-- 两端就绪后按 `lerp(start, end, fraction)` 线性插值，并校验结果两个分量均为有限数值；
-- 若上下文未提供 `evaluateBetweenWorld`，或任一端点无法定位、插值非有限，则返回 `null` 并触发上层缺失处理；成功时 `evaluatePosition` 直接保留该世界点并调用 `toLocal` 算出 `localPoint`。
+- 两端目标先各自在世界空间求出参考点（支持节点锚点、连接面、世界偏移与嵌套 `between`）；
+- 两端都就绪后，直接在世界空间按 `fraction` 做线性插值，再反变换回当前 Scope 得到局部坐标；
+- 若任一端点尚未就绪或无法定位，则求值返回空并交由上层处理。
 
 ## 延伸阅读
 

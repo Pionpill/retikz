@@ -143,7 +143,7 @@ resolveDropShadow('none'); // → undefined
 | 相对 `position` / 路径 `target`      | 补齐静态默认距离（如 `nodeDistance`），保留命名引用                       | 读取已发布的目标几何并求坐标                         |
 | 声明校验                             | 检查合并后才暴露的不变量（如 `width < minimumWidth`、未知形状、缺失主色） | 检查布局与引用期失败（如文字放不下固定宽、引用缺失） |
 
-Node、Scope 与 Path 共用同一套“稀疏合并 → 值展开 → 能力绑定”模式（对应入口分别为 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink>、<ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> 与 <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={471}>`resolvePath`</ApiSourceLink>）。
+Node、Scope 与 Path 共用同一套“稀疏合并 → 值展开 → 能力绑定”模式（对应入口分别为 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink>、<ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> 与 <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={471}>`resolvePath`</ApiSourceLink>）。不承载图形样式的 [Coordinate](/kernel/packages/core/coordinate)（仅做静态位置默认补全）与 [Composite](/kernel/packages/core/composite)（仅做定义绑定与领域 Schema 校验）则跳过样式继承与主题混色。
 
 <ComponentAlert
   type="tip"
