@@ -27,7 +27,7 @@ IRNode
 ├── style
 │   ├── fill / stroke / opacity
 │   └── shadow / textColor
-└── zIndex
+└── zIndex / animations / meta
 ```
 
 </DocColumn>
@@ -47,7 +47,7 @@ CanonicalNode
 ├── style
 │   ├── fill / stroke (Paint)
 │   └── shadow / dashPattern
-└── zIndex
+└── zIndex / animations / meta
 ```
 
 </DocColumn>
@@ -75,34 +75,34 @@ CompiledNode
 
 从字段职责看，Node 的属性可分为七类，各自在解析与编译主链中经历不同的转换：
 
-| 分类         | 属性                            | 说明                                                                                       |
-| ------------ | ------------------------------- | ------------------------------------------------------------------------------------------ |
-| **身份标识** | `id`、`aliasIds`、`key`、`type` | 标记节点身份、别名、同父槽位与元素类型；解析期保留主标识与别名，编译期供锚点与路径引用查找 |
-| **位置变换** | `position`、`rotate`、`scale`   | 决定节点摆放、旋转与缩放；解析期折入缩放并收口位置，编译期解出最终坐标                     |
-| **文本布局** | `text`、`layout`                | 描述正文内容、留白与尺寸约束；解析期补全默认值，编译期测量折行并解出三层盒与对齐线         |
-| **形状边界** | `shape`、`boundary`             | 区分视觉轮廓与外部连接面；解析期绑定能力定义，编译期求解外接几何、锚点并输出形状图元       |
-| **标签**     | `label`                         | 定义附着在节点四周的标注；解析期展开默认样式，编译期按锚点排布坐标并输出标签图元           |
-| **绘图样式** | `style`                         | 控制填充、描边、不透明度、阴影与文字色；解析期继承主题并推导对比色，编译期直接用于绘制     |
-| **层叠**     | `zIndex`                        | 控制节点的显式绘制前后顺序；解析期直接透传，编译期交由场景排序与渲染输出                   |
+| 分类         | 属性                            | 说明                                                                                                           |
+| ------------ | ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **身份标识** | `id`、`aliasIds`、`key`、`type` | 标记节点身份、别名、同父槽位与元素类型；解析期保留主标识与别名，编译期供锚点与路径引用查找                     |
+| **位置变换** | `position`、`rotate`、`scale`   | 决定节点摆放、旋转与缩放；解析期折入缩放并收口位置，编译期解出最终坐标                                         |
+| **文本布局** | `text`、`layout`                | 描述正文内容、留白与尺寸约束；解析期补全默认值，编译期测量折行并解出三层盒与对齐线                             |
+| **形状边界** | `shape`、`boundary`             | 区分视觉轮廓与外部连接面；解析期绑定能力定义，编译期求解外接几何、锚点并输出形状图元                           |
+| **标签**     | `label`                         | 定义附着在节点四周的标注；解析期展开默认样式，编译期按锚点排布坐标并输出标签图元                               |
+| **视觉效果** | `style`、`zIndex`、`animations` | 控制填充、描边、不透明度、阴影、文字色、绘制层叠与动画轨道；解析期继承主题并校验动画，编译期直接用于绘制与排序 |
+| **外部数据** | `meta`                          | 承载附加给节点的自定义 JSON 元数据；不参与布局与几何计算，解析与编译期原样透传至 Scene 图元                    |
 
 这三层数据由 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> 与 <ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink>（内部串联 <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={31}>`layoutNode`</ApiSourceLink> 与 <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={75}>`emitNode`</ApiSourceLink>）分两跳完成转换；下方汇入的 <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={166}>`PreparedNodeCompilation`</ApiSourceLink> 允许调用方注入已验证有效的 `content`、`frame`、`placement`、`labels` 或 `overall` 切片，让 Core 跳过对应子阶段、只补算缺项：
 
-<ComponentPreview files="node-flow" size="lg" hideCode type="flow" />
+<ComponentPreview files="node-flow" mode="simple" type="flow" />
 
 ## 声明解析：颜色推导、能力绑定与缩放折入
 
 在[契约 / 声明解析](/kernel/packages/core/resolution)的通用样式继承、Theme 语义色与数值混色基础上，<ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> 按严格的先后依赖执行五步确定化——先定有效填充色与对比文字色、展开间距并拦截非法宽约束，再绑定 `shape` 供缺省 `boundary` 回退，最后解析绘制资源与正文内容并将双轴 `scale` 折入尺寸与字号：
 
-<ComponentPreview files="node-resolve-flow" size="sm" hideCode type="flow" />
+<ComponentPreview files="node-resolve-flow" mode="simple" type="flow" />
 
 对应到具体输入数据结构、<ApiSourceLink label="NodeResolveContext" path="packages/kernel/core/src/resolve/node/types.ts" startLine={229}>`NodeResolveContext`</ApiSourceLink> 注册表与 `resolveNodeShape` 查表分支如下：
 
-<ComponentPreview files="node-resolve" size="xxxl" hideCode type="illustration" />
+<ComponentPreview files="node-resolve" mode="simple" type="code" />
 
 | 确定化步骤           | 核心输入                                                | resolve 确定什么                                                                                                                  |
 | -------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | **对比色与标签展开** | `style`、`label`、`scopeDefaults.node.label`            | 先定 `fill` / `stroke` / `textColor`，再按有效填充色推导默认高对比文字色，展开全部 `label` 与标签色                               |
-| **间距展开与校验**   | `padding`、`margin`、`minimumSize`、`width`、`scale`    | 展开四边间距（默认 `padding: 8`、`margin: 0`）；`width < minimumSize.width` 直接抛出 `RetikzCoreErrorCode.Resolve` 错误           |
+| **间距展开与校验**   | `padding`、`margin`、`minimumSize`、`width`、`scale`    | 展开四边间距（默认 `padding: 8`、`margin: 0`），并前置检查固定宽度与最小尺寸约束                                                  |
 | **形状与连接面绑定** | `shape`、`boundary`、`shapeRegistry`/`boundaryRegistry` | 将 `circle`、`diamond` 等声明预设绑定为基础定义；省略 `boundary` 时复用视觉 `shape`                                               |
 | **缩放折入与定位**   | `scale.x` / `scale.y`、`position`                       | 将双轴 `scale` 折入间距、最小尺寸、固定宽度与字号；`kind: 'anchor'` 补 `selfAnchor: 'center'`，其余位置形式交由 `resolvePosition` |
 
@@ -120,55 +120,78 @@ CompiledNode
   - **`content`**：输出正文、行内混排与公式图元；
   - **`labels`**：逐条输出附属标签图元与引线。
 
-<ComponentPreview files="node-compile-flow" size="xl" hideCode type="flow" />
+<ComponentPreview files="node-compile-flow" mode="simple" type="flow" />
 
 对应到 <ApiSourceLink label="NodeCompileContext" path="packages/kernel/core/src/compile/node/types.ts" startLine={174}>`NodeCompileContext`</ApiSourceLink>、<ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={166}>`PreparedNodeCompilation`</ApiSourceLink> 与 <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={31}>`layoutNode`</ApiSourceLink> / <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={75}>`emitNode`</ApiSourceLink> 的具体数据结构和分发契约如下：
 
-<ComponentPreview files="node-compile" size="xxxl" hideCode type="illustration" />
+<ComponentPreview files="node-compile" mode="simple" type="code" />
 
-下面按 `content ↔ frame`、`placement`、`labels`、`emit` 四段依次拆解 `compileNode` 的核心源码逻辑（面向使用者的三层盒视觉效果与 Shape / Boundary 连线规则见[组件 / Node 实现原理](/kernel/components/node/mechanism)）。
+下面先梳理 `Prepared` 缓存命中路径，再按 `content ↔ frame`、`placement`、`labels`、`emit` 四段依次拆解 `compileNode` 的核心源码逻辑（面向使用者的三层盒视觉效果与 Shape / Boundary 连线规则见[组件 / Node 实现原理](/kernel/components/node/mechanism)）。
+
+### `Prepared` 缓存命中与切片复用
+
+Core 本身不持有跨次状态，但 <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={166}>`PreparedNodeCompilation`</ApiSourceLink> 在 `layoutNode` 与 `emitNode` 内部提供了从整体短路到逐条标签的多级命中点，让调用方按实际变更范围跳过对应计算：
+
+<ComponentPreview files="node-prepared-flow" mode="simple" type="flow" />
+
+下表汇总全部可命中项的相对计算开销（参考 <ApiSourceLink label="node.bench.ts" path="packages/kernel/core/benchmarks/compile/node.bench.ts" startLine={1}>`node.bench.ts`</ApiSourceLink> 多类典型负载表现）与主要计算点：
+
+| 缓存分类 | 缓存属性                        | 计算开销 | 简易说明                                                |
+| -------- | ------------------------------- | -------- | ------------------------------------------------------- |
+| **整体** | `layout.overall + emit.overall` | 高       | 整节点短路，跳过几乎全部布局与绘制，仅余基线对齐线组装  |
+| `layout` | `overall`                       | 高       | 整段布局短路，跳过正文、外框、定位与全部标签计算        |
+|          | `content`                       | 高       | 正文文本测量、折行、基线与公式混排降级                  |
+|          | `frame`                         | 中高     | 形状外接几何求解与宽约束下的有界反馈重排                |
+|          | `placement`                     | 低       | 节点坐标求值、中心偏移与锚点双空间逆变换                |
+|          | `labels[i].measurement`         | 中       | 单条附属标签的文本与混排测量（随标签数累加）            |
+|          | `labels[i].placement`           | 中低     | 单条附属标签的边界采样、方位偏移与防倒置旋转            |
+| `emit`   | `overall`                       | 中       | 整段绘制短路，跳过全部图元生成、分组包装与 `bounds`     |
+|          | `frame`                         | 低       | 形状 provider 图元生成、绘制资源登记与输出快照          |
+|          | `content`                       | 中低     | 正文、混排与公式图元生成及局部裁区登记                  |
+|          | `labels[i].overall`             | 中低     | 单条附属标签的文本图元与 `pin` 引线生成（随标签数累加） |
 
 ### `measureNodeBody`：正文与外框的耦合求解
 
 函数 <ApiSourceLink label="measureNodeBody" path="packages/kernel/core/src/compile/node/measure.ts" startLine={15}>`measureNodeBody`</ApiSourceLink> 负责联合求解 `layout.content` 与 `layout.frame`。由于圆、菱形或自定义黑盒形状的外接尺寸随内容宽高非线性变化，固定 `width` 或父布局传入的 `allocationWidthProposal`（含 `margin` 与旋转占位投影 `|W·cos θ| + |H·sin θ|`）往往无法靠单次排版收敛，源码采用有界反馈与短路机制处理：
 
-<ComponentPreview files="node-measure-feedback" size="lg" hideCode type="flow" />
+<ComponentPreview files="node-measure-feedback" mode="simple" type="flow" />
 
-- **`prepared.frame` 直接短路**：命中已有 <ApiSourceLink label="NodeFrameLayout" path="packages/kernel/core/src/compile/node/types.ts" startLine={85}>`NodeFrameLayout`</ApiSourceLink> 时完全跳过形状外接求解与反馈迭代，直接把其记录的 `contentWidthBudget` 传给 <ApiSourceLink label="layoutNodeContent" path="packages/kernel/core/src/compile/node/content/layout.ts" startLine={127}>`layoutNodeContent`</ApiSourceLink> 补算或复用 `content`。
-- **最小固有宽与 `clip` 升格**：当父布局以 `LayoutAxisProposalKind.Intrinsic`（`Minimum` 模式）试探最小宽度时，普通文本按最大不可拆词元宽度（`measureMaxTextTokenWidth`）收紧预算；配置了 `textOverflow` 则直接切到 `nowrap + maxTextWidth: 0`。普通正文若触发 `textOverflow.mode === 'clip'` 裁切，会直接升格为 `inlineBlock` 排版结构，保留 `clipHeight` 供绘制期登记局部裁区。
-- **两类 32 轮有界反馈（`MAX_ALLOCATION_REFLOW_ATTEMPTS = 32`）**：
-  - **启用 `textOverflow` 时**：折行增高会反过来撑大非线性外接形状的宽度，简单按比例缩减可能错过可行解。源码先试探上界 `hostBudget`（矩形通常一步命中），否则沿 `[0, upper]` 做最多 32 步线性下降探测并在首次命中后二分精炼（上限 32 步）；探测期间用 `observeLineWidth` 记录折行断点，未命中时优先在检测到高度跳变的区间内补查断点。
-  - **常规折行路径**：按 `widthConstraint / candidateWidth` 逐轮收缩 `textWidthBudget`，并叠加 `Number.EPSILON` 最小递减步长防止浮点停滞。
-- **错误边界与 Provider 沙箱**：收敛后若仍超出固定 `width`，抛出 `RetikzCoreErrorCode.Compile`；调用自定义形状的 `computeCircumscribedGeometry` 时，<ApiSourceLink label="layoutNodeShape" path="packages/kernel/core/src/compile/node/shape/layout.ts" startLine={14}>`layoutNodeShape`</ApiSourceLink> 会将未知异常包装为可恢复布局探测错误（供父布局试算恢复），并经 `guardProviderOutput` 校验非负有限值与快照 `offset`。
+- **命中外框缓存直接跳过反馈**：如果上次算好的外框布局仍然有效，会完全跳过形状外接求解与多轮重排，直接沿用上次记录的正文宽度预算来复用或补算正文。
+- **最小宽度探查与文本裁切**：父容器探查节点最小宽度时，普通文本会按最宽的不可拆词元收紧预算；配置了溢出策略时则不折行。若正文触发裁剪溢出，会自动切到带局部裁区高度的块级排版，留给绘制期做裁剪。
+- **两类有界重排策略（最多 32 轮）**：
+  - **带溢出策略时**：正文折行增高后会反过来撑大圆、菱形等非线性形状的宽度，简单按比例缩小预算容易错过可行解。因此先试探上界预算（矩形通常一步命中），否则在可行区间内逐步回退并在首次满足后二分精炼，同时记录折行断点用于补查。
+  - **常规折行路径**：按「允许宽度 / 当前算出宽度」逐轮等比收紧正文宽度预算，直到外框落入约束内为止。
 
 ### `placeNode`：局部中心分离与锚点双空间对齐
 
 类型 <ApiSourceLink label="NodeLayoutGeometry" path="packages/kernel/core/src/compile/node/types.ts" startLine={23}>`NodeLayoutGeometry`</ApiSourceLink> 将视觉外框 `rect` 与正文中心 `contentCenter` 分开记录：在 <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={31}>`layoutNode`</ApiSourceLink> 中，不对称 `padding` 带来的半差 `(padding.right - padding.left) / 2` 与形状外接声明的 `offset` 会让外框中心偏离正文中心，分开存储可避免后续绘制与对齐引导线重复反推。
 
-对于 `position`，源码分两条路径求得最终 `placement`：
+<ComponentPreview files="node-place-flow" mode="simple" type="flow" />
 
-- **非锚点定位**：直接由 `evaluatePosition` 解出局部中心点（或直接复用 `prepared.placement`），叠加 `paddingOffset` 与 `offset` 一次性生成 `rect` 与 `contentCenter`。
-- **自身锚点定位（`kind: 'anchor'`）**：`layoutNode` 刻意跳过 `prepared.placement` 初始值，交由 <ApiSourceLink label="placeNode" path="packages/kernel/core/src/compile/node/placement.ts" startLine={98}>`placeNode`</ApiSourceLink> 中的 <ApiSourceLink label="placeAnchorPositionedNode" path="packages/kernel/core/src/compile/node/placement.ts" startLine={34}>`placeAnchorPositionedNode`</ApiSourceLink> 按四步完成双空间对齐：
+对于 `position`，计算分两条路径：
+
+- **普通位置（坐标对 / 相对位置）**：直接算出局部中心（或复用缓存），叠加留白半差与形状偏移后一步确定外框和正文中心。
+- **自身锚点对齐（`kind: 'anchor'`）**：跳过初始位置缓存，改按四步在世界空间对齐后再换算回局部平移：
 
 <DocSteps>
 <DocStep title="在原点构造临时主体">
 
-以 `[0, 0]` 为基准组装 `provisional.geometry`，并在此临时几何上先完成全部 `labels` 的相对偏移采样。
+先把节点暂放在 `[0, 0]`，并在这个临时主体上提前算好所有附属标签的相对偏移。
 
 </DocStep>
-<DocStep title="校验引用就绪并求目标世界点">
+<DocStep title="查询目标的世界坐标">
 
-先拦截自引用（比对 `id` 与 `aliasIds`），再通过 `lookupReference` 拒绝未定义目标或尚未完成布局的具名 Scope 占位 `scope-placeholder`，最后经 `evaluatePositionTargetWorld` 求出目标世界坐标。
+在当前命名空间中查到已就绪的引用目标，求出它对齐点在世界空间里的坐标。
 
 </DocStep>
 <DocStep title="投影临时主体求世界位移">
 
-若存在外层 Scope 变换，经 `projectLayoutWithTransform` 把 `provisional.geometry` 投影至世界空间，通过 `evaluateAnchorReference` 求出 `selfAnchor` 世界点，与目标点作差得 `deltaGlobal`。
+把原点上的临时主体经过外层 Scope 变换投影到世界空间，算出自身锚点与目标点之间的世界差值。
 
 </DocStep>
-<DocStep title="逆变换回局部并同步平移">
+<DocStep title="反算局部位移并同步平移">
 
-调用 <ApiSourceLink label="localDeltaOf" path="packages/kernel/core/src/compile/node/placement.ts" startLine={14}>`localDeltaOf`</ApiSourceLink>（`inverseScopeTransform`）把 `deltaGlobal` 反投影为当前 Scope 局部位移 `deltaLocal`（零缩放轴导致矩阵不可逆时抛 `RetikzCoreErrorCode.Compile`），最后将 `rect` 与 `contentCenter` 同量平移。
+通过外层 Scope 的逆变换把世界差值折算回当前局部坐标系，再把外框中心与正文中心同时平移对应距离。
 
 </DocStep>
 </DocSteps>
@@ -177,21 +200,25 @@ CompiledNode
 
 附属标签在 <ApiSourceLink label="PreparedNodeLabelLayout" path="packages/kernel/core/src/compile/node/types.ts" startLine={101}>`PreparedNodeLabelLayout`</ApiSourceLink> 中按每条标签拆成 `measurement`（文本测量）与 `placement`（相对主体偏移）两级切片，且刻意安排在 `placeNode` 之前求值：
 
-- **轴对齐采样快路径**：<ApiSourceLink label="placeNodeLabel" path="packages/kernel/core/src/compile/node/label/layout.ts" startLine={127}>`placeNodeLabel`</ApiSourceLink> 经 <ApiSourceLink label="calculateNodeLabelBorderPoint" path="packages/kernel/core/src/compile/node/label/layout.ts" startLine={84}>`calculateNodeLabelBorderPoint`</ApiSourceLink> 在局部未旋转坐标系下求附着点——当 `rect.rotate` 已是 `0` 时直接复用原布局对象，省去归零旋转时的三层对象拷贝。
-- **边比例点强校验**：对象形式的 `{ side, fraction }` 附着位置会强制断言 `shape.name === 'rectangle'`，非矩形直接抛 `RetikzCoreErrorCode.Compile`；数值角度与命名锚点则复用 `compile/boundary` 的统一求值入口。
-- **相对偏移与 `keepUpright`**：调用 `placeLabelBox` 结合外法向、切向与 `keepUpright` 防倒置翻转后，输出相对 `rect` 几何中心的 `centerOffset` 与 `rotateDeg`。正因为存的是**相对偏移**而非绝对坐标，锚点定位平移节点主体时标签自动跟随，无需重算。
+<ComponentPreview files="node-label-flow" mode="simple" type="flow" />
+
+- **未旋转时的零拷贝快路径**：附着点始终在节点未旋转的局部坐标系里求值——节点本身没旋转时直接复用当前布局对象，省去归零旋转时的临时拷贝。
+- **三类附着统一求边界**：边比例定位（如 `{ side, fraction }`，适用于矩形类外框）、数值角度与命名锚点都统一落到节点外轮廓上的附着点，并算出对应的外法向与切向方向。
+- **存相对偏移而非绝对坐标**：结合间距、外法向、切向与防倒置旋转算出标签相对节点中心的偏移量。正因为存的是**相对偏移**，后续锚点对齐整体平移节点时，所有标签自动跟随，无需重算。
 
 ### `emitNode`：外观解耦、分组组装与对外契约
 
 函数 <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={75}>`emitNode`</ApiSourceLink> 消费 `layout.overall` 并行生成 `frame`、`content`、`labels` 三路图元，再由 <ApiSourceLink label="emitNodeOutput" path="packages/kernel/core/src/compile/node/emit.ts" startLine={16}>`emitNodeOutput`</ApiSourceLink> 汇总输出 <ApiSourceLink label="NodeEmitOutput" path="packages/kernel/core/src/compile/node/types.ts" startLine={123}>`NodeEmitOutput`</ApiSourceLink>：
 
-- **布局与外观解耦（`sourceLineIndex` 反查）**：<ApiSourceLink label="CompiledNodeTextLineLayout" path="packages/kernel/core/src/compile/node/types.ts" startLine={35}>`CompiledNodeTextLineLayout`</ApiSourceLink> 在布局阶段刻意剥离了 `fill` 与 `opacity`，只保留折行前的作者行索引 `sourceLineIndex`；绘制期由 <ApiSourceLink label="emitCompiledNodeText" path="packages/kernel/core/src/compile/node/content/emit.ts" startLine={55}>`emitCompiledNodeText`</ApiSourceLink> 按索引回读当前 `CanonicalNode` 的文字样式。这是 Reconciler 能在「只改文字颜色」时完全复用 `prepared.layout`、仅重算 `emit.content` 的结构基础。
-- **三路绘制护栏与合并优化**：
-  - `frame`（<ApiSourceLink label="emitNodeShapePrimitives" path="packages/kernel/core/src/compile/node/shape/emit.ts" startLine={55}>`emitNodeShapePrimitives`</ApiSourceLink>）：传给形状 provider 的始终是 `rotate: 0` 的轴对齐矩形；登记 `fill`/`stroke` 资源并收集 `allowedResourceIds` 白名单，provider 抛错包成可恢复探测错，返回值经 `snapshotScenePrimitives` 快照与白名单校验；
-  - `content`：普通文本若全部物理行基线等间距（误差 `< 1e-8`）合并为单个 `text` 图元，否则逐行输出；`inline` 或 `clip` 文本走 `emitTextLine` 并按需向 `registerClipPath` 登记局部裁区；
-  - `labels`：用 `rect` 中心叠加 `centerOffset` 还原局部位置后输出标签图元与 `pin` 引线。
-- **按需分组与双段 `bounds`**：`emitNodeOutput` 仅在 `rotated || text !== undefined` 时创建外层 `GroupPrimitive` 统一挂接 `rotate(deg, cx, cy)`、元数据与动画；无旋转且无正文时直接将元数据下沉到 `frame` 图元上省去冗余分组。边界贡献分两条产出——外扩 `margin` 的主体四角点（带 `shadow`）与标签极值点（不带主体阴影）。
-- **对外对齐线与零拷贝投影**：编译收尾通过 <ApiSourceLink label="alignmentGuidesOfNode" path="packages/kernel/core/src/compile/node/content/layout.ts" startLine={139}>`alignmentGuidesOfNode`</ApiSourceLink> 仅在无有效旋转（`degrees % 360 === 0`）时输出 `FirstBaseline` / `LastBaseline`（等距普通文本按取整后 `lineHeight` 推末行基线，避免与绘制层取整漂移）；<ApiSourceLink label="projectNodeGeometry" path="packages/kernel/core/src/compile/node/layout.ts" startLine={22}>`projectNodeGeometry`</ApiSourceLink> 则零拷贝组合 `{ shape, boundary, geometry }` 供 Reconciler 投影发布进名称环境。
+<ComponentPreview files="node-emit-flow" mode="simple" type="flow" />
+
+- **为什么改文字颜色能跳过布局**：布局阶段只保留折行结果与原始行号，不把文字颜色和不透明度写死进布局里；绘制正文时再按行号从当前配置回读最新文字样式。这样只改文字颜色时，整段 `layout` 都能命中缓存，只需重绘 `content` 这一路。
+- **三路按需绘制**：
+  - **外框（`frame`）**：始终按未旋转矩形交给形状定义生成轮廓图元，旋转留给外层统一处理；
+  - **正文（`content`）**：多行等距纯文本会合并成单个文本图元减少节点数；含行内混排或裁剪溢出时再按行输出并附带局部裁区；
+  - **标签（`labels`）**：把节点最终中心与标签相对偏移相加，逐条输出标签文字与引线。
+- **按需套分组与双通道边界**：只有节点带旋转或有正文时才包一层分组统一施加旋转、元数据与动画；无旋转且无正文时直接把元数据挂在形状图元上省去多余分组。对外边界拆成两条汇报——带阴影的主体四角范围，以及不带主体阴影的标签范围。
+- **对齐引导线与几何发布**：未旋转节点会在收尾阶段额外输出首行/末行基线引导线供外层对齐布局消费；节点几何则直接打包交由 Reconciler 投影发布给后续路径与锚点引用。
 
 ## 延伸阅读
 
