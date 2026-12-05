@@ -69,10 +69,15 @@ const sourceDeclarations = (): Map<string, Array<Declaration>> => {
       true,
     );
     for (const statement of file.statements) {
-      const nodes = ts.isVariableStatement(statement) ? [...statement.declarationList.declarations] : [statement];
+      const nodes = ts.isVariableStatement(statement)
+        ? statement.declarationList.declarations.flatMap((decl): Array<ts.VariableDeclaration | ts.BindingElement> =>
+            ts.isObjectBindingPattern(decl.name) ? [...decl.name.elements] : [decl],
+          )
+        : [statement];
       for (const node of nodes) {
         if (
           !(
+            ts.isBindingElement(node) ||
             ts.isVariableDeclaration(node) ||
             ts.isFunctionDeclaration(node) ||
             ts.isTypeAliasDeclaration(node) ||

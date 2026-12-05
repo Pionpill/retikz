@@ -11,12 +11,12 @@ Graph 面向两类使用者：需要精确控制位置的绘图作者，以及 D
 
 Graph 的大部分绘图能力直接来自 Kernel，少量组合能力复用 Standard 与 Layout。它新增的是语义契约、默认结构和组件组合，而不是另一套几何计算、Scene 或渲染器。Scene 是底层编译得到的可绘制场景，SVG、Canvas 等后端据此输出图形。
 
-| Graph 中的表达  | 复用的能力                            | 增加的含义                     |
-| --------------- | ------------------------------------- | ------------------------------ |
-| Entity · 实体   | Core Node 的形状、文字与边界          | 对象的角色及其默认结构         |
-| Relation · 关系 | Core Path 的路径、端点与标记          | 关系的角色、方向和默认线型     |
-| Group · 分组    | Scope 与 Standard Surface             | 一组内容的可见边界和说明       |
-| Block · 结构块  | Standard Surface 与 Layout 的内容排布 | 一个对象内部的标题、分区与条目 |
+| Graph 中的表达          | 复用的能力                            | 增加的含义                     |
+| ----------------------- | ------------------------------------- | ------------------------------ |
+| Entity · 实体           | Core Node 的形状、文字与边界          | 对象的角色及其默认结构         |
+| Relation · 关系         | Core Path 的路径、端点与标记          | 关系的角色、方向和默认线型     |
+| Group · 分组            | Scope 与 Standard Surface             | 一组内容的可见边界和说明       |
+| Standard Block · 结构块 | Standard Surface 与 Layout 的内容排布 | 一个对象内部的标题、分区与条目 |
 
 例如，`role="gateway"` 的 Entity 会采用网关的默认形状；`role="generalization"` 的 Relation 会采用泛化关系的端点约定。最终绘制的仍是节点与路径，渲染后端不需要认识“网关”或“泛化”。因此，Graph 可以沿用底层已有的文字、主题、边界和渲染能力。
 
@@ -60,7 +60,7 @@ Graph
 │   └── Relation
 ├── Block
 │   ├── BlockHeader
-│   └── BlockRow
+│   └── BlockField
 └── Relation
 ```
 

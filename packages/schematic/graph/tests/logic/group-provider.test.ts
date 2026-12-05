@@ -12,10 +12,10 @@ describe('Group 提供者关闭', () => {
     expect(definitions.composites?.map(definition => `${definition.namespace}.${definition.type}`)).toEqual(
       expect.arrayContaining([
         'graph.group',
-        'graph.block',
-        'graph.blockHeader',
-        'graph.blockSection',
-        'graph.blockRow',
+        'standard.block',
+        'standard.blockHeader',
+        'standard.blockSection',
+        'standard.blockField',
         'graph.entity',
         'graph.relation',
         'layout.flexLayout',

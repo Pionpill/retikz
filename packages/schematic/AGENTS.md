@@ -10,14 +10,14 @@ Diagram 单向依赖 Graph，拥有布局意图、routing 与几何结果；Flow
 
 ## 包家族
 
-| 包                        | 解决的问题                                | 拥有                                                                                                                    | 不拥有                                                               |
-| ------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `@retikz/graph`           | 提供可组合关系语义与可选 Graph 局部上下文 | Graph / Group / Block / Entity / Relation IR、领域 resolve、Graph context、Core-compatible 字段、Definition 与 lowering | 成员数据库、geometry 模型、自动布局、Editor、renderer                |
-| `@retikz/graph-react`     | 用 React 编写和运行 Graph 语义元素        | Graph / Group / Block / Entity / Relation JSX sugar、React runtime 接线                                                 | Graph schema、resolve、lowering、Layout、Core 语义                   |
-| `@retikz/graph-vanilla`   | 用无框架 API 编写和运行 Graph 语义元素    | Graph / Group / Block / Entity / Relation builder、normalize、SSR / mount 编排与 runtime 接线                           | Graph schema、resolve、lowering、Layout、Core 语义                   |
-| `@retikz/diagram`         | 组合完整 Diagram 并提供 Flow drawing core | Presentation / Frame / Diagram Theme、Flow Source、布局意图、自动布局、routing、Graph materialization 与 artifact       | Graph semantic、Core / Layout / Standard primitive、renderer、Editor |
-| `@retikz/diagram-react`   | JSX authoring                             | React 宿主与 Diagram Vanilla Input 接线                                                                                 | 领域 normalization、Scene、renderer                                  |
-| `@retikz/diagram-vanilla` | 无框架 authoring                          | Input → Diagram Source、SSR / mount 接线                                                                                | 领域 resolve、布局和渲染                                             |
+| 包                        | 解决的问题                                | 拥有                                                                                                              | 不拥有                                                               |
+| ------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `@retikz/graph`           | 提供可组合关系语义与可选 Graph 局部上下文 | Graph / Group / Entity / Relation IR、领域 resolve、Graph context、Core-compatible 字段、Definition 与 lowering   | 成员数据库、geometry 模型、自动布局、Editor、renderer                |
+| `@retikz/graph-react`     | 用 React 编写和运行 Graph 语义元素        | Graph / Group / Entity / Relation JSX sugar、React runtime 接线                                                   | Graph schema、resolve、lowering、Layout、Core 语义                   |
+| `@retikz/graph-vanilla`   | 用无框架 API 编写和运行 Graph 语义元素    | Graph / Group / Entity / Relation builder、normalize、SSR / mount 编排与 runtime 接线                             | Graph schema、resolve、lowering、Layout、Core 语义                   |
+| `@retikz/diagram`         | 组合完整 Diagram 并提供 Flow drawing core | Presentation / Frame / Diagram Theme、Flow Source、布局意图、自动布局、routing、Graph materialization 与 artifact | Graph semantic、Core / Layout / Standard primitive、renderer、Editor |
+| `@retikz/diagram-react`   | JSX authoring                             | React 宿主与 Diagram Vanilla Input 接线                                                                           | 领域 normalization、Scene、renderer                                  |
+| `@retikz/diagram-vanilla` | 无框架 authoring                          | Input → Diagram Source、SSR / mount 接线                                                                          | 领域 resolve、布局和渲染                                             |
 
 Graph 三包按 `graph` release group 保持 lockstep；Diagram 家族按兼容版本消费 Graph。具体输入、输出及缺口流向见就近包指南。
 

@@ -4,7 +4,7 @@ import { pathClipProvider } from '@retikz/extension';
 
 import { STANDARD_NAMESPACE } from '../../shared';
 import { SURFACE_TYPE } from './constants';
-import { compileSurface } from './pipeline';
+import { evaluateSurface } from './pipeline';
 import { SurfaceSchema } from './schema';
 import type { IRSurface, InputSurfaceConfig } from './types';
 
@@ -14,7 +14,7 @@ export const surfaceDefinition: CompositeDefinition<IRSurface, typeof STANDARD_N
     namespace: STANDARD_NAMESPACE,
     type: SURFACE_TYPE,
     schema: SurfaceSchema,
-    compile: compileSurface,
+    compile: evaluateSurface,
   });
 
 /** 创建稀疏 Standard Surface composite */
