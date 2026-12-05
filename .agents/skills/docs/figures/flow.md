@@ -33,7 +33,9 @@
 
 ## 布局、换行与路由
 
-- **方向与主链**：默认横向展开，省略 `gap` / `rowGap` / `columnGap` 沿用默认间距；辅助输入从侧边汇入具体阶段。
+- **线性主链与纵向子步骤组**：主流程默认沿单一水平线展开（`FlowLayout kind="linear" direction="right" align="center"`），横表主流程、纵表某阶段的内部子步骤；复合阶段用 `FlowGroup`（`caption.side="top"`）纵向包起子步骤，并直接以 group `id` 作为关系端点。辅助或可选输入放在同一列纵向 `FlowLayout` 下方，配 `excludeFromBounds={[...]}` 保持主轴严格水平居中，用 `Secondary` 虚线箭头指向对应 group 或步骤。
+- **形态克制与数据重心**：以数据结构演进为主线的流程图优先统一外形（全用 `role: 'activity'`），仅用 `LogicFigureEntityKind.Important` 高亮核心数据结构、转换函数退为中性灰框，避免为区分角色强行混用多种轮廓；`role: 'resource'`（`ellipticCapsule`）不支持 `{ side, fraction }` 侧边锚点，需显式 `side` 路由时改用 `activity` 或 `state`。
+- **间距与侧边汇入**：省略常规 `gap` / `rowGap` / `columnGap` 沿用默认间距（仅需贴合预览高度时微调）；辅助输入从侧边或正下方汇入具体阶段/分组。
 - **多行网格折返**：多行 `FlowLayout kind="grid"` 使用 `routing={{ kind: 'orthogonal' }}` 时在 `PreviewFlowDiagram` 上设 `layout={{ direction: 'down' }}`，使行间折返走两行走廊而不绕外圈压过中排。
 - **单折角与边标签**：单折角优先用 `routing={{ kind: '|-' }}` 或 `'-|'`；`|-` / `-|` 折线上带文字时，使用 `label: { text, position: 0.72 }`（或合适比例）将标签移到水平臂中段，避免压在 90° 拐角上。
-- **分组与齐边**：仅在区分多条并行链路或明确跨层边界时使用 `FlowGroup` + `caption`，普通串行主链不加；换行 Flow 的纵向父布局设 `containerWidth="match-largest"`，横向行设 `itemWidth="fill"`，纵向同组并列节点用 `itemWidth="match-largest"`。
+- **分组与齐边**：仅在包裹复合阶段内部子步骤、区分并行链路或明确跨层边界时使用 `FlowGroup` + `caption`，普通纯串行单步不加；换行 Flow 的纵向父布局设 `containerWidth="match-largest"`，横向行设 `itemWidth="fill"`，纵向同组并列节点用 `itemWidth="match-largest"`。
