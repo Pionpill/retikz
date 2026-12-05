@@ -29,7 +29,7 @@ import { Layout, Node } from '@retikz/react';
 </Layout>;
 ```
 
-**Vanilla（浏览器）**——`mountSceneView` 把图挂成 DOM，返回的 view 里 `root` 是 `<svg>` 元素、`dispose` 卸载：
+**Vanilla**（浏览器）——`mountSceneView` 把图挂成 DOM，返回的 view 里 `root` 是 `<svg>` 元素、`dispose` 卸载：
 
 ```ts
 import { mountSceneView } from '@retikz/vanilla/dom';
@@ -38,7 +38,7 @@ const view = mountSceneView(container, ir);
 // view.root 是 <svg>；view.replace(next) 完整替换场景；view.dispose() 卸载
 ```
 
-**Vanilla（SSR / 构建期）**——`renderToSvg` 直接产 SVG 字符串，可在 Node 里跑；没有 Canvas 时，文字尺寸由编译步骤估算：
+**Vanilla**（SSR / 构建期）——`renderToSvg` 直接产 SVG 字符串，可在 Node 里跑；没有 Canvas 时，文字尺寸由编译步骤估算：
 
 ```ts
 import { compileToScene, renderToSvg } from '@retikz/vanilla';

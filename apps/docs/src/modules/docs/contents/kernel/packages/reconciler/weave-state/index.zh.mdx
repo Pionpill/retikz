@@ -9,7 +9,7 @@ Weave 是 Reconciler 的增量编译机制。Core 负责计算几何和图元；
 
 输入 IR 描述要画什么，输出 Scene 保存画出来的结果。只看 Scene 里的矩形和文字，看不出它们来自同一个 Node，也不知道移动这个 Node 会影响哪条连线。因此，Weave 以 IR 元素为单位建树，把每个元素的计算结果和产生结果的条件保存在对应条目上。
 
-**首次挂载。** <ApiSourceLink label="WeaveManager" path="packages/kernel/reconciler/src/weave/manager.ts" startLine={38}>`WeaveManager`</ApiSourceLink> 按输入 IR 的层级建立条目。假设场景中有节点 A、节点 B 和连接它们的路径，三者就是根下的三个条目。第一次没有缓存，两个节点和路径都要编译。路径用两个节点的边界确定端点，Weave 也记下了这次读取。
+**首次挂载。** <ApiSourceLink label="WeaveManager" path="packages/kernel/reconciler/src/weave/manager.ts" startLine={49}>`WeaveManager`</ApiSourceLink> 按输入 IR 的层级建立条目。假设场景中有节点 A、节点 B 和连接它们的路径，三者就是根下的三个条目。第一次没有缓存，两个节点和路径都要编译。路径用两个节点的边界确定端点，Weave 也记下了这次读取。
 
 **后续编辑。** 如果只移动 B，B 的位置和边界要更新。路径自身的 IR 虽然没改，但它用到的 B 的边界变了，端点也要重新计算。A 的输入和上下文都没变，可以直接沿用上次的几何和图元，不必再调用 Core 计算 A。
 
@@ -17,7 +17,7 @@ Weave 是 Reconciler 的增量编译机制。Core 负责计算几何和图元；
 
 ## Weave 实体
 
-源码中的 <ApiSourceLink label="WeaveEntry" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={305}>`WeaveEntry`</ApiSourceLink> 是五种 IR 元素条目的联合类型；Scene 根由单独的 `WeaveRoot` 表示。以节点 B 为例，路径引用的是 B 的条目。移动 B
+源码中的 <ApiSourceLink label="WeaveEntry" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={354}>`WeaveEntry`</ApiSourceLink> 是五种 IR 元素条目的联合类型；Scene 根由单独的 `WeaveRoot` 表示。以节点 B 为例，路径引用的是 B 的条目。移动 B
 时，条目本身不变，替换的是条目中的节点状态。
 
 ```ts
@@ -75,12 +75,12 @@ children: ReadonlyArray<WeaveEntry>;
 
 <ComponentPreview files="entry-structure" mode="simple" type="illustration" />
 
-在源码中，<ApiSourceLink label="WeaveScopeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={200}>`WeaveScopeState`</ApiSourceLink> 把 Scope 自己的 IR 输入放在 `origin.own`，继承上下文放在 `origin.context`。子项只在 `children`
+在源码中，<ApiSourceLink label="WeaveScopeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={208}>`WeaveScopeState`</ApiSourceLink> 把 Scope 自己的 IR 输入放在 `origin.own`，继承上下文放在 `origin.context`。子项只在 `children`
 中排列，不重复存进自身输入。在 B 前插入节点时，改变的是 Scope 的子项顺序，B 仍是原来的条目。
 
 ## 拓扑关系属性
 
-父子关系决定声明放在哪里，却不能说明路径的端点随谁移动。<ApiSourceLink label="WeaveElementStateBase" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={105}>`WeaveElementStateBase`</ApiSourceLink> 用下面三个字段记录计算时实际发生的读取：
+父子关系决定声明放在哪里，却不能说明路径的端点随谁移动。<ApiSourceLink label="WeaveElementStateBase" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={113}>`WeaveElementStateBase`</ApiSourceLink> 用下面三个字段记录计算时实际发生的读取：
 
 ```ts
 referenceReads: ReadonlyArray<WeaveReferenceRead>;
@@ -96,7 +96,7 @@ consumers: ReadonlySet<WeaveEntry>;
 
 ## 阶段状态属性
 
-以节点 B 为例，<ApiSourceLink label="WeaveNodeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={119}>`WeaveNodeState`</ApiSourceLink> 在公共字段上增加节点自己的输入和阶段记录。下面的可选字段在对应结果产生后才有值：
+以节点 B 为例，<ApiSourceLink label="WeaveNodeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={127}>`WeaveNodeState`</ApiSourceLink> 在公共字段上增加节点自己的输入和阶段记录。下面的可选字段在对应结果产生后才有值：
 
 ```ts
 export type WeaveNodeState = WeaveElementStateBase & {

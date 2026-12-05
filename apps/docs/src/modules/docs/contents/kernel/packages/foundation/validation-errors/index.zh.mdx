@@ -7,7 +7,7 @@ description: 使用 @retikz/foundation 的 RetikzError 异常骨架、错误码�
 
 ## 结构化错误骨架
 
-基类 <ApiSourceLink label="RetikzError" path="packages/kernel/foundation/src/error.ts" startLine={29}>`RetikzError<TCode, TDetails>`</ApiSourceLink> 继承原生 `Error`，通过 <ApiSourceLink label="RetikzErrorOptions" path="packages/kernel/foundation/src/error.ts" startLine={9}>`RetikzErrorOptions`</ApiSourceLink> 构造，自动把 `this.name` 设为实际子类名，并在原生 `Error` 之上固定携带以下字段：
+基类 <ApiSourceLink label="RetikzError" path="packages/kernel/foundation/src/error.ts" startLine={24}>`RetikzError<TCode, TDetails>`</ApiSourceLink> 继承原生 `Error`，通过 <ApiSourceLink label="RetikzErrorOptions" path="packages/kernel/foundation/src/error.ts" startLine={8}>`RetikzErrorOptions`</ApiSourceLink> 构造，自动把 `this.name` 设为实际子类名，并在原生 `Error` 之上固定携带以下字段：
 
 | 成员                                                                                                                                | 类型                                       | 语义                                                                  |
 | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------- |
@@ -15,7 +15,7 @@ description: 使用 @retikz/foundation 的 RetikzError 异常骨架、错误码�
 | `message`                                                                                                                           | `string`                                   | 面向调用方的可读错误说明                                              |
 | `details`                                                                                                                           | `TDetails`                                 | 与 `code` 绑定的结构化上下文；保留原对象引用，不自动深拷贝或冻结      |
 | `cause`                                                                                                                             | `unknown`（可选，默认 `undefined`）        | 原始异常或触发值；即使省略也会在实例上创建值为 `undefined` 的自有属性 |
-| <ApiSourceLink label="isRetikzError" path="packages/kernel/foundation/src/error.ts" startLine={107}>`isRetikzError`</ApiSourceLink> | `(value: unknown) => value is RetikzError` | 运行时判断动态值是否属于 `RetikzError` 继承体系并收窄类型             |
+| <ApiSourceLink label="isRetikzError" path="packages/kernel/foundation/src/error.ts" startLine={106}>`isRetikzError`</ApiSourceLink> | `(value: unknown) => value is RetikzError` | 运行时判断动态值是否属于 `RetikzError` 继承体系并收窄类型             |
 
 ### 为领域包派生错误类
 
@@ -54,12 +54,12 @@ try {
 
 ## Foundation 错误类与错误码
 
-错误类 <ApiSourceLink label="RetikzFoundationError" path="packages/kernel/foundation/src/error.ts" startLine={81}>`RetikzFoundationError`</ApiSourceLink> 专用于 Foundation 自身原子契约失败，提供两种构造重载：
+错误类 <ApiSourceLink label="RetikzFoundationError" path="packages/kernel/foundation/src/error.ts" startLine={74}>`RetikzFoundationError`</ApiSourceLink> 专用于 Foundation 自身原子契约失败，提供两种构造重载：
 
 - `new RetikzFoundationError(message)`：快捷构造，自动填入 `RetikzFoundationErrorCode.Default` 与冻结空对象 `{}` 作为 `details`。
 - `new RetikzFoundationError(options)`：传入完整的 `{ code, message, details, cause? }`。
 
-错误码常量 <ApiSourceLink label="RetikzFoundationErrorCode" path="packages/kernel/foundation/src/error.ts" startLine={59}>`RetikzFoundationErrorCode`</ApiSourceLink> 定义了全部 5 个稳定错误码，调用方捕获后应通过常量名而不是裸字符串比对：
+错误码常量 <ApiSourceLink label="RetikzFoundationErrorCode" path="packages/kernel/foundation/src/error.ts" startLine={65}>`RetikzFoundationErrorCode`</ApiSourceLink> 定义了全部 5 个稳定错误码，调用方捕获后应通过常量名而不是裸字符串比对：
 
 | 常量成员                 | 字符串值                                 | 触发来源                                                                                                           |
 | ------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -73,8 +73,8 @@ try {
 
 模块 <ApiSourceLink label="src/assert.ts" path="packages/kernel/foundation/src/assert.ts" startLine={1}>`assert.ts`</ApiSourceLink> 提供两个轻量运行时断言，内部直接复用 `NonBlankStringSchema` 与 `PositiveNumberSchema`，因此空白字符与有限数口径与 Schema 完全一致：
 
-- **非空字符串断言**（<ApiSourceLink label="assertNonEmptyString" path="packages/kernel/foundation/src/assert.ts" startLine={12}>`assertNonEmptyString(value, label, createOwnerError?)`</ApiSourceLink>）：要求 `value` 至少含一个非空白字符（不 trim），否则抛错。
-- **正数断言**（<ApiSourceLink label="assertPositiveNumber" path="packages/kernel/foundation/src/assert.ts" startLine={32}>`assertPositiveNumber(value, label, createOwnerError?)`</ApiSourceLink>）：要求 `value` 是严格大于 `0` 的有限数（拒绝 `0`、负数、`NaN`、`Infinity`），否则抛错。
+- **非空字符串断言**（<ApiSourceLink label="assertNonEmptyString" path="packages/kernel/foundation/src/assert.ts" startLine={13}>`assertNonEmptyString(value, label, createOwnerError?)`</ApiSourceLink>）：要求 `value` 至少含一个非空白字符（不 trim），否则抛错。
+- **正数断言**（<ApiSourceLink label="assertPositiveNumber" path="packages/kernel/foundation/src/assert.ts" startLine={33}>`assertPositiveNumber(value, label, createOwnerError?)`</ApiSourceLink>）：要求 `value` 是严格大于 `0` 的有限数（拒绝 `0`、负数、`NaN`、`Infinity`），否则抛错。
 
 两个断言都只接收已经在 TypeScript 侧收窄为 `string` 或 `number` 的参数，校验通过时返回 `void`。第二个参数 `label` 用来标记当前字段或参数名，在抛出默认 `RetikzFoundationError` 时填入错误消息和 `details.label`（传入自定义工厂时不会使用 `label`）。
 

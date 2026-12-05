@@ -34,7 +34,7 @@ Suppose the root contains A. A child Scope enables `localNamespace`, translates 
 
 ### namespaceStack: which A is visible?
 
-The <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/compile/runtime/state/namespace.ts" startLine={78}>`NamespaceStack`</ApiSourceLink> class maintains two stacks. Name-to-geometry bindings live in the namespace frames:
+The <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/compile/runtime/state/namespace.ts" startLine={79}>`NamespaceStack`</ApiSourceLink> class maintains two stacks. Name-to-geometry bindings live in the namespace frames:
 
 - `scopeAncestorStack: Array<{ scopeId: string; id?: string }>`: On entering a Scope, `enterScope` pushes one record. Even an anonymous Scope gets an internal `scopeId`; the optional `id` is its declared name. `leaveScope` pops the record.
 - `frameStack: Array<NamespaceFrame>`: Frames run from the root at the bottom to the current frame at the top. Only a Scope with `localNamespace` pushes and pops a local frame. Each `NamespaceFrame` has three fields:
@@ -84,11 +84,11 @@ For a rectangle object `p` emitted by A, the left-hand record can be made during
 
 <ComponentPreview files="primitive-provenance" mode="simple" type="illustration" />
 
-Only after path slots are filled and Scope groups assembled does <ApiSourceLink label="CompileProvenanceTracker.capture" path="packages/kernel/reconciler/src/compile/provenance/tracker.ts" startLine={131}>`capture`</ApiSourceLink> walk the final tree. It derives each `primitivePath` from the actual position and adds it to the corresponding owner’s emissions. Multiple primitives from one declaration remain distinguishable. Disabling capture skips this source index without changing name lookup, coordinate projection, or warning attribution.
+Only after path slots are filled and Scope groups assembled does <ApiSourceLink label="CompileProvenanceTracker.capture" path="packages/kernel/reconciler/src/compile/provenance/tracker.ts" startLine={194}>`capture`</ApiSourceLink> walk the final tree. It derives each `primitivePath` from the actual position and adds it to the corresponding owner’s emissions. Multiple primitives from one declaration remain distinguishable. Disabling capture skips this source index without changing name lookup, coordinate projection, or warning attribution.
 
 ## workspace: where the results of a computation go
 
-The workspace (<ApiSourceLink label="WorkspaceCompileState" path="packages/kernel/reconciler/src/compile/runtime/state/workspace.ts" startLine={8}>`WorkspaceCompileState`</ApiSourceLink>) holds connection boundaries, paint and clip resources, and warnings for the current computation.
+The workspace (<ApiSourceLink label="WorkspaceCompileState" path="packages/kernel/reconciler/src/compile/runtime/state/workspace.ts" startLine={16}>`WorkspaceCompileState`</ApiSourceLink>) holds connection boundaries, paint and clip resources, and warnings for the current computation.
 
 ```ts
 export type WorkspaceCompileState = Readonly<{
@@ -133,7 +133,7 @@ For example, node A has a gradient fill inside a clipped Scope. Compilation regi
 
 Passing a set of resource IDs to `getResources(ids)` returns only registered matches, in first-registration order. Omit the set for the complete list.
 
-At finalization, <ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/compile/execution/scene.ts" startLine={21}>`finalizeSceneCompilation`</ApiSourceLink> reads both registries into `scene.resources.paints` and `scene.resources.clips`. The renderer uses these collections to resolve the references. Both collections are empty arrays when no resources were registered.
+At finalization, <ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/compile/execution/scene.ts" startLine={16}>`finalizeSceneCompilation`</ApiSourceLink> reads both registries into `scene.resources.paints` and `scene.resources.clips`. The renderer uses these collections to resolve the references. Both collections are empty arrays when no resources were registered.
 
 ### diagnosticCollector: gather warnings for this computation
 
@@ -141,7 +141,7 @@ The occurrence stack identifies the declaration that raised a warning. The works
 
 ## composite: probe a child before placing it
 
-`composite` stores the results of measuring and laying out a composite component’s children during compilation. The component can reuse a measured size or place a selected layout result once it knows where the child belongs. Each probe uses its own workspace, but all probes share the root compilation’s <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/compile/runtime/state/composite.ts" startLine={153}>`CompositeCompileState`</ApiSourceLink>. The next full compilation starts with fresh state.
+`composite` stores the results of measuring and laying out a composite component’s children during compilation. The component can reuse a measured size or place a selected layout result once it knows where the child belongs. Each probe uses its own workspace, but all probes share the root compilation’s <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/compile/runtime/state/composite.ts" startLine={168}>`CompositeCompileState`</ApiSourceLink>. The next full compilation starts with fresh state.
 
 <ComponentAlert
   type="tip"
@@ -163,7 +163,7 @@ export class CompositeCompileState {
 
 ### measurements: reuse a size under the same constraints
 
-When sizing columns, Grid calls <ApiSourceLink label="measureLayoutAxis" path="packages/library/layout/src/composites/grid-layout/pipeline.ts" startLine={277}>`measureLayoutAxis`</ApiSourceLink> for a child’s minimum and natural widths. Those proposals differ, so each needs its own result. Suppose A’s natural width is 80. The top row shows the first request; the bottom row repeats it in the same environment.
+When sizing columns, Grid calls <ApiSourceLink label="measureLayoutAxis" path="packages/library/layout/src/composites/grid-layout/pipeline.ts" startLine={278}>`measureLayoutAxis`</ApiSourceLink> for a child’s minimum and natural widths. Those proposals differ, so each needs its own result. Suppose A’s natural width is 80. The top row shows the first request; the bottom row repeats it in the same environment.
 
 <ComponentPreview files="measurement-cache" mode="simple" type="flow" />
 
@@ -172,7 +172,7 @@ When sizing columns, Grid calls <ApiSourceLink label="measureLayoutAxis" path="p
 
 ### layoutResults and replayTransactions: place the selected layout
 
-A width is enough to size a column. To place A in a cell, Grid also needs its primitives, geometry, and resources. `layoutChild` lays out A in isolation. On success, <ApiSourceLink label="createLayoutChild" path="packages/kernel/reconciler/src/compile/execution/composite/measurement.ts" startLine={107}>`createLayoutChild`</ApiSourceLink> records the two entries below. Follow the arrow from the returned layout result through its replay token to the transaction awaiting placement.
+A width is enough to size a column. To place A in a cell, Grid also needs its primitives, geometry, and resources. `layoutChild` lays out A in isolation. On success, <ApiSourceLink label="createLayoutChild" path="packages/kernel/reconciler/src/compile/execution/composite/measurement.ts" startLine={106}>`createLayoutChild`</ApiSourceLink> records the two entries below. Follow the arrow from the returned layout result through its replay token to the transaction awaiting placement.
 
 <ComponentPreview files="replay-identity" mode="simple" type="illustration" />
 

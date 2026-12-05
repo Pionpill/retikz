@@ -17,7 +17,7 @@ Using the structures from [Runtime State](/kernel/packages/reconciler/compile-st
 
 ## Traversing a scope’s subtree
 
-Full compilation starts with <ApiSourceLink label="compileRootChildren" path="packages/kernel/reconciler/src/compile/execution/subtree/element.ts" startLine={95}>`compileRootChildren`</ApiSourceLink> visiting the root children. When traversal reaches a scope, <ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={303}>`visitScope`</ApiSourceLink> schedules the three stages below for its subtree. The parent resumes at the next sibling only after the inner visit finishes.
+Full compilation starts with <ApiSourceLink label="compileRootChildren" path="packages/kernel/reconciler/src/compile/execution/subtree/element.ts" startLine={108}>`compileRootChildren`</ApiSourceLink> visiting the root children. When traversal reaches a scope, <ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={362}>`visitScope`</ApiSourceLink> schedules the three stages below for its subtree. The parent resumes at the next sibling only after the inner visit finishes.
 
 1. **Enter:** Prepare a child execution frame from the parent settings, push a local name frame if requested, then visit children in declaration order.
 2. **Return from the children:** Use the collected layouts to calculate the scope’s bounds and final transforms, update the geometry, and resolve this scope’s pending paths.
@@ -29,7 +29,7 @@ The diagram maps these stages to the calls in the executor. Paths are resolved b
 
 ## Default styles
 
-Suppose the outer scope sets the default node fill to blue. On entry to the inner scope, <ApiSourceLink label="prepareScopeExecution" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={57}>`prepareScopeExecution`</ApiSourceLink> reads the parent frame’s effective settings. Core merges in the current scope’s settings, and the child frame passes the result to its children as `inheritance`. With no fill override, the inner node A uses blue.
+Suppose the outer scope sets the default node fill to blue. On entry to the inner scope, <ApiSourceLink label="prepareScopeExecution" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={68}>`prepareScopeExecution`</ApiSourceLink> reads the parent frame’s effective settings. Core merges in the current scope’s settings, and the child frame passes the result to its children as `inheritance`. With no fill override, the inner node A uses blue.
 
 The child frame’s `context.inheritance` refers to a <ApiSourceLink label="CanonicalScopeInheritance" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={13}>`CanonicalScopeInheritance`</ApiSourceLink>. Its two fields hold the effective child defaults and the current theme:
 
@@ -91,13 +91,13 @@ In the diagram, the inner scope now adds a 90° rotation about the origin. The r
 
 <ComponentPreview files="/kernel/packages/reconciler/compile-state/transform-cache" mode="simple" type="illustration" />
 
-Now change the inner pivot to **the group’s center**. The executor cannot locate that center on entry. Once the children return their layouts, Core can determine the pivot and the final transform. Then <ApiSourceLink label="project" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={166}>`project`</ApiSourceLink> updates the registered geometry and inserts the newly determined transforms into each pending path’s chain immediately after the parent chain. When the path is filled, it uses the same coordinates as its target without applying the outer translation twice.
+Now change the inner pivot to **the group’s center**. The executor cannot locate that center on entry. Once the children return their layouts, Core can determine the pivot and the final transform. Then <ApiSourceLink label="project" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={192}>`project`</ApiSourceLink> updates the registered geometry and inserts the newly determined transforms into each pending path’s chain immediately after the parent chain. When the path is filled, it uses the same coordinates as its target without applying the outer translation twice.
 
 ## Scope envelope
 
 The envelope is the geometric boundary used to position the group or connect a path to it as a whole. On entry, the executor knows whether the scope uses a rectangle or a circle. Its dimensions and center depend on the layouts returned by the children.
 
-During full traversal, Reconciler passes the child frame’s `state.geometries` to Core’s <ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={16}>`compileScope`</ApiSourceLink> as `context.layouts`. Core computes the envelope in local coordinates before resolving placement that depends on the group’s own boundary. For example, a rotation about the group’s center uses the center calculated here. For the rectangle and circle calculations on the same child layouts, see [Core: Child envelopes and three pure envelope functions](/kernel/packages/core/scope#child-envelopes-and-three-pure-envelope-functions).
+During full traversal, Reconciler passes the child frame’s `state.geometries` to Core’s <ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={74}>`compileScope`</ApiSourceLink> as `context.layouts`. Core computes the envelope in local coordinates before resolving placement that depends on the group’s own boundary. For example, a rotation about the group’s center uses the center calculated here. For the rectangle and circle calculations on the same child layouts, see [Core: Child envelopes and three pure envelope functions](/kernel/packages/core/scope#child-envelopes-and-three-pure-envelope-functions).
 
 The diagram compares two returns for the same child layouts A and B. The top row shows the child frame’s geometry array on the left and Core’s local envelope E and scope transforms T on the right. The bottom row shows only the entries appended to the parent frame’s `state.geometries`: two for an anonymous scope (left), or one for a named scope (right).
 
@@ -111,7 +111,7 @@ Now give the root its own A and enable `localNamespace` on the inner scope. A pa
 
 | Frame                                                                                                                                                                                                   | When it is created                      | Role in the example                                                                                                                       |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Child execution frame (<ApiSourceLink label="SubtreeCompileRuntime" path="packages/kernel/reconciler/src/compile/execution/subtree/compile.ts" startLine={155}>`SubtreeCompileRuntime`</ApiSourceLink>) | For every scope                         | Passes down effective settings, transforms, and the declaration path; collects this scope’s primitives, child layouts, and pending paths. |
+| Child execution frame (<ApiSourceLink label="SubtreeCompileRuntime" path="packages/kernel/reconciler/src/compile/execution/subtree/compile.ts" startLine={163}>`SubtreeCompileRuntime`</ApiSourceLink>) | For every scope                         | Passes down effective settings, transforms, and the declaration path; collects this scope’s primitives, child layouts, and pending paths. |
 | Name frame                                                                                                                                                                                              | When the scope enables `localNamespace` | The outer scope shares the root frame. The inner scope pushes a frame and registers its A at the top of the stack.                        |
 
 The diagram traces the lookup. When p is evaluated, the inner frame is on top, so p finds the inner A at [110, 5]. After that frame is popped, q still inherits the outer translation but finds the root binding for A.
@@ -124,7 +124,7 @@ If the scope itself has a name, the executor first registers a placeholder for i
 
 If p is declared before the inner A, the executor reserves a primitive slot for p on its first visit. After A’s geometry is registered and the scope’s transforms are known, the executor computes the endpoints and fills that slot. Although p is evaluated later, it still draws below A in declaration order.
 
-After the inner paths are resolved, <ApiSourceLink label="dispose" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={241}>`dispose`</ApiSourceLink> leaves the scope and pops the local name frame pushed on entry. Then <ApiSourceLink label="publish" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={248}>`publish`</ApiSourceLink> emits the inner drawing into the parent execution frame and adds its projected visible bounds to the parent. The parent receives assembled output without revisiting A or p.
+After the inner paths are resolved, <ApiSourceLink label="dispose" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={266}>`dispose`</ApiSourceLink> leaves the scope and pops the local name frame pushed on entry. Then <ApiSourceLink label="publish" path="packages/kernel/reconciler/src/compile/execution/scope/visit.ts" startLine={273}>`publish`</ApiSourceLink> emits the inner drawing into the parent execution frame and adds its projected visible bounds to the parent. The parent receives assembled output without revisiting A or p.
 
 ## Further reading
 

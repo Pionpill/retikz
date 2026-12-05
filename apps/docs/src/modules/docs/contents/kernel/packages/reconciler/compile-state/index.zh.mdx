@@ -34,7 +34,7 @@ type ExecutionCompileState = Readonly<{
 
 ### namespaceStack：当前可见的 A 是哪一个
 
-遍历器通过 <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/compile/runtime/state/namespace.ts" startLine={78}>`NamespaceStack`</ApiSourceLink> 管理两个栈；名字与几何保存在名称帧里：
+遍历器通过 <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/compile/runtime/state/namespace.ts" startLine={79}>`NamespaceStack`</ApiSourceLink> 管理两个栈；名字与几何保存在名称帧里：
 
 - `scopeAncestorStack: Array<{ scopeId: string; id?: string }>`：每进入一个 Scope，`enterScope` 就压入一项。即使 Scope 匿名，也会分配内部标识 `scopeId`；可选的 `id` 是声明中写的名字。`leaveScope` 弹出栈顶项。
 - `frameStack: Array<NamespaceFrame>`：从栈底的根帧到栈顶的当前帧。只有开启 `localNamespace` 的 Scope 才会压入和弹出局部帧。每个 `NamespaceFrame` 有三个字段：
@@ -84,11 +84,11 @@ type ExecutionCompileState = Readonly<{
 
 <ComponentPreview files="primitive-provenance" mode="simple" type="illustration" />
 
-等路径占位已经回填、Scope 分组也已组装，<ApiSourceLink label="CompileProvenanceTracker.capture" path="packages/kernel/reconciler/src/compile/provenance/tracker.ts" startLine={131}>`capture`</ApiSourceLink> 才遍历最终图元树，按实际位置生成 `primitivePath`，把它归入相应 owner 的输出记录。因此同一条声明即使发射多个图元，也能区分每次输出。未开启捕获时不会创建这份来源索引；名称查找、坐标投影和警告归属仍然正常工作。
+等路径占位已经回填、Scope 分组也已组装，<ApiSourceLink label="CompileProvenanceTracker.capture" path="packages/kernel/reconciler/src/compile/provenance/tracker.ts" startLine={194}>`capture`</ApiSourceLink> 才遍历最终图元树，按实际位置生成 `primitivePath`，把它归入相应 owner 的输出记录。因此同一条声明即使发射多个图元，也能区分每次输出。未开启捕获时不会创建这份来源索引；名称查找、坐标投影和警告归属仍然正常工作。
 
 ## workspace：一次计算留下哪些结果
 
-工作区（<ApiSourceLink label="WorkspaceCompileState" path="packages/kernel/reconciler/src/compile/runtime/state/workspace.ts" startLine={8}>`WorkspaceCompileState`</ApiSourceLink>）用于保存本次计算的连接边界、绘制与裁剪资源以及警告。
+工作区（<ApiSourceLink label="WorkspaceCompileState" path="packages/kernel/reconciler/src/compile/runtime/state/workspace.ts" startLine={16}>`WorkspaceCompileState`</ApiSourceLink>）用于保存本次计算的连接边界、绘制与裁剪资源以及警告。
 
 ```ts
 export type WorkspaceCompileState = Readonly<{
@@ -133,7 +133,7 @@ export type WorkspaceCompileState = Readonly<{
 
 传入资源 id 集合时，`getResources(ids)` 只返回已登记的匹配对象，仍按首次登记顺序排列；省略集合时返回完整资源列表。
 
-收尾时，<ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/compile/execution/scene.ts" startLine={21}>`finalizeSceneCompilation`</ApiSourceLink> 从两张表读取资源，分别放进 `scene.resources.paints` 和 `scene.resources.clips`。渲染器据此解析图元上的引用。没有登记资源时，两张表均为空数组。
+收尾时，<ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/compile/execution/scene.ts" startLine={16}>`finalizeSceneCompilation`</ApiSourceLink> 从两张表读取资源，分别放进 `scene.resources.paints` 和 `scene.resources.clips`。渲染器据此解析图元上的引用。没有登记资源时，两张表均为空数组。
 
 ### diagnosticCollector：汇总本次警告
 
@@ -141,7 +141,7 @@ export type WorkspaceCompileState = Readonly<{
 
 ## composite：先试排，再决定是否放置
 
-`composite` 保存复合组件在本次编译中测量和试排子项的结果。组件可以复用已测得的尺寸，也可以在确定位置后，把选中的试排结果放入最终布局。各次试算使用独立的工作区，但共享本次根编译的 <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/compile/runtime/state/composite.ts" startLine={153}>`CompositeCompileState`</ApiSourceLink>；下一次全量编译会创建新的状态。
+`composite` 保存复合组件在本次编译中测量和试排子项的结果。组件可以复用已测得的尺寸，也可以在确定位置后，把选中的试排结果放入最终布局。各次试算使用独立的工作区，但共享本次根编译的 <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/compile/runtime/state/composite.ts" startLine={168}>`CompositeCompileState`</ApiSourceLink>；下一次全量编译会创建新的状态。
 
 <ComponentAlert
   type="tip"
@@ -163,7 +163,7 @@ export class CompositeCompileState {
 
 ### measurements：相同条件下复用尺寸
 
-Grid 求列宽时通过 <ApiSourceLink label="measureLayoutAxis" path="packages/library/layout/src/composites/grid-layout/pipeline.ts" startLine={277}>`measureLayoutAxis`</ApiSourceLink> 分别询问子项的最小宽度和自然宽度。两次请求的约束不同，要分别求值。假设 A 的自然宽度为 80，下图上行是首次查询，下行是同一环境下再次询问自然宽度：
+Grid 求列宽时通过 <ApiSourceLink label="measureLayoutAxis" path="packages/library/layout/src/composites/grid-layout/pipeline.ts" startLine={278}>`measureLayoutAxis`</ApiSourceLink> 分别询问子项的最小宽度和自然宽度。两次请求的约束不同，要分别求值。假设 A 的自然宽度为 80，下图上行是首次查询，下行是同一环境下再次询问自然宽度：
 
 <ComponentPreview files="measurement-cache" mode="simple" type="flow" />
 
@@ -172,7 +172,7 @@ Grid 求列宽时通过 <ApiSourceLink label="measureLayoutAxis" path="packages/
 
 ### layoutResults、replayTransactions：把选中的试排放回正式布局
 
-尺寸只够决定列宽。要把 A 放进单元格，Grid 还需要它的图元、几何及引用的资源。`layoutChild` 在隔离环境里试排 A；成功后，<ApiSourceLink label="createLayoutChild" path="packages/kernel/reconciler/src/compile/execution/composite/measurement.ts" startLine={107}>`createLayoutChild`</ApiSourceLink> 登记下图中的两条记录。沿箭头读：从返回给布局的结果对象出发，用其中关联的凭证找到仍待提交的事务。
+尺寸只够决定列宽。要把 A 放进单元格，Grid 还需要它的图元、几何及引用的资源。`layoutChild` 在隔离环境里试排 A；成功后，<ApiSourceLink label="createLayoutChild" path="packages/kernel/reconciler/src/compile/execution/composite/measurement.ts" startLine={106}>`createLayoutChild`</ApiSourceLink> 登记下图中的两条记录。沿箭头读：从返回给布局的结果对象出发，用其中关联的凭证找到仍待提交的事务。
 
 <ComponentPreview files="replay-identity" mode="simple" type="illustration" />
 

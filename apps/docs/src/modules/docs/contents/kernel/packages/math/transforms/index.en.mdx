@@ -29,8 +29,8 @@ In the preview below, dashed lines show the fixed world axes while the orange sh
 
 Type <ApiSourceLink label="CenteredShape" path="packages/kernel/math/src/transforms/coordinate.ts" startLine={4}>`CenteredShape`</ApiSourceLink> describes `{ x, y, rotate? }` (where `Math.PI / 4` is `45°` clockwise on screen) and pairs with two inverse functions:
 
-- **Local → World**: Call <ApiSourceLink label="localToWorld" path="packages/kernel/math/src/transforms/coordinate.ts" startLine={21}>`localToWorld(shape, localPoint)`</ApiSourceLink> to rotate `localPoint` around the origin by `rotate` and translate by `(x, y)`.
-- **World → Local**: Call <ApiSourceLink label="worldToLocal" path="packages/kernel/math/src/transforms/coordinate.ts" startLine={37}>`worldToLocal(shape, worldPoint)`</ApiSourceLink> to subtract `(x, y)` and rotate back by `-rotate`—useful for hit testing or boundary checks inside rotated shapes.
+- **Local → World**: Call <ApiSourceLink label="localToWorld" path="packages/kernel/math/src/transforms/coordinate.ts" startLine={23}>`localToWorld(shape, localPoint)`</ApiSourceLink> to rotate `localPoint` around the origin by `rotate` and translate by `(x, y)`.
+- **World → Local**: Call <ApiSourceLink label="worldToLocal" path="packages/kernel/math/src/transforms/coordinate.ts" startLine={39}>`worldToLocal(shape, worldPoint)`</ApiSourceLink> to subtract `(x, y)` and rotate back by `-rotate`—useful for hit testing or boundary checks inside rotated shapes.
 
 ```ts
 const shape: CenteredShape = { x: 100, y: 60, rotate: Math.PI / 4 };
@@ -51,14 +51,14 @@ The flow diagram below contrasts both inverse chains (when `rotate` is `0` or om
 
 `CenteredShape` covers rotation and translation only. Whenever you also need **scaling, reflection, shear**, or nested scopes that compose multiple transforms into one matrix before mapping dozens of points, use 2D affine matrices.
 
-Type <ApiSourceLink label="AffineMatrix" path="packages/kernel/math/src/transforms/affine.ts" startLine={5}>`AffineMatrix`</ApiSourceLink> matches the SVG / Canvas 6-tuple `[a, b, c, d, e, f]`, and <ApiSourceLink label="AFFINE_IDENTITY" path="packages/kernel/math/src/transforms/affine.ts" startLine={8}>`AFFINE_IDENTITY`</ApiSourceLink> is the frozen identity `[1, 0, 0, 1, 0, 0]`:
+Type <ApiSourceLink label="AffineMatrix" path="packages/kernel/math/src/transforms/affine.ts" startLine={8}>`AffineMatrix`</ApiSourceLink> matches the SVG / Canvas 6-tuple `[a, b, c, d, e, f]`, and <ApiSourceLink label="AFFINE_IDENTITY" path="packages/kernel/math/src/transforms/affine.ts" startLine={11}>`AFFINE_IDENTITY`</ApiSourceLink> is the frozen identity `[1, 0, 0, 1, 0, 0]`:
 
 - The linear block `[a, b, c, d]` represents $\begin{bmatrix} a & c \\ b & d \end{bmatrix}$ (scaling, rotation, reflection, shear).
 - The last pair `[e, f]` adds translation.
 
 This package does not bundle matrix builder or inverse helpers; in y-down screen coordinates, a clockwise rotation by `theta` radians around the origin is `[Math.cos(theta), Math.sin(theta), -Math.sin(theta), Math.cos(theta), 0, 0]`.
 
-Calling <ApiSourceLink label="applyAffine" path="packages/kernel/math/src/transforms/affine.ts" startLine={30}>`applyAffine(matrix, point)`</ApiSourceLink> maps a point via:
+Calling <ApiSourceLink label="applyAffine" path="packages/kernel/math/src/transforms/affine.ts" startLine={35}>`applyAffine(matrix, point)`</ApiSourceLink> maps a point via:
 
 $$
 \begin{aligned}
@@ -75,7 +75,7 @@ $$
 \operatorname{apply}(O \times I,\ p) = \operatorname{apply}\bigl(O,\ \operatorname{apply}(I,\ p)\bigr)
 $$
 
-Call <ApiSourceLink label="multiplyAffine" path="packages/kernel/math/src/transforms/affine.ts" startLine={16}>`multiplyAffine(outer, inner)`</ApiSourceLink> to combine two matrices once, then apply the combined matrix to any number of points:
+Call <ApiSourceLink label="multiplyAffine" path="packages/kernel/math/src/transforms/affine.ts" startLine={20}>`multiplyAffine(outer, inner)`</ApiSourceLink> to combine two matrices once, then apply the combined matrix to any number of points:
 
 <ComponentPreview
   files="affine-composition-flow"
@@ -111,8 +111,8 @@ $$
 
 Before consuming a caller-supplied or composed matrix, two guards verify geometric validity:
 
-- **Invertibility**: Call <ApiSourceLink label="isFiniteNonSingularAffine" path="packages/kernel/math/src/transforms/affine.ts" startLine={39}>`isFiniteNonSingularAffine(matrix)`</ApiSourceLink> to verify all six entries are finite and $|\det| = |ad - bc| > 10^{-12}$ (rejecting zero-scale or collapsed matrices).
-- **Uniform scale extraction**: Stroke widths and corner radii can scale by a single factor only under a **similarity transform** (uniform scale + rotation/reflection, with no shear or non-uniform stretch). Call <ApiSourceLink label="getAffineSimilarityScale" path="packages/kernel/math/src/transforms/affine.ts" startLine={48}>`getAffineSimilarityScale(matrix)`</ApiSourceLink> to retrieve that positive scalar factor (still positive under reflections where $\det < 0$), or `undefined` when the matrix is not a similarity transform.
+- **Invertibility**: Call <ApiSourceLink label="isFiniteNonSingularAffine" path="packages/kernel/math/src/transforms/affine.ts" startLine={45}>`isFiniteNonSingularAffine(matrix)`</ApiSourceLink> to verify all six entries are finite and $|\det| = |ad - bc| > 10^{-12}$ (rejecting zero-scale or collapsed matrices).
+- **Uniform scale extraction**: Stroke widths and corner radii can scale by a single factor only under a **similarity transform** (uniform scale + rotation/reflection, with no shear or non-uniform stretch). Call <ApiSourceLink label="getAffineSimilarityScale" path="packages/kernel/math/src/transforms/affine.ts" startLine={56}>`getAffineSimilarityScale(matrix)`</ApiSourceLink> to retrieve that positive scalar factor (still positive under reflections where $\det < 0$), or `undefined` when the matrix is not a similarity transform.
 
 ```ts
 import { getAffineSimilarityScale, isFiniteNonSingularAffine } from '@retikz/math';
