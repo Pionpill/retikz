@@ -268,7 +268,7 @@ describe('文本裁绘与限行', () => {
 });
 
 it('标签显式溢出对象替换宿主默认上限；零宽几何冲突与隐藏正文分开处理', () => {
-  const child: IRNode = { type: 'node', text: 'x', label: { text: 'A\nB', textOverflow: { mode: 'truncate' } } };
+  const child: IRNode = { type: 'node', text: 'x', label: { text: 'A\nB', textOverflow: { mode: 'trim' } } };
   const scene: IRScene = {
     version: 1,
     type: 'scene',
@@ -293,7 +293,7 @@ it('标签显式溢出对象替换宿主默认上限；零宽几何冲突与隐�
     primitivesOf({
       type: 'node',
       text: 'abcdef',
-      layout: { width: 5, padding: { x: 5 }, textOverflow: { mode: 'truncate' } },
+      layout: { width: 5, padding: { x: 5 }, textOverflow: { mode: 'trim' } },
     }),
   ).toThrow(/width/);
 });
