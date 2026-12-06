@@ -47,4 +47,60 @@ describe('代码内容 Source 契约', () => {
       expect(schema.safeParse({ ...source, ...extra }).success).toBe(false);
     }
   });
+
+  it('往返校验 PackageBlock 与 ModuleBlock JSON，并拒绝跨实体或非法字段', () => {
+    const pkg = {
+      namespace: 'standard' as const,
+      type: 'packageBlock' as const,
+      name: '@retikz/extension',
+      note: 'v0.1.0',
+      dependencies: ['@retikz/core', { id: 'dep-math', name: '@retikz/math', value: 'geometry' }],
+      entries: [{ id: 'entry-root', name: '.', value: 'extensionContribution' }],
+      modules: [{ id: 'mod-ribbon', name: 'ribbon', value: '变宽带状路径', direction: 'column' as const }],
+      exports: [{ id: 'exp-contrib', name: 'extensionContribution' }],
+    };
+    const mod = {
+      namespace: 'standard' as const,
+      type: 'moduleBlock' as const,
+      name: 'ribbon',
+      imports: ['@retikz/core', '@retikz/math'],
+      modules: ['profiles/', 'caps/'],
+      exports: [{ id: 'exp-cap', name: 'functions', value: 'defineRibbonCap, defineRibbonWidthProfile' }],
+      internals: ['sampleCenterline'],
+    };
+
+    expect(Standard.PackageBlockSchema.parse(JSON.parse(JSON.stringify(pkg)))).toEqual(pkg);
+    expect(Standard.ModuleBlockSchema.parse(JSON.parse(JSON.stringify(mod)))).toEqual(mod);
+    expect(Standard.CodeEntitySchema.parse(pkg)).toEqual(pkg);
+    expect(Standard.CodeEntitySchema.parse(mod)).toEqual(mod);
+    expect(
+      Standard.PackageBlockSchema.safeParse({ namespace: 'standard', type: 'packageBlock', name: '@retikz/core' })
+        .success,
+    ).toBe(true);
+    expect(
+      Standard.ModuleBlockSchema.safeParse({ namespace: 'standard', type: 'moduleBlock', name: 'shape' }).success,
+    ).toBe(true);
+
+    for (const invalid of [
+      { ...pkg, templates: ['T'] },
+      { ...pkg, imports: ['@retikz/core'] },
+      { ...pkg, internals: ['helper'] },
+      { ...pkg, sectionOrder: ['entries', 'entries'] },
+      { ...pkg, sectionIds: { imports: 'bad' } },
+      { ...pkg, name: '' },
+    ]) {
+      expect(Standard.PackageBlockSchema.safeParse(invalid).success).toBe(false);
+    }
+
+    for (const invalid of [
+      { ...mod, templates: ['T'] },
+      { ...mod, dependencies: ['@retikz/core'] },
+      { ...mod, entries: ['.'] },
+      { ...mod, sectionOrder: ['exports', 'exports'] },
+      { ...mod, sectionIds: { dependencies: 'bad' } },
+      { ...mod, name: '' },
+    ]) {
+      expect(Standard.ModuleBlockSchema.safeParse(invalid).success).toBe(false);
+    }
+  });
 });

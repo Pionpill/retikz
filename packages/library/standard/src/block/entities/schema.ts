@@ -45,12 +45,23 @@ const members = {
     .describe('Force visibility markers on or off. Omit to show all markers only when a member is non-public.'),
 };
 const textRow = union([name, strictObject({ id, text: name })]);
-const base = BlockSchema.omit({ children: true, type: true, namespace: true }).extend({
+const entityBase = BlockSchema.omit({ children: true, type: true, namespace: true }).extend({
   namespace: literal('standard'),
   name,
   description: string().optional(),
+});
+const base = entityBase.extend({
   templates: array(textRow).optional().describe('Generic parameters or bindings in display order.'),
 });
+const moduleEntry = strictObject({
+  id,
+  name,
+  value: name.optional().describe('Optional detail, summary, signature, or export list shown beside the entry name.'),
+  direction: fieldDirection
+    .optional()
+    .describe("Optional per-entry layout direction ('row' or 'column'), overriding section fieldDirection."),
+});
+const moduleEntries = array(union([name, moduleEntry])).optional();
 function sections<const S extends readonly [string, ...Array<string>]>(...names: S) {
   const key = enumeration(names);
   return {
@@ -184,12 +195,36 @@ export const FunctionBlockSchema = base
   .describe(
     'Callable with parameters, return description, generic parameters, and a non-executable body of text, structured fields, drawings, or sections.',
   );
+export const PackageBlockSchema = entityBase
+  .extend({
+    type: literal('packageBlock'),
+    dependencies: moduleEntries.describe('Upstream packages this package depends on.'),
+    entries: moduleEntries.describe('Subpath entry points or concrete entry modules exposed by the package.'),
+    modules: moduleEntries.describe(
+      'Exportable sub-modules inside the package whose exports can be expanded in dedicated ModuleBlocks.',
+    ),
+    exports: moduleEntries.describe('Package-level public exports.'),
+    ...sections('dependencies', 'entries', 'modules', 'exports'),
+  })
+  .describe('Distribution package with optional dependencies, subpath entries, sub-modules, and package exports.');
+export const ModuleBlockSchema = entityBase
+  .extend({
+    type: literal('moduleBlock'),
+    imports: moduleEntries.describe('External packages or sibling modules imported by this module.'),
+    modules: moduleEntries.describe('Nested child modules or folders.'),
+    exports: moduleEntries.describe('Public members exported by this module (functions, types, classes, values).'),
+    internals: moduleEntries.describe('Internal or private members and helpers inside this module.'),
+    ...sections('imports', 'modules', 'exports', 'internals'),
+  })
+  .describe('Exportable module, folder, or sub-entry with optional imports, child modules, exports, and internals.');
 export const CodeEntitySchema = union([
   ObjectBlockSchema,
   TypeBlockSchema,
   ClassBlockSchema,
   InstanceBlockSchema,
   FunctionBlockSchema,
+  PackageBlockSchema,
+  ModuleBlockSchema,
 ]);
 /** 函数逻辑区中的结构化键值字段，省略 label 时退化为纯值行并保留可选连线 id */
 export type FunctionBodyField = ZodInput<typeof functionBodyField>;

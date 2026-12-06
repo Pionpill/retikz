@@ -2,7 +2,9 @@ import { convertReactToInputScene } from '@retikz/react';
 import {
   classBlockAdapter,
   functionBlockAdapter,
+  moduleBlockAdapter,
   objectBlockAdapter,
+  packageBlockAdapter,
   typeBlockAdapter,
   instanceBlockAdapter,
 } from '@retikz/standard-vanilla/block';
@@ -31,6 +33,14 @@ export const ClassBlock: StandardEmbeddableComponent<CodeEntityOptions<'classBlo
 export const InstanceBlock: StandardEmbeddableComponent<CodeEntityOptions<'instanceBlock'>> = component(
   'InstanceBlock',
   instanceBlockAdapter,
+);
+export const PackageBlock: StandardEmbeddableComponent<CodeEntityOptions<'packageBlock'>> = component(
+  'PackageBlock',
+  packageBlockAdapter,
+);
+export const ModuleBlock: StandardEmbeddableComponent<CodeEntityOptions<'moduleBlock'>> = component(
+  'ModuleBlock',
+  moduleBlockAdapter,
 );
 export type FunctionBlockProps = Omit<CodeEntityOptions<'functionBlock'>, 'body'> & {
   body?: FunctionBody<ReactElement>;

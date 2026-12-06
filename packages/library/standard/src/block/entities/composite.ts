@@ -26,8 +26,13 @@ const themes = {
   classBlock: ['Class', '#15803d'],
   instanceBlock: ['Instance', '#15803d'],
   functionBlock: ['Function', '#c2410c'],
+  packageBlock: ['Package', '#7c3aed'],
+  moduleBlock: ['Module', '#7c3aed'],
 } as const;
 type FunctionSource = Extract<IRCodeEntity, { type: 'functionBlock' }>;
+type PackageSource = Extract<IRCodeEntity, { type: 'packageBlock' }>;
+type ModuleSource = Extract<IRCodeEntity, { type: 'moduleBlock' }>;
+type ModuleEntry = NonNullable<PackageSource['entries']>[number];
 type Parameter = NonNullable<FunctionSource['params']>[number];
 function parameterText(parameter: Parameter) {
   if (typeof parameter === 'string') return parameter;
@@ -61,6 +66,32 @@ function parameterRow(parameter: Parameter) {
 }
 const textRow = (row: string | { id?: string; text: string }) =>
   typeof row === 'string' ? blockField({ value: row }) : blockField({ id: row.id, value: row.text });
+function moduleEntryRow(entry: ModuleEntry) {
+  if (typeof entry === 'string') return blockField({ value: entry });
+  const { id, name, value, direction } = entry;
+  return value === undefined
+    ? blockField({ id, value: name, direction })
+    : blockField({ id, label: name, value, direction });
+}
+function addModuleSections(source: PackageSource | ModuleSource, sections: Map<SectionKey, Array<IRChild>>) {
+  const groups: ReadonlyArray<readonly [SectionKey, ReadonlyArray<ModuleEntry> | undefined]> =
+    source.type === 'packageBlock'
+      ? [
+          ['dependencies', source.dependencies],
+          ['entries', source.entries],
+          ['modules', source.modules],
+          ['exports', source.exports],
+        ]
+      : [
+          ['imports', source.imports],
+          ['modules', source.modules],
+          ['exports', source.exports],
+          ['internals', source.internals],
+        ];
+  for (const [key, rows] of groups) {
+    if (rows?.length) sections.set(key, rows.map(moduleEntryRow));
+  }
+}
 const isFunctionBodyField = (item: FunctionBodyItem): item is FunctionBodyField =>
   typeof item === 'object' && !('type' in item);
 const isFunctionBodySections = (
@@ -84,7 +115,10 @@ function visibilityOf(member: Member) {
   return typeof member === 'object' ? (member.visibility ?? 'public') : 'public';
 }
 
-function addMemberSections(source: Exclude<IRCodeEntity, FunctionSource>, sections: Map<SectionKey, Array<IRChild>>) {
+function addMemberSections(
+  source: Exclude<IRCodeEntity, FunctionSource | PackageSource | ModuleSource>,
+  sections: Map<SectionKey, Array<IRChild>>,
+) {
   const isClass = source.type === 'classBlock' || source.type === 'instanceBlock';
   const classSource = source.type === 'classBlock' ? source : undefined;
   const overloads =
@@ -158,7 +192,8 @@ function addMemberSections(source: Exclude<IRCodeEntity, FunctionSource>, sectio
 
 /** Project facts onto one Standard Block. Body drawing bindings follow their section when it is reordered. */
 function expand(source: IRCodeEntity) {
-  const { name, description, templates, sectionOrder, color, type } = source;
+  const { name, description, sectionOrder, color, type } = source;
+  const templates = 'templates' in source ? source.templates : undefined;
   const sectionIds: Readonly<Record<string, string | undefined>> | undefined = source.sectionIds;
   const sectionTitles: Readonly<Record<string, string | undefined>> | undefined = source.sectionTitles;
   const sectionFootnotes: Readonly<Record<string, string | undefined>> | undefined = source.sectionFootnotes;
@@ -167,28 +202,41 @@ function expand(source: IRCodeEntity) {
   const [label, defaultColor] = themes[type];
   const sections = new Map<SectionKey, Array<IRChild>>();
   if (templates?.length) sections.set('templates', templates.map(textRow));
-  if (source.type === 'typeBlock') {
-    if (source.definition) sections.set('definition', [textRow(source.definition)]);
-  }
   let bodySections: Array<FunctionBodySection> | undefined;
-  if (source.type === 'functionBlock') {
-    if (source.params?.length) sections.set('params', source.params.map(parameterRow));
-    if (source.body !== undefined) {
-      if (isFunctionBodySections(source.body)) {
-        if (source.body.sections.length) {
-          bodySections = source.body.sections;
-          sections.set('body', []);
+  switch (source.type) {
+    case 'functionBlock': {
+      if (source.params?.length) sections.set('params', source.params.map(parameterRow));
+      if (source.body !== undefined) {
+        if (isFunctionBodySections(source.body)) {
+          if (source.body.sections.length) {
+            bodySections = source.body.sections;
+            sections.set('body', []);
+          }
+        } else {
+          const lines = typeof source.body === 'string' ? [source.body] : source.body;
+          if (lines.length) sections.set('body', lines.map(lowerFunctionBodyItem));
         }
-      } else {
-        const lines = typeof source.body === 'string' ? [source.body] : source.body;
-        if (lines.length) sections.set('body', lines.map(lowerFunctionBodyItem));
       }
+      const result = source.returns;
+      if (typeof result === 'object' && 'fields' in result) {
+        if (result.fields.length) sections.set('returns', result.fields.map(parameterRow));
+      } else if (result !== undefined) sections.set('returns', [textRow(result)]);
+      break;
     }
-    const result = source.returns;
-    if (typeof result === 'object' && 'fields' in result) {
-      if (result.fields.length) sections.set('returns', result.fields.map(parameterRow));
-    } else if (result !== undefined) sections.set('returns', [textRow(result)]);
-  } else addMemberSections(source, sections);
+    case 'packageBlock':
+    case 'moduleBlock':
+      addModuleSections(source, sections);
+      break;
+    case 'typeBlock':
+      if (source.definition) sections.set('definition', [textRow(source.definition)]);
+      addMemberSections(source, sections);
+      break;
+    case 'objectBlock':
+    case 'classBlock':
+    case 'instanceBlock':
+      addMemberSections(source, sections);
+      break;
+  }
   const title = source.type === 'instanceBlock' && source.className ? `${name}: ${source.className}` : name;
   const header = blockHeader({
     suffix: { type: 'node', text: label },
@@ -311,3 +359,9 @@ export const createInstanceBlock = (
 export const createFunctionBlock = (
   options: CodeEntityOptions<'functionBlock'>,
 ): Extract<IRCodeEntity, { type: 'functionBlock' }> => ({ ...options, namespace: 'standard', type: 'functionBlock' });
+export const createPackageBlock = (
+  options: CodeEntityOptions<'packageBlock'>,
+): Extract<IRCodeEntity, { type: 'packageBlock' }> => ({ ...options, namespace: 'standard', type: 'packageBlock' });
+export const createModuleBlock = (
+  options: CodeEntityOptions<'moduleBlock'>,
+): Extract<IRCodeEntity, { type: 'moduleBlock' }> => ({ ...options, namespace: 'standard', type: 'moduleBlock' });
