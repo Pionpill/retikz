@@ -157,6 +157,26 @@ const functionBody = union([
   array(functionBodyItem),
   strictObject({ sections: array(functionBodySection).min(1) }),
 ]);
+const refineBodySections = (
+  value: {
+    body?: ZodInput<typeof functionBody>;
+    sectionIds?: { body?: string };
+    sectionTitles?: { body?: string };
+    sectionFootnotes?: { body?: string };
+  },
+  ctx: Parameters<Parameters<typeof base.superRefine>[0]>[1],
+) => {
+  if (value.body === undefined || typeof value.body === 'string' || Array.isArray(value.body)) return;
+  for (const key of ['sectionIds', 'sectionTitles', 'sectionFootnotes'] as const) {
+    if (value[key]?.body !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [key, 'body'],
+        message: `${key}.body cannot be used with body.sections; set the property on individual body sections instead.`,
+      });
+    }
+  }
+};
 export const FunctionBlockSchema = base
   .extend({
     type: literal('functionBlock'),
@@ -169,20 +189,22 @@ export const FunctionBlockSchema = base
       .describe('Function body text, mixed items of text/key-value fields/drawings, or grouped body sections.'),
     ...sections('templates', 'params', 'body', 'returns'),
   })
-  .superRefine((value, ctx) => {
-    if (value.body === undefined || typeof value.body === 'string' || Array.isArray(value.body)) return;
-    for (const key of ['sectionIds', 'sectionTitles', 'sectionFootnotes'] as const) {
-      if (value[key]?.body !== undefined) {
-        ctx.addIssue({
-          code: 'custom',
-          path: [key, 'body'],
-          message: `${key}.body cannot be used with body.sections; set the property on individual body sections instead.`,
-        });
-      }
-    }
-  })
+  .superRefine(refineBodySections)
   .describe(
     'Callable with parameters, return description, generic parameters, and a non-executable body of text, structured fields, drawings, or sections.',
+  );
+export const LogicBlockSchema = base
+  .omit({ templates: true })
+  .extend({
+    type: literal('logicBlock'),
+    body: functionBody
+      .optional()
+      .describe('Logic body text, mixed items of text/key-value fields/drawings, or grouped body sections.'),
+    ...sections('body'),
+  })
+  .superRefine(refineBodySections)
+  .describe(
+    'Standalone logic, rules, or state transitions composed of text, structured fields, drawings, or grouped sections.',
   );
 export const CodeEntitySchema = union([
   ObjectBlockSchema,
@@ -190,6 +212,7 @@ export const CodeEntitySchema = union([
   ClassBlockSchema,
   InstanceBlockSchema,
   FunctionBlockSchema,
+  LogicBlockSchema,
 ]);
 /** 函数逻辑区中的结构化键值字段，省略 label 时退化为纯值行并保留可选连线 id */
 export type FunctionBodyField = ZodInput<typeof functionBodyField>;
@@ -216,9 +239,10 @@ export type FunctionBody<TChild = IRChild> =
 type Source = ZodInput<typeof CodeEntitySchema>;
 // Keep sparse Block surface options, but type validated body drawings as Core children.
 export type IRCodeEntity =
-  | Exclude<Source, { type: 'functionBlock' | 'typeBlock' }>
+  | Exclude<Source, { type: 'functionBlock' | 'logicBlock' | 'typeBlock' }>
   | (ZodInput<typeof typeShell> & TypeContents)
-  | (Omit<ZodInput<typeof FunctionBlockSchema>, 'body'> & { body?: FunctionBody });
+  | (Omit<ZodInput<typeof FunctionBlockSchema>, 'body'> & { body?: FunctionBody })
+  | (Omit<ZodInput<typeof LogicBlockSchema>, 'body'> & { body?: FunctionBody });
 export type CodeEntityKind = IRCodeEntity['type'];
 type WithoutIdentity<T> = T extends unknown ? Omit<T, 'namespace' | 'type'> : never;
 export type CodeEntityOptions<K extends CodeEntityKind> = WithoutIdentity<Extract<IRCodeEntity, { type: K }>>;
