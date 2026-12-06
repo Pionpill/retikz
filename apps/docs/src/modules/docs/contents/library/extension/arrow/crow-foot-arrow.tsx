@@ -2,10 +2,11 @@ import type { FC } from 'react';
 
 import { defineControlledPreview } from '@/modules/docs/preview';
 
-import { crowFootArrowControls, previewControlContract } from './crow-foot-arrow.controls';
+import { createPreviewControlContract, previewControlContract } from './crow-foot-arrow.controls';
 import { renderCrowFootArrowPreview } from './crow-foot-arrow.preview';
 
-export const previewControls = crowFootArrowControls;
+export { createPreviewControlContract };
+export const previewControls = previewControlContract.controls;
 
 const controlledPreview = defineControlledPreview(previewControlContract, values =>
   renderCrowFootArrowPreview({

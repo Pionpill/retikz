@@ -2,10 +2,11 @@ import type { FC } from 'react';
 
 import { defineControlledPreview } from '@/modules/docs/preview';
 
-import { compoundClipControls, previewControlContract } from './compound-clip.controls';
+import { createPreviewControlContract, previewControlContract } from './compound-clip.controls';
 import { renderCompoundClipPreview } from './compound-clip.preview';
 
-export const previewControls = compoundClipControls;
+export { createPreviewControlContract };
+export const previewControls = previewControlContract.controls;
 
 const controlledPreview = defineControlledPreview(previewControlContract, values =>
   renderCompoundClipPreview({
@@ -19,5 +20,4 @@ export const previewSource = controlledPreview.source;
 
 /** 固定两个圆形 child，并调整其几何参数与组合填充规则 */
 const Demo: FC = controlledPreview.Component;
-
 export default Demo;

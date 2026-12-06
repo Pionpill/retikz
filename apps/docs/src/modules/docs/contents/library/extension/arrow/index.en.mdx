@@ -1,13 +1,13 @@
 ---
-title: arrow · Arrows
-description: Assemble diamond, kite, square, straight-barb, bar, and crow-foot endpoints on demand, with an API reference for each.
+title: Arrows
+description: Assemble diamond, kite, square, straight-barb, bar, and crow-foot path endpoints on demand, with their Definitions and default sizes.
 ---
 
-These arrow Definitions add six optional geometries to path endpoints. After choosing filled, hollow, or open-line shapes, use path `arrow.start` / `arrow.end` to adjust size and color.
+This page provides 6 groups covering 9 optional path endpoint Definitions. After choosing a filled, hollow, or open-stroke marker, configure its size, scale, color, and stroke through `arrow.start` / `arrow.end` on `Path`.
 
 ## Using this topic
 
-Import Definitions such as `diamondArrowDefinition` on demand from `@retikz/extension`, or use `extensionArrowDefinitions` for the full family. Imports do not register endpoints globally. React uses `Layout.compile.arrows`; Vanilla uses `compile.arrows`.
+Import individual Definitions from `@retikz/extension` (such as `diamondArrowDefinition`), or use `extensionArrowDefinitions` for the entire family; use `extensionArrowProviders` when assembling a Core provider graph (see [Composite implementation](/kernel/packages/core/composite)). React accepts them via `Layout.compile.arrows` and Vanilla via `compile.arrows`.
 
 <ComponentPreview files="entry" size="xs" hideCode />
 
@@ -46,7 +46,6 @@ const ir: IRScene = {
     {
       type: 'path',
       arrow: { end: { shape: 'diamond' } },
-
       children: [
         { type: 'step', kind: 'move', to: [0, 0] },
         { type: 'step', kind: 'line', to: [160, 0] },
@@ -95,7 +94,6 @@ const ir: IRScene = {
     {
       type: 'path',
       arrow: { end: { shape: 'diamond' } },
-
       children: [
         { type: 'step', kind: 'move', to: [0, 0] },
         { type: 'step', kind: 'line', to: [160, 0] },
@@ -111,214 +109,135 @@ console.log(svg);
 </DocTab>
 </DocTabs>
 
+All extension arrows share `Path`'s `arrow.start` / `arrow.end` visual options (`length`, `width`, `scale`, `color`, `fill`, `stroke`, `strokeWidth`, and more). See [Arrows](/kernel/components/path/arrow) and the [Path API reference](/kernel/components/path/reference) for the full visual contract and color inheritance rules.
+
 ## Diamond arrows
 
-`diamond` and `openDiamond` are filled and hollow symmetric diamonds. Both default to 11 × 6; the hollow form is stroke-only.
+`diamond` and `openDiamond` provide filled and hollow symmetric diamonds, both defaulting to 11 × 6; the hollow variant renders stroke only.
 
 <ComponentPreview
   files={['diamond-arrows', 'diamond-arrows.preview.tsx']}
   size="sm"
   defaultSourceFile="diamond-arrows.preview.tsx"
+  caption="Adjust color, scale, and hollow stroke width to compare the filled and hollow diamond endpoints."
 />
 
-<DocTabs defaultValue="api">
-<DocTab value="api" label="API reference">
+#### <ApiSourceLink label="diamondArrowDefinition" path="packages/library/extension/src/arrow/definitions/diamond.ts" startLine={8}>diamondArrowDefinition</ApiSourceLink> / <ApiSourceLink label="openDiamondArrowDefinition" path="packages/library/extension/src/arrow/definitions/diamond.ts" startLine={31}>openDiamondArrowDefinition</ApiSourceLink>
 
-#### diamondArrowDefinition / openDiamondArrowDefinition
+| Definition                   | `shape`       | Default length × width | Rendering     |
+| ---------------------------- | ------------- | ---------------------- | ------------- |
+| `diamondArrowDefinition`     | `diamond`     | 11 × 6                 | Filled        |
+| `openDiamondArrowDefinition` | `openDiamond` | 11 × 6                 | Hollow stroke |
 
-Pass these Definitions to `Layout.compile.arrows` or `compile.arrows` and select an endpoint with `arrow.end.shape`:
-
-| Definition                   | `shape`       | Default length × width |
-| ---------------------------- | ------------- | ---------------------- |
-| `diamondArrowDefinition`     | `diamond`     | 11 × 6                 |
-| `openDiamondArrowDefinition` | `openDiamond` | 11 × 6                 |
-
-#### IRArrowStyle
-
-| Field          | Type               | Description                                                       |
-| -------------- | ------------------ | ----------------------------------------------------------------- |
-| `shape`        | `string`           | One of the endpoint names above                                   |
-| `length?`      | `number`           | Nonnegative length along the path                                 |
-| `width?`       | `number`           | Nonnegative width across the path                                 |
-| `color?`       | `string \| number` | Marker color; inherits the path stroke when omitted               |
-| `strokeWidth?` | `number`           | Stroke width for hollow or open contours; ignored by solid shapes |
-
-</DocTab>
-</DocTabs>
-
-Change color, scale, and hollow stroke width to compare their paint.
+Pass these Definitions through `Layout.compile.arrows` or `compile.arrows` and select them via `arrow.start.shape` / `arrow.end.shape`; shared visual options follow [Arrows](/kernel/components/path/arrow).
 
 ## Kite arrows
 
-`kite` and `openKite` put their shoulders toward the path, leaving a longer tip than a symmetric diamond. Both default to 11 × 6.
+`kite` and `openKite` shift their shoulders closer to the incoming path for a longer pointed tip, defaulting to 11 × 6.
 
-<ComponentPreview files="kite-arrows" size="sm" />
+<ComponentPreview
+  files="kite-arrows"
+  size="sm"
+  caption="Vary length and width to see how filled and hollow kite outlines stretch."
+/>
 
-<DocTabs defaultValue="api">
-<DocTab value="api" label="API reference">
+#### <ApiSourceLink label="kiteArrowDefinition" path="packages/library/extension/src/arrow/definitions/kite.ts" startLine={8}>kiteArrowDefinition</ApiSourceLink> / <ApiSourceLink label="openKiteArrowDefinition" path="packages/library/extension/src/arrow/definitions/kite.ts" startLine={31}>openKiteArrowDefinition</ApiSourceLink>
 
-#### kiteArrowDefinition / openKiteArrowDefinition
+| Definition                | `shape`    | Default length × width | Rendering     |
+| ------------------------- | ---------- | ---------------------- | ------------- |
+| `kiteArrowDefinition`     | `kite`     | 11 × 6                 | Filled        |
+| `openKiteArrowDefinition` | `openKite` | 11 × 6                 | Hollow stroke |
 
-Pass these Definitions to `Layout.compile.arrows` or `compile.arrows` and select an endpoint with `arrow.end.shape`:
-
-| Definition                | `shape`    | Default length × width |
-| ------------------------- | ---------- | ---------------------- |
-| `kiteArrowDefinition`     | `kite`     | 11 × 6                 |
-| `openKiteArrowDefinition` | `openKite` | 11 × 6                 |
-
-#### IRArrowStyle
-
-| Field          | Type               | Description                                                       |
-| -------------- | ------------------ | ----------------------------------------------------------------- |
-| `shape`        | `string`           | One of the endpoint names above                                   |
-| `length?`      | `number`           | Nonnegative length along the path                                 |
-| `width?`       | `number`           | Nonnegative width across the path                                 |
-| `color?`       | `string \| number` | Marker color; inherits the path stroke when omitted               |
-| `strokeWidth?` | `number`           | Stroke width for hollow or open contours; ignored by solid shapes |
-
-</DocTab>
-</DocTabs>
-
-Change length and width to see both filled and hollow contours stretch.
+Pass these Definitions through `Layout.compile.arrows` or `compile.arrows` and select them via `arrow.start.shape` / `arrow.end.shape`; shared visual options follow [Arrows](/kernel/components/path/arrow).
 
 ## Square arrows
 
-`square` and `openSquare` default to 8 × 8. The hollow contour is inset before stroking so a heavy stroke stays within marker bounds.
+`square` and `openSquare` default to 8 × 8. The hollow contour is inset slightly so thicker strokes stay cleanly inside the marker bounds.
 
-<ComponentPreview files="square-arrows" size="sm" />
+<ComponentPreview
+  files="square-arrows"
+  size="sm"
+  caption="Vary length, width, and hollow stroke width to compare both square endpoints."
+/>
 
-<DocTabs defaultValue="api">
-<DocTab value="api" label="API reference">
+#### <ApiSourceLink label="squareArrowDefinition" path="packages/library/extension/src/arrow/definitions/square.ts" startLine={8}>squareArrowDefinition</ApiSourceLink> / <ApiSourceLink label="openSquareArrowDefinition" path="packages/library/extension/src/arrow/definitions/square.ts" startLine={29}>openSquareArrowDefinition</ApiSourceLink>
 
-#### squareArrowDefinition / openSquareArrowDefinition
+| Definition                  | `shape`      | Default length × width | Rendering     |
+| --------------------------- | ------------ | ---------------------- | ------------- |
+| `squareArrowDefinition`     | `square`     | 8 × 8                  | Filled        |
+| `openSquareArrowDefinition` | `openSquare` | 8 × 8                  | Hollow stroke |
 
-Pass these Definitions to `Layout.compile.arrows` or `compile.arrows` and select an endpoint with `arrow.end.shape`:
+Pass these Definitions through `Layout.compile.arrows` or `compile.arrows` and select them via `arrow.start.shape` / `arrow.end.shape`; shared visual options follow [Arrows](/kernel/components/path/arrow).
 
-| Definition                  | `shape`      | Default length × width |
-| --------------------------- | ------------ | ---------------------- |
-| `squareArrowDefinition`     | `square`     | 8 × 8                  |
-| `openSquareArrowDefinition` | `openSquare` | 8 × 8                  |
+## Straight barb arrow
 
-#### IRArrowStyle
+`straightBarb` draws an open `>` polyline with stroke only and no fill, defaulting to 8 × 8.
 
-| Field          | Type               | Description                                                       |
-| -------------- | ------------------ | ----------------------------------------------------------------- |
-| `shape`        | `string`           | One of the endpoint names above                                   |
-| `length?`      | `number`           | Nonnegative length along the path                                 |
-| `width?`       | `number`           | Nonnegative width across the path                                 |
-| `color?`       | `string \| number` | Marker color; inherits the path stroke when omitted               |
-| `strokeWidth?` | `number`           | Stroke width for hollow or open contours; ignored by solid shapes |
+<ComponentPreview
+  files="straight-barb-arrow"
+  size="sm"
+  caption="Change length, width, and stroke width to observe how the open barb meets the path."
+/>
 
-</DocTab>
-</DocTabs>
+#### <ApiSourceLink label="straightBarbArrowDefinition" path="packages/library/extension/src/arrow/definitions/straight-barb.ts" startLine={7}>straightBarbArrowDefinition</ApiSourceLink>
 
-Adjust length, width, and hollow stroke to compare the two square endpoints.
+| Definition                    | `shape`        | Default length × width | Rendering   |
+| ----------------------------- | -------------- | ---------------------- | ----------- |
+| `straightBarbArrowDefinition` | `straightBarb` | 8 × 8                  | Open stroke |
 
-## Straight-barb arrow
-
-`straightBarb` is an open `>` polyline. It is neither closed nor filled and defaults to 8 × 8.
-
-<ComponentPreview files="straight-barb-arrow" size="sm" />
-
-<DocTabs defaultValue="api">
-<DocTab value="api" label="API reference">
-
-#### straightBarbArrowDefinition
-
-Pass these Definitions to `Layout.compile.arrows` or `compile.arrows` and select an endpoint with `arrow.end.shape`:
-
-| Definition                    | `shape`        | Default length × width |
-| ----------------------------- | -------------- | ---------------------- |
-| `straightBarbArrowDefinition` | `straightBarb` | 8 × 8                  |
-
-#### IRArrowStyle
-
-| Field          | Type               | Description                                                       |
-| -------------- | ------------------ | ----------------------------------------------------------------- |
-| `shape`        | `string`           | One of the endpoint names above                                   |
-| `length?`      | `number`           | Nonnegative length along the path                                 |
-| `width?`       | `number`           | Nonnegative width across the path                                 |
-| `color?`       | `string \| number` | Marker color; inherits the path stroke when omitted               |
-| `strokeWidth?` | `number`           | Stroke width for hollow or open contours; ignored by solid shapes |
-
-</DocTab>
-</DocTabs>
-
-Change length, width, and stroke width to inspect the open barb and its path contact.
+Pass this Definition through `Layout.compile.arrows` or `compile.arrows` and select it via `arrow.start.shape` / `arrow.end.shape`; shared visual options follow [Arrows](/kernel/components/path/arrow).
 
 ## Bar endpoint
 
-`bar` draws an open line perpendicular to the path at its endpoint. It defaults to 8 × 8 and has no fixed domain meaning.
+`bar` draws an open line segment perpendicular to the path at the endpoint, defaulting to 8 × 8. `length` controls the marker box span along the path (affecting endpoint shortening), `width` controls the bar height, and `strokeWidth` styles the marker stroke.
 
-<ComponentPreview files={['bar-arrow', 'bar-arrow.preview.tsx']} size="sm" defaultSourceFile="bar-arrow.preview.tsx" />
+<ComponentPreview
+  files={['bar-arrow', 'bar-arrow.preview.tsx']}
+  size="sm"
+  defaultSourceFile="bar-arrow.preview.tsx"
+  caption="Adjust length, width, and stroke width to observe the perpendicular bar at the path endpoint."
+/>
 
-<DocTabs defaultValue="api">
-<DocTab value="api" label="API reference">
+#### <ApiSourceLink label="barArrowDefinition" path="packages/library/extension/src/arrow/definitions/bar.ts" startLine={8}>barArrowDefinition</ApiSourceLink>
 
-#### barArrowDefinition
+| Definition           | `shape` | Default length × width | Rendering   |
+| -------------------- | ------- | ---------------------- | ----------- |
+| `barArrowDefinition` | `bar`   | 8 × 8                  | Open stroke |
 
-Pass these Definitions to `Layout.compile.arrows` or `compile.arrows` and select an endpoint with `arrow.end.shape`:
-
-| Definition           | `shape` | Default length × width |
-| -------------------- | ------- | ---------------------- |
-| `barArrowDefinition` | `bar`   | 8 × 8                  |
-
-#### IRArrowStyle
-
-| Field          | Type               | Description                                                       |
-| -------------- | ------------------ | ----------------------------------------------------------------- |
-| `shape`        | `string`           | One of the endpoint names above                                   |
-| `length?`      | `number`           | Nonnegative length along the path                                 |
-| `width?`       | `number`           | Nonnegative width across the path                                 |
-| `color?`       | `string \| number` | Marker color; inherits the path stroke when omitted               |
-| `strokeWidth?` | `number`           | Stroke width for hollow or open contours; ignored by solid shapes |
-
-</DocTab>
-</DocTabs>
-
-Length sets the span along the path, width sets the bar span, and line width affects only the marker.
+Pass this Definition through `Layout.compile.arrows` or `compile.arrows` and select it via `arrow.start.shape` / `arrow.end.shape`; shared visual options follow [Arrows](/kernel/components/path/arrow).
 
 ## Crow-foot endpoint
 
-`crowFoot` draws three open rays from the path contact point and defaults to 8 × 8. Relationship diagrams can use it for multiplicity, but the geometry has no fixed domain meaning.
+`crowFoot` draws three open rays fanning out from the path contact point, defaulting to 8 × 8, commonly used for cardinality notation in entity-relationship diagrams.
 
 <ComponentPreview
   files={['crow-foot-arrow', 'crow-foot-arrow.preview.tsx']}
   size="sm"
   defaultSourceFile="crow-foot-arrow.preview.tsx"
+  caption="Adjust size, color, and stroke width to inspect how the three rays meet the path."
 />
 
-<DocTabs defaultValue="api">
-<DocTab value="api" label="API reference">
+#### <ApiSourceLink label="crowFootArrowDefinition" path="packages/library/extension/src/arrow/definitions/crow-foot.ts" startLine={8}>crowFootArrowDefinition</ApiSourceLink>
 
-#### crowFootArrowDefinition
+| Definition                | `shape`    | Default length × width | Rendering   |
+| ------------------------- | ---------- | ---------------------- | ----------- |
+| `crowFootArrowDefinition` | `crowFoot` | 8 × 8                  | Open stroke |
 
-Pass these Definitions to `Layout.compile.arrows` or `compile.arrows` and select an endpoint with `arrow.end.shape`:
-
-| Definition                | `shape`    | Default length × width |
-| ------------------------- | ---------- | ---------------------- |
-| `crowFootArrowDefinition` | `crowFoot` | 8 × 8                  |
-
-#### IRArrowStyle
-
-| Field          | Type               | Description                                                       |
-| -------------- | ------------------ | ----------------------------------------------------------------- |
-| `shape`        | `string`           | One of the endpoint names above                                   |
-| `length?`      | `number`           | Nonnegative length along the path                                 |
-| `width?`       | `number`           | Nonnegative width across the path                                 |
-| `color?`       | `string \| number` | Marker color; inherits the path stroke when omitted               |
-| `strokeWidth?` | `number`           | Stroke width for hollow or open contours; ignored by solid shapes |
-
-</DocTab>
-</DocTabs>
-
-Change marker size, color, and stroke to inspect where the three rays meet the path.
+Pass this Definition through `Layout.compile.arrows` or `compile.arrows` and select it via `arrow.start.shape` / `arrow.end.shape`; shared visual options follow [Arrows](/kernel/components/path/arrow).
 
 ## Further reading
 
 <LinkedSections
   items={[
-    { title: 'Custom Arrows', description: 'Define an endpoint geometry', url: '/kernel/components/path/custom-arrow' },
-    { title: 'Extension', description: 'Browse other optional capabilities', url: '/library/extension/introduction' },
+    {
+      title: 'Path arrows (Kernel)',
+      description: 'Learn shared visual fields, scaling, and color inheritance for path arrows',
+      url: '/kernel/components/path/arrow',
+    },
+    {
+      title: 'Custom arrows',
+      description: 'Define and register your own endpoint arrow geometry',
+      url: '/kernel/components/path/custom-arrow',
+    },
   ]}
 />
