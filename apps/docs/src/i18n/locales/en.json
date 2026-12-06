@@ -247,7 +247,7 @@
     "extensionRibbonCustomUsage": "Custom usage",
     "extensionAnimation": "Animation presets",
     "extension": "Extension",
-    "extensionNavigationDescription": "Add optional node shapes, arrows, clips and ribbons"
+    "extensionNavigationDescription": "Add optional node shapes, arrows, clips, ribbons, and animation presets"
   },
   "schematic": {
     "label": "Schematic",
