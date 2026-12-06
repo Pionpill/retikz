@@ -1,9 +1,9 @@
 ---
 title: 快速开始
-description: 安装 Extension，在 React 或 Vanilla 中绘制一个十字形节点。
+description: 安装 Extension，在 React 或 Vanilla 中显式装配定义并绘制一个十字形节点。
 ---
 
-这个例子绘制一个十字形节点。选择适合项目的入口，导入形状定义，并在当前图中显式启用它。发布包使用 ES modules，Node.js 环境要求 22.12 或更高版本。
+本例从 `@retikz/extension` 导入十字形定义，并在当前图中显式启用它来绘制一个蓝色十字形节点。发布包采用 ES modules，Node.js 环境要求 22.12 或更高版本。
 
 ## 安装与使用
 
@@ -12,16 +12,21 @@ description: 安装 Extension，在 React 或 Vanilla 中绘制一个十字形�
 
 <PackageManagerInstall packages="@retikz/extension @retikz/react react react-dom" />
 
-在已有 React 应用中渲染以下组件；React 与 React DOM 要求 18 或更高版本：
+在已有 React 应用中渲染以下组件（React 与 React DOM 要求 18 或更高版本）：
 
 ```tsx
-import type { FC } from 'react';
 import { crossShapeDefinition } from '@retikz/extension';
 import { Layout, Node } from '@retikz/react';
+import type { FC } from 'react';
 
 export const Example: FC = () => (
   <Layout compile={{ shapes: [crossShapeDefinition] }}>
-    <Node position={[0, 0]} shape="cross" fill="#38bdf8" layout={{ minimumSize: { width: 80, height: 80 } }} />
+    <Node
+      position={[0, 0]}
+      shape="cross"
+      style={{ fill: '#38bdf8' }}
+      layout={{ minimumSize: { width: 80, height: 80 } }}
+    />
   </Layout>
 );
 ```
@@ -30,6 +35,7 @@ export const Example: FC = () => (
 
 ```tsx
 import { createRoot } from 'react-dom/client';
+
 import { Example } from './Example';
 
 const root = document.getElementById('root');
@@ -41,26 +47,24 @@ if (root) createRoot(root).render(<Example />);
 
 <PackageManagerInstall packages="@retikz/extension @retikz/vanilla" />
 
-以下代码返回可以保存为文件或显示在页面中的完整 SVG 字符串：
+以下代码编译场景并返回可直接保存或插入页面的完整 SVG 字符串：
 
 ```ts
 import { crossShapeDefinition } from '@retikz/extension';
-import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
+import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
 
-const compileResult = compileToScene(
-  scene({
-    children: [
-      {
-        type: 'node',
-        position: [0, 0],
-        shape: 'cross',
-        fill: '#38bdf8',
-        layout: { minimumSize: { width: 80, height: 80 } },
-      },
-    ],
-  }),
-  { compile: { shapes: [crossShapeDefinition] } },
-);
+const input = scene({
+  children: [
+    node({
+      position: [0, 0],
+      shape: 'cross',
+      style: { fill: '#38bdf8' },
+      layout: { minimumSize: { width: 80, height: 80 } },
+    }),
+  ],
+});
+
+const compileResult = compileToScene(input, { compile: { shapes: [crossShapeDefinition] } });
 const svg = renderToSvg(compileResult.scene);
 console.log(svg);
 ```
@@ -68,10 +72,51 @@ console.log(svg);
 </DocTab>
 </DocTabs>
 
-两种入口都得到一个蓝色十字形。`shape: 'cross'` 选择形状，`crossShapeDefinition` 提供该形状的绘制规则；两者需要配套使用。
+## 运行结果与装配规则
 
-同一张图可以按类别装入多个 Definition：React 使用 `Layout.compile`，Vanilla 使用 `compile`。需要整组官方定义时，可使用各能力页列出的 `extensionShapeDefinitions`、`extensionArrowDefinitions` 或 `extensionClipDefinitions`。
+两种入口都会输出一个 80 × 80 的蓝色十字形节点。图元上的 `shape: 'cross'` 声明要使用的形状名称，编译配置中的 `crossShapeDefinition` 提供对应的绘制规则，两者配对生效；未传入对应 Definition 时编译会直接报错。
+
+## 通过 `compile` 装配能力
+
+React 的 `<Layout compile={...}>` 与 Vanilla 的 `compileToScene(input, { compile: ... })` 共享同一套 `compile` 选项，不同类别的绘图定义按对应属性分别传入。上面的示例只传入了单个定义，有利于按需打包；如果同一张图要启用一整类扩展，也可以直接传入对应的整组数组：
+
+| 能力类别 | `compile` 属性     | 单个按需传入（示例）       | 整组传入                                                                                   |
+| -------- | ------------------ | -------------------------- | ------------------------------------------------------------------------------------------ |
+| 节点形状 | `compile.shapes`   | `[crossShapeDefinition]`   | `extensionShapeDefinitions`                                                                |
+| 箭头     | `compile.arrows`   | `[diamondArrowDefinition]` | `extensionArrowDefinitions`                                                                |
+| 裁剪     | `compile.clips`    | `[circleClipDefinition]`   | `extensionClipDefinitions`                                                                 |
+| 流带     | `compile.paths`    | `[ribbonPathDefinition]`   | `[ribbonPathDefinition]`（含自定义端帽或宽度曲线时改用 `createRibbonPathDefinition(...)`） |
+| 动画预设 | 无需传入 `compile` | `animations={[pulse()]}`   | 直接调用预设工厂组合数组，不经 `compile` 注册                                              |
+
+同一张图可以同时配置多个属性，按需混用单个定义与整组定义：
+
+```tsx
+import {
+  extensionArrowDefinitions,
+  extensionShapeDefinitions,
+  pathClipDefinition,
+  ribbonPathDefinition,
+} from '@retikz/extension';
+
+<Layout
+  compile={{
+    shapes: extensionShapeDefinitions,
+    arrows: extensionArrowDefinitions,
+    clips: [pathClipDefinition],
+    paths: [ribbonPathDefinition],
+  }}
+>
+  {/* Node / Path / Scope */}
+</Layout>;
+```
 
 ## 延伸阅读
 
-[节点形状](/library/extension/shape)展示其它轮廓与装配方式。
+<LinkedSections
+  items={[
+    { title: 'shape · 节点形状', description: '浏览可选节点轮廓及其参数与交互预览', url: '/library/extension/shape' },
+    { title: 'arrow · 箭头', description: '为路径装配更多端点箭头样式', url: '/library/extension/arrow' },
+    { title: 'ribbon · 流带', description: '沿中心线或边界绘制可变宽度流带', url: '/library/extension/ribbon' },
+    { title: 'animation · 动画预设', description: '用纯函数工厂为图元添加动效', url: '/library/extension/animation' },
+  ]}
+/>

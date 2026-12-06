@@ -1,48 +1,82 @@
 ---
 title: Extension
-description: Add node shapes, arrows, clips, and ribbons to your drawings.
+description: Add optional node shapes, arrows, clips, ribbons, and animation presets to enrich existing primitives.
 ---
 
-Extension provides ready-to-use drawing definitions. A connection diagram can combine cylinder nodes, diamond arrows, and ribbons; select each capability and explicitly enable it for the current drawing.
+Extension provides official, opt-in extensions for existing Retikz primitives, covering node shapes, path arrows, clipping regions, ribbon paths, and animation effect presets. Import only what each drawing needs and enable it explicitly; every drawing definition follows Core's public extension protocol and loads through the same entry point as custom definitions.
 
 ## Responsibilities at a glance
 
-| Capability        | Purpose                   |
-| ----------------- | ------------------------- |
-| Node shapes       | Define node outlines      |
-| Arrows            | Mark path endpoints       |
-| Clips             | Restrict visible content  |
-| Ribbons           | Draw paths with width     |
-| Animation presets | Generate animation tracks |
+| Capability        | Responsibility                                                                | When to read                                                       |
+| ----------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Node shapes       | Add cross, trapezoid, cylinder, sector, star, and custom contour outlines     | When built-in rectangle, circle, and diamond shapes are not enough |
+| Arrows            | Add diamond, kite, square, straight-barb, bar, and crow-foot path endpoints   | When paths need additional endpoint markers                        |
+| Clips             | Add circle, ellipse, polygon, path, and compound clipping regions for `Scope` | When nested content should be masked to a geometric boundary       |
+| Ribbons           | Draw variable-width, capped, or precomputed-boundary bands with `Path`        | When building Sankey flows, chord bands, or tapered connectors     |
+| Animation presets | Provide pure-function track factories for growth, pulse, spin, flash, wiggle  | When adding common entrance or emphasis motions to elements        |
 
 ## Installation and usage
 
 <PackageManagerInstall packages="@retikz/extension" />
 
-Import all capabilities from the root and pass selected definitions to your drawing entry:
+Import every capability by name from the `@retikz/extension` root:
 
 ```ts
-import { crossShapeDefinition, diamondArrowDefinition } from '@retikz/extension';
+import { crossShapeDefinition, diamondArrowDefinition, pulse } from '@retikz/extension';
 ```
 
-Both React's `Layout.compile` and Vanilla's `compile` rendering options accept these definitions. The [quick start](/library/extension/get-start) includes host installation, complete code, and the expected result.
+- **Drawing definitions** (node shapes, arrows, clips, ribbons): pass them to `Layout.compile` in React or the `compile` option of `compileToScene` in Vanilla so they apply only to the current drawing.
+- **Animation presets**: pure factories that return JSON animation tracks for an element's `animations` prop directly, requiring no registration in `compile`.
+
+See [Quick start](/library/extension/get-start) for host installation, complete React and Vanilla code, and the expected output.
+
+## Boundary with sibling packages
+
+Extension enriches **how existing primitives are drawn**—such as giving a `Node` a cylinder outline or drawing a `Path` as a ribbon. [Standard](/library/standard) encapsulates **reusable composite drawing objects** such as Array, Block, Surface, and Legend. Both build on the shared scene contract and compose freely in the same drawing.
 
 ## Contents
 
 <LinkedSections
   items={[
-    { title: 'Introduction', description: 'Introduction', url: '/library/extension/introduction' },
-    { title: 'Quick start', description: 'Quick start', url: '/library/extension/get-start' },
     {
-      title: 'Design Philosophy',
-      description: 'See how drawing definitions extend existing primitives',
-      url: '/library/extension/design',
+      title: 'Introduction',
+      description: 'See what Extension provides, how it loads, and where it fits',
+      url: '/library/extension/introduction',
     },
-    { title: 'Changelog', description: 'Changelog', url: '/library/extension/changelog' },
-    { title: 'Node shapes', description: 'Node shapes', url: '/library/extension/shape' },
-    { title: 'Arrows', description: 'Arrows', url: '/library/extension/arrow' },
-    { title: 'Clips', description: 'Clips', url: '/library/extension/clip' },
-    { title: 'Ribbons', description: 'Ribbons', url: '/library/extension/ribbon' },
-    { title: 'Animation presets', description: 'Animation presets', url: '/library/extension/animation' },
+    {
+      title: 'Quick start',
+      description: 'Install Extension and render your first cross node in React or Vanilla',
+      url: '/library/extension/get-start',
+    },
+    {
+      title: 'Changelog',
+      description: 'Track release updates and migration notes',
+      url: '/library/extension/changelog',
+    },
+    {
+      title: 'Node shapes',
+      description: 'Assemble cross, cylinder, sector, star, and custom contour node shapes',
+      url: '/library/extension/shape',
+    },
+    {
+      title: 'Arrows',
+      description: 'Assemble diamond, kite, square, straight-barb, bar, and crow-foot endpoints',
+      url: '/library/extension/arrow',
+    },
+    {
+      title: 'Clips',
+      description: 'Assemble circle, ellipse, polygon, path, and compound Scope clips',
+      url: '/library/extension/clip',
+    },
+    {
+      title: 'Ribbon',
+      description: 'Draw centerline ribbons, custom caps, and precomputed-boundary bands',
+      url: '/library/extension/ribbon',
+    },
+    {
+      title: 'Animation presets',
+      description: 'Generate animation tracks with growth, pulse, spin, flash, and wiggle factories',
+      url: '/library/extension/animation',
+    },
   ]}
 />
