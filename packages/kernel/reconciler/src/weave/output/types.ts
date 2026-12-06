@@ -1,7 +1,8 @@
 import type { GroupPrimitive, IRAnimationTrack, Scene, ScenePrimitive, SceneResources } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
-import type { SceneIdentity } from '../compile';
+import type { SceneIdentity } from '../../compile';
+import type { WeaveEntry } from '../shared';
 
 /** 一个最终图元在提交会话中的身份与事件归属 */
 export type SceneBinding = Readonly<{
@@ -20,7 +21,7 @@ export type SceneSubtree = Readonly<{
 }>;
 
 /** 完整图元自身属性；结构由插入、移动和删除补丁独立更新 */
-type ScenePrimitiveOwn =
+export type ScenePrimitiveOwn =
   | Exclude<ScenePrimitive, GroupPrimitive>
   | (Omit<GroupPrimitive, 'children'> & { children?: never });
 
@@ -38,3 +39,31 @@ export type SceneOutputPatch =
 export type SceneCommit =
   | Readonly<{ kind: 'snapshot'; revision: number; scene: Scene; identities: ReadonlyArray<SceneBinding> }>
   | Readonly<{ kind: 'patch'; baseRevision: number; revision: number; patches: ReadonlyArray<SceneOutputPatch> }>;
+
+/** 只在事务成功后发布与消息对应的下一版匹配基线 */
+export type PreparedWeaveSceneOutput = Readonly<{ message: SceneCommit; publish: () => void }>;
+
+/** 当前绘制位置；只在本批输出已完成排序后使用 */
+export type OutputRow = {
+  binding: SceneBinding;
+  primitive: ScenePrimitive;
+  parent: SceneIdentity;
+  before?: SceneIdentity;
+  index: number;
+  depth: number;
+  author: WeaveEntry;
+  slot: string;
+  children?: Array<OutputRow>;
+};
+
+/** 只保留下一次身份匹配、属性比较和移动判断需要的旧事实 */
+export type PublishedRow = Pick<OutputRow, 'binding'> & {
+  own: ScenePrimitiveOwn;
+};
+
+/** 已发布图元在父级绘制序列中的双向链表指针 */
+export type OutputOrderLink = {
+  parent: SceneIdentity;
+  previous?: SceneIdentity;
+  next?: SceneIdentity;
+};

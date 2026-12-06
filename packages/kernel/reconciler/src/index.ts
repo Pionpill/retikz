@@ -36,6 +36,13 @@ export type {
 } from './compile';
 export * from './error';
 export * from './reconcile';
-export type * from './scene';
 export { WeaveElementPatchKind } from './weave';
-export type { WeaveBatch, WeaveElementPatch, WeaveTarget } from './weave';
+export type {
+  SceneBinding,
+  SceneCommit,
+  SceneOutputPatch,
+  SceneSubtree,
+  WeaveBatch,
+  WeaveElementPatch,
+  WeaveTarget,
+} from './weave';
