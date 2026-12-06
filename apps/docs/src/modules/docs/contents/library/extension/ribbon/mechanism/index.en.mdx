@@ -1,278 +1,189 @@
 ---
 title: Implementation
-description: How Ribbon compiles a Path into a Scene outline
+description: Trace how Ribbon compiles an open centerline or precomputed boundaries into a Scene Path outline and cap labels.
 ---
 
-This page traces how an assembled Path Definition compiles Ribbon into an ordinary Scene Path. Read [Basic usage](/library/extension/ribbon/usage) first.
+Starting from an assembled Ribbon Path Definition, this page traces how Ribbon normalizes options, derives outline geometry, positions labels, and emits standard Scene Paths. Read [Basic usage](/library/extension/ribbon/usage) and [Extended usage](/library/extension/ribbon/extended) first.
 
-## Compile flow
+## Data structures and compilation chain
 
-The diagram reads from left to right and separates shared Path host services from Ribbon's two modes. Blue nodes are orchestrated by Extension:
+Ribbon introduces no custom renderer primitive: authored centerlines or precomputed boundaries are validated into canonical options during compilation and lowered into a closed standard Scene Path plus label primitives.
 
-<ComponentPreview files="ribbon-compile-flow" hideCode type="flow" size="sm" />
+<DocColumns cols={3}>
+<DocColumn title="IRRibbonPath" description="Sparse authored input">
 
-Both modes reuse Core `materializePath`: `centerline` materializes `children`, builds the outline, and uses Core to compile labels; `boundary` materializes `upper` / `lower` and closes the authored sides directly. Both branches converge on shared transforms and output; renderers do not interpret Ribbon-specific fields.
+```text showLineNumbers={false}
+IRRibbonPath
+├── kind: 'ribbon'
+├── children? / upper & lower?
+├── kindOptions
+│   ├── mode? ('centerline' | 'boundary')
+│   ├── width? / sampling? / align?
+│   ├── start? / end? (direction, cap, label)
+│   └── label? (centerline)
+└── style / rotate / scale
+```
 
-The responsibilities in one compile are:
+</DocColumn>
+<DocColumn title="CanonicalRibbonOptions" description="Schema-validated canonical form">
 
-1. Core reads the open Path host, looks up the Definition for `kind`, and parses the subject with that Definition's complete schema
-2. The Extension Ribbon Definition resolves `kindOptions`, calls Core `materializePath` for commands after target, anchor, and Step lowering
-3. Extension applies width, sampling, alignment, caps, and profiles, then asks Core `emitHostLabels` to compile centerline labels and `emitBoundaryLabels` to compile endpoint labels
-4. Extension calls Core `wrapOutput` to apply Path rotate / scale to the outline and labels; Core wraps Scope, transforms, bounds, provenance, and diagnostics; renderers consume an ordinary Scene Path
+```text showLineNumbers={false}
+CanonicalRibbonOptions
+├── mode: 'centerline' | 'boundary'
+├── centerline only
+│   ├── width (stops sorted by offset)
+│   ├── sampling (defaults to fixed 64)
+│   ├── align (defaults to 'center')
+│   ├── start / end (direction, cap filled)
+│   └── label?
+└── boundary only: upper / lower
+```
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Ribbon Definition and profile injection',
-      path: 'packages/library/extension/src/ribbon/definition.ts',
-      startLine: 14,
-      endLine: 40,
-    },
-    {
-      label: 'Ribbon provider contribution',
-      path: 'packages/library/extension/src/ribbon/provider.ts',
-      startLine: 5,
-      endLine: 60,
-    },
-    {
-      label: 'Core host-neutral Path services',
-      path: 'packages/kernel/core/src/contract/path/path.ts',
-    },
-    {
-      label: 'Core Path lookup and subject-schema parsing',
-      path: 'packages/kernel/core/src/resolve/path/provider.ts',
-      startLine: 27,
-      endLine: 42,
-    },
-    {
-      label: 'Core path materialization and host-label orchestration',
-      path: 'packages/kernel/core/src/compile/path/host/context.ts',
-    },
-    {
-      label: 'Ribbon outline and label output',
-      path: 'packages/library/extension/src/ribbon/geometry/compile.ts',
-    },
-  ]}
-/>
+</DocColumn>
+<DocColumn title="Scene Path" description="Standard renderer output">
 
-## centerline: sample and construct both sides
+```text showLineNumbers={false}
+Scene Output
+├── PathPrimitive (closed outline)
+│   ├── left side → end cap
+│   └── reversed right side → start cap → close
+├── TextPrimitive[] (centerline + cap labels)
+└── shared transforms / bounds / diagnostics
+```
 
-`centerline` takes one open centerline and a width rule. The centerline determines the flow direction, while width determines the size of each cross-section along it. The rendered result is a closed outline bounded by two sides and endpoint caps.
+</DocColumn>
+</DocColumns>
 
-The diagram uses the same cubic Bézier centerline with a fixed width of 24 and 7 samples. Gray dotted lines mark the centerline and teaching guides; blue and orange consistently identify the left and right sides:
+| Group              | Fields                                          | Role across stages                                                                                     |
+| ------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Construction mode  | `mode`, `children`, `upper` / `lower`           | Selects centerline sampling vs precomputed boundary closing; branches are mutually exclusive in schema |
+| Width and sampling | `width`, `sampling`, `align`                    | Centerline-only rules controlling sample locations and left/right width distribution                   |
+| Sections and caps  | `start` / `end` `direction`, `cap`              | Overrides endpoint section axes and emits open cap command chains joining both sides                   |
+| Labels and styling | `kindOptions.label`, `start/end.label`, `style` | Centerline labels track arc-length tangents; cap labels track cap support lines; style uses host rules |
 
-<ComponentPreview files="ribbon-centerline-geometry" hideCode type="illustration" size="md" />
+The diagram below traces the horizontal compilation spine across Core Path parsing, option normalization, the two construction mode branches (blue), and shared host registries:
 
-From left to right, sample the centerline, offset each point by 12 along its normal in both directions, then interpolate each sequence of side points and close both ends. A real Ribbon draws the final filled region; points and guides are overlaid for explanation.
+<ComponentPreview files="ribbon-compile-flow" mode="simple" type="flow" />
 
-### Sample by arc length and retain feature positions
+One compilation runs through four stages:
 
-Materialized lines, Bézier curves, and arcs become curve segments that provide positions and unit tangents. The implementation calculates each segment's length and accumulates the total length $L$. The normalized `offset` is the fraction of distance traveled along the entire path. For example, `offset = 0.5` is halfway along its length, rather than each segment's parameter midpoint. Lines and circular arcs use analytic lengths; Bézier curves and elliptical arcs use numerical approximations. Distance-to-parameter inversion reuses the same Math length model.
+1. During Path lookup, Core resolves `kind: 'ribbon'` to the assembled <ApiSourceLink label="ribbonPathDefinition" path="packages/library/extension/src/ribbon/definition.ts" startLine={47}>`ribbonPathDefinition`</ApiSourceLink> (or one built via <ApiSourceLink label="createRibbonProviderContribution" path="packages/library/extension/src/ribbon/provider.ts" startLine={39}>`createRibbonProviderContribution`</ApiSourceLink>) and parses the full subject with `RibbonPathSchema`.
+2. The entry point <ApiSourceLink label="compileRibbonPath" path="packages/library/extension/src/ribbon/geometry/compile.ts" startLine={92}>`compileRibbonPath`</ApiSourceLink> sorts width stops via <ApiSourceLink label="resolveRibbonOptions" path="packages/library/extension/src/ribbon/resolve.ts" startLine={18}>`resolveRibbonOptions`</ApiSourceLink>, then invokes Core's `materializePath` to finish target resolution, anchor lookup, and step lowering.
+3. Extension builds the closed outline: `centerline` samples cross-sections, attaches caps, and emits centerline and cap labels through Core host helpers; `boundary` closes the authored curves directly.
+4. Core's `wrapOutput` applies Path-level `rotate` / `scale` around the combined outline-and-label bounds and attaches provenance and diagnostics so renderers consume ordinary Scene Paths.
 
-`sampling` determines the base sample count $N$:
+## centerline: sampling and rebuilding both sides
 
-- `fixed` uses `samples` directly, with a default of 64
-- `adaptive` uses the total length and target spacing `tolerance`, bounded by `maxSamples`:
+`centerline` starts from an open centerline and a width rule. The centerline sets flow direction, the width rule sets cross-section thickness, and the emitted contour is closed by left/right sides and both caps.
+
+The figure below uses the same cubic Bézier centerline (fixed width 24, 7 samples). Gray dotted lines mark the centerline and guides; blue and orange always track the left and right sides:
+
+<ComponentPreview files="ribbon-centerline-geometry" mode="simple" type="illustration" />
+
+From left to right, Ribbon samples the centerline by arc length, offsets each sample by 12 along its normal to both sides, connects each side with a through-point curve, and closes the ends. The final panel renders the real filled Ribbon with guides overlaid.
+
+### Arc-length sampling with preserved feature points
+
+Materialized lines, Bézier curves, and arcs are converted by <ApiSourceLink label="segmentsFromCommands" path="packages/library/extension/src/ribbon/geometry/centerline.ts" startLine={266}>`segmentsFromCommands`</ApiSourceLink> into queryable curve segments with accumulated total length $L$. Normalized `offset` always means arc-length fraction along the whole path (`offset = 0.5` is half the total length, not a per-segment parameter midpoint); lines and circular arcs use analytic lengths while Béziers and elliptical arcs reuse Math's numeric length and distance inversion (see <ApiSourceLink label="sampleAtDistance" path="packages/library/extension/src/ribbon/geometry/centerline.ts" startLine={235}>`sampleAtDistance`</ApiSourceLink>).
+
+Base sample count $N$ is calculated by <ApiSourceLink label="resolveSampleCount" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={109}>`resolveSampleCount`</ApiSourceLink>:
+
+- `fixed` uses `samples` directly (defaulting to 64 when `sampling` is omitted)
+- `adaptive` estimates sample count from total length $L$ and target spacing `tolerance`, capped by `maxSamples`:
 
 $$
 N = \max\left(2,\min\left(\mathrm{maxSamples},\left\lceil\frac{L}{\mathrm{tolerance}}\right\rceil+1\right)\right)
 $$
 
-Base sample positions are $i/(N-1)$, including both endpoints. `adaptive` adjusts the base count for the whole path; it does not recursively subdivide by local curvature or guarantee an outline error bound.
+Base offsets sit at $i/(N-1)$ including endpoints. `adaptive` sets global sample density rather than recursive curvature subdivision. All original segment joins and width `stops` are merged, sorted, and deduplicated into the sample list so short segments, sharp corners, and width knots are never skipped.
 
-All original segment joints and width `stops` are then added, sorted, and deduplicated. Thus `samples` / `maxSamples` bound the base count, while feature positions can increase the final cross-section count. Short segments, corners, and width stops are retained even when uniform sampling would miss them.
+### Connecting cross-sections into through-point curves
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Segment lengths and distance inversion',
-      path: 'packages/library/extension/src/ribbon/geometry/centerline.ts',
-      startLine: 208,
-      endLine: 251,
-    },
-    {
-      label: 'Base sample count',
-      path: 'packages/library/extension/src/ribbon/geometry/width.ts',
-      startLine: 104,
-      endLine: 111,
-    },
-    {
-      label: 'Retain segment joints and width stops',
-      path: 'packages/library/extension/src/ribbon/geometry/outline/sampled.ts',
-      startLine: 74,
-      endLine: 98,
-    },
-  ]}
-/>
+At each sample, <ApiSourceLink label="ribbonCrossSection" path="packages/library/extension/src/ribbon/geometry/outline/cross-section.ts" startLine={34}>`ribbonCrossSection`</ApiSourceLink> offsets left and right boundary points from the center, tangent, and width: `align="center"` splits half-width to each side, `left` / `right` puts full width on one side, and explicit endpoint `direction` replaces only the start or end section axis.
 
-### Connect cross-sections with interpolating curves
+Helper <ApiSourceLink label="outlineCommands" path="packages/library/extension/src/ribbon/geometry/outline/sampled.ts" startLine={69}>`outlineCommands`</ApiSourceLink> assembles the closed contour:
 
-Each sample provides a center point, tangent, and width. By default, side points are offset along the tangent normal: `align="center"` allocates half the width to each side, while `left` or `right` allocates all width to one side. Explicit endpoint `direction` replaces only the first or last cross-section axis. This produces one sequence of boundary points per side.
+1. Splits at tangent-discontinuous segment joins and `step` width jumps so each side evaluates pre- and post-join tangents/widths cleanly (exact 180° centerline reversals fail compilation).
+2. Deduplicates adjacent coincident points per span: two-point spans become straight lines, while three or more points are interpolated with centripetal Catmull–Rom converted to cubic Bézier commands, with straight bevel/step connectors between spans.
+3. Applies any non-zero cap `extension` to shift endpoint attachments along the outward normal before building the sides, then closes in order: forward left side → end cap → reversed right side → start cap → `close`.
 
-Each side is connected independently:
+Sampled sides are therefore through-point curves over offset samples rather than exact analytic offset curves; increasing samples refines geometric fidelity.
 
-1. Split into separate chunks at segment joints with discontinuous tangents and at `step` width jumps. Sample incoming and outgoing tangents and widths separately at the same joint, retaining the corner or width step. A complete centerline reversal at a joint raises an error
-2. Remove adjacent duplicate points in each chunk. Two points produce a line; three or more use centripetal Catmull–Rom interpolation converted to cubic Bézier commands. The curve passes through the boundary samples, rather than shifting the centerline's control handles to each side
-3. Join chunks with straight lines to form bevel corners or width steps; interpolation does not smooth across these breaks
-4. Assemble “left side forward → end cap → right side reversed → start cap → close” into one closed Path. If a cap has an extension, update the side endpoints before constructing the side curves
+### Multi-stop width curves
 
-Sampled sides therefore usually use interpolating curves, with lines for two-point chunks and explicit breaks. More samples add geometric detail, but the sides remain interpolations of offset samples rather than exact offset curves of the original centerline.
+`width.kind="stops"` lets width vary non-monotonically at arbitrary arc-length fractions (for instance 24 at start, 72 at midpoint, 36 at end).
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Width allocation and section axes',
-      path: 'packages/library/extension/src/ribbon/geometry/outline/cross-section.ts',
-      startLine: 34,
-      endLine: 84,
-    },
-    {
-      label: 'Side interpolation',
-      path: 'packages/library/extension/src/ribbon/geometry/outline/sampled.ts',
-      startLine: 49,
-      endLine: 63,
-    },
-    {
-      label: 'Chunk sampling, caps, and closure order',
-      path: 'packages/library/extension/src/ribbon/geometry/outline/sampled.ts',
-      startLine: 99,
-      endLine: 149,
-    },
-  ]}
-/>
-
-### Multiple width stops control thickness independently
-
-Width need not vary monotonically or linearly from start to end. `width.kind="stops"` places width nodes at arbitrary arc-length fractions. For example, widths of 24 at the start, 72 halfway, and 36 at the end produce an outline that widens and then narrows. Halfway means 50% of the centerline's length, and each value is the full ribbon width; centered alignment offsets each side by half that value.
-
-This example deliberately uses a straight centerline, so side curvature comes only from width changes. It starts with `smooth` interpolation; the demo uses 16 base samples to make the sample points easier to observe. Stops are fixed at 0, 0.5, and 1. The stop at 0.5 adds one sample, giving 17 cross-sections in total:
+This example uses a straight centerline so all side curvature comes purely from width changes. It defaults to `smooth` with 16 base samples; because the midpoint `offset = 0.5` is merged as a feature stop, 17 cross-sections are produced:
 
 <ComponentPreview
   files={['ribbon-nonlinear-width', 'ribbon-nonlinear-width.preview.tsx']}
   defaultSourceFile="ribbon-nonlinear-width.preview.tsx"
   size="md"
-  caption="Adjust each width independently. Orange dots mark centerline samples and their corresponding side points, and dotted guides mark stop cross-sections; w is the full width at each stop."
+  caption="Adjust the three widths; orange dots mark centerline samples and side points, dotted lines mark stop sections, and w is full width."
 />
 
-Width evaluation locates the adjacent stops around each sample and interpolates within that interval. `linear` interpolates linearly per interval, while the whole path can still widen and narrow. `smooth` applies $3u^2-2u^3$ to the local fraction $u$. The middle width is independent of the endpoints, so changing it does not rewrite either endpoint width.
+At runtime, <ApiSourceLink label="widthFunction" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={43}>`widthFunction`</ApiSourceLink> locates the bracketing stops for each offset and calls <ApiSourceLink label="interpolate" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={33}>`interpolate`</ApiSourceLink>: `linear` interpolates linearly per interval, `smooth` evaluates $3u^2 - 2u^3$ on local fraction $u$, and `step` holds the previous width until the next stop. Width evaluation and Catmull–Rom side fitting are separate steps; see [Custom usage](/library/extension/ribbon/custom) for custom analytical width profiles.
 
-Width interpolation and side connection are separate steps: the former determines each cross-section's width, while the latter connects the offset boundary points with Catmull–Rom curves. Width `stops` are added to the sample positions, so each node participates in outline construction. Between nodes, the shape still depends on sampling density and side interpolation. For more complex width functions, use a [custom width profile](/library/extension/ribbon/custom).
+## boundary: preserving authored sides
 
-<SourceLinks
-  sources={[
-    { label: 'Sort width stops', path: 'packages/library/extension/src/ribbon/resolve.ts', startLine: 19, endLine: 28 },
-    {
-      label: 'Piecewise linear and smooth width evaluation',
-      path: 'packages/library/extension/src/ribbon/geometry/width.ts',
-      startLine: 4,
-      endLine: 71,
-    },
-    {
-      label: 'Add width stops to sample positions',
-      path: 'packages/library/extension/src/ribbon/geometry/compile.ts',
-    },
-  ]}
-/>
+`boundary` mode accepts precomputed open `upper` and `lower` curves (both oriented from ribbon start to end) without centerline sampling or Catmull–Rom fitting.
 
-## boundary: preserve both sides and close the ends
+The figure keeps both curves unchanged, with `upper` in blue, `lower` in orange, and arrows showing traversal direction:
 
-`boundary` already supplies two open sides. Both `upper` and `lower` should run from the ribbon's start to its end. These paths directly determine the width and curvature. This mode has no centerline width function, cross-section sampling, or Catmull–Rom side reconstruction, and does not use `sampling`, `align`, or cap options.
+<ComponentPreview files="ribbon-boundary-geometry" mode="simple" type="illustration" />
 
-The diagram preserves both curves' positions and shapes. Blue is `upper`, orange is `lower`, and arrows on the curves indicate traversal direction:
+The middle panel reverses only the lower curve's traversal; the right panel starts along `upper`, links across the right end with a line, returns along reversed `lower` to its start, and closes back to the start of `upper` with a left-end line.
 
-<ComponentPreview files="ribbon-boundary-geometry" hideCode type="illustration" size="md" />
+After validating that both curves are non-zero-length open paths, <ApiSourceLink label="boundaryOutlineCommands" path="packages/library/extension/src/ribbon/geometry/outline/boundary.ts" startLine={7}>`boundaryOutlineCommands`</ApiSourceLink> closes the band in four steps:
 
-The middle panel only reverses traversal of the lower side. The final panel follows the upper side, crosses the right end with a line, returns along the lower side, and closes the left end with another line. Endpoint arrows show the closure order; a real boundary Ribbon draws the filled region.
+1. Keep all `upper` commands in forward order.
+2. Connect the end of `upper` to the end of `lower` with a line.
+3. Reverse `lower` via <ApiSourceLink label="reverseCommands" path="packages/library/extension/src/ribbon/geometry/commands.ts" startLine={45}>`reverseCommands`</ApiSourceLink>: cubics swap control handles, quadratics keep their control point, and arcs swap start/end angles so the exact curve geometry is preserved.
+4. Close back to the start of `upper` with `close`.
 
-The two Step sequences are materialized independently into Path commands and checked for a single open path and nonzero total length. Validation still calculates curve lengths, but those calculations do not reconstruct either boundary. Closure proceeds as follows:
+Only the two end closures are newly added straight lines; authored lines, Béziers, and arcs stay intact, and self-intersections or mismatched directions are preserved as authored.
 
-1. Keep all `upper` commands, traversing from its start to its end
-2. Add a straight line from the upper endpoint to the lower endpoint
-3. Traverse `lower` in reverse back to its start: swap cubic Bézier control handles, retain quadratic control points, and swap arc start and end angles, preserving the curve geometry
-4. Add `close`, which draws a straight line back to the upper start point
+## Caps and labels anchored to final geometry
 
-Only the two end closures are new lines; the sides remain the supplied lines, Bézier curves, or arcs. The implementation does not rematch intermediate positions or repair crossings; the author supplies the path directions and geometric relationship. The modes differ in the source of their outline: `centerline` derives it from a centerline and width, while `boundary` assembles an existing outline directly.
+In `centerline` mode, built-in and custom caps share <ApiSourceLink label="resolveEndpointCap" path="packages/library/extension/src/ribbon/geometry/caps.ts" startLine={27}>`resolveEndpointCap`</ApiSourceLink>: parameters are validated against `paramsSchema`, `resolve` runs in the final section frame, and the returned open command chain is verified to start and end on both attachments. Explicit `start.direction` / `end.direction` overrides only the section frame—centerline labels continue tracking the centerline tangent while caps and cap labels track the final section.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Materialize upper and lower sides',
-      path: 'packages/library/extension/src/ribbon/geometry/compile.ts',
-    },
-    {
-      label: 'Preserve sides and close with lines',
-      path: 'packages/library/extension/src/ribbon/geometry/outline/boundary.ts',
-      startLine: 7,
-      endLine: 23,
-    },
-    {
-      label: 'Reverse commands while preserving geometry',
-      path: 'packages/library/extension/src/ribbon/geometry/commands.ts',
-      startLine: 45,
-      endLine: 72,
-    },
-  ]}
-/>
-
-## Caps and labels follow the final geometry
-
-In `centerline` mode, cap Definitions produce open command chains connecting the side endpoints. Built-in and custom caps share registration, parameter validation, and diagnostics. The centerline label uses its local tangent for `sloped`. Endpoint labels attach to the final cap support line and use Kernel `rotate` for orientation. Math curve projection extrema include interior extrema. Bounds include the outline, caps, and text layout boxes.
-
-Endpoint sections default to tangent normals. Explicit `start.direction` / `end.direction` override only the endpoint section axes without rewriting the centerline. Caps and cap labels consume the final section frame; centerline label rotation still uses the original tangent.
-
-This example fixes the centerline and text rotation. M is a centerline label; A / B are cap labels. Change the cap shape or width to see the gray support lines and endpoint labels move together:
-
-The Arc option starts with a 90° short arc. Use “Arc angle (°)” to adjust its sweep from 30° to 180°; at 180° it becomes a semicircle. The demo derives `cap.params.center` and `radius` from the angle and width, keeping both side endpoints connected. The angle is a demo control, rather than an additional Ribbon API field.
+In the interactive preview below, M is a centerline label and A / B are cap labels; switch caps or widths to watch the gray support lines move with the cap geometry (the arc angle control derives `center` and `radius` from width):
 
 <ComponentPreview
   files={['ribbon-label-support', 'ribbon-label-support.preview.tsx']}
   defaultSourceFile="ribbon-label-support.preview.tsx"
   size="md"
-  caption="Gray dashed lines are outward cap support lines, orange dots are label placement base points, and arrows show the outward direction. h is the outward distance from the original section center to the support line. The label gap is measured from the support line to the text layout box."
+  caption="Gray dashed lines mark the outward cap support line, orange dots mark label anchors, and h is the outward distance from section center; distance is measured from the support line to the text box."
 />
 
-Placement has two steps. First, along the section's outward unit vector $n$, find the maximum projection $\max(p\cdot n)$ across all final cap segments. Subtract the projection of the section center $c$ to obtain $h$; the label base point is $q=c+hn$. A round cap reaches its maximum inside the arc, so checking only the two side endpoints is insufficient. See Math's [Curve projection extrema](/kernel/packages/math/algorithms#curve-projection-extrema) for the specific algorithm and interactive example. It computes curve extrema directly, independently of the ribbon sample count.
+Cap label placement runs in two steps:
 
-Core then uses the text rotation to compute the layout box's projected half-extent $e$ along $n$. For the centered outside labels in this example, the box center is $q+n(\text{distance}+e)$. Thus `distance` is the gap between the support line and text box, rather than the distance to the text center. Math supplies the projection calculation; Core still handles inside/outside placement, rotation, and alignment. Changing the cap does not move M.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Cap endpoints and open-chain validation',
-      path: 'packages/library/extension/src/ribbon/geometry/caps.ts',
-      startLine: 26,
-      endLine: 112,
-    },
-    {
-      label: 'Cap projection extrema and label base points',
-      path: 'packages/library/extension/src/ribbon/geometry/endpoint-label.ts',
-      startLine: 10,
-      endLine: 41,
-    },
-    {
-      label: 'Rotated text-box projection and offset',
-      path: 'packages/kernel/core/src/compile/text/layout.ts',
-    },
-    { label: 'Rotated label projection algorithm', path: 'packages/kernel/core/src/compile/text/helpers.ts' },
-    {
-      label: 'Label sampling and final output',
-      path: 'packages/library/extension/src/ribbon/geometry/compile.ts',
-    },
-  ]}
-/>
-
-## Errors and limitations
-
-- Without a registered `ribbon` Definition, Core reports an unknown-kind error during Path lookup; Extension does not inject one silently
-- Duplicate Path names or duplicate profile names with different identities fail during registry or provider-graph assembly instead of being overwritten by order
-- `centerline` requires top-level `children`, plus a `width` object discriminated by `kind`
-- `boundary` requires two valid open Step sequences in `upper` and `lower`, and rejects top-level `children` and centerline width fields
-- `boundary` currently rejects `kindOptions.label`; label placement depends on centerline samples and boundary offsets
-- Centerline sampling is configured through `sampling`; unknown profiles, invalid `params`, and negative or non-finite `widthAt` results fail with the path location
-- Multiple moves, close commands, zero-length whole paths, or invalid arc caps never silently produce an empty primitive
+1. **Outward support line**: helper <ApiSourceLink label="endpointLabelInput" path="packages/library/extension/src/ribbon/geometry/endpoint-label.ts" startLine={10}>`endpointLabelInput`</ApiSourceLink> projects every curve segment of the final cap onto the outward unit normal $n$ to find $\max(p \cdot n)$, subtracts the section center $c$ projection to get $h$, and places the anchor at $q = c + h n$. Because semicircular or arc caps peak inside the curve rather than at attachment corners, projection extrema reuse Math's analytic curve extrema (see [Curve projection extrema](/kernel/packages/math/algorithms#curve-projection-extrema)) independently of ribbon sampling density.
+2. **Rotated text-box offset**: Core computes the half-extent $e$ of the rotated text box along $n$; a centered outside label places its box center at $q + n(\text{distance} + e)$, so `distance` is always the clear gap between support line and text box. Combined bounds encompass outline, caps, and all labels, and changing caps leaves centerline label M untouched.
 
 ## Further reading
 
-- [Path](/kernel/components/path/step): Core Path host, shared styles, and Step semantics
-- [Composite implementation](/kernel/packages/core/composite): understand shared Definition dependency assembly
-- [Extension](/library/extension/introduction): browse the other optional Extension capabilities
+<LinkedSections
+  items={[
+    {
+      title: 'Basic usage',
+      description: 'Review centerline widths, sampling, and centerline label configuration',
+      url: '/library/extension/ribbon/usage',
+    },
+    {
+      title: 'Custom usage',
+      description: 'Define and inject custom width profiles and custom caps',
+      url: '/library/extension/ribbon/custom',
+    },
+    {
+      title: 'Step',
+      description: 'Learn Core Path host styling and Step semantics',
+      url: '/kernel/components/path/step',
+    },
+    {
+      title: 'Composite implementation',
+      description: 'Learn Core Definition dependency resolution and assembly',
+      url: '/kernel/packages/core/composite',
+    },
+  ]}
+/>

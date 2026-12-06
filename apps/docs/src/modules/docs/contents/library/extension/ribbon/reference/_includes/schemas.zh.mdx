@@ -1,5 +1,3 @@
-以下 Schema 从 `@retikz/extension` 的公开入口导出。`RibbonPathSchema` 校验完整 Path，`RibbonPathOptionsSchema` 校验 `kindOptions`；共享 Path 字段的详细含义见 [Path API 参考](/kernel/components/path/reference)。
-
 ## RibbonPathSchema
 
 <ZodSchema
@@ -116,6 +114,18 @@
   }}
 />
 
+## RibbonWidthStopSchema
+
+<ZodSchema
+  shallow
+  name="RibbonWidthStopSchema"
+  description="宽度节点曲线中的单个停靠点。"
+  descriptions={{
+    offset: '沿中心线的归一化弧长位置（0–1）。',
+    value: '该位置处的非负流带宽度（user units）。',
+  }}
+/>
+
 ## ProfileRibbonWidthSchema
 
 <ZodSchema
@@ -126,6 +136,26 @@
     kind: '固定为 profile。',
     name: '当前图装配的内置或自定义 profile 名称。',
     params: '可选的 JSON-safe profile 参数。',
+  }}
+/>
+
+## RibbonWidthProfileNameSchema
+
+<ZodSchema
+  shallow
+  name="RibbonWidthProfileNameSchema"
+  description="内置 bulge 与自定义注册宽度 profile 共用的开放名称 schema。"
+/>
+
+## RibbonCapSchema
+
+<ZodSchema
+  shallow
+  name="RibbonCapSchema"
+  description="引用已注册端帽名称及可选 JSON 参数。"
+  descriptions={{
+    name: '已注册的内置或自定义端帽名称。',
+    params: '可选的 JSON-safe 端帽参数。',
   }}
 />
 
@@ -140,6 +170,14 @@
     radius: '正数半径；两侧端点必须落在该圆上。',
     sweep: '连接两侧端点的圆弧方向；省略时取短弧。',
   }}
+/>
+
+## RibbonSamplingSchema
+
+<ZodSchema
+  shallow
+  name="RibbonSamplingSchema"
+  description="按 kind 区分 fixed 与 adaptive 的基础采样策略；特征点另行保留。"
 />
 
 ## RibbonFixedSamplingSchema
