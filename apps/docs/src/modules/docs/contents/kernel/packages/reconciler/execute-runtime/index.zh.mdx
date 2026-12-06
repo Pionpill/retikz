@@ -1,0 +1,396 @@
+---
+title: 执行 / 运行环境
+description: 理解 CompileRuntime 如何把跨次共享配置、单次场景输入与隔离可变状态组织为完整的编译环境
+---
+
+[执行 / 编译调度](/kernel/packages/reconciler/execute-scheduling)决定了各步骤何时执行，而**运行环境**（<ApiSourceLink label="CompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={13}>`CompileRuntime`</ApiSourceLink>）负责给这些步骤提供统一规则、宿主能力与状态容器。其中 `context` 描述编译期间保持只读的配置与服务，`state` 记录遍历和试算过程中产生的中间结果。
+
+## 运行环境全景：CompileContext 与 CompileState
+
+收到根声明后，<ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={21}>`createCompileRuntime`</ApiSourceLink> 创建整份运行环境 `CompileRuntime`，顶层按读写职责分为只读的 <ApiSourceLink label="CompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={200}>`CompileContext`</ApiSourceLink> 与可变的 <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={23}>`CompileState`</ApiSourceLink> 两部分：
+
+<DocColumns cols={2}>
+<DocColumn title="CompileContext" description="编译期间保持只读的规则、宿主服务与单次场景输入">
+
+```text showLineNumbers={false}
+CompileContext (= Shared & Execution)
+├── SharedCompileContext (会话内跨次复用的配置与宿主)
+└── ExecutionCompileContext (当前场景入口解析出的单次输入)
+```
+
+</DocColumn>
+<DocColumn title="CompileState" description="遍历、计算与复合试算期间按隔离边界拆分的可变状态">
+
+```text showLineNumbers={false}
+CompileState
+├── execution (单次树遍历独占的名称栈、变换缓存与来源)
+├── workspace (单次全量、增量单元素或试算独占的工作区)
+└── composite (一次根编译及其全部子试算共享的复合状态)
+```
+
+</DocColumn>
+</DocColumns>
+
+这层划分主要服务于**跨次复用**与**复合试算隔离**：会话配置不变时直接复用共享上下文；一次编译内部做复合组件试算（如测量子项或尝试候选布局）时，试算可读取外层已有名称、共享本次测量缓存，同时把未采用候选的图元资源和警告隔离在独立工作区中。
+
+<ComponentPreview files="runtime-storage" mode="simple" type="flow" />
+
+下图从类型字段展开了 `CompileRuntime` 顶层两块与内部五个子结构的装配关系（实线表示配置组合，虚线表示运行状态委托）：
+
+<ComponentPreview files="runtime-contract" mode="simple" type="code" />
+
+### CompileContext 的组成
+
+`CompileContext` 把跨次稳定的会话能力与随当前场景变化的单次输入拆成两层：
+
+<DocColumns cols={2}>
+<DocColumn title="SharedCompileContext" description="会话内跨次复用的只读配置与宿主服务">
+
+```text showLineNumbers={false}
+SharedCompileContext
+├── registries (9 类已合并定义表)
+├── host (measureText / lowerTex)
+├── layout (round / distance / rootFontSize)
+└── limits (maxCompositeDepth / maxClipDepth)
+```
+
+</DocColumn>
+<DocColumn title="ExecutionCompileContext" description="当前场景入口解析出的单次输入">
+
+```text showLineNumbers={false}
+ExecutionCompileContext
+├── theme (当前入口生效主题)
+├── compositeInputs (本次组件实例输入)
+├── padding? (自动视口留白)
+└── deferPathTargets? (增量预热登记钩子)
+```
+
+</DocColumn>
+</DocColumns>
+
+### CompileState 的组成
+
+`CompileState` 按隔离粒度拆成三块状态容器，各自对应不同的创建与释放边界：
+
+<DocColumns cols={3}>
+<DocColumn title="ExecutionCompileState" description="单次树遍历独占的遍历上下文状态">
+
+```text showLineNumbers={false}
+state.execution
+├── namespaceStack (作用域名称栈)
+├── scopeTransformComposer (变换链缓存)
+├── withWarningOccurrence (警告来源栈)
+└── provenanceTracker? (可选来源追踪)
+```
+
+</DocColumn>
+<DocColumn title="WorkspaceCompileState" description="单次全量、单元素或试算独占的工作区">
+
+```text showLineNumbers={false}
+state.workspace
+├── boundaryStore (连接轮廓与锚点缓存)
+├── paintRegistry (渐变与图案资源表)
+├── clipRegistry (裁剪路径去重与资源表)
+└── diagnosticCollector (警告收集器)
+```
+
+</DocColumn>
+<DocColumn title="CompositeCompileState" description="一次根编译及其全部试算共享的复合状态">
+
+```text showLineNumbers={false}
+state.composite
+├── measurementCache (4096 项 LRU 缓存)
+├── layoutResults / replayTransactions (凭证表)
+├── outputChildren (输出句柄归属表)
+└── failures (可恢复试算失败记录)
+```
+
+</DocColumn>
+</DocColumns>
+
+## 共享上下文：跨次复用的能力与规则
+
+共享上下文 <ApiSourceLink label="SharedCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={92}>`SharedCompileContext`</ApiSourceLink> 由入口工厂 <ApiSourceLink label="createSharedCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={107}>`createSharedCompileContext`</ApiSourceLink> 构造，一次性完成参数校验、默认值补齐与注册表合并。若 `precision`、`nodeDistance`、`labelDistance`、`fontSize` 或两个深度上限不合法，会在此直接抛出契约错误，避免错误配置穿透到遍历深处。
+
+```ts showLineNumbers={false}
+type SharedCompileContext = {
+  registries: CompileContextRegistries;
+  host: CompileContextHost;
+  layout: CompileContextLayout;
+  limits: CompileContextLimits;
+};
+```
+
+其中 <ApiSourceLink label="CompileContextLayout" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={76}>`layout`</ApiSourceLink> 与 <ApiSourceLink label="CompileContextLimits" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={84}>`limits`</ApiSourceLink> 结构直接，分别固化默认几何尺度与展开上限，另外两项在下文分别展开：
+
+<DocColumns cols={2}>
+<DocColumn title="CompileContextLayout" description="相对定位与标签默认间距（24 / 12）、根字号与输出舍入">
+
+```ts showLineNumbers={false}
+type CompileContextLayout = {
+  nodeDistance: number;
+  labelDistance: number;
+  round: (n: number) => number;
+  rootFontSize: number;
+};
+```
+
+</DocColumn>
+<DocColumn title="CompileContextLimits" description="复合嵌套深度上限（默认 32）与裁剪转换遍历上限">
+
+```ts showLineNumbers={false}
+type CompileContextLimits = {
+  maxCompositeDepth: number;
+  maxClipDepth: number;
+};
+```
+
+</DocColumn>
+</DocColumns>
+
+### registries：按声明标识查找实现
+
+定义索引集合 <ApiSourceLink label="CompileContextRegistries" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={46}>`CompileContextRegistries`</ApiSourceLink> 把内置定义与调用方扩展合并为九张只读索引表，遍历时直接按标识查找：
+
+```ts showLineNumbers={false}
+type CompileContextRegistries = {
+  shapeRegistry: ReadonlyMap<string, ShapeDefinition>;
+  boundaryRegistry: ReadonlyMap<string, BoundaryDefinition>;
+  clipRegistry: ReadonlyMap<string, ClipDefinition>;
+  arrowRegistry: ReadonlyMap<string, ArrowDefinition>;
+  markRegistry: ReadonlyMap<string, MarkDefinition>;
+  patternRegistry: ReadonlyMap<string, PatternDefinition>;
+  pathRegistry: ReadonlyMap<string, AnyPathDefinition>;
+  compositeRegistry: CompositeRegistry;
+  themeRegistry: ReadonlyMap<string, ThemeDefinition>;
+};
+```
+
+- **图形与样式定义**：[`shapeRegistry`](/kernel/components/node/custom-shape)、[`boundaryRegistry`](/kernel/components/node/custom)、[`clipRegistry`](/kernel/components/scope/custom)、[`arrowRegistry`](/kernel/components/path/custom-arrow)、[`markRegistry`](/kernel/components/path/custom-mark)、[`patternRegistry`](/kernel/visual/style/custom-pattern)、[`pathRegistry`](/kernel/components/path/custom-path)。由于路径标记可以直接复用箭头形状作为装饰，因此 `markRegistry` 与 `arrowRegistry` 共享同一份已解析的箭头定义。
+- **高层与主题定义**：[`compositeRegistry`](/kernel/components/design/composite) 按命名空间与组件类型索引复合定义；[`themeRegistry`](/kernel/components/design/theme) 保存可供解析的命名主题。
+
+需要注意 `registries.clipRegistry` 与后文 `workspace.clipRegistry` 的职责差异：前者保存“如何把某种裁剪声明降级为几何路径”的**定义表**，跨次复用；后者保存“本次编译实际生成了哪些裁剪路径并分配了什么资源 ID”的**产物表**，随单次计算创建。
+
+### host：把宿主服务接入单次缓存
+
+宿主能力接口 <ApiSourceLink label="CompileContextHost" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={68}>`CompileContextHost`</ApiSourceLink> 接入两项宿主服务：`measureText`（未提供时回退到 Core 的 `fallbackMeasurer`）与可选的 `lowerTex`（TeX 表达式降级钩子）。
+
+```ts showLineNumbers={false}
+type CompileContextHost = {
+  measureText: TextMeasurer;
+  lowerTex?: TexLowerer;
+};
+```
+
+在 `createCompileRuntime` 创建根运行环境时，Reconciler 用 <ApiSourceLink label="createCachedTextMeasurer" path="packages/kernel/reconciler/src/execute/runtime/text-cache.ts" startLine={15}>`createCachedTextMeasurer`</ApiSourceLink> 为 `host.measureText` 包一层**单次编译内共享、跨编译重置**的缓存。缓存键由字号、字体族、字重、字形样式和文本内容拼接而成，不含节点坐标或名称；写入缓存前还会对宿主返回的度量对象做浅拷贝与合法性守护。
+
+| 接下来的测量请求                                         | 是否再次调用宿主 `measureText`     |
+| -------------------------------------------------------- | ---------------------------------- |
+| 同一次根编译，另一节点位置不同，但文本与字体参数完全相同 | 否，直接复用缓存的度量快照         |
+| 同一次根编译，文本相同但字号、字体族或字重变化           | 是，缓存键不同，重新测量并写入     |
+| 请求显式传入 `disableCache = true`                       | 是，直接穿透宿主，既不读也不写缓存 |
+| 进入下一次根编译，再次测量相同文本                       | 是，新运行环境持有全新的空缓存     |
+
+## 执行上下文：当前场景带来的输入
+
+单次上下文 <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={188}>`ExecutionCompileContext`</ApiSourceLink> 与 `SharedCompileContext` 一起组合成完整的 `CompileContext`，描述当前这棵 `IRScene` 带来的四项输入：
+
+```ts showLineNumbers={false}
+type ExecutionCompileContext = {
+  theme: CanonicalTheme;
+  compositeInputs: CompositeInputScope;
+  padding?: number;
+  deferPathTargets?: (prepare: () => void) => void;
+};
+```
+
+其中 `padding` 仅在整图收尾且未显式指定 `viewBox` 时用于自动视口留白，不参与节点尺寸或子树布局测量；`deferPathTargets` 仅在增量首次挂载时注入，用于登记提交后分片预热的路径目标任务（后文[增量 / 依赖调度](/kernel/packages/reconciler/weave-scheduling)会详细说明其作用）。下面重点展开 `theme` 与 `compositeInputs`。
+
+### theme：来源、数据结构与注入机制
+
+当前作用域生效的完整只读主题 <ApiSourceLink label="CanonicalTheme" path="packages/kernel/core/src/shared/theme/types.ts" startLine={36}>`CanonicalTheme`</ApiSourceLink> 包含主题风格名、明暗模式以及解析后的语义色与分类调色板：
+
+```ts showLineNumbers={false}
+type CanonicalTheme = Readonly<{
+  name?: string;
+  mode: 'light' | 'dark';
+  colors: Readonly<{
+    semantic: Readonly<{
+      error: string;
+      success: string;
+      warning: string;
+      guide: string;
+    }>;
+    categorical: readonly [string, ...Array<string>];
+  }>;
+}>;
+```
+
+- **根入口解析**：`createCompileRuntime` 以内置浅色默认主题 <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={8}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink> 为父级，结合根场景声明的 `ir.theme` 与共享上下文中的 `themeRegistry`，经 <ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={23}>`resolveTheme`</ApiSourceLink> 生成并冻结根级 `ExecutionCompileContext.theme`。
+- **沿树注入与 Scope 派生**：根遍历创建初始执行帧时将 `runtime.context.theme` 写入帧的 `inheritance.theme`；向下进入声明了局部 `theme` 的 Scope 时，`resolveScope` 以父帧主题为父级再次调用 `resolveTheme`——若 `name` 与 `mode` 与父级一致则直接复用父级对象引用，发生变化时才查 `themeRegistry` 重算 `colors` 并冻结出新对象传给子帧。叶子节点与路径解析颜色时直接读取当前帧主题，外层帧与共享上下文保持不变。
+
+<ComponentPreview files="theme-injection" mode="simple" type="flow" />
+
+### compositeInputs：旁路传递非 JSON 运行时输入
+
+Retikz 的 `IRScene` 保持 100% 纯 JSON 可序列化，函数、类实例或外部运行时对象由调用方通过 <ApiSourceLink label="createCompositeInputBindings" path="packages/kernel/core/src/contract/composite/input.ts" startLine={127}>`createCompositeInputBindings`</ApiSourceLink> 按相对场景的属性路径旁路绑定到对应复合组件。进入 `createCompileRuntime` 时，<ApiSourceLink label="resolveCompositeInputScope" path="packages/kernel/core/src/contract/composite/input.ts" startLine={94}>`resolveCompositeInputScope`</ApiSourceLink> 校验绑定句柄与当前 `IRScene` 结构匹配，解包得到内部视图 <ApiSourceLink label="CompositeInputScope" path="packages/kernel/core/src/contract/composite/input.ts" startLine={46}>`CompositeInputScope`</ApiSourceLink>：
+
+```ts showLineNumbers={false}
+type CompositeInputScope = Readonly<{
+  source: unknown;
+  sourcePath?: PropertyPath;
+  bindings: ReadonlyArray<{
+    path: PropertyPath;
+    input: unknown;
+  }>;
+}>;
+```
+
+- **逐层裁剪重定位**：遍历向下进入子节点或子 Scope 时，通过 <ApiSourceLink label="selectCompositeInputScope" path="packages/kernel/core/src/contract/composite/input.ts" startLine={111}>`selectCompositeInputScope`</ApiSourceLink> 只保留前缀命中的绑定，并将每条绑定的 `path` 裁剪为相对当前子树的局部路径。
+- **按实例只读借用与转交**：遍历到目标复合组件时，`path` 为空的条目即作为该实例的 `runtimeInput` 供编译回调只读借用；若展开结果包含嵌套子复合组件，回调通过 `selectSourceChild`、`transferChild` 或 `bindChild` 把对应子树的绑定安全转交给子项，全程直接借用原引用、不污染 JSON IR。
+
+<ComponentAlert
+  type="tip"
+  title="主要面向复合组件与上层封装"
+  description="Kernel 自身的基本图元几乎不会使用 CompositeInputScope；它主要作为底座能力提供给上层封装（如布局、图表、表格等 Tier 2 复合包），让上层在保持 IR 纯 JSON 可序列化的前提下接入函数、数据源等运行时对象。"
+/>
+
+## 执行状态：名称栈、变换缓存与警告来源
+
+进入树遍历前，<ApiSourceLink label="createCompileEnvironment" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={43}>`createCompileEnvironment`</ApiSourceLink> 为当前执行组装 <ApiSourceLink label="ExecutionCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={11}>`ExecutionCompileState`</ApiSourceLink>，并把诊断收集器与当前声明位置绑定起来：
+
+```ts showLineNumbers={false}
+type ExecutionCompileState = {
+  namespaceStack: NamespaceStack;
+  scopeTransformComposer: ScopeTransformComposer;
+  withWarningOccurrence: <T>(occurrence: CompileOccurrenceLocator, execute: () => T) => T;
+  provenanceTracker?: CompileProvenanceTracker;
+};
+```
+
+其中后两项职责简单：<ApiSourceLink label="withWarningOccurrence" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={52}>`withWarningOccurrence`</ApiSourceLink> 维护一条声明位置栈，进入节点、Scope 或延后路径回调时压入对应 `CompileOccurrenceLocator`，期间收集的警告自动附带该来源，退出或抛错时在 `finally` 中恢复父来源；`provenanceTracker` 仅在 `executeOptions.captureProvenance === true` 时实例化，用于记录声明与最终图元的映射（详见后文[执行 / 产物来源](/kernel/packages/reconciler/execute-artifacts)）。下面重点展开 `namespaceStack` 与 `scopeTransformComposer`。
+
+### namespaceStack：作用域遮蔽与阶段保护
+
+名称栈 <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={79}>`NamespaceStack`</ApiSourceLink> 同时维护两套栈与一个阶段标志，下图展示其核心状态、对外方法以及每层名称帧与绑定条目的结构：
+
+<ComponentPreview files="namespace-stack" mode="simple" type="code" />
+
+- **`frameStack`**：从栈底根帧到栈顶当前帧。只有开启 `localNamespace` 的 Scope 才会调用 `pushFrame` / `popFrame`。同帧重名以后者覆盖前者（last-wins）更新 `entryMap`，同时借按声明顺序保留的 `pathMap` 触发重名警告。
+- **`scopeAncestorStack`**：每进入一个 Scope（包括匿名 Scope）都经 `enterScope` 压入唯一 `scopeId` 并在退出时 `leaveScope` 弹出；对于**具名 Scope**，进入时还会额外在父名称帧中登记一条 `scope-placeholder` 占位绑定，等子元素求值完毕、离开 Scope 算出真实包围盒后再升级为最终几何。`lookupReference` 从栈顶向根查找时，若命中条目的 `scopeId` 仍在祖先栈中，说明后代试图反向引用尚未闭合的祖先 Scope，会立即抛出致命错误。
+- **`currentPhase`**：在 `'registering'` 与 `'resolving'` 之间切换。登记阶段允许 `register` 与 `replaceGeometry`（后者专用于离开 Scope 时将前述占位绑定升级为最终几何，不触发重名警告）；切到前向路径延后回填的 `'resolving'` 后禁止写入。
+
+下图展示了三层局部帧的查找行为：内层 `frame[2]` 与根帧 `frame[0]` 都声明了 `A`，中间帧 `frame[1]` 只声明了 `B`。在内层查 `A` 命中 `frame[2]`；弹出内层后再查 `A`，跳过只有 `B` 的 `frame[1]`，最终回到根帧 `frame[0]`：
+
+<ComponentPreview files="namespace-frames" mode="simple" type="illustration" />
+
+此外，`NamespaceStack` 还支持三类高级操作：`fork()` 复制各帧容器供试算隔离写入；帧变更捕获与重放接口把选中试算的顶层新增绑定回放进主栈；`observeReferences()` 则用于旁路录制实际引用读取，供增量调度追踪依赖。
+
+### scopeTransformComposer：变换链对象复用
+
+变换组合器 <ApiSourceLink label="ScopeTransformComposer" path="packages/kernel/reconciler/src/execute/runtime/state/transform.ts" startLine={9}>`ScopeTransformComposer`</ApiSourceLink> 负责把节点在局部坐标系下的几何投影到全局坐标，但不持有随遍历移动的“当前坐标系”——调用方显式传入当前变换链数组，回溯父层或访问兄弟时天然不会串染：
+
+<ComponentPreview files="transform-composer" mode="simple" type="code" />
+
+嵌套 Scope 从根到当前层累积的是一条离散的 `Transform[]` 列表（平移、旋转、缩放交替出现）。<ApiSourceLink label="ComposedScopeTransform" path="packages/kernel/core/src/compile/shared/transform.ts" startLine={72}>`ComposedScopeTransform`</ApiSourceLink> 把整条链预先压成一份可直接消费的结果：正逆 2D 仿射矩阵 `forward` / `inverse` 让点投影和反投影都降成一次 `O(1)` 矩阵乘法（含零缩放轴时将 `inverse` 记为 `null`，直到真正反投影才报错）；同时汇总累计弧度 `rotation` 与逐轴缩放 `scaleX` / `scaleY` 供节点和包络投影使用，并保留 `chain` 与有限值守卫，在极端数值溢出时自动退回逐项计算。
+
+缓存它的原因在于**把按层重复的三角函数与矩阵连乘压缩为每层一次**：同一个 Scope 内往往有大量兄弟节点、标签和路径端点共用同一条变换链，缓存后只需合成一次矩阵即可全部 `O(1)` 复用；进一步进入子 Scope 时，`append` 直接在父链已缓存的结果上右乘本层变换，避免深层嵌套反复从根重算整条链。为此内部配合了两套 `WeakMap` 缓存（记 `Chain = ReadonlyArray<Transform>`）：
+
+- **`insertions`**：通过嵌套的 `WeakMap → WeakMap → Map<number, Chain>` 索引“原链 → 插入序列 → 插入位置”，保证同结构组合始终返回同一个链数组引用；常规进入子 Scope 走 `append` 尾部追加并基于父缓存增量合成，Scope 闭合后补插依赖包络尺寸的变换时则按指定下标插入。
+- **`transformCache`**：以链数组对象身份为键的 `WeakMap`，保存对应的 `ComposedScopeTransform`。只要 `insertions` 复用住了链引用，后续 `resolve` / `apply` / `inverse` 就能直接命中缓存矩阵。
+
+<ComponentPreview files="transform-cache" mode="simple" type="illustration" />
+
+## 工作状态：独占缓存、资源表与诊断
+
+工作区工厂 <ApiSourceLink label="createWorkspaceCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/workspace.ts" startLine={28}>`createWorkspaceCompileState`</ApiSourceLink> 为单次全量、增量（Weave）单元素或复合试算建立独占的 <ApiSourceLink label="WorkspaceCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/workspace.ts" startLine={16}>`WorkspaceCompileState`</ApiSourceLink>：
+
+```ts showLineNumbers={false}
+type WorkspaceCompileState = {
+  boundaryStore: BoundaryStore;
+  paintRegistry: PaintRegistry;
+  clipRegistry: ClipRegistry;
+  diagnosticCollector: {
+    warnings: ReadonlyArray<CompileWarning>;
+    collect: (warning: CompileWarning) => void;
+  };
+};
+```
+
+下图展示三类工作区成员如何分别服务于路径端点计算、渲染资源收集与快照诊断返回：
+
+<ComponentPreview files="workspace-outputs" mode="simple" type="flow" />
+
+### boundaryStore：连接轮廓与锚点缓存
+
+路径查到目标节点的几何后，还要结合连接方式求出精确锚点。<ApiSourceLink label="createBoundaryStore" path="packages/kernel/core/src/compile/boundary/store.ts" startLine={9}>`createBoundaryStore`</ApiSourceLink> 在工作区内提供以下查询契约，内部由两级 `WeakMap` 缓存支撑：
+
+```ts showLineNumbers={false}
+type BoundaryStore = {
+  getOrCreateState: (shape: CanonicalNodeShape) => BoundaryState;
+  getOrCreateAnchor: (
+    geometry: CompiledBoundaryGeometry,
+    anchor: IRAnchorRef,
+    boundary?: IRBoundary,
+    canonicalBoundary?: CanonicalNodeBoundary,
+    context?: {
+      warn?: (code: CompileWarningCode, message: string) => void;
+      irPath?: PropertyPath;
+    },
+  ) => Position;
+};
+```
+
+- **`stateMap`**：按规范化形状对象缓存连接轮廓，同时记录该形状哪些回退提示已发出（避免多条路径重复告警），同一形状查不同锚点时共用轮廓。
+- **`anchorCache`**：按最终投影后的几何对象再按查询键缓存锚点坐标。若多条路径连到节点 A 的同一侧，后续路径直接复用首次结果；若投影生成了新几何对象，则自动落入独立表。
+
+<ComponentPreview files="boundary-state" mode="simple" type="illustration" />
+
+<ComponentAlert
+  type="tip"
+  title="增量更新时，Weave 与 workspace 各自复用什么？"
+  description="假设路径 p 从节点 A 改连到未变化的节点 B：Weave 跨批次保留了 B 的名称绑定与几何；当前增量批次再新建一个 workspace，第一条查询 B 右侧锚点的路径算出坐标后，同批次其他查询该锚点的路径即可复用。"
+/>
+
+### paintRegistry、clipRegistry 与 diagnosticCollector
+
+- **绘制与裁剪资源表**：`paintRegistry` 与 `clipRegistry` 在编译期把渐变、图案和裁剪路径解析为渲染后端无关的资源并分配引用 ID，收尾时整体收进 `scene.resources`。其中 Reconciler 额外用 <ApiSourceLink label="createWorkspaceClipRegistry" path="packages/kernel/reconciler/src/execute/runtime/state/clip-cache.ts" startLine={15}>`createWorkspaceClipRegistry`</ApiSourceLink> 包裹了 Core 的 `ClipRegistry`：在同一个工作区内，若多个元素命中相同的裁剪定义与结构等价参数，直接复用已降级的 `SceneClipPath` 与资源 ID，避免重复展开。
+- **诊断收集器**：`diagnosticCollector.collect` 把附带了来源位置的警告写入内部 `warnings` 列表。全量收尾时会合并根级动画声明解析产生的警告并排序，最终作为 `snapshot.diagnostics` 返回；而在复合试算中，独立工作区的收集器只有在候选被选中重放时才会并入主工作区，被放弃的试算警告自然丢弃。
+
+## 复合状态：跨试算共享的会话状态
+
+与每次试算都新建的 `workspace` 不同，<ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={168}>`CompositeCompileState`</ApiSourceLink> 在同一次根编译及其所有子试算间共享，核心字段如下：
+
+```ts showLineNumbers={false}
+class CompositeCompileState {
+  private measurements: Map<string, LayoutContribution>;
+  readonly replayTransactions: WeakMap<object, CompositeReplayTransaction>;
+  readonly layoutResults: WeakMap<object, CompositeLayoutResultEntry>;
+  readonly outputChildren: WeakMap<object, CompositeRuntimeOutputEntry>;
+  readonly failures: WeakMap<object, LayoutProbeFailureEntry>;
+}
+```
+
+它一方面以最多 4096 项的 LRU 缓存复用同条件下的子项测量结果，另一方面用四张 `WeakMap` 凭证表将试算返回的不透明句柄与底层事务、输出归属和可恢复失败绑定，防止跨回调误用或重复放置。具体测量、试算与原子重放机制将在[执行 / 复合求值](/kernel/packages/reconciler/execute-composite)中展开。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '执行 / 遍历组装',
+      description: '看执行器如何用名称栈与变换缓存完成嵌套 Scope 与叶子元素的遍历组装',
+      url: '/kernel/packages/reconciler/execute-traversal',
+    },
+    {
+      title: '执行 / 复合求值',
+      description: '深入测量 LRU 缓存、试算隔离工作区与重放凭证校验机制',
+      url: '/kernel/packages/reconciler/execute-composite',
+    },
+    {
+      title: '执行 / 产物来源',
+      description: '查看资源表、诊断列表与 provenanceTracker 如何汇入最终编译快照',
+      url: '/kernel/packages/reconciler/execute-artifacts',
+    },
+  ]}
+/>
