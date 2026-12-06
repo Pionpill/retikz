@@ -161,9 +161,15 @@ All batch editing, index updates, and scheduling run inside one <ApiSourceLink l
 <LinkedSections
   items={[
     {
-      title: 'Incremental / Stage Reuse',
-      description: 'See how affected entries check origin → resolve → compile layers and reuse Core Prepared* slices',
-      url: '/kernel/packages/reconciler/weave-reuse',
+      title: 'Incremental / Element Reuse',
+      description: 'See how affected basic elements reuse work across the resolve → compile → prepare funnel',
+      url: '/kernel/packages/reconciler/weave-element-reuse',
+    },
+    {
+      title: 'Incremental / Composite Reuse',
+      description:
+        'See how Composite instances and generated trees reuse outputs via SlotCursor, pages, and scopeBlock',
+      url: '/kernel/packages/reconciler/weave-composite-reuse',
     },
     {
       title: 'Incremental / Dependency Scheduling',

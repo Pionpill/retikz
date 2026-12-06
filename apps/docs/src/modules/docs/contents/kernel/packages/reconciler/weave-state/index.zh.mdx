@@ -161,9 +161,14 @@ const next = session.update({
 <LinkedSections
   items={[
     {
-      title: '增量 / 阶段复用',
-      description: '看被标记受影响的条目如何按 origin → resolve → compile 三层与 Core Prepared* 切片复用计算',
-      url: '/kernel/packages/reconciler/weave-reuse',
+      title: '增量 / 元素复用',
+      description: '看被标记受影响的基础元素如何按 resolve → compile → prepare 三层漏斗复用计算',
+      url: '/kernel/packages/reconciler/weave-element-reuse',
+    },
+    {
+      title: '增量 / 复合复用',
+      description: '看 Composite 实例与生成树如何通过 SlotCursor、pages 与 scopeBlock 复用输出',
+      url: '/kernel/packages/reconciler/weave-composite-reuse',
     },
     {
       title: '增量 / 依赖调度',

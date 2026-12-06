@@ -148,10 +148,16 @@ Element geometry, typography, and connection rules live in [Compilation Core · 
       url: '/kernel/packages/reconciler/weave-state',
     },
     {
-      title: 'Incremental / Stage Reuse',
+      title: 'Incremental / Element Reuse',
       description:
-        'Trace the resolve → compile → Prepared* three-layer reuse funnel, Core slice mapping, and Composite tree caching',
-      url: '/kernel/packages/reconciler/weave-reuse',
+        'Trace Node, Path, Coordinate, and Scope reuse across the resolve → compile → prepare three-layer funnel',
+      url: '/kernel/packages/reconciler/weave-element-reuse',
+    },
+    {
+      title: 'Incremental / Composite Reuse',
+      description:
+        'Explore Composite instance memo, whole-contribution replay, SlotCursor alignment, and closed pages / scopeBlock short-circuits',
+      url: '/kernel/packages/reconciler/weave-composite-reuse',
     },
     {
       title: 'Incremental / Dependency Scheduling',

@@ -1,0 +1,100 @@
+---
+title: Incremental / Scene Patches
+description: How WeaveSceneOutput isolates per-author baselines, runs fast paths and LIS diffing to compute minimal SceneOutputPatch lists, and emits SceneCommit
+---
+
+By the end of [Incremental / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling), Weave has skipped redundant compilation and reassembled the updated `Scene`. Yet handing a full `Scene` to an SVG or retained host renderer on every tick would still waste DOM/node rebuild work. <ApiSourceLink label="WeaveSceneOutput" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={19}>`WeaveSceneOutput`</ApiSourceLink> therefore computes an ordered list of minimal scene patches right at batch finalization, pairing them with the full `Scene` snapshot.
+
+## Why Deliver Both a Full Snapshot and Scene Patches
+
+Callers and retained render targets consume compilation results differently:
+
+- **Caller reads (`session.read()`)**: Always want a self-contained `Scene` snapshot (ready for static SVG export, serialization, or reading `layout` and `artifacts`).
+- **Retained render targets (`ReconcilerCommitTarget`)**: Receive an initial `snapshot` to establish host nodes, then apply minimal `patch` lists relative to `baseRevision`—mutating attributes, inserting, moving, or removing nodes by identity without rebuilding the whole host tree.
+
+Using Weave's known set of changed authored entries, `WeaveSceneOutput` picks among three tiers when building a <ApiSourceLink label="PreparedWeaveSceneOutput" path="packages/kernel/reconciler/src/weave/output/types.ts" startLine={44}>`PreparedWeaveSceneOutput`</ApiSourceLink> (`{ message: SceneCommit, publish: () => void }`, separating the commit payload from baseline updates). Solid edges mark general collection and LIS diffing; dashed edges mark local shortcuts:
+
+<ComponentPreview files="scene-diff-flow" mode="simple" type="flow" />
+
+## Per-Author Baselines & Stable Primitive Identity
+
+`WeaveSceneOutput` keeps four core structures that decouple primitive ownership from paint order:
+
+- **`committed`**: `Map<WeaveEntry, Map<slot, PublishedRow>>`. Because a single author may emit multiple primitives (such as a node's rectangle and label text), baselines are keyed first by authored entry and second by emission `slot`, storing each primitive's last committed binding and own-attribute snapshot (`own`). Only authors changed in the active batch undergo property comparison.
+- **`ownerIdentities`**: A `WeakMap<WeaveEntry, SceneIdentity>` assigning each authored entry a stable base identity (`[root.scopeId, 'author', seq]`). Every emitted primitive carries a <ApiSourceLink label="SceneBinding" path="packages/kernel/reconciler/src/weave/output/types.ts" startLine={8}>`SceneBinding`</ApiSourceLink>:
+  - **`identity`**: Cross-revision primitive identity incorporating `slot`—independent of array indices and authored public IDs;
+  - **`semanticOwner`**: Identity of the semantic entity that produced the primitive (directly the author's identity for basic elements, or extended with expansion path and explicit `key`/instance token for composite-generated outputs).
+- **`order` & `tails`**: Two forkable `WeaveLookup` indexes (cheaply forked for candidate isolation and discarded on rollback) implementing a doubly-linked sibling list (`{ parent, previous?, next? }`) plus per-parent tail pointers, allowing `O(1)` parent checks, anchor lookup, and candidate ordering updates.
+- **`captured`**: A `WeakMap<ScenePrimitive, { author, slot, binding }>` caching bindings on emitted primitive objects so unchanged primitives hit the cache directly.
+
+The contract diagram below maps `WeaveSceneOutput` to <ApiSourceLink label="SceneCommit" path="packages/kernel/reconciler/src/weave/output/types.ts" startLine={39}>`SceneCommit`</ApiSourceLink> and its seven <ApiSourceLink label="SceneOutputPatch" path="packages/kernel/reconciler/src/weave/output/types.ts" startLine={29}>`SceneOutputPatch`</ApiSourceLink> operations:
+
+<ComponentPreview files="scene-commit" mode="simple" type="code" />
+
+## Three-Tier Diffing: Fast Path, Contiguous Region & LIS
+
+### Tier 1: Single-Primitive In-Place Fast Path (`prepareRetained`)
+
+Interactive edits—dragging a node, recoloring a path, or updating a Scope's own transform—often touch a few existing entries whose topology never changed. <ApiSourceLink label="WeaveSceneOutput.prepareRetained" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={41}>`prepareRetained`</ApiSourceLink> (taking `changed`, prior scene `before`, next scene `after`, and target `revision`) checks for this zero-traversal path first:
+
+- **Preconditions**:
+  - No `composite` changed (`coordinate` entries emit no primitives and are simply ignored while staying on the fast path);
+  - Every changed `scope` kept identical `children`, `zIndex`, and its single committed group row;
+  - Every changed `node`/`path` kept its `parent`, `zIndex`, and exactly one committed/next non-group primitive of the same type.
+- **Fast-path output**: When all preconditions hold, `prepareRetained` compares each new primitive (or Scope own attributes) directly against `committed`, emits `update` patches plus root patches (`appendRootPatches`), and **skips tree walks, linked-list forks, and LIS completely**. If any precondition fails, it returns `undefined` and falls back cleanly.
+
+### Tier 2: Single-Author Contiguous Region Shortcut (`collectRegion`)
+
+When the fast path cannot apply, Weave hooks output collection via <ApiSourceLink label="WeaveSceneOutput.begin" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={104}>`begin`</ApiSourceLink> (passing `root`, `revision`, `changed`, and optional prior scene `previous`), then calls the returned `finish(scene)` once the final `Scene` is assembled.
+
+Within that session, when a single non-Scope, non-Coordinate author changed and its primitive count changed (for instance, a node gained a label or a composite added children), if all its old and new primitives share one uniform `zIndex` and its old primitives occupy one contiguous sibling interval in `order`, `collectRegion` inside `begin` reads the outer `{ parent, before }` anchor once and **walks only that author's new primitives**.
+
+### Tier 3: Pruned Tree Collection & LIS Minimal Moves
+
+For arbitrary multi-author, cross-parent, or `zIndex`-reordering edits, the general path computes minimal patches in two steps:
+
+1. **Pruned collection (`collect`)**: Marks active ancestors upward from every changed author into `active`. While walking the final `Scene.primitives` tree, any subtree not in `active`, not relocated (`!relocated`), and already present in `committed` is **recorded solely as the `before` anchor for its preceding sibling (used during reverse-order placement below)—never recursed into**.
+2. **Structural diff & Longest Increasing Subsequence (`finish`)**:
+   - **Attribute updates**: For surviving primitives, <ApiSourceLink label="ownPrimitive" path="packages/kernel/reconciler/src/weave/output/diff.ts" startLine={9}>`ownPrimitive`</ApiSourceLink> strips `group.children` before structural comparison so adding or removing a child never emits a spurious `update` on its parent group.
+   - **Minimal moves (<ApiSourceLink label="collectRetainedPlacements" path="packages/kernel/reconciler/src/weave/output/diff.ts" startLine={51}>`collectRetainedPlacements`</ApiSourceLink> + <ApiSourceLink label="retainOrderedRows" path="packages/kernel/reconciler/src/weave/output/diff.ts" startLine={26}>`retainOrderedRows`</ApiSourceLink>)**: Unchanged siblings act as fixed anchors partitioning reordered siblings into disjoint intervals (an item crossing an anchor due to a `zIndex` change lands in its destination interval and receives an explicit `move`). Within each interval, strictly increasing old ranks are kept directly; otherwise an $O(k \log k)$ binary-search **Longest Increasing Subsequence (LIS)** selects the largest stationary subset and emits `move` patches only for the remaining rows.
+   - **Ordered placement & bundled subtree inserts**: All placed rows (both new and moved) are processed shallowest-first and reverse-index within each depth so later siblings settle first and `before` anchors remain valid. For brand-new rows, `collectNewSubtree` checks whether a new group and all its descendants are entirely new: if so, it bundles them into a single `insert` patch carrying pre-order `SceneBinding[]` (`identities` in <ApiSourceLink label="SceneSubtree" path="packages/kernel/reconciler/src/weave/output/types.ts" startLine={16}>`SceneSubtree`</ApiSourceLink>); if a new group adopts existing moved children, an empty `group` shell is inserted first and existing children are moved inside afterward.
+   - **Deduplicated removes & root patches**: Descendant `remove` patches are omitted whenever their parent group is also in the removal set (removing a parent removes its subtree); finally <ApiSourceLink label="appendRootPatches" path="packages/kernel/reconciler/src/weave/output/diff.ts" startLine={17}>`appendRootPatches`</ApiSourceLink> appends any changed root-level fields.
+
+## Seven Patch Ops & Deferred Baseline Publish
+
+`SceneCommit` takes two forms: initial mounts and full `replace` operations emit `{ kind: 'snapshot', revision, scene, identities }` (where `identities` is a pre-order `SceneBinding[]` aligned 1-to-1 with `scene.primitives` so targets index their initial host tree); incremental batches emit `{ kind: 'patch', baseRevision, revision, patches }` ordered as structural inserts/moves → attribute updates → removes → root updates:
+
+| Patch `kind`    | Payload Fields                                                            | Render Target Semantics                                                                                         |
+| --------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `insert`        | `parent`, `before?`, `subtree` (`primitive` + pre-order `SceneBinding[]`) | Insert subtree under `parent` before `before` (append to tail if `before` is omitted)                           |
+| `move`          | `identity`, `parent`, `before?`                                           | Relocate an existing primitive node under `parent` before `before`                                              |
+| `update`        | `identity`, `semanticOwner`, `primitive` (without `children`)             | Update own attributes and semantic/event ownership of an existing primitive in place, preserving group children |
+| `remove`        | `identity`                                                                | Remove the primitive and its entire subtree from the host tree                                                  |
+| `setLayout`     | `layout`                                                                  | Update scene viewport bounds (`BoundsRect`)                                                                     |
+| `setResources`  | `resources`                                                               | Replace scene paint and clip resource tables (`paints` / `clips`)                                               |
+| `setAnimations` | `animations`                                                              | Replace root-level camera animation tracks                                                                      |
+
+To stay aligned with transaction boundaries, `prepareRetained` and `finish` package all baseline updates to `committed`, `order`, and `tails` inside the returned `publish()` closure. They execute only after both the render target and the Weave transaction commit; on failure or rollback, the candidate output is discarded while prior baselines remain intact.
+
+## Further Reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Coordination / Session & Target',
+      description:
+        'Move into Group 3 to see how SceneReconciler manages session states, update modes, and commit targets',
+      url: '/kernel/packages/reconciler/reconcile-session',
+    },
+    {
+      title: 'Coordination / Atomic Commit',
+      description: 'Follow how SceneCommit commits atomically across ReconcilerCommitTarget and triggers publish()',
+      url: '/kernel/packages/reconciler/reconcile-commit',
+    },
+    {
+      title: 'Execution / Output Provenance',
+      description: 'Review how compilation provenance provides the identity foundation shared by SceneBinding',
+      url: '/kernel/packages/reconciler/execute-artifacts',
+    },
+  ]}
+/>
