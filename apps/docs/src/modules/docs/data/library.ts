@@ -72,7 +72,7 @@ export const librarySection: Array<Section> = [
             meta: {
               pageType: 'extension',
               audience: 'extension-author',
-              capability: 'extension.ribbon.width-profile',
+              capability: 'extension.ribbon',
               sourceOfTruth: 'runtime',
             },
           },
