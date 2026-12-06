@@ -8,7 +8,7 @@ import {
   resolveScope,
   resolveScopeInheritance,
 } from '../../../../core/src';
-import { createSharedCompileContext } from '../../../src/compile';
+import { createSharedCompileContext } from '../../../src/execute';
 
 const fixture = () => {
   const shared = createSharedCompileContext();

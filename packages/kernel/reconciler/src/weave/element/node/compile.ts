@@ -3,8 +3,8 @@ import type { CanonicalNode, NodeCompileContext, CompiledNode, IRNode, ScenePrim
 import { compareProperties, jsonStructuralEquals } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 
-import type { CompileRuntime, SubtreeCompileContext } from '../../../compile';
-import { createNodeCompileContext, createNodeResolveContext } from '../../../compile';
+import type { CompileRuntime, SubtreeCompileContext } from '../../../execute';
+import { createNodeCompileContext, createNodeResolveContext } from '../../../execute';
 import {
   compareTextBlocks,
   createWeaveObservation,

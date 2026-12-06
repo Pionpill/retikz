@@ -20,7 +20,7 @@ export {
   resolveStructuralAlignmentGuides,
   shouldEmitScopeGroup,
   transformAlignmentGuides,
-} from './execution';
+} from './traverse';
 export type {
   CompositeElementDispatcher,
   CompositeMemoSlot,
@@ -32,7 +32,7 @@ export type {
   SubtreeCompileRuntime,
   SubtreeCompileState,
   TreeOutputState,
-} from './execution';
+} from './traverse';
 export * from './provenance';
 export {
   NamespaceStack,

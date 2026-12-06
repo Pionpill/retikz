@@ -3,14 +3,14 @@ import { selectCompositeInputScope, resolveScopeInheritance } from '@retikz/core
 import type { PropertyPath } from '@retikz/foundation';
 import { createIdAllocator, isPropertyPathEqual } from '@retikz/foundation';
 
-import type { CompileOptions, ExecuteOptions } from '../compile';
+import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../error';
+import type { CompileOptions, ExecuteOptions } from '../execute';
 import {
   createCompileChildPath,
   createCompileRuntime,
   createSharedCompileContext,
   sceneOutputCapture,
-} from '../compile';
-import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../error';
+} from '../execute';
 import type { PreparedWeaveSceneOutput, SceneCommit } from './output';
 import { WeaveSceneOutput } from './output';
 import { executeWeaveCompilation } from './schedule';

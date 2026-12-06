@@ -1,7 +1,7 @@
 import type { Scene, ScenePrimitive } from '@retikz/core';
 import { jsonStructuralEquals } from '@retikz/foundation';
 
-import type { SceneIdentity } from '../../compile';
+import type { SceneIdentity } from '../../execute';
 import type { WeaveLookup } from '../state';
 import type { OutputOrderLink, OutputRow, PublishedRow, SceneOutputPatch, ScenePrimitiveOwn } from './types';
 

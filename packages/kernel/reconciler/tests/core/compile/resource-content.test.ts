@@ -14,7 +14,7 @@ import type {
 import { createClipRegistry, createPaintRegistry } from '../../../../core/src/compile/resource';
 import { formatResourceId, serializeResourceContent } from '../../../../core/src/compile/resource/identity';
 import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
-import { importSceneResources } from '../../../src/compile/shared';
+import { importSceneResources } from '../../../src/execute/shared';
 import { compileTestResult } from '../../helpers/compilation';
 
 describe('资源内容复用基础图元', () => {

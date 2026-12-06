@@ -1,7 +1,7 @@
 import type { PropertyPath } from '@retikz/foundation';
 import { isPropertyPathEqual } from '@retikz/foundation';
 
-import { createCompileChildPath } from '../../compile';
+import { createCompileChildPath } from '../../execute';
 import type { WeaveEntry, WeaveRoot, WeaveScopeEntry } from '../shared';
 import { WeaveLookup } from './lookup';
 import { WeaveNameIndex } from './namespace';

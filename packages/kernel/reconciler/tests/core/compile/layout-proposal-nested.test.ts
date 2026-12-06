@@ -20,7 +20,7 @@ import {
   LayoutChildProbeKind,
   LayoutIntrinsicMode,
 } from '../../../../core/src';
-import type { CompileResult } from '../../../src/compile';
+import type { CompileResult } from '../../../src/execute';
 import { compileTestResult } from '../../helpers/compilation';
 
 const fixedMeasurer: TextMeasurer = text => ({

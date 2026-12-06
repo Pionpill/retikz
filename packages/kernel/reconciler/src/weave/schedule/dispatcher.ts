@@ -2,8 +2,8 @@ import type { CompileExpansionKind, CompileOccurrenceLocator } from '@retikz/cor
 import { mergeLayoutBounds } from '@retikz/core';
 import { encodePropertyPath, jsonStructuralEquals } from '@retikz/foundation';
 
-import type { CompositeElementDispatcher } from '../../compile';
-import { formatCompileOccurrence } from '../../compile';
+import type { CompositeElementDispatcher } from '../../execute';
+import { formatCompileOccurrence } from '../../execute';
 import { captureWeaveContribution, materializeWeaveContribution } from '../contribution';
 import {
   executeWeaveNode,

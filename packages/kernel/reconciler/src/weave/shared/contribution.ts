@@ -9,7 +9,7 @@ import type {
 } from '@retikz/core';
 import { visitSceneContent } from '@retikz/core';
 
-import type { CompileProvenanceSnapshot, NamespaceFrameChange } from '../../compile';
+import type { CompileProvenanceSnapshot, NamespaceFrameChange } from '../../execute';
 
 /** 作者实例已经完成的输出贡献，不包含 probe token、回调或可写工作区 */
 export type WeaveContribution = Readonly<{
