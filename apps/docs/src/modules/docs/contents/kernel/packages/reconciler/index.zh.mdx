@@ -143,9 +143,14 @@ try {
       url: '/kernel/packages/reconciler/weave-state',
     },
     {
-      title: '增量 / 阶段复用',
-      description: '追踪 resolve → compile → Prepared* 三层复用漏斗、Core 切片映射与 Composite 生成树复用',
-      url: '/kernel/packages/reconciler/weave-reuse',
+      title: '增量 / 元素复用',
+      description: '追踪 Node、Path、Coordinate、Scope 沿 resolve → compile → prepare 三层漏斗的阶段复用与切片缓存',
+      url: '/kernel/packages/reconciler/weave-element-reuse',
+    },
+    {
+      title: '增量 / 复合复用',
+      description: '拆解 Composite 实例级 memo、整块贡献重放、SlotCursor 对齐与闭合 pages / scopeBlock 块级短路',
+      url: '/kernel/packages/reconciler/weave-composite-reuse',
     },
     {
       title: '增量 / 依赖调度',

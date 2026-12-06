@@ -178,7 +178,7 @@ const shiftedNode = defineComposite({
 
 - **领域产物 `artifact`**：组件可在编译结果之外独立交付结构化的领域数据（如坐标系刻度、表头元数据），与声明 `artifactSchema` 配套使用，不混入底层渲染图元。
 - **嵌套展开定位**：跨多层复合组件嵌套展开时，Core 通过统一的展开位置编码维持稳定的排序与诊断归属。
-- **未注册与试算失败分级**：未注册组件在普通编译中会告警并跳过，在隔离试算中则转为可恢复失败让父容器回退；隔离工作区与原子提交调度实现见 [执行 / Composite 求值](/kernel/packages/reconciler/compile-composite)。
+- **未注册与试算失败分级**：未注册组件在普通编译中会告警并跳过，在隔离试算中则转为可恢复失败让父容器回退；隔离工作区与原子提交调度实现见 [执行 / 复合求值](/kernel/packages/reconciler/execute-composite)。
 
 至此，`@retikz/core` 从契约、扩展、编译主干到五类元素的完整机制已全部收束。若想继续追踪这些无状态纯阶段如何被编排成整树编译与增量更新，可以从 [编译协调 · reconciler](/kernel/packages/reconciler) 接着往下读。
 
@@ -202,9 +202,9 @@ const shiftedNode = defineComposite({
       url: '/kernel/packages/core/compilation-output',
     },
     {
-      title: '执行 / Composite 求值',
+      title: '执行 / 复合求值',
       description: '对照 Reconciler 如何实现隔离工作区、同次查询复用与 preflight 提交',
-      url: '/kernel/packages/reconciler/compile-composite',
+      url: '/kernel/packages/reconciler/execute-composite',
     },
   ]}
 />

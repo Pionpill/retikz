@@ -86,7 +86,7 @@ const group: GroupPrimitive = {
 
 下图左侧展示图元持有的引用，右侧是对应的 `resources` 定义表；镜头轨道独立保存在根 `animations` 中，不属于资源表。
 
-<ComponentPreview files="/kernel/packages/reconciler/compile-artifacts/scene-data" mode="simple" type="illustration" />
+<ComponentPreview files="/kernel/packages/reconciler/execute-artifacts/scene-data" mode="simple" type="illustration" />
 
 这种“引用与定义分离 + 统一遍历校验”的设计让共享渐变、图案与裁剪路径只序列化一次，同时保证渲染后端拿到的所有资源引用都真实有效。
 
@@ -105,7 +105,7 @@ const group: GroupPrimitive = {
 
 ## 与 Reconciler 和 Render 的交接
 
-Core 在此止步于无状态的 `Scene` 与边界算法。如何把整棵声明树的图元、资源、领域 `artifacts`、编译警告以及每个图元的来源记录（provenance）组装成一次编译快照，继续阅读 [执行 / 产物来源](/kernel/packages/reconciler/compile-artifacts)；如何把这份 `Scene` 绘制到 SVG / Canvas 并驱动根 `animations` 镜头轨道，则由 [渲染后端 · render](/kernel/packages/render) 承接。
+Core 在此止步于无状态的 `Scene` 与边界算法。如何把整棵声明树的图元、资源、领域 `artifacts`、编译警告以及每个图元的来源记录（provenance）组装成一次编译快照，继续阅读 [执行 / 产物来源](/kernel/packages/reconciler/execute-artifacts)；如何把这份 `Scene` 绘制到 SVG / Canvas 并驱动根 `animations` 镜头轨道，则由 [渲染后端 · render](/kernel/packages/render) 承接。
 
 ## 延伸阅读
 
@@ -134,7 +134,7 @@ Core 在此止步于无状态的 `Scene` 与边界算法。如何把整棵声明
     {
       title: '执行 / 产物来源',
       description: '进入 Reconciler，追踪整图快照组装与图元来源记录',
-      url: '/kernel/packages/reconciler/compile-artifacts',
+      url: '/kernel/packages/reconciler/execute-artifacts',
     },
   ]}
 />

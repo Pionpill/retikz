@@ -13,7 +13,7 @@ During a compilation pass, contexts narrow across three hops—from driver-owned
 
 <ComponentPreview files="context-narrowing" mode="simple" type="flow" />
 
-1. **Driver assembles the broad environment**: Both <ApiSourceLink label="SharedCompileContext" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={92}>`SharedCompileContext`</ApiSourceLink> and <ApiSourceLink label="CompileRuntime" path="packages/kernel/reconciler/src/compile/runtime/runtime.ts" startLine={13}>`CompileRuntime`</ApiSourceLink> originate in `@retikz/reconciler`, holding cross-pass compile options alongside per-run namespace stacks, resource registries, boundary caches, and diagnostics collectors. Here you only need to know that Core's contexts originate from them; their full structure and lifecycle are covered in Reconciler's [Execution / Runtime Context](/kernel/packages/reconciler/compile-runtime) and [Execution / Runtime State](/kernel/packages/reconciler/compile-state).
+1. **Driver assembles the broad environment**: Both <ApiSourceLink label="SharedCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={92}>`SharedCompileContext`</ApiSourceLink> and <ApiSourceLink label="CompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={13}>`CompileRuntime`</ApiSourceLink> originate in `@retikz/reconciler`, holding cross-pass compile options alongside per-run namespace stacks, resource registries, boundary caches, and diagnostics collectors. Here you only need to know that Core's contexts originate from them; their full structure and lifecycle are covered in Reconciler's [Execution / Runtime Environment](/kernel/packages/reconciler/execute-runtime).
 2. **Projection across the package boundary**: As traversal visits an element, the caller projects the broad runtime into Core's narrow domain contracts—`XxxResolveContext` during resolution (<ApiSourceLink label="PositionResolveContext" path="packages/kernel/core/src/resolve/position/types.ts" startLine={39}>`PositionResolveContext`</ApiSourceLink>, <ApiSourceLink label="NodeResolveContext" path="packages/kernel/core/src/resolve/node/types.ts" startLine={229}>`NodeResolveContext`</ApiSourceLink>, <ApiSourceLink label="ScopeResolveContext" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={65}>`ScopeResolveContext`</ApiSourceLink>) and <ApiSourceLink label="NodeCompileContext" path="packages/kernel/core/src/compile/node/types.ts" startLine={174}>`NodeCompileContext`</ApiSourceLink>, <ApiSourceLink label="PathCompileContext" path="packages/kernel/core/src/compile/path/types.ts" startLine={85}>`PathCompileContext`</ApiSourceLink>, or <ApiSourceLink label="ScopeCompileContext" path="packages/kernel/core/src/compile/scope/types.ts" startLine={77}>`ScopeCompileContext`</ApiSourceLink> during compilation.
 3. **Internal narrowing with `Pick` / `Omit`**: Each domain maintains one primary compile context, and internal sub-stages slice out their exact subset via TypeScript `Pick` / `Omit`. In Node compilation, <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={31}>`layoutNode`</ApiSourceLink> and <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={75}>`emitNode`</ApiSourceLink> consume complementary subsets:
 
@@ -117,9 +117,9 @@ This structural isomorphism delivers two key properties:
       url: '/kernel/packages/core/coordinate',
     },
     {
-      title: 'Execution / Runtime Context',
+      title: 'Execution / Runtime Environment',
       description: 'Compare how Reconciler builds SharedCompileContext and per-run CompileRuntime',
-      url: '/kernel/packages/reconciler/compile-runtime',
+      url: '/kernel/packages/reconciler/execute-runtime',
     },
   ]}
 />

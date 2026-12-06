@@ -98,7 +98,7 @@ description: 深入 Reconciler 如何绑定复合定义、缓存子项测量、�
 
 ## 增量会话中的状态与局部输出
 
-在增量更新会话中，复合组件不仅能复用底层生成的图元（详见[增量 / 阶段复用](/kernel/packages/reconciler/weave-reuse)），还能在多次更新间保有私有状态 `memo`，以 `key` 锚定跨轮槽位身份，并通过 `patches` 只提交局部变更、避免每次重建完整 `children` 列表。下图展示了这一整条增量协作链路：
+在增量更新会话中，复合组件不仅能复用底层生成的图元（详见[增量 / 复合复用](/kernel/packages/reconciler/weave-composite-reuse)），还能在多次更新间保有私有状态 `memo`，以 `key` 锚定跨轮槽位身份，并通过 `patches` 只提交局部变更、避免每次重建完整 `children` 列表。下图展示了这一整条增量协作链路：
 
 <ComponentPreview files="composite-incremental-flow" mode="simple" type="flow" />
 
@@ -165,9 +165,9 @@ return { patches: [{ kind: 'replace', parent: 'B', target: 'body', content: redN
       url: '/kernel/packages/reconciler/execute-artifacts',
     },
     {
-      title: '增量 / 阶段复用',
+      title: '增量 / 复合复用',
       description: '了解 createCompositeElementDispatcher 如何按页和槽位复用复合生成树',
-      url: '/kernel/packages/reconciler/weave-reuse',
+      url: '/kernel/packages/reconciler/weave-composite-reuse',
     },
   ]}
 />

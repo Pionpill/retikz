@@ -98,7 +98,7 @@ Once preflight succeeds, <ApiSourceLink label="commitCompositeReplay" path="pack
 
 ## Stateful & Patched Outputs in Incremental Sessions
 
-In incremental sessions, composites can reuse underlying generated trees (see [Incremental / Stage Reuse](/kernel/packages/reconciler/weave-reuse)), retain private cross-batch state via `memo`, anchor cross-batch slot identity via `key`, and submit targeted output edits via `patches` instead of rebuilding a full `children` list on every update:
+In incremental sessions, composites can reuse underlying generated trees (see [Incremental / Composite Reuse](/kernel/packages/reconciler/weave-composite-reuse)), retain private cross-batch state via `memo`, anchor cross-batch slot identity via `key`, and submit targeted output edits via `patches` instead of rebuilding a full `children` list on every update:
 
 <ComponentPreview files="composite-incremental-flow" mode="simple" type="flow" />
 
@@ -166,9 +166,9 @@ Keep in mind that `patches` only describe structural edits to the composite's ow
       url: '/kernel/packages/reconciler/execute-artifacts',
     },
     {
-      title: 'Incremental / Stage Reuse',
+      title: 'Incremental / Composite Reuse',
       description: 'Learn how createCompositeElementDispatcher reuses composite-generated trees by pages and slots',
-      url: '/kernel/packages/reconciler/weave-reuse',
+      url: '/kernel/packages/reconciler/weave-composite-reuse',
     },
   ]}
 />
