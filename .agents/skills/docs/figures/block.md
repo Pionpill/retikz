@@ -5,11 +5,12 @@
 ## 两层组件选型
 
 - **代码实体与自定义分区块统一来自 `@retikz/standard-react/block`**：
-  - 语义代码实体：`TypeBlock`、`ClassBlock`、`ObjectBlock`、`InstanceBlock`、`FunctionBlock`；
+  - 语义代码实体：`TypeBlock`、`ClassBlock`、`ObjectBlock`、`InstanceBlock`、`FunctionBlock`、`PackageBlock`、`ModuleBlock`；
     - `TypeBlock`：类型别名、接口、泛型参数、属性与方法签名。默认按 `attributes`（属性）和 `methods`（方法/回调）拆分结构表达，不用 `definition`（仅无法拆结构的纯别名/表达式时才用 `definition`，且 `definition` 与结构字段互斥）；联合类型分行展示时，**首个分支前不加 `|`**，从第二个分支起前导 `| `；方法与回调签名统一使用**箭头函数式声明**（`(...) => ReturnType`，可在 `methods` 中直接写字符串如 `'toLocal(world: IRPosition) => IRPosition'`），且**不允许省略参数类型**；
     - `ClassBlock`：类定义（静态/实例属性、构造函数、可见性修饰符与方法）；
     - `ObjectBlock` / `InstanceBlock`：对象字面量或运行期实例字段快照；
-    - `FunctionBlock`：函数名、泛型、参数列表（`params`）、返回值（字符串、`{ id, text }` 或 `returns={{ fields: [{ id, name, type }] }}`）与逻辑体（`body` 支持纯文本、混排数组 `string | { id?, label?, value, direction? } | 绘图`，或多分区 `{ sections: [{ id?, title?, hideTitle?, footnote?, fieldDirection?, items }] }`）。
+    - `FunctionBlock`：函数名、泛型、参数列表（`params`）、返回值（字符串、`{ id, text }` 或 `returns={{ fields: [{ id, name, type }] }}`）与逻辑体（`body` 支持纯文本、混排数组 `string | { id?, label?, value, direction? } | 绘图`，或多分区 `{ sections: [{ id?, title?, hideTitle?, footnote?, fieldDirection?, items }] }`）；
+    - `PackageBlock` / `ModuleBlock`（紫 `#7c3aed`，后缀 `Package` / `Module`，不带 `templates`，版本或层级写 `note`）：分别表达发布包（`dependencies`、`entries`、`modules`、`exports`）与单个可导出子模块/文件夹（`imports`、`modules`、`exports`、`internals`）；所有分区统一接受 `string | { id?, name, value?, direction? }` 行项，带 `id` 时支持首行 `anchor: 'in' / 'out'` 连线。
   - 自定义分区块：根容器 `Block`，按需组合 `BlockHeader` / `BlockContent` / `BlockFooter`、`BlockTitle` / `BlockDescription`、`BlockField`，以及语义分区 `BlockSection`、`BlockInputSection`、`BlockOutputSection`、`BlockLogicSection`、`BlockPropertySection`、`BlockMethodSection`、`BlockConstructorSection`。
 
 ## 布局与字段连线
