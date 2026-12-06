@@ -3,12 +3,17 @@ import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
 
 import { schedulingOverviewI18n } from './scheduling-overview.i18n';
 
 /** 调度图的显示语言 */
 export type SchedulingOverviewProps = { lang?: Lang };
+
+const lines = (title: string, subtitle: string) => [
+  { text: title, font: { size: 13 } },
+  { text: subtitle, font: { size: 11 }, fill: 'gray' },
+];
 
 /** 展示完整场景声明到编译快照的执行顺序 */
 const SchedulingOverview: FC<SchedulingOverviewProps> = props => {
@@ -17,26 +22,18 @@ const SchedulingOverview: FC<SchedulingOverviewProps> = props => {
   const stages = [
     { id: 'input', member: 'SceneReconciler.mount' },
     { id: 'runtime', member: 'createCompileRuntime' },
-    { id: 'tree', member: 'assembleCompileSubtree' },
+    { id: 'tree', member: 'assembleCompileSubtree', important: true },
     { id: 'snapshot', member: 'finalizeSceneCompilation' },
   ] as const;
   return (
     <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
-      <FlowLayout
-        id="scheduling-overview"
-        kind="grid"
-        gap={{ row: 24, column: 32 }}
-        placements={[
-          ['input', 'runtime'],
-          ['snapshot', 'tree'],
-        ]}
-      >
+      <FlowLayout id="scheduling-overview" kind="linear" direction="right" gap={24} align="center">
         <FlowEntities
-          items={stages.map(({ id, member }) => ({
-            id,
+          items={stages.map(stage => ({
+            id: stage.id,
             role: 'activity',
-            layout: { width: 220 },
-            text: [{ text: labels[id] }, { text: member, font: { size: 12 }, fill: 'gray' }],
+            text: lines(labels[stage.id], stage.member),
+            ...('important' in stage ? { kind: LogicFigureEntityKind.Important } : {}),
           }))}
         />
       </FlowLayout>
@@ -46,4 +43,5 @@ const SchedulingOverview: FC<SchedulingOverviewProps> = props => {
     </PreviewFlowDiagram>
   );
 };
+
 export default SchedulingOverview;
