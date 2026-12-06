@@ -33,8 +33,8 @@ export const librarySection: Array<Section> = [
         label: 'library.extensionArrow',
         difficulty: 'beginner',
         meta: {
-          pageType: 'extension',
-          audience: 'extension-author',
+          pageType: 'guide',
+          audience: 'user',
           capability: 'extension.arrow',
           sourceOfTruth: 'runtime',
         },
@@ -45,8 +45,8 @@ export const librarySection: Array<Section> = [
         label: 'library.extensionClip',
         difficulty: 'beginner',
         meta: {
-          pageType: 'extension',
-          audience: 'extension-author',
+          pageType: 'guide',
+          audience: 'user',
           capability: 'extension.clip',
           sourceOfTruth: 'runtime',
         },

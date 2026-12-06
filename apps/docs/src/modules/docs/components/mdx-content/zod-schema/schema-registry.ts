@@ -115,6 +115,7 @@ import {
   crossShapeDefinition,
   cylinderShapeDefinition,
   EllipseClipSchema,
+  PathClipCommandSchema,
   PathClipSchema,
   PolygonClipSchema,
   hexagonShapeDefinition,
@@ -687,6 +688,10 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   PathClipSchema: {
     schema: PathClipSchema,
     label: 'PathClip',
+  },
+  PathClipCommandSchema: {
+    schema: PathClipCommandSchema,
+    label: 'PathClipCommand',
   },
   CompoundClipSchema: {
     schema: CompoundClipSchema,

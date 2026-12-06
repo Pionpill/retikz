@@ -2,10 +2,11 @@ import type { FC } from 'react';
 
 import { defineControlledPreview } from '@/modules/docs/preview';
 
-import { barArrowControls, previewControlContract } from './bar-arrow.controls';
+import { createPreviewControlContract, previewControlContract } from './bar-arrow.controls';
 import { renderBarArrowPreview } from './bar-arrow.preview';
 
-export const previewControls = barArrowControls;
+export { createPreviewControlContract };
+export const previewControls = previewControlContract.controls;
 
 const controlledPreview = defineControlledPreview(previewControlContract, values =>
   renderBarArrowPreview({
