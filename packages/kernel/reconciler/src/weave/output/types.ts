@@ -1,7 +1,7 @@
 import type { GroupPrimitive, IRAnimationTrack, Scene, ScenePrimitive, SceneResources } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
-import type { SceneIdentity } from '../../compile';
+import type { SceneIdentity } from '../../execute';
 import type { WeaveEntry } from '../shared';
 
 /** 一个最终图元在提交会话中的身份与事件归属 */

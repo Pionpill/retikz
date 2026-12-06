@@ -1,7 +1,7 @@
 import type { ScenePrimitive, SceneResources } from '@retikz/core';
 
-import type { CompileRuntime } from '../../compile';
-import { importSceneResources } from '../../compile';
+import type { CompileRuntime } from '../../execute';
+import { importSceneResources } from '../../execute';
 import { collectContributionResources } from './contribution';
 import type { WeaveReferenceRead } from './reference';
 

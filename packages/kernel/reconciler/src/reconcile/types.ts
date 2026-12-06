@@ -1,7 +1,7 @@
 import type { AnyCompositeDefinition } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 
-import type { ExecuteOptions, SceneCompilationSnapshot } from '../compile';
+import type { ExecuteOptions, SceneCompilationSnapshot } from '../execute';
 import type { SceneCommit } from '../weave';
 import type { ReconcilerMode, ReconcilerUpdateStrategy } from './constants';
 

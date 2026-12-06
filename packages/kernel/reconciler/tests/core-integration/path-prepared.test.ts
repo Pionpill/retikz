@@ -20,7 +20,7 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { literal } from 'zod';
 
-import { createSharedCompileContext, createWorkspaceCompileState } from '../../src/compile';
+import { createSharedCompileContext, createWorkspaceCompileState } from '../../src/execute';
 
 const fixture = (
   produce: (context: PathDefinitionCompileContext) => PathCompileResult | null = context => context.emitStroke(),

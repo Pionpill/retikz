@@ -1,6 +1,6 @@
 import type { PropertyPath } from '@retikz/foundation';
 
-import type { NamespaceFrameChange } from '../../compile';
+import type { NamespaceFrameChange } from '../../execute';
 import type { WeaveEntry, WeaveRoot, WeaveScopeEntry } from '../shared';
 import { WeaveLookup } from './lookup';
 import { readWeaveCandidate, readWeaveCurrent } from './read';

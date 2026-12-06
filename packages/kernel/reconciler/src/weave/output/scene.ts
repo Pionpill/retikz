@@ -1,7 +1,7 @@
 import type { Scene, ScenePrimitive } from '@retikz/core';
 import { jsonStructuralEquals } from '@retikz/foundation';
 
-import type { CompileOwnerKey, CompileProvenanceOwner, CompileProvenanceTracker, SceneIdentity } from '../../compile';
+import type { CompileOwnerKey, CompileProvenanceOwner, CompileProvenanceTracker, SceneIdentity } from '../../execute';
 import {
   createExecutionInvariantError,
   createSceneIdentity,
@@ -9,7 +9,7 @@ import {
   generatedSceneSlot,
   readOutputEmission,
   SCENE_ROOT_IDENTITY,
-} from '../../compile';
+} from '../../execute';
 import type { WeaveEntry, WeaveRoot } from '../shared';
 import { readWeaveCandidate, WeaveLookup } from '../state';
 import { appendRootPatches, collectRetainedPlacements, ownPrimitive } from './diff';

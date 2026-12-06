@@ -36,7 +36,7 @@ import type {
   RetainedProbeOutput,
   SharedCompileContext,
   SubtreeCompileState,
-} from '../../compile';
+} from '../../execute';
 import type { WeaveChangeKind, WeaveChangeSource, WeaveElementPatchKind } from './constants';
 import type { WeaveContribution } from './contribution';
 import type { WeaveReferenceRead } from './reference';

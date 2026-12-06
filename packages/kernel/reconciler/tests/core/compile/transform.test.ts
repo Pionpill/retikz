@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createPositionEvaluateContext } from '../../../../core/src/compile/reference';
 import { applyTransformChain, inverseTransformChain } from '../../../../core/src/compile/shared';
 import type { Transform } from '../../../../core/src/contract';
-import { ScopeTransformComposer } from '../../../src/compile/runtime';
+import { ScopeTransformComposer } from '../../../src/execute/runtime';
 
 describe('坐标变换的数值与可逆边界', () => {
   it('补入父级变换后更新坐标且不污染原链与兄弟 Scope', () => {

@@ -19,10 +19,10 @@ import {
 import type { PropertyPath } from '@retikz/foundation';
 import { formatPropertyPath } from '@retikz/foundation';
 
-import type { SharedCompileContext, WorkspaceCompileState } from '../../src/compile';
-import { createWorkspaceCompileState } from '../../src/compile';
-import { orderCompileWarnings, withCompileWarningOccurrence } from '../../src/compile/shared';
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../src/error';
+import type { SharedCompileContext, WorkspaceCompileState } from '../../src/execute';
+import { createWorkspaceCompileState } from '../../src/execute';
+import { orderCompileWarnings, withCompileWarningOccurrence } from '../../src/execute/shared';
 
 /** 候选版本中的名称绑定，身份对应稳定的 Weave 节点 */
 export type WeaveBinding =

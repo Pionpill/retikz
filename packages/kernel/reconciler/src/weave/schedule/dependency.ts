@@ -3,7 +3,7 @@ import type { CompiledReferenceGeometry } from '@retikz/core';
 import { compareProperties, jsonStructuralEquals } from '@retikz/foundation';
 import type { AxisAlignedBounds } from '@retikz/math';
 
-import { shouldEmitScopeGroup } from '../../compile';
+import { shouldEmitScopeGroup } from '../../execute';
 import { compareReferenceGeometry } from '../shared';
 import type { WeaveDependencyKind, WeaveEntry, WeaveRoot, WeaveScopeEntry } from '../shared';
 import type { WeaveTransaction } from '../state';

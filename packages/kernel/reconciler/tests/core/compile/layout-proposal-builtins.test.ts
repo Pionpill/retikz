@@ -20,7 +20,7 @@ import {
   LayoutIntrinsicMode,
 } from '../../../../core/src';
 import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
-import type { CompileOptions } from '../../../src/compile';
+import type { CompileOptions } from '../../../src/execute';
 import { compileTestResult } from '../../helpers/compilation';
 import { flattenPrims } from '../../helpers/flatten';
 

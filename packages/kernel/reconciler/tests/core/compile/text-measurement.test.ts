@@ -3,7 +3,7 @@ import { CompositeBaseSchema, defineComposite, naturalLayoutProposal } from '@re
 import { describe, expect, it, vi } from 'vitest';
 import { literal } from 'zod';
 
-import { createCompileRuntime } from '../../../src/compile/runtime';
+import { createCompileRuntime } from '../../../src/execute/runtime';
 import { WeaveManager } from '../../../src/weave';
 import { compileTestResult } from '../../helpers/compilation';
 

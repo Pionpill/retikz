@@ -13,8 +13,8 @@ import type {
 } from '@retikz/core';
 import { compareProperties, jsonStructuralEquals } from '@retikz/foundation';
 
-import { canDrawLiteralPath, createPathCompileContext, createPathResolveContext } from '../../../compile';
-import type { CompileRuntime, PendingPathEmission } from '../../../compile';
+import { canDrawLiteralPath, createPathCompileContext, createPathResolveContext } from '../../../execute';
+import type { CompileRuntime, PendingPathEmission } from '../../../execute';
 import {
   comparePaintResolutions,
   compareTextBlocks,
