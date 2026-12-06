@@ -3,7 +3,7 @@ import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { embed, compileToScene, scene, renderToSvg } from '@retikz/vanilla';
 import { expect, it } from 'vitest';
 
-import { block, blockHeader, blockSection, blockField, functionBlock } from '../src/block';
+import { block, blockHeader, blockSection, blockField, functionBlock, moduleBlock, packageBlock } from '../src/block';
 
 it('从源槽位向展开后的不同路径转交运行时输入', () => {
   const adapter: InputEmbedAdapter<string> = {
@@ -121,4 +121,38 @@ it('functionBlock 支持混合 body 行与多 section 中嵌套绘图的运行�
   expect(textOnlySectionsSvg).toContain('OnlyText');
   expect(textOnlySectionsSvg).toContain('>k</tspan>');
   expect(textOnlySectionsSvg).toContain('>v</tspan>');
+});
+
+it('packageBlock 与 moduleBlock 支持跨卡字段连线并渲染紫色后缀', () => {
+  const source = scene({
+    children: [
+      packageBlock({
+        id: 'pkg-core',
+        name: '@retikz/core',
+        size: { x: { kind: 'fixed', value: 240 } },
+        exports: [{ id: 'core-shape', name: 'Shape', value: 'shape registry' }],
+      }),
+      moduleBlock({
+        id: 'mod-shape',
+        name: 'shape',
+        position: [300, 0],
+        size: { x: { kind: 'fixed', value: 240 } },
+        imports: [{ id: 'imp-core', name: '@retikz/core' }],
+        exports: [{ id: 'exp-hex', name: 'hexagon', value: 'HexagonShape' }],
+      }),
+      {
+        type: 'path',
+        way: [
+          { id: 'core-shape', anchor: 'out' },
+          { id: 'imp-core', anchor: 'in' },
+        ],
+      },
+    ],
+  });
+  const compiled = compileToScene(source).scene;
+  const svg = renderToSvg(compiled);
+  for (const text of ['@retikz/core', 'Package', 'shape', 'Module', 'Shape', 'HexagonShape', '#7c3aed']) {
+    expect(svg).toContain(text);
+  }
+  expect(compiled.primitives.at(-1)).toMatchObject({ type: 'path', commands: [{ kind: 'move' }, { kind: 'line' }] });
 });

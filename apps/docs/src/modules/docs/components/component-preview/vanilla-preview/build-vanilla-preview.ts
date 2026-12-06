@@ -298,6 +298,10 @@ const convertStandardChild = (
         return blocks.typeBlock(source);
       case 'instanceBlock':
         return blocks.instanceBlock(source);
+      case 'packageBlock':
+        return blocks.packageBlock(source);
+      case 'moduleBlock':
+        return blocks.moduleBlock(source);
       case 'functionBlock': {
         const { body: rawBody, ...rest } = source;
         if (rawBody === undefined || typeof rawBody === 'string') return blocks.functionBlock(source);
