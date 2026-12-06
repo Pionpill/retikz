@@ -47,4 +47,31 @@ describe('代码内容 Source 契约', () => {
       expect(schema.safeParse({ ...source, ...extra }).success).toBe(false);
     }
   });
+
+  it('LogicBlockSchema 校验三形态 body、禁止与 body.sections 冲突的分区属性并拒绝非逻辑字段', () => {
+    const simple = Standard.createLogicBlock({
+      name: 'phase',
+      description: 'preparing → committed → closed',
+      body: [{ id: 'c', label: 'commit()', value: 'swap current' }],
+    });
+    expect(Standard.LogicBlockSchema.parse(simple)).toEqual(simple);
+    expect(Standard.CodeEntitySchema.parse(simple)).toEqual(simple);
+
+    const grouped = Standard.createLogicBlock({
+      name: 'rules',
+      body: { sections: [{ title: 'Guard', items: ['check phase'] }] },
+    });
+    expect(Standard.LogicBlockSchema.parse(grouped)).toEqual(grouped);
+
+    for (const conflict of [
+      { sectionIds: { body: 'b' } },
+      { sectionTitles: { body: 'Logic' } },
+      { sectionFootnotes: { body: 'note' } },
+    ]) {
+      expect(Standard.LogicBlockSchema.safeParse({ ...grouped, ...conflict }).success).toBe(false);
+    }
+    for (const foreign of [{ templates: ['T'] }, { params: ['x'] }, { returns: 'void' }]) {
+      expect(Standard.LogicBlockSchema.safeParse({ ...simple, ...foreign }).success).toBe(false);
+    }
+  });
 });
