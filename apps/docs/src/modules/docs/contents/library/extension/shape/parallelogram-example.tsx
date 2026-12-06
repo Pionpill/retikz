@@ -2,10 +2,11 @@ import type { FC } from 'react';
 
 import { defineControlledPreview } from '@/modules/docs/preview';
 
-import { parallelogramExampleControls, previewControlContract } from './parallelogram-example.controls';
+import { createPreviewControlContract, previewControlContract } from './parallelogram-example.controls';
 import { renderParallelogramExamplePreview } from './parallelogram-example.preview';
 
-export const previewControls = parallelogramExampleControls;
+export { createPreviewControlContract };
+export const previewControls = previewControlContract.controls;
 
 const controlledPreview = defineControlledPreview(previewControlContract, values =>
   renderParallelogramExamplePreview({

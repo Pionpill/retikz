@@ -2,10 +2,11 @@ import type { FC } from 'react';
 
 import { defineControlledPreview } from '@/modules/docs/preview';
 
-import { hexagonExampleControls, previewControlContract } from './hexagon-example.controls';
+import { createPreviewControlContract, previewControlContract } from './hexagon-example.controls';
 import { renderHexagonExamplePreview } from './hexagon-example.preview';
 
-export const previewControls = hexagonExampleControls;
+export { createPreviewControlContract };
+export const previewControls = previewControlContract.controls;
 
 const controlledPreview = defineControlledPreview(previewControlContract, values =>
   renderHexagonExamplePreview({
