@@ -2,10 +2,11 @@ import type { FC } from 'react';
 
 import { defineControlledPreview } from '@/modules/docs/preview';
 
-import { previewControlContract, trapezoidExampleControls } from './trapezoid-example.controls';
+import { createPreviewControlContract, previewControlContract } from './trapezoid-example.controls';
 import { renderTrapezoidExamplePreview } from './trapezoid-example.preview';
 
-export const previewControls = trapezoidExampleControls;
+export { createPreviewControlContract };
+export const previewControls = previewControlContract.controls;
 
 const controlledPreview = defineControlledPreview(previewControlContract, values =>
   renderTrapezoidExamplePreview({
@@ -19,5 +20,4 @@ export const previewSource = controlledPreview.source;
 
 /** 固定 Trapezoid 并调整其专有几何参数 */
 const Demo: FC = controlledPreview.Component;
-
 export default Demo;

@@ -2,10 +2,11 @@ import type { FC } from 'react';
 
 import { defineControlledPreview } from '@/modules/docs/preview';
 
-import { crossExampleControls, previewControlContract } from './cross-example.controls';
+import { createPreviewControlContract, previewControlContract } from './cross-example.controls';
 import { renderCrossExamplePreview } from './cross-example.preview';
 
-export const previewControls = crossExampleControls;
+export { createPreviewControlContract };
+export const previewControls = previewControlContract.controls;
 
 const controlledPreview = defineControlledPreview(previewControlContract, values =>
   renderCrossExamplePreview({
@@ -21,7 +22,6 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
 
 export const previewSource = controlledPreview.source;
 
-/** 调整 Cross 的外接尺寸与填充 */
+/** 调整 Cross 的臂宽、四向延伸与填充 */
 const Demo: FC = controlledPreview.Component;
-
 export default Demo;

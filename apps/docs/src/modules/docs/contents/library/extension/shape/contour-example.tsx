@@ -2,10 +2,11 @@ import type { FC } from 'react';
 
 import { defineControlledPreview } from '@/modules/docs/preview';
 
-import { contourExampleControls, previewControlContract } from './contour-example.controls';
+import { createPreviewControlContract, previewControlContract } from './contour-example.controls';
 import { renderContourExamplePreview } from './contour-example.preview';
 
-export const previewControls = contourExampleControls;
+export { createPreviewControlContract };
+export const previewControls = previewControlContract.controls;
 
 const controlledPreview = defineControlledPreview(previewControlContract, values =>
   renderContourExamplePreview({
@@ -18,5 +19,4 @@ export const previewSource = controlledPreview.source;
 
 /** 用预设顶点环调整 Contour 轮廓 */
 const Demo: FC = controlledPreview.Component;
-
 export default Demo;

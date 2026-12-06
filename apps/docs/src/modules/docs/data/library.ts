@@ -21,8 +21,8 @@ export const librarySection: Array<Section> = [
         label: 'library.extensionShape',
         difficulty: 'beginner',
         meta: {
-          pageType: 'extension',
-          audience: 'extension-author',
+          pageType: 'guide',
+          audience: 'user',
           capability: 'extension.shape',
           sourceOfTruth: 'runtime',
         },

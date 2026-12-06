@@ -2,10 +2,11 @@ import type { FC } from 'react';
 
 import { defineControlledPreview } from '@/modules/docs/preview';
 
-import { cylinderExampleControls, previewControlContract } from './cylinder-example.controls';
+import { createPreviewControlContract, previewControlContract } from './cylinder-example.controls';
 import { renderCylinderExamplePreview } from './cylinder-example.preview';
 
-export const previewControls = cylinderExampleControls;
+export { createPreviewControlContract };
+export const previewControls = previewControlContract.controls;
 
 const controlledPreview = defineControlledPreview(previewControlContract, values =>
   renderCylinderExamplePreview({
