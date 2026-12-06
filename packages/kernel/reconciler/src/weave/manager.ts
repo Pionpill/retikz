@@ -11,9 +11,8 @@ import {
   sceneOutputCapture,
 } from '../compile';
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../error';
-import type { SceneCommit } from '../scene';
-import type { PreparedWeaveSceneOutput } from './scene-output';
-import { WeaveSceneOutput } from './scene-output';
+import type { PreparedWeaveSceneOutput, SceneCommit } from './output';
+import { WeaveSceneOutput } from './output';
 import { executeWeaveCompilation } from './schedule';
 import type { WeaveExecutionContext, WeaveUpdateRequest } from './schedule';
 import type {

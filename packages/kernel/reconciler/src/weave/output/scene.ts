@@ -1,7 +1,7 @@
 import type { Scene, ScenePrimitive } from '@retikz/core';
 import { jsonStructuralEquals } from '@retikz/foundation';
 
-import type { CompileOwnerKey, CompileProvenanceOwner, CompileProvenanceTracker, SceneIdentity } from '../compile';
+import type { CompileOwnerKey, CompileProvenanceOwner, CompileProvenanceTracker, SceneIdentity } from '../../compile';
 import {
   createExecutionInvariantError,
   createSceneIdentity,
@@ -9,73 +9,11 @@ import {
   generatedSceneSlot,
   readOutputEmission,
   SCENE_ROOT_IDENTITY,
-} from '../compile';
-import type { SceneBinding, SceneCommit, SceneOutputPatch } from '../scene';
-import type { WeaveEntry, WeaveRoot } from './shared';
-import { readWeaveCandidate, WeaveLookup } from './state';
-
-/** 只在事务成功后发布与消息对应的下一版匹配基线 */
-export type PreparedWeaveSceneOutput = Readonly<{ message: SceneCommit; publish: () => void }>;
-
-/** 当前绘制位置；只在本批输出已完成排序后使用 */
-type OutputRow = {
-  binding: SceneBinding;
-  primitive: ScenePrimitive;
-  parent: SceneIdentity;
-  before?: SceneIdentity;
-  index: number;
-  depth: number;
-  author: WeaveEntry;
-  slot: string;
-  children?: Array<OutputRow>;
-};
-
-/** group 的变换、裁剪等自身变化不消费子项内容 */
-const ownPrimitive = (primitive: ScenePrimitive) => {
-  if (primitive.type !== 'group') return primitive;
-  const { children, ...own } = primitive;
-  void children;
-  return own;
-};
-
-/** 只保留下一次身份匹配、属性比较和移动判断需要的旧事实 */
-type PublishedRow = Pick<OutputRow, 'binding'> & {
-  own: ReturnType<typeof ownPrimitive>;
-};
-
-/** 根级绘图事实独立于图元的插入、删除和属性更新 */
-const appendRootPatches = (before: Scene, after: Scene, patches: Array<SceneOutputPatch>) => {
-  if (!jsonStructuralEquals(before.layout, after.layout)) patches.push({ kind: 'setLayout', layout: after.layout });
-  if (!jsonStructuralEquals(before.resources, after.resources))
-    patches.push({ kind: 'setResources', resources: after.resources });
-  if (!jsonStructuralEquals(before.animations, after.animations))
-    patches.push({ kind: 'setAnimations', animations: after.animations });
-};
-
-/** 从旧顺序中保留最长的目标有序子序列；已保序的区间无需搜索 */
-const retainOrderedRows = (ranks: Array<number>, rows: Array<OutputRow>, retained: Set<SceneIdentity>) => {
-  if (ranks.every((rank, index) => !index || ranks[index - 1] < rank)) {
-    for (const rank of ranks) retained.add(rows[rank].binding.identity);
-    return;
-  }
-  // tails[length - 1] 指向该长度下末尾目标序号最小的子序列
-  const tails: Array<number> = [];
-  const previous: Array<number> = [];
-  for (const [index, rank] of ranks.entries()) {
-    let low = 0;
-    let high = tails.length;
-    while (low < high) {
-      const middle = Math.floor((low + high) / 2);
-      if (ranks[tails[middle]] < rank) low = middle + 1;
-      else high = middle;
-    }
-    previous[index] = low ? tails[low - 1] : -1;
-    tails[low] = index;
-  }
-  for (let index = tails[tails.length - 1]; index >= 0; index = previous[index]) {
-    retained.add(rows[ranks[index]].binding.identity);
-  }
-};
+} from '../../compile';
+import type { WeaveEntry, WeaveRoot } from '../shared';
+import { readWeaveCandidate, WeaveLookup } from '../state';
+import { appendRootPatches, collectRetainedPlacements, ownPrimitive } from './diff';
+import type { OutputOrderLink, OutputRow, PublishedRow, SceneCommit, SceneOutputPatch } from './types';
 
 /** 按 Weave 作者条目隔离历史基线，只有受影响的输出参与属性比较 */
 export class WeaveSceneOutput {
@@ -85,10 +23,7 @@ export class WeaveSceneOutput {
 
   private nextIdentity = 0;
 
-  private order = new WeaveLookup<
-    SceneIdentity,
-    { parent: SceneIdentity; previous?: SceneIdentity; next?: SceneIdentity }
-  >();
+  private order = new WeaveLookup<SceneIdentity, OutputOrderLink>();
 
   private tails = new WeaveLookup<SceneIdentity, SceneIdentity>();
 
@@ -362,7 +297,7 @@ export class WeaveSceneOutput {
           );
         };
         place.sort((a, b) => a.depth - b.depth || b.index - a.index);
-        const retained = this.retainedPlacements(place, remove);
+        const retained = collectRetainedPlacements(place, remove, this.order, this.tails);
         for (const row of place) {
           if (included.has(row)) continue;
           const at = { parent: row.parent, before: row.before };
@@ -421,35 +356,5 @@ export class WeaveSceneOutput {
       };
     };
     return { bindContribution, collect, collectRegion, finish };
-  }
-
-  /** 只检查变化的同级区间，未变锚点隔开的图元不能相互替代 */
-  private retainedPlacements(place: Array<OutputRow>, remove: ReadonlyMap<SceneIdentity, PublishedRow>) {
-    const retained = new Set<SceneIdentity>();
-    const needsPlacement = place.some(row => {
-      const link = this.order.get(row.binding.identity);
-      return link && (link.parent !== row.parent || link.next !== row.before);
-    });
-    if (!needsPlacement) return retained;
-    // 未参与放置的兄弟是固定锚点；只能在同父、同锚点区间内免去移动
-    const ranks = new Map(place.map((row, rank) => [row.binding.identity, rank] as const));
-    const intervals = new Map<SceneIdentity, OutputRow>();
-    for (const row of place) {
-      const interval = (row.before && intervals.get(row.before)) ?? row;
-      intervals.set(row.binding.identity, interval);
-    }
-    for (const row of place) {
-      if (intervals.get(row.binding.identity) !== row) continue;
-      let cursor = row.before ? this.order.get(row.before)?.previous : this.tails.get(row.parent);
-      const oldRanks: Array<number> = [];
-      while (cursor) {
-        const rank = ranks.get(cursor);
-        if (rank === undefined && !remove.has(cursor)) break;
-        if (rank !== undefined && intervals.get(cursor) === row) oldRanks.push(rank);
-        cursor = this.order.get(cursor)!.previous;
-      }
-      retainOrderedRows(oldRanks, place, retained);
-    }
-    return retained;
   }
 }
