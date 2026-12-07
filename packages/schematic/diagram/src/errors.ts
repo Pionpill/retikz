@@ -13,22 +13,39 @@ export const RetikzDiagramErrorCode = {
   ProviderDefinitionNotRegistered: 'DIAGRAM_PROVIDER_DEFINITION_NOT_REGISTERED',
   /** Provider definition 的回调执行或结果无效 */
   ProviderDefinitionCallbackFailed: 'DIAGRAM_PROVIDER_DEFINITION_CALLBACK_FAILED',
+  /** 解析输入不满足 Diagram 领域约束 */
   ResolveInvalid: 'DIAGRAM_RESOLVE_INVALID',
+  /** Branch 节点或引用目标无效 */
   BranchReferenceInvalid: 'DIAGRAM_BRANCH_REFERENCE_INVALID',
+  /** Branch 树或分支拓扑结构非法 */
   BranchTopologyInvalid: 'DIAGRAM_BRANCH_TOPOLOGY_INVALID',
+  /** Branch 共享样式或视觉覆盖存在冲突 */
   BranchSharedStyleConflict: 'DIAGRAM_BRANCH_SHARED_STYLE_CONFLICT',
+  /** Branch 元素尺寸测量失败 */
   BranchMeasurementFailed: 'DIAGRAM_BRANCH_MEASUREMENT_FAILED',
+  /** Branch 布局求解输出不满足契约 */
   BranchLayoutOutputInvalid: 'DIAGRAM_BRANCH_LAYOUT_OUTPUT_INVALID',
+  /** Branch 几何或关系物化失败 */
   BranchMaterializationFailed: 'DIAGRAM_BRANCH_MATERIALIZATION_FAILED',
+  /** Flow 中出现重复的元素或分组 ID */
   FlowDuplicateId: 'DIAGRAM_FLOW_DUPLICATE_ID',
+  /** Flow 引用的节点、分组或目标不存在 */
   FlowReferenceNotFound: 'DIAGRAM_FLOW_REFERENCE_NOT_FOUND',
+  /** Flow 分组包含关系非法或形成环 */
   FlowContainmentInvalid: 'DIAGRAM_FLOW_CONTAINMENT_INVALID',
+  /** Flow 关系端点声明无效 */
   FlowEndpointInvalid: 'DIAGRAM_FLOW_ENDPOINT_INVALID',
+  /** Flow 布局尺寸或位置约束无法满足 */
   FlowConstraintUnsatisfiable: 'DIAGRAM_FLOW_CONSTRAINT_UNSATISFIABLE',
+  /** 当前 Flow 布局策略不支持声明的能力或选项 */
   FlowLayoutCapabilityUnsupported: 'DIAGRAM_FLOW_LAYOUT_CAPABILITY_UNSUPPORTED',
+  /** Flow 布局求解输出不满足契约 */
   FlowLayoutOutputInvalid: 'DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID',
+  /** Flow 节点、分组或标签尺寸测量失败 */
   FlowMeasurementFailed: 'DIAGRAM_FLOW_MEASUREMENT_FAILED',
+  /** Flow 贝塞尔曲线路由无法生成有效路径 */
   FlowBezierRouteUnavailable: 'DIAGRAM_FLOW_BEZIER_ROUTE_UNAVAILABLE',
+  /** Flow 节点、分组或关系物化失败 */
   FlowMaterializationFailed: 'DIAGRAM_FLOW_MATERIALIZATION_FAILED',
 } as const;
 
