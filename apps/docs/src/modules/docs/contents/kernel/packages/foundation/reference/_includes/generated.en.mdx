@@ -137,7 +137,7 @@ export class RetikzFoundationError<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RetikzErrorOptions"} path={"packages/kernel/foundation/src/error.ts"} startLine={9}>RetikzErrorOptions</ApiSourceLink>
+#### <ApiSourceLink label={"RetikzErrorOptions"} path={"packages/kernel/foundation/src/error.ts"} startLine={8}>RetikzErrorOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -145,14 +145,14 @@ export class RetikzFoundationError<
 
 <ApiTable>
 
-| Member                      | Type                                        | Default     | Description                                             |
-| --------------------------- | ------------------------------------------- | ----------- | ------------------------------------------------------- |
-| `TCode` (Type parameter)    | `extends string`                            | —           | String type of the error classification code            |
-| `TDetails` (Type parameter) | `extends Readonly<Record<string, unknown>>` | —           | Structured detail type associated with the error code   |
-| `readonly cause?`           | `unknown`                                   | `undefined` | Original exception or value that caused this error      |
-| `readonly code`             | `TCode`                                     | —           | Classification code of the structured error             |
-| `readonly details`          | `TDetails`                                  | —           | Structured error details associated with the error code |
-| `readonly message`          | `string`                                    | —           | Error message for the caller                            |
+| Member                      | Type                                                                            | Default     | Description                                                                                    |
+| --------------------------- | ------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
+| `TCode` (Type parameter)    | `extends string = string`                                                       | —           | String type of the error classification code, defaults to `string`                             |
+| `TDetails` (Type parameter) | `extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>` | —           | Structured detail type associated with the error code, defaults to a readonly string-keyed map |
+| `readonly cause?`           | `unknown`                                                                       | `undefined` | Original exception or value that caused this error                                             |
+| `readonly code`             | `TCode`                                                                         | —           | Classification code of the structured error                                                    |
+| `readonly details`          | `TDetails`                                                                      | —           | Structured error details associated with the error code                                        |
+| `readonly message`          | `string`                                                                        | —           | Error message for the caller                                                                   |
 
 </ApiTable>
 
@@ -161,7 +161,10 @@ export class RetikzFoundationError<
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type RetikzErrorOptions<TCode extends string, TDetails extends Readonly<Record<string, unknown>>> = Readonly<{
+export type RetikzErrorOptions<
+  TCode extends string = string,
+  TDetails extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>,
+> = Readonly<{
   code: TCode;
   message: string;
   details: TDetails;
@@ -173,7 +176,7 @@ export type RetikzErrorOptions<TCode extends string, TDetails extends Readonly<R
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RetikzFoundationErrorCode"} path={"packages/kernel/foundation/src/error.ts"} startLine={59}>RetikzFoundationErrorCode</ApiSourceLink>
+#### <ApiSourceLink label={"RetikzFoundationErrorCode"} path={"packages/kernel/foundation/src/error.ts"} startLine={54}>RetikzFoundationErrorCode</ApiSourceLink>
 
 ```ts
 export const RetikzFoundationErrorCode = {
@@ -187,7 +190,7 @@ export const RetikzFoundationErrorCode = {
 export type RetikzFoundationErrorCode = ValueOf<typeof RetikzFoundationErrorCode>;
 ```
 
-#### <ApiSourceLink label={"isRetikzError"} path={"packages/kernel/foundation/src/error.ts"} startLine={107}>isRetikzError</ApiSourceLink>
+#### <ApiSourceLink label={"isRetikzError"} path={"packages/kernel/foundation/src/error.ts"} startLine={109}>isRetikzError</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

@@ -1,4 +1,4 @@
-import type { ValueOf } from '@retikz/foundation';
+import type { RetikzErrorOptions, ValueOf } from '@retikz/foundation';
 import { RetikzError } from '@retikz/foundation';
 
 /** Diagram package 的稳定错误码 */
@@ -62,32 +62,12 @@ type RetikzDiagramErrorDetails = Readonly<{
 }>;
 
 /** 创建 Diagram package 错误所需的参数 */
-type RetikzDiagramErrorOptions = Readonly<{
-  /** 调用者可据以分类处理的稳定错误码 */
-  code: RetikzDiagramErrorCode;
-  /** 描述本次失败的可读消息 */
-  message: string;
-  /** 与具体失败有关的结构化定位信息 */
-  details: RetikzDiagramErrorDetails;
-  /** 来自外部回调或底层操作的原始失败值 */
-  cause?: unknown;
-}>;
+type RetikzDiagramErrorOptions = RetikzErrorOptions<RetikzDiagramErrorCode, RetikzDiagramErrorDetails>;
 
 /** Diagram package 的统一结构化错误 */
 export class RetikzDiagramError extends RetikzError<RetikzDiagramErrorCode, RetikzDiagramErrorDetails> {
-  /** 调用者可据以分类处理的稳定错误码 */
-  readonly code: RetikzDiagramErrorCode;
-  /** 与具体失败有关的结构化定位信息 */
-  readonly details: RetikzDiagramErrorDetails;
-  /** 保留的底层或外部回调原始失败值 */
-  override readonly cause: unknown;
-
   /** 创建 Diagram package 错误 */
   constructor(options: RetikzDiagramErrorOptions) {
     super(options);
-    this.name = 'RetikzDiagramError';
-    this.code = options.code;
-    this.details = options.details;
-    this.cause = options.cause;
   }
 }
