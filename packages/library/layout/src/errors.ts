@@ -13,14 +13,11 @@ export const RetikzLayoutErrorCode = {
 /** Layout 包结构化错误码取值 */
 export type RetikzLayoutErrorCode = ValueOf<typeof RetikzLayoutErrorCode>;
 
-/** Layout 包错误的结构化详情 */
-export type RetikzLayoutErrorDetails = Readonly<Record<string, unknown>>;
-
 /** Layout 包错误的构造参数 */
-export type RetikzLayoutErrorOptions = RetikzErrorOptions<RetikzLayoutErrorCode, RetikzLayoutErrorDetails>;
+export type RetikzLayoutErrorOptions = RetikzErrorOptions<RetikzLayoutErrorCode>;
 
 /** Layout 包在 authoring、求解和 lowering 阶段报告的结构化错误 */
-export class RetikzLayoutError extends RetikzError<RetikzLayoutErrorCode, RetikzLayoutErrorDetails> {
+export class RetikzLayoutError extends RetikzError<RetikzLayoutErrorCode> {
   /** 创建 Layout 包结构化错误 */
   constructor(options: RetikzLayoutErrorOptions) {
     super(options);

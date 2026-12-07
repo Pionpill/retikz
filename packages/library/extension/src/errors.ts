@@ -1,4 +1,4 @@
-import type { ValueOf } from '@retikz/foundation';
+import type { RetikzErrorOptions, ValueOf } from '@retikz/foundation';
 import { RetikzError } from '@retikz/foundation';
 
 /** Extension 包结构化错误码 */
@@ -15,23 +15,11 @@ export const RetikzExtensionErrorCode = {
 /** Extension 包结构化错误码取值 */
 export type RetikzExtensionErrorCode = ValueOf<typeof RetikzExtensionErrorCode>;
 
-/** Extension 包错误的结构化详情 */
-export type RetikzExtensionErrorDetails = Readonly<Record<string, unknown>>;
-
 /** Extension 包错误的构造参数 */
-export type RetikzExtensionErrorOptions = Readonly<{
-  /** 机器可判定的错误码 */
-  code: RetikzExtensionErrorCode;
-  /** 面向调用方的错误消息 */
-  message: string;
-  /** 与错误码关联的结构化详情 */
-  details: RetikzExtensionErrorDetails;
-  /** 导致当前错误的原始异常或值 */
-  cause?: unknown;
-}>;
+export type RetikzExtensionErrorOptions = RetikzErrorOptions<RetikzExtensionErrorCode>;
 
 /** Extension 包在 authoring、几何和 lowering 阶段报告的结构化错误 */
-export class RetikzExtensionError extends RetikzError<RetikzExtensionErrorCode, RetikzExtensionErrorDetails> {
+export class RetikzExtensionError extends RetikzError<RetikzExtensionErrorCode> {
   /** 创建 Extension 包结构化错误 */
   constructor(options: RetikzExtensionErrorOptions) {
     super(options);

@@ -7,7 +7,7 @@ Throwing a bare `Error('invalid input')` across a multi-package pipeline makes i
 
 ## Structured error base
 
-The base class <ApiSourceLink label="RetikzError" path="packages/kernel/foundation/src/error.ts" startLine={24}>`RetikzError<TCode, TDetails>`</ApiSourceLink> extends native `Error`, takes <ApiSourceLink label="RetikzErrorOptions" path="packages/kernel/foundation/src/error.ts" startLine={8}>`RetikzErrorOptions`</ApiSourceLink>, automatically sets `this.name` to the concrete subclass name, and exposes these fields:
+The base class <ApiSourceLink label="RetikzError" path="packages/kernel/foundation/src/error.ts" startLine={27}>`RetikzError<TCode, TDetails>`</ApiSourceLink> extends native `Error`, takes <ApiSourceLink label="RetikzErrorOptions" path="packages/kernel/foundation/src/error.ts" startLine={8}>`RetikzErrorOptions`</ApiSourceLink>, automatically sets `this.name` to the concrete subclass name, and exposes these fields:
 
 | Member                                                                                                                              | Type                                       | Semantics                                                                                    |
 | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------- |
@@ -15,7 +15,7 @@ The base class <ApiSourceLink label="RetikzError" path="packages/kernel/foundati
 | `message`                                                                                                                           | `string`                                   | Human-readable message for callers                                                           |
 | `details`                                                                                                                           | `TDetails`                                 | Structured context bound to `code`; preserves object identity without cloning or freezing    |
 | `cause`                                                                                                                             | `unknown` (optional, default `undefined`)  | Original error or trigger value; still created as an own property (`undefined`) when omitted |
-| <ApiSourceLink label="isRetikzError" path="packages/kernel/foundation/src/error.ts" startLine={106}>`isRetikzError`</ApiSourceLink> | `(value: unknown) => value is RetikzError` | Runtime type guard checking whether a value inherits from `RetikzError`                      |
+| <ApiSourceLink label="isRetikzError" path="packages/kernel/foundation/src/error.ts" startLine={109}>`isRetikzError`</ApiSourceLink> | `(value: unknown) => value is RetikzError` | Runtime type guard checking whether a value inherits from `RetikzError`                      |
 
 ### Deriving package-level error classes
 
@@ -54,12 +54,12 @@ try {
 
 ## Foundation error class and codes
 
-The <ApiSourceLink label="RetikzFoundationError" path="packages/kernel/foundation/src/error.ts" startLine={74}>`RetikzFoundationError`</ApiSourceLink> class represents failures owned by Foundation itself and supports two constructor overloads:
+The <ApiSourceLink label="RetikzFoundationError" path="packages/kernel/foundation/src/error.ts" startLine={77}>`RetikzFoundationError`</ApiSourceLink> class represents failures owned by Foundation itself and supports two constructor overloads:
 
 - `new RetikzFoundationError(message)`: Shorthand that automatically uses `RetikzFoundationErrorCode.Default` and a frozen empty `{}` for `details`.
 - `new RetikzFoundationError(options)`: Full structured `{ code, message, details, cause? }` options.
 
-The <ApiSourceLink label="RetikzFoundationErrorCode" path="packages/kernel/foundation/src/error.ts" startLine={65}>`RetikzFoundationErrorCode`</ApiSourceLink> constant map defines all 5 stable Foundation codes. Match against the exported constants rather than raw strings:
+The <ApiSourceLink label="RetikzFoundationErrorCode" path="packages/kernel/foundation/src/error.ts" startLine={68}>`RetikzFoundationErrorCode`</ApiSourceLink> constant map defines all 5 stable Foundation codes. Match against the exported constants rather than raw strings:
 
 | Constant                 | String value                             | Emitted by                                                                                                                                 |
 | ------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |

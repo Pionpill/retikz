@@ -1,4 +1,4 @@
-import type { ValueOf } from '@retikz/foundation';
+import type { RetikzErrorOptions, ValueOf } from '@retikz/foundation';
 import { RetikzError } from '@retikz/foundation';
 
 /** Standard 包结构化错误码 */
@@ -15,23 +15,11 @@ export const RetikzStandardErrorCode = {
 /** Standard 包结构化错误码取值 */
 export type RetikzStandardErrorCode = ValueOf<typeof RetikzStandardErrorCode>;
 
-/** Standard 包错误的结构化详情 */
-export type RetikzStandardErrorDetails = Readonly<Record<string, unknown>>;
-
 /** Standard 包错误的构造参数 */
-export type RetikzStandardErrorOptions = Readonly<{
-  /** 机器可判定的错误码 */
-  code: RetikzStandardErrorCode;
-  /** 面向调用方的错误消息 */
-  message: string;
-  /** 与错误码关联的结构化详情 */
-  details: RetikzStandardErrorDetails;
-  /** 导致当前错误的原始异常或值 */
-  cause?: unknown;
-}>;
+export type RetikzStandardErrorOptions = RetikzErrorOptions<RetikzStandardErrorCode>;
 
 /** Standard 包在 authoring、几何和 lowering 阶段报告的结构化错误 */
-export class RetikzStandardError extends RetikzError<RetikzStandardErrorCode, RetikzStandardErrorDetails> {
+export class RetikzStandardError extends RetikzError<RetikzStandardErrorCode> {
   /** 创建 Standard 包结构化错误 */
   constructor(options: RetikzStandardErrorOptions) {
     super(options);
