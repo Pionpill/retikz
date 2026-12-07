@@ -99,6 +99,70 @@ const translations: Readonly<Record<string, string>> = {
     'Optional configuration for MathJax extensions and lowering diagnostics.',
   '当前组件对应配置的 MathJax lowerer 初始化状态':
     'The initialization state of the MathJax lowerer for the current component configuration.',
+  'TeX 包稳定错误码': 'Stable error codes for the TeX package',
+  'TeX 包稳定错误码取值': 'Stable error code values for the TeX package',
+  'TeX 包统一的结构化错误': 'Structured error thrown by the TeX package',
+  '使用默认错误码创建 TeX 错误': 'Creates a TeX error with the default error code',
+  面向调用方的错误消息: 'Error message for callers',
+  '使用结构化参数创建 TeX 错误': 'Creates a TeX error from structured options',
+  '错误码、消息、详情与可选的原始原因': 'Error code, message, details, and optional underlying cause',
+  '使用显式错误码与消息创建 TeX 错误': 'Creates a TeX error with an explicit error code and message',
+  稳定错误码: 'Stable error code',
+  可选的详情与原始原因: 'Optional details and underlying cause',
+  '未被更精确分类覆盖的 TeX 错误': 'TeX error not covered by a more specific category',
+  'MathJax 处理失败': 'MathJax processing failed',
+  'SVG 输入合法但当前 lowering 能力不支持': 'Valid SVG input that is not supported by the current lowering capability',
+  'SVG 输入格式无效': 'Malformed SVG input',
+  'TeX 公式转换诊断信息': 'TeX formula lowering diagnostic',
+  '描述引擎执行、MathJax 解析或 SVG 路径展开失败的原因；调用方可通过 `TexLoweringOptions.onDiagnostic` 记录或提示用户':
+    'Describes why engine execution, MathJax parsing, or SVG path lowering failed; callers can log or display it via `TexLoweringOptions.onDiagnostic`.',
+  '失败分类：引擎异常、MathJax 解析错误、不支持的 SVG 结构或无效 SVG 结构':
+    'Failure category: engine exception, MathJax parsing error, unsupported SVG structure, or malformed SVG structure',
+  'TeX 公式转换器配置': 'TeX formula lowerer configuration',
+  '控制 `createLowerTex` 与 `createMathJaxLowerTex` 在初始化或公式转换失败时如何向外报告诊断，不影响解析或缓存行为':
+    'Controls how `createLowerTex` and `createMathJaxLowerTex` report diagnostics on initialization or lowering failure without altering parsing or caching behavior.',
+  '每次引擎初始化或公式转换失败时接收一次诊断，供应用记录、提示或上报':
+    'Receives one diagnostic for each engine initialization or formula lowering failure so the application can log, display, or report it.',
+  '将同步 SVG 引擎适配为 Core `TexLowerer`，并按公式参数缓存确定性结果':
+    'Adapts a synchronous SVG engine to Core `TexLowerer` and caches deterministic results by formula parameters',
+  '负责将 TeX 公式经引擎转为 SVG 后展开为字形路径并缓存结果，不负责引擎初始化或最终渲染':
+    'Converts TeX formulas to SVG via the engine, lowers them to glyph paths, and caches results; does not initialize the engine or perform final rendering.',
+  '提供同步 TeX 转 SVG 能力的引擎实例': 'Engine instance providing synchronous TeX-to-SVG conversion.',
+  控制转换失败诊断的可选配置: 'Optional configuration controlling conversion-failure diagnostics.',
+  '可注入编译配置的同步 `TexLowerer`；转换失败时返回 `null` 并触发 `onDiagnostic`（命中缓存的确定性失败也会再次触发诊断）':
+    'A synchronous `TexLowerer` for compilation options; returns `null` and invokes `onDiagnostic` on failure (including cached deterministic failures).',
+  '一步创建 MathJax 引擎与公式转换器的配置':
+    'Configuration for creating a MathJax engine and formula lowerer in one step',
+  '合并 `MathJaxEngineOptions` 的引擎配置与 `TexLoweringOptions` 的诊断回调，作为 `createMathJaxLowerTex` 的单一输入':
+    'Combines engine options from `MathJaxEngineOptions` with the diagnostic callback from `TexLoweringOptions` as the single input to `createMathJaxLowerTex`.',
+  '异步初始化内置 MathJax 引擎并创建可注入 Core 的同步公式转换器':
+    'Asynchronously initializes the built-in MathJax engine and creates a synchronous formula lowerer for Core',
+  '自动加载可选依赖 `mathjax-full`、建立同步 SVG 引擎，并返回可直接传给编译配置的 `TexLowerer`。若应用需复用已有引擎实例，请改用 `createLowerTex`':
+    'Automatically loads the optional `mathjax-full` peer, sets up a synchronous SVG engine, and returns a `TexLowerer` ready for compilation options. Use `createLowerTex` instead when reusing an existing engine instance.',
+  '同时控制 MathJax 配置档、扩展与转换诊断的可选配置':
+    'Optional configuration controlling the MathJax profile, extensions, and lowering diagnostics.',
+  '初始化完成后兑现为同步 `TexLowerer` 的 Promise':
+    'Promise resolving to a synchronous `TexLowerer` once initialization completes.',
+  '引擎初始化失败时先触发 `onDiagnostic`（`source` 为空字符串），再拒绝 Promise':
+    'Invokes `onDiagnostic` (with an empty `source` string) before rejecting the Promise when engine initialization fails.',
+  '同步 TeX 转 SVG 引擎接口': 'Synchronous TeX-to-SVG engine interface',
+  '定义 `createLowerTex` 所需的最小引擎契约：输入 TeX 字符串与显示模式，输出可供本包 SVG 转换器消费的标记':
+    'Defines the minimal engine contract required by `createLowerTex`: takes a TeX string and display mode and returns SVG markup consumable by this package’s SVG lowerer.',
+  '将 TeX 公式源码与显示模式转换为受支持的 SVG 标记': 'Converts TeX source and display mode into supported SVG markup.',
+  '指定内置配置档及额外扩展，供 `createMathJaxEngine`、`createMathJaxLowerTex` 与 `useLowerTex` 初始化时使用':
+    'Specifies a built-in profile and extra extensions for `createMathJaxEngine`, `createMathJaxLowerTex`, and `useLowerTex` during initialization.',
+  '基于可选依赖 `mathjax-full` 创建同步 TeX 转 SVG 引擎':
+    'Creates a synchronous TeX-to-SVG engine backed by the optional `mathjax-full` peer dependency',
+  '异步加载并配置 `mathjax-full`，返回可供 `createLowerTex` 反复同步调用的引擎；仅负责将 TeX 转为 SVG，不含路径展开或结果缓存':
+    'Asynchronously loads and configures `mathjax-full`, returning an engine that `createLowerTex` can invoke synchronously and repeatedly; handles TeX-to-SVG only, without path lowering or result caching.',
+  '控制内置配置档与附加 TeX 扩展的可选配置':
+    'Optional configuration controlling the built-in profile and additional TeX extensions.',
+  '初始化完成后兑现为同步 `MathJaxSvgEngine` 的 Promise':
+    'Promise resolving to a synchronous `MathJaxSvgEngine` once initialization completes.',
+  '模块加载或引擎初始化失败时拒绝 Promise，抛出 `RetikzTexError` 并保留原始 `cause`':
+    'Rejects the Promise with a `RetikzTexError` preserving the original `cause` if module loading or engine initialization fails.',
+  "使用字面量动态导入以支持打包器分包；启用 `fontCache: 'none'` 使字形以内联路径输出":
+    "Uses literal dynamic imports to support bundler code splitting and enables `fontCache: 'none'` so glyphs are emitted as inline paths.",
 };
 
 /**

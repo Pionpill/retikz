@@ -1,12 +1,12 @@
 ---
-title: API Reference
-description: Browse the public TypeScript API exposed by the @retikz/tex root and React entry points
+title: API reference
+description: Complete public TypeScript API and error contracts for @retikz/tex and @retikz/tex/react
 ---
 
-`@retikz/tex` provides optional TeX formula parsing, SVG glyph lowering, and MathJax integration for the Core text pipeline.
+`@retikz/tex` provides optional TeX engine integration, SVG glyph lowering, and result caching for Core's text compilation pipeline.
 
-The package has two entry points. Import runtime-neutral engines, lowerers, and configuration from `@retikz/tex`; import `useLowerTex` from `@retikz/tex/react` inside React components. React is an optional peer dependency, so the Hook lives on a separate subpath and non-React consumers do not statically depend on React.
+The package exposes two entry points: import framework-neutral engine factories, lowerer adapters, configuration constants, and structured errors from `@retikz/tex`; import `useLowerTex` and its state union from `@retikz/tex/react`. React remains an optional peer so non-React consumers incur no static React dependency.
 
-For first use, read [the usage topic](/kernel/packages/tex/authoring).
+For first-time usage, read [Formula Authoring](/kernel/packages/tex/authoring) and [Formula Configuration](/kernel/packages/tex/configuration).
 
 {/* @include kernel/packages/tex/reference/generated */}

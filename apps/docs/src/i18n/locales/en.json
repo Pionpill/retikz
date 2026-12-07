@@ -127,7 +127,7 @@
     "pkgVanilla": "vanilla",
     "pkgTex": "tex",
     "pkgTexAuthoring": "Formula Authoring",
-    "pkgTexConfiguration": "MathJax Configuration",
+    "pkgTexConfiguration": "Formula Configuration",
     "pkgTexMechanism": "Implementation",
     "pkgTexApiReference": "API reference",
     "pkgMath": "math",
