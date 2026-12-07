@@ -70,7 +70,7 @@ describe('扩展根条目集成', () => {
           type: 'node',
           position: [0, 0],
           shape: 'cross',
-          fill: '#38bdf8',
+          style: { fill: '#38bdf8' },
           layout: { minimumSize: { width: 80, height: 80 } },
         },
       ],

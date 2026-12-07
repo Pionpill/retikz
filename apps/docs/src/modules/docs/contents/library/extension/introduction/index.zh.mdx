@@ -1,25 +1,55 @@
 ---
 title: 简介
-description: Extension 提供可按需使用的节点形状、箭头、裁剪与流带定义。
+description: 了解 Extension 提供的可选拓展能力、按需装配方式以及与 Standard 的分工。
 ---
 
-Extension 是 Retikz 的拓展包，为图形提供更多节点形状、箭头样式、裁剪区域和流带。所有能力都从 `@retikz/extension` 导入，选择当前图需要的定义后即可使用。
+Extension 是 Retikz 的官方可选拓展包，面向已有基础图元提供可直接使用的节点形状、路径箭头、裁剪区域、流带画法与动画效果预设。所有能力统一从 `@retikz/extension` 根入口导入，按当前图的需要单独选择。
+
+<ComponentPreview
+  files={['extension-package-overview', 'extension-package-overview.i18n.ts']}
+  mode="simple"
+  type="code"
+/>
 
 ## 能做什么
 
-- 节点形状：用星形、梯形、圆柱等轮廓表达不同对象
-- 箭头：用菱形、方形、阻断线或三叉端点标记连接
-- 裁剪：用圆、多边形、路径或组合区域限制内容的显示范围
-- 流带：沿路径绘制有宽度的带状图形
+- **节点形状**：用十字形、梯形、平行四边形、长六边形、圆柱、半椭圆胶囊、扇形、星形或任意轮廓扩展 `Node`
+- **箭头**：用菱形、风筝形、方形、直线倒钩、阻断线与三叉端点标记 `Path` 首尾
+- **裁剪**：用圆形、椭圆、多边形、结构化路径或组合区域限定 `Scope` 的可见范围
+- **流带**：沿开放中心线或预计算上下边界绘制可变宽度、带端帽与标签的 `Path`
+- **动画预设**：用生长、脉冲、旋转、闪烁和摆动工厂直接生成可播放的动画轨道
 
-## 使用方式
+## 两种接入方式
 
-从包根导入对应的 `Definition`，即描述一种绘图能力的定义，然后传给当前图的绘图入口。React 使用 `Layout.compile`，Vanilla 使用渲染选项的 `compile`。导入本身不会注册任何能力，每张图可以选择不同的定义。
+Extension 中的能力对应两种直观的使用方式：
 
-需要某一类的全部定义时，可使用 `extensionShapeDefinitions`、`extensionArrowDefinitions` 或 `extensionClipDefinitions` 集合；Ribbon 使用 `ribbonPathDefinition`。
+| 能力类别                   | 导出形态                 | 接入方式                                                                                  |
+| -------------------------- | ------------------------ | ----------------------------------------------------------------------------------------- |
+| 节点形状、箭头、裁剪、流带 | `Definition`（绘图定义） | 传入当前图的 `Layout.compile`（React）或 `compile`（Vanilla），与图元上的名称字段配套使用 |
+| 动画预设                   | 纯函数工厂               | 调用后返回 JSON 动画轨道，直接放入 `Node`、`Path` 或 `Scope` 的 `animations` 数组         |
+
+绘图定义沿用 Core 公开的扩展协议：导入模块本身只提供定义对象，各张图通过 `compile` 显式声明要启用的定义，互不影响，也与作者自定义编写的 Definition 保持完全一致的装配方式。需要整组官方定义时，可直接导入 `extensionShapeDefinitions`、`extensionArrowDefinitions` 或 `extensionClipDefinitions`；流带使用 `ribbonPathDefinition`。
+
+## 与 Standard 的分工
+
+Extension 负责丰富**已有图元的绘制形态**——十字形节点仍然是 `Node`，流带仍然是 `Path`，几何本身保持领域中立，由上层业务决定语义。[Standard](/library/standard) 则负责提供**独立语义的通用绘图组合**（如 Array、Block、Surface、Legend）。需要给已有图元换轮廓、换端点、加裁剪或加动效时选用 Extension；需要声明完整通用组件时选用 Standard。
 
 <ComponentAlert
   type="tip"
-  title="与底层机制的关系"
-  description="Extension 通过 Core 的公开 Definition 与注册机制接入，不依赖 Standard 或 Layout 包。快速开始包含完整接入步骤，无需先阅读 Kernel 文档。"
+  title="独立阅读与安装"
+  description="Extension 仅依赖 Core 基础契约，不依赖 @retikz/standard 或 @retikz/layout 包。直接阅读快速开始即可完成安装与首例绘制，无需先通读 Kernel 文档。"
+/>
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '快速开始',
+      description: '安装并在 React 或 Vanilla 中画出第一个十字形节点',
+      url: '/library/extension/get-start',
+    },
+    { title: 'shape · 节点形状', description: '浏览可选节点轮廓及其参数', url: '/library/extension/shape' },
+    { title: 'ribbon · 流带', description: '绘制变宽流带、自定义端帽与预计算边界', url: '/library/extension/ribbon' },
+  ]}
 />
