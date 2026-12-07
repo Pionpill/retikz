@@ -137,7 +137,7 @@ The contract diagram below expands `WeaveAddressIndex` together with its backing
 <ComponentPreview files="address-index-block" mode="simple" type="code" />
 
 - **Suffix-only refresh**: On insert or remove, `WeaveAddressIndex` refreshes only siblings from the edited `index` onward and their subtrees, reusing indexes for untouched branches. The second edit only updates `X`'s coordinates, reusing the path index as-is.
-- **Stepwise lookup, batch-end settlement**: Renaming `id`, `aliasIds`, or toggling a Scope's `localNamespace` updates indexes immediately so later edits in the same batch see the new names; invalidating downstream consumers, however, compares pre-batch vs post-batch bindings at batch end so transient renames (`X → Y → Z`) do not wake unrelated readers of the intermediate name `Y`.
+- **Stepwise lookup, batch-end settlement**: Updating `id`, `aliasIds`, `paintOnly`, or a Scope's `localNamespace` refreshes indexes immediately so later edits in the same batch see the latest visibility (toggling `paintOnly` on a `Scope` counts as a namespace boundary change as well); `WeaveNameIndex` uses `publishedNamespaceOf` to suppress name publication for `paintOnly` entries and any descendants beneath a `paintOnly` ancestor. Invalidating downstream consumers still compares pre-batch vs post-batch bindings at batch end so transient renames (`X → Y → Z`) do not wake unrelated readers of the intermediate name `Y`.
 
 Throughout editing, <ApiSourceLink label="WeaveTracker" path="packages/kernel/reconciler/src/weave/state/tracker.ts" startLine={8}>`WeaveTracker`</ApiSourceLink> collects two initial sets, keeping directly modified entries distinct from read-verification candidates:
 
@@ -152,7 +152,7 @@ All batch editing, index updates, and scheduling run inside one <ApiSourceLink l
 
 - **Copy-on-write isolation**: The first `editState` call on an entry or root saves its prior `current` pointer into `previous` and shallow-copies the state shell into `pending`. Similarly, `editStateAttribute` shallow-copies `Map`, `Set`, `Array`, or forkable internal `WeaveLookup` containers only on the first mutation in the batch (tracking them in `ownedCollections`); untouched entries keep sharing `current` with zero allocations.
 - **Three-phase lifecycle (`preparing → committed → closed`)**:
-  1. **`commit()`**: Verifies every touched entry in `previous` has finished compiling, then atomically swaps `current = pending`, clears `pending`, and enters `'committed'`—retaining `previous` pointers in case the downstream render target fails to commit.
+  1. **`commit()`**: Verifies every touched entry in `previous` has finished compiling (allowing skipped `Coordinate` entries inside a `paintOnly` Scope that hold a `contribution` without a `compile` record), then atomically swaps `current = pending`, clears `pending`, and enters `'committed'`—retaining `previous` pointers in case the downstream render target fails to commit.
   2. **`finish()`**: Called only after the render target commits as well; clears `previous`, releases the root lock, and enters `'closed'`, cementing the new baseline.
   3. **`rollback()`**: On failure during either preparation or target commit, iterates `previous` to restore every touched entry's original `current`, clears `pending`, and closes the transaction so callers always observe an intact prior revision.
 

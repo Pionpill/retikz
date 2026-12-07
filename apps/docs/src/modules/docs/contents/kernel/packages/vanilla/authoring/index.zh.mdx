@@ -35,7 +35,7 @@ const input = scene({
 
 使用工厂函数时会自动填入 `type` 字段；如果直接往 `children` 中写普通对象字面量，必须显式带上 `type`（已带 `namespace` 的 Core Composite IR 节点——即各高层领域包预下沉的复合图元节点——除外，它们会原样透传）。
 
-`scene({ theme: { name, mode }, children })` 与 `scope({ theme }, children)` 支持稀疏 Theme 覆盖，归一化会原样保留引用并交给 Core 的 Theme 与编译契约处理。
+`scene({ theme: { name, mode }, children })` 与 `scope({ theme }, children)` 支持稀疏 Theme 覆盖，归一化会原样保留引用并交给 Core 的 Theme 与编译契约处理。`node()`、`path()`、`scope()` 及下文的 `embed()` 均透传 Core 的顶层参与策略 `paintOnly?: true` 与 `pointerEvents?: 'none'`（`coordinate()` 无绘制与命中输出，不接收这两个字段）。
 
 ## 路径语法糖与解析
 
@@ -79,7 +79,7 @@ const routed = path({
 
 ## Tier 2 嵌入与自定义 Adapter
 
-Layout、Plot、Table、Diagram、Chart 等 Tier 2 能力通过 `embed({ adapter, props, id?, authoring? })` 接入 `InputScene`。Vanilla 不解析组件树，也不执行任何异步拉取或框架 Hook，而是在归一化期间同步调用该节点绑定的 `InputEmbedAdapter`。
+Layout、Plot、Table、Diagram、Chart 等 Tier 2 能力通过 `embed({ adapter, props, id?, authoring?, paintOnly?, pointerEvents? })` 接入 `InputScene`。Vanilla 不解析组件树，也不执行任何异步拉取或框架 Hook，而是在归一化期间同步调用该节点绑定的 `InputEmbedAdapter`。
 
 使用官方领域包时，通常直接调用它们封装好的工厂（如 `embedPlot(...)`、`embedTable(...)`、`shape.circle(...)`、`entity(...)`、`flexLayout(...)`）：有领域 `id` 的输入会自动复用为 embed 身份；匿名输入只获得运行时内部身份，不会暴露为可引用的图元 ID。
 
@@ -104,11 +104,12 @@ const badgeAdapter: InputEmbedAdapter<BadgeProps> = {
 const input = scene([embed({ adapter: badgeAdapter, id: 'status', props: { label: 'Ready' } })]);
 ```
 
-编写自定义 `InputEmbedAdapter` 时有五点关键契约：
+编写自定义 `InputEmbedAdapter` 时有六点关键契约：
 
 - **必须通过 `embed()` 构造**：`InputEmbed` 带有私有名义类型标记，防止外部用手写对象或对象展开把不匹配的 `adapter` 与 `props` 强行配对，且返回的输入对象会被冻结。
 - **`context` 身份字段**：`context.id` 始终为非空字符串（优先使用显式 `embed({ id })`，匿名时由 Vanilla 自动生成仅运行时可见的内部 ID）；`context.identityPath` 是从具名祖先 `Scope` 到当前 `context.id` 的路径数组。
 - **同步产出合法 `IRChild` 与依赖声明**：`lower(props, context)` 必须同步返回 `node`（必须是已归一的 Core `IRChild`；若要返回含 `way` 简写的路径，需先调用 `normalizePath()`）、`providerDependencies`（声明该嵌入所需的 Core Composite `roots` 根定义与 `providers` 依赖列表，无依赖时传 `{ roots: [], providers: [] }`），以及可选的 `runtimeInputs`（按相对路径挂载的实例运行时数据，不写入 JSON IR）和 `authoringSites`。
+- **外层参与策略自动透传**：`embed()` 可直接声明 `paintOnly?: true` 与 `pointerEvents?: 'none'`；归一化时由 Vanilla 自动合并到 `lower()` 产出的 IR 节点上，领域适配器无需在 `props` 中手动转发。
 - **递归归一化子插槽**：如果领域组件包含作者侧子图元（slot），通过 `context.normalizeChildren?.(children)` 在同一次 `normalizeScene()` 遍历中归一化，再把返回的 `children`、`providerDependencies`、`runtimeInputs` 与 `authoringSites` 汇总进当前贡献。正常经 `normalizeScene()` 调用时 Vanilla 始终会注入该函数；类型上标为可选仅方便单元测试构造最小 mock。
 - **错误透传**：`adapter.lower()` 抛出的 `RetikzError` 子类会原样传播；其他异常会被包装为 `RetikzVanillaError`（错误码 `VANILLA_NORMALIZE_ERROR`）并保留原始 `cause`。
 

@@ -98,6 +98,16 @@ After exiting the scope, publishing first checks <ApiSourceLink label="shouldEmi
 
 <ComponentPreview files="scope-group-emit" mode="simple" type="flow" />
 
+### Paint-Only & Pointer-Events Propagation
+
+Overlays such as layout guides or edit handles need to draw at already-known positions without registering names into the namespace, expanding parent layouts, or enlarging the automatic viewport (`paintOnly: true`). Meanwhile, guides typically let pointer clicks pass through to underlying shapes while edit handles remain clickable, so hit-testing is controlled independently via `pointerEvents: 'none'`. During traversal, three fields on <ApiSourceLink label="SubtreeCompileContext" path="packages/kernel/reconciler/src/execute/traverse/subtree/compile.ts" startLine={120}>`SubtreeCompileContext`</ApiSourceLink> propagate both policies down the subtree:
+
+- **`paintOnly: true | 'group'`**: Marks the active subtree as paint-only. `true` indicates the emitted root still needs `paintOnly: true` stamped onto its primitives; once a `Scope` tags its outer `GroupPrimitive`, child frames receive `'group'` so descendants do not redundantly stamp every leaf.
+- **`pointerEvents: 'none'`**: Propagates across wrappers without a single root primitive (such as `Composite`) and is attached on emitted primitives via <ApiSourceLink label="applyPrimitiveParticipation" path="packages/kernel/reconciler/src/execute/traverse/shared/participation.ts" startLine={4}>`applyPrimitiveParticipation`</ApiSourceLink> without mutating cached primitives; a `Scope` writes it directly onto its `GroupPrimitive` to cover the whole subtree.
+- **`collectPaintGeometry`**: A paint-only `Scope` skips placeholder registration, name publication, and parent `bounds` / `allocations` / `alignmentGuides` / `artifacts` emission. It turns on `collectPaintGeometry` only when its own placement needs an envelope (such as a `positionTarget` or envelope-dependent transform); otherwise inner `Coordinate` elements skip compilation right at `visitCoordinate`.
+
+Inside a `paintOnly` context, `Node` and `Path` still read existing named geometry and emit primitives, resources, and diagnostics normally, while suppressing name publication and layout/bounds contributions.
+
 ## Leaf Element Assembly
 
 Now switch to a minimal three-sibling scene to compare leaf element assembly directly: in source order, **Path (A → C), Node A, Coordinate C**. Node `A` is a width-`60` rectangle centered at `[0, 0]`; Coordinate `C` sits at `[180, 0]`. The line starts on `A`'s right boundary and ends at `C`—with no dot drawn at `C` because coordinates emit no primitives:

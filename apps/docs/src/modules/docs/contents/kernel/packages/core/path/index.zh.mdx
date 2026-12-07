@@ -23,6 +23,7 @@ IRPath
 │   ├── stroke / strokeWidth / fill
 │   ├── dashPattern / lineCap / join
 │   └── opacity / shadow / fillRule
+├── paintOnly / pointerEvents
 └── zIndex / animations / meta
 ```
 
@@ -63,7 +64,7 @@ CompiledPath
 </DocColumn>
 </DocColumns>
 
-按字段职责，Path 的属性可分为六类：
+按字段职责，Path 的属性可分为七类：
 
 | 分类           | 属性                                          | 说明                                                                                                            |
 | -------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -72,6 +73,7 @@ CompiledPath
 | **几何与变换** | `children`、`cornerRadius`、`rotate`、`scale` | 描述路径步骤序列、折角圆角与整体变换；解析期整理步骤默认项，编译期绑定节点目标并物化最终路径几何                |
 | **沿线装饰**   | `arrow`、`label`、`marks`                     | 定义端点箭头、沿线标签与图形标记；解析期统一形态并按需绑定装饰定义，编译期计算断口、收缩并排布                  |
 | **视觉效果**   | `style`、`zIndex`、`animations`               | 控制描边、填充、虚线、阴影、绘制层叠与动画轨道；解析期继承主题并校验动画，编译期直接用于绘制与排序              |
+| **参与策略**   | `paintOnly`、`pointerEvents`                  | 独立控制是否跳过边界/布局贡献与禁用指针命中；解析 provider 前自动剥离，组装输出时附加到路径图元                 |
 | **外部数据**   | `meta`                                        | 承载附加给路径的自定义 JSON 元数据；不参与几何与装饰计算，解析与编译期原样透传至 Scene 图元                     |
 
 这三层数据由 <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={471}>`resolvePath`</ApiSourceLink> 与 <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink>（内部串联目标绑定与定义编译，内置 `stroke` 复用 `emitStroke`）分两跳完成转换；下方汇入的 <ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={142}>`PreparedPathCompilation`</ApiSourceLink> 允许跳过已验证的 `targets`、`stroke` 或 `emit` 切片：
@@ -90,11 +92,11 @@ CompiledPath
 
 <ComponentPreview files="path-resolve" mode="simple" type="code" />
 
-| 确定化步骤             | 核心处理                                                                                                                     |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| **装饰色与特性检查**   | 同步解析路径主体、端点箭头、步骤/路径标签与沿线图形标记（`marks`）的上下文色，并确认仅无填充的内置 `stroke` 启用标签自动断线 |
-| **定义绑定与快慢路径** | 按 `kind`（默认 `'stroke'`）查找路径定义；内置描边直接沿用前一步色值，自定义路径的校验规则若补齐或改写了字段则补跑一轮混色   |
-| **规范化与按需绑装饰** | 统一 `label` / `marks` 数组形态并解析填充/描边绘制样式；**只有内置 `stroke`** 立即绑定箭头与标记定义，自定义路径保持轻量     |
+| 确定化步骤             | 核心处理                                                                                                                                                                               |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **装饰色与特性检查**   | 同步解析路径主体、端点箭头、步骤/路径标签与沿线图形标记（`marks`）的上下文色，并确认仅无填充的内置 `stroke` 启用标签自动断线                                                           |
+| **定义绑定与快慢路径** | 按 `kind`（默认 `'stroke'`）查找路径定义；送入定义 Schema 前经 `providerElementPayload` 剥离外层 `paintOnly` / `pointerEvents`，内置描边沿用前一步色值，自定义路径若改写字段则补跑混色 |
+| **规范化与按需绑装饰** | 统一 `label` / `marks` 数组形态并解析填充/描边绘制样式；**只有内置 `stroke`** 立即绑定箭头与标记定义，自定义路径保持轻量                                                               |
 
 ## 编译求值：目标绑定、宿主协议与切片跳过
 

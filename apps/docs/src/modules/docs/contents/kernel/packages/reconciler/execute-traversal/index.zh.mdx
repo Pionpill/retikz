@@ -98,6 +98,16 @@ description: 追踪 Reconciler 如何自上而下分发嵌套 Scope 与三类叶
 
 <ComponentPreview files="scope-group-emit" mode="simple" type="flow" />
 
+### 纯绘制与指针命中传播
+
+绘制排版辅助框或编辑手柄这类附加图形时，元素只需按已有几何位置画出来，而不应把名字注册进命名空间、撑大父容器布局或扩大自动视口（`paintOnly: true`）；同时，辅助线常需要让鼠标点击穿透到下层元素，而编辑手柄仍需可点击，因此指针命中独立由 `pointerEvents: 'none'` 控制。遍历阶段通过 <ApiSourceLink label="SubtreeCompileContext" path="packages/kernel/reconciler/src/execute/traverse/subtree/compile.ts" startLine={120}>`SubtreeCompileContext`</ApiSourceLink> 的三个字段把这两项策略传递到整棵子树：
+
+- **`paintOnly: true | 'group'`**：标记当前子树处于纯绘制模式。`true` 表示当前输出根尚未打标、需要在发射图元上补写 `paintOnly: true`；`Scope` 发射外层 `GroupPrimitive` 时已经带上了标记，因此传给子帧的值降为 `'group'`，避免后代图元重复打标。
+- **`pointerEvents: 'none'`**：作用于无单一根图元的上下文（如 `Composite` 或叶子组装），在组装输出时经 <ApiSourceLink label="applyPrimitiveParticipation" path="packages/kernel/reconciler/src/execute/traverse/shared/participation.ts" startLine={4}>`applyPrimitiveParticipation`</ApiSourceLink> 浅拷贝附加到本轮发射图元上，不改动上游缓存的图元对象；对 `Scope` 则直接写在生成的 `GroupPrimitive` 上覆盖整棵子树。
+- **`collectPaintGeometry`**：纯绘制 `Scope` 不登记具名占位、不发布名称，也不向父层提交 `bounds`、`allocations`、`alignmentGuides` 与 `artifacts`；仅当它自身定位需要包络（例如带 `positionTarget` 或依赖包络的旋转）时才开启 `collectPaintGeometry` 收集内部局部几何，否则子树内的 `Coordinate` 会在 `visitCoordinate` 入口直接跳过编译。
+
+处于 `paintOnly` 下的 `Node` 与 `Path` 仍照常读取已有命名几何并输出图元、资源与诊断，但跳过名称发布及各类边界/布局贡献。
+
 ## 三类叶子元素的组装机制
 
 下面换一个仅含三条同层声明的最小场景，对照三种叶子元素的组装差异：声明顺序依次是 **路径 A → C**、**节点 A**、**坐标 C**。其中节点 A 是中心在 `[0, 0]`、宽 `60` 的矩形，坐标 C 位于 `[180, 0]`；连线从 A 的右边界出发，止于 C 的位置（右端没有额外图形，因为坐标本身不画图元）：

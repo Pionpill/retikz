@@ -40,7 +40,7 @@ In the dependency graph, a Coordinate acts purely as a named position reference:
 
 - **Dependencies**: Influenced by target elements referenced in its position expression—such as an existing Node, Coordinate, or named Scope used for relative positioning or a polar origin. Whenever those targets move or change bounds, the coordinate must be rechecked.
 - **Consumers**: Publishes a named reference point into its namespace for sibling or later Path endpoints and relatively positioned Node, Coordinate, or Scope entries; it also reports its resolved position to the enclosing Scope for envelope calculation and layout allocation.
-- **Context**: Beyond the element's own declaration, two environmental inputs matter—the global layout default spacing `nodeDistance` during `resolve` (filling omitted offsets in relative positioning), and the accumulated transforms from ancestor Scopes (translation, scaling, rotation, etc.) during `compile` and world projection. Because it emits no visual primitives, theme mode and default Node/Path styles have no effect on it.
+- **Context**: Beyond the element's own declaration, two environmental inputs matter—the global layout default spacing `nodeDistance` during `resolve` (filling omitted offsets in relative positioning), and the accumulated transforms from ancestor Scopes (translation, scaling, rotation, etc.) during `compile` and world projection. Because it emits no visual primitives, theme mode and default Node/Path styles have no effect on it. Inside a `paintOnly` Scope whose placement needs no local envelope geometry (`!collectPaintGeometry`), the scheduler skips `resolve` and `compile` altogether and publishes no bindings.
 
 ### Node
 
@@ -62,7 +62,7 @@ Scope acts as a bidirectional hub—pushing inherited styles and transforms down
 
 Notice that the same child element appears both downstream of a Scope (consuming its inherited context) and upstream of it (contributing local geometry). This **never forms a dependency cycle**, because a Scope's lifecycle runs strictly in three one-way stages:
 
-1. **Context inheritance (pre-child)**: Using only its own settings and parent environment, the Scope merges defaults, theme, and transforms and pushes them downward without reading any child geometry. Reusing this stage keeps the inherited context references stable so descendants avoid unnecessary invalidation.
+1. **Context inheritance (pre-child)**: Using only its own settings and parent environment, the Scope merges defaults, theme, transforms, and `paintOnly` / `collectPaintGeometry` participation state and pushes them downward without reading any child geometry. Reusing this stage (including checking whether `paintOnly` toggled or whether a `paintOnly` Scope changed `positionTarget` presence) keeps inherited context references stable so descendants avoid unnecessary invalidation.
 2. **Element compilation**: Descendant elements consume that inherited context to run their own `resolve`, `compile`, and `prepare` reuse, producing local geometries and primitives.
 3. **Envelope & finalization (post-child)**: Once direct children finish, the Scope collects their local geometries to compute its envelope, clipping, and published output without feeding back into the pre-child inheritance context. When reused children keep their geometry unchanged, this finalization stage can short-circuit as well.
 
