@@ -1,0 +1,173 @@
+---
+title: 执行 / 复合求值
+description: 深入 Reconciler 如何绑定复合定义、缓存子项测量、在隔离工作区试算并原子重放选中的布局结果
+---
+
+[执行 / 遍历组装](/kernel/packages/reconciler/execute-traversal)在遇到复合组件声明时，把控制权转交给 <ApiSourceLink label="compileComposite" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={418}>`compileComposite`</ApiSourceLink>。复合组件的声明契约与布局提案语义由 [Core / 复合](/kernel/packages/core/composite)定义；Reconciler 侧聚焦于**执行保障**：怎样安全展开任意嵌套的组件定义、怎样让同一轮里的重复测量走缓存、怎样在隔离沙箱里试算候选布局而不污染正式工作区，以及如何在增量会话中跨轮维持 `memo` 与 `patches` 增量输出。
+
+## 执行主链：从绑定到分派输出
+
+下图串起一次复合求值的主链：实线表示所有组件必经的“绑定 → 回调 → 预检 → 分派提交”，虚线表示布局组件在回调内部按需发起的尺寸测量与隔离试算分支（简单组件直接返回普通 IR，只走实线主链）：
+
+<ComponentPreview files="composite-eval-flow" mode="simple" type="flow" />
+
+1. **绑定定义与递归防护**：<ApiSourceLink label="resolveCompositeCallable" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={164}>`resolveCompositeCallable`</ApiSourceLink> 按 `namespace` 与 `type` 在 `compositeRegistry` 查找定义。普通编译遇到未注册组件时发出 `CompositeNotRegistered` 警告并跳过该项；若正处于父组件发起的隔离试算中，则会作为可恢复错误被 `measureChild` / `layoutChild` 捕获并转为失败结果交由父组件决策。若展开深度达到 `limits.maxCompositeDepth`（默认 `32`），直接抛出编译错误中断无限递归。
+2. **执行回调与返回值快照**：执行器为每次回调创建独立的 `owner` 归属身份，按定义 schema 解析输入后调用 `compile(ir, ctx, memo)`，并通过 `ctx.evaluation` 告知当前请求的是**尺寸贡献**（`contribution`）还是**完整布局**（`layout`）。<ApiSourceLink label="snapshotCompositeCompileResult" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={64}>`snapshotCompositeCompileResult`</ApiSourceLink> 立即校验并冻结返回值：尺寸贡献要求返回轴与请求轴一致且尺寸有限非负，完整布局要求返回 `children` 或 `patches` 之一（并对可选的 `allocationBounds`、`alignmentGuides` 及带 `artifactSchema` 的领域产物 `artifact` 做校验和冻结）。
+3. **输出预检与递归分派**：组件回调除了返回普通 IR 子项外，还可以通过 `ctx` 创建三类**不透明输出句柄**——携带运行时输入的绑定子项（`bound`）、由组件动态生成的 `scope` 句柄，以及包装了试算结果的 `replay` 句柄。Reconciler 先对所有句柄执行原子预检，确认归属与单次消费无误后，再按返回顺序递归分派编译或提交重放事务。
+
+### 尺寸贡献模式与完整布局模式
+
+可以用一句话区分这两种模式：**尺寸贡献模式**（`ctx.evaluation.kind === 'contribution'`）是父布局在“只问尺寸、先不画图”，**完整布局模式**（`ctx.evaluation.kind === 'layout'`）则是约束定下后“正式产出输出树”。
+
+例如外层 `GridLayout` 里套了一个横向 `FlexLayout`：算列宽时，`GridLayout` 调用 `ctx.measureChild(child, proposal, 'x')`，Reconciler 带着 `ctx.evaluation = { kind: 'contribution', axis: 'x' }` 调用内层 `FlexLayout`——它只需把子项宽度、间距与留白相加后提前返回宽度，跳过纵向排版和图元构建；等所有列宽行高都定下，再通过 `ctx.layoutChild` 以 `layout` 模式真正生成子项与图元。
+
+| 维度         | 尺寸贡献模式（`contribution`）                                                                                                                              | 完整布局模式（`layout`）                                                                          |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| **触发入口** | 父布局调用 `ctx.measureChild(..., axis)`                                                                                                                    | 正常树遍历，或父布局调用 `ctx.layoutChild(...)`                                                   |
+| **返回结果** | `{ kind: 'contribution', contribution }`（仅含请求轴对应的 `width` / `height`），不触碰父帧图元                                                             | `{ children }` 或 `{ patches }`，另可带 `allocationBounds`、`alignmentGuides`、`artifact`、`memo` |
+| **可否重放** | 不可重放（不生成图元与重放事务，结果写入 4096 项 LRU 测量缓存）                                                                                             | 由 `layoutChild` 发起时可封装为重放事务，供父布局通过 `ctx.replay` 正式放置                       |
+| **实现要求** | **可选快路径**：组件不判断该分支、照常返回 `{ children }` 也能工作，Reconciler 会兜底提取尺寸；`FlexLayout` / `GridLayout` / `Block` 等实现它以跳过冗余计算 | **必须实现**                                                                                      |
+
+### 尺寸贡献模式与完整布局模式
+
+可以用一句话区分这两种模式：**尺寸贡献模式**（`ctx.evaluation.kind === 'contribution'`）是父布局在“只问尺寸、先不画图”，**完整布局模式**（`ctx.evaluation.kind === 'layout'`）则是约束定下后“正式产出输出树”。
+
+例如外层 `GridLayout` 里套了一个横向 `FlexLayout`：算列宽时，`GridLayout` 调用 `ctx.measureChild(child, proposal, 'x')`，Reconciler 带着 `ctx.evaluation = { kind: 'contribution', axis: 'x' }` 调用内层 `FlexLayout`——它只需把子项宽度、间距与留白相加后提前返回宽度，跳过纵向排版和图元构建；等所有列宽行高都定下，再通过 `ctx.layoutChild` 以 `layout` 模式真正生成子项与图元。
+
+| 维度         | 尺寸贡献模式（`contribution`）                                                                                                                              | 完整布局模式（`layout`）                                                                          |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| **触发入口** | 父布局调用 `ctx.measureChild(..., axis)`                                                                                                                    | 正常树遍历，或父布局调用 `ctx.layoutChild(...)`                                                   |
+| **返回结果** | `{ kind: 'contribution', contribution }`（仅含请求轴对应的 `width` / `height`），不触碰父帧图元                                                             | `{ children }` 或 `{ patches }`，另可带 `allocationBounds`、`alignmentGuides`、`artifact`、`memo` |
+| **可否重放** | 不可重放（不生成图元与重放事务，结果写入 4096 项 LRU 测量缓存）                                                                                             | 由 `layoutChild` 发起时可封装为重放事务，供父布局通过 `ctx.replay` 正式放置                       |
+| **实现要求** | **可选快路径**：组件不判断该分支、照常返回 `{ children }` 也能工作，Reconciler 会兜底提取尺寸；`FlexLayout` / `GridLayout` / `Block` 等实现它以跳过冗余计算 | **必须实现**                                                                                      |
+
+## 测量缓存与隔离试算
+
+一个简单标注组件可以直接返回普通 IR 子项，不需要测量或试算；只有像网格、弹性容器这类“必须先知道子项多大，才能决定把它放在哪里”的布局组件，才会经由 <ApiSourceLink label="createCompositeMeasurementMethods" path="packages/kernel/reconciler/src/execute/traverse/composite/measurement.ts" startLine={204}>`createCompositeMeasurementMethods`</ApiSourceLink> 提供的 `measureChild` 与 `layoutChild` 进入测量和试算流程。
+
+下图以矩形 A 为例展示了从测量到正式提交的四个阶段：先测得自然宽度 60，再在局部原点试算 A，接着规划向右平移 100（此时父帧仍未改变），最后提交重放使 A 落在 `(100, 0)`：
+
+<ComponentPreview files="evaluation-flow" mode="simple" type="illustration" />
+
+### measureChild：4096 项 LRU 测量缓存
+
+测量构造器 <ApiSourceLink label="createMeasureChild" path="packages/kernel/reconciler/src/execute/traverse/composite/measurement.ts" startLine={24}>`createMeasureChild`</ApiSourceLink> 在真正启动隔离计算前，会先在本次根编译共享的 <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={168}>`CompositeCompileState`</ApiSourceLink> 中查询 LRU 缓存：
+
+- **复合缓存键**：综合子项内容短编号（`internMeasurementChild` 按 JSON 内容去重，同一稳定子项只序列化一次）、绑定子项的运行时输入来源与绑定表、测量轴（`'x' | 'y' | 'both'`）、布局提案（`proposal`）、有效编译环境（继承默认值、主题、变换链、递归深度）以及当前名称栈快照身份（`namespaceStack.measurementIdentity`）。
+- **命中与淘汰**：命中时直接返回冻结的 `LayoutContribution` 并将该键移至最近使用端；未命中时才隔离求值并写入缓存，容量上限为 `4096` 项，超出淘汰最久未用项。试算中出现的可恢复失败不写入缓存。
+
+<ComponentPreview files="measurement-cache" mode="simple" type="flow" />
+
+### layoutChild：隔离工作区、错误分级与重放事务
+
+当布局组件不仅需要尺寸，还要把试算产出的图元、命名几何与资源真正放进最终场景时，调用 <ApiSourceLink label="createLayoutChild" path="packages/kernel/reconciler/src/execute/traverse/composite/measurement.ts" startLine={106}>`createLayoutChild`</ApiSourceLink>。底层由 <ApiSourceLink label="evaluateCompositeLayout" path="packages/kernel/reconciler/src/execute/traverse/composite/probe.ts" startLine={78}>`evaluateCompositeLayout`</ApiSourceLink> 与 <ApiSourceLink label="probeCompositeLayout" path="packages/kernel/reconciler/src/execute/traverse/composite/probe.ts" startLine={212}>`probeCompositeLayout`</ApiSourceLink> 搭起一套严格隔离的沙箱：
+
+- **独立工作区与 fork 名称栈**：每次试算创建全新的 `WorkspaceCompileState`（独立连接面缓存、绘制/裁剪资源表与警告收集器），并对当前 `NamespaceStack` 执行 `fork()`。试算可以读取外层已有名称，所有新增绑定只停留在分支上，不回写父栈。
+- **可恢复失败与致命错误分级**：若试算内部遇到未定义引用（如缺失目标节点或偏移基准）或未注册子组件，沙箱会抛出可恢复异常；外层的 `measureChild` / `layoutChild` 会将其统一捕获，登记到 `failures` 表后以 `{ kind: 'failed', failure }` 返回给父组件（父组件可选择降级排布或主动提升抛出），而只有像“后代引用未闭合祖先 Scope”这类致命错误才会直接穿透中止整次编译。
+- **封装为待提交事务**：试算成功后，执行器把本次生成的图元、`zIndex`、布局贡献、经 `diffTopFrame` 算出的顶层名称帧新增绑定（`namespaceChanges`）、资源、警告、领域产物以及开启来源追踪时的试算来源，整体装入 <ApiSourceLink label="CompositeReplayTransaction" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={59}>`CompositeReplayTransaction`</ApiSourceLink>，并只向回调返回冻结的 `LayoutChildResult`（含 `allocationBounds`、`visualBounds`、`slotSize` 与不透明 `replay` 凭证）。随后回调可用 `ctx.replay(result, wrapper)` 附上最终放置 `transforms` 或 `clip`；如果组件放弃该候选方案，整份事务随垃圾回收丢弃，父帧分毫未动。
+
+## 凭证契约：原子预检与最终重放
+
+为防止组件回调伪造句柄、跨回调挪用或把同一试算结果放置两次，Reconciler 把句柄和底层事务全部存放在 `CompositeCompileState` 的内部 `WeakMap` 中，并在真正提交前执行两段式校验与重放：
+
+<ComponentPreview files="composite-state" mode="simple" type="code" />
+
+从调用方拿到的 `LayoutChildResult` 出发，底层句柄与待提交事务的索引关系如下：
+
+<ComponentPreview files="replay-identity" mode="simple" type="illustration" />
+
+### 原子预检：preflightCompositeOutputs
+
+预检入口 <ApiSourceLink label="preflightCompositeOutputs" path="packages/kernel/reconciler/src/execute/traverse/composite/preflight.ts" startLine={14}>`preflightCompositeOutputs`</ApiSourceLink> 在真正把任何子项写入父帧之前，先递归扫描全部输出句柄：
+
+1. 检查每个句柄是否属于本次编译与当前 `owner` 回调，拒绝跨编译、跨回调或伪造对象。
+2. 检查句柄与关联的 `replay` 事务是否已被消费（`used`）或在同一返回列表中重复出现。
+3. 提前把 `scope` 句柄与 `replay` 包装器上声明的裁剪（`clip`）降级为 `SceneClipPath`，若有非法裁剪立即报错。
+4. **原子置位**：只有全部句柄校验与裁剪降级都通过后，才统一把相关条目和事务标记为 `used = true`。任一处失败即中止，不会留下半消费的脏状态。
+
+### 最终提交：commitCompositeReplay
+
+通过预检后，<ApiSourceLink label="commitCompositeReplay" path="packages/kernel/reconciler/src/execute/traverse/composite/replay.ts" startLine={50}>`commitCompositeReplay`</ApiSourceLink> 按输出顺序把选中的事务合入当前输出帧（虚线表示放置环境发生漂移时的按需重新试算路径）：
+
+<ComponentPreview files="replay-commit-flow" mode="simple" type="flow" />
+
+- **环境漂移自动重新物化**：如果试算时捕获的继承 `defaults` 或 `theme` 与最终放置位置不同，执行器自动调用事务上附带的 `materialize` 重新试算闭包，在当前真实环境中重新生成事务，避免带着过时样式重放。
+- **图元包装与资源导入**：将试算期间登记的绘制与裁剪资源导入主工作区，按包装器指定的 `transforms` 与 `clip` 在外部包上 `GroupPrimitive`，直接复用内部已编译图元。
+- **名称投影与边界变换**：把试算期间新增的 `namespaceChanges` 按最终放置变换投影后提交到父 `NamespaceStack`（让外层路径能连向重放内部节点）；同步投影布局几何、视觉边界与占位贡献（视觉裁剪会影响 `bounds`，但不会缩减布局 `allocations`）。
+- **元数据重定位**：将警告、领域产物和来源记录的位置重定位到当前重放输出路径，同时保留试算子树内部的展开后缀。
+
+## 增量会话中的状态与局部输出
+
+在增量更新会话中，复合组件不仅能复用底层生成的图元（详见[增量 / 复合复用](/kernel/packages/reconciler/weave-composite-reuse)），还能在多次更新间保有私有状态 `memo`，以 `key` 锚定跨轮槽位身份，并通过 `patches` 只提交局部变更、避免每次重建完整 `children` 列表。下图展示了这一整条增量协作链路：
+
+<ComponentPreview files="composite-incremental-flow" mode="simple" type="flow" />
+
+### memo：跨轮私有状态资格
+
+组件回调的第三个参数传入上一轮返回的 `memo`，并由定义泛型 `TMemo` 约束类型（默认 `never` 表示无状态）。Reconciler 在入口先核对继承资格，本轮返回的新 `memo` 也只在事务正式提交后才晋升生效：
+
+<ComponentPreview files="composite-memo-flow" mode="simple" type="flow" />
+
+| 场景或约束                | 行为规则                                                                                                              |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| 首帧或 `replace` 整图替换 | 无旧状态传入（`memo` 为 `undefined`），不继承上一棵树的状态                                                           |
+| 增量更新命中同一实例      | 仅当同实例、同组件定义、输出位置兼容且上一轮**成功提交**时，才把上一轮 `memo` 传给本轮                                |
+| 禁止写入的内容            | 不得原地修改旧 `memo`，不得将 `memo` 写入 Scene，也不得在 `memo` 中缓存 `LayoutChildResult`、输出句柄或 `replay` 凭证 |
+
+### key：跨轮槽位匹配与寻址锚点
+
+复合组件输出列表在增量会话中会被封装为 <ApiSourceLink label="CompositeOutputList" path="packages/kernel/reconciler/src/execute/traverse/composite/output-list.ts" startLine={28}>`CompositeOutputList`</ApiSourceLink>，以 `key` 同时支撑**跨轮槽位复用**与 **`patches` 精准寻址**：
+
+<ComponentPreview files="composite-key-flow" mode="simple" type="flow" />
+
+- **声明方式与默认兜底**：源元素和生成元素（含 Scope 与嵌套复合组件）可直接声明同父 `key`，不透明句柄通过 `ctx.keyed(key, handle)` 绑定；省略时默认取当前下标字符串 `String(index)`。涉及插入、删除或重排时应显式声明稳定 `key`，防止下标漂移导致缓存失配或补丁错位。
+- **同父兄弟 `keys` 索引**：同一容器下出现重复 `key` 时发出警告并按后胜出处理，冲突项不会共享增量复用缓存。
+- **实例级显式 Scope `scopeKeys` 索引**：当前复合实例生成的显式 Scope `key` 必须在整个实例输出树内唯一（重复直接报错），因为后续 `patches` 中的 `parent` 寻址只认显式 Scope `key`，不接受默认下标。
+
+<ComponentAlert
+  type="tip"
+  title="无法保证唯一时，宁可不传 key"
+  description="如果不确定生成的 key 能否在作用域内保持稳定且唯一，建议直接省略（交由默认下标处理）。错误或冲突的 key 会导致缓存复用错位、补丁命中错误目标，甚至在显式 Scope 重复时直接报错，极易引发意想不到的渲染结果。"
+/>
+
+### patches：按 key / id 局部修补输出
+
+首轮必须返回完整 `children`；当回调上下文 `ctx.canPatch` 为真（存在上一轮已提交、归当前实例独占的输出基线，非首帧或试算场景）时，组件可以改为返回 `{ patches }`（不能与 `children` 并存），由 `declarations.patch` 按数组顺序依次修补基线、任一步校验失败则整批中止不提交：
+
+<ComponentPreview files="composite-patch-flow" mode="simple" type="flow" />
+
+```ts
+// 将显式 key 为 'B' 的 Scope 下 key 为 'body' 的直接子项替换为新节点
+return { patches: [{ kind: 'replace', parent: 'B', target: 'body', content: redNode }] };
+```
+
+| 补丁操作  | 目标定位语法                                                                                                                                                             | 关键边界与语义                                                                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `replace` | `{ parent, target }` 选直接子项；仅 `{ target }` 选根子项；仅 `{ parent }` 选该 Scope 自身；或按 `{ id }` 匹配绘图 `id`                                                  | 提供单个完整替代项，保留原槽位的 `key`；任何操作若命中其他作者声明均直接报错不回退                                           |
+| `remove`  | 同上；且**唯一支持** `id` 或 `target` 传字符串数组批量删除                                                                                                               | 数组删除按本条操作开始时的快照定位全部目标并去重删除，而非逐个串联删除；不能删除输出根本身                                   |
+| `insert`  | 容器 `{ parent }`（追加到该 Scope 末尾）或 `{}`（追加到输出根末尾）；锚点 `{ id, position }` 或 `{ parent?, target, position }`（`position` 为 `'before'` 或 `'after'`） | 接受有序子项数组；按 `{ id }` 查找锚点时按声明序匹配当前实例中最后一个同绘图 `id` 元素并在其同层插入（命中其他作者同样报错） |
+| `move`    | `from` 同 `replace`/`remove` 来源语法，`to` 同 `insert` 目的语法                                                                                                         | 禁止把 Scope 移入自身或其后代，也禁止跨入或跨出嵌套复合组件边界；跨重排追踪元素应显式声明 `key`                              |
+
+需要注意：`patches` 只描述复合组件自身输出列表的结构改动，**不会跳过依赖检查**——未在补丁中提及的子项依然会响应名称引用、布局约束和继承样式变化；使用绝对坐标排版的组件还需一并提交被挤动的兄弟项，或在改动面过大时直接回退返回完整 `children`。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '元素 / Composite',
+      description: '查看复合组件定义契约、LayoutProposal 提案分类与作者侧接口',
+      url: '/kernel/packages/core/composite',
+    },
+    {
+      title: '执行 / 产物来源',
+      description: '看重放导入的图元、来源与领域产物如何汇总到最终快照',
+      url: '/kernel/packages/reconciler/execute-artifacts',
+    },
+    {
+      title: '增量 / 复合复用',
+      description: '了解 createCompositeElementDispatcher 如何按页和槽位复用复合生成树',
+      url: '/kernel/packages/reconciler/weave-composite-reuse',
+    },
+  ]}
+/>

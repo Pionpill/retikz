@@ -1,0 +1,158 @@
+---
+title: 执行 / 遍历组装
+description: 追踪 Reconciler 如何自上而下分发嵌套 Scope 与三类叶子元素，并把 Core 的计算结果组装回子树输出通道
+---
+
+[执行 / 运行环境](/kernel/packages/reconciler/execute-runtime)准备好了名称栈、变换缓存与工作区。进入实际编译后，Reconciler 以子树为单位自上而下遍历声明树：把每条声明送入 [Core](/kernel/packages/core) 完成“声明 → 规范化 → 编译产物”的计算，再把结果写回当前子树的图元列表、名称帧与布局容器。本篇依次拆解嵌套 **Scope** 的三阶段编排，以及 **Node / Coordinate / Path** 三类叶子的组装机制。
+
+## 遍历与分发全景
+
+全量编译从 <ApiSourceLink label="compileRootChildren" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={108}>`compileRootChildren`</ApiSourceLink> 起步，通过 <ApiSourceLink label="CompileElementExecutor" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={56}>`CompileElementExecutor`</ApiSourceLink> 逐层调用 <ApiSourceLink label="compileChildren" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={163}>`compileChildren`</ApiSourceLink>。进入每一层时，执行器先检查同层是否存在重复 `key` 并发出诊断，随后在 <ApiSourceLink label="compileElement" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={270}>`compileElement`</ApiSourceLink> 按声明种类把子项分发给对应访问器，所有结果最终汇入当前子树的 <ApiSourceLink label="SubtreeCompileState" path="packages/kernel/reconciler/src/execute/traverse/subtree/compile.ts" startLine={143}>`SubtreeCompileState`</ApiSourceLink>：
+
+<ComponentPreview files="traversal-dispatch" mode="simple" type="code" />
+
+| 声明类型     | 遍历时立即完成什么                                             | 延后到何时完成                                                                                             | 写入哪些子树通道                                                                                                |
+| ------------ | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `scope`      | 合并继承样式、追加前置变换、按需压入局部名称帧，再递归遍历子项 | 子项返回后算出包络与后置变换，再回填本层路径、弹帧并打包 `GroupPrimitive`                                  | `primitives`（单个分组）、`geometries`、`publications`、`bounds`、`allocations`、`alignmentGuides`、`artifacts` |
+| `node`       | 立即经 Core 解析并编译，发出图元并登记具名几何与别名           | 无需延后（若处于带后置变换的祖先 Scope 内，退出时补投影）                                                  | `primitives`、`geometries`、`publications`、`bounds`、`allocations`、`alignmentGuides`                          |
+| `coordinate` | 立即经 Core 算出位置并投影登记到名称帧                         | 无需延后（同样接受祖先补投影）                                                                             | `geometries`、`publications`、`allocations`（**不产出图元**）                                                   |
+| `path`       | 在图元列表中写入占位对象，并将任务压入 `state.paths`           | 本层所有非路径元素登记完毕、退出当前名称帧前统一求端点并原位展开                                           | `primitives`（原位替换占位）、`bounds`、`allocations`                                                           |
+| `composite`  | 转交复合求值通道执行展开或试算                                 | 视复合定义是否包含重放或生成路径而定（见[执行 / 复合求值](/kernel/packages/reconciler/execute-composite)） | 经 `acceptContribution` 或子帧递归合入上述通道                                                                  |
+
+### SubtreeCompileState：八条输出通道与收集流程
+
+每一层遍历（无论是根场景还是嵌套 Scope）都会创建一个独立的 <ApiSourceLink label="SubtreeCompileState" path="packages/kernel/reconciler/src/execute/traverse/subtree/compile.ts" startLine={143}>`SubtreeCompileState`</ApiSourceLink>，把绘制图元、延迟路径、几何包络与父布局测量数据拆成八条互不干扰的数组通道；子树收尾时再经 <ApiSourceLink label="finish" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={142}>`finish`</ApiSourceLink> 归并成下游可直接消费的 <ApiSourceLink label="SubtreeCompilation" path="packages/kernel/reconciler/src/execute/traverse/subtree/compile.ts" startLine={38}>`SubtreeCompilation`</ApiSourceLink>（实线表示主通道映射，虚线表示合并辅助输入）：
+
+<ComponentPreview files="subtree-state" mode="simple" type="code" />
+
+八条通道按消费方可以分为四组：
+
+- **绘制与延迟回填**（`primitives`、`paths`）：`primitives` 按声明顺序接收已编译图元以及路径临时占位项；`paths` 暂存等待命名目标就绪的路径任务。收尾时先回填全部占位，再按 `zIndex` 稳定排序得到最终 `ScenePrimitive[]`。
+- **局部几何与全局发布**（`geometries`、`publications`）：`geometries` 保存本层局部几何，专供当前 Scope 计算整体包络；`publications` 记录已写入名称帧的全局几何引用，供带后置变换的祖先 Scope 在闭合时一并补投影并更新名称绑定。
+- **视觉边界与父布局占位**（`bounds`、`allocations`）：`bounds` 累计包含附属标签与阴影的可见边界，最终归并为用于自动视口的 `visualBounds`；`allocations` 收集供父级布局组件测量的主体占位点集，默认不计入节点附属标签与阴影。
+- **对齐参考与领域产物**（`alignmentGuides`、`artifacts`）：`alignmentGuides` 汇总文字基线等结构对齐线（收尾时经消歧后归入 `layout`）；`artifacts` 收集内层复合组件向上透传的领域产物并按稳定顺序交付调用方。
+
+下图展示了单层 `SubtreeCompileState` 从初始化、三类子项分流写入到收尾交付的完整收集流程：
+
+<ComponentPreview files="subtree-collection" mode="simple" type="flow" />
+
+1. **空帧初始化**：进入根遍历（`createRootRuntime`）或子 Scope（`visitScope`）时，为当前层分配全新的八条空数组，确保兄弟层与嵌套层各自独立累加。
+2. **三路分流写入**：访问 `node` 与 `coordinate` 时直接把产物写入对应通道；访问 `path` 时先往 `primitives` 放入占位对象并把任务压入 `paths`，留待全部同层名称落定后再算端点；访问 `scope` 或 `composite` 时先在独立子帧完成收集，再把打包后的分组图元、投影几何与产物并回父层状态。
+3. **收尾回填与交付**：本层遍历完毕后，先调用 `flushPendingPathEmissions` 将 `paths` 中的任务原位展开回 `primitives` 并按 `zIndex` 排序；如果是嵌套 Scope，则顺手把分组结果交给父帧，如果是整棵子树入口，则由 `finishDrawing` / `finish` 合并 `visualBounds`、过滤 `allocations` 与排序 `artifacts`，输出最终的 `SubtreeCompilation`。
+
+## 嵌套 Scope 的三阶段编排
+
+遇到 Scope 时，<ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={362}>`visitScope`</ApiSourceLink> 调用 <ApiSourceLink label="prepareScopeExecution" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={68}>`prepareScopeExecution`</ApiSourceLink> 备好本层的步骤闭包，并按“进入 → 返回 → 退出发布”三阶段（对应下图中六步连续调用）推进。内层完全结束后，父层才继续处理下一个兄弟项：
+
+1. **进入**（`prepareScopeExecution` → `children`）：合并父层继承默认值与主题、解析无需包络的前置变换、在父名称帧登记具名 Scope 占位，并在开启 `localNamespace` 时压入局部名称帧，随后递归遍历 `children`。
+2. **返回**（`compileScope` → `project` → `paths`）：将收集到的子布局交给 Core 的 <ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={74}>`compileScope`</ApiSourceLink> 计算包络与最终变换；接着 `project` 补插后置变换并升级具名占位，`paths` 在退出名称帧前求值并回填本层待处理路径，同时把占位贡献与经本层变换后的 `alignmentGuides` 汇总给父帧。
+3. **退出与发布**（`dispose` → `publish`）：`finally` 中的 `dispose` 退出作用域并弹出局部名称帧，保证中途抛错也不破坏栈平衡；正常结束后 `publish` 绑定分组动画、发射 `GroupPrimitive` 并把可见边界投影汇入父层。
+
+<ComponentPreview files="scope-visit" mode="simple" type="flow" />
+
+### 样式继承与主题派生
+
+进入子 Scope 时，执行器将父帧的 <ApiSourceLink label="CanonicalScopeInheritance" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={13}>`CanonicalScopeInheritance`</ApiSourceLink>（含节点/路径分组的 `defaults` 与当前生效 `theme`）交由 Core 与本层配置合并，生成子帧的 `context.inheritance`。
+
+下图对照外层与内层两个执行帧：外层 `I₁` 把节点默认填充设为蓝色；内层仅覆盖节点填充为红色，因此子帧引用新的继承对象 `I₂`，而主题仍共享同一个对象 `T`。退出内层后父帧依然持有 `I₁`；若内层未覆盖任何默认值或主题，直接复用 `I₁`。
+
+<ComponentPreview files="scope-inheritance" mode="simple" type="illustration" />
+
+### 坐标变换：前置追加与后置补插
+
+节点坐标写在所属 Scope 的局部坐标系中。每个子执行帧通过 `context.transformChains` 接收从祖先传下来的变换链，但并非所有 Scope 变换都能在进入时确定——Core 的 <ApiSourceLink label="ScopePlacementPreparation" path="packages/kernel/core/src/compile/scope/types.ts" startLine={12}>`ScopePlacementPreparation`</ApiSourceLink> 将变换分为两类：
+
+- **前置变换**（`preliminaryTransforms`）：不依赖本层包络尺寸的变换（例如平移或绕原点旋转；若 Scope 无变换则返回空数组 `[]`）。进入 Scope 时即经 `scopeTransformComposer.append` 追加到父链末尾，直接传给子项，同一层内多个节点复用该链的合成矩阵。
+- **后置变换**（`postTransforms`）：依赖整组包络中心或尺寸才能确定的变换（例如绕整组中心旋转，或按锚点对齐放置；此时 `preliminaryTransforms` 为 `undefined`）。进入时子项先沿用父链求值；等子项返回、Core 算出完整 `scopeTransforms` 后，再切出尚未施加的后置片段，由 `project` 一次性补齐：
+  1. 对本层已登记的 `state.publications` 施加后置变换，并通过 `namespaceStack.replacePublishedGeometry` 替换名称帧绑定；
+  2. 本层待求值路径入队时已经记下了“父链 + 内部子 Scope 变换”，因此 `scopeTransformComposer.insert` 把后置变换精准插在父链长度对应的位置（父链之后、子链之前），保证稍后回填路径时与节点坐标一致且不重复叠加父链平移。
+
+<ComponentPreview
+  files="/kernel/packages/reconciler/execute-runtime/transform-cache"
+  mode="simple"
+  type="illustration"
+/>
+
+### 包络计算与名称帧隔离
+
+包络是把一组子项视为整体时用于连线与放置的几何边界。<ApiSourceLink label="needsScopeEnvelope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={32}>`needsScopeEnvelope`</ApiSourceLink> 会跳过不需要包络的普通匿名分组（复用了空包络常量），只在具名 Scope、声明了 `boundingShape`、存在无法提前确定的依赖包络变换（`preliminaryTransforms === undefined`），或指定了自身放置目标时，才把 `state.geometries` 交给 Core 算包络（包络几何算法见 [Core / Scope 编译](/kernel/packages/core/scope)）。
+
+对于具名 Scope，进入时必须先在父名称帧登记占位绑定：一方面让声明顺序与同层重名检查保持严格一致，另一方面让后代若错误反向引用该未闭合祖先时能立刻被名称栈拦截。返回父层时，**具名 Scope** 把自己的整体包络作为单项写入父帧 `geometries`，并调用 `replaceGeometry` 将占位升级为最终几何；**匿名 Scope** 则把经本层变换投影后的各个子布局直接并入父帧 `geometries`：
+
+<ComponentPreview files="envelope-layouts" mode="simple" type="illustration" />
+
+同时，理解**子执行帧**与**名称帧**的边界能避免绝大多数嵌套遮蔽困惑：
+
+| 帧概念                                                                                                                                                                                     | 创建时机                         | 职责边界                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- | ---------------------------------------------------------------------------- |
+| 子执行帧（<ApiSourceLink label="SubtreeCompileRuntime" path="packages/kernel/reconciler/src/execute/traverse/subtree/compile.ts" startLine={163}>`SubtreeCompileRuntime`</ApiSourceLink>） | 每次进入 Scope                   | 向下传递继承样式、变换链与 IR 路径前缀；隔离收集本层图元、子布局与待回填路径 |
+| 名称帧（`NamespaceFrame`）                                                                                                                                                                 | 仅当 Scope 开启 `localNamespace` | 在名称栈顶开启独立命名空间；退出 Scope 时弹出，外部无法再看到内层声明        |
+
+如下图所示，若根层与开启 `localNamespace` 的内层都声明了节点 `A`，内层路径 `p` 在退帧前求值，命中内层中心 `[110, 5]` 的 `A`；退帧后外层兄弟路径 `q` 再查 `A` 时，只能看到根层绑定：
+
+<ComponentPreview files="/kernel/packages/reconciler/execute-runtime/execution-lookup" mode="simple" type="flow" />
+
+### 分组发射与空分组省略
+
+离开作用域后，发布阶段先按 <ApiSourceLink label="shouldEmitScopeGroup" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={18}>`shouldEmitScopeGroup`</ApiSourceLink> 判断是否保留分组：既无子图元、又无变换、无 `id` 且无裁剪（`clipRef`）的空匿名分组会直接省略，跳过动画解析与分组输出；需要保留时，依次经 <ApiSourceLink label="bindScopeOutputAnimations" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={59}>`bindScopeOutputAnimations`</ApiSourceLink> 绑定分组级动画、由 <ApiSourceLink label="emitScopeGroup" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={26}>`emitScopeGroup`</ApiSourceLink> 按 `zIndex` 对本层子图元做稳定排序并封装为 `GroupPrimitive` 写入父帧，最后经 `projectScopeOutputBounds` 把本层可见边界（含裁剪范围与阴影）汇入父帧 `bounds`：
+
+<ComponentPreview files="scope-group-emit" mode="simple" type="flow" />
+
+## 三类叶子元素的组装机制
+
+下面换一个仅含三条同层声明的最小场景，对照三种叶子元素的组装差异：声明顺序依次是 **路径 A → C**、**节点 A**、**坐标 C**。其中节点 A 是中心在 `[0, 0]`、宽 `60` 的矩形，坐标 C 位于 `[180, 0]`；连线从 A 的右边界出发，止于 C 的位置（右端没有额外图形，因为坐标本身不画图元）：
+
+<ComponentPreview files="element-example" mode="simple" type="illustration" />
+
+### Node：一次编译，多路组装
+
+节点访问器 <ApiSourceLink label="visitNode" path="packages/kernel/reconciler/src/execute/traverse/leaf/node.ts" startLine={125}>`visitNode`</ApiSourceLink> 从 `runtime.context` 读取注册表、布局尺度和主题，把 `measureText`、`paintRegistry` / `clipRegistry`、`boundaryStore`、`scopeTransformComposer` 与名称栈位置查询注入 Core 完成 `resolveNode → compileNode`，再由 <ApiSourceLink label="assembleNode" path="packages/kernel/reconciler/src/execute/traverse/leaf/node.ts" startLine={20}>`assembleNode`</ApiSourceLink> 将产物分流回填到子树与工作区：
+
+<ComponentPreview files="leaf-node-flow" mode="simple" type="flow" />
+
+- **绘制与层级**：将图元（若开启来源追踪，先经 `materializePrimitives` 复制为独立对象以便逐个记录来源）追加到 `frame.state.primitives`，若声明了 `zIndex` 则记入 `output.zIndexMap`，并把包含标签与阴影的可见边界写入 `bounds`。
+- **名称发布**：若节点声明了 `id`，执行器将局部几何按当前变换链投影到全局坐标后注册到栈顶名称帧，同时把所有备用别名（`aliasIds`）指向同一份全局几何，并追加到 `publications` 供祖先 Scope 在后置变换阶段统一补投影。
+- **父布局与对齐**：把局部节点几何写入 `geometries`（供父 Scope 计算包络），把主体占位点集写入 `allocations`（供父级布局组件排版，默认不包含附属标签与阴影），并收集文字基线等 `alignmentGuides`。
+- **边界诊断绑定**：将当前节点的 `irPath` 与告警回调挂到工作区连接面缓存（`boundaryStore`）的形状状态上，确保后续路径查该节点边界触发回退提示时，诊断准确指向当前节点声明。
+
+### Coordinate：纯定位锚点
+
+坐标访问器 <ApiSourceLink label="visitCoordinate" path="packages/kernel/reconciler/src/execute/traverse/leaf/coordinate.ts" startLine={40}>`visitCoordinate`</ApiSourceLink> 仅从 `runtime` 读取 `context.layout`、名称栈位置查询与当前变换链即可算出局部坐标，随后 <ApiSourceLink label="assembleCoordinate" path="packages/kernel/reconciler/src/execute/traverse/leaf/coordinate.ts" startLine={11}>`assembleCoordinate`</ApiSourceLink> 经 `scopeTransformComposer.apply` 投影为全局点 `{ position: globalCenter }` 并登记到名称帧与 `publications`，同时向 `allocations` 与 `geometries` 贡献单点布局。整个过程**不往 `primitives` 写入任何图元**，因此图元列表在访问坐标 C 前后长度不变：
+
+<ComponentPreview files="leaf-coordinate-flow" mode="simple" type="flow" />
+
+### Path：占位入队、字面量快路径与原位回填
+
+因为路径可以前向引用声明在后面的节点和坐标，遍历到路径时先占位入队，等本层所有非路径元素登记完毕后再集中访问 `runtime` 求值并原位回填：
+
+<ComponentPreview files="leaf-path-flow" mode="simple" type="flow" />
+
+1. **占位入队**：<ApiSourceLink label="queuePathChild" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={46}>`queuePathChild`</ApiSourceLink> 先往 `frame.state.primitives` 压入一个唯一的 `PATH_PLACEHOLDER` 占位对象、递增 `output.pendingPathCount`，并把路径动画解析结果、当前变换链、默认样式、主题以及 `placeholderSlot`（目标图元数组 + 占位引用）封装为待处理任务压入 `state.paths`。
+2. **统一求值**：等到本层 Scope 退出名称帧之前（或根层 `finishDrawing` 时），<ApiSourceLink label="flushPendingPathEmissions" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={232}>`flushPendingPathEmissions`</ApiSourceLink> 逐条借 `withWarningOccurrence` 切回该路径的声明位置，并将名称栈切换为禁止写入的 `'resolving'` 只读阶段后调用 Core 的 `compilePath`。如果路径在无变换作用域中且所有端点都是纯数字字面量、不带箭头/标记/标签，<ApiSourceLink label="canDrawLiteralPath" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={85}>`canDrawLiteralPath`</ApiSourceLink> 还会走字面量快路径，跳过目标绑定查询。
+3. **原位展开**：<ApiSourceLink label="assemblePaths" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={170}>`assemblePaths`</ApiSourceLink> 按目标图元数组汇总所有占位替换表，线性扫描一次数组，把每个 `PATH_PLACEHOLDER` 原位展开为实际发射的 0 个或多个路径图元（如样式完全不可见时为 0 个，含箭头、标记或标签时为多个），同时递减 `pendingPathCount` 并写回 `zIndexMap`、`bounds` 与 `allocations`。
+
+下图对比了路径占位时（上排）与原位回填后（下排）的图元数组：坐标 C 始终不占槽位，路径虽然在 A、C 之后才算完端点，最终仍严格保持在 A 之前的绘制位置：
+
+<ComponentPreview files="assembly-slots" mode="simple" type="illustration" />
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '执行 / 复合求值',
+      description: '看 compileElement 分发到 composite 后如何做隔离试算、预检与原子重放',
+      url: '/kernel/packages/reconciler/execute-composite',
+    },
+    {
+      title: '执行 / 产物来源',
+      description: '追踪组装完成的图元、资源与来源记录如何汇入最终编译快照',
+      url: '/kernel/packages/reconciler/execute-artifacts',
+    },
+    {
+      title: '元素 / Scope',
+      description: '了解 Core 如何从子布局算出矩形/圆形包络与依赖包络的变换',
+      url: '/kernel/packages/core/scope',
+    },
+  ]}
+/>

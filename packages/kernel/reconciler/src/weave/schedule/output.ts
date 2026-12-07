@@ -9,7 +9,7 @@ import type {
   SubtreeCompileContext,
   SubtreeCompileState,
   CompileElementExecutor,
-} from '../../compile';
+} from '../../execute';
 import {
   bindScopeOutputAnimations,
   createDuplicateWarning,
@@ -17,7 +17,7 @@ import {
   createTreePositionContext,
   importSceneResources,
   NamespaceStack,
-} from '../../compile';
+} from '../../execute';
 import { materializeWeaveOutput } from '../contribution';
 import { assembleWeaveScopeOutput } from '../element';
 import type { WeaveEntry, WeaveRoot, WeaveScopeEntry } from '../shared';

@@ -81,7 +81,7 @@ From this dependency map, three structural rules follow directly:
 **Core owns Retikz's drawing computation itself, while Reconciler orchestrates tree-wide execution and scheduling.** Keep this split in mind across the output contract and all five element pages that follow:
 
 - **Inside Core**: space transform math, text wrapping and shape width feedback, path cursor/clipping/arrow shortening, rectangle/circle envelopes, `Prepared*` short-circuiting, and `Scene` layout bounds.
-- **Inside Reconciler**: tree traversal order, namespace stack frames, deferred path placeholder slots and flushing, `zIndex` sorting, Composite probe workspace isolation and preflight commit, and Weave dependency tracking / cache invalidation (see [Execution / Compilation Scheduling](/kernel/packages/reconciler/compile-scheduling) and [Incremental / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling)).
+- **Inside Reconciler**: tree traversal order, namespace stack frames, deferred path placeholder slots and flushing, `zIndex` sorting, Composite probe workspace isolation and preflight commit, and Weave dependency tracking / cache invalidation (see [Execution / Compilation Scheduling](/kernel/packages/reconciler/execute-scheduling) and [Incremental / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling)).
 
 Next, [Compile / Execution Environment](/kernel/packages/core/compilation-environment) details the shared narrow-context hierarchy and `layout` / `emit` element artifact layers, and [Compile / Output Artifacts](/kernel/packages/core/compilation-output) closes on the final `Scene` contract. The five-page **Element** series then follows the sidebar reading order—Coordinate, Node, Path, Scope, and Composite—covering the two core graphic primitives (Node and Path) back-to-back before the container Scope (listed above Path in the dependency table because Path depends on named Scope envelopes) and the Composite extension channel.
 
@@ -108,7 +108,7 @@ Next, [Compile / Execution Environment](/kernel/packages/core/compilation-enviro
     {
       title: 'Execution / Compilation Scheduling',
       description: 'Compare how Reconciler orchestrates traversal, path placeholders, and slot flushing',
-      url: '/kernel/packages/reconciler/compile-scheduling',
+      url: '/kernel/packages/reconciler/execute-scheduling',
     },
   ]}
 />

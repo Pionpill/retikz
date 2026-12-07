@@ -1,0 +1,106 @@
+---
+title: Coordination / Session & Target
+description: Understand SceneReconciler's five-state lifecycle machine, Full vs Incremental modes, public method contracts, and single commit-target wiring
+---
+
+Groups 1 and 2 explained how a single scene compiles and how Weave incrementally computes minimal patches. Group 3 (**Coordination**, `reconcile/`) wraps those engines into a predictable, long-lived session. <ApiSourceLink label="SceneReconciler" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={25}>`SceneReconciler`</ApiSourceLink> is a **DOM-free**, synchronous transactional session manager that tags every committed output with a monotonic `revision`, governs when callers may read or mutate, and wires an optional single render target.
+
+## Five-State Session Machine
+
+The enum <ApiSourceLink label="ReconcilerStatus" path="packages/kernel/reconciler/src/reconcile/constants.ts" startLine={36}>`ReconcilerStatus`</ApiSourceLink> defines five session states. Normal updates cycle through `Idle → Preparing → Committing → Idle` (solid edges); preparation failures and clean commit rollbacks return safely to `Idle`, while failed recovery or teardown follow dashed transitions:
+
+<ComponentPreview files="session-lifecycle-flow" mode="simple" type="flow" />
+
+- **`Idle`**: Ready state accepting new updates, snapshot reads, `getScopeId` queries, or disposal.
+- **`Preparing`**: Compiling a candidate snapshot or calling `target.prepare()`. Because the new revision is not yet published, re-entrant `read()` calls safely return the **previously committed result**, whereas concurrent updates and `dispose()` are rejected. If preparation throws, the session discards the candidate and returns to `Idle`.
+- **`Committing`**: Performing the dual commit across Weave and the target. Re-entrant calls (`read()`, `update()`, `dispose()`) are rejected to prevent callers from observing torn mid-commit state (non-fatal `diagnostics()` remains readable); if commit fails and both sides roll back cleanly, the session returns to `Idle`.
+- **`Broken`**: Entered only when a commit fails and rollback itself throws recovery errors. The session no longer trusts state consistency—blocking all reads and updates while still allowing `dispose()` to clean up resources (and `diagnostics()` to drain errors).
+- **`Disposed`**: Terminal state clearing published snapshots, dropping Weave state, and canceling pending background warmup (see `DeferredPreparation` below). If `target.dispose()` fails, calling `dispose()` again retries cleanup.
+
+| Status       | `mount` / `replace` / `update` / `updateTarget` / `getScopeId` | `read()`                              | `dispose()`                                        | `diagnostics()`          |
+| ------------ | -------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------- | ------------------------ |
+| `Idle`       | Allowed (subject to mount & mode preconditions)                | Returns current result once mounted   | Allowed; transitions to `Disposed`                 | Allowed (reads & clears) |
+| `Preparing`  | Rejected (`Contract` error)                                    | Returns **prior** result once mounted | Rejected (active update)                           | Allowed                  |
+| `Committing` | Rejected                                                       | Rejected (prevents torn reads)        | Rejected                                           | Allowed                  |
+| `Broken`     | Rejected                                                       | Rejected                              | Allowed (transitions to `Disposed`)                | Allowed                  |
+| `Disposed`   | Rejected                                                       | Rejected                              | Idempotent; retries if prior target dispose failed | Allowed                  |
+
+## Compilation Modes & Update Strategies
+
+Instantiate a session via `new SceneReconciler(compileOptions, executionOptions)`: the first argument supplies `CompileOptions` (reusable layout, host, and registry config), and the second supplies <ApiSourceLink label="SceneReconcilerOptions" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={73}>`SceneReconcilerOptions`</ApiSourceLink> to choose mode, single commit target, public provenance capture (`captureProvenance`, default `false`), and optional performance tracing (`trace: PerformanceTraceSink`, reporting compile workload and unmount lifecycle events):
+
+<ComponentPreview files="reconciler-api" mode="simple" type="code" />
+
+Both <ApiSourceLink label="ReconcilerMode" path="packages/kernel/reconciler/src/reconcile/constants.ts" startLine={4}>`ReconcilerMode`</ApiSourceLink> and <ApiSourceLink label="ReconcilerUpdateStrategy" path="packages/kernel/reconciler/src/reconcile/constants.ts" startLine={14}>`ReconcilerUpdateStrategy`</ApiSourceLink> combine under a discriminated union:
+
+| Mode Configuration                                         | Retains `WeaveManager`?                     | Supports `update(batch)` / `getScopeId()`?                                                | Best Fit                                                                        |
+| ---------------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `mode: 'full'` (default)                                   | No; `updateStrategy` disallowed             | No (throws `Contract` error)                                                              | One-shot static exports, server-side rendering, or full IR replacement          |
+| `mode: 'incremental'` + `updateStrategy: 'auto'` (default) | Yes                                         | Yes; empty batches return the current result (`expected`) without incrementing `revision` | Interactive editors, frequent local edits, live animation hosts                 |
+| `mode: 'incremental'` + `updateStrategy: 'full'`           | Yes (keeps `WeaveRoot` addresses & indexes) | Yes; forces full recomputation through the same Weave pipeline even for empty batches     | Equivalence testing and regression checks comparing incremental vs full outputs |
+
+Note that `mode: 'incremental'` specifies whether the session **retains Weave caches across updates**—initial `mount` and full `replace` still compile the entire scene and instantiate a fresh `WeaveManager`.
+
+## Public Methods & `expected` Staleness Checks
+
+`SceneReconciler` exposes eight synchronous methods (`status`, `current`, `weave`, and `deferred` marked `private` in the diagram are internal fields). Every publishing method returns a <ApiSourceLink label="ReconcilerResult" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={12}>`ReconcilerResult`</ApiSourceLink> with a monotonically increasing `revision` starting at `0`:
+
+| Method                                                                                                                                                                         | Responsibility & Key Contracts                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <ApiSourceLink label="SceneReconciler.mount" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={58}>`mount(source)`</ApiSourceLink>                      | Initializes the session and publishes `revision: 0`; throws `Contract` if already mounted; delegates to `replace()`                                                                                     |
+| <ApiSourceLink label="SceneReconciler.replace" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={71}>`replace(source, options?)`</ApiSourceLink>        | Rebuilds from a complete `IRScene` and optionally updates `CompileOptions`; failed preparation leaves prior result and `options` untouched                                                              |
+| <ApiSourceLink label="SceneReconciler.update" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={137}>`update(batch, expected?)`</ApiSourceLink>         | Incremental mode only; applies a `WeaveBatch` through `WeaveManager` and publishes `revision + 1`; defaults `expected` to `this.read()`                                                                 |
+| <ApiSourceLink label="SceneReconciler.updateTarget" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={171}>`updateTarget()`</ApiSourceLink>             | **Zero-recompile** target sync: reuses the current `compilation`, increments `revision`, and re-runs target `prepare` / `commit` (e.g. after host viewport size or renderer appearance settings change) |
+| <ApiSourceLink label="SceneReconciler.read" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={187}>`read()`</ApiSourceLink>                             | Returns the latest committed `ReconcilerResult`; throws if unmounted, committing, broken, or disposed                                                                                                   |
+| <ApiSourceLink label="SceneReconciler.getScopeId" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={205}>`getScopeId(path?, expected?)`</ApiSourceLink> | Idle incremental mode only; resolves a stable `scopeId` by child-index path (default `[]` for root) for `WeaveBatch` addressing; must be re-queried after `replace()`                                   |
+| <ApiSourceLink label="SceneReconciler.diagnostics" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={216}>`diagnostics()`</ApiSourceLink>               | Reads and **drains** accumulated non-fatal diagnostics (`ReconcilerDiagnostic[]`)                                                                                                                       |
+| <ApiSourceLink label="SceneReconciler.dispose" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={224}>`dispose()`</ApiSourceLink>                       | Releases compile state, cancels deferred warmup, and calls `target.dispose?.()`; allowed from `Broken` and retryable if target cleanup throws                                                           |
+
+### Identity-Based `expected` Staleness Check
+
+Both `update(batch, expected)` and `getScopeId(path, expected)` accept an optional `expected` result and verify strict reference equality (`expected !== this.current`):
+
+- If a host scheduler holds a stale result from an earlier revision—or from a different `SceneReconciler` instance—Reconciler rejects the call with a `Contract` error immediately, preventing index-based edits from mutating the wrong elements.
+- Omitting `expected` defaults to `this.read()`.
+
+### `DeferredPreparation` Lifecycle
+
+In incremental mode, each `mount` or `replace` creates a fresh `DeferredPreparation` queue to hold deferred target-table warmup tasks for untransformed literal paths (see [Incremental / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling)):
+
+1. Tasks are only enqueued during preparation—never started before commit succeeds;
+2. Upon any subsequent publish (`replace`, `update`, `updateTarget`), the session calls `cancel()` on any previous deferred queue; only incremental `mount` / `replace` creates a new queue and calls `start()` to drain in `4 ms` slices;
+3. Calling `dispose()` immediately calls `cancel()` to clear pending timers and drop remaining work.
+
+## Target-Free Mode vs Single Commit Target
+
+`SceneReconcilerOptions.target` accepts at most **one** <ApiSourceLink label="ReconcilerCommitTarget" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={30}>`ReconcilerCommitTarget`</ApiSourceLink> (fan-out to multiple outputs belongs in host code so the kernel never has to arbitrate multi-target consistency):
+
+- **Target-free mode (`target === undefined`)**: The session manages snapshots and Weave state without emitting `SceneCommit` messages or forcing provenance capture—ideal for pure data pipelines or on-demand exports; calling `updateTarget()` still safely reuses the current compilation and increments `revision`.
+- **Single-target mode (`target` provided)**: Every publish builds a standard `SceneCommit` for `target.prepare(message)`:
+  - **`Full` mode**: Even without `WeaveManager`, `replace()` temporarily enables provenance capture internally, assigns monotonic baseline bindings via the provenance binding resolver (`createSceneBindingResolver`), and delivers `{ kind: 'snapshot', revision, scene, identities }` to the target; if the caller did not set `captureProvenance: true`, `provenance` is stripped from the returned `compilation`.
+  - **`Incremental` mode**: `mount` and `replace` emit `snapshot`; `update` emits `patch` relative to `baseRevision`.
+  - **`updateTarget()` (both modes)**: Skips compilation, reuses the current `compilation` with an incremented `revision`, and sends an empty `{ kind: 'patch', baseRevision, revision, patches: [] }` to re-sync host state.
+
+The next page, [Coordination / Atomic Commit](/kernel/packages/reconciler/reconcile-commit), walks through the exact two-phase `publish` sequence, dual rollback, `Broken` boundary, and diagnostic isolation queue.
+
+## Further Reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Coordination / Atomic Commit',
+      description: 'Dive into two-phase publish, dual rollback, Broken state, and isolated non-fatal diagnostics',
+      url: '/kernel/packages/reconciler/reconcile-commit',
+    },
+    {
+      title: 'Incremental / Scene Patches',
+      description: 'Review how incremental mode generates snapshot and 7-op SceneOutputPatch payloads for targets',
+      url: '/kernel/packages/reconciler/weave-diff',
+    },
+    {
+      title: 'Incremental / State & Transactions',
+      description: 'See how getScopeId pairs with WeaveBatch addressing on candidate trees',
+      url: '/kernel/packages/reconciler/weave-state',
+    },
+  ]}
+/>

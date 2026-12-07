@@ -1,4 +1,5 @@
 import { defineClip } from '@retikz/core';
+import type { PathCommand } from '@retikz/core';
 
 import { CircleClipSchema, CompoundClipSchema, EllipseClipSchema, PathClipSchema, PolygonClipSchema } from './schema';
 import type { IRCircleClip, IRCompoundClip, IREllipseClip, IRPathClip, IRPolygonClip } from './types';
@@ -51,14 +52,15 @@ export const polygonClipDefinition = defineClip<IRPolygonClip>({
   kind: 'polygon',
   schema: PolygonClipSchema,
 
-  lower: shape => ({
-    commands: [
-      { kind: 'move', to: shape.params.points[0] },
-      ...shape.params.points.slice(1).map(to => ({ kind: 'line' as const, to })),
-      { kind: 'close' },
-    ],
-    fillRule: 'nonzero',
-  }),
+  lower: shape => {
+    const { points } = shape.params;
+    // ⚡直接填写最终命令，避免切片和映射产生两份临时数组。
+    const commands = new Array<PathCommand>(points.length + 1);
+    commands[0] = { kind: 'move', to: points[0] };
+    for (let index = 1; index < points.length; index++) commands[index] = { kind: 'line', to: points[index] };
+    commands[points.length] = { kind: 'close' };
+    return { commands, fillRule: 'nonzero' };
+  },
 });
 
 /** Extension 提供的完整路径裁剪 Definition */

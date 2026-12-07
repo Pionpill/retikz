@@ -11,12 +11,6 @@ export const librarySection: Array<Section> = [
       { id: 'introduction', label: 'library.introduction', difficulty: 'beginner' },
       { id: 'get-start', label: 'library.getStart', difficulty: 'beginner' },
       {
-        id: 'design',
-        label: 'library.design',
-        difficulty: 'beginner',
-        meta: { pageType: 'concept', audience: 'user', sourceOfTruth: 'runtime' },
-      },
-      {
         id: 'changelog',
         label: 'library.changelog',
         children: [{ id: 'v0-1', label: 'library.changelogV01' }],
@@ -27,8 +21,8 @@ export const librarySection: Array<Section> = [
         label: 'library.extensionShape',
         difficulty: 'beginner',
         meta: {
-          pageType: 'extension',
-          audience: 'extension-author',
+          pageType: 'guide',
+          audience: 'user',
           capability: 'extension.shape',
           sourceOfTruth: 'runtime',
         },
@@ -39,8 +33,8 @@ export const librarySection: Array<Section> = [
         label: 'library.extensionArrow',
         difficulty: 'beginner',
         meta: {
-          pageType: 'extension',
-          audience: 'extension-author',
+          pageType: 'guide',
+          audience: 'user',
           capability: 'extension.arrow',
           sourceOfTruth: 'runtime',
         },
@@ -51,8 +45,8 @@ export const librarySection: Array<Section> = [
         label: 'library.extensionClip',
         difficulty: 'beginner',
         meta: {
-          pageType: 'extension',
-          audience: 'extension-author',
+          pageType: 'guide',
+          audience: 'user',
           capability: 'extension.clip',
           sourceOfTruth: 'runtime',
         },
@@ -78,7 +72,7 @@ export const librarySection: Array<Section> = [
             meta: {
               pageType: 'extension',
               audience: 'extension-author',
-              capability: 'extension.ribbon.width-profile',
+              capability: 'extension.ribbon',
               sourceOfTruth: 'runtime',
             },
           },

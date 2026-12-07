@@ -10,7 +10,7 @@ import { composeScopeTransform } from '../../../../core/src/compile/shared';
 import type { Transform } from '../../../../core/src/contract';
 import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
 import type { IRTransform } from '../../../../core/src/schemas';
-import { NamespaceStack } from '../../../src/compile/runtime';
+import { NamespaceStack } from '../../../src/execute/runtime';
 
 /** 把 id → 中心 entries 灌进新建的 namespaceStack，便于 lower 单测验证 referent lookup */
 const makeStack = (entries: Array<[string, [number, number]]>): NamespaceStack => {

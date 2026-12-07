@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import type { IRScene } from '../../../../core/src';
-import { createSharedCompileContext } from '../../../src/compile';
-import type { CompileOptions } from '../../../src/compile';
 import { RetikzReconcilerError } from '../../../src/error';
+import { createSharedCompileContext } from '../../../src/execute';
+import type { CompileOptions } from '../../../src/execute';
 import { compileTestResult } from '../../helpers/compilation';
 
 describe('编译配置数值边界', () => {

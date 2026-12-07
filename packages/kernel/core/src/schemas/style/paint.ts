@@ -225,13 +225,13 @@ export const PatternPaintSchema = PatternFieldsSchema.extend({
   fill: motifPaint.optional(),
   stroke: motifPaint.optional(),
   horizontalStyle: PatternLineStyleSchema.optional().describe(
-    'Partial line-style override for horizontal grid motifs.',
+    'Horizontal grid lines inherit the pattern stroke. Override stroke here to replace it; color is only a fallback.',
   ),
   verticalStyle: PatternLineStyleSchema.optional().describe('Partial line-style override for vertical grid motifs.'),
   lineStyleCycle: PatternLineStyleCycleSchema.optional().describe(
     'Sparse repeating style cycle for adjacent line motifs.',
   ),
-}).describe('Pattern paint server (hatching / dots / grid)');
+}).describe('Pattern paint: fill and stroke paint the motifs (dot interiors and outlines), not the host shape.');
 
 /** 校验以图片填充形状的资源地址与适配方式 */
 export const ImagePaintSchema = strictObject({

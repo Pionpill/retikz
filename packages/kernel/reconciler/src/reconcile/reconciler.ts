@@ -1,11 +1,10 @@
 import type { AnyCompositeDefinition, IRScene } from '@retikz/core';
 import { RetikzError } from '@retikz/foundation';
 
-import type { CompileOptions, SceneCompilationSnapshot } from '../compile';
-import { compileScene, createCompileRuntime, createSceneBindingResolver, formatCompileWarning } from '../compile';
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../error';
-import type { SceneCommit } from '../scene';
-import type { WeaveBatch, WeavePreparedUpdate } from '../weave';
+import type { CompileOptions, SceneCompilationSnapshot } from '../execute';
+import { compileScene, createCompileRuntime, createSceneBindingResolver, formatCompileWarning } from '../execute';
+import type { SceneCommit, WeaveBatch, WeavePreparedUpdate } from '../weave';
 import { WeaveManager } from '../weave';
 import {
   ReconcilerLifecyclePhase,

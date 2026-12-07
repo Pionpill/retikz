@@ -42,8 +42,8 @@ describe('编译源结构', () => {
   });
 
   it('执行器不重复解析 provider 输入', () => {
-    const lower = source('../reconciler/src/compile/execution/composite/output.ts');
-    const traversal = source('../reconciler/src/compile/execution/scope/visit.ts');
+    const lower = source('../reconciler/src/execute/traverse/composite/output.ts');
+    const traversal = source('../reconciler/src/execute/traverse/scope/visit.ts');
 
     expect(lower).not.toContain('parseProviderPayload');
     expect(lower).not.toContain('registry.get(');

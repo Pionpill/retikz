@@ -70,8 +70,12 @@ const starGeometry = (params: StarShapeParams): StarGeometry => {
 };
 
 /** 星形局部顶点转换为世界坐标 */
-const worldVertices = (rect: CenteredBox, geometry: StarGeometry): Array<Position> =>
-  geometry.vertices.map(vertex => localToWorld(rect, vertex));
+const worldVertices = (rect: CenteredBox, params: StarShapeParams): Array<Position> => {
+  // ⚡发射和边界查询只消费世界顶点，不计算半轴或保存局部顶点数组。
+  const vertices = new Array<Position>(2 * params.points);
+  for (let index = 0; index < vertices.length; index++) vertices[index] = localToWorld(rect, starVertex(params, index));
+  return vertices;
+};
 
 /** 可选 Star 形状 Definition */
 export const starShapeDefinition = defineShape<StarShapeParams>({
@@ -79,7 +83,7 @@ export const starShapeDefinition = defineShape<StarShapeParams>({
   paramsSchema: StarShapeParamsSchema,
   computeCircumscribedGeometry: (_halfWidth, _halfHeight, params) => starGeometry(params).aabbHalfAxes,
   computeBoundaryPoint: (rect, toward, params) => {
-    const vertices = worldVertices(rect, starGeometry(params));
+    const vertices = worldVertices(rect, params);
     const center = localToWorld(rect, [0, 0]);
     return boundaryFromContour(verticesToSegments(vertices), params.cornerRadius, center, toward) ?? center;
   },
@@ -101,7 +105,7 @@ export const starShapeDefinition = defineShape<StarShapeParams>({
   computeConnectionEnvelope: (_rect, kind, params) => pointsConnectionEnvelope(starGeometry(params).vertices, kind),
   *emit(rect, style, round, params): Iterable<ScenePrimitive> {
     const commands = contourToPathCommands(
-      contourCommands(verticesToSegments(worldVertices(rect, starGeometry(params))), params.cornerRadius),
+      contourCommands(verticesToSegments(worldVertices(rect, params)), params.cornerRadius),
       round,
     );
     yield contourToPathPrimitive(commands, style);
