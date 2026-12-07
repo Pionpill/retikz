@@ -1,7 +1,6 @@
 ﻿import { CompositeBaseSchema, defineComposite } from '@retikz/core';
 import type { IRChild, IRScene, ScenePrimitive } from '@retikz/core';
-import { createFlexLayout, flexLayoutDefinition } from '@retikz/layout';
-import { compileFlexLayout } from '@retikz/layout/compose';
+import { createFlexLayout, flexLayoutDefinition, compileFlexLayout } from '@retikz/layout';
 import { SceneReconciler } from '@retikz/reconciler';
 import { expect } from 'vitest';
 import { literal, string } from 'zod';

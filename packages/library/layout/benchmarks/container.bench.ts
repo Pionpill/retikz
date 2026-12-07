@@ -1,5 +1,5 @@
 ﻿import { createFlexLayout, createGridLayout, createOverlayLayout } from '@retikz/layout';
-import { compileFlexLayout, compileGridLayout, compileOverlayLayout } from '@retikz/layout/compose';
+import { compileFlexLayout, compileGridLayout, compileOverlayLayout } from '@retikz/layout';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';

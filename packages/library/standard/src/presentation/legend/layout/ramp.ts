@@ -1,6 +1,6 @@
 import type { LayoutChildResult } from '@retikz/core';
-import type { LayoutRect } from '@retikz/layout/compose';
-import { positionedLayoutSlotOf, unionLayoutArtifactRects } from '@retikz/layout/compose';
+import type { LayoutRect } from '@retikz/layout';
+import { positionedLayoutSlotOf, unionLayoutArtifactRects } from '@retikz/layout';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../../shared/errors';
 import { LegendDirection } from '../constants';

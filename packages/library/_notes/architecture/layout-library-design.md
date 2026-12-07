@@ -42,7 +42,7 @@ Layout 不拥有 Core IR、Scene、renderer、字体测量实现、跨 compile c
 
 `@retikz/layout` 根入口面向直接作者，提供 FlexLayout、GridLayout、OverlayLayout、LayoutItem、对应 Definition / factory / schema、公开类型与 Layout artifact 契约。
 
-`@retikz/layout/compose` 面向 Standard、Graph 与其它 Tier 2 owner，提供稳定且最小的布局组合能力，包括 canonical layout compile、child measure / place / replay、spacing / slot / clip、artifact 几何和确有跨 owner 复用证据的排版算法。它是公开 capability，不是内部目录镜像；仅有单一调用点或暴露私有状态的 helper 继续留在包内。
+`@retikz/layout` 面向 Standard、Graph 与其它 Tier 2 owner，提供稳定且最小的布局组合能力，包括 canonical layout compile、child measure / place / replay、spacing / slot / clip、artifact 几何和确有跨 owner 复用证据的排版算法。它是公开 capability，不是内部目录镜像；仅有单一调用点或暴露私有状态的 helper 继续留在包内。
 
 React 根入口为三个容器分别提供 `FlexLayoutItem`、`GridLayoutItem`、`OverlayLayoutItem`。子项组件身份确定所属容器，JSX 不再显式传 `kind`；adapter 补充判别字段后复用 Vanilla Input。JSON IR 与 Vanilla 保留原有带 `kind` 的布局子项契约，共享尺寸与内容语义不受 React 命名影响
 

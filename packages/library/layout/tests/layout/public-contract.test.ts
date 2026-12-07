@@ -11,7 +11,7 @@ import {
   resolveLayoutSpacing,
   resolveLayoutAxisSize,
   unionLayoutArtifactRects,
-} from '../../src/compose';
+} from '../../src';
 
 describe('Layout 公共布局组合契约', () => {
   it('公开规范编译器和原子布局助手', () => {

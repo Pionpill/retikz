@@ -7,7 +7,7 @@ import type {
   IRNode,
   LayoutChildResult,
 } from '@retikz/core';
-import { intrinsicLayoutProposal, requiredLayoutProbe, resolveLayoutAxisSize } from '@retikz/layout/compose';
+import { intrinsicLayoutProposal, requiredLayoutProbe, resolveLayoutAxisSize } from '@retikz/layout';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../shared/errors';
 import { surfaceBoundaryPath, surfaceClip } from '../../shared/surface-geometry';
