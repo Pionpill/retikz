@@ -15,6 +15,12 @@ description: 了解 @retikz/reconciler 如何编排全量编译、经 Weave 执�
 
 **Core 定义无状态的绘图语义，Reconciler 负责整树编排、增量复用与事务发布。** `@retikz/reconciler` 将 Core 的单元素纯阶段组装成完整的编译会话：首次编译时遍历声明树、处理前向引用与复合组件试算；在增量模式下经由 **Weave** 保留阶段产物与实际读取依赖，只重算受影响的条目并生成最小场景补丁；最终通过会话向可选的输出目标原子提交计算结果。
 
+<ComponentPreview
+  files={['reconciler-package-overview', 'reconciler-package-overview.i18n.ts']}
+  mode="simple"
+  type="code"
+/>
+
 ## 职责一览
 
 `@retikz/reconciler` 按职责划分为三组专题：
