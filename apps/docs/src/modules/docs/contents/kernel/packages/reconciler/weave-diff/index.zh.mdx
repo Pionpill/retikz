@@ -3,16 +3,16 @@ title: 增量 / 场景补丁
 description: 理解 WeaveSceneOutput 如何按作者隔离历史基线、经局部快路径与 LIS 算法算出最小 SceneOutputPatch，并封装为 SceneCommit
 ---
 
-到[增量 / 依赖调度](/kernel/packages/reconciler/weave-scheduling)为止，Weave 已经省掉了大量重复编译并组装出了最新 `Scene`。但如果每次更新都把整棵 `Scene` 丢给 SVG 或保留式宿主渲染器全量重绘，DOM 重建开销依然会吞掉编译期省下的时间。因此，<ApiSourceLink label="WeaveSceneOutput" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={19}>`WeaveSceneOutput`</ApiSourceLink> 在同一批编译收尾时，直接基于作者条目基线计算出有序的最小场景补丁，并与完整 `Scene` 一起交给渲染目标。
+到[增量 / 依赖调度](/kernel/packages/reconciler/weave-scheduling)为止，Weave 已经省掉了大量重复编译并组装出了最新 `Scene`。但如果每次更新都把整棵 `Scene` 交给渲染器全量重建，渲染侧的开销依然会吞掉编译期省下的时间。因此，<ApiSourceLink label="WeaveSceneOutput" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={19}>`WeaveSceneOutput`</ApiSourceLink> 在同一批编译收尾时，直接基于作者条目基线计算出有序的最小场景补丁，并与完整 `Scene` 一起交给渲染目标。
 
 ## 为什么既有完整快照又有场景补丁
 
 调用方和渲染目标对输出的需求并不相同：
 
 - **调用方读取**（`session.read()`）：总是希望拿到一份自包含的完整 `Scene` 快照（可直接导出 SVG、序列化或读取 `layout` 与 `artifacts`）。
-- **保留式渲染目标**（`ReconcilerCommitTarget`）：挂载首帧时接收一次 `snapshot` 建立宿主节点基线；后续增量更新只需接收相对 `baseRevision` 的最小 `patch` 序列，直接按图元身份原地修改属性、增删或移动对应节点，避免整棵 DOM 重建。
+- **保留式渲染目标**（`ReconcilerCommitTarget`）：挂载首帧时接收一次 `snapshot` 建立渲染基线；后续增量更新只需接收相对 `baseRevision` 的最小 `patch` 序列，按图元身份精准变更属性、增删或移动对应图元，实现按需重建。
 
-`WeaveSceneOutput` 基于 Weave 记录的变更作者集合，沿三级递进路径生成 <ApiSourceLink label="PreparedWeaveSceneOutput" path="packages/kernel/reconciler/src/weave/output/types.ts" startLine={44}>`PreparedWeaveSceneOutput`</ApiSourceLink>（结构为 `{ message: SceneCommit, publish: () => void }`，把提交消息与基线写入闭包解耦）。下图中实线表示通用收集与 LIS 差分路径，虚线表示两类局部快路径：
+`WeaveSceneOutput` 基于 Weave 记录的变更作者集合，沿三级递进路径生成 <ApiSourceLink label="PreparedWeaveSceneOutput" path="packages/kernel/reconciler/src/weave/output/types.ts" startLine={49}>`PreparedWeaveSceneOutput`</ApiSourceLink>（结构为 `{ message: SceneCommit, publish: () => void }`，把提交消息与基线写入闭包解耦）。下图中实线表示通用收集与 LIS 差分路径，虚线表示两类局部快路径：
 
 <ComponentPreview files="scene-diff-flow" mode="simple" type="flow" />
 
@@ -21,13 +21,13 @@ description: 理解 WeaveSceneOutput 如何按作者隔离历史基线、经局�
 `WeaveSceneOutput` 内部维护四项核心状态，把“图元归属”与“绘制顺序”解耦：
 
 - **`committed`**：`Map<WeaveEntry, Map<slot, PublishedRow>>`。由于单个作者可能发射多个图元（例如节点同时产出矩形与文字），基线按作者条目为第一层键、发射槽位字符串 `slot` 为第二层键，记录每个图元上次已提交的绑定和自身属性快照（`own`）。只有本批受影响的作者条目才会进入属性比对。
-- **`ownerIdentities`**：`WeakMap<WeaveEntry, SceneIdentity>`，为每个作者条目分配稳定的基础身份（`[root.scopeId, 'author', seq]`）。每个发射图元的 <ApiSourceLink label="SceneBinding" path="packages/kernel/reconciler/src/weave/output/types.ts" startLine={8}>`SceneBinding`</ApiSourceLink> 由两部分组成：
+- **`ownerIdentities`**：`WeakMap<WeaveEntry, SceneIdentity>`，为每个作者条目分配稳定的基础身份（`[root.scopeId, 'author', seq]`）。每个发射图元的 <ApiSourceLink label="SceneBinding" path="packages/kernel/reconciler/src/weave/output/types.ts" startLine={7}>`SceneBinding`</ApiSourceLink> 由两部分组成：
   - **`identity`**：图元自身的跨版本稳定身份（拼入槽位 `slot`，独立于数组下标和作者公开 `id`）；
   - **`semanticOwner`**：产生该图元的语义实体身份（普通作者直接为自身身份，复合组件生成图元则携带展开路径与显式 `key` 或实例编号）。
 - **`order` 与 `tails`**：两张基于可分叉查找表 `WeaveLookup` 构建的双向链表索引（支持在候选中低成本分叉，提交失败时直接丢弃），分别记录每个图元的 `{ parent, previous?, next? }` 链表指针与每个容器（`parent`）的尾部图元身份，用于 `O(1)` 判定父子关系、相邻锚点及维护候选顺序。
 - **`captured`**：`WeakMap<ScenePrimitive, { author, slot, binding }>`，缓存已归档图元对象对应的绑定信息，未变图元在后续批次直接命中缓存。
 
-下图展示了 `WeaveSceneOutput` 如何产出 <ApiSourceLink label="SceneCommit" path="packages/kernel/reconciler/src/weave/output/types.ts" startLine={39}>`SceneCommit`</ApiSourceLink> 及其包含的 7 类 <ApiSourceLink label="SceneOutputPatch" path="packages/kernel/reconciler/src/weave/output/types.ts" startLine={29}>`SceneOutputPatch`</ApiSourceLink>：
+下图展示了 `WeaveSceneOutput` 如何产出 <ApiSourceLink label="SceneCommit" path="packages/kernel/reconciler/src/weave/output/types.ts" startLine={38}>`SceneCommit`</ApiSourceLink>，并将图元树变更（4 类 <ApiSourceLink label="SceneOutputPatch" path="packages/kernel/reconciler/src/weave/output/types.ts" startLine={31}>`SceneOutputPatch`</ApiSourceLink>）与场景根级变更（可选 <ApiSourceLink label="SceneRootPatch" path="packages/kernel/reconciler/src/weave/output/types.ts" startLine={28}>`SceneRootPatch`</ApiSourceLink>）分离表达：
 
 <ComponentPreview files="scene-commit" mode="simple" type="code" />
 
@@ -41,11 +41,11 @@ description: 理解 WeaveSceneOutput 如何按作者隔离历史基线、经局�
   - 不含 `composite` 变更（`coordinate` 因不发射图元而直接忽略并继续走快路径）；
   - 每个受变 `scope` 的 `children` 引用与 `zIndex` 未变，且在 `committed` 中恰有 1 条组图元记录；
   - 每个受变 `node`/`path` 的 `parent` 与 `zIndex` 未变，且变更前后均恰好发射 1 个同类型非组图元。
-- **快路径输出**：条件全部满足时，直接拿新图元（或 Scope 自身属性）与 `committed` 里的旧快照做结构比对，为每个有变化的条目发射 `update` 补丁，末尾补充根级变更（`appendRootPatches`），**完全跳过整图遍历、顺序链表分叉与 LIS 计算**。任一条件不满足则立即返回 `undefined`，安全回落到通用路径。
+- **快路径输出**：条件全部满足时，直接拿新图元（或 Scope 自身属性）与 `committed` 里的旧快照做结构比对，为每个有变化的条目发射 `update` 补丁，并用 `collectRootPatch` 收集根级变更写入可选 `root` 字段，**完全跳过整图遍历、顺序链表分叉与 LIS 计算**。任一条件不满足则立即返回 `undefined`，安全回落到通用路径。
 
 ### 路径 2：单作者连续区间捷径（`collectRegion`）
 
-当不能走快路径时，Weave 通过 <ApiSourceLink label="WeaveSceneOutput.begin" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={104}>`begin`</ApiSourceLink>（传入 `root`、`revision`、`changed` 与可选的上一版 `previous` 场景）挂入本批输出收集，待最终 `Scene` 组装完成后再调用其返回的 `finish(scene)` 算出补丁。
+当不能走快路径时，Weave 通过 <ApiSourceLink label="WeaveSceneOutput.begin" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={110}>`begin`</ApiSourceLink>（传入 `root`、`revision`、`changed` 与可选的上一版 `previous` 场景）挂入本批输出收集，待最终 `Scene` 组装完成后再调用其返回的 `finish(scene)` 算出补丁。
 
 在此期间，如果只有 1 个非 Scope、非 Coordinate 作者发生变化且图元数量增减（例如节点新增了标签，或复合组件内部增删了子图元），只要该作者前后所有图元拥有统一的 `zIndex` 且旧图元在 `order` 链表中恰好占据一段连续的同级区间，`begin` 内部的 `collectRegion` 会直接读取该区间之外的 `{ parent, before }` 锚点，**仅遍历该作者自己的新图元列表**。
 
@@ -56,23 +56,36 @@ description: 理解 WeaveSceneOutput 如何按作者隔离历史基线、经局�
 1. **剪枝收集**（`collect`）：从受变更作者向上标记活跃祖先集合 `active`。遍历最终 `Scene.primitives` 树时，遇到既不在 `active` 中、父容器又未发生搬移（`!relocated`）、且已存在于 `committed` 的干净子树时，**只把它的身份记为前一个兄弟的 `before` 锚点、不再递归进入其后代**（供稍后逆序定位使用）。
 2. **结构差分与最长递增子序列**（`finish`）：
    - **属性更新**：对所有仍存在的旧图元，经 <ApiSourceLink label="ownPrimitive" path="packages/kernel/reconciler/src/weave/output/diff.ts" startLine={9}>`ownPrimitive`</ApiSourceLink> 剥离 `group.children` 后比对自身属性，变化即生成 `update` 补丁——子图元增删不会误触发父组的属性更新。
-   - **最小移动集合**（<ApiSourceLink label="collectRetainedPlacements" path="packages/kernel/reconciler/src/weave/output/diff.ts" startLine={51}>`collectRetainedPlacements`</ApiSourceLink> 与 <ApiSourceLink label="retainOrderedRows" path="packages/kernel/reconciler/src/weave/output/diff.ts" startLine={26}>`retainOrderedRows`</ApiSourceLink>）：未参与变动的兄弟图元充当固定锚点，把同父下待放置的图元切分成互不跨越的区间（若某个图元因改 `zIndex` 跨过了未变锚点，它只归属目标侧区间并由显式 `move` 迁入）。每个区间内，先检查旧序号是否已经严格递增（已保序直接全部保留），否则以 $O(k \log k)$ 二分贪心求出**最长递增子序列**（LIS），让位于 LIS 中的图元保持原地不动，只对剩余图元发出 `move` 补丁。
-   - **排序扫描与子树打包插入**：对全部待放置图元（含新增项与需移动项）按“浅层优先、同层逆序”排序处理，保证后方兄弟先就位、前方图元的 `before` 锚点始终有效。遇到全新图元时，`collectNewSubtree` 检查其整棵新建组子树是否全部由全新后代组成：若全部全新，则打包为单条 `insert` 补丁连同完整前序 `SceneBinding[]`（<ApiSourceLink label="SceneSubtree" path="packages/kernel/reconciler/src/weave/output/types.ts" startLine={16}>`SceneSubtree`</ApiSourceLink>）一次性交付；若组内混有从别处搬入的已有子图元，则先插入空壳 `group`，再通过后续 `move` 把已有子图元迁入。
-   - **去重删除与根级补丁**：遍历需要移除的旧图元，如果其父组本身也在删除集合中，直接省略子项的冗余 `remove` 补丁（保留式渲染器删父即连带删子）；最后由 <ApiSourceLink label="appendRootPatches" path="packages/kernel/reconciler/src/weave/output/diff.ts" startLine={17}>`appendRootPatches`</ApiSourceLink> 独立比对并追加根级补丁。
+   - **最小移动集合**（<ApiSourceLink label="collectRetainedPlacements" path="packages/kernel/reconciler/src/weave/output/diff.ts" startLine={55}>`collectRetainedPlacements`</ApiSourceLink> 与 <ApiSourceLink label="retainOrderedRows" path="packages/kernel/reconciler/src/weave/output/diff.ts" startLine={30}>`retainOrderedRows`</ApiSourceLink>）：未参与变动的兄弟图元充当固定锚点，把同父下待放置的图元切分成互不跨越的区间（若某个图元因改 `zIndex` 跨过了未变锚点，它只归属目标侧区间并由显式 `move` 迁入）。每个区间内，先检查旧序号是否已经严格递增（已保序直接全部保留），否则以 $O(k \log k)$ 二分贪心求出**最长递增子序列**（LIS），让位于 LIS 中的图元保持原地不动，只对剩余图元发出 `move` 补丁。
+   - **排序扫描与子树打包插入**：对全部待放置图元（含新增项与需移动项）按“浅层优先、同层逆序”排序处理，保证后方兄弟先就位、前方图元的 `before` 锚点始终有效。遇到全新图元时，`collectNewSubtree` 检查其整棵新建组子树是否全部由全新后代组成：若全部全新，则打包为单条 `insert` 补丁连同完整前序 `SceneBinding[]`（<ApiSourceLink label="SceneSubtree" path="packages/kernel/reconciler/src/weave/output/types.ts" startLine={15}>`SceneSubtree`</ApiSourceLink>）一次性交付；若组内混有从别处搬入的已有子图元，则先插入空壳 `group`，再通过后续 `move` 把已有子图元迁入。
+   - **去重删除与根级补丁**：遍历需要移除的旧图元，如果其父组本身也在删除集合中，直接省略子项的冗余 `remove` 补丁（保留式渲染器删父即连带删子）；最后由 <ApiSourceLink label="collectRootPatch" path="packages/kernel/reconciler/src/weave/output/diff.ts" startLine={17}>`collectRootPatch`</ApiSourceLink> 独立比对根级字段并生成可选的 `root` 补丁对象（全部未变时省略 `root`）。
 
-## 7 类补丁协议与事务延迟发布
+<ComponentAlert
+  type="tip"
+  title="什么是 LIS（Longest Increasing Subsequence）？"
+  description="LIS 全称 Longest Increasing Subsequence（最长递增子序列），常用于列表 diff（如 Vue 3）以最小化节点移动次数。例如旧顺序 [0, 1, 2, 3, 4] 重排为 [0, 3, 1, 2, 4] 时，相对顺序本就递增的 [0, 1, 2, 4] 即为 LIS，可全部原地保留，只需发出 1 条 move 补丁移动 3。"
+/>
 
-`SceneCommit` 只有两种形态：首帧或整图 `replace` 发出 `{ kind: 'snapshot', revision, scene, identities }`（其中 `identities` 是与 `scene.primitives` 前序一一对应的 `SceneBinding[]`，供渲染目标建立初始索引表）；增量更新发出 `{ kind: 'patch', baseRevision, revision, patches }`，其中 `patches` 按“结构变更（`insert` / `move`）→ 属性更新（`update`）→ 删除（`remove`）→ 根级更新”有序排列：
+## 补丁协议与事务延迟发布
 
-| 补丁 `kind`     | 携带字段                                                              | 渲染目标语义                                                     |
-| --------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `insert`        | `parent`、`before?`、`subtree`（`primitive` + 前序 `SceneBinding[]`） | 在 `parent` 下插到 `before` 之前（省略 `before` 表示追加到末尾） |
-| `move`          | `identity`、`parent`、`before?`                                       | 将已有图元节点迁移到目标 `parent` 的 `before` 之前               |
-| `update`        | `identity`、`semanticOwner`、`primitive`（不含 `children`）           | 原地更新已有图元自身属性并同步事件/语义归属，保留组内子节点结构  |
-| `remove`        | `identity`                                                            | 从宿主树移除该图元及其整个子树                                   |
-| `setLayout`     | `layout`                                                              | 更新场景视口边界（`BoundsRect`）                                 |
-| `setResources`  | `resources`                                                           | 替换场景绘制与裁剪资源表（`paints` / `clips`）                   |
-| `setAnimations` | `animations`                                                          | 替换根级镜头动画轨道列表                                         |
+`SceneCommit` 只有两种形态：首帧或整图 `replace` 发出 `{ kind: 'snapshot', revision, scene, identities }`（其中 `identities` 是与 `scene.primitives` 前序一一对应的 `SceneBinding[]`，供渲染目标建立初始索引表）；增量更新发出 `{ kind: 'patch', baseRevision, revision, patches, root? }`，把**图元树操作**与**场景根级替换**拆成两个正交通道：
+
+- **图元补丁**（`patches: ReadonlyArray<SceneOutputPatch>`）：按“结构变更（`insert` / `move`）→ 属性更新（`update`）→ 删除（`remove`）”有序排列，只负责图元树本身：
+
+| 补丁 `kind` | 携带字段                                                              | 渲染目标语义                                                     |
+| ----------- | --------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `insert`    | `parent`、`before?`、`subtree`（`primitive` + 前序 `SceneBinding[]`） | 在 `parent` 下插到 `before` 之前（省略 `before` 表示追加到末尾） |
+| `move`      | `identity`、`parent`、`before?`                                       | 将已有图元节点迁移到目标 `parent` 的 `before` 之前               |
+| `update`    | `identity`、`semanticOwner`、`primitive`（不含 `children`）           | 原地更新已有图元自身属性并同步事件/语义归属，保留组内子节点结构  |
+| `remove`    | `identity`                                                            | 从宿主树移除该图元及其整个子树                                   |
+
+- **根级补丁**（`root?: SceneRootPatch`，等价于 `Readonly<Partial<Omit<Scene, 'primitives'>>>`）：仅包含相对基线发生变化的根字段，全部未变时直接省略 `root`：
+
+| `root` 字段   | 类型                      | 渲染目标语义                                   |
+| ------------- | ------------------------- | ---------------------------------------------- |
+| `layout?`     | `BoundsRect`              | 更新场景视口边界                               |
+| `resources?`  | `SceneResources`          | 替换场景绘制与裁剪资源表（`paints` / `clips`） |
+| `animations?` | `Array<IRAnimationTrack>` | 替换根级镜头动画轨道列表                       |
 
 为了与外层事务保持一致，`prepareRetained` 与 `finish` 把对 `committed`、`order` 和 `tails` 的全部基线更新封装在返回的 `publish()` 闭包里。只有当渲染目标与 Weave 事务双双提交成功后，管理器才会调用 `publish()` 推进基线；若任一阶段失败或回滚，直接丢弃候选结果，保留历史基线。
 
