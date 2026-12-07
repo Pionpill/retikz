@@ -1,0 +1,197 @@
+---
+title: Runtime & Layers
+description: Use compileToScene, SceneRuntime, LayerStack, and renderToSvg from @retikz/vanilla for one-shot compilation, incremental sessions, multi-layer stacks, and SSR
+---
+
+Once you have an `InputScene` (or a persisted Core `IRScene`), the `@retikz/vanilla` root entry provides one-shot synchronous compilation, long-lived sessions, multi-layer stacks, and SSR SVG serialization without touching browser DOM globals.
+
+## Choosing an entry point
+
+| Scenario                                                  | Entry point                        | Notes                                                                                    |
+| --------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------- |
+| One-shot synchronous compilation                          | `compileToScene(source, options?)` | Creates and disposes a temporary session; ideal for scripts, static generation, or tests |
+| Continuous updates, subscriptions, or incremental batches | `SceneRuntime`                     | Holds `current` snapshot, incremental edits, and optional commit target                  |
+| Serialize a compiled `Scene` to SVG                       | `renderToSvg(scene, options?)`     | Serialization only; starts no session and never recompiles                               |
+| One-shot multi-layer compilation                          | `compileLayers(layers, options?)`  | Compiles each layer independently and returns a frozen z-ordered list                    |
+| Long-lived multi-layer stack                              | `LayerStack`                       | Manages named layers, ordering, borrowed runtimes, and stack-wide subscriptions          |
+
+## One-shot compilation and SSR export
+
+When you only need a `Scene` (renderer-agnostic scene tree) and `artifacts` (compiler layout outputs, composite artifacts, and warnings) from a single `InputScene` or Core `IRScene`, call `compileToScene()` without managing session lifetimes manually. Place compilation and reconciler settings under `options.compile` and `options.reconciler` (reconciler defaults to full compilation `{ mode: 'full' }`):
+
+```ts
+import { compileToScene, node, path, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene([
+  node({ id: 'a', position: [0, 0], text: 'A' }),
+  node({ id: 'b', position: [140, 0], text: 'B' }),
+  path({ id: 'e', way: ['a', 'b'], arrow: '->' }),
+]);
+
+const { scene: compiled, artifacts } = compileToScene(input, {
+  compile: { padding: 12 },
+});
+
+console.log(artifacts); // Readonly layout metadata, composite outputs, and diagnostics
+
+const svg = renderToSvg(compiled, {
+  output: { idPrefix: 'doc-fig-1', width: 420 },
+  animation: { snapshotAt: 0 },
+});
+```
+
+Two details matter when calling `renderToSvg(scene, options?)`:
+
+- **Default resource prefix**: `output.idPrefix` defaults to `'r'`. Pass distinct prefixes when embedding multiple SVGs with `<defs>` resources in one HTML page, and keep the same `idPrefix` across SSR and client mounting.
+- **Animation and snapshots**: In browsers, omitting `animation.enabled` follows the system `prefers-reduced-motion` preference; in Node, SSR, or other environments without `matchMedia`, omitting it resolves to `enabled: true` (pass `animation.enabled: false` or `animation.snapshotAt` in milliseconds to export a static frame). Extract nested option types via `NonNullable<RenderToStringOptions['output']>` or `NonNullable<RenderToStringOptions['animation']>`.
+
+To emit PNG, JPEG, or WebP bitmaps in Node or build scripts, pass the same compiled `Scene` from `compileToScene()` (or `runtime.current.compilation.result.scene`) to `renderSceneToImage(scene, { width, height, format })` from `@retikz/render/canvas-node` (requires installing `@retikz/render` and optional peer `@napi-rs/canvas`; see [Canvas · Node image export](/kernel/packages/render/canvas)).
+
+## Long-lived single-scene sessions: `SceneRuntime`
+
+Use `SceneRuntime` when a diagram updates over time, feeds subscribers, applies incremental `WeaveBatch` edits, or drives a custom commit target. Pass Core IR to `new SceneRuntime(ir, options)` or authoring input to `SceneRuntime.fromInput(input, options)`:
+
+```ts
+import { node, path, scene, SceneRuntime } from '@retikz/vanilla';
+
+const initialInput = scene([
+  node({ id: 'a', position: [0, 0], text: 'A' }),
+  node({ id: 'b', position: [140, 0], text: 'B' }),
+  path({ id: 'e', way: ['a', 'b'], arrow: '->' }),
+]);
+
+const runtime = SceneRuntime.fromInput(initialInput, {
+  compile: { padding: 12 },
+  reconciler: { mode: 'incremental' },
+});
+
+const unsubscribe = runtime.subscribe(snapshot => {
+  console.log(snapshot.compilation.result.scene);
+});
+
+try {
+  // Full replacement: switch freely between InputScene and Core IRScene
+  const nextInput = scene([
+    node({ id: 'a', position: [0, 0], text: 'A1' }),
+    node({ id: 'b', position: [160, 0], text: 'B1' }),
+  ]);
+  runtime.replace(nextInput);
+
+  // Incremental batch update anchored to the current snapshot ([] addresses the root scope)
+  const expected = runtime.current;
+  const rootScopeId = runtime.getScopeId([], expected);
+  runtime.update({ edits: [{ kind: 'remove', target: { kind: 'id', id: 'b', scopeId: rootScopeId } }] }, expected);
+
+  // Export the last successfully committed frame (accepts RenderToStringOptions)
+  const svg = runtime.toSvgString({ output: { idPrefix: 'session-1' } });
+} finally {
+  unsubscribe();
+  runtime.dispose();
+}
+```
+
+### Key runtime guarantees
+
+- **Success-only publication**: `runtime.current` points to the last successfully committed `ReconcilerResult`, and `subscribe()` listeners receive the same snapshot reference (`snapshot.compilation.result` holds `scene` and `artifacts`). Avoid calling `replace()` or `update()` synchronously inside a `subscribe()` callback (reentrant mutations overwrite `current` mid-broadcast and interleave notifications out of order); defer follow-up updates until after the notification pass completes.
+- **Per-call options and bindings**: `replace(source, compile?)` defaults to the session's base compile options and **does not carry over authoring embed bindings from the previous frame**. An explicit `compile` argument applies only to that single replacement.
+- **Custom commit targets**: Providing `createTarget` in constructor options lazily creates and reuses a `ReconcilerCommitTarget` on the first commit. When only host state changes (such as handlers or animation preferences), call `runtime.updateTarget()` to refresh the target without recompiling.
+- **Diagnostics**: `runtime.diagnostics()` reads and clears accumulated `ReadonlyArray<ReconcilerDiagnostic>`, combining Vanilla's `normalize`, `publish`, and `subscribe` failure records with underlying reconciler diagnostics.
+
+## Multi-layer compilation and `LayerStack`
+
+`scene()` models a single diagram without layers. Declare named layers with `layer()` (for Core IR) or `layerFromInput()` (for `InputScene`):
+
+- `layerFromInput({ name, scene: input, zIndex?, config? })` normalizes once at creation time and retains embed bindings; moving a scene across layers never alters anonymous embed identity paths.
+- `BuiltinLayerName` defines `'background'` (default `zIndex: 0`), `'main'` (`10`), and `'overlay'` (`100`); custom names default to `10`. Equal `zIndex` values preserve declaration order, and layer names must be unique within a stack. Layers are completely isolated and cannot reference or draw across layers.
+- Effective options merge in order: **stack defaults (defaulting to `'full'` mode) → `background` full-mode default → per-layer `layer.config`**; `updateStrategy` is preserved only in incremental mode.
+
+Use `compileLayers(layers, options?)` for one-shot compilation (it always returns a frozen z-ordered `NamedLayerResult<CompileResult>` array, even when empty or single-layer). Use `LayerStack` for stateful multi-layer sessions with `get()`, `replace()` (atomic full-stack swap), `replaceLayer()` (add or replace one layer), `setLayerOrder()`, `removeLayer()`, and `subscribe()` (listening to both structural changes and individual layer commits):
+
+```ts
+import { BuiltinLayerName, LayerStack, layerFromInput, node, scene } from '@retikz/vanilla';
+
+// Sample scenes for each layer
+const bgScene = scene([node({ id: 'bg', position: [0, 0], text: 'Grid' })]);
+const mainScene = scene([node({ id: 'main', position: [0, 0], text: 'Graph' })]);
+const overlayScene = scene([node({ id: 'tip', position: [80, -30], text: 'Hint' })]);
+
+const stack = new LayerStack(
+  [
+    layerFromInput({ name: BuiltinLayerName.Background, scene: bgScene }),
+    layerFromInput({ name: BuiltinLayerName.Main, scene: mainScene }),
+    layerFromInput({ name: BuiltinLayerName.Overlay, scene: overlayScene }),
+  ],
+  { compile: { padding: 8 } },
+);
+
+const unsubscribe = stack.subscribe(layers => {
+  console.log(layers.map(item => `${item.name}@${item.zIndex}`));
+});
+
+try {
+  // Borrow a layer's SceneRuntime for direct replacement or incremental updates
+  stack.get('overlay').replace(scene([node({ id: 'tip', position: [90, -30], text: 'Updated' })]));
+
+  // Reorder without recompiling, replace or remove a layer, or swap all layers via replace(nextLayers)
+  stack.setLayerOrder('overlay', 120);
+  stack.replaceLayer(layerFromInput({ name: 'main', scene: mainScene }));
+  stack.removeLayer('overlay');
+
+  // Read the frozen z-ordered snapshot list
+  console.log(stack.current.map(item => item.name));
+} finally {
+  unsubscribe();
+  stack.dispose();
+}
+```
+
+Keep three ownership rules in mind when using `LayerStack`:
+
+1. **Stack owns borrowed runtimes**: Never call `dispose()` directly on a `SceneRuntime` returned by `stack.get(name)`. After `replaceLayer()` rebuilds a layer (because effective defaults changed) or `removeLayer()` deletes it, call `stack.get(name)` again instead of holding onto stale references.
+2. **Diagnostics split**: `stack.diagnostics()` drains only exceptions thrown by `LayerStack` subscribers (`ReadonlyArray<unknown>`); per-layer compilation diagnostics live on `stack.get(name).diagnostics()`.
+3. **Single-scene rendering**: Render entries (`renderToSvg`, `mountSceneView`) still accept one scene at a time; compositing multiple layers visually is up to the host.
+
+## Async data, text measurement, and input bindings
+
+### Await external data before committing
+
+Vanilla and all Tier 2 adapters are strictly synchronous. When external data fetching or executors (such as `@retikz/plot`'s `preparePlotData`) are involved, await the data first, then submit synchronously:
+
+```ts
+import { preparePlotData } from '@retikz/plot';
+import { plotInputEmbedAdapter } from '@retikz/plot-vanilla';
+import { embed, node, scene } from '@retikz/vanilla';
+
+// Assuming your app has prepared spec, dataBindings, dataTransformExecutor, and an active runtime
+const task = await preparePlotData(spec, { dataBindings, dataTransformExecutor });
+const preparedData = await task.execute();
+
+runtime.replace(
+  scene([
+    node({ id: 'origin', position: [0, 0] }),
+    embed({ adapter: plotInputEmbedAdapter, props: { spec, preparedData } }),
+  ]),
+);
+```
+
+Submission order defines display order; cancelling stale requests or ignoring late responses remains under application control.
+
+### Merging bindings and default text measurement
+
+- **Combining authored and explicit inputs**: `bindInputCompileOptions(ir, bindings, compileOptions)` binds `{ contributions, runtimeInputs }` from `normalizeScene()` onto the target IR. When callers also supply `compile.compositeInputs` (constructed via `createCompositeInputBindings(ir, ...)` from `@retikz/core`), both sets must reference the same Source IR: non-overlapping paths merge cleanly, while duplicate paths or mismatched sources throw.
+- **Default text measurement**: Explicit `compile.measureText` always wins. Otherwise Vanilla lazily probes browser Canvas 2D (reading `body` computed font family when unspecified and falling back to `'sans-serif'`), dropping back to Core's estimator when DOM or Canvas is unavailable. Runtime exceptions or invalid metrics still fail compilation. See [Text metrics](/kernel/components/runtime-mechanics/text-metrics).
+
+## Errors and limitations
+
+- **Structured error codes**: Explicit failures throw `RetikzVanillaError` with one of five stable codes on `error.code`:
+  - `VANILLA_NORMALIZE_ERROR`: shorthand syntax errors, duplicate layer names, or `InputEmbedAdapter.lower()` failures;
+  - `VANILLA_PROCESSING_ERROR`: writing to a disposed `SceneRuntime` or `LayerStack`, unknown layer names, or reentrant stack edits;
+  - `VANILLA_RUNTIME_ERROR`, `VANILLA_DOM_ERROR`, and `VANILLA_ERROR`: stable error categories reserved for runtime, DOM host, and uncategorized failures (lower-level render/reconcile faults generally surface via `@retikz/reconciler` / `@retikz/render` or the two codes above).
+- **No reentrant stack edits**: Do not call `replace()`, `replaceLayer()`, `setLayerOrder()`, or `removeLayer()` synchronously inside a `stack.subscribe()` callback or another active `LayerStack` edit; doing so throws `VANILLA_PROCESSING_ERROR`.
+- **Input stability**: Callers must keep passed `compile` options, Composite definitions, and nested objects immutable while a session is active.
+
+## Further reading
+
+- [DOM Mounting](/kernel/packages/vanilla/dom): Use `SceneView` for browser SVG/Canvas targets and event hydration
+- [Implementation](/kernel/packages/vanilla/mechanism): Inspect normalization internals and transactional boundaries across `SceneRuntime` and `LayerStack`
+- [Reconciler](/kernel/packages/reconciler): Dive into incremental scheduling and `WeaveBatch` semantics
