@@ -736,7 +736,32 @@ export const kernelSection: Array<Section> = [
         id: 'vanilla',
         label: 'kernel.pkgVanilla',
         sidebarGroup: 'kernel.pkgGroupFramework',
-        children: [{ id: 'overview', label: 'kernel.pkgOverview', difficulty: DocDifficulty.Internals }],
+        children: [
+          {
+            id: 'authoring',
+            label: 'kernel.pkgVanillaAuthoring',
+            difficulty: DocDifficulty.Beginner,
+            meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'dom',
+            label: 'kernel.pkgVanillaDom',
+            difficulty: DocDifficulty.Beginner,
+            meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'runtime',
+            label: 'kernel.pkgVanillaRuntime',
+            difficulty: DocDifficulty.Advanced,
+            meta: { pageType: 'guide', audience: 'integrator', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'mechanism',
+            label: 'kernel.pkgVanillaMechanism',
+            difficulty: DocDifficulty.Internals,
+            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+          },
+        ],
       },
       {
         id: 'react',

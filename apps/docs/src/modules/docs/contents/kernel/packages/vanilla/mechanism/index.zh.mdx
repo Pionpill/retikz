@@ -1,0 +1,92 @@
+---
+title: 实现原理
+description: 深入 @retikz/vanilla 的三类输入分流、单遍写时复制归一化、会话事务提交回滚以及 DOM 渲染目标衔接机制
+---
+
+`@retikz/vanilla` 的代码体量克制，只围绕三条核心链路展开：**单遍作者归一化**（`normalize/`）、**框架无关会话与层栈**（`runtime/`）以及**浏览器目标与视图封装**（`dom/`）。本页从源码边界说明这三层如何协作，既保证根入口对 SSR 零侵入，又让 `@retikz/react` 与其他框架可以直接复用同一套底层语义。
+
+## 三类输入分流与 DOM 边界
+
+Vanilla 入口允许调用方在三个不同抽象层次切入，避免不必要的重复转换：
+
+<ComponentPreview files="vanilla-pipeline" mode="simple" type="flow" />
+
+- **区分 `InputScene` 与 `IRScene`**：`isInputScene(input)` 直接检查 `input.version === undefined`。`InputScene` 在类型上禁止 `version?: never`，而所有合法 Core `IRScene` 必然携带 `version`，因此运行时无需做深度结构探测即可零开销分流。
+- **根入口为何 SSR 安全**：`src/index.ts` 不引用 `src/dom/` 中的任何模块。唯一可能触碰浏览器对象的代码是 `runtime/runtime.ts` 中的惰性文字测量器 `createDefaultTextMeasurer()`——它把 `document.createElement('canvas').getContext('2d')` 延迟到真正测量字符时执行，并在 `typeof document === 'undefined'` 或取上下文失败时回退到 Core `fallbackMeasurer`，从而保证模块导入与纯无文本/SSR 执行零副作用。
+
+## 单遍归一化与引用复用
+
+`normalizeScene()` 在一次前序遍历中同步产出 Core `IRScene` 与三项附带元数据，不建立中间 AST，也不二次遍历整棵树：
+
+<ComponentPreview files="vanilla-normalize-flow" mode="simple" type="flow" />
+
+### 上下文路径与写时复制
+
+遍历期间，内部共享同一个 `SceneNormalizeContext`，同时推进三条用途不同的路径：
+
+- `path`：由具名 `Scope` 与当前 `embedId` 构成的**场景身份路径**，传给 `InputEmbedContext.identityPath`，决定领域组件内部的确定性命名；换层不会改变匿名嵌入的身份。
+- `sourcePath`：形如 `children[0].scope.children[2].embed` 的**作者位置路径**；匿名 `InputEmbed` 用 `__retikz-embed:${sourcePath}:${kind}` 生成仅运行时可见的稳定身份；同一嵌入节点多次调用 `context.normalizeChildren()` 时，通过 `embedSlotSourcePath()` 自动把第 2 个及之后的插槽标记为 `.embed.slots[slotIndex]`。
+- `runtimePath`：指向最终 `IRScene` 的属性路径（如 `['children', 0, 'children', 2]`）；每个 `InputEmbedContribution.runtimeInputs` 返回的相对路径在回传时都会自动拼上 `ctx.runtimePath`，使其精确对齐最终 Source IR。
+
+对内置图元与容器，`normalizeChild()` 坚持最小分配策略：
+
+1. 已带 `namespace` 的 Core Composite 节点直接原样返回；
+2. `InputPath` 只有在包含 `authoring`、`way`、字符串 `arrow` 或任意步骤含字符串目标简写时才调用 `normalizePath()`，纯 IR 路径原样透传；
+3. `InputScope` 实行写时复制——逐项遍历 `children`，只有某子项被转换出新引用或自身带 `authoring` 字段时才浅克隆数组与容器；
+4. `InputNode` 与 `InputCoordinate` 仅在携带 `authoring` 时做一次解构剥离，否则原样返回。
+
+### 跨领域复用 `way` 解析与绑定归并
+
+路径算子归约核心封装在泛型函数 `parseWayWithTargets<TTarget, TControl, TAxisTarget>(way, adapter)` 中：它统一校验长度、首项非算子、对象多算子冲突、中缀算子后接目标以及 `label` 消费规则，而把位置解析交给 `adapter`。Vanilla 自身的 `parseWay()` 只是向其传入 `parseTargetSugar` 与 `parseAxisLineTarget`；上层领域包（如 `@retikz/graph-vanilla`、`@retikz/plot-vanilla`）同样复用该函数，保证全生态 `way` 语法规则完全一致。
+
+归一化完成后，会话层通过 `bindInputCompileOptions(ir, bindings, compileOptions)` 一次性完成依赖与实例数据归并：调用 Core 的 `resolveCoreProviderDependencies()` 解析所有 `contributions`，并在存在 `runtimeInputs` 时通过 `createCompositeInputBindings(ir, ...)` 与调用方显式传入的 `compileOptions.compositeInputs` 合并，始终产出新的浅拷贝选项对象而不污染会话的 `baseCompile`。
+
+<SourceLinks
+  sources={[
+    { label: 'InputScene 单遍归一化入口', path: 'packages/kernel/vanilla/src/normalize/scene/normalize.ts' },
+    { label: '子项分派、Scope 写时复制与 embed 下沉', path: 'packages/kernel/vanilla/src/normalize/scene/children.ts' },
+    { label: '泛型 way 算子归约器', path: 'packages/kernel/vanilla/src/normalize/element/path/way.ts' },
+    { label: '依赖与实例输入绑定', path: 'packages/kernel/vanilla/src/runtime/runtime.ts' },
+  ]}
+/>
+
+## 会话、层栈与视图的事务边界
+
+无论是无 DOM 的 `SceneRuntime`、`LayerStack`，还是浏览器侧的 `SceneView`，都围绕同一个不变量设计：**只有底层编译与渲染目标都成功提交后，新帧才会对外发布**。
+
+<ComponentPreview files="vanilla-session-transaction" mode="simple" type="flow" />
+
+### `SceneRuntime` 的目标包装与三阶段诊断
+
+当构造 `SceneRuntime` 时传入 `createTarget` 工厂，运行时不会立刻创建渲染目标，而是用 `createCommitTarget()` 包装成惰性 `ReconcilerCommitTarget`：
+
+1. 在首次 `prepare` 时才触发 `createTarget()`，并在 `prepare` / `commit` 前后反复执行 `assertActive()`，防止已释放的会话继续写入宿主目标或 DOM；
+2. `publish()` 只在 `SceneReconciler` 返回与 `this.committedResult` 不同的新结果引用时推进 `this.committedResult`，随后逐一通知 `listeners`；
+3. 异常按发生阶段分别写入私有 `failures` 队列：`normalize`（`replace(InputScene)` 归一化或依赖绑定失败）与 `publish`（编译或目标提交失败）会记录诊断并重新抛出；`subscribe`（监听者回调自身抛错）记录诊断但**不回滚已提交的新帧**，也不会中断其余监听者。调用 `diagnostics()` 时先吐出 `failures`，再拼接底层 `reconciler.diagnostics()`。
+
+### `LayerStack` 的整栈原子性与复用判定
+
+`LayerStack` 把多层编排建立在多个独立 `SceneRuntime` 实例之上，并用四条机制保证一致性：
+
+- **重入保护**：所有写操作（`replace`、`replaceLayer`、`setLayerOrder`、`removeLayer`）都经过 `edit()`，内部用 `this.editing` 标志拦截嵌套重入并把中间多步变化合并为一次 `publish()`；
+- **整栈候选替换**：`replace(layers)` 先对全部新层建立候选 `SceneRuntime` 映射；任一层编译失败都会立即释放已建好的候选会话并保留原层栈完整不动，只有全部成功才释放旧会话并切换；
+- **单层配置比较复用**：`replaceLayer(input)` 通过 `@retikz/foundation` 的 `compareProperties(previous.options, options, { depth: 2 })` 判断合并后的生效配置是否一致；一致时直接复用原 `SceneRuntime` 并调用其 `replace()`，否则先建新会话再释放旧会话；
+- **子会话联动**：每个图层创建时都会把 `runtime.subscribe()` 桥接到层栈——当调用方通过 `stack.get(name)` 直接修改单层时，只要不在 `editing` 或 `disposed` 态，层栈会自动刷新对应条目快照并向整栈订阅者发布。
+
+### `SceneView` 与 `RenderTarget` 衔接
+
+`@retikz/vanilla/dom` 中的 `SceneView` 不自己维护第二套编译状态机，而是把 `RenderTarget` 直接挂进 `SceneRuntime` 的 `createTarget` 回调：
+
+1. `createDomRenderTarget()` 接收 `() => createRenderConfig(...)` 闭包，因此每次 `replace()`、`hydrate()` 或 `prefers-reduced-motion` 回调触发 `runtime.updateTarget()` 时，底层渲染目标都能拿到最新的 `currentAnimation` 与 `handlerContributions`；
+2. `view.replace(source, options?)` 先暂存 `previousAnimation` 再调用 `runtime.replace(source)`；成功后才执行 `updateHostSize()` 与 `syncMotionSubscription()`，任一步抛错立刻回滚 `currentAnimation`；
+3. `view.hydrate()` 与句柄的 `dispose()` 通过 `commitHandlers()` 先替换贡献数组再调用 `runtime.updateTarget()`，提交失败时原样恢复 `previous` 数组；
+4. `updateHostSize()` 区分两类后端：SVG 直接同步 `width`/`height` 属性；Canvas 设置 `contain: size`、`contain-intrinsic-size` 与 `aspect-ratio`，让浏览器布局按逻辑纵横比自适应，同时保留高 DPR 位图清晰度且不覆盖调用方的 CSS 尺寸规则。
+
+<SourceLinks
+  sources={[
+    { label: 'SceneRuntime 事务发布与诊断聚合', path: 'packages/kernel/vanilla/src/runtime/runtime.ts' },
+    { label: 'LayerStack 原子替换与配置比较复用', path: 'packages/kernel/vanilla/src/runtime/layers.ts' },
+    { label: 'SceneView 视图事务与尺寸同步', path: 'packages/kernel/vanilla/src/dom/view.ts' },
+    { label: 'createDomRenderTarget 渲染目标与 DPR 归一化', path: 'packages/kernel/vanilla/src/dom/target.ts' },
+  ]}
+/>

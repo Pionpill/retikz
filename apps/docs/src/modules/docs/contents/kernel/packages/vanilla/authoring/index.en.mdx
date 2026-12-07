@@ -1,0 +1,149 @@
+---
+title: Authoring
+description: Construct InputScene with @retikz/vanilla factories, path shorthands, theme inheritance, and Tier 2 embeds, then inspect normalization results
+---
+
+`@retikz/core` JSON IR is designed for canonical specification, persistence, and accurate LLM generation, with an explicit, strict structure. `@retikz/vanilla` builds on top of it to optimize everyday human authoring ergonomics, offering framework-free TypeScript factories and rich path/target syntax sugar that normalize `InputScene` into canonical Core `IRScene` in a single pass, with no JSX or UI framework runtime required.
+
+## Factories and identity rules
+
+The root entry exports five primitive and container factories. Every factory reads identity from its options object and **never takes a separate positional `id` argument**:
+
+| Factory                    | Options type                                | Return type       | Notes                                                                                           |
+| -------------------------- | ------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------- |
+| `scene(input)`             | `SceneOptions \| ReadonlyArray<InputChild>` | `InputScene`      | Accepts a child array or scene options; forbids `version` at the type level (`version?: never`) |
+| `node(options)`            | `NodeOptions`                               | `InputNode`       | Node options; omitting `position` resolves to the local origin in Core                          |
+| `coordinate(options)`      | `CoordinateOptions`                         | `InputCoordinate` | Named coordinate anchor                                                                         |
+| `path(options)`            | `PathOptions`                               | `InputPath`       | Path options; `way` and `children` are mutually exclusive                                       |
+| `scope(options, children)` | `ScopeOptions` + child array                | `InputScope`      | Options and children are passed separately without copying the array                            |
+
+```ts
+import { coordinate, node, path, scene, scope } from '@retikz/vanilla';
+
+const input = scene({
+  theme: { name: 'default', mode: 'light' },
+  children: [
+    coordinate({ id: 'origin', position: [0, 0] }),
+    node({ id: 'a', position: [0, 0], text: 'Start' }),
+    scope({ position: [160, 0], defaults: { style: { stroke: 'steelblue' } } }, [
+      node({ id: 'b', position: [0, 0], text: 'End' }),
+    ]),
+    path({ id: 'link', way: ['a.right', 'b.left'], arrow: '->' }),
+  ],
+});
+```
+
+Factories fill in the `type` discriminator automatically. When placing plain object literals directly inside `children`, include `type` explicitly (except namespaced Core Composite IR nodes—pre-lowered composite primitives from higher-level domain packages—which pass through untouched).
+
+Both `scene({ theme: { name, mode }, children })` and `scope({ theme }, children)` accept sparse Theme overrides, preserve the reference during normalization, and delegate resolution to Core's shared Theme contract.
+
+## Path shorthands and parsers
+
+`path()` requires choosing either `way` (compact operator array) or `children` (explicit step list). Both expand into standard Core `IRStep[]` and produce identical compilation behavior to hand-authored IR. See [Draw](/kernel/components/path/draw) for full path geometry and labeling semantics.
+
+### Arrow and target shorthands
+
+- **Endpoint arrows**: Besides a full `IRPathArrow` object, `arrow` accepts `'->'` (end), `'<-'` (start), and `'<->'` (both), expanded by `normalizePathArrow()`.
+- **Node and anchor strings**: Target slots in `way` or `InputStep` accept `'A'`, `'A.right'`, `'A.center'`, or polar angles such as `'A.30'` and `'A.-45'` (parsed by `parseNodeTarget()`). Use the object form `{ id, anchor }` for node IDs containing dots or for shape-specific anchors.
+- **Relative offset strings and objects**: `'+dx,dy'` expands to non-cumulative `{ relative: [dx, dy] }` (offsets only the current target without advancing the reference point), while `'++dx,dy'` expands to cumulative `{ relativeAccumulate: [dx, dy] }` (offsets the target and advances the reference point for subsequent offsets); both are parsed by `parseTargetSugar()`. For editor autocomplete, you can also write `{ position: [dx, dy], type: DrawWay.Relative }` or `{ position: [dx, dy], type: DrawWay.Accumulate }`.
+
+### The `way` operator array
+
+`way` must contain at least 2 items. The first item must be a target (expanded to `move`), subsequent targets become `line`, and operators expand as follows:
+
+| Operator                                         | Expanded step                                       | Rules                                                                    |
+| ------------------------------------------------ | --------------------------------------------------- | ------------------------------------------------------------------------ |
+| `DrawWay.Hv` / `Vh` / `Hvh` / `Vhv`              | Two- or three-segment `fold`                        | Infix operator; must be followed by a target                             |
+| `{ via: DrawWay.Hvh \| DrawWay.Vhv, fraction? }` | Configurable three-segment `fold`                   | `fraction` places the middle segment                                     |
+| `{ curve: control }` / `{ cubic: [c1, c2] }`     | Quadratic / cubic Bezier curve                      | Infix operator between adjacent targets                                  |
+| `{ bend: 'left' \| 'right', angle? }`            | Curved `bend` segment                               | Infix operator; defaults to `30°`                                        |
+| `{ horizontalTo }` / `{ verticalTo }`            | Single-axis `axis-line`                             | Rejects relative offset strings                                          |
+| `{ arc }` / `{ circle }` / `{ ellipse }`         | Arc, circle, or ellipse                             | Uses the previous item as center without consuming the next item         |
+| `{ label: string \| IRStepLabel }`               | Label attached to the next segment                  | Cannot repeat consecutively, trail at the end, or annotate `Cycle`       |
+| `DrawWay.Relative` / `Accumulate`                | `{ position: [dx, dy], type }` relative offset item | Equivalent to `'+dx,dy'` / `'++dx,dy'` with full TypeScript autocomplete |
+| `DrawWay.Cycle`                                  | Subpath closure `cycle`                             | Always reference `DrawWay.*` rather than hardcoding underlying strings   |
+
+```ts
+import { DrawWay, path } from '@retikz/vanilla';
+
+const routed = path({
+  id: 'flow',
+  arrow: '->',
+  way: ['a.right', { label: 'pass' }, { via: DrawWay.Hvh, fraction: 0.4 }, 'b.left', '+24,0'],
+});
+```
+
+Explicit `children` only expand target string shorthands and do not reject short step counts; geometric diagnostics for degenerate paths remain the responsibility of `@retikz/core`.
+
+For domain or framework package authors (everyday diagram users can skip this): to reuse the same `way` operator syntax over domain-specific coordinates, call `parseWayWithTargets(way, adapter)`. The adapter converts position values while Vanilla enforces operator ordering and label rules.
+
+## Tier 2 embeds and custom adapters
+
+Tier 2 capabilities such as Layout, Plot, Table, Diagram, and Chart plug into `InputScene` via `embed({ adapter, props, id?, authoring? })`. Vanilla neither traverses component trees nor runs async data fetching or framework hooks; during normalization it synchronously invokes the bound `InputEmbedAdapter`.
+
+When using official domain packages, prefer their dedicated helpers (such as `embedPlot(...)`, `embedTable(...)`, `shape.circle(...)`, `entity(...)`, or `flexLayout(...)`). Inputs carrying a domain `id` reuse it as the embed identity; anonymous inputs receive an internal runtime identity only and do not become referenceable primitive IDs.
+
+For domain package and extension authors integrating a custom capability, implement `InputEmbedAdapter<TProps>` and pair it with `embed()`:
+
+```ts
+import type { InputEmbedAdapter } from '@retikz/vanilla';
+import { embed, node, scene } from '@retikz/vanilla';
+
+type BadgeProps = { label: string; x?: number };
+
+const badgeAdapter: InputEmbedAdapter<BadgeProps> = {
+  kind: 'badge',
+  lower: (props, context) => ({
+    // lower().node must be already-normalized Core IRChild; node() without authoring satisfies IRNode
+    node: node({ id: `${context.id}/box`, position: [props.x ?? 0, 0], text: props.label }),
+    // Pass empty arrays when no custom Composite definitions are required
+    providerDependencies: { roots: [], providers: [] },
+  }),
+};
+
+const input = scene([embed({ adapter: badgeAdapter, id: 'status', props: { label: 'Ready' } })]);
+```
+
+Five contracts govern custom adapters:
+
+- **Construct through `embed()`**: `InputEmbed` carries a private nominal brand so plain object literals or spreads cannot pair mismatched `adapter` and `props`; the returned object is frozen.
+- **`context` identity fields**: `context.id` is always a non-empty string (using the explicit `embed({ id })` when provided, or a runtime-only generated ID for anonymous embeds); `context.identityPath` is the path array from named ancestor `Scope` IDs down to `context.id`.
+- **Synchronous `IRChild` and dependency output**: `lower(props, context)` must synchronously return `node` (an already-normalized Core `IRChild`; normalize any `way` path via `normalizePath()` before returning), `providerDependencies` (Core Composite `roots` and dependent `providers`; pass `{ roots: [], providers: [] }` when none are needed), plus optional `runtimeInputs` (instance runtime bindings relative to `node`, excluded from JSON IR) and `authoringSites`.
+- **Nested child slots**: When a domain widget contains authored child slots, call `context.normalizeChildren?.(children)` to normalize them in the same `normalizeScene()` pass and forward the returned `children`, `providerDependencies`, `runtimeInputs`, and `authoringSites`. Vanilla always injects `normalizeChildren` during `normalizeScene()`; it is typed optional only to simplify unit-test mocks.
+- **Error propagation**: `RetikzError` subclasses thrown inside `adapter.lower()` propagate unchanged; other errors are wrapped in `RetikzVanillaError` (`VANILLA_NORMALIZE_ERROR`) with the original `cause` preserved.
+
+## Inspecting normalization and provenance
+
+For normal drawing, pass `InputScene` directly to `compileToScene()`, `SceneRuntime.fromInput()`, or `mountSceneView()`. Call `isInputScene()` and `normalizeScene()` directly when building framework adapters, developer tools, or IR inspection workflows:
+
+```ts
+import type { IRScene } from '@retikz/core';
+import type { InputScene } from '@retikz/vanilla';
+import { isInputScene, normalizeScene } from '@retikz/vanilla';
+
+const inspectSource = (source: InputScene | IRScene) => {
+  if (isInputScene(source)) {
+    const { ir, contributions, runtimeInputs, authoringSites } = normalizeScene(source);
+    console.log(ir.version, contributions.length, runtimeInputs?.length, authoringSites);
+  }
+};
+```
+
+- `isInputScene(source)` distinguishes typed `InputScene` from Core `IRScene` by checking `source.version === undefined`.
+- `ir` is pure JSON Core Source IR stamped with `CURRENT_IR_VERSION`; all `authoring` metadata is stripped.
+- `contributions` collects every embedded `CoreProviderContribution` in declaration order for `bindInputCompileOptions()` to resolve through Core.
+- `authoringSites` records `{ kind, sourcePath, type, authoring }` only for nodes that explicitly supplied `authoring` (plus sites emitted by adapters); omitting `authoring` produces no records.
+
+## Errors and limitations
+
+Normalization fails fast with `RetikzVanillaError` (`RetikzVanillaErrorCode.Normalize` / `'VANILLA_NORMALIZE_ERROR'`) when authoring input violates syntax rules:
+
+- Target strings that look like decimal numbers (`'1.5'`), empty node IDs (`''` or `'.top'`), non-finite polar angles, or unknown anchor names;
+- Malformed or non-finite relative offsets, or relative offsets passed to `axis-line` / `horizontalTo` / `verticalTo`;
+- `way` arrays with fewer than 2 items, leading operators, objects mixing multiple reserved operator keys, infix operators not followed by a target, or `label` operators repeated consecutively, left dangling at the end, or applied to `DrawWay.Cycle`.
+
+## Further reading
+
+- [DOM Mounting](/kernel/packages/vanilla/dom): Mount interactive SVG or Canvas views in the browser
+- [Runtime & Layers](/kernel/packages/vanilla/runtime): Run one-shot compilation, `SceneRuntime` sessions, `LayerStack`, and SSR SVG export
+- [Draw](/kernel/components/path/draw): Complete path geometry and labeling guide
