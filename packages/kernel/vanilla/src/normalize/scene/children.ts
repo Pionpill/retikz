@@ -123,6 +123,12 @@ const normalizeEmbed = (input: AnyInputEmbed, embedId: string, ctx: SceneNormali
     }),
   );
 
+  if (input.paintOnly || input.pointerEvents)
+    return {
+      ...contribution.node,
+      ...(input.paintOnly ? { paintOnly: input.paintOnly } : {}),
+      ...(input.pointerEvents ? { pointerEvents: input.pointerEvents } : {}),
+    };
   return contribution.node;
 };
 

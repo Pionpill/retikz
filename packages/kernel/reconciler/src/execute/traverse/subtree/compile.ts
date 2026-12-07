@@ -118,6 +118,12 @@ export type SubtreeCompileHost = {
 
 /** 当前递归子树的继承环境和布局输入 */
 export type SubtreeCompileContext = {
+  /** 不发布语义贡献；true 表示需标记输出根，group 表示祖先分组已标记 */
+  paintOnly?: true | 'group';
+  /** 由无单一根图元的组件传播到其输出根 */
+  pointerEvents?: 'none';
+  /** 纯绘制 Scope 内，仅自身定位需要的局部几何 */
+  collectPaintGeometry?: boolean;
   /** 父通道无人消费局部几何，命名发布与视觉边界仍独立处理 */
   skipGeometries?: boolean;
   /** 当前原始 Source 子树及其组件运行时输入绑定，生成的普通 child 不继承 */

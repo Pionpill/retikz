@@ -7,7 +7,7 @@ description: 纵贯 Scope 在 Core 中的声明解析与两段编译流程：继
 
 ## 数据结构与转换主链
 
-一个作用域在 Core 中依次经历三态数据结构：作者书写的 <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={90}>`IRScope`</ApiSourceLink>、进入子树前确定继承与能力的 <ApiSourceLink label="CanonicalScope" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={47}>`CanonicalScope`</ApiSourceLink>（不含 `children`），以及子树遍历结束后产出包络、最终变换与分组属性的 <ApiSourceLink label="CompiledScope" path="packages/kernel/core/src/compile/scope/types.ts" startLine={56}>`CompiledScope`</ApiSourceLink>：
+一个作用域在 Core 中依次经历三态数据结构：作者书写的 <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={92}>`IRScope`</ApiSourceLink>、进入子树前确定继承与能力的 <ApiSourceLink label="CanonicalScope" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={47}>`CanonicalScope`</ApiSourceLink>（不含 `children`），以及子树遍历结束后产出包络、最终变换与分组属性的 <ApiSourceLink label="CompiledScope" path="packages/kernel/core/src/compile/scope/types.ts" startLine={56}>`CompiledScope`</ApiSourceLink>：
 
 <DocColumns cols={3}>
 <DocColumn title="IRScope" description="作者声明的作用域配置与递归子树">
@@ -72,7 +72,7 @@ CompiledScope
 
 ## 声明解析：继承复用、包络绑定与变换补全
 
-契约 <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={90}>`ScopeSchema`</ApiSourceLink> 由 <ApiSourceLink label="ScopePropsSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={55}>`ScopePropsSchema`</ApiSourceLink> 与递归 `children` 构成。函数 <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> 在进入子树前按四步冻结配置——先执行零分配继承复用、再绑定包络形状并补全全部变换步骤的默认支点与位置参数，最后绑定可选裁剪与命名边界：
+契约 <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={92}>`ScopeSchema`</ApiSourceLink> 由 <ApiSourceLink label="ScopePropsSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={56}>`ScopePropsSchema`</ApiSourceLink> 与递归 `children` 构成。函数 <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> 在进入子树前按四步冻结配置——先执行零分配继承复用、再绑定包络形状并补全全部变换步骤的默认支点与位置参数，最后绑定可选裁剪与命名边界：
 
 <ComponentPreview files="scope-resolve-flow" mode="simple" type="flow" />
 

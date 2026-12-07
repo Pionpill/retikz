@@ -3,6 +3,7 @@ import type { PropertyPath } from '@retikz/foundation';
 import type { ZodType } from 'zod';
 import { ZodError } from 'zod';
 
+import type { IRElementParticipation } from '../schemas';
 import {
   createLayoutProbeRecoverableError,
   safeThrownDetail,
@@ -83,4 +84,11 @@ export const guardProviderOutput = <T>(owner: string, validate: () => T): T => {
     if (isContractViolationError(cause) || isFatalProbeError(cause)) throw cause;
     throw createContractViolationError(`${owner} output validation failed.`, { cause });
   }
+};
+
+/** 外层策略由编译器消费，不进入第三方严格的领域 schema */
+export const providerElementPayload = <TElement extends IRElementParticipation>(source: TElement) => {
+  if (!('paintOnly' in source) && !('pointerEvents' in source)) return source;
+  const { paintOnly: _paintOnly, pointerEvents: _pointerEvents, ...payload } = source;
+  return payload;
 };

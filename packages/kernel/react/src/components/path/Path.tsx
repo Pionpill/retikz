@@ -71,6 +71,8 @@ export const convertPathProps = (props: PathProps): InputPath | IRPathBase => {
     ...(label === undefined ? {} : { label }),
     type: 'path' as const,
     ...pickDefined(props, [
+      'paintOnly',
+      'pointerEvents',
       'kind',
       'kindOptions',
       'id',

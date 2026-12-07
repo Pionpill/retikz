@@ -156,7 +156,16 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
     const namespace = execution.runtime.state.execution.namespaceStack;
     const rootContext = () => {
       const frame = execution.frame.context;
-      return [frame.transformChains, frame.inheritance, frame.layout, frame.pathPrefix, frame.skipGeometries === true];
+      return [
+        frame.transformChains,
+        frame.inheritance,
+        frame.layout,
+        frame.pathPrefix,
+        frame.skipGeometries === true,
+        frame.paintOnly || state.origin.own.paintOnly,
+        frame.pointerEvents ?? state.origin.own.pointerEvents,
+        frame.collectPaintGeometry,
+      ];
     };
     const warningCount = runtime.state.workspace.diagnosticCollector.warnings.length;
     execution.sharedOutput = undefined;
@@ -332,7 +341,7 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
                   paints: runtime.state.workspace.paintRegistry.getResources(),
                   clips: runtime.state.workspace.clipRegistry.getResources(),
                 }
-              : transaction.readState(entry).compile!.resources,
+              : (transaction.readState(entry).compile?.resources ?? { paints: [], clips: [] }),
             { sourcePath: path, expansionPath: [] },
             entry.type !== 'composite',
             execution.semanticOwner,
@@ -433,6 +442,13 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
             }
             if (entry.type === 'coordinate') {
               const own = transaction.readState(entry).origin.own;
+              if (frame.context.paintOnly && !frame.context.collectPaintGeometry) {
+                const target = transaction.editState(entry);
+                target.resolve = undefined;
+                target.compile = undefined;
+                execution.reads = [];
+                return;
+              }
               const result = executeWeaveCoordinate(
                 execution.runtime,
                 own,

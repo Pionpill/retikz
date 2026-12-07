@@ -111,11 +111,16 @@ export class WeaveEditor {
           this.replaceEntryInput(entry, after);
           return;
         }
+        const paintOnlyChanged =
+          ('paintOnly' in before ? before.paintOnly : undefined) !==
+          ('paintOnly' in after ? after.paintOnly : undefined);
         const namespaceChanged =
           entry.type === 'scope' &&
-          ('localNamespace' in before ? before.localNamespace : undefined) !==
-            ('localNamespace' in after ? after.localNamespace : undefined);
+          (paintOnlyChanged ||
+            ('localNamespace' in before ? before.localNamespace : undefined) !==
+              ('localNamespace' in after ? after.localNamespace : undefined));
         changes.indexesChanged =
+          paintOnlyChanged ||
           before.key !== after.key ||
           before.id !== after.id ||
           !compareProperties(

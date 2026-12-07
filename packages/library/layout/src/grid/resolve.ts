@@ -32,7 +32,7 @@ export type CanonicalGridLayoutItem = Omit<IRGridLayoutItem, 'margin' | 'column'
 
 /** Grid 求解器消费的完整容器配置 */
 export type CanonicalGridLayout = Pick<IRGridLayout, 'id' | 'key'> &
-  Required<Omit<IRGridLayout, keyof IRLayoutContainerBox | 'children' | 'id' | 'key'>> &
+  Required<Omit<IRGridLayout, keyof IRLayoutContainerBox | 'children' | 'id' | 'key' | 'paintOnly' | 'pointerEvents'>> &
   CanonicalLayoutContainerBox & {
     /** 按作者顺序排列的已解析 Grid 子项 */
     children: Array<CanonicalGridLayoutItem>;

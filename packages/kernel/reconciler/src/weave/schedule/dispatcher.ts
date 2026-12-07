@@ -94,6 +94,9 @@ export const createCompositeElementDispatcher = (
               frame.context.layout,
               frame.context.pathPrefix,
               frame.context.skipGeometries === true,
+              frame.context.paintOnly,
+              frame.context.pointerEvents,
+              frame.context.collectPaintGeometry,
             ];
             let result;
             let reusable = false;
