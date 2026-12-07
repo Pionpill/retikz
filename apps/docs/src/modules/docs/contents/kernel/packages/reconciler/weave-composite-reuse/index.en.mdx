@@ -5,7 +5,9 @@ description: How Weave caches Composite instances, replays whole contributions, 
 
 [Incremental / Element Reuse](/kernel/packages/reconciler/weave-element-reuse) covered the shared `resolve → compile → prepare` funnel used by basic elements (`Node`, `Path`, `Coordinate`, `Scope`). Composite components dynamically expand into generated subtrees whose children never become top-level authored entries under `WeaveRoot` and do not keep basic `resolve` / `compile` caches. Instead, Weave treats each **authored Composite instance** as an opaque update boundary with its own three-tier caching architecture: instance-level contribution replay, closed block/page short-circuits, and slot-aligned leaf fallback.
 
-## Differences from Element Reuse & Topological Boundaries
+## Differences from Element Reuse
+
+The table below contrasts Composite caching with basic elements; see [Incremental / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling) for Composite's upstream and downstream topological boundaries.
 
 | Dimension      | Basic Elements (Node / Path / Coordinate / Scope) | Composite Components                                                                        |
 | -------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -13,15 +15,6 @@ description: How Weave caches Composite instances, replays whole contributions, 
 | Reuse tiers    | Single-entry `resolve → compile → prepare` slices | Whole-instance contribution → closed `pages` / `scopeBlock` → slot-level leaf funnel        |
 | Probe & replay | Single-pass compilation                           | Layout may trigger isolated `probe` and transformed `replay` stored in separate sub-slots   |
 | Read readiness | `prepare` for nodes/coords, `output` for paths    | One instance may hold both `prepare` and `output` reads, verified separately for `retained` |
-
-### Topological Dependencies & Consumers
-
-As an opaque update boundary in the authored tree, a Composite interacts with external elements, ancestor context, and its enclosing container across both `prepare` and `output` phases:
-
-<ComponentPreview files="composite-topology-block" mode="simple" type="code" />
-
-- **What Composite consumes**: Own input `origin.own`, runtime input `bindings`, ancestor `Scope` context (transform chains, defaults, theme, layout proposal), plus external named references recorded across both `prepare` and `output` readiness levels in `referenceReads`.
-- **Who consumes Composite**: The enclosing `Scope` consumes its local geometry (`geometries` / `publications`) during preparation for envelope sizing and its primitives, bindings, and domain `artifacts` during output assembly; sibling or downstream `Path`, relative-positioned entries, and peer composites consume its published generated names.
 
 ## Instance-Level State Reuse & Whole-Contribution Replay
 

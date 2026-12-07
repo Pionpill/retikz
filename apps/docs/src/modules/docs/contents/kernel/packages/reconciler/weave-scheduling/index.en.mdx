@@ -1,19 +1,83 @@
 ---
 title: Incremental / Dependency Scheduling
-description: How Weave records real reference reads, sync-pulls producers through a task queue, cuts off propagation by read granularity, reassembles root blocks, and warms targets in 4 ms slices
+description: How Weave uses a topological dependency graph to pinpoint affected entries, sync-pulls producers through a task queue, cuts off propagation by read granularity, reassembles root blocks, and warms targets in 4 ms slices
 ---
 
-[Incremental / State & Transactions](/kernel/packages/reconciler/weave-state) produces the initial affected set, and [Incremental / Element Reuse](/kernel/packages/reconciler/weave-element-reuse) together with [Incremental / Composite Reuse](/kernel/packages/reconciler/weave-composite-reuse) decides how much Core work an individual entry can skip. The remaining question is **propagation and reassembly**: suppose a batch only increases node `A`'s minimum size from `40` to `80`, while two paths start at `A`—one from its center and one from its boundary facing the target. Why does Weave recompile only the boundary path, and how does it reassemble updated local contributions back into the scene?
+[Incremental / State & Transactions](/kernel/packages/reconciler/weave-state) produces the initial affected set, and [Incremental / Element Reuse](/kernel/packages/reconciler/weave-element-reuse) together with [Incremental / Composite Reuse](/kernel/packages/reconciler/weave-composite-reuse) decides how much Core work an individual entry can skip. This page focuses on the remaining **propagation and reassembly** pipeline: how Weave uses a topological dependency graph to pinpoint which entries actually need recomputation and stitches updated local outputs back into the full scene tree.
+
+## Design Intuition: Topology & On-Demand Scheduling
+
+When one element changes in a scene, an incremental compiler faces two hard constraints: it cannot rebuild the whole diagram from scratch, nor can it guess downstream impact purely from static declarations—many dependencies (such as which node a relative offset targets, which edge a path clips against, or whether an enclosing Scope envelope grows) only emerge during real evaluation.
+
+To **know precisely which entries must update**, Weave runs a four-step loop (solid edges mark primary progression; dashed edges mark early cutoff when consumed values stay unchanged):
+
+<ComponentPreview files="scheduling-concept-flow" mode="simple" type="flow" />
+
+1. **Record real reads (topological dependency graph)**: During compilation, Weave records who read whom and which slice of geometry was read, building a bidirectional dependency graph between producers and consumers.
+2. **Pull upstream on demand (synchronous progression)**: On a local edit, only directly modified entries are marked dirty. If a consumer reads an upstream producer that is not ready yet, the scheduler computes that producer inline on the current stack so every read observes fresh geometry.
+3. **Cut off early (verify consumed channels)**: Once a producer finishes, Weave does not blindly recompile every downstream entry; it compares only the **specific geometry slice** each consumer actually read and stops propagation immediately when that slice did not change.
+4. **Reassemble locally (reuse untouched siblings)**: Only recomputed entries emit new local contributions; ancestor containers and the root scene stitch those updated contributions together with cached outputs from untouched siblings.
+
+<ComponentAlert
+  type="tip"
+  title="Comparing with Vue's reactivity model"
+  description="Weave's loop—recording reads at runtime, triggering only affected consumers, and cutting off when values stay unchanged—draws inspiration from fine-grained reactive systems like Vue. The key difference is explicitness: Vue relies on Proxies to intercept arbitrary JavaScript property reads, whereas Weave operates on a bounded drawing IR where dependency relationships and read granularities (position, anchor, boundary, layout, and inherited context) are explicit and finite—recorded directly at controlled lookup points with no Proxy overhead and precise geometry-level cutoff."
+/>
 
 ## Scheduling Pipeline Overview
 
-The flow below outlines one incremental scheduling pass from the initial affected entries (`WeaveTracker.requestedEntries`) through assembly and optional background warmup (solid edges mark primary flow; dashed edges mark on-demand sync pulls, propagation cutoffs, and post-commit warmup):
+Mapping that design to concrete modules, one incremental scheduling pass flows from the initial affected entries (`WeaveTracker.requestedEntries`) through assembly and optional background warmup as follows (solid edges mark primary flow; dashed edges mark on-demand sync pulls, propagation cutoffs, and post-commit warmup):
 
 <ComponentPreview files="weave-queue-flow" mode="simple" type="flow" />
 
+## Topological Dependencies & Consumers by Element
+
+All five authored element kinds (`Coordinate`, `Node`, `Path`, `Scope`, `Composite`) plug into the scheduling graph through shared state slots (`dependencies`, `referenceReads`, `consumers`, plus context and contribution channels), each with distinct upstream and downstream boundaries.
+
+### Coordinate
+
+In the dependency graph, a Coordinate acts purely as a named position reference: it may depend on upstream elements and external settings to determine its location, and in turn exposes that resolved location to downstream elements and its parent container:
+
+- **Dependencies**: Influenced by target elements referenced in its position expression—such as an existing Node, Coordinate, or named Scope used for relative positioning or a polar origin. Whenever those targets move or change bounds, the coordinate must be rechecked.
+- **Consumers**: Publishes a named reference point into its namespace for sibling or later Path endpoints and relatively positioned Node, Coordinate, or Scope entries; it also reports its resolved position to the enclosing Scope for envelope calculation and layout allocation.
+- **Context**: Beyond the element's own declaration, two environmental inputs matter—the global layout default spacing `nodeDistance` during `resolve` (filling omitted offsets in relative positioning), and the accumulated transforms from ancestor Scopes (translation, scaling, rotation, etc.) during `compile` and world projection. Because it emits no visual primitives, theme mode and default Node/Path styles have no effect on it.
+
+### Node
+
+A Node consumes upstream positioning targets and ancestor inheritance while publishing named geometry and local layout bounds for downstream consumers:
+
+<ComponentPreview files="node-topology-block" mode="simple" type="code" />
+
+### Path
+
+Path reads target geometries and ancestor context during the deferred `output` phase without publishing any names of its own, handing its compiled output directly to its enclosing Scope and root Scene:
+
+<ComponentPreview files="path-topology-block" mode="simple" type="code" />
+
+### Scope
+
+Scope acts as a bidirectional hub—pushing inherited styles and transforms down to descendants, publishing its envelope outward for named lookups, and delivering closed child output up to its parent container:
+
+<ComponentPreview files="scope-topology-block" mode="simple" type="code" />
+
+Notice that the same child element appears both downstream of a Scope (consuming its inherited context) and upstream of it (contributing local geometry). This **never forms a dependency cycle**, because a Scope's lifecycle runs strictly in three one-way stages:
+
+1. **Context inheritance (pre-child)**: Using only its own settings and parent environment, the Scope merges defaults, theme, and transforms and pushes them downward without reading any child geometry. Reusing this stage keeps the inherited context references stable so descendants avoid unnecessary invalidation.
+2. **Element compilation**: Descendant elements consume that inherited context to run their own `resolve`, `compile`, and `prepare` reuse, producing local geometries and primitives.
+3. **Envelope & finalization (post-child)**: Once direct children finish, the Scope collects their local geometries to compute its envelope, clipping, and published output without feeding back into the pre-child inheritance context. When reused children keep their geometry unchanged, this finalization stage can short-circuit as well.
+
+### Composite
+
+As an opaque update boundary in the authored tree, a Composite interacts with external elements, ancestor context, and its enclosing container across both `prepare` and `output` phases:
+
+<ComponentPreview files="composite-topology-block" mode="simple" type="code" />
+
+- **What Composite consumes**: Own input `origin.own`, runtime input `bindings`, ancestor `Scope` context (transform chains, defaults, theme, layout proposal), plus external named references recorded across both `prepare` and `output` readiness levels in `referenceReads`.
+- **Who consumes Composite**: The enclosing `Scope` consumes its local geometry (`geometries` / `publications`) during preparation for envelope sizing and its primitives, bindings, and domain `artifacts` during output assembly; sibling or downstream `Path`, relative-positioned entries, and peer composites consume its published generated names.
+
 ## Name Bindings & Real Read Recording
 
-Consider the two path start declarations:
+Take two paths that both reference node `A` in different ways:
 
 ```ts
 // Two path starts; both end at [100, 0]
@@ -41,11 +105,11 @@ The scheduling unit is an **`(entry, phase)`** pair: leaf preparation runs in `c
 
 <ComponentPreview files="weave-schedule" mode="simple" type="code" />
 
-`WeaveTaskQueue` runs synchronously on the active call stack—avoiding callback replay or async suspension:
+`WeaveTaskQueue` drives tasks synchronously on the active call stack through four core operations:
 
 | Queue Operation       | Behavior & Guard                                                                                                                                                               |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `request(address)`    | Enqueues `(entry, phase)` once; duplicate requests in the same batch are deduplicated                                                                                          |
+| `request(address)`    | Registers an `(entry, phase)` task and deduplicates repeated requests within the same batch                                                                                    |
 | `invalidate(address)` | Moves an already-completed stage back to `pending` if its inputs change again; throws `invalidated-running` if the target is currently executing                               |
 | `require(address)`    | Synchronously completes an unready upstream producer on the current stack; returns immediately if complete; throws a `cycle` compile error if `address` is already in `active` |
 | `flush()`             | Drains `ready` via a cursor including newly queued tasks; skips stages already completed early by `require`; seals the batch on any stage failure                              |
@@ -54,14 +118,18 @@ If a consumer runs before its producer and looks up `a`, <ApiSourceLink label="l
 
 ## Granular Propagation & Early Cutoff
 
-When `A`'s `compile` stage completes (geometry and name bindings are ready), the queue calls <ApiSourceLink label="notifyConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={138}>`notifyConsumers`</ApiSourceLink>. It iterates `A.consumers`, inspects each consumer's recorded channels in `dependencies`, and runs <ApiSourceLink label="compareReferenceGeometry" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={20}>`compareReferenceGeometry`</ApiSourceLink> between `A`'s previously committed geometry and the new candidate geometry:
+When `A`'s `compile` stage completes (geometry and name bindings are ready), the queue calls <ApiSourceLink label="notifyConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={138}>`notifyConsumers`</ApiSourceLink>, pruning downstream work along three rules (dashed edges mark early cutoffs; solid edges mark targeted wakes):
+
+<ComponentPreview files="cutoff-propagation-flow" mode="simple" type="flow" />
+
+For standard consumers, `notifyConsumers` iterates `A.consumers`, inspects each consumer's recorded channels in `dependencies`, and runs <ApiSourceLink label="compareReferenceGeometry" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={20}>`compareReferenceGeometry`</ApiSourceLink> between `A`'s previously committed geometry and the new candidate geometry:
 
 - **`'position'` read** (e.g. relative placement or point-only coordinate reference): Compares only the reference center coordinate.
 - **Explicit anchor read (`{ anchor, boundary }`)**: Evaluates old and new anchor coordinates (without emitting diagnostics; errors conservatively mark changed).
 - **`'boundary'` read**: Compares shape/boundary definitions, rect, margin, and parameters.
 - **`'layout'` read**: Structurally compares local `geometries`.
 
-Back to our example where `A` keeps its center unchanged while its minimum size grows from `40` to `80`:
+Using the two paths above, when node `A` keeps its center fixed while its minimum size grows from `40` to `80`:
 
 | Consumer Path       | Read Granularity       | Comparison Result | Scheduling Action                                                                                                                                                                                                |
 | ------------------- | ---------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -79,14 +147,18 @@ Two additional early-cutoff optimizations curb broad fan-out:
 
 Every compiled entry captures its primitives, `zIndex` values, name bindings, domain `artifacts`, primitive-referenced resources, source-indexed diagnostics, and optional provenance snapshot (when `captureProvenance` is enabled) via <ApiSourceLink label="captureWeaveContribution" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={46}>`captureWeaveContribution`</ApiSourceLink>. When reassembling an ancestor Scope or root scene, untouched siblings reuse their materialized primitives and resources directly through <ApiSourceLink label="materializeWeaveOutput" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={94}>`materializeWeaveOutput`</ApiSourceLink>.
 
-For large flat scenes, <ApiSourceLink label="collectWeaveRootBlocks" path="packages/kernel/reconciler/src/weave/schedule/root-output.ts" startLine={13}>`collectWeaveRootBlocks`</ApiSourceLink> partitions root `children` into **32-entry** cached `outputBlocks`:
+For large flat scenes, <ApiSourceLink label="collectWeaveRootBlocks" path="packages/kernel/reconciler/src/weave/schedule/root-output.ts" startLine={13}>`collectWeaveRootBlocks`</ApiSourceLink> partitions root `children` into **32-entry** cached `outputBlocks` (dashed edges reuse clean blocks directly; solid edges rebuild only dirty blocks):
+
+<ComponentPreview files="root-blocks-flow" mode="simple" type="flow" />
 
 - When `captureProvenance` is off and root has at least `32` children, local edits rebuild only the dirty 32-entry chunks while clean chunks append pre-merged `primitives` and `bounds`.
 - Any block whose entries carry zero non-zero `zIndex`, no artifacts, no resources, and no diagnostics stays cached; if all blocks hit, root assembly skips `zIndex` sorting and bounds merging altogether.
 
 ### DeferredPreparation: Post-Commit 4 ms Warmup Slices
 
-On initial incremental mount, untransformed literal paths skip synchronous construction of `CompiledPath.targets` (the per-step target lookup table used for reuse in later batches) to speed up first paint, registering lazy warmup thunks in <ApiSourceLink label="DeferredPreparation" path="packages/kernel/reconciler/src/reconcile/deferred.ts" startLine={7}>`DeferredPreparation`</ApiSourceLink>:
+On initial incremental mount, untransformed literal paths skip synchronous construction of `CompiledPath.targets` (the per-step target lookup table used for reuse in later batches) to speed up first paint, registering lazy warmup thunks in <ApiSourceLink label="DeferredPreparation" path="packages/kernel/reconciler/src/reconcile/deferred.ts" startLine={7}>`DeferredPreparation`</ApiSourceLink> (solid edges follow normal warmup; dashed edges mark cancellation on new publishes or disposal):
+
+<ComponentPreview files="deferred-warmup-flow" mode="simple" type="flow" />
 
 - **Post-commit time slicing**: Thunks are only queued via `enqueue()` during candidate preparation; after the session commits, `start()` drains them via `setTimeout(..., 0)` in **4 ms** budgets so the host event loop remains responsive.
 - **Process safety & cancellation**: Node timers call `unref()` so optional warmup never keeps a process alive; individual warmup errors are safely swallowed (falling back to synchronous computation on actual read); and any subsequent publish (`replace`, `update`, `updateTarget`) or `dispose()` invokes `cancel()` to clear timers and drop remaining tasks.

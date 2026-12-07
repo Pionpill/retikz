@@ -5,7 +5,9 @@ description: 深入 Weave 如何围绕 Composite 实例状态、整块贡献重�
 
 [增量 / 元素复用](/kernel/packages/reconciler/weave-element-reuse)介绍了四类基础元素（`Node`、`Path`、`Coordinate`、`Scope`）共用的 `resolve → compile → prepare` 三层复用漏斗。复合组件（`Composite`）在编译期会动态展开出一整棵生成子树，这些生成子项不会成为 `WeaveRoot` 下的独立作者条目，也不保留基础元素的单层 `resolve` / `compile` 缓存；相反，Weave 以**作者实例**为不透明更新边界，在实例级、块/页级与生成槽位级建立了一套独立的增量复用体系。
 
-## 与基础元素复用的差异与拓扑边界
+## 与基础元素复用的差异
+
+下表概括复合组件与四类基础元素在缓存载体与复用层级上的主要差异；复合组件在依赖图中的上下游拓扑关系见[增量 / 依赖调度](/kernel/packages/reconciler/weave-scheduling)。
 
 | 对比维度   | 基础元素（Node / Path / Coordinate / Scope） | 复合组件（Composite）                                                                  |
 | ---------- | -------------------------------------------- | -------------------------------------------------------------------------------------- |
@@ -13,15 +15,6 @@ description: 深入 Weave 如何围绕 Composite 实例状态、整块贡献重�
 | 粒度层级   | 单条目 `resolve → compile → prepare` 切片    | 实例整块贡献 → 闭合 `pages` / `scopeBlock` 块 → 槽位内叶子元素回落基础漏斗             |
 | 试算与重放 | 无多轮试算                                   | 布局期可能触发隔离 `probe` 与放置后 `replay`，槽位按阶段分槽缓存                       |
 | 读取阶段   | 节点/坐标在 `prepare`，路径在 `output`       | 同一实例同时可能包含 `prepare` 阶段读取与 `output` 阶段读取，两阶段分别校验 `retained` |
-
-### 拓扑依赖与消费关系
-
-复合组件作为作者树上的不透明更新边界，在 `prepare` 与 `output` 两个阶段与外部元素、继承上下文及父容器交互：
-
-<ComponentPreview files="composite-topology-block" mode="simple" type="code" />
-
-- **Composite 消费谁**：消费自身输入 `origin.own`、运行时输入绑定 `bindings`、祖先 `Scope` 继承环境（变换链、默认样式、主题、父布局提案），以及在 `prepare` 与 `output` 两个阶段通过 `referenceReads` 读取到的外部命名元素。
-- **谁消费 Composite**：父 `Scope` 在准备期消费其局部几何（`geometries` / `publications`）参与包络计算，在输出期消费其完整图元、绑定与领域产物（`artifacts`）；同层或下游的 `Path`、相对定位元素与其他复合组件消费它发布的生成名称绑定。
 
 ## 实例级状态复用与整块贡献重放
 

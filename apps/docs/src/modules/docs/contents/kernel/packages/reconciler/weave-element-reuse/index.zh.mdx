@@ -1,9 +1,9 @@
 ---
 title: 增量 / 元素复用
-description: 深入 Coordinate、Node、Path、Scope 四类基础元素如何沿 resolve、compile 与 prepare 缓存三层短路复用计算，以及各自的拓扑依赖边界
+description: 深入 Coordinate、Node、Path、Scope 四类基础元素如何沿 resolve、compile 与 prepare 缓存三层短路复用计算
 ---
 
-[增量 / 状态事务](/kernel/packages/reconciler/weave-state)说明了条目为何按 `origin`、`resolve`、`compile` 与 `contribution` 分层保存状态。当基础元素（`Coordinate`、`Node`、`Path`、`Scope`）被编辑或被上游波动唤醒时，Weave 顺着统一的**三层复用漏斗**逐级尝试短路，即使必须重编也会把仍然有效的测量、布局或图元切片交回 Core 的 `Prepared*` 契约。复合组件（`Composite`）的实例级与生成树缓存机制有所不同，单独见[增量 / 复合复用](/kernel/packages/reconciler/weave-composite-reuse)。
+[增量 / 状态事务](/kernel/packages/reconciler/weave-state)说明了条目为何按 `origin`、`resolve`、`compile` 与 `contribution` 分层保存状态；各元素在依赖图中的上下游拓扑与消费关系见[增量 / 依赖调度](/kernel/packages/reconciler/weave-scheduling)。当基础元素（`Coordinate`、`Node`、`Path`、`Scope`）被编辑或被上游波动唤醒时，Weave 顺着统一的**三层复用漏斗**逐级尝试短路，即使必须重编也会把仍然有效的测量、布局或图元切片交回 Core 的 `Prepared*` 契约。复合组件（`Composite`）的实例级与生成树缓存机制有所不同，单独见[增量 / 复合复用](/kernel/packages/reconciler/weave-composite-reuse)。
 
 ## 三层复用漏斗与前置守卫
 
@@ -24,14 +24,6 @@ description: 深入 Coordinate、Node、Path、Scope 四类基础元素如何沿
 ## Coordinate 阶段复用
 
 四类基础元素里，坐标执行器 <ApiSourceLink label="executeWeaveCoordinate" path="packages/kernel/reconciler/src/weave/element/coordinate/compile.ts" startLine={12}>`executeWeaveCoordinate`</ApiSourceLink> 结构最精简：它只求取命名参考点，不生成视觉图元，因此只有 `resolve` 与 `compile` 两段短路，不含 `prepare` 局部切片层。
-
-### 拓扑依赖与消费关系
-
-Coordinate 在依赖图中扮演纯位置参考点的角色：既可能依赖上游已有元素和外部配置来算出自己的位置，也会把算出的位置提供给下游元素与容器使用。具体分为三类关系：
-
-- **依赖**：受坐标表达式所引用的目标元素影响，例如通过相对定位或极坐标原点指向的已有 Node、Coordinate 或命名 Scope；只要这些目标的位置或边界变化，当前坐标就需要重新校验。
-- **消费**：坐标求值后会向当前命名空间发布命名参考点，供同层或后续的 Path 端点以及使用相对定位的 Node、Coordinate、Scope 引用；同时也会把位置汇总给直接父 Scope，参与包络计算与布局分配。
-- **上下文**：除元素自身声明外，还受两处环境配置影响——解析阶段依赖全局布局默认间距 `nodeDistance`（用于补全未显式填写偏移量的相对定位），编译与位置发布阶段依赖祖先 Scope 累积的坐标变换（平移、缩放、旋转等）；由于不产出视觉图元，主题模式与节点、路径的默认样式变化都不会波及它。
 
 ### resolve 与 compile 短路
 
@@ -61,12 +53,6 @@ Coordinate 在依赖图中扮演纯位置参考点的角色：既可能依赖上
 下图展开了 `executeWeaveNode`、`compileWeaveNode` 与 `PreparedNodeCompilation` 之间的函数契约与切片边界：
 
 <ComponentPreview files="weave-node-reuse" mode="simple" type="code" />
-
-### 拓扑依赖与消费关系
-
-Node 既通过 `referenceReads` 和继承链消费上游定位与样式，又对外发布名称几何与局部布局包围盒供下游读取：
-
-<ComponentPreview files="node-topology-block" mode="simple" type="code" />
 
 ### resolve 阶段复用
 
@@ -111,12 +97,6 @@ Node 既通过 `referenceReads` 和继承链消费上游定位与样式，又对
 
 <ComponentPreview files="path-reuse-flow" mode="simple" type="flow" />
 
-### 拓扑依赖与消费关系
-
-Path 在延迟的 `output` 阶段读取各类命名目标与外层环境，自身不对外发布名称，编译产物直接交由父 Scope 与根场景汇总：
-
-<ComponentPreview files="path-topology-block" mode="simple" type="code" />
-
 ### resolve 与 compile 整体复用
 
 1. **`resolve` 短路**：仅比对路径自身声明、Path 默认样式与主题模式；三者未变时直接沿用旧解析结果，未命中才重跑 `resolvePath`，并为未变子成员保留旧对象引用供下游快速判等。
@@ -142,18 +122,6 @@ Path 在延迟的 `output` 阶段读取各类命名目标与外层环境，自�
 Scope 的计算天然分成“进入子项前（合并并下发继承配置）”与“子项返回后（汇总包络与裁剪）”两段。下图概括了 Scope 跨这两段的完整复用主链：
 
 <ComponentPreview files="scope-reuse-flow" mode="simple" type="flow" />
-
-### 拓扑依赖与消费关系
-
-Scope 处于容器树枢纽位置：向下向后代传递继承样式与变换链，向外发布包络几何供引用，并向上向父容器交付封闭子输出：
-
-<ComponentPreview files="scope-topology-block" mode="simple" type="code" />
-
-从上图可以看到，同一个子元素既出现在 Scope 的下游（消费继承环境），又出现在 Scope 的上游（向 Scope 贡献局部几何），但两者**不会形成依赖环**——因为 Scope 的完整执行被严格拆成单向的三段：
-
-1. **上下文继承**（进入前）：Scope 先只依赖自身配置与父级环境，合并出新的默认样式、主题与变换链并向下分发；此时完全不读取任何子项几何。这一步能否命中复用，直接决定后代元素能否拿到稳定的上下文引用，避免整棵子树因上下文波动被唤醒。
-2. **元素编译**：后代元素消费这份继承上下文，各自完成 `resolve`、`compile` 与 `prepare` 切片复用，并产出自身的局部几何与图元。
-3. **包络与收尾**（返回后）：等直接子项全部算完后，Scope 再收集子项几何计算容器包络、裁剪并对外发布，不再反向改写进入前已经下发的继承上下文；如果子项复用后几何没有变化，这一步的包络与裁剪也能随之短路复用。
 
 ### 进入前 resolve 与返回后 compile / prepare 复用
 
