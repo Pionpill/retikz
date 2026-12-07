@@ -17,7 +17,7 @@ import {
   LayoutAxisProposalKind,
 } from '../../../../core/src';
 import { layoutNode } from '../../../../core/src/compile/node/layout';
-import { createSharedCompileContext } from '../../../src/compile';
+import { createSharedCompileContext } from '../../../src/execute';
 
 const createFixture = (lowerTex?: TexLowerer) => {
   const shared = createSharedCompileContext({ lowerTex });

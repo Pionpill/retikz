@@ -7,7 +7,7 @@ Block 按声明顺序排列绘图，不要求先定义类或工作流模型。�
 
 <ComponentPreview files="webhook" size="xl" />
 
-要画对象、类型、类、实例或函数，可直接用[代码实体预设](/library/standard/block#代码实体)。它们接收成员或签名，最终绘制为这里的基础 Block。
+要画对象、类型、类、实例、函数、包、模块或独立逻辑块，可直接用[代码实体预设](/library/standard/block#代码实体)。它们接收成员、签名、入口清单或逻辑正文，最终绘制为这里的基础 Block。
 
 ## 组合内容
 
@@ -58,7 +58,7 @@ const card = block({
 
 ## 代码实体
 
-要画具体对象、类型、类、实例或函数时，不必手写 Header 和 Field。以下组件各有独立的 Standard schema；绘制时才映射到 [Standard Block](/library/standard/block)，没有额外的布局或端口系统。
+要画具体对象、类型、类、实例、函数、包或模块时，不必手写 Header 和 Field。以下组件各有独立的 Standard schema；绘制时才映射到 [Standard Block](/library/standard/block)，没有额外的布局或端口系统。
 
 <ComponentPreview files="code-entities" size="xl" />
 
@@ -69,12 +69,17 @@ const card = block({
 | `ClassBlock`    | 类的定义                               | templates、attributes、staticAttributes、constructor、methods、staticMethods | 绿       |
 | `InstanceBlock` | 实例当前状态；`className` 可标明所属类 | templates、attributes、constructors、methods                                 | 绿       |
 | `FunctionBlock` | 函数签名及逻辑                         | templates、params、body、returns                                             | 橙       |
+| `LogicBlock`    | 独立逻辑、规则、状态流转或分派过程     | body                                                                         | 紫       |
+| `PackageBlock`  | 完整发布包及其依赖、入口、子模块与导出 | dependencies、entries、modules、exports                                      | 紫       |
+| `ModuleBlock`   | 单个可导出子模块、文件夹或子入口       | imports、modules、exports、internals                                         | 紫       |
 
 类型块有两种写法：表达式写法如 `<TypeBlock name="UserId" definition="string" />`；结构写法则列出属性和方法。两种写法都支持泛型，但有 `definition` 时不能传任何结构字段，即使是空数组。
 
-五种实体都支持基础 Block 的 `note`：例如 `note="extends Base"` 紧跟标题，底部对齐，不占用分区。用 `sectionTitles={{ body: '处理逻辑' }}` 可覆写任意分区的默认标题，用 `sectionFootnotes={{ body: '注: 源自内部辅助函数' }}` 可在分区末尾添加 12px 灰色附注；用 `hiddenSectionTitles={true}` 隐藏所有分区标题，或用 `hiddenSectionTitles={['templates']}` 只隐藏 Templates 标题；省略时，所有实体默认隐藏 Templates 标题，类还会隐藏 Constructor 标题，显式 false 显示全部。分区内容、背景、内边距和显式 id 均保留。
+`PackageBlock` 与 `ModuleBlock` 同属紫色系，通过 Header 后缀 `Package` 与 `Module` 区分粒度，且不带 `templates`（版本或层级可直接写在 `note` 上，如 `note="v0.1.0"`）。在 `PackageBlock` 中，`entries` 描述具体子路径入口或入口模块，`modules` 列出单个可导出子模块（需要展开子模块内部导出时可另建 `ModuleBlock`），`exports` 表示整个包的公开导出。两者的所有分区均接受字符串或 `{ id?, name, value?, direction? }` 行项：省略 `value` 时按单列纯文本展示，提供 `value` 时按两列 `BlockField` 展示；带 `id` 时同样支持首行 `anchor: 'in'` / `'out'` 连线。
 
-只需提供 `name`。空分区不占位；用 `sectionOrder={['methods', 'attributes']}` 等把指定分区提前，或用 `color` 改主题色。`templates` 是泛型参数或绑定；`body` 不执行代码，支持三种形态：一段纯文本、按顺序混排的数组（元素可以是纯文本、`{ id?, label?, value, direction? }` 结构化键值行或嵌入式绘图——纯文本或省略 `label` 时只展示值，带 `id` 时可参与 `in`/`out` 连线），以及多逻辑分区 `body={{ sections: [{ id?, title?, hideTitle?, footnote?, fieldDirection?, items }] }}`（`sections` 与 `items` 均非空，在 `sectionOrder` 的 `'body'` 位展开为连续分区；各子分区自行声明 `id`/`title`/`footnote` 而不能同时使用 `sectionIds.body`/`sectionTitles.body`/`sectionFootnotes.body`，省略 `title` 时始终隐藏标题但保留分区底色与留白，写 `title` 时按 `section.hideTitle` 优先于 `hiddenSectionTitles` 判定，`fieldDirection` 省略时继承 `sectionFieldDirections.body`）。
+八种实体都支持基础 Block 的 `note`：例如 `note="extends Base"` 或 `note="v0.1.0"` 紧跟标题，底部对齐，不占用分区。用 `sectionTitles={{ body: '处理逻辑' }}` 可覆写任意分区的默认标题，用 `sectionFootnotes={{ body: '注: 源自内部辅助函数' }}` 可在分区末尾添加 12px 灰色附注；用 `hiddenSectionTitles={true}` 隐藏所有分区标题，或用 `hiddenSectionTitles={['templates']}` 只隐藏指定标题；省略时，符号级实体默认隐藏 Templates 标题，类还会隐藏 Constructor 标题，单分区 `LogicBlock` 在未设置 `sectionTitles.body` 时隐藏默认标题，显式 false 显示全部。分区内容、背景、内边距和显式 id 均保留。
+
+只需提供 `name`。空分区不占位；用 `sectionOrder={['methods', 'attributes']}` 等把指定分区提前，或用 `color` 改主题色。`templates` 是泛型参数或绑定；`FunctionBlock` 与 `LogicBlock` 的 `body` 不执行代码，支持三种形态：一段纯文本、按顺序混排的数组（元素可以是纯文本、`{ id?, label?, value, direction? }` 结构化键值行或嵌入式绘图——纯文本或省略 `label` 时只展示值，带 `id` 时可参与 `in`/`out` 连线），以及多逻辑分区 `body={{ sections: [{ id?, title?, hideTitle?, footnote?, fieldDirection?, items }] }}`（`sections` 与 `items` 均非空，在 `sectionOrder` 的 `'body'` 位展开为连续分区；各子分区自行声明 `id`/`title`/`footnote` 而不能同时使用 `sectionIds.body`/`sectionTitles.body`/`sectionFootnotes.body`，省略 `title` 时始终隐藏标题但保留分区底色与留白，写 `title` 时按 `section.hideTitle` 优先于 `hiddenSectionTitles` 判定，`fieldDirection` 省略时继承 `sectionFieldDirections.body`）。
 
 成员可直接写字符串，也可用对象描述：属性用 `{ name, type, value }`，方法用 `{ name, params, returns }`，构造函数用 `{ params }`。参数支持 `optional` 和 `defaultValue`。类和实例成员的 `visibility` 默认为 `public`。只含公开成员时不显示前缀；任一成员为 `private` 或 `protected` 时，分别用 `-`、`#`、`+` 标出私有、受保护和公开成员。用 `showVisibility={true}` 强制显示或用 `false` 隐藏。
 

@@ -24,9 +24,9 @@ import {
   LayoutIntrinsicMode,
   naturalLayoutProposal,
 } from '../../../../core/src';
-import { compileScene } from '../../../src/compile';
-import { createCompositeScopeChild } from '../../../src/compile/execution/composite/handle';
-import { CompositeCompileState, createCompileRuntime } from '../../../src/compile/runtime';
+import { compileScene } from '../../../src/execute';
+import { CompositeCompileState, createCompileRuntime } from '../../../src/execute/runtime';
+import { createCompositeScopeChild } from '../../../src/execute/traverse/composite/handle';
 import { compileTestResult } from '../../helpers/compilation';
 import { sceneRectangles } from '../../helpers/scene-rectangles';
 

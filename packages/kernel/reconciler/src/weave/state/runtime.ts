@@ -1,7 +1,7 @@
 import type { AnyCompositeDefinition, IRScene } from '@retikz/core';
 import type { IdAllocator, PropertyPath } from '@retikz/foundation';
 
-import type { CompileOptions, ExecuteOptions, SceneCompilationSnapshot, SharedCompileContext } from '../../compile';
+import type { CompileOptions, ExecuteOptions, SceneCompilationSnapshot, SharedCompileContext } from '../../execute';
 import type { WeaveEntry, WeaveRoot } from '../shared';
 import type { WeaveAddressIndex } from './address';
 import { WeaveEditor } from './editor';

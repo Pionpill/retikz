@@ -79,7 +79,9 @@ export const PathGeometrySchema = strictObject({
 
 /** 校验附着于路径宿主的标签与沿路径标记 */
 export const PathDecorationSchema = strictObject({
-  arrow: PathArrowSchema.optional().describe('Endpoint arrows responsible for path shortening.'),
+  arrow: PathArrowSchema.optional().describe(
+    'Endpoint arrows shorten the path. Set each arrowhead’s shape and fillRule on its start or end entry, independently of path style.',
+  ),
   label: union([PathLabelSchema, array(PathLabelSchema).min(1)])
     .optional()
     .describe('Host label attached to this path-like relation.'),

@@ -1,0 +1,4 @@
+﻿{
+  "extends": "./tsconfig.json",
+  "include": ["benchmarks/**/*.ts", "vitest.bench.config.ts"]
+}

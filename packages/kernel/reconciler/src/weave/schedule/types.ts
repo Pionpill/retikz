@@ -10,7 +10,7 @@ import type {
   ScopeExecutionSteps,
   SubtreeCompileRuntime,
   SubtreeCompileState,
-} from '../../compile';
+} from '../../execute';
 import type { executeWeaveScope } from '../element';
 import type { InputWeavePending, WeaveContribution, WeaveEntry, WeaveReferenceRead, WeaveRoot } from '../shared';
 import type { WeaveNameIndex, WeaveTransaction } from '../state';

@@ -9,7 +9,7 @@
 | 真实执行流、阶段管道、分支判定、循环与回调   | 流程图（`FlowDiagram`）             | `flow`                                     | [流程图](flow.md)                   |
 | 包/层依赖、静态架构分层、概念映射与职责边界  | 逻辑与架构图（`LogicFigure`）       | `illustration`                             | [逻辑与架构图](logic-figure.md)     |
 | 容器存储、键值索引、数组/队列/栈/链表/树快照 | 数据结构图（`Collection`）          | `illustration`                             | [数据结构图](collection.md)         |
-| 类型/类/对象/函数结构与字段级分区连线        | 代码实体与结构块（`Block`）         | `code`（纯基础 `Block` 用 `illustration`） | [结构块与代码实体](block.md)        |
+| 类型/类/对象/函数/逻辑规则与字段级分区连线   | 代码实体与结构块（`Block`）         | `code`（纯基础 `Block` 用 `illustration`） | [结构块与代码实体](block.md)        |
 | 几何坐标、盒模型、裁剪收缩、连续状态对照     | 几何与状态示意图（Kernel 基础原语） | `illustration`                             | [几何与状态示意图](illustration.md) |
 
 ## 全图通用约束
