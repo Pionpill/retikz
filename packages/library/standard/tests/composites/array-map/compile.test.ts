@@ -1,7 +1,7 @@
 import type { AnyCompositeDefinition, IRChild, LayoutChildResult, LayoutProposal } from '@retikz/core';
 import { ChildSchema, CompositeBaseSchema, defineComposite, LayoutChildProbeKind } from '@retikz/core';
 import { pathClipDefinition } from '@retikz/extension';
-import { intrinsicLayoutProposal } from '@retikz/layout/compose';
+import { intrinsicLayoutProposal } from '@retikz/layout';
 import { describe, expect, it } from 'vitest';
 import { boolean, literal } from 'zod';
 

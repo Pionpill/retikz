@@ -1,5 +1,5 @@
 import type { IRChild } from '@retikz/core';
-import type { IRFlexLayout } from '@retikz/layout/compose';
+import type { IRFlexLayout } from '@retikz/layout';
 
 import type { InputSurfaceConfig } from '../presentation';
 import type { BlockTextOptions } from './structure';

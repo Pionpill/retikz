@@ -1,5 +1,5 @@
 import type { IRScopeProps, CompositeCompileContext } from '@retikz/core';
-import { intrinsicLayoutProposal, requiredLayoutProbe } from '@retikz/layout/compose';
+import { intrinsicLayoutProposal, requiredLayoutProbe } from '@retikz/layout';
 
 import type { CanonicalCollectionIndex } from './resolve';
 

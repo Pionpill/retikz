@@ -15,7 +15,7 @@
 - Standard 按能力家族组织：呈现复合能力以 `presentation/<capability>/` 为 owner
 - 单一任意 `IRChild` 的 background / padding / border / corner radius / overflow 包装属于 `presentation/surface/`；不得扩张 Frame 或在 Chart / Table adapter 复制 Surface
 - 呈现共享契约进入 `presentation/shared/`
-- Legend 等需要排版的 composite 只消费 `@retikz/layout/compose`，不得复制 solver 或 deep import Layout 私有实现
+- Legend 等需要排版的 composite 只消费 `@retikz/layout`，不得复制 solver 或 deep import Layout 私有实现
 - 各 family 的 shared 目录按职责使用 `schemas/`、`types/` 或语义子域；包内共享但不公开的子域可以有自己的 barrel，但不得进入向上公共 barrel
 - 新能力仍需在 ADR 中确认 package metadata、release group、schema、definition / registry、lowering 和文档闭环
 - package exports 为根入口与 `/shape`、`/presentation`、`/collection`；可选 Core provider 归 `@retikz/extension`，通过其根入口消费，不转手导出

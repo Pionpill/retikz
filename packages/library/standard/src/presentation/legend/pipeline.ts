@@ -1,6 +1,6 @@
 import type { CompositeCompileContext, CompositeCompileResult, LayoutChildResult } from '@retikz/core';
 import { LayoutAxisProposalKind } from '@retikz/core';
-import type { LayoutProbeChild, PairedFlowItem, PairedFlowPlan } from '@retikz/layout/compose';
+import type { LayoutProbeChild, PairedFlowItem, PairedFlowPlan } from '@retikz/layout';
 import {
   LayoutAxisSizeKind,
   contentRectOf,
@@ -10,7 +10,7 @@ import {
   resolvePairedFlowPlan,
   translatePairedFlowPlan,
   unionLayoutArtifactRects,
-} from '@retikz/layout/compose';
+} from '@retikz/layout';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../shared/errors';
 import { LegendContentKind, LegendDirection } from './constants';
