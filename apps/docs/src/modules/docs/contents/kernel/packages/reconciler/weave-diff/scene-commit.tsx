@@ -7,10 +7,10 @@ import type { Lang } from '@/i18n';
 
 import { sceneCommitI18n } from './scene-commit.i18n';
 
-/** SceneCommit 与 SceneOutputPatch 契约 Block 图的语言 */
+/** SceneCommit、SceneOutputPatch 与 SceneRootPatch 契约 Block 图的语言 */
 export type SceneCommitProps = { lang?: Lang };
 
-/** 用 ClassBlock 与 TypeBlock 展示 WeaveSceneOutput、SceneCommit、SceneOutputPatch 与 SceneBinding 契约 */
+/** 用 ClassBlock 与 TypeBlock 展示 WeaveSceneOutput、SceneCommit、SceneRootPatch、SceneOutputPatch 与 SceneBinding 契约 */
 const SceneCommitDiagram: FC<SceneCommitProps> = props => {
   const { lang = 'zh' } = props;
   const t = sceneCommitI18n[lang];
@@ -21,9 +21,10 @@ const SceneCommitDiagram: FC<SceneCommitProps> = props => {
         <FlexLayoutItem>
           <ClassBlock
             id="sc-out"
-            size={{ x: { kind: 'fixed', value: 266 } }}
+            size={{ x: { kind: 'fixed', value: 290 } }}
             name="WeaveSceneOutput"
             description={t.outputDesc}
+            sectionFieldDirections={{ attributes: 'column', methods: 'column' }}
             attributes={[
               { name: 'committed', type: 'Map<WeaveEntry, Map<slot, PublishedRow>>' },
               { name: 'ownerIdentities', type: 'WeakMap<WeaveEntry, SceneIdentity>' },
@@ -42,23 +43,25 @@ const SceneCommitDiagram: FC<SceneCommitProps> = props => {
             <FlexLayoutItem>
               <TypeBlock
                 id="sc-commit"
-                size={{ x: { kind: 'fixed', value: 264 } }}
+                size={{ x: { kind: 'fixed', value: 290 } }}
                 name="SceneCommit"
                 description={t.commitDesc}
                 hiddenSectionTitles
+                sectionFieldDirections={{ attributes: 'column' }}
                 attributes={[
                   { id: 'sc-f-snap', name: "kind: 'snapshot'", type: '{ revision, scene, identities }' },
-                  { id: 'sc-f-patch', name: "kind: 'patch'", type: '{ baseRevision, revision, patches }' },
+                  { id: 'sc-f-patch', name: "kind: 'patch'", type: '{ baseRevision, revision, patches, root? }' },
                 ]}
               />
             </FlexLayoutItem>
             <FlexLayoutItem>
               <TypeBlock
                 id="sc-binding"
-                size={{ x: { kind: 'fixed', value: 264 } }}
+                size={{ x: { kind: 'fixed', value: 290 } }}
                 name="SceneBinding"
                 description={t.bindingDesc}
                 hiddenSectionTitles
+                sectionFieldDirections={{ attributes: 'column' }}
                 attributes={[
                   { name: 'identity', type: 'SceneIdentity' },
                   { name: 'semanticOwner', type: 'SceneIdentity' },
@@ -69,22 +72,39 @@ const SceneCommitDiagram: FC<SceneCommitProps> = props => {
         </FlexLayoutItem>
 
         <FlexLayoutItem>
-          <TypeBlock
-            id="sc-patch"
-            size={{ x: { kind: 'fixed', value: 268 } }}
-            name="SceneOutputPatch"
-            description={t.patchDesc}
-            hiddenSectionTitles
-            attributes={[
-              { name: "'insert'", type: '{ parent, before?, subtree }' },
-              { name: "'move'", type: '{ identity, parent, before? }' },
-              { id: 'sc-p-upd', name: "'update'", type: '{ ...SceneBinding, primitive }' },
-              { name: "'remove'", type: '{ identity }' },
-              { name: "'setLayout'", type: '{ layout: BoundsRect }' },
-              { name: "'setResources'", type: '{ resources: SceneResources }' },
-              { name: "'setAnimations'", type: '{ animations: IRAnimationTrack[] }' },
-            ]}
-          />
+          <FlexLayout direction="column" gap={12}>
+            <FlexLayoutItem>
+              <TypeBlock
+                id="sc-root"
+                size={{ x: { kind: 'fixed', value: 280 } }}
+                name="SceneRootPatch"
+                description={t.rootDesc}
+                hiddenSectionTitles
+                sectionFieldDirections={{ attributes: 'column' }}
+                attributes={[
+                  { name: 'layout?', type: 'BoundsRect' },
+                  { name: 'resources?', type: 'SceneResources' },
+                  { name: 'animations?', type: 'IRAnimationTrack[]' },
+                ]}
+              />
+            </FlexLayoutItem>
+            <FlexLayoutItem>
+              <TypeBlock
+                id="sc-patch"
+                size={{ x: { kind: 'fixed', value: 280 } }}
+                name="SceneOutputPatch"
+                description={t.patchDesc}
+                hiddenSectionTitles
+                sectionFieldDirections={{ methods: 'column' }}
+                methods={[
+                  { name: 'insert', params: ['parent', 'before?', 'subtree'] },
+                  { name: 'move', params: ['identity', 'parent', 'before?'] },
+                  { id: 'sc-p-upd', name: 'update', params: ['...SceneBinding', 'primitive'] },
+                  { name: 'remove', params: ['identity'] },
+                ]}
+              />
+            </FlexLayoutItem>
+          </FlexLayout>
         </FlexLayoutItem>
       </FlexLayout>
 
@@ -99,12 +119,17 @@ const SceneCommitDiagram: FC<SceneCommitProps> = props => {
         style={{ stroke: 'gray' }}
       />
       <Draw
+        way={[{ id: 'sc-f-patch', anchor: 'out' }, '-|-', { id: 'sc-root', anchor: 'left' }]}
+        arrow="->"
+        style={{ stroke: 'gray', dashPattern: [5, 3] }}
+      />
+      <Draw
         way={[{ id: 'sc-f-patch', anchor: 'out' }, '-|-', { id: 'sc-patch', anchor: 'left' }]}
         arrow="->"
         style={{ stroke: 'gray' }}
       />
       <Draw
-        way={[{ id: 'sc-binding', anchor: 'right' }, '-|-', { id: 'sc-p-upd', anchor: 'in' }]}
+        way={[{ id: 'sc-binding', anchor: 'bottom' }, '|-', { id: 'sc-p-upd', anchor: 'in' }]}
         arrow="->"
         style={{ stroke: 'gray', dashPattern: [5, 3] }}
       />
