@@ -10,68 +10,148 @@ import { scopeTopologyBlockI18n } from './scope-topology-block.i18n';
 /** Scope 拓扑依赖关系 Block 图的语言 */
 export type ScopeTopologyBlockProps = { lang?: Lang };
 
-/** 用三列 LogicBlock 展示 Scope 的上游依赖、进入/返回双向通道与下游消费者 */
+/** 展示 Scope 上游元素/上下文依赖、WeaveScopeState 双向拓扑属性与分类下游消费者 */
 const ScopeTopologyBlock: FC<ScopeTopologyBlockProps> = props => {
   const { lang = 'zh' } = props;
   const t = scopeTopologyBlockI18n[lang];
 
   return (
     <Layout style={{ maxWidth: '100%', height: 'auto' }}>
-      <FlexLayout direction="row" gap={28} alignItems="center">
+      <FlexLayout direction="row" gap={36} alignItems="center">
         <FlexLayoutItem>
-          <LogicBlock
-            id="st-up"
-            size={{ x: { kind: 'fixed', value: 260 } }}
-            color="#2563eb"
-            name={t.upName}
-            description={t.upDesc}
-            sectionFieldDirections={{ body: 'column' }}
-            body={[
-              { label: t.upParentLabel, value: t.upParentVal },
-              { label: t.upChildrenLabel, value: t.upChildrenVal },
-              { label: t.upRefsLabel, value: t.upRefsVal },
-            ]}
-          />
+          <FlexLayout direction="column" gap={16} alignItems="stretch">
+            <FlexLayoutItem>
+              <LogicBlock
+                id="st-up-ctx"
+                size={{ x: { kind: 'fixed', value: 260 } }}
+                color="#2563eb"
+                name={t.upCtxName}
+                description={t.upCtxDesc}
+                sectionFieldDirections={{ body: 'column' }}
+                body={[
+                  { label: t.upCtxScopeLabel, value: t.upCtxScopeVal },
+                  { label: t.upCtxEnvLabel, value: t.upCtxEnvVal },
+                ]}
+              />
+            </FlexLayoutItem>
+
+            <FlexLayoutItem>
+              <LogicBlock
+                id="st-up-elem"
+                size={{ x: { kind: 'fixed', value: 260 } }}
+                color="#2563eb"
+                name={t.upElemName}
+                description={t.upElemDesc}
+                sectionFieldDirections={{ body: 'column' }}
+                body={[
+                  { label: t.upElemLeafLabel, value: t.upElemLeafVal },
+                  { label: t.upElemSubLabel, value: t.upElemSubVal },
+                  { label: t.upElemRefLabel, value: t.upElemRefVal },
+                ]}
+              />
+            </FlexLayoutItem>
+          </FlexLayout>
         </FlexLayoutItem>
 
         <FlexLayoutItem>
           <LogicBlock
             id="st-self"
-            size={{ x: { kind: 'fixed', value: 236 } }}
+            size={{ x: { kind: 'fixed', value: 280 } }}
             name={t.selfName}
             description={t.selfDesc}
             sectionFieldDirections={{ body: 'column' }}
             body={[
-              { id: 'st-self-enter', label: t.selfEnterLabel, value: t.selfEnterVal },
-              { id: 'st-self-exit', label: t.selfExitLabel, value: t.selfExitVal },
+              { id: 'st-self-ctx', label: 'resolve / compile.context', value: t.selfCtxVal },
+              { id: 'st-self-deps', label: 'dependencies', value: t.selfDepsVal },
+              { id: 'st-self-reads', label: 'referenceReads', value: t.selfReadsVal },
+              { id: 'st-self-cons', label: 'consumers', value: t.selfConsVal },
+              { id: 'st-self-pub', label: 'publishedChildren', value: t.selfPubVal },
             ]}
           />
         </FlexLayoutItem>
 
         <FlexLayoutItem>
-          <LogicBlock
-            id="st-down"
-            size={{ x: { kind: 'fixed', value: 260 } }}
-            color="#15803d"
-            name={t.downName}
-            description={t.downDesc}
-            sectionFieldDirections={{ body: 'column' }}
-            body={[
-              { label: t.downDescLabel, value: t.downDescVal },
-              { label: t.downExtLabel, value: t.downExtVal },
-              { label: t.downParentLabel, value: t.downParentVal },
-            ]}
-          />
+          <FlexLayout direction="column" gap={14} alignItems="stretch">
+            <FlexLayoutItem>
+              <LogicBlock
+                id="st-down-desc"
+                size={{ x: { kind: 'fixed', value: 240 } }}
+                color="#15803d"
+                name={t.downDescName}
+                description={t.downDescDesc}
+                body={[t.downDescBody]}
+              />
+            </FlexLayoutItem>
+
+            <FlexLayoutItem>
+              <LogicBlock
+                id="st-down-path"
+                size={{ x: { kind: 'fixed', value: 240 } }}
+                color="#15803d"
+                name={t.downPathName}
+                description={t.downPathDesc}
+                body={[t.downPathBody]}
+              />
+            </FlexLayoutItem>
+
+            <FlexLayoutItem>
+              <LogicBlock
+                id="st-down-rel"
+                size={{ x: { kind: 'fixed', value: 240 } }}
+                color="#15803d"
+                name={t.downRelName}
+                description={t.downRelDesc}
+                body={[t.downRelBody]}
+              />
+            </FlexLayoutItem>
+
+            <FlexLayoutItem>
+              <LogicBlock
+                id="st-down-parent"
+                size={{ x: { kind: 'fixed', value: 240 } }}
+                color="#15803d"
+                name={t.downParentName}
+                description={t.downParentDesc}
+                body={[t.downParentBody]}
+              />
+            </FlexLayoutItem>
+          </FlexLayout>
         </FlexLayoutItem>
       </FlexLayout>
 
       <Draw
-        way={[{ id: 'st-up', anchor: 'right' }, '-|-', { id: 'st-self-enter', anchor: 'in' }]}
+        way={[{ id: 'st-up-elem', anchor: 'right' }, '-|-', { id: 'st-self-deps', anchor: 'in' }]}
         arrow="->"
         style={{ stroke: 'gray' }}
       />
       <Draw
-        way={[{ id: 'st-self-exit', anchor: 'out' }, '-|-', { id: 'st-down', anchor: 'left' }]}
+        way={[{ id: 'st-up-elem', anchor: 'right' }, '-|-', { id: 'st-self-reads', anchor: 'in' }]}
+        arrow="->"
+        style={{ stroke: 'gray', dashPattern: [4, 3] }}
+      />
+      <Draw
+        way={[{ id: 'st-up-ctx', anchor: 'right' }, '-|-', { id: 'st-self-ctx', anchor: 'in' }]}
+        arrow="->"
+        style={{ stroke: 'gray' }}
+      />
+
+      <Draw
+        way={[{ id: 'st-self-ctx', anchor: 'out' }, '-|-', { id: 'st-down-desc', anchor: 'left' }]}
+        arrow="->"
+        style={{ stroke: 'gray', dashPattern: [4, 3] }}
+      />
+      <Draw
+        way={[{ id: 'st-self-cons', anchor: 'out' }, '-|-', { id: 'st-down-path', anchor: 'left' }]}
+        arrow="->"
+        style={{ stroke: 'gray' }}
+      />
+      <Draw
+        way={[{ id: 'st-self-cons', anchor: 'out' }, '-|-', { id: 'st-down-rel', anchor: 'left' }]}
+        arrow="->"
+        style={{ stroke: 'gray' }}
+      />
+      <Draw
+        way={[{ id: 'st-self-pub', anchor: 'out' }, '-|-', { id: 'st-down-parent', anchor: 'left' }]}
         arrow="->"
         style={{ stroke: 'gray' }}
       />

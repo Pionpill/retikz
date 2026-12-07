@@ -4,70 +4,112 @@ import type { Lang } from '@/i18n';
 export const nodeTopologyBlockI18n: Record<
   Lang,
   {
-    upName: string;
-    upDesc: string;
-    upRefsLabel: string;
-    upRefsVal: string;
-    upScopeLabel: string;
-    upScopeVal: string;
+    upElemName: string;
+    upElemDesc: string;
+    upElemNodeLabel: string;
+    upElemNodeVal: string;
+    upElemCoordLabel: string;
+    upElemCoordVal: string;
+    upElemScopeLabel: string;
+    upElemScopeVal: string;
+    upElemCompLabel: string;
+    upElemCompVal: string;
+    upCtxName: string;
+    upCtxDesc: string;
+    upCtxScopeLabel: string;
+    upCtxScopeVal: string;
+    upCtxEnvLabel: string;
+    upCtxEnvVal: string;
     selfName: string;
     selfDesc: string;
-    selfReadLabel: string;
-    selfReadVal: string;
-    selfPubLabel: string;
-    selfPubVal: string;
-    downName: string;
-    downDesc: string;
-    downPathLabel: string;
-    downPathVal: string;
-    downRelLabel: string;
-    downRelVal: string;
-    downScopeLabel: string;
-    downScopeVal: string;
+    selfDepsVal: string;
+    selfReadsVal: string;
+    selfCtxVal: string;
+    selfConsVal: string;
+    downPathName: string;
+    downPathDesc: string;
+    downPathBody: string;
+    downRelName: string;
+    downRelDesc: string;
+    downRelBody: string;
+    downScopeName: string;
+    downScopeDesc: string;
+    downScopeBody: string;
+    downCompName: string;
+    downCompDesc: string;
+    downCompBody: string;
   }
 > = {
   zh: {
-    upName: '上游依赖（生产者）',
-    upDesc: 'Node 编译读取的外部通道',
-    upRefsLabel: '目标 Node / Coordinate / Scope',
-    upRefsVal: '相对定位读取中心、锚点或边界',
-    upScopeLabel: '祖先 Scope 继承环境',
-    upScopeVal: 'defaults.node · theme.mode · scopeChain · proposal',
-    selfName: 'Node 条目',
-    selfDesc: '消费定位与样式，发布几何与包围盒',
-    selfReadLabel: '读取记录（prepare）',
-    selfReadVal: 'referenceReads · dependencies',
-    selfPubLabel: '对外产出',
-    selfPubVal: '名称几何绑定 · 局部布局包围盒 · 图元',
-    downName: '下游消费者',
-    downDesc: '订阅 Node 几何或包围盒的条目',
-    downPathLabel: 'Path 连线',
-    downPathVal: '读取节点中心、锚点或边界交点',
-    downRelLabel: '后续相对定位元素',
-    downRelVal: 'Node / Coordinate / Scope 引用本节点名称',
-    downScopeLabel: '直接父 Scope',
-    downScopeVal: '收集节点布局包围盒计算包络',
+    upElemName: '元素依赖',
+    upElemDesc: '定位表达式引用的命名生产者',
+    upElemNodeLabel: 'Node',
+    upElemNodeVal: '相对定位读取中心、锚点或边界',
+    upElemCoordLabel: 'Coordinate',
+    upElemCoordVal: '相对定位或极坐标原点读取参考点',
+    upElemScopeLabel: 'Scope',
+    upElemScopeVal: '相对定位读取具名 Scope 包络',
+    upElemCompLabel: 'Composite',
+    upElemCompVal: '读取复合组件对外发布的命名几何',
+    upCtxName: '上下文依赖',
+    upCtxDesc: '解析默认值与编译环境通道',
+    upCtxScopeLabel: 'Scope 依赖',
+    upCtxScopeVal: 'defaults.node · theme.mode · 祖先 scopeChain',
+    upCtxEnvLabel: '编译环境',
+    upCtxEnvVal: '父布局 proposal · nodeDistance · measureText',
+    selfName: 'WeaveNodeState',
+    selfDesc: 'Node 条目拓扑属性与上下文槽',
+    selfDepsVal: 'Map<WeaveEntry, Kind[]> · 上游生产者与读取粒度',
+    selfReadsVal: 'WeaveReferenceRead[] · 名称绑定与几何快照',
+    selfCtxVal: 'nodeDefaults · mode · scopeChain · proposal',
+    selfConsVal: 'Set<WeaveEntry> · 订阅本节点的下游条目',
+    downPathName: 'Path',
+    downPathDesc: '连线端点与途径目标',
+    downPathBody: '读取中心、锚点或边界交点，计算起终点与裁断',
+    downRelName: 'Node / Coordinate',
+    downRelDesc: '后续相对定位元素',
+    downRelBody: '引用本节点名称作为定位或极坐标参考目标',
+    downScopeName: 'Scope',
+    downScopeDesc: '直接父容器与具名定位',
+    downScopeBody: '按 layout 通道收集包围盒计算包络并汇总输出',
+    downCompName: 'Composite',
+    downCompDesc: '跨边界引用复合组件',
+    downCompBody: '通过外部名称引用或输入绑定响应本节点几何变化',
   },
   en: {
-    upName: 'Upstream Producers',
-    upDesc: 'External channels read by Node',
-    upRefsLabel: 'Target Node / Coordinate / Scope',
-    upRefsVal: 'Relative position reads center, anchor, or boundary',
-    upScopeLabel: 'Ancestor Scope Context',
-    upScopeVal: 'defaults.node · theme.mode · scopeChain · proposal',
-    selfName: 'Node Entry',
-    selfDesc: 'Consumes placement/style, publishes geometry',
-    selfReadLabel: 'Observed reads (prepare)',
-    selfReadVal: 'referenceReads · dependencies',
-    selfPubLabel: 'Published outputs',
-    selfPubVal: 'Named geometry · local layout bounds · primitives',
-    downName: 'Downstream Consumers',
-    downDesc: 'Entries reading Node geometry or bounds',
-    downPathLabel: 'Path connectors',
-    downPathVal: 'Read center, anchor, or boundary intersections',
-    downRelLabel: 'Later relative entries',
-    downRelVal: 'Node / Coordinate / Scope referencing this name',
-    downScopeLabel: 'Enclosing Scope',
-    downScopeVal: 'Collects local bounds for envelope calculation',
+    upElemName: 'Element Dependencies',
+    upElemDesc: 'Named positioning producers',
+    upElemNodeLabel: 'Node',
+    upElemNodeVal: 'Relative position reads center, anchor, or boundary',
+    upElemCoordLabel: 'Coordinate',
+    upElemCoordVal: 'Relative position or polar origin reads point',
+    upElemScopeLabel: 'Scope',
+    upElemScopeVal: 'Relative position reads named Scope envelope',
+    upElemCompLabel: 'Composite',
+    upElemCompVal: 'Reads named geometry published by Composite',
+    upCtxName: 'Context Dependencies',
+    upCtxDesc: 'Resolve defaults & compile context',
+    upCtxScopeLabel: 'Scope inheritance',
+    upCtxScopeVal: 'defaults.node · theme.mode · ancestor scopeChain',
+    upCtxEnvLabel: 'Compile environment',
+    upCtxEnvVal: 'Parent proposal · nodeDistance · measureText',
+    selfName: 'WeaveNodeState',
+    selfDesc: 'Node entry topology & context slots',
+    selfDepsVal: 'Map<WeaveEntry, Kind[]> · producers & granularities',
+    selfReadsVal: 'WeaveReferenceRead[] · bindings & geometry snapshots',
+    selfCtxVal: 'nodeDefaults · mode · scopeChain · proposal',
+    selfConsVal: 'Set<WeaveEntry> · subscribed downstream entries',
+    downPathName: 'Path',
+    downPathDesc: 'Connector endpoints & targets',
+    downPathBody: 'Reads center, anchor, or boundary for clipping',
+    downRelName: 'Node / Coordinate',
+    downRelDesc: 'Later relative-positioned entries',
+    downRelBody: 'References this node for relative or polar placement',
+    downScopeName: 'Scope',
+    downScopeDesc: 'Enclosing container & envelope',
+    downScopeBody: 'Collects local bounds via layout channel for envelope',
+    downCompName: 'Composite',
+    downCompDesc: 'Externally bound composites',
+    downCompBody: 'Reacts to node geometry via reads or input bindings',
   },
 };
