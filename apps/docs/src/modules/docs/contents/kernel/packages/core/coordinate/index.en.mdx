@@ -1,6 +1,6 @@
 ---
 title: Element / Coordinate
-description: "Trace Coordinate end-to-end across Core resolution and compilation: five position forms and local/world dual-space evaluation"
+description: 'Trace Coordinate end-to-end across Core resolution and compilation: five position forms and local/world dual-space evaluation'
 ---
 
 **Coordinate is a lightweight helper element: it declares only a zero-size named point with no visual primitives, yet it reuses Core's shared position resolution and dual-space evaluation (also used by Node positioning, Scope placement, and Path targets).** Opening the **Element** series from the simplest case, this page walks through `resolveCoordinate → compileCoordinate` across static normalization and dual-space evaluation.
@@ -79,7 +79,7 @@ Coordinate does not participate in style inheritance or theming (see [Contract /
 resolvePosition({ angle: 90, radius: 40 }, { nodeDistance: 24 });
 // => { origin: [0, 0], angle: 90, radius: 40 }
 
-resolvePosition({ of: "A", direction: "right" }, { nodeDistance: 24 });
+resolvePosition({ of: 'A', direction: 'right' }, { nodeDistance: 24 });
 // => { of: 'A', direction: 'right', distance: 24 }
 ```
 
@@ -150,27 +150,27 @@ Both endpoints of `between` are <ApiSourceLink label="AbsoluteTargetSchema" path
 ## Further reading
 
 <LinkedSections
-    items={[
-        {
-            title: "Compile / Stage Model",
-            description: "Review where Coordinate sits in the five-entity dependency topology",
-            url: "/kernel/packages/core/compilation",
-        },
-        {
-            title: "Element / Node",
-            description:
-                "See how Node layers shape/text resolution, self-anchor alignment, and sizing onto position evaluation",
-            url: "/kernel/packages/core/node",
-        },
-        {
-            title: "Element / Path",
-            description: "See how Path target binding consumes evaluatePositionTarget and boundaries",
-            url: "/kernel/packages/core/path",
-        },
-        {
-            title: "Execution / Element Assembly",
-            description: "Follow how Reconciler publishes CompiledCoordinate into the namespace and parent layout",
-            url: "/kernel/packages/reconciler/compile-elements",
-        },
-    ]}
+  items={[
+    {
+      title: 'Compile / Stage Model',
+      description: 'Review where Coordinate sits in the five-entity dependency topology',
+      url: '/kernel/packages/core/compilation',
+    },
+    {
+      title: 'Element / Node',
+      description:
+        'See how Node layers shape/text resolution, self-anchor alignment, and sizing onto position evaluation',
+      url: '/kernel/packages/core/node',
+    },
+    {
+      title: 'Element / Path',
+      description: 'See how Path target binding consumes evaluatePositionTarget and boundaries',
+      url: '/kernel/packages/core/path',
+    },
+    {
+      title: 'Execution / Traversal & Assembly',
+      description: 'Follow how Reconciler publishes CompiledCoordinate into the namespace and parent layout',
+      url: '/kernel/packages/reconciler/execute-traversal',
+    },
+  ]}
 />

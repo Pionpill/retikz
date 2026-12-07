@@ -1,0 +1,106 @@
+---
+title: 执行 / 编译调度
+description: 跟随一次全量编译，看 Reconciler 如何编排 Core 计算、为前向引用路径保留绘制槽位，并将子树产物组装为整图快照
+---
+
+[Core 编译 / 阶段模型](/kernel/packages/core/compilation)解释了单元素的解析与编译阶段。但把连接 A、B 的路径写在两个节点之前时，会遇到一个跨元素的调度矛盾：**读到路径时，两端节点还没算完；等节点算完补画路径时，路径仍必须画在节点下方**。本篇跟随一次完整编译，看 Reconciler 如何同时满足声明顺序与求值顺序。
+
+<ComponentAlert
+  type="tip"
+  title="阅读约定"
+  description="除非特别说明，执行组 5 篇均以全量编译为主线；增量编译的缓存复用与依赖传播差异在 Weave 组展开。"
+/>
+
+## 全量编译主链
+
+一次全量编译从会话收到场景声明开始，依次经过「准备本次执行环境 → 遍历并组装子树 → 组装整图快照」三跳：
+
+<ComponentPreview files="scheduling-overview" mode="simple" type="flow" />
+
+对应到实际函数边界与数据结构：会话先通过 <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={21}>`createCompileRuntime`</ApiSourceLink> 构造下方左侧的 `CompileRuntime`（配置与工作区），再调用 <ApiSourceLink label="compileScene" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={66}>`compileScene`</ApiSourceLink> 驱动子树执行器与整图收尾，最终返回冻结的 `SceneCompilationSnapshot`：
+
+<ComponentPreview files="compile-scene" mode="simple" type="code" />
+
+- **创建与遍历分离**：运行环境集中承载注册表、名称栈、资源表与诊断收集器；执行器只专注按树顺序访问声明并在合适时机调用 Core。
+- **子树与整图分离**：子树执行器只负责收集图元、边界与领域产物；根级 `viewBox`、留白、资源表与根动画统一留给收尾函数一次性组装。
+
+## 声明顺序与求值顺序
+
+沿用贯穿场景：根的三个子项依次是**路径、节点 A、节点 B**，无额外 `zIndex`。两节点中心分别为 `[0, 0]` 和 `[180, 0]`，宽度均为 `60`；连线写在最前面，却准确停在 A 的右边界 `[30, 0]` 与 B 的左边界 `[150, 0]`，且绘制在节点下方。
+
+<ComponentPreview
+  files={[
+    '/kernel/packages/core/compilation/compilation-example',
+    '/kernel/packages/core/compilation/compilation-example.data',
+  ]}
+  mode="simple"
+  type="illustration"
+/>
+
+执行器先由 <ApiSourceLink label="compileRootChildren" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={108}>`compileRootChildren`</ApiSourceLink> 按声明顺序扫描子项，再在收尾阶段通过 `finishDrawing` 完成回填与排序，同一份图元列表会依次经历三次变化：
+
+| 时机      | 执行器的动作                                                                                                                                                                                                                                    | 图元列表（简写） |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 读到路径  | <ApiSourceLink label="queuePathChild" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={46}>`queuePathChild`</ApiSourceLink> 将路径入队并保留当前求值上下文，在输出列表记下占位槽                                  | 占位             |
+| 读到 A、B | 调用 Core 编译节点；<ApiSourceLink label="assembleNode" path="packages/kernel/reconciler/src/execute/traverse/leaf/node.ts" startLine={20}>`assembleNode`</ApiSourceLink> 写入节点图元并在名称栈（按作用域存储「名称 → 几何」的查找栈）登记几何 | 占位、A、B       |
+| 子树收尾  | `finishDrawing` 调用 <ApiSourceLink label="flushPendingPathEmissions" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={232}>`flushPendingPathEmissions`</ApiSourceLink> 查出两端几何并回填原位                    | 路径、A、B       |
+
+根与嵌套分组（Scope）共用同一套子执行帧存储模型。下面把同样的三个声明放进一个 Scope，观察待处理任务列表如何通过占位对象 `P` 指回输出数组：
+
+<ComponentPreview files="scope-storage" mode="simple" type="illustration" />
+
+1. **占位入队**：读到路径时，待处理任务同时保存目标输出数组引用与其中的占位标记 `P`。
+2. **节点登记**：读到 A、B 时，节点图元顺序写入同一数组，同时把可查询的节点几何按名称写入名称栈。
+3. **原位回填**：本层子项遍历结束后，批量计算待处理路径，按任务保存的引用把路径图元原地替换掉 `P`。
+
+原位回填把「求值先后」与「绘制先后」彻底解耦：路径可以等本层节点就绪后再算端点，同时保留同一层级内的声明绘制顺序；若元素显式设置了 `zIndex`，收尾阶段再按 `zIndex` 做稳定排序。
+
+## Scope 嵌套时的三步节奏
+
+当路径与 A、B 位于嵌套 Scope 内部时，多了一层相互依赖：Scope 的某些变换（如绕整组包络中心旋转或按自身锚点对齐）必须等子项全部排完、算出整体包络边界后才能最终确定，而本层路径又必须使用更新后的坐标变换去查节点端点。执行器通过 <ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={362}>`visitScope`</ApiSourceLink> 按三步衔接（下方虚线标出可选的局部名称帧生命周期）：
+
+<ComponentPreview files="scope-rhythm-flow" mode="simple" type="flow" />
+
+1. **进入子树**：为当前 Scope 建立子执行帧，传递继承配置与不依赖包络的前置变换链；若开启局部命名空间则向名称栈压入局部名称帧，随后按顺序访问子项（路径占位、节点登记）。
+2. **先定 Scope，再填路径**：子项遍历返回后，先调用 Core 的 `compileScope` 求出 Scope 包络与最终变换，把补出的变换同步修正到已登记几何与待处理路径上，再在本层局部名称帧弹出前完成路径回填。
+3. **退出并上交**：弹出局部名称帧，将本层已排序的图元、可见边界与布局贡献汇入父帧，继续处理后续兄弟元素。
+
+## 从子树到整图快照
+
+根子项遍历完成后，根执行器调用 `finishDrawing` 一次性完成待处理路径回填、`zIndex` 稳定排序与可见边界汇总，并只保留绘制所需的图元、可见边界与复合组件领域产物（跳过仅供父布局容器测量重放用的对齐线与布局贡献），交给 <ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={16}>`finalizeSceneCompilation`</ApiSourceLink> 完成整图收尾：
+
+- **视口、资源与根动画**：声明指定了根 `viewBox` 时直接校验取整采用，否则按汇总可见边界加留白算出 `scene.layout`；从本次工作区取出画笔与裁剪资源表挂入 `scene.resources`，并解析根级镜头动画轨道写入 `scene.animations`。
+- **快照分流**：最终返回冻结的 `SceneCompilationSnapshot`，将渲染用的 `result.scene`、领域数据 `result.artifacts`、排序后的 `diagnostics` 与可选 `provenance` 清晰分开，渲染器只需消费绘制数据。
+
+观察下图中前向路径从「预留槽位」到「端点求值与原位回填」的完整时序：
+
+<ComponentPreview files="path-scheduling" mode="simple" type="flow" />
+
+整条链路只在节点几何就绪后才触发路径求值，并把结果写回预留槽位，同时保证了依赖正确性与绘制层级。读源码时沿 `compileScene` → `CompileElementExecutor.compileRootChildren` → `finishDrawing` → `finalizeSceneCompilation` 顺着走，即可完整覆盖全量编译的主干调度；运行环境构造与子树/叶子组装细节将在接下来两篇展开。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '执行 / 运行环境',
+      description: '拆解 createCompileRuntime 创建的共享上下文与三组运行状态',
+      url: '/kernel/packages/reconciler/execute-runtime',
+    },
+    {
+      title: '执行 / 遍历组装',
+      description: '深入嵌套 Scope 遍历与节点、坐标、路径的具体组装与回填实现',
+      url: '/kernel/packages/reconciler/execute-traversal',
+    },
+    {
+      title: '执行 / 产物来源',
+      description: '查看整图快照、资源表、诊断与图元来源追踪的完整交付结构',
+      url: '/kernel/packages/reconciler/execute-artifacts',
+    },
+    {
+      title: '编译 / 阶段模型',
+      description: '对照 Core 的无状态单元素阶段与 Reconciler 职责边界',
+      url: '/kernel/packages/core/compilation',
+    },
+  ]}
+/>

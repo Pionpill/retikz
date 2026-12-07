@@ -1,133 +1,185 @@
 ---
-title: Incremental / State Model
-description: Explore how the author tree, read dependencies and stage records represent incremental compilation state
+title: Incremental / State & Transactions
+description: How Weave maintains dual-slot author entries, applies sequential batch edits, refreshes address indexes incrementally, and guarantees atomic commit or rollback
 ---
 
-Weave is the Reconciler’s incremental compilation mechanism. Core computes geometry and primitives; Weave retains results between edits in a session and determines which ones need to be recomputed.
+**Weave** is the incremental compilation engine inside `@retikz/reconciler`. Looking at final rectangles and text in a `Scene` alone cannot reveal which declaration emitted them or which connector path depends on node `B`. <ApiSourceLink label="WeaveManager" path="packages/kernel/reconciler/src/weave/manager.ts" startLine={48}>`WeaveManager`</ApiSourceLink> therefore maintains a persistent tree keyed by authored IR elements, storing each element's inputs, reference reads, and stage caches on stable entries. On each batch update, Weave recomputes only affected parts inside an isolated candidate transaction—delivering both an up-to-date complete `Scene` snapshot and a minimal `SceneCommit` patch for retained render targets.
 
-## Overview
+## Batch Edit & Transaction Pipeline
 
-The input IR describes what to draw; the output Scene holds the drawing. A rectangle and a text primitive alone do not tell you that they came from one Node, or which path would be affected if that Node moved. Weave therefore builds a tree with one entry per IR element. Each entry keeps the element’s results alongside the conditions that produced them.
+The diagram below traces one <ApiSourceLink label="WeaveBatch" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={478}>`WeaveBatch`</ApiSourceLink> (an ordered batch of incremental edits compiled and committed together) from receiving patches to final commit or rollback on failure: edits mutate candidate `pending` slots and incrementally refresh indexes; once all edits apply, `WeaveTracker` gathers the initial affected set and hands off to stage reuse and dependency scheduling before `commit` and `finish` lock in the new baseline (dashed edges mark rollback paths when any stage fails):
 
-**First mount.** <ApiSourceLink label="WeaveManager" path="packages/kernel/reconciler/src/weave/manager.ts" startLine={49}>`WeaveManager`</ApiSourceLink> builds entries following the input IR hierarchy. A scene containing nodes A and B and a path between them has three entries under the root. With no cached results yet, both nodes and the path must be compiled. The path uses the two node boundaries to place its endpoints. Weave records those reads.
+<ComponentPreview files="weave-batch-flow" mode="simple" type="flow" />
 
-**Later edits.** Moving only B changes its position and boundary. The path’s own IR is unchanged, but the boundary it read from B has moved, so its endpoint must be recomputed. A’s input and context are unchanged: Weave can reuse its geometry and primitives without asking Core to compile A again.
+## Dual-Slot Entries: WeaveEntry & Three State Categories
 
-**Output assembly.** Weave combines A’s retained output with the new results for B and the path up the tree. The caller still receives a complete Scene containing all three elements, not a patch containing only the changes. Caching skips repeated compilation, not unchanged elements in the output.
+Inside Weave's persistent state tree, <ApiSourceLink label="WeaveEntry" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={354}>`WeaveEntry`</ApiSourceLink> is the **fundamental node unit** corresponding one-to-one with a single authored IR element. It serves two core responsibilities: providing a **stable object identity across updates** so address indexes, dependency graphs, and consumer paths always reference the same instance; and holding that element's **inputs, dependency records, and compilation stage caches** so incremental updates recompute only invalidated work.
 
-## Weave entries
+By authored element kind, `WeaveEntry` is a union of five concrete entry types (`node`, `coordinate`, `path`, `scope`, `composite`), while the top-level scene container is represented separately by <ApiSourceLink label="WeaveRoot" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={387}>`WeaveRoot`</ApiSourceLink>. To isolate in-flight candidate edits without mutating the committed baseline, each entry holds just two state slots:
 
-The <ApiSourceLink label="WeaveEntry" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={354}>`WeaveEntry`</ApiSourceLink> is a union of five IR element entry types. The Scene root has a separate type, `WeaveRoot`. A path that uses node B
-refers to B’s entry. When B moves, the entry stays in place; only its node state is replaced.
+- **`current`**: The last committed state (`null` before initial commit).
+- **`pending`**: The candidate state being prepared by the active batch (`null` when untouched).
 
-```ts
-export type WeaveEntry = WeaveCompositeEntry | WeaveCoordinateEntry | WeavePathEntry | WeaveScopeEntry | WeaveNodeEntry;
-
-type WeaveNodeEntry = {
-  readonly type: 'node';
-  current: WeaveNodeState | null;
-  pending: WeaveNodeState | null;
-};
-```
-
-`current` holds the last committed state, or `null` before a new entry’s first commit. `pending` holds the candidate state for this batch. B₀ and B₁ are node B’s states before and after the move.
-
-| Phase                         | `current` | `pending` |
-| ----------------------------- | --------- | --------- |
-| Before the edit               | B₀        | `null`    |
-| Preparing the move            | B₀        | B₁        |
-| After the computation commits | B₁        | `null`    |
-
-On the first write to an existing B, <ApiSourceLink label="WeaveTransaction" path="packages/kernel/reconciler/src/weave/state/transaction.ts" startLine={37}>`WeaveTransaction`</ApiSourceLink> shallow-copies its state. Collections are copied only on write. Subsequent reads in the batch prefer `pending` and fall back to `current`. The path can therefore use B’s new boundary while A keeps its original state.
-
-After computation, the transaction checks all entries to be committed, sets each entry’s `current` to its `pending` state, and clears the candidate slot. A failed preparation discards the candidate. Even after the switch, if the output target fails to commit, the transaction can restore B₀ from the retained reference. The session publishes the new snapshot only after a successful commit.
+| Moment                   | `current` | `pending` |
+| ------------------------ | --------- | --------- |
+| Before edit              | `B₀`      | `null`    |
+| Preparing to move node B | `B₀`      | `B₁`      |
+| After transaction commit | `B₁`      | `null`    |
 
 <Comparison target="react" title="Comparison with React Fiber">
 
-Both keep a committed version available while preparing an update. The difference is **where the switch happens: React switches trees; Weave replaces state on the same entry.**
+Both models keep committed and candidate versions alive simultaneously, with one key structural difference: **React alternates between two trees, while Weave swaps dual state slots on the same entry.**
 
-|                       | React Fiber                                                                                                                                                   | Weave                                                                                                 |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Preparing an update   | When updating an existing component, React creates or reuses a work-in-progress Fiber for its current Fiber. The two point to each other through `alternate`. | Moving B prepares new state in the entry’s `pending` slot. The path still refers to the same B entry. |
-| Committing the update | The root’s `current` pointer switches to the finished work tree, which becomes the new current tree.                                                          | The transaction makes the candidate state `current` on each changed entry and clears `pending`.       |
+| Aspect             | React Fiber                                                       | Weave                                                                                                               |
+| ------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Preparing updates  | Creates or reuses a work-in-progress Fiber linked via `alternate` | Writes candidate state into the entry's `pending` slot; consumer paths keep referencing the exact same entry object |
+| Committing updates | Swaps the root pointer to the finished work-in-progress tree      | Swaps `current = pending` and clears `pending` on every modified entry                                              |
 
-The analogy describes how versions coexist and switch, not React’s priority scheduling or time slicing.
+This compares version coexistence and switching only, not React's priority scheduling or time-slicing.
 
 </Comparison>
 
-## Structural fields
+The contract diagram below expands `WeaveEntry`, <ApiSourceLink label="WeaveNodeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={127}>`WeaveNodeState`</ApiSourceLink>, and the isolating <ApiSourceLink label="WeaveTransaction" path="packages/kernel/reconciler/src/weave/state/transaction.ts" startLine={37}>`WeaveTransaction`</ApiSourceLink>:
 
-Place A and B inside a Scope and leave the path at the root. The root’s ordered `children` are the Scope and the path; the Scope’s children are A and B. In the other direction, both A and B have the same Scope entry as their `parent`.
+<ComponentPreview files="weave-entry" mode="simple" type="code" />
 
-```ts
-// All elements (WeaveElementStateBase)
-parent: WeaveRoot | WeaveScopeEntry;
+Each entry's state is organized into three orthogonal concerns:
 
-// Scope (WeaveScopeState)
-origin: Readonly<InputWeave<Omit<IRScope, 'children'>>>;
-children: ReadonlyArray<WeaveEntry>;
+### Structural State
 
-// Root (WeaveRootState)
-parent: null;
-origin: Omit<IRScene, 'children'>;
-children: ReadonlyArray<WeaveEntry>;
-```
+Root state and <ApiSourceLink label="WeaveScopeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={208}>`WeaveScopeState`</ApiSourceLink> store ordered children in `children: ReadonlyArray<WeaveEntry>`, while every child's `parent` points back to its container (`null` on root). A Scope's own properties live in `origin.own` (excluding `children`), so inserting or removing siblings only edits the parent's `children` array without disturbing existing sibling identities:
 
 <ComponentPreview files="entry-structure" mode="simple" type="illustration" />
 
-The <ApiSourceLink label="WeaveScopeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={208}>`WeaveScopeState`</ApiSourceLink> keeps the Scope’s own IR in `origin.own` and its inherited context in `origin.context`. Its children are stored in order
-in `children`, separately from that input. Inserting a node before B changes the order, but B is still the same entry.
+Every `WeaveScopeEntry` (and `WeaveRoot`) also receives a tree-unique, lifetime-stable `scopeId` indexed in root `scopeIds`; Scopes with `localNamespace` enabled additionally hold a local `ids` lookup table to isolate inner name declarations.
 
-## Topology fields
+### Topological Dependency State
 
-Parentage tells us where the path was declared, but not which nodes determine its endpoints. Three fields in <ApiSourceLink label="WeaveElementStateBase" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={113}>`WeaveElementStateBase`</ApiSourceLink> record what the computation actually read:
+Parent-child hierarchy describes where declarations sit, not which path endpoints move with a node. <ApiSourceLink label="WeaveElementStateBase" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={113}>`WeaveElementStateBase`</ApiSourceLink> records actual compile-time reads across three read-only collections:
 
-```ts
-referenceReads: ReadonlyArray<WeaveReferenceRead>;
-dependencies: ReadonlyMap<WeaveEntry, ReadonlyArray<WeaveDependencyKind>>;
-consumers: ReadonlySet<WeaveEntry>;
-```
-
-- `referenceReads` records which names this entry looked up and what each lookup returned. A failed lookup for B still leaves a record; the root’s `readers` index lets Weave find the path when B is added.
-- `dependencies` maps each entry this one read to the kinds of result it used. For example, the path records A and B as keys and a boundary read for each.
-- `consumers` records the entries that used a result from this entry. Since the path read B’s boundary, B lists the path as a consumer.
+- **`referenceReads`**: Records every name queried by this entry and its outcome (including misses, indexed by name in root `readers` so later inserting a matching node wakes this path).
+- **`dependencies`**: Maps each producer entry to the read granularities consumed (such as center, boundary, or Scope envelope layout).
+- **`consumers`**: Reverse index of entries consuming this entry, enabling targeted invalidation during scheduling.
 
 <ComponentPreview files="entry-relations" mode="simple" type="illustration" />
 
-## Stage state fields
+### Stage Cache State
 
-For node B, <ApiSourceLink label="WeaveNodeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={127}>`WeaveNodeState`</ApiSourceLink> extends the common fields with the node’s input and stage records. The optional fields below are populated as their
-results become available:
+Taking <ApiSourceLink label="WeaveNodeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={127}>`WeaveNodeState`</ApiSourceLink> as an example, caching by compilation stage lets later updates recompute only invalidated phases:
+
+| Field           | Contents                                     | Purpose                                                                                                         |
+| --------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `origin`        | `{ own, context }`                           | Latest authored input plus effective inherited context (defaults + theme)                                       |
+| `resolve?`      | `{ input, context, value }`                  | Core canonicalized output (e.g. `CanonicalNode`) plus defaults and theme mode used                              |
+| `compile?`      | `{ context, resources, diagnostics, value }` | Core compiled output (e.g. `CompiledNode`), transform chain, layout proposal, resources, and replay diagnostics |
+| `contribution?` | `WeaveContribution`                          | Local output handed to parent assembly: primitives, name bindings, bounds, and resources                        |
+
+These four state fields are evaluated progressively along `origin → resolve → compile → contribution` against cached values rather than recomputed from scratch on every edit (solid edges show recomputation when inputs change; dashed edges show stage skips when cached content still matches):
+
+<ComponentPreview files="entry-stage-flow" mode="simple" type="flow" />
+
+- **Stage-by-stage comparison & skip**: Weave first compares `origin.own` and the narrow resolve context (defaults and theme mode), skipping `resolve*` to reuse cached `resolve` when unchanged; it then checks `Canonical*`, transform chains, layout proposal, and prior reference reads, restoring cached resources and skipping `compile*` when everything matches (prior diagnostics disable short-circuiting so warnings stay consistent). If an entry was not dirtied directly (queued only for verification) and its context and reads still match, the scheduler bypasses both stages and replays cached `contribution` directly.
+- **Kind-specific caches**: Scopes additionally cache rectangle envelope bounds (`envelopeBounds`) and reusable published child outputs (`publishedChildren`), while Composites omit basic-element `resolve`/`compile` records and instead store instance-level `memo`, `declarations`, generated element stages (`stage`), and full `contribution`.
+
+## Sequential Batch Edits & Target Addressing
+
+### WeaveBatch Contract
+
+At the top level, `WeaveBatch` contains a single ordered array `patched: Array<WeaveElementPatch>`. Callers bundle all additions, updates, and removals from one interaction into a single batch: each patch immediately observes the candidate tree left by earlier patches, while the entire batch triggers one compilation and commit. <ApiSourceLink label="WeaveElementPatch" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={475}>`WeaveElementPatch`</ApiSourceLink> supports three explicit patch operations:
+
+| Operation (`kind`) | Fields                          | Semantics & Boundaries                                                                                                                                                                       |
+| ------------------ | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `'insert'`         | `parentId`, `index`, `elements` | Inserts basic elements or recursive basic Scope subtrees (excluding Composites) at candidate `children[index]`; an empty array validates bounds with no-op                                   |
+| `'update'`         | `target`, `input`, `bindings?`  | Preserves the target's element kind and replaces `origin.own` with the complete own input (omitted fields remove prior overrides); keeps Scope `children`; only Composites accept `bindings` |
+| `'remove'`         | `target`                        | Removes the target entry (and its entire authored subtree for a Scope); authored Composite declarations require a full `replace` instead of incremental removal                              |
+
+On a mounted incremental `SceneReconciler` `session`, callers submit a `WeaveBatch` via `session.update(batch)`. Below, `session.getScopeId()` (with no arguments) returns the root container's `scopeId`, inserting node `X` at index `1` and immediately moving `X` within the same batch:
 
 ```ts
-export type WeaveNodeState = WeaveElementStateBase & {
-  origin: Readonly<InputWeave<IRNode>>;
-  resolve?: WeaveResolve<
-    IRNode,
+const scopeId = session.getScopeId();
+const next = session.update({
+  patched: [
     {
-      nodeDefaults: MergedScopeDefaults['node'];
-      mode: ThemeMode;
+      kind: 'insert',
+      parentId: scopeId,
+      index: 1,
+      elements: [{ type: 'node', id: 'X', position: [90, 0] }],
     },
-    CanonicalNode
-  >;
-  compile?: WeaveCompile<
     {
-      scopeChain: ReadonlyArray<Transform>;
-      proposal: LayoutProposal | undefined;
+      kind: 'update',
+      target: { kind: 'child', scopeId, index: 1 },
+      input: { type: 'node', id: 'X', position: [90, 60] },
     },
-    CompiledNode
-  >;
-  contribution?: WeaveContribution;
-};
+  ],
+});
 ```
 
-| Node B field    | Value type          | Description                                                                                                                       |
-| --------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `origin.own`    | `IRNode`            | The node’s own IR declaration. Its inherited context lives in `origin.context`.                                                   |
-| `resolve.value` | `CanonicalNode`     | The resolved node. The record also keeps the input, node defaults and theme mode used during resolution.                          |
-| `compile.value` | `CompiledNode`      | Core’s compiled node. The record also keeps the transform chain, layout proposal, resources and diagnostics for this computation. |
-| `contribution`  | `WeaveContribution` | Local output for the parent to assemble, including primitives, bounds, name bindings and resources.                               |
+### Target Addressing & Validation
 
-When B moves, its position must change, but its content and frame measurements can be reused if their inputs still match. For unchanged A, Scene assembly can use the retained contribution directly. The first case saves work within node compilation; the second reuses output during assembly.
+`update` and `remove` resolve targets through <ApiSourceLink label="WeaveTarget" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={440}>`WeaveTarget`</ApiSourceLink> using three addressing forms:
 
-Other entries retain different results. A Scope caches its envelope computation and assembles output from its children. A Composite retains a contribution for the whole instance, without separate basic-element resolution or compilation records. For the resulting snapshot, see [Execution / Output Provenance](/kernel/packages/reconciler/compile-artifacts).
+| Target Kind  | Example                                | Resolution Rule & Boundaries                                                                                                    |
+| ------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Child index  | `{ kind: 'child', scopeId, index: 1 }` | Selects `children[index]` of the candidate container; earlier inserts/removes shift subsequent indices immediately              |
+| Drawing ID   | `{ kind: 'id', scopeId, id: 'B' }`     | Starts at `scopeId` and walks up `parent` through enclosing `localNamespace` scopes and root `ids` tables                       |
+| Scope itself | `{ kind: 'scope', scopeId }`           | Targets the Scope entry identified by `scopeId`; root cannot be updated or removed, though its ID is valid as `insert.parentId` |
+
+When applying each patch, <ApiSourceLink label="WeaveEditor.applyPatch" path="packages/kernel/reconciler/src/weave/state/editor.ts" startLine={51}>`WeaveEditor.applyPatch`</ApiSourceLink> enforces index bounds, matching element kinds, and binding constraints. For basic-element `update` patches, when reuse is enabled (not forced full and no diagnostics from the previous run) and the new `origin.own` is structurally equal to the previous one, it takes a fast path that swaps the input reference without scheduling downstream recomputation.
+
+## Address Index & Initial Affected Set
+
+In the example above, inserting `X` never modified node `B`'s declaration, yet shifted `B`'s IR path from `children[1]` to `children[2]`. <ApiSourceLink label="WeaveAddressIndex" path="packages/kernel/reconciler/src/weave/state/address.ts" startLine={11}>`WeaveAddressIndex`</ApiSourceLink> maintains the derived entry-to-IR-path lookup (`paths`) alongside declaration-ordered name bindings (`names`):
+
+<ComponentPreview files="address-index" mode="simple" type="illustration" />
+
+The contract diagram below expands `WeaveAddressIndex` together with its backing <ApiSourceLink label="WeaveLookup" path="packages/kernel/reconciler/src/weave/state/lookup.ts" startLine={21}>`WeaveLookup`</ApiSourceLink> and <ApiSourceLink label="WeaveNameIndex" path="packages/kernel/reconciler/src/weave/state/namespace.ts" startLine={25}>`WeaveNameIndex`</ApiSourceLink> classes:
+
+<ComponentPreview files="address-index-block" mode="simple" type="code" />
+
+- **Suffix-only refresh**: On insert or remove, `WeaveAddressIndex` refreshes only siblings from the edited `index` onward and their subtrees, reusing indexes for untouched branches. The second edit only updates `X`'s coordinates, reusing the path index as-is.
+- **Stepwise lookup, batch-end settlement**: Renaming `id`, `aliasIds`, or toggling a Scope's `localNamespace` updates indexes immediately so later edits in the same batch see the new names; invalidating downstream consumers, however, compares pre-batch vs post-batch bindings at batch end so transient renames (`X → Y → Z`) do not wake unrelated readers of the intermediate name `Y`.
+
+Throughout editing, <ApiSourceLink label="WeaveTracker" path="packages/kernel/reconciler/src/weave/state/tracker.ts" startLine={8}>`WeaveTracker`</ApiSourceLink> collects two initial sets, keeping directly modified entries distinct from read-verification candidates:
+
+1. **Directly dirty (`dirtyEntries`)**: Entries inserted, input-replaced, or moved to a new IR path are added to both `dirtyEntries` and `checkRequests` via `invalidateEntry` (deduplicated per entry); entries in `dirtyEntries` cannot bypass stage checks. Removed entries call `detachEntryDependencies` to sever all dependency edges and clear themselves from pending sets.
+2. **Name-binding checks (`checkRequests`)**: After name-index updates, `invalidateBindings` inspects only entries registered in root `readers` for the affected names (including prior misses) and adds them to `checkRequests` only (not `dirtyEntries`) when the resolved binding identity or declaration path changed between batch start and end, letting the scheduler short-circuit if the read geometry stayed equivalent.
+
+## Transaction Boundary: Copy-on-Write, Commit & Rollback
+
+All batch editing, index updates, and scheduling run inside one <ApiSourceLink label="WeaveTransaction" path="packages/kernel/reconciler/src/weave/state/transaction.ts" startLine={37}>`WeaveTransaction`</ApiSourceLink> (at most one active candidate transaction per `WeaveRoot`). The contract diagram below details its class members, copy-on-write container dispatch, and three-phase lifecycle:
+
+<ComponentPreview files="weave-transaction-block" mode="simple" type="code" />
+
+- **Copy-on-write isolation**: The first `editState` call on an entry or root saves its prior `current` pointer into `previous` and shallow-copies the state shell into `pending`. Similarly, `editStateAttribute` shallow-copies `Map`, `Set`, `Array`, or forkable internal `WeaveLookup` containers only on the first mutation in the batch (tracking them in `ownedCollections`); untouched entries keep sharing `current` with zero allocations.
+- **Three-phase lifecycle (`preparing → committed → closed`)**:
+  1. **`commit()`**: Verifies every touched entry in `previous` has finished compiling, then atomically swaps `current = pending`, clears `pending`, and enters `'committed'`—retaining `previous` pointers in case the downstream render target fails to commit.
+  2. **`finish()`**: Called only after the render target commits as well; clears `previous`, releases the root lock, and enters `'closed'`, cementing the new baseline.
+  3. **`rollback()`**: On failure during either preparation or target commit, iterates `previous` to restore every touched entry's original `current`, clears `pending`, and closes the transaction so callers always observe an intact prior revision.
+
+## Further Reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Incremental / Element Reuse',
+      description: 'See how affected basic elements reuse work across the resolve → compile → prepare funnel',
+      url: '/kernel/packages/reconciler/weave-element-reuse',
+    },
+    {
+      title: 'Incremental / Composite Reuse',
+      description:
+        'See how Composite instances and generated trees reuse outputs via SlotCursor, pages, and scopeBlock',
+      url: '/kernel/packages/reconciler/weave-composite-reuse',
+    },
+    {
+      title: 'Incremental / Dependency Scheduling',
+      description: 'Follow WeaveTaskQueue from the initial affected set through demand-driven propagation and cutoff',
+      url: '/kernel/packages/reconciler/weave-scheduling',
+    },
+    {
+      title: 'Coordination / Atomic Commit',
+      description: 'See how WeaveTransaction pairs with ReconcilerCommitTarget for two-phase atomic commits',
+      url: '/kernel/packages/reconciler/reconcile-commit',
+    },
+  ]}
+/>

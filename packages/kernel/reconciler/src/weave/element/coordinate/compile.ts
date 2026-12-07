@@ -2,8 +2,8 @@ import { compileCoordinate, resolveCoordinate } from '@retikz/core';
 import type { IRCoordinate } from '@retikz/core';
 import { compareProperties } from '@retikz/foundation';
 
-import type { CompileRuntime, SubtreeCompileContext } from '../../../compile';
-import { createTreePositionContext } from '../../../compile';
+import type { CompileRuntime, SubtreeCompileContext } from '../../../execute';
+import { createTreePositionContext } from '../../../execute';
 import { createWeaveObservation, matchWeaveReferences, restoreWeaveResources } from '../../shared';
 import type { WeaveStages, WeaveCoordinateState } from '../../shared';
 import { compareCanonicalCoordinates } from './compare';

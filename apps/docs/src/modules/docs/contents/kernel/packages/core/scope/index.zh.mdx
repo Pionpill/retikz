@@ -135,7 +135,7 @@ Core 本身不持有跨次状态，但 <ApiSourceLink label="PreparedScopeCompil
 | <ApiSourceLink label="mergeScopeEnvelopeBounds" path="packages/kernel/core/src/compile/scope/envelope/layout.ts" startLine={70}>`mergeScopeEnvelopeBounds`</ApiSourceLink>           | 同坐标系前后两段极值 → 合并结果；`undefined` 代表空集合，数值相等时保留前段（维持声明序与正负零语义）                                                                                                     |
 | <ApiSourceLink label="compileScopeRectangleEnvelope" path="packages/kernel/core/src/compile/scope/envelope/layout.ts" startLine={85}>`compileScopeRectangleEnvelope`</ApiSourceLink> | 极值或 `undefined` → <ApiSourceLink label="CompiledScopeGeometry" path="packages/kernel/core/src/compile/scope/types.ts" startLine={20}>`CompiledScopeGeometry`</ApiSourceLink>；空集合返回原点零尺寸矩形 |
 
-向父层汇报布局由 <ApiSourceLink label="projectScopeCompileLayouts" path="packages/kernel/core/src/compile/scope/output.ts" startLine={43}>`projectScopeCompileLayouts`</ApiSourceLink> 决定：具名 Scope（`id !== undefined`）仅向上贡献自身变换后的 `[envelope]`，匿名 Scope 透传全部变换后的 `children`。局部子项是否落在旧包络内由 Reconciler 裁决（见 [执行 / 作用域与遍历](/kernel/packages/reconciler/compile-traversal)）。
+向父层汇报布局由 <ApiSourceLink label="projectScopeCompileLayouts" path="packages/kernel/core/src/compile/scope/output.ts" startLine={43}>`projectScopeCompileLayouts`</ApiSourceLink> 决定：具名 Scope（`id !== undefined`）仅向上贡献自身变换后的 `[envelope]`，匿名 Scope 透传全部变换后的 `children`。局部子项是否落在旧包络内由 Reconciler 裁决（见 [执行 / 遍历组装](/kernel/packages/reconciler/execute-traversal)）。
 
 <ComponentAlert
   type="tip"
@@ -210,9 +210,9 @@ Reconciler 带着继承配置与初步变换遍历子节点，把每个子项算
       url: '/kernel/packages/core/compilation-output',
     },
     {
-      title: '执行 / 作用域与遍历',
+      title: '执行 / 遍历组装',
       description: '对照 Reconciler 怎样维护命名栈、具名占位与子树组装',
-      url: '/kernel/packages/reconciler/compile-traversal',
+      url: '/kernel/packages/reconciler/execute-traversal',
     },
   ]}
 />

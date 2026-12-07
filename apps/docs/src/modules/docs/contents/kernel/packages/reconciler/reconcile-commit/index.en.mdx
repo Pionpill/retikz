@@ -1,0 +1,88 @@
+---
+title: Coordination / Atomic Commit
+description: How SceneReconciler coordinates two-phase atomic commits across Weave and render targets, enters Broken on rollback failure, and isolates non-fatal diagnostics
+---
+
+[Coordination / Session & Target](/kernel/packages/reconciler/reconcile-session) showed how `SceneReconciler` manages both Weave state and an external `ReconcilerCommitTarget`. If Weave flipped to revision 2 while the render target threw mid-patch, callers would see revision 2 in memory while the screen stayed stuck on revision 1. This final page explains <ApiSourceLink label="SceneReconciler" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={25}>`SceneReconciler`</ApiSourceLink>'s two-phase atomic commit protocol, dual rollback boundaries, non-fatal diagnostic isolation, and structured error codes.
+
+## Two-Phase Atomic Publish Sequence
+
+Every publishing method—`mount`, `replace`, `update`, and `updateTarget`—first constructs a candidate result (`candidate`) and hands it to internal <ApiSourceLink label="publish" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={253}>`publish`</ApiSourceLink> (to avoid naming ambiguity below, `commitTarget` denotes the long-lived `ReconcilerCommitTarget`, `targetCommit` denotes the per-commit `ReconcilerPreparedCommit` handle, and `weaveUpdate` denotes the incremental `WeavePreparedUpdate`; solid edges trace normal commits while dashed edges trace dual rollback and `Broken` fallback):
+
+<ComponentPreview files="commit-transaction-flow" mode="simple" type="flow" />
+
+1. **Phase 1: Target prepare (`ReconcilerStatus.Preparing`)**: When a `commitTarget` is attached, `publish` validates or constructs the `SceneCommit` (`snapshot`, `patch`, or an empty `patches: []` patch when `updateTarget` reuses the existing snapshot) and calls `commitTarget.prepare(message)` to obtain `targetCommit`. The target stages temporary resources or validates patches **without exposing visible host changes**; any re-entrant `session.read()` still sees the previously committed revision.
+2. **Phase 2: Dual commit (`ReconcilerStatus.Committing`)**: Once prepared, the session enters `Committing` (rejecting all reads, updates, and `dispose()` re-entry) and commits both sides in strict order:
+   - First `weaveUpdate?.commit()`: the Weave transaction swaps `current = pending` on touched entries while **retaining its `previous` recovery map** and keeping `WeaveSceneOutput` baselines untouched;
+   - Next `targetCommit?.commit()`: the render target atomically applies staged mutations to the host canvas or retained tree.
+3. **Finalization & post-publish dispatch**: Only when both `commit()` calls succeed does `publish` finalize:
+   - Calls `weaveUpdate?.finish()` to clear Weave recovery pointers and invoke `WeaveSceneOutput`'s `publish()` closure;
+   - Swaps the session's active result and `WeaveManager` to the candidate, cancels any prior deferred warmup queue (`DeferredPreparation`), and starts the new warmup queue when this publish came from an incremental `mount` / `replace`;
+   - Calls <ApiSourceLink label="releaseCommit" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={363}>`releaseCommit`</ApiSourceLink> to run `targetCommit.dispose()` on the temporary prepared commit;
+   - If a fresh compilation snapshot was produced, dispatches `candidate.compilation.diagnostics` to `options.onWarn` (falling back to `console.warn` when unconfigured in dev mode); once published, `replace` / `update` also calls <ApiSourceLink label="reportTrace" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={335}>`reportTrace`</ApiSourceLink> to report compilation workload to the optional `trace` sink.
+
+## Target Contracts, Dual Rollback & the Broken Boundary
+
+The commit-target handles, isolated diagnostics, and error codes fit together as follows (solid edge shows synchronous handle creation; dashed edge shows temporary commit release failures routed to `ReconcilerDiagnostic`):
+
+<ComponentPreview files="commit-contract" mode="simple" type="code" />
+
+External renderers (such as `@retikz/render`) integrate into atomic commits by implementing two compact contracts:
+
+- Target contract <ApiSourceLink label="ReconcilerCommitTarget" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={30}>`ReconcilerCommitTarget`</ApiSourceLink>: supplies `prepare(message: SceneCommit)` returning a per-commit handle, plus an optional long-lived `dispose()`.
+- Prepared handle <ApiSourceLink label="ReconcilerPreparedCommit" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={20}>`ReconcilerPreparedCommit`</ApiSourceLink>: supplies `commit()` (applies host mutations and must remain rollback-safe if it throws), `rollback()` (discards staged changes or reverts unfinalized mutations), and `dispose()` (releases temporary buffers while keeping the committed frame intact).
+
+If **any step** in Phase 1 (`commitTarget.prepare`) or Phase 2 (`weaveUpdate.commit` / `targetCommit.commit`) throws, `publish` executes a deterministic dual rollback:
+
+1. Runs `targetCommit?.rollback()` inside its own `try/catch`, followed by `weaveUpdate?.rollback()` inside its own `try/catch`, so a failure on one side never prevents the other from attempting recovery; any thrown errors accumulate in `recoveryErrors`.
+2. Regardless of rollback outcome, calls `releaseCommit(targetCommit)` to dispose the temporary handle (isolating cleanup failures into `diagnosticQueue` rather than masking the commit error).
+3. **Clean recovery (`recoveryErrors.length === 0`)**: Outer cleanup (`endUpdate()`) returns the session to `Idle` with both snapshot and host intact at the previous revision, then rethrows the original `RetikzError` (wrapping non-`RetikzError` causes in `RetikzReconcilerErrorCode.Compile`).
+4. **Recovery failure (`recoveryErrors.length > 0`)**: Consistency can no longer be guaranteed; the session immediately transitions to **`Broken`** and throws `RetikzReconcilerErrorCode.Contract` carrying all recovery faults under `details.recoveryErrors`. From this point on, only `dispose()` (and `diagnostics()`) may be called.
+
+## Non-Fatal Diagnostic Isolation & Retryable Cleanup
+
+Not every callback exception should roll back an already-published frame. Note the distinction between two diagnostics channels: `compilation.diagnostics` holds compile-time element warnings (`CompileWarning[]`), whereas `session.diagnostics()` drains the <ApiSourceLink label="ReconcilerDiagnostic" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={76}>`ReconcilerDiagnostic`</ApiSourceLink> queue isolating **post-commit observer and cleanup failures**—which never revert an already-published revision:
+
+| Diagnostic `phase` | Diagnostic `code`           | `severity`  | Trigger & Isolation Behavior                                                                                                                                                                                              |
+| ------------------ | --------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `'warn'`           | `RECONCILER_WARNING_FAILED` | `'warning'` | `options.onWarn` threw after commit; isolated so remaining compile warnings still dispatch                                                                                                                                |
+| `'trace'`          | `RECONCILER_TRACE_FAILED`   | `'warning'` | `reportTrace` caught an exception from the `trace` sink; published frame and unmount continue unaffected                                                                                                                  |
+| `'release'`        | `RECONCILER_CLEANUP_FAILED` | `'warning'` | `releaseCommit` caught an error from `targetCommit.dispose()` on a prepared commit; committed output stays intact                                                                                                         |
+| `'dispose'`        | `RECONCILER_CLEANUP_FAILED` | `'error'`   | <ApiSourceLink label="SceneReconciler.dispose" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={224}>`session.dispose()`</ApiSourceLink> caught an error from long-lived `commitTarget.dispose()` |
+
+Target teardown supports **idempotent retry**: `session.dispose()` first enters `Disposed`, clears in-memory snapshots, and cancels deferred warmup before calling `commitTarget.dispose()`. If the target throws, `targetDisposed` stays `false` and the pending `Unmount` trace flag (`pendingUnmount`) is preserved—callers can inspect `diagnostics()` and call `session.dispose()` again to retry. Once cleanup succeeds, `targetDisposed` flips to `true`, the `Unmount` trace fires, and further `dispose()` calls become no-ops.
+
+## Structured Error Contract
+
+Whereas `ReconcilerDiagnostic` isolates non-fatal post-commit faults, any synchronous error that prevents an operation from completing throws <ApiSourceLink label="RetikzReconcilerError" path="packages/kernel/reconciler/src/error.ts" startLine={47}>`RetikzReconcilerError`</ApiSourceLink> (extending `RetikzError` from `@retikz/foundation`) with one of four stable <ApiSourceLink label="RetikzReconcilerErrorCode" path="packages/kernel/reconciler/src/error.ts" startLine={5}>`RetikzReconcilerErrorCode`</ApiSourceLink> values:
+
+| Error Code Constant                  | String Value                  | Typical Triggers                                                                                                                                                                                                  |
+| ------------------------------------ | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RetikzReconcilerErrorCode.Contract` | `'RECONCILER_CONTRACT_ERROR'` | Invalid session status (re-entry during `Committing`, calls in `Broken` / `Disposed`), double `mount`, stale `expected`, `update` in `Full` mode, invalid `CompileOptions`, or rollback failure entering `Broken` |
+| `RetikzReconcilerErrorCode.Compile`  | `'RECONCILER_COMPILE_ERROR'`  | Composite nesting depth limit exceeded, descendant referencing an unclosed ancestor Scope, Weave dependency `cycle`, invalidating a running stage, or unknown non-`RetikzError` thrown during compile/publish     |
+| `RetikzReconcilerErrorCode.Json`     | `'RECONCILER_JSON_ERROR'`     | Structured JSON capture or serialization failure                                                                                                                                                                  |
+| `RetikzReconcilerErrorCode.Default`  | `'RECONCILER_ERROR'`          | Fallback package-level error outside the categories above                                                                                                                                                         |
+
+With `SceneCommit` atomically handed off through `commitTarget.prepare` and `targetCommit.commit`, `@retikz/reconciler` completes its responsibility—passing the baton cleanly to the rendering layer in **`@retikz/render`**.
+
+## Further Reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Coordination / Session & Target',
+      description: 'Review the five-state machine, all eight public methods, and Full vs Incremental modes',
+      url: '/kernel/packages/reconciler/reconcile-session',
+    },
+    {
+      title: 'Incremental / State & Transactions',
+      description: 'See how WeaveTransaction implements commit, rollback, and finish underneath',
+      url: '/kernel/packages/reconciler/weave-state',
+    },
+    {
+      title: 'Compilation Coordination · reconciler',
+      description: 'Return to the package overview covering Execution, Incremental, and Coordination',
+      url: '/kernel/packages/reconciler',
+    },
+  ]}
+/>

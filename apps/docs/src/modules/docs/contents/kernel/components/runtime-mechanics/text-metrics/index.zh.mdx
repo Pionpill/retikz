@@ -68,7 +68,7 @@ Reconciler 为每次全量编译或增量更新创建文字度量缓存，按文
     { label: '普通文字折行', path: 'packages/kernel/core/src/compile/text/layout.ts' },
     { label: '正文尺寸进入节点求解', path: 'packages/kernel/core/src/compile/node/layout.ts' },
     { label: '节点连接边界', path: 'packages/kernel/core/src/compile/boundary/layout.ts' },
-    { label: '宿主测量服务', path: 'packages/kernel/reconciler/src/compile/runtime/text-cache.ts' },
+    { label: '宿主测量服务', path: 'packages/kernel/reconciler/src/execute/runtime/text-cache.ts' },
   ]}
 />
 
@@ -101,11 +101,11 @@ Reconciler 为每次全量编译或增量更新创建文字度量缓存，按文
 
 外部度量条件的变化还需要应用接线。当前实现中，这几种情况的触发方式不同：
 
-| 变化                   | 当前处理方式                                                                         |
-| ---------------------- | ------------------------------------------------------------------------------------ |
-| 节点文字或字体配置更新 | 通过正常输入更新进入处理链；不能假定命中局部增量快路径                               |
+| 变化                   | 当前处理方式                                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| 节点文字或字体配置更新 | 通过正常输入更新进入处理链；不能假定命中局部增量快路径                                                    |
 | React 公式引擎就绪     | `useLowerTex` 返回 ready 状态，应用通过 Layout 的 `compile.lowerTex` 传入 lowerer；编译选项变化后重新处理 |
-| 浏览器字体文件加载完成 | 宿主未订阅字体加载事件；应用应在字体可用后首次编译，或主动重新编译／重建处理实例     |
+| 浏览器字体文件加载完成 | 宿主未订阅字体加载事件；应用应在字体可用后首次编译，或主动重新编译／重建处理实例                          |
 
 例如，先用备用字体完成编译，再加载目标字体，SVG 文字可能已经显示为新字形，而节点仍保留旧宽度。重新绘制同一份 Scene 无法修正这个尺寸；需要让编译使用新度量。React 中也不能依赖一次输入和选项均未变化的父组件重渲染来保证重算。
 
@@ -130,7 +130,7 @@ Reconciler 为每次全量编译或增量更新创建文字度量缓存，按文
 
 <SourceLinks
   sources={[
-    { label: '度量能力进入编译上下文', path: 'packages/kernel/reconciler/src/compile/runtime/runtime.ts' },
+    { label: '度量能力进入编译上下文', path: 'packages/kernel/reconciler/src/execute/runtime/runtime.ts' },
     { label: '正文度量与分支', path: 'packages/kernel/core/src/compile/node/content/layout.ts' },
     { label: '节点尺寸求解', path: 'packages/kernel/core/src/compile/node/layout.ts' },
   ]}

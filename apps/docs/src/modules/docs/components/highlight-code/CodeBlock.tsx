@@ -60,7 +60,12 @@ export const CodeBlock: FC<CodeBlockProps> = ({ lang, code, showLineNumbers }) =
         !isExpanded && '[&_pre]:max-h-[calc(15*1.5rem+2rem)]',
       )}
     >
-      <div className="absolute top-2 right-2 z-10 flex gap-1">
+      <div
+        className={cn(
+          'absolute top-2 right-2 z-10 flex items-center gap-0.5 rounded-md border border-border/60 bg-background/95 p-0.5 shadow-xs backdrop-blur transition-opacity',
+          copied ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100',
+        )}
+      >
         {displayLines.length > 15 ? (
           <Button
             size="icon"

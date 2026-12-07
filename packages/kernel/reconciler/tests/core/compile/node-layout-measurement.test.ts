@@ -7,9 +7,9 @@ import type { CompiledNodeLayout } from '../../../../core/src/compile/node';
 import type { CompileWarning } from '../../../../core/src/compile/shared';
 import type { TextMeasurer, TextPrimitive } from '../../../../core/src/contract';
 import type { IRScene } from '../../../../core/src/schemas';
-import { compileScene, createSharedCompileContext } from '../../../src/compile';
-import { assembleCompileSubtree, finalizeSceneCompilation } from '../../../src/compile/execution';
-import { createCompileRuntime } from '../../../src/compile/runtime';
+import { compileScene, createSharedCompileContext } from '../../../src/execute';
+import { createCompileRuntime } from '../../../src/execute/runtime';
+import { assembleCompileSubtree, finalizeSceneCompilation } from '../../../src/execute/traverse';
 import { flattenPrims } from '../../helpers/flatten';
 
 const measureText: TextMeasurer = (text, font) => ({

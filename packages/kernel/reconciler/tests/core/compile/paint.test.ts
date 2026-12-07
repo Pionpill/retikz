@@ -5,7 +5,7 @@ import type { PathPrimitive, RectPrimitive, ScenePrimitive } from '../../../../c
 import { definePattern } from '../../../../core/src/contract';
 import { resolvePaint } from '../../../../core/src/resolve/resource/paint';
 import type { IRPaint, IRScene } from '../../../../core/src/schemas';
-import { createSharedCompileContext } from '../../../src/compile';
+import { createSharedCompileContext } from '../../../src/execute';
 import { compileTestResult } from '../../helpers/compilation';
 import { flattenPrims } from '../../helpers/flatten';
 import { pathArrows } from '../../helpers/path-arrows';

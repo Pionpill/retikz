@@ -7,6 +7,7 @@ import {
 import type { IdAllocator, PropertyPath } from '@retikz/foundation';
 import { compareProperties } from '@retikz/foundation';
 
+import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../error';
 import type {
   CompileNamespaceKey,
   CompileOwnerKey,
@@ -14,15 +15,14 @@ import type {
   NamespaceEntry,
   SubtreeCompileContext,
   SubtreeCompileRuntime,
-} from '../../compile';
+} from '../../execute';
 import {
   needsScopeEnvelope,
   assembleCompileSubtree,
   CompileElementExecutor,
   createDuplicateWarning,
   NamespaceStack,
-} from '../../compile';
-import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../error';
+} from '../../execute';
 import type { WeaveEntry, WeaveRoot, WeaveScopeEntry } from '../shared';
 import type { WeaveNameIndex, WeaveTransaction } from '../state';
 import type { WeaveTaskAddress } from './task';

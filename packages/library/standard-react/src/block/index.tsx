@@ -80,9 +80,10 @@ export {
   ClassBlock,
   FunctionBlock,
   InstanceBlock,
+  LogicBlock,
   ModuleBlock,
   ObjectBlock,
   PackageBlock,
   TypeBlock,
 } from './code-entities';
-export type { FunctionBlockProps } from './code-entities';
+export type { FunctionBlockProps, LogicBlockProps } from './code-entities';

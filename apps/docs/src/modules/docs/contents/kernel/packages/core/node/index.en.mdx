@@ -1,6 +1,6 @@
 ---
 title: Element / Node
-description: "Trace Node end-to-end across Core resolution and compilation: scale folding, capability binding, measureNodeBody bounded width feedback, dual-space anchor placement, axis-aligned label offsets, and appearance-decoupled emission"
+description: 'Trace Node end-to-end across Core resolution and compilation: scale folding, capability binding, measureNodeBody bounded width feedback, dual-space anchor placement, axis-aligned label offsets, and appearance-decoupled emission'
 ---
 
 **Node is where text layout and geometric contour sizing converge inside Core.** Building on [Element / Coordinate](/kernel/packages/core/coordinate), this page traces `resolveNode → compileNode` end-to-end: first establishing a clear picture of Node's three data layers, then walking through declaration resolution and compilation mechanics.
@@ -111,14 +111,14 @@ The concrete inputs, <ApiSourceLink label="NodeResolveContext" path="packages/ke
 During compilation, <ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink> cleanly separates **`layout`** (geometry & typography) from **`emit`** (primitive generation & assembly) around multi-level reusable slices (four `layout` steps and three `emit` lanes):
 
 - **`layout` (geometry & typography)**: either skips the whole pass via `prepared.layout.overall` or reuses individual slices across four sequential stages:
-    - **`content`**: text measurement, line wrapping, and baseline computation;
-    - **`frame`**: visual frame sizing from `padding`, circumscribed shape geometry, and width bounds (with bounded width feedback back to `content`);
-    - **`labels`**: per-label measurement and relative offset computed against the provisional body first;
-    - **`placement`**: final body position (`rect` & `contentCenter`), including self-anchor alignment translation (carrying precomputed label offsets along automatically).
+  - **`content`**: text measurement, line wrapping, and baseline computation;
+  - **`frame`**: visual frame sizing from `padding`, circumscribed shape geometry, and width bounds (with bounded width feedback back to `content`);
+  - **`labels`**: per-label measurement and relative offset computed against the provisional body first;
+  - **`placement`**: final body position (`rect` & `contentCenter`), including self-anchor alignment translation (carrying precomputed label offsets along automatically).
 - **`emit` (primitive generation & assembly)**: consumes finalized `layout.overall`, skipping all via `prepared.emit.overall` or reusing per lane before assembling grouping, rotation transforms, and `bounds`:
-    - **`frame`**: visual frame primitives from the shape provider and paint registration;
-    - **`content`**: body text, inline run, and lowered TeX primitives;
-    - **`labels`**: per-label primitives and leader pins.
+  - **`frame`**: visual frame primitives from the shape provider and paint registration;
+  - **`content`**: body text, inline run, and lowered TeX primitives;
+  - **`labels`**: per-label primitives and leader pins.
 
 <ComponentPreview files="node-compile-flow" mode="simple" type="flow" />
 
@@ -159,8 +159,8 @@ Function <ApiSourceLink label="measureNodeBody" path="packages/kernel/core/src/c
 - **Skip reflow on `frame` cache hit**: When a cached frame layout is valid, shape circumscription and feedback loops are skipped completely; Core reuses its recorded text-width budget directly to reuse or recompute body text.
 - **Minimum-width probing and text clipping**: When a parent container probes minimum width, plain text tightens its budget to the widest unbreakable word, while overflow-configured text disables wrapping. Plain text clipped by overflow automatically upgrades to block layout carrying a clip height for emission.
 - **Two bounded feedback solvers (up to 32 rounds)**:
-    - **With text overflow**: Extra wrapped lines make the node taller and can push non-linear shapes like circles or diamonds wider, so naive proportional shrinking can miss valid solutions. Core tries the upper budget first (rectangles typically converge in one shot), then steps down linearly and refines by binary search while recording wrap breakpoints.
-    - **Standard wrapping**: Shrinks the text width budget proportionally by `allowedWidth / measuredWidth` each round until the outer frame fits within the constraint.
+  - **With text overflow**: Extra wrapped lines make the node taller and can push non-linear shapes like circles or diamonds wider, so naive proportional shrinking can miss valid solutions. Core tries the upper budget first (rectangles typically converge in one shot), then steps down linearly and refines by binary search while recording wrap breakpoints.
+  - **Standard wrapping**: Shrinks the text width budget proportionally by `allowedWidth / measuredWidth` each round until the outer frame fits within the constraint.
 
 ### `label` layout: axis-aligned sampling and relative-offset decoupling
 
@@ -214,35 +214,35 @@ Function <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/
 
 - **Why text-color edits skip layout**: Layout keeps only wrapped lines and their original line indices without baking fill color or opacity into layout results; emission looks up live text styles by line index. As a result, changing text colors reuses the entire `layout` cache and only re-emits `content`.
 - **Three on-demand emission lanes**:
-    - **Frame (`frame`)**: Always passes an unrotated rectangle to the shape provider, letting the outer wrapper apply rotation uniformly;
-    - **Content (`content`)**: Merges uniformly spaced plain-text lines into a single text primitive; inline mixed runs and clipped text emit per-line primitives with a local clip region;
-    - **Labels (`labels`)**: Combines the final node center with each label's relative offset to emit label text and leader pins.
+  - **Frame (`frame`)**: Always passes an unrotated rectangle to the shape provider, letting the outer wrapper apply rotation uniformly;
+  - **Content (`content`)**: Merges uniformly spaced plain-text lines into a single text primitive; inline mixed runs and clipped text emit per-line primitives with a local clip region;
+  - **Labels (`labels`)**: Combines the final node center with each label's relative offset to emit label text and leader pins.
 - **Conditional grouping and dual bounds**: Wraps primitives in a `GroupPrimitive` (applying rotation, metadata, and animations together) only when the node is rotated or has body text; unrotated textless nodes attach metadata directly to frame primitives to avoid redundant groups. Bounds emit two entries—body corners with shadow, and label extents without body shadow.
 - **Baseline guides and geometry publishing**: Unrotated nodes also emit first/last baseline guides for parent layout alignment, while the node's finalized geometry is packaged for Reconciler to publish into the namespace for downstream paths and anchors.
 
 ## Further reading
 
 <LinkedSections
-    items={[
-        {
-            title: "Element / Coordinate",
-            description: "Review dual-space evaluation and reference readiness consumed by node placement",
-            url: "/kernel/packages/core/coordinate",
-        },
-        {
-            title: "Element / Path",
-            description: "Follow how published node boundaries drive path target binding and clipping",
-            url: "/kernel/packages/core/path",
-        },
-        {
-            title: "Element / Scope",
-            description: "See how node layout geometries aggregate into parent Scope envelopes",
-            url: "/kernel/packages/core/scope",
-        },
-        {
-            title: "Execution / Element Assembly",
-            description: "Compare how Reconciler invokes compileNode and publishes node geometry",
-            url: "/kernel/packages/reconciler/compile-elements",
-        },
-    ]}
+  items={[
+    {
+      title: 'Element / Coordinate',
+      description: 'Review dual-space evaluation and reference readiness consumed by node placement',
+      url: '/kernel/packages/core/coordinate',
+    },
+    {
+      title: 'Element / Path',
+      description: 'Follow how published node boundaries drive path target binding and clipping',
+      url: '/kernel/packages/core/path',
+    },
+    {
+      title: 'Element / Scope',
+      description: 'See how node layout geometries aggregate into parent Scope envelopes',
+      url: '/kernel/packages/core/scope',
+    },
+    {
+      title: 'Execution / Traversal & Assembly',
+      description: 'Compare how Reconciler invokes compileNode and publishes node geometry',
+      url: '/kernel/packages/reconciler/execute-traversal',
+    },
+  ]}
 />

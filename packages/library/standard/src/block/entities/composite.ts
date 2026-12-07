@@ -26,10 +26,12 @@ const themes = {
   classBlock: ['Class', '#15803d'],
   instanceBlock: ['Instance', '#15803d'],
   functionBlock: ['Function', '#c2410c'],
+  logicBlock: ['Logic', '#7c3aed'],
   packageBlock: ['Package', '#7c3aed'],
   moduleBlock: ['Module', '#7c3aed'],
 } as const;
 type FunctionSource = Extract<IRCodeEntity, { type: 'functionBlock' }>;
+type BodySource = Extract<IRCodeEntity, { type: 'functionBlock' | 'logicBlock' }>;
 type PackageSource = Extract<IRCodeEntity, { type: 'packageBlock' }>;
 type ModuleSource = Extract<IRCodeEntity, { type: 'moduleBlock' }>;
 type ModuleEntry = NonNullable<PackageSource['entries']>[number];
@@ -116,7 +118,7 @@ function visibilityOf(member: Member) {
 }
 
 function addMemberSections(
-  source: Exclude<IRCodeEntity, FunctionSource | PackageSource | ModuleSource>,
+  source: Exclude<IRCodeEntity, BodySource | PackageSource | ModuleSource>,
   sections: Map<SectionKey, Array<IRChild>>,
 ) {
   const isClass = source.type === 'classBlock' || source.type === 'instanceBlock';
@@ -204,8 +206,10 @@ function expand(source: IRCodeEntity) {
   if (templates?.length) sections.set('templates', templates.map(textRow));
   let bodySections: Array<FunctionBodySection> | undefined;
   switch (source.type) {
+    case 'logicBlock':
     case 'functionBlock': {
-      if (source.params?.length) sections.set('params', source.params.map(parameterRow));
+      if (source.type === 'functionBlock' && source.params?.length)
+        sections.set('params', source.params.map(parameterRow));
       if (source.body !== undefined) {
         if (isFunctionBodySections(source.body)) {
           if (source.body.sections.length) {
@@ -217,7 +221,7 @@ function expand(source: IRCodeEntity) {
           if (lines.length) sections.set('body', lines.map(lowerFunctionBodyItem));
         }
       }
-      const result = source.returns;
+      const result = source.type === 'functionBlock' ? source.returns : undefined;
       if (typeof result === 'object' && 'fields' in result) {
         if (result.fields.length) sections.set('returns', result.fields.map(parameterRow));
       } else if (result !== undefined) sections.set('returns', [textRow(result)]);
@@ -277,12 +281,18 @@ function expand(source: IRCodeEntity) {
       });
       continue;
     }
-    if (key === 'body' && source.type === 'functionBlock' && Array.isArray(source.body)) {
+    if (
+      key === 'body' &&
+      (source.type === 'functionBlock' || source.type === 'logicBlock') &&
+      Array.isArray(source.body)
+    ) {
       source.body.forEach((item, i) => {
         if (typeof item !== 'string' && !isFunctionBodyField(item))
           slots.push({ from: ['body', i], to: ['children', 1, 'children', children.length, 'children', i] });
       });
     }
+    const hasCustomBodyTitle =
+      sectionTitles !== undefined && Object.hasOwn(sectionTitles, 'body') && sectionTitles.body !== undefined;
     children.push(
       blockSection({
         id: sectionIds && Object.hasOwn(sectionIds, key) ? sectionIds[key] : undefined,
@@ -292,7 +302,9 @@ function expand(source: IRCodeEntity) {
             ? 'Static Attributes'
             : key === 'staticMethods'
               ? 'Static Methods'
-              : key[0].toUpperCase() + key.slice(1)),
+              : key === 'body' && source.type === 'logicBlock'
+                ? 'Logic'
+                : key[0].toUpperCase() + key.slice(1)),
         footnote: sectionFootnotes && Object.hasOwn(sectionFootnotes, key) ? sectionFootnotes[key] : undefined,
         fieldDirection:
           (sectionFieldDirections && Object.hasOwn(sectionFieldDirections, key)
@@ -302,7 +314,9 @@ function expand(source: IRCodeEntity) {
             ? 'column'
             : undefined),
         hideTitle:
-          hidden === undefined ? key === 'templates' || key === 'constructor' : hidden === true || hiddenKeys.has(key),
+          hidden === undefined
+            ? key === 'templates' || key === 'constructor' || (source.type === 'logicBlock' && !hasCustomBodyTitle)
+            : hidden === true || hiddenKeys.has(key),
         children: rows,
       }),
     );
@@ -359,6 +373,9 @@ export const createInstanceBlock = (
 export const createFunctionBlock = (
   options: CodeEntityOptions<'functionBlock'>,
 ): Extract<IRCodeEntity, { type: 'functionBlock' }> => ({ ...options, namespace: 'standard', type: 'functionBlock' });
+export const createLogicBlock = (
+  options: CodeEntityOptions<'logicBlock'>,
+): Extract<IRCodeEntity, { type: 'logicBlock' }> => ({ ...options, namespace: 'standard', type: 'logicBlock' });
 export const createPackageBlock = (
   options: CodeEntityOptions<'packageBlock'>,
 ): Extract<IRCodeEntity, { type: 'packageBlock' }> => ({ ...options, namespace: 'standard', type: 'packageBlock' });

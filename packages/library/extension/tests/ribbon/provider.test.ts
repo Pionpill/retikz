@@ -72,7 +72,10 @@ describe('扩展功能区提供者的贡献', () => {
     const second = createRibbonProviderContribution({ profiles: [profile('custom', 12)] });
 
     expect(() => resolveCoreProviderDependencies({ contributions: [first, second] })).toThrow(
-      /profile 'custom'.*more than once/i,
+      expect.objectContaining({
+        message: expect.stringContaining('provider path:ribbon failed to create its definition'),
+        cause: expect.objectContaining({ message: expect.stringMatching(/profile 'custom'.*more than once/i) }),
+      }),
     );
   });
 
@@ -98,7 +101,10 @@ describe('扩展功能区提供者的贡献', () => {
     const second = createRibbonProviderContribution({ profiles: [profile('__proto__', 12)] });
 
     expect(() => resolveCoreProviderDependencies({ contributions: [first, second] })).toThrow(
-      /profile '__proto__'.*more than once/i,
+      expect.objectContaining({
+        message: expect.stringContaining('provider path:ribbon failed to create its definition'),
+        cause: expect.objectContaining({ message: expect.stringMatching(/profile '__proto__'.*more than once/i) }),
+      }),
     );
   });
 });
