@@ -7,7 +7,7 @@ description: 纵贯 Node 在 Core 中的声明解析与编译实现：缩放折�
 
 ## 数据结构与转换主链
 
-一个节点在 Core 中依次经历三态数据结构：作者书写的稀疏声明 <ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={200}>`IRNode`</ApiSourceLink>、补全默认值并折入缩放的规范化配置 <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink>，以及最终交付布局与图元（含可复用分片）的 <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink>：
+一个节点在 Core 中依次经历三态数据结构：作者书写的稀疏声明 <ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={202}>`IRNode`</ApiSourceLink>、补全默认值并折入缩放的规范化配置 <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink>，以及最终交付布局与图元（含可复用分片）的 <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink>：
 
 <DocColumns cols={3}>
 <DocColumn title="IRNode" description="作者声明的稀疏输入，含样式与布局简写">

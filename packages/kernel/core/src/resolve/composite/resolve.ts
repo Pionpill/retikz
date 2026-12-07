@@ -1,7 +1,7 @@
 import type { PropertyPath } from '@retikz/foundation';
 
 import type { IRComposite } from '../../schemas';
-import { parseProviderPayload } from '../provider';
+import { parseProviderPayload, providerElementPayload } from '../provider';
 import type { CompositeBinding, CompositeRegistry, CompositeResolution, RegisteredCompositeBinding } from './types';
 
 /** 按命名空间和类型查找复合组件定义，返回已注册绑定或未注册标记 */
@@ -32,6 +32,6 @@ export const resolveComposite = (binding: RegisteredCompositeBinding, irPath: Pr
     irPath,
     payloadName: 'payload',
     schema: binding.schema,
-    value: binding.source,
+    value: providerElementPayload(binding.source),
   }),
 });

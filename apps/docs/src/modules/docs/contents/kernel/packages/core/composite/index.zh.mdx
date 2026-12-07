@@ -7,7 +7,7 @@ description: 纵贯 Composite 在 Core 中的绑定解析与双向编译协议�
 
 ## 数据结构与转换主链
 
-一个复合节点在 Core 中依次经历三态数据结构：作者或上层包产出的 <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={19}>`IRComposite`</ApiSourceLink>、绑定定义并通过 Schema 校验载荷后的 <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={42}>`CompositeResolution`</ApiSourceLink>，以及编译回调按求值模式返回的 <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={302}>`CompositeEvaluationResult`</ApiSourceLink>：
+一个复合节点在 Core 中依次经历三态数据结构：作者或上层包产出的 <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={23}>`IRComposite`</ApiSourceLink>、绑定定义并通过 Schema 校验载荷后的 <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={42}>`CompositeResolution`</ApiSourceLink>，以及编译回调按求值模式返回的 <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={302}>`CompositeEvaluationResult`</ApiSourceLink>：
 
 <DocColumns cols={3}>
 <DocColumn title="IRComposite" description="两级路由键加可序列化的领域 JSON 载荷">
@@ -62,7 +62,7 @@ CompositeEvaluationResult
 
 ## 声明解析：`bindComposite` 与 `resolveComposite`
 
-一个领域节点由 <ApiSourceLink label="CompositeNodeSchema" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={16}>`CompositeNodeSchema`</ApiSourceLink> 接收（对应 <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={19}>`IRComposite`</ApiSourceLink>，要求非空 `namespace` 与 `type`，其余字段全为 JSON 值）。与图形元素不同，Composite 在 Core 跳过样式继承，直接执行两步纯解析：
+一个领域节点由 <ApiSourceLink label="CompositeNodeSchema" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={20}>`CompositeNodeSchema`</ApiSourceLink> 接收（对应 <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={23}>`IRComposite`</ApiSourceLink>，要求非空 `namespace` 与 `type`，其余字段全为 JSON 值）。与图形元素不同，Composite 在 Core 跳过样式继承，直接执行两步纯解析：
 
 <ComponentPreview files="composite-resolve" mode="simple" type="code" />
 
@@ -173,6 +173,14 @@ const shiftedNode = defineComposite({
   - `transferChild(child, slots)`：按 `{ from, to }` 槽位映射把作者子树绑定转交给新包装的生成子项；
   - `bindChild(child, bindings)`：为新生成的子项显式附加运行时绑定。
 - **试算作用域派生**：`context.withTheme(theme)` 与 `context.withScope({ defaults, theme })` 创建带局部主题或默认样式的派生上下文供测量与试算使用；最终输出中**必须通过 `createScope` 声明同一作用域边界**，确保试算环境与正式输出一致。
+
+### 绘制不参与布局的局部几何
+
+生成 Scope 时，`context.createScope({ paintOnly: true }, [handlePath])` 可以绘制编辑手柄，而不扩大自动视口。手柄的绘图 id 仍可命中；再传 `pointerEvents: 'none'` 才会让点击穿透。单独设置 `pointerEvents` 不改变布局与引用。
+
+`@retikz/core` 导出 `ElementParticipationSchema` 和由其推导的 `IRElementParticipation`。定义自有元素 schema 时可展开 `...ElementParticipationSchema.shape`；这两个属性直接位于元素上，不嵌套在 `participation` 对象中。
+
+Node、Path、Scope 和 Composite 都可以在 Source IR 上直接设置这两个属性。Coordinate 无绘制与命中能力，仅在位于纯绘制祖先内时受上下文抑制发布。纯绘制元素可以读取已有几何（如命名路径端点），但不发布名字、布局贡献或领域产物。文字、装饰、绑定子项与 replay 仍按正常逻辑绘制；Scope 和 Composite 的策略覆盖其全部输出。
 
 ## 领域产物、展开定位与失败分级
 

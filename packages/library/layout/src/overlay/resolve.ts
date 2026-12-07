@@ -38,7 +38,9 @@ export type CanonicalOverlayLayoutItem = Omit<IROverlayLayoutItem, 'margin' | 'p
 
 /** Overlay 求解器消费的完整容器配置 */
 export type CanonicalOverlayLayout = Pick<IROverlayLayout, 'id' | 'key'> &
-  Required<Omit<IROverlayLayout, keyof IRLayoutContainerBox | 'children' | 'id' | 'key'>> &
+  Required<
+    Omit<IROverlayLayout, keyof IRLayoutContainerBox | 'children' | 'id' | 'key' | 'paintOnly' | 'pointerEvents'>
+  > &
   CanonicalLayoutContainerBox & {
     /** 按作者顺序排列的已解析 Overlay 子项 */
     children: Array<CanonicalOverlayLayoutItem>;

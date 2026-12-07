@@ -15,6 +15,7 @@ import { OffsetPositionSchema } from '../position/offset';
 import { PolarPositionSchema } from '../position/polar';
 import { PositionSchema } from '../position/position';
 import { AnimationTrackSchema } from '../scene/animation';
+import { ElementParticipationSchema } from '../scene/participation';
 import { PathFillRuleSchema } from '../style/fill-rule';
 import {
   GraphicStrokeSchema,
@@ -169,6 +170,7 @@ const NodeBaseSchema = strictObject({
   zIndex: number().int().optional().describe('Higher values draw above siblings; ties keep source order.'),
   style: NodeStyleSchema.optional(),
   layout: NodeLayoutSchema.optional(),
+  ...ElementParticipationSchema.shape,
 });
 
 /** 校验可定位的节点，并要求别名依附主标识且在节点内不重复 */

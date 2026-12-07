@@ -13,7 +13,7 @@ import type { CompileOwnerKey } from '../../provenance';
 import type { CompileRuntime } from '../../runtime';
 import { createCompileChildPath } from '../../shared';
 import type { TreeOutputState } from '../shared';
-import { createTreePositionContext } from '../shared';
+import { applyPrimitiveParticipation, createTreePositionContext } from '../shared';
 import type { SubtreeCompileContext, SubtreeCompileRuntime } from '../subtree';
 
 /** 发布已完成的 Node 产物，不选择计算或缓存 */
@@ -30,6 +30,27 @@ export const assembleNode = (
     context: { transformChains, layout },
     state: { primitives, geometries, publications, bounds, allocations, alignmentGuides },
   } = frame;
+  const output = compiled.emit.overall;
+  const paintOnly = frame.context.paintOnly || ir.paintOnly;
+  const visible = applyPrimitiveParticipation(
+    output.primitives,
+    paintOnly === true ? true : undefined,
+    ir.pointerEvents ?? frame.context.pointerEvents,
+  );
+  const emittedPrimitives = runtime.state.execution.provenanceTracker?.materializePrimitives(visible) ?? visible;
+  if (semanticOwner !== undefined) {
+    runtime.state.execution.provenanceTracker?.recordPrimitives(emittedPrimitives, semanticOwner, 'node');
+  }
+
+  for (const prim of emittedPrimitives) {
+    primitives.push(prim);
+    if (ir.zIndex !== undefined) outputState.zIndexMap.set(prim, ir.zIndex);
+  }
+
+  if (paintOnly) {
+    if (frame.context.collectPaintGeometry) geometries.push(projectNodeGeometry(compiled));
+    return;
+  }
   const nodeGeometry = projectNodeGeometry(compiled);
   const boundaryState = runtime.state.workspace.boundaryStore.getOrCreateState(nodeGeometry.shape);
   boundaryState.irPath = nodeIrPath;
@@ -51,18 +72,6 @@ export const assembleNode = (
       }),
     );
     publications.push(globalLayout);
-  }
-
-  const output = compiled.emit.overall;
-  const emittedPrimitives =
-    runtime.state.execution.provenanceTracker?.materializePrimitives(output.primitives) ?? output.primitives;
-  if (semanticOwner !== undefined) {
-    runtime.state.execution.provenanceTracker?.recordPrimitives(emittedPrimitives, semanticOwner, 'node');
-  }
-
-  for (const prim of emittedPrimitives) {
-    primitives.push(prim);
-    if (ir.zIndex !== undefined) outputState.zIndexMap.set(prim, ir.zIndex);
   }
 
   bounds.push(...output.bounds);

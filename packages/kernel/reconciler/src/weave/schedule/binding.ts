@@ -85,10 +85,14 @@ export const createWeaveBindingFlow = ({
     const state = transaction.readState(parent);
     const outer = contextOf(state.parent);
     const transforms = state.compile?.context.preparation.preliminaryTransforms;
+    const needsEnvelope = needsScopeEnvelope(state.origin.own, state.compile!.context.preparation, outer);
     return {
       ...outer,
-      skipGeometries:
-        outer.skipGeometries === true && !needsScopeEnvelope(state.origin.own, state.compile!.context.preparation),
+      pointerEvents: undefined,
+      paintOnly: (outer.paintOnly || state.origin.own.paintOnly) && 'group',
+      collectPaintGeometry:
+        !!(outer.paintOnly || state.origin.own.paintOnly) && (outer.collectPaintGeometry || needsEnvelope),
+      skipGeometries: outer.skipGeometries === true && !needsEnvelope,
       inheritance: state.resolve!.value.inheritance,
       pathPrefix: paths.get(parent)!,
       compileOwner: ownerOf(parent),
@@ -136,8 +140,14 @@ export const createWeaveBindingFlow = ({
       return false;
     const ancestors = ancestorsOf(entry);
     for (const [index, ancestor] of ancestors.entries()) {
+      if (ancestor.current?.origin.own.paintOnly !== transaction.readState(ancestor).origin.own.paintOnly) return false;
       ensure(ancestor);
       const facts = scopeFacts(ancestor);
+      if (
+        (facts.context.paintOnly || transaction.readState(ancestor).origin.own.paintOnly) &&
+        !!ancestor.current?.compile?.context.preparation.positionTarget !== !!facts.preparation.positionTarget
+      )
+        return false;
       if (
         !compareProperties(
           ancestor.current?.compile?.context.preparation.preliminaryTransforms,

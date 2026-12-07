@@ -11,6 +11,8 @@ export const nodeSchemas = {
   NodeSchema: {
     description: '带位置、可选文字和视觉形状的节点',
     descriptions: {
+      paintOnly: '不发布名称或布局贡献；绘制需要的几何仍可读取',
+      pointerEvents: '设为 none 时禁用指针命中，不改变布局行为',
       key: '同级声明身份，省略时按位置匹配',
       type: '判别字段，固定为 node',
       id: '可选引用标识，路径或其它节点通过它引用本节点',

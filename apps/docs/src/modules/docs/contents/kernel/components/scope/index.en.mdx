@@ -15,6 +15,8 @@ The example places A, B, and their connection in one Scope, then translates the 
 
 The same group can carry shared defaults, a clip region, or a group reference. Defaults reduce repeated configuration, clipping limits visibility, and a group reference lets external connections target the subfigure. These features are independent; configure only what the task needs.
 
+Use `<Scope paintOnly pointerEvents="none">…</Scope>` for a guide: its descendants draw normally and can reference existing nodes, but publish no names and do not enlarge the outer viewport. Omit `pointerEvents` for a clickable editing handle. Using only `pointerEvents="none"` preserves normal layout.
+
 ## Responsibilities at a glance
 
 | Document         | Responsibility                                 | When to read                      |

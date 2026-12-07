@@ -25,6 +25,8 @@ export type ApiReferenceGroupPlan = {
 
 /** React、Vanilla 与 Core 节点输入共享的字段用途 */
 const nodeMemberGroups = {
+  paintOnly: 'Main',
+  pointerEvents: 'Main',
   key: 'Main',
   aliasIds: 'Main',
   animations: 'Animation',
@@ -45,6 +47,8 @@ const nodeMemberGroups = {
 
 /** Vanilla 与 Core 作用域共享的字段用途 */
 const scopeMemberGroups = {
+  paintOnly: 'Main',
+  pointerEvents: 'Main',
   key: 'Main',
   animations: 'Animation',
   boundingShape: 'Geometry',
@@ -102,6 +106,8 @@ export const apiReferenceMemberGroups: Readonly<Partial<Record<string, ApiRefere
       children: 'Main',
       id: 'Main',
       localNamespace: 'Main',
+      paintOnly: 'Main',
+      pointerEvents: 'Main',
       boundingShape: 'Geometry',
       clip: 'Geometry',
       position: 'Geometry',
