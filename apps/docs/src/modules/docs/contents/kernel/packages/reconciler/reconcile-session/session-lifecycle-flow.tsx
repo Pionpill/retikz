@@ -32,21 +32,23 @@ const SessionLifecycleFlow: FC<SessionLifecycleFlowProps> = props => {
       relationKinds={logicFigureRelationKinds}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
-      <FlowLayout id="session-lifecycle-flow" kind="linear" direction="down" gap={18} align="center">
-        <FlowEntities items={[{ id: 'preparing', role: 'activity', text: lines(t.preparing) }]} />
+      <FlowLayout id="session-lifecycle-flow" kind="linear" direction="right" gap={28} align="center">
+        <FlowEntities
+          items={[{ id: 'idle', role: 'activity', text: lines(t.idle), kind: LogicFigureEntityKind.Important }]}
+        />
 
-        <FlowLayout id="mid-row" kind="linear" direction="right" gap={28} align="center">
+        <FlowLayout id="mid-col" kind="linear" direction="down" gap={18} align="center" itemWidth="match-largest">
           <FlowEntities
             items={[
-              { id: 'idle', role: 'activity', text: lines(t.idle), kind: LogicFigureEntityKind.Important },
+              { id: 'preparing', role: 'activity', text: lines(t.preparing) },
               { id: 'committing', role: 'activity', text: lines(t.committing), kind: LogicFigureEntityKind.Important },
-              { id: 'broken', role: 'activity', text: lines(t.broken), kind: LogicFigureEntityKind.Secondary },
+              { id: 'disposed', role: 'activity', text: lines(t.disposed), kind: LogicFigureEntityKind.Secondary },
             ]}
           />
         </FlowLayout>
 
         <FlowEntities
-          items={[{ id: 'disposed', role: 'activity', text: lines(t.disposed), kind: LogicFigureEntityKind.Secondary }]}
+          items={[{ id: 'broken', role: 'activity', text: lines(t.broken), kind: LogicFigureEntityKind.Secondary }]}
         />
       </FlowLayout>
 

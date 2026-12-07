@@ -47,11 +47,11 @@ const CommitTransactionFlow: FC<CommitTransactionFlowProps> = props => {
         <FlowGroup
           id="fail-group"
           caption={{
-            side: 'top',
+            side: 'bottom',
             title: { text: t.failGroup, textColor: 'gray', font: { size: 12, weight: 'normal' } },
           }}
           border={{ stroke: 'lightgray', dashPattern: [4, 3] }}
-          padding={{ top: 8, right: 12, bottom: 10, left: 12 }}
+          padding={{ top: 10, right: 12, bottom: 8, left: 12 }}
           cornerRadius={6}
         >
           <FlowLayout id="fail-steps" kind="linear" direction="right" gap={18} align="center">
