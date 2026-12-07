@@ -41,6 +41,7 @@ export type {
   SceneBinding,
   SceneCommit,
   SceneOutputPatch,
+  SceneRootPatch,
   SceneSubtree,
   WeaveBatch,
   WeaveElementPatch,

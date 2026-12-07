@@ -81,21 +81,22 @@ it('拒绝过期版本、重复身份、错父锚点和环；失败后旧基线�
   expect(update([{ kind: 'remove', identity: group.identity }]).snapshot.topology).toEqual([]);
 });
 
-it('无图元补丁保留内容，根资源和动画可独立替换及清空', () => {
+it('无图元补丁保留内容，根布局、资源和动画可独立替换及清空', () => {
   const { frame, first } = mount();
   const empty = frame.prepare({ kind: 'patch', baseRevision: 0, revision: 1, patches: [] });
   expect(empty.snapshot.scene).toBe(first.snapshot.scene);
   empty.commit();
+  const layout = { x: 10, y: 20, width: 120, height: 80 };
   const resources = { paints: [], clips: [] };
   const next = frame.prepare({
     kind: 'patch',
     baseRevision: 1,
     revision: 2,
-    patches: [
-      { kind: 'setResources', resources },
-      { kind: 'setAnimations', animations: [] },
-    ],
+    patches: [],
+    root: { layout, resources, animations: [] },
   });
   expect(next.snapshot.scene.primitives).toBe(initial.primitives);
+  expect(next.snapshot.scene.layout).toBe(layout);
   expect(next.snapshot.scene.resources).toBe(resources);
+  expect(next.snapshot.scene.animations).toEqual([]);
 });

@@ -3,7 +3,7 @@ import { jsonStructuralEquals } from '@retikz/foundation';
 
 import type { SceneIdentity } from '../../execute';
 import type { WeaveLookup } from '../state';
-import type { OutputOrderLink, OutputRow, PublishedRow, SceneOutputPatch, ScenePrimitiveOwn } from './types';
+import type { OutputOrderLink, OutputRow, PublishedRow, ScenePrimitiveOwn, SceneRootPatch } from './types';
 
 /** group 的变换、裁剪等自身变化不消费子项内容 */
 export const ownPrimitive = (primitive: ScenePrimitive): ScenePrimitiveOwn => {
@@ -13,13 +13,17 @@ export const ownPrimitive = (primitive: ScenePrimitive): ScenePrimitiveOwn => {
   return own;
 };
 
-/** 根级绘图事实独立于图元的插入、删除和属性更新 */
-export const appendRootPatches = (before: Scene, after: Scene, patches: Array<SceneOutputPatch>) => {
-  if (!jsonStructuralEquals(before.layout, after.layout)) patches.push({ kind: 'setLayout', layout: after.layout });
-  if (!jsonStructuralEquals(before.resources, after.resources))
-    patches.push({ kind: 'setResources', resources: after.resources });
-  if (!jsonStructuralEquals(before.animations, after.animations))
-    patches.push({ kind: 'setAnimations', animations: after.animations });
+/** 收集相对上一版场景发生变化的根级绘图事实；全部未变时返回 undefined */
+export const collectRootPatch = (before: Scene, after: Scene): SceneRootPatch | undefined => {
+  const layoutChanged = !jsonStructuralEquals(before.layout, after.layout);
+  const resourcesChanged = !jsonStructuralEquals(before.resources, after.resources);
+  const animationsChanged = !jsonStructuralEquals(before.animations, after.animations);
+  if (!layoutChanged && !resourcesChanged && !animationsChanged) return undefined;
+  return {
+    ...(layoutChanged ? { layout: after.layout } : {}),
+    ...(resourcesChanged ? { resources: after.resources } : {}),
+    ...(animationsChanged ? { animations: after.animations } : {}),
+  };
 };
 
 /** 从旧顺序中保留最长的目标有序子序列；已保序的区间无需搜索 */

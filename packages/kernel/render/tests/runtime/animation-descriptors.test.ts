@@ -87,7 +87,8 @@ it('共享 Pattern 的动画按使用处归属，资源更新和回滚不串用�
     kind: 'patch' as const,
     baseRevision: 0,
     revision: 1,
-    patches: [{ kind: 'setResources' as const, resources: next.scene.resources }],
+    patches: [],
+    root: { resources: next.scene.resources },
   };
   const candidate = frame.prepare(message);
   expect(resolveCommitAnimationDiff(current, candidate.snapshot, message, candidate).occurrences).toEqual(
