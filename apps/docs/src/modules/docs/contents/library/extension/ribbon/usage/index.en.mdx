@@ -1,22 +1,22 @@
 ---
 title: Basic usage
-description: Draw ribbons from centerlines and adjust widths, centerline labels, and appearance
+description: Draw ribbons from an open centerline and configure width rules, sampling, centerline labels, and appearance.
 ---
 
-Start with an open centerline. Ribbon builds a fillable outline along it. This page covers widths, centerline labels, and appearance. See [Extended usage](/library/extension/ribbon/extended) for independent section directions, caps, and endpoint labels.
+Starting from an open centerline, Ribbon builds a fillable band outline along the path. This page covers setup, width and sampling rules, centerline labels, and styling; see [Extended usage](/library/extension/ribbon/extended) for independent section directions, caps, cap labels, and precomputed boundaries.
 
-Ribbon reuses Path commands, styles, centerline labels, and transforms. See the [Path documentation](/kernel/components/path) for shared properties; Related props on this page lists only Ribbon-specific options.
+Ribbon reuses `Path` steps, styles, and transforms—see the [Path documentation](/kernel/components/path) for shared fields. Centerline labels and Ribbon-specific options live inside `Path.kindOptions`.
 
 ## Using this topic
 
-Use Ribbon for connections that need changing thickness or inside labels. Explicitly assemble `ribbonPathDefinition`, then set `kind="ribbon"` on Path. This result uses one open centerline and endpoint widths. Importing a Definition does not register it globally.
+Assemble `ribbonPathDefinition` in `compile.paths` for the current drawing, then set `kind="ribbon"` and `kindOptions` on `Path`. The preview below uses an open centerline with a smooth endpoint taper.
 
 <ComponentPreview files="ribbon-basic" hideCode size="xs" />
 
 <DocTabs defaultValue="react-jsx">
 <DocTab value="react-jsx" label="React + JSX">
 
-`Layout` injects the Definition. Direct `Step` children of `Path` form the centerline:
+`Layout` injects the Definition while direct `Step` children of `Path` form the centerline:
 
 ```text
 Layout
@@ -34,11 +34,13 @@ export const Example = () => (
   <Layout compile={{ paths: [ribbonPathDefinition] }}>
     <Path
       kind="ribbon"
-      kindOptions={{ width: { kind: 'taper', start: 32, end: 12 } } satisfies IRRibbonPathOptions}
-      style={{ fill: '#60a5fa' }}
+      kindOptions={
+        { width: { kind: 'taper', start: 44, end: 18, interpolation: 'smooth' } } satisfies IRRibbonPathOptions
+      }
+      style={{ fill: '#5dade2', opacity: { fill: 0.84 } }}
     >
-      <Step kind="move" to={[-120, 0]} />
-      <Step to={[120, 0]} />
+      <Step kind="move" to={[-220, 0]} />
+      <Step to={[220, 0]} />
     </Path>
   </Layout>
 );
@@ -60,12 +62,14 @@ const ir: IRScene = {
     {
       type: 'path',
       kind: 'ribbon',
-      kindOptions: { width: { kind: 'taper', start: 32, end: 12 } } satisfies IRRibbonPathOptions,
+      kindOptions: {
+        width: { kind: 'taper', start: 44, end: 18, interpolation: 'smooth' },
+      } satisfies IRRibbonPathOptions,
       children: [
-        { type: 'step', kind: 'move', to: [-120, 0] },
-        { type: 'step', kind: 'line', to: [120, 0] },
+        { type: 'step', kind: 'move', to: [-220, 0] },
+        { type: 'step', kind: 'line', to: [220, 0] },
       ],
-      style: { fill: '#60a5fa' },
+      style: { fill: '#5dade2', opacity: { fill: 0.84 } },
     },
   ],
 };
@@ -85,12 +89,14 @@ const input = scene({
   children: [
     path({
       kind: 'ribbon',
-      kindOptions: { width: { kind: 'taper', start: 32, end: 12 } } satisfies IRRibbonPathOptions,
+      kindOptions: {
+        width: { kind: 'taper', start: 44, end: 18, interpolation: 'smooth' },
+      } satisfies IRRibbonPathOptions,
       children: [
-        { type: 'step', kind: 'move', to: [-120, 0] },
-        { type: 'step', kind: 'line', to: [120, 0] },
+        { type: 'step', kind: 'move', to: [-220, 0] },
+        { type: 'step', kind: 'line', to: [220, 0] },
       ],
-      style: { fill: '#60a5fa' },
+      style: { fill: '#5dade2', opacity: { fill: 0.84 } },
     }),
   ],
 });
@@ -114,12 +120,14 @@ const ir: IRScene = {
     {
       type: 'path',
       kind: 'ribbon',
-      kindOptions: { width: { kind: 'taper', start: 32, end: 12 } } satisfies IRRibbonPathOptions,
+      kindOptions: {
+        width: { kind: 'taper', start: 44, end: 18, interpolation: 'smooth' },
+      } satisfies IRRibbonPathOptions,
       children: [
-        { type: 'step', kind: 'move', to: [-120, 0] },
-        { type: 'step', kind: 'line', to: [120, 0] },
+        { type: 'step', kind: 'move', to: [-220, 0] },
+        { type: 'step', kind: 'line', to: [220, 0] },
       ],
-      style: { fill: '#60a5fa' },
+      style: { fill: '#5dade2', opacity: { fill: 0.84 } },
     },
   ],
 };
@@ -131,32 +139,30 @@ console.log(renderToSvg(compileResult.scene));
 </DocTab>
 </DocTabs>
 
-`kindOptions` contains Ribbon-specific JSON-safe data. `fill`, `stroke`, `label`, opacity, and transforms remain shared Path host fields.
+`kindOptions` holds Ribbon-specific JSON-safe options; `style`, opacity, and transforms remain shared `Path` host fields.
 
 ## Width and sampling
 
-Width rules control thickness along the centerline. Centerline mode requires exactly one of the four width forms below; fields from different branches cannot be mixed. Width and sampling fields belong to `kindOptions`.
+Width rules control band thickness along the centerline. Centerline mode selects exactly one of four discriminated branches via `kindOptions.width.kind`, with each branch accepting only its own fields:
 
-| Width form     | Property              | Constraints and meaning                                                                                                    |
-| -------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Fixed width    | `width.kind`          | Always `fixed`                                                                                                             |
-|                | `width.value`         | Nonnegative constant width                                                                                                 |
-| Endpoint taper | `width.kind`          | Always `taper`                                                                                                             |
-|                | `width.start`         | Required nonnegative start width                                                                                           |
-|                | `width.end`           | Required nonnegative end width                                                                                             |
-|                | `width.interpolation` | `linear` or `smooth` (smoothstep); defaults to `linear`                                                                    |
-| Width stops    | `width.kind`          | Set to `stops` to select the width-stop model                                                                              |
-|                | `width.stops`         | At least two `{ offset, value }` knots; `offset` is an arc-length fraction from 0 to 1, and `value` is a nonnegative width |
-|                | `width.interpolation` | Interpolation between knots: `linear`, `smooth`, or `step`; defaults to `linear`. `step` preserves jumps                   |
-| Width profile  | `width.kind`          | Set to `profile` to select a registered width function                                                                     |
-|                | `width.name`          | Registered profile name; this example uses `bulge`                                                                         |
-|                | `width.params`        | JSON parameters defined by the selected profile                                                                            |
-|                | `width.params.base`   | Nonnegative width at both ends for `bulge`                                                                                 |
-|                | `width.params.peak`   | Nonnegative midpoint width for `bulge`                                                                                     |
+| Width form     | Property              | Constraints and meaning                                                                                              |
+| -------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Fixed width    | `width.kind`          | Always `fixed`                                                                                                       |
+|                | `width.value`         | Non-negative constant width                                                                                          |
+| Endpoint taper | `width.kind`          | Always `taper`                                                                                                       |
+|                | `width.start`         | Required non-negative start width                                                                                    |
+|                | `width.end`           | Required non-negative end width                                                                                      |
+|                | `width.interpolation` | `linear` or `smooth` (smoothstep); defaults to `linear`                                                              |
+| Width stops    | `width.kind`          | Always `stops`, selecting a multi-knot width curve                                                                   |
+|                | `width.stops`         | At least two `{ offset, value }` knots; `offset` is an arc-length fraction in `0–1`, `value` is a non-negative width |
+|                | `width.interpolation` | `linear`, `smooth`, or `step`; defaults to `linear`. `step` preserves abrupt jumps                                   |
+| Width profile  | `width.kind`          | Always `profile`, selecting a registered width function                                                              |
+|                | `width.name`          | Registered profile name; built-in provides `bulge`                                                                   |
+|                | `width.params`        | JSON parameters defined by the selected profile                                                                      |
+|                | `width.params.base`   | Required non-negative end width for `bulge`                                                                          |
+|                | `width.params.peak`   | Required non-negative midpoint width for `bulge`                                                                     |
 
-Select one width branch with `width.kind`; each branch accepts only its own fields. Endpoint `cap` works with every width branch.
-
-Use one of these four complete values for `kindOptions.width`:
+Complete forms for all four `kindOptions.width` branches:
 
 ```ts
 import type { IRRibbonWidth } from '@retikz/extension';
@@ -175,17 +181,17 @@ const stops = {
 const profile = { kind: 'profile', name: 'bulge', params: { base: 16, peak: 58 } } satisfies IRRibbonWidth;
 ```
 
-The following options apply to any of these width forms:
+`kindOptions.sampling` works with any width branch above:
 
-| Sampling strategy | Property              | Constraints and meaning                                                                                                   |
-| ----------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Fixed             | `sampling.kind`       | Set to `fixed`; adaptive fields are not accepted                                                                          |
-|                   | `sampling.samples`    | Base sample count, an integer from 2 to 512; omitting the entire `sampling` object uses 64                                |
-| Adaptive          | `sampling.kind`       | Set to `adaptive`; `samples` is not accepted                                                                              |
-|                   | `sampling.tolerance`  | Positive target segment length used to estimate sample count; not a curve error bound                                     |
-|                   | `sampling.maxSamples` | Optional base sample limit, an integer from 2 to 512, defaulting to 512; required feature points are preserved separately |
+| Sampling strategy | Property              | Constraints and meaning                                                                                       |
+| ----------------- | --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Fixed             | `sampling.kind`       | Always `fixed`                                                                                                |
+|                   | `sampling.samples`    | Base sample count, integer `2–512`; omitting `sampling` defaults to `64` base samples                         |
+| Adaptive          | `sampling.kind`       | Always `adaptive`                                                                                             |
+|                   | `sampling.tolerance`  | Positive target segment length used to estimate sample count from path length                                 |
+|                   | `sampling.maxSamples` | Optional base sample limit, integer `2–512`, defaulting to `512`; segment joins and width stops stay included |
 
-Switch between `fixed`, `taper`, `stops`, and `profile` to compare constant width, endpoint taper, a narrow middle, and a bulge. Fixed mode exposes only Width, with no endpoint or interpolation controls. Bulge uses Start width as the shared base width and hides End width. The first three modes use 64 base samples (the default for fixed); bulge uses 33. Sampling is not exposed as a control.
+Switch between `fixed`, `taper`, `stops`, and `profile` below to compare constant width, endpoint tapering, mid-band narrowing, and a central bulge. In the demo panel, `bulge` reuses the “Start width” control for its shared `base` width.
 
 <ComponentPreview
   files={['ribbon-geometry', 'ribbon-geometry.preview.tsx']}
@@ -195,23 +201,23 @@ Switch between `fixed`, `taper`, `stops`, and `profile` to compare constant widt
 
 ## Label placement
 
-Configure labels through `Path.kindOptions.label`. Positions follow accumulated arc length along the centerline. Inside labels sit on the centerline; outside labels are offset from the corresponding boundary. Sloped labels follow the local centerline tangent.
+Centerline labels are configured via `Path.kindOptions.label` (top-level `Path.label` is rejected for Ribbon) and positioned by accumulated arc length along the centerline. Inside labels sit on the centerline; outside labels offset from the corresponding boundary. Enabling `sloped` rotates text along the local centerline tangent.
 
-`kindOptions.label` accepts one label object or a non-empty array, with independent `placement` for each label. Ribbon reuses the text, font, and appearance fields of Kernel [Path geometry labels](/kernel/components/path/label) and computes inside/outside positions. Labels still inherit the host's path-label defaults. Use `sloped` for rotation; `rotate` and the stroke interruption fields `interrupt` / `gap` are not accepted. Generic Path labels do not expose `placement`.
+`kindOptions.label` accepts one label object or a non-empty array, each with its own `placement`. Text, font, and visual fields reuse Kernel [Path geometry labels](/kernel/components/path/label) and inherit host path-label defaults; stroke-interruption fields (`interrupt` / `gap`) do not apply to ribbons.
 
-| Property                      | Values                                                  | Explanation                                                                                                                |
-| ----------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `kindOptions.label.text`      | Text, line arrays, or rich text                         | Label content using the Kernel text-block contract                                                                         |
-| `kindOptions.label.position`  | 0–1, or keywords such as `at-start`, `midway`, `at-end` | Position along the centerline; numbers are arc-length fractions. Defaults to the midpoint                                  |
-| `kindOptions.label.placement` | `inside`, `outside`                                     | Inside or outside placement; omission uses outside offset behavior. Use inside without side for a centered label           |
-| `kindOptions.label.side`      | `top`, `bottom`, `left`, `right`, `center`              | Side relative to the label anchor; uses canvas axes without `sloped`, and rotates with the centerline tangent when enabled |
-| `kindOptions.label.distance`  | Number                                                  | Gap between an outside label and the ribbon boundary; defaults to 4                                                        |
-| `kindOptions.label.sloped`    | `true`, `false`                                         | Rotate along the local centerline tangent, independently of the endpoint section direction                                 |
-| `kindOptions.label.textColor` | Color or `currentColor`                                 | The demo inherits the current text color for readability inside and outside the band                                       |
-| `kindOptions.label.font`      | Font configuration                                      | Shared Kernel font settings, including `size`, `family`, `weight`, and `style`                                             |
-| `kindOptions.label.opacity`   | 0–1                                                     | Label opacity, multiplied by host opacity                                                                                  |
+| Property                       | Values                                                    | Description                                                                                                                    |
+| ------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `kindOptions.label.text`       | Text, line arrays, or rich text                           | Required; label content following the Kernel text-block contract                                                               |
+| `kindOptions.label.position?`  | `0–1`, or keywords such as `at-start`, `midway`, `at-end` | Arc-length fraction along the centerline; defaults to midpoint                                                                 |
+| `kindOptions.label.placement?` | `inside`, `outside`                                       | Inside or outside placement; omitted defaults to outside, `inside` without `side` centers while explicit `side` offsets inside |
+| `kindOptions.label.side?`      | `top`, `bottom`, `left`, `right`, `center`                | Side relative to the anchor; uses canvas axes when `sloped` is off and rotates with the centerline tangent when on             |
+| `kindOptions.label.distance?`  | Number                                                    | Gap between an outside label and the ribbon boundary; defaults to `4`                                                          |
+| `kindOptions.label.sloped?`    | `true`, `false`                                           | Whether to rotate along the local centerline tangent                                                                           |
+| `kindOptions.label.textColor?` | Color or `currentColor`                                   | Text color; the demo inherits `currentColor` for light/dark readability                                                        |
+| `kindOptions.label.font?`      | Font configuration object                                 | Shared Kernel font fields (`size`, `family`, `weight`, `style`, etc.)                                                          |
+| `kindOptions.label.opacity?`   | `0–1`                                                     | Label opacity, multiplied by host opacity                                                                                      |
 
-Drag “Position” to move the label along the curve. Select outside placement, then change its side to compare offsets from the boundary. Toggle rotation to compare horizontal text with text following the local tangent. The centerline and widths remain fixed so that label changes are easy to compare.
+Drag Position to move the label along the curve, switch to outside placement to compare sides, and toggle rotation. `left` / `right` only offset from the current anchor; use `position: 0` / `1` to place labels at the start or end.
 
 <ComponentPreview
   files={['ribbon-label', 'ribbon-label.preview.tsx']}
@@ -219,28 +225,22 @@ Drag “Position” to move the label along the curve. Select outside placement,
   size="md"
 />
 
-`left` / `right` change the offset at the current label position; use `kindOptions.label.position: 0` / `1` to select the start or end. Left/right offsets do not guarantee that the label lies entirely outside the ribbon outline.
-
 ## Styling
 
-Ribbon uses shared Path fill, stroke, and shadow styles. These properties can be combined without changing the centerline or width calculation. All fields below belong to `Path.style`.
+Ribbon reuses `Path.style` for fill, stroke, opacity, and shadow. Both `fill` and `stroke` accept solid colors as well as `linearGradient`, `radialGradient`, and `conicGradient` objects with at least two `{ offset, color, opacity? }` stops. Radial and conic `center` and radial `radius` use bounding-box units (`[0.5, 0.5]` is the center), distributing gradients across the ribbon bounds.
 
-Both `fill` and `stroke` accept gradient objects as well as solid colors. A gradient requires at least two `{ offset, color, opacity? }` stops, with offset from 0 to 1. A linear gradient (`linearGradient`) uses `angle` for its direction; a radial gradient (`radialGradient`) uses `center` and `radius` for its spread; a conic gradient (`conicGradient`) changes color around `center`, with `angle` setting the start angle. Radial and conic centers use object-bounding-box coordinates, where `[0.5, 0.5]` is the center; radial radius uses the same bounding-box units. The gradient is distributed over the ribbon geometry and does not automatically bend along centerline arc length.
+| Group  | Property         | Values and description                                     |
+| ------ | ---------------- | ---------------------------------------------------------- |
+| Fill   | `fill`           | Solid color or gradient for interior fill                  |
+|        | `opacity.fill`   | `0–1`, independent fill opacity factor                     |
+| Stroke | `stroke`         | Solid color or gradient for the closed outline             |
+|        | `strokeWidth`    | Non-negative width; `0` hides the stroke                   |
+| Shadow | `shadow.offsetX` | Horizontal offset (demo initial value `0`)                 |
+|        | `shadow.offsetY` | Vertical offset (demo initial value `8`)                   |
+|        | `shadow.blur`    | Blur radius (demo initial value `10`)                      |
+|        | `shadow.color`   | Shadow color (demo initial value `rgba(15, 23, 42, 0.35)`) |
 
-| Group  | Property         | Values and meaning                                        |
-| ------ | ---------------- | --------------------------------------------------------- |
-| Fill   | `fill`           | Interior solid color or gradient                          |
-|        | `opacity.fill`   | 0–1; changes fill opacity independently of stroke opacity |
-| Stroke | `stroke`         | Closed outline solid color or gradient                    |
-|        | `strokeWidth`    | Nonnegative width; 0 hides the stroke in this example     |
-| Shadow | `shadow.offsetX` | Horizontal offset; 0 in this example                      |
-|        | `shadow.offsetY` | Vertical offset; 8 in this example                        |
-|        | `shadow.blur`    | Blur amount; 10 in this example                           |
-|        | `shadow.color`   | Shadow color; `rgba(15, 23, 42, 0.35)` in this example    |
-
-Shadow fields belong to one `shadow` object; omit that object to disable the shadow.
-
-Switch among solid, linear, radial, and conic fills. Gradients use two stops, set by the start and end colors. Adjust the gradient angle or radial radius to compare color distribution, then compare fill opacity, stroke, and shadow. The centerline, endpoint widths, and view stay fixed; radial and conic centers stay at `[0.5, 0.5]`, and the shadow toggle uses fixed offsets, blur, and color. The stroke control demonstrates a solid color; gradient strokes use the same object form as fills.
+Switch between solid and gradient fills and adjust gradient angle, radial radius, fill opacity, stroke, and shadow.
 
 <ComponentPreview
   files={['ribbon-appearance', 'ribbon-appearance.preview.tsx']}
@@ -250,7 +250,7 @@ Switch among solid, linear, radial, and conic fills. Gradients use two stops, se
 
 ## Related props
 
-These are the Ribbon path, width, and sampling options used on this page. See the [API Reference](/library/extension/ribbon/reference) for complete inputs and the [API reference](/library/extension/ribbon/reference) for Definition signatures.
+This section lists the Ribbon path, width, sampling, and centerline-label options covered here. See the [API reference](/library/extension/ribbon/reference) for full inputs, Definition signatures, and schemas.
 
 <ComponentProps
   items={[
@@ -258,14 +258,14 @@ These are the Ribbon path, width, and sampling options used on this page. See th
       name: 'Path.kind',
       kind: 'property',
       type: "'ribbon'",
-      description: 'Select the Ribbon Path assembled for this diagram',
+      description: 'Select the Ribbon Path assembled for the current drawing',
     },
     {
       name: 'Path.kindOptions.width',
       kind: 'property',
       type: "{ kind: 'fixed'; value: number } | { kind: 'taper'; start: number; end: number; interpolation?: 'linear' | 'smooth' } | { kind: 'stops'; stops: Array<{ offset: number; value: number }>; interpolation?: 'linear' | 'smooth' | 'step' } | { kind: 'profile'; name: string; params?: JsonObject }",
       description:
-        'Each branch accepts only its own fields; widths are nonnegative:\n\n- `fixed`: `value` sets a constant width.\n- `taper`: `start` / `end` set endpoint widths; optional `interpolation` is `linear` (default) or `smooth` (smooth transition).\n- `stops`: at least two `{ offset, value }` entries, with offset from 0 to 1 along arc length; optional `interpolation` is `linear` (default), `smooth`, or `step` (preserves jumps).\n- `profile`: `name` selects a registered width function; `params` is an optional JSON parameter object',
+        'Each branch accepts only its own fields; widths are non-negative:\n\n- `fixed`: `value` sets a constant width.\n- `taper`: `start` / `end` set endpoint widths; `interpolation` is `linear` (default) or `smooth`.\n- `stops`: at least two `{ offset, value }` knots with arc-length fraction `offset` in 0–1; `interpolation` is `linear` (default), `smooth`, or `step`.\n- `profile`: `name` selects a registered width profile with optional JSON `params`.',
       required: true,
     },
     {
@@ -273,13 +273,37 @@ These are the Ribbon path, width, and sampling options used on this page. See th
       kind: 'property',
       type: "{ kind: 'fixed'; samples: number } | { kind: 'adaptive'; tolerance: number; maxSamples?: number }",
       description:
-        'Required feature points are preserved separately; the two sampling strategies cannot mix fields:\n\n- `fixed`: `samples` is an integer from 2 to 512.\n- `adaptive`: positive `tolerance` is the target segment length used to estimate a count from path length; optional `maxSamples` is an integer from 2 to 512, defaulting to 512',
+        'Feature points are preserved separately; fields cannot be mixed across branches:\n\n- `fixed`: integer `samples` in 2–512.\n- `adaptive`: positive target segment length `tolerance`; optional integer `maxSamples` in 2–512 (defaults to 512).',
       defaultValue: "{ kind: 'fixed', samples: 64 }",
+    },
+    {
+      name: 'Path.kindOptions.label',
+      kind: 'property',
+      type: 'IRRibbonLabel | Array<IRRibbonLabel>',
+      description:
+        'Centerline label (single object or non-empty array); reuses Path label text/font fields and adds `placement` (`outside` / `inside`), defaulting to outside.',
     },
   ]}
 />
 
 ## Further reading
 
-- [Extended usage](/library/extension/ribbon/extended)
-- [API Reference](/library/extension/ribbon/reference)
+<LinkedSections
+  items={[
+    {
+      title: 'Extended usage',
+      description: 'Configure endpoint directions, caps, cap labels, and precomputed boundaries',
+      url: '/library/extension/ribbon/extended',
+    },
+    {
+      title: 'Custom usage',
+      description: 'Define and inject custom width profiles and custom endpoint caps',
+      url: '/library/extension/ribbon/custom',
+    },
+    {
+      title: 'API reference',
+      description: 'Look up public exports, signatures, and schemas',
+      url: '/library/extension/ribbon/reference',
+    },
+  ]}
+/>

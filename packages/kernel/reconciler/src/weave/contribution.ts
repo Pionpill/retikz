@@ -9,13 +9,13 @@ import type {
   NamespaceFrameChange,
   SubtreeCompileState,
   TreeOutputState,
-} from '../compile';
+} from '../execute';
 import {
   captureLeafProvenance,
   sceneOutputCapture,
   compileWarningOccurrenceOf,
   importSceneResources,
-} from '../compile';
+} from '../execute';
 import { collectContributionResources } from './shared';
 import type { WeaveContribution } from './shared';
 

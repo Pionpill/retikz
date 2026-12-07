@@ -87,7 +87,7 @@ Call <ApiSourceLink label="visitSceneContent" path="packages/kernel/core/src/con
 
 Below, primitive references on the left point to definitions in `resources` on the right; camera tracks sit independently on root `animations`.
 
-<ComponentPreview files="/kernel/packages/reconciler/compile-artifacts/scene-data" mode="simple" type="illustration" />
+<ComponentPreview files="/kernel/packages/reconciler/execute-artifacts/scene-data" mode="simple" type="illustration" />
 
 Separating references from definitions and validating them through one traversal ensures shared gradients, patterns, and clip paths serialize once while guaranteeing valid references for every renderer.
 
@@ -106,7 +106,7 @@ Without an explicit `viewBox`, <ApiSourceLink label="calculateLayoutFromBounds" 
 
 ## Handoff to Reconciler and Render
 
-Core stops at stateless `Scene` contracts and bounds algorithms. To see how tree-wide primitives, resources, domain `artifacts`, warnings, and per-primitive provenance assemble into a compilation snapshot, continue to [Execution / Output Provenance](/kernel/packages/reconciler/compile-artifacts); to see how SVG and Canvas draw the `Scene` and play root `animations`, see [Rendering Backend · render](/kernel/packages/render).
+Core stops at stateless `Scene` contracts and bounds algorithms. To see how tree-wide primitives, resources, domain `artifacts`, warnings, and per-primitive provenance assemble into a compilation snapshot, continue to [Execution / Output Provenance](/kernel/packages/reconciler/execute-artifacts); to see how SVG and Canvas draw the `Scene` and play root `animations`, see [Rendering Backend · render](/kernel/packages/render).
 
 ## Further reading
 
@@ -136,7 +136,7 @@ Core stops at stateless `Scene` contracts and bounds algorithms. To see how tree
     {
       title: 'Execution / Output Provenance',
       description: 'Enter Reconciler to trace full snapshot assembly and primitive provenance',
-      url: '/kernel/packages/reconciler/compile-artifacts',
+      url: '/kernel/packages/reconciler/execute-artifacts',
     },
   ]}
 />

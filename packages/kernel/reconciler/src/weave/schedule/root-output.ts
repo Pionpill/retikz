@@ -2,7 +2,7 @@ import type { ScenePrimitive } from '@retikz/core';
 import { mergeLayoutBounds } from '@retikz/core';
 import { mergeBounds } from '@retikz/math';
 
-import type { SubtreeCompileState } from '../../compile';
+import type { SubtreeCompileState } from '../../execute';
 import type { WeaveEntry } from '../shared';
 import type { WeaveExecutionContext } from './types';
 

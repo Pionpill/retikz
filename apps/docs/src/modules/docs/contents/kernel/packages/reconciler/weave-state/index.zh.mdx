@@ -1,132 +1,184 @@
 ---
-title: 增量 / 状态模型
-description: 从作者树、读取依赖和阶段记录理解 Weave 如何保存增量编译状态
+title: 增量 / 状态事务
+description: 理解 Weave 如何用双槽条目维护作者树、顺序应用批次编辑、增量刷新地址索引并保障事务原子提交与回滚
 ---
 
-Weave 是 Reconciler 的增量编译机制。Core 负责计算几何和图元；Weave 负责在同一会话的多次编辑之间保留计算结果，并判断哪些需要重算。
+**Weave** 是 `@retikz/reconciler` 的增量编译引擎。单看最终 `Scene` 里的矩形和文字，无法分辨它们来自哪条声明，也无法知道移动节点 `B` 会波及哪条连线。因此，<ApiSourceLink label="WeaveManager" path="packages/kernel/reconciler/src/weave/manager.ts" startLine={48}>`WeaveManager`</ApiSourceLink> 以作者 IR 元素为单位维护一棵持久化状态树，把每条元素的输入、依赖读取和阶段缓存挂在稳定条目上；每次收到批次编辑后，在隔离的候选事务里局部重算，最终既交付最新完整 `Scene` 快照，又为保留式渲染目标产出最小补丁（`SceneCommit`）。
 
-## 整体流程
+## 一次批次编辑的事务主链
 
-输入 IR 描述要画什么，输出 Scene 保存画出来的结果。只看 Scene 里的矩形和文字，看不出它们来自同一个 Node，也不知道移动这个 Node 会影响哪条连线。因此，Weave 以 IR 元素为单位建树，把每个元素的计算结果和产生结果的条件保存在对应条目上。
+下图概括了一次 <ApiSourceLink label="WeaveBatch" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={478}>`WeaveBatch`</ApiSourceLink>（一次按顺序执行、统一编译提交的增量编辑批次）从接收编辑到事务提交或异常回滚的流转：每条编辑先写入候选槽并局部刷新索引，整批编辑结束后由 `WeaveTracker` 汇总初始受影响条目，再交给后续的阶段复用与依赖调度阶段，最后统一经 `commit` 与 `finish` 切换为新基线（虚线表示任一阶段失败时的回滚路径）：
 
-**首次挂载。** <ApiSourceLink label="WeaveManager" path="packages/kernel/reconciler/src/weave/manager.ts" startLine={49}>`WeaveManager`</ApiSourceLink> 按输入 IR 的层级建立条目。假设场景中有节点 A、节点 B 和连接它们的路径，三者就是根下的三个条目。第一次没有缓存，两个节点和路径都要编译。路径用两个节点的边界确定端点，Weave 也记下了这次读取。
+<ComponentPreview files="weave-batch-flow" mode="simple" type="flow" />
 
-**后续编辑。** 如果只移动 B，B 的位置和边界要更新。路径自身的 IR 虽然没改，但它用到的 B 的边界变了，端点也要重新计算。A 的输入和上下文都没变，可以直接沿用上次的几何和图元，不必再调用 Core 计算 A。
+## 双槽条目：WeaveEntry 与三类状态字段
 
-**组装输出。** Weave 把 A 保留的结果与 B、路径的新结果沿树向上汇总，交付的仍是包含三个元素的完整 Scene，而不是只包含变化部分的补丁。缓存省下的是重复的编译工作，不是从输出中省略未改变的元素。
+在 Weave 持久化状态树中，<ApiSourceLink label="WeaveEntry" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={354}>`WeaveEntry`</ApiSourceLink> 是对应单个作者 IR 元素的**基本节点单元**。它承担两项核心职责：一是充当跨更新不变的**稳定对象身份**，让索引表、依赖图和连线消费者始终指向同一个实例；二是承载该元素的**输入、依赖关系与编译阶段缓存**，使后续增量更新能够只重算失效部分。
 
-## Weave 实体
+按作者声明的元素类别，`WeaveEntry` 覆盖五种具体条目（`node`、`coordinate`、`path`、`scope`、`composite`），场景顶层容器则由独立的 <ApiSourceLink label="WeaveRoot" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={387}>`WeaveRoot`</ApiSourceLink> 表示。为在不污染已提交基线的前提下隔离本批候选编辑，每个条目自身都只持有两个状态槽：
 
-源码中的 <ApiSourceLink label="WeaveEntry" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={354}>`WeaveEntry`</ApiSourceLink> 是五种 IR 元素条目的联合类型；Scene 根由单独的 `WeaveRoot` 表示。以节点 B 为例，路径引用的是 B 的条目。移动 B
-时，条目本身不变，替换的是条目中的节点状态。
+- **`current`**：上次已提交的稳定状态（首次提交前为 `null`）。
+- **`pending`**：当前批次正在准备的候选状态（无候选编辑时为 `null`）。
 
-```ts
-export type WeaveEntry = WeaveCompositeEntry | WeaveCoordinateEntry | WeavePathEntry | WeaveScopeEntry | WeaveNodeEntry;
-
-type WeaveNodeEntry = {
-  readonly type: 'node';
-  current: WeaveNodeState | null;
-  pending: WeaveNodeState | null;
-};
-```
-
-`current` 保存上次提交的状态，新条目首次提交前为 `null`。`pending` 保存本批正在准备的候选状态。B₀、B₁ 分别表示节点 B 移动前后的状态。
-
-| 时刻       | `current` | `pending` |
-| ---------- | --------- | --------- |
-| 编辑前     | B₀        | `null`    |
-| 准备移动 B | B₀        | B₁        |
-| 计算提交后 | B₁        | `null`    |
-
-编辑已有的 B 时，<ApiSourceLink label="WeaveTransaction" path="packages/kernel/reconciler/src/weave/state/transaction.ts" startLine={37}>`WeaveTransaction`</ApiSourceLink> 在首次写入时浅复制它的状态，集合等到要修改时才复制。本批后续计算优先读 `pending`；还没改过的条目直接读 `current`。这样路径可以用 B 的新边界计算端点，而 A 仍可共享原状态。
-
-计算完成后，事务先检查所有待提交条目，再让各条目的 `current` 指向 `pending` 中的状态并清空候选槽。准备失败可以直接丢弃候选；即使计算侧已切换，如果随后输出目标提交失败，事务仍能用保留的旧引用恢复 B₀。会话在提交成功后才对外发布新快照。
+| 时刻           | `current` | `pending` |
+| -------------- | --------- | --------- |
+| 编辑前         | `B₀`      | `null`    |
+| 准备移动节点 B | `B₀`      | `B₁`      |
+| 事务提交后     | `B₁`      | `null`    |
 
 <Comparison target="react" title="与 React Fiber 对照">
 
-两者都保留已提交的版本，同时准备下一次更新。区别在于，**React 在两棵树之间切换，Weave 在同一个条目上切换状态。**
+两者都让已提交版本与候选版本共存，核心区别在于：**React 在两棵树之间切换，Weave 在同一个条目上切换双槽状态。**
 
-|          | React Fiber                                                                                                          | Weave                                                                   |
-| -------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| 准备更新 | 更新已有组件时，React 为当前 Fiber 创建或复用一个工作中的 Fiber（work-in-progress），两者通过 `alternate` 互相引用。 | 移动 B 时，在原条目的 `pending` 中准备新状态；路径仍引用同一个 B 条目。 |
-| 提交更新 | 提交时，根的 `current` 指向已完成的工作树。这棵树成为新的当前树。                                                    | 事务让改过的条目以候选状态作为 `current`，再清空 `pending`。            |
+| 维度     | React Fiber                                                | Weave                                                                     |
+| -------- | ---------------------------------------------------------- | ------------------------------------------------------------------------- |
+| 准备更新 | 为当前 Fiber 创建或复用工作树 Fiber，通过 `alternate` 互指 | 直接在原条目的 `pending` 槽写入候选状态；路径等消费者始终指向同一条目对象 |
+| 提交更新 | 切换根指针指向已完成的工作树                               | 事务将改过条目的 `current` 指向 `pending` 并清空 `pending` 槽             |
 
-这里对照的是新旧版本如何共存和切换，不涉及 React 的优先级调度或时间切片。
+这里只对照版本共存与切换机制，不涉及 React 的优先级调度或时间切片。
 
 </Comparison>
 
-## 结构属性
+下图从类型结构展开了 `WeaveEntry`、以节点为代表的 <ApiSourceLink label="WeaveNodeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={127}>`WeaveNodeState`</ApiSourceLink> 以及负责双槽隔离的 <ApiSourceLink label="WeaveTransaction" path="packages/kernel/reconciler/src/weave/state/transaction.ts" startLine={37}>`WeaveTransaction`</ApiSourceLink>：
 
-把 A、B 放进同一个 Scope，路径留在根下。根的 `children` 依次指向 Scope 和路径，Scope 的 `children` 再指向 A 和 B。反方向上，A 和 B 的 `parent` 都指向同一个 Scope 条目。
+<ComponentPreview files="weave-entry" mode="simple" type="code" />
 
-```ts
-// 元素共有；摘自 WeaveElementStateBase
-parent: WeaveRoot | WeaveScopeEntry;
+每个条目状态内都围绕三类正交信息组织：
 
-// Scope；摘自 WeaveScopeState
-origin: Readonly<InputWeave<Omit<IRScope, 'children'>>>;
-children: ReadonlyArray<WeaveEntry>;
+### 结构属性
 
-// 根；摘自 WeaveRootState
-parent: null;
-origin: Omit<IRScene, 'children'>;
-children: ReadonlyArray<WeaveEntry>;
-```
+根状态与 <ApiSourceLink label="WeaveScopeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={208}>`WeaveScopeState`</ApiSourceLink> 用 `children: ReadonlyArray<WeaveEntry>` 维护有序子条目，每个子条目的 `parent` 反向指向所属容器（根的 `parent` 为 `null`）。Scope 自身属性存放在 `origin.own`（不含 `children`），因此插入或删除兄弟节点只改动父容器的 `children`，不会破坏既有兄弟条目的对象身份：
 
 <ComponentPreview files="entry-structure" mode="simple" type="illustration" />
 
-在源码中，<ApiSourceLink label="WeaveScopeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={208}>`WeaveScopeState`</ApiSourceLink> 把 Scope 自己的 IR 输入放在 `origin.own`，继承上下文放在 `origin.context`。子项只在 `children`
-中排列，不重复存进自身输入。在 B 前插入节点时，改变的是 Scope 的子项顺序，B 仍是原来的条目。
+此外，每个 `WeaveScopeEntry`（与 `WeaveRoot`）在创建时都会获得树内唯一且生命周期稳定的 `scopeId`，统一索引在根状态的 `scopeIds` 中；开启局部命名空间（`localNamespace`）的 Scope 还会单独维护一张局部 `ids` 索引，隔离内部名称声明。
 
-## 拓扑关系属性
+### 拓扑关系属性
 
-父子关系决定声明放在哪里，却不能说明路径的端点随谁移动。<ApiSourceLink label="WeaveElementStateBase" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={113}>`WeaveElementStateBase`</ApiSourceLink> 用下面三个字段记录计算时实际发生的读取：
+父子层级只能说明声明写在哪里，不能说明连线端点依赖谁。<ApiSourceLink label="WeaveElementStateBase" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={113}>`WeaveElementStateBase`</ApiSourceLink> 用三组只读集合记录编译期实际发生的引用关系：
 
-```ts
-referenceReads: ReadonlyArray<WeaveReferenceRead>;
-dependencies: ReadonlyMap<WeaveEntry, ReadonlyArray<WeaveDependencyKind>>;
-consumers: ReadonlySet<WeaveEntry>;
-```
-
-- `referenceReads`：记录这个条目按名称查找了什么、当时查到什么结果。即使路径没有找到 B，也会留下读取记录；根状态的 `readers` 按名称索引这些读取，之后添加 B 时仍能找到这条路径。
-- `dependencies`：记录这个条目用到了哪些条目的哪类结果。例如，路径以 A、B 的条目为键，记录自己读取了它们的边界。
-- `consumers`：记录哪些条目用到了当前条目的结果。例如，B 的边界被路径读取，因此 B 的 `consumers` 中有这条路径。
+- **`referenceReads`**：记录本条目按名称查了什么、查到了什么结果（哪怕查无此名也会记录，并通过根状态的 `readers` 按名称索引，后续新增同名节点时立刻能唤醒这条路径）。
+- **`dependencies`**：记录本条目依赖哪些生产者条目以及依赖粒度（如中心、边界或 Scope 包络布局）。
+- **`consumers`**：反向记录哪些条目消费了当前条目，供调度阶段精确传播变更。
 
 <ComponentPreview files="entry-relations" mode="simple" type="illustration" />
 
-## 阶段状态属性
+### 阶段状态属性
 
-以节点 B 为例，<ApiSourceLink label="WeaveNodeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={127}>`WeaveNodeState`</ApiSourceLink> 在公共字段上增加节点自己的输入和阶段记录。下面的可选字段在对应结果产生后才有值：
+以 <ApiSourceLink label="WeaveNodeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={127}>`WeaveNodeState`</ApiSourceLink> 为例，状态按编译阶段分层缓存，使后续增量更新可以只重算失效的局部阶段：
+
+| 字段            | 内容                                         | 作用                                                                          |
+| --------------- | -------------------------------------------- | ----------------------------------------------------------------------------- |
+| `origin`        | `{ own, context }`                           | 保存最新作者输入与有效继承上下文（默认样式 + 主题）                           |
+| `resolve?`      | `{ input, context, value }`                  | 保存 Core 确定化结果（如 `CanonicalNode`）及所用的默认值与主题模式            |
+| `compile?`      | `{ context, resources, diagnostics, value }` | 保存 Core 编译结果（如 `CompiledNode`）、变换链、布局提案及需回放的资源和诊断 |
+| `contribution?` | `WeaveContribution`                          | 交给父层组装的局部输出，包含图元、名称绑定、边界与资源                        |
+
+这四个状态字段并非每次更新都从头全算，而是沿 `origin → resolve → compile → contribution` 逐级比对已有缓存（实线表示内容变化时触发重算，虚线表示与已有内容一致时跳过当前阶段）：
+
+<ComponentPreview files="entry-stage-flow" mode="simple" type="flow" />
+
+- **逐级比对与跳过**：先比对 `origin.own` 与窄解析上下文（默认样式、主题模式），全部一致则跳过 `resolve*` 直接沿用旧 `resolve`；再比对规范化产物 `Canonical*`、变换链、布局提案与历史名称读取，全部匹配则回灌旧资源并跳过 `compile*`（上轮存在诊断时会关闭短路以保证告警一致）。此外，若条目本身未被标脏（仅因上游波动进入待检）且上下文与读取结果仍一致，调度器会连前两步一并跳过，直接重放已有的 `contribution`。
+- **按元素类型裁剪缓存**：Scope 额外缓存矩形包络极值（`envelopeBounds`）与可直接复用的已发布子输出（`publishedChildren`）；Composite 不单独保留基础元素的 `resolve`/`compile` 记录，而是以整个实例为单位保存跨轮 `memo`、输出声明 `declarations`、生成元素阶段树 `stage` 与完整贡献 `contribution`。
+
+## 批次编辑与寻址规则
+
+### WeaveBatch 批次契约
+
+`WeaveBatch` 的顶层只包含一个有序数组字段 `patched: Array<WeaveElementPatch>`。调用方将一次交互涉及的多条增删改按顺序打包进同一批次：每条操作都会立即看到前序操作形成的候选结构，但整批只触发一次编译与快照发布。<ApiSourceLink label="WeaveElementPatch" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={475}>`WeaveElementPatch`</ApiSourceLink> 支持三类显式操作：
+
+| 操作（`kind`） | 字段                            | 语义与边界                                                                                                                                    |
+| -------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `'insert'`     | `parentId`、`index`、`elements` | 在指定容器候选 `children[index]` 处按序插入基础元素或递归基础 Scope 子树（不含 Composite）；`elements` 为空时仅校验边界，不产生修改           |
+| `'update'`     | `target`、`input`、`bindings?`  | 保持目标元素类别不变，用完整自身输入替换 `origin.own`（省略旧字段视为移除覆盖）；更新 Scope 保留其 `children`；仅 Composite 可附带 `bindings` |
+| `'remove'`     | `target`                        | 删除目标条目（若是 Scope 则连同整棵声明子树一并摘除）；Composite 声明不支持局部删除，需通过整图 `replace` 移除                                |
+
+在已挂载的增量 `SceneReconciler` 会话 `session` 上，调用方通过 `session.update(batch)` 提交 `WeaveBatch`。下面的例子先用无参 `session.getScopeId()` 取得根容器的 `scopeId`，在下标 `1` 处插入节点 `X`，再紧接着在同一批次内移动刚插入的 `X`：
 
 ```ts
-export type WeaveNodeState = WeaveElementStateBase & {
-  origin: Readonly<InputWeave<IRNode>>;
-  resolve?: WeaveResolve<
-    IRNode,
+const scopeId = session.getScopeId();
+const next = session.update({
+  patched: [
     {
-      nodeDefaults: MergedScopeDefaults['node'];
-      mode: ThemeMode;
+      kind: 'insert',
+      parentId: scopeId,
+      index: 1,
+      elements: [{ type: 'node', id: 'X', position: [90, 0] }],
     },
-    CanonicalNode
-  >;
-  compile?: WeaveCompile<
     {
-      scopeChain: ReadonlyArray<Transform>;
-      proposal: LayoutProposal | undefined;
+      kind: 'update',
+      target: { kind: 'child', scopeId, index: 1 },
+      input: { type: 'node', id: 'X', position: [90, 60] },
     },
-    CompiledNode
-  >;
-  contribution?: WeaveContribution;
-};
+  ],
+});
 ```
 
-| 节点 B 的字段   | 值的类型            | 说明                                                                    |
-| --------------- | ------------------- | ----------------------------------------------------------------------- |
-| `origin.own`    | `IRNode`            | 节点自身的 IR 声明；继承上下文保存在 `origin.context`。                 |
-| `resolve.value` | `CanonicalNode`     | 确定化结果；同一记录还保存所用的节点输入、默认值和主题模式。            |
-| `compile.value` | `CompiledNode`      | Core 的编译结果；同一记录还保存变换链、布局提案、本次使用的资源和诊断。 |
-| `contribution`  | `WeaveContribution` | 交给父层组装的局部输出，包括图元、边界、名称绑定和资源。                |
+### 目标寻址与校验规则
 
-移动 B 时，旧位置不能直接沿用；如果测量输入未变，重新编译仍可复用原有的内容和外框测量。对没有变化的 A，组装 Scene 时直接取它保留的贡献。这两种复用分别发生在节点计算和输出组装阶段。
+`update` 与 `remove` 通过 <ApiSourceLink label="WeaveTarget" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={440}>`WeaveTarget`</ApiSourceLink> 定位目标元素，支持三种寻址方式：
 
-不同条目保留的结果也不同：Scope 缓存自己的包络计算，再从子项组装输出；Composite 以整个实例为单位保存贡献，没有独立的基础元素确定化或编译记录。最终快照的结构见[执行 / 产物来源](/kernel/packages/reconciler/compile-artifacts)。
+| 寻址方式     | 结构示例                               | 解析规则与限制                                                                           |
+| ------------ | -------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 直接子项下标 | `{ kind: 'child', scopeId, index: 1 }` | 读取指定容器当前候选 `children[index]`；同批前序插入/删除会实时改变后续下标              |
+| 绘图 ID      | `{ kind: 'id', scopeId, id: 'B' }`     | 从指定容器出发，沿 `parent` 向上检索最近开启 `localNamespace` 的容器及根的 `ids` 索引    |
+| Scope 自身   | `{ kind: 'scope', scopeId }`           | 定位 `scopeId` 对应的 Scope 条目本身；根容器不能被更新或删除，但可用作 `insert.parentId` |
+
+执行每条补丁时，<ApiSourceLink label="WeaveEditor.applyPatch" path="packages/kernel/reconciler/src/weave/state/editor.ts" startLine={51}>`WeaveEditor.applyPatch`</ApiSourceLink> 会校验下标边界、目标元素类别一致与绑定约束；对基础元素的 `update`，当允许复用（非强制全量且上轮无编译诊断）且新旧 `origin.own` 结构完全等价时，直接走等值快路径替换输入引用而不触发下游重算。
+
+## 地址索引与初始受影响集合
+
+在上面的示例里，第一步插入 `X` 并未修改节点 `B` 的内容，却让 `B` 的 IR 地址从 `children[1]` 变成了 `children[2]`。<ApiSourceLink label="WeaveAddressIndex" path="packages/kernel/reconciler/src/weave/state/address.ts" startLine={11}>`WeaveAddressIndex`</ApiSourceLink> 专门维护条目到当前 IR 路径的派生映射 `paths`，以及按声明序组织的名称索引 `names`：
+
+<ComponentPreview files="address-index" mode="simple" type="illustration" />
+
+下图展开了 `WeaveAddressIndex` 与底层的 <ApiSourceLink label="WeaveLookup" path="packages/kernel/reconciler/src/weave/state/lookup.ts" startLine={21}>`WeaveLookup`</ApiSourceLink>、<ApiSourceLink label="WeaveNameIndex" path="packages/kernel/reconciler/src/weave/state/namespace.ts" startLine={25}>`WeaveNameIndex`</ApiSourceLink> 类契约：
+
+<ComponentPreview files="address-index-block" mode="simple" type="code" />
+
+- **局部后缀刷新**：插入或删除元素时，`WeaveAddressIndex` 只刷新受变动容器从变动下标 `index` 开始的后缀兄弟及其子树，其他未受影响分支直接复用旧索引；第二步只改 `X` 的坐标，路径索引直接沿用。
+- **名称索引分步维护、批末结算**：修改 `id`、`aliasIds` 或 Scope 的 `localNamespace` 时，索引逐步刷新以保证同批后续操作按最新名称寻址；但真正需要唤醒哪些消费者，则是在整批编辑完成后对比批前与批末的最终可见绑定，避免“同批把 `X` 先改名 `Y` 再改名 `Z`”误触只查过中间名 `Y` 的无关消费者。
+
+编辑期间，<ApiSourceLink label="WeaveTracker" path="packages/kernel/reconciler/src/weave/state/tracker.ts" startLine={8}>`WeaveTracker`</ApiSourceLink> 同步登记两类初始集合，并刻意把“自身已脏”与“仅需核对读取”区分开：
+
+1. **直接失效**（`dirtyEntries`）：新增、输入替换或声明路径变化的条目经 `invalidateEntry` 同时记入 `dirtyEntries` 与待检集合 `checkRequests`（同一条目多次编辑自动去重）。调度阶段看到条目位于 `dirtyEntries` 时，不再跳过该条目的阶段比较；被删除条目则通过 `detachEntryDependencies` 断开全部读写依赖并移出集合。
+2. **名称绑定待检**（`checkRequests`）：名称索引变化后，`invalidateBindings` 只筛选在根 `readers` 中订阅过受影响名称的条目（包含先前查找未命中的条目）；只有批前、批末看到的绑定身份或声明路径确实变化时，才将其仅加入 `checkRequests`（不标记为 `dirtyEntries`），供调度器按实际读取的几何结果决定是否短路复用。
+
+## 事务边界：写时浅拷贝、提交与回滚
+
+整批编辑、索引刷新与依赖重算全部运行在同一个 <ApiSourceLink label="WeaveTransaction" path="packages/kernel/reconciler/src/weave/state/transaction.ts" startLine={37}>`WeaveTransaction`</ApiSourceLink> 内（同一棵 `WeaveRoot` 同时只允许存在一个活跃事务）。下图展开了它的类契约、容器属性浅拷贝分派与三段状态流转：
+
+<ComponentPreview files="weave-transaction-block" mode="simple" type="code" />
+
+- **按需浅拷贝**（Copy-on-Write）：调用 `editState` 首次修改某条目或根时，事务把修改前的 `current` 引用登记到 `previous` 映射，并浅拷贝状态壳到 `pending`；调用 `editStateAttribute` 修改 `Map`、`Set`、`Array` 或内部可分叉查找表 `WeaveLookup` 属性时，也只在同批首次写入时浅拷贝外层容器并记入 `ownedCollections`，同一批后续写入直接复用该副本，未触及的条目始终零拷贝共享 `current`。
+- **三段式状态机**（`preparing → committed → closed`）：
+  1. **`commit()`**：先校验 `previous` 中全部待提交条目均已完成编译，确认无误后再原子地把所有触及条目的 `current` 指向 `pending` 并清空 `pending`，阶段切为 `'committed'`——此时 `previous` 仍保留着旧引用，供外部渲染目标提交失败时回滚。
+  2. **`finish()`**：仅在目标也提交成功后调用，清空 `previous`、释放根树占用并切为 `'closed'`，新版本正式成为下次更新基线。
+  3. **`rollback()`**：无论失败发生在准备阶段还是目标提交阶段，遍历 `previous` 把每个触及条目的 `current` 恢复为原值、清空 `pending` 并关闭事务，调用方看到的永远是完整的旧版本。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '增量 / 元素复用',
+      description: '看被标记受影响的基础元素如何按 resolve → compile → prepare 三层漏斗复用计算',
+      url: '/kernel/packages/reconciler/weave-element-reuse',
+    },
+    {
+      title: '增量 / 复合复用',
+      description: '看 Composite 实例与生成树如何通过 SlotCursor、pages 与 scopeBlock 复用输出',
+      url: '/kernel/packages/reconciler/weave-composite-reuse',
+    },
+    {
+      title: '增量 / 依赖调度',
+      description: '看 WeaveTaskQueue 如何从初始受影响集合出发，按读取粒度推进与止停依赖传播',
+      url: '/kernel/packages/reconciler/weave-scheduling',
+    },
+    {
+      title: '协调 / 事务提交',
+      description: '看 WeaveTransaction 如何与 ReconcilerCommitTarget 组成两阶段原子提交',
+      url: '/kernel/packages/reconciler/reconcile-commit',
+    },
+  ]}
+/>

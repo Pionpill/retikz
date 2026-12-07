@@ -1,20 +1,30 @@
 ---
 title: Ribbon
-description: Ribbon construction modes, responsibilities, and reading paths
+description: Understand Ribbon's construction modes, chapter responsibilities, and reading paths.
 ---
 
-Ribbon turns an open centerline or two precomputed boundaries into a fillable band. It comes from `@retikz/extension`; explicitly assemble `ribbonPathDefinition` for each drawing that uses it.
+Ribbon compiles an open centerline or two precomputed boundaries into a fillable band path for Sankey flows, chord bands, and tapered connectors. Provided from the `@retikz/extension` root, it is enabled per drawing via `ribbonPathDefinition` (or `createRibbonPathDefinition(...)` when registering custom width profiles or caps).
 
-<ComponentPreview files="/library/extension/ribbon/usage/ribbon-basic" size="xs" />
+<ComponentPreview files="/library/extension/ribbon/usage/ribbon-basic" size="xs" hideCode />
 
-## Choose a construction mode
+## Responsibilities at a glance
 
-| Mode         | Input                                      | Use when                                                     |
-| ------------ | ------------------------------------------ | ------------------------------------------------------------ |
-| `centerline` | An open centerline and width rule          | One path determines changing width, endpoints, and labels    |
-| `boundary`   | Precomputed `upper` and `lower` boundaries | Data or another geometry process already supplies both sides |
+| Chapter        | Responsibility                                                                        | When to read                                                              |
+| -------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Basic usage    | Draw ribbons from a centerline with width rules, sampling, centerline labels, styling | Getting started with Ribbon or configuring standard widths and appearance |
+| Extended usage | Set section directions, caps, and cap labels, or switch to precomputed boundaries     | Aligning Sankey/chord ends, adding caps, or supplying upper/lower curves  |
+| Custom usage   | Define and inject custom width profiles and custom endpoint caps                      | When built-in width rules or caps do not cover your geometry              |
+| Implementation | Trace Path parsing, arc-length sampling, boundary closing, and cap-label support      | When inspecting geometry derivation or diagnosing sampling/label details  |
+| API reference  | Look up exported Definitions, registration functions, and full Zod Schemas            | When checking exact fields, signatures, and defaults                      |
 
-Ribbon generates widths, outlines, and caps. Fill, stroke, labels, and transforms use shared Path behavior; the renderer receives an ordinary Scene Path.
+## Choosing a construction mode
+
+| Mode         | Input                                          | Best for                                                             |
+| ------------ | ---------------------------------------------- | -------------------------------------------------------------------- |
+| `centerline` | Open centerline steps plus a width rule        | Generating variable-width bands, caps, and labels from a single path |
+| `boundary`   | Precomputed `upper` and `lower` Step sequences | Closing two boundary curves already calculated by upstream logic     |
+
+Ribbon derives the band outline and caps during compilation while reusing shared `Path` fill, stroke, opacity, and transform capabilities, emitting a standard Scene Path for any renderer.
 
 ## Contents
 
@@ -23,27 +33,27 @@ Ribbon generates widths, outlines, and caps. Fill, stroke, labels, and transform
     {
       title: 'Basic usage',
       url: '/library/extension/ribbon/usage',
-      description: 'Draw from a centerline and control widths, labels, and endpoints',
+      description: 'Draw centerline ribbons and adjust width, sampling, centerline labels, and appearance',
     },
     {
       title: 'Extended usage',
       url: '/library/extension/ribbon/extended',
-      description: 'Build a ribbon from precomputed boundaries',
+      description: 'Configure endpoint directions, caps, and cap labels, or use precomputed boundaries',
     },
     {
       title: 'Custom usage',
       url: '/library/extension/ribbon/custom',
-      description: 'Define and inject a custom width profile',
+      description: 'Define and inject custom width profiles and custom endpoint caps',
     },
     {
       title: 'Implementation',
       url: '/library/extension/ribbon/mechanism',
-      description: 'Trace Path lookup, materialization, and outline output',
+      description: 'Trace data-structure lowering, centerline sampling, boundary closing, and cap-label placement',
     },
     {
       title: 'API reference',
       url: '/library/extension/ribbon/reference',
-      description: 'Look up public exports and call contracts',
+      description: 'Look up public exports, extension contracts, and full schemas',
     },
   ]}
 />

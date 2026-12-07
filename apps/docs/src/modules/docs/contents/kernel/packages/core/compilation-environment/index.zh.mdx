@@ -13,7 +13,7 @@ Core 源码按职责严格区分三类运行期概念：`Context` 声明阶段�
 
 <ComponentPreview files="context-narrowing" mode="simple" type="flow" />
 
-1. **驱动侧装配宽环境**：<ApiSourceLink label="SharedCompileContext" path="packages/kernel/reconciler/src/compile/runtime/context.ts" startLine={92}>`SharedCompileContext`</ApiSourceLink> 与 <ApiSourceLink label="CompileRuntime" path="packages/kernel/reconciler/src/compile/runtime/runtime.ts" startLine={13}>`CompileRuntime`</ApiSourceLink> 均源自 `@retikz/reconciler`，分别承载跨次复用的编译配置与单次执行的命名栈、资源表、边界缓存及诊断收集器。本篇只需了解 Core 上下文源自此处，它们的完整结构与生命周期将在 Reconciler 的 [执行 / 运行上下文](/kernel/packages/reconciler/compile-runtime) 与 [执行 / 运行状态](/kernel/packages/reconciler/compile-state) 中详细展开。
+1. **驱动侧装配宽环境**：<ApiSourceLink label="SharedCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={92}>`SharedCompileContext`</ApiSourceLink> 与 <ApiSourceLink label="CompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={13}>`CompileRuntime`</ApiSourceLink> 均源自 `@retikz/reconciler`，分别承载跨次复用的编译配置与单次执行的命名栈、资源表、边界缓存及诊断收集器。本篇只需了解 Core 上下文源自此处，它们的完整结构与生命周期将在 Reconciler 的 [执行 / 运行环境](/kernel/packages/reconciler/execute-runtime) 中详细展开。
 2. **跨包投影为领域窄上下文**：遍历到具体元素时，调用方通过适配函数将宽运行时投影为 Core 声明的窄契约——解析期提供 `XxxResolveContext`（如 <ApiSourceLink label="PositionResolveContext" path="packages/kernel/core/src/resolve/position/types.ts" startLine={39}>`PositionResolveContext`</ApiSourceLink>、<ApiSourceLink label="NodeResolveContext" path="packages/kernel/core/src/resolve/node/types.ts" startLine={229}>`NodeResolveContext`</ApiSourceLink>、<ApiSourceLink label="ScopeResolveContext" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={65}>`ScopeResolveContext`</ApiSourceLink>），编译期提供 <ApiSourceLink label="NodeCompileContext" path="packages/kernel/core/src/compile/node/types.ts" startLine={174}>`NodeCompileContext`</ApiSourceLink>、<ApiSourceLink label="PathCompileContext" path="packages/kernel/core/src/compile/path/types.ts" startLine={85}>`PathCompileContext`</ApiSourceLink> 或 <ApiSourceLink label="ScopeCompileContext" path="packages/kernel/core/src/compile/scope/types.ts" startLine={77}>`ScopeCompileContext`</ApiSourceLink>。
 3. **Core 内部按 `Pick` / `Omit` 切给子阶段**：同一领域只维护一份主上下文，内部子阶段直接用类型运算声明自身最小依赖。以节点编译为例，<ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={31}>`layoutNode`</ApiSourceLink> 与 <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={75}>`emitNode`</ApiSourceLink> 的上下文依赖正好互补：
 
@@ -115,9 +115,9 @@ Coordinate 只有零尺寸点位、不产出图元，因此其产物精简为单
       url: '/kernel/packages/core/coordinate',
     },
     {
-      title: '执行 / 运行上下文',
+      title: '执行 / 运行环境',
       description: '对照 Reconciler 如何创建 SharedCompileContext 与单次 CompileRuntime',
-      url: '/kernel/packages/reconciler/compile-runtime',
+      url: '/kernel/packages/reconciler/execute-runtime',
     },
   ]}
 />

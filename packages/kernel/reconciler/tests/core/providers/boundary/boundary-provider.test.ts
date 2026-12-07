@@ -6,7 +6,7 @@ import { defineBoundary, defineShape } from '../../../../../core/src/contract';
 import { BUILTIN_BOUNDARIES } from '../../../../../core/src/providers/boundary';
 import type { IRBoundary, IRChild, IRScene } from '../../../../../core/src/schemas';
 import { BoundarySchema } from '../../../../../core/src/schemas';
-import type { CompileOptions } from '../../../../src/compile';
+import type { CompileOptions } from '../../../../src/execute';
 import { compileTestResult } from '../../../helpers/compilation';
 import { flattenPrims } from '../../../helpers/flatten';
 

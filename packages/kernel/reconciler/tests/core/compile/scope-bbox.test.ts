@@ -10,7 +10,7 @@ import { composeScopeTransform } from '../../../../core/src/compile/shared';
 import type { TextMeasurer } from '../../../../core/src/contract';
 import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
 import { resolveScope, resolveScopeInheritance } from '../../../../core/src/resolve';
-import { createSharedCompileContext } from '../../../src/compile';
+import { createSharedCompileContext } from '../../../src/execute';
 import { compileTestResult } from '../../helpers/compilation';
 
 const scopeLayout = (

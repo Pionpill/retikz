@@ -153,7 +153,7 @@ describe('扩展裁剪定义公共契约', () => {
       clips: [
         {
           kind: 'clip',
-          id: 'clip-1',
+          id: expect.stringMatching(/^clip-[0-9a-f]+$/),
           path: { commands: testCase.commands, fillRule: testCase.fillRule },
         },
       ],

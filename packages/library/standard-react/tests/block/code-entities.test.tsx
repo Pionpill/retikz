@@ -5,7 +5,16 @@ import * as standard from '@retikz/standard/block';
 import { compileToScene, normalizeScene, renderToSvg } from '@retikz/vanilla';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import { ClassBlock, FunctionBlock, InstanceBlock, ObjectBlock, TypeBlock } from '../../src/block';
+import {
+  ClassBlock,
+  FunctionBlock,
+  InstanceBlock,
+  LogicBlock,
+  ModuleBlock,
+  ObjectBlock,
+  PackageBlock,
+  TypeBlock,
+} from '../../src/block';
 
 describe('Standard-backed code entities', () => {
   const examples = [
@@ -43,6 +52,39 @@ describe('Standard-backed code entities', () => {
       <FunctionBlock name="parse" returns="Result" body="return result" />,
       '#c2410c',
       'return result',
+    ],
+    [
+      standard.createLogicBlock({ name: 'phase', body: [{ label: 'commit()', value: 'swap current' }] }),
+      vanilla.logicBlock({ name: 'phase', body: [{ label: 'commit()', value: 'swap current' }] }),
+      <LogicBlock name="phase" body={[{ label: 'commit()', value: 'swap current' }]} />,
+      '#7c3aed',
+      'swap current',
+    ],
+    [
+      standard.createPackageBlock({
+        name: '@retikz/extension',
+        entries: [{ name: '.', value: 'extensionContribution' }],
+      }),
+      vanilla.packageBlock({
+        name: '@retikz/extension',
+        entries: [{ name: '.', value: 'extensionContribution' }],
+      }),
+      <PackageBlock name="@retikz/extension" entries={[{ name: '.', value: 'extensionContribution' }]} />,
+      '#7c3aed',
+      'extensionContribution',
+    ],
+    [
+      standard.createModuleBlock({
+        name: 'ribbon',
+        exports: [{ name: 'fn', value: 'defineRibbonWidthProfile' }],
+      }),
+      vanilla.moduleBlock({
+        name: 'ribbon',
+        exports: [{ name: 'fn', value: 'defineRibbonWidthProfile' }],
+      }),
+      <ModuleBlock name="ribbon" exports={[{ name: 'fn', value: 'defineRibbonWidthProfile' }]} />,
+      '#7c3aed',
+      'defineRibbonWidthProfile',
     ],
   ] as const;
   it.each(examples)('direct / Vanilla / React compile the same entity', (source, input, element, color, content) => {
@@ -570,5 +612,120 @@ describe('Standard-backed code entities', () => {
     );
     expect(fragSvg).toContain('>frag-one</tspan>');
     expect(fragSvg).toContain('>frag-two</tspan>');
+  });
+
+  it('controls LogicBlock heading defaults, supports embedded drawings, and links to body fields', () => {
+    const baseProps = {
+      name: 'phase',
+      size: { x: { kind: 'fixed' as const, value: 320 } },
+      sectionFieldDirections: { body: 'column' as const },
+      body: [{ id: 'commitRow', label: 'commit()', value: 'swap current' }, <Node id="inner" text="guard" />],
+    };
+    const defaultSvg = renderToSvg(
+      compileToScene(
+        convertReactToInputScene(
+          <>
+            <LogicBlock {...baseProps} />
+            <Draw
+              way={[
+                { id: 'commitRow', anchor: 'out' },
+                { id: 'inner', anchor: 'right' },
+              ]}
+            />
+          </>,
+        ),
+      ).scene,
+    );
+    // Badge is "Logic" once; single-section body heading is hidden by default
+    expect(defaultSvg.match(/>Logic<\/tspan>/g)?.length).toBe(1);
+    expect(defaultSvg).toContain('>commit()</tspan>');
+    expect(defaultSvg).toContain('>swap current</tspan>');
+    expect(defaultSvg).toContain('>guard</tspan>');
+
+    // Explicit sectionTitles.body renders the custom heading without needing hiddenSectionTitles=false
+    const titledSvg = renderToSvg(
+      compileToScene(convertReactToInputScene(<LogicBlock {...baseProps} sectionTitles={{ body: 'Transitions' }} />))
+        .scene,
+    );
+    expect(titledSvg).toContain('>Transitions</tspan>');
+
+    // Explicit hiddenSectionTitles=false reveals the default "Logic" section title
+    const shownSvg = renderToSvg(
+      compileToScene(convertReactToInputScene(<LogicBlock {...baseProps} hiddenSectionTitles={false} />)).scene,
+    );
+    expect(shownSvg.match(/>Logic<\/tspan>/g)?.length).toBe(2);
+  });
+
+  it('supports PackageBlock and ModuleBlock sections, ordering, headings, direction overrides, and cross-card connectors', () => {
+    const element = (
+      <>
+        <PackageBlock
+          id="pkg-ext"
+          name="@retikz/extension"
+          note="v0.1.0"
+          size={{ x: { kind: 'fixed', value: 280 } }}
+          sectionOrder={['entries', 'modules', 'exports', 'dependencies']}
+          sectionIds={{ exports: 'pkgExports' }}
+          sectionTitles={{ entries: '子路径入口', modules: '子模块', exports: '包级导出' }}
+          sectionFootnotes={{ exports: '汇总全部扩展 provider' }}
+          hiddenSectionTitles={['dependencies']}
+          dependencies={['@retikz/core']}
+          entries={[{ id: 'entry-main', name: '.', value: '根入口' }]}
+          modules={[{ id: 'mod-ribbon', name: 'ribbon', value: '变宽带状路径' }]}
+          exports={[{ id: 'exp-all', name: 'extensionContribution' }]}
+        />
+        <ModuleBlock
+          id="mod-ribbon-card"
+          name="ribbon"
+          position={[340, 0]}
+          size={{ x: { kind: 'fixed', value: 260 } }}
+          sectionFieldDirections={{ exports: 'column' }}
+          imports={[{ id: 'imp-core', name: '@retikz/core' }]}
+          modules={['profiles/', 'caps/']}
+          exports={[{ id: 'exp-profile', name: 'defineRibbonWidthProfile', value: '(def) => Definition' }]}
+          internals={['sampleCenterline']}
+        />
+        <Draw
+          way={[
+            { id: 'mod-ribbon', anchor: 'out' },
+            { id: 'imp-core', anchor: 'in' },
+          ]}
+        />
+        <Draw
+          way={[
+            { id: 'pkgExports', anchor: 'right' },
+            { id: 'exp-profile', anchor: 'in' },
+          ]}
+        />
+      </>
+    );
+    const { scene } = compileToScene(convertReactToInputScene(element));
+    const svg = renderToSvg(scene);
+    for (const text of [
+      '>Package</tspan>',
+      '>Module</tspan>',
+      '>v0.1.0</tspan>',
+      '>子路径入口</tspan>',
+      '>子模块</tspan>',
+      '>包级导出</tspan>',
+      '>汇总全部扩展 provider</tspan>',
+      '>@retikz/core</tspan>',
+      '>extensionContribution</tspan>',
+      '>Imports</tspan>',
+      '>Exports</tspan>',
+      '>Internals</tspan>',
+      '>defineRibbonWidthProfile</tspan>',
+      '>(def) =&gt; Definition</tspan>',
+      '>sampleCenterline</tspan>',
+      '#7c3aed',
+    ]) {
+      expect(svg).toContain(text);
+    }
+    expect(svg).not.toContain('>Dependencies</tspan>');
+    expect(svg.indexOf('子路径入口')).toBeLessThan(svg.indexOf('子模块'));
+    expect(svg.indexOf('子模块')).toBeLessThan(svg.indexOf('包级导出'));
+    const [link1, link2] = scene.primitives.slice(-2);
+    expect(link1).toMatchObject({ type: 'path', commands: [{ kind: 'move' }, { kind: 'line' }] });
+    expect(link2).toMatchObject({ type: 'path', commands: [{ kind: 'move' }, { kind: 'line' }] });
   });
 });

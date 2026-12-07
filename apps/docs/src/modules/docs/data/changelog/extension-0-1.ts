@@ -14,10 +14,37 @@ export const extensionV01: Release = {
       },
       highlights: [
         {
+          label: {
+            zh: 'BREAKING：流带标签迁入 kindOptions.label',
+            en: 'BREAKING: Ribbon centerline labels under kindOptions.label',
+          },
+          content: {
+            zh: 'Ribbon 中心线标签改由 kindOptions.label 持有，支持单个对象或非空数组并独立设置 placement（inside / outside），顶层 Path.label 不再接受；同时支持与 start.label / end.label 共存。',
+            en: 'Ribbon centerline labels now live under kindOptions.label, accepting a single label or non-empty array with independent inside / outside placement. Top-level Path.label is no longer accepted, while start.label / end.label coexist cleanly.',
+          },
+        },
+        {
+          label: {
+            zh: 'BREAKING：内置名称、错误码与极坐标类型统一',
+            en: 'BREAKING: Builtin names, error codes, and polar type alignment',
+          },
+          content: {
+            zh: '内置名称常量统一为 BuiltinXxx 命名（BuiltinExtensionShapeName、BuiltinExtensionArrowName、BuiltinRibbonCap、BuiltinRibbonWidthProfile）；RetikzExtensionErrorCode 按包边界收敛；Ribbon 方向类型同步使用 IRPolarPosition，路径裁剪命令采用公开导出的 PathClipCommandSchema。',
+            en: 'Built-in name constants align on BuiltinXxx naming (BuiltinExtensionShapeName, BuiltinExtensionArrowName, BuiltinRibbonCap, BuiltinRibbonWidthProfile). RetikzExtensionErrorCode aligns with package boundaries, Ribbon directions use IRPolarPosition, and path clips validate against exported PathClipCommandSchema.',
+          },
+        },
+        {
+          label: { zh: '流带端帽校验与几何采样修复', en: 'Ribbon cap validation and sampling fixes' },
+          content: {
+            zh: '修正流带端点宽度与方向校验并简化几何采样；按旋转后的弧端点和包络校验圆弧与自定义端帽，避免旋转或非零偏移场景下的误判。',
+            en: 'Fixes Ribbon endpoint width and direction validation while simplifying geometric sampling, and validates arc and custom caps against rotated arc endpoints and envelopes.',
+          },
+        },
+        {
           label: { zh: '流带端点标签', en: 'Ribbon endpoint labels' },
           content: {
-            zh: 'start.label / end.label 直接复用 Kernel BoundaryLabelSchema，支持多行、富文本、字体与颜色继承，以及 none / radial / tangent / 数值旋转。位置由最终端帽曲线的外向支撑线决定，内置与自定义端帽使用同一规则；可与中心线 Path.label 共存，并统一响应 Path.rotate / scale。',
-            en: 'start.label / end.label directly reuse Kernel BoundaryLabelSchema, with multiline and rich text, inherited fonts and colors, and none / radial / tangent / numeric rotation. Position derives from the final cap curve support line, using the same rule for builtin and custom caps. Endpoint labels coexist with the centerline Path.label; all ribbon geometry and labels respond to Path.rotate / scale together.',
+            zh: 'start.label / end.label 直接复用 Kernel BoundaryLabelSchema，支持多行、富文本、字体与颜色继承，以及 none / radial / tangent / 数值旋转。位置由最终端帽曲线的外向支撑线决定，内置与自定义端帽使用同一规则；可与中心线 kindOptions.label 共存，并统一响应 Path.rotate / scale。',
+            en: 'start.label / end.label directly reuse Kernel BoundaryLabelSchema, with multiline and rich text, inherited fonts and colors, and none / radial / tangent / numeric rotation. Position derives from the final cap curve support line, using the same rule for builtin and custom caps. Endpoint labels coexist with the centerline kindOptions.label; all ribbon geometry and labels respond to Path.rotate / scale together.',
           },
         },
         {
@@ -44,6 +71,46 @@ export const extensionV01: Release = {
       ],
       subVersions: [
         {
+          version: 'alpha.3',
+          date: '2026-12-04',
+          summary: {
+            zh: 'BREAKING：流带标签迁入 kindOptions.label；内置名称、错误码与 IRPolarPosition 统一；PathClipCommandSchema 独立导出；流带端帽与采样修复',
+            en: 'BREAKING: Ribbon labels move to kindOptions.label; BuiltinXxx, error code, and IRPolarPosition alignment; exported PathClipCommandSchema; Ribbon cap and sampling fixes',
+          },
+          items: [
+            {
+              label: {
+                zh: 'BREAKING：流带标签迁入 kindOptions.label',
+                en: 'BREAKING: Ribbon centerline labels under kindOptions.label',
+              },
+              content: {
+                zh: 'Ribbon 中心线标签改由 kindOptions.label 持有，支持单个对象或非空数组并独立设置 placement（inside / outside），顶层 Path.label 不再接受；同步对齐通用路径标签 side="center" 居中语义。',
+                en: 'Ribbon centerline labels move to kindOptions.label, accepting a single label or non-empty array with independent inside / outside placement. Top-level Path.label is rejected, aligning with generic path label side="center" centering.',
+              },
+            },
+            {
+              label: {
+                zh: 'BREAKING：内置名称、错误码与极坐标类型统一',
+                en: 'BREAKING: Builtin names, error codes, and IRPolarPosition alignment',
+              },
+              content: {
+                zh: '内置名称常量统一为 BuiltinExtensionShapeName、BuiltinExtensionArrowName、BuiltinRibbonCap 与 BuiltinRibbonWidthProfile；RetikzExtensionErrorCode 按模块统一错误码；Ribbon 极坐标方向同步改用 IRPolarPosition；路径裁剪输入命令由独立导出的 PathClipCommandSchema 校验。',
+                en: 'Built-in name constants standardize on BuiltinExtensionShapeName, BuiltinExtensionArrowName, BuiltinRibbonCap, and BuiltinRibbonWidthProfile. RetikzExtensionErrorCode aligns across packages, Ribbon polar directions adopt IRPolarPosition, and path clip inputs validate with exported PathClipCommandSchema.',
+              },
+            },
+            {
+              label: {
+                zh: '流带端帽校验与几何采样修复',
+                en: 'Ribbon cap validation and sampling fixes',
+              },
+              content: {
+                zh: '修正流带端点宽度与方向校验并简化几何采样；按旋转后的弧端点和包络校验 Ribbon 端帽；适配 Kernel 统一绘制属性、渐进式透明度及新版元素编译上下文。',
+                en: 'Fixes Ribbon endpoint width and direction validation while simplifying geometric sampling, validates Ribbon caps against rotated arc endpoints and envelopes, and adapts to updated Core paint, opacity, and compile-context contracts.',
+              },
+            },
+          ],
+        },
+        {
           version: 'alpha.2',
           date: '2026-10-08',
           summary: {
@@ -57,8 +124,8 @@ export const extensionV01: Release = {
                 en: 'Ribbon endpoint labels',
               },
               content: {
-                zh: 'start.label / end.label 直接复用 Kernel BoundaryLabelSchema，支持多行、富文本、字体与颜色继承，以及 none / radial / tangent / 数值旋转。位置由最终端帽曲线的外向支撑线决定，内置与自定义端帽使用同一规则；可与中心线 Path.label 共存，并统一响应 Path.rotate / scale。',
-                en: 'start.label / end.label directly reuse Kernel BoundaryLabelSchema, with multiline and rich text, inherited fonts and colors, and none / radial / tangent / numeric rotation. Position derives from the final cap curve support line, using the same rule for builtin and custom caps. Endpoint labels coexist with the centerline Path.label; all ribbon geometry and labels respond to Path.rotate / scale together.',
+                zh: 'start.label / end.label 直接复用 Kernel BoundaryLabelSchema，支持多行、富文本、字体与颜色继承，以及 none / radial / tangent / 数值旋转。位置由最终端帽曲线的外向支撑线决定，内置与自定义端帽使用同一规则；可与中心线 kindOptions.label 共存，并统一响应 Path.rotate / scale。',
+                en: 'start.label / end.label directly reuse Kernel BoundaryLabelSchema, with multiline and rich text, inherited fonts and colors, and none / radial / tangent / numeric rotation. Position derives from the final cap curve support line, using the same rule for builtin and custom caps. Endpoint labels coexist with the centerline kindOptions.label; all ribbon geometry and labels respond to Path.rotate / scale together.',
               },
             },
             {

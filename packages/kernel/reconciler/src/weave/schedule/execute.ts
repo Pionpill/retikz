@@ -11,8 +11,8 @@ import {
   createExecutionInvariantError,
   finalizeSceneCompilation,
   queuePathChild,
-} from '../../compile';
-import type { CompositeMemoSlot, CompileNamespaceKey, CompileOwnerKey } from '../../compile';
+} from '../../execute';
+import type { CompositeMemoSlot, CompileNamespaceKey, CompileOwnerKey } from '../../execute';
 import { captureWeaveContribution, materializeWeaveContribution, materializeWeaveOutput } from '../contribution';
 import { executeWeaveCoordinate, executeWeaveNode, executeWeavePath } from '../element';
 import type { WeaveCompositeEntry, WeaveEntry, WeaveReferenceRead, WeaveRoot, WeaveScopeEntry } from '../shared';

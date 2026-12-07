@@ -10,7 +10,7 @@ import { BUILTIN_SHAPES } from '../../../../../core/src/providers/shape/shape';
 import { resolveNode } from '../../../../../core/src/resolve';
 import type { IRNode } from '../../../../../core/src/schemas';
 import { BoundarySchema, BuiltinBoundary, NodeSchema, NodeTargetSchema } from '../../../../../core/src/schemas';
-import { NamespaceStack } from '../../../../src/compile/runtime';
+import { NamespaceStack } from '../../../../src/execute/runtime';
 import { compileTestResult } from '../../../helpers/compilation';
 
 describe('BoundarySchema', () => {

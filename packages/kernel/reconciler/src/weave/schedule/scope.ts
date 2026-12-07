@@ -2,8 +2,8 @@ import type { IRScope } from '@retikz/core';
 import { selectCompositeInputScope } from '@retikz/core';
 import { compareProperties, jsonStructuralEquals } from '@retikz/foundation';
 
-import { createExecutionInvariantError, prepareScopeExecution } from '../../compile';
-import type { CompileElementExecutor, CompileOwnerKey } from '../../compile';
+import { createExecutionInvariantError, prepareScopeExecution } from '../../execute';
+import type { CompileElementExecutor, CompileOwnerKey } from '../../execute';
 import { executeWeaveScope, isLocalPolyline, resolveWeaveScope } from '../element';
 import type { WeaveEntry, WeaveReferenceRead, WeaveScopeEntry } from '../shared';
 import type { WeaveTransaction } from '../state';

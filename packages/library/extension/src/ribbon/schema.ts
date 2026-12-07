@@ -35,7 +35,9 @@ export const RibbonArcCapSchema = strictObject({
 
 /** 内置与自定义端帽共用的持久化引用 */
 export const RibbonCapSchema = strictObject({
-  name: createOpenStringSchema(BuiltinRibbonCap).describe('Registered ribbon cap name.'),
+  name: createOpenStringSchema(BuiltinRibbonCap).describe(
+    'Registered cap name. A square cap extends half the local width beyond the endpoint; butt ends flush.',
+  ),
   params: JsonObjectSchema.optional().describe('JSON-safe cap parameters.'),
 }).describe('Reference to a registered ribbon cap.');
 
@@ -51,10 +53,8 @@ export const StopsRibbonWidthSchema = strictObject({
   stops: array(RibbonWidthStopSchema)
     .min(2)
     .describe('Width stops; compile sorts them by offset before interpolation.'),
-  interpolation: zodEnum(RibbonWidthInterpolation)
-    .default('linear')
-    .describe('Interpolation curve between adjacent stops.'),
-}).describe('A multi-stop ribbon width rule.');
+  interpolation: zodEnum(RibbonWidthInterpolation).default('linear').describe('Curve between adjacent widths.'),
+}).describe('Width stops alone produce a continuous linear ramp. For a staircase, set interpolation to step.');
 
 /** 校验已注册宽度函数的名称与可序列化参数 */
 export const ProfileRibbonWidthSchema = strictObject({
@@ -157,7 +157,9 @@ export const RibbonLabelSchema = PathLabelSchema.omit({ interrupt: true, gap: tr
 export const CenterlineRibbonPathOptionsSchema = strictObject({
   label: union([RibbonLabelSchema, array(RibbonLabelSchema).min(1)])
     .optional()
-    .describe('One centerline label or a non-empty label array, each with its own placement.'),
+    .describe(
+      'Labels along the ribbon itself, not individual path steps. Use inside placement for text within the band; cap labels belong to the start or end section.',
+    ),
   mode: literal('centerline').optional().default('centerline').describe('Build an outline from an open centerline.'),
   width: RibbonWidthSchema.describe('Required discriminated width strategy.'),
   start: RibbonEndpointSchema.prefault({}).describe('Start section and cap.'),

@@ -1,11 +1,19 @@
 ---
 title: 增量 / 依赖调度
-description: 跟随两条读取同一节点的路径，看 Weave 如何解析绑定、等待几何就绪并按读取结果传播变化
+description: 理解 Weave 如何录制实际引用读取、用同步任务队列按需拉起生产者、按读取粒度止停传播，并沿祖先重装贡献与分片预热
 ---
 
-[变更追踪](/kernel/packages/reconciler/weave-changes)把直接变化的条目交给调度器。假设本批只把节点 A 的最小尺寸从 40 调到 80，另有两条路径以 A 为起点。一条从中心出发，另一条从朝向终点的边界出发。A 的声明只改了一处，为什么只需重新编译其中一条路径？
+[增量 / 状态事务](/kernel/packages/reconciler/weave-state)给出了初始受影响集合，[增量 / 元素复用](/kernel/packages/reconciler/weave-element-reuse)与[增量 / 复合复用](/kernel/packages/reconciler/weave-composite-reuse)决定了单个条目重跑时能省掉哪些 Core 计算。剩下的核心问题是**传播与组装**：假设本批只把节点 `A` 的最小尺寸从 `40` 调到 `80`，另有两条路径以 `A` 为起点——一条从 `A` 的中心出发，另一条从朝向终点的边界出发。`A` 的声明只改了一处，Weave 凭什么只重算边界路径而不碰中心路径，又怎样把局部新贡献重新拼回整棵场景树？
 
-## 名称绑定与实际读取
+## 调度主链概览
+
+下图展示了一次增量调度从 `WeaveTracker.requestedEntries` 初始受影响集合到输出组装与后台预热的主干流转（实线为常规推进与组装，虚线为按需同步拉起、止停短路与提交后可选预热）：
+
+<ComponentPreview files="weave-queue-flow" mode="simple" type="flow" />
+
+## 名称绑定与实际读取录制
+
+先看上述两条路径的起点声明：
 
 ```ts
 // 两条路径的起点，终点均为 [100, 0]
@@ -13,45 +21,94 @@ const centerStart = { type: 'step', kind: 'move', to: { id: 'a', anchor: 'center
 const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 ```
 
-首次编译时，路径是**消费者**，节点 A 是**生产者**。计算起点时，两条路径都查询名称 `a`，但传给 `lookupReference` 的第二个参数不同：显式中心锚点传 `{ anchor: 'center', boundary: undefined }`，隐式边界传 `'boundary'`。这是编译器实际读取的几何类型，不是 Weave 从路径声明里猜出的依赖。
+首次编译时，路径是**消费者**，节点 `A` 是**生产者**。两条路径都按名字 `a` 经 `NamespaceStack.lookupReference` 查名称（在增量模式下由后文 `BindingFlow.lookup` 接管），但传入的读取粒度（`ReferenceReadKind`）不同：显式中心锚点传 `{ anchor: 'center', boundary: undefined }`，隐式边界连接传 `'boundary'`。Weave 不靠静态扫描路径声明来猜测依赖，而是用 <ApiSourceLink label="NamespaceStack.observeReferences" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={151}>`observeReferences`</ApiSourceLink> 包裹编译过程，把**真实发生过的每一次名称读取**原样录制下来。
 
 <ComponentPreview files="path-starts" mode="simple" type="illustration" />
 
-路径编译器用 <ApiSourceLink label="observeReferences" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={274}>`observeReferences`</ApiSourceLink> 包住 `compilePath`，记录这次端点查询。<ApiSourceLink label="recordComputed" path="packages/kernel/reconciler/src/weave/manager.ts" startLine={400}>`recordComputed`</ApiSourceLink> 将读取写入路径的候选状态，再由 <ApiSourceLink label="updateEntryReadDependencies" path="packages/kernel/reconciler/src/weave/state/tracker.ts" startLine={71}>`updateEntryReadDependencies`</ApiSourceLink> 更新正反两个方向的索引：
+编译完成后，<ApiSourceLink label="WeaveTracker.updateEntryReadDependencies" path="packages/kernel/reconciler/src/weave/state/tracker.ts" startLine={71}>`updateEntryReadDependencies`</ApiSourceLink> 同步刷新三处索引（当路径改连其他节点时，也会自动摘除不再存在的旧边）：
 
-| 状态字段                | 本例写入什么                                                   | 调度时如何使用                                     |
-| ----------------------- | -------------------------------------------------------------- | -------------------------------------------------- |
-| 路径的 `referenceReads` | 名称 `a`、当时命中的绑定、读取种类，以及 `readiness: 'output'` | 检查旧路径能否复用时，重新查询并核对当时读过的结果 |
-| 路径的 `dependencies`   | 以 A 条目为键，值是这条路径从 A 读取的种类                     | A 变化时，只比较这条路径关心的几何                 |
-| A 的 `consumers`        | 两条路径的条目                                                 | 从 A 找到直接消费者，不必遍历场景中所有路径        |
+| 状态字段                  | 写入内容                                                                                                            | 调度阶段的用途                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| 消费者的 `referenceReads` | 查询名 `a`、命中的绑定快照、读取粒度与 `readiness`（`'prepare'` 表示声明期读取，`'output'` 表示路径延迟求值期读取） | 核对旧路径能否短路复用时，重新查询并逐项比对 |
+| 消费者的 `dependencies`   | `Map<WeaveEntry, WeaveDependencyKind[]>`（含名称读取粒度，以及父 Scope 对子条目建立的 `'layout'` 边）               | 上游变化时，只比较该消费者实际关心的数据通道 |
+| 生产者的 `consumers`      | 反向消费者集合                                                                                                      | 直接定位受波及的下游条目                     |
 
 <ComponentPreview files="read-lifecycle" mode="simple" type="illustration" />
 
-这两个索引随实际读取更新。例如，一条路径改读 B 后，如果它不再以任何方式依赖 A，跟踪器会从路径的 `dependencies` 删除 A，也从 A 的 `consumers` 移除这条路径。
+## 同步任务队列与按需拉起
 
-## 按阶段就绪
+调度的最小单位是 **`(entry, phase)`**（条目与阶段）：叶子元素的准备阶段是 `compile`（完成后标记 `bindingsReady`，表示名称绑定已可读），Scope 的包络与变换补齐阶段是 `project`，而把图元交回父容器组装的阶段是 `output`。下图展示了 <ApiSourceLink label="WeaveTaskQueue" path="packages/kernel/reconciler/src/weave/schedule/queue.ts" startLine={8}>`WeaveTaskQueue`</ApiSourceLink>、<ApiSourceLink label="createWeaveBindingFlow" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={51}>`createWeaveBindingFlow`</ApiSourceLink>（`lookup`）与 <ApiSourceLink label="createWeaveDependencyFlow" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={42}>`createWeaveDependencyFlow`</ApiSourceLink>（`notifyConsumers`）之间的协作契约：
 
-调度的最小单位是**条目和阶段**，不是整棵子树。<ApiSourceLink label="WeaveTaskQueue" path="packages/kernel/reconciler/src/weave/schedule/queue.ts" startLine={8}>`WeaveTaskQueue`</ApiSourceLink> 为同一批中的每个任务保存一条记录：
+<ComponentPreview files="weave-schedule" mode="simple" type="code" />
 
-| 队列操作                | 发生什么                                                                                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `request`（登记）       | 把条目的某个阶段列为待处理。重复登记同一阶段，不会增加第二份任务。                                                                         |
-| `require`（读取前就绪） | 消费者现在就要结果。如果生产者的相应阶段还没完成，就在当前调用中先完成它；已完成则直接返回。若再次要求正在执行的同一阶段，队列报告依赖环。 |
-| `flush`（推进）         | 依次处理队列，并继续处理执行中追加的任务。被读取方提前完成的阶段不再重复执行。                                                             |
+`WeaveTaskQueue` 是一条同步就绪队列，避免用异步回调或重放机制模拟等待：
 
-本次编辑直接改的是 A。调度器先为 A 登记 `compile` 和 `output` 两个任务，而不是先给两条路径都排队。反过来，如果路径先执行并读取 A，<ApiSourceLink label="lookup" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={200}>`lookup`</ApiSourceLink> 会调用 `ensure(A)`：若 A 有待处理的请求，先核对其依赖，再在当前调用栈里 `require` A 的 `compile` 任务。绑定就绪后，查询优先取本批执行产生的 `bindings`；A 未在本批执行时，沿用 `A.current.contribution.bindings`。路径需要的是 A 的几何，不必等 A 完成绘制输出。
+| 队列操作              | 行为与守卫                                                                                                                                    |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `request(address)`    | 登记 `(entry, phase)` 任务；同批重复登记自动去重，不重复入队                                                                                  |
+| `invalidate(address)` | 若已完成阶段的输入再次变化，将状态重置为 `pending` 重新入队；若目标正在运行则直接报 `invalidated-running` 错误                                |
+| `require(address)`    | 同步拉起未完成的上游生产者：已完成直接返回；未完成则在当前调用栈立即执行；若命中 `active` 活动栈说明形成真实依赖环，立刻抛出 `cycle` 编译错误 |
+| `flush()`             | 按游标顺序推进 `ready` 队列，包括执行过程中新追加的任务；已被 `require` 提前完成的任务出队时直接跳过；任一阶段失败即封闭整批候选              |
 
-## 只传播发生变化的读取
+如果消费者先于生产者执行并在求值途中查询了名称 `a`，<ApiSourceLink label="lookup" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={200}>`lookup`</ApiSourceLink> 会先调用 `ensure(A)` 判断 `A` 及其上游是否可能变化；若 `A` 仍在待检队列中，就在当前调用栈里直接 `require` 完成 `A` 的 `compile` 阶段，使 `A` 达到 `bindingsReady`。随后 `projectBinding` 会按可见性参数 `closed`（区分路径求值期还是声明期）为已闭合的祖先 Scope 补齐后置变换投影，整个过程只等待 `A` 的几何就绪。
 
-A 的 `compile` 任务完成时，队列调用 <ApiSourceLink label="notifyConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={138}>`notifyConsumers`</ApiSourceLink>。它从 A 的候选状态读取 `consumers`，再逐条查询 `consumer.dependencies.get(A)`。对于本例中名称未变的绑定，<ApiSourceLink label="compareReferenceGeometry" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={20}>`compareReferenceGeometry`</ApiSourceLink> 比较的是 **A 上次提交的绑定几何** 和 **本批执行产生的绑定几何**：中心读取分别求出新旧中心坐标再比较；边界读取则比较形状与边界定义、矩形、边距及参数，并非只比最终端点。
+## 按读取粒度精准止停传播
 
-A 的位置不变，最小尺寸从 40 增至 80：
+当 `A` 的 `compile` 阶段完成（即几何与名称绑定均已就绪），队列触发 <ApiSourceLink label="notifyConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={138}>`notifyConsumers`</ApiSourceLink>。它遍历 `A.consumers`，逐条取出消费者在 `dependencies` 中记录的通道列表，调用 <ApiSourceLink label="compareReferenceGeometry" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={20}>`compareReferenceGeometry`</ApiSourceLink> 比较 `A` 上次提交与本批产出的几何差异：
 
-| 路径读取的位置 | 读取结果       | 路径如何处理           |
-| -------------- | -------------- | ---------------------- |
-| 中心锚点       | 中心不动       | 沿用已有路径           |
-| 朝向终点的边界 | 右边界向外移动 | 用新的起点重新编译路径 |
+- **`'position'` 读取**（例如只读点位的相对定位或坐标引用）：只比较引用中心坐标。
+- **显式锚点读取**（`{ anchor, boundary }`）：分别求新旧锚点坐标并比对（比较本身不发布诊断，出错则保守判定为已变化）。
+- **`'boundary'` 读取**：比较形状/边界定义身份、矩形、边距与参数。
+- **`'layout'` 读取**：比较局部 `geometries` 结构。
 
-现有功能用例为两条路径分别统计编译回调：更新后，中心路径的调用次数不变，边界路径增加一次，最终结果与完整编译一致。
+回到开头的例子：`A` 中心未动，最小尺寸从 `40` 增大到 `80`：
 
-中心读取相等，通知循环直接跳过这条路径。边界读取不同，`notify` 把边界路径上次的 `contribution` 作为待核对的结果，登记它的 `compile` 和 `output` 任务。**入队不等于丢弃缓存**：执行时，<ApiSourceLink label="matchWeaveReferences" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={55}>`matchWeaveReferences`</ApiSourceLink> 按路径保存的读取重新核对绑定和几何。本例的边界已变，整条旧路径不能直接复用。这也是为什么只需从直接变化的 A 开始调度。
+| 消费者路径   | 读取粒度               | 新旧几何比对结果 | 调度动作                                                                                                                                                                                              |
+| ------------ | ---------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 中心起点路径 | `{ anchor: 'center' }` | 中心坐标未变     | **止停传播**：不入队、不重编，直接沿用旧输出                                                                                                                                                          |
+| 边界起点路径 | `'boundary'`           | 矩形尺寸变化     | 通知入队；执行时 <ApiSourceLink label="matchWeaveReferences" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={55}>`matchWeaveReferences`</ApiSourceLink> 确认失效并重算路径 |
+
+此外，`notifyConsumers` 还有两处高收益止停优化：
+
+- **具名 Scope 内部微移止停**：如果变化节点位于一个具名 Scope 内，且父 Scope 对它的唯一依赖是 `'layout'`，<ApiSourceLink label="isInteriorContribution" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={27}>`isInteriorContribution`</ApiSourceLink> 检测到该节点移动前后都严格位于父 Scope 旧矩形包络内部时，直接跳过父 Scope 的包络重算，仅失效组装缓存以刷新画布绘制。
+- **Scope 后置变换定向广播**：当 Scope 的 `project` 阶段发现最终 `transforms` 发生变化时，不需要重跑内部所有节点，只需唤醒内部受世界坐标影响的路径/复合组件以及跨出该 Scope 的外部消费者。
+
+## 贡献重装、根分块组装与延迟预热
+
+### 局部贡献捕获与 32 项根输出分块
+
+每个完成计算的条目都会通过 <ApiSourceLink label="captureWeaveContribution" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={46}>`captureWeaveContribution`</ApiSourceLink> 把图元、`zIndex`、名称绑定、领域产物（`artifacts`）、仅与图元关联的局部资源、按来源路径索引的诊断和可选来源快照（开启 `captureProvenance` 时捕获）保存为 `WeaveContribution`。重装祖先 Scope 或根场景时，未变化的兄弟条目通过 <ApiSourceLink label="materializeWeaveOutput" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={94}>`materializeWeaveOutput`</ApiSourceLink> 直接复用其已物化的图元与资源。
+
+对于包含大量顶层元素的场景，<ApiSourceLink label="collectWeaveRootBlocks" path="packages/kernel/reconciler/src/weave/schedule/root-output.ts" startLine={13}>`collectWeaveRootBlocks`</ApiSourceLink> 还会把根 `children` 按每块 **32 个条目**缓存为 `outputBlocks`：
+
+- 当未开启 `captureProvenance` 且顶层条目数不少于 `32` 时，普通单点编辑只需重建包含受影响条目的那几个 32 项块，其余干净块直接拼接已合并好的 `primitives` 与 `bounds`。
+- 只要某块内所有条目都没有非零 `zIndex`、领域产物、资源或诊断，该块就能保持缓存；如果全部分块均命中，甚至可以直接跳过根层的 `zIndex` 排序与边界累加，直接交付完整结果。
+
+### DeferredPreparation：首屏 4 ms 分片预热
+
+在增量首次挂载时，未受祖先变换影响的纯字面量路径为了加速首屏渲染，会先跳过同步构建 `CompiledPath.targets`（供后续增量更新按步骤复用的路径目标映射表），转而把懒构建闭包登记到 <ApiSourceLink label="DeferredPreparation" path="packages/kernel/reconciler/src/reconcile/deferred.ts" startLine={7}>`DeferredPreparation`</ApiSourceLink>：
+
+- **提交后才启动**：候选准备期间只 `enqueue` 不执行；只有当会话正式发布成功后，才调用 `start()` 通过 `setTimeout(..., 0)` 在空闲帧分片执行，每片最多运行 **4 ms** 即把控制权让回宿主事件循环。
+- **安全与生命周期隔离**：在 Node 环境下调用 `timer.unref()` 防止后台预热阻塞进程退出；若某条预热任务抛错则静默忽略，待真正读取时按同步语义重试；一旦会话执行任何后续发布（`replace`、`update`、`updateTarget`）或 `dispose()`，都会立刻调用 `cancel()` 清理定时器并丢弃剩余任务。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '增量 / 场景补丁',
+      description: '看重装完成的贡献如何经 WeaveSceneOutput 快路径与 LIS 差分算出最小 SceneOutputPatch',
+      url: '/kernel/packages/reconciler/weave-diff',
+    },
+    {
+      title: '协调 / 会话目标',
+      description: '看 SceneReconciler 如何管理 DeferredPreparation 的启动与取消时机',
+      url: '/kernel/packages/reconciler/reconcile-session',
+    },
+    {
+      title: '增量 / 元素复用',
+      description: '回看基础元素被唤醒入队后如何按三层漏斗与 prepare 缓存局部重编',
+      url: '/kernel/packages/reconciler/weave-element-reuse',
+    },
+  ]}
+/>

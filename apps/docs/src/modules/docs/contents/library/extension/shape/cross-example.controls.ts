@@ -1,5 +1,8 @@
+import type { Lang } from '@/i18n';
 import type { PreviewControlContract } from '@/modules/docs/preview';
 import { definePreviewControls } from '@/modules/docs/preview';
+
+import { crossExampleI18n } from './cross-example.i18n';
 
 /** Cross 示例使用的稳定字段 id */
 export const CrossExampleControlId = {
@@ -12,84 +15,89 @@ export const CrossExampleControlId = {
   Fill: 'fill',
 } as const;
 
-/** Cross 示例的中文属性面板 */
-export const crossExampleControls = definePreviewControls({
-  presentation: 'panel',
-  title: 'Cross',
-  sections: [
-    {
-      controls: [
-        {
-          kind: 'range',
-          id: CrossExampleControlId.HorizontalWidth,
-          label: '水平臂宽度',
-          defaultValue: 14,
-          min: 6,
-          max: 28,
-          step: 2,
-        },
-        {
-          kind: 'range',
-          id: CrossExampleControlId.VerticalWidth,
-          label: '垂直臂宽度',
-          defaultValue: 14,
-          min: 6,
-          max: 28,
-          step: 2,
-        },
-        {
-          kind: 'range',
-          id: CrossExampleControlId.TopHeight,
-          label: '上方高度',
-          defaultValue: 48,
-          min: 24,
-          max: 72,
-          step: 2,
-        },
-        {
-          kind: 'range',
-          id: CrossExampleControlId.RightHeight,
-          label: '右方高度',
-          defaultValue: 48,
-          min: 24,
-          max: 72,
-          step: 2,
-        },
-        {
-          kind: 'range',
-          id: CrossExampleControlId.BottomHeight,
-          label: '下方高度',
-          defaultValue: 48,
-          min: 24,
-          max: 72,
-          step: 2,
-        },
-        {
-          kind: 'range',
-          id: CrossExampleControlId.LeftHeight,
-          label: '左方高度',
-          defaultValue: 48,
-          min: 24,
-          max: 72,
-          step: 2,
-        },
-        { kind: 'color', id: CrossExampleControlId.Fill, label: '填充色', defaultValue: '#dbeafe' },
-      ],
-    },
-  ],
-});
+/** Cross 示例的本地化属性面板与稳定契约 */
+export const createPreviewControlContract = (lang: Lang) => {
+  const text = crossExampleI18n[lang];
+  const controls = definePreviewControls({
+    presentation: 'panel',
+    title: text.title,
+    sections: [
+      {
+        controls: [
+          {
+            kind: 'range',
+            id: CrossExampleControlId.HorizontalWidth,
+            label: text.horizontalWidth,
+            defaultValue: 14,
+            min: 6,
+            max: 28,
+            step: 2,
+          },
+          {
+            kind: 'range',
+            id: CrossExampleControlId.VerticalWidth,
+            label: text.verticalWidth,
+            defaultValue: 14,
+            min: 6,
+            max: 28,
+            step: 2,
+          },
+          {
+            kind: 'range',
+            id: CrossExampleControlId.TopHeight,
+            label: text.topHeight,
+            defaultValue: 48,
+            min: 24,
+            max: 72,
+            step: 2,
+          },
+          {
+            kind: 'range',
+            id: CrossExampleControlId.RightHeight,
+            label: text.rightHeight,
+            defaultValue: 48,
+            min: 24,
+            max: 72,
+            step: 2,
+          },
+          {
+            kind: 'range',
+            id: CrossExampleControlId.BottomHeight,
+            label: text.bottomHeight,
+            defaultValue: 48,
+            min: 24,
+            max: 72,
+            step: 2,
+          },
+          {
+            kind: 'range',
+            id: CrossExampleControlId.LeftHeight,
+            label: text.leftHeight,
+            defaultValue: 48,
+            min: 24,
+            max: 72,
+            step: 2,
+          },
+          { kind: 'color', id: CrossExampleControlId.Fill, label: text.fill, defaultValue: '#dbeafe' },
+        ],
+      },
+    ],
+  });
 
-/** Cross 示例的稳定文档契约 */
-export const previewControlContract = {
-  controls: crossExampleControls,
-  canonicalValues: {
-    horizontalWidth: 14,
-    verticalWidth: 14,
-    topHeight: 48,
-    rightHeight: 48,
-    bottomHeight: 48,
-    leftHeight: 48,
-    fill: '#dbeafe',
-  },
-  relatedApis: ['Layout.shapes', 'Node.shape'],
-} satisfies PreviewControlContract;
+  return {
+    controls,
+    canonicalValues: {
+      horizontalWidth: 14,
+      verticalWidth: 14,
+      topHeight: 48,
+      rightHeight: 48,
+      bottomHeight: 48,
+      leftHeight: 48,
+      fill: '#dbeafe',
+    },
+    relatedApis: ['Layout.compile.shapes', 'Node.shape'],
+  } satisfies PreviewControlContract;
+};
+
+/** Cross 示例的默认中文契约 */
+export const previewControlContract = createPreviewControlContract('zh');

@@ -10,7 +10,7 @@ import type {
 import { definePattern } from '../../../../../core/src/contract';
 import { PatternPaintSchema } from '../../../../../core/src/schemas';
 import type { IRPaint, IRScene } from '../../../../../core/src/schemas';
-import type { CompileOptions } from '../../../../src/compile';
+import type { CompileOptions } from '../../../../src/execute';
 import { compileTestResult } from '../../../helpers/compilation';
 
 /** 验证图案输入边界、生成几何约束及资源行为 */

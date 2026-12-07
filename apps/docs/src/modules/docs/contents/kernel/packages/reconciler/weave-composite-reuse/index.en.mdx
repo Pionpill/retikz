@@ -1,0 +1,81 @@
+---
+title: Incremental / Composite Reuse
+description: How Weave caches Composite instances, replays whole contributions, aligns SlotCursor trees, short-circuits closed pages/scopeBlock regions, and isolates probe/replay slots
+---
+
+[Incremental / Element Reuse](/kernel/packages/reconciler/weave-element-reuse) covered the shared `resolve → compile → prepare` funnel used by basic elements (`Node`, `Path`, `Coordinate`, `Scope`). Composite components dynamically expand into generated subtrees whose children never become top-level authored entries under `WeaveRoot` and do not keep basic `resolve` / `compile` caches. Instead, Weave treats each **authored Composite instance** as an opaque update boundary with its own three-tier caching architecture: instance-level contribution replay, closed block/page short-circuits, and slot-aligned leaf fallback.
+
+## Differences from Element Reuse & Topological Boundaries
+
+| Dimension      | Basic Elements (Node / Path / Coordinate / Scope) | Composite Components                                                                        |
+| -------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Cache carrier  | `resolve`, `compile`, `contribution`              | `memo`, `declarations`, `stage` (`WeaveCompositeStage`), `contribution`                     |
+| Reuse tiers    | Single-entry `resolve → compile → prepare` slices | Whole-instance contribution → closed `pages` / `scopeBlock` → slot-level leaf funnel        |
+| Probe & replay | Single-pass compilation                           | Layout may trigger isolated `probe` and transformed `replay` stored in separate sub-slots   |
+| Read readiness | `prepare` for nodes/coords, `output` for paths    | One instance may hold both `prepare` and `output` reads, verified separately for `retained` |
+
+### Topological Dependencies & Consumers
+
+- **What Composite consumes**: Own input `origin.own`, runtime input `bindings`, ancestor `Scope` context (transform chains, defaults, theme, layout proposal), plus external named references recorded across both `prepare` and `output` readiness levels in `referenceReads`.
+- **Who consumes Composite**: The enclosing `Scope` consumes its local geometry (`geometries` / `publications`) during preparation for envelope sizing and its primitives, bindings, and domain `artifacts` during output assembly; sibling or downstream `Path` and relative-positioned entries consume its published generated names.
+
+## Instance-Level State Reuse & Whole-Contribution Replay
+
+On the entry, <ApiSourceLink label="WeaveCompositeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={328}>`WeaveCompositeState`</ApiSourceLink> persists cross-batch instance state: domain-private `memo`, previously committed output `declarations`, generated-element `stage` tree, and complete `contribution`.
+
+1. **Same-kind compatibility carryover**: When an instance re-executes (`executeComposite`), Weave checks whether reuse is enabled and both `origin.own.namespace` and `origin.own.type` still match. If compatible, prior `memo`, `declarations`, and `stage` (read-only baseline) carry forward while newly compiled generated slots write into a fresh `next` stage tree—keeping rollback completely isolated; changing kind clears all three.
+2. **Two-phase whole-contribution replay (`retained`)**: For a Composite queued only for verification (not dirtied directly), the scheduler validates its cached `contribution` in two phases:
+   - **`prepare` phase**: Verifies compile context and external reads with `readiness === 'prepare'`. On a match, exposes cached `geometries`, `publications`, `primitives`, and `artifacts` for parent envelope sizing and saves the contribution in `execution.retained`.
+   - **`output` phase**: Once visible producers finish, re-verifies final context and `readiness === 'output'` reads. If still valid, `materializeWeaveOutput` replays the entire contribution with zero composite evaluation; any mismatch falls back immediately to `executeComposite`.
+
+## Generated-Tree Dispatch: SlotCursor & Three Reuse Tiers
+
+As covered in [Execution / Composite Evaluation](/kernel/packages/reconciler/execute-composite), composites may partition large outputs into pages (`pages`), run isolated layout probes (`probe`), and re-materialize replays after placement (`replay`). When whole-instance replay misses, <ApiSourceLink label="createCompositeElementDispatcher" path="packages/kernel/reconciler/src/weave/schedule/dispatcher.ts" startLine={32}>`createCompositeElementDispatcher`</ApiSourceLink> layers three reuse tiers atop <ApiSourceLink label="WeaveCompositeStage" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={320}>`WeaveCompositeStage`</ApiSourceLink> (solid edges mark per-element dispatch; dashed edges mark whole-block/page hits):
+
+<ComponentPreview files="composite-dispatcher-flow" mode="simple" type="flow" />
+
+### Ephemeral SlotCursor Alignment
+
+During dispatch, each generated element maps its `CompileOccurrenceLocator` (`sourcePath` + `expansionPath`) and optional explicit `key` onto a temporary `SlotCursor` tree pairing the prior `current` slot with the newly built `next` <ApiSourceLink label="WeaveCompositeSlot" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={308}>`WeaveCompositeSlot`</ApiSourceLink>:
+
+- **Explicit `key` vs positional index**: Each `expansionPath` step buckets by `kind` (`output`, `probe`, `replay`); an explicit terminal `key` aligns cross-batch identity (`key === null` explicitly opts out of reuse), falling back to `String(index)` when omitted.
+- **Root-cursor caching with zero leaks**: Consecutive children under one expansion tree share `sourcePath`, so the dispatcher encodes the root cursor only when `sourcePath` changes; after commit, only the `next` stage tree persists while temporary cursors are discarded.
+
+### Closed Block & Page Short-Circuits (`pages` & `scopeBlock`)
+
+For output pages (`pages`, keyed by physical `formatCompileOccurrence`) or closed generated Scopes (`scopeBlock`, stored on the slot and checked against `expansionPath`), the dispatcher checks whole-block replay first:
+
+| Gate         | Requirement                                                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hit criteria | Every associated child `layout` matches by reference, input matches (page reference or structural equality), 5-tuple compile context matches, and published names do not collide locally |
+| Closure rule | Block is strictly closed: zero deferred `paths`, zero external reference reads, zero domain `artifacts`, zero new warnings, and zero paints/clips                                        |
+
+On a hit, `materializeWeaveContribution` replays the entire contribution into the active frame and preserves the cached entry in `next`, bypassing inner traversal. For closed output pages at the root output level (`placement === 'root'`), the dispatcher also collapses multiple `bounds` into a single bounding rectangle before caching to reduce root finalization cost.
+
+### Leaf Fallback & Isolated `probe` / `replay` Slots
+
+- **Seamless element-funnel fallback**: When block/page reuse misses, generated leaves route straight into `executeWeaveNode`, `executeWeavePath`, `executeWeaveCoordinate`, and `resolveWeaveScope` / `executeWeaveScope` with the prior slot's typed `WeaveStages`, inheriting every optimization from [Incremental / Element Reuse](/kernel/packages/reconciler/weave-element-reuse).
+- **Separate `slot.probe` & `slot.replay` sub-slots**: Composite layout may run an initial `probe` and a post-placement `replay` at the same occurrence. The dispatcher stores independent `WeaveCompositeStage` and `RetainedProbeOutput` records under `slot.probe` and `slot.replay` so the two phases never clobber each other—and preserves prior `slot.replay` when a `probe` short-circuits so subsequent moves can still verify against it.
+
+## Further Reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Incremental / Element Reuse',
+      description:
+        'See how generated leaves that miss block reuse leverage the Node, Path, Coordinate, and Scope funnel',
+      url: '/kernel/packages/reconciler/weave-element-reuse',
+    },
+    {
+      title: 'Execution / Composite Evaluation',
+      description: 'Review how probe, replay, memo, key, and patches collaborate during composite execution',
+      url: '/kernel/packages/reconciler/execute-composite',
+    },
+    {
+      title: 'Incremental / Dependency Scheduling',
+      description: 'Follow how WeaveTaskQueue drives Composite prepare and output phases',
+      url: '/kernel/packages/reconciler/weave-scheduling',
+    },
+  ]}
+/>

@@ -1,0 +1,106 @@
+---
+title: 协调 / 会话目标
+description: 理解 SceneReconciler 的五态会话状态机、全量与增量模式选择、全部公开方法契约以及单一提交目标的接线规则
+---
+
+前两组分别解决了“单次怎么编译”和“变化时怎么增量算补丁”。把它们组织成对外可控的长期会话，正是第三组 **协调**（`reconcile/`）的职责。<ApiSourceLink label="SceneReconciler" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={25}>`SceneReconciler`</ApiSourceLink> 是一个**完全不依赖 DOM** 的同步事务性会话管理器：它把每次编译结果绑定到递增版本号 `revision`，约束调用方何时能读、何时能改，并统一接线单个可选的输出目标。
+
+## 五态会话状态机
+
+枚举 <ApiSourceLink label="ReconcilerStatus" path="packages/kernel/reconciler/src/reconcile/constants.ts" startLine={36}>`ReconcilerStatus`</ApiSourceLink> 定义了会话生命周期内的五种状态。正常更新在 `Idle → Preparing → Committing → Idle` 之间闭环（实线）；准备阶段失败或提交回滚成功时都会安全退回 `Idle`，而回滚失败或终止清理则沿虚线迁移：
+
+<ComponentPreview files="session-lifecycle-flow" mode="simple" type="flow" />
+
+- **`Idle`**：空闲稳定态，允许发起新的更新、读取当前快照、查询 `scopeId` 或释放会话。
+- **`Preparing`**：正在编译候选场景或调用输出目标的 `prepare()`。此时新版本尚未对外发布，因此若回调期间重入 `read()`，仍安全返回**上一版已提交结果**；禁止并发发起另一次更新或 `dispose()`。若准备阶段抛错，会话清理候选后退回 `Idle`。
+- **`Committing`**：正在执行计算侧与目标侧双边切换。此窗口拒绝 `read()`、`update()` 与 `dispose()` 等重入调用（仅保留非致命 `diagnostics()` 读取），防止调用方读到半提交的撕裂状态；提交失败但双边回滚成功时仍可退回 `Idle`。
+- **`Broken`**：仅当提交失败且双边回滚也抛错时进入的阻断态。该状态下不再信任会话一致性，拒绝所有读写与更新，仅允许调用 `dispose()` 清理资源（并仍可读 `diagnostics()`）。
+- **`Disposed`**：终止态。清空已发布快照与 Weave 状态，取消尚未执行的后台预热任务（见下文 `DeferredPreparation`）；如果 `target.dispose()` 失败，可重复调用 `dispose()` 重试清理。
+
+| 当前状态     | `mount` / `replace` / `update` / `updateTarget` / `getScopeId` | `read()`                 | `dispose()`                        | `diagnostics()`  |
+| ------------ | -------------------------------------------------------------- | ------------------------ | ---------------------------------- | ---------------- |
+| `Idle`       | 允许（需满足挂载与模式前置条件）                               | 已挂载时返回当前结果     | 允许，切入 `Disposed`              | 允许，读取并清空 |
+| `Preparing`  | 拒绝（抛出 `Contract` 错误）                                   | 已挂载时返回**旧版本**   | 拒绝（活动更新中）                 | 允许             |
+| `Committing` | 拒绝                                                           | 拒绝（防止读到半提交态） | 拒绝                               | 允许             |
+| `Broken`     | 拒绝                                                           | 拒绝                     | 允许（进入 `Disposed` 清理）       | 允许             |
+| `Disposed`   | 拒绝                                                           | 拒绝                     | 幂等返回；若上次目标清理失败则重试 | 允许             |
+
+## 编译模式与更新策略
+
+通过 `new SceneReconciler(compileOptions, executionOptions)` 构造会话：第一个参数传入 `CompileOptions`（跨次复用的布局、宿主与注册表配置），第二个参数传入 <ApiSourceLink label="SceneReconcilerOptions" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={73}>`SceneReconcilerOptions`</ApiSourceLink> 决定执行模式、单一输出目标、是否公开来源（`captureProvenance`，默认 `false`）以及可选性能观测回调（`trace: PerformanceTraceSink`，记录每次挂载/更新的编译工作量与卸载生命周期事件）：
+
+<ComponentPreview files="reconciler-api" mode="simple" type="code" />
+
+执行模式 <ApiSourceLink label="ReconcilerMode" path="packages/kernel/reconciler/src/reconcile/constants.ts" startLine={4}>`ReconcilerMode`</ApiSourceLink> 与 <ApiSourceLink label="ReconcilerUpdateStrategy" path="packages/kernel/reconciler/src/reconcile/constants.ts" startLine={14}>`ReconcilerUpdateStrategy`</ApiSourceLink> 在类型层互斥组合：
+
+| 模式组合                                                 | 保留 `WeaveManager` 缓存？        | 支持 `update(batch)` / `getScopeId()`？                     | 适用场景                                                   |
+| -------------------------------------------------------- | --------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------- |
+| `mode: 'full'`（默认）                                   | 否；`updateStrategy` 不可配置     | 否（调用会抛出契约错误）                                    | 一次性静态导出、服务端批量渲染或每次都整体替换 IR 的场景   |
+| `mode: 'incremental'` + `updateStrategy: 'auto'`（默认） | 是                                | 是；空批次直接返回当前结果（`expected`），不递增 `revision` | 交互编辑器、高频局部更新与实时动画宿主                     |
+| `mode: 'incremental'` + `updateStrategy: 'full'`         | 是（维持 `WeaveRoot` 地址与索引） | 是；在同一 Weave 链路内强制重算，空批次也走完整提交流程     | 调试 / 回归对照增量一致性，验证“同批增量结果 === 全量结果” |
+
+需要特别留意：`mode: 'incremental'` 描述的是**会话跨次保留 Weave 缓存的能力**，并不意味着首次 `mount` 或整图 `replace` 只做局部计算——两者都会完整编译整棵场景，并从头建立新的 `WeaveManager`。
+
+## 公开方法契约与 `expected` 过期校验
+
+`SceneReconciler` 对外暴露八个同步方法（图中标为 `private` 的 `status`、`current`、`weave`、`deferred` 均为内部状态字段），所有发布方法都返回带递增版本号（从 `0` 开始）的 <ApiSourceLink label="ReconcilerResult" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={12}>`ReconcilerResult`</ApiSourceLink>：
+
+| 方法                                                                                                                                                                           | 职责与核心约束                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <ApiSourceLink label="SceneReconciler.mount" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={58}>`mount(source)`</ApiSourceLink>                      | 首次建立会话并发布 `revision: 0`；已挂载会话再次调用会抛出 `Contract` 错误，内部复用 `replace()`                                                        |
+| <ApiSourceLink label="SceneReconciler.replace" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={71}>`replace(source, options?)`</ApiSourceLink>        | 用完整新 `IRScene` 重建会话，同时可替换后续复用的 `CompileOptions`；若准备失败，原有已发布快照与旧 `options` 原封不动保留                               |
+| <ApiSourceLink label="SceneReconciler.update" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={137}>`update(batch, expected?)`</ApiSourceLink>         | 仅增量模式可用；将 `WeaveBatch` 应用到 `WeaveManager`，成功发布后 `revision + 1`。默认取 `this.read()` 作为 `expected`                                  |
+| <ApiSourceLink label="SceneReconciler.updateTarget" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={171}>`updateTarget()`</ApiSourceLink>             | **零重编译**复用当前 `compilation`，仅递增 `revision` 并重新触发目标 `prepare` / `commit`（例如宿主视口尺寸或渲染目标外观参数变化后强制重同步）         |
+| <ApiSourceLink label="SceneReconciler.read" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={187}>`read()`</ApiSourceLink>                             | 返回最近一次成功发布的 `ReconcilerResult`；未挂载、提交中、阻断或已释放时抛错                                                                           |
+| <ApiSourceLink label="SceneReconciler.getScopeId" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={205}>`getScopeId(path?, expected?)`</ApiSourceLink> | 仅空闲的增量模式可用；按从根向下的 `children` 下标数组（默认 `[]` 表示根）查询稳定 `scopeId`，用于拼装 `WeaveBatch` 地址；每次 `replace()` 后需重新查询 |
+| <ApiSourceLink label="SceneReconciler.diagnostics" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={216}>`diagnostics()`</ApiSourceLink>               | 读取并**清空**累积的非致命诊断队列（`ReconcilerDiagnostic[]`）                                                                                          |
+| <ApiSourceLink label="SceneReconciler.dispose" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={224}>`dispose()`</ApiSourceLink>                       | 释放计算状态、取消后台预热并调用 `target.dispose?.()`；允许在 `Broken` 后调用清理，也支持在目标清理失败后再次调用重试                                   |
+
+### `expected` 引用身份校验
+
+`update(batch, expected)` 与 `getScopeId(path, expected)` 都接收可选的 `expected` 参数，并通过严格对象相等 `expected !== this.current` 校验上下文一致性：
+
+- 如果外部调度层手握旧快照引用（或另一个 `SceneReconciler` 实例的结果）尝试提交批次，Reconciler 会立刻抛出 `Contract` 错误，杜绝“基于过期树结构按旧下标修改错节点”的隐蔽 bug。
+- 省略 `expected` 时默认读取当前 `this.read()`。
+
+### `DeferredPreparation` 的启动与取消时机
+
+在增量模式下，每次 `mount` 或 `replace` 都会创建一个新的 `DeferredPreparation` 队列，用于收集未受变换纯字面量路径的延迟目标表预热任务（机制见[增量 / 依赖调度](/kernel/packages/reconciler/weave-scheduling)）：
+
+1. 准备期间仅入队不执行，避免失败候选白做后台工作；
+2. 任何后续发布（`replace`、`update`、`updateTarget`）成功后，都会先对上一轮遗留的预热队列调用 `cancel()`；仅增量 `mount` 或 `replace` 创建了新队列时，才保存新实例并调用 `start()` 启动 `4 ms` 时间片预热；
+3. 会话调用 `dispose()` 时，同样立刻调用 `cancel()` 清理定时器并丢弃剩余任务。
+
+## 无目标模式 vs 单提交目标
+
+`SceneReconcilerOptions.target` 最多允许注入**一个** <ApiSourceLink label="ReconcilerCommitTarget" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={30}>`ReconcilerCommitTarget`</ApiSourceLink>（多输出分发由宿主层自行组合，避免内核承担多目标一致性仲裁）：
+
+- **无目标模式**（`target === undefined`）：会话只管理编译快照与 Weave 状态，不生成 `SceneCommit`，也不会强制打开图元来源追踪，适合纯数据计算或按需导出的场景；此时调用 `updateTarget()` 仍会安全地复用当前快照并递增 `revision`。
+- **单目标模式**（传入 `target`）：会话把每次提交封装为标准 `SceneCommit` 交给 `target.prepare(message)`：
+  - **`Full` 模式**：虽然没有 `WeaveManager`，但 `replace()` 会在内部临时开启来源捕获，通过来源身份解析器（`createSceneBindingResolver`）为图元绑定单调基线身份并构造 `{ kind: 'snapshot', revision, scene, identities }` 交付给目标；如果调用方本身未要求 `captureProvenance: true`，还会从对外返回的 `compilation` 中剥离 `provenance`，不暴露多余内部字段。
+  - **`Incremental` 模式**：首次 `mount` 与每次 `replace` 发送 `snapshot`；`update` 发送相对 `baseRevision` 的 `patch`。
+  - **`updateTarget()`**（两种模式通用）：不重算任何元素，复用当前 `compilation` 递增 `revision`，并直接向目标发送空补丁 `{ kind: 'patch', baseRevision, revision, patches: [] }` 触发宿主重同步。
+
+至于目标的 `prepare`、`commit`、`rollback` 与 `dispose` 究竟怎样和 `WeaveTransaction` 协同保证原子性，下一篇[协调 / 事务提交](/kernel/packages/reconciler/reconcile-commit)会完整展开。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '协调 / 事务提交',
+      description: '深入两阶段原子 publish、双边回滚与 Broken 边界，以及非致命诊断隔离队列',
+      url: '/kernel/packages/reconciler/reconcile-commit',
+    },
+    {
+      title: '增量 / 场景补丁',
+      description: '回看注入 target 时，Incremental 模式如何产出 snapshot 与 7 类 SceneOutputPatch',
+      url: '/kernel/packages/reconciler/weave-diff',
+    },
+    {
+      title: '增量 / 状态事务',
+      description: '对照 getScopeId 与 WeaveBatch 在候选树上的寻址与编辑规则',
+      url: '/kernel/packages/reconciler/weave-state',
+    },
+  ]}
+/>
