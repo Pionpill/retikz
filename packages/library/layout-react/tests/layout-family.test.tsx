@@ -1,5 +1,6 @@
 import {
   createFlexLayout,
+  layoutGuides,
   createGridLayout,
   createOverlayLayout,
   flexLayoutDefinition,
@@ -18,9 +19,10 @@ import {
   OverlayLayoutItem,
   OverlayLayout,
 } from '@retikz/layout-react';
+import { flexLayout, gridLayout } from '@retikz/layout-vanilla';
 import { convertReactToInputScene, Node } from '@retikz/react';
 import type { AnyInputEmbedAdapter } from '@retikz/vanilla';
-import { normalizeScene } from '@retikz/vanilla';
+import { normalizeScene, compileToScene } from '@retikz/vanilla';
 import type { FC, ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
@@ -49,6 +51,32 @@ const normalizeReactInput = (children: ReactNode) => {
 };
 
 describe('Layout React 布局系列', () => {
+  it('JSX 可以只给内层 Grid 绑定辅助绘制，源 IR 不携带函数', () => {
+    const source = (enabled: boolean) =>
+      convertReactToInputScene(
+        <FlexLayout>
+          <FlexLayoutItem>
+            <GridLayout columns={[{ kind: 'fixed', value: 20 }]} guides={enabled ? layoutGuides : undefined} />
+          </FlexLayoutItem>
+        </FlexLayout>,
+      );
+    expect(normalizeScene(source(true)).ir).toEqual(normalizeScene(source(false)).ir);
+    const enabled = compileToScene(source(true));
+    const vanilla = compileToScene({
+      type: 'scene',
+      children: [
+        flexLayout({
+          children: [
+            { kind: 'flex', child: gridLayout({ columns: [{ kind: 'fixed', value: 20 }], guides: layoutGuides }) },
+          ],
+        }),
+      ],
+    });
+    expect(enabled.scene).toEqual(vanilla.scene);
+    expect(enabled.artifacts).toEqual(vanilla.artifacts);
+    expect(JSON.stringify(enabled.scene.primitives)).toContain('"paintOnly":true');
+    expect(JSON.stringify(compileToScene(source(false)).scene.primitives)).not.toContain('"paintOnly":true');
+  });
   it('转换嵌套的 Flex/Grid/Overlay JSX 并转发一个有序的 Layout 贡献', () => {
     const result = normalizeReactInput(
       <FlexLayout direction="row" gap={{ column: 4, row: 8 }}>

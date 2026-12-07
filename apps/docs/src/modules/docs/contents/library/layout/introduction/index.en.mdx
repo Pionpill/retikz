@@ -21,7 +21,7 @@ Containers compose recursively: arrange panels with Flex, then divide each panel
   files="layout-nested"
   hideCode
   size="md"
-  caption="Each nested container distributes and positions its own children."
+  caption="Only the nested Grid shows guides for its two column tracks and the gap between them."
 />
 
 ## Two meanings of Layout
@@ -35,6 +35,30 @@ Containers compose recursively: arrange panels with Flex, then divide each panel
 - `@retikz/layout-react`: compose containers and items in JSX
 - `@retikz/layout-vanilla`: describe layout as ordinary TypeScript input and connect it to Vanilla through adapters
 - `@retikz/layout`: validate layout data and use host-independent definitions and solving
+
+## Show guides for one container
+
+Set `guides` on the container you want to inspect. This empty grid still shows its two column tracks; its parent and siblings are unaffected.
+
+```tsx
+import { layoutGuides } from '@retikz/layout';
+import { GridLayout } from '@retikz/layout-react';
+import { gridLayout } from '@retikz/layout-vanilla';
+
+const columns = [
+  { kind: 'fixed', value: 40 },
+  { kind: 'fixed', value: 60 },
+] as const;
+const rows = [{ kind: 'fixed', value: 24 }] as const;
+const guides = enabled ? layoutGuides : undefined;
+
+<GridLayout columns={[...columns]} rows={[...rows]} guides={guides} />;
+gridLayout({ columns: [...columns], rows: [...rows], guides });
+```
+
+All guides for one container use the same categorical color from its effective theme. Fixed gaps and margins use −45° hatching, padding uses +45° hatching, and distributed space has a dashed outline without a fill.
+
+Flex distinguishes fixed gaps from distributed space. Overlay marks targets and slot anchors only for explicitly positioned items. Guides follow clipping and static export without changing the viewport or intercepting pointer hits. Pass a custom `LayoutGuides` function to turn the local artifact into drawing elements. The function stays outside IR. Tree-shaking production builds omit the default drawing code and palette when unused; switching it off at runtime is not the same as excluding it from the bundle.
 
 ## Further reading
 

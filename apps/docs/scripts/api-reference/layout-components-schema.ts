@@ -26,6 +26,8 @@ export const layoutComponentSchemaLocalizations = {
   },
   OverlayLayoutSchema: {
     descriptions: {
+      paintOnly: '绘制容器但不向外发布名称或布局贡献。',
+      pointerEvents: '禁用容器的指针命中，不改变布局。',
       id: '场景中的声明地址，不发布组件几何。',
       key: '同级子项的协调身份，省略时使用字符串索引。',
       size: '包含内边距的容器双轴分配尺寸策略。',
@@ -73,6 +75,8 @@ export const layoutComponentSchemaLocalizations = {
   },
   GridLayoutSchema: {
     descriptions: {
+      paintOnly: '绘制容器但不向外发布名称或布局贡献。',
+      pointerEvents: '禁用容器的指针命中，不改变布局。',
       id: '场景中的声明地址，不发布组件几何。',
       key: '同级子项的协调身份，省略时使用字符串索引。',
       size: '包含内边距的容器双轴分配尺寸策略。',
@@ -140,6 +144,8 @@ export const layoutComponentSchemaLocalizations = {
   },
   FlexLayoutSchema: {
     descriptions: {
+      paintOnly: '绘制容器但不向外发布名称或布局贡献。',
+      pointerEvents: '禁用容器的指针命中，不改变布局。',
       id: '场景中的声明地址，不发布组件几何。',
       key: '同级子项的协调身份，省略时使用字符串索引。',
       namespace: 'Layout 排版能力的复合组件命名空间。',

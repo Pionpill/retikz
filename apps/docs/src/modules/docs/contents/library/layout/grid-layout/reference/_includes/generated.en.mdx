@@ -4,13 +4,13 @@ This is the persistent input contract. Factories preserve omitted fields; parse(
 
 ## Component declarations
 
-#### <ApiSourceLink label={"GridLayout"} path={"packages/library/layout-react/src/grid-layout/GridLayout.tsx"} startLine={35}>GridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutProps"} path={"packages/library/layout-react/src/grid-layout/GridLayout.tsx"} startLine={13}>GridLayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"GridLayout"} path={"packages/library/layout-react/src/grid-layout/GridLayout.tsx"} startLine={34}>GridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutProps"} path={"packages/library/layout-react/src/grid-layout/GridLayout.tsx"} startLine={12}>GridLayoutProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Direct members">
 
-The remaining members are inherited from `InputGridLayoutConfig`, with `'children'` removed. See “Type definition” for the complete composition.
+The remaining members are inherited from `GridLayoutOptions`, with `'children'` removed. See “Type definition” for the complete composition.
 
 <ApiTable>
 
@@ -30,7 +30,7 @@ export declare const GridLayout: {
   (props: GridLayoutProps, context?: any): ReactNode;
 };
 
-export type GridLayoutProps = Omit<InputGridLayoutConfig, 'children'> &
+export type GridLayoutProps = Omit<GridLayoutOptions, 'children'> &
   Readonly<{
     authoring?: unknown;
     children?: ReactNode;
@@ -106,7 +106,7 @@ export type GridLayoutItemProps = Omit<InputGridLayoutItemConfig, 'child' | 'key
 
 ## Direct calls
 
-#### <ApiSourceLink label={"gridLayout"} path={"packages/library/layout-vanilla/src/grid-layout.ts"} startLine={36}>gridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={37}>GridLayoutOptions</ApiSourceLink>
+#### <ApiSourceLink label={"gridLayout"} path={"packages/library/layout-vanilla/src/grid-layout.ts"} startLine={36}>gridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={40}>GridLayoutOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -119,6 +119,7 @@ The remaining members are inherited from `InputGridLayoutConfig`, with `'childre
 | Member                   | Type                                 | Default | Description                                                                      |
 | ------------------------ | ------------------------------------ | ------- | -------------------------------------------------------------------------------- |
 | `children?`              | `ReadonlyArray<InputGridLayoutItem>` | `[]`    | Authored direct items; omission is treated as an empty list                      |
+| `guides?`                | `LayoutGuides`                       | —       | Runtime guide projection for this instance                                       |
 | `options` (Parameter)    | `GridLayoutOptions`                  | —       | Container and item input; the input object reference is retained                 |
 | `authoring?` (Parameter) | `unknown`                            | —       | Opaque data retained during normalization; omitted input adds no authoring data  |
 | Returns                  | `InputEmbed<GridLayoutOptions>`      | —       | An InputEmbed consumed by the layout adapter; creation does not solve the layout |
@@ -133,6 +134,7 @@ The remaining members are inherited from `InputGridLayoutConfig`, with `'childre
 export declare const gridLayout: (options: GridLayoutOptions, authoring?: unknown) => InputEmbed<GridLayoutOptions>;
 
 export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
+  guides?: LayoutGuides;
   children?: ReadonlyArray<InputGridLayoutItem>;
 };
 ```
@@ -141,7 +143,7 @@ export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputGridLayoutItem"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={23}>InputGridLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"InputGridLayoutItem"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={24}>InputGridLayoutItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

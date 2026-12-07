@@ -6,8 +6,17 @@ import type {
   CompositeCompileContext,
   LayoutProposal,
 } from '@retikz/core';
-import { LayoutAxisProposalKind, LayoutChildProbeKind, LayoutIntrinsicMode, naturalLayoutProposal } from '@retikz/core';
+import {
+  categoricalColorAt,
+  createContractViolationError,
+  LayoutAxisProposalKind,
+  LayoutChildProbeKind,
+  LayoutIntrinsicMode,
+  naturalLayoutProposal,
+} from '@retikz/core';
 
+import type { LayoutGuides } from '../guides';
+import type { LayoutArtifact } from '../types';
 import { createLayoutArtifactItem } from './artifact';
 import { LayoutOverflow } from './constants';
 import type { LayoutRect } from './geometry';
@@ -115,17 +124,47 @@ export const placeLayoutChild = (
   };
 };
 
+/** 按最终平移重放子项，保留各自的绘制身份 */
+export const replayPlacedChildren = (
+  context: CompositeCompileContext,
+  children: ReadonlyArray<Pick<PlacedLayoutChild, 'result' | 'translation'>>,
+): Array<CompositeCompileChild> =>
+  children.map(child =>
+    context.replay(child.result, {
+      transforms: [{ kind: 'translate', x: child.translation.x, y: child.translation.y }],
+    }),
+  );
+
+/** 将辅助内容追加在普通内容上方，两者使用同一容器裁剪 */
+export const createLayoutScope = (
+  context: CompositeCompileContext,
+  children: ReadonlyArray<CompositeCompileChild>,
+  allocation: LayoutRect,
+  overflow: LayoutOverflow,
+  artifact?: LayoutArtifact,
+): CompositeCompileChild => {
+  const input = context.runtimeInput as { guides?: unknown; colorIndex?: number } | undefined;
+  let scopeChildren = children;
+  if (artifact && input?.guides !== undefined) {
+    if (typeof input.guides !== 'function') throw createContractViolationError('Layout guides must be a function.');
+    const guides = (input.guides as LayoutGuides)(artifact, {
+      color: categoricalColorAt(context.theme.colors.categorical, input.colorIndex ?? 0),
+    });
+    if (!Array.isArray(guides))
+      throw createContractViolationError('Layout guides must return an array of drawing elements.');
+    if (guides.length)
+      scopeChildren = [
+        ...children,
+        context.createScope({ paintOnly: true, pointerEvents: 'none', zIndex: Number.MAX_SAFE_INTEGER }, guides),
+      ];
+  }
+  return context.createScope(overflow === LayoutOverflow.Clip ? { clip: layoutClipOf(allocation) } : {}, scopeChildren);
+};
+
 /** replay 已定位子项，并按 container overflow 建立布局 clip scope */
 export const replayLayoutChildren = (
   context: CompositeCompileContext,
   children: ReadonlyArray<Pick<PlacedLayoutChild, 'result' | 'translation'>>,
   allocation: LayoutRect,
   overflow: LayoutOverflow,
-): CompositeCompileChild => {
-  const replayed = children.map(child =>
-    context.replay(child.result, {
-      transforms: [{ kind: 'translate', x: child.translation.x, y: child.translation.y }],
-    }),
-  );
-  return context.createScope(overflow === LayoutOverflow.Clip ? { clip: layoutClipOf(allocation) } : {}, replayed);
-};
+): CompositeCompileChild => createLayoutScope(context, replayPlacedChildren(context, children), allocation, overflow);

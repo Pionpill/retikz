@@ -24,7 +24,8 @@ import {
   finiteAxisContentLimitOf,
   intrinsicAxisProposal,
   measureLayoutAxis,
-  replayLayoutChildren,
+  replayPlacedChildren,
+  createLayoutScope,
   requiredSourceChildProbe,
   resolveKnownLayoutContribution,
   resolveLayoutAxisSize,
@@ -369,7 +370,7 @@ export function compileGridLayout(
     };
   });
 
-  const scope = replayLayoutChildren(context, placedBySource, allocation, node.overflow);
+  const outputChildren = replayPlacedChildren(context, placedBySource);
 
   const rowsWithItems = positionedRows
     .map((row, rowIndex) => ({
@@ -398,20 +399,22 @@ export function compileGridLayout(
     ];
   }
 
+  const artifact = createGridLayoutArtifact({
+    placedBySource,
+    allocation,
+    content,
+    node,
+    measured,
+    columns,
+    rows,
+    positionedRows,
+    positionedColumns,
+  });
+  const scope = createLayoutScope(context, outputChildren, allocation, node.overflow, artifact);
   return {
     children: [scope],
     allocationBounds: allocation,
     ...(alignmentGuides === undefined ? {} : { alignmentGuides }),
-    artifact: createGridLayoutArtifact({
-      placedBySource,
-      allocation,
-      content,
-      node,
-      measured,
-      columns,
-      rows,
-      positionedRows,
-      positionedColumns,
-    }),
+    artifact,
   };
 }
