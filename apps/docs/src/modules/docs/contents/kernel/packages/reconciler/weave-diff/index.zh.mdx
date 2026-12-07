@@ -3,7 +3,7 @@ title: 增量 / 场景补丁
 description: 理解 WeaveSceneOutput 如何按作者隔离历史基线、经局部快路径与 LIS 算法算出最小 SceneOutputPatch，并封装为 SceneCommit
 ---
 
-到[增量 / 依赖调度](/kernel/packages/reconciler/weave-scheduling)为止，Weave 已经省掉了大量重复编译并组装出了最新 `Scene`。但如果每次更新都把整棵 `Scene` 交给渲染器全量重建，渲染侧的开销依然会吞掉编译期省下的时间。因此，<ApiSourceLink label="WeaveSceneOutput" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={19}>`WeaveSceneOutput`</ApiSourceLink> 在同一批编译收尾时，直接基于作者条目基线计算出有序的最小场景补丁，并与完整 `Scene` 一起交给渲染目标。
+经过前四篇的[状态事务](/kernel/packages/reconciler/weave-state)、[依赖调度](/kernel/packages/reconciler/weave-scheduling)以及[元素](/kernel/packages/reconciler/weave-element-reuse)/[复合复用](/kernel/packages/reconciler/weave-composite-reuse)，Weave 已经省掉了大量重复编译并组装出了最新 `Scene`。但如果每次更新都把整棵 `Scene` 交给渲染器全量重建，渲染侧的开销依然会吞掉编译期省下的时间。因此，<ApiSourceLink label="WeaveSceneOutput" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={19}>`WeaveSceneOutput`</ApiSourceLink> 在同一批编译收尾时，直接基于作者条目基线计算出有序的最小场景补丁，并与完整 `Scene` 一起交给渲染目标。
 
 ## 为什么既有完整快照又有场景补丁
 

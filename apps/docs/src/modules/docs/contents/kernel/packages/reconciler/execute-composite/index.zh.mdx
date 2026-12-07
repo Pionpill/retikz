@@ -3,7 +3,7 @@ title: 执行 / 复合求值
 description: 深入 Reconciler 如何绑定复合定义、缓存子项测量、在隔离工作区试算并原子重放选中的布局结果
 ---
 
-[执行 / 遍历组装](/kernel/packages/reconciler/execute-traversal)在遇到复合组件声明时，把控制权转交给 <ApiSourceLink label="compileComposite" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={418}>`compileComposite`</ApiSourceLink>。复合组件的声明契约与布局提案语义由 [Core / 复合](/kernel/packages/core/composite)定义；Reconciler 侧聚焦于**执行保障**：怎样安全展开任意嵌套的组件定义、怎样让同一轮里的重复测量走缓存、怎样在隔离沙箱里试算候选布局而不污染正式工作区，以及如何在增量会话中跨轮维持 `memo` 与 `patches` 增量输出。
+[执行 / 遍历组装](/kernel/packages/reconciler/execute-traversal)在遇到复合组件声明时，把控制权转交给 <ApiSourceLink label="compileComposite" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={418}>`compileComposite`</ApiSourceLink>。复合组件的声明契约与布局提案语义由 [元素 / Composite](/kernel/packages/core/composite) 定义；Reconciler 侧聚焦于**执行保障**：怎样安全展开任意嵌套的组件定义、怎样让同一轮里的重复测量走缓存、怎样在隔离沙箱里试算候选布局而不污染正式工作区，以及如何在增量会话中跨轮维持 `memo` 与 `patches` 增量输出。
 
 ## 执行主链：从绑定到分派输出
 
@@ -14,19 +14,6 @@ description: 深入 Reconciler 如何绑定复合定义、缓存子项测量、�
 1. **绑定定义与递归防护**：<ApiSourceLink label="resolveCompositeCallable" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={164}>`resolveCompositeCallable`</ApiSourceLink> 按 `namespace` 与 `type` 在 `compositeRegistry` 查找定义。普通编译遇到未注册组件时发出 `CompositeNotRegistered` 警告并跳过该项；若正处于父组件发起的隔离试算中，则会作为可恢复错误被 `measureChild` / `layoutChild` 捕获并转为失败结果交由父组件决策。若展开深度达到 `limits.maxCompositeDepth`（默认 `32`），直接抛出编译错误中断无限递归。
 2. **执行回调与返回值快照**：执行器为每次回调创建独立的 `owner` 归属身份，按定义 schema 解析输入后调用 `compile(ir, ctx, memo)`，并通过 `ctx.evaluation` 告知当前请求的是**尺寸贡献**（`contribution`）还是**完整布局**（`layout`）。<ApiSourceLink label="snapshotCompositeCompileResult" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={64}>`snapshotCompositeCompileResult`</ApiSourceLink> 立即校验并冻结返回值：尺寸贡献要求返回轴与请求轴一致且尺寸有限非负，完整布局要求返回 `children` 或 `patches` 之一（并对可选的 `allocationBounds`、`alignmentGuides` 及带 `artifactSchema` 的领域产物 `artifact` 做校验和冻结）。
 3. **输出预检与递归分派**：组件回调除了返回普通 IR 子项外，还可以通过 `ctx` 创建三类**不透明输出句柄**——携带运行时输入的绑定子项（`bound`）、由组件动态生成的 `scope` 句柄，以及包装了试算结果的 `replay` 句柄。Reconciler 先对所有句柄执行原子预检，确认归属与单次消费无误后，再按返回顺序递归分派编译或提交重放事务。
-
-### 尺寸贡献模式与完整布局模式
-
-可以用一句话区分这两种模式：**尺寸贡献模式**（`ctx.evaluation.kind === 'contribution'`）是父布局在“只问尺寸、先不画图”，**完整布局模式**（`ctx.evaluation.kind === 'layout'`）则是约束定下后“正式产出输出树”。
-
-例如外层 `GridLayout` 里套了一个横向 `FlexLayout`：算列宽时，`GridLayout` 调用 `ctx.measureChild(child, proposal, 'x')`，Reconciler 带着 `ctx.evaluation = { kind: 'contribution', axis: 'x' }` 调用内层 `FlexLayout`——它只需把子项宽度、间距与留白相加后提前返回宽度，跳过纵向排版和图元构建；等所有列宽行高都定下，再通过 `ctx.layoutChild` 以 `layout` 模式真正生成子项与图元。
-
-| 维度         | 尺寸贡献模式（`contribution`）                                                                                                                              | 完整布局模式（`layout`）                                                                          |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| **触发入口** | 父布局调用 `ctx.measureChild(..., axis)`                                                                                                                    | 正常树遍历，或父布局调用 `ctx.layoutChild(...)`                                                   |
-| **返回结果** | `{ kind: 'contribution', contribution }`（仅含请求轴对应的 `width` / `height`），不触碰父帧图元                                                             | `{ children }` 或 `{ patches }`，另可带 `allocationBounds`、`alignmentGuides`、`artifact`、`memo` |
-| **可否重放** | 不可重放（不生成图元与重放事务，结果写入 4096 项 LRU 测量缓存）                                                                                             | 由 `layoutChild` 发起时可封装为重放事务，供父布局通过 `ctx.replay` 正式放置                       |
-| **实现要求** | **可选快路径**：组件不判断该分支、照常返回 `{ children }` 也能工作，Reconciler 会兜底提取尺寸；`FlexLayout` / `GridLayout` / `Block` 等实现它以跳过冗余计算 | **必须实现**                                                                                      |
 
 ### 尺寸贡献模式与完整布局模式
 
@@ -98,7 +85,7 @@ description: 深入 Reconciler 如何绑定复合定义、缓存子项测量、�
 
 ## 增量会话中的状态与局部输出
 
-在增量更新会话中，复合组件不仅能复用底层生成的图元（详见[增量 / 复合复用](/kernel/packages/reconciler/weave-composite-reuse)），还能在多次更新间保有私有状态 `memo`，以 `key` 锚定跨轮槽位身份，并通过 `patches` 只提交局部变更、避免每次重建完整 `children` 列表。下图展示了这一整条增量协作链路：
+虽然执行组以单次全量编译为主线，但复合组件的 `memo` 资格校验、`key` 槽位索引与 `patches` 结构修补都在 `compileComposite` 执行入口内完成，因此本节先交代其执行期契约（跨轮实例缓存与生成树槽位复用实现见[增量 / 复合复用](/kernel/packages/reconciler/weave-composite-reuse)）。在增量会话中，组件可以借 `memo` 保有跨轮私有状态、以 `key` 锚定跨轮槽位身份，并通过 `patches` 只提交局部变更而避免每次重建完整 `children` 列表：
 
 <ComponentPreview files="composite-incremental-flow" mode="simple" type="flow" />
 

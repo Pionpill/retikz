@@ -1,9 +1,9 @@
 ---
-title: Incremental / Dependency Scheduling
+title: Weave / Dependency Scheduling
 description: How Weave uses a topological dependency graph to pinpoint affected entries, sync-pulls producers through a task queue, cuts off propagation by read granularity, reassembles root blocks, and warms targets in 4 ms slices
 ---
 
-[Incremental / State & Transactions](/kernel/packages/reconciler/weave-state) produces the initial affected set, and [Incremental / Element Reuse](/kernel/packages/reconciler/weave-element-reuse) together with [Incremental / Composite Reuse](/kernel/packages/reconciler/weave-composite-reuse) decides how much Core work an individual entry can skip. This page focuses on the remaining **propagation and reassembly** pipeline: how Weave uses a topological dependency graph to pinpoint which entries actually need recomputation and stitches updated local outputs back into the full scene tree.
+[Weave / State & Transactions](/kernel/packages/reconciler/weave-state) builds the dual-slot entry tree and produces the initial affected set. The next core question is **which entries are affected, when they run, and when propagation stops**. This page walks through the topological dependency graph, real read recording, synchronous task queue, and contribution reassembly; once an entry is woken up, how it skips internal Core work is covered next in [Weave / Element Reuse](/kernel/packages/reconciler/weave-element-reuse) and [Weave / Composite Reuse](/kernel/packages/reconciler/weave-composite-reuse).
 
 ## Design Intuition: Topology & On-Demand Scheduling
 
@@ -168,20 +168,26 @@ On initial incremental mount, untransformed literal paths skip synchronous const
 <LinkedSections
   items={[
     {
-      title: 'Incremental / Scene Patches',
+      title: 'Weave / Element Reuse',
+      description:
+        'Continue to see how woken basic elements reuse prepare cache slices instead of recomputing from scratch',
+      url: '/kernel/packages/reconciler/weave-element-reuse',
+    },
+    {
+      title: 'Weave / Composite Reuse',
+      description: 'See how woken Composites reuse whole contributions, closed pages, and SlotCursor slots',
+      url: '/kernel/packages/reconciler/weave-composite-reuse',
+    },
+    {
+      title: 'Weave / Scene Patches',
       description:
         'See how WeaveSceneOutput turns reassembled outputs into minimal SceneOutputPatch lists via fast paths and LIS',
       url: '/kernel/packages/reconciler/weave-diff',
     },
     {
-      title: 'Coordination / Session & Target',
+      title: 'Reconcile / Session & Target',
       description: 'See how SceneReconciler orchestrates DeferredPreparation start and cancellation',
       url: '/kernel/packages/reconciler/reconcile-session',
-    },
-    {
-      title: 'Incremental / Element Reuse',
-      description: 'Review how woken basic elements reuse prepare cache slices instead of recomputing from scratch',
-      url: '/kernel/packages/reconciler/weave-element-reuse',
     },
   ]}
 />

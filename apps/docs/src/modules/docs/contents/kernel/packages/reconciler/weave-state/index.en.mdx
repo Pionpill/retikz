@@ -1,5 +1,5 @@
 ---
-title: Incremental / State & Transactions
+title: Weave / State & Transactions
 description: How Weave maintains dual-slot author entries, applies sequential batch edits, refreshes address indexes incrementally, and guarantees atomic commit or rollback
 ---
 
@@ -161,23 +161,23 @@ All batch editing, index updates, and scheduling run inside one <ApiSourceLink l
 <LinkedSections
   items={[
     {
-      title: 'Incremental / Element Reuse',
-      description: 'See how affected basic elements reuse work across the resolve → compile → prepare funnel',
+      title: 'Weave / Dependency Scheduling',
+      description: 'Follow WeaveTaskQueue from the initial affected set through demand-driven propagation and cutoff',
+      url: '/kernel/packages/reconciler/weave-scheduling',
+    },
+    {
+      title: 'Weave / Element Reuse',
+      description: 'See how woken basic elements reuse work across the resolve → compile → prepare funnel',
       url: '/kernel/packages/reconciler/weave-element-reuse',
     },
     {
-      title: 'Incremental / Composite Reuse',
+      title: 'Weave / Composite Reuse',
       description:
         'See how Composite instances and generated trees reuse outputs via SlotCursor, pages, and scopeBlock',
       url: '/kernel/packages/reconciler/weave-composite-reuse',
     },
     {
-      title: 'Incremental / Dependency Scheduling',
-      description: 'Follow WeaveTaskQueue from the initial affected set through demand-driven propagation and cutoff',
-      url: '/kernel/packages/reconciler/weave-scheduling',
-    },
-    {
-      title: 'Coordination / Atomic Commit',
+      title: 'Reconcile / Atomic Commit',
       description: 'See how WeaveTransaction pairs with ReconcilerCommitTarget for two-phase atomic commits',
       url: '/kernel/packages/reconciler/reconcile-commit',
     },

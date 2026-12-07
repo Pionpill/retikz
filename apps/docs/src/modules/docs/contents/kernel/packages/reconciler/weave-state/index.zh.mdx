@@ -161,19 +161,19 @@ const next = session.update({
 <LinkedSections
   items={[
     {
+      title: '增量 / 依赖调度',
+      description: '看 WeaveTaskQueue 如何从初始受影响集合出发，按读取粒度推进与止停依赖传播',
+      url: '/kernel/packages/reconciler/weave-scheduling',
+    },
+    {
       title: '增量 / 元素复用',
-      description: '看被标记受影响的基础元素如何按 resolve → compile → prepare 三层漏斗复用计算',
+      description: '看被唤醒的基础元素如何按 resolve → compile → prepare 三层漏斗复用计算',
       url: '/kernel/packages/reconciler/weave-element-reuse',
     },
     {
       title: '增量 / 复合复用',
       description: '看 Composite 实例与生成树如何通过 SlotCursor、pages 与 scopeBlock 复用输出',
       url: '/kernel/packages/reconciler/weave-composite-reuse',
-    },
-    {
-      title: '增量 / 依赖调度',
-      description: '看 WeaveTaskQueue 如何从初始受影响集合出发，按读取粒度推进与止停依赖传播',
-      url: '/kernel/packages/reconciler/weave-scheduling',
     },
     {
       title: '协调 / 事务提交',

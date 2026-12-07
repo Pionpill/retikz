@@ -1,13 +1,13 @@
 ---
-title: Incremental / Composite Reuse
+title: Weave / Composite Reuse
 description: How Weave caches Composite instances, replays whole contributions, aligns SlotCursor trees, short-circuits closed pages/scopeBlock regions, and isolates probe/replay slots
 ---
 
-[Incremental / Element Reuse](/kernel/packages/reconciler/weave-element-reuse) covered the shared `resolve → compile → prepare` funnel used by basic elements (`Node`, `Path`, `Coordinate`, `Scope`). Composite components dynamically expand into generated subtrees whose children never become top-level authored entries under `WeaveRoot` and do not keep basic `resolve` / `compile` caches. Instead, Weave treats each **authored Composite instance** as an opaque update boundary with its own three-tier caching architecture: instance-level contribution replay, closed block/page short-circuits, and slot-aligned leaf fallback.
+[Weave / Element Reuse](/kernel/packages/reconciler/weave-element-reuse) covered the shared `resolve → compile → prepare` funnel used by basic elements (`Node`, `Path`, `Coordinate`, `Scope`). Composite components dynamically expand into generated subtrees whose children never become top-level authored entries under `WeaveRoot` and do not keep basic `resolve` / `compile` caches. Instead, Weave treats each **authored Composite instance** as an opaque update boundary with its own three-tier caching architecture: instance-level contribution replay, closed block/page short-circuits, and slot-aligned leaf fallback.
 
 ## Differences from Element Reuse
 
-The table below contrasts Composite caching with basic elements; see [Incremental / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling) for Composite's upstream and downstream topological boundaries.
+The table below contrasts Composite caching with basic elements; Composite's upstream and downstream topological boundaries were covered earlier in [Weave / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling).
 
 | Dimension      | Basic Elements (Node / Path / Coordinate / Scope) | Composite Components                                                                        |
 | -------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -31,7 +31,7 @@ On the entry, <ApiSourceLink label="WeaveCompositeState" path="packages/kernel/r
 
 ## Generated-Tree Dispatch: SlotCursor & Three Reuse Tiers
 
-As covered in [Execution / Composite Evaluation](/kernel/packages/reconciler/execute-composite), composites may partition large outputs into pages (`pages`), run isolated layout probes (`probe`), and re-materialize replays after placement (`replay`). When whole-instance replay misses, <ApiSourceLink label="createCompositeElementDispatcher" path="packages/kernel/reconciler/src/weave/schedule/dispatcher.ts" startLine={32}>`createCompositeElementDispatcher`</ApiSourceLink> layers three reuse tiers atop <ApiSourceLink label="WeaveCompositeStage" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={320}>`WeaveCompositeStage`</ApiSourceLink> (solid edges mark per-element dispatch; dashed edges mark whole-block/page hits):
+As covered in [Execute / Composite Evaluation](/kernel/packages/reconciler/execute-composite), composites may partition large outputs into pages (`pages`), run isolated layout probes (`probe`), and re-materialize replays after placement (`replay`). When whole-instance replay misses, <ApiSourceLink label="createCompositeElementDispatcher" path="packages/kernel/reconciler/src/weave/schedule/dispatcher.ts" startLine={32}>`createCompositeElementDispatcher`</ApiSourceLink> layers three reuse tiers atop <ApiSourceLink label="WeaveCompositeStage" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={320}>`WeaveCompositeStage`</ApiSourceLink> (solid edges mark per-element dispatch; dashed edges mark whole-block/page hits):
 
 <ComponentPreview files="composite-dispatcher-flow" mode="simple" type="flow" />
 
@@ -55,7 +55,7 @@ On a hit, `materializeWeaveContribution` replays the entire contribution into th
 
 ### How Composite `patches` Feed Reuse
 
-The syntax and addressing rules for returning `{ patches }` from a Composite callback live in [Execution / Composite Evaluation](/kernel/packages/reconciler/execute-composite). On the incremental-reuse side, `declarations.patch` updates the previous declaration tree via **structural sharing** across 32-item pages—cloning only touched containers and pages while preserving existing array references for untouched pages—which feeds directly into the tiers above:
+The syntax and addressing rules for returning `{ patches }` from a Composite callback live in [Execute / Composite Evaluation](/kernel/packages/reconciler/execute-composite). On the incremental-reuse side, `declarations.patch` updates the previous declaration tree via **structural sharing** across 32-item pages—cloning only touched containers and pages while preserving existing array references for untouched pages—which feeds directly into the tiers above:
 
 1. **No-op whole-tree fast path**: When patches leave the declaration tree reference unchanged and the root output is closed, `reuseChildren` replays the entire prior contribution immediately, skipping even per-page checks.
 2. **Reference-hit page short-circuits**: For localized `replace` edits or tail updates, untouched full pages keep their prior object references and hit the `pages` cache by `===` alone, bypassing traversal and structural comparison for all 32 entries inside.
@@ -63,7 +63,7 @@ The syntax and addressing rules for returning `{ patches }` from a Composite cal
 
 ### Leaf Fallback & Isolated `probe` / `replay` Slots
 
-- **Seamless element-funnel fallback**: When block/page reuse misses, generated leaves route straight into `executeWeaveNode`, `executeWeavePath`, `executeWeaveCoordinate`, and `resolveWeaveScope` / `executeWeaveScope` with the prior slot's typed `WeaveStages`, inheriting every optimization from [Incremental / Element Reuse](/kernel/packages/reconciler/weave-element-reuse).
+- **Seamless element-funnel fallback**: When block/page reuse misses, generated leaves route straight into `executeWeaveNode`, `executeWeavePath`, `executeWeaveCoordinate`, and `resolveWeaveScope` / `executeWeaveScope` with the prior slot's typed `WeaveStages`, inheriting every optimization from [Weave / Element Reuse](/kernel/packages/reconciler/weave-element-reuse).
 - **Separate `slot.probe` & `slot.replay` sub-slots**: Composite layout may run an initial `probe` and a post-placement `replay` at the same occurrence. The dispatcher stores independent `WeaveCompositeStage` and `RetainedProbeOutput` records under `slot.probe` and `slot.replay` so the two phases never clobber each other—and preserves prior `slot.replay` when a `probe` short-circuits so subsequent moves can still verify against it.
 
 ## Further Reading
@@ -71,19 +71,25 @@ The syntax and addressing rules for returning `{ patches }` from a Composite cal
 <LinkedSections
   items={[
     {
-      title: 'Incremental / Element Reuse',
+      title: 'Weave / Scene Patches',
       description:
-        'See how generated leaves that miss block reuse leverage the Node, Path, Coordinate, and Scope funnel',
+        'Continue to see how WeaveSceneOutput computes minimal SceneOutputPatch and SceneRootPatch diffs via fast paths and LIS',
+      url: '/kernel/packages/reconciler/weave-diff',
+    },
+    {
+      title: 'Weave / Element Reuse',
+      description:
+        'Review how generated leaves that miss block reuse leverage the Node, Path, Coordinate, and Scope funnel',
       url: '/kernel/packages/reconciler/weave-element-reuse',
     },
     {
-      title: 'Execution / Composite Evaluation',
+      title: 'Execute / Composite Evaluation',
       description: 'Review how probe, replay, memo, key, and patches collaborate during composite execution',
       url: '/kernel/packages/reconciler/execute-composite',
     },
     {
-      title: 'Incremental / Dependency Scheduling',
-      description: 'Follow how WeaveTaskQueue drives Composite prepare and output phases',
+      title: 'Weave / Dependency Scheduling',
+      description: 'Review how WeaveTaskQueue drives Composite prepare and output phases',
       url: '/kernel/packages/reconciler/weave-scheduling',
     },
   ]}

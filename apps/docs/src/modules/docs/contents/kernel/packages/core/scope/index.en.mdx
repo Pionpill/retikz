@@ -135,7 +135,7 @@ Function `layoutScopeEnvelope` consumes only ordered child `layouts` (node outer
 | <ApiSourceLink label="mergeScopeEnvelopeBounds" path="packages/kernel/core/src/compile/scope/envelope/layout.ts" startLine={70}>`mergeScopeEnvelopeBounds`</ApiSourceLink>           | Leading and trailing bounds in the same space → merged bounds (`undefined` = empty; ties preserve leading value for declaration order and signed-zero semantics)                                                     |
 | <ApiSourceLink label="compileScopeRectangleEnvelope" path="packages/kernel/core/src/compile/scope/envelope/layout.ts" startLine={85}>`compileScopeRectangleEnvelope`</ApiSourceLink> | Bounds or `undefined` → <ApiSourceLink label="CompiledScopeGeometry" path="packages/kernel/core/src/compile/scope/types.ts" startLine={20}>`CompiledScopeGeometry`</ApiSourceLink> (zero-size origin box when empty) |
 
-Upward layout contribution is controlled by <ApiSourceLink label="projectScopeCompileLayouts" path="packages/kernel/core/src/compile/scope/output.ts" startLine={43}>`projectScopeCompileLayouts`</ApiSourceLink>: a named Scope (`id !== undefined`) contributes only its transformed `[envelope]`, whereas an anonymous Scope passes through all transformed `children`. Deciding when mutated children stay inside a cached envelope belongs to Reconciler (see [Execution / Traversal & Assembly](/kernel/packages/reconciler/execute-traversal)).
+Upward layout contribution is controlled by <ApiSourceLink label="projectScopeCompileLayouts" path="packages/kernel/core/src/compile/scope/output.ts" startLine={43}>`projectScopeCompileLayouts`</ApiSourceLink>: a named Scope (`id !== undefined`) contributes only its transformed `[envelope]`, whereas an anonymous Scope passes through all transformed `children`. Deciding when mutated children stay inside a cached envelope belongs to Reconciler (see [Execute / Traversal & Assembly](/kernel/packages/reconciler/execute-traversal)).
 
 <ComponentAlert
   type="tip"
@@ -210,7 +210,7 @@ On return, `compileScope` delivers child-free group attributes while exposing th
       url: '/kernel/packages/core/compilation-output',
     },
     {
-      title: 'Execution / Traversal & Assembly',
+      title: 'Execute / Traversal & Assembly',
       description: 'Compare how Reconciler manages namespace stacks, placeholders, and subtree assembly',
       url: '/kernel/packages/reconciler/execute-traversal',
     },

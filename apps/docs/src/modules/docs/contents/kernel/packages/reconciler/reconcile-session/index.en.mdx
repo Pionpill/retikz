@@ -1,5 +1,5 @@
 ---
-title: Coordination / Session & Target
+title: Reconcile / Session & Target
 description: Understand SceneReconciler's five-state lifecycle machine, Full vs Incremental modes, public method contracts, and single commit-target wiring
 ---
 
@@ -67,7 +67,7 @@ Both `update(batch, expected)` and `getScopeId(path, expected)` accept an option
 
 ### `DeferredPreparation` Lifecycle
 
-In incremental mode, each `mount` or `replace` creates a fresh `DeferredPreparation` queue to hold deferred target-table warmup tasks for untransformed literal paths (see [Incremental / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling)):
+In incremental mode, each `mount` or `replace` creates a fresh `DeferredPreparation` queue to hold deferred target-table warmup tasks for untransformed literal paths (see [Weave / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling)):
 
 1. Tasks are only enqueued during preparation—never started before commit succeeds;
 2. Upon any subsequent publish (`replace`, `update`, `updateTarget`), the session calls `cancel()` on any previous deferred queue; only incremental `mount` / `replace` creates a new queue and calls `start()` to drain in `4 ms` slices;
@@ -83,24 +83,24 @@ In incremental mode, each `mount` or `replace` creates a fresh `DeferredPreparat
   - **`Incremental` mode**: `mount` and `replace` emit `snapshot`; `update` emits `patch` relative to `baseRevision`.
   - **`updateTarget()` (both modes)**: Skips compilation, reuses the current `compilation` with an incremented `revision`, and sends an empty `{ kind: 'patch', baseRevision, revision, patches: [] }` to re-sync host state.
 
-The next page, [Coordination / Atomic Commit](/kernel/packages/reconciler/reconcile-commit), walks through the exact two-phase `publish` sequence, dual rollback, `Broken` boundary, and diagnostic isolation queue.
+The next page, [Reconcile / Atomic Commit](/kernel/packages/reconciler/reconcile-commit), walks through the exact two-phase `publish` sequence, dual rollback, `Broken` boundary, and diagnostic isolation queue.
 
 ## Further Reading
 
 <LinkedSections
   items={[
     {
-      title: 'Coordination / Atomic Commit',
+      title: 'Reconcile / Atomic Commit',
       description: 'Dive into two-phase publish, dual rollback, Broken state, and isolated non-fatal diagnostics',
       url: '/kernel/packages/reconciler/reconcile-commit',
     },
     {
-      title: 'Incremental / Scene Patches',
+      title: 'Weave / Scene Patches',
       description: 'Review how incremental mode generates snapshot, primitive patches, and root patches for targets',
       url: '/kernel/packages/reconciler/weave-diff',
     },
     {
-      title: 'Incremental / State & Transactions',
+      title: 'Weave / State & Transactions',
       description: 'See how getScopeId pairs with WeaveBatch addressing on candidate trees',
       url: '/kernel/packages/reconciler/weave-state',
     },

@@ -1,9 +1,9 @@
 ---
-title: Incremental / Scene Patches
+title: Weave / Scene Patches
 description: How WeaveSceneOutput isolates per-author baselines, runs fast paths and LIS diffing to compute minimal SceneOutputPatch lists, and emits SceneCommit
 ---
 
-By the end of [Incremental / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling), Weave has skipped redundant compilation and reassembled the updated `Scene`. Yet handing a full `Scene` to a renderer for full rebuild on every tick would still waste rendering work. <ApiSourceLink label="WeaveSceneOutput" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={19}>`WeaveSceneOutput`</ApiSourceLink> therefore computes an ordered list of minimal scene patches right at batch finalization, pairing them with the full `Scene` snapshot.
+Across the preceding four pages—[state transactions](/kernel/packages/reconciler/weave-state), [dependency scheduling](/kernel/packages/reconciler/weave-scheduling), and [element](/kernel/packages/reconciler/weave-element-reuse)/[composite reuse](/kernel/packages/reconciler/weave-composite-reuse)—Weave has skipped redundant compilation and reassembled the updated `Scene`. Yet handing a full `Scene` to a renderer for full rebuild on every tick would still waste rendering work. <ApiSourceLink label="WeaveSceneOutput" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={19}>`WeaveSceneOutput`</ApiSourceLink> therefore computes an ordered list of minimal scene patches right at batch finalization, pairing them with the full `Scene` snapshot.
 
 ## Why Deliver Both a Full Snapshot and Scene Patches
 
@@ -94,18 +94,18 @@ To stay aligned with transaction boundaries, `prepareRetained` and `finish` pack
 <LinkedSections
   items={[
     {
-      title: 'Coordination / Session & Target',
+      title: 'Reconcile / Session & Target',
       description:
         'Move into Group 3 to see how SceneReconciler manages session states, update modes, and commit targets',
       url: '/kernel/packages/reconciler/reconcile-session',
     },
     {
-      title: 'Coordination / Atomic Commit',
+      title: 'Reconcile / Atomic Commit',
       description: 'Follow how SceneCommit commits atomically across ReconcilerCommitTarget and triggers publish()',
       url: '/kernel/packages/reconciler/reconcile-commit',
     },
     {
-      title: 'Execution / Output Provenance',
+      title: 'Execute / Output Provenance',
       description: 'Review how compilation provenance provides the identity foundation shared by SceneBinding',
       url: '/kernel/packages/reconciler/execute-artifacts',
     },

@@ -3,7 +3,7 @@ title: 增量 / 依赖调度
 description: 理解 Weave 如何用拓扑依赖图精确圈定受影响元素、通过同步任务队列按需拉起生产者、按读取粒度止停传播，并沿祖先重装贡献与分片预热
 ---
 
-[增量 / 状态事务](/kernel/packages/reconciler/weave-state)给出了初始受影响集合，[增量 / 元素复用](/kernel/packages/reconciler/weave-element-reuse)与[增量 / 复合复用](/kernel/packages/reconciler/weave-composite-reuse)决定了单个条目重跑时能省掉哪些 Core 计算。本篇聚焦剩余的**传播与组装**链路：Weave 如何借助拓扑依赖图精确找出真正需要更新的元素，又如何把局部新产出重新拼回整棵场景树。
+[增量 / 状态事务](/kernel/packages/reconciler/weave-state)给出了双槽状态树与本批初始受影响集合。接下来要回答的核心问题是：**谁受影响、何时重算、何时止停**。本篇沿着拓扑依赖图、实际读取录制、同步任务队列与贡献重装展开整个调度骨架；至于单条目被唤醒后如何省掉内部计算，则在随后的[增量 / 元素复用](/kernel/packages/reconciler/weave-element-reuse)与[增量 / 复合复用](/kernel/packages/reconciler/weave-composite-reuse)展开。
 
 ## 设计思路：拓扑关系与按需调度
 
@@ -168,6 +168,16 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 <LinkedSections
   items={[
     {
+      title: '增量 / 元素复用',
+      description: '进入下一篇，看基础元素被唤醒入队后如何按三层漏斗与 prepare 缓存局部重编',
+      url: '/kernel/packages/reconciler/weave-element-reuse',
+    },
+    {
+      title: '增量 / 复合复用',
+      description: '看复合组件被唤醒后如何走两段式整块重放、闭合分页与 SlotCursor 槽位复用',
+      url: '/kernel/packages/reconciler/weave-composite-reuse',
+    },
+    {
       title: '增量 / 场景补丁',
       description: '看重装完成的贡献如何经 WeaveSceneOutput 快路径与 LIS 差分算出最小 SceneOutputPatch',
       url: '/kernel/packages/reconciler/weave-diff',
@@ -176,11 +186,6 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
       title: '协调 / 会话目标',
       description: '看 SceneReconciler 如何管理 DeferredPreparation 的启动与取消时机',
       url: '/kernel/packages/reconciler/reconcile-session',
-    },
-    {
-      title: '增量 / 元素复用',
-      description: '回看基础元素被唤醒入队后如何按三层漏斗与 prepare 缓存局部重编',
-      url: '/kernel/packages/reconciler/weave-element-reuse',
     },
   ]}
 />

@@ -1,9 +1,9 @@
 ---
-title: Incremental / Element Reuse
+title: Weave / Element Reuse
 description: How Coordinate, Node, Path, and Scope reuse work across resolve, full compile, and prepare caches
 ---
 
-[Incremental / State & Transactions](/kernel/packages/reconciler/weave-state) showed why entries cache state by `origin`, `resolve`, `compile`, and `contribution`; each element's upstream dependencies and downstream consumers are detailed in [Incremental / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling). When a basic element (`Coordinate`, `Node`, `Path`, `Scope`) is edited or woken by an upstream change, Weave steps through a shared **three-layer reuse funnel**, handing surviving measurement, layout, or emit slices back to Core's `Prepared*` contracts. Composite components follow a distinct instance-level and generated-tree caching model covered separately in [Incremental / Composite Reuse](/kernel/packages/reconciler/weave-composite-reuse).
+[Weave / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling) established each element's topological boundaries and how the task queue wakes affected entries. Once a basic element (`Coordinate`, `Node`, `Path`, `Scope`) is woken for recomputation, Weave steps through a shared **three-layer reuse funnel**, handing surviving measurement, layout, or emit slices back to Core's `Prepared*` contracts. Composite components follow a distinct instance-level and generated-tree caching model covered next in [Weave / Composite Reuse](/kernel/packages/reconciler/weave-composite-reuse).
 
 ## Three-Layer Reuse Funnel & Diagnostic Gate
 
@@ -102,7 +102,7 @@ Path executors <ApiSourceLink label="executeWeavePath" path="packages/kernel/rec
 1. **`resolve` short-circuit**: Compares only the path's own declaration, default path styles, and theme mode. When all three match, the prior resolution is reused directly; on a miss, `resolvePath` re-runs while keeping prior object references for unchanged sub-fields so downstream checks stay fast.
 2. **Full `compile` short-circuit**: When the normalized path, ancestor transform chain, and all historical target reads remain valid, Weave restores cached paint resources and reuses the entire compiled path.
 3. **Local polyline transform fast path**: For reference-free, decoration-free coordinate polylines (<ApiSourceLink label="isLocalPolyline" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={57}>`isLocalPolyline`</ApiSourceLink>), even if ancestor transforms change, rebinding targets and confirming identical inverse-projected local points allows reusing the entire stroke.
-4. **Deferred literal targets on mount**: On initial incremental mount, untransformed literal paths skip synchronous target-table construction and warm it up asynchronously in 4 ms time slices after commit (see [Incremental / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling)).
+4. **Deferred literal targets on mount**: On initial incremental mount, untransformed literal paths skip synchronous target-table construction and warm it up asynchronously in 4 ms time slices after commit (as covered in [Weave / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling)).
 
 ### Partial Reuse via Prepare Cache
 
@@ -144,13 +144,13 @@ When the container envelope cannot be reused wholesale and only a subset of chil
 <LinkedSections
   items={[
     {
-      title: 'Incremental / Composite Reuse',
+      title: 'Weave / Composite Reuse',
       description: 'See how Composites reuse instances and generated trees via memo, SlotCursor, pages, and scopeBlock',
       url: '/kernel/packages/reconciler/weave-composite-reuse',
     },
     {
-      title: 'Incremental / Dependency Scheduling',
-      description: 'See how WeaveTaskQueue wakes consumers by read granularity and cuts off propagation',
+      title: 'Weave / Dependency Scheduling',
+      description: 'Review how WeaveTaskQueue wakes consumers by read granularity and cuts off propagation',
       url: '/kernel/packages/reconciler/weave-scheduling',
     },
     {

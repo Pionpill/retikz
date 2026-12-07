@@ -660,6 +660,12 @@ export const kernelSection: Array<Section> = [
             meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
           },
           {
+            id: 'weave-scheduling',
+            label: 'kernel.pkgReconcilerWeaveScheduling',
+            difficulty: DocDifficulty.Internals,
+            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+          },
+          {
             id: 'weave-element-reuse',
             label: 'kernel.pkgReconcilerWeaveElementReuse',
             difficulty: DocDifficulty.Internals,
@@ -668,12 +674,6 @@ export const kernelSection: Array<Section> = [
           {
             id: 'weave-composite-reuse',
             label: 'kernel.pkgReconcilerWeaveCompositeReuse',
-            difficulty: DocDifficulty.Internals,
-            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
-          },
-          {
-            id: 'weave-scheduling',
-            label: 'kernel.pkgReconcilerWeaveScheduling',
             difficulty: DocDifficulty.Internals,
             meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
           },

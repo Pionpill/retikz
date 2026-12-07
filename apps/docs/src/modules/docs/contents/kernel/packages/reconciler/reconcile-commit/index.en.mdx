@@ -1,9 +1,9 @@
 ---
-title: Coordination / Atomic Commit
+title: Reconcile / Atomic Commit
 description: How SceneReconciler coordinates two-phase atomic commits across Weave and render targets, enters Broken on rollback failure, and isolates non-fatal diagnostics
 ---
 
-[Coordination / Session & Target](/kernel/packages/reconciler/reconcile-session) showed how `SceneReconciler` manages both Weave state and an external `ReconcilerCommitTarget`. If Weave flipped to revision 2 while the render target threw mid-patch, callers would see revision 2 in memory while the screen stayed stuck on revision 1. This final page explains <ApiSourceLink label="SceneReconciler" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={25}>`SceneReconciler`</ApiSourceLink>'s two-phase atomic commit protocol, dual rollback boundaries, non-fatal diagnostic isolation, and structured error codes.
+[Reconcile / Session & Target](/kernel/packages/reconciler/reconcile-session) showed how `SceneReconciler` manages both Weave state and an external `ReconcilerCommitTarget`. If Weave flipped to revision 2 while the render target threw mid-patch, callers would see revision 2 in memory while the screen stayed stuck on revision 1. This final page explains <ApiSourceLink label="SceneReconciler" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={25}>`SceneReconciler`</ApiSourceLink>'s two-phase atomic commit protocol, dual rollback boundaries, non-fatal diagnostic isolation, and structured error codes.
 
 ## Two-Phase Atomic Publish Sequence
 
@@ -70,12 +70,12 @@ With `SceneCommit` atomically handed off through `target.prepare()` and the prep
 <LinkedSections
   items={[
     {
-      title: 'Coordination / Session & Target',
+      title: 'Reconcile / Session & Target',
       description: 'Review the five-state machine, all eight public methods, and Full vs Incremental modes',
       url: '/kernel/packages/reconciler/reconcile-session',
     },
     {
-      title: 'Incremental / State & Transactions',
+      title: 'Weave / State & Transactions',
       description: 'See how WeaveTransaction implements commit, rollback, and finish underneath',
       url: '/kernel/packages/reconciler/weave-state',
     },

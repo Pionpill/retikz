@@ -178,7 +178,7 @@ Synchronous runtime values (functions, dataset objects) that **cannot enter JSON
 
 - **Domain `artifact`**: Components can deliver structured domain metadata (such as scale ticks or table headers) alongside compilation output via `artifact` paired with `artifactSchema`, keeping domain data separate from rendering primitives.
 - **Nested expansion ordering**: Across nested composite expansions, Core uses unified occurrence locators to keep draw order and diagnostic attribution deterministic.
-- **Unregistered & probe failure tiers**: Unregistered Composites warn and skip during normal compilation, or yield recoverable failures inside probes so parent containers can fall back. For isolated workspace and atomic commit internals, see [Execution / Composite Evaluation](/kernel/packages/reconciler/execute-composite).
+- **Unregistered & probe failure tiers**: Unregistered Composites warn and skip during normal compilation, or yield recoverable failures inside probes so parent containers can fall back. For isolated workspace and atomic commit internals, see [Execute / Composite Evaluation](/kernel/packages/reconciler/execute-composite).
 
 This wraps up the `@retikz/core` series—from foundational contracts and extensions through the shared compilation pipeline and all five element types. To see how these stateless stages are orchestrated into full-tree compilation and incremental updates, continue to [Compilation Coordination · reconciler](/kernel/packages/reconciler).
 
@@ -202,7 +202,7 @@ This wraps up the `@retikz/core` series—from foundational contracts and extens
       url: '/kernel/packages/core/compilation-output',
     },
     {
-      title: 'Execution / Composite Evaluation',
+      title: 'Execute / Composite Evaluation',
       description:
         'Compare how Reconciler implements isolated workspaces, same-pass probe reuse, and preflight commits',
       url: '/kernel/packages/reconciler/execute-composite',
