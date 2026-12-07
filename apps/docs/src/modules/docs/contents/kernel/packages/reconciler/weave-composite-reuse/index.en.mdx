@@ -16,17 +16,25 @@ description: How Weave caches Composite instances, replays whole contributions, 
 
 ### Topological Dependencies & Consumers
 
+As an opaque update boundary in the authored tree, a Composite interacts with external elements, ancestor context, and its enclosing container across both `prepare` and `output` phases:
+
+<ComponentPreview files="composite-topology-block" mode="simple" type="code" />
+
 - **What Composite consumes**: Own input `origin.own`, runtime input `bindings`, ancestor `Scope` context (transform chains, defaults, theme, layout proposal), plus external named references recorded across both `prepare` and `output` readiness levels in `referenceReads`.
-- **Who consumes Composite**: The enclosing `Scope` consumes its local geometry (`geometries` / `publications`) during preparation for envelope sizing and its primitives, bindings, and domain `artifacts` during output assembly; sibling or downstream `Path` and relative-positioned entries consume its published generated names.
+- **Who consumes Composite**: The enclosing `Scope` consumes its local geometry (`geometries` / `publications`) during preparation for envelope sizing and its primitives, bindings, and domain `artifacts` during output assembly; sibling or downstream `Path`, relative-positioned entries, and peer composites consume its published generated names.
 
 ## Instance-Level State Reuse & Whole-Contribution Replay
 
-On the entry, <ApiSourceLink label="WeaveCompositeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={328}>`WeaveCompositeState`</ApiSourceLink> persists cross-batch instance state: domain-private `memo`, previously committed output `declarations`, generated-element `stage` tree, and complete `contribution`.
+On the entry, <ApiSourceLink label="WeaveCompositeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={328}>`WeaveCompositeState`</ApiSourceLink> persists four cross-batch fields: domain-private `memo`, prior output `declarations`, generated-tree `stage`, and complete `contribution`. When a Composite is woken, Weave first attempts a two-phase whole-contribution replay, falling back to recomputation with state carryover only on a miss (dashed edges mark short-circuits or baseline reuse; solid edges mark recomputation):
 
-1. **Same-kind compatibility carryover**: When an instance re-executes (`executeComposite`), Weave checks whether reuse is enabled and both `origin.own.namespace` and `origin.own.type` still match. If compatible, prior `memo`, `declarations`, and `stage` (read-only baseline) carry forward while newly compiled generated slots write into a fresh `next` stage tree—keeping rollback completely isolated; changing kind clears all three.
-2. **Two-phase whole-contribution replay (`retained`)**: For a Composite queued only for verification (not dirtied directly), the scheduler validates its cached `contribution` in two phases:
-   - **`prepare` phase**: Verifies compile context and external reads with `readiness === 'prepare'`. On a match, exposes cached `geometries`, `publications`, `primitives`, and `artifacts` for parent envelope sizing and saves the contribution in `execution.retained`.
-   - **`output` phase**: Once visible producers finish, re-verifies final context and `readiness === 'output'` reads. If still valid, `materializeWeaveOutput` replays the entire contribution with zero composite evaluation; any mismatch falls back immediately to `executeComposite`.
+<ComponentPreview files="composite-instance-flow" mode="simple" type="flow" />
+
+1. **Two-phase whole-contribution replay (`retained`)**: When a Composite's own input did not change and it was woken only by upstream movement, Weave validates its cached output in two stages:
+   - **`prepare` phase**: Checks compile context and external references read during `prepare`. On a match, Weave holds the old contribution as `retained` and exposes its local geometry to the parent Scope for envelope sizing without evaluating the Composite yet.
+   - **`output` phase**: Once all named producers finish, Weave re-verifies the final context and `output`-phase external reads. If everything still matches, it replays the entire cached output with **zero composite evaluation**; any mismatch triggers recomputation.
+2. **Fallback evaluation & same-kind carryover (`executeComposite`)**: When own inputs changed or either verification failed, Weave checks whether `namespace` and `type` still match:
+   - **Same kind**: Passes prior `memo`, `declarations`, and read-only `stage` baseline into this pass so domain logic and the generated-tree dispatcher below can reuse partial caches; new slots write into a fresh `next` stage tree so rollback never mutates committed state.
+   - **Kind changed**: Discards the old state and expands from scratch.
 
 ## Generated-Tree Dispatch: SlotCursor & Three Reuse Tiers
 
@@ -51,6 +59,14 @@ For output pages (`pages`, keyed by physical `formatCompileOccurrence`) or close
 | Closure rule | Block is strictly closed: zero deferred `paths`, zero external reference reads, zero domain `artifacts`, zero new warnings, and zero paints/clips                                        |
 
 On a hit, `materializeWeaveContribution` replays the entire contribution into the active frame and preserves the cached entry in `next`, bypassing inner traversal. For closed output pages at the root output level (`placement === 'root'`), the dispatcher also collapses multiple `bounds` into a single bounding rectangle before caching to reduce root finalization cost.
+
+### How Composite `patches` Feed Reuse
+
+The syntax and addressing rules for returning `{ patches }` from a Composite callback live in [Execution / Composite Evaluation](/kernel/packages/reconciler/execute-composite). On the incremental-reuse side, `declarations.patch` updates the previous declaration tree via **structural sharing** across 32-item pages—cloning only touched containers and pages while preserving existing array references for untouched pages—which feeds directly into the tiers above:
+
+1. **No-op whole-tree fast path**: When patches leave the declaration tree reference unchanged and the root output is closed, `reuseChildren` replays the entire prior contribution immediately, skipping even per-page checks.
+2. **Reference-hit page short-circuits**: For localized `replace` edits or tail updates, untouched full pages keep their prior object references and hit the `pages` cache by `===` alone, bypassing traversal and structural comparison for all 32 entries inside.
+3. **Touched-page slot fallback**: Only the edited page (plus any later pages shifted by inserts or removals) expands through `SlotCursor`, where explicit `key`s align prior slots so unchanged siblings short-circuit and only modified leaves enter the basic-element funnel.
 
 ### Leaf Fallback & Isolated `probe` / `replay` Slots
 
