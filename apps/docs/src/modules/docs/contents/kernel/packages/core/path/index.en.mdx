@@ -7,7 +7,7 @@ description: 'Trace Path end-to-end across Core resolution and compilation: defi
 
 ## Data layers and conversion pipeline
 
-A path moves through three data structures inside Core: authored <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={111}>`IRPath`</ApiSourceLink>, definition-bound <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={324}>`PathResolution`</ApiSourceLink> (holding <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={164}>`CanonicalPath`</ApiSourceLink>), and final <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={152}>`CompiledPath`</ApiSourceLink> containing target bindings, primitives, and optional stroke slices:
+A path moves through three data structures inside Core: authored <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={113}>`IRPath`</ApiSourceLink>, definition-bound <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={324}>`PathResolution`</ApiSourceLink> (holding <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={164}>`CanonicalPath`</ApiSourceLink>), and final <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={152}>`CompiledPath`</ApiSourceLink> containing target bindings, primitives, and optional stroke slices:
 
 <DocColumns cols={3}>
 <DocColumn title="IRPath" description="Authored path steps, decorations & style shorthands">

@@ -1,40 +1,45 @@
 ---
 title: Custom usage
-description: Define a Ribbon width profile and inject it into a drawing
+description: Define and inject custom Ribbon width profiles and custom endpoint caps.
 ---
 
-A custom width profile links JSON-safe parameters to a runtime width sampler. Inject the resulting Definition into the current drawing. Read [Basic usage](/library/extension/ribbon/usage) first for the common centerline setup.
+Custom width profiles and custom endpoint caps bind serializable JSON parameters to runtime geometry callbacks, then package them into a single Ribbon Path Definition via `createRibbonPathDefinition`. Read [Basic usage](/library/extension/ribbon/usage) and [Extended usage](/library/extension/ribbon/extended) first to learn centerline widths and built-in caps.
 
 ## When to customize
 
-Use [Basic usage](/library/extension/ribbon/usage) when fixed widths, endpoint interpolation, stops, or the built-in `bulge` suffice. Define a new profile only when the domain needs its own width function. Input still stores only the profile name and JSON parameters; the function and Definition remain at runtime.
+- Use [Basic usage](/library/extension/ribbon/usage) when `fixed`, `taper`, `stops`, or the built-in `bulge` profile already covers your width curve; define a custom width profile only for domain-specific analytical width functions.
+- Use [Extended usage](/library/extension/ribbon/extended) when built-in `butt`, `square`, `round`, or `arc` caps suffice (for example, chord arcs use `arc` directly); define a custom cap when you need bespoke endpoint silhouettes such as arrows or dovetails.
+
+Persisted IR stores only the registered name and JSON parameters; callbacks and Definitions stay at runtime. Custom definitions pass through the exact same `RibbonPathSchema`, registry validation, and geometry compilation pipeline as built-ins.
 
 ## Minimal runnable result
 
-The `pulse` profile reaches its peak at the center. Change its base and peak widths to see one definition produce outlines from different JSON parameters.
+The `pulse` width profile peaks at the centerline midpoint. Adjust its base and peak parameters to see one runtime definition produce outlines from different JSON inputs:
 
 <ComponentPreview
   files={['ribbon-custom-profile', 'ribbon-custom-profile.preview.tsx']}
   defaultSourceFile="ribbon-custom-profile.preview.tsx"
   size="sm"
-  caption="Change the JSON base and peak parameters to see one profile function generate the outline."
+  caption="Adjust base and peak JSON parameters to see one profile function generate the outline."
 />
 
 ## Define the capability
 
-For a domain-specific width curve, call `defineRibbonWidthProfile`, then call `createRibbonPathDefinition` to create the one Ribbon Definition containing that profile. The custom Definition follows the same `RibbonPathSchema`, profile registry, and geometry path as the built-in Definition.
+### Custom width profiles
 
-Save this shared definition as `pulse-profile.ts` so each API example can reuse it:
+Create a profile with `defineRibbonWidthProfile`, then call `createRibbonPathDefinition({ profiles })` to assemble one Ribbon Definition containing both built-in `bulge` and your custom profiles. When `widthAt` reads typed fields from `params`, supply a matching `paramsSchema` (otherwise `params` is typed as generic `JsonObject`).
+
+Save this shared module as `pulse-profile.ts` for the host examples below:
 
 ```ts
 import { createRibbonPathDefinition, defineRibbonWidthProfile } from '@retikz/extension';
-import { z } from 'zod';
+import { number, strictObject } from 'zod';
 
 export const pulseProfile = defineRibbonWidthProfile({
   name: 'pulse',
-  paramsSchema: z.strictObject({
-    base: z.number().nonnegative(),
-    peak: z.number().nonnegative(),
+  paramsSchema: strictObject({
+    base: number().nonnegative(),
+    peak: number().nonnegative(),
   }),
   widthAt: ({ offset, params }) => params.base + (params.peak - params.base) * Math.sin(Math.PI * offset),
 });
@@ -42,18 +47,70 @@ export const pulseProfile = defineRibbonWidthProfile({
 export const pulseRibbonDefinition = createRibbonPathDefinition({ profiles: [pulseProfile] });
 ```
 
-`params` must remain JSON-safe and is validated by the profile's `paramsSchema` before sampling. `widthAt` must return a finite, non-negative width in user units.
+`widthAt` receives `{ offset, length, params }` (`offset` in `[0, 1]` along arc length, `length` as approximate centerline length) and must return a finite, non-negative width in user units.
+
+### Custom caps
+
+Define a cap name, required `paramsSchema`, and `resolve(context)` geometry callback with `defineRibbonCap`, inject it through `createRibbonPathDefinition({ caps })`, and reference it by `name` in `start.cap` or `end.cap`:
+
+```ts
+import type { IRPosition } from '@retikz/core';
+import { createRibbonPathDefinition, defineRibbonCap } from '@retikz/extension';
+import { number, strictObject } from 'zod';
+
+export const pointedCap = defineRibbonCap({
+  name: 'pointed',
+  paramsSchema: strictObject({ depth: number().nonnegative() }),
+  resolve: context => {
+    const position = (x: number, y: number): IRPosition => [
+      context.center[0] + x * context.outward[0] + y * context.sectionAxis[0],
+      context.center[1] + x * context.outward[1] + y * context.sectionAxis[1],
+    ];
+    const half = ((context.endpoint === 'end' ? 1 : -1) * context.width) / 2;
+
+    return {
+      extension: 0,
+      commands: [
+        { kind: 'move', to: position(0, half) },
+        { kind: 'line', to: position(context.params.depth, 0) },
+        { kind: 'line', to: position(0, -half) },
+      ],
+    };
+  },
+});
+
+export const pointedRibbonDefinition = createRibbonPathDefinition({ caps: [pointedCap] });
+```
+
+`resolve` receives `RibbonCapContext`:
+
+- `center`: the midpoint between the left and right attachments in Path-local coordinates before `extension` displacement (always the attachment midpoint even when `align !== 'center'`).
+- `sectionAxis`: unit vector pointing from the right attachment to the left attachment (relative to the forward centerline); `outward`: unit vector perpendicular to the section pointing away from the ribbon; `width`: non-negative distance between both attachments.
+
+The returned `RibbonCapGeometry` provides:
+
+- `extension`: a finite signed distance shifting both side attachments along `outward` (explicitly return `0` for no shift).
+- `commands`: a single continuous open command chain in Path-local coordinates starting with `move` and containing no later `move` or `close`; `end` runs from left to right attachment and `start` from right to left. When `extension` is non-zero, start and end coordinates must match the shifted attachments `position(extension, ±half)` (the example above sets `extension: 0`, so it uses `position(0, ±half)`), and the host closes the band.
+
+This pointed cap automatically follows each endpoint's final section frame (centerline normal by default, or rotated via `start.direction` / `end.direction`), with depth controlled by JSON parameters:
+
+<ComponentPreview
+  files={['ribbon-custom-cap', 'ribbon-custom-cap.preview.tsx']}
+  defaultSourceFile="ribbon-custom-cap.preview.tsx"
+  size="md"
+  caption="Adjust tip depth to see the custom cap orient itself to both endpoint section frames."
+/>
 
 ## Inject and use
 
 ### Direct injection into the drawing
 
-These examples reuse the `pulseRibbonDefinition` above to draw the same pulse ribbon. Assemble the Definition at the rendering or compilation entry, then reference its profile through `width.name`; importing it alone does not register it.
+The examples below reuse `pulseRibbonDefinition` to render the same `pulse` ribbon; pass both `profiles` and `caps` to one `createRibbonPathDefinition({ profiles, caps })` call when combining custom profiles and custom caps:
 
 <DocTabs defaultValue="react">
 <DocTab value="react" label="React">
 
-Pass the Definition through `Layout.compile.paths` and describe the centerline with Path and Step:
+Pass the Definition through `Layout.compile.paths` and describe the centerline with `Path` and `Step`:
 
 ```tsx
 import { Layout, Path, Step } from '@retikz/react';
@@ -80,7 +137,7 @@ export const Example = () => (
 </DocTab>
 <DocTab value="vanilla" label="Vanilla">
 
-Build input with `scene` / `path` and assemble the same Definition through `compile.paths` in `compileToScene`:
+Build input with `scene` / `path` and inject the same Definition via `compile.paths` in `compileToScene`:
 
 ```ts
 import { compileToScene, path, renderToSvg, scene } from '@retikz/vanilla';
@@ -112,12 +169,12 @@ export const svg = renderToSvg(compileResult.scene);
 </DocTab>
 <DocTab value="ir" label="IR">
 
-Define the shared IR data first, then choose React or Vanilla to render it. The last two steps are alternatives; use either one.
+Define the shared IR data first, then render it with either React or Vanilla.
 
 <DocSteps>
 <DocStep title="Define the IR data">
 
-Save this data as `ribbon-ir.ts`. IR stores only the profile name and JSON parameters, without functions or Definitions:
+Save this data as `ribbon-ir.ts`. IR stores only the profile name and JSON parameters:
 
 ```ts
 import type { IRScene } from '@retikz/core';
@@ -147,7 +204,7 @@ export const ir: IRScene = {
 </DocStep>
 <DocStep title="Render with React (optional)">
 
-To consume this IR with React, inject the runtime Definition into Layout:
+Inject the runtime Definition into `Layout` when rendering IR in React:
 
 ```tsx
 import { Layout } from '@retikz/react';
@@ -161,7 +218,7 @@ export const Example = () => <Layout ir={ir} compile={{ paths: [pulseRibbonDefin
 </DocStep>
 <DocStep title="Render with Vanilla (optional)">
 
-To consume the same IR with Vanilla, inject the runtime Definition through the rendering options:
+Inject the runtime Definition through `compile.paths` when rendering IR in Vanilla:
 
 ```ts
 import { compileToScene, renderToSvg } from '@retikz/vanilla';
@@ -180,13 +237,12 @@ export const svg = renderToSvg(compileResult.scene);
 
 ### Assemble a provider graph
 
-When an adapter or toolchain must collect runtime datasets before compilation, use `createRibbonProviderContribution`. It merges the built-in `bulge` profile and caller profiles into one `path/ribbon` provider, then hands that contribution to Core's generic resolver:
+When an adapter or toolchain gathers extension contributions across modules before compilation, call `createRibbonProviderContribution({ profiles, caps })` and pass the result to `resolveCoreProviderDependencies`:
 
 ```ts
-import { compileToScene } from '@retikz/vanilla';
 import { resolveCoreProviderDependencies } from '@retikz/core';
-
 import { createRibbonProviderContribution } from '@retikz/extension';
+import { compileToScene } from '@retikz/vanilla';
 
 import { pulseProfile } from './pulse-profile';
 import { ir } from './ribbon-ir';
@@ -198,69 +254,96 @@ const compileOptions = resolveCoreProviderDependencies({
 const result = compileToScene(ir, { compile: compileOptions });
 ```
 
-The provider only assembles Definitions and runtime profile datasets into ordinary Core compile options. It does not change the `Path` IR shape or create a second Ribbon lookup. Direct `paths` injection and the provider graph share the same `createRibbonPathDefinition` construction path, schema, and compile implementation.
+The provider graph deduplicates and merges `profiles` and `caps` across contributions, delegating to `createRibbonPathDefinition` to produce standard Core `compileOptions`.
 
 ## Errors and limitations
 
-- A profile `name` cannot be empty. Profiles with the same name but different identities conflict during assembly instead of overriding one another
-- When present, `paramsSchema` validates JSON parameters before width sampling. Unknown profiles, invalid parameters, and negative or non-finite `widthAt` results fail compilation
-- Assemble only one `ribbon` Path Definition in a drawing; do not pass both the official and custom Definitions
-
-## Custom caps
-
-Define a parameter schema and `resolve` with `defineRibbonCap`, inject it through `createRibbonPathDefinition({ caps })`, and reference its name from `start.cap` or `end.cap`. The callback receives the section midpoint, outward direction, section axis, and width. Commands use Path-local coordinates and must join the prescribed attachments: left to right at the end and right to left at the start. The host closes the outline.
-
-This pointed cap uses the final section frame, following the centerline normal by default or an independent `start.direction` / `end.direction` override. JSON parameters control its depth. Chord diagrams can use the built-in arc cap directly.
-
-<ComponentPreview
-  files={['ribbon-custom-cap', 'ribbon-custom-cap.preview.tsx']}
-  defaultSourceFile="ribbon-custom-cap.preview.tsx"
-  size="md"
-/>
+- **Names and conflicts**: profile and cap `name` values must be non-blank. Profiles sharing a name with different object references throw `RetikzExtensionError` (`EXTENSION_REGISTRY_CONFLICT`), while identical references are deduplicated; `createRibbonPathDefinition` rejects any duplicate cap name (including built-in `butt`, `square`, `round`, `arc`).
+- **Single Ribbon Definition per drawing**: `createRibbonPathDefinition` already includes all built-in profiles and caps, so do not also pass `ribbonPathDefinition` in the same `compile.paths`.
+- **Sampling and geometry checks**: unknown profile/cap names, failed `paramsSchema` validation, negative or non-finite `widthAt` outputs, and cap command chains with mismatched attachment endpoints, extra `move` steps, or `close` commands all throw `RetikzExtensionError` during compilation.
 
 ## Related props
 
-These are the members needed to define, inject, and reference a profile. See the [API reference](/library/extension/ribbon/reference) for full signatures.
+This section lists the members needed to define, inject, and reference custom profiles and caps. See the [API reference](/library/extension/ribbon/reference) for full signatures and context types.
 
 <ComponentProps
   items={[
     {
       name: 'defineRibbonWidthProfile',
       kind: 'function',
-      type: '<TParams extends JsonObject>(definition: InputRibbonWidthProfileDefinition<TParams>) => RibbonWidthProfileDefinition',
+      type: '<TParams extends JsonObject = JsonObject>(definition: InputRibbonWidthProfileDefinition<TParams>) => RibbonWidthProfileDefinition',
       description:
-        'Validate the profile name and create a runtime definition; `definition` supplies `name`, optional `paramsSchema`, and a `widthAt` function returning non-negative widths',
+        'Validate a profile name and create a runtime definition with `name`, optional `paramsSchema`, and `widthAt` returning non-negative widths.',
+    },
+    {
+      name: 'defineRibbonCap',
+      kind: 'function',
+      type: '<TParams extends JsonObject>(definition: RibbonCapDefinition<TParams>) => RibbonCapDefinition',
+      description:
+        'Validate a cap name and create a runtime cap definition with `name`, `paramsSchema`, and `resolve` returning `RibbonCapGeometry`.',
     },
     {
       name: 'createRibbonPathDefinition',
       kind: 'function',
-      type: '(options?: { profiles?: ReadonlyArray<RibbonWidthProfileDefinition>; caps?: ReadonlyArray<RibbonCapDefinition> }) => PathDefinition<IRRibbonPath>',
-      description: 'Combine custom profiles and the built-in bulge in one ribbon Definition',
+      type: '(options?: { profiles?: ReadonlyArray<RibbonWidthProfileDefinition>; caps?: ReadonlyArray<RibbonCapDefinition> }) => PathDefinition<CanonicalRibbonPath>',
+      description: 'Combine custom profiles and caps with built-ins into the single `ribbon` Path Definition.',
+    },
+    {
+      name: 'createRibbonProviderContribution',
+      kind: 'function',
+      type: '(options?: { profiles?: ReadonlyArray<RibbonWidthProfileDefinition>; caps?: ReadonlyArray<RibbonCapDefinition> }) => CoreProviderContribution',
+      description: 'Create a Ribbon provider contribution for `resolveCoreProviderDependencies`.',
     },
     {
       name: 'Layout.compile.paths',
       kind: 'property',
       type: 'ReadonlyArray<PathDefinition>',
-      description:
-        'Explicitly inject the one Ribbon Definition for the current drawing; importing a module does not register it',
+      description: 'Explicitly inject the single Ribbon Definition for a React drawing.',
     },
     {
       name: 'compile.paths',
       kind: 'property',
       type: 'ReadonlyArray<AnyPathDefinition>',
-      description:
-        'Runtime Definitions in Vanilla compile options; assemble them here when compileToScene consumes Vanilla input or IR',
+      description: 'Explicitly inject the single Ribbon Definition in Vanilla `compileToScene` options.',
     },
     {
       name: 'Path.kindOptions.width',
       kind: 'property',
       type: "{ kind: 'profile'; name: string; params?: JsonObject }",
-      description: 'Reference an assembled profile by `name` and pass serializable `params`',
+      description: 'Reference a registered width profile by `name` with serializable `params`.',
+    },
+    {
+      name: 'Path.kindOptions.start.cap / end.cap',
+      kind: 'property',
+      type: '{ name: string; params?: JsonObject }',
+      description: 'Reference a registered custom cap by `name` with `params` validated by `paramsSchema`.',
     },
   ]}
 />
 
 ## Further reading
 
-- [Basic usage](/library/extension/ribbon/usage)
-- [API reference](/library/extension/ribbon/reference)
+<LinkedSections
+  items={[
+    {
+      title: 'Basic usage',
+      description: 'Review centerline ribbons and built-in width rules',
+      url: '/library/extension/ribbon/usage',
+    },
+    {
+      title: 'Extended usage',
+      description: 'Learn built-in caps, section directions, and cap labels',
+      url: '/library/extension/ribbon/extended',
+    },
+    {
+      title: 'Implementation',
+      description: 'Trace cap endpoint validation and support-line label placement',
+      url: '/library/extension/ribbon/mechanism',
+    },
+    {
+      title: 'API reference',
+      description: 'Look up full type signatures, contexts, and schemas',
+      url: '/library/extension/ribbon/reference',
+    },
+  ]}
+/>

@@ -10,7 +10,7 @@ description: 从 @retikz/extension 按需引入可选节点形状，并分别在
 本页支持两种导入方式：
 
 - 按需导入特定 Definition，例如 `crossShapeDefinition`，只把当前图需要的官方扩展传入 `Layout` 或 `compile`
-- 整体使用官方扩展，例如 `extensionShapeDefinitions`，一次包含该能力族的全部 Definition；组装 provider graph 时，对应使用 `extensionShapeProviders`
+- 整体使用官方扩展，例如 `extensionShapeDefinitions`，一次包含本页全部 Definition；需要通过 Core 依赖解析器（provider graph，见[复合组件实现原理](/kernel/packages/core/composite)）汇总装配时，对应使用 `extensionShapeProviders`
 
 两种方式都只是当前图的显式装配，不会因为 import 自动全局注册形状。
 
@@ -112,7 +112,7 @@ console.log(svg);
 
 ## 十字形
 
-`cross` 支持独立控制水平臂、垂直臂的宽度，以及上、右、下、左四个方向的高度。它适合删除、禁用、交叉点和不对称十字架等 glyph。
+`cross` 支持独立控制水平臂、垂直臂的宽度，以及从中心向上、右、下、左四个方向的延伸长度。省略 `width` 或 `height` 时，臂宽默认取节点外接尺寸对应轴的 `2/3`，四向延伸默认取对应半轴长度；根据内部文字自动包络外接尺寸时，默认按内容半轴的 3 倍推导。它适合删除、禁用、交叉点与不对称十字图标。
 
 <ComponentPreview
   files={['cross-example', 'cross-example.preview.tsx']}
@@ -128,10 +128,10 @@ console.log(svg);
 
 使用 `shape={{ type: 'cross', params }}` 并注入 `crossShapeDefinition`。`width` 或 `height` 可以直接使用数字，也可以使用对象；对象字段按“方向 > 轴向 > default”解析，即 `top/right/bottom/left` 优先于 `horizontal/vertical`，再回退到 `default`。
 
-| 字段      | 类型                                                                                                                                  | 说明                                       |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `width?`  | `number \| { default: number; horizontal?: number; vertical?: number }`                                                               | 水平臂与垂直臂宽度；数字同时应用于两个轴向 |
-| `height?` | `number \| { default: number; horizontal?: number; vertical?: number; top?: number; right?: number; bottom?: number; left?: number }` | 四个方向高度，并支持轴向和 default 回退    |
+| 字段      | 类型                                                                                                                                  | 说明                                                                   |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `width?`  | `number \| { default: number; horizontal?: number; vertical?: number }`                                                               | 水平臂与垂直臂宽度；数字同时作用于两个轴向，省略时取对应外接轴的 `2/3` |
+| `height?` | `number \| { default: number; horizontal?: number; vertical?: number; top?: number; right?: number; bottom?: number; left?: number }` | 四个方向的延伸长度，支持轴向和 `default` 回退；省略时取对应半轴长度    |
 
 </DocTab>
 
@@ -152,14 +152,14 @@ export type CrossShapeParams = ZodInfer<typeof CrossShapeParamsSchema>;
     '/field/"width"/union/1/field/"default"': '宽度的默认正数，单位为用户坐标',
     '/field/"width"/union/1/field/"horizontal"': '水平臂宽度覆盖值，单位为用户坐标',
     '/field/"width"/union/1/field/"vertical"': '垂直臂宽度覆盖值，单位为用户坐标',
-    '/field/"height"': '四个方向的延伸长度；可写正数或方向配置',
-    '/field/"height"/union/1/field/"default"': '高度的默认正数，单位为用户坐标',
-    '/field/"height"/union/1/field/"horizontal"': '水平方向高度覆盖值，单位为用户坐标',
-    '/field/"height"/union/1/field/"vertical"': '垂直方向高度覆盖值，单位为用户坐标',
-    '/field/"height"/union/1/field/"top"': '上方高度覆盖值，单位为用户坐标',
-    '/field/"height"/union/1/field/"right"': '右方高度覆盖值，单位为用户坐标',
-    '/field/"height"/union/1/field/"bottom"': '下方高度覆盖值，单位为用户坐标',
-    '/field/"height"/union/1/field/"left"': '左方高度覆盖值，单位为用户坐标',
+    '/field/"height"': '从中心向四个方向的延伸长度；可写正数或方向配置',
+    '/field/"height"/union/1/field/"default"': '延伸长度的默认正数，单位为用户坐标',
+    '/field/"height"/union/1/field/"horizontal"': '左右方向延伸长度覆盖值，单位为用户坐标',
+    '/field/"height"/union/1/field/"vertical"': '上下方向延伸长度覆盖值，单位为用户坐标',
+    '/field/"height"/union/1/field/"top"': '上方延伸长度覆盖值，单位为用户坐标',
+    '/field/"height"/union/1/field/"right"': '右方延伸长度覆盖值，单位为用户坐标',
+    '/field/"height"/union/1/field/"bottom"': '下方延伸长度覆盖值，单位为用户坐标',
+    '/field/"height"/union/1/field/"left"': '左方延伸长度覆盖值，单位为用户坐标',
   }}
   expandNested
 />
@@ -184,7 +184,7 @@ export type CrossShapeParams = ZodInfer<typeof CrossShapeParamsSchema>;
 
 <DocTab value="members" label="属性">
 
-节点注入 `trapezoidShapeDefinition`，参数类型为 `TrapezoidShapeParams`：
+节点注入 `trapezoidShapeDefinition`，全用默认参数时直接写 `shape="trapezoid"`，需要调参时写 `shape={{ type: 'trapezoid', params }}`（参数类型为 `TrapezoidShapeParams`）：
 
 | 字段              | 类型                                     | 说明                                           |
 | ----------------- | ---------------------------------------- | ---------------------------------------------- |
@@ -233,7 +233,7 @@ export type TrapezoidShapeParams = ZodInfer<typeof TrapezoidShapeParamsSchema>;
 
 <DocTab value="members" label="属性">
 
-节点注入 `parallelogramShapeDefinition`，参数类型为 `ParallelogramShapeParams`：
+节点注入 `parallelogramShapeDefinition`，全用默认参数时直接写 `shape="parallelogram"`，需要调参时写 `shape={{ type: 'parallelogram', params }}`（参数类型为 `ParallelogramShapeParams`）：
 
 | 字段              | 类型                | 说明                                  |
 | ----------------- | ------------------- | ------------------------------------- |
@@ -268,7 +268,7 @@ export type ParallelogramShapeParams = ZodInfer<typeof ParallelogramShapeParamsS
 
 ## 长六边形
 
-`hexagon` 是可独立调整宽高的长六边形：上下边保持水平，左右各保留一个侧向顶点。`shoulderDepth` 使用固定 user-unit 长度，因此内容变长只延长中间水平边，不会继续放大两侧尖角。它不是 Core 正多边形 `polygon { sides: 6 }` 的别名。
+`hexagon` 是宽高可独立伸展的长六边形：上下边保持水平，左右各带一个侧向顶点。`shoulderDepth` 使用固定用户坐标长度，内容变长时只拉长中间水平边而保持两侧尖角尺寸稳定，适合带文字的流程判断或标签节点。
 
 <ComponentPreview
   files={['hexagon-example', 'hexagon-example.preview.tsx']}
@@ -282,12 +282,12 @@ export type ParallelogramShapeParams = ZodInfer<typeof ParallelogramShapeParamsS
 
 <DocTab value="members" label="属性">
 
-节点注入 `hexagonShapeDefinition`，参数类型为 `HexagonShapeParams`：
+节点注入 `hexagonShapeDefinition`，全用默认参数时直接写 `shape="hexagon"`，需要调参时写 `shape={{ type: 'hexagon', params }}`（参数类型为 `HexagonShapeParams`）：
 
-| 字段             | 类型     | 说明                                          |
-| ---------------- | -------- | --------------------------------------------- |
-| `shoulderDepth?` | `number` | 单侧水平肩深，使用非负 user-unit；默认为 `12` |
-| `cornerRadius?`  | `number` | 非负圆角半径；默认为 `0`                      |
+| 字段             | 类型     | 说明                                        |
+| ---------------- | -------- | ------------------------------------------- |
+| `shoulderDepth?` | `number` | 单侧水平肩深，使用非负用户坐标；默认为 `12` |
+| `cornerRadius?`  | `number` | 非负圆角半径；默认为 `0`                    |
 
 </DocTab>
 
@@ -315,7 +315,7 @@ export type HexagonShapeParams = ZodInfer<typeof HexagonShapeParamsSchema>;
 
 ## 圆柱形
 
-`cylinder` 用一个闭合外轮廓和一条端盖分隔弧表达圆柱。`capDepth` 会在内容区两端预留空间；分隔弧只参与描边，不会成为第二个节点或连接边界，也不会挖空近端端盖的填充。
+`cylinder` 由一条闭合外轮廓和一条仅参与描边的端盖分隔弧组成，适合表示存储或数据库节点。`capDepth` 在内容区两端为半椭圆端盖预留空间，整个形状仍作为单个节点参与填充与连线边界计算。
 
 <ComponentPreview
   files={['cylinder-example', 'cylinder-example.preview.tsx']}
@@ -329,7 +329,7 @@ export type HexagonShapeParams = ZodInfer<typeof HexagonShapeParamsSchema>;
 
 <DocTab value="members" label="属性">
 
-节点注入 `cylinderShapeDefinition`，参数类型为 `CylinderShapeParams`：
+节点注入 `cylinderShapeDefinition`，全用默认参数时直接写 `shape="cylinder"`，需要调参时写 `shape={{ type: 'cylinder', params }}`（参数类型为 `CylinderShapeParams`）：
 
 | 字段        | 类型                         | 说明                        |
 | ----------- | ---------------------------- | --------------------------- |
@@ -364,7 +364,7 @@ export type CylinderShapeParams = EllipticCapShapeParams;
 
 ## 半椭圆端胶囊形
 
-`ellipticCapsule` 由顶部半椭圆、两侧直线和底部半椭圆组成一个闭合外轮廓。它与 `cylinder` 共享端部几何，但不绘制内部端盖分隔弧，因此顶部不会形成一个完整椭圆。与 Core 圆角矩形形成的 capsule 相比，`capDepth` 可以独立控制端部深度，半椭圆始终覆盖整个横截面。
+`ellipticCapsule` 由两端半椭圆与两侧直线拼成闭合外轮廓，与 `cylinder` 共享端部几何但只保留外轮廓。相比圆角矩形形成的胶囊，`capDepth` 可独立控制端部深度，且半椭圆始终覆盖完整横截面。
 
 <ComponentPreview
   files={['elliptic-capsule-example', 'elliptic-capsule-example.preview.tsx']}
@@ -378,7 +378,7 @@ export type CylinderShapeParams = EllipticCapShapeParams;
 
 <DocTab value="members" label="属性">
 
-节点注入 `ellipticCapsuleShapeDefinition`，参数类型为 `EllipticCapsuleShapeParams`：
+节点注入 `ellipticCapsuleShapeDefinition`，全用默认参数时直接写 `shape="ellipticCapsule"`，需要调参时写 `shape={{ type: 'ellipticCapsule', params }}`（参数类型为 `EllipticCapsuleShapeParams`）：
 
 | 字段        | 类型                         | 说明                        |
 | ----------- | ---------------------------- | --------------------------- |
@@ -413,7 +413,7 @@ export type EllipticCapsuleShapeParams = EllipticCapShapeParams;
 
 ## 扇形
 
-`sector` 用内外半径和角度范围构成实心扇片、环楔或开放弧，`cornerRadius` 可把正厚度 Sector 的径向转角变圆。将 `innerRadius` 与 `outerRadius` 设为相同的正数即可退化为可连接的开放弧；它适合角度范围、环形进度和扇区状态节点。
+`sector` 用内外半径和角度范围构成实心扇片、环楔或开放弧，`cornerRadius` 可为非开放弧扇形（`outerRadius > innerRadius`）的径向转角添加圆角。将 `innerRadius` 与 `outerRadius` 设为相同的正数即可得到可连接的开放弧。`sector` 额外提供 6 个语义锚点：`apex`（与 `center` 同指圆心）、`centroid`（几何重心）、`outer-arc-mid`（外弧中点）、`inner-arc-mid`（内弧中点）、`start-edge-mid`（起始径向边中点）与 `end-edge-mid`（结束径向边中点）。
 
 <ComponentPreview
   files={['sector-example', 'sector-example.preview.tsx']}
@@ -429,13 +429,13 @@ export type EllipticCapsuleShapeParams = EllipticCapShapeParams;
 
 节点使用 `shape={{ type: 'sector', params }}`，并注入 `sectorShapeDefinition`。`params` 类型为 `SectorShapeParams`：
 
-| 字段            | 类型     | 说明                                                   |
-| --------------- | -------- | ------------------------------------------------------ |
-| `innerRadius`   | `number` | 非负内半径；`0` 表示实心扇片                           |
-| `outerRadius`   | `number` | 正数外半径，必须大于等于 `innerRadius`；相等时为开放弧 |
-| `startAngle`    | `number` | 起始角度，单位为度                                     |
-| `endAngle`      | `number` | 结束角度，单位为度                                     |
-| `cornerRadius?` | `number` | 正厚度 Sector 的转角圆角半径；省略或为 `0` 时保持尖角  |
+| 字段            | 类型     | 说明                                                                |
+| --------------- | -------- | ------------------------------------------------------------------- |
+| `innerRadius`   | `number` | 非负内半径；`0` 表示实心扇片                                        |
+| `outerRadius`   | `number` | 正数外半径，必须大于等于 `innerRadius`；相等时为开放弧              |
+| `startAngle`    | `number` | 起始角度（度）；屏幕坐标中 `0°` 指向右、`90°` 指向下                |
+| `endAngle`      | `number` | 结束角度（度）；从 `startAngle` 沿屏幕顺时针方向扫过                |
+| `cornerRadius?` | `number` | 非开放弧扇形（`outerRadius > innerRadius`）的转角圆角半径；默认尖角 |
 
 </DocTab>
 
@@ -466,7 +466,7 @@ export type SectorShapeParams = ZodInfer<typeof SectorShapeParamsSchema>;
 
 ## 星形
 
-`star` 通过尖角数量、内外半径、旋转和圆角生成星形，并提供 `tip-N` 与 `notch-N` 命名 anchor。它适合强调、评分或需要语义锚点的图节点。
+`star` 通过尖角数量、内外半径、旋转和圆角生成星形，并提供从 `0` 开始按屏幕顺时针编号的 `tip-0` … `tip-(points-1)` 与 `notch-0` … `notch-(points-1)` 语义锚点（`rotate` 默认为 `0`，此时 `tip-0` 垂直向上，`notch-0` 位于 `tip-0` 与 `tip-1` 之间）。它适合强调、评分或需要语义锚点的图节点。
 
 <ComponentPreview
   files={['star-example', 'star-example.preview.tsx']}
@@ -482,13 +482,13 @@ export type SectorShapeParams = ZodInfer<typeof SectorShapeParamsSchema>;
 
 节点使用 `shape={{ type: 'star', params }}`，并注入 `starShapeDefinition`。`params` 类型为 `StarShapeParams`：
 
-| 字段            | 类型     | 说明                               |
-| --------------- | -------- | ---------------------------------- |
-| `points`        | `number` | 整数，范围为 3–1024                |
-| `innerRadius`   | `number` | 正数内半径                         |
-| `outerRadius`   | `number` | 正数外半径，必须大于 `innerRadius` |
-| `rotate?`       | `number` | 形状自身旋转角度，单位为度         |
-| `cornerRadius?` | `number` | 每个顶点的圆角半径                 |
+| 字段            | 类型     | 说明                                                                          |
+| --------------- | -------- | ----------------------------------------------------------------------------- |
+| `points`        | `number` | 整数，范围为 3–1024                                                           |
+| `innerRadius`   | `number` | 正数内半径                                                                    |
+| `outerRadius`   | `number` | 正数外半径，必须大于 `innerRadius`                                            |
+| `rotate?`       | `number` | 形状自身旋转角度（度），默认 `0`（首个尖角 `tip-0` 指向上方，正值顺时针旋转） |
+| `cornerRadius?` | `number` | 每个顶点的圆角半径                                                            |
 
 </DocTab>
 
@@ -519,7 +519,7 @@ export type StarShapeParams = ZodInfer<typeof StarShapeParamsSchema>;
 
 ## 任意轮廓
 
-`contour` 接受一组闭合顶点环，并会以包围盒中心对齐 Node 位置；`cornerRadius` 对每个转角应用可行的圆角。这里用预设点集避免编辑 JSON，同时展示标签、盾牌和缺口等非标准轮廓。
+`contour` 接受一组闭合顶点环，并会以包围盒中心对齐 Node 位置；`cornerRadius` 对每个转角应用可行的圆角。下方示例提供多组预设点集，展示标签、盾牌和缺口等非标准轮廓。
 
 <ComponentPreview
   files={['contour-example', 'contour-example.preview.tsx']}
@@ -569,10 +569,14 @@ export type ContourShapeParams = ZodInfer<typeof ContourShapeParamsSchema>;
 <LinkedSections
   items={[
     {
-      title: 'shape · 节点形状',
+      title: 'Node 基础形状与边界（Kernel）',
       description: '了解节点形状与连接边界的共同规则',
       url: '/kernel/components/node/shape',
     },
-    { title: 'Extension · 拓展包', description: '浏览其他可选绘图能力', url: '/library/extension/introduction' },
+    {
+      title: '自定义形状',
+      description: '编写并注册自己的节点形状 Definition',
+      url: '/kernel/components/node/custom-shape',
+    },
   ]}
 />

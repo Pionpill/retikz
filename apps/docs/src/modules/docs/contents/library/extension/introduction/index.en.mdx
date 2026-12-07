@@ -1,25 +1,63 @@
 ---
 title: Introduction
-description: Extension provides optional node shapes, arrows, clips, and ribbon definitions.
+description: Learn what optional capabilities Extension offers, how they load on demand, and how Extension differs from Standard.
 ---
 
-Extension adds node shapes, arrow styles, clipping regions, and ribbons to Retikz drawings. Import everything from `@retikz/extension` and select the definitions needed by the current drawing.
+Extension is Retikz's official opt-in extension package, providing ready-to-use node shapes, path arrows, clipping regions, ribbon paths, and animation presets for existing primitives. Everything is imported from the `@retikz/extension` root so each drawing selects only the pieces it needs.
+
+<ComponentPreview
+  files={['extension-package-overview', 'extension-package-overview.i18n.ts']}
+  mode="simple"
+  type="code"
+/>
 
 ## What you can draw
 
-- Node shapes: use stars, trapezoids, and cylinders to represent different objects
-- Arrows: mark connections with diamonds, squares, bars, or crow-foot endpoints
-- Clips: restrict visible content to circles, polygons, paths, or compound regions
-- Ribbons: draw bands with width along a path
+- **Node shapes**: extend `Node` with cross, trapezoid, parallelogram, hexagon, cylinder, elliptic capsule, sector, star, and arbitrary contour outlines
+- **Arrows**: mark `Path` endpoints with diamond, kite, square, straight-barb, bar, and crow-foot shapes
+- **Clips**: constrain `Scope` visibility with circle, ellipse, polygon, structured path, or compound regions
+- **Ribbons**: draw variable-width, capped, and labeled `Path` bands from centerlines or precomputed boundaries
+- **Animation presets**: generate ready-to-play animation tracks with growth, pulse, spin, flash, and wiggle factories
 
-## How to use it
+## Two ways to use it
 
-Import a `Definition`, an object describing a drawing capability, and pass it to your drawing entry. React uses `Layout.compile`; Vanilla uses the rendering options' `compile` field. Imports do not register capabilities, so each drawing can select its own definitions.
+Capabilities in Extension follow two straightforward integration patterns:
 
-For a complete capability family, use `extensionShapeDefinitions`, `extensionArrowDefinitions`, or `extensionClipDefinitions`. For ribbons, use `ribbonPathDefinition`.
+| Capability group                    | Export form            | How to connect                                                                                            |
+| ----------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| Node shapes, arrows, clips, ribbons | `Definition` objects   | Pass into `Layout.compile` (React) or `compile` (Vanilla) alongside the matching name on the element      |
+| Animation presets                   | Pure factory functions | Call to produce a JSON animation track and pass it directly to `animations` on `Node`, `Path`, or `Scope` |
+
+Drawing definitions follow Core's public extension protocol: importing a definition has no global side effects, and each drawing explicitly enables its own set through `compile`, using the exact same assembly path as user-authored definitions. To load a full official family at once, import `extensionShapeDefinitions`, `extensionArrowDefinitions`, or `extensionClipDefinitions`; for ribbons, pass `ribbonPathDefinition`.
+
+## Boundary with Standard
+
+Extension enriches **how existing primitives are drawn**—a cross node is still a `Node` and a ribbon is still a `Path`, leaving domain meaning to the caller. [Standard](/library/standard) provides **reusable composite drawing objects** such as Array, Block, Surface, and Legend. Reach for Extension when an existing primitive needs another outline, endpoint, clip, or motion preset; reach for Standard when you want a self-contained composite component.
 
 <ComponentAlert
   type="tip"
-  title="Underlying integration"
-  description="Extension uses Core's public Definition and registration mechanisms and does not depend on the Standard or Layout packages. The quick start includes complete setup steps without requiring prior Kernel documentation."
+  title="Self-contained setup"
+  description="Extension builds directly on Core contracts and has no dependency on @retikz/standard or @retikz/layout. You can start directly from Quick start without reading Kernel documentation first."
+/>
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Quick start',
+      description: 'Install Extension and draw your first cross-shaped node in React or Vanilla',
+      url: '/library/extension/get-start',
+    },
+    {
+      title: 'Node shapes',
+      description: 'Explore optional node outlines and their parameters',
+      url: '/library/extension/shape',
+    },
+    {
+      title: 'Ribbon',
+      description: 'Draw variable-width ribbons, custom caps, and precomputed boundaries',
+      url: '/library/extension/ribbon',
+    },
+  ]}
 />

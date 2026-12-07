@@ -1,44 +1,74 @@
 ---
 title: Extension · 拓展包
-description: 按需选择节点形状、箭头、裁剪和流带，丰富图形的表现方式。
+description: 按需选择节点形状、箭头、裁剪、流带与动画预设，丰富已有图元的绘制与动效表现。
 ---
 
-Extension 提供可直接使用的绘图定义。比如一张连接图可以使用圆柱节点、菱形箭头和流带；每类能力独立选择，显式加入当前图。
+Extension 为 Retikz 的已有图元提供官方可选的能力扩展，涵盖节点形状、路径箭头、裁剪区域、流带路径和动画效果预设。每类能力独立导入、按当前图显式启用；所有绘图定义都复用 Core 公开扩展协议，与自定义实现走同一套装配路径。
 
 ## 职责一览
 
-| 能力     | 用途             |
-| -------- | ---------------- |
-| 节点形状 | 定义节点轮廓     |
-| 箭头     | 标记路径端点     |
-| 裁剪     | 限制内容显示范围 |
-| 流带     | 绘制带宽度的路径 |
-| 动画预设 | 生成动画轨道     |
+| 能力     | 职责                                                         | 何时阅读                               |
+| -------- | ------------------------------------------------------------ | -------------------------------------- |
+| 节点形状 | 为 `Node` 提供十字形、梯形、圆柱、扇形、星形等轮廓           | 需要基础矩形、圆、菱形之外的节点外形时 |
+| 箭头     | 为 `Path` 提供菱形、风筝形、方形、直线倒钩、阻断线与三叉端点 | 需要更多路径端点标记样式时             |
+| 裁剪     | 为 `Scope` 提供圆、椭圆、多边形、路径与组合裁剪区            | 需要将子内容裁切到特定几何轮廓内时     |
+| 流带     | 为 `Path` 提供可变宽度、端帽与预计算边界的带状画法           | 需要绘制桑基流带、弦图连带或变宽通道时 |
+| 动画预设 | 提供生长、脉冲、旋转、闪烁、摆动等纯函数轨道工厂             | 需要快速为图元附加常见入场或强调动效时 |
 
 ## 安装与使用
 
 <PackageManagerInstall packages="@retikz/extension" />
 
-所有能力统一从包根导入，将所选定义传给当前图的绘图入口：
+所有能力统一从 `@retikz/extension` 根入口具名导入：
 
 ```ts
-import { crossShapeDefinition, diamondArrowDefinition } from '@retikz/extension';
+import { crossShapeDefinition, diamondArrowDefinition, pulse } from '@retikz/extension';
 ```
 
-React 的 `Layout.compile` 与 Vanilla 渲染选项的 `compile` 均接受这些定义。[快速开始](/library/extension/get-start)包含宿主安装、完整代码和结果说明。
+- **绘图定义**（节点形状、箭头、裁剪、流带）：传入当前图的 `Layout.compile`（React）或编译选项 `compile`（Vanilla），仅作用于当前图。
+- **动画预设**：纯函数工厂，直接返回 JSON 动画轨道并挂到图元的 `animations` 属性上即可播放，无需在 `compile` 中注册。
+
+完整安装步骤、双宿主代码与运行结果见[快速开始](/library/extension/get-start)。
+
+## 与相邻包的分工
+
+Extension 丰富**已有图元可以怎样画**（例如给 `Node` 换一个圆柱轮廓、给 `Path` 换一种流带画法）；[Standard](/library/standard) 则封装**直接声明使用的通用绘图对象**（例如 Array、Block、Surface 或 Legend）。两者都建立在共享场景契约之上，可以在同一张图中自由组合。
 
 ## 章节内容
 
 <LinkedSections
   items={[
-    { title: '简介', description: '简介', url: '/library/extension/introduction' },
-    { title: '快速开始', description: '快速开始', url: '/library/extension/get-start' },
-    { title: '设计理念', description: '理解绘图定义的按需扩展方式', url: '/library/extension/design' },
-    { title: '更新日志', description: '更新日志', url: '/library/extension/changelog' },
-    { title: 'shape · 节点形状', description: '节点形状', url: '/library/extension/shape' },
-    { title: 'arrow · 箭头', description: '箭头', url: '/library/extension/arrow' },
-    { title: 'clip · 裁剪', description: '裁剪', url: '/library/extension/clip' },
-    { title: 'ribbon · 流带', description: '流带', url: '/library/extension/ribbon' },
-    { title: 'animation · 动画预设', description: '动画预设', url: '/library/extension/animation' },
+    { title: '简介', description: '了解拓展包包含的能力、接入方式与包边界', url: '/library/extension/introduction' },
+    {
+      title: '快速开始',
+      description: '安装 Extension，在 React 或 Vanilla 中画出首个十字形节点',
+      url: '/library/extension/get-start',
+    },
+    { title: '更新日志', description: '查看各版本的导出变化与迁移说明', url: '/library/extension/changelog' },
+    {
+      title: 'shape · 节点形状',
+      description: '为 Node 装配十字形、圆柱、扇形、星形与任意轮廓',
+      url: '/library/extension/shape',
+    },
+    {
+      title: 'arrow · 箭头',
+      description: '为 Path 装配菱形、风筝形、方形、直线倒钩、阻断线与三叉端点',
+      url: '/library/extension/arrow',
+    },
+    {
+      title: 'clip · 裁剪',
+      description: '为 Scope 装配圆、椭圆、多边形、路径与组合裁剪区',
+      url: '/library/extension/clip',
+    },
+    {
+      title: 'ribbon · 流带',
+      description: '绘制中心线变宽流带、自定义端帽与预计算边界带状路径',
+      url: '/library/extension/ribbon',
+    },
+    {
+      title: 'animation · 动画预设',
+      description: '使用生长、脉冲、旋转、闪烁与摆动工厂生成动画轨道',
+      url: '/library/extension/animation',
+    },
   ]}
 />

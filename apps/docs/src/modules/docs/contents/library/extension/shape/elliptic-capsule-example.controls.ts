@@ -1,43 +1,51 @@
+import type { Lang } from '@/i18n';
 import type { PreviewControlContract } from '@/modules/docs/preview';
 import { definePreviewControls } from '@/modules/docs/preview';
+
+import { ellipticCapsuleExampleI18n } from './elliptic-capsule-example.i18n';
 
 /** Elliptic Capsule 示例使用的稳定字段 id */
 export const EllipticCapsuleExampleControlId = { Axis: 'axis', CapDepth: 'capDepth' } as const;
 
-/** Elliptic Capsule 示例的中文属性面板 */
-export const ellipticCapsuleExampleControls = definePreviewControls({
-  presentation: 'panel',
-  title: '半椭圆端胶囊形',
-  sections: [
-    {
-      controls: [
-        {
-          kind: 'select',
-          id: EllipticCapsuleExampleControlId.Axis,
-          label: '主轴',
-          defaultValue: 'vertical',
-          options: [
-            { value: 'vertical', label: '垂直' },
-            { value: 'horizontal', label: '水平' },
-          ],
-        },
-        {
-          kind: 'range',
-          id: EllipticCapsuleExampleControlId.CapDepth,
-          label: '端部深度',
-          defaultValue: 8,
-          min: 0,
-          max: 28,
-          step: 1,
-        },
-      ],
-    },
-  ],
-});
+/** Elliptic Capsule 示例的本地化属性面板与稳定契约 */
+export const createPreviewControlContract = (lang: Lang) => {
+  const text = ellipticCapsuleExampleI18n[lang];
+  const controls = definePreviewControls({
+    presentation: 'panel',
+    title: text.title,
+    sections: [
+      {
+        controls: [
+          {
+            kind: 'select',
+            id: EllipticCapsuleExampleControlId.Axis,
+            label: text.axis,
+            defaultValue: 'vertical',
+            options: [
+              { value: 'vertical', label: text.vertical },
+              { value: 'horizontal', label: text.horizontal },
+            ],
+          },
+          {
+            kind: 'range',
+            id: EllipticCapsuleExampleControlId.CapDepth,
+            label: text.capDepth,
+            defaultValue: 8,
+            min: 0,
+            max: 28,
+            step: 1,
+          },
+        ],
+      },
+    ],
+  });
 
-/** Elliptic Capsule 示例的稳定文档契约 */
-export const previewControlContract = {
-  controls: ellipticCapsuleExampleControls,
-  canonicalValues: { axis: 'vertical', capDepth: 8 },
-  relatedApis: ['Layout.shapes', 'Node.shape'],
-} satisfies PreviewControlContract;
+  return {
+    controls,
+    canonicalValues: { axis: 'vertical', capDepth: 8 },
+    relatedApis: ['Layout.compile.shapes', 'Node.shape'],
+  } satisfies PreviewControlContract;
+};
+
+/** Elliptic Capsule 示例的默认中文契约 */
+export const previewControlContract = createPreviewControlContract('zh');

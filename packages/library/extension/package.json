@@ -58,6 +58,7 @@
   ],
   "scripts": {
     "build": "vite build",
+    "eval:check": "vitest run --config vitest.eval.config.ts",
     "lint": "oxlint .",
     "test": "vitest",
     "test:run": "vitest run",

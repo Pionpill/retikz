@@ -9,7 +9,7 @@ import { svg as customCapSvg } from '../../src/modules/docs/contents/library/ext
 import { renderRibbonCustomProfilePreview } from '../../src/modules/docs/contents/library/extension/ribbon/custom/ribbon-custom-profile.preview';
 import { svg as customProfileSvg } from '../../src/modules/docs/contents/library/extension/ribbon/custom/ribbon-custom-profile.vanilla';
 import { renderRibbonEndpointsPreview } from '../../src/modules/docs/contents/library/extension/ribbon/extended/ribbon-endpoints.preview';
-import RibbonBasicDemo from '../../src/modules/docs/contents/library/extension/ribbon/usage/ribbon-basic.demo';
+import RibbonBasicDemo from '../../src/modules/docs/contents/library/extension/ribbon/usage/ribbon-basic';
 import { compileTestResult } from '../helpers/compilation';
 
 describe('Ribbon 的 Vanilla 预览', () => {

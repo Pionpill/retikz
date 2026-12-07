@@ -1,17 +1,20 @@
 ---
 title: 自定义用法
-description: 定义 Ribbon 宽度 profile 并注入当前图
+description: 定义并注入自定义 Ribbon 宽度函数（profile）与自定义端帽（cap）。
 ---
 
-自定义 width profile 将 JSON-safe 参数与运行时宽度采样函数关联，再把生成的 Definition 注入当前图。先阅读[基础用法](/library/extension/ribbon/usage)，确认中心线 Ribbon 的常用写法。
+自定义宽度函数与自定义端帽都将可序列化的 JSON 参数绑定到运行时几何回调，再通过 `createRibbonPathDefinition` 打包为唯一的 Ribbon Path Definition 注入当前图。先阅读[基础用法](/library/extension/ribbon/usage)与[扩展用法](/library/extension/ribbon/extended)，熟悉中心线与内置端帽配置。
 
 ## 适用边界
 
-内置固定宽度、端点插值、stops 与 `bulge` 已足够时，直接使用[基础用法](/library/extension/ribbon/usage)。只有业务需要自己的宽度函数时，才定义新的 profile。输入仍保存 profile 名称和 JSON 参数；函数与 Definition 仅存在于运行时。
+- 内置 `fixed`、`taper`、`stops` 与 `bulge` 宽度规则已能满足需求时，直接使用[基础用法](/library/extension/ribbon/usage)；仅当业务需要特定解析宽度曲线时，定义自定义 width profile。
+- 内置 `butt`、`square`、`round`、`arc` 端帽已足够时（例如弦图圆弧直接用 `arc`），直接使用[扩展用法](/library/extension/ribbon/extended)；仅当需要燕尾、尖头等自定义端面几何时，定义自定义 cap。
+
+持久化 IR 只保存注册名称与 JSON 参数；回调函数与 Definition 仅存在于运行时。自定义定义与内置定义共用同一套 `RibbonPathSchema`、注册表校验与几何编译管线。
 
 ## 最小可运行结果
 
-下面的 `pulse` profile 在中心处达到峰值。调整基础与峰值宽度，观察一套定义如何用不同 JSON 参数生成轮廓。
+下面的 `pulse` 宽度函数在中心线中点达到峰值宽度。调整基础与峰值宽度，观察同一运行时定义如何消费不同的 JSON 参数生成流带轮廓：
 
 <ComponentPreview
   files={['ribbon-custom-profile', 'ribbon-custom-profile.preview.tsx']}
@@ -22,19 +25,21 @@ description: 定义 Ribbon 宽度 profile 并注入当前图
 
 ## 定义能力
 
-需要业务宽度曲线时，用 `defineRibbonWidthProfile` 创建一个 profile，再用 `createRibbonPathDefinition` 创建包含该 profile 的唯一 Ribbon definition。自定义 definition 必须和内置 definition 走同一 `RibbonPathSchema`、profile registry 与几何编译路径。
+### 自定义宽度函数（profile）
 
-将以下共享定义保存为 `pulse-profile.ts`，供不同 API 的消费示例复用：
+用 `defineRibbonWidthProfile` 创建宽度函数定义，再用 `createRibbonPathDefinition({ profiles })` 组装包含内置 `bulge` 与自定义 profile 的唯一 Ribbon Definition。若 `widthAt` 依赖具体类型化参数，必须提供对应的 `paramsSchema`（省略时回调仅接收通用 `JsonObject`）。
+
+将以下共享定义保存为 `pulse-profile.ts`，供下方不同入口示例复用：
 
 ```ts
 import { createRibbonPathDefinition, defineRibbonWidthProfile } from '@retikz/extension';
-import { z } from 'zod';
+import { number, strictObject } from 'zod';
 
 export const pulseProfile = defineRibbonWidthProfile({
   name: 'pulse',
-  paramsSchema: z.strictObject({
-    base: z.number().nonnegative(),
-    peak: z.number().nonnegative(),
+  paramsSchema: strictObject({
+    base: number().nonnegative(),
+    peak: number().nonnegative(),
   }),
   widthAt: ({ offset, params }) => params.base + (params.peak - params.base) * Math.sin(Math.PI * offset),
 });
@@ -42,18 +47,70 @@ export const pulseProfile = defineRibbonWidthProfile({
 export const pulseRibbonDefinition = createRibbonPathDefinition({ profiles: [pulseProfile] });
 ```
 
-`params` 必须保持 JSON-safe，并由 profile 的 `paramsSchema` 在采样前校验。`widthAt` 只能返回有限的非负 user-unit 宽度。
+`widthAt` 接收 `{ offset, length, params }`（`offset` 为 `[0, 1]` 弧长比例，`length` 为中心线近似总长），必须返回有限的非负用户坐标宽度。
+
+### 自定义端帽（cap）
+
+用 `defineRibbonCap` 声明端帽名称、必填 `paramsSchema` 与 `resolve(context)` 几何回调，再通过 `createRibbonPathDefinition({ caps })` 注入，并在 `start.cap` 或 `end.cap` 中按 `name` 引用：
+
+```ts
+import type { IRPosition } from '@retikz/core';
+import { createRibbonPathDefinition, defineRibbonCap } from '@retikz/extension';
+import { number, strictObject } from 'zod';
+
+export const pointedCap = defineRibbonCap({
+  name: 'pointed',
+  paramsSchema: strictObject({ depth: number().nonnegative() }),
+  resolve: context => {
+    const position = (x: number, y: number): IRPosition => [
+      context.center[0] + x * context.outward[0] + y * context.sectionAxis[0],
+      context.center[1] + x * context.outward[1] + y * context.sectionAxis[1],
+    ];
+    const half = ((context.endpoint === 'end' ? 1 : -1) * context.width) / 2;
+
+    return {
+      extension: 0,
+      commands: [
+        { kind: 'move', to: position(0, half) },
+        { kind: 'line', to: position(context.params.depth, 0) },
+        { kind: 'line', to: position(0, -half) },
+      ],
+    };
+  },
+});
+
+export const pointedRibbonDefinition = createRibbonPathDefinition({ caps: [pointedCap] });
+```
+
+`resolve` 接收 `RibbonCapContext`：
+
+- `center`：Path 局部坐标中左右两侧接点的几何中点（即使 `align !== 'center'`，仍为两接点中点而非中心线端点），位于 `extension` 位移之前。
+- `sectionAxis`：沿端面从右侧接点指向左侧接点（相对中心线前进方向）的单位向量；`outward` 为垂直于端面、背离流带内部的单位向量；`width` 为两接点间的非负距离。
+
+回调返回的 `RibbonCapGeometry` 包含两项：
+
+- `extension`：有限有符号数值，表示两侧接点沿 `outward` 同步外推的距离（无位移时显式返回 `0`）。
+- `commands`：Path 局部坐标中的单条连续开放命令链，以 `move` 开始且不含后续 `move` 或 `close`；`end` 端从左接点走向右接点，`start` 端从右接点走向左接点。若 `extension` 非零，起终点必须落在外推后的接点 `position(extension, ±half)` 上（上例中 `extension` 为 `0`，因此使用 `position(0, ±half)`），最终由宿主闭合整个流带。
+
+下面的尖头端帽复用最终端面基底（默认跟随中心线法线，也可配合 `start.direction` / `end.direction` 旋转），深度由 JSON 参数控制：
+
+<ComponentPreview
+  files={['ribbon-custom-cap', 'ribbon-custom-cap.preview.tsx']}
+  defaultSourceFile="ribbon-custom-cap.preview.tsx"
+  size="md"
+  caption="调整尖端深度，观察同一自定义端帽如何根据首尾端面基底自动定向。"
+/>
 
 ## 注入与使用
 
 ### 直接注入当前图
 
-以下写法复用上方的 `pulseRibbonDefinition`，绘制同一条 `pulse` 流带。Definition 在渲染或编译入口装配，路径通过 `width.name` 引用它的 profile；仅 import 不会自动注册。
+以下写法复用上方的 `pulseRibbonDefinition` 绘制同一条 `pulse` 流带；若同时需要自定义端帽，可在同一次 `createRibbonPathDefinition({ profiles, caps })` 中一并传入：
 
 <DocTabs defaultValue="react">
 <DocTab value="react" label="React">
 
-将 Definition 传入 `Layout.compile.paths`，用 Path 与 Step 描述中心线：
+将 Definition 传入 `Layout.compile.paths`，用 `Path` 与 `Step` 描述中心线：
 
 ```tsx
 import { Layout, Path, Step } from '@retikz/react';
@@ -112,12 +169,12 @@ export const svg = renderToSvg(compileResult.scene);
 </DocTab>
 <DocTab value="ir" label="IR">
 
-先定义共同的 IR 数据，再按宿主选择 React 或 Vanilla 渲染；后两步是替代方案，任选其一。
+先定义共同的 IR 数据，再按宿主选择 React 或 Vanilla 渲染；后两步任选其一。
 
 <DocSteps>
 <DocStep title="定义 IR 数据">
 
-将以下数据保存为 `ribbon-ir.ts`。IR 只保存 profile 名称与 JSON 参数，不保存函数或 Definition：
+将以下数据保存为 `ribbon-ir.ts`。IR 只保存 profile 名称与 JSON 参数：
 
 ```ts
 import type { IRScene } from '@retikz/core';
@@ -147,7 +204,7 @@ export const ir: IRScene = {
 </DocStep>
 <DocStep title="用 React 渲染（可选）">
 
-React 消费这份 IR 时，在 Layout 上注入运行时 Definition：
+React 消费这份 IR 时，在 `Layout` 上注入运行时 Definition：
 
 ```tsx
 import { Layout } from '@retikz/react';
@@ -161,7 +218,7 @@ export const Example = () => <Layout ir={ir} compile={{ paths: [pulseRibbonDefin
 </DocStep>
 <DocStep title="用 Vanilla 渲染（可选）">
 
-Vanilla 消费同一份 IR 时，在渲染选项中注入运行时 Definition：
+Vanilla 消费同一份 IR 时，在编译选项中注入运行时 Definition：
 
 ```ts
 import { compileToScene, renderToSvg } from '@retikz/vanilla';
@@ -180,13 +237,12 @@ export const svg = renderToSvg(compileResult.scene);
 
 ### 组装 provider graph
 
-需要由 adapter 或工具链在编译前汇总 runtime datasets 时，使用 `createRibbonProviderContribution`。它把官方 `bulge` 和调用方 profiles 合并到同一个 `path/ribbon` provider，再交给 Core 的通用 resolver：
+当上层 adapter 或工具链需要在编译前统一汇聚多个模块的扩展贡献时，使用 `createRibbonProviderContribution({ profiles, caps })` 生成 Core 依赖贡献项，再交给 `resolveCoreProviderDependencies`：
 
 ```ts
-import { compileToScene } from '@retikz/vanilla';
 import { resolveCoreProviderDependencies } from '@retikz/core';
-
 import { createRibbonProviderContribution } from '@retikz/extension';
+import { compileToScene } from '@retikz/vanilla';
 
 import { pulseProfile } from './pulse-profile';
 import { ir } from './ribbon-ir';
@@ -198,67 +254,80 @@ const compileOptions = resolveCoreProviderDependencies({
 const result = compileToScene(ir, { compile: compileOptions });
 ```
 
-Provider 只负责把 Definition 和 runtime profile dataset 装配成普通 Core compile options；它不改变 `Path` 的 IR 结构，也不建立第二套 Ribbon lookup。直接 `paths` 注入与 provider graph 共享同一套 `createRibbonPathDefinition` 构造路径、schema 和 compile 实现。
+Provider graph 会把来自多处的 `profiles` 与 `caps` 去重合并后交给同一套 `createRibbonPathDefinition` 构造与校验，最终产出标准 Core `compileOptions`。
 
 ## 错误与限制
 
-- profile 的 `name` 不能为空；同名但不同 identity 的 profile 在装配时会报冲突，不会按顺序覆盖
-- `paramsSchema` 若存在，会在宽度采样前校验 JSON 参数；未知 profile、非法参数及非有限或负数的 `widthAt` 结果都会使编译失败
-- 同一图只装配一个 `ribbon` Path Definition；不要同时传官方 Definition 与自定义 Definition
-
-## 自定义端帽
-
-用 `defineRibbonCap` 定义参数 schema 和 `resolve`，再通过 `createRibbonPathDefinition({ caps })` 注入，最后在 `start.cap` 或 `end.cap` 中按 name 引用。回调接收端面中点、向外方向、端面轴和宽度；命令位于 Path 局部坐标，首尾接点必须闭合。end 从左到右，start 从右到左，宿主负责最终 close。
-
-下面的尖端端帽根据最终端面基底绘制，默认跟随中心线法线，也可用 `start.direction` / `end.direction` 独立指定；深度由 JSON 参数控制。弦图圆弧可以直接使用内置 arc，无需另写端帽。
-
-<ComponentPreview
-  files={['ribbon-custom-cap', 'ribbon-custom-cap.preview.tsx']}
-  defaultSourceFile="ribbon-custom-cap.preview.tsx"
-  size="md"
-/>
+- **名称与冲突校验**：profile 与 cap 的 `name` 均不能为空或全空白；同名但不同对象引用的 profile 会抛出 `RetikzExtensionError`（`EXTENSION_REGISTRY_CONFLICT`），相同对象引用会自动去重；端帽在直接 `createRibbonPathDefinition` 中拒绝任何重复注册名（包含与内置 `butt`/`square`/`round`/`arc` 重名）。
+- **单定义约束**：同一张图只装配一个 `ribbon` Path Definition（`createRibbonPathDefinition` 已内置全部默认 profile 与 cap，无需同时再传 `ribbonPathDefinition`）。
+- **采样与几何约束**：未知 profile / cap 名称、未通过 `paramsSchema` 校验的参数、非有限或负数的 `widthAt` 返回值，以及首尾接点未对齐、含 `close` 或多段 `move` 的端帽命令链，都会在编译期抛出 `RetikzExtensionError`。
 
 ## 相关属性
 
-这里只列出定义、注入与引用所需的成员；完整签名见 [API 参考](/library/extension/ribbon/reference)。
+这里只列出定义、注入与引用自定义 profile 和 cap 所需的成员；完整签名与上下文类型见 [API 参考](/library/extension/ribbon/reference)。
 
 <ComponentProps
   items={[
     {
       name: 'defineRibbonWidthProfile',
       kind: 'function',
-      type: '<TParams extends JsonObject>(definition: InputRibbonWidthProfileDefinition<TParams>) => RibbonWidthProfileDefinition',
+      type: '<TParams extends JsonObject = JsonObject>(definition: InputRibbonWidthProfileDefinition<TParams>) => RibbonWidthProfileDefinition',
       description:
-        '校验 profile 名称并创建运行时定义；`definition` 提供 `name`、可选的 `paramsSchema` 和返回非负宽度的 `widthAt`',
+        '校验 profile 名称并创建运行时定义；`definition` 提供 `name`、可选 `paramsSchema` 与返回非负宽度的 `widthAt`。',
+    },
+    {
+      name: 'defineRibbonCap',
+      kind: 'function',
+      type: '<TParams extends JsonObject>(definition: RibbonCapDefinition<TParams>) => RibbonCapDefinition',
+      description:
+        '校验 cap 名称并创建运行时端帽定义；`definition` 提供 `name`、`paramsSchema` 与返回 `RibbonCapGeometry` 的 `resolve`。',
     },
     {
       name: 'createRibbonPathDefinition',
       kind: 'function',
-      type: '(options?: { profiles?: ReadonlyArray<RibbonWidthProfileDefinition>; caps?: ReadonlyArray<RibbonCapDefinition> }) => PathDefinition<IRRibbonPath>',
-      description: '把自定义 profiles 与内置 bulge 合入同一个 ribbon Definition',
+      type: '(options?: { profiles?: ReadonlyArray<RibbonWidthProfileDefinition>; caps?: ReadonlyArray<RibbonCapDefinition> }) => PathDefinition<CanonicalRibbonPath>',
+      description: '将自定义 profiles 与 caps 同内置定义合并为唯一的 `ribbon` Path Definition。',
+    },
+    {
+      name: 'createRibbonProviderContribution',
+      kind: 'function',
+      type: '(options?: { profiles?: ReadonlyArray<RibbonWidthProfileDefinition>; caps?: ReadonlyArray<RibbonCapDefinition> }) => CoreProviderContribution',
+      description: '生成供 `resolveCoreProviderDependencies` 汇总装配的 Ribbon provider 贡献项。',
     },
     {
       name: 'Layout.compile.paths',
       kind: 'property',
       type: 'ReadonlyArray<PathDefinition>',
-      description: '在当前图显式注入唯一的 Ribbon Definition；导入模块本身不会注册',
+      description: 'React 入口中为当前图显式注入唯一的 Ribbon Definition。',
     },
     {
       name: 'compile.paths',
       kind: 'property',
       type: 'ReadonlyArray<AnyPathDefinition>',
-      description: 'Vanilla 编译选项中的运行时 Definition 数组；compileToScene 消费 Vanilla 输入或 IR 时均在此装配',
+      description: 'Vanilla `compileToScene` 编译选项中为当前图显式注入唯一的 Ribbon Definition。',
     },
     {
       name: 'Path.kindOptions.width',
       kind: 'property',
       type: "{ kind: 'profile'; name: string; params?: JsonObject }",
-      description: '通过 `name` 引用已装配的 profile，并传入可序列化的 `params`',
+      description: '通过 `name` 引用已装配的宽度 profile，并传入可序列化 `params`。',
+    },
+    {
+      name: 'Path.kindOptions.start.cap / end.cap',
+      kind: 'property',
+      type: '{ name: string; params?: JsonObject }',
+      description: '通过 `name` 引用已装配的自定义端帽，并传入经 `paramsSchema` 校验的 `params`。',
     },
   ]}
 />
 
 ## 延伸阅读
 
-- [基础用法](/library/extension/ribbon/usage)
-- [API 参考](/library/extension/ribbon/reference)
+<LinkedSections
+  items={[
+    { title: '基础用法', description: '回顾中心线流带与内置宽度规则', url: '/library/extension/ribbon/usage' },
+    { title: '扩展用法', description: '了解内置端帽、端面方向与端帽标签', url: '/library/extension/ribbon/extended' },
+    { title: '实现原理', description: '追踪端帽接点校验与外向支撑线计算', url: '/library/extension/ribbon/mechanism' },
+    { title: 'API 参考', description: '查阅完整类型签名、上下文与 Schema', url: '/library/extension/ribbon/reference' },
+  ]}
+/>

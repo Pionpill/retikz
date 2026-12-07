@@ -548,4 +548,30 @@ describe('irToVanillaCode 回退', () => {
     expect(code).not.toContain("id: 'preview-relation-1'");
     expect(code).not.toContain("id: 'preview-graph-1'");
   });
+
+  it('为 packageBlock 与 moduleBlock 生成 @retikz/standard-vanilla/block 导入与调用', () => {
+    const code = irToVanillaCode(
+      ir([
+        {
+          namespace: 'standard',
+          type: 'packageBlock',
+          id: 'pkg-ext',
+          name: '@retikz/extension',
+          modules: [{ id: 'mod-ribbon', name: 'ribbon', value: '变宽流带' }],
+        },
+        {
+          namespace: 'standard',
+          type: 'moduleBlock',
+          id: 'mod-ribbon-card',
+          name: 'ribbon',
+          exports: [{ name: 'Definition', value: 'ribbonPathDefinition' }],
+        },
+      ]),
+    );
+
+    expect(code).toContain("import { packageBlock, moduleBlock } from '@retikz/standard-vanilla/block';");
+    expect(code).toContain('packageBlock({');
+    expect(code).toContain('moduleBlock({');
+    expect(code).not.toContain('raw IR child');
+  });
 });
