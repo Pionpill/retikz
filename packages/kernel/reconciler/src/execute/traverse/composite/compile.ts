@@ -65,6 +65,7 @@ const snapshotCompositeCompileResult = (
   callbackResult: CompositeEvaluationResult<JsonValue, object>,
   definition: Pick<ReturnType<typeof resolveComposite>, 'artifactSchema' | 'namespace' | 'type'>,
   { runtime, owner, key, occurrence }: Pick<CompositeProbeContext, 'runtime' | 'owner' | 'key' | 'occurrence'>,
+  publishLayout: boolean,
   measurementAxis?: LayoutMeasurementAxis,
   memoSlot?: CompositeMemoSlot,
 ) =>
@@ -87,7 +88,7 @@ const snapshotCompositeCompileResult = (
       return { kind: 'contribution' as const, contribution: Object.freeze({ ...contribution }) };
     }
 
-    const { allocationBounds, alignmentGuides, artifact } = callbackResult;
+    const { allocationBounds, alignmentGuides, artifact } = publishLayout ? callbackResult : {};
     if (!('children' in callbackResult) && !('patches' in callbackResult))
       throw createContractViolationError(owner.label + ' must return children or patches');
     const children = callbackResult.children ?? [];
@@ -233,7 +234,14 @@ const evaluateCompositeCallback = (
   }
 
   /** 检查并快照返回值，供主流程区分测量与完整布局 */
-  return snapshotCompositeCompileResult(callbackResult, callable, context, measurementAxis, memoSlot);
+  return snapshotCompositeCompileResult(
+    callbackResult,
+    callable,
+    context,
+    !frame.context.paintOnly,
+    measurementAxis,
+    memoSlot,
+  );
 };
 
 /** 编译完整布局快照的子项，并将组件产物、显式占位边界和对齐线汇入当前输出 */
@@ -426,6 +434,15 @@ export const compileComposite = (
 ): LayoutContribution | undefined => {
   const { runtime, host } = execution;
   const { probe, measurementAxis, semanticOwner } = options;
+  if (ir.paintOnly || ir.pointerEvents)
+    frame = {
+      state: frame.state,
+      context: {
+        ...frame.context,
+        paintOnly: frame.context.paintOnly || ir.paintOnly,
+        pointerEvents: ir.pointerEvents ?? frame.context.pointerEvents,
+      },
+    };
   const irPath = createCompileChildPath(frame.context.pathPrefix, index);
 
   /** 未注册时普通编译已告警，当前组件到此结束；隔离试算的失败由解析阶段抛出 */

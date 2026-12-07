@@ -19,6 +19,10 @@ export const assembleCoordinate = (
     context: { transformChains, pathPrefix, layout },
     state: { geometries, publications, allocations },
   } = frame;
+  if (frame.context.paintOnly) {
+    if (frame.context.collectPaintGeometry) geometries.push(compiled);
+    return;
+  }
   const coordinateIrPath = createCompileChildPath(pathPrefix, index);
   const localCenter = compiled.position;
 
@@ -46,6 +50,7 @@ export const visitCoordinate = (
   output: TreeOutputState,
 ): void => {
   // 生成坐标可复用编译结果，但仍须在当前作用域注册名称并汇总几何
+  if (frame.context.paintOnly && !frame.context.collectPaintGeometry) return;
   const compiled = output.compositeDispatcher
     ? output.compositeDispatcher.coordinate(runtime, occurrence, ir, frame.context)
     : compileCoordinate(

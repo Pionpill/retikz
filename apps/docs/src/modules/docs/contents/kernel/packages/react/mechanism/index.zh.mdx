@@ -18,7 +18,7 @@ description: 深入 @retikz/react 的 JSX 同步收集与事件旁路提取、bu
 
 ### `convertReactToInputScene` 的遍历分派
 
-收集入口调用 <ApiSourceLink label="convertReactToInputScene" path="packages/kernel/react/src/container/convert.ts" startLine={140}>`convertReactToInputScene`</ApiSourceLink>，内部维护一个仅限本次收集存活的匿名嵌入计数器，交由 <ApiSourceLink label="readSceneChildren" path="packages/kernel/react/src/container/convert.ts" startLine={72}>`readSceneChildren`</ApiSourceLink> 递归前序遍历 React 元素树：
+收集入口调用 <ApiSourceLink label="convertReactToInputScene" path="packages/kernel/react/src/container/convert.ts" startLine={143}>`convertReactToInputScene`</ApiSourceLink>，内部维护一个仅限本次收集存活的匿名嵌入计数器，交由 <ApiSourceLink label="readSceneChildren" path="packages/kernel/react/src/container/convert.ts" startLine={75}>`readSceneChildren`</ApiSourceLink> 递归前序遍历 React 元素树：
 
 1. **展开透明容器**：非合法 React 元素（`null` / `boolean` / 裸文本）直接跳过；`React.Fragment` 透明展开其 `children`。
 2. **识别 Kernel 标记并透传 `key`**：按 `displayName` 命中 `Node`、`Path`、`Coordinate` 或 `Scope` 时，调用对应图元转换器（<ApiSourceLink label="convertNodeProps" path="packages/kernel/react/src/components/node/Node.tsx" startLine={133}>`convertNodeProps`</ApiSourceLink>、<ApiSourceLink label="convertPathProps" path="packages/kernel/react/src/components/path/Path.tsx" startLine={67}>`convertPathProps`</ApiSourceLink> 等）产出 `InputChild`；若元素带显式 React `key`（`child.key !== null`），在此时补写 `key: String(child.key)`，因为 React 不会把 `key` 放入 `element.props`。

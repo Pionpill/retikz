@@ -19,7 +19,12 @@ description: Layout 用容器安排子图形的位置和尺寸，提供一维弹
 
 下面先用弹性布局分行、网格布局分列，再在右侧单元内用叠加布局放置徽标，展示三种容器如何作为普通子图形递归组合。
 
-<ComponentPreview files="layout-nested" hideCode size="md" caption="嵌套容器分别负责自己的子项分配与放置。" />
+<ComponentPreview
+  files="layout-nested"
+  hideCode
+  size="md"
+  caption="只有中间的 Grid 开启辅助框，可见两列轨道和列间距。"
+/>
 
 ## 两种 Layout
 
@@ -33,7 +38,29 @@ description: Layout 用容器安排子图形的位置和尺寸，提供一维弹
 - `@retikz/layout-vanilla`：用普通 TypeScript 输入声明布局，通过 adapter 接入 Vanilla
 - `@retikz/layout`：布局数据校验、定义与宿主无关的求解能力
 
-需要观察布局边界时可使用可选的检查能力；日常排版不需要先接入检查器。
+## 按容器显示辅助框
+
+给一个容器设置 `guides` 即可查看实际排版。下面的 Grid 即使没有子项，也会标出两个列轨道；父容器和兄弟容器不会一起开启。
+
+```tsx
+import { layoutGuides } from '@retikz/layout';
+import { GridLayout } from '@retikz/layout-react';
+import { gridLayout } from '@retikz/layout-vanilla';
+
+const columns = [
+  { kind: 'fixed', value: 40 },
+  { kind: 'fixed', value: 60 },
+] as const;
+const rows = [{ kind: 'fixed', value: 24 }] as const;
+const guides = enabled ? layoutGuides : undefined;
+
+<GridLayout columns={[...columns]} rows={[...rows]} guides={guides} />;
+gridLayout({ columns: [...columns], rows: [...rows], guides });
+```
+
+同一实例的辅助线共用当前主题的一种分类色。固定 gap 和 margin 用 −45° 斜纹，padding 用 +45° 斜纹；分配剩余空间只画虚线边界，不填色。
+
+Flex 区分固定 gap 和分配的剩余空间，Overlay 只为显式定位项标出目标和锚点。辅助框随布局一起裁剪和导出，不扩大视口，也不拦截指针。可传入自己的 `LayoutGuides` 函数，将当前 artifact 转成局部图元。函数不写入 IR；不引用默认投影时，支持 tree-shaking 的生产构建不会打包其代码或配色。运行时关闭显示与构建时裁剪不同。
 
 ## 延伸阅读
 

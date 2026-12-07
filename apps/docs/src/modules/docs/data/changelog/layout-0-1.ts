@@ -13,6 +13,13 @@ export const layoutV01: Release = {
       },
       highlights: [
         {
+          label: { zh: '按实例绘制排版辅助框', en: 'Per-container layout guides' },
+          content: {
+            zh: 'Flex、Grid、Overlay 支持 guides。默认投影读取已求解的几何，不参与布局或命中；不引用时可由生产构建裁剪。',
+            en: 'Flex, Grid, and Overlay accept guides. The optional default projection draws resolved geometry without affecting layout or hit testing and can be tree-shaken when unused.',
+          },
+        },
+        {
           label: { zh: 'BREAKING：移除旧检查子入口', en: 'BREAKING: removed legacy inspection entries' },
           content: {
             zh: '删除 Layout、Layout React 与 Layout Vanilla 的 /inspect 子入口。局部布局产物不提供到 Scene 的可靠空间映射，因此不再绘制旧布局检查层；普通布局与产物保持不变。',

@@ -1,6 +1,6 @@
 本页按名称选择 Scope 自有及 `clip` 直接相关的 `@retikz/core` schema，字段由源码读取。共享的图元默认值与变换 schema 只在 Scope 字段类型中保留名称，不在本页重复展开。React 属性见 [API 参考](/kernel/components/scope/reference)，首次使用见[基础用法](/kernel/components/scope/usage)。
 
-`ScopeSchema` 是 Tier 1 的容器节点。它给一组 children 建立局部变换、样式默认值、裁剪、层级与引用边界；Scope 本身仍可通过 `id` 被引用。
+`ScopeSchema` 是 Tier 1 的容器节点。它给一组 children 建立局部变换、样式默认值、裁剪、层级与引用边界；默认可通过 `id` 引用 Scope；纯绘制子树不会发布可供引用的名称。
 
 <span id="scope"></span>
 
@@ -22,7 +22,9 @@
     'defaults.style.strokeWidth': '作用域级默认描边宽度（用户单位）',
     'defaults.style.opacity.stroke': '作用域级默认描边不透明度 0..1',
     'defaults.style.opacity': '作用域级默认整体不透明度 0..1',
-    id: '可选引用 id；始终注册到父级命名空间',
+    id: '可选引用 id；非纯绘制时注册到父级命名空间',
+    paintOnly: '只绘制子树；可读取已有几何，不发布名称或布局贡献',
+    pointerEvents: 'none 禁用整棵子树的指针命中，不影响几何计算',
     localNamespace: '为 true 时，子节点及嵌套 scope 的 id 只在本作用域内可见；scope 自身 id 仍属于父级',
     transforms: '依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析',
     position: '父坐标系中的原点位置，或局部变换后的锚点对齐；缺省为 [0, 0]',

@@ -108,7 +108,7 @@ console.log(scene);
 
 ## 回调边界与 `guardProviderOutput`
 
-外部定义提供的回调函数处于不受信任的执行边界，直接对接[语义基础](/kernel/packages/core/contracts)中的三级错误隔离：输入校验失败（由 <ApiSourceLink label="parseProviderPayload" path="packages/kernel/core/src/resolve/provider.ts" startLine={51}>`parseProviderPayload`</ApiSourceLink> 处理）会转为可恢复的布局候选失败；而输出阶段一旦违约（抛出异常、返回非有限数值或违反返回结构），则由 <ApiSourceLink label="guardProviderOutput" path="packages/kernel/core/src/resolve/provider.ts" startLine={79}>`guardProviderOutput`</ApiSourceLink> 充当故障屏障（Fault Barrier）：
+外部定义提供的回调函数处于不受信任的执行边界，直接对接[语义基础](/kernel/packages/core/contracts)中的三级错误隔离：输入校验失败（由 <ApiSourceLink label="parseProviderPayload" path="packages/kernel/core/src/resolve/provider.ts" startLine={52}>`parseProviderPayload`</ApiSourceLink> 处理）会转为可恢复的布局候选失败；而输出阶段一旦违约（抛出异常、返回非有限数值或违反返回结构），则由 <ApiSourceLink label="guardProviderOutput" path="packages/kernel/core/src/resolve/provider.ts" startLine={80}>`guardProviderOutput`</ApiSourceLink> 充当故障屏障（Fault Barrier）：
 
 - 按对象身份识别并原样透传已登记的契约违规错误与致命试算错误；
 - 将回调抛出的其余非致命或未知异常统一包装升级为带 `owner` 标识与 `cause` 的 `RetikzCoreErrorCode.ContractViolation`，强制中止布局试算；

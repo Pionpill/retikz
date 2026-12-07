@@ -44,6 +44,9 @@ const createMeasureChild = (
           );
     const probeIndex = probeSequence.index++;
 
+    if ('paintOnly' in child && child.paintOnly)
+      return { kind: 'resolved', result: contributionOfBounds(axis, { x: 0, y: 0, width: 0, height: 0 }) };
+
     /** 按子项、测量轴、约束和有效编译环境查询尺寸缓存 */
     // ⚡同一回调的稳定环境只序列化一次，跨回调按内容共享短编号
     measurementEnvironmentIdentity ??= runtime.state.composite.internMeasurementContent(

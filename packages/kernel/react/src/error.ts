@@ -31,7 +31,7 @@ type RetikzReactErrorCauseOptions = Readonly<Pick<RetikzReactErrorOptions, 'deta
 const EMPTY_DETAILS = Object.freeze({});
 
 /** React 包统一抛出的结构化错误基类 */
-export class RetikzReactError extends RetikzError<RetikzReactErrorCode, Readonly<Record<string, unknown>>> {
+export class RetikzReactError extends RetikzError<RetikzReactErrorCode> {
   /**
    * 使用默认错误码创建 React 错误
    * @param message 错误消息

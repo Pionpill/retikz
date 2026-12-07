@@ -37,10 +37,6 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
-    },
-    "./compose": {
-      "types": "./src/compose/index.ts",
-      "default": "./src/compose/index.ts"
     }
   },
   "publishConfig": {
@@ -52,11 +48,6 @@
         "types": "./dist/types/index.d.ts",
         "import": "./dist/index.js",
         "default": "./dist/index.js"
-      },
-      "./compose": {
-        "types": "./dist/types/compose/index.d.ts",
-        "import": "./dist/compose/index.js",
-        "default": "./dist/compose/index.js"
       }
     }
   },

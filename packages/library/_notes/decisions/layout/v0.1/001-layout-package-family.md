@@ -11,6 +11,8 @@ keywords: 'FlexLayout、GridLayout、OverlayLayout、LayoutItem、React 子项�
 
 > 有关 Inspector 与 /inspect 入口的条款已由 [Kernel ADR-090](../../../../../kernel/_notes/decisions/v0.5/090-remove-inspect.md) 替代；Layout 领域产物保持独立。
 
+> 现行入口：原 `@retikz/layout/compose` 的组合原语已并入包根入口，与作者 API 共用同一公开路径；以下保留原决策正文。
+
 ## 背景与目标
 
 FlexLayout、GridLayout、OverlayLayout、LayoutItem、共享 Box 词汇、layout artifact、Inspector、React 与 Vanilla authoring 已形成从 schema、确定性求解、layout-aware compile、placement 到 inspection 的纵向闭环，不再只是 Standard 中的一组绘图 composite

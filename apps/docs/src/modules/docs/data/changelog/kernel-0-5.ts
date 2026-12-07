@@ -434,6 +434,13 @@ export const kernelV05: Release = {
       },
       highlights: [
         {
+          label: { zh: '元素纯绘制与命中', en: 'Paint-only elements and hit testing' },
+          content: {
+            zh: '元素可用 paintOnly 读取已有几何并绘制，而不发布名称或贡献布局，pointerEvents 可独立禁用命中。',
+            en: 'Elements can read existing geometry and draw without publishing names or layout contributions with paintOnly, and disable hit testing independently with pointerEvents.',
+          },
+        },
+        {
           label: { zh: '文本换行与多行省略', en: 'Text wrapping and multiline ellipsis' },
           content: {
             zh: '节点正文和节点、路径标签可分别控制自动换行、行内裁绘或截断，以及最大可见行数。',

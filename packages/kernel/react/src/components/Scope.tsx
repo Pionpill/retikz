@@ -29,6 +29,8 @@ export const convertScopeProps = (props: ScopeProps, children: ReadonlyArray<Inp
   return {
     type: 'scope',
     ...pickDefined(props, [
+      'paintOnly',
+      'pointerEvents',
       'theme',
       'id',
       'localNamespace',

@@ -13,8 +13,8 @@ const gridLayoutEmbedKind = 'layout.gridLayout';
 export const gridLayoutInputEmbedAdapter: InputEmbedAdapter<GridLayoutOptions> = {
   kind: gridLayoutEmbedKind,
   lower: (props, context) => {
-    const { children, ...input } = props;
-    const normalized = normalizeLayoutItems<InputGridLayoutItemConfig>(children, context);
+    const { children, guides, ...input } = props;
+    const normalized = normalizeLayoutItems<InputGridLayoutItemConfig>(children, context, guides);
 
     return {
       runtimeInputs: normalized.runtimeInputs,

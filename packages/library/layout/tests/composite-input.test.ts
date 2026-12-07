@@ -1,5 +1,13 @@
-import { CompositeBaseSchema, createCompositeInputBindings, defineComposite } from '@retikz/core';
+import {
+  CompositeBaseSchema,
+  createCompositeInputBindings,
+  defineComposite,
+  defineTheme,
+  RetikzCoreError,
+  RetikzCoreErrorCode,
+} from '@retikz/core';
 import type { IRScene } from '@retikz/core';
+import { SceneReconciler } from '@retikz/reconciler';
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
@@ -11,6 +19,7 @@ import {
   gridLayoutDefinition,
   overlayLayoutDefinition,
   LayoutItemKind,
+  layoutGuides,
 } from '../src';
 import { compileTestResult } from './helpers/compilation';
 
@@ -22,6 +31,61 @@ const leaf = defineComposite({
 });
 
 describe('Layout 准备子输入', () => {
+  it('同一 Grid 源只切换运行时绑定，失败不改变已提交帧', () => {
+    const grid = createGridLayout({ columns: [{ kind: 'fixed', value: 20 }], rows: [{ kind: 'fixed', value: 10 }] });
+    const source: IRScene = { type: 'scene', version: 1, children: [grid] };
+    const options = { composites: [gridLayoutDefinition] };
+    const inc = new SceneReconciler(options, { mode: 'incremental' });
+    const update = (input: unknown) =>
+      inc.update({
+        patched: [
+          {
+            kind: 'update',
+            target: { kind: 'child', scopeId: inc.getScopeId(), index: 0 },
+            input: grid,
+            bindings: [{ path: [], input }],
+          },
+        ],
+      }).compilation.result;
+    try {
+      const baseline = inc.mount(source).compilation.result;
+      const full = new SceneReconciler(
+        {
+          ...options,
+          compositeInputs: createCompositeInputBindings(source, [
+            { path: ['children', 0], input: { guides: layoutGuides } },
+          ]),
+        },
+        { mode: 'full' },
+      );
+      try {
+        expect(update({ guides: layoutGuides })).toEqual(full.mount(source).compilation.result);
+      } finally {
+        full.dispose();
+      }
+      const committed = inc.read();
+      expect(() =>
+        update({
+          guides: () => {
+            throw Error('projection failed');
+          },
+        }),
+      ).toThrow('projection failed');
+      expect(() => update({ guides: true })).toThrowError(
+        expect.objectContaining({
+          name: RetikzCoreError.name,
+          code: RetikzCoreErrorCode.ContractViolation,
+        }),
+      );
+      expect(() => update({ guides: () => [null] })).toThrow();
+      expect(() => update({ guides: () => ({}) })).toThrow();
+      expect(inc.read()).toBe(committed);
+      expect(update({})).toEqual(baseline);
+    } finally {
+      inc.dispose();
+    }
+  });
+
   it('固定列中的 fill 子布局不被未占用的 content 列改为 intrinsic 提案', () => {
     const child = createFlexLayout({ size: { x: { kind: 'fill' } }, children: [] });
     const fixed = { kind: 'fixed', value: 40 } as const;
@@ -82,4 +146,35 @@ describe('Layout 准备子输入', () => {
       expect(JSON.stringify(output.scene)).not.toContain('undefined');
     }
   });
+});
+
+it('手写绑定按序号从实例主题取色，用正反斜纹分别画 padding 和 gap', () => {
+  const grid = createGridLayout({
+    padding: 4,
+    columnGap: 3,
+    columns: [
+      { kind: 'fixed', value: 12 },
+      { kind: 'fixed', value: 12 },
+    ],
+    rows: [{ kind: 'fixed', value: 8 }],
+  });
+  const source = {
+    type: 'scene' as const,
+    version: 1 as const,
+    children: [{ type: 'scope' as const, theme: { name: 'guide-test' }, children: [grid] }],
+  };
+  const theme = defineTheme({ name: 'guide-test', resolve: () => ({ categorical: ['#123456', '#789abc'] }) });
+  const compile = (colorIndex: number) =>
+    compileTestResult(source, {
+      composites: [gridLayoutDefinition],
+      themeDefinitions: [theme],
+      compositeInputs: createCompositeInputBindings(source, [
+        { path: ['children', 0, 'children', 0], input: { guides: layoutGuides, colorIndex } },
+      ]),
+    });
+  const scene = compile(1).scene;
+  expect(scene.resources.paints).toHaveLength(2);
+  expect(JSON.stringify(scene)).toContain('#789abc');
+  expect(JSON.stringify(scene)).not.toContain('#123456');
+  expect(JSON.stringify(compile(2).scene)).toContain('#123456');
 });

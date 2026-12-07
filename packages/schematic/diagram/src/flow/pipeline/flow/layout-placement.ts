@@ -6,8 +6,10 @@ import {
   FlexLayoutDirection,
   LayoutAlignment,
   LayoutItemKind,
+  compileFlexLayout,
+  compileGridLayout,
+  intrinsicLayoutProposal,
 } from '@retikz/layout';
-import { compileFlexLayout, compileGridLayout, intrinsicLayoutProposal } from '@retikz/layout/compose';
 import type { BoundsRect } from '@retikz/math';
 import { boundsToRect, mergeBounds, rectToBounds } from '@retikz/math';
 

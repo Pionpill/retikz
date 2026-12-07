@@ -1,4 +1,4 @@
-import type { ValueOf } from '@retikz/foundation';
+import type { RetikzErrorOptions, ValueOf } from '@retikz/foundation';
 import { RetikzError } from '@retikz/foundation';
 
 /** Graph package 的稳定错误码 */
@@ -37,34 +37,12 @@ export type RetikzGraphErrorDetails = Readonly<{
 }>;
 
 /** 创建 Graph package 错误所需的参数 */
-export type RetikzGraphErrorOptions = Readonly<{
-  /** 稳定错误码 */
-  code: RetikzGraphErrorCode;
-  /** 面向调用方的错误消息 */
-  message: string;
-  /** 与错误码关联的结构化详情 */
-  details: RetikzGraphErrorDetails;
-  /** 导致当前错误的原始异常或值 */
-  cause?: unknown;
-}>;
+export type RetikzGraphErrorOptions = RetikzErrorOptions<RetikzGraphErrorCode, RetikzGraphErrorDetails>;
 
 /** Graph package 的统一结构化错误 */
 export class RetikzGraphError extends RetikzError<RetikzGraphErrorCode, RetikzGraphErrorDetails> {
-  /** 稳定错误码 */
-  readonly code: RetikzGraphErrorCode;
-
-  /** 与错误码关联的结构化详情 */
-  readonly details: RetikzGraphErrorDetails;
-
-  /** 原始错误或无效输入 */
-  override readonly cause: unknown;
-
   /** 创建 Graph package 错误 */
   constructor(options: RetikzGraphErrorOptions) {
     super(options);
-    this.name = 'RetikzGraphError';
-    this.code = options.code;
-    this.details = options.details;
-    this.cause = options.cause;
   }
 }

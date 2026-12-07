@@ -6,7 +6,7 @@ import type {
   IRStep,
   LayoutChildResult,
 } from '@retikz/core';
-import { intrinsicLayoutProposal, requiredLayoutProbe, resolveLayoutAxisSize } from '@retikz/layout/compose';
+import { intrinsicLayoutProposal, requiredLayoutProbe, resolveLayoutAxisSize } from '@retikz/layout';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../shared/errors';
 import type { CanonicalTreeItem } from './resolve';

@@ -1,7 +1,6 @@
 import type { CompositeCompileContext } from '@retikz/core';
 import { createGroupBodyAllocation } from '@retikz/graph';
-import { LayoutItemKind, createFlexLayout } from '@retikz/layout';
-import { compileFlexLayout, intrinsicLayoutProposal } from '@retikz/layout/compose';
+import { LayoutItemKind, createFlexLayout, compileFlexLayout, intrinsicLayoutProposal } from '@retikz/layout';
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import type {

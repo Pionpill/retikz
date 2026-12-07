@@ -5,7 +5,7 @@ import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import { getProviderDefinition } from '../../providers';
 import type { IRArrowStyle, IRPathBase } from '../../schemas';
 import { DEFAULT_ARROW_SHAPE, StrokePathSchema } from '../../schemas';
-import { parseProviderPayload } from '../provider';
+import { parseProviderPayload, providerElementPayload } from '../provider';
 import { resolveMarkStyle } from './mark';
 import type {
   CanonicalPathArrowGeometry,
@@ -39,7 +39,7 @@ export const resolvePathDefinition = (
     irPath,
     payloadName: 'path',
     schema: definition.schema,
-    value: path,
+    value: providerElementPayload(path),
   });
 
   return { kind, definition, path: parsed as IRPathBase };

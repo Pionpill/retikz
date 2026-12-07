@@ -1,4 +1,4 @@
-import { resolveLayoutContainerBox } from '@retikz/layout/compose';
+import { resolveLayoutContainerBox } from '@retikz/layout';
 
 import { LegendContentKind } from '../constants';
 import { LegendItemsContentSchema, LegendRampContentSchema, LegendSchema } from '../schema';
