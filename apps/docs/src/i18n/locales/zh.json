@@ -127,7 +127,7 @@
     "pkgVanilla": "原生适配 · vanilla",
     "pkgTex": "LaTeX 公式 · tex",
     "pkgTexAuthoring": "公式写法",
-    "pkgTexConfiguration": "MathJax 配置",
+    "pkgTexConfiguration": "公式配置",
     "pkgTexMechanism": "实现原理",
     "pkgTexApiReference": "API 参考",
     "pkgMath": "数学 · math",

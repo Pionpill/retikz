@@ -1,178 +1,194 @@
 ---
 title: Implementation
-description: Follow one formula through engine typesetting, SVG lowering, and Core baseline layout into ordinary Scene primitives
+description: Trace how LaTeX formulas flow through Core text gating, MathJax SVG glyph lowering, baseline emission, caching, and React engine sharing
 ---
 
-Read [TeX usage](/kernel/packages/tex) first for lowerer injection. This page follows `$x^2$` from Core text input to Scene primitives, assuming the engine is ready. Initialization and repeated requests are explained separately; renderer execution is outside this page's boundary.
+<ComponentAlert
+  type="tip"
+  title="Prerequisites"
+  description={
+    <>
+      This page assumes familiarity with <a href="/kernel/packages/tex">Installation and Integration</a> and{' '}
+      <a href="/kernel/packages/tex/configuration">Formula Configuration</a>. It focuses on the synchronous lowering
+      pipeline once an engine is ready plus React engine sharing; backend drawing of ordinary primitives is covered in{' '}
+      <a href="/kernel/packages/render/overview">Render</a>.
+    </>
+  }
+/>
 
-## Overall flow
+Rather than embedding MathJax DOM nodes into the browser, Retikz lowers LaTeX formulas into renderer-agnostic glyph paths and baseline metrics during compilation. SVG and Canvas therefore draw identical geometry while `@retikz/core` stays completely free of TeX dependencies.
 
-Core recognizes a formula, the engine typesets it as SVG, Tex converts it into paths with metrics, and Core lays out the result. Tex owns typesetting integration and SVG conversion; Core owns text input and Scene output.
+## Cross-Package Pipeline and Contracts
+
+Start by following one synchronous formula request across `@retikz/core` and `@retikz/tex`. The dashed edge marks the injected `TexLowerer` contract boundary: Core owns text parsing, snapshot validation, and primitive emission, while Tex owns caching, MathJax typesetting, and SVG path lowering:
 
 <ComponentPreview files="tex-overview-flow" mode="simple" type="flow" />
 
-Follow the same `x^2` formula through four stages below. The final diagram maps these stages to code members; internal members are reading anchors, not additional public APIs.
+Only two minimal contracts bridge the packages:
 
-<SourceLinks
-  sources={[{ label: 'Synchronous lowerer input and output', path: 'packages/kernel/core/src/compile/text/tex.ts' }]}
-/>
-
-## Recognize the formula
-
-A math segment is a formula segment in a text line, as opposed to an ordinary text segment. After the host injects `lowerTex`, Core recognizes `$...$` / `$$...$$` as formula segments in inline and display mode respectively. In this example, `$x^2$` becomes source `x^2` in inline mode. Without a lowerer, the string stays ordinary text.
-
-Callers can also declare a formula segment directly in structured text: this is an explicit math segment, requiring no dollar-delimiter recognition. Because it already explicitly requests formula layout, a missing lowerer skips the segment with a diagnostic instead of falling back to ordinary text.
-
-Core passes the source, `displayMode`, and font size to synchronous `TexLowerer`. Host color is resolved when painting and does not participate in lowering. This separates text layout from formula typesetting: Core does not need to know how MathJax lays out the formula.
-
-This page follows the inline example. Display mode also calls the lowerer through `layoutTextLine()`, forwarding `displayMode` to the engine rather than using a separate SVG conversion pipeline.
+- **Core's synchronous `TexLowerer`**: takes formula content (`tex` and `displayMode`) plus `{ fontSize }` and synchronously returns `LoweredTex | null`. Host text color is intentionally omitted so recoloring never re-typesets formulas.
+- **Tex's minimal `MathJaxSvgEngine`**: requires only a synchronous `convert(tex, { display }) => string`. The built-in `createMathJaxEngine()` loads optional peer `mathjax-full` via literal dynamic imports (preserving bundler code splitting) and configures SVG OutputJax with `fontCache: 'none'` so glyphs are emitted as inline paths rather than relying on external fonts or a global font cache.
 
 <SourceLinks
   sources={[
-    { label: 'String formula recognition and gating', path: 'packages/kernel/core/src/resolve/text/inline.ts' },
-    { label: 'Lowering calls for formula segments', path: 'packages/kernel/core/src/compile/text/tex.ts' },
-  ]}
-/>
-
-## Typeset with the engine
-
-MathJax is selected here because it typesets TeX as SVG geometry instead of leaving a formula as host DOM text. The built-in engine uses MathJax's SVG output jax with `fontCache: 'none'`, so glyphs are inlined as paths in the returned SVG; the Tex package can then turn those outlines into renderer-neutral path data.
-
-MathJax also provides package-composed TeX syntax, which maps directly to the public `profile` and `extensions` configuration. `mathjax-full` is an optional peer loaded through dynamic imports, so neither Core nor a renderer depends on or initializes it when formulas are unused.
-
-This does not lock Retikz to MathJax: it is the built-in engine. Another engine can reuse the same SVG lowering path when it synchronously returns the SVG subset supported by this package.
-
-Core depends only on the synchronous `TexLowerer` contract:
-
-```ts
-type TexLowerer = (content: { tex: string; displayMode?: boolean }, style: { fontSize: number }) => LoweredTex | null;
-```
-
-`LoweredTex` contains paths in draw order plus formula `width`, `height`, and `depth`. Each path carries fill / stroke, opacity, and path commands, so Core can continue layout and rendering. The minimal engine contract consumed by Tex is synchronous `MathJaxSvgEngine.convert(tex, { display }) => string`; a custom engine must return the SVG subset supported by this package.
-
-This also keeps `mathjax-full` optional, so Core users who do not use formulas do not take on MathJax bundle size.
-
-<SourceLinks
-  sources={[
+    { label: 'Core TexLowerer and LoweredTex contracts', path: 'packages/kernel/core/src/compile/text/tex.ts' },
     {
-      label: 'Minimal MathJax engine and optional-peer boundary',
+      label: 'Built-in MathJax engine factory and optional-peer boundary',
       path: 'packages/kernel/tex/src/mathjax/engine.ts',
     },
+  ]}
+/>
+
+## Formula Recognition and Gating
+
+Before layout, string shorthand and structured segments take two paths that converge in `lowerTexSegment()`:
+
+- **String shorthand (gated by `gatingOn`)**: `parseInlineSegments(raw, gatingOn)` scans `$...$` (inline) and `$$...$$` (display) only when the host has injected `lowerTex` (`gatingOn === true`). Without a lowerer, strings such as `$100` remain literal text. When enabled, `\$` unescapes to a literal dollar sign, an unclosed delimiter leaves the rest of the string as literal text with a warning, and empty delimiters emit no math segment.
+- **Explicit `IRMathSegment`**: declares `{ tex, displayMode? }` directly in structured text and skips delimiter scanning. Because formula layout was explicitly requested, omitting `lowerTex` skips the segment and emits `TEX_LOWERER_MISSING` instead of falling back to plain text.
+
+Both inline and display segments then enter `lowerTexSegment()`, invoking synchronous `lowerTex(content, { fontSize })`.
+
+<SourceLinks
+  sources={[
+    { label: 'String formula scanning and gating', path: 'packages/kernel/core/src/resolve/text/inline.ts' },
     {
-      label: 'Core TexLowerer and LoweredTex contracts',
+      label: 'Formula segment lowering and missing-lowerer warning',
       path: 'packages/kernel/core/src/compile/text/tex.ts',
     },
   ]}
 />
 
-## Convert glyphs and metrics
+## SVG Glyph and Metric Lowering
 
-On a cache miss, `engine.convert()` produces an SVG string for `x^2`. Then `lowerMathJaxSvg()` traverses supported nodes and parses paint, transforms, and path data into structured `PathCommand` values.
-
-The resulting `LoweredTex` contains paths in draw order and `width`, `height`, and `depth`. The formula is now path data that Core can measure and emit, rather than TeX source or an SVG document. Unsupported nodes, styles, or transforms reject the entire formula instead of delivering partial glyphs.
-
-This is not a general SVG importer. Supported drawables include `path`, `rect`, `line`, `polygon`, and restricted `use` references; containers include `svg`, `g`, and `mjx-container`. For example, `text`, `foreignObject`, nested SVG viewports, and `clip-path` are rejected; visible strokes also require similarity transforms. A custom engine must check the node, paint, and transform restrictions in the SVG lowering source linked below, rather than assuming any SVG output is compatible.
-
-<SourceLinks
-  sources={[
-    { label: 'SVG traversal and formula metrics', path: 'packages/kernel/tex/src/svg/lower-mathjax-svg.ts' },
-    { label: 'Path data conversion', path: 'packages/kernel/tex/src/svg/path-d.ts' },
-  ]}
-/>
-
-## Lay out the baseline and emit
-
-The baseline aligns text and formulas on a line; it is not the bottom of their bounds. `height` is the total height from the bottom to the top of the formula, including the portion below the baseline, while `depth` is the portion below the baseline, leaving `height - depth` above it. A formula with height 12 and depth 3 needs 9 units above and 3 below the baseline. These are illustrative metrics, not fixed dimensions for `x^2`.
-
-`layoutTextLine()` validates and freezes the lowered result, using `height - depth` above the baseline and `depth` below it. The superscript in this example therefore participates in line layout instead of receiving special positioning in the renderer.
-
-Core emits each glyph path as a `PathPrimitive` inside a baseline-translated `GroupPrimitive`. Paint is resolved with host styling at this boundary. Renderers receive ordinary Scene primitives and need no TeX, MathJax, or SVG knowledge.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Formula baseline translation and PathPrimitive emission',
-      path: 'packages/kernel/core/src/compile/text/tex.ts',
-    },
-  ]}
-/>
-
-## Caching, failures, and retries
-
-Formula lowering may repeat during text relayout, component rerenders, or when the same content appears more than once. The cache retains the complete `LoweredTex`, so a hit skips both MathJax typesetting through `engine.convert()` and the parsing and normalization of SVG nodes, path data, and transforms into `PathCommand`. It addresses the cost of repeating both stages, rather than attributing the cost to one stage alone.
-
-This figure only shows how a formula request hits the cache, or is parsed by MathJax and written back:
-
-<ComponentPreview files="tex-lower-cache" mode="simple" type="flow" />
-
-`createLowerTex` maintains an in-memory cache per lowerer. Its key contains TeX source, inline / display mode, and font size. Changing the host color reuses the glyph cache; explicit colors in the formula source remain intact. Successful results and deterministic MathJax / SVG failures are cached. An exception from `engine.convert` is transient and not cached, so the next call can retry. Every public failure calls the latest `onDiagnostic`.
-
-Failures have two diagnostic levels: the Tex lowerer reports the specific cause through `onDiagnostic`; Core reports the general `TEX_INVALID` after receiving `null`, indicating that this formula cannot participate in layout. One failure can therefore appear in two diagnostic channels without representing two independent failures.
-
-An “error node” in the table means the returned SVG contains MathJax's `data-mml-node="merror"` marker, not that the engine returned a different data type.
-
-| Scenario                                          | Observable result                                                                                                          |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| String formula without an injected lowerer        | `$...$` / `$$...$$` remains ordinary text and does not enter formula parsing                                               |
-| Explicit math segment without an injected lowerer | The segment is skipped and reports `TEX_LOWERER_MISSING`; text segments on the same line continue rendering                |
-| MathJax returns an error node                     | The lowerer returns `null`, reports `mathjax-error`, then Core reports `TEX_INVALID`; this deterministic failure is cached |
-| SVG is unsupported or malformed                   | The full formula is rejected and reports `unsupported-svg` or `malformed-svg`, then Core `TEX_INVALID`; it is cached       |
-| `engine.convert` throws                           | The lowerer returns `null`, reports `engine-error`, then Core `TEX_INVALID`; this transient failure is not cached          |
-
-<SourceLinks
-  sources={[
-    {
-      label: 'TeX lowering cache and failure results',
-      path: 'packages/kernel/tex/src/lower/lower-tex.ts',
-    },
-  ]}
-/>
-
-## Initialize the engine
-
-This is asynchronous preparation before the main flow, not work repeated for every formula. Once the lowerer is ready, each formula lowering call is synchronous.
-
-`useLowerTex`, exported by `@retikz/tex/react`, is React-only. It keys a shared MathJax engine by the effective extension set; Vanilla callers instead `await createMathJaxLowerTex()` and inject `compile.lowerTex` themselves.
-
-The host connects preparation to compilation: React puts the returned lowerer into compile configuration once the hook is ready; Vanilla awaits creation before compiling with it. To include formulas in the first output, wait for readiness before submitting that compile. Compiling earlier without a lowerer follows the string/explicit-segment branches above; compilation does not automatically wait for the engine.
-
-<ComponentPreview files="tex-react-lifecycle" mode="simple" type="flow" />
-
-When the extension set changes, the hook immediately enters `loading` and clears the old lowerer; an async result for an unmounted or stale request cannot write back. If `mathjax-full` is missing or engine initialization fails, the hook returns `error` and removes the failed shared entry, allowing a later mount to retry.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'React engine sharing and lifecycle',
-      path: 'packages/kernel/tex/src/react/use-lower-tex.ts',
-    },
-  ]}
-/>
-
-## Complete implementation flow
-
-This expands the four stages for one successful request with a ready engine and a cache miss. A hit returns an existing `LoweredTex` and skips engine typesetting and SVG conversion; failures are covered above. The two appearances of `layoutTextLine()` show the call and return sides of the same line-layout invocation.
+On a cache miss, `engine.convert()` returns a MathJax SVG string, which `lowerMathJaxSvg()` converts into Core's `LoweredTex`. The diagram below shows the four main lowering stages alongside the `defs` index and paint-context flows:
 
 <ComponentPreview files="tex-conversion-flow" mode="simple" type="flow" />
 
-Start with `createLowerTex()` for orchestration and caching, follow `lowerMathJaxSvg()` into the path parser, and return to Core's `layoutTextLine()` to see metrics become primitives. Read `useLowerTex` separately for asynchronous initialization.
+This is not a general-purpose SVG importer—it is a strict subset lowerer tailored to TeX engine output. Unsupported elements, styles, path commands, or singular transforms reject the entire formula with a diagnostic rather than emitting partial glyphs. Four rules govern the conversion:
+
+### Coordinate and 1000 em Metric Normalization
+
+MathJax SVG emits a `viewBox = [viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight]` scaled so that `1000` internal units equal `1 em`, with the typographic baseline at `y = 0` (`viewBoxY` is typically negative, representing height above the baseline). `lowerMathJaxSvg()` scales everything by `fontScale = fontSize / 1000`:
+
+- **Point mapping**: each command point is first multiplied by the accumulated 2D affine matrix (reusing `@retikz/math`'s `multiplyAffine` and `applyAffine`), then normalized to the formula's local box origin via `pointMapper(x, y) = [(x - viewBoxX) * fontScale, (y - viewBoxY) * fontScale]`.
+- **Formula metrics**: outputs `width = viewBoxWidth * fontScale`, `height = viewBoxHeight * fontScale`, and baseline descent `depth = (viewBoxY + viewBoxHeight) * fontScale`.
+
+### Element, Path Command, and Transform Allowlists
+
+- **Supported nodes**: containers are restricted to `svg` (nested viewports rejected), `g`, and `mjx-container`; drawables are restricted to `path`, `rect`, `line`, `polygon`, and `<use>` referencing an indexed `<path id="...">` inside `<defs>` (expanding `<use>`'s `(x, y)` translation plus the target's `transform` and paint). `rect`, `line`, and `polygon` are converted into standard path commands. Nodes such as `text`, `foreignObject`, or `clip-path` fail with `unsupported-svg`.
+- **Path command subset**: `parsePathD()` supports font-outline commands `M/m`, `L/l`, `H/h`, `V/v`, `C/c`, `S/s`, `Q/q`, `T/t`, and `Z/z` (including smooth control-point reflection) and rejects elliptical arcs `A/a`.
+- **Transforms and similarity strokes**: `parseSvgTransform()` accepts only `translate`, `scale`, and `matrix`, and every drawable's accumulated transform must be finite and non-singular (`isFiniteNonSingularAffine`). Any drawable with a visible stroke additionally requires a **similarity transform** (`getAffineSimilarityScale`) so `strokeWidth`, `dashPattern`, and `dashOffset` scale uniformly by `scale * fontScale`.
+
+### Three-State Paint and Host Color Decoupling
+
+`resolvePaintContext()` propagates `color`, `fill`, `stroke`, and stroke-style inheritance down the SVG tree, starting at the root with an internal `HOST_COLOR` sentinel (`fill: 'currentColor'`, `stroke: 'none'`). Materializing into `LoweredTexPaint` yields three states:
+
+| `LoweredTexPaint` | Origin                                                      | When final color is resolved                    |
+| ----------------- | ----------------------------------------------------------- | ----------------------------------------------- |
+| `none`            | Attribute is `'none'` or `strokeWidth === 0`                | Channel is not painted                          |
+| `currentColor`    | `'currentColor'` with no explicit `color` ancestor          | Bound to host text color during Core emission   |
+| `color`           | Explicit color value, or `currentColor` after `\color{...}` | Baked into `LoweredTex`, immune to host recolor |
+
+This three-state split lets **host color changes hit the existing glyph cache** while keeping explicit colors such as `\color{red}` intact.
+
+### Container Opacity Rejection
+
+Per-drawable `opacity` multiplies safely with ancestor opacity, but any container (such as `<g opacity="0.5">`) holding more than one drawable descendant (`countDrawableNodes(node) > 1`) is rejected with `unsupported-svg`. Pushing group opacity onto multiple overlapping paths changes alpha compositing semantics, and `LoweredTexPath` represents a flat draw list.
 
 <SourceLinks
   sources={[
-    { label: '1. Request orchestration', path: 'packages/kernel/tex/src/lower/lower-tex.ts' },
-    { label: '2. SVG lowering', path: 'packages/kernel/tex/src/svg/lower-mathjax-svg.ts' },
-    { label: '3. Core output', path: 'packages/kernel/core/src/compile/text/tex.ts' },
+    {
+      label: 'SVG tree traversal, 3-state paint, and metrics',
+      path: 'packages/kernel/tex/src/svg/lower-mathjax-svg.ts',
+    },
+    { label: 'SVG transform affine parser', path: 'packages/kernel/tex/src/svg/matrix.ts' },
+    { label: 'SVG path d parser and point transform', path: 'packages/kernel/tex/src/svg/path-d.ts' },
   ]}
 />
 
-## Further reading
+## Baseline Alignment and Primitive Emission
+
+Core never trusts external provider output blindly; it finalizes a `LoweredTex` in two steps:
+
+1. **Snapshot isolation and invariant checks**: `snapshotLoweredTex()` deep-clones the result as JSON and asserts that `width`, `height`, `depth`, and every path's `strokeWidth` are non-negative with `depth <= height`. Violations throw a Core contract error so a faulty custom lowerer cannot corrupt layout.
+2. **Baseline positioning and primitive emission**: text-line layout allocates `height - depth` above the baseline (ascent) and `depth` below it (descent), aligning formulas naturally with sibling text. `emitTexPrimitive()` then converts each `LoweredTexPath` into a `PathPrimitive` (binding `currentColor` to host text color and combining opacity) inside a `GroupPrimitive` translated by `[originX, baselineY - (height - depth)]`.
+
+From here on, the formula is indistinguishable from ordinary Scene geometry, requiring zero formula awareness in SVG or Canvas renderers.
+
+<SourceLinks
+  sources={[
+    { label: 'Snapshot validation and emitTexPrimitive', path: 'packages/kernel/core/src/compile/text/tex.ts' },
+  ]}
+/>
+
+## Caching, Failures, and Retries
+
+Relayout, interactive rerenders, or repeated formulas can trigger the same lowering request many times. `createLowerTex()` keeps an in-memory `Map` per lowerer keyed by `JSON.stringify([style.fontSize, content.displayMode ?? false, content.tex])`—host color is excluded so color updates still hit the cache.
+
+The diagram below traces cache hits, write-back for deterministic outcomes, and cache bypass for transient engine exceptions:
+
+<ComponentPreview files="tex-lower-cache" mode="simple" type="flow" />
+
+Two invariants govern caching and diagnostics:
+
+- **Deterministic outcomes are cached; transient exceptions are not**: successful `LoweredTex` values, deterministic MathJax parse errors (`data-mml-node="merror"`), and SVG lowering failures (`unsupported-svg` / `malformed-svg`) are cached. Exceptions thrown by `engine.convert()` are classified as `engine-error` with `cacheable: false` and skipped from the cache so the next call retries.
+- **Two-channel diagnostics and hit re-reporting**: every failure invokes `onDiagnostic(diagnostic)`—even when served from a cached failure—and returns `null`. Core then emits a unified `TEX_INVALID` warning and skips the segment. Seeing both channels for one bad formula is expected: Tex reports the root cause while Core reports that the segment was excluded from layout.
+
+The table below summarizes observable behavior across the full gating and failure pipeline:
+
+| Scenario                                 | Observable Tex result                                                 | Observable Core result                       |
+| ---------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------- |
+| String formula without `lowerTex`        | Lowerer not invoked                                                   | `$...$` / `$$...$$` stays literal text       |
+| Explicit math segment without `lowerTex` | Lowerer not invoked                                                   | Segment skipped; emits `TEX_LOWERER_MISSING` |
+| MathJax emits an `merror` node           | Returns `null`, reports `mathjax-error` (cached; re-fires on hit)     | Segment skipped; emits `TEX_INVALID`         |
+| Unsupported or malformed SVG             | Rejects formula, reports `unsupported-svg` / `malformed-svg` (cached) | Segment skipped; emits `TEX_INVALID`         |
+| `engine.convert()` throws                | Returns `null`, reports `engine-error` (**not cached**; retryable)    | Segment skipped; emits `TEX_INVALID`         |
+
+<SourceLinks
+  sources={[
+    { label: 'Lowerer caching and failure classification', path: 'packages/kernel/tex/src/lower/lower-tex.ts' },
+    { label: 'One-step initialization diagnostic wrapper', path: 'packages/kernel/tex/src/lower/create-mathjax.ts' },
+  ]}
+/>
+
+## React Engine Sharing and Lifecycle
+
+Before synchronous lowering can run, the built-in MathJax engine must dynamically import `mathjax-full`. Vanilla callers simply `await createMathJaxLowerTex()` or `await createMathJaxEngine()`; React callers use `useLowerTex()` from `@retikz/tex/react` to bridge async setup with component lifecycles:
+
+<ComponentPreview files="tex-react-lifecycle" mode="simple" type="flow" />
+
+Four details keep `useLowerTex()` safe under real React rendering patterns:
+
+1. **Shared engine Promises by normalized extension set**: `resolveMathJaxExtensions(options)` merges `profile` and `extensions`, deduplicates them in canonical order, and joins them into `engineKey` to look up a module-level `engineEntries` Map. Components passing equivalent configs (e.g., `{ profile: 'math' }` vs. listing all 9 extensions explicitly) share one engine instance.
+2. **Shared engine, isolated caches and callbacks**: once resolved, each Hook instance wraps the shared engine in its own `createLowerTex(engine)` cache and forwards `onDiagnostic` through `diagnosticRef`, so passing a fresh inline callback on rerender never rebuilds the engine.
+3. **Synchronous render-time `loading` gate and stale-effect discard**: when `engineKey` changes, the Hook checks `stateEntry.key === engineKey` during render and returns `{ status: 'loading' }` immediately—preventing a stale lowerer from leaking for a frame. An `isEffectActive` flag discards resolutions from unmounted or superseded effects.
+4. **Deduplicated failure reporting and automatic retry**: if engine initialization rejects, `promise.catch` deletes the failed bucket from `engineEntries` so a later mount can retry. Every component awaiting that Promise transitions to `{ status: 'error', diagnostic }`, while the bucket's `diagnosticReported` flag ensures `onDiagnostic` fires only once for that failed batch.
+
+<SourceLinks
+  sources={[
+    { label: 'Profile normalization and dynamic chunk loading', path: 'packages/kernel/tex/src/mathjax/profiles.ts' },
+    { label: 'React shared engine pool and lifecycle', path: 'packages/kernel/tex/src/react/use-lower-tex.ts' },
+  ]}
+/>
+
+## Further Reading
 
 <LinkedSections
   items={[
     {
-      title: 'Compilation flow',
-      description: 'Understand input contracts and final results',
+      title: 'Formula Configuration',
+      description: 'Configure profiles and extensions, handle diagnostics, or plug in a custom engine',
+      url: '/kernel/packages/tex/configuration',
+    },
+    {
+      title: 'Compile / Compilation Flow',
+      description: 'See how Core input contracts, text layout, and Scene output fit together',
       url: '/kernel/packages/core/compilation',
+    },
+    {
+      title: 'API reference',
+      description: 'Look up every public function, type, and error code in @retikz/tex',
+      url: '/kernel/packages/tex/reference',
     },
   ]}
 />

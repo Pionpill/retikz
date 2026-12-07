@@ -1,95 +1,152 @@
 ---
-title: MathJax Configuration
-description: Choose the MathJax formula syntax set used by @retikz/tex through profiles and extensions
+title: Formula Configuration
+description: Configure @retikz/tex through profiles, extensions, diagnostic callbacks, engine reuse, and custom engines
 ---
 
-`@retikz/tex` provides base TeX syntax by default. When you need AMS, command definitions, brackets, cancellation, cases, or color, set `profile` and `extensions` while creating a lowerer or calling `useLowerTex`. For injecting the result into React or Vanilla, see [Installation & integration](/kernel/packages/tex).
+By default, `@retikz/tex` enables only MathJax's `base` TeX syntax. Use `profile` and `extensions` when formulas need AMS environments, custom macros, brackets, cancellation, cases, or inline color; combine `onDiagnostic`, `createMathJaxEngine`, and `createLowerTex` when you need failure observability, shared engines, or a custom TeX backend. See [Installation and Integration](/kernel/packages/tex) for host wiring.
 
-## Basic usage
+## Profiles and Extensions
 
-Pass the same options to the React hook or Vanilla lowerer factory, then integrate the result as shown in the package entry.
+`MathJaxEngineOptions` consists of two optional fields—`profile` (default `'base'`) and `extensions` (default `[]`)—shared identically by the React Hook and Vanilla factories:
 
 <DocTabs defaultValue="react">
 <DocTab value="react" label="React">
 
 ```tsx
+import { MathJaxExtension, MathJaxProfile } from '@retikz/tex';
 import { useLowerTex } from '@retikz/tex/react';
 
-export const useFormulaEngine = () => useLowerTex({ profile: 'base', extensions: ['ams'] });
+export const useFormulaEngine = () =>
+  useLowerTex({
+    profile: MathJaxProfile.Base,
+    extensions: [MathJaxExtension.Ams, MathJaxExtension.Color],
+  });
 ```
 
 </DocTab>
 <DocTab value="vanilla" label="Vanilla">
 
 ```ts
-import { createMathJaxLowerTex } from '@retikz/tex';
+import { createMathJaxLowerTex, MathJaxExtension, MathJaxProfile } from '@retikz/tex';
 
-const lowerTex = await createMathJaxLowerTex({ profile: 'base', extensions: ['ams'] });
+const lowerTex = await createMathJaxLowerTex({
+  profile: MathJaxProfile.Base,
+  extensions: [MathJaxExtension.Ams, MathJaxExtension.Color],
+});
 ```
 
 </DocTab>
 </DocTabs>
 
-## Profiles and Extensions
+`profile` picks the preloaded extension set and `extensions` always appends to it. Before initialization, both are unioned, deduplicated, and dynamically imported in a deterministic package order, so callers never manage MathJax package ordering manually:
 
-`MathJaxEngineOptions.profile` chooses the base configuration, while `extensions` appends public extensions after it. This demo always enables the complete public extension set, so formula examples only change the formula content instead of toggling extensions. `math` enables the built-in math extension set at once:
+| `profile` | Preloaded extensions          | Best for                                                             |
+| --------- | ----------------------------- | -------------------------------------------------------------------- |
+| `'base'`  | None (base TeX only)          | Standard operators, fractions, roots, scripts; adding minimal extras |
+| `'math'`  | All 9 public extensions below | Enabling common math syntax at once (`base` plus every extension)    |
+
+The interactive preview below enables all 9 public extensions so you can switch formula examples and inspect each extension's output:
 
 <ComponentPreview
   files={['tex-extensions', 'tex-extensions.preview.tsx']}
   size="sm"
-  caption="Formula examples only change the content; the preview shows the fixed enabled extensions set."
+  caption="The preview keeps all public extensions enabled so switching examples shows each extension's rendered output."
   defaultSourceFile="tex-extensions.preview.tsx"
 />
 
-| Profile | Contents                    | Use it for                                          |
-| ------- | --------------------------- | --------------------------------------------------- |
-| `base`  | MathJax base TeX syntax     | Ordinary operators, fractions, roots, and scripts   |
-| `math`  | Built-in math extension set | AMS, commands, brackets, cancellation, cases, color |
+### The 9 Public Extensions
 
-### MathJaxProfile
+With `'base'`, declare only the extensions your formulas use to keep dynamic `mathjax-full` chunks lean. With `'math'`, repeating an extension has no extra cost. Pass values via the `MathJaxExtension` constant object or string literals:
 
-`profile` selects the extension set available when the engine starts. Omitting it uses `base`; `extensions` are always appended after the profile, and duplicates are removed in public order.
+| Extension    | Enabled syntax / environments         | Typical use                                                     |
+| ------------ | ------------------------------------- | --------------------------------------------------------------- |
+| `ams`        | AMS math environments and commands    | Multi-line `aligned`, matrices, `\text`, standard math macros   |
+| `newcommand` | `\newcommand`                         | Define and reuse custom macros within a formula                 |
+| `boldsymbol` | `\boldsymbol`                         | Bold mathematical symbols, including Greek letters              |
+| `braket`     | `\bra`, `\ket`, `\braket`             | Dirac bra-ket notation                                          |
+| `cancel`     | `\cancel`, `\bcancel`                 | Strike through cancelled or excluded terms                      |
+| `cases`      | Piecewise & numbered `numcases` envs  | Piecewise definitions with per-branch conditions or numbering   |
+| `centernot`  | `\centernot`                          | Center a negation slash over relation symbols                   |
+| `mathtools`  | `mathtools` commands (`\coloneqq`, …) | Supplementary mathematical typography such as definition equals |
+| `color`      | `\color`, `\colorbox`                 | Foreground or background colors inside formula fragments        |
 
-| Value  | Preloaded extensions             | What it does                                                                                         |
-| ------ | -------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `base` | None                             | Uses MathJax base TeX only, for ordinary operators, fractions, roots, and scripts                    |
-| `math` | All nine public extensions below | Enables common mathematical syntax at once. Equivalent to `base` plus every `MathJaxExtension` value |
+MathJax's internal `empheq` package required by `cases` is loaded and ordered automatically by `@retikz/tex` and is not part of the public `MathJaxExtension` constant object.
 
-### MathJaxExtension
+## Diagnostics and Error Boundaries
 
-With `base`, add only the extensions a formula needs to avoid loading unrelated configurations at engine initialization. With `math`, adding the same value again has no additional effect. Every value below may appear in the `extensions` array.
+`@retikz/tex` separates **async engine initialization failures** from **synchronous per-formula lowering failures** so hosts can distinguish an unavailable engine from a single bad formula:
 
-| Value        | Enabled syntax                                         | When to use it and example                                               |
-| ------------ | ------------------------------------------------------ | ------------------------------------------------------------------------ |
-| `ams`        | AMS environments and commands                          | Multi-line alignment and structured math, such as `aligned`              |
-| `newcommand` | `\newcommand`                                          | Define and reuse a command within one TeX source                         |
-| `boldsymbol` | `\boldsymbol`                                          | Bold mathematical symbols, including Greek letters                       |
-| `braket`     | `\bra`, `\ket`, and `\braket`                          | Dirac bra-ket notation                                                   |
-| `cancel`     | `\cancel` and `\bcancel`                               | Mark terms that are cancelled or excluded                                |
-| `cases`      | Piecewise and numbered environments such as `numcases` | Piecewise definitions, especially with annotations or numbers per branch |
-| `centernot`  | `\centernot`                                           | Center a negation mark over a relation symbol                            |
-| `mathtools`  | mathtools commands such as `\coloneqq`                 | Supplementary mathematical typography, such as a definition equality     |
-| `color`      | `\color` and `\colorbox`                               | Apply a foreground or background color to formula fragments              |
+- **Engine initialization failure**: `createMathJaxEngine()` rejects with a `RetikzTexError` (`code: RetikzTexErrorCode.MathJax`, preserving the original exception in `cause`). `createMathJaxLowerTex()` fires `onDiagnostic` once (`kind: 'engine-error'`, `source: ''`) before rejecting. `useLowerTex()` captures initialization errors into `{ status: 'error', diagnostic }` and fires `onDiagnostic` once per failed batch rather than throwing during render.
+- **Formula conversion failure**: Calling `lowerTex()` synchronously never throws; it returns `null` and invokes `onDiagnostic(diagnostic)`, while Core emits a unified `TEX_INVALID` warning and skips only that segment (sibling text on the same line still renders). `RetikzTexErrorCode.SvgUnsupported` and `RetikzTexErrorCode.SvgMalformed` are structured error codes used internally during SVG validation and mapped by `createLowerTex()` to the `unsupported-svg` / `malformed-svg` diagnostics below.
 
-The internal `empheq` dependency required by `cases` is added automatically and is not part of the public extension set.
+| `diagnostic.kind` | Trigger condition                                                        | Cached?                                 |
+| ----------------- | ------------------------------------------------------------------------ | --------------------------------------- |
+| `engine-error`    | `mathjax-full` failed to initialize or `engine.convert()` threw          | No (subsequent calls retry)             |
+| `mathjax-error`   | MathJax emitted a `data-mml-node="merror"` node (syntax/unknown macro)   | Yes (`onDiagnostic` still fires on hit) |
+| `unsupported-svg` | Engine returned valid SVG using an unsupported element, style, or matrix | Yes (`onDiagnostic` still fires on hit) |
+| `malformed-svg`   | Engine returned invalid SVG (missing valid `viewBox`, unclosed tag, NaN) | Yes (`onDiagnostic` still fires on hit) |
 
-## Configuration API
+`onDiagnostic` is defined on `TexLoweringOptions` and inherited by `MathJaxLowerTexOptions` (accepted by `createMathJaxLowerTex` and `useLowerTex`). In React, updating the `onDiagnostic` callback does not recreate the engine or clear the formula cache:
 
-| Field                                      | Type, default, and behavior                                                                              |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `MathJaxEngineOptions`<br />`.profile?`    | `MathJaxProfile`, default `'base'`. Selects a built-in syntax set                                        |
-| `MathJaxEngineOptions`<br />`.extensions?` | `Array<MathJaxExtension>`, default `[]`. Appends public extensions and normalizes them into stable order |
-| `MathJaxLowerTexOptions`                   | `MathJaxEngineOptions & TexLoweringOptions`. Used by `createMathJaxLowerTex` and `useLowerTex`           |
+```ts
+import { createMathJaxLowerTex, MathJaxProfile } from '@retikz/tex';
 
-In React, `useLowerTex(options)` shares an asynchronous engine by effective extension set. It returns `loading` during startup or a configuration change, injectable `lowerTex` when ready, and `error` when initialization fails. See [Installation & integration](/kernel/packages/tex) for the integration code and state rendering.
+const lowerTex = await createMathJaxLowerTex({
+  profile: MathJaxProfile.Math,
+  onDiagnostic: diagnostic => {
+    console.warn(`[tex:${diagnostic.kind}] ${diagnostic.source}: ${diagnostic.message}`);
+  },
+});
+```
 
-## Further reading
+## Reusing and Customizing the Engine
+
+### Share One MathJax Engine Across Lowerers
+
+Each call to `createMathJaxLowerTex()` creates a new MathJax engine. For server-side batch rendering or multi-canvas Vanilla apps that want to initialize MathJax once while keeping caches or diagnostics isolated, split engine creation from lowerer creation:
+
+```ts
+import { createLowerTex, createMathJaxEngine, MathJaxProfile } from '@retikz/tex';
+
+// Initialize once at startup
+const engine = await createMathJaxEngine({ profile: MathJaxProfile.Math });
+
+// Create per-session lowerers (shared engine, isolated caches & diagnostics)
+const lowerTexA = createLowerTex(engine, { onDiagnostic: reportA });
+const lowerTexB = createLowerTex(engine, { onDiagnostic: reportB });
+```
+
+In React, `useLowerTex()` already shares engine Promises by effective extension set and switches synchronously to `loading` on config changes—see [Implementation](/kernel/packages/tex/mechanism#react-engine-sharing-and-lifecycle).
+
+### Plug In a Custom Synchronous Engine
+
+`@retikz/tex` is not locked to MathJax. Any synchronous backend that implements the minimal `MathJaxSvgEngine` contract and emits the supported SVG subset (detailed in [Implementation](/kernel/packages/tex/mechanism#svg-glyph-and-metric-lowering)) can be passed to `createLowerTex()` to reuse SVG lowering, caching, and diagnostics:
+
+```ts
+import type { MathJaxSvgEngine } from '@retikz/tex';
+import { createLowerTex } from '@retikz/tex';
+
+const customEngine: MathJaxSvgEngine = {
+  convert: (tex, { display }) => renderCustomFormulaToSvg(tex, display),
+};
+
+const lowerTex = createLowerTex(customEngine, {
+  onDiagnostic: diagnostic => console.warn(diagnostic),
+});
+```
+
+## Further Reading
 
 <LinkedSections
   items={[
     {
+      title: 'Implementation',
+      description: 'Inspect the supported SVG subset, paint states, caching, and React engine sharing',
+      url: '/kernel/packages/tex/mechanism',
+    },
+    {
       title: 'API reference',
-      description: 'Look up option types and defaults',
+      description: 'Look up option types, diagnostics, and RetikzTexErrorCode definitions',
       url: '/kernel/packages/tex/reference',
     },
   ]}

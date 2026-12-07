@@ -1,90 +1,153 @@
 ---
-title: MathJax 配置
-description: 通过 profile 与 extensions 选择 @retikz/tex 的 MathJax 公式语法集合
+title: 公式配置
+description: 通过 profile、扩展集合、诊断回调与自定义引擎配置 @retikz/tex 的公式能力
 ---
 
-`@retikz/tex` 默认提供基础 TeX 语法。需要 AMS、命令定义、括号、消去、分情况或颜色等额外能力时，在创建 lowerer 或调用 `useLowerTex` 时设置 `profile` 与 `extensions`。如何把结果注入 React 或 Vanilla，见 [安装与接入](/kernel/packages/tex)。
+`@retikz/tex` 默认只启用 MathJax 的 `base` 基础 TeX 语法。需要 AMS 环境、自定义命令、括号记号、消去线、分情况或公式内着色时，通过 `profile` 与 `extensions` 扩展语法；需要观测转换失败、在多处复用引擎或接入非 MathJax 后端时，则配合 `onDiagnostic`、`createMathJaxEngine` 与 `createLowerTex` 完成配置。基础注入方式见[安装与接入](/kernel/packages/tex)。
 
-## 基础用法
+## Profile 与 Extensions
 
-相同配置既可传给 React hook，也可传给 Vanilla lowerer 工厂；得到结果后的注入方式沿用包入口。
+`MathJaxEngineOptions` 由 `profile`（默认 `'base'`）与 `extensions`（默认 `[]`）两个可选字段构成，React Hook 与 Vanilla 工厂共用同一套配置语义：
 
 <DocTabs defaultValue="react">
 <DocTab value="react" label="React">
 
 ```tsx
+import { MathJaxExtension, MathJaxProfile } from '@retikz/tex';
 import { useLowerTex } from '@retikz/tex/react';
 
-export const useFormulaEngine = () => useLowerTex({ profile: 'base', extensions: ['ams'] });
+export const useFormulaEngine = () =>
+  useLowerTex({
+    profile: MathJaxProfile.Base,
+    extensions: [MathJaxExtension.Ams, MathJaxExtension.Color],
+  });
 ```
 
 </DocTab>
 <DocTab value="vanilla" label="Vanilla">
 
 ```ts
-import { createMathJaxLowerTex } from '@retikz/tex';
+import { createMathJaxLowerTex, MathJaxExtension, MathJaxProfile } from '@retikz/tex';
 
-const lowerTex = await createMathJaxLowerTex({ profile: 'base', extensions: ['ams'] });
+const lowerTex = await createMathJaxLowerTex({
+  profile: MathJaxProfile.Base,
+  extensions: [MathJaxExtension.Ams, MathJaxExtension.Color],
+});
 ```
 
 </DocTab>
 </DocTabs>
 
-## Profile 与 Extensions
+`profile` 决定引擎启动时预置的扩展集合，`extensions` 始终在其后追加；初始化前会对两者取并集去重，并按包内固定顺序动态加载，调用方无需关心 MathJax package 顺序：
 
-`MathJaxEngineOptions` 的 `profile` 决定基础配置，`extensions` 则在其后追加公开扩展。此示例固定启用完整的公开扩展集合，因此公式示例只切换公式内容，不再根据示例开关扩展；选择 `math` 会一次启用内置数学扩展集合：
+| `profile` | 预置扩展              | 适用场景                                           |
+| --------- | --------------------- | -------------------------------------------------- |
+| `'base'`  | 无（仅基础 TeX 语法） | 四则运算、分式、根式、上下标；适合按需追加少量扩展 |
+| `'math'`  | 以下全部 9 项公开扩展 | 一次启用常用数学排版语法，等价于 `base` + 全量扩展 |
+
+下面的交互预览固定启用全部 9 项公开扩展，切换下拉示例可查看各类扩展语法的实际渲染效果：
 
 <ComponentPreview
   files={['tex-extensions', 'tex-extensions.preview.tsx']}
   size="sm"
-  caption="公式示例只切换公式内容；预览区展示固定启用的 extensions 集合。"
+  caption="预览区固定启用全部公开扩展，切换公式示例即可观察各扩展的渲染结果。"
   defaultSourceFile="tex-extensions.preview.tsx"
 />
 
-| profile | 内容                  | 适用场景                                |
-| ------- | --------------------- | --------------------------------------- |
-| `base`  | MathJax 基础 TeX 语法 | 普通运算、分式、根式、上下标            |
-| `math`  | 内置数学扩展集合      | AMS、命令定义、括号、消去、分情况和颜色 |
+### 9 项公开扩展
 
-### MathJaxProfile
+在 `'base'` 下只声明实际用到的扩展，可以减少 `mathjax-full` 动态分包的加载量；在 `'math'` 下重复传入某项扩展不会产生额外开销。所有取值均可通过 `MathJaxExtension` 常量对象或对应字符串字面量传入：
 
-`profile` 决定引擎启动时预置的扩展集合。未传入时为 `base`；`extensions` 始终在 profile 之后追加，重复值会按公开顺序去重。
-
-| 值     | 生效的预置扩展             | 作用                                                               |
-| ------ | -------------------------- | ------------------------------------------------------------------ |
-| `base` | 无                         | 仅使用 MathJax 基础 TeX。适合运算、分式、根式、上下标等通用公式    |
-| `math` | 以下全部九项公开 extension | 一次启用常用数学语法。等价于 `base` 加入全部 `MathJaxExtension` 值 |
-
-### MathJaxExtension
-
-在 `base` 下只追加实际需要的 extension，可减少引擎初始化时加载的配置；在 `math` 下再次传入同一项没有额外效果。所有值均可作为 `extensions` 数组成员。
-
-| 值           | 启用的语法                    | 适用场景与示例                                   |
+| 扩展值       | 对应语法 / 环境               | 典型用途                                         |
 | ------------ | ----------------------------- | ------------------------------------------------ |
-| `ams`        | AMS 数学环境与命令            | 多行对齐、带标记的数学排版，如 `aligned` 环境    |
-| `newcommand` | `\newcommand`                 | 在单段 TeX 中定义并复用自己的命令                |
-| `boldsymbol` | `\boldsymbol`                 | 将希腊字母等数学符号加粗                         |
+| `ams`        | AMS 数学环境与命令            | `aligned` 多行对齐、矩阵、`\text` 等常用数学环境 |
+| `newcommand` | `\newcommand`                 | 在单段公式内定义并复用简写命令                   |
+| `boldsymbol` | `\boldsymbol`                 | 为希腊字母和数学符号加粗                         |
 | `braket`     | `\bra`、`\ket`、`\braket`     | Dirac bra-ket 量子力学记号                       |
-| `cancel`     | `\cancel`、`\bcancel`         | 标出被约去或排除的项                             |
-| `cases`      | `numcases` 等分段与编号环境   | 分段定义，尤其是需要对各分支附加条件或编号时     |
-| `centernot`  | `\centernot`                  | 让否定符号居中覆盖关系符，例如“不属于”或“不包含” |
-| `mathtools`  | `\coloneqq` 等 mathtools 命令 | 补充常用数学排版符号，例如定义等号               |
-| `color`      | `\color`、`\colorbox`         | 为公式片段设置文字色或背景色                     |
+| `cancel`     | `\cancel`、`\bcancel`         | 划去被约掉或排除的项                             |
+| `cases`      | `numcases` 等分段与编号环境   | 分段函数定义与逐行条件编号                       |
+| `centernot`  | `\centernot`                  | 让否定斜线居中覆盖关系符号                       |
+| `mathtools`  | `\coloneqq` 等 mathtools 命令 | 补充定义等号等扩展数学符号                       |
+| `color`      | `\color`、`\colorbox`         | 在公式内部为局部片段设置前景色或背景色           |
 
-`cases` 所需的内部 `empheq` 依赖由本包自动补齐，不会出现在公开 extension 集合中。
+`cases` 依赖的 MathJax 内部包 `empheq` 会由 `@retikz/tex` 在加载 `cases` 前自动补齐并按正确顺序注册，无需也不能手动写入 `extensions`。
 
-## 配置 API
+## 诊断回调与错误边界
 
-| 字段                                       | 类型、默认值与说明                                                                              |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `MathJaxEngineOptions`<br />`.profile?`    | `MathJaxProfile`，默认 `'base'`。选择内置语法集合                                               |
-| `MathJaxEngineOptions`<br />`.extensions?` | `Array<MathJaxExtension>`，默认 `[]`。在 profile 后追加公开扩展，规范化时会去重并按稳定顺序排列 |
-| `MathJaxLowerTexOptions`                   | `MathJaxEngineOptions & TexLoweringOptions`。供 `createMathJaxLowerTex` 与 `useLowerTex` 使用   |
+`@retikz/tex` 区分**异步初始化失败**与**同步转换失败**两类边界，便于宿主分别处理“引擎不可用”与“单条公式语法有误”：
 
-React 中，`useLowerTex(options)` 会按最终生效的 extension 集合共享异步 engine。它在首次初始化或切换配置时返回 `loading`，就绪时返回可注入的 `lowerTex`，初始化失败时返回 `error`。接入代码和状态渲染见 [安装与接入](/kernel/packages/tex)。
+- **引擎初始化失败**：`createMathJaxEngine()` 会拒绝 Promise 并抛出 `RetikzTexError`（`code: RetikzTexErrorCode.MathJax`，原始加载异常保留在 `cause`）。`createMathJaxLowerTex()` 会在拒绝前先回调一次 `onDiagnostic`（`kind: 'engine-error'`、`source: ''`）；`useLowerTex()` 则把初始化错误收敛到 `{ status: 'error', diagnostic }` 状态，同时对同一失败批次触发一次 `onDiagnostic`，避免未捕获的 Promise 异常打断组件渲染。
+- **单条公式转换失败**：同步调用 `lowerTex()` 时不会抛异常，而是返回 `null` 并回调 `onDiagnostic(diagnostic)`，同时 Core 侧会发出统一警告 `TEX_INVALID` 并跳过该公式片段（同一行其余文字继续渲染）。`RetikzTexErrorCode.SvgUnsupported` 与 `RetikzTexErrorCode.SvgMalformed` 是底层 SVG 校验内部使用的结构化错误码，经 `createLowerTex()` 捕获后会映射为下表中的 `unsupported-svg` / `malformed-svg` 诊断。
+
+| `diagnostic.kind` | 触发原因                                                                 | 是否缓存                   |
+| ----------------- | ------------------------------------------------------------------------ | -------------------------- |
+| `engine-error`    | `mathjax-full` 初始化失败或 `engine.convert()` 抛出异常                  | 否（允许后续重试）         |
+| `mathjax-error`   | MathJax 输出含 `data-mml-node="merror"` 错误节点（如未知命令、语法错误） | 是（命中缓存仍会再次回调） |
+| `unsupported-svg` | 引擎输出了合法但不受本包支持的 SVG 元素、属性或变换                      | 是（命中缓存仍会再次回调） |
+| `malformed-svg`   | 引擎输出的 SVG 缺少有效 `viewBox`、标签不闭合或数值无效                  | 是（命中缓存仍会再次回调） |
+
+`onDiagnostic` 定义在 `TexLoweringOptions` 中，并由 `MathJaxLowerTexOptions`（供 `createMathJaxLowerTex` 与 `useLowerTex` 消费）一并继承；在 React 中更新 `onDiagnostic` 回调不会重建引擎或清空缓存：
+
+```ts
+import { createMathJaxLowerTex, MathJaxProfile } from '@retikz/tex';
+
+const lowerTex = await createMathJaxLowerTex({
+  profile: MathJaxProfile.Math,
+  onDiagnostic: diagnostic => {
+    console.warn(`[tex:${diagnostic.kind}] ${diagnostic.source}: ${diagnostic.message}`);
+  },
+});
+```
+
+## 复用引擎与自定义引擎
+
+### 在多处复用同一个 MathJax 引擎
+
+`createMathJaxLowerTex()` 每次调用都会创建一个新的 MathJax 引擎实例。如果服务端批量出图或多画布 Vanilla 应用需要共享引擎、但又希望隔离各自的公式缓存或诊断回调，应把引擎创建与 lowerer 包装拆开：
+
+```ts
+import { createLowerTex, createMathJaxEngine, MathJaxProfile } from '@retikz/tex';
+
+// 应用启动时初始化一次
+const engine = await createMathJaxEngine({ profile: MathJaxProfile.Math });
+
+// 每个会话或画布创建各自的 lowerer（共享引擎，隔离缓存与诊断）
+const lowerTexA = createLowerTex(engine, { onDiagnostic: reportA });
+const lowerTexB = createLowerTex(engine, { onDiagnostic: reportB });
+```
+
+在 React 中，`useLowerTex()` 内部已经按最终生效的扩展集合自动共享引擎 Promise，并在配置切换时同步切回 `loading`，详情见[实现原理](/kernel/packages/tex/mechanism#react-引擎共享与生命周期)。
+
+### 接入自定义同步引擎
+
+`@retikz/tex` 并不绑定 MathJax。只要外部引擎实现最小的 `MathJaxSvgEngine` 同步接口，并输出本包支持的 SVG 子集（受支持的元素、路径命令、涂装与变换限制见[实现原理](/kernel/packages/tex/mechanism#svg-字形与度量转换)），即可直接传给 `createLowerTex()` 复用完整的 SVG Lowering、内存缓存与诊断通道：
+
+```ts
+import type { MathJaxSvgEngine } from '@retikz/tex';
+import { createLowerTex } from '@retikz/tex';
+
+const customEngine: MathJaxSvgEngine = {
+  convert: (tex, { display }) => renderCustomFormulaToSvg(tex, display),
+};
+
+const lowerTex = createLowerTex(customEngine, {
+  onDiagnostic: diagnostic => console.warn(diagnostic),
+});
+```
 
 ## 延伸阅读
 
 <LinkedSections
-  items={[{ title: 'API 参考', description: '查询配置签名与默认值', url: '/kernel/packages/tex/reference' }]}
+  items={[
+    {
+      title: '实现原理',
+      description: '查看 SVG 支持子集、涂装三态、缓存策略与 React 共享机制',
+      url: '/kernel/packages/tex/mechanism',
+    },
+    {
+      title: 'API 参考',
+      description: '查阅配置类型、诊断结构与 RetikzTexErrorCode 完整定义',
+      url: '/kernel/packages/tex/reference',
+    },
+  ]}
 />
