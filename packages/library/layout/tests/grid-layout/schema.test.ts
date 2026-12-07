@@ -19,7 +19,7 @@ import {
   LayoutDistribution,
   LayoutItemKind,
 } from '../../src';
-import { resolveGridLayout } from '../../src/resolve/grid-layout';
+import { resolveGridLayout } from '../../src/grid/resolve';
 
 const child: IRChild = { type: 'node', position: [0, 0], text: 'Revenue' };
 

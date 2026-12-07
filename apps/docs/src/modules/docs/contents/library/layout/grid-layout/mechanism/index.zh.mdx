@@ -11,9 +11,7 @@ description: 理解测量、空间求解与最终放置的关系
 
 <ComponentPreview files="placement-flow" hideCode type="flow" size="xs" />
 
-<SourceLinks
-  sources={[{ label: 'placement.ts', path: 'packages/library/layout/src/composites/grid-layout/placement.ts' }]}
-/>
+<SourceLinks sources={[{ label: 'placement.ts', path: 'packages/library/layout/src/grid/placement.ts' }]} />
 
 ## 为什么列宽先于行高
 
@@ -23,9 +21,7 @@ description: 理解测量、空间求解与最终放置的关系
 
 <ComponentPreview files="allocation-figure" hideCode type="flow" size="xs" />
 
-<SourceLinks
-  sources={[{ label: 'grid-tracks.ts', path: 'packages/library/layout/src/composites/internal/grid-tracks.ts' }]}
-/>
+<SourceLinks sources={[{ label: 'grid-tracks.ts', path: 'packages/library/layout/src/grid/tracks.ts' }]} />
 
 ## 跨度怎样变成连续槽位
 
@@ -35,7 +31,7 @@ description: 理解测量、空间求解与最终放置的关系
 
 <ComponentPreview files="span-figure" hideCode type="illustration" size="lg" />
 
-<SourceLinks sources={[{ label: 'solve.ts', path: 'packages/library/layout/src/composites/grid-layout/solve.ts' }]} />
+<SourceLinks sources={[{ label: 'solve.ts', path: 'packages/library/layout/src/grid/solve.ts' }]} />
 
 ## 最终候选如何成为输出
 
@@ -45,9 +41,7 @@ description: 理解测量、空间求解与最终放置的关系
 
 <ComponentPreview files="output-flow" hideCode type="flow" size="xs" />
 
-<SourceLinks
-  sources={[{ label: 'pipeline.ts', path: 'packages/library/layout/src/composites/grid-layout/pipeline.ts' }]}
-/>
+<SourceLinks sources={[{ label: 'pipeline.ts', path: 'packages/library/layout/src/grid/pipeline.ts' }]} />
 
 共享的候选隔离和最终回放见[一次布局事务](/library/layout/flex-layout/mechanism#一次布局事务)。
 

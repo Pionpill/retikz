@@ -11,7 +11,7 @@ import {
   resolveFlexLinesCrossProfile,
   resolveFlexLinesMainProfile,
   resolveFlexSpaceDistribution,
-} from '../../src/composites/internal/flex-engine';
+} from '../../src/flex/engine';
 
 const mainItem = (
   key: string,

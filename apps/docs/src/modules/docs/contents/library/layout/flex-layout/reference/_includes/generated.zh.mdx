@@ -190,7 +190,7 @@ export type InputFlexLayoutItem = InputLayoutItem<InputFlexLayoutItemConfig>;
 export declare const flexLayoutInputEmbedAdapter: InputEmbedAdapter<FlexLayoutOptions>;
 ```
 
-#### <ApiSourceLink label={"createFlexLayout"} path={"packages/library/layout/src/composites/flex-layout/composite.ts"} startLine={30}>createFlexLayout</ApiSourceLink> / <ApiSourceLink label={"InputFlexLayoutConfig"} path={"packages/library/layout/src/composites/flex-layout/types.ts"} startLine={25}>InputFlexLayoutConfig</ApiSourceLink>
+#### <ApiSourceLink label={"createFlexLayout"} path={"packages/library/layout/src/flex/composite.ts"} startLine={30}>createFlexLayout</ApiSourceLink> / <ApiSourceLink label={"InputFlexLayoutConfig"} path={"packages/library/layout/src/flex/types.ts"} startLine={25}>InputFlexLayoutConfig</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -221,7 +221,7 @@ export type InputFlexLayoutConfig = Omit<IRFlexLayout, 'namespace' | 'type'>;
 
 ## 执行与辅助契约
 
-#### <ApiSourceLink label={"FlexLayoutArtifact"} path={"packages/library/layout/src/composites/flex-layout/types.ts"} startLine={28}>FlexLayoutArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayoutArtifact"} path={"packages/library/layout/src/flex/types.ts"} startLine={28}>FlexLayoutArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -251,7 +251,7 @@ export type FlexLayoutArtifact = ZodInfer<typeof FlexLayoutArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputFlexLayoutItemConfig"} path={"packages/library/layout/src/composites/flex-layout/types.ts"} startLine={14}>InputFlexLayoutItemConfig</ApiSourceLink>
+#### <ApiSourceLink label={"InputFlexLayoutItemConfig"} path={"packages/library/layout/src/flex/types.ts"} startLine={14}>InputFlexLayoutItemConfig</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -286,7 +286,7 @@ export type InputFlexLayoutItemConfig = IRFlexLayoutItem;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlexMainDistribution"} path={"packages/library/layout/src/composites/flex-layout/types.ts"} startLine={7}>FlexMainDistribution</ApiSourceLink>
+#### <ApiSourceLink label={"FlexMainDistribution"} path={"packages/library/layout/src/flex/types.ts"} startLine={7}>FlexMainDistribution</ApiSourceLink>
 
 <DocTabs defaultValue="expanded">
 
@@ -308,7 +308,7 @@ export type FlexMainDistribution = Exclude<LayoutDistribution, typeof LayoutDist
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputLayoutAxisSize"} path={"packages/library/layout/src/composites/shared/types.ts"} startLine={21}>InputLayoutAxisSize</ApiSourceLink>
+#### <ApiSourceLink label={"InputLayoutAxisSize"} path={"packages/library/layout/src/shared/types.ts"} startLine={21}>InputLayoutAxisSize</ApiSourceLink>
 
 <DocTabs defaultValue="content">
 
@@ -363,7 +363,7 @@ export type InputLayoutAxisSize = ZodInput<typeof LayoutAxisSizeSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputLayoutSize"} path={"packages/library/layout/src/composites/shared/types.ts"} startLine={27}>InputLayoutSize</ApiSourceLink>
+#### <ApiSourceLink label={"InputLayoutSize"} path={"packages/library/layout/src/shared/types.ts"} startLine={27}>InputLayoutSize</ApiSourceLink>
 
 <DocTabs defaultValue="expanded">
 
@@ -398,7 +398,7 @@ export type InputLayoutSize = ZodInput<typeof LayoutSizeSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlexLayoutDirection"} path={"packages/library/layout/src/composites/flex-layout/constants.ts"} startLine={4}>FlexLayoutDirection</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayoutDirection"} path={"packages/library/layout/src/flex/constants.ts"} startLine={4}>FlexLayoutDirection</ApiSourceLink>
 
 ```ts
 export const FlexLayoutDirection = {
@@ -411,7 +411,7 @@ export const FlexLayoutDirection = {
 export type FlexLayoutDirection = ValueOf<typeof FlexLayoutDirection>;
 ```
 
-#### <ApiSourceLink label={"FlexLayoutWrap"} path={"packages/library/layout/src/composites/flex-layout/constants.ts"} startLine={12}>FlexLayoutWrap</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayoutWrap"} path={"packages/library/layout/src/flex/constants.ts"} startLine={12}>FlexLayoutWrap</ApiSourceLink>
 
 ```ts
 export const FlexLayoutWrap = {
@@ -423,7 +423,7 @@ export const FlexLayoutWrap = {
 export type FlexLayoutWrap = ValueOf<typeof FlexLayoutWrap>;
 ```
 
-#### <ApiSourceLink label={"LayoutAlignment"} path={"packages/library/layout/src/composites/shared/constants.ts"} startLine={24}>LayoutAlignment</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutAlignment"} path={"packages/library/layout/src/shared/constants.ts"} startLine={27}>LayoutAlignment</ApiSourceLink>
 
 ```ts
 export const LayoutAlignment = {
@@ -438,7 +438,7 @@ export const LayoutAlignment = {
 export type LayoutAlignment = ValueOf<typeof LayoutAlignment>;
 ```
 
-#### <ApiSourceLink label={"LayoutAxisSizeKind"} path={"packages/library/layout/src/composites/shared/constants.ts"} startLine={4}>LayoutAxisSizeKind</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutAxisSizeKind"} path={"packages/library/layout/src/shared/constants.ts"} startLine={7}>LayoutAxisSizeKind</ApiSourceLink>
 
 ```ts
 export const LayoutAxisSizeKind = {
@@ -450,7 +450,7 @@ export const LayoutAxisSizeKind = {
 export type LayoutAxisSizeKind = ValueOf<typeof LayoutAxisSizeKind>;
 ```
 
-#### <ApiSourceLink label={"LayoutDistribution"} path={"packages/library/layout/src/composites/shared/constants.ts"} startLine={40}>LayoutDistribution</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutDistribution"} path={"packages/library/layout/src/shared/constants.ts"} startLine={43}>LayoutDistribution</ApiSourceLink>
 
 ```ts
 export const LayoutDistribution = {
@@ -466,7 +466,7 @@ export const LayoutDistribution = {
 export type LayoutDistribution = ValueOf<typeof LayoutDistribution>;
 ```
 
-#### <ApiSourceLink label={"LayoutItemKind"} path={"packages/library/layout/src/composites/shared/constants.ts"} startLine={14}>LayoutItemKind</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutItemKind"} path={"packages/library/layout/src/shared/constants.ts"} startLine={17}>LayoutItemKind</ApiSourceLink>
 
 ```ts
 export const LayoutItemKind = {
@@ -478,7 +478,7 @@ export const LayoutItemKind = {
 export type LayoutItemKind = ValueOf<typeof LayoutItemKind>;
 ```
 
-#### <ApiSourceLink label={"LayoutOverflow"} path={"packages/library/layout/src/composites/shared/constants.ts"} startLine={58}>LayoutOverflow</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutOverflow"} path={"packages/library/layout/src/shared/constants.ts"} startLine={61}>LayoutOverflow</ApiSourceLink>
 
 ```ts
 export const LayoutOverflow = {
@@ -491,7 +491,7 @@ export type LayoutOverflow = ValueOf<typeof LayoutOverflow>;
 
 ## 持久化配置
 
-#### <ApiSourceLink label={"IRFlexLayout"} path={"packages/library/layout/src/composites/flex-layout/types.ts"} startLine={17}>IRFlexLayout</ApiSourceLink>
+#### <ApiSourceLink label={"IRFlexLayout"} path={"packages/library/layout/src/flex/types.ts"} startLine={17}>IRFlexLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -521,7 +521,7 @@ export type IRFlexLayout = Omit<ZodInput<typeof FlexLayoutSchema>, 'children'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRFlexLayoutItem"} path={"packages/library/layout/src/composites/flex-layout/types.ts"} startLine={10}>IRFlexLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"IRFlexLayoutItem"} path={"packages/library/layout/src/flex/types.ts"} startLine={10}>IRFlexLayoutItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -557,7 +557,7 @@ export type IRFlexLayoutItem = Omit<ZodInput<typeof FlexLayoutItemSchema>, 'chil
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlexLayoutSchema"} path={"packages/library/layout/src/composites/flex-layout/schema.ts"} startLine={118}>FlexLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayoutSchema"} path={"packages/library/layout/src/flex/schema.ts"} startLine={118}>FlexLayoutSchema</ApiSourceLink>
 
 <ZodSchema
   name="FlexLayoutSchema"
@@ -578,7 +578,7 @@ export type IRFlexLayoutItem = Omit<ZodInput<typeof FlexLayoutItemSchema>, 'chil
   }}
 />
 
-#### <ApiSourceLink label={"LayoutItemSchema"} path={"packages/library/layout/src/composites/schema.ts"} startLine={15}>LayoutItemSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutItemSchema"} path={"packages/library/layout/src/schema.ts"} startLine={15}>LayoutItemSchema</ApiSourceLink>
 
 <ZodSchema
   name="LayoutItemSchema"
@@ -598,7 +598,7 @@ React 中把可选 JSON `key` 写成 `itemKey`，并通过一个可绘制子元�
 
 ## 扩展定义与注册
 
-#### <ApiSourceLink label={"flexLayoutDefinition"} path={"packages/library/layout/src/composites/flex-layout/composite.ts"} startLine={10}>flexLayoutDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"flexLayoutDefinition"} path={"packages/library/layout/src/flex/composite.ts"} startLine={10}>flexLayoutDefinition</ApiSourceLink>
 
 ```ts
 export const flexLayoutDefinition: CompositeDefinition<
@@ -615,7 +615,7 @@ export const flexLayoutDefinition: CompositeDefinition<
 });
 ```
 
-#### <ApiSourceLink label={"flexLayoutProvider"} path={"packages/library/layout/src/composites/flex-layout/composite.ts"} startLine={39}>flexLayoutProvider</ApiSourceLink>
+#### <ApiSourceLink label={"flexLayoutProvider"} path={"packages/library/layout/src/flex/composite.ts"} startLine={39}>flexLayoutProvider</ApiSourceLink>
 
 ```ts
 export const flexLayoutProvider: CoreDependencyProvider = Object.freeze({
