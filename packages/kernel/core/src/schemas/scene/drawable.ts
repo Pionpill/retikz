@@ -2,6 +2,7 @@ import { NonBlankStringSchema, JsonObjectSchema } from '@retikz/foundation';
 import { strictObject, array, number, string } from 'zod';
 
 import { AnimationTrackSchema } from './animation';
+import { ElementParticipationSchema } from './participation';
 
 /** 校验可绘制元素的标识、元数据、动画与同级堆叠次序 */
 export const DrawableInstanceSchema = strictObject({
@@ -15,4 +16,5 @@ export const DrawableInstanceSchema = strictObject({
     .int()
     .optional()
     .describe('Sibling stacking order. Higher draws on top; ties keep source order. Defaults to 0.'),
+  ...ElementParticipationSchema.shape,
 });

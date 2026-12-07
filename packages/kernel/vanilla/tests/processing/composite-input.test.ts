@@ -36,6 +36,17 @@ const source = (text: string): InputScene => ({
 });
 
 describe('预处理复合组件输入的消费', () => {
+  it('嵌入的宿主策略不要求领域 adapter 转发', () => {
+    const child = embed({ adapter, props: { text: 'guide' }, paintOnly: true, pointerEvents: 'none' });
+    const { ir } = normalizeScene({ type: 'scene', children: [child] });
+    expect(ir.children[0]).toMatchObject({
+      namespace: 'fixture',
+      type: 'prepared',
+      paintOnly: true,
+      pointerEvents: 'none',
+    });
+  });
+
   it('同一父级分两次归一化子项时，为匿名位置分配不同身份', () => {
     const leaf: InputEmbedAdapter = {
       kind: 'label',

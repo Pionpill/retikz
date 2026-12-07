@@ -11,9 +11,8 @@ import type {
 import { BuiltinLayoutAlignmentGuideName, naturalLayoutProposal, resolveBoxSpacing } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
-import { createGridLayout } from '@retikz/layout';
-import { compileGridLayout, requiredLayoutProbe } from '@retikz/layout/compose';
-import type { IRFlexLayout, IRFlexLayoutItem } from '@retikz/layout/compose';
+import { createGridLayout, compileGridLayout, requiredLayoutProbe } from '@retikz/layout';
+import type { IRFlexLayout, IRFlexLayoutItem } from '@retikz/layout';
 
 import { createSurface } from '../presentation';
 import type { InputSurfaceConfig, IRSurface } from '../presentation';

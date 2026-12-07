@@ -9,6 +9,28 @@ import { convertReactToInputScene } from '../../../src/container';
 import { compileTestResult } from '../../helpers/compilation';
 
 describe('React JSX Input 场景', () => {
+  it('JSX 和 Vanilla 归一化都保留可序列化的元素参与策略', () => {
+    const source = convertReactToInputScene(
+      <Scope pointerEvents="none">
+        <Node paintOnly text="guide" />
+        <Path paintOnly pointerEvents="none">
+          <Step kind="move" to={[0, 0]} />
+          <Step kind="line" to={[1, 2]} />
+        </Path>
+      </Scope>,
+    );
+    const ir = normalizeScene(source).ir;
+    expect(SceneSchema.parse(JSON.parse(JSON.stringify(ir))).children).toMatchObject([
+      {
+        type: 'scope',
+        pointerEvents: 'none',
+        children: [
+          { type: 'node', paintOnly: true },
+          { type: 'path', paintOnly: true, pointerEvents: 'none' },
+        ],
+      },
+    ]);
+  });
   it('节点标签按配置、JSX 的顺序追加，标签文字不进入正文', () => {
     const source = convertReactToInputScene(
       <>

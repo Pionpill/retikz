@@ -210,7 +210,8 @@ export const createWeaveOutputFlow = ({
     }
     const result = createWeaveOutputState();
     const compiled = state.compile!.value;
-    if (includeLayouts)
+    const parent = contextOf(state.parent);
+    if (includeLayouts && (!(state.origin.own.paintOnly || parent.paintOnly) || parent.collectPaintGeometry))
       result.geometries.push(
         ...projectScopeCompileLayouts(
           state.origin.own,

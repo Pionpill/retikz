@@ -7,7 +7,7 @@ description: 'Trace Scope end-to-end across Core resolution and two-phase compil
 
 ## Data layers and conversion pipeline
 
-A scope moves through three data structures inside Core: authored <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={90}>`IRScope`</ApiSourceLink>, child-free <ApiSourceLink label="CanonicalScope" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={47}>`CanonicalScope`</ApiSourceLink> resolved before entering the subtree, and final <ApiSourceLink label="CompiledScope" path="packages/kernel/core/src/compile/scope/types.ts" startLine={56}>`CompiledScope`</ApiSourceLink> carrying the aggregated envelope, numeric transforms, and group attributes:
+A scope moves through three data structures inside Core: authored <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={92}>`IRScope`</ApiSourceLink>, child-free <ApiSourceLink label="CanonicalScope" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={47}>`CanonicalScope`</ApiSourceLink> resolved before entering the subtree, and final <ApiSourceLink label="CompiledScope" path="packages/kernel/core/src/compile/scope/types.ts" startLine={56}>`CompiledScope`</ApiSourceLink> carrying the aggregated envelope, numeric transforms, and group attributes:
 
 <DocColumns cols={3}>
 <DocColumn title="IRScope" description="Authored scope props & recursive children">
@@ -72,7 +72,7 @@ Two boundaries drive these layers: <ApiSourceLink label="resolveScope" path="pac
 
 ## Resolution: inheritance reuse, envelope binding, and transform defaults
 
-Schema <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={90}>`ScopeSchema`</ApiSourceLink> combines <ApiSourceLink label="ScopePropsSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={55}>`ScopePropsSchema`</ApiSourceLink> with recursive `children`. Before entering the subtree, <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> freezes scope configuration across four steps—zero-allocation inheritance reuse, envelope shape binding, transform default expansion, and clip/namespace boundaries:
+Schema <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={92}>`ScopeSchema`</ApiSourceLink> combines <ApiSourceLink label="ScopePropsSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={56}>`ScopePropsSchema`</ApiSourceLink> with recursive `children`. Before entering the subtree, <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> freezes scope configuration across four steps—zero-allocation inheritance reuse, envelope shape binding, transform default expansion, and clip/namespace boundaries:
 
 <ComponentPreview files="scope-resolve-flow" mode="simple" type="flow" />
 

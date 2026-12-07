@@ -107,7 +107,10 @@ export class WeaveTransaction {
     for (const entry of this.previous.keys()) {
       if (
         entry.pending === null ||
-        (entry.type !== 'root' && entry.type !== 'composite' && entry.pending.compile === undefined)
+        (entry.type !== 'root' &&
+          entry.type !== 'composite' &&
+          entry.pending.compile === undefined &&
+          !(entry.type === 'coordinate' && entry.pending.contribution !== undefined))
       )
         throw new RetikzReconcilerError(RetikzReconcilerErrorCode.Compile, 'Cannot commit unfinished Weave state');
     }

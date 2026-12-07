@@ -114,7 +114,7 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 | `require(address)`    | 同步拉起未完成的上游生产者：已完成直接返回；未完成则在当前调用栈立即执行；若命中 `active` 活动栈说明形成真实依赖环，立刻抛出 `cycle` 编译错误 |
 | `flush()`             | 按游标顺序推进 `ready` 队列，包括执行过程中新追加的任务；已被 `require` 提前完成的任务出队时直接跳过；任一阶段失败即封闭整批候选              |
 
-如果消费者先于生产者执行并在求值途中查询了名称 `a`，<ApiSourceLink label="lookup" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={200}>`lookup`</ApiSourceLink> 会先调用 `ensure(A)` 判断 `A` 及其上游是否可能变化；若 `A` 仍在待检队列中，就在当前调用栈里直接 `require` 完成 `A` 的 `compile` 阶段，使 `A` 达到 `bindingsReady`。随后 `projectBinding` 会按可见性参数 `closed`（区分路径求值期还是声明期）为已闭合的祖先 Scope 补齐后置变换投影，整个过程只等待 `A` 的几何就绪。
+如果消费者先于生产者执行并在求值途中查询了名称 `a`，<ApiSourceLink label="lookup" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={210}>`lookup`</ApiSourceLink> 会先调用 `ensure(A)` 判断 `A` 及其上游是否可能变化；若 `A` 仍在待检队列中，就在当前调用栈里直接 `require` 完成 `A` 的 `compile` 阶段，使 `A` 达到 `bindingsReady`。随后 `projectBinding` 会按可见性参数 `closed`（区分路径求值期还是声明期）为已闭合的祖先 Scope 补齐后置变换投影，整个过程只等待 `A` 的几何就绪。
 
 ## 按读取粒度精准止停传播
 

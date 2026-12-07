@@ -18,7 +18,7 @@ import { createExecutionInvariantError } from '../../runtime';
 import type { CompileRuntime } from '../../runtime';
 import { createCompileChildPath } from '../../shared';
 import type { CompositeElementDispatcher, TreeOutputState, InternalScenePrimitive } from '../shared';
-import { PATH_PLACEHOLDER, createTreePositionContext } from '../shared';
+import { PATH_PLACEHOLDER, applyPrimitiveParticipation, createTreePositionContext } from '../shared';
 import type { SubtreeCompileRuntime } from '../subtree';
 
 /** 等待命名引用完成注册后再 emit 的 path 任务 */
@@ -31,6 +31,8 @@ export type PendingPathEmission = InputPathCompilation & {
   allocations: Array<LayoutBoundsContribution>;
   /** 延续入队时的占位跳过标记，路径完成后不单独参与父布局占位汇总 */
   skipAllocation?: boolean;
+  paintOnly?: SubtreeCompileRuntime['context']['paintOnly'];
+  pointerEvents?: 'none';
   /** path 在所属图元数组中的原位回填槽 */
   placeholderSlot: {
     /** 持有占位项、等待原位回填的图元数组 */
@@ -71,6 +73,8 @@ export const queuePathChild = (
     bounds,
     allocations,
     ...(layout?.skipAllocation === undefined ? {} : { skipAllocation: layout.skipAllocation }),
+    paintOnly: frame.context.paintOnly || ir.paintOnly,
+    pointerEvents: ir.pointerEvents ?? frame.context.pointerEvents,
     placeholderSlot: { primitives, placeholder },
     occurrence,
     theme,
@@ -180,7 +184,11 @@ export const assemblePaths = (
   for (const [index, pendingPath] of pendingPaths.entries()) {
     const compiled = results[index];
     const result = compiled.emit;
-    const rawPrimitives = result?.primitives ?? [];
+    const rawPrimitives = applyPrimitiveParticipation(
+      result?.primitives ?? [],
+      pendingPath.paintOnly === true ? true : undefined,
+      pendingPath.pointerEvents,
+    );
     const primitives = runtime.state.execution.provenanceTracker?.materializePrimitives(rawPrimitives) ?? rawPrimitives;
     const { primitives: sink, placeholder } = pendingPath.placeholderSlot;
     let replacements = replacementsBySink.get(sink);
@@ -199,7 +207,7 @@ export const assemblePaths = (
     if (zIndex !== undefined) {
       for (const prim of primitives) output.zIndexMap.set(prim, zIndex);
     }
-    if (result !== null) {
+    if (result !== null && !pendingPath.paintOnly) {
       // ⚡两种内部边界汇总只读同一份已物化点集
       pendingPath.bounds.push({
         boundsPoints: result.boundsPoints,

@@ -6,11 +6,10 @@ import {
   alignAllocationInSlot,
   contentRectOf,
   layoutClipOf,
-  resolveLayoutSpacing,
   outsetLayoutRect,
   positionedLayoutSlotOf,
   resolveLayoutAxisSize,
-} from '../../src/composites/internal';
+} from '../../src/shared/geometry';
 
 describe('共享布局尺寸解析结果', () => {
   it('选择最小或自然的内容贡献并通过作者和父级范围进行限制', () => {
@@ -112,16 +111,6 @@ describe('共享布局尺寸解析结果', () => {
 });
 
 describe('共享布局盒几何形状', () => {
-  it('标准化间距，侧边轴高于默认优先级', () => {
-    expect(resolveLayoutSpacing({ default: 1, x: 2, y: 3, left: 4 })).toEqual({
-      top: 3,
-      right: 2,
-      bottom: 3,
-      left: 4,
-    });
-    expect(resolveLayoutSpacing(0)).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
-  });
-
   it('当过多的填充将内容折叠为零时，保留编写的前导填充', () => {
     expect(contentRectOf({ x: 0, y: 0, width: 10, height: 6 }, { top: 4, right: 8, bottom: 4, left: 7 })).toEqual({
       x: 7,

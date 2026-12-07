@@ -1,7 +1,7 @@
 import { ChildSchema, CompositeBaseSchema, CssColorSchema, NodeSchema, TextBlockSchema } from '@retikz/core';
 import type { IRChild } from '@retikz/core';
 import { PositiveNumberSchema, NonNegativeNumberSchema } from '@retikz/foundation';
-import { FlexLayoutSchema } from '@retikz/layout/compose';
+import { FlexLayoutSchema } from '@retikz/layout';
 import {
   array,
   boolean,

@@ -4,8 +4,7 @@ import { jsonStructuralEquals } from '@retikz/foundation';
 import { lowerRelation } from '@retikz/graph';
 import type { IRGraphRelation } from '@retikz/graph';
 import { resolveGraphDefinitionOptions, resolveRelation, resolveRelationDrawing } from '@retikz/graph';
-import { createOverlayLayout } from '@retikz/layout';
-import { intrinsicLayoutProposal, requiredLayoutProbe } from '@retikz/layout/compose';
+import { createOverlayLayout, intrinsicLayoutProposal, requiredLayoutProbe } from '@retikz/layout';
 import type { BoundsRect, Position } from '@retikz/math';
 
 import { composeDiagramFoundation, resolveDiagramDefinitionOptions, resolveDiagramFoundation } from '../../_diagram';

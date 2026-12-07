@@ -139,6 +139,8 @@ export const convertNodeProps = (props: NodeProps): InputNode => {
   return {
     type: 'node',
     ...pickDefined(props, [
+      'paintOnly',
+      'pointerEvents',
       'position',
       'id',
       'aliasIds',

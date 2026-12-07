@@ -137,7 +137,7 @@ export class RetikzFoundationError<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RetikzErrorOptions"} path={"packages/kernel/foundation/src/error.ts"} startLine={9}>RetikzErrorOptions</ApiSourceLink>
+#### <ApiSourceLink label={"RetikzErrorOptions"} path={"packages/kernel/foundation/src/error.ts"} startLine={8}>RetikzErrorOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -145,14 +145,14 @@ export class RetikzFoundationError<
 
 <ApiTable>
 
-| 成员               | 类型                                        | 默认值      | 说明                           |
-| ------------------ | ------------------------------------------- | ----------- | ------------------------------ |
-| `TCode` (泛型)     | `extends string`                            | —           | 错误分类代码的字符串类型       |
-| `TDetails` (泛型)  | `extends Readonly<Record<string, unknown>>` | —           | 与错误代码关联的结构化详情类型 |
-| `readonly cause?`  | `unknown`                                   | `undefined` | 导致当前错误的原始异常或值     |
-| `readonly code`    | `TCode`                                     | —           | 结构化错误的分类代码           |
-| `readonly details` | `TDetails`                                  | —           | 与错误代码关联的结构化错误详情 |
-| `readonly message` | `string`                                    | —           | 面向调用方的错误消息           |
+| 成员               | 类型                                                                            | 默认值      | 说明                                                     |
+| ------------------ | ------------------------------------------------------------------------------- | ----------- | -------------------------------------------------------- |
+| `TCode` (泛型)     | `extends string = string`                                                       | —           | 错误分类代码的字符串类型，默认为 `string`                |
+| `TDetails` (泛型)  | `extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>` | —           | 与错误代码关联的结构化详情类型，默认为只读字符串键值记录 |
+| `readonly cause?`  | `unknown`                                                                       | `undefined` | 导致当前错误的原始异常或值                               |
+| `readonly code`    | `TCode`                                                                         | —           | 结构化错误的分类代码                                     |
+| `readonly details` | `TDetails`                                                                      | —           | 与错误代码关联的结构化错误详情                           |
+| `readonly message` | `string`                                                                        | —           | 面向调用方的错误消息                                     |
 
 </ApiTable>
 
@@ -161,7 +161,10 @@ export class RetikzFoundationError<
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type RetikzErrorOptions<TCode extends string, TDetails extends Readonly<Record<string, unknown>>> = Readonly<{
+export type RetikzErrorOptions<
+  TCode extends string = string,
+  TDetails extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>,
+> = Readonly<{
   code: TCode;
   message: string;
   details: TDetails;
@@ -173,7 +176,7 @@ export type RetikzErrorOptions<TCode extends string, TDetails extends Readonly<R
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RetikzFoundationErrorCode"} path={"packages/kernel/foundation/src/error.ts"} startLine={59}>RetikzFoundationErrorCode</ApiSourceLink>
+#### <ApiSourceLink label={"RetikzFoundationErrorCode"} path={"packages/kernel/foundation/src/error.ts"} startLine={54}>RetikzFoundationErrorCode</ApiSourceLink>
 
 ```ts
 export const RetikzFoundationErrorCode = {
@@ -187,7 +190,7 @@ export const RetikzFoundationErrorCode = {
 export type RetikzFoundationErrorCode = ValueOf<typeof RetikzFoundationErrorCode>;
 ```
 
-#### <ApiSourceLink label={"isRetikzError"} path={"packages/kernel/foundation/src/error.ts"} startLine={107}>isRetikzError</ApiSourceLink>
+#### <ApiSourceLink label={"isRetikzError"} path={"packages/kernel/foundation/src/error.ts"} startLine={109}>isRetikzError</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

@@ -41,9 +41,9 @@ description: 跟随一次全量编译，看 Reconciler 如何编排 Core 计算�
 
 | 时机      | 执行器的动作                                                                                                                                                                                                                                    | 图元列表（简写） |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| 读到路径  | <ApiSourceLink label="queuePathChild" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={46}>`queuePathChild`</ApiSourceLink> 将路径入队并保留当前求值上下文，在输出列表记下占位槽                                  | 占位             |
+| 读到路径  | <ApiSourceLink label="queuePathChild" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={48}>`queuePathChild`</ApiSourceLink> 将路径入队并保留当前求值上下文，在输出列表记下占位槽                                  | 占位             |
 | 读到 A、B | 调用 Core 编译节点；<ApiSourceLink label="assembleNode" path="packages/kernel/reconciler/src/execute/traverse/leaf/node.ts" startLine={20}>`assembleNode`</ApiSourceLink> 写入节点图元并在名称栈（按作用域存储「名称 → 几何」的查找栈）登记几何 | 占位、A、B       |
-| 子树收尾  | `finishDrawing` 调用 <ApiSourceLink label="flushPendingPathEmissions" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={232}>`flushPendingPathEmissions`</ApiSourceLink> 查出两端几何并回填原位                    | 路径、A、B       |
+| 子树收尾  | `finishDrawing` 调用 <ApiSourceLink label="flushPendingPathEmissions" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={240}>`flushPendingPathEmissions`</ApiSourceLink> 查出两端几何并回填原位                    | 路径、A、B       |
 
 根与嵌套分组（Scope）共用同一套子执行帧存储模型。下面把同样的三个声明放进一个 Scope，观察待处理任务列表如何通过占位对象 `P` 指回输出数组：
 

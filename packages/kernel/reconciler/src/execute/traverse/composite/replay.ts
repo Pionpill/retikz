@@ -23,6 +23,7 @@ import {
   importSceneResources,
   replaceCompileWarningOccurrence,
 } from '../../shared';
+import { applyPrimitiveParticipation } from '../shared';
 import type { SubtreeCompileRuntime, SubtreeOutputContribution } from '../subtree';
 import type { CompositeExecutionContext, PreparedReplay } from './types';
 
@@ -98,9 +99,14 @@ export const commitCompositeReplay = (
       : execution.runtime.state.workspace.clipRegistry.registerPath(wrapperClipPath);
 
   /** 启用来源追踪时，为重放图元建立当前输出位置的来源关联 */
+  const hasWrapper = (transforms !== undefined && transforms.length > 0) || wrapperClipRef !== undefined;
+  const rootPaintOnly = frame.context.paintOnly === true ? true : undefined;
+  const rootPointerEvents = frame.context.pointerEvents;
+  const drawing = hasWrapper
+    ? transaction.primitives
+    : applyPrimitiveParticipation(transaction.primitives, rootPaintOnly, rootPointerEvents);
   const replayedPrimitives =
-    execution.runtime.state.execution.provenanceTracker?.materializePrimitives(transaction.primitives) ??
-    transaction.primitives;
+    execution.runtime.state.execution.provenanceTracker?.materializePrimitives(drawing) ?? drawing;
   if (semanticOwner !== undefined && execution.runtime.state.execution.provenanceTracker !== undefined) {
     if (transaction.provenance === undefined) throw createExecutionInvariantError('Missing replay provenance');
     execution.runtime.state.execution.provenanceTracker.importProvenance(
@@ -113,13 +119,19 @@ export const commitCompositeReplay = (
   }
 
   /** 用 group 外壳应用放置变换和裁剪，复用内部图元并准备本次输出贡献 */
-  const committedPrimitives = replayedPrimitives.map((primitive): ScenePrimitive => {
-    const placed: ScenePrimitive =
-      transforms === undefined || transforms.length === 0
-        ? primitive
-        : { type: 'group', transforms: [...transforms], children: [primitive] };
-    return wrapperClipRef === undefined ? placed : { type: 'group', clipRef: wrapperClipRef, children: [placed] };
-  });
+  const committedPrimitives = hasWrapper
+    ? applyPrimitiveParticipation(
+        replayedPrimitives.map((primitive): ScenePrimitive => {
+          const placed: ScenePrimitive =
+            transforms === undefined || transforms.length === 0
+              ? primitive
+              : { type: 'group', transforms: [...transforms], children: [primitive] };
+          return wrapperClipRef === undefined ? placed : { type: 'group', clipRef: wrapperClipRef, children: [placed] };
+        }),
+        rootPaintOnly,
+        rootPointerEvents,
+      )
+    : replayedPrimitives;
   const contribution: SubtreeOutputContribution = {
     primitives: committedPrimitives,
     primitiveZIndices: transaction.primitiveZIndices,
@@ -136,6 +148,34 @@ export const commitCompositeReplay = (
       semanticOwner,
       'composite-replay',
     );
+  }
+
+  /** 将警告与领域产物重定位到最终重放位置，保留试算子树内部的展开后缀 */
+  for (const warning of transaction.warnings) {
+    execution.runtime.state.workspace.diagnosticCollector.collect(
+      replaceCompileWarningOccurrence(
+        warning,
+        replayOccurrence(occurrence, outputIndex, transaction.originOccurrence, compileWarningOccurrenceOf(warning)),
+      ),
+    );
+  }
+
+  /** 将内部引用几何同步到放置后的位置，保持几何查询与图元呈现一致 */
+  if (!frame.context.paintOnly || frame.context.collectPaintGeometry)
+    for (const layout of transaction.geometries) {
+      contribution.geometries.push(
+        transforms === undefined || transforms.length === 0
+          ? layout
+          : projectReferenceGeometry(
+              layout,
+              execution.runtime.state.execution.scopeTransformComposer.resolve(transforms),
+            ),
+      );
+    }
+
+  if (frame.context.paintOnly) {
+    execution.host.acceptContribution(frame, contribution);
+    return;
   }
 
   /** 将试算注册的名称投影到最终引用坐标系并提交，同一几何的多个名称共享投影结果 */
@@ -163,18 +203,6 @@ export const commitCompositeReplay = (
     publishedLayouts.set(previousLayout, projectedLayout);
   }
 
-  /** 将内部引用几何同步到放置后的位置，保持几何查询与图元呈现一致 */
-  for (const layout of transaction.geometries) {
-    contribution.geometries.push(
-      transforms === undefined || transforms.length === 0
-        ? layout
-        : projectReferenceGeometry(
-            layout,
-            execution.runtime.state.execution.scopeTransformComposer.resolve(transforms),
-          ),
-    );
-  }
-
   /** 无放置裁剪时直接变换已有视觉边界；有裁剪时从最终图元重新计算可见包络 */
   if (wrapperClipRef === undefined) {
     for (const bounds of transaction.bounds) {
@@ -190,10 +218,14 @@ export const commitCompositeReplay = (
       });
     }
   } else {
-    const visualBounds = calculateBoundsOfPrimitives(committedPrimitives, {
-      paints: execution.runtime.state.workspace.paintRegistry.getResources(),
-      clips: execution.runtime.state.workspace.clipRegistry.getResources(),
-    });
+    const visualBounds = calculateBoundsOfPrimitives(
+      committedPrimitives,
+      {
+        paints: execution.runtime.state.workspace.paintRegistry.getResources(),
+        clips: execution.runtime.state.workspace.clipRegistry.getResources(),
+      },
+      'measurement',
+    );
     if (visualBounds !== undefined)
       contribution.bounds.push({
         boundsPoints: allocationPointsOf(visualBounds),
@@ -212,16 +244,6 @@ export const commitCompositeReplay = (
               execution.runtime.state.execution.scopeTransformComposer.apply(point, transforms),
             ),
     });
-  }
-
-  /** 将警告与领域产物重定位到最终重放位置，保留试算子树内部的展开后缀 */
-  for (const warning of transaction.warnings) {
-    execution.runtime.state.workspace.diagnosticCollector.collect(
-      replaceCompileWarningOccurrence(
-        warning,
-        replayOccurrence(occurrence, outputIndex, transaction.originOccurrence, compileWarningOccurrenceOf(warning)),
-      ),
-    );
   }
 
   for (const artifact of transaction.artifacts) {

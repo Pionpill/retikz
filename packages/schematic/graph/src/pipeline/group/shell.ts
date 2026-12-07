@@ -1,6 +1,6 @@
 import type { CompositeCompileContext } from '@retikz/core';
 import { resolveBoxSpacing } from '@retikz/core';
-import { intrinsicLayoutProposal, requiredLayoutProbe } from '@retikz/layout/compose';
+import { intrinsicLayoutProposal, requiredLayoutProbe } from '@retikz/layout';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import type { GraphDefinitionOptions } from '../../contract';

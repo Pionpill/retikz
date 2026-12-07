@@ -8,7 +8,7 @@ import type {
   LayoutProposal,
 } from '@retikz/core';
 import { LayoutAxisProposalKind } from '@retikz/core';
-import { LayoutOverflow, requiredLayoutProbe } from '@retikz/layout/compose';
+import { LayoutOverflow, requiredLayoutProbe } from '@retikz/layout';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../shared/errors';
 import { surfaceBoundaryPath, surfaceClip } from '../../shared/surface-geometry';

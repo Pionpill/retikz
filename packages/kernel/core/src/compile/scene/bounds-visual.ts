@@ -103,7 +103,9 @@ const calculateStyledGeometryBounds = (
 const calculatePrimitiveBounds = (
   primitive: ScenePrimitive,
   resolveClipBounds: (clipRef: string) => BoundsRect,
+  measurement = false,
 ): BoundsRect | undefined => {
+  if (measurement && primitive.paintOnly) return undefined;
   if (primitive.type === 'text') {
     if (primitive.opacity === 0) return undefined;
 
@@ -111,7 +113,7 @@ const calculatePrimitiveBounds = (
   }
 
   if (primitive.type === 'group') {
-    let bounds = calculatePrimitiveListBounds(primitive.children, resolveClipBounds);
+    let bounds = calculatePrimitiveListBounds(primitive.children, resolveClipBounds, measurement);
     if (bounds === undefined) return undefined;
     if (primitive.clipRef !== undefined) {
       const clip = resolveClipBounds(primitive.clipRef);
@@ -138,10 +140,11 @@ const calculatePrimitiveBounds = (
 const calculatePrimitiveListBounds = (
   primitives: ReadonlyArray<ScenePrimitive>,
   resolveClipBounds: (clipRef: string) => BoundsRect,
+  measurement = false,
 ): BoundsRect | undefined => {
   let bounds: BoundsRect | undefined;
   for (const primitive of primitives) {
-    const current = calculatePrimitiveBounds(primitive, resolveClipBounds);
+    const current = calculatePrimitiveBounds(primitive, resolveClipBounds, measurement);
     if (current === undefined) continue;
     if (bounds === undefined) {
       bounds = current;
@@ -210,8 +213,13 @@ const finalizeVisualBounds = (bounds: BoundsRect): BoundsRect => {
 export const calculateBoundsOfPrimitives = (
   primitives: ReadonlyArray<ScenePrimitive>,
   resources: SceneResources,
+  purpose: 'paint' | 'measurement' = 'paint',
 ): BoundsRect | undefined => {
-  const bounds = calculatePrimitiveListBounds(primitives, createClipBoundsResolver(resources));
+  const bounds = calculatePrimitiveListBounds(
+    primitives,
+    createClipBoundsResolver(resources),
+    purpose === 'measurement',
+  );
   if (bounds === undefined) return undefined;
 
   return finalizeVisualBounds(bounds);

@@ -22,6 +22,8 @@ export const layoutComponentApiReferenceConfigs = (
           'FlexLayoutWrap',
           'FlexLayoutWrap',
           'FlexMainDistribution',
+          'LayoutGuides',
+          'layoutGuides',
           'LayoutAxisSizeKind',
           'InputLayoutAxisSize',
           'InputLayoutSize',
