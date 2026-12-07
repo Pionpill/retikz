@@ -4,13 +4,13 @@
 
 ## 组件声明
 
-#### <ApiSourceLink label={"GridLayout"} path={"packages/library/layout-react/src/grid-layout/GridLayout.tsx"} startLine={35}>GridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutProps"} path={"packages/library/layout-react/src/grid-layout/GridLayout.tsx"} startLine={13}>GridLayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"GridLayout"} path={"packages/library/layout-react/src/grid-layout/GridLayout.tsx"} startLine={34}>GridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutProps"} path={"packages/library/layout-react/src/grid-layout/GridLayout.tsx"} startLine={12}>GridLayoutProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="直接属性">
 
-其余属性继承自 `InputGridLayoutConfig`，并移除 `'children'`。完整组合关系见“类型定义”
+其余属性继承自 `GridLayoutOptions`，并移除 `'children'`。完整组合关系见“类型定义”
 
 <ApiTable>
 
@@ -30,7 +30,7 @@ export declare const GridLayout: {
   (props: GridLayoutProps, context?: any): ReactNode;
 };
 
-export type GridLayoutProps = Omit<InputGridLayoutConfig, 'children'> &
+export type GridLayoutProps = Omit<GridLayoutOptions, 'children'> &
   Readonly<{
     authoring?: unknown;
     children?: ReactNode;
@@ -106,7 +106,7 @@ export type GridLayoutItemProps = Omit<InputGridLayoutItemConfig, 'child' | 'key
 
 ## 直接调用
 
-#### <ApiSourceLink label={"gridLayout"} path={"packages/library/layout-vanilla/src/grid-layout.ts"} startLine={36}>gridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={37}>GridLayoutOptions</ApiSourceLink>
+#### <ApiSourceLink label={"gridLayout"} path={"packages/library/layout-vanilla/src/grid-layout.ts"} startLine={36}>gridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={40}>GridLayoutOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -119,6 +119,7 @@ export type GridLayoutItemProps = Omit<InputGridLayoutItemConfig, 'child' | 'key
 | 成员                | 类型                                 | 默认值 | 说明                                              |
 | ------------------- | ------------------------------------ | ------ | ------------------------------------------------- |
 | `children?`         | `ReadonlyArray<InputGridLayoutItem>` | `[]`   | 作者声明的直属子项，省略时按空列表处理            |
+| `guides?`           | `LayoutGuides`                       | —      | 当前实例的运行时辅助绘制投影                      |
 | `options` (参数)    | `GridLayoutOptions`                  | —      | 容器与子项输入，保留传入对象引用                  |
 | `authoring?` (参数) | `unknown`                            | —      | 归一化时保留的不透明声明数据；省略时不附加声明    |
 | 返回值              | `InputEmbed<GridLayoutOptions>`      | —      | 由布局适配器消费的 InputEmbed，不在创建时求解布局 |
@@ -133,6 +134,7 @@ export type GridLayoutItemProps = Omit<InputGridLayoutItemConfig, 'child' | 'key
 export declare const gridLayout: (options: GridLayoutOptions, authoring?: unknown) => InputEmbed<GridLayoutOptions>;
 
 export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
+  guides?: LayoutGuides;
   children?: ReadonlyArray<InputGridLayoutItem>;
 };
 ```
@@ -141,7 +143,7 @@ export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputGridLayoutItem"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={23}>InputGridLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"InputGridLayoutItem"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={24}>InputGridLayoutItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

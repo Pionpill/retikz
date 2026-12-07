@@ -1,4 +1,3 @@
-import type { InputGridLayoutConfig } from '@retikz/layout';
 import { LayoutItemKind } from '@retikz/layout';
 import type { GridLayoutOptions } from '@retikz/layout-vanilla';
 import { gridLayoutInputEmbedAdapter } from '@retikz/layout-vanilla';
@@ -10,7 +9,7 @@ import type { LayoutEmbeddableComponent } from '../shared';
 import { createInputLayoutItems } from '../shared';
 
 /** Grid 布局的 React 属性 */
-export type GridLayoutProps = Omit<InputGridLayoutConfig, 'children'> &
+export type GridLayoutProps = Omit<GridLayoutOptions, 'children'> &
   Readonly<{
     /** 归一化时保留的不透明声明数据 */
     authoring?: unknown;

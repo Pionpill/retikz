@@ -4,25 +4,20 @@ This is the persistent input contract. Factories preserve omitted fields; parse(
 
 ## Component declarations
 
-#### <ApiSourceLink label={"OverlayLayout"} path={"packages/library/layout-react/src/overlay-layout/OverlayLayout.tsx"} startLine={35}>OverlayLayout</ApiSourceLink> / <ApiSourceLink label={"OverlayLayoutProps"} path={"packages/library/layout-react/src/overlay-layout/OverlayLayout.tsx"} startLine={13}>OverlayLayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayLayout"} path={"packages/library/layout-react/src/overlay-layout/OverlayLayout.tsx"} startLine={34}>OverlayLayout</ApiSourceLink> / <ApiSourceLink label={"OverlayLayoutProps"} path={"packages/library/layout-react/src/overlay-layout/OverlayLayout.tsx"} startLine={12}>OverlayLayoutProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
-<DocTab value="members" label="Members">
+<DocTab value="members" label="Direct members">
+
+The remaining members are inherited from `OverlayLayoutOptions`, with `'children'` removed. See “Type definition” for the complete composition.
 
 <ApiTable>
 
-| Member                | Type                                                                                                                                                                                                               | Default                                           | Description                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `alignItems?`         | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | `"center"`                                        | Default vertical alignment inherited by aligned and positioned items.             |
-| `readonly authoring?` | `unknown`                                                                                                                                                                                                          | —                                                 | Opaque authoring data retained during normalization                               |
-| `readonly children?`  | `ReactNode`                                                                                                                                                                                                        | `[]`                                              | Direct children must be overlay layout items; omission creates an empty container |
-| `id?`                 | `string`                                                                                                                                                                                                           | —                                                 | Scene-wide declaration address; does not publish composite geometry.              |
-| `justifyItems?`       | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | `"center"`                                        | Default horizontal alignment inherited by aligned and positioned items.           |
-| `key?`                | `string`                                                                                                                                                                                                           | —                                                 | Sibling identity for reconciliation, defaulting to the string index.              |
-| `overflow?`           | `"visible" \| "clip"`                                                                                                                                                                                              | `"visible"`                                       | Container visual overflow policy.                                                 |
-| `padding?`            | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | Insets from allocation box to content box.                                        |
-| `size?`               | `InputOverlayLayoutConfig['size']`                                                                                                                                                                                 | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | Container allocation size including padding.                                      |
+| Member                | Type        | Default | Description                                                                       |
+| --------------------- | ----------- | ------- | --------------------------------------------------------------------------------- |
+| `readonly authoring?` | `unknown`   | —       | Opaque authoring data retained during normalization                               |
+| `readonly children?`  | `ReactNode` | `[]`    | Direct children must be overlay layout items; omission creates an empty container |
 
 </ApiTable>
 
@@ -35,7 +30,7 @@ export declare const OverlayLayout: {
   (props: OverlayLayoutProps, context?: any): ReactNode;
 };
 
-export type OverlayLayoutProps = Omit<InputOverlayLayoutConfig, 'children'> &
+export type OverlayLayoutProps = Omit<OverlayLayoutOptions, 'children'> &
   Readonly<{
     authoring?: unknown;
     children?: ReactNode;
@@ -145,27 +140,23 @@ export type OverlayLayoutItemProps = OverlayLayoutItemAuthoringProps<InputOverla
 
 ## Direct calls
 
-#### <ApiSourceLink label={"overlayLayout"} path={"packages/library/layout-vanilla/src/overlay-layout.ts"} startLine={36}>overlayLayout</ApiSourceLink> / <ApiSourceLink label={"OverlayLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={45}>OverlayLayoutOptions</ApiSourceLink>
+#### <ApiSourceLink label={"overlayLayout"} path={"packages/library/layout-vanilla/src/overlay-layout.ts"} startLine={36}>overlayLayout</ApiSourceLink> / <ApiSourceLink label={"OverlayLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={50}>OverlayLayoutOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
-<DocTab value="members" label="Members">
+<DocTab value="members" label="Direct members">
+
+The remaining members are inherited from `InputOverlayLayoutConfig`, with `'children'` removed. See “Type definition” for the complete composition.
 
 <ApiTable>
 
-| Member                   | Type                                                                                                                                                                                                               | Default                                           | Description                                                                      |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `alignItems?`            | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | `"center"`                                        | Default vertical alignment inherited by aligned and positioned items.            |
-| `children?`              | `ReadonlyArray<InputOverlayLayoutItem>`                                                                                                                                                                            | `[]`                                              | Authored direct items; omission is treated as an empty list                      |
-| `id?`                    | `string`                                                                                                                                                                                                           | —                                                 | Scene-wide declaration address; does not publish composite geometry.             |
-| `justifyItems?`          | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | `"center"`                                        | Default horizontal alignment inherited by aligned and positioned items.          |
-| `key?`                   | `string`                                                                                                                                                                                                           | —                                                 | Sibling identity for reconciliation, defaulting to the string index.             |
-| `overflow?`              | `"visible" \| "clip"`                                                                                                                                                                                              | `"visible"`                                       | Container visual overflow policy.                                                |
-| `padding?`               | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | Insets from allocation box to content box.                                       |
-| `size?`                  | `InputOverlayLayoutConfig['size']`                                                                                                                                                                                 | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | Container allocation size including padding.                                     |
-| `options` (Parameter)    | `OverlayLayoutOptions`                                                                                                                                                                                             | —                                                 | Container and item input; the input object reference is retained                 |
-| `authoring?` (Parameter) | `unknown`                                                                                                                                                                                                          | —                                                 | Opaque data retained during normalization; omitted input adds no authoring data  |
-| Returns                  | `InputEmbed<OverlayLayoutOptions>`                                                                                                                                                                                 | —                                                 | An InputEmbed consumed by the layout adapter; creation does not solve the layout |
+| Member                   | Type                                    | Default | Description                                                                      |
+| ------------------------ | --------------------------------------- | ------- | -------------------------------------------------------------------------------- |
+| `children?`              | `ReadonlyArray<InputOverlayLayoutItem>` | `[]`    | Authored direct items; omission is treated as an empty list                      |
+| `guides?`                | `LayoutGuides`                          | —       | Runtime guide projection for this instance                                       |
+| `options` (Parameter)    | `OverlayLayoutOptions`                  | —       | Container and item input; the input object reference is retained                 |
+| `authoring?` (Parameter) | `unknown`                               | —       | Opaque data retained during normalization; omitted input adds no authoring data  |
+| Returns                  | `InputEmbed<OverlayLayoutOptions>`      | —       | An InputEmbed consumed by the layout adapter; creation does not solve the layout |
 
 </ApiTable>
 
@@ -180,6 +171,7 @@ export declare const overlayLayout: (
 ) => InputEmbed<OverlayLayoutOptions>;
 
 export type OverlayLayoutOptions = Omit<InputOverlayLayoutConfig, 'children'> & {
+  guides?: LayoutGuides;
   children?: ReadonlyArray<InputOverlayLayoutItem>;
 };
 ```
@@ -188,7 +180,7 @@ export type OverlayLayoutOptions = Omit<InputOverlayLayoutConfig, 'children'> & 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputOverlayLayoutItem"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={26}>InputOverlayLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"InputOverlayLayoutItem"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={27}>InputOverlayLayoutItem</ApiSourceLink>
 
 **Common members**
 
@@ -270,6 +262,8 @@ export declare const overlayLayoutInputEmbedAdapter: InputEmbedAdapter<OverlayLa
 | `key?`              | `string`                                                                                                                                                                                                           | —                                                 | Sibling identity for reconciliation, defaulting to the string index.         |
 | `overflow?`         | `"visible" \| "clip"`                                                                                                                                                                                              | `"visible"`                                       | Container visual overflow policy.                                            |
 | `padding?`          | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | Insets from allocation box to content box.                                   |
+| `paintOnly?`        | `true`                                                                                                                                                                                                             | —                                                 | Draw without publishing names or layout contributions.                       |
+| `pointerEvents?`    | `"none"`                                                                                                                                                                                                           | —                                                 | Disable pointer targeting without changing layout.                           |
 | `size?`             | `IROverlayLayout['size']`                                                                                                                                                                                          | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | Container allocation size including padding.                                 |
 | `input` (Parameter) | `InputOverlayLayoutConfig`                                                                                                                                                                                         | —                                                 | Container and item configuration; Schema parsing applies static defaults     |
 | Returns             | `IROverlayLayout`                                                                                                                                                                                                  | —                                                 | Source IR with the layout namespace and container type; input is not mutated |

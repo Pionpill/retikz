@@ -1,6 +1,7 @@
 import type { IRChild, IRScene, LayoutChildResult } from '@retikz/core';
 import {
   BuiltinLayoutAlignmentGuideName,
+  ChildSchema,
   CompositeBaseSchema,
   defineComposite,
   LayoutAlignmentGuideDimension,
@@ -20,6 +21,7 @@ import {
   LayoutAlignment,
   LayoutItemKind,
   LayoutOverflow,
+  layoutGuides,
   LayoutSizeParticipation,
   overlayLayoutDefinition,
   OverlayPlacementKind,
@@ -241,6 +243,75 @@ describe('布局编译产物', () => {
       ['item:0:1', 'item:0'],
       ['item:0:1', 'item:0'],
     ]);
+  });
+
+  it('默认投影直接使用空轨道、跨轨槽位、物理行、间隔类型和显式定位锚点', () => {
+    const fixed = (value: number) => ({ kind: 'fixed' as const, value });
+    const output = compile([
+      createGridLayout({
+        columns: [fixed(10), fixed(20), fixed(30)],
+        rows: [fixed(8)],
+        columnGap: 2,
+        children: [{ kind: 'grid', column: { start: 0, span: 2 }, child: leaf('span', 32, 8) }],
+      }),
+      createFlexLayout({
+        size: { x: fixed(60), y: fixed(32) },
+        wrap: 'wrap',
+        justifyContent: 'space-between',
+        gap: { column: 2, row: 3 },
+        children: [20, 20, 30].map((width, index) => ({
+          kind: 'flex',
+          shrink: 0,
+          basis: width,
+          child: leaf('f' + index, width, 8),
+        })),
+      }),
+      createOverlayLayout({
+        size: { x: fixed(50), y: fixed(25) },
+        children: [
+          { kind: 'overlay', child: leaf('aligned', 5, 5) },
+          { kind: 'overlay', child: leaf('positioned', 5, 5), placement: { kind: 'positioned', at: { x: 30, y: 15 } } },
+        ],
+      }),
+    ]);
+    const [grid, flex, overlay] = compositeArtifacts(output).map(entry => entry.value);
+    const paths = (artifact: typeof grid) => {
+      const [group] = layoutGuides(artifact, { color: '#123456' });
+      if (group.type !== 'scope' || 'namespace' in group) throw Error('expected guide scope');
+      return group.children.map(child => ChildSchema.parse(child));
+    };
+    const rectangle = (from: Array<number>, to: Array<number>) =>
+      expect.objectContaining({
+        children: expect.arrayContaining([{ type: 'step', kind: 'rectangle', from, to }]),
+      });
+    expect(paths(grid)).toEqual(expect.arrayContaining([rectangle([34, 0], [64, 8]), rectangle([0, 0], [32, 8])]));
+    if (flex.kind !== 'flex') throw Error('expected Flex artifact');
+    expect(flex.lines).toHaveLength(2);
+    expect(new Set(flex.spacing.map(space => space.kind))).toEqual(new Set(['gap', 'distributed']));
+    const flexPaths = paths(flex);
+    for (const line of flex.lines)
+      expect(flexPaths).toContainEqual(
+        rectangle(
+          [line.mainStart, line.crossStart],
+          [line.mainStart + line.mainSize, line.crossStart + line.crossSize],
+        ),
+      );
+    expect(flexPaths).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          style: expect.objectContaining({
+            fill: expect.objectContaining({ kind: 'pattern', rotation: -45, color: '#123456' }),
+          }),
+        }),
+        expect.objectContaining({ style: expect.objectContaining({ stroke: '#123456', dashPattern: [6, 4] }) }),
+      ]),
+    );
+    const overlayPaths = paths(overlay);
+    expect(overlayPaths).toHaveLength(6); // 两个容器框、两个槽位，只有 positioned 项追加两个标记
+    expect(overlayPaths).toContainEqual(rectangle([28, 13], [32, 17]));
+    expect(overlayPaths).toContainEqual(
+      expect.objectContaining({ children: expect.arrayContaining([{ type: 'step', kind: 'move', to: [26, 15] }]) }),
+    );
   });
 
   it('记录 Flex 物理行、编写项目、翻译边界和裁剪溢出', () => {

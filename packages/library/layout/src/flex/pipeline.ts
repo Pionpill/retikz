@@ -26,7 +26,8 @@ import {
   intrinsicAxisProposal,
   measureLayoutAxis,
   rectAxis,
-  replayLayoutChildren,
+  replayPlacedChildren,
+  createLayoutScope,
   requiredSourceChildProbe,
   resolveKnownLayoutContribution,
   resolveLayoutAxisSize,
@@ -346,7 +347,7 @@ export function compileFlexLayout(
     crossProposalFor,
   });
 
-  const scope = replayLayoutChildren(context, placedBySource, allocation, node.overflow);
+  const outputChildren = replayPlacedChildren(context, placedBySource);
 
   const physicalLines = [...lineStates].sort((first, second) => first.crossStart - second.crossStart);
   let alignmentGuides: Array<LayoutAlignmentGuide> | undefined;
@@ -367,22 +368,24 @@ export function compileFlexLayout(
     ];
   }
 
+  const artifact = createFlexLayoutArtifact({
+    placedBySource,
+    allocation,
+    content,
+    node,
+    measured,
+    axes,
+    physicalLines,
+    mainContent,
+    crossContent,
+    mainGap,
+    crossGap,
+  });
+  const scope = createLayoutScope(context, outputChildren, allocation, node.overflow, artifact);
   return {
     children: [scope],
     allocationBounds: allocation,
     ...(alignmentGuides === undefined ? {} : { alignmentGuides }),
-    artifact: createFlexLayoutArtifact({
-      placedBySource,
-      allocation,
-      content,
-      node,
-      measured,
-      axes,
-      physicalLines,
-      mainContent,
-      crossContent,
-      mainGap,
-      crossGap,
-    }),
+    artifact,
   };
 }

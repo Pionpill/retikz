@@ -10,13 +10,13 @@ Neither shared schema supplies a default. FlexLayout uses `0`, Map uses `2`, and
 
 ## Component declarations
 
-#### <ApiSourceLink label={"FlexLayout"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={35}>FlexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutProps"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={13}>FlexLayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayout"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={34}>FlexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutProps"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={12}>FlexLayoutProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Direct members">
 
-The remaining members are inherited from `InputFlexLayoutConfig`, with `'children'` removed. See “Type definition” for the complete composition.
+The remaining members are inherited from `FlexLayoutOptions`, with `'children'` removed. See “Type definition” for the complete composition.
 
 <ApiTable>
 
@@ -36,7 +36,7 @@ export declare const FlexLayout: {
   (props: FlexLayoutProps, context?: any): ReactNode;
 };
 
-export type FlexLayoutProps = Omit<InputFlexLayoutConfig, 'children'> &
+export type FlexLayoutProps = Omit<FlexLayoutOptions, 'children'> &
   Readonly<{
     authoring?: unknown;
     children?: ReactNode;
@@ -114,7 +114,7 @@ export type FlexLayoutItemProps = Omit<InputFlexLayoutItemConfig, 'child' | 'key
 
 ## Direct calls
 
-#### <ApiSourceLink label={"flexLayout"} path={"packages/library/layout-vanilla/src/flex-layout.ts"} startLine={36}>flexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={29}>FlexLayoutOptions</ApiSourceLink>
+#### <ApiSourceLink label={"flexLayout"} path={"packages/library/layout-vanilla/src/flex-layout.ts"} startLine={36}>flexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={30}>FlexLayoutOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -127,6 +127,7 @@ The remaining members are inherited from `InputFlexLayoutConfig`, with `'childre
 | Member                   | Type                                 | Default | Description                                                                      |
 | ------------------------ | ------------------------------------ | ------- | -------------------------------------------------------------------------------- |
 | `children?`              | `ReadonlyArray<InputFlexLayoutItem>` | `[]`    | Authored direct items; omission is treated as an empty list                      |
+| `guides?`                | `LayoutGuides`                       | —       | Runtime guide projection for this instance                                       |
 | `options` (Parameter)    | `FlexLayoutOptions`                  | —       | Container and item input; the input object reference is retained                 |
 | `authoring?` (Parameter) | `unknown`                            | —       | Opaque data retained during normalization; omitted input adds no authoring data  |
 | Returns                  | `InputEmbed<FlexLayoutOptions>`      | —       | An InputEmbed consumed by the layout adapter; creation does not solve the layout |
@@ -141,6 +142,7 @@ The remaining members are inherited from `InputFlexLayoutConfig`, with `'childre
 export declare const flexLayout: (options: FlexLayoutOptions, authoring?: unknown) => InputEmbed<FlexLayoutOptions>;
 
 export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
+  guides?: LayoutGuides;
   children?: ReadonlyArray<InputFlexLayoutItem>;
 };
 ```
@@ -149,7 +151,7 @@ export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputFlexLayoutItem"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={20}>InputFlexLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"InputFlexLayoutItem"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={21}>InputFlexLayoutItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -245,6 +247,65 @@ export type InputFlexLayoutConfig = Omit<IRFlexLayout, 'namespace' | 'type'>;
 
 ```ts
 export type FlexLayoutArtifact = ZodInfer<typeof FlexLayoutArtifactSchema>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"LayoutGuides"} path={"packages/library/layout/src/guides/contract.ts"} startLine={6}>LayoutGuides</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name         | Type / signature                     | Description |
+| ---------- | ------------ | ------------------------------------ | ----------- |
+| Parameters | `artifact`   | `LayoutArtifact`                     | —           |
+|            | `appearance` | `Readonly<{ color: CssColorValue }>` | —           |
+| Returns    | —            | `ReadonlyArray<IRChild>`             | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type LayoutGuides = (
+  artifact: LayoutArtifact,
+  appearance: Readonly<{
+    color: CssColorValue;
+  }>,
+) => ReadonlyArray<IRChild>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"layoutGuides"} path={"packages/library/layout/src/guides/layout-guides.ts"} startLine={7}>layoutGuides</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category | Name | Type / signature         | Description |
+| -------- | ---- | ------------------------ | ----------- |
+| Returns  | —    | `ReadonlyArray<IRChild>` | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const layoutGuides: LayoutGuides;
 ```
 
 </DocTab>

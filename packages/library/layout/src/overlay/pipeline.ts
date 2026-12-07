@@ -11,7 +11,6 @@ import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutI
 import type { LayoutRect } from '../shared';
 import {
   LayoutAlignment,
-  LayoutOverflow,
   alignResolvedLayoutSlot,
   boundedAxisProposal,
   compensatedLayoutSum,
@@ -22,7 +21,7 @@ import {
   findAlignmentGuidePosition,
   finiteAxisContentLimitOf,
   intrinsicAxisProposal,
-  layoutClipOf,
+  createLayoutScope,
   measureLayoutAxis,
   placedGuideCoordinate,
   requiredSourceChildProbe,
@@ -363,10 +362,6 @@ export function compileOverlayLayout(
 
     return context.createScope({ zIndex: placed.authored.zIndex }, [replay]);
   });
-  const scope = context.createScope(
-    node.overflow === LayoutOverflow.Clip ? { clip: layoutClipOf(allocation) } : {},
-    outputChildren,
-  );
 
   const alignedIncluded = placedBySource.filter(
     item =>
@@ -389,10 +384,12 @@ export function compileOverlayLayout(
     ];
   }
 
+  const artifact = createOverlayLayoutArtifact({ placedBySource, allocation, content, node, paintOrder });
+  const scope = createLayoutScope(context, outputChildren, allocation, node.overflow, artifact);
   return {
     children: [scope],
     allocationBounds: allocation,
     ...(alignmentGuides === undefined ? {} : { alignmentGuides }),
-    artifact: createOverlayLayoutArtifact({ placedBySource, allocation, content, node, paintOrder }),
+    artifact,
   };
 }

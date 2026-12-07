@@ -1,4 +1,3 @@
-import type { InputFlexLayoutConfig } from '@retikz/layout';
 import { LayoutItemKind } from '@retikz/layout';
 import type { FlexLayoutOptions } from '@retikz/layout-vanilla';
 import { flexLayoutInputEmbedAdapter } from '@retikz/layout-vanilla';
@@ -10,7 +9,7 @@ import type { LayoutEmbeddableComponent } from '../shared';
 import { createInputLayoutItems } from '../shared';
 
 /** Flex 布局的 React 属性 */
-export type FlexLayoutProps = Omit<InputFlexLayoutConfig, 'children'> &
+export type FlexLayoutProps = Omit<FlexLayoutOptions, 'children'> &
   Readonly<{
     /** 归一化时保留的不透明声明数据 */
     authoring?: unknown;

@@ -1,6 +1,7 @@
 import type {
   InputFlexLayoutConfig,
   InputFlexLayoutItemConfig,
+  LayoutGuides,
   InputGridLayoutConfig,
   InputGridLayoutItemConfig,
   InputOverlayLayoutConfig,
@@ -27,6 +28,8 @@ export type InputOverlayLayoutItem = InputLayoutItem<InputOverlayLayoutItemConfi
 
 /** Vanilla FlexLayout authoring 输入 */
 export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
+  /** 当前实例的运行时辅助绘制投影 */
+  guides?: LayoutGuides;
   /** 作者声明的直属子项，省略时按空列表处理
    * @default []
    */
@@ -35,6 +38,8 @@ export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
 
 /** Vanilla GridLayout authoring 输入 */
 export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
+  /** 当前实例的运行时辅助绘制投影 */
+  guides?: LayoutGuides;
   /** 作者声明的直属子项，省略时按空列表处理
    * @default []
    */
@@ -43,6 +48,8 @@ export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
 
 /** Vanilla OverlayLayout authoring 输入 */
 export type OverlayLayoutOptions = Omit<InputOverlayLayoutConfig, 'children'> & {
+  /** 当前实例的运行时辅助绘制投影 */
+  guides?: LayoutGuides;
   /** 作者声明的直属子项，省略时按空列表处理
    * @default []
    */
