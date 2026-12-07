@@ -25,9 +25,22 @@ description: 深入 Coordinate、Node、Path、Scope 四类基础元素如何沿
 
 四类基础元素里，坐标执行器 <ApiSourceLink label="executeWeaveCoordinate" path="packages/kernel/reconciler/src/weave/element/coordinate/compile.ts" startLine={12}>`executeWeaveCoordinate`</ApiSourceLink> 结构最精简：它只求取命名参考点，不生成视觉图元，因此只有 `resolve` 与 `compile` 两段短路，不含 `prepare` 局部切片层。
 
-- **拓扑依赖与消费关系**：消费相对定位引用到的目标节点或坐标，以及根布局默认间距 `nodeDistance` 与祖先变换链 `scopeChain`；向所属命名空间发布命名参考点，供同层或后续 `Path` 端点、相对定位的 `Node` / `Coordinate` / `Scope` 消费。
-- **`resolve` 短路**：在无旧诊断前提下仅比对 `child` 与 `runtime.context.layout.nodeDistance`，一致时直接复用 `CanonicalCoordinate`。
-- **`compile` 短路**：再比对 `compareCanonicalCoordinates`、`scopeChain` 与 `matchWeaveReferences(previousReads)`，全部成立时回灌资源并直接复用 `CompiledCoordinate`。
+### 拓扑依赖与消费关系
+
+Coordinate 在依赖图中扮演纯位置参考点的角色：既可能依赖上游已有元素和外部配置来算出自己的位置，也会把算出的位置提供给下游元素与容器使用。具体分为三类关系：
+
+- **依赖**：受坐标表达式所引用的目标元素影响，例如通过相对定位或极坐标原点指向的已有 Node、Coordinate 或命名 Scope；只要这些目标的位置或边界变化，当前坐标就需要重新校验。
+- **消费**：坐标求值后会向当前命名空间发布命名参考点，供同层或后续的 Path 端点以及使用相对定位的 Node、Coordinate、Scope 引用；同时也会把位置汇总给直接父 Scope，参与包络计算与布局分配。
+- **上下文**：除元素自身声明外，还受两处环境配置影响——解析阶段依赖全局布局默认间距 `nodeDistance`（用于补全未显式填写偏移量的相对定位），编译与位置发布阶段依赖祖先 Scope 累积的坐标变换（平移、缩放、旋转等）；由于不产出视觉图元，主题模式与节点、路径的默认样式变化都不会波及它。
+
+### resolve 与 compile 短路
+
+由于没有文本测量、样式发射等重计算步骤，Coordinate 的复用直接按“先看解析、再看编译”两步顺序判定，且两步都以“上一轮没有产生编译告警”为前提（虚线表示命中短路，实线表示未命中进入重算）：
+
+<ComponentPreview files="coordinate-reuse-flow" mode="simple" type="flow" />
+
+1. **`resolve` 阶段短路**：先核对坐标自身的输入声明和全局默认间距 `nodeDistance` 是否都没变化。两者一致时，说明规范化后的坐标配置必然与上一轮相同，直接沿用旧的解析结果，跳过重新补全默认值与规范化位置的过程；只要其中任一项有改动，就重新执行解析，生成新的规范化坐标。
+2. **`compile` 阶段短路**：拿到本轮规范化结果（无论是直接沿用还是刚刚重算出来的）后，再核对三件事——规范化后的坐标配置是否与上一轮等价、祖先 Scope 累积的坐标变换是否一致，以及上一轮求坐标时读取过的所有外部目标是否仍然解析到相同位置。哪怕前面因为配置波动重跑了一次解析，只要这三项全部成立，就说明最终落点不会变，直接恢复上一轮关联资源并复用旧的编译结果；只要有任意一项失效，才重新求取局部坐标，并顺手记录本轮新读取的外部目标名称，供下一次更新核对。
 
 ## Node 阶段复用
 
@@ -57,11 +70,11 @@ Node 既通过 `referenceReads` 和继承链消费上游定位与样式，又对
 
 ### resolve 阶段复用
 
-当 `child` 或继承上下文发生变化时，`executeWeaveNode` 首先判断是否需要重新执行 `resolveNode`：
+在决定是否重跑 `resolveNode` 时，Weave 按三层机制逐级收窄开销：
 
-1. **整体短路条件**：同时满足存在旧 `priorResolve.value`、上轮无编译告警（`previousCompile.diagnostics.length === 0`）、窄解析上下文等价（`theme.mode` 相同且 `nodeDefaults` 结构等价，Path/Scope 等无关默认值变化不触发），以及 `child` 与旧 `priorResolve.input` 结构等价。全部成立时直接沿用旧 `CanonicalNode`，跳过 `resolveNode`。
-2. **局部保标签优化**（`keepLabels`）：若窄解析上下文未变，但编辑仅改动了 `style.fill`、`label` 引用未变且文字颜色未采用依赖背景填充的对比色模式（`NodeTextColor.Contrast`），Weave 会临时剥离 `label` 只重跑主体解析，再将旧 `before.labels` 拼回新 `canon`，跳过标签重解析。
-3. **等价子对象引用保活**（<ApiSourceLink label="retainCanonicalNode" path="packages/kernel/reconciler/src/weave/element/node/compare.ts" startLine={71}>`retainCanonicalNode`</ApiSourceLink>）：重跑 `resolveNode` 后，逐成员（`text`、`layout`、`style`、`shape`、`boundary`、`labels`、`animations`、`aliasIds`、`meta`）对比新旧结果，将未变子成员替换回旧对象引用，让下游 `compile` 与 `prepare` 阶段可直接按引用快速判等。
+1. **整体短路**：核对节点自身声明与实际消费的窄解析上下文（主题模式与节点默认值，Path / Scope 等无关默认配置变化不触发）；两者均等价时直接沿用旧解析结果，跳过整个 `resolveNode`。
+2. **局部保标签优化**：当解析上下文未变，且本次编辑仅改动了不影响标签的内容（例如只调整背景填充色）时，Weave 只重跑节点主体解析并沿用原有标签结果，跳过标签重解析。
+3. **等价子对象引用保活**：必须重跑 `resolveNode` 后，通过 <ApiSourceLink label="retainCanonicalNode" path="packages/kernel/reconciler/src/weave/element/node/compare.ts" startLine={71}>`retainCanonicalNode`</ApiSourceLink> 逐项比对新旧规范化子成员，将未变部分换回旧对象引用，让下游编译与切片判定可以直接按引用快速判等。
 
 ### compile 阶段整体复用
 
@@ -76,82 +89,87 @@ Node 既通过 `referenceReads` 和继承链消费上游定位与样式，又对
 
 ### prepare 缓存部分复用
 
-整体编译未命中时，只要存在旧产物、上轮无诊断且 `proposal` 未变，`executeWeaveNode` 就在 `observeReferences` 包裹下调用 `compileWeaveNode`，按主体布局是否仍有效把 `PreparedNodeCompilation` 拆成两条路径交给 Core（实线为判定与切片组装，虚线为传回 Core 的预计算切片）：
+整体编译无法直接复用时，只要父容器的布局提案未变，Weave 仍会把旧编译结果拆成更细的预计算切片交回 Core，同时记录这一轮实际读取的外部名称，避免把整颗节点推倒重算。具体按“节点自身的几何排版（尺寸与定位，即 Core 的 `layout` 阶段）是否依然有效”分成两条复用路径（实线为判定与切片组装，虚线为传回 Core 的预计算切片）：
 
 <ComponentPreview files="node-prepared-flow" mode="simple" type="flow" />
 
-- **分支 A：布局输入已变或引用失效**（`!referencesValid` 或 <ApiSourceLink label="compareNodeLayoutInputs" path="packages/kernel/reconciler/src/weave/element/node/compare.ts" startLine={57}>`compareNodeLayoutInputs`</ApiSourceLink> 不成立，例如移动节点或目标变更）：先用 <ApiSourceLink label="compareNodeMeasurementInputs" path="packages/kernel/reconciler/src/weave/element/node/compare.ts" startLine={29}>`compareNodeMeasurementInputs`</ApiSourceLink>（忽略位置，只看形状、非位置布局与正文）检查测量输入；成立则传入 `layout.content` 与 `layout.frame` 跳过正文测量和外框求解，同时按索引逐项比对标签文本，为未变标签传入 `layout.labels[i].measurement`。
-- **分支 B：主体布局输入仍有效**（`referencesValid && compareNodeLayoutInputs` 成立，例如仅改颜色、描边、透明度或单个标签）：先重播一次位置求值（`evaluatePosition` / `evaluatePositionTargetWorld`）补齐依赖读取记录，再分别组装 `layout` 与 `emit` 切片，并通过 `restoreDrawing` 只将**被复用图元实际引用到**的渐变或裁剪资源回灌进当前工作区（避免把已替换旧样式的废弃资源带进新 `Scene`）。
+- **分支 A：节点几何排版或外部引用已变**（例如拖拽移动了节点，或它依赖的参考目标移动了）：虽然节点最终落点必须重算，但只要形状、尺寸配置与正文文本没变，就能直接复用旧的文本测量与外框尺寸，省去昂贵的文字排版计算；同样地，文案没变的标签也能继续沿用各自的文字测量结果。
+- **分支 B：主体几何排版依然有效**（例如只改填充色、描边、透明度，或只改某一个标签）：主体的测量、外框乃至最终落点都可以直接沿用，只重绘真正变化的那一小块图元（外框、正文或单个标签）；由于跳过了常规的位置求值，Weave 会补录一次外部位置依赖读取，并只把**被复用图元实际用到的**渐变或裁剪资源恢复到当前工作区，防止已被替换的旧样式残留进新 `Scene`。
 
-下表汇总了 `PreparedNodeCompilation` 各可复用切片的判定依据与省下的计算：
+下表汇总了 `PreparedNodeCompilation` 各可复用切片的适用条件与省下的计算：
 
-| 可复用切片                                       | 判定依据                                                                                | 跳过的 Core 计算                               |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `layout.content` / `layout.frame`                | `compareNodeMeasurementInputs` 成立（忽略 `position`）                                  | 正文宿主文字测量与形状外框尺寸求解             |
-| `layout.placement`                               | `compareNodeLayoutInputs` 与引用有效，且标签未变或位置为字面量坐标（`stablePlacement`） | 节点最终放置定位                               |
-| `layout.labels[i]`                               | 同槽标签结构等价复用整项布局；仅文本等价时复用 `measurement`                            | 标签文字测量与排版                             |
-| `emit.frame` / `emit.content` / `emit.labels[i]` | `stablePlacement` 下分别比对 `style`、`opacity` + `text`、单标签结构 + `opacity`        | 未受影响子图元的发射构造（并按需精确回灌资源） |
+| 可复用切片                                       | 适用条件                                                   | 省下的计算                                     |
+| ------------------------------------------------ | ---------------------------------------------------------- | ---------------------------------------------- |
+| `layout.content` / `layout.frame`                | 仅位置变化，形状、尺寸与正文内容均未变                     | 正文文字测量与形状外框尺寸求解                 |
+| `layout.placement`                               | 主体几何排版与外部引用均有效，且标签未变或节点使用字面坐标 | 节点最终放置定位                               |
+| `layout.labels[i]`                               | 单个标签完全未变复用整项排版；仅文案未变则复用文字测量     | 对应标签的文字测量与排版                       |
+| `emit.frame` / `emit.content` / `emit.labels[i]` | 节点落点稳定时，按外观样式、正文与单个标签分别判定         | 未受影响子图元的发射构造（并按需精确恢复资源） |
 
 ## Path 阶段复用
 
-路径执行器 <ApiSourceLink label="executeWeavePath" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={177}>`executeWeavePath`</ApiSourceLink> 与 <ApiSourceLink label="preparePathCompilation" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={71}>`preparePathCompilation`</ApiSourceLink> 同样遵循三层漏斗：解析阶段受 `pending.path`、`scopeDefaults.path` 与 `theme.mode` 影响；编译阶段受 `scopeChain`、`referenceReads` 与上轮诊断守卫影响。下图展示 Path 整条复用与短路流程：
+路径执行器 <ApiSourceLink label="executeWeavePath" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={177}>`executeWeavePath`</ApiSourceLink> 与 <ApiSourceLink label="preparePathCompilation" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={71}>`preparePathCompilation`</ApiSourceLink> 同样沿三层漏斗逐级短路，只是求值推迟到所有命名目标就绪后的 `output` 阶段。下图展示 Path 的整条复用主链：
 
 <ComponentPreview files="path-reuse-flow" mode="simple" type="flow" />
 
 ### 拓扑依赖与消费关系
 
-Path 在延迟的 `output` 阶段读取各类命名目标与外层环境，但自身不向外发布名称，产出直接交给父 Scope 与根场景：
+Path 在延迟的 `output` 阶段读取各类命名目标与外层环境，自身不对外发布名称，编译产物直接交由父 Scope 与根场景汇总：
 
 <ComponentPreview files="path-topology-block" mode="simple" type="code" />
 
 ### resolve 与 compile 整体复用
 
-- **`resolve` 短路**：`priorResolve.value` 存在、上轮无诊断且 `path`、`pathDefaults`、`theme.mode` 均等价时直接沿用旧 `PathResolution`；未命中时重跑 `resolvePath` 并经 `retainPathResolution` 保留等价子引用。
-- **`compile` 整体短路与两项专项优化**：
-  - 诊断守卫通过、`scopeChain` 一致、`matchWeaveReferences` 有效且 `comparePathResolutions` 等价时，回灌资源并返回 `reused: true`。
-  - **局部折线变换快路径**：对于无引用、无装饰的纯坐标折线（<ApiSourceLink label="isLocalPolyline" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={57}>`isLocalPolyline`</ApiSourceLink>），即便 `scopeChain` 改动，只要重新绑定世界参考点后反投影得到的局部点与旧值一致，仍直接复用整条描边。
-  - **首帧纯字面量路径懒绑定**：首次增量挂载且遇到无变换纯字面量路径时，跳过同步构建路径目标映射表，改用惰性 `getter` 挂入 `deferPathTargets` 留待提交后按 `4 ms` 时间片预热（详见[增量 / 依赖调度](/kernel/packages/reconciler/weave-scheduling)）。
+1. **`resolve` 短路**：仅比对路径自身声明、Path 默认样式与主题模式；三者未变时直接沿用旧解析结果，未命中才重跑 `resolvePath`，并为未变子成员保留旧对象引用供下游快速判等。
+2. **`compile` 整体短路**：规范化结果、祖先变换链与所有历史目标引用都仍有效时，直接恢复旧绘制资源并复用整条路径。
+3. **局部折线变换快路径**：对于无外部引用、无箭头与装饰的纯坐标折线（<ApiSourceLink label="isLocalPolyline" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={57}>`isLocalPolyline`</ApiSourceLink>），即便祖先变换链改动，只要重新映射回局部坐标后的折点未变，仍可直接复用整条描边。
+4. **首帧纯字面量路径懒绑定**：首次增量挂载遇到无变换的纯字面量路径时，先跳过同步构建目标映射表，延后到提交后按 `4 ms` 时间片后台预热（详见[增量 / 依赖调度](/kernel/packages/reconciler/weave-scheduling)）。
 
 ### prepare 缓存部分复用
 
-整体编译未命中时，`preparePathCompilation` 把标准描边路径拆成四个递进层次对接 Core 的 `PreparedPathCompilation`：
+整体编译无法复用时，Weave 会把标准描边路径拆成四个递进层次交给 Core 的 `PreparedPathCompilation`，按需只重算变化层并只恢复被复用图元用到的绘制资源：
 
-| 复用层次                             | 成立条件                                                                                             | 复用的 Core 产物                                                           |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 目标绑定（`targets`）                | 名称引用均有效且各步骤几何（不含步骤标签）等价                                                       | `prepared.targets` 与 `originalMetrics`                                    |
-| 几何与弧长（`geometry`）             | 目标绑定成立且 `cornerRadius` 未变                                                                   | `layout.geometry`、`layout.metrics`、`layout.positions`                    |
-| 路径标签与标记（`labels` / `marks`） | 按宿主标签、步骤标签与标记下标逐槽比对文本、透明度和几何                                             | 逐槽复用 `measurement`、`placement`、`content` 与完整标签组 `overall` 图元 |
-| 主体描边与箭头（`body` / `arrows`）  | 几何与非填色属性等价则复用 `layout.body`；描边与填充 paint 也等价则复用 `emit.body` 与 `emit.arrows` | 纯换色不重算曲线打断与几何布局；仅改标签不重绘主体描边                     |
+| 复用层次                             | 适用条件                                                       | 省下的计算                                                     |
+| ------------------------------------ | -------------------------------------------------------------- | -------------------------------------------------------------- |
+| 目标绑定（`targets`）                | 外部目标引用均有效，且各路径步骤的几何（不含步骤标签）未变     | 跳过路径端点与途径目标的重新绑定及原始弧长计算                 |
+| 几何与弧长（`geometry`）             | 目标绑定有效且圆角半径未变                                     | 跳过曲线离散、弧长采样与路径坐标计算                           |
+| 路径标签与标记（`labels` / `marks`） | 按宿主标签、步骤标签与标记顺序逐槽比对文案、透明度与几何       | 逐槽复用文字测量、标签定位与未变标签组图元                     |
+| 主体描边与箭头（`body` / `arrows`）  | 几何与非填色属性未变复用主体几何；描边与填充色也未变则复用图元 | 纯换色不重算曲线打断与主体几何；仅改标签时不重绘主体描边与箭头 |
 
-自定义 Path Definition 回调可能不调用标准描边发射，因此当 `current.stroke === undefined` 时，`preparePathCompilation` 会主动清空 `prepared.stroke.emit` 与待回灌图元列表，避免提前向工作区写入未消费的绘制资源。
+自定义路径定义可能不走标准描边发射流程，此时 Weave 会主动清空描边图元切片与对应的资源恢复列表，避免把未消费的旧绘制资源提前写进工作区。
 
 ## Scope 阶段复用
 
-Scope 的计算天然分成“进入子项前（继承）”与“子项返回后（包络与裁剪）”两段，外部影响涵盖自身属性 `origin.own`、父继承样式 `inheritedStyle`、祖先 `scopeChain`、直接子项布局数组 `layouts`、子图元数、预解析裁剪路径 `preResolvedClipPath`、历史 `referenceReads` 与诊断守卫。下图概括了 Scope 跨进入与返回两段的完整复用主链：
+Scope 的计算天然分成“进入子项前（合并并下发继承配置）”与“子项返回后（汇总包络与裁剪）”两段。下图概括了 Scope 跨这两段的完整复用主链：
 
 <ComponentPreview files="scope-reuse-flow" mode="simple" type="flow" />
 
 ### 拓扑依赖与消费关系
 
-Scope 处于容器树枢纽位置：向下向后代传递继承样式与变换链，向上向外部消费者与父容器发布包络与聚合输出：
+Scope 处于容器树枢纽位置：向下向后代传递继承样式与变换链，向外发布包络几何供引用，并向上向父容器交付封闭子输出：
 
 <ComponentPreview files="scope-topology-block" mode="simple" type="code" />
 
+从上图可以看到，同一个子元素既出现在 Scope 的下游（消费继承环境），又出现在 Scope 的上游（向 Scope 贡献局部几何），但两者**不会形成依赖环**——因为 Scope 的完整执行被严格拆成单向的三段：
+
+1. **上下文继承**（进入前）：Scope 先只依赖自身配置与父级环境，合并出新的默认样式、主题与变换链并向下分发；此时完全不读取任何子项几何。这一步能否命中复用，直接决定后代元素能否拿到稳定的上下文引用，避免整棵子树因上下文波动被唤醒。
+2. **元素编译**：后代元素消费这份继承上下文，各自完成 `resolve`、`compile` 与 `prepare` 切片复用，并产出自身的局部几何与图元。
+3. **包络与收尾**（返回后）：等直接子项全部算完后，Scope 再收集子项几何计算容器包络、裁剪并对外发布，不再反向改写进入前已经下发的继承上下文；如果子项复用后几何没有变化，这一步的包络与裁剪也能随之短路复用。
+
 ### 进入前 resolve 与返回后 compile / prepare 复用
 
-1. **进入前 `resolve` 复用**：<ApiSourceLink label="resolveWeaveScope" path="packages/kernel/reconciler/src/weave/element/scope/compile.ts" startLine={26}>`resolveWeaveScope`</ApiSourceLink> 在遍历后代前比对自身输入、`inheritedStyle` 与无诊断守卫，命中则直接复用 `CanonicalScope`（未命中时经 `retainCanonicalScope` 保留等价子引用），确保后代拿到稳定的继承对象引用。
-2. **返回后 `compile` 整体与切片复用**：<ApiSourceLink label="executeWeaveScope" path="packages/kernel/reconciler/src/weave/element/scope/compile.ts" startLine={57}>`executeWeaveScope`</ApiSourceLink> 先检查整块编译短路（`compareScopeCompileProperties`、`compareScopeCompileInputs`、`matchWeaveReferences` 及新旧诊断为空）；未命中时，再按 `prepare` 思路独立检查两项局部切片：
-   - **`layout` 复用**：无历史引用读取、包络/变换/`id`/`boundingShape` 配置及子布局输入均未变时直接复用旧 `layout`；
-   - **`emit.clip` 复用**：裁剪配置与 `preResolvedClipPath` 未变时复用旧裁剪图元，并按需回灌其裁剪资源。
+1. **进入前 `resolve` 复用**：<ApiSourceLink label="resolveWeaveScope" path="packages/kernel/reconciler/src/weave/element/scope/compile.ts" startLine={26}>`resolveWeaveScope`</ApiSourceLink> 在遍历后代前核对 Scope 自身配置与父级继承样式；未变时直接沿用旧解析结果（重算时也为未变子成员保留旧对象引用），确保后代拿到稳定的继承上下文。
+2. **返回后 `compile` 整体与切片复用**：<ApiSourceLink label="executeWeaveScope" path="packages/kernel/reconciler/src/weave/element/scope/compile.ts" startLine={57}>`executeWeaveScope`</ApiSourceLink> 在子项算完返回后，先核对自身配置、子项几何输入、外层变换、裁剪与外部引用是否全部等价，命中则直接复用整块包络与裁剪结果；未命中时再独立检查两项局部切片：
+   - **包络几何复用**（`layout`）：不依赖外部名称引用，且包络形状、变换、标识配置与子项几何均未变时，直接复用旧的容器包络与定位结果；
+   - **裁剪图元复用**（`emit.clip`）：裁剪配置与预解析裁剪路径未变时，复用旧裁剪图元并按需恢复其裁剪资源。
 
 ### 矩形包络 O(k) 增量更新
 
-当 `layout` 无法整块复用且矩形包络子项发生局部移动时，<ApiSourceLink label="updateWeaveScopeEnvelope" path="packages/kernel/reconciler/src/weave/element/scope/envelope.ts" startLine={10}>`updateWeaveScopeEnvelope`</ApiSourceLink> 尝试按变化子项数 `O(k)` 做增量更新，只在必要时回退全量扫描（实线为 `O(k)` 增量快路径，虚线为安全全量回退）：
+当容器包络无法整块复用，且矩形包络内部仅有局部子项移动时，<ApiSourceLink label="updateWeaveScopeEnvelope" path="packages/kernel/reconciler/src/weave/element/scope/envelope.ts" startLine={10}>`updateWeaveScopeEnvelope`</ApiSourceLink> 会按变化子项数 `O(k)` 做增量更新，只在边界可能收缩或出现平局时回退全量扫描（实线为 `O(k)` 增量快路径，虚线为安全全量回退）：
 
 <ComponentPreview files="scope-envelope-flow" mode="simple" type="flow" />
 
-- **增量快路径**：子布局数组长度未变，且每个发生变化子项在移动前的旧边界**严格位于旧包络内部**（不贴合 `minX` / `minY` / `maxX` / `maxY` 任何支撑边），并且移动后的新边界也没有恰好贴平旧边界，此时直接用 `mergeScopeEnvelopeBounds` 把新极值并入旧包络。
-- **安全回退全量重算**：只要子项数量变化、某个移动子项原先贴在旧包络边上（可能令包络收缩失去支撑），或新边界恰好与旧边界平局（避免改变 `-0` / `+0` 符号与声明顺序决定的边界选择），立即回退调用完整的 `calculateScopeEnvelopeBounds`。
+- **增量快路径**：子项数量未变，且每个移动子项在移动前的旧边界**严格位于旧包络内部**（不贴合上下左右任一支撑边），移动后的新边界也没有恰好贴平旧边界；此时只需把变化子项的新极值直接并入旧包络。
+- **安全回退全量重算**：只要子项数量变化、某个移动子项原先贴在旧包络边上（移动后可能让包络收缩），或新边界恰好与旧边界重合，就立即回退全量扫描重算，保证边界与极端平局结果和全量编译完全一致。
 
 ## 延伸阅读
 
