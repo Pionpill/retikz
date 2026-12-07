@@ -1,7 +1,7 @@
-import type { CompositeDefinition, CoreDependencyProvider, CompositeArtifactOf } from '@retikz/core';
+import type { CompositeArtifactOf, CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 
-import { LAYOUT_NAMESPACE } from '../shared';
+import { LAYOUT_NAMESPACE, createLayoutCompositeProvider } from '../shared';
 import { compileFlexLayout } from './pipeline';
 import { FlexLayoutArtifactSchema, FlexLayoutSchema } from './schema';
 import type { FlexLayoutArtifact, IRFlexLayout, InputFlexLayoutConfig } from './types';
@@ -33,14 +33,5 @@ export const createFlexLayout = (input: InputFlexLayoutConfig): IRFlexLayout => 
   ...input,
 });
 
-const makeFlexLayoutDefinition = () => flexLayoutDefinition;
-
 /** FlexLayout 的 Core Composite dependency provider */
-export const flexLayoutProvider: CoreDependencyProvider = Object.freeze({
-  key: Object.freeze({
-    capability: 'composite',
-    namespace: flexLayoutDefinition.namespace,
-    type: flexLayoutDefinition.type,
-  }),
-  makeDefinition: makeFlexLayoutDefinition,
-});
+export const flexLayoutProvider: CoreDependencyProvider = createLayoutCompositeProvider(flexLayoutDefinition);

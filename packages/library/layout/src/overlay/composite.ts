@@ -1,10 +1,10 @@
-import type { CompositeDefinition, CoreDependencyProvider, CompositeArtifactOf } from '@retikz/core';
+import type { CompositeArtifactOf, CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 
-import { LAYOUT_NAMESPACE } from '../shared';
+import { LAYOUT_NAMESPACE, createLayoutCompositeProvider } from '../shared';
 import { compileOverlayLayout } from './pipeline';
 import { OverlayLayoutArtifactSchema, OverlayLayoutSchema } from './schema';
-import type { IROverlayLayout, OverlayLayoutArtifact, InputOverlayLayoutConfig } from './types';
+import type { IROverlayLayout, InputOverlayLayoutConfig, OverlayLayoutArtifact } from './types';
 
 /** Layout OverlayLayout 的官方 Core layout-aware composite definition */
 export const overlayLayoutDefinition: CompositeDefinition<
@@ -33,14 +33,5 @@ export const createOverlayLayout = (input: InputOverlayLayoutConfig): IROverlayL
   ...input,
 });
 
-const makeOverlayLayoutDefinition = () => overlayLayoutDefinition;
-
 /** OverlayLayout 的 Core Composite dependency provider */
-export const overlayLayoutProvider: CoreDependencyProvider = Object.freeze({
-  key: Object.freeze({
-    capability: 'composite',
-    namespace: overlayLayoutDefinition.namespace,
-    type: overlayLayoutDefinition.type,
-  }),
-  makeDefinition: makeOverlayLayoutDefinition,
-});
+export const overlayLayoutProvider: CoreDependencyProvider = createLayoutCompositeProvider(overlayLayoutDefinition);

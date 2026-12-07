@@ -5,7 +5,6 @@ import {
   LayoutAxisSizeKind,
   contentRectOf,
   measureLayoutChild,
-  resolveLayoutSpacing,
   resolvePairedFlowIntrinsicMainProfile,
   resolvePairedFlowPlan,
   translatePairedFlowPlan,
@@ -103,7 +102,7 @@ const compileLegendRamp = (
   });
 
   const localStructure = createLegendRampStructure(ramp, sampleMeasured.natural, measuredTicks);
-  const padding = resolveLayoutSpacing(node.padding);
+  const padding = node.padding;
   const paddingX = paddingAxisSize(padding, 'x');
   const paddingY = paddingAxisSize(padding, 'y');
 
@@ -206,7 +205,7 @@ export const compileLegend = (
     };
   });
 
-  const padding = resolveLayoutSpacing(node.padding);
+  const padding = node.padding;
   const paddingX = paddingAxisSize(padding, 'x');
   const paddingY = paddingAxisSize(padding, 'y');
   const hasBody = measured.length > 0;

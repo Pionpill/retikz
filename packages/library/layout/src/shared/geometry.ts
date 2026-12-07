@@ -1,6 +1,5 @@
-import type { IRBoxSpacing, IRClip, LayoutAxisProposal } from '@retikz/core';
-import { resolveBoxSpacing } from '@retikz/core';
-import type { BoundsRect } from '@retikz/math';
+import type { IRClip, LayoutAlignmentGuideDimension, LayoutAxisProposal } from '@retikz/core';
+import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import { LayoutAlignment, LayoutAxisSizeKind } from './constants';
@@ -10,16 +9,7 @@ import type { IRLayoutAxisSize } from './types';
 export type LayoutRect = Readonly<BoundsRect>;
 
 /** Layout solver 使用的四边 spacing */
-export type LayoutInsets = Readonly<{
-  /** 上侧边距 */
-  top: number;
-  /** 右侧边距 */
-  right: number;
-  /** 下侧边距 */
-  bottom: number;
-  /** 左侧边距 */
-  left: number;
-}>;
+export type LayoutInsets = Readonly<BoundsInsets>;
 
 /** 以 content-box、target、anchor 与 offset 构造 positioned child slot */
 export type InputPositionedLayoutSlot = Readonly<{
@@ -179,10 +169,6 @@ export const resolveLayoutAxisSize = (input: InputLayoutAxisSizeResolution): Lay
   };
 };
 
-/** 把作者 spacing 规范化为完整四边值 */
-export const resolveLayoutSpacing = (value: number | IRBoxSpacing | undefined): LayoutInsets =>
-  resolveBoxSpacing(value, 0);
-
 /** 以内边距从 container allocation 得到 content rect */
 export const contentRectOf = (allocation: LayoutRect, padding: LayoutInsets): LayoutRect =>
   finiteLayoutRect(
@@ -207,35 +193,50 @@ export const outsetLayoutRect = (rect: LayoutRect, margin: LayoutInsets): Layout
     'Outset rect',
   );
 
+/** 在可用槽位长度内按 alignment 计算子槽位起点 */
+export const alignedSlotStart = (
+  start: number,
+  availableSize: number,
+  slotSize: number,
+  alignment: LayoutAlignment,
+): number => {
+  if (alignment === LayoutAlignment.End || alignment === LayoutAlignment.LastBaseline) {
+    return start + availableSize - slotSize;
+  }
+
+  if (alignment === LayoutAlignment.Center) return start + (availableSize - slotSize) / 2;
+
+  return start;
+};
+
 /** 计算真实 child allocation bounds 放入父 slot 所需的单轴 translation */
 export const alignAllocationInSlot = (
   slot: LayoutRect,
   allocation: LayoutRect,
-  axis: 'x' | 'y',
+  axis: LayoutAlignmentGuideDimension,
   alignment: LayoutAlignment,
 ): number => {
-  const slotStart = axis === 'x' ? slot.x : slot.y;
-  const slotSize = axis === 'x' ? slot.width : slot.height;
-  const allocationStart = axis === 'x' ? allocation.x : allocation.y;
-  const allocationSize = axis === 'x' ? allocation.width : allocation.height;
-  if (alignment === LayoutAlignment.End || alignment === LayoutAlignment.LastBaseline) {
-    return slotStart + slotSize - allocationStart - allocationSize;
-  }
+  const slotAxis = rectAxis(slot, axis);
+  const allocationAxis = rectAxis(allocation, axis);
 
-  if (alignment === LayoutAlignment.Center) {
-    return slotStart + slotSize / 2 - allocationStart - allocationSize / 2;
-  }
-
-  return slotStart - allocationStart;
+  return alignedSlotStart(slotAxis.start, slotAxis.size, allocationAxis.size, alignment) - allocationAxis.start;
 };
 
 /** 为 container allocation 构造 Core rect clip，零尺寸表示空裁剪区域 */
-export const layoutClipOf = (size: Readonly<{ width: number; height: number }>): IRClip => {
+export const layoutClipOf = (size: Pick<LayoutRect, 'width' | 'height'>): IRClip => {
   finiteNonNegative(size.width, 'clip width');
   finiteNonNegative(size.height, 'clip height');
   return { kind: 'rect', params: { x: 0, y: 0, width: size.width, height: size.height } };
 };
 
+/** 物理轴上的起点与尺寸 */
+export type LayoutAxisSpan = {
+  /** 轴起点坐标 */
+  start: number;
+  /** 轴方向尺寸 */
+  size: number;
+};
+
 /** 读取 allocation rect 的物理轴起点和尺寸 */
-export const rectAxis = (rect: LayoutRect, axis: 'x' | 'y'): Readonly<{ start: number; size: number }> =>
+export const rectAxis = (rect: LayoutRect, axis: LayoutAlignmentGuideDimension): LayoutAxisSpan =>
   axis === 'x' ? { start: rect.x, size: rect.width } : { start: rect.y, size: rect.height };

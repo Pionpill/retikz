@@ -12,119 +12,53 @@ import {
   LayoutIntrinsicMode,
 } from '@retikz/core';
 
-import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import type { LayoutRect } from '../shared';
 import {
   LayoutAlignment,
   LayoutAxisSizeKind,
-  LayoutOverflow,
+  boundedAxisProposal,
   compensatedLayoutSum,
   contentRectOf,
   createEffectiveLayoutItems,
   createLayoutContributionResult,
-  layoutClipOf,
-  layoutEpsilon,
+  exactAxisProposal,
+  finiteAxisContentLimitOf,
+  intrinsicAxisProposal,
   measureLayoutAxis,
-  placedGuideCoordinate,
   rectAxis,
+  replayLayoutChildren,
+  requiredSourceChildProbe,
   resolveKnownLayoutContribution,
   resolveLayoutAxisSize,
+  resolveOutgoingPlacedGuide,
+  structuralGuideOffsetOf,
 } from '../shared';
 import { createFlexLayoutArtifact } from './artifact';
-import { FlexLayoutWrap } from './constants';
+import { FlexLayoutDirection, FlexLayoutWrap } from './constants';
 import {
   formFlexLines,
   resolveFlexLineCrossMetrics,
   resolveFlexLineDistribution,
+  resolveFlexLineMainProfile,
   resolveFlexLineMainSizes,
 } from './engine';
-import type { MeasuredFlexItem, FlexLineState, PlacedFlexItem } from './layout-state';
-import {
-  slotSizeOn,
-  physicalProposal,
-  intrinsicProposal,
-  exactProposal,
-  mainMarginsOf,
-  requiredProbe,
-  finiteCrossLimitOf,
-  definiteCrossSizeOf,
-  basisCrossProposal,
-  structuralGuideOffset,
-  axesOf,
-  crossMarginsOf,
-} from './measurement';
+import type { FlexAxes, FlexLineState, MeasuredFlexItem, PlacedFlexItem } from './layout-state';
+import { crossMarginsOf, mainMarginsOf, physicalProposal, slotSizeOn } from './measurement';
 import { placeFlexItems } from './placement';
-import type { CanonicalFlexLayout } from './resolve';
 import { resolveFlexLayout } from './resolve';
 import type { FlexLayoutArtifact, IRFlexLayout } from './types';
 
-/** 用 item probe 结果构造 Flex main solver 输入 */
-const mainSolverItemOf = (item: MeasuredFlexItem, direction: CanonicalFlexLayout['direction']) => {
-  const margins = mainMarginsOf(item.margin, direction);
-  return {
-    key: item.authored.key,
-    sourceIndex: item.sourceIndex,
-    flexBaseSlot: item.flexBaseSlot,
-    min: item.effectiveMin,
-    ...(item.effectiveMax === undefined ? {} : { max: item.effectiveMax }),
-    grow: item.authored.grow,
-    shrink: item.authored.shrink,
-    marginStart: margins.start,
-    marginEnd: margins.end,
-  };
-};
-
-/** 计算若干 outer main contribution 与固定 gaps 的稳定总和 */
-const totalOuterMainContribution = (
-  contributions: ReadonlyArray<number>,
-  gap: number,
-  paddingStart: number,
-  paddingEnd: number,
-): number =>
-  compensatedLayoutSum([paddingStart, paddingEnd, ...contributions, gap * Math.max(0, contributions.length - 1)]);
-
 /** 为一条已 placement 的 row line 选择稳定 outgoing baseline */
 const outgoingLineGuide = (
-  name: 'first-baseline' | 'last-baseline',
+  name: BuiltinLayoutAlignmentGuideName,
   line: FlexLineState,
-  placedBySource: ReadonlyArray<PlacedFlexItem | undefined>,
+  placedBySource: ReadonlyArray<PlacedFlexItem>,
 ): number => {
-  const traversal =
+  const indexes =
     name === BuiltinLayoutAlignmentGuideName.FirstBaseline ? line.itemIndexes : [...line.itemIndexes].reverse();
-  const participants = traversal
-    .map(index => placedBySource[index])
-    .filter((placed): placed is PlacedFlexItem => placed !== undefined && placed.alignment === name);
-  if (participants.length > 0) {
-    const candidates = [...participants]
-      .sort((first, second) => first.sourceIndex - second.sourceIndex)
-      .map(placed => ({ placed, ...placedGuideCoordinate(placed, name) }));
-    const canonical = candidates.find(candidate => candidate.real) ?? candidates[0];
+  const traversal = indexes.map(index => placedBySource[index]);
 
-    for (const candidate of candidates) {
-      if (
-        Math.abs(candidate.coordinate - canonical.coordinate) >
-        layoutEpsilon(candidate.coordinate, canonical.coordinate)
-      ) {
-        throw new RetikzLayoutError({
-          code: RetikzLayoutErrorCode.PipelineInvariant,
-          message: `FlexLayout ${name} participants did not resolve to one aligned coordinate`,
-          details: { layout: 'flex', name, phase: 'alignment' },
-        });
-      }
-    }
-
-    return canonical.coordinate;
-  }
-
-  const placedTraversal = traversal
-    .map(index => placedBySource[index])
-    .filter((placed): placed is PlacedFlexItem => placed !== undefined);
-  const real = placedTraversal.map(placed => placedGuideCoordinate(placed, name)).find(candidate => candidate.real);
-  if (real !== undefined) return real.coordinate;
-
-  const fallback = placedTraversal[0];
-
-  return placedGuideCoordinate(fallback, name).coordinate;
+  return resolveOutgoingPlacedGuide(traversal, name, 'flex');
 };
 
 /** 编译 Layout FlexLayout 的完整 probe、求解、placement 与 replay 流程 */
@@ -144,29 +78,44 @@ export function compileFlexLayout(
   const node = resolveFlexLayout(sourceLayout);
   const knownContribution = resolveKnownLayoutContribution(context, node.size);
   if (knownContribution !== undefined) return knownContribution;
-  const axes = axesOf(node.direction);
+  const axes: FlexAxes =
+    node.direction === FlexLayoutDirection.Row || node.direction === FlexLayoutDirection.RowReverse
+      ? { main: 'x', cross: 'y' }
+      : { main: 'y', cross: 'x' };
   const padding = node.padding;
   const proposalByAxis = context.proposal;
   const mainProposal = proposalByAxis[axes.main];
   const crossProposal = proposalByAxis[axes.cross];
-  const finiteCrossLimit = finiteCrossLimitOf(node, axes.cross, crossProposal, padding);
-  const definiteCrossSize = definiteCrossSizeOf(node, axes.cross, crossProposal, finiteCrossLimit);
+  const finiteCrossLimit = finiteAxisContentLimitOf(node.size, axes.cross, crossProposal, padding);
+  const crossPolicy = node.size[axes.cross];
+  const definiteCrossSize =
+    finiteCrossLimit !== undefined &&
+    (crossPolicy.kind === LayoutAxisSizeKind.Fixed ||
+      crossPolicy.kind === LayoutAxisSizeKind.Fill ||
+      crossProposal.kind === LayoutAxisProposalKind.Exact ||
+      (crossProposal.kind === LayoutAxisProposalKind.Range && crossProposal.max === crossProposal.min))
+      ? finiteCrossLimit
+      : undefined;
 
   const measured = createEffectiveLayoutItems(node.children).map((authored, sourceIndex): MeasuredFlexItem => {
-    const margin = authored.margin;
-    const crossMargins = crossMarginsOf(margin, axes.cross);
+    const crossMargins = crossMarginsOf(authored.margin, axes.cross);
     const alignment = authored.alignSelf ?? node.alignItems;
     const stretchedCrossSize =
       alignment === LayoutAlignment.Stretch && definiteCrossSize !== undefined
         ? Math.max(0, definiteCrossSize - crossMargins.start - crossMargins.end)
         : undefined;
-    const crossBasis = basisCrossProposal(finiteCrossLimit, stretchedCrossSize);
+    const crossBasis =
+      stretchedCrossSize !== undefined
+        ? exactAxisProposal(stretchedCrossSize)
+        : finiteCrossLimit === undefined
+          ? intrinsicAxisProposal(LayoutIntrinsicMode.Natural)
+          : boundedAxisProposal(finiteCrossLimit);
     const childMinimum =
       authored.min ??
       measureLayoutAxis(
         context,
         sourceIndex,
-        physicalProposal(axes.main, intrinsicProposal('minimum'), crossBasis),
+        physicalProposal(axes.main, intrinsicAxisProposal(LayoutIntrinsicMode.Minimum), crossBasis),
         axes.main,
       );
     const flexBaseSlot =
@@ -174,25 +123,35 @@ export function compileFlexLayout(
         ? measureLayoutAxis(
             context,
             sourceIndex,
-            physicalProposal(axes.main, intrinsicProposal('natural'), crossBasis),
+            physicalProposal(axes.main, intrinsicAxisProposal(LayoutIntrinsicMode.Natural), crossBasis),
             axes.main,
           )
         : authored.basis;
-    const effectiveMax = authored.max;
     const effectiveMin =
-      authored.min ?? (effectiveMax !== undefined && childMinimum > effectiveMax ? effectiveMax : childMinimum);
+      authored.min ?? (authored.max !== undefined && childMinimum > authored.max ? authored.max : childMinimum);
 
     return {
       authored,
       sourceIndex,
-      margin,
       flexBaseSlot,
       effectiveMin,
-      ...(effectiveMax === undefined ? {} : { effectiveMax }),
     };
   });
 
-  const mainItems = measured.map(item => mainSolverItemOf(item, node.direction));
+  const mainItems = measured.map(item => {
+    const margins = mainMarginsOf(item.authored.margin, node.direction);
+    return {
+      key: item.authored.key,
+      sourceIndex: item.sourceIndex,
+      flexBaseSlot: item.flexBaseSlot,
+      min: item.effectiveMin,
+      ...(item.authored.max === undefined ? {} : { max: item.authored.max }),
+      grow: item.authored.grow,
+      shrink: item.authored.shrink,
+      marginStart: margins.start,
+      marginEnd: margins.end,
+    };
+  });
   const mainGap = axes.main === 'x' ? node.gap.column : node.gap.row;
   const crossGap = axes.cross === 'x' ? node.gap.column : node.gap.row;
   const mainPadding =
@@ -200,30 +159,19 @@ export function compileFlexLayout(
   const crossPadding =
     axes.cross === 'x' ? { start: padding.left, end: padding.right } : { start: padding.top, end: padding.bottom };
 
-  const minimumOuter = measured.map((item, index) => {
-    const margins = mainMarginsOf(item.margin, node.direction);
-    return compensatedLayoutSum([margins.start, mainItems[index].min, margins.end]);
-  });
-  const naturalOuter = measured.map((item, index) => {
-    const margins = mainMarginsOf(item.margin, node.direction);
-    const itemSpec = mainItems[index];
-    const slot =
-      itemSpec.max === undefined
-        ? Math.max(itemSpec.flexBaseSlot, itemSpec.min)
-        : Math.min(Math.max(itemSpec.flexBaseSlot, itemSpec.min), itemSpec.max);
-
-    return compensatedLayoutSum([margins.start, slot, margins.end]);
-  });
-
+  const allIndexes = mainItems.map((_, index) => index);
+  const unwrappedProfile = resolveFlexLineMainProfile(mainItems, allIndexes, mainGap);
   const mainMinimumContent =
     node.wrap === FlexLayoutWrap.NoWrap
-      ? totalOuterMainContribution(minimumOuter, mainGap, mainPadding.start, mainPadding.end)
+      ? compensatedLayoutSum([mainPadding.start, unwrappedProfile.minimum, mainPadding.end])
       : compensatedLayoutSum([
           mainPadding.start,
           mainPadding.end,
-          minimumOuter.length === 0 ? 0 : Math.max(...minimumOuter),
+          mainItems.length === 0
+            ? 0
+            : Math.max(...mainItems.map(item => compensatedLayoutSum([item.marginStart, item.min, item.marginEnd]))),
         ]);
-  const mainNaturalContent = totalOuterMainContribution(naturalOuter, mainGap, mainPadding.start, mainPadding.end);
+  const mainNaturalContent = compensatedLayoutSum([mainPadding.start, unwrappedProfile.natural, mainPadding.end]);
   const mainAllocation = resolveLayoutAxisSize({
     axis: axes.main,
     policy: node.size[axes.main],
@@ -279,15 +227,15 @@ export function compileFlexLayout(
   const crossProposalFor = (sourceIndex: number): LayoutProposal =>
     physicalProposal(
       axes.main,
-      exactProposal(mainSlotBySource[sourceIndex]),
+      exactAxisProposal(mainSlotBySource[sourceIndex]),
       finiteCrossLimit === undefined
-        ? intrinsicProposal('natural')
-        : { kind: LayoutAxisProposalKind.Range, min: 0, max: finiteCrossLimit },
+        ? intrinsicAxisProposal(LayoutIntrinsicMode.Natural)
+        : boundedAxisProposal(finiteCrossLimit),
     );
   const crossResults = measured.map((item, sourceIndex) => {
     const alignment = item.authored.alignSelf ?? node.alignItems;
     if (alignment === LayoutAlignment.FirstBaseline || alignment === LayoutAlignment.LastBaseline) {
-      const full = requiredProbe(context, item.sourceIndex, crossProposalFor(sourceIndex));
+      const full = requiredSourceChildProbe(context, item.sourceIndex, crossProposalFor(sourceIndex));
       return { size: slotSizeOn(full, axes.cross), full };
     }
     return {
@@ -301,7 +249,7 @@ export function compileFlexLayout(
       line.itemIndexes.map(index => {
         const item = measured[index];
         const result = crossResults[index];
-        const margins = crossMarginsOf(item.margin, axes.cross);
+        const margins = crossMarginsOf(item.authored.margin, axes.cross);
         const alignment = item.authored.alignSelf ?? node.alignItems;
 
         return {
@@ -312,11 +260,11 @@ export function compileFlexLayout(
           firstBaselineOffset:
             result.full === undefined
               ? undefined
-              : structuralGuideOffset(result.full, axes.cross, BuiltinLayoutAlignmentGuideName.FirstBaseline).offset,
+              : structuralGuideOffsetOf(result.full, axes.cross, BuiltinLayoutAlignmentGuideName.FirstBaseline).offset,
           lastBaselineOffset:
             result.full === undefined
               ? undefined
-              : structuralGuideOffset(result.full, axes.cross, BuiltinLayoutAlignmentGuideName.LastBaseline).offset,
+              : structuralGuideOffsetOf(result.full, axes.cross, BuiltinLayoutAlignmentGuideName.LastBaseline).offset,
         };
       }),
     );
@@ -398,41 +346,25 @@ export function compileFlexLayout(
     crossProposalFor,
   });
 
-  const outputChildren = placedBySource.map(placed => {
-    if (placed === undefined) {
-      throw new RetikzLayoutError({
-        code: RetikzLayoutErrorCode.PipelineInvariant,
-        message: 'FlexLayout failed to place an authored item',
-        details: { layout: 'flex', phase: 'placement' },
-      });
-    }
+  const scope = replayLayoutChildren(context, placedBySource, allocation, node.overflow);
 
-    return context.replay(placed.result, {
-      transforms: [{ kind: 'translate', x: placed.translation.x, y: placed.translation.y }],
-    });
-  });
-  const scope = context.createScope(
-    node.overflow === LayoutOverflow.Clip ? { clip: layoutClipOf(allocation) } : {},
-    outputChildren,
-  );
-
-  let alignmentGuides: ReadonlyArray<LayoutAlignmentGuide> | undefined;
-  if (axes.main === 'x' && lineStates.length > 0) {
-    const physicalLines = [...lineStates].sort((first, second) => first.crossStart - second.crossStart);
+  const physicalLines = [...lineStates].sort((first, second) => first.crossStart - second.crossStart);
+  let alignmentGuides: Array<LayoutAlignmentGuide> | undefined;
+  if (axes.main === 'x' && physicalLines.length > 0) {
     const first = physicalLines[0];
-    const last = physicalLines.at(-1)!;
-    alignmentGuides = Object.freeze([
-      Object.freeze({
+    const last = physicalLines[physicalLines.length - 1];
+    alignmentGuides = [
+      {
         name: BuiltinLayoutAlignmentGuideName.FirstBaseline,
         dimension: LayoutAlignmentGuideDimension.Y,
         position: outgoingLineGuide(BuiltinLayoutAlignmentGuideName.FirstBaseline, first, placedBySource),
-      }),
-      Object.freeze({
+      },
+      {
         name: BuiltinLayoutAlignmentGuideName.LastBaseline,
         dimension: LayoutAlignmentGuideDimension.Y,
         position: outgoingLineGuide(BuiltinLayoutAlignmentGuideName.LastBaseline, last, placedBySource),
-      }),
-    ]);
+      },
+    ];
   }
 
   return {
@@ -446,7 +378,7 @@ export function compileFlexLayout(
       node,
       measured,
       axes,
-      lineStates,
+      physicalLines,
       mainContent,
       crossContent,
       mainGap,

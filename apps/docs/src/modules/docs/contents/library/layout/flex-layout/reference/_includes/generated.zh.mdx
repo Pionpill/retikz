@@ -114,7 +114,7 @@ export type FlexLayoutItemProps = Omit<InputFlexLayoutItemConfig, 'child' | 'key
 
 ## 直接调用
 
-#### <ApiSourceLink label={"flexLayout"} path={"packages/library/layout-vanilla/src/flex-layout.ts"} startLine={36}>flexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={27}>FlexLayoutOptions</ApiSourceLink>
+#### <ApiSourceLink label={"flexLayout"} path={"packages/library/layout-vanilla/src/flex-layout.ts"} startLine={36}>flexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={29}>FlexLayoutOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -149,7 +149,7 @@ export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputFlexLayoutItem"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={18}>InputFlexLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"InputFlexLayoutItem"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={20}>InputFlexLayoutItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -557,7 +557,7 @@ export type IRFlexLayoutItem = Omit<ZodInput<typeof FlexLayoutItemSchema>, 'chil
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlexLayoutSchema"} path={"packages/library/layout/src/flex/schema.ts"} startLine={118}>FlexLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayoutSchema"} path={"packages/library/layout/src/flex/schema.ts"} startLine={110}>FlexLayoutSchema</ApiSourceLink>
 
 <ZodSchema
   name="FlexLayoutSchema"
@@ -615,15 +615,8 @@ export const flexLayoutDefinition: CompositeDefinition<
 });
 ```
 
-#### <ApiSourceLink label={"flexLayoutProvider"} path={"packages/library/layout/src/flex/composite.ts"} startLine={39}>flexLayoutProvider</ApiSourceLink>
+#### <ApiSourceLink label={"flexLayoutProvider"} path={"packages/library/layout/src/flex/composite.ts"} startLine={37}>flexLayoutProvider</ApiSourceLink>
 
 ```ts
-export const flexLayoutProvider: CoreDependencyProvider = Object.freeze({
-  key: Object.freeze({
-    capability: 'composite',
-    namespace: flexLayoutDefinition.namespace,
-    type: flexLayoutDefinition.type,
-  }),
-  makeDefinition: makeFlexLayoutDefinition,
-});
+export const flexLayoutProvider: CoreDependencyProvider = createLayoutCompositeProvider(flexLayoutDefinition);
 ```

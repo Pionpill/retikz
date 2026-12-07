@@ -1,7 +1,7 @@
-import type { CompositeDefinition, CoreDependencyProvider, CompositeArtifactOf } from '@retikz/core';
+import type { CompositeArtifactOf, CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 
-import { LAYOUT_NAMESPACE } from '../shared';
+import { LAYOUT_NAMESPACE, createLayoutCompositeProvider } from '../shared';
 import { compileGridLayout } from './pipeline';
 import { GridLayoutArtifactSchema, GridLayoutSchema } from './schema';
 import type { GridLayoutArtifact, IRGridLayout, InputGridLayoutConfig } from './types';
@@ -33,14 +33,5 @@ export const createGridLayout = (input: InputGridLayoutConfig): IRGridLayout => 
   ...input,
 });
 
-const makeGridLayoutDefinition = () => gridLayoutDefinition;
-
 /** GridLayout 的 Core Composite dependency provider */
-export const gridLayoutProvider: CoreDependencyProvider = Object.freeze({
-  key: Object.freeze({
-    capability: 'composite',
-    namespace: gridLayoutDefinition.namespace,
-    type: gridLayoutDefinition.type,
-  }),
-  makeDefinition: makeGridLayoutDefinition,
-});
+export const gridLayoutProvider: CoreDependencyProvider = createLayoutCompositeProvider(gridLayoutDefinition);

@@ -5,10 +5,9 @@ import {
   compensatedLayoutSum,
   distributeWeightedLayoutSizes,
   layoutEpsilon,
+  resolveSpaceDistribution,
 } from '../shared';
-
-/** Flex engine 支持的顺序流换行策略 */
-type FlexEngineWrap = 'nowrap' | 'wrap' | 'wrap-reverse';
+import type { FlexLayoutWrap } from './constants';
 
 /** Flex 主轴求解所需的稳定有限 item 输入 */
 export type FlexMainItem = Readonly<{
@@ -33,22 +32,14 @@ export type FlexMainItem = Readonly<{
 }>;
 
 /** Flex line formation 的有限空间选项 */
-type FlexLineFormationOptions = Readonly<{
+type FlexLineFormationOptions = {
   /** 是否换行及交叉轴行序方向 */
-  wrap: FlexEngineWrap;
+  wrap: FlexLayoutWrap;
   /** 有限的主轴可用空间，省略时不以宽度触发换行 */
   availableMainSize?: number;
   /** 同一行相邻项目之间的固定间距 */
   gap: number;
-}>;
-
-/** 主轴 distribution 产生的起始偏移与附加 item 间距 */
-type FlexSpaceDistribution = Readonly<{
-  /** 首项之前分配的附加空间 */
-  leading: number;
-  /** 相邻项之间分配的附加空间，不包含固定 gap */
-  between: number;
-}>;
+};
 
 /** Flex line 的 minimum / natural 主轴结构 profile */
 export type FlexLineMainProfile = Readonly<{
@@ -85,16 +76,12 @@ export type FlexLineCrossMetrics = Readonly<{
 }>;
 
 /** 已确定交叉轴尺寸的 line slot */
-type FlexCrossLine = Readonly<{
+type FlexCrossLine = Omit<FlexLineCrossMetrics, 'size'> & {
   /** 行槽位在交叉轴上的起始位置 */
   crossStart: number;
   /** 行槽位最终分配的交叉轴尺寸 */
   finalCrossSize: number;
-  /** 该行首基线对齐目标的局部偏移 */
-  firstTarget?: number;
-  /** 该行末基线对齐目标的局部偏移 */
-  lastTarget?: number;
-}>;
+};
 
 /** 钳制 item 的初始 hypothetical main slot */
 const hypotheticalMainSlotOf = (item: FlexMainItem): number =>
@@ -133,7 +120,7 @@ export const resolveFlexLineMainProfile = (
     gapTotal,
   ]);
 
-  return Object.freeze({ minimum, natural });
+  return { minimum, natural };
 };
 
 /** 读取已形成 Flex lines 的最大主轴 profile */
@@ -147,14 +134,6 @@ export const resolveFlexLinesCrossProfile = (
   lines: ReadonlyArray<FlexLineMainProfile>,
   gap: number,
 ): FlexLineMainProfile => {
-  if (!Number.isFinite(gap) || gap < 0) {
-    throw new RetikzLayoutError({
-      code: RetikzLayoutErrorCode.GeometryInvalid,
-      message: 'Flex line gap must be finite and non-negative',
-      details: { gap },
-    });
-  }
-
   const gapTotal = gap * Math.max(0, lines.length - 1);
 
   return {
@@ -167,33 +146,14 @@ export const resolveFlexLinesCrossProfile = (
 export const formFlexLines = (
   items: ReadonlyArray<FlexMainItem>,
   options: FlexLineFormationOptions,
-): ReadonlyArray<ReadonlyArray<number>> => {
-  if (!Number.isFinite(options.gap) || options.gap < 0) {
-    throw new RetikzLayoutError({
-      code: RetikzLayoutErrorCode.GeometryInvalid,
-      message: 'Flex line gap must be finite and non-negative',
-      details: { gap: options.gap },
-    });
-  }
-
-  if (
-    options.availableMainSize !== undefined &&
-    (!Number.isFinite(options.availableMainSize) || options.availableMainSize < 0)
-  ) {
-    throw new RetikzLayoutError({
-      code: RetikzLayoutErrorCode.GeometryInvalid,
-      message: 'Flex available main size must be finite and non-negative',
-      details: { availableMainSize: options.availableMainSize },
-    });
-  }
-
+): Array<Array<number>> => {
   const traversal = items.map((_, index) => index);
-  if (traversal.length === 0) return Object.freeze([]);
+  if (traversal.length === 0) return [];
   if (options.wrap === 'nowrap' || options.availableMainSize === undefined) {
-    return Object.freeze([Object.freeze(traversal)]);
+    return [traversal];
   }
 
-  const lines: Array<ReadonlyArray<number>> = [];
+  const lines: Array<Array<number>> = [];
   let current: Array<number> = [];
   let used = 0;
 
@@ -204,7 +164,7 @@ export const formFlexLines = (
       current.length > 0 &&
       candidate > options.availableMainSize + layoutEpsilon(candidate, options.availableMainSize)
     ) {
-      lines.push(Object.freeze(current));
+      lines.push(current);
       current = [index];
       used = outerSize;
     } else {
@@ -213,9 +173,9 @@ export const formFlexLines = (
     }
   }
 
-  lines.push(Object.freeze(current));
+  lines.push(current);
 
-  return Object.freeze(lines);
+  return lines;
 };
 
 /** 在单条 line 中执行有界 grow/shrink freeze 与重分配 */
@@ -223,26 +183,11 @@ export const resolveFlexLineMainSizes = (
   items: ReadonlyArray<FlexMainItem>,
   availableMainSize: number,
   gap: number,
-): Readonly<{ values: ReadonlyArray<number>; remaining: number }> => {
-  if (!Number.isFinite(availableMainSize) || availableMainSize < 0) {
-    throw new RetikzLayoutError({
-      code: RetikzLayoutErrorCode.GeometryInvalid,
-      message: 'Flex available main size must be finite and non-negative',
-      details: { availableMainSize },
-    });
-  }
-
+): { values: Array<number>; remaining: number } => {
   const outerFixed = compensatedLayoutSum([
     ...items.flatMap(item => [item.marginStart, item.marginEnd]),
     gap * Math.max(0, items.length - 1),
   ]);
-  if (!Number.isFinite(outerFixed)) {
-    throw new RetikzLayoutError({
-      code: RetikzLayoutErrorCode.GeometryInvalid,
-      message: 'Flex fixed outer main size must remain finite',
-      details: { outerFixed },
-    });
-  }
 
   const distributable = Math.max(0, availableMainSize - outerFixed);
   const hypothetical = items.map(hypotheticalMainSlotOf);
@@ -260,53 +205,6 @@ export const resolveFlexLineMainSizes = (
     values: distributed.values,
     remaining: availableMainSize - outerFixed - compensatedLayoutSum(distributed.values),
   };
-};
-
-/** 把 line 剩余 main space 解析为确定的起始偏移和附加 item 间距 */
-export const resolveFlexSpaceDistribution = (
-  distribution: LayoutDistribution,
-  remaining: number,
-  itemCount: number,
-): FlexSpaceDistribution => {
-  if (!Number.isFinite(remaining)) {
-    throw new RetikzLayoutError({
-      code: RetikzLayoutErrorCode.GeometryInvalid,
-      message: 'Flex remaining space must be finite',
-      details: { remaining },
-    });
-  }
-
-  if (!Number.isInteger(itemCount) || itemCount < 0) {
-    throw new RetikzLayoutError({
-      code: RetikzLayoutErrorCode.GeometryInvalid,
-      message: 'Flex item count must be a non-negative integer',
-      details: { itemCount },
-    });
-  }
-
-  if (remaining <= 0) {
-    if (distribution === LayoutDistribution.End) return { leading: remaining, between: 0 };
-    if (distribution === LayoutDistribution.Center) return { leading: remaining / 2, between: 0 };
-    return { leading: 0, between: 0 };
-  }
-
-  if (distribution === LayoutDistribution.End) return { leading: remaining, between: 0 };
-  if (distribution === LayoutDistribution.Center) return { leading: remaining / 2, between: 0 };
-  if (distribution === LayoutDistribution.SpaceBetween && itemCount > 1) {
-    return { leading: 0, between: remaining / (itemCount - 1) };
-  }
-
-  if (distribution === LayoutDistribution.SpaceAround && itemCount > 0) {
-    const between = remaining / itemCount;
-    return { leading: between / 2, between };
-  }
-
-  if (distribution === LayoutDistribution.SpaceEvenly && itemCount > 0) {
-    const between = remaining / (itemCount + 1);
-    return { leading: between, between };
-  }
-
-  return { leading: 0, between: 0 };
 };
 
 /** 计算一条 line 的结构 cross size 与 baseline target */
@@ -338,11 +236,11 @@ export const resolveFlexLineCrossMetrics = (items: ReadonlyArray<FlexCrossItem>)
 
   const size = Math.max(ordinary, firstAscent + firstDescent, lastAscent + lastDescent);
 
-  return Object.freeze({
+  return {
     size,
     ...(hasFirst ? { firstTarget: firstAscent } : {}),
     ...(hasLast ? { lastTarget: size - lastDescent } : {}),
-  });
+  };
 };
 
 /** 把 alignContent 剩余空间解析为 line slot 扩张、起始偏移与附加 gap */
@@ -350,21 +248,21 @@ export const resolveFlexLineDistribution = (
   distribution: LayoutDistribution,
   remaining: number,
   lineCount: number,
-): Readonly<{ leading: number; between: number; stretch: number }> => {
+): { leading: number; between: number; stretch: number } => {
   if (distribution === LayoutDistribution.Stretch && remaining > 0 && lineCount > 0) {
     return { leading: 0, between: 0, stretch: remaining / lineCount };
   }
 
   const nonStretch = distribution === LayoutDistribution.Stretch ? LayoutDistribution.Start : distribution;
 
-  return { ...resolveFlexSpaceDistribution(nonStretch, remaining, lineCount), stretch: 0 };
+  return { ...resolveSpaceDistribution(nonStretch, remaining, lineCount), stretch: 0 };
 };
 
 /** 计算一个 alignment 在 line cross slot 中的 child slot 起点 */
 export const resolveFlexItemCrossSlotStart = (
   line: FlexCrossLine,
   slotSize: number,
-  margins: Readonly<{ start: number; end: number }>,
+  margins: { start: number; end: number },
   alignment: LayoutAlignment,
   guideOffset: number,
 ): number => {

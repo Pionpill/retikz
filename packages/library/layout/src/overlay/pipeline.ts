@@ -1,180 +1,72 @@
 import type {
+  CompositeCompileContext,
+  CompositeCompileResult,
+  CompositeEvaluationResult,
   LayoutAlignmentGuide,
   LayoutAxisProposal,
   LayoutChildResult,
-  CompositeCompileContext,
-  CompositeEvaluationResult,
-  CompositeCompileResult,
-  LayoutProposal,
 } from '@retikz/core';
-import {
-  LayoutAlignmentGuideDimension,
-  BuiltinLayoutAlignmentGuideName,
-  LayoutAxisProposalKind,
-  LayoutChildProbeKind,
-  LayoutIntrinsicMode,
-} from '@retikz/core';
+import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutIntrinsicMode } from '@retikz/core';
 
-import type { LayoutInsets, LayoutRect } from '../shared';
+import type { LayoutRect } from '../shared';
 import {
   LayoutAlignment,
-  LayoutAxisSizeKind,
   LayoutOverflow,
   alignResolvedLayoutSlot,
+  boundedAxisProposal,
   compensatedLayoutSum,
   contentRectOf,
   createEffectiveLayoutItems,
   createLayoutContributionResult,
+  exactAxisProposal,
+  findAlignmentGuidePosition,
+  finiteAxisContentLimitOf,
+  intrinsicAxisProposal,
   layoutClipOf,
   measureLayoutAxis,
   placedGuideCoordinate,
+  requiredSourceChildProbe,
   resolveKnownLayoutAxisSize,
   resolveKnownLayoutContribution,
   resolveLayoutAxisSize,
+  structuralGuideOffsetOf,
 } from '../shared';
 import { createOverlayLayoutArtifact } from './artifact';
 import { LayoutSizeParticipation, OverlayPlacementKind } from './constants';
-import type { IntrinsicMode, MeasuredOverlayItem, OverlayProfileResults, PlacedOverlayItem } from './layout-state';
-import type { CanonicalOverlayLayout } from './resolve';
+import type { PlacedOverlayItem } from './layout-state';
 import { resolveOverlayLayout } from './resolve';
-import {
-  overlayStructuralGuideOffset,
-  placeOverlayItem,
-  resolveOverlayHeight,
-  resolveOverlayWidth,
-  sortOverlayPaintOrder,
-} from './solve';
-import type { OverlayLayoutArtifact, IROverlayLayout } from './types';
+import type { OverlayHeightProfileItem, OverlayWidthProfileItem } from './solve';
+import { placeOverlayItem, resolveOverlayHeight, resolveOverlayWidth, sortOverlayPaintOrder } from './solve';
+import type { IROverlayLayout, OverlayLayoutArtifact } from './types';
 
-/** 创建 intrinsic 单轴 proposal */
-const intrinsicProposal = (mode: IntrinsicMode): LayoutAxisProposal => ({
-  kind: LayoutAxisProposalKind.Intrinsic,
-  mode: mode === 'minimum' ? LayoutIntrinsicMode.Minimum : LayoutIntrinsicMode.Natural,
-});
+type MeasuredOverlayItem = Pick<PlacedOverlayItem, 'authored' | 'sourceIndex'>;
 
-/** 创建 exact 单轴 proposal */
-const exactProposal = (value: number): LayoutAxisProposal => ({ kind: LayoutAxisProposalKind.Exact, value });
-
-/** 创建从零开始的有限 range proposal */
-const boundedProposal = (max: number): LayoutAxisProposal => ({
-  kind: LayoutAxisProposalKind.Range,
-  min: 0,
-  max,
-});
-
-/** 执行一次必需的 child probe，并在失败时保留 Core occurrence 提升错误 */
-const requiredProbe = (
-  context: CompositeCompileContext,
-  sourceIndex: number,
-  proposal: LayoutProposal,
-): LayoutChildResult => {
-  const probe = context.layoutChild(context.selectSourceChild(['children', sourceIndex, 'child']), proposal);
-  if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-  return probe.result;
-};
-
-/** 计算当前轴在求 contribution 前可确定的有限 content-box 上限 */
-const finiteContentLimitOf = (
-  node: CanonicalOverlayLayout,
-  axis: 'x' | 'y',
-  proposal: LayoutAxisProposal,
-  padding: LayoutInsets,
-): number | undefined => {
-  const policy = node.size[axis];
-  let allocation: number | undefined;
-  if (policy.kind === LayoutAxisSizeKind.Fixed) {
-    allocation = policy.value;
-  } else if (policy.kind === LayoutAxisSizeKind.Fill) {
-    allocation = resolveLayoutAxisSize({
-      axis,
-      policy,
-      proposal,
-      minimumContribution: 0,
-      naturalContribution: 0,
-    }).allocationSize;
-  } else if (proposal.kind === LayoutAxisProposalKind.Exact) {
-    allocation = resolveLayoutAxisSize({
-      axis,
-      policy,
-      proposal,
-      minimumContribution: 0,
-      naturalContribution: 0,
-    }).allocationSize;
-  } else if (proposal.kind === LayoutAxisProposalKind.Range && proposal.max !== undefined) {
-    allocation = resolveLayoutAxisSize({
-      axis,
-      policy,
-      proposal: exactProposal(proposal.max),
-      minimumContribution: 0,
-      naturalContribution: 0,
-    }).allocationSize;
-  }
-
-  const paddingSize = axis === 'x' ? padding.left + padding.right : padding.top + padding.bottom;
-
-  return allocation === undefined ? undefined : Math.max(0, allocation - paddingSize);
-};
+type OverlayWidthResult = { slotSize: { width: number } };
+type OverlayYResult = LayoutChildResult | { slotSize: { height: number } };
 
 /** 同一 profile 的水平测量阶段，不访问垂直贡献 */
 const probeOverlayWidth = (
   context: CompositeCompileContext,
-  node: CanonicalOverlayLayout,
   item: MeasuredOverlayItem,
-  mode: IntrinsicMode,
+  mode: LayoutIntrinsicMode,
   finiteYLimit: number | undefined,
-): OverlayProfileResults['xResult'] => {
+): OverlayWidthResult => {
   const placement = item.authored.placement;
   const xProposal =
     placement.kind === OverlayPlacementKind.Positioned && placement.width !== undefined
-      ? exactProposal(placement.width)
-      : intrinsicProposal(mode);
+      ? exactAxisProposal(placement.width)
+      : intrinsicAxisProposal(mode);
   const yBasis =
     placement.kind === OverlayPlacementKind.Positioned
       ? placement.height === undefined
-        ? intrinsicProposal('natural')
-        : exactProposal(placement.height)
+        ? intrinsicAxisProposal(LayoutIntrinsicMode.Natural)
+        : exactAxisProposal(placement.height)
       : finiteYLimit === undefined
-        ? intrinsicProposal('natural')
-        : boundedProposal(Math.max(0, finiteYLimit - item.margin.top - item.margin.bottom));
+        ? intrinsicAxisProposal(LayoutIntrinsicMode.Natural)
+        : boundedAxisProposal(Math.max(0, finiteYLimit - item.authored.margin.top - item.authored.margin.bottom));
   return {
     slotSize: { width: measureLayoutAxis(context, item.sourceIndex, { x: xProposal, y: yBasis }, 'x') },
   };
-};
-
-/** 求一个 Overlay item 在指定 intrinsic profile 下的物理 x→y probe 链 */
-const probeOverlayProfile = (
-  context: CompositeCompileContext,
-  node: CanonicalOverlayLayout,
-  item: MeasuredOverlayItem,
-  mode: IntrinsicMode,
-  finiteXLimit: number | undefined,
-  finiteYLimit: number | undefined,
-): OverlayProfileResults => {
-  const placement = item.authored.placement;
-  const xResult = probeOverlayWidth(context, node, item, mode, finiteYLimit);
-
-  let contextualX: LayoutAxisProposal;
-  if (placement.kind === OverlayPlacementKind.Positioned) {
-    contextualX = exactProposal(xResult.slotSize.width);
-  } else if (finiteXLimit === undefined) {
-    contextualX = exactProposal(xResult.slotSize.width);
-  } else {
-    const available = Math.max(0, finiteXLimit - item.margin.left - item.margin.right);
-    const justify = item.authored.justifySelf ?? node.justifyItems;
-    contextualX = justify === LayoutAlignment.Stretch ? exactProposal(available) : boundedProposal(available);
-  }
-
-  const yProposal =
-    placement.kind === OverlayPlacementKind.Positioned && placement.height !== undefined
-      ? exactProposal(placement.height)
-      : intrinsicProposal(mode);
-  const alignment = item.authored.alignSelf ?? node.alignItems;
-  const yResult =
-    alignment === LayoutAlignment.FirstBaseline || alignment === LayoutAlignment.LastBaseline
-      ? requiredProbe(context, item.sourceIndex, { x: contextualX, y: yProposal })
-      : { slotSize: { height: measureLayoutAxis(context, item.sourceIndex, { x: contextualX, y: yProposal }, 'y') } };
-
-  return Object.freeze({ xResult, yResult });
 };
 
 /** 计算包含 padding 的单轴 container contribution */
@@ -183,7 +75,7 @@ const containerContribution = (content: number, start: number, end: number): num
 
 /** 选择 Overlay 对父级暴露的稳定 baseline guide */
 const outgoingOverlayGuide = (
-  name: 'first-baseline' | 'last-baseline',
+  name: BuiltinLayoutAlignmentGuideName,
   placed: ReadonlyArray<PlacedOverlayItem>,
   baselineTarget: number | undefined,
 ): number => {
@@ -215,33 +107,88 @@ export function compileOverlayLayout(
   const knownContribution = resolveKnownLayoutContribution(context, node.size);
   if (knownContribution !== undefined) return knownContribution;
   const padding = node.padding;
-  const finiteXLimit = finiteContentLimitOf(node, 'x', context.proposal.x, padding);
-  const finiteYLimit = finiteContentLimitOf(node, 'y', context.proposal.y, padding);
-  const measured: ReadonlyArray<MeasuredOverlayItem> = createEffectiveLayoutItems(node.children).map(
-    (authored, sourceIndex) => ({ authored, sourceIndex, margin: authored.margin }),
+  const finiteXLimit = finiteAxisContentLimitOf(node.size, 'x', context.proposal.x, padding);
+  const finiteYLimit = finiteAxisContentLimitOf(node.size, 'y', context.proposal.y, padding);
+  const measured: Array<MeasuredOverlayItem> = createEffectiveLayoutItems(node.children).map(
+    (authored, sourceIndex) => ({ authored, sourceIndex }),
   );
+  const includedMeasured = measured.filter(item => item.authored.sizeParticipation === LayoutSizeParticipation.Include);
 
-  const profileInputs = (item: MeasuredOverlayItem) => ({
-    sourceIndex: item.sourceIndex,
-    placement: item.authored.placement,
-    margin: item.margin,
-    offset: item.authored.offset,
-    alignment: item.authored.alignSelf ?? node.alignItems,
-    sizeParticipation: item.authored.sizeParticipation,
-  });
-  const widthOf = (mode: IntrinsicMode) =>
+  const widthCache = new Map<string, OverlayWidthResult>();
+  const yCache = new Map<string, OverlayYResult>();
+
+  const getOverlayWidth = (item: MeasuredOverlayItem, mode: LayoutIntrinsicMode): OverlayWidthResult => {
+    const cacheKey = `${item.sourceIndex}:${mode}`;
+    const cached = widthCache.get(cacheKey);
+    if (cached !== undefined) return cached;
+
+    const probed = probeOverlayWidth(context, item, mode, finiteYLimit);
+    widthCache.set(cacheKey, probed);
+    return probed;
+  };
+
+  const getOverlayY = (item: MeasuredOverlayItem, mode: LayoutIntrinsicMode): OverlayYResult => {
+    const cacheKey = `${item.sourceIndex}:${mode}`;
+    const cached = yCache.get(cacheKey);
+    if (cached !== undefined) return cached;
+
+    const placement = item.authored.placement;
+    let contextualX: LayoutAxisProposal;
+    if (placement.kind === OverlayPlacementKind.Positioned || finiteXLimit === undefined) {
+      contextualX = exactAxisProposal(getOverlayWidth(item, mode).slotSize.width);
+    } else {
+      const available = Math.max(0, finiteXLimit - item.authored.margin.left - item.authored.margin.right);
+      const justify = item.authored.justifySelf ?? node.justifyItems;
+      contextualX = justify === LayoutAlignment.Stretch ? exactAxisProposal(available) : boundedAxisProposal(available);
+    }
+
+    const yProposal =
+      placement.kind === OverlayPlacementKind.Positioned && placement.height !== undefined
+        ? exactAxisProposal(placement.height)
+        : intrinsicAxisProposal(mode);
+    const alignment = item.authored.alignSelf ?? node.alignItems;
+    const probed: OverlayYResult =
+      alignment === LayoutAlignment.FirstBaseline || alignment === LayoutAlignment.LastBaseline
+        ? requiredSourceChildProbe(context, item.sourceIndex, { x: contextualX, y: yProposal })
+        : { slotSize: { height: measureLayoutAxis(context, item.sourceIndex, { x: contextualX, y: yProposal }, 'y') } };
+    yCache.set(cacheKey, probed);
+    return probed;
+  };
+
+  const widthOf = (mode: LayoutIntrinsicMode) =>
     resolveOverlayWidth(
-      measured.map(item => ({
-        ...profileInputs(item),
-        xResult: probeOverlayWidth(context, node, item, mode, finiteYLimit),
+      includedMeasured.map((item): OverlayWidthProfileItem => ({
+        placement: item.authored.placement,
+        margin: item.authored.margin,
+        offset: item.authored.offset,
+        sizeParticipation: item.authored.sizeParticipation,
+        xResult: getOverlayWidth(item, mode),
       })),
     );
-  const profileOf = (mode: IntrinsicMode) =>
+  const profileOf = (mode: LayoutIntrinsicMode) =>
     resolveOverlayHeight(
-      measured.map(item => ({
-        ...profileInputs(item),
-        yResult: probeOverlayProfile(context, node, item, mode, finiteXLimit, finiteYLimit).yResult,
-      })),
+      includedMeasured.map((item): OverlayHeightProfileItem => {
+        const alignment = item.authored.alignSelf ?? node.alignItems;
+        const base = {
+          placement: item.authored.placement,
+          margin: item.authored.margin,
+          offset: item.authored.offset,
+          sizeParticipation: item.authored.sizeParticipation,
+        };
+        if (alignment === LayoutAlignment.FirstBaseline || alignment === LayoutAlignment.LastBaseline) {
+          return {
+            ...base,
+            alignment,
+            yResult: getOverlayY(item, mode) as LayoutChildResult,
+          };
+        }
+
+        return {
+          ...base,
+          alignment,
+          yResult: getOverlayY(item, mode),
+        };
+      }),
     );
   const width =
     resolveKnownLayoutAxisSize({ axis: 'x', policy: node.size.x, proposal: context.proposal.x }) ??
@@ -249,8 +196,8 @@ export function compileOverlayLayout(
       axis: 'x',
       policy: node.size.x,
       proposal: context.proposal.x,
-      minimumContribution: containerContribution(widthOf('minimum'), padding.left, padding.right),
-      naturalContribution: containerContribution(widthOf('natural'), padding.left, padding.right),
+      minimumContribution: containerContribution(widthOf(LayoutIntrinsicMode.Minimum), padding.left, padding.right),
+      naturalContribution: containerContribution(widthOf(LayoutIntrinsicMode.Natural), padding.left, padding.right),
     }).allocationSize;
   if (context.evaluation.kind === 'contribution' && context.evaluation.axis === 'x')
     return { kind: 'contribution', contribution: { axis: 'x', width } };
@@ -260,39 +207,45 @@ export function compileOverlayLayout(
       axis: 'y',
       policy: node.size.y,
       proposal: context.proposal.y,
-      minimumContribution: containerContribution(profileOf('minimum').height, padding.top, padding.bottom),
-      naturalContribution: containerContribution(profileOf('natural').height, padding.top, padding.bottom),
+      minimumContribution: containerContribution(
+        profileOf(LayoutIntrinsicMode.Minimum).height,
+        padding.top,
+        padding.bottom,
+      ),
+      naturalContribution: containerContribution(
+        profileOf(LayoutIntrinsicMode.Natural).height,
+        padding.top,
+        padding.bottom,
+      ),
     }).allocationSize;
   if (context.evaluation.kind === 'contribution') return createLayoutContributionResult(context, width, height);
 
-  const allocation: LayoutRect = Object.freeze({ x: 0, y: 0, width, height });
+  const allocation: LayoutRect = { x: 0, y: 0, width, height };
   const content = contentRectOf(allocation, padding);
 
   const finalResults = measured.map(item => {
     const placement = item.authored.placement;
     if (placement.kind === OverlayPlacementKind.Positioned) {
-      const natural =
-        placement.width === undefined || placement.height === undefined
-          ? probeOverlayProfile(context, node, item, 'natural', finiteXLimit, finiteYLimit)
-          : undefined;
-      return requiredProbe(context, item.sourceIndex, {
-        x: exactProposal(placement.width ?? natural!.xResult.slotSize.width),
-        y: exactProposal(placement.height ?? natural!.yResult.slotSize.height),
+      const targetWidth = placement.width ?? getOverlayWidth(item, LayoutIntrinsicMode.Natural).slotSize.width;
+      const targetHeight = placement.height ?? getOverlayY(item, LayoutIntrinsicMode.Natural).slotSize.height;
+      return requiredSourceChildProbe(context, item.sourceIndex, {
+        x: exactAxisProposal(targetWidth),
+        y: exactAxisProposal(targetHeight),
       });
     }
 
-    const availableWidth = Math.max(0, content.width - item.margin.left - item.margin.right);
-    const availableHeight = Math.max(0, content.height - item.margin.top - item.margin.bottom);
+    const availableWidth = Math.max(0, content.width - item.authored.margin.left - item.authored.margin.right);
+    const availableHeight = Math.max(0, content.height - item.authored.margin.top - item.authored.margin.bottom);
     const justify = item.authored.justifySelf ?? node.justifyItems;
     const align = item.authored.alignSelf ?? node.alignItems;
 
-    return requiredProbe(context, item.sourceIndex, {
-      x: justify === LayoutAlignment.Stretch ? exactProposal(availableWidth) : boundedProposal(availableWidth),
-      y: align === LayoutAlignment.Stretch ? exactProposal(availableHeight) : boundedProposal(availableHeight),
+    return requiredSourceChildProbe(context, item.sourceIndex, {
+      x: justify === LayoutAlignment.Stretch ? exactAxisProposal(availableWidth) : boundedAxisProposal(availableWidth),
+      y: align === LayoutAlignment.Stretch ? exactAxisProposal(availableHeight) : boundedAxisProposal(availableHeight),
     });
   });
 
-  const baselineTargetOf = (name: 'first-baseline' | 'last-baseline'): number | undefined => {
+  const baselineTargetOf = (name: BuiltinLayoutAlignmentGuideName): number | undefined => {
     const participants = measured.filter(
       item =>
         item.authored.placement.kind === OverlayPlacementKind.Aligned &&
@@ -303,7 +256,9 @@ export function compileOverlayLayout(
     if (name === BuiltinLayoutAlignmentGuideName.FirstBaseline) {
       const ascent = Math.max(
         ...participants.map(
-          item => item.margin.top + overlayStructuralGuideOffset(finalResults[item.sourceIndex], name).offset,
+          item =>
+            item.authored.margin.top +
+            structuralGuideOffsetOf(finalResults[item.sourceIndex], LayoutAlignmentGuideDimension.Y, name).offset,
         ),
       );
       return content.y + ascent;
@@ -312,7 +267,11 @@ export function compileOverlayLayout(
     const descent = Math.max(
       ...participants.map(item => {
         const result = finalResults[item.sourceIndex];
-        return item.margin.bottom + result.slotSize.height - overlayStructuralGuideOffset(result, name).offset;
+        return (
+          item.authored.margin.bottom +
+          result.slotSize.height -
+          structuralGuideOffsetOf(result, LayoutAlignmentGuideDimension.Y, name).offset
+        );
       }),
     );
 
@@ -331,7 +290,7 @@ export function compileOverlayLayout(
     const geometry = placeOverlayItem({
       placement: authored.placement,
       content,
-      margin: item.margin,
+      margin: authored.margin,
       offset: authored.offset,
       justify,
       align: alignment,
@@ -344,44 +303,50 @@ export function compileOverlayLayout(
         : alignResolvedLayoutSlot(geometry.slot, result, justify, alignment);
     let y = geometry.translation.y;
     if (authored.placement.kind === OverlayPlacementKind.Aligned && alignment === LayoutAlignment.FirstBaseline) {
-      const guide = result.alignmentGuides?.find(
-        value =>
-          value.dimension === LayoutAlignmentGuideDimension.Y &&
-          value.name === BuiltinLayoutAlignmentGuideName.FirstBaseline,
-      );
-      const source = guide?.position ?? result.allocationBounds.y;
-      y = (firstTarget ?? content.y) - source;
-      resolvedSlot = Object.freeze({
+      const target = firstTarget ?? content.y;
+      y =
+        target -
+        findAlignmentGuidePosition(
+          result,
+          LayoutAlignmentGuideDimension.Y,
+          BuiltinLayoutAlignmentGuideName.FirstBaseline,
+        ).position;
+      resolvedSlot = {
         ...resolvedSlot,
         y:
-          (firstTarget ?? content.y) -
-          overlayStructuralGuideOffset(result, BuiltinLayoutAlignmentGuideName.FirstBaseline).offset,
-      });
+          target -
+          structuralGuideOffsetOf(
+            result,
+            LayoutAlignmentGuideDimension.Y,
+            BuiltinLayoutAlignmentGuideName.FirstBaseline,
+          ).offset,
+      };
     } else if (authored.placement.kind === OverlayPlacementKind.Aligned && alignment === LayoutAlignment.LastBaseline) {
-      const guide = result.alignmentGuides?.find(
-        value =>
-          value.dimension === LayoutAlignmentGuideDimension.Y &&
-          value.name === BuiltinLayoutAlignmentGuideName.LastBaseline,
-      );
-      const source = guide?.position ?? result.allocationBounds.y + result.allocationBounds.height;
-      y = (lastTarget ?? content.y + content.height) - source;
-      resolvedSlot = Object.freeze({
+      const target = lastTarget ?? content.y + content.height;
+      y =
+        target -
+        findAlignmentGuidePosition(
+          result,
+          LayoutAlignmentGuideDimension.Y,
+          BuiltinLayoutAlignmentGuideName.LastBaseline,
+        ).position;
+      resolvedSlot = {
         ...resolvedSlot,
         y:
-          (lastTarget ?? content.y + content.height) -
-          overlayStructuralGuideOffset(result, BuiltinLayoutAlignmentGuideName.LastBaseline).offset,
-      });
+          target -
+          structuralGuideOffsetOf(result, LayoutAlignmentGuideDimension.Y, BuiltinLayoutAlignmentGuideName.LastBaseline)
+            .offset,
+      };
     }
 
-    return Object.freeze({
+    return {
       authored,
       sourceIndex,
-      margin: item.margin,
-      slotBounds: Object.freeze(resolvedSlot),
+      slotBounds: resolvedSlot,
       alignment,
       result,
-      translation: Object.freeze({ x: geometry.translation.x, y }),
-    });
+      translation: { x: geometry.translation.x, y },
+    };
   });
 
   const paintOrder = sortOverlayPaintOrder(
@@ -408,20 +373,20 @@ export function compileOverlayLayout(
       item.authored.placement.kind === OverlayPlacementKind.Aligned &&
       item.authored.sizeParticipation === LayoutSizeParticipation.Include,
   );
-  let alignmentGuides: ReadonlyArray<LayoutAlignmentGuide> | undefined;
+  let alignmentGuides: Array<LayoutAlignmentGuide> | undefined;
   if (alignedIncluded.length > 0) {
-    alignmentGuides = Object.freeze([
-      Object.freeze({
+    alignmentGuides = [
+      {
         name: BuiltinLayoutAlignmentGuideName.FirstBaseline,
         dimension: LayoutAlignmentGuideDimension.Y,
         position: outgoingOverlayGuide(BuiltinLayoutAlignmentGuideName.FirstBaseline, alignedIncluded, firstTarget),
-      }),
-      Object.freeze({
+      },
+      {
         name: BuiltinLayoutAlignmentGuideName.LastBaseline,
         dimension: LayoutAlignmentGuideDimension.Y,
         position: outgoingOverlayGuide(BuiltinLayoutAlignmentGuideName.LastBaseline, alignedIncluded, lastTarget),
-      }),
-    ]);
+      },
+    ];
   }
 
   return {

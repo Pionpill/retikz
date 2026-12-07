@@ -1,31 +1,14 @@
 import type { LayoutChildResult } from '@retikz/core';
 
-import type { KeyedLayoutItem, LayoutInsets, LayoutRect } from '../shared';
-import type { CanonicalOverlayLayout, CanonicalOverlayLayoutItem } from './resolve';
-
-/** 贡献测量的固有尺寸模式 */
-export type IntrinsicMode = 'minimum' | 'natural';
-
-/** 待探测的 Overlay 子项及其作者序号 */
-export type MeasuredOverlayItem = Readonly<{
-  authored: KeyedLayoutItem<CanonicalOverlayLayoutItem>;
-  sourceIndex: number;
-  margin: LayoutInsets;
-}>;
-
-/** Overlay 单轮条件测量的两个轴结果 */
-export type OverlayProfileResults = Readonly<{
-  xResult: Readonly<{ slotSize: Readonly<{ width: number }> }>;
-  yResult: LayoutChildResult | Readonly<{ slotSize: Readonly<{ height: number }> }>;
-}>;
+import type { KeyedLayoutItem, LayoutAlignment, LayoutRect } from '../shared';
+import type { CanonicalOverlayLayoutItem } from './resolve';
 
 /** 完成最终试算与定位的 Overlay 子项 */
-export type PlacedOverlayItem = Readonly<{
+export type PlacedOverlayItem = {
   authored: KeyedLayoutItem<CanonicalOverlayLayoutItem>;
   sourceIndex: number;
-  margin: LayoutInsets;
   slotBounds: LayoutRect;
-  alignment: CanonicalOverlayLayout['alignItems'];
+  alignment: LayoutAlignment;
   result: LayoutChildResult;
-  translation: Readonly<{ x: number; y: number }>;
-}>;
+  translation: { x: number; y: number };
+};

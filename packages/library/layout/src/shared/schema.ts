@@ -1,6 +1,6 @@
 import { BoxSpacingValueSchema, ChildSchema, LayoutAlignmentGuideDimension } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeIntegerSchema, NonNegativeNumberSchema } from '@retikz/foundation';
-import type { infer as ZodInfer, RefinementCtx } from 'zod';
+import type { RefinementCtx } from 'zod';
 import { boolean, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 
 import {
@@ -128,11 +128,8 @@ const LayoutSpacingArtifactBaseSchema = strictObject({
   bounds: LayoutArtifactRectSchema.describe('Spacing segment in container allocation coordinates.'),
 });
 
-/** 校验 spacing segment 在其物理主轴上具有正长度 */
-const refineLayoutSpacingArtifact = (
-  spacing: ZodInfer<typeof LayoutSpacingArtifactBaseSchema>,
-  context: RefinementCtx,
-) => {
+/** 校验已求解的固定间距或分配所得的自由空间段 */
+export const LayoutSpacingArtifactSchema = LayoutSpacingArtifactBaseSchema.superRefine((spacing, context) => {
   const mainLength = spacing.axis === LayoutAlignmentGuideDimension.X ? spacing.bounds.width : spacing.bounds.height;
   if (mainLength <= 0) {
     context.addIssue({
@@ -141,12 +138,7 @@ const refineLayoutSpacingArtifact = (
       message: 'Spacing main-axis length must be positive.',
     });
   }
-};
-
-/** 校验已求解的固定间距或分配所得的自由空间段 */
-export const LayoutSpacingArtifactSchema = LayoutSpacingArtifactBaseSchema.superRefine(
-  refineLayoutSpacingArtifact,
-).describe('Resolved fixed gap or distributed free-space segment.');
+}).describe('Resolved fixed gap or distributed free-space segment.');
 
 /** 校验子项分配边界和视觉边界相对槽位的双轴溢出结果 */
 export const LayoutArtifactOverflowSchema = strictObject({
@@ -193,3 +185,51 @@ export const LayoutArtifactContainerSchema = strictObject({
     'Container-visible visual union, or null when no positive visible area exists.',
   ),
 }).describe('Shared observable geometry for one resolved layout container.');
+
+/** 校验容器直属子项的显式 key 唯一性 */
+export const refineUniqueLayoutItemKeys = (
+  children: ReadonlyArray<{ key?: string }>,
+  context: RefinementCtx,
+  layoutName: string,
+): void => {
+  const seen = new Set<string>();
+  children.forEach((item, index) => {
+    if (item.key !== undefined && seen.has(item.key)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['children', index, 'key'],
+        message: `Duplicate ${layoutName} item key '${item.key}'.`,
+      });
+    }
+
+    if (item.key !== undefined) seen.add(item.key);
+  });
+};
+
+/** 校验 artifact 子项的 sourceIndex 连续性与 key 唯一性，返回有效 key 集合 */
+export const refineLayoutArtifactItemIdentities = (
+  items: ReadonlyArray<{ key: string; sourceIndex: number }>,
+  context: RefinementCtx,
+): Set<string> => {
+  const keys = new Set<string>();
+  items.forEach((item, index) => {
+    if (item.sourceIndex !== index) {
+      context.addIssue({
+        code: 'custom',
+        path: ['items', index, 'sourceIndex'],
+        message: 'sourceIndex must be contiguous.',
+      });
+    }
+
+    if (keys.has(item.key)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['items', index, 'key'],
+        message: `Duplicate item key '${item.key}'.`,
+      });
+    }
+
+    keys.add(item.key);
+  });
+  return keys;
+};

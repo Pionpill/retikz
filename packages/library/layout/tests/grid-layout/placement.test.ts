@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { GRID_LAYOUT_MAX_TRACKS_PER_AXIS, GridAutoFlow, GridOverlap } from '../../src';
-import { solveGridPlacements } from '../../src/grid/placement';
+import { solveGridPlacements } from '../../src/grid/cell-placement';
 
 const item = (
   key: string,

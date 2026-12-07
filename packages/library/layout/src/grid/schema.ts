@@ -1,4 +1,4 @@
-import { CompositeBaseSchema } from '@retikz/core';
+import { CompositeBaseSchema, LayoutIntrinsicMode } from '@retikz/core';
 import {
   NonNegativeIntegerSchema,
   NonNegativeNumberSchema,
@@ -18,9 +18,12 @@ import {
   LayoutDistribution,
   LayoutDistributionSchema,
   LayoutEdgeAlignmentSchema,
+  LayoutGapSchema,
   LayoutItemBaseSchema,
   LayoutItemKind,
   LayoutSpacingArtifactSchema,
+  refineLayoutArtifactItemIdentities,
+  refineUniqueLayoutItemKeys,
 } from '../shared';
 import { GRID_LAYOUT_MAX_TRACKS_PER_AXIS, GridAutoFlow, GridOverlap, LayoutTrackSourceKind } from './constants';
 
@@ -31,7 +34,7 @@ const GridFixedTrackBreadthSchema = strictObject({
 
 const GridContentTrackBreadthSchema = strictObject({
   kind: literal('content').describe('Discriminator for an intrinsic grid track breadth.'),
-  mode: zodEnum(['minimum', 'natural']).describe('Intrinsic contribution profile used by this breadth.'),
+  mode: zodEnum(LayoutIntrinsicMode).describe('Intrinsic contribution profile used by this breadth.'),
 }).describe('Intrinsic GridLayout track breadth.');
 
 const GridFractionTrackBreadthSchema = strictObject({
@@ -102,8 +105,8 @@ const GridLayoutBaseSchema = CompositeBaseSchema.extend({
   ),
   autoFlow: zodEnum(GridAutoFlow).default(GridAutoFlow.Row).describe('Non-dense fully-auto placement flow.'),
   overlap: zodEnum(GridOverlap).default(GridOverlap.Reject).describe('Policy for fully explicit authored overlap.'),
-  columnGap: NonNegativeNumberSchema.default(0).describe('Physical horizontal gap between column tracks.'),
-  rowGap: NonNegativeNumberSchema.default(0).describe('Physical vertical gap between row tracks.'),
+  columnGap: LayoutGapSchema.default(0).describe('Physical horizontal gap between column tracks.'),
+  rowGap: LayoutGapSchema.default(0).describe('Physical vertical gap between row tracks.'),
   justifyItems: LayoutEdgeAlignmentSchema.default(LayoutAlignment.Stretch).describe(
     'Default horizontal item alignment.',
   ),
@@ -121,18 +124,8 @@ type InputGridLayoutRefinement = ZodInfer<typeof GridLayoutBaseSchema>;
 
 /** 校验 GridLayout 的本地 identity 与显式 placement guard */
 const refineGridLayout = (layout: InputGridLayoutRefinement, context: RefinementCtx): void => {
-  const seen = new Set<string>();
+  refineUniqueLayoutItemKeys(layout.children, context, 'GridLayout');
   layout.children.forEach((item, index) => {
-    if (item.key !== undefined && seen.has(item.key)) {
-      context.addIssue({
-        code: 'custom',
-        path: ['children', index, 'key'],
-        message: `Duplicate GridLayout item key '${item.key}'.`,
-      });
-    }
-
-    if (item.key !== undefined) seen.add(item.key);
-
     for (const axis of ['column', 'row'] as const) {
       const placement = item[axis];
       if (
@@ -182,21 +175,8 @@ const GridLayoutArtifactBaseSchema = strictObject({
 
 /** 校验 Grid artifact 的 authored identity、track 序列与 item spans */
 const refineGridLayoutArtifact = (artifact: ZodInfer<typeof GridLayoutArtifactBaseSchema>, context: RefinementCtx) => {
-  const keys = new Set<string>();
+  refineLayoutArtifactItemIdentities(artifact.items, context);
   artifact.items.forEach((item, index) => {
-    if (item.sourceIndex !== index) {
-      context.addIssue({
-        code: 'custom',
-        path: ['items', index, 'sourceIndex'],
-        message: 'sourceIndex must be contiguous.',
-      });
-    }
-
-    if (keys.has(item.key)) {
-      context.addIssue({ code: 'custom', path: ['items', index, 'key'], message: `Duplicate item key '${item.key}'.` });
-    }
-
-    keys.add(item.key);
     if (item.column + item.columnSpan > artifact.columns.length) {
       context.addIssue({
         code: 'custom',

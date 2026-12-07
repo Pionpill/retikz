@@ -1,62 +1,35 @@
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
+import type { KeyedLayoutItem } from '../shared';
 import { GRID_LAYOUT_MAX_TRACKS_PER_AXIS, GridAutoFlow, GridOverlap } from './constants';
-import type { CanonicalGridPlacement } from './resolve';
+import type { MeasuredGridItem } from './layout-state';
+import type { CanonicalGridLayoutItem } from './resolve';
 
 /** Grid placement solver 接受的 canonical item 摘要 */
-type GridPlacementItem = Readonly<{
-  /** 布局项的稳定身份键 */
-  key: string;
-  /** 布局项在作者输入数组中的零基索引 */
-  sourceIndex: number;
-  /** 显式列放置声明，省略时参与自动放置 */
-  column: CanonicalGridPlacement;
-  /** 显式行放置声明，省略时参与自动放置 */
-  row: CanonicalGridPlacement;
-}>;
+type GridPlacementItem = Pick<KeyedLayoutItem<CanonicalGridLayoutItem>, 'key' | 'column' | 'row'> &
+  Pick<MeasuredGridItem, 'sourceIndex'>;
 
 /** Grid item 求解后的零基 track 区域 */
-type CompiledGridPlacement = Readonly<{
-  /** 已放置布局项的稳定身份键 */
-  key: string;
-  /** 对应作者输入数组的零基索引 */
-  sourceIndex: number;
-  /** 占用区域起始列的零基索引 */
-  columnStart: number;
-  /** 占用的连续列数 */
-  columnSpan: number;
-  /** 占用区域起始行的零基索引 */
-  rowStart: number;
-  /** 占用的连续行数 */
-  rowSpan: number;
-}>;
+type CompiledGridPlacement = Pick<KeyedLayoutItem<CanonicalGridLayoutItem>, 'key'> & Omit<MeasuredGridItem, 'authored'>;
 
 /** Grid placement solver 的完整 extent 与 authored-order 结果 */
-type GridPlacementResult = Readonly<{
+type GridPlacementResult = {
   /** 包含自动扩展轨道的最终列数 */
   columnCount: number;
   /** 包含自动扩展轨道的最终行数 */
   rowCount: number;
   /** 保持作者顺序的逐项放置结果 */
-  items: ReadonlyArray<CompiledGridPlacement>;
-}>;
+  items: Array<CompiledGridPlacement>;
+};
 
-type OccupiedRect = Readonly<{
+type OccupiedRect = {
   columnStart: number;
   columnEnd: number;
   rowStart: number;
   rowEnd: number;
-}>;
+};
 
 /** 在任何加法前校验单轴 start/span 不超过 track guard */
 const guardedEnd = (start: number, span: number, axis: 'column' | 'row', key: string): number => {
-  if (!Number.isSafeInteger(start) || start < 0 || !Number.isSafeInteger(span) || span <= 0) {
-    throw new RetikzLayoutError({
-      code: RetikzLayoutErrorCode.PlacementInvalid,
-      message: `GridLayout item '${key}' has invalid ${axis} start or span`,
-      details: { axis, key, span, start },
-    });
-  }
-
   if (start > GRID_LAYOUT_MAX_TRACKS_PER_AXIS - span) {
     throw new RetikzLayoutError({
       code: RetikzLayoutErrorCode.PlacementInvalid,
@@ -68,58 +41,38 @@ const guardedEnd = (start: number, span: number, axis: 'column' | 'row', key: st
   return start + span;
 };
 
-/** 把已解析 placement 转为半开占位矩形 */
-const rectOf = (placement: CompiledGridPlacement): OccupiedRect => ({
-  columnStart: placement.columnStart,
-  columnEnd: placement.columnStart + placement.columnSpan,
-  rowStart: placement.rowStart,
-  rowEnd: placement.rowStart + placement.rowSpan,
-});
-
-/** 判断两个半开占位矩形是否相交 */
-const overlaps = (first: OccupiedRect, second: OccupiedRect): boolean =>
-  first.columnStart < second.columnEnd &&
-  second.columnStart < first.columnEnd &&
-  first.rowStart < second.rowEnd &&
-  second.rowStart < first.rowEnd;
-
 /** 按登记顺序查找首个占位冲突 */
 const firstOverlap = (candidate: OccupiedRect, occupied: ReadonlyArray<OccupiedRect>): OccupiedRect | undefined =>
-  occupied.find(rect => overlaps(candidate, rect));
+  occupied.find(
+    rect =>
+      candidate.columnStart < rect.columnEnd &&
+      rect.columnStart < candidate.columnEnd &&
+      candidate.rowStart < rect.rowEnd &&
+      rect.rowStart < candidate.rowEnd,
+  );
 
 /** 求解 explicit、partial 与 non-dense auto placement */
 export const solveGridPlacements = (
   items: ReadonlyArray<GridPlacementItem>,
-  options: Readonly<{
+  options: {
     explicitColumns: number;
     explicitRows: number;
     autoFlow: GridAutoFlow;
     overlap: GridOverlap;
-  }>,
+  },
 ): GridPlacementResult => {
-  if (options.explicitColumns < 1 || options.explicitColumns > GRID_LAYOUT_MAX_TRACKS_PER_AXIS) {
-    throw new RetikzLayoutError({
-      code: RetikzLayoutErrorCode.PlacementInvalid,
-      message: 'GridLayout explicit column count is outside the track guard',
-      details: { axis: 'column', count: options.explicitColumns, trackGuard: GRID_LAYOUT_MAX_TRACKS_PER_AXIS },
-    });
-  }
-
-  if (options.explicitRows < 0 || options.explicitRows > GRID_LAYOUT_MAX_TRACKS_PER_AXIS) {
-    throw new RetikzLayoutError({
-      code: RetikzLayoutErrorCode.PlacementInvalid,
-      message: 'GridLayout explicit row count is outside the track guard',
-      details: { axis: 'row', count: options.explicitRows, trackGuard: GRID_LAYOUT_MAX_TRACKS_PER_AXIS },
-    });
-  }
-
   let columnCount = options.explicitColumns;
   let rowCount = Math.max(options.explicitRows, 1);
   const occupied: Array<OccupiedRect> = [];
-  const resolved: Array<CompiledGridPlacement | undefined> = Array.from({ length: items.length });
+  const resolved: Array<CompiledGridPlacement> = Array.from({ length: items.length });
 
   const register = (placement: CompiledGridPlacement, allowOverlap = false): void => {
-    const rect = rectOf(placement);
+    const rect: OccupiedRect = {
+      columnStart: placement.columnStart,
+      columnEnd: placement.columnStart + placement.columnSpan,
+      rowStart: placement.rowStart,
+      rowEnd: placement.rowStart + placement.rowSpan,
+    };
     if (!allowOverlap && firstOverlap(rect, occupied) !== undefined) {
       throw new RetikzLayoutError({
         code: RetikzLayoutErrorCode.PlacementInvalid,
@@ -157,46 +110,39 @@ export const solveGridPlacements = (
   }
 
   for (const item of items) {
-    const hasColumn = item.column.start !== undefined;
-    const hasRow = item.row.start !== undefined;
-    if (hasColumn === hasRow) continue;
-    if (hasRow) {
-      const rowStart = item.row.start!;
-      const rowSpan = item.row.span;
-      const columnSpan = item.column.span;
+    const { start: columnStart, span: columnSpan } = item.column;
+    const { start: rowStart, span: rowSpan } = item.row;
+    if ((columnStart !== undefined) === (rowStart !== undefined)) continue;
+    if (rowStart !== undefined) {
       const rowEnd = guardedEnd(rowStart, rowSpan, 'row', item.key);
       rowCount = Math.max(rowCount, rowEnd);
-      let columnStart = 0;
+      let resolvedColumnStart = 0;
 
       for (;;) {
-        const columnEnd = guardedEnd(columnStart, columnSpan, 'column', item.key);
-        const collision = firstOverlap({ columnStart, columnEnd, rowStart, rowEnd }, occupied);
+        const columnEnd = guardedEnd(resolvedColumnStart, columnSpan, 'column', item.key);
+        const collision = firstOverlap({ columnStart: resolvedColumnStart, columnEnd, rowStart, rowEnd }, occupied);
         if (collision === undefined) break;
-        columnStart = collision.columnEnd;
+        resolvedColumnStart = collision.columnEnd;
       }
 
       register({
         key: item.key,
         sourceIndex: item.sourceIndex,
-        columnStart,
+        columnStart: resolvedColumnStart,
         columnSpan,
         rowStart,
         rowSpan,
       });
-    } else {
-      const column = item.column;
-      const columnStart = column.start!;
-      const columnSpan = column.span;
-      const rowSpan = item.row.span;
+    } else if (columnStart !== undefined) {
       const columnEnd = guardedEnd(columnStart, columnSpan, 'column', item.key);
       columnCount = Math.max(columnCount, columnEnd);
-      let rowStart = 0;
+      let resolvedRowStart = 0;
 
       for (;;) {
-        const rowEnd = guardedEnd(rowStart, rowSpan, 'row', item.key);
-        const collision = firstOverlap({ columnStart, columnEnd, rowStart, rowEnd }, occupied);
+        const rowEnd = guardedEnd(resolvedRowStart, rowSpan, 'row', item.key);
+        const collision = firstOverlap({ columnStart, columnEnd, rowStart: resolvedRowStart, rowEnd }, occupied);
         if (collision === undefined) break;
-        rowStart = collision.rowEnd;
+        resolvedRowStart = collision.rowEnd;
       }
 
       register({
@@ -204,7 +150,7 @@ export const solveGridPlacements = (
         sourceIndex: item.sourceIndex,
         columnStart,
         columnSpan,
-        rowStart,
+        rowStart: resolvedRowStart,
         rowSpan,
       });
     }
@@ -261,16 +207,6 @@ export const solveGridPlacements = (
   return {
     columnCount,
     rowCount,
-    items: resolved.map(value => {
-      if (value === undefined) {
-        throw new RetikzLayoutError({
-          code: RetikzLayoutErrorCode.PlacementInvalid,
-          message: 'GridLayout placement did not resolve every item',
-          details: { phase: 'resolution' },
-        });
-      }
-
-      return value;
-    }),
+    items: resolved,
   };
 };

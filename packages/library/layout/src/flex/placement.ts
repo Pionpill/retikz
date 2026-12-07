@@ -1,22 +1,22 @@
-import type { LayoutChildResult, CompositeCompileContext, LayoutProposal } from '@retikz/core';
+import type { CompositeCompileContext, LayoutChildResult, LayoutProposal } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName } from '@retikz/core';
 
-import type { LayoutRect, rectAxis } from '../shared';
-import { LayoutAlignment, alignAllocationInSlot } from '../shared';
-import { resolveFlexItemCrossSlotStart, resolveFlexSpaceDistribution } from './engine';
-import type { MeasuredFlexItem, FlexLineState, PlacedFlexItem } from './layout-state';
-import type { axesOf } from './measurement';
+import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
+import type { LayoutAxisSpan, LayoutRect } from '../shared';
 import {
-  slotSizeOn,
-  allocationStartOn,
-  physicalProposal,
-  exactProposal,
-  mainMarginsOf,
-  requiredProbe,
-  structuralGuideOffset,
-  crossMarginsOf,
-  isMainReverse,
-} from './measurement';
+  LayoutAlignment,
+  alignAllocationInSlot,
+  exactAxisProposal,
+  findAlignmentGuidePosition,
+  rectAxis,
+  requiredSourceChildProbe,
+  resolveSpaceDistribution,
+  structuralGuideOffsetOf,
+} from '../shared';
+import { FlexLayoutDirection } from './constants';
+import { resolveFlexItemCrossSlotStart } from './engine';
+import type { FlexAxes, FlexLineState, MeasuredFlexItem, PlacedFlexItem } from './layout-state';
+import { crossMarginsOf, mainMarginsOf, physicalProposal, slotSizeOn } from './measurement';
 import type { CanonicalFlexLayout } from './resolve';
 
 /** 按已分配的行与槽位进行最终试算，保留原始输入顺序 */
@@ -35,21 +35,18 @@ export const placeFlexItems = ({
   node: CanonicalFlexLayout;
   measured: ReadonlyArray<MeasuredFlexItem>;
   lineStates: ReadonlyArray<FlexLineState>;
-  axes: ReturnType<typeof axesOf>;
-  mainContent: ReturnType<typeof rectAxis>;
+  axes: FlexAxes;
+  mainContent: LayoutAxisSpan;
   mainGap: number;
   crossResults: ReadonlyArray<{ full?: LayoutChildResult }>;
   crossProposalFor: (sourceIndex: number) => LayoutProposal;
-}) => {
-  const placedBySource: Array<PlacedFlexItem | undefined> = Array.from({ length: measured.length });
+}): Array<PlacedFlexItem> => {
+  const placedSlots: Array<PlacedFlexItem | undefined> = Array.from({ length: measured.length });
+  const mainReverse =
+    node.direction === FlexLayoutDirection.RowReverse || node.direction === FlexLayoutDirection.ColumnReverse;
 
   for (const line of lineStates) {
-    const mainDistribution = resolveFlexSpaceDistribution(
-      node.justifyContent,
-      line.mainRemaining,
-      line.itemIndexes.length,
-    );
-    const mainReverse = isMainReverse(node.direction);
+    const mainDistribution = resolveSpaceDistribution(node.justifyContent, line.mainRemaining, line.itemIndexes.length);
     let mainCursor = mainReverse
       ? mainContent.start + mainContent.size - mainDistribution.leading
       : mainContent.start + mainDistribution.leading;
@@ -57,8 +54,8 @@ export const placeFlexItems = ({
     for (let lineIndex = 0; lineIndex < line.itemIndexes.length; lineIndex += 1) {
       const sourceIndex = line.itemIndexes[lineIndex];
       const item = measured[sourceIndex];
-      const mainMargins = mainMarginsOf(item.margin, node.direction);
-      const crossMargins = crossMarginsOf(item.margin, axes.cross);
+      const mainMargins = mainMarginsOf(item.authored.margin, node.direction);
+      const crossMargins = crossMarginsOf(item.authored.margin, axes.cross);
       const mainSlot = line.mainSlots[lineIndex];
       let mainSlotStart: number;
       if (mainReverse) {
@@ -76,14 +73,15 @@ export const placeFlexItems = ({
       let finalResult: LayoutChildResult;
       if (alignment === LayoutAlignment.Stretch) {
         const itemCrossSlot = Math.max(0, line.finalCrossSize - crossMargins.start - crossMargins.end);
-        finalResult = requiredProbe(
+        finalResult = requiredSourceChildProbe(
           context,
           item.sourceIndex,
-          physicalProposal(axes.main, exactProposal(mainSlot), exactProposal(itemCrossSlot)),
+          physicalProposal(axes.main, exactAxisProposal(mainSlot), exactAxisProposal(itemCrossSlot)),
         );
       } else {
         finalResult =
-          crossResults[sourceIndex].full ?? requiredProbe(context, item.sourceIndex, crossProposalFor(sourceIndex));
+          crossResults[sourceIndex].full ??
+          requiredSourceChildProbe(context, item.sourceIndex, crossProposalFor(sourceIndex));
       }
 
       const crossSlotSize = slotSizeOn(finalResult, axes.cross);
@@ -91,7 +89,7 @@ export const placeFlexItems = ({
         alignment === LayoutAlignment.LastBaseline
           ? BuiltinLayoutAlignmentGuideName.LastBaseline
           : BuiltinLayoutAlignmentGuideName.FirstBaseline;
-      const guideOffset = structuralGuideOffset(finalResult, axes.cross, guideName).offset;
+      const guideOffset = structuralGuideOffsetOf(finalResult, axes.cross, guideName).offset;
       const crossSlotStart = resolveFlexItemCrossSlotStart(line, crossSlotSize, crossMargins, alignment, guideOffset);
 
       const physicalSlot: LayoutRect =
@@ -99,7 +97,7 @@ export const placeFlexItems = ({
           ? { x: mainSlotStart, y: crossSlotStart, width: mainSlot, height: crossSlotSize }
           : { x: crossSlotStart, y: mainSlotStart, width: crossSlotSize, height: mainSlot };
 
-      const mainTranslation = mainSlotStart - allocationStartOn(finalResult, axes.main);
+      const mainTranslation = mainSlotStart - rectAxis(finalResult.allocationBounds, axes.main).start;
       let crossTranslation: number;
       if (alignment === LayoutAlignment.FirstBaseline || alignment === LayoutAlignment.LastBaseline) {
         const baselineName =
@@ -111,15 +109,7 @@ export const placeFlexItems = ({
           (alignment === LayoutAlignment.FirstBaseline
             ? (line.firstTarget ?? 0)
             : (line.lastTarget ?? line.finalCrossSize));
-        const guide = finalResult.alignmentGuides?.find(
-          value => value.dimension === axes.cross && value.name === baselineName,
-        );
-        const source =
-          guide?.position ??
-          (alignment === LayoutAlignment.FirstBaseline
-            ? allocationStartOn(finalResult, axes.cross)
-            : allocationStartOn(finalResult, axes.cross) +
-              (axes.cross === 'x' ? finalResult.allocationBounds.width : finalResult.allocationBounds.height));
+        const source = findAlignmentGuidePosition(finalResult, axes.cross, baselineName).position;
         crossTranslation = target - source;
       } else {
         crossTranslation = alignAllocationInSlot(physicalSlot, finalResult.allocationBounds, axes.cross, alignment);
@@ -127,16 +117,26 @@ export const placeFlexItems = ({
 
       const translation =
         axes.main === 'x' ? { x: mainTranslation, y: crossTranslation } : { x: crossTranslation, y: mainTranslation };
-      placedBySource[sourceIndex] = Object.freeze({
+      placedSlots[sourceIndex] = {
         sourceIndex,
-        margin: item.margin,
-        slotBounds: Object.freeze(physicalSlot),
+        margin: item.authored.margin,
+        slotBounds: physicalSlot,
         result: finalResult,
-        translation: Object.freeze(translation),
+        translation,
         alignment,
-      });
+      };
     }
   }
 
-  return placedBySource;
+  return placedSlots.map(placed => {
+    if (placed === undefined) {
+      throw new RetikzLayoutError({
+        code: RetikzLayoutErrorCode.PipelineInvariant,
+        message: 'FlexLayout failed to place an authored item',
+        details: { layout: 'flex', phase: 'placement' },
+      });
+    }
+
+    return placed;
+  });
 };
