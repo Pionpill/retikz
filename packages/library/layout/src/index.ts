@@ -1,12 +1,33 @@
 export * from './errors';
-export * from './flex';
-export type { FlexCrossItem, FlexLineCrossMetrics, FlexLineMainProfile, FlexMainItem } from './flex/engine';
-export { resolveFlexLineCrossMetrics, resolveFlexLineMainProfile } from './flex/engine';
-export { compileFlexLayout } from './flex/pipeline';
+export type {
+  FlexCrossItem,
+  FlexLayoutArtifact,
+  FlexLayoutCompileArtifact,
+  FlexLineCrossMetrics,
+  FlexLineMainProfile,
+  FlexMainDistribution,
+  FlexMainItem,
+  IRFlexLayout,
+  IRFlexLayoutItem,
+  InputFlexLayoutConfig,
+  InputFlexLayoutItemConfig,
+} from './flex';
+export {
+  FlexLayoutArtifactSchema,
+  FlexLayoutDirection,
+  FlexLayoutItemSchema,
+  FlexLayoutSchema,
+  FlexLayoutWrap,
+  FlexMainDistributionSchema,
+  compileFlexLayout,
+  createFlexLayout,
+  flexLayoutDefinition,
+  flexLayoutProvider,
+  resolveFlexLineCrossMetrics,
+  resolveFlexLineMainProfile,
+} from './flex';
 export * from './grid';
-export { compileGridLayout } from './grid/pipeline';
 export * from './overlay';
-export { compileOverlayLayout } from './overlay/pipeline';
 export * from './paired-flow';
 export * from './schema';
 export type {
@@ -15,7 +36,6 @@ export type {
   IRLayoutContainerBox,
   IRLayoutItemBase,
   IRLayoutSize,
-  InputLayoutArtifactItem,
   InputLayoutAxisSize,
   InputLayoutAxisSizeResolution,
   InputLayoutContainerBox,
@@ -60,14 +80,11 @@ export {
   LayoutSizeSchema,
   LayoutSpacingArtifactSchema,
   LayoutSpacingKind,
-  alignAllocationInSlot,
   compensatedLayoutSum,
   contentRectOf,
   createLayoutArtifactContainer,
-  createLayoutArtifactItem,
   exactLayoutProposal,
   intrinsicLayoutProposal,
-  layoutClipOf,
   measureLayoutChild,
   placeLayoutChild,
   positionedLayoutSlotOf,
@@ -75,7 +92,6 @@ export {
   requiredLayoutProbe,
   resolveLayoutAxisSize,
   resolveLayoutContainerBox,
-  resolveLayoutSpacing,
   unionLayoutArtifactRects,
 } from './shared';
 export * from './types';

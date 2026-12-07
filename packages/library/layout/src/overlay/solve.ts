@@ -1,133 +1,75 @@
 import type { LayoutChildResult } from '@retikz/core';
-import { LayoutAlignmentGuideDimension, BuiltinLayoutAlignmentGuideName } from '@retikz/core';
+import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension } from '@retikz/core';
 
-import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
-import type { LayoutAlignment, LayoutInsets, LayoutRect } from '../shared';
-import { alignAllocationInSlot, compensatedLayoutSum, positionedLayoutSlotOf } from '../shared';
+import type { LayoutAlignment, LayoutEdgeAlignment, LayoutRect } from '../shared';
+import {
+  alignAllocationInSlot,
+  compensatedLayoutSum,
+  contentRectOf,
+  positionedLayoutSlotOf,
+  structuralGuideOffsetOf,
+} from '../shared';
 import { LayoutSizeParticipation, OverlayPlacementKind } from './constants';
-import type { CanonicalOverlayPlacement } from './resolve';
+import type { CanonicalOverlayLayoutItem } from './resolve';
 
-/** Overlay 单个 profile 的结构输入 */
-type OverlayProfileItem = Readonly<{
-  /** 对应作者输入数组的零基索引 */
-  sourceIndex: number;
-  /** 已解析的对齐式或坐标式放置策略 */
-  placement: CanonicalOverlayPlacement;
-  /** 子项的四边外边距 */
-  margin: LayoutInsets;
-  /** 在放置结果上应用的物理坐标偏移 */
-  offset: Readonly<{
-    /** 水平偏移量 */
-    x: number;
-    /** 垂直偏移量 */
-    y: number;
-  }>;
-  /** 垂直方向对齐方式，可参与首末基线组 */
-  alignment: LayoutAlignment;
-  /** 该子项是否贡献容器的固有尺寸 */
-  sizeParticipation: LayoutSizeParticipation;
+/** Overlay 单个 profile 的公共结构字段 */
+type OverlayProfileBase = Pick<CanonicalOverlayLayoutItem, 'placement' | 'margin' | 'offset' | 'sizeParticipation'>;
+
+/** Overlay 水平尺寸贡献的求解输入 */
+export type OverlayWidthProfileItem = OverlayProfileBase & {
   /** 用于水平尺寸贡献计算的测量结果 */
-  xResult: Readonly<{ slotSize: Readonly<{ width: number }> }>;
-  /** 用于垂直尺寸及基线计算的测量结果 */
-  yResult: LayoutChildResult | Readonly<{ slotSize: Readonly<{ height: number }> }>;
-}>;
+  xResult: { slotSize: { width: number } };
+};
 
-/** Overlay baseline group 的结构 ascent/descent */
-type OverlayBaselineMetric = Readonly<{
-  /** 包含外边距的基线上方最大结构高度 */
-  ascent: number;
-  /** 包含外边距的基线下方最大结构高度 */
-  descent: number;
-}>;
+/** Overlay 垂直尺寸与基线贡献的求解输入 */
+export type OverlayHeightProfileItem =
+  | (OverlayProfileBase & {
+      /** 参与首末基线组的对齐方式 */
+      alignment: BuiltinLayoutAlignmentGuideName;
+      /** 基线对齐要求完整的子布局测量结果 */
+      yResult: LayoutChildResult;
+    })
+  | (OverlayProfileBase & {
+      /** 非基线的垂直边对齐方式 */
+      alignment: LayoutEdgeAlignment;
+      /** 仅需垂直槽位高度的测量结果 */
+      yResult: { slotSize: { height: number } };
+    });
 
 /** Overlay item placement 的纯求解输入 */
-type InputOverlayItemPlacement = Readonly<{
-  /** 已解析的对齐式或坐标式放置策略 */
-  placement: CanonicalOverlayPlacement;
+type InputOverlayItemPlacement = Pick<CanonicalOverlayLayoutItem, 'placement' | 'margin' | 'offset'> & {
   /** 容器中可用于放置子项的内容矩形 */
   content: LayoutRect;
-  /** 子项的四边外边距 */
-  margin: LayoutInsets;
-  /** 应用到最终放置结果的物理坐标偏移 */
-  offset: Readonly<{
-    /** 水平偏移量 */
-    x: number;
-    /** 垂直偏移量 */
-    y: number;
-  }>;
   /** 子项在水平槽位中的对齐方式 */
   justify: LayoutAlignment;
   /** 子项在垂直槽位中的对齐方式 */
   align: LayoutAlignment;
   /** 用于真实分配边界定位的子项测量结果 */
   result: LayoutChildResult;
-}>;
-
-/** Overlay item 的无 margin slot 与真实 allocation translation */
-type PlacedOverlayGeometry = Readonly<{
-  /** 已扣除外边距的结构槽位 */
-  slot: LayoutRect;
-  /** 把子项真实分配边界定位到槽位的平移量 */
-  translation: Readonly<{
-    /** 水平平移量 */
-    x: number;
-    /** 垂直平移量 */
-    y: number;
-  }>;
-}>;
-
-/** 读取 child guide 相对结构 slot 起点的钳制 offset */
-export const overlayStructuralGuideOffset = (
-  result: LayoutChildResult,
-  name: 'first-baseline' | 'last-baseline',
-): Readonly<{ offset: number; real: boolean }> => {
-  const guide = result.alignmentGuides?.find(
-    value => value.dimension === LayoutAlignmentGuideDimension.Y && value.name === name,
-  );
-  const slotHeight = result.slotSize.height;
-  if (guide === undefined) {
-    return Object.freeze({
-      offset: name === BuiltinLayoutAlignmentGuideName.FirstBaseline ? 0 : slotHeight,
-      real: false,
-    });
-  }
-
-  return Object.freeze({
-    offset: Math.min(Math.max(guide.position - result.allocationBounds.y, 0), slotHeight),
-    real: true,
-  });
 };
 
 /** 合并 baseline participant 的最大 ascent/descent */
 const baselineMetricOf = (
-  items: ReadonlyArray<Omit<OverlayProfileItem, 'xResult'>>,
-  name: 'first-baseline' | 'last-baseline',
-): OverlayBaselineMetric | undefined => {
-  const participants = items.filter(
-    item => item.placement.kind === OverlayPlacementKind.Aligned && item.alignment === name,
-  );
-  if (participants.length === 0) return undefined;
-
+  items: ReadonlyArray<OverlayHeightProfileItem>,
+  name: BuiltinLayoutAlignmentGuideName,
+): { ascent: number; descent: number } | undefined => {
   let ascent = 0;
   let descent = 0;
+  let hasParticipant = false;
 
-  for (const item of participants) {
-    if (!('allocationBounds' in item.yResult))
-      throw new RetikzLayoutError({
-        code: RetikzLayoutErrorCode.GeometryInvalid,
-        message: 'Baseline profile requires full layout evidence',
-        details: {},
-      });
-    const guide = overlayStructuralGuideOffset(item.yResult, name);
+  for (const item of items) {
+    if (item.placement.kind !== OverlayPlacementKind.Aligned || item.alignment !== name) continue;
+    const guide = structuralGuideOffsetOf(item.yResult, LayoutAlignmentGuideDimension.Y, name);
     ascent = Math.max(ascent, item.margin.top + guide.offset);
     descent = Math.max(descent, item.yResult.slotSize.height - guide.offset + item.margin.bottom);
+    hasParticipant = true;
   }
 
-  return Object.freeze({ ascent, descent });
+  return hasParticipant ? { ascent, descent } : undefined;
 };
 
 /** 水平贡献与垂直测量无关，供完整求解和单轴请求共用 */
-export const resolveOverlayWidth = (items: ReadonlyArray<Omit<OverlayProfileItem, 'yResult'>>): number => {
+export const resolveOverlayWidth = (items: ReadonlyArray<OverlayWidthProfileItem>): number => {
   let width = 0;
   for (const item of items) {
     if (item.sizeParticipation !== LayoutSizeParticipation.Include) continue;
@@ -142,7 +84,7 @@ export const resolveOverlayWidth = (items: ReadonlyArray<Omit<OverlayProfileItem
 };
 
 /** 求解 Overlay 单个 minimum/natural profile 的有限 content contribution */
-export const resolveOverlayHeight = (items: ReadonlyArray<Omit<OverlayProfileItem, 'xResult'>>) => {
+export const resolveOverlayHeight = (items: ReadonlyArray<OverlayHeightProfileItem>) => {
   const included = items.filter(item => item.sizeParticipation === LayoutSizeParticipation.Include);
   let height = 0;
 
@@ -165,52 +107,43 @@ export const resolveOverlayHeight = (items: ReadonlyArray<Omit<OverlayProfileIte
   if (firstBaseline !== undefined) height = Math.max(height, firstBaseline.ascent + firstBaseline.descent);
   if (lastBaseline !== undefined) height = Math.max(height, lastBaseline.ascent + lastBaseline.descent);
 
-  return Object.freeze({
+  return {
     height,
     ...(firstBaseline === undefined ? {} : { firstBaseline }),
     ...(lastBaseline === undefined ? {} : { lastBaseline }),
-  });
+  };
 };
 
 /** 求解 aligned content slot 或 positioned anchored slot 的真实 allocation translation */
-export const placeOverlayItem = (input: InputOverlayItemPlacement): PlacedOverlayGeometry => {
+export const placeOverlayItem = (
+  input: InputOverlayItemPlacement,
+): { slot: LayoutRect; translation: { x: number; y: number } } => {
   const slot: LayoutRect =
     input.placement.kind === OverlayPlacementKind.Aligned
-      ? Object.freeze({
-          x: input.content.x + input.margin.left,
-          y: input.content.y + input.margin.top,
-          width: Math.max(0, input.content.width - input.margin.left - input.margin.right),
-          height: Math.max(0, input.content.height - input.margin.top - input.margin.bottom),
-        })
-      : Object.freeze({
-          ...positionedLayoutSlotOf({
-            content: input.content,
-            at: input.placement.at,
-            anchor: input.placement.anchor,
-            offset: input.offset,
-            size: input.result.slotSize,
-          }),
+      ? contentRectOf(input.content, input.margin)
+      : positionedLayoutSlotOf({
+          content: input.content,
+          at: input.placement.at,
+          anchor: input.placement.anchor,
+          offset: input.offset,
+          size: input.result.slotSize,
         });
-  const base = Object.freeze({
+  const base = {
     x: alignAllocationInSlot(slot, input.result.allocationBounds, 'x', input.justify),
     y: alignAllocationInSlot(slot, input.result.allocationBounds, 'y', input.align),
-  });
+  };
 
-  return Object.freeze({
+  return {
     slot,
     translation:
       input.placement.kind === OverlayPlacementKind.Aligned
-        ? Object.freeze({ x: base.x + input.offset.x, y: base.y + input.offset.y })
+        ? { x: base.x + input.offset.x, y: base.y + input.offset.y }
         : base,
-  });
+  };
 };
 
 /** 按 zIndex 与 sourceIndex 返回稳定 paint order */
-export const sortOverlayPaintOrder = (
-  items: ReadonlyArray<Readonly<{ sourceIndex: number; zIndex: number }>>,
-): ReadonlyArray<number> =>
-  Object.freeze(
-    [...items]
-      .sort((first, second) => first.zIndex - second.zIndex || first.sourceIndex - second.sourceIndex)
-      .map(item => item.sourceIndex),
-  );
+export const sortOverlayPaintOrder = (items: ReadonlyArray<{ sourceIndex: number; zIndex: number }>): Array<number> =>
+  [...items]
+    .sort((first, second) => first.zIndex - second.zIndex || first.sourceIndex - second.sourceIndex)
+    .map(item => item.sourceIndex);

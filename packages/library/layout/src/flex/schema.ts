@@ -6,6 +6,7 @@ import { array, enum as zodEnum, literal, number, strictObject, union } from 'zo
 import {
   LAYOUT_NAMESPACE,
   LayoutAlignment,
+  LayoutAlignmentSchema,
   LayoutArtifactContainerSchema,
   LayoutArtifactItemBaseSchema,
   LayoutContainerBoxSchema,
@@ -15,10 +16,10 @@ import {
   LayoutItemKind,
   LayoutRowColumnGapSchema,
   LayoutSpacingArtifactSchema,
+  refineLayoutArtifactItemIdentities,
+  refineUniqueLayoutItemKeys,
 } from '../shared';
 import { FlexLayoutDirection, FlexLayoutWrap } from './constants';
-
-const FLEX_LAYOUT_CONTENT_BASIS = 'content' as const;
 
 /** 校验 Flex 主轴的剩余空间分配方式，不包含拉伸轨道模式 */
 export const FlexMainDistributionSchema = zodEnum([
@@ -33,16 +34,16 @@ export const FlexMainDistributionSchema = zodEnum([
 /** 校验 Flex 子项的基础尺寸、伸缩权重、尺寸限制与交叉轴对齐 */
 export const FlexLayoutItemSchema = LayoutItemBaseSchema.extend({
   kind: literal(LayoutItemKind.Flex).describe('Discriminator for a FlexLayout item.'),
-  basis: union([literal(FLEX_LAYOUT_CONTENT_BASIS), NonNegativeNumberSchema])
-    .default(FLEX_LAYOUT_CONTENT_BASIS)
+  basis: union([literal('content'), NonNegativeNumberSchema])
+    .default('content')
     .describe('Natural content contribution or authored main-axis base slot.'),
   grow: NonNegativeNumberSchema.default(0).describe('Non-negative factor for receiving positive free space.'),
   shrink: NonNegativeNumberSchema.default(1).describe('Non-negative factor applied to the base slot for shrink.'),
   min: NonNegativeNumberSchema.optional().describe('Optional authored hard minimum main-axis slot.'),
   max: NonNegativeNumberSchema.optional().describe('Optional authored hard maximum main-axis slot.'),
-  alignSelf: zodEnum(LayoutAlignment)
-    .optional()
-    .describe('Optional cross-axis alignment overriding the container alignment.'),
+  alignSelf: LayoutAlignmentSchema.optional().describe(
+    'Optional cross-axis alignment overriding the container alignment.',
+  ),
 })
   .superRefine((item, context) => {
     if (item.min !== undefined && item.max !== undefined && item.min > item.max) {
@@ -67,9 +68,9 @@ const FlexLayoutBaseSchema = CompositeBaseSchema.extend({
   justifyContent: FlexMainDistributionSchema.default(LayoutDistribution.Start).describe(
     'Distribution of remaining main-axis space within each line.',
   ),
-  alignItems: zodEnum(LayoutAlignment)
-    .default(LayoutAlignment.Stretch)
-    .describe('Default cross-axis alignment for flex items.'),
+  alignItems: LayoutAlignmentSchema.default(LayoutAlignment.Stretch).describe(
+    'Default cross-axis alignment for flex items.',
+  ),
   alignContent: LayoutDistributionSchema.default(LayoutDistribution.Start).describe(
     'Distribution of remaining cross-axis space between wrapped lines.',
   ),
@@ -82,7 +83,7 @@ type InputFlexLayoutRefinement = ZodInfer<typeof FlexLayoutBaseSchema>;
 const refineFlexLayout = (layout: InputFlexLayoutRefinement, context: RefinementCtx): void => {
   const isColumn =
     layout.direction === FlexLayoutDirection.Column || layout.direction === FlexLayoutDirection.ColumnReverse;
-  const isBaseline = (value: string | undefined): boolean =>
+  const isBaseline = (value: LayoutAlignment | undefined): boolean =>
     value === LayoutAlignment.FirstBaseline || value === LayoutAlignment.LastBaseline;
 
   if (isColumn && isBaseline(layout.alignItems)) {
@@ -93,17 +94,8 @@ const refineFlexLayout = (layout: InputFlexLayoutRefinement, context: Refinement
     });
   }
 
-  const seenKeys = new Set<string>();
+  refineUniqueLayoutItemKeys(layout.children, context, 'FlexLayout');
   layout.children.forEach((item, index) => {
-    if (item.key !== undefined && seenKeys.has(item.key)) {
-      context.addIssue({
-        code: 'custom',
-        path: ['children', index, 'key'],
-        message: `Duplicate FlexLayout item key '${item.key}'.`,
-      });
-    }
-
-    if (item.key !== undefined) seenKeys.add(item.key);
     if (isColumn && isBaseline(item.alignSelf)) {
       context.addIssue({
         code: 'custom',
@@ -143,22 +135,7 @@ const FlexLayoutArtifactBaseSchema = strictObject({
 
 /** 校验 Flex artifact 的 authored identity 与 line 双向 partition */
 const refineFlexLayoutArtifact = (artifact: ZodInfer<typeof FlexLayoutArtifactBaseSchema>, context: RefinementCtx) => {
-  const keys = new Set<string>();
-  artifact.items.forEach((item, index) => {
-    if (item.sourceIndex !== index) {
-      context.addIssue({
-        code: 'custom',
-        path: ['items', index, 'sourceIndex'],
-        message: 'sourceIndex must be contiguous.',
-      });
-    }
-
-    if (keys.has(item.key)) {
-      context.addIssue({ code: 'custom', path: ['items', index, 'key'], message: `Duplicate item key '${item.key}'.` });
-    }
-
-    keys.add(item.key);
-  });
+  const keys = refineLayoutArtifactItemIdentities(artifact.items, context);
 
   const partition = new Map<string, number>();
   artifact.lines.forEach((line, index) => {

@@ -1,3 +1,4 @@
+import type { IRChild } from '@retikz/core';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import type {
@@ -7,6 +8,8 @@ import type {
   OverlayPlacementSchema,
 } from './schema';
 
+type DistributiveItemIR<TInput> = TInput extends unknown ? Omit<TInput, 'child'> & { child: IRChild } : never;
+
 /** Overlay placement 的 canonical JSON IR */
 export type IROverlayPlacement = ZodInput<typeof OverlayPlacementSchema>;
 
@@ -14,8 +17,7 @@ export type IROverlayPlacement = ZodInput<typeof OverlayPlacementSchema>;
 export type InputOverlayPlacement = ZodInput<typeof OverlayPlacementSchema>;
 
 /** OverlayLayout item 的 canonical JSON IR */
-export type IROverlayLayoutItem = Omit<ZodInput<typeof OverlayLayoutItemSchema>, 'child'> &
-  Pick<ZodInfer<typeof OverlayLayoutItemSchema>, 'child'>;
+export type IROverlayLayoutItem = DistributiveItemIR<ZodInput<typeof OverlayLayoutItemSchema>>;
 
 /** OverlayLayout item 的作者输入 */
 export type InputOverlayLayoutItemConfig = IROverlayLayoutItem;

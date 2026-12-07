@@ -1,9 +1,21 @@
 import { resolveBoxSpacing } from '@retikz/core';
 
-import type { CanonicalLayoutContainerBox, IRLayoutContainerBox } from '../shared';
+import type { CanonicalLayoutContainerBox, IRLayoutContainerBox, LayoutInsets } from '../shared';
 import { resolveLayoutContainerBox } from '../shared';
 import { GridLayoutSchema, GridPlacementSchema } from './schema';
-import type { IRGridLayout, IRGridPlacement, IRGridLayoutItem } from './types';
+import type { IRGridLayout, IRGridLayoutItem, IRGridPlacement } from './types';
+
+const DEFAULT_GRID_PLACEMENT_SPAN = GridPlacementSchema.shape.span.parse(undefined);
+const DEFAULT_GRID_IMPLICIT_COLUMN = GridLayoutSchema.shape.implicitColumn.parse(undefined);
+const DEFAULT_GRID_IMPLICIT_ROW = GridLayoutSchema.shape.implicitRow.parse(undefined);
+const DEFAULT_GRID_AUTO_FLOW = GridLayoutSchema.shape.autoFlow.parse(undefined);
+const DEFAULT_GRID_OVERLAP = GridLayoutSchema.shape.overlap.parse(undefined);
+const DEFAULT_GRID_COLUMN_GAP = GridLayoutSchema.shape.columnGap.parse(undefined);
+const DEFAULT_GRID_ROW_GAP = GridLayoutSchema.shape.rowGap.parse(undefined);
+const DEFAULT_GRID_JUSTIFY_ITEMS = GridLayoutSchema.shape.justifyItems.parse(undefined);
+const DEFAULT_GRID_ALIGN_ITEMS = GridLayoutSchema.shape.alignItems.parse(undefined);
+const DEFAULT_GRID_JUSTIFY_CONTENT = GridLayoutSchema.shape.justifyContent.parse(undefined);
+const DEFAULT_GRID_ALIGN_CONTENT = GridLayoutSchema.shape.alignContent.parse(undefined);
 
 /** 已确定跨度的网格轴放置配置 */
 export type CanonicalGridPlacement = IRGridPlacement & Required<Pick<IRGridPlacement, 'span'>>;
@@ -11,7 +23,7 @@ export type CanonicalGridPlacement = IRGridPlacement & Required<Pick<IRGridPlace
 /** 已展开 margin 与轴放置配置的 Grid 子项 */
 export type CanonicalGridLayoutItem = Omit<IRGridLayoutItem, 'margin' | 'column' | 'row'> & {
   /** 已展开为四边数值的子项外边距 */
-  margin: ReturnType<typeof resolveBoxSpacing>;
+  margin: LayoutInsets;
   /** 已展开简写的列放置声明 */
   column: CanonicalGridPlacement;
   /** 已展开简写的行放置声明 */
@@ -27,27 +39,27 @@ export type CanonicalGridLayout = Pick<IRGridLayout, 'id' | 'key'> &
   };
 
 /** 确定轴放置跨度，保留自动定位的空 start */
-export const resolveGridPlacement = (source: IRGridPlacement | undefined): CanonicalGridPlacement => ({
+const resolveGridPlacement = (source: IRGridPlacement | undefined): CanonicalGridPlacement => ({
   ...source,
-  span: source?.span ?? GridPlacementSchema.shape.span.parse(undefined),
+  span: source?.span ?? DEFAULT_GRID_PLACEMENT_SPAN,
 });
 
 /** 在轨道测量前确定 Grid 容器与子项配置 */
 export const resolveGridLayout = (source: IRGridLayout): CanonicalGridLayout => ({
   ...source,
   ...resolveLayoutContainerBox(source),
-  rows: source.rows ?? GridLayoutSchema.shape.rows.parse(undefined),
-  implicitColumn: source.implicitColumn ?? GridLayoutSchema.shape.implicitColumn.parse(undefined),
-  implicitRow: source.implicitRow ?? GridLayoutSchema.shape.implicitRow.parse(undefined),
-  autoFlow: source.autoFlow ?? GridLayoutSchema.shape.autoFlow.parse(undefined),
-  overlap: source.overlap ?? GridLayoutSchema.shape.overlap.parse(undefined),
-  columnGap: source.columnGap ?? GridLayoutSchema.shape.columnGap.parse(undefined),
-  rowGap: source.rowGap ?? GridLayoutSchema.shape.rowGap.parse(undefined),
-  justifyItems: source.justifyItems ?? GridLayoutSchema.shape.justifyItems.parse(undefined),
-  alignItems: source.alignItems ?? GridLayoutSchema.shape.alignItems.parse(undefined),
-  justifyContent: source.justifyContent ?? GridLayoutSchema.shape.justifyContent.parse(undefined),
-  alignContent: source.alignContent ?? GridLayoutSchema.shape.alignContent.parse(undefined),
-  children: (source.children ?? GridLayoutSchema.shape.children.parse(undefined)).map(item => ({
+  rows: source.rows ?? [],
+  implicitColumn: source.implicitColumn ?? DEFAULT_GRID_IMPLICIT_COLUMN,
+  implicitRow: source.implicitRow ?? DEFAULT_GRID_IMPLICIT_ROW,
+  autoFlow: source.autoFlow ?? DEFAULT_GRID_AUTO_FLOW,
+  overlap: source.overlap ?? DEFAULT_GRID_OVERLAP,
+  columnGap: source.columnGap ?? DEFAULT_GRID_COLUMN_GAP,
+  rowGap: source.rowGap ?? DEFAULT_GRID_ROW_GAP,
+  justifyItems: source.justifyItems ?? DEFAULT_GRID_JUSTIFY_ITEMS,
+  alignItems: source.alignItems ?? DEFAULT_GRID_ALIGN_ITEMS,
+  justifyContent: source.justifyContent ?? DEFAULT_GRID_JUSTIFY_CONTENT,
+  alignContent: source.alignContent ?? DEFAULT_GRID_ALIGN_CONTENT,
+  children: (source.children ?? []).map(item => ({
     ...item,
     margin: resolveBoxSpacing(item.margin, 0),
     column: resolveGridPlacement(item.column),

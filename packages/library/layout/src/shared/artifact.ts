@@ -1,11 +1,13 @@
-import type { LayoutChildResult } from '@retikz/core';
+import type { BuiltinLayoutAlignmentGuideName, LayoutChildResult } from '@retikz/core';
 import { LayoutAlignmentGuideDimension } from '@retikz/core';
 import { mergeBoundsRects } from '@retikz/math';
 
-import { LayoutAlignment, LayoutOverflow, LayoutSpacingKind } from './constants';
+import type { LayoutAlignment } from './constants';
+import { LayoutOverflow, LayoutSpacingKind } from './constants';
 import { layoutEpsilon } from './distribution';
-import type { LayoutInsets, LayoutRect } from './geometry';
-import { outsetLayoutRect } from './geometry';
+import type { LayoutAxisSpan, LayoutInsets, LayoutRect } from './geometry';
+import { alignedSlotStart, outsetLayoutRect, rectAxis } from './geometry';
+import { findAlignmentGuidePosition } from './measurement';
 import type {
   LayoutArtifactAlignmentGuide,
   LayoutArtifactContainer,
@@ -15,7 +17,7 @@ import type {
 } from './types';
 
 /** Layout item artifact 基础字段的构造输入 */
-export type InputLayoutArtifactItem = Readonly<{
+type InputLayoutArtifactItem = Readonly<{
   /** 布局项的稳定身份键 */
   key: string;
   /** 对应作者输入数组的零基索引 */
@@ -42,43 +44,40 @@ export type InputLayoutArtifactItem = Readonly<{
 }>;
 
 /** 在 resolved spacing 数组中追加一个正主轴长度 segment */
-export const appendLayoutSpacing = (
+const appendLayoutSpacing = (
   target: Array<LayoutSpacingArtifact>,
-  input: Readonly<{
-    kind: LayoutSpacingArtifact['kind'];
-    axis: LayoutSpacingArtifact['axis'];
+  input: {
+    kind: LayoutSpacingKind;
+    axis: LayoutAlignmentGuideDimension;
     mainStart: number;
     mainSize: number;
     crossStart: number;
     crossSize: number;
-  }>,
+  },
 ): void => {
   if (input.mainSize <= 0) return;
 
-  target.push(
-    Object.freeze({
-      kind: input.kind,
-      axis: input.axis,
-      bounds: Object.freeze(
-        input.axis === LayoutAlignmentGuideDimension.X
-          ? { x: input.mainStart, y: input.crossStart, width: input.mainSize, height: input.crossSize }
-          : { x: input.crossStart, y: input.mainStart, width: input.crossSize, height: input.mainSize },
-      ),
-    }),
-  );
+  target.push({
+    kind: input.kind,
+    axis: input.axis,
+    bounds:
+      input.axis === LayoutAlignmentGuideDimension.X
+        ? { x: input.mainStart, y: input.crossStart, width: input.mainSize, height: input.crossSize }
+        : { x: input.crossStart, y: input.mainStart, width: input.crossSize, height: input.mainSize },
+  });
 };
 
 /** 把相邻物理 box 间隔拆成居中的固定 gap 与两侧 distributed segment */
-export const appendLayoutSpacingInterval = (
+const appendLayoutSpacingInterval = (
   target: Array<LayoutSpacingArtifact>,
-  input: Readonly<{
-    axis: LayoutSpacingArtifact['axis'];
+  input: {
+    axis: LayoutAlignmentGuideDimension;
     start: number;
     end: number;
     gap: number;
     crossStart: number;
     crossSize: number;
-  }>,
+  },
 ): void => {
   const size = input.end - input.start;
   if (size <= 0) return;
@@ -111,6 +110,53 @@ export const appendLayoutSpacingInterval = (
   });
 };
 
+/** 收集沿单轴排列的一组物理区间的首尾与项间 spacing segments */
+export const appendAxisSpacingSegments = (
+  target: Array<LayoutSpacingArtifact>,
+  input: {
+    axis: LayoutAlignmentGuideDimension;
+    segments: ReadonlyArray<LayoutAxisSpan>;
+    containerStart: number;
+    containerSize: number;
+    crossStart: number;
+    crossSize: number;
+    gap: number;
+  },
+): void => {
+  if (input.segments.length === 0) return;
+
+  appendLayoutSpacing(target, {
+    kind: LayoutSpacingKind.Distributed,
+    axis: input.axis,
+    mainStart: input.containerStart,
+    mainSize: input.segments[0].start - input.containerStart,
+    crossStart: input.crossStart,
+    crossSize: input.crossSize,
+  });
+
+  for (let index = 1; index < input.segments.length; index += 1) {
+    const previous = input.segments[index - 1];
+    appendLayoutSpacingInterval(target, {
+      axis: input.axis,
+      start: previous.start + previous.size,
+      end: input.segments[index].start,
+      gap: input.gap,
+      crossStart: input.crossStart,
+      crossSize: input.crossSize,
+    });
+  }
+
+  const last = input.segments[input.segments.length - 1];
+  appendLayoutSpacing(target, {
+    kind: LayoutSpacingKind.Distributed,
+    axis: input.axis,
+    mainStart: last.start + last.size,
+    mainSize: input.containerStart + input.containerSize - last.start - last.size,
+    crossStart: input.crossStart,
+    crossSize: input.crossSize,
+  });
+};
+
 /** 按 axis、主坐标、正交坐标与 kind 返回 canonical spacing 顺序 */
 export const sortLayoutSpacing = (spacing: ReadonlyArray<LayoutSpacingArtifact>): Array<LayoutSpacingArtifact> =>
   [...spacing].sort((first, second) => {
@@ -129,19 +175,19 @@ export const sortLayoutSpacing = (spacing: ReadonlyArray<LayoutSpacingArtifact>)
   });
 
 /** 把 child-local rect 平移到 container allocation coordinate */
-const translateLayoutRect = (rect: LayoutRect, translation: Readonly<{ x: number; y: number }>): LayoutArtifactRect =>
-  Object.freeze({
-    x: rect.x + translation.x,
-    y: rect.y + translation.y,
-    width: rect.width,
-    height: rect.height,
-  });
+const translateLayoutRect = (rect: LayoutRect, translation: { x: number; y: number }): LayoutArtifactRect => ({
+  x: rect.x + translation.x,
+  y: rect.y + translation.y,
+  width: rect.width,
+  height: rect.height,
+});
 
 /** 求一组 container-local rect 的确定 union，空集返回 canonical zero */
 export const unionLayoutArtifactRects = (rects: ReadonlyArray<LayoutArtifactRect>): LayoutArtifactRect => {
-  if (rects.length === 0) return Object.freeze({ x: 0, y: 0, width: 0, height: 0 });
+  if (rects.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
+  if (rects.length === 1) return { ...rects[0] };
 
-  return Object.freeze({ ...rects.reduce(mergeBoundsRects) });
+  return rects.reduce(mergeBoundsRects);
 };
 
 /** 求两个 rect 的正面积交集，无正面积时返回 null */
@@ -155,7 +201,7 @@ const intersectLayoutArtifactRects = (
   const maxY = Math.min(first.y + first.height, second.y + second.height);
   if (maxX <= x || maxY <= y) return null;
 
-  return Object.freeze({ x, y, width: maxX - x, height: maxY - y });
+  return { x, y, width: maxX - x, height: maxY - y };
 };
 
 /** 在一个 available rect 内按 alignment 放置 proposal 解析后的真实 slot */
@@ -164,42 +210,27 @@ export const alignResolvedLayoutSlot = (
   result: LayoutChildResult,
   horizontal: LayoutAlignment,
   vertical: LayoutAlignment,
-): LayoutRect => {
-  const alignedStart = (start: number, availableSize: number, slotSize: number, alignment: LayoutAlignment): number => {
-    if (alignment === LayoutAlignment.End || alignment === LayoutAlignment.LastBaseline) {
-      return start + availableSize - slotSize;
-    }
-
-    if (alignment === LayoutAlignment.Center) return start + (availableSize - slotSize) / 2;
-
-    return start;
-  };
-
-  return Object.freeze({
-    x: alignedStart(available.x, available.width, result.slotSize.width, horizontal),
-    y: alignedStart(available.y, available.height, result.slotSize.height, vertical),
-    width: result.slotSize.width,
-    height: result.slotSize.height,
-  });
-};
+): LayoutRect => ({
+  x: alignedSlotStart(available.x, available.width, result.slotSize.width, horizontal),
+  y: alignedSlotStart(available.y, available.height, result.slotSize.height, vertical),
+  width: result.slotSize.width,
+  height: result.slotSize.height,
+});
 
 /** 读取实际采用的纵轴 baseline guide 或 allocation edge fallback */
 export const createLayoutArtifactAlignmentGuide = (
   result: LayoutChildResult,
-  translation: Readonly<{ x: number; y: number }>,
-  name: 'first-baseline' | 'last-baseline',
-  dimension: 'x' | 'y' = LayoutAlignmentGuideDimension.Y,
+  translation: { x: number; y: number },
+  name: BuiltinLayoutAlignmentGuideName,
+  dimension: LayoutAlignmentGuideDimension = LayoutAlignmentGuideDimension.Y,
 ): LayoutArtifactAlignmentGuide => {
-  const guide = result.alignmentGuides?.find(value => value.dimension === dimension && value.name === name);
-  const allocationStart = dimension === 'x' ? result.allocationBounds.x : result.allocationBounds.y;
-  const allocationSize = dimension === 'x' ? result.allocationBounds.width : result.allocationBounds.height;
-  const fallbackPosition = name === 'first-baseline' ? allocationStart : allocationStart + allocationSize;
+  const found = findAlignmentGuidePosition(result, dimension, name);
 
-  return Object.freeze({
+  return {
     name,
-    position: (guide?.position ?? fallbackPosition) + (dimension === 'x' ? translation.x : translation.y),
-    fallback: guide === undefined,
-  });
+    position: found.position + (dimension === 'x' ? translation.x : translation.y),
+    fallback: !found.real,
+  };
 };
 
 /** 从 final slot、真实 bounds 与 overflow policy 构造共享 item artifact */
@@ -207,33 +238,39 @@ export const createLayoutArtifactItem = (input: InputLayoutArtifactItem): Layout
   const allocationBounds = translateLayoutRect(input.result.allocationBounds, input.translation);
   const visualBounds = translateLayoutRect(input.result.visualBounds, input.translation);
 
-  const outsideAxis = (rect: LayoutArtifactRect, slot: LayoutRect, axis: 'x' | 'y'): boolean => {
-    const rectStart = axis === 'x' ? rect.x : rect.y;
-    const rectSize = axis === 'x' ? rect.width : rect.height;
-    const slotStart = axis === 'x' ? slot.x : slot.y;
-    const slotSize = axis === 'x' ? slot.width : slot.height;
-    const epsilon = Math.max(layoutEpsilon(rectStart, slotStart), layoutEpsilon(rectSize, slotSize));
+  const outsideAxis = (rect: LayoutArtifactRect, slot: LayoutRect, axis: LayoutAlignmentGuideDimension): boolean => {
+    const rectSpan = rectAxis(rect, axis);
+    const slotSpan = rectAxis(slot, axis);
+    const epsilon = Math.max(
+      layoutEpsilon(rectSpan.start, slotSpan.start),
+      layoutEpsilon(rectSpan.size, slotSpan.size),
+    );
 
-    return rectStart < slotStart - epsilon || rectStart + rectSize > slotStart + slotSize + epsilon;
+    return (
+      rectSpan.start < slotSpan.start - epsilon ||
+      rectSpan.start + rectSpan.size > slotSpan.start + slotSpan.size + epsilon
+    );
   };
 
-  const outsideAxisExactly = (rect: LayoutArtifactRect, slot: LayoutRect, axis: 'x' | 'y'): boolean => {
-    const rectStart = axis === 'x' ? rect.x : rect.y;
-    const rectSize = axis === 'x' ? rect.width : rect.height;
-    const slotStart = axis === 'x' ? slot.x : slot.y;
-    const slotSize = axis === 'x' ? slot.width : slot.height;
+  const outsideAxisExactly = (
+    rect: LayoutArtifactRect,
+    slot: LayoutRect,
+    axis: LayoutAlignmentGuideDimension,
+  ): boolean => {
+    const rectSpan = rectAxis(rect, axis);
+    const slotSpan = rectAxis(slot, axis);
 
-    return rectStart < slotStart || rectStart + rectSize > slotStart + slotSize;
+    return rectSpan.start < slotSpan.start || rectSpan.start + rectSpan.size > slotSpan.start + slotSpan.size;
   };
 
-  const allocationOverflow = Object.freeze({
+  const allocationOverflow = {
     x: outsideAxis(allocationBounds, input.slotBounds, 'x'),
     y: outsideAxis(allocationBounds, input.slotBounds, 'y'),
-  });
-  const visualOverflow = Object.freeze({
+  };
+  const visualOverflow = {
     x: outsideAxis(visualBounds, input.slotBounds, 'x'),
     y: outsideAxis(visualBounds, input.slotBounds, 'y'),
-  });
+  };
   const hasPositiveVisualArea = visualBounds.width > 0 && visualBounds.height > 0;
   const visibleBounds = !hasPositiveVisualArea
     ? null
@@ -246,7 +283,7 @@ export const createLayoutArtifactItem = (input: InputLayoutArtifactItem): Layout
     (outsideAxisExactly(visualBounds, input.containerAllocation, 'x') ||
       outsideAxisExactly(visualBounds, input.containerAllocation, 'y'));
 
-  return Object.freeze({
+  return {
     key: input.key,
     sourceIndex: input.sourceIndex,
     marginBounds: outsetLayoutRect(input.slotBounds, input.margin),
@@ -255,9 +292,9 @@ export const createLayoutArtifactItem = (input: InputLayoutArtifactItem): Layout
     visualBounds,
     visibleBounds,
     translation: input.translation,
-    overflow: Object.freeze({ allocation: allocationOverflow, visual: visualOverflow, clipped }),
+    overflow: { allocation: allocationOverflow, visual: visualOverflow, clipped },
     ...(input.alignmentGuide === undefined ? {} : { alignmentGuide: input.alignmentGuide }),
-  });
+  };
 };
 
 /** 从 item artifacts 汇总 container geometry 与可见区域 */
@@ -270,5 +307,5 @@ export const createLayoutArtifactContainer = (
   const visibleItemBounds = items.flatMap(item => (item.visibleBounds === null ? [] : [item.visibleBounds]));
   const visibleBounds = visibleItemBounds.length === 0 ? null : unionLayoutArtifactRects(visibleItemBounds);
 
-  return Object.freeze({ allocationBounds, contentBounds, visualBounds, visibleBounds });
+  return { allocationBounds, contentBounds, visualBounds, visibleBounds };
 };

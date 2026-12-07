@@ -6,7 +6,7 @@ import type {
   CompositeCompileContext,
   LayoutProposal,
 } from '@retikz/core';
-import { LayoutAxisProposalKind, LayoutChildProbeKind, LayoutIntrinsicMode } from '@retikz/core';
+import { LayoutAxisProposalKind, LayoutChildProbeKind, LayoutIntrinsicMode, naturalLayoutProposal } from '@retikz/core';
 
 import { createLayoutArtifactItem } from './artifact';
 import { LayoutOverflow } from './constants';
@@ -48,14 +48,14 @@ export const exactLayoutProposal = (slot: LayoutRect): LayoutProposal => ({
   y: { kind: LayoutAxisProposalKind.Exact, value: slot.height },
 });
 
-/** 构造双轴 minimum 或 natural intrinsic proposal */
-export const intrinsicLayoutProposal = (mode: 'minimum' | 'natural'): LayoutProposal => {
-  const intrinsicMode = mode === 'minimum' ? LayoutIntrinsicMode.Minimum : LayoutIntrinsicMode.Natural;
-  return {
-    x: { kind: LayoutAxisProposalKind.Intrinsic, mode: intrinsicMode },
-    y: { kind: LayoutAxisProposalKind.Intrinsic, mode: intrinsicMode },
-  };
+const MINIMUM_LAYOUT_PROPOSAL: LayoutProposal = {
+  x: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Minimum },
+  y: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Minimum },
 };
+
+/** 构造双轴 minimum 或 natural intrinsic proposal */
+export const intrinsicLayoutProposal = (mode: LayoutIntrinsicMode): LayoutProposal =>
+  mode === LayoutIntrinsicMode.Minimum ? MINIMUM_LAYOUT_PROPOSAL : naturalLayoutProposal;
 
 /** 执行一次必须成功的 child probe，并保留 Core failure occurrence */
 export const requiredLayoutProbe = (
@@ -69,11 +69,13 @@ export const requiredLayoutProbe = (
 };
 
 /** 取得 child 的 minimum / natural 双轴结构 contribution */
-export const measureLayoutChild = (context: CompositeCompileContext, handle: LayoutProbeChild): MeasuredLayoutChild =>
-  Object.freeze({
-    minimum: requiredLayoutProbe(context, handle, intrinsicLayoutProposal('minimum')),
-    natural: requiredLayoutProbe(context, handle, intrinsicLayoutProposal('natural')),
-  });
+export const measureLayoutChild = (
+  context: CompositeCompileContext,
+  handle: LayoutProbeChild,
+): MeasuredLayoutChild => ({
+  minimum: requiredLayoutProbe(context, handle, intrinsicLayoutProposal(LayoutIntrinsicMode.Minimum)),
+  natural: requiredLayoutProbe(context, handle, intrinsicLayoutProposal(LayoutIntrinsicMode.Natural)),
+});
 
 /** 以最终 slot 完成 child exact probe、平移与共享 artifact 构造 */
 export const placeLayoutChild = (
@@ -90,10 +92,10 @@ export const placeLayoutChild = (
 ): PlacedLayoutChild => {
   const result =
     input.existingResult ?? requiredLayoutProbe(input.context, input.handle, exactLayoutProposal(input.slotBounds));
-  const translation = Object.freeze({
+  const translation = {
     x: input.slotBounds.x - result.allocationBounds.x,
     y: input.slotBounds.y - result.allocationBounds.y,
-  });
+  };
   const baseArtifact = createLayoutArtifactItem({
     key: input.key,
     sourceIndex: input.sourceIndex,
@@ -105,18 +107,18 @@ export const placeLayoutChild = (
     overflow: input.overflow,
   });
 
-  return Object.freeze({
+  return {
     result,
     slotBounds: input.slotBounds,
     translation,
     baseArtifact,
-  });
+  };
 };
 
-/** replay 已选 child，并按 container overflow 建立布局 clip scope */
+/** replay 已定位子项，并按 container overflow 建立布局 clip scope */
 export const replayLayoutChildren = (
   context: CompositeCompileContext,
-  children: ReadonlyArray<PlacedLayoutChild>,
+  children: ReadonlyArray<Pick<PlacedLayoutChild, 'result' | 'translation'>>,
   allocation: LayoutRect,
   overflow: LayoutOverflow,
 ): CompositeCompileChild => {

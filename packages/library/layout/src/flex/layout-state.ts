@@ -1,20 +1,21 @@
-import type { LayoutChildResult } from '@retikz/core';
+import type { LayoutAlignmentGuideDimension, LayoutChildResult } from '@retikz/core';
 
-import type { KeyedLayoutItem, LayoutInsets, LayoutRect } from '../shared';
+import type { KeyedLayoutItem, LayoutAlignment, LayoutInsets, LayoutRect } from '../shared';
 import type { CanonicalFlexLayoutItem } from './resolve';
 
-/** 布局的物理坐标轴 */
-export type PhysicalAxis = 'x' | 'y';
+/** Flex 主轴与交叉轴对应的物理坐标轴 */
+export type FlexAxes = {
+  main: LayoutAlignmentGuideDimension;
+  cross: LayoutAlignmentGuideDimension;
+};
 
 /** 主轴基础尺寸与约束已确定的 Flex 子项 */
-export type MeasuredFlexItem = Readonly<{
+export type MeasuredFlexItem = {
   authored: KeyedLayoutItem<CanonicalFlexLayoutItem>;
   sourceIndex: number;
-  margin: LayoutInsets;
   flexBaseSlot: number;
   effectiveMin: number;
-  effectiveMax?: number;
-}>;
+};
 
 /** 从分行求解至最终定位共用的行尺寸及基线 */
 export type FlexLineState = {
@@ -29,11 +30,11 @@ export type FlexLineState = {
 };
 
 /** 完成最终试算与定位的 Flex 子项 */
-export type PlacedFlexItem = Readonly<{
+export type PlacedFlexItem = {
   sourceIndex: number;
   margin: LayoutInsets;
   slotBounds: LayoutRect;
   result: LayoutChildResult;
-  translation: Readonly<{ x: number; y: number }>;
-  alignment: string;
-}>;
+  translation: { x: number; y: number };
+  alignment: LayoutAlignment;
+};

@@ -1,7 +1,8 @@
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
+import { LayoutDistribution } from './constants';
 
 /** 可参与稳定加权分配的数值项 */
-type WeightedLayoutSize = Readonly<{
+type WeightedLayoutSize = {
   /** 参与加权增减前的基础尺寸 */
   base: number;
   /** 分配后允许的最小尺寸 */
@@ -10,15 +11,15 @@ type WeightedLayoutSize = Readonly<{
   max?: number;
   /** 吸收剩余空间的相对权重，零表示不参与分配 */
   weight: number;
-}>;
+};
 
 /** 加权分配后的数值与无法吸收的剩余空间 */
-type WeightedLayoutDistribution = Readonly<{
+type WeightedLayoutDistribution = {
   /** 与输入顺序一致的最终尺寸 */
-  values: ReadonlyArray<number>;
+  values: Array<number>;
   /** 尺寸上下限约束后仍未被吸收的空间 */
   remaining: number;
-}>;
+};
 
 /** 计算有限数值之间用于布局收敛判断的统一相对 epsilon */
 export const layoutEpsilon = (first: number, second: number): number => {
@@ -84,27 +85,13 @@ export const compensatedLayoutSum = (values: ReadonlyArray<number>): number => {
 const clampWeightedValue = (value: number, item: WeightedLayoutSize): number =>
   item.max === undefined ? Math.max(value, item.min) : Math.min(Math.max(value, item.min), item.max);
 
-/** 校验并首次钳制加权分配输入 */
+/** 校验上游乘法可能溢出的有限权重并首次钳制基础值 */
 const initialValueOf = (item: WeightedLayoutSize, index: number): number => {
-  for (const [field, value] of [
-    ['base', item.base],
-    ['min', item.min],
-    ['weight', item.weight],
-  ] as const) {
-    if (!Number.isFinite(value) || value < 0) {
-      throw new RetikzLayoutError({
-        code: RetikzLayoutErrorCode.GeometryInvalid,
-        message: `Weighted layout item ${index} ${field} must be finite and non-negative`,
-        details: { field, index, value },
-      });
-    }
-  }
-
-  if (item.max !== undefined && (!Number.isFinite(item.max) || item.max < item.min)) {
+  if (!Number.isFinite(item.weight) || item.weight < 0) {
     throw new RetikzLayoutError({
       code: RetikzLayoutErrorCode.GeometryInvalid,
-      message: `Weighted layout item ${index} max must be finite and greater than or equal to min`,
-      details: { index, max: item.max, min: item.min },
+      message: `Weighted layout item ${index} weight must be finite and non-negative`,
+      details: { field: 'weight', index, value: item.weight },
     });
   }
 
@@ -169,4 +156,44 @@ export const distributeWeightedLayoutSizes = (
   if (Math.abs(remaining) <= layoutEpsilon(total, total - remaining)) remaining = 0;
 
   return { values, remaining };
+};
+
+/** 剩余空间在单轴上产生的起始偏移与附加项间距 */
+export type SpaceDistributionOffsets = {
+  /** 首项之前分配的附加空间 */
+  leading: number;
+  /** 相邻项之间分配的附加空间，不包含固定 gap */
+  between: number;
+};
+
+/** 把单轴剩余空间解析为确定的起始偏移与附加项间距 */
+export const resolveSpaceDistribution = (
+  distribution: LayoutDistribution,
+  remaining: number,
+  itemCount: number,
+): SpaceDistributionOffsets => {
+  if (itemCount === 0) return { leading: 0, between: 0 };
+  if (remaining <= 0) {
+    if (distribution === LayoutDistribution.End) return { leading: remaining, between: 0 };
+    if (distribution === LayoutDistribution.Center) return { leading: remaining / 2, between: 0 };
+    return { leading: 0, between: 0 };
+  }
+
+  if (distribution === LayoutDistribution.End) return { leading: remaining, between: 0 };
+  if (distribution === LayoutDistribution.Center) return { leading: remaining / 2, between: 0 };
+  if (distribution === LayoutDistribution.SpaceBetween && itemCount > 1) {
+    return { leading: 0, between: remaining / (itemCount - 1) };
+  }
+
+  if (distribution === LayoutDistribution.SpaceAround) {
+    const between = remaining / itemCount;
+    return { leading: between / 2, between };
+  }
+
+  if (distribution === LayoutDistribution.SpaceEvenly) {
+    const between = remaining / (itemCount + 1);
+    return { leading: between, between };
+  }
+
+  return { leading: 0, between: 0 };
 };

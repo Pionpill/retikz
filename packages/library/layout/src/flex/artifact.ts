@@ -1,17 +1,14 @@
-import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
-import type { LayoutRect, LayoutSpacingArtifact } from '../shared';
+import type { LayoutAxisSpan, LayoutRect, LayoutSpacingArtifact } from '../shared';
 import {
   LayoutAlignment,
-  LayoutSpacingKind,
-  appendLayoutSpacing,
-  appendLayoutSpacingInterval,
+  appendAxisSpacingSegments,
   createLayoutArtifactAlignmentGuide,
   createLayoutArtifactContainer,
   createLayoutArtifactItem,
   rectAxis,
   sortLayoutSpacing,
 } from '../shared';
-import type { PhysicalAxis, MeasuredFlexItem, FlexLineState, PlacedFlexItem } from './layout-state';
+import type { FlexAxes, FlexLineState, MeasuredFlexItem, PlacedFlexItem } from './layout-state';
 import type { CanonicalFlexLayout } from './resolve';
 import type { FlexLayoutArtifact } from './types';
 
@@ -23,48 +20,37 @@ export const createFlexLayoutArtifact = ({
   node,
   measured,
   axes,
-  lineStates,
+  physicalLines,
   mainContent,
   crossContent,
   mainGap,
   crossGap,
 }: {
-  placedBySource: ReadonlyArray<PlacedFlexItem | undefined>;
+  placedBySource: ReadonlyArray<PlacedFlexItem>;
   allocation: LayoutRect;
   content: LayoutRect;
   node: CanonicalFlexLayout;
   measured: ReadonlyArray<MeasuredFlexItem>;
-  axes: Readonly<{ main: PhysicalAxis; cross: PhysicalAxis }>;
-  lineStates: ReadonlyArray<FlexLineState>;
-  mainContent: ReturnType<typeof rectAxis>;
-  crossContent: ReturnType<typeof rectAxis>;
+  axes: FlexAxes;
+  physicalLines: ReadonlyArray<FlexLineState>;
+  mainContent: LayoutAxisSpan;
+  crossContent: LayoutAxisSpan;
   mainGap: number;
   crossGap: number;
 }): FlexLayoutArtifact => {
-  const physicalLines = [...lineStates].sort(
-    (first, second) => first.crossStart - second.crossStart || lineStates.indexOf(first) - lineStates.indexOf(second),
-  );
   const lineIndexBySource = new Map<number, number>();
   physicalLines.forEach((line, lineIndex) =>
     line.itemIndexes.forEach(sourceIndex => lineIndexBySource.set(sourceIndex, lineIndex)),
   );
 
   const items = placedBySource.map((placed, sourceIndex) => {
-    if (placed === undefined) {
-      throw new RetikzLayoutError({
-        code: RetikzLayoutErrorCode.PipelineInvariant,
-        message: 'FlexLayout failed to artifact an authored item',
-        details: { layout: 'flex', phase: 'artifact' },
-      });
-    }
-
     const authored = measured[sourceIndex].authored;
     const alignmentGuide =
       placed.alignment === LayoutAlignment.FirstBaseline || placed.alignment === LayoutAlignment.LastBaseline
         ? createLayoutArtifactAlignmentGuide(placed.result, placed.translation, placed.alignment, axes.cross)
         : undefined;
 
-    return Object.freeze({
+    return {
       ...createLayoutArtifactItem({
         key: authored.key,
         sourceIndex,
@@ -77,20 +63,18 @@ export const createFlexLayoutArtifact = ({
         ...(alignmentGuide === undefined ? {} : { alignmentGuide }),
       }),
       line: lineIndexBySource.get(sourceIndex) ?? 0,
-    });
+    };
   });
 
-  const lines = physicalLines.map((line, index) =>
-    Object.freeze({
-      index,
-      itemKeys: line.itemIndexes.map(sourceIndex => measured[sourceIndex].authored.key),
-      mainAxis: axes.main,
-      mainStart: mainContent.start,
-      mainSize: mainContent.size,
-      crossStart: line.crossStart,
-      crossSize: line.finalCrossSize,
-    }),
-  );
+  const lines = physicalLines.map((line, index) => ({
+    index,
+    itemKeys: line.itemIndexes.map(sourceIndex => measured[sourceIndex].authored.key),
+    mainAxis: axes.main,
+    mainStart: mainContent.start,
+    mainSize: mainContent.size,
+    crossStart: line.crossStart,
+    crossSize: line.finalCrossSize,
+  }));
 
   const spacing: Array<LayoutSpacingArtifact> = [];
 
@@ -98,78 +82,32 @@ export const createFlexLayoutArtifact = ({
     const outer = line.itemIndexes
       .map(sourceIndex => rectAxis(items[sourceIndex].marginBounds, axes.main))
       .sort((first, second) => first.start - second.start || first.size - second.size);
-    if (outer.length === 0) continue;
-
-    appendLayoutSpacing(spacing, {
-      kind: LayoutSpacingKind.Distributed,
+    appendAxisSpacingSegments(spacing, {
       axis: axes.main,
-      mainStart: mainContent.start,
-      mainSize: outer[0].start - mainContent.start,
+      segments: outer,
+      containerStart: mainContent.start,
+      containerSize: mainContent.size,
       crossStart: line.crossStart,
       crossSize: line.finalCrossSize,
-    });
-
-    for (let index = 1; index < outer.length; index += 1) {
-      const previous = outer[index - 1];
-      appendLayoutSpacingInterval(spacing, {
-        axis: axes.main,
-        start: previous.start + previous.size,
-        end: outer[index].start,
-        gap: mainGap,
-        crossStart: line.crossStart,
-        crossSize: line.finalCrossSize,
-      });
-    }
-
-    const last = outer.at(-1)!;
-    appendLayoutSpacing(spacing, {
-      kind: LayoutSpacingKind.Distributed,
-      axis: axes.main,
-      mainStart: last.start + last.size,
-      mainSize: mainContent.start + mainContent.size - last.start - last.size,
-      crossStart: line.crossStart,
-      crossSize: line.finalCrossSize,
+      gap: mainGap,
     });
   }
 
-  if (physicalLines.length > 0) {
-    appendLayoutSpacing(spacing, {
-      kind: LayoutSpacingKind.Distributed,
-      axis: axes.cross,
-      mainStart: crossContent.start,
-      mainSize: physicalLines[0].crossStart - crossContent.start,
-      crossStart: mainContent.start,
-      crossSize: mainContent.size,
-    });
+  appendAxisSpacingSegments(spacing, {
+    axis: axes.cross,
+    segments: physicalLines.map(line => ({ start: line.crossStart, size: line.finalCrossSize })),
+    containerStart: crossContent.start,
+    containerSize: crossContent.size,
+    crossStart: mainContent.start,
+    crossSize: mainContent.size,
+    gap: crossGap,
+  });
 
-    for (let index = 1; index < physicalLines.length; index += 1) {
-      const previous = physicalLines[index - 1];
-      appendLayoutSpacingInterval(spacing, {
-        axis: axes.cross,
-        start: previous.crossStart + previous.finalCrossSize,
-        end: physicalLines[index].crossStart,
-        gap: crossGap,
-        crossStart: mainContent.start,
-        crossSize: mainContent.size,
-      });
-    }
-
-    const last = physicalLines.at(-1)!;
-    appendLayoutSpacing(spacing, {
-      kind: LayoutSpacingKind.Distributed,
-      axis: axes.cross,
-      mainStart: last.crossStart + last.finalCrossSize,
-      mainSize: crossContent.start + crossContent.size - last.crossStart - last.finalCrossSize,
-      crossStart: mainContent.start,
-      crossSize: mainContent.size,
-    });
-  }
-
-  return Object.freeze({
+  return {
     kind: 'flex',
     container: createLayoutArtifactContainer(allocation, content, items),
     items,
     lines,
     spacing: sortLayoutSpacing(spacing),
-  });
+  };
 };

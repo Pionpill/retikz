@@ -1,15 +1,25 @@
 import { resolveBoxSpacing } from '@retikz/core';
 
-import type { CanonicalLayoutContainerBox, IRLayoutContainerBox } from '../shared';
+import type { CanonicalLayoutContainerBox, IRLayoutContainerBox, LayoutInsets } from '../shared';
 import { resolveLayoutContainerBox } from '../shared';
 import { FlexLayoutItemSchema, FlexLayoutSchema } from './schema';
 import type { IRFlexLayout, IRFlexLayoutItem } from './types';
+
+const DEFAULT_FLEX_DIRECTION = FlexLayoutSchema.shape.direction.parse(undefined);
+const DEFAULT_FLEX_WRAP = FlexLayoutSchema.shape.wrap.parse(undefined);
+const DEFAULT_FLEX_GAP = FlexLayoutSchema.shape.gap.parse(undefined);
+const DEFAULT_FLEX_JUSTIFY_CONTENT = FlexLayoutSchema.shape.justifyContent.parse(undefined);
+const DEFAULT_FLEX_ALIGN_ITEMS = FlexLayoutSchema.shape.alignItems.parse(undefined);
+const DEFAULT_FLEX_ALIGN_CONTENT = FlexLayoutSchema.shape.alignContent.parse(undefined);
+const DEFAULT_FLEX_ITEM_BASIS = FlexLayoutItemSchema.shape.basis.parse(undefined);
+const DEFAULT_FLEX_ITEM_GROW = FlexLayoutItemSchema.shape.grow.parse(undefined);
+const DEFAULT_FLEX_ITEM_SHRINK = FlexLayoutItemSchema.shape.shrink.parse(undefined);
 
 /** 已确定 flex 分配因子和 margin 的子项 */
 export type CanonicalFlexLayoutItem = Omit<IRFlexLayoutItem, 'basis' | 'grow' | 'shrink' | 'margin'> &
   Required<Pick<IRFlexLayoutItem, 'basis' | 'grow' | 'shrink'>> & {
     /** 已展开为四边数值的子项外边距 */
-    margin: ReturnType<typeof resolveBoxSpacing>;
+    margin: LayoutInsets;
   };
 
 /** Flex 求解器消费的完整容器配置 */
@@ -24,22 +34,22 @@ export type CanonicalFlexLayout = Omit<IRFlexLayout, keyof IRLayoutContainerBox 
 
 /** 在测量前确定 Flex 的容器及子项配置 */
 export const resolveFlexLayout = (source: IRFlexLayout): CanonicalFlexLayout => {
-  const gap = source.gap ?? FlexLayoutSchema.shape.gap.parse(undefined);
+  const gap = source.gap ?? DEFAULT_FLEX_GAP;
   return {
     ...source,
     ...resolveLayoutContainerBox(source),
-    direction: source.direction ?? FlexLayoutSchema.shape.direction.parse(undefined),
-    wrap: source.wrap ?? FlexLayoutSchema.shape.wrap.parse(undefined),
+    direction: source.direction ?? DEFAULT_FLEX_DIRECTION,
+    wrap: source.wrap ?? DEFAULT_FLEX_WRAP,
     gap: typeof gap === 'number' ? { column: gap, row: gap } : gap,
-    justifyContent: source.justifyContent ?? FlexLayoutSchema.shape.justifyContent.parse(undefined),
-    alignItems: source.alignItems ?? FlexLayoutSchema.shape.alignItems.parse(undefined),
-    alignContent: source.alignContent ?? FlexLayoutSchema.shape.alignContent.parse(undefined),
-    children: (source.children ?? FlexLayoutSchema.shape.children.parse(undefined)).map(item => ({
+    justifyContent: source.justifyContent ?? DEFAULT_FLEX_JUSTIFY_CONTENT,
+    alignItems: source.alignItems ?? DEFAULT_FLEX_ALIGN_ITEMS,
+    alignContent: source.alignContent ?? DEFAULT_FLEX_ALIGN_CONTENT,
+    children: (source.children ?? []).map(item => ({
       ...item,
       margin: resolveBoxSpacing(item.margin, 0),
-      basis: item.basis ?? FlexLayoutItemSchema.shape.basis.parse(undefined),
-      grow: item.grow ?? FlexLayoutItemSchema.shape.grow.parse(undefined),
-      shrink: item.shrink ?? FlexLayoutItemSchema.shape.shrink.parse(undefined),
+      basis: item.basis ?? DEFAULT_FLEX_ITEM_BASIS,
+      grow: item.grow ?? DEFAULT_FLEX_ITEM_GROW,
+      shrink: item.shrink ?? DEFAULT_FLEX_ITEM_SHRINK,
     })),
   };
 };

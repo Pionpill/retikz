@@ -1,7 +1,8 @@
 import { CompositeBaseSchema } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeNumberSchema, NormalizedFractionSchema } from '@retikz/foundation';
+import { DEFAULT_EPSILON } from '@retikz/math';
 import type { infer as ZodInfer, RefinementCtx } from 'zod';
-import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject } from 'zod';
+import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 
 import {
   LAYOUT_NAMESPACE,
@@ -13,6 +14,8 @@ import {
   LayoutEdgeAlignmentSchema,
   LayoutItemBaseSchema,
   LayoutItemKind,
+  refineLayoutArtifactItemIdentities,
+  refineUniqueLayoutItemKeys,
 } from '../shared';
 import { LayoutSizeParticipation, OverlayPlacementKind } from './constants';
 
@@ -51,18 +54,35 @@ export const OverlayPlacementSchema = discriminatedUnion('kind', [
   .default({ kind: OverlayPlacementKind.Aligned })
   .describe('Closed OverlayLayout placement union.');
 
-/** 校验 Overlay 子项的放置方式、偏移与尺寸参与策略 */
-export const OverlayLayoutItemSchema = LayoutItemBaseSchema.extend({
+const OverlayLayoutItemCommonSchema = LayoutItemBaseSchema.extend({
   kind: literal(LayoutItemKind.Overlay).describe('Discriminator for an item owned by OverlayLayout.'),
-  placement: OverlayPlacementSchema.describe('Aligned or positioned item placement.'),
   offset: OverlayOffsetPointSchema.default({ x: 0, y: 0 }).describe('Finite post-placement translation.'),
   justifySelf: LayoutEdgeAlignmentSchema.optional().describe('Optional horizontal alignment override.'),
-  alignSelf: LayoutAlignmentSchema.optional().describe('Optional vertical alignment override.'),
   sizeParticipation: zodEnum(LayoutSizeParticipation)
     .default(LayoutSizeParticipation.Include)
     .describe('Whether the item contributes to intrinsic container size.'),
   zIndex: number().int().default(0).describe('Integer paint-order layer for the item scope.'),
-}).describe('Sparse JSON-safe item owned by OverlayLayout.');
+});
+
+const OverlayAlignedLayoutItemSchema = OverlayLayoutItemCommonSchema.extend({
+  placement: OverlayAlignedPlacementSchema.default({ kind: OverlayPlacementKind.Aligned }).describe(
+    'Aligned item placement.',
+  ),
+  alignSelf: LayoutAlignmentSchema.optional().describe('Optional vertical alignment override.'),
+}).describe('Sparse JSON-safe aligned item owned by OverlayLayout.');
+
+const OverlayPositionedLayoutItemSchema = OverlayLayoutItemCommonSchema.extend({
+  placement: OverlayPositionedPlacementSchema.describe('Positioned item placement.'),
+  alignSelf: LayoutEdgeAlignmentSchema.optional().describe(
+    'Optional vertical edge alignment override; baseline is unavailable for positioned items.',
+  ),
+}).describe('Sparse JSON-safe positioned item owned by OverlayLayout.');
+
+/** 校验 Overlay 子项的放置方式、偏移与尺寸参与策略 */
+export const OverlayLayoutItemSchema = union([
+  OverlayAlignedLayoutItemSchema,
+  OverlayPositionedLayoutItemSchema,
+]).describe('Sparse JSON-safe item owned by OverlayLayout.');
 
 const OverlayLayoutBaseSchema = CompositeBaseSchema.extend({
   ...LayoutContainerBoxSchema.shape,
@@ -81,17 +101,8 @@ type InputOverlayLayoutRefinement = ZodInfer<typeof OverlayLayoutBaseSchema>;
 
 /** 校验 Overlay item identity 与 effective baseline 语义 */
 const refineOverlayLayout = (layout: InputOverlayLayoutRefinement, context: RefinementCtx): void => {
-  const seen = new Set<string>();
+  refineUniqueLayoutItemKeys(layout.children, context, 'OverlayLayout');
   layout.children.forEach((item, index) => {
-    if (item.key !== undefined && seen.has(item.key)) {
-      context.addIssue({
-        code: 'custom',
-        path: ['children', index, 'key'],
-        message: `Duplicate OverlayLayout item key '${item.key}'.`,
-      });
-    }
-
-    if (item.key !== undefined) seen.add(item.key);
     const alignment = item.alignSelf ?? layout.alignItems;
     const isBaseline = alignment === LayoutAlignment.FirstBaseline || alignment === LayoutAlignment.LastBaseline;
     if (item.placement.kind === OverlayPlacementKind.Positioned && isBaseline) {
@@ -127,14 +138,24 @@ const OverlayResolvedPositionSchema = strictObject({
   slotAnchor: OverlayResolvedPointSchema.describe('Resolved slot anchor in container allocation coordinates.'),
 });
 
-const OverlayLayoutArtifactItemSchema = LayoutArtifactItemBaseSchema.extend({
-  placement: zodEnum(OverlayPlacementKind).describe('Authored aligned or positioned placement mode.'),
+const OverlayLayoutArtifactItemCommonSchema = LayoutArtifactItemBaseSchema.extend({
   sizeParticipation: zodEnum(LayoutSizeParticipation).describe('Authored structural size participation mode.'),
   zIndex: number().int().describe('Finite integer item stacking layer.'),
-  position: OverlayResolvedPositionSchema.optional().describe(
-    'Resolved positioned target and slot anchor; present only for positioned items.',
-  ),
-}).describe('OverlayLayout item placement artifact.');
+});
+
+const OverlayAlignedArtifactItemSchema = OverlayLayoutArtifactItemCommonSchema.extend({
+  placement: literal(OverlayPlacementKind.Aligned).describe('Authored aligned placement mode.'),
+}).describe('Aligned OverlayLayout item placement artifact.');
+
+const OverlayPositionedArtifactItemSchema = OverlayLayoutArtifactItemCommonSchema.extend({
+  placement: literal(OverlayPlacementKind.Positioned).describe('Authored positioned placement mode.'),
+  position: OverlayResolvedPositionSchema.describe('Resolved positioned target and slot anchor.'),
+}).describe('Positioned OverlayLayout item placement artifact.');
+
+const OverlayLayoutArtifactItemSchema = discriminatedUnion('placement', [
+  OverlayAlignedArtifactItemSchema,
+  OverlayPositionedArtifactItemSchema,
+]).describe('OverlayLayout item placement artifact.');
 
 const OverlayLayoutArtifactBaseSchema = strictObject({
   kind: literal(LayoutItemKind.Overlay).describe('Discriminator for an OverlayLayout artifact payload.'),
@@ -148,43 +169,17 @@ const refineOverlayLayoutArtifact = (
   artifact: ZodInfer<typeof OverlayLayoutArtifactBaseSchema>,
   context: RefinementCtx,
 ) => {
-  const keys = new Set<string>();
+  refineLayoutArtifactItemIdentities(artifact.items, context);
   artifact.items.forEach((item, index) => {
-    if (item.sourceIndex !== index) {
+    if (
+      item.placement === OverlayPlacementKind.Positioned &&
+      (Math.abs(item.position.target.x - item.position.slotAnchor.x) > DEFAULT_EPSILON ||
+        Math.abs(item.position.target.y - item.position.slotAnchor.y) > DEFAULT_EPSILON)
+    ) {
       context.addIssue({
         code: 'custom',
-        path: ['items', index, 'sourceIndex'],
-        message: 'sourceIndex must be contiguous.',
-      });
-    }
-
-    if (keys.has(item.key)) {
-      context.addIssue({ code: 'custom', path: ['items', index, 'key'], message: `Duplicate item key '${item.key}'.` });
-    }
-
-    keys.add(item.key);
-    if (item.placement === OverlayPlacementKind.Positioned) {
-      if (item.position === undefined) {
-        context.addIssue({
-          code: 'custom',
-          path: ['items', index, 'position'],
-          message: 'Positioned item must expose its resolved position.',
-        });
-      } else if (
-        Math.abs(item.position.target.x - item.position.slotAnchor.x) > 1e-9 ||
-        Math.abs(item.position.target.y - item.position.slotAnchor.y) > 1e-9
-      ) {
-        context.addIssue({
-          code: 'custom',
-          path: ['items', index, 'position', 'slotAnchor'],
-          message: 'Resolved slot anchor must coincide with the positioned target.',
-        });
-      }
-    } else if (item.position !== undefined) {
-      context.addIssue({
-        code: 'custom',
-        path: ['items', index, 'position'],
-        message: 'Aligned item must not expose positioned coordinates.',
+        path: ['items', index, 'position', 'slotAnchor'],
+        message: 'Resolved slot anchor must coincide with the positioned target.',
       });
     }
   });

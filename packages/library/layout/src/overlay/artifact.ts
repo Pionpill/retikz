@@ -25,49 +25,54 @@ export const createOverlayLayoutArtifact = ({
   paintOrder: ReadonlyArray<number>;
 }): OverlayLayoutArtifact => {
   const items = placedBySource.map(placed => {
-    const usesBaseline =
+    const alignmentGuide =
       placed.authored.placement.kind === OverlayPlacementKind.Aligned &&
-      (placed.alignment === LayoutAlignment.FirstBaseline || placed.alignment === LayoutAlignment.LastBaseline);
-    return Object.freeze({
+      (placed.alignment === LayoutAlignment.FirstBaseline || placed.alignment === LayoutAlignment.LastBaseline)
+        ? createLayoutArtifactAlignmentGuide(placed.result, placed.translation, placed.alignment)
+        : undefined;
+    const base = {
       ...createLayoutArtifactItem({
         key: placed.authored.key,
         sourceIndex: placed.sourceIndex,
-        margin: placed.margin,
+        margin: placed.authored.margin,
         slotBounds: placed.slotBounds,
         result: placed.result,
         translation: placed.translation,
         containerAllocation: allocation,
         overflow: node.overflow,
-        ...(usesBaseline
-          ? {
-              alignmentGuide: createLayoutArtifactAlignmentGuide(placed.result, placed.translation, placed.alignment),
-            }
-          : {}),
+        ...(alignmentGuide === undefined ? {} : { alignmentGuide }),
       }),
-      placement: placed.authored.placement.kind,
       sizeParticipation: placed.authored.sizeParticipation,
       zIndex: placed.authored.zIndex,
-      ...(placed.authored.placement.kind === OverlayPlacementKind.Positioned
-        ? {
-            position: Object.freeze({
-              target: Object.freeze({
-                x: content.x + placed.authored.placement.at.x + placed.authored.offset.x,
-                y: content.y + placed.authored.placement.at.y + placed.authored.offset.y,
-              }),
-              slotAnchor: Object.freeze({
-                x: placed.slotBounds.x + placed.authored.placement.anchor.x * placed.slotBounds.width,
-                y: placed.slotBounds.y + placed.authored.placement.anchor.y * placed.slotBounds.height,
-              }),
-            }),
-          }
-        : {}),
-    });
+    };
+
+    if (placed.authored.placement.kind === OverlayPlacementKind.Positioned) {
+      return {
+        ...base,
+        placement: OverlayPlacementKind.Positioned,
+        position: {
+          target: {
+            x: content.x + placed.authored.placement.at.x + placed.authored.offset.x,
+            y: content.y + placed.authored.placement.at.y + placed.authored.offset.y,
+          },
+          slotAnchor: {
+            x: placed.slotBounds.x + placed.authored.placement.anchor.x * placed.slotBounds.width,
+            y: placed.slotBounds.y + placed.authored.placement.anchor.y * placed.slotBounds.height,
+          },
+        },
+      };
+    }
+
+    return {
+      ...base,
+      placement: OverlayPlacementKind.Aligned,
+    };
   });
 
-  return Object.freeze({
+  return {
     kind: 'overlay',
     container: createLayoutArtifactContainer(allocation, content, items),
     items,
     paintOrder: paintOrder.map(sourceIndex => placedBySource[sourceIndex].authored.key),
-  });
+  };
 };
