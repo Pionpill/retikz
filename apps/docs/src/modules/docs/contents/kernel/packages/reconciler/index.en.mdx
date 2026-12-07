@@ -16,6 +16,12 @@ description: Understand how @retikz/reconciler orchestrates full compilation, ru
 
 **Core defines stateless drawing semantics; Reconciler owns tree orchestration, incremental reuse, and transactional publishing.** `@retikz/reconciler` turns Core's per-element stages into a complete compilation session: on initial mount it traverses declarations, resolves forward references, and isolates Composite probes; in incremental mode **Weave** retains stage outputs and observed reference reads to recompute only affected entries and diff minimal scene patches; finally, the session coordinates atomic commits with an optional output target.
 
+<ComponentPreview
+  files={['reconciler-package-overview', 'reconciler-package-overview.i18n.ts']}
+  mode="simple"
+  type="code"
+/>
+
 ## Responsibilities at a Glance
 
 `@retikz/reconciler` is organized into three topic tracks by responsibility:

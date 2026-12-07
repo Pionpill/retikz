@@ -5,6 +5,8 @@ description: Learn how @retikz/tex lowers LaTeX formulas into renderer-agnostic 
 
 `@retikz/tex` is Retikz's optional formula package. During compilation, it typesets LaTeX and lowers each formula into ordinary `PathPrimitive` geometry plus baseline metrics for `@retikz/core` text layout—so SVG and Canvas render the exact same formula geometry without parsing LaTeX themselves.
 
+<ComponentPreview files={['tex-package-overview', 'tex-package-overview.i18n.ts']} mode="simple" type="code" />
+
 ## Output and Package Boundaries
 
 The preview below shows an inline formula, an explicit math segment with local color, and a display formula in a single `Layout`:

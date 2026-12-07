@@ -5,6 +5,8 @@ description: 浏览 @retikz/tex 如何将 LaTeX 公式降解为渲染器无关�
 
 `@retikz/tex` 是 Retikz 的可选公式扩展包。它在编译期把 LaTeX 公式排版并降解为普通的 `PathPrimitive` 与基线度量，再交回 `@retikz/core` 的文本布局管线，使 SVG 与 Canvas 共享同一套公式几何，无需各自解析 LaTeX。
 
+<ComponentPreview files={['tex-package-overview', 'tex-package-overview.i18n.ts']} mode="simple" type="code" />
+
 ## 效果与包边界
 
 下面在同一个 `Layout` 中同时展示行内公式、带局部着色的显式公式片段以及展示（display）公式：
