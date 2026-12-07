@@ -1,9 +1,9 @@
 ---
-title: Execution / Output Provenance
+title: Execute / Output Provenance
 description: How SceneCompilationSnapshot bundles Scene, domain artifacts, diagnostics, and provenance—and resolves provenance into revision-bound topology identities
 ---
 
-[Execution / Traversal & Assembly](/kernel/packages/reconciler/execute-traversal) and [Execution / Composite Evaluation](/kernel/packages/reconciler/execute-composite) deliver sorted primitives, visual bounds, and composite domain artifacts. During scene finalization, Reconciler packages these subtree results alongside workspace resource tables, diagnostics, and optional provenance tracking into an immutable compilation snapshot—static exporters read `Scene` directly, while retained renderers and interactive hosts can inspect provenance and topology identities to trace every primitive back to its source declaration.
+[Execute / Traversal & Assembly](/kernel/packages/reconciler/execute-traversal) and [Execute / Composite Evaluation](/kernel/packages/reconciler/execute-composite) deliver sorted primitives, visual bounds, and composite domain artifacts. During scene finalization, Reconciler packages these subtree results alongside workspace resource tables, diagnostics, and optional provenance tracking into an immutable compilation snapshot—static exporters read `Scene` directly, while retained renderers and interactive hosts can inspect provenance and topology identities to trace every primitive back to its source declaration.
 
 ## Snapshot Structure: Four Entry Points
 
@@ -20,20 +20,16 @@ The finalizer <ApiSourceLink label="finalizeSceneCompilation" path="packages/ker
 
 ## Scene Finalization: Sorting, Viewport, Resources & Root Animations
 
-The full `Scene` data model and coordinate conventions are covered in [Core / Compilation Output](/kernel/packages/core/compilation-output). On the Reconciler side, finalization wraps up four convergence steps:
+The full `Scene` data model and coordinate conventions are covered in [Compile / Output Artifacts](/kernel/packages/core/compilation-output). On the Reconciler side, finalization wraps up four convergence steps:
 
 - **Compile-time paint order**: After deferred path backfilling completes inside each Scope and at the root, sibling primitives are stable-sorted by `zIndex` (defaulting to `0`), preserving original declaration order on ties. Final primitives drop `zIndex`, so renderers simply paint in array order.
 - **Auto-viewport vs explicit `viewBox`**: When no root `viewBox` is specified, finalization validates `padding` (default `10`, non-negative finite) and derives the viewport from subtree `visualBounds` rounded via the runtime's numeric rounder (`context.layout.round`). When `viewBox` is provided, it is converted and rounded directly without applying `padding`.
 - **Resources & root animations**: Extracts `paintRegistry` and `clipRegistry` entries from the active workspace into `scene.resources`, and resolves root-level camera animation tracks via Core into `scene.animations`, folding any root animation warnings into `diagnostics`.
 - **Frozen domain artifacts**: `result.artifacts` collects <ApiSourceLink label="CompositeArtifact" path="packages/kernel/core/src/contract/composite/artifact.ts" startLine={12}>`CompositeArtifact`</ApiSourceLink> records explicitly returned by composites. Each entry carries `namespace`, `type`, `occurrence` (the emitting declaration and expansion path), and a deeply frozen JSON `value` validated against the definition's `artifactSchema`. Plain nodes and paths never emit domain artifacts.
 
-## Locators & Identity: Occurrence Evolution & Map Tokens
+## Three Occurrence Layers: From Traversal Locator to Cross-Revision Identity
 
-Before diving into provenance tracking and topology binding, two foundational pieces tie everything together: **how an `occurrence` evolves across compilation stages**, and **where the opaque keys (tokens) used by internal `Map` and `WeakMap` tables come from**.
-
-### Three Occurrence Layers: From Traversal Locator to Cross-Revision Identity
-
-Reconciler splits "where a declaration or primitive appears" into three progressive structures, moving from input declaration coordinates on the left to cross-revision comparable primitive identities on the right:
+Before diving into provenance tracking and topology binding, it helps to see **how an `occurrence` evolves across compilation stages**. Reconciler splits "where a declaration or primitive appears" into three progressive structures, moving from input declaration coordinates on the left to cross-revision comparable primitive identities on the right:
 
 <DocColumns cols={3}>
 <DocColumn title="CompileOccurrenceLocator" description="Traversal locator for warnings, artifacts & reuse slots">
@@ -85,17 +81,6 @@ type SceneOccurrence = Readonly<{
 - **How they are created**: While walking authored input, <ApiSourceLink label="CompileOccurrenceLocator" path="packages/kernel/core/src/contract/occurrence.ts" startLine={28}>`CompileOccurrenceLocator`</ApiSourceLink> stores the nearest authored IR path in `sourcePath` (e.g. `['children', 2]`) with an empty `expansionPath`. Entering a composite output, layout probe, replay, or generated Scope child appends `{ kind, index }` to `expansionPath`, distinguishing every generated descendant under the same composite declaration. After final sorting, `captureScene` walks the emitted primitive tree in pre-order to build revision-free <ApiSourceLink label="CompileSceneOccurrence" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={53}>`CompileSceneOccurrence`</ApiSourceLink> entries; at commit time, `resolveSceneTopology` substitutes the actual `revision` to produce <ApiSourceLink label="SceneOccurrence" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={75}>`SceneOccurrence`</ApiSourceLink>.
 - **How they are compared**: Compile-time ordering uses <ApiSourceLink label="compareCompileOccurrences" path="packages/kernel/core/src/contract/occurrence.ts" startLine={53}>`compareCompileOccurrences`</ApiSourceLink> (comparing `sourcePath` lexicographically, then `expansionPath` indices) for deterministic warning and artifact sorting. Cross-revision identity matching uses <ApiSourceLink label="sceneIdentityEquals" path="packages/kernel/reconciler/src/execute/provenance/identity.ts" startLine={34}>`sceneIdentityEquals`</ApiSourceLink>, comparing `identity.path` segment by segment independently of array indices.
 
-### Where Internal Map / WeakMap Tokens Come From
-
-Rather than concatenating string keys, provenance tracking and topology resolution key their `Map` and `WeakMap` tables by **opaque object references**, guaranteeing collision-free `O(1)` lookup within a run:
-
-| Token Type                                                                                                                                                           | Consumed By                                        | Creation & Lifetime                                                                                                                                                                                                                                                                                                              |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <ApiSourceLink label="CompileOwnerKey" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={8}>`CompileOwnerKey`</ApiSourceLink>             | `ownerMap`, `ordinalMap`, `generatedSlots`         | Allocated as a fresh empty object `{}` for `tracker.root` and every <ApiSourceLink label="createOwner" path="packages/kernel/reconciler/src/execute/provenance/tracker.ts" startLine={231}>`createOwner`</ApiSourceLink> call; reusing the same IR object twice still yields distinct tokens; replay import allocates fresh keys |
-| <ApiSourceLink label="CompileNamespaceKey" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={11}>`CompileNamespaceKey`</ApiSourceLink>    | `NamespaceFrame.identity`, duplicate-ID check maps | Allocated as a fresh empty object `{}` for the root frame (shared with `tracker.rootNamespace`) and every `localNamespace` Scope, isolating duplicate-ID checks per scope                                                                                                                                                        |
-| `ScenePrimitive` object reference                                                                                                                                    | `primitiveRecordMap`, `primitiveOrigins`           | Uses the emitted primitive object itself as the `WeakMap` key so traversal does not depend on final array indices; `materializePrimitives` shallow-clones shared primitives                                                                                                                                                      |
-| <ApiSourceLink label="SceneOwnerPath" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={50}>`SceneOwnerPath`</ApiSourceLink> frozen array | `owners` cache inside `createSceneBindingResolver` | Cached and frozen once per owner by `createOwnerPathResolver`; multiple primitives emitted by one owner share the exact same array reference for `O(1)` revision binding                                                                                                                                                         |
-
 ## Provenance Tracking: CompileProvenanceTracker
 
 Only when the caller explicitly opts in with `captureProvenance: true` (for instance `new SceneReconciler({}, { captureProvenance: true })`) does the runtime instantiate <ApiSourceLink label="CompileProvenanceTracker" path="packages/kernel/reconciler/src/execute/provenance/tracker.ts" startLine={48}>`CompileProvenanceTracker`</ApiSourceLink>. The contract diagram below links the snapshot, tracker, and downstream topology resolver:
@@ -142,7 +127,18 @@ For a scene committed at `revision = 3` containing a named Node `A` (emitting an
 - **`root`** is the fixed document-root identity `['root']` (not a rendered primitive). Top-level entries point `parent` to `root`, while nested entries (such as `topology[1]`) point `parent` to their enclosing group's `identity` (`topology[0].identity`), forming a flat pre-order tree mapped into `scene.primitives` via `primitivePath`.
 - **Cross-revision reuse contrast**: On `revision = 4`, even if named Node `A` moves later in the array, its `identity` remains `['root', 'node', 'A', 'emission', 'node:rect', '0']`, allowing retained renderers to reuse the same host node in place. Meanwhile, anonymous node `[1]` carries `'3'` in its identity (and becomes `'4'` on a full rebuild), preventing a newly inserted anonymous node from inheriting stale DOM or animation state.
 
-This stable primitive-identity contract directly underpins the next group—**Incremental (Weave)**—for computing minimal `SceneOutputPatch` diffs and letting render targets reuse host nodes across revisions.
+## Internal Indexing: Where Map / WeakMap Tokens Come From
+
+Rather than concatenating string keys, the provenance tracking and topology resolution tables above key their `Map` and `WeakMap` instances by **opaque object references**, guaranteeing collision-free `O(1)` lookup within a run:
+
+| Token Type                                                                                                                                                           | Consumed By                                        | Creation & Lifetime                                                                                                                                                                                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <ApiSourceLink label="CompileOwnerKey" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={8}>`CompileOwnerKey`</ApiSourceLink>             | `ownerMap`, `ordinalMap`, `generatedSlots`         | Allocated as a fresh empty object `{}` for `tracker.root` and every <ApiSourceLink label="createOwner" path="packages/kernel/reconciler/src/execute/provenance/tracker.ts" startLine={231}>`createOwner`</ApiSourceLink> call; reusing the same IR object twice still yields distinct tokens; replay import allocates fresh keys |
+| <ApiSourceLink label="CompileNamespaceKey" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={11}>`CompileNamespaceKey`</ApiSourceLink>    | `NamespaceFrame.identity`, duplicate-ID check maps | Allocated as a fresh empty object `{}` for the root frame (shared with `tracker.rootNamespace`) and every `localNamespace` Scope, isolating duplicate-ID checks per scope                                                                                                                                                        |
+| `ScenePrimitive` object reference                                                                                                                                    | `primitiveRecordMap`, `primitiveOrigins`           | Uses the emitted primitive object itself as the `WeakMap` key so traversal does not depend on final array indices; `materializePrimitives` shallow-clones shared primitives                                                                                                                                                      |
+| <ApiSourceLink label="SceneOwnerPath" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={50}>`SceneOwnerPath`</ApiSourceLink> frozen array | `owners` cache inside `createSceneBindingResolver` | Cached and frozen once per owner by `createOwnerPathResolver`; multiple primitives emitted by one owner share the exact same array reference for `O(1)` revision binding                                                                                                                                                         |
+
+This stable primitive-identity contract directly underpins the next group—**Weave**—for computing minimal `SceneOutputPatch` diffs and letting render targets reuse host nodes across revisions.
 
 ## Further Reading
 
@@ -154,12 +150,12 @@ This stable primitive-identity contract directly underpins the next group—**In
       url: '/kernel/packages/core/compilation-output',
     },
     {
-      title: 'Incremental / State & Transactions',
+      title: 'Weave / State & Transactions',
       description: 'Move into Group 2 to see how Weave maintains dual-slot author entries and transactions',
       url: '/kernel/packages/reconciler/weave-state',
     },
     {
-      title: 'Incremental / Scene Patches',
+      title: 'Weave / Scene Patches',
       description: 'See how primitive identities and semantic owners drive minimal SceneOutputPatch diffs',
       url: '/kernel/packages/reconciler/weave-diff',
     },

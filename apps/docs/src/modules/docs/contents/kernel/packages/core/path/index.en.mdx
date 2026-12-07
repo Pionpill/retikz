@@ -168,7 +168,7 @@ Function <ApiSourceLink label="emitDefinedPath" path="packages/kernel/core/src/c
 
 - **Single-wrap guarantee**: Built-in `stroke` returns an already wrapped result with transforms and metadata in place; only custom-drawn primitives invoke the host wrapper, preventing double-wrapped groups.
 - **Empty draw (`null`) vs. cache miss (`undefined`)**: Returning `null` means the path was compiled and legitimately draws nothing (such as a zero-length path), whereas `undefined` means no cached output was supplied and compilation must run.
-- **Scheduling stays outside Core**: Queuing forward-referenced paths, flushing once target nodes are ready, and deciding when cached slices expire all belong to Reconciler (see [Execution / Compilation Scheduling](/kernel/packages/reconciler/execute-scheduling)).
+- **Scheduling stays outside Core**: Queuing forward-referenced paths, flushing once target nodes are ready, and deciding when cached slices expire all belong to Reconciler (see [Execute / Compilation Scheduling](/kernel/packages/reconciler/execute-scheduling)).
 
 ## Built-in `stroke`: `layoutStrokePath` and `emitStrokePath` pipeline
 
@@ -216,7 +216,7 @@ Decoration layout and emission preserve geometric precision while avoiding redun
       url: '/kernel/packages/core/compilation-output',
     },
     {
-      title: 'Execution / Compilation Scheduling',
+      title: 'Execute / Compilation Scheduling',
       description: 'Follow how Reconciler uses placeholder slots and flushing for forward-referenced paths',
       url: '/kernel/packages/reconciler/execute-scheduling',
     },

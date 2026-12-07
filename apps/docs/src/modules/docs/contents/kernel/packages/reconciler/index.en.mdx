@@ -16,7 +16,7 @@ description: Understand how @retikz/reconciler orchestrates full compilation, ru
 
 **Core defines stateless drawing semantics; Reconciler owns tree orchestration, incremental reuse, and transactional publishing.** `@retikz/reconciler` turns Core's per-element stages into a complete compilation session: on initial mount it traverses declarations, resolves forward references, and isolates Composite probes; in incremental mode **Weave** retains stage outputs and observed reference reads to recompute only affected entries and diff minimal scene patches; finally, the session coordinates atomic commits with an optional output target.
 
-## Responsibilities at a glance
+## Responsibilities at a Glance
 
 `@retikz/reconciler` is organized into three topic tracks by responsibility:
 
@@ -26,7 +26,7 @@ description: Understand how @retikz/reconciler orchestrates full compilation, ru
 | **Incremental** (`weave`)      | Maintain before/after entry state, reuse Core `Prepared*` outputs, propagate observed reads, and diff patches | Understand why moving a node recomputes only affected work  |
 | **Coordination** (`reconcile`) | Manage session lifecycle, Full/Incremental strategies, two-phase target commits, and isolated diagnostics     | Integrate a custom target or verify publish visibility      |
 
-## From initial compilation to incremental publishing
+## From Initial Compilation to Incremental Publishing
 
 The flow below shows how Reconciler's three layers accept `IRScene` / `WeaveBatch` from the left, call down into stateless `@retikz/core` stages, and publish results through `SceneReconciler` to callers and an optional target (dashed arrows mark the pure Core call and optional commit target):
 
@@ -39,7 +39,7 @@ Depending on whether you need one-shot export or interactive updates, a session 
 
 In both modes, **finishing computation and publishing results are distinct moments**: with an output target attached, the session asks the target to prepare the commit before coordinating a two-phase switch, exposing the new revision only after commit succeeds.
 
-## Installation and usage
+## Installation and Usage
 
 For regular drawing and updates, start with [Vanilla](/kernel/packages/vanilla) or [React](/kernel/packages/react). Install `@retikz/reconciler` directly when you manage compilation sessions, apply `WeaveBatch` edits, or attach a custom commit target:
 
@@ -90,7 +90,7 @@ try {
 
 Initial mount returns revision `0`; moving B returns revision `1`, and `session.read()` always returns the latest published snapshot. For one-shot compilation, `new SceneReconciler()` defaults to `Full` mode, which supports full scene swaps via `session.replace(nextIr)` without retaining Weave state.
 
-## Initial mount vs incremental update latency
+## Initial Mount vs Incremental Update Latency
 
 The three sparse scenes below use textless rectangular nodes, with one connecting path between the first two nodes of every group of 10; each update moves a node acting as a path start endpoint to measure coupled node-and-path recomputation:
 
@@ -102,82 +102,82 @@ The three sparse scenes below use textless rectangular nodes, with one connectin
 
 Both modes compile the full scene on mount, and incremental mode also builds the Weave tree and read indices, incurring extra initial mount overhead compared to full mode. Once mounted, localized updates are very fast—performing only necessary recomputation and patching—so most operations stay `O(1)` relative to total scene size.
 
-## Package boundaries and reading order
+## Package Boundaries and Reading Order
 
 Element geometry, typography, and connection rules live in [Compilation Core · core](/kernel/packages/core); drawing `Scene` or applying `SceneOutputPatch` to SVG/Canvas lives in [Rendering Backend · render](/kernel/packages/render). Reconciler sits between them to orchestrate computation, cache reuse, and transactional commits.
 
-- **Understanding internals**: read sequentially from Execution → Incremental → Coordination.
-- **Integrating a host or target**: start directly with [Coordination / Session & Target](/kernel/packages/reconciler/reconcile-session) and [Coordination / Atomic Commit](/kernel/packages/reconciler/reconcile-commit), then reference incremental patch diffing as needed.
+- **Understanding internals**: read sequentially from Execute → Weave → Reconcile.
+- **Integrating a host or target**: start directly with [Reconcile / Session & Target](/kernel/packages/reconciler/reconcile-session) and [Reconcile / Atomic Commit](/kernel/packages/reconciler/reconcile-commit), then reference incremental patch diffing as needed.
 
 ## Contents
 
 <LinkedSections
   items={[
     {
-      title: 'Execution / Compilation Scheduling',
+      title: 'Execute / Compilation Scheduling',
       description: 'Trace a full compilation from session entry and forward-path slots to final snapshot assembly',
       url: '/kernel/packages/reconciler/execute-scheduling',
     },
     {
-      title: 'Execution / Runtime Environment',
+      title: 'Execute / Runtime Environment',
       description: 'Explore Shared/Execution contexts, text caches, and execution/workspace/composite runtime state',
       url: '/kernel/packages/reconciler/execute-runtime',
     },
     {
-      title: 'Execution / Traversal & Assembly',
+      title: 'Execute / Traversal & Assembly',
       description:
         'Follow nested Scope traversal and leaf assembly for inheritance, transforms, namespaces, and path backfilling',
       url: '/kernel/packages/reconciler/execute-traversal',
     },
     {
-      title: 'Execution / Composite Evaluation',
+      title: 'Execute / Composite Evaluation',
       description:
         'Examine Composite LRU measurement caching, isolated probe transactions, preflight replay, memo, and patches',
       url: '/kernel/packages/reconciler/execute-composite',
     },
     {
-      title: 'Execution / Output Provenance',
+      title: 'Execute / Output Provenance',
       description:
         'Inspect all four SceneCompilationSnapshot outputs, zIndex sorting, CompileProvenanceTracker, and SceneIdentity topology',
       url: '/kernel/packages/reconciler/execute-artifacts',
     },
     {
-      title: 'Incremental / State & Transactions',
+      title: 'Weave / State & Transactions',
       description:
         'Understand WeaveEntry dual slots, address/name indices, WeaveBatch edits, and candidate transactions',
       url: '/kernel/packages/reconciler/weave-state',
     },
     {
-      title: 'Incremental / Element Reuse',
-      description:
-        'Trace Node, Path, Coordinate, and Scope reuse across the resolve → compile → prepare three-layer funnel',
-      url: '/kernel/packages/reconciler/weave-element-reuse',
-    },
-    {
-      title: 'Incremental / Composite Reuse',
-      description:
-        'Explore Composite instance memo, whole-contribution replay, SlotCursor alignment, and closed pages / scopeBlock short-circuits',
-      url: '/kernel/packages/reconciler/weave-composite-reuse',
-    },
-    {
-      title: 'Incremental / Dependency Scheduling',
+      title: 'Weave / Dependency Scheduling',
       description:
         'Follow observed reads, WeaveTaskQueue demand-driven execution, read-granularity cutoffs, ancestor assembly, and warmup',
       url: '/kernel/packages/reconciler/weave-scheduling',
     },
     {
-      title: 'Incremental / Scene Patches',
+      title: 'Weave / Element Reuse',
+      description:
+        'Trace Node, Path, Coordinate, and Scope reuse across the resolve → compile → prepare three-layer funnel',
+      url: '/kernel/packages/reconciler/weave-element-reuse',
+    },
+    {
+      title: 'Weave / Composite Reuse',
+      description:
+        'Explore Composite instance memo, whole-contribution replay, SlotCursor alignment, and closed pages / scopeBlock short-circuits',
+      url: '/kernel/packages/reconciler/weave-composite-reuse',
+    },
+    {
+      title: 'Weave / Scene Patches',
       description: 'Dive into WeaveSceneOutput baselines, single-primitive fast paths, LIS minimal moves, and patches',
       url: '/kernel/packages/reconciler/weave-diff',
     },
     {
-      title: 'Coordination / Session & Target',
+      title: 'Reconcile / Session & Target',
       description:
         'Master the 5-state SceneReconciler machine, Full/Incremental modes, public APIs, and single targets',
       url: '/kernel/packages/reconciler/reconcile-session',
     },
     {
-      title: 'Coordination / Atomic Commit',
+      title: 'Reconcile / Atomic Commit',
       description:
         'Trace two-phase publishing, dual-side rollback and Broken boundaries, isolated diagnostics, and cleanup retry',
       url: '/kernel/packages/reconciler/reconcile-commit',

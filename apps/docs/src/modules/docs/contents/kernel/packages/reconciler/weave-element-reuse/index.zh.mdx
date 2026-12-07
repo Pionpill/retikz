@@ -3,7 +3,7 @@ title: 增量 / 元素复用
 description: 深入 Coordinate、Node、Path、Scope 四类基础元素如何沿 resolve、compile 与 prepare 缓存三层短路复用计算
 ---
 
-[增量 / 状态事务](/kernel/packages/reconciler/weave-state)说明了条目为何按 `origin`、`resolve`、`compile` 与 `contribution` 分层保存状态；各元素在依赖图中的上下游拓扑与消费关系见[增量 / 依赖调度](/kernel/packages/reconciler/weave-scheduling)。当基础元素（`Coordinate`、`Node`、`Path`、`Scope`）被编辑或被上游波动唤醒时，Weave 顺着统一的**三层复用漏斗**逐级尝试短路，即使必须重编也会把仍然有效的测量、布局或图元切片交回 Core 的 `Prepared*` 契约。复合组件（`Composite`）的实例级与生成树缓存机制有所不同，单独见[增量 / 复合复用](/kernel/packages/reconciler/weave-composite-reuse)。
+[增量 / 依赖调度](/kernel/packages/reconciler/weave-scheduling)交代了各元素在依赖图中的上下游边界以及任务队列如何唤醒受影响条目。当基础元素（`Coordinate`、`Node`、`Path`、`Scope`）被调度器唤醒重跑时，Weave 顺着统一的**三层复用漏斗**逐级尝试短路，即使必须重编也会把仍然有效的测量、布局或图元切片交回 Core 的 `Prepared*` 契约。复合组件（`Composite`）的实例级与生成树缓存机制有所不同，紧接在下一篇[增量 / 复合复用](/kernel/packages/reconciler/weave-composite-reuse)展开。
 
 ## 三层复用漏斗与前置守卫
 
@@ -102,7 +102,7 @@ description: 深入 Coordinate、Node、Path、Scope 四类基础元素如何沿
 1. **`resolve` 短路**：仅比对路径自身声明、Path 默认样式与主题模式；三者未变时直接沿用旧解析结果，未命中才重跑 `resolvePath`，并为未变子成员保留旧对象引用供下游快速判等。
 2. **`compile` 整体短路**：规范化结果、祖先变换链与所有历史目标引用都仍有效时，直接恢复旧绘制资源并复用整条路径。
 3. **局部折线变换快路径**：对于无外部引用、无箭头与装饰的纯坐标折线（<ApiSourceLink label="isLocalPolyline" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={57}>`isLocalPolyline`</ApiSourceLink>），即便祖先变换链改动，只要重新映射回局部坐标后的折点未变，仍可直接复用整条描边。
-4. **首帧纯字面量路径懒绑定**：首次增量挂载遇到无变换的纯字面量路径时，先跳过同步构建目标映射表，延后到提交后按 `4 ms` 时间片后台预热（详见[增量 / 依赖调度](/kernel/packages/reconciler/weave-scheduling)）。
+4. **首帧纯字面量路径懒绑定**：首次增量挂载遇到无变换的纯字面量路径时，先跳过同步构建目标映射表，延后到提交后按 `4 ms` 时间片后台预热（机制见前文[增量 / 依赖调度](/kernel/packages/reconciler/weave-scheduling)）。
 
 ### prepare 缓存部分复用
 
@@ -150,7 +150,7 @@ Scope 的计算天然分成“进入子项前（合并并下发继承配置）�
     },
     {
       title: '增量 / 依赖调度',
-      description: '看 WeaveTaskQueue 如何按读取粒度决定唤醒哪些消费者以及何时止停传播',
+      description: '回看 WeaveTaskQueue 如何按读取粒度决定唤醒哪些消费者以及何时止停传播',
       url: '/kernel/packages/reconciler/weave-scheduling',
     },
     {

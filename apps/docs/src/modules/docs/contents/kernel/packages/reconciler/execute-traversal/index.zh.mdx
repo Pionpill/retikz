@@ -75,7 +75,7 @@ description: 追踪 Reconciler 如何自上而下分发嵌套 Scope 与三类叶
 
 ### 包络计算与名称帧隔离
 
-包络是把一组子项视为整体时用于连线与放置的几何边界。<ApiSourceLink label="needsScopeEnvelope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={32}>`needsScopeEnvelope`</ApiSourceLink> 会跳过不需要包络的普通匿名分组（复用了空包络常量），只在具名 Scope、声明了 `boundingShape`、存在无法提前确定的依赖包络变换（`preliminaryTransforms === undefined`），或指定了自身放置目标时，才把 `state.geometries` 交给 Core 算包络（包络几何算法见 [Core / Scope 编译](/kernel/packages/core/scope)）。
+包络是把一组子项视为整体时用于连线与放置的几何边界。<ApiSourceLink label="needsScopeEnvelope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={32}>`needsScopeEnvelope`</ApiSourceLink> 会跳过不需要包络的普通匿名分组（复用了空包络常量），只在具名 Scope、声明了 `boundingShape`、存在无法提前确定的依赖包络变换（`preliminaryTransforms === undefined`），或指定了自身放置目标时，才把 `state.geometries` 交给 Core 算包络（包络几何算法见 [元素 / Scope](/kernel/packages/core/scope)）。
 
 对于具名 Scope，进入时必须先在父名称帧登记占位绑定：一方面让声明顺序与同层重名检查保持严格一致，另一方面让后代若错误反向引用该未闭合祖先时能立刻被名称栈拦截。返回父层时，**具名 Scope** 把自己的整体包络作为单项写入父帧 `geometries`，并调用 `replaceGeometry` 将占位升级为最终几何；**匿名 Scope** 则把经本层变换投影后的各个子布局直接并入父帧 `geometries`：
 
