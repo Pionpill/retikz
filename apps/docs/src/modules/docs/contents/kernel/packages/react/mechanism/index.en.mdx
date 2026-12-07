@@ -1,0 +1,101 @@
+---
+title: Implementation
+description: Deep dive into @retikz/react synchronous JSX collection, event bypass extraction, buildElementBatch incremental diffing, and SSR seed handoff
+---
+
+Read [JSX Authoring](/kernel/packages/react/authoring) and [Host & Context](/kernel/packages/react/host) first. This page traces a `<Layout>` render and update from start to finish: how JSX turns synchronously into a Vanilla `InputScene` plus an out-of-band event map, how subsequent updates collapse into incremental `WeaveBatch` edits whenever possible, and how the server-rendered host seed hands off cleanly to the native renderer on the client.
+
+## End-to-end execution pipeline
+
+`@retikz/react` delegates compilation and drawing to downstream kernel packages and maintains four lightweight adapter paths: **synchronous JSX collection**, **event bypass extraction**, **incremental batch construction**, and **host lifecycle wiring**. Observe below how both input paths converge on one `SceneRuntime` feeding `SvgHost` or `CanvasHost`:
+
+<ComponentPreview files="react-pipeline" mode="simple" type="flow" />
+
+- **Input split**: Passing `ir` bypasses JSX collection and event scanning and enters theme/viewBox/animation overlay directly. Passing `children` collects an `InputScene` first and scans `HydrationHandlers` separately by `id`.
+- **Host decoupling**: `Layout` never renders individual `<rect>` or `<path>` elements through React's Virtual DOM; it owns only the outer `<svg>` or `<canvas>` root and hands all inner DOM or bitmap state to the `RenderTarget` created via `@retikz/vanilla/dom`.
+
+## Synchronous JSX collection and event bypass
+
+### Traversal dispatch in `convertReactToInputScene`
+
+Collection enters through <ApiSourceLink label="convertReactToInputScene" path="packages/kernel/react/src/container/convert.ts" startLine={140}>`convertReactToInputScene`</ApiSourceLink>, which creates a per-call anonymous embed counter and delegates pre-order traversal to <ApiSourceLink label="readSceneChildren" path="packages/kernel/react/src/container/convert.ts" startLine={72}>`readSceneChildren`</ApiSourceLink>:
+
+1. **Flatten transparent wrappers**: Non-element values (`null`, booleans, loose strings) are skipped; `React.Fragment` is expanded transparently.
+2. **Match Kernel markers and forward `key`**: Matching `Node`, `Path`, `Coordinate`, or `Scope` by `displayName` calls the element converter (such as <ApiSourceLink label="convertNodeProps" path="packages/kernel/react/src/components/node/Node.tsx" startLine={133}>`convertNodeProps`</ApiSourceLink> or <ApiSourceLink label="convertPathProps" path="packages/kernel/react/src/components/path/Path.tsx" startLine={67}>`convertPathProps`</ApiSourceLink>). Because React omits `key` from `element.props`, an explicit `child.key !== null` is copied onto `InputChild.key` right here.
+3. **Reject class components and short-circuit Tier 2 embeds**: For function types, if `prototype.isReactComponent` is defined, it immediately throws `REACT_KERNEL_ERROR`. Next, <ApiSourceLink label="resolveInputEmbedAdapter" path="packages/kernel/react/src/shared/embed.ts" startLine={47}>`resolveInputEmbedAdapter`</ApiSourceLink> checks `isTier2Embeddable`. On a match, <ApiSourceLink label="inputEmbedFromElement" path="packages/kernel/react/src/container/convert.ts" startLine={53}>`inputEmbedFromElement`</ApiSourceLink> constructs a Vanilla `InputEmbed` (adapting props via <ApiSourceLink label="createInputEmbedProps" path="packages/kernel/react/src/shared/embed.ts" startLine={70}>`createInputEmbedProps`</ApiSourceLink> and generating `${embedIdPrefix ?? '__retikz-react-embed'}:${kind}:${counter}` when `id` is omitted) **without invoking the component function**.
+4. **Expand Sugar and user wrappers synchronously**: All other function components—including <ApiSourceLink label="Draw" path="packages/kernel/react/src/components/path/Draw.tsx" startLine={25}>`Draw`</ApiSourceLink>—are invoked synchronously as `type(props)` and traversed recursively.
+
+Element-local collection follows the same synchronous model:
+
+- **Node text and display-TeX newline protection**: The helper <ApiSourceLink label="collectNodeContent" path="packages/kernel/react/src/components/node/Node.tsx" startLine={65}>`collectNodeContent`</ApiSourceLink> buffers contiguous strings and numbers and splits plain `\n` via <ApiSourceLink label="splitChildTextLines" path="packages/kernel/react/src/components/node/Node.tsx" startLine={34}>`splitChildTextLines`</ApiSourceLink> while tracking unescaped `$$` toggles so display TeX blocks keep internal line breaks. `<Text>` flushes the buffer and appends an independent line; `<NodeLabel>` entries are appended after `props.label` via `mergeLabels`.
+- **First-step detection and label lookup**: The helper <ApiSourceLink label="readPathChildren" path="packages/kernel/react/src/components/path/Path.tsx" startLine={35}>`readPathChildren`</ApiSourceLink> tracks collected step count and passes `first = steps.length === 0` into <ApiSourceLink label="convertStepProps" path="packages/kernel/react/src/components/path/Step.tsx" startLine={152}>`convertStepProps`</ApiSourceLink>. When the first step omits `kind`, it emits `move` directly without reading `<StepLabel>`; subsequent steps fall back to <ApiSourceLink label="readStepLabel" path="packages/kernel/react/src/components/path/Step.tsx" startLine={113}>`readStepLabel`</ApiSourceLink> when `props.label` is absent.
+
+### Why events travel out of band
+
+Core `IRScene` must remain 100% JSON-serializable, so callbacks cannot sit inside `InputScene`. Inside `Layout`, <ApiSourceLink label="resolvedHandlers" path="packages/kernel/react/src/container/Layout.tsx" startLine={143}>`resolvedHandlers`</ApiSourceLink> calls <ApiSourceLink label="collectHydrationHandlers" path="packages/kernel/react/src/container/hydration.ts" startLine={103}>`collectHydrationHandlers`</ApiSourceLink> in a dedicated scan:
+
+- Traversal boundaries mirror `convert.ts`: `Fragment` and regular function components expand, `<Scope>` recurses into children, leaf primitives (`<Node>`, `<Path>`, `<Draw>`, `<Coordinate>`) stop descending, and Tier 2 embeds short-circuit right after <ApiSourceLink label="mergeElement" path="packages/kernel/react/src/container/hydration.ts" startLine={26}>`mergeElement`</ApiSourceLink> captures their own `id` and event handlers.
+- Within one JSX tree, duplicate `id` entries merge in `mergeElement` with later declarations overwriting the same event name; between JSX handlers and `<Layout handlers>`, `mergeRenderHandlers` keeps both under registration `0` and `1` so both fire in order.
+- Separating handlers also avoids wasted recompiles: when a parent re-creates event closures without changing diagram geometry, `resolvedIR` stays referentially stable and the update takes the target-only fast path.
+
+## `Layout` update dispatch and incremental batch diffing
+
+Whenever the scene input (`resolvedIR`), compile/reconciler options (`options`), render config (`renderConfig`), `renderer`, or `resolvedIdPrefix` changes on the client, the main <ApiSourceLink label="useEffect" path="packages/kernel/react/src/container/Layout.tsx" startLine={191}>`useEffect`</ApiSourceLink> in `Layout` runs and routes the update along four branches (`full` mode, explicit `compile.compositeInputs`, or `compile` / embed-contribution changes bypass batch diffing directly to `runtime.replace()`):
+
+<ComponentPreview files="react-update-dispatch" mode="simple" type="flow" />
+
+1. **Host or reconciler change → recreate session**: On initial mount, when switching `svg` / `canvas` replaces the DOM `host`, or when `reconciler` options differ, a fresh `SceneRuntime` is created (defaulting to `mode: 'incremental'` unless `'full'` is explicit) and the previous session is disposed.
+2. **Same input and same render config → no-op**: When `resolvedIR` and `compile.compositeInputs` (caller-supplied composite runtime inputs) match by reference, `compile` matches up to depth 2, and `renderConfig` matches by reference, the effect returns immediately.
+3. **Render config only → `runtime.updateTarget()`**: When only `animate`, `snapshotAt`, `handlers`, or Canvas `width` / `height` changed, the render target refreshes directly without recompiling.
+4. **Input or option change → try incremental batch, else full replace**: Outside `'full'` mode, without explicit `compile.compositeInputs`, and when `compile` and the normalized Tier 2 dependency list (`contributions`) both match up to depth 2, <ApiSourceLink label="buildElementBatch" path="packages/kernel/react/src/container/element-batch.ts" startLine={20}>`buildElementBatch`</ApiSourceLink> compares the previous and next normalized `IRScene` and `runtimeInputs`:
+   - Valid batch with `patched.length > 0`: submits `runtime.update(batch)`;
+   - Valid empty batch (`patched.length === 0`, e.g., fresh wrapper objects with identical values): refreshes `runtime.updateTarget()` only if `renderConfig` changed, otherwise skips committing;
+   - Preconditions unmet or `undefined` returned: falls back to `runtime.replace()` with `bindInputCompileOptions()` re-binding normalized dependencies and runtime inputs onto `compile`.
+
+### Sibling identity matching and fallback conditions in `buildElementBatch`
+
+The helper <ApiSourceLink label="buildElementBatch" path="packages/kernel/react/src/container/element-batch.ts" startLine={20}>`buildElementBatch`</ApiSourceLink> compresses two full scene declarations into a single ordered `WeaveBatch`. It first compares every root field outside `children`—any root difference (`viewBox`, `theme`, `animations`) immediately returns `undefined` to trigger full replacement—and then recurses through sibling arrays:
+
+- **Sibling identity key**: The key builder <ApiSourceLink label="identity" path="packages/kernel/react/src/container/element-batch.ts" startLine={12}>`identity`</ApiSourceLink> encodes `[namespace | null, type, key | id | index]`—explicit React `key` takes priority, followed by element `id`, then positional index for anonymous entries. Duplicate sibling keys at any level abort batching and fall back to full replace.
+- **Order-preserving retention + remove-before-insert**: Walking the new array keeps elements whose previous indices strictly increase (`oldIndex > last`) for in-place updates. Removed or reordered items emit `remove` patches in **descending old index** order before emitting `insert` patches in ascending new index order, preventing transient duplicate-`id` collisions during reorders.
+- **Per-element updates**:
+  - Plain primitives emit `update` whenever `jsonStructuralEquals(prior, child)` is false.
+  - `Scope` updates its own non-children fields if changed, then recurses into `children` with its path-grouped `runtimeInputs`.
+  - Composite nodes (with `namespace`) emit `update` when structure or relative `runtimeInputs` change; however, removing or inserting a Composite node (rejected recursively by <ApiSourceLink label="canInsert" path="packages/kernel/react/src/container/element-batch.ts" startLine={8}>`canInsert`</ApiSourceLink>) returns `undefined` and falls back to `replace()`.
+
+If `update()`, `replace()`, or `updateTarget()` throws, the `catch` block restores `previous.config.current` to `priorConfig` and swallows the exception so Vanilla keeps rendering the last committed frame; at the end of the effect, `session.diagnostics()` drains and clears newly recorded diagnostics and forwards each to `onDiagnostic` without repeating earlier ones.
+
+## SSR seed and client host handoff
+
+To keep SSR layout sizing accurate without touching DOM APIs or firing client callbacks on the server, `<Layout>` splits rendering into two phases:
+
+1. **Initial synchronous compile (SSR & first client render)**: Lazy <ApiSourceLink label="useState" path="packages/kernel/react/src/container/Layout.tsx" startLine={168}>`useState`</ApiSourceLink> initialization in `Layout` runs `compileToScene(resolvedIR, { compile: options.compile })` once with `hasCommitted: false`. <ApiSourceLink label="LayoutOutput" path="packages/kernel/react/src/container/render/LayoutOutput.tsx" startLine={35}>`LayoutOutput`</ApiSourceLink> computes display dimensions via `computeDisplaySize(result.scene.layout, width, height)` and suppresses `onArtifacts` and `onCompileResult`.
+2. **Client handoff and `StrictMode` cleanup**: In the client `useEffect`, `Layout` binds `svgRef.current` or `canvasRef.current` to `createDomRenderTarget`, constructs `SceneRuntime`, subscribes an internal frame-sync callback to the session, and immediately syncs the first committed frame (`hasCommitted: true` plus the active `animation` controls). A dedicated unmount effect calls `runtime.dispose()` on real unmount and during React `StrictMode` double-invocation cleanup so no orphaned session remains.
+3. **Dual host boundaries**:
+   - **SVG host** (<ApiSourceLink label="SvgHost" path="packages/kernel/react/src/container/render/SvgHost.tsx" startLine={12}>`SvgHost`</ApiSourceLink>): Renders an empty `<svg ref={svgRef} width={...} height={...} />`; all inner SVG nodes belong exclusively to `@retikz/render`, so React re-renders never overwrite them.
+   - **Canvas host** (<ApiSourceLink label="CanvasHost" path="packages/kernel/react/src/container/render/CanvasHost.tsx" startLine={13}>`CanvasHost`</ApiSourceLink>): Freezes the initial bitmap `width` / `height` attributes (minimum `1px`) in `useState` so subsequent React renders never resize and clear the backing bitmap. Logical display sizing syncs via inline `objectFit: 'contain'`, `contain: 'size'`, `containIntrinsicSize`, and `aspectRatio`, leaving DPR scaling to the Canvas renderer.
+4. **Host isolation on remount**: `LayoutOutput` uses `${renderer}:${resolvedIdPrefix}` as its `key`. Changing the backend or prefix forces React to mount a fresh `<svg>` or `<canvas>`, causing the main effect to detect `previous.host !== host` and spin up a clean `SceneRuntime`.
+
+For default animation policy, <ApiSourceLink label="useDefaultAnimationEnabled" path="packages/kernel/react/src/container/context/use-animation.tsx" startLine={20}>`useDefaultAnimationEnabled`</ApiSourceLink> uses `useSyncExternalStore` to subscribe to `@retikz/render/animation`'s `prefers-reduced-motion` while returning a fixed `false` server snapshot so SSR and initial hydration agree. Nested <ApiSourceLink label="ThemeProvider" path="packages/kernel/react/src/container/context/use-theme.tsx" startLine={46}>`ThemeProvider`</ApiSourceLink> instances memoize merged `theme` and `themeDefinitions` with `useMemo` to preserve referential stability.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Vanilla · Implementation',
+      description: 'Follow downstream into normalizeScene, SceneRuntime transactions, and createDomRenderTarget',
+      url: '/kernel/packages/vanilla/mechanism',
+    },
+    {
+      title: 'reconciler',
+      description: 'Understand WeaveBatch patch formats and underlying reconciler commit transactions',
+      url: '/kernel/packages/reconciler',
+    },
+    {
+      title: 'Host & Context',
+      description: 'Return to the user guide for Layout props, context providers, and SSR rules',
+      url: '/kernel/packages/react/host',
+    },
+  ]}
+/>

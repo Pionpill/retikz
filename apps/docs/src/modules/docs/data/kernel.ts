@@ -767,7 +767,26 @@ export const kernelSection: Array<Section> = [
         id: 'react',
         label: 'kernel.pkgReact',
         sidebarGroup: 'kernel.pkgGroupFramework',
-        children: [{ id: 'overview', label: 'kernel.pkgOverview', difficulty: DocDifficulty.Internals }],
+        children: [
+          {
+            id: 'authoring',
+            label: 'kernel.pkgReactAuthoring',
+            difficulty: DocDifficulty.Beginner,
+            meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'host',
+            label: 'kernel.pkgReactHost',
+            difficulty: DocDifficulty.Beginner,
+            meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'mechanism',
+            label: 'kernel.pkgReactMechanism',
+            difficulty: DocDifficulty.Internals,
+            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+          },
+        ],
       },
       {
         id: 'render',

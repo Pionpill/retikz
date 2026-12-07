@@ -1,0 +1,195 @@
+---
+title: Host & Context
+description: Configure the @retikz/react Layout host container, Theme / Renderer / Animation context providers, client incremental updates, and SSR behavior
+---
+
+While [JSX Authoring](/kernel/packages/react/authoring) covers how to declare primitives, this page covers how diagrams live inside a React app and respond to state changes. `<Layout>` reuses `@retikz/vanilla`'s `SceneViewOptions` and `SceneRuntime`, adding three React Contexts, host lifecycle callbacks, and automatic incremental updates.
+
+## The `<Layout>` host container
+
+`LayoutProps` combines three groups of props:
+
+- **Scene source (mutually exclusive)**: Pass either `children` (JSX primitives, optionally wrapped in an implicit root `<Scope>` via `rootScope={{ defaults }}`) **or** `ir` (a complete persistent `IRScene`, where `children` and `rootScope` are disallowed). Top-level `theme`, `viewBox`, `animations`, and `authoring` are also supported (`authoring` carries optional source-provenance metadata, applied only on the JSX branch and stripped during normalization).
+- **Shared view options** (inherited from `@retikz/vanilla`'s `SceneViewOptions`): `renderer`, `width`, `height`, `idPrefix`, `animate`, `snapshotAt`, `handlers`, `compile`, and `reconciler`.
+- **React host-specific props**:
+
+| Prop              | Type                                                    | Purpose                                                                                                                   |
+| ----------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `className`       | `string`                                                | Forwarded to the underlying `<svg>` or `<canvas>` root element                                                            |
+| `style`           | `CSSProperties`                                         | Inline styles; in Canvas mode, merged after built-in `objectFit` / `contain` / `aspectRatio` styles                       |
+| `animationRef`    | `Ref<AnimationControls \| null>`                        | Receives the active renderer's animation controller; reset to `null` on unmount or when unavailable                       |
+| `onArtifacts`     | `(artifacts: ReadonlyArray<CompositeArtifact>) => void` | Fires after a client commit with the compilation's additional artifacts; never called during SSR                          |
+| `onCompileResult` | `(result: CompileResult) => void`                       | Fires after a client commit with the full `CompileResult` (`scene` and `artifacts`); never called during SSR              |
+| `onDiagnostic`    | `(diagnostic: ReconcilerDiagnostic) => void`            | Drains and forwards each newly recorded structured diagnostic after client mount or update without repeating earlier ones |
+
+### Resource prefix (`idPrefix`)
+
+SVG rendering emits `<defs>` IDs for gradients, patterns, shadows, arrows, and clip paths. By default, `<Layout>` strips non-alphanumeric characters from React's `useId()` to generate `idPrefix`, preventing collisions across multiple `<Layout>` instances on the same page. Pass an explicit `idPrefix` when you need deterministic IDs (for example in snapshot tests or SSR pairing).
+
+## Context providers and precedence
+
+Wrap an ancestor subtree with the corresponding Provider to share defaults across multiple diagrams. Every provider follows nearest-provider-wins inheritance, with explicit `<Layout>` props taking highest precedence.
+
+### Theme: `ThemeProvider`, `ThemeContext`, `useTheme`, `useThemeDefinitions`
+
+`ThemeProvider` accepts optional sparse `theme` (`IRTheme`) overlays and `themeDefinitions` lists and supports arbitrary nesting:
+
+- **`theme` merge order**: Field-by-field merge from `outer ThemeProvider` → `inner ThemeProvider` → `scene.theme` (`ir.theme`) → `<Layout theme>`. Unspecified fields continue inheriting from outer layers without mutating `ir`.
+- **`themeDefinitions` merge order**: Concatenated in order from `outer ThemeProvider` → `inner ThemeProvider` → `Layout.compile.themeDefinitions`; duplicate name checks are handled uniformly by `@retikz/core`.
+- Use `useTheme()` to read the merged `IRTheme` and `useThemeDefinitions()` to read the merged theme definitions list.
+
+```tsx
+import { defineTheme } from '@retikz/core';
+import { Layout, Node, ThemeProvider } from '@retikz/react';
+
+const brandTheme = defineTheme({
+  name: 'brand',
+  resolve: ({ mode }) => ({
+    defaults: {
+      node: { style: { stroke: mode === 'dark' ? '#93c5fd' : '#1d4ed8' } },
+    },
+  }),
+});
+
+export const App = ({ dark }: { dark: boolean }) => (
+  <ThemeProvider theme={{ name: 'brand', mode: dark ? 'dark' : 'light' }} themeDefinitions={[brandTheme]}>
+    <Layout>
+      <Node id="a" position={[0, 0]}>
+        Follows Provider
+      </Node>
+    </Layout>
+    {/* Overrides mode locally while keeping name: 'brand' and brandTheme */}
+    <Layout theme={{ mode: 'dark' }}>
+      <Node id="b" position={[0, 0]}>
+        Always Dark
+      </Node>
+    </Layout>
+  </ThemeProvider>
+);
+```
+
+### Renderer backend: `RendererModeProvider`, `RendererModeContext`, `useRendererMode`
+
+Sets the default render backend (`'svg' | 'canvas'`) for descendant `<Layout>` instances that omit `renderer`. Resolution order: `<Layout renderer>` → nearest `RendererModeProvider` → `'svg'`. Call `useRendererMode()` to read the inherited mode (`undefined` when no provider is present).
+
+### Animation policy: `AnimationModeProvider`, `AnimationModeContext`, `useAnimationMode`
+
+Injects the default animation policy (`AnimationMode = 'system' | 'enabled' | 'disabled'`) for descendant `<Layout>` instances:
+
+| Resolution layer                                          | Behavior                                                                                                                                                                                      |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<Layout animate={true \| false}>`                        | Highest precedence; overrides all ancestor providers and system preferences                                                                                                                   |
+| `AnimationModeProvider` set to `'enabled'` / `'disabled'` | Forces animations on or off for descendant `<Layout>` instances omitting `animate`                                                                                                            |
+| Set to `'system'` or no provider                          | Subscribes to `prefers-reduced-motion` on the client (pausing when reduced motion is active); resolves as not-reduced during SSR so animations default to enabled and match initial hydration |
+
+To freeze animations at a specific millisecond timestamp (for visual regression or frame export), pass `snapshotAt`, which forwards directly to the render runtime.
+
+```tsx
+import { AnimationModeProvider, Layout, Node, RendererModeProvider } from '@retikz/react';
+
+export const DashboardSection = () => (
+  <RendererModeProvider mode="canvas">
+    <AnimationModeProvider mode="disabled">
+      <Layout>
+        <Node id="metric" position={[0, 0]}>
+          Static Canvas
+        </Node>
+      </Layout>
+    </AnimationModeProvider>
+  </RendererModeProvider>
+);
+```
+
+## Client incremental updates, event merging, and async data
+
+### Default incremental session and update tiers
+
+After mounting on the client, `<Layout>` creates one `@retikz/vanilla` `SceneRuntime` per host and reuses it across re-renders:
+
+- **Incremental by default**: Unless `reconciler={{ mode: 'full' }}` is passed explicitly, `<Layout>` starts its session with `reconciler.mode = 'incremental'`.
+- **Automatic minimal commit path**:
+  - When only render config (`animate`, `snapshotAt`, `handlers`, or Canvas `width` / `height`) changes, `<Layout>` calls `runtime.updateTarget()` **without recompiling**.
+  - When primitives are inserted, updated, removed, or reordered while root options, `compile` options, and Composite (the lowered output of Tier 2 embedded components) contributions stay equivalent, `<Layout>` packs changes into a `WeaveBatch` and calls `runtime.update(batch)`.
+  - When root fields (`viewBox`, `theme`, `animations`), `compile` options, or Composite insertions/removals change, it falls back cleanly to `runtime.replace()`.
+  - Changing `renderer`, `idPrefix`, or `reconciler` options disposes the old session and mounts a fresh host and session; unmounting disposes the session automatically.
+
+### Event merging order
+
+`<Layout>` supports both JSX `on<Event>` props and explicit element-ID handler maps via `handlers`:
+
+- **JSX branch**: Handlers collected from JSX get registration index `0`, and explicit `handlers` are appended at registration index `1` via `mergeRenderHandlers`. If both bind the same event on the same `id`, both run in registration order without overwriting each other.
+- **`ir` branch**: Skips JSX collection and uses `handlers` directly (empty map if omitted).
+
+### Async data ready before render
+
+`<Layout>` and the JSX collector are strictly synchronous. For async data fetching or external data transforms (such as `@retikz/plot`'s `preparePlotData`), await the data with standard React state, query libraries, or Suspense, then render the diagram once data is ready:
+
+```tsx
+import { Layout, Node } from '@retikz/react';
+import { useEffect, useState } from 'react';
+
+export const AsyncLabelDiagram = ({ fetchLabel }: { fetchLabel: () => Promise<string> }) => {
+  const [label, setLabel] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchLabel().then(next => {
+      if (!cancelled) setLabel(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchLabel]);
+
+  if (label === null) return null;
+
+  return (
+    <Layout>
+      <Node id="status" position={[0, 0]}>
+        {label}
+      </Node>
+    </Layout>
+  );
+};
+```
+
+## SSR behavior and static export boundary
+
+`<Layout>` runs one synchronous `compileToScene()` during its initial render (including SSR) to compute display dimensions, but **outputs only a sized empty `<svg>` or `<canvas>` host seed** in HTML; actual vector elements or canvas bitmaps are mounted in the client `useEffect`:
+
+- During SSR, `onArtifacts`, `onCompileResult`, and `onDiagnostic` are never called, and browser DOM globals are never touched.
+- If you need complete static SVG markup directly on the server (for emails, RSS, OG images, or zero-JS pages), pair `convertReactToInputScene()` with `@retikz/vanilla`'s `compileToScene()` and `renderToSvg()`, or author directly with `@retikz/vanilla`.
+
+## Errors and limitations
+
+- **Failed updates keep the last committed frame**: If normalization, compilation, or target commit throws during a client update, `<Layout>` restores the previous render config and preserves the last successful frame on screen instead of crashing.
+- **Callback error isolation**: Exceptions thrown inside `onArtifacts`, `onCompileResult`, or `onDiagnostic` are caught and warned in development without breaking the render pipeline.
+- **Keep option references stable**: Do not mutate `compile`, `reconciler`, or custom Definition objects in place while the component is mounted. Inline equivalent `compile` objects (such as `compile={{ padding: 12 }}`) or arrays holding the same definition references do not trigger redundant recompilation, whereas changing member references does.
+- **Additive animations**: `<Layout animations={...}>` appends to any `animations` already present on the input scene rather than replacing them.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'JSX Authoring',
+      description: 'Review Kernel marker components, Draw shorthand, hydration events, and the Tier 2 embed protocol',
+      url: '/kernel/packages/react/authoring',
+    },
+    {
+      title: 'Implementation',
+      description: 'Inspect Layout update dispatch, buildElementBatch identity matching, and CanvasHost sizing',
+      url: '/kernel/packages/react/mechanism',
+    },
+    {
+      title: 'Layout · Basic usage',
+      description: 'Explore viewport, auto-framing, and display scaling with interactive demos',
+      url: '/kernel/components/layout/usage',
+    },
+    {
+      title: 'Vanilla · DOM Mounting',
+      description: 'See how createDomRenderTarget and framework-free views mount to the DOM',
+      url: '/kernel/packages/vanilla/dom',
+    },
+  ]}
+/>

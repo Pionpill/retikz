@@ -1,0 +1,195 @@
+---
+title: 宿主与上下文
+description: 配置 @retikz/react 的 Layout 宿主容器、Theme / Renderer / Animation 三组上下文提供器以及客户端增量更新与 SSR 行为
+---
+
+如果说 [JSX 声明](/kernel/packages/react/authoring)解决的是“怎么写图元”，本页解决的就是“怎么把图放进 React 应用并随状态演进”。`<Layout>` 复用 `@retikz/vanilla` 的 `SceneViewOptions` 与 `SceneRuntime`，并补充三组 React Context、宿主生命周期回调以及客户端增量更新。
+
+## `<Layout>` 宿主容器
+
+`<Layout>` 的属性类型 `LayoutProps` 由三部分组合而成：
+
+- **场景声明**（二选一）：传入 `children`（JSX 图元树，可配 `rootScope={{ defaults }}` 为整棵 JSX 子树包裹一层隐式根 `<Scope>`）**或**传入 `ir`（完整持久化 `IRScene`，此时不可传 `children` 或 `rootScope`）。顶层也支持 `theme`、`viewBox`、`animations` 与 `authoring`（`authoring` 为可选的作者来源元数据，仅在 JSX 输入分支写入 `InputScene` 并在归一化时剥离）。
+- **共享视图选项**（继承自 `@retikz/vanilla` 的 `SceneViewOptions`）：`renderer`、`width`、`height`、`idPrefix`、`animate`、`snapshotAt`、`handlers`、`compile`、`reconciler`。
+- **React 宿主专属属性**：
+
+| 属性              | 类型                                                    | 说明                                                                                             |
+| ----------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `className`       | `string`                                                | 透传给底层 `<svg>` 或 `<canvas>` 根元素                                                          |
+| `style`           | `CSSProperties`                                         | 内联样式；Canvas 模式下会合并在内置的 `objectFit` / `contain` / `aspectRatio` 样式之后           |
+| `animationRef`    | `Ref<AnimationControls \| null>`                        | 接收当前渲染后端发布的动画控制器；卸载或无动画控制器时置为 `null`                                |
+| `onArtifacts`     | `(artifacts: ReadonlyArray<CompositeArtifact>) => void` | 客户端成功提交后触发，交付本次编译产出的附加产物，不在 SSR 期间调用                              |
+| `onCompileResult` | `(result: CompileResult) => void`                       | 客户端成功提交后触发，交付完整的 `CompileResult`（含 `scene` 与 `artifacts`），不在 SSR 期间调用 |
+| `onDiagnostic`    | `(diagnostic: ReconcilerDiagnostic) => void`            | 客户端挂载或每次更新后，读出并清空本次新产生的结构化诊断并逐条交付（不会跨次重复上报）           |
+
+### 资源前缀 `idPrefix`
+
+SVG 渲染会为渐变、图案、阴影、箭头与裁剪生成 `<defs>` 引用 ID。`<Layout>` 默认基于 React `useId()` 去掉非字母数字字符作为 `idPrefix`，因此同页并排渲染多个 `<Layout>` 不会发生 ID 冲突；需要稳定可预测的前缀（例如配合 SSR 或自动化快照）时，直接传显式 `idPrefix`。
+
+## 三组上下文与继承优先级
+
+当应用中有多张图形需要统一主题、默认渲染后端或动画策略时，可以在祖先层包裹对应 Provider；所有 Provider 都遵循“就近覆盖、`<Layout>` 显式 prop 最高优先级”的规则。
+
+### 主题：`ThemeProvider`、`ThemeContext`、`useTheme`、`useThemeDefinitions`
+
+`ThemeProvider` 接收可选的 `theme`（稀疏 `IRTheme` 覆盖）与 `themeDefinitions`（自定义主题定义列表），支持任意深度嵌套：
+
+- **`theme` 合并顺序**：逐字段合并 `祖先 ThemeProvider` → `内层 ThemeProvider` → `输入 scene.theme`（`ir.theme`）→ `<Layout theme>`；未声明的字段继续沿用上层值，不会原地修改传入的 `ir`。
+- **`themeDefinitions` 合并顺序**：按 `祖先 ThemeProvider` → `内层 ThemeProvider` → `Layout.compile.themeDefinitions` 的顺序拼接，重名检测由 `@retikz/core` 注册表统一处理。
+- 在业务组件中可通过 `useTheme()` 读取当前合并后的 `IRTheme`，通过 `useThemeDefinitions()` 读取当前合并后的定义列表。
+
+```tsx
+import { defineTheme } from '@retikz/core';
+import { Layout, Node, ThemeProvider } from '@retikz/react';
+
+const brandTheme = defineTheme({
+  name: 'brand',
+  resolve: ({ mode }) => ({
+    defaults: {
+      node: { style: { stroke: mode === 'dark' ? '#93c5fd' : '#1d4ed8' } },
+    },
+  }),
+});
+
+export const App = ({ dark }: { dark: boolean }) => (
+  <ThemeProvider theme={{ name: 'brand', mode: dark ? 'dark' : 'light' }} themeDefinitions={[brandTheme]}>
+    <Layout>
+      <Node id="a" position={[0, 0]}>
+        Follows Provider
+      </Node>
+    </Layout>
+    {/* 仅局部覆盖 mode，继续继承 name: 'brand' 与 brandTheme */}
+    <Layout theme={{ mode: 'dark' }}>
+      <Node id="b" position={[0, 0]}>
+        Always Dark
+      </Node>
+    </Layout>
+  </ThemeProvider>
+);
+```
+
+### 渲染后端：`RendererModeProvider`、`RendererModeContext`、`useRendererMode`
+
+统一为子树中未显式指定 `renderer` 的 `<Layout>` 设定默认渲染后端（`'svg' | 'canvas'`）。解析优先级为：`<Layout renderer>` → 最近 `RendererModeProvider` → `'svg'`。在自定义组件中可调用 `useRendererMode()` 读取最近一层注入的模式（无 Provider 时返回 `undefined`）。
+
+### 动画策略：`AnimationModeProvider`、`AnimationModeContext`、`useAnimationMode`
+
+为子树注入默认动画开关策略，`AnimationMode` 取值为 `'system' | 'enabled' | 'disabled'`：
+
+| 解析层级                                                | 生效行为                                                                                                                                      |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<Layout animate={true \| false}>`                      | 最高优先级，直接覆盖所有祖先 Provider 与系统偏好                                                                                              |
+| `AnimationModeProvider` 设为 `'enabled'` / `'disabled'` | 为未传 `animate` 的子树 `<Layout>` 强制开启或关闭动画                                                                                         |
+| 设为 `'system'` 或未包裹 Provider                       | 客户端订阅系统 `prefers-reduced-motion`（开启减弱动态效果时暂停动画）；SSR 期间固定按非减弱状态解析（默认开启动画），保证服务端与首帧水合一致 |
+
+需要把动画定格在某一毫秒时刻（如视觉回归或导出截帧）时，传 `snapshotAt`（单位毫秒），它会直接透传给渲染运行时控制该帧状态。
+
+```tsx
+import { AnimationModeProvider, Layout, Node, RendererModeProvider } from '@retikz/react';
+
+export const DashboardSection = () => (
+  <RendererModeProvider mode="canvas">
+    <AnimationModeProvider mode="disabled">
+      <Layout>
+        <Node id="metric" position={[0, 0]}>
+          Static Canvas
+        </Node>
+      </Layout>
+    </AnimationModeProvider>
+  </RendererModeProvider>
+);
+```
+
+## 客户端增量更新、事件合并与异步数据
+
+### 默认增量会话与更新分级
+
+客户端挂载后，`<Layout>` 会为当前宿主创建一个 `@retikz/vanilla` 的 `SceneRuntime` 并在后续重新渲染中持续复用：
+
+- **默认开启增量模式**：只要未显式传 `reconciler={{ mode: 'full' }}`，`<Layout>` 默认以 `reconciler.mode = 'incremental'` 启动会话。
+- **自动选择最小提交路径**：
+  - 仅 `animate`、`snapshotAt`、`handlers` 或 Canvas `width` / `height` 等渲染配置变化时，只调用 `runtime.updateTarget()` 刷新宿主目标，**不重新编译**。
+  - 图元增删改或重排且根配置、编译选项及 Composite（即 Tier 2 嵌入组件归一化后的复合节点）依赖贡献未变时，优先把差异组织为 `WeaveBatch` 走 `runtime.update(batch)` 增量协调。
+  - 根字段（如 `viewBox`、`theme`、`animations`）、`compile` 选项变化，或涉及 Composite 节点的直接插入/删除时，自动回退 `runtime.replace()` 全量替换。
+  - 更换 `renderer`、`idPrefix` 或 `reconciler` 配置时，会销毁旧会话并重建新宿主与新会话；组件卸载时自动释放会话。
+
+### 事件合并顺序
+
+`<Layout>` 支持在 JSX 图元上写 `on<Event>`，同时也支持在 `<Layout handlers={...}>` 上按图元 `id` 传入显式事件表：
+
+- **JSX 输入分支**：先收集 JSX 子树中的 `on<Event>`（注册序号 `0`），再通过 `mergeRenderHandlers` 追加显式 `handlers`（注册序号 `1`）。同一图元、同一事件同时存在两处回调时，两者都会按注册顺序依次触发，不会互相覆盖。
+- **`ir` 输入分支**：跳过 JSX 收集，直接使用 `handlers`（未传时为空表）。
+
+### 异步数据就绪后再渲染
+
+`<Layout>` 与 JSX 收集器全程同步执行，不内嵌异步拉取逻辑。涉及远程数据或外接数据转换（如 `@retikz/plot` 的 `preparePlotData`）时，在 React 组件外或组件内用常规 `useState` / 数据请求库 / Suspense 等待数据就绪，再把就绪后的数据传给图元即可：
+
+```tsx
+import { Layout, Node } from '@retikz/react';
+import { useEffect, useState } from 'react';
+
+export const AsyncLabelDiagram = ({ fetchLabel }: { fetchLabel: () => Promise<string> }) => {
+  const [label, setLabel] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchLabel().then(next => {
+      if (!cancelled) setLabel(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchLabel]);
+
+  if (label === null) return null;
+
+  return (
+    <Layout>
+      <Node id="status" position={[0, 0]}>
+        {label}
+      </Node>
+    </Layout>
+  );
+};
+```
+
+## SSR 行为与静态导出边界
+
+`<Layout>` 的首次渲染（含 SSR）会通过 `@retikz/vanilla` 的 `compileToScene()` 同步计算一次布局尺寸，但**只在 HTML 中输出带计算尺寸的空 `<svg>` 或 `<canvas>` 宿主种子**，实际矢量节点或位图绘制在客户端 `useEffect` 挂载后由底层渲染器接管：
+
+- SSR 期间不会触发 `onArtifacts`、`onCompileResult` 或 `onDiagnostic`，也不会访问浏览器 DOM 全局对象。
+- 若需要在服务端直接输出包含完整矢量图形的静态 SVG 字符串（例如邮件、RSS、OG 图或零 JS 静态页），请使用 `convertReactToInputScene()` + `@retikz/vanilla` 的 `compileToScene()` 与 `renderToSvg()`，或直接从 `@retikz/vanilla` 构造场景。
+
+## 错误与限制
+
+- **更新失败保留上一帧**：客户端更新阶段若归一化、编译或目标提交抛出异常，`<Layout>` 会把渲染配置回滚到本次更新前，并在屏幕上继续保留最后一次成功提交的画面，不会白屏崩溃。
+- **回调异常隔离**：`onArtifacts`、`onCompileResult` 与 `onDiagnostic` 回调内部抛错会被捕获并在开发环境打印告警，不影响渲染主链。
+- **保持配置对象引用稳定**：`compile`、`reconciler` 与各类自定义 Definition 对象在组件存活期间不要原地修改；内联创建等价的 `compile` 对象（如 `compile={{ padding: 12 }}`）或包含相同引用的定义数组不会触发无谓重编译，但更改对象成员引用会触发重新编译。
+- **动画附加合并**：`<Layout animations={...}>` 会追加在输入场景已有 `animations` 之后，不会覆盖原数组。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: 'JSX 声明',
+      description: '查阅 Kernel 标记组件、Draw 简写、水合事件与 Tier 2 嵌入协议',
+      url: '/kernel/packages/react/authoring',
+    },
+    {
+      title: '实现原理',
+      description: '了解 Layout 更新四分支、buildElementBatch 匹配策略与 CanvasHost 尺寸同步机制',
+      url: '/kernel/packages/react/mechanism',
+    },
+    {
+      title: 'Layout · 基础用法',
+      description: '以交互示例了解视窗、自动取景与尺寸缩放行为',
+      url: '/kernel/components/layout/usage',
+    },
+    {
+      title: 'Vanilla · DOM 挂载',
+      description: '查看底层 createDomRenderTarget 与无框架视图挂载方式',
+      url: '/kernel/packages/vanilla/dom',
+    },
+  ]}
+/>
