@@ -106,10 +106,11 @@ export const SystemDiagram = () => (
 | `onPointerLeave` | `pointerLeave`     | 指针离开图元（按命中 `id` 合成）                     |
 | `onWheel`        | `wheel`            | 在图元上滚动滚轮                                     |
 
-属性名到事件名的映射以公开常量 `EVENT_PROP_TO_NAME`（及键联合类型 `HydrationEventPropName`）为唯一真源。使用 JSX 事件属性时注意两点：
+属性名到事件名的映射以公开常量 `EVENT_PROP_TO_NAME`（及键联合类型 `HydrationEventPropName`）为唯一真源。使用 JSX 事件属性时注意三点：
 
 - **必须提供非空字符串 `id`**：`<Layout>` 按元素 `id` 将事件绑定到渲染后的图元；如果元素声明了 `on<Event>` 却未写 `id`，该回调会被跳过并在开发环境输出告警。
 - **重复 `id` 合并规则**：同一 JSX 子树内多个元素共用同一个 `id` 且声明事件时，开发环境会输出告警，不同事件名会合并，相同事件名由后声明者覆盖先声明者。
+- **与 `paintOnly` / `pointerEvents` 的关系**：`<Node>`、`<Path>`、`<Draw>` 与 `<Scope>` 同时透传 Core 的 `paintOnly` 与 `pointerEvents="none"`（`<Coordinate>` 不支持）。`pointerEvents="none"` 会让该元素及其子树穿透指针事件、不触发水合回调；单独设置 `paintOnly` 只跳过布局与名称发布，仍保留正常命中。
 
 ## 手动收集与 Tier 2 嵌入协议
 
@@ -146,7 +147,7 @@ const svg = renderToSvg(scene, { output: { idPrefix: 'report' } });
 
 - `isTier2Embeddable: true`：告诉收集器将其作为嵌入节点短路处理，不再调用组件函数展开内部 JSX。
 - `inputEmbedAdapter`：对应的 Vanilla `InputEmbedAdapter`（标记了 `isTier2Embeddable` 时必填，否则收集器抛错）。
-- `createInputEmbedProps?: (props, context: ReactInputEmbedContext) => unknown`（可选）：将 React props 转换为适配器期望的输入对象（例如把 `children` 插槽递归收集为 `InputScene`）；省略时原样透传 React `props`。`context` 提供 `{ id, kind }`。
+- `createInputEmbedProps?: (props, context: ReactInputEmbedContext) => unknown`（可选）：将 React props 转换为适配器期望的输入对象（例如把 `children` 插槽递归收集为 `InputScene`）；省略时原样透传 React `props`。`context` 提供 `{ id, kind }`。收集器在调用该函数前会自动剥离外层 `paintOnly` 与 `pointerEvents` 并挂到 Vanilla `embed()` 上，领域组件无需在 `createInputEmbedProps` 中手工转发。
 
 ```tsx
 import type { HydrationEventProps, ReactInputEmbedContext } from '@retikz/react';

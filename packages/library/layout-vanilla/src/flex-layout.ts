@@ -13,8 +13,8 @@ const flexLayoutEmbedKind = 'layout.flexLayout';
 export const flexLayoutInputEmbedAdapter: InputEmbedAdapter<FlexLayoutOptions> = {
   kind: flexLayoutEmbedKind,
   lower: (props, context) => {
-    const { children, ...input } = props;
-    const normalized = normalizeLayoutItems<InputFlexLayoutItemConfig>(children, context);
+    const { children, guides, ...input } = props;
+    const normalized = normalizeLayoutItems<InputFlexLayoutItemConfig>(children, context, guides);
 
     return {
       runtimeInputs: normalized.runtimeInputs,

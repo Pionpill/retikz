@@ -48,6 +48,7 @@ import { Layout, Node } from '@retikz/react';
 
 - handler 只在元素**有 `id`** 时可绑；无 id 带 handler 会被开发模式警告并跳过。
 - `<Coordinate>` 是命名点、不绘制任何图形、没有可点面积，**不接** handler。
+- 元素或其祖先声明了 `pointerEvents="none"` 时，SVG 输出 `pointer-events="none"`、Canvas `hitTest` 跳过整棵子树，点击会穿透而不触发回调；单独的 `paintOnly` 不影响命中与水合。
 - `id` 重复时同 id 的不同事件会合并、同事件后者覆盖前者（开发模式给警告）。
 
 ### ir 模式：用 Layout 的 handlers prop

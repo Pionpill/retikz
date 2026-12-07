@@ -1,4 +1,4 @@
-import type { ValueOf } from '@retikz/foundation';
+import type { RetikzErrorOptions, ValueOf } from '@retikz/foundation';
 import { RetikzError } from '@retikz/foundation';
 
 /** Graph Vanilla package 的稳定错误码 */
@@ -35,34 +35,15 @@ export type RetikzGraphVanillaErrorDetails = Readonly<{
 }>;
 
 /** 创建 Graph Vanilla package 错误所需的参数 */
-export type RetikzGraphVanillaErrorOptions = Readonly<{
-  /** 稳定错误码 */
-  code: RetikzGraphVanillaErrorCode;
-  /** 面向调用方的错误消息 */
-  message: string;
-  /** 与错误码关联的结构化详情 */
-  details: RetikzGraphVanillaErrorDetails;
-  /** 导致当前错误的原始异常或值 */
-  cause?: unknown;
-}>;
+export type RetikzGraphVanillaErrorOptions = RetikzErrorOptions<
+  RetikzGraphVanillaErrorCode,
+  RetikzGraphVanillaErrorDetails
+>;
 
 /** Graph Vanilla package 的统一结构化错误 */
 export class RetikzGraphVanillaError extends RetikzError<RetikzGraphVanillaErrorCode, RetikzGraphVanillaErrorDetails> {
-  /** 稳定错误码 */
-  readonly code: RetikzGraphVanillaErrorCode;
-
-  /** 与错误码关联的结构化详情 */
-  readonly details: RetikzGraphVanillaErrorDetails;
-
-  /** 原始错误或无效输入 */
-  override readonly cause: unknown;
-
   /** 创建 Graph Vanilla package 错误 */
   constructor(options: RetikzGraphVanillaErrorOptions) {
     super(options);
-    this.name = 'RetikzGraphVanillaError';
-    this.code = options.code;
-    this.details = options.details;
-    this.cause = options.cause;
   }
 }

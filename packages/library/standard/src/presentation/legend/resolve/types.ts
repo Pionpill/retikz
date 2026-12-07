@@ -1,4 +1,4 @@
-import type { CanonicalLayoutContainerBox } from '@retikz/layout/compose';
+import type { CanonicalLayoutContainerBox } from '@retikz/layout';
 
 import type { IRLegend, IRLegendItemsContent, IRLegendRampContent } from '..';
 

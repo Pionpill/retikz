@@ -35,7 +35,7 @@ type RetikzVanillaErrorCauseOptions = Readonly<Pick<RetikzVanillaErrorOptions, '
 const EMPTY_DETAILS = Object.freeze({});
 
 /** Vanilla 包统一的结构化错误 */
-export class RetikzVanillaError extends RetikzError<RetikzVanillaErrorCode, Readonly<Record<string, unknown>>> {
+export class RetikzVanillaError extends RetikzError<RetikzVanillaErrorCode> {
   /**
    * 使用默认错误码创建 Vanilla 错误
    * @param message 面向调用方的错误消息

@@ -7,7 +7,7 @@ description: 'Trace Node end-to-end across Core resolution and compilation: scal
 
 ## Data layers and conversion pipeline
 
-A node moves through three data structures inside Core: sparse author input <ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={200}>`IRNode`</ApiSourceLink>, normalized and scale-folded <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink>, and final layout/emission output <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink> carrying reusable slices:
+A node moves through three data structures inside Core: sparse author input <ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={202}>`IRNode`</ApiSourceLink>, normalized and scale-folded <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink>, and final layout/emission output <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink> carrying reusable slices:
 
 <DocColumns cols={3}>
 <DocColumn title="IRNode" description="Sparse author input with style & layout shorthands">
@@ -27,6 +27,7 @@ IRNode
 ├── style
 │   ├── fill / stroke / opacity
 │   └── shadow / textColor
+├── paintOnly / pointerEvents
 └── zIndex / animations / meta
 ```
 
@@ -73,7 +74,7 @@ CompiledNode
 </DocColumn>
 </DocColumns>
 
-By responsibility, Node properties fall into seven groups that follow distinct paths through resolution and compilation:
+By responsibility, Node properties fall into eight groups that follow distinct paths through resolution and compilation:
 
 | Category             | Properties                      | Description                                                                                                                                                |
 | -------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -83,6 +84,7 @@ By responsibility, Node properties fall into seven groups that follow distinct p
 | **Shape & boundary** | `shape`, `boundary`             | Separates visual contour from the connection surface; resolution binds definitions, while compilation solves geometry, anchors, and shape output           |
 | **Labels**           | `label`                         | Defines perimeter annotations; resolution expands default label styles, while compilation places and emits them                                            |
 | **Visual effects**   | `style`, `zIndex`, `animations` | Controls fill, stroke, opacity, shadow, text color, draw order, and animation tracks; resolution inherits theme defaults and validates tracks for emission |
+| **Participation**    | `paintOnly`, `pointerEvents`    | Independently suppress name/layout publication or disable pointer targeting; applied by outer assembly onto emitted primitives without changing layout     |
 | **External data**    | `meta`                          | Carries custom JSON metadata attached to the node; does not affect layout or geometry and passes through unchanged to Scene primitives                     |
 
 Two transitions drive these three layers: <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> produces `CanonicalNode`, and <ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink> orchestrates <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={31}>`layoutNode`</ApiSourceLink> and <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={75}>`emitNode`</ApiSourceLink> to emit `CompiledNode`. Below, <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={166}>`PreparedNodeCompilation`</ApiSourceLink> lets callers supply validated `content`, `frame`, `placement`, `labels`, or `overall` slices so Core skips completed sub-stages and computes only missing parts:

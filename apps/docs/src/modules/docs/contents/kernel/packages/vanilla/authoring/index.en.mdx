@@ -35,7 +35,7 @@ const input = scene({
 
 Factories fill in the `type` discriminator automatically. When placing plain object literals directly inside `children`, include `type` explicitly (except namespaced Core Composite IR nodes—pre-lowered composite primitives from higher-level domain packages—which pass through untouched).
 
-Both `scene({ theme: { name, mode }, children })` and `scope({ theme }, children)` accept sparse Theme overrides, preserve the reference during normalization, and delegate resolution to Core's shared Theme contract.
+Both `scene({ theme: { name, mode }, children })` and `scope({ theme }, children)` accept sparse Theme overrides, preserve the reference during normalization, and delegate resolution to Core's shared Theme contract. `node()`, `path()`, `scope()`, and `embed()` below also accept and forward Core's top-level participation flags `paintOnly?: true` and `pointerEvents?: 'none'` (`coordinate()` has no visual or hit output and omits both).
 
 ## Path shorthands and parsers
 
@@ -79,7 +79,7 @@ For domain or framework package authors (everyday diagram users can skip this): 
 
 ## Tier 2 embeds and custom adapters
 
-Tier 2 capabilities such as Layout, Plot, Table, Diagram, and Chart plug into `InputScene` via `embed({ adapter, props, id?, authoring? })`. Vanilla neither traverses component trees nor runs async data fetching or framework hooks; during normalization it synchronously invokes the bound `InputEmbedAdapter`.
+Tier 2 capabilities such as Layout, Plot, Table, Diagram, and Chart plug into `InputScene` via `embed({ adapter, props, id?, authoring?, paintOnly?, pointerEvents? })`. Vanilla neither traverses component trees nor runs async data fetching or framework hooks; during normalization it synchronously invokes the bound `InputEmbedAdapter`.
 
 When using official domain packages, prefer their dedicated helpers (such as `embedPlot(...)`, `embedTable(...)`, `shape.circle(...)`, `entity(...)`, or `flexLayout(...)`). Inputs carrying a domain `id` reuse it as the embed identity; anonymous inputs receive an internal runtime identity only and do not become referenceable primitive IDs.
 
@@ -104,11 +104,12 @@ const badgeAdapter: InputEmbedAdapter<BadgeProps> = {
 const input = scene([embed({ adapter: badgeAdapter, id: 'status', props: { label: 'Ready' } })]);
 ```
 
-Five contracts govern custom adapters:
+Six contracts govern custom adapters:
 
 - **Construct through `embed()`**: `InputEmbed` carries a private nominal brand so plain object literals or spreads cannot pair mismatched `adapter` and `props`; the returned object is frozen.
 - **`context` identity fields**: `context.id` is always a non-empty string (using the explicit `embed({ id })` when provided, or a runtime-only generated ID for anonymous embeds); `context.identityPath` is the path array from named ancestor `Scope` IDs down to `context.id`.
 - **Synchronous `IRChild` and dependency output**: `lower(props, context)` must synchronously return `node` (an already-normalized Core `IRChild`; normalize any `way` path via `normalizePath()` before returning), `providerDependencies` (Core Composite `roots` and dependent `providers`; pass `{ roots: [], providers: [] }` when none are needed), plus optional `runtimeInputs` (instance runtime bindings relative to `node`, excluded from JSON IR) and `authoringSites`.
+- **Automatic participation forwarding**: `embed()` accepts `paintOnly?: true` and `pointerEvents?: 'none'` directly; Vanilla merges them onto the IR node returned by `lower()` during normalization so domain adapters do not need to forward them through `props`.
 - **Nested child slots**: When a domain widget contains authored child slots, call `context.normalizeChildren?.(children)` to normalize them in the same `normalizeScene()` pass and forward the returned `children`, `providerDependencies`, `runtimeInputs`, and `authoringSites`. Vanilla always injects `normalizeChildren` during `normalizeScene()`; it is typed optional only to simplify unit-test mocks.
 - **Error propagation**: `RetikzError` subclasses thrown inside `adapter.lower()` propagate unchanged; other errors are wrapped in `RetikzVanillaError` (`VANILLA_NORMALIZE_ERROR`) with the original `cause` preserved.
 

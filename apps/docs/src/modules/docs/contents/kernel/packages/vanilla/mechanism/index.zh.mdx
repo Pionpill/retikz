@@ -33,7 +33,8 @@ Vanilla 入口允许调用方在三个不同抽象层次切入，避免不必要
 1. 已带 `namespace` 的 Core Composite 节点直接原样返回；
 2. `InputPath` 只有在包含 `authoring`、`way`、字符串 `arrow` 或任意步骤含字符串目标简写时才调用 `normalizePath()`，纯 IR 路径原样透传；
 3. `InputScope` 实行写时复制——逐项遍历 `children`，只有某子项被转换出新引用或自身带 `authoring` 字段时才浅克隆数组与容器；
-4. `InputNode` 与 `InputCoordinate` 仅在携带 `authoring` 时做一次解构剥离，否则原样返回。
+4. `InputNode` 与 `InputCoordinate` 仅在携带 `authoring` 时做一次解构剥离，否则原样返回；
+5. `InputEmbed` 经 `normalizeEmbed()` 调用 `adapter.lower()` 后，若外层声明了 `paintOnly` 或 `pointerEvents`，会将这两个字段浅合并到 `contribution.node` 顶层，领域适配器无需显式转发。
 
 ### 跨领域复用 `way` 解析与绑定归并
 

@@ -1,5 +1,5 @@
 import type { CompositeBoundChild, CompositeCompileContext, CompositeEvaluationResult, IRChild } from '@retikz/core';
-import { requiredLayoutProbe } from '@retikz/layout/compose';
+import { requiredLayoutProbe } from '@retikz/layout';
 
 /** Forward the requested evaluation without materializing children for a size query. */
 export function evaluateBlockChild(

@@ -106,10 +106,11 @@ Event callbacks are not JSON-serializable and never enter Core IR. `<Node>`, `<P
 | `onPointerLeave` | `pointerLeave`           | Pointer left the primitive (synthesized by hit `id`)                                         |
 | `onWheel`        | `wheel`                  | Wheel scrolled on the primitive                                                              |
 
-The mapping from React prop names to event names lives in the public `EVENT_PROP_TO_NAME` constant (keyed by `HydrationEventPropName`). Keep two rules in mind:
+The mapping from React prop names to event names lives in the public `EVENT_PROP_TO_NAME` constant (keyed by `HydrationEventPropName`). Keep three rules in mind:
 
 - **Non-empty string `id` required**: `<Layout>` binds events to rendered primitives by `id`. An element with `on<Event>` handlers but no valid `id` is skipped with a development warning.
 - **Duplicate `id` merging**: If multiple elements in the same JSX tree share an `id` and declare events, a development warning is logged; distinct event names merge, and duplicate event names are overwritten by the later declaration.
+- **Interaction with `paintOnly` / `pointerEvents`**: `<Node>`, `<Path>`, `<Draw>`, and `<Scope>` also forward Core's `paintOnly` and `pointerEvents="none"` (`<Coordinate>` omits both). Setting `pointerEvents="none"` lets pointer events pass through the element and its subtree without firing hydration handlers, whereas `paintOnly` alone skips layout and name publication while keeping pointer targeting intact.
 
 ## Manual collection and the Tier 2 embed protocol
 
@@ -146,7 +147,7 @@ For domain-package and extension authors: when a React component backs a `@retik
 
 - `isTier2Embeddable: true`: Instructs the collector to short-circuit as an embed node without calling the component function.
 - `inputEmbedAdapter`: The backing Vanilla `InputEmbedAdapter` (required whenever `isTier2Embeddable` is `true`).
-- `createInputEmbedProps?: (props, context: ReactInputEmbedContext) => unknown` (optional): Transforms React props into the adapter's expected payload (for example, recursively collecting `children` slots into `InputScene`). Defaults to passing raw React `props` through. `context` supplies `{ id, kind }`.
+- `createInputEmbedProps?: (props, context: ReactInputEmbedContext) => unknown` (optional): Transforms React props into the adapter's expected payload (for example, recursively collecting `children` slots into `InputScene`). Defaults to passing raw React `props` through. `context` supplies `{ id, kind }`. Before calling this hook, the collector strips outer `paintOnly` and `pointerEvents` and forwards them directly onto Vanilla `embed()`, so domain wrappers never need to forward them manually.
 
 ```tsx
 import type { HydrationEventProps, ReactInputEmbedContext } from '@retikz/react';

@@ -53,7 +53,7 @@ const handle = view.hydrate({
 // handle.dispose() 解绑
 ```
 
-同一张 `handlers` 表可用于 SVG 与 Canvas；定位实现和 `context.element` 等宿主字段仍有差异——详见 [水合](/kernel/packages/render/hydration)。
+同一张 `handlers` 表可用于 SVG 与 Canvas；定位实现和 `context.element` 等宿主字段仍有差异——详见 [水合](/kernel/packages/render/hydration)。坐标命中查询（`hitTest`）遇到 `pointerEvents: 'none'` 时会直接跳过该图元及其整棵子树，让点击穿透到下层图形；`paintOnly` 图元照常绘制，不改变命中行为。
 
 <ComponentAlert
   title="底层绘制 / 命中（自定义集成用）"

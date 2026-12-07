@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { compensatedLayoutSum, distributeWeightedLayoutSizes, layoutEpsilon } from '../../src/composites/internal';
+import { compensatedLayoutSum, distributeWeightedLayoutSizes, layoutEpsilon } from '../../src/shared/distribution';
 
 describe('共享加权布局分布', () => {
   it('条目达到最大值时冻结尺寸并按稳定源码顺序重新分配剩余增长量', () => {

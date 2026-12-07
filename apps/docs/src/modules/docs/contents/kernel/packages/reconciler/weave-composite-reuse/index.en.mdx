@@ -46,10 +46,10 @@ During dispatch, each generated element maps its `CompileOccurrenceLocator` (`so
 
 For output pages (`pages`, keyed by physical `formatCompileOccurrence`) or closed generated Scopes (`scopeBlock`, stored on the slot and checked against `expansionPath`), the dispatcher checks whole-block replay first:
 
-| Gate         | Requirement                                                                                                                                                                              |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hit criteria | Every associated child `layout` matches by reference, input matches (page reference or structural equality), 5-tuple compile context matches, and published names do not collide locally |
-| Closure rule | Block is strictly closed: zero deferred `paths`, zero external reference reads, zero domain `artifacts`, zero new warnings, and zero paints/clips                                        |
+| Gate         | Requirement                                                                                                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hit criteria | Every associated child `layout` matches by reference, input matches (page reference or structural equality), 8-tuple compile context matches (including `paintOnly`, `pointerEvents`, and `collectPaintGeometry`), and published names do not collide locally |
+| Closure rule | Block is strictly closed: zero deferred `paths`, zero external reference reads, zero domain `artifacts`, zero new warnings, and zero paints/clips                                                                                                             |
 
 On a hit, `materializeWeaveContribution` replays the entire contribution into the active frame and preserves the cached entry in `next`, bypassing inner traversal. For closed output pages at the root output level (`placement === 'root'`), the dispatcher also collapses multiple `bounds` into a single bounding rectangle before caching to reduce root finalization cost.
 

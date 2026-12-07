@@ -1,5 +1,6 @@
 import type {
   InputFlexLayoutItemConfig,
+  LayoutGuides,
   InputGridLayoutItemConfig,
   InputOverlayLayoutItemConfig,
 } from '@retikz/layout';
@@ -22,6 +23,7 @@ type InputEmbedAuthoringSites = NonNullable<InputEmbedContribution['authoringSit
 const collectLayoutItems = <TItem extends LayoutItem>(
   inputs: ReadonlyArray<Omit<TItem, 'child'> & { child: InputChild }>,
   normalizedChildren: ReadonlyArray<EmbedChildrenNormalizationResult>,
+  guides?: LayoutGuides,
 ): Readonly<{
   items: Array<TItem>;
   providerDependencies: CoreProviderContribution;
@@ -33,6 +35,8 @@ const collectLayoutItems = <TItem extends LayoutItem>(
   const providers: Array<CoreProviderContribution['providers'][number]> = [];
   const authoringSites: Array<InputEmbedAuthoringSite> = [];
   const runtimeInputs: Array<NonNullable<InputEmbedContribution['runtimeInputs']>[number]> = [];
+
+  if (guides !== undefined) runtimeInputs.push({ path: [], input: { guides } });
 
   for (const [index, input] of inputs.entries()) {
     const { child, ...item } = input;
@@ -70,6 +74,7 @@ const collectLayoutItems = <TItem extends LayoutItem>(
 export const normalizeLayoutItems = <TItem extends LayoutItem>(
   inputs: ReadonlyArray<Omit<TItem, 'child'> & { child: InputChild }> | undefined,
   context: InputEmbedContext,
+  guides?: LayoutGuides,
 ): ReturnType<typeof collectLayoutItems<TItem>> => {
   const normalizeChildren = context.normalizeChildren;
   if (normalizeChildren === undefined)
@@ -84,5 +89,6 @@ export const normalizeLayoutItems = <TItem extends LayoutItem>(
   return collectLayoutItems(
     items,
     items.map(input => normalizeChildren([input.child])),
+    guides,
   );
 };

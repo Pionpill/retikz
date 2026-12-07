@@ -33,7 +33,8 @@ For built-in primitives and containers, `normalizeChild()` minimizes allocations
 1. Namespaced Core Composite IR nodes pass through untouched;
 2. `InputPath` invokes `normalizePath()` only when carrying `authoring`, `way`, a string `arrow`, or any step with a string target shorthand; pure IR paths pass through unchanged;
 3. `InputScope` uses copy-on-write—it iterates `children` once and clones the array or scope container only when at least one child changed reference or the scope itself carries `authoring`;
-4. `InputNode` and `InputCoordinate` destructure to strip `authoring` only when that key is present.
+4. `InputNode` and `InputCoordinate` destructure to strip `authoring` only when that key is present;
+5. After `normalizeEmbed()` calls `adapter.lower()`, any outer `paintOnly` or `pointerEvents` on `InputEmbed` are shallow-merged onto `contribution.node` so domain adapters do not need to forward them.
 
 ### Shared `way` parsing and binding resolution
 

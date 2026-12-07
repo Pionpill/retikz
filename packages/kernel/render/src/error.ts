@@ -67,7 +67,7 @@ export type RetikzRenderErrorOptions = Readonly<{
 type RetikzRenderErrorCauseOptions = Readonly<Pick<RetikzRenderErrorOptions, 'details' | 'cause'>>;
 
 /** Render 包统一的结构化错误 */
-export class RetikzRenderError extends RetikzError<RetikzRenderErrorCode, Readonly<Record<string, unknown>>> {
+export class RetikzRenderError extends RetikzError<RetikzRenderErrorCode> {
   /** 使用默认错误码创建 Render 错误 */
   constructor(message: string);
   /** 使用结构化参数创建 Render 错误 */

@@ -7,7 +7,7 @@ import {
   resolveRelation,
   resolveRelationAppearance,
 } from '@retikz/graph';
-import { intrinsicLayoutProposal, requiredLayoutProbe } from '@retikz/layout/compose';
+import { intrinsicLayoutProposal, requiredLayoutProbe } from '@retikz/layout';
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import type { CanonicalFlowLayoutOptions } from '../../contract';

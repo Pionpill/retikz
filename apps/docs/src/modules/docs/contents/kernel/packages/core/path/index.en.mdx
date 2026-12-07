@@ -23,6 +23,7 @@ IRPath
 │   ├── stroke / strokeWidth / fill
 │   ├── dashPattern / lineCap / join
 │   └── opacity / shadow / fillRule
+├── paintOnly / pointerEvents
 └── zIndex / animations / meta
 ```
 
@@ -63,7 +64,7 @@ CompiledPath
 </DocColumn>
 </DocColumns>
 
-By responsibility, Path properties fall into six groups:
+By responsibility, Path properties fall into seven groups:
 
 | Category           | Properties                                    | Description                                                                                                                                       |
 | ------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -72,6 +73,7 @@ By responsibility, Path properties fall into six groups:
 | **Geometry**       | `children`, `cornerRadius`, `rotate`, `scale` | Describes path steps, corner rounding, and whole-path transforms; resolution normalizes steps, while compilation binds targets and builds paths   |
 | **Decorations**    | `arrow`, `label`, `marks`                     | Defines endpoint arrows, labels, and along-path marks; resolution binds built-in providers, while compilation places and shortens                 |
 | **Visual effects** | `style`, `zIndex`, `animations`               | Controls stroke, fill, dashes, shadow, draw order, and animation tracks; resolution inherits theme paints and validates tracks for emission       |
+| **Participation**  | `paintOnly`, `pointerEvents`                  | Independently suppress bounds/layout contribution or pointer targeting; stripped before provider schemas and attached on output assembly          |
 | **External data**  | `meta`                                        | Carries custom JSON metadata attached to the path; does not affect geometry or decorations and passes through unchanged to Scene primitives       |
 
 Two transitions drive these layers: <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={471}>`resolvePath`</ApiSourceLink> builds `PathResolution`, and <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink> runs target binding followed by `emitDefinedPath` (with built-in `stroke` invoking `emitStroke`) to produce `CompiledPath`. Below, <ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={142}>`PreparedPathCompilation`</ApiSourceLink> lets callers skip validated `targets`, `stroke`, or `emit` slices:
@@ -90,11 +92,11 @@ The concrete inputs, <ApiSourceLink label="PathResolveContext" path="packages/ke
 
 <ComponentPreview files="path-resolve" mode="simple" type="code" />
 
-| Resolution step               | Core behavior                                                                                                                                                              |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Colors & feature checks**   | Resolves contextual colors for the path, arrows, labels, and along-path marks, and ensures automatic label interruption applies only to unfilled built-in `stroke`         |
-| **Kind binding & fast path**  | Looks up the path definition by `kind` (default `'stroke'`); built-in strokes reuse prior colors directly, while custom kinds that rewrite fields trigger a second pass    |
-| **Normalization & lazy bind** | Normalizes `label` / `marks` arrays and resolves fill/stroke paints; **only built-in `stroke`** eagerly binds arrow and mark definitions, keeping custom kinds lightweight |
+| Resolution step               | Core behavior                                                                                                                                                                                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Colors & feature checks**   | Resolves contextual colors for the path, arrows, labels, and along-path marks, and ensures automatic label interruption applies only to unfilled built-in `stroke`                                                                                           |
+| **Kind binding & fast path**  | Looks up the path definition by `kind` (default `'stroke'`), stripping outer `paintOnly` / `pointerEvents` via `providerElementPayload` before schema parsing; built-in strokes reuse prior colors, while custom kinds that rewrite fields run a second pass |
+| **Normalization & lazy bind** | Normalizes `label` / `marks` arrays and resolves fill/stroke paints; **only built-in `stroke`** eagerly binds arrow and mark definitions, keeping custom kinds lightweight                                                                                   |
 
 ## Compilation: target binding, host contract, and slice skipping
 

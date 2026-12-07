@@ -7,7 +7,7 @@ description: 'Trace Composite end-to-end across Core resolution and compilation:
 
 ## Data layers and conversion pipeline
 
-A composite node moves through three data structures inside Core: authored <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={19}>`IRComposite`</ApiSourceLink>, definition-bound and schema-parsed <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={42}>`CompositeResolution`</ApiSourceLink>, and the evaluation-mode output <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={302}>`CompositeEvaluationResult`</ApiSourceLink>:
+A composite node moves through three data structures inside Core: authored <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={23}>`IRComposite`</ApiSourceLink>, definition-bound and schema-parsed <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={42}>`CompositeResolution`</ApiSourceLink>, and the evaluation-mode output <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={302}>`CompositeEvaluationResult`</ApiSourceLink>:
 
 <DocColumns cols={3}>
 <DocColumn title="IRComposite" description="Two-level routing keys plus JSON domain payload">
@@ -16,6 +16,7 @@ A composite node moves through three data structures inside Core: authored <ApiS
 IRComposite
 ├── id / key
 ├── namespace / type
+├── paintOnly / pointerEvents
 └── ...domainFields (JSON)
 ```
 
@@ -48,13 +49,14 @@ CompositeEvaluationResult
 </DocColumn>
 </DocColumns>
 
-By responsibility, Composite protocol data falls into three groups:
+By responsibility, Composite protocol data falls into four groups:
 
-| Category               | Properties                                                                                        | Description                                                                                                                            |
-| ---------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| **Identity & routing** | `id`, `key`, `namespace`, `type`                                                                  | Addresses the declaration slot and looks up the registered definition by two-level key; does not publish visual geometry               |
-| **Domain payload**     | Domain JSON fields                                                                                | Carries domain-specific options and data; parsed and validated by the definition's schema during resolution before entering compile    |
-| **Compile outputs**    | `children` / `patches`, `contribution`, `allocationBounds`, `alignmentGuides`, `artifact`, `memo` | Returns lowered children, local patches, or axis size contributions plus optional domain artifacts and memo, committed after preflight |
+| Category               | Properties                                                                                        | Description                                                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Identity & routing** | `id`, `key`, `namespace`, `type`                                                                  | Addresses the declaration slot and looks up the registered definition by two-level key; does not publish visual geometry                      |
+| **Participation**      | `paintOnly`, `pointerEvents`                                                                      | Controls semantic participation and pointer targeting for the entire composite output; stripped before domain schemas and applied by the host |
+| **Domain payload**     | Domain JSON fields                                                                                | Carries domain-specific options and data; parsed and validated by the definition's schema during resolution before entering compile           |
+| **Compile outputs**    | `children` / `patches`, `contribution`, `allocationBounds`, `alignmentGuides`, `artifact`, `memo` | Returns lowered children, local patches, or axis size contributions plus optional domain artifacts and memo, committed after preflight        |
 
 Two pure resolution steps inside Core (<ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={8}>`bindComposite`</ApiSourceLink> and <ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={27}>`resolveComposite`</ApiSourceLink>) bind and validate the payload; Reconciler then supplies <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={311}>`CompositeCompileContext`</ApiSourceLink> to `definition.compile(ir, context, memo?)` and commits the result after isolated transaction preflight checks:
 
@@ -62,12 +64,12 @@ Two pure resolution steps inside Core (<ApiSourceLink label="bindComposite" path
 
 ## Resolution: `bindComposite` and `resolveComposite`
 
-A domain node enters through <ApiSourceLink label="CompositeNodeSchema" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={16}>`CompositeNodeSchema`</ApiSourceLink> (typed as <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={19}>`IRComposite`</ApiSourceLink>, requiring non-empty `namespace` and `type` plus JSON-serializable fields). Unlike visual primitives, Composite skips style inheritance in Core and runs two pure resolution steps:
+A domain node enters through <ApiSourceLink label="CompositeNodeSchema" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={20}>`CompositeNodeSchema`</ApiSourceLink> (typed as <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={23}>`IRComposite`</ApiSourceLink>, requiring non-empty `namespace` and `type` plus JSON-serializable fields). Unlike visual primitives, Composite skips style inheritance in Core and runs two pure resolution steps:
 
 <ComponentPreview files="composite-resolve" mode="simple" type="code" />
 
 1. **Two-level lookup (<ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={8}>`bindComposite`</ApiSourceLink>)**: Looks up the component definition by `namespace` and `type`; when unregistered, returns an unregistered binding so the caller decides how to handle it in compilation vs. probing.
-2. **Payload parsing (<ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={27}>`resolveComposite`</ApiSourceLink>)**: Parses the domain payload with the component's own schema; invalid payloads surface as recoverable probe failures instead of aborting parent layout probes.
+2. **Payload parsing (<ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={27}>`resolveComposite`</ApiSourceLink>)**: Strips compiler-owned outer `paintOnly` / `pointerEvents` via `providerElementPayload`, then parses the domain payload with the component's own schema; invalid payloads surface as recoverable probe failures instead of aborting parent layout probes.
 
 ## Compilation protocol: `CompositeCompileContext` and bidirectional collaboration
 
@@ -173,6 +175,14 @@ Synchronous runtime values (functions, dataset objects) that **cannot enter JSON
   - `transferChild(child, slots)`: maps authored bindings onto a generated wrapper child via `{ from, to }` slot paths;
   - `bindChild(child, bindings)`: attaches fresh runtime bindings directly to a generated child.
 - **Derived probing scopes**: `context.withTheme(theme)` and `context.withScope({ defaults, theme })` create derived contexts for measurement and probing; **declare the matching Scope via `createScope` in the emitted output** so probing matches final output.
+
+### Draw local geometry without participating in layout
+
+A generated scope can opt out of semantic compilation with `paintOnly: true`. For example, `context.createScope({ paintOnly: true }, [handlePath])` draws a handle without enlarging the automatic viewport. Its drawing ID can still be hit. Add `pointerEvents: 'none'` to let clicks pass through it. Using only `pointerEvents` leaves layout and references unchanged.
+
+`@retikz/core` exports `ElementParticipationSchema` and its inferred type, `IRElementParticipation`. Spread `...ElementParticipationSchema.shape` into a custom element schema to expose the two properties directly on the element, without a nested `participation` object.
+
+Node, Path, Scope and Composite accept both properties directly in Source IR. Coordinate has no visual or hit-testing output and only inherits suppression when nested inside a paint-only ancestor. A paint-only element may read existing geometry (for example a named path endpoint) but never publishes names, artifacts or layout contributions. Text, decorations, bound children and replay use their normal drawing paths. The policies apply to all outputs of a scope or composite.
 
 ## Domain artifacts, occurrence locators, and failure tiers
 

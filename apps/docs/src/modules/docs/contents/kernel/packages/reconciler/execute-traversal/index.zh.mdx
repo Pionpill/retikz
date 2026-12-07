@@ -7,7 +7,7 @@ description: 追踪 Reconciler 如何自上而下分发嵌套 Scope 与三类叶
 
 ## 遍历与分发全景
 
-全量编译从 <ApiSourceLink label="compileRootChildren" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={108}>`compileRootChildren`</ApiSourceLink> 起步，通过 <ApiSourceLink label="CompileElementExecutor" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={56}>`CompileElementExecutor`</ApiSourceLink> 逐层调用 <ApiSourceLink label="compileChildren" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={163}>`compileChildren`</ApiSourceLink>。进入每一层时，执行器先检查同层是否存在重复 `key` 并发出诊断，随后在 <ApiSourceLink label="compileElement" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={270}>`compileElement`</ApiSourceLink> 按声明种类把子项分发给对应访问器，所有结果最终汇入当前子树的 <ApiSourceLink label="SubtreeCompileState" path="packages/kernel/reconciler/src/execute/traverse/subtree/compile.ts" startLine={143}>`SubtreeCompileState`</ApiSourceLink>：
+全量编译从 <ApiSourceLink label="compileRootChildren" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={108}>`compileRootChildren`</ApiSourceLink> 起步，通过 <ApiSourceLink label="CompileElementExecutor" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={56}>`CompileElementExecutor`</ApiSourceLink> 逐层调用 <ApiSourceLink label="compileChildren" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={163}>`compileChildren`</ApiSourceLink>。进入每一层时，执行器先检查同层是否存在重复 `key` 并发出诊断，随后在 <ApiSourceLink label="compileElement" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={270}>`compileElement`</ApiSourceLink> 按声明种类把子项分发给对应访问器，所有结果最终汇入当前子树的 <ApiSourceLink label="SubtreeCompileState" path="packages/kernel/reconciler/src/execute/traverse/subtree/compile.ts" startLine={149}>`SubtreeCompileState`</ApiSourceLink>：
 
 <ComponentPreview files="traversal-dispatch" mode="simple" type="code" />
 
@@ -21,7 +21,7 @@ description: 追踪 Reconciler 如何自上而下分发嵌套 Scope 与三类叶
 
 ### SubtreeCompileState：八条输出通道与收集流程
 
-每一层遍历（无论是根场景还是嵌套 Scope）都会创建一个独立的 <ApiSourceLink label="SubtreeCompileState" path="packages/kernel/reconciler/src/execute/traverse/subtree/compile.ts" startLine={143}>`SubtreeCompileState`</ApiSourceLink>，把绘制图元、延迟路径、几何包络与父布局测量数据拆成八条互不干扰的数组通道；子树收尾时再经 <ApiSourceLink label="finish" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={142}>`finish`</ApiSourceLink> 归并成下游可直接消费的 <ApiSourceLink label="SubtreeCompilation" path="packages/kernel/reconciler/src/execute/traverse/subtree/compile.ts" startLine={38}>`SubtreeCompilation`</ApiSourceLink>（实线表示主通道映射，虚线表示合并辅助输入）：
+每一层遍历（无论是根场景还是嵌套 Scope）都会创建一个独立的 <ApiSourceLink label="SubtreeCompileState" path="packages/kernel/reconciler/src/execute/traverse/subtree/compile.ts" startLine={149}>`SubtreeCompileState`</ApiSourceLink>，把绘制图元、延迟路径、几何包络与父布局测量数据拆成八条互不干扰的数组通道；子树收尾时再经 <ApiSourceLink label="finish" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={142}>`finish`</ApiSourceLink> 归并成下游可直接消费的 <ApiSourceLink label="SubtreeCompilation" path="packages/kernel/reconciler/src/execute/traverse/subtree/compile.ts" startLine={38}>`SubtreeCompilation`</ApiSourceLink>（实线表示主通道映射，虚线表示合并辅助输入）：
 
 <ComponentPreview files="subtree-state" mode="simple" type="code" />
 
@@ -42,7 +42,7 @@ description: 追踪 Reconciler 如何自上而下分发嵌套 Scope 与三类叶
 
 ## 嵌套 Scope 的三阶段编排
 
-遇到 Scope 时，<ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={362}>`visitScope`</ApiSourceLink> 调用 <ApiSourceLink label="prepareScopeExecution" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={68}>`prepareScopeExecution`</ApiSourceLink> 备好本层的步骤闭包，并按“进入 → 返回 → 退出发布”三阶段（对应下图中六步连续调用）推进。内层完全结束后，父层才继续处理下一个兄弟项：
+遇到 Scope 时，<ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={362}>`visitScope`</ApiSourceLink> 调用 <ApiSourceLink label="prepareScopeExecution" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={72}>`prepareScopeExecution`</ApiSourceLink> 备好本层的步骤闭包，并按“进入 → 返回 → 退出发布”三阶段（对应下图中六步连续调用）推进。内层完全结束后，父层才继续处理下一个兄弟项：
 
 1. **进入**（`prepareScopeExecution` → `children`）：合并父层继承默认值与主题、解析无需包络的前置变换、在父名称帧登记具名 Scope 占位，并在开启 `localNamespace` 时压入局部名称帧，随后递归遍历 `children`。
 2. **返回**（`compileScope` → `project` → `paths`）：将收集到的子布局交给 Core 的 <ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={74}>`compileScope`</ApiSourceLink> 计算包络与最终变换；接着 `project` 补插后置变换并升级具名占位，`paths` 在退出名称帧前求值并回填本层待处理路径，同时把占位贡献与经本层变换后的 `alignmentGuides` 汇总给父帧。
@@ -85,7 +85,7 @@ description: 追踪 Reconciler 如何自上而下分发嵌套 Scope 与三类叶
 
 | 帧概念                                                                                                                                                                                     | 创建时机                         | 职责边界                                                                     |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- | ---------------------------------------------------------------------------- |
-| 子执行帧（<ApiSourceLink label="SubtreeCompileRuntime" path="packages/kernel/reconciler/src/execute/traverse/subtree/compile.ts" startLine={163}>`SubtreeCompileRuntime`</ApiSourceLink>） | 每次进入 Scope                   | 向下传递继承样式、变换链与 IR 路径前缀；隔离收集本层图元、子布局与待回填路径 |
+| 子执行帧（<ApiSourceLink label="SubtreeCompileRuntime" path="packages/kernel/reconciler/src/execute/traverse/subtree/compile.ts" startLine={169}>`SubtreeCompileRuntime`</ApiSourceLink>） | 每次进入 Scope                   | 向下传递继承样式、变换链与 IR 路径前缀；隔离收集本层图元、子布局与待回填路径 |
 | 名称帧（`NamespaceFrame`）                                                                                                                                                                 | 仅当 Scope 开启 `localNamespace` | 在名称栈顶开启独立命名空间；退出 Scope 时弹出，外部无法再看到内层声明        |
 
 如下图所示，若根层与开启 `localNamespace` 的内层都声明了节点 `A`，内层路径 `p` 在退帧前求值，命中内层中心 `[110, 5]` 的 `A`；退帧后外层兄弟路径 `q` 再查 `A` 时，只能看到根层绑定：
@@ -94,9 +94,19 @@ description: 追踪 Reconciler 如何自上而下分发嵌套 Scope 与三类叶
 
 ### 分组发射与空分组省略
 
-离开作用域后，发布阶段先按 <ApiSourceLink label="shouldEmitScopeGroup" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={18}>`shouldEmitScopeGroup`</ApiSourceLink> 判断是否保留分组：既无子图元、又无变换、无 `id` 且无裁剪（`clipRef`）的空匿名分组会直接省略，跳过动画解析与分组输出；需要保留时，依次经 <ApiSourceLink label="bindScopeOutputAnimations" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={59}>`bindScopeOutputAnimations`</ApiSourceLink> 绑定分组级动画、由 <ApiSourceLink label="emitScopeGroup" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={26}>`emitScopeGroup`</ApiSourceLink> 按 `zIndex` 对本层子图元做稳定排序并封装为 `GroupPrimitive` 写入父帧，最后经 `projectScopeOutputBounds` 把本层可见边界（含裁剪范围与阴影）汇入父帧 `bounds`：
+离开作用域后，发布阶段先按 <ApiSourceLink label="shouldEmitScopeGroup" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={18}>`shouldEmitScopeGroup`</ApiSourceLink> 判断是否保留分组：既无子图元、又无变换、无 `id` 且无裁剪（`clipRef`）的空匿名分组会直接省略，跳过动画解析与分组输出；需要保留时，依次经 <ApiSourceLink label="bindScopeOutputAnimations" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={64}>`bindScopeOutputAnimations`</ApiSourceLink> 绑定分组级动画、由 <ApiSourceLink label="emitScopeGroup" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={26}>`emitScopeGroup`</ApiSourceLink> 按 `zIndex` 对本层子图元做稳定排序并封装为 `GroupPrimitive` 写入父帧，最后经 `projectScopeOutputBounds` 把本层可见边界（含裁剪范围与阴影）汇入父帧 `bounds`：
 
 <ComponentPreview files="scope-group-emit" mode="simple" type="flow" />
+
+### 纯绘制与指针命中传播
+
+绘制排版辅助框或编辑手柄这类附加图形时，元素只需按已有几何位置画出来，而不应把名字注册进命名空间、撑大父容器布局或扩大自动视口（`paintOnly: true`）；同时，辅助线常需要让鼠标点击穿透到下层元素，而编辑手柄仍需可点击，因此指针命中独立由 `pointerEvents: 'none'` 控制。遍历阶段通过 <ApiSourceLink label="SubtreeCompileContext" path="packages/kernel/reconciler/src/execute/traverse/subtree/compile.ts" startLine={120}>`SubtreeCompileContext`</ApiSourceLink> 的三个字段把这两项策略传递到整棵子树：
+
+- **`paintOnly: true | 'group'`**：标记当前子树处于纯绘制模式。`true` 表示当前输出根尚未打标、需要在发射图元上补写 `paintOnly: true`；`Scope` 发射外层 `GroupPrimitive` 时已经带上了标记，因此传给子帧的值降为 `'group'`，避免后代图元重复打标。
+- **`pointerEvents: 'none'`**：作用于无单一根图元的上下文（如 `Composite` 或叶子组装），在组装输出时经 <ApiSourceLink label="applyPrimitiveParticipation" path="packages/kernel/reconciler/src/execute/traverse/shared/participation.ts" startLine={4}>`applyPrimitiveParticipation`</ApiSourceLink> 浅拷贝附加到本轮发射图元上，不改动上游缓存的图元对象；对 `Scope` 则直接写在生成的 `GroupPrimitive` 上覆盖整棵子树。
+- **`collectPaintGeometry`**：纯绘制 `Scope` 不登记具名占位、不发布名称，也不向父层提交 `bounds`、`allocations`、`alignmentGuides` 与 `artifacts`；仅当它自身定位需要包络（例如带 `positionTarget` 或依赖包络的旋转）时才开启 `collectPaintGeometry` 收集内部局部几何，否则子树内的 `Coordinate` 会在 `visitCoordinate` 入口直接跳过编译。
+
+处于 `paintOnly` 下的 `Node` 与 `Path` 仍照常读取已有命名几何并输出图元、资源与诊断，但跳过名称发布及各类边界/布局贡献。
 
 ## 三类叶子元素的组装机制
 
@@ -106,7 +116,7 @@ description: 追踪 Reconciler 如何自上而下分发嵌套 Scope 与三类叶
 
 ### Node：一次编译，多路组装
 
-节点访问器 <ApiSourceLink label="visitNode" path="packages/kernel/reconciler/src/execute/traverse/leaf/node.ts" startLine={125}>`visitNode`</ApiSourceLink> 从 `runtime.context` 读取注册表、布局尺度和主题，把 `measureText`、`paintRegistry` / `clipRegistry`、`boundaryStore`、`scopeTransformComposer` 与名称栈位置查询注入 Core 完成 `resolveNode → compileNode`，再由 <ApiSourceLink label="assembleNode" path="packages/kernel/reconciler/src/execute/traverse/leaf/node.ts" startLine={20}>`assembleNode`</ApiSourceLink> 将产物分流回填到子树与工作区：
+节点访问器 <ApiSourceLink label="visitNode" path="packages/kernel/reconciler/src/execute/traverse/leaf/node.ts" startLine={134}>`visitNode`</ApiSourceLink> 从 `runtime.context` 读取注册表、布局尺度和主题，把 `measureText`、`paintRegistry` / `clipRegistry`、`boundaryStore`、`scopeTransformComposer` 与名称栈位置查询注入 Core 完成 `resolveNode → compileNode`，再由 <ApiSourceLink label="assembleNode" path="packages/kernel/reconciler/src/execute/traverse/leaf/node.ts" startLine={20}>`assembleNode`</ApiSourceLink> 将产物分流回填到子树与工作区：
 
 <ComponentPreview files="leaf-node-flow" mode="simple" type="flow" />
 
@@ -117,7 +127,7 @@ description: 追踪 Reconciler 如何自上而下分发嵌套 Scope 与三类叶
 
 ### Coordinate：纯定位锚点
 
-坐标访问器 <ApiSourceLink label="visitCoordinate" path="packages/kernel/reconciler/src/execute/traverse/leaf/coordinate.ts" startLine={40}>`visitCoordinate`</ApiSourceLink> 仅从 `runtime` 读取 `context.layout`、名称栈位置查询与当前变换链即可算出局部坐标，随后 <ApiSourceLink label="assembleCoordinate" path="packages/kernel/reconciler/src/execute/traverse/leaf/coordinate.ts" startLine={11}>`assembleCoordinate`</ApiSourceLink> 经 `scopeTransformComposer.apply` 投影为全局点 `{ position: globalCenter }` 并登记到名称帧与 `publications`，同时向 `allocations` 与 `geometries` 贡献单点布局。整个过程**不往 `primitives` 写入任何图元**，因此图元列表在访问坐标 C 前后长度不变：
+坐标访问器 <ApiSourceLink label="visitCoordinate" path="packages/kernel/reconciler/src/execute/traverse/leaf/coordinate.ts" startLine={44}>`visitCoordinate`</ApiSourceLink> 仅从 `runtime` 读取 `context.layout`、名称栈位置查询与当前变换链即可算出局部坐标，随后 <ApiSourceLink label="assembleCoordinate" path="packages/kernel/reconciler/src/execute/traverse/leaf/coordinate.ts" startLine={11}>`assembleCoordinate`</ApiSourceLink> 经 `scopeTransformComposer.apply` 投影为全局点 `{ position: globalCenter }` 并登记到名称帧与 `publications`，同时向 `allocations` 与 `geometries` 贡献单点布局。整个过程**不往 `primitives` 写入任何图元**，因此图元列表在访问坐标 C 前后长度不变：
 
 <ComponentPreview files="leaf-coordinate-flow" mode="simple" type="flow" />
 
@@ -127,9 +137,9 @@ description: 追踪 Reconciler 如何自上而下分发嵌套 Scope 与三类叶
 
 <ComponentPreview files="leaf-path-flow" mode="simple" type="flow" />
 
-1. **占位入队**：<ApiSourceLink label="queuePathChild" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={46}>`queuePathChild`</ApiSourceLink> 先往 `frame.state.primitives` 压入一个唯一的 `PATH_PLACEHOLDER` 占位对象、递增 `output.pendingPathCount`，并把路径动画解析结果、当前变换链、默认样式、主题以及 `placeholderSlot`（目标图元数组 + 占位引用）封装为待处理任务压入 `state.paths`。
-2. **统一求值**：等到本层 Scope 退出名称帧之前（或根层 `finishDrawing` 时），<ApiSourceLink label="flushPendingPathEmissions" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={232}>`flushPendingPathEmissions`</ApiSourceLink> 逐条借 `withWarningOccurrence` 切回该路径的声明位置，并将名称栈切换为禁止写入的 `'resolving'` 只读阶段后调用 Core 的 `compilePath`。如果路径在无变换作用域中且所有端点都是纯数字字面量、不带箭头/标记/标签，<ApiSourceLink label="canDrawLiteralPath" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={85}>`canDrawLiteralPath`</ApiSourceLink> 还会走字面量快路径，跳过目标绑定查询。
-3. **原位展开**：<ApiSourceLink label="assemblePaths" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={170}>`assemblePaths`</ApiSourceLink> 按目标图元数组汇总所有占位替换表，线性扫描一次数组，把每个 `PATH_PLACEHOLDER` 原位展开为实际发射的 0 个或多个路径图元（如样式完全不可见时为 0 个，含箭头、标记或标签时为多个），同时递减 `pendingPathCount` 并写回 `zIndexMap`、`bounds` 与 `allocations`。
+1. **占位入队**：<ApiSourceLink label="queuePathChild" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={48}>`queuePathChild`</ApiSourceLink> 先往 `frame.state.primitives` 压入一个唯一的 `PATH_PLACEHOLDER` 占位对象、递增 `output.pendingPathCount`，并把路径动画解析结果、当前变换链、默认样式、主题以及 `placeholderSlot`（目标图元数组 + 占位引用）封装为待处理任务压入 `state.paths`。
+2. **统一求值**：等到本层 Scope 退出名称帧之前（或根层 `finishDrawing` 时），<ApiSourceLink label="flushPendingPathEmissions" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={240}>`flushPendingPathEmissions`</ApiSourceLink> 逐条借 `withWarningOccurrence` 切回该路径的声明位置，并将名称栈切换为禁止写入的 `'resolving'` 只读阶段后调用 Core 的 `compilePath`。如果路径在无变换作用域中且所有端点都是纯数字字面量、不带箭头/标记/标签，<ApiSourceLink label="canDrawLiteralPath" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={89}>`canDrawLiteralPath`</ApiSourceLink> 还会走字面量快路径，跳过目标绑定查询。
+3. **原位展开**：<ApiSourceLink label="assemblePaths" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={174}>`assemblePaths`</ApiSourceLink> 按目标图元数组汇总所有占位替换表，线性扫描一次数组，把每个 `PATH_PLACEHOLDER` 原位展开为实际发射的 0 个或多个路径图元（如样式完全不可见时为 0 个，含箭头、标记或标签时为多个），同时递减 `pendingPathCount` 并写回 `zIndexMap`、`bounds` 与 `allocations`。
 
 下图对比了路径占位时（上排）与原位回填后（下排）的图元数组：坐标 C 始终不占槽位，路径虽然在 A、C 之后才算完端点，最终仍严格保持在 A 之前的绘制位置：
 
