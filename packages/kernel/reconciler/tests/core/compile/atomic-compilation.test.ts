@@ -12,8 +12,8 @@ import {
 } from '../../../../core/src';
 import type { ScopeCompileContext, IRScope } from '../../../../core/src';
 import { layoutNode } from '../../../../core/src/compile/node/layout';
-import { createSharedCompileContext } from '../../../src/compile';
-import { createCompileRuntime } from '../../../src/compile/runtime';
+import { createSharedCompileContext } from '../../../src/execute';
+import { createCompileRuntime } from '../../../src/execute/runtime';
 import { flattenPrims } from '../../helpers/flatten';
 
 describe('原子编译阶段', () => {

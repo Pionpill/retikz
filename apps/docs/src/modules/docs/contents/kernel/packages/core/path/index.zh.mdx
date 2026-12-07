@@ -7,7 +7,7 @@ description: 纵贯 Path 在 Core 中的声明解析与编译流程：路径定�
 
 ## 数据结构与转换主链
 
-一条路径在 Core 中依次经历三态数据结构：作者书写的 <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={111}>`IRPath`</ApiSourceLink>、绑定路径定义并补全默认样式的 <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={324}>`PathResolution`</ApiSourceLink>（内含 <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={164}>`CanonicalPath`</ApiSourceLink>），以及最终交付目标绑定、图元与可选描边分片的 <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={152}>`CompiledPath`</ApiSourceLink>：
+一条路径在 Core 中依次经历三态数据结构：作者书写的 <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={113}>`IRPath`</ApiSourceLink>、绑定路径定义并补全默认样式的 <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={324}>`PathResolution`</ApiSourceLink>（内含 <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={164}>`CanonicalPath`</ApiSourceLink>），以及最终交付目标绑定、图元与可选描边分片的 <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={152}>`CompiledPath`</ApiSourceLink>：
 
 <DocColumns cols={3}>
 <DocColumn title="IRPath" description="作者声明的路径步骤、装饰与样式简写">
@@ -167,7 +167,7 @@ Core 本身不持有跨次状态，但 <ApiSourceLink label="PreparedPathCompila
 
 - **避免重复包装**：内置描边返回的结果已经带好外层变换与元数据，直接交付即可；只有自定义路径自绘的裸图元，才需要调用宿主包装器补齐变换和元数据，避免套两层壳。
 - **区分「画出来是空的」和「还没算」**：返回 `null` 表示已经算过、且这条路径合法不产生任何图形（例如零长度路径）；`undefined` 才表示没有提供缓存、需要重新编译。
-- **不处理跨元素等待与失效**：前向引用路径的排队等待、目标节点就绪后回填以及跨轮缓存失效判定，都由上层 Reconciler 负责（见 [执行 / 编译调度](/kernel/packages/reconciler/compile-scheduling)）。
+- **不处理跨元素等待与失效**：前向引用路径的排队等待、目标节点就绪后回填以及跨轮缓存失效判定，都由上层 Reconciler 负责（见 [执行 / 编译调度](/kernel/packages/reconciler/execute-scheduling)）。
 
 ## 内置 `stroke`：`layoutStrokePath` 与 `emitStrokePath` 源码管线
 
@@ -217,7 +217,7 @@ Core 将「通用 Path 宿主协议」与「内置 `stroke` 算法」彻底分�
     {
       title: '执行 / 编译调度',
       description: '查看 Reconciler 如何通过占位与 flush 支持前向引用路径',
-      url: '/kernel/packages/reconciler/compile-scheduling',
+      url: '/kernel/packages/reconciler/execute-scheduling',
     },
   ]}
 />

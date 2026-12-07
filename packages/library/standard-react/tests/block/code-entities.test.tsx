@@ -9,6 +9,7 @@ import {
   ClassBlock,
   FunctionBlock,
   InstanceBlock,
+  LogicBlock,
   ModuleBlock,
   ObjectBlock,
   PackageBlock,
@@ -51,6 +52,13 @@ describe('Standard-backed code entities', () => {
       <FunctionBlock name="parse" returns="Result" body="return result" />,
       '#c2410c',
       'return result',
+    ],
+    [
+      standard.createLogicBlock({ name: 'phase', body: [{ label: 'commit()', value: 'swap current' }] }),
+      vanilla.logicBlock({ name: 'phase', body: [{ label: 'commit()', value: 'swap current' }] }),
+      <LogicBlock name="phase" body={[{ label: 'commit()', value: 'swap current' }]} />,
+      '#7c3aed',
+      'swap current',
     ],
     [
       standard.createPackageBlock({
@@ -604,6 +612,48 @@ describe('Standard-backed code entities', () => {
     );
     expect(fragSvg).toContain('>frag-one</tspan>');
     expect(fragSvg).toContain('>frag-two</tspan>');
+  });
+
+  it('controls LogicBlock heading defaults, supports embedded drawings, and links to body fields', () => {
+    const baseProps = {
+      name: 'phase',
+      size: { x: { kind: 'fixed' as const, value: 320 } },
+      sectionFieldDirections: { body: 'column' as const },
+      body: [{ id: 'commitRow', label: 'commit()', value: 'swap current' }, <Node id="inner" text="guard" />],
+    };
+    const defaultSvg = renderToSvg(
+      compileToScene(
+        convertReactToInputScene(
+          <>
+            <LogicBlock {...baseProps} />
+            <Draw
+              way={[
+                { id: 'commitRow', anchor: 'out' },
+                { id: 'inner', anchor: 'right' },
+              ]}
+            />
+          </>,
+        ),
+      ).scene,
+    );
+    // Badge is "Logic" once; single-section body heading is hidden by default
+    expect(defaultSvg.match(/>Logic<\/tspan>/g)?.length).toBe(1);
+    expect(defaultSvg).toContain('>commit()</tspan>');
+    expect(defaultSvg).toContain('>swap current</tspan>');
+    expect(defaultSvg).toContain('>guard</tspan>');
+
+    // Explicit sectionTitles.body renders the custom heading without needing hiddenSectionTitles=false
+    const titledSvg = renderToSvg(
+      compileToScene(convertReactToInputScene(<LogicBlock {...baseProps} sectionTitles={{ body: 'Transitions' }} />))
+        .scene,
+    );
+    expect(titledSvg).toContain('>Transitions</tspan>');
+
+    // Explicit hiddenSectionTitles=false reveals the default "Logic" section title
+    const shownSvg = renderToSvg(
+      compileToScene(convertReactToInputScene(<LogicBlock {...baseProps} hiddenSectionTitles={false} />)).scene,
+    );
+    expect(shownSvg.match(/>Logic<\/tspan>/g)?.length).toBe(2);
   });
 
   it('supports PackageBlock and ModuleBlock sections, ordering, headings, direction overrides, and cross-card connectors', () => {

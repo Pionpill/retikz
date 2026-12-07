@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { IRChild, IRScene, ScenePrimitive } from '../../../../core/src';
 import { createCompositeInputBindings, RetikzCoreErrorCode } from '../../../../core/src';
-import { CompileProvenanceTracker } from '../../../src/compile/index';
+import { CompileProvenanceTracker } from '../../../src/execute/index';
 import { compileTestResult, compileTestSnapshot } from '../../helpers/compilation';
 
 const scene: IRScene = {

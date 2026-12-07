@@ -7,7 +7,7 @@ description: 'Trace Path end-to-end across Core resolution and compilation: defi
 
 ## Data layers and conversion pipeline
 
-A path moves through three data structures inside Core: authored <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={111}>`IRPath`</ApiSourceLink>, definition-bound <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={324}>`PathResolution`</ApiSourceLink> (holding <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={164}>`CanonicalPath`</ApiSourceLink>), and final <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={152}>`CompiledPath`</ApiSourceLink> containing target bindings, primitives, and optional stroke slices:
+A path moves through three data structures inside Core: authored <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={113}>`IRPath`</ApiSourceLink>, definition-bound <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={324}>`PathResolution`</ApiSourceLink> (holding <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={164}>`CanonicalPath`</ApiSourceLink>), and final <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={152}>`CompiledPath`</ApiSourceLink> containing target bindings, primitives, and optional stroke slices:
 
 <DocColumns cols={3}>
 <DocColumn title="IRPath" description="Authored path steps, decorations & style shorthands">
@@ -168,7 +168,7 @@ Function <ApiSourceLink label="emitDefinedPath" path="packages/kernel/core/src/c
 
 - **Single-wrap guarantee**: Built-in `stroke` returns an already wrapped result with transforms and metadata in place; only custom-drawn primitives invoke the host wrapper, preventing double-wrapped groups.
 - **Empty draw (`null`) vs. cache miss (`undefined`)**: Returning `null` means the path was compiled and legitimately draws nothing (such as a zero-length path), whereas `undefined` means no cached output was supplied and compilation must run.
-- **Scheduling stays outside Core**: Queuing forward-referenced paths, flushing once target nodes are ready, and deciding when cached slices expire all belong to Reconciler (see [Execution / Compilation Scheduling](/kernel/packages/reconciler/compile-scheduling)).
+- **Scheduling stays outside Core**: Queuing forward-referenced paths, flushing once target nodes are ready, and deciding when cached slices expire all belong to Reconciler (see [Execution / Compilation Scheduling](/kernel/packages/reconciler/execute-scheduling)).
 
 ## Built-in `stroke`: `layoutStrokePath` and `emitStrokePath` pipeline
 
@@ -218,7 +218,7 @@ Decoration layout and emission preserve geometric precision while avoiding redun
     {
       title: 'Execution / Compilation Scheduling',
       description: 'Follow how Reconciler uses placeholder slots and flushing for forward-referenced paths',
-      url: '/kernel/packages/reconciler/compile-scheduling',
+      url: '/kernel/packages/reconciler/execute-scheduling',
     },
   ]}
 />

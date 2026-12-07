@@ -1,0 +1,80 @@
+---
+title: 增量 / 复合复用
+description: 深入 Weave 如何围绕 Composite 实例状态、整块贡献重放、SlotCursor 对齐、闭合 pages/scopeBlock 短路与 probe/replay 槽位复用复合生成树
+---
+
+[增量 / 元素复用](/kernel/packages/reconciler/weave-element-reuse)介绍了四类基础元素（`Node`、`Path`、`Coordinate`、`Scope`）共用的 `resolve → compile → prepare` 三层复用漏斗。复合组件（`Composite`）在编译期会动态展开出一整棵生成子树，这些生成子项不会成为 `WeaveRoot` 下的独立作者条目，也不保留基础元素的单层 `resolve` / `compile` 缓存；相反，Weave 以**作者实例**为不透明更新边界，在实例级、块/页级与生成槽位级建立了一套独立的增量复用体系。
+
+## 与基础元素复用的差异与拓扑边界
+
+| 对比维度   | 基础元素（Node / Path / Coordinate / Scope） | 复合组件（Composite）                                                                  |
+| ---------- | -------------------------------------------- | -------------------------------------------------------------------------------------- |
+| 缓存载体   | `resolve`、`compile`、`contribution`         | `memo`、`declarations`、`stage`（`WeaveCompositeStage`）、`contribution`               |
+| 粒度层级   | 单条目 `resolve → compile → prepare` 切片    | 实例整块贡献 → 闭合 `pages` / `scopeBlock` 块 → 槽位内叶子元素回落基础漏斗             |
+| 试算与重放 | 无多轮试算                                   | 布局期可能触发隔离 `probe` 与放置后 `replay`，槽位按阶段分槽缓存                       |
+| 读取阶段   | 节点/坐标在 `prepare`，路径在 `output`       | 同一实例同时可能包含 `prepare` 阶段读取与 `output` 阶段读取，两阶段分别校验 `retained` |
+
+### 拓扑依赖与消费关系
+
+- **Composite 消费谁**：消费自身输入 `origin.own`、运行时输入绑定 `bindings`、祖先 `Scope` 继承环境（变换链、默认样式、主题、父布局提案），以及在 `prepare` 与 `output` 两个阶段通过 `referenceReads` 读取到的外部命名元素。
+- **谁消费 Composite**：父 `Scope` 在准备期消费其局部几何（`geometries` / `publications`）参与包络计算，在输出期消费其完整图元、绑定与领域产物（`artifacts`）；同层或下游的 `Path` 与相对定位元素消费它发布的生成名称绑定。
+
+## 实例级状态复用与整块贡献重放
+
+在条目状态中，<ApiSourceLink label="WeaveCompositeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={328}>`WeaveCompositeState`</ApiSourceLink> 持久化保存跨轮实例状态：领域私有状态 `memo`、上次提交的输出声明列表 `declarations`、生成元素阶段树 `stage` 以及整块输出 `contribution`。
+
+1. **同类型兼容继承**：当实例需要重新执行（`executeComposite`）时，Weave 检查候选条目允许复用且前后 `origin.own.namespace` 与 `origin.own.type` 一致。兼容时将旧 `memo`、`declarations` 与旧 `stage`（作为读取基线）传入本轮，本轮新生成的阶段写入新建的 `next` 阶段树，确保事务回滚不污染已提交基线；类型改变时清空三者重新求值。
+2. **两段式整块贡献重放**（`retained`）：对于仅因上游波动进入检查（未自身标脏）的 Composite 条目，调度器分两段核对其缓存的 `contribution`：
+   - **`prepare` 阶段**：核对编译上下文与 `readiness === 'prepare'` 的外部引用读取。全部匹配时先将缓存中的 `geometries`、`publications`、`primitives` 与 `artifacts` 透出给父层用于包络计算，并把该贡献暂存为 `execution.retained`。
+   - **`output` 阶段**：所有可见生产者完成后，再核对最终上下文与 `readiness === 'output'` 的外部引用读取。若仍有效，直接经 `materializeWeaveOutput` 重放整块贡献，零复合求值开销；任一读取失效时立即回落调用 `executeComposite` 重算。
+
+## 生成树分派：SlotCursor 与三层复用
+
+回顾[执行 / 复合求值](/kernel/packages/reconciler/execute-composite)，复合组件除了常规展开外，还会把大型输出切分成多页（`pages`），并在布局期间执行隔离试算（`probe`）及环境漂移后的重新物化（`replay`）。当实例无法整块重放时，Weave 通过 <ApiSourceLink label="createCompositeElementDispatcher" path="packages/kernel/reconciler/src/weave/schedule/dispatcher.ts" startLine={32}>`createCompositeElementDispatcher`</ApiSourceLink> 在 <ApiSourceLink label="WeaveCompositeStage" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={320}>`WeaveCompositeStage`</ApiSourceLink> 上搭建了三层生成树复用（实线为常规逐元素分派，虚线为块/页级整块短路）：
+
+<ComponentPreview files="composite-dispatcher-flow" mode="simple" type="flow" />
+
+### 临时 SlotCursor 树对齐
+
+每轮分派根据生成元素的 `CompileOccurrenceLocator`（`sourcePath` + `expansionPath`）与可选显式 `key`，在临时 `SlotCursor` 树中同时对齐上一轮的 `current` 槽位与本轮新建的 `next` <ApiSourceLink label="WeaveCompositeSlot" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={308}>`WeaveCompositeSlot`</ApiSourceLink>：
+
+- **显式 `key` 与下标定位**：同一 `expansionPath` 环节按 `kind`（`output` / `probe` / `replay`）分桶；末段存在显式 `key` 时按 `key` 对齐跨轮槽位（`key === null` 表示显式禁用复用），无 `key` 时回退到物理下标 `String(index)`。
+- **来源路径缓存与零泄漏**：同一展开树下连续子项共享 `sourcePath`，分派器只在来源路径切换时编码一次根游标；事务提交后只保留 `next` 阶段树，临时游标对象随本轮释放。
+
+### 闭合块与分页整块短路（pages 与 scopeBlock）
+
+对于输出分页（`pages`，按物理 `formatCompileOccurrence` 索引）或生成的简单分组（`scopeBlock`，挂在对应槽位并核对 `expansionPath`），分派器优先尝试整块重放：
+
+| 检查阶段   | 判定条件                                                                                                                          |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| 命中条件   | 关联子布局 `layouts` 逐项引用相等、输入等价（分页比对页引用，分组做结构判等）、5 项编译环境元组等价、且块内发布名称无局部重名冲突 |
+| 可缓存前提 | 本块完全闭合：无延迟 `paths`、无外部名称读取、无领域 `artifacts`、无新增诊断警告、且无绘制/裁剪资源注册                           |
+
+命中时直接调用 `materializeWeaveContribution` 整块重放旧贡献并写回 `next`，完全跳过内部节点遍历。此外，对于位于源树根输出层的闭合分页（`placement === 'root'`），分派器在写入缓存前还会把多条 `bounds` 预合并为单个矩形，进一步降低根收尾合并成本。
+
+### 元素回落与 probe / replay 槽位隔离
+
+- **叶子回落基础元素漏斗**：未命中 `pages` / `scopeBlock` 整块缓存时，分派器把每个生成叶子分别路由到 `executeWeaveNode`、`executeWeavePath`、`executeWeaveCoordinate` 与 `resolveWeaveScope` / `executeWeaveScope`，并把旧槽位中对应类型的 `WeaveStages` 传入，无缝复用[增量 / 元素复用](/kernel/packages/reconciler/weave-element-reuse)的全部三层缓存。
+- **`slot.probe` 与 `slot.replay` 分槽隔离**：复合布局可能在同一位置先后执行初始试算（`probe`）和带放置变换后的重放（`replay`）。分派器在槽位上分开保存 `slot.probe` 与 `slot.replay` 各自独立的子 `WeaveCompositeStage` 和 `RetainedProbeOutput`，避免两次试算互相覆盖缓存；且在仅运行 `probe` 命中时保留旧 `slot.replay`，供后续发生位移时继续核对复用。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '增量 / 元素复用',
+      description: '看未命中块级缓存的生成叶子如何复用 Node、Path、Coordinate 与 Scope 的三层漏斗',
+      url: '/kernel/packages/reconciler/weave-element-reuse',
+    },
+    {
+      title: '执行 / 复合求值',
+      description: '回顾复合组件在执行期的 probe、replay、memo、key 与 patches 协作契约',
+      url: '/kernel/packages/reconciler/execute-composite',
+    },
+    {
+      title: '增量 / 依赖调度',
+      description: '看 WeaveTaskQueue 如何推进 Composite 的 prepare 与 output 双阶段任务',
+      url: '/kernel/packages/reconciler/weave-scheduling',
+    },
+  ]}
+/>

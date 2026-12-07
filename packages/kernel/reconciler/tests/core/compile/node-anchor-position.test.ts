@@ -6,7 +6,7 @@ import type { RectPrimitive } from '../../../../core/src/contract';
 import { defineBoundary } from '../../../../core/src/contract';
 import type { IRNode, IRScene } from '../../../../core/src/schemas';
 import { rect as rectOps } from '../../../../core/src/shared/geometry';
-import type { CompileOptions } from '../../../src/compile';
+import type { CompileOptions } from '../../../src/execute';
 import { compileTestResult } from '../../helpers/compilation';
 import { flattenPrims } from '../../helpers/flatten';
 import { sceneRectangles } from '../../helpers/scene-rectangles';

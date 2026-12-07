@@ -10,8 +10,8 @@ import type { IRCoordinate, IRNode, IRScene, IRScope, ShapeDefinition } from '@r
 import { describe, expect, it } from 'vitest';
 
 import { BUILTIN_SHAPES } from '../../../core/src/providers/shape/shape';
-import { createSharedCompileContext } from '../../src/compile';
 import { RetikzReconcilerError } from '../../src/error';
+import { createSharedCompileContext } from '../../src/execute';
 import { WeaveManager } from '../../src/weave';
 import { compareReferenceGeometry } from '../../src/weave/shared/reference';
 import type { WeaveBinding } from '../helpers/atomic-runtime';

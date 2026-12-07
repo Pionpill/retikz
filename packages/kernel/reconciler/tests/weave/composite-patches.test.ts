@@ -4,7 +4,7 @@ import { CompositeBaseSchema, defineComposite, naturalLayoutProposal } from '@re
 import { expect, it, vi } from 'vitest';
 import { boolean, literal, string } from 'zod';
 
-import { CompileElementExecutor } from '../../src/compile';
+import { CompileElementExecutor } from '../../src/execute';
 import { WeaveManager } from '../../src/weave';
 import { compileTestSnapshot } from '../helpers/compilation';
 

@@ -2,7 +2,7 @@ import type { CompileOccurrenceLocator, CompileWarning } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import type { CompileNamespaceKey } from '@retikz/reconciler';
 
-import { createDuplicateWarning, replaceCompileWarningOccurrence } from '../../src/compile/shared';
+import { createDuplicateWarning, replaceCompileWarningOccurrence } from '../../src/execute/shared';
 import type { WeaveBinding, WeaveNamespace } from './atomic-runtime';
 
 /** 一个调用方持有的名称 frame；更新仅作用于所属编译版本 */

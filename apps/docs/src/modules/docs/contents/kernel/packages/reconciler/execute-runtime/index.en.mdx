@@ -1,0 +1,397 @@
+---
+title: Execution / Runtime Environment
+description: How CompileRuntime organizes cross-pass configuration, per-run scene inputs, and isolated mutable state
+---
+
+[Execution / Compilation Scheduling](/kernel/packages/reconciler/execute-scheduling) decides when each compilation step runs, while the **runtime environment** (<ApiSourceLink label="CompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={13}>`CompileRuntime`</ApiSourceLink>) supplies shared rules, host services, and state containers for those steps. `context` holds configuration and services treated as read-only during a run, while `state` records mutable intermediate results produced during traversal and probing.
+
+## Runtime Overview: CompileContext & CompileState
+
+Upon receiving a root scene, <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={21}>`createCompileRuntime`</ApiSourceLink> builds a `CompileRuntime` split at the top level by read/write responsibility into read-only <ApiSourceLink label="CompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={200}>`CompileContext`</ApiSourceLink> and mutable <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={23}>`CompileState`</ApiSourceLink>:
+
+<DocColumns cols={2}>
+<DocColumn title="CompileContext" description="Rules, host services, and per-run scene inputs kept read-only during compilation">
+
+```text showLineNumbers={false}
+CompileContext (= Shared & Execution)
+├── SharedCompileContext (config & host services reused across runs)
+└── ExecutionCompileContext (per-run inputs resolved from the current scene)
+```
+
+</DocColumn>
+<DocColumn title="CompileState" description="Mutable state partitioned by isolation boundary for traversal, compute & probing">
+
+```text showLineNumbers={false}
+CompileState
+├── execution (namespace stack, transform cache & origin for one traversal)
+├── workspace (isolated workspace for one full pass, element pass, or probe)
+└── composite (composite state shared by a root compile and all its probes)
+```
+
+</DocColumn>
+</DocColumns>
+
+This split serves **cross-pass reuse** and **composite probe isolation**: while session options stay unchanged, the shared context is reused directly; when a composite probes candidate layouts inside one run, the probe reads outer names and shares measurement caches while isolating candidate resources and warnings in its own workspace.
+
+<ComponentPreview files="runtime-storage" mode="simple" type="flow" />
+
+The contract diagram below expands how the two top-level slices of `CompileRuntime` assemble their five inner substructures (solid lines indicate config composition; dashed lines indicate mutable state delegation):
+
+<ComponentPreview files="runtime-contract" mode="simple" type="code" />
+
+### Inside CompileContext
+
+`CompileContext` separates cross-pass session capabilities from inputs that vary with the current scene:
+
+<DocColumns cols={2}>
+<DocColumn title="SharedCompileContext" description="Read-only config & host services reused across runs in a session">
+
+```text showLineNumbers={false}
+SharedCompileContext
+├── registries (9 merged definition maps)
+├── host (measureText / lowerTex)
+├── layout (round / distance / rootFontSize)
+└── limits (maxCompositeDepth / maxClipDepth)
+```
+
+</DocColumn>
+<DocColumn title="ExecutionCompileContext" description="Per-run inputs resolved from the current scene entry">
+
+```text showLineNumbers={false}
+ExecutionCompileContext
+├── theme (active theme for this entry)
+├── compositeInputs (instance inputs for this run)
+├── padding? (auto-viewport padding)
+└── deferPathTargets? (incremental warmup hook)
+```
+
+</DocColumn>
+</DocColumns>
+
+### Inside CompileState
+
+`CompileState` partitions mutable state into three containers, each with its own creation and disposal boundary:
+
+<DocColumns cols={3}>
+<DocColumn title="ExecutionCompileState" description="Traversal state exclusive to a single tree pass">
+
+```text showLineNumbers={false}
+state.execution
+├── namespaceStack (scoped name frames)
+├── scopeTransformComposer (transform-chain cache)
+├── withWarningOccurrence (warning origin stack)
+└── provenanceTracker? (optional provenance tracker)
+```
+
+</DocColumn>
+<DocColumn title="WorkspaceCompileState" description="Isolated workspace for a full, element, or probe pass">
+
+```text showLineNumbers={false}
+state.workspace
+├── boundaryStore (contour & anchor cache)
+├── paintRegistry (gradient & pattern table)
+├── clipRegistry (deduped clip resource table)
+└── diagnosticCollector (warning collector)
+```
+
+</DocColumn>
+<DocColumn title="CompositeCompileState" description="Composite session state shared across all probes of a root run">
+
+```text showLineNumbers={false}
+state.composite
+├── measurementCache (4096-entry LRU cache)
+├── layoutResults / replayTransactions (credential tables)
+├── outputChildren (output-handle ownership table)
+└── failures (recoverable probe failure log)
+```
+
+</DocColumn>
+</DocColumns>
+
+## Shared Context: Reusable Capabilities & Rules
+
+The shared context <ApiSourceLink label="SharedCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={92}>`SharedCompileContext`</ApiSourceLink> is built by <ApiSourceLink label="createSharedCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={107}>`createSharedCompileContext`</ApiSourceLink>, which validates numeric options, fills defaults, and merges registries once at entry. Invalid `precision`, `nodeDistance`, `labelDistance`, `fontSize`, or depth limits throw a contract error immediately rather than failing deep inside traversal.
+
+```ts showLineNumbers={false}
+type SharedCompileContext = {
+  registries: CompileContextRegistries;
+  host: CompileContextHost;
+  layout: CompileContextLayout;
+  limits: CompileContextLimits;
+};
+```
+
+Among these four fields, <ApiSourceLink label="CompileContextLayout" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={76}>`layout`</ApiSourceLink> and <ApiSourceLink label="CompileContextLimits" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={84}>`limits`</ApiSourceLink> are simple flat value objects pinning geometric defaults and recursion budgets, while `registries` and `host` are expanded below:
+
+<DocColumns cols={2}>
+<DocColumn title="CompileContextLayout" description="Default spacing (24 / 12), root font size & rounding">
+
+```ts showLineNumbers={false}
+type CompileContextLayout = {
+  nodeDistance: number;
+  labelDistance: number;
+  round: (n: number) => number;
+  rootFontSize: number;
+};
+```
+
+</DocColumn>
+<DocColumn title="CompileContextLimits" description="Composite depth cap (default 32) & clip traversal cap">
+
+```ts showLineNumbers={false}
+type CompileContextLimits = {
+  maxCompositeDepth: number;
+  maxClipDepth: number;
+};
+```
+
+</DocColumn>
+</DocColumns>
+
+### registries: Resolving Declarations to Definitions
+
+The registry container <ApiSourceLink label="CompileContextRegistries" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={46}>`CompileContextRegistries`</ApiSourceLink> merges built-in and caller-supplied definitions into nine read-only lookup maps:
+
+```ts showLineNumbers={false}
+type CompileContextRegistries = {
+  shapeRegistry: ReadonlyMap<string, ShapeDefinition>;
+  boundaryRegistry: ReadonlyMap<string, BoundaryDefinition>;
+  clipRegistry: ReadonlyMap<string, ClipDefinition>;
+  arrowRegistry: ReadonlyMap<string, ArrowDefinition>;
+  markRegistry: ReadonlyMap<string, MarkDefinition>;
+  patternRegistry: ReadonlyMap<string, PatternDefinition>;
+  pathRegistry: ReadonlyMap<string, AnyPathDefinition>;
+  compositeRegistry: CompositeRegistry;
+  themeRegistry: ReadonlyMap<string, ThemeDefinition>;
+};
+```
+
+- **Geometry & style definitions**: [`shapeRegistry`](/kernel/components/node/custom-shape), [`boundaryRegistry`](/kernel/components/node/custom), [`clipRegistry`](/kernel/components/scope/custom), [`arrowRegistry`](/kernel/components/path/custom-arrow), [`markRegistry`](/kernel/components/path/custom-mark), [`patternRegistry`](/kernel/visual/style/custom-pattern), and [`pathRegistry`](/kernel/components/path/custom-path). Because path marks can reuse arrow geometries as decorations, `markRegistry` shares the same resolved arrow registry as `arrowRegistry`.
+- **Higher-level & theme definitions**: [`compositeRegistry`](/kernel/components/design/composite) indexes composite definitions by namespace and kind; [`themeRegistry`](/kernel/components/design/theme) stores named themes for theme resolution.
+
+Note the distinction between `registries.clipRegistry` and `workspace.clipRegistry`: the former holds **definitions** describing how to lower a clip declaration into geometry (reused across runs), while the latter collects the **concrete clip resources and allocated IDs** produced during a single pass.
+
+### host: Wrapping Host Services with a Per-Run Cache
+
+The host contract <ApiSourceLink label="CompileContextHost" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={68}>`CompileContextHost`</ApiSourceLink> wires two host capabilities: `measureText` (falling back to Core's `fallbackMeasurer` when omitted) and the optional `lowerTex` hook for lowering TeX expressions.
+
+```ts showLineNumbers={false}
+type CompileContextHost = {
+  measureText: TextMeasurer;
+  lowerTex?: TexLowerer;
+};
+```
+
+When `createCompileRuntime` initializes a root run, Reconciler wraps `host.measureText` with <ApiSourceLink label="createCachedTextMeasurer" path="packages/kernel/reconciler/src/execute/runtime/text-cache.ts" startLine={15}>`createCachedTextMeasurer`</ApiSourceLink>. The cache is **shared across subtrees and probes within one root compilation, and reset on the next run**. Its key combines font size, family, weight, style, and text string—excluding node names or coordinates—and guards/copies the returned metrics snapshot.
+
+| Subsequent Measurement Request                                                 | Calls Host `measureText` Again?                  |
+| ------------------------------------------------------------------------------ | ------------------------------------------------ |
+| Same root compile, different node position, identical text and font parameters | No — reuses the cached metrics snapshot          |
+| Same root compile, same text with a different font size, family, or weight     | Yes — cache key differs; measures and stores     |
+| Request explicitly passes `disableCache = true`                                | Yes — bypasses cache for both reads and writes   |
+| Next root compile measuring the same text for the first time                   | Yes — the new runtime starts with an empty cache |
+
+## Execution Context: Per-Run Scene Inputs
+
+Per-run <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={188}>`ExecutionCompileContext`</ApiSourceLink> combines with `SharedCompileContext` to form `CompileContext`, describing four per-scene inputs:
+
+```ts showLineNumbers={false}
+type ExecutionCompileContext = {
+  theme: CanonicalTheme;
+  compositeInputs: CompositeInputScope;
+  padding?: number;
+  deferPathTargets?: (prepare: () => void) => void;
+};
+```
+
+`padding` applies only during scene finalization to expand the auto-computed viewport when no explicit `viewBox` is set (without affecting node sizing or subtree layout); `deferPathTargets` is injected only on incremental initial mounts to collect post-commit warmup tasks (covered later in [Incremental / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling)). Below we focus on `theme` and `compositeInputs`.
+
+### theme: Origin, Data Structure & Injection Flow
+
+The active read-only theme <ApiSourceLink label="CanonicalTheme" path="packages/kernel/core/src/shared/theme/types.ts" startLine={36}>`CanonicalTheme`</ApiSourceLink> holds the style name, color mode, and resolved semantic/categorical palettes:
+
+```ts showLineNumbers={false}
+type CanonicalTheme = Readonly<{
+  name?: string;
+  mode: 'light' | 'dark';
+  colors: Readonly<{
+    semantic: Readonly<{
+      error: string;
+      success: string;
+      warning: string;
+      guide: string;
+    }>;
+    categorical: readonly [string, ...Array<string>];
+  }>;
+}>;
+```
+
+- **Root entry resolution**: `createCompileRuntime` starts from the built-in light fallback <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={8}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink>, combines `ir.theme` with `themeRegistry` from shared context via <ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={23}>`resolveTheme`</ApiSourceLink>, and freezes the root `ExecutionCompileContext.theme`.
+- **Tree injection & Scope derivation**: Root traversal seeds the initial frame's `inheritance.theme` from `runtime.context.theme`. Whenever a Scope declares a local `theme` override, `resolveScope` invokes `resolveTheme` against the parent frame's theme—reusing the exact parent object reference if neither `name` nor `mode` changed, or recomputing `colors` from `themeRegistry` and freezing a new theme for the child frame. Leaves and paths read the current frame's theme directly while outer frames and shared context remain untouched.
+
+<ComponentPreview files="theme-injection" mode="simple" type="flow" />
+
+### compositeInputs: Side-Channel Non-JSON Runtime Inputs
+
+Because `IRScene` remains 100% JSON-serializable, functions, class instances, and external runtime objects are attached out-of-band via <ApiSourceLink label="createCompositeInputBindings" path="packages/kernel/core/src/contract/composite/input.ts" startLine={127}>`createCompositeInputBindings`</ApiSourceLink>, keyed by property path relative to the scene. At entry, `createCompileRuntime` calls <ApiSourceLink label="resolveCompositeInputScope" path="packages/kernel/core/src/contract/composite/input.ts" startLine={94}>`resolveCompositeInputScope`</ApiSourceLink> to verify that the opaque handle matches the current `IRScene` and unwrap it into <ApiSourceLink label="CompositeInputScope" path="packages/kernel/core/src/contract/composite/input.ts" startLine={46}>`CompositeInputScope`</ApiSourceLink>:
+
+```ts showLineNumbers={false}
+type CompositeInputScope = Readonly<{
+  source: unknown;
+  sourcePath?: PropertyPath;
+  bindings: ReadonlyArray<{
+    path: PropertyPath;
+    input: unknown;
+  }>;
+}>;
+```
+
+- **Subtree slicing & rebasing**: Descending into children or nested Scopes calls <ApiSourceLink label="selectCompositeInputScope" path="packages/kernel/core/src/contract/composite/input.ts" startLine={111}>`selectCompositeInputScope`</ApiSourceLink> to keep only prefix-matching bindings and rebase each `path` relative to the current subtree.
+- **Per-instance borrowing & transfer**: When traversal reaches a composite node, any binding whose rebased `path` is empty becomes that instance's read-only `runtimeInput`. Callbacks can forward nested subtree bindings to generated child composites via `selectSourceChild`, `transferChild`, or `bindChild` without cloning runtime values or polluting the JSON IR.
+
+<ComponentAlert
+  type="tip"
+  title="Primarily for upper-layer composites"
+  description="Kernel's own primitives rarely use CompositeInputScope directly. Its main role is giving upper-layer packages (such as Tier 2 layout, chart, or table composites) a side channel for functions and runtime data sources while keeping the IR 100% JSON-serializable."
+/>
+
+## Execution State: Namespaces, Transforms & Warning Origin
+
+Before traversal begins, <ApiSourceLink label="createCompileEnvironment" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={43}>`createCompileEnvironment`</ApiSourceLink> assembles <ApiSourceLink label="ExecutionCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={11}>`ExecutionCompileState`</ApiSourceLink> and wraps the workspace diagnostic collector with occurrence tracking:
+
+```ts showLineNumbers={false}
+type ExecutionCompileState = {
+  namespaceStack: NamespaceStack;
+  scopeTransformComposer: ScopeTransformComposer;
+  withWarningOccurrence: <T>(occurrence: CompileOccurrenceLocator, execute: () => T) => T;
+  provenanceTracker?: CompileProvenanceTracker;
+};
+```
+
+The latter two members are straightforward: <ApiSourceLink label="withWarningOccurrence" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={52}>`withWarningOccurrence`</ApiSourceLink> maintains a stack of `CompileOccurrenceLocator` frames—pushing the active node, Scope, or deferred path locator so collected warnings carry that origin, then restoring the parent locator in `finally`; `provenanceTracker` is instantiated only when `executeOptions.captureProvenance === true` to map declarations to emitted primitives (covered in [Execution / Output Provenance](/kernel/packages/reconciler/execute-artifacts)). Below we focus on `namespaceStack` and `scopeTransformComposer`.
+
+### namespaceStack: Lexical Shadowing and Phase Guards
+
+The stack <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={79}>`NamespaceStack`</ApiSourceLink> manages two stacks and a phase guard. The diagram below shows its internal state, key methods, and the shape of each namespace frame and entry:
+
+<ComponentPreview files="namespace-stack" mode="simple" type="code" />
+
+- **`frameStack`**: Ordered from root frame at bottom to active frame at top. Only Scopes with `localNamespace` push and pop frames via `pushFrame` / `popFrame`. Duplicate names in the same frame overwrite previous entries (**last-wins**) in `entryMap` while using `pathMap` (which preserves declaration order) to emit duplicate-ID warnings.
+- **`scopeAncestorStack`**: Every Scope (including anonymous ones) pushes a unique `scopeId` via `enterScope` and pops it via `leaveScope`; **named Scopes** additionally register a `scope-placeholder` binding in the parent namespace frame upon entry and upgrade it to the final envelope once descendants finish. During `lookupReference`, if the matched entry's `scopeId` is still on `scopeAncestorStack`, a descendant is attempting to reference an unclosed ancestor Scope, which throws a fatal error immediately.
+- **`currentPhase`**: Switches between `'registering'` and `'resolving'`. Registration and `replaceGeometry` (used when exiting a Scope to upgrade that placeholder binding without duplicate-ID warnings) are only permitted during `'registering'`; once deferred path backfilling enters `'resolving'`, mutations are rejected.
+
+The diagram below shows three nested frames where both inner `frame[2]` and root `frame[0]` declare `A`, while middle `frame[1]` only declares `B`. Looking up `A` inside the inner scope hits `frame[2]`; once `frame[2]` pops, lookup skips `frame[1]` and resolves to root `frame[0]`:
+
+<ComponentPreview files="namespace-frames" mode="simple" type="illustration" />
+
+`NamespaceStack` also exposes three higher-level hooks: `fork()` clones frame containers for isolated probe writes; frame-diff and replay hooks promote top-frame additions from selected probes into the parent stack; and `observeReferences()` passively records reference reads for incremental dependency tracking.
+
+### scopeTransformComposer: Transform-Chain Identity Caching
+
+The composer <ApiSourceLink label="ScopeTransformComposer" path="packages/kernel/reconciler/src/execute/runtime/state/transform.ts" startLine={9}>`ScopeTransformComposer`</ApiSourceLink> projects local coordinates into global space without storing a mutable "current coordinate system"—callers pass the active transform chain explicitly, so backtracking to a parent or sibling never leaks child transforms:
+
+<ComponentPreview files="transform-composer" mode="simple" type="code" />
+
+Nested Scopes accumulate a discrete `Transform[]` chain of translations, rotations, and scales from the root down. <ApiSourceLink label="ComposedScopeTransform" path="packages/kernel/core/src/compile/shared/transform.ts" startLine={72}>`ComposedScopeTransform`</ApiSourceLink> collapses that chain ahead of time into a ready-to-consume bundle: precomputed 2D `forward` and `inverse` affine matrices turn both forward projection and inverse lookup into a single `O(1)` matrix multiply (marking `inverse` as `null` on a zero-scale axis and throwing only if inverse projection is actually requested), while accumulated `rotation`, `scaleX`, and `scaleY` feed node and envelope projection, and `chain` plus the finite-value guards allow falling back to step-by-step evaluation if extreme numbers overflow.
+
+Caching it **amortizes trigonometry and matrix multiplication to once per Scope level**: dozens of sibling nodes, labels, and path endpoints inside the same Scope share one chain reference and reuse its composed matrices in `O(1)`; entering a child Scope via `append` multiplies only the new layer onto the parent's cached result rather than recomposing from the root. Two `WeakMap`-backed caches work together to make this hit reliably (with `Chain = ReadonlyArray<Transform>`):
+
+- **`insertions`**: Indexes composed child chains via nested `WeakMap → WeakMap → Map<number, Chain>` keyed by `(baseChain → insertedTransforms → index)` so identical combinations always return the exact same array reference. Normal Scope entry uses `append` at the tail (incrementally composing atop the base chain's cached matrix), while Scope exit may insert envelope-dependent transforms at an explicit index.
+- **`transformCache`**: A `WeakMap` keyed by chain array identity storing the resulting `ComposedScopeTransform`. Because `insertions` preserves chain identity, subsequent `resolve`, `apply`, and `inverse` calls hit the cached matrices directly.
+
+<ComponentPreview files="transform-cache" mode="simple" type="illustration" />
+
+## Workspace State: Isolated Caches, Resources & Diagnostics
+
+The workspace factory <ApiSourceLink label="createWorkspaceCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/workspace.ts" startLine={28}>`createWorkspaceCompileState`</ApiSourceLink> allocates an isolated <ApiSourceLink label="WorkspaceCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/workspace.ts" startLine={16}>`WorkspaceCompileState`</ApiSourceLink> for a full pass, single-element weave pass, or composite probe:
+
+```ts showLineNumbers={false}
+type WorkspaceCompileState = {
+  boundaryStore: BoundaryStore;
+  paintRegistry: PaintRegistry;
+  clipRegistry: ClipRegistry;
+  diagnosticCollector: {
+    warnings: ReadonlyArray<CompileWarning>;
+    collect: (warning: CompileWarning) => void;
+  };
+};
+```
+
+The flow below traces where boundary lookups, scene resources, and diagnostics land:
+
+<ComponentPreview files="workspace-outputs" mode="simple" type="flow" />
+
+### boundaryStore: Caching Contours and Anchor Points
+
+After resolving a target node's geometry from the namespace stack, paths compute exact boundary anchor points. <ApiSourceLink label="createBoundaryStore" path="packages/kernel/core/src/compile/boundary/store.ts" startLine={9}>`createBoundaryStore`</ApiSourceLink> exposes the following contract inside the workspace, backed by two `WeakMap` layers:
+
+```ts showLineNumbers={false}
+type BoundaryStore = {
+  getOrCreateState: (shape: CanonicalNodeShape) => BoundaryState;
+  getOrCreateAnchor: (
+    geometry: CompiledBoundaryGeometry,
+    anchor: IRAnchorRef,
+    boundary?: IRBoundary,
+    canonicalBoundary?: CanonicalNodeBoundary,
+    context?: {
+      warn?: (code: CompileWarningCode, message: string) => void;
+      irPath?: PropertyPath;
+    },
+  ) => Position;
+};
+```
+
+- **`stateMap`**: Caches connection contours per canonical shape along with deduplication flags for fallback warnings (so multiple paths do not repeat the same warning), letting multiple anchor queries share one contour.
+- **`anchorCache`**: Caches resolved anchor coordinates per projected geometry object and query key. Multiple paths targeting the same side of node A reuse the first calculation, while a newly projected geometry object automatically gets an isolated entry.
+
+<ComponentPreview files="boundary-state" mode="simple" type="illustration" />
+
+<ComponentAlert
+  type="tip"
+  title="What do Weave and workspace each reuse during incremental updates?"
+  description="Suppose path p switches from node A to an unchanged node B: Weave retains B's namespace binding and geometry across batches, while the current batch creates a fresh workspace. The first path querying B's right anchor computes it, and any other path querying the same anchor in that batch reuses the cached coordinate."
+/>
+
+### paintRegistry, clipRegistry & diagnosticCollector
+
+- **Paint and clip resource tables**: `paintRegistry` and `clipRegistry` lower gradients, patterns, and clip paths into renderer-agnostic resources with allocated IDs, which scene finalization packs into `scene.resources`. Reconciler wraps Core's `ClipRegistry` with <ApiSourceLink label="createWorkspaceClipRegistry" path="packages/kernel/reconciler/src/execute/runtime/state/clip-cache.ts" startLine={15}>`createWorkspaceClipRegistry`</ApiSourceLink> so elements within the same workspace sharing a clip definition and structurally equal parameters reuse both the lowered `SceneClipPath` and its resource ID.
+- **Diagnostic collector**: `diagnosticCollector.collect` appends origin-tagged warnings to its internal `warnings` list. Full finalization merges warnings from root animation-track resolution and sorts the combined list into `snapshot.diagnostics`; inside composite probes, an isolated collector only flushes into the parent workspace if that candidate is selected for replay, dropping discarded candidates' warnings cleanly.
+
+## Composite State: Session State Shared Across Probes
+
+Unlike `workspace`, which is created fresh for every probe, <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={168}>`CompositeCompileState`</ApiSourceLink> is shared across one root compilation and all of its child probes:
+
+```ts showLineNumbers={false}
+class CompositeCompileState {
+  private measurements: Map<string, LayoutContribution>;
+  readonly replayTransactions: WeakMap<object, CompositeReplayTransaction>;
+  readonly layoutResults: WeakMap<object, CompositeLayoutResultEntry>;
+  readonly outputChildren: WeakMap<object, CompositeRuntimeOutputEntry>;
+  readonly failures: WeakMap<object, LayoutProbeFailureEntry>;
+}
+```
+
+It pairs a 4096-entry LRU measurement cache for child measurements with four internal `WeakMap` registries binding opaque probe handles back to their owning callback, pending transaction, output ownership, and recoverable failures, preventing cross-callback forgery or double placement. See [Execution / Composite Evaluation](/kernel/packages/reconciler/execute-composite) for the full probing and atomic replay pipeline.
+
+## Further Reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Execution / Traversal & Assembly',
+      description:
+        'See how traversal uses namespace frames and transform caches to assemble nested Scopes and leaf elements',
+      url: '/kernel/packages/reconciler/execute-traversal',
+    },
+    {
+      title: 'Execution / Composite Evaluation',
+      description: 'Dive into the LRU measurement cache, isolated probe workspaces, and replay credential checks',
+      url: '/kernel/packages/reconciler/execute-composite',
+    },
+    {
+      title: 'Execution / Output Provenance',
+      description: 'Trace how resource tables, diagnostics, and provenanceTracker converge into the final snapshot',
+      url: '/kernel/packages/reconciler/execute-artifacts',
+    },
+  ]}
+/>

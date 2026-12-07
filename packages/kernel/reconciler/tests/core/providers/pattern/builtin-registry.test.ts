@@ -15,7 +15,7 @@ import { definePattern } from '../../../../../core/src/contract';
 import { BUILTIN_PATTERNS } from '../../../../../core/src/providers/pattern';
 import type { IRPaint, IRScene } from '../../../../../core/src/schemas';
 import { PaintSchema } from '../../../../../core/src/schemas';
-import type { CompileOptions } from '../../../../src/compile';
+import type { CompileOptions } from '../../../../src/execute';
 import { compileTestResult } from '../../../helpers/compilation';
 
 /** 含一个 pattern fill node 的 IR 工厂 */
