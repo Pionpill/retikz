@@ -9,7 +9,7 @@ import type { IRScope, CompileWarning } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { jsonStructuralEquals, formatPropertyPath } from '@retikz/foundation';
 
-import type { CompileRuntime, ScopeExecutionSteps, SubtreeCompileContext } from '../../../compile';
+import type { CompileRuntime, ScopeExecutionSteps, SubtreeCompileContext } from '../../../execute';
 import { createWeaveObservation, matchWeaveReferences, restoreWeaveResources } from '../../shared';
 import type { WeaveStages, WeaveScopeState, WeaveReferenceRead } from '../../shared';
 import {

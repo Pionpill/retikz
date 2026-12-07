@@ -14,14 +14,14 @@ description: 掌握 Core 常规图形能力与 Theme 的 Definition 契约、内
 只要满足同一个 `Definition` 接口，扩展包就可以与内置形状、箭头和描边路径在同等地位接入测量、布局、连接几何和图元输出。
 
 <ComponentAlert
-    type="tip"
-    title="内置与自定义同等地位"
-    description={
-        <>
-            在设计上，内置能力与自定义扩展都是同等的一等公民，注册、查找、解析与消费完全走同一套逻辑。Core
-            只内置最通用的基础能力，更丰富的形状、箭头与路径等开箱扩展由 <code>@retikz/extension</code> 提供。
-        </>
-    }
+  type="tip"
+  title="内置与自定义同等地位"
+  description={
+    <>
+      在设计上，内置能力与自定义扩展都是同等的一等公民，注册、查找、解析与消费完全走同一套逻辑。Core
+      只内置最通用的基础能力，更丰富的形状、箭头与路径等开箱扩展由 <code>@retikz/extension</code> 提供。
+    </>
+  }
 />
 
 ## 能力矩阵与内置清单
@@ -60,46 +60,46 @@ Core 内部用两种数据结构索引定义：普通图形能力由 <ApiSourceL
 下面用 `defineArrow` 构造一个自定义的菱形端点箭头 `diamond`，展示“定义 → 显式注入 → 查表消费”的常规单级能力闭环：
 
 ```ts
-import { defineArrow } from "@retikz/core";
-import { compileToScene } from "@retikz/vanilla";
+import { defineArrow } from '@retikz/core';
+import { compileToScene } from '@retikz/vanilla';
 
 const diamondArrow = defineArrow({
-    name: "diamond",
-    backX: 0,
-    lineContactX: 0,
-    emit: (ctx) => [
-        {
-            type: "path",
-            commands: [
-                { kind: "move", to: [0, 5] },
-                { kind: "line", to: [5, 0] },
-                { kind: "line", to: [10, 5] },
-                { kind: "line", to: [5, 10] },
-                { kind: "close" },
-            ],
-            fill: ctx.fill,
-            stroke: ctx.stroke,
-            strokeWidth: ctx.strokeWidth,
-        },
-    ],
+  name: 'diamond',
+  backX: 0,
+  lineContactX: 0,
+  emit: ctx => [
+    {
+      type: 'path',
+      commands: [
+        { kind: 'move', to: [0, 5] },
+        { kind: 'line', to: [5, 0] },
+        { kind: 'line', to: [10, 5] },
+        { kind: 'line', to: [5, 10] },
+        { kind: 'close' },
+      ],
+      fill: ctx.fill,
+      stroke: ctx.stroke,
+      strokeWidth: ctx.strokeWidth,
+    },
+  ],
 });
 
 const { scene } = compileToScene(
-    {
-        type: "scene",
-        version: 1,
+  {
+    type: 'scene',
+    version: 1,
+    children: [
+      {
+        type: 'path',
+        arrow: { end: { shape: 'diamond' } },
         children: [
-            {
-                type: "path",
-                arrow: { end: { shape: "diamond" } },
-                children: [
-                    { type: "step", kind: "move", to: [0, 0] },
-                    { type: "step", kind: "line", to: [120, 0] },
-                ],
-            },
+          { type: 'step', kind: 'move', to: [0, 0] },
+          { type: 'step', kind: 'line', to: [120, 0] },
         ],
-    },
-    { compile: { arrows: [diamondArrow] } },
+      },
+    ],
+  },
+  { compile: { arrows: [diamondArrow] } },
 );
 console.log(scene);
 ```
@@ -117,21 +117,21 @@ console.log(scene);
 ## 延伸阅读
 
 <LinkedSections
-    items={[
-        {
-            title: "扩展 / 能力依赖",
-            description: "追踪多个领域组件如何通过 CoreDependencyProvider 自动收集并物化注册表选项",
-            url: "/kernel/packages/core/providers",
-        },
-        {
-            title: "契约 / 语义基础",
-            description: "回看内部架构分层、IR 序列化契约与三级错误隔离机制",
-            url: "/kernel/packages/core/contracts",
-        },
-        {
-            title: "元素 / Composite",
-            description: "深入 Composite 的绑定解析、布局提案、隔离试算、重放与局部补丁协议",
-            url: "/kernel/packages/core/composite",
-        },
-    ]}
+  items={[
+    {
+      title: '扩展 / 能力依赖',
+      description: '追踪多个领域组件如何通过 CoreDependencyProvider 自动收集并物化注册表选项',
+      url: '/kernel/packages/core/providers',
+    },
+    {
+      title: '契约 / 语义基础',
+      description: '回看内部架构分层、IR 序列化契约与三级错误隔离机制',
+      url: '/kernel/packages/core/contracts',
+    },
+    {
+      title: '元素 / Composite',
+      description: '深入 Composite 的绑定解析、布局提案、隔离试算、重放与局部补丁协议',
+      url: '/kernel/packages/core/composite',
+    },
+  ]}
 />

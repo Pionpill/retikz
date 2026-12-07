@@ -1,0 +1,176 @@
+---
+title: Incremental / Element Reuse
+description: How Coordinate, Node, Path, and Scope reuse work across resolve, full compile, and prepare caches—plus each element's topological dependency boundaries
+---
+
+[Incremental / State & Transactions](/kernel/packages/reconciler/weave-state) showed why entries cache state by `origin`, `resolve`, `compile`, and `contribution`. When a basic element (`Coordinate`, `Node`, `Path`, `Scope`) is edited or woken by an upstream change, Weave steps through a shared **three-layer reuse funnel**, handing surviving measurement, layout, or emit slices back to Core's `Prepared*` contracts. Composite components follow a distinct instance-level and generated-tree caching model covered separately in [Incremental / Composite Reuse](/kernel/packages/reconciler/weave-composite-reuse).
+
+## Three-Layer Reuse Funnel & Diagnostic Gate
+
+All four basic elements (and generated leaves that fall back from composite block reuse) share the same three-layer decision chain (solid edges follow primary computation and cache misses; dashed edges represent short-circuit hits):
+
+<ComponentPreview files="weave-reuse-flow" mode="simple" type="flow" />
+
+1. **Layer 1: Resolve short-circuit (`resolve`)**: Compares only the **narrow resolve context** actually consumed by this element kind (for example, Nodes inspect `nodeDefaults` and `theme.mode`, ignoring Path defaults) alongside `origin.own`. On a match, the cached `Canonical*` output is reused directly; on a miss, Core's `resolve*` runs and `retain*` helpers (`retainCanonicalNode`, `retainPathResolution`) preserve unchanged object references so downstream checks remain fast.
+2. **Layer 2: Full compile short-circuit (`compile`)**: Verifies canonical equality, compile context (`scopeChain` and `proposal`), and all recorded reference reads (`matchWeaveReferences`). If everything matches, `restoreWeaveResources` re-imports cached paint/clip resources into the active workspace and returns `reused: true` with zero Core compile work.
+3. **Layer 3: Partial reuse via prepare cache (`Prepared*`)**: When full reuse misses, Weave compares old and new `canon` along finer measurement, layout, and style axes, passes surviving slices into Core's `Prepared*` parameter, restores only resources referenced by reused primitives, and runs Core inside `observeReferences` to record fresh reads.
+
+<ComponentAlert
+  type="tip"
+  title="Prior warnings disable short-circuit reuse"
+  description="Layer 1 (resolve), Layer 2 (compile), and Layer 3 (prepare slice) gates all require previousCompile.diagnostics.length === 0. When the previous pass emitted warnings, short-circuit and slice reuse close so warning origins, order, and freshness stay consistent with the current declaration."
+/>
+
+## Coordinate Stage Reuse
+
+Among the four basic elements, the coordinate executor <ApiSourceLink label="executeWeaveCoordinate" path="packages/kernel/reconciler/src/weave/element/coordinate/compile.ts" startLine={12}>`executeWeaveCoordinate`</ApiSourceLink> is the simplest: it resolves a named reference point with no visual primitives, so it uses only `resolve` and `compile` short-circuits with no `prepare` slice layer.
+
+- **Topological dependencies & consumers**: Consumes target nodes or coordinates referenced by relative positioning, root `nodeDistance`, and ancestor `scopeChain`; publishes a named reference point into its namespace for downstream `Path` endpoints and relative-positioned `Node` / `Coordinate` / `Scope` entries.
+- **`resolve` short-circuit**: With zero prior diagnostics, compares only `child` and `runtime.context.layout.nodeDistance` to reuse `CanonicalCoordinate`.
+- **`compile` short-circuit**: Compares `compareCanonicalCoordinates`, `scopeChain`, and `matchWeaveReferences(previousReads)` to restore resources and reuse `CompiledCoordinate`.
+
+## Node Stage Reuse
+
+Node compilation cost concentrates in text measurement, frame sizing, and label layout. <ApiSourceLink label="executeWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={90}>`executeWeaveNode`</ApiSourceLink> and <ApiSourceLink label="compileWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={24}>`compileWeaveNode`</ApiSourceLink> evaluate reuse progressively across the three-layer funnel. The table below summarizes every external factor affecting a Node's cached output:
+
+| External Factor        | Concrete Input                                             | Affected Stage                           |
+| ---------------------- | ---------------------------------------------------------- | ---------------------------------------- |
+| Authored input         | `child` (`IRNode`)                                         | `resolve` (and downstream `compile`)     |
+| Narrow resolve context | `inheritance.defaults.node`, `inheritance.theme.mode`      | `resolve`                                |
+| Compile environment    | Ancestor `scopeChain`, parent layout `proposal`            | `compile` (including `prepare` entry)    |
+| Reference reads        | Recorded `referenceReads` (e.g. relative position targets) | `compile` (including layout & placement) |
+| Prior diagnostic guard | `previousCompile.diagnostics.length === 0`                 | All short-circuit and slice-reuse gates  |
+
+The flow diagram below traces `executeWeaveNode` across resolve, full compile, and prepare slice reuse (dashed edges mark short-circuit hits; solid edges follow recomputation or partial reuse):
+
+<ComponentPreview files="node-reuse-flow" mode="simple" type="flow" />
+
+The contract diagram below maps the boundaries between `executeWeaveNode`, `compileWeaveNode`, and `PreparedNodeCompilation`:
+
+<ComponentPreview files="weave-node-reuse" mode="simple" type="code" />
+
+### Topological Dependencies & Consumers
+
+A Node consumes upstream positioning targets and ancestor inheritance while publishing named geometry and local layout bounds for downstream consumers:
+
+<ComponentPreview files="node-topology-block" mode="simple" type="code" />
+
+### Resolve Stage Reuse
+
+When `child` or inherited context changes, `executeWeaveNode` first decides whether `resolveNode` must re-run:
+
+1. **Full resolve short-circuit**: Requires an existing `priorResolve.value`, zero prior diagnostics (`previousCompile.diagnostics.length === 0`), matching narrow resolve context (`theme.mode` and structurally equal `nodeDefaults`, ignoring unrelated Path/Scope defaults), and structurally equal `child` input. When all hold, `priorResolve.value` is reused directly without calling `resolveNode`.
+2. **Fill-only label skip (`keepLabels`)**: When the resolve context is unchanged and an edit modifies only `style.fill` while keeping the `label` reference intact and avoiding fill-dependent contrast text (`NodeTextColor.Contrast`), Weave temporarily strips `label` to resolve only the body and stitches `before.labels` back onto the new `canon`.
+3. **Reference retention (<ApiSourceLink label="retainCanonicalNode" path="packages/kernel/reconciler/src/weave/element/node/compare.ts" startLine={71}>`retainCanonicalNode`</ApiSourceLink>)**: After `resolveNode` runs, each canonical sub-field (`text`, `layout`, `style`, `shape`, `boundary`, `labels`, `animations`, `aliasIds`, `meta`) is compared against `before` and replaced with the prior object reference when equivalent, enabling fast `===` checks downstream.
+
+### Full Compile Stage Reuse
+
+Once `canon` is ready (reused or freshly resolved), `executeWeaveNode` checks four gates before skipping `compileNode` altogether:
+
+1. **Diagnostic guard**: Zero prior diagnostics and no new diagnostics emitted during this pass's `resolve` (`!observation?.diagnostics.length`).
+2. **Compile context match (`canRetain`)**: Structurally equal `proposal`, plus structurally equal `scopeChain`—with transform tolerance for nodes using literal numeric coordinates and zero external reference reads (world projection is applied during assembly and publication).
+3. **Reference validity (`referencesValid`)**: `matchWeaveReferences` confirms every previously recorded name read still resolves to equivalent geometry.
+4. **Canonical equality (<ApiSourceLink label="compareCanonicalNodes" path="packages/kernel/reconciler/src/weave/element/node/compare.ts" startLine={38}>`compareCanonicalNodes`</ApiSourceLink>)**: Domain-aware comparison across shape, boundary, layout, style (`fill`/`stroke` via `comparePaintResolutions`), text, labels, and metadata.
+
+When all four hold, `restoreWeaveResources` re-imports cached paints and clips into the active workspace and returns the cached `CompiledNode` with `reused: true`, bypassing `compileNode` completely.
+
+### Partial Reuse via Prepare Cache
+
+When full compile reuse misses—yet a prior compilation exists with zero diagnostics and an unchanged `proposal`—`executeWeaveNode` invokes `compileWeaveNode` under `observeReferences`, routing `PreparedNodeCompilation` along two branches depending on whether body layout inputs remain valid (solid edges mark checks and slice assembly; dashed edges inject reused slices into Core):
+
+<ComponentPreview files="node-prepared-flow" mode="simple" type="flow" />
+
+- **Branch A: Layout inputs changed or references invalidated** (`!referencesValid` or <ApiSourceLink label="compareNodeLayoutInputs" path="packages/kernel/reconciler/src/weave/element/node/compare.ts" startLine={57}>`compareNodeLayoutInputs`</ApiSourceLink> fails, e.g. node moved or target changed): Weave runs <ApiSourceLink label="compareNodeMeasurementInputs" path="packages/kernel/reconciler/src/weave/element/node/compare.ts" startLine={29}>`compareNodeMeasurementInputs`</ApiSourceLink> (ignoring `position`, checking shape, non-position layout, and text). When valid, it supplies `layout.content` and `layout.frame` to skip body text measurement and frame sizing, plus per-label `measurement` for labels with unchanged text.
+- **Branch B: Body layout inputs remain valid** (`referencesValid && compareNodeLayoutInputs`, e.g. fill, stroke, opacity, or single-label edits): Weave replays position evaluation (`evaluatePosition` / `evaluatePositionTargetWorld`) so dependency reads stay recorded, constructs surviving `layout` and `emit` slices, and invokes `restoreDrawing` to import only gradients or clips actually referenced by reused primitives—keeping live resources intact without dragging stale paints from replaced styles into the new `Scene`.
+
+The table below summarizes each reusable slice in `PreparedNodeCompilation`:
+
+| Reusable Slice                                   | Condition                                                                                                | Core Work Avoided                                             |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `layout.content` / `layout.frame`                | `compareNodeMeasurementInputs` holds (ignoring `position`)                                               | Host text measurement and shape frame sizing                  |
+| `layout.placement`                               | `compareNodeLayoutInputs` + valid reads, and labels unchanged or position is literal (`stablePlacement`) | Final node placement calculation                              |
+| `layout.labels[i]`                               | Structurally equal label reuses full layout; matching text alone reuses `measurement`                    | Label text measurement and layout                             |
+| `emit.frame` / `emit.content` / `emit.labels[i]` | Under `stablePlacement`, independently checks `style`, `opacity` + `text`, and label + `opacity`         | Primitive emission for untouched sub-parts (+ scoped restore) |
+
+## Path Stage Reuse
+
+Path executors <ApiSourceLink label="executeWeavePath" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={177}>`executeWeavePath`</ApiSourceLink> and <ApiSourceLink label="preparePathCompilation" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={71}>`preparePathCompilation`</ApiSourceLink> follow the same funnel: `resolve` depends on `pending.path`, `scopeDefaults.path`, and `theme.mode`; `compile` depends on `scopeChain`, `referenceReads`, and the prior diagnostic guard. The flow diagram below traces Path's full reuse pipeline:
+
+<ComponentPreview files="path-reuse-flow" mode="simple" type="flow" />
+
+### Topological Dependencies & Consumers
+
+Path reads target geometries and ancestor context during the deferred `output` phase without publishing any names of its own, handing primitives and bounds directly to its enclosing container:
+
+<ComponentPreview files="path-topology-block" mode="simple" type="code" />
+
+### Resolve & Full Compile Reuse
+
+- **Resolve short-circuit**: Reuses cached `PathResolution` when prior diagnostics are empty and `path`, `pathDefaults`, and `theme.mode` match; on a miss, `resolvePath` runs and `retainPathResolution` preserves unchanged sub-object references.
+- **Full compile short-circuit & targeted optimizations**:
+  - When prior and new diagnostics are empty, `scopeChain` matches, `matchWeaveReferences` holds, and `comparePathResolutions` passes, Weave restores cached resources and returns `reused: true`.
+  - **Local polyline transform fast path**: For reference-free, decoration-free literal polylines (<ApiSourceLink label="isLocalPolyline" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={57}>`isLocalPolyline`</ApiSourceLink>), even if `scopeChain` changes, rebinding world targets and confirming identical inverse-projected local points allows reusing the entire stroke.
+  - **Deferred literal targets on mount**: On initial incremental mount, untransformed literal paths defer target-table construction behind a lazy `getter` queued via `deferPathTargets` for post-commit 4 ms time-sliced warmup (see [Incremental / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling)).
+
+### Partial Reuse via Prepare Cache
+
+When full compile reuse misses, `preparePathCompilation` splits standard stroke paths into four progressive layers for Core's `PreparedPathCompilation`:
+
+| Reuse Layer                               | Condition                                                                                                                 | Reused Core Artifacts                                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Target bindings (`targets`)               | References remain valid and step geometry (excluding step labels) matches                                                 | `prepared.targets` and `originalMetrics`                                                      |
+| Curve geometry & arc metrics (`geometry`) | Target bindings hold and `cornerRadius` is unchanged                                                                      | `layout.geometry`, `layout.metrics`, `layout.positions`                                       |
+| Labels & marks (`labels` / `marks`)       | Slot-by-slot comparison of host labels, step labels, and marks by text, opacity, and geometry                             | Per-slot `measurement`, `placement`, `content`, and complete label-group `overall` primitives |
+| Stroke body & arrows (`body` / `arrows`)  | Geometry & non-paint props match → reuse `layout.body`; stroke/fill paints also match → reuse `emit.body` & `emit.arrows` | Recoloring skips curve splitting and body layout; label edits skip body redraw                |
+
+Custom Path Definition callbacks might not invoke standard stroke emission, so when `current.stroke === undefined`, `preparePathCompilation` clears `prepared.stroke.emit` and the restore list rather than pre-importing unconsumed paint resources.
+
+## Scope Stage Reuse
+
+Scope compilation splits naturally into pre-child (inheritance) and post-child (envelope and clipping) phases. Its cache depends on own properties (`origin.own`), parent `inheritedStyle`, ancestor `scopeChain`, direct child `layouts`, child primitive count, `preResolvedClipPath`, historical `referenceReads`, and the diagnostic guard. The flow diagram below traces both phases end-to-end:
+
+<ComponentPreview files="scope-reuse-flow" mode="simple" type="flow" />
+
+### Topological Dependencies & Consumers
+
+Scope acts as a bidirectional hub—propagating inheritance and transforms downward to descendants while publishing its envelope and assembled children outward and upward:
+
+<ComponentPreview files="scope-topology-block" mode="simple" type="code" />
+
+### Pre-Child Resolve & Post-Child Compile / Prepare Reuse
+
+1. **Pre-child `resolve` reuse**: <ApiSourceLink label="resolveWeaveScope" path="packages/kernel/reconciler/src/weave/element/scope/compile.ts" startLine={26}>`resolveWeaveScope`</ApiSourceLink> checks own input, `inheritedStyle`, and zero prior diagnostics before visiting descendants, reusing `CanonicalScope` (or preserving unchanged sub-objects via `retainCanonicalScope`) so children receive stable inheritance references.
+2. **Post-child `compile` & partial slice reuse**: <ApiSourceLink label="executeWeaveScope" path="packages/kernel/reconciler/src/weave/element/scope/compile.ts" startLine={57}>`executeWeaveScope`</ApiSourceLink> first checks full short-circuit (`compareScopeCompileProperties`, `compareScopeCompileInputs`, `matchWeaveReferences`, and empty prior/prepared diagnostics); on a miss, it independently checks two partial slices:
+   - **`layout` reuse**: Reuses cached `layout` when no historical reference reads exist and envelope, transform, `id`, `boundingShape`, and child layout inputs match;
+   - **`emit.clip` reuse**: Reuses cached clip output when clip settings and `preResolvedClipPath` match, restoring clip resources as needed.
+
+### O(k) Incremental Rectangle Envelope
+
+When `layout` cannot be reused wholesale and children move inside a rectangle-envelope Scope, <ApiSourceLink label="updateWeaveScopeEnvelope" path="packages/kernel/reconciler/src/weave/element/scope/envelope.ts" startLine={10}>`updateWeaveScopeEnvelope`</ApiSourceLink> performs an `O(k)` incremental update (for `k` changed children) and falls back to full recomputation only when safety demands it (solid edges mark the `O(k)` fast path; dashed edges mark the full fallback):
+
+<ComponentPreview files="scope-envelope-flow" mode="simple" type="flow" />
+
+- **Incremental fast path**: When child count is unchanged and every modified child's previous bounds sat **strictly inside** the prior envelope (touching none of `minX`, `minY`, `maxX`, `maxY`) and its new bounds do not tie any existing edge, Weave simply folds the new bounds in via `mergeScopeEnvelopeBounds`.
+- **Safe full fallback**: Whenever child count changes, a moved child previously supported an outer edge (meaning the envelope might shrink), or new bounds tie an existing edge (preventing drift in `-0` / `+0` sign or declaration-order tie-breaking), Weave falls back to full `calculateScopeEnvelopeBounds`.
+
+## Further Reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Incremental / Composite Reuse',
+      description: 'See how Composites reuse instances and generated trees via memo, SlotCursor, pages, and scopeBlock',
+      url: '/kernel/packages/reconciler/weave-composite-reuse',
+    },
+    {
+      title: 'Incremental / Dependency Scheduling',
+      description: 'See how WeaveTaskQueue wakes consumers by read granularity and cuts off propagation',
+      url: '/kernel/packages/reconciler/weave-scheduling',
+    },
+    {
+      title: 'Element / Node',
+      description: 'Inspect how Core consumes PreparedNodeCompilation slices internally',
+      url: '/kernel/packages/core/node',
+    },
+  ]}
+/>

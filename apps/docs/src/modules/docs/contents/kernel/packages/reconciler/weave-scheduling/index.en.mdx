@@ -1,57 +1,115 @@
 ---
 title: Incremental / Dependency Scheduling
-description: Follow two paths that read the same node through name binding, stage readiness and change propagation
+description: How Weave records real reference reads, sync-pulls producers through a task queue, cuts off propagation by read granularity, reassembles root blocks, and warms targets in 4 ms slices
 ---
 
-[Change tracking](/kernel/packages/reconciler/weave-changes) gives the scheduler the entries directly affected by an edit. Suppose a batch increases node A’s minimum size from 40 to 80. Two paths start at A: one at its center, the other on its boundary facing the destination. Only one path needs to be recompiled.
+[Incremental / State & Transactions](/kernel/packages/reconciler/weave-state) produces the initial affected set, and [Incremental / Element Reuse](/kernel/packages/reconciler/weave-element-reuse) together with [Incremental / Composite Reuse](/kernel/packages/reconciler/weave-composite-reuse) decides how much Core work an individual entry can skip. The remaining question is **propagation and reassembly**: suppose a batch only increases node `A`'s minimum size from `40` to `80`, while two paths start at `A`—one from its center and one from its boundary facing the target. Why does Weave recompile only the boundary path, and how does it reassemble updated local contributions back into the scene?
 
-## Name binding and actual reads
+## Scheduling Pipeline Overview
+
+The flow below outlines one incremental scheduling pass from the initial affected entries (`WeaveTracker.requestedEntries`) through assembly and optional background warmup (solid edges mark primary flow; dashed edges mark on-demand sync pulls, propagation cutoffs, and post-commit warmup):
+
+<ComponentPreview files="weave-queue-flow" mode="simple" type="flow" />
+
+## Name Bindings & Real Read Recording
+
+Consider the two path start declarations:
 
 ```ts
-// Start steps of two paths, both ending at [100, 0]
+// Two path starts; both end at [100, 0]
 const centerStart = { type: 'step', kind: 'move', to: { id: 'a', anchor: 'center' } } as const;
 const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 ```
 
-On the first compilation, each path is a **consumer** and node A is its **producer**. Both paths look up the name `a`, but they pass different second arguments to `lookupReference`: `{ anchor: 'center', boundary: undefined }` for the explicit center anchor and `'boundary'` for the implicit boundary. Weave records the geometry the compiler actually asks for rather than inferring a dependency from the path declaration.
+During initial compilation, each path is a **consumer** and node `A` is a **producer**. Both paths look up `a` via `NamespaceStack.lookupReference` (backed by `BindingFlow.lookup` in incremental mode), but with different read granularities (`ReferenceReadKind`): the explicit center anchor passes `{ anchor: 'center', boundary: undefined }`, whereas the implicit boundary connection passes `'boundary'`. Rather than guessing dependencies from static IR fields, Weave wraps compilation in <ApiSourceLink label="NamespaceStack.observeReferences" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={151}>`observeReferences`</ApiSourceLink> to record every actual lookup performed.
 
 <ComponentPreview files="path-starts" mode="simple" type="illustration" />
 
-The path compiler wraps `compilePath` in <ApiSourceLink label="observeReferences" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={274}>`observeReferences`</ApiSourceLink> to capture the endpoint lookup. <ApiSourceLink label="recordComputed" path="packages/kernel/reconciler/src/weave/manager.ts" startLine={400}>`recordComputed`</ApiSourceLink> saves the read in the path’s candidate state, then <ApiSourceLink label="updateEntryReadDependencies" path="packages/kernel/reconciler/src/weave/state/tracker.ts" startLine={71}>`updateEntryReadDependencies`</ApiSourceLink> updates both directions of the index:
+Once compilation finishes, <ApiSourceLink label="WeaveTracker.updateEntryReadDependencies" path="packages/kernel/reconciler/src/weave/state/tracker.ts" startLine={71}>`updateEntryReadDependencies`</ApiSourceLink> updates three indexes (automatically pruning stale edges when a path switches targets):
 
-| State field             | What it holds in this example                                                    | How the scheduler uses it                                                         |
-| ----------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Path’s `referenceReads` | Name `a`, binding found, read kind and `readiness: 'output'`                     | Repeat the lookup and validate the previously read result before reusing the path |
-| Path’s `dependencies`   | Entry A as the key and the kinds of geometry this path reads from A as its value | Compare only the geometry this path needs when A changes                          |
-| A’s `consumers`         | The two path entries                                                             | Find A’s direct consumers without walking every path in the scene                 |
+| State Field                 | Recorded Data                                                                                                                                      | Role During Scheduling                                                |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Consumer's `referenceReads` | Name `a`, matched binding snapshot, read granularity, and `readiness` (`'prepare'` for declaration-time reads, `'output'` for deferred path reads) | Re-queried and compared when checking if a cached path remains valid  |
+| Consumer's `dependencies`   | `Map<WeaveEntry, WeaveDependencyKind[]>` (reference read kinds plus `'layout'` edges registered by a parent Scope on its children)                 | Compares only the geometry channels this consumer actually depends on |
+| Producer's `consumers`      | Reverse set of direct consumers                                                                                                                    | Jumps straight to affected downstream entries                         |
 
 <ComponentPreview files="read-lifecycle" mode="simple" type="illustration" />
 
-Both indexes follow the actual reads. If a path switches to B and no longer depends on A in any way, the tracker removes A from the path’s `dependencies` and the path from A’s `consumers`.
+## Synchronous Task Queue & On-Demand Pull
 
-## Stage readiness
+The scheduling unit is an **`(entry, phase)`** pair: leaf preparation runs in `compile` (setting `bindingsReady` once name bindings are readable), Scope envelope/transform reconciliation runs in `project`, and pushing primitives to the parent runs in `output`. Below is the contract connecting <ApiSourceLink label="WeaveTaskQueue" path="packages/kernel/reconciler/src/weave/schedule/queue.ts" startLine={8}>`WeaveTaskQueue`</ApiSourceLink>, <ApiSourceLink label="createWeaveBindingFlow" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={51}>`createWeaveBindingFlow`</ApiSourceLink> (`lookup`), and <ApiSourceLink label="createWeaveDependencyFlow" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={42}>`createWeaveDependencyFlow`</ApiSourceLink> (`notifyConsumers`):
 
-The unit of scheduling is **an entry and a stage**, not an entire subtree. The <ApiSourceLink label="WeaveTaskQueue" path="packages/kernel/reconciler/src/weave/schedule/queue.ts" startLine={8}>`WeaveTaskQueue`</ApiSourceLink> keeps one record for each task in a batch:
+<ComponentPreview files="weave-schedule" mode="simple" type="code" />
 
-| Queue operation | Effect                                                                                                                                                                                            |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `request`       | Register an entry’s stage for processing. Repeated requests for the same stage share one task.                                                                                                    |
-| `require`       | A consumer needs the result now. Complete the required stage synchronously if necessary; return immediately if it is complete. Requiring the same running stage again reports a dependency cycle. |
-| `flush`         | Drain the queue, including tasks added during execution. A stage already completed to satisfy a read does not run again.                                                                          |
+`WeaveTaskQueue` runs synchronously on the active call stack—avoiding callback replay or async suspension:
 
-This edit changes A directly. The scheduler requests A’s `compile` and `output` tasks; it does not queue both paths up front. Conversely, if a path runs first and reads A, <ApiSourceLink label="lookup" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={200}>`lookup`</ApiSourceLink> calls `ensure(A)`. If A has a pending request, Weave checks its dependencies and requires A’s `compile` task on the current call stack. Once the bindings are ready, the lookup prefers the current execution’s `bindings`, falling back to `A.current.contribution.bindings` if A did not execute in this batch. The path needs A’s geometry, not its finished drawing output.
+| Queue Operation       | Behavior & Guard                                                                                                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `request(address)`    | Enqueues `(entry, phase)` once; duplicate requests in the same batch are deduplicated                                                                                          |
+| `invalidate(address)` | Moves an already-completed stage back to `pending` if its inputs change again; throws `invalidated-running` if the target is currently executing                               |
+| `require(address)`    | Synchronously completes an unready upstream producer on the current stack; returns immediately if complete; throws a `cycle` compile error if `address` is already in `active` |
+| `flush()`             | Drains `ready` via a cursor including newly queued tasks; skips stages already completed early by `require`; seals the batch on any stage failure                              |
 
-## Propagation follows the result read
+If a consumer runs before its producer and looks up `a`, <ApiSourceLink label="lookup" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={200}>`lookup`</ApiSourceLink> calls `ensure(A)` to check whether `A` or its upstream may change; if `A` is still pending, it synchronously `require`s `A`'s `compile` stage until `bindingsReady` is set. `projectBinding` then applies post-transform projections for closed ancestor Scopes (controlled by the `closed` visibility flag), waiting only for `A`'s geometry to become ready.
 
-When A’s `compile` task completes, the queue calls <ApiSourceLink label="notifyConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={138}>`notifyConsumers`</ApiSourceLink>. It visits A’s candidate-state `consumers` and looks up `consumer.dependencies.get(A)` for each. With the binding name unchanged, <ApiSourceLink label="compareReferenceGeometry" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={20}>`compareReferenceGeometry`</ApiSourceLink> compares **the last committed binding geometry** with **the geometry produced in this batch**. For a center read it evaluates and compares the two anchor positions. For a boundary read it compares the shape and boundary definitions, rectangle, margin and parameters, not just the final endpoint.
+## Granular Propagation & Early Cutoff
 
-A stays in place while its minimum size increases from 40 to 80:
+When `A`'s `compile` stage completes (geometry and name bindings are ready), the queue calls <ApiSourceLink label="notifyConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={138}>`notifyConsumers`</ApiSourceLink>. It iterates `A.consumers`, inspects each consumer's recorded channels in `dependencies`, and runs <ApiSourceLink label="compareReferenceGeometry" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={20}>`compareReferenceGeometry`</ApiSourceLink> between `A`'s previously committed geometry and the new candidate geometry:
 
-| Position read by the path    | Effect of resizing A         | What happens to the path                       |
-| ---------------------------- | ---------------------------- | ---------------------------------------------- |
-| Center anchor                | The center stays in place    | Reuse the existing path                        |
-| Boundary facing the endpoint | The right edge moves outward | Recompile the path with its new starting point |
+- **`'position'` read** (e.g. relative placement or point-only coordinate reference): Compares only the reference center coordinate.
+- **Explicit anchor read (`{ anchor, boundary }`)**: Evaluates old and new anchor coordinates (without emitting diagnostics; errors conservatively mark changed).
+- **`'boundary'` read**: Compares shape/boundary definitions, rect, margin, and parameters.
+- **`'layout'` read**: Structurally compares local `geometries`.
 
-The functional test counts compilation callbacks separately: resizing A leaves the center path’s count unchanged and adds one call for the boundary path. The result matches a full compilation.
+Back to our example where `A` keeps its center unchanged while its minimum size grows from `40` to `80`:
 
-The center read compares equal, so the notification loop skips that path. For the changed boundary read, `notify` offers the path’s previous `contribution` for checking and requests its `compile` and `output` tasks. **Queueing does not discard cached work**: during execution, <ApiSourceLink label="matchWeaveReferences" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={55}>`matchWeaveReferences`</ApiSourceLink> rechecks the binding and geometry against the path’s saved reads. Here the boundary no longer matches, so the old path cannot be reused as a whole. That is why scheduling can start with A alone.
+| Consumer Path       | Read Granularity       | Comparison Result | Scheduling Action                                                                                                                                                                                                |
+| ------------------- | ---------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Center-start path   | `{ anchor: 'center' }` | Center unchanged  | **Cut off**: not enqueued, not recompiled, keeps prior output                                                                                                                                                    |
+| Boundary-start path | `'boundary'`           | Rect changed      | Enqueued; <ApiSourceLink label="matchWeaveReferences" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={55}>`matchWeaveReferences`</ApiSourceLink> confirms invalidation and recompiles |
+
+Two additional early-cutoff optimizations curb broad fan-out:
+
+- **Interior move inside a named Scope**: When a modified child belongs to a named Scope whose sole dependency on it is `'layout'`, <ApiSourceLink label="isInteriorContribution" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={27}>`isInteriorContribution`</ApiSourceLink> checks if both old and new child bounds stay strictly inside the Scope's prior rectangle envelope; if so, parent envelope recomputation is skipped and only assembly cache is invalidated for repainting.
+- **Targeted Scope post-transform broadcast**: When a Scope's `project` stage produces changed `transforms`, Weave avoids recompiling all inner nodes and wakes only inner paths/composites sensitive to world coordinates plus external consumers outside that Scope.
+
+## Contribution Reassembly, Root Blocks & Deferred Warmup
+
+### Local Contribution Capture & 32-Entry Root Output Blocks
+
+Every compiled entry captures its primitives, `zIndex` values, name bindings, domain `artifacts`, primitive-referenced resources, source-indexed diagnostics, and optional provenance snapshot (when `captureProvenance` is enabled) via <ApiSourceLink label="captureWeaveContribution" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={46}>`captureWeaveContribution`</ApiSourceLink>. When reassembling an ancestor Scope or root scene, untouched siblings reuse their materialized primitives and resources directly through <ApiSourceLink label="materializeWeaveOutput" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={94}>`materializeWeaveOutput`</ApiSourceLink>.
+
+For large flat scenes, <ApiSourceLink label="collectWeaveRootBlocks" path="packages/kernel/reconciler/src/weave/schedule/root-output.ts" startLine={13}>`collectWeaveRootBlocks`</ApiSourceLink> partitions root `children` into **32-entry** cached `outputBlocks`:
+
+- When `captureProvenance` is off and root has at least `32` children, local edits rebuild only the dirty 32-entry chunks while clean chunks append pre-merged `primitives` and `bounds`.
+- Any block whose entries carry zero non-zero `zIndex`, no artifacts, no resources, and no diagnostics stays cached; if all blocks hit, root assembly skips `zIndex` sorting and bounds merging altogether.
+
+### DeferredPreparation: Post-Commit 4 ms Warmup Slices
+
+On initial incremental mount, untransformed literal paths skip synchronous construction of `CompiledPath.targets` (the per-step target lookup table used for reuse in later batches) to speed up first paint, registering lazy warmup thunks in <ApiSourceLink label="DeferredPreparation" path="packages/kernel/reconciler/src/reconcile/deferred.ts" startLine={7}>`DeferredPreparation`</ApiSourceLink>:
+
+- **Post-commit time slicing**: Thunks are only queued via `enqueue()` during candidate preparation; after the session commits, `start()` drains them via `setTimeout(..., 0)` in **4 ms** budgets so the host event loop remains responsive.
+- **Process safety & cancellation**: Node timers call `unref()` so optional warmup never keeps a process alive; individual warmup errors are safely swallowed (falling back to synchronous computation on actual read); and any subsequent publish (`replace`, `update`, `updateTarget`) or `dispose()` invokes `cancel()` to clear timers and drop remaining tasks.
+
+## Further Reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Incremental / Scene Patches',
+      description:
+        'See how WeaveSceneOutput turns reassembled outputs into minimal SceneOutputPatch lists via fast paths and LIS',
+      url: '/kernel/packages/reconciler/weave-diff',
+    },
+    {
+      title: 'Coordination / Session & Target',
+      description: 'See how SceneReconciler orchestrates DeferredPreparation start and cancellation',
+      url: '/kernel/packages/reconciler/reconcile-session',
+    },
+    {
+      title: 'Incremental / Element Reuse',
+      description: 'Review how woken basic elements reuse prepare cache slices instead of recomputing from scratch',
+      url: '/kernel/packages/reconciler/weave-element-reuse',
+    },
+  ]}
+/>

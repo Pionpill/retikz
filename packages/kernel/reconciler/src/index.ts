@@ -8,7 +8,7 @@ export {
   formatCompileWarning,
   resolveSceneTopology,
   sceneIdentityEquals,
-} from './compile';
+} from './execute';
 export type {
   CompileCompositeOptions,
   CompileContextHost,
@@ -33,9 +33,16 @@ export type {
   SharedCompileContext,
   SharedCompileContextOptions,
   WorkspaceCompileState,
-} from './compile';
+} from './execute';
 export * from './error';
 export * from './reconcile';
-export type * from './scene';
 export { WeaveElementPatchKind } from './weave';
-export type { WeaveBatch, WeaveElementPatch, WeaveTarget } from './weave';
+export type {
+  SceneBinding,
+  SceneCommit,
+  SceneOutputPatch,
+  SceneSubtree,
+  WeaveBatch,
+  WeaveElementPatch,
+  WeaveTarget,
+} from './weave';

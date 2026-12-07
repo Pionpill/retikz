@@ -2,7 +2,7 @@ import { projectNodeGeometry, resolveScopeInheritance } from '@retikz/core';
 import type { CompileWarning } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { createSharedCompileContext } from '../../src/compile';
+import { createSharedCompileContext } from '../../src/execute';
 import { compileWeaveNode, compileWeaveCoordinate } from '../helpers/atomic-elements';
 import { createWeaveNamespaceRegistry } from '../helpers/atomic-namespace';
 import { lookupWeaveBinding, runWeaveCompilation } from '../helpers/atomic-runtime';

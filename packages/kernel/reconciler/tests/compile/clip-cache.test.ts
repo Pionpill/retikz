@@ -3,7 +3,7 @@ import { literal, number, strictObject } from 'zod';
 
 import type { IRClip } from '../../../core/src';
 import { createClipRegistry, defineClip, resolveClip } from '../../../core/src';
-import { createWorkspaceClipRegistry } from '../../src/compile/runtime/state/clip-cache';
+import { createWorkspaceClipRegistry } from '../../src/execute/runtime/state/clip-cache';
 
 const setup = () => {
   let calls = 0;

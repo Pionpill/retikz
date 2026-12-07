@@ -1,8 +1,12 @@
 import { convertReactToInputScene } from '@retikz/react';
+import type { ReactInputEmbedContext } from '@retikz/react';
 import {
   classBlockAdapter,
   functionBlockAdapter,
+  logicBlockAdapter,
+  moduleBlockAdapter,
   objectBlockAdapter,
+  packageBlockAdapter,
   typeBlockAdapter,
   instanceBlockAdapter,
 } from '@retikz/standard-vanilla/block';
@@ -32,14 +36,20 @@ export const InstanceBlock: StandardEmbeddableComponent<CodeEntityOptions<'insta
   'InstanceBlock',
   instanceBlockAdapter,
 );
+export const PackageBlock: StandardEmbeddableComponent<CodeEntityOptions<'packageBlock'>> = component(
+  'PackageBlock',
+  packageBlockAdapter,
+);
+export const ModuleBlock: StandardEmbeddableComponent<CodeEntityOptions<'moduleBlock'>> = component(
+  'ModuleBlock',
+  moduleBlockAdapter,
+);
 export type FunctionBlockProps = Omit<CodeEntityOptions<'functionBlock'>, 'body'> & {
   body?: FunctionBody<ReactElement>;
 };
-export const FunctionBlock: StandardEmbeddableComponent<FunctionBlockProps> = Object.assign(() => null, {
-  displayName: 'FunctionBlock',
-  isTier2Embeddable: true as const,
-  inputEmbedAdapter: functionBlockAdapter,
-});
+export type LogicBlockProps = Omit<CodeEntityOptions<'logicBlock'>, 'body'> & {
+  body?: FunctionBody<ReactElement>;
+};
 const isBodyDrawing = (row: FunctionBodyItem<ReactElement>): row is ReactElement => isValidElement(row);
 const convertBodyItems = (
   items: ReadonlyArray<FunctionBodyItem<ReactElement>>,
@@ -48,8 +58,8 @@ const convertBodyItems = (
   items.flatMap<FunctionBodyItem<InputChild>>((row, i) =>
     isBodyDrawing(row) ? convertReactToInputScene(row, { embedIdPrefix: `${prefix}:${i}` }).children : [row],
   );
-FunctionBlock.createInputEmbedProps = (props, context) => {
-  const { body, ...rest } = props as FunctionBlockProps;
+const createBodyEmbedProps = (props: unknown, context: ReactInputEmbedContext) => {
+  const { body, ...rest } = props as { body?: FunctionBody<ReactElement> };
   if (body === undefined || typeof body === 'string') return props;
   if (Array.isArray(body)) return { ...rest, body: convertBodyItems(body, `${context.id}:body`) };
   return {
@@ -62,3 +72,15 @@ FunctionBlock.createInputEmbedProps = (props, context) => {
     },
   };
 };
+export const FunctionBlock: StandardEmbeddableComponent<FunctionBlockProps> = Object.assign(() => null, {
+  displayName: 'FunctionBlock',
+  isTier2Embeddable: true as const,
+  inputEmbedAdapter: functionBlockAdapter,
+  createInputEmbedProps: createBodyEmbedProps,
+});
+export const LogicBlock: StandardEmbeddableComponent<LogicBlockProps> = Object.assign(() => null, {
+  displayName: 'LogicBlock',
+  isTier2Embeddable: true as const,
+  inputEmbedAdapter: logicBlockAdapter,
+  createInputEmbedProps: createBodyEmbedProps,
+});

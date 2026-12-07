@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { resolveNode, compileNode, createPositionEvaluateContext, resolveScopeInheritance } from '../../../../core/src';
 import type { IRNode, CanonicalScopeInheritance } from '../../../../core/src';
 import { createPaintRegistry } from '../../../../core/src/compile/resource';
-import { createSharedCompileContext } from '../../../src/compile';
-import type { SharedCompileContext } from '../../../src/compile';
+import { createSharedCompileContext } from '../../../src/execute';
+import type { SharedCompileContext } from '../../../src/execute';
 import { compileTestResult } from '../../helpers/compilation';
 import { flattenPrims } from '../../helpers/flatten';
 

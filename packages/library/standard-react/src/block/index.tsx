@@ -76,5 +76,14 @@ export const BlockTitle = ({ text, children, ...options }: BlockTextProps) =>
 export const BlockDescription = ({ text, children, ...options }: BlockTextProps) =>
   builders.blockDescription({ ...options, text: text ?? children });
 
-export { ObjectBlock, TypeBlock, ClassBlock, InstanceBlock, FunctionBlock } from './code-entities';
-export type { FunctionBlockProps } from './code-entities';
+export {
+  ClassBlock,
+  FunctionBlock,
+  InstanceBlock,
+  LogicBlock,
+  ModuleBlock,
+  ObjectBlock,
+  PackageBlock,
+  TypeBlock,
+} from './code-entities';
+export type { FunctionBlockProps, LogicBlockProps } from './code-entities';

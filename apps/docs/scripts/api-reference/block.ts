@@ -8,7 +8,15 @@ import { createApiReferenceMdx } from './tex';
 
 const repositoryRoot = path.resolve(import.meta.dirname, '../../../..');
 
-const cards = ['ObjectBlock', 'TypeBlock', 'ClassBlock', 'InstanceBlock', 'FunctionBlock'];
+const cards = [
+  'ObjectBlock',
+  'TypeBlock',
+  'ClassBlock',
+  'InstanceBlock',
+  'FunctionBlock',
+  'PackageBlock',
+  'ModuleBlock',
+];
 const parts = [
   'Block',
   'BlockHeader',

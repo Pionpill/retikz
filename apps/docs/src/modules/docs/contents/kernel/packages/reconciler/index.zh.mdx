@@ -1,6 +1,6 @@
 ---
 title: 编译协调 · reconciler
-description: 从两个节点和一条连线出发，了解 Reconciler 怎样执行首次编译、处理局部更新，并向输出目标发布结果
+description: 了解 @retikz/reconciler 如何编排全量编译、经 Weave 执行增量复用与场景补丁 diff，并通过会话向输出目标原子发布结果
 ---
 
 <ComponentAlert
@@ -13,46 +13,38 @@ description: 从两个节点和一条连线出发，了解 Reconciler 怎样执�
   }
 />
 
-**Core 定义绘图语义，Reconciler 组织编译。** 以连接两个节点的路径为例：Core 提供计算节点边界和连接端点的规则；Reconciler 遍历整张图的声明，在节点布局就绪后调用 Core 求出端点，再把图元和资源组装成 Scene，交给 Render 绘制。
-
-**什么时候需要全量编译？** 首次打开一张图，还没有可复用的结果，需要从完整声明算出整张 Scene。若只生成一张静态 SVG，编译一次就够了，可以关闭增量模式。如果用一份新声明替换整张图，也应执行完整编译。
-
-**什么时候需要增量编译？** 在编辑器里连续拖动节点 B 时，连线端点要跟着移动，图中无关元素的计算结果则可以复用。
-
-**Weave 是增量编译的实现核心。** 首次编译时，它按声明树中的节点缓存输入、解析结果和编译产物，同时维护两类拓扑关系：元素属于哪个作用域，以及哪些元素依赖其他元素的计算结果。例如，连接 B 的路径读取了 B 的边界。B 移动后，Weave 更新 B 的几何数据，沿这条依赖找到路径并重新计算端点，其余未受影响的结果直接从缓存复用。应用拿到的仍是完整 Scene，如何重绘由渲染后端决定。
+**Core 定义无状态的绘图语义，Reconciler 负责整树编排、增量复用与事务发布。** `@retikz/reconciler` 将 Core 的单元素纯阶段组装成完整的编译会话：首次编译时遍历声明树、处理前向引用与复合组件试算；在增量模式下经由 **Weave** 保留阶段产物与实际读取依赖，只重算受影响的条目并生成最小场景补丁；最终通过会话向可选的输出目标原子提交计算结果。
 
 ## 职责一览
 
-| 部分              | 职责                                                                   | 何时阅读                               |
-| ----------------- | ---------------------------------------------------------------------- | -------------------------------------- |
-| 执行（compile）   | 遍历声明树，准备上下文，调用 Core 的计算阶段，将图元和资源组装成 Scene | 追踪一份输入怎样得到第一张图           |
-| 增量（weave）     | 保存元素的计算结果与依赖，根据一批编辑决定哪些结果可以复用             | 解释移动一个节点为什么会影响一条连线   |
-| 协调（reconcile） | 管理会话版本，并将计算结果与可选的输出目标一起提交                     | 接入宿主，或判断此刻读到的是哪一版结果 |
+`@retikz/reconciler` 按职责划分为三组专题：
 
-## 从首次编译到局部更新
+| 分组                  | 解决的问题                                                                     | 何时阅读                                     |
+| --------------------- | ------------------------------------------------------------------------------ | -------------------------------------------- |
+| **执行**（execute）   | 准备运行环境、遍历嵌套作用域与元素、隔离求值复合组件，组装编译快照与图元来源   | 追踪一份 `IRScene` 如何完成首次完整编译      |
+| **增量**（weave）     | 维护前后版本状态、复用 Core `Prepared*` 阶段产物、按读取粒度传播并生成场景补丁 | 理解移动节点或局部编辑为何只需重算受影响部分 |
+| **协调**（reconcile） | 管理会话生命周期、全量/增量策略切换、两阶段目标提交与非致命诊断隔离            | 接入自定义输出目标，或把握结果何时对外可见   |
 
-图中的路径用名称引用 A 和 B。首次编译时，需要先得到节点的形状与布局，才能确定连线在节点边缘的端点。
+## 从首次编译到增量发布
 
-<ComponentPreview
-  files={[
-    '/kernel/packages/core/compilation/compilation-example',
-    '/kernel/packages/core/compilation/compilation-example.data',
-  ]}
-  mode="simple"
-  type="illustration"
-/>
+下图展示了 Reconciler 三层如何从左侧承接 `IRScene` / `WeaveBatch`、向下调用 `@retikz/core` 纯阶段，并由 `SceneReconciler` 分别向调用方与可选输出目标交付结果（虚线表示底层纯计算调用与可选目标通道）：
 
-现在设想把 B 向上移动。路径声明里的两个名字都没改，但 B 的边缘位置已经变了。增量会话保留了路径读取节点几何的依赖，因此能找到受影响的路径，重新计算连接端点。应用拿到的仍是完整 Scene，可以和首次编译的结果用同一种方式绘制。
+<ComponentPreview files="reconciler-overview" mode="simple" type="flow" />
 
-计算完成与发布结果是两个时刻。如果接入了输出目标，会话先让目标准备这次更新，再协调提交；只有提交成功，新结果才成为会话的当前版本。
+针对静态导出与交互式局部更新两类需求，会话提供两种编译模式：
+
+- **全量编译**（`ReconcilerMode.Full`）：适合静态导出或一次性出图。执行层遍历声明树，为前置路径占位并在节点布局就绪后原位回填，不保留跨次缓存；若接入了输出目标（`ReconcilerCommitTarget`），则发送完整的 `snapshot` 基线消息。
+- **增量编译**（`ReconcilerMode.Incremental`）：适合编辑器拖拽等高频局部更新。首次挂载时 Weave 为每个 IR 元素建立条目树，并记录每条路径实际读取的几何粒度；后续移动单个节点时，Weave 复用未变元素，只重算受影响的节点与连线。调用方通过挂载/更新返回值或 `session.read()` 拿到的仍是完整的 `SceneCompilationSnapshot`（含完整 `Scene`、`artifacts` 与 `diagnostics`），而接入的输出目标则会收到仅含变化部分的有序 `SceneOutputPatch`（`insert` / `remove` / `move` / `update` 等）。
+
+无论哪种模式，**计算完成与对外发布都是两个独立时刻**：若接入了输出目标，会话先让目标准备这次提交，再协调双边原子切换；只有提交成功，新版本才成为会话的当前结果。
 
 ## 安装与使用
 
-日常绘图和更新可以直接使用 [Vanilla 的简化 API](/kernel/packages/vanilla)。通常只有在需要自行管理编译会话或接入自定义输出目标时，才需要直接使用 `SceneReconciler`。以下示例仅用于说明一次底层会话如何挂载和更新图形。
+日常绘图与更新建议直接使用 [Vanilla](/kernel/packages/vanilla) 或 [React](/kernel/packages/react) 入口。需要自行管理编译会话、提交批次编辑或接入自定义输出目标时，可直接安装 `@retikz/reconciler`：
 
 <PackageManagerInstall packages="@retikz/core @retikz/reconciler" />
 
-下面显式选择增量模式，编译这张图，再更新 B。批次通过根作用域标识和节点名定位 B；`input` 给出更新后完整的节点声明。
+下面显式开启增量模式，完成首次挂载后再通过 `WeaveBatch` 移动节点 B：
 
 ```ts
 import type { IRScene } from '@retikz/core';
@@ -62,8 +54,7 @@ const ir: IRScene = {
   type: 'scene',
   version: 1,
   children: [
-    { type: 'node', id: 'A', position: [0, 0], text: 'A' },
-    { type: 'node', id: 'B', position: [180, 0], text: 'B' },
+    // 路径写在两节点之前，由 Reconciler 占位并在节点就绪后回填
     {
       type: 'path',
       children: [
@@ -71,6 +62,8 @@ const ir: IRScene = {
         { type: 'step', kind: 'line', to: { id: 'B' } },
       ],
     },
+    { type: 'node', id: 'A', position: [0, 0], text: 'A' },
+    { type: 'node', id: 'B', position: [180, 0], text: 'B' },
   ],
 };
 
@@ -81,23 +74,24 @@ try {
     patched: [
       {
         kind: WeaveElementPatchKind.Update,
+        // getScopeId() 无参返回根作用域标识，用于在指定作用域内按 id 定位节点
         target: { kind: 'id', scopeId: session.getScopeId(), id: 'B' },
         input: { type: 'node', id: 'B', position: [180, 60], text: 'B' },
       },
     ],
   });
   console.log(first.revision, next.revision); // 0, 1
-  console.log(next.compilation.result.scene);
+  console.log(session.read().compilation.result.scene);
 } finally {
   session.dispose();
 }
 ```
 
-首次挂载返回版本 0，移动 B 后返回版本 1。示例没有接入输出目标，可以直接读取新 Scene。如果只需一次完整编译，可用 `new SceneReconciler()` 关闭跨次状态保留；该模式支持完整替换，不接受局部编辑批次。
+首次挂载返回版本 `0`，移动 B 后返回版本 `1`；任意时刻调用 `session.read()` 都可取回最新发布的完整编译快照。若只需一次静态编译，可直接调用 `new SceneReconciler()`（默认 `Full` 模式），后续通过 `session.replace(nextIr)` 完整替换场景，不保留 Weave 状态。
 
 ## 首次出图与后续更新的耗时
 
-下面三张稀疏图都用无文字的矩形节点，每 10 个节点只有一条连线，连接该组的前两个节点。更新时只移动其中一条连线的起点，观察节点和连线一起更新的耗时。
+下面三张稀疏图均使用无文字矩形节点，每 10 个节点配一条连接该组前两个节点的路径；更新时移动其中一条路径的起点节点，观察节点与连线联动更新的耗时：
 
 | 场景                        |  全量首屏 |  增量首屏 | 增量移动一个节点 |
 | --------------------------- | --------: | --------: | ---------------: |
@@ -105,15 +99,14 @@ try {
 | 1,000 个节点，100 条连线    |  19.32 ms |  29.25 ms |          0.20 ms |
 | 10,000 个节点，1,000 条连线 | 195.55 ms | 320.13 ms |          0.41 ms |
 
-两种模式首次都要编译整张图，增量模式还要建立供后续编辑复用的状态。在这三张图上，增量首屏耗时约为全量首屏的 1.49–1.64 倍；会话建立后，移动一个仅连一条线的节点，三档耗时中位数均低于 0.5 ms。
-
-数据取自 2026-12-01 的本机 Reconciler 基准（Node.js 22.14，Core i5-14600K）。首屏从创建会话计到完整 Scene 就绪；更新只计已挂载会话提交一次局部编辑，不含 SVG / Canvas 绘制。表中均为 P50：100 和 1,000 节点档预热 10 次、采样 100 次；10,000 节点档不预热、采样 10 次。
+两种模式首次都必须编译整张图，增量模式还需建立作者树与读取索引，因此首屏相比全量模式会多出一定的初始化开销；会话就绪后的局部更新非常快，只做必要的重算与补丁更新，大部分操作的耗时与整图节点总数解耦，可维持在 `O(1)` 量级。
 
 ## 包边界与阅读顺序
 
-节点形状、坐标和连接端点的求值规则见[编译核心 · core](/kernel/packages/core)；将 Scene 绘制为 SVG 或 Canvas 见[渲染后端 · render](/kernel/packages/render)。Reconciler 负责在两者之间安排计算、复用结果并发布版本。
+元素的几何、排版与连接面算法在[编译核心 · core](/kernel/packages/core)；将 `Scene` 或 `SceneOutputPatch` 绘制到 SVG / Canvas 在[渲染后端 · render](/kernel/packages/render)。Reconciler 位于两者之间，负责调度计算、复用产物并协调事务提交。
 
-读执行源码时，先看一次完整编译如何得到 Scene，再看 Weave 如何缩小下一次计算的范围。接入输出目标时则可以从协调层开始：先弄清结果何时对外可见，再按需追踪它是怎样算出来的。
+- **理解编译内核**：按「执行 → 增量 → 协调」顺读；
+- **接入宿主或自定义目标**：可直接从[协调 / 会话目标](/kernel/packages/reconciler/reconcile-session)与[协调 / 事务提交](/kernel/packages/reconciler/reconcile-commit)切入，再按需回看增量补丁生成。
 
 ## 章节内容
 
@@ -121,53 +114,63 @@ try {
   items={[
     {
       title: '执行 / 编译调度',
-      description: '沿一次完整编译追踪路径占位、节点几何登记与整图组装',
-      url: '/kernel/packages/reconciler/compile-scheduling',
+      description: '追踪一次全量编译从会话入口、路径占位回填到整图快照组装的完整主链',
+      url: '/kernel/packages/reconciler/execute-scheduling',
     },
     {
-      title: '执行 / 运行上下文',
-      description: '从运行环境的创建过程理解编译器共用的配置、宿主服务和当前场景输入',
-      url: '/kernel/packages/reconciler/compile-runtime',
+      title: '执行 / 运行环境',
+      description: '拆解 Shared/Execution 上下文、文本度量缓存，以及 execution/workspace/composite 三组运行状态',
+      url: '/kernel/packages/reconciler/execute-runtime',
     },
     {
-      title: '执行 / 运行状态',
-      description: '跟随树遍历，追踪名称与坐标、工作区资源及组件试算结果如何记录与使用',
-      url: '/kernel/packages/reconciler/compile-state',
+      title: '执行 / 遍历组装',
+      description: '跟随嵌套 Scope 与节点、坐标、路径的遍历组装，一次讲清继承、变换链、名称帧与路径回填',
+      url: '/kernel/packages/reconciler/execute-traversal',
     },
     {
-      title: '执行 / 作用域与遍历',
-      description: '跟随嵌套作用域追踪名称、坐标和返回父层的输出',
-      url: '/kernel/packages/reconciler/compile-traversal',
-    },
-    {
-      title: '执行 / 元素组装',
-      description: '对照节点、命名坐标和路径怎样贡献布局、引用与图元',
-      url: '/kernel/packages/reconciler/compile-elements',
-    },
-    {
-      title: '执行 / Composite 求值',
-      description: '从尺寸测量、隔离试排到提交子树',
-      url: '/kernel/packages/reconciler/compile-composite',
+      title: '执行 / 复合求值',
+      description: '深入 Composite 的 LRU 测量缓存、隔离试算事务、preflight 重放与局部 memo/patches 执行',
+      url: '/kernel/packages/reconciler/execute-composite',
     },
     {
       title: '执行 / 产物来源',
-      description: '沿着节点 B 的图元读取 Scene、绘制资源、领域产物、警告与来源记录',
-      url: '/kernel/packages/reconciler/compile-artifacts',
+      description: '梳理 SceneCompilationSnapshot 四入口、zIndex 排序、CompileProvenanceTracker 与 SceneIdentity 拓扑',
+      url: '/kernel/packages/reconciler/execute-artifacts',
     },
     {
-      title: '增量 / 状态模型',
-      description: '从作者树、读取依赖和阶段记录理解 Weave 如何保存增量编译状态',
+      title: '增量 / 状态事务',
+      description: '拆解 WeaveEntry 双槽结构、地址与名称索引、WeaveBatch 顺序编辑及三段候选事务',
       url: '/kernel/packages/reconciler/weave-state',
     },
     {
-      title: '增量 / 变更追踪',
-      description: '跟随一次批次编辑，理解候选树如何维护地址、登记变化并保留回滚依据',
-      url: '/kernel/packages/reconciler/weave-changes',
+      title: '增量 / 元素复用',
+      description: '追踪 Node、Path、Coordinate、Scope 沿 resolve → compile → prepare 三层漏斗的阶段复用与切片缓存',
+      url: '/kernel/packages/reconciler/weave-element-reuse',
+    },
+    {
+      title: '增量 / 复合复用',
+      description: '拆解 Composite 实例级 memo、整块贡献重放、SlotCursor 对齐与闭合 pages / scopeBlock 块级短路',
+      url: '/kernel/packages/reconciler/weave-composite-reuse',
     },
     {
       title: '增量 / 依赖调度',
-      description: '跟随两条读取同一节点的路径，看 Weave 如何解析绑定、等待几何就绪并按读取结果传播变化',
+      description: '拆解实际读取追踪、WeaveTaskQueue 按需推进、按读取粒度止停传播、祖先重装与分片预热',
       url: '/kernel/packages/reconciler/weave-scheduling',
+    },
+    {
+      title: '增量 / 场景补丁',
+      description: '深入 WeaveSceneOutput 历史基线、单图元快路径、LIS 最小移动算法与 SceneOutputPatch 生成',
+      url: '/kernel/packages/reconciler/weave-diff',
+    },
+    {
+      title: '协调 / 会话目标',
+      description: '掌握 SceneReconciler 5 态状态机、Full/Incremental 模式切换、公开方法契约与单目标接线',
+      url: '/kernel/packages/reconciler/reconcile-session',
+    },
+    {
+      title: '协调 / 事务提交',
+      description: '追踪两阶段原子发布、双边回滚与 Broken 恢复边界，以及非致命诊断隔离与清理重试',
+      url: '/kernel/packages/reconciler/reconcile-commit',
     },
   ]}
 />
