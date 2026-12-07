@@ -779,12 +779,10 @@ describe('编译功能区', () => {
     ).scene;
     const prim = pathPrim(compiled.primitives[0]);
 
-    expect(prim.fill).toEqual({ kind: 'resourceRef', id: 'paint-1' });
-    expect(compiled.resources.paints[0]).toMatchObject({
-      id: 'paint-1',
-      kind: 'paint',
-      spec: conic,
-    });
+    expect(compiled.resources.paints).toEqual([
+      expect.objectContaining({ id: expect.stringMatching(/^paint-[0-9a-f]+$/), kind: 'paint', spec: conic }),
+    ]);
+    expect(prim.fill).toEqual({ kind: 'resourceRef', id: compiled.resources.paints[0].id });
   });
 
   it('保留下沉路径上的轮廓和不透明度样式', () => {
