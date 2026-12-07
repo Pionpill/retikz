@@ -660,6 +660,12 @@ export const kernelSection: Array<Section> = [
             meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
           },
           {
+            id: 'weave-scheduling',
+            label: 'kernel.pkgReconcilerWeaveScheduling',
+            difficulty: DocDifficulty.Internals,
+            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+          },
+          {
             id: 'weave-element-reuse',
             label: 'kernel.pkgReconcilerWeaveElementReuse',
             difficulty: DocDifficulty.Internals,
@@ -668,12 +674,6 @@ export const kernelSection: Array<Section> = [
           {
             id: 'weave-composite-reuse',
             label: 'kernel.pkgReconcilerWeaveCompositeReuse',
-            difficulty: DocDifficulty.Internals,
-            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
-          },
-          {
-            id: 'weave-scheduling',
-            label: 'kernel.pkgReconcilerWeaveScheduling',
             difficulty: DocDifficulty.Internals,
             meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
           },
@@ -736,13 +736,57 @@ export const kernelSection: Array<Section> = [
         id: 'vanilla',
         label: 'kernel.pkgVanilla',
         sidebarGroup: 'kernel.pkgGroupFramework',
-        children: [{ id: 'overview', label: 'kernel.pkgOverview', difficulty: DocDifficulty.Internals }],
+        children: [
+          {
+            id: 'authoring',
+            label: 'kernel.pkgVanillaAuthoring',
+            difficulty: DocDifficulty.Beginner,
+            meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'dom',
+            label: 'kernel.pkgVanillaDom',
+            difficulty: DocDifficulty.Beginner,
+            meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'runtime',
+            label: 'kernel.pkgVanillaRuntime',
+            difficulty: DocDifficulty.Advanced,
+            meta: { pageType: 'guide', audience: 'integrator', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'mechanism',
+            label: 'kernel.pkgVanillaMechanism',
+            difficulty: DocDifficulty.Internals,
+            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+          },
+        ],
       },
       {
         id: 'react',
         label: 'kernel.pkgReact',
         sidebarGroup: 'kernel.pkgGroupFramework',
-        children: [{ id: 'overview', label: 'kernel.pkgOverview', difficulty: DocDifficulty.Internals }],
+        children: [
+          {
+            id: 'authoring',
+            label: 'kernel.pkgReactAuthoring',
+            difficulty: DocDifficulty.Beginner,
+            meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'host',
+            label: 'kernel.pkgReactHost',
+            difficulty: DocDifficulty.Beginner,
+            meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'mechanism',
+            label: 'kernel.pkgReactMechanism',
+            difficulty: DocDifficulty.Internals,
+            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+          },
+        ],
       },
       {
         id: 'render',

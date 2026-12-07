@@ -75,7 +75,7 @@ description: 追踪 Reconciler 如何自上而下分发嵌套 Scope 与三类叶
 
 ### 包络计算与名称帧隔离
 
-包络是把一组子项视为整体时用于连线与放置的几何边界。<ApiSourceLink label="needsScopeEnvelope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={32}>`needsScopeEnvelope`</ApiSourceLink> 会跳过不需要包络的普通匿名分组（复用了空包络常量），只在具名 Scope、声明了 `boundingShape`、存在无法提前确定的依赖包络变换（`preliminaryTransforms === undefined`），或指定了自身放置目标时，才把 `state.geometries` 交给 Core 算包络（包络几何算法见 [Core / Scope 编译](/kernel/packages/core/scope)）。
+包络是把一组子项视为整体时用于连线与放置的几何边界。<ApiSourceLink label="needsScopeEnvelope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={32}>`needsScopeEnvelope`</ApiSourceLink> 会跳过不需要包络的普通匿名分组（复用了空包络常量），只在具名 Scope、声明了 `boundingShape`、存在无法提前确定的依赖包络变换（`preliminaryTransforms === undefined`），或指定了自身放置目标时，才把 `state.geometries` 交给 Core 算包络（包络几何算法见 [元素 / Scope](/kernel/packages/core/scope)）。
 
 对于具名 Scope，进入时必须先在父名称帧登记占位绑定：一方面让声明顺序与同层重名检查保持严格一致，另一方面让后代若错误反向引用该未闭合祖先时能立刻被名称栈拦截。返回父层时，**具名 Scope** 把自己的整体包络作为单项写入父帧 `geometries`，并调用 `replaceGeometry` 将占位升级为最终几何；**匿名 Scope** 则把经本层变换投影后的各个子布局直接并入父帧 `geometries`：
 
@@ -97,6 +97,16 @@ description: 追踪 Reconciler 如何自上而下分发嵌套 Scope 与三类叶
 离开作用域后，发布阶段先按 <ApiSourceLink label="shouldEmitScopeGroup" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={18}>`shouldEmitScopeGroup`</ApiSourceLink> 判断是否保留分组：既无子图元、又无变换、无 `id` 且无裁剪（`clipRef`）的空匿名分组会直接省略，跳过动画解析与分组输出；需要保留时，依次经 <ApiSourceLink label="bindScopeOutputAnimations" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={64}>`bindScopeOutputAnimations`</ApiSourceLink> 绑定分组级动画、由 <ApiSourceLink label="emitScopeGroup" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={26}>`emitScopeGroup`</ApiSourceLink> 按 `zIndex` 对本层子图元做稳定排序并封装为 `GroupPrimitive` 写入父帧，最后经 `projectScopeOutputBounds` 把本层可见边界（含裁剪范围与阴影）汇入父帧 `bounds`：
 
 <ComponentPreview files="scope-group-emit" mode="simple" type="flow" />
+
+### 纯绘制与指针命中传播
+
+绘制排版辅助框或编辑手柄这类附加图形时，元素只需按已有几何位置画出来，而不应把名字注册进命名空间、撑大父容器布局或扩大自动视口（`paintOnly: true`）；同时，辅助线常需要让鼠标点击穿透到下层元素，而编辑手柄仍需可点击，因此指针命中独立由 `pointerEvents: 'none'` 控制。遍历阶段通过 <ApiSourceLink label="SubtreeCompileContext" path="packages/kernel/reconciler/src/execute/traverse/subtree/compile.ts" startLine={120}>`SubtreeCompileContext`</ApiSourceLink> 的三个字段把这两项策略传递到整棵子树：
+
+- **`paintOnly: true | 'group'`**：标记当前子树处于纯绘制模式。`true` 表示当前输出根尚未打标、需要在发射图元上补写 `paintOnly: true`；`Scope` 发射外层 `GroupPrimitive` 时已经带上了标记，因此传给子帧的值降为 `'group'`，避免后代图元重复打标。
+- **`pointerEvents: 'none'`**：作用于无单一根图元的上下文（如 `Composite` 或叶子组装），在组装输出时经 <ApiSourceLink label="applyPrimitiveParticipation" path="packages/kernel/reconciler/src/execute/traverse/shared/participation.ts" startLine={4}>`applyPrimitiveParticipation`</ApiSourceLink> 浅拷贝附加到本轮发射图元上，不改动上游缓存的图元对象；对 `Scope` 则直接写在生成的 `GroupPrimitive` 上覆盖整棵子树。
+- **`collectPaintGeometry`**：纯绘制 `Scope` 不登记具名占位、不发布名称，也不向父层提交 `bounds`、`allocations`、`alignmentGuides` 与 `artifacts`；仅当它自身定位需要包络（例如带 `positionTarget` 或依赖包络的旋转）时才开启 `collectPaintGeometry` 收集内部局部几何，否则子树内的 `Coordinate` 会在 `visitCoordinate` 入口直接跳过编译。
+
+处于 `paintOnly` 下的 `Node` 与 `Path` 仍照常读取已有命名几何并输出图元、资源与诊断，但跳过名称发布及各类边界/布局贡献。
 
 ## 三类叶子元素的组装机制
 

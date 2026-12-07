@@ -1,0 +1,230 @@
+---
+title: JSX 声明
+description: 使用 @retikz/react 的 Kernel 标记组件、Draw 简写、水合事件属性与 Tier 2 嵌入协议构造 Vanilla InputScene
+---
+
+在 `@retikz/react` 中写图，本质上是用 JSX 树描述一份 `@retikz/vanilla` 的 `InputScene`。本页聚焦 React 适配层自身的声明规则、Props 派生、事件属性与扩展嵌入协议；具体几何、定位、形状与路径样式用法见对应的[组件文档](/kernel/components/node/usage)。
+
+## Kernel 标记组件与 Props 派生
+
+所有 Kernel 图元组件都是无副作用的纯函数组件，运行时直接返回 `null`，并挂载静态 `displayName`（统一收口在公开常量 `KernelDisplayName` 中），供收集器同步识别。所有组件的 Props 均优先从 `@retikz/vanilla` 对应选项类型派生，避免另起一套平行契约：
+
+| 分组       | 组件           | 对应 Props 类型                 | 说明                                                                            |
+| ---------- | -------------- | ------------------------------- | ------------------------------------------------------------------------------- |
+| Coordinate | `<Coordinate>` | `CoordinateProps`               | 命名坐标锚点，源自 `Omit<CoordinateOptions, 'key'>`；不产生可见图形且无事件属性 |
+| Scope      | `<Scope>`      | `ScopeProps`、`ScopeStyleProps` | 局部作用域，支持级联 `defaults`、局部 `theme`、变换、裁剪与水合事件             |
+| Node       | `<Node>`       | `NodeProps`                     | 节点图元；支持 `text` 属性或 JSX 子节点，混排 `<Text>` 与 `<NodeLabel>`         |
+|            | `<Text>`       | `TextProps`                     | `<Node>` 内单行文本覆盖，可局部指定 `fill`、`opacity`、`font`                   |
+|            | `<NodeLabel>`  | `NodeLabelProps`                | 附着于 `<Node>` 的声明式标签，正文通过 `children` 传入                          |
+| Path       | `<Path>`       | `PathProps`                     | 显式步骤路径，组合 `<Step>` 与 `<PathLabel>`；自定义 `kind` 可省略步骤          |
+|            | `<Step>`       | `StepProps`（13 种步骤联合）    | 路径步骤；支持 `<StepLabel>` 子元素，省略 `kind` 时首步为 `move`、后续为 `line` |
+|            | `<PathLabel>`  | `PathLabelProps`                | 附着于整条 `<Path>` 或 `<Draw>` 的标签                                          |
+|            | `<StepLabel>`  | `StepLabelProps`                | 附着于单个 `<Step>` 的路径段标签，子内容必须是 `string`                         |
+
+封装自定义组件或二次包装时，直接从 `@retikz/react` 导入上述 Props 类型即可；`<Step>` 也按各 `kind` 单独导出了对应的分支类型（如 `LineStepProps`、`CurveStepProps`、`ArcStepProps` 等，完整步骤见 [Step · 路径步骤](/kernel/components/path/step)）。
+
+### 节点文本与标签收集规则
+
+`<Node>` 支持两种正文写法，但 **`text` 属性与 JSX 文本子节点互斥**（同时传入会抛出 `REACT_KERNEL_ERROR`）：
+
+- **纯文本与换行拆分**：字符串与数字子节点会拼接为文本行；字符串中的 `\n` 自动拆成多行，但会跳过 `$$...$$` 块级 TeX 公式内部的换行（已转义的 `\$$` 不触发切换），避免把多行公式误拆成普通文本行。
+- **`<Text>` 行级样式**：在 `<Node>` 内放 `<Text>` 会先冲刷前面积累的纯文本缓冲，再独立追加一行；如果 `<Text>` 未设置 `fill`、`opacity`、`font`，会直接归一为普通字符串行。
+- **`<NodeLabel>` 合并顺序**：`<NodeLabel>` 可以与 `label` prop 同时使用，子标签会按声明顺序追加在 `label` 之后；两者都存在时统一合并为数组，仅存在单个 `<NodeLabel>` 且无 `label` prop 时保留单对象形态。
+
+```tsx
+import { Layout, Node, NodeLabel, Text } from '@retikz/react';
+
+export const RichNode = () => (
+  <Layout>
+    <Node id="service" position={[0, 0]} label={{ text: 'v2', position: 'top-right' }}>
+      <Text font={{ weight: 'bold' }}>Auth Service</Text>
+      <Text fill="gray" font={{ size: 11 }}>
+        port 8443
+      </Text>
+      <NodeLabel position="bottom">Primary</NodeLabel>
+    </Node>
+  </Layout>
+);
+```
+
+### 路径、步骤与标签收集规则
+
+- **`<Step>` 默认 `kind`**：在 `<Path>` 中，第 1 个 `<Step>` 省略 `kind` 时收集为 `move`（此时只移动游标，不读取边标签），第 2 个及之后省略 `kind` 时收集为 `line`。
+- **`<StepLabel>` 优先级**：如果 `<Step>` 同时写了 `label` prop 与 `<StepLabel>` 子元素，**显式 `label` prop 优先**；同一个 `<Step>` 内放多个 `<StepLabel>` 时，仅首个生效，开发环境会打印告警。
+- **自定义路径 `kind`**：普通 `<Path>`（未传 `kind` 或 `kind="stroke"`）必须至少包含一个 `<Step>`；若使用已注册的自定义路径定义（`kind` 非 `'stroke'`）直接提供几何，可以只放 `<PathLabel>` 或省略 `children`，但此时不可传入字符串简写形式的 `arrow` 或 `authoring` 属性（`authoring` 用于附带可选的作者来源元数据，归一化时会剥离，不会进入 Core IR）。
+
+## Sugar 组件与自定义函数封装
+
+`<Draw>` 是本包内置的 Sugar 组件（`KernelDisplayName.Draw`）。`way` 为必填属性，收集期会调用 `@retikz/vanilla` 的 `parseWay(way)` 将紧凑算子数组同步展开为 `<Path><Step .../></Path>`，与手写 `<Path>` 经过同一套 Vanilla 归一化后产出完全一致的 Core IR；`<Draw>` 的 `children` 仅用于附着 `<PathLabel>`，不接受 `<Step>`：
+
+```tsx
+import { Draw, Layout, Node, PathLabel } from '@retikz/react';
+
+// 业务中也可以用无 hook 纯函数组件封装可复用图元组合
+const ServicePair = ({ x }: { x: number }) => (
+  <>
+    <Node id="api" position={[x, 0]}>
+      API
+    </Node>
+    <Node id="db" position={[x + 160, 0]}>
+      DB
+    </Node>
+    <Draw way={['api', 'db']} arrow="->">
+      <PathLabel position={0.5} side="above">
+        SQL
+      </PathLabel>
+    </Draw>
+  </>
+);
+
+export const SystemDiagram = () => (
+  <Layout>
+    <ServicePair x={0} />
+  </Layout>
+);
+```
+
+写自定义图元封装组件时遵循三条规则：
+
+1. **目前仅支持无 hook、无副作用的纯函数组件**：收集器会同步直接调用组件函数并递归收集其返回值，不经过 React DOM 协调器，因此目前暂不支持在 `<Layout>` 子树内使用 `useState` / `useEffect` / `useContext` 等 Hook 或 React Class 组件（函数绑定与 Hook 计划在后续完善水合能力后再评估支持）。如果图形依赖外部状态或 Context，请先在 `<Layout>` 外部读取后作为普通 props 传入。
+2. **支持 `Fragment` 与数组**：`<>...</>`、`Array.map(...)` 以及条件表达式（`false` / `null` / `undefined`）都会被自然展开或忽略。
+3. **React `key` 参与增量身份匹配**：给动态列表中的 `<Node>`、`<Path>`、`<Scope>`、`<Coordinate>` 写显式 `key` 时，收集器会把 `String(element.key)` 写入对应 `InputChild.key`，供 `<Layout>` 的增量更新准确识别同级元素的增删与重排。
+
+## 水合事件属性
+
+事件函数不可序列化，不会进入 Core IR。`<Node>`、`<Path>`、`<Draw>` 与 `<Scope>` 共用 `HydrationEventProps`，在 JSX 侧以 React 风格声明交互回调（`<Coordinate>` 无命中区域，不提供事件属性）：
+
+| React prop       | 底层 `RetikzEvent` | 触发语义                                             |
+| ---------------- | ------------------ | ---------------------------------------------------- |
+| `onClick`        | `click`            | 单击命中图元                                         |
+| `onDoubleClick`  | `doubleClick`      | 双击命中图元                                         |
+| `onRightClick`   | `rightClick`       | 右键菜单（`contextmenu`），默认不阻止浏览器菜单      |
+| `onPointerDown`  | `pointerDown`      | 指针在图元上按下                                     |
+| `onPointerUp`    | `pointerUp`        | 指针在图元上抬起                                     |
+| `onPointerMove`  | `pointerMove`      | 指针在图元上移动                                     |
+| `onPointerEnter` | `pointerEnter`     | 指针进入图元（按命中 `id` 合成，跨子元素不重复触发） |
+| `onPointerLeave` | `pointerLeave`     | 指针离开图元（按命中 `id` 合成）                     |
+| `onWheel`        | `wheel`            | 在图元上滚动滚轮                                     |
+
+属性名到事件名的映射以公开常量 `EVENT_PROP_TO_NAME`（及键联合类型 `HydrationEventPropName`）为唯一真源。使用 JSX 事件属性时注意三点：
+
+- **必须提供非空字符串 `id`**：`<Layout>` 按元素 `id` 将事件绑定到渲染后的图元；如果元素声明了 `on<Event>` 却未写 `id`，该回调会被跳过并在开发环境输出告警。
+- **重复 `id` 合并规则**：同一 JSX 子树内多个元素共用同一个 `id` 且声明事件时，开发环境会输出告警，不同事件名会合并，相同事件名由后声明者覆盖先声明者。
+- **与 `paintOnly` / `pointerEvents` 的关系**：`<Node>`、`<Path>`、`<Draw>` 与 `<Scope>` 同时透传 Core 的 `paintOnly` 与 `pointerEvents="none"`（`<Coordinate>` 不支持）。`pointerEvents="none"` 会让该元素及其子树穿透指针事件、不触发水合回调；单独设置 `paintOnly` 只跳过布局与名称发布，仍保留正常命中。
+
+## 手动收集与 Tier 2 嵌入协议
+
+### 使用 `convertReactToInputScene`
+
+大多数场景直接把 JSX 放进 `<Layout>` 即可；如果你需要离线检查产出输入、配合 `@retikz/vanilla` 的 `compileToScene()` / `renderToSvg()` 做服务端静态导出，或在编写 Tier 2 容器组件时递归收集子插槽，可以直接调用 `convertReactToInputScene(children, options?)`：
+
+```tsx
+import { convertReactToInputScene, Draw, Node } from '@retikz/react';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const inputScene = convertReactToInputScene(
+  <>
+    <Node id="a" position={[0, 0]}>
+      A
+    </Node>
+    <Node id="b" position={[140, 0]}>
+      B
+    </Node>
+    <Draw way={['a', 'b']} arrow="->" />
+  </>,
+  { embedIdPrefix: 'report-slot' },
+);
+
+const { scene } = compileToScene(inputScene);
+const svg = renderToSvg(scene, { output: { idPrefix: 'report' } });
+```
+
+选项 `InputSceneCreationOptions` 提供可选的 `embedIdPrefix`：当子插槽内存在未显式指定 `id` 的 Tier 2 嵌入组件时，收集器会按 `${embedIdPrefix ?? '__retikz-react-embed'}:${adapter.kind}:${index}` 生成稳定匿名 ID，避免多个局部收集器之间的匿名嵌入冲突。
+
+### 接入自定义 Tier 2 嵌入组件
+
+面向领域包或扩展作者：如果一个 React 组件背后对应一个 `@retikz/vanilla` 的 `InputEmbedAdapter`（例如 Plot、Table、FlexLayout），不希望被当作普通 Sugar 展开，可以在组件函数上挂载以下静态属性：
+
+- `isTier2Embeddable: true`：告诉收集器将其作为嵌入节点短路处理，不再调用组件函数展开内部 JSX。
+- `inputEmbedAdapter`：对应的 Vanilla `InputEmbedAdapter`（标记了 `isTier2Embeddable` 时必填，否则收集器抛错）。
+- `createInputEmbedProps?: (props, context: ReactInputEmbedContext) => unknown`（可选）：将 React props 转换为适配器期望的输入对象（例如把 `children` 插槽递归收集为 `InputScene`）；省略时原样透传 React `props`。`context` 提供 `{ id, kind }`。收集器在调用该函数前会自动剥离外层 `paintOnly` 与 `pointerEvents` 并挂到 Vanilla `embed()` 上，领域组件无需在 `createInputEmbedProps` 中手工转发。
+
+```tsx
+import type { HydrationEventProps, ReactInputEmbedContext } from '@retikz/react';
+import { Layout } from '@retikz/react';
+import type { InputEmbedAdapter } from '@retikz/vanilla';
+import { node } from '@retikz/vanilla';
+import type { FC } from 'react';
+
+type BadgeProps = HydrationEventProps & {
+  id?: string;
+  label: string;
+  x?: number;
+};
+
+const badgeAdapter: InputEmbedAdapter<{ label: string; x: number }> = {
+  kind: 'badge',
+  lower: (props, context) => ({
+    node: node({ id: `${context.id}/box`, position: [props.x, 0], text: props.label }),
+    providerDependencies: { roots: [], providers: [] },
+  }),
+};
+
+const Badge: FC<BadgeProps> = () => null;
+Badge.displayName = 'Badge';
+
+export const EmbedBadge = Object.assign(Badge, {
+  isTier2Embeddable: true as const,
+  inputEmbedAdapter: badgeAdapter,
+  createInputEmbedProps: (props: Readonly<Record<string, unknown>>, _context: ReactInputEmbedContext) => ({
+    label: String(props.label ?? ''),
+    x: typeof props.x === 'number' ? props.x : 0,
+  }),
+});
+
+export const Demo = () => (
+  <Layout>
+    <EmbedBadge id="status" label="Ready" x={40} />
+  </Layout>
+);
+```
+
+编写自定义扫描器或桥接工具时，可以直接复用包根导出的三个辅助函数：
+
+- `isEmbeddableMarked(element.type)`：判断组件类型是否带 `isTier2Embeddable === true`（原生宿主字符串标签返回 `false`）。
+- `resolveInputEmbedAdapter(element.type)`：读取静态 `inputEmbedAdapter`；普通组件返回 `null`，已标记但缺适配器时抛出 `REACT_KERNEL_ERROR`。
+- `createInputEmbedProps(element.type, props, context)`：调用静态 `createInputEmbedProps` 或回退返回原 `props`。
+
+## 错误与限制
+
+`@retikz/react` 主动拦截的作者违约统一抛出 `RetikzReactError`（继承自 `@retikz/foundation` 的 `RetikzError`），通过 `error.code` 对应 `RetikzReactErrorCode` 三个稳定错误码：
+
+| 错误码常量                     | 字符串值               | 典型触发条件                                                                                                                                                                                                                       |
+| ------------------------------ | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RetikzReactErrorCode.Kernel`  | `'REACT_KERNEL_ERROR'` | `<Layout>` 内出现 React Class 组件；`<Node>` 同时指定 `text` 与 JSX 正文；普通 `<Path>` 缺少 `<Step>`（或无步骤自定义 Path 传入字符串简写 `arrow` 或 `authoring` 属性）；组件标记 `isTier2Embeddable` 却未提供 `inputEmbedAdapter` |
+| `RetikzReactErrorCode.Sugar`   | `'REACT_SUGAR_ERROR'`  | 在 `<Draw>` 内传入 `<Step>` 子元素（`<Draw>` 通过 `way` 声明步骤，子元素仅接受 `<PathLabel>`）                                                                                                                                     |
+| `RetikzReactErrorCode.Default` | `'REACT_ERROR'`        | 未归入上述两类的通用 React 包错误                                                                                                                                                                                                  |
+
+此外，在 `<Layout>` 子树中放入原生 HTML / SVG 标签（如 `<div>`、`<span>`）或无法识别的 React 元素时不会抛错，收集器会直接忽略它们并在开发环境输出告警。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '宿主与上下文',
+      description: '了解 Layout 视图选项、三组 React Context 优先级以及客户端增量与 SSR 行为',
+      url: '/kernel/packages/react/host',
+    },
+    {
+      title: '实现原理',
+      description: '深入 convertReactToInputScene、事件旁路收集与嵌入短路的实现细节',
+      url: '/kernel/packages/react/mechanism',
+    },
+    {
+      title: 'Vanilla · 作者输入',
+      description: '查看底层 InputScene、way 算子数组与 InputEmbedAdapter 完整契约',
+      url: '/kernel/packages/vanilla/authoring',
+    },
+  ]}
+/>

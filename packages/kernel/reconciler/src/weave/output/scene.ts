@@ -12,8 +12,8 @@ import {
 } from '../../execute';
 import type { WeaveEntry, WeaveRoot } from '../shared';
 import { readWeaveCandidate, WeaveLookup } from '../state';
-import { appendRootPatches, collectRetainedPlacements, ownPrimitive } from './diff';
-import type { OutputOrderLink, OutputRow, PublishedRow, SceneCommit, SceneOutputPatch } from './types';
+import { collectRetainedPlacements, collectRootPatch, ownPrimitive } from './diff';
+import type { OutputOrderLink, OutputRow, PublishedRow, SceneCommit, SceneOutputPatch, SceneRootPatch } from './types';
 
 /** 按 Weave 作者条目隔离历史基线，只有受影响的输出参与属性比较 */
 export class WeaveSceneOutput {
@@ -90,8 +90,14 @@ export class WeaveSceneOutput {
         writes.push(() => rows.set(slot, { ...row, own: primitive }));
       }
     }
-    appendRootPatches(before, after, patches);
-    const message: SceneCommit = { kind: 'patch', baseRevision: revision - 1, revision, patches };
+    const root = collectRootPatch(before, after);
+    const message: SceneCommit = {
+      kind: 'patch',
+      baseRevision: revision - 1,
+      revision,
+      patches,
+      ...(root ? { root } : {}),
+    };
     return {
       message,
       publish: () => {
@@ -246,6 +252,7 @@ export class WeaveSceneOutput {
     };
     const finish = (scene: Scene) => {
       let patches: Array<SceneOutputPatch> = [];
+      let rootPatch: SceneRootPatch | undefined;
       const order = this.order.fork();
       const ends = this.tails.fork();
       const detach = (identity: SceneIdentity) => {
@@ -332,10 +339,16 @@ export class WeaveSceneOutput {
           const parent = detach(row.binding.identity);
           if (!remove.has(parent)) patches.push({ kind: 'remove', identity: row.binding.identity });
         }
-        appendRootPatches(previous, scene, patches);
+        rootPatch = collectRootPatch(previous, scene);
       }
       const message: SceneCommit = previous
-        ? { kind: 'patch', baseRevision: revision - 1, revision, patches }
+        ? {
+            kind: 'patch',
+            baseRevision: revision - 1,
+            revision,
+            patches,
+            ...(rootPatch ? { root: rootPatch } : {}),
+          }
         : { kind: 'snapshot', revision, scene, identities: rows.map(row => row.binding) };
       return {
         message,

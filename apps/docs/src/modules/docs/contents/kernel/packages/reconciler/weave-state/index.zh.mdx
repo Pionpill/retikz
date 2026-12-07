@@ -137,7 +137,7 @@ const next = session.update({
 <ComponentPreview files="address-index-block" mode="simple" type="code" />
 
 - **局部后缀刷新**：插入或删除元素时，`WeaveAddressIndex` 只刷新受变动容器从变动下标 `index` 开始的后缀兄弟及其子树，其他未受影响分支直接复用旧索引；第二步只改 `X` 的坐标，路径索引直接沿用。
-- **名称索引分步维护、批末结算**：修改 `id`、`aliasIds` 或 Scope 的 `localNamespace` 时，索引逐步刷新以保证同批后续操作按最新名称寻址；但真正需要唤醒哪些消费者，则是在整批编辑完成后对比批前与批末的最终可见绑定，避免“同批把 `X` 先改名 `Y` 再改名 `Z`”误触只查过中间名 `Y` 的无关消费者。
+- **名称索引分步维护、批末结算**：修改 `id`、`aliasIds`、`paintOnly` 或 Scope 的 `localNamespace` 时，索引逐步刷新以保证同批后续操作按最新可见性寻址（`Scope` 切换 `paintOnly` 同样视为命名空间边界变化）；`WeaveNameIndex` 通过 `publishedNamespaceOf` 抑制纯绘制条目以及纯绘制祖先子树内所有元素的名称发布。真正需要唤醒哪些消费者，则在整批编辑完成后对比批前与批末的最终可见绑定，避免“同批把 `X` 先改名 `Y` 再改名 `Z`”误触只查过中间名 `Y` 的无关消费者。
 
 编辑期间，<ApiSourceLink label="WeaveTracker" path="packages/kernel/reconciler/src/weave/state/tracker.ts" startLine={8}>`WeaveTracker`</ApiSourceLink> 同步登记两类初始集合，并刻意把“自身已脏”与“仅需核对读取”区分开：
 
@@ -152,7 +152,7 @@ const next = session.update({
 
 - **按需浅拷贝**（Copy-on-Write）：调用 `editState` 首次修改某条目或根时，事务把修改前的 `current` 引用登记到 `previous` 映射，并浅拷贝状态壳到 `pending`；调用 `editStateAttribute` 修改 `Map`、`Set`、`Array` 或内部可分叉查找表 `WeaveLookup` 属性时，也只在同批首次写入时浅拷贝外层容器并记入 `ownedCollections`，同一批后续写入直接复用该副本，未触及的条目始终零拷贝共享 `current`。
 - **三段式状态机**（`preparing → committed → closed`）：
-  1. **`commit()`**：先校验 `previous` 中全部待提交条目均已完成编译，确认无误后再原子地把所有触及条目的 `current` 指向 `pending` 并清空 `pending`，阶段切为 `'committed'`——此时 `previous` 仍保留着旧引用，供外部渲染目标提交失败时回滚。
+  1. **`commit()`**：先校验 `previous` 中全部待提交条目均已完成编译（纯绘制 Scope 内被跳过编译但已产出空 `contribution` 的 `Coordinate` 视为合法完成态），确认无误后再原子地把所有触及条目的 `current` 指向 `pending` 并清空 `pending`，阶段切为 `'committed'`——此时 `previous` 仍保留着旧引用，供外部渲染目标提交失败时回滚。
   2. **`finish()`**：仅在目标也提交成功后调用，清空 `previous`、释放根树占用并切为 `'closed'`，新版本正式成为下次更新基线。
   3. **`rollback()`**：无论失败发生在准备阶段还是目标提交阶段，遍历 `previous` 把每个触及条目的 `current` 恢复为原值、清空 `pending` 并关闭事务，调用方看到的永远是完整的旧版本。
 
@@ -161,19 +161,19 @@ const next = session.update({
 <LinkedSections
   items={[
     {
+      title: '增量 / 依赖调度',
+      description: '看 WeaveTaskQueue 如何从初始受影响集合出发，按读取粒度推进与止停依赖传播',
+      url: '/kernel/packages/reconciler/weave-scheduling',
+    },
+    {
       title: '增量 / 元素复用',
-      description: '看被标记受影响的基础元素如何按 resolve → compile → prepare 三层漏斗复用计算',
+      description: '看被唤醒的基础元素如何按 resolve → compile → prepare 三层漏斗复用计算',
       url: '/kernel/packages/reconciler/weave-element-reuse',
     },
     {
       title: '增量 / 复合复用',
       description: '看 Composite 实例与生成树如何通过 SlotCursor、pages 与 scopeBlock 复用输出',
       url: '/kernel/packages/reconciler/weave-composite-reuse',
-    },
-    {
-      title: '增量 / 依赖调度',
-      description: '看 WeaveTaskQueue 如何从初始受影响集合出发，按读取粒度推进与止停依赖传播',
-      url: '/kernel/packages/reconciler/weave-scheduling',
     },
     {
       title: '协调 / 事务提交',

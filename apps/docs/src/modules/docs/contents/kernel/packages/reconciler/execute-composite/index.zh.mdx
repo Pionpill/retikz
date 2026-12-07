@@ -3,7 +3,7 @@ title: 执行 / 复合求值
 description: 深入 Reconciler 如何绑定复合定义、缓存子项测量、在隔离工作区试算并原子重放选中的布局结果
 ---
 
-[执行 / 遍历组装](/kernel/packages/reconciler/execute-traversal)在遇到复合组件声明时，把控制权转交给 <ApiSourceLink label="compileComposite" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={426}>`compileComposite`</ApiSourceLink>。复合组件的声明契约与布局提案语义由 [Core / 复合](/kernel/packages/core/composite)定义；Reconciler 侧聚焦于**执行保障**：怎样安全展开任意嵌套的组件定义、怎样让同一轮里的重复测量走缓存、怎样在隔离沙箱里试算候选布局而不污染正式工作区，以及如何在增量会话中跨轮维持 `memo` 与 `patches` 增量输出。
+[执行 / 遍历组装](/kernel/packages/reconciler/execute-traversal)在遇到复合组件声明时，把控制权转交给 <ApiSourceLink label="compileComposite" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={426}>`compileComposite`</ApiSourceLink>。复合组件的声明契约与布局提案语义由 [元素 / Composite](/kernel/packages/core/composite) 定义；Reconciler 侧聚焦于**执行保障**：怎样安全展开任意嵌套的组件定义、怎样让同一轮里的重复测量走缓存、怎样在隔离沙箱里试算候选布局而不污染正式工作区，以及如何在增量会话中跨轮维持 `memo` 与 `patches` 增量输出。
 
 ## 执行主链：从绑定到分派输出
 
@@ -14,19 +14,6 @@ description: 深入 Reconciler 如何绑定复合定义、缓存子项测量、�
 1. **绑定定义与递归防护**：<ApiSourceLink label="resolveCompositeCallable" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={165}>`resolveCompositeCallable`</ApiSourceLink> 按 `namespace` 与 `type` 在 `compositeRegistry` 查找定义。普通编译遇到未注册组件时发出 `CompositeNotRegistered` 警告并跳过该项；若正处于父组件发起的隔离试算中，则会作为可恢复错误被 `measureChild` / `layoutChild` 捕获并转为失败结果交由父组件决策。若展开深度达到 `limits.maxCompositeDepth`（默认 `32`），直接抛出编译错误中断无限递归。
 2. **执行回调与返回值快照**：执行器为每次回调创建独立的 `owner` 归属身份，按定义 schema 解析输入后调用 `compile(ir, ctx, memo)`，并通过 `ctx.evaluation` 告知当前请求的是**尺寸贡献**（`contribution`）还是**完整布局**（`layout`）。<ApiSourceLink label="snapshotCompositeCompileResult" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={64}>`snapshotCompositeCompileResult`</ApiSourceLink> 立即校验并冻结返回值：尺寸贡献要求返回轴与请求轴一致且尺寸有限非负，完整布局要求返回 `children` 或 `patches` 之一（并对可选的 `allocationBounds`、`alignmentGuides` 及带 `artifactSchema` 的领域产物 `artifact` 做校验和冻结）。
 3. **输出预检与递归分派**：组件回调除了返回普通 IR 子项外，还可以通过 `ctx` 创建三类**不透明输出句柄**——携带运行时输入的绑定子项（`bound`）、由组件动态生成的 `scope` 句柄，以及包装了试算结果的 `replay` 句柄。Reconciler 先对所有句柄执行原子预检，确认归属与单次消费无误后，再按返回顺序递归分派编译或提交重放事务。
-
-### 尺寸贡献模式与完整布局模式
-
-可以用一句话区分这两种模式：**尺寸贡献模式**（`ctx.evaluation.kind === 'contribution'`）是父布局在“只问尺寸、先不画图”，**完整布局模式**（`ctx.evaluation.kind === 'layout'`）则是约束定下后“正式产出输出树”。
-
-例如外层 `GridLayout` 里套了一个横向 `FlexLayout`：算列宽时，`GridLayout` 调用 `ctx.measureChild(child, proposal, 'x')`，Reconciler 带着 `ctx.evaluation = { kind: 'contribution', axis: 'x' }` 调用内层 `FlexLayout`——它只需把子项宽度、间距与留白相加后提前返回宽度，跳过纵向排版和图元构建；等所有列宽行高都定下，再通过 `ctx.layoutChild` 以 `layout` 模式真正生成子项与图元。
-
-| 维度         | 尺寸贡献模式（`contribution`）                                                                                                                              | 完整布局模式（`layout`）                                                                          |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| **触发入口** | 父布局调用 `ctx.measureChild(..., axis)`                                                                                                                    | 正常树遍历，或父布局调用 `ctx.layoutChild(...)`                                                   |
-| **返回结果** | `{ kind: 'contribution', contribution }`（仅含请求轴对应的 `width` / `height`），不触碰父帧图元                                                             | `{ children }` 或 `{ patches }`，另可带 `allocationBounds`、`alignmentGuides`、`artifact`、`memo` |
-| **可否重放** | 不可重放（不生成图元与重放事务，结果写入 4096 项 LRU 测量缓存）                                                                                             | 由 `layoutChild` 发起时可封装为重放事务，供父布局通过 `ctx.replay` 正式放置                       |
-| **实现要求** | **可选快路径**：组件不判断该分支、照常返回 `{ children }` 也能工作，Reconciler 会兜底提取尺寸；`FlexLayout` / `GridLayout` / `Block` 等实现它以跳过冗余计算 | **必须实现**                                                                                      |
 
 ### 尺寸贡献模式与完整布局模式
 
@@ -53,6 +40,7 @@ description: 深入 Reconciler 如何绑定复合定义、缓存子项测量、�
 
 测量构造器 <ApiSourceLink label="createMeasureChild" path="packages/kernel/reconciler/src/execute/traverse/composite/measurement.ts" startLine={24}>`createMeasureChild`</ApiSourceLink> 在真正启动隔离计算前，会先在本次根编译共享的 <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={168}>`CompositeCompileState`</ApiSourceLink> 中查询 LRU 缓存：
 
+- **纯绘制短路**：若子项自身声明了 `paintOnly: true`，入口直接返回零尺寸 `LayoutContribution`，不进入 LRU 缓存与隔离求值。
 - **复合缓存键**：综合子项内容短编号（`internMeasurementChild` 按 JSON 内容去重，同一稳定子项只序列化一次）、绑定子项的运行时输入来源与绑定表、测量轴（`'x' | 'y' | 'both'`）、布局提案（`proposal`）、有效编译环境（继承默认值、主题、变换链、递归深度）以及当前名称栈快照身份（`namespaceStack.measurementIdentity`）。
 - **命中与淘汰**：命中时直接返回冻结的 `LayoutContribution` 并将该键移至最近使用端；未命中时才隔离求值并写入缓存，容量上限为 `4096` 项，超出淘汰最久未用项。试算中出现的可恢复失败不写入缓存。
 
@@ -64,7 +52,7 @@ description: 深入 Reconciler 如何绑定复合定义、缓存子项测量、�
 
 - **独立工作区与 fork 名称栈**：每次试算创建全新的 `WorkspaceCompileState`（独立连接面缓存、绘制/裁剪资源表与警告收集器），并对当前 `NamespaceStack` 执行 `fork()`。试算可以读取外层已有名称，所有新增绑定只停留在分支上，不回写父栈。
 - **可恢复失败与致命错误分级**：若试算内部遇到未定义引用（如缺失目标节点或偏移基准）或未注册子组件，沙箱会抛出可恢复异常；外层的 `measureChild` / `layoutChild` 会将其统一捕获，登记到 `failures` 表后以 `{ kind: 'failed', failure }` 返回给父组件（父组件可选择降级排布或主动提升抛出），而只有像“后代引用未闭合祖先 Scope”这类致命错误才会直接穿透中止整次编译。
-- **封装为待提交事务**：试算成功后，执行器把本次生成的图元、`zIndex`、布局贡献、经 `diffTopFrame` 算出的顶层名称帧新增绑定（`namespaceChanges`）、资源、警告、领域产物以及开启来源追踪时的试算来源，整体装入 <ApiSourceLink label="CompositeReplayTransaction" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={59}>`CompositeReplayTransaction`</ApiSourceLink>，并只向回调返回冻结的 `LayoutChildResult`（含 `allocationBounds`、`visualBounds`、`slotSize` 与不透明 `replay` 凭证）。随后回调可用 `ctx.replay(result, wrapper)` 附上最终放置 `transforms` 或 `clip`；如果组件放弃该候选方案，整份事务随垃圾回收丢弃，父帧分毫未动。
+- **封装为待提交事务**：试算成功后，执行器把本次生成的图元、`zIndex`、布局贡献、经 `diffTopFrame` 算出的顶层名称帧新增绑定（`namespaceChanges`）、资源、警告、领域产物以及开启来源追踪时的试算来源，整体装入 <ApiSourceLink label="CompositeReplayTransaction" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={59}>`CompositeReplayTransaction`</ApiSourceLink>，并只向回调返回冻结的 `LayoutChildResult`（含 `allocationBounds`、按 `'measurement'` 用途排除 `paintOnly` 图元算出的 `visualBounds`、`slotSize` 与不透明 `replay` 凭证）。随后回调可用 `ctx.replay(result, wrapper)` 附上最终放置 `transforms` 或 `clip`；如果组件放弃该候选方案，整份事务随垃圾回收丢弃，父帧分毫未动。
 
 ## 凭证契约：原子预检与最终重放
 
@@ -92,13 +80,13 @@ description: 深入 Reconciler 如何绑定复合定义、缓存子项测量、�
 <ComponentPreview files="replay-commit-flow" mode="simple" type="flow" />
 
 - **环境漂移自动重新物化**：如果试算时捕获的继承 `defaults` 或 `theme` 与最终放置位置不同，执行器自动调用事务上附带的 `materialize` 重新试算闭包，在当前真实环境中重新生成事务，避免带着过时样式重放。
-- **图元包装与资源导入**：将试算期间登记的绘制与裁剪资源导入主工作区，按包装器指定的 `transforms` 与 `clip` 在外部包上 `GroupPrimitive`，直接复用内部已编译图元。
-- **名称投影与边界变换**：把试算期间新增的 `namespaceChanges` 按最终放置变换投影后提交到父 `NamespaceStack`（让外层路径能连向重放内部节点）；同步投影布局几何、视觉边界与占位贡献（视觉裁剪会影响 `bounds`，但不会缩减布局 `allocations`）。
+- **图元包装、参与策略与资源导入**：将试算期间登记的绘制与裁剪资源导入主工作区，按包装器指定的 `transforms` 与 `clip` 在外部包上 `GroupPrimitive`，直接复用内部已编译图元；若复合组件或其祖先声明了 `paintOnly` / `pointerEvents`，有外层变换或裁剪包装时把策略标在最外层包装 `group` 上，无包装时直接附加到重放图元上。
+- **名称投影与边界变换**：普通模式下将 `namespaceChanges` 投影提交到父 `NamespaceStack`，并同步投影布局几何、视觉边界与占位贡献（有裁剪包装时按 `'measurement'` 用途重算 `visualBounds`，忽略 `paintOnly` 子图元且不缩减 `allocations`）；处于 `paintOnly` 上下文时，回调返回值中的 `allocationBounds` / `alignmentGuides` / `artifact` 在快照阶段即被忽略，重放阶段仅合入图元、资源、警告与所需的局部几何，跳过名称、边界与产物发布。
 - **元数据重定位**：将警告、领域产物和来源记录的位置重定位到当前重放输出路径，同时保留试算子树内部的展开后缀。
 
 ## 增量会话中的状态与局部输出
 
-在增量更新会话中，复合组件不仅能复用底层生成的图元（详见[增量 / 复合复用](/kernel/packages/reconciler/weave-composite-reuse)），还能在多次更新间保有私有状态 `memo`，以 `key` 锚定跨轮槽位身份，并通过 `patches` 只提交局部变更、避免每次重建完整 `children` 列表。下图展示了这一整条增量协作链路：
+虽然执行组以单次全量编译为主线，但复合组件的 `memo` 资格校验、`key` 槽位索引与 `patches` 结构修补都在 `compileComposite` 执行入口内完成，因此本节先交代其执行期契约（跨轮实例缓存与生成树槽位复用实现见[增量 / 复合复用](/kernel/packages/reconciler/weave-composite-reuse)）。在增量会话中，组件可以借 `memo` 保有跨轮私有状态、以 `key` 锚定跨轮槽位身份，并通过 `patches` 只提交局部变更而避免每次重建完整 `children` 列表：
 
 <ComponentPreview files="composite-incremental-flow" mode="simple" type="flow" />
 

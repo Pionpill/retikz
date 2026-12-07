@@ -1,41 +1,39 @@
 ---
 title: 公式写法
-description: 在 Node 文本中用行内公式、display 公式或显式 math segment 编写并排版 LaTeX
+description: 在任意 Core 文本块中使用行内公式、展示公式或显式公式片段编写并排版 LaTeX
 ---
 
-当 Node 文本需要使用 LaTeX 时，仍然通过 `$...$`、`$$...$$` 或显式 math segment 编写公式。完成 [安装与接入](/kernel/packages/tex) 后，`@retikz/tex` 会把它们转换为 Core 能消费的字形路径，让 SVG 与 Canvas 复用同一份公式结果。
+完成[安装与接入](/kernel/packages/tex)后，凡是接收 Core `IRTextBlock` 的位置——包括 `Node` 正文与标签、`Path` 标签以及坐标轴刻度与标题——都可以直接通过 `$...$`、`$$...$$` 或显式公式片段编写 LaTeX。公式会在编译期转为字形路径，SVG 与 Canvas 自动呈现一致结果。
 
 <ComponentAlert
   type="tip"
   title="第一次接触 LaTeX？"
-  description="LaTeX 是独立的排版语言，@retikz/tex 只负责接入公式。先从本页的行内公式和基础示例开始；需要更多语法时再进入 MathJax 配置。"
+  description="LaTeX 是独立的排版语法，@retikz/tex 只负责把它接入 Retikz 文本布局。先从本页的三种基础写法开始；需要 AMS、矩阵、颜色等扩展命令时再看公式配置。"
 />
 
-## 基础用法
+## 三种公式写法
 
-先看最常见的三种写法：字符串中的行内公式、字符串中的 display 公式，以及可以逐段设置样式的显式 math segment。下面的静态 demo 把它们放在同一个 Layout 中，先观察公式在文本中的实际效果：
+展开下方示例源码，对照最常用的三种写法：字符串行内公式、带局部着色的显式公式片段，以及字符串展示（display）公式。在 React JSX 中建议用花括号字符串字面量（如 `{'$\\frac{a}{b}$'}`）包裹公式，避免 TeX 的 `{}` 被 JSX 解析为表达式：
 
 <ComponentPreview
   files="tex-formula-basics"
   size="sm"
-  caption="同一个 Layout 中同时展示 inline、显式 math segment 和 display 公式。"
+  caption="同一个 Layout 中同时展示行内公式、显式公式片段与展示公式。"
 />
 
-字符串中的公式 sugar 会由 Core 解析为 text segment 和 math segment：
+Core 文本解析器支持字符串简写与结构化片段两种声明方式：
 
-| 写法                    | 含义                                       |
-| ----------------------- | ------------------------------------------ |
-| `$...$`                 | 行内公式，使用 inline 度量并和文字基线对齐 |
-| `$$...$$`               | display 公式，使用更舒展的上下度量         |
-| `\\$`                   | 字面美元符号，不作为公式分隔符             |
-| `{ tex, displayMode? }` | 显式 math segment；可逐段控制颜色或透明度  |
+| 写法                                                | 含义与效果                                                          |
+| --------------------------------------------------- | ------------------------------------------------------------------- |
+| `$...$`                                             | 行内公式，使用 inline 度量并与相邻文字共享基线                      |
+| `$$...$$`                                           | 展示公式，使用更舒展的 display 上下度量（如更大的分式与上下限位置） |
+| `\$`                                                | 字面美元符号（在 JS/TS 字符串字面量中写成 `'\\$'`），不触发公式分隔 |
+| `{ tex, displayMode?, fontSize?, fill?, opacity? }` | 显式公式片段（`IRMathSegment`），可独立覆盖模式、字号、颜色与透明度 |
 
-显式 segment 可以和普通 text segment 混排：
+显式公式片段可以和普通文字片段放在同一行的 `segments` 中混排，并单独覆盖局部字号、颜色（接受静态 CSS 颜色如 `'crimson'`，或基于宿主文字色派生的上下文颜色权重）和透明度；`text` 数组中每一项代表一行：
 
 <DocTabs defaultValue="react">
 <DocTab value="react" label="React">
-
-等待公式引擎就绪后，将 lowerTex 注入 Layout：
 
 ```tsx
 import { Layout, Node } from '@retikz/react';
@@ -48,7 +46,14 @@ export const Formula = () => {
 
   return (
     <Layout compile={{ lowerTex: state.lowerTex }}>
-      <Node text={[{ segments: [{ tex: '\\sin\\alpha = \\frac{1}{2}', fill: 'red' }, { text: '（长度）' }] }]} />
+      <Node
+        text={[
+          // 每一项代表一行，行内按 segments 从左到右共享基线
+          {
+            segments: [{ tex: '\\sin\\alpha = \\frac{1}{2}', fill: 'crimson', fontSize: 18 }, { text: '（弧度制）' }],
+          },
+        ]}
+      />
     </Layout>
   );
 };
@@ -56,8 +61,6 @@ export const Formula = () => {
 
 </DocTab>
 <DocTab value="vanilla" label="Vanilla">
-
-创建公式引擎，将 Node 放入 scene，得到 SVG 字符串：
 
 ```ts
 import { createMathJaxLowerTex } from '@retikz/tex';
@@ -68,10 +71,15 @@ const input = scene({
   children: [
     node({
       id: 'formula',
-      text: [{ segments: [{ tex: '\\sin\\alpha = \\frac{1}{2}', fill: 'red' }, { text: '（长度）' }] }],
+      text: [
+        {
+          segments: [{ tex: '\\sin\\alpha = \\frac{1}{2}', fill: 'crimson', fontSize: 18 }, { text: '（弧度制）' }],
+        },
+      ],
     }),
   ],
 });
+
 const compileResult = compileToScene(input, { compile: { lowerTex } });
 const svg = renderToSvg(compileResult.scene);
 ```
@@ -79,23 +87,47 @@ const svg = renderToSvg(compileResult.scene);
 </DocTab>
 </DocTabs>
 
-`displayMode` 只控制公式度量，不会把一个 Node 拆成多个 Node；多行 LaTeX 环境仍然作为一个公式片段参与同一行布局。中文注释建议使用 text segment，由普通文本测量负责，不要依赖 MathJax 的 `\\text{}` 提供 CJK 字体覆盖。
+## 排版规则与边界
 
-## 编辑与预览
+在真实图形里混排文字与公式时，有五条直接影响结果的行为边界：
 
-下面的 demo 允许你直接编辑 TeX 源码，并比较 inline / display 度量与字号。可以先选择一个完整示例，再继续修改源码或排版参数：
+- **未注入 `lowerTex` 时的门控差异**：字符串中的 `$...$` / `$$...$$` 仅在注入 `lowerTex` 后才启用解析，未注入时按普通字面文本原样保留；而显式 `IRMathSegment` 明确要求公式排版，缺少 `lowerTex` 时会跳过该片段并产生 Core `TEX_LOWERER_MISSING` 警告，同行其他文字仍继续渲染。
+- **未闭合分隔符与空公式**：字符串中遇到未闭合的 `$` 或 `$$`（包括单独出现的 `'$$'`）时，从该分隔符起剩余内容会保留为普通文字并发出警告；闭合但内容为空的展示分隔符（如 `'$$$$'`）会被静默忽略，不生成公式片段。
+- **`displayMode` 不拆行、不拆节点**：`$$...$$` 或 `displayMode: true` 只切换 MathJax 的 display 度量，不会自动插入前后换行或拆分 `Node`。多行 LaTeX 环境（如 `aligned`、`cases`）在 Core 文本布局中仍作为一个整体公式片段参与当前行的基线对齐。
+- **自动折行与原子性**：配置 `maxTextWidth` 触发自动折行时，公式片段作为不可内部断开的原子块参与行宽计算；显式换行需使用字符串 `\n` 或多行 `text` 数组。
+- **CJK 混排建议**：中文说明文字应放在相邻的普通 text segment 中，由宿主文本测量负责，不要依赖 MathJax 的 `\text{}` 提供中文字体覆盖。
+
+## 交互调试
+
+下面的交互预览支持直接编辑 TeX 源码，并即时切换 inline / display 度量与字号：
 
 <ComponentPreview
   files={['tex-playground', 'tex-playground.preview.tsx']}
   size="md"
-  caption="编辑 TeX 源码，切换 inline / display 与字号，比较同一公式在不同排版参数下的结果。"
+  caption="编辑 TeX 源码，切换 inline / display 模式与字号，直观比较同一公式的基线与度量变化。"
   defaultSourceFile="tex-playground.preview.tsx"
 />
 
-需要 AMS、命令定义、括号、消去、分情况或颜色等额外语法时，继续阅读 [MathJax 配置](/kernel/packages/tex/configuration)。
+需要 AMS、自定义命令、括号、消去、分情况或公式内着色等语法时，继续阅读[公式配置](/kernel/packages/tex/configuration)。
 
 ## 延伸阅读
 
 <LinkedSections
-  items={[{ title: 'API 参考', description: '查询引擎与接入契约', url: '/kernel/packages/tex/reference' }]}
+  items={[
+    {
+      title: '公式配置',
+      description: '选择 profile 与扩展集合、监听诊断或自定义引擎',
+      url: '/kernel/packages/tex/configuration',
+    },
+    {
+      title: '实现原理',
+      description: '了解公式如何转为字形路径并参与基线布局',
+      url: '/kernel/packages/tex/mechanism',
+    },
+    {
+      title: 'API 参考',
+      description: '查询引擎、工厂与 Hook 的完整签名',
+      url: '/kernel/packages/tex/reference',
+    },
+  ]}
 />

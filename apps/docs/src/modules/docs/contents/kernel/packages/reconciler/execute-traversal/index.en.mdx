@@ -1,9 +1,9 @@
 ---
-title: Execution / Traversal & Assembly
+title: Execute / Traversal & Assembly
 description: Trace how Reconciler dispatches nested Scopes and leaf elements top-down and assembles Core outputs back into subtree channels
 ---
 
-[Execution / Runtime Environment](/kernel/packages/reconciler/execute-runtime) sets up the namespace stack, transform cache, and workspace. During compilation, Reconciler traverses the declaration tree one subtree at a time: handing each declaration to [Core](/kernel/packages/core) for its IR-to-canonical-to-compiled pipeline, then writing the results back into the active subtree's primitive list, namespace frames, and layout channels. This page breaks down nested **Scope** orchestration first, followed by **Node**, **Coordinate**, and **Path** leaf assembly.
+[Execute / Runtime Environment](/kernel/packages/reconciler/execute-runtime) sets up the namespace stack, transform cache, and workspace. During compilation, Reconciler traverses the declaration tree one subtree at a time: handing each declaration to [Core](/kernel/packages/core) for its IR-to-canonical-to-compiled pipeline, then writing the results back into the active subtree's primitive list, namespace frames, and layout channels. This page breaks down nested **Scope** orchestration first, followed by **Node**, **Coordinate**, and **Path** leaf assembly.
 
 ## Traversal & Dispatch Overview
 
@@ -11,13 +11,13 @@ Full compilation starts in <ApiSourceLink label="compileRootChildren" path="pack
 
 <ComponentPreview files="traversal-dispatch" mode="simple" type="code" />
 
-| Child Kind   | Done Immediately During Visit                                                                                                           | Deferred Until Later                                                                                                         | Subtree Channels Written                                                                                           |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `scope`      | Merges inherited defaults/theme, appends preliminary transforms, optionally pushes a local namespace frame, then recurses into children | Computes envelope & post-transforms after children finish, backfills local paths, pops frame, and emits a `GroupPrimitive`   | `primitives` (single group), `geometries`, `publications`, `bounds`, `allocations`, `alignmentGuides`, `artifacts` |
-| `node`       | Resolves and compiles via Core immediately, emits primitives, and registers named geometry & aliases                                    | None (receives post-transform projection if inside an envelope-dependent ancestor Scope)                                     | `primitives`, `geometries`, `publications`, `bounds`, `allocations`, `alignmentGuides`                             |
-| `coordinate` | Resolves and compiles position via Core and registers global point in the namespace frame                                               | None (also receives ancestor post-transform projection)                                                                      | `geometries`, `publications`, `allocations` (**emits no primitives**)                                              |
-| `path`       | Inserts a placeholder into `primitives` and enqueues a pending task in `state.paths`                                                    | Resolves endpoints and expands primitives in place once all sibling names exist and before leaving the namespace frame       | `primitives` (replaces placeholder in place), `bounds`, `allocations`                                              |
-| `composite`  | Delegates to composite evaluation for expansion or layout probing                                                                       | Depends on replay or generated paths (see [Execution / Composite Evaluation](/kernel/packages/reconciler/execute-composite)) | Merged via `acceptContribution` or nested frame recursion                                                          |
+| Child Kind   | Done Immediately During Visit                                                                                                           | Deferred Until Later                                                                                                       | Subtree Channels Written                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `scope`      | Merges inherited defaults/theme, appends preliminary transforms, optionally pushes a local namespace frame, then recurses into children | Computes envelope & post-transforms after children finish, backfills local paths, pops frame, and emits a `GroupPrimitive` | `primitives` (single group), `geometries`, `publications`, `bounds`, `allocations`, `alignmentGuides`, `artifacts` |
+| `node`       | Resolves and compiles via Core immediately, emits primitives, and registers named geometry & aliases                                    | None (receives post-transform projection if inside an envelope-dependent ancestor Scope)                                   | `primitives`, `geometries`, `publications`, `bounds`, `allocations`, `alignmentGuides`                             |
+| `coordinate` | Resolves and compiles position via Core and registers global point in the namespace frame                                               | None (also receives ancestor post-transform projection)                                                                    | `geometries`, `publications`, `allocations` (**emits no primitives**)                                              |
+| `path`       | Inserts a placeholder into `primitives` and enqueues a pending task in `state.paths`                                                    | Resolves endpoints and expands primitives in place once all sibling names exist and before leaving the namespace frame     | `primitives` (replaces placeholder in place), `bounds`, `allocations`                                              |
+| `composite`  | Delegates to composite evaluation for expansion or layout probing                                                                       | Depends on replay or generated paths (see [Execute / Composite Evaluation](/kernel/packages/reconciler/execute-composite)) | Merged via `acceptContribution` or nested frame recursion                                                          |
 
 ### SubtreeCompileState: Eight Output Channels & Collection Flow
 
@@ -75,7 +75,7 @@ Child positions are authored in their Scope's local coordinate space. Each child
 
 ### Envelope Bounds & Namespace Frame Isolation
 
-An envelope is the collective geometric boundary used when paths or placements target the Scope as a whole. <ApiSourceLink label="needsScopeEnvelope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={32}>`needsScopeEnvelope`</ApiSourceLink> skips envelope calculation for plain anonymous groups (reusing a constant empty envelope) and only passes `state.geometries` to Core when the Scope is named, declares `boundingShape`, carries envelope-dependent transforms that cannot be resolved preliminarily (`preliminaryTransforms === undefined`), or specifies a placement target (see [Core / Scope Compilation](/kernel/packages/core/scope) for the envelope geometry algorithms).
+An envelope is the collective geometric boundary used when paths or placements target the Scope as a whole. <ApiSourceLink label="needsScopeEnvelope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={32}>`needsScopeEnvelope`</ApiSourceLink> skips envelope calculation for plain anonymous groups (reusing a constant empty envelope) and only passes `state.geometries` to Core when the Scope is named, declares `boundingShape`, carries envelope-dependent transforms that cannot be resolved preliminarily (`preliminaryTransforms === undefined`), or specifies a placement target (see [Element / Scope](/kernel/packages/core/scope) for the envelope geometry algorithms).
 
 A named Scope registers a placeholder in the parent namespace frame upon entry so declaration order and duplicate-ID diagnostics stay exact—and so any descendant attempting to reference the still-open ancestor Scope is caught immediately. When returning to the parent, a **named Scope** appends its single projected envelope to the parent's `geometries` and calls `replaceGeometry` to upgrade that placeholder. An **anonymous Scope** instead forwards its transformed child layouts individually into the parent's `geometries`:
 
@@ -97,6 +97,16 @@ Below, both root and an inner `localNamespace` Scope declare node `A`. Inner pat
 After exiting the scope, publishing first checks <ApiSourceLink label="shouldEmitScopeGroup" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={18}>`shouldEmitScopeGroup`</ApiSourceLink>: empty anonymous groups carrying no child primitives, transforms, `id`, or `clipRef` are pruned outright, skipping both animation resolution and group emission. Otherwise, publishing runs <ApiSourceLink label="bindScopeOutputAnimations" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={64}>`bindScopeOutputAnimations`</ApiSourceLink> to attach group-level animations, calls <ApiSourceLink label="emitScopeGroup" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={26}>`emitScopeGroup`</ApiSourceLink> to stable-sort local child primitives by `zIndex` and wrap them into a `GroupPrimitive` on the parent frame, and finally projects visual bounds (accounting for clip regions and shadows) into the parent's `bounds` via `projectScopeOutputBounds`:
 
 <ComponentPreview files="scope-group-emit" mode="simple" type="flow" />
+
+### Paint-Only & Pointer-Events Propagation
+
+Overlays such as layout guides or edit handles need to draw at already-known positions without registering names into the namespace, expanding parent layouts, or enlarging the automatic viewport (`paintOnly: true`). Meanwhile, guides typically let pointer clicks pass through to underlying shapes while edit handles remain clickable, so hit-testing is controlled independently via `pointerEvents: 'none'`. During traversal, three fields on <ApiSourceLink label="SubtreeCompileContext" path="packages/kernel/reconciler/src/execute/traverse/subtree/compile.ts" startLine={120}>`SubtreeCompileContext`</ApiSourceLink> propagate both policies down the subtree:
+
+- **`paintOnly: true | 'group'`**: Marks the active subtree as paint-only. `true` indicates the emitted root still needs `paintOnly: true` stamped onto its primitives; once a `Scope` tags its outer `GroupPrimitive`, child frames receive `'group'` so descendants do not redundantly stamp every leaf.
+- **`pointerEvents: 'none'`**: Propagates across wrappers without a single root primitive (such as `Composite`) and is attached on emitted primitives via <ApiSourceLink label="applyPrimitiveParticipation" path="packages/kernel/reconciler/src/execute/traverse/shared/participation.ts" startLine={4}>`applyPrimitiveParticipation`</ApiSourceLink> without mutating cached primitives; a `Scope` writes it directly onto its `GroupPrimitive` to cover the whole subtree.
+- **`collectPaintGeometry`**: A paint-only `Scope` skips placeholder registration, name publication, and parent `bounds` / `allocations` / `alignmentGuides` / `artifacts` emission. It turns on `collectPaintGeometry` only when its own placement needs an envelope (such as a `positionTarget` or envelope-dependent transform); otherwise inner `Coordinate` elements skip compilation right at `visitCoordinate`.
+
+Inside a `paintOnly` context, `Node` and `Path` still read existing named geometry and emit primitives, resources, and diagnostics normally, while suppressing name publication and layout/bounds contributions.
 
 ## Leaf Element Assembly
 
@@ -140,12 +150,12 @@ The snapshot below compares the primitive array right after reservation (top) an
 <LinkedSections
   items={[
     {
-      title: 'Execution / Composite Evaluation',
+      title: 'Execute / Composite Evaluation',
       description: 'See how compileElement hands composites to isolated probing, preflight, and atomic replay',
       url: '/kernel/packages/reconciler/execute-composite',
     },
     {
-      title: 'Execution / Output Provenance',
+      title: 'Execute / Output Provenance',
       description: 'Trace how assembled primitives, resources, and provenance converge into the final snapshot',
       url: '/kernel/packages/reconciler/execute-artifacts',
     },

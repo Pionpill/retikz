@@ -349,7 +349,7 @@ type BoundaryStore = {
 <ComponentAlert
   type="tip"
   title="增量更新时，Weave 与 workspace 各自复用什么？"
-  description="假设路径 p 从节点 A 改连到未变化的节点 B：Weave 跨批次保留了 B 的名称绑定与几何；当前增量批次再新建一个 workspace，第一条查询 B 右侧锚点的路径算出坐标后，同批次其他查询该锚点的路径即可复用。"
+  description="假设路径 p 从节点 A 改连到未变化的节点 B：增量引擎 Weave（见第二组）跨批次保留了 B 的名称绑定与几何；当前增量批次再新建一个 workspace，第一条查询 B 右侧锚点的路径算出坐标后，同批次其他查询该锚点的路径即可复用。"
 />
 
 ### paintRegistry、clipRegistry 与 diagnosticCollector

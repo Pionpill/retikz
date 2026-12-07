@@ -218,12 +218,20 @@ export class RenderSceneFrame {
       };
     };
     if (full) roots = bind(scene.primitives, message.identities, rootKey);
-    else
+    else {
+      if (message.root) {
+        const { layout, resources, animations } = message.root;
+        if (layout !== undefined || resources !== undefined || animations !== undefined) {
+          scene = {
+            ...scene,
+            ...(layout === undefined ? {} : { layout }),
+            ...(resources === undefined ? {} : { resources }),
+            ...(animations === undefined ? {} : { animations }),
+          };
+        }
+      }
       for (const patch of message.patches) {
-        if (patch.kind === 'setLayout') scene = { ...scene, layout: patch.layout };
-        else if (patch.kind === 'setResources') scene = { ...scene, resources: patch.resources };
-        else if (patch.kind === 'setAnimations') scene = { ...scene, animations: [...patch.animations] };
-        else if (patch.kind === 'insert') {
+        if (patch.kind === 'insert') {
           const parent = keyOf(patch.parent);
           const [node] = bind([patch.subtree.primitive], patch.subtree.identities, parent);
           insert(node, parent, patch.before);
@@ -261,6 +269,7 @@ export class RenderSceneFrame {
           }
         }
       }
+    }
     if (dirty.has(rootKey)) {
       const project = (key: string): FrameNode => {
         const location = requireLocation(key);

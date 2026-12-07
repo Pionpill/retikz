@@ -53,7 +53,7 @@ const handle = view.hydrate({
 // handle.dispose() unbinds
 ```
 
-The same `handlers` table works under SVG and Canvas; the locating implementation and host fields such as `context.element` still differ — see [Hydration](/kernel/packages/render/hydration).
+The same `handlers` table works under SVG and Canvas; the locating implementation and host fields such as `context.element` still differ — see [Hydration](/kernel/packages/render/hydration). During `hitTest`, any primitive with `pointerEvents: 'none'` skips itself and its entire subtree so pointer events pass through to underlying primitives; `paintOnly` primitives still paint and hit-test normally.
 
 <ComponentAlert
   title="Low-level drawing / hit-testing (for custom integrations)"

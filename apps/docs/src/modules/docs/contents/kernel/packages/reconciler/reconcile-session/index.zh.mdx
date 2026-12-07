@@ -3,7 +3,7 @@ title: 协调 / 会话目标
 description: 理解 SceneReconciler 的五态会话状态机、全量与增量模式选择、全部公开方法契约以及单一提交目标的接线规则
 ---
 
-前两组分别解决了“单次怎么编译”和“变化时怎么增量算补丁”。把它们组织成对外可控的长期会话，正是第三组 **协调**（`reconcile/`）的职责。<ApiSourceLink label="SceneReconciler" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={25}>`SceneReconciler`</ApiSourceLink> 是一个**完全不依赖 DOM** 的同步事务性会话管理器：它把每次编译结果绑定到递增版本号 `revision`，约束调用方何时能读、何时能改，并统一接线单个可选的输出目标。
+前两组分别解决了“单次怎么编译”和“变化时怎么增量算补丁”。把它们组织成对外可控的长期会话，正是第三组 **协调**（`reconcile/`）的职责。<ApiSourceLink label="SceneReconciler" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={25}>`SceneReconciler`</ApiSourceLink> 是一个同步事务性会话管理器：它把每次编译结果绑定到递增版本号 `revision`，约束调用方何时能读、何时能改，并统一接线单个可选的输出目标。
 
 ## 五态会话状态机
 
@@ -17,13 +17,15 @@ description: 理解 SceneReconciler 的五态会话状态机、全量与增量�
 - **`Broken`**：仅当提交失败且双边回滚也抛错时进入的阻断态。该状态下不再信任会话一致性，拒绝所有读写与更新，仅允许调用 `dispose()` 清理资源（并仍可读 `diagnostics()`）。
 - **`Disposed`**：终止态。清空已发布快照与 Weave 状态，取消尚未执行的后台预热任务（见下文 `DeferredPreparation`）；如果 `target.dispose()` 失败，可重复调用 `dispose()` 重试清理。
 
-| 当前状态     | `mount` / `replace` / `update` / `updateTarget` / `getScopeId` | `read()`                 | `dispose()`                        | `diagnostics()`  |
-| ------------ | -------------------------------------------------------------- | ------------------------ | ---------------------------------- | ---------------- |
-| `Idle`       | 允许（需满足挂载与模式前置条件）                               | 已挂载时返回当前结果     | 允许，切入 `Disposed`              | 允许，读取并清空 |
-| `Preparing`  | 拒绝（抛出 `Contract` 错误）                                   | 已挂载时返回**旧版本**   | 拒绝（活动更新中）                 | 允许             |
-| `Committing` | 拒绝                                                           | 拒绝（防止读到半提交态） | 拒绝                               | 允许             |
-| `Broken`     | 拒绝                                                           | 拒绝                     | 允许（进入 `Disposed` 清理）       | 允许             |
-| `Disposed`   | 拒绝                                                           | 拒绝                     | 幂等返回；若上次目标清理失败则重试 | 允许             |
+下表汇总各状态下公开方法的可用性（“更新与寻址”指 `mount` / `replace` / `update` / `updateTarget` / `getScopeId`）：
+
+| 当前状态     | 更新与寻址                       | `read()`                 | `dispose()`                        | `diagnostics()`  |
+| ------------ | -------------------------------- | ------------------------ | ---------------------------------- | ---------------- |
+| `Idle`       | 允许（需满足挂载与模式前置条件） | 已挂载时返回当前结果     | 允许，切入 `Disposed`              | 允许，读取并清空 |
+| `Preparing`  | 拒绝（抛出 `Contract` 错误）     | 已挂载时返回**旧版本**   | 拒绝（活动更新中）                 | 允许             |
+| `Committing` | 拒绝                             | 拒绝（防止读到半提交态） | 拒绝                               | 允许             |
+| `Broken`     | 拒绝                             | 拒绝                     | 允许（进入 `Disposed` 清理）       | 允许             |
+| `Disposed`   | 拒绝                             | 拒绝                     | 幂等返回；若上次目标清理失败则重试 | 允许             |
 
 ## 编译模式与更新策略
 
@@ -43,7 +45,7 @@ description: 理解 SceneReconciler 的五态会话状态机、全量与增量�
 
 ## 公开方法契约与 `expected` 过期校验
 
-`SceneReconciler` 对外暴露八个同步方法（图中标为 `private` 的 `status`、`current`、`weave`、`deferred` 均为内部状态字段），所有发布方法都返回带递增版本号（从 `0` 开始）的 <ApiSourceLink label="ReconcilerResult" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={12}>`ReconcilerResult`</ApiSourceLink>：
+`SceneReconciler` 对外暴露八个同步方法（图中标为 `-` 的 `status`、`current`、`weave`、`deferred` 均为私有状态字段），所有发布方法都返回带递增版本号（从 `0` 开始）的 <ApiSourceLink label="ReconcilerResult" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={12}>`ReconcilerResult`</ApiSourceLink>：
 
 | 方法                                                                                                                                                                           | 职责与核心约束                                                                                                                                          |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -94,7 +96,7 @@ description: 理解 SceneReconciler 的五态会话状态机、全量与增量�
     },
     {
       title: '增量 / 场景补丁',
-      description: '回看注入 target 时，Incremental 模式如何产出 snapshot 与 7 类 SceneOutputPatch',
+      description: '回看注入 target 时，Incremental 模式如何产出 snapshot、图元补丁与根级补丁',
       url: '/kernel/packages/reconciler/weave-diff',
     },
     {

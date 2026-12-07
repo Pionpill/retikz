@@ -1,46 +1,53 @@
 ---
 title: LaTeX 公式 · tex
-description: 浏览 @retikz/tex 的公式解析、lowering 与运行时接入
+description: 浏览 @retikz/tex 如何将 LaTeX 公式降解为渲染器无关的字形路径并接入 React 与 Vanilla 流程
 ---
 
-`@retikz/tex` 是可选公式能力包，负责把 TeX 公式接入既有文本与渲染流程。
+`@retikz/tex` 是 Retikz 的可选公式扩展包。它在编译期把 LaTeX 公式排版并降解为普通的 `PathPrimitive` 与基线度量，再交回 `@retikz/core` 的文本布局管线，使 SVG 与 Canvas 共享同一套公式几何，无需各自解析 LaTeX。
 
-## 公式怎样进入图形
+<ComponentPreview files={['tex-package-overview', 'tex-package-overview.i18n.ts']} mode="simple" type="code" />
 
-公式写法决定内容，MathJax 配置决定可识别的语法，接入函数将排版结果交回 Core 的文本布局。最终输出是普通字形路径，因此 SVG 与 Canvas 共用公式几何，不需要各自再解析 LaTeX。
+## 效果与包边界
 
-下面同时展示行内、显式片段与展示公式。先确认目标排版效果，再按下方步骤启用公式能力；缓存和 SVG 转换细节留在实现原理中。
+下面在同一个 `Layout` 中同时展示行内公式、带局部着色的显式公式片段以及展示（display）公式：
 
 <ComponentPreview files="/kernel/packages/tex/authoring/tex-formula-basics" mode="simple" />
 
-## 安装与使用
+`@retikz/tex` 与内核其他包之间保持三条清晰的隔离边界：
 
-`mathjax-full` 是可选 peer dependency。使用内置 MathJax engine 时，应用需要和 `@retikz/tex` 一起安装它：
+- **显式注入，不反向依赖**：`@retikz/core` 只定义同步的 `TexLowerer` 契约，不依赖 `@retikz/tex`。只有宿主显式传入 `compile.lowerTex` 后，字符串中的 `$...$` / `$$...$$` 才会进入公式解析；未注入时它们按普通文本保留，显式公式片段则会被跳过并发出 Core 警告。
+- **编译期降解，渲染器无关**：公式在进入 `Scene` 前已转为普通字形路径，SVG 与 Canvas 后端直接按路径绘制，不需要感知 TeX、MathJax 或 SVG 字符串。
+- **双可选 peer 依赖**：`mathjax-full` 与 `react` 均为 optional peer。非 React 宿主只导入 `@retikz/tex` 即可，不会静态引入 React；React 专用 Hook 隔离在独立子路径 `@retikz/tex/react`。
+
+## 安装与接入
+
+使用内置 MathJax 引擎时，与 `@retikz/tex` 一并安装 `mathjax-full`：
 
 <PackageManagerInstall packages="@retikz/tex mathjax-full" />
 
-按宿主选择注入入口。公式只有在 lowerer 注入后才会进入 MathJax lowering；未注入时，`$...$` 仍按普通文字兼容处理，显式 math segment 会被跳过并产生 Core warning。
+按宿主选择对应入口。React 组件通过 Hook 管理异步初始化与引擎复用；Vanilla 环境可以直接一步创建 lowerer，或在需要复用/替换引擎时将引擎创建与适配拆开：
 
-| 宿主    | 入口               | 接入位置                                                       |
-| ------- | ------------------ | -------------------------------------------------------------- |
-| React   | `useLowerTex()`    | 在 `<Layout compile={{ lowerTex }}>` 注入 ready 状态的 lowerer |
-| Vanilla | `createLowerTex()` | 将 `{ compile: { lowerTex } }` 传给 `compileToScene`           |
+| 宿主                   | 推荐入口                                     | 接入位置                                             |
+| ---------------------- | -------------------------------------------- | ---------------------------------------------------- |
+| React                  | `useLowerTex()`（`@retikz/tex/react`）       | 就绪后通过 `<Layout compile={{ lowerTex }}>` 注入    |
+| Vanilla（一步到位）    | `createMathJaxLowerTex()`（`@retikz/tex`）   | 将 `{ compile: { lowerTex } }` 传给 `compileToScene` |
+| Vanilla（复用/自定义） | `createMathJaxEngine()` + `createLowerTex()` | 共享单个引擎实例或接入自定义同步引擎，再注入编译层   |
 
 <DocTabs defaultValue="react">
 <DocTab value="react" label="React">
 <DocSteps>
-<DocStep title="导入内容">
+<DocStep title="导入 Hook">
 
-`@retikz/tex/react` 导出 `useLowerTex`，用于管理公式引擎生命周期并提供 ready 状态的 lowerer。
+`@retikz/tex/react` 导出 `useLowerTex`，负责按配置共享 MathJax 引擎并返回 `loading` / `ready` / `error` 三态快照。
 
 ```tsx
 import { useLowerTex } from '@retikz/tex/react';
 ```
 
 </DocStep>
-<DocStep title="接入渲染">
+<DocStep title="就绪后注入 Layout">
 
-只有 `ready` 时才把同步 lowerer 注入最外层 `Layout`，子级文本会复用这项编译能力。
+仅在 `status === 'ready'` 时将同步 `lowerTex` 注入最外层 `Layout`，其下所有节点、标签与坐标轴文本都会自动复用该能力。
 
 ```tsx
 import { Layout, Node } from '@retikz/react';
@@ -60,31 +67,29 @@ const Diagram = () => {
 };
 ```
 
-`@retikz/tex/react` 只负责 React 生命周期和共享 engine，不改变 Core 的文本写法。
-
 </DocStep>
 </DocSteps>
 </DocTab>
 <DocTab value="vanilla" label="Vanilla">
 <DocSteps>
-<DocStep title="导入内容">
+<DocStep title="导入工厂函数">
 
-`@retikz/tex` 导出 `createMathJaxEngine` 和 `createLowerTex`：前者创建公式引擎，后者将引擎适配为可注入编译流程的 lowerer。
+常规场景直接使用 `createMathJaxLowerTex` 一步完成引擎初始化与 lowerer 包装：
 
 ```ts
-import { createLowerTex, createMathJaxEngine } from '@retikz/tex';
+import { createMathJaxLowerTex } from '@retikz/tex';
 ```
 
 </DocStep>
-<DocStep title="接入渲染">
+<DocStep title="注入编译流程并输出">
 
-通过 `compile.lowerTex` 将公式能力传给 `compileToScene`，再将得到的 Scene 导出为 SVG。
+等待 `lowerTex` 就绪后，通过 `compile.lowerTex` 传入 `compileToScene`，再交给任意后端输出。
 
 ```ts
+import { createMathJaxLowerTex } from '@retikz/tex';
 import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
-import { createLowerTex, createMathJaxEngine } from '@retikz/tex';
 
-const lowerTex = createLowerTex(await createMathJaxEngine({ profile: 'math' }));
+const lowerTex = await createMathJaxLowerTex({ profile: 'math' });
 const input = scene({
   children: [node({ id: 'formula', position: [0, 0], text: '$\\frac{a}{b} = c$' })],
 });
@@ -93,21 +98,14 @@ const compileResult = compileToScene(input, { compile: { lowerTex } });
 const svg = renderToSvg(compileResult.scene);
 ```
 
-如果不需要拆开 engine 和 lowerer，也可以直接等待 `createMathJaxLowerTex(options)`。Vanilla 不需要安装 React，也不使用 `@retikz/tex/react`。
+如果多个编译任务需要共享同一引擎实例，或要替换底层 TeX 引擎，改用 `createMathJaxEngine()` 与 `createLowerTex()` 组合，详见[公式配置](/kernel/packages/tex/configuration)。
 
 </DocStep>
 </DocSteps>
 </DocTab>
 </DocTabs>
 
-## 职责一览
-
-| 文档         | 职责                        | 适合何时查阅                   |
-| ------------ | --------------------------- | ------------------------------ |
-| 公式写法     | 文本中的公式语法与排版方式  | 在图中编写或调整公式时         |
-| MathJax 配置 | profile 与 extension 的选择 | 需要额外数学语法或命令时       |
-| 实现原理     | 转换边界、缓存和失败语义    | 自定义 engine 或排查公式渲染时 |
-| API 参考     | 公开签名、类型与返回契约    | 精确查询接口时                 |
+示例中 `{ profile: 'math' }` 会一次启用全部 9 项常用数学扩展；省略配置时默认只加载 `'base'` 基础 TeX 语法，按需配置方式见[公式配置](/kernel/packages/tex/configuration)。
 
 ## 章节内容
 
@@ -115,21 +113,23 @@ const svg = renderToSvg(compileResult.scene);
   items={[
     {
       title: '公式写法',
-      description: '从行内公式到显式 math segment 的排版方式',
+      description: '掌握行内公式、展示公式、显式公式片段、转义与自动折行边界',
       url: '/kernel/packages/tex/authoring',
     },
     {
-      title: 'MathJax 配置',
-      description: '选择 profile 与 extensions，扩展可用公式语法',
+      title: '公式配置',
+      description: '选择 profile 与 9 项扩展、监听诊断与错误边界，或复用与替换底层引擎',
       url: '/kernel/packages/tex/configuration',
     },
     {
       title: '实现原理',
-      description: '了解转换流程、缓存和失败的可观察结果',
+      description: '追踪公式识别门控、SVG 字形与度量转换、双层缓存失败语义与 React 引擎共享',
       url: '/kernel/packages/tex/mechanism',
     },
-
-    { title: 'API 参考', description: '查询完整公开契约', url: '/kernel/packages/tex/reference' },
-
-]}
+    {
+      title: 'API 参考',
+      description: '查询 @retikz/tex 与 @retikz/tex/react 全部公开签名、类型与错误码',
+      url: '/kernel/packages/tex/reference',
+    },
+  ]}
 />

@@ -1,0 +1,101 @@
+---
+title: 实现原理
+description: 深入 @retikz/react 的 JSX 同步收集与事件旁路提取、buildElementBatch 增量批次差分以及 SSR 种子到客户端宿主的接管链路
+---
+
+阅读本页前建议先了解 [JSX 声明](/kernel/packages/react/authoring)与[宿主与上下文](/kernel/packages/react/host)。本页追踪一次 `<Layout>` 渲染与更新的内部路径：JSX 子树如何同步变成 Vanilla `InputScene` 与独立事件表、后续更新如何尽量压缩为增量 `WeaveBatch`，以及服务端空宿主如何在客户端平稳交给原生渲染器接管。
+
+## 整体执行链路
+
+`@retikz/react` 把编译与绘制全部委派给下游内核包，自身只维护四条轻量的 React 适配链路：**JSX 同步收集**、**事件旁路提取**、**增量批次构造**与**宿主生命周期接线**。观察下图中两类输入如何汇合到同一个 `SceneRuntime`，再由 `SvgHost` / `CanvasHost` 承载输出：
+
+<ComponentPreview files="react-pipeline" mode="simple" type="flow" />
+
+- **输入分流**：传入 `ir` 时跳过收集与事件扫描，直接进入主题/视窗/动画叠加；传入 `children` 时，先同步收集出 `InputScene`，再独立扫描出按 `id` 索引的 `HydrationHandlers`。
+- **宿主解耦**：`Layout` 不在 React Virtual DOM 中逐节点渲染 `<rect>` / `<path>`，而是只持有最外层 `<svg>` 或 `<canvas>`，把内部子节点与位图完全交给 `@retikz/vanilla/dom` 创建的 `RenderTarget` 管理。
+
+## JSX 同步收集与事件旁路
+
+### `convertReactToInputScene` 的遍历分派
+
+收集入口调用 <ApiSourceLink label="convertReactToInputScene" path="packages/kernel/react/src/container/convert.ts" startLine={143}>`convertReactToInputScene`</ApiSourceLink>，内部维护一个仅限本次收集存活的匿名嵌入计数器，交由 <ApiSourceLink label="readSceneChildren" path="packages/kernel/react/src/container/convert.ts" startLine={75}>`readSceneChildren`</ApiSourceLink> 递归前序遍历 React 元素树：
+
+1. **展开透明容器**：非合法 React 元素（`null` / `boolean` / 裸文本）直接跳过；`React.Fragment` 透明展开其 `children`。
+2. **识别 Kernel 标记并透传 `key`**：按 `displayName` 命中 `Node`、`Path`、`Coordinate` 或 `Scope` 时，调用对应图元转换器（<ApiSourceLink label="convertNodeProps" path="packages/kernel/react/src/components/node/Node.tsx" startLine={133}>`convertNodeProps`</ApiSourceLink>、<ApiSourceLink label="convertPathProps" path="packages/kernel/react/src/components/path/Path.tsx" startLine={67}>`convertPathProps`</ApiSourceLink> 等）产出 `InputChild`（其中 `Node`、`Path`、`Scope` 一并透传 `paintOnly` 与 `pointerEvents`）；若元素带显式 React `key`（`child.key !== null`），在此时补写 `key: String(child.key)`，因为 React 不会把 `key` 放入 `element.props`。
+3. **拦截类组件与短路 Tier 2 嵌入**：遇到函数类型节点时，先通过 `prototype.isReactComponent` 拦截类组件并抛出 `REACT_KERNEL_ERROR`；再调用 <ApiSourceLink label="resolveInputEmbedAdapter" path="packages/kernel/react/src/shared/embed.ts" startLine={47}>`resolveInputEmbedAdapter`</ApiSourceLink> 检查是否标记 `isTier2Embeddable`。命中时直接通过 <ApiSourceLink label="inputEmbedFromElement" path="packages/kernel/react/src/container/convert.ts" startLine={53}>`inputEmbedFromElement`</ApiSourceLink> 先剥离外层 `paintOnly` 与 `pointerEvents`，再调用 <ApiSourceLink label="createInputEmbedProps" path="packages/kernel/react/src/shared/embed.ts" startLine={70}>`createInputEmbedProps`</ApiSourceLink> 转换领域属性并连同这两个参与策略一起构造 Vanilla `InputEmbed`（无显式 `id` 时生成 `${embedIdPrefix ?? '__retikz-react-embed'}:${kind}:${counter}` 匿名 ID），**不执行组件函数**。
+4. **同步展开 Sugar 与用户封装组件**：其余普通函数组件（包括内置的 <ApiSourceLink label="Draw" path="packages/kernel/react/src/components/path/Draw.tsx" startLine={25}>`Draw`</ApiSourceLink>）直接同步执行 `type(props)` 并继续递归收集其返回树。
+
+图元内部的局部收集遵循同样的纯同步原则：
+
+- **节点文本与公式换行保护**：<ApiSourceLink label="collectNodeContent" path="packages/kernel/react/src/components/node/Node.tsx" startLine={65}>`collectNodeContent`</ApiSourceLink> 缓冲连续字符串与数字，并用 <ApiSourceLink label="splitChildTextLines" path="packages/kernel/react/src/components/node/Node.tsx" startLine={34}>`splitChildTextLines`</ApiSourceLink> 按普通 `\n` 拆行，同时跟踪未转义的 `$$` 成对状态以保留 display TeX 块内换行；遇到 `<Text>` 立即冲刷缓冲并追加独立行，遇到 `<NodeLabel>` 收集为标签并在末尾通过 `mergeLabels` 追加到 `props.label` 之后。
+- **步骤首项判定与标签读取**：<ApiSourceLink label="readPathChildren" path="packages/kernel/react/src/components/path/Path.tsx" startLine={35}>`readPathChildren`</ApiSourceLink> 追踪已收集的步骤数量，向 <ApiSourceLink label="convertStepProps" path="packages/kernel/react/src/components/path/Step.tsx" startLine={152}>`convertStepProps`</ApiSourceLink> 传入 `first = steps.length === 0`；首步省略 `kind` 时直接产出 `move` 且不读 `<StepLabel>`，非首步在无显式 `label` prop 时调用 <ApiSourceLink label="readStepLabel" path="packages/kernel/react/src/components/path/Step.tsx" startLine={113}>`readStepLabel`</ApiSourceLink> 读取首个字符串子标签。
+
+### 为什么事件独立走旁路
+
+Core `IRScene` 要求 100% JSON 可序列化，因此交互回调函数不能夹带在 `InputScene` 中。在 `Layout` 内，由 <ApiSourceLink label="resolvedHandlers" path="packages/kernel/react/src/container/Layout.tsx" startLine={143}>`resolvedHandlers`</ApiSourceLink> 单独调用 <ApiSourceLink label="collectHydrationHandlers" path="packages/kernel/react/src/container/hydration.ts" startLine={103}>`collectHydrationHandlers`</ApiSourceLink> 扫描 JSX 子树：
+
+- 遍历边界与 `convert.ts` 保持一致：`Fragment` 与普通函数组件继续展开，`<Scope>` 递归进入子图元；`<Node>`、`<Path>`、`<Draw>`、`<Coordinate>` 视为叶子停止向下递归；Tier 2 可嵌入组件在 <ApiSourceLink label="mergeElement" path="packages/kernel/react/src/container/hydration.ts" startLine={26}>`mergeElement`</ApiSourceLink> 捕获其自身 `id` 与事件后即刻短路，避免误展开其内部实现。
+- 同树内重复 `id` 在 `mergeElement` 中做浅覆盖合并（后声明覆盖同事件名）；而 JSX 收集结果与 `<Layout handlers>` 之间通过 `mergeRenderHandlers` 按注册序号 `0` / `1` 并存，同一事件会顺序触发两者。
+- 这样做还有一个直接收益：当父组件只重新创建了事件回调闭包、图形结构并未变化时，`resolvedIR` 引用保持不变，后续更新可直接命中“仅刷新渲染目标”分支，无需重新编译。
+
+## `Layout` 更新分流与增量批次差分
+
+客户端每次场景输入（`resolvedIR`）、编译与协调器选项（`options`）、渲染配置（`renderConfig`）、`renderer` 或 `resolvedIdPrefix` 变化时，都会进入 `Layout` 的主 <ApiSourceLink label="useEffect" path="packages/kernel/react/src/container/Layout.tsx" startLine={191}>`useEffect`</ApiSourceLink>。下图展示这次更新如何在四条路径之间做决策（`full` 模式、显式 `compile.compositeInputs` 或 `compile` / 嵌入依赖变化会直接跳过批次差分进入 `runtime.replace()`）：
+
+<ComponentPreview files="react-update-dispatch" mode="simple" type="flow" />
+
+1. **宿主或协调器变更 → 重建会话**：首次挂载、切换 `svg` / `canvas` 导致 DOM `host` 变化，或 `reconciler` 选项不等价时，新建 `SceneRuntime`（未显式传 `'full'` 时强制默认 `mode: 'incremental'`）并释放旧会话。
+2. **输入与渲染配置都未变 → 直接返回**：场景输入同引用、`compile.compositeInputs`（调用方显式传入的复合运行时输入）同引用且 `compile` 在 2 层深度内属性等价，并且 `renderConfig` 同引用时跳过任何工作。
+3. **仅渲染配置变化 → `runtime.updateTarget()`**：场景输入与编译选项都没变，只是 `animate`、`snapshotAt`、`handlers` 或 Canvas `width` / `height` 变了，直接刷新渲染目标而不触发编译。
+4. **输入或选项变化 → 尝试增量批次，否则全量替换**：在非 `'full'` 模式、未传显式 `compile.compositeInputs`、且 `compile` 与归一化收集到的 Tier 2 依赖列表 `contributions` 都在 2 层深度内等价的前提下，调用 <ApiSourceLink label="buildElementBatch" path="packages/kernel/react/src/container/element-batch.ts" startLine={20}>`buildElementBatch`</ApiSourceLink> 对比新旧已归一化的 `IRScene` 与 `runtimeInputs`：
+   - 返回有效批次且 `patched.length > 0`：调用 `runtime.update(batch)`；
+   - 返回有效批次但 `patched.length === 0`（例如仅对象外壳新建、深层值完全相同）：若 `renderConfig` 变了则补调 `runtime.updateTarget()`，否则跳过提交；
+   - 不满足上述前提或返回 `undefined`：回退 `runtime.replace()`，并经 `bindInputCompileOptions()` 将本次归一化依赖与运行时输入重新绑定到 `compile` 选项。
+
+### `buildElementBatch` 的同级身份匹配与回退条件
+
+负责把两次完整声明之间的差异压缩为单个有序 `WeaveBatch` 的核心函数是 <ApiSourceLink label="buildElementBatch" path="packages/kernel/react/src/container/element-batch.ts" startLine={20}>`buildElementBatch`</ApiSourceLink>。它先剥离根 `children` 以外的所有字段，只要根配置（如 `viewBox`、`theme`、`animations`）有差异就直接返回 `undefined` 交由全量替换处理；随后逐层递归比对 `children` 数组：
+
+- **同级身份键**：<ApiSourceLink label="identity" path="packages/kernel/react/src/container/element-batch.ts" startLine={12}>`identity`</ApiSourceLink> 按 `[namespace | null, type, key | id | index]` 生成元素键——有显式 React `key` 优先按 `key` 匹配，其次按图元 `id`，匿名元素按同级下标位置解释。同一层若出现重复身份键，无法确定一一对应关系，立即回退全量替换。
+- **保序保留 + 先删后插**：遍历新列表时，仅保留在旧列表中索引严格递增（`oldIndex > last`）的元素作为原地更新对象，其余被移除或发生重排的元素先按**旧索引倒序**发出 `remove` 补丁，再按新索引正序发出 `insert` 补丁，防止重排过程中短暂出现重复 `id` 冲突。
+- **逐节点增量更新**：
+  - 普通图元：`jsonStructuralEquals(prior, child)` 不相等时发出 `update`。
+  - `Scope`：自有属性变化时先更新 `Scope` 本身，再递归比对子 `children` 与相对路径分组后的 `runtimeInputs`。
+  - Composite 节点（带 `namespace`）：结构或绑定到该节点的相对 `runtimeInputs` 变化时可发出 `update`；但若需要移除或插入 Composite 节点（<ApiSourceLink label="canInsert" path="packages/kernel/react/src/container/element-batch.ts" startLine={8}>`canInsert`</ApiSourceLink> 递归拒绝含 `namespace` 的子树），当前批次直接返回 `undefined` 回退 `replace()`。
+
+如果 `update()`、`replace()` 或 `updateTarget()` 任一步抛错，主 `useEffect` 的 `catch` 块会把 `previous.config.current` 还原回 `priorConfig` 并静默吞掉异常，让底层 Vanilla 继续展示最后一次成功提交的帧；末尾通过 `session.diagnostics()` 读出并清空本次新记录的诊断，逐条转发给 `onDiagnostic`（已读出的诊断不会在下次更新重复上报）。
+
+## 首帧 SSR 种子与客户端宿主接管
+
+为了让 SSR 与首屏排版稳定，同时不在服务端触碰 DOM 或提前触发客户端副作用，`<Layout>` 将渲染拆成两阶段状态：
+
+1. **初始同步编译**（SSR & 客户端首帧）：`Layout` 的 <ApiSourceLink label="useState" path="packages/kernel/react/src/container/Layout.tsx" startLine={168}>`useState`</ApiSourceLink> 惰性初始化调用一次 `compileToScene(resolvedIR, { compile: options.compile })`，拿到初始 `CompileResult` 并将 `hasCommitted` 标记为 `false`。此时 <ApiSourceLink label="LayoutOutput" path="packages/kernel/react/src/container/render/LayoutOutput.tsx" startLine={35}>`LayoutOutput`</ApiSourceLink> 仅用 `computeDisplaySize(result.scene.layout, width, height)` 算出显示宽高，并屏蔽 `onArtifacts` 与 `onCompileResult`。
+2. **客户端挂接与 `StrictMode` 兼容**：进入客户端 `useEffect` 后，`Layout` 拿到 `svgRef.current` 或 `canvasRef.current`，通过 `createDomRenderTarget` 绑定原生渲染器并创建 `SceneRuntime`，将内部帧同步回调订阅到会话后立即同步首帧（置 `hasCommitted: true` 并附带当前 `animation` 控制器）。独立卸载 `useEffect` 在组件真正卸载或 React `StrictMode` 模拟双挂载清理时调用 `runtime.dispose()`，保证不会残留孤立会话。
+3. **双宿主边界**：
+   - **SVG 宿主**（<ApiSourceLink label="SvgHost" path="packages/kernel/react/src/container/render/SvgHost.tsx" startLine={12}>`SvgHost`</ApiSourceLink>）：只渲染一个空 `<svg ref={svgRef} width={...} height={...} />`，后续内部 SVG DOM 全权归 `@retikz/render` 维护，React 重新渲染不会覆写其子元素。
+   - **Canvas 宿主**（<ApiSourceLink label="CanvasHost" path="packages/kernel/react/src/container/render/CanvasHost.tsx" startLine={13}>`CanvasHost`</ApiSourceLink>）：用 `useState` 冻结服务端初始位图 `width` / `height` 属性（至少 `1px`），挂载后不再由 React 改写位图缓冲区尺寸，避免清空画布；逻辑显示尺寸通过内联 `objectFit: 'contain'`、`contain: 'size'`、`containIntrinsicSize` 与 `aspectRatio` 同步，具体 DPR 缩放由 Canvas 渲染器负责。
+4. **宿主隔离与重挂载**：`LayoutOutput` 使用 `${renderer}:${resolvedIdPrefix}` 作为 `key`，一旦切换渲染后端或资源前缀，React 会强制卸载旧 `<svg>` / `<canvas>` 并挂出全新宿主节点，随后主 `useEffect` 检测到 `previous.host !== host` 自动重建对应后端的 `SceneRuntime`。
+
+在默认动画策略方面，<ApiSourceLink label="useDefaultAnimationEnabled" path="packages/kernel/react/src/container/context/use-animation.tsx" startLine={20}>`useDefaultAnimationEnabled`</ApiSourceLink> 通过 `useSyncExternalStore` 订阅 `@retikz/render/animation` 的 `prefers-reduced-motion`，并向服务端快照参数固定返回 `false`，确保 SSR 阶段与客户端水合首帧读到一致的默认动画状态。嵌套的 <ApiSourceLink label="ThemeProvider" path="packages/kernel/react/src/container/context/use-theme.tsx" startLine={46}>`ThemeProvider`</ApiSourceLink> 则利用 `useMemo` 合并父子 `theme` 与 `themeDefinitions`，避免无关重渲染破坏引用稳定。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: 'Vanilla · 实现原理',
+      description: '沿着下游继续追踪 normalizeScene、SceneRuntime 事务提交与 createDomRenderTarget 细节',
+      url: '/kernel/packages/vanilla/mechanism',
+    },
+    {
+      title: '编译协调 · reconciler',
+      description: '了解 WeaveBatch 增量补丁格式与底层协调器提交机制',
+      url: '/kernel/packages/reconciler',
+    },
+    {
+      title: '宿主与上下文',
+      description: '回到用户视角查阅 Layout、三组 Provider 与 SSR 使用约定',
+      url: '/kernel/packages/react/host',
+    },
+  ]}
+/>

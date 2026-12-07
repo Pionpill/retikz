@@ -1,9 +1,9 @@
 ---
-title: Execution / Composite Evaluation
+title: Execute / Composite Evaluation
 description: How Reconciler binds composite definitions, caches child measurements, probes layouts in isolated workspaces, and atomically replays selected results
 ---
 
-When [Execution / Traversal & Assembly](/kernel/packages/reconciler/execute-traversal) encounters a composite declaration, it hands control to <ApiSourceLink label="compileComposite" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={426}>`compileComposite`</ApiSourceLink>. Composite definition contracts and layout-proposal semantics live in [Core / Composite](/kernel/packages/core/composite); Reconciler focuses on **execution guarantees**: safely expanding nested definitions, caching repeated measurements within a run, probing candidate layouts in isolated sandboxes without polluting the main workspace, and supporting cross-batch `memo` and `patches` updates in incremental sessions.
+When [Execute / Traversal & Assembly](/kernel/packages/reconciler/execute-traversal) encounters a composite declaration, it hands control to <ApiSourceLink label="compileComposite" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={426}>`compileComposite`</ApiSourceLink>. Composite definition contracts and layout-proposal semantics live in [Element / Composite](/kernel/packages/core/composite); Reconciler focuses on **execution guarantees**: safely expanding nested definitions, caching repeated measurements within a run, probing candidate layouts in isolated sandboxes without polluting the main workspace, and supporting cross-batch `memo` and `patches` updates in incremental sessions.
 
 ## Evaluation Pipeline: Binding to Output Dispatch
 
@@ -14,19 +14,6 @@ The flow below traces a composite evaluation: solid edges mark the mandatory pat
 1. **Definition binding & recursion guard**: <ApiSourceLink label="resolveCompositeCallable" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={165}>`resolveCompositeCallable`</ApiSourceLink> resolves the composite by `namespace` and `type` in `compositeRegistry`. During normal compilation, an unregistered composite emits a `CompositeNotRegistered` warning and is skipped; inside a parent-initiated layout probe, it surfaces as a recoverable failure caught by `measureChild` / `layoutChild` for the parent to handle. Reaching `limits.maxCompositeDepth` (default `32`) throws a compile error immediately to stop runaway recursion.
 2. **Callback execution & output snapshot**: Reconciler allocates a fresh `owner` identity per invocation, validates inputs against the definition's schema, and calls `compile(ir, ctx, memo)`, signaling via `ctx.evaluation` whether it is requesting a **size contribution** (`contribution`) or a **full layout** (`layout`). <ApiSourceLink label="snapshotCompositeCompileResult" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={64}>`snapshotCompositeCompileResult`</ApiSourceLink> immediately validates and freezes the return value: contribution mode checks that the returned axis matches the request with finite non-negative numbers, while full layout mode requires either `children` or `patches` (plus optional `allocationBounds`, `alignmentGuides`, and schema-validated JSON `artifact`).
 3. **Preflight & recursive dispatch**: Alongside plain IR children, a callback can create three kinds of **opaque output handles** via `ctx`—bound children carrying runtime inputs (`bound`), generated `scope` handles, and `replay` handles wrapping probed layouts. Reconciler runs atomic preflight on all handles to check ownership and single-use rules, then recursively dispatches or replays outputs in order.
-
-### Contribution Mode vs Full Layout Mode
-
-In plain terms, **contribution mode** (`ctx.evaluation.kind === 'contribution'`) asks a child for its dimensions without drawing anything yet, whereas **full layout mode** (`ctx.evaluation.kind === 'layout'`) asks it to produce its real output tree once constraints are settled.
-
-For example, when an outer `GridLayout` wraps an inner horizontal `FlexLayout`, the grid first calls `ctx.measureChild(child, proposal, 'x')` to determine column widths. Reconciler invokes the inner `FlexLayout` with `ctx.evaluation = { kind: 'contribution', axis: 'x' }`, letting it sum child widths, gaps, and padding and return early without running cross-axis alignment or emitting primitives. Once column widths and row heights are fixed, `ctx.layoutChild` calls it again in `layout` mode to build the actual children and primitives.
-
-| Aspect           | Contribution Mode (`contribution`)                                                                                                                                                                          | Full Layout Mode (`layout`)                                                                                  |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| **Triggered by** | Parent calling `ctx.measureChild(..., axis)`                                                                                                                                                                | Normal tree traversal, or parent calling `ctx.layoutChild(...)`                                              |
-| **Return value** | `{ kind: 'contribution', contribution }` (requested axis `width` / `height` only), without touching parent primitives                                                                                       | `{ children }` or `{ patches }`, plus optional `allocationBounds`, `alignmentGuides`, `artifact`, and `memo` |
-| **Replayable?**  | No (emits no primitives or replay transaction; cached in the 4096-entry LRU measurement cache)                                                                                                              | When triggered by `layoutChild`, wrapped in a replay transaction that the parent can place via `ctx.replay`  |
-| **Required?**    | **Optional fast path**: omitting this branch and returning `{ children }` still works (Reconciler extracts bounds as fallback); `FlexLayout`, `GridLayout`, and `Block` implement it to skip redundant work | **Required**                                                                                                 |
 
 ### Contribution Mode vs Full Layout Mode
 
@@ -53,6 +40,7 @@ Below, rectangle `A` moves through four stages: measuring its natural width (`60
 
 Before launching an isolated evaluation, <ApiSourceLink label="createMeasureChild" path="packages/kernel/reconciler/src/execute/traverse/composite/measurement.ts" startLine={24}>`createMeasureChild`</ApiSourceLink> queries the LRU cache inside <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={168}>`CompositeCompileState`</ApiSourceLink> shared by the current root compilation:
 
+- **Paint-only short-circuit**: If the child itself declares `paintOnly: true`, `measureChild` returns a zero-size `LayoutContribution` immediately without querying the LRU cache or running an isolated probe.
 - **Composite cache key**: combines a deduplicated child content ID (`internMeasurementChild` serializes each stable child at most once), bound child input source and bindings, measurement axis (`'x' | 'y' | 'both'`), layout `proposal`, effective compile environment (inherited defaults, theme, transform chain, recursion depth), and current namespace snapshot identity (`namespaceStack.measurementIdentity`).
 - **Hit & eviction**: Cache hits promote the entry to most-recently-used and return the frozen `LayoutContribution` immediately. Misses run an isolated evaluation and store successful results up to a cap of `4096` entries (evicting the least-recently-used entry). Recoverable probe failures are never cached.
 
@@ -64,7 +52,7 @@ When a layout needs not just dimensions but also the child's compiled primitives
 
 - **Fresh workspace & forked namespace stack**: Every probe allocates its own `WorkspaceCompileState` (separate boundary cache, paint/clip registries, and warning collector) and calls `fork()` on the active `NamespaceStack`. Probes can read outer names while keeping all newly registered bindings isolated on the fork.
 - **Recoverable failures vs fatal errors**: Unresolved references (such as a missing node or offset base) or unregistered nested composites throw recoverable probe errors; `measureChild` / `layoutChild` catch them, register metadata in `failures`, and return `{ kind: 'failed', failure }` so the parent composite can fall back or explicitly rethrow. Only fatal invariant errors—such as referencing an unclosed ancestor Scope—bypass recovery and abort compilation immediately.
-- **Pending transaction bundle**: On success, Reconciler packages emitted primitives, `zIndex` values, layout contributions, top-frame namespace additions (`namespaceChanges` computed via `diffTopFrame`), resources, warnings, artifacts, and optional probe provenance into a <ApiSourceLink label="CompositeReplayTransaction" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={59}>`CompositeReplayTransaction`</ApiSourceLink>, exposing only the frozen `LayoutChildResult` (`allocationBounds`, `visualBounds`, `slotSize`, and opaque `replay` token) to the callback. The callback may then attach final `transforms` or `clip` via `ctx.replay(result, wrapper)`; discarded candidates are simply garbage-collected without leaving a trace in the parent frame.
+- **Pending transaction bundle**: On success, Reconciler packages emitted primitives, `zIndex` values, layout contributions, top-frame namespace additions (`namespaceChanges` computed via `diffTopFrame`), resources, warnings, artifacts, and optional probe provenance into a <ApiSourceLink label="CompositeReplayTransaction" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={59}>`CompositeReplayTransaction`</ApiSourceLink>, exposing only the frozen `LayoutChildResult` (`allocationBounds`, `visualBounds` computed in `'measurement'` mode so `paintOnly` primitives are excluded, `slotSize`, and opaque `replay` token) to the callback. The callback may then attach final `transforms` or `clip` via `ctx.replay(result, wrapper)`; discarded candidates are simply garbage-collected without leaving a trace in the parent frame.
 
 ## Credential Contract: Atomic Preflight & Replay Commit
 
@@ -92,13 +80,13 @@ Once preflight succeeds, <ApiSourceLink label="commitCompositeReplay" path="pack
 <ComponentPreview files="replay-commit-flow" mode="simple" type="flow" />
 
 - **Automatic re-materialization on environment drift**: If the inherited `defaults` or `theme` at the final placement differ from those captured during probing, Reconciler invokes the transaction's attached `materialize` re-probe closure to rebuild the transaction cleanly in the new environment instead of replaying stale styling.
-- **Wrapping & resource import**: Imports the probe's paint and clip resources into the main workspace and wraps replayed primitives in `GroupPrimitive` shells for any wrapper `transforms` or `clip`, reusing compiled primitives directly.
-- **Name projection & bounds transforms**: Projects probed `namespaceChanges` through final placement transforms and commits them into the parent `NamespaceStack` (so outer paths can target nodes inside the replayed child), and transforms geometries, visual `bounds`, and layout `allocations` (visual clipping updates `bounds` without shrinking `allocations`).
+- **Wrapping, participation policies & resource import**: Imports the probe's paint and clip resources into the main workspace and wraps replayed primitives in `GroupPrimitive` shells for any wrapper `transforms` or `clip`, reusing compiled primitives directly. When the composite or an ancestor sets `paintOnly` / `pointerEvents`, policies attach onto the outermost wrapper `group` when wrapped, or directly onto the replayed primitives otherwise.
+- **Name projection & bounds transforms**: In normal mode, projects `namespaceChanges` into the parent `NamespaceStack` and transforms geometries, visual `bounds`, and layout `allocations` (clipped replays recompute `visualBounds` in `'measurement'` mode, ignoring `paintOnly` primitives without shrinking `allocations`). Under `paintOnly`, `allocationBounds`, `alignmentGuides`, and `artifact` from the callback are ignored at snapshot time, and replay merges only primitives, resources, warnings, and any required local paint geometry while skipping name, bounds, and artifact publication.
 - **Metadata relocation**: Relocates warnings, domain artifacts, and provenance occurrences to the final replay output path while preserving inner expansion suffixes.
 
 ## Stateful & Patched Outputs in Incremental Sessions
 
-In incremental sessions, composites can reuse underlying generated trees (see [Incremental / Composite Reuse](/kernel/packages/reconciler/weave-composite-reuse)), retain private cross-batch state via `memo`, anchor cross-batch slot identity via `key`, and submit targeted output edits via `patches` instead of rebuilding a full `children` list on every update:
+Although the Execute track focuses on single-pass compilation, `memo` eligibility checks, `key` slot indexing, and `patches` application all run inside the `compileComposite` entry point—so this section establishes their execution contracts first (see [Weave / Composite Reuse](/kernel/packages/reconciler/weave-composite-reuse) for cross-batch instance caching and generated-tree slot reuse). In incremental sessions, composites retain private cross-batch state via `memo`, anchor cross-batch slot identity via `key`, and submit targeted edits via `patches` instead of rebuilding a full `children` list on every update:
 
 <ComponentPreview files="composite-incremental-flow" mode="simple" type="flow" />
 
@@ -160,13 +148,13 @@ Keep in mind that `patches` only describe structural edits to the composite's ow
       url: '/kernel/packages/core/composite',
     },
     {
-      title: 'Execution / Output Provenance',
+      title: 'Execute / Output Provenance',
       description:
         'See how replayed primitives, provenance records, and domain artifacts merge into the final snapshot',
       url: '/kernel/packages/reconciler/execute-artifacts',
     },
     {
-      title: 'Incremental / Composite Reuse',
+      title: 'Weave / Composite Reuse',
       description: 'Learn how createCompositeElementDispatcher reuses composite-generated trees by pages and slots',
       url: '/kernel/packages/reconciler/weave-composite-reuse',
     },

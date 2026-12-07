@@ -58,7 +58,7 @@ Two stages drive the chain: <ApiSourceLink label="resolveCoordinate" path="packa
 
 <ComponentPreview files="coordinate-flow" mode="simple" type="flow" />
 
-Boundary note: Core returns only the local coordinate `CompiledCoordinate.position`. Projecting it into world space, publishing it to the namespace, and feeding parent Scope layout belong to the caller (Reconciler's `visitCoordinate`).
+Boundary note: Core returns only the local coordinate `CompiledCoordinate.position`. Projecting it into world space, publishing it to the namespace, and feeding parent Scope layout belong to the caller (Reconciler's `visitCoordinate`). Because Coordinate produces no visual primitives or hit targets, it declares neither `paintOnly` nor `pointerEvents`, and only has publication suppressed when nested inside a `paintOnly` ancestor.
 
 ## Resolution: five position forms and static defaults
 
@@ -168,7 +168,7 @@ Both endpoints of `between` are <ApiSourceLink label="AbsoluteTargetSchema" path
       url: '/kernel/packages/core/path',
     },
     {
-      title: 'Execution / Traversal & Assembly',
+      title: 'Execute / Traversal & Assembly',
       description: 'Follow how Reconciler publishes CompiledCoordinate into the namespace and parent layout',
       url: '/kernel/packages/reconciler/execute-traversal',
     },

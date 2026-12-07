@@ -16,6 +16,7 @@ description: 纵贯 Composite 在 Core 中的绑定解析与双向编译协议�
 IRComposite
 ├── id / key
 ├── namespace / type
+├── paintOnly / pointerEvents
 └── ...domainFields (JSON)
 ```
 
@@ -48,11 +49,12 @@ CompositeEvaluationResult
 </DocColumn>
 </DocColumns>
 
-按字段职责，Composite 协议中的数据可分为三类：
+按字段职责，Composite 协议中的数据可分为四类：
 
 | 分类           | 属性                                                                                              | 说明                                                                                               |
 | -------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | **身份与路由** | `id`、`key`、`namespace`、`type`                                                                  | 标记场景地址与同父槽位，并按两级键查找注册定义；解析期完成绑定，不发布几何轮廓                     |
+| **参与策略**   | `paintOnly`、`pointerEvents`                                                                      | 控制整棵复合输出的语义参与与指针命中；进入领域 Schema 前自动剥离，由宿主传播至全部输出根           |
 | **领域载荷**   | 领域 JSON 扩展字段                                                                                | 承载具体领域组件的配置与数据；解析期经组件自带规则校验并整理，作为只读输入传入编译回调             |
 | **编译产出**   | `children` / `patches`、`contribution`、`allocationBounds`、`alignmentGuides`、`artifact`、`memo` | 按求值模式返回子图、局部补丁或单轴尺寸贡献，并可附带领域产物与跨轮私有缓存，经预检后由宿主原子提交 |
 
@@ -67,7 +69,7 @@ CompositeEvaluationResult
 <ComponentPreview files="composite-resolve" mode="simple" type="code" />
 
 1. **两级键查表**（<ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={8}>`bindComposite`</ApiSourceLink>）：按 `namespace` 和 `type` 在注册表中查找组件定义；找不到时返回未注册状态，交给上层按正常编译或试算场景分别处理。
-2. **载荷校验**（<ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={27}>`resolveComposite`</ApiSourceLink>）：找到定义后，用组件自带的校验规则解析领域配置；若载荷不合法，按可恢复试算失败处理，避免一次坏候选打断父容器的整体布局试算。
+2. **载荷校验**（<ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={27}>`resolveComposite`</ApiSourceLink>）：找到定义后，先经 `providerElementPayload` 剥离由编译器消费的外层 `paintOnly` / `pointerEvents`，再用组件自带的校验规则解析领域配置；若载荷不合法，按可恢复试算失败处理，避免一次坏候选打断父容器的整体布局试算。
 
 ## 编译协议：`CompositeCompileContext` 与双向协作
 

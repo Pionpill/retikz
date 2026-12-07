@@ -1,0 +1,136 @@
+---
+title: DOM 挂载
+description: 使用 @retikz/vanilla/dom 挂载 SVG 或 Canvas 视图、替换场景、水合交互事件、控制动画并复用 DOM 渲染目标
+---
+
+`@retikz/vanilla/dom` 是专为浏览器环境拆分的独立子入口，负责把 `InputScene` 或 Core `IRScene` 挂载到真实 DOM 容器中，并围绕返回的 `SceneView` 事务式地管理后续场景替换、事件水合、动画控制与资源释放。把这部分能力隔离到 `/dom` 子入口，可确保从 `@retikz/vanilla` 根入口导入的 SSR 与构建脚本不会触碰浏览器全局对象。
+
+## 挂载视图
+
+从 `@retikz/vanilla/dom` 导入 `mountSceneView`，传入目标容器、场景源（`InputScene` 或 `IRScene`）与可选配置即可在浏览器中挂载视图：
+
+```ts
+import { node, path, scene } from '@retikz/vanilla';
+import { mountSceneView } from '@retikz/vanilla/dom';
+
+const diagram = scene([
+  node({ id: 'a', position: [0, 0], text: 'Click me' }),
+  node({ id: 'b', position: [160, 0], text: 'Next' }),
+  path({ id: 'edge', way: ['a', 'b'], arrow: '->' }),
+]);
+
+const view = mountSceneView(document.querySelector('#diagram')!, diagram, {
+  width: 480,
+  compile: { padding: 12 },
+  handlers: {
+    a: { onClick: () => console.log('clicked node a') },
+  },
+});
+```
+
+## 挂载配置与后端选择
+
+`MountOptions` 扩展自 Vanilla 与 `@retikz/react` 共享的 `SceneViewOptions`（`{ renderer, width, height, idPrefix, animate, snapshotAt, handlers, compile, reconciler }`），并额外增加 `rendererFactory` 与 `canvas` 两项 DOM 专属选项：
+
+**共享视图选项重点**：
+
+- `renderer`：缺省为 `'svg'`，返回 `SceneView<SVGSVGElement>`；传入 `'canvas'` 返回 `SceneView<HTMLCanvasElement>`。当后端在运行期动态决定时，传入普通 `MountOptions` 变量，返回类型为 `SceneView<SVGSVGElement | HTMLCanvasElement>`。
+- `idPrefix`：SVG 资源 ID 前缀，缺省为 `'r'`。同一页面挂载多个包含渐变、图案、阴影或裁剪的 SVG 视图时，应传入互不相同的前缀避免 ID 冲突。
+
+**DOM 专属选项**：
+
+- `rendererFactory`：自定义底层渲染器工厂，缺省使用 `@retikz/render` 内置实现。
+- `canvas.devicePixelRatio`：挂载时显式指定 Canvas 设备像素比；省略或非正有限数时依次回退到 `globalThis.devicePixelRatio` 与 `1`。
+
+<ComponentAlert
+  type="warn"
+  title="挂载时固化的配置"
+  description="compile、renderer、reconciler（包含 mode 与 updateStrategy）、rendererFactory、canvas.devicePixelRatio、width、height 与 idPrefix 都在挂载时确定。需要更换其中任一项时，请先调用 view.dispose() 再重新挂载。"
+/>
+
+## 视图生命周期与事务更新
+
+`mountSceneView()` 会在容器末尾插入根元素（`<svg>` 或 `<canvas>`）并返回 `SceneView` 实例，常用成员如下：
+
+| 成员                             | 用途                                      | 语义要点                                    |
+| -------------------------------- | ----------------------------------------- | ------------------------------------------- |
+| `view.root`                      | 访问挂载的 `<svg>` 或 `<canvas>` 元素     | 释放时自动从 DOM 移除                       |
+| `view.compileResult`             | 读取最近一次成功提交的 `CompileResult`    | 包含 `scene` 与 `artifacts`                 |
+| `view.animation`                 | 读取当前帧的动画控制器                    | 来自底层 `RenderTarget` 当前状态            |
+| `view.replace(source, options?)` | 用新的 `InputScene` 或 `IRScene` 替换场景 | 原子提交；失败保留旧帧与原动画配置          |
+| `view.hydrate({ handlers })`     | 追加一组按图元 ID 绑定的事件处理器        | 返回幂等 `{ dispose }` 句柄，仅解除本次注册 |
+| `view.diagnostics()`             | 读取并清空当前视图会话诊断                | 返回 `ReadonlyArray<ReconcilerDiagnostic>`  |
+| `view.dispose()`                 | 释放会话、取消系统偏好订阅并移除根元素    | 重复调用安全，不会二次卸载                  |
+
+### 替换场景与回滚
+
+`view.replace(source, options?)` 接收完整 `InputScene` 或 `IRScene`，可选的 `options`（`ViewUpdateOptions`）允许在同一帧内原子切换 `{ animate, snapshotAt }`：
+
+```ts
+// 构造新场景并定格在 500ms 截帧
+const nextDiagram = scene([
+  node({ id: 'a', position: [0, 0], text: 'Updated' }),
+  node({ id: 'b', position: [180, 0], text: 'Next' }),
+  path({ id: 'edge', way: ['a', 'b'], arrow: '->' }),
+]);
+view.replace(nextDiagram, { snapshotAt: 500 });
+```
+
+如果归一化、编译或目标提交抛错，`SceneView` 会把动画配置恢复到调用前状态并保留上一帧画面；若底层自定义渲染目标在回滚阶段本身也抛错（`view.diagnostics()` 中会出现提交回滚诊断），则应调用 `view.dispose()` 后重新挂载视图。
+
+### 增量事件水合
+
+初始挂载配置中的 `handlers` 从首帧生效；后续还可以随时通过 `view.hydrate({ handlers })` 注册额外交互，事件上下文始终跟随当前已提交的场景：
+
+```ts
+const handle = view.hydrate({
+  handlers: {
+    b: { onPointerEnter: () => console.log('hover b') },
+  },
+});
+
+// 仅解除这一次注册，不影响挂载时的初始 handlers
+handle.dispose();
+```
+
+`hydrate()` 与 `handle.dispose()` 仅通过 `updateTarget()` 刷新渲染目标，不重新编译场景；如果目标提交失败，事件注册表会自动恢复到修改前状态。
+
+## 动画、系统偏好与尺寸自适应
+
+- **动画与减弱动态效果**：当 `animate` 与 `snapshotAt` 都未显式指定时，`SceneView` 会自动订阅系统的 `prefers-reduced-motion` 变化，并只刷新渲染目标而不重编译场景；一旦显式传入 `animate` 或 `snapshotAt`（`snapshotAt` 优先于 `animate`），系统偏好订阅会自动取消。视图调用 `dispose()` 时也会自动清理订阅。
+- **SVG 与 Canvas 尺寸同步**：每次成功提交后，视图内部调用 `@retikz/render/runtime` 的 `computeDisplaySize(scene.layout, width, height)` 同步宿主尺寸（仅传单轴尺寸时按内容比例自动补齐另一轴）。SVG 直接写入 `width` / `height` 属性；Canvas 设置 `object-fit: contain` 以及 `contain: size`、`contain-intrinsic-size` 与 `aspect-ratio`，使固有尺寸独立于 DPR 位图分辨率，同时不抢占调用方通过 CSS 设置的 `width` / `height`。
+
+## 复用 `createDomRenderTarget` 对接自定义宿主
+
+如果你正在编写 Vue、Svelte 或自定义组件封装，希望自己管理 DOM 根元素与编译会话，而不想由 `mountSceneView` 创建元素，可以直接调用 `createDomRenderTarget()`。它返回一个 `@retikz/render/runtime` `RenderTarget`（包含接入 `SceneRuntime` 的 `.target` 与读取当前帧状态及动画控制的 `.read()`）：
+
+```ts
+import { node, scene, SceneRuntime } from '@retikz/vanilla';
+import { createDomRenderTarget } from '@retikz/vanilla/dom';
+
+const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+const diagram = scene([node({ id: 'a', position: [0, 0], text: 'Custom host' })]);
+
+const runtime = SceneRuntime.fromInput(diagram, {
+  createTarget: () =>
+    createDomRenderTarget(
+      // 顶层与 immutableOptions 均以 backend 判别 SVG / Canvas 联合分支
+      { backend: 'svg', host: svg, immutableOptions: { backend: 'svg', idPrefix: 'custom' } },
+      // 每次提交实时读取宿主配置：handlerContributions 为带注册序号的事件表数组
+      () => ({ handlerContributions: [], animation: { enabled: true } }),
+    ).target,
+});
+```
+
+`createDomRenderTarget()` 不创建 DOM 元素也不创建编译会话，同时为 Canvas 自动处理 `devicePixelRatio` 合法化回退。`@retikz/react` 的客户端宿主接线同样建立在这一能力之上。
+
+## 错误与限制
+
+- **实例方法绑定**：`SceneView` 的方法依赖实例 `this`；把清理函数交给框架回调（如 `useEffect` 返回值）时，请写成 `() => view.dispose()`，不要直接传递 `view.dispose`。
+- **禁止原地修改配置与事件表**：视图存活期间，不要原地修改已传入的 `compile`、`handlers` 或自定义定义对象；需要更新事件请调用 `view.hydrate()`，需要更改 `compile` 等挂载期固化选项或 Composite schema 请先 `view.dispose()` 后重新挂载。
+- **浏览器环境要求**：不要在服务端渲染流程中导入 `@retikz/vanilla/dom`；SSR 导出请使用根入口的 `renderToSvg()`。
+
+## 延伸阅读
+
+- [编译与会话](/kernel/packages/vanilla/runtime)：深入了解底层 `SceneRuntime`、增量更新与 `LayerStack`
+- [实现原理](/kernel/packages/vanilla/mechanism)：查看 `SceneView` 与 `SceneRuntime` 的事务提交及回滚时序

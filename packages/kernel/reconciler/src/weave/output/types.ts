@@ -1,5 +1,4 @@
-import type { GroupPrimitive, IRAnimationTrack, Scene, ScenePrimitive, SceneResources } from '@retikz/core';
-import type { BoundsRect } from '@retikz/math';
+import type { GroupPrimitive, Scene, ScenePrimitive } from '@retikz/core';
 
 import type { SceneIdentity } from '../../execute';
 import type { WeaveEntry } from '../shared';
@@ -25,20 +24,26 @@ export type ScenePrimitiveOwn =
   | Exclude<ScenePrimitive, GroupPrimitive>
   | (Omit<GroupPrimitive, 'children'> & { children?: never });
 
-/** 相对已提交场景的单条输出变更 */
+/** 场景根级变更；省略字段表示相对基线未变化 */
+export type SceneRootPatch = Readonly<Partial<Omit<Scene, 'primitives'>>>;
+
+/** 相对已提交场景的单条图元输出变更 */
 export type SceneOutputPatch =
   | Readonly<{ kind: 'insert'; parent: SceneIdentity; before?: SceneIdentity; subtree: SceneSubtree }>
   | Readonly<{ kind: 'remove'; identity: SceneIdentity }>
   | Readonly<{ kind: 'move'; identity: SceneIdentity; parent: SceneIdentity; before?: SceneIdentity }>
-  | Readonly<{ kind: 'update'; primitive: ScenePrimitiveOwn } & SceneBinding>
-  | Readonly<{ kind: 'setLayout'; layout: BoundsRect }>
-  | Readonly<{ kind: 'setResources'; resources: SceneResources }>
-  | Readonly<{ kind: 'setAnimations'; animations: ReadonlyArray<IRAnimationTrack> }>;
+  | Readonly<{ kind: 'update'; primitive: ScenePrimitiveOwn } & SceneBinding>;
 
 /** 渲染提交消息；快照建立基线，补丁只携带相对指定基线的有序变化 */
 export type SceneCommit =
   | Readonly<{ kind: 'snapshot'; revision: number; scene: Scene; identities: ReadonlyArray<SceneBinding> }>
-  | Readonly<{ kind: 'patch'; baseRevision: number; revision: number; patches: ReadonlyArray<SceneOutputPatch> }>;
+  | Readonly<{
+      kind: 'patch';
+      baseRevision: number;
+      revision: number;
+      patches: ReadonlyArray<SceneOutputPatch>;
+      root?: SceneRootPatch;
+    }>;
 
 /** 只在事务成功后发布与消息对应的下一版匹配基线 */
 export type PreparedWeaveSceneOutput = Readonly<{ message: SceneCommit; publish: () => void }>;

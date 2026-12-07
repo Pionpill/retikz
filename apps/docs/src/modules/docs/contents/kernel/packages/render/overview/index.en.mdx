@@ -30,7 +30,7 @@ Import host integration from `@retikz/render/runtime`. A third-party `RendererFa
 
 ### Scene snapshots
 
-Import `SceneCommit`, `SceneOutputPatch`, and `SceneBinding` from `@retikz/reconciler`. A snapshot binds each primitive to an identity and semantic owner in drawing-tree preorder. Incremental messages identify the committed baseline by `baseRevision` and the next version by `revision`. The readable `SceneRuntimeSnapshot` belongs to `@retikz/render/runtime`.
+Import `SceneCommit`, `SceneOutputPatch`, `SceneRootPatch`, and `SceneBinding` from `@retikz/reconciler`. A snapshot binds each primitive to an identity and semantic owner in drawing-tree preorder. Incremental messages identify the committed baseline by `baseRevision` and the next version by `revision`, carrying ordered primitive operations in `patches` and optional scene-root updates (`layout`, `resources`, `animations`) in `root`. The readable `SceneRuntimeSnapshot` belongs to `@retikz/render/runtime`.
 
 A `SceneIdentity` contains only a `path`. Paths are compared segment by segment, in order, rather than joined into a string. A topology node’s `identity` identifies a specific primitive, while its `semanticOwner` identifies the entity that produced it. Multiple primitives from the same entity share the latter.
 

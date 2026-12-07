@@ -8,7 +8,7 @@ description: 跟随一次全量编译，看 Reconciler 如何编排 Core 计算�
 <ComponentAlert
   type="tip"
   title="阅读约定"
-  description="除非特别说明，执行组 5 篇均以全量编译为主线；增量编译的缓存复用与依赖传播差异在 Weave 组展开。"
+  description="除非特别说明，执行组 5 篇均以单次全量编译为主线（复合求值末尾会一并交代 compileComposite 入口支持的增量 memo / key / patches 契约）；完整的增量缓存复用与依赖传播在 Weave 组展开。"
 />
 
 ## 全量编译主链

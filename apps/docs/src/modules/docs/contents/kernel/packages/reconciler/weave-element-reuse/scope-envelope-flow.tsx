@@ -40,7 +40,7 @@ const ScopeEnvelopeFlow: FC<ScopeEnvelopeFlowProps> = props => {
           ]}
         />
 
-        <FlowLayout id="envelope-paths" kind="linear" direction="down" gap={14} itemWidth="match-largest">
+        <FlowLayout id="envelope-paths" kind="linear" direction="down" gap={32} itemWidth="match-largest">
           <FlowEntities
             items={[
               { id: 'fast', role: 'activity', text: lines(t.fast), kind: LogicFigureEntityKind.Important },

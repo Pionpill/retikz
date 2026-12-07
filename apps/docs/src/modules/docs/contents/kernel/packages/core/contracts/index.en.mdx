@@ -71,6 +71,8 @@ export const CellStyleSchema = strictObject({
 });
 ```
 
+Cross-element participation and hit-testing policies follow the same atomic pattern: <ApiSourceLink label="ElementParticipationSchema" path="packages/kernel/core/src/schemas/scene/participation.ts" startLine={5}>`ElementParticipationSchema`</ApiSourceLink> (typed as <ApiSourceLink label="IRElementParticipation" path="packages/kernel/core/src/schemas/scene/participation.ts" startLine={11}>`IRElementParticipation`</ApiSourceLink>) defines two orthogonal top-level flags—`paintOnly?: true` (draw without publishing names, bounds, layout contributions, or domain artifacts) and `pointerEvents?: 'none'` (disable pointer targeting on the primitive and its subtree without changing layout or references). `Node`, `Path`, `Scope`, and `Composite` spread both fields directly onto their top-level schemas; `Coordinate` emits no visual or hit-testing output, so it omits both flags and only has publication suppressed inside a `paintOnly` ancestor.
+
 ### Layered DSLs and target audiences
 
 IR and Schema form the foundational contract, designed primarily for unambiguous structure so **LLMs can interpret and generate scenes reliably**. Human-facing packages such as `@retikz/vanilla` and `@retikz/react` build ergonomic authoring layers on top—offering shorthands such as `position={[0, 0]}`, `way={['A', 'B']}`, and `arrow="->"` alongside idiomatic framework APIs. Regardless of the authoring surface, every DSL lowers into the same serializable IR before entering Core and Reconciler compilation:

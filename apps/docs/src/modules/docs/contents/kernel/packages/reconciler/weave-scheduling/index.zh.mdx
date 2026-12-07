@@ -1,19 +1,83 @@
 ---
 title: 增量 / 依赖调度
-description: 理解 Weave 如何录制实际引用读取、用同步任务队列按需拉起生产者、按读取粒度止停传播，并沿祖先重装贡献与分片预热
+description: 理解 Weave 如何用拓扑依赖图精确圈定受影响元素、通过同步任务队列按需拉起生产者、按读取粒度止停传播，并沿祖先重装贡献与分片预热
 ---
 
-[增量 / 状态事务](/kernel/packages/reconciler/weave-state)给出了初始受影响集合，[增量 / 元素复用](/kernel/packages/reconciler/weave-element-reuse)与[增量 / 复合复用](/kernel/packages/reconciler/weave-composite-reuse)决定了单个条目重跑时能省掉哪些 Core 计算。剩下的核心问题是**传播与组装**：假设本批只把节点 `A` 的最小尺寸从 `40` 调到 `80`，另有两条路径以 `A` 为起点——一条从 `A` 的中心出发，另一条从朝向终点的边界出发。`A` 的声明只改了一处，Weave 凭什么只重算边界路径而不碰中心路径，又怎样把局部新贡献重新拼回整棵场景树？
+[增量 / 状态事务](/kernel/packages/reconciler/weave-state)给出了双槽状态树与本批初始受影响集合。接下来要回答的核心问题是：**谁受影响、何时重算、何时止停**。本篇沿着拓扑依赖图、实际读取录制、同步任务队列与贡献重装展开整个调度骨架；至于单条目被唤醒后如何省掉内部计算，则在随后的[增量 / 元素复用](/kernel/packages/reconciler/weave-element-reuse)与[增量 / 复合复用](/kernel/packages/reconciler/weave-composite-reuse)展开。
+
+## 设计思路：拓扑关系与按需调度
+
+画面中某一个元素发生改动时，增量编译器面对两个现实难题：既不能把整张图推倒重算，也不能仅凭静态声明去盲目猜测波及范围——很多依赖（例如相对定位指向哪个节点、连线连到哪条边、容器包络是否跟着撑大）只有在真实求值时才能确定。
+
+为了**精确知道哪些元素需要更新**，Weave 把依赖调度拆成四步闭环（实线表示主推进路径，虚线表示结果未变时的止停短路）：
+
+<ComponentPreview files="scheduling-concept-flow" mode="simple" type="flow" />
+
+1. **先记账**（拓扑依赖图）：首次编译时一边计算一边记录“谁读取了谁、读取了哪一部分几何”，把元素间的生产与消费关系沉淀成一张双向拓扑图。
+2. **按需拉起**（同步推进）：发生局部编辑时只把直接改动的元素标脏；如果下游在求值时刚好读到一个尚未算完的上游，就在当前调用栈里立刻把它拉起算完，保证每次读取拿到的都是最新结果。
+3. **精准止停**（按读取内容核对）：上游算完后，并不无脑重算所有下游，而是逐个核对下游**实际读取的那部分几何**有没有变；没变就当场止停传播，直接沿用旧产出。
+4. **局部重装**（复用其余兄弟）：只有真正重算过的元素会生成新的局部贡献，外层容器与根场景直接把这些局部新贡献和未变兄弟的旧产出拼回完整画面。
+
+<ComponentAlert
+  type="tip"
+  title="与 Vue 响应式思路的对照"
+  description="Weave 的“运行时记账 → 变更精准触发 → 结果未变止停”灵感源自 Vue 等细粒度响应式系统。不同之处在于：Vue 需要用 Proxy 拦截任意 JavaScript 对象的动态属性读写；而 Weave 面向受控的绘图 IR，元素间的依赖关系与读取粒度（position、锚点、boundary、layout 与继承上下文）都是明确且有限的，直接在受控查询入口记录条目级拓扑边，无需 Proxy 代理，也更容易按具体几何粒度精准止停。"
+/>
 
 ## 调度主链概览
 
-下图展示了一次增量调度从 `WeaveTracker.requestedEntries` 初始受影响集合到输出组装与后台预热的主干流转（实线为常规推进与组装，虚线为按需同步拉起、止停短路与提交后可选预热）：
+把上面的设计思路落到具体模块，一次增量调度从 `WeaveTracker.requestedEntries` 初始受影响集合推进到输出组装与后台预热的主链如下（实线为常规推进与组装，虚线为按需同步拉起、止停短路与提交后可选预热）：
 
 <ComponentPreview files="weave-queue-flow" mode="simple" type="flow" />
 
+## 各元素的拓扑依赖与消费关系
+
+在依赖图中，五类作者元素（`Coordinate`、`Node`、`Path`、`Scope`、`Composite`）各自通过统一的状态槽（`dependencies`、`referenceReads`、`consumers` 以及上下文/产出通道）接入调度网络，但上下游边界各不相同。
+
+### Coordinate
+
+Coordinate 在依赖图中扮演纯位置参考点的角色：既可能依赖上游已有元素和外部配置来算出自己的位置，也会把算出的位置提供给下游元素与容器使用。具体分为三类关系：
+
+- **依赖**：受坐标表达式所引用的目标元素影响，例如通过相对定位或极坐标原点指向的已有 Node、Coordinate 或命名 Scope；只要这些目标的位置或边界变化，当前坐标就需要重新校验。
+- **消费**：坐标求值后会向当前命名空间发布命名参考点，供同层或后续的 Path 端点以及使用相对定位的 Node、Coordinate、Scope 引用；同时也会把位置汇总给直接父 Scope，参与包络计算与布局分配。
+- **上下文**：除元素自身声明外，还受两处环境配置影响——解析阶段依赖全局布局默认间距 `nodeDistance`（用于补全未显式填写偏移量的相对定位），编译与位置发布阶段依赖祖先 Scope 累积的坐标变换（平移、缩放、旋转等）；由于不产出视觉图元，主题模式与节点、路径的默认样式变化都不会波及它。当位于纯绘制 Scope 内且祖先不需要局部包络几何（`!collectPaintGeometry`）时，调度器直接跳过 `resolve` 与 `compile`，不发布任何名称绑定。
+
+### Node
+
+Node 既通过 `referenceReads` 和继承链消费上游定位与样式，又对外发布名称几何与局部布局包围盒供下游读取：
+
+<ComponentPreview files="node-topology-block" mode="simple" type="code" />
+
+### Path
+
+Path 在延迟的 `output` 阶段读取各类命名目标与外层环境，自身不对外发布名称，编译产物直接交由父 Scope 与根场景汇总：
+
+<ComponentPreview files="path-topology-block" mode="simple" type="code" />
+
+### Scope
+
+Scope 处于容器树枢纽位置：向下向后代传递继承样式与变换链，向外发布包络几何供引用，并向上向父容器交付封闭子输出：
+
+<ComponentPreview files="scope-topology-block" mode="simple" type="code" />
+
+从上图可以看到，同一个子元素既出现在 Scope 的下游（消费继承环境），又出现在 Scope 的上游（向 Scope 贡献局部几何），但两者**不会形成依赖环**——因为 Scope 的完整执行被严格拆成单向的三段：
+
+1. **上下文继承**（进入前）：Scope 先只依赖自身配置与父级环境，合并出新的默认样式、主题、变换链以及 `paintOnly` / `collectPaintGeometry` 参与状态并向下分发；此时完全不读取任何子项几何。这一步能否命中复用（包括 `paintOnly` 是否切换、以及纯绘制 Scope 是否改变 `positionTarget` 存在性），直接决定后代元素能否拿到稳定的上下文引用，避免整棵子树因上下文波动被唤醒。
+2. **元素编译**：后代元素消费这份继承上下文，各自完成 `resolve`、`compile` 与 `prepare` 切片复用，并产出自身的局部几何与图元。
+3. **包络与收尾**（返回后）：等直接子项全部算完后，Scope 再收集子项几何计算容器包络、裁剪并对外发布，不再反向改写进入前已经下发的继承上下文；如果子项复用后几何没有变化，这一步的包络与裁剪也能随之短路复用。
+
+### Composite
+
+复合组件作为作者树上的不透明更新边界，在 `prepare` 与 `output` 两个阶段与外部元素、继承上下文及父容器交互：
+
+<ComponentPreview files="composite-topology-block" mode="simple" type="code" />
+
+- **Composite 消费谁**：消费自身输入 `origin.own`、运行时输入绑定 `bindings`、祖先 `Scope` 继承环境（变换链、默认样式、主题、父布局提案），以及在 `prepare` 与 `output` 两个阶段通过 `referenceReads` 读取到的外部命名元素。
+- **谁消费 Composite**：父 `Scope` 在准备期消费其局部几何（`geometries` / `publications`）参与包络计算，在输出期消费其完整图元、绑定与领域产物（`artifacts`）；同层或下游的 `Path`、相对定位元素与其他复合组件消费它发布的生成名称绑定。
+
 ## 名称绑定与实际读取录制
 
-先看上述两条路径的起点声明：
+以两条同样引用节点 `A`、但连接方式不同的路径为例：
 
 ```ts
 // 两条路径的起点，终点均为 [100, 0]
@@ -41,11 +105,11 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 
 <ComponentPreview files="weave-schedule" mode="simple" type="code" />
 
-`WeaveTaskQueue` 是一条同步就绪队列，避免用异步回调或重放机制模拟等待：
+`WeaveTaskQueue` 在当前调用栈上同步推进任务，包含四项核心操作：
 
 | 队列操作              | 行为与守卫                                                                                                                                    |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `request(address)`    | 登记 `(entry, phase)` 任务；同批重复登记自动去重，不重复入队                                                                                  |
+| `request(address)`    | 登记 `(entry, phase)` 任务；同批重复登记自动去重                                                                                              |
 | `invalidate(address)` | 若已完成阶段的输入再次变化，将状态重置为 `pending` 重新入队；若目标正在运行则直接报 `invalidated-running` 错误                                |
 | `require(address)`    | 同步拉起未完成的上游生产者：已完成直接返回；未完成则在当前调用栈立即执行；若命中 `active` 活动栈说明形成真实依赖环，立刻抛出 `cycle` 编译错误 |
 | `flush()`             | 按游标顺序推进 `ready` 队列，包括执行过程中新追加的任务；已被 `require` 提前完成的任务出队时直接跳过；任一阶段失败即封闭整批候选              |
@@ -54,14 +118,18 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 
 ## 按读取粒度精准止停传播
 
-当 `A` 的 `compile` 阶段完成（即几何与名称绑定均已就绪），队列触发 <ApiSourceLink label="notifyConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={138}>`notifyConsumers`</ApiSourceLink>。它遍历 `A.consumers`，逐条取出消费者在 `dependencies` 中记录的通道列表，调用 <ApiSourceLink label="compareReferenceGeometry" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={20}>`compareReferenceGeometry`</ApiSourceLink> 比较 `A` 上次提交与本批产出的几何差异：
+当 `A` 的 `compile` 阶段完成（即几何与名称绑定均已就绪），队列触发 <ApiSourceLink label="notifyConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={138}>`notifyConsumers`</ApiSourceLink>，沿三条规则裁剪下游传播（虚线表示命中止停短路，实线表示定向唤醒）：
+
+<ComponentPreview files="cutoff-propagation-flow" mode="simple" type="flow" />
+
+对于普通消费者，`notifyConsumers` 遍历 `A.consumers`，逐条取出消费者在 `dependencies` 中记录的通道列表，调用 <ApiSourceLink label="compareReferenceGeometry" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={20}>`compareReferenceGeometry`</ApiSourceLink> 比较 `A` 上次提交与本批产出的几何差异：
 
 - **`'position'` 读取**（例如只读点位的相对定位或坐标引用）：只比较引用中心坐标。
 - **显式锚点读取**（`{ anchor, boundary }`）：分别求新旧锚点坐标并比对（比较本身不发布诊断，出错则保守判定为已变化）。
 - **`'boundary'` 读取**：比较形状/边界定义身份、矩形、边距与参数。
 - **`'layout'` 读取**：比较局部 `geometries` 结构。
 
-回到开头的例子：`A` 中心未动，最小尺寸从 `40` 增大到 `80`：
+以前文两条路径为例，当节点 `A` 中心未动、仅最小尺寸从 `40` 增大到 `80` 时：
 
 | 消费者路径   | 读取粒度               | 新旧几何比对结果 | 调度动作                                                                                                                                                                                              |
 | ------------ | ---------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -79,14 +147,18 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 
 每个完成计算的条目都会通过 <ApiSourceLink label="captureWeaveContribution" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={46}>`captureWeaveContribution`</ApiSourceLink> 把图元、`zIndex`、名称绑定、领域产物（`artifacts`）、仅与图元关联的局部资源、按来源路径索引的诊断和可选来源快照（开启 `captureProvenance` 时捕获）保存为 `WeaveContribution`。重装祖先 Scope 或根场景时，未变化的兄弟条目通过 <ApiSourceLink label="materializeWeaveOutput" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={94}>`materializeWeaveOutput`</ApiSourceLink> 直接复用其已物化的图元与资源。
 
-对于包含大量顶层元素的场景，<ApiSourceLink label="collectWeaveRootBlocks" path="packages/kernel/reconciler/src/weave/schedule/root-output.ts" startLine={13}>`collectWeaveRootBlocks`</ApiSourceLink> 还会把根 `children` 按每块 **32 个条目**缓存为 `outputBlocks`：
+对于包含大量顶层元素的场景，<ApiSourceLink label="collectWeaveRootBlocks" path="packages/kernel/reconciler/src/weave/schedule/root-output.ts" startLine={13}>`collectWeaveRootBlocks`</ApiSourceLink> 还会把根 `children` 按每块 **32 个条目**缓存为 `outputBlocks`（虚线为干净分块直接复用，实线为脏块局部重建）：
+
+<ComponentPreview files="root-blocks-flow" mode="simple" type="flow" />
 
 - 当未开启 `captureProvenance` 且顶层条目数不少于 `32` 时，普通单点编辑只需重建包含受影响条目的那几个 32 项块，其余干净块直接拼接已合并好的 `primitives` 与 `bounds`。
 - 只要某块内所有条目都没有非零 `zIndex`、领域产物、资源或诊断，该块就能保持缓存；如果全部分块均命中，甚至可以直接跳过根层的 `zIndex` 排序与边界累加，直接交付完整结果。
 
 ### DeferredPreparation：首屏 4 ms 分片预热
 
-在增量首次挂载时，未受祖先变换影响的纯字面量路径为了加速首屏渲染，会先跳过同步构建 `CompiledPath.targets`（供后续增量更新按步骤复用的路径目标映射表），转而把懒构建闭包登记到 <ApiSourceLink label="DeferredPreparation" path="packages/kernel/reconciler/src/reconcile/deferred.ts" startLine={7}>`DeferredPreparation`</ApiSourceLink>：
+在增量首次挂载时，未受祖先变换影响的纯字面量路径为了加速首屏渲染，会先跳过同步构建 `CompiledPath.targets`（供后续增量更新按步骤复用的路径目标映射表），转而把懒构建闭包登记到 <ApiSourceLink label="DeferredPreparation" path="packages/kernel/reconciler/src/reconcile/deferred.ts" startLine={7}>`DeferredPreparation`</ApiSourceLink>（实线为常规预热推进，虚线为新发布或销毁时的取消路径）：
+
+<ComponentPreview files="deferred-warmup-flow" mode="simple" type="flow" />
 
 - **提交后才启动**：候选准备期间只 `enqueue` 不执行；只有当会话正式发布成功后，才调用 `start()` 通过 `setTimeout(..., 0)` 在空闲帧分片执行，每片最多运行 **4 ms** 即把控制权让回宿主事件循环。
 - **安全与生命周期隔离**：在 Node 环境下调用 `timer.unref()` 防止后台预热阻塞进程退出；若某条预热任务抛错则静默忽略，待真正读取时按同步语义重试；一旦会话执行任何后续发布（`replace`、`update`、`updateTarget`）或 `dispose()`，都会立刻调用 `cancel()` 清理定时器并丢弃剩余任务。
@@ -96,6 +168,16 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 <LinkedSections
   items={[
     {
+      title: '增量 / 元素复用',
+      description: '进入下一篇，看基础元素被唤醒入队后如何按三层漏斗与 prepare 缓存局部重编',
+      url: '/kernel/packages/reconciler/weave-element-reuse',
+    },
+    {
+      title: '增量 / 复合复用',
+      description: '看复合组件被唤醒后如何走两段式整块重放、闭合分页与 SlotCursor 槽位复用',
+      url: '/kernel/packages/reconciler/weave-composite-reuse',
+    },
+    {
       title: '增量 / 场景补丁',
       description: '看重装完成的贡献如何经 WeaveSceneOutput 快路径与 LIS 差分算出最小 SceneOutputPatch',
       url: '/kernel/packages/reconciler/weave-diff',
@@ -104,11 +186,6 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
       title: '协调 / 会话目标',
       description: '看 SceneReconciler 如何管理 DeferredPreparation 的启动与取消时机',
       url: '/kernel/packages/reconciler/reconcile-session',
-    },
-    {
-      title: '增量 / 元素复用',
-      description: '回看基础元素被唤醒入队后如何按三层漏斗与 prepare 缓存局部重编',
-      url: '/kernel/packages/reconciler/weave-element-reuse',
     },
   ]}
 />

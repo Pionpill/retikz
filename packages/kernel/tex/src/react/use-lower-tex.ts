@@ -72,15 +72,19 @@ const getOrCreateEngineEntry = (extensions: Array<MathJaxExtension>, engineKey: 
  * ```tsx
  * import type { FC } from 'react';
  *
- * import { Layout } from '@retikz/react';
+ * import { Layout, Node } from '@retikz/react';
  * import { MathJaxProfile } from '@retikz/tex';
  * import { useLowerTex } from '@retikz/tex/react';
  *
  * const Formula: FC = () => {
  *   const lowerTexState = useLowerTex({ profile: MathJaxProfile.Math });
- *   if (lowerTexState.status !== 'ready') return <Layout>{null}</Layout>;
+ *   if (lowerTexState.status !== 'ready') return null;
  *
- *   return <Layout compile={{ lowerTex: lowerTexState.lowerTex }}>{'$x^2$'}</Layout>;
+ *   return (
+ *     <Layout compile={{ lowerTex: lowerTexState.lowerTex }}>
+ *       <Node position={[0, 0]}>{'$x^2$'}</Node>
+ *     </Layout>
+ *   );
  * };
  * ```
  */

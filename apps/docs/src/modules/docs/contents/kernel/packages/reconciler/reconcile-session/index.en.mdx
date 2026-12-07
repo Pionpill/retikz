@@ -1,9 +1,9 @@
 ---
-title: Coordination / Session & Target
+title: Reconcile / Session & Target
 description: Understand SceneReconciler's five-state lifecycle machine, Full vs Incremental modes, public method contracts, and single commit-target wiring
 ---
 
-Groups 1 and 2 explained how a single scene compiles and how Weave incrementally computes minimal patches. Group 3 (**Coordination**, `reconcile/`) wraps those engines into a predictable, long-lived session. <ApiSourceLink label="SceneReconciler" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={25}>`SceneReconciler`</ApiSourceLink> is a **DOM-free**, synchronous transactional session manager that tags every committed output with a monotonic `revision`, governs when callers may read or mutate, and wires an optional single render target.
+Groups 1 and 2 explained how a single scene compiles and how Weave incrementally computes minimal patches. Group 3 (**Coordination**, `reconcile/`) wraps those engines into a predictable, long-lived session. <ApiSourceLink label="SceneReconciler" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={25}>`SceneReconciler`</ApiSourceLink> is a synchronous transactional session manager that tags every committed output with a monotonic `revision`, governs when callers may read or mutate, and wires an optional single render target.
 
 ## Five-State Session Machine
 
@@ -17,13 +17,15 @@ The enum <ApiSourceLink label="ReconcilerStatus" path="packages/kernel/reconcile
 - **`Broken`**: Entered only when a commit fails and rollback itself throws recovery errors. The session no longer trusts state consistency—blocking all reads and updates while still allowing `dispose()` to clean up resources (and `diagnostics()` to drain errors).
 - **`Disposed`**: Terminal state clearing published snapshots, dropping Weave state, and canceling pending background warmup (see `DeferredPreparation` below). If `target.dispose()` fails, calling `dispose()` again retries cleanup.
 
-| Status       | `mount` / `replace` / `update` / `updateTarget` / `getScopeId` | `read()`                              | `dispose()`                                        | `diagnostics()`          |
-| ------------ | -------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------- | ------------------------ |
-| `Idle`       | Allowed (subject to mount & mode preconditions)                | Returns current result once mounted   | Allowed; transitions to `Disposed`                 | Allowed (reads & clears) |
-| `Preparing`  | Rejected (`Contract` error)                                    | Returns **prior** result once mounted | Rejected (active update)                           | Allowed                  |
-| `Committing` | Rejected                                                       | Rejected (prevents torn reads)        | Rejected                                           | Allowed                  |
-| `Broken`     | Rejected                                                       | Rejected                              | Allowed (transitions to `Disposed`)                | Allowed                  |
-| `Disposed`   | Rejected                                                       | Rejected                              | Idempotent; retries if prior target dispose failed | Allowed                  |
+The table below summarizes method availability per status ("Updates & Lookup" covers `mount`, `replace`, `update`, `updateTarget`, and `getScopeId`):
+
+| Status       | Updates & Lookup                                | `read()`                              | `dispose()`                                        | `diagnostics()`          |
+| ------------ | ----------------------------------------------- | ------------------------------------- | -------------------------------------------------- | ------------------------ |
+| `Idle`       | Allowed (subject to mount & mode preconditions) | Returns current result once mounted   | Allowed; transitions to `Disposed`                 | Allowed (reads & clears) |
+| `Preparing`  | Rejected (`Contract` error)                     | Returns **prior** result once mounted | Rejected (active update)                           | Allowed                  |
+| `Committing` | Rejected                                        | Rejected (prevents torn reads)        | Rejected                                           | Allowed                  |
+| `Broken`     | Rejected                                        | Rejected                              | Allowed (transitions to `Disposed`)                | Allowed                  |
+| `Disposed`   | Rejected                                        | Rejected                              | Idempotent; retries if prior target dispose failed | Allowed                  |
 
 ## Compilation Modes & Update Strategies
 
@@ -43,7 +45,7 @@ Note that `mode: 'incremental'` specifies whether the session **retains Weave ca
 
 ## Public Methods & `expected` Staleness Checks
 
-`SceneReconciler` exposes eight synchronous methods (`status`, `current`, `weave`, and `deferred` marked `private` in the diagram are internal fields). Every publishing method returns a <ApiSourceLink label="ReconcilerResult" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={12}>`ReconcilerResult`</ApiSourceLink> with a monotonically increasing `revision` starting at `0`:
+`SceneReconciler` exposes eight synchronous methods (`status`, `current`, `weave`, and `deferred` marked `-` in the diagram are private fields). Every publishing method returns a <ApiSourceLink label="ReconcilerResult" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={12}>`ReconcilerResult`</ApiSourceLink> with a monotonically increasing `revision` starting at `0`:
 
 | Method                                                                                                                                                                         | Responsibility & Key Contracts                                                                                                                                                                          |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -65,7 +67,7 @@ Both `update(batch, expected)` and `getScopeId(path, expected)` accept an option
 
 ### `DeferredPreparation` Lifecycle
 
-In incremental mode, each `mount` or `replace` creates a fresh `DeferredPreparation` queue to hold deferred target-table warmup tasks for untransformed literal paths (see [Incremental / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling)):
+In incremental mode, each `mount` or `replace` creates a fresh `DeferredPreparation` queue to hold deferred target-table warmup tasks for untransformed literal paths (see [Weave / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling)):
 
 1. Tasks are only enqueued during preparation—never started before commit succeeds;
 2. Upon any subsequent publish (`replace`, `update`, `updateTarget`), the session calls `cancel()` on any previous deferred queue; only incremental `mount` / `replace` creates a new queue and calls `start()` to drain in `4 ms` slices;
@@ -81,24 +83,24 @@ In incremental mode, each `mount` or `replace` creates a fresh `DeferredPreparat
   - **`Incremental` mode**: `mount` and `replace` emit `snapshot`; `update` emits `patch` relative to `baseRevision`.
   - **`updateTarget()` (both modes)**: Skips compilation, reuses the current `compilation` with an incremented `revision`, and sends an empty `{ kind: 'patch', baseRevision, revision, patches: [] }` to re-sync host state.
 
-The next page, [Coordination / Atomic Commit](/kernel/packages/reconciler/reconcile-commit), walks through the exact two-phase `publish` sequence, dual rollback, `Broken` boundary, and diagnostic isolation queue.
+The next page, [Reconcile / Atomic Commit](/kernel/packages/reconciler/reconcile-commit), walks through the exact two-phase `publish` sequence, dual rollback, `Broken` boundary, and diagnostic isolation queue.
 
 ## Further Reading
 
 <LinkedSections
   items={[
     {
-      title: 'Coordination / Atomic Commit',
+      title: 'Reconcile / Atomic Commit',
       description: 'Dive into two-phase publish, dual rollback, Broken state, and isolated non-fatal diagnostics',
       url: '/kernel/packages/reconciler/reconcile-commit',
     },
     {
-      title: 'Incremental / Scene Patches',
-      description: 'Review how incremental mode generates snapshot and 7-op SceneOutputPatch payloads for targets',
+      title: 'Weave / Scene Patches',
+      description: 'Review how incremental mode generates snapshot, primitive patches, and root patches for targets',
       url: '/kernel/packages/reconciler/weave-diff',
     },
     {
-      title: 'Incremental / State & Transactions',
+      title: 'Weave / State & Transactions',
       description: 'See how getScopeId pairs with WeaveBatch addressing on candidate trees',
       url: '/kernel/packages/reconciler/weave-state',
     },

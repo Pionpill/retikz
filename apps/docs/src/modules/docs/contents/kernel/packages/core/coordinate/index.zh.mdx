@@ -58,7 +58,7 @@ CompiledCoordinate
 
 <ComponentPreview files="coordinate-flow" mode="simple" type="flow" />
 
-注意职责边界：Core 只返回当前 Scope 局部坐标 `CompiledCoordinate.position`；将它投影到世界空间并登记进名称环境、贡献给父 Scope 布局由调用方（Reconciler 的 `visitCoordinate`）完成。
+注意职责边界：Core 只返回当前 Scope 局部坐标 `CompiledCoordinate.position`；将它投影到世界空间并登记进名称环境、贡献给父 Scope 布局由调用方（Reconciler 的 `visitCoordinate`）完成。由于 Coordinate 没有视觉图元和指针命中区域，它本身不声明 `paintOnly` 或 `pointerEvents`，仅当位于 `paintOnly` 祖先内部时受上下文抑制发布。
 
 ## 声明解析：五种位置表达与静态确定化
 
