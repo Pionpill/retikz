@@ -1,40 +1,41 @@
 ---
 title: Extended usage
-description: Configure ribbon caps and endpoint labels, or use precomputed boundaries
+description: Configure Ribbon section directions, endpoint caps, and cap labels, or build bands from precomputed boundaries.
 ---
 
-Build on the centerline ribbons in [Basic usage](/library/extension/ribbon/usage) to configure each endpoint cap and attach labels to the caps. When data supplies both boundaries, switch to `boundary` mode to close the curves directly. Caps and endpoint labels belong to centerline mode; precomputed-boundary mode rejects these options.
+Building on centerline ribbons from [Basic usage](/library/extension/ribbon/usage), you can independently configure endpoint section directions, caps, and cap-attached labels. When upstream data already provides both sides, switch to `boundary` mode to close those curves directly. Endpoint directions, caps, and cap labels apply only to centerline mode.
 
-Ribbon reuses Path commands, styles, centerline labels, and transforms. See the [Path documentation](/kernel/components/path) for shared properties; Related props on this page lists only Ribbon-specific options.
+Ribbon reuses `Path` steps, styles, and transforms—see the [Path documentation](/kernel/components/path) for shared fields. Related props below lists only the Ribbon-specific options added on this page.
 
 ## Endpoints and caps
 
-Each endpoint section defaults to the normal of the centerline endpoint tangent. Set `start.direction` and `end.direction` independently to override the section axis. Caps connect the two attachments using the final section frame; the outward normal faces backward at the start and forward at the end. Configure the two caps independently. `Path.kindOptions.label` follows the centerline tangent. Side-to-cap joins are not forced to be smooth. All fields below belong to `kindOptions`.
+Each endpoint section defaults to the normal of the centerline endpoint tangent; set `start.direction` and `end.direction` independently to override either section axis. Caps join both side attachments using the final section frame, with the outward normal facing backward at the start and forward at the end. All fields below live inside `kindOptions`:
 
-| Group             | Property            | Values and meaning                                                                                                                                                          |
-| ----------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Section direction | `start.direction`   | `auto`, angle, nonzero vector, or polar coordinates; start section axis, default `auto`                                                                                     |
-|                   | `end.direction`     | End section axis, default `auto`, configured independently                                                                                                                  |
-| Width alignment   | `align`             | `center`, `left`, or `right`; distributes width on both sides or one side, defaulting to `center`. Sides follow the forward path direction                                  |
-| Caps              | `start.cap`         | Start cap reference `{ name, params? }`; defaults to `{ name: 'butt' }`                                                                                                     |
-|                   | `end.cap`           | Independent end cap reference; defaults to `{ name: 'butt' }`                                                                                                               |
-|                   | `cap.name`          | `butt` closes directly, `square` extends by half the width, `round` adds an outward semicircle, and `arc` uses an explicit circular arc; registered names are also accepted |
-|                   | `cap.params`        | JSON parameters defined by the selected cap Definition                                                                                                                      |
-| Arc parameters    | `cap.params.center` | Local circle center `[x, y]`: x points outward and y toward the left side of the section                                                                                    |
-|                   | `cap.params.radius` | Positive radius; the circle must reach both section attachments                                                                                                             |
-|                   | `cap.params.sweep`  | `short` or `long` selects the arc sweep; defaults to `short`                                                                                                                |
+| Group             | Property            | Values and description                                                                                                                                                                                     |
+| ----------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Section direction | `start.direction`   | `auto`, angle (degrees), non-zero vector `[x, y]`, or polar coordinates; start section axis, defaults to `auto`                                                                                            |
+|                   | `end.direction`     | End section axis, defaults to `auto`, configured independently                                                                                                                                             |
+| Width alignment   | `align`             | `center`, `left`, or `right`; distributes width on both sides or one side, defaulting to `center`                                                                                                          |
+| Caps              | `start.cap`         | Start cap reference `{ name, params? }`; defaults to `{ name: 'butt' }`                                                                                                                                    |
+|                   | `end.cap`           | Independent end cap reference; defaults to `{ name: 'butt' }`                                                                                                                                              |
+|                   | `cap.name`          | `butt` (flat), `square` (half-width extension), `round` (outward semicircle), `arc` (explicit arc), or custom                                                                                              |
+|                   | `cap.params`        | JSON parameters declared by the selected cap Definition                                                                                                                                                    |
+| Arc parameters    | `cap.params.center` | Local circle center `[x, y]`: origin is the midpoint of both attachments, x points outward, y points from right to left attachment along the forward centerline; attachments always sit at `[0, ±width/2]` |
+|                   | `cap.params.radius` | Positive radius; the circle must pass through both `[0, +width/2]` and `[0, -width/2]`                                                                                                                     |
+|                   | `cap.params.sweep`  | `short` or `long` arc sweep; defaults to `short`                                                                                                                                                           |
 
-The `cap.name` and `cap.params` rows describe fields nested in either `start.cap` or `end.cap`.
+`cap.name` and `cap.params` sit inside `start.cap` or `end.cap`. For an endpoint of width `40`, placing `center` at `[0, 0]` with `radius: 20` passes through `[0, ±20]` to form an outward semicircle:
 
-`direction` specifies the section axis as an angle in degrees, a nonzero vector `[x, y]`, or polar coordinates `{ angle, radius, origin? }`; it defaults to `auto`. `90` gives a vertical section, useful for horizontal Sankey ribbons. It does not reroute the centerline. Caps and cap labels follow the final section frame, while `Path.kindOptions.label` keeps its original centerline position and rotation. Polar coordinates cannot reference a node origin, the resolved vector must be nonzero, and the section axis cannot be parallel to the endpoint tangent.
+```ts
+const endCap = {
+  name: 'arc',
+  params: { center: [0, 0], radius: 20, sweep: 'short' },
+};
+```
 
-The demo starts with a cubic Bézier curve. Choose “Custom angle” independently in “Start section” and “End section” to rotate the corresponding `Step.control1` / `Step.control2` handle. This keeps each endpoint tangent perpendicular to its section and reshapes the entire centerline and ribbon outline. Auto mode preserves that endpoint's default control point. Setting both angles to 90° makes the centerline horizontal with vertical sections.
+Setting `direction: 90` produces a vertical section suited for horizontal Sankey ribbons; it updates only the section, cap, and cap label while preserving the centerline and `kindOptions.label`. Polar directions cannot reference a named node `origin`, the resolved vector must be non-zero, and the section axis must not be parallel to the endpoint tangent.
 
-Choose “Straight line” under “Path shape” to keep the endpoint positions and centerline direction fixed; angles then affect only the sections and caps. The demo links the curve by updating its control points alongside `direction`; `direction` alone does not rewrite the centerline. The angle controls use 45°–135° to avoid sections parallel to the tangent in straight-line mode; the public API is not limited to this demo range.
-
-Change Alignment to compare width on both sides or one side. Cap shape and width apply to both endpoints. Choose Arc to adjust its angle from 30° to 270°, defaulting to 120°. Below 180° it is a short arc, at 180° it matches the outward semicircle of `round`, and above 180° it is a long arc.
-
-Arc angle is a demo control for the central angle; it derives `center`, `radius`, and `sweep` from the width. The cap parameters have no separate central-angle field. This control does not change the section direction, which is controlled separately by `direction`. Width is the chord length, so center and radius must change together to keep the arc attached to both section sides. For chord diagrams, the endpoint is the chord midpoint and width is the chord length.
+The demo starts with a cubic Bézier curve. Choosing “Custom angle” rotates the corresponding Bézier handle so each tangent stays perpendicular to its section; switch Path shape to “Straight line” to isolate how `direction` affects sections and caps alone. When Arc cap is selected, the demo's Arc angle control derives `center`, `radius`, and `sweep` using the width as the chord length (for chord diagrams, place endpoints at chord midpoints and set width to chord length).
 
 <ComponentPreview
   files={['ribbon-endpoints', 'ribbon-endpoints.preview.tsx']}
@@ -42,29 +43,27 @@ Arc angle is a demo control for the central angle; it derives `center`, `radius`
   defaultSourceFile="ribbon-endpoints.preview.tsx"
 />
 
-A custom width profile whose callback relies on specific parameters (for example, a numeric `params.start`) must supply a matching `paramsSchema`. Without a schema, the callback receives a generic JSON object.
-
 ## Cap labels
 
-`start.label` / `end.label` sit alongside `cap` and use the shared boundary-label options. They follow the final cap boundary independently of the centerline `Path.kindOptions.label` in [Basic usage](/library/extension/ribbon/usage), making them suitable for chord connection endpoints. Sector names still belong to the sector host.
+`start.label` and `end.label` sit beside `cap` and reuse the shared boundary-label schema. They anchor to the final cap boundary's outward support line independently of the centerline `kindOptions.label` in [Basic usage](/library/extension/ribbon/usage), making them ideal for labeling chord diagram ends.
 
-| Group         | Property            | Values and meaning                                                                        |
-| ------------- | ------------------- | ----------------------------------------------------------------------------------------- |
-| Content       | `start.label`       | Optional start label                                                                      |
-|               | `end.label`         | Optional end label                                                                        |
-| Shared fields | `label.text`        | Required text block; multiline and rich text supported                                    |
-|               | `label.placement`   | `outside` / `inside`; default `outside`                                                   |
-|               | `label.distance`    | Nonnegative; default 4. Gap between the rotated text box and the cap outward support line |
-|               | `label.rotate`      | `none` (default), `radial` (outward), `tangent` (parallel to the section), or an angle    |
-|               | `label.keepUpright` | Default false; true flips upside-down text in host-local coordinates                      |
-|               | `label.align`       | `start` / `middle` / `end`; default `middle`, along the section tangent                   |
-|               | `label.font`        | Font settings, including `size`, `family`, `weight`, and `style`                          |
-|               | `label.textColor`   | Text color, including `currentColor`                                                      |
-|               | `label.opacity`     | 0–1, multiplied by host opacity                                                           |
+| Group         | Property            | Values and description                                                                     |
+| ------------- | ------------------- | ------------------------------------------------------------------------------------------ |
+| Content       | `start.label`       | Start cap label; omitted hides the label                                                   |
+|               | `end.label`         | End cap label; omitted hides the label                                                     |
+| Shared fields | `label.text`        | Required text block supporting single-line, multiline, and rich text                       |
+|               | `label.placement`   | `outside` / `inside`; defaults to `outside`                                                |
+|               | `label.distance`    | Non-negative gap between the rotated text box and the cap support line; defaults to `4`    |
+|               | `label.rotate`      | `none` (default), `radial` (outward), `tangent` (parallel to section), or angle in degrees |
+|               | `label.keepUpright` | Defaults to `false`; `true` flips upside-down text in host-local coordinates               |
+|               | `label.align`       | `start` / `middle` / `end` along the section tangent; defaults to `middle`                 |
+|               | `label.font`        | Font settings (`size`, `family`, `weight`, `style`, etc.)                                  |
+|               | `label.textColor`   | Text color, including `currentColor`                                                       |
+|               | `label.opacity`     | `0–1`, multiplied by host opacity                                                          |
 
-Here `label.*` belongs to `start.label` or `end.label`, not `Path.kindOptions.label`. Endpoints already determine the attachment, so `position`, `side`, and `sloped` are not accepted. Inside placement does not guarantee containment, and outside placement does not avoid collisions with other objects.
+`label.*` belongs to `start.label` or `end.label`. Because the endpoint already fixes the attachment, centerline-label fields (`position`, `side`, `sloped`) do not apply.
 
-Change the cap to see the labels follow the final cap boundary. Then adjust placement, distance, and text rotation. A/B mark the start and end. This example uses `tangent` and `keepUpright: true`; choose a custom angle to compare the text orientation independently.
+Switch caps below to see A / B labels track the final cap support line, then adjust placement, distance, and rotation.
 
 <ComponentPreview
   files={['ribbon-cap-label', 'ribbon-cap-label.preview.tsx']}
@@ -72,30 +71,37 @@ Change the cap to see the labels follow the final cap boundary. Then adjust plac
   defaultSourceFile="ribbon-cap-label.preview.tsx"
 />
 
-Path `rotate` / `scale` transforms the whole ribbon around the complete layout bounds center, including its labels. The outline, centerline labels, and endpoint labels transform together. `keepUpright` is evaluated in host-local coordinates; subsequent Path or Scope transforms do not flip text again.
+`Path` `rotate` / `scale` transforms the outline, centerline labels, and cap labels together around the complete layout bounds center. `keepUpright` is evaluated in host-local coordinates before outer `Path` or `Scope` transforms.
 
 ## Precomputed boundaries
 
-When data or another geometry process supplies both sides, set `kindOptions.mode: 'boundary'` and provide the curves through `kindOptions.upper` and `kindOptions.lower`. This mode does not read top-level `children`.
+When upstream data or geometry already supplies both sides, set `kindOptions.mode: 'boundary'` and provide the two open curves via `kindOptions.upper` and `kindOptions.lower`:
 
-Each side is an open Step sequence starting with its own `move`. The example keeps the upper boundary fixed while shifting the lower boundary vertically; the authored curves remain unchanged. Fill and stroke still use the shared Path `style`.
+| Property | Type            | Description                                                                                    |
+| -------- | --------------- | ---------------------------------------------------------------------------------------------- |
+| `mode`   | `'boundary'`    | Switch to precomputed-boundary mode                                                            |
+| `upper`  | `Array<IRStep>` | Required open upper boundary: at least 2 `IRStep` entries starting with `move`                 |
+| `lower`  | `Array<IRStep>` | Required open lower boundary: at least 2 `IRStep` entries starting with `move`, same direction |
+
+Both curves are preserved as authored and closed with straight segments at the ends; fill and stroke use shared `Path.style`.
 
 <ComponentPreview
   files={['ribbon-boundary', 'ribbon-boundary.preview.tsx']}
   defaultSourceFile="ribbon-boundary.preview.tsx"
   size="sm"
-  caption="Move the lower boundary to change band width; the authored boundary curves are preserved."
+  caption="Shift the lower boundary vertically to change band width while preserving the authored curves."
 />
 
-## Constraints
+## Errors and limitations
 
-`boundary` does not read top-level `children` and cannot be combined with centerline width rules. It currently rejects `kindOptions.label`. Both boundaries must be valid open Step sequences.
-
-`boundary` preserves the original curves and does not accept sampling, start/end, or endpoint-label options.
+- `boundary` mode rejects `Path` `children` (`<Step>` child nodes) as well as `width`, `sampling`, `align`, `start`, `end`, and `kindOptions.label`; both boundaries must be valid non-zero-length open Step sequences.
+- `direction` must resolve to a non-zero vector, cannot use a named node as a polar `origin`, and must not be parallel to the endpoint tangent.
+- `arc` cap requires a positive endpoint width and a `center` whose distance to both section attachments matches `radius`.
+- Cap label `inside` placement does not guarantee full containment inside the band, and `outside` placement performs no inter-element collision avoidance.
 
 ## Related props
 
-These are the Ribbon endpoint options and boundary-mode fields used on this page. Caps and endpoint labels require centerline mode; upper/lower require boundary mode. See the [API Reference](/library/extension/ribbon/reference) for complete inputs and the [API reference](/library/extension/ribbon/reference) for Definition signatures.
+This section lists the Ribbon endpoint and boundary-mode fields covered here. See the [API reference](/library/extension/ribbon/reference) for complete inputs, Definition signatures, and schemas.
 
 <ComponentProps
   items={[
@@ -104,7 +110,7 @@ These are the Ribbon endpoint options and boundary-mode fields used on this page
       kind: 'property',
       type: "'centerline' | 'boundary'",
       description:
-        '`centerline` builds an outline from children and width and supports caps and endpoint labels; `boundary` uses upper/lower directly and rejects centerline options',
+        '`centerline` builds an outline from a centerline and width with caps and cap labels; `boundary` closes `upper` / `lower` directly and is mutually exclusive with centerline options.',
       defaultValue: "'centerline'",
     },
     {
@@ -112,15 +118,14 @@ These are the Ribbon endpoint options and boundary-mode fields used on this page
       kind: 'property',
       type: "'auto' | number | [number, number] | IRPolarPosition",
       description:
-        'The start section axis in centerline mode; auto uses the endpoint tangent normal. Numbers are degrees (90° gives a vertical section); vectors must be nonzero, and polar coordinates cannot reference a node origin. Changes the section, cap, and cap label without rerouting the centerline; must not be parallel to the endpoint tangent',
+        'Start section axis in centerline mode; `auto` uses the tangent normal, numbers are degrees (`90` = vertical section), vectors must be non-zero, polar coordinates cannot use a node `origin`, and the axis cannot be parallel to the tangent.',
       defaultValue: "'auto'",
     },
     {
       name: 'Path.kindOptions.end.direction',
       kind: 'property',
       type: "'auto' | number | [number, number] | IRPolarPosition",
-      description:
-        'The end section axis in centerline mode; auto uses the endpoint tangent normal. Numbers are degrees (90° gives a vertical section); vectors must be nonzero, and polar coordinates cannot reference a node origin. Changes the section, cap, and cap label without rerouting the centerline; must not be parallel to the endpoint tangent',
+      description: 'End section axis in centerline mode; accepts the same forms and constraints as `start.direction`.',
       defaultValue: "'auto'",
     },
     {
@@ -128,7 +133,7 @@ These are the Ribbon endpoint options and boundary-mode fields used on this page
       kind: 'property',
       type: "'center' | 'left' | 'right'",
       description:
-        'Centerline mode only: center distributes half the width to each side; left/right put all width on the chosen side, relative to forward path direction',
+        'Centerline mode only: `center` splits half-width to each side; `left` / `right` puts full width on one side relative to path direction.',
       defaultValue: "'center'",
     },
     {
@@ -136,15 +141,14 @@ These are the Ribbon endpoint options and boundary-mode fields used on this page
       kind: 'property',
       type: '{ name: string; params?: JsonObject }',
       description:
-        'The start cap in centerline mode: butt closes directly, square extends by half the width, round adds an outward semicircle, and arc uses params for its local center, radius, and sweep. Registered names are also supported',
+        'Start cap in centerline mode: built-in `butt`, `square`, `round`, `arc`, or any registered custom cap name.',
       defaultValue: "{ name: 'butt' }",
     },
     {
       name: 'Path.kindOptions.end.cap',
       kind: 'property',
       type: '{ name: string; params?: JsonObject }',
-      description:
-        'The end cap in centerline mode: butt closes directly, square extends by half the width, round adds an outward semicircle, and arc uses params for its local center, radius, and sweep. Registered names are also supported',
+      description: 'End cap in centerline mode; same forms and defaults as `start.cap`.',
       defaultValue: "{ name: 'butt' }",
     },
     {
@@ -152,33 +156,49 @@ These are the Ribbon endpoint options and boundary-mode fields used on this page
       kind: 'property',
       type: "{ text: string | Array<IRLine>; align?: 'start' | 'middle' | 'end'; placement?: 'outside' | 'inside'; distance?: number; rotate?: 'none' | 'radial' | 'tangent' | number; keepUpright?: boolean; font?: IRBoundaryLabel['font']; textColor?: IRBoundaryLabel['textColor']; opacity?: number }",
       description:
-        'The start cap label in centerline mode; text supports plain, multiline, and rich text. placement is outside/inside and distance defaults to 4; rotate is none/radial/tangent or an angle, defaulting to none. align defaults to middle and keepUpright to false. Omission hides the label',
+        'Start cap label in centerline mode; `placement` defaults to `outside`, `distance` to `4`, `rotate` to `none`, `align` to `middle`, and `keepUpright` to `false`.',
     },
     {
       name: 'Path.kindOptions.end.label',
       kind: 'property',
       type: "{ text: string | Array<IRLine>; align?: 'start' | 'middle' | 'end'; placement?: 'outside' | 'inside'; distance?: number; rotate?: 'none' | 'radial' | 'tangent' | number; keepUpright?: boolean; font?: IRBoundaryLabel['font']; textColor?: IRBoundaryLabel['textColor']; opacity?: number }",
-      description:
-        'The end cap label in centerline mode; text supports plain, multiline, and rich text. placement is outside/inside and distance defaults to 4; rotate is none/radial/tangent or an angle, defaulting to none. align defaults to middle and keepUpright to false. Omission hides the label',
+      description: 'End cap label in centerline mode; same options and defaults as `start.label`.',
     },
     {
       name: 'Path.kindOptions.upper',
       kind: 'property',
       type: 'Array<IRStep>',
       description:
-        'The upper boundary required in boundary mode: at least two public Step IR entries, starting with move; following steps describe an open curve closed together with the other side',
+        'Required upper boundary in boundary mode: at least two public Step IR entries starting with `move`.',
     },
     {
       name: 'Path.kindOptions.lower',
       kind: 'property',
       type: 'Array<IRStep>',
       description:
-        'The lower boundary required in boundary mode: at least two public Step IR entries, starting with move; following steps describe an open curve closed together with the other side',
+        'Required lower boundary in boundary mode: at least two public Step IR entries starting with `move`, matching the direction of `upper`.',
     },
   ]}
 />
 
 ## Further reading
 
-- [Basic usage](/library/extension/ribbon/usage)
-- [API Reference](/library/extension/ribbon/reference)
+<LinkedSections
+  items={[
+    {
+      title: 'Basic usage',
+      description: 'Draw centerline ribbons and adjust width, sampling, and centerline labels',
+      url: '/library/extension/ribbon/usage',
+    },
+    {
+      title: 'Custom usage',
+      description: 'Define and inject custom width profiles and custom endpoint caps',
+      url: '/library/extension/ribbon/custom',
+    },
+    {
+      title: 'API reference',
+      description: 'Look up public exports, signatures, and schemas',
+      url: '/library/extension/ribbon/reference',
+    },
+  ]}
+/>

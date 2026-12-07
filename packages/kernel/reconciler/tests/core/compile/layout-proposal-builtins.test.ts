@@ -109,14 +109,21 @@ describe('普通 Node 对布局提议的消费', () => {
     expect(minimum.textPrimitives[0].lines.map(line => line.text)).toEqual(['aa', 'bbbb', 'cc d']);
   });
 
-  it('禁止自动折行时最小固有提议不制造截断宽度', () => {
+  it('禁止折行时自然宽度保留完整文本，启用省略后最小宽度可收缩为零', () => {
     const child = plainNode('aa bbbb');
-    const probe = probeChild(
-      { ...child, layout: { ...child.layout, textWrap: 'nowrap', textOverflow: { mode: 'ellipsis' } } },
-      { x: minimumAxis, y: naturalAxis },
-    );
-    expect(probe.result.slotSize).toEqual({ width: 70, height: 10 });
-    expect(probe.textPrimitives[0].lines.map(line => line.text)).toEqual(['aa bbbb']);
+    const nowrap: IRNode = { ...child, layout: { ...child.layout, textWrap: 'nowrap' } };
+    const ellipsis: IRNode = { ...nowrap, layout: { ...nowrap.layout, textOverflow: { mode: 'ellipsis' } } };
+    const minimum = probeChild(ellipsis, { x: minimumAxis, y: naturalAxis });
+    expect(minimum.result.slotSize).toEqual({ width: 0, height: 10 });
+    expect(minimum.textPrimitives.flatMap(primitive => primitive.lines.map(line => line.text)).join('')).toBe('');
+
+    for (const probe of [
+      probeChild(nowrap, { x: minimumAxis, y: naturalAxis }),
+      probeChild(ellipsis, { x: naturalAxis, y: naturalAxis }),
+    ]) {
+      expect(probe.result.slotSize).toEqual({ width: 70, height: 10 });
+      expect(probe.textPrimitives[0].lines.map(line => line.text)).toEqual(['aa bbbb']);
+    }
   });
 
   it('带较大 padding 的溢出节点在精确分配宽度下直接命中可用预算而不溢出', () => {

@@ -1,46 +1,54 @@
+import type { Lang } from '@/i18n';
 import type { PreviewControlContract } from '@/modules/docs/preview';
 import { definePreviewControls } from '@/modules/docs/preview';
 
-/** Ribbon 标注的中文属性面板 */
-export const ribbonLabelControls = definePreviewControls({
-  presentation: 'panel',
-  title: 'Ribbon 标注',
-  sections: [
-    {
-      controls: [
-        { kind: 'range', id: 'position', label: '位置', defaultValue: 0.5, min: 0, max: 1, step: 0.05 },
-        {
-          kind: 'select',
-          id: 'placement',
-          label: '放置',
-          defaultValue: 'inside',
-          options: [
-            { value: 'inside', label: '内部' },
-            { value: 'outside', label: '外侧' },
-          ],
-        },
-        {
-          kind: 'select',
-          id: 'side',
-          label: '侧边',
-          defaultValue: 'top',
-          options: [
-            { value: 'top', label: '上侧' },
-            { value: 'bottom', label: '下侧' },
-            { value: 'left', label: '左侧' },
-            { value: 'right', label: '右侧' },
-          ],
-          visibleWhen: { controlId: 'placement', oneOf: ['outside'] },
-        },
-        { kind: 'switch', id: 'sloped', label: '沿路径旋转', defaultValue: true },
-      ],
-    },
-  ],
-});
+import { ribbonLabelI18n } from './ribbon-label.i18n';
 
-/** 当前 controls 面板的稳定文档契约 */
-export const previewControlContract = {
-  controls: ribbonLabelControls,
-  canonicalValues: { position: 0.5, placement: 'inside', side: 'top', sloped: true },
-  relatedApis: ['Path.kindOptions.label'],
-} satisfies PreviewControlContract;
+/** Ribbon 标注的本地化属性面板与稳定契约 */
+export const createPreviewControlContract = (lang: Lang) => {
+  const text = ribbonLabelI18n[lang];
+  const controls = definePreviewControls({
+    presentation: 'panel',
+    title: text.title,
+    sections: [
+      {
+        controls: [
+          { kind: 'range', id: 'position', label: text.position, defaultValue: 0.5, min: 0, max: 1, step: 0.05 },
+          {
+            kind: 'select',
+            id: 'placement',
+            label: text.placement,
+            defaultValue: 'inside',
+            options: [
+              { value: 'inside', label: text.inside },
+              { value: 'outside', label: text.outside },
+            ],
+          },
+          {
+            kind: 'select',
+            id: 'side',
+            label: text.side,
+            defaultValue: 'top',
+            options: [
+              { value: 'top', label: text.top },
+              { value: 'bottom', label: text.bottom },
+              { value: 'left', label: text.left },
+              { value: 'right', label: text.right },
+            ],
+            visibleWhen: { controlId: 'placement', oneOf: ['outside'] },
+          },
+          { kind: 'switch', id: 'sloped', label: text.sloped, defaultValue: true },
+        ],
+      },
+    ],
+  });
+
+  return {
+    controls,
+    canonicalValues: { position: 0.5, placement: 'inside', side: 'top', sloped: true },
+    relatedApis: ['Path.kindOptions.label'],
+  } satisfies PreviewControlContract;
+};
+
+/** Ribbon 标注的默认中文契约 */
+export const previewControlContract = createPreviewControlContract('zh');

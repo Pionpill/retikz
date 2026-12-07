@@ -5,6 +5,8 @@ import {
   createInstanceBlock,
   createFunctionBlock,
   createLogicBlock,
+  createModuleBlock,
+  createPackageBlock,
   createTypeBlock,
 } from '@retikz/standard/block';
 import type {
@@ -25,6 +27,8 @@ export const objectBlockAdapter = createEntityAdapter('standard.objectBlock', cr
 export const typeBlockAdapter = createEntityAdapter('standard.typeBlock', createTypeBlock);
 export const classBlockAdapter = createEntityAdapter('standard.classBlock', createClassBlock);
 export const instanceBlockAdapter = createEntityAdapter('standard.instanceBlock', createInstanceBlock);
+export const packageBlockAdapter = createEntityAdapter('standard.packageBlock', createPackageBlock);
+export const moduleBlockAdapter = createEntityAdapter('standard.moduleBlock', createModuleBlock);
 export type FunctionBlockOptions = Omit<CodeEntityOptions<'functionBlock'>, 'body'> & {
   body?: FunctionBody<InputChild>;
 };
@@ -127,3 +131,7 @@ export const functionBlock = (props: FunctionBlockOptions): InputEmbed<FunctionB
   embed({ adapter: functionBlockAdapter, props, id: props.id });
 export const logicBlock = (props: LogicBlockOptions): InputEmbed<LogicBlockOptions> =>
   embed({ adapter: logicBlockAdapter, props, id: props.id });
+export const packageBlock = (props: CodeEntityOptions<'packageBlock'>): InputEmbed<CodeEntityOptions<'packageBlock'>> =>
+  embed({ adapter: packageBlockAdapter, props, id: props.id });
+export const moduleBlock = (props: CodeEntityOptions<'moduleBlock'>): InputEmbed<CodeEntityOptions<'moduleBlock'>> =>
+  embed({ adapter: moduleBlockAdapter, props, id: props.id });

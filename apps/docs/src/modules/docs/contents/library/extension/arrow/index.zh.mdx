@@ -1,13 +1,13 @@
 ---
 title: arrow · 箭头
-description: 按需装配菱形、风筝形、方形、直线倒钩、阻断线与三叉端点，并查阅每种端点的 API。
+description: 按需装配菱形、风筝形、方形、直线倒钩、阻断线与三叉端点，并查阅每种端点的定义与默认尺寸。
 ---
 
-本页的箭头 Definition 为路径端点提供六组可选几何形状。选择实心、空心或开放线条后，仍可通过路径的 `arrow.start` / `arrow.end` 调整尺寸和颜色。
+本页提供 6 组共 9 种路径端点箭头 Definition。选择实心、空心或开放线条后，仍可通过 `Path` 的 `arrow.start` / `arrow.end` 调整尺寸、缩放、颜色与描边。
 
 ## 接入方式
 
-按需从 `@retikz/extension` 导入 Definition，例如 `diamondArrowDefinition`；或使用包含全部端点的 `extensionArrowDefinitions`。导入不会全局注册端点。React 传给 `Layout.compile.arrows`，Vanilla 传给 `compile.arrows`。
+从 `@retikz/extension` 按需导入单个 Definition（例如 `diamondArrowDefinition`），或使用包含本页全部端点的 `extensionArrowDefinitions`；需要通过 Core 依赖解析器（provider graph，见[复合组件实现原理](/kernel/packages/core/composite)）汇总装配时，对应使用 `extensionArrowProviders`。React 传入 `Layout.compile.arrows`，Vanilla 传入 `compile.arrows`。
 
 <ComponentPreview files="entry" size="xs" hideCode />
 
@@ -46,7 +46,6 @@ const ir: IRScene = {
     {
       type: 'path',
       arrow: { end: { shape: 'diamond' } },
-
       children: [
         { type: 'step', kind: 'move', to: [0, 0] },
         { type: 'step', kind: 'line', to: [160, 0] },
@@ -95,7 +94,6 @@ const ir: IRScene = {
     {
       type: 'path',
       arrow: { end: { shape: 'diamond' } },
-
       children: [
         { type: 'step', kind: 'move', to: [0, 0] },
         { type: 'step', kind: 'line', to: [160, 0] },
@@ -111,214 +109,123 @@ console.log(svg);
 </DocTab>
 </DocTabs>
 
+所有扩展箭头均复用 `Path` 共享的 `arrow.start` / `arrow.end` 配置（`length`、`width`、`scale`、`color`、`fill`、`stroke`、`strokeWidth` 等），完整视觉字段与颜色继承规则见 [箭头专题](/kernel/components/path/arrow) 与 [Path API 参考](/kernel/components/path/reference)。
+
 ## 菱形箭头
 
-`diamond` 与 `openDiamond` 分别是实心和空心的对称菱形。默认尺寸均为 11 × 6；空心版本只描边。
+`diamond` 与 `openDiamond` 分别是实心与空心的对称菱形，默认尺寸均为 11 × 6；空心版本只描边轮廓。
 
 <ComponentPreview
   files={['diamond-arrows', 'diamond-arrows.preview.tsx']}
   size="sm"
   defaultSourceFile="diamond-arrows.preview.tsx"
+  caption="调整颜色、缩放与空心描边，对照实心和空心两种菱形端点。"
 />
 
-<DocTabs defaultValue="api">
-<DocTab value="api" label="API 参考">
+#### <ApiSourceLink label="diamondArrowDefinition" path="packages/library/extension/src/arrow/definitions/diamond.ts" startLine={8}>diamondArrowDefinition</ApiSourceLink> / <ApiSourceLink label="openDiamondArrowDefinition" path="packages/library/extension/src/arrow/definitions/diamond.ts" startLine={31}>openDiamondArrowDefinition</ApiSourceLink>
 
-#### diamondArrowDefinition / openDiamondArrowDefinition
+| Definition                   | `shape`       | 默认长 × 宽 | 填充方式 |
+| ---------------------------- | ------------- | ----------- | -------- |
+| `diamondArrowDefinition`     | `diamond`     | 11 × 6      | 实心填充 |
+| `openDiamondArrowDefinition` | `openDiamond` | 11 × 6      | 空心描边 |
 
-将下列 Definition 传入 `Layout.compile.arrows` 或 `compile.arrows`，用 `arrow.end.shape` 选择端点：
-
-| Definition                   | `shape`       | 默认长 × 宽 |
-| ---------------------------- | ------------- | ----------- |
-| `diamondArrowDefinition`     | `diamond`     | 11 × 6      |
-| `openDiamondArrowDefinition` | `openDiamond` | 11 × 6      |
-
-#### IRArrowStyle
-
-| 字段           | 类型               | 说明                                   |
-| -------------- | ------------------ | -------------------------------------- |
-| `shape`        | `string`           | 本节列出的端点名称                     |
-| `length?`      | `number`           | 沿路径方向的非负长度                   |
-| `width?`       | `number`           | 垂直于路径的非负宽度                   |
-| `color?`       | `string \| number` | 端点颜色；省略时继承路径描边           |
-| `strokeWidth?` | `number`           | 空心或开放轮廓的描边宽度；实心形状忽略 |
-
-</DocTab>
-</DocTabs>
-
-调整颜色、缩放和空心描边，对照两种填充方式。
+通过 `Layout.compile.arrows` 或 `compile.arrows` 装配，并在 `arrow.start.shape` / `arrow.end.shape` 中引用；其余样式字段沿用共享 [箭头配置](/kernel/components/path/arrow)。
 
 ## 风筝形箭头
 
-`kite` 与 `openKite` 将肩点放在靠近路径的一侧，尖端比对称菱形更长。两者默认尺寸为 11 × 6。
+`kite` 与 `openKite` 将肩点放在更靠近路径的一侧，使尖端比对称菱形更修长，默认尺寸均为 11 × 6。
 
-<ComponentPreview files="kite-arrows" size="sm" />
+<ComponentPreview files="kite-arrows" size="sm" caption="改变长度与宽度，观察实心与空心风筝形轮廓的拉伸效果。" />
 
-<DocTabs defaultValue="api">
-<DocTab value="api" label="API 参考">
+#### <ApiSourceLink label="kiteArrowDefinition" path="packages/library/extension/src/arrow/definitions/kite.ts" startLine={8}>kiteArrowDefinition</ApiSourceLink> / <ApiSourceLink label="openKiteArrowDefinition" path="packages/library/extension/src/arrow/definitions/kite.ts" startLine={31}>openKiteArrowDefinition</ApiSourceLink>
 
-#### kiteArrowDefinition / openKiteArrowDefinition
+| Definition                | `shape`    | 默认长 × 宽 | 填充方式 |
+| ------------------------- | ---------- | ----------- | -------- |
+| `kiteArrowDefinition`     | `kite`     | 11 × 6      | 实心填充 |
+| `openKiteArrowDefinition` | `openKite` | 11 × 6      | 空心描边 |
 
-将下列 Definition 传入 `Layout.compile.arrows` 或 `compile.arrows`，用 `arrow.end.shape` 选择端点：
-
-| Definition                | `shape`    | 默认长 × 宽 |
-| ------------------------- | ---------- | ----------- |
-| `kiteArrowDefinition`     | `kite`     | 11 × 6      |
-| `openKiteArrowDefinition` | `openKite` | 11 × 6      |
-
-#### IRArrowStyle
-
-| 字段           | 类型               | 说明                                   |
-| -------------- | ------------------ | -------------------------------------- |
-| `shape`        | `string`           | 本节列出的端点名称                     |
-| `length?`      | `number`           | 沿路径方向的非负长度                   |
-| `width?`       | `number`           | 垂直于路径的非负宽度                   |
-| `color?`       | `string \| number` | 端点颜色；省略时继承路径描边           |
-| `strokeWidth?` | `number`           | 空心或开放轮廓的描边宽度；实心形状忽略 |
-
-</DocTab>
-</DocTabs>
-
-控制长度与宽度，观察实心和空心风筝形轮廓如何分别拉伸。
+通过 `Layout.compile.arrows` 或 `compile.arrows` 装配，并在 `arrow.start.shape` / `arrow.end.shape` 中引用；其余样式字段沿用共享 [箭头配置](/kernel/components/path/arrow)。
 
 ## 方形箭头
 
-`square` 与 `openSquare` 默认尺寸为 8 × 8。空心轮廓会内收后描边，避免粗描边超出 marker 边界。
+`square` 与 `openSquare` 默认尺寸为 8 × 8。空心版本的描边轮廓略微内收，使粗描边完整落在 marker 边界内。
 
-<ComponentPreview files="square-arrows" size="sm" />
+<ComponentPreview files="square-arrows" size="sm" caption="分别改变长度、宽度与空心描边，对比实心和空心方形端点。" />
 
-<DocTabs defaultValue="api">
-<DocTab value="api" label="API 参考">
+#### <ApiSourceLink label="squareArrowDefinition" path="packages/library/extension/src/arrow/definitions/square.ts" startLine={8}>squareArrowDefinition</ApiSourceLink> / <ApiSourceLink label="openSquareArrowDefinition" path="packages/library/extension/src/arrow/definitions/square.ts" startLine={29}>openSquareArrowDefinition</ApiSourceLink>
 
-#### squareArrowDefinition / openSquareArrowDefinition
+| Definition                  | `shape`      | 默认长 × 宽 | 填充方式 |
+| --------------------------- | ------------ | ----------- | -------- |
+| `squareArrowDefinition`     | `square`     | 8 × 8       | 实心填充 |
+| `openSquareArrowDefinition` | `openSquare` | 8 × 8       | 空心描边 |
 
-将下列 Definition 传入 `Layout.compile.arrows` 或 `compile.arrows`，用 `arrow.end.shape` 选择端点：
-
-| Definition                  | `shape`      | 默认长 × 宽 |
-| --------------------------- | ------------ | ----------- |
-| `squareArrowDefinition`     | `square`     | 8 × 8       |
-| `openSquareArrowDefinition` | `openSquare` | 8 × 8       |
-
-#### IRArrowStyle
-
-| 字段           | 类型               | 说明                                   |
-| -------------- | ------------------ | -------------------------------------- |
-| `shape`        | `string`           | 本节列出的端点名称                     |
-| `length?`      | `number`           | 沿路径方向的非负长度                   |
-| `width?`       | `number`           | 垂直于路径的非负宽度                   |
-| `color?`       | `string \| number` | 端点颜色；省略时继承路径描边           |
-| `strokeWidth?` | `number`           | 空心或开放轮廓的描边宽度；实心形状忽略 |
-
-</DocTab>
-</DocTabs>
-
-分别改变长度、宽度和空心描边，观察两种方形端点。
+通过 `Layout.compile.arrows` 或 `compile.arrows` 装配，并在 `arrow.start.shape` / `arrow.end.shape` 中引用；其余样式字段沿用共享 [箭头配置](/kernel/components/path/arrow)。
 
 ## 直线倒钩箭头
 
-`straightBarb` 是开放的 `>` 形折线，不闭合也不填充，默认尺寸为 8 × 8。
+`straightBarb` 是开放的 `>` 形折线，仅描边、不闭合填充，默认尺寸为 8 × 8。
 
-<ComponentPreview files="straight-barb-arrow" size="sm" />
+<ComponentPreview
+  files="straight-barb-arrow"
+  size="sm"
+  caption="改变长度、宽度与描边粗细，观察开放倒钩与路径端点的接触关系。"
+/>
 
-<DocTabs defaultValue="api">
-<DocTab value="api" label="API 参考">
+#### <ApiSourceLink label="straightBarbArrowDefinition" path="packages/library/extension/src/arrow/definitions/straight-barb.ts" startLine={7}>straightBarbArrowDefinition</ApiSourceLink>
 
-#### straightBarbArrowDefinition
+| Definition                    | `shape`        | 默认长 × 宽 | 填充方式 |
+| ----------------------------- | -------------- | ----------- | -------- |
+| `straightBarbArrowDefinition` | `straightBarb` | 8 × 8       | 开放描边 |
 
-将下列 Definition 传入 `Layout.compile.arrows` 或 `compile.arrows`，用 `arrow.end.shape` 选择端点：
-
-| Definition                    | `shape`        | 默认长 × 宽 |
-| ----------------------------- | -------------- | ----------- |
-| `straightBarbArrowDefinition` | `straightBarb` | 8 × 8       |
-
-#### IRArrowStyle
-
-| 字段           | 类型               | 说明                                   |
-| -------------- | ------------------ | -------------------------------------- |
-| `shape`        | `string`           | 本节列出的端点名称                     |
-| `length?`      | `number`           | 沿路径方向的非负长度                   |
-| `width?`       | `number`           | 垂直于路径的非负宽度                   |
-| `color?`       | `string \| number` | 端点颜色；省略时继承路径描边           |
-| `strokeWidth?` | `number`           | 空心或开放轮廓的描边宽度；实心形状忽略 |
-
-</DocTab>
-</DocTabs>
-
-改变长度、宽度和描边粗细，观察开放倒钩与路径的接触点。
+通过 `Layout.compile.arrows` 或 `compile.arrows` 装配，并在 `arrow.start.shape` / `arrow.end.shape` 中引用；其余样式字段沿用共享 [箭头配置](/kernel/components/path/arrow)。
 
 ## 阻断线端点
 
-`bar` 在端点绘制垂直于路径的开放线段，默认尺寸为 8 × 8。名称不预设业务含义。
+`bar` 在端点绘制一条垂直于路径方向的开放线段，默认尺寸为 8 × 8。`length` 控制 marker 框沿路径方向的长度（进而决定路径端点退让空间），`width` 控制阻断线跨度，`strokeWidth` 仅作用于 marker 本身。
 
-<ComponentPreview files={['bar-arrow', 'bar-arrow.preview.tsx']} size="sm" defaultSourceFile="bar-arrow.preview.tsx" />
+<ComponentPreview
+  files={['bar-arrow', 'bar-arrow.preview.tsx']}
+  size="sm"
+  defaultSourceFile="bar-arrow.preview.tsx"
+  caption="调整长度、宽度与描边粗细，观察垂直阻断线在路径端点的位置变化。"
+/>
 
-<DocTabs defaultValue="api">
-<DocTab value="api" label="API 参考">
+#### <ApiSourceLink label="barArrowDefinition" path="packages/library/extension/src/arrow/definitions/bar.ts" startLine={8}>barArrowDefinition</ApiSourceLink>
 
-#### barArrowDefinition
+| Definition           | `shape` | 默认长 × 宽 | 填充方式 |
+| -------------------- | ------- | ----------- | -------- |
+| `barArrowDefinition` | `bar`   | 8 × 8       | 开放描边 |
 
-将下列 Definition 传入 `Layout.compile.arrows` 或 `compile.arrows`，用 `arrow.end.shape` 选择端点：
-
-| Definition           | `shape` | 默认长 × 宽 |
-| -------------------- | ------- | ----------- |
-| `barArrowDefinition` | `bar`   | 8 × 8       |
-
-#### IRArrowStyle
-
-| 字段           | 类型               | 说明                                   |
-| -------------- | ------------------ | -------------------------------------- |
-| `shape`        | `string`           | 本节列出的端点名称                     |
-| `length?`      | `number`           | 沿路径方向的非负长度                   |
-| `width?`       | `number`           | 垂直于路径的非负宽度                   |
-| `color?`       | `string \| number` | 端点颜色；省略时继承路径描边           |
-| `strokeWidth?` | `number`           | 空心或开放轮廓的描边宽度；实心形状忽略 |
-
-</DocTab>
-</DocTabs>
-
-长度控制路径方向的占用，宽度控制阻断线跨度，描边宽度只作用于 marker。
+通过 `Layout.compile.arrows` 或 `compile.arrows` 装配，并在 `arrow.start.shape` / `arrow.end.shape` 中引用；其余样式字段沿用共享 [箭头配置](/kernel/components/path/arrow)。
 
 ## 三叉端点
 
-`crowFoot` 从路径接触点绘制三条开放射线，默认尺寸为 8 × 8。关系图可赋予其多重性语义，但几何本身不绑定领域含义。
+`crowFoot` 从路径接触点向外绘制三条开放射线，默认尺寸为 8 × 8，常用于关系图的多重性标记。
 
 <ComponentPreview
   files={['crow-foot-arrow', 'crow-foot-arrow.preview.tsx']}
   size="sm"
   defaultSourceFile="crow-foot-arrow.preview.tsx"
+  caption="调整端点尺寸、颜色与描边，观察三条射线在接触点的汇合效果。"
 />
 
-<DocTabs defaultValue="api">
-<DocTab value="api" label="API 参考">
+#### <ApiSourceLink label="crowFootArrowDefinition" path="packages/library/extension/src/arrow/definitions/crow-foot.ts" startLine={8}>crowFootArrowDefinition</ApiSourceLink>
 
-#### crowFootArrowDefinition
+| Definition                | `shape`    | 默认长 × 宽 | 填充方式 |
+| ------------------------- | ---------- | ----------- | -------- |
+| `crowFootArrowDefinition` | `crowFoot` | 8 × 8       | 开放描边 |
 
-将下列 Definition 传入 `Layout.compile.arrows` 或 `compile.arrows`，用 `arrow.end.shape` 选择端点：
-
-| Definition                | `shape`    | 默认长 × 宽 |
-| ------------------------- | ---------- | ----------- |
-| `crowFootArrowDefinition` | `crowFoot` | 8 × 8       |
-
-#### IRArrowStyle
-
-| 字段           | 类型               | 说明                                   |
-| -------------- | ------------------ | -------------------------------------- |
-| `shape`        | `string`           | 本节列出的端点名称                     |
-| `length?`      | `number`           | 沿路径方向的非负长度                   |
-| `width?`       | `number`           | 垂直于路径的非负宽度                   |
-| `color?`       | `string \| number` | 端点颜色；省略时继承路径描边           |
-| `strokeWidth?` | `number`           | 空心或开放轮廓的描边宽度；实心形状忽略 |
-
-</DocTab>
-</DocTabs>
-
-改变端点尺寸、颜色和描边，观察三条射线与路径的汇合。
+通过 `Layout.compile.arrows` 或 `compile.arrows` 装配，并在 `arrow.start.shape` / `arrow.end.shape` 中引用；其余样式字段沿用共享 [箭头配置](/kernel/components/path/arrow)。
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
-    { title: '自定义箭头', description: '定义自己的端点几何', url: '/kernel/components/path/custom-arrow' },
-    { title: 'Extension · 拓展包', description: '浏览其他可选能力', url: '/library/extension/introduction' },
+    {
+      title: 'Path 箭头基础配置（Kernel）',
+      description: '了解路径箭头的共享视觉字段、缩放与颜色继承规则',
+      url: '/kernel/components/path/arrow',
+    },
+    { title: '自定义箭头', description: '定义并注册自己的端点箭头几何', url: '/kernel/components/path/custom-arrow' },
   ]}
 />
