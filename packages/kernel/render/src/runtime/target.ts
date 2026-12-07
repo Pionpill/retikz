@@ -234,7 +234,8 @@ export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => 
         ) {
           throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInitialFrameMismatch });
         }
-        const sameCompilation = incoming.kind === 'patch' && incoming.patches.length === 0;
+        const sameCompilation =
+          incoming.kind === 'patch' && incoming.patches.length === 0 && incoming.root === undefined;
         const token = executor.prepare(
           incoming,
           prepareRuntimeConfig(options.configuration()),
