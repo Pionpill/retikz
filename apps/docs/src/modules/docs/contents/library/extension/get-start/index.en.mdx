@@ -1,9 +1,9 @@
 ---
 title: Quick start
-description: Install Extension and draw a cross-shaped node in React or Vanilla.
+description: Install Extension, explicitly enable a shape definition, and draw a cross-shaped node in React or Vanilla.
 ---
 
-This example draws a cross-shaped node. Choose your project entry, import the shape definition, and explicitly enable it for the current drawing. Packages use ES modules and require Node.js 22.12 or newer when used in Node.js.
+This example imports the cross shape definition from `@retikz/extension` and explicitly enables it for the current drawing to render a blue cross node. Published packages ship as ES modules and require Node.js 22.12 or newer when run in Node.js.
 
 ## Installation and usage
 
@@ -12,16 +12,21 @@ This example draws a cross-shaped node. Choose your project entry, import the sh
 
 <PackageManagerInstall packages="@retikz/extension @retikz/react react react-dom" />
 
-Render this component in an existing React application. React and React DOM require version 18 or newer:
+Render the following component in an existing React application (React and React DOM 18 or newer):
 
 ```tsx
-import type { FC } from 'react';
 import { crossShapeDefinition } from '@retikz/extension';
 import { Layout, Node } from '@retikz/react';
+import type { FC } from 'react';
 
 export const Example: FC = () => (
   <Layout compile={{ shapes: [crossShapeDefinition] }}>
-    <Node position={[0, 0]} shape="cross" fill="#38bdf8" layout={{ minimumSize: { width: 80, height: 80 } }} />
+    <Node
+      position={[0, 0]}
+      shape="cross"
+      style={{ fill: '#38bdf8' }}
+      layout={{ minimumSize: { width: 80, height: 80 } }}
+    />
   </Layout>
 );
 ```
@@ -30,6 +35,7 @@ Save the component as `Example.tsx` and mount it in a page containing `<div id="
 
 ```tsx
 import { createRoot } from 'react-dom/client';
+
 import { Example } from './Example';
 
 const root = document.getElementById('root');
@@ -41,26 +47,24 @@ if (root) createRoot(root).render(<Example />);
 
 <PackageManagerInstall packages="@retikz/extension @retikz/vanilla" />
 
-This code returns a complete SVG string that can be saved to a file or displayed in a page:
+This code compiles the scene and returns a complete SVG string ready to save or inject into a page:
 
 ```ts
 import { crossShapeDefinition } from '@retikz/extension';
-import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
+import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
 
-const compileResult = compileToScene(
-  scene({
-    children: [
-      {
-        type: 'node',
-        position: [0, 0],
-        shape: 'cross',
-        fill: '#38bdf8',
-        layout: { minimumSize: { width: 80, height: 80 } },
-      },
-    ],
-  }),
-  { compile: { shapes: [crossShapeDefinition] } },
-);
+const input = scene({
+  children: [
+    node({
+      position: [0, 0],
+      shape: 'cross',
+      style: { fill: '#38bdf8' },
+      layout: { minimumSize: { width: 80, height: 80 } },
+    }),
+  ],
+});
+
+const compileResult = compileToScene(input, { compile: { shapes: [crossShapeDefinition] } });
 const svg = renderToSvg(compileResult.scene);
 console.log(svg);
 ```
@@ -68,10 +72,63 @@ console.log(svg);
 </DocTab>
 </DocTabs>
 
-Both entries produce a blue cross. `shape: 'cross'` selects the shape, while `crossShapeDefinition` supplies its drawing rules; use them together.
+## Expected result and assembly rules
 
-You can load multiple Definitions by capability in one drawing: React uses `Layout.compile`, while Vanilla uses `compile`. To enable a complete official family, use `extensionShapeDefinitions`, `extensionArrowDefinitions`, or `extensionClipDefinitions` as described on the respective capability pages.
+Both entries produce an 80 × 80 blue cross node. `shape: 'cross'` on the node selects the shape name, while `crossShapeDefinition` supplies its drawing rules; compilation fails with an explicit error if the matching definition is omitted.
+
+## Assembling capabilities via `compile`
+
+`<Layout compile={...}>` in React and `compileToScene(input, { compile: ... })` in Vanilla share the same `compile` options, with each drawing capability family passed through its matching property. The example above passes a single definition for tree-shaking and minimal setup; when a drawing needs an entire family, pass the corresponding collection array directly:
+
+| Capability family | `compile` property          | Single definition (example) | Full collection                                                                                            |
+| ----------------- | --------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Node shapes       | `compile.shapes`            | `[crossShapeDefinition]`    | `extensionShapeDefinitions`                                                                                |
+| Arrows            | `compile.arrows`            | `[diamondArrowDefinition]`  | `extensionArrowDefinitions`                                                                                |
+| Clips             | `compile.clips`             | `[circleClipDefinition]`    | `extensionClipDefinitions`                                                                                 |
+| Ribbons           | `compile.paths`             | `[ribbonPathDefinition]`    | `[ribbonPathDefinition]` (use `createRibbonPathDefinition(...)` when adding custom caps or width profiles) |
+| Animation presets | Not registered in `compile` | `animations={[pulse()]}`    | Call preset factories directly into the element's `animations` array                                       |
+
+A single drawing can combine multiple `compile` properties and freely mix individual definitions with full collections:
+
+```tsx
+import {
+  extensionArrowDefinitions,
+  extensionShapeDefinitions,
+  pathClipDefinition,
+  ribbonPathDefinition,
+} from '@retikz/extension';
+
+<Layout
+  compile={{
+    shapes: extensionShapeDefinitions,
+    arrows: extensionArrowDefinitions,
+    clips: [pathClipDefinition],
+    paths: [ribbonPathDefinition],
+  }}
+>
+  {/* Node / Path / Scope */}
+</Layout>;
+```
 
 ## Further reading
 
-[Node shapes](/library/extension/shape) shows other outlines and how to load them.
+<LinkedSections
+  items={[
+    {
+      title: 'Node shapes',
+      description: 'Explore optional node outlines with parameters and interactive previews',
+      url: '/library/extension/shape',
+    },
+    { title: 'Arrows', description: 'Assemble additional endpoint markers for paths', url: '/library/extension/arrow' },
+    {
+      title: 'Ribbon',
+      description: 'Draw variable-width ribbons from centerlines or boundaries',
+      url: '/library/extension/ribbon',
+    },
+    {
+      title: 'Animation presets',
+      description: 'Add motion tracks with pure preset factories',
+      url: '/library/extension/animation',
+    },
+  ]}
+/>

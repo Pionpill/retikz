@@ -1,20 +1,30 @@
 ---
 title: ribbon · 流带
-description: 流带的构造模式、职责与阅读路径
+description: 了解流带的两种构造模式、章节职责与阅读路径。
 ---
 
-Ribbon 将开放中心线或两条预计算边界绘制成可填充的带状路径，可表达连接的方向、强度与变化。它由 `@retikz/extension` 提供；使用前需在当前图显式装配 `ribbonPathDefinition`。
+Ribbon 将开放中心线或两条预计算边界编译成可填充的带状路径，适合桑基流带、弦图连带与变宽通道。它由 `@retikz/extension` 根入口提供，使用前在当前图显式装配 `ribbonPathDefinition`（或在自定义宽度函数/端帽时装配 `createRibbonPathDefinition(...)`）。
 
-<ComponentPreview files="/library/extension/ribbon/usage/ribbon-basic" size="xs" />
+<ComponentPreview files="/library/extension/ribbon/usage/ribbon-basic" size="xs" hideCode />
+
+## 职责一览
+
+| 章节       | 职责                                                       | 何时阅读                                      |
+| ---------- | ---------------------------------------------------------- | --------------------------------------------- |
+| 基础用法   | 从开放中心线绘制流带，配置宽度规则、采样、中心线标签与样式 | 首次接入 Ribbon，或设置常见宽度变化与外观时   |
+| 扩展用法   | 配置首尾端面方向、端帽、端帽标签，或改用预计算边界模式     | 需要对齐桑基/弦图端面、加端帽或已有上下边界时 |
+| 自定义用法 | 定义并注入自定义宽度函数（profile）与端帽（cap）           | 内置宽度曲线或端帽无法满足业务形态时          |
+| 实现原理   | 追踪 Path 解析、弧长采样、边界闭合与端帽标签支撑线计算     | 需要理解内部几何推导或排查采样/定位细节时     |
+| API 参考   | 查阅公开 Definition、注册函数与完整 Zod Schema 契约        | 需要核对精确字段、签名与默认值时              |
 
 ## 选择构造方式
 
 | 模式         | 输入                           | 适用场景                             |
 | ------------ | ------------------------------ | ------------------------------------ |
-| `centerline` | 开放中心线与宽度规则           | 从一条路径生成变化的带宽、端点与标签 |
+| `centerline` | 开放中心线与宽度规则           | 从一条路径生成变化的带宽、端帽与标签 |
 | `boundary`   | 预计算的 `upper`、`lower` 边界 | 上下边界已由数据或其它几何过程确定   |
 
-宽度曲线、轮廓与端帽由 Ribbon 生成。填充、描边、标签和变换沿用 Path 的共享能力；渲染器最终接收普通 Scene Path。
+宽度曲线、轮廓与端帽由 Ribbon 在编译期生成，填充、描边、透明度与变换沿用共享 `Path` 能力，最终输出标准 Scene Path 供各渲染后端消费。
 
 ## 章节内容
 
@@ -23,15 +33,27 @@ Ribbon 将开放中心线或两条预计算边界绘制成可填充的带状路�
     {
       title: '基础用法',
       url: '/library/extension/ribbon/usage',
-      description: '从中心线绘制流带，控制宽度、标签与端点',
+      description: '从中心线绘制流带，配置宽度、采样、中心线标签与外观',
     },
-    { title: '扩展用法', url: '/library/extension/ribbon/extended', description: '使用预计算边界构造流带' },
-    { title: '自定义用法', url: '/library/extension/ribbon/custom', description: '定义并注入自己的宽度 profile' },
+    {
+      title: '扩展用法',
+      url: '/library/extension/ribbon/extended',
+      description: '配置首尾端面方向、端帽与端帽标签，或使用预计算边界',
+    },
+    {
+      title: '自定义用法',
+      url: '/library/extension/ribbon/custom',
+      description: '定义并注入自己的宽度 profile 与自定义端帽',
+    },
     {
       title: '实现原理',
       url: '/library/extension/ribbon/mechanism',
-      description: '追踪 Path 查找、路径物化与轮廓输出',
+      description: '追踪数据结构演进、中心线采样、边界闭合与标签支撑线',
     },
-    { title: 'API 参考', url: '/library/extension/ribbon/reference', description: '查询公开导出和调用契约' },
+    {
+      title: 'API 参考',
+      url: '/library/extension/ribbon/reference',
+      description: '查询公开导出、扩展注册契约与完整 Schema',
+    },
   ]}
 />

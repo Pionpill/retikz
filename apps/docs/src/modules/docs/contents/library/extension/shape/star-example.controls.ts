@@ -1,5 +1,8 @@
+import type { Lang } from '@/i18n';
 import type { PreviewControlContract } from '@/modules/docs/preview';
 import { definePreviewControls } from '@/modules/docs/preview';
+
+import { starExampleI18n } from './star-example.i18n';
 
 /** Star 示例使用的稳定字段 id */
 export const StarExampleControlId = {
@@ -10,66 +13,71 @@ export const StarExampleControlId = {
   CornerRadius: 'cornerRadius',
 } as const;
 
-/** Star 示例的中文属性面板 */
-export const starExampleControls = definePreviewControls({
-  presentation: 'panel',
-  title: 'Star',
-  sections: [
-    {
-      controls: [
-        {
-          kind: 'range',
-          id: StarExampleControlId.Points,
-          label: '尖角数量',
-          defaultValue: 5,
-          min: 3,
-          max: 10,
-          step: 1,
-        },
-        {
-          kind: 'range',
-          id: StarExampleControlId.InnerRadius,
-          label: '内半径',
-          defaultValue: 30,
-          min: 14,
-          max: 52,
-          step: 2,
-        },
-        {
-          kind: 'range',
-          id: StarExampleControlId.OuterRadius,
-          label: '外半径',
-          defaultValue: 68,
-          min: 54,
-          max: 82,
-          step: 2,
-        },
-        {
-          kind: 'range',
-          id: StarExampleControlId.Rotate,
-          label: '旋转',
-          defaultValue: 0,
-          min: -180,
-          max: 180,
-          step: 5,
-        },
-        {
-          kind: 'range',
-          id: StarExampleControlId.CornerRadius,
-          label: '圆角',
-          defaultValue: 3,
-          min: 0,
-          max: 14,
-          step: 1,
-        },
-      ],
-    },
-  ],
-});
+/** Star 示例的本地化属性面板与稳定契约 */
+export const createPreviewControlContract = (lang: Lang) => {
+  const text = starExampleI18n[lang];
+  const controls = definePreviewControls({
+    presentation: 'panel',
+    title: text.title,
+    sections: [
+      {
+        controls: [
+          {
+            kind: 'range',
+            id: StarExampleControlId.Points,
+            label: text.points,
+            defaultValue: 5,
+            min: 3,
+            max: 10,
+            step: 1,
+          },
+          {
+            kind: 'range',
+            id: StarExampleControlId.InnerRadius,
+            label: text.innerRadius,
+            defaultValue: 30,
+            min: 14,
+            max: 52,
+            step: 2,
+          },
+          {
+            kind: 'range',
+            id: StarExampleControlId.OuterRadius,
+            label: text.outerRadius,
+            defaultValue: 68,
+            min: 54,
+            max: 82,
+            step: 2,
+          },
+          {
+            kind: 'range',
+            id: StarExampleControlId.Rotate,
+            label: text.rotate,
+            defaultValue: 0,
+            min: -180,
+            max: 180,
+            step: 5,
+          },
+          {
+            kind: 'range',
+            id: StarExampleControlId.CornerRadius,
+            label: text.cornerRadius,
+            defaultValue: 3,
+            min: 0,
+            max: 14,
+            step: 1,
+          },
+        ],
+      },
+    ],
+  });
 
-/** Star 示例的稳定文档契约 */
-export const previewControlContract = {
-  controls: starExampleControls,
-  canonicalValues: { points: 5, innerRadius: 30, outerRadius: 68, rotate: 0, cornerRadius: 3 },
-  relatedApis: ['Layout.shapes', 'Node.shape'],
-} satisfies PreviewControlContract;
+  return {
+    controls,
+    canonicalValues: { points: 5, innerRadius: 30, outerRadius: 68, rotate: 0, cornerRadius: 3 },
+    relatedApis: ['Layout.compile.shapes', 'Node.shape'],
+  } satisfies PreviewControlContract;
+};
+
+/** Star 示例的默认中文契约 */
+export const previewControlContract = createPreviewControlContract('zh');

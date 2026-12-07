@@ -30,7 +30,15 @@ describe('Block 公共 API 参考', () => {
       expect(source).not.toMatch(/^### /gm);
       expect(source).not.toContain('@retikz/graph');
       expect(source).toContain('compose');
-      for (const kind of ['objectBlock', 'typeBlock', 'classBlock', 'instanceBlock', 'functionBlock']) {
+      for (const kind of [
+        'objectBlock',
+        'typeBlock',
+        'classBlock',
+        'instanceBlock',
+        'functionBlock',
+        'packageBlock',
+        'moduleBlock',
+      ]) {
         const component = kind[0].toUpperCase() + kind.slice(1);
         for (const name of [component, kind, 'create' + component]) {
           const section = source.split('>' + name + '</ApiSourceLink>')[1]?.split('#### ')[0];

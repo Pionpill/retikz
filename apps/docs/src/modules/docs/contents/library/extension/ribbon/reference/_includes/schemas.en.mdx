@@ -1,5 +1,3 @@
-These schemas are public exports from `@retikz/extension`. `RibbonPathSchema` validates a complete Path and `RibbonPathOptionsSchema` validates `kindOptions`. See the [Path schema reference](/kernel/components/path/reference) for shared Path fields.
-
 ## RibbonPathSchema
 
 <ZodSchema
@@ -78,6 +76,10 @@ These schemas are public exports from `@retikz/extension`. `RibbonPathSchema` va
 
 <ZodSchema shallow name="StopsRibbonWidthSchema" description="A width curve defined by position and width stops." />
 
+## RibbonWidthStopSchema
+
+<ZodSchema shallow name="RibbonWidthStopSchema" description="One normalized offset and non-negative width stop." />
+
 ## ProfileRibbonWidthSchema
 
 <ZodSchema
@@ -86,9 +88,33 @@ These schemas are public exports from `@retikz/extension`. `RibbonPathSchema` va
   description="A registered width profile reference with JSON parameters."
 />
 
+## RibbonWidthProfileNameSchema
+
+<ZodSchema
+  shallow
+  name="RibbonWidthProfileNameSchema"
+  description="Open string schema shared by built-in bulge and custom registered width profile names."
+/>
+
+## RibbonCapSchema
+
+<ZodSchema
+  shallow
+  name="RibbonCapSchema"
+  description="Reference to a registered ribbon cap and optional JSON parameters."
+/>
+
 ## RibbonArcCapSchema
 
 <ZodSchema shallow name="RibbonArcCapSchema" description="An explicit circular arc cap closing an endpoint." />
+
+## RibbonSamplingSchema
+
+<ZodSchema
+  shallow
+  name="RibbonSamplingSchema"
+  description="Discriminated union of fixed and adaptive base sampling strategies; feature points are preserved separately."
+/>
 
 ## RibbonFixedSamplingSchema
 

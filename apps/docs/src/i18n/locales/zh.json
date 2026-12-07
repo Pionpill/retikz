@@ -249,7 +249,7 @@
     "extensionRibbonCustomUsage": "自定义用法",
     "extensionAnimation": "animation · 动画预设",
     "extension": "Extension · 拓展包",
-    "extensionNavigationDescription": "按需使用节点形状、箭头、裁剪与流带"
+    "extensionNavigationDescription": "按需使用节点形状、箭头、裁剪、流带与动画预设"
   },
   "schematic": {
     "label": "结构库",
