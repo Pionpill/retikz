@@ -57,7 +57,7 @@ const svg = renderToSvg(compileResult.scene); // '<svg ...>...</svg>'，可直�
 
 ## 给 SVG 图加交互
 
-SVG 图元渲染时会带上元素 `id`（写成 `data-retikz-id` 属性），客户端据此把事件 handler 绑回去——见 [水合](/kernel/packages/render/hydration)。
+SVG 图元渲染时会带上元素 `id`（写成 `data-retikz-id` 属性），客户端据此把事件 handler 绑回去——见 [水合](/kernel/packages/render/hydration)。图元带有 `pointerEvents: 'none'` 时，SVG 会在对应节点上输出 `pointer-events="none"` 属性，使整棵子树穿透指针事件；`paintOnly` 图元照常绘制并保留 `data-retikz-id`，不影响命中。
 
 <ComponentAlert
   title="底层描述层（自定义集成用）"

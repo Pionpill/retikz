@@ -1,0 +1,197 @@
+---
+title: 编译与会话
+description: 在无框架环境中使用 compileToScene、SceneRuntime、LayerStack 与 renderToSvg 驱动编译、增量更新、多图层管理与 SSR 导出
+---
+
+构造好 `InputScene`（或拿到持久化 Core `IRScene`）后，`@retikz/vanilla` 根入口提供从一次性同步编译、持续会话、多图层栈到 SSR SVG 字符串序列化的全套运行时能力，且不依赖浏览器 DOM。
+
+## 按场景选择入口
+
+| 场景                           | 推荐入口                           | 说明                                          |
+| ------------------------------ | ---------------------------------- | --------------------------------------------- |
+| 单图一次性同步编译             | `compileToScene(source, options?)` | 自动建会话并释放，适合脚本、静态生成或测试    |
+| 单图持续更新 / 订阅 / 增量批次 | `SceneRuntime`                     | 维护 `current` 快照、增量更新与自定义提交目标 |
+| 已编译 `Scene` 导出 SVG 字符串 | `renderToSvg(scene, options?)`     | 只做序列化，不启动会话也不再次编译            |
+| 多图层一次性编译               | `compileLayers(layers, options?)`  | 各层独立编译，按层序返回冻结列表              |
+| 多图层持续会话管理             | `LayerStack`                       | 管理具名图层增删、排序、子会话借用与整栈订阅  |
+
+## 一次性编译与 SSR 导出
+
+只需要把单个 `InputScene` 或 Core `IRScene` 编译为 `Scene`（渲染器无关的场景树）与 `artifacts`（编译器产出的布局与领域副产物）时，直接调用 `compileToScene()`，无需手动释放会话；编译与协调器配置分别放在 `options.compile` 与 `options.reconciler`（协调器默认全量编译模式 `{ mode: 'full' }`）：
+
+```ts
+import { compileToScene, node, path, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene([
+  node({ id: 'a', position: [0, 0], text: 'A' }),
+  node({ id: 'b', position: [140, 0], text: 'B' }),
+  path({ id: 'e', way: ['a', 'b'], arrow: '->' }),
+]);
+
+const { scene: compiled, artifacts } = compileToScene(input, {
+  compile: { padding: 12 },
+});
+
+console.log(artifacts); // 含布局、复合产物与编译警告等只读信息
+
+const svg = renderToSvg(compiled, {
+  output: { idPrefix: 'doc-fig-1', width: 420 },
+  animation: { snapshotAt: 0 },
+});
+```
+
+使用 `renderToSvg(scene, options?)` 时注意两点：
+
+- **默认资源前缀**：`output.idPrefix` 缺省为 `'r'`。在同一 HTML 页面里嵌入多张包含 `<defs>` 资源的 SVG 时，应指定互不相同的前缀；SSR 输出与客户端挂载应使用同一个 `idPrefix`。
+- **动画与截帧**：在浏览器环境中，省略 `animation.enabled` 会按系统 `prefers-reduced-motion` 偏好决定是否开启动画；在 Node / SSR 等无 `matchMedia` 环境中，省略时默认按 `enabled: true` 处理（若希望静态导出动画初始或指定帧，请显式传入 `animation.enabled: false` 或 `animation.snapshotAt` 毫秒时刻）。如需单独引用子配置类型，可直接写 `NonNullable<RenderToStringOptions['output']>` 或 `NonNullable<RenderToStringOptions['animation']>`。
+
+如果需要在 Node 或构建脚本中导出 PNG / JPEG / WebP 位图，可以直接把 `compileToScene()`（或 `runtime.current.compilation.result.scene`）产出的同一份 `Scene` 传给 `@retikz/render/canvas-node` 的 `renderSceneToImage(scene, { width, height, format })`（需安装 `@retikz/render` 与可选依赖 `@napi-rs/canvas`，详见 [Canvas · Node 图片导出](/kernel/packages/render/canvas)）。
+
+## 持续单图会话：`SceneRuntime`
+
+需要对同一张图反复更新、订阅结果、提交增量批次或接入自定义渲染目标时，使用 `SceneRuntime`：已有 Core IR 调用 `new SceneRuntime(ir, options)`，作者输入调用 `SceneRuntime.fromInput(input, options)`。
+
+```ts
+import { node, path, scene, SceneRuntime } from '@retikz/vanilla';
+
+const initialInput = scene([
+  node({ id: 'a', position: [0, 0], text: 'A' }),
+  node({ id: 'b', position: [140, 0], text: 'B' }),
+  path({ id: 'e', way: ['a', 'b'], arrow: '->' }),
+]);
+
+const runtime = SceneRuntime.fromInput(initialInput, {
+  compile: { padding: 12 },
+  reconciler: { mode: 'incremental' },
+});
+
+const unsubscribe = runtime.subscribe(snapshot => {
+  console.log(snapshot.compilation.result.scene);
+});
+
+try {
+  // 完整替换：可在 InputScene 与 Core IRScene 之间自由切换
+  const nextInput = scene([
+    node({ id: 'a', position: [0, 0], text: 'A1' }),
+    node({ id: 'b', position: [160, 0], text: 'B1' }),
+  ]);
+  runtime.replace(nextInput);
+
+  // 增量批次更新：以当前快照作为 expected 版本，[] 表示根作用域路径
+  const expected = runtime.current;
+  const rootScopeId = runtime.getScopeId([], expected);
+  runtime.update({ edits: [{ kind: 'remove', target: { kind: 'id', id: 'b', scopeId: rootScopeId } }] }, expected);
+
+  // 直接导出最近一次成功提交的帧（接收 RenderToStringOptions）
+  const svg = runtime.toSvgString({ output: { idPrefix: 'session-1' } });
+} finally {
+  unsubscribe();
+  runtime.dispose();
+}
+```
+
+### 核心语义
+
+- **只发布成功帧**：只读属性 `runtime.current` 指向最近一次成功提交的 `ReconcilerResult` 快照，`subscribe()` 回调收到的也是同一个对象，读取编译产物使用 `snapshot.compilation.result`。订阅回调内不要同步再次调用 `replace()` 或 `update()`（同步重入会立即覆写 `current` 并穿插通知其余监听者，导致帧顺序错乱），应把后续提交排到本轮通知结束后。
+- **单次生效的配置与绑定**：`replace(source, compile?)` 默认使用构造时的基础编译配置，**不会沿用上一帧的作者嵌入绑定**；显式传入第二个参数 `compile` 也只对本次替换生效。
+- **自定义提交目标**：构造时传入 `createTarget` 后，会话会在首次提交时延迟创建并复用该 `ReconcilerCommitTarget`。仅宿主侧事件处理器或动画状态变化时，调用 `runtime.updateTarget()` 刷新目标并发布新版本，不重新编译场景。
+- **诊断读取**：`runtime.diagnostics()` 返回并清空当前会话累积的 `ReadonlyArray<ReconcilerDiagnostic>`，包括 Vanilla 自身在 `normalize` / `publish` / `subscribe` 阶段捕获的异常与底层协调器诊断。
+
+## 多图层编译与 `LayerStack`
+
+`scene()` 只描述单张图，不包含分层概念。多图层场景使用 `layer()`（已有 Core IR）或 `layerFromInput()`（作者输入）声明具名图层：
+
+- `layerFromInput({ name, scene: input, zIndex?, config? })` 在创建时归一化一次并保留嵌入绑定；换层不会改变匿名嵌入的身份路径。
+- 内置图层名定义在 `BuiltinLayerName`：`background` 默认 `zIndex` 为 `0`，`main` 为 `10`，`overlay` 为 `100`；自定义名称默认 `10`。相同 `zIndex` 保持声明顺序，同一层栈内名称必须唯一。图层彼此完全独立，元素不能跨层引用或越层绘制。
+- 配置合并按 **层栈默认 `options`**（默认全量模式 `'full'`） → **`background` 默认全量编译模式** → **单层 `layer.config`** 的顺序生效；只有增量模式会保留 `updateStrategy`。
+
+一次性编译所有图层使用 `compileLayers(layers, options?)`（即使空列表或仅有一层，也始终返回按层序冻结的 `NamedLayerResult<CompileResult>` 列表）。需要持续管理图层时使用 `LayerStack`，提供 `get()`、`replace()`（整体原子替换全部图层）、`replaceLayer()`（新增或替换单层）、`setLayerOrder()`、`removeLayer()` 与 `subscribe()`（监听整栈结构变化及任一子层的成功提交）：
+
+```ts
+import { BuiltinLayerName, LayerStack, layerFromInput, node, scene } from '@retikz/vanilla';
+
+// 省略各层场景内容，实际传入完整的 InputScene
+const bgScene = scene([node({ id: 'bg', position: [0, 0], text: 'Grid' })]);
+const mainScene = scene([node({ id: 'main', position: [0, 0], text: 'Graph' })]);
+const overlayScene = scene([node({ id: 'tip', position: [80, -30], text: 'Hint' })]);
+
+const stack = new LayerStack(
+  [
+    layerFromInput({ name: BuiltinLayerName.Background, scene: bgScene }),
+    layerFromInput({ name: BuiltinLayerName.Main, scene: mainScene }),
+    layerFromInput({ name: BuiltinLayerName.Overlay, scene: overlayScene }),
+  ],
+  { compile: { padding: 8 } },
+);
+
+const unsubscribe = stack.subscribe(layers => {
+  console.log(layers.map(item => `${item.name}@${item.zIndex}`));
+});
+
+try {
+  // 借用单层 SceneRuntime 直接替换或增量更新
+  stack.get('overlay').replace(scene([node({ id: 'tip', position: [90, -30], text: 'Updated' })]));
+
+  // 调整层序而不重编译；或替换单层 / 移除指定层 / replace(nextLayers) 替换整栈
+  stack.setLayerOrder('overlay', 120);
+  stack.replaceLayer(layerFromInput({ name: 'main', scene: mainScene }));
+  stack.removeLayer('overlay');
+
+  // 读取按层序冻结的快照列表
+  console.log(stack.current.map(item => item.name));
+} finally {
+  unsubscribe();
+  stack.dispose();
+}
+```
+
+使用 `LayerStack` 时需要注意三条生命周期约束：
+
+1. **所有权归层栈**：`stack.get(name)` 返回的 `SceneRuntime` 由层栈拥有和释放，不要手动对其调用 `dispose()`；当 `replaceLayer()` 因生效配置变化而重建该层，或 `removeLayer()` 移除该层后，应重新按名调用 `stack.get(name)`。
+2. **诊断分工**：`stack.diagnostics()` 只读取并清空层栈订阅者回调抛出的异常（`ReadonlyArray<unknown>`）；单个图层的编译与发布诊断仍通过 `stack.get(name).diagnostics()` 读取。
+3. **不自动合成输出**：渲染入口（`renderToSvg`、`mountSceneView`）始终只接收单张场景，层栈的叠加呈现由宿主决定。
+
+## 异步数据、文字测量与输入绑定
+
+### 数据就绪后再提交
+
+Vanilla 与所有 Tier 2 adapter 都保持纯同步。涉及异步数据拉取或外接执行器（如 `@retikz/plot` 的 `preparePlotData`）时，由应用层先 `await` 就绪数据，再构造输入并调用 `compileToScene()` 或 `replace()`：
+
+```ts
+import { preparePlotData } from '@retikz/plot';
+import { plotInputEmbedAdapter } from '@retikz/plot-vanilla';
+import { embed, node, scene } from '@retikz/vanilla';
+
+// 假设已准备好图表规格 spec、数据绑定 dataBindings、执行器 dataTransformExecutor 与现有 runtime
+const task = await preparePlotData(spec, { dataBindings, dataTransformExecutor });
+const preparedData = await task.execute();
+
+runtime.replace(
+  scene([
+    node({ id: 'origin', position: [0, 0] }),
+    embed({ adapter: plotInputEmbedAdapter, props: { spec, preparedData } }),
+  ]),
+);
+```
+
+提交顺序就是画面更新顺序；如何取消过期请求或忽略较晚返回的数据由应用层控制。
+
+### 绑定组合与默认文字测量
+
+- **合并作者绑定与显式输入**：内部通过 `bindInputCompileOptions(ir, bindings, compileOptions)` 把嵌入贡献绑定到本次 IR，其中 `bindings` 直接取自 `normalizeScene()` 返回的 `{ contributions, runtimeInputs }`。如果调用方同时通过 `@retikz/core` 的 `createCompositeInputBindings(ir, ...)` 传入了 `compile.compositeInputs`，两者必须绑定到同一份 Source IR：不同子路径的值会合并保留，重复路径或错源会报错。
+- **默认文字测量链路**：显式提供 `compile.measureText` 时优先使用；否则由 Vanilla 惰性探测浏览器 Canvas 2D（未指定字体族时读取 `body` 计算字体，取不到回退 `'sans-serif'`），在无 DOM 或无 Canvas 环境下退回 Core 估算器。测量回调本身抛错或返回非法指标仍会报错。详见[文字度量](/kernel/components/runtime-mechanics/text-metrics)。
+
+## 错误与限制
+
+- **结构化错误码**：包内所有主动失败均抛出 `RetikzVanillaError`，可通过 `error.code` 区分五个稳定错误码：
+  - `VANILLA_NORMALIZE_ERROR`：路径语法糖非法、图层重名或 `InputEmbedAdapter.lower()` 失败；
+  - `VANILLA_PROCESSING_ERROR`：向已释放的 `SceneRuntime` / `LayerStack` 写入、访问未知图层名，或重入层栈写操作；
+  - `VANILLA_RUNTIME_ERROR`、`VANILLA_DOM_ERROR`、`VANILLA_ERROR`：分别为运行时、DOM 宿主与未细分类别的稳定错误分类（当前运行与 DOM 底层错误多由 `@retikz/reconciler` / `@retikz/render` 或上述两码报告）。
+- **禁止重入层栈编辑**：不要在 `stack.subscribe()` 回调或任一 `LayerStack` 写方法执行期间同步重入 `replace()`、`replaceLayer()`、`setLayerOrder()` 或 `removeLayer()`，否则抛出 `VANILLA_PROCESSING_ERROR`。
+- **保持输入对象稳定**：在会话存活期间，调用方负责保持传入的 `compile` 配置、Composite 定义及对象成员稳定，不要原地修改。
+
+## 延伸阅读
+
+- [DOM 挂载](/kernel/packages/vanilla/dom)：使用 `SceneView` 自动接入浏览器 SVG / Canvas 目标与交互水合
+- [实现原理](/kernel/packages/vanilla/mechanism)：深入 `normalizeScene`、`SceneRuntime` 与 `LayerStack` 的事务边界
+- [编译协调 · reconciler](/kernel/packages/reconciler)：理解底层增量调度与 `WeaveBatch` 语义

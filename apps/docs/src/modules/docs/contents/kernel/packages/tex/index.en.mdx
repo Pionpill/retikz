@@ -1,46 +1,53 @@
 ---
 title: LaTeX Math · tex
-description: Browse @retikz/tex formula parsing, lowering, and runtime integration
+description: Learn how @retikz/tex lowers LaTeX formulas into renderer-agnostic glyph paths for React and Vanilla workflows
 ---
 
-`@retikz/tex` is the optional formula package that integrates TeX into the existing text and rendering flow.
+`@retikz/tex` is Retikz's optional formula package. During compilation, it typesets LaTeX and lowers each formula into ordinary `PathPrimitive` geometry plus baseline metrics for `@retikz/core` text layout—so SVG and Canvas render the exact same formula geometry without parsing LaTeX themselves.
 
-## How formulas enter a drawing
+<ComponentPreview files={['tex-package-overview', 'tex-package-overview.i18n.ts']} mode="simple" type="code" />
 
-Authoring determines formula content, configuration selects available syntax, and integration returns typeset paths to Core text layout. SVG and Canvas share the resulting geometry without parsing LaTeX again.
+## Output and Package Boundaries
 
-Compare inline, explicit-segment, and display formulas below. Choose the intended result before enabling formula support. Caching and SVG conversion details belong in Implementation.
+The preview below shows an inline formula, an explicit math segment with local color, and a display formula in a single `Layout`:
 
 <ComponentPreview files="/kernel/packages/tex/authoring/tex-formula-basics" mode="simple" />
 
-## Installation and usage
+`@retikz/tex` maintains three clean boundaries with the rest of Kernel:
 
-`mathjax-full` is an optional peer dependency. Applications using the built-in MathJax engine install it together with `@retikz/tex`:
+- **Explicit injection, no reverse dependency**: `@retikz/core` defines only the synchronous `TexLowerer` contract and does not depend on `@retikz/tex`. String delimiters `$...$` and `$$...$$` enter formula parsing only when the host injects `compile.lowerTex`; without it, they stay literal text, while explicit math segments are skipped with a Core warning.
+- **Compile-time lowering, renderer-agnostic**: Formulas become ordinary glyph paths before reaching the `Scene`. SVG and Canvas renderers draw them like any other path without knowing TeX, MathJax, or SVG strings.
+- **Dual optional peer dependencies**: Both `mathjax-full` and `react` are optional peers. Non-React hosts import only `@retikz/tex` without pulling in React, while the React Hook lives in the dedicated `@retikz/tex/react` subpath.
+
+## Installation and Integration
+
+When using the built-in MathJax engine, install `mathjax-full` alongside `@retikz/tex`:
 
 <PackageManagerInstall packages="@retikz/tex mathjax-full" />
 
-Choose the injection entry for your host. Formulas enter MathJax lowering only after a lowerer is injected; without it, `$...$` strings stay compatible ordinary text and explicit math segments are skipped with a Core warning.
+Pick the entry that matches your host. React uses a Hook to manage async initialization and shared engines; Vanilla can create a lowerer in one call or split engine creation from lowering when sharing or replacing the engine:
 
-| Host    | Entry              | Integration point                                               |
-| ------- | ------------------ | --------------------------------------------------------------- |
-| React   | `useLowerTex()`    | Inject the ready lowerer with `<Layout compile={{ lowerTex }}>` |
-| Vanilla | `createLowerTex()` | Pass `{ compile: { lowerTex } }` to `compileToScene`            |
+| Host                      | Recommended entry                            | Integration point                                                            |
+| ------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------- |
+| React                     | `useLowerTex()` (`@retikz/tex/react`)        | Inject via `<Layout compile={{ lowerTex }}>` once ready                      |
+| Vanilla (one-step)        | `createMathJaxLowerTex()` (`@retikz/tex`)    | Pass `{ compile: { lowerTex } }` to `compileToScene`                         |
+| Vanilla (shared / custom) | `createMathJaxEngine()` + `createLowerTex()` | Reuse one engine instance or wrap a custom synchronous engine before compile |
 
 <DocTabs defaultValue="react">
 <DocTab value="react" label="React">
 <DocSteps>
-<DocStep title="Imports">
+<DocStep title="Import the Hook">
 
-`@retikz/tex/react` exports `useLowerTex` to manage the formula engine lifecycle and provide a ready lowerer.
+`@retikz/tex/react` exports `useLowerTex`, which shares a MathJax engine per effective extension set and returns a `loading` / `ready` / `error` snapshot.
 
 ```tsx
 import { useLowerTex } from '@retikz/tex/react';
 ```
 
 </DocStep>
-<DocStep title="Integrate and render">
+<DocStep title="Inject into Layout When Ready">
 
-Inject the synchronous lowerer into the outer `Layout` only when ready. Descendant text reuses the capability.
+Pass the synchronous `lowerTex` to the outer `Layout` only when `status === 'ready'`. All descendant nodes, labels, and axis text automatically reuse it.
 
 ```tsx
 import { Layout, Node } from '@retikz/react';
@@ -60,31 +67,29 @@ const Diagram = () => {
 };
 ```
 
-`@retikz/tex/react` owns the React lifecycle and shared engine; it does not change Core’s text syntax.
-
 </DocStep>
 </DocSteps>
 </DocTab>
 <DocTab value="vanilla" label="Vanilla">
 <DocSteps>
-<DocStep title="Imports">
+<DocStep title="Import the Factory">
 
-`@retikz/tex` exports `createMathJaxEngine` and `createLowerTex`: the former creates the formula engine, and the latter adapts it into a lowerer for injection into compilation.
+For typical usage, call `createMathJaxLowerTex` to initialize the engine and wrap it as a lowerer in one step:
 
 ```ts
-import { createLowerTex, createMathJaxEngine } from '@retikz/tex';
+import { createMathJaxLowerTex } from '@retikz/tex';
 ```
 
 </DocStep>
-<DocStep title="Integrate and render">
+<DocStep title="Inject into Compilation and Render">
 
-Pass the lowerer as `compile.lowerTex` to `compileToScene`, then serialize the resulting Scene.
+Await the lowerer, pass it through `compile.lowerTex` to `compileToScene`, and render the resulting `Scene` with any backend.
 
 ```ts
+import { createMathJaxLowerTex } from '@retikz/tex';
 import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
-import { createLowerTex, createMathJaxEngine } from '@retikz/tex';
 
-const lowerTex = createLowerTex(await createMathJaxEngine({ profile: 'math' }));
+const lowerTex = await createMathJaxLowerTex({ profile: 'math' });
 const input = scene({
   children: [node({ id: 'formula', position: [0, 0], text: '$\\frac{a}{b} = c$' })],
 });
@@ -93,21 +98,14 @@ const compileResult = compileToScene(input, { compile: { lowerTex } });
 const svg = renderToSvg(compileResult.scene);
 ```
 
-If the engine and lowerer do not need separate configuration, await `createMathJaxLowerTex(options)` instead. Vanilla does not require React or `@retikz/tex/react`.
+To share one engine across multiple lowerers or plug in a custom engine, compose `createMathJaxEngine()` with `createLowerTex()` as shown in [Formula Configuration](/kernel/packages/tex/configuration).
 
 </DocStep>
 </DocSteps>
 </DocTab>
 </DocTabs>
 
-## Responsibilities at a glance
-
-| Document              | Responsibility                               | Reach for it when                         |
-| --------------------- | -------------------------------------------- | ----------------------------------------- |
-| Formula Authoring     | Formula syntax and text layout               | Writing or adjusting formulas in a figure |
-| MathJax Configuration | Choosing profiles and extensions             | Additional formula syntax is required     |
-| Implementation        | Conversion boundaries, caching, and failures | Customizing an engine or debugging output |
-| API reference         | Public signatures, types, and results        | Look up an exact contract                 |
+Passing `{ profile: 'math' }` enables all 9 built-in math extensions at once; omitting options defaults to `'base'` TeX syntax. See [Formula Configuration](/kernel/packages/tex/configuration) for fine-grained setup.
 
 ## Contents
 
@@ -115,22 +113,22 @@ If the engine and lowerer do not need separate configuration, await `createMathJ
   items={[
     {
       title: 'Formula Authoring',
-      description: 'From inline formulas to explicit math-segment layout',
+      description: 'Inline formulas, display formulas, explicit math segments, escaping, and wrapping rules',
       url: '/kernel/packages/tex/authoring',
     },
     {
-      title: 'MathJax Configuration',
-      description: 'Choose profiles and extensions for additional syntax',
+      title: 'Formula Configuration',
+      description: 'Choose profiles and 9 extensions, handle diagnostics and errors, or reuse and replace the engine',
       url: '/kernel/packages/tex/configuration',
     },
     {
       title: 'Implementation',
-      description: 'Understand conversion, caching, and observable failures',
+      description: 'Follow formula gating, SVG glyph & metric conversion, caching, and React engine sharing',
       url: '/kernel/packages/tex/mechanism',
     },
     {
       title: 'API reference',
-      description: 'Look up the complete public contract',
+      description: 'Look up every public signature, type, and error code in @retikz/tex and @retikz/tex/react',
       url: '/kernel/packages/tex/reference',
     },
   ]}

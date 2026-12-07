@@ -26,7 +26,7 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   'ChildSchema 通过 z.lazy 延迟回灌，z.infer 推断 children 元素时拿不到精确的 IRNode | IRPath | IRCoordinate | IRScope union；手写让 children 类型显式表达递归 union。\n  Scope 通过 defaults.style 提供级联视觉默认值，并在 defaults 中提供两个宿主通道与 reset 继承屏障':
     'ChildSchema is populated lazily through z.lazy, so an explicit declaration preserves the recursive union of child types. Scope provides shared visual defaults through defaults.style, and two host channels plus a reset barrier through defaults.',
   'Scope 最终锚点对齐放置': 'Final anchor-aligned Scope placement',
-  'Scope 除 `type` 与递归 `children` 外的完整 authored 属性集合':
+  '作用域除 `type` 与 `children` 外的完整属性集合':
     'Complete authored Scope properties excluding `type` and recursive `children`',
 
   '是否创建本地命名空间；true 时子节点 id 不向外层作用域公开':
@@ -37,18 +37,18 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '为一组图元设置局部样式、命名空间、变换、裁剪和引用包络':
     'Configure local styles, namespaces, transforms, clipping, and reference bounds for a group of elements',
 
-  '单击该图元（DOM `click`）': 'Click on this element (DOM `click`)',
-  '双击该图元（DOM `dblclick`）': 'Double-click on this element (DOM `dblclick`)',
-  '指针在该图元上按下（DOM `pointerdown`）': 'Pointer pressed on this element (DOM `pointerdown`)',
-  '指针进入该图元（由 `pointermove` + 命中 id 状态机合成，跨子元素不重复触发）':
+  '单击该图元（对应 DOM `click`）': 'Click on this element (DOM `click`)',
+  '双击该图元（对应 DOM `dblclick`）': 'Double-click on this element (DOM `dblclick`)',
+  '指针在该图元上按下（对应 DOM `pointerdown`）': 'Pointer pressed on this element (DOM `pointerdown`)',
+  '指针进入该图元（由 `pointermove` 与命中 `id` 状态机合成，跨子元素不重复触发）':
     'Pointer enters this element, synthesized from `pointermove` and hit-ID state; moving between children does not trigger it again',
-  '指针离开该图元（由 `pointermove` + 命中 id 状态机合成）':
+  '指针离开该图元（由 `pointermove` 与命中 `id` 状态机合成）':
     'Pointer leaves this element, synthesized from `pointermove` and hit-ID state',
-  '指针在该图元上移动（DOM `pointermove`）': 'Pointer moves over this element (DOM `pointermove`)',
-  '指针在该图元上抬起（DOM `pointerup`）': 'Pointer released on this element (DOM `pointerup`)',
-  '右键该图元（DOM `contextmenu`）；默认不抑制浏览器菜单，handler 自行 `event.preventDefault()`':
-    'Context menu on this element (DOM `contextmenu`); the browser menu is not suppressed by default, so the handler must call `event.preventDefault()` if needed',
-  '在该图元上滚轮（DOM `wheel`）': 'Wheel input over this element (DOM `wheel`)',
+  '指针在该图元上移动（对应 DOM `pointermove`）': 'Pointer moves over this element (DOM `pointermove`)',
+  '指针在该图元上抬起（对应 DOM `pointerup`）': 'Pointer released on this element (DOM `pointerup`)',
+  '右键该图元（对应 DOM `contextmenu`）；默认不阻止浏览器菜单，如需禁用请在回调内调用 `event.preventDefault()`':
+    'Context menu on this element (DOM `contextmenu`); the browser menu is not suppressed by default, so call `event.preventDefault()` in the handler when needed',
+  '在该图元上滚动滚轮（对应 DOM `wheel`）': 'Wheel input over this element (DOM `wheel`)',
   '外部 path / position 可用 `scope.id` / `scope.id.<anchor>` / `scope.id.<deg>` 引用该包络；\n这个外部句柄不受 `localNamespace` 影响':
     'External paths and positions can reference these bounds using `scope.id`, `scope.id.<anchor>`, or `scope.id.<deg>`; this external handle is unaffected by `localNamespace`',
   '子节点 id 只在本 scope 内可引用；外部无法引用这些子节点 id，但 `scope.id` 自己仍可从外层引用':

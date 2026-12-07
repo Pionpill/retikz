@@ -69,6 +69,8 @@ export const CellStyleSchema = strictObject({
 });
 ```
 
+跨元素共用的参与与命中策略也遵循同一拆分原则：<ApiSourceLink label="ElementParticipationSchema" path="packages/kernel/core/src/schemas/scene/participation.ts" startLine={5}>`ElementParticipationSchema`</ApiSourceLink>（对应类型 <ApiSourceLink label="IRElementParticipation" path="packages/kernel/core/src/schemas/scene/participation.ts" startLine={11}>`IRElementParticipation`</ApiSourceLink>）定义了彼此独立的 `paintOnly?: true`（只绘制，不发布名称、边界、布局贡献或领域产物）与 `pointerEvents?: 'none'`（禁用该图元及子树的指针命中，不改变布局与引用）。`Node`、`Path`、`Scope` 与 `Composite` 直接在顶层展开这两个字段；`Coordinate` 不产生绘制图元与命中区域，因此不声明自身策略，只在处于 `paintOnly` 祖先内部时受上下文抑制发布。
+
 ### 分层 DSL 与面向人群
 
 IR 与 Schema 是整个体系的基础协议，首要目标是结构明确、无歧义，便于 **LLM 准确理解与稳定生成**；面向开发者的 `@retikz/vanilla` 与 `@retikz/react` 则在体验层持续打磨——提供更顺手的简写语法（如 `position={[0, 0]}`、`way={['A', 'B']}`、`arrow="->"`）与贴合各自框架习惯的写法。无论上层采用哪套 DSL，最终都归一下沉为同一份可序列化 IR，再交由 Core 与 Reconciler 统一编译：
@@ -155,7 +157,7 @@ scene({
 </DocStep>
 <DocStep title="IRNode · 可序列化声明">
 
-归一化后的 100% 可序列化 JSON（<ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={200}>`IRNode`</ApiSourceLink>）；作者未写的 `shape` 与 `style` 保持稀疏，留待后续继承：
+归一化后的 100% 可序列化 JSON（<ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={202}>`IRNode`</ApiSourceLink>）；作者未写的 `shape` 与 `style` 保持稀疏，留待后续继承：
 
 ```json
 {

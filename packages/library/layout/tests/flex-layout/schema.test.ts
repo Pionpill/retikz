@@ -13,7 +13,7 @@ import {
   LayoutDistribution,
   LayoutItemKind,
 } from '../../src';
-import { resolveFlexLayout } from '../../src/resolve/flex-layout';
+import { resolveFlexLayout } from '../../src/flex/resolve';
 
 const child: IRChild = { type: 'node', position: [0, 0], text: 'Revenue' };
 

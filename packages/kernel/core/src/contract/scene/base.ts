@@ -12,6 +12,8 @@ import type { PaintValue } from './paint';
 
 /** 图元标识、元数据、动画与命中属性 */
 export type ScenePrimitiveBase = {
+  /** 绘制此子树，但在布局测量中忽略它 */
+  paintOnly?: true;
   /** 禁用该图元及其子树的指针命中；省略时保持正常命中 */
   pointerEvents?: 'none';
   /** 稳定的图元标识，编译时从 IR 元素的 `id` 复制，供渲染器输出命中标识 */

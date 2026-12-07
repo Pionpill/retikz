@@ -15,6 +15,12 @@ description: 了解 @retikz/reconciler 如何编排全量编译、经 Weave 执�
 
 **Core 定义无状态的绘图语义，Reconciler 负责整树编排、增量复用与事务发布。** `@retikz/reconciler` 将 Core 的单元素纯阶段组装成完整的编译会话：首次编译时遍历声明树、处理前向引用与复合组件试算；在增量模式下经由 **Weave** 保留阶段产物与实际读取依赖，只重算受影响的条目并生成最小场景补丁；最终通过会话向可选的输出目标原子提交计算结果。
 
+<ComponentPreview
+  files={['reconciler-package-overview', 'reconciler-package-overview.i18n.ts']}
+  mode="simple"
+  type="code"
+/>
+
 ## 职责一览
 
 `@retikz/reconciler` 按职责划分为三组专题：
@@ -34,7 +40,7 @@ description: 了解 @retikz/reconciler 如何编排全量编译、经 Weave 执�
 针对静态导出与交互式局部更新两类需求，会话提供两种编译模式：
 
 - **全量编译**（`ReconcilerMode.Full`）：适合静态导出或一次性出图。执行层遍历声明树，为前置路径占位并在节点布局就绪后原位回填，不保留跨次缓存；若接入了输出目标（`ReconcilerCommitTarget`），则发送完整的 `snapshot` 基线消息。
-- **增量编译**（`ReconcilerMode.Incremental`）：适合编辑器拖拽等高频局部更新。首次挂载时 Weave 为每个 IR 元素建立条目树，并记录每条路径实际读取的几何粒度；后续移动单个节点时，Weave 复用未变元素，只重算受影响的节点与连线。调用方通过挂载/更新返回值或 `session.read()` 拿到的仍是完整的 `SceneCompilationSnapshot`（含完整 `Scene`、`artifacts` 与 `diagnostics`），而接入的输出目标则会收到仅含变化部分的有序 `SceneOutputPatch`（`insert` / `remove` / `move` / `update` 等）。
+- **增量编译**（`ReconcilerMode.Incremental`）：适合编辑器拖拽等高频局部更新。首次挂载时 Weave 为每个 IR 元素建立条目树，并记录每条路径实际读取的几何粒度；后续移动单个节点时，Weave 复用未变元素，只重算受影响的节点与连线。调用方通过挂载/更新返回值或 `session.read()` 拿到的仍是完整的 `SceneCompilationSnapshot`（含完整 `Scene`、`artifacts` 与 `diagnostics`），而接入的输出目标则会收到仅含变化部分的有序图元补丁 `SceneOutputPatch`（`insert` / `remove` / `move` / `update`）及可选根级补丁 `SceneRootPatch`。
 
 无论哪种模式，**计算完成与对外发布都是两个独立时刻**：若接入了输出目标，会话先让目标准备这次提交，再协调双边原子切换；只有提交成功，新版本才成为会话的当前结果。
 
@@ -143,6 +149,11 @@ try {
       url: '/kernel/packages/reconciler/weave-state',
     },
     {
+      title: '增量 / 依赖调度',
+      description: '拆解实际读取追踪、WeaveTaskQueue 按需推进、按读取粒度止停传播、祖先重装与分片预热',
+      url: '/kernel/packages/reconciler/weave-scheduling',
+    },
+    {
       title: '增量 / 元素复用',
       description: '追踪 Node、Path、Coordinate、Scope 沿 resolve → compile → prepare 三层漏斗的阶段复用与切片缓存',
       url: '/kernel/packages/reconciler/weave-element-reuse',
@@ -151,11 +162,6 @@ try {
       title: '增量 / 复合复用',
       description: '拆解 Composite 实例级 memo、整块贡献重放、SlotCursor 对齐与闭合 pages / scopeBlock 块级短路',
       url: '/kernel/packages/reconciler/weave-composite-reuse',
-    },
-    {
-      title: '增量 / 依赖调度',
-      description: '拆解实际读取追踪、WeaveTaskQueue 按需推进、按读取粒度止停传播、祖先重装与分片预热',
-      url: '/kernel/packages/reconciler/weave-scheduling',
     },
     {
       title: '增量 / 场景补丁',

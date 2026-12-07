@@ -21,10 +21,11 @@ const ReconcilerApi: FC<ReconcilerApiProps> = props => {
         <FlexLayoutItem>
           <TypeBlock
             id="ra-opt"
-            size={{ x: { kind: 'fixed', value: 256 } }}
+            size={{ x: { kind: 'fixed', value: 260 } }}
             name="SceneReconcilerOptions"
             description={t.optDesc}
             hiddenSectionTitles
+            sectionFieldDirections={{ attributes: 'column' }}
             attributes={[
               { name: 'mode?', type: "'full' | 'incremental'" },
               { name: 'updateStrategy?', type: "'auto' | 'full' (incremental)" },
@@ -38,14 +39,15 @@ const ReconcilerApi: FC<ReconcilerApiProps> = props => {
         <FlexLayoutItem>
           <ClassBlock
             id="ra-cls"
-            size={{ x: { kind: 'fixed', value: 292 } }}
-            name="SceneReconciler<TComposite>"
+            size={{ x: { kind: 'fixed', value: 300 } }}
+            name="SceneReconciler<T>"
             description={t.clsDesc}
+            showVisibility
             attributes={[
-              { name: 'private status', type: 'ReconcilerStatus' },
-              { name: 'private current?', type: 'ReconcilerResult<TComposite>' },
-              { name: 'private weave?', type: 'WeaveManager<TComposite>' },
-              { name: 'private deferred?', type: 'DeferredPreparation' },
+              { visibility: 'private', name: 'status', type: 'ReconcilerStatus' },
+              { visibility: 'private', name: 'current?', type: 'ReconcilerResult<T>' },
+              { visibility: 'private', name: 'weave?', type: 'WeaveManager<T>' },
+              { visibility: 'private', name: 'deferred?', type: 'DeferredPreparation' },
             ]}
             methods={[
               { id: 'ra-m-pub', name: 'mount', params: ['source'], returns: 'ReconcilerResult' },
@@ -61,10 +63,11 @@ const ReconcilerApi: FC<ReconcilerApiProps> = props => {
         <FlexLayoutItem>
           <TypeBlock
             id="ra-res"
-            size={{ x: { kind: 'fixed', value: 248 } }}
+            size={{ x: { kind: 'fixed', value: 250 } }}
             name="ReconcilerResult<T>"
             description={t.resDesc}
             hiddenSectionTitles
+            sectionFieldDirections={{ attributes: 'column' }}
             attributes={[
               { name: 'revision', type: 'number (starts at 0)' },
               { name: 'compilation', type: 'SceneCompilationSnapshot<T>' },

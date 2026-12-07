@@ -5,7 +5,7 @@ import type {
   LayoutChildResult,
 } from '@retikz/core';
 import { LayoutAxisProposalKind } from '@retikz/core';
-import type { LayoutArtifactItemBase, LayoutProbeChild, LayoutRect, PlacedLayoutChild } from '@retikz/layout/compose';
+import type { LayoutArtifactItemBase, LayoutProbeChild, LayoutRect, PlacedLayoutChild } from '@retikz/layout';
 import {
   LayoutAlignment,
   compensatedLayoutSum,
@@ -18,7 +18,7 @@ import {
   resolveFlexLineMainProfile,
   resolveLayoutAxisSize,
   unionLayoutArtifactRects,
-} from '@retikz/layout/compose';
+} from '@retikz/layout';
 
 import type { MeasuredLegendChild } from './layout';
 import type { CanonicalLegend } from './resolve';

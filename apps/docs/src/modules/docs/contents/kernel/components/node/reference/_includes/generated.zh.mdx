@@ -36,6 +36,8 @@ Node.position 可省略，Core 解析时使用局部原点 [0, 0]；直接 schem
 | `onPointerUp?`    | `HydrationHandler`                                                                               | —        | 指针在该图元上抬起（对应 DOM `pointerup`）                                                                       |
 | `onRightClick?`   | `HydrationHandler`                                                                               | —        | 右键该图元（对应 DOM `contextmenu`）；默认不阻止浏览器菜单，如需禁用请在回调内调用 `event.preventDefault()`      |
 | `onWheel?`        | `HydrationHandler`                                                                               | —        | 在该图元上滚动滚轮（对应 DOM `wheel`）                                                                           |
+| `paintOnly?`      | `true`                                                                                           | —        | 不发布名称或布局贡献；绘制需要的几何仍可读取                                                                     |
+| `pointerEvents?`  | `"none"`                                                                                         | —        | 设为 none 时禁用指针命中，不改变布局行为                                                                         |
 | `position?`       | `ZodInfer<typeof NodeSchema>['position']`                                                        | `[0, 0]` | 节点中心位置；省略时在 Core 解析为当前局部坐标系的原点                                                           |
 | `rotate?`         | `number`                                                                                         | —        | 绕节点中心的旋转角度，正值顺时针                                                                                 |
 | `scale?`          | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —        | 缩放节点，同时影响路径在节点上的附着位置                                                                         |
@@ -213,6 +215,8 @@ export type CoordinateProps = Omit<CoordinateOptions, 'key'>;
 |        | `id?`            | `string`                    | —        | 可选引用标识，路径或其它节点通过它引用本节点                                                                     |
 |        | `key?`           | `string`                    | —        | 同级声明身份，省略时按位置匹配                                                                                   |
 |        | `label?`         | `IRNode['label']`           | —        | 附着于节点的一个或多个标签                                                                                       |
+|        | `paintOnly?`     | `true`                      | —        | 不发布名称或布局贡献；绘制需要的几何仍可读取                                                                     |
+|        | `pointerEvents?` | `"none"`                    | —        | 设为 none 时禁用指针命中，不改变布局行为                                                                         |
 |        | `text?`          | `IRNode['text']`            | —        | 正文字符串或行数组，支持行级样式及文字与公式混排；公式需要 lowerTex                                              |
 |        | `type`           | `"node"`                    | —        | —                                                                                                                |
 | 几何   | `boundary?`      | `IRBoundary`                | —        | 连线使用的连接面；可由单个路径端点覆盖，不改变节点外观                                                           |
@@ -351,7 +355,7 @@ export type BoundaryFitContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"NodeTextColor"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={32}>NodeTextColor</ApiSourceLink>
+#### <ApiSourceLink label={"NodeTextColor"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={33}>NodeTextColor</ApiSourceLink>
 
 ```ts
 export const NodeTextColor = {
@@ -667,7 +671,7 @@ export type IRCoordinate = ZodInfer<typeof CoordinateSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRNode"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={200}>IRNode</ApiSourceLink>
+#### <ApiSourceLink label={"IRNode"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={202}>IRNode</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -675,25 +679,27 @@ export type IRCoordinate = ZodInfer<typeof CoordinateSchema>;
 
 <ApiTable grouped>
 
-| 分组   | 成员            | 类型                                                                                             | 默认值   | 说明                                                                                                             |
-| ------ | --------------- | ------------------------------------------------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------- |
-| 主要   | `aliasIds?`     | `Array<string>`                                                                                  | —        | 同一节点的额外引用 id；要求主 id，别名非空白、互不重复且不同于主 id，不生成额外图元                              |
-|        | `id?`           | `string`                                                                                         | —        | 可选引用标识，路径或其它节点通过它引用本节点                                                                     |
-|        | `key?`          | `string`                                                                                         | —        | 同级声明身份，省略时按位置匹配                                                                                   |
-|        | `label?`        | `IRNode["label"]`                                                                                | —        | 附着于节点的一个或多个标签                                                                                       |
-|        | `text?`         | `IRNode["text"]`                                                                                 | —        | 正文字符串或行数组，支持行级样式及文字与公式混排；公式需要 lowerTex                                              |
-|        | `type`          | `"node"`                                                                                         | —        | —                                                                                                                |
-| 几何   | `boundary?`     | `IRNode["boundary"]`                                                                             | —        | 连线使用的连接面；可由单个路径端点覆盖，不改变节点外观                                                           |
-|        | `cornerRadius?` | `number`                                                                                         | —        | 仅 rectangle 使用的顶层圆角半径，单位为用户单位                                                                  |
-|        | `layout?`       | `IRNode["layout"]`                                                                               | —        | —                                                                                                                |
-|        | `position?`     | `ZodInfer<typeof NodeSchema>['position']`                                                        | `[0, 0]` | 节点中心位置；省略时在 Core 解析为当前局部坐标系的原点                                                           |
-|        | `rotate?`       | `number`                                                                                         | —        | 绕节点中心的旋转角度，正值顺时针                                                                                 |
-|        | `scale?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —        | 缩放节点，同时影响路径在节点上的附着位置                                                                         |
-|        | `shape?`        | `IRNode["shape"]`                                                                                | —        | 视觉形状名称或带参数引用；省略时继承 Scope.defaults.node.shape，无继承值时使用 rectangle，未注册名称在编译时失败 |
-| 样式   | `style?`        | `IRNode["style"]`                                                                                | —        | 逐字段覆盖继承默认值的节点视觉配置                                                                               |
-|        | `zIndex?`       | `number`                                                                                         | —        | 同层元素栈序，大者在上，同值保持声明顺序                                                                         |
-| 动画   | `animations?`   | `IRNode["animations"]`                                                                           | —        | 元素动画轨道，透传至输出图元，不参与布局且不跨 Scope 继承                                                        |
-| 运行时 | `meta?`         | `Record<string, JsonValue>`                                                                      | —        | 透传至输出图元的 JSON 元数据，不参与编译计算                                                                     |
+| 分组   | 成员             | 类型                                                                                             | 默认值   | 说明                                                                                                             |
+| ------ | ---------------- | ------------------------------------------------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------- |
+| 主要   | `aliasIds?`      | `Array<string>`                                                                                  | —        | 同一节点的额外引用 id；要求主 id，别名非空白、互不重复且不同于主 id，不生成额外图元                              |
+|        | `id?`            | `string`                                                                                         | —        | 可选引用标识，路径或其它节点通过它引用本节点                                                                     |
+|        | `key?`           | `string`                                                                                         | —        | 同级声明身份，省略时按位置匹配                                                                                   |
+|        | `label?`         | `IRNode["label"]`                                                                                | —        | 附着于节点的一个或多个标签                                                                                       |
+|        | `paintOnly?`     | `true`                                                                                           | —        | 不发布名称或布局贡献；绘制需要的几何仍可读取                                                                     |
+|        | `pointerEvents?` | `"none"`                                                                                         | —        | 设为 none 时禁用指针命中，不改变布局行为                                                                         |
+|        | `text?`          | `IRNode["text"]`                                                                                 | —        | 正文字符串或行数组，支持行级样式及文字与公式混排；公式需要 lowerTex                                              |
+|        | `type`           | `"node"`                                                                                         | —        | —                                                                                                                |
+| 几何   | `boundary?`      | `IRNode["boundary"]`                                                                             | —        | 连线使用的连接面；可由单个路径端点覆盖，不改变节点外观                                                           |
+|        | `cornerRadius?`  | `number`                                                                                         | —        | 仅 rectangle 使用的顶层圆角半径，单位为用户单位                                                                  |
+|        | `layout?`        | `IRNode["layout"]`                                                                               | —        | —                                                                                                                |
+|        | `position?`      | `ZodInfer<typeof NodeSchema>['position']`                                                        | `[0, 0]` | 节点中心位置；省略时在 Core 解析为当前局部坐标系的原点                                                           |
+|        | `rotate?`        | `number`                                                                                         | —        | 绕节点中心的旋转角度，正值顺时针                                                                                 |
+|        | `scale?`         | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —        | 缩放节点，同时影响路径在节点上的附着位置                                                                         |
+|        | `shape?`         | `IRNode["shape"]`                                                                                | —        | 视觉形状名称或带参数引用；省略时继承 Scope.defaults.node.shape，无继承值时使用 rectangle，未注册名称在编译时失败 |
+| 样式   | `style?`         | `IRNode["style"]`                                                                                | —        | 逐字段覆盖继承默认值的节点视觉配置                                                                               |
+|        | `zIndex?`        | `number`                                                                                         | —        | 同层元素栈序，大者在上，同值保持声明顺序                                                                         |
+| 动画   | `animations?`    | `IRNode["animations"]`                                                                           | —        | 元素动画轨道，透传至输出图元，不参与布局且不跨 Scope 继承                                                        |
+| 运行时 | `meta?`          | `Record<string, JsonValue>`                                                                      | —        | 透传至输出图元的 JSON 元数据，不参与编译计算                                                                     |
 
 </ApiTable>
 
@@ -779,7 +785,7 @@ export type IRNodeLabel = ZodInfer<typeof NodeLabelSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRNodeLayout"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={212}>IRNodeLayout</ApiSourceLink> / <ApiSourceLink label={"NodeLayoutSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={127}>NodeLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRNodeLayout"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={214}>IRNodeLayout</ApiSourceLink> / <ApiSourceLink label={"NodeLayoutSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={128}>NodeLayoutSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -833,7 +839,7 @@ export type IRNodeLayout = ZodInfer<typeof NodeLayoutSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRNodeStyle"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={208}>IRNodeStyle</ApiSourceLink> / <ApiSourceLink label={"NodeStyleSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={114}>NodeStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRNodeStyle"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={210}>IRNodeStyle</ApiSourceLink> / <ApiSourceLink label={"NodeStyleSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={115}>NodeStyleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -841,24 +847,24 @@ export type IRNodeLayout = ZodInfer<typeof NodeLayoutSchema>;
 
 <ApiTable>
 
-| 成员           | 类型                                                                                                                                                                                                                                                                                  | 默认值 | 说明                                                                   |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------- |
-| `blendMode?`   | `"normal" \| "color" \| "multiply" \| "screen" \| "overlay" \| "darken" \| "lighten" \| "color-dodge" \| "color-burn" \| "hard-light" \| "soft-light" \| "difference" \| "exclusion" \| "hue" \| "saturation" \| "luminosity"`                                                        | —      | 图元与背景的混合模式                                                   |
-| `color?`       | `string`                                                                                                                                                                                                                                                                              | —      | 图元主色，未单独覆盖的描边、填充和标签可由它派生                       |
-| `dashed?`      | `false \| true`                                                                                                                                                                                                                                                                       | —      | —                                                                      |
-| `dashOffset?`  | `number`                                                                                                                                                                                                                                                                              | —      | 虚线起点偏移，允许正数、零或负数                                       |
-| `dashPattern?` | `Array<number>`                                                                                                                                                                                                                                                                       | —      | 显式虚线段与间隔长度，优先于 dashed 和 dotted                          |
-| `dotted?`      | `false \| true`                                                                                                                                                                                                                                                                       | —      | —                                                                      |
-| `fill?`        | `ZodInfer<typeof NodeStyleSchema.shape["fill"]>`                                                                                                                                                                                                                                      | —      | 填充：精确颜色、主色权重或 Paint                                       |
-| `fillRule?`    | `"nonzero" \| "evenodd"`                                                                                                                                                                                                                                                              | —      | 路径型节点形状的填充规则；不改变矩形或椭圆                             |
-| `font?`        | `{ family?: string \| undefined; size?: string \| number \| undefined; weight?: number \| "normal" \| "bold" \| undefined; style?: "normal" \| "italic" \| "oblique" \| undefined; }`                                                                                                 | —      | 正文字体覆盖，缺省字段沿用文字默认值                                   |
-| `lineCap?`     | `"butt" \| "round" \| "square"`                                                                                                                                                                                                                                                       | —      | 描边端帽形状                                                           |
-| `lineJoin?`    | `"round" \| "miter" \| "bevel"`                                                                                                                                                                                                                                                       | —      | 描边拐角连接形状                                                       |
-| `opacity?`     | `number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; }`                                                                                                                                                                              | —      | 整体透明度或独立的 overall、fill、stroke 因子                          |
-| `shadow?`      | `"none" \| "sm" \| "md" \| "lg" \| "xl" \| "2xl" \| { preset?: "none" \| "sm" \| "md" \| "lg" \| "xl" \| "2xl" \| undefined; offsetX?: number \| undefined; offsetY?: number \| undefined; blur?: number \| undefined; color?: string \| undefined; opacity?: number \| undefined; }` | —      | 投影预设或投影配置，不影响节点形状尺寸                                 |
-| `stroke?`      | `ZodInfer<typeof NodeStyleSchema.shape["stroke"]>`                                                                                                                                                                                                                                    | —      | 描边：精确颜色、主色权重或 Paint                                       |
-| `strokeWidth?` | `number`                                                                                                                                                                                                                                                                              | —      | 边框宽度，单位为用户单位；省略时默认 1                                 |
-| `textColor?`   | `string \| number`                                                                                                                                                                                                                                                                    | —      | 文字颜色或主色权重；contrast 根据静态填充选择黑白，缺省为 currentColor |
+| 成员           | 类型                                                                                                                                                                                                                                                                                  | 默认值 | 说明                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------ |
+| `blendMode?`   | `"normal" \| "color" \| "multiply" \| "screen" \| "overlay" \| "darken" \| "lighten" \| "color-dodge" \| "color-burn" \| "hard-light" \| "soft-light" \| "difference" \| "exclusion" \| "hue" \| "saturation" \| "luminosity"`                                                        | —      | 图元与背景的混合模式                                                           |
+| `color?`       | `string`                                                                                                                                                                                                                                                                              | —      | 主色，描边、填充、标签与箭头可继承，独立设置优先                               |
+| `dashed?`      | `false \| true`                                                                                                                                                                                                                                                                       | —      | —                                                                              |
+| `dashOffset?`  | `number`                                                                                                                                                                                                                                                                              | —      | 虚线起点偏移，允许正数、零或负数                                               |
+| `dashPattern?` | `Array<number>`                                                                                                                                                                                                                                                                       | —      | 显式虚线段与间隔长度，优先于 dashed 和 dotted                                  |
+| `dotted?`      | `false \| true`                                                                                                                                                                                                                                                                       | —      | —                                                                              |
+| `fill?`        | `ZodInfer<typeof NodeStyleSchema.shape["fill"]>`                                                                                                                                                                                                                                      | —      | 填充颜色或绘制对象                                                             |
+| `fillRule?`    | `"nonzero" \| "evenodd"`                                                                                                                                                                                                                                                              | —      | 路径型节点形状的填充规则；不改变矩形或椭圆                                     |
+| `font?`        | `{ family?: string \| undefined; size?: string \| number \| undefined; weight?: number \| "normal" \| "bold" \| undefined; style?: "normal" \| "italic" \| "oblique" \| undefined; }`                                                                                                 | —      | 内容文字的字体设置，省略字段沿用文字默认                                       |
+| `lineCap?`     | `"butt" \| "round" \| "square"`                                                                                                                                                                                                                                                       | —      | 描边端帽形状                                                                   |
+| `lineJoin?`    | `"round" \| "miter" \| "bevel"`                                                                                                                                                                                                                                                       | —      | 描边拐角连接形状                                                               |
+| `opacity?`     | `number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; }`                                                                                                                                                                              | —      | 单元格整体透明度                                                               |
+| `shadow?`      | `"none" \| "sm" \| "md" \| "lg" \| "xl" \| "2xl" \| { preset?: "none" \| "sm" \| "md" \| "lg" \| "xl" \| "2xl" \| undefined; offsetX?: number \| undefined; offsetY?: number \| undefined; blur?: number \| undefined; color?: string \| undefined; opacity?: number \| undefined; }` | —      | 投影预设或投影配置，不影响节点形状尺寸                                         |
+| `stroke?`      | `ZodInfer<typeof NodeStyleSchema.shape["stroke"]>`                                                                                                                                                                                                                                    | —      | 描边颜色或绘制对象                                                             |
+| `strokeWidth?` | `number`                                                                                                                                                                                                                                                                              | —      | 边框宽度，单位为用户单位；省略时默认 1                                         |
+| `textColor?`   | `string \| number`                                                                                                                                                                                                                                                                    | —      | 文字颜色；数字由有效主色派生，contrast 根据静态填充选黑或白，默认 currentColor |
 
 </ApiTable>
 
@@ -901,12 +907,14 @@ export type IRNodeStyle = ZodInfer<typeof NodeStyleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"NodeSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={175}>NodeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NodeSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={177}>NodeSchema</ApiSourceLink>
 
 <ZodSchema
   name="NodeSchema"
   description="带位置、可选文字和视觉形状的节点"
   descriptions={{
+    paintOnly: '不发布名称或布局贡献；绘制需要的几何仍可读取',
+    pointerEvents: '设为 none 时禁用指针命中，不改变布局行为',
     key: '同级声明身份，省略时按位置匹配',
     type: '判别字段，固定为 node',
     id: '可选引用标识，路径或其它节点通过它引用本节点',

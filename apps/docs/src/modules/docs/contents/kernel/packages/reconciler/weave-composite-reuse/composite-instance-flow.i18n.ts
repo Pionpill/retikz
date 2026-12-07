@@ -1,0 +1,31 @@
+/** Composite 实例级状态复用与整块贡献重放流程图的双语标签 */
+export const compositeInstanceFlowI18n = {
+  zh: {
+    entry: ['Composite 唤醒', '自身修改 或 上游波动'],
+    checkPrepare: ['prepare 阶段校验', '未标脏 · 上下文 · prepare reads'],
+    checkOutput: ['output 阶段复核', '暂存 retained · output reads'],
+    replay: ['整块贡献重放', 'materializeWeaveOutput · 零求值'],
+    exec: ['回落 executeComposite', '核对 namespace · type 兼容'],
+    stateGroup: '实例状态处理（写入新 next）',
+    inherit: ['同类型沿用旧基线', 'memo · declarations · stage → 分派树'],
+    reset: ['类型变更清空重算', '丢弃旧状态从零展开'],
+    pass: '通过',
+    dirtyOrMiss: '标脏/失效',
+    hit: '命中',
+    miss: '失效',
+  },
+  en: {
+    entry: ['Composite woken', 'Own edit or upstream change'],
+    checkPrepare: ['prepare phase check', 'Clean · context · prepare reads'],
+    checkOutput: ['output phase verify', 'Hold retained · output reads'],
+    replay: ['Whole-contribution replay', 'materializeWeaveOutput · 0 eval'],
+    exec: ['Fallback executeComposite', 'Check namespace · type match'],
+    stateGroup: 'Instance state (writes to next)',
+    inherit: ['Same kind: reuse baseline', 'memo · declarations · stage → dispatch'],
+    reset: ['Kind changed: reset', 'Discard old state & rebuild'],
+    pass: 'Pass',
+    dirtyOrMiss: 'Dirty/miss',
+    hit: 'Hit',
+    miss: 'Miss',
+  },
+} as const;

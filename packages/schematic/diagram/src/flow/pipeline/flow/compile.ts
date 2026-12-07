@@ -1,6 +1,6 @@
 import type { CompositeCompileContext, CompositeCompileResult, IRScope, LayoutChildResult } from '@retikz/core';
 import { RetikzCoreError } from '@retikz/core';
-import { intrinsicLayoutProposal, requiredLayoutProbe } from '@retikz/layout/compose';
+import { intrinsicLayoutProposal, requiredLayoutProbe } from '@retikz/layout';
 import type { Position } from '@retikz/math';
 
 import { composeDiagramFoundation, resolveDiagramFoundation } from '../../../_diagram';

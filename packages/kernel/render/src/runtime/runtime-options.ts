@@ -50,9 +50,9 @@ export const resolveCommitAnimationDiff = (
   frame: Pick<ReturnType<RenderSceneFrame['prepare']>, 'visitChanges'>,
 ): SceneAnimationDescriptorDiff => {
   if (!current || !patch) return { rootChanged: true, occurrences: [] };
-  if (!patch.patches.length) return { rootChanged: false, occurrences: [] };
+  if (!patch.patches.length && !patch.root) return { rootChanged: false, occurrences: [] };
   const changedPaints =
-    patch.patches.some(item => item.kind === 'setResources') &&
+    patch.root?.resources !== undefined &&
     (current.scene.resources.paints.some(p => 'tile' in p) || next.scene.resources.paints.some(p => 'tile' in p));
   const occurrences: Array<SceneAnimationOccurrenceChange> = [];
   const tracks = (primitive: ScenePrimitive | undefined, snapshot: SceneRuntimeSnapshot) => {

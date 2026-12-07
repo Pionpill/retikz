@@ -896,23 +896,41 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
   'kernel/packages/tex': [
     {
       title: {
-        zh: '执行与辅助契约',
-        en: 'Execution and supporting contracts',
+        zh: '引擎与转换器',
+        en: 'Engine and lowerer',
+      },
+      members: ['createMathJaxLowerTex', 'createMathJaxEngine', 'createLowerTex', 'MathJaxSvgEngine'],
+      schemas: [],
+    },
+    {
+      title: {
+        zh: '配置与诊断',
+        en: 'Configuration and diagnostics',
       },
       members: [
-        'TexLoweringOptions',
-        'MathJaxEngineOptions',
-        'MathJaxLowerTexOptions',
-        'MathJaxSvgEngine',
-        'TexLoweringDiagnostic',
-        'MathJaxExtension',
         'MathJaxProfile',
-        'createLowerTex',
-        'createMathJaxEngine',
-        'createMathJaxLowerTex',
-        'MathJaxLowerTexState',
-        'useLowerTex',
+        'MathJaxExtension',
+        'MathJaxEngineOptions',
+        'TexLoweringOptions',
+        'MathJaxLowerTexOptions',
+        'TexLoweringDiagnostic',
       ],
+      schemas: [],
+    },
+    {
+      title: {
+        zh: 'React 集成',
+        en: 'React integration',
+      },
+      members: ['useLowerTex', 'MathJaxLowerTexState'],
+      schemas: [],
+    },
+    {
+      title: {
+        zh: '错误契约',
+        en: 'Error contracts',
+      },
+      members: ['RetikzTexError', 'RetikzTexErrorCode'],
       schemas: [],
     },
   ],
@@ -1131,6 +1149,8 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       },
       members: [
         'FlexLayoutArtifact',
+        'LayoutGuides',
+        'layoutGuides',
         'InputFlexLayoutItemConfig',
         'FlexMainDistribution',
         'InputLayoutAxisSize',

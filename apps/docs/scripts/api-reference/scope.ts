@@ -12,6 +12,8 @@ const repositoryRoot = path.resolve(import.meta.dirname, '../../../..');
 export const scopeSchemaLocalizations = {
   ScopeSchema: {
     descriptions: {
+      paintOnly: '绘制子树但不发布名称或布局贡献',
+      pointerEvents: '禁用子树命中，独立于布局',
       'defaults.style': '后代共享视觉默认值，逐字段继承与覆盖',
       defaults: '后代默认值通道及继承屏障',
       key: '同级子项协调身份，缺省时使用字符串索引',
@@ -24,7 +26,7 @@ export const scopeSchemaLocalizations = {
       'defaults.style.strokeWidth': '作用域级默认描边宽度（用户单位）',
       'defaults.style.opacity.stroke': '作用域级默认描边不透明度 0..1',
       'defaults.style.opacity': '作用域级默认整体不透明度 0..1',
-      id: '可选引用 id；始终注册到父级命名空间',
+      id: '可选引用 id；非纯绘制时注册到父级命名空间',
       localNamespace: '为 true 时，子节点及嵌套 scope 的 id 只在本作用域内可见；scope 自身 id 仍属于父级',
       transforms: '依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析',
       position: '父坐标系中的原点位置，或局部变换后的锚点对齐；缺省为 [0, 0]',

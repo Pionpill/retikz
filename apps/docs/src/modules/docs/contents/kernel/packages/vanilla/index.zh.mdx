@@ -1,24 +1,155 @@
 ---
 title: 原生适配 · vanilla
-description: 浏览 @retikz/vanilla 的 JavaScript 作者 API 与归一化流程
+description: 用无框架的 TypeScript 作者输入构建图形，在根入口完成归一化、编译与 SSR，在 /dom 子入口挂载 SVG 或 Canvas 视图
 ---
 
-`@retikz/vanilla` 面向非 React 宿主，把 JavaScript 作者输入归一化为 Kernel 能力。
+`@retikz/vanilla` 是 Retikz 面向无框架环境、SSR / 构建脚本以及其他 UI 框架的作者入口与运行时底座。你可以直接用纯 TypeScript 对象构造 `InputScene`，由本包统一归一化为 `@retikz/core` 的 `IRScene` 并驱动编译与输出；`@retikz/react` 等上层框架包也共享同一条归一化与运行时路径。
 
-## 职责一览
+<ComponentPreview files={['vanilla-package-overview', 'vanilla-package-overview.i18n.ts']} mode="simple" type="code" />
 
-| 文档 | 职责                     | 适合何时查阅                   |
-| ---- | ------------------------ | ------------------------------ |
-| 概览 | Vanilla API 与归一化路径 | 在原生 JavaScript 中创建图形时 |
+## 定位与包边界
 
-## 文档
+<ComponentAlert
+  type="tip"
+  title="并非与框架包平级"
+  description="@retikz/vanilla 与 @retikz/react 及后续可能出现的其他 UI 框架包不是平级关系，而是它们的共享底座。vanilla 承担两层职责：① 提供统一的输入侧语法优化（InputScene、way 简写、主题继承与 Tier 2 embed 归一化）；② 整合计算层（@retikz/core、@retikz/reconciler）与渲染层（@retikz/render）。上层框架包主要只负责各自的框架适配能力（如 JSX 收集、组件生命周期与宿主状态桥接）。"
+/>
+
+下面展示作者输入（`InputScene`）、持久化 IR（`IRScene`）与预编译场景（`Scene`）如何分别进入归一化、会话编译与输出（一次性入口 `compileToScene()` 内部同样复用 `SceneRuntime` 阶段）：
+
+<ComponentPreview files="/kernel/packages/vanilla/mechanism/vanilla-pipeline" mode="simple" type="flow" />
+
+`@retikz/vanilla` 在内核分层中保持三条清晰边界：
+
+- **双入口隔离 DOM**：根入口 `@retikz/vanilla` 不依赖 DOM，可安全用于 Node、SSR、Worker 与构建脚本（默认文字测量器仅在实际测量时惰性探测 Canvas）；浏览器挂载、水合与动画视图隔离在 `@retikz/vanilla/dom`。
+- **共享作者真源，不造平行语义**：`InputScene` 与 `way` 简写只是在进入编译前展开为唯一 Core `IRScene`，不新增任何 Core 未定义的图形语义或默认值；React 等框架适配器同样通过本包归一输入。
+- **不吞并上下游职责**：IR、Schema、几何与编译规则归 `@retikz/core`；增量调度归 `@retikz/reconciler`；SVG / Canvas 后端绘制归 `@retikz/render`；Tier 2 领域包（如 Plot、Table、Layout、Diagram 等高层图形能力）的 props 与 lowering 逻辑留在各领域包，通过 `InputEmbedAdapter` 接入。
+
+## 安装与使用
+
+安装 `@retikz/vanilla` 后即可在任意 JavaScript / TypeScript 环境中使用：
+
+<PackageManagerInstall packages="@retikz/vanilla" />
+
+按运行环境选择入口：浏览器中从 `@retikz/vanilla/dom` 挂载可更新视图；SSR、脚本或静态导出只从根入口导入即可。
+
+<DocTabs defaultValue="dom">
+<DocTab value="dom" label="浏览器 DOM">
+<DocSteps>
+<DocStep title="构造作者输入">
+
+使用工厂函数声明节点与路径；路径 `way` 支持直接用节点 ID 连接，并用 `'->'` 快捷开启终点箭头：
+
+```ts
+import { node, path, scene } from '@retikz/vanilla';
+
+const input = scene([
+  node({ id: 'a', position: [0, 0], text: 'Source' }),
+  node({ id: 'b', position: [160, 0], text: 'Target' }),
+  path({ id: 'edge', way: ['a', 'b'], arrow: '->' }),
+]);
+```
+
+</DocStep>
+<DocStep title="挂载视图并按需更新">
+
+调用 `@retikz/vanilla/dom` 的 `mountSceneView` 挂载 SVG（传入 `{ renderer: 'canvas' }` 可切到 Canvas），后续通过返回的 `SceneView` 替换场景、绑定事件或释放资源：
+
+```ts
+import { mountSceneView } from '@retikz/vanilla/dom';
+
+const view = mountSceneView(document.querySelector('#diagram')!, input, {
+  compile: { padding: 12 },
+});
+
+// 后续替换场景
+const updated = scene([
+  node({ id: 'a', position: [0, 0], text: 'Updated Source' }),
+  node({ id: 'b', position: [160, 0], text: 'Target' }),
+  path({ id: 'edge', way: ['a', 'b'], arrow: '->' }),
+]);
+view.replace(updated);
+
+// 离开页面或卸载容器时释放
+view.dispose();
+```
+
+</DocStep>
+</DocSteps>
+</DocTab>
+<DocTab value="ssr" label="SSR / 构建脚本">
+<DocSteps>
+<DocStep title="同步编译为 Scene">
+
+在无浏览器环境中，只从 `@retikz/vanilla` 根入口导入。`compileToScene` 会自动归一 `InputScene` 并同步返回 `CompileResult`：
+
+```ts
+import { compileToScene, node, path, scene } from '@retikz/vanilla';
+
+const input = scene([
+  node({ id: 'a', position: [0, 0], text: 'Source' }),
+  node({ id: 'b', position: [160, 0], text: 'Target' }),
+  path({ id: 'edge', way: ['a', 'b'], arrow: '->' }),
+]);
+
+const { scene: compiled } = compileToScene(input, { compile: { padding: 12 } });
+```
+
+</DocStep>
+<DocStep title="导出 SVG 字符串或后端 Canvas 位图">
+
+已编译的 `Scene` 可直接进入矢量或位图输出，无需再次编译：
+
+- **SVG 字符串**：使用 `@retikz/vanilla` 内置的 `renderToSvg` 零原生依赖序列化；同一页面内嵌入多张图时建议指定不同的 `output.idPrefix`。
+- **后端 Canvas 位图**：配合 `@retikz/render/canvas-node` 的 `renderSceneToImage` 输出 PNG / JPEG / WebP 缓冲区（独立入口不把原生绑定带入浏览器或 vanilla 根包，使用前需安装 `@retikz/render` 与可选依赖 `@napi-rs/canvas`）。
+
+```ts
+import { renderSceneToImage } from '@retikz/render/canvas-node';
+import { renderToSvg } from '@retikz/vanilla';
+
+// 1. 序列化为 SVG 字符串
+const svg = renderToSvg(compiled, {
+  output: { idPrefix: 'hero-diagram', width: 480 },
+});
+
+// 2. 通过后端 Canvas 渲染为 PNG / JPEG / WebP（需安装 @napi-rs/canvas）
+const png = await renderSceneToImage(compiled, {
+  width: 480,
+  height: 240,
+  devicePixelRatio: 2,
+  format: 'png',
+  background: '#ffffff',
+});
+```
+
+</DocStep>
+</DocSteps>
+</DocTab>
+</DocTabs>
+
+## 章节内容
 
 <LinkedSections
   items={[
     {
-      title: '概览',
-      description: '原生 JavaScript 的作者入口',
-      url: '/kernel/packages/vanilla/overview',
+      title: '作者输入',
+      description: '用工厂函数、路径简写、主题继承与 Tier 2 embed 构造 InputScene 并检查归一化结果',
+      url: '/kernel/packages/vanilla/authoring',
+    },
+    {
+      title: 'DOM 挂载',
+      description: '使用 @retikz/vanilla/dom 挂载 SVG / Canvas 视图、绑定事件、控制动画或对接自定义宿主',
+      url: '/kernel/packages/vanilla/dom',
+    },
+    {
+      title: '编译与会话',
+      description: '选择一次性编译、SceneRuntime 增量会话、LayerStack 多图层栈与 SSR / 静态导出',
+      url: '/kernel/packages/vanilla/runtime',
+    },
+    {
+      title: '实现原理',
+      description: '追踪三类输入分流、单遍写时复制归一化、事务提交回滚与 DOM 目标衔接机制',
+      url: '/kernel/packages/vanilla/mechanism',
     },
   ]}
 />

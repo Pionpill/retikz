@@ -21,10 +21,19 @@ export const assembleWeaveScopeOutput = (
   owner?: CompileOwnerKey,
 ): void => {
   const transforms = compiled.layout.overall.transforms;
+  const paintOnly = frame.context.paintOnly || own.paintOnly;
+  const clipRef = emitScopeGroup(runtime, output, compiled, {
+    paintOnly: paintOnly === true ? true : undefined,
+    pointerEvents: own.pointerEvents ?? frame.context.pointerEvents,
+    scopePrimitives: children.primitives,
+    frame,
+    semanticOwner: owner,
+  });
   const composer = runtime.state.execution.scopeTransformComposer;
   const intrinsic = { shape: compiled.shape, boundary: compiled.boundary, geometry: compiled.layout.overall.geometry };
-  if (!frame.context.skipGeometries)
+  if ((!paintOnly && !frame.context.skipGeometries) || frame.context.collectPaintGeometry)
     frame.state.geometries.push(...projectScopeCompileLayouts(own, intrinsic, children.geometries, transforms));
+  if (paintOnly) return;
   frame.state.artifacts.push(...children.artifacts);
   for (const allocation of children.allocations) {
     if (allocation.skipAllocation) continue;
@@ -39,11 +48,6 @@ export const assembleWeaveScopeOutput = (
     chain => composer.resolve(chain),
   );
   if (guides !== undefined) frame.state.alignmentGuides.push(...guides);
-  const clipRef = emitScopeGroup(runtime, output, compiled, {
-    scopePrimitives: children.primitives,
-    frame,
-    semanticOwner: owner,
-  });
   frame.state.bounds.push(
     ...projectScopeOutputBounds(
       children.bounds,

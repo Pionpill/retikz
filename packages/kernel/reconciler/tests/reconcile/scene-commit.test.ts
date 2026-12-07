@@ -42,6 +42,7 @@ it('分组平移只提交自身属性，不重新发送组内图元', () => {
   const [first, next] = messages;
   if (first.kind !== 'snapshot' || next.kind !== 'patch') throw new Error('missing group commit');
   expect(next.patches).toHaveLength(1);
+  expect(next.root).toBeUndefined();
   expect(next.patches[0]).toMatchObject({
     kind: 'update',
     identity: first.identities[0].identity,
@@ -236,6 +237,9 @@ it('提交目标首次收到完整基线，修改节点时只收到输出补丁'
   expect(changed.patches.filter(patch => patch.kind === 'update').map(patch => patch.identity)).toEqual([
     before.identity,
   ]);
+  expect(changed.root?.layout).toEqual(session.read().compilation.result.scene.layout);
+  expect(changed.root?.resources).toBeUndefined();
+  expect(changed.root?.animations).toBeUndefined();
   session.updateTarget();
   expect(prepare.mock.calls[2][0]).toEqual({ kind: 'patch', baseRevision: 1, revision: 2, patches: [] });
 });

@@ -1,24 +1,157 @@
 ---
-title: Vanilla Adapter · vanilla
-description: Browse @retikz/vanilla JavaScript authoring APIs and normalization
+title: vanilla
+description: Build framework-free diagrams with typed InputScene authoring, normalize and compile on the root entry, and mount SVG or Canvas views from /dom
 ---
 
-`@retikz/vanilla` normalizes JavaScript authoring input into Kernel capabilities for non-React hosts.
+`@retikz/vanilla` is Retikz's authoring and runtime foundation for framework-free apps, SSR or build scripts, and UI framework adapters. You compose plain TypeScript `InputScene` structures, normalize them into `@retikz/core` `IRScene`, and drive compilation or output through one shared path that `@retikz/react` and other adapters also build on.
 
-## Responsibilities
+<ComponentPreview files={['vanilla-package-overview', 'vanilla-package-overview.i18n.ts']} mode="simple" type="code" />
 
-| Document | Responsibility                 | Reach for it when                       |
-| -------- | ------------------------------ | --------------------------------------- |
-| Overview | Vanilla APIs and normalization | Creating diagrams from plain JavaScript |
+## Positioning and boundaries
 
-## Documentation
+<ComponentAlert
+  type="tip"
+  title="Shared foundation, not a framework peer"
+  description="@retikz/vanilla is not a peer of @retikz/react or future UI framework packages—it is their shared foundation. Vanilla owns two layers: (1) unified authoring-side syntax ergonomics (InputScene, way shorthands, theme inheritance, and Tier 2 embed normalization), and (2) integrating the computation layer (@retikz/core, @retikz/reconciler) with the rendering layer (@retikz/render). Framework packages primarily add framework-specific adaptation (such as JSX collection, component lifecycles, and host state wiring)."
+/>
+
+The diagram below shows how authoring inputs (`InputScene`), persisted IR (`IRScene`), and precompiled scenes (`Scene`) enter normalization, session compilation, and output (one-shot `compileToScene()` internally wraps the same `SceneRuntime` stage):
+
+<ComponentPreview files="/kernel/packages/vanilla/mechanism/vanilla-pipeline" mode="simple" type="flow" />
+
+`@retikz/vanilla` enforces three boundaries within the kernel:
+
+- **DOM isolated behind `/dom`**: The root entry `@retikz/vanilla` is safe in Node, SSR, Workers, and build scripts (the default text measurer only probes Canvas lazily during measurement). Browser mounting, hydration, and view animation live strictly in `@retikz/vanilla/dom`.
+- **Single authoring source of truth**: `InputScene` and `way` shorthands expand into canonical Core `IRScene` before compilation and never invent parallel graphic semantics or defaults; framework adapters share the same normalizer.
+- **No upstream or downstream overlap**: IR, schemas, geometry, and compile rules belong to `@retikz/core`; incremental scheduling belongs to `@retikz/reconciler`; SVG and Canvas emission belong to `@retikz/render`; Tier 2 domain packages (higher-level packages such as Plot, Table, Layout, and Diagram) keep their props and lowering logic in their own packages and plug in through `InputEmbedAdapter`.
+
+## Installation and usage
+
+Install `@retikz/vanilla` to use it in any JavaScript or TypeScript environment:
+
+<PackageManagerInstall packages="@retikz/vanilla" />
+
+Pick the entry point that matches your host: mount interactive views from `@retikz/vanilla/dom` in browsers, or import only from the root entry for SSR, scripts, and static exports.
+
+<DocTabs defaultValue="dom">
+<DocTab value="dom" label="Browser DOM">
+<DocSteps>
+<DocStep title="Construct authoring input">
+
+Declare nodes and paths with the factory helpers. Path `way` arrays accept node IDs directly and `'->'` enables an end arrow:
+
+```ts
+import { node, path, scene } from '@retikz/vanilla';
+
+const input = scene([
+  node({ id: 'a', position: [0, 0], text: 'Source' }),
+  node({ id: 'b', position: [160, 0], text: 'Target' }),
+  path({ id: 'edge', way: ['a', 'b'], arrow: '->' }),
+]);
+```
+
+</DocStep>
+<DocStep title="Mount and update a view">
+
+Call `mountSceneView` from `@retikz/vanilla/dom` to mount SVG (pass `{ renderer: 'canvas' }` for Canvas), then use the returned `SceneView` to replace scenes, attach handlers, or dispose resources:
+
+```ts
+import { mountSceneView } from '@retikz/vanilla/dom';
+
+const view = mountSceneView(document.querySelector('#diagram')!, input, {
+  compile: { padding: 12 },
+});
+
+// Replace the scene later
+const updated = scene([
+  node({ id: 'a', position: [0, 0], text: 'Updated Source' }),
+  node({ id: 'b', position: [160, 0], text: 'Target' }),
+  path({ id: 'edge', way: ['a', 'b'], arrow: '->' }),
+]);
+view.replace(updated);
+
+// Clean up when leaving or unmounting
+view.dispose();
+```
+
+</DocStep>
+</DocSteps>
+</DocTab>
+<DocTab value="ssr" label="SSR / Build scripts">
+<DocSteps>
+<DocStep title="Compile synchronously to a Scene">
+
+In non-browser environments, import only from `@retikz/vanilla`. `compileToScene` normalizes `InputScene` automatically and returns a `CompileResult`:
+
+```ts
+import { compileToScene, node, path, scene } from '@retikz/vanilla';
+
+const input = scene([
+  node({ id: 'a', position: [0, 0], text: 'Source' }),
+  node({ id: 'b', position: [160, 0], text: 'Target' }),
+  path({ id: 'edge', way: ['a', 'b'], arrow: '->' }),
+]);
+
+const { scene: compiled } = compileToScene(input, { compile: { padding: 12 } });
+```
+
+</DocStep>
+<DocStep title="Export to SVG or a Node Canvas bitmap">
+
+The compiled `Scene` feeds either vector or raster output without recompiling:
+
+- **SVG string**: Use `renderToSvg` built into `@retikz/vanilla` with zero native dependencies; pass a distinct `output.idPrefix` when embedding multiple diagrams in one HTML document.
+- **Node Canvas bitmap**: Pass the same `Scene` to `renderSceneToImage` from `@retikz/render/canvas-node` to emit a PNG, JPEG, or WebP `Buffer` (kept in a separate entry so native bindings stay out of browser bundles and the vanilla root entry; requires installing `@retikz/render` and optional peer `@napi-rs/canvas`).
+
+```ts
+import { renderSceneToImage } from '@retikz/render/canvas-node';
+import { renderToSvg } from '@retikz/vanilla';
+
+// 1. Serialize to an SVG string
+const svg = renderToSvg(compiled, {
+  output: { idPrefix: 'hero-diagram', width: 480 },
+});
+
+// 2. Render to PNG / JPEG / WebP via Node Canvas (requires @napi-rs/canvas)
+const png = await renderSceneToImage(compiled, {
+  width: 480,
+  height: 240,
+  devicePixelRatio: 2,
+  format: 'png',
+  background: '#ffffff',
+});
+```
+
+</DocStep>
+</DocSteps>
+</DocTab>
+</DocTabs>
+
+## Contents
 
 <LinkedSections
   items={[
     {
-      title: 'Overview',
-      description: 'The plain JavaScript authoring entry',
-      url: '/kernel/packages/vanilla/overview',
+      title: 'Authoring',
+      description: 'Construct InputScene with factories, path shorthands, theme inheritance, and Tier 2 embeds',
+      url: '/kernel/packages/vanilla/authoring',
+    },
+    {
+      title: 'DOM Mounting',
+      description:
+        'Mount SVG or Canvas views from @retikz/vanilla/dom, hydrate events, control animations, or build custom hosts',
+      url: '/kernel/packages/vanilla/dom',
+    },
+    {
+      title: 'Runtime & Layers',
+      description: 'Choose between compileToScene, SceneRuntime sessions, LayerStack, and SSR or static exports',
+      url: '/kernel/packages/vanilla/runtime',
+    },
+    {
+      title: 'Implementation',
+      description:
+        'Trace input routing, single-pass copy-on-write normalization, transactional commits, and DOM target wiring',
+      url: '/kernel/packages/vanilla/mechanism',
     },
   ]}
 />

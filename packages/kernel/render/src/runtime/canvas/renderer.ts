@@ -96,6 +96,7 @@ export const createBuiltinCanvasRenderer = (
     if (
       patch &&
       !patch.patches.length &&
+      !patch.root &&
       currentSnapshot &&
       currentBitmap &&
       runtimeStructuralEquals(currentConfig, config)
@@ -144,6 +145,7 @@ export const createBuiltinCanvasRenderer = (
       const hostStyle = readCanvasHostStyle(host);
       const reuseBitmap =
         patch?.patches.length === 0 &&
+        patch.root === undefined &&
         currentBitmap !== undefined &&
         bitmapSizeStable &&
         currentSnapshot?.scene === snapshot.scene &&

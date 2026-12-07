@@ -9,7 +9,7 @@ import {
   RetikzReconcilerErrorCode,
   createSceneIdentity,
 } from '@retikz/reconciler';
-import type { ReconcilerCommitTarget, SceneCommit, SceneOutputPatch } from '@retikz/reconciler';
+import type { ReconcilerCommitTarget, SceneCommit, SceneOutputPatch, SceneRootPatch } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { bindWaapiDescriptors } from '../../src/animation';
@@ -227,13 +227,24 @@ const createCorePair = (currentSource: IRScene, nextSource: IRScene) => {
     if (JSON.stringify(previous) !== JSON.stringify(primitive))
       patches.push(updatePrimitive(node.identity, node.semanticOwner, primitive));
   }
-  if (JSON.stringify(current.scene.layout) !== JSON.stringify(next.scene.layout))
-    patches.push({ kind: 'setLayout', layout: next.scene.layout });
-  if (JSON.stringify(current.scene.resources) !== JSON.stringify(next.scene.resources))
-    patches.push({ kind: 'setResources', resources: next.scene.resources });
-  if (JSON.stringify(current.scene.animations) !== JSON.stringify(next.scene.animations))
-    patches.push({ kind: 'setAnimations', animations: next.scene.animations });
-  const patch = { kind: 'patch' as const, baseRevision: current.revision, revision: next.revision, patches };
+  const layoutChanged = JSON.stringify(current.scene.layout) !== JSON.stringify(next.scene.layout);
+  const resourcesChanged = JSON.stringify(current.scene.resources) !== JSON.stringify(next.scene.resources);
+  const animationsChanged = JSON.stringify(current.scene.animations) !== JSON.stringify(next.scene.animations);
+  const root: SceneRootPatch | undefined =
+    layoutChanged || resourcesChanged || animationsChanged
+      ? {
+          ...(layoutChanged ? { layout: next.scene.layout } : {}),
+          ...(resourcesChanged ? { resources: next.scene.resources } : {}),
+          ...(animationsChanged ? { animations: next.scene.animations } : {}),
+        }
+      : undefined;
+  const patch = {
+    kind: 'patch' as const,
+    baseRevision: current.revision,
+    revision: next.revision,
+    patches,
+    ...(root ? { root } : {}),
+  };
   return {
     current,
     next,
@@ -374,7 +385,8 @@ it('共享 Pattern 文本在 session 提交与回滚时对所有宿主原子生�
       kind: 'patch' as const,
       baseRevision: current.revision,
       revision: next.revision,
-      patches: [{ kind: 'setResources', resources: next.scene.resources }],
+      patches: [],
+      root: { resources: next.scene.resources },
     },
     {},
   );
@@ -1567,7 +1579,8 @@ describe('内置保留渲染器', () => {
       kind: 'patch' as const,
       baseRevision: current.revision,
       revision: next.revision,
-      patches: [{ kind: 'setLayout', layout: { ...current.scene.layout, x: current.scene.layout.x + 1 } }],
+      patches: [],
+      root: { layout: { ...current.scene.layout, x: current.scene.layout.x + 1 } },
     };
     let frameSequence = 0;
     const controlsRef: { current?: Readonly<{ dispose: () => void }> } = {};
@@ -2187,7 +2200,8 @@ describe('内置保留渲染器', () => {
       kind: 'patch' as const,
       baseRevision: current.revision,
       revision: next.revision,
-      patches: [{ kind: 'setLayout', layout: { ...current.scene.layout, x: current.scene.layout.x + 1 } }],
+      patches: [],
+      root: { layout: { ...current.scene.layout, x: current.scene.layout.x + 1 } },
     };
     let frameSequence = 0;
     const visibilityFrameRef: { current?: number } = {};
@@ -2406,7 +2420,8 @@ describe('内置保留渲染器', () => {
         kind: 'patch' as const,
         baseRevision: current.revision,
         revision: next.revision,
-        patches: [{ kind: 'setAnimations', animations: next.scene.animations }],
+        patches: [],
+        root: { animations: next.scene.animations },
       },
       config,
     );
@@ -3644,7 +3659,8 @@ describe('内置保留渲染器', () => {
           kind: 'patch' as const,
           baseRevision: current.revision,
           revision: next.revision,
-          patches: [{ kind: 'setLayout', layout: next.scene.layout }],
+          patches: [],
+          root: { layout: next.scene.layout },
         },
         {},
       );
@@ -4104,7 +4120,11 @@ describe('内置保留渲染器', () => {
   it('Canvas display list 按 primitivePath 建索引，不依赖 topology 数组顺序', () => {
     const pair = createCorePair(scene('#ef4444'), scene('#22c55e'));
 
-    expect(pair.patch.kind === 'patch' && pair.patch.patches.every(patch => patch.kind === 'update')).toBe(true);
+    expect(
+      pair.patch.kind === 'patch' &&
+        pair.patch.root === undefined &&
+        pair.patch.patches.every(patch => patch.kind === 'update'),
+    ).toBe(true);
 
     const reverseTopology = (snapshot: SceneRuntimeSnapshot): SceneRuntimeSnapshot =>
       Object.freeze({ ...snapshot, topology: Object.freeze([...snapshot.topology].reverse()) });
@@ -4176,7 +4196,11 @@ describe('内置保留渲染器', () => {
     });
     const pair = createCorePair(overlapScene('#ef4444'), overlapScene('#22c55e'));
 
-    expect(pair.patch.kind === 'patch' && pair.patch.patches.every(patch => patch.kind === 'update')).toBe(true);
+    expect(
+      pair.patch.kind === 'patch' &&
+        pair.patch.root === undefined &&
+        pair.patch.patches.every(patch => patch.kind === 'update'),
+    ).toBe(true);
 
     const fillStyles: Array<unknown> = [];
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {

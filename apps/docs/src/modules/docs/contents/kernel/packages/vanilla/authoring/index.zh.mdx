@@ -1,0 +1,150 @@
+---
+title: 作者输入
+description: 用 @retikz/vanilla 工厂函数、路径简写、主题继承与 Tier 2 embed 构造 InputScene 并完成归一化
+---
+
+`@retikz/core` 的 JSON IR 面向规范化表达、持久化与 LLM 准确生成而设计，字段结构严格且显式。`@retikz/vanilla` 在此基础上针对人类日常编码的便捷性做了输入层优化，提供无框架的 TypeScript 工厂函数与丰富的路径/目标语法糖，在一次遍历中将 `InputScene` 归一化为唯一的 Core `IRScene`，且不引入 JSX 或框架运行时依赖。
+
+## 工厂函数与身份规则
+
+包根导出五个基础图元与容器构造函数，全部从配置对象读取字段，**不接受独立的 `id` 位置参数**：
+
+| 工厂函数                   | 选项类型                                    | 产出类型          | 说明                                                                        |
+| -------------------------- | ------------------------------------------- | ----------------- | --------------------------------------------------------------------------- |
+| `scene(input)`             | `SceneOptions \| ReadonlyArray<InputChild>` | `InputScene`      | 接收子图元数组或完整场景选项；类型层禁止传入 `version`（`version?: never`） |
+| `node(options)`            | `NodeOptions`                               | `InputNode`       | 节点配置；省略 `position` 时在 Core 解析为局部原点                          |
+| `coordinate(options)`      | `CoordinateOptions`                         | `InputCoordinate` | 命名坐标锚点                                                                |
+| `path(options)`            | `PathOptions`                               | `InputPath`       | 路径配置；`way` 与 `children` 必须二选一                                    |
+| `scope(options, children)` | `ScopeOptions` + 子数组                     | `InputScope`      | 作用域配置与子图元分开传入，不复制子数组                                    |
+
+```ts
+import { coordinate, node, path, scene, scope } from '@retikz/vanilla';
+
+const input = scene({
+  theme: { name: 'default', mode: 'light' },
+  children: [
+    coordinate({ id: 'origin', position: [0, 0] }),
+    node({ id: 'a', position: [0, 0], text: 'Start' }),
+    scope({ position: [160, 0], defaults: { style: { stroke: 'steelblue' } } }, [
+      node({ id: 'b', position: [0, 0], text: 'End' }),
+    ]),
+    path({ id: 'link', way: ['a.right', 'b.left'], arrow: '->' }),
+  ],
+});
+```
+
+使用工厂函数时会自动填入 `type` 字段；如果直接往 `children` 中写普通对象字面量，必须显式带上 `type`（已带 `namespace` 的 Core Composite IR 节点——即各高层领域包预下沉的复合图元节点——除外，它们会原样透传）。
+
+`scene({ theme: { name, mode }, children })` 与 `scope({ theme }, children)` 支持稀疏 Theme 覆盖，归一化会原样保留引用并交给 Core 的 Theme 与编译契约处理。`node()`、`path()`、`scope()` 及下文的 `embed()` 均透传 Core 的顶层参与策略 `paintOnly?: true` 与 `pointerEvents?: 'none'`（`coordinate()` 无绘制与命中输出，不接收这两个字段）。
+
+## 路径语法糖与解析
+
+`path()` 必须在 `way`（紧凑算子数组）与 `children`（显式步骤列表）之间二选一；两者都会在归一化时展开为标准 Core `IRStep[]`，与手写 Core IR 完全等价。完整的路径几何与标注语义见 [Draw · 路径写法](/kernel/components/path/draw)。
+
+### 箭头与目标简写
+
+- **端点箭头**：`arrow` 除了接收完整的 `IRPathArrow` 对象外，还支持 `'->'`（终点）、`'<-'`（起点）与 `'<->'`（两端），由 `normalizePathArrow()` 转为标准箭头对象。
+- **节点与锚点字符串**：在 `way` 或显式 `InputStep` 的目标位置可以直接写 `'A'`、`'A.right'`、`'A.center'` 或极角 `'A.30'` / `'A.-45'`（由 `parseNodeTarget()` 解析）。如果节点 ID 本身包含小数点，或要引用形状专属锚点，请改用对象形式 `{ id, anchor }`。
+- **相对偏移字符串与对象项**：`'+dx,dy'` 转为非累积偏移 `{ relative: [dx, dy] }`（只偏移当前点，不改变后续相对基准），`'++dx,dy'` 转为累积偏移 `{ relativeAccumulate: [dx, dy] }`（偏移同时把后续相对基准推进到新点），均由 `parseTargetSugar()` 解析。需要编辑器补全时，也可以写成 `{ position: [dx, dy], type: DrawWay.Relative }` 或 `{ position: [dx, dy], type: DrawWay.Accumulate }`。
+
+### `way` 算子数组
+
+`way` 至少包含 2 项，首项必须是目标（展开为 `move`），后续普通目标展开为 `line`，并支持以下算子：
+
+| 算子形态                                         | 展开目标                                    | 约束说明                                                 |
+| ------------------------------------------------ | ------------------------------------------- | -------------------------------------------------------- |
+| `DrawWay.Hv` / `Vh` / `Hvh` / `Vhv`              | 两段或三段正交折线 `fold`                   | 中缀算子，后方必须紧跟目标                               |
+| `{ via: DrawWay.Hvh \| DrawWay.Vhv, fraction? }` | 可调中段比例的三段折线 `fold`               | `fraction` 指定中间腿位置                                |
+| `{ curve: control }` / `{ cubic: [c1, c2] }`     | 二次 / 三次贝塞尔曲线                       | 中缀算子，连接前后两个目标                               |
+| `{ bend: 'left' \| 'right', angle? }`            | 弯曲弧线 `bend`                             | 中缀算子，默认 `30°`                                     |
+| `{ horizontalTo }` / `{ verticalTo }`            | 单轴直线 `axis-line`                        | 目标不可为相对偏移字符串                                 |
+| `{ arc }` / `{ circle }` / `{ ellipse }`         | 圆弧、整圆、整椭圆                          | 以上一项为圆心，不消费下一项                             |
+| `{ label: string \| IRStepLabel }`               | 为紧随其后的绘制段附加标签                  | 不可连续使用、不可放末尾、不可修饰 `Cycle`               |
+| `DrawWay.Relative` / `Accumulate`                | `{ position: [dx, dy], type }` 相对偏移对象 | 与 `'+dx,dy'` / `'++dx,dy'` 等价，适合需要类型补全的场景 |
+| `DrawWay.Cycle`                                  | 闭合回当前子路径起点 `cycle`                | 请始终通过 `DrawWay.*` 引用，不要硬编码底层字符串        |
+
+```ts
+import { DrawWay, path } from '@retikz/vanilla';
+
+const routed = path({
+  id: 'flow',
+  arrow: '->',
+  way: ['a.right', { label: 'pass' }, { via: DrawWay.Hvh, fraction: 0.4 }, 'b.left', '+24,0'],
+});
+```
+
+显式 `children` 列表只展开各步骤里的目标字符串简写，不校验步骤数量；短路径的几何诊断统一由 `@retikz/core` 编译器产生。
+
+如果开发上层领域包（面向扩展或框架作者；日常绘图可略过），希望在数据坐标或图论坐标中复用同一套 `way` 算子语法，可以直接调用 `parseWayWithTargets(way, adapter)`，由适配器只负责位置结构转换，而算子顺序与标注校验由本包统一保证。
+
+## Tier 2 嵌入与自定义 Adapter
+
+Layout、Plot、Table、Diagram、Chart 等 Tier 2 能力通过 `embed({ adapter, props, id?, authoring?, paintOnly?, pointerEvents? })` 接入 `InputScene`。Vanilla 不解析组件树，也不执行任何异步拉取或框架 Hook，而是在归一化期间同步调用该节点绑定的 `InputEmbedAdapter`。
+
+使用官方领域包时，通常直接调用它们封装好的工厂（如 `embedPlot(...)`、`embedTable(...)`、`shape.circle(...)`、`entity(...)`、`flexLayout(...)`）：有领域 `id` 的输入会自动复用为 embed 身份；匿名输入只获得运行时内部身份，不会暴露为可引用的图元 ID。
+
+需要接入自定义领域能力时（面向领域包与扩展作者），实现 `InputEmbedAdapter<TProps>` 并配合 `embed()` 使用：
+
+```ts
+import type { InputEmbedAdapter } from '@retikz/vanilla';
+import { embed, node, scene } from '@retikz/vanilla';
+
+type BadgeProps = { label: string; x?: number };
+
+const badgeAdapter: InputEmbedAdapter<BadgeProps> = {
+  kind: 'badge',
+  lower: (props, context) => ({
+    // lower().node 要求产出已归一的 Core IRChild；无 authoring 的 node() 直接满足 IRNode
+    node: node({ id: `${context.id}/box`, position: [props.x ?? 0, 0], text: props.label }),
+    // 若不依赖自定义 Composite 定义，roots 与 providers 传空数组即可
+    providerDependencies: { roots: [], providers: [] },
+  }),
+};
+
+const input = scene([embed({ adapter: badgeAdapter, id: 'status', props: { label: 'Ready' } })]);
+```
+
+编写自定义 `InputEmbedAdapter` 时有六点关键契约：
+
+- **必须通过 `embed()` 构造**：`InputEmbed` 带有私有名义类型标记，防止外部用手写对象或对象展开把不匹配的 `adapter` 与 `props` 强行配对，且返回的输入对象会被冻结。
+- **`context` 身份字段**：`context.id` 始终为非空字符串（优先使用显式 `embed({ id })`，匿名时由 Vanilla 自动生成仅运行时可见的内部 ID）；`context.identityPath` 是从具名祖先 `Scope` 到当前 `context.id` 的路径数组。
+- **同步产出合法 `IRChild` 与依赖声明**：`lower(props, context)` 必须同步返回 `node`（必须是已归一的 Core `IRChild`；若要返回含 `way` 简写的路径，需先调用 `normalizePath()`）、`providerDependencies`（声明该嵌入所需的 Core Composite `roots` 根定义与 `providers` 依赖列表，无依赖时传 `{ roots: [], providers: [] }`），以及可选的 `runtimeInputs`（按相对路径挂载的实例运行时数据，不写入 JSON IR）和 `authoringSites`。
+- **外层参与策略自动透传**：`embed()` 可直接声明 `paintOnly?: true` 与 `pointerEvents?: 'none'`；归一化时由 Vanilla 自动合并到 `lower()` 产出的 IR 节点上，领域适配器无需在 `props` 中手动转发。
+- **递归归一化子插槽**：如果领域组件包含作者侧子图元（slot），通过 `context.normalizeChildren?.(children)` 在同一次 `normalizeScene()` 遍历中归一化，再把返回的 `children`、`providerDependencies`、`runtimeInputs` 与 `authoringSites` 汇总进当前贡献。正常经 `normalizeScene()` 调用时 Vanilla 始终会注入该函数；类型上标为可选仅方便单元测试构造最小 mock。
+- **错误透传**：`adapter.lower()` 抛出的 `RetikzError` 子类会原样传播；其他异常会被包装为 `RetikzVanillaError`（错误码 `VANILLA_NORMALIZE_ERROR`）并保留原始 `cause`。
+
+## 检查归一化结果与作者来源
+
+日常绘图直接把 `InputScene` 交给 `compileToScene()`、`SceneRuntime.fromInput()` 或 `mountSceneView()` 即可；只有在构建框架适配器、开发工具或需要检查产出 IR 时，才需要直接调用 `isInputScene()` 与 `normalizeScene()`：
+
+```ts
+import type { IRScene } from '@retikz/core';
+import type { InputScene } from '@retikz/vanilla';
+import { isInputScene, normalizeScene } from '@retikz/vanilla';
+
+const inspectSource = (source: InputScene | IRScene) => {
+  if (isInputScene(source)) {
+    const { ir, contributions, runtimeInputs, authoringSites } = normalizeScene(source);
+    console.log(ir.version, contributions.length, runtimeInputs?.length, authoringSites);
+  }
+};
+```
+
+- `isInputScene(source)` 通过检查 `source.version === undefined` 区分已类型化的 `InputScene` 与 Core `IRScene`。
+- `ir` 是写入 `CURRENT_IR_VERSION` 的纯 JSON Core Source IR；所有 `authoring` 元数据都已剥离，不会污染 IR。
+- `contributions` 按声明顺序原样收集所有嵌入节点的 `CoreProviderContribution`，交给后续 `bindInputCompileOptions()` 统一交由 Core 解析。
+- `authoringSites` 只为显式传入了 `authoring` 字段的节点（以及 adapter 主动上报的内部站点）记录 `{ kind, sourcePath, type, authoring }`，未传 `authoring` 时不产生额外条目。
+
+## 错误与限制
+
+归一化阶段发现作者写法违约时，会立即抛出 `RetikzVanillaError`（错误码为 `RetikzVanillaErrorCode.Normalize`，即 `'VANILLA_NORMALIZE_ERROR'`）：
+
+- 目标字符串形如小数（如 `'1.5'`）、节点 ID 为空（如 `''` 或 `'.top'`）、极角非有限或方位锚点未知；
+- 相对偏移格式非法或分量非有限，或在 `axis-line` / `horizontalTo` / `verticalTo` 中传入相对偏移；
+- `way` 少于 2 项、首项是算子、同一对象混入多个保留算子键、中缀算子后未紧跟目标，或 `label` 算子连用、置于末尾或修饰 `DrawWay.Cycle`。
+
+## 延伸阅读
+
+- [DOM 挂载](/kernel/packages/vanilla/dom)：在浏览器中挂载可交互的 SVG / Canvas 视图
+- [编译与会话](/kernel/packages/vanilla/runtime)：把 `InputScene` 或 `IRScene` 交给一次性编译、持续会话、多图层栈与 SSR 导出
+- [Draw · 路径写法](/kernel/components/path/draw)：查阅完整路径几何与标注能力

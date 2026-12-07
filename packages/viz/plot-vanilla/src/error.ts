@@ -30,8 +30,10 @@ export type RetikzPlotVanillaErrorOptions = Readonly<{
 
 type RetikzPlotVanillaErrorCauseOptions = Readonly<Pick<RetikzPlotVanillaErrorOptions, 'cause'>>;
 
+const EMPTY_DETAILS = Object.freeze({});
+
 /** Plot Vanilla 包统一的结构化错误 */
-export class RetikzPlotVanillaError extends RetikzError<RetikzPlotVanillaErrorCode, Readonly<Record<string, unknown>>> {
+export class RetikzPlotVanillaError extends RetikzError<RetikzPlotVanillaErrorCode> {
   /** 使用默认错误码创建 Plot Vanilla 错误 */
   constructor(message: string, options?: RetikzPlotVanillaErrorCauseOptions);
   /** 使用结构化参数创建 Plot Vanilla 错误 */
@@ -52,7 +54,7 @@ export class RetikzPlotVanillaError extends RetikzError<RetikzPlotVanillaErrorCo
     super({
       code: options.code,
       message: options.message ?? options.code,
-      details: options.details ?? Object.freeze({}),
+      details: options.details ?? EMPTY_DETAILS,
       cause: options.cause,
     });
   }

@@ -1,26 +1,169 @@
 ---
-title: React Adapter · react
-description: Browse @retikz/react JSX authoring APIs and rendering integration
+title: react
+description: Author Retikz diagrams with React JSX, configure default theme and rendering policies via contexts, and drive SVG or Canvas hosts incrementally on the client
 ---
 
-`@retikz/react` compiles React JSX authoring input and integrates it with Kernel rendering.
+`@retikz/react` is the official Retikz adapter for React applications. You compose `<Layout>`, `<Node>`, `<Path>`, `<Draw>`, and `<Scope>` like a standard component tree; during collection, this package synchronously converts JSX into a `@retikz/vanilla` `InputScene` and wires Vanilla's compiled and incrementally committed frames into React's SVG / Canvas host lifecycle.
 
-Mounted React Layouts retain an incremental session by default. Locatable inserts, edits, removals, and reorders from one declaration update form a single input batch. Changing only render configuration does not recompile. Changes to root options or definitions and composite insertions or removals that the batch cannot express use full replacement. Explicit full mode always replaces.
+The package overview below shows how `@retikz/react` exposes three layers through a single root entry while reusing the public contracts of Vanilla, Reconciler, and Render upstream:
 
-## Responsibilities
+<ComponentPreview files={['react-package-overview', 'react-package-overview.i18n.ts']} mode="simple" type="code" />
 
-| Document | Responsibility                                      | Reach for it when                |
-| -------- | --------------------------------------------------- | -------------------------------- |
-| Overview | React components, JSX compilation, and Scene output | Creating diagrams in a React app |
+## Positioning and package boundaries
 
-## Documentation
+<ComponentAlert
+  type="tip"
+  title="A thin adapter layered over Vanilla"
+  description="@retikz/react and @retikz/vanilla are not parallel implementations: IR contracts and compilation semantics belong to @retikz/core, input normalization, runtime sessions, and DOM render targets belong to @retikz/vanilla, incremental reconciliation belongs to @retikz/reconciler, and low-level drawing and hydration belong to @retikz/render. @retikz/react focuses on three responsibilities: (1) JSX marker components and synchronous collection, (2) React Context defaults and event bypass extraction, and (3) React host lifecycle and incremental batch bridging."
+/>
+
+Observe the end-to-end pipeline below—both JSX children and direct `IRScene` inputs converge on the same Vanilla `SceneRuntime`, while `on<Event>` callbacks travel along an event bypass so they never enter serializable IR:
+
+<ComponentPreview files="/kernel/packages/react/mechanism/react-pipeline" mode="simple" type="flow" />
+
+Three boundaries define how `@retikz/react` works:
+
+- **Marker components render no DOM**: `<Node>`, `<Path>`, `<Scope>`, `<Coordinate>`, and `<Step>` all return `null` and carry stable `KernelDisplayName` tags for the collector. Diagrams never pass through browser CSS layout, keeping semantics identical across React, Vanilla, and raw JSON IR.
+- **First-class official adapter and reference blueprint**: Retikz focuses official maintenance on React rather than shipping separate Vue or Svelte packages. Community adapters can collect their templates or component trees into the same `InputScene` and reuse `@retikz/vanilla` plus `createDomRenderTarget` from `@retikz/vanilla/dom` to get identical behavior.
+- **Domain packages extend independently**: Higher-level domain packages such as Plot, Table, Diagram, and Layout live in separate Tier 2 React packages and plug into the collector through the static embed protocol (see [JSX Authoring](/kernel/packages/react/authoring#wiring-a-custom-tier-2-embeddable-component)); `@retikz/react` embeds none of their domain syntax or algorithms.
+
+## Installation and usage
+
+`react` and `react-dom` are peer dependencies (`>= 18`):
+
+<PackageManagerInstall packages="@retikz/react react react-dom" />
+
+`<Layout>` accepts either JSX children or a persistent Core `IRScene` (mutually exclusive). It renders SVG by default and switches to Canvas with `renderer="canvas"`:
+
+<DocTabs defaultValue="jsx">
+<DocTab value="jsx" label="React + JSX">
+<DocSteps>
+<DocStep title="Declare nodes and paths">
+
+Import `<Layout>`, `<Node>`, and `<Draw>` from `@retikz/react`. `<Draw way={...}>` connects elements by node `id` and enables an end arrow via `'->'`:
+
+```tsx
+import { Draw, Layout, Node } from '@retikz/react';
+
+export const PipelineDiagram = () => (
+  <Layout compile={{ padding: 12 }}>
+    <Node id="source" position={[0, 0]}>
+      Source
+    </Node>
+    <Node id="target" position={[160, 0]}>
+      Target
+    </Node>
+    <Draw way={['source', 'target']} arrow="->" />
+  </Layout>
+);
+```
+
+</DocStep>
+<DocStep title="Bind interactions and reactive updates">
+
+Pass `onClick` or other event props directly on elements that have an `id`. When React state triggers a re-render, `<Layout>` submits minimal patches to its incremental session by default:
+
+```tsx
+import { Draw, Layout, Node } from '@retikz/react';
+import { useState } from 'react';
+
+export const InteractiveDiagram = () => {
+  const [selected, setSelected] = useState(false);
+
+  return (
+    <Layout compile={{ padding: 12 }}>
+      <Node
+        id="source"
+        position={[0, 0]}
+        style={{ stroke: selected ? 'dodgerblue' : 'currentColor' }}
+        onClick={() => setSelected(prev => !prev)}
+      >
+        {selected ? 'Selected' : 'Click me'}
+      </Node>
+      <Node id="target" position={[160, 0]}>
+        Target
+      </Node>
+      <Draw way={['source', 'target']} arrow="->" />
+    </Layout>
+  );
+};
+```
+
+</DocStep>
+</DocSteps>
+</DocTab>
+<DocTab value="ir" label="React + Core IR">
+<DocSteps>
+<DocStep title="Prepare a persistent IRScene">
+
+When the diagram comes from storage, a backend API, or LLM output, construct or load a `@retikz/core` `IRScene` directly:
+
+```ts
+import type { IRScene } from '@retikz/core';
+
+const sceneIR: IRScene = {
+  version: 1,
+  type: 'scene',
+  children: [
+    { type: 'node', id: 'source', position: [0, 0], text: 'Source' },
+    { type: 'node', id: 'target', position: [160, 0], text: 'Target' },
+    {
+      type: 'path',
+      arrow: { end: true },
+      children: [
+        { type: 'step', kind: 'move', to: { id: 'source' } },
+        { type: 'step', kind: 'line', to: { id: 'target' } },
+      ],
+    },
+  ],
+};
+```
+
+</DocStep>
+<DocStep title="Pass it to Layout via ir">
+
+Passing `ir` skips the JSX collector; bind event callbacks separately by element `id` via `handlers`:
+
+```tsx
+import { Layout } from '@retikz/react';
+
+export const StoredDiagram = () => (
+  <Layout
+    ir={sceneIR}
+    compile={{ padding: 12 }}
+    handlers={{
+      source: { click: () => console.log('clicked source') },
+    }}
+  />
+);
+```
+
+</DocStep>
+</DocSteps>
+</DocTab>
+</DocTabs>
+
+## Contents
 
 <LinkedSections
   items={[
     {
-      title: 'Overview',
-      description: 'The React JSX authoring entry',
-      url: '/kernel/packages/react/overview',
+      title: 'JSX Authoring',
+      description:
+        'Kernel marker components, Draw shorthand, text/label collection rules, hydration event props, and the Tier 2 embed protocol',
+      url: '/kernel/packages/react/authoring',
+    },
+    {
+      title: 'Host & Context',
+      description:
+        'Layout view options and callbacks, Theme / Renderer / Animation providers, incremental client updates, and SSR behavior',
+      url: '/kernel/packages/react/host',
+    },
+    {
+      title: 'Implementation',
+      description:
+        'Trace synchronous JSX collection, event bypass extraction, buildElementBatch diffing, and SSR seed handoff',
+      url: '/kernel/packages/react/mechanism',
     },
   ]}
 />

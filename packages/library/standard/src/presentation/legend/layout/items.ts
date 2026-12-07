@@ -1,5 +1,5 @@
 import type { LayoutChildResult } from '@retikz/core';
-import type { PairedFlowItem } from '@retikz/layout/compose';
+import type { PairedFlowItem } from '@retikz/layout';
 
 import type { IRLegendItem } from '../types';
 

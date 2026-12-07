@@ -1,4 +1,3 @@
-import type { InputOverlayLayoutConfig } from '@retikz/layout';
 import { LayoutItemKind } from '@retikz/layout';
 import type { OverlayLayoutOptions } from '@retikz/layout-vanilla';
 import { overlayLayoutInputEmbedAdapter } from '@retikz/layout-vanilla';
@@ -10,7 +9,7 @@ import type { LayoutEmbeddableComponent } from '../shared';
 import { createInputLayoutItems } from '../shared';
 
 /** Overlay 布局的 React 属性 */
-export type OverlayLayoutProps = Omit<InputOverlayLayoutConfig, 'children'> &
+export type OverlayLayoutProps = Omit<OverlayLayoutOptions, 'children'> &
   Readonly<{
     /** 归一化时保留的不透明声明数据 */
     authoring?: unknown;

@@ -1,5 +1,5 @@
 import type { CompositeCompileContext, CompositeCompileResult } from '@retikz/core';
-import { requiredLayoutProbe } from '@retikz/layout/compose';
+import { requiredLayoutProbe } from '@retikz/layout';
 
 import type { GraphDefinitionRegistries } from '../../providers';
 import { resolveGroup } from '../../resolve';

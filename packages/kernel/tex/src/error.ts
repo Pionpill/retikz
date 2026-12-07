@@ -31,7 +31,7 @@ type RetikzTexErrorOptions = Readonly<{
 type RetikzTexErrorCauseOptions = Readonly<Pick<RetikzTexErrorOptions, 'details' | 'cause'>>;
 
 /** TeX 包统一的结构化错误 */
-export class RetikzTexError extends RetikzError<RetikzTexErrorCode, Readonly<Record<string, unknown>>> {
+export class RetikzTexError extends RetikzError<RetikzTexErrorCode> {
   /**
    * 使用默认错误码创建 TeX 错误
    * @param message 面向调用方的错误消息

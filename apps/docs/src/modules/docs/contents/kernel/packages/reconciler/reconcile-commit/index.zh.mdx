@@ -7,23 +7,23 @@ description: 理解 SceneReconciler 如何通过两阶段原子提交同步计�
 
 ## 两阶段原子提交时序
 
-无论是 `mount`、`replace`、`update` 还是 `updateTarget`，都会先算出待发布的候选结果（`candidate`），再统一交给内部 <ApiSourceLink label="publish" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={253}>`publish`</ApiSourceLink> 事务协调流程（下图中为避免歧义，用 `commitTarget` 指代长期目标 `ReconcilerCommitTarget`，用 `targetCommit` 指代单次准备返回的 `ReconcilerPreparedCommit` 句柄，用 `weaveUpdate` 指代增量更新的 `WeavePreparedUpdate`；实线为正常提交主链，虚线为准备/提交异常时的双边回滚与 `Broken` 阻断分支）：
+无论是 `mount`、`replace`、`update` 还是 `updateTarget`，都会先算出待发布的候选结果（`candidate`），再统一交给内部 <ApiSourceLink label="publish" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={253}>`publish`</ApiSourceLink> 事务协调流程（实线为正常提交主链，虚线为准备/提交异常时的双边回滚与 `Broken` 阻断分支）：
 
 <ComponentPreview files="commit-transaction-flow" mode="simple" type="flow" />
 
-1. **阶段 1：目标准备**（`ReconcilerStatus.Preparing`）：如果会话绑定了 `commitTarget`，先校验或构造本次 `SceneCommit`（`snapshot`、`patch`，或 `updateTarget` 复用当前快照时发出的空补丁 `patches: []`），再调用 `commitTarget.prepare(message)` 取得单次提交句柄 `targetCommit`。此时渲染目标只准备临时对象或校验补丁，**不得对外发布可见修改**；若回调期间重入 `session.read()`，读到的依然是旧版本。
+1. **阶段 1：目标准备**（`ReconcilerStatus.Preparing`）：如果会话绑定了提交目标（`target`），先校验或构造本次 `SceneCommit`（`snapshot`、`patch`，或 `updateTarget` 复用当前快照时发出的空补丁 `patches: []`），再调用 `target.prepare(message)` 取得单次准备句柄（`ReconcilerPreparedCommit`）。此时渲染目标只准备临时对象或校验补丁，**不得对外发布可见修改**；若回调期间重入 `session.read()`，读到的依然是旧版本。
 2. **阶段 2：双边提交**（`ReconcilerStatus.Committing`）：一旦目标准备就绪，会话立刻切入 `Committing` 状态（拒绝所有读写与释放重入），并严格按顺序执行：
-   - 先调用 `weaveUpdate?.commit()`：Weave 事务把触及条目的 `current` 切到 `pending`，但**仍保留 `previous` 恢复指针**，不推进 `WeaveSceneOutput` 基线；
-   - 再调用 `targetCommit?.commit()`：渲染目标把准备好的修改原子应用到宿主画布或保留树。
+   - 先提交 Weave 候选事务（`commit()`）：把触及条目的 `current` 切到 `pending`，但**仍保留 `previous` 恢复指针**，不推进 `WeaveSceneOutput` 基线；
+   - 再提交渲染目标准备句柄（`commit()`）：渲染目标把准备好的修改原子应用到宿主画布或保留树。
 3. **最终确认与事后派发**：只有双边 `commit()` 都未抛错，会话才会依次执行：
-   - 调用 `weaveUpdate?.finish()`：清空 Weave 恢复指针，并正式调用 `WeaveSceneOutput` 的 `publish()` 推进补丁基线；
+   - 调用 Weave 事务的 `finish()`：清空恢复指针，并正式调用 `WeaveSceneOutput` 的 `publish()` 推进补丁基线；
    - 将会话当前已发布结果与 `WeaveManager` 切换为新候选，取消上一轮残留的延迟预热队列（`DeferredPreparation`），并在本次为增量 `mount` / `replace` 时启动新一轮预热；
-   - 调用 <ApiSourceLink label="releaseCommit" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={363}>`releaseCommit`</ApiSourceLink> 释放本次临时提交句柄（`targetCommit.dispose()`）；
+   - 调用 <ApiSourceLink label="releaseCommit" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={363}>`releaseCommit`</ApiSourceLink> 释放本次准备句柄（`dispose()`）；
    - 如果本次产出了新编译快照，遍历 `candidate.compilation.diagnostics` 派发给 `options.onWarn`（未配置且在开发环境时回退到 `console.warn`）；发布完成后，外层 `replace` / `update` 还会调用 <ApiSourceLink label="reportTrace" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={335}>`reportTrace`</ApiSourceLink> 把本次编译工作量上报给可选的 `trace` 回调。
 
 ## 目标契约、双边回滚与 Broken 边界
 
-支撑两阶段提交的核心接口、非致命诊断记录与错误码如下（实线表示同步返回准备句柄，虚线表示临时提交句柄释放失败时写入非致命诊断队列）：
+支撑两阶段提交的核心接口与非致命诊断记录如下（实线表示同步返回准备句柄，虚线表示临时提交句柄释放失败时写入非致命诊断队列）：
 
 <ComponentPreview files="commit-contract" mode="simple" type="code" />
 
@@ -32,10 +32,10 @@ description: 理解 SceneReconciler 如何通过两阶段原子提交同步计�
 - 提交目标契约 <ApiSourceLink label="ReconcilerCommitTarget" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={30}>`ReconcilerCommitTarget`</ApiSourceLink>：提供 `prepare(message: SceneCommit)` 返回单次提交句柄，以及可选的长期资源释放 `dispose()`。
 - 单次准备句柄 <ApiSourceLink label="ReconcilerPreparedCommit" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={20}>`ReconcilerPreparedCommit`</ApiSourceLink>：提供 `commit()`（应用宿主修改，且即便中途失败也必须允许 `rollback`）、`rollback()`（放弃准备或撤销未最终确认的修改）和 `dispose()`（释放临时缓冲，保持已提交画面不变）。
 
-当阶段 1（`commitTarget.prepare`）或阶段 2（`weaveUpdate.commit` / `targetCommit.commit`）中**任意一步抛错**时，`publish` 进入确定性双边回滚流程：
+当阶段 1（目标准备）或阶段 2（Weave 与目标双边 `commit()`）中**任意一步抛错**时，`publish` 进入确定性双边回滚流程：
 
-1. 先在独立 `try/catch` 中执行 `targetCommit?.rollback()`，再在独立 `try/catch` 中执行 `weaveUpdate?.rollback()`，确保一侧回滚失败不会阻断另一侧尝试恢复；所有回滚过程中抛出的异常全部收集到 `recoveryErrors`。
-2. 无论恢复是否成功，都会先调用 `releaseCommit(targetCommit)` 尝试释放临时提交句柄（释放失败记入诊断队列，不覆盖原始提交错误）。
+1. 先在独立 `try/catch` 中回滚目标准备句柄（`rollback()`），再在独立 `try/catch` 中回滚 Weave 候选事务（`rollback()`），确保一侧回滚失败不会阻断另一侧尝试恢复；所有回滚过程中抛出的异常全部收集到 `recoveryErrors`。
+2. 无论恢复是否成功，都会先调用 `releaseCommit` 尝试释放本次准备句柄（释放失败记入诊断队列，不覆盖原始提交错误）。
 3. **恢复成功**（`recoveryErrors.length === 0`）：外层收尾清理（`endUpdate()`）将状态恢复为 `Idle`，外部可见快照与目标画面均完好保持在上一版本，同时向上抛出原始异常（非 `RetikzError` 异常统一包装为 `RetikzReconcilerErrorCode.Compile`）。
 4. **恢复失败**（`recoveryErrors.length > 0`）：会话无法再保证内存与宿主一致，立刻切入 **`Broken`** 阻断态并抛出 `RetikzReconcilerErrorCode.Contract` 错误（在 `details.recoveryErrors` 中保留全部恢复异常）。此后只允许调用 `dispose()` 清理资源（并仍可通过 `diagnostics()` 读取非致命诊断）。
 
@@ -43,14 +43,14 @@ description: 理解 SceneReconciler 如何通过两阶段原子提交同步计�
 
 并非所有回调失败都应该推翻一次已经成功的画面提交。注意区分两类诊断：编译快照里的 `compilation.diagnostics` 保存编译期元素警告（`CompileWarning[]`），而这里由 `session.diagnostics()` 读取并清空的 <ApiSourceLink label="ReconcilerDiagnostic" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={76}>`ReconcilerDiagnostic`</ApiSourceLink> 队列专门用于隔离**事后观察与资源释放**异常——它们永远不会撤销已经生效的新版本：
 
-| 诊断 `phase` | 诊断 `code`                 | `severity`  | 触发场景与行为                                                                                                                                                                                                |
-| ------------ | --------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `'warn'`     | `RECONCILER_WARNING_FAILED` | `'warning'` | 编译已提交后，`options.onWarn` 回调抛错；隔离并继续派发剩余编译警告                                                                                                                                           |
-| `'trace'`    | `RECONCILER_TRACE_FAILED`   | `'warning'` | `reportTrace` 调用 `trace` 观测回调抛错；不影响已发布结果或卸载流程                                                                                                                                           |
-| `'release'`  | `RECONCILER_CLEANUP_FAILED` | `'warning'` | `releaseCommit` 调用单次提交句柄的 `targetCommit.dispose()` 抛错；不影响已生效的画面                                                                                                                          |
-| `'dispose'`  | `RECONCILER_CLEANUP_FAILED` | `'error'`   | <ApiSourceLink label="SceneReconciler.dispose" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={224}>`session.dispose()`</ApiSourceLink> 调用长期目标的 `commitTarget.dispose()` 抛错 |
+| 诊断 `phase` | 诊断 `code`                 | `severity`  | 触发场景与行为                                                                                                                                                                                        |
+| ------------ | --------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `'warn'`     | `RECONCILER_WARNING_FAILED` | `'warning'` | 编译已提交后，`options.onWarn` 回调抛错；隔离并继续派发剩余编译警告                                                                                                                                   |
+| `'trace'`    | `RECONCILER_TRACE_FAILED`   | `'warning'` | `reportTrace` 调用 `trace` 观测回调抛错；不影响已发布结果或卸载流程                                                                                                                                   |
+| `'release'`  | `RECONCILER_CLEANUP_FAILED` | `'warning'` | `releaseCommit` 释放单次准备句柄（`dispose()`）抛错；不影响已生效的画面                                                                                                                               |
+| `'dispose'`  | `RECONCILER_CLEANUP_FAILED` | `'error'`   | <ApiSourceLink label="SceneReconciler.dispose" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={224}>`session.dispose()`</ApiSourceLink> 调用长期目标 `target.dispose()` 抛错 |
 
-其中 `dispose` 清理失败支持**幂等重试**：调用 `session.dispose()` 时，会话先切入 `Disposed`、释放内存快照并取消后台预热，再尝试调用 `commitTarget.dispose()`。如果目标清理抛错，内部标记 `targetDisposed` 保持 `false` 且待补发的 `Unmount` 追踪标记（`pendingUnmount`）继续保留——调用方读取 `diagnostics()` 发现错误后，可再次调用 `session.dispose()` 重试清理；待重试成功后，`targetDisposed` 置为 `true` 并补发 `Unmount` 追踪记录，后续再调用 `dispose()` 则直接幂等返回。
+其中 `dispose` 清理失败支持**幂等重试**：调用 `session.dispose()` 时，会话先切入 `Disposed`、释放内存快照并取消后台预热，再尝试调用 `target.dispose()`。如果目标清理抛错，内部标记 `targetDisposed` 保持 `false` 且待补发的 `Unmount` 追踪标记（`pendingUnmount`）继续保留——调用方读取 `diagnostics()` 发现错误后，可再次调用 `session.dispose()` 重试清理；待重试成功后，`targetDisposed` 置为 `true` 并补发 `Unmount` 追踪记录，后续再调用 `dispose()` 则直接幂等返回。
 
 ## 结构化错误契约
 
@@ -63,7 +63,7 @@ description: 理解 SceneReconciler 如何通过两阶段原子提交同步计�
 | `RetikzReconcilerErrorCode.Json`     | `'RECONCILER_JSON_ERROR'`     | 导出或捕获结构化 JSON 载荷失败                                                                                                                                                   |
 | `RetikzReconcilerErrorCode.Default`  | `'RECONCILER_ERROR'`          | 未归入上述类别的默认包级错误                                                                                                                                                     |
 
-至此，`@retikz/reconciler` 从单次全量执行、Weave 增量复用到会话原子提交的完整机制已全部闭环。当 `SceneCommit` 离开 `commitTarget.prepare` / `targetCommit.commit`，控制权便正式交接给下一层渲染包 **`@retikz/render`**。
+至此，`@retikz/reconciler` 从单次全量执行、Weave 增量复用到会话原子提交的完整机制已全部闭环。当 `SceneCommit` 经 `target.prepare()` 与准备句柄的 `commit()` 交付出去，控制权便正式交接给下一层渲染包 **`@retikz/render`**。
 
 ## 延伸阅读
 

@@ -1,31 +1,35 @@
 import type { Lang } from '@/i18n';
 
-/** tex-react-lifecycle 的本地化文案 */
 export type TexReactLifecycleI18n = Readonly<{
-  label1: string;
-  label2: string;
-  label3: string;
-  label4: string;
-  label5: string;
-  label6: string;
+  hookStart: readonly [string, string];
+  lookup: readonly [string, string];
+  poolEntry: readonly [string, string];
+  ready: readonly [string, string];
+  error: readonly [string, string];
+  edgeShared: string;
+  edgeReady: string;
+  edgeError: string;
 }>;
 
-/** 按文档语言获取 tex-react-lifecycle 文案 */
 export const texReactLifecycleI18n: Record<Lang, TexReactLifecycleI18n> = {
   zh: {
-    label1: '配置变更',
-    label2: '重置 lowerer',
-    label3: '丢弃过期结果',
-    label4: '初始化失败',
-    label5: '移除失败项',
-    label6: '再次挂载',
+    hookStart: ['useLowerTex(options)', '配置变更同步切 loading'],
+    lookup: ['getOrCreateEngineEntry()', '忽略已卸载或过期 effect 写回'],
+    poolEntry: ['engineEntries 共享池', '按规范化 extensions 复用 / 失败删除'],
+    ready: ["status: 'ready'", '独立 createLowerTex + diagnosticRef'],
+    error: ["status: 'error'", '同批仅报一次诊断，允许重试'],
+    edgeShared: '按 engineKey 共享',
+    edgeReady: '就绪且有效',
+    edgeError: '初始化失败',
   },
   en: {
-    label1: 'Configuration change',
-    label2: 'Reset lowerer',
-    label3: 'Discard stale result',
-    label4: 'Initialization failure',
-    label5: 'Remove failed entry',
-    label6: 'Later mount',
+    hookStart: ['useLowerTex(options)', 'Syncs back to loading on change'],
+    lookup: ['getOrCreateEngineEntry()', 'Drops unmounted or stale effects'],
+    poolEntry: ['engineEntries pool', 'Shared by extensions; evicted on fail'],
+    ready: ["status: 'ready'", 'Own createLowerTex + diagnosticRef'],
+    error: ["status: 'error'", 'Deduped onDiagnostic; retryable'],
+    edgeShared: 'share by engineKey',
+    edgeReady: 'active & ready',
+    edgeError: 'init failed',
   },
 };

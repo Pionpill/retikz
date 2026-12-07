@@ -1,68 +1,97 @@
 import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { BuiltinRelationRole } from '@retikz/graph';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
-import { PreviewFlowDiagram as FlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
+import {
+  LogicFigureEntityKind,
+  LogicFigureRelationKind,
+  logicFigureGraphProps,
+  logicFigureRelationKinds,
+} from '@/modules/docs/components/logic-figure';
 
 import { texConversionFlowI18n } from './tex-conversion-flow.i18n';
 
-/** 展示公式从 Core 入口经 Tex lowering 回到 Core Scene 的主链 */
-export type TexConversionFlowI18nFigureProps = Readonly<{ lang?: Lang }>;
+export type TexConversionFlowProps = Readonly<{ lang?: Lang }>;
 
-const Demo: FC<TexConversionFlowI18nFigureProps> = props => {
+const lines = (pair: readonly [string, string]) => [
+  { text: pair[0], font: { size: 13 } },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+];
+
+/** 按单阶段主轴 + 正下方辅助来源展示 lowerMathJaxSvg 的四步降解管线 */
+const TexConversionFlow: FC<TexConversionFlowProps> = props => {
   const { lang = 'zh' } = props;
-  const i18n = texConversionFlowI18n[lang];
+  const t = texConversionFlowI18n[lang];
 
   return (
-    <FlowDiagram
+    <PreviewFlowDiagram
       {...logicFigureGraphProps()}
-      layout={{ direction: 'down' }}
+      relationKinds={logicFigureRelationKinds}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
-      <FlowLayout
-        kind="linear"
-        id="tex-conversion"
-        direction="down"
-        containerWidth="match-largest"
-        align="center"
-        gap={48}
-      >
-        <FlowLayout kind="linear" id="input-row" direction="right" itemWidth="fill" align="center" gap={48}>
+      <FlowLayout id="svg-lowering-flow" kind="linear" direction="right" gap={26} align="center">
+        <FlowEntities items={[{ id: 'svg-xml', role: 'activity', text: lines(t.xml) }]} />
+
+        <FlowLayout
+          id="traverse-col"
+          kind="linear"
+          direction="down"
+          gap={24}
+          align="center"
+          excludeFromBounds={['svg-defs']}
+        >
           <FlowEntities
             items={[
-              { id: 'core-text', text: i18n.label1, role: 'participant' },
-              { id: 'lower-tex', text: i18n.label2, role: 'activity' },
-              {
-                id: 'mathjax-engine',
-                text: i18n.label3,
-                role: 'activity',
-                kind: LogicFigureEntityKind.Important,
-              },
+              { id: 'svg-traverse', role: 'activity', text: lines(t.traverse) },
+              { id: 'svg-defs', role: 'activity', text: lines(t.defs), kind: LogicFigureEntityKind.Secondary },
             ]}
           />
         </FlowLayout>
-        <FlowLayout kind="linear" id="output-row" direction="right" itemWidth="fill" align="center" gap={48}>
+
+        <FlowLayout
+          id="geometry-col"
+          kind="linear"
+          direction="down"
+          gap={24}
+          align="center"
+          excludeFromBounds={['svg-paint']}
+        >
           <FlowEntities
             items={[
-              { id: 'svg-lowerer', text: i18n.label4, role: 'activity', kind: LogicFigureEntityKind.Important },
-              { id: 'lowered-tex', text: 'LoweredTex', role: 'resource' },
-              { id: 'core-scene', text: i18n.label6, role: 'participant' },
+              { id: 'svg-geometry', role: 'activity', text: lines(t.geometry), kind: LogicFigureEntityKind.Important },
+              { id: 'svg-paint', role: 'activity', text: lines(t.paint), kind: LogicFigureEntityKind.Secondary },
             ]}
           />
         </FlowLayout>
+
+        <FlowEntities
+          items={[{ id: 'svg-output', role: 'activity', text: lines(t.output), kind: LogicFigureEntityKind.Important }]}
+        />
       </FlowLayout>
+
       <FlowRelations
         items={[
-          { source: 'core-text', target: 'lower-tex', label: i18n.label7 },
-          { source: 'lower-tex', target: 'mathjax-engine' },
-          { source: 'mathjax-engine', target: 'svg-lowerer', routing: { kind: 'orthogonal' } },
-          { source: 'svg-lowerer', target: 'lowered-tex' },
-          { source: 'lowered-tex', target: 'core-scene' },
+          { source: 'svg-xml', target: 'svg-traverse' },
+          { source: 'svg-traverse', target: 'svg-geometry' },
+          { source: 'svg-geometry', target: 'svg-output' },
+          {
+            source: { id: 'svg-defs', side: 'top' },
+            target: { id: 'svg-traverse', side: 'bottom' },
+            role: BuiltinRelationRole.Dependency,
+            kind: LogicFigureRelationKind.Secondary,
+          },
+          {
+            source: { id: 'svg-paint', side: 'top' },
+            target: { id: 'svg-geometry', side: 'bottom' },
+            role: BuiltinRelationRole.Dependency,
+            kind: LogicFigureRelationKind.Secondary,
+          },
         ]}
       />
-    </FlowDiagram>
+    </PreviewFlowDiagram>
   );
 };
 
-export default Demo;
+export default TexConversionFlow;

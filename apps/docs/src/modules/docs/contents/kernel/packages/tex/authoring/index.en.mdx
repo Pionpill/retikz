@@ -1,41 +1,39 @@
 ---
 title: Formula Authoring
-description: Write and lay out LaTeX in Node text with inline formulas, display formulas, or explicit math segments
+description: Write and lay out LaTeX in any Core text block with inline formulas, display formulas, or explicit math segments
 ---
 
-When Node text needs LaTeX, continue to author formulas with `$...$`, `$$...$$`, or explicit math segments. After [installation and integration](/kernel/packages/tex), `@retikz/tex` converts them into glyph paths that Core consumes, so SVG and Canvas share the same formula result.
+After [installation and integration](/kernel/packages/tex), every surface that accepts Core `IRTextBlock`—including `Node` content and labels, `Path` labels, and axis ticks or titles—supports the same `$...$`, `$$...$$`, and explicit math segment syntax. Formulas are lowered to glyph paths at compile time so SVG and Canvas render identical output.
 
 <ComponentAlert
   type="tip"
   title="New to LaTeX?"
-  description="LaTeX is a separate typesetting language and @retikz/tex only integrates formulas. Start with inline formulas and the basic examples here, then visit MathJax Configuration when you need more syntax."
+  description="LaTeX is a separate typesetting syntax, and @retikz/tex only integrates it into Retikz text layout. Start with the three basic forms on this page, then visit Formula Configuration when you need AMS, matrices, color, or other extensions."
 />
 
-## Basic usage
+## Three Authoring Forms
 
-Start with the three common forms: an inline formula in a string, a display formula in a string, and an explicit math segment whose style can be controlled independently. The static demo below puts all three in one Layout so you can see their behavior in text:
+Inspect the preview source below to compare the three most common forms side by side: an inline string formula, an explicit math segment with local color, and a display string formula. In React JSX, wrap formula strings in a JS string expression (such as `{'$\\frac{a}{b}$'}`) so TeX `{}` braces are not parsed as JSX expressions:
 
 <ComponentPreview
   files="tex-formula-basics"
   size="sm"
-  caption="One Layout shows an inline formula, an explicit math segment, and a display formula together."
+  caption="One Layout showing an inline formula, an explicit math segment, and a display formula together."
 />
 
-Core parses formula sugar in a string into text segments and math segments:
+Core's text resolver accepts both string sugar and structured segments:
 
-| Form                    | Meaning                                              |
-| ----------------------- | ---------------------------------------------------- |
-| `$...$`                 | An inline formula aligned to the text baseline       |
-| `$$...$$`               | A display formula with roomier vertical metrics      |
-| `\\$`                   | A literal dollar sign, not a formula delimiter       |
-| `{ tex, displayMode? }` | An explicit math segment with local color or opacity |
+| Form                                                | Meaning and effect                                                                |
+| --------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `$...$`                                             | Inline formula using inline metrics, aligned to the surrounding text baseline     |
+| `$$...$$`                                           | Display formula with roomier vertical metrics (larger fractions and limits)       |
+| `\$`                                                | Literal dollar sign (written `'\\$'` in JS/TS string literals), not a delimiter   |
+| `{ tex, displayMode?, fontSize?, fill?, opacity? }` | Explicit math segment (`IRMathSegment`) with per-segment mode, size, color, alpha |
 
-An explicit segment can mix with ordinary text segments:
+Explicit math segments can sit alongside ordinary text segments in a `segments` line, overriding `fill` (either a static CSS color like `'crimson'` or a contextual color weight derived from the host text color), `fontSize`, or `opacity` locally; each element of the `text` array represents one line:
 
 <DocTabs defaultValue="react">
 <DocTab value="react" label="React">
-
-Wait for the formula engine, then inject lowerTex into Layout:
 
 ```tsx
 import { Layout, Node } from '@retikz/react';
@@ -48,7 +46,14 @@ export const Formula = () => {
 
   return (
     <Layout compile={{ lowerTex: state.lowerTex }}>
-      <Node text={[{ segments: [{ tex: '\\sin\\alpha = \\frac{1}{2}', fill: 'red' }, { text: ' (length)' }] }]} />
+      <Node
+        text={[
+          // Each entry is one line; segments align left-to-right on a shared baseline
+          {
+            segments: [{ tex: '\\sin\\alpha = \\frac{1}{2}', fill: 'crimson', fontSize: 18 }, { text: ' (radians)' }],
+          },
+        ]}
+      />
     </Layout>
   );
 };
@@ -56,8 +61,6 @@ export const Formula = () => {
 
 </DocTab>
 <DocTab value="vanilla" label="Vanilla">
-
-Create the formula engine, place the Node in a scene, and produce an SVG string:
 
 ```ts
 import { createMathJaxLowerTex } from '@retikz/tex';
@@ -68,10 +71,15 @@ const input = scene({
   children: [
     node({
       id: 'formula',
-      text: [{ segments: [{ tex: '\\sin\\alpha = \\frac{1}{2}', fill: 'red' }, { text: ' (length)' }] }],
+      text: [
+        {
+          segments: [{ tex: '\\sin\\alpha = \\frac{1}{2}', fill: 'crimson', fontSize: 18 }, { text: ' (radians)' }],
+        },
+      ],
     }),
   ],
 });
+
 const compileResult = compileToScene(input, { compile: { lowerTex } });
 const svg = renderToSvg(compileResult.scene);
 ```
@@ -79,28 +87,46 @@ const svg = renderToSvg(compileResult.scene);
 </DocTab>
 </DocTabs>
 
-`displayMode` changes formula metrics; it does not split one Node into several Nodes. A multiline LaTeX environment remains one formula fragment in the same line layout. Use a text segment for CJK annotations instead of relying on MathJax `\\text{}` for CJK font coverage.
+## Layout Rules and Boundaries
 
-## Edit and preview
+Keep five behavioral boundaries in mind when mixing text and formulas:
 
-Use the demo below to edit TeX source and compare inline / display metrics and font sizes. Start from a complete example, then adjust the source or layout parameters:
+- **Gating when `lowerTex` is omitted**: String `$...$` / `$$...$$` delimiters are parsed only when `lowerTex` is injected; without it, they remain literal text. Explicit `IRMathSegment` entries explicitly request formula typesetting, so omitting `lowerTex` skips them and emits a Core `TEX_LOWERER_MISSING` warning while sibling text segments continue rendering.
+- **Unclosed delimiters and empty formulas**: An unclosed `$` or `$$` (including a standalone `'$$'`) leaves the remainder of the string as literal text and emits a warning; a closed display delimiter with empty content (`'$$$$'`) is silently ignored without creating a formula segment.
+- **`displayMode` does not split lines or nodes**: `$$...$$` or `displayMode: true` switches MathJax to display metrics without inserting hard breaks or splitting a `Node`. Multiline LaTeX environments (such as `aligned` or `cases`) remain a single formula segment aligned on the current line's baseline.
+- **Wrapping and atomicity**: Under `maxTextWidth` automatic wrapping, each formula segment behaves as an indivisible block; use `\n` or separate entries in the `text` array for hard line breaks.
+- **Mixing with CJK text**: Place CJK annotations in adjacent text segments measured by the host text system rather than relying on MathJax `\text{}` for CJK font coverage.
+
+## Interactive Playground
+
+Edit TeX source directly below and switch between inline/display metrics and font sizes:
 
 <ComponentPreview
   files={['tex-playground', 'tex-playground.preview.tsx']}
   size="md"
-  caption="Edit TeX source and switch inline / display mode and font size to compare one formula under different layout parameters."
+  caption="Edit TeX source and toggle inline / display mode and font size to compare formula metrics."
   defaultSourceFile="tex-playground.preview.tsx"
 />
 
-For additional syntax such as AMS, command definitions, brackets, cancellation, cases, or color, continue to [MathJax Configuration](/kernel/packages/tex/configuration).
+When you need AMS, custom macros, brackets, cancellation, cases, or inline formula color, continue to [Formula Configuration](/kernel/packages/tex/configuration).
 
-## Further reading
+## Further Reading
 
 <LinkedSections
   items={[
     {
+      title: 'Formula Configuration',
+      description: 'Choose profiles and extensions, listen to diagnostics, or plug in a custom engine',
+      url: '/kernel/packages/tex/configuration',
+    },
+    {
+      title: 'Implementation',
+      description: 'See how formulas become glyph paths and align on the text baseline',
+      url: '/kernel/packages/tex/mechanism',
+    },
+    {
       title: 'API reference',
-      description: 'Look up engine and integration contracts',
+      description: 'Look up exact signatures for engines, factories, and hooks',
       url: '/kernel/packages/tex/reference',
     },
   ]}

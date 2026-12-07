@@ -1,12 +1,12 @@
 ---
 title: API 参考
-description: 查询 @retikz/tex 根入口与 React 子路径的全部公开 TypeScript API
+description: 查询 @retikz/tex 根入口与 @retikz/tex/react 子路径的全部公开 TypeScript API 与错误契约
 ---
 
-`@retikz/tex` 为 Core 的文本流程提供可选的 TeX 公式解析、SVG 字形降解与 MathJax 集成接口。
+`@retikz/tex` 为 Core 文本编译管线提供可选的 TeX 引擎集成、SVG 字形降解与结果缓存。
 
-包提供两个入口：从 `@retikz/tex` 导入与运行时无关的引擎、lowerer 和配置；在 React 组件中从 `@retikz/tex/react` 导入 `useLowerTex`。React 是可选 peer，因此 Hook 放在独立子路径，避免非 React 使用方静态依赖 React。
+包暴露两个入口：从 `@retikz/tex` 导入与框架无关的引擎工厂、lowerer 适配器、配置常量及结构化错误；在 React 应用中从 `@retikz/tex/react` 导入 `useLowerTex` 与状态类型。React 保持为可选 peer，放在独立子路径可避免非 React 使用方产生静态依赖。
 
-首次调用请先读[用法文档](/kernel/packages/tex/authoring)。
+首次使用建议先阅读[公式写法](/kernel/packages/tex/authoring)与[公式配置](/kernel/packages/tex/configuration)。
 
 {/* @include kernel/packages/tex/reference/generated */}

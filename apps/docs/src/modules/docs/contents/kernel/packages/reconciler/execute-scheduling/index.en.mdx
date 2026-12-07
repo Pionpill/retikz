@@ -1,5 +1,5 @@
 ---
-title: Execution / Compilation Scheduling
+title: Execute / Compilation Scheduling
 description: Follow a full compilation to see how Reconciler orchestrates Core stages, reserves draw slots for forward-referenced paths, and assembles subtree outputs into a scene snapshot
 ---
 
@@ -7,11 +7,11 @@ description: Follow a full compilation to see how Reconciler orchestrates Core s
 
 <ComponentAlert
   type="tip"
-  title="Reading convention"
-  description="Unless noted otherwise, the five Execution pages focus on full compilation. Incremental reuse and dependency propagation differences are covered in the Incremental (Weave) track."
+  title="Reading Convention"
+  description="Unless noted otherwise, the five Execute pages focus on single-pass full compilation (the end of Composite Evaluation also covers the incremental memo / key / patches contracts enforced inside compileComposite); full incremental caching and propagation live in the Weave group."
 />
 
-## Full compilation pipeline
+## Full Compilation Pipeline
 
 A full compilation runs in three hops from the scene declaration: preparing the runtime, assembling the subtree, and finalizing the snapshot:
 
@@ -24,7 +24,7 @@ Mapping onto concrete function boundaries and data structures, the session calls
 - **Runtime setup vs traversal**: The runtime owns registries, namespace stacks, resource tables, and diagnostics; the executor focuses purely on walking declarations in order and invoking Core stages at the right time.
 - **Subtree vs root finalization**: The executor collects sorted primitives, visual bounds, and domain artifacts; root `viewBox` layout, padding, resource tables, and root animations assemble once at finalization.
 
-## Declaration order vs evaluation order
+## Declaration Order vs Evaluation Order
 
 Reusing the running scene, the root declares **path, node A, node B** in that order with no explicit `zIndex`. Nodes A and B sit at `[0, 0]` and `[180, 0]` with width `60`, yet the path terminates cleanly at A's right boundary `[30, 0]` and B's left boundary `[150, 0]` while painting underneath both nodes:
 
@@ -41,9 +41,9 @@ The executor scans children in declaration order via <ApiSourceLink label="compi
 
 | Moment        | Executor action                                                                                                                                                                                                                                                                            | Primitive list (shorthand) |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
-| Visit path    | <ApiSourceLink label="queuePathChild" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={46}>`queuePathChild`</ApiSourceLink> queues the path with its evaluation context and a slot                                                                           | placeholder                |
+| Visit path    | <ApiSourceLink label="queuePathChild" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={48}>`queuePathChild`</ApiSourceLink> queues the path with its evaluation context and a slot                                                                           | placeholder                |
 | Visit A, B    | Invokes Core to compile nodes; <ApiSourceLink label="assembleNode" path="packages/kernel/reconciler/src/execute/traverse/leaf/node.ts" startLine={20}>`assembleNode`</ApiSourceLink> emits primitives and registers geometry in the namespace stack (scoped name-to-geometry lookup stack) | placeholder, A, B          |
-| Subtree close | `finishDrawing` calls <ApiSourceLink label="flushPendingPathEmissions" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={232}>`flushPendingPathEmissions`</ApiSourceLink> to resolve endpoints and backfill in place                                          | path, A, B                 |
+| Subtree close | `finishDrawing` calls <ApiSourceLink label="flushPendingPathEmissions" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={240}>`flushPendingPathEmissions`</ApiSourceLink> to resolve endpoints and backfill in place                                          | path, A, B                 |
 
 The root and nested groups (Scopes) share the same execution-frame storage model. Placing the same three declarations inside a Scope shows how pending path tasks point back to placeholder marker `P` inside the output array:
 
@@ -55,7 +55,7 @@ The root and nested groups (Scopes) share the same execution-frame storage model
 
 In-place backfilling decouples evaluation order from paint order: paths wait for sibling geometry while preserving declaration order within a layer, and explicit `zIndex` values apply via stable sort at finalization.
 
-## Three-step rhythm for nested Scopes
+## Three-Step Rhythm for Nested Scopes
 
 When the path and nodes A, B live inside a nested Scope, an extra dependency enters: transforms anchored to the group's bounding box (such as rotating around the group center or self-anchor alignment) cannot finalize until every child has been laid out to form the Scope's envelope, yet pending paths inside that Scope must use the finalized transform to resolve endpoints accurately. <ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={362}>`visitScope`</ApiSourceLink> coordinates three steps (the dashed card marks the optional local namespace frame lifetime):
 
@@ -65,7 +65,7 @@ When the path and nodes A, B live inside a nested Scope, an extra dependency ent
 2. **Finalize Scope before paths**: After children return, calls Core `compileScope` to resolve the envelope and final transforms, patches registered geometry and pending path transform chains with the finalized transform, and flushes local paths while local names are still visible.
 3. **Exit and publish**: Pops any local namespace frame and forwards sorted primitives, visual bounds, and layout contributions to the parent frame.
 
-## From subtree output to scene snapshot
+## From Subtree Output to Scene Snapshot
 
 Once root traversal returns, the root executor calls `finishDrawing` to backfill pending paths, stable-sort by `zIndex`, and merge visual bounds—keeping only drawable primitives, visual bounds, and Composite domain artifacts (skipping alignment guides and layout contributions needed only for parent container probing)—before handing off to <ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={16}>`finalizeSceneCompilation`</ApiSourceLink>:
 
@@ -78,22 +78,22 @@ Follow the timeline below to see how a forward-referenced path reserves its slot
 
 Deferring path evaluation until sibling geometry is registered and writing results back into the reserved slot preserves both dependency correctness and paint order. When reading source code, follow `compileScene` → `CompileElementExecutor.compileRootChildren` → `finishDrawing` → `finalizeSceneCompilation` to cover the scheduling backbone; runtime setup and traversal/assembly details follow in the next two pages.
 
-## Further reading
+## Further Reading
 
 <LinkedSections
   items={[
     {
-      title: 'Execution / Runtime Environment',
+      title: 'Execute / Runtime Environment',
       description: 'Inspect the shared context and three state buckets created by createCompileRuntime',
       url: '/kernel/packages/reconciler/execute-runtime',
     },
     {
-      title: 'Execution / Traversal & Assembly',
+      title: 'Execute / Traversal & Assembly',
       description: 'Dive into nested Scope traversal and concrete Node, Coordinate, and Path assembly',
       url: '/kernel/packages/reconciler/execute-traversal',
     },
     {
-      title: 'Execution / Output Provenance',
+      title: 'Execute / Output Provenance',
       description: 'Review snapshot outputs, resource tables, diagnostics, and provenance tracking',
       url: '/kernel/packages/reconciler/execute-artifacts',
     },

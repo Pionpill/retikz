@@ -1,26 +1,41 @@
-import type { InputFlowEntity } from '@retikz/diagram-vanilla/flow';
-
 import type { Lang } from '@/i18n';
 
-export const texOverviewFlowI18n: Record<
-  Lang,
-  {
-    recognize: InputFlowEntity['text'];
-    typeset: InputFlowEntity['text'];
-    convert: InputFlowEntity['text'];
-    emit: InputFlowEntity['text'];
-  }
-> = {
+export type TexOverviewFlowI18n = Readonly<{
+  coreGroup: string;
+  texGroup: string;
+  parse: readonly [string, string];
+  segment: readonly [string, string];
+  emit: readonly [string, string];
+  lower: readonly [string, string];
+  engine: readonly [string, string];
+  svgLower: readonly [string, string];
+  edgeCall: string;
+  edgeReturn: string;
+}>;
+
+export const texOverviewFlowI18n: Record<Lang, TexOverviewFlowI18n> = {
   zh: {
-    recognize: ['识别公式', { text: '文本 → 公式片段', fill: 'gray', font: { size: 'sm' } }],
-    typeset: ['引擎排版', { text: '公式 → SVG', fill: 'gray', font: { size: 'sm' } }],
-    convert: ['转换字形与度量', { text: 'SVG → 路径', fill: 'gray', font: { size: 'sm' } }],
-    emit: ['基线布局与输出', { text: '路径 → Scene', fill: 'gray', font: { size: 'sm' } }],
+    coreGroup: '@retikz/core（文本解析、校验与图元输出）',
+    texGroup: '@retikz/tex（缓存、引擎调用与 SVG 字形降解）',
+    parse: ['parseInlineSegments()', '门控识别 $...$ / $$...$$'],
+    segment: ['lowerTexSegment()', '注入检查与同步调用'],
+    emit: ['snapshot & emitTexPrimitive()', '快照校验、基线平移与涂装物化'],
+    lower: ['createLowerTex()', '按字号/模式/源码缓存'],
+    engine: ['engine.convert()', 'MathJax 输出内联 SVG'],
+    svgLower: ['lowerMathJaxSvg()', '解析路径、矩阵与度量'],
+    edgeCall: 'lowerTex(content, { fontSize })',
+    edgeReturn: 'LoweredTex | null',
   },
   en: {
-    recognize: ['Recognize', { text: 'Text → math segment', fill: 'gray', font: { size: 'sm' } }],
-    typeset: ['Typeset', { text: 'Formula → SVG', fill: 'gray', font: { size: 'sm' } }],
-    convert: ['Convert', { text: 'SVG → paths', fill: 'gray', font: { size: 'sm' } }],
-    emit: ['Lay out and emit', { text: 'Paths → Scene', fill: 'gray', font: { size: 'sm' } }],
+    coreGroup: '@retikz/core (text parsing, validation & primitive emission)',
+    texGroup: '@retikz/tex (caching, engine invocation & SVG glyph lowering)',
+    parse: ['parseInlineSegments()', 'Gated $...$ / $$...$$ parsing'],
+    segment: ['lowerTexSegment()', 'Injection check & sync call'],
+    emit: ['snapshot & emitTexPrimitive()', 'Snapshot guard, baseline & paint'],
+    lower: ['createLowerTex()', 'Cache by size, mode & source'],
+    engine: ['engine.convert()', 'MathJax inline SVG output'],
+    svgLower: ['lowerMathJaxSvg()', 'Parse paths, matrices & metrics'],
+    edgeCall: 'lowerTex(content, { fontSize })',
+    edgeReturn: 'LoweredTex | null',
   },
 };

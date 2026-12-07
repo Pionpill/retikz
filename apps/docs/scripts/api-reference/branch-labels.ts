@@ -544,8 +544,46 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'ir', field: 'children', type: 'never', label: { zh: 'IR 子图形', en: 'IR child' } },
   ],
   '@retikz/layout-react#OverlayLayoutItemProps': [
-    { value: 'jsx', field: 'ir', type: 'never', label: { zh: 'JSX 子元素', en: 'JSX child' } },
-    { value: 'ir', field: 'children', type: 'never', label: { zh: 'IR 子图形', en: 'IR child' } },
+    {
+      value: 'aligned-jsx',
+      field: 'placement',
+      required: false,
+      and: [{ field: 'ir', type: 'never' }],
+      label: { zh: '对齐 · JSX 子元素', en: 'Aligned · JSX child' },
+    },
+    {
+      value: 'aligned-ir',
+      field: 'placement',
+      required: false,
+      and: [{ field: 'children', type: 'never' }],
+      label: { zh: '对齐 · IR 子图形', en: 'Aligned · IR child' },
+    },
+    {
+      value: 'positioned-jsx',
+      field: 'placement',
+      required: true,
+      and: [{ field: 'ir', type: 'never' }],
+      label: { zh: '局部定位 · JSX 子元素', en: 'Positioned · JSX child' },
+    },
+    {
+      value: 'positioned-ir',
+      field: 'placement',
+      required: true,
+      and: [{ field: 'children', type: 'never' }],
+      label: { zh: '局部定位 · IR 子图形', en: 'Positioned · IR child' },
+    },
+  ],
+  '@retikz/layout-vanilla#InputOverlayLayoutItem': [
+    { value: 'aligned', field: 'placement', required: false, label: { zh: '对齐', en: 'Aligned' } },
+    { value: 'positioned', field: 'placement', required: true, label: { zh: '局部定位', en: 'Positioned' } },
+  ],
+  '@retikz/layout#InputOverlayLayoutItemConfig': [
+    { value: 'aligned', field: 'placement', required: false, label: { zh: '对齐', en: 'Aligned' } },
+    { value: 'positioned', field: 'placement', required: true, label: { zh: '局部定位', en: 'Positioned' } },
+  ],
+  '@retikz/layout#IROverlayLayoutItem': [
+    { value: 'aligned', field: 'placement', required: false, label: { zh: '对齐', en: 'Aligned' } },
+    { value: 'positioned', field: 'placement', required: true, label: { zh: '局部定位', en: 'Positioned' } },
   ],
   '@retikz/layout#InputLayoutAxisSize': [
     { value: 'content', field: 'kind', type: '"content"', label: { zh: '内容尺寸', en: 'Content' } },

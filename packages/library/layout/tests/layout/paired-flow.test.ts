@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { LayoutAlignment } from '../../src';
-import { resolvePairedFlowPlan } from '../../src/composites/internal';
+import { LayoutAlignment, resolvePairedFlowPlan } from '../../src';
 
 const size = (width: number, height: number) => ({ width, height });
 

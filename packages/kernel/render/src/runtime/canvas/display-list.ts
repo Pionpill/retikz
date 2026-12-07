@@ -155,7 +155,8 @@ export const prepareDisplayListUpdate = (
   patch: Extract<SceneCommit, { kind: 'patch' }> | undefined,
   rootOf: ReturnType<RenderSceneFrame['prepare']>['rootOf'],
 ): Readonly<{ items: ReadonlyArray<CanvasDisplayItem>; dirty: CanvasBounds }> | undefined => {
-  if (current === undefined || patch === undefined || patch.patches.length === 0) return undefined;
+  if (current === undefined || patch === undefined || patch.root !== undefined || patch.patches.length === 0)
+    return undefined;
   if (!patch.patches.every(outputPatch => outputPatch.kind === 'update')) return undefined;
 
   const byIdentity = createSceneIdentityMap(current.map((item, index) => [item.identity, index] as const));

@@ -57,7 +57,7 @@ The three entries have different input contracts:
 
 ## Adding interaction to an SVG figure
 
-SVG primitives carry the element `id` when rendered (as a `data-retikz-id` attribute), so the client can bind event handlers back to them — see [Hydration](/kernel/packages/render/hydration).
+SVG primitives carry the element `id` when rendered (as a `data-retikz-id` attribute), so the client can bind event handlers back to them — see [Hydration](/kernel/packages/render/hydration). When a primitive sets `pointerEvents: 'none'`, SVG emits `pointer-events="none"` on that node so pointer events pass through the entire subtree; `paintOnly` primitives still render with `data-retikz-id` and stay hit-testable unless `pointerEvents: 'none'` is also set.
 
 <ComponentAlert
   title="Low-level descriptor layer (for custom integrations)"

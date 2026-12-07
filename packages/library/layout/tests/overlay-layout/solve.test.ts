@@ -8,7 +8,7 @@ import {
   resolveOverlayWidth,
   resolveOverlayHeight,
   sortOverlayPaintOrder,
-} from '../../src/composites/overlay-layout/solve';
+} from '../../src/overlay/solve';
 
 const result = (
   width: number,
@@ -70,7 +70,6 @@ describe('OverlayLayout 纯求解器', () => {
   it('采用每个轮廓的最大对齐外槽', () => {
     const profile = resolveOverlayProfile([
       {
-        sourceIndex: 0,
         placement: { kind: OverlayPlacementKind.Aligned },
         margin: { top: 1, right: 2, bottom: 3, left: 4 },
         offset: { x: 0, y: 0 },
@@ -80,7 +79,6 @@ describe('OverlayLayout 纯求解器', () => {
         yResult: result(1, 10),
       },
       {
-        sourceIndex: 1,
         placement: { kind: OverlayPlacementKind.Aligned },
         margin: margin(0),
         offset: { x: 0, y: 0 },
@@ -97,7 +95,6 @@ describe('OverlayLayout 纯求解器', () => {
   it('仅使用定位槽、锚、偏移和边距进行正侧贡献', () => {
     const positive = resolveOverlayProfile([
       {
-        sourceIndex: 0,
         placement: {
           kind: OverlayPlacementKind.Positioned,
           at: { x: 20, y: 10 },
@@ -113,7 +110,6 @@ describe('OverlayLayout 纯求解器', () => {
     ]);
     const negative = resolveOverlayProfile([
       {
-        sourceIndex: 0,
         placement: {
           kind: OverlayPlacementKind.Positioned,
           at: { x: -100, y: -100 },
@@ -135,7 +131,6 @@ describe('OverlayLayout 纯求解器', () => {
   it('从结构尺寸中排除项目，同时保留有限的轮廓', () => {
     const profile = resolveOverlayProfile([
       {
-        sourceIndex: 0,
         placement: { kind: OverlayPlacementKind.Aligned },
         margin: margin(100),
         offset: { x: 0, y: 0 },
@@ -152,7 +147,6 @@ describe('OverlayLayout 纯求解器', () => {
   it('从一致的参与者中形成独立的基线指标', () => {
     const first = resolveOverlayProfile([
       {
-        sourceIndex: 0,
         placement: { kind: OverlayPlacementKind.Aligned },
         margin: margin(0),
         offset: { x: 0, y: 0 },
@@ -162,7 +156,6 @@ describe('OverlayLayout 纯求解器', () => {
         yResult: result(1, 10, { firstBaseline: 7 }),
       },
       {
-        sourceIndex: 1,
         placement: { kind: OverlayPlacementKind.Aligned },
         margin: margin(0),
         offset: { x: 0, y: 0 },

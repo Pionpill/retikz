@@ -2,6 +2,11 @@ import { translateLayoutApiReference } from './layout.en';
 
 /** 布局组件公开说明的受审阅英文翻译 */
 const translations: Readonly<Record<string, string>> = {
+  当前实例的运行时辅助绘制投影: 'Runtime guide projection for this instance',
+  '由当前布局实例的最终局部几何生成辅助图元，不进入持久化 IR':
+    'Projects the final container-local geometry into guides, outside persistent IR',
+  '绘制容器、槽位及该模式实际求出的轨道、间隔或定位点':
+    'Draws the container, slots, and resolved tracks, spacing, or position markers',
   归一化时保留的不透明声明数据: 'Opaque authoring data retained during normalization',
   '由 FlexLayout 静态读取的直属布局子项': 'Direct layout item read statically by FlexLayout',
   '由 GridLayout 静态读取的直属布局子项': 'Direct layout item read statically by GridLayout',

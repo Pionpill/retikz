@@ -10,8 +10,8 @@ import {
   resolveFlexLineMainSizes,
   resolveFlexLinesCrossProfile,
   resolveFlexLinesMainProfile,
-  resolveFlexSpaceDistribution,
-} from '../../src/composites/internal/flex-engine';
+} from '../../src/flex/engine';
+import { resolveSpaceDistribution } from '../../src/shared/distribution';
 
 const mainItem = (
   key: string,
@@ -93,17 +93,17 @@ describe('共享 Flex 引擎', () => {
   });
 
   it('解决分配问题，而无需为负剩余空间发明 space-* 间隙', () => {
-    expect(resolveFlexSpaceDistribution(LayoutDistribution.Center, 20, 2)).toEqual({ leading: 10, between: 0 });
-    expect(resolveFlexSpaceDistribution(LayoutDistribution.SpaceBetween, 20, 2)).toEqual({ leading: 0, between: 20 });
-    expect(resolveFlexSpaceDistribution(LayoutDistribution.SpaceAround, 20, 2)).toEqual({ leading: 5, between: 10 });
-    expect(resolveFlexSpaceDistribution(LayoutDistribution.SpaceEvenly, 20, 2)).toEqual({
+    expect(resolveSpaceDistribution(LayoutDistribution.Center, 20, 2)).toEqual({ leading: 10, between: 0 });
+    expect(resolveSpaceDistribution(LayoutDistribution.SpaceBetween, 20, 2)).toEqual({ leading: 0, between: 20 });
+    expect(resolveSpaceDistribution(LayoutDistribution.SpaceAround, 20, 2)).toEqual({ leading: 5, between: 10 });
+    expect(resolveSpaceDistribution(LayoutDistribution.SpaceEvenly, 20, 2)).toEqual({
       leading: 20 / 3,
       between: 20 / 3,
     });
-    expect(resolveFlexSpaceDistribution(LayoutDistribution.Start, -20, 2)).toEqual({ leading: 0, between: 0 });
-    expect(resolveFlexSpaceDistribution(LayoutDistribution.End, -20, 2)).toEqual({ leading: -20, between: 0 });
-    expect(resolveFlexSpaceDistribution(LayoutDistribution.Center, -20, 2)).toEqual({ leading: -10, between: 0 });
-    expect(resolveFlexSpaceDistribution(LayoutDistribution.SpaceBetween, -20, 2)).toEqual({
+    expect(resolveSpaceDistribution(LayoutDistribution.Start, -20, 2)).toEqual({ leading: 0, between: 0 });
+    expect(resolveSpaceDistribution(LayoutDistribution.End, -20, 2)).toEqual({ leading: -20, between: 0 });
+    expect(resolveSpaceDistribution(LayoutDistribution.Center, -20, 2)).toEqual({ leading: -10, between: 0 });
+    expect(resolveSpaceDistribution(LayoutDistribution.SpaceBetween, -20, 2)).toEqual({
       leading: 0,
       between: 0,
     });

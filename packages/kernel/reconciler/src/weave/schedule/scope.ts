@@ -123,6 +123,9 @@ export const prepareScheduledScope = (
 
   if (execution.retainedChildren) return false;
   return (
+    previous?.origin.own.paintOnly !== own.paintOnly ||
+    (!!execution.scope.childFrame.context.paintOnly &&
+      !!previous?.compile?.context.preparation.positionTarget !== !!execution.scope.preparation.positionTarget) ||
     !contextMatches(entry, false, false) ||
     !compareProperties(entry.current?.resolve?.value.inheritance, execution.scope.childFrame.context.inheritance, {
       depth: 2,

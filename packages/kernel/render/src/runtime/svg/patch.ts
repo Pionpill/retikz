@@ -1,6 +1,6 @@
 import type { Scene, ScenePrimitive } from '@retikz/core';
 import { encodePropertyPath } from '@retikz/foundation';
-import type { SceneCommit, SceneIdentity, SceneOutputPatch } from '@retikz/reconciler';
+import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 
 import type { SvgNode } from '../../svg';
 import type { SceneRuntimeSnapshot } from '../scene-frame';
@@ -52,20 +52,9 @@ export const canApplyEntityPatch = (
 ): patch is ScenePatch =>
   current !== undefined &&
   patch !== undefined &&
+  patch.root === undefined &&
   supportsEntityPatch(current) &&
-  supportsEntityPatch(next) &&
-  patch.patches.every(
-    outputPatch =>
-      outputPatch.kind === 'insert' ||
-      outputPatch.kind === 'update' ||
-      outputPatch.kind === 'remove' ||
-      outputPatch.kind === 'move',
-  );
-
-export type EntitySceneOutputPatch = Extract<
-  SceneOutputPatch,
-  Readonly<{ kind: 'insert' | 'update' | 'remove' | 'move' }>
->;
+  supportsEntityPatch(next);
 
 /** prepare 已解析完成、commit 无需再判断字段是否存在的 entity mutation plan */
 export type PreparedEntityPatch =

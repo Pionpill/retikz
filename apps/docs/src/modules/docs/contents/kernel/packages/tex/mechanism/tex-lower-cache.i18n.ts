@@ -1,37 +1,44 @@
 import type { Lang } from '@/i18n';
 
-/** tex-lower-cache 的本地化文案 */
 export type TexLowerCacheI18n = Readonly<{
-  label1: string;
-  label2: string;
-  label3: string;
-  label4: string;
-  label5: string;
-  label6: string;
-  label7: string;
-  label8: string;
+  request: readonly [string, string];
+  lookup: readonly [string, string];
+  cacheStore: readonly [string, string];
+  convert: readonly [string, string];
+  deterministic: readonly [string, string];
+  transient: readonly [string, string];
+  edgeHit: string;
+  edgeMiss: string;
+  edgeWrite: string;
+  edgeCacheable: string;
+  edgeThrow: string;
 }>;
 
-/** 按文档语言获取 tex-lower-cache 文案 */
 export const texLowerCacheI18n: Record<Lang, TexLowerCacheI18n> = {
   zh: {
-    label1: 'TeX 请求',
-    label2: '缓存查询',
-    label3: '缓存内容',
-    label4: 'MathJax 处理',
-    label5: '解析结果',
-    label6: '命中',
-    label7: '未命中',
-    label8: '加入缓存',
+    request: ['lowerTex() 请求', '[fontSize, display, tex]'],
+    lookup: ['查询内存缓存', 'cache.get(key)'],
+    cacheStore: ['返回缓存结果', '失败缓存仍回调 onDiagnostic'],
+    convert: ['引擎排版 + SVG 转换', 'convert() → lowerMathJaxSvg()'],
+    deterministic: ['成功 / 确定性失败', 'LoweredTex 或 merror / SVG 失败'],
+    transient: ['瞬态失败（不缓存）', 'engine-error，下次可重试'],
+    edgeHit: '命中',
+    edgeMiss: '未命中',
+    edgeWrite: '回写缓存',
+    edgeCacheable: '可缓存',
+    edgeThrow: '抛出异常',
   },
   en: {
-    label1: 'TeX request',
-    label2: 'Cache lookup',
-    label3: 'Cached content',
-    label4: 'MathJax processing',
-    label5: 'Parsing result',
-    label6: 'hit',
-    label7: 'miss',
-    label8: 'Add to cache',
+    request: ['lowerTex() call', '[fontSize, display, tex]'],
+    lookup: ['Cache lookup', 'cache.get(key)'],
+    cacheStore: ['Return cached result', 'Cached failures fire onDiagnostic'],
+    convert: ['Typeset + SVG lower', 'convert() → lowerMathJaxSvg()'],
+    deterministic: ['Success / deterministic fail', 'LoweredTex or merror / SVG error'],
+    transient: ['Transient fail (uncached)', 'engine-error; retried next call'],
+    edgeHit: 'hit',
+    edgeMiss: 'miss',
+    edgeWrite: 'write',
+    edgeCacheable: 'cacheable',
+    edgeThrow: 'throws',
   },
 };
