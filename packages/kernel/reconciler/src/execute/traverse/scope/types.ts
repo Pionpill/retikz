@@ -25,6 +25,10 @@ export type ScopeLayoutPlaceholderContext = {
 
 /** 将已编译的 Scope 子树封装为场景分组所需的坐标、裁剪与身份上下文 */
 export type EmitScopeGroupContext = {
+  /** 标记生成的分组为纯绘制边界，不参与外部测量 */
+  paintOnly?: true;
+  /** 生成组显式禁用指针命中 */
+  pointerEvents?: 'none';
   /** 已收集的作用域子图元及待回填占位项 */
   scopePrimitives: Array<InternalScenePrimitive>;
   /** 子图元数组已在上次发布时排序，不能原地修改旧快照 */

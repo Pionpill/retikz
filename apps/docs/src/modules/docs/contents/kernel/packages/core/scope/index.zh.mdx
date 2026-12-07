@@ -7,7 +7,7 @@ description: 纵贯 Scope 在 Core 中的声明解析与两段编译流程：继
 
 ## 数据结构与转换主链
 
-一个作用域在 Core 中依次经历三态数据结构：作者书写的 <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={90}>`IRScope`</ApiSourceLink>、进入子树前确定继承与能力的 <ApiSourceLink label="CanonicalScope" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={47}>`CanonicalScope`</ApiSourceLink>（不含 `children`），以及子树遍历结束后产出包络、最终变换与分组属性的 <ApiSourceLink label="CompiledScope" path="packages/kernel/core/src/compile/scope/types.ts" startLine={56}>`CompiledScope`</ApiSourceLink>：
+一个作用域在 Core 中依次经历三态数据结构：作者书写的 <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={92}>`IRScope`</ApiSourceLink>、进入子树前确定继承与能力的 <ApiSourceLink label="CanonicalScope" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={47}>`CanonicalScope`</ApiSourceLink>（不含 `children`），以及子树遍历结束后产出包络、最终变换与分组属性的 <ApiSourceLink label="CompiledScope" path="packages/kernel/core/src/compile/scope/types.ts" startLine={56}>`CompiledScope`</ApiSourceLink>：
 
 <DocColumns cols={3}>
 <DocColumn title="IRScope" description="作者声明的作用域配置与递归子树">
@@ -19,6 +19,7 @@ IRScope
 ├── position / transforms
 ├── boundingShape / clip
 ├── children (IRChild[])
+├── paintOnly / pointerEvents
 └── zIndex / animations / meta
 ```
 
@@ -54,7 +55,7 @@ CompiledScope
 </DocColumn>
 </DocColumns>
 
-按字段职责，Scope 的属性可分为七类：
+按字段职责，Scope 的属性可分为八类：
 
 | 分类               | 属性                          | 说明                                                                                               |
 | ------------------ | ----------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -64,6 +65,7 @@ CompiledScope
 | **包络与裁剪**     | `boundingShape`、`clip`       | 定义具名包络形状与局部可见裁剪区；解析期绑定对应能力定义，编译期聚合子布局包络并登记裁剪资源       |
 | **子树**           | `children`                    | 声明作用域内的子元素列表；解析期剥离，编译期由宿主驱动递归遍历并收集子布局                         |
 | **视觉效果**       | `zIndex`、`animations`        | 控制整组的显式绘制层叠顺序与动画轨道；解析期校验透传，编译期交由父级排序与分组图元消费             |
+| **参与策略**       | `paintOnly`、`pointerEvents`  | 将纯绘制或禁用指针命中作用于整棵分组输出；由宿主在进入子树与发射 `GroupPrimitive` 时统一传播与标记 |
 | **外部数据**       | `meta`                        | 承载附加给分组的自定义 JSON 元数据；不参与包络与变换计算，解析与编译期原样透传至 `GroupPrimitive`  |
 
 这三层数据由 <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> 与跨子树的两段编译（<ApiSourceLink label="prepareScopePlacement" path="packages/kernel/core/src/compile/scope/placement/layout.ts" startLine={137}>`prepareScopePlacement`</ApiSourceLink> → Reconciler 遍历子树收集 `layouts` → <ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={74}>`compileScope`</ApiSourceLink>）完成转换；下方汇入的 <ApiSourceLink label="PreparedScopeCompilation" path="packages/kernel/core/src/compile/scope/types.ts" startLine={66}>`PreparedScopeCompilation`</ApiSourceLink> 允许跳过已验证的包络、放置或裁剪切片：
@@ -72,7 +74,7 @@ CompiledScope
 
 ## 声明解析：继承复用、包络绑定与变换补全
 
-契约 <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={90}>`ScopeSchema`</ApiSourceLink> 由 <ApiSourceLink label="ScopePropsSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={55}>`ScopePropsSchema`</ApiSourceLink> 与递归 `children` 构成。函数 <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> 在进入子树前按四步冻结配置——先执行零分配继承复用、再绑定包络形状并补全全部变换步骤的默认支点与位置参数，最后绑定可选裁剪与命名边界：
+契约 <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={92}>`ScopeSchema`</ApiSourceLink> 由 <ApiSourceLink label="ScopePropsSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={56}>`ScopePropsSchema`</ApiSourceLink> 与递归 `children` 构成。函数 <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> 在进入子树前按四步冻结配置——先执行零分配继承复用、再绑定包络形状并补全全部变换步骤的默认支点与位置参数，最后绑定可选裁剪与命名边界：
 
 <ComponentPreview files="scope-resolve-flow" mode="simple" type="flow" />
 

@@ -31,7 +31,7 @@ import {
 } from './dom';
 import type { MutationJournal } from './dom';
 import { createSvgHydration } from './hydration';
-import type { EntitySceneOutputPatch, PreparedEntityPatch, ScenePatch } from './patch';
+import type { PreparedEntityPatch, ScenePatch } from './patch';
 import {
   canApplyEntityPatch,
   primitiveHasAnimation,
@@ -80,7 +80,13 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
     frame: Pick<ReturnType<RenderSceneFrame['prepare']>, 'rootOf' | 'visitChanges'>,
     mode: 'create' | 'adopt' = 'create',
   ): ReconcilerPreparedCommit => {
-    if (patch && !patch.patches.length && currentSnapshot && runtimeStructuralEquals(config, currentConfig)) {
+    if (
+      patch &&
+      !patch.patches.length &&
+      !patch.root &&
+      currentSnapshot &&
+      runtimeStructuralEquals(config, currentConfig)
+    ) {
       const before = currentSnapshot;
       return {
         commit: () => {
@@ -96,6 +102,7 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
     if (
       patch &&
       patch.patches.length &&
+      !patch.root &&
       currentSnapshot &&
       !currentAnimation &&
       !currentHydration &&
@@ -153,7 +160,7 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
       }
     }
 
-    const entityPatches = entityPatch?.patches as ReadonlyArray<EntitySceneOutputPatch> | undefined;
+    const entityPatches = entityPatch?.patches;
     const canAdopt = mode === 'adopt' && descriptor !== undefined && descriptorMatchesElement(host, descriptor, true);
     const replaceAdoptedSeed = mode === 'adopt' && descriptor !== undefined && !canAdopt;
     const previousSnapshot = currentSnapshot;

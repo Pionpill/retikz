@@ -11,6 +11,7 @@ import { NodeTargetSchema } from '../position/target';
 import { TransformSchema } from '../position/transform';
 import { AnimationTrackSchema } from '../scene/animation';
 import type { IRComposite } from '../scene/composite';
+import { ElementParticipationSchema } from '../scene/participation';
 import { getRecursiveChildSchema } from '../scene/recursive';
 import { ClipSchema } from './clip';
 import { ScopeDefaultsSchema } from './defaults';
@@ -84,6 +85,7 @@ export const ScopePropsSchema = strictObject({
     .optional()
     .describe('Animate the group without affecting layout or propagating tracks to children.'),
   defaults: ScopeDefaultsSchema.optional().describe('Named descendant defaults and their inheritance barrier.'),
+  ...ElementParticipationSchema.shape,
 });
 
 /** 递归校验分组容器及其子项，保留局部变换与级联样式描述 */

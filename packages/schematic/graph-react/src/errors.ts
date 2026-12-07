@@ -1,4 +1,4 @@
-import type { ValueOf } from '@retikz/foundation';
+import type { RetikzErrorOptions, ValueOf } from '@retikz/foundation';
 import { RetikzError } from '@retikz/foundation';
 
 /** Graph React package 的稳定错误码 */
@@ -33,34 +33,12 @@ export type RetikzGraphReactErrorDetails = Readonly<{
 }>;
 
 /** 创建 Graph React package 错误所需的参数 */
-export type RetikzGraphReactErrorOptions = Readonly<{
-  /** 稳定错误码 */
-  code: RetikzGraphReactErrorCode;
-  /** 面向调用方的错误消息 */
-  message: string;
-  /** 与错误码关联的结构化详情 */
-  details: RetikzGraphReactErrorDetails;
-  /** 导致当前错误的原始异常或值 */
-  cause?: unknown;
-}>;
+export type RetikzGraphReactErrorOptions = RetikzErrorOptions<RetikzGraphReactErrorCode, RetikzGraphReactErrorDetails>;
 
 /** Graph React package 的统一结构化错误 */
 export class RetikzGraphReactError extends RetikzError<RetikzGraphReactErrorCode, RetikzGraphReactErrorDetails> {
-  /** 稳定错误码 */
-  readonly code: RetikzGraphReactErrorCode;
-
-  /** 与错误码关联的结构化详情 */
-  readonly details: RetikzGraphReactErrorDetails;
-
-  /** 原始错误或无效输入 */
-  override readonly cause: unknown;
-
   /** 创建 Graph React package 错误 */
   constructor(options: RetikzGraphReactErrorOptions) {
     super(options);
-    this.name = 'RetikzGraphReactError';
-    this.code = options.code;
-    this.details = options.details;
-    this.cause = options.cause;
   }
 }

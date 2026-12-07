@@ -1,0 +1,136 @@
+---
+title: DOM Mounting
+description: Mount SVG or Canvas views from @retikz/vanilla/dom, replace scenes atomically, hydrate events, control animations, and reuse DOM render targets
+---
+
+`@retikz/vanilla/dom` is the browser-only sub-entry of `@retikz/vanilla`. It mounts an `InputScene` or Core `IRScene` into a DOM container and returns a transactional `SceneView` that manages scene replacement, event hydration, animation controls, and cleanup. Isolating DOM access behind `/dom` keeps root-entry SSR and build scripts free of browser globals.
+
+## Mounting a view
+
+Import `mountSceneView` from `@retikz/vanilla/dom` and pass a container element, a scene source (`InputScene` or `IRScene`), and optional view settings:
+
+```ts
+import { node, path, scene } from '@retikz/vanilla';
+import { mountSceneView } from '@retikz/vanilla/dom';
+
+const diagram = scene([
+  node({ id: 'a', position: [0, 0], text: 'Click me' }),
+  node({ id: 'b', position: [160, 0], text: 'Next' }),
+  path({ id: 'edge', way: ['a', 'b'], arrow: '->' }),
+]);
+
+const view = mountSceneView(document.querySelector('#diagram')!, diagram, {
+  width: 480,
+  compile: { padding: 12 },
+  handlers: {
+    a: { onClick: () => console.log('clicked node a') },
+  },
+});
+```
+
+## Mount options and backend selection
+
+`MountOptions` extends the `SceneViewOptions` contract shared with `@retikz/react` (`{ renderer, width, height, idPrefix, animate, snapshotAt, handlers, compile, reconciler }`) and adds two DOM-specific options (`rendererFactory` and `canvas`):
+
+**Key shared view options**:
+
+- `renderer`: Defaults to `'svg'`, returning `SceneView<SVGSVGElement>`. Pass `'canvas'` to get `SceneView<HTMLCanvasElement>`. Passing a dynamic `MountOptions` variable yields `SceneView<SVGSVGElement | HTMLCanvasElement>`.
+- `idPrefix`: SVG resource ID prefix (defaults to `'r'`). Provide distinct prefixes when mounting multiple SVG diagrams with gradients, patterns, shadows, or clips in the same document.
+
+**DOM-specific options**:
+
+- `rendererFactory`: Custom renderer factory; defaults to the built-in `@retikz/render` implementation.
+- `canvas.devicePixelRatio`: Fixes the Canvas device pixel ratio at mount time; if omitted or not a positive finite number, falls back to `globalThis.devicePixelRatio` and then `1`.
+
+<ComponentAlert
+  type="warn"
+  title="Options fixed at mount time"
+  description="compile, renderer, reconciler (mode and updateStrategy), rendererFactory, canvas.devicePixelRatio, width, height, and idPrefix are fixed when mounted. Call view.dispose() and remount if any of them need to change."
+/>
+
+## View lifecycle and transactional updates
+
+`mountSceneView()` appends the root `<svg>` or `<canvas>` to `container` and returns a `SceneView` instance:
+
+| Member                           | Purpose                                            | Key behavior                                                               |
+| -------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------- |
+| `view.root`                      | Mounted `<svg>` or `<canvas>` element              | Removed from DOM on `dispose()`                                            |
+| `view.compileResult`             | Last successfully committed `CompileResult`        | Exposes `scene` and `artifacts`                                            |
+| `view.animation`                 | Animation controls for the current frame           | Reads live controls from the underlying `RenderTarget`                     |
+| `view.replace(source, options?)` | Replace the scene with `InputScene` or `IRScene`   | Atomic commit; restores previous frame and animation options on failure    |
+| `view.hydrate({ handlers })`     | Add event handlers keyed by primitive ID           | Returns an idempotent `{ dispose }` handle removing only this registration |
+| `view.diagnostics()`             | Read and clear session diagnostics                 | Returns `ReadonlyArray<ReconcilerDiagnostic>`                              |
+| `view.dispose()`                 | Dispose session, stop motion listener, remove root | Safe to call repeatedly without double-unmounting                          |
+
+### Atomic scene replacement
+
+`view.replace(source, options?)` accepts a complete `InputScene` or `IRScene`. The optional `options` (`ViewUpdateOptions`) atomically updates `{ animate, snapshotAt }` alongside the new frame:
+
+```ts
+// Build a new scene and freeze animation at 500ms
+const nextDiagram = scene([
+  node({ id: 'a', position: [0, 0], text: 'Updated' }),
+  node({ id: 'b', position: [180, 0], text: 'Next' }),
+  path({ id: 'edge', way: ['a', 'b'], arrow: '->' }),
+]);
+view.replace(nextDiagram, { snapshotAt: 500 });
+```
+
+If normalization, compilation, or target commit throws, `SceneView` restores the previous animation options and leaves the previously committed frame intact. If a custom render target throws during rollback itself (surfaced in `view.diagnostics()`), dispose the view and remount it cleanly.
+
+### Incremental event hydration
+
+Handlers supplied in `mountSceneView` take effect on the initial frame. Additional registrations can be added and removed independently at any time via `view.hydrate({ handlers })`, with event context tracking the current scene:
+
+```ts
+const handle = view.hydrate({
+  handlers: {
+    b: { onPointerEnter: () => console.log('hover b') },
+  },
+});
+
+// Removes only this registration; mount-time handlers stay active
+handle.dispose();
+```
+
+Both `hydrate()` and `handle.dispose()` refresh only the render target via `updateTarget()` without recompiling. If committing handlers throws, the previous handler registry is restored.
+
+## Animation, reduced motion, and sizing
+
+- **Reduced-motion synchronization**: When both `animate` and `snapshotAt` are omitted, `SceneView` subscribes to system `prefers-reduced-motion` changes and calls `updateTarget()` without recompiling the scene. Supplying either `animate` or `snapshotAt` (`snapshotAt` takes precedence over `animate`) unsubscribes automatically, as does `view.dispose()`.
+- **SVG vs. Canvas sizing**: After every successful commit, the view computes display dimensions internally via `computeDisplaySize(scene.layout, width, height)` from `@retikz/render/runtime` (a single numeric axis scales the other proportionally). SVG writes `width` and `height` attributes directly; Canvas sets `object-fit: contain` plus `contain: size`, `contain-intrinsic-size`, and `aspect-ratio` so intrinsic sizing stays independent of DPR backing pixels and does not clobber author CSS `width`/`height`.
+
+## Building custom hosts with `createDomRenderTarget`
+
+If you are authoring a Vue, Svelte, or custom component adapter that owns its own DOM root and compilation session rather than delegating element creation to `mountSceneView`, call `createDomRenderTarget()`. It returns a `RenderTarget` from `@retikz/render/runtime` exposing `.target` (for `SceneRuntime`) and `.read()` (for live animation controls and frame state):
+
+```ts
+import { node, scene, SceneRuntime } from '@retikz/vanilla';
+import { createDomRenderTarget } from '@retikz/vanilla/dom';
+
+const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+const diagram = scene([node({ id: 'a', position: [0, 0], text: 'Custom host' })]);
+
+const runtime = SceneRuntime.fromInput(diagram, {
+  createTarget: () =>
+    createDomRenderTarget(
+      // Both top-level and immutableOptions carry backend as the SVG / Canvas union discriminator
+      { backend: 'svg', host: svg, immutableOptions: { backend: 'svg', idPrefix: 'custom' } },
+      // Read live host config on each commit; handlerContributions is an ordered array of registered handler maps
+      () => ({ handlerContributions: [], animation: { enabled: true } }),
+    ).target,
+});
+```
+
+`createDomRenderTarget()` neither creates DOM elements nor starts a compilation session, and normalizes Canvas `devicePixelRatio` automatically. `@retikz/react` reuses the same helper for client DOM wiring.
+
+## Errors and limitations
+
+- **Method binding**: `SceneView` methods depend on `this`. When passing cleanup to framework hooks (such as `useEffect`), wrap it as `() => view.dispose()` instead of passing `view.dispose` directly.
+- **Keep inputs stable while active**: Do not mutate `compile` options, `handlers`, or custom definitions in place while a view is mounted. Use `view.hydrate()` for handler updates, and call `view.dispose()` then remount when changing mount-time options (including `compile`) or Composite schemas.
+- **Browser-only sub-entry**: Do not import `@retikz/vanilla/dom` in SSR code paths; use `renderToSvg()` from `@retikz/vanilla` instead.
+
+## Further reading
+
+- [Runtime & Layers](/kernel/packages/vanilla/runtime): Explore the underlying `SceneRuntime`, incremental updates, and `LayerStack`
+- [Implementation](/kernel/packages/vanilla/mechanism): Trace transactional commits and rollback between `SceneView` and `SceneRuntime`

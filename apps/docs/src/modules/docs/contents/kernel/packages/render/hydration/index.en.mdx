@@ -48,6 +48,7 @@ A few constraints:
 
 - A handler binds only when the element **has an `id`**; a handler without an id is warned about and skipped in development.
 - `<Coordinate>` is a named point, draws nothing, and has no clickable area, so it **takes no** handlers.
+- When an element or ancestor sets `pointerEvents="none"`, SVG emits `pointer-events="none"` and Canvas `hitTest` skips the subtree so pointer events pass through without firing handlers; `paintOnly` alone does not disable hit-testing or hydration.
 - On duplicate `id`s, different events for the same id merge and the later handler for the same event wins (warned in development).
 
 ### ir mode: the Layout handlers prop

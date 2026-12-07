@@ -7,7 +7,7 @@ description: 'Trace Scope end-to-end across Core resolution and two-phase compil
 
 ## Data layers and conversion pipeline
 
-A scope moves through three data structures inside Core: authored <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={90}>`IRScope`</ApiSourceLink>, child-free <ApiSourceLink label="CanonicalScope" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={47}>`CanonicalScope`</ApiSourceLink> resolved before entering the subtree, and final <ApiSourceLink label="CompiledScope" path="packages/kernel/core/src/compile/scope/types.ts" startLine={56}>`CompiledScope`</ApiSourceLink> carrying the aggregated envelope, numeric transforms, and group attributes:
+A scope moves through three data structures inside Core: authored <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={92}>`IRScope`</ApiSourceLink>, child-free <ApiSourceLink label="CanonicalScope" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={47}>`CanonicalScope`</ApiSourceLink> resolved before entering the subtree, and final <ApiSourceLink label="CompiledScope" path="packages/kernel/core/src/compile/scope/types.ts" startLine={56}>`CompiledScope`</ApiSourceLink> carrying the aggregated envelope, numeric transforms, and group attributes:
 
 <DocColumns cols={3}>
 <DocColumn title="IRScope" description="Authored scope props & recursive children">
@@ -19,6 +19,7 @@ IRScope
 ├── position / transforms
 ├── boundingShape / clip
 ├── children (IRChild[])
+├── paintOnly / pointerEvents
 └── zIndex / animations / meta
 ```
 
@@ -54,7 +55,7 @@ CompiledScope
 </DocColumn>
 </DocColumns>
 
-By responsibility, Scope properties fall into seven groups:
+By responsibility, Scope properties fall into eight groups:
 
 | Category                   | Properties                    | Description                                                                                                                                  |
 | -------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -64,6 +65,7 @@ By responsibility, Scope properties fall into seven groups:
 | **Envelope & clip**        | `boundingShape`, `clip`       | Chooses the named envelope shape and local clip region; resolution binds definitions, while compilation aggregates bounds and registers clip |
 | **Children**               | `children`                    | Declares nested child elements; stripped during resolution while the host drives subtree traversal and collects child layouts                |
 | **Visual effects**         | `zIndex`, `animations`        | Controls explicit group draw order and animation tracks; validated during resolution and applied to sibling ordering and group emission      |
+| **Participation**          | `paintOnly`, `pointerEvents`  | Applies paint-only or disabled pointer targeting across the entire group output; propagated and tagged on `GroupPrimitive` by the host       |
 | **External data**          | `meta`                        | Carries custom JSON metadata attached to the scope; does not affect envelopes or transforms and passes through unchanged to `GroupPrimitive` |
 
 Two boundaries drive these layers: <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> builds `CanonicalScope`, and a two-phase compilation stage (<ApiSourceLink label="prepareScopePlacement" path="packages/kernel/core/src/compile/scope/placement/layout.ts" startLine={137}>`prepareScopePlacement`</ApiSourceLink> → Reconciler subtree traversal collecting `layouts` → <ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={74}>`compileScope`</ApiSourceLink>) emits `CompiledScope`. Below, <ApiSourceLink label="PreparedScopeCompilation" path="packages/kernel/core/src/compile/scope/types.ts" startLine={66}>`PreparedScopeCompilation`</ApiSourceLink> lets callers skip validated envelope, placement, or clip slices:
@@ -72,7 +74,7 @@ Two boundaries drive these layers: <ApiSourceLink label="resolveScope" path="pac
 
 ## Resolution: inheritance reuse, envelope binding, and transform defaults
 
-Schema <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={90}>`ScopeSchema`</ApiSourceLink> combines <ApiSourceLink label="ScopePropsSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={55}>`ScopePropsSchema`</ApiSourceLink> with recursive `children`. Before entering the subtree, <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> freezes scope configuration across four steps—zero-allocation inheritance reuse, envelope shape binding, transform default expansion, and clip/namespace boundaries:
+Schema <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={92}>`ScopeSchema`</ApiSourceLink> combines <ApiSourceLink label="ScopePropsSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={56}>`ScopePropsSchema`</ApiSourceLink> with recursive `children`. Before entering the subtree, <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> freezes scope configuration across four steps—zero-allocation inheritance reuse, envelope shape binding, transform default expansion, and clip/namespace boundaries:
 
 <ComponentPreview files="scope-resolve-flow" mode="simple" type="flow" />
 
@@ -135,7 +137,7 @@ Function `layoutScopeEnvelope` consumes only ordered child `layouts` (node outer
 | <ApiSourceLink label="mergeScopeEnvelopeBounds" path="packages/kernel/core/src/compile/scope/envelope/layout.ts" startLine={70}>`mergeScopeEnvelopeBounds`</ApiSourceLink>           | Leading and trailing bounds in the same space → merged bounds (`undefined` = empty; ties preserve leading value for declaration order and signed-zero semantics)                                                     |
 | <ApiSourceLink label="compileScopeRectangleEnvelope" path="packages/kernel/core/src/compile/scope/envelope/layout.ts" startLine={85}>`compileScopeRectangleEnvelope`</ApiSourceLink> | Bounds or `undefined` → <ApiSourceLink label="CompiledScopeGeometry" path="packages/kernel/core/src/compile/scope/types.ts" startLine={20}>`CompiledScopeGeometry`</ApiSourceLink> (zero-size origin box when empty) |
 
-Upward layout contribution is controlled by <ApiSourceLink label="projectScopeCompileLayouts" path="packages/kernel/core/src/compile/scope/output.ts" startLine={43}>`projectScopeCompileLayouts`</ApiSourceLink>: a named Scope (`id !== undefined`) contributes only its transformed `[envelope]`, whereas an anonymous Scope passes through all transformed `children`. Deciding when mutated children stay inside a cached envelope belongs to Reconciler (see [Execution / Traversal & Assembly](/kernel/packages/reconciler/execute-traversal)).
+Upward layout contribution is controlled by <ApiSourceLink label="projectScopeCompileLayouts" path="packages/kernel/core/src/compile/scope/output.ts" startLine={43}>`projectScopeCompileLayouts`</ApiSourceLink>: a named Scope (`id !== undefined`) contributes only its transformed `[envelope]`, whereas an anonymous Scope passes through all transformed `children`. Deciding when mutated children stay inside a cached envelope belongs to Reconciler (see [Execute / Traversal & Assembly](/kernel/packages/reconciler/execute-traversal)).
 
 <ComponentAlert
   type="tip"
@@ -210,7 +212,7 @@ On return, `compileScope` delivers child-free group attributes while exposing th
       url: '/kernel/packages/core/compilation-output',
     },
     {
-      title: 'Execution / Traversal & Assembly',
+      title: 'Execute / Traversal & Assembly',
       description: 'Compare how Reconciler manages namespace stacks, placeholders, and subtree assembly',
       url: '/kernel/packages/reconciler/execute-traversal',
     },

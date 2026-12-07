@@ -13,8 +13,8 @@ const overlayLayoutEmbedKind = 'layout.overlayLayout';
 export const overlayLayoutInputEmbedAdapter: InputEmbedAdapter<OverlayLayoutOptions> = {
   kind: overlayLayoutEmbedKind,
   lower: (props, context) => {
-    const { children, ...input } = props;
-    const normalized = normalizeLayoutItems<InputOverlayLayoutItemConfig>(children, context);
+    const { children, guides, ...input } = props;
+    const normalized = normalizeLayoutItems<InputOverlayLayoutItemConfig>(children, context, guides);
 
     return {
       runtimeInputs: normalized.runtimeInputs,

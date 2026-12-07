@@ -9,7 +9,7 @@ import {
   ScopePropsSchema,
 } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
-import { LayoutOverflow, LayoutOverflowSchema } from '@retikz/layout/compose';
+import { LayoutOverflow, LayoutOverflowSchema } from '@retikz/layout';
 import { literal, strictObject } from 'zod';
 
 import { STANDARD_NAMESPACE } from '../../shared';

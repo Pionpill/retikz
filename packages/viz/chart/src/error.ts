@@ -44,8 +44,10 @@ export type RetikzChartErrorOptions = Readonly<{
 
 type RetikzChartErrorCauseOptions = Readonly<Pick<RetikzChartErrorOptions, 'cause'>>;
 
+const EMPTY_DETAILS = Object.freeze({});
+
 /** Chart 包统一的结构化错误 */
-export class RetikzChartError extends RetikzError<RetikzChartErrorCode, Readonly<Record<string, unknown>>> {
+export class RetikzChartError extends RetikzError<RetikzChartErrorCode> {
   /** 使用默认错误码创建 Chart 错误 */
   constructor(message: string, options?: RetikzChartErrorCauseOptions);
   /** 使用结构化参数创建 Chart 错误 */
@@ -63,7 +65,7 @@ export class RetikzChartError extends RetikzError<RetikzChartErrorCode, Readonly
     super({
       code: options.code,
       message: options.message ?? `Chart resolution failed: ${options.code}`,
-      details: options.details ?? Object.freeze({}),
+      details: options.details ?? EMPTY_DETAILS,
       cause: options.cause,
     });
   }

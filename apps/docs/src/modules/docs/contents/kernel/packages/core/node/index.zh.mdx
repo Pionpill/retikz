@@ -7,7 +7,7 @@ description: 纵贯 Node 在 Core 中的声明解析与编译实现：缩放折�
 
 ## 数据结构与转换主链
 
-一个节点在 Core 中依次经历三态数据结构：作者书写的稀疏声明 <ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={200}>`IRNode`</ApiSourceLink>、补全默认值并折入缩放的规范化配置 <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink>，以及最终交付布局与图元（含可复用分片）的 <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink>：
+一个节点在 Core 中依次经历三态数据结构：作者书写的稀疏声明 <ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={202}>`IRNode`</ApiSourceLink>、补全默认值并折入缩放的规范化配置 <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink>，以及最终交付布局与图元（含可复用分片）的 <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink>：
 
 <DocColumns cols={3}>
 <DocColumn title="IRNode" description="作者声明的稀疏输入，含样式与布局简写">
@@ -27,6 +27,7 @@ IRNode
 ├── style
 │   ├── fill / stroke / opacity
 │   └── shadow / textColor
+├── paintOnly / pointerEvents
 └── zIndex / animations / meta
 ```
 
@@ -73,7 +74,7 @@ CompiledNode
 </DocColumn>
 </DocColumns>
 
-从字段职责看，Node 的属性可分为七类，各自在解析与编译主链中经历不同的转换：
+从字段职责看，Node 的属性可分为八类，各自在解析与编译主链中经历不同的转换：
 
 | 分类         | 属性                            | 说明                                                                                                           |
 | ------------ | ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -83,6 +84,7 @@ CompiledNode
 | **形状边界** | `shape`、`boundary`             | 区分视觉轮廓与外部连接面；解析期绑定能力定义，编译期求解外接几何、锚点并输出形状图元                           |
 | **标签**     | `label`                         | 定义附着在节点四周的标注；解析期展开默认样式，编译期按锚点排布坐标并输出标签图元                               |
 | **视觉效果** | `style`、`zIndex`、`animations` | 控制填充、描边、不透明度、阴影、文字色、绘制层叠与动画轨道；解析期继承主题并校验动画，编译期直接用于绘制与排序 |
+| **参与策略** | `paintOnly`、`pointerEvents`    | 独立控制是否抑制名称/布局发布与禁用图元指针命中；不改变 Core 自身排版几何，由外层组装阶段统一附加到输出图元    |
 | **外部数据** | `meta`                          | 承载附加给节点的自定义 JSON 元数据；不参与布局与几何计算，解析与编译期原样透传至 Scene 图元                    |
 
 这三层数据由 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> 与 <ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink>（内部串联 <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={31}>`layoutNode`</ApiSourceLink> 与 <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={75}>`emitNode`</ApiSourceLink>）分两跳完成转换；下方汇入的 <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={166}>`PreparedNodeCompilation`</ApiSourceLink> 允许调用方注入已验证有效的 `content`、`frame`、`placement`、`labels` 或 `overall` 切片，让 Core 跳过对应子阶段、只补算缺项：

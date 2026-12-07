@@ -9,7 +9,7 @@ import type {
   CompositeCompileResult,
 } from '@retikz/core';
 import { naturalLayoutProposal } from '@retikz/core';
-import { requiredLayoutProbe } from '@retikz/layout/compose';
+import { requiredLayoutProbe } from '@retikz/layout';
 import { mergeBoundsRects } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 

@@ -1,3 +1,4 @@
+import { layoutGuides } from '@retikz/layout';
 import {
   FlexLayoutItem,
   GridLayoutItem,
@@ -24,6 +25,7 @@ const NestedContent: FC = () => (
     </FlexLayoutItem>
     <FlexLayoutItem itemKey="body" grow={1} min={90}>
       <GridLayout
+        guides={layoutGuides}
         columns={[
           { kind: 'fraction', factor: 1 },
           { kind: 'fraction', factor: 1 },

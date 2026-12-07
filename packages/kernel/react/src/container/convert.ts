@@ -59,11 +59,14 @@ const inputEmbedFromElement = (
   const explicitId = typeof props.id === 'string' && props.id.length > 0 ? props.id : undefined;
   const id =
     explicitId ?? `${context.embedIdPrefix ?? '__retikz-react-embed'}:${adapter.kind}:${context.nextAnonymousEmbed++}`;
-  const authoredProps = createInputEmbedProps(element.type, props, { id, kind: adapter.kind });
+  const { paintOnly, pointerEvents, ...domainProps } = props;
+  const authoredProps = createInputEmbedProps(element.type, domainProps, { id, kind: adapter.kind });
   return embed({
     adapter,
     id,
     props: authoredProps as never,
+    ...(paintOnly === true ? { paintOnly } : {}),
+    ...(pointerEvents === 'none' ? { pointerEvents } : {}),
     ...(props.authoring === undefined ? {} : { authoring: props.authoring }),
   });
 };

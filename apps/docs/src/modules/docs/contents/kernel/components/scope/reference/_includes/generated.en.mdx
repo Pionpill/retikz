@@ -2,7 +2,7 @@
 
 This page selects Scope-owned and directly clipping-related schemas from `@retikz/core` by name and reads their fields from source. Shared drawable-default and transform schemas stay as named field types on Scope instead of being repeated here. See [API reference](/kernel/components/scope/reference) for React props and [Basic usage](/kernel/components/scope/usage) to get started.
 
-`ScopeSchema` is the Tier 1 container node. It establishes local transforms, style defaults, clipping, stacking, and reference boundaries for a child subtree. A Scope can still be referenced through its own `id`.
+`ScopeSchema` is the Tier 1 container node. It establishes local transforms, style defaults, clipping, stacking, and reference boundaries for a child subtree. A Scope can be referenced through its own `id` by default. A paint-only subtree can read existing geometry but publishes no names or layout contributions. Setting `pointerEvents="none"` disables hits independently.
 
 <span id="scope"></span>
 
@@ -23,6 +23,8 @@ Groups child elements under shared styles, transforms, and clipping
 | Main      | `children?`       | `ReactNode`                                                                                                                                   | —       | JSX children collected in declaration order                                                                                                                  |
 |           | `id?`             | `string`                                                                                                                                      | —       | —                                                                                                                                                            |
 |           | `localNamespace?` | `false \| true`                                                                                                                               | —       | —                                                                                                                                                            |
+|           | `paintOnly?`      | `true`                                                                                                                                        | —       | —                                                                                                                                                            |
+|           | `pointerEvents?`  | `"none"`                                                                                                                                      | —       | —                                                                                                                                                            |
 | Geometry  | `boundingShape?`  | <ApiValues name="ScopeBoundingShape" />                                                                                                       | —       | —                                                                                                                                                            |
 |           | `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —       | —                                                                                                                                                            |
 |           | `position?`       | `IRScopePosition`                                                                                                                             | —       | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                                        |
@@ -37,7 +39,7 @@ Groups child elements under shared styles, transforms, and clipping
 |           | `onPointerLeave?` | `HydrationHandler`                                                                                                                            | —       | Pointer leaves this element, synthesized from `pointermove` and hit-ID state                                                                                 |
 |           | `onPointerMove?`  | `HydrationHandler`                                                                                                                            | —       | Pointer moves over this element (DOM `pointermove`)                                                                                                          |
 |           | `onPointerUp?`    | `HydrationHandler`                                                                                                                            | —       | Pointer released on this element (DOM `pointerup`)                                                                                                           |
-|           | `onRightClick?`   | `HydrationHandler`                                                                                                                            | —       | Context menu on this element (DOM `contextmenu`); the browser menu is not suppressed by default, so the handler must call `event.preventDefault()` if needed |
+|           | `onRightClick?`   | `HydrationHandler`                                                                                                                            | —       | Context menu on this element (DOM `contextmenu`); the browser menu is not suppressed by default, so call `event.preventDefault()` in the handler when needed |
 |           | `onWheel?`        | `HydrationHandler`                                                                                                                            | —       | Wheel input over this element (DOM `wheel`)                                                                                                                  |
 | Animation | `animations?`     | `Array<IRAnimationTrack>`                                                                                                                     | —       | —                                                                                                                                                            |
 | Runtime   | `authoring?`      | `unknown`                                                                                                                                     | —       | Authoring metadata retained during normalization; excluded from Core IR                                                                                      |
@@ -92,7 +94,7 @@ export type ScopeStyleProps = Pick<ScopeOptions, 'defaults'>;
 
 ## Direct calls
 
-#### <ApiSourceLink label={"scope"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={51}>scope</ApiSourceLink> / <ApiSourceLink label={"InputScope"} path={"packages/kernel/vanilla/src/normalize/element/scope.ts"} startLine={6}>InputScope</ApiSourceLink>
+#### <ApiSourceLink label={"scope"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={49}>scope</ApiSourceLink> / <ApiSourceLink label={"InputScope"} path={"packages/kernel/vanilla/src/normalize/element/scope.ts"} startLine={6}>InputScope</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -102,10 +104,12 @@ export type ScopeStyleProps = Pick<ScopeOptions, 'defaults'>;
 
 | Group     | Member                 | Type                                                                                                                                          | Default | Description                                                                                                                                    |
 | --------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Main      | `children`             | `InputScene['children']`                                                                                                                      | —       | Children processed in declaration order within this Scope                                                                                      |
+| Main      | `children`             | `ReadonlyArray<InputChild>`                                                                                                                   | —       | Children processed in declaration order within this Scope                                                                                      |
 |           | `id?`                  | `string`                                                                                                                                      | —       | Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.                                            |
 |           | `key?`                 | `string`                                                                                                                                      | —       | Sibling identity for reconciliation, defaulting to the string index.                                                                           |
 |           | `localNamespace?`      | `false \| true`                                                                                                                               | —       | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace. |
+|           | `paintOnly?`           | `true`                                                                                                                                        | —       | Draw without publishing names or layout contributions.                                                                                         |
+|           | `pointerEvents?`       | `"none"`                                                                                                                                      | —       | Disable pointer targeting without changing layout.                                                                                             |
 |           | `type`                 | `'scope'`                                                                                                                                     | —       | Container discriminator, fixed to scope                                                                                                        |
 | Geometry  | `boundingShape?`       | `"rectangle" \| "circle"`                                                                                                                     | —       | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                          |
 |           | `clip?`                | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —       | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
@@ -118,7 +122,7 @@ export type ScopeStyleProps = Pick<ScopeOptions, 'defaults'>;
 | Runtime   | `authoring?`           | `unknown`                                                                                                                                     | —       | Authoring metadata retained during normalization; excluded from Core IR                                                                        |
 |           | `meta?`                | `Record<string, JsonValue>`                                                                                                                   | —       | Copied unchanged to Scene primitives without affecting compilation.                                                                            |
 |           | `options` (Parameter)  | `ScopeOptions`                                                                                                                                | —       | Local transforms, styles, clipping, and reference configuration                                                                                |
-|           | `children` (Parameter) | `InputScene['children']`                                                                                                                      | —       | Children retained in declaration order; the array is not copied                                                                                |
+|           | `children` (Parameter) | `ReadonlyArray<InputChild>`                                                                                                                   | —       | Children retained in declaration order; the array is not copied                                                                                |
 |           | Returns                | `InputScope`                                                                                                                                  | —       | Scope input retaining options and child references, before normalization or compilation                                                        |
 
 </ApiTable>
@@ -128,10 +132,10 @@ export type ScopeStyleProps = Pick<ScopeOptions, 'defaults'>;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const scope: (options: ScopeOptions, children: InputScene['children']) => InputScope;
+export declare const scope: (options: ScopeOptions, children: ReadonlyArray<InputChild>) => InputScope;
 
 export type InputScope = Omit<IRScope, 'children'> & {
-  children: InputScene['children'];
+  children: ReadonlyArray<InputChild>;
   authoring?: unknown;
 };
 ```
@@ -140,7 +144,7 @@ export type InputScope = Omit<IRScope, 'children'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScopeOptions"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={13}>ScopeOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ScopeOptions"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={11}>ScopeOptions</ApiSourceLink>
 
 ```ts
 export type ScopeOptions = Omit<InputScope, 'type' | 'children'>;
@@ -148,7 +152,7 @@ export type ScopeOptions = Omit<InputScope, 'type' | 'children'>;
 
 ## Persistent configuration
 
-#### <ApiSourceLink label={"IRScope"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={117}>IRScope</ApiSourceLink>
+#### <ApiSourceLink label={"IRScope"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={118}>IRScope</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -162,6 +166,8 @@ export type ScopeOptions = Omit<InputScope, 'type' | 'children'>;
 |           | `id?`             | `string`                                                                                                                                      | —       | Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.                                            |
 |           | `key?`            | `string`                                                                                                                                      | —       | Sibling identity for reconciliation, defaulting to the string index.                                                                           |
 |           | `localNamespace?` | `false \| true`                                                                                                                               | —       | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace. |
+|           | `paintOnly?`      | `true`                                                                                                                                        | —       | Draw without publishing names or layout contributions.                                                                                         |
+|           | `pointerEvents?`  | `"none"`                                                                                                                                      | —       | Disable pointer targeting without changing layout.                                                                                             |
 |           | `type`            | `'scope'`                                                                                                                                     | —       | Container discriminator, fixed to scope                                                                                                        |
 | Geometry  | `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                     | —       | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                          |
 |           | `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —       | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
@@ -190,7 +196,7 @@ export type IRScope = IRScopeProps & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRScopeAnchorPosition"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={105}>IRScopeAnchorPosition</ApiSourceLink> / <ApiSourceLink label={"ScopeAnchorPositionSchema"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={42}>ScopeAnchorPositionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRScopeAnchorPosition"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={106}>IRScopeAnchorPosition</ApiSourceLink> / <ApiSourceLink label={"ScopeAnchorPositionSchema"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={42}>ScopeAnchorPositionSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -201,7 +207,7 @@ export type IRScope = IRScopeProps & {
 | Member        | Type                                                                                                                                                                                                                                                 | Default | Description                                                                           |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------- |
 | `kind`        | `"anchor"`                                                                                                                                                                                                                                           | —       | —                                                                                     |
-| `selfAnchor?` | `number \| [number, number] \| string & {} \| "center" \| "top" \| "right" \| "bottom" \| "left" \| "top-right" \| "top-left" \| "bottom-right" \| "bottom-left" \| "origin" \| { side: "top" \| "right" \| "bottom" \| "left"; fraction: number; }` | —       | Point on the transformed Scope envelope aligned to target. Omitted fields use center. |
+| `selfAnchor?` | `number \| "origin" \| "top" \| "right" \| "bottom" \| "left" \| "top-right" \| "top-left" \| "bottom-right" \| "bottom-left" \| [number, number] \| string & {} \| "center" \| { side: "top" \| "right" \| "bottom" \| "left"; fraction: number; }` | —       | Point on the transformed Scope envelope aligned to target. Omitted fields use center. |
 | `target`      | `ZodInput<typeof ScopeAnchorPositionSchema.shape["target"]>`                                                                                                                                                                                         | —       | Alignment target resolved in the parent coordinate frame.                             |
 
 </ApiTable>
@@ -236,7 +242,7 @@ export type IRScopeAnchorPosition = ZodInput<typeof ScopeAnchorPositionSchema>;
 | -------- | ----------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `node?`  | `ZodInfer<typeof ScopeDefaultsSchema.shape["node"]>`  | —       | Default style applied to nodes in this scope. Independent from the other default channels.                                                    |
 | `path?`  | `ZodInfer<typeof ScopeDefaultsSchema.shape["path"]>`  | —       | Default style applied to path-like drawables in this scope. Includes label and arrow defaults.                                                |
-| `reset?` | `false \| true \| Array<"node" \| "path">`            | —       | Inheritance barrier for style defaults. Use true for all channels, or list node and path host channels to reset, including their decorations. |
+| `reset?` | `false \| true \| Array<"path" \| "node">`            | —       | Inheritance barrier for style defaults. Use true for all channels, or list node and path host channels to reset, including their decorations. |
 | `style?` | `ZodInfer<typeof ScopeDefaultsSchema.shape["style"]>` | —       | Shared graphic defaults inherited by descendants.                                                                                             |
 
 </ApiTable>
@@ -259,7 +265,7 @@ export type IRScopeDefaults = ZodInfer<typeof ScopeDefaultsSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRScopePosition"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={108}>IRScopePosition</ApiSourceLink> / <ApiSourceLink label={"ScopePositionSchema"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={51}>ScopePositionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRScopePosition"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={109}>IRScopePosition</ApiSourceLink> / <ApiSourceLink label={"ScopePositionSchema"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={51}>ScopePositionSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -279,34 +285,25 @@ export type IRScopePosition = ZodInput<typeof ScopePositionSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRScopePositionTarget"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={102}>IRScopePositionTarget</ApiSourceLink>
+#### <ApiSourceLink label={"IRScopePositionTarget"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={103}>IRScopePositionTarget</ApiSourceLink>
 
 ```ts
 export type IRScopePositionTarget = ZodInput<typeof ScopePositionTargetSchema>;
 ```
 
-#### <ApiSourceLink label={"IRScopeProps"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={111}>IRScopeProps</ApiSourceLink>
+#### <ApiSourceLink label={"IRScopeProps"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={112}>IRScopeProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
-<DocTab value="members" label="Members">
+<DocTab value="members" label="Direct members">
+
+The remaining members are inherited from `ZodInfer<typeof ScopePropsSchema>`, with `'position'` removed. See “Type definition” for the complete composition.
 
 <ApiTable>
 
-| Member            | Type                                                                                                                                          | Default | Description                                                                                                                                    |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animations?`     | `IRScopeProps["animations"]`                                                                                                                  | —       | Animate the group without affecting layout or propagating tracks to children.                                                                  |
-| `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                     | —       | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                          |
-| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —       | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
-| `defaults?`       | `IRScopeProps["defaults"]`                                                                                                                    | —       | Named descendant defaults and their inheritance barrier.                                                                                       |
-| `id?`             | `string`                                                                                                                                      | —       | Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.                                            |
-| `key?`            | `string`                                                                                                                                      | —       | Sibling identity for reconciliation, defaulting to the string index.                                                                           |
-| `localNamespace?` | `false \| true`                                                                                                                               | —       | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace. |
-| `meta?`           | `Record<string, JsonValue>`                                                                                                                   | —       | Copied unchanged to Scene primitives without affecting compilation.                                                                            |
-| `position?`       | `IRScopePosition`                                                                                                                             | —       | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                          |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —       | Sparse Theme override inherited by this Scope descendants.                                                                                     |
-| `transforms?`     | `IRScopeProps["transforms"]`                                                                                                                  | —       | Local transforms on all children; the last item acts first.                                                                                    |
-| `zIndex?`         | `number`                                                                                                                                      | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                     |
+| Member      | Type              | Default | Description                                                                           |
+| ----------- | ----------------- | ------- | ------------------------------------------------------------------------------------- |
+| `position?` | `IRScopePosition` | —       | Origin position in the parent frame or final anchor alignment; defaults to the origin |
 
 </ApiTable>
 
@@ -324,7 +321,7 @@ export type IRScopeProps = Omit<ZodInfer<typeof ScopePropsSchema>, 'position'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScopeSchema"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={91}>ScopeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ScopeSchema"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={92}>ScopeSchema</ApiSourceLink>
 
 <ZodSchema shallow name="ScopeSchema" />
 

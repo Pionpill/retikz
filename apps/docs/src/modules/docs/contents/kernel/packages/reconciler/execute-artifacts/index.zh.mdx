@@ -20,20 +20,16 @@ description: 理解 SceneCompilationSnapshot 如何汇集 Scene、领域产物�
 
 ## 场景收尾：排序、视口、资源与根动画
 
-`Scene` 的数据结构和坐标口径详见 [Core / 产物输出](/kernel/packages/core/compilation-output)；在 Reconciler 侧，收尾装配重点完成四项收敛：
+`Scene` 的数据结构和坐标口径详见 [编译 / 产物输出](/kernel/packages/core/compilation-output)；在 Reconciler 侧，收尾装配重点完成四项收敛：
 
 - **编译期确定绘制顺序**：每个 Scope 组内与根层在完成延迟路径回填后，都会按 `zIndex`（未指定按 `0` 处理）对同层图元执行稳定排序，同值保持原始声明顺序。排序完成后 `zIndex` 不再写入最终图元，下游渲染器直接按数组顺序绘制即可。
 - **自动视口与显式 `viewBox`**：若根声明未提供 `viewBox`，收尾器先校验 `padding`（默认 `10`，必须为非负有限数），再结合子树汇总的 `visualBounds` 与运行环境的数值舍入器（`context.layout.round`）计算自动布局视口；若作者指定了 `viewBox`，则直接转换并按同一规则舍入输出，不再受 `padding` 影响。
 - **资源与根动画封装**：从本次工作区取出 `paintRegistry` 与 `clipRegistry` 登记的渐变、图案和裁剪资源写入 `scene.resources`；同时调用 Core 解析根声明上的镜头动画轨道写入 `scene.animations`，期间产生的根动画警告也会一并合入 `diagnostics`。
 - **领域产物冻结**：`result.artifacts` 收集复合组件显式返回的 <ApiSourceLink label="CompositeArtifact" path="packages/kernel/core/src/contract/composite/artifact.ts" startLine={12}>`CompositeArtifact`</ApiSourceLink> 列表。每条记录包含 `namespace`、`type`、`occurrence`（产生该数据的声明与展开位置）以及经 `artifactSchema` 校验并深度冻结的 JSON `value`。普通节点和路径不会产出领域产物。
 
-## 定位与标识：Occurrence 演进与 Map Token
+## 三层 Occurrence：从遍历定位到跨版本比较
 
-在进入来源追踪与拓扑绑定之前，先厘清两个贯穿全文的基础概念：**`occurrence` 如何沿编译阶段演进**，以及**各类内部 `Map` / `WeakMap` 的 token 键究竟从哪来**。
-
-### 三层 Occurrence：从遍历定位到跨版本比较
-
-Reconciler 把“某条声明或图元出现在哪里”按生命周期拆成三层数据结构，从左到右逐步从“输入声明位置”收敛为“可跨版本比较的最终图元身份”：
+在进入来源追踪与拓扑绑定之前，先厘清 **`occurrence` 如何沿编译阶段演进**。Reconciler 把“某条声明或图元出现在哪里”按生命周期拆成三层数据结构，从左到右逐步从“输入声明位置”收敛为“可跨版本比较的最终图元身份”：
 
 <DocColumns cols={3}>
 <DocColumn title="CompileOccurrenceLocator" description="遍历期定位符：用于警告、产物与增量槽位">
@@ -85,17 +81,6 @@ type SceneOccurrence = Readonly<{
 - **怎么来的**：遍历作者原始树时，<ApiSourceLink label="CompileOccurrenceLocator" path="packages/kernel/core/src/contract/occurrence.ts" startLine={28}>`CompileOccurrenceLocator`</ApiSourceLink> 用 `sourcePath` 记录最近的原始 IR 路径（如 `['children', 2]`），`expansionPath` 为空；每进入一层复合输出、布局试算、重放或生成 Scope 子项，就在 `expansionPath` 末尾追加 `{ kind, index }`，精确区分同一复合声明展开出的不同子项。整图排序收尾后，`captureScene` 前序扫描最终图元树产出版本无关的 <ApiSourceLink label="CompileSceneOccurrence" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={53}>`CompileSceneOccurrence`</ApiSourceLink>；最终提交时再由 `resolveSceneTopology` 填入实际 `revision`，生成 <ApiSourceLink label="SceneOccurrence" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={75}>`SceneOccurrence`</ApiSourceLink>。
 - **怎么比较与排序**：编译期比较两个实例先后顺序调用 <ApiSourceLink label="compareCompileOccurrences" path="packages/kernel/core/src/contract/occurrence.ts" startLine={53}>`compareCompileOccurrences`</ApiSourceLink>（先按字典序比 `sourcePath`，再比 `expansionPath` 的 `index` 链），用于警告和 `artifacts` 的确定性排序；提交后跨版本匹配图元身份调用 <ApiSourceLink label="sceneIdentityEquals" path="packages/kernel/reconciler/src/execute/provenance/identity.ts" startLine={34}>`sceneIdentityEquals`</ApiSourceLink>，逐段比对 `identity.path` 的字符串值，与图元在数组中的下标解耦。
 
-### 内部 Map / WeakMap 的 Token 来源
-
-来源追踪与拓扑绑定中的 `Map` / `WeakMap` 不靠拼接字符串作键，而是直接用**对象引用作为不透明 token**，保证单次编译内天然唯一且可 `O(1)` 查表：
-
-| Token 类型                                                                                                                                                           | 使用它的容器                                  | 怎么创建与生命周期                                                                                                                                                                                                                                                      |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <ApiSourceLink label="CompileOwnerKey" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={8}>`CompileOwnerKey`</ApiSourceLink>             | `ownerMap`、`ordinalMap`、`generatedSlots`    | 根实体 `tracker.root` 与每次 <ApiSourceLink label="createOwner" path="packages/kernel/reconciler/src/execute/provenance/tracker.ts" startLine={231}>`createOwner`</ApiSourceLink> 均全新分配空对象 `{}`；同一 IR 对象在两处复用也会拿到独立 token；重放导入时重分配新键 |
-| <ApiSourceLink label="CompileNamespaceKey" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={11}>`CompileNamespaceKey`</ApiSourceLink>    | `NamespaceFrame.identity`、作用域判重表       | 根名称帧（与 `tracker.rootNamespace` 共享）或每次进入 `localNamespace` Scope 时全新分配空对象 `{}`；用于按作用域隔离重名检测                                                                                                                                            |
-| `ScenePrimitive` 对象引用                                                                                                                                            | `primitiveRecordMap`、`primitiveOrigins`      | 直接以发射出的图元对象本身为 `WeakMap` 键，排序前无需知道最终下标；跨处复用图元时由 `materializePrimitives` 浅克隆出独立对象并记录原引用线索                                                                                                                            |
-| <ApiSourceLink label="SceneOwnerPath" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={50}>`SceneOwnerPath`</ApiSourceLink> 冻结数组引用 | `createSceneBindingResolver` 内 `owners` 缓存 | 由 `createOwnerPathResolver` 为每个实体缓存并冻结唯一数组；同一实体发射的多条图元共享同一数组引用，绑定 `revision` 时可直接按引用命中缓存                                                                                                                               |
-
 ## 来源追踪：CompileProvenanceTracker
 
 仅当调用方显式开启 `captureProvenance: true`（例如创建会话时传入 `new SceneReconciler({}, { captureProvenance: true })`）时，运行环境才会实例化 <ApiSourceLink label="CompileProvenanceTracker" path="packages/kernel/reconciler/src/execute/provenance/tracker.ts" startLine={48}>`CompileProvenanceTracker`</ApiSourceLink>。下图展示了快照、追踪器与后续拓扑解析之间的契约关系：
@@ -141,6 +126,17 @@ type SceneOccurrence = Readonly<{
 
 - **`root`** 是固定的文档根身份 `['root']`（不对应具体绘制图元），顶层图元的 `parent` 均指向它；嵌套图元（如 `topology[1]`）则通过 `parent` 指向父分组的 `identity`（`topology[0].identity`），共同构成一棵按绘制前序平铺的图元树。
 - **跨版本复用差异**：到了 `revision = 4`，即使具名节点 `A` 被移到数组后面，它的 `identity` 依然是 `['root', 'node', 'A', 'emission', 'node:rect', '0']`，渲染器可直接原地复用宿主节点；而匿名节点 `[1]` 的 `identity` 携带了版本号 `'3'`，全量重编后会变成 `'4'`，避免把新插入的匿名节点误认成旧节点而错误继承状态。
+
+## 内部索引设计：Map / WeakMap 的 Token 来源
+
+上文来源追踪与拓扑绑定中的 `Map` / `WeakMap` 不靠拼接字符串作键，而是直接用**对象引用作为不透明 token**，保证单次编译内天然唯一且可 `O(1)` 查表：
+
+| Token 类型                                                                                                                                                           | 使用它的容器                                  | 怎么创建与生命周期                                                                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <ApiSourceLink label="CompileOwnerKey" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={8}>`CompileOwnerKey`</ApiSourceLink>             | `ownerMap`、`ordinalMap`、`generatedSlots`    | 根实体 `tracker.root` 与每次 <ApiSourceLink label="createOwner" path="packages/kernel/reconciler/src/execute/provenance/tracker.ts" startLine={231}>`createOwner`</ApiSourceLink> 均全新分配空对象 `{}`；同一 IR 对象在两处复用也会拿到独立 token；重放导入时重分配新键 |
+| <ApiSourceLink label="CompileNamespaceKey" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={11}>`CompileNamespaceKey`</ApiSourceLink>    | `NamespaceFrame.identity`、作用域判重表       | 根名称帧（与 `tracker.rootNamespace` 共享）或每次进入 `localNamespace` Scope 时全新分配空对象 `{}`；用于按作用域隔离重名检测                                                                                                                                            |
+| `ScenePrimitive` 对象引用                                                                                                                                            | `primitiveRecordMap`、`primitiveOrigins`      | 直接以发射出的图元对象本身为 `WeakMap` 键，排序前无需知道最终下标；跨处复用图元时由 `materializePrimitives` 浅克隆出独立对象并记录原引用线索                                                                                                                            |
+| <ApiSourceLink label="SceneOwnerPath" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={50}>`SceneOwnerPath`</ApiSourceLink> 冻结数组引用 | `createSceneBindingResolver` 内 `owners` 缓存 | 由 `createOwnerPathResolver` 为每个实体缓存并冻结唯一数组；同一实体发射的多条图元共享同一数组引用，绑定 `revision` 时可直接按引用命中缓存                                                                                                                               |
 
 这套稳定的图元身份契约，正是下一组 **增量**（Weave）精准计算最小补丁（`SceneOutputPatch`）和渲染目标复用宿主节点的共同基石。
 

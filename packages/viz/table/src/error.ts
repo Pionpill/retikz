@@ -26,8 +26,10 @@ export type RetikzTableErrorOptions = Readonly<{
 
 type RetikzTableErrorCauseOptions = Readonly<Pick<RetikzTableErrorOptions, 'cause'>>;
 
+const EMPTY_DETAILS = Object.freeze({});
+
 /** Table 包统一的结构化错误 */
-export class RetikzTableError extends RetikzError<RetikzTableErrorCode, Readonly<Record<string, unknown>>> {
+export class RetikzTableError extends RetikzError<RetikzTableErrorCode> {
   /** 使用默认错误码创建 Table 错误 */
   constructor(message: string, options?: RetikzTableErrorCauseOptions);
   /** 使用结构化参数创建 Table 错误 */
@@ -45,7 +47,7 @@ export class RetikzTableError extends RetikzError<RetikzTableErrorCode, Readonly
     super({
       code: options.code,
       message: options.message ?? options.code,
-      details: options.details ?? Object.freeze({}),
+      details: options.details ?? EMPTY_DETAILS,
       cause: options.cause,
     });
   }

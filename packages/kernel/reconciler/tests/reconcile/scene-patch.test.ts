@@ -57,7 +57,7 @@ const observe = (source: IRScene, edit: (session: SceneReconciler) => WeaveBatch
       if (primitive.type === 'group') primitive.children.forEach(visit);
     };
     initial.scene.primitives.forEach(visit);
-    return delta.patches
+    const patches = delta.patches
       .map(patch => {
         if (patch.kind === 'insert') {
           expect(patch.subtree.identities.every(binding => !old.has(JSON.stringify(binding.identity.path)))).toBe(true);
@@ -75,6 +75,9 @@ const observe = (source: IRScene, edit: (session: SceneReconciler) => WeaveBatch
         return patch.kind;
       })
       .sort();
+    const root = delta.root ? Object.keys(delta.root).sort() : undefined;
+    if (root) expect(root.length).toBeGreaterThan(0);
+    return { patches, root };
   } finally {
     session.dispose();
   }
@@ -85,6 +88,7 @@ type LeafCase = {
   before: IRNode | IRPath;
   after: IRNode | IRPath;
   expected: Array<string>;
+  expectedRoot?: Array<string>;
   autoLayout?: boolean;
   linked?: boolean;
 };
@@ -105,7 +109,8 @@ const cases: Array<LeafCase> = [
     after: node({ position: [-20, 0] }),
     linked: true,
     autoLayout: true,
-    expected: ['update:rect:a', 'update:path:line', 'setLayout'],
+    expected: ['update:rect:a', 'update:path:line'],
+    expectedRoot: ['layout'],
   },
   { name: '等宽文字替换', before: node({ text: 'AA' }), after: node({ text: 'BB' }), expected: ['update:text'] },
   {
@@ -127,7 +132,7 @@ const cases: Array<LeafCase> = [
     expected: ['insert:ellipse', 'remove:rect:a'],
   },
 ];
-it.each(cases)('$name：只提交必要的图元和根变化', ({ before, after, expected, autoLayout, linked }) => {
+it.each(cases)('$name：只提交必要的图元和根变化', ({ before, after, expected, expectedRoot, autoLayout, linked }) => {
   const children = before.type === 'path' ? [node(), before, untouched] : [before, untouched];
   if (linked) children.push(path(15, 'red'));
   const source: IRScene = { type: 'scene', version: 1, ...(autoLayout ? {} : { viewBox }), children };
@@ -137,7 +142,10 @@ it.each(cases)('$name：只提交必要的图元和根变化', ({ before, after,
         { kind: 'update', target: { kind: 'id', scopeId: session.getScopeId(), id: before.id! }, input: after },
       ],
     })),
-  ).toEqual([...expected].sort());
+  ).toEqual({
+    patches: [...expected].sort(),
+    root: expectedRoot ? [...expectedRoot].sort() : undefined,
+  });
 });
 
 it('嵌套 Scope 默认色只更新继承该色的叶子', () => {
@@ -168,7 +176,7 @@ it('嵌套 Scope 默认色只更新继承该色的叶子', () => {
         },
       ],
     })),
-  ).toEqual(['update:rect:a']);
+  ).toEqual({ patches: ['update:rect:a'], root: undefined });
 });
 
 it('共享渐变改色时更新资源集合与两个变化的引用，不触及纯色兄弟', () => {
@@ -201,7 +209,7 @@ it('共享渐变改色时更新资源集合与两个变化的引用，不触及�
         input: paintNode(id, 'blue'),
       })),
     })),
-  ).toEqual(['setResources', 'update:rect:a', 'update:rect:b']);
+  ).toEqual({ patches: ['update:rect:a', 'update:rect:b'], root: ['resources'] });
 });
 
 it('Composite 输入变化但带 key 的输出不变时只推进版本', () => {
@@ -222,5 +230,5 @@ it('Composite 输入变化但带 key 的输出不变时只推进版本', () => {
       }),
       { composites: [component] },
     ),
-  ).toEqual([]);
+  ).toEqual({ patches: [], root: undefined });
 });

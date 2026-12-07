@@ -1,7 +1,7 @@
 import type { IRChild, IRScope, LayoutChildResult, CompositeCompileContext, LayoutProposal } from '@retikz/core';
 import { LayoutChildProbeKind } from '@retikz/core';
-import type { IRFlexLayout, LayoutArtifactItemBase } from '@retikz/layout/compose';
-import { compileFlexLayout, exactLayoutProposal, requiredLayoutProbe } from '@retikz/layout/compose';
+import type { IRFlexLayout, LayoutArtifactItemBase } from '@retikz/layout';
+import { compileFlexLayout, exactLayoutProposal, requiredLayoutProbe } from '@retikz/layout';
 import type { BoundsRect, Position } from '@retikz/math';
 import type { IRSurface } from '@retikz/standard/presentation';
 import { compileSurface, resolveSurface } from '@retikz/standard/presentation';

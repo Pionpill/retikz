@@ -1,0 +1,230 @@
+---
+title: JSX Authoring
+description: Construct Vanilla InputScene trees with @retikz/react Kernel marker components, Draw shorthand, hydration event props, and the Tier 2 embed protocol
+---
+
+Authoring diagrams in `@retikz/react` describes a `@retikz/vanilla` `InputScene` as a JSX tree. This page focuses on the React adapter's own declaration rules, derived props, hydration event contract, and embed protocol; for full geometry, positioning, shape, and path styling guides, see the [component docs](/kernel/components/node/usage).
+
+## Kernel marker components and derived props
+
+Every Kernel primitive component is a side-effect-free function component that returns `null` and carries a static `displayName` from the public `KernelDisplayName` constant so the collector can recognize it synchronously. Component props are derived from the matching `@retikz/vanilla` option types rather than defining a parallel contract:
+
+| Group      | Component      | Props type                      | Purpose                                                                                                           |
+| ---------- | -------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Coordinate | `<Coordinate>` | `CoordinateProps`               | Named anchor point derived from `Omit<CoordinateOptions, 'key'>`; emits no visual geometry and has no event props |
+| Scope      | `<Scope>`      | `ScopeProps`, `ScopeStyleProps` | Local scope supporting cascading `defaults`, local `theme`, transforms, clipping, and hydration events            |
+| Node       | `<Node>`       | `NodeProps`                     | Node primitive; accepts `text` prop or JSX children, mixing `<Text>` and `<NodeLabel>`                            |
+|            | `<Text>`       | `TextProps`                     | Single-line text override inside `<Node>` with per-line `fill`, `opacity`, and `font`                             |
+|            | `<NodeLabel>`  | `NodeLabelProps`                | Declarative label attached to `<Node>` with content passed as `children`                                          |
+| Path       | `<Path>`       | `PathProps`                     | Explicit step-based path composing `<Step>` and `<PathLabel>`; custom `kind` may omit steps                       |
+|            | `<Step>`       | `StepProps` (13-branch union)   | Path step; supports `<StepLabel>`, defaulting omitted `kind` to `move` on step 0 and `line` afterward             |
+|            | `<PathLabel>`  | `PathLabelProps`                | Label attached to an entire `<Path>` or `<Draw>`                                                                  |
+|            | `<StepLabel>`  | `StepLabelProps`                | Segment label inside a `<Step>`; `children` must be a `string`                                                    |
+
+When wrapping Kernel primitives in custom helpers, import these prop types directly from `@retikz/react`. `<Step>` also exports individual branch prop types by `kind` (such as `LineStepProps`, `CurveStepProps`, and `ArcStepProps`; see [Step](/kernel/components/path/step) for the full list).
+
+### Node text and label collection rules
+
+`<Node>` supports two content styles, but **`text` and JSX text children are mutually exclusive** (providing both throws `REACT_KERNEL_ERROR`):
+
+- **Plain text and newline splitting**: String and number children concatenate into text lines. Plain `\n` characters split lines automatically, while newlines inside `$$...$$` display TeX blocks are preserved (escaped `\$$` does not toggle TeX mode) so multi-line formulas stay intact.
+- **Per-line `<Text>` styling**: Encountering `<Text>` flushes any buffered plain text first and appends an independent line. When `fill`, `opacity`, and `font` are all omitted, `<Text>` normalizes down to a plain string line.
+- **`<NodeLabel>` ordering**: `<NodeLabel>` can be combined with the `label` prop. Child labels are appended after `label` in declaration order; when both exist they merge into an array, whereas a single `<NodeLabel>` without `label` stays a single object.
+
+```tsx
+import { Layout, Node, NodeLabel, Text } from '@retikz/react';
+
+export const RichNode = () => (
+  <Layout>
+    <Node id="service" position={[0, 0]} label={{ text: 'v2', position: 'top-right' }}>
+      <Text font={{ weight: 'bold' }}>Auth Service</Text>
+      <Text fill="gray" font={{ size: 11 }}>
+        port 8443
+      </Text>
+      <NodeLabel position="bottom">Primary</NodeLabel>
+    </Node>
+  </Layout>
+);
+```
+
+### Path, step, and label collection rules
+
+- **Default `<Step>` `kind`**: Inside `<Path>`, omitting `kind` on the first `<Step>` collects as `move` (which only moves the cursor and ignores segment labels); omitting `kind` on subsequent steps collects as `line`.
+- **`<StepLabel>` precedence**: If a `<Step>` specifies both `label` and `<StepLabel>`, the **explicit `label` prop wins**. Multiple `<StepLabel>` children inside one `<Step>` keep only the first and emit a development warning.
+- **Custom path `kind`**: Standard `<Path>` declarations (omitted `kind` or `kind="stroke"`) require at least one `<Step>`. Registered custom path definitions (`kind !== 'stroke'`) may supply geometry without steps (allowing only `<PathLabel>` or empty `children`), but cannot combine with string `arrow` shorthands or the `authoring` prop (`authoring` carries optional source-provenance metadata that normalization strips before Core IR).
+
+## Sugar components and custom function wrappers
+
+`<Draw>` is the built-in Sugar component (`KernelDisplayName.Draw`). Its `way` prop is required: during collection it calls `@retikz/vanilla`'s `parseWay(way)` and expands synchronously into `<Path><Step .../></Path>`, producing the exact same Core IR as hand-written `<Path>` steps. `<Draw>` accepts only `<PathLabel>` in `children`, not `<Step>`:
+
+```tsx
+import { Draw, Layout, Node, PathLabel } from '@retikz/react';
+
+// Reusable primitive groups can be wrapped in hook-free pure function components
+const ServicePair = ({ x }: { x: number }) => (
+  <>
+    <Node id="api" position={[x, 0]}>
+      API
+    </Node>
+    <Node id="db" position={[x + 160, 0]}>
+      DB
+    </Node>
+    <Draw way={['api', 'db']} arrow="->">
+      <PathLabel position={0.5} side="above">
+        SQL
+      </PathLabel>
+    </Draw>
+  </>
+);
+
+export const SystemDiagram = () => (
+  <Layout>
+    <ServicePair x={0} />
+  </Layout>
+);
+```
+
+Follow three rules when writing custom diagram wrappers:
+
+1. **Currently limited to hook-free, side-effect-free pure functions**: The collector invokes wrapper functions synchronously without running React's DOM reconciler, so React hooks (`useState`, `useEffect`, `useContext`, etc.) and class components are not currently supported inside `<Layout>` (function binding and hook support will be evaluated after hydration capabilities mature in a future release). Read application state or contexts outside `<Layout>` and pass plain props down.
+2. **Fragments and arrays work naturally**: `<>...</>`, `Array.map(...)`, and conditional falsy values (`false`, `null`, `undefined`) are flattened or skipped automatically.
+3. **React `key` feeds incremental identity matching**: Providing an explicit `key` on `<Node>`, `<Path>`, `<Scope>`, or `<Coordinate>` forwards `String(element.key)` to `InputChild.key`, allowing `<Layout>`'s incremental diff to track sibling inserts, removals, and reorders accurately.
+
+## Hydration event props
+
+Event callbacks are not JSON-serializable and never enter Core IR. `<Node>`, `<Path>`, `<Draw>`, and `<Scope>` share `HydrationEventProps` for React-style event authoring (`<Coordinate>` has no hit area and omits event props):
+
+| React prop       | Underlying `RetikzEvent` | Trigger semantics                                                                            |
+| ---------------- | ------------------------ | -------------------------------------------------------------------------------------------- |
+| `onClick`        | `click`                  | Single click on the hit primitive                                                            |
+| `onDoubleClick`  | `doubleClick`            | Double click on the hit primitive                                                            |
+| `onRightClick`   | `rightClick`             | Context menu (`contextmenu`); does not prevent the browser menu by default                   |
+| `onPointerDown`  | `pointerDown`            | Pointer pressed on the primitive                                                             |
+| `onPointerUp`    | `pointerUp`              | Pointer released on the primitive                                                            |
+| `onPointerMove`  | `pointerMove`            | Pointer moved over the primitive                                                             |
+| `onPointerEnter` | `pointerEnter`           | Pointer entered the primitive (synthesized by hit `id`, no duplicate firing across children) |
+| `onPointerLeave` | `pointerLeave`           | Pointer left the primitive (synthesized by hit `id`)                                         |
+| `onWheel`        | `wheel`                  | Wheel scrolled on the primitive                                                              |
+
+The mapping from React prop names to event names lives in the public `EVENT_PROP_TO_NAME` constant (keyed by `HydrationEventPropName`). Keep three rules in mind:
+
+- **Non-empty string `id` required**: `<Layout>` binds events to rendered primitives by `id`. An element with `on<Event>` handlers but no valid `id` is skipped with a development warning.
+- **Duplicate `id` merging**: If multiple elements in the same JSX tree share an `id` and declare events, a development warning is logged; distinct event names merge, and duplicate event names are overwritten by the later declaration.
+- **Interaction with `paintOnly` / `pointerEvents`**: `<Node>`, `<Path>`, `<Draw>`, and `<Scope>` also forward Core's `paintOnly` and `pointerEvents="none"` (`<Coordinate>` omits both). Setting `pointerEvents="none"` lets pointer events pass through the element and its subtree without firing hydration handlers, whereas `paintOnly` alone skips layout and name publication while keeping pointer targeting intact.
+
+## Manual collection and the Tier 2 embed protocol
+
+### Using `convertReactToInputScene`
+
+For normal rendering, pass JSX directly inside `<Layout>`. Call `convertReactToInputScene(children, options?)` directly when you want to inspect the collected input offline, pair JSX with `@retikz/vanilla`'s `compileToScene()` / `renderToSvg()` for static SSR export, or collect child slots inside a custom Tier 2 container:
+
+```tsx
+import { convertReactToInputScene, Draw, Node } from '@retikz/react';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const inputScene = convertReactToInputScene(
+  <>
+    <Node id="a" position={[0, 0]}>
+      A
+    </Node>
+    <Node id="b" position={[140, 0]}>
+      B
+    </Node>
+    <Draw way={['a', 'b']} arrow="->" />
+  </>,
+  { embedIdPrefix: 'report-slot' },
+);
+
+const { scene } = compileToScene(inputScene);
+const svg = renderToSvg(scene, { output: { idPrefix: 'report' } });
+```
+
+`InputSceneCreationOptions` accepts an optional `embedIdPrefix`. Anonymous Tier 2 embeds without an explicit `id` receive deterministic IDs formatted as `${embedIdPrefix ?? '__retikz-react-embed'}:${adapter.kind}:${index}`, preventing collisions across nested local collectors.
+
+### Wiring a custom Tier 2 embeddable component
+
+For domain-package and extension authors: when a React component backs a `@retikz/vanilla` `InputEmbedAdapter` (such as Plot, Table, or FlexLayout) and should not be expanded as plain Sugar, attach these static fields to the component function:
+
+- `isTier2Embeddable: true`: Instructs the collector to short-circuit as an embed node without calling the component function.
+- `inputEmbedAdapter`: The backing Vanilla `InputEmbedAdapter` (required whenever `isTier2Embeddable` is `true`).
+- `createInputEmbedProps?: (props, context: ReactInputEmbedContext) => unknown` (optional): Transforms React props into the adapter's expected payload (for example, recursively collecting `children` slots into `InputScene`). Defaults to passing raw React `props` through. `context` supplies `{ id, kind }`. Before calling this hook, the collector strips outer `paintOnly` and `pointerEvents` and forwards them directly onto Vanilla `embed()`, so domain wrappers never need to forward them manually.
+
+```tsx
+import type { HydrationEventProps, ReactInputEmbedContext } from '@retikz/react';
+import { Layout } from '@retikz/react';
+import type { InputEmbedAdapter } from '@retikz/vanilla';
+import { node } from '@retikz/vanilla';
+import type { FC } from 'react';
+
+type BadgeProps = HydrationEventProps & {
+  id?: string;
+  label: string;
+  x?: number;
+};
+
+const badgeAdapter: InputEmbedAdapter<{ label: string; x: number }> = {
+  kind: 'badge',
+  lower: (props, context) => ({
+    node: node({ id: `${context.id}/box`, position: [props.x, 0], text: props.label }),
+    providerDependencies: { roots: [], providers: [] },
+  }),
+};
+
+const Badge: FC<BadgeProps> = () => null;
+Badge.displayName = 'Badge';
+
+export const EmbedBadge = Object.assign(Badge, {
+  isTier2Embeddable: true as const,
+  inputEmbedAdapter: badgeAdapter,
+  createInputEmbedProps: (props: Readonly<Record<string, unknown>>, _context: ReactInputEmbedContext) => ({
+    label: String(props.label ?? ''),
+    x: typeof props.x === 'number' ? props.x : 0,
+  }),
+});
+
+export const Demo = () => (
+  <Layout>
+    <EmbedBadge id="status" label="Ready" x={40} />
+  </Layout>
+);
+```
+
+Custom scanners and bridge utilities can reuse three root-exported helpers:
+
+- `isEmbeddableMarked(element.type)`: Returns `true` when `isTier2Embeddable === true` (returns `false` for host string tags).
+- `resolveInputEmbedAdapter(element.type)`: Returns the static `inputEmbedAdapter`, returns `null` for regular components, or throws `REACT_KERNEL_ERROR` when marked embeddable without an adapter.
+- `createInputEmbedProps(element.type, props, context)`: Invokes the static `createInputEmbedProps` factory or falls back to `props`.
+
+## Errors and limitations
+
+Authoring violations caught by `@retikz/react` throw `RetikzReactError` (a subclass of `@retikz/foundation`'s `RetikzError`), categorized by `RetikzReactErrorCode`:
+
+| Error code constant            | String value           | Typical trigger                                                                                                                                                                                                                                                                |
+| ------------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `RetikzReactErrorCode.Kernel`  | `'REACT_KERNEL_ERROR'` | Class component inside `<Layout>`; `<Node>` providing both `text` and JSX text content; standard `<Path>` missing `<Step>` (or stepless custom Path with a string `arrow` shorthand or the `authoring` prop); component marked `isTier2Embeddable` without `inputEmbedAdapter` |
+| `RetikzReactErrorCode.Sugar`   | `'REACT_SUGAR_ERROR'`  | Passing `<Step>` children inside `<Draw>` (`<Draw>` declares steps via `way` and accepts only `<PathLabel>` children)                                                                                                                                                          |
+| `RetikzReactErrorCode.Default` | `'REACT_ERROR'`        | General React adapter error not covered above                                                                                                                                                                                                                                  |
+
+Native HTML / SVG tags (such as `<div>` or `<span>`) and unrecognized elements inside `<Layout>` do not throw; the collector ignores them and emits a development warning.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Host & Context',
+      description: 'Configure Layout view options, React Context precedence, incremental updates, and SSR behavior',
+      url: '/kernel/packages/react/host',
+    },
+    {
+      title: 'Implementation',
+      description: 'Inspect convertReactToInputScene, event bypass scanning, and embed short-circuiting internals',
+      url: '/kernel/packages/react/mechanism',
+    },
+    {
+      title: 'Vanilla · Authoring',
+      description: 'Explore the underlying InputScene, way operator array, and InputEmbedAdapter contracts',
+      url: '/kernel/packages/vanilla/authoring',
+    },
+  ]}
+/>

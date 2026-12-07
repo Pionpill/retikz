@@ -1,9 +1,9 @@
 ---
-title: Execution / Runtime Environment
+title: Execute / Runtime Environment
 description: How CompileRuntime organizes cross-pass configuration, per-run scene inputs, and isolated mutable state
 ---
 
-[Execution / Compilation Scheduling](/kernel/packages/reconciler/execute-scheduling) decides when each compilation step runs, while the **runtime environment** (<ApiSourceLink label="CompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={13}>`CompileRuntime`</ApiSourceLink>) supplies shared rules, host services, and state containers for those steps. `context` holds configuration and services treated as read-only during a run, while `state` records mutable intermediate results produced during traversal and probing.
+[Execute / Compilation Scheduling](/kernel/packages/reconciler/execute-scheduling) decides when each compilation step runs, while the **runtime environment** (<ApiSourceLink label="CompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={13}>`CompileRuntime`</ApiSourceLink>) supplies shared rules, host services, and state containers for those steps. `context` holds configuration and services treated as read-only during a run, while `state` records mutable intermediate results produced during traversal and probing.
 
 ## Runtime Overview: CompileContext & CompileState
 
@@ -204,7 +204,7 @@ type ExecutionCompileContext = {
 };
 ```
 
-`padding` applies only during scene finalization to expand the auto-computed viewport when no explicit `viewBox` is set (without affecting node sizing or subtree layout); `deferPathTargets` is injected only on incremental initial mounts to collect post-commit warmup tasks (covered later in [Incremental / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling)). Below we focus on `theme` and `compositeInputs`.
+`padding` applies only during scene finalization to expand the auto-computed viewport when no explicit `viewBox` is set (without affecting node sizing or subtree layout); `deferPathTargets` is injected only on incremental initial mounts to collect post-commit warmup tasks (covered later in [Weave / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling)). Below we focus on `theme` and `compositeInputs`.
 
 ### theme: Origin, Data Structure & Injection Flow
 
@@ -268,7 +268,7 @@ type ExecutionCompileState = {
 };
 ```
 
-The latter two members are straightforward: <ApiSourceLink label="withWarningOccurrence" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={52}>`withWarningOccurrence`</ApiSourceLink> maintains a stack of `CompileOccurrenceLocator` frames—pushing the active node, Scope, or deferred path locator so collected warnings carry that origin, then restoring the parent locator in `finally`; `provenanceTracker` is instantiated only when `executeOptions.captureProvenance === true` to map declarations to emitted primitives (covered in [Execution / Output Provenance](/kernel/packages/reconciler/execute-artifacts)). Below we focus on `namespaceStack` and `scopeTransformComposer`.
+The latter two members are straightforward: <ApiSourceLink label="withWarningOccurrence" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={52}>`withWarningOccurrence`</ApiSourceLink> maintains a stack of `CompileOccurrenceLocator` frames—pushing the active node, Scope, or deferred path locator so collected warnings carry that origin, then restoring the parent locator in `finally`; `provenanceTracker` is instantiated only when `executeOptions.captureProvenance === true` to map declarations to emitted primitives (covered in [Execute / Output Provenance](/kernel/packages/reconciler/execute-artifacts)). Below we focus on `namespaceStack` and `scopeTransformComposer`.
 
 ### namespaceStack: Lexical Shadowing and Phase Guards
 
@@ -349,7 +349,7 @@ type BoundaryStore = {
 <ComponentAlert
   type="tip"
   title="What do Weave and workspace each reuse during incremental updates?"
-  description="Suppose path p switches from node A to an unchanged node B: Weave retains B's namespace binding and geometry across batches, while the current batch creates a fresh workspace. The first path querying B's right anchor computes it, and any other path querying the same anchor in that batch reuses the cached coordinate."
+  description="Suppose path p switches from node A to an unchanged node B: the incremental engine Weave (covered in Group 2) retains B's namespace binding and geometry across batches, while the current batch creates a fresh workspace. The first path querying B's right anchor computes it, and any other path querying the same anchor in that batch reuses the cached coordinate."
 />
 
 ### paintRegistry, clipRegistry & diagnosticCollector
@@ -371,25 +371,25 @@ class CompositeCompileState {
 }
 ```
 
-It pairs a 4096-entry LRU measurement cache for child measurements with four internal `WeakMap` registries binding opaque probe handles back to their owning callback, pending transaction, output ownership, and recoverable failures, preventing cross-callback forgery or double placement. See [Execution / Composite Evaluation](/kernel/packages/reconciler/execute-composite) for the full probing and atomic replay pipeline.
+It pairs a 4096-entry LRU measurement cache for child measurements with four internal `WeakMap` registries binding opaque probe handles back to their owning callback, pending transaction, output ownership, and recoverable failures, preventing cross-callback forgery or double placement. See [Execute / Composite Evaluation](/kernel/packages/reconciler/execute-composite) for the full probing and atomic replay pipeline.
 
 ## Further Reading
 
 <LinkedSections
   items={[
     {
-      title: 'Execution / Traversal & Assembly',
+      title: 'Execute / Traversal & Assembly',
       description:
         'See how traversal uses namespace frames and transform caches to assemble nested Scopes and leaf elements',
       url: '/kernel/packages/reconciler/execute-traversal',
     },
     {
-      title: 'Execution / Composite Evaluation',
+      title: 'Execute / Composite Evaluation',
       description: 'Dive into the LRU measurement cache, isolated probe workspaces, and replay credential checks',
       url: '/kernel/packages/reconciler/execute-composite',
     },
     {
-      title: 'Execution / Output Provenance',
+      title: 'Execute / Output Provenance',
       description: 'Trace how resource tables, diagnostics, and provenanceTracker converge into the final snapshot',
       url: '/kernel/packages/reconciler/execute-artifacts',
     },

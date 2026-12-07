@@ -16,7 +16,7 @@ import { createCompileChildPath, formatCompileOccurrence } from '../../shared';
 import { flushPendingPathEmissions } from '../leaf';
 import { createTreePositionContext, resolveStructuralAlignmentGuides, transformAlignmentGuides } from '../shared';
 import type { TreeOutputState } from '../shared';
-import type { SubtreeCompileRuntime, SubtreeCompileState } from '../subtree';
+import type { SubtreeCompileRuntime, SubtreeCompileState, SubtreeCompileContext } from '../subtree';
 import { bindScopeOutputAnimations, emitScopeGroup } from './group';
 import type {
   ScopeLayoutPlaceholderContext,
@@ -29,11 +29,15 @@ import type {
 const unusedEnvelope = compileScopeRectangleEnvelope(undefined);
 
 /** 当前契约下，具名、显式形状及依赖自身锚点的放置仍需包络 */
-export const needsScopeEnvelope = (ir: Omit<IRScope, 'children'>, preparation: ScopePlacementPreparation): boolean =>
-  ir.id !== undefined ||
-  ir.boundingShape !== undefined ||
+export const needsScopeEnvelope = (
+  ir: Omit<IRScope, 'children'>,
+  preparation: ScopePlacementPreparation,
+  parent: SubtreeCompileContext,
+): boolean =>
   preparation.preliminaryTransforms === undefined ||
-  preparation.positionTarget !== undefined;
+  preparation.positionTarget !== undefined ||
+  ((!(ir.paintOnly || parent.paintOnly) || parent.collectPaintGeometry === true) &&
+    (ir.id !== undefined || ir.boundingShape !== undefined));
 
 /** 有 scope.id 时注册占位布局，返回后续替换所需的父 namespace frame 深度 */
 const registerScopeLayoutPlaceholder = (
@@ -123,8 +127,9 @@ export const prepareScopeExecution = (
     irPath: createCompileChildPath(locatorPrefix, index),
     onWarn: runtime.state.workspace.diagnosticCollector.collect,
   };
+  const paintOnly = frame.context.paintOnly || ir.paintOnly;
   const preparation = prepareScopePlacement(
-    { type: 'scope', id: canon.style.id, ...canon.transform },
+    { type: 'scope', id: paintOnly ? undefined : canon.style.id, ...canon.transform },
     scopeGeometryContext,
   );
 
@@ -135,8 +140,8 @@ export const prepareScopeExecution = (
     preliminaryTransforms === undefined
       ? transformChains
       : runtime.state.execution.scopeTransformComposer.append(transformChains, preliminaryTransforms);
-  const scopeId = runtime.state.execution.namespaceStack.enterScope(ir.id);
-  const parentFrameDepth = registerScopeLayoutPlaceholder(runtime, ir, { index, frame, scopeId });
+  const scopeId = runtime.state.execution.namespaceStack.enterScope(paintOnly ? undefined : ir.id);
+  const parentFrameDepth = paintOnly ? -1 : registerScopeLayoutPlaceholder(runtime, ir, { index, frame, scopeId });
 
   const didPushNamespaceFrame = ir.localNamespace === true;
   if (didPushNamespaceFrame) {
@@ -144,7 +149,7 @@ export const prepareScopeExecution = (
   }
 
   // ⚡匿名普通分组不读取自身包络；只有命名、显式外框或自身锚点才需要它
-  const needsEnvelope = needsScopeEnvelope(ir, preparation);
+  const needsEnvelope = needsScopeEnvelope(ir, preparation, frame.context);
   const skipChildGeometries = frame.context.skipGeometries === true && !needsEnvelope;
   const retainedChildren = options.selectChildren?.(preparation);
   const state: SubtreeCompileState = retainedChildren ?? {
@@ -160,20 +165,22 @@ export const prepareScopeExecution = (
   let scopeTransforms: Array<Transform> = [];
   let compiledScope: CompiledScope;
 
-  const children = () => {
-    const scopeFrame: SubtreeCompileRuntime = {
-      context: {
-        compositeInput,
-        skipGeometries: skipChildGeometries,
-        layout: layoutContext,
-        transformChains: preliminaryScopeChain,
-        pathPrefix: createCompileChildPath(locatorPrefix, index),
-        ...(semanticOwner === undefined ? {} : { compileOwner: semanticOwner }),
-        inheritance: style,
-      },
-      state,
-    };
+  const scopeFrame: SubtreeCompileRuntime = {
+    context: {
+      compositeInput,
+      skipGeometries: skipChildGeometries,
+      paintOnly: paintOnly && 'group',
+      collectPaintGeometry: !!paintOnly && (needsEnvelope || frame.context.collectPaintGeometry),
+      layout: layoutContext,
+      transformChains: preliminaryScopeChain,
+      pathPrefix: createCompileChildPath(locatorPrefix, index),
+      ...(semanticOwner === undefined ? {} : { compileOwner: semanticOwner }),
+      inheritance: style,
+    },
+    state,
+  };
 
+  const children = () => {
     if (compileNested === undefined) {
       host.compileChildren(ir.children, scopeFrame, false, generatedOccurrence, compositeDepth);
     } else {
@@ -219,9 +226,9 @@ export const prepareScopeExecution = (
       );
     }
 
-    if (!frame.context.skipGeometries)
+    if ((!paintOnly && !frame.context.skipGeometries) || frame.context.collectPaintGeometry)
       frameState.geometries.push(...projectScopeCompileLayouts(ir, intrinsicLayout, state.geometries, scopeTransforms));
-    if (ir.id !== undefined) {
+    if (!paintOnly && ir.id !== undefined) {
       const finalEnvelope =
         scopeTransforms.length === 0
           ? intrinsicLayout
@@ -240,6 +247,7 @@ export const prepareScopeExecution = (
 
   const paths = () => {
     flushPendingPathEmissions(runtime, output, state.paths);
+    if (paintOnly) return;
     captureScopeTargets?.(
       ir,
       runtime.state.execution.namespaceStack,
@@ -282,11 +290,14 @@ export const prepareScopeExecution = (
     for (const warning of bound.diagnostics) runtime.state.workspace.diagnosticCollector.collect(warning);
     const clipRef = emitScopeGroup(runtime, output, compiledScope, {
       scopePrimitives: state.primitives,
+      paintOnly: paintOnly === true ? true : undefined,
+      pointerEvents: ir.pointerEvents ?? frame.context.pointerEvents,
       ordered: retainedChildren !== undefined,
       frame,
       ...(semanticOwner === undefined ? {} : { semanticOwner }),
     });
 
+    if (paintOnly) return;
     frameState.bounds.push(
       ...projectScopeOutputBounds(
         state.bounds,
@@ -302,18 +313,7 @@ export const prepareScopeExecution = (
     paths,
     publish,
     dispose,
-    childFrame: {
-      context: {
-        compositeInput,
-        skipGeometries: skipChildGeometries,
-        layout: layoutContext,
-        transformChains: preliminaryScopeChain,
-        pathPrefix: scopeGeometryContext.irPath,
-        compileOwner: semanticOwner,
-        inheritance: style,
-      },
-      state,
-    },
+    childFrame: scopeFrame,
     get transforms() {
       return scopeTransforms;
     },

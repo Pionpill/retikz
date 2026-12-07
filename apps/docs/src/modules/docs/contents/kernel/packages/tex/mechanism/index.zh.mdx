@@ -1,167 +1,182 @@
 ---
 title: 实现原理
-description: 沿一次公式请求理解 TeX 如何经引擎排版、SVG lowering 与 Core 基线布局生成普通 Scene 图元
+description: 追踪 LaTeX 公式从 Core 文本识别、MathJax SVG 字形降解与基线输出，到缓存失败分流及 React 引擎共享的完整机制
 ---
 
-默认你已读过 [TeX 用法](/kernel/packages/tex)，了解 lowerer 的注入方式。本页追踪一段 `$x^2$` 从 Core 文本输入到 Scene 图元的过程；以引擎已经就绪为主路径，初始化和重复请求另行说明。renderer 如何执行 Scene 不在本页展开。
+<ComponentAlert
+  type="tip"
+  title="阅读前提"
+  description={
+    <>
+      本页假设你已了解 <a href="/kernel/packages/tex">安装与接入</a> 及{' '}
+      <a href="/kernel/packages/tex/configuration">公式配置</a>。下文聚焦引擎就绪后的同步降解链路，以及异步引擎在 React
+      中的共享管理；渲染后端如何绘制普通路径见 <a href="/kernel/packages/render/overview">渲染后端</a>。
+    </>
+  }
+/>
 
-## 整体流程
+Retikz 的公式能力并不是在浏览器 DOM 里嵌套 MathJax 节点，而是在编译期就把 LaTeX 变成 renderer-agnostic 的字形路径与基线度量。这样做让 SVG 与 Canvas 共用同一份几何，同时也保证 `@retikz/core` 零公式依赖。
 
-公式先被识别，再由引擎排版为 SVG，转换为带度量的路径，最后交回 Core 排版。TeX 包拥有中间的排版接入与 SVG 转换；Core 拥有文本入口和 Scene 输出。
+## 跨包主链与契约边界
+
+先看一次就绪状态下的公式请求如何跨越 `@retikz/core` 与 `@retikz/tex` 两个包。图中虚线表示 Core 通过注入的 `TexLowerer` 函数契约调用 Tex，上层 Core 负责文本解析、快照校验与图元输出，下层 Tex 负责缓存、MathJax 排版与 SVG 路径降解：
 
 <ComponentPreview files="tex-overview-flow" mode="simple" type="flow" />
 
-下面沿同一个 `x^2` 公式展开四个阶段。末尾的详细图会把这些阶段对应到真实代码成员；内部成员仅用于读源码，不是新增公共 API。
+两个包之间只通过两份极小契约协作：
 
-<SourceLinks
-  sources={[{ label: '同步 lowerer 的入口与返回值', path: 'packages/kernel/core/src/compile/text/tex.ts' }]}
-/>
-
-## 识别公式
-
-math segment 是文本行中的一个公式片段，与普通文字片段相区别。宿主注入 `lowerTex` 后，Core 才把字符串中的 `$...$` / `$$...$$` 识别为公式片段：前者使用行内（inline）模式，后者使用展示（display）模式。例子中的 `$x^2$` 因此成为公式内容 `x^2` 与 inline 模式；没有 lowerer 时，它仍是普通文字。
-
-调用方也可以直接在结构化文本中声明公式片段，这就是“显式 math segment”，不需要从美元符号中识别。它已经明确要求公式排版，因此缺少 lowerer 时会跳过该片段并报告诊断，而不是退回普通文字。
-
-Core 将公式内容、`displayMode` 和字号传入同步 `TexLowerer`。宿主颜色留到绘制时解析，不参与公式降解。这一步把文本布局与公式引擎隔开，Core 不需要知道 MathJax 如何排版。
-
-本文沿 inline 例子展开；display 模式同样通过 `layoutTextLine()` 调用 lowerer，并把 `displayMode` 传给引擎，不是另一套 SVG 转换链路。
+- **Core 定义的同步回调 `TexLowerer`**：接收公式内容（`tex` 与 `displayMode`）和字号（`fontSize`），同步返回 `LoweredTex | null`。宿主颜色不传入该接口，因此换色不会触发重新排版。
+- **Tex 消费的最小引擎接口 `MathJaxSvgEngine`**：只要求同步的 `convert(tex, { display }) => string`。内置的 `createMathJaxEngine()` 基于可选依赖 `mathjax-full`，采用字面量 dynamic import（支持打包器分包），并在 SVG OutputJax 中启用 `fontCache: 'none'`，使字形以内联路径输出，避免依赖外部字体或全局字体缓存。
 
 <SourceLinks
   sources={[
-    { label: '字符串公式识别与 gating', path: 'packages/kernel/core/src/resolve/text/inline.ts' },
-    { label: '公式片段的 lowering 调用', path: 'packages/kernel/core/src/compile/text/tex.ts' },
+    { label: 'Core 的 TexLowerer 与 LoweredTex 契约', path: 'packages/kernel/core/src/compile/text/tex.ts' },
+    { label: '内置 MathJax 引擎工厂与 optional peer 边界', path: 'packages/kernel/tex/src/mathjax/engine.ts' },
   ]}
 />
 
-## 引擎排版
+## Core 公式识别与门控
 
-这里选择 MathJax 的原因是它能把 TeX 公式排版为 SVG 几何，而不是把公式留成宿主 DOM 文本。内置 engine 使用 SVG output jax，并设置 `fontCache: 'none'`，使返回 SVG 中的字形以路径形式内联；Tex 包随后可把这些轮廓转换为后端中立的路径数据。
+文本进入 Core 布局前，字符串与结构化片段走两条不同但汇合于 `lowerTexSegment()` 的路径：
 
-MathJax 也提供按 package 组合的 TeX 语法能力，正好对应 `profile` 与 `extensions` 的公开配置。`mathjax-full` 作为 optional peer 按需动态加载，不使用公式能力时，Core 和 renderer 都不会依赖或初始化它。
+- **字符串简写**（受 `gatingOn` 门控）：`parseInlineSegments(raw, gatingOn)` 只在宿主注入了 `lowerTex`（即 `gatingOn === true`）时才扫描 `$...$`（行内）与 `$$...$$`（展示）。未注入时直接把整串视作普通文字，避免普通文本里的 `$100` 被误解析；注入后，`\$` 还原为字面美元符，未闭合分隔符起剩余内容回退为普通文字并标记警告，空分隔符不生成公式片段。
+- **显式 `IRMathSegment`**：已在结构化文本里明确声明 `{ tex, displayMode? }`，跳过美元符号扫描。如果此时未注入 `lowerTex`，Core 不会把它降级为普通文字，而是跳过该片段并发出 `TEX_LOWERER_MISSING` 警告。
 
-这并不是把 Retikz 锁定为 MathJax：MathJax 只是内置 engine。只要其它 engine 同步返回本包支持的 SVG 子集，就可以复用同一条 SVG lowering 链路。
-
-Core 只依赖同步的 `TexLowerer`：
-
-```ts
-type TexLowerer = (content: { tex: string; displayMode?: boolean }, style: { fontSize: number }) => LoweredTex | null;
-```
-
-`LoweredTex` 包含按绘制顺序排列的 paths，以及公式的 `width`、`height`、`depth`。每条 path 自带 fill / stroke、透明度和路径命令，因此 Core 可以继续布局和渲染。Tex 包消费的最小 engine 契约是同步的 `MathJaxSvgEngine.convert(tex, { display }) => string`；自定义 engine 必须返回本包支持的 SVG 子集。
-
-`mathjax-full` 因此保持为可选依赖：不使用公式能力的 Core 使用者不会承担 MathJax 包体积。
+无论是行内还是展示模式，识别出的片段都会统一进入 `lowerTexSegment()` 调用同步 `lowerTex(content, { fontSize })`。
 
 <SourceLinks
   sources={[
-    {
-      label: 'MathJax engine 最小抽象与 optional peer 边界',
-      path: 'packages/kernel/tex/src/mathjax/engine.ts',
-    },
-    {
-      label: 'Core 的 TexLowerer 与 LoweredTex 契约',
-      path: 'packages/kernel/core/src/compile/text/tex.ts',
-    },
+    { label: '字符串公式扫描与 gating 逻辑', path: 'packages/kernel/core/src/resolve/text/inline.ts' },
+    { label: '公式片段调用与缺失警告', path: 'packages/kernel/core/src/compile/text/tex.ts' },
   ]}
 />
 
-## 转换字形与度量
+## SVG 字形与度量转换
 
-缓存未命中时，`engine.convert()` 为 `x^2` 生成 SVG 字符串；`lowerMathJaxSvg()` 随后遍历受支持的节点，解析 paint、transform 和 path data，将字形转换为结构化 `PathCommand`。
+缓存未命中时，`engine.convert()` 返回一段 MathJax SVG 字符串，由 `lowerMathJaxSvg()` 拆解为 Core 可直接消费的 `LoweredTex`。下图展示了内部四个主阶段以及 `defs` 索引、涂装上下文两条辅助数据流：
 
-输出 `LoweredTex` 包含按绘制顺序排列的 paths，以及 `width`、`height`、`depth`。公式此时已不再是 TeX 字符串或 SVG 文档，而是 Core 可以测量和发出的路径数据。不支持的节点、样式或变换会拒绝整段公式，不交付部分字形。
+<ComponentPreview files="tex-conversion-flow" mode="simple" type="flow" />
 
-这里不是通用 SVG 导入器：支持的绘制节点包括 `path`、`rect`、`line`、`polygon` 及受限的 `use` 引用，容器包括 `svg`、`g`、`mjx-container`。例如 `text`、`foreignObject`、嵌套 SVG viewport 和 `clip-path` 会被拒绝；可见描边还要求相似变换。自定义 engine 需继续核对下方 SVG lowering 源码中的节点、paint 和变换限制，不能只凭返回了 SVG 就判断兼容。
+这并非通用 SVG 导入器，而是面向 TeX 引擎输出的严格子集降解器。遇到不支持的元素、样式、命令或奇异变换时，会拒绝整段公式并返回失败诊断，绝不输出残缺字形。核心规则有四条：
+
+### 坐标与 1000 em 度量归一化
+
+MathJax SVG 的 `viewBox = [viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight]` 以 `1000` 内部单位对应 `1 em`，且排版基线位于 SVG 坐标系的 `y = 0`（`viewBoxY` 通常为负，代表基线以上的上升高度）。因此 `lowerMathJaxSvg()` 按 `fontScale = fontSize / 1000` 进行换算：
+
+- **几何点映射**：每条路径先乘节点树累积的二维仿射矩阵（复用 `@retikz/math` 的 `multiplyAffine` / `applyAffine`），再经 `pointMapper(x, y) = [(x - viewBoxX) * fontScale, (y - viewBoxY) * fontScale]` 归零到公式局部包围盒左上角。
+- **公式度量**：输出 `width = viewBoxWidth * fontScale`、`height = viewBoxHeight * fontScale`，以及基线以下深度 `depth = (viewBoxY + viewBoxHeight) * fontScale`。
+
+### 元素、路径命令与变换白名单
+
+- **受支持的节点**：容器仅限 `svg`（禁止嵌套 viewport）、`g`、`mjx-container`；可绘制节点仅限 `path`、`rect`、`line`、`polygon` 及引用 `defs` 内带 `id` 的 `<path>` 的 `<use>`（展开时叠加 `<use>` 的 `(x, y)` 平移与目标节点的 `transform`/涂装）。`rect`、`line`、`polygon` 全部展开为标准路径命令。遇到 `text`、`foreignObject`、`clip-path` 等即报 `unsupported-svg`。
+- **路径命令子集**：`parsePathD()` 支持字体轮廓常用的 `M/m`、`L/l`、`H/h`、`V/v`、`C/c`、`S/s`、`Q/q`、`T/t`、`Z/z`（含平滑曲线控制点反射），明确拒绝椭圆弧 `A/a`。
+- **变换与相似描边约束**：`parseSvgTransform()` 仅接受 `translate`、`scale`、`matrix`，且每个可绘制节点的累积矩阵必须有限且非奇异（`isFiniteNonSingularAffine`）。若路径存在可见描边，还必须满足**相似变换**（`getAffineSimilarityScale`），确保 `strokeWidth`、`dashPattern` 与 `dashOffset` 可按单一标量 `scale * fontScale` 精确缩放，避免非均匀缩放扭曲描边宽度。
+
+### 涂装三态与宿主颜色解耦
+
+`resolvePaintContext()` 维护继承自父节点的 `color`、`fill`、`stroke` 与线型上下文，并在根节点用内部符号 `HOST_COLOR` 作为 `color` 哨兵（默认 `fill: 'currentColor'`、`stroke: 'none'`）。物化到 `LoweredTexPaint` 时形成三种状态：
+
+| `LoweredTexPaint` | 来源                                                     | 最终颜色决定时机                         |
+| ----------------- | -------------------------------------------------------- | ---------------------------------------- |
+| `none`            | 属性为 `'none'` 或 `strokeWidth === 0`                   | 不绘制该通道                             |
+| `currentColor`    | 属性为 `'currentColor'` 且上下文未遇到显式 `color`       | 留到 Core 输出时绑定宿主文字颜色         |
+| `color`           | 显式色值，或公式内 `\color{...}` 覆盖后的 `currentColor` | 固化在 `LoweredTex` 中，不受宿主改色覆盖 |
+
+这一三态设计让**同一公式在宿主换色时无需重新排版**，同时保留公式内部 `\color{red}` 等局部着色。
+
+### 容器透明度拒绝策略
+
+单个可绘制节点上的 `opacity` 允许与父级累乘；但如果某个容器（如 `<g opacity="0.5">`）包含超过 1 个可绘制后代（`countDrawableNodes(node) > 1`），降解器会直接报 `unsupported-svg`。这是因为把组透明度简单下推到多个重叠子路径会产生不同的 Alpha 合成结果，而 `LoweredTexPath` 输出的是扁平路径列表。
 
 <SourceLinks
   sources={[
-    { label: 'SVG 遍历与公式度量', path: 'packages/kernel/tex/src/svg/lower-mathjax-svg.ts' },
-    { label: 'path data 转换', path: 'packages/kernel/tex/src/svg/path-d.ts' },
+    { label: 'SVG 树遍历、涂装三态与度量计算', path: 'packages/kernel/tex/src/svg/lower-mathjax-svg.ts' },
+    { label: 'SVG transform 仿射解析', path: 'packages/kernel/tex/src/svg/matrix.ts' },
+    { label: 'SVG path d 解析与点变换', path: 'packages/kernel/tex/src/svg/path-d.ts' },
   ]}
 />
 
-## 基线布局与输出
+## 基线对齐与图元输出
 
-基线是同一行文字和公式对齐的参考线，不是包围框底边。`height` 表示从公式底部到顶部的总高度，包含基线以下部分，`depth` 表示基线以下的部分，所以基线上方空间是 `height - depth`。例如某个公式总高 12、下探 3，就需要基线上方 9、下方 3 的空间；这只是度量示例，不是 `x^2` 的固定尺寸。
+Core 收到 `LoweredTex` 后并不会无条件信任外部 provider，而是先后执行两步收口：
 
-`layoutTextLine()` 校验并冻结 lowering 结果，将 `height - depth` 作为基线上方高度，并将 `depth` 纳入基线下方空间。例子中的上标因此参与整行布局，而不是在 renderer 中额外定位。
+1. **快照脱离与契约校验**：`snapshotLoweredTex()` 将结果做 JSON 深拷贝快照，确保 `width`、`height`、`depth` 及每条路径的 `strokeWidth` 均非负，且满足 `depth <= height`。违反约束会立即抛出 Core 契约错误，避免自定义 lowerer 污染布局。
+2. **基线定位与图元发出**：文本行布局把 `height - depth` 计为基线以上高度（ascent），把 `depth` 计为基线以下深度（descent），使公式与同行的普通文字在基线上自然对齐。随后 `emitTexPrimitive()` 将每条 `LoweredTexPath` 物化为 `PathPrimitive`（此时才把 `currentColor` 替换为宿主文字色、将路径透明度与宿主透明度相乘），再装入一个带平移 `[originX, baselineY - (height - depth)]` 的 `GroupPrimitive`。
 
-Core 把每条字形路径发为 `PathPrimitive`，用带基线平移的 `GroupPrimitive` 放入文本行。公式颜色等 paint 在这个边界结合宿主样式处理；renderer 最终只看到普通 Scene 图元，无需理解 TeX、MathJax 或 SVG。
+到达这一步，公式已经完全变成普通 Scene 图元，SVG 与 Canvas 渲染器无需任何公式特判逻辑。
 
 <SourceLinks
-  sources={[{ label: '公式基线平移与 PathPrimitive 发出', path: 'packages/kernel/core/src/compile/text/tex.ts' }]}
+  sources={[{ label: '快照校验与 emitTexPrimitive 图元输出', path: 'packages/kernel/core/src/compile/text/tex.ts' }]}
 />
 
 ## 缓存、失败与重试
 
-公式在文本重排、组件重渲染或同一内容多次出现时可能被重复 lowering。缓存保存完整的 `LoweredTex`，命中后同时跳过 MathJax 的 `engine.convert()` 排版，以及 SVG 节点、path data 和 transform 到 `PathCommand` 的解析与归一化；它解决的是这两段重复计算的成本，而不是只针对其中一个步骤。
+文本重排、交互重绘或图中多处出现相同公式时，重复执行 `engine.convert()` 与 SVG 解析开销明显。`createLowerTex()` 为每个 lowerer 实例维护一份内存 `Map`，缓存键为 `JSON.stringify([style.fontSize, content.displayMode ?? false, content.tex])`——注意不包含宿主颜色，改色仍可命中缓存。
 
-下图只说明一次公式请求如何命中缓存，或经 MathJax 解析后把结果回写缓存：
+下图展示了单次请求如何区分缓存命中、确定性结果回写，以及瞬态异常跳过缓存：
 
 <ComponentPreview files="tex-lower-cache" mode="simple" type="flow" />
 
-`createLowerTex` 为每个 lowerer 建立内存缓存，key 包含 TeX source、inline / display 模式和字号。宿主改色不产生新的字形缓存；公式源码中的显式颜色仍保留。成功结果与确定性的 MathJax / SVG 失败会缓存；`engine.convert` 抛出的异常视为瞬态失败，不缓存，下一次调用仍可重试。每次公开 lowering 失败都会调用最新的 `onDiagnostic`。
+缓存与失败诊断遵循两条关键不变量：
 
-失败诊断有两层：Tex lowerer 通过 `onDiagnostic` 报告具体原因；Core 收到 `null` 后报告统一的 `TEX_INVALID`，表示该公式无法参与布局。因此一次失败可能分别出现在两个诊断通道，不代表发生了两次独立失败。
+- **确定性结果缓存，瞬态异常不缓存**：成功产出的 `LoweredTex`，以及确定性的 MathJax 解析错误（SVG 含 `data-mml-node="merror"`）和 SVG 降解失败（`unsupported-svg` / `malformed-svg`）都会写入缓存；唯独 `engine.convert()` 抛出的运行时异常归类为 `engine-error` 且 `cacheable: false`，不写入缓存，下一次调用可直接重试。
+- **双通道诊断与命中重报**：Tex 层每次失败都会回调 `onDiagnostic(diagnostic)`——即便命中了失败缓存，也会再次触发当前最新的 `onDiagnostic`；同时 lowerer 返回 `null`，Core 收到后发出统一的 `TEX_INVALID` 警告并跳过该片段。一次公式失败同时出现在两层诊断通道中属于正常设计，分别承载“底层具体原因”与“布局跳过通知”。
 
-表中的“错误节点”指返回的 SVG 中含有 MathJax 的 `data-mml-node="merror"` 标记，不是 engine 返回了另一种数据类型。
+下表汇总从 Core 门控到 Tex 降解全链路的可观察结果：
 
-| 场景                               | 可观察结果                                                                                             |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| 未注入 lowerer 的字符串公式        | `$...$` / `$$...$$` 保持普通文字，不进入公式解析                                                       |
-| 未注入 lowerer 的显式 math segment | 跳过该片段并报告 `TEX_LOWERER_MISSING`；同一行的 text segment 继续渲染                                 |
-| MathJax 返回错误节点               | lowerer 返回 `null`，报告 `mathjax-error`，Core 再报告 `TEX_INVALID`；该确定性失败会缓存               |
-| SVG 不支持或格式错误               | 拒绝整段公式，报告 `unsupported-svg` 或 `malformed-svg`，Core 再报告 `TEX_INVALID`；该确定性失败会缓存 |
-| `engine.convert` 抛出异常          | lowerer 返回 `null`，报告 `engine-error`，Core 再报告 `TEX_INVALID`；该瞬态失败不缓存                  |
+| 场景                             | Tex 层可观察结果                                               | Core 层可观察结果                    |
+| -------------------------------- | -------------------------------------------------------------- | ------------------------------------ |
+| 未注入 `lowerTex` 的字符串公式   | 不调用 lowerer                                                 | `$...$` / `$$...$$` 保留为普通文字   |
+| 未注入 `lowerTex` 的显式公式片段 | 不调用 lowerer                                                 | 跳过片段并报告 `TEX_LOWERER_MISSING` |
+| MathJax 输出 `merror` 节点       | 返回 `null`，上报 `mathjax-error`（写入缓存，命中仍回调）      | 跳过片段并报告 `TEX_INVALID`         |
+| SVG 含不支持特性或结构畸形       | 拒绝整段，上报 `unsupported-svg` / `malformed-svg`（写入缓存） | 跳过片段并报告 `TEX_INVALID`         |
+| `engine.convert()` 抛出异常      | 返回 `null`，上报 `engine-error`（**不缓存**，允许后续重试）   | 跳过片段并报告 `TEX_INVALID`         |
 
 <SourceLinks
   sources={[
-    {
-      label: 'TeX lowering 缓存与失败结果',
-      path: 'packages/kernel/tex/src/lower/lower-tex.ts',
-    },
+    { label: 'lowerer 缓存编排与失败分类', path: 'packages/kernel/tex/src/lower/lower-tex.ts' },
+    { label: '一步初始化失败诊断包装', path: 'packages/kernel/tex/src/lower/create-mathjax.ts' },
   ]}
 />
 
-## 引擎初始化
+## React 引擎共享与生命周期
 
-以下是主流程开始前的异步准备，不是每次公式转换都执行一次。准备好 lowerer 后，每次公式 lowering 仍是同步调用。
-
-`@retikz/tex/react` 导出的 `useLowerTex` 只服务 React。它以最终生效的 extension 集合作为共享 MathJax engine 的 key；Vanilla 调用方自行 `await createMathJaxLowerTex()` 并注入 `compile.lowerTex`。
-
-宿主负责连接准备与编译：React 在 hook 就绪后将返回的 lowerer 放入 compile 配置；Vanilla 等待创建完成后再用该 lowerer 编译。需要首次输出就包含公式时，应等待就绪再提交该次编译；如果提前在没有 lowerer 的情况下编译，则遵循上面的普通字符串／显式片段分支，并不会自动等待引擎。
+在同步降解开始前，内置 MathJax 引擎需要异步加载 `mathjax-full` 分包。Vanilla 宿主直接 `await createMathJaxLowerTex()` 或 `await createMathJaxEngine()` 即可；React 宿主则通过 `@retikz/tex/react` 的 `useLowerTex()` 衔接异步准备与组件生命周期：
 
 <ComponentPreview files="tex-react-lifecycle" mode="simple" type="flow" />
 
-切换集合时，hook 立即进入 `loading` 并清空旧 lowerer；已卸载或过期请求的异步结果不会写回。`mathjax-full` 缺失或 engine 初始化失败时，hook 返回 `error` 并删除共享失败项，使后续挂载可以重试。
+`useLowerTex()` 内部有四处面向真实 React 场景的防竞态与共享细节：
+
+1. **按规范化扩展集合共享引擎 Promise**：先通过 `resolveMathJaxExtensions(options)` 把 `profile` 与 `extensions` 规范化、去重并按固定顺序拼接为 `engineKey`，再以该键索引模块级 `engineEntries` Map。页面上多个组件使用等价配置（例如 `{ profile: 'math' }` 与显式列出全部 9 项扩展）时，只会初始化一份 MathJax 引擎。
+2. **引擎共享、缓存与回调隔离**：共享引擎就绪后，每个 Hook 实例会调用 `createLowerTex(engine)` 持有自己的 lowerer 缓存，并通过 `diagnosticRef` 间接转发 `onDiagnostic`——父组件每次渲染传入新的内联回调不会重建引擎或触发重新加载。
+3. **Render 期同步 `loading` 门控与过期丢弃**：当 `engineKey` 变化时，Hook 在返回前同步判断 `stateEntry.key === engineKey`，不匹配立即返回 `{ status: 'loading' }`，避免切配置的那一帧把旧 lowerer 泄露给新渲染；同时通过 `isEffectActive` 标志丢弃已卸载或过期请求的异步结果。
+4. **失败去重上报与自动重试**：引擎初始化失败时，共享桶条目会在 `promise.catch` 中自动从 `engineEntries` 删除，让后续重新挂载或切换回来时能够重新尝试加载；同批等待同一个失败 Promise 的多个组件都会进入 `{ status: 'error', diagnostic }`，但借助条目上的 `diagnosticReported` 标记，整个失败批次只会触发一次 `onDiagnostic`。
 
 <SourceLinks
   sources={[
-    {
-      label: 'React engine 共享与生命周期',
-      path: 'packages/kernel/tex/src/react/use-lower-tex.ts',
-    },
-  ]}
-/>
-
-## 完整实现流程
-
-下图展开前面的四个阶段，表示引擎就绪且缓存未命中的一次成功请求。缓存命中直接返回已有 `LoweredTex`，跳过引擎排版与 SVG 转换；失败分支见前文。图中的 `layoutTextLine()` 在调用 lowerer 和接收结果两个位置出现，属于同一次文本布局调用。
-
-<ComponentPreview files="tex-conversion-flow" mode="simple" type="flow" />
-
-建议先读 `createLowerTex()` 看请求编排与缓存，再进入 `lowerMathJaxSvg()` 和 path parser，最后回到 Core 的 `layoutTextLine()` 看度量如何变成图元。异步初始化单独从 `useLowerTex` 阅读。
-
-<SourceLinks
-  sources={[
-    { label: '1. 请求编排', path: 'packages/kernel/tex/src/lower/lower-tex.ts' },
-    { label: '2. SVG lowering', path: 'packages/kernel/tex/src/svg/lower-mathjax-svg.ts' },
-    { label: '3. Core 输出', path: 'packages/kernel/core/src/compile/text/tex.ts' },
+    { label: 'profile 规范化与分包动态加载', path: 'packages/kernel/tex/src/mathjax/profiles.ts' },
+    { label: 'React 共享引擎池与生命周期管理', path: 'packages/kernel/tex/src/react/use-lower-tex.ts' },
   ]}
 />
 
 ## 延伸阅读
 
 <LinkedSections
-  items={[{ title: '编译流程', description: '理解输入契约与最终结果', url: '/kernel/packages/core/compilation' }]}
+  items={[
+    {
+      title: '公式配置',
+      description: '配置 profile 与扩展集合、监听诊断或接入自定义引擎',
+      url: '/kernel/packages/tex/configuration',
+    },
+    {
+      title: '编译 / 编译流程',
+      description: '从全局视角了解 Core 输入契约、文本布局与 Scene 产出',
+      url: '/kernel/packages/core/compilation',
+    },
+    {
+      title: 'API 参考',
+      description: '查阅 @retikz/tex 全部公开函数、类型与错误码定义',
+      url: '/kernel/packages/tex/reference',
+    },
+  ]}
 />

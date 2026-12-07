@@ -1,4 +1,4 @@
-import type { CompositeInputBinding, CoreProviderContribution, IRChild } from '@retikz/core';
+import type { CompositeInputBinding, CoreProviderContribution, IRChild, IRElementParticipation } from '@retikz/core';
 
 import type { InputChild } from '../scene';
 
@@ -75,6 +75,7 @@ export type InputEmbed<TProps = Record<string, unknown>> = Readonly<{
   props: TProps;
   authoring?: unknown;
 }> &
+  IRElementParticipation &
   BoundEmbed;
 
 /** 已在构造边界完成配对的异构嵌入输入 */
@@ -87,9 +88,13 @@ export const embed = <TProps>(
     props: TProps;
     id?: string;
     authoring?: unknown;
-  }>,
+  }> &
+    IRElementParticipation,
 ): InputEmbed<TProps> => {
-  const node: Pick<InputEmbed<TProps>, 'type' | 'id' | 'authoring' | 'adapter' | 'props'> = {
+  const node: Pick<
+    InputEmbed<TProps>,
+    'type' | 'id' | 'authoring' | 'adapter' | 'props' | 'paintOnly' | 'pointerEvents'
+  > = {
     ...config,
     type: 'embed',
   };

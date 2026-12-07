@@ -1,16 +1,15 @@
 import type { CompositeCompileContext, CompositeCompileResult, LayoutChildResult } from '@retikz/core';
 import { LayoutAxisProposalKind } from '@retikz/core';
-import type { LayoutProbeChild, PairedFlowItem, PairedFlowPlan } from '@retikz/layout/compose';
+import type { LayoutProbeChild, PairedFlowItem, PairedFlowPlan } from '@retikz/layout';
 import {
   LayoutAxisSizeKind,
   contentRectOf,
   measureLayoutChild,
-  resolveLayoutSpacing,
   resolvePairedFlowIntrinsicMainProfile,
   resolvePairedFlowPlan,
   translatePairedFlowPlan,
   unionLayoutArtifactRects,
-} from '@retikz/layout/compose';
+} from '@retikz/layout';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../shared/errors';
 import { LegendContentKind, LegendDirection } from './constants';
@@ -103,7 +102,7 @@ const compileLegendRamp = (
   });
 
   const localStructure = createLegendRampStructure(ramp, sampleMeasured.natural, measuredTicks);
-  const padding = resolveLayoutSpacing(node.padding);
+  const padding = node.padding;
   const paddingX = paddingAxisSize(padding, 'x');
   const paddingY = paddingAxisSize(padding, 'y');
 
@@ -206,7 +205,7 @@ export const compileLegend = (
     };
   });
 
-  const padding = resolveLayoutSpacing(node.padding);
+  const padding = node.padding;
   const paddingX = paddingAxisSize(padding, 'x');
   const paddingY = paddingAxisSize(padding, 'y');
   const hasBody = measured.length > 0;

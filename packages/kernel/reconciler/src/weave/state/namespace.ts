@@ -114,6 +114,20 @@ export class WeaveNameIndex {
     previousCandidate?: (index: number, entry: CompositeEntry) => number,
   ): WeaveNameBinding | undefined {
     const read = committed ? readWeaveCurrent : readWeaveCandidate;
+    // 声明属于最近的本地命名空间；即使越过该边界，纯绘制祖先仍阻止名称发布
+    const publishedNamespaceOf = (entry: WeaveEntry): WeaveScopeEntry | WeaveRoot | undefined => {
+      const own = read(entry).origin.own;
+      if ('paintOnly' in own && own.paintOnly) return;
+      let parent = read(entry).parent;
+      let local: WeaveScopeEntry | undefined;
+      while (parent.type !== 'root') {
+        const state = read(parent);
+        if (state.origin.own.paintOnly) return;
+        if (state.origin.own.localNamespace) local ??= parent;
+        parent = state.parent;
+      }
+      return local ?? parent;
+    };
     let namespace = this.namespaceOf(query.consumer, committed);
     const parent = read(query.consumer).parent;
     let boundary =
@@ -133,7 +147,7 @@ export class WeaveNameIndex {
       let authored: WeaveNameBinding | undefined;
       for (const entry of this.declarations.get(query.name) ?? []) {
         if (
-          this.namespaceOf(entry, committed) !== namespace ||
+          publishedNamespaceOf(entry) !== namespace ||
           !withinBoundary(this.paths.get(entry)!) ||
           (authored !== undefined && this.compare(this.paths.get(entry)!, this.paths.get(authored.entry)!) <= 0)
         )
@@ -162,7 +176,7 @@ export class WeaveNameIndex {
         }
         cursor--;
         if (authored !== undefined && this.compare(path, this.paths.get(authored.entry)!) < 0) break;
-        if (this.namespaceOf(entry, committed) !== namespace) continue;
+        if (publishedNamespaceOf(entry) !== namespace) continue;
         const bindings = generatedBindings(entry);
         for (let index = bindings.length - 1; index >= 0; index--) {
           const binding = bindings[index];

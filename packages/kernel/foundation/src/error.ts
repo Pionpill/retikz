@@ -2,10 +2,13 @@ import type { ValueOf } from './types';
 
 /**
  * Retikz 结构化错误的构造参数
- * @template TCode 错误分类代码的字符串类型
- * @template TDetails 与错误代码关联的结构化详情类型
+ * @template TCode 错误分类代码的字符串类型，默认为 `string`
+ * @template TDetails 与错误代码关联的结构化详情类型，默认为只读字符串键值记录
  */
-export type RetikzErrorOptions<TCode extends string, TDetails extends Readonly<Record<string, unknown>>> = Readonly<{
+export type RetikzErrorOptions<
+  TCode extends string = string,
+  TDetails extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>,
+> = Readonly<{
   /** 错误分类代码 */
   code: TCode;
   /** 面向调用方的错误消息 */

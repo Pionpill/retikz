@@ -1,0 +1,102 @@
+---
+title: Implementation
+description: Inspect how @retikz/vanilla routes inputs, performs single-pass copy-on-write normalization, enforces session and layer transactions, and wires DOM targets
+---
+
+`@retikz/vanilla` stays intentionally compact around three internal paths: **single-pass authoring normalization** (`normalize/`), **framework-neutral sessions and layer stacks** (`runtime/`), and **browser render targets and views** (`dom/`). This page explains how those layers cooperate while keeping the root entry SSR-safe and reusable by `@retikz/react` and other framework adapters.
+
+## Input routing and DOM isolation
+
+Callers can enter Vanilla at three abstraction levels without redundant conversion work:
+
+<ComponentPreview files="vanilla-pipeline" mode="simple" type="flow" />
+
+- **Distinguishing `InputScene` from `IRScene`**: `isInputScene(input)` checks `input.version === undefined`. `InputScene` forbids `version?: never` at the type level while every valid Core `IRScene` carries a `version`, so routing needs zero structural scanning.
+- **Why the root entry stays SSR-safe**: `src/index.ts` imports nothing from `src/dom/`. The only code capable of touching browser globals is `createDefaultTextMeasurer()` inside `runtime/runtime.ts`, which defers `document.createElement('canvas').getContext('2d')` until text is actually measured and falls back to Core's `fallbackMeasurer` whenever `document` or a 2D context is absent.
+
+## Single-pass normalization and structural sharing
+
+`normalizeScene()` produces Core `IRScene` plus three companion outputs in one preorder traversal without building an intermediate AST or walking the tree twice:
+
+<ComponentPreview files="vanilla-normalize-flow" mode="simple" type="flow" />
+
+### Context paths and copy-on-write
+
+During traversal, `SceneNormalizeContext` advances three distinct paths in parallel:
+
+- `path`: The **scene identity path** built from named ancestor `Scope` IDs and the current `embedId`, passed via `InputEmbedContext.identityPath` so domain widgets derive deterministic internal IDs independent of which layer hosts the scene.
+- `sourcePath`: The **authoring site path** (for example `children[0].scope.children[2].embed`). Anonymous `InputEmbed` nodes derive a runtime-only identity `__retikz-embed:${sourcePath}:${kind}`, and repeated calls to `context.normalizeChildren()` on the same embed use `embedSlotSourcePath()` to distinguish subsequent slots as `.embed.slots[slotIndex]`.
+- `runtimePath`: The **Source IR property path** (such as `['children', 0, 'children', 2]`). Every relative binding returned in `InputEmbedContribution.runtimeInputs` is prefixed with `ctx.runtimePath` so it aligns with the resulting `IRScene`.
+
+For built-in primitives and containers, `normalizeChild()` minimizes allocations:
+
+1. Namespaced Core Composite IR nodes pass through untouched;
+2. `InputPath` invokes `normalizePath()` only when carrying `authoring`, `way`, a string `arrow`, or any step with a string target shorthand; pure IR paths pass through unchanged;
+3. `InputScope` uses copy-on-write—it iterates `children` once and clones the array or scope container only when at least one child changed reference or the scope itself carries `authoring`;
+4. `InputNode` and `InputCoordinate` destructure to strip `authoring` only when that key is present;
+5. After `normalizeEmbed()` calls `adapter.lower()`, any outer `paintOnly` or `pointerEvents` on `InputEmbed` are shallow-merged onto `contribution.node` so domain adapters do not need to forward them.
+
+### Shared `way` parsing and binding resolution
+
+Operator reduction lives in the generic `parseWayWithTargets<TTarget, TControl, TAxisTarget>(way, adapter)`. It enforces minimum length, non-operator start, conflicting operator keys, infix operands, and label rules while delegating position decoding to `adapter`. Vanilla's `parseWay()` simply passes `parseTargetSugar` and `parseAxisLineTarget`; domain packages such as `@retikz/graph-vanilla` and `@retikz/plot-vanilla` reuse the exact same parser so `way` grammar behaves identically across packages.
+
+After normalization, `bindInputCompileOptions(ir, bindings, compileOptions)` resolves all `contributions` through Core's `resolveCoreProviderDependencies()` and merges authored `runtimeInputs` with any explicit `compileOptions.compositeInputs` via `createCompositeInputBindings(ir, ...)`. It always returns a fresh shallow options object without mutating the session's `baseCompile`.
+
+<SourceLinks
+  sources={[
+    {
+      label: 'Single-pass InputScene normalization entry',
+      path: 'packages/kernel/vanilla/src/normalize/scene/normalize.ts',
+    },
+    {
+      label: 'Child dispatch, Scope copy-on-write, and embed lowering',
+      path: 'packages/kernel/vanilla/src/normalize/scene/children.ts',
+    },
+    { label: 'Generic way operator reducer', path: 'packages/kernel/vanilla/src/normalize/element/path/way.ts' },
+    { label: 'Provider dependency and runtime input binding', path: 'packages/kernel/vanilla/src/runtime/runtime.ts' },
+  ]}
+/>
+
+## Transactional boundaries across sessions, stacks, and views
+
+`SceneRuntime`, `LayerStack`, and `SceneView` all uphold one invariant: **a new frame becomes externally visible only after compilation and commit target updates both succeed**.
+
+<ComponentPreview files="vanilla-session-transaction" mode="simple" type="flow" />
+
+### `SceneRuntime` target wrapping and three-phase diagnostics
+
+When `createTarget` is passed to `SceneRuntime`, the runtime wraps it via `createCommitTarget()` into a lazy `ReconcilerCommitTarget`:
+
+1. `createTarget()` runs on the first `prepare`, and `assertActive()` guards both `prepare` and `commit` so a disposed runtime never writes to host targets;
+2. `publish()` updates `this.committedResult` and notifies `listeners` only when `SceneReconciler` returns a new snapshot reference (`committed !== this.committedResult`);
+3. Exceptions are recorded in a private `failures` queue by phase: `normalize` (normalization or binding errors during `replace(InputScene)`) and `publish` (compilation or target commit failures) record a diagnostic and rethrow, whereas `subscribe` (a listener throwing) records a diagnostic **without rolling back the committed frame** or blocking remaining listeners. Calling `diagnostics()` drains `failures` followed by `reconciler.diagnostics()`.
+
+### `LayerStack` atomicity and reuse rules
+
+`LayerStack` orchestrates independent `SceneRuntime` instances with four safeguards:
+
+- **Reentrancy guard**: Every mutating method (`replace`, `replaceLayer`, `setLayerOrder`, `removeLayer`) runs inside `edit()`, which blocks nested edits with `this.editing` and coalesces multi-step changes into a single `publish()`;
+- **All-or-nothing stack replacement**: `replace(layers)` builds a candidate map of new `SceneRuntime` instances first; if any layer fails, all newly created candidates are disposed and the existing stack remains untouched;
+- **Config-aware single-layer reuse**: `replaceLayer(input)` compares merged defaults via `compareProperties(previous.options, options, { depth: 2 })` from `@retikz/foundation`; matching defaults reuse the existing `SceneRuntime` via `replace()`, while changed defaults construct a new session before disposing the previous one;
+- **Child-session forwarding**: Each layer entry subscribes to its `SceneRuntime` so direct updates through `stack.get(name)` refresh that entry's snapshot and publish to stack subscribers whenever the stack is neither `editing` nor `disposed`.
+
+### Wiring `SceneView` to `RenderTarget`
+
+`SceneView` in `@retikz/vanilla/dom` maintains no parallel compilation state machine—it attaches a `RenderTarget` directly through `SceneRuntime`'s `createTarget` hook:
+
+1. `createDomRenderTarget()` takes a `() => createRenderConfig(...)` callback, so every `replace()`, `hydrate()`, or `prefers-reduced-motion` `updateTarget()` call reads the latest `currentAnimation` and `handlerContributions`;
+2. `view.replace(source, options?)` snapshots `previousAnimation` before calling `runtime.replace(source)`, runs `updateHostSize()` and `syncMotionSubscription()` only after commit succeeds, and restores `currentAnimation` on any failure;
+3. `view.hydrate()` and handle `dispose()` pass through `commitHandlers()`, which swaps `handlerContributions`, calls `runtime.updateTarget()`, and restores the previous list if commit throws;
+4. `updateHostSize()` adapts by backend: SVG sets `width` and `height` attributes directly, whereas Canvas writes `contain: size`, `contain-intrinsic-size`, and `aspect-ratio` so CSS layout respects logical aspect ratio without sacrificing high-DPR backing buffers or overwriting caller CSS dimensions.
+
+<SourceLinks
+  sources={[
+    {
+      label: 'SceneRuntime transactional publish and diagnostics',
+      path: 'packages/kernel/vanilla/src/runtime/runtime.ts',
+    },
+    { label: 'LayerStack atomic replacement and reuse', path: 'packages/kernel/vanilla/src/runtime/layers.ts' },
+    { label: 'SceneView transaction handling and host sizing', path: 'packages/kernel/vanilla/src/dom/view.ts' },
+    { label: 'createDomRenderTarget and DPR normalization', path: 'packages/kernel/vanilla/src/dom/target.ts' },
+  ]}
+/>

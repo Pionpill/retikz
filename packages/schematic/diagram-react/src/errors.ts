@@ -1,4 +1,4 @@
-import type { ValueOf } from '@retikz/foundation';
+import type { RetikzErrorOptions, ValueOf } from '@retikz/foundation';
 import { RetikzError } from '@retikz/foundation';
 
 /** Diagram React 按 authoring 模块分类的稳定错误码 */
@@ -26,22 +26,15 @@ export type RetikzDiagramReactErrorDetails = Readonly<{
 }>;
 
 /** 创建 Diagram React 错误所需的参数 */
-export type RetikzDiagramReactErrorOptions = Readonly<{
-  /** 稳定错误码 */
-  code: RetikzDiagramReactErrorCode;
-  /** 面向调用方的错误消息 */
-  message: string;
-  /** 与错误码关联的结构化详情 */
-  details: RetikzDiagramReactErrorDetails;
-  /** 导致当前错误的原始异常或值 */
-  cause?: unknown;
-}>;
+export type RetikzDiagramReactErrorOptions = RetikzErrorOptions<
+  RetikzDiagramReactErrorCode,
+  RetikzDiagramReactErrorDetails
+>;
 
 /** Diagram React authoring 的统一结构化错误 */
 export class RetikzDiagramReactError extends RetikzError<RetikzDiagramReactErrorCode, RetikzDiagramReactErrorDetails> {
   /** 创建 authoring 错误，保留失败详情与原始异常 */
   constructor(options: RetikzDiagramReactErrorOptions) {
     super(options);
-    this.name = 'RetikzDiagramReactError';
   }
 }

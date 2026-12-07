@@ -30,7 +30,7 @@ description: 把渲染目标无关的 Scene 落到 SVG / Canvas，并以 session
 
 ### Scene 快照
 
-`SceneCommit`、`SceneOutputPatch` 和 `SceneBinding` 从 `@retikz/reconciler` 导入。快照以绘制树前序绑定图元身份及语义归属；增量消息用 `baseRevision` 指定当前基线，`revision` 指定下一版本。运行时读取的 `SceneRuntimeSnapshot` 属于 `@retikz/render/runtime`。
+`SceneCommit`、`SceneOutputPatch`、`SceneRootPatch` 和 `SceneBinding` 从 `@retikz/reconciler` 导入。快照以绘制树前序绑定图元身份及语义归属；增量消息用 `baseRevision` 指定当前基线，`revision` 指定下一版本，并通过 `patches` 传递有序图元变更、通过可选 `root` 传递场景根级变更（`layout` / `resources` / `animations`）。运行时读取的 `SceneRuntimeSnapshot` 属于 `@retikz/render/runtime`。
 
 `SceneIdentity` 只包含 `path`。比较身份时按顺序逐段比较，不把路径拼成字符串。拓扑节点的 `identity` 标识具体图元，`semanticOwner` 标识生成它的语义实体；同一实体生成的多个图元共享后者。
 

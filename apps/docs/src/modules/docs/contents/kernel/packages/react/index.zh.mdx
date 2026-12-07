@@ -1,26 +1,166 @@
 ---
 title: React 适配 · react
-description: 浏览 @retikz/react 的 JSX 作者 API 与渲染接入
+description: 用 React JSX 声明 Retikz 图形、通过上下文配置默认主题与渲染策略，并在客户端增量驱动 SVG 或 Canvas 宿主
 ---
 
-`@retikz/react` 将 React JSX 作者输入编译并接入 Kernel 的渲染能力。
+`@retikz/react` 是 Retikz 面向 React 应用的官方适配器。你可以像写普通组件树一样组合 `<Layout>`、`<Node>`、`<Path>`、`<Draw>` 与 `<Scope>`，本包在收集阶段将 JSX 同步转换为 `@retikz/vanilla` 的 `InputScene`，再把 Vanilla 编译与增量提交的结果接入 React 的 SVG / Canvas 宿主生命周期。
 
-React Layout 的交互挂载默认保留增量会话。一次声明更新中的可定位增、改、删和重排合成一个输入批次；仅更换渲染配置时不重新编译。根级配置、Definition 或当前输入批次无法表达的 Composite 插入或直接删除仍用完整替换。显式 full 模式保持全量更新。
+下面的结构总览图展示 `@retikz/react` 如何只通过单一根入口对外暴露三层子模块，并直接复用上游 Vanilla、Reconciler 与 Render 的公开能力：
 
-## 职责一览
+<ComponentPreview files={['react-package-overview', 'react-package-overview.i18n.ts']} mode="simple" type="code" />
 
-| 文档 | 职责                              | 适合何时查阅              |
-| ---- | --------------------------------- | ------------------------- |
-| 概览 | React 组件、JSX 编译与 Scene 输出 | 在 React 应用中创建图形时 |
+## 定位与包边界
 
-## 文档
+<ComponentAlert
+  type="tip"
+  title="架在 Vanilla 之上的薄适配层"
+  description="@retikz/react 与 @retikz/vanilla 不是平行实现：IR 契约与编译语义归 @retikz/core，输入归一化、会话管理与 DOM 渲染目标归 @retikz/vanilla，增量协调归 @retikz/reconciler，底层绘制与水合归 @retikz/render。@retikz/react 只负责三件事：① JSX 标记组件与同步收集；② React Context 默认值注入与事件旁路提取；③ React 宿主生命周期与增量批次桥接。"
+/>
+
+观察下面从声明到宿主的完整链路——JSX 子树与直传 `IRScene` 两条输入如何汇入同一套 Vanilla `SceneRuntime`，而 `on<Event>` 回调则走事件旁路，不会污染可序列化的 IR：
+
+<ComponentPreview files="/kernel/packages/react/mechanism/react-pipeline" mode="simple" type="flow" />
+
+理解 `@retikz/react` 的设计，抓住三条边界即可：
+
+- **标记组件不渲染 DOM**：`<Node>`、`<Path>`、`<Scope>`、`<Coordinate>`、`<Step>` 等组件本身都返回 `null`，只携带稳定的 `KernelDisplayName` 供收集器识别。图形不经过浏览器 CSS 布局，确保同一张图在 React、Vanilla 或 JSON IR 中语义完全一致。
+- **官方一等框架，同时作为适配参考**：Retikz 将维护重心集中在 React，不另行发布 Vue、Svelte 等官方框架包；社区适配器只要把模板或组件树收集为相同的 `InputScene` 并复用 `@retikz/vanilla` 与 `@retikz/vanilla/dom` 的 `createDomRenderTarget`，就能获得一致的编译与渲染行为。
+- **领域包独立扩展，不耦合进本包**：Plot、Table、Diagram、Layout 等高层领域组件留在各自独立的 Tier 2 React 包中，通过本包提供的静态嵌入协议接入收集器（详见[JSX 声明](/kernel/packages/react/authoring#接入自定义-tier-2-嵌入组件)），本包不内置它们的语法或算法。
+
+## 安装与使用
+
+`react` 与 `react-dom` 是 peer dependencies（要求 `>= 18`）：
+
+<PackageManagerInstall packages="@retikz/react react react-dom" />
+
+`<Layout>` 支持直接写 JSX 子图元，或传入持久化 Core `IRScene`；两者互斥，默认输出 SVG，传入 `renderer="canvas"` 即可切换到 Canvas：
+
+<DocTabs defaultValue="jsx">
+<DocTab value="jsx" label="React + JSX">
+<DocSteps>
+<DocStep title="声明节点与路径">
+
+从 `@retikz/react` 导入 `<Layout>`、`<Node>` 与 `<Draw>`；`<Draw way={...}>` 通过节点 `id` 连接图元，并用 `'->'` 开启终点箭头：
+
+```tsx
+import { Draw, Layout, Node } from '@retikz/react';
+
+export const PipelineDiagram = () => (
+  <Layout compile={{ padding: 12 }}>
+    <Node id="source" position={[0, 0]}>
+      Source
+    </Node>
+    <Node id="target" position={[160, 0]}>
+      Target
+    </Node>
+    <Draw way={['source', 'target']} arrow="->" />
+  </Layout>
+);
+```
+
+</DocStep>
+<DocStep title="绑定交互与响应更新">
+
+需要响应点击等交互时，直接给带 `id` 的图元传 `onClick` 等属性；组件状态变化触发重新渲染后，`<Layout>` 默认在既有增量会话上提交最小变更：
+
+```tsx
+import { Draw, Layout, Node } from '@retikz/react';
+import { useState } from 'react';
+
+export const InteractiveDiagram = () => {
+  const [selected, setSelected] = useState(false);
+
+  return (
+    <Layout compile={{ padding: 12 }}>
+      <Node
+        id="source"
+        position={[0, 0]}
+        style={{ stroke: selected ? 'dodgerblue' : 'currentColor' }}
+        onClick={() => setSelected(prev => !prev)}
+      >
+        {selected ? 'Selected' : 'Click me'}
+      </Node>
+      <Node id="target" position={[160, 0]}>
+        Target
+      </Node>
+      <Draw way={['source', 'target']} arrow="->" />
+    </Layout>
+  );
+};
+```
+
+</DocStep>
+</DocSteps>
+</DocTab>
+<DocTab value="ir" label="React + Core IR">
+<DocSteps>
+<DocStep title="准备持久化 IRScene">
+
+当图形来自编辑器存储、服务端接口或 LLM 生成时，直接构造或加载 `@retikz/core` 的 `IRScene`：
+
+```ts
+import type { IRScene } from '@retikz/core';
+
+const sceneIR: IRScene = {
+  version: 1,
+  type: 'scene',
+  children: [
+    { type: 'node', id: 'source', position: [0, 0], text: 'Source' },
+    { type: 'node', id: 'target', position: [160, 0], text: 'Target' },
+    {
+      type: 'path',
+      arrow: { end: true },
+      children: [
+        { type: 'step', kind: 'move', to: { id: 'source' } },
+        { type: 'step', kind: 'line', to: { id: 'target' } },
+      ],
+    },
+  ],
+};
+```
+
+</DocStep>
+<DocStep title="通过 ir 属性交给 Layout">
+
+传入 `ir` 后会跳过 JSX 收集器，事件回调通过 `handlers` 按图元 `id` 单独绑定：
+
+```tsx
+import { Layout } from '@retikz/react';
+
+export const StoredDiagram = () => (
+  <Layout
+    ir={sceneIR}
+    compile={{ padding: 12 }}
+    handlers={{
+      source: { click: () => console.log('clicked source') },
+    }}
+  />
+);
+```
+
+</DocStep>
+</DocSteps>
+</DocTab>
+</DocTabs>
+
+## 章节内容
 
 <LinkedSections
   items={[
     {
-      title: '概览',
-      description: 'React JSX 的作者入口',
-      url: '/kernel/packages/react/overview',
+      title: 'JSX 声明',
+      description: '掌握 Kernel 标记组件、Draw 简写、文本与标签收集规则、水合事件属性及 Tier 2 嵌入协议',
+      url: '/kernel/packages/react/authoring',
+    },
+    {
+      title: '宿主与上下文',
+      description: '配置 Layout 视图与回调、Theme / Renderer / Animation 三组 Provider 及客户端增量与 SSR 行为',
+      url: '/kernel/packages/react/host',
+    },
+    {
+      title: '实现原理',
+      description: '追踪 JSX 同步收集、事件旁路提取、buildElementBatch 增量差分以及 SSR 种子接管链路',
+      url: '/kernel/packages/react/mechanism',
     },
   ]}
 />

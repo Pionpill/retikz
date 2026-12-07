@@ -11,7 +11,7 @@ import {
   OverlayLayoutSchema,
   OverlayPlacementKind,
 } from '../../src';
-import { resolveOverlayLayout } from '../../src/resolve/overlay-layout';
+import { resolveOverlayLayout } from '../../src/overlay/resolve';
 
 const child: IRChild = { type: 'node', position: [0, 0], text: 'Overlay' };
 

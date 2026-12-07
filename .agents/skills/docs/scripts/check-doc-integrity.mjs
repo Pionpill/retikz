@@ -598,6 +598,105 @@ const collectInlineJsxIssues = content => {
   return issues;
 };
 
+const stripFencedAndMathBlocks = content =>
+  content
+    .replace(/```[\s\S]*?```/g, match => match.replace(/[^\n]/g, ''))
+    .replace(/~~~[\s\S]*?~~~/g, match => match.replace(/[^\n]/g, ''))
+    .replace(/\$\$[\s\S]*?\$\$/g, match => match.replace(/[^\n]/g, ''));
+
+/** 按 CommonMark 规则将任意长度反引号包裹的行内代码替换为占位符，保留外层反引号用于定界符判定 */
+const maskInlineCodeSpans = line => {
+  let output = '';
+  let index = 0;
+
+  while (index < line.length) {
+    if (line[index] === '`') {
+      let openCount = 0;
+      while (index + openCount < line.length && line[index + openCount] === '`') openCount += 1;
+
+      let cursor = index + openCount;
+      let closeIndex = -1;
+      while (cursor < line.length) {
+        if (line[cursor] === '`') {
+          let closeCount = 0;
+          while (cursor + closeCount < line.length && line[cursor + closeCount] === '`') closeCount += 1;
+          if (closeCount === openCount) {
+            closeIndex = cursor;
+            break;
+          }
+          cursor += closeCount;
+        } else {
+          cursor += 1;
+        }
+      }
+
+      if (closeIndex !== -1) {
+        output += '`__CODE__`';
+        index = closeIndex + openCount;
+        continue;
+      }
+    }
+
+    output += line[index];
+    index += 1;
+  }
+
+  return output;
+};
+
+const isWordChar = char => /[\p{L}\p{N}_]/u.test(char);
+const isCommonMarkPunct = char => /[\p{P}$+<=>^`|~]/u.test(char);
+
+const collectBoldFlankingIssues = content => {
+  const issues = [];
+  const lines = stripFencedAndMathBlocks(content).split(/\r?\n/);
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const lineNumber = index + 1;
+    const masked = maskInlineCodeSpans(lines[index]);
+
+    for (const match of masked.matchAll(/(?<!\*)\*\*([^*\r\n]+?)\*\*(?!\*)/g)) {
+      const inner = match[1];
+      if (/^\s|\s$/.test(inner)) continue;
+
+      const before = match.index > 0 ? masked[match.index - 1] : '';
+      const after = match.index + match[0].length < masked.length ? masked[match.index + match[0].length] : '';
+      const firstInner = inner[0];
+      const lastInner = inner[inner.length - 1];
+
+      if (
+        (isWordChar(before) && isCommonMarkPunct(firstInner)) ||
+        (isCommonMarkPunct(lastInner) && isWordChar(after))
+      ) {
+        issues.push(
+          `line ${lineNumber}: bold delimiter fails CommonMark flanking next to punctuation/backtick (add a space outside "**"): ${match[0]}`,
+        );
+      }
+    }
+  }
+
+  return issues;
+};
+
+const collectUnescapedTemplateIssues = content => {
+  const issues = [];
+  const lines = stripFencedAndMathBlocks(content).split(/\r?\n/);
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const lineNumber = index + 1;
+    const masked = maskInlineCodeSpans(lines[index]);
+    if (/^\s*</.test(masked)) continue;
+
+    for (const match of masked.matchAll(/\$\{[A-Za-z_$][^}\r\n]*\}/g)) {
+      issues.push(
+        `line ${lineNumber}: unescaped template expression outside inline code (check nested backticks or use double backticks): ${match[0]}`,
+      );
+    }
+  }
+
+  return issues;
+};
+
 const collectBoldFullwidthParenIssues = (content, language) => {
   if (language !== 'zh') return [];
 
@@ -647,6 +746,14 @@ const validateFile = async ({
   }
 
   for (const issue of collectBoldFullwidthParenIssues(content, language)) {
+    errors.push(`${label}: ${issue}`);
+  }
+
+  for (const issue of collectBoldFlankingIssues(content)) {
+    errors.push(`${label}: ${issue}`);
+  }
+
+  for (const issue of collectUnescapedTemplateIssues(content)) {
     errors.push(`${label}: ${issue}`);
   }
 
