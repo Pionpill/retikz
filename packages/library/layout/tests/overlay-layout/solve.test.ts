@@ -8,7 +8,7 @@ import {
   resolveOverlayWidth,
   resolveOverlayHeight,
   sortOverlayPaintOrder,
-} from '../../src/composites/overlay-layout/solve';
+} from '../../src/overlay/solve';
 
 const result = (
   width: number,

@@ -19,9 +19,7 @@ description: 理解测量、空间求解与最终放置的关系
 
 <ComponentPreview files="measurement-flow" hideCode type="flow" size="xs" />
 
-<SourceLinks
-  sources={[{ label: '测量提案与 exact 重测', path: 'packages/library/layout/src/composites/flex-layout/pipeline.ts' }]}
-/>
+<SourceLinks sources={[{ label: '测量提案与 exact 重测', path: 'packages/library/layout/src/flex/pipeline.ts' }]} />
 
 ## 约束如何成为位置
 
@@ -39,13 +37,13 @@ FlexLayout 先用 `intrinsic.minimum` 与 `intrinsic.natural` 测量子图形，
 
 <SourceLinks
   sources={[
-    { label: '边界冻结与加权重分配', path: 'packages/library/layout/src/composites/internal/distribution.ts' },
-    { label: 'FlexLayout 输入契约', path: 'packages/library/layout/src/composites/flex-layout/schema.ts' },
+    { label: '边界冻结与加权重分配', path: 'packages/library/layout/src/shared/distribution.ts' },
+    { label: 'FlexLayout 输入契约', path: 'packages/library/layout/src/flex/schema.ts' },
     {
       label: 'FlexLayout 空间提案与放置',
-      path: 'packages/library/layout/src/composites/flex-layout/pipeline.ts',
+      path: 'packages/library/layout/src/flex/pipeline.ts',
     },
-    { label: '弹性布局共享求解引擎', path: 'packages/library/layout/src/composites/internal/flex-engine.ts' },
+    { label: '弹性布局共享求解引擎', path: 'packages/library/layout/src/flex/engine.ts' },
     { label: 'FlexLayout React 适配器', path: 'packages/library/layout-react/src/flex-layout/FlexLayout.tsx' },
   ]}
 />
@@ -74,7 +72,7 @@ FlexLayout 先用 `intrinsic.minimum` 与 `intrinsic.natural` 测量子图形，
 
 <SourceLinks
   sources={[
-    { label: '最终候选回放与布局产物', path: 'packages/library/layout/src/composites/flex-layout/pipeline.ts' },
+    { label: '最终候选回放与布局产物', path: 'packages/library/layout/src/flex/pipeline.ts' },
     { label: 'Core 复合组件输出边界', path: 'packages/kernel/reconciler/src/execute/traverse/composite/handle.ts' },
   ]}
 />

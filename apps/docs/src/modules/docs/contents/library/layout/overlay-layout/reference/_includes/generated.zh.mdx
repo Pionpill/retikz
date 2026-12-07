@@ -197,7 +197,7 @@ export type InputOverlayLayoutItem = InputLayoutItem<InputOverlayLayoutItemConfi
 export declare const overlayLayoutInputEmbedAdapter: InputEmbedAdapter<OverlayLayoutOptions>;
 ```
 
-#### <ApiSourceLink label={"createOverlayLayout"} path={"packages/library/layout/src/composites/overlay-layout/composite.ts"} startLine={30}>createOverlayLayout</ApiSourceLink> / <ApiSourceLink label={"InputOverlayLayoutConfig"} path={"packages/library/layout/src/composites/overlay-layout/types.ts"} startLine={32}>InputOverlayLayoutConfig</ApiSourceLink>
+#### <ApiSourceLink label={"createOverlayLayout"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={30}>createOverlayLayout</ApiSourceLink> / <ApiSourceLink label={"InputOverlayLayoutConfig"} path={"packages/library/layout/src/overlay/types.ts"} startLine={32}>InputOverlayLayoutConfig</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -236,7 +236,7 @@ export type InputOverlayLayoutConfig = Omit<IROverlayLayout, 'namespace' | 'type
 
 ## 持久化配置
 
-#### <ApiSourceLink label={"IROverlayLayout"} path={"packages/library/layout/src/composites/overlay-layout/types.ts"} startLine={24}>IROverlayLayout</ApiSourceLink>
+#### <ApiSourceLink label={"IROverlayLayout"} path={"packages/library/layout/src/overlay/types.ts"} startLine={24}>IROverlayLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -266,14 +266,14 @@ export type IROverlayLayout = Omit<ZodInput<typeof OverlayLayoutSchema>, 'childr
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IROverlayLayoutItem"} path={"packages/library/layout/src/composites/overlay-layout/types.ts"} startLine={17}>IROverlayLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"IROverlayLayoutItem"} path={"packages/library/layout/src/overlay/types.ts"} startLine={17}>IROverlayLayoutItem</ApiSourceLink>
 
 ```ts
 export type IROverlayLayoutItem = Omit<ZodInput<typeof OverlayLayoutItemSchema>, 'child'> &
   Pick<ZodInfer<typeof OverlayLayoutItemSchema>, 'child'>;
 ```
 
-#### <ApiSourceLink label={"OverlayLayoutSchema"} path={"packages/library/layout/src/composites/overlay-layout/schema.ts"} startLine={116}>OverlayLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayLayoutSchema"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={116}>OverlayLayoutSchema</ApiSourceLink>
 
 <ZodSchema
   name="OverlayLayoutSchema"
@@ -294,7 +294,7 @@ export type IROverlayLayoutItem = Omit<ZodInput<typeof OverlayLayoutItemSchema>,
 
 ## 执行与辅助契约
 
-#### <ApiSourceLink label={"OverlayLayoutArtifact"} path={"packages/library/layout/src/composites/overlay-layout/types.ts"} startLine={35}>OverlayLayoutArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayLayoutArtifact"} path={"packages/library/layout/src/overlay/types.ts"} startLine={35}>OverlayLayoutArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -323,7 +323,7 @@ export type OverlayLayoutArtifact = ZodInfer<typeof OverlayLayoutArtifactSchema>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputOverlayLayoutItemConfig"} path={"packages/library/layout/src/composites/overlay-layout/types.ts"} startLine={21}>InputOverlayLayoutItemConfig</ApiSourceLink>
+#### <ApiSourceLink label={"InputOverlayLayoutItemConfig"} path={"packages/library/layout/src/overlay/types.ts"} startLine={21}>InputOverlayLayoutItemConfig</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -358,7 +358,7 @@ export type InputOverlayLayoutItemConfig = IROverlayLayoutItem;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputOverlayPlacement"} path={"packages/library/layout/src/composites/overlay-layout/types.ts"} startLine={14}>InputOverlayPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"InputOverlayPlacement"} path={"packages/library/layout/src/overlay/types.ts"} startLine={14}>InputOverlayPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="expanded">
 
@@ -391,7 +391,7 @@ export type InputOverlayPlacement = ZodInput<typeof OverlayPlacementSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutSizeParticipation"} path={"packages/library/layout/src/composites/overlay-layout/constants.ts"} startLine={10}>LayoutSizeParticipation</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutSizeParticipation"} path={"packages/library/layout/src/overlay/constants.ts"} startLine={10}>LayoutSizeParticipation</ApiSourceLink>
 
 ```ts
 export const LayoutSizeParticipation = {
@@ -402,7 +402,7 @@ export const LayoutSizeParticipation = {
 export type LayoutSizeParticipation = ValueOf<typeof LayoutSizeParticipation>;
 ```
 
-#### <ApiSourceLink label={"OverlayPlacementKind"} path={"packages/library/layout/src/composites/overlay-layout/constants.ts"} startLine={4}>OverlayPlacementKind</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayPlacementKind"} path={"packages/library/layout/src/overlay/constants.ts"} startLine={4}>OverlayPlacementKind</ApiSourceLink>
 
 ```ts
 export const OverlayPlacementKind = {
@@ -415,7 +415,7 @@ export type OverlayPlacementKind = ValueOf<typeof OverlayPlacementKind>;
 
 ## 扩展定义与注册
 
-#### <ApiSourceLink label={"overlayLayoutDefinition"} path={"packages/library/layout/src/composites/overlay-layout/composite.ts"} startLine={10}>overlayLayoutDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"overlayLayoutDefinition"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={10}>overlayLayoutDefinition</ApiSourceLink>
 
 ```ts
 export const overlayLayoutDefinition: CompositeDefinition<
@@ -432,7 +432,7 @@ export const overlayLayoutDefinition: CompositeDefinition<
 });
 ```
 
-#### <ApiSourceLink label={"overlayLayoutProvider"} path={"packages/library/layout/src/composites/overlay-layout/composite.ts"} startLine={39}>overlayLayoutProvider</ApiSourceLink>
+#### <ApiSourceLink label={"overlayLayoutProvider"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={39}>overlayLayoutProvider</ApiSourceLink>
 
 ```ts
 export const overlayLayoutProvider: CoreDependencyProvider = Object.freeze({

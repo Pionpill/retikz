@@ -3,23 +3,15 @@
  *
  * @description 只公开 canonical compiler、child session、几何、artifact、Flex profile 与 paired-flow 原子能力
  */
-export type { FlexLayoutArtifact, IRFlexLayout, IRFlexLayoutItem } from '../composites/flex-layout';
-export { FlexLayoutDirection, FlexLayoutSchema, FlexLayoutWrap } from '../composites/flex-layout';
-export { compileFlexLayout } from '../composites/flex-layout/pipeline';
-export { compileGridLayout } from '../composites/grid-layout/pipeline';
+export { FlexLayoutDirection, FlexLayoutSchema, FlexLayoutWrap } from '../flex';
+export type { FlexLayoutArtifact, IRFlexLayout, IRFlexLayoutItem } from '../flex';
+export { resolveFlexLineCrossMetrics, resolveFlexLineMainProfile } from '../flex/engine';
+export type { FlexCrossItem, FlexLineCrossMetrics, FlexLineMainProfile, FlexMainItem } from '../flex/engine';
+export { compileFlexLayout } from '../flex/pipeline';
+export { compileGridLayout } from '../grid/pipeline';
+export { compileOverlayLayout } from '../overlay/pipeline';
+export { resolvePairedFlowIntrinsicMainProfile, resolvePairedFlowPlan, translatePairedFlowPlan } from '../paired-flow';
 export type {
-  FlexCrossItem,
-  FlexLineCrossMetrics,
-  FlexLineMainProfile,
-  FlexMainItem,
-  InputLayoutArtifactItem,
-  InputLayoutAxisSizeResolution,
-  InputPositionedLayoutSlot,
-  LayoutAxisSizeResolution,
-  LayoutInsets,
-  LayoutProbeChild,
-  LayoutRect,
-  MeasuredLayoutChild,
   PairedFlowAlignment,
   PairedFlowDirection,
   PairedFlowItem,
@@ -29,42 +21,7 @@ export type {
   PairedFlowPlan,
   PairedFlowSlot,
   PairedFlowWrap,
-  PlacedLayoutChild,
-} from '../composites/internal';
-export {
-  alignAllocationInSlot,
-  compensatedLayoutSum,
-  contentRectOf,
-  createLayoutArtifactContainer,
-  createLayoutArtifactItem,
-  exactLayoutProposal,
-  intrinsicLayoutProposal,
-  layoutClipOf,
-  measureLayoutChild,
-  resolveLayoutSpacing,
-  placeLayoutChild,
-  positionedLayoutSlotOf,
-  replayLayoutChildren,
-  requiredLayoutProbe,
-  resolveFlexLineCrossMetrics,
-  resolveFlexLineMainProfile,
-  resolveLayoutAxisSize,
-  resolvePairedFlowIntrinsicMainProfile,
-  resolvePairedFlowPlan,
-  translatePairedFlowPlan,
-  unionLayoutArtifactRects,
-} from '../composites/internal';
-export { compileOverlayLayout } from '../composites/overlay-layout/pipeline';
-export type {
-  IRLayoutAxisSize,
-  IRLayoutSize,
-  InputLayoutSize,
-  LayoutArtifactAlignmentGuide,
-  LayoutArtifactContainer,
-  LayoutArtifactItemBase,
-  LayoutArtifactOverflow,
-  LayoutArtifactRect,
-} from '../composites/shared';
+} from '../paired-flow';
 export {
   LayoutAlignment,
   LayoutArtifactContainerSchema,
@@ -75,6 +32,41 @@ export {
   LayoutOverflow,
   LayoutOverflowSchema,
   LayoutSizeSchema,
-} from '../composites/shared';
-export type { CanonicalLayoutContainerBox } from '../resolve/shared';
-export { resolveLayoutContainerBox } from '../resolve/shared';
+  alignAllocationInSlot,
+  compensatedLayoutSum,
+  contentRectOf,
+  createLayoutArtifactContainer,
+  createLayoutArtifactItem,
+  exactLayoutProposal,
+  intrinsicLayoutProposal,
+  layoutClipOf,
+  measureLayoutChild,
+  placeLayoutChild,
+  positionedLayoutSlotOf,
+  replayLayoutChildren,
+  requiredLayoutProbe,
+  resolveLayoutAxisSize,
+  resolveLayoutContainerBox,
+  resolveLayoutSpacing,
+  unionLayoutArtifactRects,
+} from '../shared';
+export type {
+  CanonicalLayoutContainerBox,
+  IRLayoutAxisSize,
+  IRLayoutSize,
+  InputLayoutArtifactItem,
+  InputLayoutAxisSizeResolution,
+  InputLayoutSize,
+  InputPositionedLayoutSlot,
+  LayoutArtifactAlignmentGuide,
+  LayoutArtifactContainer,
+  LayoutArtifactItemBase,
+  LayoutArtifactOverflow,
+  LayoutArtifactRect,
+  LayoutAxisSizeResolution,
+  LayoutInsets,
+  LayoutProbeChild,
+  LayoutRect,
+  MeasuredLayoutChild,
+  PlacedLayoutChild,
+} from '../shared';
