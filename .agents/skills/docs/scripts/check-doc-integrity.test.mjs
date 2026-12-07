@@ -629,3 +629,56 @@ Valid <ApiSourceLink label="demo" path="packages/kernel/core/src/demo.ts" startL
     await fixture.cleanup();
   }
 });
+
+test('报告 CommonMark 加粗定界符失效与单反引号嵌套模板表达式，并放行合法写法', async () => {
+  const fixture = await createFixture();
+
+  try {
+    const zhPage = `---
+title: 示例
+description: 加粗定界符与模板表达式校验
+---
+
+## 说明
+
+规范写法：支持 **\`text\` 属性互斥**，以及 \`\`key={\`\${renderer}:\${id}\`}\`\` 与 \`\${renderer}:\${id}\`。
+
+违规加粗：但**\`text\` 属性互斥**，以及 **\`text\`**属性。
+
+违规模板：\`LayoutOutput\` 带有 \`key={\`\${renderer}:\${resolvedIdPrefix}\`}\`。
+`;
+    const enPage = `---
+title: Demo
+description: Bold flanking and template checks
+---
+
+## Notes
+
+Valid: use **\`text\` mutually exclusive** and \`\`key={\`\${renderer}:\${id}\`}\`\`.
+
+Invalid template: \`LayoutOutput\` carries \`key={\`\${renderer}:\${resolvedIdPrefix}\`}\`.
+`;
+    await fixture.write('apps/docs/src/modules/docs/contents/kernel/demo/index.zh.mdx', zhPage);
+    await fixture.write('apps/docs/src/modules/docs/contents/kernel/demo/index.en.mdx', enPage);
+
+    const result = await auditDocs({
+      contentsRoot: fixture.contentsRoot,
+      repoRoot: fixture.repoRoot,
+      scope: 'kernel/demo',
+    });
+    const zhErrors = result.errors.filter(error => error.includes('index.zh.mdx'));
+    const enErrors = result.errors.filter(error => error.includes('index.en.mdx'));
+
+    assert.equal(zhErrors.length, 4);
+    assert.match(zhErrors[0], /line 10: bold delimiter fails CommonMark flanking/i);
+    assert.match(zhErrors[1], /line 10: bold delimiter fails CommonMark flanking/i);
+    assert.match(zhErrors[2], /line 12: unescaped template expression outside inline code.*\$\{renderer\}/i);
+    assert.match(zhErrors[3], /line 12: unescaped template expression outside inline code.*\$\{resolvedIdPrefix\}/i);
+
+    assert.equal(enErrors.length, 2);
+    assert.match(enErrors[0], /line 10: unescaped template expression outside inline code.*\$\{renderer\}/i);
+    assert.match(enErrors[1], /line 10: unescaped template expression outside inline code.*\$\{resolvedIdPrefix\}/i);
+  } finally {
+    await fixture.cleanup();
+  }
+});
