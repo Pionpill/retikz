@@ -1,9 +1,9 @@
 ---
 title: Incremental / Element Reuse
-description: How Coordinate, Node, Path, and Scope reuse work across resolve, full compile, and prepare caches—plus each element's topological dependency boundaries
+description: How Coordinate, Node, Path, and Scope reuse work across resolve, full compile, and prepare caches
 ---
 
-[Incremental / State & Transactions](/kernel/packages/reconciler/weave-state) showed why entries cache state by `origin`, `resolve`, `compile`, and `contribution`. When a basic element (`Coordinate`, `Node`, `Path`, `Scope`) is edited or woken by an upstream change, Weave steps through a shared **three-layer reuse funnel**, handing surviving measurement, layout, or emit slices back to Core's `Prepared*` contracts. Composite components follow a distinct instance-level and generated-tree caching model covered separately in [Incremental / Composite Reuse](/kernel/packages/reconciler/weave-composite-reuse).
+[Incremental / State & Transactions](/kernel/packages/reconciler/weave-state) showed why entries cache state by `origin`, `resolve`, `compile`, and `contribution`; each element's upstream dependencies and downstream consumers are detailed in [Incremental / Dependency Scheduling](/kernel/packages/reconciler/weave-scheduling). When a basic element (`Coordinate`, `Node`, `Path`, `Scope`) is edited or woken by an upstream change, Weave steps through a shared **three-layer reuse funnel**, handing surviving measurement, layout, or emit slices back to Core's `Prepared*` contracts. Composite components follow a distinct instance-level and generated-tree caching model covered separately in [Incremental / Composite Reuse](/kernel/packages/reconciler/weave-composite-reuse).
 
 ## Three-Layer Reuse Funnel & Diagnostic Gate
 
@@ -24,14 +24,6 @@ All four basic elements (and generated leaves that fall back from composite bloc
 ## Coordinate Stage Reuse
 
 Among the four basic elements, the coordinate executor <ApiSourceLink label="executeWeaveCoordinate" path="packages/kernel/reconciler/src/weave/element/coordinate/compile.ts" startLine={12}>`executeWeaveCoordinate`</ApiSourceLink> is the simplest: it resolves a named reference point with no visual primitives, so it uses only `resolve` and `compile` short-circuits with no `prepare` slice layer.
-
-### Topological Dependencies & Consumers
-
-In the dependency graph, a Coordinate acts purely as a named position reference: it may depend on upstream elements and external settings to determine its location, and in turn exposes that resolved location to downstream elements and its parent container:
-
-- **Dependencies**: Influenced by target elements referenced in its position expression—such as an existing Node, Coordinate, or named Scope used for relative positioning or a polar origin. Whenever those targets move or change bounds, the coordinate must be rechecked.
-- **Consumers**: Publishes a named reference point into its namespace for sibling or later Path endpoints and relatively positioned Node, Coordinate, or Scope entries; it also reports its resolved position to the enclosing Scope for envelope calculation and layout allocation.
-- **Context**: Beyond the element's own declaration, two environmental inputs matter—the global layout default spacing `nodeDistance` during `resolve` (filling omitted offsets in relative positioning), and the accumulated transforms from ancestor Scopes (translation, scaling, rotation, etc.) during `compile` and world projection. Because it emits no visual primitives, theme mode and default Node/Path styles have no effect on it.
 
 ### Resolve & Compile Short-Circuits
 
@@ -61,12 +53,6 @@ The flow diagram below traces `executeWeaveNode` across resolve, full compile, a
 The contract diagram below maps the boundaries between `executeWeaveNode`, `compileWeaveNode`, and `PreparedNodeCompilation`:
 
 <ComponentPreview files="weave-node-reuse" mode="simple" type="code" />
-
-### Topological Dependencies & Consumers
-
-A Node consumes upstream positioning targets and ancestor inheritance while publishing named geometry and local layout bounds for downstream consumers:
-
-<ComponentPreview files="node-topology-block" mode="simple" type="code" />
 
 ### Resolve Stage Reuse
 
@@ -111,12 +97,6 @@ Path executors <ApiSourceLink label="executeWeavePath" path="packages/kernel/rec
 
 <ComponentPreview files="path-reuse-flow" mode="simple" type="flow" />
 
-### Topological Dependencies & Consumers
-
-Path reads target geometries and ancestor context during the deferred `output` phase without publishing any names of its own, handing its compiled output directly to its enclosing Scope and root Scene:
-
-<ComponentPreview files="path-topology-block" mode="simple" type="code" />
-
 ### Resolve & Full Compile Reuse
 
 1. **`resolve` short-circuit**: Compares only the path's own declaration, default path styles, and theme mode. When all three match, the prior resolution is reused directly; on a miss, `resolvePath` re-runs while keeping prior object references for unchanged sub-fields so downstream checks stay fast.
@@ -142,18 +122,6 @@ Because custom path definitions may bypass standard stroke emission, Weave clear
 Scope computation naturally splits into two phases—before visiting children (merging and pushing down inheritance) and after children return (computing the envelope and clipping). The flow diagram below traces both phases end-to-end:
 
 <ComponentPreview files="scope-reuse-flow" mode="simple" type="flow" />
-
-### Topological Dependencies & Consumers
-
-Scope acts as a bidirectional hub—pushing inherited styles and transforms down to descendants, publishing its envelope outward for named lookups, and delivering closed child output up to its parent container:
-
-<ComponentPreview files="scope-topology-block" mode="simple" type="code" />
-
-Notice that the same child element appears both downstream of a Scope (consuming its inherited context) and upstream of it (contributing local geometry). This **never forms a dependency cycle**, because a Scope's lifecycle runs strictly in three one-way stages:
-
-1. **Context inheritance (pre-child)**: Using only its own settings and parent environment, the Scope merges defaults, theme, and transforms and pushes them downward without reading any child geometry. Reusing this stage keeps the inherited context references stable so descendants avoid unnecessary invalidation.
-2. **Element compilation**: Descendant elements consume that inherited context to run their own `resolve`, `compile`, and `prepare` reuse, producing local geometries and primitives.
-3. **Envelope & finalization (post-child)**: Once direct children finish, the Scope collects their local geometries to compute its envelope, clipping, and published output without feeding back into the pre-child inheritance context. When reused children keep their geometry unchanged, this finalization stage can short-circuit as well.
 
 ### Pre-Child Resolve & Post-Child Compile / Prepare Reuse
 
