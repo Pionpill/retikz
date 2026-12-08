@@ -1,4 +1,4 @@
-import type { IRScene } from '@retikz/core';
+import type { IRPatternPaint, IRScene } from '@retikz/core';
 import { resolveSceneTopology } from '@retikz/reconciler';
 import { assert, describe, expect, it } from 'vitest';
 
@@ -218,5 +218,55 @@ describe('Weave 编译产物复用', () => {
     expect(retried.compilation.result.scene.resources.paints).toHaveLength(1);
     expect(retried.compilation.result.scene.resources.clips).toHaveLength(1);
     expect(stable.current!.compile?.value).toBe(compilation);
+  });
+
+  it('增量更新仅修改 pattern 的 rotation、background 或 radius 时重新生成绘制资源', () => {
+    const baseFill: IRPatternPaint = {
+      kind: 'pattern',
+      shape: 'dots',
+      size: 12,
+      color: '#16a34a',
+      rotation: 0,
+    };
+    const baseNode = {
+      type: 'node' as const,
+      id: 'tile',
+      position: [0, 0] as [number, number],
+      style: { fill: baseFill },
+    };
+    const source: IRScene = { version: 1, type: 'scene', children: [baseNode] };
+    const session = new WeaveManager(source);
+    session.mount();
+
+    const updateFill = (patch: Partial<IRPatternPaint>) => {
+      const nextNode = {
+        ...baseNode,
+        style: { fill: { ...baseFill, ...patch } },
+      };
+      const updated = commitUpdate(session, {
+        patched: [
+          { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'tile' }, input: nextNode },
+        ],
+      });
+      const expected = compileTestResult({ ...source, children: [nextNode] });
+      expect(updated.compilation.result).toEqual(expected);
+      return updated.compilation.result.scene.resources.paints[0];
+    };
+
+    const rotated = updateFill({ rotation: -45 });
+    assert('tile' in rotated);
+    expect(rotated.tile.rotation).toBe(-45);
+
+    const withBg = updateFill({ rotation: -45, background: '#0f172a' });
+    assert('tile' in withBg);
+    expect(withBg.tile.background).toBe('#0f172a');
+
+    const withRadius = updateFill({ rotation: -45, background: '#0f172a', radius: 3 });
+    assert('tile' in withRadius);
+    expect(withRadius.tile.motif.find(item => item.type === 'ellipse')).toMatchObject({ rx: 3, ry: 3 });
+
+    const withFillOpacity = updateFill({ rotation: -45, background: '#0f172a', radius: 3, opacity: { fill: 0.3 } });
+    assert('tile' in withFillOpacity);
+    expect(withFillOpacity.tile.motif.find(item => item.type === 'ellipse')).toMatchObject({ fillOpacity: 0.3 });
   });
 });
