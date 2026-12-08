@@ -39,6 +39,23 @@ export const kernelV05: Release = {
       ],
       subVersions: [
         {
+          version: 'beta.1',
+          date: '2026-12-07',
+          summary: { zh: '统一错误子类契约与详情默认', en: 'Unified error subclass contracts and default details' },
+          items: [
+            {
+              label: {
+                zh: 'BREAKING：统一 RetikzError 子类契约',
+                en: 'BREAKING: unified RetikzError subclass contracts',
+              },
+              content: {
+                zh: '统一全仓 `RetikzError` 子类构造与默认错误详情，移除空壳 `ErrorDetails` 类型别名并精简标量断言与颜色解析。',
+                en: 'Unifies `RetikzError` subclass contracts and default error details across packages, removes empty `ErrorDetails` type aliases, and trims scalar assertions and color parsing.',
+              },
+            },
+          ],
+        },
+        {
           version: 'alpha.8',
           date: '2026-12-02',
           summary: { zh: '提取已定义的配置项', en: 'Pick defined options' },
@@ -189,6 +206,23 @@ export const kernelV05: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'beta.1',
+          date: '2026-12-07',
+          summary: {
+            zh: 'BREAKING：移除未使用导出并精简几何算法',
+            en: 'BREAKING: remove unused export and trim geometry helpers',
+          },
+          items: [
+            {
+              label: { zh: 'BREAKING：移除 isInfiniteNumber', en: 'BREAKING: remove isInfiniteNumber' },
+              content: {
+                zh: '移除零消费导出 `isInfiniteNumber`（改用标准 `!Number.isFinite(value)` 判断），并精简曲线与轮廓算法实现。',
+                en: 'Removes the unused `isInfiniteNumber` export (use standard `!Number.isFinite(value)`) and streamlines curve and contour algorithms.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.8',
           date: '2026-12-02',
@@ -487,6 +521,40 @@ export const kernelV05: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'beta.1',
+          date: '2026-12-07',
+          summary: {
+            zh: '文本溢出、纯绘制/禁用命中与契约收口',
+            en: 'Text overflow, paint-only/pointer-events, and contract cleanup',
+          },
+          items: [
+            {
+              label: { zh: '文本换行、截断与多行省略', en: 'Text wrapping, trimming, and multiline ellipsis' },
+              content: {
+                zh: '在共享文本布局契约中新增 `textWrap`（`wrap` / `nowrap`）与 `textOverflow`（`mode: clip | trim | ellipsis` 与 `maxLines`），支持 Node 正文及 Node / Path 标签独立配置；显式配置 `textOverflow` 的节点在 `intrinsic: minimum` 查询下允许正文最小宽度缩至 `0`。',
+                en: 'Adds `textWrap` (`wrap` / `nowrap`) and `textOverflow` (`mode: clip | trim | ellipsis` with `maxLines`) to shared text layout contracts for Node bodies and Node/Path labels. Nodes with explicit `textOverflow` can shrink body minimum width to `0` under `intrinsic: minimum` queries.',
+              },
+            },
+            {
+              label: { zh: '元素纯绘制与禁用指针命中', en: 'Paint-only elements and disabled pointer events' },
+              content: {
+                zh: '新增 `ElementParticipationSchema` / `IRElementParticipation` 与 `ScenePrimitiveBase.paintOnly`，扩展 Node、Path、Scope 与 Composite 顶层输入，并在 provider 校验边界经 `providerElementPayload` 自动剥离外层参与策略；`calculateBoundsOfPrimitives` 新增 `purpose: "paint" | "measurement"` 以在测量时忽略纯绘制图元。',
+                en: 'Exports `ElementParticipationSchema`, `IRElementParticipation`, and `ScenePrimitiveBase.paintOnly`, extending top-level Node, Path, Scope, and Composite inputs while stripping outer participation policies before strict provider schemas via `providerElementPayload`. `calculateBoundsOfPrimitives` adds `purpose: "paint" | "measurement"` to ignore paint-only primitives during measurement.',
+              },
+            },
+            {
+              label: {
+                zh: 'BREAKING：公开命名与闭合 Schema 收口',
+                en: 'BREAKING: public renames and strict schema tightening',
+              },
+              content: {
+                zh: '`DEFAULT_RESOLVED_THEME` 改名为 `DEFAULT_CANONICAL_THEME`，`PolarPosition` 改名为 `IRPolarPosition`，Node 的 `layout` / `emit` 形状切片改名为 `frame`；收紧闭合 Schema 契约，并修复连续路径步骤拼接的端点重合容差判断。',
+                en: 'Renames `DEFAULT_RESOLVED_THEME` to `DEFAULT_CANONICAL_THEME`, `PolarPosition` to `IRPolarPosition`, and Node `layout`/`emit` shape slices to `frame`. Tightens closed schemas and fixes endpoint-coincidence tolerance when stitching consecutive path steps.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.8',
           date: '2026-12-02',
@@ -1112,6 +1180,36 @@ export const kernelV05: Release = {
       ],
       subVersions: [
         {
+          version: 'beta.1',
+          date: '2026-12-07',
+          summary: {
+            zh: 'BREAKING：场景根级补丁拆分与纯绘制调度',
+            en: 'BREAKING: SceneCommit.root split and paint-only scheduling',
+          },
+          items: [
+            {
+              label: {
+                zh: 'BREAKING：根级变更拆至 SceneCommit.root',
+                en: 'BREAKING: split root changes into SceneCommit.root',
+              },
+              content: {
+                zh: '新增导出 `SceneRootPatch`，将场景根级变更（`layout`、`resources`、`animations`）从 `SceneOutputPatch` 拆至 `SceneCommit.root`，`SceneOutputPatch` 收敛为 `insert` / `remove` / `move` / `update` 四类图元操作；自定义提交目标需同步适配 `message.root`。',
+                en: 'Exports `SceneRootPatch` and moves root-level scene changes (`layout`, `resources`, `animations`) from `SceneOutputPatch` to `SceneCommit.root`, narrowing `SceneOutputPatch` to `insert`, `remove`, `move`, and `update`. Custom commit targets must handle `message.root`.',
+              },
+            },
+            {
+              label: {
+                zh: '纯绘制与指针命中传播及诊断收口',
+                en: 'Paint-only/pointer-events propagation and diagnostic cleanup',
+              },
+              content: {
+                zh: '在遍历、Composite 测量/试算/重放及 Weave 增量调度中统一传播与抑制 `paintOnly` / `pointerEvents`，支持纯绘制 Scope 内跳过无用 `Coordinate` 正常提交；收口诊断与错误归属并清理热路径防变异拷贝。',
+                en: 'Propagates and enforces `paintOnly` and `pointerEvents` consistently across traversal, Composite measurement/probing/replay, and Weave incremental scheduling, allowing skipped `Coordinate` entries in paint-only Scopes to commit cleanly. Consolidates diagnostics/error ownership and removes hot-path defensive copies.',
+              },
+            },
+          ],
+        },
+        {
           version: 'alpha.8',
           date: '2026-12-02',
           summary: { zh: '自定义提交目标需适配新的快照与补丁', en: 'Migrate custom targets to snapshots and patches' },
@@ -1188,6 +1286,23 @@ export const kernelV05: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'beta.1',
+          date: '2026-12-07',
+          summary: {
+            zh: 'BREAKING：适配 SceneCommit.root 根级补丁协议',
+            en: 'BREAKING: adopt SceneCommit.root patch protocol',
+          },
+          items: [
+            {
+              label: { zh: 'BREAKING：消费 SceneCommit.root', en: 'BREAKING: consume SceneCommit.root' },
+              content: {
+                zh: '内置 SVG / Canvas 渲染器与 `SceneFrame` 改为从 `SceneCommit.root` 独立应用 `layout`、`resources` 与 `animations`，移除旧 `setLayout` / `setResources` / `setAnimations` 补丁分支及冗余 `EntitySceneOutputPatch` 类型；自定义 renderer 需同步适配。',
+                en: 'Built-in SVG/Canvas renderers and `SceneFrame` now apply `layout`, `resources`, and `animations` from `SceneCommit.root`, removing legacy `setLayout`/`setResources`/`setAnimations` patch branches and `EntitySceneOutputPatch`. Update custom renderers accordingly.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.8',
           date: '2026-12-02',
@@ -1389,6 +1504,33 @@ export const kernelV05: Release = {
       ],
       subVersions: [
         {
+          version: 'beta.1',
+          date: '2026-12-07',
+          summary: {
+            zh: '透传纯绘制/禁用命中、补导错误类与类型清理',
+            en: 'Participation prop forwarding, error exports, and type cleanup',
+          },
+          items: [
+            {
+              label: {
+                zh: '透传 paintOnly / pointerEvents 与补导错误类',
+                en: 'Forward paintOnly/pointerEvents and export error class',
+              },
+              content: {
+                zh: '`<Node>`、`<Path>`、`<Draw>`、`<Scope>` 与 Tier 2 嵌入组件统一支持透传 `paintOnly` 和 `pointerEvents="none"`（收集器自动剥离并挂到 Vanilla `embed()`）；包根补导 `RetikzReactError` 与 `RetikzReactErrorCode`。',
+                en: '`<Node>`, `<Path>`, `<Draw>`, `<Scope>`, and Tier 2 embeddable components forward `paintOnly` and `pointerEvents="none"` (stripped and attached onto Vanilla `embed()` automatically). Exports `RetikzReactError` and `RetikzReactErrorCode` from the root entry.',
+              },
+            },
+            {
+              label: { zh: 'BREAKING：移除冗余别名 DslTarget', en: 'BREAKING: remove redundant DslTarget alias' },
+              content: {
+                zh: '删除冗余类型别名 `DslTarget`，并修复 zod 类型泄漏与增量更新快路径击穿问题。',
+                en: 'Removes the redundant `DslTarget` type alias and fixes zod type leakage plus an incremental-update fast-path miss.',
+              },
+            },
+          ],
+        },
+        {
           version: 'alpha.8',
           date: '2026-12-02',
           summary: { zh: '声明更新作为一个批次提交', en: 'Submit local declaration changes together' },
@@ -1545,6 +1687,23 @@ export const kernelV05: Release = {
       ],
       subVersions: [
         {
+          version: 'beta.1',
+          date: '2026-12-07',
+          summary: { zh: '透传参与策略与内部导出收敛', en: 'Participation forwarding and internal export cleanup' },
+          items: [
+            {
+              label: {
+                zh: '透传 paintOnly / pointerEvents 与 embed 自动合并',
+                en: 'Forward paintOnly/pointerEvents with automatic embed merge',
+              },
+              content: {
+                zh: '`node()`、`path()`、`scope()` 与 `embed()` 支持 `paintOnly` 与 `pointerEvents="none"`，`normalizeScene()` 会自动把 `embed()` 外层参与策略合并到下沉后的 IR 节点，无需领域适配器手动转发；同时收口会话诊断并收敛内部导出。',
+                en: '`node()`, `path()`, `scope()`, and `embed()` accept `paintOnly` and `pointerEvents="none"`; `normalizeScene()` merges outer participation policies onto lowered embed IR nodes automatically so domain adapters do not need to forward them. Consolidates session diagnostics and trims internal exports.',
+              },
+            },
+          ],
+        },
+        {
           version: 'alpha.8',
           date: '2026-12-02',
           summary: { zh: '独立图层、嵌入节点与 SVG 导出', en: 'Independent layers, embedded nodes and SVG export' },
@@ -1693,6 +1852,20 @@ export const kernelV05: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'beta.1',
+          date: '2026-12-07',
+          summary: { zh: '补导错误类与字形解析优化', en: 'Error class exports and glyph-transform cleanup' },
+          items: [
+            {
+              label: { zh: '补导 RetikzTexError 与收敛诊断类型', en: 'Export RetikzTexError and tighten diagnostics' },
+              content: {
+                zh: '包根补导 `RetikzTexError` 与 `RetikzTexErrorCode`，消除字形变换重复解析并收敛诊断类型定义。',
+                en: 'Exports `RetikzTexError` and `RetikzTexErrorCode` from the root entry, removes duplicate glyph-transform parsing, and tightens diagnostic types.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.8',
           date: '2026-12-02',

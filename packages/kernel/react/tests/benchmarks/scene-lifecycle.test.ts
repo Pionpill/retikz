@@ -76,7 +76,10 @@ it('百级三种配方的 IR、Input 和 JSX 等价，两种首屏模式的四�
   for (const spec of small) {
     const { ir } = spec.create();
     expect(normalizeScene({ type: 'scene', children: ir.children }).ir).toEqual(ir);
-    expect(normalizeScene(convertReactToInputScene(createSceneJsx(ir))).ir).toEqual(ir);
+    expect(normalizeScene(convertReactToInputScene(createSceneJsx(ir))).ir).toEqual({
+      ...ir,
+      children: ir.children.map(child => ({ ...child, key: child.id })),
+    });
     const expected = full(ir);
     const matching = rows.filter(
       ({ identity }) => identity.id.startsWith('scene/mount-') && identity.id.includes('/' + spec.recipe + '/100/'),
