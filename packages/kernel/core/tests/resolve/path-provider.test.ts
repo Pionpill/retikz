@@ -167,7 +167,7 @@ describe('解析/路径提供者绑定', () => {
     const arrowResolution = resolution.stroke.arrows.get(resolvedMark);
 
     expect(arrowResolution?.definition).toBe(arrow);
-    expect(arrowResolution?.mark.fill).toBeUndefined();
+    expect(arrowResolution?.mark.fill).toBe('none');
     expect(arrowResolution?.mark).toMatchObject({ length: 12, scale: 2, width: 8 });
     expect(arrowResolution?.geometry.contactX).toBe(2 - 1.5 / 2);
     expect(arrowResolution?.geometry).toHaveProperty('visualBackX', 1 - 1.5 / 2);

@@ -516,7 +516,7 @@ describe('Composite 输出参与策略', () => {
       }).compilation;
       const top = result.scene.primitives[0];
       expect(top).toMatchObject({ type: 'group', paintOnly: true, pointerEvents: 'none' });
-      if (top?.type === 'group' && top.children[0]?.type === 'group') {
+      if (top.type === 'group' && top.children[0].type === 'group') {
         expect(top.children[0].paintOnly).toBeUndefined();
         expect(top.children[0].pointerEvents).toBeUndefined();
       }

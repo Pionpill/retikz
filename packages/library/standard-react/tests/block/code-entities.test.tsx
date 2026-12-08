@@ -3,7 +3,7 @@ import { convertReactToInputScene, Draw, Node } from '@retikz/react';
 import * as vanilla from '@retikz/standard-vanilla/block';
 import * as standard from '@retikz/standard/block';
 import { compileToScene, normalizeScene, renderToSvg } from '@retikz/vanilla';
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   ClassBlock,
@@ -112,9 +112,12 @@ describe('Standard-backed code entities', () => {
 
   it('keeps typed entry points exclusive, including previously assigned variables', () => {
     const mixed = { name: 'Mixed', definition: 'A', methods: ['get()'] };
-    expectTypeOf(mixed).not.toMatchTypeOf<Parameters<typeof standard.createTypeBlock>[0]>();
-    expectTypeOf(mixed).not.toMatchTypeOf<Parameters<typeof vanilla.typeBlock>[0]>();
-    expectTypeOf(mixed).not.toMatchTypeOf<Parameters<typeof TypeBlock>[0]>();
+    type Mixed = typeof mixed;
+    const isStandardAssignable: Mixed extends Parameters<typeof standard.createTypeBlock>[0] ? true : false = false;
+    const isVanillaAssignable: Mixed extends Parameters<typeof vanilla.typeBlock>[0] ? true : false = false;
+    const isReactAssignable: Mixed extends Parameters<typeof TypeBlock>[0] ? true : false = false;
+    expect([isStandardAssignable, isVanillaAssignable, isReactAssignable]).toEqual([false, false, false]);
+    expect(standard.TypeBlockSchema.safeParse(mixed).success).toBe(false);
   });
 
   it('allows name alone and composes structural sections without a definition', () => {
