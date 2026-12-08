@@ -139,13 +139,6 @@ Grid 的 IR 不直接成为新的渲染图元。角点形式先按两个轴独�
 
 未加载 definition 的手写 `IRGrid` 不会被静默解释：Core 会给出 `COMPOSITE_NOT_REGISTERED` 诊断并跳过它。这样 Standard 仍保持按能力动态加载，同时不会改变其它图的编译行为
 
-<SourceLinks
-  sources={[
-    { label: 'Grid schema and contract', path: 'packages/library/standard/src/presentation/grid/schema.ts' },
-    { label: 'Grid lowering', path: 'packages/library/standard/src/presentation/grid/pipeline.ts' },
-  ]}
-/>
-
 ## API 参考
 
 {/* @include library/standard/presentation/grid/generated */}

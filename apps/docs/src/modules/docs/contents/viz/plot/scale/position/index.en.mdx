@@ -130,29 +130,6 @@ A positional scale gains its full context during lowering. In the figure, `deriv
 
 The resolved scale serves both marks and guides: continuous scales output numeric coordinates, `band` also supplies bandwidth, and `point` supplies discrete positions only. Axis ticks come from that same resolved scale, so mark positions, bandwidth, and axes do not maintain separate mappings.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Default type derivation and baseline validation',
-      path: 'packages/viz/plot/src/resolve/scale/resolve.ts',
-      startLine: 44,
-      endLine: 161,
-    },
-    {
-      label: 'Single-value expansion and padding for continuous domains',
-      path: 'packages/viz/plot/src/resolve/scale/domain.ts',
-      startLine: 55,
-      endLine: 246,
-    },
-    {
-      label: 'Resolution entry points for positional scale definitions',
-      path: 'packages/viz/plot/src/resolve/scale/resolve.ts',
-      startLine: 165,
-      endLine: 182,
-    },
-  ]}
-/>
-
 ## API Reference
 
 React `<PlotScale>` is the declaration surface for common positional types. A `band` scale can be derived from interval structure or configured explicitly for bar gaps and outer padding. `pow` and complete IR fields belong in `IRPlot.scales`. `PlotAxis.scale` is a shortcut for common types on the same dimension.
@@ -172,23 +149,6 @@ React `<PlotScale>` is the declaration surface for common positional types. A `b
 | `align?`           | `number`                                                                                                                                                                                                          | `0.5`          | `band` / `point`; distributes outer padding across both ends, from `0` to `1`          |
 
 The complete `IRPlotScale` surface can also name a scale, set an output `range`, and configure fields that the React DSL does not expose, including `pow.exponent`, `nice`, and `clamp`. These `IRPlot*` types and schemas come from `@retikz/plot`; every variant and custom scale operation follows this public IR contract.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'React PlotScale reuses Plot Vanilla input types',
-      path: 'packages/viz/plot-react/src/components/scales.tsx',
-      startLine: 1,
-      endLine: 5,
-    },
-    {
-      label: 'Positional scale IR schemas',
-      path: 'packages/viz/plot/src/schemas/scale/schema.ts',
-      startLine: 109,
-      endLine: 321,
-    },
-  ]}
-/>
 
 ## Related
 

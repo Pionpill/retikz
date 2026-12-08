@@ -203,53 +203,6 @@ An unregistered Legend produces `COMPOSITE_NOT_REGISTERED`. If a nested composit
 
 `LegendArtifact` is a strict `items | ramp` discriminated union. Both branches record the container, title, and body bounds. The discrete branch preserves key, sourceIndex, and sample/label placement in authored order. The continuous branch records sample placement and each tick's physical anchor. Every coordinate is in Legend allocation coordinates, so a domain owner can join a stable key to its own locator without writing provenance into Standard IR.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Legend input schema and validation',
-      path: 'packages/library/standard/src/presentation/legend/schema.ts',
-      startLine: 19,
-      endLine: 125,
-    },
-    {
-      label: 'React items and ramp form assembly',
-      path: 'packages/library/standard-react/src/presentation/legend/Legend.tsx',
-      startLine: 42,
-      endLine: 92,
-    },
-    {
-      label: 'Strict marker and slot conversion',
-      path: 'packages/library/standard-react/src/presentation/legend/convert-children.ts',
-      startLine: 46,
-      endLine: 207,
-    },
-    {
-      label: 'Legend Definition output boundary',
-      path: 'packages/library/standard/src/presentation/legend/composite.ts',
-      startLine: 10,
-      endLine: 21,
-    },
-    {
-      label: 'Shared probes, alignment, and replay',
-      path: 'packages/library/standard/src/presentation/legend/placement.ts',
-    },
-    {
-      label: 'Ramp slots and artifact',
-      path: 'packages/library/standard/src/presentation/legend/pipeline.ts',
-    },
-    {
-      label: 'Items wrapping, slots, and artifact',
-      path: 'packages/library/standard/src/presentation/legend/pipeline.ts',
-    },
-    {
-      label: 'Typed artifact schema',
-      path: 'packages/library/standard/src/presentation/legend/schema.ts',
-      startLine: 162,
-      endLine: 225,
-    },
-  ]}
-/>
-
 ### LegendArtifactSchema
 
 The Core composite artifact envelope separately records occurrence, namespace, and type. This schema parses only the envelope's `value`.

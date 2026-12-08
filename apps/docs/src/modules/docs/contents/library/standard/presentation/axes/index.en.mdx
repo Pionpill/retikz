@@ -153,19 +153,6 @@ The y-axis path always runs from its negative endpoint to its positive endpoint.
 
 A hand-written `IRAxes` without its definition is not interpreted silently. Core emits `COMPOSITE_NOT_REGISTERED` and skips it. Renderers see only the lowered `Path` and text `Node` values.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Axes schema and public contract',
-      path: 'packages/library/standard/src/presentation/axes/schema.ts',
-    },
-    {
-      label: 'Axes direction mapping and lowering',
-      path: 'packages/library/standard/src/presentation/axes/pipeline.ts',
-    },
-  ]}
-/>
-
 ## API reference
 
 {/* @include library/standard/presentation/axes/generated */}

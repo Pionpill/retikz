@@ -29,16 +29,6 @@ React's `Node`, `Path` and `Step` components declare content. `Layout` collects 
 
 Both entries deliver nodes A and B and their connecting path. Names, positions, dimensions and the path references `{ id: 'A' }` and `{ id: 'B' }` remain in the input. With `<Layout ir={ir} />`, Layout passes existing IR to the same processing entry.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Layout collects declarations and calls Vanilla',
-      path: 'packages/kernel/react/src/container/Layout.tsx',
-    },
-    { label: 'JSX to InputScene', path: 'packages/kernel/react/src/container/convert.ts' },
-  ]}
-/>
-
 ## Vanilla processing
 
 Vanilla handles configuration at the input layer: it normalizes `InputScene` into `IRScene`, assembles compile options and arranges Core execution. Existing IR enters here too. The prepared IR still contains references to A and B, ready for Core to calculate their connection points.
@@ -48,12 +38,6 @@ Layout uses `compileToScene` for the first render. After client mount, its Vanil
 <ComponentPreview files="pipeline-processing" size="sm" hideCode type="flow" />
 
 React Layout calls Vanilla's processing APIs and connects controller creation, updates and disposal to the React lifecycle. Both declaration styles share this preparation and processing flow.
-
-<SourceLinks
-  sources={[
-    { label: 'One-shot compilation and scene sessions', path: 'packages/kernel/vanilla/src/runtime/runtime.ts' },
-  ]}
-/>
 
 ## Core compilation
 
@@ -92,16 +76,6 @@ A is centered at `[0, 0]` and has width 60, putting its right edge at `x = 30`. 
 
 These excerpts show the path structure. The complete Scene also contains rectangles, text and canvas information. Reconciler delivers Scene with Composite artifacts and diagnostics; Vanilla passes the original compile result to the host. Drawing uses Scene, while applications can read other outputs as needed.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Unified compilation entry and publication',
-      path: 'packages/kernel/reconciler/src/reconcile/reconciler.ts',
-    },
-    { label: 'Node connection boundaries', path: 'packages/kernel/core/src/compile/boundary/layout.ts' },
-  ]}
-/>
-
 ## Render and hosts
 
 Render consumes the geometry in Scene. The SVG backend builds a `SvgNode` tree of elements and attributes, which the native SVG renderer commits into the root provided by React or Vanilla. The Canvas backend executes drawing operations on a canvas managed by its host.
@@ -112,18 +86,6 @@ Both branches consume the same node positions and path endpoints. The example li
 
 Static export can serialize the SVG tree into a string. Applications with an existing Scene can enter directly at the backend. To change declarations, they pass updated input through Vanilla and send the new result to the host.
 
-<SourceLinks
-  sources={[
-    { label: 'SVG description tree', path: 'packages/kernel/render/src/svg/builders/document.ts' },
-    {
-      label: 'React displays processing results',
-      path: 'packages/kernel/react/src/container/render/LayoutOutput.tsx',
-    },
-    { label: 'Vanilla DOM host', path: 'packages/kernel/vanilla/src/dom/mount.ts' },
-    { label: 'Canvas drawing', path: 'packages/kernel/render/src/canvas/dom/render-to-canvas.ts' },
-  ]}
-/>
-
 ## Implementation sequence
 
 Follow the example's first render from React JSX to SVG through these entries. Arrows show the reading order of execution, including calls inside input preparation.
@@ -131,14 +93,6 @@ Follow the example's first render from React JSX to SVG through these entries. A
 <ComponentPreview files="pipeline-implementation" size="lg" hideCode type="flow" />
 
 Layout collects JSX with `convertReactToInputScene` and sizes the initial host using `compileToScene`. Once React mounts the empty SVG root, Layout starts a `SceneRuntime` with a DOM render target. The native SVG renderer commits the children and handles subsequent updates.
-
-<SourceLinks
-  sources={[
-    { label: 'React scene entry', path: 'packages/kernel/react/src/container/Layout.tsx' },
-    { label: 'Vanilla synchronous processing', path: 'packages/kernel/vanilla/src/runtime/runtime.ts' },
-    { label: 'React SVG root host', path: 'packages/kernel/react/src/container/render/SvgHost.tsx' },
-  ]}
-/>
 
 ## Further reading
 

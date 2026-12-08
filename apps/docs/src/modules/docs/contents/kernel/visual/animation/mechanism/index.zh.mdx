@@ -40,13 +40,6 @@ const track = {
 
 整个声明可以序列化为 JSON。DOM 引用、事件回调、当前播放时间和暂停状态都不写入轨道；它们由挂载后的运行时管理。这样，同一声明才可以交给 SVG、Canvas 或静态截帧消费。
 
-<SourceLinks
-  sources={[
-    { label: '关键帧、轨道与 JSON 数据契约', path: 'packages/kernel/core/src/schemas/scene/animation.ts' },
-    { label: '预设生成普通轨道', path: 'packages/kernel/core/src/animation-presets.ts' },
-  ]}
-/>
-
 ## 时间参数与关键帧共同确定属性值
 
 以 opacity 为例：`delay = 200ms`、`duration = 1000ms`，关键帧为 `0 → 0.2` 和 `1 → 1`，linear easing，一次正向播放，基础 opacity 为 1。
@@ -77,13 +70,6 @@ easing 作用于段内进度。段起点关键帧的 easing 优先于轨道 easi
 
 SVG 的颜色、受限数值和镜头动画会采样共享求值结果，再在样本之间线性插值；段缓动只应用一次。样本点与 Canvas、静态截帧一致，样本之间是近似结果。Canvas 编组透明度乘入后代绘制的 alpha；重叠子图元仍可能与 SVG 的隔离编组合成不同。
 
-<SourceLinks
-  sources={[
-    { label: '时间参数、段定位、缓动与插值', path: 'packages/kernel/render/src/animation/evaluate.ts' },
-    { label: 'Oklch 颜色插值', path: 'packages/kernel/render/src/animation/oklch.ts' },
-  ]}
-/>
-
 ## 后端与输出模式决定轨道的播放路径
 
 Scene 保留轨道，后端和输出模式决定执行方式。下图区分自动、交互和静态路径，避免把所有 SVG 动画理解成 JavaScript 每帧重绘。
@@ -100,14 +86,6 @@ Scene 保留轨道，后端和输出模式决定执行方式。下图区分自�
 共享轨道含义，不代表 CSS 每帧调用 evaluateTrack。求值器服务 Canvas、静态采样及需要 JavaScript 求值的路径；原生 SVG 动画由浏览器执行。
 
 静态截帧不是录制交互：未触发的交互轨道保留基础状态。
-
-<SourceLinks
-  sources={[
-    { label: 'SVG CSS 输出与静态截帧', path: 'packages/kernel/render/src/svg/animation/keyframes.ts' },
-    { label: 'WAAPI 描述', path: 'packages/kernel/render/src/svg/animation/waapi.ts' },
-    { label: '共享时钟与运行时绑定', path: 'packages/kernel/render/src/animation/runtime.ts' },
-  ]}
-/>
 
 ## 延伸阅读
 

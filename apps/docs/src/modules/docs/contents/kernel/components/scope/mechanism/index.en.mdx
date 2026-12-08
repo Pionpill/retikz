@@ -44,23 +44,6 @@ A target written as `{ id: 'target' }` must refer to an earlier object whose lay
 
 For the coordinate calculations, see Math's [Coordinate transforms](/kernel/packages/math/transforms). Scaling or rotating around a point can be understood as moving that point to the origin, applying the transform, and moving it back.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Freeze the position target before children',
-      path: 'packages/kernel/core/src/compile/scope/placement/layout.ts',
-    },
-    {
-      label: 'Envelope anchors, final translation, and early resolution',
-      path: 'packages/kernel/core/src/compile/scope/placement/layout.ts',
-    },
-    {
-      label: 'Lower to translation, rotation, and scaling',
-      path: 'packages/kernel/core/src/compile/scope/placement/transform.ts',
-    },
-  ]}
-/>
-
 ## Cross-coordinate references
 
 Suppose point A already exists at `[100, 0]` on the canvas. Inside a Scope that **scales horizontally by two**, you want to place B by starting at A and moving another `10` along the Scope's horizontal direction. Where will B appear on the canvas?
@@ -87,27 +70,6 @@ Some transforms must wait until the children are positioned, such as rotation ar
 
 A scale of `0` can flatten a drawing, but then a canvas position cannot be converted back to a unique Scope reading. A reference requiring that conversion throws `non-invertible scope transform`.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Resolve local offsets and world results',
-      path: 'packages/kernel/core/src/compile/reference/position.ts',
-    },
-    {
-      label: 'Bind forward and inverse projection',
-      path: 'packages/kernel/core/src/compile/reference/context.ts',
-    },
-    {
-      label: 'Inverse transforms and zero-scale failure',
-      path: 'packages/kernel/core/src/compile/shared/transform.ts',
-    },
-    {
-      label: 'Apply final transforms to deferred results',
-      path: 'packages/kernel/reconciler/src/execute/traverse/scope/visit.ts',
-    },
-  ]}
-/>
-
 ## Namespaces and id conflicts
 
 A frame is one layer of the namespace's id lookup tables. A regular Scope reuses the current frame. Only `localNamespace: true` pushes a new frame for its children and pops it when leaving them.
@@ -127,27 +89,6 @@ Replacing a lookup entry does not delete the earlier element's drawing output. A
 
 `scope.id` is registered in the parent frame before pushing the child frame, allowing outer references to address the group. This does not export child ids from the local frame.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Push and pop namespace frames',
-      path: 'packages/kernel/reconciler/src/execute/runtime/state/namespace.ts',
-    },
-    {
-      label: 'Register and diagnose same-frame repositions',
-      path: 'packages/kernel/reconciler/src/execute/runtime/state/namespace.ts',
-    },
-    {
-      label: 'Return immediately on a match',
-      path: 'packages/kernel/reconciler/src/execute/runtime/state/namespace.ts',
-    },
-    {
-      label: 'Register the group id before entering its local frame',
-      path: 'packages/kernel/reconciler/src/execute/traverse/scope/visit.ts',
-    },
-  ]}
-/>
-
 ## Group references and envelopes
 
 With an `id`, a Scope lets later elements reference the group's center or boundary. The compiler creates a group layout entry for this purpose. It provides position and anchor geometry without drawing an extra node.
@@ -164,27 +105,6 @@ The envelope collects Node, Coordinate, and nested Scope layouts, excluding Path
 For example, a path between two child nodes may take a large detour without expanding the Scope's reference boundary. The reference envelope is therefore not the same as the final drawing bounds of the whole diagram.
 
 Once the children finish, `replaceCompiled` updates the placeholder to a resolved entry. If a child shares the Scope's id without a local namespace, that child replaces the placeholder under the later-entry-wins rule; finalization does not overwrite it with the Scope envelope. Without a Scope `id`, no group reference is published, and child layouts pass upward for further aggregation.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Build rectangular or circular bounds from layouts',
-      path: 'packages/kernel/core/src/compile/scope/envelope/layout.ts',
-    },
-    {
-      label: 'Reserve a placeholder in the parent frame',
-      path: 'packages/kernel/reconciler/src/execute/traverse/scope/visit.ts',
-    },
-    {
-      label: 'Publish the final envelope or pass child layouts upward',
-      path: 'packages/kernel/reconciler/src/execute/traverse/scope/visit.ts',
-    },
-    {
-      label: 'Update in place and check placeholder identity',
-      path: 'packages/kernel/reconciler/src/execute/runtime/state/namespace.ts',
-    },
-  ]}
-/>
 
 For a rectangular envelope, a child that was strictly inside and remains inside does not require the outer edges to be recalculated. Moving outside can extend the old envelope; losing an old boundary support requires recalculation. Circular envelopes still use the complete point set. See [Scope compilation](/kernel/packages/core/scope) for responsibilities and limitations.
 
@@ -212,41 +132,6 @@ The same Scene can therefore be passed to different backends. Core determines th
 The clipping spec uses Scope-local coordinates, and the clipping region follows the group's transforms. For example, rotating the Scope by 30° rotates a local rectangular clip together with its children; the clip does not stay fixed at its original position in the drawing.
 
 A group is emitted when there are child primitives, effective transforms, an id, or a clip. An empty subtree with none of these semantics produces no empty Group. Clipping does not rewrite the reference envelope described above.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Resolve Clip Definitions and lower paths',
-      path: 'packages/kernel/core/src/compile/resource/clip.ts',
-    },
-    {
-      label: 'Deduplicate resources within a compilation',
-      path: 'packages/kernel/core/src/compile/resource/clip.ts',
-    },
-    {
-      label: 'Group pruning, transforms, and clipRef',
-      path: 'packages/kernel/core/src/compile/scope/output.ts',
-    },
-    {
-      label: 'Build the SVG clipPath',
-      path: 'packages/kernel/render/src/svg/builders/clip-defs.ts',
-      startLine: 8,
-      endLine: 18,
-    },
-    {
-      label: 'Apply clipping to the SVG group',
-      path: 'packages/kernel/render/src/svg/builders/prim.ts',
-      startLine: 251,
-      endLine: 267,
-    },
-    {
-      label: 'Apply clipping under the group transform',
-      path: 'packages/kernel/render/src/canvas/draw-scene.ts',
-      startLine: 713,
-      endLine: 731,
-    },
-  ]}
-/>
 
 ## Further reading
 

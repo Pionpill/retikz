@@ -73,18 +73,6 @@ The figure compares containment fields, the resolved nested structure, and the f
 
 The nested tree has no final coordinates yet. Measurement and layout determine its sizes, positions, and relation routes before it becomes a drawable Graph.
 
-<SourceLinks
-  sources={[
-    { label: 'Flow Source structure', path: 'packages/schematic/diagram/src/flow/schemas/flow/schema.ts' },
-    { label: 'Flow Source resolution', path: 'packages/schematic/diagram/src/flow/resolve/flow/resolve.ts' },
-    { label: 'Internal nested structure', path: 'packages/schematic/diagram/src/flow/resolve/flow/types.ts' },
-    {
-      label: 'Nested structure materialization',
-      path: 'packages/schematic/diagram/src/flow/pipeline/flow/materialize.ts',
-    },
-  ]}
-/>
-
 ## Measurement turns drawing objects into layout input
 
 Flow first measures what layout needs: how large each drawing object is, how much space to leave around it and inside groups, and how much room the text on each connection needs. It then passes this information, along with layout and connection settings, to the layout stage.
@@ -96,12 +84,6 @@ The diagram below shows the measured object sizes, spacing inside groups, and co
 <ComponentPreview files="flow-measurement" hideCode type="illustration" size="xl" />
 
 The input now has `size`, but no final position; positions in the figure only arrange measurement targets. Group insets and Relation `labelSize` also contribute to layout; only one leaf is expanded, with other input fields omitted.
-
-<SourceLinks
-  sources={[
-    { label: 'Element and label measurement', path: 'packages/schematic/diagram/src/flow/pipeline/flow/measure.ts' },
-  ]}
-/>
 
 ## Layout determines positions and connections
 
@@ -116,13 +98,6 @@ The diagram below shows how a fixed arrangement fits into the whole diagram: bot
 <ComponentPreview files="flow-layout-geometry" hideCode type="illustration" size="xl" />
 
 The dotted lines mark the Layout's extent. Layout arranges objects without drawing a border; the layout callback routes connections separately.
-
-<SourceLinks
-  sources={[
-    { label: 'Fixed placement', path: 'packages/schematic/diagram/src/flow/pipeline/flow/layout-placement.ts' },
-    { label: 'Callback output validation', path: 'packages/schematic/diagram/src/flow/pipeline/flow/layout-output.ts' },
-  ]}
-/>
 
 ## Automatic orthogonal avoidance
 
@@ -157,15 +132,6 @@ The figure keeps both endpoints fixed and overlays six reference candidates. The
 
 <ComponentPreview files="flow-bend-candidates" hideCode type="illustration" size="lg" />
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Candidate generation and ordered scoring',
-      path: 'packages/schematic/diagram/src/flow/providers/layout/routing.ts',
-    },
-  ]}
-/>
-
 ### Recursive subdivision excludes empty space around the curve
 
 The check has three stages: **whole-curve AABB filtering → subcurve AABB checks → ordered candidate comparison**. An AABB is an axis-aligned bounding box. The same obstacles appear in each panel: the left `60°` curve excludes C in the broad phase; subdivision retains contact near A and excludes the empty space at B. Applying the same check to all six candidates selects right `30°` in this example without labels. Scores are compared in priority order, not combined into a weighted sum.
@@ -186,19 +152,6 @@ The next figure expands the curve check used in the first two stages, showing th
 
 Subdivision excludes large empty regions inside the bend, but empty corners of terminal boxes can still cause conservative false positives. This is **parameter bisection, not equal-arc-length sampling or a final line-segment intersection test**. Adjacent retained intervals are merged, legal endpoint departure and arrival are exempted, and the score counts conflicting nodes followed by the total parameter span `Σ(t_end − t_start)`. That span is not physical intersection length. Nodes still use rectangular obstacle boxes rather than shape contours.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Recursive subdivision and contact intervals',
-      path: 'packages/schematic/diagram/src/flow/shared/geometry/bend.ts',
-    },
-    {
-      label: 'Obstacle boxes and node scoring',
-      path: 'packages/schematic/diagram/src/flow/providers/layout/geometry.ts',
-    },
-  ]}
-/>
-
 ### Sequential processing and conflict warnings
 
 Leaf margins contribute to obstacle boxes. Relevant ancestor Group shells are not solid obstacles. Endpoint nodes exempt only continuous legal departure and arrival; re-entering after departure still counts as a conflict.
@@ -218,16 +171,6 @@ The following flow follows each relation: filter, refine and score every allowed
 
 Search stays within the allowed candidates without moving nodes or searching for arbitrary control points. If all candidates are obstructed, the best-scoring route is still selected. A shared post-layout check also covers explicitly configured bends and custom providers. Node crossings emit a `FlowBendObstacleConflict` warning at the relation's Source path while preserving the drawing, without switching route kinds.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Candidate generation and ordered scoring',
-      path: 'packages/schematic/diagram/src/flow/providers/layout/routing.ts',
-    },
-    { label: 'Post-layout conflict warnings', path: 'packages/schematic/diagram/src/flow/pipeline/flow/compile.ts' },
-  ]}
-/>
-
 ## Automatic Bezier avoidance
 
 Bezier follows the same generate–check–compare process as bend, but derives controls from obstacles to allow asymmetric detours. `curve` is quadratic and `cubic` is cubic. Omitting all controls requests automatic routing; complete controls preserve the authored geometry.
@@ -244,12 +187,6 @@ The figure fixes τ = 1/2. The blue curve passes Q above the obstacle; orange C 
 <ComponentPreview files="flow-bezier-controls" hideCode type="illustration" size="xxl" />
 
 A quadratic uses `C = [Q − (1−τ)²P₀ − τ²P₁] / [2(1−τ)τ]`. A cubic first chooses endpoint directions, then solves the arms a, b in `C₁ = P₀ + a d₀`, `C₂ = P₁ − b d₁` so that the curve passes Q at τ. Four direction profiles are tried per Q/τ. Singular equations, nonpositive arms, or arms longer than four chord lengths are rejected. A quadratic control must also stay within four chord lengths of both endpoints. These limits only filter automatic candidates, not valid explicit controls.
-
-<SourceLinks
-  sources={[
-    { label: 'Control candidate construction', path: 'packages/schematic/diagram/src/flow/providers/layout/bezier.ts' },
-  ]}
-/>
 
 ### Compare bounded candidates in waves
 
@@ -269,13 +206,6 @@ Each candidate reuses the true-extrema AABB and subcurve checks above, with **at
 
 Finish evaluating a whole wave, then compare **node conflicts → label conflict pairs → approximate length → maximum normal offset → fixed proposal order**. Stop when both conflict counts are zero; otherwise expand again. The winner is best only among evaluated candidates. Bend parameter spans are not used to compare different curves. Relations still follow Source order, sharing labels of earlier automatic routes and all nonautomatic routes.
 
-<SourceLinks
-  sources={[
-    { label: 'Ranking and early termination', path: 'packages/schematic/diagram/src/flow/providers/layout/bezier.ts' },
-    { label: 'Eight-level subcurve checks', path: 'packages/schematic/diagram/src/flow/shared/geometry/bend.ts' },
-  ]}
-/>
-
 ### How two cubic controls guide avoidance
 
 Cubic routing generates Q from the same blocker envelope, but one waypoint cannot uniquely determine two controls. It first chooses endpoint tangent directions, then solves both arm lengths so the curve passes through Q at τ. The same A/B/C scene below fixes the lower Q and τ = 1/2: the first panel exposes both controls; the second compares direction profiles.
@@ -294,13 +224,6 @@ Explicit conflicts emit `FlowBezierObstacleConflict`; an automatic result with c
 
 Artifact endpoints, controls and label boxes use full allocation-local coordinates. `regions.drawing.origin` records the actual translation of the Flow root origin. Subtract it from controls in the same compilation artifact before copying them into Relation.routing. The drawing bounds' top-left cannot replace origin, especially with negative curve overflow.
 
-<SourceLinks
-  sources={[
-    { label: 'Reference conflict diagnostics', path: 'packages/schematic/diagram/src/flow/pipeline/flow/compile.ts' },
-    { label: 'Control and origin delivery', path: 'packages/schematic/diagram/src/flow/pipeline/flow/artifact.ts' },
-  ]}
-/>
-
 ## Through-point curves preserve the authored route
 
 Smooth points are positions the curve passes through, not Bezier controls. S, P₁, P₂, P₃ and T form an ordered chain: P₁ passes above obstacle A, P₂ changes direction and P₃ passes below obstacle B. The blue spline passes through every knot; the dotted chain is only a reference.
@@ -315,28 +238,11 @@ A conflict produces `FlowSmoothObstacleConflict`, preserving the points and mult
 
 Custom layouts use `context.resolveRoutePoints`. After the callback returns, Flow queries with final bounds again and verifies every knot, its order and tension. Labels sample actual cubics and tangents. Artifacts store translated numeric knots and tension without duplicating controls.
 
-<SourceLinks
-  sources={[
-    { label: 'Real Target query', path: 'packages/kernel/reconciler/src/execute/traverse/shared/position.ts' },
-    { label: 'Spline checks and labels', path: 'packages/schematic/diagram/src/flow/providers/layout/geometry.ts' },
-    { label: 'Output validation', path: 'packages/schematic/diagram/src/flow/pipeline/flow/layout-output.ts' },
-  ]}
-/>
-
 ## Container width allocation
 
 Sibling containers first retain their natural widths, then use the largest as a shared budget. Measurement includes nodes, gaps and relation label reservations, plus Group captions and content insets. Fill rows reuse equal-weight Flex growth; nodes with a fixed layout.width do not participate. Graph/Core remeasures nodes before the layout callback receives their final sizes. Allocated widths never feed back into a larger natural baseline.
 
 The allocatedWidth input is a mandatory container constraint; output still uses bounds. Custom layouts must preserve it. Routing, Graph drawing and artifacts consume the same geometry. See the [interactive comparison](/schematic/diagram/flow/extended#equal-width-sibling-containers).
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Allocation and remeasurement',
-      path: 'packages/schematic/diagram/src/flow/pipeline/flow/container-width.ts',
-    },
-  ]}
-/>
 
 ## Endpoint allocation
 
@@ -363,13 +269,6 @@ The diagram below shows two uses of the same layout result: Graph uses it to dra
 <ComponentPreview files="flow-materialization" hideCode type="illustration" size="xl" />
 
 Using “Receive” as an example, the figure puts its recorded position and size beside the drawn node for comparison.
-
-<SourceLinks
-  sources={[
-    { label: 'Graph primitive creation', path: 'packages/schematic/diagram/src/flow/pipeline/flow/materialize.ts' },
-    { label: 'Artifact creation', path: 'packages/schematic/diagram/src/flow/pipeline/flow/artifact.ts' },
-  ]}
-/>
 
 Layout relations return `{ source, target, route, labelBounds? }`. The discriminated route records straight or axis-aligned points, or two assigned bend reference endpoints and one active parameter family; it does not duplicate controls or samples. Full labels enter layout as `labelSize` plus `labelPlacement`, including an empty projection for Core defaults. Sloped reservations use the rotated measured rectangle AABB.
 

@@ -45,23 +45,6 @@ A custom Definition can read the immutable data context, field types, and scalar
 
 A Definition must stop at the semantic-model boundary. It may choose optional Cell identity, roles, payload, span, and layout inputs, but it cannot solve tracks, draw borders, or return renderer-specific objects. Invalid addresses, duplicate explicit identities, out-of-range spans, or inconsistent semantics fail loudly during normalization.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Structure Definition and read-only context',
-      path: 'packages/viz/table/src/contract/structure/types.ts',
-      startLine: 7,
-      endLine: 32,
-    },
-    {
-      label: 'Shared registry and canonical model construction',
-      path: 'packages/viz/table/src/pipeline/structure/resolve.ts',
-      startLine: 13,
-      endLine: 65,
-    },
-  ]}
-/>
-
 ## Further reading
 
 <LinkedSections

@@ -19,15 +19,6 @@ The flow marks the freeze point: `exact` receives the chosen main-axis slots and
 
 <ComponentPreview files="measurement-flow" hideCode type="flow" size="xs" />
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Proposals and exact remeasurement',
-      path: 'packages/library/layout/src/flex/pipeline.ts',
-    },
-  ]}
-/>
-
 ## From constraints to placement
 
 FlexLayout first probes each child with `intrinsic.minimum` and `intrinsic.natural`, then probes again with an exact main slot after distribution freezes. Text can become taller at a narrower width; fixed geometry can keep allocation larger than its slot without triggering another main-axis pass.
@@ -41,28 +32,6 @@ Keep width 200, gap 12, bases 40, and grow=1:3, but add `max=100` to the second 
 The final slots are 88 and 100; together with the gap they fill 200. Shrinking uses the same bounded allocation process, with weights `shrink × unclamped basis` and lower limits. Allocation also ends when no eligible item remains, leaving residual space or overflow for later handling.
 
 <ComponentPreview files="bounded-allocation-flow" hideCode type="flow" size="lg" />
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Bounded weighted redistribution',
-      path: 'packages/library/layout/src/shared/distribution.ts',
-    },
-    {
-      label: 'FlexLayout input contract',
-      path: 'packages/library/layout/src/flex/schema.ts',
-    },
-    {
-      label: 'FlexLayout proposals and placement',
-      path: 'packages/library/layout/src/flex/pipeline.ts',
-    },
-    {
-      label: 'Shared flex layout engine',
-      path: 'packages/library/layout/src/flex/engine.ts',
-    },
-    { label: 'FlexLayout React adapter', path: 'packages/library/layout-react/src/flex-layout/FlexLayout.tsx' },
-  ]}
-/>
 
 ## One layout transaction
 
@@ -85,19 +54,6 @@ Nested layouts remain in the same Core compilation. An inner container receives 
 Here one outer container contains two inner layouts. Borders show geometric containment; the numbers are reading aids, not serialized occurrence locators. Both inner layouts can use the local key `item`; their distinct occurrences still identify their results.
 
 <ComponentPreview files="occurrence-figure" hideCode type="illustration" size="lg" />
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Selected replay and layout artifacts',
-      path: 'packages/library/layout/src/flex/pipeline.ts',
-    },
-    {
-      label: 'Core composite output boundary',
-      path: 'packages/kernel/reconciler/src/execute/traverse/composite/handle.ts',
-    },
-  ]}
-/>
 
 ## Further reading
 

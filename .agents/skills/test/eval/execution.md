@@ -10,7 +10,7 @@
 
 ## 隔离与快照
 
-- eval 用例实现、真实采样和优化实验使用任务专用隔离 worktree；有效快照重建、保留实验分支、最终人工确认合回和清理沿用 [性能测试的隔离与合回规则](../performance/SKILL.md#worktree-隔离与合回)。仅编辑本 skill/reference 不创建实验 worktree，不运行基准或 eval
+- eval 用例实现、真实采样和优化实验须按 [Worktree 使用规则](../../flow/worktree.md) 获准后使用语义评测 worktree；有效快照重建、保留实验分支、最终人工确认合回和清理沿用 [性能测试的隔离与合回规则](../performance/SKILL.md#worktree-隔离与合回)。仅编辑本 skill/reference 不创建实验 worktree，不运行基准或 eval
 - 开始前记录原分支、HEAD 和相关 dirty/untracked 内容；隔离副本须包含本任务需要的真实依赖快照。不能用 HEAD 代替有效工作区，也不能覆盖并发改动
 - 已确认的用例、判分器与配置属于正式资产；导出的 JSON Schema、原始回答、报告和候选对比写入已有 ignored `notes/reports/`、`notes/plans/` 或就近 `_notes/reports/`、`_notes/plans/`，不覆盖历史基线
 - 自动优化开启后，在 ignored plan 的 `TASK_STATE.md` 记录授权、问题清单及依赖分组、候选起点、逐问题逐阶段尝试次数、预算消耗、保留/撤回/待确认状态和恢复入口；恢复或切换方案不重置同一问题的次数，不推定旧结果仍有效

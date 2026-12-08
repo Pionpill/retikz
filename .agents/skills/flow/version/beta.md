@@ -91,7 +91,7 @@ Beta 不提供自动 subagent 权限。只有用户明确要求交叉验证时�
 
 ## 批量 worktree
 
-Stage 0 在共同 base 上进行，Stage 4 在全部 TODO 集成后的 milestone 分支进行；单 worktree 只执行 Stage 1–3。
+仅在开发者按 [Worktree 使用规则](../worktree.md) 明确批准本批次的用途、基点与目录名后启用。Stage 0 在共同 base 上进行，Stage 4 在全部 TODO 集成后的 milestone 分支进行；单 worktree 只执行 Stage 1–3。
 
 ## 失败与换流
 

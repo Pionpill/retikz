@@ -242,12 +242,6 @@ Place FlexLayout / GridLayout inside Group when objects need arrangement. The la
 - Group does not stack children automatically and owns no routing, obstacle avoidance, or label collision. Put FlexLayout, GridLayout, or OverlayLayout inside when ordinary arrangement is required
 - An explicit Group `id` names the shell envelope and remains targetable through Core `IRNodeTarget`
 
-<SourceLinks
-  sources={[
-    { label: 'Descendant context and shell theme', path: 'packages/schematic/graph/src/resolve/group/resolve.ts' },
-  ]}
-/>
-
 ### Surface, caption, and boundary-label lowering
 
 Group lowering combines the caption and authored children into the single Surface content, lowers the shell to Standard Surface, and uses a transparent Core Node to carry boundary labels. The caption participates in the shell's inner allocation; labels expand only the final visual bounds and do not change the shell boundary used when a Relation targets the Group. Neither Graph nor Group stores automatic layout results or defines a second position or boundary model for labels
@@ -258,20 +252,6 @@ Group lowering combines the caption and authored children into the single Surfac
   type="illustration"
   hideCode
   caption="The caption expands the left shell; the label stays outside the right shell. Both contain identical content."
-/>
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Group schema and caption / label contract',
-      path: 'packages/schematic/graph/src/schemas/group/schema.ts',
-    },
-    { label: 'Group resolve and child preservation', path: 'packages/schematic/graph/src/resolve/group/resolve.ts' },
-    {
-      label: 'Group Surface and boundary-label lowering',
-      path: 'packages/schematic/graph/src/pipeline/group/lower.ts',
-    },
-  ]}
 />
 
 ## API reference

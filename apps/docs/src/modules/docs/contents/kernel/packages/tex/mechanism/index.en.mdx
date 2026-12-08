@@ -29,16 +29,6 @@ Only two minimal contracts bridge the packages:
 - **Core's synchronous `TexLowerer`**: takes formula content (`tex` and `displayMode`) plus `{ fontSize }` and synchronously returns `LoweredTex | null`. Host text color is intentionally omitted so recoloring never re-typesets formulas.
 - **Tex's minimal `MathJaxSvgEngine`**: requires only a synchronous `convert(tex, { display }) => string`. The built-in `createMathJaxEngine()` loads optional peer `mathjax-full` via literal dynamic imports (preserving bundler code splitting) and configures SVG OutputJax with `fontCache: 'none'` so glyphs are emitted as inline paths rather than relying on external fonts or a global font cache.
 
-<SourceLinks
-  sources={[
-    { label: 'Core TexLowerer and LoweredTex contracts', path: 'packages/kernel/core/src/compile/text/tex.ts' },
-    {
-      label: 'Built-in MathJax engine factory and optional-peer boundary',
-      path: 'packages/kernel/tex/src/mathjax/engine.ts',
-    },
-  ]}
-/>
-
 ## Formula Recognition and Gating
 
 Before layout, string shorthand and structured segments take two paths that converge in `lowerTexSegment()`:
@@ -47,16 +37,6 @@ Before layout, string shorthand and structured segments take two paths that conv
 - **Explicit `IRMathSegment`**: declares `{ tex, displayMode? }` directly in structured text and skips delimiter scanning. Because formula layout was explicitly requested, omitting `lowerTex` skips the segment and emits `TEX_LOWERER_MISSING` instead of falling back to plain text.
 
 Both inline and display segments then enter `lowerTexSegment()`, invoking synchronous `lowerTex(content, { fontSize })`.
-
-<SourceLinks
-  sources={[
-    { label: 'String formula scanning and gating', path: 'packages/kernel/core/src/resolve/text/inline.ts' },
-    {
-      label: 'Formula segment lowering and missing-lowerer warning',
-      path: 'packages/kernel/core/src/compile/text/tex.ts',
-    },
-  ]}
-/>
 
 ## SVG Glyph and Metric Lowering
 
@@ -95,17 +75,6 @@ This three-state split lets **host color changes hit the existing glyph cache** 
 
 Per-drawable `opacity` multiplies safely with ancestor opacity, but any container (such as `<g opacity="0.5">`) holding more than one drawable descendant (`countDrawableNodes(node) > 1`) is rejected with `unsupported-svg`. Pushing group opacity onto multiple overlapping paths changes alpha compositing semantics, and `LoweredTexPath` represents a flat draw list.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'SVG tree traversal, 3-state paint, and metrics',
-      path: 'packages/kernel/tex/src/svg/lower-mathjax-svg.ts',
-    },
-    { label: 'SVG transform affine parser', path: 'packages/kernel/tex/src/svg/matrix.ts' },
-    { label: 'SVG path d parser and point transform', path: 'packages/kernel/tex/src/svg/path-d.ts' },
-  ]}
-/>
-
 ## Baseline Alignment and Primitive Emission
 
 Core never trusts external provider output blindly; it finalizes a `LoweredTex` in two steps:
@@ -114,12 +83,6 @@ Core never trusts external provider output blindly; it finalizes a `LoweredTex` 
 2. **Baseline positioning and primitive emission**: text-line layout allocates `height - depth` above the baseline (ascent) and `depth` below it (descent), aligning formulas naturally with sibling text. `emitTexPrimitive()` then converts each `LoweredTexPath` into a `PathPrimitive` (binding `currentColor` to host text color and combining opacity) inside a `GroupPrimitive` translated by `[originX, baselineY - (height - depth)]`.
 
 From here on, the formula is indistinguishable from ordinary Scene geometry, requiring zero formula awareness in SVG or Canvas renderers.
-
-<SourceLinks
-  sources={[
-    { label: 'Snapshot validation and emitTexPrimitive', path: 'packages/kernel/core/src/compile/text/tex.ts' },
-  ]}
-/>
 
 ## Caching, Failures, and Retries
 
@@ -144,13 +107,6 @@ The table below summarizes observable behavior across the full gating and failur
 | Unsupported or malformed SVG             | Rejects formula, reports `unsupported-svg` / `malformed-svg` (cached) | Segment skipped; emits `TEX_INVALID`         |
 | `engine.convert()` throws                | Returns `null`, reports `engine-error` (**not cached**; retryable)    | Segment skipped; emits `TEX_INVALID`         |
 
-<SourceLinks
-  sources={[
-    { label: 'Lowerer caching and failure classification', path: 'packages/kernel/tex/src/lower/lower-tex.ts' },
-    { label: 'One-step initialization diagnostic wrapper', path: 'packages/kernel/tex/src/lower/create-mathjax.ts' },
-  ]}
-/>
-
 ## React Engine Sharing and Lifecycle
 
 Before synchronous lowering can run, the built-in MathJax engine must dynamically import `mathjax-full`. Vanilla callers simply `await createMathJaxLowerTex()` or `await createMathJaxEngine()`; React callers use `useLowerTex()` from `@retikz/tex/react` to bridge async setup with component lifecycles:
@@ -163,13 +119,6 @@ Four details keep `useLowerTex()` safe under real React rendering patterns:
 2. **Shared engine, isolated caches and callbacks**: once resolved, each Hook instance wraps the shared engine in its own `createLowerTex(engine)` cache and forwards `onDiagnostic` through `diagnosticRef`, so passing a fresh inline callback on rerender never rebuilds the engine.
 3. **Synchronous render-time `loading` gate and stale-effect discard**: when `engineKey` changes, the Hook checks `stateEntry.key === engineKey` during render and returns `{ status: 'loading' }` immediately—preventing a stale lowerer from leaking for a frame. An `isEffectActive` flag discards resolutions from unmounted or superseded effects.
 4. **Deduplicated failure reporting and automatic retry**: if engine initialization rejects, `promise.catch` deletes the failed bucket from `engineEntries` so a later mount can retry. Every component awaiting that Promise transitions to `{ status: 'error', diagnostic }`, while the bucket's `diagnosticReported` flag ensures `onDiagnostic` fires only once for that failed batch.
-
-<SourceLinks
-  sources={[
-    { label: 'Profile normalization and dynamic chunk loading', path: 'packages/kernel/tex/src/mathjax/profiles.ts' },
-    { label: 'React shared engine pool and lifecycle', path: 'packages/kernel/tex/src/react/use-lower-tex.ts' },
-  ]}
-/>
 
 ## Further Reading
 

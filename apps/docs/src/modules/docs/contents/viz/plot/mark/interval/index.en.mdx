@@ -326,19 +326,6 @@ The following snapshots follow the same interval through three geometric stages.
 
 These construction lines explain the geometry. The implementation calculates rectangles or sectors directly from Cell interval endpoints; it does not construct normals or intersect helper lines. The generated shape handles rounded corners after projection. The bottom row uses curved `polar` boundaries.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Normalize shorthand and series arrangements',
-      path: 'packages/viz/plot-vanilla/src/normalize/plot/member-normalizer.ts',
-    },
-    {
-      label: 'Resolve intervals, project cells, and lower Nodes',
-      path: 'packages/viz/plot/src/providers/mark/features/interval.ts',
-    },
-  ]}
-/>
-
 ## Mark references
 
 Set the Mark's `id` and use `encodings.anchorId` for region identities. A later Path can connect to a region using `mark + key`. Anchors and boundaries come from the actual region shape. Identities must be unique within the Mark, and references do not cross facets. See [Path Mark targets](/viz/plot/mark/path#mark-targets).

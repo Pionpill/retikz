@@ -19,8 +19,6 @@ description: 理解测量、空间求解与最终放置的关系
 
 <ComponentPreview files="measurement-flow" hideCode type="flow" size="xs" />
 
-<SourceLinks sources={[{ label: '测量提案与 exact 重测', path: 'packages/library/layout/src/flex/pipeline.ts' }]} />
-
 ## 约束如何成为位置
 
 FlexLayout 先用 `intrinsic.minimum` 与 `intrinsic.natural` 测量子图形，再在主轴分配区域冻结后使用 `exact` 重新测量。文本可以据此在较窄宽度下增加高度；固定几何也可以让真实占用超出父级分配区域，而不会触发第二轮主轴分配。
@@ -34,19 +32,6 @@ FlexLayout 先用 `intrinsic.minimum` 与 `intrinsic.natural` 测量子图形，
 最终槽位是 88 与 100，连同间距刚好填满 200。收缩走同一有界分配过程，但权重改为 `shrink × 未约束基础尺寸`，触及的是下限；没有可接收余量的项时也会结束，剩余空间或溢出留给后续处理。
 
 <ComponentPreview files="bounded-allocation-flow" hideCode type="flow" size="lg" />
-
-<SourceLinks
-  sources={[
-    { label: '边界冻结与加权重分配', path: 'packages/library/layout/src/shared/distribution.ts' },
-    { label: 'FlexLayout 输入契约', path: 'packages/library/layout/src/flex/schema.ts' },
-    {
-      label: 'FlexLayout 空间提案与放置',
-      path: 'packages/library/layout/src/flex/pipeline.ts',
-    },
-    { label: '弹性布局共享求解引擎', path: 'packages/library/layout/src/flex/engine.ts' },
-    { label: 'FlexLayout React 适配器', path: 'packages/library/layout-react/src/flex-layout/FlexLayout.tsx' },
-  ]}
-/>
 
 ## 一次布局事务
 
@@ -69,13 +54,6 @@ FlexLayout 先用 `intrinsic.minimum` 与 `intrinsic.natural` 测量子图形，
 下面以一个外层容器包含两个内层布局为例。边框表示几何包含关系，编号仅用于读图，不是 occurrence 的序列化格式。两个内层布局都可以使用局部 key `item`；读取结果时仍须用各自的 occurrence 区分它们。
 
 <ComponentPreview files="occurrence-figure" hideCode type="illustration" size="lg" />
-
-<SourceLinks
-  sources={[
-    { label: '最终候选回放与布局产物', path: 'packages/library/layout/src/flex/pipeline.ts' },
-    { label: 'Core 复合组件输出边界', path: 'packages/kernel/reconciler/src/execute/traverse/composite/handle.ts' },
-  ]}
-/>
 
 ## 延伸阅读
 

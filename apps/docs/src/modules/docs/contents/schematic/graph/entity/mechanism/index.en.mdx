@@ -24,13 +24,6 @@ For example, the gateway from Custom usage retains its service role, service.gat
 
 The table shows selected changing fields, not complete intermediate objects or another authoring IR.
 
-<SourceLinks
-  sources={[
-    { label: 'Semantic and appearance resolution', path: 'packages/schematic/graph/src/resolve/entity/resolve.ts' },
-    { label: 'Lowering role structure into a Node', path: 'packages/schematic/graph/src/pipeline/entity/lower.ts' },
-  ]}
-/>
-
 ## Semantic resolution uses registered definitions
 
 Built-in and custom roles share a registry keyed by `role`. Kinds come only from custom definitions and use a two-level `role → kind` registry. The figure compares built-in `activity` with custom `service/service.gateway`: the outer object holds separate `entityRoles` and `entityKinds` Maps, not one merged Map. Arrows point to the registry being queried; matching colors in each map mark the keys and Definition references found. `{…}` denotes selected fields of a definition object, not a string value.
@@ -42,20 +35,6 @@ Built-in and custom roles share a registry keyed by `role`. Kinds come only from
 3. **Produce and draw the node.** Appearance rules can match role and kind. `lowerEntity` takes shape, corner radius and padding from the role definition to produce a Core `IRNode`. Core compiles the Node into a Scene, then an SVG or Canvas backend draws it.
 
 Built-in and custom Entities follow the same path: kind definitions do not determine node structure, and Definitions do not render directly. EntitySchema validates only the Source record's shape; unknown keys or incompatible predicates raise `RetikzGraphError` during resolution, while failed parameter parsing retains the original exception as cause.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Semantic resolution and parameter validation',
-      path: 'packages/schematic/graph/src/resolve/entity/resolve.ts',
-    },
-    { label: 'Built-in role definitions', path: 'packages/schematic/graph/src/providers/entity/definitions.ts' },
-    { label: 'Role and kind registries', path: 'packages/schematic/graph/src/providers/entity/registry.ts' },
-    { label: 'Definition to Core Node', path: 'packages/schematic/graph/src/pipeline/entity/composite.ts' },
-    { label: 'Node to Scene', path: 'packages/kernel/reconciler/src/reconcile/reconciler.ts' },
-    { label: 'SVG and Canvas backends', path: 'packages/kernel/render/src/runtime/target.ts' },
-  ]}
-/>
 
 ## Appearance is merged field by field across layers
 
@@ -70,15 +49,6 @@ The figure follows the degraded, critical gateway from Custom usage. That instan
 The critical rule adds `strokeWidth: 3` without removing the earlier `color: '#d97706'`. The projected Source then overrides both theme default fields to produce the final appearance.
 
 When investigating color, check explicit Entity style first, then author Graph layers and matching rules, then theme defaults. A group categorical color is not a forced override and does not alone determine final color.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Author-layer projection and theme appearance merging',
-      path: 'packages/schematic/graph/src/resolve/entity/resolve.ts',
-    },
-  ]}
-/>
 
 ## Further reading
 

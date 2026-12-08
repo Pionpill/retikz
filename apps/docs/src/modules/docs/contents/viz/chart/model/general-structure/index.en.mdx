@@ -99,29 +99,6 @@ For now, Chart presentation slots support text only.
 
 During resolution, Chart uses a Standard `Surface` as the chart-wide container and Flex ordering for presentation text and the single Plot placeholder. Chart theme tokens style the slots, while Plot continues to own its own axes, legends, and annotations.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Normalize the four presentation slots',
-      path: 'packages/viz/chart-vanilla/src/normalize/chart/presentation.ts',
-      startLine: 5,
-      endLine: 24,
-    },
-    {
-      label: 'Normalize React markers into slots',
-      path: 'packages/viz/chart-react/src/shared/presentation.ts',
-      startLine: 8,
-      endLine: 138,
-    },
-    {
-      label: 'Resolve fixed order into Flex content',
-      path: 'packages/viz/chart/src/_chart/resolve/presentation.ts',
-      startLine: 65,
-      endLine: 133,
-    },
-  ]}
-/>
-
 ## Layout and style
 
 `layout` allocates the outer Chart Surface, not the internal Plot area. Without authored dimensions, Cartesian coordinates default to `800 × 500` and Polar coordinates to `400 × 500`; authored width and height override those defaults separately. Titles and notes take their own space, while the Plot fills the area left after these regions, padding, and gaps.

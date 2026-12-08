@@ -400,16 +400,6 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 2. **绘制**：每条有效数据在最终位置生成一个 Node，将尺寸、形状和颜色等通道结果交给节点。图中的矩形在两种坐标系下都保持 48 × 28 的屏幕尺寸，不会变成扇区。文字通道则生成文字节点，并应用 `dx`、`dy` 偏移。
 3. **细节处理**：节点处理描边、文字、标签和锚点，最后编译为 Scene，由 SVG 或 Canvas 绘制。图中加粗描边并添加标签，中心不变；显式配置方向对齐时还会旋转节点，具体见下一节。无效位置或缺失文字会跳过相应行；普通点的尺寸字段缺失或非有限时跳过，负尺寸则报错。
 
-<SourceLinks
-  sources={[
-    { label: '组件输入与标签归一化', path: 'packages/viz/plot-vanilla/src/normalize/plot/mark-normalizers.ts' },
-    { label: 'Plot 通道、位置与下沉调度', path: 'packages/viz/plot/src/pipeline/expand/lower.ts' },
-    { label: '投影前后的阶段调整', path: 'packages/viz/plot/src/pipeline/placement/resolve.ts' },
-    { label: '逐行生成 Node 与文本分支', path: 'packages/viz/plot/src/providers/mark/features/point.ts' },
-    { label: '节点通道解析与属性传递', path: 'packages/viz/plot/src/providers/channel/features/node.ts' },
-  ]}
-/>
-
 ### 方向对齐
 
 坐标系除了能回答“这个点画在哪里”，还可以回答“从这里沿某个坐标方向走，应该朝哪边”。方向对齐就是利用这个信息，让节点跟着坐标方向旋转。
@@ -438,15 +428,6 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 默认的屏幕方向跳过上述查询，只使用 `rotate`。如果坐标系不支持方向查询，或当前位置没有唯一方向（例如圆心的角向、折线的尖点），显式请求方向对齐会报错。文字与形状使用同一规则，不会自动把倒置文字翻正。
 
-<SourceLinks
-  sources={[
-    { label: '坐标局部切向契约', path: 'packages/viz/plot/src/contract/coordinate/types.ts' },
-    { label: '调整后参数与稳定目标对应', path: 'packages/viz/plot/src/pipeline/placement/resolve.ts' },
-    { label: '极坐标切向与奇点处理', path: 'packages/viz/plot/src/providers/coordinate/features/polar/frame.ts' },
-    { label: '方向与旋转通道合成', path: 'packages/viz/plot/src/providers/mark/features/point.ts' },
-  ]}
-/>
-
 ### 留白计算
 
 下图用相同的数据、半径与绘图区，对比显式零留白和自动留白。自动留白把极值点中心向内移动，画布与节点大小保持不变。
@@ -460,13 +441,6 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 最大半径策略在各侧预留最大节点半径，再加上该方向的净空；逐点策略利用中央大点已有的边缘距离，只补足每个点所需的空间。四幅图中的节点大小保持一致，变化的是位置尺度映射。
 
 Plot 按图元实际使用的位置尺度汇总需求。最大半径加净空构成每端的最低留白；逐点策略将位置与半径转换成同一映射下的约束。共享分面统一求解一个域，最终坐标轴、网格和图元消费同一映射。求解发生在渲染之前，不读取 SVG 或 Canvas 的测量结果。
-
-<SourceLinks
-  sources={[
-    { label: '最大半径与策略需求', path: 'packages/viz/plot/src/resolve/scale/point-padding.ts' },
-    { label: '共享尺度约束求解', path: 'packages/viz/plot/src/resolve/scale/mark-domain.ts' },
-  ]}
-/>
 
 ## 图元引用
 

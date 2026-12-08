@@ -70,17 +70,6 @@ Path 的有效 `color` 覆盖箭头自身的 `color`；箭头具体 `stroke` / `
 
 `emit` 接收已解析的 `stroke`、`fill`、`strokeWidth`，以及可选的 `dashPattern`、`dashOffset`、`lineCap`、`lineJoin`。需要响应这些选项的图元应主动读取上下文，端帽和连接分别写入基础图元的 `lineCap` 与 `lineJoin`。Core 不再递归覆盖输出图元的样式，因此固定的多色细节可以保留。内置与自定义定义遵循同一规则；透明度仍由箭头容器应用，不要再乘到每个子图元。
 
-<SourceLinks
-  sources={[
-    { label: '箭头几何契约', path: 'packages/kernel/core/src/contract/path/arrow.ts' },
-    {
-      label: '颜色继承与 marker 物化',
-      path: 'packages/kernel/core/src/compile/path/stroke/decoration/shrink.ts',
-      startLine: 42,
-    },
-  ]}
-/>
-
 ## 注入与使用
 
 React 通过 `<Layout compile={{ arrows }}>` 注入；直接调用 core 时使用 `CompileOptions.arrows`。随后在端点或沿线 mark 中引用注册名。

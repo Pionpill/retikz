@@ -11,8 +11,6 @@ Before sizing tracks, placement determines which cells each item occupies. Fully
 
 <ComponentPreview files="placement-flow" hideCode type="flow" size="xs" />
 
-<SourceLinks sources={[{ label: 'cell-placement.ts', path: 'packages/library/layout/src/grid/cell-placement.ts' }]} />
-
 ## Why columns are solved before rows
 
 Available text width affects wrapped height. GridLayout always solves physical x before y: measure horizontal minimum and natural contributions, resolve columns, remeasure children under column constraints, then resolve rows. `autoFlow` changes search order without reversing this dependency.
@@ -20,8 +18,6 @@ Available text width affects wrapped height. GridLayout always solves physical x
 Contributions, weights, and bounds all affect sizing. Fixed columns supply a size; intrinsic columns read child contributions; fractional columns distribute finite remaining space. Minimum contributions and bounds may constrain the ratio, so multiplying total width by a fraction is not a general solution.
 
 <ComponentPreview files="allocation-figure" hideCode type="flow" size="xs" />
-
-<SourceLinks sources={[{ label: 'grid-tracks.ts', path: 'packages/library/layout/src/grid/tracks.ts' }]} />
 
 ## How spans become continuous slots
 
@@ -31,8 +27,6 @@ Margins reduce available space, and alignment places the actual allocation insid
 
 <ComponentPreview files="span-figure" hideCode type="illustration" size="lg" />
 
-<SourceLinks sources={[{ label: 'solve.ts', path: 'packages/library/layout/src/grid/solve.ts' }]} />
-
 ## How the final candidate becomes output
 
 After tracks are resolved, alignment determines exact or bounded proposals. Each measured candidate carries its result; only selected candidates are replayed with translation and clipping. Rejected probes do not leak drawing primitives into the Scene.
@@ -40,8 +34,6 @@ After tracks are resolved, alignment determines exact or bounded proposals. Each
 `GridLayoutArtifact` records the container, physical tracks, implicit flags, and final item spans. Occurrences distinguish local keys in nested layouts; equal keys alone do not identify the same item.
 
 <ComponentPreview files="output-flow" hideCode type="flow" size="xs" />
-
-<SourceLinks sources={[{ label: 'pipeline.ts', path: 'packages/library/layout/src/grid/pipeline.ts' }]} />
 
 [Shared candidate isolation and replay](/library/layout/flex-layout/mechanism#one-layout-transaction) are explained in the FlexLayout implementation page.
 

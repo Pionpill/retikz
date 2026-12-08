@@ -124,53 +124,6 @@ const svg = renderTable(spec, { datasets: { scores: rows } });
 | Border Graph | Table 默认边与 Cell 边按优先级解决冲突           | 每条共享边只留下确定结果及来源         |
 | 编译输出     | replay Cell 与边框，产出 Scene 和已校验 artifact | 同次编译返回 Scene 与根 Table manifest |
 
-<SourceLinks
-  sources={[
-    {
-      label: '结构规范化与 Cell presentation',
-      path: 'packages/viz/table/src/pipeline/layout/transaction.ts',
-      startLine: 725,
-      endLine: 774,
-    },
-    {
-      label: '内容测量、轨道求解与 wrap 重排',
-      path: 'packages/viz/table/src/pipeline/layout/transaction.ts',
-      startLine: 494,
-      endLine: 567,
-    },
-    {
-      label: 'Cell box 与内容放置',
-      path: 'packages/viz/table/src/pipeline/layout/transaction.ts',
-      startLine: 589,
-      endLine: 636,
-    },
-    {
-      label: 'Border Graph 构建与 probe',
-      path: 'packages/viz/table/src/pipeline/layout/transaction.ts',
-      startLine: 638,
-      endLine: 720,
-    },
-    {
-      label: '布局范围、replay root 与 manifest 构造',
-      path: 'packages/viz/table/src/pipeline/layout/transaction.ts',
-      startLine: 722,
-      endLine: 767,
-    },
-    {
-      label: 'Table composite 校验 typed artifact',
-      path: 'packages/viz/table/src/pipeline/resolve.ts',
-      startLine: 22,
-      endLine: 34,
-    },
-    {
-      label: 'Core compile 生成 Scene 并选择根 Table artifact',
-      path: 'packages/viz/table/src/pipeline/compile.ts',
-      startLine: 25,
-      endLine: 46,
-    },
-  ]}
-/>
-
 ### 从同次 compile 读取 manifest
 
 React standalone 入口从 `<Layout onArtifacts>` 选择 exact root Table artifact，并按 manifest 内容去重后调用 `onManifest`。嵌入外层 `<Layout>` 时，本地 `onManifest` 不受支持，应由宿主读取 `onArtifacts`。
@@ -195,35 +148,6 @@ const result = renderTable(spec, {
 result.svg;
 result.manifest;
 ```
-
-<SourceLinks
-  sources={[
-    {
-      label: 'compileTable 选择 exact root artifact',
-      path: 'packages/viz/table/src/pipeline/compile.ts',
-      startLine: 25,
-      endLine: 46,
-    },
-    {
-      label: 'React standalone manifest observer',
-      path: 'packages/viz/table-react/src/table-view.tsx',
-      startLine: 112,
-      endLine: 150,
-    },
-    {
-      label: 'React embedded 入口拒绝 standalone props',
-      path: 'packages/viz/table-react/src/table-runtime.ts',
-      startLine: 246,
-      endLine: 253,
-    },
-    {
-      label: 'Vanilla 按 artifacts 选项返回 manifest sidecar',
-      path: 'packages/viz/table-vanilla/src/runtime/render.ts',
-      startLine: 18,
-      endLine: 25,
-    },
-  ]}
-/>
 
 ## API 参考
 

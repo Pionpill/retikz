@@ -5,7 +5,7 @@ retikz 文档站。根 [`AGENTS.md`](../../AGENTS.md) 的全仓约定继承生�
 ## 概览
 
 - 用途：最终用户文档站 + 库开发调试入口。
-- 部署：<https://pionpill.github.io/retikz/>
+- 部署：<https://loqiv.github.io/retikz/>
 - 内容载体：MDX 双语（zh / en），运行时编译，不做 SSG。
 - 技术栈：Vite、React 18、react-router 7、Tailwind v4、shadcn/ui vendored、lucide-react、react-i18next、MDX runtime、zustand、sonner。
 
