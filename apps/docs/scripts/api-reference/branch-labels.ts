@@ -839,7 +839,12 @@ export const apiReferenceBranchLabels: Readonly<
   '@retikz/standard-react/presentation#FrameTitleProps': nodeContentBranches,
   '@retikz/standard-react/presentation#FrameDescriptionProps': nodeContentBranches,
   '@retikz/react#PathProps': [
-    { value: 'definition', field: 'kind', required: true, label: { zh: '定义提供几何', en: 'Definition geometry' } },
+    {
+      value: 'definition-geometry',
+      field: 'kind',
+      required: true,
+      label: { zh: '定义提供几何', en: 'Definition geometry' },
+    },
     { value: 'children', field: 'children', required: true, label: { zh: 'JSX 子步骤', en: 'JSX steps' } },
   ],
   '@retikz/vanilla#InputPath': [

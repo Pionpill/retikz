@@ -1,9 +1,9 @@
 ---
-title: mark · Marks
+title: Marks
 description: Place a cross, plus, check, star, or registered arrow by path length or step progress
 ---
 
-Declare shapes and positions in `Draw` or `Path` through `marks` to add status, emphasis, or direction to a connection. Each entry directly contains `pos`, `shape`, and appearance fields; custom parameters go in `params`. Start with [Basic usage](/kernel/components/path/usage) if this is your first drawing.
+Declare shapes and positions in `Draw` or `Path` through `marks` to add status, emphasis, or direction to a connection. Each entry directly contains `pos`, `shape`, and appearance fields; custom parameters go in `params`. Start with [Usage](/kernel/components/path/usage) if this is your first drawing.
 
 <ComponentAlert
   type="tip"
@@ -30,13 +30,66 @@ Declare shapes and positions in `Draw` or `Path` through `marks` to add status, 
   }
 />
 
-## Integration
+## Using this topic
 
-The four ordinary marks are built in and need no registration. From left to right, this example shows times, plus, check, and star. It uses `scale: 1.5` to enlarge them.
+The four ordinary marks are built in and need no registration. From left to right, this example shows times, plus, check, and star (`scale: 1.5`). React, Vanilla, and JSON IR share the same `marks` placement list; Vanilla requires an existing `<div id="diagram"></div>`.
 
-<ComponentPreview files="mark-basic" />
+<ComponentPreview files="mark-basic" size="xs" hideCode />
 
-React `Draw` / `Path`, Vanilla `path({ marks })`, and the JSON IR path `marks` field accept the same placement list. Switch source tabs to see the corresponding syntax.
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+```tsx
+import { Draw, Layout } from '@retikz/react';
+
+export default () => (
+  <Layout>
+    <Draw
+      way={[
+        [0, 0],
+        [200, 0],
+      ]}
+      marks={[
+        { pos: 0.2, shape: 'times', scale: 1.5 },
+        { pos: 0.4, shape: 'plus', scale: 1.5 },
+        { pos: 0.6, shape: 'check', scale: 1.5 },
+        { pos: 0.8, shape: 'star', scale: 1.5 },
+      ]}
+    />
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { path, scene } from '@retikz/vanilla';
+import { mountSceneView } from '@retikz/vanilla/dom';
+
+const input = scene({
+  children: [
+    path({
+      way: [
+        [0, 0],
+        [200, 0],
+      ],
+      marks: [
+        { pos: 0.2, shape: 'times', scale: 1.5 },
+        { pos: 0.4, shape: 'plus', scale: 1.5 },
+        { pos: 0.6, shape: 'check', scale: 1.5 },
+        { pos: 0.8, shape: 'star', scale: 1.5 },
+      ],
+    }),
+  ],
+});
+const view = mountSceneView(document.getElementById('diagram')!, input);
+```
+
+</DocTab>
+</DocTabs>
+
+Call `view.dispose()` before removing the Vanilla mount container; JSON IR places the same `marks` array on `type: 'path'`.
 
 ## Shape and placement
 
@@ -72,11 +125,13 @@ Omit `rotate`, or use `'auto'`, to follow the path tangent. A number sets a fixe
 
 Shared appearance in `defaults.path.arrow` also applies to explicitly declared marks. Its `start` / `end` branches apply only to endpoint arrows. Defaults never create marks.
 
-Marks overlay primitives without shortening the path, cutting a gap, or avoiding labels. This also applies at `pos: 0` and `pos: 1`. Use [arrow · Arrows](/kernel/components/path/arrow) for endpoint contact and shortening. The playground above keeps an end arrow so you can move the mark to either endpoint and compare.
+Marks overlay primitives without shortening the path, cutting a gap, or avoiding labels. This also applies at `pos: 0` and `pos: 1`. Use [Arrows](/kernel/components/path/arrow) for endpoint contact and shortening. The playground above keeps an end arrow so you can move the mark to either endpoint and compare.
 
 The main stroke and endpoint arrows render first, marks render in list order, and path labels render last. Mark content contributes to visual bounds and hits belong to its host path. A `move` jump adds no length; a closing segment does. A nonempty mark list on a path with no nonzero length produces an error.
 
-## Related properties
+## Related props
+
+These are the mark props and types used on this page. See the [API reference](/kernel/components/path/reference) for the full contract.
 
 <ComponentProps
   items={[
@@ -112,12 +167,12 @@ The main stroke and endpoint arrows render first, marks render in list order, an
       url: '/kernel/components/path/custom-mark',
     },
     {
-      title: 'arrow · Arrows',
+      title: 'Arrows',
       description: 'Configure endpoint arrows and path contact',
       url: '/kernel/components/path/arrow',
     },
     {
-      title: 'API Reference',
+      title: 'API reference',
       description: 'Look up path configuration and mark contracts',
       url: '/kernel/components/path/reference',
     },

@@ -3,11 +3,11 @@ title: 实现原理
 description: 解释路径写法、游标、端点引用、箭头接合与标签断口如何产生绘制结果
 ---
 
-先读[基础用法](/kernel/components/path/usage)。本页解释绘制中的局部规则：为什么两种写法能得到相同路径，为什么端点能引用后定义节点，以及标签如何在曲线上留出断口。
+先读[使用指南](/kernel/components/path/usage)。本页解释绘制中的局部规则：为什么两种写法能得到相同路径，为什么端点能引用后定义节点，以及标签如何在曲线上留出断口。
 
 ## 两种写法如何汇合
 
-`<Draw way={['a', '-|', 'b']}>` 与先移动到 a、再折角连接 b 的两个 Step 表达同一条路线。Draw 调用 Vanilla 的 `parseWay`，再把解析结果作为有序的 Step 子元素传给 Path。
+`<Draw way={['a', '-|', 'b']}>` 与先移动到 a、再折角连接 b 的两个 Step 表达同一条路线。Draw 与 Vanilla `path({ way })` 共用 <ApiSourceLink label="parseWay" path="packages/kernel/vanilla/src/normalize/element/path/way.ts" startLine={381}>`parseWay`</ApiSourceLink>，把简写展开为有序的 Step 序列。
 
 - 作者输入：为了便于编写而提供的 `way` 与字符串目标
 - Source IR：可保存为 JSON 的 Path、Step 与 marks；仍保留节点引用
@@ -15,7 +15,7 @@ description: 解释路径写法、游标、端点引用、箭头接合与标签�
 
 图中先把写法统一，再计算坐标。统一步骤不会提前把节点引用变成坐标，也不会直接生成 SVG。
 
-<ComponentPreview files="draw-compilation" size="sm" hideCode type="flow" />
+<ComponentPreview files="draw-compilation" mode="simple" type="flow" />
 
 `arrow.start` / `arrow.end` 与 `marks` 在 React、Vanilla 和 IR 中保持相同结构。端点箭头按接触几何截断主线；标记默认按整条路径弧长定位，也可通过 `positionMode` 按步骤定位，并通过 `positionGeometry` 选择圆角前后几何；标记只放置内容。标记即使位于首尾，也不转成端点箭头。
 
@@ -27,7 +27,7 @@ description: 解释路径写法、游标、端点引用、箭头接合与标签�
 
 下面沿用 A = [0, 0]、B = [120, 0]，再加入 C = [0, 60]、D = [120, 60]。上方是步骤数组的字段摘录；下方蓝点表示当前笔位，灰点是固定坐标参照，状态表是便于阅读的摘要，并非额外存储的对象。
 
-<ComponentPreview files="path-cursor" size="xxxl" hideCode type="illustration" />
+<ComponentPreview files="path-cursor" mode="simple" type="illustration" />
 
 执行第二次 move 后，笔位和子路径起点都变为 C，A → B 的线条保持不变，B 与 C 之间没有连线。随后 line 到 D，cycle 沿同一水平线返回 C，因此末幅 C → D 与 D → C 重合；它不会回到 A。源码通过最近的 move 目标记录闭合起点，不需要从整条路径的首个步骤重新推断。
 
@@ -39,11 +39,11 @@ description: 解释路径写法、游标、端点引用、箭头接合与标签�
 
 以声明顺序 Path(a → b)、Node a、Node b 为例，下图展开待处理任务的必要字段。箭头表示条目展开、对象引用或标注的回填操作；`path` 保留节点引用，Node 的输出图元作省略展示。
 
-<ComponentPreview files="path-deferred" size="xxxl" hideCode type="illustration" />
+<ComponentPreview files="path-deferred" mode="simple" type="illustration" />
 
-`placeholderSlot` 同时引用输出数组与占位对象。节点登记完成后，编译器解析 a、b，在数组中找到该占位对象并用路径图元替换；它保存的不是固定下标。图中使用默认 `zIndex`，回填后的 Path 仍排在两个 Node 的图元之前；显式 `zIndex` 仍参与后续排序。待处理任务与占位只服务于本次编译，不会作为 Scene 图元交给 renderer。
+延迟任务通过 <ApiSourceLink label="placeholderSlot" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={37}>`placeholderSlot`</ApiSourceLink> 同时引用输出数组与占位对象。节点登记完成后，编译器解析 a、b，在数组中找到该占位对象并用路径图元替换；它保存的不是固定下标。图中使用默认 `zIndex`，回填后的 Path 仍排在两个 Node 的图元之前；显式 `zIndex` 仍参与后续排序。待处理任务与占位只服务于本次编译，不会作为 Scene 图元交给 renderer。
 
-这样既能得到 B 的连接边界，又保留 Path 原来的绘制层级。此规则针对延迟处理的路径；不能据此认为 Node 的位置或 Scope 的最终定位也都支持后定义引用。
+这样既能得到 B 的连接边界，又保留 Path 原来的绘制层级。关于命名表如何登记节点及为什么 Node / Coordinate 定位必须即时查询，见 [Node 实现原理](/kernel/components/node/mechanism#定位即时查询路径延迟消费)。
 
 ## 路径如何解析与截断
 
@@ -51,9 +51,9 @@ description: 解释路径写法、游标、端点引用、箭头接合与标签�
 
 ### 从步骤到可定位的路径段
 
-节点引用先求出目标坐标，再由各 Step 生成具体路径命令。一个 Step 不一定只生成一条命令，例如折角会展开成多段直线。路径还会记录每条绘制命令来自哪个 Step、属于哪条子路径，以及它在整条路线上的累计距离范围。
+节点引用先求出目标坐标，再在 <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink> 中由各 Step 生成具体路径命令。一个 Step 不一定只生成一条命令，例如折角会展开成多段直线。路径还会记录每条绘制命令来自哪个 Step、属于哪条子路径，以及它在整条路线上的累计距离范围。
 
-<ComponentPreview files="path-resolution" size="xxxl" hideCode type="illustration" />
+<ComponentPreview files="path-resolution" mode="simple" type="illustration" />
 
 图中 `move` 只建立 A，不占据路径长度；`curve` 生成 `quad` 命令，保留控制点。`occurrences[0]` 是这条曲线的绘制段记录：`commandIndex` 指向命令数组，`sourceStepIndex` 指回作者步骤，`subPathIndex` 标识连续子路径。距离范围让后续处理能回答“断口落在哪一段”，而不必丢掉原有曲线结构。图中长度仅为展示取一位小数。
 
@@ -61,7 +61,7 @@ description: 解释路径写法、游标、端点引用、箭头接合与标签�
 
 先在完整路径上确定标签的位置和当地的前进方向（切线），再测量排版后的文字边界。本图使用一组已测边界作为输入：宽 48、高 20，`gap: 6`，线宽 2。它用于说明截断关系，不代表字符串 `label` 在任意字体下都有这个尺寸。
 
-<ComponentPreview files="path-label-interval" size="xl" hideCode type="illustration" />
+<ComponentPreview files="path-label-interval" mode="simple" type="illustration" />
 
 左图把文字边界投影到标签处的切线方向；本例切线水平，因此两侧各占 24。每侧再加上 `gap` 和半个线宽，共预留 31 的路径距离。右图与下方距离轴标出同一个待移除区间：以标签的路径距离为中心，向前、向后分别留出这段空间。图中的边界和距离轴只作解释，不参与最终绘制。
 
@@ -73,7 +73,7 @@ description: 解释路径写法、游标、端点引用、箭头接合与标签�
 
 断口起止先是两个距离值。编译器找到它们所在的绘制段，再换算成该曲线上的两个切点，分别取出断口之前和之后的子曲线。
 
-<ComponentPreview files="path-curve-cut" size="xl" hideCode type="illustration" />
+<ComponentPreview files="path-curve-cut" mode="simple" type="illustration" />
 
 三幅图的 A、B 与曲线形状保持一致。中图蓝色部分是移除区间；右图直接输出两侧子曲线，中间没有路径命令，也不靠一块背景色遮住原线。每个独立片段从自己的 `move` 开始，之后仍是 `quad`：控制点随切片重新计算，因此保留下来的部分沿原曲线走，不会被替换成连接切点的直线。
 

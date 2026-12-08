@@ -1,6 +1,6 @@
 ---
-title: Basic usage
-description: Connect two nodes, choose an input form, and set the route and appearance
+title: Usage
+description: Connect two nodes, choose an input form, configure routes and appearance, and know when to switch to Path and Step
 ---
 
 Draw a line from A to B. `Node.id` names each target, and `Draw.way` references them in order. For shaped nodes, the line attaches to the connection boundary rather than passing through the center.
@@ -73,7 +73,7 @@ export default Demo;
 </DocTab>
 <DocTab value="vanilla-api" label="Vanilla API">
 
-```tsx
+```ts
 import { node, path, scene } from '@retikz/vanilla';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -92,7 +92,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input);
 </DocTab>
 <DocTab value="vanilla-ir" label="Vanilla + IR">
 
-```tsx
+```ts
 import type { IRScene } from '@retikz/core';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -112,7 +112,7 @@ const ir: IRScene = {
   ],
 };
 
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 // Call when removing the host.
 // view.dispose();
 ```
@@ -120,19 +120,21 @@ const view = mount(document.getElementById('diagram')!, ir);
 </DocTab>
 </DocTabs>
 
-## Choose a route
+## Basic usage
 
-A straight line goes directly from A to B. To turn or curve, add an action between A and B. Try the panel below: a one-axis projection moves in only one direction, so it may miss B; a fold really connects to B. See [Path syntax](/kernel/components/path/draw) for complete usage.
+### Choose a route
+
+A straight line goes directly from A to B. To turn or curve, add an action between A and B. Try the panel below: a one-axis projection moves in only one direction, so it may miss B; a fold really connects to B. See [Draw syntax](/kernel/components/path/draw) for complete usage.
 
 | Route                            | Enum / Step value                                        | `way` form                                      |
 | -------------------------------- | -------------------------------------------------------- | ----------------------------------------------- |
 | Straight                         | `kind: 'line'`                                           | `['a', 'b']`                                    |
 | Horizontal axis                  | `kind: 'axis-line'`<br />`axis: 'horizontal'`            | `['a', { horizontalTo: 'b' }]`                  |
 | Vertical axis                    | `kind: 'axis-line'`<br />`axis: 'vertical'`              | `['a', { verticalTo: 'b' }]`                    |
-| Horizontal, then vertical        | `DrawWay.Hv = '-\|'`<br />`kind: 'fold'`                 | `['a', '-\|', 'b']`                             |
-| Vertical, then horizontal        | `DrawWay.Vh = '\|-'`<br />`kind: 'fold'`                 | `['a', '\|-', 'b']`                             |
-| Horizontal, vertical, horizontal | `DrawWay.Hvh = '-\|-'`<br />`kind: 'fold'`               | `['a', '-\|-', 'b']`                            |
-| Vertical, horizontal, vertical   | `DrawWay.Vhv = '\|-\|'`<br />`kind: 'fold'`              | `['a', '\|-\|', 'b']`                           |
+| Horizontal, then vertical        | `DrawWay.Hv`<br />`kind: 'fold'`                         | `['a', DrawWay.Hv, 'b']`                        |
+| Vertical, then horizontal        | `DrawWay.Vh`<br />`kind: 'fold'`                         | `['a', DrawWay.Vh, 'b']`                        |
+| Horizontal, vertical, horizontal | `DrawWay.Hvh`<br />`kind: 'fold'`                        | `['a', DrawWay.Hvh, 'b']`                       |
+| Vertical, horizontal, vertical   | `DrawWay.Vhv`<br />`kind: 'fold'`                        | `['a', DrawWay.Vhv, 'b']`                       |
 | Quadratic Bezier                 | `kind: 'curve'`                                          | `['a', { curve: [50, -40] }, 'b']`              |
 | Cubic Bezier                     | `kind: 'cubic'`                                          | `['a', { cubic: [[30, -40], [70, -40]] }, 'b']` |
 | Bend shortcut                    | `kind: 'bend'`<br />`bendDirection: 'left'` or `'right'` | `['a', { bend: 'left' }, 'b']`                  |
@@ -151,7 +153,7 @@ Curves use control points or a bend direction. Control points steer the curve; t
   defaultSourceFile="draw-curve.preview.tsx"
 />
 
-## Set appearance
+### Set appearance
 
 Put colors, stroke width, dashes, and fill in `style`. Arrow direction, rounded corners, and `zIndex` stay at the root. Adjust one path in the preview below.
 
@@ -171,26 +173,30 @@ Closed routes can fill an area, and `zIndex` controls sibling stacking. Compare 
 
 For a closed Path / Draw, `style.fill` also accepts pattern objects such as `{ kind: 'pattern', shape: 'lines' }` to fill the area with lines, dots, or a grid. See [Patterns](/kernel/visual/style/pattern).
 
-## When to use Path
+## Extended usage
 
-Use Path with explicit Steps for clearer control over multiple subpaths or individual segments. Draw exposes common route and appearance props; use Path for whole-path `label`, `marks`, `rotate`, and `scale`. These forms draw the same fold; Step makes each action explicit.
+### When to switch to Path and Step
+
+`<Draw>` inherits the full `<Path>` prop surface (including `label`, `marks`, `rotate`, `scale`, `id`, `meta`, and `animations`). The difference is how you author the geometry: use `<Draw way>` for compact single-route lines, and switch to `<Path>` with `<Step>` children when you need **multiple subpaths**, **per-step configuration** (such as step-level labels or explicit curve/arc parameters), or explicit step-by-step composition. Both forms below draw the same fold:
 
 ```tsx
-<Draw way={['a', '-|', 'b']} />
+import { Draw, DrawWay, Path, Step } from '@retikz/react';
+
+<Draw way={['a', DrawWay.Hv, 'b']} />;
 
 <Path>
   <Step kind="move" to="a" />
-  <Step kind="fold" via="-|" to="b" />
-</Path>
+  <Step kind="fold" via={DrawWay.Hv} to="b" />
+</Path>;
 ```
 
-Import `Path` and `Step` from `@retikz/react` and replace Draw inside the existing Layout. Path also accepts `way`, as an alternative to explicit steps. If both are supplied, the explicit steps take precedence.
+`<Path>` also accepts `way` as an alternative to explicit steps. If both are supplied, explicit `<Step>` children take precedence.
 
 ## Additional notes
 
-- Referenced names must be available in the current scope; see [Scope](/kernel/components/scope/usage).
+- Referenced names must be available in the current scope; see [Scope usage](/kernel/components/scope/usage).
 - Shared positioning syntax belongs to [Positioning](/kernel/components/basic/position); drawing explains only path-specific cursor and connection rules.
-- See [Arrows](/kernel/components/path/arrow) for endpoints and [Path labels](/kernel/components/path/label) for text.
+- See [Arrows](/kernel/components/path/arrow) for endpoints, [Marks](/kernel/components/path/mark) for along-path shapes, and [Path labels](/kernel/components/path/label) for text.
 
 ## Related props
 
@@ -202,41 +208,41 @@ These are the props most relevant to this page. See the [API reference](/kernel/
       name: 'way',
       kind: 'property',
       type: 'WayDSL',
-      required: true,
       description:
-        'Describes an entire path with relative cursor operations and endpoints; explicit `Step` children take precedence if supplied',
+        'Describes an entire path with relative cursor operations and endpoints; required on `Draw` and optional on `Path` (explicit `Step` children take precedence if supplied).',
     },
     {
       name: 'style',
       kind: 'property',
       type: "InputPath['style']",
-      description: 'Sets visual path styling such as stroke, fill, and line pattern',
+      description: 'Sets visual path styling such as stroke, fill, and line pattern.',
     },
     {
       name: 'arrow',
       kind: 'property',
       type: "InputPath['arrow']",
-      description: 'Supports ->, <-, <-> shorthands, or start / end objects with appearance and endpointOverlap',
+      description:
+        'Supports `->`, `<-`, `<->` shorthands, or `start` / `end` objects with appearance and `endpointOverlap`.',
     },
     {
       name: 'marks',
       kind: 'property',
       type: "IRPath['marks']",
       description:
-        'Marks positioned by step parameters or cumulative length on original or rounded geometry, without shortening the host stroke',
+        'Marks positioned by step parameters or cumulative length on original or rounded geometry, without shortening the host stroke.',
     },
     {
       name: 'cornerRadius',
       kind: 'property',
       type: 'number',
-      description: 'Replaces path turns with rounded joins',
+      description: 'Replaces path turns with rounded joins.',
     },
     {
       name: 'zIndex',
       kind: 'property',
       type: 'number',
       defaultValue: '0',
-      description: 'Controls the drawing layer relative to other primitives',
+      description: 'Controls the drawing layer relative to sibling elements.',
     },
   ]}
 />
@@ -246,7 +252,7 @@ These are the props most relevant to this page. See the [API reference](/kernel/
 <LinkedSections
   items={[
     {
-      title: 'Path syntax',
+      title: 'Draw syntax',
       description: 'Targets, folds, curves, and relative coordinates',
       url: '/kernel/components/path/draw',
     },
@@ -256,8 +262,13 @@ These are the props most relevant to this page. See the [API reference](/kernel/
       url: '/kernel/components/path/step',
     },
     {
+      title: 'Arrows',
+      description: 'Direction, shape, and endpoint overlap',
+      url: '/kernel/components/path/arrow',
+    },
+    {
       title: 'API reference',
-      description: 'Look up public TypeScript contracts',
+      description: 'Look up public TypeScript contracts and schemas',
       url: '/kernel/components/path/reference',
     },
   ]}

@@ -1,25 +1,18 @@
-﻿---
+---
 title: arrow · 箭头
 description: 设置路径起点与终点的箭头、外观和端点重叠
 ---
 
-端点箭头使用 `arrow.start` / `arrow.end`；沿路径标记使用 `marks`。两者可以同时存在。首次绘图请先阅读[基础用法](/kernel/components/path/usage)。
+端点箭头使用 `arrow.start` / `arrow.end`；沿路径标记使用 `marks`。两者可以同时存在。首次绘图请先阅读[使用指南](/kernel/components/path/usage)。
 
-实心和空心只决定默认填充与描边；显式通道优先。标记的整体透明度只与宿主相乘一次，填充与描边可以分别设置通道透明度、填充规则、阴影和混合模式。
+## 接入方式
 
-## 端点箭头
+React、Vanilla 和 JSON IR 共用同一对象结构；React 与 Vanilla 额外支持 `'->'`、`'<-'`、`'<->'` 方向简写。下面四种写法都在终点绘制默认 `stealth` 箭头；Vanilla 示例需要页面已有 `<div id="diagram"></div>`。
 
-React、Vanilla 和 JSON IR 使用同一对象结构。只声明需要的端点，空对象使用默认 `stealth` 箭头；省略端点就不会创建箭头。
+<ComponentPreview files="arrow-basic" size="xs" hideCode />
 
-最后一个子路径以 `cycle` 闭合时，末端箭头沿闭合边指回该子路径的起点。如果路径在闭合前已回到起点，箭头沿用该子路径最后一个非零线段的入射方向。
-
-React 和 Vanilla 还支持方向简写：`arrow="->"` 等价于 `{ end: {} }`，`arrow="<-"` 等价于 `{ start: {} }`，`arrow="<->"` 等价于 `{ start: {}, end: {} }`。简写由 Vanilla 归一化为端点对象；JSON IR 使用对象形式。需要指定形状、尺寸或重叠比例时使用端点对象。
-
-```tsx
-<Draw way={['A', 'B']} arrow="->" />
-```
-
-<ComponentPreview files="arrow-basic" size="xs" />
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
 
 ```tsx
 import { Draw, Layout } from '@retikz/react';
@@ -31,13 +24,91 @@ export default () => (
         [0, 0],
         [120, 0],
       ]}
-      arrow={{ start: { shape: 'circle' }, end: { shape: 'stealth', scale: 1.5 } }}
+      arrow="->"
     />
   </Layout>
 );
 ```
 
-Vanilla 的 `path({ way, arrow })` 和 IR 的 `{ type: 'path', children, arrow }` 接受相同的 `arrow`。每个端点分别设置 `shape`、`color`、`fill`、`stroke`、`length`、`width`、`scale`、`opacity` 与轮廓字段。公共配置可以用对象展开复用。
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { Layout } from '@retikz/react';
+
+const ir: IRScene = {
+  version: 1,
+  type: 'scene',
+  children: [
+    {
+      type: 'path',
+      arrow: { end: {} },
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [120, 0] },
+      ],
+    },
+  ],
+};
+export default () => <Layout ir={ir} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { path, scene } from '@retikz/vanilla';
+import { mountSceneView } from '@retikz/vanilla/dom';
+
+const input = scene({
+  children: [
+    path({
+      way: [
+        [0, 0],
+        [120, 0],
+      ],
+      arrow: '->',
+    }),
+  ],
+});
+const view = mountSceneView(document.getElementById('diagram')!, input);
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { mountSceneView } from '@retikz/vanilla/dom';
+
+const ir: IRScene = {
+  version: 1,
+  type: 'scene',
+  children: [
+    {
+      type: 'path',
+      arrow: { end: {} },
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [120, 0] },
+      ],
+    },
+  ],
+};
+const view = mountSceneView(document.getElementById('diagram')!, ir);
+```
+
+</DocTab>
+</DocTabs>
+
+Vanilla 挂载容器移除前调用 `view.dispose()` 释放资源。
+
+## 端点箭头
+
+只声明需要的端点，空对象使用默认 `stealth` 箭头；省略端点就不会创建箭头。方向简写 `arrow="->"` 等价于 `{ end: {} }`，`arrow="<-"` 等价于 `{ start: {} }`，`arrow="<->"` 等价于 `{ start: {}, end: {} }`。简写由 Vanilla 归一化为端点对象；JSON IR 直接使用对象形式。需要指定形状、尺寸或重叠比例时，使用 `{ start?, end? }` 端点对象。
+
+最后一个子路径以 `cycle` 闭合时，末端箭头沿闭合边指回该子路径的起点。如果路径在闭合前已回到起点，箭头沿用该子路径最后一个非零线段的入射方向。
 
 ## 外观与默认值
 
@@ -45,7 +116,7 @@ Core 提供 `normal`、`open`、`stealth`、`openStealth`、`circle`、`openCirc
 
 <ComponentPreview files="arrow-appearance" size="sm" />
 
-缺省长度和宽度均为 8；最终尺寸还乘以箭头的 `scale` 和宿主线宽。主色、具体填充及描边遵循箭头样式规则，宿主整体透明度与箭头透明度相乘，显式 `0` 保留。轮廓的 `strokeWidth` 使用箭头局部坐标。
+实心和空心只决定默认填充与描边，显式 `fill` / `stroke` 优先。缺省长度和宽度均为 8，最终尺寸还乘以箭头的 `scale` 和宿主线宽；轮廓的 `strokeWidth` 使用箭头局部坐标。箭头整体透明度与宿主透明度相乘一次（显式 `0` 保留），填充与描边也可分别设置通道透明度、填充规则、阴影和混合模式。
 
 `defaults.path.arrow` 设置共享外观及 `start` / `end` 默认片段。共享外观同时用于端点箭头和箭头形标记；端点片段只用于对应的端点箭头。默认配置不会创建任何箭头或标记。
 
@@ -55,16 +126,63 @@ Core 提供 `normal`、`open`、`stealth`、`openStealth`、`circle`、`openCirc
 
 <ComponentPreview files="arrow-endpoint-overlap" size="sm" />
 
-```tsx
-<Draw way={['A', 'B']} arrow={{ start: { endpointOverlap: 0 }, end: { shape: 'openCircle', endpointOverlap: 0.5 } }} />
-```
-
 端点箭头根据接触几何缩短主线，避免描边穿过空心箭头。进入节点后是否被遮挡仍取决于绘制顺序和 `zIndex`；重叠不会自动创建裁剪或改变节点填充。`endpointOverlap` 只适用于内置 Stroke Path 的端点箭头。
 
 ## 沿路径标记
 
 需要在路径中间或任意位置放置图元时，使用 [mark · 标记](/kernel/components/path/mark)。标记可以复用已注册箭头，但不会缩短路径。新的普通标记形状见[自定义标记](/kernel/components/path/custom-mark)。
 
-## API 参考
+## 相关属性
 
-完整字段见 [Path API 参考](/kernel/components/path/reference)，端点配置采用 `PathArrowSchema`。
+以下列出本页直接配置的箭头属性；完整字段与 `PathArrowSchema` 见 [API 参考](/kernel/components/path/reference)。
+
+<ComponentProps
+  items={[
+    {
+      name: 'arrow',
+      kind: 'property',
+      type: "IRPathArrow | '->' | '<-' | '<->'",
+      description: '使用方向简写或 `{ start?, end? }` 端点对象配置路径起末箭头；省略时不绘制端点箭头。',
+    },
+    {
+      name: 'IRPathArrow.start',
+      kind: 'property',
+      type: 'IRArrowEndpoint',
+      description:
+        '起点箭头配置，可设置 `shape`、`color`、`fill`、`stroke`、`length`、`width`、`scale`、`opacity` 与 `endpointOverlap`。',
+    },
+    {
+      name: 'IRPathArrow.end',
+      kind: 'property',
+      type: 'IRArrowEndpoint',
+      description: '终点箭头配置，支持与 `start` 相同的形状、尺寸、外观与重叠参数；空对象 `{}` 使用默认 `stealth`。',
+    },
+    {
+      name: 'endpointOverlap',
+      kind: 'property',
+      type: 'number',
+      defaultValue: '0',
+      description:
+        '控制箭头越过逻辑端点的比例：`0` 为尖端对齐端点，`1` 为视觉后缘对齐端点；仅内置 Stroke Path 端点箭头生效。',
+    },
+  ]}
+/>
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    { title: 'mark · 标记', description: '在路径任意位置放置状态或重点标记', url: '/kernel/components/path/mark' },
+    { title: '自定义箭头', description: '定义新的端点轮廓并注入注册表', url: '/kernel/components/path/custom-arrow' },
+    {
+      title: '实现原理',
+      description: '解释箭头缩短、接触几何与输出之间的关系',
+      url: '/kernel/components/path/mechanism',
+    },
+    {
+      title: 'API 参考',
+      description: '查询 Path 与 PathArrowSchema 的完整契约',
+      url: '/kernel/components/path/reference',
+    },
+  ]}
+/>
