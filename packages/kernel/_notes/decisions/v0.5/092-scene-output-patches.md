@@ -21,9 +21,17 @@ Reconciler 在准备提交时从受影响的编译输出形成候选补丁，涵
 同一目标只接收一种候选消息：全量快照或增量批次，二者互斥。以下为跨包数据形状；宿主配置独立于绘图消息，与其在同一事务内生效。
 
 ```ts
+type SceneRootPatch = Readonly<Partial<Omit<Scene, 'primitives'>>>;
+
 type SceneCommit =
   | Readonly<{ kind: 'snapshot'; revision: number; scene: Scene; identities: ReadonlyArray<SceneBinding> }>
-  | Readonly<{ kind: 'patch'; baseRevision: number; revision: number; patches: ReadonlyArray<SceneOutputPatch> }>;
+  | Readonly<{
+      kind: 'patch';
+      baseRevision: number;
+      revision: number;
+      patches: ReadonlyArray<SceneOutputPatch>;
+      root?: SceneRootPatch;
+    }>;
 
 type SceneBinding = Readonly<{ identity: SceneIdentity; semanticOwner: SceneIdentity }>;
 type SceneSubtree = Readonly<{ primitive: ScenePrimitive; identities: ReadonlyArray<SceneBinding> }>;
@@ -41,9 +49,14 @@ type SceneSubtree = Readonly<{ primitive: ScenePrimitive; identities: ReadonlyAr
 | remove                | identity                           | 移除该节点及其后代；无须携带旧图元或旧边界。                                                                                |
 | move                  | identity, parent, before?          | 保留节点及后代身份，仅改变父级或兄弟顺序；坐标或变换变化不属于 move。                                                       |
 | update                | identity, semanticOwner, primitive | 替换同类别图元的完整自身属性与归属。叶子携带完整图元，group 不含 children；未提供的可选属性即清除。不替换、复制或重排孩子。 |
-| setLayout             | layout                             | 替换 Scene 布局边界。                                                                                                       |
-| setResources          | resources                          | 替换分类资源集合；空集合表示清空，消费者应反映仍使用同一资源 id 的图元的外观变化。                                          |
-| setAnimations         | animations                         | 替换根动画轨道；空数组表示清除，不代表清空图元自身动画。                                                                    |
+
+场景根级变更（`layout`、`resources`、`animations`）不再混入图元补丁列表，而是汇总到 `SceneCommit.root?: SceneRootPatch`：
+
+| `SceneRootPatch` 字段 | 语义                                                                               |
+| --------------------- | ---------------------------------------------------------------------------------- |
+| `layout?`             | 替换 Scene 布局边界。                                                              |
+| `resources?`          | 替换分类资源集合；空集合表示清空，消费者应反映仍使用同一资源 id 的图元的外观变化。 |
+| `animations?`         | 替换根动画轨道；空数组表示清除，不代表清空图元自身动画。                           |
 
 所有图元地址均为运行时身份，非作者 id、Composite key 或数组下标。只要 Reconciler 能关联同一已提交来源及同一输出图元，重排、前插或版本递增均不使其改名；不能仅凭相同下标、重名 id 或相似几何冒认同一图元。不具备可靠关联或发生类别变化时，对受影响部分移除后插入，使用新身份。不能因为某个匿名分支无法匹配，就让无关分支全部换身份。首次挂载时建立的身份与后续补丁使用同一身份域；完整换树不承诺保留旧树的身份。
 

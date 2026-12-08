@@ -28,7 +28,7 @@
 pnpm --filter @retikz/<pkg> publish --access public --tag <tag> --no-git-checks --registry https://registry.npmjs.org/
 ```
 
-若 npm 要 OTP，加 `--otp=<code>`。OTP 时效短；遇到 `EOTP` 就停下要新码。部分包已发成功后，重试前先 `npm view <pkg>@<version> --registry=https://registry.npmjs.org/`，跳过已发布包。
+若 npm 要 OTP，加 `--otp=<code>`。但在 `pnpm@11.7.0` 非交互式终端中，`pnpm publish` 首次请求会覆写 CLI 传入的 `--otp` 导致 `ERR_PNPM_OTP_NON_INTERACTIVE`；此时先串行 `pnpm --filter @retikz/<pkg> pack --pack-destination <tmp>` 预打包（解析 `workspace:*` 且不占用 30 秒 OTP 窗口），再用 `npm publish <tgz> --access public --tag <tag> --registry https://registry.npmjs.org/ --otp=<code>` 按组内顺序发布。OTP 时效短；遇到 `EOTP` 就停下要新码。部分包已发成功后，重试前先 `npm view <pkg>@<version> --registry=https://registry.npmjs.org/`，跳过已发布包。
 
 8. publish 成功后再 push commit 和 tag，除非用户明确要求其它顺序。
 
