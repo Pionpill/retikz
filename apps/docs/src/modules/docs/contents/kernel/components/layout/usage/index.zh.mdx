@@ -3,13 +3,7 @@ title: 基础用法
 description: 组织图形输入，设置视框、全图默认值与渲染输出
 ---
 
-`<Layout>` 是 React 图形的顶层入口。把 Node、Path 等组件放入其中即可显示图形；默认自动取景，通常不必设置宽高或 viewBox。安装步骤见[快速开始](/kernel/components/get-start)。
-
-显式传入 `animate={true}` 或 `animate={false}` 会覆盖最近的 `AnimationModeProvider`。省略 `animate` 才继承 Provider；没有 Provider 或其模式为 `system` 时，遵循系统的减少动态效果偏好。
-
-## 使用异步来源的数据
-
-在组件外等待数据，再将就绪的声明作为子项传给 Layout。独立组件与嵌入组件使用相同写法；无需配置 Layout。SSR 也可以先等待数据，再同步渲染。见[领域数据计算](/viz/data/transform/computation)。
+`<Layout>` 是 React 图形的顶层绘图容器（Vanilla 中通过 `scene()` 构造输入并由 `mountSceneView()` 挂载）。把 Node、Path 等组件放入其中即可显示图形；默认自动取景，通常不必设置宽高或 `viewBox`。安装步骤见[快速开始](/kernel/components/get-start)。
 
 ## 接入方式
 
@@ -91,7 +85,7 @@ export default Demo;
 </DocTab>
 <DocTab value="vanilla-api" label="Vanilla API">
 
-从 `@retikz/vanilla` 构造场景，通过 `/dom` 的 `mount` 挂载到已有的 `diagram` 容器。
+从 `@retikz/vanilla` 构造场景，通过 `/dom` 的 `mountSceneView` 挂载到已有的 `diagram` 容器。
 
 ```ts
 import { scene, node, path } from '@retikz/vanilla';
@@ -114,7 +108,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input);
 </DocTab>
 <DocTab value="vanilla-ir" label="Vanilla + IR">
 
-将已有 IR 直接传给 `mount`，不经过 React，也不需要用 Vanilla 构造函数重建图元。示例使用已有的 `diagram` 容器。
+将已有 IR 直接传给 `mountSceneView`，不经过 React，也不需要用 Vanilla 构造函数重建图元。示例使用已有的 `diagram` 容器。
 
 ```ts
 import type { IRScene } from '@retikz/core';
@@ -139,7 +133,7 @@ const ir: IRScene = {
   ],
 };
 
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 容器移除前调用 `view.dispose()` 释放挂载资源。
@@ -176,11 +170,15 @@ const view = mount(document.getElementById('diagram')!, ir);
 ## 补充说明
 
 - **渲染后端**：默认输出 SVG，设置 `renderer="canvas"` 切换到 Canvas。动画播放与静态截帧见[动画](/kernel/visual/animation/usage)。
+- **动画开关**：显式传入 `animate={true}` 或 `animate={false}` 会覆盖最近的 `AnimationModeProvider`；省略时继承 Provider，无 Provider 或模式为 `system` 时遵循系统的减少动态效果偏好。
+- **异步来源的数据**：在容器外等待数据就绪后再传入声明，独立组件、嵌入组件与 SSR 使用相同写法，无需为 Layout 额外配置；见[领域数据计算](/viz/data/transform/computation)。
 - **输入二选一**：传入 `ir`，或通过 `children` 声明图元，不能同时提供或同时省略。空 JSX 场景可写作 `<Layout>{null}</Layout>`。
 - **全图默认值**：传入完整 `ir` 时，应在 IR 中声明根 Scope；`rootScope` 只能与 JSX children 一起使用。
 - **样式作用范围**：`Layout.style` 设置宿主 CSS；图元样式使用 `rootScope.defaults.style`。
 
 ## 相关属性
+
+以下列出本页常用属性；完整属性、Vanilla 场景输入与 Schema 见 [API 参考](/kernel/components/layout/reference)。
 
 <ComponentProps
   items={[
@@ -195,7 +193,14 @@ const view = mount(document.getElementById('diagram')!, ir);
       kind: 'property',
       type: 'IRViewBox',
       defaultValue: '按内容计算',
-      description: '需要固定取景或裁剪时设置；省略时 Layout 根据图元范围自动确定输出边界。',
+      description: '需要固定取景或裁剪时设置；省略时容器根据图元范围自动确定输出边界。',
+    },
+    {
+      name: 'width / height',
+      kind: 'property',
+      type: 'number',
+      defaultValue: '跟随视框宽高',
+      description: '控制宿主渲染尺寸；只传单轴时按视框宽高比自动补齐另一轴。',
     },
     {
       name: 'rootScope',
@@ -209,6 +214,13 @@ const view = mount(document.getElementById('diagram')!, ir);
       type: "'svg' | 'canvas'",
       defaultValue: "'svg'",
       description: '选择 SVG 或 Canvas 后端；未显式设置时优先继承 Renderer 上下文。',
+    },
+    {
+      name: 'animate',
+      kind: 'property',
+      type: 'boolean',
+      defaultValue: '继承 Provider / 系统偏好',
+      description: '显式开启或关闭动画播放，覆盖外层 `AnimationModeProvider`。',
     },
   ]}
 />

@@ -72,7 +72,7 @@
     "packages": "开发包",
     "packagesNavigationDescription": "浏览各个 @retikz 内核包与扩展能力",
     "concepts": "概念",
-    "layout": "Layout · 布局",
+    "layout": "Layout · 容器",
     "layoutUsage": "基础用法",
     "layoutExtendedUsage": "扩展用法",
     "layoutMechanism": "实现原理",

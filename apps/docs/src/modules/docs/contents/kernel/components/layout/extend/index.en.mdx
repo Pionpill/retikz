@@ -3,7 +3,7 @@ title: Extended usage
 description: Configure themes, inject capabilities, read compiled results, and control updates
 ---
 
-Start with [Basic usage](/kernel/components/layout/usage). Use the options below when you need themes for composites, custom shapes, geometry results outside the figure, or control over updates. These examples focus on React `<Layout>` props and callbacks.
+Start with [Basic usage](/kernel/components/layout/usage). Use the options below when you need themes for composites, custom shapes, geometry results outside the figure, or control over updates. Examples focus on React `<Layout>` props and callbacks; Vanilla's `compileToScene` and `SceneRuntime` share the same `compile` / `reconciler` contract—see [Vanilla Runtime & Layers](/kernel/packages/vanilla/runtime).
 
 ## Theme configuration
 
@@ -25,7 +25,7 @@ Pass extension definitions by capability through `Layout.compile`. `shapes` is o
 
 <ComponentPreview files={['layout-shape-injection', 'layout-file-shape.ts']} size="sm" />
 
-`compile` also supports connection boundaries (`boundaries`), clipping regions (`clips`), arrows (`arrows`), patterns (`patterns`), path definitions (`paths`), composites (`composites`), and themes (`themeDefinitions`). These definitions enter their respective registries through `compile` and are consumed during compilation.
+`compile` also supports connection boundaries (`boundaries`), clipping regions (`clips`), arrows (`arrows`), path marks (`marks`), patterns (`patterns`), path definitions (`paths`), composites (`composites`), themes (`themeDefinitions`), and host capabilities such as text measurement (`measureText`) and formula lowering (`lowerTex`). These definitions enter their respective registries or host hooks through `compile` and are consumed during compilation.
 
 This section demonstrates shape injection only; later custom-usage guides for each topic explain how to define and use the other capabilities. See the [API reference](/kernel/components/layout/reference) for the complete fields.
 
@@ -35,7 +35,7 @@ Use `onArtifacts` to read domain artifacts returned by composites, such as the c
 
 Replacing `onArtifacts` or `onCompileResult` delivers the current result to the new callback without recompiling. Pass a stable function reference to avoid repeat notifications when the parent renders.
 
-<ComponentPreview files="layout-artifacts" size="xs" />
+<ComponentPreview files="layout-artifacts" size="lg" />
 
 The example displays the artifact count and the FlexLayout domain value outside the drawing. Each component defines its fields and coordinate semantics; ordinary nodes do not produce separate layout artifacts.
 
@@ -63,22 +63,41 @@ These are the props most relevant to this page. See the [API reference](/kernel/
 <ComponentProps
   items={[
     {
+      name: 'theme',
+      kind: 'property',
+      type: 'IRTheme',
+      description: 'Overrides the root theme `name` or `mode` for theme-aware composites.',
+    },
+    {
       name: 'compile',
       kind: 'property',
       type: 'CompileOptions',
-      description: 'Injects custom definitions into React Layout, including clips, boundaries, and path capabilities',
+      description:
+        'Configures layout options (such as `padding` and `precision`) and registers custom extensions or host hooks.',
     },
     {
       name: 'onArtifacts',
       kind: 'property',
       type: '(artifacts: ReadonlyArray<CompositeArtifact>) => void',
-      description: 'Receives the result after artifact collection completes',
+      description: 'Receives domain artifacts returned by composites after commit.',
+    },
+    {
+      name: 'onCompileResult',
+      kind: 'property',
+      type: '(result: CompileResult) => void',
+      description: 'Receives the complete Core compile result (`scene` and `artifacts`).',
+    },
+    {
+      name: 'onDiagnostic',
+      kind: 'property',
+      type: '(diagnostic: ReconcilerDiagnostic) => void',
+      description: 'Receives structured diagnostics emitted by compilation and reconciliation.',
     },
     {
       name: 'reconciler',
       kind: 'property',
       type: "ProcessOptions['reconciler']",
-      description: 'Reconciler options passed to Vanilla',
+      description: 'Configures incremental or full reconciliation mode and update strategy.',
     },
   ]}
 />

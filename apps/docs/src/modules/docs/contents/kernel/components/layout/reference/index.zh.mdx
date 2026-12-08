@@ -3,12 +3,6 @@ title: API 参考
 description: 查询 Layout 的 React 属性、Vanilla 场景输入与 Core 场景契约
 ---
 
-本页收录 React 的 `Layout` 与执行配置、Vanilla 的 `scene` / `layer` 与场景输入，以及 Core 的 `IRScene` / `IRViewBox`。Vanilla 使用 `scene` 构造输入，再交给 `mount` 等宿主入口；没有同名 `layout` 构造函数。
-
-首次调用见[基础用法](/kernel/components/layout/usage)，持久化字段见下方 Schema 页签，挂载、更新与释放见 [Vanilla](/kernel/packages/vanilla)。
-
-编译字段沿用 Reconciler 的类型和默认值。省略 `compile.measureText` 时，Layout 通过 Vanilla 优先使用环境文字测量；不可用时才使用估算。
-
-场景根的 `animations` 接受只读轨道数组。解析 Scene 时只浅冻结输出的数组，不冻结调用方的数组。
+本页收录 React `Layout`、Vanilla `scene` / `layer` 输入（配合 `mountSceneView` 挂载）与 Core `IRScene` / `IRViewBox` 契约；首次接入见[基础用法](/kernel/components/layout/usage)，完整挂载与会话管理见 [Vanilla](/kernel/packages/vanilla)。
 
 {/* @include kernel/components/layout/reference/generated */}
