@@ -77,6 +77,23 @@ describe('Layout React 布局系列', () => {
     expect(JSON.stringify(enabled.scene.primitives)).toContain('"paintOnly":true');
     expect(JSON.stringify(compileToScene(source(false)).scene.primitives)).not.toContain('"paintOnly":true');
   });
+  it('React 与 Vanilla 对 subtree 配置生成相同辅助框', () => {
+    const guides = { draw: layoutGuides, scope: 'subtree' } as const;
+    const columns = [{ kind: 'fixed' as const, value: 20 }];
+    const react = convertReactToInputScene(
+      <FlexLayout guides={guides}>
+        <FlexLayoutItem>
+          <GridLayout columns={columns} />
+        </FlexLayoutItem>
+      </FlexLayout>,
+    );
+    const vanilla = {
+      type: 'scene' as const,
+      children: [flexLayout({ guides, children: [{ kind: 'flex', child: gridLayout({ columns }) }] })],
+    };
+    expect(compileToScene(react).scene).toEqual(compileToScene(vanilla).scene);
+    expect(JSON.stringify(compileToScene(react).scene.primitives).match(/"paintOnly":true/g)).toHaveLength(2);
+  });
   it('转换嵌套的 Flex/Grid/Overlay JSX 并转发一个有序的 Layout 贡献', () => {
     const result = normalizeReactInput(
       <FlexLayout direction="row" gap={{ column: 4, row: 8 }}>

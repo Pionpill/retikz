@@ -14,6 +14,7 @@ import {
 } from '@retikz/core';
 
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
+import { selectLayoutChild } from '../guides/context';
 import type { LayoutAlignment } from './constants';
 import { LayoutAxisSizeKind } from './constants';
 import { compensatedLayoutSum, layoutEpsilon } from './distribution';
@@ -47,7 +48,7 @@ export const requiredSourceChildProbe = (
   sourceIndex: number,
   proposal: LayoutProposal,
 ): LayoutChildResult => {
-  const probe = context.layoutChild(context.selectSourceChild(['children', sourceIndex, 'child']), proposal);
+  const probe = context.layoutChild(selectLayoutChild(context, sourceIndex), proposal);
   if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
   return probe.result;
 };
@@ -186,7 +187,7 @@ export const measureLayoutAxis = (
   proposal: LayoutProposal,
   axis: LayoutAlignmentGuideDimension,
 ): number => {
-  const probe = context.measureChild(context.selectSourceChild(['children', sourceIndex, 'child']), proposal, axis);
+  const probe = context.measureChild(selectLayoutChild(context, sourceIndex), proposal, axis);
   if (probe.kind === 'failed') return context.raise(probe.failure);
   if (axis === 'x' && probe.result.axis === 'x') return probe.result.width;
   if (axis === 'y' && probe.result.axis === 'y') return probe.result.height;

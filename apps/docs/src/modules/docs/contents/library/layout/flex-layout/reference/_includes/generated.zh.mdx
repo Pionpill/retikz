@@ -124,13 +124,13 @@ export type FlexLayoutItemProps = Omit<InputFlexLayoutItemConfig, 'child' | 'key
 
 <ApiTable>
 
-| 成员                | 类型                                 | 默认值 | 说明                                              |
-| ------------------- | ------------------------------------ | ------ | ------------------------------------------------- |
-| `children?`         | `ReadonlyArray<InputFlexLayoutItem>` | `[]`   | 作者声明的直属子项，省略时按空列表处理            |
-| `guides?`           | `LayoutGuides`                       | —      | 当前实例的运行时辅助绘制投影                      |
-| `options` (参数)    | `FlexLayoutOptions`                  | —      | 容器与子项输入，保留传入对象引用                  |
-| `authoring?` (参数) | `unknown`                            | —      | 归一化时保留的不透明声明数据；省略时不附加声明    |
-| 返回值              | `InputEmbed<FlexLayoutOptions>`      | —      | 由布局适配器消费的 InputEmbed，不在创建时求解布局 |
+| 成员                | 类型                                 | 默认值 | 说明                                                             |
+| ------------------- | ------------------------------------ | ------ | ---------------------------------------------------------------- |
+| `children?`         | `ReadonlyArray<InputFlexLayoutItem>` | `[]`   | 作者声明的直属子项，省略时按空列表处理                           |
+| `guides?`           | `LayoutGuideInput`                   | —      | 辅助绘制投影，默认只覆盖当前实例；subtree 向后代布局提供同一画法 |
+| `options` (参数)    | `FlexLayoutOptions`                  | —      | 容器与子项输入，保留传入对象引用                                 |
+| `authoring?` (参数) | `unknown`                            | —      | 归一化时保留的不透明声明数据；省略时不附加声明                   |
+| 返回值              | `InputEmbed<FlexLayoutOptions>`      | —      | 由布局适配器消费的 InputEmbed，不在创建时求解布局                |
 
 </ApiTable>
 
@@ -142,7 +142,7 @@ export type FlexLayoutItemProps = Omit<InputFlexLayoutItemConfig, 'child' | 'key
 export declare const flexLayout: (options: FlexLayoutOptions, authoring?: unknown) => InputEmbed<FlexLayoutOptions>;
 
 export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
-  guides?: LayoutGuides;
+  guides?: LayoutGuideInput;
   children?: ReadonlyArray<InputFlexLayoutItem>;
 };
 ```
@@ -286,7 +286,90 @@ export type LayoutGuides = (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"layoutGuides"} path={"packages/library/layout/src/guides/layout-guides.ts"} startLine={7}>layoutGuides</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutGuideInput"} path={"packages/library/layout/src/guides/contract.ts"} startLine={12}>LayoutGuideInput</ApiSourceLink>
+
+```ts
+export type LayoutGuideInput =
+  | LayoutGuides
+  | Readonly<{
+      draw: LayoutGuides;
+      scope?: 'self' | 'subtree';
+    }>;
+```
+
+#### <ApiSourceLink label={"LayoutGuideOptions"} path={"packages/library/layout/src/guides/contract.ts"} startLine={37}>LayoutGuideOptions</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员               | 类型                                                                                              | 默认值  | 说明                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------- |
+| `readonly base?`   | `'all' \| 'none'`                                                                                 | `'all'` | 未在 layers 中显式配置的默认层基准开关                                                    |
+| `readonly layers?` | `Partial<Record<LayoutGuideLayer, boolean \| Readonly<{`<br />`color: CssColorValue;`<br />`}>>>` | —       | 按层覆写开关或指定独立颜色；true 复用实例主题色，false 跳过该层，颜色对象开启并覆盖主题色 |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type LayoutGuideOptions = Readonly<{
+  base?: 'all' | 'none';
+  layers?: Partial<
+    Record<
+      LayoutGuideLayer,
+      | boolean
+      | Readonly<{
+          color: CssColorValue;
+        }>
+    >
+  >;
+}>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"LayoutGuideLayer"} path={"packages/library/layout/src/guides/contract.ts"} startLine={25}>LayoutGuideLayer</ApiSourceLink>
+
+```ts
+export type LayoutGuideLayer =
+  'padding' | 'margin' | 'gap' | 'distributed' | 'tracks' | 'lines' | 'bounds' | 'slots' | 'position';
+```
+
+#### <ApiSourceLink label={"createLayoutGuides"} path={"packages/library/layout/src/guides/layout-guides.ts"} startLine={11}>createLayoutGuides</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable variant="parameters">
+
+| 类别   | 名称       | 类型 / 签名          | 说明                                                               |
+| ------ | ---------- | -------------------- | ------------------------------------------------------------------ |
+| 参数   | `options?` | `LayoutGuideOptions` | 图层基准开关与按层配色覆写；省略时默认启用全部图层并复用实例主题色 |
+| 返回值 | —          | `LayoutGuides`       | 可直接传给 guides 属性的布局辅助绘制函数                           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export declare const createLayoutGuides: (options?: LayoutGuideOptions) => LayoutGuides;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"layoutGuides"} path={"packages/library/layout/src/guides/layout-guides.ts"} startLine={76}>layoutGuides</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -305,7 +388,9 @@ export type LayoutGuides = (
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const layoutGuides: LayoutGuides;
+export declare const layoutGuides: {
+  (artifact: LayoutArtifact, appearance: Readonly<{ color: CssColorValue }>): ReadonlyArray<IRChild>;
+};
 ```
 
 </DocTab>

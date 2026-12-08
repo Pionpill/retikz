@@ -2,11 +2,29 @@ import { translateLayoutApiReference } from './layout.en';
 
 /** 布局组件公开说明的受审阅英文翻译 */
 const translations: Readonly<Record<string, string>> = {
-  当前实例的运行时辅助绘制投影: 'Runtime guide projection for this instance',
+  '默认只覆盖当前实例，subtree 向后代布局提供同一绘制函数':
+    'Overrides this instance by default; subtree supplies the same drawing function to descendant layouts',
+  '绘制当前容器（及 subtree 模式下的后代布局）辅助图元的投影函数':
+    'Projection function drawing guide primitives for this container (and descendant layouts when scope is subtree)',
+  '辅助绘制的作用范围；self 仅覆盖当前实例，subtree 同时向后代布局传递同一画法':
+    'Scope of guide drawing; self overrides only this instance, while subtree passes the same drawing function to descendant layouts',
+  可独立开启和着色的默认绘制层: 'Built-in drawing layers that can be enabled and colored independently',
+  '默认辅助框的图层开关与配色配置，未指定的层沿用 base':
+    'Layer visibility and color overrides for built-in guides; unspecified layers follow base',
+  '未在 layers 中显式配置的默认层基准开关':
+    'Default visibility baseline for layers not explicitly configured in layers',
+  '按层覆写开关或指定独立颜色；true 复用实例主题色，false 跳过该层，颜色对象开启并覆盖主题色':
+    'Per-layer toggle or color override; true uses the instance theme color, false skips the layer, and a color object enables and overrides its color',
+  创建可按层开关和覆写颜色的默认布局辅助框绘制函数:
+    'Create a built-in layout guide drawing function with per-layer visibility and color overrides',
+  '图层基准开关与按层配色覆写；省略时默认启用全部图层并复用实例主题色':
+    'Layer baseline toggle and per-layer color overrides; omission enables all layers using the instance theme color',
+  '可直接传给 guides 属性的布局辅助绘制函数': 'Layout guide drawing function ready to pass to the guides prop',
+  '默认启用所有辅助层，颜色取当前容器的主题色': 'Draws all guide layers using the current container theme color',
+  '辅助绘制投影，默认只覆盖当前实例；subtree 向后代布局提供同一画法':
+    'Guide drawing function or configuration; subtree also applies it to descendant layouts',
   '由当前布局实例的最终局部几何生成辅助图元，不进入持久化 IR':
     'Projects the final container-local geometry into guides, outside persistent IR',
-  '绘制容器、槽位及该模式实际求出的轨道、间隔或定位点':
-    'Draws the container, slots, and resolved tracks, spacing, or position markers',
   归一化时保留的不透明声明数据: 'Opaque authoring data retained during normalization',
   '由 FlexLayout 静态读取的直属布局子项': 'Direct layout item read statically by FlexLayout',
   '由 GridLayout 静态读取的直属布局子项': 'Direct layout item read statically by GridLayout',

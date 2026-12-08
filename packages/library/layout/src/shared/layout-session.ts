@@ -15,7 +15,7 @@ import {
   naturalLayoutProposal,
 } from '@retikz/core';
 
-import type { LayoutGuides } from '../guides';
+import { layoutGuideKey, localLayoutGuides } from '../guides/context';
 import type { LayoutArtifact } from '../types';
 import { createLayoutArtifactItem } from './artifact';
 import { LayoutOverflow } from './constants';
@@ -143,20 +143,23 @@ export const createLayoutScope = (
   overflow: LayoutOverflow,
   artifact?: LayoutArtifact,
 ): CompositeCompileChild => {
-  const input = context.runtimeInput as { guides?: unknown; colorIndex?: number } | undefined;
   let scopeChildren = children;
-  if (artifact && input?.guides !== undefined) {
-    if (typeof input.guides !== 'function') throw createContractViolationError('Layout guides must be a function.');
-    const guides = (input.guides as LayoutGuides)(artifact, {
-      color: categoricalColorAt(context.theme.colors.categorical, input.colorIndex ?? 0),
-    });
-    if (!Array.isArray(guides))
-      throw createContractViolationError('Layout guides must return an array of drawing elements.');
-    if (guides.length)
-      scopeChildren = [
-        ...children,
-        context.createScope({ paintOnly: true, pointerEvents: 'none', zIndex: Number.MAX_SAFE_INTEGER }, guides),
-      ];
+  if (artifact !== undefined) {
+    const input = localLayoutGuides(context);
+    const local = input?.guides;
+    const draw = typeof local === 'function' ? local : (local?.draw ?? context.readContext(layoutGuideKey));
+    if (draw !== undefined) {
+      const guides = draw(artifact, {
+        color: categoricalColorAt(context.theme.colors.categorical, input?.colorIndex ?? 0),
+      });
+      if (!Array.isArray(guides))
+        throw createContractViolationError('Layout guides must return an array of drawing elements.');
+      if (guides.length)
+        scopeChildren = [
+          ...children,
+          context.createScope({ paintOnly: true, pointerEvents: 'none', zIndex: Number.MAX_SAFE_INTEGER }, guides),
+        ];
+    }
   }
   return context.createScope(overflow === LayoutOverflow.Clip ? { clip: layoutClipOf(allocation) } : {}, scopeChildren);
 };
