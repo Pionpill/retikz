@@ -177,3 +177,50 @@ it('Composite 局部替换并重排的增量输出等价于完整声明的首帧
     { composites: [component] },
   );
 });
+
+it('兄弟 Scope 与其子节点修改 zIndex 后真实 SVG 与独立首帧一致', () => {
+  const build = (scopeA: number, nodeA1: number): IRScene => ({
+    type: 'scene',
+    version: 1,
+    children: [
+      {
+        type: 'scope',
+        transforms: [{ kind: 'translate', x: -22, y: -14 }],
+        zIndex: scopeA,
+        children: [
+          { type: 'node', id: 'a1', text: 'A1', position: [0, 0], zIndex: nodeA1, style: { fill: 'tomato' } },
+          { type: 'node', id: 'a2', text: 'A2', position: [40, 0], zIndex: 0, style: { fill: 'gold' } },
+        ],
+      },
+      {
+        type: 'scope',
+        transforms: [{ kind: 'translate', x: 22, y: 26 }],
+        zIndex: 0,
+        children: [
+          { type: 'node', id: 'b1', text: 'B1', position: [0, 0], zIndex: 0, style: { fill: 'dodgerblue' } },
+          { type: 'node', id: 'b2', text: 'B2', position: [40, 0], zIndex: 0, style: { fill: 'mediumseagreen' } },
+        ],
+      },
+    ],
+  });
+
+  checkParity(build(1, 0), build(-2, 0), session => ({
+    patched: [
+      {
+        kind: 'update',
+        target: { kind: 'child', scopeId: session.getScopeId(), index: 0 },
+        input: { type: 'scope', transforms: [{ kind: 'translate', x: -22, y: -14 }], zIndex: -2 },
+      },
+    ],
+  }));
+
+  checkParity(build(1, 0), build(1, 2), session => ({
+    patched: [
+      {
+        kind: 'update',
+        target: { kind: 'child', scopeId: session.getScopeId([0]), index: 0 },
+        input: { type: 'node', id: 'a1', text: 'A1', position: [0, 0], zIndex: 2, style: { fill: 'tomato' } },
+      },
+    ],
+  }));
+});
