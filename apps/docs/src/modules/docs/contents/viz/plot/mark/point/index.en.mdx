@@ -400,28 +400,6 @@ A point mark ultimately lowers into a [Node](/kernel/components/node). Follow th
 2. **Draw**: each valid row creates a Node at its final position, supplying size, shape, color, and other channel values. The rectangle keeps its 48 × 28 screen dimensions in both coordinate systems; it does not become a sector. A text channel instead creates a text node and applies the `dx` and `dy` offsets.
 3. **Handle details**: Node handles strokes, text, labels, and anchors, then compiles to a Scene for SVG or Canvas. The figure adds a thicker stroke and a label without moving the center. Explicit orientation can also rotate the node, as explained next. Invalid positions or missing text skip the corresponding rows; ordinary points also skip missing or non-finite size fields, while negative sizes raise an error.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Component inputs and label normalization',
-      path: 'packages/viz/plot-vanilla/src/normalize/plot/mark-normalizers.ts',
-    },
-    {
-      label: 'Plot channel, placement, and lowering orchestration',
-      path: 'packages/viz/plot/src/pipeline/expand/lower.ts',
-    },
-    { label: 'Adjustments before and after projection', path: 'packages/viz/plot/src/pipeline/placement/resolve.ts' },
-    {
-      label: 'Per-row Node generation and text branch',
-      path: 'packages/viz/plot/src/providers/mark/features/point.ts',
-    },
-    {
-      label: 'Node channel resolution and property delivery',
-      path: 'packages/viz/plot/src/providers/channel/features/node.ts',
-    },
-  ]}
-/>
-
 ### Orientation alignment
 
 A coordinate system can answer both “where should this point be drawn?” and “which way would it move from here along a coordinate direction?” Orientation alignment uses the second answer to rotate a node.
@@ -450,24 +428,6 @@ Select the Orientation preset in the [shape demo](#shape): the wide rectangles l
 
 Default screen orientation skips this query and uses only `rotate`. Explicit coordinate alignment raises an error if the coordinate system lacks direction support or the position has no unique direction, such as the angular direction at the center or a sharp corner. Text follows the same rule as shapes; upside-down text is not automatically flipped upright.
 
-<SourceLinks
-  sources={[
-    { label: 'Local coordinate tangent contract', path: 'packages/viz/plot/src/contract/coordinate/types.ts' },
-    {
-      label: 'Adjusted parameters and stable target identity',
-      path: 'packages/viz/plot/src/pipeline/placement/resolve.ts',
-    },
-    {
-      label: 'Polar tangents and singularities',
-      path: 'packages/viz/plot/src/providers/coordinate/features/polar/frame.ts',
-    },
-    {
-      label: 'Orientation and rotation channel composition',
-      path: 'packages/viz/plot/src/providers/mark/features/point.ts',
-    },
-  ]}
-/>
-
 ### Padding calculation
 
 The figure compares explicit zero padding with automatic padding using the same data, radii, and plotting area. Automatic padding moves extreme point centers inward without changing the canvas or node sizes.
@@ -481,13 +441,6 @@ The following four panels use the same data, size mapping, and plotting area. Th
 Maximum-radius padding reserves the largest node radius plus the clearance for each side. Point-aware padding uses the central point's existing distance from the edges and adds only the space each point needs. Node sizes stay the same across all four panels; the position-scale mapping changes.
 
 Plot collects demands by each mark's actual position-scale binding. Maximum radius plus clearance sets a minimum at each end; point-aware padding adds constraints from positions and radii in the same mapping. Shared facets solve one domain, which is then used by axes, grids, and marks. This happens before rendering, without measuring SVG or Canvas output.
-
-<SourceLinks
-  sources={[
-    { label: 'Maximum radius and policy demands', path: 'packages/viz/plot/src/resolve/scale/point-padding.ts' },
-    { label: 'Shared scale constraints', path: 'packages/viz/plot/src/resolve/scale/mark-domain.ts' },
-  ]}
-/>
 
 ## Mark references
 

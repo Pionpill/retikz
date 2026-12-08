@@ -99,29 +99,6 @@ React 用 `ChartTitle`、`ChartSubtitle`、`ChartNote`、`ChartSource` 提供槽
 
 解析阶段，Chart 使用 Standard `Surface` 作为整图容器，并通过 Flex 顺序放置展示文本和唯一的 Plot 占位。Chart 主题提供各槽位的默认文本样式，Plot 仍负责自己的轴、图例和标注。
 
-<SourceLinks
-  sources={[
-    {
-      label: '归一四个 presentation 槽位',
-      path: 'packages/viz/chart-vanilla/src/normalize/chart/presentation.ts',
-      startLine: 5,
-      endLine: 24,
-    },
-    {
-      label: 'React 展示标记收敛为槽位',
-      path: 'packages/viz/chart-react/src/shared/presentation.ts',
-      startLine: 8,
-      endLine: 138,
-    },
-    {
-      label: '固定顺序解析为 Flex 内容',
-      path: 'packages/viz/chart/src/_chart/resolve/presentation.ts',
-      startLine: 65,
-      endLine: 133,
-    },
-  ]}
-/>
-
 ## 布局与样式
 
 `layout` 分配整张 Chart Surface 的外部尺寸，而非 Plot 内部绘图区。未指定尺寸时，笛卡尔坐标系默认使用 `800 × 500`，极坐标系默认使用 `400 × 500`；显式宽高逐字段覆盖默认值。标题、注记等展示文本占据自己的区域，Plot 填满扣除这些区域、内边距和间距后的剩余空间。

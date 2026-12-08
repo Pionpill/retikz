@@ -101,29 +101,6 @@ Auto-derivation and explicit configuration are only two entry points: both are r
 
 The resolver derives the domain, bin boundaries, and scheme / range for the selected scale type, producing one resolved scale with its color mapping and required boundary metadata. Marks use it to color data, while Legend reads that same result to generate a ramp or bin swatches, so adding a legend does not change the mapping.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Plot Vanilla derives a color scale from field type',
-      path: 'packages/viz/plot-vanilla/src/normalize/plot/scale-coordinate.ts',
-      startLine: 26,
-      endLine: 37,
-    },
-    {
-      label: 'Resolve ordinal, sequential, and diverging color',
-      path: 'packages/viz/plot/src/resolve/scale/mapping.ts',
-      startLine: 188,
-      endLine: 246,
-    },
-    {
-      label: 'Resolve quantize, threshold, and quantile color',
-      path: 'packages/viz/data/src/scale/builtins.ts',
-      startLine: 394,
-      endLine: 437,
-    },
-  ]}
-/>
-
 `ordinal.rangeIndex` controls palette indexing: `{ step: 2, offset: 0 }` maps category i to `(2i) % length`; offset 1 selects `(2i + 1) % length`. Step defaults to 1 and must be a positive integer; offset defaults to 0 and must be a nonnegative integer. Indexing applies to an explicit range or the effective theme palette, including odd-length palettes.
 
 ## API Reference
@@ -140,29 +117,6 @@ Every color scale in a full spec needs a `name`, which a mark's color field bind
 | `quantile`   | data-derived quantiles; `count` defaults `5` | sampled scheme or explicit discrete `range`       |
 
 An explicit `range` overrides `scheme`. When `quantize` / `quantile` provide both `count` and `range`, their lengths must agree. Custom scale operations follow the same public IR contract.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Ordinal color scale schema',
-      path: 'packages/viz/plot/src/schemas/scale/schema.ts',
-      startLine: 173,
-      endLine: 192,
-    },
-    {
-      label: 'Sequential and diverging schemas',
-      path: 'packages/viz/plot/src/schemas/scale/schema.ts',
-      startLine: 324,
-      endLine: 371,
-    },
-    {
-      label: 'Discretization schemas',
-      path: 'packages/viz/plot/src/schemas/scale/schema.ts',
-      startLine: 374,
-      endLine: 449,
-    },
-  ]}
-/>
 
 ## Related
 

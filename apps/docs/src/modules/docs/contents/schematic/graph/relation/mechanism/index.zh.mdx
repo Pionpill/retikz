@@ -19,13 +19,6 @@ React / Vanilla 入口把字符串端点归一为 NodeTarget，并把 way 或 St
 
 `reverse` 改变选用的方向 recipe，不交换 source 与 target，也不反转作者给出的 route。自定义 predicate 只获得经自身 schema 解析的参数，不获得端点几何。
 
-<SourceLinks
-  sources={[
-    { label: 'Relation 入口归一', path: 'packages/schematic/graph-vanilla/src/normalize/graph/normalize.ts' },
-    { label: '语义、方向和参数解析', path: 'packages/schematic/graph/src/resolve/relation/resolve.ts' },
-  ]}
-/>
-
 ## 结构覆盖与外观分别解析
 
 结构决定 sourceMarker、targetMarker 与 dashPattern。解析从 role 对有效方向的完整 recipe 开始，再依次应用 kind 的稀疏覆盖、predicate 的 resolveStructure 返回值和匹配的主题结构规则。覆盖以字段为单位；`false` 明确关闭 marker 或虚线。
@@ -41,13 +34,6 @@ React / Vanilla 入口把字符串端点归一为 NodeTarget，并把 way 或 St
 
 状态颜色和组色最终通过外观默认参与合并。Relation 的数值 stroke、label 前景和 marker color 跟随主色，marker fill 再跟随已解析的 marker color；显式字段可分别覆盖。`style.dashPattern` 在下沉时优先于结构的 dashPattern。
 
-<SourceLinks
-  sources={[
-    { label: '结构与外观覆盖', path: 'packages/schematic/graph/src/resolve/relation/resolve.ts' },
-    { label: '内置方向 recipe', path: 'packages/schematic/graph/src/providers/relation/definitions.ts' },
-  ]}
-/>
-
 ## 一个关系下沉为一个 Core Path
 
 没有 route 时，下沉生成 `move(source) → line(target)`；显式 route 直接成为 Path.children，不检查首尾是否等于语义端点，也不追加自动接线。sourceMarker / targetMarker 分别成为位置 0 / 1 的 Arrow marks，shape lookup、箭头缩短与绘制交给 Core。
@@ -56,20 +42,6 @@ labels 被转为 Path.label。单个 label 的文字颜色、不透明度优先�
 
 `id` 和非冲突 Core Path 字段继续传递；关系专属字段在此被去除。由 Core 统一处理未解析端点、重复 id 与位置表达式。
 
-<SourceLinks
-  sources={[
-    { label: 'Relation 下沉为 Path', path: 'packages/schematic/graph/src/pipeline/relation/lower.ts' },
-    { label: 'Relation Source 字段约束', path: 'packages/schematic/graph/src/schemas/relation/schema.ts' },
-  ]}
-/>
-
 ## 注册错误在装配边界暴露
 
 role registry 合并内置与用户 Definition，kind 和 predicate registry 仅接收用户定义；各 registry 拒绝覆盖已有 key，并检查父 role、kind 归属、允许方向与完整 recipe。`define*` 只是保留定义对象；不能用调用成功来证明整套依赖合法。predicate 参数与回调返回值则在实际消费时验证。
-
-<SourceLinks
-  sources={[
-    { label: 'Definition 构造入口', path: 'packages/schematic/graph/src/contract/relation/define.ts' },
-    { label: 'Registry 装配校验', path: 'packages/schematic/graph/src/providers/relation/registry.ts' },
-  ]}
-/>

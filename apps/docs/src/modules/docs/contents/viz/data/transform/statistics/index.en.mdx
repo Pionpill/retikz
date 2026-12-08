@@ -19,15 +19,6 @@ The diagram below compares all three paths on the same input group:
 
 Because operators are decoupled from output table layout, the same operator serves multiple hosts—for example, `sum` feeds one-row-per-group output in `summarize` and per-row backfills in `annotate`. Like transforms, operator definitions and implementations register separately and match by Definition object identity.
 
-<SourceLinks
-  sources={[
-    { label: 'Grouped hosts and dispatch', path: 'packages/viz/data/src/transform/group.ts' },
-    { label: 'Reducer registry and dispatch', path: 'packages/viz/data/src/operators/reducer/registry.ts' },
-    { label: 'Selector registry and dispatch', path: 'packages/viz/data/src/operators/selector/registry.ts' },
-    { label: 'Grouping utilities', path: 'packages/viz/data/src/transform/shared.ts' },
-  ]}
-/>
-
 ## Selector operators
 
 Below, each group selects the row with the largest `value`; the output keeps `item` because selectors return original row references rather than scalar extrema:
@@ -36,16 +27,6 @@ Below, each group selects the row with the largest `value`; the output keeps `it
 
 Selectors return `Array<RowSelection>` (`row` plus optional `rank`) with zero, one, or multiple items; the host copies selected rows and writes `rankAs` when configured.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Selector definitions and implementations',
-      path: 'packages/viz/data/src/operators/selector/definitions.ts',
-    },
-    { label: 'Assembling selected rows', path: 'packages/viz/data/src/transform/group.ts' },
-  ]}
-/>
-
 ## Reducer operators
 
 Below, four detail rows reduce by `team` into two summary rows where `total` and `count` replace `item` and `value`:
@@ -53,16 +34,6 @@ Below, four detail rows reduce by `team` into two summary rows where `total` and
 <ComponentPreview files="reducer-example" hideCode type="illustration" size="md" />
 
 For team A, the two reducers return `{ total: 40 }` and `{ count: 2 }`, and the host merges them with `{ team: 'A' }`. Output field names must be unique and cannot collide with group keys.
-
-<SourceLinks
-  sources={[
-    { label: 'Output conflict checks and assembly', path: 'packages/viz/data/src/transform/group.ts' },
-    {
-      label: 'Reducer definitions and implementations',
-      path: 'packages/viz/data/src/operators/reducer/definitions.ts',
-    },
-  ]}
-/>
 
 ## Regression operators
 
@@ -74,27 +45,9 @@ Regressions fit finite `(x, y)` pairs into a runtime `RegressionModel`. Below, g
 
 <ComponentPreview files="regression-execution" hideCode type="flow" size="lg" />
 
-<SourceLinks
-  sources={[
-    { label: 'Observation extraction and sampling', path: 'packages/viz/data/src/transform/smooth.ts' },
-    {
-      label: 'Regression registry and prediction checks',
-      path: 'packages/viz/data/src/operators/regression/registry.ts',
-    },
-    { label: 'Regression contracts', path: 'packages/viz/data/src/operators/regression/contract.ts' },
-  ]}
-/>
-
 ## Numeric and execution boundaries
 
 Missing-value handling and empty-group behavior are defined per operator (`count` counts missing rows, while `sum` accumulates finite numbers only). Grouping and assembly logic are shared across sync and async execution: sync entries require sync implementations, while async paths await Promises. Any operator error aborts the host transform.
-
-<SourceLinks
-  sources={[
-    { label: 'Sync/async computation bridge', path: 'packages/viz/data/src/shared/computation.ts' },
-    { label: 'Grouped host computation', path: 'packages/viz/data/src/transform/group.ts' },
-  ]}
-/>
 
 ## Full execution flow
 

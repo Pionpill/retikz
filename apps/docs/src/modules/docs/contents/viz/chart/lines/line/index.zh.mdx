@@ -372,13 +372,6 @@ B 在 x=3 处没有观测。打开“连接缺口”，比较 x=2 与 x=4 之间
 
 Line 配方把位置、顺序、系列和常量属性映射到 Plot Path；启用 point 时，再加入同源 Point。Plot 在各分面和系列内连接数据，负责投影、曲线与缺口几何，最后沿 Core 主链生成 Scene。Chart 不另建排序或曲线算法。
 
-<SourceLinks
-  sources={[
-    { path: 'packages/viz/chart/src/line/line/mark.ts', label: 'Line 图元组合' },
-    { path: 'packages/viz/chart/src/line/line/recipe.ts', label: '字段、尺度与分面接线' },
-  ]}
-/>
-
 ## API 参考
 
 从 `@retikz/chart/line` 导出。React 的 LineEncodings / LineProperties / LineMark 对应 Vanilla 的 encodings / properties / marks，以及 IR 的 recipe 同名字段。

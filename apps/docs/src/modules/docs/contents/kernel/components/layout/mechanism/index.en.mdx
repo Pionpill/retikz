@@ -21,22 +21,6 @@ Layout leaves the children unchanged when `rootScope.defaults` is omitted. Provi
 
 **The synthetic Scope is not a local namespace.** `rootScope` only accepts `defaults`. Use an explicit Scope inside the drawing for `localNamespace`; see [Scope usage](/kernel/components/scope/usage) for naming and references.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Wrap children when defaults are supplied',
-      path: 'packages/kernel/react/src/container/Layout.tsx',
-      startLine: 98,
-    },
-    {
-      label: 'Layout: ir and rootScope boundaries',
-      path: 'packages/kernel/react/src/container/Layout.tsx',
-      startLine: 96,
-      endLine: 102,
-    },
-  ]}
-/>
-
 ## Automatic viewport
 
 Without `viewBox`, the viewport comes from the drawing's layout bounds, not the size of its page container. Layout bounds combine the leftmost, topmost, rightmost, and bottommost extents contributed by drawing elements, not just node centers. They are computed during compilation, not measured from rendered DOM pixels.
@@ -64,29 +48,6 @@ The current default is `p = 10`, not host CSS `padding`. Core compile options ca
 If no content bounds exist, the result is directly `{ x: 0, y: 0, width: 100, height: 100 }`, without padding that fallback range again.
 
 Moving, adding, or removing elements can therefore change the automatic viewport. Set an explicit `viewBox` to compare positions within the same coordinate window across updates; fixing `width / height` alone does not fix the viewed range.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Layout: explicit viewBox overrides the input',
-      path: 'packages/kernel/react/src/container/Layout.tsx',
-      startLine: 104,
-      endLine: 117,
-    },
-    {
-      label: 'Core: select an explicit viewport or automatic bounds',
-      path: 'packages/kernel/reconciler/src/execute/traverse/scene.ts',
-    },
-    {
-      label: 'Automatic padding and the no-content fallback',
-      path: 'packages/kernel/core/src/compile/scene/layout.ts',
-    },
-    {
-      label: 'Default layout padding',
-      path: 'packages/kernel/reconciler/src/execute/traverse/scene.ts',
-    },
-  ]}
-/>
 
 For detailed bounds algorithms, see [Bounds calculations in the Math package](/kernel/packages/math/primitives#bounds-calculations).
 
@@ -116,27 +77,6 @@ With both dimensions supplied, Layout does not change `400 × 300` to `400 × 20
 
 SVG and Canvas use the same numeric sizing rule. For responsive sizing, apply CSS such as `width: 50%; height: auto` to the host element. This changes its display size, not the scene viewport or Canvas bitmap resolution.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Numeric sizing from the viewport ratio',
-      path: 'packages/kernel/render/src/shared/display-size.ts',
-      startLine: 1,
-      endLine: 13,
-    },
-    {
-      label: 'SVG: apply size to the root element',
-      path: 'packages/kernel/react/src/container/render/SvgHost.tsx',
-    },
-    {
-      label: 'Canvas: reuse the display-size calculation',
-      path: 'packages/kernel/react/src/container/render/CanvasHost.tsx',
-      startLine: 19,
-      endLine: 26,
-    },
-  ]}
-/>
-
 ## Themes and local overrides
 
 Layout retains the outer `clean` style when it supplies only `{ mode: 'light' }`: themes merge field by field, so omitted fields remain inherited. Both selectors here belong to `theme`:
@@ -164,45 +104,6 @@ Two further boundaries affect final colors:
 
 - **Composites still obey scope overrides**: an emitted Node with an explicit orange fill overrides the root Scope's blue default. Without a fill of its own, the emitted Node inherits blue, just like A and B in the first section.
 - **Light/dark mode can participate in color calculation**: with numeric colors (derived as a proportion of the master color), `mode` affects resolution. Explicit string colors such as `'darkorange'` retain their values. Changing the theme is not a blanket replacement of all element styles.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Layout: merge Provider, input, and explicit themes',
-      path: 'packages/kernel/react/src/container/Layout.tsx',
-      startLine: 104,
-      endLine: 117,
-    },
-    {
-      label: 'Field-wise Theme merge',
-      path: 'packages/kernel/react/src/container/context/use-theme.tsx',
-      startLine: 5,
-      endLine: 13,
-    },
-    {
-      label: 'Theme mode and numeric color resolution',
-      path: 'packages/kernel/core/src/resolve/style/contextual-color.ts',
-      startLine: 17,
-      endLine: 42,
-    },
-    {
-      label: 'Composite outputs keep the current scope',
-      path: 'packages/kernel/reconciler/src/execute/traverse/composite/compile.ts',
-    },
-    {
-      label: 'Explicit Node styles override inherited styles',
-      path: 'packages/kernel/core/src/resolve/style/node.ts',
-      startLine: 8,
-      endLine: 28,
-    },
-    {
-      label: 'Nested ThemeProvider inheritance',
-      path: 'packages/kernel/react/src/container/context/use-theme.tsx',
-      startLine: 46,
-      endLine: 54,
-    },
-  ]}
-/>
 
 ## Further reading
 

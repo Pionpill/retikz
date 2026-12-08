@@ -408,10 +408,6 @@ Chart resolves a regression mark to a trend Plot Path and, when enabled, an obse
 |            | `trend`, `extraMethods`           | Path appearance and additional Paths     | Styles the primary trend and adds one trend Path per extra method          |
 | Mark       | `IRRegressionMark`                | `IRPlotPathMark`, `IRPlotPointMark`      | Always creates a trend Path; creates Points only when `showPoints` is true |
 
-<SourceLinks
-  sources={[{ path: 'packages/viz/chart/src/point/regression/mark.ts', label: 'Trend and observation marks' }]}
-/>
-
 ### Fitting methods
 
 Regression fits trends through Plot’s `smooth` transform, independently for each facet and `series` group. It filters nonfinite x/y pairs, then fits the remaining $N$ observations $(x_i,y_i)$. The primary `method` and each `extraMethods` entry follow this process.

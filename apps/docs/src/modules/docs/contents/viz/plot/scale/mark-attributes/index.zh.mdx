@@ -101,29 +101,6 @@ React 的自动入口覆盖两条常用路径：
 
 resolver 按 scale 类型解析 domain、分档边界与 scheme / range，得到包含颜色映射和必要边界信息的 resolved scale。mark 用它给 datum 着色，Legend 读取同一个结果生成色带或分档色块，因此添加图例不会改变映射本身。
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Plot Vanilla 按字段类型自动派生 color scale',
-      path: 'packages/viz/plot-vanilla/src/normalize/plot/scale-coordinate.ts',
-      startLine: 26,
-      endLine: 37,
-    },
-    {
-      label: 'ordinal、sequential 与 diverging 的解析',
-      path: 'packages/viz/plot/src/resolve/scale/mapping.ts',
-      startLine: 188,
-      endLine: 246,
-    },
-    {
-      label: 'quantize、threshold 与 quantile 的解析',
-      path: 'packages/viz/data/src/scale/builtins.ts',
-      startLine: 394,
-      endLine: 437,
-    },
-  ]}
-/>
-
 `ordinal.rangeIndex` 控制色板索引：`{ step: 2, offset: 0 }` 使第 i 个分类取色板的 `(2i) % length` 色；offset 为 1 时取 `(2i + 1) % length` 色。step 默认为 1 且必须为正整数，offset 默认为 0 且必须为非负整数。索引作用于显式 range 或最终主题色板，奇数长度色板也按同一规则循环。
 
 ## API 参考
@@ -140,29 +117,6 @@ resolver 按 scale 类型解析 domain、分档边界与 scheme / range，得到
 | `quantile`   | 按数据分位切分；`count` 默认 `5` | scheme 采样或显式离散 `range`                |
 
 `range` 同时出现时会覆盖 `scheme`；`quantize` / `quantile` 同时提供 `count` 与 `range` 时长度必须一致。自定义 scale operation 也遵循同一套公开 IR 契约。
-
-<SourceLinks
-  sources={[
-    {
-      label: 'ordinal 颜色 scale schema',
-      path: 'packages/viz/plot/src/schemas/scale/schema.ts',
-      startLine: 173,
-      endLine: 192,
-    },
-    {
-      label: 'sequential 与 diverging schema',
-      path: 'packages/viz/plot/src/schemas/scale/schema.ts',
-      startLine: 324,
-      endLine: 371,
-    },
-    {
-      label: '三种离散化 schema',
-      path: 'packages/viz/plot/src/schemas/scale/schema.ts',
-      startLine: 374,
-      endLine: 449,
-    },
-  ]}
-/>
 
 ## 延伸阅读
 

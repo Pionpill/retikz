@@ -125,21 +125,6 @@ The radius and side-length inputs converge on one vertex ring before the single 
 
 The output topology is therefore always one `move`, `sides - 1` `line` steps, and one `cycle`. A non-literal `[x, y]` center, or a `sides` value that is not an integer of at least 3, fails before the vertex ring is produced.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Polygon input normalization and Path expansion',
-      path: 'packages/library/standard/src/shape/polygon/pipeline.ts',
-      startLine: 8,
-    },
-    {
-      label: 'Regular polygon vertex calculation',
-      path: 'packages/library/standard/src/shape/polygon/pipeline.ts',
-      startLine: 8,
-    },
-  ]}
-/>
-
 ## API reference
 
 {/* @include library/standard/shape/polygon/generated */}

@@ -49,29 +49,6 @@ Cell `source` 保留最小稳定来源：显式网格坐标、外部 dataset/row
 
 Manifest 提供事实，不替宿主决定交互。Table 不在这里拥有 hover、selection、编辑状态或 DOM 生命周期；宿主可以把 manifest 的 canonical 地址、几何与可选 identity 用作这些能力的输入，持久修改仍应回到 Table 所拥有的 spec 或数据。
 
-<SourceLinks
-  sources={[
-    {
-      label: '由 canonical model 与已解 layout 构造 manifest',
-      path: 'packages/viz/table/src/pipeline/manifest/build.ts',
-      startLine: 38,
-      endLine: 116,
-    },
-    {
-      label: 'Cell ??? schema',
-      path: 'packages/viz/table/src/contract/manifest/schema.ts',
-      startLine: 181,
-      endLine: 211,
-    },
-    {
-      label: '? manifest ??? schema',
-      path: 'packages/viz/table/src/contract/manifest/schema.ts',
-      startLine: 380,
-      endLine: 428,
-    },
-  ]}
-/>
-
 ## 延伸阅读
 
 <LinkedSections

@@ -148,17 +148,6 @@ standard.surface → surfaceDefinition → Core Scope(Path + child replay + Path
 
 Surface 还在 authored 外层 Scope 发布 id 为 `surface` 的 qualified spatial handle。handle 继承最终 placement 与 transform；child 自己的 handle 保持原 id、role、tags 与 payload，只增加真实 owner path。
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Surface Source schema',
-      path: 'packages/library/standard/src/presentation/surface/schema.ts',
-    },
-    { label: 'Surface 布局与下沉', path: 'packages/library/standard/src/presentation/surface/pipeline.ts' },
-    { label: 'Surface Provider', path: 'packages/library/standard/src/presentation/surface/composite.ts' },
-  ]}
-/>
-
 ## API 参考
 
 {/* @include library/standard/presentation/surface/generated */}

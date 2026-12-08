@@ -148,20 +148,6 @@ Persisted `standard.surface` IR without `surfaceDefinition` produces `COMPOSITE_
 
 The authored outer Scope also publishes a qualified handle whose id is `surface`. It inherits settled placement and transforms. Descendant handles preserve their id, role, tags, and payload and only gain the real owner path.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Surface Source schema',
-      path: 'packages/library/standard/src/presentation/surface/schema.ts',
-    },
-    {
-      label: 'Surface layout and lowering',
-      path: 'packages/library/standard/src/presentation/surface/pipeline.ts',
-    },
-    { label: 'Surface provider', path: 'packages/library/standard/src/presentation/surface/composite.ts' },
-  ]}
-/>
-
 ## API reference
 
 {/* @include library/standard/presentation/surface/generated */}

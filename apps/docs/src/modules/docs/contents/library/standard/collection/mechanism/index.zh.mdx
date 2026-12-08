@@ -29,17 +29,6 @@ Array、Map、Matrix、Stack、Queue 和 Chain 通过共享的 Cell 描述、测
 
 后文沿用 A、Bbbb 这组尺寸，依次展开输入解析、单格测量和最终排布。
 
-<SourceLinks
-  sources={[
-    { label: 'Array 的阶段编排', path: 'packages/library/standard/src/collection/array/pipeline.ts', startLine: 17 },
-    {
-      label: '共享测量结果与最终放置结构',
-      path: 'packages/library/standard/src/collection/_cell/pipeline.ts',
-      startLine: 17,
-    },
-  ]}
-/>
-
 ## 输入解析与补全
 
 容器内部的解析方法，如 `resolveArray`、`resolveMap`，先处理各自的输入形态，再调用共享的 `resolveCell` 解析单格内容与配置。本页把这一步称为**解析与补全**：它既收敛表示方式，也落实继承和默认值；原始 Source 不会被改写。这里不另称 `normalize`，以免与 Vanilla 的输入转换阶段混淆。
@@ -59,32 +48,6 @@ Array、Map、Matrix、Stack、Queue 和 Chain 通过共享的 Cell 描述、测
 `data` 的基础值经 `JSON.stringify` 转为显示文本，因此 JSON 字符串会保留引号；显式文本则直接作为文字。空数组、空对象，以及未启用展开的容器，也以 JSON 文本显示。嵌套展开创建的是另一个集合子项，不会把嵌套结构拍平成外层格子。
 
 汇聚到 Cell 不代表丢失集合形状：Array 保留一维顺序，Map 保留键值配对，Matrix 保留二维行列，Stack 和 Queue 保留端点语义明确的一维顺序，Chain 保留串行项与并行分支树。各 resolver 还负责自身的间距简写、索引配置或连接配置，测量阶段无需重新判断原始输入来自哪个入口。
-
-<SourceLinks
-  sources={[
-    {
-      label: 'JSON 值与嵌套集合展开',
-      path: 'packages/library/standard/src/collection/_cell/data/cell.ts',
-      startLine: 12,
-    },
-    {
-      label: 'Array 三入口汇聚',
-      path: 'packages/library/standard/src/collection/array/resolve/resolve.ts',
-      startLine: 9,
-    },
-    { label: 'Map 键值配对', path: 'packages/library/standard/src/collection/map/resolve/resolve.ts', startLine: 8 },
-    {
-      label: 'Matrix 二维结构',
-      path: 'packages/library/standard/src/collection/matrix/resolve/resolve.ts',
-      startLine: 10,
-    },
-    {
-      label: 'Chain 分支递归',
-      path: 'packages/library/standard/src/collection/chain/resolve/resolve.ts',
-      startLine: 41,
-    },
-  ]}
-/>
 
 ## Cell 的职责
 
@@ -106,26 +69,6 @@ Cell 是集合内部共享的单格描述。它可以没有内容，也可以承
 显式数字宽高是格子的边框区域尺寸，已经包含内边距。任一轴为显式数字、且没有继承或局部指定 overflow 时，默认裁切；否则默认允许可见溢出。空格没有内容测量结果，但仍可通过内边距或显式尺寸占据空间。
 
 Array 将 Cell 排成序列，Map 将两个 Cell 组成键值条目，Matrix 按行存储 Cell，Stack 和 Queue 沿单轴排列 Cell，Chain 则把 Cell 作为串并联结构的叶子。它们共享单格能力，各自拥有组织方式。
-
-<SourceLinks
-  sources={[
-    {
-      label: '单格输入与默认字段',
-      path: 'packages/library/standard/src/collection/_cell/schema/cell.ts',
-      startLine: 28,
-    },
-    {
-      label: '继承、文本展开与条件默认',
-      path: 'packages/library/standard/src/collection/_cell/resolve/resolve.ts',
-      startLine: 39,
-    },
-    {
-      label: '解析后的内部单格契约',
-      path: 'packages/library/standard/src/collection/_cell/resolve/types.ts',
-      startLine: 30,
-    },
-  ]}
-/>
 
 ## 自然测量
 
@@ -150,21 +93,6 @@ $$
 
 返回的 `MeasuredCell` 保留三类信息：已解析的 `cell`、可选的内容探测 `result`、单格需求 `width / height`。集合随后把这些记录保存为一维数组、二维数组或 Chain 的布局块。**每次集合编译中的每个单格内容只在这里探测一次，最终放置复用该结果**；这不是跨次编译的永久缓存，也不是先把整个图画到浏览器再读取 DOM 尺寸。
 
-<SourceLinks
-  sources={[
-    {
-      label: '自然探测与所处样式环境',
-      path: 'packages/library/standard/src/collection/_cell/pipeline.ts',
-      startLine: 49,
-    },
-    {
-      label: '内容需求与显式尺寸分支',
-      path: 'packages/library/standard/src/collection/_cell/pipeline.ts',
-      startLine: 70,
-    },
-  ]}
-/>
-
 ## 尺寸与位置分配
 
 获得单格需求后，集合才能比较全部相关格子。共享测量并不意味着共享同一套排布规则：最大值的统计范围与坐标推进方式都由具体集合决定。
@@ -185,27 +113,6 @@ $$
 
 排布阶段输出 `CellPlacement`：它引用先前的 `MeasuredCell`，再补上 `x / y / width / height` 与角色。这里的宽高才是最终单格边框区域。Array 和 Matrix 的索引另行测量与预留侧边空间，不混入内容 Cell；它们扩大集合需求，但不会以索引文字长度重新决定格子宽度。
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Array 的自动、内容与固定尺寸',
-      path: 'packages/library/standard/src/collection/array/pipeline.ts',
-      startLine: 75,
-    },
-    {
-      label: 'Map 的两列宽度与逐行高度',
-      path: 'packages/library/standard/src/collection/map/pipeline.ts',
-      startLine: 16,
-    },
-    {
-      label: 'Matrix 的共享行列轨道',
-      path: 'packages/library/standard/src/collection/matrix/pipeline.ts',
-      startLine: 24,
-    },
-    { label: 'Chain 的块与轨道排布', path: 'packages/library/standard/src/collection/chain/layout.ts', startLine: 17 },
-  ]}
-/>
-
 ## 内容回放
 
 `compileCells` 接收已定位的单格，内部由 `emitCell` 输出背景、内容层和边框。内容层使用 `context.replay(result)` 复用测量结果，只附加放置变换和需要的裁切。
@@ -225,21 +132,6 @@ $$
 
 集合整体还会结合父级尺寸提案确定分配边界：父级额外给空间时不重新拉伸格子；空间放不下已排好的格子与间距时会报告错误。带身份的单格发布分配边界及不可见引用载体，整体标签和索引、Chain 连线作为附加内容组装。最终返回编译子项和 `allocationBounds`，后续编译与 renderer 才完成整体输出。
 
-<SourceLinks
-  sources={[
-    {
-      label: '内容平移、裁切与绘制层次',
-      path: 'packages/library/standard/src/collection/_cell/pipeline.ts',
-      startLine: 123,
-    },
-    {
-      label: '父级分配、装饰及引用输出',
-      path: 'packages/library/standard/src/collection/_cell/pipeline.ts',
-      startLine: 185,
-    },
-  ]}
-/>
-
 ## 完整实现流程
 
 下面以 Matrix 为源码阅读入口。整张图处于同一次 `compileMatrix` 调用中：图中的 `compileMatrix` 节点特指测量完成后的轨道汇总与放置阶段，不是再次调用这个函数。它逐格调用共享解析与测量，再把最终位置交给共享输出逻辑。
@@ -247,14 +139,6 @@ $$
 <ComponentPreview files="pipeline-figure" size="lg" hideCode type="flow" />
 
 阅读时先看 `resolveMatrix` 如何保留二维结构，再看 `resolveCell` 如何确定每格配置；回到编译函数追踪 `MeasuredCell[][]` 到 `CellPlacement[]` 的变化，最后读 `compileCells` 内部的 `emitCell`，理解内容如何回放。Array、Map、Stack、Queue 和 Chain 可以沿同样顺序阅读，只替换集合组织与排布部分。
-
-<SourceLinks
-  sources={[
-    { label: 'Matrix 编译入口', path: 'packages/library/standard/src/collection/matrix/pipeline.ts', startLine: 15 },
-    { label: '共享单格解析', path: 'packages/library/standard/src/collection/_cell/resolve/resolve.ts', startLine: 40 },
-    { label: '共享测量与输出', path: 'packages/library/standard/src/collection/_cell/pipeline.ts', startLine: 17 },
-  ]}
-/>
 
 ## Tree 的节点与子树路径
 
@@ -265,14 +149,6 @@ Tree 直接读取 root：字符串生成文字节点，对象保留 children 与
 <ComponentPreview files="/library/standard/collection/tree/tree-basic" hideCode type="illustration" size="md" />
 
 编译先测量节点文本与形状，再自底向上汇总子树包络，按层间净距与子树净距放置。每个节点复用测量结果回放；父子连接引用完整节点，由实际路径方向确定轮廓上的连接点。显式 id 指向 Node 自身，不是 Cell 的矩形引用区域。节点形状和长文本的效果见 [Tree 用法](/library/standard/collection/tree)。
-
-<SourceLinks
-  sources={[
-    { label: 'Tree 节点与配置解析', path: 'packages/library/standard/src/collection/tree/resolve/resolve.ts' },
-    { label: 'Tree 测量、子树排布与节点连接', path: 'packages/library/standard/src/collection/tree/pipeline.ts' },
-    { label: 'Stack / Queue 共享单轴布局', path: 'packages/library/standard/src/collection/_cell/linear.ts' },
-  ]}
-/>
 
 ## 延伸阅读
 

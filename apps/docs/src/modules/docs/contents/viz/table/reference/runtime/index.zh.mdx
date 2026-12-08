@@ -57,65 +57,6 @@ Standalone 的 `theme` 写入根 Core Scene；embedded Table 不启动局部 com
 - **probe 不等于输出**：natural / range proposal 可以产生多个候选，未被 replay 的候选不会进入最终 Scene 或 artifacts；选中的 failed probe 由 `context.raise()` 保留原始失败身份。
 - **根产物按 occurrence 定位**：standalone 根使用 `sourcePath: 'children[0]'` 与空 `expansionPath`；公开 `tableId` 不是实例 selector。
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Cell natural probes、列求解与 wrap probes',
-      path: 'packages/viz/table/src/pipeline/layout/transaction.ts',
-      startLine: 494,
-      endLine: 567,
-    },
-    {
-      label: '行求解、Cell box 与 content placement',
-      path: 'packages/viz/table/src/pipeline/layout/transaction.ts',
-      startLine: 571,
-      endLine: 636,
-    },
-    {
-      label: 'Border conflict graph 的构建与 probe',
-      path: 'packages/viz/table/src/pipeline/layout/transaction.ts',
-      startLine: 638,
-      endLine: 720,
-    },
-    {
-      label: '最终 replay、Scene root 与 manifest 发布',
-      path: 'packages/viz/table/src/pipeline/layout/transaction.ts',
-      startLine: 722,
-      endLine: 767,
-    },
-    {
-      label: '规范化、Cell plan、formatter 与 Presentation',
-      path: 'packages/viz/table/src/pipeline/layout/transaction.ts',
-      startLine: 725,
-      endLine: 774,
-    },
-    {
-      label: 'compileTable 的单根 Scene、definitions 合并与根 artifact 选择',
-      path: 'packages/viz/table/src/pipeline/compile.ts',
-      startLine: 10,
-      endLine: 46,
-    },
-    {
-      label: 'React standalone 的 Layout 与 manifest observer 接线',
-      path: 'packages/viz/table-react/src/table-view.tsx',
-      startLine: 117,
-      endLine: 156,
-    },
-    {
-      label: 'React embedded Table 向外层宿主贡献运行时输入',
-      path: 'packages/viz/table-react/src/table-runtime.ts',
-      startLine: 264,
-      endLine: 271,
-    },
-    {
-      label: 'runtime contribution 合并并冻结复制后的容器',
-      path: 'packages/viz/table/src/pipeline/contribution/contribution.ts',
-      startLine: 5,
-      endLine: 44,
-    },
-  ]}
-/>
-
 ## React
 
 `@retikz/table-react` 提供三个根入口：`Table` 接受完整 `IRTable`，`DetailTable` 生成 record-per-row spec，`ManualTable` 生成显式网格 spec。三者共享 `TableCommonProps` 与同一 runtime。
@@ -199,23 +140,6 @@ const riskScale = defineCellVisualScale({
 Table 通过 Definition 的精确 schema 解析 options，随后检查 form 数组对应关系、阈值的有限性与顺序，以及同一 scalar 重复求值的确定性，并复制、冻结 descriptor 数据。domain、range 和 evaluator 返回值由作者保证满足类型契约，不逐项重复运行 scalar 或颜色 schema；作者还需保证 `of()` 与 descriptor 表达同一映射。
 
 内置 Definition 为 `ordinal-color`、`sequential-color` 与 `threshold-color`。encoding 只有显式写 `legend: { ... }` 且 resolution 非空时才产生 descriptor seed。alpha.3 在这里闭环；自动绘制 Standard Legend、`legendLayout` 与最终 Legend artifact join 计划在 Table alpha.6 接入。
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Visual Scale Definition 与 resolution 公共类型',
-      path: 'packages/viz/table/src/contract/encoding/types.ts',
-      startLine: 9,
-      endLine: 56,
-    },
-    {
-      label: 'Options、resolution 与 evaluator 运行时守卫',
-      path: 'packages/viz/table/src/providers/encoding/resolve.ts',
-      startLine: 12,
-      endLine: 92,
-    },
-  ]}
-/>
 
 ## Vanilla
 

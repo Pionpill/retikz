@@ -127,10 +127,6 @@ This section explains internal implementation. If you only need to use the compo
 
 Star alternates inner and outer radii to produce `2 × points` vertices, then emits one move, `2 × points - 1` lines and one cycle. Rotation is baked into the vertices and is not forwarded as a Path transform, avoiding double rotation.
 
-<SourceLinks
-  sources={[{ label: 'Star vertex construction', path: 'packages/library/standard/src/shape/star/pipeline.ts' }]}
-/>
-
 ## API reference
 
 {/* @include library/standard/shape/star/generated */}

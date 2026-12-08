@@ -42,15 +42,6 @@ Vanilla 入口允许调用方在三个不同抽象层次切入，避免不必要
 
 归一化完成后，会话层通过 `bindInputCompileOptions(ir, bindings, compileOptions)` 一次性完成依赖与实例数据归并：调用 Core 的 `resolveCoreProviderDependencies()` 解析所有 `contributions`，并在存在 `runtimeInputs` 时通过 `createCompositeInputBindings(ir, ...)` 与调用方显式传入的 `compileOptions.compositeInputs` 合并，始终产出新的浅拷贝选项对象而不污染会话的 `baseCompile`。
 
-<SourceLinks
-  sources={[
-    { label: 'InputScene 单遍归一化入口', path: 'packages/kernel/vanilla/src/normalize/scene/normalize.ts' },
-    { label: '子项分派、Scope 写时复制与 embed 下沉', path: 'packages/kernel/vanilla/src/normalize/scene/children.ts' },
-    { label: '泛型 way 算子归约器', path: 'packages/kernel/vanilla/src/normalize/element/path/way.ts' },
-    { label: '依赖与实例输入绑定', path: 'packages/kernel/vanilla/src/runtime/runtime.ts' },
-  ]}
-/>
-
 ## 会话、层栈与视图的事务边界
 
 无论是无 DOM 的 `SceneRuntime`、`LayerStack`，还是浏览器侧的 `SceneView`，都围绕同一个不变量设计：**只有底层编译与渲染目标都成功提交后，新帧才会对外发布**。
@@ -82,12 +73,3 @@ Vanilla 入口允许调用方在三个不同抽象层次切入，避免不必要
 2. `view.replace(source, options?)` 先暂存 `previousAnimation` 再调用 `runtime.replace(source)`；成功后才执行 `updateHostSize()` 与 `syncMotionSubscription()`，任一步抛错立刻回滚 `currentAnimation`；
 3. `view.hydrate()` 与句柄的 `dispose()` 通过 `commitHandlers()` 先替换贡献数组再调用 `runtime.updateTarget()`，提交失败时原样恢复 `previous` 数组；
 4. `updateHostSize()` 区分两类后端：SVG 直接同步 `width`/`height` 属性；Canvas 设置 `contain: size`、`contain-intrinsic-size` 与 `aspect-ratio`，让浏览器布局按逻辑纵横比自适应，同时保留高 DPR 位图清晰度且不覆盖调用方的 CSS 尺寸规则。
-
-<SourceLinks
-  sources={[
-    { label: 'SceneRuntime 事务发布与诊断聚合', path: 'packages/kernel/vanilla/src/runtime/runtime.ts' },
-    { label: 'LayerStack 原子替换与配置比较复用', path: 'packages/kernel/vanilla/src/runtime/layers.ts' },
-    { label: 'SceneView 视图事务与尺寸同步', path: 'packages/kernel/vanilla/src/dom/view.ts' },
-    { label: 'createDomRenderTarget 渲染目标与 DPR 归一化', path: 'packages/kernel/vanilla/src/dom/target.ts' },
-  ]}
-/>

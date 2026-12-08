@@ -138,24 +138,6 @@ const apiSourceLinkSymbolToken = (label, targetPath) => {
   return /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(token) ? token : undefined;
 };
 
-const collectSourceLinks = content => {
-  const sources = [];
-
-  for (const block of content.matchAll(/<SourceLinks\b[\s\S]*?\/>/g)) {
-    for (const object of block[0].matchAll(/\{[^{}]*\bpath\s*:\s*['"]([^'"]+)['"][^{}]*\}/g)) {
-      const start = object[0].match(/\bstartLine\s*:\s*(\d+)/);
-      const end = object[0].match(/\bendLine\s*:\s*(\d+)/);
-      sources.push({
-        path: object[1],
-        startLine: start ? Number(start[1]) : undefined,
-        endLine: end ? Number(end[1]) : undefined,
-      });
-    }
-  }
-
-  return sources;
-};
-
 const collectPreviewIds = content => {
   const ids = [];
 
@@ -779,27 +761,8 @@ const validateFile = async ({
     }
   }
 
-  for (const source of collectSourceLinks(content)) {
-    const target = path.resolve(repoRoot, source.path);
-    if (!(await exists(target))) {
-      errors.push(`${label}: SourceLinks path does not exist: ${source.path}`);
-      continue;
-    }
-
-    const lineCount = physicalLineCount(await readFile(target, 'utf8'));
-    const startLine = source.startLine ?? 1;
-    const endLine = source.endLine ?? startLine;
-    if (startLine < 1) {
-      errors.push(`${label}: SourceLinks startLine must be >= 1: ${source.path}`);
-    }
-
-    if (endLine < startLine) {
-      errors.push(`${label}: SourceLinks endLine precedes startLine: ${source.path}`);
-    }
-
-    if (endLine > lineCount) {
-      errors.push(`${label}: SourceLinks endLine ${endLine} exceeds ${lineCount} lines: ${source.path}`);
-    }
+  if (/<SourceLinks\b/.test(content)) {
+    errors.push(`${label}: SourceLinks has been removed; use inline ApiSourceLink in internals/reference docs instead`);
   }
 
   for (const source of collectApiSourceLinks(content)) {
@@ -900,7 +863,6 @@ const validateFile = async ({
     errors,
     headings: await collectHeadingData(content),
     previews: collectPreviewIds(content),
-    sourceLinks: collectSourceLinks(content),
   };
 };
 
@@ -916,10 +878,6 @@ const comparePeers = (repoRoot, directory, zh, en) => {
 
   if (zh.previews.length !== en.previews.length) {
     errors.push(`${label}: bilingual ComponentPreview counts differ (${zh.previews.length} vs ${en.previews.length})`);
-  }
-
-  if (zh.sourceLinks.length !== en.sourceLinks.length) {
-    errors.push(`${label}: bilingual SourceLinks counts differ (${zh.sourceLinks.length} vs ${en.sourceLinks.length})`);
   }
 
   return errors;
