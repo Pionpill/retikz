@@ -17,7 +17,7 @@ import type {
 import { getSectionsByArea, modules } from '../src/modules/docs/data';
 import { parseDocSource } from '../src/modules/docs/lib/frontmatter';
 
-export const DOCS_SITE_URL = 'https://pionpill.github.io/retikz';
+export const DOCS_SITE_URL = 'https://loqiv.github.io/retikz';
 
 type DocLanguage = 'zh' | 'en';
 

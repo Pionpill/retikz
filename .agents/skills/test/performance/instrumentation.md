@@ -12,7 +12,7 @@
 
 ## 临时代码隔离
 
-1. 按主 skill 的 Worktree 隔离与合回规则，必须在任务专用隔离 worktree 的真实源码上插桩，可使用 detached worktree，不为实验提交或推送。新 worktree 不自动包含 dirty / untracked 内容；按明确文件清单重建所需有效快照，并核对源码、依赖解析和配置与原场景一致，不能误测 HEAD 或另一工作区的依赖
+1. 按主 skill 的 Worktree 隔离与合回规则，必须在已获准的性能测试 worktree 的真实源码上插桩，可使用 detached worktree，不为实验提交或推送。新 worktree 不自动包含 dirty / untracked 内容；按明确文件清单重建所需有效快照，并核对源码、依赖解析和配置与原场景一致，不能误测 HEAD 或另一工作区的依赖
 2. 插桩前保存受影响文件快照与原始 diff，分别记录插桩改动和优化改动；小范围也不例外回到原工作区插桩。不得用整文件恢复、hard reset 或盲目反向 patch 清除与用户工作或优化重叠的修改
 3. 不把函数复制到 ignored 目录作为真实流程的替代测量；副本仅用于算法实验，结论必须回到真实入口验证。临时 runner、trace、补丁、清单与报告使用已有 ignored 目录；临时 Vitest case 遵循 `tests/_scratch/` 与 `pnpm temp:test` 规则
 4. 创建实验 worktree 前记录原工作区路径、原分支与有效源码快照。任务完成后交付撤除探针后的最终差异与验证结果，保留 worktree 等待用户确认处理完成；确认后必须将已验证的最终改动合回原工作区的原分支，不能仅留在实验 worktree 或报告中。没有有效改动时明确报告无改动可合回
