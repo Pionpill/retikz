@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 const targetsOf = (values: StepTargetingPreviewValues): ReactNode => {
   const offset: [number, number] = [values.offsetX, values.offsetY];
+  const second: [number, number] = [values.offsetX, 0];
 
   switch (values.targetKind) {
     case 'offset':
@@ -16,14 +17,14 @@ const targetsOf = (values: StepTargetingPreviewValues): ReactNode => {
       return (
         <>
           <Step to={{ relative: offset }} />
-          <Step to={{ relative: [values.offsetX * 2, values.offsetY * 2] }} />
+          <Step to={{ relative: second }} />
         </>
       );
     case 'relativeAccumulate':
       return (
         <>
           <Step to={{ relativeAccumulate: offset }} />
-          <Step to={{ relativeAccumulate: offset }} />
+          <Step to={{ relativeAccumulate: second }} />
         </>
       );
   }

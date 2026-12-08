@@ -13,6 +13,7 @@ const preview = defineFlexPreview(previewControlContract, values => (
     <FlexLayout
       size={{ x: { kind: 'fixed', value: values.width }, y: { kind: 'fixed', value: 88 } }}
       padding={12}
+      gap={8}
       overflow={values.overflow}
     >
       <FlexLayoutItem itemKey="a" basis={values.basis} min={values.basis} max={values.basis}>
@@ -21,6 +22,9 @@ const preview = defineFlexPreview(previewControlContract, values => (
           layout={{ minimumSize: { width: values.childWidth, height: 44 } }}
           style={{ stroke: 'dodgerblue' }}
         />
+      </FlexLayoutItem>
+      <FlexLayoutItem itemKey="b">
+        <Node text="B" layout={{ minimumSize: { width: 32, height: 44 } }} style={{ stroke: 'gray' }} />
       </FlexLayoutItem>
     </FlexLayout>
   </Layout>

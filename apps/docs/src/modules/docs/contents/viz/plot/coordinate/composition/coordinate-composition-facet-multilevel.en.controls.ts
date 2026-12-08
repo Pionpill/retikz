@@ -85,7 +85,7 @@ export const coordinateCompositionFacetMultilevelControls = definePreviewControl
           label: 'Panel gap',
           defaultValue: 8,
           min: 0,
-          max: 24,
+          max: 16,
           step: 2,
         },
         {

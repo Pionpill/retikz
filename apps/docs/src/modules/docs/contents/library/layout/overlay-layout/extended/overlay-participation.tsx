@@ -14,7 +14,7 @@ export const previewControls = previewControlContract.controls;
 const createPreview = (lang: Lang) =>
   defineOverlayPreview(createPreviewControlContract(lang), values => (
     <Layout>
-      <OverlayLayout padding={12} justifyItems="start" alignItems="start">
+      <OverlayLayout padding={12} justifyItems="center" alignItems="center">
         <OverlayLayoutItem itemKey="first">
           <Node
             text={[{ segments: [{ text: `${demoI18n[lang].first} · z:0`, fill: '#153b60' }] }]}

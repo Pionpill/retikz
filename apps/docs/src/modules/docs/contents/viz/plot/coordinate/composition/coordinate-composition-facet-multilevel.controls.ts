@@ -98,7 +98,7 @@ export const coordinateCompositionFacetMultilevelControls = definePreviewControl
           label: '面板间距',
           defaultValue: 8,
           min: 0,
-          max: 24,
+          max: 16,
           step: 2,
         },
         {

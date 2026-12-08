@@ -29,7 +29,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
               kind: 'range',
               id: 'width',
               label: i18n.width,
-              defaultValue: 8,
+              defaultValue: 4,
               min: 2,
               max: 16,
               step: 2,
@@ -40,7 +40,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
         },
       ],
     }),
-    canonicalValues: { grouped: false, bandwidth: 'silverman', width: 8, samples: 4 },
+    canonicalValues: { grouped: false, bandwidth: 'silverman', width: 4, samples: 4 },
     relatedApis: ['DensityTransformSchema'],
   } satisfies PreviewControlContract;
 };
