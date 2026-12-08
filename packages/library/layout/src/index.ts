@@ -27,8 +27,8 @@ export {
   resolveFlexLineMainProfile,
 } from './flex';
 export * from './grid';
-export { layoutGuides } from './guides';
-export type { LayoutGuides } from './guides';
+export { createLayoutGuides, layoutGuides } from './guides';
+export type { LayoutGuideInput, LayoutGuideLayer, LayoutGuideOptions, LayoutGuides } from './guides';
 export * from './overlay';
 export * from './paired-flow';
 export * from './schema';

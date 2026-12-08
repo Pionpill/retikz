@@ -66,6 +66,8 @@ The syntax and addressing rules for returning `{ patches }` from a Composite cal
 - **Seamless element-funnel fallback**: When block/page reuse misses, generated leaves route straight into `executeWeaveNode`, `executeWeavePath`, `executeWeaveCoordinate`, and `resolveWeaveScope` / `executeWeaveScope` with the prior slot's typed `WeaveStages`, inheriting every optimization from [Weave / Element Reuse](/kernel/packages/reconciler/weave-element-reuse).
 - **Separate `slot.probe` & `slot.replay` sub-slots**: Composite layout may run an initial `probe` and a post-placement `replay` at the same occurrence. The dispatcher stores independent `WeaveCompositeStage` and `RetainedProbeOutput` records under `slot.probe` and `slot.replay` so the two phases never clobber each other—and preserves prior `slot.replay` when a `probe` short-circuits so subsequent moves can still verify against it.
 
+Subtree context does not add scheduling nodes for nested composites. Before reusing a measurement, the compiler checks the effective values of the keys it read, including misses, using `Object.is` rather than serializing functions. Closed pages containing only primitive declarations do not read context. A parent callback may still execute again.
+
 ## Further Reading
 
 <LinkedSections

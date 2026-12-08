@@ -67,7 +67,7 @@ Core 信任调用方契约，直接采用 `prepared.layout` 跳过文字测量�
 | **Node**       | <ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink>                                            | 文本度量、TeX 降级、引用位置（定位时）       | 视觉外框、连接面几何、形状/正文/标签图元               |
 | **Scope**      | <ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={74}>`compileScope`</ApiSourceLink>                                        | 全部子项布局贡献、引用位置（锚点对齐时）     | 矩形/圆形包络、最终分组变换与分组属性（不含 children） |
 | **Path**       | <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink>                                            | 目标中心、锚点与连接面几何、所属 Scope 变换  | 路径/箭头/标记/标签图元与布局边界点                    |
-| **Composite**  | 双向协议（<ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={311}>`CompositeCompileContext`</ApiSourceLink>） | 父级 `LayoutProposal`、子项测量/隔离试算结果 | 生成子项或 `patches`、显式布局占用与领域 `artifact`    |
+| **Composite**  | 双向协议（<ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={312}>`CompositeCompileContext`</ApiSourceLink>） | 父级 `LayoutProposal`、子项测量/隔离试算结果 | 生成子项或 `patches`、显式布局占用与领域 `artifact`    |
 
 沿这份依赖表可以立刻看出几个核心设计约束：
 

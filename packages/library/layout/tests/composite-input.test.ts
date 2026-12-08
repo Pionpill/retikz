@@ -19,7 +19,9 @@ import {
   gridLayoutDefinition,
   overlayLayoutDefinition,
   LayoutItemKind,
+  LayoutOverflow,
   layoutGuides,
+  replayLayoutChildren,
 } from '../src';
 import { compileTestResult } from './helpers/compilation';
 
@@ -32,9 +34,13 @@ const leaf = defineComposite({
 
 describe('Layout 准备子输入', () => {
   it('同一 Grid 源只切换运行时绑定，失败不改变已提交帧', () => {
-    const grid = createGridLayout({ columns: [{ kind: 'fixed', value: 20 }], rows: [{ kind: 'fixed', value: 10 }] });
+    const grid = createGridLayout({
+      columns: [{ kind: 'fixed', value: 20 }],
+      rows: [{ kind: 'fixed', value: 10 }],
+      children: [{ kind: 'grid', child: createOverlayLayout({}) }],
+    });
     const source: IRScene = { type: 'scene', version: 1, children: [grid] };
-    const options = { composites: [gridLayoutDefinition] };
+    const options = { composites: [gridLayoutDefinition, overlayLayoutDefinition] };
     const inc = new SceneReconciler(options, { mode: 'incremental' });
     const update = (input: unknown) =>
       inc.update({
@@ -63,7 +69,25 @@ describe('Layout 准备子输入', () => {
       } finally {
         full.dispose();
       }
+      const subtree = update({ guides: { draw: layoutGuides, scope: 'subtree' } });
+      expect(JSON.stringify(subtree.scene.primitives).match(/"paintOnly":true/g)).toHaveLength(2);
+      const marker = (tag: string) => () => [
+        { type: 'node' as const, position: [0, 0] as const, layout: { textWrap: 'nowrap' as const }, text: tag },
+      ];
+      const subtreeA = JSON.stringify(
+        update({ guides: { draw: marker('guide-a'), scope: 'subtree' } }).scene.primitives,
+      );
+      expect(subtreeA.match(/guide-a/g)).toHaveLength(2);
+      const subtreeB = JSON.stringify(
+        update({ guides: { draw: marker('guide-b'), scope: 'subtree' } }).scene.primitives,
+      );
+      expect(subtreeB.match(/guide-b/g)).toHaveLength(2);
+      expect(subtreeB).not.toContain('guide-a');
+      const local = update({ guides: layoutGuides });
+      expect(JSON.stringify(local.scene.primitives).match(/"paintOnly":true/g)).toHaveLength(1);
       const committed = inc.read();
+      expect(() => update({ guides: { draw: layoutGuides, scope: 'invalid' } })).toThrow();
+      expect(() => update({ guides: { scope: 'subtree' } })).toThrow();
       expect(() =>
         update({
           guides: () => {
@@ -145,6 +169,30 @@ describe('Layout 准备子输入', () => {
       expect(JSON.stringify(output.scene)).toContain('prepared-layout-child');
       expect(JSON.stringify(output.scene)).not.toContain('undefined');
     }
+  });
+
+  it('replayLayoutChildren 不校验消费方自带的 runtimeInput.guides 字段', () => {
+    const host = defineComposite({
+      namespace: 'fixture',
+      type: 'custom-replay',
+      schema: CompositeBaseSchema.extend({ namespace: literal('fixture'), type: literal('custom-replay') }),
+      compile: (_node, context) => ({
+        children: [replayLayoutChildren(context, [], { x: 0, y: 0, width: 20, height: 10 }, LayoutOverflow.Visible)],
+      }),
+    });
+    const source: IRScene = {
+      type: 'scene',
+      version: 1,
+      children: [{ namespace: 'fixture', type: 'custom-replay' }],
+    };
+    expect(() =>
+      compileTestResult(source, {
+        composites: [host],
+        compositeInputs: createCompositeInputBindings(source, [
+          { path: ['children', 0], input: { guides: ['axis', 'legend'] } },
+        ]),
+      }),
+    ).not.toThrow();
   });
 });
 

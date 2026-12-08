@@ -1150,6 +1150,10 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [
         'FlexLayoutArtifact',
         'LayoutGuides',
+        'LayoutGuideInput',
+        'LayoutGuideOptions',
+        'LayoutGuideLayer',
+        'createLayoutGuides',
         'layoutGuides',
         'InputFlexLayoutItemConfig',
         'FlexMainDistribution',

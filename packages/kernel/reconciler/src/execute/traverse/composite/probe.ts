@@ -19,7 +19,13 @@ import { jsonStructuralEquals } from '@retikz/foundation';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../../error';
 import { CompileProvenanceTracker } from '../../provenance';
-import type { CompileRuntime, CompositeCompileOwner, CompositeReplayTransaction, NamespaceStack } from '../../runtime';
+import type {
+  CompileRuntime,
+  CompositeCompileOwner,
+  CompositeReplayTransaction,
+  ContextEnvironment,
+  NamespaceStack,
+} from '../../runtime';
 import { createCompileEnvironment, createWorkspaceCompileState } from '../../runtime';
 import {
   createDuplicateWarning,
@@ -60,6 +66,7 @@ const createProbeTargetResolver = (
 
 /** 单次组件回调的隔离试编译依赖 */
 export type CompositeProbeContext = {
+  subtreeContext?: ContextEnvironment;
   /** 用于 fork 名称环境的外层编译状态 */
   runtime: CompileRuntime;
   /** 试编译结果所属回调 */
@@ -158,6 +165,7 @@ export const evaluateCompositeLayout = (
   let readReference = false;
   const compile = () =>
     host.compileSubtree([child], sandboxRuntime, {
+      subtreeContext: probeContext.subtreeContext,
       transformChains: probeScopeChain,
       scopeDefaults: probeScopeDefaults,
       occurrence: probeOccurrence,

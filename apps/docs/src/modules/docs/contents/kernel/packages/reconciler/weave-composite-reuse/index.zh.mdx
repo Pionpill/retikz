@@ -66,6 +66,8 @@ description: 深入 Weave 如何围绕 Composite 实例状态、整块贡献重�
 - **叶子回落基础元素漏斗**：未命中 `pages` / `scopeBlock` 整块缓存时，分派器把每个生成叶子分别路由到 `executeWeaveNode`、`executeWeavePath`、`executeWeaveCoordinate` 与 `resolveWeaveScope` / `executeWeaveScope`，并把旧槽位中对应类型的 `WeaveStages` 传入，无缝复用[增量 / 元素复用](/kernel/packages/reconciler/weave-element-reuse)的全部三层缓存。
 - **`slot.probe` 与 `slot.replay` 分槽隔离**：复合布局可能在同一位置先后执行初始试算（`probe`）和带放置变换后的重放（`replay`）。分派器在槽位上分开保存 `slot.probe` 与 `slot.replay` 各自独立的子 `WeaveCompositeStage` 和 `RetainedProbeOutput`，避免两次试算互相覆盖缓存；且在仅运行 `probe` 命中时保留旧 `slot.replay`，供后续发生位移时继续核对复用。
 
+子树上下文不为嵌套 Composite 新建调度节点。尺寸测量复用前按实际读取的键核对有效值，包括未命中；比较使用 `Object.is`，不会序列化函数。只含基础图元的封闭页本身不读取上下文。父回调仍可能重新执行。
+
 ## 延伸阅读
 
 <LinkedSections

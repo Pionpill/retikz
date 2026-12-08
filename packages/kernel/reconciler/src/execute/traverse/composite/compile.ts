@@ -30,6 +30,7 @@ import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../../error
 import type { CompileOwnerKey, GeneratedSceneSlot } from '../../provenance';
 import { bindGeneratedSceneChildren, sceneOutputCapture } from '../../provenance';
 import type { CompileRuntime, CompositeCompileOwner } from '../../runtime';
+import { enterContext } from '../../runtime';
 import { createCompileChildPath, formatCompileOccurrence, freezeCompileArtifact } from '../../shared';
 import type { SubtreeCompileOptions, SubtreeCompileRuntime } from '../subtree';
 import { createCompositeCallbackContext } from './context';
@@ -316,11 +317,23 @@ const compileCompositeLayout = (
       identify: host.compositeDispatcher?.identify,
       freshReplays: result.freshReplays,
       bind: inputs => createCompositeBoundChild(session, owner, inputs),
-      irScope: (props, list, parent) => {
+      irScope: (props, list, parent, provided) => {
         // 只替换 children 的遍历方式；Scope 本身仍走普通 IR 的诊断、裁剪与来源通路
         const scope: IRScope = { type: 'scope', ...props, children: [] };
         host.registerScopeChildren(scope, (target, transforms) =>
-          runPages(list, target, parent, 'scopeChild', target.context.compileOwner, transforms),
+          runPages(
+            list,
+            provided
+              ? {
+                  context: { ...target.context, subtreeContext: enterContext(target.context.subtreeContext, provided) },
+                  state: target.state,
+                }
+              : target,
+            parent,
+            'scopeChild',
+            target.context.compileOwner,
+            transforms,
+          ),
         );
         return scope;
       },
@@ -454,7 +467,15 @@ export const compileComposite = (
   const owner: CompositeCompileOwner = {
     label: `Composite '${key}' at ${formatCompileOccurrence(occurrence)}`,
   };
-  const context = { runtime, host, owner, key, occurrence, compositeDepth };
+  const context = {
+    runtime,
+    host,
+    owner,
+    key,
+    occurrence,
+    compositeDepth,
+    subtreeContext: frame.context.subtreeContext,
+  };
 
   /** 尺寸贡献直接返回给测量方，完整布局结果继续编译子项或提交 replay */
   const dispatcher = host.compositeDispatcher;

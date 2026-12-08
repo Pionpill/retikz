@@ -91,6 +91,7 @@ export class CompileElementExecutor {
           skipAllocation: this.options.skipAllocation ?? true,
         },
         compositeInput: this.runtime.context.compositeInputs,
+        subtreeContext: this.options.subtreeContext,
         transformChains: this.options.transformChains ?? emptyTransforms,
         pathPrefix: [],
         ...(this.runtime.state.execution.provenanceTracker === undefined

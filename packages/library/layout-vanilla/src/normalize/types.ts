@@ -1,7 +1,7 @@
 import type {
   InputFlexLayoutConfig,
   InputFlexLayoutItemConfig,
-  LayoutGuides,
+  LayoutGuideInput,
   InputGridLayoutConfig,
   InputGridLayoutItemConfig,
   InputOverlayLayoutConfig,
@@ -28,8 +28,8 @@ export type InputOverlayLayoutItem = InputLayoutItem<InputOverlayLayoutItemConfi
 
 /** Vanilla FlexLayout authoring 输入 */
 export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
-  /** 当前实例的运行时辅助绘制投影 */
-  guides?: LayoutGuides;
+  /** 辅助绘制投影，默认只覆盖当前实例；subtree 向后代布局提供同一画法 */
+  guides?: LayoutGuideInput;
   /** 作者声明的直属子项，省略时按空列表处理
    * @default []
    */
@@ -38,8 +38,8 @@ export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
 
 /** Vanilla GridLayout authoring 输入 */
 export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
-  /** 当前实例的运行时辅助绘制投影 */
-  guides?: LayoutGuides;
+  /** 辅助绘制投影，默认只覆盖当前实例；subtree 向后代布局提供同一画法 */
+  guides?: LayoutGuideInput;
   /** 作者声明的直属子项，省略时按空列表处理
    * @default []
    */
@@ -48,8 +48,8 @@ export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
 
 /** Vanilla OverlayLayout authoring 输入 */
 export type OverlayLayoutOptions = Omit<InputOverlayLayoutConfig, 'children'> & {
-  /** 当前实例的运行时辅助绘制投影 */
-  guides?: LayoutGuides;
+  /** 辅助绘制投影，默认只覆盖当前实例；subtree 向后代布局提供同一画法 */
+  guides?: LayoutGuideInput;
   /** 作者声明的直属子项，省略时按空列表处理
    * @default []
    */
