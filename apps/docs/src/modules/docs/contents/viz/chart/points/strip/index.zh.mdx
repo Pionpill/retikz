@@ -394,8 +394,6 @@ Chart 将条带图元解析为 Plot Point，并把散布配置放入该 Point �
 | 属性 | `jitter`               | `placement.adjustments`    | 添加 Jitter 位置调整，散布参数由 Plot 应用     |
 | 图元 | `StripChartMarkSchema` | `PointMarkSchema`          | 每个条带图元解析为一个带散布配置的 Plot Point  |
 
-<SourceLinks sources={[{ path: 'packages/viz/chart/src/point/strip/mark.ts', label: '条带图元与散布配置' }]} />
-
 ### 自动选择离散角色进行散布
 
 Strip 根据最终尺度判断哪一轴是离散类别、哪一轴是连续数值，再沿离散轴应用散布。调用方无需也不能指定散布轴；当前风格显示默认网格时，网格只跟随连续轴。下图有两组重复观测，每组原本只有三个不同位置。
@@ -413,13 +411,6 @@ Strip 根据最终尺度判断哪一轴是离散类别、哪一轴是连续数�
 散布后点仍落在数值 1、2、3 上，只有类别方向发生偏移。
 
 Chart 负责选择散布轴并检查坐标组合；随机偏移、边界约束与坐标投影由 Plot 完成。
-
-<SourceLinks
-  sources={[
-    { path: 'packages/viz/chart/src/point/strip/mark.ts', label: '图元组合与继承' },
-    { path: 'packages/viz/chart/src/point/strip/recipe.ts', label: '类型配置与消费边界' },
-  ]}
-/>
 
 ## API 参考
 

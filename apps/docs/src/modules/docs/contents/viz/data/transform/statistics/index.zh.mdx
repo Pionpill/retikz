@@ -19,15 +19,6 @@ description: 理解 selector、reducer 与 regression 三类算子如何返回�
 
 正因为算子不绑定输出表结构，同一个算子才能被不同宿主复用：例如同一个 `sum` 归约器，交给 `summarize` 会输出每组一行汇总，交给 `annotate` 则会把结果回填到每条明细行。与变换一样，算子的语义定义与计算实现分开注册，调度时严格校验实现绑定的 Definition 对象身份。
 
-<SourceLinks
-  sources={[
-    { label: '分组宿主与计算调度', path: 'packages/viz/data/src/transform/group.ts' },
-    { label: '归约算子注册与调度', path: 'packages/viz/data/src/operators/reducer/registry.ts' },
-    { label: '行选择算子注册与调度', path: 'packages/viz/data/src/operators/selector/registry.ts' },
-    { label: '分组工具', path: 'packages/viz/data/src/transform/shared.ts' },
-  ]}
-/>
-
 ## selector 算子
 
 下面每组选取 `value` 最大的原始行：右侧完整保留了 `item` 字段，因为 selector 返回的是原始行引用而非单个最值。
@@ -36,13 +27,6 @@ description: 理解 selector、reducer 与 regression 三类算子如何返回�
 
 selector 返回 `Array<RowSelection>`（含 `row` 与可选 `rank`），数量可以是 0 条、1 条或多条；宿主变换再按需复制原行并写入 `rankAs` 字段。
 
-<SourceLinks
-  sources={[
-    { label: 'Selector 定义与实现', path: 'packages/viz/data/src/operators/selector/definitions.ts' },
-    { label: '选择结果组装', path: 'packages/viz/data/src/transform/group.ts' },
-  ]}
-/>
-
 ## reducer 算子
 
 下面四条明细按 `team` 归约后变成两条汇总行，原有 `item` 与 `value` 被新产出的 `total` 和 `count` 取代：
@@ -50,13 +34,6 @@ selector 返回 `Array<RowSelection>`（含 `row` 与可选 `rank`），数量�
 <ComponentPreview files="reducer-example" hideCode type="illustration" size="md" />
 
 以 A 组为例，两个 reducer 分别返回 `{ total: 40 }` 与 `{ count: 2 }`，宿主将字段片段合并并附带组键 `{ team: 'A' }`。多个归约器的输出字段名不能冲突，也不能覆盖组键。
-
-<SourceLinks
-  sources={[
-    { label: '字段冲突校验与汇总组装', path: 'packages/viz/data/src/transform/group.ts' },
-    { label: 'Reducer 定义与实现', path: 'packages/viz/data/src/operators/reducer/definitions.ts' },
-  ]}
-/>
 
 ## regression 算子
 
@@ -68,24 +45,9 @@ selector 返回 `Array<RowSelection>`（含 `row` 与可选 `rank`），数量�
 
 <ComponentPreview files="regression-execution" hideCode type="flow" size="lg" />
 
-<SourceLinks
-  sources={[
-    { label: '观测提取、分组与采样', path: 'packages/viz/data/src/transform/smooth.ts' },
-    { label: '回归注册与预测校验', path: 'packages/viz/data/src/operators/regression/registry.ts' },
-    { label: '回归契约', path: 'packages/viz/data/src/operators/regression/contract.ts' },
-  ]}
-/>
-
 ## 数值与执行边界
 
 缺失值处理与空组结果由具体算子语义决定（例如 `count` 计入缺失行，而 `sum` 仅累加有限数值）。分组与组装逻辑在同步和异步执行中共享：同步入口只接受同步算子实现，异步入口可等待 Promise；任一算子失败都会终止当前变换并标记失败阶段。
-
-<SourceLinks
-  sources={[
-    { label: '同步与异步计算衔接', path: 'packages/viz/data/src/shared/computation.ts' },
-    { label: '分组宿主实现', path: 'packages/viz/data/src/transform/group.ts' },
-  ]}
-/>
 
 ## 完整实现流程
 

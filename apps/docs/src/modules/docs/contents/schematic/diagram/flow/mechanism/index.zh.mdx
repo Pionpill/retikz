@@ -72,15 +72,6 @@ Flow Source
 
 嵌套树建立后还没有最终坐标。接下来的测量与布局将为这棵树确定尺寸、位置与关系路径，再转为可绘制的 Graph。
 
-<SourceLinks
-  sources={[
-    { label: 'Flow Source 结构', path: 'packages/schematic/diagram/src/flow/schemas/flow/schema.ts' },
-    { label: 'Flow Source 解析', path: 'packages/schematic/diagram/src/flow/resolve/flow/resolve.ts' },
-    { label: '内部嵌套结构', path: 'packages/schematic/diagram/src/flow/resolve/flow/types.ts' },
-    { label: '嵌套结构物化', path: 'packages/schematic/diagram/src/flow/pipeline/flow/materialize.ts' },
-  ]}
-/>
-
 ## 测量把图元变为布局输入
 
 Flow 会先测出布局需要的信息：每个图元有多大、周围要留多少空隙、分组内部要留多少空间，以及连线上的文字会占多少空间，再把这些信息和布局、连线配置一起交给布局阶段。
@@ -92,10 +83,6 @@ Flow 会先测出布局需要的信息：每个图元有多大、周围要留多
 <ComponentPreview files="flow-measurement" hideCode type="illustration" size="xl" />
 
 此时输入中有 `size`，还没有最终位置；图中位置仅用于展示测量对象。Group 的内边距与 Relation 的 `labelSize` 也参与后续布局；图中仅展开一个 leaf，省略其它输入字段。
-
-<SourceLinks
-  sources={[{ label: '元素与标签测量', path: 'packages/schematic/diagram/src/flow/pipeline/flow/measure.ts' }]}
-/>
 
 ## 布局确定位置和连线
 
@@ -110,13 +97,6 @@ Flow 会检查布局结果是否完整、实体的大小是否与测量结果一
 <ComponentPreview files="flow-layout-geometry" hideCode type="illustration" size="xl" />
 
 图中的点线标出 Layout 的范围；Layout 只负责排列，不会绘制外框。连线由布局回调另外安排。
-
-<SourceLinks
-  sources={[
-    { label: '固定排列计算', path: 'packages/schematic/diagram/src/flow/pipeline/flow/layout-placement.ts' },
-    { label: '回调输出校验', path: 'packages/schematic/diagram/src/flow/pipeline/flow/layout-output.ts' },
-  ]}
-/>
 
 ## 正交折线的自动避让
 
@@ -151,10 +131,6 @@ Flow 会检查布局结果是否完整、实体的大小是否与测量结果一
 
 <ComponentPreview files="flow-bend-candidates" hideCode type="illustration" size="lg" />
 
-<SourceLinks
-  sources={[{ label: '候选生成与逐项评分', path: 'packages/schematic/diagram/src/flow/providers/layout/routing.ts' }]}
-/>
-
 ### 递归细分排除曲线周围的空白
 
 整个判定可以分为三个步骤：**整曲线 AABB 初筛 → 子曲线 AABB 细判 → 候选逐项排序**。AABB 是与坐标轴对齐的包围矩形。下图沿用同一组障碍盒：左侧 `60°` 的整曲线包围盒排除 C，细分后确认 A 附近接触、B 所在空白不接触；将同样的检测应用于六条候选后，无标签的例子选中右侧 `30°`。这是按优先级比较，不是加权求和。
@@ -175,13 +151,6 @@ Flow 会检查布局结果是否完整、实体的大小是否与测量结果一
 
 曲线内侧的大块空白会随细分被排除，但终止时小盒的空白角落仍可能产生保守误判。这里是**参数二分，不是等弧长采样，也没有最终的线段求交**。相邻保留区间合并后，先豁免端点节点的合法出入，再统计冲突节点数与参数跨度之和 `Σ(t_end − t_start)`；跨度不是实际穿越长度。节点侧仍使用矩形避让盒而非形状轮廓。
 
-<SourceLinks
-  sources={[
-    { label: '曲线递归细分与碰撞区间', path: 'packages/schematic/diagram/src/flow/shared/geometry/bend.ts' },
-    { label: '障碍盒与节点评分', path: 'packages/schematic/diagram/src/flow/providers/layout/geometry.ts' },
-  ]}
-/>
-
 ### 逐条处理与冲突告警
 
 障碍盒包含叶节点的 margin；相关祖先 Group 外壳不作为实心障碍。端点节点只豁免连续的合法离开与进入，曲线离开后重新穿入仍算冲突。
@@ -201,13 +170,6 @@ Flow 会检查布局结果是否完整、实体的大小是否与测量结果一
 
 搜索限定在允许的候选内，不移动节点或搜索任意控制点。所有候选均受阻时仍选评分最好的一条。布局后的统一检测也检查显式配置和自定义 provider 的 bend；发现节点穿越时，在对应关系的 Source 路径发出 `FlowBendObstacleConflict` warning 并保留绘制，不自动切换路由类型。
 
-<SourceLinks
-  sources={[
-    { label: '候选生成与逐项评分', path: 'packages/schematic/diagram/src/flow/providers/layout/routing.ts' },
-    { label: '布局后的冲突告警', path: 'packages/schematic/diagram/src/flow/pipeline/flow/compile.ts' },
-  ]}
-/>
-
 ## 贝塞尔曲线的自动避让
 
 贝塞尔沿用 bend 的“生成候选、检测冲突、比较路线”流程，但控制点由障碍位置反求，允许不对称绕行。`curve` 是二次曲线，`cubic` 是三次曲线；省略控制点才进入自动求解，完整提供控制点时直接保留作者配置。
@@ -224,10 +186,6 @@ Flow 会检查布局结果是否完整、实体的大小是否与测量结果一
 <ComponentPreview files="flow-bezier-controls" hideCode type="illustration" size="xxl" />
 
 二次曲线由 `C = [Q − (1−τ)²P₀ − τ²P₁] / [2(1−τ)τ]` 反求。三次先选定首尾方向，再解 `C₁ = P₀ + a d₀`、`C₂ = P₁ − b d₁` 中的控制臂 a、b，使曲线在 τ 经过 Q。每个 Q/τ 比较四组方向组合；没有正解、方程退化或控制臂超过四倍弦长时淘汰。二次控制点到任一端点也不能超过四倍弦长。这些约束只用于自动生成，不限制合法显式点。
-
-<SourceLinks
-  sources={[{ label: '控制点候选构造', path: 'packages/schematic/diagram/src/flow/providers/layout/bezier.ts' }]}
-/>
 
 ### 有界候选逐轮比较
 
@@ -247,13 +205,6 @@ Flow 会检查布局结果是否完整、实体的大小是否与测量结果一
 
 同一轮完整比较后，按 **节点冲突数 → 标签冲突对数 → 近似长度 → 最大法向偏移 → 固定提案顺序** 选优。节点与标签都无冲突时结束；否则进入下一轮。它只选已评估集合中的最佳，不承诺未生成的路线更差，也不使用 bend 的参数跨度比较不同曲线。关系仍按 Source 顺序求解，共享此前自动路线和全部非自动路线的标签预留。
 
-<SourceLinks
-  sources={[
-    { label: '候选排序和提前结束', path: 'packages/schematic/diagram/src/flow/providers/layout/bezier.ts' },
-    { label: '八层子曲线检测', path: 'packages/schematic/diagram/src/flow/shared/geometry/bend.ts' },
-  ]}
-/>
-
 ### 三次曲线如何用两个控制点绕行
 
 三次仍从冲突包络生成 Q，但一个经过点不足以唯一确定两个控制点。因此先选择首尾切线方向，再求两个控制臂的长度，使曲线在指定 τ 经过 Q。下图沿用 A、B、C 场景，固定下侧 Q 与 τ = 1/2；第一幅标出两个控制点，第二幅比较不同方向组合。
@@ -272,13 +223,6 @@ Flow 会检查布局结果是否完整、实体的大小是否与测量结果一
 
 artifact 中端点、控制点、标签盒统一处于完整 allocation-local 坐标；`regions.drawing.origin` 记录 Flow 根原点的实际平移。从同一次编译结果复制控制点时先减去 origin，再填回 Relation.routing。drawing 包围盒左上角不能代替 origin，尤其是曲线向负坐标溢出时。
 
-<SourceLinks
-  sources={[
-    { label: '参考冲突诊断', path: 'packages/schematic/diagram/src/flow/pipeline/flow/compile.ts' },
-    { label: '控制点与原点交付', path: 'packages/schematic/diagram/src/flow/pipeline/flow/artifact.ts' },
-  ]}
-/>
-
 ## 过点曲线保留作者指定的路线
 
 smooth 的点是曲线必须经过的位置，不是贝塞尔控制点。图中的 S、P₁、P₂、P₃、T 构成有序点链：P₁ 从障碍 A 上方经过，P₂ 改变绕行方向，P₃ 从障碍 B 下方经过。蓝色样条穿过所有点，灰虚线只是点链参照。
@@ -293,23 +237,11 @@ smooth 的点是曲线必须经过的位置，不是贝塞尔控制点。图中�
 
 自定义布局通过 `context.resolveRoutePoints` 使用同一查询能力。回调返回后，Flow 用最终节点位置再次查询，核对全部点数、顺序、坐标和 tension，拒绝替换作者路线。标签按实际三次曲线及切线预留；artifact 只保存平移后的数值点列和倍率，不重复保存控制点。
 
-<SourceLinks
-  sources={[
-    { label: '真实 Target 查询', path: 'packages/kernel/reconciler/src/execute/traverse/shared/position.ts' },
-    { label: '样条检测与标签', path: 'packages/schematic/diagram/src/flow/providers/layout/geometry.ts' },
-    { label: '点列输出核对', path: 'packages/schematic/diagram/src/flow/pipeline/flow/layout-output.ts' },
-  ]}
-/>
-
 ## 容器宽度分配
 
 同级容器等宽先保留各行自然宽度，再取最大值作为共同预算。自然测量包含节点、间距和关系标签预留；Group 还计入标题与内容 inset。内部 fill 行复用 Flex 的等权增长，固定 layout.width 的节点不参加分配。节点通过 Graph/Core 重测后，最终尺寸才交给布局器；预算不会重新反馈成更大的自然宽度。
 
 布局输入的 allocatedWidth 是必须保留的容器宽度，输出仍使用 bounds。自定义布局器也不能改变该约束；最终路由、Graph 绘制和 artifact 使用同一几何。可观察对照见[同级容器等宽](/schematic/diagram/flow/extended#同级容器等宽)。
-
-<SourceLinks
-  sources={[{ label: '分配与重测', path: 'packages/schematic/diagram/src/flow/pipeline/flow/container-width.ts' }]}
-/>
 
 ## 端点分配
 
@@ -336,13 +268,6 @@ Relation 的 source/target 在布局输入中统一为含 id、有效 overlap �
 <ComponentPreview files="flow-materialization" hideCode type="illustration" size="xl" />
 
 图中以“接收”为例，把记录的位置、大小和绘制出的节点放在一起，方便对照。
-
-<SourceLinks
-  sources={[
-    { label: 'Graph 图元生成', path: 'packages/schematic/diagram/src/flow/pipeline/flow/materialize.ts' },
-    { label: 'Artifact 生成', path: 'packages/schematic/diagram/src/flow/pipeline/flow/artifact.ts' },
-  ]}
-/>
 
 布局关系输出统一使用 `{ source, target, route, labelBounds? }`。`route.kind` 区分直线、三类轴对齐路线、bend 与二次/三次贝塞尔；bend 只保存两个已分配参考端点和一个有效参数族，不保存重复的控制点或采样点。完整标签通过 `labelSize` 与 `labelPlacement` 进入布局，空几何投影仍使用 Core 默认；倾斜标签预留盒是旋转文字盒的 AABB。
 

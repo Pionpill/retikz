@@ -11,8 +11,6 @@ All items require measurement, but only `include` items contribute to the contai
 
 <ComponentPreview files="participation-flow" hideCode type="flow" size="xs" />
 
-<SourceLinks sources={[{ label: 'solve.ts', path: 'packages/library/layout/src/overlay/solve.ts' }]} />
-
 ## How a local target determines the slot
 
 `at` is relative to the content-box origin; `anchor` chooses a normalized slot point. In this 200 × 100 content box, target `(150,20)`, slot 40 × 20, and anchor `(1,0)` place the slot origin at `(150−40,20)=(110,20)`.
@@ -27,8 +25,6 @@ Anchors do not use visual bounds, so changing strokes or labels does not redefin
 
 <ComponentPreview files="allocation-figure" hideCode type="illustration" size="md" />
 
-<SourceLinks sources={[{ label: 'solve.ts', path: 'packages/library/layout/src/overlay/solve.ts' }]} />
-
 ## From slots to allocations and visible bounds
 
 `aligned` uses the content box as its reference; `positioned` first resolves a locally anchored slot. Alignment places the actual child allocation inside that space, followed by `offset`. Fixed geometry may resist stretching, so the slot and drawing need not have equal sizes.
@@ -37,8 +33,6 @@ Container clipping applies during replay. Baseline alignment requires a common v
 
 <ComponentPreview files="placement-flow" hideCode type="flow" size="xs" />
 
-<SourceLinks sources={[{ label: 'solve.ts', path: 'packages/library/layout/src/overlay/solve.ts' }]} />
-
 ## Why paint order does not rewrite item identity
 
 Painting sorts by ascending `zIndex`, then by `sourceIndex` for stable ties. First, Second, and Third have layers 2, 0, and 2, so Second paints first, followed by First and Third. Size participation does not affect this sort.
@@ -46,8 +40,6 @@ Painting sorts by ascending `zIndex`, then by `sourceIndex` for stable ties. Fir
 `OverlayLayoutArtifact.items` retains authored order, while `paintOrder` separately records drawing order. One traces input identity; the other explains overlap.
 
 <ComponentPreview files="stacking-figure" hideCode type="illustration" size="lg" />
-
-<SourceLinks sources={[{ label: 'pipeline.ts', path: 'packages/library/layout/src/overlay/pipeline.ts' }]} />
 
 [Shared candidate isolation and replay](/library/layout/flex-layout/mechanism#one-layout-transaction) are explained in the FlexLayout implementation page.
 

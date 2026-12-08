@@ -242,10 +242,6 @@ Group 的样式调整集中在外框的背景、边框、线型、圆角和内�
 - Group 不自动堆栈 children，不做 routing、避障或 label collision；需要普通排版时，在 children 中显式放入 FlexLayout、GridLayout 或 OverlayLayout
 - Group 的显式 `id` 对应外框包络，可以继续通过 Core `IRNodeTarget` 被 Relation 引用
 
-<SourceLinks
-  sources={[{ label: '后代上下文与外框主题', path: 'packages/schematic/graph/src/resolve/group/resolve.ts' }]}
-/>
-
 ### 外框与标签下沉
 
 Group lowering 会把 caption 与 authored children 组合为 Surface 的唯一内容，把外框下沉为 Standard Surface，并用透明 Core Node 承载 boundary labels。caption 参与外框内部的 allocation；labels 只扩展最终 visual bounds，不改变 Relation 连接 Group 时使用的外框边界。Graph 与 Group 都不保存自动布局结果，也不会为 labels 建立第二套位置或边界类型
@@ -256,14 +252,6 @@ Group lowering 会把 caption 与 authored children 组合为 Surface 的唯一�
   type="illustration"
   hideCode
   caption="左侧 caption 撑开外框；右侧 label 在外框之外，内部内容相同。"
-/>
-
-<SourceLinks
-  sources={[
-    { label: 'Group schema 与 caption / labels 契约', path: 'packages/schematic/graph/src/schemas/group/schema.ts' },
-    { label: 'Group resolve 与 children 保留', path: 'packages/schematic/graph/src/resolve/group/resolve.ts' },
-    { label: 'Group Surface 与 boundary labels 下沉', path: 'packages/schematic/graph/src/pipeline/group/lower.ts' },
-  ]}
 />
 
 ## API 参考

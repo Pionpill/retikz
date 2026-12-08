@@ -130,29 +130,6 @@ mark 分支的 `clearance` 是图元外缘到自动边界的最小净空，使�
 
 最后得到的 scale 同时服务图元和 guide：连续 scale 产出数值坐标，`band` 额外提供格宽，`point` 只提供离散点位；Axis 再从同一个已解析 scale 生成 tick。这样图元位置、格宽和坐标轴不会各自维护一套映射。
 
-<SourceLinks
-  sources={[
-    {
-      label: '默认类型派生与基线校验',
-      path: 'packages/viz/plot/src/resolve/scale/resolve.ts',
-      startLine: 44,
-      endLine: 161,
-    },
-    {
-      label: '连续 domain 的单值展开与留白',
-      path: 'packages/viz/plot/src/resolve/scale/domain.ts',
-      startLine: 55,
-      endLine: 246,
-    },
-    {
-      label: '位置 scale definition 的解析入口',
-      path: 'packages/viz/plot/src/resolve/scale/resolve.ts',
-      startLine: 165,
-      endLine: 182,
-    },
-  ]}
-/>
-
 ## API 参考
 
 React `<PlotScale>` 是常用位置类型的声明入口；`band` 可以由 interval 结构自动派生，也可以显式配置柱间距与外侧留白。`pow` 和完整 IR 字段写入 `IRPlot.scales`。`PlotAxis.scale` 是同维度常用类型的快捷入口。
@@ -172,23 +149,6 @@ React `<PlotScale>` 是常用位置类型的声明入口；`band` 可以由 inte
 | `align?`           | `number`                                                                                                                                                                                                          | `0.5`             | 用于 `band` / `point`；控制首尾留白在范围两端的分配，范围 `0..1`                     |
 
 完整 `IRPlotScale` 还允许给 scale 命名、显式设置输出 `range`，并配置 React DSL 没有暴露的 `pow.exponent`、`nice` 与 `clamp`。各变体和自定义 scale operation 都遵循这一公开 IR 契约；这些 `IRPlot*` 类型与 schema 从 `@retikz/plot` 导入。
-
-<SourceLinks
-  sources={[
-    {
-      label: 'React PlotScale 复用 Plot Vanilla 的输入类型',
-      path: 'packages/viz/plot-react/src/components/scales.tsx',
-      startLine: 1,
-      endLine: 5,
-    },
-    {
-      label: '位置 scale 的 IR schema',
-      path: 'packages/viz/plot/src/schemas/scale/schema.ts',
-      startLine: 109,
-      endLine: 321,
-    },
-  ]}
-/>
 
 ## 延伸阅读
 

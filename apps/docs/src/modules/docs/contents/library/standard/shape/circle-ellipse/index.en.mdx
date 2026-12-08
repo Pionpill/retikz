@@ -151,21 +151,6 @@ The upper route preserves a `Circle center` target, so a node id, polar point, o
 
 `Circle` from / corner / box forms and `Ellipse` corner / box forms take the lower route. Ellipse center forms preserve Target references. Both routes expand to an equivalent `<Path>` plus a `circlePath` / `ellipsePath` Step. With angles present, `closed` then chooses a chord (`chord`, the default), a return to the center (`sector`), or an open arc (`open`).
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Circle input normalization and Step expansion',
-      path: 'packages/library/standard/src/shape/circle/pipeline.ts',
-      startLine: 7,
-    },
-    {
-      label: 'Ellipse input normalization and Step expansion',
-      path: 'packages/library/standard/src/shape/ellipse/pipeline.ts',
-      startLine: 7,
-    },
-  ]}
-/>
-
 ## API reference
 
 {/* @include library/standard/shape/circle-ellipse/generated */}

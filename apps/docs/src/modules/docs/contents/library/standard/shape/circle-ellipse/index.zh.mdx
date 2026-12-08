@@ -151,21 +151,6 @@ import { Circle, Ellipse } from '@retikz/standard-react/shape';
 
 `Circle` 的 `from` / corners / box 与 `Ellipse` 的 corners / box 写法走下路；Ellipse 的 center 形式同样保留 Target 引用。两路最终都展开成等价的 `<Path>` + `circlePath` / `ellipsePath` Step；给角度后，`closed` 再决定弧端是连弦（`chord`，默认）、连回中心（`sector`）还是保持开放（`open`）。
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Circle 输入归一化与 Step 展开',
-      path: 'packages/library/standard/src/shape/circle/pipeline.ts',
-      startLine: 7,
-    },
-    {
-      label: 'Ellipse 输入归一化与 Step 展开',
-      path: 'packages/library/standard/src/shape/ellipse/pipeline.ts',
-      startLine: 7,
-    },
-  ]}
-/>
-
 ## API 参考
 
 {/* @include library/standard/shape/circle-ellipse/generated */}

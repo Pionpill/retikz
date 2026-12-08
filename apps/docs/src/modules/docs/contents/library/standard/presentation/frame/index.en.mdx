@@ -164,24 +164,6 @@ The border is a rectangle Path inside the outer Scope and expands the final head
 
 Omitted Frame, Title, and Description ids all remain anonymous; explicit ids pass through to the matching Core Scope or Node. When Frame has an explicit root id, a direct body Node, Title, or Description cannot occupy the same id. Other duplicate explicit ids continue to use Core diagnostics.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Frame input and explicit-id conflict contract',
-      path: 'packages/library/standard/src/presentation/frame/schema.ts',
-    },
-    {
-      label: 'Node-like header contract',
-      path: 'packages/library/standard/src/presentation/frame/schema.ts',
-    },
-    { label: 'Frame Definition', path: 'packages/library/standard/src/presentation/frame/composite.ts' },
-    {
-      label: 'Frame lowering and header placement',
-      path: 'packages/library/standard/src/presentation/frame/pipeline.ts',
-    },
-  ]}
-/>
-
 ## API reference
 
 {/* @include library/standard/presentation/frame/generated */}

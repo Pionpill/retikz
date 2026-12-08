@@ -345,8 +345,8 @@ export const kernelV05: Release = {
       pkg: '@retikz/runtime',
       version: 'v0.5',
       description: {
-        zh: '新增支持安全更新的执行底座：成功后一起发布新结果，失败时保留原结果，并提供可查询的执行诊断。',
-        en: 'Adds an execution foundation for safe updates: publish new results together after success, retain previous results on failure, and inspect execution diagnostics.',
+        zh: '此包已从开发线移除，相关增量协调与运行会话能力已由 Reconciler 与 Vanilla 承接。以下记录保留早期版本提供的安全更新执行底座。',
+        en: 'This package has been removed from the development line; incremental reconciliation and runtime sessions are now provided by Reconciler and Vanilla. The entries below document the safe-update execution foundation in earlier versions.',
       },
       highlights: [
         {

@@ -48,7 +48,7 @@ describe('<SourceLinks>', () => {
     expect(html).toContain('源码入口：');
     expect(html).toContain('输入归一');
     expect(html).toContain(
-      'href="https://github.com/Pionpill/retikz/blob/main/packages/kernel/react/src/container/Layout.tsx#L266-L282"',
+      'href="https://github.com/loqiv/retikz/blob/main/packages/kernel/react/src/container/Layout.tsx#L266-L282"',
     );
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
@@ -62,7 +62,7 @@ describe('<SourceLinks>', () => {
     );
 
     expect(html).toContain(
-      'href="https://github.com/Pionpill/retikz/blob/main/packages/kernel/react/src/container/Layout.tsx"',
+      'href="https://github.com/loqiv/retikz/blob/main/packages/kernel/react/src/container/Layout.tsx"',
     );
   });
 
@@ -77,7 +77,7 @@ describe('<SourceLinks>', () => {
     expect(html).toContain('data-source-link-open="true"');
     expect(html).toContain('<button');
     expect(html).toContain(
-      'href="https://github.com/Pionpill/retikz/blob/main/packages/kernel/react/src/container/Layout.tsx#L12"',
+      'href="https://github.com/loqiv/retikz/blob/main/packages/kernel/react/src/container/Layout.tsx#L12"',
     );
   });
 

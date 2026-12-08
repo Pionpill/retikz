@@ -387,20 +387,13 @@ I、II 两组数据上下排列，窄屏也保持完整的阶段宽度。关闭�
 
 两端位置都使用同一个 y 尺度。Plot 在字段值无法映射时跳过该行路径；独立端点仍消费原始数据，因此有效一端不会随连线消失。
 
-<SourceLinks
-  sources={[
-    { path: 'packages/viz/chart/src/line/slope/mark.ts', label: '坡度图元组合' },
-    { path: 'packages/viz/chart/src/line/slope/recipe.ts', label: '共享尺度与阶段接线' },
-  ]}
-/>
-
 ## API 参考
 
 从 `@retikz/chart/line` 导出。React 的 SlopeEncodings / SlopeProperties / SlopeMark 对应 Vanilla 的 encodings / properties / marks，以及 IR 的 recipe 同名字段。
 
 #### 坡度配置
 
-##### [SlopeChartSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts) / [IRSlopeChart](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts)
+##### [SlopeChartSchema](https://github.com/loqiv/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts) / [IRSlopeChart](https://github.com/loqiv/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts)
 
 <DocTabs defaultValue="schema">
 <DocTab value="schema" label="Schema">
@@ -433,7 +426,7 @@ export type IRSlopeChart = ZodInfer<typeof SlopeChartSchema>;
 
 </DocTab>
 </DocTabs>
-##### [SlopeChartRecipeSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts)
+##### [SlopeChartRecipeSchema](https://github.com/loqiv/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts)
 
 <ZodSchema
   name="SlopeChartRecipeSchema"
@@ -449,7 +442,7 @@ export type IRSlopeChart = ZodInfer<typeof SlopeChartSchema>;
 
 #### 坡度映射
 
-##### [SlopeChartEncodingsSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/slope/encoding-schema.ts) / [IRSlopeChartEncodings](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts)
+##### [SlopeChartEncodingsSchema](https://github.com/loqiv/retikz/blob/next/packages/viz/chart/src/line/slope/encoding-schema.ts) / [IRSlopeChartEncodings](https://github.com/loqiv/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts)
 
 <DocTabs defaultValue="schema">
 <DocTab value="schema" label="Schema">
@@ -482,7 +475,7 @@ export type IRSlopeChartEncodings = ZodInfer<typeof SlopeChartEncodingsSchema>;
 
 默认 y 尺度通过 `domainPadding: 32` 在上下两端各留 32 个绘图单位，为端点标签提供空间。显式声明数值尺度时使用该尺度自己的留白配置；设置 `domainPadding: 0` 可关闭。
 
-##### [SlopeChartPropertiesSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts) / [IRSlopeChartProperties](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts)
+##### [SlopeChartPropertiesSchema](https://github.com/loqiv/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts) / [IRSlopeChartProperties](https://github.com/loqiv/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts)
 
 <DocTabs defaultValue="schema">
 <DocTab value="schema" label="Schema">
@@ -507,7 +500,7 @@ export type IRSlopeChartProperties = ZodInfer<typeof SlopeChartPropertiesSchema>
 
 </DocTab>
 </DocTabs>
-##### [SlopePointPropertiesSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts) / [IRSlopePointProperties](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts)
+##### [SlopePointPropertiesSchema](https://github.com/loqiv/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts) / [IRSlopePointProperties](https://github.com/loqiv/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts)
 
 <DocTabs defaultValue="schema">
 <DocTab value="schema" label="Schema">
@@ -534,7 +527,7 @@ export type IRSlopePointProperties = ZodInfer<typeof SlopePointPropertiesSchema>
 
 </DocTab>
 </DocTabs>
-##### [SlopePathPropertiesSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts)
+##### [SlopePathPropertiesSchema](https://github.com/loqiv/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts)
 
 <ZodSchema
   name="SlopePathPropertiesSchema"
@@ -551,7 +544,7 @@ export type IRSlopePointProperties = ZodInfer<typeof SlopePointPropertiesSchema>
   }}
 />
 
-##### [SlopeLabelPropertiesSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts) / [IRSlopeLabelProperties](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts)
+##### [SlopeLabelPropertiesSchema](https://github.com/loqiv/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts) / [IRSlopeLabelProperties](https://github.com/loqiv/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts)
 
 <DocTabs defaultValue="schema">
 <DocTab value="schema" label="Schema">
@@ -586,7 +579,7 @@ export type IRSlopeLabelProperties = ZodInfer<typeof SlopeLabelPropertiesSchema>
 
 #### 坡度图元
 
-##### [SlopeChartMarkSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts) / [IRSlopeMark](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts)
+##### [SlopeChartMarkSchema](https://github.com/loqiv/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts) / [IRSlopeMark](https://github.com/loqiv/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts)
 
 <DocTabs defaultValue="schema">
 <DocTab value="schema" label="Schema">
@@ -611,7 +604,7 @@ export type IRSlopeMark = ZodInfer<typeof SlopeChartMarkSchema>;
 
 </DocTab>
 </DocTabs>
-##### [SlopeMarkEncodingsSchema](https://github.com/Pionpill/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts)
+##### [SlopeMarkEncodingsSchema](https://github.com/loqiv/retikz/blob/next/packages/viz/chart/src/line/slope/schema.ts)
 
 <ZodSchema name="SlopeMarkEncodingsSchema" shallow descriptions={{ start: '起点字段覆盖', end: '终点字段覆盖' }} />
 

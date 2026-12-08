@@ -22,7 +22,7 @@ import { ExamplePrompt } from './example-prompt';
 import { LinkedCard } from './linked-card';
 import { LinkedSections } from './linked-sections';
 import { PackageManagerInstall } from './package-manager-install';
-import { ApiSourceLink, SourceLinks } from './source-links';
+import { ApiSourceLink } from './source-links';
 import { StaticCssColorCatalog } from './static-css-color-catalog';
 import { ZodSchema } from './zod-schema';
 
@@ -207,7 +207,6 @@ export const mdxComponents: MDXComponents = {
   Sparkles,
   LinkedSections,
   PackageManagerInstall,
-  SourceLinks,
   StaticCssColorCatalog,
   ShowcaseGallery,
   ShowcaseTabs,

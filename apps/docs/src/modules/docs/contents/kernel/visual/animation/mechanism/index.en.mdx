@@ -40,16 +40,6 @@ The track does not contain its target. Placing the same track in `Node.animation
 
 The declaration is JSON-serializable. DOM references, event callbacks, current playback time, and paused state remain outside the track and belong to the mounted runtime. This allows SVG, Canvas, and static snapshots to consume the same declaration.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Keyframes, tracks, and the JSON data contract',
-      path: 'packages/kernel/core/src/schemas/scene/animation.ts',
-    },
-    { label: 'Presets produce ordinary tracks', path: 'packages/kernel/core/src/animation-presets.ts' },
-  ]}
-/>
-
 ## Timing and keyframes determine the property value
 
 Consider opacity with `delay = 200ms`, `duration = 1000ms`, keyframes `0 → 0.2` and `1 → 1`, linear easing, one forward iteration, and base opacity 1.
@@ -80,16 +70,6 @@ Opacity and path-drawing progress are clamped to 0..1 after evaluation, while st
 
 SVG color, bounded numeric, and camera animations sample the shared evaluator and interpolate linearly between samples, applying segment easing once. Sample points match Canvas and static snapshots; values between them are approximations. Canvas group opacity multiplies descendant drawing alpha; overlapping children can still differ from SVG isolated group compositing.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Timing, segment selection, easing, and interpolation',
-      path: 'packages/kernel/render/src/animation/evaluate.ts',
-    },
-    { label: 'Oklch color interpolation', path: 'packages/kernel/render/src/animation/oklch.ts' },
-  ]}
-/>
-
 ## Backend and output mode determine the playback path
 
 Scene retains tracks; backend and output mode determine execution. This figure separates autoplay, interaction, and static output instead of treating all SVG animation as JavaScript frame-by-frame drawing.
@@ -106,14 +86,6 @@ Scene retains tracks; backend and output mode determine execution. This figure s
 Shared semantics do not mean CSS calls evaluateTrack every frame. The evaluator serves Canvas, static sampling, and paths needing JavaScript evaluation. Native SVG animation runs in the browser.
 
 Snapshots do not replay interactions. Untriggered interaction tracks keep the base state.
-
-<SourceLinks
-  sources={[
-    { label: 'SVG CSS generation and snapshots', path: 'packages/kernel/render/src/svg/animation/keyframes.ts' },
-    { label: 'WAAPI descriptors', path: 'packages/kernel/render/src/svg/animation/waapi.ts' },
-    { label: 'Shared clock and runtime binding', path: 'packages/kernel/render/src/animation/runtime.ts' },
-  ]}
-/>
 
 ## Further reading
 

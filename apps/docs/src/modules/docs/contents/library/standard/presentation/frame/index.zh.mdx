@@ -164,21 +164,6 @@ lowering 使用 occurrence-local 的匿名 Scope probe 测量内容区，并只 
 
 省略 Frame、Title 或 Description 的 id 时，它们都保持匿名；显式 id 会原样进入对应 Core Scope 或 Node。Frame 有显式根 id 时，直接 body Node、Title 或 Description 不能占用同一个 id；其它重复显式 id 继续使用 Core 的诊断规则。
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Frame 输入与显式 id 冲突契约',
-      path: 'packages/library/standard/src/presentation/frame/schema.ts',
-    },
-    { label: '类 Node 标题契约', path: 'packages/library/standard/src/presentation/frame/schema.ts' },
-    { label: 'Frame Definition', path: 'packages/library/standard/src/presentation/frame/composite.ts' },
-    {
-      label: 'Frame lowering 与标题区排布',
-      path: 'packages/library/standard/src/presentation/frame/pipeline.ts',
-    },
-  ]}
-/>
-
 ## API 参考
 
 {/* @include library/standard/presentation/frame/generated */}

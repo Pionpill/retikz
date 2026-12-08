@@ -45,23 +45,6 @@ description: 理解明细、显式与自定义 Structure 如何生成统一的�
 
 Definition 必须停在语义模型边界：它可以决定 Cell 的可选身份、角色、payload、span 和布局输入，但不能自己求解轨道、绘制边框或返回 renderer 专属对象。非法地址、重复的显式身份、越界 span 或不一致语义会在规范化阶段 fail-loud。
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Structure Definition 与只读上下文',
-      path: 'packages/viz/table/src/contract/structure/types.ts',
-      startLine: 7,
-      endLine: 32,
-    },
-    {
-      label: '统一 registry 与 canonical model 构造',
-      path: 'packages/viz/table/src/pipeline/structure/resolve.ts',
-      startLine: 13,
-      endLine: 65,
-    },
-  ]}
-/>
-
 ## 延伸阅读
 
 <LinkedSections

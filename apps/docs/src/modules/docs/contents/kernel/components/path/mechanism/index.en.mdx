@@ -19,26 +19,6 @@ The diagram separates normalization from coordinate calculation. Creating steps 
 
 `arrow.start` / `arrow.end` and `marks` retain the same structure in React, Vanilla, and IR. Endpoint arrows shorten the stroke according to contact geometry. Marks default to arc-length positioning; `positionMode` also supports step positioning and `positionGeometry` selects geometry before or after rounding. Marks only place content, even at either endpoint, without becoming endpoint arrows.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Draw expands way into steps',
-      path: 'packages/kernel/react/src/components/path/Draw.tsx',
-      startLine: 25,
-    },
-    {
-      label: 'Normalize way, steps, and arrows',
-      path: 'packages/kernel/vanilla/src/normalize/element/path/path.ts',
-      startLine: 155,
-    },
-    {
-      label: 'Normalize path input',
-      path: 'packages/kernel/vanilla/src/normalize/element/path/path.ts',
-      startLine: 155,
-    },
-  ]}
-/>
-
 ## How steps change the cursor
 
 The cursor is the position where the next stroke starts. `move` changes that position without drawing; `line` draws from it to a target; `cycle` returns to the start of the current subpath established by the most recent move. A fold or curve may produce several commands while remaining one step.
@@ -53,20 +33,6 @@ The second move sets both the pen position and subpath start to C, preserves A �
 
 Reusable curve segments can be expanded into existing path steps by functions or components. See [Step composition](/kernel/components/path/step).
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Cursor and latest move target',
-      path: 'packages/kernel/core/src/compile/path/stroke/geometry/cursor.ts',
-      startLine: 79,
-    },
-    {
-      label: 'Generate commands step by step',
-      path: 'packages/kernel/core/src/compile/path/stroke/geometry/lower.ts',
-    },
-  ]}
-/>
-
 ## Why later nodes can be referenced
 
 Within the same scope, a Path can precede node B and still use B as its endpoint. Traversal queues the Path and reserves its output position. After registering nodes in the current scope, it resolves endpoints and fills the reserved position with the resulting primitives.
@@ -78,21 +44,6 @@ For the declaration order Path(a → b), Node a, Node b, the figure expands only
 `placeholderSlot` references both the output array and the placeholder object. Once nodes are registered, compilation resolves a and b, finds that placeholder in the array, and replaces it with path primitives. It does not store a fixed index. With the default `zIndex` shown here, the Path stays before both Nodes; explicit `zIndex` still participates in subsequent sorting. Pending tasks and placeholders are local to compilation and are not sent to the renderer as Scene primitives.
 
 This provides B's connection boundary while preserving the original drawing order. It applies to deferred paths; it does not imply that Node positioning or final Scope placement supports every forward reference.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Queue paths and reserve drawing order',
-      path: 'packages/kernel/reconciler/src/execute/traverse/leaf/path.ts',
-      startLine: 38,
-    },
-    {
-      label: 'Resolve and insert deferred paths',
-      path: 'packages/kernel/reconciler/src/execute/traverse/leaf/path.ts',
-      startLine: 86,
-    },
-  ]}
-/>
 
 ## How paths are resolved and cut
 
@@ -106,20 +57,6 @@ Node references resolve to coordinates before Steps emit concrete commands. One 
 
 Here `move` establishes A without adding length; `curve` emits `quad`, retaining the control point. `occurrences[0]` describes the drawable curve: `commandIndex` points into commands, `sourceStepIndex` identifies the authored Step, and `subPathIndex` identifies the continuous subpath. Distance ranges locate gaps without discarding curve structure. Displayed lengths are rounded to one decimal place.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Generate commands from Steps',
-      path: 'packages/kernel/core/src/compile/path/stroke/geometry/lower.ts',
-    },
-    {
-      label: 'Record drawable segments and distance ranges',
-      path: 'packages/kernel/core/src/compile/path/stroke/decoration/interruption.ts',
-      startLine: 188,
-    },
-  ]}
-/>
-
 ### From label bounds to a cut interval
 
 First locate the label and the local direction of travel (tangent) on the complete path, then measure the laid-out text bounds. This figure assumes measured bounds of 48 × 20, `gap: 6`, and stroke width 2. These are illustrative measurement inputs, not the size of the string `label` in every font.
@@ -132,21 +69,6 @@ This converts occupied space into a distance interval rather than intersecting a
 
 This single symmetric curve Step has a parameter midpoint that also lies halfway along its length. In general, parameter fractions differ from arc-length fractions; `position: 0.5` must not be generalized to half the total length for every path.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Position labels and retain path samples',
-      path: 'packages/kernel/core/src/compile/path/stroke/decoration/labels.ts',
-      startLine: 19,
-    },
-    {
-      label: 'Create and merge intervals from text bounds',
-      path: 'packages/kernel/core/src/compile/path/stroke/decoration/interruption.ts',
-      startLine: 53,
-    },
-  ]}
-/>
-
 ### Why curves can be cut too
 
 The gap starts as two distance values. Compilation finds the drawable segments containing them, converts them into curve locations, and takes the slices before and after the gap.
@@ -158,21 +80,6 @@ All three panels preserve A, B, and the curve's shape. Blue in the middle panel 
 Cubic Béziers, circular arcs, and elliptical arcs likewise retain their command types. When a gap crosses commands, their unremoved ranges are retained separately, then adjacent pieces within the same subpath are joined. Sampling, distance lookup, and shape-preserving slicing algorithms are explained in [Math · Curve slicing](/kernel/packages/math/algorithms#curve-slicing).
 
 Centered labels on unfilled built-in Stroke paths leave gaps by default; `interrupt: false` disables this. Conditions for filled paths and other Path definitions are covered in [Path labels](/kernel/components/path/label).
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Slice commands while preserving curve types',
-      path: 'packages/kernel/core/src/compile/path/stroke/geometry/path.ts',
-      startLine: 338,
-    },
-    {
-      label: 'Assemble independent fragments after cutting',
-      path: 'packages/kernel/core/src/compile/path/stroke/decoration/interruption.ts',
-      startLine: 188,
-    },
-  ]}
-/>
 
 ## How arrows shorten endpoints
 
