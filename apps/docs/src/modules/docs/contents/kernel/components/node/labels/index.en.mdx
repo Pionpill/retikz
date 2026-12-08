@@ -1,9 +1,9 @@
 ---
-title: label · Label
+title: Node labels
 description: Attach node labels and control position, spacing, rotation, and leader lines
 ---
 
-`text` is the node body; `label` is separate text attached to the border or center. Start with [Basic usage](/kernel/components/node/usage). Labels do not enlarge the node shape.
+`text` is the node body; `label` is separate text attached to the border or center. Start with [Usage](/kernel/components/node/usage). Labels do not enlarge the node shape.
 
 ## Using this topic
 
@@ -64,7 +64,7 @@ const ir: IRScene = {
   type: 'scene',
   children: [{ type: 'node', position: [0, 0], text: 'Q', label: { text: 'status', position: 'top' } }],
 };
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 </DocTab>
@@ -91,7 +91,7 @@ Each label's `text` uses the same Core text block as path labels: `\n` in a stri
 - It also accepts the center `'center'`, an angle such as `30`, or a boundary fraction such as `{ side: 'right', fraction: 0.25 }`; centered labels have no collision avoidance
 - `placement` defaults to `'outside'`; use `'inside'` to place the label inside the border
 - `font` / `textColor` use explicit label values first, then `Scope.defaults.node.label`, and finally inherit missing values from the node
-- `opacity` is 0..1 and multiplies the node opacity. Omitted factors count as 1; line and segment opacity multiply further, and an explicit 0 is preserved
+- `opacity` is `0..1` and **overrides** the node opacity when explicitly set (omitted values inherit the node opacity); line and segment opacity multiply further on top of this effective opacity, and an explicit `0` is preserved
 - `textAlign` aligns lines within the text block and defaults to `middle`. It is independent of attachment `align`. `lineHeight` defaults to 1.2 times the effective font size; taller content expands its line slot. `maxTextWidth` sets the wrapping and overflow width budget, while `textWrap` and `textOverflow` control soft wrapping, inline clipping/truncation/ellipsis, and visible line limits
 
 Node body text and both label hosts share wrapping rules: prefer word boundaries, split oversized words at grapheme boundaries, and keep formulas intact. An oversized formula occupies its own overflowing line. Empty lines still occupy a line slot.
@@ -128,7 +128,7 @@ import { Node } from '@retikz/react';
 
 ## Spacing and placement
 
-`distance` is the net gap, along the placement direction, between the node boundary and the **rotated label visual box**. When omitted, it uses `<Layout labelDistance>` (default `12`); `0` makes the visual box touch the boundary. `placement: 'inside'` turns the direction inward and preserves the same gap on the inner side. Rectangle nodes can also use `position: { side, fraction }` to attach to a proportional point on a specific side. `position: 'center'` always uses the final node rectangle center and ignores `placement` and `distance`.
+`distance` is the net gap, along the placement direction, between the node boundary and the **rotated label visual box**. When omitted, it uses `<Layout compile={{ labelDistance: 12 }}>` (default `12`); `0` makes the visual box touch the boundary. `placement: 'inside'` turns the direction inward and preserves the same gap on the inner side. Rectangle nodes can also use `position: { side, fraction }` to attach to a proportional point on a specific side. `position: 'center'` always uses the final node rectangle center and ignores `placement` and `distance`.
 
 - `side` accepts `'top'` / `'right'` / `'bottom'` / `'left'`
 - `fraction` is the 0..1 proportional position on that side and defaults to `0.5`
@@ -154,7 +154,7 @@ Leader lines share the same width and dash constraints as Path: `strokeWidth` is
   defaultSourceFile="node-label-rotate-pin.preview.tsx"
 />
 
-`pin.stroke` accepts a color, gradient, or pattern. `lineCap` and `lineJoin` set the cap and join styles. Explicit `pin.opacity` multiplies the node opacity; when omitted, it follows the effective label opacity. Line and segment opacity do not affect the leader.
+`pin.stroke` accepts a color, gradient, or pattern. `lineCap` and `lineJoin` set the cap and join styles. Explicit `pin.opacity` **overrides** the leader opacity; when omitted, it falls back to the effective label opacity and then the node opacity. Line and segment opacity do not affect the leader.
 
 <Comparison target="tikz" title="Node Label Syntax">
 
@@ -234,7 +234,7 @@ These members control label attachment, placement, and visual style. See the [AP
   name: 'IRNodeLabel.pin',
   kind: 'property',
   type: "IRNodeLabel['pin']",
-  description: `Leader line for outside labels only:
+  description:`Leader line for outside labels only:
 
 - \`true\`: uses the default thin solid line
 - \`{ stroke?, strokeWidth?, dashPattern?, dashOffset?, lineCap?, lineJoin?, opacity? }\`: customizes the leader line; \`strokeWidth\` defaults to \`1\`, while \`dashPattern\` and \`dashOffset\` control dashes`,
@@ -257,7 +257,7 @@ These members control label attachment, placement, and visual style. See the [AP
       url: '/kernel/components/node/mechanism',
     },
     {
-      title: 'API Reference',
+      title: 'API reference',
       description: 'Look up persistent node-family fields',
       url: '/kernel/components/node/reference',
     },

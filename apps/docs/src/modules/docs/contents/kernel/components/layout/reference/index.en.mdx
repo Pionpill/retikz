@@ -3,12 +3,6 @@ title: API Reference
 description: Look up Layout React props, Vanilla scene inputs, and Core scene contracts
 ---
 
-This page covers React Layout and execution options, Vanilla `scene` / `layer` builders and scene input, and Core `IRScene` / `IRViewBox`. Vanilla builds input with `scene` and passes it to a host entry such as `mount`; there is no `layout` builder.
-
-See [Basic usage](/kernel/components/layout/usage) for integration, the Schema tabs below for persisted fields, and [Vanilla](/kernel/packages/vanilla) for mounting, updating, and disposal.
-
-Compile fields use Reconciler types and defaults. When `compile.measureText` is omitted, Layout uses Vanilla’s environment text measurer and falls back to an estimate only when measurement is unavailable.
-
-Scene-level `animations` accepts a readonly track array. Parsing a scene shallow-freezes the output array, not the array supplied by the caller.
+This page covers React `Layout`, Vanilla `scene` / `layer` inputs (mounted with `mountSceneView`), and Core `IRScene` / `IRViewBox` contracts; see [Usage](/kernel/components/layout/usage) to get started and [Vanilla](/kernel/packages/vanilla) for mounting and session management.
 
 {/* @include kernel/components/layout/reference/generated */}

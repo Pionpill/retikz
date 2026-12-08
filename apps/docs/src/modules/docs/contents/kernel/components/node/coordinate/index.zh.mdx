@@ -5,7 +5,7 @@ description: 用不可见坐标点组织辅助定位与路径汇聚
 
 `<Coordinate>` 给位置一个稳定的 `id`，但不画形状或文字。路径可以把它当端点，其它节点也能通过相对、偏移、比例或锚点定位引用它。
 
-先阅读[基础用法](/kernel/components/node/usage)，再按本页组织辅助位置。
+先阅读[使用指南](/kernel/components/node/usage)，再按本页组织辅助位置。
 
 ## 接入方式
 
@@ -94,7 +94,7 @@ const ir: IRScene = {
     },
   ],
 };
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 </DocTab>
@@ -123,9 +123,7 @@ Coordinate 的方向与角度 anchor 都退化到中心；它也不提供文字�
 
 </Comparison>
 
-## 例子
-
-### 命名虚拟锚点
+## 命名虚拟锚点
 
 用 coordinate 命名一个虚拟中心，让多个节点围绕它定位、多条 path 终止于它。浅色坐标轴固定在世界原点；通过面板调整 hub 的 `position` 与节点的 `distance`，观察 hub 相对原点移动、所有引用一起更新。
 
@@ -137,7 +135,7 @@ Coordinate 的方向与角度 anchor 都退化到中心；它也不提供文字�
 
 上面 4 个节点用 `position={{ of: 'hub', ... }}` 引用同一个 hub；移动 hub 整组节点都跟着移。
 
-### 命名拐点汇聚
+## 命名拐点汇聚
 
 流程图里多条 path 可以在一个虚拟点汇合。调整 junction 的 `position`，观察三条 path 始终经过这个没有形状和文字的 Coordinate。
 
@@ -147,7 +145,7 @@ Coordinate 的方向与角度 anchor 都退化到中心；它也不提供文字�
   defaultSourceFile="coordinate-fold-junction.preview.tsx"
 />
 
-### 偏移定位链
+## 偏移定位链
 
 Coordinate 用 `{ of, offset }` 派生下一个 coordinate——靠一个根 coordinate 驱动整组节点的相对位置，移动根点其它点全跟着走。浅色坐标轴固定在世界原点；用控件移动根点或调整水平步长，观察整组位移与偏移沿引用链传播：
 
@@ -157,7 +155,7 @@ Coordinate 用 `{ of, offset }` 派生下一个 coordinate——靠一个根 coo
   defaultSourceFile="coordinate-offset-chain.preview.tsx"
 />
 
-### 比例定位
+## 比例定位
 
 `{ between: [A, B], fraction }` 在 A、B 之间按 `fraction`（0..1）取点——`lerp(A, B, fraction)`。面板实际移动的是不可见的 Coordinate Q，橙色 q 只是引用 Q 的可视标记；端点变化时 Q 仍自动保持比例。
 
@@ -169,11 +167,11 @@ Coordinate 用 `{ of, offset }` 派生下一个 coordinate——靠一个根 coo
   defaultSourceFile="coordinate-between.preview.tsx"
 />
 
-> `fraction` 严格 [0,1]（外插暂不支持）；端点引用未定义节点时，Coordinate / Node 位置解析失败抛错、path `Step.to` 发 warn 跳过——与其它定位形态同口径。
-
 ## 错误与限制
 
 定位引用的对象必须已完成布局并登记（通常是前面声明的同级对象）；路径端点可以引用后声明的同级 Coordinate。Coordinate 不输出图元，不撑大自动视框；命名方位与角度锚点都落在中心，边上比例点需要真实边界，不能用于 Coordinate。
+
+`between` 的 `fraction` 严格限定在 `[0, 1]`（不支持外插）；端点引用未定义节点时，Coordinate / Node 位置解析失败直接抛错，路径 `Step.to` 则发出警告并跳过。
 
 ## 相关属性
 
@@ -210,7 +208,11 @@ Coordinate 不支持 Node 专属的自身锚点对齐。`,
 
 <LinkedSections
   items={[
-    { title: '扩展用法', description: '选择定位方式、锚点与连接面', url: '/kernel/components/node/extend' },
+    {
+      title: '使用指南',
+      description: '创建节点、配置外观尺寸与选择定位、锚点和连接面',
+      url: '/kernel/components/node/usage',
+    },
     { title: '实现原理', description: '理解尺寸、文字和引用的处理过程', url: '/kernel/components/node/mechanism' },
     { title: 'API 参考', description: '查询公开入口、类型与扩展契约', url: '/kernel/components/node/reference' },
   ]}

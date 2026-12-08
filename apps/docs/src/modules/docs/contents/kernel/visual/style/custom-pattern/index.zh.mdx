@@ -3,21 +3,27 @@ title: 自定义图案
 description: 自定义图案通过 PatternDefinition 生成重复单元，使用方式仍是普通 pattern paint。
 ---
 
-## 定义与注册
+内置 `lines`、`dots` 与 `grid` 无法表达所需纹理时，可以用 `definePattern` 注册新的重复单元。IR 只保存 `shape` 名称与样式参数；生成单元的 `emit` 函数留在运行时。
 
-从 `@retikz/core` 导入 definePattern。定义提供 name、可选 defaultSize 和 emit；emit 接收已经解析的尺寸、颜色与线型，返回局部坐标中的 ScenePrimitive。
+## 适用边界
 
-`defaultSize` 必须为有限正数；`definePattern` 在定义时校验，非法值会立即抛错。直接提供定义对象时，由作者保证满足同一约束。
+先阅读 [pattern · 图案](/kernel/visual/style/pattern)。仅调整间距、角度、颜色、虚线或周期线条时，直接使用内置图案；只有需要全新的重复单元几何时，才注册 `PatternDefinition`。
 
-下面定义 cross，将它传给 Layout.compile.patterns，并通过 fill.shape 引用同一名称。
+## 最小闭环
+
+下面定义 `cross` 图案，通过 `<Layout compile={{ patterns }}>` 注入，并在 `style.fill` 中按名称引用。展开源码可查看完整定义与消费闭环。
 
 <ComponentPreview files="custom-pattern-basic" size="sm" />
 
-React 使用 `compile={{ patterns: [cross] }}`；Vanilla 在 mount / compileToScene 的 `compile: { patterns: [cross] }` 中注入。Core 编译时使用 CompileOptions.patterns。定义属于宿主配置，不能把 emit 函数写进 IR。
+## 定义能力
 
-## 控制重复周期
+从 `@retikz/core` 导入 `definePattern`。定义提供 `name`、可选 `defaultSize` 和 `emit`：`emit` 接收已经解析的尺寸、颜色与线型，返回局部坐标中的 `ScenePrimitive`。
 
-返回几何 iterable 时周期等于 context.size。若基础间距与最终重复周期不同，返回 `{ tileSize, motif }`；tileSize 必须是有限正数。可用 context.round 保持精度一致。
+`defaultSize` 必须为有限正数；`definePattern` 在定义时校验，非法值会立即抛错。直接提供定义对象时，由作者保证满足同一约束。
+
+### 控制重复周期
+
+返回几何 iterable 时，重复周期等于 `context.size`。若基础间距与最终重复周期不同，返回 `{ tileSize, motif }`；`tileSize` 必须是有限正数。可用 `context.round` 保持坐标精度一致。
 
 <ComponentPreview
   files={['custom-pattern-size', 'custom-pattern-size.preview.tsx']}
@@ -26,24 +32,82 @@ React 使用 `compile={{ patterns: [cross] }}`；Vanilla 在 mount / compileToSc
   defaultSourceFile="custom-pattern-size.preview.tsx"
 />
 
+## 注入与使用
+
+React 通过 `<Layout compile={{ patterns }}>` 注入，Vanilla 通过 `mountSceneView` 或 `compileToScene` 的 `compile.patterns` 注入，Core 使用 `CompileOptions.patterns`。定义属于宿主配置，不能把 `emit` 函数写进 IR。
+
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React">
+
+```tsx
+import { Layout, Node } from '@retikz/react';
+import { cross } from './cross-pattern';
+
+<Layout compile={{ patterns: [cross] }}>
+  <Node
+    position={[0, 0]}
+    layout={{ minimumSize: 80 }}
+    style={{ fill: { kind: 'pattern', shape: 'cross', color: 'steelblue', size: 12 } }}
+  />
+</Layout>;
+```
+
+</DocTab>
+<DocTab value="vanilla" label="Vanilla">
+
+```ts
+import { node, scene } from '@retikz/vanilla';
+import { mountSceneView } from '@retikz/vanilla/dom';
+import { cross } from './cross-pattern';
+
+const input = scene({
+  children: [
+    node({
+      position: [0, 0],
+      layout: { minimumSize: 80 },
+      style: { fill: { kind: 'pattern', shape: 'cross', color: 'steelblue', size: 12 } },
+    }),
+  ],
+});
+const view = mountSceneView(document.getElementById('diagram')!, input, {
+  compile: { patterns: [cross] },
+});
+// 容器移除前释放资源
+// view.dispose();
+```
+
+</DocTab>
+</DocTabs>
+
 ## 错误与限制
 
-名称必须在当前编译 registry 中可用。重复单元复用 ScenePrimitive 的几何、已度量文本、动画和有限嵌套内容；不接受 DOM、函数或未度量文本。Pattern 输出不得携带 `resources`、`clipRef` 或 `resourceRef`，违规会在输出边界报错。用户注册 Pattern 后，通过输入的 `fill` / `stroke` 使用，由编译器生成资源。已类型化的定义作者负责满足基础图元契约；emit 异常保留原始原因。
+名称必须在当前编译 registry 中可用。重复单元复用 `ScenePrimitive` 的几何、已度量文本、动画和有限嵌套内容；不接受 DOM、函数或未度量文本。Pattern 输出不得携带 `resources`、`clipRef` 或 `resourceRef`，违规会在输出边界报错。用户注册 Pattern 后，通过输入的 `fill` / `stroke` 使用，由编译器生成资源。已类型化的定义作者负责满足基础图元契约；`emit` 异常保留原始原因。
 
-资源动画共享场景时钟，各宿主独立控制播放起点，同一宿主内的 tile 共享播放状态。局部 id 不创建独立更新节点，每个 tile 也不创建命中目标。background、方向样式和周期样式由定义按需要消费，收到参数并不意味着编译器会自动替自定义图案绘制它们。
+资源动画共享场景时钟，各宿主独立控制播放起点，同一宿主内的 tile 共享播放状态。局部 `id` 不创建独立更新节点，每个 tile 也不创建命中目标。`background`、方向样式和周期样式由定义按需要消费，收到参数并不意味着编译器会自动替自定义图案绘制它们。
 
 ## 相关属性
 
-这里只列本页用到的入口，完整声明见[API](/kernel/visual/style/reference)。
+以下列出定义与注册自定义图案的核心入口；完整字段与类型见 [API 参考](/kernel/visual/style/reference#图案)。
 
 <ComponentProps
   items={[
     {
+      name: 'definePattern',
+      kind: 'function',
+      type: '(def: PatternDefinition) => PatternDefinition',
+      description: '校验 `defaultSize` 等静态约束并返回可注册的图案定义。',
+    },
+    {
+      name: 'PatternDefinition',
+      kind: 'type',
+      type: 'PatternDefinition',
+      description: '包含 `name`、可选 `defaultSize` 与 `emit(context)`，返回 motif iterable 或 `{ tileSize, motif }`。',
+    },
+    {
       name: 'compile.patterns',
       kind: 'property',
-      type: 'Array<PatternDefinition>',
-      description:
-        '每项提供 name、可选 defaultSize 和 emit(context)；emit 返回 motif iterable 或 { tileSize, motif }。',
+      type: 'ReadonlyArray<PatternDefinition>',
+      description: '在 React `<Layout compile>`、Vanilla `mountSceneView` / `compileToScene` 或 Core 中注入图案定义。',
     },
   ]}
 />
@@ -52,9 +116,16 @@ React 使用 `compile={{ patterns: [cross] }}`；Vanilla 在 mount / compileToSc
 
 <LinkedSections
   items={[
-    { title: 'pattern · 图案', url: '/kernel/visual/style/pattern' },
-    { title: '实现原理', url: '/kernel/visual/style/mechanism#pattern-图案' },
-    { title: 'API 参考', url: '/kernel/visual/style/reference' },
-    { title: 'API 参考', url: '/kernel/visual/style/reference#图案' },
+    { title: 'pattern · 图案', description: '内置线条、圆点与网格图案的基础用法', url: '/kernel/visual/style/pattern' },
+    {
+      title: '实现原理',
+      description: '了解图案资源复用与周期单元如何编译到后端',
+      url: '/kernel/visual/style/mechanism#pattern-图案',
+    },
+    {
+      title: 'API 参考',
+      description: '查询图案配置字段、类型定义与 Schema',
+      url: '/kernel/visual/style/reference#图案',
+    },
   ]}
 />

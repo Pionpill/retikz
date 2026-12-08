@@ -5,7 +5,9 @@ description: 'The three retikz expression layers: DSL for authors, IR for declar
 
 retikz turns the DSL (React components or Vanilla JS) into IR first, then compiles IR into Scene. The DSL optimizes authoring, IR preserves what you intend to draw, and Scene preserves what a renderer needs to draw.
 
-<ComponentPreview files="layers-pipeline" size="sm" hideCode />
+Trace how multiple authoring inputs converge into one IR and compile into Scene below:
+
+<ComponentPreview files="layers-pipeline" mode="simple" type="flow" />
 
 ## Three Layers
 
@@ -25,20 +27,20 @@ Kernel preserves basic drawing semantics; Sugar expands into those expressions d
 
 ## Packages
 
-Kernel currently contains nine packages released together. Choose an entry for your task; the package manager installs its dependencies.
+Kernel currently contains eight packages released together. Choose an entry for your task; the package manager installs its dependencies.
 
-| Package              | Responsibility                                                     |
-| -------------------- | ------------------------------------------------------------------ |
-| `@retikz/foundation` | Shared atomic contracts and base schemas                           |
-| `@retikz/math`       | Dependency-free geometry and numerical algorithms                  |
-| `@retikz/reconciler` | Full and incremental compilation, caching, and output transactions |
-| `@retikz/core`       | Shared IR, Scene, and compilation                                  |
-| `@retikz/render`     | SVG / Canvas output                                                |
-| `@retikz/vanilla`    | Framework-free input and host integration                          |
-| `@retikz/react`      | React components and lifecycle integration                         |
-| `@retikz/tex`        | Optional LaTeX formula integration                                 |
+| Package              | Responsibility                                                       |
+| -------------------- | -------------------------------------------------------------------- |
+| `@retikz/foundation` | Shared atomic contracts and base schemas                             |
+| `@retikz/math`       | Dependency-free geometry and numerical algorithms                    |
+| `@retikz/reconciler` | Full and incremental compilation, caching, and output transactions   |
+| `@retikz/core`       | Shared IR, Scene, and compilation                                    |
+| `@retikz/render`     | SVG / Canvas output                                                  |
+| `@retikz/vanilla`    | Shared authoring ergonomics plus compile and render host foundation  |
+| `@retikz/react`      | Thin React adapter for JSX collection and component lifecycle wiring |
+| `@retikz/tex`        | Optional LaTeX formula integration                                   |
 
-Browser applications usually start with React or Vanilla. Consult the package documentation before adding other direct dependencies.
+Browser applications usually start with React or Vanilla (`@retikz/react` builds on `@retikz/vanilla` to share input normalization and runtime sessions). Consult the package documentation before adding other direct dependencies.
 
 ## Further reading
 
@@ -50,7 +52,7 @@ Browser applications usually start with React or Vanilla. Consult the package do
       url: '/kernel/packages/core/compilation',
     },
     {
-      title: 'Schema',
+      title: 'Layout API Reference',
       description: 'Look up IR fields per entity: Node / Path / Step / Coordinate / Scope',
       url: '/kernel/components/layout/reference',
     },
@@ -65,8 +67,8 @@ Browser applications usually start with React or Vanilla. Consult the package do
       url: '/kernel/packages/render/overview',
     },
     {
-      title: 'Draw',
-      description: 'Draw connections, curves, shapes, and edge labels with the way array',
+      title: 'Path',
+      description: 'Draw connections, curves, shapes, and edge labels with Draw and Path / Step',
       url: '/kernel/components/path/usage',
     },
   ]}

@@ -1,9 +1,9 @@
 ---
-title: shape · Node shapes
-description: Choose built-in Core node shapes and configure content sizing, corners and anchors
+title: Node shapes
+description: Choose built-in Core node shapes and configure content sizing, corners, and anchors
 ---
 
-Building on [basic usage](/kernel/components/node/usage), `shape` controls the visual outline, content sizing and default connection boundary. Core includes rectangle, ellipse and polygon; circle and diamond are presets of ellipse and polygon. For outlines alone, see [Path shape drawing](/library/standard/shape/circle-ellipse).
+Building on [Usage](/kernel/components/node/usage), `shape` controls the visual outline, content sizing, and default connection boundary. Core includes rectangle, ellipse, and polygon; circle and diamond are presets of ellipse and polygon. For outlines alone, see [Path shape drawing](/library/standard/shape/circle-ellipse).
 
 ## Using this topic
 
@@ -48,7 +48,7 @@ export default Demo;
 </DocTab>
 <DocTab value="vanilla-api" label="Vanilla API">
 
-```tsx
+```ts
 import { node, scene } from '@retikz/vanilla';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -59,7 +59,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input);
 </DocTab>
 <DocTab value="vanilla-ir" label="Vanilla + IR">
 
-```tsx
+```ts
 import type { IRScene } from '@retikz/core';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -68,7 +68,7 @@ const ir: IRScene = {
   type: 'scene',
   children: [{ type: 'node', shape: 'circle', id: 'a', position: [0, 0], text: 'Hello' }],
 };
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 </DocTab>
@@ -79,15 +79,6 @@ Call `view.dispose()` before removing the Vanilla mount container.
 ## Rectangle
 
 An omitted `shape` inherits `Scope.defaults.node.shape`, falling back to a rectangle when no inherited value exists. Use `shape="rectangle"` to override inheritance. Text, padding, and size constraints determine the rectangle boundary.
-
-```tsx
-import { Node } from '@retikz/react';
-```
-
-```tsx
-<Node position={[0, 0]}>label</Node>
-<Node position={[0, 0]} shape={{ type: 'rectangle', params: { cornerRadius: 10 } }}>rounded</Node>
-```
 
 The playground fixes the target rectangle at the origin. Adjust `cornerRadius` to compare sharp and rounded boundaries, then move the source with the orbit angle and distance; automatic clipping lands on the real boundary, while named and numeric anchors provide stable explicit positions.
 
@@ -109,16 +100,7 @@ Round corners with the top-level `cornerRadius`, or with `shape={{ type:'rectang
 
 When you need a circular / elliptical node rather than a line (to hold text, to be referenced by a connection), set `shape` on `<Node>`.
 
-```tsx
-import { Node } from '@retikz/react';
-```
-
-```tsx
-<Node position={[0, 0]} shape="circle">label</Node>
-<Node position={[0, 0]} shape="ellipse">label</Node>
-```
-
-Switch between `circle` and `ellipse` in the playground: the former is the isotropic `circumscribe:'equal'` preset, while the latter defaults to circumscribing "text + padding" by scaling each axis by √2. Adjust the orbit angle and distance to move the source; keep automatic clipping or choose a named or numeric anchor to compare endpoint placement on both boundaries.
+Switch between `circle` and `ellipse` in the playground: the former is the isotropic `circumscribe: 'equal'` preset, while the latter defaults to circumscribing "text + padding" by scaling each axis by √2. Adjust the orbit angle and distance to move the source; keep automatic clipping or choose a named or numeric anchor to compare endpoint placement on both boundaries.
 
 <ComponentPreview
   files={['circle-ellipse-node-connection-playground', 'circle-ellipse-node-connection-playground.preview.tsx']}
@@ -137,17 +119,7 @@ The center and 8 directional anchors (`center` / `top` …) still apply. See [No
 
 ## Polygon / Diamond
 
-When you need a polygon **node** (to hold text, to be referenced by a connection) rather than a line, set `shape={{ type:'polygon', params }}` on `<Node>`. The boundary takes the regular polygon that circumscribes "text + padding", sized by the text.
-
-```tsx
-import { Node } from '@retikz/react';
-```
-
-```tsx
-<Node position={[0, 0]} shape={{ type: 'polygon', params: { sides: 6 } }}>label</Node>
-<Node position={[0, 0]} shape="diamond">label</Node>
-<Node position={[0, 0]} shape={{ type: 'diamond', params: { aspectRatio: 1.8 } }}>label</Node>
-```
+When you need a polygon **node** (to hold text, to be referenced by a connection) rather than a line, set `shape={{ type: 'polygon', params }}` on `<Node>`. The boundary takes the regular polygon that circumscribes "text + padding", sized by the text.
 
 The playground compares a hexagon with the `diamond` preset in one scene; the string `diamond` remains a regular diamond, while the object form accepts `aspectRatio` to control its width-to-height ratio. Select the hexagon to adjust `cornerRadius`, then move the source with the orbit angle and distance to see automatic clipping follow sharp or rounded contours and compare it with named or numeric anchors.
 
@@ -175,7 +147,7 @@ Stars, sectors, contours, crosses, cylinders and other optional shapes come from
 
 ## Related props
 
-[Complete API reference](/kernel/components/node/reference)
+The following prop is used directly on this page. See the [API reference](/kernel/components/node/reference) for the full contract.
 
 <ComponentProps
   items={[
@@ -183,9 +155,9 @@ Stars, sectors, contours, crosses, cylinders and other optional shapes come from
       name: 'shape',
       kind: 'property',
       type: 'string | { type: string; params?: JsonObject }',
-      defaultValue: "'rectangle'",
+      defaultValue: 'Scope.defaults.node.shape → rectangle',
       description:
-        'Use a name without required parameters, or `{ type, params }`. Supports rectangle, ellipse, polygon and the circle and diamond presets. Inherits Scope defaults before falling back',
+        'Use a name without required parameters, or `{ type, params }`. Supports rectangle, ellipse, polygon, and the circle and diamond presets; inherits Scope defaults before falling back.',
     },
   ]}
 />
@@ -194,8 +166,25 @@ Stars, sectors, contours, crosses, cylinders and other optional shapes come from
 
 <LinkedSections
   items={[
-    { title: 'Basic usage', url: '/kernel/components/node/usage' },
-    { title: 'Implementation', url: '/kernel/components/node/mechanism' },
-    { title: 'API reference', url: '/kernel/components/node/reference' },
+    {
+      title: 'Usage',
+      description: 'Create nodes, configure sizing and styling, and choose positions, anchors, and connection surfaces',
+      url: '/kernel/components/node/usage',
+    },
+    {
+      title: 'Custom shapes',
+      description: 'Define and register a new node shape',
+      url: '/kernel/components/node/custom-shape',
+    },
+    {
+      title: 'Implementation',
+      description: 'Understand sizing, text, and reference timing',
+      url: '/kernel/components/node/mechanism',
+    },
+    {
+      title: 'API reference',
+      description: 'Look up public entries, types, and extension contracts',
+      url: '/kernel/components/node/reference',
+    },
   ]}
 />

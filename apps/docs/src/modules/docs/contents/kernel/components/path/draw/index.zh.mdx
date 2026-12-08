@@ -3,7 +3,7 @@ title: Draw · 路径写法
 description: 用目标、算子和相对坐标描述 Draw 的路径走向
 ---
 
-用目标和算子描述连接路线；首次绘图请先阅读[基础用法](/kernel/components/path/usage)。
+用目标和算子描述连接路线；首次绘图请先阅读[使用指南](/kernel/components/path/usage)。
 
 ## 接入方式
 
@@ -96,7 +96,7 @@ const ir: IRScene = {
     },
   ],
 };
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 </DocTab>
@@ -104,11 +104,12 @@ const view = mount(document.getElementById('diagram')!, ir);
 
 <ComponentAlert
   type="tip"
-  title="Draw 只是一层简写"
+  title="Draw 与 way 都是语法简写"
   description={
     <>
-      <code>Draw</code> 是 React 提供的语法糖，Core 的 IR 里没有 <code>Draw</code>。React 会把 <code>{'<Draw>'}</code>{' '}
-      转为底层 <code>{'<Path>'}</code>，再由 Path 的规范化流程把 <code>way</code> 解析成 steps；直接写 IR 时使用{' '}
+      Core 的 IR 里没有 <code>Draw</code> 或 <code>way</code>。React 的 <code>{'<Draw>'}</code> /{' '}
+      <code>{'<Path way>'}</code> 与 Vanilla 的 <code>path({'{ way }'})</code> 共享同一套 <code>parseWay</code>{' '}
+      规范化逻辑，都会把 <code>way</code> 展开为底层 <code>path</code> 与 <code>step</code>；直接写 IR 时使用{' '}
       <code>path</code>。
     </>
   }
@@ -131,7 +132,7 @@ const view = mount(document.getElementById('diagram')!, ir);
 
 ## 单轴连接
 
-`{ horizontalTo }` 只连接到目标 x，`{ verticalTo }` 只连接到目标 y；两者各自产生一个 `axis-line` Step，不像 `-\|` / `\|-` 那样发出两段。方向按当前 Scope 的局部坐标轴解释。
+`{ horizontalTo }` 只连接到目标 x，`{ verticalTo }` 只连接到目标 y；两者各自产生一个 `axis-line` Step，不像 `'-|'` / `'|-'`（`DrawWay.Hv` / `DrawWay.Vh`）那样发出两段。方向按当前 Scope 的局部坐标轴解释。
 
 ```tsx
 <Draw way={[[0, 0], { horizontalTo: [100, 60] }]} />
@@ -144,7 +145,7 @@ const view = mount(document.getElementById('diagram')!, ir);
 
 ## 折角
 
-切换四种折角方向，观察蓝色路径经过一个或两个正交转折点。选择 `-\|-` / `\|-\|` 后可用 `fraction` 在 `0..1` 内移动中间腿，默认 `0.5`；灰色 dotted 直线只标出两个端点的直接连接。
+切换四种折角方向，观察蓝色路径经过一个或两个正交转折点。选择 `'-|-'` / `'|-|'`（`DrawWay.Hvh` / `DrawWay.Vhv`）后可用 `fraction` 在 `0..1` 内移动中间腿，默认 `0.5`；灰色 dotted 直线只标出两个端点的直接连接。
 
 <Comparison target="tikz" title="折角写法">
 
@@ -195,9 +196,9 @@ const view = mount(document.getElementById('diagram')!, ir);
     {
       name: 'DrawWay',
       kind: 'constant',
-      type: 'typeof DrawWay',
+      type: "{ Cycle, Hv: '-|', Vh: '|-', Hvh: '-|-', Vhv: '|-|', Relative, Accumulate }",
       description:
-        '`Cycle` 闭合回起点；`Hv = -|`、`Vh = |-`、`Hvh = -|-`、`Vhv = |-|` 分别表示四种折角方向。`Relative` 与 `Accumulate` 只能作为 `{ position, type }` 的 `type`：前者不推进游标，后者把游标移到本段终点',
+        '`Cycle` 闭合回起点；`Hv`、`Vh`、`Hvh`、`Vhv` 分别表示四种折角方向。`Relative` 与 `Accumulate` 只能作为 `{ position, type }` 的 `type`：前者不推进游标，后者把游标移到本段终点。',
     },
   ]}
 />
@@ -207,7 +208,7 @@ const view = mount(document.getElementById('diagram')!, ir);
 <LinkedSections
   items={[
     {
-      title: '基础用法',
+      title: '使用指南',
       description: '从连接两个节点开始，选择 Draw 或 Path 并设置基本路径外观',
       url: '/kernel/components/path/usage',
     },

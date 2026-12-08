@@ -3,12 +3,6 @@ title: API 参考
 description: 查询节点家族的 React、Vanilla、形状与连接面扩展公开 API
 ---
 
-节点标签显式 opacity 覆盖节点的整体透明度；省略时继承。混排片段再乘有效标签值。pin 可独立覆盖透明度、阴影与混合模式。路径型 Shape 可消费实例 fillRule；矩形和椭圆不消费此字段。
-
-本页从公开包入口生成：React 的 Node、Text、Coordinate 与 Props，Vanilla 的 node、coordinate 与输入类型，以及 Core 的节点类型、形状与连接面定义和注册入口。共享事件上下文见[水合](/kernel/packages/render/hydration)，持久化字段见下方 Schema 页签。首次调用见[基础用法](/kernel/components/node/usage)。
-
-Node 的 `shape`、`boundary`、`rotate`、`scale` 省略时先继承 `Scope.defaults.node`。React 属性表中的默认值描述组件最终回退值；Schema 推导及继承的字段只列 Schema `.default()` 实际声明的默认值。继承和编译阶段的回退行为见字段说明与 Schema 页签。
-
-定义与节点内外间距写法相同的字段时，使用 `@retikz/core` 的 `BoxSpacingValueSchema`。数字应用于四边；对象中，单边值优先于对应轴的 `x` 或 `y`，轴值优先于 `default`。只接受对象写法时，使用 `BoxSpacingSchema`。
+本页自动汇集节点家族的公开入口：React 的 `Node` / `Text` / `Coordinate` 与 Props、Vanilla 的 `node` / `coordinate` 与输入类型、Core 的形状与连接面扩展契约及持久化 Schema。首次使用见[使用指南](/kernel/components/node/usage)，共享事件上下文见[水合](/kernel/packages/render/hydration)。
 
 {/* @include kernel/components/node/reference/generated */}

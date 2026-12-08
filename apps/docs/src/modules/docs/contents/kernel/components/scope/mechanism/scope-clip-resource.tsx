@@ -1,17 +1,27 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { BuiltinRelationRole } from '@retikz/graph';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import {
+  LogicFigureEntityKind,
+  LogicFigureRelationKind,
+  logicFigureGraphProps,
+  logicFigureRelationKinds,
+} from '@/modules/docs/components/logic-figure';
 
 import { scopeClipResourceI18n } from './scope-clip-resource.i18n';
-import { scopeFlowDefaults, scopeFlowText } from './scope-flow';
 
 /** 裁剪流程图的语言 */
 export type ScopeClipResourceProps = Readonly<{ lang?: Lang }>;
 
-/** 用两个对齐的阶段区分几何生成和资源输出 */
+const lines = (pair: readonly [string, string]) => [
+  { text: pair[0], font: { size: 13 } },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+];
+
+/** 展示裁剪声明经统一注册表 lower 为路径，去重登记资源并挂接到 Scene 分组 */
 const ScopeClipResource: FC<ScopeClipResourceProps> = props => {
   const { lang = 'zh' } = props;
   const t = scopeClipResourceI18n[lang];
@@ -19,45 +29,60 @@ const ScopeClipResource: FC<ScopeClipResourceProps> = props => {
   return (
     <PreviewFlowDiagram
       {...logicFigureGraphProps()}
-      defaultFlow={scopeFlowDefaults}
+      relationKinds={logicFigureRelationKinds}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
-      <FlowLayout id="clip-stages" kind="linear" direction="right" gap={58} align="start">
-        <FlowGroup id="clip-geometry" caption={{ title: { text: t.stages[0] } }}>
-          <FlowLayout id="clip-generation" kind="linear" direction="down" gap={36} itemWidth="match-largest">
-            <FlowEntities
-              items={(['schema', 'lower'] as const).map(id => ({
-                id,
+      <FlowLayout id="clip-stages" kind="linear" direction="right" align="center">
+        <FlowEntities items={[{ id: 'schema', role: 'activity', text: lines(t.schema) }]} />
+
+        <FlowLayout
+          id="lower-col"
+          kind="linear"
+          direction="down"
+          gap={18}
+          align="center"
+          excludeFromBounds={['registry']}
+        >
+          <FlowEntities
+            items={[
+              {
+                id: 'lower',
                 role: 'activity',
-                text: scopeFlowText(t.nodes[id]),
-              }))}
-            />
-          </FlowLayout>
-        </FlowGroup>
-        <FlowGroup id="clip-output" caption={{ title: { text: t.stages[1] } }}>
-          <FlowLayout id="clip-assembly" kind="linear" direction="down" gap={36} itemWidth="match-largest">
-            <FlowEntities
-              items={[
-                { id: 'store', role: 'activity', text: scopeFlowText(t.nodes.store) },
-                {
-                  id: 'assemble',
-                  role: 'activity',
-                  kind: LogicFigureEntityKind.Important,
-                  text: scopeFlowText(t.nodes.assemble),
-                },
-              ]}
-            />
-          </FlowLayout>
-        </FlowGroup>
+                kind: LogicFigureEntityKind.Important,
+                text: lines(t.lower),
+              },
+              {
+                id: 'registry',
+                role: 'activity',
+                kind: LogicFigureEntityKind.Secondary,
+                text: lines(t.registry),
+              },
+            ]}
+          />
+        </FlowLayout>
+
+        <FlowEntities
+          items={[
+            { id: 'store', role: 'activity', text: lines(t.store) },
+            { id: 'assemble', role: 'activity', text: lines(t.assemble) },
+          ]}
+        />
       </FlowLayout>
       <FlowRelations
         items={[
           { source: 'schema', target: 'lower' },
-          { source: 'lower', target: 'store', routing: { kind: 'orthogonal' } },
+          {
+            source: 'registry',
+            target: 'lower',
+            role: BuiltinRelationRole.Dependency,
+            kind: LogicFigureRelationKind.Secondary,
+          },
+          { source: 'lower', target: 'store' },
           { source: 'store', target: 'assemble' },
         ]}
       />
     </PreviewFlowDiagram>
   );
 };
+
 export default ScopeClipResource;

@@ -1,51 +1,87 @@
 import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { BuiltinRelationRole } from '@retikz/graph';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import {
+  LogicFigureEntityKind,
+  LogicFigureRelationKind,
+  logicFigureGraphProps,
+  logicFigureRelationKinds,
+} from '@/modules/docs/components/logic-figure';
 
 import { drawAnatomyI18n } from './draw-anatomy.i18n';
 
 /** 绘制关系图的语言 */
 export type DrawAnatomyProps = Readonly<{ lang?: Lang }>;
 
-/** 简写、路径动作与装饰的职责关系 */
+const lines = (pair: readonly [string, string]) => [
+  { text: pair[0], font: { size: 13 } },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+];
+
+/** 展示 Draw/way 与 Step 汇入统一 Path，以及随路径附着的箭头、标记与标签 */
 const DrawAnatomy: FC<DrawAnatomyProps> = props => {
   const { lang = 'zh' } = props;
-  const i18n = drawAnatomyI18n[lang];
+  const t = drawAnatomyI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
-      <FlowLayout
-        kind="grid"
-        id="draw-anatomy"
-        placements={[
-          ['way', 'draw', 'path'],
-          ['step', 'arrow', 'label'],
-        ]}
-      >
+    <PreviewFlowDiagram
+      {...logicFigureGraphProps()}
+      relationKinds={logicFigureRelationKinds}
+      style={{ maxWidth: '100%', height: 'auto' }}
+    >
+      <FlowLayout id="draw-anatomy" kind="linear" direction="right" align="center">
+        <FlowLayout id="path-entries" kind="linear" direction="down" gap={16} itemWidth="match-largest">
+          <FlowEntities
+            items={[
+              { id: 'draw', role: 'activity', text: lines(t.draw) },
+              { id: 'step', role: 'activity', text: lines(t.step) },
+            ]}
+          />
+        </FlowLayout>
+
         <FlowEntities
-          items={[
-            { id: 'way', role: 'state', text: i18n.way },
-            { id: 'draw', role: 'activity', text: i18n.draw },
-            { id: 'path', role: 'state', text: i18n.path },
-            { id: 'step', role: 'state', text: i18n.step },
-            { id: 'arrow', role: 'state', text: i18n.arrow },
-            { id: 'label', role: 'state', text: i18n.label },
-          ]}
+          items={[{ id: 'path', role: 'activity', kind: LogicFigureEntityKind.Important, text: lines(t.path) }]}
         />
+
+        <FlowLayout id="path-attachments" kind="linear" direction="down" gap={12} itemWidth="match-largest">
+          <FlowEntities
+            items={[
+              { id: 'arrow', role: 'activity', kind: LogicFigureEntityKind.Secondary, text: lines(t.arrow) },
+              { id: 'mark', role: 'activity', kind: LogicFigureEntityKind.Secondary, text: lines(t.mark) },
+              { id: 'label', role: 'activity', kind: LogicFigureEntityKind.Secondary, text: lines(t.label) },
+            ]}
+          />
+        </FlowLayout>
       </FlowLayout>
       <FlowRelations
         items={[
-          { source: 'way', target: 'draw' },
-          { source: 'draw', target: 'path' },
+          { source: 'draw', target: 'path', label: t.expand },
           { source: 'step', target: 'path' },
-          { source: 'arrow', target: 'path' },
-          { source: 'label', target: 'path' },
+          {
+            source: 'path',
+            target: 'arrow',
+            role: BuiltinRelationRole.Dependency,
+            kind: LogicFigureRelationKind.Secondary,
+          },
+          {
+            source: 'path',
+            target: 'mark',
+            role: BuiltinRelationRole.Dependency,
+            kind: LogicFigureRelationKind.Secondary,
+          },
+          {
+            source: 'path',
+            target: 'label',
+            role: BuiltinRelationRole.Dependency,
+            kind: LogicFigureRelationKind.Secondary,
+          },
         ]}
       />
     </PreviewFlowDiagram>
   );
 };
+
 export default DrawAnatomy;

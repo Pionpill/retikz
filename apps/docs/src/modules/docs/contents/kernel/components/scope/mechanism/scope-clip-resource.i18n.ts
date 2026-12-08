@@ -1,28 +1,18 @@
 import type { Lang } from '@/i18n';
 
-export const scopeClipResourceI18n: Record<
-  Lang,
-  {
-    stages: readonly [string, string];
-    nodes: Record<'schema' | 'lower' | 'store' | 'assemble', readonly [string, string, string]>;
-  }
-> = {
+export const scopeClipResourceI18n = {
   zh: {
-    stages: ['生成裁剪几何 · 内置 / 自定义共用入口', '保存资源并组装 Scene'],
-    nodes: {
-      schema: ['校验裁剪描述', 'clip · JSON', 'Clip Definition.schema'],
-      lower: ['生成 Scene 路径', '已校验的裁剪声明 → 路径', 'Clip Definition.lower'],
-      store: ['登记裁剪资源', 'Scene.resources.clips', '相同路径复用同一 id'],
-      assemble: ['组装 Scene 分组', 'clipRef + children + transforms', '子图元与裁剪共享变换'],
-    },
+    schema: ['校验裁剪声明', 'clip · { kind, params }'],
+    lower: ['生成 Scene 路径', 'ClipDefinition.lower'],
+    registry: ['裁剪注册表', '内置与自定义同入口'],
+    store: ['登记裁剪资源', 'Scene.resources.clips'],
+    assemble: ['组装 Scene 分组', 'GroupPrimitive.clipRef'],
   },
   en: {
-    stages: ['Clip geometry · Built-in / custom entry', 'Resources and Scene output'],
-    nodes: {
-      schema: ['Validate clip spec', 'clip · JSON', 'Clip Definition.schema'],
-      lower: ['Produce Scene path', 'Validated clip spec → path', 'Clip Definition.lower'],
-      store: ['Register clip resource', 'Scene.resources.clips', 'Identical paths share an id'],
-      assemble: ['Assemble Scene group', 'clipRef + children + transforms', 'Children and clip share transforms'],
-    },
+    schema: ['Validate clip spec', 'clip · { kind, params }'],
+    lower: ['Produce Scene path', 'ClipDefinition.lower'],
+    registry: ['Clip registry', 'Built-in & custom unified'],
+    store: ['Register clip resource', 'Scene.resources.clips'],
+    assemble: ['Assemble Scene group', 'GroupPrimitive.clipRef'],
   },
-};
+} satisfies Record<Lang, Record<'schema' | 'lower' | 'registry' | 'store' | 'assemble', readonly [string, string]>>;

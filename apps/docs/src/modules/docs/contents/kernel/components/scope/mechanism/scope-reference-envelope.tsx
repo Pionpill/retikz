@@ -1,17 +1,27 @@
 import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { BuiltinRelationRole } from '@retikz/graph';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import {
+  LogicFigureEntityKind,
+  LogicFigureRelationKind,
+  logicFigureGraphProps,
+  logicFigureRelationKinds,
+} from '@/modules/docs/components/logic-figure';
 
-import { scopeFlowDefaults, scopeFlowText } from './scope-flow';
 import { scopeReferenceEnvelopeI18n } from './scope-reference-envelope.i18n';
 
 /** 整体引用流程的语言 */
 export type ScopeReferenceEnvelopeProps = Readonly<{ lang?: Lang }>;
 
-/** 主线发布包络，真实身份判断的例外分支向下分离 */
+const lines = (pair: readonly [string, string]) => [
+  { text: pair[0], font: { size: 13 } },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+];
+
+/** 展示子树布局汇总为包络后核对父 frame 占位身份，未覆盖时回填占位、已覆盖时保留后定义子节点 */
 const ScopeReferenceEnvelope: FC<ScopeReferenceEnvelopeProps> = props => {
   const { lang = 'zh' } = props;
   const t = scopeReferenceEnvelopeI18n[lang];
@@ -19,53 +29,88 @@ const ScopeReferenceEnvelope: FC<ScopeReferenceEnvelopeProps> = props => {
   return (
     <PreviewFlowDiagram
       {...logicFigureGraphProps()}
-      defaultFlow={{
-        ...scopeFlowDefaults,
-        entity: { style: { font: { size: 14 } }, layout: { lineHeight: 16 } },
-      }}
+      relationKinds={logicFigureRelationKinds}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
-      <FlowLayout
-        id="reference-paths"
-        kind="grid"
-        placements={[
-          ['layouts', 'envelope', 'resolved'],
-          ['placeholder', 'check', 'preserve'],
-        ]}
-        gap={{ row: 32, column: 42 }}
-      >
+      <FlowLayout id="reference-paths" kind="linear" direction="right" align="center">
         <FlowEntities
           items={[
-            { id: 'layouts', role: 'activity', text: scopeFlowText(t.nodes.layouts) },
-            { id: 'placeholder', role: 'activity', text: scopeFlowText(t.nodes.placeholder) },
-            { id: 'envelope', role: 'activity', text: scopeFlowText(t.nodes.envelope) },
-            {
-              id: 'check',
-              role: 'gateway',
-              text: t.nodes.check[0],
-              layout: { minimumSize: { width: 0, height: 0 } },
-            },
-            {
-              id: 'resolved',
-              role: 'activity',
-              kind: LogicFigureEntityKind.Important,
-              text: scopeFlowText(t.nodes.resolved),
-            },
-            { id: 'preserve', role: 'activity', text: scopeFlowText(t.nodes.preserve) },
+            { id: 'layouts', role: 'activity', text: lines(t.nodes.layouts) },
+            { id: 'envelope', role: 'activity', text: lines(t.nodes.envelope) },
           ]}
         />
+
+        <FlowLayout
+          id="check-col"
+          kind="linear"
+          direction="down"
+          gap={18}
+          align="center"
+          excludeFromBounds={['placeholder']}
+        >
+          <FlowEntities
+            items={[
+              { id: 'check', role: 'activity', text: lines(t.nodes.check) },
+              {
+                id: 'placeholder',
+                role: 'activity',
+                kind: LogicFigureEntityKind.Secondary,
+                text: lines(t.nodes.placeholder),
+              },
+            ]}
+          />
+        </FlowLayout>
+
+        <FlowLayout
+          id="outcome-col"
+          kind="linear"
+          direction="down"
+          gap={18}
+          align="center"
+          excludeFromBounds={['preserve']}
+        >
+          <FlowEntities
+            items={[
+              {
+                id: 'resolved',
+                role: 'activity',
+                kind: LogicFigureEntityKind.Important,
+                text: lines(t.nodes.resolved),
+              },
+              {
+                id: 'preserve',
+                role: 'activity',
+                kind: LogicFigureEntityKind.Secondary,
+                text: lines(t.nodes.preserve),
+              },
+            ]}
+          />
+        </FlowLayout>
       </FlowLayout>
 
       <FlowRelations
         items={[
           { source: 'layouts', target: 'envelope' },
-          { source: 'envelope', target: 'resolved' },
-          { source: 'placeholder', target: 'check' },
-          { source: 'check', target: 'resolved', label: t.edges.no },
-          { source: 'check', target: 'preserve', label: t.edges.yes },
+          { source: 'envelope', target: 'check' },
+          {
+            source: 'placeholder',
+            target: 'check',
+            role: BuiltinRelationRole.Dependency,
+            kind: LogicFigureRelationKind.Secondary,
+          },
+          { source: 'check', target: 'resolved', label: t.edges.unchanged },
+          {
+            source: 'check',
+            target: 'preserve',
+            role: BuiltinRelationRole.Dependency,
+            kind: LogicFigureRelationKind.Secondary,
+            routing: { kind: '|-' },
+            label: { text: t.edges.replaced, position: 0.72 },
+          },
         ]}
       />
     </PreviewFlowDiagram>
   );
 };
+
 export default ScopeReferenceEnvelope;

@@ -48,6 +48,7 @@ export const controlLabels = {
     bottomRight: '右下',
     showPositiveArrow: '显示正向箭头',
     tickAvoidanceDistance: '刻度避让距离',
+    categoricalHorizontal: '分类轴 · 水平标签',
   },
   en: {
     cartesianAxisPlayground: 'Cartesian Axis playground',
@@ -97,5 +98,6 @@ export const controlLabels = {
     bottomRight: 'Bottom right',
     showPositiveArrow: 'Show positive arrow',
     tickAvoidanceDistance: 'Tick avoidance distance',
+    categoricalHorizontal: 'Categorical · horizontal labels',
   },
 } as const;

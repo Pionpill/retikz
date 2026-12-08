@@ -25,12 +25,12 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
                 { value: 'descending', label: i18n.descending },
               ],
             },
-            { kind: 'range', id: 'index', label: i18n.index, defaultValue: 1, min: 0, max: 8, step: 1 },
+            { kind: 'range', id: 'index', label: i18n.index, defaultValue: 0, min: 0, max: 8, step: 1 },
           ],
         },
       ],
     }),
-    canonicalValues: { grouped: true, order: 'ascending', index: 1 },
+    canonicalValues: { grouped: true, order: 'ascending', index: 0 },
     relatedApis: ['BUILTIN_SELECTOR_OPERATION_SCHEMAS.Nth'],
   } satisfies PreviewControlContract;
 };
