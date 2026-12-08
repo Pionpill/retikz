@@ -22,7 +22,7 @@ description: 先理解 retikz 的基础设计：坐标系给出图纸语境，�
 
 下图先确定 A、B 的位置，再把三个标记放在两点之间的 25%、50%、75% 处。观察中间的 50%：它表达的是“A、B 的中点”，不是某个固定坐标。
 
-<ComponentPreview files="/kernel/components/basic/position/positioning-between" size="sm" hideCode />
+<ComponentPreview files="/kernel/components/basic/position/positioning-between" mode="simple" type="illustration" />
 
 如果把 B 移远，这三个标记仍保持各自的比例位置。A、B 的坐标确定基础位置，比例定位维护对象之间的关系；这正是本组两个章节的分工。沿路径走过长度的 50% 则是另一个问题，不能把直线上的比例点与曲线路径上的点混为一谈。
 
@@ -34,7 +34,7 @@ description: 先理解 retikz 的基础设计：坐标系给出图纸语境，�
 
 ## 阅读建议
 
-先读坐标系，建立方向和尺度；需要对齐、偏移或跟随其他对象时，再读定位。连线为什么停在节点边缘、怎样固定连接点，属于[核心概念](/kernel/components/core)，不需要在这里提前掌握。继续阅读时，先通过核心概念总览理解对象与连接的关系，再按任务进入 Node、Draw 或 Layout 的用法文档。
+连线为什么停在节点边缘、怎样固定连接点属于[核心概念](/kernel/components/core)，不需要在这里提前掌握。了解坐标系与定位后，可以继续读核心概念总览，再按任务进入 [Layout](/kernel/components/layout)、[Node](/kernel/components/node) 或 [Path](/kernel/components/path) 的用法文档。
 
 ## 章节内容
 

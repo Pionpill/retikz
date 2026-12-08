@@ -3,23 +3,25 @@ title: 坐标系
 description: retikz 使用面向屏幕的二维坐标：笛卡尔坐标 x 向右、y 向下，极坐标从 origin 按 angle / radius 推导位置；所有几何长度先用 user units 表达，再由 viewBox 映射到最终渲染尺寸。
 ---
 
-一个位置写成 `[x, y]`：x 向右增大，y 向下增大。例如 `[120, 70]` 表示从原点向右 120、向下 70。也可以用角度和距离描述圆周上的位置，称为极坐标。
+retikz 在二维屏幕坐标系中用用户单位（user units）描述所有位置与长度：既可以用笛卡尔坐标 `[x, y]` 直接定位，也可以用极坐标 `{ origin?, angle, radius }` 按角度和距离推导点位，最后由 `viewBox` 与显示尺寸映射到输出画布。
 
 ## 笛卡尔坐标
 
-笛卡尔坐标写成 `[x, y]`。retikz 跟 SVG / Canvas 一样使用屏幕坐标：x 向右增大，y 向下增大。因此 `[120, 70]` 表示从原点向右 120、向下 70。
+笛卡尔坐标写成 `[x, y]`。retikz 与 SVG / Canvas 一样采用屏幕坐标方向：x 向右增大，y 向下增大。例如 `[120, 70]` 表示从原点向右 120、向下 70。极坐标并非独立渲染语义，最终同样归约到 `[x, y]` 点。
 
-把 `[x, y]` 当成 retikz 的基础坐标形态会更容易理解后续规则：极坐标不是独立渲染语义，它只是另一种写位置的方式，最终仍会落成一个 `[x, y]` 点。
+观察下方坐标轴方向与点 `[120, 70]` 相对原点的落点：
 
-<ComponentPreview files="coordinate-system" size="sm" hideCode />
+<ComponentPreview files="coordinate-system" mode="simple" type="illustration" />
 
 如果你在照着数学图或 TikZ 教程改写，常见规则是：数学里的“向上”在 retikz 里通常要写成负 y，例如 `[0, -80]`。
 
 ## 极坐标
 
-极坐标写成 `{ origin?, angle, radius }`：先解析 origin，再沿某个角度走一段半径。它适合圆形布局、径向标注、围绕某个节点摆一圈元素，或表达“从这个点旋转偏移一段距离”。
+极坐标写成 `{ origin?, angle, radius }`：先解析 `origin`，再沿某个角度走一段半径。它适合圆形布局、径向标注、围绕某个节点摆一圈元素，或表达“从这个点旋转偏移一段距离”。
 
-<ComponentPreview files="polar-coordinate" size="md" hideCode />
+观察下方极点与角度顺时针递增的方向（`0°` 向右、`90°` 向下）：
+
+<ComponentPreview files="polar-coordinate" mode="simple" type="illustration" />
 
 | 字段     | 含义                                                             |
 | -------- | ---------------------------------------------------------------- |
@@ -27,17 +29,13 @@ description: retikz 使用面向屏幕的二维坐标：笛卡尔坐标 x 向右
 | `angle`  | 角度，单位是度；`0°` 指向 +x                                     |
 | `radius` | 半径，单位是 user units                                          |
 
-角度跟随屏幕坐标方向：`0°` 向右，`90°` 向下，`180°` 向左，`270°` 向上。也就是说，它不是数学课本里“90° 向上”的 y-up 坐标系。
+角度跟随屏幕坐标方向：`0°` 向右，`90°` 向下，`180°` 向左，`270°` 向上。也就是说，它不是数学课本里“90° 向上”的 y-up 坐标系。无论在 React 的 `position` prop 还是 Vanilla 的 `node({ position })` 中，都传入同一份对象结构：
 
-```tsx
-<Node id="O" position={[0, 0]}>O</Node>
-<Node position={{ origin: 'O', angle: 45, radius: 80 }}>45°</Node>
-```
+```ts
+// 相对节点 O，沿 45° 方向偏移 80 个用户单位
+{ origin: 'O', angle: 45, radius: 80 }
 
-`origin` 可以嵌套，用来表达链式偏移：
-
-```tsx
-// 从 A 向右 40，再从这个临时点向下 30
+// origin 可嵌套，表达链式偏移：从 A 向右 40，再向下 30
 { origin: { origin: 'A', angle: 0, radius: 40 }, angle: 90, radius: 30 }
 ```
 
@@ -57,11 +55,11 @@ description: retikz 使用面向屏幕的二维坐标：笛卡尔坐标 x 向右
 
 坐标和长度使用用户单位（user units），即图形内部的长度单位。默认显示时，1 个用户单位对应 1 个 CSS 像素；手动设置显示尺寸后可能缩放。Canvas 的屏幕像素密度只影响清晰度，不改变图内坐标。
 
-`viewBox` 决定 `<Layout>` 看到哪一块 user-unit 世界。通常省略它，使用内容边界加 padding 自动取景；显示宽高默认等于最终视框宽高，不缩放图元。
+`viewBox` 决定顶层容器（React `<Layout viewBox={...}>` / Vanilla `scene({ viewBox: ... })`）看到哪一块 user-unit 世界。通常省略它，使用内容边界加 padding 自动取景；显示宽高默认等于最终视框宽高，不缩放图元。
 
-<ComponentPreview files="viewbox" size="sm" hideCode />
+观察下方对比：左边是完整的 user units 世界，虚线框是 `viewBox` 选中的窗口，右边是最终呈现的范围：
 
-左边是完整的 user units 世界，虚线框是 `viewBox` 选中的窗口，右边示意选中范围内的内容；默认显示尺寸跟随该范围。
+<ComponentPreview files="viewbox" mode="simple" type="illustration" />
 
 | 项                 | 控制什么                                     | 例子                                          |
 | ------------------ | -------------------------------------------- | --------------------------------------------- |
@@ -69,34 +67,9 @@ description: retikz 使用面向屏幕的二维坐标：笛卡尔坐标 x 向右
 | `width` / `height` | 页面里的渲染尺寸                             | 默认跟随视框宽高                              |
 | 自动 bounds        | 未传 `viewBox` 时，由可见图元加 padding 算出 | 普通图默认用它                                |
 
-没有显式 `viewBox` 时，retikz 会根据可见 Node / Path / Group 算出 layout bounds，再加 padding。`<Coordinate>` 只是命名点，不会自己撑大 bounds；如果远处只有一个 Coordinate，没有可见图元落在那里，画面不会自动扩过去。
+没有显式 `viewBox` 时，retikz 会根据可见 Node / Path / Scope 算出 layout bounds，再加 padding。`Coordinate` 只是命名点，不会自己撑大 bounds；如果远处只有一个 Coordinate，没有可见图元落在那里，画面不会自动扩过去。
 
-大多数图不用手写 `viewBox`。当你需要固定坐标语境、对齐多张图、故意留白或裁剪时，再把它写出来。
-
-```tsx
-<Layout viewBox={{ x: -40, y: -45, width: 260, height: 170 }}>{/* children */}</Layout>
-```
-
-`viewBox` 和 `width` / `height` 是正交的：改 `width` / `height` 只改变显示缩放，不改变 `[x, y]` 的含义；改 `viewBox` 才会改变哪片内部坐标被看见。
-
-<SourceLinks
-  sources={[
-    {
-      label: '把极坐标转换为笛卡尔坐标',
-      path: 'packages/kernel/core/src/shared/geometry/polar.ts',
-      startLine: 8,
-      endLine: 30,
-    },
-    {
-      label: '在命名空间中解析位置表达',
-      path: 'packages/kernel/core/src/compile/reference/position.ts',
-    },
-    {
-      label: '选择显式 viewBox 或自动布局范围',
-      path: 'packages/kernel/reconciler/src/reconcile/reconciler.ts',
-    },
-  ]}
-/>
+大多数图不用手写 `viewBox`。当你需要固定坐标语境、对齐多张图、故意留白或裁剪时，在容器上显式传入即可。`viewBox` 和 `width` / `height` 是正交的：改 `width` / `height` 只改变显示缩放，不改变 `[x, y]` 的含义；改 `viewBox` 才会改变哪片内部坐标被看见。
 
 ## 延伸阅读
 
