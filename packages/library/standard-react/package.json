@@ -51,8 +51,8 @@
       "default": "./src/collection/index.ts"
     },
     "./block": {
-      "types": "./src/block/index.tsx",
-      "default": "./src/block/index.tsx"
+      "types": "./src/block/index.ts",
+      "default": "./src/block/index.ts"
     }
   },
   "publishConfig": {
