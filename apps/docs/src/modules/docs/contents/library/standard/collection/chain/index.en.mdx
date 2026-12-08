@@ -167,21 +167,6 @@ Both diagrams use the same content, `justify="center"`, and `branchAlign="center
 
 Layout merges blocks recursively from the inside out. A sequence aligns block baselines and takes its entries from the first block and exits from the last. A parallel block stacks branches and gathers their entries and exits. Here its entries are Bbbbbbbb and E; its exits are D and E. `branchAlign` determines how the whole block aligns with A and F: `center` uses the cross-axis midpoint, while a selected branch supplies its own baseline. Calculations use main-axis and cross-axis coordinates; downward chains swap positions and dimensions before final output.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Recursive merging, baselines, and step tracks',
-      path: 'packages/library/standard/src/collection/chain/layout.ts',
-      startLine: 1,
-    },
-    {
-      label: 'Blocks and endpoint references',
-      path: 'packages/library/standard/src/collection/chain/types.ts',
-      startLine: 1,
-    },
-  ]}
-/>
-
 ### Connections become paths
 
 Layout pairs every exit of the previous block with every entry of the next. It records endpoint cell references, connection options, and the automatic channel fraction when needed. If a block moves again, its endpoints still reference the same placement objects; no bend-point list needs updating. The figure follows A entering the two branches:
@@ -191,21 +176,6 @@ Layout pairs every exit of the previous block with every entry of the next. It r
 Once placement is complete, compilation creates private rectangular reference nodes from the final cell allocations and converts connections into ordinary Core Paths. Nodes and paths share an isolated namespace. Each path targets the whole rectangle by id, so connections work without explicit cell ids and do not fix a particular side anchor. If content is narrower than its allocated cell, connections still use the allocation boundary.
 
 `auto` generates straight paths between ordinary adjacent cells and uses the midpoint of the gap between blocks as the channel at a split or join. The fraction is relative to endpoint centers and remains unchanged by translation. Rightward chains use horizontal–vertical–horizontal routing; downward chains use vertical–horizontal–vertical routing. Explicit routes retain their drawing-coordinate directions. Core handles boundary clipping, visible paths when bends fall inside endpoint nodes, arrows, and labels. This does not provide automatic avoidance of other nodes.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Endpoint pairing and automatic channels',
-      path: 'packages/library/standard/src/collection/chain/layout.ts',
-      startLine: 1,
-    },
-    {
-      label: 'Private reference nodes and Core Paths',
-      path: 'packages/library/standard/src/collection/chain/pipeline.ts',
-      startLine: 1,
-    },
-  ]}
-/>
 
 ## API reference
 

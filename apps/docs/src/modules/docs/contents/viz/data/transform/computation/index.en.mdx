@@ -16,13 +16,6 @@ The executor separates capability preflight from data computation across four ro
 
 <ComponentPreview files="computation-overview" hideCode type="flow" size="xs" />
 
-<SourceLinks
-  sources={[
-    { label: 'Transform stages and resolution plan', path: 'packages/viz/data/src/transform/plan.ts' },
-    { label: 'Provider and executor contracts', path: 'packages/viz/data/src/execution/contract.ts' },
-  ]}
-/>
-
 ## Transform chains and schedule metadata
 
 When given an explicit `transform` array, the executor runs stages in declared order. Hosts that assemble chains from scattered declarations can inspect optional `schedule` metadata on each Definition:
@@ -170,10 +163,6 @@ For `summarize → sort` where the external provider supports only `sort`, the t
 
 Configuration inherits in order **executor defaults < host root < per-declaration**, with `mode` and `external` inherited independently. Routing is fixed during preflight; runtime exceptions, cancellations, or invalid results never trigger `hybrid` fallback.
 
-<SourceLinks
-  sources={[{ label: 'Execution modes and stage routing', path: 'packages/viz/data/src/execution/executor.ts' }]}
-/>
-
 ## Validation, cancellation, and data bindings
 
 External stages return `{ rows, model, lineage? }`, validated before the next stage runs (even empty `rows` must carry the complete `model`). Cancellation flows through `AbortSignal`.
@@ -197,15 +186,6 @@ Internally, execution spans three lifecycles behind the public `prepare → bind
 | `TransformExecutor`     | Holds registries and defaults across requests; runs whole-chain preflight via `prepare` |
 | `PreparedTransformPlan` | Fixed stage plan from one `prepare` call; `bind` can attach multiple partitions         |
 | `TransformExecution`    | Single-use execution handle; consumed on first `execute`, never retryable               |
-
-<SourceLinks
-  sources={[
-    { label: 'Semantic resolution', path: 'packages/viz/data/src/transform/parse.ts' },
-    { label: 'Executor and preflight', path: 'packages/viz/data/src/execution/executor.ts' },
-    { label: 'Prepared plan and binding', path: 'packages/viz/data/src/execution/prepared-plan.ts' },
-    { label: 'Single-use execution', path: 'packages/viz/data/src/execution/run.ts' },
-  ]}
-/>
 
 ## Related props
 

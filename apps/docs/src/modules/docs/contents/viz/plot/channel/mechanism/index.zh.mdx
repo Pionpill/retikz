@@ -54,36 +54,6 @@ Plot 下沉时先建立通道注册表，收集内置的颜色、大小、形状
   description="宿主传入的 definitions.channels 会在内置定义后合并。自定义名称不能为空、不能覆盖内置名，也不能重复；未注册的扩展绑定会报错。其余解析和交付步骤与内置通道共用，具体写法见自定义通道文档。"
 />
 
-<SourceLinks
-  sources={[
-    {
-      label: '建立运行时通道上下文',
-      path: 'packages/viz/plot/src/pipeline/expand/lower.ts',
-      startLine: 540,
-      endLine: 558,
-    },
-    {
-      label: '名称索引、完整列表与冲突检查',
-      path: 'packages/viz/plot/src/providers/channel/registry.ts',
-      startLine: 64,
-      endLine: 107,
-    },
-    { label: '检查扩展绑定名称', path: 'packages/viz/plot/src/resolve/channel/resolve.ts', startLine: 50, endLine: 67 },
-    {
-      label: 'opacity 的节点定义与交付',
-      path: 'packages/viz/plot/src/providers/channel/features/node.ts',
-      startLine: 376,
-      endLine: 394,
-    },
-    {
-      label: 'opacity 的路径定义与交付',
-      path: 'packages/viz/plot/src/providers/channel/features/path.ts',
-      startLine: 163,
-      endLine: 181,
-    },
-  ]}
-/>
-
 ## 解析绑定
 
 每个图元先取得自己的数据视图，其中 `rows` 是当前数据行，`model` 是字段模型。解析上下文还提供比例尺、分类顺序和调色方案的解析能力。通道用这些输入建立当前图元的映射，不直接修改数据。
@@ -104,29 +74,6 @@ Plot 下沉时先建立通道注册表，收集内置的颜色、大小、形状
 | 节点属性 | `layout.minimumSize: 11 × √2`        | 圆形布局  |
 
 解析结果不是全局缓存。图例收集、布局测量和最终图元生成都可能调用解析逻辑，因此 resolver 不应依赖“只执行一次”，也不应在求值时修改输入数据。
-
-<SourceLinks
-  sources={[
-    {
-      label: '上下文与按种类组装解析结果',
-      path: 'packages/viz/plot/src/resolve/channel/resolve.ts',
-      startLine: 32,
-      endLine: 145,
-    },
-    {
-      label: 'size 的字段映射与常量分支',
-      path: 'packages/viz/plot/src/providers/channel/features/node.ts',
-      startLine: 231,
-      endLine: 323,
-    },
-    {
-      label: '布局测量也会解析通道',
-      path: 'packages/viz/plot/src/resolve/scale/mark-domain.ts',
-      startLine: 210,
-      endLine: 233,
-    },
-  ]}
-/>
 
 ## 消费与交付
 
@@ -151,39 +98,6 @@ Plot 下沉时先建立通道注册表，收集内置的颜色、大小、形状
   description="通道交付使用 Kernel 已有的节点、路径或作用域属性。Plot 负责数据到这些属性的映射；后续几何解析与 SVG / Canvas 绘制由基础绘图层完成。"
 />
 
-<SourceLinks
-  sources={[
-    {
-      label: '内置图元支持的通道种类',
-      path: 'packages/viz/plot/src/providers/mark/shared/common.ts',
-
-    },
-    {
-      label: 'size 半径到节点布局的换算',
-      path: 'packages/viz/plot/src/providers/channel/features/node.ts',
-      startLine: 536,
-      endLine: 546,
-    },
-    {
-      label: '点的逐行求值与节点交付',
-      path: 'packages/viz/plot/src/providers/mark/features/point.ts',
-      startLine: 85,
-      endLine: 138,
-    },
-    {
-      label: '路径片段使用首行交付',
-      path: 'packages/viz/plot/src/providers/mark/features/path.ts',
-      startLine: 656,
-      endLine: 675,
-    },
-    {
-      label: '图层生成后的 Scope 交付',
-      path: 'packages/viz/plot/src/providers/mark/registry.ts',
-    },
-
-]}
-/>
-
 ## 位置与图例
 
 位置需要先推导比例尺，再投影为坐标，因此有独立入口。`resolveCoordinateFrame` 从坐标系定义读取 roles，创建位置绑定读取器，收集各角色的数据并解析比例尺，最终提供投影能力。图元通过投影结果确定位置，再应用视觉属性通道。
@@ -194,30 +108,6 @@ Plot 的位置编码使用 `x / y / z`；极坐标改变这些角色的解释方
 
 `size` 的字段绑定返回 descriptor，因此可以生成大小图例；常量绑定只返回固定半径，不产生 descriptor，也就没有数据范围可供图例使用。若仍显式请求缺少 descriptor 的 size 图例，下沉会报错。
 
-<SourceLinks
-  sources={[
-    { label: '从坐标系角色创建位置绑定读取器', path: 'packages/viz/plot/src/providers/channel/features/position.ts' },
-    {
-      label: '角色校验与坐标框架解析',
-      path: 'packages/viz/plot/src/resolve/coordinate/resolve.ts',
-      startLine: 293,
-      endLine: 312,
-    },
-    {
-      label: '图例描述收集与比例尺消歧',
-      path: 'packages/viz/plot/src/pipeline/expand/legend.ts',
-      startLine: 29,
-      endLine: 149,
-    },
-    {
-      label: '由描述与图例形态生成图层',
-      path: 'packages/viz/plot/src/pipeline/expand/legend.ts',
-      startLine: 397,
-      endLine: 510,
-    },
-  ]}
-/>
-
 ## 完整实现流程
 
 下面把前面的主线对应到可搜索的实现成员。箭头表达数据依赖：图例收集会自行调用通道解析，不表示复用最终节点生成时的同一个解析结果。
@@ -225,19 +115,6 @@ Plot 的位置编码使用 `x / y / z`；极坐标改变这些角色的解释方
 <ComponentPreview files="channel-pipeline" hideCode type="flow" size="sm" />
 
 阅读源码时，先从 `resolveChannelRegistry` 看定义如何汇合，再沿 `resolveMarkChannels` 看结果如何按种类分发。接着阅读 `lowerPoint` 的节点交付，最后阅读 `collectChannelDescriptors` 与 `buildLegendLayers` 的图例分支。位置部分单独从 `resolveCoordinateFrame` 进入；无需先读完整 Plot 下沉函数。
-
-<SourceLinks
-  sources={[
-    { label: '通道分派主入口', path: 'packages/viz/plot/src/resolve/channel/resolve.ts', startLine: 50, endLine: 145 },
-    {
-      label: '节点生成与属性交付',
-      path: 'packages/viz/plot/src/providers/mark/features/point.ts',
-      startLine: 60,
-      endLine: 165,
-    },
-    { label: '图例消费入口', path: 'packages/viz/plot/src/pipeline/expand/legend.ts', startLine: 397, endLine: 430 },
-  ]}
-/>
 
 ## 延伸阅读
 

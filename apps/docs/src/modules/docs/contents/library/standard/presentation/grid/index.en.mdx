@@ -139,13 +139,6 @@ Each grid line becomes a `move + line` path, while the border becomes a closed p
 
 A handwritten `IRGrid` without a loaded definition is never silently interpreted: Core emits `COMPOSITE_NOT_REGISTERED` and skips it. Standard therefore remains dynamically loaded by capability without changing compilation for other figures.
 
-<SourceLinks
-  sources={[
-    { label: 'Grid schema and contract', path: 'packages/library/standard/src/presentation/grid/schema.ts' },
-    { label: 'Grid lowering', path: 'packages/library/standard/src/presentation/grid/pipeline.ts' },
-  ]}
-/>
-
 ## API reference
 
 {/* @include library/standard/presentation/grid/generated */}

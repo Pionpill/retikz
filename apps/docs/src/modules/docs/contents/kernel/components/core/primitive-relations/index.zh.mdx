@@ -9,7 +9,7 @@ description: 接着图元模型，说明 path 引用图元时如何在动态贴�
 
 同一条关系可以让端点根据布局自动变化，也可以把端点锁在一个稳定位置：
 
-<ComponentPreview files="relation-dynamic-vs-locked" size="sm" hideCode />
+<ComponentPreview files="relation-dynamic-vs-locked" mode="simple" type="illustration" />
 
 | 模式     | 写法                         | 行为                     |
 | -------- | ---------------------------- | ------------------------ |
@@ -22,7 +22,7 @@ description: 接着图元模型，说明 path 引用图元时如何在动态贴�
 
 目标只给 id 时，编译器先看相邻 step 的方向，再从目标中心朝该方向命中 connection boundary。所以下图中同一个目标会按来源位置选择不同端点：
 
-<ComponentPreview files="anchors-auto-attach" size="md" hideCode />
+<ComponentPreview files="anchors-auto-attach" mode="simple" type="illustration" />
 
 boundary 决定“线停在哪一层表面”，`margin` 与 shape 如何影响这层几何由[图元模型 · 外层边界](/kernel/components/core/primitive-model#外层边界-boundary)统一解释；本页不重复维护盒模型例外。
 
@@ -30,9 +30,9 @@ boundary 决定“线停在哪一层表面”，`margin` 与 shape 如何影响�
 
 指定 anchor 后，端点不再读取相邻 step 的方向。矩形、椭圆使用通用标准 anchor，复杂 shape 还可以提供自己的语义点：
 
-<ComponentPreview files="anchors-explicit" size="md" hideCode />
+<ComponentPreview files="anchors-explicit" mode="simple" type="illustration" />
 
-概念上只需记住“省略 anchor 是动态，提供 anchor 是固定”。完整 target union、`offset`、角度与边比例写法见 [Path schema · 目标点](/kernel/components/path/reference)；标准 anchor、boundary 与各 shape 专属名称见 [Node 几何](/kernel/components/node/usage)和 [Shapes](/kernel/components/node/shape)。
+概念上只需记住“省略 anchor 是动态，提供 anchor 是固定”。完整 target union、`offset`、角度与边比例写法见 [Path API 参考](/kernel/components/path/reference)；标准 anchor、boundary 与各 shape 专属名称见 [Node 几何](/kernel/components/node/usage)和 [Shapes](/kernel/components/node/shape)。
 
 `axis-line` 是一个有意的例外：它取 target 中心或显式 anchor 后投影到单个局部轴，所以省略 anchor 也不会在 target 端动态贴边。source 端仍朝投影后的终点正常裁切；详见 [Step · 路径组合 · 正交连接](/kernel/components/path/step#正交连接)。
 
@@ -40,31 +40,31 @@ boundary 决定“线停在哪一层表面”，`margin` 与 shape 如何影响�
 
 端点模式决定“连到哪里”，path step 决定“中间怎么走”。下面用同一对端点比较直线、曲线与折线：
 
-<ComponentPreview files="connection-styles" size="sm" hideCode />
+<ComponentPreview files="connection-styles" mode="simple" type="illustration" />
 
-| 路线     | 常用写法                 | 适合                   |
-| -------- | ------------------------ | ---------------------- |
-| 直线     | `['a', 'b']`             | 默认关系线             |
-| 正交折线 | `'-\|'` / `'\|-'`        | 流程图、结构图         |
-| 曲线     | `{ bend }` / `{ curve }` | 避让、双向边、平滑关系 |
+| 路线     | 常用写法                    | 适合                   |
+| -------- | --------------------------- | ---------------------- |
+| 直线     | `['a', 'b']`                | 默认关系线             |
+| 正交折线 | `DrawWay.Hv` / `DrawWay.Vh` | 流程图、结构图         |
+| 曲线     | `{ bend }` / `{ curve }`    | 避让、双向边、平滑关系 |
 
-完整 step 与 path 参数属于 [Draw](/kernel/components/path/usage)和 [Path schema](/kernel/components/path/reference)。关系页只给选择思路，不复制 API 字典。
+完整 step 与 path 参数属于 [Path](/kernel/components/path/usage) 和 [Path API 参考](/kernel/components/path/reference)。关系页只给选择思路，不复制 API 字典。
 
-路径内部可以相对上一段终点移动：`{ relative }` 临时偏移但不推进累计基准，`{ relativeAccumulate }` 偏移后把新终点作为下一段基准。React Sugar 也支持 `'+dx,dy'` / `'++dx,dy'`：
+路径内部可以相对上一段终点移动：`{ relative }` 临时偏移但不推进累计基准，`{ relativeAccumulate }` 偏移后把新终点作为下一段基准。作者输入语法糖（React 与 Vanilla 共用）也支持 `'+dx,dy'` / `'++dx,dy'`：
 
-<ComponentPreview files="connection-relative" size="xs" hideCode />
+<ComponentPreview files="connection-relative" mode="simple" type="illustration" />
 
-需要稳定路由点时，用 `<Coordinate>` 声明一个可引用但不渲染的位置，再让 path 经过它：
+需要稳定路由点时，用 `Coordinate` 声明一个可引用但不渲染的位置，再让 path 经过它：
 
-<ComponentPreview files="connection-coordinate" size="sm" hideCode />
+<ComponentPreview files="connection-coordinate" mode="simple" type="illustration" />
 
 实体位置、偏移、between 与 path-relative 的适用范围集中在[定位](/kernel/components/basic/position)。
 
 ## 分组连接
 
-`<Scope id="cluster">` 会把子树外接框注册为可引用的组边界。外部 path 可以用 `'cluster'` 动态贴边，也可以用 `'cluster.top'` 锁定位置：
+带 `id="cluster"` 的 `Scope` 会把子树外接框注册为可引用的组边界。外部 path 可以用 `'cluster'` 动态贴边，也可以用 `'cluster.top'` 锁定位置：
 
-<ComponentPreview files="relation-scope" size="xs" hideCode />
+<ComponentPreview files="relation-scope" mode="simple" type="illustration" />
 
 图中的淡灰虚线是 cluster 的合成外接框。分组连接仍复用与 Node 相同的 auto / explicit 选择；命名空间、bbox 模式与 transform 行为见 [Scope](/kernel/components/scope/usage)。
 
@@ -79,28 +79,6 @@ boundary 决定“线停在哪一层表面”，`margin` 与 shape 如何影响�
   defaultSourceFile="primitive-relations-playground.preview.tsx"
 />
 
-<SourceLinks
-  sources={[
-    {
-      label: '把动态目标裁剪到 boundary 或解析显式 anchor',
-      path: 'packages/kernel/core/src/compile/path/target/helpers.ts',
-      startLine: 9,
-      endLine: 21,
-    },
-    {
-      label: '定义 path target 的完整 union',
-      path: 'packages/kernel/core/src/schemas/path/target.ts',
-      startLine: 25,
-      endLine: 37,
-    },
-    {
-      label: '登记并回填可引用的 Scope 布局',
-      path: 'packages/kernel/reconciler/src/execute/traverse/scope/visit.ts',
-      startLine: 24,
-    },
-  ]}
-/>
-
 ## 延伸阅读
 
 <LinkedSections
@@ -111,7 +89,7 @@ boundary 决定“线停在哪一层表面”，`margin` 与 shape 如何影响�
       url: '/kernel/components/basic/position',
     },
     {
-      title: 'Draw',
+      title: 'Path',
       description: '查询 step、path、arrow 与 route API',
       url: '/kernel/components/path/usage',
     },

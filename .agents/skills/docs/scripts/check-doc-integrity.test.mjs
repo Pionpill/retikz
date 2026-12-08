@@ -24,7 +24,7 @@ const createFixture = async () => {
   };
 };
 
-const validPage = ({ anchor = 'api', sourcePath = 'packages/example.ts' } = {}) => `---
+const validPage = ({ anchor = 'api' } = {}) => `---
 title: Example
 description: Example page
 ---
@@ -34,8 +34,6 @@ description: Example page
 [API](/kernel/components/example#${anchor})
 
 <ComponentPreview files="basic" />
-
-<SourceLinks sources={[{ label: 'source', path: '${sourcePath}', startLine: 1, endLine: 2 }]} />
 `;
 
 const showcasePage = ({
@@ -261,11 +259,11 @@ description: Example page
   }
 });
 
-test('报告 SourceLinks 范围超出目标文件', async () => {
+test('报告已移除的 SourceLinks 用法', async () => {
   const fixture = await createFixture();
 
   try {
-    const content = validPage().replace('endLine: 2', 'endLine: 3');
+    const content = `${validPage()}\n<SourceLinks sources={[{ label: 'source', path: 'packages/example.ts' }]} />\n`;
     await fixture.write('apps/docs/src/modules/docs/contents/kernel/components/example/index.zh.mdx', content);
     await fixture.write('apps/docs/src/modules/docs/contents/kernel/components/example/index.en.mdx', content);
     await fixture.write(
@@ -280,7 +278,7 @@ test('报告 SourceLinks 范围超出目标文件', async () => {
       scope: 'kernel/components',
     });
 
-    assert.match(result.errors.join('\n'), /endLine 3 exceeds 2 lines/i);
+    assert.match(result.errors.join('\n'), /SourceLinks has been removed/i);
   } finally {
     await fixture.cleanup();
   }

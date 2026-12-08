@@ -125,21 +125,6 @@ import { Polygon } from '@retikz/standard-react/shape';
 
 因此输出拓扑始终是一次 `move`、`sides - 1` 次 `line` 和一次 `cycle`。`center` 不是字面 `[x, y]`，或 `sides` 不是至少为 3 的整数时，会在生成顶点环之前报错。
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Polygon 输入归一与 Path 展开',
-      path: 'packages/library/standard/src/shape/polygon/pipeline.ts',
-      startLine: 8,
-    },
-    {
-      label: '正多边形顶点计算',
-      path: 'packages/library/standard/src/shape/polygon/pipeline.ts',
-      startLine: 8,
-    },
-  ]}
-/>
-
 ## API 参考
 
 {/* @include library/standard/shape/polygon/generated */}

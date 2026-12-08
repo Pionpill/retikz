@@ -29,21 +29,6 @@ Read the arrows row by row. Natural measurement and final allocation are separat
 
 The following sections reuse A and Bbbb's dimensions as we follow input resolution, cell measurement, and final placement.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Array stage orchestration',
-      path: 'packages/library/standard/src/collection/array/pipeline.ts',
-      startLine: 16,
-    },
-    {
-      label: 'Shared measurement and placement records',
-      path: 'packages/library/standard/src/collection/_cell/pipeline.ts',
-      startLine: 17,
-    },
-  ]}
-/>
-
 ## Input resolution
 
 Internal container resolvers, such as `resolveArray` and `resolveMap`, first handle their respective input shapes, then call the shared `resolveCell` to resolve each cell's content and settings. We call this **resolution and completion**: it unifies representations and applies inheritance and defaults without rewriting the original Source. We avoid calling this `normalize`, which names a separate input-conversion stage in Vanilla.
@@ -63,36 +48,6 @@ The figure shows input-field excerpts from three **independent Array instances**
 Primitive `data` values become display text through `JSON.stringify`, so JSON strings retain their quotes; explicit text is displayed directly. Empty arrays, empty objects, and containers whose expansion is disabled also appear as JSON text. Expansion creates another collection as a child rather than flattening nested data into the outer cells.
 
 Converging on Cell does not discard collection structure: Array retains sequence order, Map retains key-value pairs, Matrix retains rows and columns, Stack and Queue retain a sequence with defined operation ends, and Chain retains its sequence-and-branch tree. Each resolver also handles its own gap shorthand, indices, or connection settings. Measurement no longer needs to distinguish the original entry form.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'JSON values and nested collection expansion',
-      path: 'packages/library/standard/src/collection/_cell/data/cell.ts',
-      startLine: 12,
-    },
-    {
-      label: 'Array input convergence',
-      path: 'packages/library/standard/src/collection/array/resolve/resolve.ts',
-      startLine: 9,
-    },
-    {
-      label: 'Map key-value pairs',
-      path: 'packages/library/standard/src/collection/map/resolve/resolve.ts',
-      startLine: 8,
-    },
-    {
-      label: 'Matrix row structure',
-      path: 'packages/library/standard/src/collection/matrix/resolve/resolve.ts',
-      startLine: 10,
-    },
-    {
-      label: 'Chain branch recursion',
-      path: 'packages/library/standard/src/collection/chain/resolve/resolve.ts',
-      startLine: 41,
-    },
-  ]}
-/>
 
 ## Cell responsibilities
 
@@ -114,26 +69,6 @@ When the content is directly a nested collection (including Tree), the outer Cel
 Numeric dimensions describe the cell's border box, including padding. When either axis has a numeric dimension and no local or inherited overflow setting exists, overflow defaults to clipping; otherwise it defaults to visible. An empty cell has no content measurement result, but padding or explicit dimensions can still reserve space.
 
 Array arranges Cells in a sequence, Map pairs them as keys and values, Matrix stores them in rows, Stack and Queue arrange them along one axis, and Chain uses them as leaves in its sequence-and-branch structure. They share cell behavior while owning their organization.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Cell input and default fields',
-      path: 'packages/library/standard/src/collection/_cell/schema/cell.ts',
-      startLine: 28,
-    },
-    {
-      label: 'Inheritance, text expansion, and conditional defaults',
-      path: 'packages/library/standard/src/collection/_cell/resolve/resolve.ts',
-      startLine: 39,
-    },
-    {
-      label: 'Resolved internal cell contract',
-      path: 'packages/library/standard/src/collection/_cell/resolve/types.ts',
-      startLine: 30,
-    },
-  ]}
-/>
 
 ## Natural measurement
 
@@ -158,21 +93,6 @@ Height follows the same rule. Missing content contributes zero, so an empty cell
 
 `MeasuredCell` retains three kinds of information: the resolved `cell`, the optional content probe `result`, and cell needs `width / height`. Collections store these records in a flat array, a two-dimensional array, or Chain layout blocks. **Within each collection compile call, each cell's content is probed here once and reused for final placement.** This is not a persistent cache across compilations, nor does it first draw the whole figure in a browser and read DOM dimensions.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Natural probing and style environment',
-      path: 'packages/library/standard/src/collection/_cell/pipeline.ts',
-      startLine: 49,
-    },
-    {
-      label: 'Content needs and explicit dimensions',
-      path: 'packages/library/standard/src/collection/_cell/pipeline.ts',
-      startLine: 70,
-    },
-  ]}
-/>
-
 ## Size and position allocation
 
 Once cell needs are known, a collection can compare the relevant cells. Shared measurement does not imply identical placement: each collection decides which cells contribute to a maximum and how coordinates advance.
@@ -193,31 +113,6 @@ Every collection preserves explicit numeric cell dimensions. In Map and Matrix, 
 
 Placement produces `CellPlacement`, which references the earlier `MeasuredCell` and adds `x / y / width / height` and a role. These dimensions describe the final cell border box. Array and Matrix measure indices separately and reserve strips beside the cells. Indices increase the collection's needs without using index text width to resize content cells.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Array automatic, content, and fixed sizing',
-      path: 'packages/library/standard/src/collection/array/pipeline.ts',
-      startLine: 75,
-    },
-    {
-      label: 'Map column widths and row heights',
-      path: 'packages/library/standard/src/collection/map/pipeline.ts',
-      startLine: 16,
-    },
-    {
-      label: 'Matrix shared row and column tracks',
-      path: 'packages/library/standard/src/collection/matrix/pipeline.ts',
-      startLine: 24,
-    },
-    {
-      label: 'Chain blocks and tracks',
-      path: 'packages/library/standard/src/collection/chain/layout.ts',
-      startLine: 75,
-    },
-  ]}
-/>
-
 ## Content replay
 
 `compileCells` receives positioned cells and uses its internal `emitCell` to output the background, content layer, and border. The content layer reuses the probe result with `context.replay(result)`, adding only placement transforms and any required clipping.
@@ -237,21 +132,6 @@ Here `x_allocation` is the origin of the measured allocation bounds and need not
 
 The collection also resolves its allocation against the parent's size proposal. Extra parent space does not stretch the cells again; insufficient space for the already arranged cells and gaps produces an error. Named cells publish allocated bounds and invisible reference carriers. Container labels, indices, and Chain connections are assembled as additional content. The callback returns compiled children and `allocationBounds`; subsequent compilation and the renderer complete the overall output.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Content translation, clipping, and layers',
-      path: 'packages/library/standard/src/collection/_cell/pipeline.ts',
-      startLine: 123,
-    },
-    {
-      label: 'Parent allocation, decoration, and references',
-      path: 'packages/library/standard/src/collection/_cell/pipeline.ts',
-      startLine: 185,
-    },
-  ]}
-/>
-
 ## Complete implementation flow
 
 Use Matrix as the source-reading entry point below. The entire diagram belongs to one `compileMatrix` call: its `compileMatrix` node denotes track aggregation and placement after measurement, not a second invocation. The callback resolves and measures individual cells, then passes final positions to the shared output logic.
@@ -259,26 +139,6 @@ Use Matrix as the source-reading entry point below. The entire diagram belongs t
 <ComponentPreview files="pipeline-figure" size="lg" hideCode type="flow" />
 
 Start with `resolveMatrix` to see how rows are preserved, then read `resolveCell` for cell settings. Return to the compile function to follow `MeasuredCell[][]` into `CellPlacement[]`, and finish with `emitCell` inside `compileCells` to understand replay. Follow the same order for Array, Map, Stack, Queue, and Chain, substituting their organization and placement stages.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Matrix compile entry',
-      path: 'packages/library/standard/src/collection/matrix/pipeline.ts',
-      startLine: 15,
-    },
-    {
-      label: 'Shared cell resolution',
-      path: 'packages/library/standard/src/collection/_cell/resolve/resolve.ts',
-      startLine: 40,
-    },
-    {
-      label: 'Shared measurement and output',
-      path: 'packages/library/standard/src/collection/_cell/pipeline.ts',
-      startLine: 17,
-    },
-  ]}
-/>
 
 ## The Tree node and subtree path
 
@@ -289,20 +149,6 @@ A, B, C, and D below are real Nodes. The missing child slot under C occupies spa
 <ComponentPreview files="/library/standard/collection/tree/tree-basic" hideCode type="illustration" size="md" />
 
 Compilation measures node text and shapes, aggregates subtree envelopes from the leaves upward, and places them using level and sibling clearances. Each node replays its measured result. Parent-child paths target complete nodes, so path direction determines where they meet the actual outlines. An explicit id identifies the Node itself, rather than a rectangular Cell region. See [Tree usage](/library/standard/collection/tree) for shape and long-text examples.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Tree node and configuration resolution',
-      path: 'packages/library/standard/src/collection/tree/resolve/resolve.ts',
-    },
-    {
-      label: 'Tree measurement, subtree placement, and connections',
-      path: 'packages/library/standard/src/collection/tree/pipeline.ts',
-    },
-    { label: 'Shared Stack / Queue linear layout', path: 'packages/library/standard/src/collection/_cell/linear.ts' },
-  ]}
-/>
 
 ## Further reading
 

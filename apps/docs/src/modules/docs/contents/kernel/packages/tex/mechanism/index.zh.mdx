@@ -28,13 +28,6 @@ Retikz 的公式能力并不是在浏览器 DOM 里嵌套 MathJax 节点，而�
 - **Core 定义的同步回调 `TexLowerer`**：接收公式内容（`tex` 与 `displayMode`）和字号（`fontSize`），同步返回 `LoweredTex | null`。宿主颜色不传入该接口，因此换色不会触发重新排版。
 - **Tex 消费的最小引擎接口 `MathJaxSvgEngine`**：只要求同步的 `convert(tex, { display }) => string`。内置的 `createMathJaxEngine()` 基于可选依赖 `mathjax-full`，采用字面量 dynamic import（支持打包器分包），并在 SVG OutputJax 中启用 `fontCache: 'none'`，使字形以内联路径输出，避免依赖外部字体或全局字体缓存。
 
-<SourceLinks
-  sources={[
-    { label: 'Core 的 TexLowerer 与 LoweredTex 契约', path: 'packages/kernel/core/src/compile/text/tex.ts' },
-    { label: '内置 MathJax 引擎工厂与 optional peer 边界', path: 'packages/kernel/tex/src/mathjax/engine.ts' },
-  ]}
-/>
-
 ## Core 公式识别与门控
 
 文本进入 Core 布局前，字符串与结构化片段走两条不同但汇合于 `lowerTexSegment()` 的路径：
@@ -43,13 +36,6 @@ Retikz 的公式能力并不是在浏览器 DOM 里嵌套 MathJax 节点，而�
 - **显式 `IRMathSegment`**：已在结构化文本里明确声明 `{ tex, displayMode? }`，跳过美元符号扫描。如果此时未注入 `lowerTex`，Core 不会把它降级为普通文字，而是跳过该片段并发出 `TEX_LOWERER_MISSING` 警告。
 
 无论是行内还是展示模式，识别出的片段都会统一进入 `lowerTexSegment()` 调用同步 `lowerTex(content, { fontSize })`。
-
-<SourceLinks
-  sources={[
-    { label: '字符串公式扫描与 gating 逻辑', path: 'packages/kernel/core/src/resolve/text/inline.ts' },
-    { label: '公式片段调用与缺失警告', path: 'packages/kernel/core/src/compile/text/tex.ts' },
-  ]}
-/>
 
 ## SVG 字形与度量转换
 
@@ -88,14 +74,6 @@ MathJax SVG 的 `viewBox = [viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight]` �
 
 单个可绘制节点上的 `opacity` 允许与父级累乘；但如果某个容器（如 `<g opacity="0.5">`）包含超过 1 个可绘制后代（`countDrawableNodes(node) > 1`），降解器会直接报 `unsupported-svg`。这是因为把组透明度简单下推到多个重叠子路径会产生不同的 Alpha 合成结果，而 `LoweredTexPath` 输出的是扁平路径列表。
 
-<SourceLinks
-  sources={[
-    { label: 'SVG 树遍历、涂装三态与度量计算', path: 'packages/kernel/tex/src/svg/lower-mathjax-svg.ts' },
-    { label: 'SVG transform 仿射解析', path: 'packages/kernel/tex/src/svg/matrix.ts' },
-    { label: 'SVG path d 解析与点变换', path: 'packages/kernel/tex/src/svg/path-d.ts' },
-  ]}
-/>
-
 ## 基线对齐与图元输出
 
 Core 收到 `LoweredTex` 后并不会无条件信任外部 provider，而是先后执行两步收口：
@@ -104,10 +82,6 @@ Core 收到 `LoweredTex` 后并不会无条件信任外部 provider，而是先�
 2. **基线定位与图元发出**：文本行布局把 `height - depth` 计为基线以上高度（ascent），把 `depth` 计为基线以下深度（descent），使公式与同行的普通文字在基线上自然对齐。随后 `emitTexPrimitive()` 将每条 `LoweredTexPath` 物化为 `PathPrimitive`（此时才把 `currentColor` 替换为宿主文字色、将路径透明度与宿主透明度相乘），再装入一个带平移 `[originX, baselineY - (height - depth)]` 的 `GroupPrimitive`。
 
 到达这一步，公式已经完全变成普通 Scene 图元，SVG 与 Canvas 渲染器无需任何公式特判逻辑。
-
-<SourceLinks
-  sources={[{ label: '快照校验与 emitTexPrimitive 图元输出', path: 'packages/kernel/core/src/compile/text/tex.ts' }]}
-/>
 
 ## 缓存、失败与重试
 
@@ -132,13 +106,6 @@ Core 收到 `LoweredTex` 后并不会无条件信任外部 provider，而是先�
 | SVG 含不支持特性或结构畸形       | 拒绝整段，上报 `unsupported-svg` / `malformed-svg`（写入缓存） | 跳过片段并报告 `TEX_INVALID`         |
 | `engine.convert()` 抛出异常      | 返回 `null`，上报 `engine-error`（**不缓存**，允许后续重试）   | 跳过片段并报告 `TEX_INVALID`         |
 
-<SourceLinks
-  sources={[
-    { label: 'lowerer 缓存编排与失败分类', path: 'packages/kernel/tex/src/lower/lower-tex.ts' },
-    { label: '一步初始化失败诊断包装', path: 'packages/kernel/tex/src/lower/create-mathjax.ts' },
-  ]}
-/>
-
 ## React 引擎共享与生命周期
 
 在同步降解开始前，内置 MathJax 引擎需要异步加载 `mathjax-full` 分包。Vanilla 宿主直接 `await createMathJaxLowerTex()` 或 `await createMathJaxEngine()` 即可；React 宿主则通过 `@retikz/tex/react` 的 `useLowerTex()` 衔接异步准备与组件生命周期：
@@ -151,13 +118,6 @@ Core 收到 `LoweredTex` 后并不会无条件信任外部 provider，而是先�
 2. **引擎共享、缓存与回调隔离**：共享引擎就绪后，每个 Hook 实例会调用 `createLowerTex(engine)` 持有自己的 lowerer 缓存，并通过 `diagnosticRef` 间接转发 `onDiagnostic`——父组件每次渲染传入新的内联回调不会重建引擎或触发重新加载。
 3. **Render 期同步 `loading` 门控与过期丢弃**：当 `engineKey` 变化时，Hook 在返回前同步判断 `stateEntry.key === engineKey`，不匹配立即返回 `{ status: 'loading' }`，避免切配置的那一帧把旧 lowerer 泄露给新渲染；同时通过 `isEffectActive` 标志丢弃已卸载或过期请求的异步结果。
 4. **失败去重上报与自动重试**：引擎初始化失败时，共享桶条目会在 `promise.catch` 中自动从 `engineEntries` 删除，让后续重新挂载或切换回来时能够重新尝试加载；同批等待同一个失败 Promise 的多个组件都会进入 `{ status: 'error', diagnostic }`，但借助条目上的 `diagnosticReported` 标记，整个失败批次只会触发一次 `onDiagnostic`。
-
-<SourceLinks
-  sources={[
-    { label: 'profile 规范化与分包动态加载', path: 'packages/kernel/tex/src/mathjax/profiles.ts' },
-    { label: 'React 共享引擎池与生命周期管理', path: 'packages/kernel/tex/src/react/use-lower-tex.ts' },
-  ]}
-/>
 
 ## 延伸阅读
 

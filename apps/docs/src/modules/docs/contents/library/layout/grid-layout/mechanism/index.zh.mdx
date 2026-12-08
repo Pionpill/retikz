@@ -11,8 +11,6 @@ description: 理解测量、空间求解与最终放置的关系
 
 <ComponentPreview files="placement-flow" hideCode type="flow" size="xs" />
 
-<SourceLinks sources={[{ label: 'cell-placement.ts', path: 'packages/library/layout/src/grid/cell-placement.ts' }]} />
-
 ## 为什么列宽先于行高
 
 文字的可用宽度会改变折行高度。GridLayout 固定采用物理 x→y 顺序：先测量横向最小与自然贡献并求列宽，再把列区域作为约束重测子项，最后求行高。`autoFlow` 控制搜索方向，不会反转这个依赖。
@@ -20,8 +18,6 @@ description: 理解测量、空间求解与最终放置的关系
 内容贡献、轨道份额和上下界共同参与求解。固定列直接给出尺寸；内容列读取子项贡献；份额列在有限空间中分配剩余。最小贡献与边界可能限制份额比例，不能简单按总宽度乘以 `fr` 比例推算所有情况。
 
 <ComponentPreview files="allocation-figure" hideCode type="flow" size="xs" />
-
-<SourceLinks sources={[{ label: 'grid-tracks.ts', path: 'packages/library/layout/src/grid/tracks.ts' }]} />
 
 ## 跨度怎样变成连续槽位
 
@@ -31,8 +27,6 @@ description: 理解测量、空间求解与最终放置的关系
 
 <ComponentPreview files="span-figure" hideCode type="illustration" size="lg" />
 
-<SourceLinks sources={[{ label: 'solve.ts', path: 'packages/library/layout/src/grid/solve.ts' }]} />
-
 ## 最终候选如何成为输出
 
 轨道确定后，布局依据子项对齐策略发送精确或有界尺寸约束。测量返回的候选携带自己的结果，最终只回放选中的候选，再应用平移与裁切。试测不会把未选中的图元混入 Scene。
@@ -40,8 +34,6 @@ description: 理解测量、空间求解与最终放置的关系
 `GridLayoutArtifact` 保存容器、物理行列、隐式标记和子项最终跨度。嵌套布局的局部 key 由 occurrence 区分，不能只凭相同 key 合并结果。
 
 <ComponentPreview files="output-flow" hideCode type="flow" size="xs" />
-
-<SourceLinks sources={[{ label: 'pipeline.ts', path: 'packages/library/layout/src/grid/pipeline.ts' }]} />
 
 共享的候选隔离和最终回放见[一次布局事务](/library/layout/flex-layout/mechanism#一次布局事务)。
 

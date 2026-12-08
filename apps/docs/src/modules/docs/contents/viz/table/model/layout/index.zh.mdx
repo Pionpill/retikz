@@ -67,23 +67,6 @@ probe 只参与求解，不会作为重复图元进入 Scene。最终输出 repl
 
 只有可见 winner 会进入最终 edge。相邻、同样式且不会穿过垂直交点的实线原子可以确定性合并，同时在 manifest 中保留每个 atom 的 winner 与 contributors。
 
-<SourceLinks
-  sources={[
-    {
-      label: '测量、列求解、wrap、行求解与 Cell 放置',
-      path: 'packages/viz/table/src/pipeline/layout/transaction.ts',
-      startLine: 482,
-      endLine: 638,
-    },
-    {
-      label: 'Border Graph 与最终 layout/manifest',
-      path: 'packages/viz/table/src/pipeline/layout/transaction.ts',
-      startLine: 641,
-      endLine: 770,
-    },
-  ]}
-/>
-
 ## 延伸阅读
 
 <LinkedSections

@@ -127,10 +127,6 @@ playground 中两条虚线圆分别是内、外半径。调整星角数量、`in
 
 Star 在内外半径之间交替生成 `2 × points` 个顶点，再输出一次 move、`2 × points - 1` 次 line 和一次 cycle。rotate 已计入顶点坐标，不再作为 Path 变换透传，以免二次旋转。
 
-<SourceLinks
-  sources={[{ label: 'Star vertex construction', path: 'packages/library/standard/src/shape/star/pipeline.ts' }]}
-/>
-
 ## API 参考
 
 {/* @include library/standard/shape/star/generated */}

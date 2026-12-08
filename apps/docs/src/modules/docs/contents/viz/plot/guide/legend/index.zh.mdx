@@ -256,23 +256,6 @@ PlotLegend 会按 `channel` 和可选 `scale` 找到通道描述与 scale。颜�
 
 选择出的形态会在 `position` 对应的预留带中下沉为独立 PlotLegend scope。图例默认使用 `500` 层级，位于坐标轴、Facet 标签和 mark 之上；`layer={{ zIndex }}` 只移动整个 scope，不改变内部条目的顺序。
 
-<SourceLinks
-  sources={[
-    {
-      label: '描述选择与图例形态分流',
-      path: 'packages/viz/plot/src/pipeline/expand/legend.ts',
-    },
-    {
-      label: '从 Plot 映射组装 Standard Legend',
-      path: 'packages/viz/plot/src/pipeline/guide/legend.ts',
-    },
-    {
-      label: 'Plot 语义图层默认值',
-      path: 'packages/viz/plot/src/schemas/plot/layer.ts',
-    },
-  ]}
-/>
-
 ## API 参考
 
 公开属性复用 React / Vanilla 的共享输入。Source IR 及嵌套约束使用下列 Schema；`—` 表示声明未记录字段级默认值。共享的线条、文字和刻度来源见[共享辅助 API](/viz/plot/guide#api-参考)。

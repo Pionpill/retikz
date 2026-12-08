@@ -32,22 +32,6 @@ An explicit measurer takes precedence over environment detection. Without a brow
 
 The fallback estimates width as `text.length × font.size × 0.55` and height as `font.size × 1.2`. It does not distinguish font family, weight or style. This allows compilation without a browser, but the result is not an exact measurement of the displayed font.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'React measurement and default font injection',
-      path: 'packages/kernel/react/src/container/Layout.tsx',
-    },
-    {
-      label: 'Vanilla default measurement and font forwarding',
-      path: 'packages/kernel/vanilla/src/runtime/runtime.ts',
-    },
-    { label: 'Fallback text measurer', path: 'packages/kernel/core/src/compile/text/helpers.ts' },
-    { label: 'TextMetrics', path: 'packages/kernel/core/src/contract/text.ts' },
-    { label: 'resolveTextMetrics', path: 'packages/kernel/core/src/resolve/text/metrics.ts' },
-  ]}
-/>
-
 ## Content and nodes
 
 Core resolves the effective font before requesting metrics. The returned `width` supports placement and wrapping. `ascent` is the height above the baseline, and `descent` is the depth below it. These values let different fonts and formulas share a baseline. When both are absent, Core splits the total height equally above and below the baseline; when one is supplied, it fills the other from the total height.
@@ -68,16 +52,6 @@ Reconciler creates a text metric cache for each full compilation or incremental 
 
 The third argument of `TextMeasurer(text, font, disableCache?)` defaults to `false`. Passing `true` delegates directly to the underlying measurer without reading or writing the cache; existing entries remain unchanged. A custom measurer without caching may ignore the argument; one with its own cache should honor it. Thrown measurement errors are not cached. This argument controls a measurement call, not whether incremental compilation reruns a reused layout, and it does not watch fonts for changes.
 
-<SourceLinks
-  sources={[
-    { label: 'Content layout and baselines', path: 'packages/kernel/core/src/compile/node/content/layout.ts' },
-    { label: 'Shared text layout', path: 'packages/kernel/core/src/compile/text/layout.ts' },
-    { label: 'Content dimensions enter node sizing', path: 'packages/kernel/core/src/compile/node/layout.ts' },
-    { label: 'Node connection boundaries', path: 'packages/kernel/core/src/compile/boundary/layout.ts' },
-    { label: 'Host measurement service', path: 'packages/kernel/reconciler/src/execute/runtime/text-cache.ts' },
-  ]}
-/>
-
 ## Inline formulas
 
 When A contains text mixed with formulas, text still goes to the measurer and formula segments go to `lowerTex`. The MathJax integration in `@retikz/tex` initializes its engine asynchronously, then supplies a synchronous lowerer. Core does not wait for the engine to load during layout.
@@ -89,20 +63,6 @@ The lowered result's `width` determines horizontal space. `height - depth` is th
 Text segments then become Scene text primitives. Formula paths enter translated groups positioned against the same baseline. The backend still draws ordinary text glyphs; formulas are already paths. Body text and Node / Path labels share block layout: both plain text and mixed content wrap at `maxTextWidth`. Formulas remain intact and occupy their own line when oversized.
 
 Without a lowerer, `$...$` inside a string stays literal text, while an explicit math segment produces a warning and is skipped. If an installed lowerer returns `null`, Core also warns and skips that formula, continuing with the remaining segments. Applications that do not want an intermediate result should wait for initialization to succeed before displaying the formula scene.
-
-<SourceLinks
-  sources={[
-    { label: 'Text and formula resolution', path: 'packages/kernel/core/src/resolve/text/resolve.ts' },
-    {
-      label: 'Mixed metrics and baselines',
-      path: 'packages/kernel/core/src/compile/text/layout.ts',
-    },
-    { label: 'Mixed-line primitive emission', path: 'packages/kernel/core/src/compile/text/emit.ts' },
-    { label: 'Formula lowering and emission', path: 'packages/kernel/core/src/compile/text/tex.ts' },
-    { label: 'Async initialization and synchronous lowering', path: 'packages/kernel/tex/src/lower/create-mathjax.ts' },
-    { label: 'TeX conversion and instance cache', path: 'packages/kernel/tex/src/lower/lower-tex.ts' },
-  ]}
-/>
 
 ## Updates and display
 
@@ -120,21 +80,6 @@ For example, compilation may use a fallback font before the intended font loads.
 
 The formula lowerer has its own instance cache, keyed by formula source, display mode, font size and color. Its lifetime differs from Core's per-compilation cache. Use a corresponding new lowerer when replacing engine configuration; existing cached results do not detect external engine mutations.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'React input and compile-option dependencies',
-      path: 'packages/kernel/react/src/container/Layout.tsx',
-    },
-    {
-      label: 'Formula initialization state and lowerer instances',
-      path: 'packages/kernel/tex/src/react/use-lower-tex.ts',
-    },
-    { label: 'SVG text primitive consumption', path: 'packages/kernel/render/src/svg/builders/prim.ts' },
-    { label: 'Canvas Scene consumption', path: 'packages/kernel/render/src/canvas/draw-scene.ts' },
-  ]}
-/>
-
 ## Complete implementation flow
 
 The diagram follows metric sources through to node geometry. The top row lists plain-text measurers in priority order; only one is selected. Formulas supply dimensions, baseline metrics and paths through `lowerTex`. `layoutTextLine` aligns them with ordinary text before returning to node sizing. Blue nodes highlight the core measurement and layout methods.
@@ -142,17 +87,6 @@ The diagram follows metric sources through to node geometry. The top row lists p
 <ComponentPreview files="metrics-implementation" size="xxl" hideCode type="flow" />
 
 Start with `Layout`'s compile options to identify the measurer, then read `createCompileRuntime`, `layoutNodeContent` and `layoutNode`. Finally, inspect how Render consumes text primitives. The full node-solving and baseline algorithms belong to the Core documentation.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Measurement enters the compile context',
-      path: 'packages/kernel/reconciler/src/execute/runtime/runtime.ts',
-    },
-    { label: 'Content measurement and branches', path: 'packages/kernel/core/src/compile/node/content/layout.ts' },
-    { label: 'Node sizing', path: 'packages/kernel/core/src/compile/node/layout.ts' },
-  ]}
-/>
 
 ## Further reading
 

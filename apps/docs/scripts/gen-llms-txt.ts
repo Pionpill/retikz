@@ -24,7 +24,7 @@ export const generateLlmsTxt = (rootDir: string): string => {
     '',
     'Each entry links to raw MDX that does not require JavaScript. Use the Interactive URL when a rendered demo or control panel is needed.',
     '',
-    '- [Machine-readable manifest](https://pionpill.github.io/retikz/llms/manifest.json)',
+    '- [Machine-readable manifest](https://loqiv.github.io/retikz/llms/manifest.json)',
     '',
   ];
 

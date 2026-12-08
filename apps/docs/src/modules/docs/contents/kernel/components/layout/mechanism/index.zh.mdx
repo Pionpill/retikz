@@ -21,22 +21,6 @@ description: 解释 Layout 的隐式根作用域、自动视窗、显示尺寸�
 
 **这层合成 Scope 不是局部命名空间。** `rootScope` 只接收 `defaults`；需要 `localNamespace` 时，应在子图中显式使用 Scope，命名与引用机制见 [Scope 用法](/kernel/components/scope/usage)。
 
-<SourceLinks
-  sources={[
-    {
-      label: '按 defaults 决定是否包装根 Scope',
-      path: 'packages/kernel/react/src/container/Layout.tsx',
-      startLine: 98,
-    },
-    {
-      label: 'Layout 的 ir 分支与 rootScope 边界',
-      path: 'packages/kernel/react/src/container/Layout.tsx',
-      startLine: 96,
-      endLine: 102,
-    },
-  ]}
-/>
-
 ## 自动视窗
 
 没有指定 `viewBox` 时，Layout 的视窗不是由页面容器尺寸决定的，而是由绘图内容的布局边界决定的。这里的“布局边界”是各图元贡献的最左、最上、最右、最下范围合并得到的包围框，不只是节点中心点的范围；它在编译时得到，不是渲染后再读取 DOM 像素。
@@ -64,26 +48,6 @@ $$
 若没有任何内容边界，则直接使用 `{ x: 0, y: 0, width: 100, height: 100 }`，不再在这个兜底范围外加 padding。
 
 因此，移动或增删图元可能连带改变自动视窗。若要在多次更新之间比较相同坐标位置，应显式固定 `viewBox`；仅固定 `width / height` 不能固定取景范围。
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Layout：显式 viewBox 覆盖输入值',
-      path: 'packages/kernel/react/src/container/Layout.tsx',
-      startLine: 104,
-      endLine: 117,
-    },
-    {
-      label: 'Core：选择显式视窗或自动边界',
-      path: 'packages/kernel/reconciler/src/execute/traverse/scene.ts',
-    },
-    {
-      label: '自动留白与无内容时的范围',
-      path: 'packages/kernel/core/src/compile/scene/layout.ts',
-    },
-    { label: '默认布局留白', path: 'packages/kernel/reconciler/src/execute/traverse/scene.ts' },
-  ]}
-/>
 
 详细的边界算法可参考 [Math 包的边界计算](/kernel/packages/math/primitives#边界计算)。
 
@@ -113,27 +77,6 @@ $$
 
 SVG 和 Canvas 共用这套数值尺寸计算。要让图形随容器缩放，请给宿主元素设置 CSS，例如 `width: 50%; height: auto`。这只改变页面上的显示尺寸，不改变场景取景范围或 Canvas 位图分辨率。
 
-<SourceLinks
-  sources={[
-    {
-      label: '按比例补齐数值尺寸',
-      path: 'packages/kernel/render/src/shared/display-size.ts',
-      startLine: 1,
-      endLine: 13,
-    },
-    {
-      label: 'SVG：将尺寸应用到根元素',
-      path: 'packages/kernel/react/src/container/render/SvgHost.tsx',
-    },
-    {
-      label: 'Canvas：复用显示尺寸计算',
-      path: 'packages/kernel/react/src/container/render/CanvasHost.tsx',
-      startLine: 19,
-      endLine: 26,
-    },
-  ]}
-/>
-
 ## 主题与局部覆盖
 
 Layout 只设置 `{ mode: 'light' }` 时，仍能保留外层选择的 `clean` 风格：主题按字段合并，后面未提供的字段会继续继承。这里的两个字段都属于 `theme`：
@@ -161,45 +104,6 @@ Layout 把主题写入输入场景，供后续处理读取；它不会把主题�
 
 - **Composite 仍遵守作用域覆盖规则**：若它展开出显式橙色的 Node，该颜色覆盖根 Scope 的蓝色默认值；若生成的 Node 没写 fill，则继承蓝色。这与第一节 A、B 的结果相同。
 - **明暗模式可能参与颜色计算**：图元使用数值颜色（按主色比例派生颜色）时，`mode` 会影响计算；显式的 `'darkorange'` 等字符串颜色则保持原值。切换主题不等于统一替换所有图元样式。
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Layout：合并 Provider、输入与显式主题',
-      path: 'packages/kernel/react/src/container/Layout.tsx',
-      startLine: 104,
-      endLine: 117,
-    },
-    {
-      label: 'Theme 的逐字段合并',
-      path: 'packages/kernel/react/src/container/context/use-theme.tsx',
-      startLine: 5,
-      endLine: 13,
-    },
-    {
-      label: 'Theme mode 与数值颜色的确定化',
-      path: 'packages/kernel/core/src/resolve/style/contextual-color.ts',
-      startLine: 17,
-      endLine: 42,
-    },
-    {
-      label: 'Composite 输出继续使用当前作用域',
-      path: 'packages/kernel/reconciler/src/execute/traverse/composite/compile.ts',
-    },
-    {
-      label: 'Node 显式样式覆盖继承样式',
-      path: 'packages/kernel/core/src/resolve/style/node.ts',
-      startLine: 8,
-      endLine: 28,
-    },
-    {
-      label: '嵌套 ThemeProvider 的继承',
-      path: 'packages/kernel/react/src/container/context/use-theme.tsx',
-      startLine: 46,
-      endLine: 54,
-    },
-  ]}
-/>
 
 ## 延伸阅读
 

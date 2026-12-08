@@ -404,8 +404,6 @@ Chart 将回归图元解析为趋势 Plot Path，并按需加入观测 Plot Poin
 |      | `trend`、`extraMethods`           | `Path` 外观与额外 `Path`                 | 设置主趋势外观，并为每个额外方法增加一条趋势路径       |
 | 图元 | `IRRegressionMark`                | `IRPlotPathMark`、`IRPlotPointMark`      | 始终创建趋势 Path；`showPoints` 为 true 时再创建 Point |
 
-<SourceLinks sources={[{ path: 'packages/viz/chart/src/point/regression/mark.ts', label: '趋势与观测图元构建' }]} />
-
 ### 拟合方法
 
 Regression 通过 Plot 的 `smooth` 变换拟合趋势。每个分面、每个 `series` 分组独立计算；先过滤非有限的 x / y 数据对，再用剩余的 $N$ 对观测 $(x_i,y_i)$ 求解模型。`method` 和 `extraMethods` 中的每种方法都执行这一过程。

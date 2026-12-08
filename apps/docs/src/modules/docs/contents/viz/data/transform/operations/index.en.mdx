@@ -29,8 +29,6 @@ The synchronous pipeline parses declarations, advances field models, and preflig
 
 <ComponentPreview files="transform-overview" hideCode type="flow" size="xs" />
 
-<SourceLinks sources={[{ label: 'Synchronous transform entry', path: 'packages/viz/data/src/execution/apply.ts' }]} />
-
 ## Declaration parsing
 
 The registry looks up the Definition by `kind` and validates author parameters against its full schema. For the sorting step:
@@ -40,8 +38,6 @@ The registry looks up the Definition by `kind` and validates author parameters a
 ```
 
 Parsing checks that `kind` is registered, `params.field` is non-blank, and `params.order` is valid, throwing `RetikzDataError` with `operationIndex` on failure. Existence of `total` in the dataset is verified in the next stage.
-
-<SourceLinks sources={[{ label: 'Declaration and stage parsing', path: 'packages/viz/data/src/transform/parse.ts' }]} />
 
 ## Field-model propagation
 
@@ -57,13 +53,6 @@ Each stage's output model becomes the next stage's input model, so sorting can s
   description="Reducer, selector, and regression dependencies referenced inside a transform are resolved during model propagation and checked together during preflight."
 />
 
-<SourceLinks
-  sources={[
-    { label: 'Model propagation and dependencies', path: 'packages/viz/data/src/transform/parse.ts' },
-    { label: 'Built-in transform definitions', path: 'packages/viz/data/src/transform/definitions.ts' },
-  ]}
-/>
-
 ## Implementation preflight
 
 Once field models align, preflight verifies that **every stage and operator dependency has a matching implementation** before any computation starts:
@@ -72,15 +61,6 @@ Once field models align, preflight verifies that **every stage and operator depe
 
 Matching requires object identity (`implementation.definition === stage.definition`), not just a matching `kind` string. Synchronous entries require synchronous implementations throughout; asynchronous and external engines use the executor's `prepare → bind → execute` protocol.
 
-<SourceLinks
-  sources={[
-    { label: 'Synchronous preflight', path: 'packages/viz/data/src/execution/apply.ts' },
-    { label: 'Executor prepare', path: 'packages/viz/data/src/execution/executor.ts' },
-    { label: 'Prepared plan bind', path: 'packages/viz/data/src/execution/prepared-plan.ts' },
-    { label: 'Single-use execute', path: 'packages/viz/data/src/execution/run.ts' },
-  ]}
-/>
-
 ## Result validation
 
 After each stage returns, its output model and typed field values are checked against the pre-computed expected model:
@@ -88,13 +68,6 @@ After each stage returns, its output model and typed field values are checked ag
 <ComponentPreview files="transform-result" hideCode type="flow" size="md" />
 
 If `total` is typed as continuous but an implementation returns `"forty"`, validation aborts the chain immediately. On success, `applyTransforms` returns `{ rows, lineage? }` and `applyTransformsToDataView` returns `{ dataView, lineage? }`.
-
-<SourceLinks
-  sources={[
-    { label: 'Result ingestion and validation', path: 'packages/viz/data/src/execution/result.ts' },
-    { label: 'Stage error boundary', path: 'packages/viz/data/src/execution/apply.ts' },
-  ]}
-/>
 
 ## Full execution flow
 
