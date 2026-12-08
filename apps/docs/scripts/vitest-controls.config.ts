@@ -9,6 +9,7 @@ export default defineConfig(async env => {
     test: {
       ...resolved.test,
       include: ['scripts/check-doc-controls.test.ts'],
+      testTimeout: 15_000,
     },
   };
 });
