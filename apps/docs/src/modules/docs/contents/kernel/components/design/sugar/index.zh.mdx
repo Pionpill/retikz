@@ -13,12 +13,12 @@ description: 语法糖简化绘图写法，在构建 IR 时展开为基础表达
 
 ## Kernel 与 Sugar
 
-| 层     | 例子                                                                     | 是否直接进 IR | 说明                      |
-| ------ | ------------------------------------------------------------------------ | ------------- | ------------------------- |
-| Kernel | `<Layout>` / `<Scope>` / `<Node>` / `<Coordinate>` / `<Path>` / `<Step>` | 是            | 与 IR 节点一一对应        |
-| Sugar  | `<Draw way={...}>`、`DrawWay.Cycle`、相对坐标字符串                      | 否            | adapter 同步展开为 Kernel |
+| 层     | 例子                                                                                                                                                          | 是否直接进 IR | 说明                      |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------- |
+| Kernel | React `<Layout>` / `<Scope>` / `<Node>` / `<Coordinate>` / `<Path>` / `<Step>`；Vanilla `scene()` / `scope()` / `node()` / `coordinate()` / `path({ steps })` | 是            | 与 IR 节点一一对应        |
+| Sugar  | React `<Draw way={...}>` / `<StepLabel>`；Vanilla `path({ way })`、`DrawWay.*`、相对坐标字符串                                                                | 否            | 归一阶段同步展开为 Kernel |
 
-Sugar 不引入新能力。能用 `<Draw>` 画出来的图，也能用 `<Path>` + `<Step>` 手写出来。下面两段编译结果完全一致：
+Sugar 不引入新能力。能用 `<Draw>`（或 Vanilla `path({ way })`）画出来的图，也能用 `<Path>` + `<Step>`（或 `path({ steps })`）手写出来。下面两段编译结果完全一致：
 
 ```tsx
 // Sugar：一行 way 数组
@@ -39,20 +39,20 @@ Sugar 不引入新能力。能用 `<Draw>` 画出来的图，也能用 `<Path>` 
 
 图中的便捷写法先展开为基础 IR（可保存的图形声明），再交给共享编译链生成 Scene（渲染器执行的绘制结果）。SVG 与 Canvas 不需要识别 Draw 这样的作者写法。
 
-<ComponentPreview files="sugar-flow" size="xs" hideCode />
+<ComponentPreview files="sugar-flow" mode="simple" type="flow" />
 
 图中的“解析 / 展开”发生在构建 IR 时：例如 React 的 `Draw` 用 Vanilla 的 `parseWay` 把 `way` 展开为 Path 的 Step 子元素。基础 IR 随后才进入编译阶段。
 
 ## 选择建议
 
-| 场景                                     | 推荐                |
-| ---------------------------------------- | ------------------- |
-| 普通连线、流程图边、带箭头路径           | `<Draw>`            |
-| 需要逐段控制 move / line / cycle / curve | `<Path>` + `<Step>` |
-| 需要最接近 IR 的测试或转换器输出         | Kernel              |
-| 需要持久化、AI 生成或局部修改图          | IR                  |
+| 场景                                     | 推荐                                    |
+| ---------------------------------------- | --------------------------------------- |
+| 普通连线、流程图边、带箭头路径           | `<Draw>` / Vanilla `path({ way })`      |
+| 需要逐段控制 move / line / cycle / curve | `<Path>` + `<Step>` / `path({ steps })` |
+| 需要最接近 IR 的测试或转换器输出         | Kernel                                  |
+| 需要持久化、AI 生成或局部修改图          | IR                                      |
 
-Sugar 的展开逻辑由 builder 同步调用，不能依赖 React hooks 或异步状态。完整 IR schema 从 [结构参考](/kernel/components/layout/reference) 进入；根声明的字段见 [IRScene](/kernel/components/layout/reference)；它不是编译后的 Scene。
+Sugar 的展开逻辑在归一化阶段同步调用，不能依赖 React hooks 或异步状态。完整根声明（`IRScene`）与各图元字段见 [Layout API 参考](/kernel/components/layout/reference)；它描述的是编译前的输入 IR，而非编译后的 Scene。
 
 ## 与复合的区别
 
@@ -70,24 +70,23 @@ React 组件不一定是语法糖；Scope 也不是语法糖，因为它在 IR �
 
 ## Kernel 语法糖列表
 
-Kernel 通过 `@retikz/react` 提供以下语法糖组件；这里只列用途，具体写法见对应组件页。
+Kernel 通过 `@retikz/vanilla` 提供共享的作者输入语法糖，并通过 `@retikz/react` 提供对应的 React 糖组件；这里只列用途，具体写法见对应文档页。
 
-| 组件                                                      | 用途                               |
-| --------------------------------------------------------- | ---------------------------------- |
-| [Draw](/kernel/components/path/usage)                     | 将简写路径展开为 Path 与 Step      |
-| [StepLabel](/kernel/components/path/step)                 | 将子元素写法转换为 Step 的标签配置 |
-| [Circle、Ellipse](/library/standard/shape/circle-ellipse) | 圆与椭圆路径                       |
-| [Arc、Sector](/library/standard/shape/circle-ellipse)     | 圆弧、椭圆弧与扇形路径             |
+| 语法糖                                         | 所属入口          | 用途                                      |
+| ---------------------------------------------- | ----------------- | ----------------------------------------- |
+| [Draw](/kernel/components/path/usage)          | `@retikz/react`   | 将 `way` 简写路径展开为 Path 与 Step      |
+| [StepLabel](/kernel/components/path/step)      | `@retikz/react`   | 将子元素写法转换为 Step 的标签配置        |
+| `path({ way })` / `DrawWay.*` / 相对坐标字符串 | `@retikz/vanilla` | React 与 Vanilla 共享的路径序列与偏移简写 |
 
-Circle、Ellipse 等形状已属于 [Standard composite](/library/standard/shape/circle-ellipse)，在 IR 中保留形状意图。`DrawWay.Cycle`、相对坐标字符串仍属于 Kernel 作者简写。
+`Circle`、`Ellipse`、`Arc`、`Sector` 等独立几何形状属于 [Standard composite](/library/standard/shape/circle-ellipse)，在 IR 中保留形状意图，不属于 Kernel 语法糖。
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
     {
-      title: 'Draw',
-      description: '',
+      title: 'Path',
+      description: '学习 Draw 与 Path / Step 的连线、折线、曲线与箭头用法',
       url: '/kernel/components/path/usage',
     },
   ]}
