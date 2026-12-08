@@ -332,7 +332,7 @@ export const DocsModuleHome: FC<DocsModuleHomeProps> = props => {
             Pionpill
           </a>
           {t('docs.homeFooterSourcePrefix')}{' '}
-          <a className="text-foreground underline underline-offset-4" href="https://github.com/Pionpill/retikz">
+          <a className="text-foreground underline underline-offset-4" href="https://github.com/loqiv/retikz">
             GitHub
           </a>
           {t('docs.homeFooterSourceSuffix')}

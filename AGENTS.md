@@ -102,6 +102,8 @@ retikz 是受 LaTeX TikZ 启发的 TypeScript 绘图库：用组件或 JSON IR �
 
 ## Git 与发布授权
 
+- 默认使用当前工作区；创建或改用 worktree 须经开发者明确确认，命名与复用见 [Worktree 使用规则](.agents/skills/flow/worktree.md)。
+
 - 当前项目首次执行 `git commit` 前，必须读取并向用户确认实际生效的 `user.name` / `user.email`（优先仓库 local 配置）；中大型任务把身份放入执行计划一次确认，小型任务在 commit 前确认。身份未变化时，当前对话后续提交无需重复确认。
 - AI 执行 `git commit` / `git push` / `git tag` / `npm publish` 前，必须在当前对话拿到用户明确授权；push / tag / publish 始终单独授权。
 - ADR Accepted 只表示设计获批，不代表实施获准或已经发布。未确认的计划、skill、auto mode、检查通过或历史会话均不授予操作权限；已确认的计划只授权逐项写明的操作。

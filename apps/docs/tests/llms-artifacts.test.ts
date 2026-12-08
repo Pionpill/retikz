@@ -62,8 +62,8 @@ describe('LLM 文档产物', () => {
     const text = generateLlmsTxt(docsRoot);
 
     expect(text).toContain('AI-native drawing and visualization toolkit');
-    expect(text).toContain('https://pionpill.github.io/retikz/llms/kernel/components/layout/index.en.mdx');
-    expect(text).toContain('Interactive: https://pionpill.github.io/retikz/kernel/components/layout');
+    expect(text).toContain('https://loqiv.github.io/retikz/llms/kernel/components/layout/index.en.mdx');
+    expect(text).toContain('Interactive: https://loqiv.github.io/retikz/kernel/components/layout');
     expect(text).not.toContain('TikZ React adapter');
   });
 
