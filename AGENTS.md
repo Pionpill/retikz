@@ -57,7 +57,7 @@ retikz 是受 LaTeX TikZ 启发的 TypeScript 绘图库：用组件或 JSON IR �
 - 规模与判断依据、目标、非目标、预期文件 / 包范围和主要步骤。
 - 验证命令、提交边界、预计常规 review 次数与最大循环次数、是否进行最终多模型交叉评审。
 - 是否调度 subagent、使用哪些实际可用模型、角色、并发波次和文件所有权；未写入计划即视为不授权。
-- 是否 stage / commit；计划 commit 时先读取实际生效的 `user.name` / `user.email` 并一并确认。push / tag / publish 仍分别明确授权。
+- 是否 stage / commit；计划 commit 时先核对实际生效的 `user.name` / `user.email`，未命中[开发者身份](.agents/skills/flow/commit.md#开发者身份)时一并确认。push / tag / publish 仍分别明确授权。
 
 用户确认后，计划内的实现、验证和已声明 subagent / review 连续执行，不在每个阶段重复询问。只有 scope / 架构 / 公开契约超出计划、授权动作变化、外部阻塞或达到计划内失败阈值时才中断交人工。小型任务无需计划确认，按明确请求直接执行。
 
@@ -104,7 +104,7 @@ retikz 是受 LaTeX TikZ 启发的 TypeScript 绘图库：用组件或 JSON IR �
 
 - 默认使用当前工作区；创建或改用 worktree 须经开发者明确确认，命名与复用见 [Worktree 使用规则](.agents/skills/flow/worktree.md)。
 
-- 当前项目首次执行 `git commit` 前，必须读取并向用户确认实际生效的 `user.name` / `user.email`（优先仓库 local 配置）；中大型任务把身份放入执行计划一次确认，小型任务在 commit 前确认。身份未变化时，当前对话后续提交无需重复确认。
+- 执行 `git commit` 前须读取实际生效的 `user.name` / `user.email`（优先仓库 local 配置）；精确命中[开发者身份](.agents/skills/flow/commit.md#开发者身份)时免于确认身份，未命中或缺失时须先确认（中大型任务随计划确认，小型任务在 commit 前确认；经确认且未变化时，当前对话后续提交不重复确认）。其他授权与核验要求照常执行。
 - AI 执行 `git commit` / `git push` / `git tag` / `npm publish` 前，必须在当前对话拿到用户明确授权；push / tag / publish 始终单独授权。
 - ADR Accepted 只表示设计获批，不代表实施获准或已经发布。未确认的计划、skill、auto mode、检查通过或历史会话均不授予操作权限；已确认的计划只授权逐项写明的操作。
 - 提交前审阅暂存与未暂存的 changes，判断是否需要分批提交；按独立目的和依赖关系划分 commit，不相关的内容不得放入同一个 commit。按批次分别 staging；无授权时展示暂存文件和拟用[提交消息](.agents/skills/flow/commit.md)，等待确认。
