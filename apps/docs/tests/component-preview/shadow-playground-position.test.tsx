@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
 import { PreviewControlStateContext } from '../../src/modules/docs/components/component-preview/context';
 import type { PreviewControlState } from '../../src/modules/docs/components/component-preview/types';
-import ShadowPlayground from '../../src/modules/docs/contents/kernel/visual/style/custom-shadow/shadow-playground.demo';
+import ShadowPlayground from '../../src/modules/docs/contents/kernel/visual/style/shadow/shadow-playground.demo';
 
 const renderAtOffset = (offsetX: number, offsetY: number) => {
   const values = {

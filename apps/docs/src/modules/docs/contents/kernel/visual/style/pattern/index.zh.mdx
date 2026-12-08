@@ -3,6 +3,8 @@ title: pattern · 图案
 description: 图案把一个重复单元铺满填充区域或描边。内置 lines、dots、grid 可直接使用，无需注册。
 ---
 
+图案把一个可重复的小单元平铺到图元的 `fill` 或 `stroke` 中。Core 内置 `lines`、`dots` 与 `grid`，可直接声明使用，无需额外注册。
+
 ## 接入方式
 
 以下以 Node 为例，四种写法绘制相同结果。Path 与 Scope 的差异见本页后面的「组件对接」。Vanilla 需要页面已有 `<div id="diagram"></div>`；移除容器前调用 `view.dispose()`。
@@ -55,7 +57,7 @@ export default Demo;
 </DocTab>
 <DocTab value="vanilla-api" label="Vanilla API">
 
-```tsx
+```ts
 import { node, scene } from '@retikz/vanilla';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -74,7 +76,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input);
 </DocTab>
 <DocTab value="vanilla-ir" label="Vanilla + IR">
 
-```tsx
+```ts
 import type { IRScene } from '@retikz/core';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -90,7 +92,7 @@ const ir: IRScene = {
     },
   ],
 };
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 </DocTab>
@@ -132,8 +134,8 @@ lines 的 `lineStyleCycle` 按相邻线条循环：`period` 为 2–512 的整�
 | 组件        | 接入方式                                                   |
 | ----------- | ---------------------------------------------------------- |
 | Scope       | `defaults.style.fill / stroke`、`defaults.node/path.style` |
-| Node        | `defaults.style.fill / stroke`                             |
-| Path / Draw | `defaults.style.fill / stroke`                             |
+| Node        | `style.fill` / `style.stroke`                              |
+| Path / Draw | `style.fill` / `style.stroke`                              |
 
 ### Scope 的传递与覆盖
 
@@ -149,15 +151,21 @@ Scope 的 `defaults.style.fill` 和 `defaults.style.stroke` 可传递给 Node �
 
 ## 相关属性
 
-这里只列本页用到的入口，完整声明见[API](/kernel/visual/style/reference)。
+以下列出本页用到的样式入口；完整字段与类型见 [API 参考](/kernel/visual/style/reference#图案)。
 
 <ComponentProps
   items={[
     {
-      name: 'style.fill / style.stroke',
+      name: 'style.fill',
       kind: 'property',
       type: 'IRPatternPaint',
-      description: '对象以 kind: pattern、shape 指定图案；size 控制间距，rotation 控制整体旋转。',
+      description: '传入 `{ kind: "pattern", shape, size?, rotation?, ... }` 将重复图案应用到填充区域。',
+    },
+    {
+      name: 'style.stroke',
+      kind: 'property',
+      type: 'IRPatternPaint',
+      description: '使用相同的 `IRPatternPaint` 对象将重复图案应用到描边。',
     },
   ]}
 />
@@ -166,9 +174,20 @@ Scope 的 `defaults.style.fill` 和 `defaults.style.stroke` 可传递给 Node �
 
 <LinkedSections
   items={[
-    { title: '自定义图案', url: '/kernel/visual/style/custom-pattern' },
-    { title: '实现原理', url: '/kernel/visual/style/mechanism#pattern-图案' },
-    { title: 'API 参考', url: '/kernel/visual/style/reference' },
-    { title: 'API 参考', url: '/kernel/visual/style/reference#图案' },
+    {
+      title: '自定义图案',
+      description: '定义并注册新的重复单元与周期规则',
+      url: '/kernel/visual/style/custom-pattern',
+    },
+    {
+      title: '实现原理',
+      description: '了解图案资源复用与周期单元如何编译到后端',
+      url: '/kernel/visual/style/mechanism#pattern-图案',
+    },
+    {
+      title: 'API 参考',
+      description: '查询图案配置字段、类型定义与 Schema',
+      url: '/kernel/visual/style/reference#图案',
+    },
   ]}
 />
