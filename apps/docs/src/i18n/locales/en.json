@@ -9,7 +9,7 @@
     "notFound": "Not found: /{{section}}/{{page}}",
     "contentPlaceholder": "{{title}} — this page does not have body content yet.",
     "github": "GitHub",
-    "githubRepo": "Pionpill/retikz",
+    "githubRepo": "loqiv/retikz",
     "sourceCode": "Source",
     "sourceCodeLabel": "Source:",
     "switchLanguage": "Switch language",
