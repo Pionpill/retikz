@@ -3,6 +3,8 @@ title: shadow · 阴影
 description: 阴影为图元的主几何添加投影，可使用档位预设或对象覆盖。
 ---
 
+阴影为 Node 与 Path 的主几何添加可控投影，用于表达层次或与背景分离。日常层级可直接传档位预设；需要精确参数时，可在对象中覆盖预设字段。
+
 ## 接入方式
 
 四种写法绘制相同结果。Vanilla 需要页面已有 `<div id="diagram"></div>`；移除容器前调用 `view.dispose()`。
@@ -46,7 +48,7 @@ export default Demo;
 </DocTab>
 <DocTab value="vanilla-api" label="Vanilla API">
 
-```tsx
+```ts
 import { node, scene } from '@retikz/vanilla';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -59,7 +61,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input);
 </DocTab>
 <DocTab value="vanilla-ir" label="Vanilla + IR">
 
-```tsx
+```ts
 import type { IRScene } from '@retikz/core';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -70,7 +72,7 @@ const ir: IRScene = {
     { type: 'node', position: [0, 0], layout: { minimumSize: 80 }, style: { fill: 'steelblue', shadow: 'md' } },
   ],
 };
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 </DocTab>
@@ -78,9 +80,30 @@ const view = mount(document.getElementById('diagram')!, ir);
 
 ## 选择预设
 
-`none`、`sm`、`md`、`lg`、`xl` 与 `2xl` 提供由近到远、由硬到柔的常用投影。`none` 可显式关闭 Scope 默认值；精确的对象配置见[自定义阴影](/kernel/visual/style/custom-shadow)。
+`none`、`sm`、`md`、`lg`、`xl` 与 `2xl` 提供由近到远、由硬到柔的常用投影。`none` 可显式关闭 Scope 继承的默认值。
 
 <ComponentPreview files="shadow-presets" size="sm" />
+
+## 对象配置
+
+需要单独控制投影时，向 `style.shadow` 传对象。对象先从可选 `preset` 取得初值，再以显式 `offsetX`、`offsetY`、`blur`、`color` 和 `opacity` 覆盖；不提供 `preset` 时必须同时提供 `offsetX` 与 `offsetY`。
+
+### 覆盖预设或完全指定投影
+
+下面左侧在 `md` 预设上修改颜色和透明度，右侧不使用预设并给出完整偏移与模糊。`shadow: 'none'` 才是关闭继承投影的写法；对象 `{ preset: 'none', ... }` 仍可用显式字段形成投影。
+
+<ComponentPreview files="shadow-object" size="sm" />
+
+### 调整连续参数
+
+偏移和模糊只改变主几何周围的投影，不改变节点连接面或 Path 的几何。固定 `viewBox` 没有预留空间时仍会裁切阴影。
+
+<ComponentPreview
+  files={['shadow-playground', 'shadow-playground.preview.tsx']}
+  size="md"
+  controlPanelDefaultSize={50}
+  defaultSourceFile="shadow-playground.preview.tsx"
+/>
 
 ## 组件对接
 
@@ -118,7 +141,7 @@ Path 的路径和箭头属于同一主几何，因此共享一份投影；路径
 
 ## 相关属性
 
-这里只列本页用到的入口，完整声明见[API](/kernel/visual/style/reference)。
+以下列出本页用到的阴影入口；完整字段与类型见 [API 参考](/kernel/visual/style/reference#投影)。
 
 <ComponentProps
   items={[
@@ -127,7 +150,44 @@ Path 的路径和箭头属于同一主几何，因此共享一份投影；路径
       kind: 'property',
       type: 'ShadowPreset | IRDropShadow',
       description:
-        '预设为 none、sm、md、lg、xl、2xl；对象使用 preset 或同时提供 offsetX 与 offsetY，可覆盖 blur、color、opacity。',
+        '预设为 `none`、`sm`、`md`、`lg`、`xl`、`2xl`；对象使用 `preset` 或同时提供 `offsetX` 与 `offsetY`，可覆盖 `blur`、`color`、`opacity`。',
+    },
+    {
+      name: 'preset',
+      kind: 'property',
+      type: 'ShadowPreset',
+      description:
+        '对象形态的可选基础档位（`none` / `sm` / `md` / `lg` / `xl` / `2xl`）；省略时必须同时提供 `offsetX` 与 `offsetY`。',
+    },
+    {
+      name: 'offsetX',
+      kind: 'property',
+      type: 'number',
+      description: '投影水平偏移（用户坐标）；覆盖预设对应值。',
+    },
+    {
+      name: 'offsetY',
+      kind: 'property',
+      type: 'number',
+      description: '投影垂直偏移（用户坐标）；覆盖预设对应值。',
+    },
+    {
+      name: 'blur',
+      kind: 'property',
+      type: 'number',
+      description: '非负模糊半径（用户坐标）。',
+    },
+    {
+      name: 'color',
+      kind: 'property',
+      type: 'string',
+      description: '投影颜色字符串。',
+    },
+    {
+      name: 'opacity',
+      kind: 'property',
+      type: 'number',
+      description: '投影透明度，范围 `0..1`。',
     },
   ]}
 />
@@ -136,9 +196,11 @@ Path 的路径和箭头属于同一主几何，因此共享一份投影；路径
 
 <LinkedSections
   items={[
-    { title: '自定义阴影', url: '/kernel/visual/style/custom-shadow' },
-    { title: '实现原理', url: '/kernel/visual/style/mechanism#shadow-阴影' },
-    { title: 'API 参考', url: '/kernel/visual/style/reference' },
-    { title: 'API 参考', url: '/kernel/visual/style/reference#投影' },
+    {
+      title: '实现原理',
+      description: '了解投影展开、取景范围估算与后端渲染',
+      url: '/kernel/visual/style/mechanism#shadow-阴影',
+    },
+    { title: 'API 参考', description: '查询投影预设、对象字段与 Schema', url: '/kernel/visual/style/reference#投影' },
   ]}
 />

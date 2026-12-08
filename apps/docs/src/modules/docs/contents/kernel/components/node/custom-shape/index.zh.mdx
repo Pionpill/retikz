@@ -5,24 +5,26 @@ description: 用 ShapeDefinition 扩展 Node 的占位、连接边界、anchor �
 
 内置形状无法表达 cylinder、cloud 或业务图标时，可以注册一份 `ShapeDefinition`。IR（中间表示）仍只保存 `shape: 'hexagon'` 或 `{ type, params }` 这样的 JSON 引用；包含函数的定义留在运行时。
 
-下面的完整示例定义并注入 `hexagon`。两个节点通过 id 连接，端点会停在真实六边形边界，而不是节点中心。
-
-<ComponentPreview files="custom-shape" size="sm" />
-
 ## 适用边界
 
 自定义 shape 同时拥有节点的占位、可见轮廓和默认连接几何。只有这三者属于同一个图形时，才应放进 `ShapeDefinition`。
 
-| 需求                                         | 选择                                                |
-| -------------------------------------------- | --------------------------------------------------- |
-| 内置形状已经能表达                           | 直接使用 [Node](/kernel/components/node/usage)      |
-| 只想画一条可复用路径，不需要节点 id / anchor | 使用 函数或组件封装已有路径步骤                     |
-| 视觉形状不变，只想改变连线落点               | 使用 [自定义连接面](/kernel/components/node/custom) |
-| 要新增完整的可布局、可绘制、可连接节点形状   | 使用本页的 `ShapeDefinition`                        |
+| 需求                                         | 选择                                               |
+| -------------------------------------------- | -------------------------------------------------- |
+| 内置形状已经能表达                           | 直接使用 [Node](/kernel/components/node/usage)     |
+| 只想画一条可复用路径，不需要节点 id / anchor | 使用函数或组件封装已有路径步骤                     |
+| 视觉形状不变，只想改变连线落点               | 使用[自定义连接面](/kernel/components/node/custom) |
+| 要新增完整的可布局、可绘制、可连接节点形状   | 使用本页的 `ShapeDefinition`                       |
 
 `node.shape` 可以是字符串，也可以是 `{ type, params }`。两种写法都必须 100% JSON 可序列化；`ShapeDefinition` 含函数，不能写进 IR，也不能从 JSON 恢复。
 
 Core 默认 `rectangle` / `ellipse` / `polygon` 与自定义项经过同一套 registry、参数校验和消费流程。`circle` 与 `diamond` 是编译期 preset，分别归一到 `ellipse` 与 `polygon`；`star` / `sector` / `cross` / `contour` 等官方可选项从 `@retikz/extension` 导入后，也走同一条路径。
+
+## 最小闭环
+
+下面的完整示例定义并注入 `hexagon`。两个节点通过 id 连接，端点会停在真实六边形边界，而不是节点中心。展开源码可以看到定义、注入与消费的完整闭环。
+
+<ComponentPreview files="custom-shape" size="sm" />
 
 ## 定义能力
 
@@ -74,21 +76,43 @@ const badge = defineShape({
 
 定义创建后，通过 core 的 `CompileOptions.shapes` 或 React 的 `<Layout compile={{ shapes }}>` 注入。两种入口接收同一份 `ReadonlyArray<ShapeDefinition>`。
 
-```ts
-import { compileToScene } from '@retikz/vanilla';
-
-const {
-  compileResult: { scene },
-} = compileToScene(ir, { compile: { shapes: [badge] } });
-```
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React">
 
 ```tsx
 import { Layout, Node } from '@retikz/react';
+import type { FC } from 'react';
+import { badge } from './badge';
 
-<Layout compile={{ shapes: [badge] }}>
-  <Node id="status" shape="badge" position={[0, 0]} text="Ready" />
-</Layout>;
+const Demo: FC = () => (
+  <Layout compile={{ shapes: [badge] }}>
+    <Node id="status" shape="badge" position={[0, 0]} text="Ready" />
+  </Layout>
+);
+export default Demo;
 ```
+
+</DocTab>
+<DocTab value="vanilla" label="Vanilla">
+
+```ts
+import { compileToScene, node, scene } from '@retikz/vanilla';
+import { mountSceneView } from '@retikz/vanilla/dom';
+import { badge } from './badge';
+
+const input = scene({
+  children: [node({ id: 'status', shape: 'badge', position: [0, 0], text: 'Ready' })],
+});
+
+// 离线编译获取 Scene
+const { scene: compiledScene } = compileToScene(input, { compile: { shapes: [badge] } });
+
+// 或直接挂载到页面容器（移除前调用 view.dispose()）
+const view = mountSceneView(document.getElementById('diagram')!, input, { compile: { shapes: [badge] } });
+```
+
+</DocTab>
+</DocTabs>
 
 IR 只写注册名或带参引用；宿主负责在每次编译时提供相同定义。若需要持久化文档，应同时持久化 IR 与“应加载哪个扩展包”的宿主配置，而不是序列化 definition 函数。
 
@@ -120,21 +144,39 @@ IR 只写注册名或带参引用；宿主负责在每次编译时提供相同�
 
 ## 相关属性
 
-[完整 API 参考](/kernel/components/node/reference)
+以下列出定义、注入与引用自定义形状时最常用的成员；完整字段与类型见 [API 参考](/kernel/components/node/reference)。
 
 <ComponentProps
   items={[
     {
+      name: 'defineShape',
+      kind: 'function',
+      type: '<TParams extends JsonObject>(def: InputShapeDefinition<TParams>) => ShapeDefinition',
+      description: '创建可注册的形状定义。',
+    },
+    {
       name: 'InputShapeDefinition<TParams>',
       kind: 'type',
       type: 'InputShapeDefinition<TParams>',
-      description: '声明参数 schema、内容外接、连接点、锚点与 Scene 输出；通过 defineShape 定义',
+      description: '声明参数 schema、内容外接、连接点、锚点与 Scene 输出的作者输入契约。',
+    },
+    {
+      name: 'ShapeDefinition',
+      kind: 'type',
+      type: 'ShapeDefinition',
+      description: '注册表与编译器消费的形状定义。',
     },
     {
       name: 'Layout.compile.shapes',
       kind: 'property',
       type: 'ReadonlyArray<ShapeDefinition>',
-      description: '注入运行时定义；IR 的 shape 只保存名称与 JSON 参数',
+      description: '注入运行时定义；IR 的 `shape` 只保存名称与 JSON 参数。',
+    },
+    {
+      name: 'Node.shape',
+      kind: 'property',
+      type: "IRNode['shape']",
+      description: '节点通过名称或 `{ type, params }` 引用已注册形状。',
     },
   ]}
 />
@@ -143,8 +185,13 @@ IR 只写注册名或带参引用；宿主负责在每次编译时提供相同�
 
 <LinkedSections
   items={[
-    { title: '基础用法', url: '/kernel/components/node/usage' },
-    { title: '实现原理', url: '/kernel/components/node/mechanism' },
-    { title: 'API 参考', url: '/kernel/components/node/reference' },
+    {
+      title: '使用指南',
+      description: '创建节点、配置外观尺寸与选择定位、锚点和连接面',
+      url: '/kernel/components/node/usage',
+    },
+    { title: '自定义连接面', description: '视觉形状不变，只定义独立的连接规则', url: '/kernel/components/node/custom' },
+    { title: '实现原理', description: '理解尺寸、文字和引用的处理过程', url: '/kernel/components/node/mechanism' },
+    { title: 'API 参考', description: '查询公开入口、类型与扩展契约', url: '/kernel/components/node/reference' },
   ]}
 />

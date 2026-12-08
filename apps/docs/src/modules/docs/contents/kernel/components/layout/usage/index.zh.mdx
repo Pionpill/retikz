@@ -1,15 +1,9 @@
 ---
-title: 基础用法
-description: 组织图形输入，设置视框、全图默认值与渲染输出
+title: 使用指南
+description: 组织图形输入，配置视框、全图默认值、主题、扩展注入、编译产物读取与更新策略
 ---
 
-`<Layout>` 是 React 图形的顶层入口。把 Node、Path 等组件放入其中即可显示图形；默认自动取景，通常不必设置宽高或 viewBox。安装步骤见[快速开始](/kernel/components/get-start)。
-
-显式传入 `animate={true}` 或 `animate={false}` 会覆盖最近的 `AnimationModeProvider`。省略 `animate` 才继承 Provider；没有 Provider 或其模式为 `system` 时，遵循系统的减少动态效果偏好。
-
-## 使用异步来源的数据
-
-在组件外等待数据，再将就绪的声明作为子项传给 Layout。独立组件与嵌入组件使用相同写法；无需配置 Layout。SSR 也可以先等待数据，再同步渲染。见[领域数据计算](/viz/data/transform/computation)。
+`<Layout>` 是 React 图形的顶层绘图容器（Vanilla 中通过 `scene()` 构造输入并由 `mountSceneView()` 挂载，并共享同一套 `compile` / `reconciler` 契约，详见 [Vanilla 运行时与图层](/kernel/packages/vanilla/runtime)）。把 Node、Path 等组件放入其中即可显示图形；默认自动取景，通常不必设置宽高或 `viewBox`。安装步骤见[快速开始](/kernel/components/get-start)。
 
 ## 接入方式
 
@@ -91,7 +85,7 @@ export default Demo;
 </DocTab>
 <DocTab value="vanilla-api" label="Vanilla API">
 
-从 `@retikz/vanilla` 构造场景，通过 `/dom` 的 `mount` 挂载到已有的 `diagram` 容器。
+从 `@retikz/vanilla` 构造场景，通过 `/dom` 的 `mountSceneView` 挂载到已有的 `diagram` 容器。
 
 ```ts
 import { scene, node, path } from '@retikz/vanilla';
@@ -114,7 +108,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input);
 </DocTab>
 <DocTab value="vanilla-ir" label="Vanilla + IR">
 
-将已有 IR 直接传给 `mount`，不经过 React，也不需要用 Vanilla 构造函数重建图元。示例使用已有的 `diagram` 容器。
+将已有 IR 直接传给 `mountSceneView`，不经过 React，也不需要用 Vanilla 构造函数重建图元。示例使用已有的 `diagram` 容器。
 
 ```ts
 import type { IRScene } from '@retikz/core';
@@ -139,7 +133,7 @@ const ir: IRScene = {
   ],
 };
 
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 容器移除前调用 `view.dispose()` 释放挂载资源。
@@ -149,7 +143,9 @@ const view = mount(document.getElementById('diagram')!, ir);
 
 生成、持久化或转换 IR 的完整模型见[架构](/kernel/components/design/principles)与[复合](/kernel/components/design/composite)。
 
-## 输出边界
+## 基础用法
+
+### 输出边界
 
 **默认不写 `viewBox`，Layout 会根据内容自动计算输出边界。** 下方 demo 初始只包含两个圆，灰色虚线框随它们的整体范围确定，无需手动填写起点或宽高。
 
@@ -157,7 +153,7 @@ const view = mount(document.getElementById('diagram')!, ir);
 
 <ComponentPreview files="layout-viewbox" size="sm" caption="灰色虚线标记由两个圆自动计算出的输出边界。" />
 
-## 全图默认值
+### 全图默认值
 
 全图默认值通过包住所有图元的根 [Scope](/kernel/components/scope/usage) 设置，React、Vanilla 和 IR 都可以使用。Layout 为 JSX 提供了 `rootScope` 便捷属性，自动创建这层 Scope，并将 `defaults` 传给它；Vanilla 使用 `scope(...)`，IR 则在场景的 `children` 中声明 `type: 'scope'`，同样包住全部图元。
 
@@ -173,14 +169,64 @@ const view = mount(document.getElementById('diagram')!, ir);
   defaultSourceFile="layout-defaults.preview.tsx"
 />
 
+## 扩展用法
+
+### 主题配置
+
+`theme` 为后代 Composite（复合组件）选择主题；它不会自动设置普通 Node / Path 的颜色。普通图元使用自身的 `style`，全图图元默认值使用 `rootScope`。在面板中切换主题名与明暗模式，观察同一卡片的颜色变化；卡片的位置和尺寸保持不变。
+
+<ComponentPreview
+  files={['theme-inheritance', 'theme-inheritance.preview.tsx', 'theme-card.ts']}
+  size="sm"
+  defaultSourceFile="theme-inheritance.preview.tsx"
+/>
+
+`theme` 的显式字段覆盖已有 IR 的根主题；未声明字段保留原值。完整继承规则见[主题](/kernel/components/design/theme)。
+
+### 编译配置与能力注入
+
+`compile` 接受完整的编译配置，既可以设置布局参数，也可以注册扩展。例如：`<Layout ir={sceneIR} compile={{ padding: 12, precision: 3 }} />`。
+
+通过 `Layout.compile` 按能力类别传入扩展定义。`shapes` 只是其中的形状扩展：下面的 `ShapeDefinition` 定义折角文件的占位、连接边界与输出图元，再通过 `compile={{ shapes: [fileShape] }}` 注册。两个 Node 引用注册名 `drawio-file`，连线端点停在自定义轮廓上。
+
+<ComponentPreview files={['layout-shape-injection', 'layout-file-shape.ts']} size="sm" />
+
+`compile` 还支持连接边界（`boundaries`）、裁剪区（`clips`）、箭头（`arrows`）、路径标记（`marks`）、图案（`patterns`）、路径类型（`paths`）、复合组件（`composites`）、主题定义（`themeDefinitions`），以及文字测量（`measureText`）与公式下沉（`lowerTex`）等宿主能力。这些定义统一通过 `compile` 进入对应注册表或宿主钩子，由编译过程消费；完整字段见 [API 参考](/kernel/components/layout/reference)。
+
+### 读取编译产物
+
+通过 `onArtifacts` 读取 Composite 返回的领域产物，例如 FlexLayout 的容器与子项布局。产物随编译自动收集，回调在 React commit 后通知同次结果；后续更新不会改变此前收到的快照。
+
+更换 `onArtifacts` 或 `onCompileResult` 回调时，新回调会收到当前结果，不会因此重新编译。若不希望父组件重渲染时重复通知，请传入稳定的函数引用。
+
+<ComponentPreview files="layout-artifacts" size="lg" />
+
+示例在图外显示 Composite 产物数量和 FlexLayout 的领域值。字段及坐标语义由对应组件定义；普通 Node 不提供独立布局产物。
+
+### 执行模式与更新策略
+
+Layout 默认采用增量会话。同一轮 JSX 或 IR 声明中的局部增、改、删和重排通过一个显式批次提交。无法用元素操作表达的根配置、Definition 或 Composite 结构变化走完整替换；显式选择 `full` 时不保留增量缓存。
+
+```tsx
+<Layout><Node /></Layout>
+<Layout ir={sceneIR} reconciler={{ mode: 'incremental', updateStrategy: 'auto' }} />
+<Layout ir={sceneIR} onDiagnostic={diagnostic => console.warn(diagnostic.message)} />
+```
+
+后续输入替换失败时，Layout 继续显示上一次成功结果。两种模式均可通过 `onDiagnostic` 接收结构化诊断。
+
 ## 补充说明
 
 - **渲染后端**：默认输出 SVG，设置 `renderer="canvas"` 切换到 Canvas。动画播放与静态截帧见[动画](/kernel/visual/animation/usage)。
+- **动画开关**：显式传入 `animate={true}` 或 `animate={false}` 会覆盖最近的 `AnimationModeProvider`；省略时继承 Provider，无 Provider 或模式为 `system` 时遵循系统的减少动态效果偏好。
+- **异步来源的数据**：在容器外等待数据就绪后再传入声明，独立组件、嵌入组件与 SSR 使用相同写法，无需为 Layout 额外配置；见[领域数据计算](/viz/data/transform/computation)。
 - **输入二选一**：传入 `ir`，或通过 `children` 声明图元，不能同时提供或同时省略。空 JSX 场景可写作 `<Layout>{null}</Layout>`。
-- **全图默认值**：传入完整 `ir` 时，应在 IR 中声明根 Scope；`rootScope` 只能与 JSX children 一起使用。
-- **样式作用范围**：`Layout.style` 设置宿主 CSS；图元样式使用 `rootScope.defaults.style`。
+- **根 Scope 与全图默认值**：传入完整 `ir` 时，应在 IR 中声明根 Scope；`rootScope` 只能与 JSX children 一起使用。未设置 `rootScope.defaults` 时不包装；显式传入 `{}` 也会创建根 Scope。
+- **样式作用范围**：`Layout.style` 始终设置宿主 CSS；图元样式使用 `rootScope.defaults.style`。
 
 ## 相关属性
+
+以下列出本页常用属性；完整属性、Vanilla 场景输入与 Schema 见 [API 参考](/kernel/components/layout/reference)。
 
 <ComponentProps
   items={[
@@ -195,7 +241,14 @@ const view = mount(document.getElementById('diagram')!, ir);
       kind: 'property',
       type: 'IRViewBox',
       defaultValue: '按内容计算',
-      description: '需要固定取景或裁剪时设置；省略时 Layout 根据图元范围自动确定输出边界。',
+      description: '需要固定取景或裁剪时设置；省略时容器根据图元范围自动确定输出边界。',
+    },
+    {
+      name: 'width / height',
+      kind: 'property',
+      type: 'number',
+      defaultValue: '跟随视框宽高',
+      description: '控制宿主渲染尺寸；只传单轴时按视框宽高比自动补齐另一轴。',
     },
     {
       name: 'rootScope',
@@ -210,6 +263,49 @@ const view = mount(document.getElementById('diagram')!, ir);
       defaultValue: "'svg'",
       description: '选择 SVG 或 Canvas 后端；未显式设置时优先继承 Renderer 上下文。',
     },
+    {
+      name: 'animate',
+      kind: 'property',
+      type: 'boolean',
+      defaultValue: '继承 Provider / 系统偏好',
+      description: '显式开启或关闭动画播放，覆盖外层 `AnimationModeProvider`。',
+    },
+    {
+      name: 'theme',
+      kind: 'property',
+      type: 'IRTheme',
+      description: '为场景根与消费主题的复合组件覆盖主题名（`name`）或明暗模式（`mode`）。',
+    },
+    {
+      name: 'compile',
+      kind: 'property',
+      type: 'CompileOptions',
+      description: '设置布局参数（如 `padding`、`precision`）并注册自定义扩展与宿主能力。',
+    },
+    {
+      name: 'onArtifacts',
+      kind: 'property',
+      type: '(artifacts: ReadonlyArray<CompositeArtifact>) => void',
+      description: '编译附加产物提交完成后接收复合组件返回的领域产物。',
+    },
+    {
+      name: 'onCompileResult',
+      kind: 'property',
+      type: '(result: CompileResult) => void',
+      description: '接收完整的 Core 编译结果（含 `scene` 与 `artifacts`）。',
+    },
+    {
+      name: 'onDiagnostic',
+      kind: 'property',
+      type: '(diagnostic: ReconcilerDiagnostic) => void',
+      description: '接收协调器与编译期产生的结构化诊断。',
+    },
+    {
+      name: 'reconciler',
+      kind: 'property',
+      type: "ProcessOptions['reconciler']",
+      description: '配置增量 / 完整协调模式与更新策略。',
+    },
   ]}
 />
 
@@ -218,11 +314,11 @@ const view = mount(document.getElementById('diagram')!, ir);
 <LinkedSections
   items={[
     {
-      title: '扩展用法',
-      description: '配置主题、注入能力、读取编译结果并控制更新',
-      url: '/kernel/components/layout/extend',
+      title: '实现原理',
+      description: '理解根作用域、自动取景、显示尺寸与主题覆盖',
+      url: '/kernel/components/layout/mechanism',
     },
     { title: 'Layout 布局包', description: '自动排列图形内容', url: '/library/layout' },
-    { title: 'API 参考', description: '查询 Layout 完整属性', url: '/kernel/components/layout/reference' },
+    { title: 'API 参考', description: '查询 Layout 完整属性与 Schema', url: '/kernel/components/layout/reference' },
   ]}
 />

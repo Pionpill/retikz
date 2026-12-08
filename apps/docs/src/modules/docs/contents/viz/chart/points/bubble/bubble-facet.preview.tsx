@@ -29,7 +29,7 @@ export const renderBubbleFacetPreview = (options: BubbleFacetPreviewOptions) => 
         encodings: {
           x: { field: 'gdpPerCapita', scale: { operation: { type: 'log', name: 'income' } } },
           y: 'lifeExpectancy',
-          size: 'population',
+          size: { field: 'population', scale: { operation: { type: 'sqrt', name: 'populationSize', range: [4, 14] } } },
           color: 'continent',
           row: 'continent',
           facet: { header: { row: header }, spacing: { panelGap } },

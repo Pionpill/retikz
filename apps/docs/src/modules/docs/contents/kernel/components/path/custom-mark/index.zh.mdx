@@ -3,6 +3,8 @@ title: 自定义标记
 description: 用 defineMark 定义局部图元，注册后通过 shape 和 params 在路径上引用
 ---
 
+内置标记无法表达业务图形或参数化徽章时，可以用 `defineMark` 注册新的沿线标记。IR 只保存 `shape` 名称与 JSON `params`，定义函数留在运行时。
+
 ## 适用边界
 
 先阅读 [mark · 标记](/kernel/components/path/mark)。只需叉号、加号、对勾、星形或已注册箭头时，直接使用已有 `shape`；需要新的轮廓或参数化内容时，使用 `defineMark`。
@@ -53,7 +55,7 @@ import { ringMark } from './ring-mark';
 </DocTab>
 <DocTab value="vanilla" label="Vanilla">
 
-HTML 中先准备 `<div id="diagram"></div>`，将定义放入 `mount` 的 `compile.marks`。
+HTML 中先准备 `<div id="diagram"></div>`，将定义放入 `mountSceneView` 的 `compile.marks`。
 
 ```ts
 import { path, scene } from '@retikz/vanilla';
@@ -87,9 +89,7 @@ import { compileToScene } from '@retikz/vanilla';
 
 import { ringMark } from './ring-mark';
 
-const {
-  compileResult: { scene },
-} = compileToScene(
+const { scene } = compileToScene(
   {
     version: 1,
     type: 'scene',
@@ -125,6 +125,8 @@ const {
 
 ## 相关属性
 
+以下列出定义、注入与引用自定义标记时最常用的成员；完整字段见 [API 参考](/kernel/components/path/reference)。
+
 <ComponentProps
   items={[
     {
@@ -149,7 +151,8 @@ const {
       name: 'Layout.compile.marks',
       kind: 'property',
       type: 'ReadonlyArray<MarkDefinition>',
-      description: 'React 宿主注册入口；Core 使用 CompileOptions.marks，Vanilla mount 使用 compile.marks。',
+      description:
+        'React 宿主注册入口；Core 使用 `CompileOptions.marks`，Vanilla `mountSceneView` 使用 `compile.marks`。',
     },
     {
       name: 'Draw.marks',

@@ -3,11 +3,11 @@ title: 自定义箭头
 description: 定义并注册箭头轮廓，供路径端点与沿线标记使用
 ---
 
-先熟悉[基础用法](/kernel/components/path/usage)，再定义并注入新的能力。
+先熟悉[使用指南](/kernel/components/path/usage)，再定义并注入新的能力。
 
 ## 适用边界
 
-Core 默认提供 `normal`、`open`、`stealth`、`openStealth`、`circle` 与 `openCircle` 六种基础箭头；实心 / 空心菱形由 [箭头扩展](/library/extension/arrow) 按需提供。只有 Core 与已装配 Standard 造型都不够用时，才注册新的 definition。
+Core 默认提供 `normal`、`open`、`stealth`、`openStealth`、`circle` 与 `openCircle` 六种基础箭头；实心 / 空心菱形由[箭头扩展](/library/extension/arrow)按需提供。只有 Core 与已装配的 Extension 造型都不够用时，才注册新的 definition。
 
 | 需求                           | 选择                                              |
 | ------------------------------ | ------------------------------------------------- |
@@ -18,7 +18,7 @@ Core 默认提供 `normal`、`open`、`stealth`、`openStealth`、`circle` 与 `
 
 ArrowDefinition 同时服务 Path 端点与 `marks[].shape`。它不负责箭头方向、沿线位置、路径描边或 renderer 实例。
 
-## 最小结果
+## 最小闭环
 
 自定义箭头扩展的是**端点内容**。IR 只保存开放的 shape 名与视觉参数；宿主注入 `ArrowDefinition` 后，Core 从统一 registry 解析名称，在 compile 阶段生成后端中立的 `ScenePrimitive`。
 
@@ -62,7 +62,7 @@ const bracket = defineArrow({
 
 箭头 definition 提供三个不同位置：`backX` 是轮廓后缘，`lineContactX` 是主描边的接合位置，`tipX` 是尖端。它们决定箭头放在哪里，以及主描边需要缩短多少；不能用同一个“箭头长度”替代。
 
-<ComponentPreview files="arrow-contact" size="lg" hideCode type="illustration" />
+<ComponentPreview files="arrow-contact" mode="simple" type="illustration" />
 
 `overlap: 1` 对齐的是最终视觉后缘，尺寸缩放与空心轮廓都会参与计算。改变重叠比例只移动端点装饰及其接合处，不重写节点锚点或路径逻辑采样。中间的 mark 只按局部切线定向，不作为端点缩短路径。
 
@@ -98,7 +98,7 @@ import { Draw, Layout } from '@retikz/react';
 
 definition 不进入 IR。相同的 shape 字符串可以由 React、Vanilla 或持久化 IR 引用，只要编译宿主注入同一 definition。
 
-Vanilla 使用相同 definition，通过 `mount` 的 `compile` 选项注入；HTML 中先准备 `<div id="diagram"></div>`。下例沿用上方 definition。
+Vanilla 使用相同 definition，通过 `mountSceneView` 的 `compile` 选项注入；HTML 中先准备 `<div id="diagram"></div>`。下例沿用上方 definition。
 
 ```ts
 import { path, scene } from '@retikz/vanilla';
@@ -118,7 +118,7 @@ const input = scene({
 const view = mountSceneView(document.getElementById('diagram')!, input, {
   compile: { arrows: [bracket] },
 });
-// Dispose when the host is removed.
+// 容器移除前释放资源
 // view.dispose();
 ```
 

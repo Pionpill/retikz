@@ -3,9 +3,11 @@ title: Custom marks
 description: Define local primitives with defineMark, register them, and reference them on a path with shape and params
 ---
 
-## Scope
+When built-in marks cannot express a custom glyph or parameterized badge, register a new along-path mark with `defineMark`. The IR stores only the `shape` name and JSON `params`, while the definition stays at runtime.
 
-Read [mark · Marks](/kernel/components/path/mark) first. Use an existing `shape` for times, plus, check, star, or a registered arrow. Use `defineMark` when you need a new outline or parameterized content.
+## Applicability boundary
+
+Read [Marks](/kernel/components/path/mark) first. Use an existing `shape` for times, plus, check, star, or a registered arrow. Use `defineMark` when you need a new outline or parameterized content.
 
 Ordinary marks provide no endpoint shortening geometry. If the same shape must also work as an endpoint arrow, define a [custom arrow](/kernel/components/path/custom-arrow); it can then be used as a mark too.
 
@@ -26,7 +28,7 @@ Names must be unique across the combined mark registry. `params` is a JSON objec
 
 The context also provides resolved `stroke`, `fill`, `strokeWidth`, line caps, joins, dash settings, and the coordinate precision function `round`. Copy the styles you need into the emitted primitives; fixed colors are also allowed. The mark container applies opacity, so do not multiply it into each child again. Solid marks typically use `fill`; line marks use `hollow: true` and emit `fill: 'none'`.
 
-## Register and use
+## Inject and use
 
 The preview above includes React registration and use. Keep the `ringMark` definition from `ring-mark.ts` outside the host code, register it once for that host, and reference it with `shape: 'ring'`.
 
@@ -53,7 +55,7 @@ import { ringMark } from './ring-mark';
 </DocTab>
 <DocTab value="vanilla" label="Vanilla">
 
-Prepare `<div id="diagram"></div>` in HTML and register the definition in `mount` through `compile.marks`.
+Prepare `<div id="diagram"></div>` in HTML and register the definition in `mountSceneView` through `compile.marks`.
 
 ```ts
 import { path, scene } from '@retikz/vanilla';
@@ -87,9 +89,7 @@ import { compileToScene } from '@retikz/vanilla';
 
 import { ringMark } from './ring-mark';
 
-const {
-  compileResult: { scene },
-} = compileToScene(
+const { scene } = compileToScene(
   {
     version: 1,
     type: 'scene',
@@ -111,7 +111,7 @@ const {
 </DocTab>
 </DocTabs>
 
-## Errors and limits
+## Errors and limitations
 
 | Situation                                                                              | Result                                                    |
 | -------------------------------------------------------------------------------------- | --------------------------------------------------------- |
@@ -123,7 +123,9 @@ const {
 
 Emit basic Scene primitives, not DOM, ReactNode, or unmeasured text. Resource references may only pass through this invocation's `fill` / `stroke`; `contextStroke` is also supported. Do not invent other resource IDs, declare `resources`, or set `clipRef`. These rules also apply to nested primitives; violations fail at the provider output boundary. Select gradients or registered Patterns through input properties. Definitions stay outside IR. Generate content for each instance to avoid sharing mutable primitives.
 
-## Related properties
+## Related props
+
+These are the members most often used to define, inject, and reference a custom mark. See the [API reference](/kernel/components/path/reference) for the full contract.
 
 <ComponentProps
   items={[
@@ -149,7 +151,8 @@ Emit basic Scene primitives, not DOM, ReactNode, or unmeasured text. Resource re
       name: 'Layout.compile.marks',
       kind: 'property',
       type: 'ReadonlyArray<MarkDefinition>',
-      description: 'The React registration entry. Core uses CompileOptions.marks; Vanilla mount uses compile.marks.',
+      description:
+        'The React registration entry. Core uses `CompileOptions.marks`; Vanilla `mountSceneView` uses `compile.marks`.',
     },
     {
       name: 'Draw.marks',
@@ -165,7 +168,7 @@ Emit basic Scene primitives, not DOM, ReactNode, or unmeasured text. Resource re
 <LinkedSections
   items={[
     {
-      title: 'mark · Marks',
+      title: 'Marks',
       description: 'Built-in shapes, position, size, and orientation',
       url: '/kernel/components/path/mark',
     },
@@ -175,7 +178,7 @@ Emit basic Scene primitives, not DOM, ReactNode, or unmeasured text. Resource re
       url: '/kernel/components/path/custom-arrow',
     },
     {
-      title: 'API Reference',
+      title: 'API reference',
       description: 'Look up complete definition and input contracts',
       url: '/kernel/components/path/reference',
     },

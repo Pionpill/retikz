@@ -1,57 +1,73 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { BuiltinRelationRole } from '@retikz/graph';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import {
+  LogicFigureEntityKind,
+  LogicFigureRelationKind,
+  logicFigureGraphProps,
+  logicFigureRelationKinds,
+} from '@/modules/docs/components/logic-figure';
 
 import { blendBoundaryI18n } from './blend-boundary.i18n';
 
-/** 原理图的语言参数 */
-export type BlendBoundaryProps = { lang?: Lang };
+/** 混合边界对照流程图的语言参数 */
+export type BlendBoundaryProps = Readonly<{ lang?: Lang }>;
 
-/** 展示本节的实际数据依赖与处理分支 */
+const lines = (pair: readonly [string, string]) => [
+  { text: pair[0], font: { size: 13 } },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+];
+
+/** 对照当前逐图元合成与离屏隔离组合成的边界差异 */
 const BlendBoundary: FC<BlendBoundaryProps> = props => {
   const { lang = 'zh' } = props;
-  const labels = blendBoundaryI18n[lang];
-  const text = (index: number) =>
-    labels[index].map((line, row) => ({ text: line, ...(row === 0 ? {} : { fill: 'gray', font: { size: 12 } }) }));
+  const t = blendBoundaryI18n[lang];
 
   return (
     <PreviewFlowDiagram
       {...logicFigureGraphProps()}
-      defaultFlow={{ entity: { style: { font: { size: 14 } } } }}
+      relationKinds={logicFigureRelationKinds}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
-      <FlowLayout id="boundary-layout" kind="linear" direction="right">
-        <FlowLayout id="current-layout" kind="linear" direction="down" itemWidth="match-largest">
-          <FlowEntities
-            items={[
-              { id: 'current', text: text(0), role: 'state' },
-              { id: 'a', text: text(1), role: 'activity' },
-              { id: 'b', text: text(2), role: 'activity' },
-            ]}
-          />
-        </FlowLayout>
-        <FlowLayout id="isolated-layout" kind="linear" direction="down" itemWidth="match-largest">
-          <FlowEntities
-            items={[
-              { id: 'isolation', text: text(3), role: 'state' },
-              { id: 'buffer', text: text(4), role: 'activity' },
-              { id: 'group', text: text(5), role: 'activity' },
-            ]}
-          />
-        </FlowLayout>
+      <FlowLayout id="blend-boundary-rows" kind="linear" direction="down" gap={20} containerWidth="match-largest">
+        <FlowGroup id="current-group" caption={{ title: { text: t.currentGroup }, side: 'top' }}>
+          <FlowLayout id="current-row" kind="linear" direction="right" align="center" itemWidth="fill">
+            <FlowEntities
+              items={[
+                { id: 'a', role: 'activity', kind: LogicFigureEntityKind.Important, text: lines(t.a) },
+                { id: 'b', role: 'activity', text: lines(t.b) },
+              ]}
+            />
+          </FlowLayout>
+        </FlowGroup>
+
+        <FlowGroup id="isolated-group" caption={{ title: { text: t.isolatedGroup }, side: 'top' }}>
+          <FlowLayout id="isolated-row" kind="linear" direction="right" align="center" itemWidth="fill">
+            <FlowEntities
+              items={[
+                { id: 'buffer', role: 'activity', kind: LogicFigureEntityKind.Secondary, text: lines(t.buffer) },
+                { id: 'group', role: 'activity', kind: LogicFigureEntityKind.Secondary, text: lines(t.group) },
+              ]}
+            />
+          </FlowLayout>
+        </FlowGroup>
       </FlowLayout>
       <FlowRelations
         items={[
-          { source: 'current', target: 'a' },
           { source: 'a', target: 'b' },
-          { source: 'isolation', target: 'buffer' },
-          { source: 'buffer', target: 'group' },
+          {
+            source: 'buffer',
+            target: 'group',
+            role: BuiltinRelationRole.Dependency,
+            kind: LogicFigureRelationKind.Secondary,
+          },
         ]}
       />
     </PreviewFlowDiagram>
   );
 };
+
 export default BlendBoundary;

@@ -11,7 +11,7 @@ For example, a bar chart saves the data `[4, 7]` in a high-level node (Tier 2). 
 
 Saving dozens of rectangles and lines loses the higher-level fact that the result is a chart or a tree. A composite preserves domain fields in serializable IR, then delays concrete geometry until compilation:
 
-<ComponentPreview files="composite-pipeline" size="xs" hideCode />
+<ComponentPreview files="composite-pipeline" mode="simple" type="flow" />
 
 The `lower` edge in the figure is the key boundary. Upstream systems can store, transfer, diff, or generate a high-level node; downstream systems receive uniform Tier 1 output, so every renderer shares one canonical Core compile result.
 
@@ -37,7 +37,7 @@ PGFPlots sits above TikZ primitives; similarly, `@retikz/plot` uses composites t
 
 ## Choose an expansion strategy
 
-Every composite definition implements `compile(node, context)`. Return `children` directly for simple composition, or use context layout methods when children must be measured before placement. Ordinary users call the domain component; extension authors implement the callback.
+Every composite definition implements `compile(node, context)`. Return `children` directly for simple composition, or call context layout methods when children must be measured before placement—for example, measuring text nodes before sizing a surrounding frame (see [Composite compilation](/kernel/packages/core/composite) for the exact contract). Ordinary users call the domain component; extension authors implement the callback.
 
 ## Further reading
 

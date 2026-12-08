@@ -42,7 +42,7 @@ export const renderRegressionComparePreview = (
           extraMethods: [
             {
               method: { kind: 'polynomial', order: values.order },
-              trend: { stroke: values.polynomialColor, dashPattern: values.dashed ? [6, 4] : [] },
+              trend: { stroke: values.polynomialColor, ...(values.dashed ? { dashPattern: [6, 4] } : {}) },
             },
           ],
         },

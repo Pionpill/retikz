@@ -68,6 +68,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
       details: false,
       maxRows: 1,
     },
+    presets: [{ id: 'samples', label: i18n.samples, values: { samples: true, maxRows: 1 } }],
     relatedApis: ['DataLineageOptions'],
   } satisfies PreviewControlContract;
 };

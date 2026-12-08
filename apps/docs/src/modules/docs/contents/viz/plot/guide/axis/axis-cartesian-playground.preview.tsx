@@ -36,7 +36,7 @@ const buildTicks = (values: AxisCartesianPlaygroundValues) => {
         } as const);
 
   return {
-    interval: { kind: 'number' as const, step: Number(values.intervalStep) },
+    interval: { kind: 'number' as const, step: Number(values.intervalStep), anchor: 0 },
     density: { kind: 'sample' as const, maxCount: values.maxCount, minGap: values.minGap },
     mark,
   };

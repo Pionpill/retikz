@@ -27,7 +27,7 @@ import {
 import { buildPreviewIR } from '../../src/modules/docs/components/component-preview/utils';
 import { buildVanillaPreview } from '../../src/modules/docs/components/component-preview/vanilla-preview';
 import { logicFigureGraphProps } from '../../src/modules/docs/components/logic-figure';
-import ThemeInheritance from '../../src/modules/docs/contents/kernel/components/layout/extend/theme-inheritance';
+import ThemeInheritance from '../../src/modules/docs/contents/kernel/components/layout/usage/theme-inheritance';
 import ScatterResponsiveDemo from '../../src/modules/docs/contents/viz/chart/points/scatter/scatter-fertility-work.zh.demo';
 import { useComponentPreviewStore } from '../../src/modules/docs/store';
 

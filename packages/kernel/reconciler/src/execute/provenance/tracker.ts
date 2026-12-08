@@ -106,8 +106,13 @@ export class CompileProvenanceTracker {
     return primitives.map(clonePrimitive);
   }
 
-  /** 记录实体产生的图元树，不覆盖已登记的后代来源 */
-  recordPrimitives(primitives: ReadonlyArray<ScenePrimitive>, owner: CompileOwnerKey, role: string): void {
+  /** 记录实体产生的图元树，不覆盖已登记的后代来源；Scope 等仅拥有外层容器的实体可关闭递归 */
+  recordPrimitives(
+    primitives: ReadonlyArray<ScenePrimitive>,
+    owner: CompileOwnerKey,
+    role: string,
+    recursive = true,
+  ): void {
     const visit = (primitive: ScenePrimitive): void => {
       if (!this.primitiveRecordMap.has(primitive)) {
         const emissionRole = `${role}:${primitive.type}`;
@@ -120,7 +125,7 @@ export class CompileProvenanceTracker {
         roleOrdinalMap.set(emissionRole, ordinal + 1);
         this.primitiveRecordMap.set(primitive, { owner, role: emissionRole, ordinal });
       }
-      if (primitive.type === 'group') primitive.children.forEach(visit);
+      if (recursive && primitive.type === 'group') primitive.children.forEach(visit);
     };
     primitives.forEach(visit);
   }
