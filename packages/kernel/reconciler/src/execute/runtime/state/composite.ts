@@ -8,7 +8,6 @@ import type {
   CompositeOutputChild,
   IRComposite,
   CompositeCompileScopeProps,
-  CompositeInputScope,
   CompositeReplay,
   CompositeReplayWrapper,
   IRChild,
@@ -27,6 +26,7 @@ import type {
 
 import type { CompileProvenanceSnapshot } from '../../provenance';
 import type { NamespaceFrameChange } from './namespace';
+import type { ProvidedInputs } from './subtree-context';
 
 /** 布局试算子项在最终作用域中重新物化所需的上下文 */
 export type CompositeReplayMaterializeContext = {
@@ -43,7 +43,7 @@ export type CompositeReplayDeclaration = {
   child: IRChild;
   proposal: LayoutProposal;
   scopes: ReadonlyArray<Pick<IRScopeProps, 'theme' | 'defaults'>>;
-  inputs?: CompositeInputScope;
+  inputs?: ProvidedInputs;
   index: number;
 };
 
@@ -57,6 +57,7 @@ export type CompositeCompileOwner = {
 
 /** 保存布局探测的完整副作用快照，使成功结果可在最终位置仅重放一次 */
 export type CompositeReplayTransaction = {
+  placement?: { used: boolean };
   // 只有被选中重放时才参与补丁 id 的所有权判断
   nestedIds?: ReadonlyMap<string, number>;
   /** 可跨提交保存的重放声明；不含句柄、事务或运行时闭包 */
@@ -109,7 +110,7 @@ export type CompositeRuntimeOutputChild =
       /** 绑定局部运行时输入的子项 IR */
       child: IRChild;
       /** 仅交给绑定子项消费的运行时输入 */
-      runtimeInputs: CompositeInputScope;
+      runtimeInputs: ProvidedInputs;
     }
   | {
       /** 区分绑定输入的子项、布局重放与作用域输出 */
@@ -130,6 +131,7 @@ export type CompositeRuntimeOutputChild =
 
 /** 不透明输出句柄对应的回调内上下文条目 */
 type CompositeRuntimeOutputEntry = {
+  placement?: { used: boolean };
   /** 创建该输出句柄的复合组件回调身份 */
   owner: CompositeCompileOwner;
   /** 句柄对应的实际输出子树 */
@@ -164,10 +166,13 @@ export type LayoutProbeFailureEntry = {
   consumed: boolean;
 };
 
+/** 尺寸贡献及从测量入口环境读取的值 */
+type CachedMeasurement = { result: LayoutContribution; reads?: ReadonlyMap<object, unknown> };
+
 /** 单次顶层编译共享的组件句柄和有界测量缓存，隔离试编译复用同一会话 */
 export class CompositeCompileState {
   /** 有界的编译内成功贡献缓存 */
-  private measurements: Map<string, LayoutContribution> = new Map();
+  private measurements: Map<string, CachedMeasurement> = new Map();
 
   /** 稳定子项的内容编号，避免同一输入被反复序列化 */
   private measurementChildMap: WeakMap<IRChild, number> = new WeakMap();
@@ -237,7 +242,7 @@ export class CompositeCompileState {
   }
 
   /** 读取成功测量并更新最近使用顺序 */
-  getMeasurement(key: string): LayoutContribution | undefined {
+  getMeasurement(key: string): CachedMeasurement | undefined {
     const result = this.measurements.get(key);
     if (result !== undefined) {
       this.measurements.delete(key);
@@ -247,7 +252,7 @@ export class CompositeCompileState {
   }
 
   /** 保存成功贡献并限制同次编译的缓存规模 */
-  setMeasurement(key: string, result: LayoutContribution): void {
+  setMeasurement(key: string, result: CachedMeasurement): void {
     this.measurements.set(key, result);
     if (this.measurements.size > 4096) {
       const oldest = this.measurements.keys().next();
