@@ -52,6 +52,7 @@ docs 内容规则不复制在 AGENTS 中，按场景读取对应 skill 并按需
 - `MdxContent` 在浏览器端 compile + run，`useMdxSource()` 按路由和语言读取 raw MDX。
 - `<ComponentPreview>` 负责 demo、源码、IR JSON 等展示；已有 demo 时正文不要重复粘完整代码。
 - 新 demo 使用单份 `<name>.tsx`；可见文案集中在同名 `.i18n.ts`，通过 `lang` 选择。源码展示和旧文件识别遵循 `docs/reference/demos-and-controls.md`。
+- 编写 `*.controls.ts` 时，每个可见控件必须在默认状态或 `PreviewControlContract.presets` 中至少一个场景下产生可见图形/结果变化；仅在特定模式生效的控件必须声明 `visibleWhen`，且模式/开关切换后的二级默认值不得与主默认值等价。
 - MDX 正文不主动加第三方外链。引用项目内文件时，给用户可点击的 GitHub URL；仅操作说明可保留 inline path。
 
 ## UI 与主题
