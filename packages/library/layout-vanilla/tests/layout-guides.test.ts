@@ -1,5 +1,5 @@
 import { layoutGuides } from '@retikz/layout';
-import type { LayoutGuides } from '@retikz/layout';
+import type { LayoutGuideInput, LayoutGuides } from '@retikz/layout';
 import { compileToScene, node, normalizeScene, scope } from '@retikz/vanilla';
 import { expect, it } from 'vitest';
 
@@ -72,4 +72,64 @@ it('Overlay 高 zIndex 子项不会遮挡辅助框', () => {
   expect(container.type).toBe('group');
   if (container.type !== 'group') throw Error('expected overlay group');
   expect(container.children.at(-1)).toMatchObject({ type: 'group', paintOnly: true, pointerEvents: 'none' });
+});
+
+it('本地覆盖不截断祖先绑定；子树覆盖仅影响自己的分支', () => {
+  const marker =
+    (id: string): LayoutGuides =>
+    artifact => [{ type: 'node', position: [0, 0], layout: { textWrap: 'nowrap' }, text: id + '-' + artifact.kind }];
+  const outer = marker('outer');
+  const inner = marker('inner');
+  const render = (guides: LayoutGuideInput) =>
+    JSON.stringify(
+      compileToScene({
+        type: 'scene',
+        children: [
+          flexLayout({
+            guides: { draw: outer, scope: 'subtree' },
+            children: [
+              {
+                kind: 'flex',
+                child: gridLayout({
+                  columns: [{ kind: 'fixed', value: 20 }],
+                  guides,
+                  children: [{ kind: 'grid', child: overlayLayout({}) }],
+                }),
+              },
+              { kind: 'flex', child: gridLayout({ columns: [{ kind: 'fixed', value: 20 }] }) },
+            ],
+          }),
+        ],
+      }).scene.primitives,
+    );
+  const self = render(inner);
+  expect(self).toContain('outer-flex');
+  expect(self).toContain('inner-grid');
+  expect(self).toContain('outer-overlay');
+  expect(self).not.toContain('inner-overlay');
+  const explicitSelf = render({ draw: inner, scope: 'self' });
+  expect(explicitSelf).toBe(self);
+  const subtree = render({ draw: inner, scope: 'subtree' });
+  expect(subtree).toContain('inner-overlay');
+  expect(subtree).not.toContain('outer-overlay');
+  expect(subtree).toContain('outer-grid');
+
+  const throughScope = JSON.stringify(
+    compileToScene({
+      type: 'scene',
+      children: [
+        flexLayout({
+          guides: { draw: outer, scope: 'subtree' },
+          children: [
+            {
+              kind: 'flex',
+              child: scope({}, [gridLayout({ columns: [{ kind: 'fixed', value: 20 }] })]),
+            },
+          ],
+        }),
+      ],
+    }).scene.primitives,
+  );
+  expect(throughScope).toContain('outer-flex');
+  expect(throughScope).toContain('outer-grid');
 });

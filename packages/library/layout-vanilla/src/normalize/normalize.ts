@@ -1,6 +1,6 @@
 import type {
   InputFlexLayoutItemConfig,
-  LayoutGuides,
+  LayoutGuideInput,
   InputGridLayoutItemConfig,
   InputOverlayLayoutItemConfig,
 } from '@retikz/layout';
@@ -23,7 +23,7 @@ type InputEmbedAuthoringSites = NonNullable<InputEmbedContribution['authoringSit
 const collectLayoutItems = <TItem extends LayoutItem>(
   inputs: ReadonlyArray<Omit<TItem, 'child'> & { child: InputChild }>,
   normalizedChildren: ReadonlyArray<EmbedChildrenNormalizationResult>,
-  guides?: LayoutGuides,
+  guides?: LayoutGuideInput,
 ): Readonly<{
   items: Array<TItem>;
   providerDependencies: CoreProviderContribution;
@@ -74,7 +74,7 @@ const collectLayoutItems = <TItem extends LayoutItem>(
 export const normalizeLayoutItems = <TItem extends LayoutItem>(
   inputs: ReadonlyArray<Omit<TItem, 'child'> & { child: InputChild }> | undefined,
   context: InputEmbedContext,
-  guides?: LayoutGuides,
+  guides?: LayoutGuideInput,
 ): ReturnType<typeof collectLayoutItems<TItem>> => {
   const normalizeChildren = context.normalizeChildren;
   if (normalizeChildren === undefined)

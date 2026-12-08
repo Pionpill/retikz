@@ -56,7 +56,20 @@ const guides = enabled ? layoutGuides : undefined;
 gridLayout({ columns: [...columns], rows: [...rows], guides });
 ```
 
-All guides for one container use the same categorical color from its effective theme. Fixed gaps and margins use −45° hatching, padding uses +45° hatching, and distributed space has a dashed outline without a fill.
+Use the same `guides` prop to choose layers, colors and scope. This draws only gaps in the container and its descendant layouts. A child that supplies just a drawing function overrides itself, not its descendants.
+
+```tsx
+import { createLayoutGuides } from '@retikz/layout';
+import { FlexLayout } from '@retikz/layout-react';
+import { flexLayout } from '@retikz/layout-vanilla';
+
+const gaps = createLayoutGuides({ base: 'none', layers: { gap: { color: '#0284c7' } } });
+const guides = { draw: gaps, scope: 'subtree' } as const;
+<FlexLayout guides={guides}>{items}</FlexLayout>;
+flexLayout({ guides });
+```
+
+Unless overridden, all guides for one container use the same categorical color from its effective theme. Fixed gaps and margins use −45° hatching, padding uses +45° hatching, and distributed space has a dashed outline without a fill.
 
 Flex distinguishes fixed gaps from distributed space. Overlay marks targets and slot anchors only for explicitly positioned items. Guides follow clipping and static export without changing the viewport or intercepting pointer hits. Pass a custom `LayoutGuides` function to turn the local artifact into drawing elements. The function stays outside IR. Tree-shaking production builds omit the default drawing code and palette when unused; switching it off at runtime is not the same as excluding it from the bundle.
 

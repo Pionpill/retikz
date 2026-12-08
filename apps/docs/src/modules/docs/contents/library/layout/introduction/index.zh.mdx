@@ -58,7 +58,20 @@ const guides = enabled ? layoutGuides : undefined;
 gridLayout({ columns: [...columns], rows: [...rows], guides });
 ```
 
-同一实例的辅助线共用当前主题的一种分类色。固定 gap 和 margin 用 −45° 斜纹，padding 用 +45° 斜纹；分配剩余空间只画虚线边界，不填色。
+用同一个 `guides` 属性选择图层、颜色和作用范围。以下配置只画 gap，应用于当前容器和所有后代布局。子容器只传绘制函数时仅覆盖自身，更深的布局继续使用祖先配置。
+
+```tsx
+import { createLayoutGuides } from '@retikz/layout';
+import { FlexLayout } from '@retikz/layout-react';
+import { flexLayout } from '@retikz/layout-vanilla';
+
+const gaps = createLayoutGuides({ base: 'none', layers: { gap: { color: '#0284c7' } } });
+const guides = { draw: gaps, scope: 'subtree' } as const;
+<FlexLayout guides={guides}>{items}</FlexLayout>;
+flexLayout({ guides });
+```
+
+未覆盖颜色时，同一实例的辅助线共用当前主题的一种分类色。固定 gap 和 margin 用 −45° 斜纹，padding 用 +45° 斜纹；分配剩余空间只画虚线边界，不填色。
 
 Flex 区分固定 gap 和分配的剩余空间，Overlay 只为显式定位项标出目标和锚点。辅助框随布局一起裁剪和导出，不扩大视口，也不拦截指针。可传入自己的 `LayoutGuides` 函数，将当前 artifact 转成局部图元。函数不写入 IR；不引用默认投影时，支持 tree-shaking 的生产构建不会打包其代码或配色。运行时关闭显示与构建时裁剪不同。
 

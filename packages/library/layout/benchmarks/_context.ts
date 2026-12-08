@@ -67,7 +67,7 @@ export function containerContext(count: number, responsive: boolean): LayoutCont
     transferChild: unsupported,
     bindChild: unsupported,
     provideContext: unsupported,
-    readContext: unsupported,
+    readContext: () => undefined,
     keyed: unsupported,
     withTheme: unsupported,
     withScope: unsupported,

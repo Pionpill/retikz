@@ -1,2 +1,2 @@
-export type { LayoutGuides } from './contract';
-export { layoutGuides } from './layout-guides';
+export type { LayoutGuideInput, LayoutGuideLayer, LayoutGuideOptions, LayoutGuides } from './contract';
+export { createLayoutGuides, layoutGuides } from './layout-guides';
