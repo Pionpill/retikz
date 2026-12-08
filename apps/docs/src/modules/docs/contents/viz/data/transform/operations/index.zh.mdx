@@ -29,8 +29,6 @@ description: 追踪变换声明如何解析参数、推进字段模型、预检�
 
 <ComponentPreview files="transform-overview" hideCode type="flow" size="xs" />
 
-<SourceLinks sources={[{ label: '同步变换入口', path: 'packages/viz/data/src/execution/apply.ts' }]} />
-
 ## 声明解析
 
 注册表按 `kind` 定位唯一 Definition，并用其完整操作 schema 校验作者参数。以第二步排序声明为例：
@@ -40,8 +38,6 @@ description: 追踪变换声明如何解析参数、推进字段模型、预检�
 ```
 
 解析阶段会检查 `kind` 是否已注册、`params.field` 是否非空以及 `params.order` 是否合法；任何错误都会携带失败阶段的 `operationIndex` 抛出 `RetikzDataError`。此时只校验参数形态，尚未检查 `total` 是否存在于输入数据中。
-
-<SourceLinks sources={[{ label: '声明解析与阶段解析', path: 'packages/viz/data/src/transform/parse.ts' }]} />
 
 ## 字段模型推进
 
@@ -57,13 +53,6 @@ description: 追踪变换声明如何解析参数、推进字段模型、预检�
   description="汇总中的 reducer、选择中的 selector 与平滑中的 regression 依赖也在这一阶段一并解析，并随对应变换阶段进入后续的实现预检。"
 />
 
-<SourceLinks
-  sources={[
-    { label: '模型推进与依赖解析', path: 'packages/viz/data/src/transform/parse.ts' },
-    { label: '内置变换语义定义', path: 'packages/viz/data/src/transform/definitions.ts' },
-  ]}
-/>
-
 ## 计算实现预检
 
 字段模型衔接成立后，执行前还会确认**当前环境具备整条链所需的全部计算实现**，避免算完前半段才发现后半段无法执行：
@@ -72,15 +61,6 @@ description: 追踪变换声明如何解析参数、推进字段模型、预检�
 
 匹配实现时不仅核对 `kind`，还要求 `implementation.definition === stage.definition`（同一语义定义对象引用），确保不会用语义不同的同名实现偷换契约。同步入口要求所有阶段及子算子依赖都具备同步实现；异步与外部引擎则通过执行器的 `prepare → bind → execute` 协议完成预检与单次执行。
 
-<SourceLinks
-  sources={[
-    { label: '同步实现预检', path: 'packages/viz/data/src/execution/apply.ts' },
-    { label: '执行器 prepare 预检', path: 'packages/viz/data/src/execution/executor.ts' },
-    { label: '计划绑定 bind', path: 'packages/viz/data/src/execution/prepared-plan.ts' },
-    { label: '单次执行 execute', path: 'packages/viz/data/src/execution/run.ts' },
-  ]}
-/>
-
 ## 结果校验
 
 每个阶段计算完成后，执行器都会对照提前推导出的预期模型校验输出结果：核对字段集合、已确定类型字段的值域以及分类顺序。
@@ -88,13 +68,6 @@ description: 追踪变换声明如何解析参数、推进字段模型、预检�
 <ComponentPreview files="transform-result" hideCode type="flow" size="md" />
 
 例如 `total` 已确定为连续数值字段，如果计算实现返回了字符串 `"forty"`，结果校验会立即报错并终止后续阶段。校验通过后，`applyTransforms` 返回 `{ rows, lineage? }`，`applyTransformsToDataView` 返回 `{ dataView, lineage? }`（保留完整字段模型与规范行）。
-
-<SourceLinks
-  sources={[
-    { label: '结果接入与校验入口', path: 'packages/viz/data/src/execution/result.ts' },
-    { label: '阶段错误边界', path: 'packages/viz/data/src/execution/apply.ts' },
-  ]}
-/>
 
 ## 完整实现流程
 

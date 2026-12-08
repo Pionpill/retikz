@@ -23,29 +23,6 @@ React mark props are assembled into `IRPlot`, a serializable drawing configurati
 
 `IRPlot` stores field or constant bindings, not functions. Built-ins and custom channels injected through `definitions.channels` share the same registration, resolution, and delivery path, so extending channels does not require another configuration format.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Position bindings are read through coordinate roles',
-      path: 'packages/viz/plot/src/resolve/coordinate/resolve.ts',
-      startLine: 285,
-      endLine: 300,
-    },
-    {
-      label: 'Built-in and custom channels merge into one registry',
-      path: 'packages/viz/plot/src/providers/channel/registry.ts',
-      startLine: 76,
-      endLine: 107,
-    },
-    {
-      label: 'Bindings resolve and dispatch by channel type',
-      path: 'packages/viz/plot/src/resolve/channel/resolve.ts',
-      startLine: 42,
-      endLine: 145,
-    },
-  ]}
-/>
-
 ## In This Section
 
 For a first read, start with how fields and constants bind, then look up built-in channels by visual goal.

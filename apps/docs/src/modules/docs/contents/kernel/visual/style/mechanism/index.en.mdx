@@ -15,13 +15,6 @@ A pattern specification names a motif and supplies spacing and line style. Core 
 
 <ComponentPreview files="pattern-period" size="sm" hideCode type="illustration" />
 
-<SourceLinks
-  sources={[
-    { label: 'Pattern definition registry', path: 'packages/kernel/core/src/providers/pattern.ts' },
-    { label: 'Pattern specification resolution', path: 'packages/kernel/core/src/resolve/resource/pattern.ts' },
-  ]}
-/>
-
 ## shadow · Shadows
 
 Preset strings expand to projection fields, while object fields override a preset. The resolved shadow travels with primary geometry into Scene for drawing and separately expands automatic viewBox bounds. That estimate never changes the original geometry, Path points, or connection boundaries.
@@ -32,13 +25,6 @@ SVG reuses a `feDropShadow` filter for equal fields and expands its calculation 
 
 <ComponentPreview files="shadow-bounds" size="md" hideCode type="illustration" />
 
-<SourceLinks
-  sources={[
-    { label: 'Shadow preset and object resolution', path: 'packages/kernel/core/src/resolve/style/drawable.ts' },
-    { label: 'SVG shadow filters', path: 'packages/kernel/render/src/svg/builders/shadow-defs.ts' },
-  ]}
-/>
-
 ## blend · Blending
 
 blendMode does not name another node. The foreground is the current primary geometry and the backdrop is what has already accumulated at that position, so colour, opacity, declaration order, and zIndex affect the result. Scope defaults pass modes to descendants; they do not create an isolated offscreen group.
@@ -48,13 +34,6 @@ blendMode does not name another node. The foreground is the current primary geom
 SVG writes `mix-blend-mode`; Canvas sets `globalCompositeOperation` inside a primitive save / restore boundary. Text and labels are separate outputs and do not automatically join the primary geometry boundary.
 
 <ComponentPreview files="blend-boundary" size="md" hideCode type="flow" />
-
-<SourceLinks
-  sources={[
-    { label: 'Primary-geometry blend output', path: 'packages/kernel/core/src/compile/node/shape/emit.ts' },
-    { label: 'Canvas primitive compositing state', path: 'packages/kernel/render/src/canvas/draw-scene.ts' },
-  ]}
-/>
 
 ## Further reading
 

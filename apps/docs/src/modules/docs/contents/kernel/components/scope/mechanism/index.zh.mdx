@@ -44,23 +44,6 @@ Scope 把里面的内容当作一组：可以一起放大、旋转，再一起�
 
 想进一步了解坐标怎么算，可以看 Math 的[坐标变换](/kernel/packages/math/transforms)。绕某个点旋转或缩放，可以理解为先把这个点移到原点，完成变换，再移回去。
 
-<SourceLinks
-  sources={[
-    {
-      label: '进入子树前冻结 position 目标',
-      path: 'packages/kernel/core/src/compile/scope/placement/layout.ts',
-    },
-    {
-      label: '包络锚点、最终平移与预解析分支',
-      path: 'packages/kernel/core/src/compile/scope/placement/layout.ts',
-    },
-    {
-      label: '变换收敛为平移、旋转与缩放',
-      path: 'packages/kernel/core/src/compile/scope/placement/transform.ts',
-    },
-  ]}
-/>
-
 ## 跨坐标系引用
 
 假设画布上已经有一个点 A，位置是 `[100, 0]`。现在要在一个**横向放大两倍**的 Scope 里放点 B：以 A 为起点，沿 Scope 的横向再走 `10`。B 最后会在画布的哪里？
@@ -87,27 +70,6 @@ Scope 把里面的内容当作一组：可以一起放大、旋转，再一起�
 
 如果缩放比例是 `0`，图形可以被压扁，但这时已经无法从画布位置反推 Scope 内的读数。需要这种换算的引用会报错：`non-invertible scope transform`。
 
-<SourceLinks
-  sources={[
-    {
-      label: '局部偏移与全局结果解析',
-      path: 'packages/kernel/core/src/compile/reference/position.ts',
-    },
-    {
-      label: '绑定正向与逆向投影',
-      path: 'packages/kernel/core/src/compile/reference/context.ts',
-    },
-    {
-      label: '逆变换与零缩放错误',
-      path: 'packages/kernel/core/src/compile/shared/transform.ts',
-    },
-    {
-      label: '补入最终变换并同步延迟结果',
-      path: 'packages/kernel/reconciler/src/execute/traverse/scope/visit.ts',
-    },
-  ]}
-/>
-
 ## 命名空间与 id 冲突
 
 命名空间中的一层 id 查找表称为 frame。普通 Scope 复用当前 frame；只有 `localNamespace` 为 `true` 时，才为其子树压入新的 frame，离开子树后再弹出。
@@ -127,24 +89,6 @@ Scope 把里面的内容当作一组：可以一起放大、旋转，再一起�
 
 `scope.id` 在子 frame 入栈前登记到父 frame，所以外部可以通过这个 id 引用整组；这不会导出局部 frame 中的子 id。
 
-<SourceLinks
-  sources={[
-    {
-      label: 'frame 的压入与弹出',
-      path: 'packages/kernel/reconciler/src/execute/runtime/state/namespace.ts',
-    },
-    {
-      label: '同层注册与覆盖诊断',
-      path: 'packages/kernel/reconciler/src/execute/runtime/state/namespace.ts',
-    },
-    { label: '首次命中即返回', path: 'packages/kernel/reconciler/src/execute/runtime/state/namespace.ts' },
-    {
-      label: '先登记整体 id，再进入局部 frame',
-      path: 'packages/kernel/reconciler/src/execute/traverse/scope/visit.ts',
-    },
-  ]}
-/>
-
 ## 整体引用与包络
 
 给 Scope 设置 `id` 后，后续图元可以引用整组的中心或边界。编译器为此生成一个整体布局条目：它提供位置与锚点几何，但本身不是额外绘制的节点。
@@ -161,27 +105,6 @@ Scope 把里面的内容当作一组：可以一起放大、旋转，再一起�
 例如 Scope 内两节点之间的路径绕到很远处，Scope 的整体引用边界仍由布局决定，不会被这条路径撑大。这种引用包络也不能等同于整张图的最终绘制范围。
 
 子树完成后，`replaceCompiled` 将占位更新为已解析条目。如果未启用局部命名空间，又给子节点设置了与 Scope 相同的 id，子节点会按“后定义覆盖”规则替换占位；收尾时不会再用 Scope 包络覆盖它。未设置 Scope `id` 时，不发布整体引用，而是把子布局传给父级继续汇总。
-
-<SourceLinks
-  sources={[
-    {
-      label: '按布局生成矩形或圆形包络',
-      path: 'packages/kernel/core/src/compile/scope/envelope/layout.ts',
-    },
-    {
-      label: '父 frame 中的占位条目',
-      path: 'packages/kernel/reconciler/src/execute/traverse/scope/visit.ts',
-    },
-    {
-      label: '最终包络发布与无 id 分支',
-      path: 'packages/kernel/reconciler/src/execute/traverse/scope/visit.ts',
-    },
-    {
-      label: '原位更新与占位身份检查',
-      path: 'packages/kernel/reconciler/src/execute/runtime/state/namespace.ts',
-    },
-  ]}
-/>
 
 矩形包络更新时，原先严格位于内部的子项若仍留在内部，就不必重新计算外边界；它越界时可以扩张旧包络，原边界支撑可能消失时则重新计算。圆形仍使用完整点集。具体分工与限制见 [Scope 编译](/kernel/packages/core/scope)。
 
@@ -209,41 +132,6 @@ Scope 把里面的内容当作一组：可以一起放大、旋转，再一起�
 裁剪描述使用 Scope 的局部坐标，裁剪区随分组一起变换。例如 Scope 旋转 30° 时，局部矩形裁剪区与子图一起旋转，不会固定在画布原来的位置。
 
 有子图元输出、有效变换、id 或 clip 时会生成分组。空子树且没有这些语义时，Scope 不产生空 Group。裁剪本身不改写前述整体引用包络。
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Clip Definition 解析与路径降级',
-      path: 'packages/kernel/core/src/compile/resource/clip.ts',
-    },
-    {
-      label: '单次编译内的资源去重',
-      path: 'packages/kernel/core/src/compile/resource/clip.ts',
-    },
-    {
-      label: 'Group 剪枝、变换与 clipRef',
-      path: 'packages/kernel/core/src/compile/scope/output.ts',
-    },
-    {
-      label: 'SVG 生成裁剪路径',
-      path: 'packages/kernel/render/src/svg/builders/clip-defs.ts',
-      startLine: 8,
-      endLine: 18,
-    },
-    {
-      label: 'SVG 分组应用裁剪',
-      path: 'packages/kernel/render/src/svg/builders/prim.ts',
-      startLine: 251,
-      endLine: 267,
-    },
-    {
-      label: '分组变换下应用裁剪',
-      path: 'packages/kernel/render/src/canvas/draw-scene.ts',
-      startLine: 713,
-      endLine: 731,
-    },
-  ]}
-/>
 
 ## 延伸阅读
 

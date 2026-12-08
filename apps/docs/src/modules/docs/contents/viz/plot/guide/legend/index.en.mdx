@@ -256,23 +256,6 @@ PlotLegend resolves a channel descriptor and an optional named scale from `chann
 
 The selected form lowers into an independent PlotLegend scope inside the band reserved by `position`. Legends use zIndex `500` by default, above axes, facet labels, and marks; `layer={{ zIndex }}` moves the whole scope without changing entry order inside it.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'PlotLegend descriptor selection and form branching',
-      path: 'packages/viz/plot/src/pipeline/expand/legend.ts',
-    },
-    {
-      label: 'PlotLegend forms lowered into a core scope',
-      path: 'packages/viz/plot/src/pipeline/guide/legend.ts',
-    },
-    {
-      label: 'Default Plot semantic layer values',
-      path: 'packages/viz/plot/src/schemas/plot/layer.ts',
-    },
-  ]}
-/>
-
 ## API reference
 
 Public properties share the React / Vanilla input contract. The schemas describe Source IR and nested configuration. `—` means no field-level default is documented. See the [guide contract reference](/viz/plot/guide) for shared line, text and tick sources.

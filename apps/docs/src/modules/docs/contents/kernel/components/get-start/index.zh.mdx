@@ -1,6 +1,6 @@
 ---
 title: 快速开始
-description: 安装 retikz，并通过 3 步搭建一个最小静态图，认识顶层容器、Node 与 Draw。
+description: 安装 retikz，并通过 3 步搭建一个最小静态图，认识顶层容器、Node 与路径连线。
 ---
 
 在已有的 Vite 或同类 TypeScript 项目中接入 Kernel。发布包使用 ES modules，Node.js 要求 22.12 或更高；React 接入要求 React / React DOM 18 或更高。
@@ -51,15 +51,15 @@ const input = scene({
     node({ id: 'a', position: [0, 0], text: 'A' }),
     node({ id: 'b', position: [100, 0], text: 'B' }),
     node({ id: 'c', position: [200, 0], text: 'C' }),
-    path({ id: 'ab', way: ['a', 'b'], arrow: { end: {} } }),
-    path({ id: 'bc', way: ['b', 'c'], arrow: { end: {} } }),
+    path({ id: 'ab', way: ['a', 'b'], arrow: '->' }),
+    path({ id: 'bc', way: ['b', 'c'], arrow: '->' }),
   ],
 });
 
 const view = mountSceneView(document.getElementById('diagram')!, input);
 ```
 
-`scene` 表示整张图；每个 `node` 的 `position` 决定位置。`marks` 为路径添加标记，`pos: 1` 表示路径末端，`kind: 'arrow'` 选择箭头。
+`scene` 描述整张图；每个 `node` 的 `position` 决定节点中心位置；`path` 通过 `way` 按节点 `id` 连接边界，并用 `arrow: '->'` 在末端添加箭头。
 
 容器移除前调用 `view.dispose()`，释放本次挂载的资源。
 
@@ -68,44 +68,44 @@ const view = mountSceneView(document.getElementById('diagram')!, input);
 
 ## 最小结果
 
-两种写法都得到三个节点与两条箭头。下面按“容器 → 节点 → 连线”解释同一张图；预览源码可查看等价表达。
+React 与 Vanilla 两种写法都会得到三个节点与两条带箭头的连线。下面按“容器 → 节点 → 连线”三步拆解同一张图，预览源码区可切换查看等价写法。
 
-<ComponentPreview files="get-start-final" size="xs" />
+<DocSteps>
+<DocStep title="建立画布并放第一个节点">
 
-## 一步步搭建
-
-### 1. 容器 `<Layout />` + 一个 `<Node />`
-
-最小图形从容器和基础图元开始。`<Layout>` 负责承载整张图，提供 SVG 视口并显示内部图元；视口默认按内容计算；`<Node>` 负责画一个有位置、有名字、可显示文字的节点。这里先放一个节点，确认画布和基础图元都能工作。
+最小图形从顶层容器与单个节点开始：容器（React `<Layout>` / Vanilla `scene()`）承载整张图并默认按内容计算 SVG 视口；节点（`<Node>` / `node()`）表达有位置、有名字、可显示文字的对象。先放一个节点，确认画布与基础图元都能正常显示。
 
 <ComponentPreview files="get-start-step-1" size="xs" />
 
-### 2. 多个 `<Node />`
+</DocStep>
+<DocStep title="继续放置多个节点">
 
-继续添加多个 `<Node>`，相当于先把图里的实体摆好。`id` 在当前命名空间内保持唯一——初学时可以先把整张 `<Layout>` 视为一个命名空间；后面 `<Draw>` 会按 id 找到节点。`position` 是节点中心在画布里的坐标。
+再添加两个节点，先把图中的实体摆好。`id` 在当前命名空间内保持唯一——初学时可以把整张画布视为一个命名空间，后续连线会按 `id` 找到对应节点；`position` 是节点中心在画布中的坐标。
 
-| Prop       | 含义                                                  |
-| ---------- | ----------------------------------------------------- |
-| `id`       | 当前命名空间内的唯一标识，供 `<Path>` / `<Draw>` 引用 |
-| `position` | `[x, y]` 用户单位坐标，表示节点中心位置               |
-| children   | 节点的可见内容（label）                               |
+| 字段       | 含义                                                   |
+| ---------- | ------------------------------------------------------ |
+| `id`       | 当前命名空间内的唯一标识，供 `Path` / `Draw` 引用      |
+| `position` | `[x, y]` 用户单位坐标，表示节点中心位置                |
+| 文本内容   | React `children` 或 Vanilla `text`，表示节点显示的文字 |
 
 <ComponentPreview files="get-start-step-2" size="xs" />
 
-### 3. 用 `<Draw />` 连起来
+</DocStep>
+<DocStep title="用路径把节点连起来">
 
-`<Draw>` 负责画连接线。`way` 数组按顺序写要经过的节点 id，retikz 会自动把线贴到节点边界，而不是连到文字中心；`arrow="->"` 给末端加箭头。
+路径（React `<Draw>` / Vanilla `path({ way })`）负责画连接线。`way` 数组按顺序写出经过的节点 `id`，retikz 会自动把线段贴到节点边界而不是文字中心；`arrow: '->'`（React 中写 `arrow="->"`）在末端添加箭头。
 
 <ComponentPreview files="get-start-final" size="xs" />
 
-3 个节点用 2 条带箭头的线串起，静态结构已经与最上方的例子一致。
+</DocStep>
+</DocSteps>
 
 到这里先记住 4 个规则：
 
 - 画布坐标 x 向右、y 向下；`[0, 0]` 是 retikz 内部 user units 的原点
-- `<Layout>` 默认按内容原尺寸显示，1 个用户单位对应 1 个 CSS 像素，通常不需要设置宽高或 `viewBox`
-- 节点 `id` 是连线的名字，`<Draw way={['a', 'b']}>` 引用的是节点边界，不是文本中心
-- 预览的源码区可查看等价写法；IR 是可保存的图形声明，Scene 才是编译结果
+- 容器默认按内容原尺寸显示，1 个用户单位对应 1 个 CSS 像素，通常不需要手动设置宽高或 `viewBox`
+- 节点 `id` 是连线的名字，`way: ['a', 'b']` 引用的是节点边界，不是文本中心
+- 预览源码区可切换查看 React / Vanilla / IR 等价表达；IR 是可保存的图形声明，Scene 才是编译结果
 
 ## 延伸阅读
 
@@ -122,7 +122,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input);
       url: '/kernel/components/node/usage',
     },
     {
-      title: 'Draw',
+      title: 'Path',
       description: '继续学习折线、曲线、箭头、填充和边标注',
       url: '/kernel/components/path/usage',
     },

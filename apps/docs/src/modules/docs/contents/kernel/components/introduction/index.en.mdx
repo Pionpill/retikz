@@ -1,6 +1,6 @@
 ---
 title: Introduction
-description: An AI-native general-purpose drawing library — describe figures with React components or Vanilla InputScene data, with JSON IR connecting generation, persistence, and rendering.
+description: Kernel provides general-purpose drawing primitives—nodes, paths, and coordinates—authored with React or Vanilla and rendered to SVG or Canvas.
 ---
 
 Kernel is the general drawing foundation of retikz: use nodes, named coordinates, and paths for flowcharts, geometry illustrations, and relationship diagrams. Author with React or Vanilla and render to SVG or Canvas. Start with Plot for statistical data mappings and grammar of graphics, or Standard for reusable composite components.
@@ -11,11 +11,13 @@ This diagram does one small thing: it places two named nodes, then uses one arro
 
 <ComponentPreview files="minimal-example" size="xs" />
 
-retikz's beginner mental model has two layers: first describe **what each primitive is**, then describe **the connections and geometry between primitives**. A `Node` is a visible object, while `Draw` connects objects through named references.
+retikz's beginner mental model has two layers: first describe **what each primitive is**, then describe **the connections and geometry between primitives**. `Node` expresses a visible object, while `Draw` (`path({ way })` in Vanilla) connects objects through named references.
 
 ## An AI-Friendly Shared Format
 
-<ComponentPreview files="/about/blog/core-philosophy/pipeline" hideCode />
+The flow below shows how different authoring surfaces converge into one IR, compile into a backend-neutral Scene, and execute on different renderers:
+
+<ComponentPreview files="/about/blog/core-philosophy/pipeline" mode="simple" type="flow" />
 
 React, Vanilla, and AI-generated input all normalize to the same IR. Because IR is ordinary JSON, it can be validated with a schema, persisted, transported, and edited before SVG, Canvas, or another renderer uses it.
 
@@ -27,18 +29,18 @@ The benefits of one shared format are straightforward:
 
 Continue with [Layers](/kernel/components/design/layers) to see how IR becomes Scene and how the packages work together. Use [Architecture](/kernel/components/design/principles) when deciding which layer should own a capability.
 
-React / Vanilla notation or AI-generated declarations form IR, which compiles into Scene: drawing results with positions and styles already resolved. A renderer then displays those results.
-
 ## General Primitives, Arbitrary Composition
 
-retikz uses a small set of components with explicit responsibilities. They can be used directly or combined through nesting, named references, and authoring conveniences.
+retikz describes figures with a small set of primitives whose semantics are shared between React components and Vanilla constructors. Use them directly, or combine them through nesting, named references, and shorthand notation.
 
-| Concern                    | Common components                              | Responsibility                                                                    |
-| -------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------- |
-| **Canvas and groups**      | `<Layout>` `<Scope>`                           | Host the figure, group local primitives, and apply styles or transforms           |
-| **Objects and points**     | `<Node>` `<Coordinate>`                        | Describe visible objects or named coordinates used for positioning and references |
-| **Path relationships**     | `<Path>` `<Step>`                              | Precisely describe a path and its line, curve, or arc actions                     |
-| **Authoring conveniences** | `<Draw>` `<Arc>` `<Circle>` `<Rectangle>` etc. | Combine base primitives through concise parameters without adding new semantics   |
+| Concern                | React components        | Vanilla entry           | Responsibility                                                                          |
+| ---------------------- | ----------------------- | ----------------------- | --------------------------------------------------------------------------------------- |
+| **Canvas and groups**  | `<Layout>` `<Scope>`    | `scene()` `scope()`     | Host the figure, group local primitives, and apply styles or transforms                 |
+| **Objects and points** | `<Node>` `<Coordinate>` | `node()` `coordinate()` | Describe visible objects or named coordinates used for positioning and references       |
+| **Path relationships** | `<Path>` `<Step>`       | `path({ steps })`       | Precisely describe a path and its line, curve, or arc actions                           |
+| **Path shorthand**     | `<Draw>`                | `path({ way })`         | Connect nodes or coordinates with a compact `way` sequence without adding new semantics |
+
+Standalone geometric contours (such as circles, ellipses, arcs, and rectangles) live in the [Standard](/library/standard/introduction) component library; Kernel focuses on base primitives and general path actions.
 
 ## Relation to TikZ
 
@@ -46,13 +48,13 @@ retikz uses a small set of components with explicit responsibilities. They can b
 
 retikz's naming, path actions, and anchor model are direct tributes to LaTeX's TikZ package.
 
-| Aspect        | LaTeX TikZ      | retikz                 |
-| ------------- | --------------- | ---------------------- |
-| Runtime       | LaTeX compiler  | Browser / Node         |
-| Syntax        | `\node` `\draw` | `<Node>` `<Draw>`      |
-| Output        | PDF / SVG       | SVG / Canvas           |
-| Interactivity | None            | React / runtime events |
-| Persistence   | `.tex` source   | JSON IR                |
+| Aspect        | LaTeX TikZ      | retikz                                   |
+| ------------- | --------------- | ---------------------------------------- |
+| Runtime       | LaTeX compiler  | Browser / Node                           |
+| Syntax        | `\node` `\draw` | `<Node>` / `node()`, `<Draw>` / `path()` |
+| Output        | PDF / SVG       | SVG / Canvas                             |
+| Interactivity | None            | React / runtime events                   |
+| Persistence   | `.tex` source   | JSON IR                                  |
 
 You do not need to know TikZ to use retikz. retikz borrows naming vocabulary (node / path / anchor / step), while figures can be described with React components or a Vanilla `InputScene`.
 
@@ -62,4 +64,26 @@ You do not need to know TikZ to use retikz. retikz borrows naming vocabulary (no
   type="tip"
   title="The docs are drawn with retikz"
   description="Every diagram in this documentation site is drawn with retikz itself. The nodes, connections, layouts, and animations you see are the actual results of composing the same primitives described above."
+/>
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Quick start',
+      description: 'Install Kernel and build your first diagram with React or Vanilla',
+      url: '/kernel/components/get-start',
+    },
+    {
+      title: 'Basics',
+      description: 'Learn the coordinate system, positioning modes, and primitive references',
+      url: '/kernel/components/basic',
+    },
+    {
+      title: 'Standard',
+      description: 'Use ready-made geometric shapes, arrays, and annotation components',
+      url: '/library/standard/introduction',
+    },
+  ]}
 />

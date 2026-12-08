@@ -29,13 +29,6 @@ React 将组件声明转换为 `InputScene`。`SceneRuntime` 归一化作者输�
 
 这条链路不经过通用 Runtime 包的 Source／Computation 注册图。`replace` 显式重建编译结果，没有基于文档内容相等而跳过编译的保证。仅修改渲染配置时，控制器可调用 `updateTarget` 复用已有编译结果。
 
-<SourceLinks
-  sources={[
-    { label: '控制器与会话接线', path: 'packages/kernel/vanilla/src/runtime/runtime.ts' },
-    { label: '完整替换与配置更新', path: 'packages/kernel/reconciler/src/reconcile/reconciler.ts' },
-  ]}
-/>
-
 ## 编译与复用
 
 非增量会话由完整遍历驱动执行 mount / replace；增量会话由 Weave 独立执行首屏构建、完整替换和批次更新。首屏在新候选树上计算所有作者元素，更新时选择失效阶段；两种驱动共享 Core 阶段与输出组装能力。显式选择 `ReconcilerMode.Incremental` 时，保留作者 Weave 树和实际阶段产物；默认的 `ReconcilerMode.Full` 不保留缓存，只允许 mount / replace，调用 update 会报错。配置类型以 `mode` 为判别字段，`updateStrategy` 仅在增量模式下可配置，非法组合由 TypeScript 拒绝。`@retikz/reconciler` 同时导出 `FullSceneReconcilerOptions` 和 `IncrementalSceneReconcilerOptions`，可分别声明两种模式的配置。probe、实例输入和 artifacts 在两种模式下保持相同语义。
@@ -62,14 +55,6 @@ Scope 先准备继承环境，再从子布局计算包络和最终投影，最�
 
 普通属性更新复用地址和名称索引。插删刷新变动容器后续子元素的地址；改名和命名空间变化维护相关声明及读取订阅。完整 Scene 的排序、资源、诊断和来源组装仍需要读取保留产物，因此整次更新不保证只有局部成本。普通 React／Vanilla 输入更新尚未接入此批次入口。
 
-<SourceLinks
-  sources={[
-    { label: '会话批次与版本约束', path: 'packages/kernel/reconciler/src/reconcile/reconciler.ts' },
-    { label: '元素调度与依赖失效', path: 'packages/kernel/reconciler/src/weave/manager.ts' },
-    { label: '候选状态隔离与恢复', path: 'packages/kernel/reconciler/src/weave/state/transaction.ts' },
-  ]}
-/>
-
 ## 宿主提交
 
 Vanilla DOM 通过 `createRenderTarget` 接入 Reconciler 的单目标提交事务。首次挂载或显式替换递交 `snapshot`；增量更新递交 `patch`，按当前基线版本有序应用最终图元与根状态的变化。只改配置时补丁列表为空，不重算图元。
@@ -77,15 +62,6 @@ Vanilla DOM 通过 `createRenderTarget` 接入 Reconciler 的单目标提交事�
 Scene 快照根据编译 provenance 记录图元身份、owner 与拓扑，供 Render 验证和水合使用。这些身份不等于 Weave 批次中的节点地址，也不保证宿主进行局部更新。
 
 React Layout 将已挂载的根元素传给 DOM 渲染目标，并订阅成功发布的结果。Reconciler 输出目标的回滚保证不覆盖 React 自身的提交周期。
-
-<SourceLinks
-  sources={[
-    { label: 'Vanilla DOM 目标装配', path: 'packages/kernel/vanilla/src/dom/view.ts' },
-    { label: '候选帧、Patch 与提交', path: 'packages/kernel/render/src/runtime/target.ts' },
-    { label: '图元身份与拓扑', path: 'packages/kernel/reconciler/src/execute/provenance/identity.ts' },
-    { label: 'React 显示处理结果', path: 'packages/kernel/react/src/container/render/LayoutOutput.tsx' },
-  ]}
-/>
 
 ## 失败处理
 
@@ -96,14 +72,6 @@ React Layout 将已挂载的根元素传给 DOM 渲染目标，并订阅成功�
 提交失败时，会话先回滚目标，再恢复候选 Weave 状态。恢复成功后仍可读取旧结果；恢复失败则进入 broken 状态并禁止正常读写，需要释放会话。准备函数尚未返回提交 token 就失败时，由该函数负责清理自身已取得的资源。
 
 发布后的告警回调、trace 或提交 token 清理失败记录为诊断，不撤销已发布版本。Vanilla 只通知成功发布的处理结果；React 更新失败时保留最后一次成功结果。
-
-<SourceLinks
-  sources={[
-    { label: '发布、回滚与 broken 边界', path: 'packages/kernel/reconciler/src/reconcile/reconciler.ts' },
-    { label: '宿主状态恢复', path: 'packages/kernel/render/src/runtime/target.ts' },
-    { label: 'React 保留成功结果', path: 'packages/kernel/react/src/container/Layout.tsx' },
-  ]}
-/>
 
 ## 完整实现流程
 

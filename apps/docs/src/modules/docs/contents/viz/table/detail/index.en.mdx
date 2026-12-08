@@ -124,53 +124,6 @@ A Table compile performs these stages in a fixed order. They share one canonical
 | Border Graph   | Table defaults and Cell sides resolve by conflict order | Deterministic shared edges, winners, and contributor provenance |
 | Compile commit | replay Cells and borders, commit Scene + typed artifact | Scene and exact-root manifest from the same compile             |
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Structure normalization and Cell presentation',
-      path: 'packages/viz/table/src/pipeline/layout/transaction.ts',
-      startLine: 725,
-      endLine: 774,
-    },
-    {
-      label: 'Content measurement, track solving, and wrap reflow',
-      path: 'packages/viz/table/src/pipeline/layout/transaction.ts',
-      startLine: 494,
-      endLine: 567,
-    },
-    {
-      label: 'Cell boxes and content placement',
-      path: 'packages/viz/table/src/pipeline/layout/transaction.ts',
-      startLine: 589,
-      endLine: 636,
-    },
-    {
-      label: 'Border Graph construction and probe',
-      path: 'packages/viz/table/src/pipeline/layout/transaction.ts',
-      startLine: 638,
-      endLine: 720,
-    },
-    {
-      label: 'Layout bounds, replay root, and manifest construction',
-      path: 'packages/viz/table/src/pipeline/layout/transaction.ts',
-      startLine: 722,
-      endLine: 767,
-    },
-    {
-      label: 'Table composite validates the typed artifact',
-      path: 'packages/viz/table/src/pipeline/resolve.ts',
-      startLine: 22,
-      endLine: 34,
-    },
-    {
-      label: 'Core compile produces the Scene and selects the root Table artifact',
-      path: 'packages/viz/table/src/pipeline/compile.ts',
-      startLine: 25,
-      endLine: 46,
-    },
-  ]}
-/>
-
 ### Read the same-compile manifest
 
 The standalone React entry selects the exact root Table artifact from `<Layout onArtifacts>` and deduplicates `onManifest` notifications by manifest content. When embedded in an outer `<Layout>`, local `onManifest` is unsupported; read the host's `onArtifacts` instead.
@@ -195,35 +148,6 @@ const result = renderTable(spec, {
 result.svg;
 result.manifest;
 ```
-
-<SourceLinks
-  sources={[
-    {
-      label: 'compileTable exact-root artifact selection',
-      path: 'packages/viz/table/src/pipeline/compile.ts',
-      startLine: 25,
-      endLine: 46,
-    },
-    {
-      label: 'React standalone manifest observer',
-      path: 'packages/viz/table-react/src/table-view.tsx',
-      startLine: 112,
-      endLine: 150,
-    },
-    {
-      label: 'React embedded entry rejects standalone props',
-      path: 'packages/viz/table-react/src/table-runtime.ts',
-      startLine: 246,
-      endLine: 253,
-    },
-    {
-      label: 'Vanilla returns the manifest sidecar when artifacts are requested',
-      path: 'packages/viz/table-vanilla/src/runtime/render.ts',
-      startLine: 18,
-      endLine: 25,
-    },
-  ]}
-/>
 
 ## API Reference
 

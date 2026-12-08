@@ -11,8 +11,6 @@ description: 理解测量、空间求解与最终放置的关系
 
 <ComponentPreview files="participation-flow" hideCode type="flow" size="xs" />
 
-<SourceLinks sources={[{ label: 'solve.ts', path: 'packages/library/layout/src/overlay/solve.ts' }]} />
-
 ## 局部目标点如何确定槽位
 
 `at` 从内容区左上角计算；`anchor` 取槽位的归一化位置。图中内容区为 200 × 100，目标点为 `(150,20)`，槽位为 40 × 20，锚点 `(1,0)` 选择右上角。槽位左上角因此为 `(150−40,20)=(110,20)`。
@@ -27,8 +25,6 @@ $$
 
 <ComponentPreview files="allocation-figure" hideCode type="illustration" size="md" />
 
-<SourceLinks sources={[{ label: 'solve.ts', path: 'packages/library/layout/src/overlay/solve.ts' }]} />
-
 ## 槽位、真实占用和可见区域如何衔接
 
 `aligned` 以内容区作为对齐参照；`positioned` 先求局部锚定槽位。之后根据对齐策略把子图形真实占用放进去，再叠加 `offset`。固定几何可以拒绝拉伸，因此槽位大小不等于最终图形大小。
@@ -37,8 +33,6 @@ $$
 
 <ComponentPreview files="placement-flow" hideCode type="flow" size="xs" />
 
-<SourceLinks sources={[{ label: 'solve.ts', path: 'packages/library/layout/src/overlay/solve.ts' }]} />
-
 ## 为什么绘制顺序不改写子项身份
 
 绘制前按 `zIndex` 升序排列，同层级按 `sourceIndex` 保持作者顺序。图中的 First、Second、Third 层级分别为 2、0、2，因此先绘制 Second，再绘制 First，最后绘制 Third。尺寸参与方式不参与排序。
@@ -46,8 +40,6 @@ $$
 `OverlayLayoutArtifact.items` 仍按作者顺序保存；`paintOrder` 单独给出绘制顺序。两者拥有不同用途：前者用于回查输入身份，后者用于解释重叠结果。
 
 <ComponentPreview files="stacking-figure" hideCode type="illustration" size="lg" />
-
-<SourceLinks sources={[{ label: 'pipeline.ts', path: 'packages/library/layout/src/overlay/pipeline.ts' }]} />
 
 共享的候选隔离和最终回放见[一次布局事务](/library/layout/flex-layout/mechanism#一次布局事务)。
 

@@ -29,16 +29,6 @@ React converts component declarations to an `InputScene`. `SceneRuntime` normali
 
 This path does not use the generic Runtime package's Source / Computation registry graph. `replace` explicitly rebuilds compilation output; it does not promise to skip compilation for equal document contents. Configuration-only changes can use `updateTarget` to retain compilation output.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Controller and session integration',
-      path: 'packages/kernel/vanilla/src/runtime/runtime.ts',
-    },
-    { label: 'Replacement and configuration updates', path: 'packages/kernel/reconciler/src/reconcile/reconciler.ts' },
-  ]}
-/>
-
 ## Compilation and reuse
 
 A non-incremental session uses the full traversal driver for mount and replace. Weave independently handles initial construction, complete replacement, and batch updates in incremental sessions. Initial construction computes all authored elements in a new candidate tree; updates select invalid stages. Both drivers share Core stages and output assembly. Choosing `ReconcilerMode.Incremental` retains authored Weave nodes and actual stage products. With the default `ReconcilerMode.Full`, mount and replace run without session caches, and calling update throws. The options type uses `mode` as its discriminant: `updateStrategy` is available only in incremental mode, and TypeScript rejects invalid combinations. `@retikz/reconciler` also exports `FullSceneReconcilerOptions` and `IncrementalSceneReconcilerOptions` for declaring the options of each mode separately. Probes, instance inputs, and artifacts keep the same semantics in both modes.
@@ -65,20 +55,6 @@ Computation is separate from complete output assembly. Unrelated elements supply
 
 Ordinary property updates retain address and name indexes. Insertions and removals refresh subsequent child addresses in the changed container; renaming and namespace changes maintain affected declarations and read subscriptions. Sorting, resources, diagnostics, and provenance for the complete Scene still require reading session products, so total update cost is not necessarily local. Ordinary React and Vanilla input updates do not yet use this batch entry.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Session batches and version constraints',
-      path: 'packages/kernel/reconciler/src/reconcile/reconciler.ts',
-    },
-    {
-      label: 'Element scheduling and dependency invalidation',
-      path: 'packages/kernel/reconciler/src/weave/manager.ts',
-    },
-    { label: 'Candidate isolation and recovery', path: 'packages/kernel/reconciler/src/weave/state/transaction.ts' },
-  ]}
-/>
-
 ## Host commits
 
 Vanilla DOM uses `createRenderTarget` to participate in the Reconciler commit. Mounting or explicitly replacing a tree sends a `snapshot`; an incremental update sends a `patch` with the ordered changes to primitives and root state against the current revision. Configuration-only updates send an empty patch list without recompiling primitives.
@@ -86,21 +62,6 @@ Vanilla DOM uses `createRenderTarget` to participate in the Reconciler commit. M
 Scene snapshots record primitive identities, owners and topology from compilation provenance for Render validation and hydration. These identities are not Weave batch node addresses and do not guarantee local host updates.
 
 React Layout passes the mounted root to the DOM render target and subscribes to successfully published results. Reconciler target rollback guarantees do not cover React's own commit cycle.
-
-<SourceLinks
-  sources={[
-    { label: 'Vanilla DOM target assembly', path: 'packages/kernel/vanilla/src/dom/view.ts' },
-    { label: 'Candidate frames, Patches and commits', path: 'packages/kernel/render/src/runtime/target.ts' },
-    {
-      label: 'Primitive identities and topology',
-      path: 'packages/kernel/reconciler/src/execute/provenance/identity.ts',
-    },
-    {
-      label: 'React displays processing results',
-      path: 'packages/kernel/react/src/container/render/LayoutOutput.tsx',
-    },
-  ]}
-/>
 
 ## Failure handling
 
@@ -111,17 +72,6 @@ Preparation retains the previous result. The session prepares its output target,
 On commit failure, the session rolls back the target before restoring candidate Weave state. Successful recovery leaves the previous result readable. Failed recovery puts the session into the broken state, blocking normal reads and writes until disposal. A preparation function that fails before returning its commit token must clean up resources it already acquired.
 
 Warning callbacks, tracing and commit-token cleanup failures after publication are recorded as diagnostics and do not undo the published revision. Vanilla notifies subscribers only of successfully published processing results; React retains the last successful result when an update fails.
-
-<SourceLinks
-  sources={[
-    { label: 'Publication, rollback and broken state', path: 'packages/kernel/reconciler/src/reconcile/reconciler.ts' },
-    { label: 'Host state recovery', path: 'packages/kernel/render/src/runtime/target.ts' },
-    {
-      label: 'React retains successful results',
-      path: 'packages/kernel/react/src/container/Layout.tsx',
-    },
-  ]}
-/>
 
 ## Complete implementation flow
 

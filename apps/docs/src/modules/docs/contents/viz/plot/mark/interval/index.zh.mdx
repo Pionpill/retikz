@@ -326,13 +326,6 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 这些辅助线用于解释几何关系。当前实现直接用 Cell 的区间端点计算矩形或扇区，并不实际构造法向或求辅助线交点；圆角由投影后生成的形状处理。下排采用 `polar` 弧形边界。
 
-<SourceLinks
-  sources={[
-    { label: '便捷属性与系列排列归一化', path: 'packages/viz/plot-vanilla/src/normalize/plot/member-normalizer.ts' },
-    { label: '区间解析、投影与 Node 下沉', path: 'packages/viz/plot/src/providers/mark/features/interval.ts' },
-  ]}
-/>
-
 ## 图元引用
 
 为 Mark 设置 `id`，并用 `encodings.anchorId` 指定区域实例的身份字段，后面声明的 Path 即可用 `mark + key` 连接该区域。锚点和边界来自区域实际形状；同一 Mark 内身份必须唯一，目标不会跨分面查找。用法见 [Path 图元目标](/viz/plot/mark/path#图元目标)。

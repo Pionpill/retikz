@@ -26,16 +26,6 @@ Arrows show the main processing order. Layout recursively enters child component
 
 Definitions are assembled before instances compile. Chart then creates the component structure, Surface and FlexLayout allocate space, and Plot maps data into Core child declarations. The selected results from these layers form one Scene.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Chart input adaptation and dependency contributions',
-      path: 'packages/viz/chart-vanilla/src/shared/adapter.ts',
-    },
-    { label: 'Chart composite compilation entry', path: 'packages/viz/chart/src/_chart/providers/composite.ts' },
-  ]}
-/>
-
 ## Input and definitions
 
 After React or Vanilla receives authored input, an adapter turns it into high-level component Source IR and contributes the capabilities needed for compilation. Core needs to know what to compile and which Definition will handle it.
@@ -49,14 +39,6 @@ Providers declare dependencies between capabilities and create Definitions. In t
 | Definitions | Chart, Surface, FlexLayout, Plot, and dependencies | Reconciler traversal |
 
 With these definitions ready, Core can invoke compilation capabilities through the component structure. Size allocation and geometry generation happen during the compilation that follows.
-
-<SourceLinks
-  sources={[
-    { label: 'Adapter input and dependency contributions', path: 'packages/viz/chart-vanilla/src/shared/adapter.ts' },
-    { label: 'Chart and Plot dependency contributions', path: 'packages/viz/chart-vanilla/src/shared/contribution.ts' },
-    { label: 'Core Definition assembly', path: 'packages/kernel/core/src/contract/provider/resolve.ts' },
-  ]}
-/>
 
 ## Component expansion
 
@@ -73,14 +55,6 @@ Surface owns general container behavior such as background and padding. FlexLayo
 If `presentation` is omitted entirely, Surface wraps Plot directly without a FlexLayout. The structure shown here belongs to the current Chart implementation; other high-level components can use different structures.
 
 Themes follow the same ownership boundaries. Chart resolves its presentation defaults and generates title styles; Plot consumes plotting-area and mark theme settings; Core processes the resulting Node and Path declarations. Explicit title styles override the corresponding presentation defaults.
-
-<SourceLinks
-  sources={[
-    { label: 'Recipe, theme, and Plot resolution order', path: 'packages/viz/chart/src/_chart/resolve/resolve.ts' },
-    { label: 'Composing the title, Plot, and Surface', path: 'packages/viz/chart/src/_chart/resolve/presentation.ts' },
-    { label: 'Chart theme defaults', path: 'packages/viz/chart/src/_chart/resolve/theme.ts' },
-  ]}
-/>
 
 ## Layout cooperation
 
@@ -103,21 +77,6 @@ The title sits above Plot. If its actual occupied height increases while the out
 
 After layout returns, FlexLayout translates each child into place; Surface then positions the content inside its padding. Insufficient space has explicit failure boundaries. For example, Surface fails if its exact proposed width is smaller than the sum of left and right padding. A size proposal does not guarantee that all content can fit.
 
-<SourceLinks
-  sources={[
-    { label: 'Chart size selection and Surface probing', path: 'packages/viz/chart/src/_chart/providers/composite.ts' },
-    {
-      label: 'Surface padding and content placement',
-      path: 'packages/library/standard/src/presentation/surface/pipeline.ts',
-    },
-    {
-      label: 'FlexLayout measurement, allocation, and translation',
-      path: 'packages/library/layout/src/flex/pipeline.ts',
-    },
-    { label: 'Plot proposal consumption and lowering', path: 'packages/viz/plot/src/pipeline/expand/lower.ts' },
-  ]}
-/>
-
 ## Compilation output
 
 Use `SceneReconciler` for a session type annotation; its type parameter defaults to `AnyCompositeDefinition`. To retain specific definition types, use `SceneReconciler<TComposite>` or `CompileOptions<TComposite>`, where `TComposite` is the element type of the readonly `composites` array, such as `typeof firstDefinition | typeof secondDefinition`. The constructor can usually infer this type from the supplied array, and `SceneCompilationSnapshot<TComposite>` uses it to derive the artifact union.
@@ -129,20 +88,6 @@ Each layer submits its selected child result through `replay`. FlexLayout adds c
 Allocation bounds guide parent layout, while visible bounds describe drawn content. They can differ: Plot reports its entire allocated region to its parent, but the line path covers only part of it. This distinction helps explain whether empty space was reserved by layout or simply contains no data points.
 
 Reconciler provides recursive execution, probes, and replay; Core provides measurement and drawing stages. Chart, Surface, FlexLayout, and Plot choose their own structures and layout policies. New high-level components can use a composite Definition in the same way.
-
-<SourceLinks
-  sources={[
-    { label: 'Plot conversion to Core child declarations', path: 'packages/viz/plot/src/pipeline/expand/lower.ts' },
-    {
-      label: 'Reconciler traversal and composite result submission',
-      path: 'packages/kernel/reconciler/src/execute/traverse/subtree/element.ts',
-    },
-    {
-      label: 'Child layout results and replay contract',
-      path: 'packages/kernel/core/src/contract/composite/layout.ts',
-    },
-  ]}
-/>
 
 ## Complete implementation flow
 

@@ -96,35 +96,6 @@ Path marks call `projectSegment(from, to)` by default. Its inputs are scale-mapp
 
 Tangents need not be normalized, but must be finite and nonzero. Return `null` at singularities or nondifferentiable corners. Explicit PointMark coordinate orientation fails when this capability is missing or its direction is invalid. Guides retain numerical differentiation when the capability is absent.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'CoordinateDefinition and createCoordinateFrame contracts',
-      path: 'packages/viz/plot/src/contract/coordinate/define.ts',
-      startLine: 229,
-      endLine: 268,
-    },
-    {
-      label: 'Merge built-in and custom coordinates into one registry',
-      path: 'packages/viz/plot/src/providers/coordinate/registry.ts',
-      startLine: 12,
-      endLine: 47,
-    },
-    {
-      label: 'Coordinate lookup and unregistered-type error',
-      path: 'packages/viz/plot/src/resolve/coordinate/resolve.ts',
-      startLine: 40,
-      endLine: 52,
-    },
-    {
-      label: 'Operation JSON and definition-schema validation',
-      path: 'packages/viz/plot/src/resolve/coordinate/resolve.ts',
-      startLine: 353,
-      endLine: 354,
-    },
-  ]}
-/>
-
 ## Errors and limits
 
 - A custom `type` cannot override a built-in coordinate or be registered twice. Referencing an unregistered type asks the current host options to inject its definition.

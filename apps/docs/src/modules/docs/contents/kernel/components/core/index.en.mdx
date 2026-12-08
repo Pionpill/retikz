@@ -22,7 +22,11 @@ A visible outline, bounding rectangle, and connection boundary serve different p
 
 Both halves of the figure contain a T node and connections from a and b. On the left, referencing T alone lets each endpoint attach according to its incoming direction. On the right, `T.top` fixes both endpoints at the top midpoint.
 
-<ComponentPreview files="/kernel/components/core/primitive-relations/relation-dynamic-vs-locked" size="sm" hideCode />
+<ComponentPreview
+  files="/kernel/components/core/primitive-relations/relation-dynamic-vs-locked"
+  mode="simple"
+  type="illustration"
+/>
 
 The node arrangements are identical; the connection rule differs. Automatic attachment suits relationships that follow layout changes, while an explicit anchor fixes the attachment position. The primitive model defines available geometry; primitive relations decide how a particular connection uses it.
 
@@ -38,7 +42,7 @@ Use these questions to find the relevant concept, then consult component documen
 
 ## Reading order and boundaries
 
-Read Primitive Model for a node's structure, then Primitive Relations for how paths reference it. Revisit [Basic Concepts](/kernel/components/basic) if coordinate directions or relative positions are unfamiliar. For actual configuration, continue with the relevant Node, Draw, or Layout documentation.
+Read Primitive Model for a node's structure, then Primitive Relations for how paths reference it. Revisit [Basic Concepts](/kernel/components/basic) if coordinate directions or relative positions are unfamiliar. For actual configuration, continue with [Layout](/kernel/components/layout), [Node](/kernel/components/node), or [Path](/kernel/components/path).
 
 ## Contents
 

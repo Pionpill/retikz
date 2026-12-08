@@ -11,11 +11,13 @@ Kernel 是 retikz 的通用绘图基础：用节点、命名坐标和路径表�
 
 <ComponentPreview files="minimal-example" size="xs" />
 
-retikz 最重要的入门心智模型只有两层：先描述**图元是什么**，再描述**图元之间的连接与几何关系**。`Node` 是可见对象，`Draw` 则用命名引用把对象连起来。
+retikz 最重要的入门心智模型只有两层：先描述**图元是什么**，再描述**图元之间的连接与几何关系**。`Node` 表达可见对象，`Draw`（Vanilla 中对应 `path({ way })`）则用命名引用把对象连起来。
 
 ## AI 友好的共享格式
 
-<ComponentPreview files="/about/blog/core-philosophy/pipeline" hideCode />
+下面这张流程图展示不同入口如何汇入同一份 IR，再编译成后端中立的 Scene 并交给不同渲染器执行：
+
+<ComponentPreview files="/about/blog/core-philosophy/pipeline" mode="simple" type="flow" />
 
 React、Vanilla 和 AI 生成结果最终都归一为同一份 IR。IR 是普通 JSON，因此可以被 schema 校验、保存、传输和修改，再交给 SVG 或 Canvas 等 renderer 使用。
 
@@ -27,18 +29,18 @@ React、Vanilla 和 AI 生成结果最终都归一为同一份 IR。IR 是普通
 
 需要了解 IR 如何形成 Scene、各包如何协作时，继续阅读[分层](/kernel/components/design/layers)；需要判断能力应落在哪一层时，再读[架构](/kernel/components/design/principles)。
 
-React / Vanilla 的写法或 AI 生成的声明先形成 IR，再编译为 Scene（已经确定位置与样式的绘制结果），最后交给渲染器显示。
-
 ## 通用图元，任意组合
 
-retikz 用一组职责明确的组件描述图形。它们既可以直接使用，也可以通过嵌套、命名引用和简写组件组合成更复杂的结构。
+retikz 用一组职责明确的图元描述图形，React 组件与 Vanilla 构造函数共享同一套语义，既可以直接使用，也可以通过嵌套、命名引用和简写组合成更复杂的结构。
 
-| 关注点       | 常用组件                                     | 负责什么                                       |
-| ------------ | -------------------------------------------- | ---------------------------------------------- |
-| **画布与组** | `<Layout>` `<Scope>`                         | 承载整张图，对局部图元分组并应用样式或变换     |
-| **对象与点** | `<Node>` `<Coordinate>`                      | 描述可见对象，或声明供定位与引用的命名坐标     |
-| **路径关系** | `<Path>` `<Step>`                            | 精确描述完整路径及其中的直线、曲线与圆弧动作   |
-| **常用简写** | `<Draw>` `<Arc>` `<Circle>` `<Rectangle>` 等 | 用更紧凑的参数组合基础图元，不增加新的绘图语义 |
+| 关注点       | React 组件              | Vanilla 入口            | 负责什么                                      |
+| ------------ | ----------------------- | ----------------------- | --------------------------------------------- |
+| **画布与组** | `<Layout>` `<Scope>`    | `scene()` `scope()`     | 承载整张图，对局部图元分组并应用样式或变换    |
+| **对象与点** | `<Node>` `<Coordinate>` | `node()` `coordinate()` | 描述可见对象，或声明供定位与引用的命名坐标    |
+| **路径关系** | `<Path>` `<Step>`       | `path({ steps })`       | 精确描述完整路径及其中的直线、曲线与圆弧动作  |
+| **连线简写** | `<Draw>`                | `path({ way })`         | 用紧凑的 `way` 序列连接节点或坐标，不新增语义 |
+
+独立几何轮廓（如圆、椭圆、圆弧、矩形等）属于标准组件库 [Standard](/library/standard/introduction)；Kernel 只保留基础图元与通用路径动作。
 
 ## 与 TikZ 的关系
 
@@ -46,13 +48,13 @@ retikz 用一组职责明确的组件描述图形。它们既可以直接使用�
 
 retikz 的命名 / 路径动作 / anchor 体系直接致敬 LaTeX 的 TikZ 包。
 
-| 维度     | LaTeX TikZ      | retikz               |
-| -------- | --------------- | -------------------- |
-| 运行环境 | LaTeX 编译器    | 浏览器 / Node        |
-| 语法     | `\node` `\draw` | `<Node>` `<Draw>`    |
-| 输出     | PDF / SVG       | SVG / Canvas         |
-| 交互     | 无              | React / runtime 事件 |
-| 持久化   | `.tex` 源码     | JSON IR              |
+| 维度     | LaTeX TikZ      | retikz                                   |
+| -------- | --------------- | ---------------------------------------- |
+| 运行环境 | LaTeX 编译器    | 浏览器 / Node                            |
+| 语法     | `\node` `\draw` | `<Node>` / `node()`、`<Draw>` / `path()` |
+| 输出     | PDF / SVG       | SVG / Canvas                             |
+| 交互     | 无              | React / runtime 事件                     |
+| 持久化   | `.tex` 源码     | JSON IR                                  |
 
 不需要先懂 TikZ 才能使用 retikz。retikz 借用的是命名词汇（node / path / anchor / step），可以使用 React 组件或 Vanilla `InputScene` 描述图形。
 
@@ -62,4 +64,26 @@ retikz 的命名 / 路径动作 / anchor 体系直接致敬 LaTeX 的 TikZ 包�
   type="tip"
   title="文档中的图也是 retikz"
   description="本站所有示意图都由 retikz 自身绘制。你看到的节点、连线、布局与动画，都是这些底层组件组合后的实际效果。"
+/>
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '快速开始',
+      description: '安装 Kernel 并用 React 或 Vanilla 跑通第一张图',
+      url: '/kernel/components/get-start',
+    },
+    {
+      title: '基础概念',
+      description: '了解坐标系、定位方式与图元之间的连接关系',
+      url: '/kernel/components/basic',
+    },
+    {
+      title: 'Standard',
+      description: '需要开箱即用的几何形状、数组与标注组件时查看标准组件库',
+      url: '/library/standard/introduction',
+    },
+  ]}
 />
