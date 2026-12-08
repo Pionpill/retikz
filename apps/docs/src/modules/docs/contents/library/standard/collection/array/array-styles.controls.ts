@@ -156,6 +156,13 @@ export const createPreviewControlContract = (lang: Lang) =>
       fontSize: 14,
       override: true,
     },
+    presets: [
+      {
+        id: 'contentFit',
+        label: arrayStylesI18n[lang].presetContentFit,
+        values: { widthMode: 'content', autoHeight: true, padding: 6 },
+      },
+    ],
     relatedApis: ['Array.layout', 'Array.defaultCell.style', 'Array.index', 'Array.items'],
   }) satisfies PreviewControlContract;
 

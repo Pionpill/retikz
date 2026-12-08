@@ -114,5 +114,12 @@ export const previewControlContract = {
     pinWidth: 2,
     pinDashOffset: 0,
   },
+  presets: [
+    {
+      id: 'obtuseAngle',
+      label: '钝角翻转',
+      values: { rotateMode: 'angle', rotateAngle: 145, keepUpright: true },
+    },
+  ],
   relatedApis: ['Node.label'],
 } satisfies PreviewControlContract;

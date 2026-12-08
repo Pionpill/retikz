@@ -61,7 +61,7 @@ export const createPreviewControlContract = (lang: Lang) => {
               id: 'upperSteps',
               kind: 'select',
               label: t.upperSteps,
-              defaultValue: '2',
+              defaultValue: '3',
               options: [
                 { value: '2', label: '2' },
                 { value: '3', label: '3' },
@@ -71,7 +71,7 @@ export const createPreviewControlContract = (lang: Lang) => {
         },
       ],
     }),
-    canonicalValues: { direction: 'right', align: 'center', spacing: 'steps', justify: 'start', upperSteps: '2' },
+    canonicalValues: { direction: 'right', align: 'center', spacing: 'steps', justify: 'start', upperSteps: '3' },
     relatedApis: ['Chain.layout', 'Chain.defaultConnection'],
   } satisfies PreviewControlContract;
 };

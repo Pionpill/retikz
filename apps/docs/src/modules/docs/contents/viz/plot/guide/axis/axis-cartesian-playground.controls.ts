@@ -154,7 +154,7 @@ const createControls = (lang: Lang) => {
             label: text.tickAvoidanceDistance,
             defaultValue: 12,
             min: 0,
-            max: 24,
+            max: 36,
             step: 2,
             visibleWhen: { controlId: 'showArrow', oneOf: [true] },
           },
@@ -183,6 +183,13 @@ export const createPreviewControlContract = (lang: Lang) =>
       showArrow: true,
       endpointDistance: 12,
     },
+    presets: [
+      {
+        id: 'categoricalHorizontal',
+        label: controlLabels[lang].categoricalHorizontal,
+        values: { scene: 'categorical', rotation: '0', hideStrategy: 'none', overflow: 'flush' },
+      },
+    ],
     relatedApis: [
       'PlotAxis.ticks.interval',
       'PlotAxis.ticks.density',
