@@ -442,13 +442,6 @@ Plot
 2. **绘制**：直角坐标和 `chord` 插值直接使用投影点，图中上排以直线连接；连续极坐标的 `polar` 插值先在角度与半径之间采样，再投影并连接，包含需要闭合的最后一段。`curve` 决定屏幕点之间的连接方式，`closure` 补齐返回边界。下排在相邻原始位置之间各插入三个示意采样点，再以短直线依次连接，近似等半径圆弧；示意点数不代表实际采样密度，具体采样过程见下一节。
 3. **细节处理**：为连续段与缺口桥接生成底层 Path，应用描边和路径标签，再编译为 Scene 交给 SVG 或 Canvas。图中以加粗描边、圆形端点和转角、沿线标签展示这些细节；它们不会改变原始数据顶点的位置。系列保留各自的分组；配置 `anchorId` 时，有效数据顶点还生成可引用的 Coordinate。
 
-<SourceLinks
-  sources={[
-    { label: '排序、分段与 Path 生成', path: 'packages/viz/plot/src/providers/mark/features/path.ts' },
-    { label: '极坐标插值', path: 'packages/viz/plot/src/providers/coordinate/features/polar/frame.ts' },
-  ]}
-/>
-
 ### 路径采样
 
 在极坐标中，只把两个数据位置投影到屏幕再连线，得到的是一条直线。要让路径沿着角度和半径的变化弯曲，需要先在两个位置之间补充中间点，再逐个投影。

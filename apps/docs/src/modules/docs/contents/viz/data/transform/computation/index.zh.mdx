@@ -16,13 +16,6 @@ description: 理解本地与外接计算如何遵守同一变换语义，并通�
 
 <ComponentPreview files="computation-overview" hideCode type="flow" size="xs" />
 
-<SourceLinks
-  sources={[
-    { label: '变换阶段与解析计划', path: 'packages/viz/data/src/transform/plan.ts' },
-    { label: 'Provider 与执行器契约', path: 'packages/viz/data/src/execution/contract.ts' },
-  ]}
-/>
-
 ## 变换链与调度元信息
 
 当消费方直接传入 `transform` 数组时，执行器严格按数组顺序执行。如果上层宿主需要从分散的声明自动拼装变换链，可读取 Definition 上可选的 `schedule` 元信息：
@@ -172,8 +165,6 @@ const table = <Table spec={spec} preparedData={preparedData} />;
 
 执行配置按 **执行器默认 < 宿主根配置 < 单条声明配置** 的优先级逐层覆盖，`mode` 与 `external` 各自独立继承。路由在预检阶段即已固定，计算期间抛错、取消或结果校验失败不会触发 `hybrid` 本地补算。
 
-<SourceLinks sources={[{ label: '执行模式与阶段选择', path: 'packages/viz/data/src/execution/executor.ts' }]} />
-
 ## 结果校验、取消与数据绑定
 
 外接阶段返回 `{ rows, model, lineage? }`，执行器会在进入下一阶段前核对模型与值域（即使 `rows` 为空也必须返回完整 `model`）。请求取消通过 `AbortSignal` 传入，适配器需自行响应并停止底层计算。
@@ -197,15 +188,6 @@ const table = <Table spec={spec} preparedData={preparedData} />;
 | `TransformExecutor`     | 持有注册环境与默认策略，可跨多次请求复用，通过 `prepare` 完成整链预检         |
 | `PreparedTransformPlan` | 单次预检产出的固定阶段计划，可通过 `bind` 多次绑定不同数据分区而无需重新路由  |
 | `TransformExecution`    | 单次绑定的执行权；首次调用 `execute` 即消费，等待、失败或取消后均不可重复调用 |
-
-<SourceLinks
-  sources={[
-    { label: '语义解析入口', path: 'packages/viz/data/src/transform/parse.ts' },
-    { label: '执行器与预检', path: 'packages/viz/data/src/execution/executor.ts' },
-    { label: '准备计划与绑定', path: 'packages/viz/data/src/execution/prepared-plan.ts' },
-    { label: '单次执行与结果推进', path: 'packages/viz/data/src/execution/run.ts' },
-  ]}
-/>
 
 ## 相关属性
 

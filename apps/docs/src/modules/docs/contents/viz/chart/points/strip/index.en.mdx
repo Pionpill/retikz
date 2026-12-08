@@ -398,10 +398,6 @@ Chart resolves a strip mark to a Plot Point and puts jitter settings in that Poi
 | Properties | `jitter`               | `placement.adjustments`    | Adds a Jitter adjustment whose settings Plot applies                      |
 | Mark       | `StripChartMarkSchema` | `PointMarkSchema`          | Resolves each strip mark to one Plot Point with jitter                    |
 
-<SourceLinks
-  sources={[{ path: 'packages/viz/chart/src/point/strip/mark.ts', label: 'Strip mark and jitter settings' }]}
-/>
-
 ### Choose the discrete role automatically
 
 Strip inspects the resolved scales to identify one discrete category axis and one continuous numeric axis, then applies jitter along the discrete axis. Callers cannot specify a separate jitter axis; when the current style shows default grids, they follow only the continuous axis. Each group below originally has only three distinct positions.
@@ -419,13 +415,6 @@ Strip inspects the resolved scales to identify one discrete category axis and on
 After jitter, points still lie at values 1, 2 and 3; only category-direction positions change.
 
 Chart selects the jitter axis and validates the coordinate combination. Plot handles random offsets, boundary constraints, and coordinate projection.
-
-<SourceLinks
-  sources={[
-    { path: 'packages/viz/chart/src/point/strip/mark.ts', label: 'Mark composition and inheritance' },
-    { path: 'packages/viz/chart/src/point/strip/recipe.ts', label: 'Recipe configuration and boundaries' },
-  ]}
-/>
 
 ## API Reference
 

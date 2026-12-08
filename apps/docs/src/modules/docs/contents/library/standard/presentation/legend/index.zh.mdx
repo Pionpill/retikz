@@ -203,53 +203,6 @@ Core `Node`、`Path`、`Scope` 等图元可以直接作为 `IRChild`。内嵌 Ti
 
 `LegendArtifact` 是 `items | ramp` 的严格判别联合。两种分支都记录容器、标题和主体边界；离散分支按编写顺序记录每个 key、sourceIndex、样本与标签 placement，连续分支记录样本 placement 以及每个 tick 的物理 anchor。所有坐标都处于 Legend allocation coordinate，领域 owner 可以用稳定 key 与自己的 locator 连接，而不把 provenance 写入 Standard IR。
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Legend 输入 schema 与校验',
-      path: 'packages/library/standard/src/presentation/legend/schema.ts',
-      startLine: 19,
-      endLine: 125,
-    },
-    {
-      label: 'React items 与 ramp form 组装',
-      path: 'packages/library/standard-react/src/presentation/legend/Legend.tsx',
-      startLine: 42,
-      endLine: 92,
-    },
-    {
-      label: '严格 marker 与 slot 转换',
-      path: 'packages/library/standard-react/src/presentation/legend/convert-children.ts',
-      startLine: 46,
-      endLine: 207,
-    },
-    {
-      label: 'Legend Definition 输出边界',
-      path: 'packages/library/standard/src/presentation/legend/composite.ts',
-      startLine: 10,
-      endLine: 21,
-    },
-    {
-      label: '共享 probe、对齐与 replay',
-      path: 'packages/library/standard/src/presentation/legend/placement.ts',
-    },
-    {
-      label: 'ramp slot 与产物',
-      path: 'packages/library/standard/src/presentation/legend/pipeline.ts',
-    },
-    {
-      label: 'items 换行、slot 与产物',
-      path: 'packages/library/standard/src/presentation/legend/pipeline.ts',
-    },
-    {
-      label: '类型化产物 schema',
-      path: 'packages/library/standard/src/presentation/legend/schema.ts',
-      startLine: 162,
-      endLine: 225,
-    },
-  ]}
-/>
-
 ### LegendArtifactSchema
 
 Core composite artifact envelope 另行保存 occurrence、namespace 与 type；本 schema 只解析 envelope 的 `value`。

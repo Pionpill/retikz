@@ -42,21 +42,6 @@ Operator reduction lives in the generic `parseWayWithTargets<TTarget, TControl, 
 
 After normalization, `bindInputCompileOptions(ir, bindings, compileOptions)` resolves all `contributions` through Core's `resolveCoreProviderDependencies()` and merges authored `runtimeInputs` with any explicit `compileOptions.compositeInputs` via `createCompositeInputBindings(ir, ...)`. It always returns a fresh shallow options object without mutating the session's `baseCompile`.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Single-pass InputScene normalization entry',
-      path: 'packages/kernel/vanilla/src/normalize/scene/normalize.ts',
-    },
-    {
-      label: 'Child dispatch, Scope copy-on-write, and embed lowering',
-      path: 'packages/kernel/vanilla/src/normalize/scene/children.ts',
-    },
-    { label: 'Generic way operator reducer', path: 'packages/kernel/vanilla/src/normalize/element/path/way.ts' },
-    { label: 'Provider dependency and runtime input binding', path: 'packages/kernel/vanilla/src/runtime/runtime.ts' },
-  ]}
-/>
-
 ## Transactional boundaries across sessions, stacks, and views
 
 `SceneRuntime`, `LayerStack`, and `SceneView` all uphold one invariant: **a new frame becomes externally visible only after compilation and commit target updates both succeed**.
@@ -88,15 +73,3 @@ When `createTarget` is passed to `SceneRuntime`, the runtime wraps it via `creat
 2. `view.replace(source, options?)` snapshots `previousAnimation` before calling `runtime.replace(source)`, runs `updateHostSize()` and `syncMotionSubscription()` only after commit succeeds, and restores `currentAnimation` on any failure;
 3. `view.hydrate()` and handle `dispose()` pass through `commitHandlers()`, which swaps `handlerContributions`, calls `runtime.updateTarget()`, and restores the previous list if commit throws;
 4. `updateHostSize()` adapts by backend: SVG sets `width` and `height` attributes directly, whereas Canvas writes `contain: size`, `contain-intrinsic-size`, and `aspect-ratio` so CSS layout respects logical aspect ratio without sacrificing high-DPR backing buffers or overwriting caller CSS dimensions.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'SceneRuntime transactional publish and diagnostics',
-      path: 'packages/kernel/vanilla/src/runtime/runtime.ts',
-    },
-    { label: 'LayerStack atomic replacement and reuse', path: 'packages/kernel/vanilla/src/runtime/layers.ts' },
-    { label: 'SceneView transaction handling and host sizing', path: 'packages/kernel/vanilla/src/dom/view.ts' },
-    { label: 'createDomRenderTarget and DPR normalization', path: 'packages/kernel/vanilla/src/dom/target.ts' },
-  ]}
-/>

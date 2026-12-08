@@ -167,17 +167,6 @@ ChainCell 的 text 与唯一图形 children 互斥，都省略表示空单元。
 
 布局从内向外递归合并。串行块按基线对齐，入口取第一块、出口取最后一块；并行块纵向叠放支路，汇总各支路入口与出口。图中并行块的入口是 Bbbbbbbb、E，出口是 D、E。`branchAlign` 决定这个整体与 A、F 对齐的位置：`center` 使用块的交叉轴中点，指定支路时则使用该支路的基线。计算始终使用主轴与交叉轴，向下排列时在最终输出前交换坐标与尺寸。
 
-<SourceLinks
-  sources={[
-    {
-      label: '递归合并、基线与步骤轨道',
-      path: 'packages/library/standard/src/collection/chain/layout.ts',
-      startLine: 1,
-    },
-    { label: '布局块与端点引用', path: 'packages/library/standard/src/collection/chain/types.ts', startLine: 1 },
-  ]}
-/>
-
 ### 连接关系与路径生成
 
 布局阶段把前一块的每个出口与后一块的每个入口配对。它只记录两端单元格的引用、连接配置及必要的自动通道比例；块继续平移时，端点仍引用同一布局对象，不维护随位置变化的折线点列。下图沿用 A 进入两条分支的例子：
@@ -187,21 +176,6 @@ ChainCell 的 text 与唯一图形 children 互斥，都省略表示空单元。
 所有位置确定后，编译入口用单元格的最终分配边界创建私有矩形引用节点，再将每条连接转为普通 Core Path。节点与路径位于独立命名空间内，路径通过 id 引用整个矩形，因此未显式提供 cell id 也能连接，不会固定某一侧的 anchor。内部内容比单元格窄时，连接仍以分配边界为准。
 
 `auto` 在普通相邻单元之间生成直线，在分叉和汇合处使用块间空隙的中线作为通道；比例相对两端中心计算，整体平移不改变它。向右排列使用横—纵—横，向下排列使用纵—横—纵。显式路由则保持绘图坐标中的横纵含义。后续节点边界裁切、折点落在节点内时的可见路径处理，以及箭头和标签均交由 Core 完成；这不包含其它节点的自动避障。
-
-<SourceLinks
-  sources={[
-    {
-      label: '出口与入口配对、自动通道',
-      path: 'packages/library/standard/src/collection/chain/layout.ts',
-      startLine: 1,
-    },
-    {
-      label: '私有引用节点与 Core Path 生成',
-      path: 'packages/library/standard/src/collection/chain/pipeline.ts',
-      startLine: 1,
-    },
-  ]}
-/>
 
 ## API 参考
 

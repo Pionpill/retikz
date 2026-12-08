@@ -15,13 +15,6 @@ description: 了解图案、阴影与混合如何从样式配置进入 Scene，�
 
 <ComponentPreview files="pattern-period" size="sm" hideCode type="illustration" />
 
-<SourceLinks
-  sources={[
-    { label: '图案定义与注册', path: 'packages/kernel/core/src/providers/pattern.ts' },
-    { label: '图案规格解析', path: 'packages/kernel/core/src/resolve/resource/pattern.ts' },
-  ]}
-/>
-
 ## shadow · 阴影
 
 字符串预设先展开为投影字段；对象配置在预设上覆盖显式字段。解析后的 shadow 跟随主几何进入 Scene，一路用于绘制，另一路扩大自动 viewBox 的可见范围。这个范围估算不改变原形状、Path 点位或连接面。
@@ -32,13 +25,6 @@ SVG 为同一投影字段复用 `feDropShadow` 滤镜，并单独扩大滤镜计
 
 <ComponentPreview files="shadow-bounds" size="md" hideCode type="illustration" />
 
-<SourceLinks
-  sources={[
-    { label: '阴影预设与对象解析', path: 'packages/kernel/core/src/resolve/style/drawable.ts' },
-    { label: 'SVG 阴影滤镜', path: 'packages/kernel/render/src/svg/builders/shadow-defs.ts' },
-  ]}
-/>
-
 ## blend · 混合
 
 blendMode 不引用另一个节点。前景是当前主几何，背景是当前绘制位置已经累积的结果，因此颜色、透明度、声明顺序和 zIndex 都会影响结果。Scope defaults 只把模式传给后代，不会创建离屏隔离组。
@@ -48,13 +34,6 @@ blendMode 不引用另一个节点。前景是当前主几何，背景是当前�
 SVG 将模式写入 `mix-blend-mode`；Canvas 在单个图元的 save / restore 范围内设置 `globalCompositeOperation`。文字和标签作为独立输出不自动加入主几何的混合边界。
 
 <ComponentPreview files="blend-boundary" size="md" hideCode type="flow" />
-
-<SourceLinks
-  sources={[
-    { label: '主几何的混合样式输出', path: 'packages/kernel/core/src/compile/node/shape/emit.ts' },
-    { label: 'Canvas 图元合成状态', path: 'packages/kernel/render/src/canvas/draw-scene.ts' },
-  ]}
-/>
 
 ## 延伸阅读
 

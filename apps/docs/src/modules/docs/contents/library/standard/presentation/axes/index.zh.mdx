@@ -153,19 +153,6 @@ Axes 的 `x.grid` 与 `y.grid` 只生成裁切在各自轴范围内的普通格�
 
 未加载 definition 的手写 `IRAxes` 不会被静默解释：Core 会发出 `COMPOSITE_NOT_REGISTERED` 并跳过它。renderer 只看到 lowering 后的 `Path` 与文字 `Node`，不需要识别 Axes。
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Axes schema 与公开契约',
-      path: 'packages/library/standard/src/presentation/axes/schema.ts',
-    },
-    {
-      label: 'Axes 方向换算与 lowering',
-      path: 'packages/library/standard/src/presentation/axes/pipeline.ts',
-    },
-  ]}
-/>
-
 ## API 参考
 
 {/* @include library/standard/presentation/axes/generated */}

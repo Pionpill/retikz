@@ -22,7 +22,11 @@ description: 从图元本身与图元之间的关系理解 retikz：先看图元
 
 下图左右各有一个 T 节点，以及来自 a、b 的连线。左侧只引用 T，端点随来线方向贴到相应边界；右侧指定 `T.top`，两条线都连接到顶部中点。
 
-<ComponentPreview files="/kernel/components/core/primitive-relations/relation-dynamic-vs-locked" size="sm" hideCode />
+<ComponentPreview
+  files="/kernel/components/core/primitive-relations/relation-dynamic-vs-locked"
+  mode="simple"
+  type="illustration"
+/>
 
 两组节点的位置相同，差异来自连接规则。默认贴边适合让关系线随布局变化；指定 anchor 适合固定出线位置。节点模型定义“有哪些可用几何信息”，图元关系决定“这次连接如何使用它们”。
 
@@ -38,7 +42,7 @@ description: 从图元本身与图元之间的关系理解 retikz：先看图元
 
 ## 阅读顺序与边界
 
-先读图元模型，认识单个节点的结构，再读图元关系，理解路径如何引用它。还不熟悉坐标方向或相对位置时，先回到[基础概念](/kernel/components/basic)；需要实际配置时，再进入 Node、Draw 或 Layout 的对应文档。
+先读图元模型，认识单个节点的结构，再读图元关系，理解路径如何引用它。还不熟悉坐标方向或相对位置时，先回到[基础概念](/kernel/components/basic)；需要实际配置时，再进入 [Layout](/kernel/components/layout)、[Node](/kernel/components/node) 或 [Path](/kernel/components/path) 的对应文档。
 
 ## 章节内容
 

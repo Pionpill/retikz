@@ -3,7 +3,7 @@ title: Positioning
 description: retikz expresses relationships through node references, relative, offset, proportional, and path-relative targets, with distinct reference timing for entity positions and paths.
 ---
 
-retikz uses one set of position expressions for entity placement and path target resolution. `<Node>.position` / `<Coordinate>.position` determine an entity center or reference point; `<Step>.to` / `<Draw>.way` determine where a path connects or passes.
+retikz uses one set of position expressions for entity placement and path target resolution, shared across React and Vanilla. `Node.position` and `Coordinate.position` determine an entity center or reference point; path targets (`Step.to`, `Draw.way`, or Vanilla `path({ way })`) determine where a path connects or passes.
 
 The full model for Cartesian, polar, user units, and viewBox lives in [Coordinate System](/kernel/components/basic/coordinate-system). This page starts where one position depends on another entity: relational placement and path targets.
 
@@ -18,32 +18,19 @@ The full model for Cartesian, polar, user units, and viewBox lives in [Coordinat
 
 ## Node id reference
 
-`<Step>` / `<Draw>` targets also accept a **string** to reference a node id inside the same `<Layout>`. This is React DSL shorthand; use the object form `{ id, anchor?, offset?, boundary? }` when you need an anchor, offset, or connection-surface override:
+Path targets also accept a **string** to reference a node id inside the same namespace. This is shared authoring shorthand supported by both React and Vanilla; use the object form `{ id, anchor?, offset?, boundary? }` when you need an anchor, offset, or connection-surface override:
 
 <ComponentPreview files="positioning-id-ref" size="xs" />
 
 The actual line endpoints are computed by retikz automatically — see [Primitive Relations](/kernel/components/core/primitive-relations).
 
-Neither `<Node>` nor `<Coordinate>` accepts a bare node id as `position`. A Coordinate can depend on another entity through `{ direction, of, distance? }` or `{ of, offset }`; a Node can also use structured anchor placement to align two anchors from actual layout, defaulting to center-to-center.
+Neither `Node` nor `Coordinate` accepts a bare node id as `position`. A Coordinate can depend on another entity through `{ direction, of, distance? }` or `{ of, offset }`; a Node can also use structured anchor placement to align two anchors from actual layout, defaulting to center-to-center.
 
 ## Anchor-to-anchor placement
 
 Node anchor placement first completes the current Node's text measurement, shape, padding, margin, scale, and rotation. It then translates the whole Node until `selfAnchor` coincides with `target.anchor + target.offset`. Both `target.anchor` and `selfAnchor` default to `center`.
 
-```tsx
-<Node id="source" position={[0, 0]}>
-  source
-</Node>
-<Node
-  position={{
-    kind: 'anchor',
-    target: { id: 'source', anchor: 'bottom-left', offset: [24, 12] },
-    selfAnchor: 'top-left',
-  }}
->
-  aligned
-</Node>
-```
+<ComponentPreview files="positioning-anchor" size="xs" />
 
 The target may be an already-laid-out Node, Coordinate, or Scope. This position form belongs only to `Node.position`: Coordinate has no shape / padding / margin layout boundary for `selfAnchor`. Standard directional and numeric anchors resolve against the target boundary plus margin; shape-specific anchors and `{ side, fraction }` retain visual-boundary semantics.
 
@@ -51,37 +38,21 @@ The target may be an already-laid-out Node, Coordinate, or Scope. This position 
 
 Relative placement uses `{ direction, of, distance? }` to say "place this entity in a direction from another entity." It is useful for flowcharts, concept maps, and local layout because the code states that B is to the right of A instead of making readers infer it from two absolute coordinates.
 
-```tsx
-<Node id="a" position={[0, 0]}>A</Node>
-<Node id="b" position={{ direction: 'right', of: 'a', distance: 80 }}>B</Node>
-```
-
 <ComponentPreview files="positioning-relative" size="md" />
 
-`direction` accepts 8 visual directions: `top` / `bottom` / `left` / `right` / `top-left` / `top-right` / `bottom-left` / `bottom-right`. When `distance` is omitted, retikz uses `Layout.compile.nodeDistance`, then falls back to `24`.
+`direction` accepts 8 visual directions: `top` / `bottom` / `left` / `right` / `top-left` / `top-right` / `bottom-left` / `bottom-right`. When `distance` is omitted, retikz uses `compile.nodeDistance`, then falls back to `24`.
 
 ## Offset Placement
 
 Offset placement uses `{ of, offset }`: resolve a base point first, then add `[dx, dy]`. `of` may be a node id, Cartesian point, or polar position; `offset` is always a 2D user-unit offset.
 
-```tsx
-<Node id="a" position={[0, 0]}>A</Node>
-<Node id="note" position={{ of: 'a', offset: [40, -24] }}>note</Node>
-```
-
 <ComponentPreview files="positioning-offset" size="sm" />
 
-It is more flexible than directional placement. When you want "40 units right and 24 units up from A" rather than one of the 8 named directions, offset placement is the direct form.
+It is more flexible than directional placement. When you want "80 units right and 36 units up from A" rather than one of the 8 named directions, offset placement is the direct form.
 
 ## Proportional Placement
 
 Proportional placement takes a point along A → B: `t = 0` is A, `t = 1` is B, and `t = 0.5` is the midpoint. Use it for mid-line labels, helper points between two nodes, or a path step that should land at a proportional point.
-
-```tsx
-<Node id="a" position={[0, 0]}>A</Node>
-<Node id="b" position={[120, 0]}>B</Node>
-<Coordinate id="mid" position={{ between: [{ id: 'a' }, { id: 'b' }], fraction: 0.5 }} />
-```
 
 <ComponentPreview files="positioning-between" size="xs" />
 
@@ -89,23 +60,19 @@ The two `between` endpoints are self-contained absolute targets: Cartesian, pola
 
 ## Path-Relative Targets
 
-Paths also support relative targets that are only valid in `<Step>.to` / `<Draw>.way`: `{ relative: [dx, dy] }` offsets from the previous segment endpoint without updating the accumulated base; `{ relativeAccumulate: [dx, dy] }` offsets and then uses the new endpoint as the next base. React sugar may also use `'+10,0'` / `'++10,0'`.
-
-```tsx
-<Draw way={[[0, 0], { relativeAccumulate: [40, 0] }, { relativeAccumulate: [0, 30] }]} />
-```
+Paths also support relative targets that are only valid as path targets: `{ relative: [dx, dy] }` offsets from the previous segment endpoint without updating the accumulated base; `{ relativeAccumulate: [dx, dy] }` offsets and then uses the new endpoint as the next base. Shared authoring shorthand (React and Vanilla) also accepts `'+10,0'` / `'++10,0'`.
 
 <ComponentPreview files="positioning-path-relative" size="md" />
 
-These forms are path targets only; they are not valid for `<Node>.position` / `<Coordinate>.position`. For entity placement, use Cartesian, polar, relative placement, offset placement, proportional placement, or Node-only anchor placement.
+These forms are path targets only; they are not valid for `Node.position` / `Coordinate.position`. For entity placement, use Cartesian, polar, relative placement, offset placement, proportional placement, or Node-only anchor placement.
 
 ## Reference order
 
 Entity positions and path targets resolve at different times:
 
-- `origin`, `of`, and `between` inside `<Node>.position` / `<Coordinate>.position` resolve in IR children order, so the referenced entity must be defined first.
+- `origin`, `of`, and `between` inside `Node.position` / `Coordinate.position` resolve in IR children order, so the referenced entity must be defined first.
 - A Node anchor position's `target` likewise accepts only an entity whose layout is complete. Undefined, later, self, or still-open ancestor Scope targets fail immediately. A resolved zero-size Scope is a valid center target, but it has no edge for an edge-fraction anchor.
-- Node or Coordinate references inside `<Step>.to` / `<Draw>.way` are deferred until entities in the current namespace have been registered, so they may reference an entity defined later in the same resolvable scope.
+- Node or Coordinate references inside path targets are deferred until entities in the current namespace have been registered, so they may reference an entity defined later in the same resolvable scope.
 
 Compilation fails when an entity position reference cannot resolve. If a path target still cannot find its entity during deferred resolution, that path cannot be emitted normally and produces a diagnostic.
 
@@ -119,42 +86,13 @@ Compilation fails when an entity position reference cannot resolve. If a path ta
 <Node id="b" position={[0, 0]}>B</Node>
 ```
 
-A path reference may appear first:
+A path reference may appear first (Vanilla `scene([path({ way: ['a', 'b'] }), node({ id: 'a', ... }), node({ id: 'b', ... })])` follows the same rule):
 
 ```tsx
 <Draw way={['a', 'b']} />
 <Node id="a" position={[0, 0]}>A</Node>
 <Node id="b" position={[120, 0]}>B</Node>
 ```
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Resolve relational and polar positions',
-      path: 'packages/kernel/core/src/compile/reference/position.ts',
-    },
-    {
-      label: 'Translate a Node using anchors from actual layout',
-      path: 'packages/kernel/core/src/compile/node/layout.ts',
-    },
-    {
-      label: 'Register named Node references',
-      path: 'packages/kernel/reconciler/src/execute/traverse/leaf/node.ts',
-      startLine: 49,
-    },
-    {
-      label: 'Register named Coordinate references',
-      path: 'packages/kernel/reconciler/src/execute/traverse/leaf/coordinate.ts',
-      startLine: 14,
-    },
-    {
-      label: 'Define the complete path-target union',
-      path: 'packages/kernel/core/src/schemas/path/target.ts',
-      startLine: 25,
-      endLine: 37,
-    },
-  ]}
-/>
 
 ## Further reading
 

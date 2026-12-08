@@ -96,35 +96,6 @@ const spec = {
 
 返回切向不要求单位化，但必须有限且非零；奇点或不可微尖点返回 `null`。PointMark 显式请求坐标方向时，缺少能力或返回无效方向都会报错。Guide 在未提供此能力时仍可用投影差分求切向。
 
-<SourceLinks
-  sources={[
-    {
-      label: 'CoordinateDefinition 与 createCoordinateFrame 契约',
-      path: 'packages/viz/plot/src/contract/coordinate/define.ts',
-      startLine: 229,
-      endLine: 268,
-    },
-    {
-      label: '内置与自定义坐标系合并到统一注册表',
-      path: 'packages/viz/plot/src/providers/coordinate/registry.ts',
-      startLine: 12,
-      endLine: 47,
-    },
-    {
-      label: '坐标系 lookup 与未注册错误',
-      path: 'packages/viz/plot/src/resolve/coordinate/resolve.ts',
-      startLine: 40,
-      endLine: 52,
-    },
-    {
-      label: 'operation JSON 与 definition schema 校验',
-      path: 'packages/viz/plot/src/resolve/coordinate/resolve.ts',
-      startLine: 353,
-      endLine: 354,
-    },
-  ]}
-/>
-
 ## 错误与限制
 
 - 自定义 `type` 不能覆盖内置坐标系，也不能重复注册；IR 引用未注册 type 时，lowering 会要求通过本次宿主 options 注入 definition。

@@ -24,13 +24,6 @@ Entity 的语义决定“如何解释对象”，而不是增加一套独立渲�
 
 表格只摘录发生变化的字段，不是完整中间对象，也不是供用户编写的另一种 IR。
 
-<SourceLinks
-  sources={[
-    { label: '语义与外观解析', path: 'packages/schematic/graph/src/resolve/entity/resolve.ts' },
-    { label: '角色结构下沉为 Node', path: 'packages/schematic/graph/src/pipeline/entity/lower.ts' },
-  ]}
-/>
-
 ## 语义解析依赖已注册定义
 
 内置 role 和自定义 role 一起按 `role` 存入注册表；kind 只来自自定义定义，按 `role → kind` 两级存放。下面以内置 `activity` 和自定义 `service/service.gateway` 为例：外层对象分别持有 `entityRoles` 与 `entityKinds` 两张 Map，而不是把它们合成一张。箭头指向所查的注册表，表中同色条目是命中的 key 与 Definition 引用；`{…}` 是定义对象的字段摘录，不是字符串值。
@@ -42,17 +35,6 @@ Entity 的语义决定“如何解释对象”，而不是增加一套独立渲�
 3. **生成并绘制。** 外观规则可按 role、kind 匹配；`lowerEntity` 从 role 定义取形状、圆角和 padding，生成 Core `IRNode`。Core 将 Node 编译成 Scene，再由 SVG 或 Canvas 后端绘制。
 
 内置与自定义 Entity 走同一条路径：kind 定义不决定节点结构，Definition 也不直接渲染。EntitySchema 只校验 Source 的记录形状；未注册 key 或不适用的 predicate 在解析阶段抛出 `RetikzGraphError`，参数解析失败时保留原异常为 cause。
-
-<SourceLinks
-  sources={[
-    { label: '语义解析与参数校验', path: 'packages/schematic/graph/src/resolve/entity/resolve.ts' },
-    { label: '内置角色定义', path: 'packages/schematic/graph/src/providers/entity/definitions.ts' },
-    { label: '角色与子类型注册表', path: 'packages/schematic/graph/src/providers/entity/registry.ts' },
-    { label: 'Definition 到 Core Node', path: 'packages/schematic/graph/src/pipeline/entity/composite.ts' },
-    { label: 'Node 到 Scene', path: 'packages/kernel/reconciler/src/reconcile/reconciler.ts' },
-    { label: 'SVG 与 Canvas 后端', path: 'packages/kernel/render/src/runtime/target.ts' },
-  ]}
-/>
 
 ## 外观按层逐字段合并
 
@@ -67,10 +49,6 @@ Graph 作者配置按层处理：每层先合并 `defaultGraph.entity`，再按�
 因此，critical 规则补上 `strokeWidth: 3` 时仍保留此前的 `color: '#d97706'`；投影 Source 再以这两个字段覆盖主题默认值，得到最终外观。
 
 排查颜色时，先检查 Entity 显式 style，再检查作者 Graph 层和匹配规则，最后检查主题默认。`group` 分类色也不是强制覆盖色，不能用它判断最终颜色。
-
-<SourceLinks
-  sources={[{ label: '作者层投影与主题外观合并', path: 'packages/schematic/graph/src/resolve/entity/resolve.ts' }]}
-/>
 
 ## 延伸阅读
 

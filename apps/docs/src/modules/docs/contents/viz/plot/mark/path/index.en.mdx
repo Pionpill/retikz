@@ -443,16 +443,6 @@ Follow the same ordered positions through three stages: Cartesian coordinates ap
 2. **Draw**: Cartesian and `chord` interpolation use projected points directly; the upper row connects them with straight segments. Continuous polar `polar` interpolation samples between angles and radii before projecting and connecting, including the closing segment when needed. `curve` determines how screen points connect; `closure` supplies the return boundary. The lower row inserts three illustrative samples between each pair of original positions and connects them with short straight segments to approximate a constant-radius arc. This sample count does not represent the actual sampling density; the next section explains sampling in detail.
 3. **Handle details**: create underlying Paths for continuous runs and gap bridges, apply strokes and path labels, then compile to a Scene for SVG or Canvas. The figure shows a thicker stroke, round caps and joins, and a sloped label. These details do not move the original data vertices. Series keep separate groups; with `anchorId`, valid data vertices also produce addressable Coordinates.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Ordering, segmentation, and Path generation',
-      path: 'packages/viz/plot/src/providers/mark/features/path.ts',
-    },
-    { label: 'Polar interpolation', path: 'packages/viz/plot/src/providers/coordinate/features/polar/frame.ts' },
-  ]}
-/>
-
 ### Path sampling
 
 In polar coordinates, projecting two data positions and connecting them directly produces a straight line. To follow changes in angle and radius, the path first adds intermediate positions and then projects each one.

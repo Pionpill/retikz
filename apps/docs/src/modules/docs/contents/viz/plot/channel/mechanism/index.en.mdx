@@ -54,41 +54,6 @@ After registration, mark resolution traverses applicable definitions and reads t
   description="Host-supplied definitions.channels are merged after built-in definitions. Custom names must be nonempty, cannot override built-in names, and cannot be registered twice. Unregistered extension bindings fail. Resolution and delivery use the same pipeline as built-ins; see Custom Channels for authoring details."
 />
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Create the runtime channel context',
-      path: 'packages/viz/plot/src/pipeline/expand/lower.ts',
-      startLine: 540,
-      endLine: 558,
-    },
-    {
-      label: 'Name index, full list, and conflict checks',
-      path: 'packages/viz/plot/src/providers/channel/registry.ts',
-      startLine: 64,
-      endLine: 107,
-    },
-    {
-      label: 'Validate extension binding names',
-      path: 'packages/viz/plot/src/resolve/channel/resolve.ts',
-      startLine: 50,
-      endLine: 67,
-    },
-    {
-      label: 'Node opacity definition and delivery',
-      path: 'packages/viz/plot/src/providers/channel/features/node.ts',
-      startLine: 376,
-      endLine: 394,
-    },
-    {
-      label: 'Path opacity definition and delivery',
-      path: 'packages/viz/plot/src/providers/channel/features/path.ts',
-      startLine: 163,
-      endLine: 181,
-    },
-  ]}
-/>
-
 ## Binding resolution
 
 Each mark receives its own data view: `rows` contains its current data and `model` describes the fields. The resolution context also provides scale, category-order, and color-scheme resolution. Channels use these inputs to prepare a mapping without modifying the data.
@@ -109,29 +74,6 @@ Field mode returns both a per-row resolver and a legend descriptor containing th
 | Node property       | `layout.minimumSize: 11 × √2`        | Circle layout   |
 
 Resolution is not a global cache. Legend collection, layout measurement, and final mark generation may all invoke resolution logic. A resolver must not depend on running only once or modify its input data during evaluation.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Context and resolution by channel kind',
-      path: 'packages/viz/plot/src/resolve/channel/resolve.ts',
-      startLine: 32,
-      endLine: 145,
-    },
-    {
-      label: 'Field and constant branches in size',
-      path: 'packages/viz/plot/src/providers/channel/features/node.ts',
-      startLine: 231,
-      endLine: 323,
-    },
-    {
-      label: 'Layout measurement also resolves channels',
-      path: 'packages/viz/plot/src/resolve/scale/mark-domain.ts',
-      startLine: 210,
-      endLine: 233,
-    },
-  ]}
-/>
 
 ## Consumption and delivery
 
@@ -156,39 +98,6 @@ Paths need not correspond one-to-one with data rows. A line path can contain mul
   description="Channel delivery uses existing Kernel node, path, and scope properties. Plot maps data to those properties; the drawing foundation handles subsequent geometry resolution and SVG / Canvas rendering."
 />
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Channel kinds supported by built-in marks',
-      path: 'packages/viz/plot/src/providers/mark/shared/common.ts',
-
-    },
-    {
-      label: 'Convert size radius to node layout',
-      path: 'packages/viz/plot/src/providers/channel/features/node.ts',
-      startLine: 536,
-      endLine: 546,
-    },
-    {
-      label: 'Per-row evaluation and point delivery',
-      path: 'packages/viz/plot/src/providers/mark/features/point.ts',
-      startLine: 85,
-      endLine: 138,
-    },
-    {
-      label: 'Path segments use their first row',
-      path: 'packages/viz/plot/src/providers/mark/features/path.ts',
-      startLine: 656,
-      endLine: 675,
-    },
-    {
-      label: 'Scope delivery after layer generation',
-      path: 'packages/viz/plot/src/providers/mark/registry.ts',
-    },
-
-]}
-/>
-
 ## Positions and legends
 
 Positions need scale inference and coordinate projection, so they have a separate entry point. `resolveCoordinateFrame` reads roles from the coordinate definition, creates position-binding readers, collects data for each role, and resolves scales to provide projection. Marks use projected positions before applying visual-property channels.
@@ -199,33 +108,6 @@ Legends follow another path. `collectChannelDescriptors` collects descriptors us
 
 A field-bound `size` returns a descriptor and can produce a size legend. A constant returns only a fixed radius, with no descriptor or data range for a legend. Explicitly requesting a size legend without a descriptor fails during lowering.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Create position readers from coordinate roles',
-      path: 'packages/viz/plot/src/providers/channel/features/position.ts',
-    },
-    {
-      label: 'Role validation and coordinate-frame resolution',
-      path: 'packages/viz/plot/src/resolve/coordinate/resolve.ts',
-      startLine: 293,
-      endLine: 312,
-    },
-    {
-      label: 'Descriptor collection and scale disambiguation',
-      path: 'packages/viz/plot/src/pipeline/expand/legend.ts',
-      startLine: 29,
-      endLine: 149,
-    },
-    {
-      label: 'Build layers from descriptors and legend forms',
-      path: 'packages/viz/plot/src/pipeline/expand/legend.ts',
-      startLine: 397,
-      endLine: 510,
-    },
-  ]}
-/>
-
 ## Complete implementation flow
 
 The diagram connects the stages to searchable implementation names. Arrows indicate data dependencies: legend collection calls channel resolution itself rather than reusing the same resolution object as final node generation.
@@ -233,29 +115,6 @@ The diagram connects the stages to searchable implementation names. Arrows indic
 <ComponentPreview files="channel-pipeline" hideCode type="flow" size="sm" />
 
 Start with `resolveChannelRegistry` to see definitions combined, then follow `resolveMarkChannels` to see results dispatched by kind. Read node delivery in `lowerPoint`, followed by the legend branch in `collectChannelDescriptors` and `buildLegendLayers`. For positions, start separately at `resolveCoordinateFrame`; reading the entire Plot lowering function is not a prerequisite.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Channel dispatch entry point',
-      path: 'packages/viz/plot/src/resolve/channel/resolve.ts',
-      startLine: 50,
-      endLine: 145,
-    },
-    {
-      label: 'Node creation and property delivery',
-      path: 'packages/viz/plot/src/providers/mark/features/point.ts',
-      startLine: 60,
-      endLine: 165,
-    },
-    {
-      label: 'Legend consumption entry point',
-      path: 'packages/viz/plot/src/pipeline/expand/legend.ts',
-      startLine: 397,
-      endLine: 430,
-    },
-  ]}
-/>
 
 ## Further reading
 

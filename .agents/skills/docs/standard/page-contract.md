@@ -6,7 +6,7 @@
 - **多入口平等**：不默认以 React 为主；共同语义以 IR / 共享契约为基础，正文代码用 `DocTabs` 切换实际支持的 React / Vanilla / IR 写法，可复制示例使用真实公开导入与最上层 Source IR（不展示内部 Canonical 或 lower 结果）。
 - **功能节必配可操作 demo**：讲解可操作功能的每个小节就地提供 demo 与直接控制本节 API、效果可见的 controls（接入说明、纯概念、原理与参考清单除外；入门接入保留最小静态示例）。
 - **上层包自洽**：Kernel 之外可独立安装的上层包以自身概念与入口自洽，不把 Kernel 作为读者前提；确需说明底层边界时用简短 `ComponentAlert` Tip 补充。
-- **公共组件红线**：`<ComponentAlert>` 只通过 `title` 和 `description` 传值，不支持 children；正文中长代码承接前文时用行尾 `// [!code ++]`，连续 demo 用 `diffFrom`；公式用 MDX MathJax；生态对照放 `<Comparison>`；行内代码含反引号（如模板字符串）时用双反引号包裹或改写表述，避免单反引号嵌套使 MDX 将 `${...}` 作为 JSX 表达式求值；不主动加第三方外链，项目文件用可点击 GitHub URL 或 `<ApiSourceLink>`，站内用真实路由。
+- **公共组件红线**：`<ComponentAlert>` 只通过 `title` 和 `description` 传值，不支持 children；正文中长代码承接前文时用行尾 `// [!code ++]`，连续 demo 用 `diffFrom`；公式用 MDX MathJax；生态对照放 `<Comparison>`；行内代码含反引号（如模板字符串）时用双反引号包裹或改写表述，避免单反引号嵌套使 MDX 将 `${...}` 作为 JSX 表达式求值；不主动加第三方外链，`<ApiSourceLink>` 仅允许用于底层难度（`internals`）与无难度参考文档，站内用真实路由。
 - **表格可读性**：正文约 800px，表格保持少列，长说明拆到正文，MDX 表格中的 union 竖线须转义（`\|`）。
 
 ## 页型、难度与固定名称词典

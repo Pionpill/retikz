@@ -211,41 +211,11 @@ PlotAxis creates candidate ticks with the priority `ticks.values > ticks.interva
 
 <ComponentPreview files="axis-tick-grid-flow" size="md" hideCode type="flow" />
 
-<SourceLinks
-  sources={[
-    {
-      label: 'PlotAxis tick source priority and formatting',
-      path: 'packages/viz/plot/src/resolve/guide/ticks.ts',
-    },
-    {
-      label: 'Grid sources, endpoint appending, and projected deduplication',
-      path: 'packages/viz/plot/src/pipeline/guide/cartesian-axis.ts',
-    },
-    {
-      label: 'Cartesian minor-grid deduplication call',
-      path: 'packages/viz/plot/src/pipeline/guide/cartesian-axis.ts',
-    },
-  ]}
-/>
-
 ### Semantic layers
 
 Axes sit above marks by default, while grids stay below them. `layer={{ zIndex }}` overrides only the axis scope; grid always uses its separate background layer so lines do not cover the data. The default order is grid `-300`, marks `0`, axis `200`, facet labels `300`, and legend `500`.
 
 <ComponentPreview files="axis-semantic-layers" size="md" hideCode type="flow" />
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Separate zIndex selection for axis and grid',
-      path: 'packages/viz/plot/src/pipeline/guide/cartesian-axis.ts',
-    },
-    {
-      label: 'Default Plot semantic layer values',
-      path: 'packages/viz/plot/src/schemas/plot/layer.ts',
-    },
-  ]}
-/>
 
 ## API reference
 

@@ -26,13 +26,6 @@ description: 以带标题的折线图为例，追踪高层组件如何通过定�
 
 能力定义在实例编译前装配。之后 Chart 生成组合结构，Surface 与 FlexLayout 分配空间，Plot 把数据映射成 Core 子声明，各层选中的结果共同组成 Scene。
 
-<SourceLinks
-  sources={[
-    { label: 'Chart 输入适配与依赖贡献', path: 'packages/viz/chart-vanilla/src/shared/adapter.ts' },
-    { label: 'Chart 复合编译入口', path: 'packages/viz/chart/src/_chart/providers/composite.ts' },
-  ]}
-/>
-
 ## 输入与定义
 
 React 或 Vanilla 接收作者输入后，由 Adapter 整理成高层组件的 Source IR，并提供本次编译需要的能力。对 Core 来说，接下来需要知道两件事：要编译什么，以及由哪个 Definition 处理。
@@ -46,14 +39,6 @@ React 或 Vanilla 接收作者输入后，由 Adapter 整理成高层组件的 S
 | Definition 集合 | Chart、Surface、FlexLayout、Plot 及依赖 | Reconciler 遍历器 |
 
 这些定义准备好后，Core 才能沿组件结构逐层调用编译能力；实际的尺寸分配与图形生成发生在后续编译中。
-
-<SourceLinks
-  sources={[
-    { label: 'Adapter 提供输入与依赖', path: 'packages/viz/chart-vanilla/src/shared/adapter.ts' },
-    { label: 'Chart 与 Plot 的依赖汇总', path: 'packages/viz/chart-vanilla/src/shared/contribution.ts' },
-    { label: 'Core 装配 Definition', path: 'packages/kernel/core/src/contract/provider/resolve.ts' },
-  ]}
-/>
 
 ## 组件展开
 
@@ -70,14 +55,6 @@ Surface 拥有背景、内边距等通用容器语义；FlexLayout 拥有子项�
 若 `presentation` 完全省略，Surface 直接包裹 Plot，不生成这一层 FlexLayout。这里展示的结构来自当前 Chart 实现，不要求每种高层组件都经过相同层级。
 
 主题也按职责消费：Chart 解析自身的展示默认值并生成标题样式，Plot 消费绘图区与标记的主题配置，Core 继续处理生成的 Node、Path 等声明。标题的显式局部样式覆盖对应展示默认值。
-
-<SourceLinks
-  sources={[
-    { label: '配方、主题与 Plot 的解析顺序', path: 'packages/viz/chart/src/_chart/resolve/resolve.ts' },
-    { label: '标题、Plot 与 Surface 的组合', path: 'packages/viz/chart/src/_chart/resolve/presentation.ts' },
-    { label: 'Chart 主题默认值', path: 'packages/viz/chart/src/_chart/resolve/theme.ts' },
-  ]}
-/>
 
 ## 布局协作
 
@@ -100,15 +77,6 @@ FlexLayout 先查询子项的尺寸贡献，再依据布局规则分配空间，
 
 布局返回后，FlexLayout 用平移放置子项；Surface 再把内容放到内边距内。空间不足也有明确边界：例如 Surface 收到的精确宽度小于左右 padding 总和，会直接失败。不能把尺寸提案理解为保证所有内容总能放下。
 
-<SourceLinks
-  sources={[
-    { label: 'Chart 尺寸选择与 Surface 试算', path: 'packages/viz/chart/src/_chart/providers/composite.ts' },
-    { label: 'Surface 扣除内边距与放置内容', path: 'packages/library/standard/src/presentation/surface/pipeline.ts' },
-    { label: 'FlexLayout 的测量、分配与平移', path: 'packages/library/layout/src/flex/pipeline.ts' },
-    { label: 'Plot 消费父级提案并下沉', path: 'packages/viz/plot/src/pipeline/expand/lower.ts' },
-  ]}
-/>
-
 ## 编译输出
 
 标注会话类型时，直接写 `SceneReconciler` 即可，其泛型默认为 `AnyCompositeDefinition`。需要保留具体定义类型时，`SceneReconciler<TComposite>` 和 `CompileOptions<TComposite>` 中的 `TComposite` 表示 `composites` 只读数组的元素类型，例如 `typeof firstDefinition | typeof secondDefinition`。构造会话时通常可从传入的数组推断该类型，`SceneCompilationSnapshot<TComposite>` 据此推导 artifact 联合。
@@ -120,17 +88,6 @@ Plot 确定尺寸后，根据比例尺和坐标系把三条数据映射到点的
 布局占用边界用于父级排布，实际可见内容的边界用于描述绘制结果；两者可能不同。例如 Plot 向父级报告完整分配区域，但折线路径只覆盖其中一部分。理解这种差别后，才能判断一个空白区域是布局保留的空间，还是数据没有覆盖的区域。
 
 Reconciler 提供递归执行、试算与重放，Core 提供度量和绘图原子阶段；Chart、Surface、FlexLayout 与 Plot 决定各自领域的结构和布局策略。创建新的高层组件时，同样可以使用复合 Definition 接入。
-
-<SourceLinks
-  sources={[
-    { label: 'Plot 转换为 Core 子声明', path: 'packages/viz/plot/src/pipeline/expand/lower.ts' },
-    {
-      label: 'Reconciler 遍历与复合结果提交',
-      path: 'packages/kernel/reconciler/src/execute/traverse/subtree/element.ts',
-    },
-    { label: '子布局结果与 replay 契约', path: 'packages/kernel/core/src/contract/composite/layout.ts' },
-  ]}
-/>
 
 ## 完整实现流程
 

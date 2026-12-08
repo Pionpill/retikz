@@ -21,15 +21,6 @@ Follow the same Hello node below. Padding enlarges the middle border; adding the
 
 Fonts, wrapping, and padding change the required content area. `minimumSize` can enlarge the border but cannot shrink its text. `scale` affects fonts, spacing, and shape parameters during sizing; `rotate` changes the final border orientation.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Lay out text, spacing, and the shape',
-      path: 'packages/kernel/core/src/compile/node/layout.ts',
-    },
-  ]}
-/>
-
 ### Labels do not contribute to border sizing
 
 The label in the right-hand state is separate attached text. Its placement requires the completed node border, so it does not feed back into the visual shape size.
@@ -37,24 +28,6 @@ The label in the right-hand state is separate attached text. Its placement requi
 The label has its own text box. The compiler uses its rotated box and `distance` to place the center while preserving the requested border gap. Text, leader lines, and viewBox collection share that result: the node border stays fixed, while the automatic viewBox includes the outside label.
 
 `Node.scale` does not scale `distance`; an outer Scope scale transforms the node, label, and gap together. This is why the two kinds of scaling look different.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Label visual box and attachment offset',
-      path: 'packages/kernel/core/src/compile/node/label/layout.ts',
-    },
-  ]}
-/>
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Collect node and label extents separately',
-      path: 'packages/kernel/core/src/compile/node/emit.ts',
-    },
-  ]}
-/>
 
 ## Visual shape vs connection geometry
 
@@ -74,29 +47,6 @@ As a result, `margin` pushes connection endpoints and standard border anchors ou
 
 A regular connection surface first derives its rectangle from `fit`, then applies `gap`; automatic endpoints, numeric-angle anchors, and standard named anchors share that resolved result. Core ellipse and polygon, along with injected star and contour shapes, provide shape-aware `tight` envelopes. Rectangle gives the same result for `tight` and `bounds`, while injected Sector uses bounds in this release. If a custom shape omits `computeConnectionEnvelope`, `tight` safely falls back to bounds and emits one structured warning.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Tight envelopes, fallback, and cache',
-      path: 'packages/kernel/core/src/compile/boundary/layout.ts',
-    },
-    {
-      label: 'Built-in boundary fit and gap',
-      path: 'packages/kernel/core/src/providers/boundary.ts',
-      startLine: 11,
-      endLine: 109,
-    },
-    {
-      label: 'Route visual contours, boundaries, and anchors',
-      path: 'packages/kernel/core/src/compile/boundary/layout.ts',
-    },
-    {
-      label: 'Apply margin by anchor category',
-      path: 'packages/kernel/core/src/compile/boundary/layout.ts',
-    },
-  ]}
-/>
-
 ## Named references and registration order
 
 An `id` makes a laid-out object available as a geometry handle for later positioning and connections. Compilation maintains a stack of name maps. Emitting primitives and registering references are separate operations, so a Node without an `id` still renders, but is not registered in the name map and cannot be accessed by later objects through a named reference.
@@ -115,24 +65,6 @@ The Map key is the `id`; its value contains `layout` and `state`. `layout` is a 
 
 When traversal reaches a Node, compilation completes text and shape layout and positioning, then projects the layout into global coordinates. Only a named Node registers that result in the current Map with state `resolved`. Coordinate uses the same Map with a zero-width, zero-height geometry record. These maps are compilation runtime state, not data written back into persistent IR.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Namespace stack and entry structure',
-      path: 'packages/kernel/reconciler/src/execute/runtime/state/namespace.ts',
-    },
-    {
-      label: 'CompiledNodeLayout geometry fields',
-      path: 'packages/kernel/core/src/compile/node/types.ts',
-      startLine: 42,
-    },
-    {
-      label: 'Layout projection and id registration',
-      path: 'packages/kernel/reconciler/src/execute/traverse/leaf/node.ts',
-    },
-  ]}
-/>
-
 ### Positions query immediately; paths consume later
 
 To find `a`, `lookupEntry` searches Maps from the stack top toward the bottom and returns the first match. Position resolution reads a geometry view of that layout: its center is `[40, 0]`, while the `right` anchor of this unrotated rectangle is `[70, 0]`. Automatic boundary connections also need the direction toward the other endpoint to compute an intersection; an id does not always resolve to one fixed point.
@@ -146,24 +78,6 @@ The next diagram uses the declaration array `[Path(a, b), Node a, Node b]` withi
 
 For example, placing `Node b` before `Node a` while making `b.position` refer to `a` cannot find the unregistered `a`. A `Path(a, b)` before both nodes can resolve at scope completion. That waiting boundary is the current scope, not every future declaration in the entire tree.
 
-<SourceLinks
-  sources={[
-    { label: 'Inside-out lookup', path: 'packages/kernel/reconciler/src/execute/runtime/state/namespace.ts' },
-    {
-      label: 'Project layout into a position reference view',
-      path: 'packages/kernel/core/src/compile/reference/context.ts',
-    },
-    {
-      label: 'Enqueue paths and reserve drawing order',
-      path: 'packages/kernel/reconciler/src/execute/traverse/leaf/path.ts',
-    },
-    {
-      label: 'Resolve paths and fill reserved slots',
-      path: 'packages/kernel/reconciler/src/execute/traverse/leaf/path.ts',
-    },
-  ]}
-/>
-
 ### Scope controls entry visibility
 
 An ordinary Scope does not create a name map: its children keep writing to the current Map. Only `localNamespace: true` calls `pushFrame()`, directing child registrations into a new top Map. Lookup searches inside first, then outside, so inner content can reference outer nodes while an inner name shadows an outer match.
@@ -175,27 +89,6 @@ Here the outer Map already holds `a` and `b`; the local Scope `group` defines an
 The id of `group` itself belongs to the parent frame and survives the local children. Compilation registers it as `scope-placeholder` before entering the Scope. Once the subtree layout is complete, the real bounds replace that entry with state `resolved`; the Scope's pending paths resolve before the local frame is popped. Outside content can therefore reference a closed `group` even when its child ids are hidden. A Node inside cannot use an unfinished ancestor Scope's bounds for anchor positioning. A closed empty Scope is a valid zero-size target, distinct from an unfinished one.
 
 Registering a duplicate id in the same frame replaces the old entry and emits a diagnostic. Shadowing across frames is not a same-map duplicate. Scope transforms and name isolation are independent: transforms affect stored and consumed geometry; only `localNamespace` decides whether to create another Map.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Registration, replacement, and entry states',
-      path: 'packages/kernel/reconciler/src/execute/runtime/state/namespace.ts',
-    },
-    {
-      label: 'Register the Scope placeholder in its parent',
-      path: 'packages/kernel/reconciler/src/execute/traverse/scope/visit.ts',
-    },
-    {
-      label: 'Push a frame only for localNamespace',
-      path: 'packages/kernel/reconciler/src/execute/traverse/scope/visit.ts',
-    },
-    {
-      label: 'Publish bounds, consume paths, then pop',
-      path: 'packages/kernel/reconciler/src/execute/traverse/scope/visit.ts',
-    },
-  ]}
-/>
 
 ## Line normalization
 
@@ -219,23 +112,6 @@ Explicit `text` and JSX body content are mutually exclusive; `NodeLabel` childre
 
 This also explains both boundaries: `<Text>` only works inside `<Node>`, and it represents a whole line rather than an inline span.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Text marker component',
-      path: 'packages/kernel/react/src/components/node/Text.tsx',
-      startLine: 14,
-      endLine: 19,
-    },
-    {
-      label: 'Node child-line normalization',
-      path: 'packages/kernel/react/src/components/node/Node.tsx',
-      startLine: 65,
-      endLine: 130,
-    },
-  ]}
-/>
-
 ## Automatic contrast calculation
 
 After normalization, every line enters Core through the same color precedence. An explicit `<Text fill>` overrides the Node default; only lines without `fill` inherit `Node.style.textColor`. The diagram focuses on background evaluation when that value is `contrast`:
@@ -245,25 +121,6 @@ After normalization, every line enters Core through the same color precedence. A
 When a Node uses `NodeTextColor.Contrast`, Core reads the final `fill` after style cascading. Only a static color with effective opacity 1 is used to compare black and white text against the background (using WCAG relative luminance) and resolves to `#000000` or `#ffffff`. Missing, translucent, gradient, `var()`, and other unresolved backgrounds use the fixed `currentColor` fallback and emit `TEXT_AUTO_CONTRAST_UNRESOLVED`. The Node's overall `opacity` does not participate in this background decision.
 
 A per-line `font` still participates in that line's width measurement; wrapping, `align`, and `lineHeight` remain Node block-level responsibilities. Use a `{ segments }` IRLine through `text` when one line needs multiple styles.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Resolve after style cascading',
-      path: 'packages/kernel/reconciler/src/execute/traverse/leaf/node.ts',
-    },
-    {
-      label: 'Node contrast resolution',
-      path: 'packages/kernel/core/src/resolve/node/text.ts',
-      startLine: 60,
-      endLine: 123,
-    },
-    {
-      label: 'Node body text layout',
-      path: 'packages/kernel/core/src/compile/node/content/layout.ts',
-    },
-  ]}
-/>
 
 ## Coordinate registration and output
 
@@ -276,19 +133,6 @@ Read left to right: resolve the position from known IDs, register the zero-size 
 <ComponentPreview files="coordinate-resolution-flow" size="xs" type="flow" hideCode />
 
 The compiler resolves `position`, applies the current Scope transform to obtain global coordinates, and registers the position as a zero-width, zero-height geometry record in the same `NamespaceStack`. The timing and visibility rules from [immediate positioning and deferred paths](#positions-query-immediately-paths-consume-later) also apply.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Coordinate position resolution and registration',
-      path: 'packages/kernel/reconciler/src/execute/traverse/leaf/coordinate.ts',
-    },
-    {
-      label: 'position reference resolution',
-      path: 'packages/kernel/core/src/compile/reference/position.ts',
-    },
-  ]}
-/>
 
 ### Zero-size records and rendered output
 
@@ -303,23 +147,6 @@ For `hub` with no Scope transform, the input position is `[40, 20]`. Its registe
 - **Named / angular anchors collapse to the center** — because both dimensions are 0, every directional boundary coincides with the center, so `hub.top` / `hub.bottom` / `hub.30` all equal that point; use `<Node>` when you need directional anchors.
 - **Side-fraction anchors throw** — `{ anchor: { side, fraction } }` needs a real edge to sample, while a zero-size record has only a center point and no edge.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'zero-size geometry record construction',
-      path: 'packages/kernel/core/src/compile/scope/envelope/layout.ts',
-    },
-    {
-      label: 'named anchor resolution',
-      path: 'packages/kernel/core/src/compile/boundary/layout.ts',
-    },
-    {
-      label: 'zero-size side-fraction rejection',
-      path: 'packages/kernel/core/src/compile/boundary/layout.ts',
-    },
-  ]}
-/>
-
 ## Shape layout and connections
 
 ### Circle and ellipse content bounds
@@ -330,23 +157,6 @@ For `hub` with no Scope transform, the input position is `[40, 20]`. Its registe
 
 The default `ellipse` multiplies each half-axis by √2. During compilation, `circle` resolves to `ellipse + circumscribe:'equal'`, using the content-box half-diagonal as one shared radius. The same resolved geometry emits the visible ellipse primitive and provides anchors plus the connection boundary, so `<Draw>` / `<Path>` endpoints snap to the outer contour.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'Resolve the circle preset to an equal ellipse',
-      path: 'packages/kernel/core/src/resolve/node/shape.ts',
-      startLine: 35,
-      endLine: 110,
-    },
-    {
-      label: 'Ellipse circumscription, anchors, and primitive emission',
-      path: 'packages/kernel/core/src/providers/shape/ellipse.ts',
-      startLine: 9,
-      endLine: 46,
-    },
-  ]}
-/>
-
 ### Rectangle corners and connection boundaries
 
 Node uses a rectangle when `rectangle` is selected explicitly, or when neither an explicit nor an inherited shape is configured. Text measurement and `padding` first form the inner content box, which the rectangle shape uses to produce both the visible outline and connection geometry:
@@ -356,27 +166,6 @@ Node uses a rectangle when `rectangle` is selected explicitly, or when neither a
 A rectangle does not enlarge the half-axes when circumscribing the content, so its boundary wraps exactly around “text + padding.” The same `cornerRadius` participates in both drawing the rectangle and finding a boundary point toward a target. That is why a connection to a rounded node lands on the fillet arc rather than on the sharp corner that was rounded away.
 
 The result of `<Rectangle>` is pure Path geometry. A rectangular `<Node>` retains its id, directional anchors, and boundary-intersection behavior; use `<Node>` when the rectangle needs to hold text and connect.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Default Node shape and corner-radius resolution',
-      path: 'packages/kernel/core/src/resolve/node/shape.ts',
-      startLine: 35,
-      endLine: 110,
-    },
-    {
-      label: 'Text and padding to shape-boundary layout',
-      path: 'packages/kernel/core/src/compile/node/layout.ts',
-    },
-    {
-      label: 'Rectangle outline, anchors, and boundary intersection',
-      path: 'packages/kernel/core/src/providers/shape/rectangle.ts',
-      startLine: 42,
-      endLine: 71,
-    },
-  ]}
-/>
 
 ### Polygon content bounds and connection contours
 
@@ -390,29 +179,6 @@ Text and `padding` first form the inner box. The polygon provider then derives t
 
 `shape="diamond"` changes only the entry form: the compiler first normalizes it to `polygon{ sides:4, rotate:0 }`, then sends it through the same provider path. The object form `{ type:'diamond', params:{ aspectRatio } }` uses that path too; `aspectRatio` is the final outline width divided by height, and omitted / `1` keeps the original regular diamond. Flattened diamonds keep their four vertices at 0° / 90° / 180° / 270°, and the same vertices drive rendering, boundary intersections, and connection envelopes.
 
-<SourceLinks
-  sources={[
-    {
-      label: 'diamond preset normalization',
-      path: 'packages/kernel/core/src/resolve/node/shape.ts',
-      startLine: 35,
-      endLine: 110,
-    },
-    {
-      label: 'Circumradius calculation for the inner box',
-      path: 'packages/kernel/core/src/providers/shape/polygon.ts',
-      startLine: 95,
-      endLine: 121,
-    },
-    {
-      label: 'Contour output, connection hit, and directional anchors',
-      path: 'packages/kernel/core/src/providers/shape/polygon.ts',
-      startLine: 140,
-      endLine: 184,
-    },
-  ]}
-/>
-
 ### Resolving custom shapes
 
 Orange nodes in the figure are JSON data; blue nodes are runtime capabilities. They meet by shape name during compile: the registry merges built-ins and custom definitions, validates params, then uses one definition to produce Scene primitives and connection geometry.
@@ -425,23 +191,6 @@ The execution order is:
 2. Look up the definition in one shape registry; built-ins and custom definitions do not fork into separate consumption paths
 3. Validate through the JSON-object guard and the definition's `paramsSchema`
 4. Call `computeCircumscribedGeometry` for Node layout, geometry hooks for connections and anchors, `computeConnectionEnvelope` for regular tight-fit surfaces, and `emit` for drawing
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Merge built-in and custom shape registries',
-      path: 'packages/kernel/core/src/providers/shape/shape.ts',
-      startLine: 15,
-      endLine: 21,
-    },
-    {
-      label: 'Resolve shape presets, providers, and params',
-      path: 'packages/kernel/core/src/resolve/node/shape.ts',
-      startLine: 35,
-      endLine: 110,
-    },
-  ]}
-/>
 
 ## Further reading
 

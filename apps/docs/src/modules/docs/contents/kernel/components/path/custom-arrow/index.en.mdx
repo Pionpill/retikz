@@ -70,17 +70,6 @@ The effective Path `color` overrides the arrow's own `color`; explicit arrow `st
 
 `emit` receives resolved `stroke`, `fill`, and `strokeWidth`, plus optional `dashPattern`, `dashOffset`, `lineCap`, and `lineJoin`. Primitives that respond to these options must read the context; map caps and joins to primitive `lineCap` and `lineJoin`. Core no longer recursively overrides emitted styles, so fixed multicolor details remain intact. Built-in and custom definitions follow the same rule. Arrow opacity is still applied by the container; do not multiply it into each child primitive again.
 
-<SourceLinks
-  sources={[
-    { label: 'Arrow geometry contract', path: 'packages/kernel/core/src/contract/path/arrow.ts' },
-    {
-      label: 'Inherited color and marker materialization',
-      path: 'packages/kernel/core/src/compile/path/stroke/decoration/shrink.ts',
-      startLine: 42,
-    },
-  ]}
-/>
-
 ## Register and use
 
 React injects definitions through `<Layout compile={{ arrows }}>`; direct core calls use `CompileOptions.arrows`. Endpoints and path marks then reference the registered name.

@@ -3,23 +3,25 @@ title: Coordinate System
 description: 'retikz uses screen-oriented 2D coordinates: Cartesian x grows right and y grows down, while polar coordinates derive a position from origin / angle / radius. Geometry is expressed in user units, then mapped through viewBox to the rendered size.'
 ---
 
-Write a position as `[x, y]`: x increases to the right and y increases downward. For example, `[120, 70]` is 120 units right and 70 units down from the origin. Polar coordinates describe a position using an angle and a distance instead.
+retikz expresses every position and length in user units inside a screen-oriented 2D space: place points directly with Cartesian `[x, y]` or derive them by angle and distance with polar `{ origin?, angle, radius }`, then map the drawing onto the output canvas through `viewBox` and display dimensions.
 
 ## Cartesian Coordinates
 
-Cartesian coordinates are written as `[x, y]`. Like SVG / Canvas, retikz uses screen coordinates: x grows to the right, and y grows downward. So `[120, 70]` means 120 units right and 70 units down from the origin.
+Cartesian coordinates are written as `[x, y]`. Like SVG and Canvas, retikz uses screen coordinates: x grows rightward and y grows downward, so `[120, 70]` is 120 units right and 70 units down from the origin. Polar coordinates are not a separate rendering semantics; they reduce to an `[x, y]` point as well.
 
-It helps to treat `[x, y]` as retikz's base coordinate shape: polar coordinates are not a separate rendering semantics, only another way to write a position. They eventually become an `[x, y]` point.
+Notice the axis directions and how `[120, 70]` lands relative to the origin:
 
-<ComponentPreview files="coordinate-system" size="sm" hideCode />
+<ComponentPreview files="coordinate-system" mode="simple" type="illustration" />
 
 When translating a math diagram or TikZ tutorial, the common rule is: "up" usually becomes negative y in retikz, for example `[0, -80]`.
 
 ## Polar Coordinates
 
-Polar coordinates are written as `{ origin?, angle, radius }`: resolve the origin first, then move by a radius along an angle. They are useful for circular layouts, radial labels, placing elements around a node, or expressing a rotated offset from a local point.
+Polar coordinates are written as `{ origin?, angle, radius }`: resolve `origin` first, then move by a radius along an angle. They are useful for circular layouts, radial labels, placing elements around a node, or expressing a rotated offset from a local point.
 
-<ComponentPreview files="polar-coordinate" size="md" hideCode />
+Notice the pole and clockwise angle direction (`0°` right, `90°` down):
+
+<ComponentPreview files="polar-coordinate" mode="simple" type="illustration" />
 
 | Field    | Meaning                                                                                            |
 | -------- | -------------------------------------------------------------------------------------------------- |
@@ -27,17 +29,13 @@ Polar coordinates are written as `{ origin?, angle, radius }`: resolve the origi
 | `angle`  | Angle in degrees; `0°` points to +x                                                                |
 | `radius` | Distance in user units                                                                             |
 
-Angles follow screen-coordinate direction: `0°` points right, `90°` points down, `180°` points left, and `270°` points up. This is not the y-up convention from math textbooks.
+Angles follow screen-coordinate direction: `0°` points right, `90°` points down, `180°` points left, and `270°` points up. This is not the y-up convention from math textbooks. Both React (`position` prop) and Vanilla (`node({ position })`) accept the same object shape:
 
-```tsx
-<Node id="O" position={[0, 0]}>O</Node>
-<Node position={{ origin: 'O', angle: 45, radius: 80 }}>45°</Node>
-```
+```ts
+// 80 user units from node O along 45°
+{ origin: 'O', angle: 45, radius: 80 }
 
-`origin` can be nested to express chained offsets:
-
-```tsx
-// 40 units right of A, then 30 units down from that temporary point
+// Nest origin for chained offsets: 40 units right of A, then 30 units down
 { origin: { origin: 'A', angle: 0, radius: 40 }, angle: 90, radius: 30 }
 ```
 
@@ -57,11 +55,11 @@ This page explains the coordinate context; the full position vocabulary lives in
 
 Coordinates and lengths use user units, the internal units of the drawing. At the default display size, one user unit equals one CSS pixel; setting a display size can scale the figure. Canvas pixel density affects sharpness, not drawing coordinates.
 
-`viewBox` selects the visible part of the user-unit world. Usually omit it to use content bounds plus padding. Display dimensions default to the final frame dimensions, without scaling the primitives.
+`viewBox` selects which part of the user-unit world the top-level container (React `<Layout viewBox={...}>` / Vanilla `scene({ viewBox: ... })`) reveals. Usually omit it to use content bounds plus padding. Display dimensions default to the final frame dimensions, without scaling the primitives.
 
-<ComponentPreview files="viewbox" size="sm" hideCode />
+Compare the two sides below: the left shows the full user-unit world with the dashed `viewBox` window, and the right shows the resulting view:
 
-The left side is the full user-unit world; the dashed frame is the window `viewBox` selects, and the right side illustrates the selected content. Display dimensions follow that range by default.
+<ComponentPreview files="viewbox" mode="simple" type="illustration" />
 
 | Item               | Controls                                                                          | Example                                       |
 | ------------------ | --------------------------------------------------------------------------------- | --------------------------------------------- |
@@ -69,34 +67,9 @@ The left side is the full user-unit world; the dashed frame is the window `viewB
 | `width` / `height` | Rendered size in the page                                                         | Defaults to the frame dimensions              |
 | Auto bounds        | Used when no `viewBox` is supplied; computed from visible primitives plus padding | The default for ordinary figures              |
 
-Without an explicit `viewBox`, retikz computes layout bounds from visible Nodes / Paths / Groups and adds padding. `<Coordinate>` only names a point; it does not expand bounds by itself. If a far-away Coordinate has no visible primitive near it, the final view will not automatically grow to include that point.
+Without an explicit `viewBox`, retikz computes layout bounds from visible Nodes, Paths, and Scopes and adds padding. A `Coordinate` only names a point; it does not expand bounds by itself. If a far-away Coordinate has no visible primitive near it, the final view will not automatically grow to include that point.
 
-Most figures do not need a manual `viewBox`. Set it when you need a fixed coordinate context, multi-figure alignment, deliberate whitespace, or clipping.
-
-```tsx
-<Layout viewBox={{ x: -40, y: -45, width: 260, height: 170 }}>{/* children */}</Layout>
-```
-
-`viewBox` is orthogonal to `width` / `height`: changing `width` / `height` only changes display scaling, not what `[x, y]` means. Changing `viewBox` changes which internal coordinates are visible.
-
-<SourceLinks
-  sources={[
-    {
-      label: 'Convert polar positions to Cartesian coordinates',
-      path: 'packages/kernel/core/src/shared/geometry/polar.ts',
-      startLine: 8,
-      endLine: 30,
-    },
-    {
-      label: 'Resolve position expressions against namespaces',
-      path: 'packages/kernel/core/src/compile/reference/position.ts',
-    },
-    {
-      label: 'Choose explicit viewBox or automatic layout bounds',
-      path: 'packages/kernel/reconciler/src/reconcile/reconciler.ts',
-    },
-  ]}
-/>
+Most figures do not need a manual `viewBox`. Pass it on the container when you need a fixed coordinate context, multi-figure alignment, deliberate whitespace, or clipping. `viewBox` is orthogonal to `width` / `height`: changing `width` / `height` only changes display scaling, not what `[x, y]` means; changing `viewBox` changes which internal coordinates are visible.
 
 ## Further reading
 
