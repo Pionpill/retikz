@@ -1,6 +1,6 @@
 ---
-title: Basic usage
-description: Use Scope for local coordinates, group references, defaults, and clipping
+title: Usage
+description: Use Scope for local coordinates, transforms, group references, clipping, local themes, and defaults
 ---
 
 Use Scope to move a group, share defaults, or clip children. Place it inside Layout or another Scope; each Scope affects only its own subtree.
@@ -156,7 +156,9 @@ Call `view.dispose()` before removing the container to release mounted resources
 </DocTab>
 </DocTabs>
 
-## When to use Scope
+## Basic usage
+
+### When to use Scope
 
 | Category        | Property               | Effect                                                                    |
 | --------------- | ---------------------- | ------------------------------------------------------------------------- |
@@ -175,9 +177,14 @@ Call `view.dispose()` before removing the container to release mounted resources
   description="Without a local Theme, shared transforms, references, namespaces, defaults, or clipping, Scope only adds an unnecessary context boundary."
 />
 
-## Transform inputs
+### Local coordinates and transforms
 
-Five translation forms mirror Node's relative-position model; `rotate` and `scale` set the local axes and scale. Array order follows an SVG transform list, so the last item acts on a local point first.
+`position` places the group in parent coordinates, while `transforms` describes additional local transforms (following SVG transform-list order so the last item acts on local points first):
+
+| Form             | Example                                                                   | Result                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Origin position  | `position={[100, 50]}`                                                    | Places the local origin in parent coordinates; local rotation and scaling do not change this base position |
+| Anchor alignment | `position={{ kind: 'anchor', target: { id: 'T' }, selfAnchor: 'right' }}` | Aligns the transformed right anchor exactly with T                                                         |
 
 | kind                | Key fields                     | Effect                                            |
 | ------------------- | ------------------------------ | ------------------------------------------------- |
@@ -188,15 +195,6 @@ Five translation forms mirror Node's relative-position model; `rotate` and `scal
 | `between-translate` | `between`, `fraction`          | Interpolate between two endpoints                 |
 | `rotate`            | `degrees`, `pivot?`            | Rotate around a Scope self point                  |
 | `scale`             | `x`, `y?`, `pivot?`            | Scale around a Scope self point                   |
-
-## Local coordinates
-
-`position` has two forms; `transforms` always describes additional local transforms:
-
-| Form             | Example                                                                   | Result                                                                                                     |
-| ---------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Origin position  | `position={[100, 50]}`                                                    | Places the local origin in parent coordinates; local rotation and scaling do not change this base position |
-| Anchor alignment | `position={{ kind: 'anchor', target: { id: 'T' }, selfAnchor: 'right' }}` | Aligns the transformed right anchor exactly with T                                                         |
 
 Omitting position gives the same geometry as `[0, 0]`. With position `[100, 50]` and local `translate(10, 0)`, the origin ends at `[110, 50]`. Anchor alignment can cancel that translation; move target or target.offset to offset the alignment.
 
@@ -214,7 +212,7 @@ In the anchor form, `position.target` accepts only a parent-frame `[x, y]` or a 
 
 `rotate.pivot` and `scale.pivot` use the same self-point vocabulary and default to `origin`. A pivot reads the intrinsic envelope before position, so moving a Scope cannot feed back into its rotation or scale center. Other relative directions remain local: rotating Scope also rotates the visual direction of `right` with the axes.
 
-## Group references and namespaces
+### Group references and namespaces
 
 With an `id`, Scope derives a referenceable group target from the children bounds. Use the panel to switch `boundingShape` and the connection anchor: the boundary shape and attachment point change independently, while the children stay fixed.
 
@@ -232,7 +230,9 @@ Use `localNamespace` only when a reusable subfigure truly carries fixed ids. The
   defaultSourceFile="scope-local-namespace-basic.preview.tsx"
 />
 
-## Clipping and stacking
+## Extended usage
+
+### Clipping and stacking
 
 All clips use `{ kind, params }`: `kind` selects the clip definition, and the required `params` object holds its parameters, for example `{ kind: 'rect', params: { x: 0, y: 0, width: 100, height: 80 } }`.
 
@@ -252,9 +252,15 @@ All clips use `{ kind, params }`: `kind` selects the clip definition, and the re
   defaultSourceFile="scope-z-index.preview.tsx"
 />
 
-## Set label and arrow defaults by host
+### Local theme and style defaults
 
-Configure node and path labels separately through `defaults.node` and `defaults.path`. The labels below provide content while their placement, spacing, fonts, and arrow appearance inherit from host defaults. Elements without a label or arrow do not gain decorations.
+**Local Theme.** `<Scope theme>` writes sparse `name` / `mode` selectors to `IRScope.theme` and affects descendant composites only. Fields inherit independently: `{ mode: ThemeMode.Dark }` changes the light/dark environment while retaining the outer `name`. During compilation, Core regenerates shared colors through the current theme registry; an unregistered theme fails immediately. See [Layout: Theme configuration](/kernel/components/layout/usage#theme-configuration) for the complete example.
+
+Theme and style defaults are independent channels. `defaults.reset` does not reset Theme, and Theme does not fill Node or Path colors. Omitting `name` uses the owning package's default baseline; within a nested `Scope`, omitting `name` inherits the outer name and cannot reset to that baseline.
+
+**Style defaults.** Scope also exposes `defaults.style.color`, shared visual properties (including `lineCap`, `lineJoin`, `shadow`, and `blendMode`, where shadows and blend modes apply to each descendant's primary geometry rather than compositing the Scope as a single layer), and `defaults.node` / `defaults.path`. Values cascade per field, explicit element values win, and `defaults.reset` cuts only selected outer channels.
+
+Configure node and path labels separately through `defaults.node` and `defaults.path`. The labels below provide content while their placement, spacing, fonts, and arrow appearance inherit from host defaults. Elements without a label or arrow do not gain decorations:
 
 ```tsx
 <Scope
@@ -272,21 +278,9 @@ Configure node and path labels separately through `defaults.node` and `defaults.
 </Scope>
 ```
 
-## Additional notes
-
-**Local Theme.** `<Scope theme>` writes sparse `name` / `mode` selectors to `IRScope.theme` and affects descendant composites only. Fields inherit independently: `{ mode: ThemeMode.Dark }` changes the light/dark environment while retaining the outer `name`. During compilation, Core regenerates shared colors through the current theme registry; an unregistered theme fails immediately. See [Layout: Inherited Theme](/kernel/components/layout/extend#theme-configuration) for the complete example.
-
-Theme and style defaults are independent channels. `defaults.reset` does not reset Theme, and Theme does not fill Node or Path colors. Omitting `name` uses the owning package's default baseline; within a nested `Scope`, omitting `name` inherits the outer name and cannot reset to that baseline.
-
-**Style defaults.** Scope also exposes `defaults.style.color`, shared visual properties (including `lineCap`, `lineJoin`, `shadow`, and `blendMode`, where shadows and blend modes apply to each descendant's primary geometry rather than compositing the Scope as a single layer), and `defaults.node` / `defaults.path`. Values cascade per field, explicit element values win, and `defaults.reset` cuts only selected outer channels.
-
-Decoration defaults belong to their hosts. `defaults.node.label` configures existing node labels, including attachment, alignment, distance, rotation, leader lines, and appearance. `defaults.path.label` configures existing path and step labels, including position, slope, interruption, and appearance. `defaults.path.arrow` configures existing arrow marks and endpoint overrides. These fragments contain no label text and create neither labels nor arrows.
-
 Font fields inherit independently across nested Scopes and instances: changing size retains the family and weight. `reset: ['node']` clears inherited node and node-label defaults; `reset: ['path']` clears path, label, and arrow defaults. `true` clears both host channels; declarations on the current Scope still apply.
 
 Shared stroke fields include `stroke`, `strokeWidth`, `dashPattern`, and `dashOffset`. For example, `defaults: { style: { dashPattern: [6, 2], dashOffset: -2 } }` affects both descendant Node borders and Paths. Current-scope channel defaults override shared defaults, and explicit element styles override channel defaults. Dash arrays replace the entire inherited array; `dashOffset: 0` overrides an inherited phase. Omitted fields inherit. Use `defaults: { reset: ['node'] }` to cut off inherited Node dashes while retaining Path defaults; empty dash arrays are invalid.
-
-Style is a supporting responsibility and does not alter local coordinates, references, or clipping. Consult the [API reference](/kernel/components/scope/reference) for color, stroke, and opacity fields rather than creating extra Scopes for visual variants.
 
 <ComponentAlert
   type="tip"
@@ -294,7 +288,9 @@ Style is a supporting responsibility and does not alter local coordinates, refer
   description="Putting genuinely shared local styles on Scope avoids repeating the same fields on every child, often reducing both configuration objects and persisted JSON substantially. Tier 2 packages such as Plot also centralize series or layer styles as Scope defaults during lowering to keep generated IR compact."
 />
 
-**Visible containers.** Scope retains its content envelope and references but draws no frame. Use [Surface](/library/standard/presentation/surface) for backgrounds, borders, and padding, or [Frame](/library/standard/presentation/frame) for a titled container.
+### Visible containers
+
+Scope retains its content envelope and references but draws no frame. Use [Surface](/library/standard/presentation/surface) for backgrounds, borders, and padding, or [Frame](/library/standard/presentation/frame) for a titled container.
 
 ## Errors and limitations
 

@@ -7,12 +7,11 @@ description: Top-level drawing container connecting input and extensions to SVG 
 
 ## Responsibilities at a glance
 
-| Document       | Responsibility                                 | When to read                                 |
-| -------------- | ---------------------------------------------- | -------------------------------------------- |
-| Basic usage    | Input, framing, defaults, and rendering        | Draw or adjust output                        |
-| Extended usage | Themes, injection, results, and update control | Integrate capabilities or control processing |
-| Implementation | Root scope, framing, sizing, and themes        | Understand key prop behavior                 |
-| API reference  | Props, execution config, and Scene Schema      | Check a precise contract                     |
+| Document       | Responsibility                                          | When to read                    |
+| -------------- | ------------------------------------------------------- | ------------------------------- |
+| Usage          | Input, framing, defaults, themes, injection, and update | Draw or configure the container |
+| Implementation | Root scope, framing, sizing, and themes                 | Understand key prop behavior    |
+| API reference  | Props, execution config, and Scene Schema               | Check a precise contract        |
 
 ## How the pieces work together
 
@@ -28,21 +27,16 @@ Layout is a top-level drawing container, not an automatic arrangement algorithm.
 
 Use [Scope](/kernel/components/scope) for local transforms, defaults, and clipping within a figure; see [Custom clipping](/kernel/components/scope/custom).
 
-Read Basic usage first. Implementation explains root scopes, framing, display sizing, and theme overlays; the API reference is available for precise lookups without reading it end to end.
+Read Usage first. Implementation explains root scopes, framing, display sizing, and theme overlays; the API reference is available for precise lookups without reading it end to end.
 
 ## Contents
 
 <LinkedSections
   items={[
     {
-      title: 'Basic usage',
-      description: 'Draw a figure and configure input, framing, and defaults',
+      title: 'Usage',
+      description: 'Draw a figure and configure framing, defaults, themes, extensions, and updates',
       url: '/kernel/components/layout/usage',
-    },
-    {
-      title: 'Extended usage',
-      description: 'Configure themes, inject capabilities, read compiled results, and control updates',
-      url: '/kernel/components/layout/extend',
     },
     {
       title: 'Implementation',

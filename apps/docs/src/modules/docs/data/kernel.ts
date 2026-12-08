@@ -236,12 +236,6 @@ export const kernelSection: Array<Section> = [
             difficulty: DocDifficulty.Beginner,
             meta: { pageType: 'guide', audience: 'user' },
           },
-          {
-            id: 'extend',
-            label: 'kernel.layoutExtendedUsage',
-            difficulty: DocDifficulty.Beginner,
-            meta: { pageType: 'guide', audience: 'user' },
-          },
           { id: 'mechanism', label: 'kernel.layoutMechanism', difficulty: DocDifficulty.Internals },
           {
             id: 'reference',
