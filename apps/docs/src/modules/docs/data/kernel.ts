@@ -281,12 +281,6 @@ export const kernelSection: Array<Section> = [
             meta: { pageType: 'guide', audience: 'user' },
           },
           {
-            id: 'extend',
-            label: 'kernel.nodePositioning',
-            difficulty: DocDifficulty.Beginner,
-            meta: { pageType: 'guide', audience: 'user' },
-          },
-          {
             id: 'labels',
             label: 'kernel.nodeLabels',
             difficulty: DocDifficulty.Beginner,

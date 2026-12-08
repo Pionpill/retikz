@@ -5,7 +5,7 @@ description: Write node content, style lines and segments, and control wrapping 
 
 Use either `text` or JSX body content, or omit both. Labels may accompany either form. Node owns the multi-line layout, while React `<Text>` styles one complete line. For several styles within a line, use `{ segments }`; Text is not an inline span.
 
-Read [Basic usage](/kernel/components/node/usage) first, then use this page to organize node text.
+Read [Usage](/kernel/components/node/usage) first, then use this page to organize node text.
 
 ## Using this topic
 
@@ -84,7 +84,7 @@ const ir: IRScene = {
     },
   ],
 };
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 </DocTab>
@@ -101,10 +101,10 @@ Select “Wrapping a long sentence”, then adjust `maxTextWidth` to compare the
 - `text` accepts a string or a IRLine array; `'\n'` creates hard breaks, while the array form gives each line independent styles
 - `layout.textAlign` controls horizontal alignment within the block and `layout.lineHeight` controls spacing; both are block-level properties
 - `layout.maxTextWidth` is a wrapping threshold, not a fixed paragraph width; wrapping prefers word boundaries, oversized words split at grapheme boundaries, and indivisible formulas may overflow on their own line
-- Each line can override `fill` / `opacity` / `font`; [`<Text>` children](/kernel/components/node/text) express the same structure in JSX
+- Each line can override `fill` / `opacity` / `font`; [`<Text>` children](#per-line-styles) express the same structure in JSX
 - Changing `shape` keeps the shape-specific circumscription rules around the multiline content
 
-Block-level `font` is `{ family?, size?, weight?, style? }`; the other shared visual properties remain in [Basic usage](/kernel/components/node/usage).
+Block-level `font` is `{ family?, size?, weight?, style? }`; the other shared visual properties remain in [Usage](/kernel/components/node/usage).
 
 ## Per-line styles
 
@@ -148,14 +148,6 @@ Set `textColor` to `NodeTextColor.Contrast` and Core selects pure black or white
 
 <ComponentPreview files="node-auto-contrast" size="sm" />
 
-```tsx
-import { NodeTextColor } from '@retikz/core';
-
-<Node position={[0, 0]} style={{ fill: '#1e293b', textColor: NodeTextColor.Contrast }}>
-  Status
-</Node>;
-```
-
 - Core statically supports CSS named colors, 3/4/6/8-digit hex, and legacy / modern `rgb()` and `hsl()`; it never reads DOM styles, theme variables, or page pixels
 - Translucent / missing fills, `opacity.fill < 1`, gradients, patterns, images, `var()`, and `currentColor` use the fixed `currentColor` fallback and emit `TEXT_AUTO_CONTRAST_UNRESOLVED`
 - Per-line / segment `fill`, explicit label colors, and `defaults.node.label` still win. The keyword affects only body text, labels, and pins that ultimately inherit the Node text color
@@ -193,7 +185,7 @@ These members provide body text, wrapping, and per-line overrides. See the [API 
   kind: 'property',
   type: 'ReactNode',
   description:
-    'Supplies React body text in JSX order. Strings and `<Text>`may mix, unless explicit`text`is present.',
+    'Supplies React body text in JSX order. Strings and `<Text>`may mix, unless explicit`text` is present.',
 },
 {
   name: 'layout.textAlign',
@@ -251,7 +243,7 @@ These members provide body text, wrapping, and per-line overrides. See the [API 
 <LinkedSections
   items={[
     {
-      title: 'label · Label',
+      title: 'Node labels',
       description: 'Place annotations and leader lines',
       url: '/kernel/components/node/labels',
     },

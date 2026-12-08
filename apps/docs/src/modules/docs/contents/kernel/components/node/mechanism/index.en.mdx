@@ -3,7 +3,7 @@ title: Implementation
 description: Explain node sizing, connection geometry, text processing, and reference timing
 ---
 
-This page explains the geometry and reference timing behind the usage guides. Read [Basic usage](/kernel/components/node/usage) first; use the reference pages to look up fields.
+This page explains the geometry and reference timing behind the usage guides. Read [Usage](/kernel/components/node/usage) first; use the [API reference](/kernel/components/node/reference) to look up fields.
 
 ## Text measurement and border sizing
 
@@ -17,7 +17,7 @@ In the browser, plain text is measured with Canvas `measureText` using its actua
 
 Follow the same Hello node below. Padding enlarges the middle border; adding the label on the right leaves that border unchanged.
 
-<ComponentPreview files="node-size-states" size="md" type="illustration" hideCode />
+<ComponentPreview files="node-size-states" mode="simple" type="illustration" />
 
 Fonts, wrapping, and padding change the required content area. `minimumSize` can enlarge the border but cannot shrink its text. `scale` affects fonts, spacing, and shape parameters during sizing; `rotate` changes the final border orientation.
 
@@ -35,7 +35,7 @@ The label has its own text box. The compiler uses its rotated box and `distance`
 
 All three Q nodes keep the same visible circle and connection direction. The middle uses a rectangular boundary; the right adds margin. Compare the line endpoints while the circle stays unchanged. Dotted outlines are teaching guides.
 
-<ComponentPreview files="connection-surfaces" size="md" type="illustration" hideCode />
+<ComponentPreview files="connection-surfaces" mode="simple" type="illustration" />
 
 | Reference form                              | Geometry used                    |
 | ------------------------------------------- | -------------------------------- |
@@ -53,13 +53,13 @@ An `id` makes a laid-out object available as a geometry handle for later positio
 
 ### Name maps store layout records
 
-`NamespaceStack` is the compiler's stack for managing named references. It organizes name maps from outer to inner levels. Each level is called a **frame**, using a `Map<string, NamespaceEntry>` to store its `id → layout record` entries.
+The compiler manages named references through <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={79}>`NamespaceStack`</ApiSourceLink>. It organizes name maps from outer to inner levels. Each level is called a **frame**, using a `Map<string, NamespaceEntry>` to store its `id → layout record` entries.
 
 These frames are stored in the internal `frames` array: the first item is the permanent root frame, and the last item is the current stack top. Initially, only the root frame exists. Entering a separate namespace pushes a new frame onto the end; leaving it pops that frame. `register` writes only to the top Map, while lookup searches from the top outward.
 
 The diagram expands one Map and its entry for `a`. This node has completed layout: its center is `[40, 0]`, its rectangle is 60 wide and 32 high.
 
-<ComponentPreview files="namespace-storage" size="xl" type="illustration" hideCode />
+<ComponentPreview files="namespace-storage" mode="simple" type="illustration" />
 
 The Map key is the `id`; its value contains `layout` and `state`. `layout` is a resolved `CompiledNodeLayout`, containing the rectangle, shape definition, connection boundary, margins, and other layout results such as text. Nested Map components show the object hierarchy: `layout` is an object, and its `rect` field is an object too. `shapeName` holds the shape name. The diagram is illustrative; refer to the code for the exact data structures.
 
@@ -67,11 +67,11 @@ When traversal reaches a Node, compilation completes text and shape layout and p
 
 ### Positions query immediately; paths consume later
 
-To find `a`, `lookupEntry` searches Maps from the stack top toward the bottom and returns the first match. Position resolution reads a geometry view of that layout: its center is `[40, 0]`, while the `right` anchor of this unrotated rectangle is `[70, 0]`. Automatic boundary connections also need the direction toward the other endpoint to compute an intersection; an id does not always resolve to one fixed point.
+To find `a`, <ApiSourceLink label="lookupEntry" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={452}>`lookupEntry`</ApiSourceLink> searches Maps from the stack top toward the bottom and returns the first match. Position resolution reads a geometry view of that layout: its center is `[40, 0]`, while the `right` anchor of this unrotated rectangle is `[70, 0]`. Automatic boundary connections also need the direction toward the other endpoint to compute an intersection; an id does not always resolve to one fixed point.
 
 The next diagram uses the declaration array `[Path(a, b), Node a, Node b]` within one scope. The path precedes both nodes, but traversal only enqueues it instead of immediately looking up its endpoints.
 
-<ComponentPreview files="namespace-consumption" size="xxl" type="illustration" hideCode />
+<ComponentPreview files="namespace-consumption" mode="simple" type="illustration" />
 
 - **Node / Coordinate positioning** queries immediately during traversal and uses the entries registered at that moment. It does not wait for later declarations and cannot resolve circular positioning dependencies. Stored geometry uses global coordinates; position results are converted back through the current Scope transforms into local coordinates.
 - **Path / Draw endpoints** first reserve a slot in the primitive sequence. The deferred queue stores the path, scope transforms, styles, and placeholder location. After the current scope's children register, compilation looks up names, resolves endpoints, and fills the original slot. This supports later sibling nodes while preserving drawing order.
@@ -80,11 +80,11 @@ For example, placing `Node b` before `Node a` while making `b.position` refer to
 
 ### Scope controls entry visibility
 
-An ordinary Scope does not create a name map: its children keep writing to the current Map. Only `localNamespace: true` calls `pushFrame()`, directing child registrations into a new top Map. Lookup searches inside first, then outside, so inner content can reference outer nodes while an inner name shadows an outer match.
+An ordinary Scope does not create a name map: its children keep writing to the current Map. Only `localNamespace: true` calls <ApiSourceLink label="pushFrame" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={285}>`pushFrame`</ApiSourceLink>, directing child registrations into a new top Map. Lookup searches inside first, then outside, so inner content can reference outer nodes while an inner name shadows an outer match (see [Scope Implementation](/kernel/components/scope/mechanism) for Scope's full frame lifecycle and envelope replacement).
 
 Here the outer Map already holds `a` and `b`; the local Scope `group` defines another `a` and a new `c`. Inside, querying `a` hits the local entry, while querying `b` continues outward. Leaving `group` pops the local Map: outside code sees the original `a` again and cannot see `c`. Local entries are not merged into the outer Map.
 
-<ComponentPreview files="namespace-scope" size="xxl" type="illustration" hideCode />
+<ComponentPreview files="namespace-scope" mode="simple" type="illustration" />
 
 The id of `group` itself belongs to the parent frame and survives the local children. Compilation registers it as `scope-placeholder` before entering the Scope. Once the subtree layout is complete, the real bounds replace that entry with state `resolved`; the Scope's pending paths resolve before the local frame is popped. Outside content can therefore reference a closed `group` even when its child ids are hidden. A Node inside cannot use an unfinished ancestor Scope's bounds for anchor positioning. A closed empty Scope is a valid zero-size target, distinct from an unfinished one.
 
@@ -100,7 +100,7 @@ For example, `<Node>A<Text fill="red">B</Text>C</Node>` produces three lines: A,
 ['A', { text: 'B', fill: 'red' }, 'C'];
 ```
 
-<ComponentPreview files="text-normalization" size="xs" type="flow" hideCode />
+<ComponentPreview files="text-normalization" mode="simple" type="flow" />
 
 Explicit `text` and JSX body content are mutually exclusive; `NodeLabel` children do not count as body content. For JSX children, the adapter recursively reads strings, numbers, arrays, Fragments, and `<Text>` markers in JSX order:
 
@@ -116,9 +116,9 @@ This also explains both boundaries: `<Text>` only works inside `<Node>`, and it 
 
 After normalization, every line enters Core through the same color precedence. An explicit `<Text fill>` overrides the Node default; only lines without `fill` inherit `Node.style.textColor`. The diagram focuses on background evaluation when that value is `contrast`:
 
-<ComponentPreview files="text-contrast-flow" size="sm" type="flow" hideCode />
+<ComponentPreview files="text-contrast-flow" mode="simple" type="flow" />
 
-When a Node uses `NodeTextColor.Contrast`, Core reads the final `fill` after style cascading. Only a static color with effective opacity 1 is used to compare black and white text against the background (using WCAG relative luminance) and resolves to `#000000` or `#ffffff`. Missing, translucent, gradient, `var()`, and other unresolved backgrounds use the fixed `currentColor` fallback and emit `TEXT_AUTO_CONTRAST_UNRESOLVED`. The Node's overall `opacity` does not participate in this background decision.
+When a Node uses `NodeTextColor.Contrast`, Core reads the final `fill` after style cascading. Only a static color with effective opacity 1 is used to compare black and white text against the background (using WCAG relative luminance) and resolves to `#000000` or `#ffffff`. Missing, translucent, gradient, `var()`, and other unresolved backgrounds use the fixed `currentColor` fallback and emit <ApiSourceLink label="TEXT_AUTO_CONTRAST_UNRESOLVED" path="packages/kernel/core/src/resolve/node/text.ts" startLine={56}>`TEXT_AUTO_CONTRAST_UNRESOLVED`</ApiSourceLink>. The Node's overall `opacity` does not participate in this background decision.
 
 A per-line `font` still participates in that line's width measurement; wrapping, `align`, and `lineHeight` remain Node block-level responsibilities. Use a `{ segments }` IRLine through `text` when one line needs multiple styles.
 
@@ -130,7 +130,7 @@ This section focuses on how `<Coordinate>` becomes a referenceable geometry hand
 
 Read left to right: resolve the position from known IDs, register the zero-size point, then make it available to later references.
 
-<ComponentPreview files="coordinate-resolution-flow" size="xs" type="flow" hideCode />
+<ComponentPreview files="coordinate-resolution-flow" mode="simple" type="flow" />
 
 The compiler resolves `position`, applies the current Scope transform to obtain global coordinates, and registers the position as a zero-width, zero-height geometry record in the same `NamespaceStack`. The timing and visibility rules from [immediate positioning and deferred paths](#positions-query-immediately-paths-consume-later) also apply.
 
@@ -138,7 +138,7 @@ The compiler resolves `position`, applies the current Scope transform to obtain 
 
 For `hub` with no Scope transform, the input position is `[40, 20]`. Its registered rectangle has zero width and height, so querying `hub.right` returns the same point. The diagram is illustrative; refer to the code for the exact data structures.
 
-<ComponentPreview files="coordinate-storage" size="xl" type="illustration" hideCode />
+<ComponentPreview files="coordinate-storage" mode="simple" type="illustration" />
 
 “Zero-size” means that the record has width 0 and height 0, commonly shortened to **0×0**. It stores only the Coordinate's center position, with no area or visible content; its boundary also collapses to the center. This is an internal geometry record used for positioning and path references, not a Scene primitive. That lets it reuse Node id lookup and anchor resolution while keeping pure reference points out of rendered output and automatic canvas bounds.
 
@@ -153,37 +153,37 @@ For `hub` with no Scope transform, the input position is `[40, 20]`. Its registe
 
 `<Node>` combines measured text and `padding` into a content box, then asks the shape definition to compute a visible boundary around that inner box. Both panels below start with the same content box and change only the circumscription policy:
 
-<ComponentPreview files="circle-ellipse-circumscription" size="md" hideCode type="illustration" />
+<ComponentPreview files="circle-ellipse-circumscription" mode="simple" type="illustration" />
 
-The default `ellipse` multiplies each half-axis by √2. During compilation, `circle` resolves to `ellipse + circumscribe:'equal'`, using the content-box half-diagonal as one shared radius. The same resolved geometry emits the visible ellipse primitive and provides anchors plus the connection boundary, so `<Draw>` / `<Path>` endpoints snap to the outer contour.
+The default <ApiSourceLink label="ellipseShape" path="packages/kernel/core/src/providers/shape/ellipse.ts" startLine={25}>`ellipseShape`</ApiSourceLink> multiplies each half-axis by √2. During compilation, `circle` resolves to `ellipse + circumscribe: 'equal'`, using the content-box half-diagonal as one shared radius. The same resolved geometry emits the visible ellipse primitive and provides anchors plus the connection boundary, so `<Draw>` / `<Path>` endpoints snap to the outer contour.
 
 ### Rectangle corners and connection boundaries
 
-Node uses a rectangle when `rectangle` is selected explicitly, or when neither an explicit nor an inherited shape is configured. Text measurement and `padding` first form the inner content box, which the rectangle shape uses to produce both the visible outline and connection geometry:
+Node uses a rectangle when <ApiSourceLink label="rectangle" path="packages/kernel/core/src/providers/shape/rectangle.ts" startLine={38}>`rectangle`</ApiSourceLink> is selected explicitly, or when neither an explicit nor an inherited shape is configured. Text measurement and `padding` first form the inner content box, which the rectangle shape uses to produce both the visible outline and connection geometry:
 
-<ComponentPreview files="rectangle-node-boundary" size="sm" hideCode type="flow" />
+<ComponentPreview files="rectangle-node-boundary" mode="simple" type="flow" />
 
 A rectangle does not enlarge the half-axes when circumscribing the content, so its boundary wraps exactly around “text + padding.” The same `cornerRadius` participates in both drawing the rectangle and finding a boundary point toward a target. That is why a connection to a rounded node lands on the fillet arc rather than on the sharp corner that was rounded away.
 
-The result of `<Rectangle>` is pure Path geometry. A rectangular `<Node>` retains its id, directional anchors, and boundary-intersection behavior; use `<Node>` when the rectangle needs to hold text and connect.
+The result of `<Rectangle>` from `@retikz/standard-react` is pure Path geometry. A rectangular `<Node>` retains its id, directional anchors, and boundary-intersection behavior; use `<Node>` when the rectangle needs to hold text and connect.
 
 ### Polygon content bounds and connection contours
 
 Along the main path, the Node content determines what the polygon must contain, then the shape parameters determine which regular polygon contains it. The two outputs show the same contour rules serving both rendering and automatic connections:
 
-<ComponentPreview files="polygon-node-flow" size="md" hideCode type="flow" />
+<ComponentPreview files="polygon-node-flow" mode="simple" type="flow" />
 
-Text and `padding` first form the inner box. The polygon provider then derives the smallest circumradius that fully contains that box for the given `sides` and `rotate`. Every vertex still lies on one circle, so long text enlarges the regular polygon as a whole instead of stretching it into an irregular polygon.
+Text and `padding` first form the inner box. The <ApiSourceLink label="polygon" path="packages/kernel/core/src/providers/shape/polygon.ts" startLine={139}>`polygon`</ApiSourceLink> provider then derives the smallest circumradius that fully contains that box for the given `sides` and `rotate`. Every vertex still lies on one circle, so long text enlarges the regular polygon as a whole instead of stretching it into an irregular polygon.
 
 `cornerRadius` does not change the circumscribed size; it is applied after the vertex ring is available. The same vertex and fillet rules emit the Scene path and intersect a ray from the node center toward an automatic connection target, so an endpoint lands on the rounded arc. Standard directional anchors (`top`, `bottom`, and so on) still come from the external bounding box; they are not arbitrary-direction contour intersections.
 
-`shape="diamond"` changes only the entry form: the compiler first normalizes it to `polygon{ sides:4, rotate:0 }`, then sends it through the same provider path. The object form `{ type:'diamond', params:{ aspectRatio } }` uses that path too; `aspectRatio` is the final outline width divided by height, and omitted / `1` keeps the original regular diamond. Flattened diamonds keep their four vertices at 0° / 90° / 180° / 270°, and the same vertices drive rendering, boundary intersections, and connection envelopes.
+`shape="diamond"` changes only the entry form: the compiler first normalizes it to `polygon{ sides: 4, rotate: 0 }`, then sends it through the same provider path. The object form `{ type: 'diamond', params: { aspectRatio } }` uses that path too; `aspectRatio` is the final outline width divided by height, and omitted / `1` keeps the original regular diamond. Flattened diamonds keep their four vertices at 0° / 90° / 180° / 270°, and the same vertices drive rendering, boundary intersections, and connection envelopes.
 
 ### Resolving custom shapes
 
-Orange nodes in the figure are JSON data; blue nodes are runtime capabilities. They meet by shape name during compile: the registry merges built-ins and custom definitions, validates params, then uses one definition to produce Scene primitives and connection geometry.
+The main chain starts from the serializable `node.shape` reference, pulls built-in and <ApiSourceLink label="defineShape" path="packages/kernel/core/src/contract/node/shape.ts" startLine={174}>`defineShape`</ApiSourceLink> definitions from one unified `ShapeRegistry`, validates params, and uses that single definition to produce both Scene primitives and connection geometry:
 
-<ComponentPreview files="custom-shape-flow" size="sm" hideCode type="flow" />
+<ComponentPreview files="custom-shape-flow" mode="simple" type="flow" />
 
 The execution order is:
 
@@ -197,9 +197,9 @@ The execution order is:
 <LinkedSections
   items={[
     {
-      title: 'Extended usage',
-      description: 'Choose positions, anchors, and connection surfaces',
-      url: '/kernel/components/node/extend',
+      title: 'Usage',
+      description: 'Create nodes, configure sizing and styling, and choose positions, anchors, and connection surfaces',
+      url: '/kernel/components/node/usage',
     },
     {
       title: 'Node text',
@@ -207,7 +207,7 @@ The execution order is:
       url: '/kernel/components/node/text',
     },
     {
-      title: 'label · Label',
+      title: 'Node labels',
       description: 'Place annotations and leader lines',
       url: '/kernel/components/node/labels',
     },

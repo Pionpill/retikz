@@ -5,7 +5,7 @@ description: Use invisible named points for positioning and path junctions
 
 `<Coordinate>` gives a position a stable `id` without drawing shape or text. Paths can target it, and other nodes can reference it through relative, offset, proportional, or anchor placement.
 
-Read [Basic usage](/kernel/components/node/usage) first, then use this page to organize helper positions.
+Read [Usage](/kernel/components/node/usage) first, then use this page to organize helper positions.
 
 ## Using this topic
 
@@ -94,7 +94,7 @@ const ir: IRScene = {
     },
   ],
 };
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 </DocTab>
@@ -123,9 +123,7 @@ A Coordinate's directional and angular anchors all collapse to its center, and i
 
 </Comparison>
 
-## Examples
-
-### Named virtual anchor
+## Named virtual anchor
 
 Name a virtual center, then position multiple nodes around it and terminate multiple paths at it. The light axes stay fixed at the world origin; adjust the hub `position` and node `distance` to move hub against that reference and update every dependent object together.
 
@@ -137,7 +135,7 @@ Name a virtual center, then position multiple nodes around it and terminate mult
 
 The four nodes above all use `position={{ of: 'hub', ... }}` to reference the same hub; moving hub moves the whole arrangement.
 
-### Named junction for path convergence
+## Named junction for path convergence
 
 In flow charts, multiple paths can converge at a virtual point. Adjust the junction `position` and observe how all three paths keep passing through this Coordinate with no shape or text.
 
@@ -147,7 +145,7 @@ In flow charts, multiple paths can converge at a virtual point. Adjust the junct
   defaultSourceFile="coordinate-fold-junction.preview.tsx"
 />
 
-### Offset positioning chain
+## Offset positioning chain
 
 Use `{ of, offset }` to derive one coordinate from another — drive the whole group from a single root, and moving the root drags everything along. The light axes stay fixed at the world origin; move the root or adjust the horizontal step to compare the group against that reference and watch the offset propagate through the chain:
 
@@ -157,7 +155,7 @@ Use `{ of, offset }` to derive one coordinate from another — drive the whole g
   defaultSourceFile="coordinate-offset-chain.preview.tsx"
 />
 
-### Proportional positioning
+## Proportional positioning
 
 `{ between: [A, B], fraction }` takes a point between A and B at proportion `fraction` (0..1) — `lerp(A, B, fraction)`. The panel moves the invisible Coordinate Q; the orange q is only a visible marker that references Q. Q keeps the proportion when the endpoints move.
 
@@ -169,11 +167,11 @@ Each endpoint must resolve without using the current path position (`AbsoluteTar
   defaultSourceFile="coordinate-between.preview.tsx"
 />
 
-> `fraction` is strict [0,1] (extrapolation not yet supported); when an endpoint references an undefined node, Coordinate / Node position resolution throws while a path `Step.to` warns and skips — the same as other positioning forms.
-
 ## Errors and limitations
 
 Position references must target objects whose layout and registration have completed (usually earlier siblings); path endpoints can reference later sibling Coordinates. Coordinate emits no primitive and does not enlarge the automatic viewBox. Named directional and angular anchors collapse to its center; side-fraction anchors require a real border and cannot target a Coordinate.
+
+`fraction` in `between` is strictly limited to `[0, 1]` (extrapolation is not supported). When an endpoint references an undefined node, Coordinate / Node position resolution throws, while a path `Step.to` warns and skips.
 
 ## Related props
 
@@ -211,9 +209,9 @@ Coordinate does not support Node-only self-anchor alignment.`,
 <LinkedSections
   items={[
     {
-      title: 'Extended usage',
-      description: 'Choose positions, anchors, and connection surfaces',
-      url: '/kernel/components/node/extend',
+      title: 'Usage',
+      description: 'Create nodes, configure sizing and styling, and choose positions, anchors, and connection surfaces',
+      url: '/kernel/components/node/usage',
     },
     {
       title: 'Implementation',

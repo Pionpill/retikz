@@ -1,6 +1,6 @@
 ---
-title: 基础用法
-description: 创建、命名与连接节点，配置形状、尺寸和基础外观
+title: 使用指南
+description: 创建、命名与连接节点，配置形状、尺寸、外观，以及定位、锚点对齐和连接面
 ---
 
 Node 把位置、文字和形状放在同一个声明中。设置 `id` 后，其它节点可以引用它的位置，路径可以连接它的边界。
@@ -57,7 +57,7 @@ export default Demo;
 </DocTab>
 <DocTab value="vanilla-api" label="Vanilla API">
 
-```tsx
+```ts
 import { node, scene } from '@retikz/vanilla';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -68,7 +68,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input);
 </DocTab>
 <DocTab value="vanilla-ir" label="Vanilla + IR">
 
-```tsx
+```ts
 import type { IRScene } from '@retikz/core';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -77,7 +77,7 @@ const ir: IRScene = {
   type: 'scene',
   children: [{ type: 'node', id: 'a', position: [0, 0], text: 'Hello' }],
 };
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 </DocTab>
@@ -85,19 +85,21 @@ const view = mount(document.getElementById('diagram')!, ir);
 
 Vanilla 挂载容器移除前调用 `view.dispose()` 释放资源。
 
-## 命名与连接
+## 基础用法
 
-Node 需要提供 `id` 才会登记为可引用的节点；Coordinate 也会登记自己的 `id`，`Draw`、相对定位和锚点都可使用这些命名对象。未命名的 Node 仍会绘制，但在当前绘制后就结束，不会留下可供后续连接或定位读取的节点信息。`position` 决定中心，路径默认停在节点边界。
+### 命名与连接
+
+Node 需要提供 `id` 才会登记为可引用的节点；Coordinate 也会登记自己的 `id`，`Draw`、相对定位和锚点都可使用这些命名对象。未命名的 Node 仍会绘制，但不会留下可供后续连接或定位读取的节点信息。`position` 决定中心，路径默认停在节点边界。
 
 <ComponentPreview files="node-connection" size="xs" />
 
-上图中 `Draw` 通过 `a` 和 `b` 的 id 定位两端。引用定位与连接面的不同写法见[扩展用法](/kernel/components/node/extend)。
+上图中 `Draw` 通过 `a` 和 `b` 的 id 定位两端；更多相对定位与连接面控制见下方[扩展用法](#扩展用法)。
 
 `<Draw>` 对应 IR 的 `type: 'path'`；端点与 `way` 规则见 [Path](/kernel/components/path/usage)。Node / Coordinate 的定位只能引用已完成布局并登记的对象（通常是前面声明的同级对象）；Path / Draw 端点可以引用后声明的同级对象，原因见[引用时序](/kernel/components/node/mechanism#命名引用与登记顺序)。
 
-## 选择形状
+### 选择形状
 
-`shape` 省略时先继承 `Scope.defaults.node.shape`，没有继承值时才使用矩形。下面的面板只使用 Core 自带的形状：切换预设形状，或选择 polygon 后调整边数。正文用 `text` 或 children；附加说明用 `label`，详细写法分别见[节点文字](/kernel/components/node/text)和[节点标签](/kernel/components/node/labels)。
+`shape` 省略时先继承 `Scope.defaults.node.shape`，没有继承值时才使用矩形。下面的面板只使用 Core 自带的形状：切换预设形状，或选择 polygon 后调整边数。正文用 `text` 或 children；附加说明用 `label`，详细写法分别见[节点文本](/kernel/components/node/text)和[节点标签](/kernel/components/node/labels)。
 
 | 输入                                     | Core 的实际形状                         |
 | ---------------------------------------- | --------------------------------------- |
@@ -114,11 +116,11 @@ Node 需要提供 `id` 才会登记为可引用的节点；Coordinate 也会登�
   defaultSourceFile="node-shape.preview.tsx"
 />
 
-更多形状由 Extension 拓展包提供，按[Extension Shape](/library/extension/shape)的入口导入并通过 `Layout.compile.shapes` 注册。
+更多形状由 Extension 拓展包提供，按 [Extension Shape](/library/extension/shape) 的入口导入并通过 `Layout.compile.shapes` 注册。
 
-## 尺寸与变换
+### 尺寸、留白与变换
 
-用下面的面板调整同一个 q，观察文字周围的留白、边框大小及旋转后的外观。连线作为固定参照，显示端点如何跟随几何变化。
+用下面的面板调整同一个 `q`，观察文字周围的留白、边框大小及旋转后的外观。连线作为固定参照，显示端点如何跟随几何变化。
 
 | 目的         | 常用配置                                               | 结果                                     |
 | ------------ | ------------------------------------------------------ | ---------------------------------------- |
@@ -128,7 +130,7 @@ Node 需要提供 `id` 才会登记为可引用的节点；Coordinate 也会登�
 | 设置矩形圆角 | `cornerRadius={8}`                                     | 将矩形尖角变成圆角                       |
 | 缩放或旋转   | `scale={1.5}` / `rotate={30}`                          | 改变节点几何，连线随之更新               |
 
-`padding` / `margin` 也可分别控制各边。形状圆角及参数优先级见[节点形状](/kernel/components/node/shape)，margin 与连接面的区别见[扩展用法](/kernel/components/node/extend#形状与连接面)。
+`padding` / `margin` 也可分别控制各边。形状圆角及参数优先级见[节点形状](/kernel/components/node/shape)，`margin` 与连接面的区别见下方[形状与连接面](#形状与连接面)。
 
 <ComponentAlert
   type="tip"
@@ -150,7 +152,7 @@ Node 需要提供 `id` 才会登记为可引用的节点；Coordinate 也会登�
 
 </Comparison>
 
-### 固定宽度、最小宽度与折行
+### 宽度、折行与溢出
 
 下面每列使用一种宽度配置：上排是短文本，下排换成同一段长文本。比较两排边框是否等宽，以及文字是否折行。
 
@@ -164,9 +166,7 @@ Node 需要提供 `id` 才会登记为可引用的节点；Coordinate 也会登�
 
 固定宽度必须容纳有效最小尺寸、padding 和形状几何。不可拆分的字素或公式仍装不下时会报错，不会自动裁切或缩小字号。多行与混排规则见[文本](/kernel/components/node/text#多行与折行)。
 
-### 换行与溢出
-
-要让节点最多显示三行，在正文布局中设置：
+需要限制显示行数或控制超宽截断时，在正文布局中配置 `textWrap` 与 `textOverflow`：
 
 ```tsx
 <Node text={'第一段正文\n第二段正文'} layout={{ maxTextWidth: 80, textOverflow: { mode: 'ellipsis', maxLines: 3 } }} />
@@ -174,7 +174,7 @@ Node 需要提供 `id` 才会登记为可引用的节点；Coordinate 也会登�
 
 默认按可用宽度折行。恰好三行不加省略号；出现第四行时，第三行末尾会为 `…` 留出空间。硬换行和空行也计数。不想自动换行时用 `textWrap: 'nowrap'`，它不会删除硬换行。超宽时，`clip` 沿行槽矩形裁绘（可能露出半个字），`trim` 只保留完整字素或公式，`ellipsis` 再添加省略号。放不下省略号时该行留空。省略 `textOverflow` 不会主动裁掉内容。
 
-## 补充说明
+### 样式与层级
 
 视觉属性集中写在 `style`，尺寸和文本排布集中写在 `layout`；共享默认值由 [Scope](/kernel/components/scope/usage) 管理。
 
@@ -187,10 +187,79 @@ Node 需要提供 `id` 才会登记为可引用的节点；Coordinate 也会登�
 - **层级**：`zIndex` 只比较同层元素，数值较大者在上，同值保留声明顺序。
 - **颜色**：`style.color` 是主色；`fill`、`stroke` 的数值表示由主色派生的权重，不是透明度。
 - **图案填充**：`style.fill` 也可接收 `{ kind: 'pattern', shape: 'lines' }` 等图案对象，用线条、圆点或网格填充节点，详见[图案](/kernel/visual/style/pattern)。
-- **纯文字与坐标点**：隐藏边框的 Node 仍有文字尺寸；只需要不可见引用点时使用 Coordinate。
+- **纯文字与坐标点**：隐藏边框的 Node 仍有文字尺寸；只需要不可见引用点时使用 [Coordinate](/kernel/components/node/coordinate)。
 - **效果**：参见[阴影](/kernel/visual/style/shadow)与[动画](/kernel/visual/animation/usage)。
 
-## 同一节点的多个引用名称
+## 扩展用法
+
+### 中心定位
+
+`position` 决定 Node 的中心。先在面板的“定位方式”中选择一种写法，再调整出现的字段，观察 `q` 相对固定参照节点 `a` / `b` 的位置。
+
+`position` 的五种中心定位写法如下：
+
+| 形式       | 写法                            | 作用                         |
+| ---------- | ------------------------------- | ---------------------------- |
+| 笛卡尔坐标 | `[x, y]`                        | 直接指定画布坐标             |
+| 极坐标     | `{ origin?, angle, radius }`    | 从原点按角度和半径定位       |
+| 方向相对   | `{ direction, of, distance? }`  | 从已命名参照点向一个方向移动 |
+| 引用点偏移 | `{ of, offset }`                | 在参照点上叠加二维偏移       |
+| 两点之间   | `{ between: [a, b], fraction }` | 按比例取两个点之间的位置     |
+
+<ComponentPreview
+  files={['node-position', 'node-position.preview.tsx']}
+  size="lg"
+  defaultSourceFile="node-position.preview.tsx"
+/>
+
+定位引用的对象必须已完成布局并登记（通常是前面声明的同级对象）；方向定位的默认距离来自 `Layout.compile.nodeDistance`，`between` 的 `fraction: 0.5` 表示中点。完整输入类型见 [API 参考](/kernel/components/node/reference)，需要不可见辅助点时使用 [Coordinate](/kernel/components/node/coordinate)。
+
+### 锚点定位
+
+Node 还支持第六种、依赖自身真实尺寸的锚点对齐。用面板切换双方标准 anchor，并调整 offset、目标 margin、两端 rotate 与当前 Node scale；非对称 padding 和这些几何参数都会先参与布局。
+
+<ComponentPreview
+  files={['node-anchor-position', 'node-anchor-position.preview.tsx']}
+  size="md"
+  caption="浅灰圆点标出 target.anchor + offset；它始终与 q 的 selfAnchor 重合。"
+  defaultSourceFile="node-anchor-position.preview.tsx"
+/>
+
+`target.anchor` 与 `selfAnchor` 都省略时默认为 `center`。`target` 只能引用已完成布局的 Node、Coordinate 或 Scope；未定义、后定义、自引用和仍在布局中的祖先 Scope 会直接报错。
+
+### 形状与连接面
+
+节点的视觉轮廓和连线端点分三层控制：`shape` 选择画出来的形状，`boundary` 选择自动贴边使用的连接面，path 端点的 `anchor` 则指定一个命名连接点。分别修改 A / B，观察同一条边如何落到两端。
+
+<ComponentPreview
+  files={['node-shape-connection', 'node-shape-connection.preview.tsx', 'node-shape-connection-boundary.ts']}
+  size="md"
+  defaultSourceFile="node-shape-connection.preview.tsx"
+/>
+
+`anchor` 省略时，连线朝另一个端点自动贴边；标准命名 anchor（如 `top` / `right`）按 `boundary` 解析。`center` 会直接连到节点中心。形状专属 anchor 仍属于视觉 `shape`，具体名称见对应形状页。
+
+`layout.margin` 会外推自动端点、标准方位和角度锚点，并扩大布局占位；形状专属锚点与边上比例点仍沿视觉轮廓。连接面的 `gap` 只调整连接几何，不增加布局占位，两者都不改变可见形状。
+
+`shape` 有两种写法：无必填参数的形状可用裸字符串；`polygon` / `sector` / `star` 等带参形状必须写成 `{ type, params }`。Core 默认提供 `rectangle` / `ellipse` / `polygon`，并把 `circle` / `diamond` 作为基础 preset；`sector` / `star` 等可选 Node shape 需先通过 `<Layout compile={{ shapes }}>` 或 `CompileOptions.shapes` 注入。按尺寸来源，它们又分为包住「文字 + padding」的文本容器形状，以及由半径 / 角度决定尺寸的几何形状。Sector 的 `innerRadius === outerRadius` 状态就是开放弧。
+
+每种形状的参数和专属 anchor 见对应页面：
+
+| shape             | 写法                                        | 文档                                                              |
+| ----------------- | ------------------------------------------- | ----------------------------------------------------------------- |
+| rectangle         | 默认 / `'rectangle'`                        | [Rectangle](/kernel/components/node/shape#rectangle)              |
+| circle / ellipse  | `'circle'` / `'ellipse'`                    | [Circle / Ellipse](/kernel/components/node/shape#circle--ellipse) |
+| sector            | `{ type: 'sector', params }`                | [Arc / Sector](/library/extension/shape)                          |
+| polygon / diamond | `{ type: 'polygon', params }` / `'diamond'` | [Polygon](/kernel/components/node/shape#polygon--diamond)         |
+| star              | `{ type: 'star', params }`                  | [Star](/library/extension/shape)                                  |
+
+`shape` 也接受经 `<Layout compile={{ shapes }}>` / `CompileOptions.shapes` 注册的名称，带参注册形状继续用 `{ type, params }`。详情见[自定义形状](/kernel/components/node/custom-shape)。
+
+`boundary` 默认为 `'shape'`，也可选 `'circle'` / `'rectangle'` / `'ellipse'` 或注册的连接面。它只改变自动端点与标准 anchor 的解析，不改节点占位和视觉轮廓。三个内置替代面都支持 `{ fit, gap }`：`fit: 'tight'`（默认）使用形状提供的外包轮廓尽量贴近，`fit: 'bounds'` 则包住视觉形状在水平和垂直方向的外接矩形（AABB）；`gap` 再向外（正数）或向内（负数）调整半径 / 半轴。矩形的两种 `fit` 结果相同。
+
+在 playground 中切换 A / B 的 `fit` 并拖动 `gap`，浅色点状辅助轮廓标示不可见的实际连接面。负 `gap` 允许穿过视觉形状，但通常会让连线盖住节点，不推荐；若它把任一有效半轴压到 0 或以下，编译会直接报错。单条边也可在端点对象中覆盖节点默认值，注册方式见[自定义连接面](/kernel/components/node/custom)，端点写法见 [Step · 路径组合](/kernel/components/path/step)。
+
+### 同一节点的多个引用名称
 
 `id` 用于登记和查询图元信息，不是 runtime 的 diff key。需要让多个名称指向同一个节点时，设置 `aliasIds`，例如 `<Node id="a" aliasIds={['selected']} position={[0, 0]} text="A" />`。路径端点使用 `id: 'a'` 或 `id: 'selected'` 会得到相同锚点与边界，不会生成第二个节点。
 
@@ -203,64 +272,99 @@ Node 需要提供 `id` 才会登记为可引用的节点；Coordinate 也会登�
 <ComponentProps
   items={[
     {
-      name: 'position',
-      kind: 'property',
-      type: "InputNode['position']",
-      required: true,
-      description: '设置节点中心，可写笛卡尔、极坐标、相对、偏移、比例或锚点对齐位置。',
-    },
-    {
       name: 'id',
       kind: 'property',
       type: 'string',
       description: '登记为后续 Path、Draw、相对定位和锚点对齐可引用的节点名称。',
     },
     {
+      name: 'aliasIds',
+      kind: 'property',
+      type: 'Array<string>',
+      description: '为同一节点补充多个引用名称；必须非空白、互不重复且与主 `id` 不同，且要求同时设置主 `id`。',
+    },
+    {
+      name: 'position',
+      kind: 'property',
+      type: "InputNode['position']",
+      defaultValue: '[0, 0]',
+      description: `设置节点中心，可省略并默认位于当前局部坐标系原点。支持六种形态：
+
+- **笛卡尔**：\`[x, y]\` 直接指定坐标
+- **极坐标**：\`{ origin?, angle, radius }\`；\`origin\` 缺省 \`[0, 0]\`
+- **方向相对**：\`{ direction, of, distance? }\`；\`distance\` 依次回退到 \`nodeDistance\` 与 \`24\`
+- **引用点偏移**：\`{ of, offset: [dx, dy] }\`
+- **两点之间**：\`{ between: [a, b], fraction }\`；\`fraction\` 在 \`0..1\`，\`0.5\` 为中点
+- **锚点对齐**：\`{ kind: 'anchor', target: { id, anchor?, offset?, boundary? }, selfAnchor? }\`；双方 anchor 缺省 \`center\``,
+    },
+    {
       name: 'shape',
       kind: 'property',
       type: "IRNode['shape']",
       defaultValue: 'Scope.defaults.node.shape → rectangle',
-      description: '选择视觉形状；可写内置或已注册的形状名，也可传入带 `type` 和 `params` 的对象。',
+      description: '选择视觉轮廓；无参内置或注册形状可写名称，带参形状写 `{ type, params }`。',
+    },
+    {
+      name: 'boundary',
+      kind: 'property',
+      type: 'IRBoundary',
+      defaultValue: 'Scope.defaults.node.boundary → shape',
+      description:
+        "选择连接面，不改变视觉形状：\n\n- `shape`：沿用视觉轮廓\n- `circle`/`ellipse`/`rectangle`：使用对应规则连接面\n- `{ type, params: { fit?: 'tight' | 'bounds', gap?: number } }`：选择贴合或外接框并设置间距\n- 注册名称或 `{ type, params }`：引用自定义连接面",
     },
     {
       name: 'layout',
       kind: 'property',
       type: "InputNode['layout']",
       description:
-        '本页使用的字段：\n\n- `padding` / `margin`：数字，或 `{ default?, x?, y?, left?, right?, top?, bottom? }` 数值对象；单边优先于轴，再到 default\n- `minimumSize`：数字，或 `{ default?, width?, height? }` 数值对象\n- `width?: number`：缩放前边框宽度，不含 margin，不能小于最小尺寸\n- `maxTextWidth?: number`：普通文本折行阈值，不是固定边框宽度',
+        '本页使用的字段：\n\n- `padding`/`margin`：数字或 `{ default?, x?, y?, left?, right?, top?, bottom? }`；单边优先于轴，再到 `default`\n- `minimumSize`：数字或 `{ default?, width?, height? }`\n- `width?: number`：缩放前边框宽度，不含 `margin`，不能小于最小尺寸\n- `maxTextWidth?: number`：普通文本折行阈值，不是固定边框宽度\n- `textWrap?: "wrap" | "nowrap"`与`textOverflow?: { mode: "clip" | "trim" | "ellipsis", maxLines? }`：控制自动折行与溢出截断',
+    },
+    {
+      name: 'cornerRadius',
+      kind: 'property',
+      type: 'number | { default?, topLeft?, topRight?, bottomRight?, bottomLeft? }',
+      description: '为矩形节点设置统一或分角圆角半径；优先级与形状参数规则见节点形状页。',
+    },
+    {
+      name: 'style',
+      kind: 'property',
+      type: "InputNode['style']",
+      description: '集中设置 `color`、`fill`、`stroke`、`strokeWidth`、`opacity`、`dashPattern`、`shadow`等视觉外观属性。',
     },
     {
       name: 'scale',
       kind: 'property',
       type: 'number | IRAxisScale',
-      description:
-        '数字统一缩放；对象可写 `{ default?: number, x?: number, y?: number }`，各轴优先于 default，倍率必须大于 0。先继承 Scope 默认值，最终回退到 1。',
       defaultValue: 'Scope.defaults.node.scale → 1',
-    },
-    {
-      name: 'rotate',
-      kind: 'property',
-      type: 'number',
-      defaultValue: 'Scope.defaults.node.rotate → 0',
-      description: '以度为单位绕节点中心旋转；正值在屏幕坐标中视觉顺时针。',
-    },
-    {
-      name: 'zIndex',
-      kind: 'property',
-      type: 'number',
-      defaultValue: '0',
-      description: '只在同一父级的兄弟元素之间比较；数值更大者绘制在上方。',
-    },
+      description:
+        '数字统一缩放；对象可写`{ default?: number, x?: number, y?: number }`，各轴优先于 `default`，倍率必须大于 0。',
+  },
+  {
+  name: 'rotate',
+  kind: 'property',
+  type: 'number',
+  defaultValue: 'Scope.defaults.node.rotate → 0',
+  description: '以度为单位绕节点中心旋转；正值在屏幕坐标中视觉顺时针。',
+  },
+  {
+  name: 'zIndex',
+  kind: 'property',
+  type: 'number',
+  defaultValue: '0',
+  description: '只在同一父级的兄弟元素之间比较；数值更大者绘制在上方。',
+  },
   ]}
-/>
+  />
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
-    { title: '扩展用法', description: '选择定位方式、锚点与连接面', url: '/kernel/components/node/extend' },
+    { title: 'shape · 节点形状', description: '选择内置形状、内容适配与锚点', url: '/kernel/components/node/shape' },
     { title: 'Text · 文本', description: '编写多行正文与行内混排', url: '/kernel/components/node/text' },
     { title: 'label · 标签', description: '摆放附加标签并设置引线', url: '/kernel/components/node/labels' },
+    { title: 'Coordinate · 坐标点', description: '组织不可见的辅助位置', url: '/kernel/components/node/coordinate' },
+    { title: '自定义连接面', description: '定义并注册新的连接规则', url: '/kernel/components/node/custom' },
     { title: 'API 参考', description: '查询公开入口、类型与扩展契约', url: '/kernel/components/node/reference' },
   ]}
 />
