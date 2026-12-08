@@ -11,7 +11,7 @@ export default defineRetikzLibraryConfig({
     'src/shape/index.ts',
     'src/presentation/index.ts',
     'src/collection/index.ts',
-    'src/block/index.tsx',
+    'src/block/index.ts',
   ],
   plugins: [react()],
   test: {

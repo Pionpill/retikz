@@ -33,7 +33,7 @@ const lower = (name: string) => name[0].toLowerCase() + name.slice(1);
 export const blockApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
   {
     owner: 'standard-react',
-    entry: 'index.tsx',
+    entry: 'index.ts',
     symbols: [...parts, ...cards, 'BlockProps', 'BlockSectionProps', 'BlockFieldProps'],
   },
   { owner: 'standard-vanilla', entry: 'index.ts', symbols: [...parts, ...cards].map(lower) },
