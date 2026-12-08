@@ -3,9 +3,7 @@ title: 基础用法
 description: 使用 Scope 组织局部坐标、整体引用、样式默认值与裁剪
 ---
 
-用 Scope 让一组图元一起移动、共享默认值或接受裁剪。它放在 Layout 内，也可以嵌套；每个 Scope 只改变自己包含的子树。
-
-`defaults.style` 可统一设置后代节点和路径的 `lineCap`、`lineJoin`、`shadow` 与 `blendMode`。阴影和混合模式逐个作用于后代的主体几何，不会把 Scope 合成为一张图层。
+用 Scope 让一组图元一起移动、共享默认值或接受裁剪。它放在 Layout 容器内，也可以嵌套；每个 Scope 只改变自己包含的子树。
 
 ## 接入方式
 
@@ -95,7 +93,7 @@ export default Demo;
 </DocTab>
 <DocTab value="vanilla-api" label="Vanilla API">
 
-从 `@retikz/vanilla` 构造 Scope，通过 `/dom` 的 `mount` 挂载到已有的 `diagram` 容器。
+从 `@retikz/vanilla` 构造 Scope，通过 `/dom` 的 `mountSceneView` 挂载到已有的 `diagram` 容器。
 
 ```ts
 import { node, path, scene, scope } from '@retikz/vanilla';
@@ -107,7 +105,7 @@ const input = scene({
     scope({ position: [80, 0] }, [
       node({ id: 'A', position: [0, 0], text: 'A' }),
       node({ id: 'B', position: [100, 0], text: 'B' }),
-      path({ way: ['A', 'B'], arrow: { end: {} } }),
+      path({ way: ['A', 'B'], arrow: '->' }),
     ]),
   ],
 });
@@ -120,7 +118,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input);
 </DocTab>
 <DocTab value="vanilla-ir" label="Vanilla + IR">
 
-将已有 IR 直接传给 `mount`，不经过 React，也不需要用 Vanilla 构造函数重建 Scope 子树。
+将已有 IR 直接传给 `mountSceneView`，不经过 React，也不需要用 Vanilla 构造函数重建 Scope 子树。
 
 ```ts
 import type { IRScene } from '@retikz/core';
@@ -150,14 +148,13 @@ const ir: IRScene = {
   ],
 };
 
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 容器移除前调用 `view.dispose()` 释放挂载资源。
 
 </DocTab>
 </DocTabs>
-Scope 的后代不能通过命名引用使用任一祖先 Scope 的中心、锚点或边界，包括嵌套 Node、Coordinate、Scope 和 Path；这类引用会抛出错误，即使 Path 延迟到包络完成后求值也不例外。外部 Path 仍可连接该 Scope，Scope 也仍可引用合法的外部 Node 定位，并用自身包络确定 pivot 或 selfAnchor。同名局部节点按命名空间正常解析，不因名称与祖先相同而被禁止。
 
 ## 何时使用
 
@@ -255,94 +252,9 @@ Scope 的后代不能通过命名引用使用任一祖先 Scope 的中心、锚�
   defaultSourceFile="scope-z-index.preview.tsx"
 />
 
-## 补充说明
-
-**局部 Theme。** `<Scope theme>` 把稀疏的 `name` / `mode` selector 写入 `IRScope.theme`，只影响其后代 Composite。字段逐项继承：例如 `{ mode: ThemeMode.Dark }` 只切换明暗环境，仍保留外层的 `name`。编译时 Core 根据当前 theme registry 重新生成 shared colors；未注册的主题 会立即报错。完整示例见 [Layout 的可继承 Theme](/kernel/components/layout/extend#主题配置)。
-
-Theme 与样式默认值是两条独立通道：`defaults.reset` 不重置 Theme，Theme 也不直接填充 Node / Path 的颜色。省略 `name` 时使用所属包的默认基线；在嵌套 `Scope` 中省略 `name` 会继承外层风格，不能重置为基线。
-
-**样式默认值。** Scope 同时提供 `defaults.style.color`、`defaults.style` 中的共享视觉属性与 `defaults.node` / `defaults.path`。这些值逐字段向内继承，元素显式值优先；`defaults.reset` 只切断指定通道的外层继承。
-
-标签默认归宿主所有：`defaults.node.label` 支持节点标签的位置、对齐、距离、旋转、引线及视觉配置；`defaults.path.label` 支持路径和步骤标签的沿线位置、倾斜、断线及视觉配置；`defaults.path.arrow` 配置已有箭头及其两端覆盖。这些片段不包含标签正文，也不创建标签或箭头。
-
-`font` 在嵌套 Scope 与实例之间按字段继承，只改字号不会清除字体族或字重。`reset: ['node']` 同时切断节点与其标签默认；`reset: ['path']` 同时切断路径、标签和箭头默认；`true` 切断两个宿主通道，当前层配置仍然生效。
-
-共享描边包含 `stroke`、`strokeWidth`、`dashPattern` 和 `dashOffset`。例如 `defaults: { style: { dashPattern: [6, 2], dashOffset: -2 } }` 同时影响后代 Node 边框和 Path。当前层的通道默认覆盖共享默认，元素显式样式再覆盖通道默认；虚线数组整体替换，`dashOffset: 0` 可覆盖继承相位。省略字段继续继承，使用 `defaults: { reset: ['node'] }` 可切断 Node 通道的外层虚线而保留 Path 通道；空虚线数组不合法。
-
-样式是 Scope 的辅助职责，不改变局部坐标、引用或裁剪语义。需要查字段时查看 [API 参考](/kernel/components/scope/reference)，不必为颜色、线宽或透明度建立额外 Scope。
-
-<ComponentAlert
-  type="tip"
-  title="共享默认值也能缩小配置"
-  description="把真正共享的局部样式写在 Scope 上，可以避免为每个 child 重复同一组字段，通常能显著减小配置对象和持久化 JSON。Plot 等 Tier 2 包也常在 lowering 时把系列或图层样式集中为 Scope 默认值，以压缩生成 IR 的体积。"
-/>
-
-## 可见容器
-
-Scope 保留内容包络与引用，但不绘制自身外框。需要背景、边框或内边距时使用 [Surface](/library/standard/presentation/surface)；需要标题框时使用 [Frame](/library/standard/presentation/frame)。
-
-## 相关属性
-
-以下列出本页最相关的常用属性；完整字段与类型见 [API 参考](/kernel/components/scope/reference)。
-
-<ComponentProps
-  items={[
-    {
-      name: 'transforms',
-      kind: 'property',
-      type: 'Array<IRTransform>',
-      description: '按 SVG transform list 的顺序变换整个子图；数组最后一项先作用于局部点。',
-    },
-    {
-      name: 'position',
-      kind: 'property',
-      type: "IRScope['position']",
-      description: '用 [x, y] 指定父坐标系中的原点位置，或用 kind: anchor 在局部变换后精确对齐目标。',
-    },
-    {
-      name: 'id',
-      kind: 'property',
-      type: 'string',
-      description: '在父级命名空间注册整个 Scope 的包络，供外部引用；当前 Scope 自身的 id 不受 `localNamespace` 影响。',
-    },
-    {
-      name: 'localNamespace',
-      kind: 'property',
-      type: 'boolean',
-      defaultValue: 'false',
-      description: '开启后，只隔离 children（包括嵌套 Scope）的 id，使它们只能在当前 Scope 内引用。',
-    },
-    {
-      name: 'clip',
-      kind: 'property',
-      type: "IRScope['clip']",
-      description: '用 Scope 局部坐标定义裁剪区，限制其中所有子元素的可见区域。',
-    },
-    {
-      name: 'zIndex',
-      kind: 'property',
-      type: 'number',
-      defaultValue: '0',
-      description: '调整 Scope 整体与同层兄弟的栈序，不改变其内部 children 的相对顺序。',
-    },
-    {
-      name: 'theme',
-      kind: 'property',
-      type: "IRScope['theme']",
-      description: '提供由后代组合图元（Composite）继承的局部 Theme 覆盖；未声明字段继续沿用外层 Theme。',
-    },
-  ]}
-/>
-
-## 错误与限制
-
-- anchor 形式的 `position` 只能引用此前已完成的目标，不能引用自身、后代或尚未完成的 Scope。
-- 零缩放可以用于视觉效果，但跨越它反算局部坐标会失败。
-- 同一命名空间的重复 id 会警告并采用后定义；可复用子图用 `localNamespace` 隔离内部 id。
-
 ## 按宿主设置标签与箭头默认值
 
-节点标签和路径标签分别配置。下面的标签只提供内容，其位置、间距、字体和箭头外观从宿主默认继承；没有 label 或 arrow 的图元不会因此产生装饰。
+节点标签和路径标签分别通过 `defaults.node` 与 `defaults.path` 配置。下面的标签只提供内容，其位置、间距、字体和箭头外观从宿主默认继承；没有 label 或 arrow 的图元不会因此产生装饰。
 
 ```tsx
 <Scope
@@ -359,6 +271,103 @@ Scope 保留内容包络与引用，但不绘制自身外框。需要背景、�
   <Draw way={['a', 'b']} arrow="->" label={{ text: 'A → B' }} />
 </Scope>
 ```
+
+## 补充说明
+
+**局部 Theme。** `<Scope theme>` 把稀疏的 `name` / `mode` selector 写入 `IRScope.theme`，只影响其后代 Composite。字段逐项继承：例如 `{ mode: ThemeMode.Dark }` 只切换明暗环境，仍保留外层的 `name`。编译时 Core 根据当前 theme registry 重新生成 shared colors；未注册的主题会立即报错。完整示例见 [Layout 的可继承 Theme](/kernel/components/layout/extend#主题配置)。
+
+Theme 与样式默认值是两条独立通道：`defaults.reset` 不重置 Theme，Theme 也不直接填充 Node / Path 的颜色。省略 `name` 时使用所属包的默认基线；在嵌套 `Scope` 中省略 `name` 会继承外层主题，不能重置为基线。
+
+**样式默认值。** Scope 同时提供 `defaults.style.color`、`defaults.style` 中的共享视觉属性（含 `lineCap`、`lineJoin`、`shadow` 与 `blendMode`，其中阴影和混合模式逐个作用于后代主体几何，不会把 Scope 合成为一张图层）以及 `defaults.node` / `defaults.path`。这些值逐字段向内继承，元素显式值优先；`defaults.reset` 只切断指定通道的外层继承。
+
+标签默认归宿主所有：`defaults.node.label` 支持节点标签的位置、对齐、距离、旋转、引线及视觉配置；`defaults.path.label` 支持路径和步骤标签的沿线位置、倾斜、断线及视觉配置；`defaults.path.arrow` 配置已有箭头及其两端覆盖。这些片段不包含标签正文，也不创建标签或箭头。
+
+`font` 在嵌套 Scope 与实例之间按字段继承，只改字号不会清除字体族或字重。`reset: ['node']` 同时切断节点与其标签默认；`reset: ['path']` 同时切断路径、标签和箭头默认；`true` 切断两个宿主通道，当前层配置仍然生效。
+
+共享描边包含 `stroke`、`strokeWidth`、`dashPattern` 和 `dashOffset`。例如 `defaults: { style: { dashPattern: [6, 2], dashOffset: -2 } }` 同时影响后代 Node 边框和 Path。当前层的通道默认覆盖共享默认，元素显式样式再覆盖通道默认；虚线数组整体替换，`dashOffset: 0` 可覆盖继承相位。省略字段继续继承，使用 `defaults: { reset: ['node'] }` 可切断 Node 通道的外层虚线而保留 Path 通道；空虚线数组不合法。
+
+样式是 Scope 的辅助职责，不改变局部坐标、引用或裁剪语义。需要查字段时查看 [API 参考](/kernel/components/scope/reference)，不必为颜色、线宽或透明度建立额外 Scope。
+
+<ComponentAlert
+  type="tip"
+  title="共享默认值也能缩小配置"
+  description="把真正共享的局部样式写在 Scope 上，可以避免为每个 child 重复同一组字段，通常能显著减小配置对象和持久化 JSON。Plot 等 Tier 2 包也常在 lowering 时把系列或图层样式集中为 Scope 默认值，以压缩生成 IR 的体积。"
+/>
+
+**可见容器。** Scope 保留内容包络与引用，但不绘制自身外框。需要背景、边框或内边距时使用 [Surface](/library/standard/presentation/surface)；需要标题框时使用 [Frame](/library/standard/presentation/frame)。
+
+## 错误与限制
+
+- **禁止引用祖先 Scope**：Scope 的后代（包括嵌套 Node、Coordinate、Scope 与 Path）不能通过命名引用使用任一祖先 Scope 的中心、锚点或边界，即使 Path 延迟到包络完成后求值也会抛错。外部 Path 仍可连接该 Scope；同名局部节点按命名空间正常解析，不因重名而被禁止。
+- anchor 形式的 `position` 只能引用此前已完成的目标，不能引用自身、后代或尚未完成的 Scope。
+- 零缩放可以用于视觉效果，但跨越它反算局部坐标会失败。
+- 同一命名空间的重复 id 会警告并采用后定义；可复用子图用 `localNamespace` 隔离内部 id。
+
+## 相关属性
+
+以下列出本页最相关的常用属性；完整字段与类型见 [API 参考](/kernel/components/scope/reference)。
+
+<ComponentProps
+  items={[
+    {
+      name: 'position',
+      kind: 'property',
+      type: '[number, number] | ScopeAnchorPosition',
+      description: '用 `[x, y]` 指定父坐标系中的原点位置，或用 `kind: "anchor"` 在局部变换后精确对齐目标。',
+    },
+    {
+      name: 'transforms',
+      kind: 'property',
+      type: 'ReadonlyArray<IRTransform>',
+      description: '按 SVG transform list 的顺序变换整个子图；数组最后一项先作用于局部点。',
+    },
+    {
+      name: 'id',
+      kind: 'property',
+      type: 'string',
+      description: '在父级命名空间注册整个 Scope 的包络，供外部引用；当前 Scope 自身的 id 不受 `localNamespace` 影响。',
+    },
+    {
+      name: 'boundingShape',
+      kind: 'property',
+      type: "'rectangle' | 'circle'",
+      defaultValue: "'rectangle'",
+      description: '控制整体引用的包络形状（矩形 AABB 或最小外接圆），不影响子节点绘制与裁剪。',
+    },
+    {
+      name: 'localNamespace',
+      kind: 'property',
+      type: 'boolean',
+      defaultValue: 'false',
+      description: '开启后，只隔离 children（包括嵌套 Scope）的 id，使它们只能在当前 Scope 内引用。',
+    },
+    {
+      name: 'clip',
+      kind: 'property',
+      type: 'IRClip',
+      description: '用 Scope 局部坐标定义裁剪区（`{ kind, params }`），限制其中所有子元素的可见区域。',
+    },
+    {
+      name: 'zIndex',
+      kind: 'property',
+      type: 'number',
+      defaultValue: '0',
+      description: '调整 Scope 整体与同层兄弟的栈序，不改变其内部 children 的相对顺序。',
+    },
+    {
+      name: 'defaults',
+      kind: 'property',
+      type: 'IRScopeDefaults',
+      description: '设置子树共享样式（`style`）、宿主默认（`node` / `path`）与继承屏障（`reset`）。',
+    },
+    {
+      name: 'theme',
+      kind: 'property',
+      type: 'IRTheme',
+      description: '提供由后代组合图元（Composite）继承的局部 Theme 覆盖；未声明字段继续沿用外层 Theme。',
+    },
+  ]}
+/>
 
 ## 延伸阅读
 
