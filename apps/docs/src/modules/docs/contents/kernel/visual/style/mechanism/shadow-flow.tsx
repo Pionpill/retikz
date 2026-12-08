@@ -3,41 +3,38 @@ import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
 
 import { shadowFlowI18n } from './shadow-flow.i18n';
 
-/** 原理图的语言参数 */
-export type ShadowFlowProps = { lang?: Lang };
+/** 阴影流程图的语言参数 */
+export type ShadowFlowProps = Readonly<{ lang?: Lang }>;
 
-/** 展示本节的实际数据依赖与处理分支 */
+const lines = (pair: readonly [string, string]) => [
+  { text: pair[0], font: { size: 13 } },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+];
+
+/** 展示 shadow 输入经 resolveDropShadow 解析后，随主几何分别用于投影绘制与自动取景范围估算 */
 const ShadowFlow: FC<ShadowFlowProps> = props => {
   const { lang = 'zh' } = props;
-  const labels = shadowFlowI18n[lang];
-  const text = (index: number) =>
-    labels[index].map((line, row) => ({ text: line, ...(row === 0 ? {} : { fill: 'gray', font: { size: 12 } }) }));
+  const t = shadowFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      defaultFlow={{ entity: { style: { font: { size: 14 } } } }}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
-      <FlowLayout id="shadow-layout" kind="linear" direction="right">
-        <FlowLayout id="resolve-layout" kind="linear" direction="down" itemWidth="match-largest">
+    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+      <FlowLayout id="shadow-pipeline" kind="linear" direction="right" align="center">
+        <FlowEntities
+          items={[
+            { id: 'input', role: 'activity', text: lines(t.input) },
+            { id: 'resolve', role: 'activity', kind: LogicFigureEntityKind.Important, text: lines(t.resolve) },
+            { id: 'geometry', role: 'activity', text: lines(t.geometry) },
+          ]}
+        />
+        <FlowLayout id="shadow-consumers" kind="linear" direction="down" gap={16} itemWidth="match-largest">
           <FlowEntities
             items={[
-              { id: 'input', text: text(0), role: 'resource' },
-              { id: 'resolve', text: text(1), role: 'activity' },
-              { id: 'geometry', text: text(2), role: 'state' },
-            ]}
-          />
-        </FlowLayout>
-        <FlowLayout id="consumers-layout" kind="linear" direction="down" itemWidth="match-largest">
-          <FlowEntities
-            items={[
-              { id: 'bounds', text: text(3), role: 'activity' },
-              { id: 'draw', text: text(4), role: 'activity' },
+              { id: 'draw', role: 'activity', text: lines(t.draw) },
+              { id: 'bounds', role: 'activity', text: lines(t.bounds) },
             ]}
           />
         </FlowLayout>
@@ -46,11 +43,12 @@ const ShadowFlow: FC<ShadowFlowProps> = props => {
         items={[
           { source: 'input', target: 'resolve' },
           { source: 'resolve', target: 'geometry' },
-          { source: 'geometry', target: 'bounds' },
           { source: 'geometry', target: 'draw' },
+          { source: 'geometry', target: 'bounds' },
         ]}
       />
     </PreviewFlowDiagram>
   );
 };
+
 export default ShadowFlow;

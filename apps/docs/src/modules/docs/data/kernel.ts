@@ -472,12 +472,6 @@ export const kernelSection: Array<Section> = [
             meta: extensionGuide('kernel.pattern'),
           },
           {
-            id: 'custom-shadow',
-            label: 'kernel.visualCustomShadow',
-            difficulty: DocDifficulty.Advanced,
-            meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
-          },
-          {
             id: 'mechanism',
             label: 'kernel.visualMechanism',
             difficulty: DocDifficulty.Internals,

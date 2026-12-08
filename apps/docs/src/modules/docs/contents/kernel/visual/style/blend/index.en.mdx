@@ -1,7 +1,9 @@
 ---
-title: blend · Blending
+title: Blend
 description: Blend modes control how the current element combines with content already drawn beneath it. Color, opacity, and drawing order all affect the result.
 ---
+
+Blend modes control how the current primary geometry composites with pixels already drawn beneath it. Color, opacity, declaration order, and `zIndex` all shape the final output.
 
 ## Using this topic
 
@@ -53,7 +55,7 @@ export default Demo;
 </DocTab>
 <DocTab value="vanilla-api" label="Vanilla API">
 
-```tsx
+```ts
 import { node, scene } from '@retikz/vanilla';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -69,7 +71,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input);
 </DocTab>
 <DocTab value="vanilla-ir" label="Vanilla + IR">
 
-```tsx
+```ts
 import type { IRScene } from '@retikz/core';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -86,7 +88,7 @@ const ir: IRScene = {
     },
   ],
 };
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 </DocTab>
@@ -139,7 +141,7 @@ A Path and its arrow use the same mode and composite together, while the path la
 
 ## Related props
 
-These are the entries used here; see the full declarations in [API](/kernel/visual/style/reference).
+These are the blend entries used on this page. See the [API reference](/kernel/visual/style/reference#blending) for the full mode list and types.
 
 <ComponentProps
   items={[
@@ -147,7 +149,9 @@ These are the entries used here; see the full declarations in [API](/kernel/visu
       name: 'style.blendMode',
       kind: 'property',
       type: 'BlendMode',
-      description: 'This page uses normal source-over, multiply, and screen; see the API reference for all modes.',
+      defaultValue: "'normal'",
+      description:
+        'This page demonstrates `normal` source-over, `multiply`, and `screen`; see the API reference for all modes.',
     },
   ]}
 />
@@ -156,8 +160,15 @@ These are the entries used here; see the full declarations in [API](/kernel/visu
 
 <LinkedSections
   items={[
-    { title: 'Implementation', url: '/kernel/visual/style/mechanism#blend-blending' },
-    { title: 'API reference', url: '/kernel/visual/style/reference' },
-    { title: 'API Reference', url: '/kernel/visual/style/reference#blending' },
+    {
+      title: 'Implementation',
+      description: 'Understand draw order, per-primitive compositing, and isolation boundaries',
+      url: '/kernel/visual/style/mechanism#blend',
+    },
+    {
+      title: 'API reference',
+      description: 'Look up all BlendMode values, types, and schemas',
+      url: '/kernel/visual/style/reference#blending',
+    },
   ]}
 />

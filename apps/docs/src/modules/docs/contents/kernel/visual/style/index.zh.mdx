@@ -19,24 +19,39 @@ style 汇集不随时间变化的图元外观。pattern 提供重复纹理，sha
 
 同一组图元可以分别使用三种样式：左侧图案接管矩形的填充；中间阴影从主几何向外投射；右侧蓝色前景圆以 `multiply` 与先绘制的红色背景圆合成。它们都不改变图元的几何或布局，只在绘制时处理已有的主几何。
 
-<ComponentPreview files="style-overview" hideCode type="illustration" />
+<ComponentPreview files="style-overview" mode="simple" type="illustration" />
 
 图案决定填充或描边内部呈现的纹理；阴影增加主几何与背景之间的层次；混合依赖绘制顺序，因此只会改变前景与它后方已存在像素的关系。根据要解决的问题进入对应页面即可。
 
 ## 选择样式
 
-先从 pattern、shadow 或 blend 的用法页开始。需要注册新的重复单元时阅读自定义图案；需要组合预设与显式投影字段时阅读自定义阴影。实现原理与 API 参考分别按三种样式组织；API 参考内切换属性、类型定义和 Schema。
+先从 pattern、shadow 或 blend 的用法页开始。需要注册新的重复单元时阅读自定义图案。实现原理与 API 参考分别按三种样式组织；API 参考内切换属性、类型定义和 Schema。
 
 ## 章节内容
 
 <LinkedSections
   items={[
-    { title: 'pattern · 图案', url: '/kernel/visual/style/pattern' },
-    { title: 'shadow · 阴影', url: '/kernel/visual/style/shadow' },
-    { title: 'blend · 混合', url: '/kernel/visual/style/blend' },
-    { title: '自定义图案', url: '/kernel/visual/style/custom-pattern' },
-    { title: '自定义阴影', url: '/kernel/visual/style/custom-shadow' },
-    { title: '实现原理', url: '/kernel/visual/style/mechanism' },
-    { title: 'API 参考', url: '/kernel/visual/style/reference' },
+    {
+      title: 'pattern · 图案',
+      description: '用内置线条、圆点与网格填充区域或描边',
+      url: '/kernel/visual/style/pattern',
+    },
+    {
+      title: 'shadow · 阴影',
+      description: '使用投影预设与对象配置，了解主几何边界',
+      url: '/kernel/visual/style/shadow',
+    },
+    { title: 'blend · 混合', description: '用混合模式控制前景与已有背景的叠色合成', url: '/kernel/visual/style/blend' },
+    {
+      title: '自定义图案',
+      description: '定义并注册新的重复单元与周期规则',
+      url: '/kernel/visual/style/custom-pattern',
+    },
+    {
+      title: '实现原理',
+      description: '了解三种样式在 Core、SVG 与 Canvas 中的处理方式',
+      url: '/kernel/visual/style/mechanism',
+    },
+    { title: 'API 参考', description: '查询公开类型、常量与图案扩展契约', url: '/kernel/visual/style/reference' },
   ]}
 />
