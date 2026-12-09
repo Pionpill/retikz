@@ -1,6 +1,10 @@
 import type { Lang } from '@/i18n';
 
-import { buildPreviewControlDefaults, definePreviewControls, getPreviewControlFields } from '../controls';
+import {
+  buildPreviewControlDefaults,
+  definePreviewControls,
+  getPreviewControlFields,
+} from '../controls/define-preview-controls';
 import type { PreviewControlContract, PreviewControlsDefinition, PreviewControlValues } from '../types';
 import type { PreviewLoader } from './contents';
 import { buildSourceFileKey } from './contents';

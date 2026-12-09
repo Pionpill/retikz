@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { cn } from '@/lib/utils';
 import type { ModuleLandingDemo } from '@/modules/docs/components';
-import { MODULE_LANDING_PREVIEW, ModuleLandingPage } from '@/modules/docs/components';
+import { MODULE_LANDING_PREVIEW } from '@/modules/docs/components/module-landing/constants';
+import { ModuleLandingPage } from '@/modules/docs/components/module-landing/ModuleLandingPage';
 import type { DocModuleId, I18nKey } from '@/modules/docs/data';
 import { modules } from '@/modules/docs/data';
 

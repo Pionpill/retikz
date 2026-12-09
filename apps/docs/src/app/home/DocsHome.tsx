@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { MODULE_LANDING_PREVIEW, ModuleLandingPage } from '@/modules/docs/components';
+import { MODULE_LANDING_PREVIEW } from '@/modules/docs/components/module-landing/constants';
+import { ModuleLandingPage } from '@/modules/docs/components/module-landing/ModuleLandingPage';
 import { modules } from '@/modules/docs/data';
 
 /** Docs 首页：提供真实模块与 About 的全局入口。 */

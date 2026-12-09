@@ -9,6 +9,7 @@ import type { FC, ReactNode } from 'react';
 import type { Root } from 'react-dom/client';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
+import { MemoryRouter } from 'react-router';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import i18n from '../../src/i18n';
@@ -115,11 +116,6 @@ vi.mock('../../src/modules/docs/components/component-preview/ComponentPreviewCar
   },
 }));
 
-vi.mock('../../src/modules/docs/layout', () => ({
-  docPathSegments: () => ['kernel', 'components', 'test'],
-  useDocLocation: () => ({ moduleId: 'kernel', sectionId: 'components', pageId: 'test' }),
-}));
-
 beforeAll(async () => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   await i18n.changeLanguage('zh');
@@ -150,7 +146,11 @@ const renderPreview = async (
   roots.push(root);
 
   act(() => {
-    root.render(<DemoLocationContext.Provider value={segments}>{node}</DemoLocationContext.Provider>);
+    root.render(
+      <MemoryRouter initialEntries={['/' + segments.join('/')]}>
+        <DemoLocationContext.Provider value={segments}>{node}</DemoLocationContext.Provider>
+      </MemoryRouter>,
+    );
   });
   await act(async () => {
     await Promise.resolve();
@@ -158,8 +158,7 @@ const renderPreview = async (
   await vi.waitFor(() => capture.read(), { timeout: 10_000 });
   if (requestSource) {
     await act(async () => {
-      capture.read().onSourceRequested?.();
-      await Promise.resolve();
+      await capture.read().onSourceRequested?.();
     });
   }
 
@@ -177,8 +176,7 @@ describe('ComponentPreview Vanilla 源', () => {
     expect(initial.source?.vanilla).toBeUndefined();
 
     await act(async () => {
-      initial.onSourceRequested?.();
-      await Promise.resolve();
+      await initial.onSourceRequested?.();
     });
 
     expect(capture.read().source?.vanilla?.files[0]?.code).toContain('renderPlot');

@@ -23,11 +23,11 @@ vi.mock('react-i18next', async importOriginal => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: undefined } }),
 }));
 
-vi.mock('@/modules/docs/ai-chat', () => ({
+vi.mock('@/modules/docs/ai-chat/AiChatTrigger', () => ({
   AiChatTrigger: () => <button type="button">AI</button>,
 }));
 
-vi.mock('@/modules/docs/components', () => ({
+vi.mock('@/modules/docs/components/docs-search/DocsSearch', () => ({
   DocsSearch: () => <button type="button">Search</button>,
 }));
 

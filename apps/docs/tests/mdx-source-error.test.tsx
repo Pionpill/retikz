@@ -9,15 +9,8 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: 'zh' } }),
 }));
 
-vi.mock('@/modules/docs/components', () => ({
-  ChangelogOverview: () => null,
-  ChangelogVersionDetail: () => null,
-  InlineMdx: () => null,
-  isShowcaseFamilyValue: () => false,
-  isShowcaseUsageValue: () => false,
+vi.mock('@/modules/docs/components/mdx-content/MdxContent', () => ({
   MdxContent: () => <div>MDX content</div>,
-  MdxToc: () => null,
-  ShowcaseMetadataBadges: () => null,
 }));
 
 vi.mock('@/modules/docs/store', () => ({

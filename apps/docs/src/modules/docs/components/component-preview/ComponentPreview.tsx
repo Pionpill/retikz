@@ -1,35 +1,29 @@
 import type { FC, ReactNode } from 'react';
-import { useCallback, useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Lang } from '@/i18n';
 import { cn } from '@/lib';
-import { docPathSegments, useDocLocation } from '@/modules/docs/layout';
+import { useDocLocation } from '@/modules/docs/layout/useDocLocation';
+import { docPathSegments } from '@/modules/docs/layout/utils';
 
-import { ComponentPreviewCard } from './ComponentPreviewCard';
 import { sizeClass } from './constants';
-import { useDemoLocationContext } from './context';
-import { mergePreviewControlSlots, resolveBuiltinControlSlots } from './controls';
-import { usePreviewResources } from './hooks';
-import { buildConfiguredControlSlots } from './preview-panel';
+import { useDemoLocationContext } from './context/useDemoLocationContext';
+import { usePreviewResources } from './hooks/usePreviewResources';
 import { PreviewErrorBoundary } from './PreviewErrorBoundary';
 import { PreviewViewport } from './PreviewViewport';
-import { resolvePreviewControlContract } from './registry';
-import { buildPreviewSource } from './source-panel';
-import { isPreviewThemeDocument, PreviewTheme, usePreviewTheme } from './theme';
 import type {
   AlignKey,
   ComponentPreviewFiles,
   PreviewActionSlot,
-  PreviewControlContract,
-  PreviewControlsDefinition,
   PreviewControlsOptions,
   PreviewFigureType,
   PreviewMode,
-  PreviewThemeSelection,
   SizeKey,
 } from './types';
-import { normalizeComponentPreviewFiles } from './utils';
+import { normalizeComponentPreviewFiles } from './utils/preview-files';
+
+const LazyPreview = lazy(() => import('./LoadedComponentPreview'));
 
 export type ComponentPreviewProps = {
   /** 向 demo 提供绘图区实际宽高，默认关闭 */
@@ -71,40 +65,19 @@ export type ComponentPreviewProps = {
 /** MDX 内的演示卡入口。 */
 export const ComponentPreview: FC<ComponentPreviewProps> = props => {
   const { size = props.mode === 'showcase' ? 'xl' : 'md', previewClassName } = props;
+  const name = normalizeComponentPreviewFiles(props.files).name;
   return (
-    <PreviewViewport name={normalizeComponentPreviewFiles(props.files).name} size={size} className={previewClassName}>
-      <PreviewErrorBoundary key={normalizeComponentPreviewFiles(props.files).name}>
-        <LoadedComponentPreview {...props} />
+    <PreviewViewport name={name} size={size} className={previewClassName}>
+      <PreviewErrorBoundary key={name}>
+        <PreviewResources {...props} />
       </PreviewErrorBoundary>
     </PreviewViewport>
   );
 };
 
-/** 仅在接近视口后加载资源和初始化预览 */
-const LoadedComponentPreview: FC<ComponentPreviewProps> = props => {
-  const {
-    responsive = false,
-    mode: initialMode = 'default',
-    files,
-    defaultSourceFile,
-    controls,
-    controlPanelDefaultOpen,
-    controlPanelDefaultSize,
-    dialogActions,
-    align = 'center',
-    size = initialMode === 'showcase' ? 'xl' : 'md',
-    previewClassName,
-    hideCode,
-    type,
-    showTools = true,
-    showBottomStartControls = true,
-    caption,
-  } = props;
-  const [mode, setMode] = useState(initialMode);
-  const [sourceRequested, setSourceRequested] = useState(false);
-  const requestSource = useCallback(() => setSourceRequested(true), []);
-  const [themeNameSelection, setThemeSelection] = useState<PreviewThemeSelection>('inherit');
-  const controlOptions = controls ?? {};
+/** 先解析当前 demo；缺失或仍在加载时不阻塞占位与错误提示。 */
+const PreviewResources: FC<ComponentPreviewProps> = props => {
+  const { files, controls, caption, size = props.mode === 'showcase' ? 'xl' : 'md' } = props;
   const { name, diffFrom, sourceFiles } = useMemo(() => normalizeComponentPreviewFiles(files), [files]);
   const loc = useDocLocation();
   const { i18n } = useTranslation();
@@ -112,14 +85,7 @@ const LoadedComponentPreview: FC<ComponentPreviewProps> = props => {
 
   const ctxSegments = useDemoLocationContext();
   const segments = useMemo(() => ctxSegments ?? (loc ? docPathSegments(loc) : null), [ctxSegments, loc]);
-  const isSchematicPreview = segments?.[0] === 'schematic' || name.startsWith('/schematic/');
-  const isDataPreview = (segments?.[0] === 'viz' && segments[1] === 'data') || name.startsWith('/viz/data/');
-  const enableThemeSwitch = !isSchematicPreview && !isDataPreview && isPreviewThemeDocument(segments?.[0]);
-  const effectiveThemeSelection = enableThemeSwitch ? themeNameSelection : PreviewTheme.Default;
-  const previewTheme = usePreviewTheme(effectiveThemeSelection);
-  const controlsDisabled = controlOptions.name === false;
-  const explicitControlsName = typeof controlOptions.name === 'string' ? controlOptions.name : null;
-
+  const controlsName = controls?.name;
   const resourceRequest = useMemo(
     () =>
       segments === null
@@ -128,83 +94,15 @@ const LoadedComponentPreview: FC<ComponentPreviewProps> = props => {
             segments,
             name,
             lang,
-            controlName: typeof controlOptions.name === 'string' ? controlOptions.name : null,
-            controlsDisabled: controlOptions.name === false,
+            controlName: typeof controlsName === 'string' ? controlsName : null,
+            controlsDisabled: controlsName === false,
             sourceFiles,
             diffFrom,
           },
-    [controlOptions.name, diffFrom, lang, name, segments, sourceFiles],
+    [controlsName, diffFrom, lang, name, segments, sourceFiles],
   );
   const resourcesState = usePreviewResources(resourceRequest);
-  const resources = resourcesState.status === 'ready' ? resourcesState.resources : undefined;
-  const mod = resources?.module;
-  const rawSource = resources?.rawSource;
-  const Component = mod?.default;
-
-  const controlModule = resources?.controlModule;
-  const controlContract: PreviewControlContract | undefined = controlsDisabled
-    ? undefined
-    : explicitControlsName === null
-      ? (resolvePreviewControlContract(controlModule, lang) ?? resolvePreviewControlContract(mod, lang))
-      : resolvePreviewControlContract(controlModule, lang);
-  const controlDefinition: PreviewControlsDefinition | undefined = controlContract?.controls;
-
-  const codeInitiallyHidden = hideCode ?? (controlDefinition !== undefined || mode === 'simple');
-  const baselineRawSource = resources?.baselineRawSource;
-  const irJsonOverride = resources?.irJsonOverride;
-  const vanillaOverride = resources?.vanillaOverride;
-  const vanillaModule = resources?.vanillaModule;
-  const vanillaSvg = typeof vanillaModule?.svg === 'string' ? vanillaModule.svg : undefined;
-  const previewSource = mod?.previewSource;
-  const exportedPreviewIR = mod?.previewIR;
-
-  const sourceResult = useMemo(
-    () =>
-      Component && resourcesState.status === 'ready' && segments && rawSource !== undefined
-        ? buildPreviewSource({
-            Component,
-            previewSource,
-            name,
-            key: resourcesState.key,
-            segments,
-            rawSource,
-            sourceFiles,
-            diffFrom,
-            baselineRawSource,
-            sourceContents: resourcesState.resources.sourceContents,
-            hideCode: false,
-            includeGeneratedSources: sourceRequested,
-            irJsonOverride,
-            exportedPreviewIR,
-            vanillaOverride,
-            vanillaSvg,
-            theme: previewTheme,
-            lang,
-          })
-        : { source: undefined, previewIr: null },
-    [
-      Component,
-      previewSource,
-      name,
-      resourcesState,
-      segments,
-      rawSource,
-      sourceFiles,
-      diffFrom,
-      baselineRawSource,
-      irJsonOverride,
-      exportedPreviewIR,
-      vanillaOverride,
-      vanillaSvg,
-      previewTheme,
-      lang,
-      sourceRequested,
-    ],
-  );
-
-  if (!segments) return null;
-
-  if (resourcesState.status === 'idle') return null;
+  if (!resourceRequest || resourcesState.status === 'idle') return null;
 
   if (resourcesState.status === 'missing') {
     return (
@@ -222,23 +120,6 @@ const LoadedComponentPreview: FC<ComponentPreviewProps> = props => {
     );
   }
 
-  if (resourcesState.status === 'loading') {
-    return (
-      <div className="my-6">
-        <div
-          data-slot="component-preview-loading"
-          className={cn('animate-pulse rounded-xl border bg-muted/30', sizeClass[size])}
-          aria-hidden
-        />
-        {caption ? (
-          <p data-slot="component-preview-caption" className="mt-2 text-sm text-muted-foreground">
-            {caption}
-          </p>
-        ) : null}
-      </div>
-    );
-  }
-
   if (resourcesState.status === 'error') {
     return (
       <div data-demo-error className="my-6 rounded-md border border-destructive/40 px-4 py-3 text-sm text-destructive">
@@ -247,56 +128,23 @@ const LoadedComponentPreview: FC<ComponentPreviewProps> = props => {
     );
   }
 
-  if (!mod || rawSource == null || !Component) return null;
-
-  const configuredControlSlots =
-    mode === 'default' && controlDefinition?.presentation === 'overlay'
-      ? buildConfiguredControlSlots(controlDefinition.controls)
-      : [];
-  const builtinControlSlots = resolveBuiltinControlSlots({
-    previewIr: sourceResult.previewIr,
-    options: controlOptions,
-  });
-  const resolvedControlSlots = mergePreviewControlSlots(
-    builtinControlSlots,
-    configuredControlSlots,
-    controlDefinition?.slots,
-    controlOptions.slots,
+  const loading = (
+    <div className="my-6">
+      <div
+        data-slot="component-preview-loading"
+        className={cn('animate-pulse rounded-xl border bg-muted/30', sizeClass[size])}
+        aria-hidden
+      />
+      {caption ? (
+        <p data-slot="component-preview-caption" className="mt-2 text-sm text-muted-foreground">
+          {caption}
+        </p>
+      ) : null}
+    </div>
   );
-
   return (
-    <ComponentPreviewCard
-      mode={mode}
-      onModeChange={setMode}
-      name={name}
-      Component={Component}
-      responsive={responsive}
-      lang={lang}
-      source={sourceResult.source}
-      onSourceRequested={requestSource}
-      buildSourceViews={
-        !sourceRequested || previewSource?.buildViews === undefined
-          ? undefined
-          : values => previewSource.buildViews!({ lang, theme: previewTheme, values })
-      }
-      defaultSourceFile={defaultSourceFile}
-      align={align}
-      size={size}
-      previewClassName={previewClassName}
-      codeInitiallyHidden={codeInitiallyHidden}
-      figureType={type}
-      showTools={showTools}
-      showBottomStartControls={showBottomStartControls}
-      controlContract={controlContract}
-      controlDefinition={controlDefinition}
-      controlPanelDefaultOpen={controlPanelDefaultOpen}
-      controlPanelDefaultSize={controlPanelDefaultSize}
-      controlSlots={resolvedControlSlots}
-      dialogActions={dialogActions}
-      enableThemeSwitch={enableThemeSwitch}
-      themeNameSelection={effectiveThemeSelection}
-      onThemeChange={setThemeSelection}
-      caption={caption}
-    />
+    <Suspense fallback={loading}>
+      <LazyPreview {...props} request={resourceRequest} resourcesState={resourcesState} loading={loading} />
+    </Suspense>
   );
 };

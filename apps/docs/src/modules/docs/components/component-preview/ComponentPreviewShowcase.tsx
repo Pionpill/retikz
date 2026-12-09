@@ -16,8 +16,8 @@ import { resolveVisiblePreviewControlSections } from './controls';
 import { PreviewPanel } from './preview-panel';
 import type { PreviewPanelState } from './preview-panel';
 import { filenameFromKey } from './registry';
-import { CopyButton } from './source-panel';
 import type { SourcePanelState } from './source-panel';
+import { CopyButton } from './source-panel/CopyButton';
 import { usePreviewTheme } from './theme';
 import type {
   ComponentPreviewDemoComponent,
