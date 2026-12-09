@@ -1,49 +1,42 @@
 ---
 title: Layout
-description: The React entry for a complete drawing, connecting input and extensions to SVG or Canvas output
+description: Top-level drawing container connecting input and extensions to SVG or Canvas output
 ---
 
-`<Layout>` is the entry for a complete React drawing. Place Node, Path, and other primitives inside it to compile and present a result. Automatic framing follows visible content, so a fixed canvas size is not required.
-
-## How the pieces work together
-
-Start with the small node-and-connection figure below. Node describes each node, Draw describes the connection, and Layout presents them as one figure. Moving a node changes its geometry; Layout updates the displayed result.
-
-<ComponentPreview files="/kernel/components/layout/usage/layout-basic" size="sm" />
-
-Layout accepts a component tree or saved IR, the serializable description of a drawing. Shapes, arrows, and formulas can be injected here. Component props and persisted scene data have separate API and Schema references.
+`<Layout>` is the top-level React container for a complete drawing (in Vanilla, `scene()` builds the scene input and `mountSceneView()` mounts it against the same compilation boundary). Place Node, Path, and other primitives inside it to compile and present a result; automatic framing follows visible content, so a fixed canvas size is not required.
 
 ## Responsibilities at a glance
 
-| Document         | Responsibility                                 | When to read                                 |
-| ---------------- | ---------------------------------------------- | -------------------------------------------- |
-| Basic usage      | Input, framing, defaults, and rendering        | Draw or adjust output                        |
-| Extended usage   | Themes, injection, results, and update control | Integrate capabilities or control processing |
-| Implementation   | Root scope, framing, sizing, and themes        | Understand key prop behavior                 |
-| API reference    | Props and runtime configuration                | Check a precise contract                     |
-| Schema reference | Scene and ViewBox data                         | Save or construct input                      |
+| Document       | Responsibility                                          | When to read                    |
+| -------------- | ------------------------------------------------------- | ------------------------------- |
+| Usage          | Input, framing, defaults, themes, injection, and update | Draw or configure the container |
+| Implementation | Root scope, framing, sizing, and themes                 | Understand key prop behavior    |
+| API reference  | Props, execution config, and Scene Schema               | Check a precise contract        |
+
+## How the pieces work together
+
+Start with the small node-and-connection figure below. Node describes each node, Draw describes the connection, and Layout presents them as one figure. Moving a node changes its geometry; the container updates the displayed result.
+
+<ComponentPreview files="/kernel/components/layout/usage/layout-basic" size="sm" />
+
+The container accepts a component tree or saved IR, the serializable description of a drawing. Shapes, arrows, and formulas can be injected here. Component props, Vanilla scene inputs, and persisted scene schemas are all collected in the [API reference](/kernel/components/layout/reference).
 
 ## Choosing the right capability
 
-Layout is a drawing entry, not an automatic arrangement algorithm. Primitives and positioning rules determine node positions. Use the [Layout package](/library/layout) for Flex, Grid, and other arrangement capabilities.
+Layout is a top-level drawing container, not an automatic arrangement algorithm. Primitives and positioning rules determine node positions. Use the [Layout package](/library/layout) for Flex, Grid, and other arrangement capabilities.
 
 Use [Scope](/kernel/components/scope) for local transforms, defaults, and clipping within a figure; see [Custom clipping](/kernel/components/scope/custom).
 
-Read Basic usage first. Implementation explains root scopes, framing, display sizing, and theme overlays; the reference pages are available for precise lookups without reading them end to end.
+Read Usage first. Implementation explains root scopes, framing, display sizing, and theme overlays; the API reference is available for precise lookups without reading it end to end.
 
 ## Contents
 
 <LinkedSections
   items={[
     {
-      title: 'Basic usage',
-      description: 'Draw a figure and configure input, framing, and defaults',
+      title: 'Usage',
+      description: 'Draw a figure and configure framing, defaults, themes, extensions, and updates',
       url: '/kernel/components/layout/usage',
-    },
-    {
-      title: 'Extended usage',
-      description: 'Configure themes, inject capabilities, read compiled results, and control updates',
-      url: '/kernel/components/layout/extend',
     },
     {
       title: 'Implementation',

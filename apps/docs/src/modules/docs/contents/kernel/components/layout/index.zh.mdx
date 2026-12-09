@@ -1,49 +1,42 @@
 ---
-title: Layout · 布局
-description: 整张图的 React 接入入口，组织图形输入、注入扩展能力并呈现 SVG 或 Canvas
+title: Layout · 容器
+description: 整张图的顶层绘图容器，组织图形输入、注入扩展能力并呈现 SVG 或 Canvas
 ---
 
-`<Layout>` 是 React 中整张图的入口。把 Node、Path 等图元放入其中，Layout 接入编译并呈现结果；默认根据可见内容自动取景，无需先确定画布尺寸。
-
-## 整体认识
-
-下面从一张最小的节点连线图开始：Node 描述节点，Draw 描述连接，Layout 负责把这些内容作为一张图显示出来。调整节点位置时，图元决定几何变化，Layout 更新显示结果。
-
-<ComponentPreview files="/kernel/components/layout/usage/layout-basic" size="sm" />
-
-Layout 可以接收组件树，也可以显示已经保存的 IR（可序列化的图形描述）。形状、箭头、公式等扩展从这里注入；组件属性与可保存的场景数据分别在 API 和 Schema 参考中查询。
+`<Layout>` 是 React 中承载整张图的顶层容器（Vanilla 中对应 `scene()` 构造输入并由 `mountSceneView()` 挂载，共享同一场景与编译边界）。把 Node、Path 等图元放入其中，容器自动接入编译并呈现结果，默认根据可见内容自动取景，无需先确定画布尺寸。
 
 ## 职责一览
 
-| 文档        | 职责                               | 何时阅读           |
-| ----------- | ---------------------------------- | ------------------ |
-| 基础用法    | 输入、取景、默认值与渲染输出       | 开始绘图或调整输出 |
-| 扩展用法    | 主题、能力注入、结果读取与更新控制 | 接入扩展或控制处理 |
-| 实现原理    | 根作用域、自动取景、尺寸与主题     | 理解关键属性行为   |
-| API 参考    | Layout 属性与执行配置              | 查询精确调用契约   |
-| Schema 参考 | Scene 与 ViewBox 数据结构          | 保存或构造图形数据 |
+| 文档     | 职责                               | 何时阅读           |
+| -------- | ---------------------------------- | ------------------ |
+| 使用指南 | 输入、取景、默认值、主题与扩展注入 | 开始绘图或配置容器 |
+| 实现原理 | 根作用域、自动取景、尺寸与主题     | 理解关键属性行为   |
+| API 参考 | 容器属性、执行配置与 Scene Schema  | 查询精确调用契约   |
+
+## 整体认识
+
+下面从一张最小的节点连线图开始：Node 描述节点，Draw 描述连接，Layout 负责把这些内容作为一张图显示出来。调整节点位置时，图元决定几何变化，容器更新显示结果。
+
+<ComponentPreview files="/kernel/components/layout/usage/layout-basic" size="sm" />
+
+容器既可以接收组件树，也可以直接显示已保存的 IR（可序列化的图形描述）；形状、箭头、公式等扩展能力也从这里注入。组件属性、Vanilla 场景输入与可持久化 Scene Schema 统一收录在[API 参考](/kernel/components/layout/reference)中。
 
 ## 选择与边界
 
-Layout 是绘图入口，不是自动排版算法：节点位置仍由图元与定位规则描述。需要 Flex、Grid 等排列能力时，使用 [Layout 布局包](/library/layout)。
+Layout 是顶层绘图容器，不是自动排版算法：节点位置仍由图元与定位规则描述。需要 Flex、Grid 等排列能力时，使用 [Layout 布局包](/library/layout)。
 
 一张图中的局部分组使用 [Scope](/kernel/components/scope) 管理变换、默认样式和裁剪；扩展裁剪形状阅读[自定义裁剪区](/kernel/components/scope/custom)。
 
-初次使用先阅读基础用法。需要理解根作用域、视框、显示尺寸或主题覆盖时，再阅读实现原理；完整属性和场景字段按需查表，无需先通读。
+初次使用先阅读使用指南。需要理解根作用域、视框、显示尺寸或主题覆盖时，再阅读实现原理；完整属性和场景字段按需查表，无需先通读。
 
 ## 章节内容
 
 <LinkedSections
   items={[
     {
-      title: '基础用法',
-      description: '完成首次绘图，调整输入、取景和全图配置',
+      title: '使用指南',
+      description: '完成首次绘图，配置取景、默认值、主题、能力注入与更新策略',
       url: '/kernel/components/layout/usage',
-    },
-    {
-      title: '扩展用法',
-      description: '配置主题、注入能力、读取编译结果并控制更新',
-      url: '/kernel/components/layout/extend',
     },
     {
       title: '实现原理',

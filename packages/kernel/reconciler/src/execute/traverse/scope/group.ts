@@ -54,7 +54,7 @@ export const emitScopeGroup = (
   };
   primitives.push(group);
   if (semanticOwner !== undefined)
-    runtime.state.execution.provenanceTracker?.recordPrimitives([group], semanticOwner, 'scope');
+    runtime.state.execution.provenanceTracker?.recordPrimitives([group], semanticOwner, 'scope', false);
   if (zIndex !== undefined) output.zIndexMap.set(group, zIndex);
 
   return group.clipRef;

@@ -11,6 +11,7 @@ export const demoI18n = {
     maximum: '第二列上界',
     width: '容器宽度',
     childWidth: '节点最小宽度',
+    presetMinBound: '触发下界',
   },
   en: {
     title: 'Intrinsic and bounded tracks',
@@ -21,5 +22,6 @@ export const demoI18n = {
     maximum: 'Second column maximum',
     width: 'Container width',
     childWidth: 'Node minimum width',
+    presetMinBound: 'Lower bound active',
   },
 } satisfies Record<Lang, Record<string, string>>;

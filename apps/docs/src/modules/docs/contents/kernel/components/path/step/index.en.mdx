@@ -3,7 +3,7 @@ title: Step composition
 description: Combine path steps and control subpaths, connection boundaries, curves, rounded corners, transforms, and marks
 ---
 
-Put stroke, fill and effects in `style`. Steps, `kind`, `label`, `marks`, `rotate` and `scale` stay at the root.
+Compose paths step by step for independent subpaths, curves, and closed contours. Start with [Usage](/kernel/components/path/usage) if this is your first drawing.
 
 ## Using this topic
 
@@ -90,20 +90,20 @@ const ir: IRScene = {
     },
   ],
 };
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 </DocTab>
 </DocTabs>
 
-`<Draw>` compiles down to `<Path>` and covers everyday step / fold / curve / arc connections; but `<Path>` additionally exposes element-level capabilities — `rotate` / `scale` / `id` / `meta` / `animations` — that `<Draw>` does not. Reach for `<Draw>`'s single-line `way` array for everyday connections, and `<Path>` when you need an explicit Step sequence, multiple `move`s, per-segment mixing of `kind` / label / control points, or any of those Path-only capabilities:
+`<Draw>` inherits the full `<Path>` prop surface (including `label`, `marks`, `rotate`, `scale`, `id`, `meta`, and `animations`) and compiles into the same path semantics. The difference is how geometry is authored: use `<Draw>` with a single-line `way` array for compact connections, and reach for `<Path>` + `<Step>` when you need explicit step sequences, multiple `move` subpaths, or per-segment configuration:
 
-|                                                   | `<Draw>`                | `<Path>` + `<Step>`                              |
-| ------------------------------------------------- | ----------------------- | ------------------------------------------------ |
-| Form                                              | Single-line `way` array | Container + child nodes                          |
-| step / curve / fold / arc                         | Yes                     | Yes                                              |
-| `rotate` / `scale` / `id` / `meta` / `animations` | Not exposed             | Yes                                              |
-| Use when                                          | Common connections      | Explicit Step sequence, element-level capability |
+|                     | `<Draw>`                                        | `<Path>` + `<Step>`                      |
+| ------------------- | ----------------------------------------------- | ---------------------------------------- |
+| Form                | Single-line `way` array                         | Container + `<Step>` children            |
+| Path-level props    | Full support (`label`, `marks`, `rotate`, etc.) | Full support                             |
+| Subpaths & per-step | Limited to single `way` shorthand               | Multiple `move`s & per-segment control   |
+| Use when            | Everyday compact connections                    | Multiple subpaths or explicit step lists |
 
 ## Composition structure
 
@@ -149,7 +149,7 @@ Switch between `line`, repeated `move`s, `fold`, `cycle`, and `rectangle` in one
 
 ### Orthogonal connections
 
-Switch between two single-axis projections and fold connections over the same nodes: `horizontal` takes the target x while preserving the current y, and `vertical` preserves the current x while taking the target y; after choosing `fold`, “Fold direction” switches among `-\|`, `\|-`, `-\|-`, and `\|-\|`, while `fraction` positions the middle leg in three-leg modes. The blue solid line is the actual path, while the gray dotted line only hints at the direct direction between the nodes.
+Switch between two single-axis projections and fold connections over the same nodes: `horizontal` takes the target x while preserving the current y, and `vertical` preserves the current x while taking the target y; after choosing `fold`, “Fold direction” switches among `'-|'`, `'|-'`, `'-|-'`, and `'|-|'`, while `fraction` positions the middle leg in three-leg modes. The blue solid line is the actual path, while the gray dotted line only hints at the direct direction between the nodes.
 
 | Connection      | Step syntax                                                                           | Behavior                                                                    |
 | --------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -371,119 +371,96 @@ The following are the props most relevant to this page. See the [API reference](
       description: 'Middle-leg position for three-leg folds, from 0 to 1; default 0.5',
     },
     {
-      name: 'Step.control / control1 / control2',
+      name: 'Step.control',
       kind: 'property',
-      type: '[number, number]',
-      description: 'Quadratic curves use control; cubic curves use control1 and control2',
+      type: 'InputTarget',
+      description: 'Control point for a quadratic Bezier (`curve`).',
+    },
+    {
+      name: 'Step.control1',
+      kind: 'property',
+      type: 'InputTarget',
+      description: 'First control point for a cubic Bezier (`cubic`); paired with `control2`.',
+    },
+    {
+      name: 'Step.control2',
+      kind: 'property',
+      type: 'InputTarget',
+      description: 'Second control point for a cubic Bezier (`cubic`).',
     },
     {
       name: 'Step.axis',
       kind: 'property',
       type: "'horizontal' | 'vertical'",
-      description: 'axis-line uses only the target x or y',
+      description: '`axis-line` uses only the target x or y.',
     },
     {
       name: 'Step.from',
       kind: 'property',
       type: 'InputTarget = IRTarget | string',
-      description: 'The other rectangle corner, with the same target forms as to',
+      description: 'The other rectangle corner, with the same target forms as `to`.',
     },
     {
       name: 'Step.cornerRadius',
       kind: 'property',
       type: 'number',
-      description: 'Rectangle corner radius, clamped to the available side lengths',
+      description: 'Rectangle corner radius, clamped to the available side lengths.',
     },
     {
       name: 'Step.bendDirection',
       kind: 'property',
       type: "'left' | 'right'",
-      description: 'Bend direction relative to the start-to-end vector',
+      description: 'Bend direction relative to the start-to-end vector.',
     },
     {
       name: 'Step.bendAngle',
       kind: 'property',
       type: 'number',
-      description: 'Symmetric bend angle in degrees; default 30',
+      description: 'Symmetric bend angle in degrees; default 30.',
     },
     {
-      name: 'Step.outAngle / inAngle',
+      name: 'Step.outAngle',
       kind: 'property',
       type: 'number',
-      description: 'Departure and arrival angles for asymmetric curves or loops; take precedence over bendDirection',
+      description:
+        'Departure angle in degrees for asymmetric curves or self-loops; takes precedence over `bendDirection`.',
+    },
+    {
+      name: 'Step.inAngle',
+      kind: 'property',
+      type: 'number',
+      description: 'Arrival angle in degrees paired with `outAngle` to control curve tangents.',
     },
     {
       name: 'Step.looseness',
       kind: 'property',
       type: 'number',
-      description: 'Adjusts handle distances in angle-driven curves; default approximately 1',
+      description: 'Adjusts handle distances in angle-driven curves; default approximately 1.',
     },
     {
-      name: 'Step.startAngle / endAngle',
+      name: 'Step.startAngle',
       kind: 'property',
       type: 'number',
-      description: 'Arc start/end angles; 0 degrees points right and 90 points down',
+      description: 'Arc start angle in degrees; 0° points right and 90° points down.',
     },
     {
-      name: 'Step.axis',
-      kind: 'property',
-      type: "'horizontal' | 'vertical'",
-      description: 'axis-line uses only the target x or y',
-    },
-    {
-      name: 'Step.from',
-      kind: 'property',
-      type: 'InputTarget = IRTarget | string',
-      description: 'The other rectangle corner, with the same target forms as to',
-    },
-    {
-      name: 'Step.cornerRadius',
+      name: 'Step.endAngle',
       kind: 'property',
       type: 'number',
-      description: 'Rectangle corner radius, clamped to the available side lengths',
-    },
-    {
-      name: 'Step.bendDirection',
-      kind: 'property',
-      type: "'left' | 'right'",
-      description: 'Bend direction relative to the start-to-end vector',
-    },
-    {
-      name: 'Step.bendAngle',
-      kind: 'property',
-      type: 'number',
-      description: 'Symmetric bend angle in degrees; default 30',
-    },
-    {
-      name: 'Step.outAngle / inAngle',
-      kind: 'property',
-      type: 'number',
-      description: 'Departure and arrival angles for asymmetric curves or loops; take precedence over bendDirection',
-    },
-    {
-      name: 'Step.looseness',
-      kind: 'property',
-      type: 'number',
-      description: 'Adjusts handle distances in angle-driven curves; default approximately 1',
-    },
-    {
-      name: 'Step.startAngle / endAngle',
-      kind: 'property',
-      type: 'number',
-      description: 'Arc start/end angles; 0 degrees points right and 90 points down',
+      description: 'Arc end angle in degrees; 0° points right and 90° points down.',
     },
     {
       name: 'Step.points',
       kind: 'property',
-      type: 'Array<[number, number]>',
-      description: 'Subsequent points of a smooth curve',
+      type: 'Array<InputTarget>',
+      description: 'Subsequent target points of a `smooth` curve; accepts the full Target domain.',
     },
-    { name: 'Step.tension', kind: 'property', type: 'number', description: 'Tension of a smooth curve' },
+    { name: 'Step.tension', kind: 'property', type: 'number', description: 'Tension of a `smooth` curve; default 1.' },
     {
       name: 'Step.radius',
       kind: 'property',
       type: 'number | { x: number; y: number }',
-      description: 'A numeric circle radius or separate x/y ellipse radii',
+      description: 'A numeric circle radius or separate x/y ellipse radii.',
     },
     {
       name: 'way',
@@ -502,8 +479,9 @@ The following are the props most relevant to this page. See the [API reference](
     {
       name: 'arrow',
       kind: 'property',
-      type: "'none' | '->' | '<-' | '<->'",
-      description: 'Set the arrow direction at the start, end, or both; omit it or pass `none` for no endpoint arrow.',
+      type: "IRPathArrow | '->' | '<-' | '<->'",
+      description:
+        'Configure start, end, or both endpoint arrows with direction shorthands or `{ start?, end? }` objects.',
     },
     {
       name: 'cornerRadius',
@@ -528,7 +506,7 @@ The following are the props most relevant to this page. See the [API reference](
       kind: 'property',
       type: 'Array<IRPathMark>',
       description:
-        'Place tangent-oriented marks at normalized path positions; shape selects a registered mark or arrow definition.',
+        'Place tangent-oriented marks at normalized path positions; `shape` selects a registered mark or arrow definition.',
     },
   ]}
 />

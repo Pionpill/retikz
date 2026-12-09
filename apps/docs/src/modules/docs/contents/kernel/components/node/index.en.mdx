@@ -5,14 +5,6 @@ description: Use Node, Text, and Coordinate to build positionable, connectable f
 
 The node family controls where objects sit, what they show, and how connections reference them. Node represents a shape with text; Text is the React syntax for one styled line inside Node; Coordinate names a position without drawing anything.
 
-## Overall picture
-
-The figure combines visible nodes, their text, and an invisible reference point. Look first at the objects, then at the named positions used to organize connections. The two converging lines locate Coordinate; Coordinate itself draws no marker.
-
-<ComponentPreview files="node-family" size="sm" type="illustration" hideCode />
-
-Position places the object, shape defines its visible outline, and text supplies content. Paths look up node IDs and normally stop at their borders. Coordinate supplies an endpoint with no area. Moving a referenced position can move dependent objects without editing every coordinate.
-
 ## Responsibilities at a glance
 
 | Member             | Responsibility                                          | When to use                                      |
@@ -23,45 +15,59 @@ Position places the object, shape defines its visible outline, and text supplies
 | Shape extension    | Define layout, outline, and default connection geometry | Built-in shapes cannot express the target        |
 | Boundary extension | Choose where connections stop                           | Connection rules differ from the visible outline |
 
+## Overall picture
+
+The figure combines visible nodes, their text, and an invisible reference point. Look first at the objects, then at the named positions used to organize connections. The two converging lines locate Coordinate; Coordinate itself draws no marker.
+
+<ComponentPreview files="node-family" mode="simple" type="illustration" />
+
+Position places the object, shape defines its visible outline, and text supplies content. Paths look up node IDs and normally stop at their borders. Coordinate supplies an endpoint with no area. Moving a referenced position can move dependent objects without editing every coordinate.
+
 ## Choices and boundaries
 
-Begin with Basic usage and continue to positioning, text, or labels as needed. Body text contributes to node size; labels attach to the completed border or center. Choose Coordinate for a pure positioning reference, and Node for visible marks, text, or directional borders.
+Begin with [Usage](/kernel/components/node/usage) for node creation, sizing, styling, placement, anchors, and connection surfaces, then branch into [Node labels](/kernel/components/node/labels), [Node shapes](/kernel/components/node/shape), [Node text](/kernel/components/node/text), or [Coordinates](/kernel/components/node/coordinate) as needed. Body text contributes to node size; labels attach to the completed border or center. Choose Coordinate for a pure positioning reference, and Node for visible marks, text, or directional borders.
 
-See [node shapes](/kernel/components/node/shape) for built-in outlines and [custom shapes](/kernel/components/node/custom-shape) for defining and registering new outlines. [Scope](/kernel/components/scope) owns local coordinates and shared defaults for groups. Define a custom boundary only when connection placement must differ from appearance. Implementation and references support later diagnosis, extension, and field lookup; they are not prerequisites for drawing.
+See [Custom shapes](/kernel/components/node/custom-shape) for defining and registering new outlines. [Scope](/kernel/components/scope) owns local coordinates and shared defaults for groups. Define a [custom boundary](/kernel/components/node/custom) only when connection placement must differ from appearance. Implementation and references support later diagnosis, extension, and field lookup; they are not prerequisites for drawing.
 
 ## Contents
 
 <LinkedSections
   items={[
-
     {
-      title: 'Basic usage',
-      description: 'Create nodes and connect named objects',
+      title: 'Usage',
+      description: 'Create nodes, configure sizing and styling, and choose positions, anchors, and connection surfaces',
       url: '/kernel/components/node/usage',
     },
     {
-      title: 'Extended usage',
-      description: 'Choose positions, anchors, and connection surfaces',
-      url: '/kernel/components/node/extend',
-    },
-    {
-      title: 'label · Label',
+      title: 'Node labels',
       description: 'Place annotations and leader lines',
       url: '/kernel/components/node/labels',
     },
-    { title: 'shape · Node shapes', description: 'Choose built-in outlines, content sizing and anchors', url: '/kernel/components/node/shape' },
-    { title: 'Node text', description: 'Write multi-line content and mixed segments', url: '/kernel/components/node/text' },
+    {
+      title: 'Node shapes',
+      description: 'Choose built-in outlines, content sizing, and anchors',
+      url: '/kernel/components/node/shape',
+    },
+    {
+      title: 'Node text',
+      description: 'Write multi-line content and mixed segments',
+      url: '/kernel/components/node/text',
+    },
     {
       title: 'Coordinates',
       description: 'Organize invisible reference points',
       url: '/kernel/components/node/coordinate',
     },
     {
+      title: 'Custom shapes',
+      description: 'Define and register a new node shape',
+      url: '/kernel/components/node/custom-shape',
+    },
+    {
       title: 'Custom boundaries',
       description: 'Define and register connection rules',
       url: '/kernel/components/node/custom',
     },
-    { title: 'Custom shapes', description: 'Define and register a new node shape', url: '/kernel/components/node/custom-shape' },
     {
       title: 'Implementation',
       description: 'Understand sizing, text, and reference timing',
@@ -72,6 +78,5 @@ See [node shapes](/kernel/components/node/shape) for built-in outlines and [cust
       description: 'Look up public entries, types, and extension contracts',
       url: '/kernel/components/node/reference',
     },
-
-]}
+  ]}
 />

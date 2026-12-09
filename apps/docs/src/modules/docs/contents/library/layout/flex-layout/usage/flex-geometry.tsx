@@ -18,6 +18,7 @@ const preview = defineFlexPreview(previewControlContract, values => (
       }}
       padding={values.padding}
       gap={values.gap}
+      alignItems="center"
     >
       <FlexLayoutItem itemKey="a">
         <Node text="First Node" layout={{ minimumSize: { width: 36, height: 36 } }} style={{ stroke: 'dodgerblue' }} />

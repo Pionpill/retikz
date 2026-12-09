@@ -28,28 +28,6 @@ const createControls = (lang: Lang) => {
             ],
           },
           {
-            kind: 'select',
-            id: 'positionMode',
-            label: i18n.positionMode,
-            defaultValue: 'step',
-            options: [
-              { value: 'step', label: i18n.step },
-              { value: 'length', label: i18n.length },
-            ],
-          },
-          {
-            kind: 'select',
-            id: 'positionGeometry',
-            label: i18n.positionGeometry,
-            defaultValue: 'default',
-            options: [
-              { value: 'default', label: i18n.defaultGeometry },
-              { value: 'original', label: i18n.original },
-              { value: 'rounded', label: i18n.rounded },
-            ],
-          },
-          { kind: 'range', id: 'cornerRadius', label: i18n.cornerRadius, defaultValue: 25, min: 0, max: 40, step: 1 },
-          {
             kind: 'range',
             id: 'position',
             label: i18n.position,
@@ -70,6 +48,42 @@ const createControls = (lang: Lang) => {
               { value: 'left', label: i18n.left },
               { value: 'right', label: i18n.right },
             ],
+          },
+        ],
+      },
+      {
+        visibleWhen: { controlId: 'segmentKind', oneOf: ['corner', '-|', '|-'] },
+        controls: [
+          {
+            kind: 'select',
+            id: 'positionMode',
+            label: i18n.positionMode,
+            defaultValue: 'step',
+            options: [
+              { value: 'step', label: i18n.step },
+              { value: 'length', label: i18n.length },
+            ],
+          },
+          {
+            kind: 'select',
+            id: 'positionGeometry',
+            label: i18n.positionGeometry,
+            defaultValue: 'default',
+            visibleWhen: { controlId: 'positionMode', oneOf: ['length'] },
+            options: [
+              { value: 'default', label: i18n.defaultGeometry },
+              { value: 'original', label: i18n.original },
+              { value: 'rounded', label: i18n.rounded },
+            ],
+          },
+          {
+            kind: 'range',
+            id: 'cornerRadius',
+            label: i18n.cornerRadius,
+            defaultValue: 25,
+            min: 0,
+            max: 40,
+            step: 1,
           },
         ],
       },

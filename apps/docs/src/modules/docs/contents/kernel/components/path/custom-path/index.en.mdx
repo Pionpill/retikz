@@ -3,9 +3,9 @@ title: Custom paths
 description: Define and register whole-path output using public stroke compilation services
 ---
 
-Start with [Basic usage](/kernel/components/path/usage), then define and register a new capability.
+Start with [Usage](/kernel/components/path/usage), then define and register a new capability.
 
-## Applicability
+## Applicability boundary
 
 First decide whether the extension owns one segment or the whole path:
 
@@ -13,15 +13,13 @@ First decide whether the extension owns one segment or the whole path:
 | ---------------------------------------- | -------------------------------------------------------- |
 | Add a parameterized curve segment        | Functions or components that produce existing path steps |
 | Change whole-Path primitives or outlines | Custom Path                                              |
-| Add only a new endpoint shape            | [Custom Arrows](/kernel/components/path/custom-arrow)    |
+| Add only a new endpoint shape            | [Custom arrows](/kernel/components/path/custom-arrow)    |
 
 If you only need another stroke color, width, dash, or arrow, use the existing Path props instead of inventing a kind for a style preset. For a filled Ribbon path, see the optional [Extension Ribbon](/library/extension/ribbon) definition.
 
-## Minimal result
+## Minimal complete result
 
-The `primitives` and `boundsPoints` returned by `compile` accept `Iterable`, including arrays and one-shot iterators. Core materializes them into arrays when consuming the output. `emitStroke` and `wrapOutput` use the same `PathCompileResult` contract. Convert with `Array.from` before using array methods such as `map` or `flatMap`.
-
-A custom Path extends **how the whole path is emitted**. IR stores only an open `kind` and JSON-safe `kindOptions`. After the host injects a `PathDefinition`, core resolves it from the shared registry and lets it produce Scene primitives.
+A custom Path extends **how the whole path is emitted**. IR stores only an open `kind` and JSON-safe `kindOptions`. After the host injects a `PathDefinition`, Core resolves it from the shared registry and lets it produce Scene primitives.
 
 The `highlight` kind below reuses Core stroke emission and emits a wide underlay and a thin centerline from one path. Its definition, `<Layout compile={{ paths }}>` injection, and usage live in one runnable example.
 
@@ -29,11 +27,7 @@ The `highlight` kind below reuses Core stroke emission and emits a wide underlay
 
 ## Define the capability
 
-Label `text` in a Definition is a `TextBlockContent` containing resolved fonts, line height, wrapping width, and line segments. Pass existing labels directly to `emitHostLabels`. Resolve dynamically created source labels with `resolveHostLabel` before emitting them with geometry samples. `emitBoundaryLabels` accepts source boundary labels and support points, using the same text resolution and layout rules internally. Do not convert canonical text back to strings or parse it again as Source.
-
-`context.path` is a `PathDefinitionConfig` with defaults applied. Custom fields retain their schema-inferred types, and label positions are numeric. Read drawing properties from `context.appearance`. Call `context.emitStroke()` to reuse the current stroke. An argument represents new Source IR: construct it explicitly instead of spreading canonical configuration into a source object.
-
-Use `definePath` to declare an explicit registry key, a complete Path subject schema, and a compile function that owns the whole path. Compose the schema from the open `PathSchema` host plus the kind literal and `kindOptions`, so the definition owns the complete payload contract.
+Use `definePath` to declare an explicit registry key, a complete Path subject schema, and a `compile` function that owns the whole path. Compose the schema from the open `PathSchema` host plus the kind literal and `kindOptions`, so the definition owns the complete payload contract.
 
 ```tsx
 import type { ScenePrimitive } from '@retikz/core';
@@ -73,7 +67,19 @@ const highlight = definePath<HighlightPath>({
 
 `name` is the registry key; it is not inferred from an internal Zod schema literal. `schema` is the complete source subject schema: Core's open `PathSchema` accepts shared host fields first, then the selected definition parses `kind`, `kindOptions`, and any cross-field constraints during resolution. The definition and compile function are runtime capability and never enter IR.
 
-## Register and use
+`context.path` is a `PathDefinitionConfig` with defaults applied; custom fields retain their schema-inferred types and label positions are numeric, while drawing properties live on `context.appearance`. Both `primitives` and `boundsPoints` returned by `compile` accept `Iterable` and are materialized by Core; convert with `Array.from` before using `map` or `flatMap`. Call `context.emitStroke()` to reuse the current stroke; an argument represents new Source IR and must be constructed explicitly rather than spreading canonical config.
+
+Label `text` in a definition is a `TextBlockContent` containing resolved fonts, line height, wrapping width, and line segments. Pass existing labels directly to `emitHostLabels`; resolve dynamically created source labels with `resolveHostLabel` before emitting them with geometry samples. `emitBoundaryLabels` accepts source boundary labels and support points using the same text rules. Do not convert canonical text back to strings or parse it again as Source.
+
+### Wrapping custom geometry output
+
+`context.appearance` provides the resolved host appearance, sharing `PathPrimitiveAppearance` with `PathPrimitive` (fill, stroke, opacity, effects, and fill rule, plus `color` on host appearance). Path commands, arrows, and primitive identity are outside this contract.
+
+`materializePath` directly returns path commands in local coordinates without generating primitives or labels. When using these commands to build Scene primitives yourself, supply `boundsPoints` for the final geometry, call `context.wrapOutput({ primitives, boundsPoints })` after all `emitHostLabels` / `emitBoundaryLabels` calls, and return that result directly. Core includes host-label layout bounds, applies Path `rotate` / `scale` around the complete bounds center, and handles the host `id`, `meta`, and animations.
+
+`emitStroke` already wraps its output; use its result without calling `wrapOutput` again. Custom primitive bounds must use the same local coordinates as the primitives; do not append untransformed primitives or bounds after wrapping. If a host label or stroke service returns a text clip group, return it unchanged without copying its `clipRef`, replacing its children, or reusing it across calls.
+
+## Inject and use
 
 React injects definitions through `<Layout compile={{ paths }}>`; direct core calls use `CompileOptions.paths`. A Path references only the registered name and instance options.
 
@@ -94,7 +100,7 @@ import { Layout, Path, Step } from '@retikz/react';
 </DocTab>
 <DocTab value="vanilla" label="Vanilla">
 
-Vanilla uses the same definition through the `compile` option of `mount`. Prepare `<div id="diagram"></div>` in HTML first. The snippet reuses the definition above.
+Vanilla uses the same definition through the `compile` option of `mountSceneView`. Prepare `<div id="diagram"></div>` in HTML first. The snippet reuses the definition above.
 
 ```ts
 import { path, scene } from '@retikz/vanilla';
@@ -197,11 +203,3 @@ These are the members most often used to define, inject, and reference a custom 
     },
   ]}
 />
-
-## Wrapping custom geometry output
-
-`context.appearance` provides the resolved host appearance. It shares `PathPrimitiveAppearance` with `PathPrimitive`, combining `ScenePrimitiveFill`, `ScenePrimitiveStroke`, `ScenePrimitiveOpacity`, `ScenePrimitiveEffects`, and the path fill rule. The host appearance also provides `color`. Path commands, arrows, and primitive identity are outside this appearance contract.
-
-`materializePath` directly returns path commands in local coordinates without generating primitives or labels. When using these commands to build Scene primitives yourself, supply `boundsPoints` for the final geometry, call `context.wrapOutput({ primitives, boundsPoints })` after all `emitHostLabels` / `emitBoundaryLabels` calls, and return that result directly. Core includes host-label layout bounds, applies Path `rotate` / `scale` around the complete bounds center, and handles the host `id`, `meta`, and animations.
-
-`emitStroke` already wraps its output; use its result without calling `wrapOutput` again. Custom primitive bounds must use the same local coordinates as the primitives. Do not append untransformed primitives or bounds after wrapping.

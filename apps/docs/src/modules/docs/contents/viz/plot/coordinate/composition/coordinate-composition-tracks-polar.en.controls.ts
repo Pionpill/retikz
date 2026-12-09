@@ -31,7 +31,7 @@ export const coordinateCompositionTracksPolarControls = definePreviewControls({
           label: 'Inner radius',
           defaultValue: 0,
           min: 0,
-          max: 0.6,
+          max: 0.35,
           step: 0.05,
         },
         {
@@ -63,7 +63,7 @@ export const coordinateCompositionTracksPolarControls = definePreviewControls({
           label: 'Track gap',
           defaultValue: 8,
           min: 0,
-          max: 20,
+          max: 12,
           step: 2,
         },
       ],

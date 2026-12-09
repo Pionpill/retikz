@@ -1,6 +1,6 @@
 ---
-title: 基础用法
-description: 连接两个节点，选择输入方式，并设置连线与外观
+title: 使用指南
+description: 连接两个节点，选择输入方式，并设置路线、外观与 Path / Step 切换时机
 ---
 
 从 A 到 B 画一条线。`Node.id` 是引用名，`Draw.way` 按顺序引用这些目标；节点已有形状时，连线会附着到连接面，而不是穿过节点中心。
@@ -73,7 +73,7 @@ export default Demo;
 </DocTab>
 <DocTab value="vanilla-api" label="Vanilla API">
 
-```tsx
+```ts
 import { node, path, scene } from '@retikz/vanilla';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -85,14 +85,14 @@ const input = scene({
   ],
 });
 const view = mountSceneView(document.getElementById('diagram')!, input);
-// Call when removing the host.
+// 容器移除前释放资源
 // view.dispose();
 ```
 
 </DocTab>
 <DocTab value="vanilla-ir" label="Vanilla + IR">
 
-```tsx
+```ts
 import type { IRScene } from '@retikz/core';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -112,15 +112,17 @@ const ir: IRScene = {
   ],
 };
 
-const view = mount(document.getElementById('diagram')!, ir);
-// Call when removing the host.
+const view = mountSceneView(document.getElementById('diagram')!, ir);
+// 容器移除前释放资源
 // view.dispose();
 ```
 
 </DocTab>
 </DocTabs>
 
-## 选择路线
+## 基础用法
+
+### 选择路线
 
 直线就是从 A 直接连到 B。想拐弯或画曲线，就在 A 和 B 中间加一个动作。下面可以切换看看：单轴投影只往一个方向走，所以不一定能连到 B；折线会真的连到 B。完整写法见[路径写法](/kernel/components/path/draw)。
 
@@ -129,10 +131,10 @@ const view = mount(document.getElementById('diagram')!, ir);
 | 直连             | `kind: 'line'`                                           | `['a', 'b']`                                    |
 | 水平单轴         | `kind: 'axis-line'`<br />`axis: 'horizontal'`            | `['a', { horizontalTo: 'b' }]`                  |
 | 垂直单轴         | `kind: 'axis-line'`<br />`axis: 'vertical'`              | `['a', { verticalTo: 'b' }]`                    |
-| 水平后垂直       | `DrawWay.Hv = '-\|'`<br />`kind: 'fold'`                 | `['a', '-\|', 'b']`                             |
-| 垂直后水平       | `DrawWay.Vh = '\|-'`<br />`kind: 'fold'`                 | `['a', '\|-', 'b']`                             |
-| 水平、垂直、水平 | `DrawWay.Hvh = '-\|-'`<br />`kind: 'fold'`               | `['a', '-\|-', 'b']`                            |
-| 垂直、水平、垂直 | `DrawWay.Vhv = '\|-\|'`<br />`kind: 'fold'`              | `['a', '\|-\|', 'b']`                           |
+| 水平后垂直       | `DrawWay.Hv`<br />`kind: 'fold'`                         | `['a', DrawWay.Hv, 'b']`                        |
+| 垂直后水平       | `DrawWay.Vh`<br />`kind: 'fold'`                         | `['a', DrawWay.Vh, 'b']`                        |
+| 水平、垂直、水平 | `DrawWay.Hvh`<br />`kind: 'fold'`                        | `['a', DrawWay.Hvh, 'b']`                       |
+| 垂直、水平、垂直 | `DrawWay.Vhv`<br />`kind: 'fold'`                        | `['a', DrawWay.Vhv, 'b']`                       |
 | 二次贝塞尔       | `kind: 'curve'`                                          | `['a', { curve: [50, -40] }, 'b']`              |
 | 三次贝塞尔       | `kind: 'cubic'`                                          | `['a', { cubic: [[30, -40], [70, -40]] }, 'b']` |
 | 弯曲简写         | `kind: 'bend'`<br />`bendDirection: 'left'` 或 `'right'` | `['a', { bend: 'left' }, 'b']`                  |
@@ -151,7 +153,7 @@ const view = mount(document.getElementById('diagram')!, ir);
   defaultSourceFile="draw-curve.preview.tsx"
 />
 
-## 设置外观
+### 设置外观
 
 颜色、线宽、虚线与填充写在 `style`；箭头方向、圆角与 `zIndex` 写在根层。下面集中调整同一条线的外观。
 
@@ -171,26 +173,30 @@ const view = mount(document.getElementById('diagram')!, ir);
 
 闭合 Path / Draw 的 `style.fill` 也可接收 `{ kind: 'pattern', shape: 'lines' }` 等图案对象，用线条、圆点或网格填充区域，详见[图案](/kernel/visual/style/pattern)。
 
-## 何时使用 Path
+## 扩展用法
 
-需要多个子路径或逐段控制时，用 Path 组织显式 Step 更清楚。Draw 只暴露常用路径写法与外观属性；整条路径的 `label`、`marks`、`rotate` 和 `scale` 需要使用 Path。下面两种写法画同一条折线；Step 把每个动作写得更明确。
+### 何时切换到 Path 与 Step
+
+`<Draw>` 完整继承 `<Path>` 的全部属性（包括 `label`、`marks`、`rotate`、`scale`、`id`、`meta` 与 `animations`），区别只在于几何组织方式：单条紧凑连线用 `<Draw way>` 最直接；需要**多个子路径**、**逐段配置**（如给单个步骤挂标签或弧/贝塞尔参数），或按显式步骤组织复杂路径时，改用 `<Path>` 与 `<Step>` 更清晰。下面两种写法画同一条折线：
 
 ```tsx
-<Draw way={['a', '-|', 'b']} />
+import { Draw, DrawWay, Path, Step } from '@retikz/react';
+
+<Draw way={['a', DrawWay.Hv, 'b']} />;
 
 <Path>
   <Step kind="move" to="a" />
-  <Step kind="fold" via="-|" to="b" />
-</Path>
+  <Step kind="fold" via={DrawWay.Hv} to="b" />
+</Path>;
 ```
 
-从 `@retikz/react` 导入 `Path`、`Step`，在现有 Layout 内替换 Draw 即可。Path 也接受 `way`，作为显式步骤的替代写法；两者都提供时，以显式步骤为准。
+`<Path>` 也接受 `way` 作为显式步骤的替代写法；同时提供 `way` 与 `<Step>` 子元素时，以显式步骤为准。
 
 ## 补充说明
 
-- 引用名必须能在当前范围中找到；命名空间规则见[范围](/kernel/components/scope/usage)。
+- 引用名必须能在当前范围中找到；命名空间规则见 [Scope 使用指南](/kernel/components/scope/usage)。
 - 通用定位语法见[定位](/kernel/components/basic/position)，绘制页只解释路径特有的相对游标与连接规则。
-- 端点箭头见[箭头](/kernel/components/path/arrow)，边上的文字见[label · 标签](/kernel/components/path/label)。
+- 端点箭头见 [arrow · 箭头](/kernel/components/path/arrow)，沿线标记见 [mark · 标记](/kernel/components/path/mark)，边上的文字见 [label · 标签](/kernel/components/path/label)。
 
 ## 相关属性
 
@@ -202,34 +208,38 @@ const view = mount(document.getElementById('diagram')!, ir);
       name: 'way',
       kind: 'property',
       type: 'WayDSL',
-      required: true,
-      description: '按相对游标和端点描述整条路径，提供显式 `Step` 时以步骤为准',
+      description: '按相对游标和端点描述整条路径；`Draw` 必填，`Path` 可选（同时提供显式 `Step` 时以步骤为准）。',
     },
-    { name: 'style', kind: 'property', type: "InputPath['style']", description: '设置路径描边、填充和线型等视觉样式' },
+    {
+      name: 'style',
+      kind: 'property',
+      type: "InputPath['style']",
+      description: '设置路径描边、填充和线型等视觉样式。',
+    },
     {
       name: 'arrow',
       kind: 'property',
       type: "InputPath['arrow']",
-      description: '支持 ->、<-、<-> 简写，或用 start / end 设置端点外观与 endpointOverlap',
+      description: '支持 `->`、`<-`、`<->` 简写，或用 `start` / `end` 对象设置端点外观与 `endpointOverlap`。',
     },
     {
       name: 'marks',
       kind: 'property',
       type: "IRPath['marks']",
-      description: '按整条路径的步骤参数或累计长度放置内容，可选择圆角前后几何，不截断宿主描边',
+      description: '按整条路径的步骤参数或累计长度放置标记，可选择圆角前后几何，不截断宿主描边。',
     },
     {
       name: 'cornerRadius',
       kind: 'property',
       type: 'number',
-      description: '把路径转角替换为圆角连接',
+      description: '把路径转角替换为圆角连接。',
     },
     {
       name: 'zIndex',
       kind: 'property',
       type: 'number',
       defaultValue: '0',
-      description: '控制路径与其他图元的绘制层级',
+      description: '控制路径与同级兄弟元素的绘制层级。',
     },
   ]}
 />
@@ -244,6 +254,7 @@ const view = mount(document.getElementById('diagram')!, ir);
       description: '组合子路径与步骤，控制连接面、曲线、圆角、变换与标记',
       url: '/kernel/components/path/step',
     },
-    { title: 'API 参考', description: '查询公开 TypeScript 契约', url: '/kernel/components/path/reference' },
+    { title: 'arrow · 箭头', description: '方向、形状与端点重叠', url: '/kernel/components/path/arrow' },
+    { title: 'API 参考', description: '查询公开 TypeScript 契约与 Schema', url: '/kernel/components/path/reference' },
   ]}
 />

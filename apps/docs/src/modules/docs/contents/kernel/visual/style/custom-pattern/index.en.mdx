@@ -3,21 +3,27 @@ title: Custom patterns
 description: Custom patterns emit a repeating tile through PatternDefinition and remain ordinary pattern paints at the call site.
 ---
 
-## Define and register
+When the built-in `lines`, `dots`, and `grid` motifs cannot express the texture you need, register a new repeating tile with `definePattern`. The IR stores only the `shape` name and style options, while the `emit` function stays at runtime.
 
-Import definePattern from `@retikz/core`. Supply a name, optional defaultSize, and emit. Emit receives resolved size, color, and line styles and returns ScenePrimitive geometry in tile-local coordinates.
+## Applicability boundary
 
-`defaultSize` must be a finite positive number. `definePattern` checks it when the definition is created and throws immediately for invalid values. When supplying a definition object directly, the author is responsible for meeting the same constraint.
+Read [Patterns](/kernel/visual/style/pattern) first. Use built-in patterns when adjusting spacing, rotation, color, dashes, or line cycles; register a `PatternDefinition` only when you need custom tile geometry.
 
-This example defines cross, registers it through Layout.compile.patterns, and references the same name in fill.shape.
+## Minimal complete result
+
+This example defines a `cross` pattern, registers it through `<Layout compile={{ patterns }}>`, and references it by name in `style.fill`. Open the source to inspect the complete definition and consumption loop.
 
 <ComponentPreview files="custom-pattern-basic" size="sm" />
 
-React uses `compile={{ patterns: [cross] }}`. Vanilla supplies `compile: { patterns: [cross] }` to mount / compileToScene. Core uses CompileOptions.patterns. Definitions belong to host configuration; emit functions cannot enter IR.
+## Define the capability
 
-## Control the period
+Import `definePattern` from `@retikz/core`. Supply a `name`, optional `defaultSize`, and `emit`. `emit` receives resolved size, color, and line styles and returns `ScenePrimitive` geometry in tile-local coordinates.
 
-Returning a geometry iterable keeps context.size as the period. Return `{ tileSize, motif }` when final period differs from base spacing; tileSize must be finite and positive. Use context.round for consistent precision.
+`defaultSize` must be a finite positive number. `definePattern` checks it when the definition is created and throws immediately for invalid values. When supplying a definition object directly, the author is responsible for meeting the same constraint.
+
+### Control the period
+
+Returning a geometry iterable keeps `context.size` as the period. Return `{ tileSize, motif }` when the final period differs from base spacing; `tileSize` must be finite and positive. Use `context.round` for consistent coordinate precision.
 
 <ComponentPreview
   files={['custom-pattern-size', 'custom-pattern-size.preview.tsx']}
@@ -26,24 +32,84 @@ Returning a geometry iterable keeps context.size as the period. Return `{ tileSi
   defaultSourceFile="custom-pattern-size.preview.tsx"
 />
 
+## Inject and use
+
+React uses `<Layout compile={{ patterns }}>`; Vanilla supplies `compile.patterns` to `mountSceneView` or `compileToScene`; Core uses `CompileOptions.patterns`. Definitions belong to host configuration and never enter IR.
+
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React">
+
+```tsx
+import { Layout, Node } from '@retikz/react';
+import { cross } from './cross-pattern';
+
+<Layout compile={{ patterns: [cross] }}>
+  <Node
+    position={[0, 0]}
+    layout={{ minimumSize: 80 }}
+    style={{ fill: { kind: 'pattern', shape: 'cross', color: 'steelblue', size: 12 } }}
+  />
+</Layout>;
+```
+
+</DocTab>
+<DocTab value="vanilla" label="Vanilla">
+
+```ts
+import { node, scene } from '@retikz/vanilla';
+import { mountSceneView } from '@retikz/vanilla/dom';
+import { cross } from './cross-pattern';
+
+const input = scene({
+  children: [
+    node({
+      position: [0, 0],
+      layout: { minimumSize: 80 },
+      style: { fill: { kind: 'pattern', shape: 'cross', color: 'steelblue', size: 12 } },
+    }),
+  ],
+});
+const view = mountSceneView(document.getElementById('diagram')!, input, {
+  compile: { patterns: [cross] },
+});
+// Call when removing the host.
+// view.dispose();
+```
+
+</DocTab>
+</DocTabs>
+
 ## Errors and limitations
 
-Names must exist in the active compile registry. Tiles reuse ScenePrimitive geometry, measured text, animation, and finite nested content. DOM objects, functions, and unmeasured text are not valid primitives. Pattern output must not carry `resources`, `clipRef`, or `resourceRef`; violations fail at the output boundary. Register the Pattern and select it through input `fill` / `stroke`; the compiler creates the resource. Typed definition authors are responsible for the primitive contract, and emit failures preserve their original cause.
+Names must exist in the active compile registry. Tiles reuse `ScenePrimitive` geometry, measured text, animation, and finite nested content. DOM objects, functions, and unmeasured text are not valid primitives. Pattern output must not carry `resources`, `clipRef`, or `resourceRef`; violations fail at the output boundary. Register the Pattern and select it through input `fill` / `stroke`; the compiler creates the resource. Typed definition authors are responsible for the primitive contract, and `emit` failures preserve their original cause.
 
-Resource animations share the scene clock with independent playback origins per host. Tiles within one host share playback state. Local ids do not create independent update nodes, and tiles do not create separate hit targets. Custom definitions consume background, directional styles, and cycles explicitly; receiving these fields does not make the compiler draw them automatically.
+Resource animations share the scene clock with independent playback origins per host. Tiles within one host share playback state. Local `id`s do not create independent update nodes, and tiles do not create separate hit targets. Custom definitions consume `background`, directional styles, and cycles explicitly; receiving these fields does not make the compiler draw them automatically.
 
 ## Related props
 
-These are the entries used here; see the full declarations in [API](/kernel/visual/style/reference).
+These are the core entries for defining and injecting custom patterns. See the [API reference](/kernel/visual/style/reference#patterns) for the complete contract.
 
 <ComponentProps
   items={[
     {
+      name: 'definePattern',
+      kind: 'function',
+      type: '(def: PatternDefinition) => PatternDefinition',
+      description: 'Validates static constraints such as `defaultSize` and returns a registrable pattern definition.',
+    },
+    {
+      name: 'PatternDefinition',
+      kind: 'type',
+      type: 'PatternDefinition',
+      description:
+        'Supplies `name`, optional `defaultSize`, and `emit(context)`, returning a motif iterable or `{ tileSize, motif }`.',
+    },
+    {
       name: 'compile.patterns',
       kind: 'property',
-      type: 'Array<PatternDefinition>',
+      type: 'ReadonlyArray<PatternDefinition>',
       description:
-        'Each definition supplies name, optional defaultSize, and emit(context), returning a motif iterable or { tileSize, motif }.',
+        'Injects pattern definitions in React `<Layout compile>`, Vanilla `mountSceneView` / `compileToScene`, or Core.',
     },
   ]}
 />
@@ -52,9 +118,16 @@ These are the entries used here; see the full declarations in [API](/kernel/visu
 
 <LinkedSections
   items={[
-    { title: 'pattern · Patterns', url: '/kernel/visual/style/pattern' },
-    { title: 'Implementation', url: '/kernel/visual/style/mechanism#pattern-patterns' },
-    { title: 'API reference', url: '/kernel/visual/style/reference' },
-    { title: 'API Reference', url: '/kernel/visual/style/reference#patterns' },
+    { title: 'Patterns', description: 'Built-in lines, dots, and grid patterns', url: '/kernel/visual/style/pattern' },
+    {
+      title: 'Implementation',
+      description: 'Understand pattern resource reuse and tile compilation',
+      url: '/kernel/visual/style/mechanism#patterns',
+    },
+    {
+      title: 'API reference',
+      description: 'Look up pattern fields, type definitions, and schemas',
+      url: '/kernel/visual/style/reference#patterns',
+    },
   ]}
 />

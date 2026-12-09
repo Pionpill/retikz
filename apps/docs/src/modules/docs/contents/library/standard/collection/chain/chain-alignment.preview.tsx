@@ -14,7 +14,9 @@ export type ChainPreviewValues = {
 export const renderChainPreview = (values: ChainPreviewValues) => (
   <Layout>
     <Chain
-      skeleton={{ items: ['A', { branches: [values.upperSteps === '3' ? ['B', 'C', 'D'] : ['B', 'C'], ['E']] }, 'F'] }}
+      skeleton={{
+        items: ['A', { branches: [values.upperSteps === '3' ? ['B', 'C', 'D'] : ['B', 'C'], ['Check']] }, 'F'],
+      }}
       layout={{
         direction: values.direction,
         branchAlign: values.align === 'main' ? { branch: 0 } : values.align,

@@ -124,7 +124,7 @@ export const defineFlowBasicControlContract = (copy: FlowBasicControlCopy) => {
             id: FlowBasicControlId.FormMaxTextWidth,
             label: copy.formMaxTextWidthLabel,
             defaultValue: 160,
-            min: 80,
+            min: 30,
             max: 240,
             step: 10,
           },

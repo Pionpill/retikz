@@ -35,6 +35,7 @@ export const arrayStylesI18n = {
     bold: '粗体',
     textColor: '文字颜色',
     override: '突出 B1 格',
+    presetContentFit: '按内容撑开',
   },
   en: {
     title: 'Array styles and dimensions',
@@ -69,5 +70,6 @@ export const arrayStylesI18n = {
     bold: 'Bold',
     textColor: 'Text color',
     override: 'Highlight cell B1',
+    presetContentFit: 'Content fit',
   },
 } satisfies Record<Lang, Record<string, string>>;

@@ -27,11 +27,25 @@ const createControls = (lang: Lang) => {
             ],
           },
           {
+            kind: 'range',
+            id: 'cornerRadius',
+            label: i18n.cornerradius,
+            defaultValue: 12,
+            min: 0,
+            max: 40,
+            step: 2,
+            visibleWhen: { controlId: 'actionKind', oneOf: ['rectangle'] },
+          },
+        ],
+      },
+      {
+        visibleWhen: { controlId: 'actionKind', oneOf: ['fold'] },
+        controls: [
+          {
             kind: 'select',
             id: 'via',
             label: i18n.via,
             defaultValue: '-|',
-            visibleWhen: { controlId: 'actionKind', oneOf: ['fold'] },
             options: [
               { value: '-|', label: i18n.horizontalThenVertical },
               { value: '|-', label: i18n.verticalThenHorizontal },
@@ -48,16 +62,6 @@ const createControls = (lang: Lang) => {
             max: 1,
             step: 0.05,
             visibleWhen: { controlId: 'via', oneOf: ['-|-', '|-|'] },
-          },
-          {
-            kind: 'range',
-            id: 'cornerRadius',
-            label: i18n.cornerradius,
-            defaultValue: 12,
-            min: 0,
-            max: 40,
-            step: 2,
-            visibleWhen: { controlId: 'actionKind', oneOf: ['rectangle'] },
           },
         ],
       },

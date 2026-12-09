@@ -6,6 +6,8 @@ export const demoI18n = {
     basis: '各项基础尺寸',
     grow: '第一项伸展系数',
     shrink: '第二项收缩系数',
+    presetGrow: '盈余伸展',
+    presetShrink: '不足收缩',
   },
   en: {
     title: 'Item allocation',
@@ -13,5 +15,7 @@ export const demoI18n = {
     basis: 'Item basis',
     grow: 'First growth weight',
     shrink: 'Second shrink weight',
+    presetGrow: 'Surplus growth',
+    presetShrink: 'Tight shrink',
   },
 } as const;

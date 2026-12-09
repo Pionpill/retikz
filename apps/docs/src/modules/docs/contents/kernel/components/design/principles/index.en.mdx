@@ -9,17 +9,17 @@ retikz separates describing a drawing, supplying capabilities, and executing out
 
 Start with two stable artifacts: **IR is the description boundary, and Scene is the execution boundary**. React JSX and Vanilla `InputScene` data converge through one normalization flow, while validated external IR enters compilation directly. Core outputs Scene rather than SVG strings, DOM objects, or Canvas pixels.
 
-<ComponentPreview files="principles-packages" size="md" hideCode />
+Trace the solid main path (author input → IR → compilation → Scene → backend) and the dashed entry where the optional TeX lowerer plugs in:
 
-Solid arrows trace author input through IR and compilation to Scene and rendering. The dashed arrow shows where the optional TeX lowerer enters compilation.
+<ComponentPreview files="principles-packages" mode="simple" type="flow" />
 
-See [Layers · Packages](/kernel/components/design/layers#packages) for all nine Kernel packages and their responsibilities. The figure shows the main input-to-rendering path, not every dependency.
+See [Layers · Packages](/kernel/components/design/layers#packages) for all eight Kernel packages and their responsibilities. The figure shows the main input-to-rendering path, not every dependency.
 
 ## Built-ins and extensions share one path
 
-Extensible capabilities do not use a built-in switch followed by an extension patch. Each capability begins with an `XxxDefinition` protocol. Built-in items and custom items created with `defineXxx(...)` enter one effective registry, after which compile looks up and consumes both through the same key path.
+Extensible capabilities do not use a built-in switch followed by an extension patch. Each capability begins with an `XxxDefinition` protocol. Built-in items and custom items created with `defineXxx(...)` enter one effective registry, after which compile looks up and consumes both through the same key path:
 
-<ComponentPreview files="principles-registry" size="md" hideCode />
+<ComponentPreview files="principles-registry" mode="simple" type="flow" />
 
 “Built-ins and extensions are first-class” means three concrete things:
 
@@ -33,11 +33,11 @@ Built-ins register first and custom items follow. Registry construction rejects 
 
 Capabilities that only change authoring notation without adding drawing semantics belong to [Sugar](/kernel/components/design/sugar). Equivalent expressions and expansion constraints are explained there.
 
-Once the overall framework is clear, decide whether a request changes authoring ergonomics, shared drawing semantics, a high-level domain model, a replaceable compile strategy, or backend runtime behavior. Design from that first owner.
+Once the overall framework is clear, decide whether a request changes authoring ergonomics, shared drawing semantics, a high-level domain model, a replaceable compile strategy, or backend runtime behavior, and design from that first owner (arrows point to the first owner; the second line lists common implementation anchors):
 
-<ComponentPreview files="principles-placement" size="lg" hideCode />
+<ComponentPreview files="principles-placement" mode="simple" type="flow" />
 
-Each arrow points to the first owner, while the second line in the node shows common implementation anchors; this does not mean only one package can change. One capability may need authoring, contract, compile, and runtime wiring, but each semantic layer has one source of truth.
+One capability may need authoring, contract, compile, and runtime wiring, but each semantic layer has one source of truth.
 
 | Request signal                 | First owner             | Boundary failure                       |
 | ------------------------------ | ----------------------- | -------------------------------------- |
@@ -82,12 +82,10 @@ When a subpackage lacks a capability, first decide whether the need is compositi
       description: 'Preserve domain intent and lower high-level nodes',
       url: '/kernel/components/design/composite',
     },
-
     {
-      title: 'Schema',
+      title: 'Layout API Reference',
       description: 'Look up the current IR fields and contracts',
       url: '/kernel/components/layout/reference',
     },
-
-]}
+  ]}
 />

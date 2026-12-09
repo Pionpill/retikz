@@ -35,6 +35,7 @@ export const createPreviewControlContract = (lang: Lang) => {
   return {
     controls,
     canonicalValues: { mode: 'natural', minimum: 70, maximum: 160, childWidth: 220, width: 350 },
+    presets: [{ id: 'minBound', label: text.presetMinBound, values: { childWidth: 50, minimum: 70, maximum: 160 } }],
     relatedApis: ['GridLayout.columns', 'GridLayout.size', 'Node.layout.minimumSize'],
   } satisfies PreviewControlContract;
 };
