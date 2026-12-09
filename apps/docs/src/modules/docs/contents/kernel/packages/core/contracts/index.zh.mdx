@@ -9,7 +9,7 @@ description: 了解 @retikz/core 的内部架构分层、100% 可序列化 IR �
 
 `@retikz/core` 仅依赖 `@retikz/foundation`、`@retikz/math` 与 `zod`，属于环境无关的纯计算包：相同的输入声明与能力配置，在浏览器、Node 与 Worker 中都会产出一致的结果。
 
-包内按单向依赖划分成七个层次：浅灰是最底层的错误与绘图几何工具，橙色突出数据与扩展契约核心，其余中性卡片负责内置能力装配与各编译阶段。
+包内按单向依赖划分成七个层次：浅灰是最底层的错误与绘图几何工具，蓝色突出数据与扩展契约核心，其余中性卡片负责内置能力装配与各编译阶段。
 
 <ComponentPreview files="core-layers" mode="simple" type="flow" />
 
