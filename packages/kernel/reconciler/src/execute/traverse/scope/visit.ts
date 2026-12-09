@@ -168,6 +168,7 @@ export const prepareScopeExecution = (
   const scopeFrame: SubtreeCompileRuntime = {
     context: {
       compositeInput,
+      subtreeContext: frame.context.subtreeContext,
       skipGeometries: skipChildGeometries,
       paintOnly: paintOnly && 'group',
       collectPaintGeometry: !!paintOnly && (needsEnvelope || frame.context.collectPaintGeometry),

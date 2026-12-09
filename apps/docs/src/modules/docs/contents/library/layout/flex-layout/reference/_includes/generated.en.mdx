@@ -124,13 +124,13 @@ The remaining members are inherited from `InputFlexLayoutConfig`, with `'childre
 
 <ApiTable>
 
-| Member                   | Type                                 | Default | Description                                                                      |
-| ------------------------ | ------------------------------------ | ------- | -------------------------------------------------------------------------------- |
-| `children?`              | `ReadonlyArray<InputFlexLayoutItem>` | `[]`    | Authored direct items; omission is treated as an empty list                      |
-| `guides?`                | `LayoutGuides`                       | —       | Runtime guide projection for this instance                                       |
-| `options` (Parameter)    | `FlexLayoutOptions`                  | —       | Container and item input; the input object reference is retained                 |
-| `authoring?` (Parameter) | `unknown`                            | —       | Opaque data retained during normalization; omitted input adds no authoring data  |
-| Returns                  | `InputEmbed<FlexLayoutOptions>`      | —       | An InputEmbed consumed by the layout adapter; creation does not solve the layout |
+| Member                   | Type                                 | Default | Description                                                                            |
+| ------------------------ | ------------------------------------ | ------- | -------------------------------------------------------------------------------------- |
+| `children?`              | `ReadonlyArray<InputFlexLayoutItem>` | `[]`    | Authored direct items; omission is treated as an empty list                            |
+| `guides?`                | `LayoutGuideInput`                   | —       | Guide drawing function or configuration; subtree also applies it to descendant layouts |
+| `options` (Parameter)    | `FlexLayoutOptions`                  | —       | Container and item input; the input object reference is retained                       |
+| `authoring?` (Parameter) | `unknown`                            | —       | Opaque data retained during normalization; omitted input adds no authoring data        |
+| Returns                  | `InputEmbed<FlexLayoutOptions>`      | —       | An InputEmbed consumed by the layout adapter; creation does not solve the layout       |
 
 </ApiTable>
 
@@ -142,7 +142,7 @@ The remaining members are inherited from `InputFlexLayoutConfig`, with `'childre
 export declare const flexLayout: (options: FlexLayoutOptions, authoring?: unknown) => InputEmbed<FlexLayoutOptions>;
 
 export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
-  guides?: LayoutGuides;
+  guides?: LayoutGuideInput;
   children?: ReadonlyArray<InputFlexLayoutItem>;
 };
 ```
@@ -286,7 +286,90 @@ export type LayoutGuides = (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"layoutGuides"} path={"packages/library/layout/src/guides/layout-guides.ts"} startLine={7}>layoutGuides</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutGuideInput"} path={"packages/library/layout/src/guides/contract.ts"} startLine={12}>LayoutGuideInput</ApiSourceLink>
+
+```ts
+export type LayoutGuideInput =
+  | LayoutGuides
+  | Readonly<{
+      draw: LayoutGuides;
+      scope?: 'self' | 'subtree';
+    }>;
+```
+
+#### <ApiSourceLink label={"LayoutGuideOptions"} path={"packages/library/layout/src/guides/contract.ts"} startLine={37}>LayoutGuideOptions</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable>
+
+| Member             | Type                                                                                              | Default | Description                                                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly base?`   | `'all' \| 'none'`                                                                                 | `'all'` | Default visibility baseline for layers not explicitly configured in layers                                                                        |
+| `readonly layers?` | `Partial<Record<LayoutGuideLayer, boolean \| Readonly<{`<br />`color: CssColorValue;`<br />`}>>>` | —       | Per-layer toggle or color override; true uses the instance theme color, false skips the layer, and a color object enables and overrides its color |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type LayoutGuideOptions = Readonly<{
+  base?: 'all' | 'none';
+  layers?: Partial<
+    Record<
+      LayoutGuideLayer,
+      | boolean
+      | Readonly<{
+          color: CssColorValue;
+        }>
+    >
+  >;
+}>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"LayoutGuideLayer"} path={"packages/library/layout/src/guides/contract.ts"} startLine={25}>LayoutGuideLayer</ApiSourceLink>
+
+```ts
+export type LayoutGuideLayer =
+  'padding' | 'margin' | 'gap' | 'distributed' | 'tracks' | 'lines' | 'bounds' | 'slots' | 'position';
+```
+
+#### <ApiSourceLink label={"createLayoutGuides"} path={"packages/library/layout/src/guides/layout-guides.ts"} startLine={11}>createLayoutGuides</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name       | Type / signature     | Description                                                                                                     |
+| ---------- | ---------- | -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Parameters | `options?` | `LayoutGuideOptions` | Layer baseline toggle and per-layer color overrides; omission enables all layers using the instance theme color |
+| Returns    | —          | `LayoutGuides`       | Layout guide drawing function ready to pass to the guides prop                                                  |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const createLayoutGuides: (options?: LayoutGuideOptions) => LayoutGuides;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"layoutGuides"} path={"packages/library/layout/src/guides/layout-guides.ts"} startLine={76}>layoutGuides</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -305,7 +388,9 @@ export type LayoutGuides = (
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const layoutGuides: LayoutGuides;
+export declare const layoutGuides: {
+  (artifact: LayoutArtifact, appearance: Readonly<{ color: CssColorValue }>): ReadonlyArray<IRChild>;
+};
 ```
 
 </DocTab>

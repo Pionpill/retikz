@@ -21,6 +21,13 @@ export const preflightCompositeOutputs = (
   const entriesToConsume: Array<{ used: boolean }> = [];
   const transactionsToConsume: Array<CompositeReplayTransaction> = [];
 
+  const placements = new Set<{ used: boolean }>();
+  const place = (placement: { used: boolean }) => {
+    if (placement.used || placements.has(placement))
+      throw createContractViolationError(owner.label + ' cannot place the same bound child more than once.');
+    placements.add(placement);
+  };
+
   const visitHandle = (handle: unknown): void => {
     if (handle === null || typeof handle !== 'object') {
       throw createContractViolationError(`${owner.label} received an invalid or forged output child.`);
@@ -49,6 +56,7 @@ export const preflightCompositeOutputs = (
 
     entriesToConsume.push(entry);
     if (entry.child.kind === 'bound') {
+      place(entry.placement ?? entry);
       preparedOutputs.set(handle, { output: entry.child });
       return;
     }
@@ -90,6 +98,7 @@ export const preflightCompositeOutputs = (
       );
     }
 
+    if (transaction.placement) place(transaction.placement);
     if (transaction.used) {
       throw createContractViolationError(
         `${transaction.owner.label} replay token may be placed at most once and was already replayed.`,
@@ -119,6 +128,7 @@ export const preflightCompositeOutputs = (
   };
 
   for (const output of outputs) if (isCompositeOutputHandle(execution.runtime, output)) visitHandle(output);
+  placements.forEach(placement => (placement.used = true));
   entriesToConsume.forEach(entry => (entry.used = true));
   transactionsToConsume.forEach(transaction => (transaction.used = true));
 

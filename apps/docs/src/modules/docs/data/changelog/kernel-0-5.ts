@@ -468,6 +468,13 @@ export const kernelV05: Release = {
       },
       highlights: [
         {
+          label: { zh: 'Composite 子树上下文', en: 'Composite subtree context' },
+          content: {
+            zh: '用 createCompositeContextKey 创建类型化键，在 compile 中通过 provideContext 和 readContext 向指定子树提供与读取值，不改变 IR 或 Scene。',
+            en: 'Create a typed key with createCompositeContextKey, then use provideContext and readContext during compilation to share values within one subtree without changing IR or Scene.',
+          },
+        },
+        {
           label: { zh: '元素纯绘制与命中', en: 'Paint-only elements and hit testing' },
           content: {
             zh: '元素可用 paintOnly 读取已有几何并绘制，而不发布名称或贡献布局，pointerEvents 可独立禁用命中。',
