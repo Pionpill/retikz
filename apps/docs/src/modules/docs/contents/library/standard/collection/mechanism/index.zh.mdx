@@ -5,7 +5,7 @@ description: 了解 Collection 内部通用的输入解析、Cell 测量、布�
 
 Array、Map、Matrix、Stack、Queue 和 Chain 通过共享的 Cell 描述、测量与回放逻辑处理单格内容，再按各自结构完成排布。Tree 属于同一集合家族，但直接测量文字 Node 并排列子树；本文最后单独说明这条处理路径。本页沿这条通用处理链，解释内容如何进入格子，以及格子尺寸变化时，内容为什么仍能保持原来的大小。
 
-本文从一个集合的 Source IR 进入编译回调开始，追踪到编译子项与布局分配边界返回为止。React 子项的收集、Vanilla 输入转换，以及最终 SVG / Canvas 绘制不在这条主线内。正文中的 `CanonicalCell`、`MeasuredCell` 等是内部实现锚点，不是需要用户构造的公开输入。
+本文从一个集合的 Source IR 进入编译回调开始，追踪到编译子项与布局分配边界返回为止。React 子项的收集、Vanilla 输入转换，以及最终 SVG / Canvas 绘制不在这条主线内。正文中的 `MeasuredCell`、`CellPlacement` 等是内部实现锚点，不是需要用户构造的公开输入。
 
 ## 整体流程
 
@@ -13,7 +13,7 @@ Array、Map、Matrix、Stack、Queue 和 Chain 通过共享的 Cell 描述、测
 
 下图用 A 和 Bbbb 表示短内容与较长内容，示例内容块分别设为 40 × 24 和 80 × 36。这里的尺寸包含有色矩形区域，并非字形本身的宽高。加上四边各 8 的内边距后，两格各自需要 56 × 40、96 × 52；因此统一宽度为 96，统一高度为 52。观察右侧：灰色格子一样大，有色内容仍保持各自大小。
 
-<ComponentPreview files="array-sizing-figure" size="lg" hideCode type="illustration" />
+<ComponentPreview files="array-sizing-figure" mode="simple" type="illustration" />
 
 这里说明的是自动尺寸：单格显式指定数字宽高时保留该值，使用 `width: 'content'` 时则保留自身所需宽度。后文再展开这些策略。这个例子先建立一个共同前提：**测量内容需要多少空间，与决定最后分配多少空间，是两件事**。
 
@@ -25,7 +25,7 @@ Array、Map、Matrix、Stack、Queue 和 Chain 通过共享的 Cell 描述、测
 
 沿下面的箭头逐行阅读。自然测量与最终分配是两个阶段，回放复用测量阶段保留的结果。
 
-<ComponentPreview files="overview-figure" size="sm" hideCode type="flow" />
+<ComponentPreview files="overview-figure" mode="simple" type="flow" />
 
 后文沿用 A、Bbbb 这组尺寸，依次展开输入解析、单格测量和最终排布。
 
@@ -43,7 +43,7 @@ Array、Map、Matrix、Stack、Queue 和 Chain 通过共享的 Cell 描述、测
 
 下图是三个**独立 Array 实例**的输入字段摘录。数字数据 `[1, 2]`、显式文本 `['1', '2']` 和带标签骨架最终都得到显示 `1`、`2` 的格子；右侧只展开第一格的一部分内部字段。
 
-<ComponentPreview files="inputs-figure" size="lg" hideCode type="illustration" />
+<ComponentPreview files="inputs-figure" mode="simple" type="illustration" />
 
 `data` 的基础值经 `JSON.stringify` 转为显示文本，因此 JSON 字符串会保留引号；显式文本则直接作为文字。空数组、空对象，以及未启用展开的容器，也以 JSON 文本显示。嵌套展开创建的是另一个集合子项，不会把嵌套结构拍平成外层格子。
 
@@ -60,7 +60,7 @@ Cell 是集合内部共享的单格描述。它可以没有内容，也可以承
 
 下图左侧展示字段职责，右侧用 padding 展示优先级。四个候选同时存在时采用单格的 4；只有当前层缺省才继续向下查找。
 
-<ComponentPreview files="cell-figure" size="md" hideCode type="illustration" />
+<ComponentPreview files="cell-figure" mode="simple" type="illustration" />
 
 `resolveCell` 按“集合整体 → Map 键值角色 → 单格”的覆盖顺序合并显式字段，最后补缺省字段。字体按子字段合并，局部只改字号不会抹掉已继承的字族；padding 选出有效值后才展开成上、右、下、左四个数值。Map 的键还有较深的默认填充，但它是最低优先级默认，不会覆盖显式配置。
 
@@ -78,7 +78,7 @@ Array 将 Cell 排成序列，Map 将两个 Cell 组成键值条目，Matrix 按
 
 图中有色矩形是内容本体，浅灰区域是格子。A 与 Bbbb 都先加四边 8 的内边距；右侧另外给 Bbbb 设置格宽 60，因此单格宽度需求改为 60，而内容宽度仍为 80。
 
-<ComponentPreview files="measurement-figure" size="lg" hideCode type="illustration" />
+<ComponentPreview files="measurement-figure" mode="simple" type="illustration" />
 
 每个轴独立计算。以宽度为例：
 
@@ -99,7 +99,7 @@ $$
 
 继续观察 A：56 × 40、Bbbb：96 × 52 这两个单格需求。图中每个面板都使用相同大小的 A、Bbbb 内容；灰色或深灰色区域显示格子的实际分配。Map 为比较键值列，使用 A/Bbbb、Bbbb/A 两行；Matrix 则重复 A/Bbbb 两行。
 
-<ComponentPreview files="allocation-figure" size="xxl" hideCode type="illustration" />
+<ComponentPreview files="allocation-figure" mode="simple" type="illustration" />
 
 | 集合          | 自动尺寸与位置的决定方式                                                                                           |
 | ------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -119,7 +119,7 @@ $$
 
 下图三处 Bbbb 内容都为 80 × 36。第一格有额外空间，第二格允许左右溢出，第三格在格子轮廓处裁切。格子变窄不会缩放 Bbbb，也不会触发按新宽度重新排版。
 
-<ComponentPreview files="replay-figure" size="md" hideCode type="illustration" />
+<ComponentPreview files="replay-figure" mode="simple" type="illustration" />
 
 内容居中时要同时考虑内边距与测量边界原点。对称 padding 下中心就是格子中心；不对称 padding 会移动内容中心，并将它限制在格子范围内。横向变换为：
 
@@ -136,7 +136,7 @@ $$
 
 下面以 Matrix 为源码阅读入口。整张图处于同一次 `compileMatrix` 调用中：图中的 `compileMatrix` 节点特指测量完成后的轨道汇总与放置阶段，不是再次调用这个函数。它逐格调用共享解析与测量，再把最终位置交给共享输出逻辑。
 
-<ComponentPreview files="pipeline-figure" size="lg" hideCode type="flow" />
+<ComponentPreview files="pipeline-figure" mode="simple" type="flow" />
 
 阅读时先看 `resolveMatrix` 如何保留二维结构，再看 `resolveCell` 如何确定每格配置；回到编译函数追踪 `MeasuredCell[][]` 到 `CellPlacement[]` 的变化，最后读 `compileCells` 内部的 `emitCell`，理解内容如何回放。Array、Map、Stack、Queue 和 Chain 可以沿同样顺序阅读，只替换集合组织与排布部分。
 
@@ -146,7 +146,7 @@ Tree 直接读取 root：字符串生成文字节点，对象保留 children 与
 
 下面的 A、B、C、D 是真实 Node。C 的空子槽参与占位但不输出图形；父节点位于首末直属子节点中心的中点，而不是整棵后代树包络的中点。
 
-<ComponentPreview files="/library/standard/collection/tree/tree-basic" hideCode type="illustration" size="md" />
+<ComponentPreview files="/library/standard/collection/tree/tree-basic" mode="simple" type="illustration" />
 
 编译先测量节点文本与形状，再自底向上汇总子树包络，按层间净距与子树净距放置。每个节点复用测量结果回放；父子连接引用完整节点，由实际路径方向确定轮廓上的连接点。显式 id 指向 Node 自身，不是 Cell 的矩形引用区域。节点形状和长文本的效果见 [Tree 用法](/library/standard/collection/tree)。
 

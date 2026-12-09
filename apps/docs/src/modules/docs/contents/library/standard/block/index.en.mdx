@@ -1,96 +1,79 @@
 ---
-title: Block
-description: Compose a card from drawings and connect to a named section.
+title: Blocks
+description: Compose structured cards and fields freely, or use abstracted code entity presets with explicit section and field ID connections.
 ---
 
-Use a Block to arrange drawings in the order you declare them. No class or workflow model is required. In this example the orange arrow points to the **Output section**, not the outer card.
+`block` provides structured card and code-entity drawing components. The base `Block` family stacks headers, sections, fields, and arbitrary drawings in declaration order with explicit `id` targets at the card, section, and field-line levels. Eight abstracted code entity presets build on top of it so you can declare members, signatures, logic bodies, or module entries directly.
 
-<ComponentPreview files="webhook" size="xl" />
+## Responsibilities at a glance
 
-To draw objects, types, classes, instances, functions, packages, modules, or standalone logic blocks, use the [code entity presets](/library/standard/block#code-entities). They take members, signatures, entry lists, or logic bodies and render using these same Standard Block components.
+| Section                                                    | Members                                                                                               | When to read                                                      |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [Base Block](/library/standard/block/basic)                | `Block`, `BlockHeader`, `BlockContent`, `BlockFooter`, `BlockSection`, `BlockField`, semantic presets | Compose custom cards, regions, field layouts, and ID edges        |
+| [Object / Type](/library/standard/block/object-type)       | `ObjectBlock`, `TypeBlock`                                                                            | Draw concrete object values, type aliases, or interface shapes    |
+| [Class / Instance](/library/standard/block/class-instance) | `ClassBlock`, `InstanceBlock`                                                                         | Draw class definitions, visibility, static members, and instances |
+| [Function / Logic](/library/standard/block/function-logic) | `FunctionBlock`, `LogicBlock`                                                                         | Draw callable signatures, logic bodies, and rule transitions      |
+| [Package / Module](/library/standard/block/package-module) | `PackageBlock`, `ModuleBlock`                                                                         | Draw package dependencies, subpaths, exports, and modules         |
+| [Custom usage](/library/standard/block/custom)             | `defineCodeBlock`, `CodeBlockPropsSchema`, `createCodeBlockContribution`                              | Build domain-specific cards sharing theme tokens and host entries |
+| [API Reference](/library/standard/block/reference)         | React / Vanilla / IR public declarations                                                              | Look up complete prop types, factories, and extension contracts   |
 
-## Sections and content
+## From base blocks to abstracted code entities
 
-Set `note="extends Base"` on Block for a bottom-aligned note beside its direct header title; both the title and note default to start-aligned single-line ellipsis when constrained. The description stays below and wraps with start alignment. Set `hideTitle` on a titled section to keep its surface and padding without the heading.
-
-Header has 6px of bottom padding and Content has 6px of top padding, leaving 12px between their contents when adjacent.
-
-Header accepts drawings in `prefix` and `suffix`, before and after its main content. Omitted slots take no space. Header top-aligns both slots with the main content by default. The prefix defaults to 14px text and an 8px corner radius. Suffix labels use 12px text, a 4px corner radius, and padding of 2px vertically and 4px horizontally. Both slots have no outline and use the Block's `color` (blue `#2563eb` by default) for text and a 12%-opacity background.
-
-Content, Footer and Section can be omitted, repeated or reordered. Ordinary drawings can be children directly. `BlockInputSection`, `BlockOutputSection`, `BlockLogicSection`, `BlockConstructorSection`, `BlockMethodSection` and `BlockPropertySection` are styled sections: use `title` to override the heading, `summary` for inline content, and children for the body. BlockField accepts an optional `label` and a required `value`. Both accept a string or text options with a required `text`, such as `{ text: 'POST', style: { font: { weight: 600 } } }`. Only supplied properties override the defaults. Use `layout.maxTextWidth` to limit text wrapping; drawings are not field values.
-
-Labeled row fields split the available width after the gap (default 8px for `row`, 2px for `column`) `1:2` horizontally by default (one third for the label, two thirds for the value), and both label and value default to start-aligned single-line ellipsis under a width constraint (pass `layout: { textWrap: 'wrap' }` to opt back into wrapping). Set `columnRatio={[1, 1]}` to share the width equally, or set `fieldDirection="column"` on a section (or `direction="column"` on a field) to stack the label above the value. `BlockMethodSection` and `BlockConstructorSection` default to `fieldDirection="column"`, and sections with `fieldDirection="column"` default to a 6px child gap instead of 4px (overridable via `gap`). Stacked column fields and unlabeled single-column fields wrap with start alignment by default. Section settings apply only to direct fields and can be overridden per field. Without an external width constraint, content determines the natural size without truncating either column. Omit the label to give the value the entire row with no column gap.
-
-BlockTitle defaults to 14px and a weight of 600. Section headings, field labels and string values default to 14px. Headings and labels use `gray` and are not bold by default. Field values retain their own color and style. A section also accepts `footnote` to place a 12px gray note after its children.
-
-## Connect by ID
-
-Give the section a unique visible ID, e.g. `id="payload"`, then target `{ id: 'payload', anchor: 'right' }`. The same reference follows the section when it is reordered. To connect to the whole card, target `webhook` instead. IDs inside a local namespace stay local. No port declaration or dotted path is needed.
-
-Give a field an ID such as `payloadField`. The teal paths use `{ id: 'payloadField', anchor: 'in' }` and `anchor: 'out'` at horizontal distances beyond the field edges inherited from the direct section’s padding (8px padding moves each end outward by 8px). A standalone field defaults to zero; set `anchorOutset={{ left: 4, right: 8 }}` to override the distances. The ends remain level with the first laid-out line of the label and value respectively. Without a label both follow the value. Ordinary `left` and `right` still target the middle of the full edge.
-
-## Without JSX
-
-Import lower-case builders from `@retikz/standard-vanilla/block` to collect providers automatically. Direct builders from `@retikz/standard/block` produce serializable Block IR. Each component has its own `type`, such as `block` for the shell and `blockSection` for a section. Ordered `children` arrays express nesting; explicit IDs stay on their nodes. Only compilation lowers these to Surface, Flex, Grid and Node. For direct compilation register the definitions in `blockDefinitions` along with `surfaceDefinition`, `gridLayoutDefinition`, `flexLayoutDefinition` and `pathClipDefinition`. Named field connections use a Standard shape: include `blockFieldShape` in `shapes` for direct compilation. Vanilla and React register it automatically.
-
-```ts
-import { block, blockInputSection, blockOutputSection } from '@retikz/standard-vanilla/block';
-
-const card = block({
-  id: 'webhook',
-  children: [blockInputSection({ summary: 'start_time' }), blockOutputSection({ id: 'payload', summary: 'JSON' })],
-});
-```
-
-The card above produces the following IR. Both input and output presets are ordinary sections:
-
-```json
-{
-  "namespace": "standard",
-  "type": "block",
-  "id": "webhook",
-  "children": [
-    { "namespace": "standard", "type": "blockSection", "title": "Input", "summary": "start_time" },
-    { "namespace": "standard", "type": "blockSection", "id": "payload", "title": "Output", "summary": "JSON" }
-  ]
-}
-```
-
-## Code entities
-
-Use these components for code diagrams instead of hand-authoring headers and fields. Each persists as a distinct Standard schema and compiles to a [Standard Block](/library/standard/block) with the same layout and connection behavior.
+This example places `TypeBlock`, `ClassBlock`, and `FunctionBlock` side by side. Each preset has its own serializable schema and expands into base `Block`, section, and field primitives at compile time, sharing the same layout, color theme, and `in`/`out` field anchoring.
 
 <ComponentPreview files="code-entities" size="xl" />
 
-| Component       | Represents                                                         | Optional sections in default order                                           | Default color |
-| --------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ------------- |
-| `ObjectBlock`   | Concrete object and current values                                 | templates, attributes, methods                                               | Blue          |
-| `TypeBlock`     | Type alias, union or structural declaration                        | templates; definition or attributes, methods                                 | Blue          |
-| `ClassBlock`    | Class declaration                                                  | templates, attributes, staticAttributes, constructor, methods, staticMethods | Green         |
-| `InstanceBlock` | Instance state, optionally qualified by `className`                | templates, attributes, constructors, methods                                 | Green         |
-| `FunctionBlock` | Function signature and logic                                       | templates, params, body, returns                                             | Orange        |
-| `LogicBlock`    | Standalone logic, rules, or state transitions                      | body                                                                         | Purple        |
-| `PackageBlock`  | Distribution package with dependencies, entries, modules & exports | dependencies, entries, modules, exports                                      | Purple        |
-| `ModuleBlock`   | Standalone exportable sub-module, folder, or sub-entry             | imports, modules, exports, internals                                         | Purple        |
-
-A type block has two forms. For an expression, write `<TypeBlock name="UserId" definition="string" />`. For a structure, list attributes and methods. Both forms support templates; when supplying `definition`, omit both structural fields, even empty arrays.
-
-`PackageBlock` and `ModuleBlock` share the purple accent (`#7c3aed`) and are distinguished by their `Package` and `Module` header suffixes. Neither accepts `templates`; use `note` (for example `note="v0.1.0"`) for version or layer annotations. On `PackageBlock`, `entries` lists concrete subpath entries or entry modules, `modules` lists exportable sub-modules whose own exports can be expanded in dedicated `ModuleBlock` cards, and `exports` lists the package-level exports. Every section on both entities accepts strings or `{ id?, name, value?, direction? }` records: omitting `value` renders a single-column row, supplying `value` renders a two-column `BlockField`, and an explicit `id` exposes first-line `anchor: 'in'` / `'out'` connectors.
-
-All eight entities forward the Standard Block `note`, such as `note="extends Base"` or `note="v0.1.0"`, beside the title with bottom alignment. Override default section headings with `sectionTitles={{ body: 'Logic' }}`, or append a 12px gray bottom note with `sectionFootnotes={{ body: 'Note: delegated helper' }}`. Set `hiddenSectionTitles` to true for all headings, or pass a list such as `['templates']` to hide only those headings. Omitting the option hides Templates on symbol-level entities and Constructor on classes. A single-section `LogicBlock` also hides its default body heading unless `sectionTitles.body` is set. Explicit false shows all headings. Section contents, padding, backgrounds and IDs remain intact.
-
-Only `name` is required. Empty sections take no space. Use `sectionOrder={['methods', 'attributes']}` to move those sections first, or `color` to override the accent. Use `templates` for generic parameters or bindings. The `body` on `FunctionBlock` and `LogicBlock` does not execute code and accepts three forms: a single text string, an ordered array mixing strings, structured `{ id?, label?, value, direction? }` key-value fields, and embedded drawings (strings or omitted `label` render value-only rows while `id` still supports `in`/`out` connectors), or grouped subsections `body={{ sections: [{ id?, title?, hideTitle?, footnote?, fieldDirection?, items }] }}` (`sections` and `items` must be non-empty and expand sequentially at the `'body'` slot in `sectionOrder`; configure `id`, `title`, and `footnote` on each subsection rather than `sectionIds.body`, `sectionTitles.body`, or `sectionFootnotes.body`; omitted `title` always hides the heading while keeping the section surface, titled subsections let `section.hideTitle` override `hiddenSectionTitles`, and omitted `fieldDirection` inherits `sectionFieldDirections.body`).
-
-Supply members as strings or records: `{ name, type, value }` for attributes, `{ name, params, returns }` for methods and `{ params }` for constructors. Parameters support `optional` and `defaultValue`. Class and instance members default to public. All-public members omit markers; if any member is private or protected, every member gets a marker: private `-`, protected `#`, public `+`. Set `showVisibility` to true or false to override this behavior.
-
-A class may supply `constructor={[{ params: ['seed'] }]}`; each overload puts the visibility marker and constructor name in the left column and its parameter list in the right. Alternatively put `{ name: 'constructor', params: ['seed'] }` in `methods` as a regular method. Static attributes and methods use the same input, visibility and links as their non-static counterparts, in separate sections.
-
-Method and constructor sections (`methods`, `staticMethods`, `constructor`, `constructors`) stack vertically by default: the name (with visibility marker) on top and the full signature below. Attributes and function parameters default to horizontal two-column rows, e.g. `limit?` beside `number = 20` (a name alone leaves the right column blank). Override any section with `sectionFieldDirections={{ methods: 'row' }}`. Use `returns={{ fields: [{ id: 'itemsField', name: 'items', type: 'T[]' }] }}` for an object result with an addressable row per field. Strings and `{ id, text }` results still span the whole row.
-
-Name a section with `sectionIds={{ attributes: 'state' }}`, or give a field its own ID with `{ id: 'count', name: 'count', value: 0 }`. Connect from the field with `{ id: 'count', anchor: 'out' }`. Reordering leaves these references intact.
-
-Import the React components from `@retikz/standard-react/block`, or their lower-camel-case factories such as `classBlock` from `@retikz/standard-vanilla/block`. For direct IR, use `createClassBlock` and its peers from `@retikz/standard/block`, or validate JSON against the corresponding schema, such as `ClassBlockSchema`. Register the definitions with `codeEntityContribution`.
-
-## Connecting a card in a Graph
+Any block can participate in edges inside `Layout` or `Graph`: below, the caller on the left connects to the `User` card boundary, while the validator on the right connects directly to the `email` field's `out` anchor:
 
 <ComponentPreview files={['block-connection', 'block-connection.i18n.ts']} size="md" />
+
+Cards, sections, and named fields are all addressed by plain `id` without separate port declarations.
+
+## Choosing the right page
+
+- **Need arbitrary card composition** (webhook nodes, workflow cards, custom slots, or footers): start with [Base Block](/library/standard/block/basic).
+- **Documenting code or architecture contracts**: pick the matching code-entity group (`Object / Type`, `Class / Instance`, `Function / Logic`, or `Package / Module`).
+- **Creating reusable domain cards**: follow [Custom usage](/library/standard/block/custom) to define a custom schema and `Definition`.
+- For arrays, maps, matrices, or trees, see [Collections](/library/standard/collection); for wrapping a single drawing with padding and clipping, see [Surface](/library/standard/presentation/surface).
+
+## Contents
+
+<LinkedSections
+  items={[
+    {
+      title: 'Base Block',
+      description: 'Compose headers, semantic sections, field rows, and explicit ID connections',
+      url: '/library/standard/block/basic',
+    },
+    {
+      title: 'Object / Type',
+      description: 'Represent object snapshots, type aliases, and structural declarations',
+      url: '/library/standard/block/object-type',
+    },
+    {
+      title: 'Class / Instance',
+      description: 'Represent class definitions, visibility, constructors, and instances',
+      url: '/library/standard/block/class-instance',
+    },
+    {
+      title: 'Function / Logic',
+      description: 'Represent function signatures, field returns, and multi-form logic bodies',
+      url: '/library/standard/block/function-logic',
+    },
+    {
+      title: 'Package / Module',
+      description: 'Represent package entries, exports, dependencies, and module boundaries',
+      url: '/library/standard/block/package-module',
+    },
+    {
+      title: 'Custom usage',
+      description: 'Extend custom structured blocks with defineCodeBlock',
+      url: '/library/standard/block/custom',
+    },
+    {
+      title: 'API Reference',
+      description: 'Look up all Block family components, factories, and contracts',
+      url: '/library/standard/block/reference',
+    },
+  ]}
+/>

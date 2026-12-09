@@ -9,22 +9,41 @@ description: 连接文字和图形，以有序分叉与汇合展示串并联结�
 
 [安装与首次渲染](/library/standard/get-start)后，从 collection 入口导入。最小链只需提供 items。
 
-<ComponentPreview files="chain-basic" size="sm" />
+<ComponentPreview files="chain-basic" hideCode size="sm" />
 
-<DocTabs defaultValue="react">
-<DocTab value="react" label="React + JSX">
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
 
 ```tsx
 import { Layout } from '@retikz/react';
 import { Chain } from '@retikz/standard-react/collection';
 
-<Layout>
-  <Chain items={['A', 'B', 'C']} />
-</Layout>;
+export const Example = () => (
+  <Layout>
+    <Chain items={['A', 'B', 'C']} />
+  </Layout>
+);
 ```
 
 </DocTab>
-<DocTab value="vanilla" label="Vanilla API">
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { pathClipDefinition } from '@retikz/extension';
+import { Layout } from '@retikz/react';
+import { chainDefinition } from '@retikz/standard/collection';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [{ namespace: 'standard', type: 'chain', items: ['A', 'B', 'C'] }],
+};
+export const Example = () => <Layout ir={ir} composites={[chainDefinition]} clips={[pathClipDefinition]} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
 
 ```ts
 import { chain } from '@retikz/standard-vanilla/collection';
@@ -32,19 +51,32 @@ import { compileToScene, scene, renderToSvg } from '@retikz/vanilla';
 
 const compileResult = compileToScene(scene({ children: [chain({ items: ['A', 'B', 'C'] })] }));
 const svg = renderToSvg(compileResult.scene);
+console.log(svg);
 ```
 
 </DocTab>
-<DocTab value="ir" label="Source IR">
+<DocTab value="vanilla-ir" label="Vanilla + IR">
 
-```json
-{ "namespace": "standard", "type": "chain", "items": ["A", "B", "C"] }
+```ts
+import type { IRScene } from '@retikz/core';
+import { pathClipDefinition } from '@retikz/extension';
+import { chainDefinition } from '@retikz/standard/collection';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [{ namespace: 'standard', type: 'chain', items: ['A', 'B', 'C'] }],
+};
+const compileResult = compileToScene(ir, { compile: { composites: [chainDefinition], clips: [pathClipDefinition] } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
 ```
-
-直接 IR 注册 chainProvider 及 pathClipProvider；嵌套内容提供自己的依赖，data 展开还需 arrayProvider、mapProvider。
 
 </DocTab>
 </DocTabs>
+
+直接 IR 使用 `data` 展开时还需注册 `arrayDefinition` 与 `mapDefinition`（或统一通过 `compile.providers` 传入对应 `*Provider`），显式嵌套内容提供自身依赖。
 
 ## 基础用法
 
@@ -101,7 +133,7 @@ Chain
 └── ChainCell
 ```
 
-ChainCell 的 text 与唯一图形 children 互斥，都省略表示空单元。ChainBranch 只分组，不绘制边框。items 属性用于文字，复杂图形使用 children；Vanilla 的 items.content 则接受 drawable 输入。
+ChainCell 的 `text` 与唯一图形子项（`children`）互斥，都省略表示空单元。ChainBranch 只分组，不绘制边框。items 属性用于文字，复杂图形使用 children；Vanilla 的 items.content 则接受 drawable 输入。
 
 下面通过 Matrix 作为一个单元，并在另一条支路再次分叉。示例将宽度设为 64，固定尺寸默认裁切；auto 尺寸按内容测量，内容始终不缩放。overflow visible 可让内容超出单元，但不会触发自动避障。
 
@@ -160,7 +192,7 @@ ChainCell 的 text 与唯一图形 children 互斥，都省略表示空单元。
 
 下图使用同一组内容，较长的 Bbbbbbbb 让两种居中的区别可见。观察下方 E 与上方 C 的位置：两图都使用 `justify="center"` 和 `branchAlign="center"`。
 
-<ComponentPreview files="branch-layout-figure" size="sm" hideCode type="illustration" />
+<ComponentPreview files="branch-layout-figure" mode="simple" type="illustration" />
 
 - `independent` 先按各格尺寸独立排布，再将较短支路放到最大支路宽度的中央；E 不必对齐 C。
 - `steps` 先按步骤序号汇总各支路的最大尺寸，形成共享轨道，再把各块居中放入对应轨道。上方有三个步骤、下方只有一个时，E 使用第二条轨道，因此与 C 对齐；只有两个步骤时，居中取前一条轨道，剩余空轨道留在末端。轨道分配不会强行拉宽单元格本身。
@@ -171,7 +203,7 @@ ChainCell 的 text 与唯一图形 children 互斥，都省略表示空单元。
 
 布局阶段把前一块的每个出口与后一块的每个入口配对。它只记录两端单元格的引用、连接配置及必要的自动通道比例；块继续平移时，端点仍引用同一布局对象，不维护随位置变化的折线点列。下图沿用 A 进入两条分支的例子：
 
-<ComponentPreview files="connection-compile-figure" size="xs" hideCode type="flow" />
+<ComponentPreview files="connection-compile-figure" mode="simple" type="flow" />
 
 所有位置确定后，编译入口用单元格的最终分配边界创建私有矩形引用节点，再将每条连接转为普通 Core Path。节点与路径位于独立命名空间内，路径通过 id 引用整个矩形，因此未显式提供 cell id 也能连接，不会固定某一侧的 anchor。内部内容比单元格窄时，连接仍以分配边界为准。
 
@@ -180,3 +212,16 @@ ChainCell 的 text 与唯一图形 children 互斥，都省略表示空单元。
 ## API 参考
 
 {/* @include library/standard/collection/chain/generated */}
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    { title: 'collection · 集合', description: '对比七种集合组件的适用场景', url: '/library/standard/collection' },
+    {
+      title: '实现原理',
+      description: '了解单元格共享测量、分配与回放流程',
+      url: '/library/standard/collection/mechanism',
+    },
+  ]}
+/>

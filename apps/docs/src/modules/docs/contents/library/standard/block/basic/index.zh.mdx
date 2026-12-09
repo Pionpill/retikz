@@ -1,0 +1,302 @@
+---
+title: Block · 基础结构块
+description: 用 Block、分区、字段和语义预设自由组合结构化卡片，并按显式 id 连接分区或字段首行。
+---
+
+`Block` 按声明顺序堆叠标题区、内容区、语义分区、字段行或任意绘图，适合构建工作流节点、接口卡片与自定义契约图。8 种代码实体预设在编译时都展开为这里的基础组件。
+
+## 接入方式
+
+完成[安装与首次渲染](/library/standard/get-start)后，从 `/block` 子入口选择宿主（下方预览展示四个等价示例的共同输出）。React 与 Vanilla 自动注册 Block 与其底层依赖；直接编译 IR 时需安装 `@retikz/standard`、`@retikz/layout` 与 `@retikz/extension`（TypeScript 类型标注 `IRScene` 来自可选的 `@retikz/core`），并传入 `blockDefinitions`（或 `blockProviders`）及底层依赖。
+
+<ComponentPreview files="block-entry" hideCode size="sm" />
+
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+```tsx
+import { Layout } from '@retikz/react';
+import {
+  Block,
+  BlockContent,
+  BlockHeader,
+  BlockInputSection,
+  BlockOutputSection,
+  BlockTitle,
+} from '@retikz/standard-react/block';
+
+export const Example = () => (
+  <Layout>
+    <Block id="webhook" size={{ x: { kind: 'fixed', value: 220 } }}>
+      <BlockHeader>
+        <BlockTitle>Webhook</BlockTitle>
+      </BlockHeader>
+      <BlockContent>
+        <BlockInputSection summary="start_time" />
+        <BlockOutputSection id="payload" summary="JSON" />
+      </BlockContent>
+    </Block>
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { pathClipDefinition } from '@retikz/extension';
+import { flexLayoutDefinition, gridLayoutDefinition } from '@retikz/layout';
+import { Layout } from '@retikz/react';
+import { blockDefinitions, blockFieldShape } from '@retikz/standard/block';
+import { surfaceDefinition } from '@retikz/standard/presentation';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      namespace: 'standard',
+      type: 'block',
+      id: 'webhook',
+      size: { x: { kind: 'fixed', value: 220 } },
+      children: [
+        {
+          namespace: 'standard',
+          type: 'blockHeader',
+          children: [{ namespace: 'standard', type: 'blockTitle', text: 'Webhook' }],
+        },
+        {
+          namespace: 'standard',
+          type: 'blockContent',
+          children: [
+            { namespace: 'standard', type: 'blockSection', title: 'Input', summary: 'start_time' },
+            { namespace: 'standard', type: 'blockSection', id: 'payload', title: 'Output', summary: 'JSON' },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+export const Example = () => (
+  <Layout
+    ir={ir}
+    composites={[...blockDefinitions, surfaceDefinition, flexLayoutDefinition, gridLayoutDefinition]}
+    clips={[pathClipDefinition]}
+    shapes={[blockFieldShape]}
+  />
+);
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import {
+  block,
+  blockContent,
+  blockHeader,
+  blockInputSection,
+  blockOutputSection,
+  blockTitle,
+} from '@retikz/standard-vanilla/block';
+import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    block({
+      id: 'webhook',
+      size: { x: { kind: 'fixed', value: 220 } },
+      children: [
+        blockHeader({ children: [blockTitle({ text: 'Webhook' })] }),
+        blockContent({
+          children: [
+            blockInputSection({ summary: 'start_time' }),
+            blockOutputSection({ id: 'payload', summary: 'JSON' }),
+          ],
+        }),
+      ],
+    }),
+  ],
+});
+const compileResult = compileToScene(input);
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { pathClipDefinition } from '@retikz/extension';
+import { flexLayoutDefinition, gridLayoutDefinition } from '@retikz/layout';
+import { blockDefinitions, blockFieldShape } from '@retikz/standard/block';
+import { surfaceDefinition } from '@retikz/standard/presentation';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      namespace: 'standard',
+      type: 'block',
+      id: 'webhook',
+      size: { x: { kind: 'fixed', value: 220 } },
+      children: [
+        {
+          namespace: 'standard',
+          type: 'blockHeader',
+          children: [{ namespace: 'standard', type: 'blockTitle', text: 'Webhook' }],
+        },
+        {
+          namespace: 'standard',
+          type: 'blockContent',
+          children: [
+            { namespace: 'standard', type: 'blockSection', title: 'Input', summary: 'start_time' },
+            { namespace: 'standard', type: 'blockSection', id: 'payload', title: 'Output', summary: 'JSON' },
+          ],
+        },
+      ],
+    },
+  ],
+};
+const compileResult = compileToScene(ir, {
+  compile: {
+    composites: [...blockDefinitions, surfaceDefinition, flexLayoutDefinition, gridLayoutDefinition],
+    clips: [pathClipDefinition],
+    shapes: [blockFieldShape],
+  },
+});
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+</DocTabs>
+
+## 基础用法
+
+### 组合标题、内容与语义分区
+
+`Block` 的 `Content`、`Footer`、`Section` 均可省略、重复或重排，也可以直接放入普通 Core 图元：
+
+| 部件                              | 职责                                      | 关键默认行为                                                                |
+| --------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------- |
+| `Block`                           | 卡片外框与主题色容器                      | `color` 默认 `#2563eb`；`note` 紧跟直属 `Header` 标题并底部对齐             |
+| `BlockHeader`                     | 标题行，支持 `prefix` / `suffix` 绘图插槽 | 前置插槽 14px / 8px 圆角，后置标签 12px / 4px 圆角，均继承 12% 透明主题色底 |
+| `BlockTitle` / `BlockDescription` | 标题与副说明                              | 标题默认 14px / 600 字重、受限宽度下单行省略；说明默认自动换行              |
+| `BlockContent` / `BlockFooter`    | 主体堆叠区与底部动作行                    | `Header` 底部与 `Content` 顶部内边距各 6px（相邻间隔 12px）                 |
+| `BlockSection`                    | 具名或匿名内容分区                        | 支持 `title`、`hideTitle`、`summary`、`footnote`（12px 灰色附注）           |
+| `BlockField`                      | 单列或两列键值字段行                      | `value` 必填、`label` 可选；两者接受字符串或含 `text` 的文字配置对象        |
+
+六种语义分区是预填默认标题的 `BlockSection`：`BlockInputSection`、`BlockOutputSection`、`BlockLogicSection`、`BlockPropertySection`、`BlockMethodSection` 和 `BlockConstructorSection`。后两者默认采用上下排布（`fieldDirection="column"`，默认行间距由 4px 增至 6px），其余分区默认按 `1:2` 左右分列（扣除 8px 间距后标签占 1/3、值占 2/3）。
+
+在下方交互面板中调整卡片主题色、标题旁注、字段方向、列宽比例、标题显隐与分区附注：
+
+<ComponentPreview
+  files={['block-layout', 'block-layout.preview.tsx']}
+  defaultSourceFile="block-layout.preview.tsx"
+  size="md"
+/>
+
+无 `label` 的单列字段与上下排布字段默认自动换行；固定宽度的左右两列字段默认单行省略，可在文字配置对象中传 `layout` 恢复换行或限制行宽，例如 `value={{ text: 'JSON body from request', layout: { textWrap: 'wrap', maxTextWidth: 95 } }}`。
+
+### 连接到分区与字段
+
+给分区设置作用域内唯一的 `id` 后，外部连线直接引用 `{ id: 'payload', anchor: 'right' }`；移动或重排分区无需改动连线。要连整张卡片则直接引用 Block 的 `id`。
+
+给字段设置 `id` 后，使用 `anchor: 'in'`（左入口）或 `anchor: 'out'`（右出口）对准字段首行中点。直属分区的左右 `padding` 会自动计入外扩距离（例如 `padding` 为 8px 时，入口再向左移 8px、出口向右移 8px）；独立字段默认外扩 0，也可用 `anchorOutset={{ left, right }}` 自定义。
+
+下图中橙色箭头指向 **Output 分区**右缘，青色箭头通过 `in` / `out` 对准折行字段 `payload` 的首行中线：
+
+<ComponentPreview files="block-anchors" size="xl" />
+
+## 扩展用法
+
+### 在 Graph 中连线
+
+Block 同样可以直接放进关系图包 `@retikz/graph-react` 的 `<Graph>` 中，用 `<Relation>` 连接整张卡片或具体字段的 `out` 出口（详见 [Graph](/schematic/graph)）：
+
+<ComponentPreview
+  files={['/library/standard/block/block-connection', '/library/standard/block/block-connection.i18n.ts']}
+  size="md"
+/>
+
+## 错误与限制
+
+- `BlockField` 的 `value` 必填，且 `label` 与 `value` 的对象形式必须包含 `text`，不接受任意绘图节点（如需嵌入绘图，直接作为 `BlockSection` 子项放入）。
+- 设置 `localNamespace`（隔离局部 `id` 作用域）时，卡片内部 `id` 只在该命名空间内可见，外部无法跨命名空间直接引用。
+- 直接编译 IR 时若遗漏 `blockFieldShape`，具名字段的 `in` / `out` 锚点将无法解析。
+
+## 相关属性
+
+完整签名与所有组件声明见 [Block API 参考](/library/standard/block/reference)。
+
+<ComponentProps
+  items={[
+    {
+      name: 'Block.color',
+      kind: 'property',
+      type: 'CssColor',
+      defaultValue: "'#2563eb'",
+      description: 'Block 主题色，驱动直属 BlockHeader 前后插槽的文字与 12% 透明底色。',
+    },
+    {
+      name: 'Block.note',
+      kind: 'property',
+      type: 'string',
+      description: '紧跟直属 BlockHeader 标题的次要旁注，与标题底部对齐。',
+    },
+    {
+      name: 'BlockSection.fieldDirection',
+      kind: 'property',
+      type: "'row' | 'column'",
+      defaultValue: "'row'",
+      description:
+        'BlockSection 直属字段的排布方向；Method 与 Constructor 预设默认使用 column；单个 BlockField 可用 direction 覆盖。',
+    },
+    {
+      name: 'BlockSection.columnRatio',
+      kind: 'property',
+      type: '[number, number]',
+      defaultValue: '[1, 2]',
+      description: '左右两列字段扣除间距后的标签与值宽度比例；单个 BlockField 同样支持覆盖。',
+    },
+    {
+      name: 'BlockSection.hideTitle',
+      kind: 'property',
+      type: 'boolean',
+      defaultValue: 'false',
+      description: '隐藏 BlockSection 标题文字，同时保留分区底色与内边距。',
+    },
+    {
+      name: 'BlockSection.footnote',
+      kind: 'property',
+      type: 'string',
+      description: '附加在 BlockSection 末尾的 12px 灰色说明附注。',
+    },
+    {
+      name: 'BlockField.anchorOutset',
+      kind: 'property',
+      type: '{ left: number; right: number }',
+      description: 'BlockField 具名字段 in / out 锚点相对字段边缘的水平外扩距离；直属分区默认继承左右 padding。',
+    },
+  ]}
+/>
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: 'Object / Type · 对象与类型',
+      description: '用高层预设表达对象快照与类型声明',
+      url: '/library/standard/block/object-type',
+    },
+    { title: '自定义用法', description: '用 defineCodeBlock 封装领域专用卡片', url: '/library/standard/block/custom' },
+    { title: 'API 参考', description: '查询完整 Block 家族类型与工厂声明', url: '/library/standard/block/reference' },
+  ]}
+/>

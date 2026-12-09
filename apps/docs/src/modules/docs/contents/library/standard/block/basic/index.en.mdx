@@ -1,0 +1,312 @@
+---
+title: Base Block
+description: Compose structured cards freely from Block, sections, fields, and semantic presets with explicit section and field-line ID connections.
+---
+
+`Block` stacks headers, content regions, semantic sections, field rows, and arbitrary Core drawings in declaration order. It fits workflow cards, API contract panels, and custom diagram nodes. All eight code entity presets expand into these base primitives during compilation.
+
+## Using this topic
+
+After completing [installation and first render](/library/standard/get-start), import from the `/block` subpath (the preview below shows the output shared by all four forms). React and Vanilla collect Block definitions and layout/clip dependencies automatically; direct IR compilation installs `@retikz/standard`, `@retikz/layout`, and `@retikz/extension` (with optional `@retikz/core` for the `IRScene` type) and registers `blockDefinitions` (or `blockProviders`) plus underlying dependencies.
+
+<ComponentPreview files="block-entry" hideCode size="sm" />
+
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+```tsx
+import { Layout } from '@retikz/react';
+import {
+  Block,
+  BlockContent,
+  BlockHeader,
+  BlockInputSection,
+  BlockOutputSection,
+  BlockTitle,
+} from '@retikz/standard-react/block';
+
+export const Example = () => (
+  <Layout>
+    <Block id="webhook" size={{ x: { kind: 'fixed', value: 220 } }}>
+      <BlockHeader>
+        <BlockTitle>Webhook</BlockTitle>
+      </BlockHeader>
+      <BlockContent>
+        <BlockInputSection summary="start_time" />
+        <BlockOutputSection id="payload" summary="JSON" />
+      </BlockContent>
+    </Block>
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { pathClipDefinition } from '@retikz/extension';
+import { flexLayoutDefinition, gridLayoutDefinition } from '@retikz/layout';
+import { Layout } from '@retikz/react';
+import { blockDefinitions, blockFieldShape } from '@retikz/standard/block';
+import { surfaceDefinition } from '@retikz/standard/presentation';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      namespace: 'standard',
+      type: 'block',
+      id: 'webhook',
+      size: { x: { kind: 'fixed', value: 220 } },
+      children: [
+        {
+          namespace: 'standard',
+          type: 'blockHeader',
+          children: [{ namespace: 'standard', type: 'blockTitle', text: 'Webhook' }],
+        },
+        {
+          namespace: 'standard',
+          type: 'blockContent',
+          children: [
+            { namespace: 'standard', type: 'blockSection', title: 'Input', summary: 'start_time' },
+            { namespace: 'standard', type: 'blockSection', id: 'payload', title: 'Output', summary: 'JSON' },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+export const Example = () => (
+  <Layout
+    ir={ir}
+    composites={[...blockDefinitions, surfaceDefinition, flexLayoutDefinition, gridLayoutDefinition]}
+    clips={[pathClipDefinition]}
+    shapes={[blockFieldShape]}
+  />
+);
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import {
+  block,
+  blockContent,
+  blockHeader,
+  blockInputSection,
+  blockOutputSection,
+  blockTitle,
+} from '@retikz/standard-vanilla/block';
+import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    block({
+      id: 'webhook',
+      size: { x: { kind: 'fixed', value: 220 } },
+      children: [
+        blockHeader({ children: [blockTitle({ text: 'Webhook' })] }),
+        blockContent({
+          children: [
+            blockInputSection({ summary: 'start_time' }),
+            blockOutputSection({ id: 'payload', summary: 'JSON' }),
+          ],
+        }),
+      ],
+    }),
+  ],
+});
+const compileResult = compileToScene(input);
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { pathClipDefinition } from '@retikz/extension';
+import { flexLayoutDefinition, gridLayoutDefinition } from '@retikz/layout';
+import { blockDefinitions, blockFieldShape } from '@retikz/standard/block';
+import { surfaceDefinition } from '@retikz/standard/presentation';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      namespace: 'standard',
+      type: 'block',
+      id: 'webhook',
+      size: { x: { kind: 'fixed', value: 220 } },
+      children: [
+        {
+          namespace: 'standard',
+          type: 'blockHeader',
+          children: [{ namespace: 'standard', type: 'blockTitle', text: 'Webhook' }],
+        },
+        {
+          namespace: 'standard',
+          type: 'blockContent',
+          children: [
+            { namespace: 'standard', type: 'blockSection', title: 'Input', summary: 'start_time' },
+            { namespace: 'standard', type: 'blockSection', id: 'payload', title: 'Output', summary: 'JSON' },
+          ],
+        },
+      ],
+    },
+  ],
+};
+const compileResult = compileToScene(ir, {
+  compile: {
+    composites: [...blockDefinitions, surfaceDefinition, flexLayoutDefinition, gridLayoutDefinition],
+    clips: [pathClipDefinition],
+    shapes: [blockFieldShape],
+  },
+});
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+</DocTabs>
+
+## Basic usage
+
+### Compose headers, content, and semantic sections
+
+`BlockContent`, `BlockFooter`, and `BlockSection` can be omitted, repeated, or reordered, and accept arbitrary Core drawings alongside fields:
+
+| Part                              | Role                                               | Key defaults                                                                                                |
+| --------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `Block`                           | Card container and accent theme                    | `color` defaults to `#2563eb`; `note` sits beside a direct header title aligned at the bottom               |
+| `BlockHeader`                     | Header row with optional `prefix` / `suffix` slots | Prefix uses 14px / 8px radius, suffix uses 12px / 4px radius, both on a 12%-opacity accent background       |
+| `BlockTitle` / `BlockDescription` | Primary heading and secondary text                 | Title defaults to 14px / 600 weight and single-line ellipsis when constrained; description wraps by default |
+| `BlockContent` / `BlockFooter`    | Body stack and action footer                       | Header bottom and Content top each use 6px padding (12px combined gap)                                      |
+| `BlockSection`                    | Named or untitled group                            | Supports `title`, `hideTitle`, `summary`, and `footnote` (12px gray note)                                   |
+| `BlockField`                      | Single-column or two-column text row               | `value` is required, `label` is optional; both accept strings or text config objects with `text`            |
+
+Six semantic presets pre-fill default titles on `BlockSection`: `BlockInputSection`, `BlockOutputSection`, `BlockLogicSection`, `BlockPropertySection`, `BlockMethodSection`, and `BlockConstructorSection`. Method and constructor sections default to stacked layout (`fieldDirection="column"`, increasing child gap from 4px to 6px); other sections default to a `1:2` two-column row after the 8px gap.
+
+Adjust theme color, title note, field direction, column ratio, heading visibility, and footnote interactively below:
+
+<ComponentPreview
+  files={['block-layout', 'block-layout.preview.tsx']}
+  defaultSourceFile="block-layout.preview.tsx"
+  size="md"
+/>
+
+Stacked fields and label-less single-column fields wrap automatically; constrained two-column fields truncate on a single line unless `layout` is set on the text object, such as `value={{ text: 'JSON body from request', layout: { textWrap: 'wrap', maxTextWidth: 95 } }}`.
+
+### Connect to sections and fields
+
+Assign a unique `id` to a section to attach edges directly to `{ id: 'payload', anchor: 'right' }`; reordering sections keeps references intact. Reference the `Block` id to target the whole card.
+
+Assign an `id` to a `BlockField` to attach edges to `anchor: 'in'` (left entry) or `anchor: 'out'` (right exit) aligned to the first-line center. Padding of the direct section is added automatically to the outset (for example, 8px section padding shifts `in` 8px left and `out` 8px right); standalone fields default to 0 and accept `anchorOutset={{ left, right }}`.
+
+Below, the orange arrow targets the **Output section** edge, while teal arrows align via `in` / `out` with the first line of the wrapped `payload` field:
+
+<ComponentPreview files="block-anchors" size="xl" />
+
+## Extended usage
+
+### Connect blocks inside a Graph
+
+Blocks also work directly inside `<Graph>` from `@retikz/graph-react`, allowing `<Relation>` edges to target either the card boundary or a field's `out` anchor (see [Graph](/schematic/graph)):
+
+<ComponentPreview
+  files={['/library/standard/block/block-connection', '/library/standard/block/block-connection.i18n.ts']}
+  size="md"
+/>
+
+## Errors and limitations
+
+- `BlockField.value` is required, and object forms for `label` / `value` must contain `text` rather than arbitrary drawing nodes (place custom drawings directly inside `BlockSection`).
+- When `localNamespace` (local ID scoping) is enabled, internal IDs stay scoped to that namespace and cannot be targeted from outside.
+- Direct IR compilation requires `blockFieldShape` in `shapes` to resolve field `in` / `out` anchors.
+
+## Related props
+
+See the [Block API Reference](/library/standard/block/reference) for full signatures and all part declarations.
+
+<ComponentProps
+  items={[
+    {
+      name: 'Block.color',
+      kind: 'property',
+      type: 'CssColor',
+      defaultValue: "'#2563eb'",
+      description: 'Accent color driving direct BlockHeader prefix/suffix text and 12%-opacity fills.',
+    },
+    {
+      name: 'Block.note',
+      kind: 'property',
+      type: 'string',
+      description: 'Secondary text placed beside a direct BlockHeader title, bottom-aligned.',
+    },
+    {
+      name: 'BlockSection.fieldDirection',
+      kind: 'property',
+      type: "'row' | 'column'",
+      defaultValue: "'row'",
+      description:
+        'Default layout direction for direct fields in a BlockSection; Method and Constructor presets default to column; BlockField.direction overrides per row.',
+    },
+    {
+      name: 'BlockSection.columnRatio',
+      kind: 'property',
+      type: '[number, number]',
+      defaultValue: '[1, 2]',
+      description:
+        'Positive label-to-value width weights for row fields after the gap; BlockField.columnRatio overrides per row.',
+    },
+    {
+      name: 'BlockSection.hideTitle',
+      kind: 'property',
+      type: 'boolean',
+      defaultValue: 'false',
+      description: 'Hide the BlockSection heading text while preserving background and padding.',
+    },
+    {
+      name: 'BlockSection.footnote',
+      kind: 'property',
+      type: 'string',
+      description: 'Secondary 12px gray note shown at the bottom of a BlockSection.',
+    },
+    {
+      name: 'BlockField.anchorOutset',
+      kind: 'property',
+      type: '{ left: number; right: number }',
+      description:
+        'Horizontal outset beyond BlockField edges for in / out anchors; defaults to direct section padding.',
+    },
+  ]}
+/>
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Object / Type',
+      description: 'Express object snapshots and type declarations with code entity presets',
+      url: '/library/standard/block/object-type',
+    },
+    {
+      title: 'Custom usage',
+      description: 'Build domain-specific block cards with defineCodeBlock',
+      url: '/library/standard/block/custom',
+    },
+    {
+      title: 'API Reference',
+      description: 'Look up all Block family types and factories',
+      url: '/library/standard/block/reference',
+    },
+  ]}
+/>

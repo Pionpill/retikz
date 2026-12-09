@@ -1,0 +1,256 @@
+---
+title: Object / Type
+description: Represent concrete object snapshots with ObjectBlock and type aliases or interface structures with TypeBlock.
+---
+
+`ObjectBlock` and `TypeBlock` share the blue accent theme (`#2563eb`) and cover runtime object values and static type contracts respectively. Both support generic templates, structured attributes and methods, and field-level `id` connections.
+
+## Using this topic
+
+After [installation and first render](/library/standard/get-start), import from `/block` (the preview below shows the output shared by all four forms). React and Vanilla collect dependencies automatically; direct IR compilation installs `@retikz/standard` and registers `codeEntityContribution.providers` (`IRScene` type annotation is optional from `@retikz/core`).
+
+<ComponentPreview files="object-type-entry" hideCode size="sm" />
+
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+```tsx
+import { Layout } from '@retikz/react';
+import { ObjectBlock, TypeBlock } from '@retikz/standard-react/block';
+
+export const Example = () => (
+  <Layout>
+    <TypeBlock
+      name="Point"
+      attributes={[
+        { name: 'x', type: 'number' },
+        { name: 'y', type: 'number' },
+      ]}
+    />
+    <ObjectBlock
+      position={[240, 0]}
+      name="origin"
+      attributes={[
+        { name: 'x', value: 0 },
+        { name: 'y', value: 0 },
+      ]}
+    />
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { Layout } from '@retikz/react';
+import { codeEntityContribution, createObjectBlock, createTypeBlock } from '@retikz/standard/block';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    createTypeBlock({
+      name: 'Point',
+      attributes: [
+        { name: 'x', type: 'number' },
+        { name: 'y', type: 'number' },
+      ],
+    }),
+    createObjectBlock({
+      position: [240, 0],
+      name: 'origin',
+      attributes: [
+        { name: 'x', value: 0 },
+        { name: 'y', value: 0 },
+      ],
+    }),
+  ],
+};
+
+export const Example = () => <Layout ir={ir} compile={{ providers: codeEntityContribution.providers }} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { objectBlock, typeBlock } from '@retikz/standard-vanilla/block';
+import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    typeBlock({
+      name: 'Point',
+      attributes: [
+        { name: 'x', type: 'number' },
+        { name: 'y', type: 'number' },
+      ],
+    }),
+    objectBlock({
+      position: [240, 0],
+      name: 'origin',
+      attributes: [
+        { name: 'x', value: 0 },
+        { name: 'y', value: 0 },
+      ],
+    }),
+  ],
+});
+const compileResult = compileToScene(input);
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { codeEntityContribution, createObjectBlock, createTypeBlock } from '@retikz/standard/block';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    createTypeBlock({
+      name: 'Point',
+      attributes: [
+        { name: 'x', type: 'number' },
+        { name: 'y', type: 'number' },
+      ],
+    }),
+    createObjectBlock({
+      position: [240, 0],
+      name: 'origin',
+      attributes: [
+        { name: 'x', value: 0 },
+        { name: 'y', value: 0 },
+      ],
+    }),
+  ],
+};
+const compileResult = compileToScene(ir, { compile: { providers: codeEntityContribution.providers } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+</DocTabs>
+
+## Basic usage
+
+### Compare ObjectBlock and TypeBlock
+
+| Component     | Default badge | Optional sections (default order)                    | Typical use                                                |
+| ------------- | ------------- | ---------------------------------------------------- | ---------------------------------------------------------- |
+| `ObjectBlock` | `Object`      | `templates`, `attributes`, `methods`                 | Concrete object literals, config values, runtime snapshots |
+| `TypeBlock`   | `Type`        | `templates`; `definition` or `attributes`, `methods` | Type aliases, unions, or structural interface shapes       |
+
+Members accept plain strings or structured objects:
+
+- **Attributes** (`attributes`): `{ id?, name, optional?, type?, value? }`, formatting both type and value as `type = value` in a two-column row.
+- **Methods** (`methods`): `{ id?, name, params?, returns? }` or a signature string, defaulting to stacked layout (name above signature).
+
+`TypeBlock` supports two mutually exclusive forms:
+
+- **Expression form**: pass `definition` for aliases or unions (such as `definition="string | number"`).
+- **Structural form**: pass `attributes` and/or `methods`.
+
+Switch between structural and expression forms, toggle templates, hide titles, or reorder sections below; in structural mode, the `size` field connects from `out` to `in` across the two cards:
+
+<ComponentPreview
+  files={['object-type-playground', 'object-type-playground.preview.tsx']}
+  defaultSourceFile="object-type-playground.preview.tsx"
+  size="md"
+/>
+
+## Extended usage
+
+### Section ordering, headings, and field connections
+
+- **Ordering and customization**: empty sections take no space; use `sectionOrder` to promote sections, `sectionTitles` to rename headings, `sectionFootnotes` to add 12px gray notes, and `sectionFieldDirections` to switch individual sections between `'row'` and `'column'`.
+- **Heading visibility**: omitting `hiddenSectionTitles` hides `templates` by default; `true` hides all titles, `false` shows all, and an array hides only the named keys.
+- **IDs and anchors**: assign `sectionIds` to target whole sections or attach `id` to individual attribute rows for `anchor: 'in'` / `'out'` first-line alignment; reordering preserves explicit IDs.
+
+## Errors and limitations
+
+- `TypeBlock.definition` is strictly mutually exclusive with `attributes` and `methods`; when `definition` is set, omit both fields completely (even empty arrays `[]` fail validation).
+- `sectionOrder` must not contain duplicate section keys.
+- `attributes[].value` accepts JSON primitive literals only (`string | number | boolean | null`).
+
+## Related props
+
+See the [Block API Reference](/library/standard/block/reference) for full signatures and schemas.
+
+<ComponentProps
+  items={[
+    {
+      name: 'name',
+      kind: 'property',
+      type: 'string',
+      required: true,
+      description: 'Entity name rendered as the primary header title.',
+    },
+    {
+      name: 'templates',
+      kind: 'property',
+      type: 'Array<string | { id?: string; text: string }>',
+      description: 'Generic parameters or bindings; heading is hidden by default.',
+    },
+    {
+      name: 'definition',
+      kind: 'property',
+      type: 'string',
+      description: 'TypeBlock only; expression-form type definition, mutually exclusive with attributes and methods.',
+    },
+    {
+      name: 'attributes',
+      kind: 'property',
+      type: 'Array<string | { id?: string; name: string; optional?: boolean; type?: string; value?: string | number | boolean | null }>',
+      description: 'Property rows rendered in two columns by default.',
+    },
+    {
+      name: 'methods',
+      kind: 'property',
+      type: 'Array<string | { id?: string; name: string; params?: Array<string | { name: string; optional?: boolean; type?: string; defaultValue?: string | number | boolean | null }>; returns?: string }>',
+      description: 'Method rows rendered stacked (name above signature) by default.',
+    },
+    {
+      name: 'sectionOrder',
+      kind: 'property',
+      type: "Array<'templates' | 'definition' | 'attributes' | 'methods'>",
+      description: 'Sections to display first; remaining non-empty sections follow in default order.',
+    },
+    {
+      name: 'hiddenSectionTitles',
+      kind: 'property',
+      type: 'boolean | Array<SectionKey>',
+      description: 'True hides all headings, false shows all, array hides named keys; defaults to hiding templates.',
+    },
+  ]}
+/>
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Base Block',
+      description: 'Understand underlying Block regions and field anchors',
+      url: '/library/standard/block/basic',
+    },
+    {
+      title: 'Class / Instance',
+      description: 'Add visibility markers, constructors, and static members',
+      url: '/library/standard/block/class-instance',
+    },
+    {
+      title: 'API Reference',
+      description: 'Look up TypeBlockSchema and ObjectBlockSchema',
+      url: '/library/standard/block/reference',
+    },
+  ]}
+/>

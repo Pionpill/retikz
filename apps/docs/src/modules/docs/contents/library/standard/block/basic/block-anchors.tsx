@@ -12,7 +12,7 @@ import {
   BlockTitle,
 } from '@retikz/standard-react/block';
 
-export default function WebhookExample() {
+export default function BlockAnchors() {
   return (
     <Layout>
       <Block id="webhook">

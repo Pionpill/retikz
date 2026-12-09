@@ -110,12 +110,6 @@ export const librarySection: Array<Section> = [
         difficulty: 'beginner',
       },
       {
-        id: 'design',
-        label: 'common.designPhilosophy',
-        difficulty: 'beginner',
-        meta: { pageType: 'concept', audience: 'user', sourceOfTruth: 'runtime' },
-      },
-      {
         id: 'changelog',
         label: 'common.changelog',
         children: [
@@ -170,8 +164,22 @@ export const librarySection: Array<Section> = [
         sidebarGroup: 'common.components',
         meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
         children: [
-          { id: 'custom', label: 'common.customUsage', difficulty: 'advanced' },
-          { id: 'reference', label: 'common.apiReference' },
+          { id: 'basic', label: 'library.standardBlockBasic', difficulty: 'beginner' },
+          { id: 'object-type', label: 'library.standardBlockObjectType', difficulty: 'beginner' },
+          { id: 'class-instance', label: 'library.standardBlockClassInstance', difficulty: 'beginner' },
+          { id: 'function-logic', label: 'library.standardBlockFunctionLogic', difficulty: 'beginner' },
+          { id: 'package-module', label: 'library.standardBlockPackageModule', difficulty: 'beginner' },
+          {
+            id: 'custom',
+            label: 'common.customUsage',
+            difficulty: 'advanced',
+            meta: { pageType: 'extension', audience: 'extension-author', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'reference',
+            label: 'common.apiReference',
+            meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
+          },
         ],
       },
       {

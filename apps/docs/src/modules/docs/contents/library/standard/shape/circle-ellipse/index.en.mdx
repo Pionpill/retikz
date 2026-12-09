@@ -79,18 +79,7 @@ console.log(svg);
 
 ### Choose circle geometry
 
-`<Circle>` / `<Ellipse>` draw a circle / ellipse outline at a position, expanding to an underlying `<Path>`. They fit cases where you know the center and radius, or only have a box.
-
-```tsx
-import { Circle, Ellipse } from '@retikz/standard-react/shape';
-```
-
-```tsx
-<Circle center={[0, 0]} radius={32} style={{ fill: "none" }} />
-<Ellipse center={[0, 0]} radius={{ x: 48, y: 28 }} style={{ fill: "none" }} />
-```
-
-The common form is `center + radius`. If you already have a rectangular area, you can also use `corner1 + corner2` or `box`.
+`Circle` and `Ellipse` draw geometric outlines and expand into an underlying `Path`. The common form is `center + radius`; when you already have a rectangular area, use `corner1 + corner2` or `box`.
 
 | Form                         | Best for                                                   |
 | ---------------------------- | ---------------------------------------------------------- |
@@ -102,6 +91,8 @@ The common form is `center + radius`. If you already have a rectangular area, yo
 | + `fit="contain" \| "cover"` | Fit the circle inside or outside the box                   |
 | + `inset` / `outset`         | Shrink or expand the box before fitting                    |
 | + angles + `closed="sector"` | Draw a partial circle whose arc ends connect to the center |
+
+Here `angles` means supplying any two of `startAngle`, `endAngle`, and `sweepAngle`.
 
 <ComponentPreview files="circle-basic" size="sm" />
 
@@ -133,21 +124,21 @@ The playground places all four input forms against one reference box. Switch con
 
 ## Errors and limitations
 
-Choose exactly one geometry description. Radii, diameters, side lengths and dimensions must be finite and nonnegative. Adjusted boxes must retain positive dimensions. Partial arcs require exactly two of startAngle, endAngle and sweepAngle, preserving signed sweeps and revolutions.
+Choose exactly one geometry description. Radii, diameters, and dimensions must be finite and nonnegative. Adjusted boxes must retain positive dimensions. Partial arcs require exactly two of `startAngle`, `endAngle`, and `sweepAngle`, preserving signed sweeps and revolutions.
 
 ## Implementation
 
-<ComponentAlert type="tip">
-
-This section explains internal implementation. If you only need to use the component, skip to the API reference below.
-
-</ComponentAlert>
+<ComponentAlert
+  type="tip"
+  title="Optional"
+  description="This section explains internal implementation. If you only need to use the component, skip to the API reference below."
+/>
 
 ### Circle and ellipse path expansion
 
-The upper route preserves a `Circle center` target, so a node id, polar point, or `[x, y]` coordinate can resolve later during Path compilation. The lower route must compute a center and radii in the Standard lowering first, so it accepts literal `[x, y]` geometry only:
+The upper route preserves `Circle` / `Ellipse` `center` targets, so a node id, polar point, or `[x, y]` coordinate can resolve later during Path compilation. The lower route must compute a center and radii in the Standard lowering first, so it accepts literal `[x, y]` geometry only:
 
-<ComponentPreview files="circle-ellipse-lowering-flow" size="md" hideCode type="illustration" />
+<ComponentPreview files="circle-ellipse-lowering-flow" mode="simple" type="flow" />
 
 `Circle` from / corner / box forms and `Ellipse` corner / box forms take the lower route. Ellipse center forms preserve Target references. Both routes expand to an equivalent `<Path>` plus a `circlePath` / `ellipsePath` Step. With angles present, `closed` then chooses a chord (`chord`, the default), a return to the center (`sector`), or an open arc (`open`).
 

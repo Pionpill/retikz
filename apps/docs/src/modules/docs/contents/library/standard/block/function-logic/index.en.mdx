@@ -1,0 +1,244 @@
+---
+title: Function / Logic
+description: Represent callable signatures, structured return fields, and multi-form bodies with FunctionBlock, and standalone rules or transitions with LogicBlock.
+---
+
+`FunctionBlock` (orange `#c2410c`) models callables with generics, parameters, bodies, and return values. `LogicBlock` (purple `#7c3aed`) omits signature sections to focus on standalone rules, state machines, or dispatch flows. Both share the same three-form `body` contract.
+
+## Using this topic
+
+After [installation and first render](/library/standard/get-start), import from `/block` (the preview below shows the output shared by all four forms). React and Vanilla collect dependencies automatically; direct IR compilation installs `@retikz/standard` and registers `codeEntityContribution.providers` (`IRScene` type annotation is optional from `@retikz/core`).
+
+<ComponentPreview files="function-logic-entry" hideCode size="sm" />
+
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+```tsx
+import { Layout } from '@retikz/react';
+import { FunctionBlock, LogicBlock } from '@retikz/standard-react/block';
+
+export const Example = () => (
+  <Layout>
+    <FunctionBlock
+      name="findUser"
+      params={[{ name: 'id', type: 'string' }]}
+      body="return index.get(id)"
+      returns="User | undefined"
+    />
+    <LogicBlock
+      position={[240, 0]}
+      name="Cache Policy"
+      body={[
+        { label: 'hit', value: 'return cached entry' },
+        { label: 'miss', value: 'fetch & populate' },
+      ]}
+    />
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { Layout } from '@retikz/react';
+import { codeEntityContribution, createFunctionBlock, createLogicBlock } from '@retikz/standard/block';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    createFunctionBlock({
+      name: 'findUser',
+      params: [{ name: 'id', type: 'string' }],
+      body: 'return index.get(id)',
+      returns: 'User | undefined',
+    }),
+    createLogicBlock({
+      position: [240, 0],
+      name: 'Cache Policy',
+      body: [
+        { label: 'hit', value: 'return cached entry' },
+        { label: 'miss', value: 'fetch & populate' },
+      ],
+    }),
+  ],
+};
+
+export const Example = () => <Layout ir={ir} compile={{ providers: codeEntityContribution.providers }} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { functionBlock, logicBlock } from '@retikz/standard-vanilla/block';
+import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    functionBlock({
+      name: 'findUser',
+      params: [{ name: 'id', type: 'string' }],
+      body: 'return index.get(id)',
+      returns: 'User | undefined',
+    }),
+    logicBlock({
+      position: [240, 0],
+      name: 'Cache Policy',
+      body: [
+        { label: 'hit', value: 'return cached entry' },
+        { label: 'miss', value: 'fetch & populate' },
+      ],
+    }),
+  ],
+});
+const compileResult = compileToScene(input);
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { codeEntityContribution, createFunctionBlock, createLogicBlock } from '@retikz/standard/block';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    createFunctionBlock({
+      name: 'findUser',
+      params: [{ name: 'id', type: 'string' }],
+      body: 'return index.get(id)',
+      returns: 'User | undefined',
+    }),
+    createLogicBlock({
+      position: [240, 0],
+      name: 'Cache Policy',
+      body: [
+        { label: 'hit', value: 'return cached entry' },
+        { label: 'miss', value: 'fetch & populate' },
+      ],
+    }),
+  ],
+};
+const compileResult = compileToScene(ir, { compile: { providers: codeEntityContribution.providers } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+</DocTabs>
+
+## Basic usage
+
+### Compare FunctionBlock and LogicBlock
+
+| Component       | Default badge & theme         | Optional sections (default order)        | Default hidden headings                   |
+| --------------- | ----------------------------- | ---------------------------------------- | ----------------------------------------- |
+| `FunctionBlock` | `Function` (orange `#c2410c`) | `templates`, `params`, `body`, `returns` | `templates`                               |
+| `LogicBlock`    | `Logic` (purple `#7c3aed`)    | `body`                                   | Hidden unless `sectionTitles.body` is set |
+
+- **Parameters (`params`)**: accept strings or `{ id?, name, optional?, type?, defaultValue? }` rendered in two columns (e.g., `limit?` and `number = 20`); rows with `id` expose `in` / `out` anchors.
+- **Returns (`returns`)**: accept a string, `{ id?, text }` (single row), or `{ fields: [{ id?, name, optional?, type? }] }` (one addressable row per returned field).
+
+### Three-form body and field connections
+
+`body` is purely descriptive (never executed) and accepts three forms:
+
+| `body` form          | Example                                                                          | When to use                                               |
+| -------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Plain text           | `'return index.get(id)'`                                                         | Short expression or summary line                          |
+| Mixed items array    | `[{ id?, label?, value, direction? }, 'text', drawing]`                          | Ordered dispatch steps, notes, or inline drawings         |
+| Multi-section object | `{ sections: [{ id?, title?, hideTitle?, footnote?, fieldDirection?, items }] }` | Distinct logic phases with separate headings or footnotes |
+
+Switch between the three `body` forms, single-line vs structured `returns`, and custom `LogicBlock` headings below; in mixed and multi-section modes, `resolveKey` connects directly to the matching rule row:
+
+<ComponentPreview
+  files={['function-logic-playground', 'function-logic-playground.preview.tsx']}
+  defaultSourceFile="function-logic-playground.preview.tsx"
+  size="lg"
+/>
+
+## Extended usage
+
+### Subsection inheritance and embedded drawings
+
+When `body={{ sections: [...] }}` is used, subsections expand sequentially at the `'body'` position of `sectionOrder`:
+
+- Omitting a subsection `title` always hides its heading while keeping background and padding; when `title` is set, `section.hideTitle` overrides top-level `hiddenSectionTitles`.
+- Omitting `fieldDirection` on a subsection inherits `sectionFieldDirections.body`.
+- Mixed arrays and subsection `items` can embed arbitrary drawings; React and Vanilla collect their provider dependencies automatically.
+
+## Errors and limitations
+
+- In `body={{ sections: [...] }}`, both `sections` and every subsection's `items` array must be non-empty.
+- `sectionIds.body`, `sectionTitles.body`, and `sectionFootnotes.body` cannot be combined with `body.sections`; specify those fields on individual subsections instead.
+- `LogicBlock` does not accept `templates`, `params`, or `returns`.
+
+## Related props
+
+See the [Block API Reference](/library/standard/block/reference) for full signatures and schemas.
+
+<ComponentProps
+  items={[
+    {
+      name: 'params',
+      kind: 'property',
+      type: 'Array<string | { id?: string; name: string; optional?: boolean; type?: string; defaultValue?: string | number | boolean | null }>',
+      description: 'FunctionBlock only; parameter rows displayed in two columns by default.',
+    },
+    {
+      name: 'body',
+      kind: 'property',
+      type: 'string | Array<string | FunctionBodyField | Drawing> | { sections: Array<FunctionBodySection> }',
+      description: 'Shared by FunctionBlock and LogicBlock; plain text, mixed items, or grouped subsections.',
+    },
+    {
+      name: 'returns',
+      kind: 'property',
+      type: 'string | { id?: string; text: string } | { fields: Array<ReturnField> }',
+      description: 'FunctionBlock only; single-line return text or individually addressable return fields.',
+    },
+    {
+      name: 'sectionTitles',
+      kind: 'property',
+      type: 'Partial<Record<SectionKey, string>>',
+      description: 'Custom section headings; setting sectionTitles.body displays the heading on LogicBlock.',
+    },
+    {
+      name: 'sectionFootnotes',
+      kind: 'property',
+      type: 'Partial<Record<SectionKey, string>>',
+      description: 'Secondary 12px gray footnotes per section (mutually exclusive with body.sections).',
+    },
+  ]}
+/>
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Class / Instance',
+      description: 'Pair ClassBlock with LogicBlock to explain state rules',
+      url: '/library/standard/block/class-instance',
+    },
+    {
+      title: 'Package / Module',
+      description: 'Represent package entries, dependencies, and module boundaries',
+      url: '/library/standard/block/package-module',
+    },
+    {
+      title: 'API Reference',
+      description: 'Look up FunctionBlockSchema and LogicBlockSchema',
+      url: '/library/standard/block/reference',
+    },
+  ]}
+/>

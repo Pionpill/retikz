@@ -133,7 +133,7 @@ Grid 的 IR 不直接成为新的渲染图元。角点形式先按两个轴独�
 
 下图从左到右展示这条确定性转换链。输出到达 `Core Path[]` 或带定位的 `Scope` 后，Grid 的职责就结束了
 
-<ComponentPreview files="grid-lowering" hideCode size="xs" />
+<ComponentPreview files="grid-lowering" mode="simple" type="flow" />
 
 每条网格线都会成为一条 `move + line` 路径，边框则成为闭合路径。后续仍由 Core 的既有 compile 与 renderer 消费，因此 renderer 不需要识别 Grid
 

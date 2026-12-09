@@ -9,38 +9,67 @@ description: 用文字节点、父子连接与有序子树展示静态树结构�
 
 [安装与首次渲染](/library/standard/get-start)后，从 collection 入口导入。
 
-<ComponentPreview files="tree-basic" size="md" />
+<ComponentPreview files="tree-basic" hideCode size="md" />
 
-<DocTabs defaultValue="react">
-<DocTab value="react" label="React + JSX">
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
 
 ```tsx
 import { Layout } from '@retikz/react';
 import { Tree } from '@retikz/standard-react/collection';
 
-<Layout>
-  <Tree root={{ content: 'A', children: ['B', 'C'] }} />
-</Layout>;
+export const Example = () => (
+  <Layout>
+    <Tree root={{ content: 'A', children: ['B', 'C'] }} />
+  </Layout>
+);
 ```
 
 </DocTab>
-<DocTab value="vanilla" label="Vanilla API">
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { Layout } from '@retikz/react';
+import { treeDefinition } from '@retikz/standard/collection';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [{ namespace: 'standard', type: 'tree', root: { content: 'A', children: ['B', 'C'] } }],
+};
+export const Example = () => <Layout ir={ir} composites={[treeDefinition]} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
 
 ```ts
 import { tree } from '@retikz/standard-vanilla/collection';
 import { compileToScene, scene, renderToSvg } from '@retikz/vanilla';
 
-renderToSvg(compileToScene(scene({ children: [tree({ root: { content: 'A', children: ['B', 'C'] } })] })).scene);
+const compileResult = compileToScene(scene({ children: [tree({ root: { content: 'A', children: ['B', 'C'] } })] }));
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
 ```
 
 </DocTab>
-<DocTab value="ir" label="Source IR">
+<DocTab value="vanilla-ir" label="Vanilla + IR">
 
-```json
-{ "namespace": "standard", "type": "tree", "root": { "content": "A", "children": ["B", "C"] } }
+```ts
+import type { IRScene } from '@retikz/core';
+import { treeDefinition } from '@retikz/standard/collection';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [{ namespace: 'standard', type: 'tree', root: { content: 'A', children: ['B', 'C'] } }],
+};
+const compileResult = compileToScene(ir, { compile: { composites: [treeDefinition] } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
 ```
-
-直接编译 IR 时注册 treeProvider；节点形状和箭头沿用 Core 的注册能力。
 
 </DocTab>
 </DocTabs>
@@ -98,7 +127,7 @@ defaultConnection 配置父子边默认值，false 隐藏连接；逐项 connect
 
 ### 连接路由与节点引用
 
-defaultConnection.route 支持 straight、`-|`、`|-`、`-|-` 和 `|-|`。三段折线可用 fraction 调整中间段位置；两段折线与直线不接受 fraction。路由以父子节点整体为目标，由首末线段的方向决定真实轮廓上的连接点，不固定到某个 anchor。额外曲线或标注可以通过外部 Draw 组合。
+defaultConnection.route 支持 straight、`-|`、`|-`、`-|-` 和 `|-|`。三段折线可用 fraction 调整中间段位置；两段折线与直线不接受 fraction。路由以父子节点整体为目标，由首末线段的方向决定真实轮廓上的连接点，不固定到某个 anchor。额外曲线或标注可以通过外部路径（如 `Draw` / `Path`）组合。
 
 <ComponentPreview
   files={['tree-connections', 'tree-connections.preview.tsx']}
@@ -107,10 +136,27 @@ defaultConnection.route 支持 straight、`-|`、`|-`、`-|-` 和 `|-|`。三段
   caption="默认使用三段折线并开启箭头。蓝色虚线通过节点 id 引用 C 的右侧边界；切换路由时节点保持原位。"
 />
 
-root 入口显式节点 id 可从外部引用，例如 `{ id: 'selected', anchor: 'right' }`。引用的是 Core Node 的真实边界，不是矩形单元格，也不加 cell: 前缀。Tree 根级 id、transforms、theme、defaults 与 label 保留作用域和整体标注语义。
+root 入口显式节点 id 可从外部引用，例如 `{ id: 'selected', anchor: 'right' }`。引用的是 Core Node 的真实边界，不是矩形单元格。Tree 根级 id、transforms、theme、defaults 与 label 保留作用域和整体标注语义。
 
-Tree 只呈现输入快照，不管理插入、删除、搜索、平衡或遍历状态；结构更新由应用提供新的输入。节点内容限文字，任意图形组合使用已有布局能力。
+## 错误与限制
+
+- `root` 必填（空树传 `root={null}`）；根节点自身不得配置入边 `connection`。
+- `fraction` 仅适用于三段折线 `-|-` 与 `|-|`；直线与两段折线不接受 `fraction`。
+- `Tree` 仅接受纯文本节点，不接收 JSX 子项，也不提供插入、平衡或跨子树避障。
 
 ## API 参考
 
 {/* @include library/standard/collection/tree/generated */}
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    { title: 'collection · 集合', description: '对比七种集合组件的适用场景', url: '/library/standard/collection' },
+    {
+      title: '实现原理',
+      description: '了解 Tree 节点测量与子树包络排布路径',
+      url: '/library/standard/collection/mechanism',
+    },
+  ]}
+/>

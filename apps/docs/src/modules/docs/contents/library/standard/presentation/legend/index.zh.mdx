@@ -173,7 +173,7 @@ Legend 不读取领域数据或 scale，也不持有筛选、选择和点击状�
 | `kind="items"` 直属层 | `LegendTitle` 0 或 1 个、`LegendItem` 0 个或多个；empty node 可出现在 marker 之间                                           | 重复 title、`LegendRamp` / `LegendTick`、裸文本、数字、DOM element 或未知 wrapper                                             |
 | `kind="ramp"` 直属层  | `LegendTitle` 0 或 1 个；`LegendRamp` 必须且只能有 1 个；`LegendTick` 0 个或多个                                            | 缺失 / 重复 ramp、`LegendItem`、重复 title，以及其它非 marker sibling                                                         |
 | required slot         | `LegendTitle.children`、`LegendItem.sample`、`LegendRamp.children` 展开数组 / Fragment 并去除 empty node 后恰好一个 element | 零个或多个 element、非 element / DOM / 对象型 wrapper（如 `memo` / `forwardRef`）、混合 sibling，或转换结果不是一个 `IRChild` |
-| optional label        | `LegendItem.children`、`LegendTick.children` 仅含 empty node 时省略；否则必须恰好一个可转换的函数 element                   | 多个 element、非 element / DOM / 对象型 wrapper（如 `memo` / `forwardRef`）、混合 sibling，或转换结果不是一个 `IRChild`       |
+| optional label        | `LegendItem.children`、`LegendTick.children` 仅含 empty node 时省略；否则必须恰好一个可转换的 Retikz 组件 element           | 多个 element、非 element / DOM / 对象型 wrapper（如 `memo` / `forwardRef`）、混合 sibling，或转换结果不是一个 `IRChild`       |
 
 marker 脱离 `Legend` 单独使用、marker 与 form 不匹配或基数不合法都会立即失败。slot 中的函数 Sugar 仍交给公共 React builder；只有它最终贡献恰好一个 `IRChild` 时才有效。
 
@@ -189,13 +189,13 @@ marker 脱离 `Legend` 单独使用、marker 与 form 不匹配或基数不合�
 
 `legendDefinition` 由 Core composite registry 消费。它先对标题、样本和标签执行 minimum / natural probe，求出结构轮廓。内容宽度确定后，标题按 x 轴 range 与 y 轴 natural 再 probe；样本和标签则按最终 slot 执行 exact probe。编译只 replay 被选中的结果，被丢弃的 probe 不发布图元、资源或产物。
 
-<ComponentPreview files="legend-pipeline" hideCode type="flow" size="md" />
+<ComponentPreview files="legend-pipeline" mode="simple" type="flow" />
 
 `legendDefinition` 返回普通 Core IR children，并在同次编译并列返回 `LegendArtifact`。Core 随后把这些 children 编译进 Scene，而 artifact 保持为独立产物；SVG 与 Canvas renderer 不认识 `standard.legend`，也不提供专属分支。
 
 ### 嵌套能力与失败
 
-Core `Node`、`Path`、`Scope` 等图元可以直接作为 `IRChild`。内嵌 Tier 2 composite 仍需在同一 compile options 中注册自己的 Definition；直接传入的 `legendDefinition` 不会猜测或全局安装样本依赖
+Core `Node`、`Path`、`Scope` 等图元可以直接作为 `IRChild`。内嵌 Tier 2 composite 仍需在同一 compile options 中注册自己的 Definition；直接传入的 `legendDefinition` 不会猜测或全局安装样本依赖。
 
 未注册 Legend 会产生 `COMPOSITE_NOT_REGISTERED`。内嵌 composite 的 probe 失败会保留原始 occurrence 并终止当前 Legend，而不是用空样本继续。重复 `items[].key` / `ticks[].key`、纯空白 key、越界或逆序 tick offset 会在 schema 边界 fail-loud。
 
@@ -221,7 +221,7 @@ Core composite artifact envelope 另行保存 occurrence、namespace 与 type；
 
 <LinkedSections
   items={[
-    { title: 'Layout', description: '了解尺寸、slot 与布局产物', url: '/kernel/components/layout/usage' },
+    { title: 'Layout · 布局包', description: '了解通用容器尺寸、slot 与布局产物', url: '/library/layout/introduction' },
     {
       title: '实现原理',
       description: '了解复合组件的 Definition 依赖装配',

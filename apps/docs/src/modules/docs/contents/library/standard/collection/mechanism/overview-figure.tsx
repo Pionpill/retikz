@@ -3,17 +3,22 @@ import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
 
 import { overviewFigureI18n } from './overview-figure.i18n';
 
-/** 图示属性 */
 export type OverviewFigureProps = { lang?: Lang };
 
-/** 展示当前小节的集合处理机制 */
+const lines = (pair: readonly [string, string]) => [
+  { text: pair[0], font: { size: 13 } },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+];
+
+/** 展示集合从输入解析、自然测量到分配与回放的六步主链 */
 const OverviewFigure: FC<OverviewFigureProps> = props => {
   const { lang = 'zh' } = props;
   const t = overviewFigureI18n[lang];
+
   return (
     <PreviewFlowDiagram
       layout={{ direction: 'down' }}
@@ -29,7 +34,12 @@ const OverviewFigure: FC<OverviewFigureProps> = props => {
         ]}
       >
         <FlowEntities
-          items={t.map((text, i) => ({ id: `s${i}`, text, role: i === 0 || i === 5 ? 'state' : 'activity' }))}
+          items={t.map((pair, i) => ({
+            id: `s${i}`,
+            role: 'activity',
+            text: lines(pair),
+            ...(i === 2 || i === 3 ? { kind: LogicFigureEntityKind.Important } : {}),
+          }))}
         />
       </FlowLayout>
       <FlowRelations

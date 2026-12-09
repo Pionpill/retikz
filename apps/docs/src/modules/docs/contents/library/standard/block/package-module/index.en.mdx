@@ -1,0 +1,203 @@
+---
+title: Package / Module
+description: Represent distribution package dependencies, subpath entries, and exports with PackageBlock, and module imports, exports, and internals with ModuleBlock.
+---
+
+`PackageBlock` and `ModuleBlock` share the purple accent theme (`#7c3aed`) to separate distribution-package architecture from individual exportable module boundaries. Neither accepts generic `templates`; place versions or layer labels in `note`.
+
+## Using this topic
+
+After [installation and first render](/library/standard/get-start), import from `/block` (the preview below shows the output shared by all four forms). React and Vanilla collect dependencies automatically; direct IR compilation installs `@retikz/standard` and registers `codeEntityContribution.providers` (`IRScene` type annotation is optional from `@retikz/core`).
+
+<ComponentPreview files="package-module-entry" hideCode size="sm" />
+
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+```tsx
+import { Layout } from '@retikz/react';
+import { ModuleBlock, PackageBlock } from '@retikz/standard-react/block';
+
+export const Example = () => (
+  <Layout>
+    <PackageBlock
+      name="@retikz/standard"
+      note="v0.1.0"
+      entries={['/shape', '/block']}
+      dependencies={['@retikz/core']}
+    />
+    <ModuleBlock position={[260, 0]} name="block" exports={['Block', 'TypeBlock', 'PackageBlock']} />
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { Layout } from '@retikz/react';
+import { codeEntityContribution, createModuleBlock, createPackageBlock } from '@retikz/standard/block';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    createPackageBlock({
+      name: '@retikz/standard',
+      note: 'v0.1.0',
+      entries: ['/shape', '/block'],
+      dependencies: ['@retikz/core'],
+    }),
+    createModuleBlock({ position: [260, 0], name: 'block', exports: ['Block', 'TypeBlock', 'PackageBlock'] }),
+  ],
+};
+
+export const Example = () => <Layout ir={ir} compile={{ providers: codeEntityContribution.providers }} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { moduleBlock, packageBlock } from '@retikz/standard-vanilla/block';
+import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    packageBlock({
+      name: '@retikz/standard',
+      note: 'v0.1.0',
+      entries: ['/shape', '/block'],
+      dependencies: ['@retikz/core'],
+    }),
+    moduleBlock({ position: [260, 0], name: 'block', exports: ['Block', 'TypeBlock', 'PackageBlock'] }),
+  ],
+});
+const compileResult = compileToScene(input);
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { codeEntityContribution, createModuleBlock, createPackageBlock } from '@retikz/standard/block';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    createPackageBlock({
+      name: '@retikz/standard',
+      note: 'v0.1.0',
+      entries: ['/shape', '/block'],
+      dependencies: ['@retikz/core'],
+    }),
+    createModuleBlock({ position: [260, 0], name: 'block', exports: ['Block', 'TypeBlock', 'PackageBlock'] }),
+  ],
+};
+const compileResult = compileToScene(ir, { compile: { providers: codeEntityContribution.providers } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+</DocTabs>
+
+## Basic usage
+
+### Distinguish package and module granularity
+
+| Component      | Header badge | Optional sections (default order)               | Section semantics                                                                                               |
+| -------------- | ------------ | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `PackageBlock` | `Package`    | `dependencies`, `entries`, `modules`, `exports` | `entries` for subpaths/entry modules, `modules` for expandable sub-modules, `exports` for package-level exports |
+| `ModuleBlock`  | `Module`     | `imports`, `modules`, `exports`, `internals`    | `imports` for external/sibling imports, `exports` for public symbols, `internals` for private helpers           |
+
+Every section accepts two entry forms:
+
+- Plain string (such as `'@retikz/core'`): rendered as a single-column text row.
+- Structured object `{ id?, name, value?, direction? }`: renders as a single column when `value` is omitted, or a two-column `BlockField` when `value` is set; rows with `id` expose `anchor: 'in'` / `'out'` first-line anchors.
+
+Toggle dependency/internal sections, field direction, and heading visibility below; the `/block` entry row on `PackageBlock` connects via `out` to the expanded `ModuleBlock`:
+
+<ComponentPreview
+  files={['package-module-playground', 'package-module-playground.preview.tsx']}
+  defaultSourceFile="package-module-playground.preview.tsx"
+  size="lg"
+/>
+
+## Extended usage
+
+### Compose multi-package architecture diagrams
+
+Pair [FlexLayout](/library/layout/flex-layout) from `@retikz/layout-react` with upstream dependency `PackageBlock`s, a central target `PackageBlock`, and right-hand expanded `ModuleBlock`s, then connect entry rows with `<Draw>` from `@retikz/react` using `anchor: 'out'` to `anchor: 'in'` or `'left'` (see the package overview diagram in the [Standard Introduction](/library/standard/introduction)).
+
+## Errors and limitations
+
+- Neither `PackageBlock` nor `ModuleBlock` accepts `templates`; put versions or layer labels in `note`.
+- `sectionOrder` must list unique keys valid for that component.
+
+## Related props
+
+See the [Block API Reference](/library/standard/block/reference) for full signatures and schemas.
+
+<ComponentProps
+  items={[
+    {
+      name: 'dependencies / imports',
+      kind: 'property',
+      type: 'Array<string | ModuleEntry>',
+      description: 'Upstream dependency list (dependencies on PackageBlock, imports on ModuleBlock).',
+    },
+    {
+      name: 'entries',
+      kind: 'property',
+      type: 'Array<string | ModuleEntry>',
+      description: 'PackageBlock only; package subpath entries or concrete entry modules.',
+    },
+    {
+      name: 'modules',
+      kind: 'property',
+      type: 'Array<string | ModuleEntry>',
+      description: 'Exportable sub-modules or nested directories.',
+    },
+    {
+      name: 'exports',
+      kind: 'property',
+      type: 'Array<string | ModuleEntry>',
+      description: 'Public exports as strings or { id?, name, value?, direction? } rows.',
+    },
+    {
+      name: 'internals',
+      kind: 'property',
+      type: 'Array<string | ModuleEntry>',
+      description: 'ModuleBlock only; internal helpers and non-exported implementation pieces.',
+    },
+  ]}
+/>
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Standard Introduction',
+      description: 'See a complete package overview built with PackageBlock and ModuleBlock',
+      url: '/library/standard/introduction',
+    },
+    {
+      title: 'Custom usage',
+      description: 'Build custom structured blocks with defineCodeBlock',
+      url: '/library/standard/block/custom',
+    },
+    {
+      title: 'API Reference',
+      description: 'Look up PackageBlockSchema and ModuleBlockSchema',
+      url: '/library/standard/block/reference',
+    },
+  ]}
+/>
