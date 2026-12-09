@@ -1,17 +1,11 @@
 ---
-title: Basic usage
-description: Provide drawing input and configure framing, defaults, and rendering
+title: Usage
+description: Provide drawing input and configure framing, defaults, themes, extensions, artifacts, and update strategies
 ---
 
-`<Layout>` is the top-level React drawing entry. Place Node, Path, or other drawing components inside it. Framing is automatic by default, so ordinary figures need no explicit size or viewBox. See [Quick start](/kernel/components/get-start) for setup.
+`<Layout>` is the top-level React drawing container (in Vanilla, build scene input with `scene()` and mount it with `mountSceneView()`, sharing the same `compile` / `reconciler` contract—see [Vanilla Runtime & Layers](/kernel/packages/vanilla/runtime)). Place Node, Path, or other drawing components inside it. Framing is automatic by default, so ordinary figures need no explicit size or `viewBox`. See [Quick start](/kernel/components/get-start) for setup.
 
-An explicit `animate={true}` or `animate={false}` overrides the nearest `AnimationModeProvider`. Omit `animate` to inherit the provider. With no provider, or in `system` mode, playback follows the system reduced-motion preference.
-
-## Using data from asynchronous sources
-
-Await the data outside the drawing component, then pass the ready children to Layout. Standalone and embedded components take the same input; Layout needs no special option. For SSR, await the data before rendering synchronously. See [domain data computation](/viz/data/transform/computation).
-
-## Integration options
+## Using this topic
 
 Choose a host and input format: React accepts JSX or an `ir` prop; Vanilla accepts builder output or IR directly. All four variants draw the same three-node triangle with automatic framing. IR is a serializable drawing description that can come from an editor, an LLM, or a database.
 
@@ -91,7 +85,7 @@ export default Demo;
 </DocTab>
 <DocTab value="vanilla-api" label="Vanilla API">
 
-Build a scene with `@retikz/vanilla`, then mount it into an existing `diagram` container using the `/dom` entry.
+Build a scene with `@retikz/vanilla`, then mount it into an existing `diagram` container with `mountSceneView` from `/dom`.
 
 ```ts
 import { scene, node, path } from '@retikz/vanilla';
@@ -114,7 +108,7 @@ Call `view.dispose()` before removing the container to release mounted resources
 </DocTab>
 <DocTab value="vanilla-ir" label="Vanilla + IR">
 
-Pass IR directly to `mount`, without React or rebuilding primitives through Vanilla builders. This example uses an existing `diagram` container.
+Pass IR directly to `mountSceneView`, without React or rebuilding primitives through Vanilla builders. This example uses an existing `diagram` container.
 
 ```ts
 import type { IRScene } from '@retikz/core';
@@ -139,7 +133,7 @@ const ir: IRScene = {
   ],
 };
 
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 Call `view.dispose()` before removing the container to release mounted resources.
@@ -147,9 +141,11 @@ Call `view.dispose()` before removing the container to release mounted resources
 </DocTab>
 </DocTabs>
 
-See [Architecture](/kernel/components/design/principles) and [Composite](/kernel/components/design/composite) for IR generation, persistence, and conversion.
+See [Architecture](/kernel/components/design/principles) and [Tier 2 Composites](/kernel/components/design/composite) for IR generation, persistence, and conversion.
 
-## Output Boundary
+## Basic usage
+
+### Output boundary
 
 **Without `viewBox`, Layout automatically computes the output bounds from the content.** The demo initially contains only two circles. The gray dashed outline follows their combined extent, with no manual origin or dimensions.
 
@@ -161,15 +157,15 @@ Use `viewBox` only for fixed framing or clipping. Ordinary component demos keep 
   caption="The gray dashed outline marks the output boundary calculated from the two circles."
 />
 
-## Whole-figure defaults
+### Whole-figure defaults
 
-Whole-figure defaults are defined by a root [Scope](/kernel/components/scope/usage) wrapping all primitives, available in React, Vanilla and IR. Layout provides the `rootScope` shorthand for JSX: it creates this Scope and passes through `defaults`. In Vanilla, use `scope(...)`; in IR, declare `type: 'scope'` in the scene's `children` and wrap all primitives in it.
+Whole-figure defaults are defined by a root [Scope](/kernel/components/scope/usage) wrapping all primitives, available in React, Vanilla, and IR. Layout provides the `rootScope` shorthand for JSX: it creates this Scope and passes through `defaults`. In Vanilla, use `scope(...)`; in IR, declare `type: 'scope'` in the scene's `children` and wrap all primitives in it.
 
 | Property    | Type              | Description                                                                |
 | ----------- | ----------------- | -------------------------------------------------------------------------- |
 | `rootScope` | `ScopeStyleProps` | Figure-wide visual cascade, four default channels and inheritance barriers |
 
-The three Nodes and three Paths (declared with Draw) have no local styles. Change the stroke and opacity in `rootScope.defaults.style` to update every primitive; fill and padding in `rootScope.defaults.node` affect only the nodes. The blue color, stroke width and padding are chosen for this demo, not library defaults.
+The three Nodes and three Paths (declared with Draw) have no local styles. Change the stroke and opacity in `rootScope.defaults.style` to update every primitive; fill and padding in `rootScope.defaults.node` affect only the nodes. The blue color, stroke width, and padding are chosen for this demo, not library defaults.
 
 <ComponentPreview
   files={['layout-defaults', 'layout-defaults.preview.tsx']}
@@ -177,14 +173,64 @@ The three Nodes and three Paths (declared with Draw) have no local styles. Chang
   defaultSourceFile="layout-defaults.preview.tsx"
 />
 
+## Extended usage
+
+### Theme configuration
+
+`theme` selects the theme for descendant Composites (compound components); it does not automatically style ordinary Node / Path primitives. Use each primitive's `style` and `rootScope` for figure-wide defaults. Switch the theme name and color mode in the panel to observe color changes on the same card; its position and dimensions stay fixed.
+
+<ComponentPreview
+  files={['theme-inheritance', 'theme-inheritance.preview.tsx', 'theme-card.ts']}
+  size="sm"
+  defaultSourceFile="theme-inheritance.preview.tsx"
+/>
+
+Explicit `theme` fields override the root theme in existing IR; omitted fields keep their values. See [Theme](/kernel/components/design/theme) for inheritance rules.
+
+### Compile options and capability injection
+
+Pass the complete `compile` configuration, including layout settings such as `padding` and `precision`, as well as extension definitions. For example: `<Layout ir={sceneIR} compile={{ padding: 12, precision: 3 }} />`.
+
+Pass extension definitions by capability through `Layout.compile`. `shapes` is one category: the `ShapeDefinition` below supplies the folded file's footprint, connection boundary, and emitted primitives, then registers through `compile={{ shapes: [fileShape] }}`. Both Nodes reference the registered `drawio-file` name, and the connector ends on the custom outline.
+
+<ComponentPreview files={['layout-shape-injection', 'layout-file-shape.ts']} size="sm" />
+
+`compile` also supports connection boundaries (`boundaries`), clipping regions (`clips`), arrows (`arrows`), path marks (`marks`), patterns (`patterns`), path definitions (`paths`), composites (`composites`), themes (`themeDefinitions`), and host capabilities such as text measurement (`measureText`) and formula lowering (`lowerTex`). These definitions enter their respective registries or host hooks through `compile` and are consumed during compilation; see the [API Reference](/kernel/components/layout/reference) for complete fields.
+
+### Reading compile artifacts
+
+Use `onArtifacts` to read domain artifacts returned by composites, such as the container and item layout of FlexLayout. Artifacts are collected automatically. The callback runs after React commits, and later updates leave previous snapshots unchanged.
+
+Replacing `onArtifacts` or `onCompileResult` delivers the current result to the new callback without recompiling. Pass a stable function reference to avoid repeat notifications when the parent renders.
+
+<ComponentPreview files="layout-artifacts" size="lg" />
+
+The example displays the artifact count and the FlexLayout domain value outside the drawing. Each component defines its fields and coordinate semantics; ordinary nodes do not produce separate layout artifacts.
+
+### Execution modes and update strategies
+
+Layout retains an incremental session by default. Local inserts, edits, removals, and reorders from one JSX or IR update are submitted in one batch. Root configuration, definition, or composite structure changes that element operations cannot represent use full replacement. Explicit `full` mode does not retain incremental state.
+
+```tsx
+<Layout><Node /></Layout>
+<Layout ir={sceneIR} reconciler={{ mode: 'incremental', updateStrategy: 'auto' }} />
+<Layout ir={sceneIR} onDiagnostic={diagnostic => console.warn(diagnostic.message)} />
+```
+
+If replacing the input fails, the last successful result stays visible. Both modes deliver structured diagnostics through `onDiagnostic`.
+
 ## Additional notes
 
 - **Rendering backend**: SVG is the default output. Set `renderer="canvas"` to switch to Canvas. See [Animation](/kernel/visual/animation/usage) for playback and static snapshots.
+- **Animation toggle**: An explicit `animate={true}` or `animate={false}` overrides the nearest `AnimationModeProvider`; omit it to inherit the provider, or follow the system reduced-motion preference when no provider is present or in `system` mode.
+- **Asynchronous data sources**: Await external data outside the container before passing declarations; standalone components, embedded components, and SSR follow the same pattern without special Layout options. See [domain data computation](/viz/data/transform/computation).
 - **Choose one input**: Supply either `ir` or JSX `children`, never both or neither. Use `<Layout>{null}</Layout>` for an empty JSX scene.
-- **Whole-figure defaults**: With complete `ir`, declare the root Scope in the IR itself. Only the JSX children branch accepts `rootScope`.
-- **Style scope**: `Layout.style` sets host CSS; use `rootScope.defaults.style` for primitive styles.
+- **Root Scope and whole-figure defaults**: With complete `ir`, declare the root Scope in the IR itself; only the JSX children branch accepts `rootScope`. Omitting `rootScope.defaults` leaves children unwrapped, while passing `{}` still creates a root Scope.
+- **Style scope**: `Layout.style` always sets host CSS; use `rootScope.defaults.style` for primitive styles.
 
 ## Related props
+
+The most common props on this page are listed below. See the [API Reference](/kernel/components/layout/reference) for complete props, Vanilla scene inputs, and schemas.
 
 <ComponentProps
   items={[
@@ -200,7 +246,15 @@ The three Nodes and three Paths (declared with Draw) have no local styles. Chang
       type: 'IRViewBox',
       defaultValue: 'Derived from content',
       description:
-        'Set it for fixed framing or clipping. When omitted, Layout derives the output boundary from the primitives.',
+        'Set it for fixed framing or clipping. When omitted, the container derives the output boundary from the primitives.',
+    },
+    {
+      name: 'width / height',
+      kind: 'property',
+      type: 'number',
+      defaultValue: 'Follows viewport size',
+      description:
+        'Controls the rendered host dimensions. Supplying only one axis derives the other proportionally from the viewport.',
     },
     {
       name: 'rootScope',
@@ -216,6 +270,50 @@ The three Nodes and three Paths (declared with Draw) have no local styles. Chang
       defaultValue: "'svg'",
       description: 'Choose the SVG or Canvas backend. When omitted, the Renderer context takes precedence.',
     },
+    {
+      name: 'animate',
+      kind: 'property',
+      type: 'boolean',
+      defaultValue: 'Inherits provider / system',
+      description: 'Explicitly enable or disable animation playback, overriding any ancestor `AnimationModeProvider`.',
+    },
+    {
+      name: 'theme',
+      kind: 'property',
+      type: 'IRTheme',
+      description: 'Overrides the root theme `name` or `mode` for theme-aware composites.',
+    },
+    {
+      name: 'compile',
+      kind: 'property',
+      type: 'CompileOptions',
+      description:
+        'Configures layout options (such as `padding` and `precision`) and registers custom extensions or host hooks.',
+    },
+    {
+      name: 'onArtifacts',
+      kind: 'property',
+      type: '(artifacts: ReadonlyArray<CompositeArtifact>) => void',
+      description: 'Receives domain artifacts returned by composites after commit.',
+    },
+    {
+      name: 'onCompileResult',
+      kind: 'property',
+      type: '(result: CompileResult) => void',
+      description: 'Receives the complete Core compile result (`scene` and `artifacts`).',
+    },
+    {
+      name: 'onDiagnostic',
+      kind: 'property',
+      type: '(diagnostic: ReconcilerDiagnostic) => void',
+      description: 'Receives structured diagnostics emitted by compilation and reconciliation.',
+    },
+    {
+      name: 'reconciler',
+      kind: 'property',
+      type: "ProcessOptions['reconciler']",
+      description: 'Configures incremental or full reconciliation mode and update strategy.',
+    },
   ]}
 />
 
@@ -224,11 +322,15 @@ The three Nodes and three Paths (declared with Draw) have no local styles. Chang
 <LinkedSections
   items={[
     {
-      title: 'Extended usage',
-      description: 'Configure themes, inject capabilities, read compiled results, and control updates',
-      url: '/kernel/components/layout/extend',
+      title: 'Implementation',
+      description: 'Understand root scopes, automatic framing, display sizing, and theme overlays',
+      url: '/kernel/components/layout/mechanism',
     },
-    { title: 'Layout package', description: 'Arrange drawing content automatically', url: '/library/layout' },
-    { title: 'API reference', description: 'Look up all Layout props', url: '/kernel/components/layout/reference' },
+    { title: 'Layout package', description: 'Automatically arrange figure content', url: '/library/layout' },
+    {
+      title: 'API Reference',
+      description: 'Look up complete Layout props and schemas',
+      url: '/kernel/components/layout/reference',
+    },
   ]}
 />

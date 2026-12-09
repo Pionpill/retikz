@@ -19,7 +19,7 @@ import type { PropertyPath } from '@retikz/foundation';
 import type { AxisAlignedBounds } from '@retikz/math';
 
 import type { CompileOwnerKey } from '../../provenance';
-import type { CompileRuntime, NamespaceStack } from '../../runtime';
+import type { CompileRuntime, ContextEnvironment, NamespaceStack } from '../../runtime';
 import type { PendingPathEmission } from '../leaf';
 import type { CompositeElementDispatcher, InternalScenePrimitive } from '../shared';
 import { CompileElementExecutor } from './element';
@@ -54,6 +54,7 @@ export type SubtreeCompilation = {
 
 /** 子树调度继承的初始位置和执行策略，不持有工作区或会话 */
 export type SubtreeCompileOptions = {
+  subtreeContext?: ContextEnvironment;
   /** 隔离试算沿用同一实例的元素阶段，不共享回调句柄 */
   compositeDispatcher?: CompositeElementDispatcher;
   /** 仅作用于本次执行根组件的需求 */
@@ -118,6 +119,7 @@ export type SubtreeCompileHost = {
 
 /** 当前递归子树的继承环境和布局输入 */
 export type SubtreeCompileContext = {
+  subtreeContext?: ContextEnvironment;
   /** 不发布语义贡献；true 表示需标记输出根，group 表示祖先分组已标记 */
   paintOnly?: true | 'group';
   /** 由无单一根图元的组件传播到其输出根 */

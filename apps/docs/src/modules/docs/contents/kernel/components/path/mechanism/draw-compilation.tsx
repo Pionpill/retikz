@@ -3,41 +3,32 @@ import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
 
 import { drawCompilationI18n } from './draw-compilation.i18n';
 
+/** 绘制编译链流程图的语言 */
 export type DrawCompilationProps = Readonly<{ lang?: Lang }>;
 
+const lines = (pair: readonly [string, string]) => [
+  { text: pair[0], font: { size: 13 } },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+];
+
+/** 展示 Draw/way 与 Step 归一为 Source IR、解析几何并输出 Scene 图元的编译主链 */
 const DrawCompilation: FC<DrawCompilationProps> = props => {
   const { lang = 'zh' } = props;
-  const i18n = drawCompilationI18n[lang];
+  const t = drawCompilationI18n[lang];
 
   return (
     <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
-      <FlowLayout kind="grid" id="draw-compilation" placements={[['input', 'normalize', 'geometry', 'output']]}>
+      <FlowLayout id="draw-compilation" kind="linear" direction="right" align="center">
         <FlowEntities
           items={[
-            {
-              id: 'input',
-              role: 'state',
-              text: [{ text: i18n.input }, { text: 'way / Step', fill: 'gray', font: { size: 12 } }],
-            },
-            {
-              id: 'normalize',
-              role: 'activity',
-              text: [{ text: i18n.normalize }, { text: 'parseWay / Step', fill: 'gray', font: { size: 12 } }],
-            },
-            {
-              id: 'geometry',
-              role: 'activity',
-              text: [{ text: i18n.geometry }, { text: 'PathCommand', fill: 'gray', font: { size: 12 } }],
-            },
-            {
-              id: 'output',
-              role: 'state',
-              text: [{ text: i18n.output }, { text: 'Scene', fill: 'gray', font: { size: 12 } }],
-            },
+            { id: 'input', role: 'activity', text: lines(t.input) },
+            { id: 'normalize', role: 'activity', text: lines(t.normalize) },
+            { id: 'geometry', role: 'activity', kind: LogicFigureEntityKind.Important, text: lines(t.geometry) },
+            { id: 'output', role: 'activity', text: lines(t.output) },
           ]}
         />
       </FlowLayout>

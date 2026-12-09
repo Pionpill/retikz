@@ -37,7 +37,7 @@ Reusing the running scene, the root declares **path, node A, node B** in that or
   type="illustration"
 />
 
-The executor scans children in declaration order via <ApiSourceLink label="compileRootChildren" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={108}>`compileRootChildren`</ApiSourceLink>, then flushes pending paths and sorts primitives in `finishDrawing`, transforming the same primitive array across three moments:
+The executor scans children in declaration order via <ApiSourceLink label="compileRootChildren" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={109}>`compileRootChildren`</ApiSourceLink>, then flushes pending paths and sorts primitives in `finishDrawing`, transforming the same primitive array across three moments:
 
 | Moment        | Executor action                                                                                                                                                                                                                                                                            | Primitive list (shorthand) |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
@@ -57,7 +57,7 @@ In-place backfilling decouples evaluation order from paint order: paths wait for
 
 ## Three-Step Rhythm for Nested Scopes
 
-When the path and nodes A, B live inside a nested Scope, an extra dependency enters: transforms anchored to the group's bounding box (such as rotating around the group center or self-anchor alignment) cannot finalize until every child has been laid out to form the Scope's envelope, yet pending paths inside that Scope must use the finalized transform to resolve endpoints accurately. <ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={362}>`visitScope`</ApiSourceLink> coordinates three steps (the dashed card marks the optional local namespace frame lifetime):
+When the path and nodes A, B live inside a nested Scope, an extra dependency enters: transforms anchored to the group's bounding box (such as rotating around the group center or self-anchor alignment) cannot finalize until every child has been laid out to form the Scope's envelope, yet pending paths inside that Scope must use the finalized transform to resolve endpoints accurately. <ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={363}>`visitScope`</ApiSourceLink> coordinates three steps (the dashed card marks the optional local namespace frame lifetime):
 
 <ComponentPreview files="scope-rhythm-flow" mode="simple" type="flow" />
 

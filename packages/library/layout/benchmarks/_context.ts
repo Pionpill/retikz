@@ -66,6 +66,8 @@ export function containerContext(count: number, responsive: boolean): LayoutCont
     theme: DEFAULT_CANONICAL_THEME,
     transferChild: unsupported,
     bindChild: unsupported,
+    provideContext: unsupported,
+    readContext: () => undefined,
     keyed: unsupported,
     withTheme: unsupported,
     withScope: unsupported,

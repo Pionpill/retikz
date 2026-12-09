@@ -1,9 +1,9 @@
 ---
-title: Path syntax
+title: Draw syntax
 description: Describe a Draw route with targets, operators, and relative coordinates
 ---
 
-Describe a route with targets and operators. Start with [Basic usage](/kernel/components/path/usage) for your first drawing.
+Describe a route with targets and operators. Start with [Usage](/kernel/components/path/usage) for your first drawing.
 
 ## Using this topic
 
@@ -96,7 +96,7 @@ const ir: IRScene = {
     },
   ],
 };
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 </DocTab>
@@ -104,12 +104,12 @@ const view = mount(document.getElementById('diagram')!, ir);
 
 <ComponentAlert
   type="tip"
-  title="Draw is only shorthand"
+  title="Draw and way are shorthand"
   description={
     <>
-      <code>Draw</code> is React sugar; Core IR has no <code>Draw</code>. React turns <code>{'<Draw>'}</code> into the{' '}
-      underlying <code>{'<Path>'}</code>, whose normalization flow parses <code>way</code> into steps. When authoring IR{' '}
-      directly, use <code>path</code>.
+      Core IR has no <code>Draw</code> or <code>way</code>. React <code>{'<Draw>'}</code> / <code>{'<Path way>'}</code>{' '}
+      and Vanilla <code>path({'{ way }'})</code> share the same <code>parseWay</code> normalization path that expands{' '}
+      <code>way</code> into underlying <code>path</code> steps. When authoring IR directly, use <code>path</code>.
     </>
   }
 />
@@ -131,7 +131,7 @@ One `way` can mix target forms. Choose one based on where the position comes fro
 
 ## Single-axis connections
 
-`{ horizontalTo }` connects only to the target x, while `{ verticalTo }` connects only to the target y. Each emits one `axis-line` Step, unlike the two segments produced by `-\|` / `\|-`. Directions use the current Scope's local axes.
+`{ horizontalTo }` connects only to the target x, while `{ verticalTo }` connects only to the target y. Each emits one `axis-line` Step, unlike the two segments produced by `'-|'` / `'|-'` (`DrawWay.Hv` / `DrawWay.Vh`). Directions use the current Scope's local axes.
 
 ```tsx
 <Draw way={[[0, 0], { horizontalTo: [100, 60] }]} />
@@ -144,7 +144,7 @@ The operator value accepts only Cartesian coordinates, NodeTarget, or their stri
 
 ## Folds
 
-Switch among four fold directions and watch the blue path pass through one or two orthogonal corners. In `-\|-` / `\|-\|` modes, `fraction` moves the middle leg through `0..1` and defaults to `0.5`; the gray dotted line only marks the direct endpoint connection.
+Switch among four fold directions and watch the blue path pass through one or two orthogonal corners. In `'-|-'` / `'|-|'` (`DrawWay.Hvh` / `DrawWay.Vhv`) modes, `fraction` moves the middle leg through `0..1` and defaults to `0.5`; the gray dotted line only marks the direct endpoint connection.
 
 <Comparison target="tikz" title="Fold Syntax">
 
@@ -195,9 +195,9 @@ These are the props most relevant to this page. See the [API reference](/kernel/
     {
       name: 'DrawWay',
       kind: 'constant',
-      type: 'typeof DrawWay',
+      type: "{ Cycle, Hv: '-|', Vh: '|-', Hvh: '-|-', Vhv: '|-|', Relative, Accumulate }",
       description:
-        '`Cycle` closes to the start; `Hv = -|`, `Vh = |-`, `Hvh = -|-`, and `Vhv = |-|` select the four fold directions. `Relative` and `Accumulate` may only be the `type` in `{ position, type }`: the former preserves the cursor, while the latter moves it to this segment’s endpoint',
+        '`Cycle` closes to the start; `Hv`, `Vh`, `Hvh`, and `Vhv` select the four fold directions. `Relative` and `Accumulate` may only be the `type` in `{ position, type }`: the former preserves the cursor, while the latter moves it to this segment’s endpoint.',
     },
   ]}
 />
@@ -207,7 +207,7 @@ These are the props most relevant to this page. See the [API reference](/kernel/
 <LinkedSections
   items={[
     {
-      title: 'Basic usage',
+      title: 'Usage',
       description: 'Connect two nodes, choose Draw or Path, and set basic path appearance',
       url: '/kernel/components/path/usage',
     },

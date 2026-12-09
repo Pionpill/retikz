@@ -23,6 +23,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
             {
               kind: 'select',
               id: 'connection',
+              visibleWhen: { controlId: 'coordinate', oneOf: ['polar-continuous', 'polar-discrete'] },
               label: text.connection,
               defaultValue: 'coordinate',
               options: [

@@ -13,12 +13,12 @@ However, eventual conversion does not mean a form is not a first-class IR repres
 
 ## Kernel and Sugar
 
-| Layer  | Examples                                                                 | Enters IR directly | Notes                                          |
-| ------ | ------------------------------------------------------------------------ | ------------------ | ---------------------------------------------- |
-| Kernel | `<Layout>` / `<Scope>` / `<Node>` / `<Coordinate>` / `<Path>` / `<Step>` | Yes                | One-to-one with IR nodes                       |
-| Sugar  | `<Draw way={...}>`, `DrawWay.Cycle`, relative-coordinate strings         | No                 | Synchronously expands to Kernel in the adapter |
+| Layer  | Examples                                                                                                                                                      | Enters IR directly | Notes                                            |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------ |
+| Kernel | React `<Layout>` / `<Scope>` / `<Node>` / `<Coordinate>` / `<Path>` / `<Step>`; Vanilla `scene()` / `scope()` / `node()` / `coordinate()` / `path({ steps })` | Yes                | One-to-one with IR nodes                         |
+| Sugar  | React `<Draw way={...}>` / `<StepLabel>`; Vanilla `path({ way })`, `DrawWay.*`, relative-coordinate strings                                                   | No                 | Synchronously expands to Kernel in normalization |
 
-Sugar adds no new capability. Anything drawn with `<Draw>` can also be written manually with `<Path>` + `<Step>`. The two snippets below compile to the same result:
+Sugar adds no new capability. Anything drawn with `<Draw>` (or Vanilla `path({ way })`) can also be written manually with `<Path>` + `<Step>` (or `path({ steps })`). The two snippets below compile to the same result:
 
 ```tsx
 // Sugar: a one-line way array
@@ -39,20 +39,20 @@ Equivalence means the corresponding expressions produce the same basic semantics
 
 The convenient notation expands into basic IR (the persistable drawing declaration), then shared compilation produces Scene (the drawing result consumed by renderers). SVG and Canvas do not need to recognize authoring helpers such as Draw.
 
-<ComponentPreview files="sugar-flow" size="xs" hideCode />
+<ComponentPreview files="sugar-flow" mode="simple" type="flow" />
 
 “Parse / expand” happens during IR construction: for example, React Draw calls Vanilla’s `parseWay` to expand its `way` into Step children of Path. Standard shapes preserve their composite intent until compilation. The resulting basic IR then enters compilation.
 
 ## Choosing a Layer
 
-| Scenario                                             | Prefer              |
-| ---------------------------------------------------- | ------------------- |
-| Regular connections, flowchart edges, arrowed paths  | `<Draw>`            |
-| Per-segment control over move / line / cycle / curve | `<Path>` + `<Step>` |
-| Tests or converter output closest to IR              | Kernel              |
-| Persistence, AI generation, or local patching        | IR                  |
+| Scenario                                             | Prefer                                  |
+| ---------------------------------------------------- | --------------------------------------- |
+| Regular connections, flowchart edges, arrowed paths  | `<Draw>` / Vanilla `path({ way })`      |
+| Per-segment control over move / line / cycle / curve | `<Path>` + `<Step>` / `path({ steps })` |
+| Tests or converter output closest to IR              | Kernel                                  |
+| Persistence, AI generation, or local patching        | IR                                      |
 
-Sugar expansion is called synchronously by the builder, so it must not depend on React hooks or async state. Start from [API Reference](/kernel/components/layout/reference); the root declaration fields are documented under [IRScene](/kernel/components/layout/reference), which is distinct from the compiled Scene.
+Sugar expansion runs synchronously during normalization, so it must not depend on React hooks or async state. See [Layout API Reference](/kernel/components/layout/reference) for the root declaration (`IRScene`) and entity fields, which describe the input IR prior to compilation into Scene.
 
 ## Compared with composites
 
@@ -70,23 +70,23 @@ Use [composites](/kernel/components/design/composite) to persist intent such as 
 
 ## Kernel Sugar List
 
-Kernel provides the following Sugar components through `@retikz/react`. This list covers their purpose; follow the component links for usage.
+Kernel provides shared authoring shorthand through `@retikz/vanilla` and matching React sugar components through `@retikz/react`. This list summarizes their roles; follow the links for detailed usage.
 
-| Component                                             | Purpose                                              |
-| ----------------------------------------------------- | ---------------------------------------------------- |
-| [Draw](/kernel/components/path/usage)                 | Expand path shorthand into Path and Step             |
-| [StepLabel](/kernel/components/path/step)             | Convert child notation into Step label configuration |
-| [Arc, Sector](/library/standard/shape/circle-ellipse) | Circular arcs, elliptical arcs, and sector paths     |
+| Sugar                                            | Package           | Purpose                                                   |
+| ------------------------------------------------ | ----------------- | --------------------------------------------------------- |
+| [Draw](/kernel/components/path/usage)            | `@retikz/react`   | Expand `way` shorthand into Path and Step                 |
+| [StepLabel](/kernel/components/path/step)        | `@retikz/react`   | Convert child notation into Step label configuration      |
+| `path({ way })` / `DrawWay.*` / relative strings | `@retikz/vanilla` | Path sequence and offset shorthand shared by both entries |
 
-Circle, Ellipse and the other [Standard shapes](/library/standard/shape/circle-ellipse) retain composite intent in IR. `DrawWay.Cycle` and relative-coordinate strings remain Kernel authoring shorthand.
+Standalone geometric shapes such as `Circle`, `Ellipse`, `Arc`, and `Sector` belong to [Standard composites](/library/standard/shape/circle-ellipse), which retain shape intent in IR rather than acting as Kernel Sugar.
 
 ## Further reading
 
 <LinkedSections
   items={[
     {
-      title: 'Draw',
-      description: '',
+      title: 'Path',
+      description: 'Learn connections, folds, curves, and arrows with Draw and Path / Step',
       url: '/kernel/components/path/usage',
     },
   ]}

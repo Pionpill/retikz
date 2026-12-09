@@ -8,6 +8,7 @@ import {
 } from '@retikz/core';
 
 import type { CompositeReplayMaterializeContext } from '../../runtime';
+import { contextReadsMatch, enterContext, findBinding, readBinding } from '../../runtime';
 import { freezeOccurrence, wrapLayoutProbeError } from '../../shared';
 import type { SubtreeCompileRuntime } from '../subtree';
 import { createLayoutChildFailure } from './failure';
@@ -27,11 +28,11 @@ const createMeasureChild = (
   probeSequence: CompositeProbeSequence,
   inheritance: CanonicalScopeInheritance,
 ): CompositeCompileContext['measureChild'] => {
-  const { runtime, owner, key, occurrence, compositeDepth } = probeContext;
+  const { runtime, owner, key: ownerKey, occurrence, compositeDepth } = probeContext;
   let measurementEnvironmentIdentity: number | undefined;
   return (nextChild, proposal, axis) => {
     /** 准备布局约束与子项，绑定子项必须属于当前回调 */
-    const clonedProposal = cloneLayoutProposal(proposal, key, occurrence);
+    const clonedProposal = cloneLayoutProposal(proposal, ownerKey, occurrence);
     const inputEntry = runtime.state.composite.outputChildren.get(nextChild);
     if (inputEntry !== undefined && (inputEntry.owner !== owner || inputEntry.child.kind !== 'bound'))
       throw createContractViolationError(`${owner.label} measureChild requires a child from this callback`);
@@ -63,9 +64,13 @@ const createMeasureChild = (
       inputs?.bindings.map(input => [input.path, runtime.state.composite.identityOf(input.input)]),
       runtime.state.composite.identityOf(runtime.state.execution.namespaceStack.measurementIdentity),
     ]);
+    const environment = enterContext(frame.context.subtreeContext, inputs?.provided);
     const cached = runtime.state.composite.getMeasurement(cacheKey);
-    if (cached !== undefined) {
-      return { kind: 'resolved', result: cached };
+    if (cached && contextReadsMatch(environment, cached.reads)) {
+      if (environment?.observe && cached.reads) {
+        for (const key of cached.reads.keys()) readBinding(environment, key);
+      }
+      return { kind: 'resolved', result: cached.result };
     }
 
     // ⚡只有实际试算才创建位置快照，命中缓存仍保留探测序号推进
@@ -76,8 +81,23 @@ const createMeasureChild = (
 
     /** 未命中缓存时隔离求值，优先使用尺寸贡献，否则从完整布局中提取尺寸 */
     try {
+      let reads: Map<object, unknown> | undefined;
+      // 普通叶子不会调用 Composite；测量它时不创建读取观察器
+      const observesContext = 'namespace' in child || child.type === 'scope';
       const { laid } = evaluateCompositeLayout(
-        probeContext,
+        observesContext
+          ? {
+              ...probeContext,
+              subtreeContext: {
+                bindings: environment?.bindings,
+                observe(key, binding) {
+                  environment?.observe?.(key, binding);
+                  if (binding === findBinding(environment, key))
+                    (reads ??= new Map()).set(key, binding?.values.get(key));
+                },
+              },
+            }
+          : probeContext,
         child,
         clonedProposal,
         probeOccurrence,
@@ -89,7 +109,7 @@ const createMeasureChild = (
       );
       const allocation = laid.layout.contribution ?? contributionOfBounds(axis, boundsRectOf(laid));
       const result = projectContribution(allocation, clonedProposal);
-      runtime.state.composite.setMeasurement(cacheKey, result);
+      runtime.state.composite.setMeasurement(cacheKey, { result, reads });
       return { kind: 'resolved', result };
     } catch (thrown) {
       if (isFatalProbeError(thrown)) throw thrown;
@@ -138,8 +158,12 @@ const createLayoutChild = (
 
     /** 完整试算子树，取得布局结果及尚未提交的重放事务 */
     try {
+      const childProbe = {
+        ...probeContext,
+        subtreeContext: enterContext(frame.context.subtreeContext, probeInputs?.provided),
+      };
       const probed = probeCompositeLayout(
-        probeContext,
+        childProbe,
         child,
         clonedProposal,
         probeOccurrence,
@@ -150,6 +174,7 @@ const createLayoutChild = (
         probeInputs,
       );
       const { layoutResult, transaction } = probed;
+      transaction.placement = inputEntry?.placement ?? inputEntry;
       transaction.declaration = {
         child,
         proposal: clonedProposal,
@@ -165,7 +190,7 @@ const createLayoutChild = (
         theme: replayTheme,
       }: CompositeReplayMaterializeContext) =>
         probeCompositeLayout(
-          probeContext,
+          childProbe,
           child,
           clonedProposal,
           probeOccurrence,

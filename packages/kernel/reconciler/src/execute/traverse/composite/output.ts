@@ -9,7 +9,7 @@ import type {
 import { CompileExpansionKind, guardProviderOutput } from '@retikz/core';
 
 import type { CompileOwnerKey } from '../../provenance';
-import { createExecutionInvariantError } from '../../runtime';
+import { createExecutionInvariantError, enterContext } from '../../runtime';
 import type { CompositeCompileOwner, CompositeRuntimeOutputChild } from '../../runtime';
 import type { SubtreeCompileRuntime } from '../subtree';
 import { isCompositeOutputHandle } from './handle';
@@ -151,7 +151,14 @@ export const compileCompositeOutput = (
     execution.host.compilePreparedChild(
       output.child,
       index,
-      { context: { ...frame.context, compositeInput: output.runtimeInputs }, state: frame.state },
+      {
+        context: {
+          ...frame.context,
+          subtreeContext: enterContext(frame.context.subtreeContext, output.runtimeInputs.provided),
+          compositeInput: output.runtimeInputs,
+        },
+        state: frame.state,
+      },
       boundOccurrence,
       compositeDepth,
       true,

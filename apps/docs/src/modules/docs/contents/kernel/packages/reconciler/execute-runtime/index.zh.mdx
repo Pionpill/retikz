@@ -359,7 +359,7 @@ type BoundaryStore = {
 
 ## 复合状态：跨试算共享的会话状态
 
-与每次试算都新建的 `workspace` 不同，<ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={168}>`CompositeCompileState`</ApiSourceLink> 在同一次根编译及其所有子试算间共享，核心字段如下：
+与每次试算都新建的 `workspace` 不同，<ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={173}>`CompositeCompileState`</ApiSourceLink> 在同一次根编译及其所有子试算间共享，核心字段如下：
 
 ```ts showLineNumbers={false}
 class CompositeCompileState {

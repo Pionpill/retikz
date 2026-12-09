@@ -30,7 +30,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
           label: text.settings,
           controls: [
             { kind: 'switch', id: 'header', label: text.header, defaultValue: true },
-            { kind: 'range', id: 'panelGap', label: text.panelGap, defaultValue: 12, min: 0, max: 40, step: 2 },
+            { kind: 'range', id: 'panelGap', label: text.panelGap, defaultValue: 12, min: 0, max: 24, step: 2 },
             {
               kind: 'range',
               id: 'fillOpacity',

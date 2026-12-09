@@ -3,7 +3,7 @@ title: shape · 节点形状
 description: 选择 Core 内置节点形状，配置内容适配、圆角与形状锚点
 ---
 
-在[基础用法](/kernel/components/node/usage)之上，`shape` 同时决定节点的视觉轮廓、内容占位和默认连接边界。Core 内置 rectangle、ellipse、polygon；circle 与 diamond 分别是 ellipse 与 polygon 的预设。只绘制轮廓时见 [Path 形状绘制](/library/standard/shape/circle-ellipse)。
+在[使用指南](/kernel/components/node/usage)之上，`shape` 同时决定节点的视觉轮廓、内容占位和默认连接边界。Core 内置 rectangle、ellipse、polygon；circle 与 diamond 分别是 ellipse 与 polygon 的预设。只绘制轮廓时见 [Path 形状绘制](/library/standard/shape/circle-ellipse)。
 
 ## 接入方式
 
@@ -48,7 +48,7 @@ export default Demo;
 </DocTab>
 <DocTab value="vanilla-api" label="Vanilla API">
 
-```tsx
+```ts
 import { node, scene } from '@retikz/vanilla';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -59,7 +59,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input);
 </DocTab>
 <DocTab value="vanilla-ir" label="Vanilla + IR">
 
-```tsx
+```ts
 import type { IRScene } from '@retikz/core';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -68,7 +68,7 @@ const ir: IRScene = {
   type: 'scene',
   children: [{ type: 'node', shape: 'circle', id: 'a', position: [0, 0], text: 'Hello' }],
 };
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 </DocTab>
@@ -79,15 +79,6 @@ Vanilla 挂载容器移除前调用 `view.dispose()` 释放资源。
 ## Rectangle
 
 `shape` 省略时先继承 `Scope.defaults.node.shape`，没有继承值时才使用矩形。显式写 `shape="rectangle"` 可覆盖继承；矩形边界由文字、padding 和尺寸约束共同决定。
-
-```tsx
-import { Node } from '@retikz/react';
-```
-
-```tsx
-<Node position={[0, 0]}>label</Node>
-<Node position={[0, 0]} shape={{ type: 'rectangle', params: { cornerRadius: 10 } }}>rounded</Node>
-```
 
 playground 固定目标矩形在原点。调整 `cornerRadius` 比较直角与圆角边界，再通过轨道角度与距离移动来源节点；自动贴边会落在真实边界上，命名 / 数字 anchor 则给出稳定的显式位置。
 
@@ -109,16 +100,7 @@ playground 固定目标矩形在原点。调整 `cornerRadius` 比较直角与�
 
 当你要的不是一条线、而是一个圆形 / 椭圆形的节点时（装文字、被连线引用），给 `<Node>` 设 `shape`。
 
-```tsx
-import { Node } from '@retikz/react';
-```
-
-```tsx
-<Node position={[0, 0]} shape="circle">label</Node>
-<Node position={[0, 0]} shape="ellipse">label</Node>
-```
-
-在 playground 中切换 `circle` / `ellipse`：前者是 `circumscribe:'equal'` 的等轴预设，后者默认按各轴 × √2 外接「文字 + padding」。调整轨道角度与距离移动来源节点；保持自动贴边，或切换命名 / 数字 anchor，直接比较端点在两种边界上的落点。
+在 playground 中切换 `circle` / `ellipse`：前者是 `circumscribe: 'equal'` 的等轴预设，后者默认按各轴 × √2 外接「文字 + padding」。调整轨道角度与距离移动来源节点；保持自动贴边，或切换命名 / 数字 anchor，直接比较端点在两种边界上的落点。
 
 <ComponentPreview
   files={['circle-ellipse-node-connection-playground', 'circle-ellipse-node-connection-playground.preview.tsx']}
@@ -137,17 +119,7 @@ import { Node } from '@retikz/react';
 
 ## Polygon / Diamond
 
-当你要的是一个多边形**节点**（装文字、被连线引用）而不是一条线时，给 `<Node>` 设 `shape={{ type:'polygon', params }}`。边界取能容纳「文字 + padding」的正多边形外接圆，尺寸由文字驱动。
-
-```tsx
-import { Node } from '@retikz/react';
-```
-
-```tsx
-<Node position={[0, 0]} shape={{ type: 'polygon', params: { sides: 6 } }}>label</Node>
-<Node position={[0, 0]} shape="diamond">label</Node>
-<Node position={[0, 0]} shape={{ type: 'diamond', params: { aspectRatio: 1.8 } }}>label</Node>
-```
+当你要的是一个多边形**节点**（装文字、被连线引用）而不是一条线时，给 `<Node>` 设 `shape={{ type: 'polygon', params }}`。边界取能容纳「文字 + padding」的正多边形外接圆，尺寸由文字驱动。
 
 playground 把六边形与 `diamond` 预设放在同一场景比较；字符串 `diamond` 保持正菱形，对象形式可通过 `aspectRatio` 调整宽高比。选择六边形时可调整 `cornerRadius`，再通过轨道角度与距离移动来源节点，观察自动贴边如何跟随尖角或圆角轮廓，并与命名 / 数字 anchor 对照。
 
@@ -175,7 +147,7 @@ Node 的通用尺寸、边界与 anchor 见 [Node 几何](/kernel/components/nod
 
 ## 相关属性
 
-[完整 API 参考](/kernel/components/node/reference)
+以下列出本页直接使用的属性；完整字段与类型见 [API 参考](/kernel/components/node/reference)。
 
 <ComponentProps
   items={[
@@ -183,9 +155,9 @@ Node 的通用尺寸、边界与 anchor 见 [Node 几何](/kernel/components/nod
       name: 'shape',
       kind: 'property',
       type: 'string | { type: string; params?: JsonObject }',
-      defaultValue: "'rectangle'",
+      defaultValue: 'Scope.defaults.node.shape → rectangle',
       description:
-        '无必填参数时写名称；带参时写 `{ type, params }`。支持 rectangle、ellipse、polygon 与 circle、diamond 预设，省略时先继承 Scope 默认值',
+        '无必填参数时写名称；带参时写 `{ type, params }`。支持 rectangle、ellipse、polygon 与 circle、diamond 预设，省略时先继承 Scope 默认值。',
     },
   ]}
 />
@@ -194,8 +166,13 @@ Node 的通用尺寸、边界与 anchor 见 [Node 几何](/kernel/components/nod
 
 <LinkedSections
   items={[
-    { title: '基础用法', url: '/kernel/components/node/usage' },
-    { title: '实现原理', url: '/kernel/components/node/mechanism' },
-    { title: 'API 参考', url: '/kernel/components/node/reference' },
+    {
+      title: '使用指南',
+      description: '创建节点、配置外观尺寸与选择定位、锚点和连接面',
+      url: '/kernel/components/node/usage',
+    },
+    { title: '自定义形状', description: '定义并注册新的节点形状', url: '/kernel/components/node/custom-shape' },
+    { title: '实现原理', description: '理解尺寸、文字和引用的处理过程', url: '/kernel/components/node/mechanism' },
+    { title: 'API 参考', description: '查询公开入口、类型与扩展契约', url: '/kernel/components/node/reference' },
   ]}
 />

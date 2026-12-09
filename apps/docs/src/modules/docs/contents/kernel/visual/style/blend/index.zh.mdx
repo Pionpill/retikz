@@ -3,6 +3,8 @@ title: blend · 混合
 description: 混合模式决定当前图元如何与已绘制的背景叠色。结果同时取决于颜色、透明度和绘制顺序。
 ---
 
+混合模式决定当前主几何与下方已绘制像素的合成规则。最终外观同时受颜色、透明度、声明顺序与 `zIndex` 影响。
+
 ## 接入方式
 
 四种写法绘制相同结果。Vanilla 需要页面已有 `<div id="diagram"></div>`；移除容器前调用 `view.dispose()`。
@@ -53,7 +55,7 @@ export default Demo;
 </DocTab>
 <DocTab value="vanilla-api" label="Vanilla API">
 
-```tsx
+```ts
 import { node, scene } from '@retikz/vanilla';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -69,7 +71,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input);
 </DocTab>
 <DocTab value="vanilla-ir" label="Vanilla + IR">
 
-```tsx
+```ts
 import type { IRScene } from '@retikz/core';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -86,7 +88,7 @@ const ir: IRScene = {
     },
   ],
 };
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 </DocTab>
@@ -139,7 +141,7 @@ Path 与箭头使用同一模式并共同参与合成，路径标签仍独立输
 
 ## 相关属性
 
-这里只列本页用到的入口，完整声明见[API](/kernel/visual/style/reference)。
+以下列出本页用到的混合入口；完整模式列表与类型见 [API 参考](/kernel/visual/style/reference#混合)。
 
 <ComponentProps
   items={[
@@ -147,7 +149,8 @@ Path 与箭头使用同一模式并共同参与合成，路径标签仍独立输
       name: 'style.blendMode',
       kind: 'property',
       type: 'BlendMode',
-      description: '本页使用 normal 普通合成、multiply 正片叠底与 screen 滤色；完整模式见 API 参考。',
+      defaultValue: "'normal'",
+      description: '本页示范 `normal` 普通合成、`multiply` 正片叠底与 `screen` 滤色；完整模式见 API 参考。',
     },
   ]}
 />
@@ -156,8 +159,15 @@ Path 与箭头使用同一模式并共同参与合成，路径标签仍独立输
 
 <LinkedSections
   items={[
-    { title: '实现原理', url: '/kernel/visual/style/mechanism#blend-混合' },
-    { title: 'API 参考', url: '/kernel/visual/style/reference' },
-    { title: 'API 参考', url: '/kernel/visual/style/reference#混合' },
+    {
+      title: '实现原理',
+      description: '了解绘制顺序、逐图元合成与隔离边界差异',
+      url: '/kernel/visual/style/mechanism#blend-混合',
+    },
+    {
+      title: 'API 参考',
+      description: '查询完整 BlendMode 枚举、类型定义与 Schema',
+      url: '/kernel/visual/style/reference#混合',
+    },
   ]}
 />

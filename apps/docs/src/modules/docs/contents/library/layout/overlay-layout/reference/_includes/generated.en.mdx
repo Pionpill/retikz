@@ -150,13 +150,13 @@ The remaining members are inherited from `InputOverlayLayoutConfig`, with `'chil
 
 <ApiTable>
 
-| Member                   | Type                                    | Default | Description                                                                      |
-| ------------------------ | --------------------------------------- | ------- | -------------------------------------------------------------------------------- |
-| `children?`              | `ReadonlyArray<InputOverlayLayoutItem>` | `[]`    | Authored direct items; omission is treated as an empty list                      |
-| `guides?`                | `LayoutGuides`                          | —       | Runtime guide projection for this instance                                       |
-| `options` (Parameter)    | `OverlayLayoutOptions`                  | —       | Container and item input; the input object reference is retained                 |
-| `authoring?` (Parameter) | `unknown`                               | —       | Opaque data retained during normalization; omitted input adds no authoring data  |
-| Returns                  | `InputEmbed<OverlayLayoutOptions>`      | —       | An InputEmbed consumed by the layout adapter; creation does not solve the layout |
+| Member                   | Type                                    | Default | Description                                                                            |
+| ------------------------ | --------------------------------------- | ------- | -------------------------------------------------------------------------------------- |
+| `children?`              | `ReadonlyArray<InputOverlayLayoutItem>` | `[]`    | Authored direct items; omission is treated as an empty list                            |
+| `guides?`                | `LayoutGuideInput`                      | —       | Guide drawing function or configuration; subtree also applies it to descendant layouts |
+| `options` (Parameter)    | `OverlayLayoutOptions`                  | —       | Container and item input; the input object reference is retained                       |
+| `authoring?` (Parameter) | `unknown`                               | —       | Opaque data retained during normalization; omitted input adds no authoring data        |
+| Returns                  | `InputEmbed<OverlayLayoutOptions>`      | —       | An InputEmbed consumed by the layout adapter; creation does not solve the layout       |
 
 </ApiTable>
 
@@ -171,7 +171,7 @@ export declare const overlayLayout: (
 ) => InputEmbed<OverlayLayoutOptions>;
 
 export type OverlayLayoutOptions = Omit<InputOverlayLayoutConfig, 'children'> & {
-  guides?: LayoutGuides;
+  guides?: LayoutGuideInput;
   children?: ReadonlyArray<InputOverlayLayoutItem>;
 };
 ```

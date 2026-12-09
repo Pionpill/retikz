@@ -8,6 +8,8 @@ export const demoI18n = {
     shrink: '第一项收缩系数',
     min: '第一项最小分配',
     max: '第一项最大分配',
+    presetBasis: '基础尺寸',
+    presetShrink: '收缩下界',
   },
   en: {
     title: 'Flexing within limits',
@@ -17,5 +19,7 @@ export const demoI18n = {
     shrink: 'First shrink weight',
     min: 'First minimum allocation',
     max: 'First maximum allocation',
+    presetBasis: 'Base size',
+    presetShrink: 'Shrink floor',
   },
 } as const;

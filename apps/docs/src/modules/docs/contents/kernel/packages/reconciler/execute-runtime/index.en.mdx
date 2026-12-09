@@ -359,7 +359,7 @@ type BoundaryStore = {
 
 ## Composite State: Session State Shared Across Probes
 
-Unlike `workspace`, which is created fresh for every probe, <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={168}>`CompositeCompileState`</ApiSourceLink> is shared across one root compilation and all of its child probes:
+Unlike `workspace`, which is created fresh for every probe, <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={173}>`CompositeCompileState`</ApiSourceLink> is shared across one root compilation and all of its child probes:
 
 ```ts showLineNumbers={false}
 class CompositeCompileState {

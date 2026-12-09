@@ -3,7 +3,7 @@ title: Implementation
 description: How Scope resolves transforms, cross-coordinate references, local namespaces, reference envelopes, and clipping resources
 ---
 
-Start with [Basic usage](/kernel/components/scope/usage). Each section explains one local mechanism behind Scope transforms, references, or clipping.
+Start with [Usage](/kernel/components/scope/usage). Each section explains one local mechanism behind Scope transforms, references, or clipping.
 
 ## Transforms and final position
 
@@ -11,7 +11,7 @@ Scope treats its contents as a group: scale them together, rotate them together,
 
 The orange point marks the origin, and the gray dotted axes stay fixed. Watch the dashed box and the two nodes: they change together throughout.
 
-<ComponentPreview files="scope-transform-steps" size="md" type="illustration" hideCode />
+<ComponentPreview files="scope-transform-steps" mode="simple" type="illustration" />
 
 During the first two steps, the origin stays put while the group scales and rotates around it. Only the final step moves the whole group away. B follows the same sequence: `[14, 0]` → `[19.6, 0]` → approximately `[17, 9.8]` → approximately `[33, 23.8]`.
 
@@ -23,7 +23,7 @@ What if you want to rotate around the middle of the group's right edge instead o
 
 The next figure compares the same group's box before and after transformation, without final position. The gray dashed box on the right keeps the original position visible for comparison.
 
-<ComponentPreview files="scope-envelope-comparison" size="md" type="illustration" hideCode />
+<ComponentPreview files="scope-envelope-comparison" mode="simple" type="illustration" />
 
 The orange box scales and rotates with the contents, carrying its orange `right` point along. That point remains the middle of the box's own right edge; after rotation, it need not be the rightmost point on the canvas. These boxes are visual guides—Scope does not draw them automatically.
 
@@ -34,7 +34,7 @@ Each box serves a different purpose:
 
 The implementation therefore needs to find the transform center before calculating how far to move the group:
 
-<ComponentPreview files="scope-transform-resolution" size="lg" type="flow" hideCode />
+<ComponentPreview files="scope-transform-resolution" mode="simple" type="flow" />
 
 An origin or explicit-coordinate center is known immediately. A center selected from the box must wait until the child nodes are laid out and the box size is known. The two inputs in the diagram represent these cases.
 
@@ -50,7 +50,7 @@ Suppose point A already exists at `[100, 0]` on the canvas. Inside a Scope that 
 
 At `[120, 0]`, not `[110, 0]`. Lengths inside this Scope are doubled, so moving `10` inside it covers `20` on the canvas. Think of two rulers with different scales: the same position has different readings. The figure shows only x coordinates; all y coordinates are `0`.
 
-<ComponentPreview files="scope-offset-rulers" size="lg" type="illustration" hideCode />
+<ComponentPreview files="scope-offset-rulers" mode="simple" type="illustration" />
 
 Starting at the orange point A, read the figure in three steps:
 
@@ -60,9 +60,9 @@ Starting at the orange point A, read the figure in three steps:
 
 Canvas coordinates are called world coordinates; coordinates inside the Scope are called local coordinates. The reference `{ id: 'A' }` finds A's position, while the offset `[10, 0]` uses the current Scope's ruler. Adding readings from the two rulers directly would mix their units.
 
-In the implementation, `toLocal` converts to the Scope's reading, and `toWorld` converts back to the canvas reading. The flow below follows the same three steps:
+In the implementation, <ApiSourceLink label="toLocal" path="packages/kernel/core/src/compile/reference/context.ts" startLine={65}>`toLocal`</ApiSourceLink> converts to the Scope's reading, and <ApiSourceLink label="toWorld" path="packages/kernel/core/src/compile/reference/context.ts" startLine={66}>`toWorld`</ApiSourceLink> converts back to the canvas reading. The flow below follows the same three steps:
 
-<ComponentPreview files="scope-coordinate-projection" size="sm" type="flow" hideCode />
+<ComponentPreview files="scope-coordinate-projection" mode="simple" type="flow" />
 
 `offset` specifies how far to move inside the Scope; `at` expresses that movement as a direction and distance. Rotation works similarly: when a Scope turns, its horizontal direction turns with it, and the offset follows that direction. The conversion includes both the current Scope's transforms and those of its enclosing Scopes.
 
@@ -76,7 +76,7 @@ A frame is one layer of the namespace's id lookup tables. A regular Scope reuses
 
 Lookup proceeds outward from the current frame and **returns on the first match**. It continues only after a miss. In the figure, lookup can follow parent frames to the root, while registration writes only to the current frame. A same-frame duplicate also triggers a warning and replaces the existing entry.
 
-<ComponentPreview files="scope-namespace-lookup" size="lg" type="flow" hideCode />
+<ComponentPreview files="scope-namespace-lookup" mode="simple" type="flow" />
 
 Registration writes only to the current frame, so duplicate names have two distinct outcomes:
 
@@ -98,13 +98,13 @@ With an `id`, a Scope lets later elements reference the group's center or bounda
 
 The computed envelope updates the parent-frame placeholder; it does not register the id a second time. Before updating, the compiler checks entry identity: if a same-name child has already replaced the placeholder, that later child entry is preserved.
 
-<ComponentPreview files="scope-reference-envelope" size="md" type="flow" hideCode />
+<ComponentPreview files="scope-reference-envelope" mode="simple" type="flow" />
 
 The envelope collects Node, Coordinate, and nested Scope layouts, excluding Path routing. By default, `boundingShape` uses a rectangular envelope—an AABB, or axis-aligned bounding box. With `circle`, it computes a minimum enclosing circle from layout corner points. This selects the reference boundary, not a clipping region.
 
 For example, a path between two child nodes may take a large detour without expanding the Scope's reference boundary. The reference envelope is therefore not the same as the final drawing bounds of the whole diagram.
 
-Once the children finish, `replaceCompiled` updates the placeholder to a resolved entry. If a child shares the Scope's id without a local namespace, that child replaces the placeholder under the later-entry-wins rule; finalization does not overwrite it with the Scope envelope. Without a Scope `id`, no group reference is published, and child layouts pass upward for further aggregation.
+Once the children finish, <ApiSourceLink label="replaceGeometry" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={356}>`replaceGeometry`</ApiSourceLink> updates the placeholder to a resolved entry. If a child shares the Scope's id without a local namespace, that child replaces the placeholder under the later-entry-wins rule; finalization does not overwrite it with the Scope envelope. Without a Scope `id`, no group reference is published, and child layouts pass upward for further aggregation.
 
 For a rectangular envelope, a child that was strictly inside and remains inside does not require the outer edges to be recalculated. Moving outside can extend the old envelope; losing an old boundary support requires recalculation. Circular envelopes still use the complete point set. See [Scope compilation](/kernel/packages/core/scope) for responsibilities and limitations.
 
@@ -118,7 +118,7 @@ For a rectangular envelope, a child that was strictly inside and remains inside 
 
 Built-in and custom definitions enter the same resolution path. The resulting path enters the resource table, and its reference joins the child primitives and transforms on the Scene group. This chain does not depend on `scope.id`: an anonymous Scope can clip its children too.
 
-<ComponentPreview files="scope-clip-resource" size="lg" type="flow" hideCode />
+<ComponentPreview files="scope-clip-resource" mode="simple" type="flow" />
 
 Built-in and custom clips both use Clip Definition's `lower`. The resource table deduplicates the resulting paths, and the returned id becomes `GroupPrimitive.clipRef`.
 
@@ -138,11 +138,15 @@ A group is emitted when there are child primitives, effective transforms, an id,
 <LinkedSections
   items={[
     {
-      title: 'Basic usage',
+      title: 'Usage',
       description: 'Combine transforms, local references, and clipping',
       url: '/kernel/components/scope/usage',
     },
-    { title: 'Custom usage', description: 'Register a custom Clip Definition', url: '/kernel/components/scope/custom' },
+    {
+      title: 'Custom clipping',
+      description: 'Register a custom Clip Definition',
+      url: '/kernel/components/scope/custom',
+    },
     {
       title: 'Architecture',
       description: 'Explore the responsibilities of IR, Core, and Scene',

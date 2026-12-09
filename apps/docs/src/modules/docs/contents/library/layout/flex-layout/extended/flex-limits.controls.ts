@@ -13,7 +13,7 @@ export const createPreviewControlContract = (lang: Lang) => {
     sections: [
       {
         controls: [
-          { kind: 'range', id: 'width', label: text.width, defaultValue: 280, min: 180, max: 300, step: 1 },
+          { kind: 'range', id: 'width', label: text.width, defaultValue: 280, min: 120, max: 300, step: 1 },
           { kind: 'range', id: 'basis', label: text.basis, defaultValue: 80, min: 60, max: 120, step: 1 },
           { kind: 'range', id: 'grow', label: text.grow, defaultValue: 2, min: 0, max: 3, step: 1 },
           { kind: 'range', id: 'shrink', label: text.shrink, defaultValue: 1, min: 0, max: 3, step: 1 },
@@ -27,6 +27,18 @@ export const createPreviewControlContract = (lang: Lang) => {
   return {
     controls,
     canonicalValues: { width: 280, basis: 80, grow: 2, shrink: 1, min: 40, max: 120 },
+    presets: [
+      {
+        id: 'basis',
+        label: text.presetBasis,
+        values: { width: 280, basis: 80, grow: 0, shrink: 1, min: 40, max: 120 },
+      },
+      {
+        id: 'shrink',
+        label: text.presetShrink,
+        values: { width: 150, basis: 100, grow: 0, shrink: 2, min: 40, max: 120 },
+      },
+    ],
     relatedApis: [
       'FlexLayout.size',
       'FlexLayoutItem.basis',

@@ -1,7 +1,9 @@
 ---
-title: pattern · Patterns
+title: Patterns
 description: Patterns repeat a small motif across a filled area or stroke. The built-in lines, dots, and grid patterns need no registration.
 ---
+
+Patterns tile a repeating motif across a primitive's `fill` or `stroke`. Core includes `lines`, `dots`, and `grid` out of the box with no registration required.
 
 ## Using this topic
 
@@ -55,7 +57,7 @@ export default Demo;
 </DocTab>
 <DocTab value="vanilla-api" label="Vanilla API">
 
-```tsx
+```ts
 import { node, scene } from '@retikz/vanilla';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -74,7 +76,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input);
 </DocTab>
 <DocTab value="vanilla-ir" label="Vanilla + IR">
 
-```tsx
+```ts
 import type { IRScene } from '@retikz/core';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -90,7 +92,7 @@ const ir: IRScene = {
     },
   ],
 };
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 </DocTab>
@@ -132,8 +134,8 @@ Dash selection follows `dashPattern` → `dashed` → `dotted`. Compare motif se
 | Component   | Entry                                                      |
 | ----------- | ---------------------------------------------------------- |
 | Scope       | `defaults.style.fill / stroke`, `defaults.node/path.style` |
-| Node        | `defaults.style.fill / stroke`                             |
-| Path / Draw | `defaults.style.fill / stroke`                             |
+| Node        | `style.fill` / `style.stroke`                              |
+| Path / Draw | `style.fill` / `style.stroke`                              |
 
 ### Scope propagation and overrides
 
@@ -149,15 +151,21 @@ The same pattern can fill or stroke a Node shape and can also paint a Path. The 
 
 ## Related props
 
-These are the entries used here; see the full declarations in [API](/kernel/visual/style/reference).
+These are the style entries used on this page. See the [API reference](/kernel/visual/style/reference#patterns) for the complete contract.
 
 <ComponentProps
   items={[
     {
-      name: 'style.fill / style.stroke',
+      name: 'style.fill',
       kind: 'property',
       type: 'IRPatternPaint',
-      description: 'Use kind: pattern and shape to select a motif; size sets spacing and rotation rotates the tile.',
+      description: 'Pass `{ kind: "pattern", shape, size?, rotation?, ... }` to tile a repeating motif across a fill.',
+    },
+    {
+      name: 'style.stroke',
+      kind: 'property',
+      type: 'IRPatternPaint',
+      description: 'Pass the same `IRPatternPaint` object to paint a repeating motif along a stroke.',
     },
   ]}
 />
@@ -166,9 +174,20 @@ These are the entries used here; see the full declarations in [API](/kernel/visu
 
 <LinkedSections
   items={[
-    { title: 'Custom patterns', url: '/kernel/visual/style/custom-pattern' },
-    { title: 'Implementation', url: '/kernel/visual/style/mechanism#pattern-patterns' },
-    { title: 'API reference', url: '/kernel/visual/style/reference' },
-    { title: 'API Reference', url: '/kernel/visual/style/reference#patterns' },
+    {
+      title: 'Custom patterns',
+      description: 'Define and register new repeating tiles and periods',
+      url: '/kernel/visual/style/custom-pattern',
+    },
+    {
+      title: 'Implementation',
+      description: 'Understand pattern resource reuse and tile compilation',
+      url: '/kernel/visual/style/mechanism#patterns',
+    },
+    {
+      title: 'API reference',
+      description: 'Look up pattern fields, type definitions, and schemas',
+      url: '/kernel/visual/style/reference#patterns',
+    },
   ]}
 />

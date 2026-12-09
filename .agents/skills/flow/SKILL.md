@@ -26,4 +26,4 @@ description: Use for Retikz Alpha, Beta, and RC development workflows, authorize
 
 需要隔离工作区时，先读 [Worktree 使用规则](worktree.md)。
 
-普通提交与发布提交共用[提交消息格式](commit.md)；操作授权以根指南为准。
+普通提交与发布提交共用[提交规范与开发者身份](commit.md)；操作授权以根指南为准。

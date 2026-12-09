@@ -34,7 +34,7 @@ const pipeline = defineComposite({
           type: 'step' as const,
           kind: 'line' as const,
           to: { id: `stage-${i + 1}` },
-          label: { text: node.arrows[i] ?? '', textColor: 'gray' },
+          label: { text: node.arrows[i] ?? '', textColor: 'gray', font: { size: 'xs' } },
         },
       ],
     }));

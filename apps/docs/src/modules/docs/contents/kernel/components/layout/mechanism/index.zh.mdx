@@ -3,7 +3,7 @@ title: 实现原理
 description: 解释 Layout 的隐式根作用域、自动视窗、显示尺寸、主题覆盖机制
 ---
 
-先读[基础用法](/kernel/components/layout/usage)。这里按属性背后的问题分别解释机制：为什么有时多出一层 Scope、不指定视窗时怎样取景，以及绘图配置如何与页面显示配合。各节可以独立阅读。
+先读[使用指南](/kernel/components/layout/usage)。这里按属性背后的问题分别解释机制：为什么有时多出一层 Scope、不指定视窗时怎样取景，以及绘图配置如何与页面显示配合。各节可以独立阅读。
 
 ## 隐式根作用域
 
@@ -11,7 +11,7 @@ description: 解释 Layout 的隐式根作用域、自动视窗、显示尺寸�
 
 看下面两组相同的节点：A 没有设置填充，B 显式设置橙色。左边通过 `rootScope.defaults.node.style.fill` 提供蓝色默认值，右边把同样的 `defaults` 写在显式 Scope 上。虚线框只标识包装关系，不是 Scope 自动绘制的边框。
 
-<ComponentPreview files="layout-root-scope" size="md" type="illustration" hideCode />
+<ComponentPreview files="layout-root-scope" mode="simple" type="illustration" />
 
 两边的 A 都继承蓝色，B 都保留橙色。**defaults** 为未显式配置的后代图元提供默认值，不会强制改写节点属性；`rootScope.defaults.style` 则提供 `fill / stroke / opacity` 等通用绘图样式。图中的蓝色使用 `dodgerblue`，橙色使用 `darkorange`，均以低透明度填充，便于同时看清节点文字。
 
@@ -29,13 +29,13 @@ description: 解释 Layout 的隐式根作用域、自动视窗、显示尺寸�
 
 自动计算只需要理解两步：合并内容边界，再向四边扩展 padding。下图只把蓝色 A、B 作为被测内容：A 是中心 `(30, 40)`、半径 `10` 的圆，B 是左上角 `(80, 50)`、宽高 `20 × 20` 的矩形。灰色虚线包住两者，橙色框在四边各多留 10 个绘图单位；测量线和文字只是教学标注，不计入这组内容的边界。
 
-<ComponentPreview files="layout-viewport-bounds" size="lg" type="illustration" hideCode />
+<ComponentPreview files="layout-viewport-bounds" mode="simple" type="illustration" />
 
 根据 A、B 的坐标和尺寸，灰框最左为 `20`、最上为 `30`，最右为 `100`、最下为 `70`，所以内容边界是 `(20, 30, 80, 40)`。再看橙框：左、上各向外移 `10`，宽、高各增加 `20`，得到视窗 `(10, 20, 100, 60)`。这些四元组的顺序都是 `(x, y, width, height)`，不是两个角点。图中按同一比例放大绘制，数值仍表示原始绘图单位。
 
 这对应下面的局部处理：编译得到内容边界，再扩展四边，生成自动视窗。不会先移动图元来让左上角归零。
 
-<ComponentPreview files="layout-auto-viewport" size="sm" type="flow" hideCode />
+<ComponentPreview files="layout-auto-viewport" mode="simple" type="flow" />
 
 一般地，边界为 `(x, y, w, h)`、留白为 `p` 时：
 
@@ -43,7 +43,7 @@ $$
 (x', y', w', h') = (x-p,\ y-p,\ w+2p,\ h+2p)
 $$
 
-当前默认 `p = 10`，不是宿主 CSS 的 `padding`。Core 编译选项支持配置它，但 Layout 当前没有暴露这个 prop；需要自行控制取景留白时，用显式 `viewBox`。
+当前默认 `p = 10`，不是宿主 CSS 的 `padding`。可以通过 `compile={{ padding }}` 调整这层绘图单位留白；若要完全固定坐标窗口、不随内容扩展留白，则直接传入显式 `viewBox`。
 
 若没有任何内容边界，则直接使用 `{ x: 0, y: 0, width: 100, height: 100 }`，不再在这个兜底范围外加 padding。
 
@@ -57,13 +57,13 @@ $$
 
 两幅图都固定 `viewBox={{ x: 0, y: 0, width: 200, height: 100 }}`，A 位于 `(50, 50)`，B 位于 `(150, 50)`。上图不传宽高，下图只传 `width={400}`。先比较灰色宿主边框，再比较 A 相对左边、上边的位置。
 
-<ComponentPreview files="layout-display-comparison" size="xxl" type="illustration" hideCode />
+<ComponentPreview files="layout-display-comparison" mode="simple" type="illustration" />
 
 下图的宿主宽高、图形和间距都显示为上图的两倍，但 A 的绘图坐标仍是 `(50, 50)`：它始终位于窗口宽度的四分之一、高度的一半。图中两幅示意按同一比例绘制，点线标出 A 到宿主上边和左边的距离；它们没有各自缩放到同样大小。
 
-只传数值宽度时，`computeDisplaySize` 用视窗比例补齐高度。本例先得到宽高比 `200 / 100 = 2`，再算出显示高度 `400 / 2 = 200`：
+只传数值宽度时，由 <ApiSourceLink label="computeDisplaySize" path="packages/kernel/render/src/shared/display-size.ts" startLine={2}>`computeDisplaySize`</ApiSourceLink> 按视窗比例补齐高度。本例先得到宽高比 `200 / 100 = 2`，再结合单轴输入算出显示高度 `400 / 2 = 200`：
 
-<ComponentPreview files="layout-viewbox-resolution" size="md" type="flow" hideCode />
+<ComponentPreview files="layout-viewbox-resolution" mode="simple" type="flow" />
 
 对于同一个 `200 × 100` 视窗，其他尺寸配置分别走以下分支：
 
@@ -86,9 +86,9 @@ Layout 只设置 `{ mode: 'light' }` 时，仍能保留外层选择的 `clean` �
 
 下图从上到下是覆盖顺序。ThemeProvider 提供 `{ name: 'clean', mode: 'dark' }`，输入场景不设置主题，Layout 的 `theme` prop 只提供 `{ mode: 'light' }`。沿 `theme.name`、`theme.mode` 两列分别往下读，注意 `—` 表示“未提供”，不是清空。
 
-<ComponentPreview files="layout-theme-overlays" size="lg" type="illustration" hideCode />
+<ComponentPreview files="layout-theme-overlays" mode="simple" type="illustration" />
 
-最终主题中的 `name: 'clean'` 来自 Provider，`mode: 'light'` 来自 Layout。若输入场景也提供主题，它会先覆盖 Provider，再接受 Layout 的覆盖。`mergeThemeOverlays` 逐层只写入已提供的字段，嵌套 ThemeProvider 也复用这套规则。
+最终主题中的 `name: 'clean'` 来自 Provider，`mode: 'light'` 来自 Layout。若输入场景也提供主题，它会先覆盖 Provider，再接受 Layout 的覆盖。合并过程由 <ApiSourceLink label="mergeThemeOverlays" path="packages/kernel/react/src/container/context/use-theme.tsx" startLine={7}>`mergeThemeOverlays`</ApiSourceLink> 逐层只写入已提供的字段，嵌套 ThemeProvider 也复用这套规则。
 
 合并主题和设置绘图样式是两个问题。**Composite** 是接收高层描述、再展开为基础图元的组合能力，可以消费主题生成自己的图元样式。`theme`、`rootScope` 和宿主 `style` 分别作用于以下位置，不构成同一个配置对象的三层优先级：
 
@@ -109,7 +109,7 @@ Layout 把主题写入输入场景，供后续处理读取；它不会把主题�
 
 <LinkedSections
   items={[
-    { title: 'Scope 基础用法', description: '配置作用域继承与局部命名空间', url: '/kernel/components/scope/usage' },
+    { title: 'Scope 使用指南', description: '配置作用域继承与局部命名空间', url: '/kernel/components/scope/usage' },
     {
       title: '编译管线',
       description: '查看 IR 到 Scene 的完整处理过程',

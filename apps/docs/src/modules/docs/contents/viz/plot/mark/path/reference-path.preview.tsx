@@ -36,6 +36,7 @@ export const ReferencePathPreview: FC<ReferencePathValues> = values => (
             ? {
                 text: values.coordinate === 'polar-discrete' ? `A → ${values.category}` : 'A → B',
                 position: values.labelPosition,
+                side: 'top',
                 sloped: values.sloped,
                 distance: values.distance,
               }

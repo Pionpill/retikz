@@ -1,19 +1,27 @@
 import type { Lang } from '@/i18n';
 
-/** 图中角色与处理步骤的双语文案 */
-export const shadowFlowI18n: Record<Lang, Array<readonly [string, string]>> = {
-  zh: [
-    ['shadow 输入', '预设 / 显式字段'],
-    ['合并与补全', 'resolveDropShadow'],
-    ['主几何样式', '已解析 shadow'],
-    ['估算可见范围', '参与自动取景'],
-    ['绘制投影', 'SVG / Canvas'],
-  ],
-  en: [
-    ['Shadow input', 'Preset / explicit fields'],
-    ['Merge and resolve', 'resolveDropShadow'],
-    ['Geometry style', 'Resolved shadow'],
-    ['Estimate extent', 'Automatic framing'],
-    ['Draw shadow', 'SVG / Canvas'],
-  ],
+/** 阴影解析与双路消费流程图的双语文案 */
+export type ShadowFlowCopy = Readonly<{
+  input: readonly [string, string];
+  resolve: readonly [string, string];
+  geometry: readonly [string, string];
+  draw: readonly [string, string];
+  bounds: readonly [string, string];
+}>;
+
+export const shadowFlowI18n: Record<Lang, ShadowFlowCopy> = {
+  zh: {
+    input: ['shadow 输入', '预设档位或对象覆盖'],
+    resolve: ['resolveDropShadow', '展开预设并合并字段'],
+    geometry: ['主几何样式', '已解析 shadow 进 Scene'],
+    draw: ['绘制投影', 'SVG feDropShadow / Canvas'],
+    bounds: ['估算可见范围', '扩大自动 viewBox'],
+  },
+  en: {
+    input: ['Shadow input', 'preset or explicit fields'],
+    resolve: ['resolveDropShadow', 'expand & merge fields'],
+    geometry: ['Geometry style', 'resolved shadow in Scene'],
+    draw: ['Draw shadow', 'SVG feDropShadow / Canvas'],
+    bounds: ['Estimate extent', 'expand auto viewBox'],
+  },
 };

@@ -2,7 +2,6 @@ import type {
   CompileOccurrenceLocator,
   CompositeOutputChild,
   CompositeCompileScopeProps,
-  CompositeInputScope,
   CompositeOutputPatch,
   CompositeReplayWrapper,
   IRScope,
@@ -10,7 +9,12 @@ import type {
 } from '@retikz/core';
 import { createContractViolationError } from '@retikz/core';
 
-import type { CompositeCompileOwner, CompositeCompileState, CompositeReplayDeclaration } from '../../runtime';
+import type {
+  CompositeCompileOwner,
+  CompositeCompileState,
+  CompositeReplayDeclaration,
+  ProvidedInputs,
+} from '../../runtime';
 import { readCompositeChild } from './handle';
 import { applyOutputPatches, opaqueDescendantIds, packOutputList } from './output-list';
 import type { CompositeOutputList, Declaration } from './output-list';
@@ -62,7 +66,8 @@ export const createCompositeDeclarations = (
       const entry = session.outputChildren.get(child);
       if (entry) {
         if (
-          (entry.child.kind === 'bound' && entry.child.child.key !== undefined) ||
+          (entry.child.kind === 'bound' &&
+            (entry.child.child.key !== undefined || entry.child.runtimeInputs.transparentScope)) ||
           (entry.child.kind === 'replay' &&
             session.replayTransactions.get(entry.child.replay)?.declaration?.child.key !== undefined)
         )
@@ -110,7 +115,7 @@ export const createCompositeDeclarations = (
       return { key, value: { kind: 'ir', child: ir } };
     }
     if (entry.owner !== owner || entry.used) return fail('output child belongs to another callback or was consumed');
-    consume(entry);
+    consume(entry.placement ?? entry);
     const output = entry.child;
     if (output.kind === 'scope') {
       const { key: inlineKey, ...props } = output.props;
@@ -121,6 +126,12 @@ export const createCompositeDeclarations = (
       return { key, value: { kind: 'scope', props, children: list(output.children) } };
     }
     if (output.kind === 'bound') {
+      if (output.runtimeInputs.transparentScope) {
+        const declaration = capture(output.child, key);
+        if (declaration.value.kind !== 'irScope') return fail('expected a raw scope declaration');
+        declaration.value.provided = output.runtimeInputs.provided;
+        return declaration;
+      }
       if (output.child.key !== undefined) needsMaterialization = true;
       return {
         key: key ?? output.child.key,
@@ -130,6 +141,7 @@ export const createCompositeDeclarations = (
     }
     consume(output.replay);
     const transaction = session.replayTransactions.get(output.replay);
+    if (transaction?.placement) consume(transaction.placement);
     const probe = transaction?.declaration;
     if (!probe) return fail('invalid replay declaration');
     if (probe.child.key !== undefined) needsMaterialization = true;
@@ -177,8 +189,13 @@ export const materializeCompositeDeclaration = (
       children: CompositeOutputList,
       occurrence: CompileOccurrenceLocator,
     ) => CompositeOutputChild;
-    irScope: (props: IRScopeProps, children: CompositeOutputList, occurrence: CompileOccurrenceLocator) => IRScope;
-    bind: (inputs: CompositeInputScope) => CompositeOutputChild;
+    irScope: (
+      props: IRScopeProps,
+      children: CompositeOutputList,
+      occurrence: CompileOccurrenceLocator,
+      provided?: ReadonlyMap<object, unknown>,
+    ) => IRScope;
+    bind: (inputs: ProvidedInputs) => CompositeOutputChild;
     replay: (probe: CompositeReplayDeclaration, wrapper?: CompositeReplayWrapper) => CompositeOutputChild;
     freshReplays: WeakMap<Declaration, CompositeOutputChild>;
   },
@@ -189,7 +206,7 @@ export const materializeCompositeDeclaration = (
   else if (item.key !== undefined) ops.identify?.(occurrence, item.key);
   const value = item.value;
   if (value.kind === 'ir') return value.child;
-  if (value.kind === 'irScope') return ops.irScope(value.props, value.children, occurrence);
+  if (value.kind === 'irScope') return ops.irScope(value.props, value.children, occurrence, value.provided);
   if (value.kind === 'bound') return ops.bind(value.inputs);
   if (value.kind === 'replay') return ops.freshReplays.get(item) ?? ops.replay(value.probe, value.wrapper);
   if (value.children.pages.length > 1) return ops.pagedScope(value.props, value.children, occurrence);
