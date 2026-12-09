@@ -584,7 +584,7 @@ describe('Flow 弯曲布线', () => {
       expect.objectContaining({
         code: 'DIAGRAM_FLOW_MATERIALIZATION_FAILED',
         details: expect.objectContaining({ path: ['relations', 1] }),
-        cause: expect.objectContaining({ code: 'CORE_COMPILE_ERROR' }),
+        cause: expect.objectContaining({ code: 'CORE_GEOMETRY_ERROR' }),
       }),
     );
   });
