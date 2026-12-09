@@ -37,7 +37,7 @@ retikz 用一组职责明确的图元描述图形，React 组件与 Vanilla 构�
 | ------------ | ----------------------- | ----------------------- | --------------------------------------------- |
 | **画布与组** | `<Layout>` `<Scope>`    | `scene()` `scope()`     | 承载整张图，对局部图元分组并应用样式或变换    |
 | **对象与点** | `<Node>` `<Coordinate>` | `node()` `coordinate()` | 描述可见对象，或声明供定位与引用的命名坐标    |
-| **路径关系** | `<Path>` `<Step>`       | `path({ steps })`       | 精确描述完整路径及其中的直线、曲线与圆弧动作  |
+| **路径关系** | `<Path>` `<Step>`       | `path({ children })`    | 精确描述完整路径及其中的直线、曲线与圆弧动作  |
 | **连线简写** | `<Draw>`                | `path({ way })`         | 用紧凑的 `way` 序列连接节点或坐标，不新增语义 |
 
 独立几何轮廓（如圆、椭圆、圆弧、矩形等）属于标准组件库 [Standard](/library/standard/introduction)；Kernel 只保留基础图元与通用路径动作。
@@ -56,7 +56,7 @@ retikz 的命名 / 路径动作 / anchor 体系直接致敬 LaTeX 的 TikZ 包�
 | 交互     | 无              | React / runtime 事件                     |
 | 持久化   | `.tex` 源码     | JSON IR                                  |
 
-不需要先懂 TikZ 才能使用 retikz。retikz 借用的是命名词汇（node / path / anchor / step），可以使用 React 组件或 Vanilla `InputScene` 描述图形。
+不需要先懂 TikZ 才能使用 retikz。retikz 借用的是命名词汇（node / path / anchor / step），可以使用 React 组件或 Vanilla `scene()` 构造输入描述图形。
 
 </Comparison>
 

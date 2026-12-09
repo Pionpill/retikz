@@ -32,9 +32,9 @@ boundary 决定“线停在哪一层表面”，`margin` 与 shape 如何影响�
 
 <ComponentPreview files="anchors-explicit" mode="simple" type="illustration" />
 
-概念上只需记住“省略 anchor 是动态，提供 anchor 是固定”。完整 target union、`offset`、角度与边比例写法见 [Path API 参考](/kernel/components/path/reference)；标准 anchor、boundary 与各 shape 专属名称见 [Node 几何](/kernel/components/node/usage)和 [Shapes](/kernel/components/node/shape)。
+概念上只需记住“省略 anchor 是动态，提供 anchor 是固定”。完整 target union、`offset`、角度与边比例写法见 [Path API 参考](/kernel/components/path/reference)；标准 anchor、boundary 与各 shape 专属名称见 [Node 使用指南](/kernel/components/node/usage)和 [shape · 节点形状](/kernel/components/node/shape)。
 
-`axis-line` 是一个有意的例外：它取 target 中心或显式 anchor 后投影到单个局部轴，所以省略 anchor 也不会在 target 端动态贴边。source 端仍朝投影后的终点正常裁切；详见 [Step · 路径组合 · 正交连接](/kernel/components/path/step#正交连接)。
+单轴投影步骤（`axis-line`，详见 [Step · 路径组合 · 正交连接](/kernel/components/path/step#正交连接)）是一个有意的例外：它只取 target 中心或显式 anchor 后投影到单个局部轴，因此省略 anchor 也不会在 target 端动态贴边，仅 source 端仍朝投影终点正常裁切。
 
 ## 连线与路由
 
@@ -42,23 +42,21 @@ boundary 决定“线停在哪一层表面”，`margin` 与 shape 如何影响�
 
 <ComponentPreview files="connection-styles" mode="simple" type="illustration" />
 
-| 路线     | 常用写法                    | 适合                   |
-| -------- | --------------------------- | ---------------------- |
-| 直线     | `['a', 'b']`                | 默认关系线             |
-| 正交折线 | `DrawWay.Hv` / `DrawWay.Vh` | 流程图、结构图         |
-| 曲线     | `{ bend }` / `{ curve }`    | 避让、双向边、平滑关系 |
+| 路线     | 常用写法                                         | 适合                   |
+| -------- | ------------------------------------------------ | ---------------------- |
+| 直线     | `['a', 'b']`                                     | 默认关系线             |
+| 正交折线 | `'-\|'` / `'\|-'`（`DrawWay.Hv` / `DrawWay.Vh`） | 流程图、结构图         |
+| 曲线     | `{ bend }` / `{ curve }`                         | 避让、双向边、平滑关系 |
 
 完整 step 与 path 参数属于 [Path](/kernel/components/path/usage) 和 [Path API 参考](/kernel/components/path/reference)。关系页只给选择思路，不复制 API 字典。
 
-路径内部可以相对上一段终点移动：`{ relative }` 临时偏移但不推进累计基准，`{ relativeAccumulate }` 偏移后把新终点作为下一段基准。作者输入语法糖（React 与 Vanilla 共用）也支持 `'+dx,dy'` / `'++dx,dy'`：
+路径内部还可按游标做相对偏移（不推进基准的 `+` 与推进基准的 `++`，完整写法见[定位 · 路径相对 target](/kernel/components/basic/position#路径相对-target)）：
 
 <ComponentPreview files="connection-relative" mode="simple" type="illustration" />
 
 需要稳定路由点时，用 `Coordinate` 声明一个可引用但不渲染的位置，再让 path 经过它：
 
 <ComponentPreview files="connection-coordinate" mode="simple" type="illustration" />
-
-实体位置、偏移、between 与 path-relative 的适用范围集中在[定位](/kernel/components/basic/position)。
 
 ## 分组连接
 
@@ -70,7 +68,7 @@ boundary 决定“线停在哪一层表面”，`margin` 与 shape 如何影响�
 
 ## 动手试一试
 
-目标 Node 的视觉 shape 是椭圆，默认 boundary 是矩形。先保持 `anchor="auto"`，拖动来源角度：端点会持续朝来源方向命中目标 boundary。再锁定 `top` / `right` 或数字角度，来源继续移动而目标端点保持不变。`boundary` 选项只覆盖这条边的目标端点；切回“继承矩形”不会修改目标 Node 自己的默认设置。
+本示例将目标 Node 的视觉 shape 设为椭圆、初始 boundary 设为矩形（用以区分外观与连接面）。先保持面板中 `anchor` 为自动（即省略 `anchor`），拖动来源角度：端点会持续朝来源方向命中目标 boundary。再锁定 `top` / `right` 或数字角度，来源继续移动而目标端点保持不变。`boundary` 选项只覆盖这条边的目标端点；切回“继承矩形”不会修改目标 Node 自己的设置。
 
 <ComponentPreview
   files={['primitive-relations-playground', 'primitive-relations-playground.preview.tsx']}

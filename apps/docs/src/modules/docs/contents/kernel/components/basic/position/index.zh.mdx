@@ -7,18 +7,18 @@ retikz 使用一组统一的位置表达来描述实体放置与路径目标解�
 
 笛卡尔、极坐标、user units 与 viewBox 的完整模型集中在[坐标系](/kernel/components/basic/coordinate-system)。本页从“一个位置如何依赖另一个实体”开始，只讲关系型定位与路径 target。
 
-| 任务         | 典型写法                                  | 可用位置                     |
-| ------------ | ----------------------------------------- | ---------------------------- |
-| 绝对位置     | `[x, y]` / `{ angle, radius }`            | 实体位置、路径目标           |
-| 引用图元     | `{ id, anchor? }`                         | 路径目标                     |
-| 方向 / 偏移  | `{ direction, of }` / `{ of, offset }`    | 实体位置；偏移也可作路径目标 |
-| 锚点对齐     | `{ kind: 'anchor', target, selfAnchor? }` | 仅 Node.position             |
-| 两点之间     | `{ between: [A, B], fraction }`           | 实体位置、路径目标           |
-| 路径相对移动 | `{ relative }` / `{ relativeAccumulate }` | 仅路径目标                   |
+| 任务         | 典型写法                                  | 可用位置                          |
+| ------------ | ----------------------------------------- | --------------------------------- |
+| 绝对位置     | `[x, y]` / `{ angle, radius }`            | 实体位置、路径目标                |
+| 引用图元     | `{ id, anchor? }`                         | 路径目标                          |
+| 方向 / 偏移  | `{ direction, of }` / `{ of, offset }`    | 实体位置；偏移也可作路径目标      |
+| 锚点对齐     | `{ kind: 'anchor', target, selfAnchor? }` | `Node.position`、`Scope.position` |
+| 两点之间     | `{ between: [A, B], fraction }`           | 实体位置、路径目标                |
+| 路径相对移动 | `{ relative }` / `{ relativeAccumulate }` | 仅路径目标                        |
 
 ## 节点 id 引用
 
-路径目标还接受**字符串**，表示引用同一命名空间内的节点 id。这是 React 与 Vanilla 共享的作者输入语法糖；需要指定 anchor、偏移或连接面时，用对象形式 `{ id, anchor?, offset?, boundary? }`：
+路径目标还接受**字符串**，表示引用同一命名空间内的节点 id（如 `'a'`），或用 `'a.top'` 同时指定锚点。这是 React 与 Vanilla 共享的作者输入语法糖；需要设置偏移或连接面覆盖时，用对象形式 `{ id, anchor?, offset?, boundary? }`：
 
 <ComponentPreview files="positioning-id-ref" size="xs" />
 
@@ -28,11 +28,11 @@ retikz 使用一组统一的位置表达来描述实体放置与路径目标解�
 
 ## 锚点对齐
 
-Node 的 anchor 定位先完成当前 Node 的文本测量、shape、padding、margin、scale 与 rotate，再整体平移，使 `selfAnchor` 与 `target.anchor + target.offset` 重合。`target.anchor` 与 `selfAnchor` 都默认 `center`。
+Node 的锚点定位会先完成当前 Node 的尺寸与变换计算，再整体平移，使自身的 `selfAnchor` 与目标的 `target.anchor + target.offset` 重合。`target.anchor` 与 `selfAnchor` 均默认 `center`。
 
 <ComponentPreview files="positioning-anchor" size="xs" />
 
-目标可以是已完成布局的 Node、Coordinate 或 Scope。定位只进入 `Node.position`：Coordinate 没有可供 `selfAnchor` 使用的 shape / padding / margin 布局边界。标准方向 anchor 与数字角度 anchor 按目标 boundary 与 margin 解析；shape-specific anchor 和 `{ side, fraction }` 继续使用视觉边界语义。
+目标可以是已经完成布局的 Node、Coordinate 或 Scope；此定位形式适用于 `Node.position` 与 `Scope.position`（Coordinate 没有自身轮廓，不提供 `selfAnchor`）。关于连接面、留白与各类锚点的完整几何规则，见[图元模型](/kernel/components/core/primitive-model)、[Node 使用指南](/kernel/components/node/usage#锚点定位)与 [Scope 使用指南](/kernel/components/scope/usage#局部坐标与变换)。
 
 ## 相对定位
 
@@ -56,7 +56,7 @@ Node 的 anchor 定位先完成当前 Node 的文本测量、shape、padding、m
 
 <ComponentPreview files="positioning-between" size="xs" />
 
-`between` 的两个端点是自包含的 absolute target：可用笛卡尔、极坐标、节点 / Coordinate 引用对象（`{ id: 'a' }`）、偏移定位，或继续嵌套 `{ between, fraction }`。它不接受 path-relative target（`relative` / `relativeAccumulate`），因为比例定位必须能独立解析。
+`between` 的两个端点必须是能独立求值的绝对目标：可用笛卡尔、极坐标、节点 / Coordinate 引用对象（`{ id: 'a' }`）、偏移定位，或继续嵌套 `{ between, fraction }`，不支持依赖路径当前位置的相对偏移（见下一节[路径相对 target](#路径相对-target)）。
 
 ## 路径相对 target
 
@@ -64,14 +64,14 @@ Node 的 anchor 定位先完成当前 Node 的文本测量、shape、padding、m
 
 <ComponentPreview files="positioning-path-relative" size="md" />
 
-它们只属于 path target，不用于 `Node.position` / `Coordinate.position`。如果要摆放实体，请用笛卡尔、极坐标、相对定位、偏移定位、比例定位，或 Node 专用的 anchor 定位。
+它们只属于 path target，不用于 `Node.position` / `Coordinate.position`。如果要摆放实体，请用笛卡尔、极坐标、相对定位、偏移定位、比例定位，或 Node / Scope 支持的锚点定位。
 
 ## 引用顺序
 
 实体位置与路径目标的解析时机不同：
 
 - `Node.position` / `Coordinate.position` 中的 `origin`、`of` 和 `between` 会按 IR children 顺序解析，因此被引用实体必须先定义。
-- Node anchor 定位的 `target` 同样只接受已经完成布局的实体；未定义、后置、自引用或尚未完成的祖先 Scope 都会立即报错。已经解析完成的零尺寸空 Scope 是合法 center 目标，但没有可供 edge-fraction anchor 使用的边。
+- Node 锚点定位的 `target` 同样只接受已完成布局的实体；引用未定义、后置、自身或尚未闭合的祖先 Scope 都会立即报错（更多边界见 [Node 使用指南](/kernel/components/node/usage#锚点定位)）。
 - 路径目标中的节点或 Coordinate 引用会延迟到当前命名空间的实体完成注册后解析，因此可以引用同一可解析作用域内稍后定义的实体。
 
 实体位置引用无法解析时，编译会报错；路径目标最终仍找不到对应实体时，该路径无法正常输出，并会产生诊断。
@@ -86,7 +86,7 @@ Node 的 anchor 定位先完成当前 Node 的文本测量、shape、padding、m
 <Node id="b" position={[0, 0]}>B</Node>
 ```
 
-路径引用则可以前置（Vanilla `scene([path({ way: ['a', 'b'] }), node({ id: 'a', ... }), node({ id: 'b', ... })])` 遵循同一规则）：
+路径引用则可以前置（Vanilla `scene({ children: [path({ way: ['a', 'b'] }), node({ id: 'a', ... }), node({ id: 'b', ... })] })` 遵循同一规则）：
 
 ```tsx
 <Draw way={['a', 'b']} />

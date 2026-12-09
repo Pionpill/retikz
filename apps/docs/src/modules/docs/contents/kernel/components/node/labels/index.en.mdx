@@ -94,7 +94,7 @@ Each label's `text` uses the same Core text block as path labels: `\n` in a stri
 - `opacity` is `0..1` and **overrides** the node opacity when explicitly set (omitted values inherit the node opacity); line and segment opacity multiply further on top of this effective opacity, and an explicit `0` is preserved
 - `textAlign` aligns lines within the text block and defaults to `middle`. It is independent of attachment `align`. `lineHeight` defaults to 1.2 times the effective font size; taller content expands its line slot. `maxTextWidth` sets the wrapping and overflow width budget, while `textWrap` and `textOverflow` control soft wrapping, inline clipping/truncation/ellipsis, and visible line limits
 
-Node body text and both label hosts share wrapping rules: prefer word boundaries, split oversized words at grapheme boundaries, and keep formulas intact. An oversized formula occupies its own overflowing line. Empty lines still occupy a line slot.
+Node body text and both label hosts share wrapping rules: prefer word boundaries, split oversized words at grapheme boundaries, and keep formulas intact. An oversized formula beyond `maxTextWidth` occupies its own overflowing line (see [Usage](/kernel/components/node/usage#width-wrapping-and-overflow) for fixed `layout.width` rules). Empty lines still occupy a line slot.
 
 <ComponentPreview
   files={['node-label-list', 'node-label-list.preview.tsx']}
@@ -128,7 +128,7 @@ import { Node } from '@retikz/react';
 
 ## Spacing and placement
 
-`distance` is the net gap, along the placement direction, between the node boundary and the **rotated label visual box**. When omitted, it uses `<Layout compile={{ labelDistance: 12 }}>` (default `12`); `0` makes the visual box touch the boundary. `placement: 'inside'` turns the direction inward and preserves the same gap on the inner side. Rectangle nodes can also use `position: { side, fraction }` to attach to a proportional point on a specific side. `position: 'center'` always uses the final node rectangle center and ignores `placement` and `distance`.
+`distance` is the net gap, along the placement direction, between the node boundary and the **rotated label visual box**. When omitted, it uses `<Layout compile={{ labelDistance: 12 }}>` (default `12`); `0` makes the visual box touch the boundary. `placement: 'inside'` turns the direction inward and preserves the same gap on the inner side. `align` (`'start' | 'middle' | 'end'`, default `'middle'`) aligns the label along the attachment tangent. Shapes that implement `computeEdgePoint` (such as `rectangle` and `ellipse`) can also use `position: { side, fraction }` to attach to a proportional point on a specific side. `position: 'center'` always uses the final node rectangle center and ignores `placement`, `distance`, and `align`.
 
 - `side` accepts `'top'` / `'right'` / `'bottom'` / `'left'`
 - `fraction` is the 0..1 proportional position on that side and defaults to `0.5`
@@ -182,65 +182,68 @@ The position stays fixed at the right outside of the node while the panel contro
 These members control label attachment, placement, and visual style. See the [API reference](/kernel/components/node/reference) for the complete field list and types.
 
 <ComponentProps
-    items={[
-      {
-        name: 'label',
-        kind: 'property',
-        type: "InputNode['label']",
-        description:
-          'Accepts one label object or an array. Labels are separate from node text and do not enlarge the node shape.',
-      },
-      {
-        name: 'IRNodeLabel.position',
-        kind: 'property',
-        type: "IRNodeLabel['position']",
-        defaultValue: "'top'",
-        description: `Chooses the label attachment point:
-
-- Named direction: \`'top' | 'top-right' | 'right' | 'bottom-right' | 'bottom' | 'bottom-left' | 'left' | 'top-left' | 'center'\`. A named direction attaches from the node border; \`'center'\` fixes the final node-rectangle center and ignores \`placement\` and \`distance\`
-- Angle: \`number\`, attaching along the ray from the node center at that angle
-- Boundary fraction: \`{ side: 'top' | 'right' | 'bottom' | 'left'; fraction?: number }\`. It attaches to one edge; \`fraction\` defaults to \`0.5\` and ranges from \`0..1\``,
-},
-{
-  name: 'IRNodeLabel.placement',
-  kind: 'property',
-  type: "'outside' | 'inside'",
-  defaultValue: "'outside'",
-  description: 'Offsets the label outward or inward from its attachment; inside labels cannot use a leader line.',
-},
-{
-  name: 'IRNodeLabel.distance',
-  kind: 'property',
-  type: 'number',
-  defaultValue: 'CompileOptions.labelDistance (12 by default)',
-  description: 'Sets the user-unit gap from the node border to the rotated label visual box.',
-},
-{
-  name: 'IRNodeLabel.rotate',
-  kind: 'property',
-  type: "'none' | 'radial' | 'tangent' | number",
-  description:
-    '`none`leaves the text unrotated;`radial`follows the attachment direction;`tangent`adds 90°. A number sets an explicit angle.',
-  defaultValue: "'none'",
-},
-{
-  name: 'IRNodeLabel.keepUpright',
-  kind: 'property',
-  type: 'boolean',
-  description: 'Flips upside-down text by 180° without changing its attachment point.',
-  defaultValue: 'false',
-},
-{
-  name: 'IRNodeLabel.pin',
-  kind: 'property',
-  type: "IRNodeLabel['pin']",
-  description:`Leader line for outside labels only:
-
-- \`true\`: uses the default thin solid line
-- \`{ stroke?, strokeWidth?, dashPattern?, dashOffset?, lineCap?, lineJoin?, opacity? }\`: customizes the leader line; \`strokeWidth\` defaults to \`1\`, while \`dashPattern\` and \`dashOffset\` control dashes`,
-  },
+  items={[
+    {
+      name: 'label',
+      kind: 'property',
+      type: "InputNode['label']",
+      description:
+        'Accepts one label object or an array. Labels are separate from node text and do not enlarge the node shape.',
+    },
+    {
+      name: 'IRNodeLabel.position',
+      kind: 'property',
+      type: "IRNodeLabel['position']",
+      defaultValue: "'top'",
+      description:
+        "Chooses the label attachment point:\n\n- Named direction: `'top' | 'top-right' | 'right' | 'bottom-right' | 'bottom' | 'bottom-left' | 'left' | 'top-left' | 'center'`. A named direction attaches from the node border; `'center'` fixes the final node-rectangle center and ignores `placement`, `distance`, and `align`\n- Angle: `number`, attaching along the ray from the node center at that angle\n- Boundary fraction: `{ side: 'top' | 'right' | 'bottom' | 'left'; fraction?: number }`. It attaches to one edge; `fraction` defaults to `0.5` and ranges from `0..1`",
+    },
+    {
+      name: 'IRNodeLabel.placement',
+      kind: 'property',
+      type: "'outside' | 'inside'",
+      defaultValue: "'outside'",
+      description: 'Offsets the label outward or inward from its attachment; inside labels cannot use a leader line.',
+    },
+    {
+      name: 'IRNodeLabel.align',
+      kind: 'property',
+      type: "'start' | 'middle' | 'end'",
+      defaultValue: "'middle'",
+      description:
+        'Aligns the label along the attachment tangent; independent of multiline `textAlign`, and ignored when `position` is `"center"`.',
+    },
+    {
+      name: 'IRNodeLabel.distance',
+      kind: 'property',
+      type: 'number',
+      defaultValue: 'CompileOptions.labelDistance (12 by default)',
+      description: 'Sets the user-unit gap from the node border to the rotated label visual box.',
+    },
+    {
+      name: 'IRNodeLabel.rotate',
+      kind: 'property',
+      type: "'none' | 'radial' | 'tangent' | number",
+      description:
+        '`none` leaves the text unrotated; `radial` follows the attachment direction; `tangent` adds 90°. A number sets an explicit angle.',
+      defaultValue: "'none'",
+    },
+    {
+      name: 'IRNodeLabel.keepUpright',
+      kind: 'property',
+      type: 'boolean',
+      description: 'Flips upside-down text by 180° without changing its attachment point.',
+      defaultValue: 'false',
+    },
+    {
+      name: 'IRNodeLabel.pin',
+      kind: 'property',
+      type: "IRNodeLabel['pin']",
+      description:
+        'Leader line for outside labels only:\n\n- `true`: uses the default thin solid line\n- `{ stroke?, strokeWidth?, dashPattern?, dashOffset?, lineCap?, lineJoin?, opacity? }`: customizes the leader line; `strokeWidth` defaults to `1`, while `dashPattern` and `dashOffset` control dashes',
+    },
   ]}
-  />
+/>
 
 ## Further reading
 

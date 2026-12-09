@@ -65,7 +65,7 @@ const input = scene({
   children: [
     coordinate({ id: 'start', position: [-60, 0] }),
     coordinate({ id: 'end', position: [60, 0] }),
-    path({ way: ['start', 'end'], arrow: { end: {} } }),
+    path({ way: ['start', 'end'], arrow: '->' }),
   ],
 });
 const view = mountSceneView(document.getElementById('diagram')!, input);
@@ -178,30 +178,23 @@ Coordinate 用 `{ of, offset }` 派生下一个 coordinate——靠一个根 coo
 Coordinate 只有命名与定位两个公开输入；完整字段与类型见 [API 参考](/kernel/components/node/reference)。
 
 <ComponentProps
-    items={[
-      {
-        name: 'id',
-        kind: 'property',
-        type: 'string',
-        required: true,
-        description: '登记供路径端点和其它 Node 定位引用的坐标点名称。',
-      },
-      {
-        name: 'position',
-        kind: 'property',
-        type: 'IRPosition | IRPolarPosition | IRAtPosition | IROffsetPosition | IRBetweenPosition',
-        required: true,
-        description: `选择一种定位形态：
-
-- **笛卡尔**：\`[x, y]\` 直接指定画布坐标
-- **极坐标**：\`{ origin?, angle, radius }\`；origin 缺省 \`[0, 0]\`
-- **相对**：\`{ direction, of, distance? }\`；direction 为八个命名方位，distance 缺省使用 nodeDistance
-- **偏移**：\`{ of, offset: [dx, dy] }\`；在可解析基点上叠加二维偏移
-- **比例**：\`{ between: [a, b], fraction }\`；在两个绝对端点间取 0..1 的比例位置
-
-Coordinate 不支持 Node 专属的自身锚点对齐。`,
-},
-]}
+  items={[
+    {
+      name: 'id',
+      kind: 'property',
+      type: 'string',
+      required: true,
+      description: '登记供路径端点和其它 Node 定位引用的坐标点名称。',
+    },
+    {
+      name: 'position',
+      kind: 'property',
+      type: 'IRPosition | IRPolarPosition | IRAtPosition | IROffsetPosition | IRBetweenPosition',
+      required: true,
+      description:
+        '选择一种定位形态：\n\n- **笛卡尔**：`[x, y]` 直接指定画布坐标\n- **极坐标**：`{ origin?, angle, radius }`；origin 缺省 `[0, 0]`\n- **相对**：`{ direction, of, distance? }`；direction 为八个命名方位，distance 缺省使用 nodeDistance\n- **偏移**：`{ of, offset: [dx, dy] }`；在可解析基点上叠加二维偏移\n- **比例**：`{ between: [a, b], fraction }`；在两个绝对端点间取 0..1 的比例位置\n\nCoordinate 不支持 Node / Scope 的自身锚点对齐。',
+    },
+  ]}
 />
 
 ## 延伸阅读

@@ -164,7 +164,7 @@ Each column uses one width setting: short text above and the same longer sentenc
 
 <ComponentPreview files="node-width-comparison" size="md" />
 
-A fixed width must accommodate the effective minimum size, padding, and shape geometry. If an indivisible grapheme or formula still cannot fit, compilation fails rather than clipping it or shrinking its font. See [Node text](/kernel/components/node/text#multiple-lines-and-wrapping) for multiline and mixed-segment limits.
+A fixed width must accommodate the effective minimum size, padding, and shape geometry. When `textOverflow` is omitted, an indivisible grapheme or formula that still cannot fit causes compilation to fail rather than clipping or shrinking the font; with `textOverflow` configured, lines are truncated within the width budget according to its mode. See [Node text](/kernel/components/node/text#multiple-lines-and-wrapping) for multiline and mixed-segment limits.
 
 To limit visible lines or control width truncation, configure `textWrap` and `textOverflow` on the body layout:
 
@@ -188,7 +188,7 @@ Put visual properties in `style`, and size and text layout in `layout`. [Scope](
 />
 
 - **Stacking**: `zIndex` compares siblings only; higher values draw on top and ties preserve declaration order.
-- **Color**: `style.color` is the base color; numeric `fill` and `stroke` values derive colors from it, rather than setting opacity.
+- **Color**: `style.color` is the master color; `fill`, `stroke`, and `textColor` also accept a `0..1` number, blending that fraction of the master color onto the current theme backdrop (white in light mode, black in dark mode) to produce an opaque color rather than opacity (requires a master `style.color`).
 - **Pattern fills**: `style.fill` also accepts pattern objects such as `{ kind: 'pattern', shape: 'lines' }` to fill a node with lines, dots, or a grid. See [Patterns](/kernel/visual/style/pattern).
 - **Text and points**: a borderless Node still has text dimensions. Use [Coordinate](/kernel/components/node/coordinate) for an invisible reference point.
 - **Effects**: see [Shadow](/kernel/visual/style/shadow) and [Animation](/kernel/visual/animation/usage).
@@ -242,21 +242,9 @@ A node's visual contour and connection endpoints have three independent controls
 
 With no `anchor`, the edge clips automatically toward the opposite endpoint. Standard named anchors such as `top` and `right` resolve against `boundary`; `center` connects directly to the node center. Shape-specific anchors still belong to the visual `shape`; see each shape page for their names.
 
-`layout.margin` pushes automatic endpoints, standard directional anchors, and angular anchors outward and expands the layout footprint. Shape-specific anchors and side-fraction points stay on the visual outline. A boundary's `gap` changes only connection geometry, not the layout footprint; neither changes the visible shape.
+`layout.margin` always expands the layout footprint and pushes automatic endpoints, standard directional anchors, and angular anchors outward on rect-driven boundaries (such as rectangle, circle, and ellipse); param-driven shapes (such as `star` / `sector`) still rebuild their default contour from their own params. Shape-specific anchors and side-fraction points always stay on the visual outline. A boundary's `gap` changes only connection geometry, not the layout footprint; neither changes the visible shape.
 
-`shape` has two forms: shapes without required parameters accept a bare string, while parametric shapes such as `polygon`, `sector`, and `star` require `{ type, params }`. Core provides `rectangle` / `ellipse` / `polygon` by default and exposes `circle` / `diamond` as basic presets; optional Node shapes such as `sector` / `star` must first be injected through `<Layout compile={{ shapes }}>` or `CompileOptions.shapes`. By size source, they divide into text-container shapes that wrap "text + padding" and geometric shapes sized by radii or angles. A Sector with `innerRadius === outerRadius` is the open-arc state.
-
-See each shape page for its parameters and shape-specific anchors:
-
-| shape             | form                                        | docs                                                              |
-| ----------------- | ------------------------------------------- | ----------------------------------------------------------------- |
-| rectangle         | default / `'rectangle'`                     | [Rectangle](/kernel/components/node/shape#rectangle)              |
-| circle / ellipse  | `'circle'` / `'ellipse'`                    | [Circle / Ellipse](/kernel/components/node/shape#circle--ellipse) |
-| sector            | `{ type: 'sector', params }`                | [Arc / Sector](/library/extension/shape)                          |
-| polygon / diamond | `{ type: 'polygon', params }` / `'diamond'` | [Polygon](/kernel/components/node/shape#polygon--diamond)         |
-| star              | `{ type: 'star', params }`                  | [Star](/library/extension/shape)                                  |
-
-`shape` also accepts names registered through `<Layout compile={{ shapes }}>` / `CompileOptions.shapes`; parametric registered shapes continue to use `{ type, params }`. See [Custom shapes](/kernel/components/node/custom-shape).
+Shapes without required parameters take a bare name (such as `'rectangle'` or `'circle'`), while parametric shapes take `{ type, params }` (such as `polygon`, or `sector` / `star` injected from `@retikz/extension`). See [Choosing a shape](#choosing-a-shape) and [Node shapes](/kernel/components/node/shape) for built-ins, [Extension Shape](/library/extension/shape) for optional shapes, and [Custom shapes](/kernel/components/node/custom-shape) for registering new definitions.
 
 `boundary` defaults to `'shape'` and can also use `'circle'`, `'rectangle'`, `'ellipse'`, or a registered connection surface. It changes only automatic endpoints and standard anchors, never the node footprint or visual contour. All three built-in alternatives accept `{ fit, gap }`: `fit: 'tight'` (the default) uses an enclosing contour supplied by the visual shape for a closer fit, while `fit: 'bounds'` encloses its axis-aligned bounding rectangle (AABB); `gap` then adjusts the radius or half-axes outward (positive) or inward (negative). Rectangle produces the same result for both fit modes.
 
@@ -293,14 +281,8 @@ The following are the props most relevant to this page. See the [API reference](
       kind: 'property',
       type: "InputNode['position']",
       defaultValue: '[0, 0]',
-      description: `Set the node center; optional and defaults to the current local origin. Accepts six placement forms:
-
-- **Cartesian**: \`[x, y]\` sets canvas coordinates directly
-- **Polar**: \`{ origin?, angle, radius }\`; \`origin\` defaults to \`[0, 0]\`
-- **Relative**: \`{ direction, of, distance? }\`; \`distance\` falls back to \`nodeDistance\` then \`24\`
-- **Offset**: \`{ of, offset: [dx, dy] }\`
-- **Between**: \`{ between: [a, b], fraction }\`; \`fraction\` is \`0..1\` and \`0.5\` is the midpoint
-- **Anchor alignment**: \`{ kind: 'anchor', target: { id, anchor?, offset?, boundary? }, selfAnchor? }\`; both anchors default to \`center\``,
+      description:
+        "Set the node center; optional and defaults to the current local origin. Accepts six placement forms:\n\n- **Cartesian**: `[x, y]` sets canvas coordinates directly\n- **Polar**: `{ origin?, angle, radius }`; `origin` defaults to `[0, 0]`\n- **Relative**: `{ direction, of, distance? }`; `distance` falls back to `nodeDistance` then `24`\n- **Offset**: `{ of, offset: [dx, dy] }`\n- **Between**: `{ between: [a, b], fraction }`; `fraction` is `0..1` and `0.5` is the midpoint\n- **Anchor alignment**: `{ kind: 'anchor', target: { id, anchor?, offset?, boundary? }, selfAnchor? }`; both anchors default to `center`",
     },
     {
       name: 'shape',
@@ -308,7 +290,7 @@ The following are the props most relevant to this page. See the [API reference](
       type: "IRNode['shape']",
       defaultValue: 'Scope.defaults.node.shape → rectangle',
       description:
-        'Choose a visual shape by built-in or registered name, or pass `{ type, params }`for parameterized shapes.',
+        'Choose a visual shape by built-in or registered name, or pass `{ type, params }` for parameterized shapes.',
     },
     {
       name: 'boundary',
@@ -316,14 +298,14 @@ The following are the props most relevant to this page. See the [API reference](
       type: 'IRBoundary',
       defaultValue: 'Scope.defaults.node.boundary → shape',
       description:
-        "Choose the connection surface without redrawing the shape:\n\n-`shape`: follow the visual contour\n- `circle`/`ellipse`/`rectangle`: use a regular surface\n- `{ type, params: { fit?: 'tight' | 'bounds', gap?: number } }`: fit the contour or bounds and add a gap\n- A registered name or `{ type, params }`: select a custom definition",
+        "Choose the connection surface without redrawing the shape:\n\n- `shape`: follow the visual contour\n- `circle`/`ellipse`/`rectangle`: use a regular surface\n- `{ type, params: { fit?: 'tight' | 'bounds', gap?: number } }`: fit the contour or bounds and add a gap\n- A registered name or `{ type, params }`: select a custom definition",
     },
     {
       name: 'layout',
       kind: 'property',
       type: "InputNode['layout']",
       description:
-        'Fields used here:\n\n- `padding`/`margin`: a number or `{ default?, x?, y?, left?, right?, top?, bottom? }`; side overrides axis, then `default`\n- `minimumSize`: a number or `{ default?, width?, height? }`\n- `width?: number`: unscaled border width, excluding `margin`, no smaller than the minimum\n- `maxTextWidth?: number`: text wrapping threshold, not a fixed border width\n- `textWrap?: "wrap" | "nowrap"`and`textOverflow?: { mode: "clip" | "trim" | "ellipsis", maxLines? }`: control wrapping and truncation',
+        'Fields used here:\n\n- `padding`/`margin`: a number or `{ default?, x?, y?, left?, right?, top?, bottom? }`; side overrides axis, then `default`\n- `minimumSize`: a number or `{ default?, width?, height? }`\n- `width?: number`: unscaled border width, excluding `margin`, no smaller than the minimum\n- `maxTextWidth?: number`: text wrapping threshold, not a fixed border width\n- `textWrap?: "wrap" | "nowrap"` and `textOverflow?: { mode: "clip" | "trim" | "ellipsis", maxLines? }`: control wrapping and truncation',
     },
     {
       name: 'cornerRadius',
@@ -335,7 +317,8 @@ The following are the props most relevant to this page. See the [API reference](
       name: 'style',
       kind: 'property',
       type: "InputNode['style']",
-      description: 'Configure visual properties such as `color`, `fill`, `stroke`, `strokeWidth`, `opacity`, `dashPattern`, and `shadow`.',
+      description:
+        'Configure visual properties such as `color`, `fill`, `stroke`, `strokeWidth`, `opacity`, `dashPattern`, and `shadow`.',
     },
     {
       name: 'scale',
@@ -344,24 +327,24 @@ The following are the props most relevant to this page. See the [API reference](
       defaultValue: 'Scope.defaults.node.scale → 1',
       description:
         'A number scales uniformly. An object accepts `{ default?: number, x?: number, y?: number }`; axes override `default` and factors must be positive.',
-  },
-  {
-  name: 'rotate',
-  kind: 'property',
-  type: 'number',
-  defaultValue: 'Scope.defaults.node.rotate → 0',
-  description:
-  'Rotate around the node center in degrees; positive values are visually clockwise in screen coordinates.',
-  },
-  {
-  name: 'zIndex',
-  kind: 'property',
-  type: 'number',
-  defaultValue: '0',
-  description: 'Compare only sibling elements under the same parent; higher values draw on top.',
-  },
+    },
+    {
+      name: 'rotate',
+      kind: 'property',
+      type: 'number',
+      defaultValue: 'Scope.defaults.node.rotate → 0',
+      description:
+        'Rotate around the node center in degrees; positive values are visually clockwise in screen coordinates.',
+    },
+    {
+      name: 'zIndex',
+      kind: 'property',
+      type: 'number',
+      defaultValue: '0',
+      description: 'Compare only sibling elements under the same parent; higher values draw on top.',
+    },
   ]}
-  />
+/>
 
 ## Further reading
 
