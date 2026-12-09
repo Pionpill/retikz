@@ -174,24 +174,24 @@ const reconcilerPage: Page = {
 export const kernelSection: Array<Section> = [
   {
     id: 'components',
-    label: 'kernel.components',
+    label: 'common.components',
     navigationDescription: 'kernel.componentsNavigationDescription',
     pages: [
       {
         id: 'introduction',
-        label: 'kernel.introduction',
+        label: 'common.introduction',
         difficulty: DocDifficulty.Beginner,
         meta: { pageType: 'entry', audience: 'user' },
       },
       {
         id: 'get-start',
-        label: 'kernel.getStart',
+        label: 'common.getStart',
         difficulty: DocDifficulty.Beginner,
         meta: { pageType: 'entry', audience: 'user' },
       },
       {
         id: 'changelog',
-        label: 'kernel.changelog',
+        label: 'common.changelog',
         children: [
           {
             id: 'v0-5',
@@ -266,7 +266,7 @@ export const kernelSection: Array<Section> = [
       },
       {
         id: 'design',
-        label: 'kernel.design',
+        label: 'common.designPhilosophy',
         sidebarGroup: 'kernel.concepts',
         children: [
           {
@@ -309,7 +309,7 @@ export const kernelSection: Array<Section> = [
       {
         id: 'layout',
         label: 'kernel.layout',
-        sidebarGroup: 'kernel.components',
+        sidebarGroup: 'common.components',
         children: [
           {
             id: 'usage',
@@ -317,10 +317,10 @@ export const kernelSection: Array<Section> = [
             difficulty: DocDifficulty.Beginner,
             meta: { pageType: 'guide', audience: 'user' },
           },
-          { id: 'mechanism', label: 'kernel.layoutMechanism', difficulty: DocDifficulty.Internals },
+          { id: 'mechanism', label: 'common.implementation', difficulty: DocDifficulty.Internals },
           {
             id: 'reference',
-            label: 'kernel.layoutApiReference',
+            label: 'common.apiReference',
             meta: { pageType: 'reference', audience: 'integrator', sourceOfTruth: 'runtime' },
           },
         ],
@@ -328,7 +328,7 @@ export const kernelSection: Array<Section> = [
       {
         id: 'scope',
         label: 'kernel.scope',
-        sidebarGroup: 'kernel.components',
+        sidebarGroup: 'common.components',
         children: [
           {
             id: 'usage',
@@ -342,10 +342,10 @@ export const kernelSection: Array<Section> = [
             difficulty: DocDifficulty.Advanced,
             meta: extensionGuide('kernel.clip'),
           },
-          { id: 'mechanism', label: 'kernel.scopeMechanism', difficulty: DocDifficulty.Internals },
+          { id: 'mechanism', label: 'common.implementation', difficulty: DocDifficulty.Internals },
           {
             id: 'reference',
-            label: 'kernel.scopeApiReference',
+            label: 'common.apiReference',
             meta: { pageType: 'reference', audience: 'integrator', sourceOfTruth: 'runtime' },
           },
         ],
@@ -353,7 +353,7 @@ export const kernelSection: Array<Section> = [
       {
         id: 'node',
         label: 'kernel.node',
-        sidebarGroup: 'kernel.components',
+        sidebarGroup: 'common.components',
         children: [
           {
             id: 'usage',
@@ -397,10 +397,10 @@ export const kernelSection: Array<Section> = [
             difficulty: DocDifficulty.Advanced,
             meta: extensionGuide('kernel.boundary'),
           },
-          { id: 'mechanism', label: 'kernel.nodeMechanism', difficulty: DocDifficulty.Internals },
+          { id: 'mechanism', label: 'common.implementation', difficulty: DocDifficulty.Internals },
           {
             id: 'reference',
-            label: 'kernel.nodeApiReference',
+            label: 'common.apiReference',
             meta: { pageType: 'reference', audience: 'integrator', sourceOfTruth: 'runtime' },
           },
         ],
@@ -408,7 +408,7 @@ export const kernelSection: Array<Section> = [
       {
         id: 'path',
         label: 'kernel.path',
-        sidebarGroup: 'kernel.components',
+        sidebarGroup: 'common.components',
         children: [
           {
             id: 'usage',
@@ -464,10 +464,10 @@ export const kernelSection: Array<Section> = [
             difficulty: DocDifficulty.Advanced,
             meta: extensionGuide('kernel.mark'),
           },
-          { id: 'mechanism', label: 'kernel.pathMechanism', difficulty: DocDifficulty.Internals },
+          { id: 'mechanism', label: 'common.implementation', difficulty: DocDifficulty.Internals },
           {
             id: 'reference',
-            label: 'kernel.pathApiReference',
+            label: 'common.apiReference',
             meta: { pageType: 'reference', audience: 'integrator', sourceOfTruth: 'runtime' },
           },
         ],
@@ -475,7 +475,7 @@ export const kernelSection: Array<Section> = [
       {
         id: 'runtime-mechanics',
         label: 'kernel.runtimeMechanics',
-        sidebarGroup: 'kernel.internals',
+        sidebarGroup: 'common.internals',
         meta: { pageType: 'group', audience: 'integrator', sourceOfTruth: 'runtime' },
         children: [
           {
@@ -507,7 +507,7 @@ export const kernelSection: Array<Section> = [
       {
         id: 'compilation-mechanisms',
         label: 'kernel.compilationMechanisms',
-        sidebarGroup: 'kernel.internals',
+        sidebarGroup: 'common.internals',
         linkTo: '/kernel/packages/core',
         children: corePage.children.map(page => ({
           id: page.id,
@@ -519,7 +519,7 @@ export const kernelSection: Array<Section> = [
       {
         id: 'reconciliation-mechanics',
         label: 'kernel.reconciliationMechanisms',
-        sidebarGroup: 'kernel.internals',
+        sidebarGroup: 'common.internals',
         linkTo: '/kernel/packages/reconciler',
         children: reconcilerPage.children.map(page => ({
           id: page.id,
@@ -567,13 +567,13 @@ export const kernelSection: Array<Section> = [
           },
           {
             id: 'mechanism',
-            label: 'kernel.visualMechanism',
+            label: 'common.implementation',
             difficulty: DocDifficulty.Internals,
             meta: { pageType: 'guide', audience: 'maintainer', sourceOfTruth: 'runtime' },
           },
           {
             id: 'reference',
-            label: 'kernel.visualApiReference',
+            label: 'common.apiReference',
             meta: { pageType: 'reference', audience: 'integrator', sourceOfTruth: 'runtime' },
           },
         ],
@@ -586,7 +586,7 @@ export const kernelSection: Array<Section> = [
         children: [
           {
             id: 'usage',
-            label: 'kernel.visualUsage',
+            label: 'common.basicUsage',
             difficulty: DocDifficulty.Beginner,
             meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
           },
@@ -598,19 +598,19 @@ export const kernelSection: Array<Section> = [
           },
           {
             id: 'extended-usage',
-            label: 'kernel.visualExtendedUsage',
+            label: 'common.extendedUsage',
             difficulty: DocDifficulty.Beginner,
             meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
           },
           {
             id: 'mechanism',
-            label: 'kernel.visualMechanism',
+            label: 'common.implementation',
             difficulty: DocDifficulty.Internals,
             meta: { pageType: 'guide', audience: 'maintainer', sourceOfTruth: 'runtime' },
           },
           {
             id: 'reference',
-            label: 'kernel.visualApiReference',
+            label: 'common.apiReference',
             meta: { pageType: 'reference', audience: 'integrator', sourceOfTruth: 'runtime' },
           },
         ],
@@ -648,7 +648,7 @@ export const kernelSection: Array<Section> = [
           },
           {
             id: 'reference',
-            label: 'kernel.pkgFoundationApiReference',
+            label: 'common.apiReference',
             meta: {
               pageType: 'reference',
               audience: 'integrator',
@@ -683,7 +683,7 @@ export const kernelSection: Array<Section> = [
           },
           {
             id: 'reference',
-            label: 'kernel.pkgMathApiReference',
+            label: 'common.apiReference',
             meta: {
               pageType: 'reference',
               audience: 'integrator',
@@ -714,13 +714,13 @@ export const kernelSection: Array<Section> = [
           },
           {
             id: 'mechanism',
-            label: 'kernel.pkgTexMechanism',
+            label: 'common.implementation',
             difficulty: DocDifficulty.Internals,
             meta: { pageType: 'guide', audience: 'maintainer', capability: 'kernel.tex' },
           },
           {
             id: 'reference',
-            label: 'kernel.pkgTexApiReference',
+            label: 'common.apiReference',
             meta: {
               pageType: 'reference',
               audience: 'integrator',
@@ -755,7 +755,7 @@ export const kernelSection: Array<Section> = [
           },
           {
             id: 'mechanism',
-            label: 'kernel.pkgVanillaMechanism',
+            label: 'common.implementation',
             difficulty: DocDifficulty.Internals,
             meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
           },
@@ -780,7 +780,7 @@ export const kernelSection: Array<Section> = [
           },
           {
             id: 'mechanism',
-            label: 'kernel.pkgReactMechanism',
+            label: 'common.implementation',
             difficulty: DocDifficulty.Internals,
             meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
           },

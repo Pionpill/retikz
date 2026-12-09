@@ -26,7 +26,7 @@ describe('Kernel 包侧栏数据', () => {
           ['utilities', 'kernel.pkgFoundationUtilities'],
           ['types-schemas', 'kernel.pkgFoundationTypesSchemas'],
           ['validation-errors', 'kernel.pkgFoundationValidationErrors'],
-          ['reference', 'kernel.pkgFoundationApiReference'],
+          ['reference', 'common.apiReference'],
         ],
       ],
       [
@@ -36,7 +36,7 @@ describe('Kernel 包侧栏数据', () => {
           ['primitives', 'kernel.pkgMathPrimitives'],
           ['transforms', 'kernel.pkgMathTransforms'],
           ['algorithms', 'kernel.pkgMathAlgorithms'],
-          ['reference', 'kernel.pkgMathApiReference'],
+          ['reference', 'common.apiReference'],
         ],
       ],
       [
@@ -67,9 +67,9 @@ describe('Kernel 包侧栏数据', () => {
           ['execute-composite', 'kernel.pkgReconcilerExecuteComposite'],
           ['execute-artifacts', 'kernel.pkgReconcilerExecuteArtifacts'],
           ['weave-state', 'kernel.pkgReconcilerWeaveState'],
+          ['weave-scheduling', 'kernel.pkgReconcilerWeaveScheduling'],
           ['weave-element-reuse', 'kernel.pkgReconcilerWeaveElementReuse'],
           ['weave-composite-reuse', 'kernel.pkgReconcilerWeaveCompositeReuse'],
-          ['weave-scheduling', 'kernel.pkgReconcilerWeaveScheduling'],
           ['weave-diff', 'kernel.pkgReconcilerWeaveDiff'],
           ['reconcile-session', 'kernel.pkgReconcilerSession'],
           ['reconcile-commit', 'kernel.pkgReconcilerCommit'],
@@ -81,12 +81,29 @@ describe('Kernel 包侧栏数据', () => {
         [
           ['authoring', 'kernel.pkgTexAuthoring'],
           ['configuration', 'kernel.pkgTexConfiguration'],
-          ['mechanism', 'kernel.pkgTexMechanism'],
-          ['reference', 'kernel.pkgTexApiReference'],
+          ['mechanism', 'common.implementation'],
+          ['reference', 'common.apiReference'],
         ],
       ],
-      ['vanilla', 'kernel.pkgVanilla', [['overview', 'kernel.pkgOverview']]],
-      ['react', 'kernel.pkgReact', [['overview', 'kernel.pkgOverview']]],
+      [
+        'vanilla',
+        'kernel.pkgVanilla',
+        [
+          ['authoring', 'kernel.pkgVanillaAuthoring'],
+          ['dom', 'kernel.pkgVanillaDom'],
+          ['runtime', 'kernel.pkgVanillaRuntime'],
+          ['mechanism', 'common.implementation'],
+        ],
+      ],
+      [
+        'react',
+        'kernel.pkgReact',
+        [
+          ['authoring', 'kernel.pkgReactAuthoring'],
+          ['host', 'kernel.pkgReactHost'],
+          ['mechanism', 'common.implementation'],
+        ],
+      ],
       [
         'render',
         'kernel.pkgRender',
