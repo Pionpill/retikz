@@ -1,113 +1,89 @@
 ---
 title: Text Metrics
-description: Learn where text and formula dimensions come from, and how Core uses them to lay out nodes and pass drawing geometry to Render.
+description: Learn why text must be measured at compile time, how the three-tier fallback works across host and Core, and how SSR and dual render backends stay aligned.
 ---
 
-Change node A's text from `A` to `Alpha`. An automatically sized node will usually become wider, and a path connected to its edge will move with it. This starts with text metrics: measure width and baseline information, calculate the content, node and connection geometry, then produce the drawing.
+On the web, text dimensions are usually resolved lazily by the browser layout engine during paint. In Retikz diagrams, however, node boxes, anchor positions, path clipping, and SVG/Canvas parity all depend on text dimensions before drawing begins. Kernel therefore resolves text metrics at **compile time** across the host adapter and `@retikz/core`, so render backends only paint fixed coordinates.
 
-This article follows that example across metric providers, React / Vanilla, Core, Tex and Render. Read [Rendering Pipeline](/kernel/components/runtime-mechanics/rendering-pipeline) first. For the node's internal sizing algorithm, see [Node Compilation](/kernel/packages/core/node).
+## Cross-package measurement chain
 
-## Overall flow
+The diagram below traces how text declarations move through the measurer and Core layout before locking line positions and baselines inside `Scene`:
 
-Before compilation, the input contains text, fonts and node constraints. During compilation, Core asks a provider for dimensions and uses the result to calculate geometry. Text and formulas supply different materials:
+<ComponentPreview files="metrics-overview" mode="simple" type="flow" />
 
-- Text measurer: accepts a string and font, returning width, height and optional ascent and descent around the baseline
-- Formula lowerer: accepts TeX and styles such as font size, returning dimensions, baseline depth and drawable paths
+Two cross-package rules hold throughout the chain:
 
-The diagram follows these materials through compilation to the drawing. The host or application injects the measurement capabilities; Core calls them during layout.
+- **Core never touches the DOM**: `@retikz/core` reads width, height, ascent, and descent only through the abstract `TextMeasurer` callback, keeping compilation portable across browsers, Node.js, and SSR.
+- **Render never re-measures**: once Core computes node boxes, line wrapping, and baselines, both SVG and Canvas consume the same locked coordinates from `Scene`, avoiding backend drift or misaligned arrowheads.
 
-<ComponentPreview files="metrics-overview" size="md" hideCode type="flow" />
+## Three-tier fallback strategy
 
-Node sizes and path endpoints are already determined when Render receives the Scene. For a text change to move a connection, the updated metrics must pass through compilation.
+Because runtime environments differ in font access, host adapters and Core select a measurer in strict priority order:
 
-## Metric providers
+<DocSteps>
 
-Measurers receive the public `TextFont` contract, whose `size` and optional `weight` are numeric. Source weights such as `normal` and `bold` are converted during resolution; use values such as `400` and `700` when calling a measurer directly.
+<DocStep title="Explicit compile.measureText (highest priority)">
 
-Vanilla selects its default measurer when `compile.measureText` is absent and acquires a Canvas 2D context only when measurement is requested. React's `Layout` uses this default path, or forwards an explicit `measureText` to Vanilla. Browser measurement uses Canvas 2D `measureText` for width and glyph ascent and descent, including when SVG is the selected output backend. It does not need to mount an SVG text element first.
+Whenever the caller provides `compile.measureText`, both host adapters and Core use it unconditionally. This is ideal for:
 
-The default browser measurer uses the text’s explicit font family, then the computed font of the page’s `body`, then `sans-serif`. React’s `Layout.style.fontFamily` styles the host; it is not passed to the measurer. To lay out text with a specific font, set the family on the text or supply a custom measurer.
+- **SSR and hydration parity**: plug in a server-side font engine or precomputed width table so nodes do not shift after hydration;
+- **Deterministic tests**: supply fixed metrics in headless CI to keep snapshots stable;
+- **Custom typography**: compensate for icon fonts or specialized glyph tables.
 
-An explicit measurer takes precedence over environment detection. Without a browser or a usable Canvas context, the default measurer uses Core's `fallbackMeasurer`. Exceptions from custom measurers, invalid metrics and actual browser measurement failures are not silently replaced with estimates. Calling Core directly without a measurer also uses `fallbackMeasurer`.
+If an explicit measurer throws or returns invalid numbers (such as `NaN` or negative dimensions), compilation fails immediately rather than falling back silently.
 
-The fallback uses fixed reference advances: `iiii` is narrower than `WWWW`, and spaces contribute to width. With the explicit generic family `monospace`, each printable ASCII character occupies 0.6em. A Han character, fullwidth punctuation mark or family emoji typically occupies 1em; a combining accent adds no width to its base letter. The estimate does not consult installed fonts or simulate weight or kerning.
+</DocStep>
 
-Estimated height is 1.2 times the font size, with ascent at 0.8 and descent at 0.2 times the font size. A vertically centered single line at 16px therefore has its baseline 4.8px below the node center.
+<DocStep title="Host default Canvas 2D measurer (browser)">
 
-## Content and nodes
+When compiling in a browser through React `<Layout>` or Vanilla `SceneRuntime` / `mountSceneView()` without an explicit `measureText`, the host lazily creates an offscreen Canvas 2D context:
 
-Core resolves the effective font before requesting metrics. The returned `width` supports placement and wrapping. `ascent` is the height above the baseline, and `descent` is the depth below it. These values let different fonts and formulas share a baseline. When both are absent, Core splits the total height equally above and below the baseline; when one is supplied, it fills the other from the total height.
+- Applies the text's size, weight, and style; if `font.family` is omitted, it reads the computed `body` font family and falls back to `'sans-serif'`;
+- Reads real glyph bounds (`actualBoundingBoxAscent` / `actualBoundingBoxDescent`) when available, falling back to `0.8` / `0.2` of font size on older runtimes.
 
-Consider an unscaled rectangular node with one line, automatic width, padding of 8 on each side and no effective minimum-size constraint. These numbers use the fallback with font size 16 to illustrate the calculation; they are not browser font measurements:
+</DocStep>
 
-| Stage                                          | `A`  | `Alpha` |
-| ---------------------------------------------- | ---- | ------- |
-| Text width                                     | 8.8  | 44      |
-| Node width including left and right padding    | 24.8 | 60      |
-| Right edge with the node center fixed at x = 0 | 12.4 | 30      |
+<DocStep title="Core fallback estimator (headless / pure compile)">
 
-With another node fixed to the right, a horizontal connection and no arrow or extra endpoint offset, the A endpoint moves from 12.4 to 30. The path references the node by name, and Core consumes its new connection boundary. The application does not have to write the text width into the path.
+In Node.js, SSR, or direct `@retikz/core` calls without a custom measurer, Core falls back to its built-in estimator: it approximates advance width by font size and character class (distinguishing wide glyphs from Latin text) and derives line height and baselines from fixed ratios without querying system fonts.
 
-A width constraint may instead increase the line count. Shared text layout uses measured width and prefers word boundaries, splitting oversized words at grapheme boundaries. An indivisible formula wider than the limit may overflow. The sum of physical line slots determines content height, which then participates in node sizing. Shape geometry, explicit sizes and layout proposals still affect the final boundary; the rectangular calculation above does not apply to every node.
+</DocStep>
 
-Reconciler creates a text metric cache for each full compilation or incremental update, keyed by text, font size, family, weight, and style. Content, labels, paths, and probes within that execution share the cache. It does not survive into another execution, and Core layout has no additional local cache. When calling a Core atomic layout function directly, caching is the responsibility of the supplied measurer.
+</DocSteps>
 
-The third argument of `TextMeasurer(text, font, disableCache?)` defaults to `false`. Passing `true` delegates directly to the underlying measurer without reading or writing the cache; existing entries remain unchanged. A custom measurer without caching may ignore the argument; one with its own cache should honor it. Thrown measurement errors are not cached. This argument controls a measurement call, not whether incremental compilation reruns a reused layout, and it does not watch fonts for changes.
+## Cross-environment consistency and limits
 
-## Inline formulas
+In practice, unexpected text sizing almost always traces back to one of three boundaries:
 
-When A contains text mixed with formulas, text still goes to the measurer and formula segments go to `lowerTex`. The MathJax integration in `@retikz/tex` initializes its engine asynchronously, then supplies a synchronous lowerer. Core does not wait for the engine to load during layout.
-
-Formulas follow TeX → MathJax SVG → `LoweredTex` paths and metrics → Core `PathPrimitive` → Render. Their dimensions come from SVG lowering rather than Canvas text measurement; both SVG and Canvas backends consume the same path primitives. See [TeX Implementation](/kernel/packages/tex/mechanism) for the conversion details.
-
-The lowered result's `width` determines horizontal space. `height - depth` is the height above the baseline, and `depth` is the depth below it. Core adds segment widths and takes the maximum ascent and descent separately to form the line's baseline box. The mixed line's slot height is the greater of the configured line height and this box height, giving tall formulas enough room between lines.
-
-Text segments then become Scene text primitives. Formula paths enter translated groups positioned against the same baseline. The backend still draws ordinary text glyphs; formulas are already paths. Body text and Node / Path labels share block layout: both plain text and mixed content wrap at `maxTextWidth`. Formulas remain intact and occupy their own line when oversized.
-
-Without a lowerer, `$...$` inside a string stays literal text, while an explicit math segment produces a warning and is skipped. If an installed lowerer returns `null`, Core also warns and skips that formula, continuing with the remaining segments. Applications that do not want an intermediate result should wait for initialization to succeed before displaying the formula scene.
-
-## Updates and display
-
-When new text, font size or explicit font configuration enters another compilation, Core recalculates geometry and passes it to Render. SVG and Canvas consume the text positions, baselines and fonts in Scene. Drawing the text does not feed changes back into Core's node or connection boundaries.
-
-Changes to external measurement conditions also need application wiring. The current triggers differ:
-
-| Change                             | Current handling                                                                                                                                       |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Node text or font configuration    | Normal input updates enter processing; a local incremental fast path is not guaranteed                                                                 |
-| React formula engine becomes ready | `useLowerTex` returns ready, and the application sets `compile.lowerTex` on Layout; changed compile options trigger processing again                   |
-| Browser font file finishes loading | Hosts do not subscribe to font-loading events; compile initially after fonts are available, or explicitly recompile / recreate the processing instance |
-
-For example, compilation may use a fallback font before the intended font loads. SVG text may then display the new glyphs while the node retains its old width. Drawing the same Scene again cannot correct that size: compilation must use the new metrics. In React, a parent render with unchanged input and options is also insufficient to guarantee recomputation.
-
-The formula lowerer has its own instance cache, keyed by formula source, display mode, font size and color. Its lifetime differs from Core's per-compilation cache. Use a corresponding new lowerer when replacing engine configuration; existing cached results do not detect external engine mutations.
-
-## Complete implementation flow
-
-The diagram follows metric sources through to node geometry. The top row lists plain-text measurers in priority order; only one is selected. Formulas supply dimensions, baseline metrics and paths through `lowerTex`. `layoutTextLine` aligns them with ordinary text before returning to node sizing. Blue nodes highlight the core measurement and layout methods.
-
-<ComponentPreview files="metrics-implementation" size="xxl" hideCode type="flow" />
-
-Start with `Layout`'s compile options to identify the measurer, then read `createCompileRuntime`, `layoutNodeContent` and `layoutNode`. Finally, inspect how Render consumes text primitives. The full node-solving and baseline algorithms belong to the Core documentation.
+| Symptom                                       | Common cause                                                                            | Recommended fix                                                                                  |
+| --------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Subtle SSR-to-client layout shift**         | SSR used Core's estimator while the browser measured with Canvas 2D                     | Inject a font-aligned `measureText` on the server, or constrain key nodes with minimum sizes     |
+| **Overflow after a WebFont finishes loading** | Initial compile ran before the custom font loaded, measuring the fallback font          | Trigger a refresh after `document.fonts.ready`, or preload fonts before mounting                 |
+| **Font mismatch between compile and render**  | `font.family` is unavailable during paint, or inherited fonts changed after compilation | Keep `font.family` available across measure and paint, and avoid swapping global fonts mid-frame |
 
 ## Further reading
 
 <LinkedSections
   items={[
     {
-      title: 'Node Compilation',
-      description: 'Explore content, baselines, node sizes and connection boundaries',
+      title: 'Vanilla runtime',
+      description: 'Check browser Canvas 2D probing rules and error handling in the host default measurer.',
+      url: '/kernel/packages/vanilla/runtime',
+    },
+    {
+      title: 'Node compilation (Core)',
+      description: 'See how Core applies text metrics to node sizing, multi-line wrapping, and alignment.',
       url: '/kernel/packages/core/node',
     },
     {
-      title: 'LaTeX formulas · tex',
-      description: 'Read about formula engine initialization, lowering and integration',
-      url: '/kernel/packages/tex',
+      title: 'Compilation environment (Core)',
+      description: 'Review how measureText injection and caching fit into Core compile environments.',
+      url: '/kernel/packages/core/compilation-environment',
     },
     {
-      title: 'Incremental Updates',
-      description: 'Distinguish input updates, full fallback and display commits',
-      url: '/kernel/components/runtime-mechanics/incremental-updates',
+      title: 'Render engine overview',
+      description: 'Understand how SVG and Canvas backends paint locked text primitives from Scene.',
+      url: '/kernel/packages/render/overview',
     },
   ]}
 />

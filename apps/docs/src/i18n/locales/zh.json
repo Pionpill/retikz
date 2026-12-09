@@ -52,6 +52,7 @@
     "textMetrics": "文字度量",
     "componentComposition": "组件组合",
     "compilationMechanisms": "编译机制",
+    "reconciliationMechanisms": "调度机制",
     "internals": "进阶",
     "label": "内核",
     "navigationLabel": "内核",

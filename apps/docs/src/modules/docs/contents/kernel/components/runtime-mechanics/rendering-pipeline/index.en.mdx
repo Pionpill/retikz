@@ -1,117 +1,146 @@
 ---
 title: Rendering Pipeline
-description: Follow two nodes and a connecting line from React / Vanilla input through Core compilation and Render to the screen.
+description: Trace how a Retikz diagram flows across host adapters, Reconciler, Core, and Render from declaration to SVG or Canvas output.
 ---
 
-This article provides an overview of the Kernel module, explaining the responsibilities of its core packages and how they work together to turn declarations into a drawing. Subsequent articles explore the mechanisms and implementation details.
+Whether you render through React `<Layout>`, Vanilla `mountSceneView()`, or headless `SceneRuntime.toSvgString()` (or `compileToScene()` + `renderToSvg()`), every diagram follows the same cross-package pipeline. This guide traces the inputs, stage handoffs, and failure boundaries of a full render pass. If you are new to nodes, paths, and containers, read the [primitive model](/kernel/components/core/primitive-model) first.
 
-Before reading, complete [Getting Started](/kernel/components/get-start) and review package responsibilities in [Layers](/kernel/components/design/layers).
+## Walkthrough example
 
-## Overview
-
-The author describes nodes and connections, Core calculates drawing geometry, and Render delivers it to SVG or Canvas. Two data formats connect these stages: **IR** is the common drawing declaration, and **Scene** is the drawing result with geometry already calculated.
-
-<ComponentPreview files="pipeline-overview" size="md" hideCode type="flow" />
-
-Our example has rectangular nodes A and B centered at `[0, 0]` and `[180, 0]`, each measuring `60 × 40`. A path connects them by name. In the final drawing, the line joins their rectangle edges.
+This minimal diagram declares two fixed-size nodes `A` and `B` linked by a single path. We will follow it through every layer below to see how sparse intent turns into resolved coordinates and pixels.
 
 <ComponentPreview files="pipeline-example" size="xs" />
 
-The preview source offers React, Vanilla and IR views. The example follows the first complete compilation.
+## End-to-end pipeline
 
-## Declarations and input
+The diagram below shows how a full render pass crosses four Kernel layers: host adapters normalize every entry format into a serializable `IRScene`, the computation layer schedules and compiles a `Scene` snapshot, and the render layer emits backend output.
 
-**Vanilla is the common processing entry behind the high-level drawing APIs; React is a thin declaration and host adapter over it.** Both forms send drawing configuration to Vanilla.
+<ComponentPreview files="pipeline-overview" mode="simple" type="flow" />
 
-React's `Node`, `Path` and `Step` components declare content. `Layout` collects the declaration tree, converts node attributes, child text and path steps into `InputScene`, and passes it to Vanilla with processing options. Direct Vanilla users supply that configuration themselves.
+<DocSteps>
 
-<ComponentPreview files="pipeline-input" size="sm" hideCode type="flow" />
+<DocStep title="Host collection & normalization (react / vanilla)">
 
-Both entries deliver nodes A and B and their connecting path. Names, positions, dimensions and the path references `{ id: 'A' }` and `{ id: 'B' }` remain in the input. With `<Layout ir={ir} />`, Layout passes existing IR to the same processing entry.
+Whether authored as React JSX, a Vanilla `InputScene`, or raw JSON `IRScene`, the host layer converges every input into a standard `IRScene`:
 
-## Vanilla processing
+- React `<Layout>` collects child declarations and expands authoring sugar before committing;
+- Vanilla normalization splits pure JSON data from non-serializable runtime bindings (such as extension definitions and composite runtime inputs) so the IR remains 100% serializable;
+- When the caller does not pass `compile.measureText`, the host attaches a lazy default text measurer: in browsers it measures through the Canvas 2D API, and in headless server / SSR environments it falls back to Core's built-in estimator (see [Text Metrics](/kernel/components/runtime-mechanics/text-metrics)).
 
-Vanilla handles configuration at the input layer: it normalizes `InputScene` into `IRScene`, assembles compile options and arranges Core execution. Existing IR enters here too. The prepared IR still contains references to A and B, ready for Core to calculate their connection points.
+</DocStep>
 
-Layout uses `compileToScene` for the first render. After client mount, its Vanilla `SceneRuntime` normally submits local changes through `update({ patched })`, uses `updateTarget()` for render-only configuration, and calls `replace` when full replacement is necessary.
+<DocStep title="Scheduling & session orchestration (reconciler)">
 
-<ComponentPreview files="pipeline-processing" size="sm" hideCode type="flow" />
+The normalized `IRScene` and compile options enter `@retikz/reconciler`:
 
-React Layout calls Vanilla's processing APIs and connects controller creation, updates and disposal to the React lifecycle. Both declaration styles share this preparation and processing flow.
+- On initial mount, it runs a full compilation pass, evaluates registered composites into primitives, and initializes session state;
+- On subsequent updates, it routes between incremental reuse and full replacement based on mode and change scope (see [Incremental Updates](/kernel/components/runtime-mechanics/incremental-updates));
+- It commits compiled output to the render target transactionally so only prepared frames become visible.
 
-## Core compilation
+</DocStep>
 
-SceneReconciler receives IR and compile options, calls Core atomic stages to determine node dimensions, positions, text layout and connection boundaries, then assembles Scene. The instruction to connect A and B becomes numeric drawing geometry.
+<DocStep title="Geometry & style compilation (core)">
 
-A is centered at `[0, 0]` and has width 60, putting its right edge at `x = 30`. B is centered at `[180, 0]`, putting its left edge at `x = 150`. The same path changes as follows:
+`@retikz/core` never touches the DOM and does not know whether the target is SVG or Canvas. It turns sparse `IRScene` declarations and lowered primitives into resolved geometry:
 
-<DocTabs defaultValue="ir">
-<DocTab value="ir" label="IR: named references">
+- Resolves defaults, inherited scope styles, and explicit overrides;
+- Calls the text measurer to size node boxes, then computes node references and boundary intersections (clipping `A → B` onto the right edge of `A` and left edge of `B`);
+- Provides composite contract resolution and single-element compilation so the computation layer emits a `Scene` with bounds, draw commands, and shared resources.
 
-```ts
-{
-  type: 'path',
-  children: [
-    { type: 'step', kind: 'move', to: { id: 'A' } },
-    { type: 'step', kind: 'line', to: { id: 'B' } },
-  ],
-}
+</DocStep>
+
+<DocStep title="Backend rendering & host wiring (render)">
+
+`@retikz/render` consumes the `Scene` snapshot and produces output for the chosen backend:
+
+- **SVG backend**: creates or updates a DOM `<svg>` tree, or serializes directly to an SVG string without a DOM;
+- **Canvas backend**: configures DPR-aware bitmap backing and paints paths and text in layer order;
+- **Interaction & animation**: wires hit testing, event hydration handlers, and animation playback controls in browser hosts.
+
+</DocStep>
+
+</DocSteps>
+
+## Data boundaries across stages
+
+Following the `A → B` example, each handoff has a clear contract—upstream layers never precompute geometry, and downstream layers never re-interpret author intent:
+
+<DocColumns cols={3}>
+<DocColumn title="IRScene" description="Sparse authored input from host">
+
+```text showLineNumbers={false}
+IRScene
+├── Node A @ [0, 0] (60×40)
+├── Node B @ [180, 0] (60×40)
+└── Path
+    ├── move -> { id: 'A' }
+    └── line -> { id: 'B' }
 ```
 
-</DocTab>
-<DocTab value="scene" label="Scene: drawing geometry">
+</DocColumn>
+<DocColumn title="Scene" description="Resolved geometry from Core">
 
-```ts
-{
-  type: 'path',
-  commands: [
-    { kind: 'move', to: [30, 0] },
-    { kind: 'line', to: [150, 0] },
-  ],
-}
+```text showLineNumbers={false}
+Scene
+├── layout (viewBox & bounds)
+├── elements
+│   ├── rect A (-30,-20,60,40)
+│   ├── rect B (150,-20,60,40)
+│   └── path (30,0) -> (150,0)
+└── resources (defs / markers)
 ```
 
-</DocTab>
-</DocTabs>
+</DocColumn>
+<DocColumn title="Rendered Output" description="Backend output from Render">
 
-These excerpts show the path structure. The complete Scene also contains rectangles, text and canvas information. Reconciler delivers Scene with Composite artifacts and diagnostics; Vanilla passes the original compile result to the host. Drawing uses Scene, while applications can read other outputs as needed.
+```text showLineNumbers={false}
+Output
+├── DOM <svg> + event bindings
+├── <canvas> bitmap + hit index
+└── Static SVG string (headless)
+```
 
-## Render and hosts
+</DocColumn>
+</DocColumns>
 
-Render consumes the geometry in Scene. The SVG backend builds a `SvgNode` tree of elements and attributes, which the native SVG renderer commits into the root provided by React or Vanilla. The Canvas backend executes drawing operations on a canvas managed by its host.
+## Failure and rollback boundaries
 
-<ComponentPreview files="pipeline-output" size="sm" hideCode type="flow" />
+Validation and error isolation follow one rule across packages: fail early and never corrupt the last committed frame.
 
-Both branches consume the same node positions and path endpoints. The example line runs from `[30, 0]` to `[150, 0]` in either backend. Hosts mount, update and release display resources, and connect events and animation when the application needs them.
-
-Static export can serialize the SVG tree into a string. Applications with an existing Scene can enter directly at the backend. To change declarations, they pass updated input through Vanilla and send the new result to the host.
-
-## Implementation sequence
-
-Follow the example's first render from React JSX to SVG through these entries. Arrows show the reading order of execution, including calls inside input preparation.
-
-<ComponentPreview files="pipeline-implementation" size="lg" hideCode type="flow" />
-
-Layout collects JSX with `convertReactToInputScene` and sizes the initial host using `compileToScene`. Once React mounts the empty SVG root, Layout starts a `SceneRuntime` with a DOM render target. The native SVG renderer commits the children and handles subsequent updates.
+| Stage                    | Typical causes                                                                                                       | Cross-package behavior                                                                                                                                    |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Host normalization       | Malformed declarations, duplicate binding paths, or mismatched source IR                                             | Throws in the host layer before entering computation                                                                                                      |
+| Scheduling & compilation | Missing node reference, invalid style value, malformed composite payload / exceeded nesting depth, or measurer error | Aborts the pass and records diagnostics; the last committed frame stays visible (unregistered composites emit a warning and are skipped without aborting) |
+| Target prepare & commit  | Render target preparation error or invalid host surface                                                              | Rolls back the target without publishing a new snapshot                                                                                                   |
 
 ## Further reading
 
 <LinkedSections
   items={[
     {
-      title: 'Compilation Pipeline',
-      description: 'Trace context, traversal and result assembly inside Core',
-      url: '/kernel/packages/core/compilation',
+      title: 'Compilation mechanisms (Core)',
+      description: 'Inspect @retikz/core contracts, style/geometry resolution, and element compilation internals.',
+      url: '/kernel/packages/core',
     },
     {
-      title: 'Compilation Output',
-      description: 'Distinguish Scene, artifacts, spatial handles and diagnostics',
-      url: '/kernel/packages/core/compilation-output',
+      title: 'Reconciliation mechanics (Reconciler)',
+      description: 'Explore execution traversal, the Weave incremental engine, and atomic commit transactions.',
+      url: '/kernel/packages/reconciler',
     },
     {
-      title: 'Rendering Backends · render',
-      description: 'Continue with SVG and Canvas backend implementations',
+      title: 'Render engine (Render)',
+      description: 'Review SVG and Canvas drawing pipelines, resource mapping, and hydration.',
       url: '/kernel/packages/render',
+    },
+    {
+      title: 'React internals',
+      description: 'See how JSX collection, <Layout> lifecycle, and update batching connect to Vanilla runtime.',
+      url: '/kernel/packages/react/mechanism',
+    },
+    {
+      title: 'Vanilla runtime',
+      description: 'Read about SceneRuntime session management, embedded bindings, and default text measurement.',
+      url: '/kernel/packages/vanilla/runtime',
     },
   ]}
 />

@@ -1,19 +1,16 @@
-import type { Lang } from '@/i18n';
-
-/** 增量更新机制图文案 */
-export const text: Record<Lang, Record<string, [string, string]>> = {
+export const updateOverviewI18n = {
   zh: {
-    input: ['新输入', 'A.fill：橙 → 蓝'],
-    runtime: ['Vanilla', '准备输入与会话更新'],
-    core: ['Reconciler', '准备 Weave / 完整结果'],
-    host: ['宿主显示', 'DOM 事务 / React 订阅'],
-    result: ['候选结果', '完整编译输出'],
+    trigger: ['宿主更新', '状态 / 属性 / 配置变化'],
+    targetOnly: ['仅刷新目标', 'updateTarget · 跳过重编译'],
+    batch: ['局部元素批次', 'update(batch) · 增量复用'],
+    replace: ['完整场景替换', 'replace · 全量重编'],
+    commit: ['原子提交', '成功发布新帧，失败保留旧帧'],
   },
   en: {
-    input: ['New input', 'A.fill: orange → blue'],
-    runtime: ['Vanilla', 'Prepare input and session update'],
-    core: ['Reconciler', 'Prepare Weave / full result'],
-    host: ['Host display', 'DOM transaction / React'],
-    result: ['Candidate output', 'Complete compilation output'],
+    trigger: ['Host update', 'State / props / config change'],
+    targetOnly: ['Target refresh', 'updateTarget · skip compile'],
+    batch: ['Element batch', 'update(batch) · reuse cache'],
+    replace: ['Full replace', 'replace · full recompile'],
+    commit: ['Atomic commit', 'Publish or keep previous frame'],
   },
-};
+} as const;
