@@ -21,7 +21,7 @@ export const markProperty = <T>(mark: IRPlotMark, target: string): T | undefined
   if (target === 'opacity') return (typeof opacity === 'number' ? opacity : opacity?.overall) as T | undefined;
   if (target === 'fillOpacity') return (typeof opacity === 'number' ? undefined : opacity?.fill) as T | undefined;
   if (target === 'strokeOpacity') return (typeof opacity === 'number' ? undefined : opacity?.stroke) as T | undefined;
-  return properties?.[target] as T | undefined;
+  return properties?.[target === 'align' ? 'textAlign' : target] as T | undefined;
 };
 
 /** 排除被字段编码覆盖的固定外观；结构目标保持原样，透明度按独立因子处理 */

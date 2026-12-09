@@ -305,7 +305,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
       },
     ],
     relatedApis: [
-      'PointMark.align',
+      'PointMark.properties.textAlign',
       'PointMark.lineHeight',
       'PointMark.maxTextWidth',
       'PointMark.text',
