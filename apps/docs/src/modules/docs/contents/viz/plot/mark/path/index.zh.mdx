@@ -360,7 +360,7 @@ Plot
     └── PlotPathStep
 ```
 
-下面连接每组柱子的前后值，并标出差值。切换路径类型，对比直线、弯曲与经过柱顶上方的折线：
+下面连接每组柱子的前后值，并标出差值。切换路径类型，对比直线、弯曲与经过柱顶上方的折线。圆角半径作用于相邻 `line` 步骤的接缝，不改变单个 `fold` 步骤内部的转角：
 
 <ComponentPreview
   mode="showcase"
@@ -379,7 +379,6 @@ Plot
     { mark: 'bars', key: { field: 'targetId' }, anchor: 'top' },
   ]}
   arrow="->"
-  properties={{ cornerRadius: 5 }}
 />
 ```
 
