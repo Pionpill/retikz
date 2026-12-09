@@ -25,6 +25,10 @@ export const createPreviewControlContract = (lang: Lang) => {
   return {
     controls,
     canonicalValues: { width: 350, basis: 64, grow: 1, shrink: 1 },
+    presets: [
+      { id: 'grow', label: text.presetGrow, values: { width: 350, basis: 64, grow: 1, shrink: 1 } },
+      { id: 'shrink', label: text.presetShrink, values: { width: 200, basis: 90, grow: 0, shrink: 1 } },
+    ],
     relatedApis: ['FlexLayout.size', 'FlexLayoutItem.basis', 'FlexLayoutItem.grow', 'FlexLayoutItem.shrink'],
   } satisfies PreviewControlContract;
 };

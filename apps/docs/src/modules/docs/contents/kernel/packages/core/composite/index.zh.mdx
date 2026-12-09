@@ -7,7 +7,7 @@ description: 纵贯 Composite 在 Core 中的绑定解析与双向编译协议�
 
 ## 数据结构与转换主链
 
-一个复合节点在 Core 中依次经历三态数据结构：作者或上层包产出的 <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={23}>`IRComposite`</ApiSourceLink>、绑定定义并通过 Schema 校验载荷后的 <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={42}>`CompositeResolution`</ApiSourceLink>，以及编译回调按求值模式返回的 <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={302}>`CompositeEvaluationResult`</ApiSourceLink>：
+一个复合节点在 Core 中依次经历三态数据结构：作者或上层包产出的 <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={23}>`IRComposite`</ApiSourceLink>、绑定定义并通过 Schema 校验载荷后的 <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={42}>`CompositeResolution`</ApiSourceLink>，以及编译回调按求值模式返回的 <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={303}>`CompositeEvaluationResult`</ApiSourceLink>：
 
 <DocColumns cols={3}>
 <DocColumn title="IRComposite" description="两级路由键加可序列化的领域 JSON 载荷">
@@ -58,7 +58,7 @@ CompositeEvaluationResult
 | **领域载荷**   | 领域 JSON 扩展字段                                                                                | 承载具体领域组件的配置与数据；解析期经组件自带规则校验并整理，作为只读输入传入编译回调             |
 | **编译产出**   | `children` / `patches`、`contribution`、`allocationBounds`、`alignmentGuides`、`artifact`、`memo` | 按求值模式返回子图、局部补丁或单轴尺寸贡献，并可附带领域产物与跨轮私有缓存，经预检后由宿主原子提交 |
 
-这三层数据先由 Core 内的两步纯解析（<ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={8}>`bindComposite`</ApiSourceLink> 与 <ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={27}>`resolveComposite`</ApiSourceLink>）完成绑定与校验，再由 Reconciler 注入 <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={311}>`CompositeCompileContext`</ApiSourceLink> 驱动 `definition.compile(ir, context, memo?)`，并在隔离事务与 preflight 预检后提交输出：
+这三层数据先由 Core 内的两步纯解析（<ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={8}>`bindComposite`</ApiSourceLink> 与 <ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={27}>`resolveComposite`</ApiSourceLink>）完成绑定与校验，再由 Reconciler 注入 <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={312}>`CompositeCompileContext`</ApiSourceLink> 驱动 `definition.compile(ir, context, memo?)`，并在隔离事务与 preflight 预检后提交输出：
 
 <ComponentPreview files="composite-flow" mode="simple" type="flow" />
 
@@ -73,7 +73,7 @@ CompositeEvaluationResult
 
 ## 编译协议：`CompositeCompileContext` 与双向协作
 
-进入编译回调，`definition.compile` 通过 <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={311}>`CompositeCompileContext`</ApiSourceLink> 与宿主双向协作，按 `context.evaluation.kind` 分为两条求值路径：
+进入编译回调，`definition.compile` 通过 <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={312}>`CompositeCompileContext`</ApiSourceLink> 与宿主双向协作，按 `context.evaluation.kind` 分为两条求值路径：
 
 - **`contribution` 模式**（快速轴向尺寸）：直接返回 `CompositeContributionResult` 汇报目标轴自然/最小尺寸，省去整棵子树展开；
 - **`layout` 模式**（完整布局与增量补丁）：
@@ -83,7 +83,7 @@ CompositeEvaluationResult
 
 <ComponentPreview files="composite-compile-flow" mode="simple" type="flow" />
 
-对应到 `CompositeResolution`、`CompositeCompileContext` 与返回联合类型 <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={302}>`CompositeEvaluationResult`</ApiSourceLink> 的具体契约如下：
+对应到 `CompositeResolution`、`CompositeCompileContext` 与返回联合类型 <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={303}>`CompositeEvaluationResult`</ApiSourceLink> 的具体契约如下：
 
 <ComponentPreview files="composite-compile" mode="simple" type="code" />
 
@@ -91,7 +91,7 @@ CompositeEvaluationResult
 
 容器型 Composite（如 Flex、Table、Grid）常需先探查子项自然尺寸，再决定最终分配槽位。协议通过 `context.proposal` 传递双轴尺寸诉求，通过 `context.evaluation` 区分「只算尺寸」还是「完整展开」。
 
-**双轴布局提案**（<ApiSourceLink label="LayoutProposal" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={88}>`LayoutProposal`</ApiSourceLink>，`x` / `y` 两轴各自独立指定）：
+**双轴布局提案**（<ApiSourceLink label="LayoutProposal" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={89}>`LayoutProposal`</ApiSourceLink>，`x` / `y` 两轴各自独立指定）：
 
 | 提案类型    | 参数                           | 语义与适用场景                                                                                                                                                                                                             |
 | ----------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -99,7 +99,7 @@ CompositeEvaluationResult
 | `range`     | `min`、`max?`                  | 给出可用尺寸区间（省略 `max` 表示无上限），子项在区间内自主伸缩或折行。<br />例如：Flex 行剩余宽为 `240` 时传 `{ min: 0, max: 240 }`，让卡片在 `240` 内自动折行并撑开高度；或 `{ min: 80 }` 保证至少 `80` 且允许继续变宽   |
 | `exact`     | `value`                        | 指定固定布局槽位，**只描述槽位分配，不会自动缩放超出槽位的几何**（溢出与裁剪由父容器决定）。<br />例如：表格汇总列宽后传 `{ value: 120 }` 让整列单元格按 `120` 排版，若某格内容超宽则由表格按对齐或裁剪规则处理            |
 
-**两类求值模式**（<ApiSourceLink label="CompositeEvaluation" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={234}>`CompositeEvaluation`</ApiSourceLink>）：
+**两类求值模式**（<ApiSourceLink label="CompositeEvaluation" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={235}>`CompositeEvaluation`</ApiSourceLink>）：
 
 | 求值模式       | 附加字段                     | 触发场景与返回产出                                                                                                                                                                  |
 | -------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -153,7 +153,7 @@ const shiftedNode = defineComposite({
 大型 Composite（如含上千数据点的图表）在增量更新中仅局部变化时，可以通过局部输出补丁协议避免重建整组 `children`：
 
 - **排他基线与 `canPatch`**：仅当 `context.canPatch === true`（存在当前组件独占的已提交输出基线）时，回调才能返回 `patches` 代替 `children`（两者互斥），并可选返回 `memo` 在同一作者实例的下轮编译间保存只读私有状态（不得保存回调句柄或原地修改）。
-- **四类结构补丁**（<ApiSourceLink label="CompositeOutputPatch" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={271}>`CompositeOutputPatch`</ApiSourceLink>）：支持 `insert`、`remove`、`replace`（保留槽位 key）与 `move`，按顺序原子应用于本轮输出子项列表。
+- **四类结构补丁**（<ApiSourceLink label="CompositeOutputPatch" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={272}>`CompositeOutputPatch`</ApiSourceLink>）：支持 `insert`、`remove`、`replace`（保留槽位 key）与 `move`，按顺序原子应用于本轮输出子项列表。
 - **稳定寻址 `keyed`**：普通图元、Scope 与嵌套组件可直接写 `key`，运行时句柄通过 `context.keyed(key, child)` 标 key；同父下普通子项重复 `key` 会告警并按最后声明定位，而同一作者输出树内重复的显式 Scope `key`（用于跨层定位目标）直接报错。
 
 观察下方数据结构快照：基线输出按 `key` 寻址，本轮两条补丁先替换 `b1` 再在 `b2` 后插入 `b3`，全部校验通过后才原子提交。
@@ -175,6 +175,91 @@ const shiftedNode = defineComposite({
   - `transferChild(child, slots)`：按 `{ from, to }` 槽位映射把作者子树绑定转交给新包装的生成子项；
   - `bindChild(child, bindings)`：为新生成的子项显式附加运行时绑定。
 - **试算作用域派生**：`context.withTheme(theme)` 与 `context.withScope({ defaults, theme })` 创建带局部主题或默认样式的派生上下文供测量与试算使用；最终输出中**必须通过 `createScope` 声明同一作用域边界**，确保试算环境与正式输出一致。
+
+### 在指定分支提供上下文
+
+上一节的 `runtimeInput` 绑定在单个精确实例路径上，适合点对点注入外部数据；但如果父组件（如记录卡片、表单或坐标系容器）希望把一份编译期状态共享给某条子树中的任意后代——即使中间隔着不认识该状态的第三方布局组件、普通 `Scope` 或动态生成的子项——又不让同级兄弟（如页脚）读到，就可以用 <ApiSourceLink label="createCompositeContextKey" path="packages/kernel/core/src/contract/composite/context-key.ts" startLine={11}>`createCompositeContextKey`</ApiSourceLink>、`provideContext` 与 `readContext` 建立显式的子树上下文通道。
+
+下图展示了从模块外建键、在父组件回调中择支提供，到编译期沿分支链式传播、后代就近读取及缓存核验的完整闭环：
+
+<ComponentPreview files="composite-context-flow" mode="simple" type="flow" />
+
+**内部传递与隔离机制**：
+
+- **实例身份建键**：<ApiSourceLink label="createCompositeContextKey" path="packages/kernel/core/src/contract/composite/context-key.ts" startLine={11}>`createCompositeContextKey`</ApiSourceLink> 创建不透明的 <ApiSourceLink label="CompositeContextKey" path="packages/kernel/core/src/contract/composite/context-key.ts" startLine={6}>`CompositeContextKey`</ApiSourceLink> 凭证；标签必填但仅用于诊断，匹配完全按对象实例身份进行（同名不同键互不冲突）。`provideContext` 通过 `NoInfer<TValue>` 把提供值的类型锁定在键的泛型参数上。
+- **链式环境与分支隔离**：调用 `provideContext(child, key, value)` 不修改原 IR，也不额外插入 `Scope` 或场景图元，只返回一个附带局部 `provided` 映射表的 `CompositeBoundChild`（可连续调用叠加多个键，同键以最后一次为准）。当编译器进入该分支时（无论经由直接输出、`measureChild`、`layoutChild` 还是被包裹的普通 `IRScope`），通过 <ApiSourceLink label="enterContext" path="packages/kernel/reconciler/src/execute/runtime/state/subtree-context.ts" startLine={14}>`enterContext`</ApiSourceLink> 创建一个指向 `parent` 环境的新节点挂在 `SubtreeCompileContext.subtreeContext` 上；未包裹的兄弟分支停留在外层环境，中间经过的 `Scope` 与第三方组件则自动透传，无需手动转发。
+- **就近查找与显式遮蔽**：后代组件在回调里调用 `readContext(key)` 时，<ApiSourceLink label="readBinding" path="packages/kernel/reconciler/src/execute/runtime/state/subtree-context.ts" startLine={28}>`readBinding`</ApiSourceLink> 沿 `parent` 链向上查找第一个包含该键的节点，未命中时返回 `undefined`。若键的值类型允许 `undefined`，在更深层显式提供 `undefined` 也会命中当前层并遮蔽外层祖先，不会继续向上回退。
+- **读取观测、缓存核验与放置血统**：
+  - 测量子项时，执行器在分支入口挂接 `observe` 回调，记录本次测量实际消费的键与有效值（未命中同样记录）；再次命中测量缓存时，通过 <ApiSourceLink label="contextReadsMatch" path="packages/kernel/reconciler/src/execute/runtime/state/subtree-context.ts" startLine={35}>`contextReadsMatch`</ApiSourceLink> 按 `Object.is` 逐键比对，不序列化运行时值——未读键变化不影响复用，已读键变化则立即重算。
+  - 经 `layoutChild` 探测并 `replay` 的结果会捕获试算入口时的自定义上下文；即使最终落点 `Scope` 改变了 `defaults` 或 `theme` 触发重新物化，原试算捕获的自定义绑定依然保留。
+  - `provideContext` 本身不消耗放置权，但由同一 `CompositeBoundChild` 派生的多个候选共享底层放置血统——可以分别探测后只放置一个，不能同时输出多个（从同一份裸 `IRChild` 独立调用两次则视为两份独立声明）。
+
+**开发者使用示例**：下面演示如何在模块顶层建键、由 `recordCard` 只向正文分支提供上下文（并隔离页脚），再由嵌套在正文中的 `recordTitle` 读取它：
+
+```ts
+import {
+  ChildSchema,
+  CompositeBaseSchema,
+  createCompositeContextKey,
+  defineComposite,
+  naturalLayoutProposal,
+} from '@retikz/core';
+import { boolean, literal, string } from 'zod';
+
+type RecordContext = Readonly<{ id: string; readonly: boolean }>;
+
+// 1. 在模块顶层创建并导出共享键（每次调用产生独立身份）
+export const recordContextKey = createCompositeContextKey<RecordContext>('records/context');
+
+// 2. 消费者：任意深度的后代在 compile 中按需读取，中间组件无需转发
+export const recordTitleDefinition = defineComposite({
+  namespace: 'records',
+  type: 'title',
+  schema: CompositeBaseSchema.extend({
+    namespace: literal('records'),
+    type: literal('title'),
+  }),
+  compile: (_ir, ctx) => {
+    const record = ctx.readContext(recordContextKey);
+    const text = record ? `${record.id}${record.readonly ? ' (RO)' : ''}` : 'unbound';
+    return { children: [{ type: 'node', position: [0, 0], text }] };
+  },
+});
+
+// 3. 生产者：只给正文分支提供上下文，页脚保持原有外层环境
+export const recordCardDefinition = defineComposite({
+  namespace: 'records',
+  type: 'card',
+  schema: CompositeBaseSchema.extend({
+    namespace: literal('records'),
+    type: literal('card'),
+    recordId: string(),
+    readonly: boolean(),
+    body: ChildSchema,
+    footer: ChildSchema,
+  }),
+  compile: (ir, ctx) => {
+    const value: RecordContext = { id: ir.recordId, readonly: ir.readonly };
+
+    // 先提供上下文，再测量/试算、重放或用 keyed 绑定身份
+    const bodyWithContext = ctx.provideContext(ctx.selectSourceChild(['body']), recordContextKey, value);
+    const bodyProbe = ctx.layoutChild(bodyWithContext, naturalLayoutProposal);
+    if (bodyProbe.kind === 'failed') return ctx.raise(bodyProbe.failure);
+
+    const footer = ctx.selectSourceChild(['footer']);
+    return {
+      children: [ctx.keyed('body', ctx.replay(bodyProbe.result)), ctx.keyed('footer', footer)],
+    };
+  },
+});
+```
+
+日常编写组件时注意四条边界：
+
+- **调用顺序固定**：始终先 `provideContext`，再 `measureChild` / `layoutChild` → `replay`，或先 `provideContext` 再 `keyed`。`createScope`、`keyed`、`replay` 返回的是输出句柄而非可求值输入，不能反向传给 `provideContext`；给多个已绑定子项提供同一键时，先逐项 `provideContext` 再放入 `createScope`。
+- **更新须更换引用**：上下文按 `Object.is` 判定值变化，传入对象或函数时若语义改变，请构造新引用而非原地修改旧对象。
+- **与 `runtimeInput` / `withScope` 分工**：`runtimeInput` 只属于被绑定的单个实例，不会因提供上下文而自动继承；`withScope` / `withTheme` 派生的上下文与原回调共享句柄所有权和已有自定义绑定。
+- **编译期内存边界**：上下文键与值只存在于编译期内存，不进入 Source IR、Scene 或 `artifact`；位于 `paintOnly` 子树内的 Composite 仍可照常调用 `readContext`。
 
 ### 绘制不参与布局的局部几何
 

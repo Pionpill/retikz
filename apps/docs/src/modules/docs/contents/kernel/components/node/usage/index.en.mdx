@@ -1,6 +1,6 @@
 ---
-title: Basic usage
-description: Create, name, and connect nodes, then configure shape, size, and appearance
+title: Usage
+description: Create, name, and connect nodes, configure shape, size, and appearance, and choose placement, anchors, and connection surfaces
 ---
 
 Node combines position, text, and shape in one declaration. An `id` lets other nodes reference its position and paths connect to its border.
@@ -57,7 +57,7 @@ export default Demo;
 </DocTab>
 <DocTab value="vanilla-api" label="Vanilla API">
 
-```tsx
+```ts
 import { node, scene } from '@retikz/vanilla';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -68,7 +68,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input);
 </DocTab>
 <DocTab value="vanilla-ir" label="Vanilla + IR">
 
-```tsx
+```ts
 import type { IRScene } from '@retikz/core';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -77,7 +77,7 @@ const ir: IRScene = {
   type: 'scene',
   children: [{ type: 'node', id: 'a', position: [0, 0], text: 'Hello' }],
 };
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 </DocTab>
@@ -85,17 +85,19 @@ const view = mount(document.getElementById('diagram')!, ir);
 
 Call `view.dispose()` before removing the Vanilla mount container.
 
-## Naming and connecting
+## Basic usage
 
-A Node needs an `id` to be registered for later references. Coordinate also registers its `id`; `Draw`, relative placement, and anchors can use these named objects. An unnamed Node still draws, but it ends with that drawing pass and leaves no node information for later connections or positioning. `position` sets each center; paths stop at the border by default.
+### Naming and connecting
+
+A Node needs an `id` to be registered for later references. Coordinate also registers its `id`; `Draw`, relative placement, and anchors can use these named objects. An unnamed Node still draws, but leaves no node information for later connections or positioning. `position` sets each center; paths stop at the border by default.
 
 <ComponentPreview files="node-connection" size="xs" />
 
-Here Draw resolves both ends through the `a` and `b` IDs. See [Extended usage](/kernel/components/node/extend) for relative placement and connection surfaces.
+Here `Draw` resolves both ends through the `a` and `b` IDs; see [Extended usage](#extended-usage) below for relative placement, anchor alignment, and connection surfaces.
 
 `<Draw>` corresponds to IR `type: 'path'`; see [Path](/kernel/components/path/usage) for endpoint and `way` rules. Node / Coordinate positioning can reference only objects whose layout and registration have completed (usually earlier siblings). Path / Draw endpoints may reference later siblings; see [reference timing](/kernel/components/node/mechanism#named-references-and-registration-order).
 
-## Choosing a shape
+### Choosing a shape
 
 An omitted `shape` inherits `Scope.defaults.node.shape`, falling back to a rectangle when no inherited value exists. This panel uses only Core shapes: switch presets, or choose polygon and adjust its side count. Use `text` or children for body text and `label` for annotations; see [Node text](/kernel/components/node/text) and [Node labels](/kernel/components/node/labels).
 
@@ -116,9 +118,9 @@ An omitted `shape` inherits `Scope.defaults.node.shape`, falling back to a recta
 
 For more shapes, import the Extension package from [Extension Shape](/library/extension/shape) and register it through `Layout.compile.shapes`.
 
-## Size and transforms
+### Size, spacing, and transforms
 
-Adjust the same q in the panel to compare text spacing, border size, and rotation. The connection is a fixed reference showing how its endpoint follows the geometry.
+Adjust the same `q` in the panel to compare text spacing, border size, and rotation. The connection is a fixed reference showing how its endpoint follows the geometry.
 
 | Goal               | Common configuration                                   | Result                                                          |
 | ------------------ | ------------------------------------------------------ | --------------------------------------------------------------- |
@@ -128,7 +130,7 @@ Adjust the same q in the panel to compare text spacing, border size, and rotatio
 | Rectangle corners  | `cornerRadius={8}`                                     | Round the rectangle corners                                     |
 | Scale or rotate    | `scale={1.5}` / `rotate={30}`                          | Transform the node geometry and update attached connections     |
 
-`padding` / `margin` can also control individual sides. See [node shapes](/kernel/components/node/shape) for corner parameters and precedence, and [extended usage](/kernel/components/node/extend#shapes-and-connection-surfaces) for margin versus connection surfaces.
+`padding` / `margin` can also control individual sides. See [Node shapes](/kernel/components/node/shape) for corner parameters and precedence, and [Shapes and connection surfaces](#shapes-and-connection-surfaces) below for `margin` versus connection surfaces.
 
 <ComponentAlert
   type="tip"
@@ -150,7 +152,7 @@ Adjust the same q in the panel to compare text spacing, border size, and rotatio
 
 </Comparison>
 
-### Fixed width, minimum width, and wrapping
+### Width, wrapping, and overflow
 
 Each column uses one width setting: short text above and the same longer sentence below. Compare whether the borders keep the same width and whether the text wraps.
 
@@ -162,11 +164,9 @@ Each column uses one width setting: short text above and the same longer sentenc
 
 <ComponentPreview files="node-width-comparison" size="md" />
 
-A fixed width must accommodate the effective minimum size, padding, and shape geometry. If an indivisible grapheme or formula still cannot fit, compilation fails rather than clipping it or shrinking its font. See [text](/kernel/components/node/text#multiple-lines-and-wrapping) for multiline and mixed-segment limits.
+A fixed width must accommodate the effective minimum size, padding, and shape geometry. If an indivisible grapheme or formula still cannot fit, compilation fails rather than clipping it or shrinking its font. See [Node text](/kernel/components/node/text#multiple-lines-and-wrapping) for multiline and mixed-segment limits.
 
-### Wrapping and overflow
-
-To show at most three lines, set the overflow policy on the body layout:
+To limit visible lines or control width truncation, configure `textWrap` and `textOverflow` on the body layout:
 
 ```tsx
 <Node
@@ -177,7 +177,7 @@ To show at most three lines, set the overflow policy on the body layout:
 
 Text wraps to the available width by default. Exactly three lines need no marker; a fourth line makes the third reserve room for `…`. Hard breaks and empty lines count. Set `textWrap: 'nowrap'` to disable soft wrapping without losing hard breaks. On width overflow, `clip` crops to the line rectangle (even through a glyph), `trim` keeps only whole graphemes or formulas, and `ellipsis` reserves space for a marker. If the marker cannot fit, the line stays empty. Omitting `textOverflow` does not discard text.
 
-## Additional notes
+### Styling and stacking
 
 Put visual properties in `style`, and size and text layout in `layout`. [Scope](/kernel/components/scope/usage) supplies shared defaults.
 
@@ -190,10 +190,79 @@ Put visual properties in `style`, and size and text layout in `layout`. [Scope](
 - **Stacking**: `zIndex` compares siblings only; higher values draw on top and ties preserve declaration order.
 - **Color**: `style.color` is the base color; numeric `fill` and `stroke` values derive colors from it, rather than setting opacity.
 - **Pattern fills**: `style.fill` also accepts pattern objects such as `{ kind: 'pattern', shape: 'lines' }` to fill a node with lines, dots, or a grid. See [Patterns](/kernel/visual/style/pattern).
-- **Text and points**: a borderless Node still has text dimensions. Use Coordinate for an invisible reference point.
+- **Text and points**: a borderless Node still has text dimensions. Use [Coordinate](/kernel/components/node/coordinate) for an invisible reference point.
 - **Effects**: see [Shadow](/kernel/visual/style/shadow) and [Animation](/kernel/visual/animation/usage).
 
-## Multiple reference names for one node
+## Extended usage
+
+### Center placement
+
+`position` determines a Node's center. Choose a form in the panel, then adjust the fields that appear to see `q` move relative to the fixed reference nodes `a` and `b`.
+
+`position` accepts these five center-placement forms:
+
+| Form                 | Syntax                          | Purpose                                         |
+| -------------------- | ------------------------------- | ----------------------------------------------- |
+| Cartesian            | `[x, y]`                        | Specify a canvas coordinate directly            |
+| Polar                | `{ origin?, angle, radius }`    | Place from an origin by angle and radius        |
+| Directional relative | `{ direction, of, distance? }`  | Move from a named reference in a direction      |
+| Referent offset      | `{ of, offset }`                | Add a two-dimensional offset to a reference     |
+| Between two points   | `{ between: [a, b], fraction }` | Take a proportional position between two points |
+
+<ComponentPreview
+  files={['node-position', 'node-position.preview.tsx']}
+  size="lg"
+  defaultSourceFile="node-position.preview.tsx"
+/>
+
+Referenced objects must have completed layout and registration (usually earlier siblings). Directional placement inherits its default distance from `Layout.compile.nodeDistance`, while `fraction: 0.5` is the midpoint for `between`. See the full input union in the [API reference](/kernel/components/node/reference), or use [Coordinate](/kernel/components/node/coordinate) for invisible helper points.
+
+### Anchor placement
+
+Node also supports a sixth form that depends on its real measured size: anchor-to-anchor placement. Use the panel to switch both standard anchors and adjust offset, target margin, both rotations, and the current Node's scale; asymmetric padding and all of those geometry inputs are laid out first.
+
+<ComponentPreview
+  files={['node-anchor-position', 'node-anchor-position.preview.tsx']}
+  size="md"
+  caption="The light-gray marker shows target.anchor + offset; it always coincides with q's selfAnchor."
+  defaultSourceFile="node-anchor-position.preview.tsx"
+/>
+
+Both `target.anchor` and `selfAnchor` default to `center`. The target must be an already-laid-out Node, Coordinate, or Scope; undefined, later, self, and still-open ancestor Scope references throw immediately.
+
+### Shapes and connection surfaces
+
+A node's visual contour and connection endpoints have three independent controls: `shape` selects what is drawn, `boundary` selects the surface used for automatic clipping, and an endpoint `anchor` selects a named attachment point. Change A and B independently to see how the same edge resolves at both ends.
+
+<ComponentPreview
+  files={['node-shape-connection', 'node-shape-connection.preview.tsx', 'node-shape-connection-boundary.ts']}
+  size="md"
+  defaultSourceFile="node-shape-connection.preview.tsx"
+/>
+
+With no `anchor`, the edge clips automatically toward the opposite endpoint. Standard named anchors such as `top` and `right` resolve against `boundary`; `center` connects directly to the node center. Shape-specific anchors still belong to the visual `shape`; see each shape page for their names.
+
+`layout.margin` pushes automatic endpoints, standard directional anchors, and angular anchors outward and expands the layout footprint. Shape-specific anchors and side-fraction points stay on the visual outline. A boundary's `gap` changes only connection geometry, not the layout footprint; neither changes the visible shape.
+
+`shape` has two forms: shapes without required parameters accept a bare string, while parametric shapes such as `polygon`, `sector`, and `star` require `{ type, params }`. Core provides `rectangle` / `ellipse` / `polygon` by default and exposes `circle` / `diamond` as basic presets; optional Node shapes such as `sector` / `star` must first be injected through `<Layout compile={{ shapes }}>` or `CompileOptions.shapes`. By size source, they divide into text-container shapes that wrap "text + padding" and geometric shapes sized by radii or angles. A Sector with `innerRadius === outerRadius` is the open-arc state.
+
+See each shape page for its parameters and shape-specific anchors:
+
+| shape             | form                                        | docs                                                              |
+| ----------------- | ------------------------------------------- | ----------------------------------------------------------------- |
+| rectangle         | default / `'rectangle'`                     | [Rectangle](/kernel/components/node/shape#rectangle)              |
+| circle / ellipse  | `'circle'` / `'ellipse'`                    | [Circle / Ellipse](/kernel/components/node/shape#circle--ellipse) |
+| sector            | `{ type: 'sector', params }`                | [Arc / Sector](/library/extension/shape)                          |
+| polygon / diamond | `{ type: 'polygon', params }` / `'diamond'` | [Polygon](/kernel/components/node/shape#polygon--diamond)         |
+| star              | `{ type: 'star', params }`                  | [Star](/library/extension/shape)                                  |
+
+`shape` also accepts names registered through `<Layout compile={{ shapes }}>` / `CompileOptions.shapes`; parametric registered shapes continue to use `{ type, params }`. See [Custom shapes](/kernel/components/node/custom-shape).
+
+`boundary` defaults to `'shape'` and can also use `'circle'`, `'rectangle'`, `'ellipse'`, or a registered connection surface. It changes only automatic endpoints and standard anchors, never the node footprint or visual contour. All three built-in alternatives accept `{ fit, gap }`: `fit: 'tight'` (the default) uses an enclosing contour supplied by the visual shape for a closer fit, while `fit: 'bounds'` encloses its axis-aligned bounding rectangle (AABB); `gap` then adjusts the radius or half-axes outward (positive) or inward (negative). Rectangle produces the same result for both fit modes.
+
+Switch A and B between fit modes and drag `gap` in the playground; the light dotted guide contour visualizes the invisible connection surface. A negative gap may cross the visual shape, but this usually makes connections cover the node and is not recommended. Compilation fails if it reduces either effective half-axis to zero or below. An individual edge can override the node default in its endpoint object. See [Custom boundaries](/kernel/components/node/custom) for registration and [Step](/kernel/components/path/step) for endpoint syntax.
+
+### Multiple reference names for one node
 
 `id` registers graphic information for lookup; it is not a runtime diff key. Use `aliasIds` when several names should reference one node, for example `<Node id="a" aliasIds={['selected']} position={[0, 0]} text="A" />`. Path endpoints using `id: 'a'` or `id: 'selected'` resolve the same anchors and boundary without creating another node.
 
@@ -206,14 +275,6 @@ The following are the props most relevant to this page. See the [API reference](
 <ComponentProps
   items={[
     {
-      name: 'position',
-      kind: 'property',
-      type: "InputNode['position']",
-      required: true,
-      description:
-        'Set the node center with Cartesian, polar, relative, offset, fractional, or anchor-aligned placement.',
-    },
-    {
       name: 'id',
       kind: 'property',
       type: 'string',
@@ -221,53 +282,95 @@ The following are the props most relevant to this page. See the [API reference](
         'Register a node name that later Paths, Draws, relative positions, and anchor alignments can reference.',
     },
     {
+      name: 'aliasIds',
+      kind: 'property',
+      type: 'Array<string>',
+      description:
+        'Additional reference names for the same node; must be nonblank, distinct from each other and the primary `id`, and require a primary `id`.',
+    },
+    {
+      name: 'position',
+      kind: 'property',
+      type: "InputNode['position']",
+      defaultValue: '[0, 0]',
+      description: `Set the node center; optional and defaults to the current local origin. Accepts six placement forms:
+
+- **Cartesian**: \`[x, y]\` sets canvas coordinates directly
+- **Polar**: \`{ origin?, angle, radius }\`; \`origin\` defaults to \`[0, 0]\`
+- **Relative**: \`{ direction, of, distance? }\`; \`distance\` falls back to \`nodeDistance\` then \`24\`
+- **Offset**: \`{ of, offset: [dx, dy] }\`
+- **Between**: \`{ between: [a, b], fraction }\`; \`fraction\` is \`0..1\` and \`0.5\` is the midpoint
+- **Anchor alignment**: \`{ kind: 'anchor', target: { id, anchor?, offset?, boundary? }, selfAnchor? }\`; both anchors default to \`center\``,
+    },
+    {
       name: 'shape',
       kind: 'property',
       type: "IRNode['shape']",
       defaultValue: 'Scope.defaults.node.shape → rectangle',
-      description: 'Choose a visual shape by built-in or registered name, or pass an object with `type` and `params`.',
+      description:
+        'Choose a visual shape by built-in or registered name, or pass `{ type, params }`for parameterized shapes.',
+    },
+    {
+      name: 'boundary',
+      kind: 'property',
+      type: 'IRBoundary',
+      defaultValue: 'Scope.defaults.node.boundary → shape',
+      description:
+        "Choose the connection surface without redrawing the shape:\n\n-`shape`: follow the visual contour\n- `circle`/`ellipse`/`rectangle`: use a regular surface\n- `{ type, params: { fit?: 'tight' | 'bounds', gap?: number } }`: fit the contour or bounds and add a gap\n- A registered name or `{ type, params }`: select a custom definition",
     },
     {
       name: 'layout',
       kind: 'property',
       type: "InputNode['layout']",
       description:
-        'Fields used here:\n\n- `padding` / `margin`: a number or numeric `{ default?, x?, y?, left?, right?, top?, bottom? }`; side overrides axis, then default\n- `minimumSize`: a number or numeric `{ default?, width?, height? }`\n- `width?: number`: unscaled border width, excluding margin, no smaller than the minimum\n- `maxTextWidth?: number`: text wrapping threshold, not a fixed border width',
+        'Fields used here:\n\n- `padding`/`margin`: a number or `{ default?, x?, y?, left?, right?, top?, bottom? }`; side overrides axis, then `default`\n- `minimumSize`: a number or `{ default?, width?, height? }`\n- `width?: number`: unscaled border width, excluding `margin`, no smaller than the minimum\n- `maxTextWidth?: number`: text wrapping threshold, not a fixed border width\n- `textWrap?: "wrap" | "nowrap"`and`textOverflow?: { mode: "clip" | "trim" | "ellipsis", maxLines? }`: control wrapping and truncation',
+    },
+    {
+      name: 'cornerRadius',
+      kind: 'property',
+      type: 'number | { default?, topLeft?, topRight?, bottomRight?, bottomLeft? }',
+      description: 'Round rectangle corners uniformly or per corner; see Node shapes for precedence.',
+    },
+    {
+      name: 'style',
+      kind: 'property',
+      type: "InputNode['style']",
+      description: 'Configure visual properties such as `color`, `fill`, `stroke`, `strokeWidth`, `opacity`, `dashPattern`, and `shadow`.',
     },
     {
       name: 'scale',
       kind: 'property',
       type: 'number | IRAxisScale',
-      description:
-        'A number scales uniformly. An object accepts `{ default?: number, x?: number, y?: number }`; axes override default and factors must be positive. Inherits Scope defaults, then falls back to 1.',
       defaultValue: 'Scope.defaults.node.scale → 1',
-    },
-    {
-      name: 'rotate',
-      kind: 'property',
-      type: 'number',
-      defaultValue: 'Scope.defaults.node.rotate → 0',
       description:
-        'Rotate around the node center in degrees; positive values are visually clockwise in screen coordinates.',
-    },
-    {
-      name: 'zIndex',
-      kind: 'property',
-      type: 'number',
-      defaultValue: '0',
-      description: 'Compare only sibling elements under the same parent; higher values draw on top.',
-    },
+        'A number scales uniformly. An object accepts `{ default?: number, x?: number, y?: number }`; axes override `default` and factors must be positive.',
+  },
+  {
+  name: 'rotate',
+  kind: 'property',
+  type: 'number',
+  defaultValue: 'Scope.defaults.node.rotate → 0',
+  description:
+  'Rotate around the node center in degrees; positive values are visually clockwise in screen coordinates.',
+  },
+  {
+  name: 'zIndex',
+  kind: 'property',
+  type: 'number',
+  defaultValue: '0',
+  description: 'Compare only sibling elements under the same parent; higher values draw on top.',
+  },
   ]}
-/>
+  />
 
 ## Further reading
 
 <LinkedSections
   items={[
     {
-      title: 'Extended usage',
-      description: 'Choose positions, anchors, and connection surfaces',
-      url: '/kernel/components/node/extend',
+      title: 'Node shapes',
+      description: 'Choose built-in outlines, content sizing, and anchors',
+      url: '/kernel/components/node/shape',
     },
     {
       title: 'Node text',
@@ -275,9 +378,19 @@ The following are the props most relevant to this page. See the [API reference](
       url: '/kernel/components/node/text',
     },
     {
-      title: 'label · Label',
+      title: 'Node labels',
       description: 'Place annotations and leader lines',
       url: '/kernel/components/node/labels',
+    },
+    {
+      title: 'Coordinates',
+      description: 'Organize invisible reference points',
+      url: '/kernel/components/node/coordinate',
+    },
+    {
+      title: 'Custom boundaries',
+      description: 'Define and register connection rules',
+      url: '/kernel/components/node/custom',
     },
     {
       title: 'API reference',

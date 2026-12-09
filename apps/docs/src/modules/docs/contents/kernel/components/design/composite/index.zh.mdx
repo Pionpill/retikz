@@ -11,7 +11,7 @@ description: 高层对象保留领域意图，编译时展开为共享基础图�
 
 直接保存几十个矩形和连线，会丢失“这是一张图表 / 一棵树”的高层意图。composite 把领域字段保留在可序列化 IR 中，再把具体几何延迟到 compile 期生成：
 
-<ComponentPreview files="composite-pipeline" size="xs" hideCode />
+<ComponentPreview files="composite-pipeline" mode="simple" type="flow" />
 
 图中的 `lower` 是关键边界：上游仍能存储、传输、diff 或由 AI 生成高层节点；下游只接收统一的 Tier 1，因此所有 renderer 共享同一次 Core compile 的结果。
 
@@ -37,7 +37,7 @@ PGFPlots 位于 TikZ 基础图元之上；同样地，`@retikz/plot` 通过 comp
 
 ## 选择展开方式
 
-复合定义统一实现 `compile(node, context)`。只需组合子声明时直接返回 `children`；需要先测量子内容再分配空间时，按需调用上下文中的布局方法。普通使用者调用领域组件即可，扩展作者才需要实现回调。
+复合定义统一实现 `compile(node, context)`。只需组合子声明时直接返回 `children`；需要先测量子内容再分配空间时（例如先测量文本节点尺寸再决定分组边框大小），按需调用上下文中的布局方法（具体接口见[复合编译](/kernel/packages/core/composite)）。普通使用者调用领域组件即可，扩展作者才需要实现回调。
 
 ## 延伸阅读
 

@@ -74,6 +74,10 @@ export const nodeTextControls = definePreviewControls({
           min: 60,
           max: 220,
           step: 10,
+          visibleWhen: {
+            controlId: NodeTextControlId.Content,
+            oneOf: ['A longer sentence wraps across several lines\nSecond line\n第三行文字也会自动折行'],
+          },
         },
         {
           kind: 'range',

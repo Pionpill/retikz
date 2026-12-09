@@ -1,6 +1,5 @@
 import type {
   CompositeCompileScopeProps,
-  CompositeInputScope,
   CompositeOutputPatch,
   CompositeOutputChild,
   CompositeReplayWrapper,
@@ -8,7 +7,7 @@ import type {
   IRScopeProps,
 } from '@retikz/core';
 
-import type { CompositeReplayDeclaration } from '../../runtime';
+import type { CompositeReplayDeclaration, ProvidedInputs } from '../../runtime';
 
 // 作者声明快照；运行时句柄在捕获时已转换为可重新物化的值
 export type Declaration = {
@@ -16,9 +15,9 @@ export type Declaration = {
   nestedIds?: ReadonlyMap<string, number>;
   value:
     | { kind: 'ir'; child: IRChild }
-    | { kind: 'bound'; child: IRChild; inputs: CompositeInputScope }
+    | { kind: 'bound'; child: IRChild; inputs: ProvidedInputs }
     | { kind: 'scope'; props: CompositeCompileScopeProps; children: CompositeOutputList }
-    | { kind: 'irScope'; props: IRScopeProps; children: CompositeOutputList }
+    | { kind: 'irScope'; props: IRScopeProps; children: CompositeOutputList; provided?: ReadonlyMap<object, unknown> }
     | { kind: 'replay'; probe: CompositeReplayDeclaration; wrapper?: CompositeReplayWrapper };
 };
 

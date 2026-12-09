@@ -34,3 +34,11 @@ Control: <human-directed|llm-autonomous>[; llm=<model-id>[,<model-id>...]]
 |            | ⏱️    | 编写性能基准，调整采样、预算或报告                     |
 |            | ⚡    | 优化生产代码的运行性能                                 |
 |            | 💬    | 语义优化：澄清提示词、规则或字段描述，不改变行为或契约 |
+
+## 开发者身份
+
+`git commit` 前核对实际生效的 `user.name` 与 `user.email`。精确命中下表某一行时免于确认身份；缺失、未命中或名称与邮箱未成对匹配时须先向用户确认。命中白名单不影响 commit 授权、分批 staging 或提交消息确认等其他要求。
+
+| 开发者   | `user.name` | `user.email`       |
+| -------- | ----------- | ------------------ |
+| pionpill | `pionpill`  | `673486387@qq.com` |

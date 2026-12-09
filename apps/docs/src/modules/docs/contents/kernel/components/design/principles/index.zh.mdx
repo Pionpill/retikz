@@ -9,17 +9,17 @@ retikz 把“描述图形”“解释能力”和“执行输出”分开：作�
 
 先记住两个稳定产物：**IR 是描述边界，Scene 是执行边界**。React JSX 与 Vanilla `InputScene` 都先汇入同一条归一化主数据流，已经校验的外部 IR 则直接进入编译；Core 只输出 Scene，不直接输出 SVG 字符串、DOM 或 Canvas 像素。
 
-<ComponentPreview files="principles-packages" size="md" hideCode />
+观察下方实线主链（作者输入 → IR → 编译 → Scene → 后端）与虚线标注的可选 TeX lowerer 接入点：
 
-实线表示作者输入经过 IR 和编译生成 Scene，再由后端绘制。虚线标出可选 TeX lowerer 接入编译的位置。
+<ComponentPreview files="principles-packages" mode="simple" type="flow" />
 
-完整的九个 Kernel 包及职责见[分层 · 包结构](/kernel/components/design/layers#包结构)。上图只画主要输入与渲染链路，不是完整依赖图。
+完整的八个 Kernel 包及职责见[分层 · 包结构](/kernel/components/design/layers#包结构)。上图只画主要输入与渲染链路，不是完整依赖图。
 
 ## 内置与扩展共用一条路
 
-可扩展能力不采用“内置 switch + 扩展补丁”。每个能力先定义 `XxxDefinition` 协议，再由内置项与 `defineXxx(...)` 创建的自定义项共同进入一个有效 registry，最后由 compile 使用相同 key 查找和消费。
+可扩展能力不采用“内置 switch + 扩展补丁”。每个能力先定义 `XxxDefinition` 协议，再由内置项与 `defineXxx(...)` 创建的自定义项共同进入一个有效 registry，最后由 compile 使用相同 key 查找和消费：
 
-<ComponentPreview files="principles-registry" size="md" hideCode />
+<ComponentPreview files="principles-registry" mode="simple" type="flow" />
 
 “内置与扩展都是一等公民”具体意味着三件事：
 
@@ -33,11 +33,11 @@ retikz 把“描述图形”“解释能力”和“执行输出”分开：作�
 
 只改变作者写法、不增加绘图语义的能力属于[语法糖](/kernel/components/design/sugar)；具体等价表达与展开约束在该页集中说明。
 
-建立整体框架后，再判断一项需求改变的是书写体验、共享绘图语义、高层领域模型、可替换编译策略，还是后端运行行为，并从第一责任 owner 开始设计。
+建立整体框架后，再判断一项需求改变的是书写体验、共享绘图语义、高层领域模型、可替换编译策略，还是后端运行行为，并从第一责任 owner 开始设计（箭头指向第一责任 owner，第二行为常见实现锚点）：
 
-<ComponentPreview files="principles-placement" size="lg" hideCode />
+<ComponentPreview files="principles-placement" mode="simple" type="flow" />
 
-图中箭头指向第一责任 owner，节点第二行给出常见实现锚点；这不代表一项能力只能改一个包。同一能力可以包含 authoring、contract、compile 与 runtime 接线，但每层语义只能有一个真源。
+同一能力可以包含 authoring、contract、compile 与 runtime 接线，但每层语义只能有一个真源。
 
 | 需求信号                  | 第一责任 owner          | 边界失守信号                    |
 | ------------------------- | ----------------------- | ------------------------------- |
@@ -78,12 +78,10 @@ retikz 把“描述图形”“解释能力”和“执行输出”分开：作�
       description: '理解 domain 高层节点如何保留意图并下沉',
       url: '/kernel/components/design/composite',
     },
-
     {
-      title: '结构',
+      title: 'Layout API 参考',
       description: '查询当前 IR schema 与字段契约',
       url: '/kernel/components/layout/reference',
     },
-
-]}
+  ]}
 />

@@ -1,11 +1,20 @@
 ---
-title: Scope · 范围
-description: 用局部范围组织一组图元，共享变换、样式默认值、引用边界与裁剪
+title: Scope · 作用域
+description: 用局部作用域组织一组图元，共享变换、样式默认值、引用边界与裁剪
 ---
 
-`<Scope>` 为一组图元建立局部范围。比如把两个节点和它们之间的连线作为一个子图，整体移动时无需逐个修改坐标；需要复用这组内容时，也可以隔离内部 id，避免和外部图元冲突。
+`<Scope>`（Vanilla 中对应 `scope()`）为一组图元建立局部作用域。把两个节点和连线作为一个子图，整体移动时无需逐个修改坐标；需要复用这组内容时，也可以隔离内部 id，避免与外部图元冲突。
 
-Scope 位于 Layout 内，可以嵌套。Layout 负责整张图的输入与呈现，Scope 负责其中一组内容的上下文；Scope 不绘制自身图形，也不提供自动排版。
+Scope 位于 Layout 容器内，可以嵌套。Layout 负责整张图的输入与呈现，Scope 负责其中一组内容的上下文；Scope 不绘制自身图形，也不提供自动排版。
+
+## 职责一览
+
+| 章节         | 职责                            | 何时阅读             |
+| ------------ | ------------------------------- | -------------------- |
+| 使用指南     | 变换、整体引用、默认值与裁剪    | 组织一个局部子图     |
+| 自定义裁剪区 | 定义并注册新的裁剪能力          | 内置裁剪不能满足需求 |
+| 实现原理     | 局部坐标、命名空间与 Scene 输出 | 排查引用或变换结果   |
+| API 参考     | Scope 属性、输入与 Schema 契约  | 精确查询调用契约     |
 
 ## 整体认识
 
@@ -17,16 +26,6 @@ Scope 位于 Layout 内，可以嵌套。Layout 负责整张图的输入与呈�
 
 辅助框可以直接写成 `<Scope paintOnly pointerEvents="none">…</Scope>`：后代仍按普通方式绘制，也能引用已有节点，但不会发布名称或扩大外层自动视口。可点击的编辑手柄只需 `paintOnly`；只设置 `pointerEvents="none"` 则保留正常布局。
 
-## 职责一览
-
-| 章节         | 职责                            | 何时阅读             |
-| ------------ | ------------------------------- | -------------------- |
-| 基础用法     | 变换、整体引用、默认值与裁剪    | 组织一个局部子图     |
-| 自定义裁剪区 | 定义并注册新的裁剪能力          | 内置裁剪不能满足需求 |
-| 实现原理     | 局部坐标、命名空间与 Scene 输出 | 排查引用或变换结果   |
-| API 参考     | Scope 组件的公开属性            | 精确查询调用契约     |
-| Schema 参考  | 可保存的 Scope 数据及关联结构   | 构造或保存图形数据   |
-
 ## 选择与边界
 
 用 `position={[x, y]}` 指定整组在父坐标系中的原点位置，用 `transforms` 追加旋转、缩放或偏移。需要对齐已有目标时，使用 `position={{ kind: 'anchor', target, selfAnchor }}`。需要多次复用带固定 id 的子图时，再开启 `localNamespace`，让内部名字只在自己的范围内解析。
@@ -37,7 +36,7 @@ Scope 位于 Layout 内，可以嵌套。Layout 负责整张图的输入与呈�
 
 <LinkedSections
   items={[
-    { title: '基础用法', description: '完成局部变换、引用、默认值与裁剪', url: '/kernel/components/scope/usage' },
+    { title: '使用指南', description: '完成局部变换、引用、默认值与裁剪', url: '/kernel/components/scope/usage' },
     { title: '自定义裁剪区', description: '定义并注册新的裁剪能力', url: '/kernel/components/scope/custom' },
     { title: '实现原理', description: '跟踪子树如何变成 Scene 分组', url: '/kernel/components/scope/mechanism' },
     { title: 'API 参考', description: '查询 Scope 组件属性', url: '/kernel/components/scope/reference' },

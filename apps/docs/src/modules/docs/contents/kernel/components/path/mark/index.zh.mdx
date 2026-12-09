@@ -3,7 +3,7 @@ title: mark · 标记
 description: 按路径长度或步骤比例放置叉号、加号、对勾、星形或已注册的箭头
 ---
 
-在 `Draw` 或 `Path` 的 `marks` 中声明形状和位置，就能给连线补上状态、重点或方向标记。每项直接写 `pos`、`shape` 和外观字段；自定义参数放在 `params` 中。首次绘图请先读[基础用法](/kernel/components/path/usage)。
+在 `Draw` 或 `Path` 的 `marks` 中声明形状和位置，就能给连线补上状态、重点或方向标记。每项直接写 `pos`、`shape` 和外观字段；自定义参数放在 `params` 中。首次绘图请先读[使用指南](/kernel/components/path/usage)。
 
 <ComponentAlert
   type="tip"
@@ -31,11 +31,64 @@ description: 按路径长度或步骤比例放置叉号、加号、对勾、星�
 
 ## 接入方式
 
-四种普通标记已内置，无需注册。下面从左到右是叉号、加号、对勾和五角星；示例用 `scale: 1.5` 放大标记。
+四种普通标记已内置，无需注册。下面从左到右是叉号、加号、对勾和五角星（`scale: 1.5`）；React、Vanilla 与 JSON IR 共用同一 `marks` 放置列表。Vanilla 示例需要页面已有 `<div id="diagram"></div>`。
 
-<ComponentPreview files="mark-basic" />
+<ComponentPreview files="mark-basic" size="xs" hideCode />
 
-React 的 `Draw` / `Path`、Vanilla 的 `path({ marks })` 和 JSON IR 的路径 `marks` 使用相同的放置列表。源码面板可以切换对应写法。
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+```tsx
+import { Draw, Layout } from '@retikz/react';
+
+export default () => (
+  <Layout>
+    <Draw
+      way={[
+        [0, 0],
+        [200, 0],
+      ]}
+      marks={[
+        { pos: 0.2, shape: 'times', scale: 1.5 },
+        { pos: 0.4, shape: 'plus', scale: 1.5 },
+        { pos: 0.6, shape: 'check', scale: 1.5 },
+        { pos: 0.8, shape: 'star', scale: 1.5 },
+      ]}
+    />
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { path, scene } from '@retikz/vanilla';
+import { mountSceneView } from '@retikz/vanilla/dom';
+
+const input = scene({
+  children: [
+    path({
+      way: [
+        [0, 0],
+        [200, 0],
+      ],
+      marks: [
+        { pos: 0.2, shape: 'times', scale: 1.5 },
+        { pos: 0.4, shape: 'plus', scale: 1.5 },
+        { pos: 0.6, shape: 'check', scale: 1.5 },
+        { pos: 0.8, shape: 'star', scale: 1.5 },
+      ],
+    }),
+  ],
+});
+const view = mountSceneView(document.getElementById('diagram')!, input);
+```
+
+</DocTab>
+</DocTabs>
+
+Vanilla 挂载容器移除前调用 `view.dispose()` 释放资源；JSON IR 直接把同一 `marks` 数组放在 `type: 'path'` 上。
 
 ## 形状与放置
 
@@ -76,6 +129,8 @@ React 的 `Draw` / `Path`、Vanilla 的 `path({ marks })` 和 JSON IR 的路径 
 主线和端点箭头先绘制，标记按列表顺序绘制，路径标签最后绘制。标记内容计入可视边界，命中归属宿主路径。`move` 的跳跃不计长度，闭合段计长度；整条路径没有非零长度时，非空标记列表会报错。
 
 ## 相关属性
+
+以下列出本页直接使用的标记属性与类型；完整字段与类型见 [API 参考](/kernel/components/path/reference)。
 
 <ComponentProps
   items={[

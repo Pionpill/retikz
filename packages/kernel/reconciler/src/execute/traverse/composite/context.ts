@@ -1,5 +1,6 @@
 import type {
   CompositeBoundChild,
+  CompositeContextKey,
   CompositeCompileChild,
   CompositeCompileContext,
   CompositeEvaluation,
@@ -8,6 +9,7 @@ import type {
   IRScopeProps,
 } from '@retikz/core';
 import {
+  assertCompositeContextKey,
   captureCompositeInputScope,
   createContractViolationError,
   naturalLayoutProposal,
@@ -17,6 +19,8 @@ import {
 import type { PropertyPath } from '@retikz/foundation';
 import { encodePropertyPath, readPropertyPath } from '@retikz/foundation';
 
+import type { ProvidedInputs } from '../../runtime';
+import { readBinding } from '../../runtime';
 import type { SubtreeCompileRuntime } from '../subtree';
 import { raiseLayoutChildFailure } from './failure';
 import {
@@ -106,6 +110,36 @@ export const createCompositeCallbackContext = (
     };
     const view: CompositeCompileContext = {
       ...runtimeInputContext,
+      readContext: <TValue>(key: CompositeContextKey<TValue>) => {
+        assertCompositeContextKey(key);
+        return readBinding(frame.context.subtreeContext, key) as TValue | undefined;
+      },
+      provideContext: (nextChild, key, value) => {
+        assertCompositeContextKey(key);
+        const entry = runtime.state.composite.outputChildren.get(nextChild);
+        if (entry && (entry.owner !== owner || entry.used || entry.placement?.used || entry.child.kind !== 'bound'))
+          throw createContractViolationError('provideContext requires an unconsumed input child from this callback.');
+        const inputs: ProvidedInputs =
+          entry?.child.kind === 'bound'
+            ? entry.child.runtimeInputs
+            : { source: readCompositeChild(owner.label, nextChild, 'context child'), bindings: [] };
+        const provided = new Map(inputs.provided);
+        provided.set(key, value);
+        return createCompositeBoundChild(
+          runtime.state.composite,
+          owner,
+          {
+            ...inputs,
+            provided,
+            transparentScope:
+              inputs.transparentScope ??
+              (!entry && 'type' in nextChild && nextChild.type === 'scope' && !('namespace' in nextChild)
+                ? true
+                : undefined),
+          },
+          entry?.placement ?? entry,
+        );
+      },
       canPatch,
       keyed: (key, output) => {
         const handle = Object.freeze({}) as CompositeCompileChild;

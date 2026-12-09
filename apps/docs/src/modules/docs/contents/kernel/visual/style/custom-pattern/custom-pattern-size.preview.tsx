@@ -4,7 +4,12 @@ import { Layout, Node } from '@retikz/react';
 const dotsGrid = definePattern({
   name: 'dotsGrid',
   defaultSize: 10,
-  emit: ({ size, color }) => [{ type: 'ellipse', cx: size / 2, cy: size / 2, rx: 1.5, ry: 1.5, fill: color }],
+  emit: ({ size, color, background }) => [
+    ...(background === undefined
+      ? []
+      : [{ type: 'rect' as const, x: 0, y: 0, width: size, height: size, fill: background }]),
+    { type: 'ellipse' as const, cx: size / 2, cy: size / 2, rx: 1.5, ry: 1.5, fill: color },
+  ],
 });
 
 /** 图形参数 */

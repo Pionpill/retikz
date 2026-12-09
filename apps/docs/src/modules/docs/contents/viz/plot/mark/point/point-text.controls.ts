@@ -68,9 +68,9 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
             label: i18n.maxTextWidth,
             visibleWhen: { controlId: POINT_TEXT_CONTROL_IDS.mode, oneOf: ['text'] },
             defaultValue: 70,
-            min: 50,
+            min: 24,
             max: 100,
-            step: 5,
+            step: 2,
           },
           {
             kind: 'select',
@@ -288,7 +288,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
           [POINT_TEXT_CONTROL_IDS.align]: 'middle',
           [POINT_TEXT_CONTROL_IDS.lineHeight]: 18,
           [POINT_TEXT_CONTROL_IDS.maxTextWidth]: 70,
-          [POINT_TEXT_CONTROL_IDS.textField]: 'label',
+          [POINT_TEXT_CONTROL_IDS.textField]: 'description',
           [POINT_TEXT_CONTROL_IDS.displayFormat]: '',
           [POINT_TEXT_CONTROL_IDS.resolveLabel]: false,
 

@@ -3,11 +3,11 @@ title: Custom arrows
 description: Define and register arrow geometry for endpoints and marks along a path
 ---
 
-Start with [Basic usage](/kernel/components/path/usage), then define and register a new capability.
+Start with [Usage](/kernel/components/path/usage), then define and register a new capability.
 
-## Applicability
+## Applicability boundary
 
-Core provides the `normal`, `open`, `stealth`, `openStealth`, `circle`, and `openCircle` basic arrows by default. The remaining official diamond pair is available on demand from [Arrow Extensions](/library/extension/arrow). Register a definition only when neither the Core nor the assembled Standard outline fits.
+Core provides the `normal`, `open`, `stealth`, `openStealth`, `circle`, and `openCircle` basic arrows by default. The remaining official diamond pair is available on demand from [Arrow Extensions](/library/extension/arrow). Register a definition only when neither the Core nor the assembled Extension outline fits.
 
 | Need                                        | Choose                                              |
 | ------------------------------------------- | --------------------------------------------------- |
@@ -18,7 +18,7 @@ Core provides the `normal`, `open`, `stealth`, `openStealth`, `circle`, and `ope
 
 An ArrowDefinition serves both Path endpoints and `marks[].shape`. It does not own arrow direction, mark position, path stroke, or renderer instances.
 
-## Minimal result
+## Minimal complete result
 
 A custom arrow extends **endpoint marker geometry**. IR stores only an open shape name and visual parameters. After the host injects an `ArrowDefinition`, core resolves it from the shared registry and emits renderer-neutral `ScenePrimitive` geometry during compilation.
 
@@ -62,7 +62,7 @@ const bracket = defineArrow({
 
 An arrow definition supplies three distinct positions: `backX` is its back edge, `lineContactX` is where the main stroke meets it, and `tipX` is its tip. These determine placement and stroke shortening; one generic arrow length cannot replace them.
 
-<ComponentPreview files="arrow-contact" size="lg" hideCode type="illustration" />
+<ComponentPreview files="arrow-contact" mode="simple" type="illustration" />
 
 `overlap: 1` aligns the final visual back edge, including scaling and hollow outlines. Overlap moves the endpoint decoration and its contact without changing the node anchor or logical path sampling. An interior mark follows the local tangent without shortening the path as an endpoint would.
 
@@ -70,7 +70,7 @@ The effective Path `color` overrides the arrow's own `color`; explicit arrow `st
 
 `emit` receives resolved `stroke`, `fill`, and `strokeWidth`, plus optional `dashPattern`, `dashOffset`, `lineCap`, and `lineJoin`. Primitives that respond to these options must read the context; map caps and joins to primitive `lineCap` and `lineJoin`. Core no longer recursively overrides emitted styles, so fixed multicolor details remain intact. Built-in and custom definitions follow the same rule. Arrow opacity is still applied by the container; do not multiply it into each child primitive again.
 
-## Register and use
+## Inject and use
 
 React injects definitions through `<Layout compile={{ arrows }}>`; direct core calls use `CompileOptions.arrows`. Endpoints and path marks then reference the registered name.
 
@@ -98,7 +98,7 @@ import { Draw, Layout } from '@retikz/react';
 
 The definition never enters IR. React, Vanilla, or persisted IR can reference the same shape string as long as the compile host injects the same definition.
 
-Vanilla uses the same definition through the `compile` option of `mount`. Prepare `<div id="diagram"></div>` in HTML first. The snippet reuses the definition above.
+Vanilla uses the same definition through the `compile` option of `mountSceneView`. Prepare `<div id="diagram"></div>` in HTML first. The snippet reuses the definition above.
 
 ```ts
 import { path, scene } from '@retikz/vanilla';
@@ -131,12 +131,13 @@ Without a fixed color, the same arrow definition follows each path stroke. Compa
 
 ## Errors and limitations
 
-| Case                                                    | Result                                             |
-| ------------------------------------------------------- | -------------------------------------------------- |
-| Empty name                                              | Registry rejects the non-empty key contract        |
-| Duplicate Core, Standard, or custom name                | Registry merge reports a duplicate registration    |
-| Unknown `arrow.end.shape`                               | Compile lists available names and `options.arrows` |
-| Invalid `baseSize`, back / contact / tip, or dimensions | Compile rejects invalid marker geometry            |
+| Case                                                                 | Result                                             |
+| -------------------------------------------------------------------- | -------------------------------------------------- |
+| Empty name                                                           | Registry rejects the non-empty key contract        |
+| Duplicate Core, Extension, or custom name                            | Registry merge reports a duplicate registration    |
+| Unknown `arrow.end.shape`                                            | Compile lists available names and `options.arrows` |
+| Invalid `baseSize`, back / contact / tip, or dimensions              | Compile rejects invalid marker geometry            |
+| Output carries `resources`, `clipRef`, or non-input paint references | Rejected at the provider output boundary           |
 
 `emit` returns `Iterable<ScenePrimitive>` using the path, ellipse, rect, text, and group contracts. Text must already be measured. Paint references may only pass through this invocation's `fill` / `stroke`; `contextStroke` is also supported. Do not invent other resource IDs, declare `resources`, or set `clipRef`. These rules also apply to nested content, and violations fail at the provider output boundary. Select gradients or Patterns through input properties so the compiler creates the resources. Definition-side wrappers may derive from basic primitives and must be converted before returning. Set `fill: 'none'` explicitly for hollow content; defaults match ordinary primitives.
 

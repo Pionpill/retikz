@@ -2,7 +2,6 @@ import type {
   CompositeBoundChild,
   CompositeCompileChild,
   CompositeCompileScopeProps,
-  CompositeInputScope,
   IRChild,
   CompositeReplayWrapper,
   CompositeOutputChild,
@@ -14,6 +13,7 @@ import type {
   CompositeCompileOwner,
   CompositeCompileState,
   CompositeRuntimeOutputChild,
+  ProvidedInputs,
 } from '../../runtime';
 
 const builtinChildTypes = new Set(['node', 'path', 'coordinate', 'scope']);
@@ -97,11 +97,17 @@ export const createCompositeScopeChild = (
 export const createCompositeBoundChild = (
   session: CompositeCompileState,
   owner: CompositeCompileOwner,
-  scope: CompositeInputScope,
+  scope: ProvidedInputs,
+  placement?: { used: boolean },
 ): CompositeBoundChild => {
   const child = readCompositeChild(owner.label, scope.source, 'bound child');
   const handle = Object.freeze({}) as CompositeBoundChild;
-  session.outputChildren.set(handle, { owner, child: { kind: 'bound', child, runtimeInputs: scope }, used: false });
+  session.outputChildren.set(handle, {
+    owner,
+    placement,
+    child: { kind: 'bound', child, runtimeInputs: scope },
+    used: false,
+  });
 
   return handle;
 };

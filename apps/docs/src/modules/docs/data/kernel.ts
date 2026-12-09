@@ -236,12 +236,6 @@ export const kernelSection: Array<Section> = [
             difficulty: DocDifficulty.Beginner,
             meta: { pageType: 'guide', audience: 'user' },
           },
-          {
-            id: 'extend',
-            label: 'kernel.layoutExtendedUsage',
-            difficulty: DocDifficulty.Beginner,
-            meta: { pageType: 'guide', audience: 'user' },
-          },
           { id: 'mechanism', label: 'kernel.layoutMechanism', difficulty: DocDifficulty.Internals },
           {
             id: 'reference',
@@ -283,12 +277,6 @@ export const kernelSection: Array<Section> = [
           {
             id: 'usage',
             label: 'kernel.nodeUsage',
-            difficulty: DocDifficulty.Beginner,
-            meta: { pageType: 'guide', audience: 'user' },
-          },
-          {
-            id: 'extend',
-            label: 'kernel.nodePositioning',
             difficulty: DocDifficulty.Beginner,
             meta: { pageType: 'guide', audience: 'user' },
           },
@@ -482,12 +470,6 @@ export const kernelSection: Array<Section> = [
             label: 'kernel.visualCustomPattern',
             difficulty: DocDifficulty.Advanced,
             meta: extensionGuide('kernel.pattern'),
-          },
-          {
-            id: 'custom-shadow',
-            label: 'kernel.visualCustomShadow',
-            difficulty: DocDifficulty.Advanced,
-            meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
           },
           {
             id: 'mechanism',

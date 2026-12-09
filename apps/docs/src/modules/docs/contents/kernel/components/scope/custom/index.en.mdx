@@ -3,13 +3,9 @@ title: Custom clipping
 description: Define a JSON-safe clip shape for Scope, then register and use it from a React or Vanilla host
 ---
 
-When Core's built-in `rect` and Extension's circle / ellipse / polygon / path / compound clips do not fit, define a new shape with one `ClipDefinition`. The Definition stays out of IR; IR stores only a `kind` and serializable parameters, while renderers, visual bounds, and hit testing share the same lowered result.
+When Core's built-in `rect` and Extension's circle / ellipse / polygon / path / compound clips do not fit, define a new shape with one `ClipDefinition`. The Definition stays out of IR; IR always uses `{ kind, params }` (passing `{}` when parameterless), validated by `schema` and lowered directly by `lower` into a `SceneClipPath` shared by renderers, visual bounds, and hit testing.
 
-A clip spec uses `{ kind, params }`: `kind` selects the registered definition and `params` holds JSON parameters. Use `{}` when there are no parameters. `schema` validates the complete spec, and `lower` consumes the parsed parameters and returns a `SceneClipPath` directly.
-
-For compound clips, call `context.lower(child)` inside `lower` to generate child paths and combine their commands. Keep temporary functions and class instances inside the callback; return only structured path commands and a fill rule.
-
-The built-in rectangle uses `IRRectClip`, derived from `RectClipSchema`, and generates its path through the same `lower` callback.
+For compound clips, call `context.lower(child)` inside `lower` to generate child paths and combine their commands. Keep temporary functions and class instances inside the callback; return only structured path commands and a fill rule. The built-in rectangle (`IRRectClip` / `RectClipSchema`) uses the same `lower` path.
 
 ## Applicability boundary
 
@@ -78,7 +74,7 @@ export const roundedRectClip = defineClip({
 
 ## Register and use
 
-The Definition is a shared React / Vanilla runtime object and never becomes persistent scene data. In the chosen host, register it in `clips`, then reference it through `Scope.clip.kind`.
+The Definition is a shared React / Vanilla runtime object and never becomes persistent scene data. In the chosen host, register it in `compile.clips`, then reference it through `Scope.clip.kind` (see the React / Vanilla / IR tabs in the minimal preview above for the complete scene):
 
 <DocTabs defaultValue="react">
 <DocTab value="react" label="React">
@@ -92,30 +88,8 @@ import { roundedRectClip } from './rounded-rect-clip';
 const Demo = () => (
   <Layout compile={{ clips: [roundedRectClip] }}>
     <Scope clip={{ kind: 'rounded-rect', params: { x: -150, y: -72, width: 300, height: 144, radius: 36 } }}>
-      <Node
-        position={[-88, -8]}
-        shape="circle"
-        style={{ fill: 'skyblue', stroke: 'none' }}
-        layout={{ minimumSize: { width: 160, height: 160 } }}
-      />
-      <Node
-        position={[84, 8]}
-        shape="circle"
-        style={{ fill: 'darkorange', stroke: 'none' }}
-        layout={{ minimumSize: { width: 170, height: 170 } }}
-      />
-      <Node
-        position={[0, 0]}
-        text="custom clip"
-        style={{ fill: 'dodgerblue', stroke: 'dodgerblue', strokeWidth: 2, textColor: 'contrast' }}
-        layout={{ minimumSize: { width: 132, height: 42 } }}
-      />
+      <Node position={[0, 0]} text="custom clip" />
     </Scope>
-    <Node
-      position={[0, 80]}
-      text="rounded-rect provider"
-      style={{ fill: 'none', stroke: 'none', textColor: 'dodgerblue' }}
-    />
   </Layout>
 );
 ```
@@ -123,82 +97,37 @@ const Demo = () => (
 </DocTab>
 <DocTab value="vanilla" label="Vanilla">
 
-Register the same Definition through `compileToScene`'s `compile.clips`; the input still contains only a JSON-safe spec.
+Register the same Definition through `compileToScene` (or `mountSceneView`) via `compile.clips`; the input still contains only a JSON-safe spec.
 
 ```ts
-import type { InputScene } from '@retikz/vanilla';
-import { compileToScene, renderToSvg } from '@retikz/vanilla';
+import { compileToScene, node, renderToSvg, scene, scope } from '@retikz/vanilla';
 import { roundedRectClip } from './rounded-rect-clip';
 
-const input: InputScene = {
-  type: 'scene',
-  children: [
-    {
-      type: 'scope',
-      clip: {
-        kind: 'rounded-rect',
-        params: {
-          x: -150,
-          y: -72,
-          width: 300,
-          height: 144,
-          radius: 36,
-        },
-      },
-      children: [
-        {
-          type: 'node',
-          position: [-88, -8],
-          shape: 'circle',
-          style: { fill: 'skyblue', stroke: 'none' },
-          layout: { minimumSize: { width: 160, height: 160 } },
-        },
-        {
-          type: 'node',
-          position: [84, 8],
-          shape: 'circle',
-          style: { fill: 'darkorange', stroke: 'none' },
-          layout: { minimumSize: { width: 170, height: 170 } },
-        },
-        {
-          type: 'node',
-          position: [0, 0],
-          text: 'custom clip',
-          style: { fill: 'dodgerblue', stroke: 'dodgerblue', strokeWidth: 2, textColor: 'contrast' },
-          layout: { minimumSize: { width: 132, height: 42 } },
-        },
-      ],
-    },
-    {
-      type: 'node',
-      position: [0, 80],
-      text: 'rounded-rect provider',
-      style: { fill: 'none', stroke: 'none', textColor: 'dodgerblue' },
-    },
-  ],
-};
-const compileResult = compileToScene(input, { compile: { clips: [roundedRectClip] } });
-const svg = renderToSvg(compileResult.scene);
+const input = scene([
+  scope({ clip: { kind: 'rounded-rect', params: { x: -150, y: -72, width: 300, height: 144, radius: 36 } } }, [
+    node({ position: [0, 0], text: 'custom clip' }),
+  ]),
+]);
+
+const { scene: compiled } = compileToScene(input, { compile: { clips: [roundedRectClip] } });
+const svg = renderToSvg(compiled);
 ```
 
 </DocTab>
 </DocTabs>
 
-Pass the JSON in the IR panel to Core as `ir`, and still supply the Definition at compile time:
+You can also pass the JSON from the IR tab directly as `ir`, while still supplying the Definition at compile time:
 
 ```ts
 import { compileToScene } from '@retikz/vanilla';
-
 import { roundedRectClip } from './rounded-rect-clip';
 
-const {
-  compileResult: { scene },
-} = compileToScene(ir, { compile: { clips: [roundedRectClip] } });
+const { scene } = compileToScene(ir, { compile: { clips: [roundedRectClip] } });
 ```
 
 A `{ capability: 'clip', name: kind }` provider in a provider graph likewise creates a complete Definition and participates in the same conflict checks as explicit `clips`.
 
-## Errors and limits
+## Errors and limitations
 
 | Case                             | Result                                                                                                |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -221,33 +150,33 @@ These are the members most often used to define, inject, and reference a custom 
     {
       name: 'defineClip',
       kind: 'function',
-      type: 'typeof defineClip',
-      description: 'Creates a registrable clipping capability with schema and lower',
+      type: '<TClip extends IRClip>(definition: ClipDefinition<TClip>) => ClipDefinition',
+      description: 'Creates a registrable clipping capability with `kind`, `schema`, and `lower`.',
     },
     {
       name: 'ClipDefinition',
       kind: 'type',
       type: 'ClipDefinition<TClip>',
       description:
-        'Describes the clip name, input validation, and path generation; the generic specifies the input type',
+        'Describes the clip name, input validation, and path generation; the generic specifies the input type.',
     },
     {
       name: 'ClipLowerContext',
       kind: 'type',
       type: 'ClipLowerContext',
-      description: 'Provides precision rounding and child-clip path generation',
+      description: 'Provides precision rounding and child-clip path generation.',
     },
     {
       name: 'Layout.compile.clips',
       kind: 'property',
       type: 'ReadonlyArray<ClipDefinition>',
-      description: 'The React-host entry point for registering clips',
+      description: 'The React-host entry point for registering clips (`compile.clips` in Vanilla).',
     },
     {
       name: 'Scope.clip',
       kind: 'property',
-      type: "IRScope['clip']",
-      description: 'References a registered clip by its `kind` and parameters',
+      type: 'IRClip',
+      description: 'References a registered clip by `{ kind, params }`.',
     },
   ]}
 />
@@ -257,7 +186,7 @@ These are the members most often used to define, inject, and reference a custom 
 <LinkedSections
   items={[
     {
-      title: 'Scope basics',
+      title: 'Scope usage',
       description: 'Use built-in clips and local coordinates',
       url: '/kernel/components/scope/usage',
     },
@@ -266,12 +195,10 @@ These are the members most often used to define, inject, and reference a custom 
       description: 'Assemble official circle, ellipse, polygon, path, and compound clips',
       url: '/library/extension/clip',
     },
-
     {
       title: 'Compilation Flow',
       description: 'Learn how clip definitions enter the compilation context',
       url: '/kernel/packages/core/compilation',
     },
-
-]}
+  ]}
 />

@@ -14,6 +14,7 @@ import type {
 } from '../../schemas';
 import type { CanonicalTheme } from '../../shared';
 import type { Transform } from '../scene';
+import type { CompositeContextKey } from './context-key';
 import type { CompositeBoundChild, CompositeRuntimeInputContext } from './input';
 
 /** 单轴布局提案的判别值 */
@@ -333,6 +334,14 @@ export type CompositeCompileContext = CompositeRuntimeInputContext &
      * @returns 绑定了新主题的派生编译上下文
      */
     withTheme: (theme: IRTheme) => CompositeCompileContext;
+    /** 为一个可求值子项提供只在该分支内生效的绑定 */
+    provideContext: <TValue>(
+      child: IRChild | CompositeBoundChild,
+      key: CompositeContextKey<TValue>,
+      value: NoInfer<TValue>,
+    ) => CompositeBoundChild;
+    /** 读取当前分支最近的绑定，未命中时返回 undefined */
+    readContext: <TValue>(key: CompositeContextKey<TValue>) => TValue | undefined;
     /** 按普通作用域规则叠加 `defaults` 与 `theme` 以便探测；最终输出端须声明相同的作用域 */
     withScope: (scope: Pick<IRScopeProps, 'defaults' | 'theme'>) => CompositeCompileContext;
     /**

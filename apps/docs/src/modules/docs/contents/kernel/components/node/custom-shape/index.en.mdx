@@ -5,11 +5,7 @@ description: Extend Node layout, connection boundaries, anchors, and Scene outpu
 
 When built-in shapes cannot express a cylinder, cloud, or domain-specific icon, register a `ShapeDefinition`. The IR (intermediate representation) still stores only a JSON reference such as `shape: 'hexagon'` or `{ type, params }`; the function-bearing definition stays at runtime.
 
-The complete example below defines and injects `hexagon`. The nodes connect by id, and the endpoints stop on the real hexagon edges instead of the node centers.
-
-<ComponentPreview files="custom-shape" size="sm" />
-
-## Scope
+## Applicability boundary
 
 A custom shape owns a node's layout footprint, visible contour, and default connection geometry together. Use `ShapeDefinition` only when those responsibilities belong to the same graphic.
 
@@ -17,12 +13,18 @@ A custom shape owns a node's layout footprint, visible contour, and default conn
 | ----------------------------------------------------------- | ------------------------------------------------------------- |
 | A built-in shape already expresses it                       | Use [Node](/kernel/components/node/usage) directly            |
 | A reusable path only, without a node id or anchors          | Use a function or component that produces existing path steps |
-| Keep the visual shape but change where connections land     | Use a [Custom Boundary](/kernel/components/node/custom)       |
+| Keep the visual shape but change where connections land     | Use [Custom boundaries](/kernel/components/node/custom)       |
 | Add a complete layoutable, drawable, connectable node shape | Use `ShapeDefinition` from this page                          |
 
 `node.shape` may be a string or `{ type, params }`. Both forms must remain 100% JSON-serializable. A `ShapeDefinition` contains functions, so it cannot enter the IR or be reconstructed from JSON.
 
 Core-default `rectangle` / `ellipse` / `polygon` definitions and custom definitions share one registry, parameter-validation, and consumption path. `circle` and `diamond` are compile-time presets normalized to `ellipse` and `polygon`; official optional items such as `star` / `sector` / `cross` / `contour` follow the same path after they are imported from `@retikz/extension`.
+
+## Minimal complete result
+
+The complete example below defines and injects `hexagon`. The nodes connect by id, and the endpoints stop on the real hexagon edges instead of the node centers. Open the source to see the full definition, injection, and consumption loop.
+
+<ComponentPreview files="custom-shape" size="sm" />
 
 ## Define the capability
 
@@ -74,21 +76,43 @@ Some graphics cannot express their connection rules as “intersect a ray from t
 
 After creating the definition, inject it through core's `CompileOptions.shapes` or React's `<Layout compile={{ shapes }}>`. Both entry points accept the same `ReadonlyArray<ShapeDefinition>`.
 
-```ts
-import { compileToScene } from '@retikz/vanilla';
-
-const {
-  compileResult: { scene },
-} = compileToScene(ir, { compile: { shapes: [badge] } });
-```
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React">
 
 ```tsx
 import { Layout, Node } from '@retikz/react';
+import type { FC } from 'react';
+import { badge } from './badge';
 
-<Layout compile={{ shapes: [badge] }}>
-  <Node id="status" shape="badge" position={[0, 0]} text="Ready" />
-</Layout>;
+const Demo: FC = () => (
+  <Layout compile={{ shapes: [badge] }}>
+    <Node id="status" shape="badge" position={[0, 0]} text="Ready" />
+  </Layout>
+);
+export default Demo;
 ```
+
+</DocTab>
+<DocTab value="vanilla" label="Vanilla">
+
+```ts
+import { compileToScene, node, scene } from '@retikz/vanilla';
+import { mountSceneView } from '@retikz/vanilla/dom';
+import { badge } from './badge';
+
+const input = scene({
+  children: [node({ id: 'status', shape: 'badge', position: [0, 0], text: 'Ready' })],
+});
+
+// Compile offline to obtain a Scene
+const { scene: compiledScene } = compileToScene(input, { compile: { shapes: [badge] } });
+
+// Or mount into a DOM container (call view.dispose() before removing it)
+const view = mountSceneView(document.getElementById('diagram')!, input, { compile: { shapes: [badge] } });
+```
+
+</DocTab>
+</DocTabs>
 
 The IR stores only the registry name or parametric reference; the host must provide the same definition for every compile. If the document is persisted, persist the IR plus host configuration that identifies the extension package, not serialized definition functions.
 
@@ -120,22 +144,40 @@ By default, `scaleParams` deep-scales every numeric leaf by `Math.sqrt(sx * sy)`
 
 ## Related props
 
-[Complete API reference](/kernel/components/node/reference)
+These are the members most often used to define, inject, and reference a custom shape. See the [API reference](/kernel/components/node/reference) for the full contract.
 
 <ComponentProps
   items={[
+    {
+      name: 'defineShape',
+      kind: 'function',
+      type: '<TParams extends JsonObject>(def: InputShapeDefinition<TParams>) => ShapeDefinition',
+      description: 'Creates a registrable shape definition.',
+    },
     {
       name: 'InputShapeDefinition<TParams>',
       kind: 'type',
       type: 'InputShapeDefinition<TParams>',
       description:
-        'Declare parameter schema, content bounds, connection points, anchors and Scene output through defineShape',
+        'The input contract declaring parameter schema, bounds, connection points, anchors, and Scene output.',
+    },
+    {
+      name: 'ShapeDefinition',
+      kind: 'type',
+      type: 'ShapeDefinition',
+      description: 'The shape definition consumed by registries and compilation.',
     },
     {
       name: 'Layout.compile.shapes',
       kind: 'property',
       type: 'ReadonlyArray<ShapeDefinition>',
-      description: 'Inject runtime definitions; IR shape stores only the name and JSON parameters',
+      description: 'Injects runtime definitions; IR `shape` stores only the name and JSON parameters.',
+    },
+    {
+      name: 'Node.shape',
+      kind: 'property',
+      type: "IRNode['shape']",
+      description: 'References a registered shape by name or `{ type, params }`.',
     },
   ]}
 />
@@ -144,8 +186,25 @@ By default, `scaleParams` deep-scales every numeric leaf by `Math.sqrt(sx * sy)`
 
 <LinkedSections
   items={[
-    { title: 'Basic usage', url: '/kernel/components/node/usage' },
-    { title: 'Implementation', url: '/kernel/components/node/mechanism' },
-    { title: 'API reference', url: '/kernel/components/node/reference' },
+    {
+      title: 'Usage',
+      description: 'Create nodes, configure sizing and styling, and choose positions, anchors, and connection surfaces',
+      url: '/kernel/components/node/usage',
+    },
+    {
+      title: 'Custom boundaries',
+      description: 'Keep the visual shape and define independent connection rules',
+      url: '/kernel/components/node/custom',
+    },
+    {
+      title: 'Implementation',
+      description: 'Understand sizing, text, and reference timing',
+      url: '/kernel/components/node/mechanism',
+    },
+    {
+      title: 'API reference',
+      description: 'Look up public entries, types, and extension contracts',
+      url: '/kernel/components/node/reference',
+    },
   ]}
 />

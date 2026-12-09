@@ -1,14 +1,8 @@
 ---
-title: API Reference
-description: Look up public React, Vanilla, and boundary-extension APIs for the node family
+title: API reference
+description: Look up public React, Vanilla, shape, and boundary-extension APIs for the node family
 ---
 
-An explicit label opacity overrides the node opacity; otherwise it inherits it. Inline pieces multiply the effective label opacity. Leader pins can override opacity, shadow and blend mode independently. Path-based shapes consume the instance fill rule; rectangles and ellipses do not.
-
-Generated from public package entries: React Node, Text, Coordinate and their props; Vanilla node, coordinate and input types; Core node types and shape and boundary definitions. See [Hydration](/kernel/packages/render/hydration) for shared event contexts, the Schema tabs below for persistent fields, and [Basic usage](/kernel/components/node/usage) to get started.
-
-Omitted Node `shape`, `boundary`, `rotate`, and `scale` first inherit `Scope.defaults.node`. Defaults in React props describe the component's final fallback values; Fields inferred or inherited from Schema list only values actually declared with Schema `.default()`. See field descriptions and the Schema reference for inheritance and compile fallbacks.
-
-For a field that accepts the same spacing as node padding or margin, use `BoxSpacingValueSchema` from `@retikz/core`. A number applies to all four sides. In an object, each side overrides its axis (`x` or `y`), which overrides `default`. Use `BoxSpacingSchema` when only the object form is allowed.
+This reference collects the public node-family entries: React `Node` / `Text` / `Coordinate` and props, Vanilla `node` / `coordinate` and input types, Core shape and boundary extension contracts, and persistent schemas. Start with [Usage](/kernel/components/node/usage); see [Hydration](/kernel/packages/render/hydration) for shared event contexts.
 
 {/* @include kernel/components/node/reference/generated */}

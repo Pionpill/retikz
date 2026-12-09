@@ -52,6 +52,7 @@ docs 内容规则不复制在 AGENTS 中，按场景读取对应 skill 并按需
 - `MdxContent` 在浏览器端 compile + run，`useMdxSource()` 按路由和语言读取 raw MDX。
 - `<ComponentPreview>` 负责 demo、源码、IR JSON 等展示；已有 demo 时正文不要重复粘完整代码。
 - 新 demo 使用单份 `<name>.tsx`；可见文案集中在同名 `.i18n.ts`，通过 `lang` 选择。源码展示和旧文件识别遵循 `docs/reference/demos-and-controls.md`。
+- 编写 `*.controls.ts` 时，每个可见控件必须在默认状态或 `PreviewControlContract.presets` 中至少一个场景下产生可见图形/结果变化；仅在特定模式生效的控件必须声明 `visibleWhen`，且模式/开关切换后的二级默认值不得与主默认值等价。
 - MDX 正文不主动加第三方外链。引用项目内文件时，给用户可点击的 GitHub URL；仅操作说明可保留 inline path。
 
 ## UI 与主题
@@ -110,11 +111,13 @@ demo 渲染巡检使用 `pnpm --filter @retikz/docs run check:demos`，只在用
 
 巡检串行验证中英文普通预览、画廊缩略图及响应式实例，报告写入 ignored `notes/reports/`。页面加载通过不代表 demo 渲染通过，失败和未能进入检测的页面必须单独报告；默认巡检不覆盖全部 controls 组合。
 
-| 改动类型                                                          | 最小验证                                                  |
-| ----------------------------------------------------------------- | --------------------------------------------------------- |
-| 只改 MDX 正文、表格、说明文字、站内链接                           | `check:static` + `git diff --check` + 打开页面 / 关键链接 |
-| 新增 / 修改 demo、data、helper、MDX import                        | `check:static` + docs `tsc --noEmit` + 浏览器确认 demo    |
-| 修改 `src/modules/docs/data` sidebar、`src/i18n`、schema registry | `check:static` + docs `tsc --noEmit` + 对应路由可访问     |
-| 用户明确要求 CI / 发布产物等价验证                                | `check:build`；如明确要求，再执行 `check:runtime`         |
+可控 demo 的控件生效性与增量等价性检查使用 `pnpm --filter @retikz/docs run check:controls -- -t "<scope>"`（如 `-t "kernel/visual/style"`）；不传 `-t` 时扫描全站全部 `*.controls.ts` demo。
+
+| 改动类型                                                          | 最小验证                                                                      |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| 只改 MDX 正文、表格、说明文字、站内链接                           | `check:static` + `git diff --check` + 打开页面 / 关键链接                     |
+| 新增 / 修改 demo、data、helper、MDX import                        | `check:static` + docs `tsc --noEmit` + 对应范围 `check:controls` + 浏览器确认 |
+| 修改 `src/modules/docs/data` sidebar、`src/i18n`、schema registry | `check:static` + docs `tsc --noEmit` + 对应路由可访问                         |
+| 用户明确要求 CI / 发布产物等价验证                                | `check:build`；如明确要求，再执行 `check:runtime`                             |
 
 如果类型检查被无关未提交改动挡住，不要顺手修不相关范围；汇报阻塞文件和错误即可。

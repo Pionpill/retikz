@@ -3,11 +3,9 @@ title: Path labels
 description: Place labels on a whole path or one step, with rotation, multiline text, and stroke gaps
 ---
 
-Start with [Basic usage](/kernel/components/path/usage). A label can belong to a whole Path or one Step. Choose that scope before setting its position.
+Start with [Usage](/kernel/components/path/usage). A label can belong to a whole Path or one Step. Choose that scope before setting its position.
 
 ## Using this topic
-
-Path labels, Node labels, and Node body text share text capabilities. Set `textAlign`, `lineHeight`, `textWrap`, `textOverflow`, and `maxTextWidth` directly on labels; body text uses the corresponding fields in `Node.layout`. Internal alignment defaults to `middle`, and line height defaults to 1.2 times the effective font size, expanding for taller content. Wrapping prefers word boundaries, splits oversized words at grapheme boundaries, and keeps formulas intact. Blank lines remain. Host, label, line, and segment opacity multiply; omitted factors are 1 and explicit 0 is preserved.
 
 The four forms below attach the `status` label to the same segment; Vanilla needs an existing `<div id="diagram"></div>`.
 
@@ -80,7 +78,7 @@ const ir: IRScene = {
     },
   ],
 };
-const view = mount(document.getElementById('diagram')!, ir);
+const view = mountSceneView(document.getElementById('diagram')!, ir);
 ```
 
 </DocTab>
@@ -173,9 +171,7 @@ Any effective `fill` — including `style.fill: 'transparent'`, or setting fill 
 
 Sampling a curve at a parameter, inverting distance, and taking a shape-preserving slice belong to the [`@retikz/math` curve-segment algorithms](/kernel/packages/math/algorithms#curve-slicing). They operate on plain geometry only; Core still decides label interruption, gap clearance, and Path output.
 
-Set shared text fields directly on the label, not inside `layout`. For example, `label: { text: title, maxTextWidth: 80, textOverflow: { mode: 'ellipsis', maxLines: 3 } }` shows up to three lines. The stroke gap uses the visible text box.
-
-A custom Path can return a text clip group unchanged from the current host label or stroke call. Do not copy its `clipRef`, replace its children, or reuse the group in a later call.
+Labels use the shared text fields directly rather than inside `layout`: `textAlign` defaults to `middle`, `lineHeight` defaults to 1.2 times the effective font size, and wrapping prefers word boundaries (splitting oversized words at grapheme boundaries while keeping formulas and blank lines intact). Host, label, line, and segment opacity multiply, preserving an explicit `0`. For example, `label: { text: title, maxTextWidth: 80, textOverflow: { mode: 'ellipsis', maxLines: 3 } }` shows up to three lines, and the stroke gap uses the visible text box.
 
 ## Related props
 
@@ -202,17 +198,15 @@ These are the path-label props configured on this page. See the [API reference](
       description: 'Combine steps and control subpaths, connection boundaries, rounded corners, transforms, and marks',
       url: '/kernel/components/path/step',
     },
-
     {
       title: 'Implementation',
       description: 'Follow path syntax through steps, references, geometry, arrows, and labels to the final result',
       url: '/kernel/components/path/mechanism',
     },
     {
-      title: 'API Reference',
+      title: 'API reference',
       description: 'Look up input data contracts for paths, steps, labels, and arrow marks',
       url: '/kernel/components/path/reference',
     },
-
-]}
+  ]}
 />

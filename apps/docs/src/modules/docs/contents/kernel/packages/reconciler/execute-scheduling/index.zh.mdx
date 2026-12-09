@@ -37,7 +37,7 @@ description: 跟随一次全量编译，看 Reconciler 如何编排 Core 计算�
   type="illustration"
 />
 
-执行器先由 <ApiSourceLink label="compileRootChildren" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={108}>`compileRootChildren`</ApiSourceLink> 按声明顺序扫描子项，再在收尾阶段通过 `finishDrawing` 完成回填与排序，同一份图元列表会依次经历三次变化：
+执行器先由 <ApiSourceLink label="compileRootChildren" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={109}>`compileRootChildren`</ApiSourceLink> 按声明顺序扫描子项，再在收尾阶段通过 `finishDrawing` 完成回填与排序，同一份图元列表会依次经历三次变化：
 
 | 时机      | 执行器的动作                                                                                                                                                                                                                                    | 图元列表（简写） |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
@@ -57,7 +57,7 @@ description: 跟随一次全量编译，看 Reconciler 如何编排 Core 计算�
 
 ## Scope 嵌套时的三步节奏
 
-当路径与 A、B 位于嵌套 Scope 内部时，多了一层相互依赖：Scope 的某些变换（如绕整组包络中心旋转或按自身锚点对齐）必须等子项全部排完、算出整体包络边界后才能最终确定，而本层路径又必须使用更新后的坐标变换去查节点端点。执行器通过 <ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={362}>`visitScope`</ApiSourceLink> 按三步衔接（下方虚线标出可选的局部名称帧生命周期）：
+当路径与 A、B 位于嵌套 Scope 内部时，多了一层相互依赖：Scope 的某些变换（如绕整组包络中心旋转或按自身锚点对齐）必须等子项全部排完、算出整体包络边界后才能最终确定，而本层路径又必须使用更新后的坐标变换去查节点端点。执行器通过 <ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={363}>`visitScope`</ApiSourceLink> 按三步衔接（下方虚线标出可选的局部名称帧生命周期）：
 
 <ComponentPreview files="scope-rhythm-flow" mode="simple" type="flow" />
 
