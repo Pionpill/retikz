@@ -1,38 +1,45 @@
 ---
 title: 运行机制
-description: 沿一张图的执行过程，理解 React、Vanilla、Core、Runtime 与 Render 的职责和交接。
+description: 从功能视角跨包说明 Retikz 内核如何将声明式图形从宿主输入调度、编译并绘制到渲染后端。
 ---
 
-一段声明变成画面，要经过输入整理、几何编译和后端渲染。运行机制以完整绘图任务为主线，说明各包在什么时候接手、传递什么数据，以及结果怎样回到应用。适合已经能绘制节点和路径、准备理解跨包执行过程的读者。
+Retikz 内核（Kernel）由多个职责分离的包协同工作：组装层收集并规范化作者输入，计算层通过调度与编译产出与后端无关的场景快照，渲染层把快照绘制到 SVG 或 Canvas 并接入交互与动画，基座层为各层提供共享的工具、几何与公式能力。
 
-## 职责一览
+本组文档从**跨包功能主线**出发，解释一条完整请求或一次状态更新如何穿过这些包，以及各层之间的职责交界。若想下钻单个包的内部数据结构与源码实现，请直接查阅侧边栏下方的[编译机制](/kernel/packages/core)（`@retikz/core`）、[调度机制](/kernel/packages/reconciler)（`@retikz/reconciler`）以及各包专属文档。
 
-| 包      | 职责                                                  | 何时关注                         |
-| ------- | ----------------------------------------------------- | -------------------------------- |
-| React   | 收集 JSX 声明，将处理结果接回 React 宿主              | 追踪组件输入与 SVG / Canvas 显示 |
-| Vanilla | 归一化作者输入，组织处理流程，并提供非 React 挂载入口 | 追踪输入准备与宿主执行           |
-| Core    | 计算位置、尺寸、连接与绘制资源，输出 Scene            | 分析图形几何如何确定             |
-| Runtime | 在保留式执行中管理数据源、计算和结果提交              | 理解后续输入变化如何触发更新     |
-| Render  | 将 Scene 转成 SVG 描述或 Canvas 绘制操作              | 分析同一编译结果如何交给不同后端 |
+## 内核分层与协作
 
-## 一张图的执行
+观察下图时，重点关注相邻两层之间交接的稳定产物：组装层交出 `IRScene`，计算层交出 `Scene` 快照，渲染层只消费快照而不反查原始声明。
 
-以两个节点和一条连线为例：作者指定节点的位置与名称，路径引用名称；Core 算出连线端点，Render 才能把它画出来。图中的主线追踪一次结果的产生，Runtime 管理的跨次更新不展开在这里。
+<ComponentPreview files="kernel-overview" mode="simple" type="flow" />
 
-<ComponentPreview
-  files="/kernel/components/runtime-mechanics/rendering-pipeline/pipeline-overview"
-  size="md"
-  hideCode
-  type="flow"
-/>
+| 分层   | 核心包               | 跨包职责                                                                                   | 单包详解                                   |
+| ------ | -------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| 组装层 | `@retikz/react`      | 收集 JSX 声明、同步展开纯函数封装与语法糖，管理 `<Layout>` 生命周期与自动元素批次更新      | [React 适配](/kernel/packages/react)       |
+|        | `@retikz/vanilla`    | 将作者输入规范化为 `IRScene` 与运行时绑定，提供 `SceneRuntime`、`SceneView` 与默认文字测量 | [Vanilla 运行时](/kernel/packages/vanilla) |
+| 计算层 | `@retikz/reconciler` | 编排全量执行、Composite 下沉求值与增量复用，按依赖传播脏状态并驱动目标原子提交             | [调度机制](/kernel/packages/reconciler)    |
+|        | `@retikz/core`       | 定义原语与 Composite 契约，解析样式、坐标、锚点与文字布局，产出标准 `Scene`                | [编译机制](/kernel/packages/core)          |
+| 渲染层 | `@retikz/render`     | 将 `Scene` 绘制为 DOM SVG、Canvas 位图或 SVG 字符串，挂载事件水合与动画时钟                | [渲染引擎](/kernel/packages/render)        |
+| 基座层 | `@retikz/foundation` | 提供跨包共享的错误模型、结构比较、校验与通用基础工具                                       | [基础工具](/kernel/packages/foundation)    |
+|        | `@retikz/math`       | 提供坐标变换、曲线采样、包围盒与边缘求交等几何数学算法                                     | [几何数学](/kernel/packages/math)          |
+|        | `@retikz/tex`        | 提供可选的 TeX 数学公式解析与排版扩展能力                                                  | [TeX 扩展](/kernel/packages/tex)           |
 
-React 会复用 Vanilla 的输入处理能力。应用也可以直接提交 IR，或把已经编译好的 Scene 交给渲染入口；这些入口从链路的不同位置开始，不要求每次都从 JSX 出发。
+## 专题一览
+
+本组围绕四条贯穿多个内核包的核心功能链路展开，每一篇都先讲清跨包协作边界，再指引你跳转到对应的单包底层文档：
+
+| 专题                                                                   | 回答的核心问题                                                               |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [渲染链路](/kernel/components/runtime-mechanics/rendering-pipeline)    | 一次声明如何穿过组装、计算与渲染层变成最终画面，失败停在哪一步               |
+| [增量更新](/kernel/components/runtime-mechanics/incremental-updates)   | 变更发生后，React 与 Vanilla 如何分流到刷新目标、局部批次或完整替换          |
+| [文字度量](/kernel/components/runtime-mechanics/text-metrics)          | 文本为何必须在编译期测量，宿主与 Core 如何按三级策略回退并保持一致           |
+| [组件组合](/kernel/components/runtime-mechanics/component-composition) | JSX 封装、Sugar 与 Tier 2 Composite 如何在不造平行渲染器的前提下汇入同一管线 |
 
 ## 阅读边界
 
-从“渲染链路”开始，先理解声明、IR 与 Scene 的区别。需要继续追踪 Core 内部的解析、测量、路径或复合展开时，进入旁边的[编译机制](/kernel/packages/core)系列。
-
-本组面向多个包之间的协作。Runtime 的事务与调度算法、Core 的几何算法、Render 的具体后端实现，分别由开发包文档解释；这里只展开理解交接所需的部分。
+- **想建立内核全景心智模型、排查跨层行为差异**（例如 SSR 与浏览器文字尺寸偏移、局部改动为何触发重编译、Composite 如何复用缓存）：从本组的四篇进阶专题开始。
+- **想研究单包内部状态机、缓存算法或对照源码调试**：直接进入[编译机制](/kernel/packages/core)（Core 内部管道）、[调度机制](/kernel/packages/reconciler)（Weave 增量图与提交事务）或[渲染引擎](/kernel/packages/render)。
+- **只是使用节点、路径与布局画图**：回到[概念与组件用法](/kernel/components/introduction)即可，不需要先读本组。
 
 ## 章节内容
 
@@ -40,22 +47,22 @@ React 会复用 Vanilla 的输入处理能力。应用也可以直接提交 IR�
   items={[
     {
       title: '渲染链路',
-      description: '追踪同一张图从作者声明到 SVG / Canvas 输出的过程',
+      description: '追踪一幅图从 React / Vanilla 输入经规范化、调度与编译到达 SVG / Canvas 的端到端路径。',
       url: '/kernel/components/runtime-mechanics/rendering-pipeline',
     },
     {
       title: '增量更新',
-      description: '追踪输入变化、计算复用、全量回退与画面提交',
+      description: '理解刷新目标、局部元素批次与完整替换三条更新路径，以及依赖传播与原子提交边界。',
       url: '/kernel/components/runtime-mechanics/incremental-updates',
     },
     {
       title: '文字度量',
-      description: '追踪文字与公式尺寸如何进入排版、节点边界和画面',
+      description: '了解编译期文字测量的三级回退顺序，以及跨 SSR、Node 与双渲染后端的一致性保障。',
       url: '/kernel/components/runtime-mechanics/text-metrics',
     },
     {
       title: '组件组合',
-      description: '追踪高层组件、布局与 Core 的输入、尺寸和产物交接',
+      description: '对比 JSX 封装、Sugar 与 Tier 2 Composite 三层组合能力如何汇入统一编译管线。',
       url: '/kernel/components/runtime-mechanics/component-composition',
     },
   ]}

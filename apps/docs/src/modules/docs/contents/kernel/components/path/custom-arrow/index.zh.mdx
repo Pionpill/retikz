@@ -64,7 +64,7 @@ const bracket = defineArrow({
 
 <ComponentPreview files="arrow-contact" mode="simple" type="illustration" />
 
-`overlap: 1` 对齐的是最终视觉后缘，尺寸缩放与空心轮廓都会参与计算。改变重叠比例只移动端点装饰及其接合处，不重写节点锚点或路径逻辑采样。中间的 mark 只按局部切线定向，不作为端点缩短路径。
+`endpointOverlap: 1` 对齐的是最终视觉后缘，尺寸缩放与空心轮廓都会参与计算。改变重叠比例只移动端点装饰及其接合处，不重写节点锚点或路径逻辑采样。中间的 mark 只按局部切线定向，不作为端点缩短路径。
 
 Path 的有效 `color` 覆盖箭头自身的 `color`；箭头具体 `stroke` / `fill` 优先于宏颜色。实心定义默认 `stroke: 'none'`，使用 `fill` 表达主色；自定义实心内容如需同色线条，也可将上下文 `fill` 用作该线条的描边。空心定义通过 `stroke` 表达主色，并输出 `fill: 'none'`。需要颜色而两级主色都缺失时，使用 `contextStroke` 绑定最近宿主路径描边，包括 Scene 绘制资源。
 
@@ -139,7 +139,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input, {
 | `baseSize`、back / contact / tip 或尺寸非法  | 编译拒绝无效 marker 几何                     |
 | 携带资源声明、裁剪引用或非输入来源的绘制引用 | 在 provider 输出边界报错                     |
 
-`emit` 返回 `Iterable<ScenePrimitive>`，复用路径、椭圆、矩形、文本和分组的契约。文本必须已经度量。绘制资源引用只能透传本次上下文的 `fill` / `stroke`，也可使用 `contextStroke`；不得手写其他资源 ID、声明 `resources` 或设置 `clipRef`，嵌套内容遵循相同规则。用户通过输入属性选择渐变或图案，由编译器生成资源。不要返回 DOM、Canvas 对象或未度量的文本。定义处需要作者封装时，可从基础 Prim 派生类型，并在返回前转换为基础图元。
+`emit` 返回 `Iterable<ScenePrimitive>`，复用路径、椭圆、矩形、文本和分组的契约。文本必须已经度量。绘制资源引用只能透传本次上下文的 `fill` / `stroke`，也可使用 `contextStroke`；不得手写其他资源 ID、声明 `resources` 或设置 `clipRef`，嵌套内容遵循相同规则。用户通过输入属性选择渐变或图案，由编译器生成资源。不要返回 DOM、Canvas 对象或未度量的文本。定义处需要作者封装时，可从基础图元类型派生，并在返回前转换为基础图元。空心内容须显式设置 `fill: 'none'`，其余默认值与普通图元一致。
 
 内容动画共享场景时钟，但按宿主隔离播放起点；触发 A 不会重播 B。内容的 `id` 与 `meta` 保留为局部信息，不创建独立更新节点。箭头命中归宿主，内部 `pointerEvents: "none"` 排除对应子树。
 

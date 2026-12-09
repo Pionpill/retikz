@@ -149,7 +149,7 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 **默认不写 `viewBox`，Layout 会根据内容自动计算输出边界。** 下方 demo 初始只包含两个圆，灰色虚线框随它们的整体范围确定，无需手动填写起点或宽高。
 
-需要固定取景或裁剪时再使用 `viewBox`；普通组件用法 demo 保持自动取景，避免固定范围制造无意义留白。
+需要固定取景或裁剪时再使用 `viewBox`；普通图形保持自动取景，可避免固定范围制造无意义留白。
 
 <ComponentPreview files="layout-viewbox" size="sm" caption="灰色虚线标记由两个圆自动计算出的输出边界。" />
 
@@ -157,9 +157,9 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 全图默认值通过包住所有图元的根 [Scope](/kernel/components/scope/usage) 设置，React、Vanilla 和 IR 都可以使用。Layout 为 JSX 提供了 `rootScope` 便捷属性，自动创建这层 Scope，并将 `defaults` 传给它；Vanilla 使用 `scope(...)`，IR 则在场景的 `children` 中声明 `type: 'scope'`，同样包住全部图元。
 
-| 属性        | 类型              | 描述                                       |
-| ----------- | ----------------- | ------------------------------------------ |
-| `rootScope` | `ScopeStyleProps` | 全图级联视觉覆盖、四个默认值通道与继承屏障 |
+| 属性        | 类型              | 描述                                                                                      |
+| ----------- | ----------------- | ----------------------------------------------------------------------------------------- |
+| `rootScope` | `ScopeStyleProps` | 通过 `defaults` 设置共享样式（`style`）、宿主默认（`node` / `path`）与继承屏障（`reset`） |
 
 下面三个 Node 和三条 Path（通过 Draw 声明）都没有局部样式。调整 `rootScope.defaults.style` 的描边与不透明度，观察所有图元一起变化；`rootScope.defaults.node` 的填充和内边距只作用于节点。示例的蓝色、线宽与内边距为演示设置，不是库的默认值。
 
@@ -205,7 +205,7 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 ### 执行模式与更新策略
 
-Layout 默认采用增量会话。同一轮 JSX 或 IR 声明中的局部增、改、删和重排通过一个显式批次提交。无法用元素操作表达的根配置、Definition 或 Composite 结构变化走完整替换；显式选择 `full` 时不保留增量缓存。
+Layout 默认采用 `full` 全量替换模式，不保留增量缓存。显式传入 `reconciler={{ mode: 'incremental' }}` 开启增量会话后，同一轮 JSX 或 IR 声明中的局部增、改、删和重排会通过一个显式批次提交；无法用元素操作表达的根配置、Definition 或 Composite 结构变化仍会自动回退完整替换。
 
 ```tsx
 <Layout><Node /></Layout>
@@ -221,7 +221,7 @@ Layout 默认采用增量会话。同一轮 JSX 或 IR 声明中的局部增、�
 - **动画开关**：显式传入 `animate={true}` 或 `animate={false}` 会覆盖最近的 `AnimationModeProvider`；省略时继承 Provider，无 Provider 或模式为 `system` 时遵循系统的减少动态效果偏好。
 - **异步来源的数据**：在容器外等待数据就绪后再传入声明，独立组件、嵌入组件与 SSR 使用相同写法，无需为 Layout 额外配置；见[领域数据计算](/viz/data/transform/computation)。
 - **输入二选一**：传入 `ir`，或通过 `children` 声明图元，不能同时提供或同时省略。空 JSX 场景可写作 `<Layout>{null}</Layout>`。
-- **根 Scope 与全图默认值**：传入完整 `ir` 时，应在 IR 中声明根 Scope；`rootScope` 只能与 JSX children 一起使用。未设置 `rootScope.defaults` 时不包装；显式传入 `{}` 也会创建根 Scope。
+- **根 Scope 与全图默认值**：传入完整 `ir` 时，应在 IR 中声明根 Scope；`rootScope` 只能与 JSX children 一起使用。未设置 `rootScope.defaults` 时不包装（`rootScope={{}}` 也不会包装）；显式传入 `rootScope={{ defaults: {} }}` 时仍会创建根 Scope。
 - **样式作用范围**：`Layout.style` 始终设置宿主 CSS；图元样式使用 `rootScope.defaults.style`。
 
 ## 相关属性

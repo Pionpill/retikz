@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { collectCoreBoundaryDiagnostics } from '../scripts/check-core-boundaries.mjs';
+import { collectCoreBoundaryDiagnostics } from '../scripts/check-core-boundaries.js';
 
 /** 用真实模块边界构造内存源码，不访问或改写生产文件 */
 const inspect = (filePath: string, content: string) =>

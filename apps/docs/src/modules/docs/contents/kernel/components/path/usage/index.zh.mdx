@@ -190,7 +190,7 @@ import { Draw, DrawWay, Path, Step } from '@retikz/react';
 </Path>;
 ```
 
-`<Path>` 也接受 `way` 作为显式步骤的替代写法；同时提供 `way` 与 `<Step>` 子元素时，以显式步骤为准。
+在 React 中，`<Draw way={...}>` 与 `<Path><Step ... /></Path>` 各自承担对应写法，`<Path>` 不接受 `way`；在 Vanilla 中，`path({ way })` 与 `path({ children })` 严格互斥。
 
 ## 补充说明
 
@@ -208,7 +208,8 @@ import { Draw, DrawWay, Path, Step } from '@retikz/react';
       name: 'way',
       kind: 'property',
       type: 'WayDSL',
-      description: '按相对游标和端点描述整条路径；`Draw` 必填，`Path` 可选（同时提供显式 `Step` 时以步骤为准）。',
+      description:
+        '按相对游标和端点描述整条路径；`Draw` 必填，Vanilla 中写作 `path({ way })` 并与 `children` 互斥（React `<Path>` 不接受 `way`）。',
     },
     {
       name: 'style',
@@ -255,6 +256,13 @@ import { Draw, DrawWay, Path, Step } from '@retikz/react';
       url: '/kernel/components/path/step',
     },
     { title: 'arrow · 箭头', description: '方向、形状与端点重叠', url: '/kernel/components/path/arrow' },
+    { title: 'mark · 标记', description: '在路径任意位置放置状态或重点标记', url: '/kernel/components/path/mark' },
+    { title: 'label · 标签', description: '范围、位置、朝向与描边断口', url: '/kernel/components/path/label' },
+    {
+      title: '实现原理',
+      description: '解释路径写法、游标、端点引用与断口处理',
+      url: '/kernel/components/path/mechanism',
+    },
     { title: 'API 参考', description: '查询公开 TypeScript 契约与 Schema', url: '/kernel/components/path/reference' },
   ]}
 />

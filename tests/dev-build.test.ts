@@ -157,7 +157,7 @@ test('Node/tsx 源码入口预加载宏，开发提示和生产诊断均可用',
   for (const environment of ['development', 'production']) {
     const result = spawnSync(
       process.execPath,
-      ['--import', '../../config/dev-runtime.mjs', '--import', 'tsx', '--input-type=module', '--eval', source],
+      ['--import', '../../config/dev-runtime.js', '--import', 'tsx', '--input-type=module', '--eval', source],
       {
         cwd: fileURLToPath(new URL('../apps/eval/', import.meta.url)),
         encoding: 'utf8',

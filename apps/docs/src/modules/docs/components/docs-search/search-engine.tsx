@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { Lang } from '@/i18n';
 import type { DocNavigationAreaId, I18nKey, Page, Section } from '@/modules/docs/data';
 import { aboutSection, getSectionsByArea, modules } from '@/modules/docs/data';
-import { buildDocPath } from '@/modules/docs/layout';
+import { buildDocPath } from '@/modules/docs/layout/utils';
 
 import type { IndexedPage, SearchIndex } from './search-index';
 

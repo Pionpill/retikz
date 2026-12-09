@@ -1,90 +1,114 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { BuiltinRelationRole } from '@retikz/graph';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import {
+  LogicFigureEntityKind,
+  LogicFigureRelationKind,
+  logicFigureGraphProps,
+  logicFigureRelationKinds,
+} from '@/modules/docs/components/logic-figure';
 
-import { text } from './update-reuse.i18n';
+import { updateReuseI18n } from './update-reuse.i18n';
 
-/** 机制图的语言选项 */
+/** 依赖传播与缓存复用对照图的显示语言 */
 export type UpdateReuseProps = { lang?: Lang };
 
-/** 展示增量更新的阶段与交接 */
+const lines = (pair: readonly [string, string]) => [
+  { text: pair[0], font: { size: 13 } },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+];
+
+/** 对照纯样式变化与几何位移两种更新下，依赖传播与缓存复用的范围差异 */
 const UpdateReuse: FC<UpdateReuseProps> = props => {
   const { lang = 'zh' } = props;
-  const t = text[lang];
+  const t = updateReuseI18n[lang];
+
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
-      <FlowLayout id="flow" kind="linear" direction="down" containerWidth="match-largest">
-        <FlowLayout id="row-0" kind="linear" direction="right" itemWidth="fill">
-          <FlowEntities
-            items={[
-              {
-                id: 'check',
-                role: 'gateway',
-                text: [{ text: t.check[0] }, { text: t.check[1], font: { size: 12 }, fill: 'gray' }],
-              },
-            ]}
-          />
-        </FlowLayout>
-        <FlowLayout id="row-1" kind="linear" direction="right" itemWidth="fill">
-          <FlowEntities
-            items={[
-              {
-                id: 'local',
-                role: 'activity',
-                text: [{ text: t.local[0] }, { text: t.local[1], font: { size: 12 }, fill: 'gray' }],
-              },
-              {
-                id: 'full',
-                role: 'activity',
-                text: [{ text: t.full[0] }, { text: t.full[1], font: { size: 12 }, fill: 'gray' }],
-              },
-            ]}
-          />
-        </FlowLayout>
-        <FlowLayout id="row-2" kind="linear" direction="right" itemWidth="fill">
-          <FlowEntities
-            items={[
-              {
-                id: 'merge',
-                role: 'activity',
-                text: [{ text: t.merge[0] }, { text: t.merge[1], font: { size: 12 }, fill: 'gray' }],
-              },
-              {
-                id: 'replace',
-                role: 'activity',
-                text: [{ text: t.replace[0] }, { text: t.replace[1], font: { size: 12 }, fill: 'gray' }],
-              },
-            ]}
-          />
-        </FlowLayout>
+    <PreviewFlowDiagram
+      {...logicFigureGraphProps()}
+      relationKinds={logicFigureRelationKinds}
+      style={{ maxWidth: '100%', height: 'auto' }}
+    >
+      <FlowLayout id="update-reuse" kind="linear" direction="down" gap={16} containerWidth="match-largest">
+        <FlowGroup
+          id="style-case"
+          caption={{
+            side: 'top',
+            title: { text: t.styleGroup, textColor: 'gray', font: { size: 12, weight: 'normal' } },
+          }}
+          border={{ stroke: 'lightgray', dashPattern: [4, 3] }}
+          padding={{ top: 8, right: 12, bottom: 10, left: 12 }}
+          cornerRadius={6}
+        >
+          <FlowLayout id="style-row" kind="linear" direction="right" gap={24} itemWidth="fill">
+            <FlowEntities
+              items={[
+                { id: 'style-a', role: 'activity', text: lines(t.nodeADirty), kind: LogicFigureEntityKind.Important },
+                {
+                  id: 'style-path',
+                  role: 'activity',
+                  text: lines(t.pathReused),
+                  kind: LogicFigureEntityKind.Secondary,
+                },
+                {
+                  id: 'style-b',
+                  role: 'activity',
+                  text: lines(t.nodeBReused),
+                  kind: LogicFigureEntityKind.Secondary,
+                },
+              ]}
+            />
+          </FlowLayout>
+        </FlowGroup>
+
+        <FlowGroup
+          id="move-case"
+          caption={{
+            side: 'top',
+            title: { text: t.moveGroup, textColor: 'gray', font: { size: 12, weight: 'normal' } },
+          }}
+          border={{ stroke: 'lightgray', dashPattern: [4, 3] }}
+          padding={{ top: 8, right: 12, bottom: 10, left: 12 }}
+          cornerRadius={6}
+        >
+          <FlowLayout id="move-row" kind="linear" direction="right" gap={24} itemWidth="fill">
+            <FlowEntities
+              items={[
+                { id: 'move-a', role: 'activity', text: lines(t.nodeADirty), kind: LogicFigureEntityKind.Important },
+                {
+                  id: 'move-path',
+                  role: 'activity',
+                  text: lines(t.pathDirty),
+                  kind: LogicFigureEntityKind.Important,
+                },
+                {
+                  id: 'move-b',
+                  role: 'activity',
+                  text: lines(t.nodeBReused),
+                  kind: LogicFigureEntityKind.Secondary,
+                },
+              ]}
+            />
+          </FlowLayout>
+        </FlowGroup>
       </FlowLayout>
+
       <FlowRelations
         items={[
           {
-            source: 'check',
-            target: 'local',
-            label: { text: t.edge0[0], font: { size: 12 }, textColor: 'gray' },
-            routing: { kind: 'orthogonal', cornerRadius: 0 },
+            source: 'style-a',
+            target: 'style-path',
+            role: BuiltinRelationRole.Dependency,
+            kind: LogicFigureRelationKind.Secondary,
           },
-          {
-            source: 'check',
-            target: 'full',
-            label: { text: t.edge1[0], font: { size: 12 }, textColor: 'gray' },
-            routing: { kind: 'orthogonal', cornerRadius: 0 },
-          },
-          {
-            source: 'local',
-            target: 'merge',
-            label: { text: t.edge2[0], font: { size: 12 }, textColor: 'gray' },
-            routing: { kind: 'orthogonal', cornerRadius: 0 },
-          },
-          { source: 'full', target: 'replace', routing: { kind: 'orthogonal', cornerRadius: 0 } },
+          { source: 'move-a', target: 'move-path' },
         ]}
       />
     </PreviewFlowDiagram>
   );
 };
+
 export default UpdateReuse;

@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router';
 
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib';
-import { DocDifficultyDot } from '@/modules/docs/components';
+import { DocDifficultyDot } from '@/modules/docs/components/doc-difficulty/DocDifficultyDot';
 
 import { AppSidebarMenuItem } from './AppSidebarMenuItem';
 import type { SidebarModuleData } from './types';

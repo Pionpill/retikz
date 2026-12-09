@@ -7,7 +7,7 @@ describe('resolveDocPageNode', () => {
   it('解析组件组内的入门页面', () => {
     const node = resolveDocPageNode({ moduleId: 'kernel', sectionId: 'components', pageId: 'get-start' });
 
-    expect(node.section?.label).toBe('kernel.components');
+    expect(node.section?.label).toBe('common.components');
     expect(node.target?.id).toBe('get-start');
     expect(node.target?.difficulty).toBe(DocDifficulty.Beginner);
   });

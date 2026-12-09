@@ -16,7 +16,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { DocDifficultyIndicator } from '@/modules/docs/components';
+import { DocDifficultyIndicator } from '@/modules/docs/components/doc-difficulty/DocDifficultyIndicator';
 import type { DocDifficultyValue } from '@/modules/docs/data';
 import { buildAiUrl, buildDocPageLinks, computeDocStats } from '@/modules/docs/lib';
 

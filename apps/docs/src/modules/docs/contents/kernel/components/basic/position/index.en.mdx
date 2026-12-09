@@ -12,13 +12,13 @@ The full model for Cartesian, polar, user units, and viewBox lives in [Coordinat
 | Absolute point   | `[x, y]` / `{ angle, radius }`            | Entity position, path target                        |
 | Reference entity | `{ id, anchor? }`                         | Path target                                         |
 | Direction/offset | `{ direction, of }` / `{ of, offset }`    | Entity position; offset also works as a path target |
-| Anchor alignment | `{ kind: 'anchor', target, selfAnchor? }` | `Node.position` only                                |
+| Anchor alignment | `{ kind: 'anchor', target, selfAnchor? }` | `Node.position`, `Scope.position`                   |
 | Between points   | `{ between: [A, B], fraction }`           | Entity position, path target                        |
 | Path-relative    | `{ relative }` / `{ relativeAccumulate }` | Path target only                                    |
 
 ## Node id reference
 
-Path targets also accept a **string** to reference a node id inside the same namespace. This is shared authoring shorthand supported by both React and Vanilla; use the object form `{ id, anchor?, offset?, boundary? }` when you need an anchor, offset, or connection-surface override:
+Path targets also accept a **string** to reference a node id inside the same namespace (such as `'a'`), or `'a.top'` to specify an anchor at the same time. This is shared authoring shorthand supported by both React and Vanilla; use the object form `{ id, anchor?, offset?, boundary? }` when you also need an offset or connection-surface override:
 
 <ComponentPreview files="positioning-id-ref" size="xs" />
 
@@ -28,11 +28,11 @@ Neither `Node` nor `Coordinate` accepts a bare node id as `position`. A Coordina
 
 ## Anchor-to-anchor placement
 
-Node anchor placement first completes the current Node's text measurement, shape, padding, margin, scale, and rotation. It then translates the whole Node until `selfAnchor` coincides with `target.anchor + target.offset`. Both `target.anchor` and `selfAnchor` default to `center`.
+Node anchor placement first completes the current Node's sizing and transforms, then translates the whole Node until `selfAnchor` coincides with `target.anchor + target.offset`. Both `target.anchor` and `selfAnchor` default to `center`.
 
 <ComponentPreview files="positioning-anchor" size="xs" />
 
-The target may be an already-laid-out Node, Coordinate, or Scope. This position form belongs only to `Node.position`: Coordinate has no shape / padding / margin layout boundary for `selfAnchor`. Standard directional and numeric anchors resolve against the target boundary plus margin; shape-specific anchors and `{ side, fraction }` retain visual-boundary semantics.
+The target may be an already-laid-out Node, Coordinate, or Scope. This position form applies to `Node.position` and `Scope.position` (Coordinate has no outline of its own for `selfAnchor`). See [Primitive Model](/kernel/components/core/primitive-model), [Node usage](/kernel/components/node/usage#anchor-placement), and [Scope usage](/kernel/components/scope/usage#local-coordinates-and-transforms) for full boundary, margin, and anchor rules.
 
 ## Relative Placement
 
@@ -56,7 +56,7 @@ Proportional placement takes a point along A → B: `t = 0` is A, `t = 1` is B, 
 
 <ComponentPreview files="positioning-between" size="xs" />
 
-The two `between` endpoints are self-contained absolute targets: Cartesian, polar, node / Coordinate reference objects (`{ id: 'a' }`), offset placement, or nested `{ between, fraction }`. They do not accept path-relative targets (`relative` / `relativeAccumulate`) because proportional placement must resolve independently.
+The two `between` endpoints must be self-contained absolute targets: Cartesian, polar, node / Coordinate reference objects (`{ id: 'a' }`), offset placement, or nested `{ between, fraction }`. They cannot use offsets that depend on the current path cursor (see [Path-Relative Targets](#path-relative-targets) next).
 
 ## Path-Relative Targets
 
@@ -64,14 +64,14 @@ Paths also support relative targets that are only valid as path targets: `{ rela
 
 <ComponentPreview files="positioning-path-relative" size="md" />
 
-These forms are path targets only; they are not valid for `Node.position` / `Coordinate.position`. For entity placement, use Cartesian, polar, relative placement, offset placement, proportional placement, or Node-only anchor placement.
+These forms are path targets only; they are not valid for `Node.position` / `Coordinate.position`. For entity placement, use Cartesian, polar, relative placement, offset placement, proportional placement, or anchor placement supported by Node and Scope.
 
 ## Reference order
 
 Entity positions and path targets resolve at different times:
 
 - `origin`, `of`, and `between` inside `Node.position` / `Coordinate.position` resolve in IR children order, so the referenced entity must be defined first.
-- A Node anchor position's `target` likewise accepts only an entity whose layout is complete. Undefined, later, self, or still-open ancestor Scope targets fail immediately. A resolved zero-size Scope is a valid center target, but it has no edge for an edge-fraction anchor.
+- A Node anchor position's `target` likewise accepts only an entity whose layout is complete; undefined, later, self, or still-open ancestor Scope targets fail immediately (see [Node usage](/kernel/components/node/usage#anchor-placement) for full boundaries).
 - Node or Coordinate references inside path targets are deferred until entities in the current namespace have been registered, so they may reference an entity defined later in the same resolvable scope.
 
 Compilation fails when an entity position reference cannot resolve. If a path target still cannot find its entity during deferred resolution, that path cannot be emitted normally and produces a diagnostic.
@@ -86,7 +86,7 @@ Compilation fails when an entity position reference cannot resolve. If a path ta
 <Node id="b" position={[0, 0]}>B</Node>
 ```
 
-A path reference may appear first (Vanilla `scene([path({ way: ['a', 'b'] }), node({ id: 'a', ... }), node({ id: 'b', ... })])` follows the same rule):
+A path reference may appear first (Vanilla `scene({ children: [path({ way: ['a', 'b'] }), node({ id: 'a', ... }), node({ id: 'b', ... })] })` follows the same rule):
 
 ```tsx
 <Draw way={['a', 'b']} />

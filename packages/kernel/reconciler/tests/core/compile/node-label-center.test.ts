@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { ScenePrimitive, TextPrimitive } from '../../../../core/src/contract';
 import type { IRScene } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
+import { fallbackLineCenterY } from '../../helpers/fallback-line';
 
 const collectTexts = (prims: Array<ScenePrimitive>): Array<TextPrimitive> => {
   const out: Array<TextPrimitive> = [];
@@ -14,8 +15,6 @@ const collectTexts = (prims: Array<ScenePrimitive>): Array<TextPrimitive> => {
 
   return out;
 };
-
-const visualMiddle = (t: TextPrimitive): number => t.y;
 
 describe('Node 标签位置中心', () => {
   it('在节点中心绘制标签', () => {
@@ -40,7 +39,7 @@ describe('Node 标签位置中心', () => {
 
     expect(label).toBeDefined();
     expect(label?.x).toBeCloseTo(20);
-    expect(visualMiddle(label!)).toBeCloseTo(30);
+    expect(fallbackLineCenterY(label!)).toBeCloseTo(30);
   });
 
   it('省略标签距离时使用 CompileOptions.labelDistance', () => {

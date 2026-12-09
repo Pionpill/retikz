@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { useAiChatStore } from '@/modules/docs/ai-chat';
+import { useAiChatStore } from '@/modules/docs/ai-chat/useAiChatStore';
 import { useRightPanelStore } from '@/modules/docs/store';
 
 import { InlineMarkdown } from '../../inline-markdown';

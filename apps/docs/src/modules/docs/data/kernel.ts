@@ -90,27 +90,108 @@ const corePage: Page = {
   ],
 };
 
+/** Reconciler 原文目录，同时提供组件进阶区的链接入口标题与顺序 */
+const reconcilerPage: Page = {
+  id: 'reconciler',
+  label: 'kernel.pkgReconciler',
+  sidebarGroup: 'kernel.pkgGroupCore',
+  children: [
+    {
+      id: 'execute-scheduling',
+      label: 'kernel.pkgReconcilerExecuteScheduling',
+      difficulty: DocDifficulty.Internals,
+      meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+    },
+    {
+      id: 'execute-runtime',
+      label: 'kernel.pkgReconcilerExecuteRuntime',
+      difficulty: DocDifficulty.Internals,
+      meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+    },
+    {
+      id: 'execute-traversal',
+      label: 'kernel.pkgReconcilerExecuteTraversal',
+      difficulty: DocDifficulty.Internals,
+      meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+    },
+    {
+      id: 'execute-composite',
+      label: 'kernel.pkgReconcilerExecuteComposite',
+      difficulty: DocDifficulty.Internals,
+      meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+    },
+    {
+      id: 'execute-artifacts',
+      label: 'kernel.pkgReconcilerExecuteArtifacts',
+      difficulty: DocDifficulty.Internals,
+      meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+    },
+    {
+      id: 'weave-state',
+      label: 'kernel.pkgReconcilerWeaveState',
+      difficulty: DocDifficulty.Internals,
+      meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+    },
+    {
+      id: 'weave-scheduling',
+      label: 'kernel.pkgReconcilerWeaveScheduling',
+      difficulty: DocDifficulty.Internals,
+      meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+    },
+    {
+      id: 'weave-element-reuse',
+      label: 'kernel.pkgReconcilerWeaveElementReuse',
+      difficulty: DocDifficulty.Internals,
+      meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+    },
+    {
+      id: 'weave-composite-reuse',
+      label: 'kernel.pkgReconcilerWeaveCompositeReuse',
+      difficulty: DocDifficulty.Internals,
+      meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+    },
+    {
+      id: 'weave-diff',
+      label: 'kernel.pkgReconcilerWeaveDiff',
+      difficulty: DocDifficulty.Internals,
+      meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+    },
+    {
+      id: 'reconcile-session',
+      label: 'kernel.pkgReconcilerSession',
+      difficulty: DocDifficulty.Internals,
+      meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+    },
+    {
+      id: 'reconcile-commit',
+      label: 'kernel.pkgReconcilerCommit',
+      difficulty: DocDifficulty.Internals,
+      meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+    },
+  ],
+};
+
 export const kernelSection: Array<Section> = [
   {
     id: 'components',
-    label: 'kernel.components',
+    label: 'common.components',
     navigationDescription: 'kernel.componentsNavigationDescription',
     pages: [
       {
         id: 'introduction',
-        label: 'kernel.introduction',
+        label: 'common.introduction',
         difficulty: DocDifficulty.Beginner,
         meta: { pageType: 'entry', audience: 'user' },
       },
       {
         id: 'get-start',
-        label: 'kernel.getStart',
+        label: 'common.getStart',
         difficulty: DocDifficulty.Beginner,
         meta: { pageType: 'entry', audience: 'user' },
       },
       {
         id: 'changelog',
-        label: 'kernel.changelog',
+        label: 'common.changelog',
         children: [
           {
             id: 'v0-5',
@@ -185,7 +266,7 @@ export const kernelSection: Array<Section> = [
       },
       {
         id: 'design',
-        label: 'kernel.design',
+        label: 'common.designPhilosophy',
         sidebarGroup: 'kernel.concepts',
         children: [
           {
@@ -228,7 +309,7 @@ export const kernelSection: Array<Section> = [
       {
         id: 'layout',
         label: 'kernel.layout',
-        sidebarGroup: 'kernel.components',
+        sidebarGroup: 'common.components',
         children: [
           {
             id: 'usage',
@@ -236,10 +317,10 @@ export const kernelSection: Array<Section> = [
             difficulty: DocDifficulty.Beginner,
             meta: { pageType: 'guide', audience: 'user' },
           },
-          { id: 'mechanism', label: 'kernel.layoutMechanism', difficulty: DocDifficulty.Internals },
+          { id: 'mechanism', label: 'common.implementation', difficulty: DocDifficulty.Internals },
           {
             id: 'reference',
-            label: 'kernel.layoutApiReference',
+            label: 'common.apiReference',
             meta: { pageType: 'reference', audience: 'integrator', sourceOfTruth: 'runtime' },
           },
         ],
@@ -247,7 +328,7 @@ export const kernelSection: Array<Section> = [
       {
         id: 'scope',
         label: 'kernel.scope',
-        sidebarGroup: 'kernel.components',
+        sidebarGroup: 'common.components',
         children: [
           {
             id: 'usage',
@@ -261,10 +342,10 @@ export const kernelSection: Array<Section> = [
             difficulty: DocDifficulty.Advanced,
             meta: extensionGuide('kernel.clip'),
           },
-          { id: 'mechanism', label: 'kernel.scopeMechanism', difficulty: DocDifficulty.Internals },
+          { id: 'mechanism', label: 'common.implementation', difficulty: DocDifficulty.Internals },
           {
             id: 'reference',
-            label: 'kernel.scopeApiReference',
+            label: 'common.apiReference',
             meta: { pageType: 'reference', audience: 'integrator', sourceOfTruth: 'runtime' },
           },
         ],
@@ -272,7 +353,7 @@ export const kernelSection: Array<Section> = [
       {
         id: 'node',
         label: 'kernel.node',
-        sidebarGroup: 'kernel.components',
+        sidebarGroup: 'common.components',
         children: [
           {
             id: 'usage',
@@ -316,10 +397,10 @@ export const kernelSection: Array<Section> = [
             difficulty: DocDifficulty.Advanced,
             meta: extensionGuide('kernel.boundary'),
           },
-          { id: 'mechanism', label: 'kernel.nodeMechanism', difficulty: DocDifficulty.Internals },
+          { id: 'mechanism', label: 'common.implementation', difficulty: DocDifficulty.Internals },
           {
             id: 'reference',
-            label: 'kernel.nodeApiReference',
+            label: 'common.apiReference',
             meta: { pageType: 'reference', audience: 'integrator', sourceOfTruth: 'runtime' },
           },
         ],
@@ -327,7 +408,7 @@ export const kernelSection: Array<Section> = [
       {
         id: 'path',
         label: 'kernel.path',
-        sidebarGroup: 'kernel.components',
+        sidebarGroup: 'common.components',
         children: [
           {
             id: 'usage',
@@ -383,18 +464,50 @@ export const kernelSection: Array<Section> = [
             difficulty: DocDifficulty.Advanced,
             meta: extensionGuide('kernel.mark'),
           },
-          { id: 'mechanism', label: 'kernel.pathMechanism', difficulty: DocDifficulty.Internals },
+          { id: 'mechanism', label: 'common.implementation', difficulty: DocDifficulty.Internals },
           {
             id: 'reference',
-            label: 'kernel.pathApiReference',
+            label: 'common.apiReference',
             meta: { pageType: 'reference', audience: 'integrator', sourceOfTruth: 'runtime' },
+          },
+        ],
+      },
+      {
+        id: 'runtime-mechanics',
+        label: 'kernel.runtimeMechanics',
+        sidebarGroup: 'common.internals',
+        meta: { pageType: 'group', audience: 'integrator', sourceOfTruth: 'runtime' },
+        children: [
+          {
+            id: 'rendering-pipeline',
+            label: 'kernel.renderingPipeline',
+            difficulty: DocDifficulty.Advanced,
+            meta: { pageType: 'architecture', audience: 'integrator', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'incremental-updates',
+            label: 'kernel.incrementalUpdates',
+            difficulty: DocDifficulty.Advanced,
+            meta: { pageType: 'architecture', audience: 'integrator', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'text-metrics',
+            label: 'kernel.textMetrics',
+            difficulty: DocDifficulty.Advanced,
+            meta: { pageType: 'architecture', audience: 'integrator', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'component-composition',
+            label: 'kernel.componentComposition',
+            difficulty: DocDifficulty.Advanced,
+            meta: { pageType: 'architecture', audience: 'integrator', sourceOfTruth: 'runtime' },
           },
         ],
       },
       {
         id: 'compilation-mechanisms',
         label: 'kernel.compilationMechanisms',
-        sidebarGroup: 'kernel.internals',
+        sidebarGroup: 'common.internals',
         linkTo: '/kernel/packages/core',
         children: corePage.children.map(page => ({
           id: page.id,
@@ -404,35 +517,16 @@ export const kernelSection: Array<Section> = [
         })),
       },
       {
-        id: 'runtime-mechanics',
-        label: 'kernel.runtimeMechanics',
-        sidebarGroup: 'kernel.internals',
-        children: [
-          {
-            id: 'rendering-pipeline',
-            label: 'kernel.renderingPipeline',
-            difficulty: DocDifficulty.Internals,
-            meta: { pageType: 'architecture', audience: 'integrator', sourceOfTruth: 'runtime' },
-          },
-          {
-            id: 'incremental-updates',
-            label: 'kernel.incrementalUpdates',
-            difficulty: DocDifficulty.Internals,
-            meta: { pageType: 'architecture', audience: 'integrator', sourceOfTruth: 'runtime' },
-          },
-          {
-            id: 'text-metrics',
-            label: 'kernel.textMetrics',
-            difficulty: DocDifficulty.Internals,
-            meta: { pageType: 'architecture', audience: 'integrator', sourceOfTruth: 'runtime' },
-          },
-          {
-            id: 'component-composition',
-            label: 'kernel.componentComposition',
-            difficulty: DocDifficulty.Internals,
-            meta: { pageType: 'architecture', audience: 'integrator', sourceOfTruth: 'runtime' },
-          },
-        ],
+        id: 'reconciliation-mechanics',
+        label: 'kernel.reconciliationMechanisms',
+        sidebarGroup: 'common.internals',
+        linkTo: '/kernel/packages/reconciler',
+        children: reconcilerPage.children.map(page => ({
+          id: page.id,
+          label: page.label,
+          difficulty: page.difficulty,
+          linkTo: `/kernel/packages/reconciler/${page.id}`,
+        })),
       },
     ],
   },
@@ -473,13 +567,13 @@ export const kernelSection: Array<Section> = [
           },
           {
             id: 'mechanism',
-            label: 'kernel.visualMechanism',
+            label: 'common.implementation',
             difficulty: DocDifficulty.Internals,
             meta: { pageType: 'guide', audience: 'maintainer', sourceOfTruth: 'runtime' },
           },
           {
             id: 'reference',
-            label: 'kernel.visualApiReference',
+            label: 'common.apiReference',
             meta: { pageType: 'reference', audience: 'integrator', sourceOfTruth: 'runtime' },
           },
         ],
@@ -492,7 +586,7 @@ export const kernelSection: Array<Section> = [
         children: [
           {
             id: 'usage',
-            label: 'kernel.visualUsage',
+            label: 'common.basicUsage',
             difficulty: DocDifficulty.Beginner,
             meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
           },
@@ -504,19 +598,19 @@ export const kernelSection: Array<Section> = [
           },
           {
             id: 'extended-usage',
-            label: 'kernel.visualExtendedUsage',
+            label: 'common.extendedUsage',
             difficulty: DocDifficulty.Beginner,
             meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
           },
           {
             id: 'mechanism',
-            label: 'kernel.visualMechanism',
+            label: 'common.implementation',
             difficulty: DocDifficulty.Internals,
             meta: { pageType: 'guide', audience: 'maintainer', sourceOfTruth: 'runtime' },
           },
           {
             id: 'reference',
-            label: 'kernel.visualApiReference',
+            label: 'common.apiReference',
             meta: { pageType: 'reference', audience: 'integrator', sourceOfTruth: 'runtime' },
           },
         ],
@@ -554,7 +648,7 @@ export const kernelSection: Array<Section> = [
           },
           {
             id: 'reference',
-            label: 'kernel.pkgFoundationApiReference',
+            label: 'common.apiReference',
             meta: {
               pageType: 'reference',
               audience: 'integrator',
@@ -589,7 +683,7 @@ export const kernelSection: Array<Section> = [
           },
           {
             id: 'reference',
-            label: 'kernel.pkgMathApiReference',
+            label: 'common.apiReference',
             meta: {
               pageType: 'reference',
               audience: 'integrator',
@@ -600,85 +694,7 @@ export const kernelSection: Array<Section> = [
         ],
       },
       corePage,
-      {
-        id: 'reconciler',
-        label: 'kernel.pkgReconciler',
-        sidebarGroup: 'kernel.pkgGroupCore',
-        children: [
-          {
-            id: 'execute-scheduling',
-            label: 'kernel.pkgReconcilerExecuteScheduling',
-            difficulty: DocDifficulty.Internals,
-            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
-          },
-          {
-            id: 'execute-runtime',
-            label: 'kernel.pkgReconcilerExecuteRuntime',
-            difficulty: DocDifficulty.Internals,
-            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
-          },
-          {
-            id: 'execute-traversal',
-            label: 'kernel.pkgReconcilerExecuteTraversal',
-            difficulty: DocDifficulty.Internals,
-            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
-          },
-          {
-            id: 'execute-composite',
-            label: 'kernel.pkgReconcilerExecuteComposite',
-            difficulty: DocDifficulty.Internals,
-            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
-          },
-          {
-            id: 'execute-artifacts',
-            label: 'kernel.pkgReconcilerExecuteArtifacts',
-            difficulty: DocDifficulty.Internals,
-            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
-          },
-          {
-            id: 'weave-state',
-            label: 'kernel.pkgReconcilerWeaveState',
-            difficulty: DocDifficulty.Internals,
-            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
-          },
-          {
-            id: 'weave-scheduling',
-            label: 'kernel.pkgReconcilerWeaveScheduling',
-            difficulty: DocDifficulty.Internals,
-            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
-          },
-          {
-            id: 'weave-element-reuse',
-            label: 'kernel.pkgReconcilerWeaveElementReuse',
-            difficulty: DocDifficulty.Internals,
-            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
-          },
-          {
-            id: 'weave-composite-reuse',
-            label: 'kernel.pkgReconcilerWeaveCompositeReuse',
-            difficulty: DocDifficulty.Internals,
-            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
-          },
-          {
-            id: 'weave-diff',
-            label: 'kernel.pkgReconcilerWeaveDiff',
-            difficulty: DocDifficulty.Internals,
-            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
-          },
-          {
-            id: 'reconcile-session',
-            label: 'kernel.pkgReconcilerSession',
-            difficulty: DocDifficulty.Internals,
-            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
-          },
-          {
-            id: 'reconcile-commit',
-            label: 'kernel.pkgReconcilerCommit',
-            difficulty: DocDifficulty.Internals,
-            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
-          },
-        ],
-      },
+      reconcilerPage,
       {
         id: 'tex',
         label: 'kernel.pkgTex',
@@ -698,13 +714,13 @@ export const kernelSection: Array<Section> = [
           },
           {
             id: 'mechanism',
-            label: 'kernel.pkgTexMechanism',
+            label: 'common.implementation',
             difficulty: DocDifficulty.Internals,
             meta: { pageType: 'guide', audience: 'maintainer', capability: 'kernel.tex' },
           },
           {
             id: 'reference',
-            label: 'kernel.pkgTexApiReference',
+            label: 'common.apiReference',
             meta: {
               pageType: 'reference',
               audience: 'integrator',
@@ -739,7 +755,7 @@ export const kernelSection: Array<Section> = [
           },
           {
             id: 'mechanism',
-            label: 'kernel.pkgVanillaMechanism',
+            label: 'common.implementation',
             difficulty: DocDifficulty.Internals,
             meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
           },
@@ -764,7 +780,7 @@ export const kernelSection: Array<Section> = [
           },
           {
             id: 'mechanism',
-            label: 'kernel.pkgReactMechanism',
+            label: 'common.implementation',
             difficulty: DocDifficulty.Internals,
             meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
           },

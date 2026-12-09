@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { Lang } from '@/i18n';
 import { cn } from '@/lib';
-import { InlineMdx } from '@/modules/docs/components';
+import { InlineMdx } from '@/modules/docs/components/mdx-content/InlineMdx';
 import type { PackageBlock } from '@/modules/docs/data';
 import { PACKAGE_LABEL } from '@/modules/docs/data';
 

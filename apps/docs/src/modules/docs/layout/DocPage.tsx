@@ -4,16 +4,13 @@ import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/lib';
 import type { MdxFrontmatter } from '@/modules/docs/components';
-import {
-  ChangelogOverview,
-  ChangelogVersionDetail,
-  InlineMdx,
-  isShowcaseFamilyValue,
-  isShowcaseUsageValue,
-  MdxContent,
-  MdxToc,
-  ShowcaseMetadataBadges,
-} from '@/modules/docs/components';
+import { ChangelogOverview } from '@/modules/docs/components/changelog/ChangelogOverview';
+import { ChangelogVersionDetail } from '@/modules/docs/components/changelog/ChangelogVersionDetail';
+import { InlineMdx } from '@/modules/docs/components/mdx-content/InlineMdx';
+import { MdxContent } from '@/modules/docs/components/mdx-content/MdxContent';
+import { MdxToc } from '@/modules/docs/components/mdx-content/MdxToc';
+import { isShowcaseFamilyValue, isShowcaseUsageValue } from '@/modules/docs/components/showcase/frontmatter';
+import { ShowcaseMetadataBadges } from '@/modules/docs/components/showcase/ShowcaseMetadataBadges';
 import { changelogForModule, changelogPageDescription, changelogVersionSlug } from '@/modules/docs/data';
 import { useTocStore } from '@/modules/docs/store';
 

@@ -15,7 +15,6 @@ import {
 import type { CustomProvider } from './providers';
 import type { ChatErrorKind, ChatMessage, ProviderId } from './providers';
 import { isBuiltInProviderId, resolveProvider } from './providers';
-import { buildRepairPrompt, findInvalidRetikzBlocks } from './retikz-validation';
 import type { AutoRepairMode } from './types';
 
 export type { AutoRepairMode } from './types';
@@ -382,6 +381,7 @@ export const useAiChatStore = create<PersistedState & EphemeralState & Actions>(
             return;
           }
 
+          const { buildRepairPrompt, findInvalidRetikzBlocks } = await import('./retikz-validation');
           const invalid = findInvalidRetikzBlocks(lastAssistant.content);
           if (invalid.length === 0 || post.retikzRepairAttempts >= maxAttempts) {
             set({ retikzRepairInProgress: false });

@@ -1,6 +1,8 @@
 import type { Lang } from '@/i18n';
 import { LANGS } from '@/i18n';
 
+import { expandIncludeMarkers } from './expand-include-markers';
+
 /** 异步读取一份原始 MDX 片段 */
 export type MdxIncludeLoader = () => Promise<string>;
 
@@ -18,8 +20,6 @@ const includeLoaders: Record<string, MdxIncludeLoader | undefined> = import.meta
     import: 'default',
   },
 );
-
-const includeMarkerPattern = /\{\/\*\s*@include\s+([a-z0-9][a-z0-9/_-]*)\s*\*\/\}/g;
 
 const includePathPattern = /^\.\.\/contents\/(.+)\/_includes\/([^/]+)\.([a-z]+)\.mdx$/;
 
@@ -68,22 +68,11 @@ export const expandMdxIncludes = async (
   lang: Lang,
   registry: MdxIncludeRegistry = getDefaultRegistry(),
 ): Promise<string> => {
-  let expanded = '';
-  let cursor = 0;
-
-  for (const match of source.matchAll(includeMarkerPattern)) {
-    const index = match.index;
-    const name = match[1];
+  return expandIncludeMarkers(source, async name => {
     const sources = registry.get(name);
     if (!sources) throw new Error(`Unknown MDX include "${name}"`);
-
     const loader = sources[lang];
     if (!loader) throw new Error(`MDX include "${name}" has no "${lang}" source`);
-
-    expanded += source.slice(cursor, index);
-    expanded += await loader();
-    cursor = index + match[0].length;
-  }
-
-  return expanded + source.slice(cursor);
+    return loader();
+  });
 };

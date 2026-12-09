@@ -7,7 +7,6 @@ import { cn } from '@/lib';
 import { useThemeStore } from '@/store';
 
 import type { DiffLineKind } from '../component-preview';
-import { tokenizeHighlightCode } from './shiki-highlighter';
 
 export type HighlightCodeProps = {
   /** Shiki 语言名 */
@@ -75,7 +74,8 @@ const HighlightCodeComponent: FC<HighlightCodeProps> = props => {
   useEffect(() => {
     let active = true;
 
-    void tokenizeHighlightCode({ code, lang, theme })
+    void import('./shiki-highlighter')
+      .then(({ tokenizeHighlightCode }) => tokenizeHighlightCode({ code, lang, theme }))
       .then(lines => {
         if (active) setHighlighted({ code, lang, theme, lines });
       })

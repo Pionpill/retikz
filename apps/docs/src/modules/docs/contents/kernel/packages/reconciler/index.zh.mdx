@@ -1,5 +1,5 @@
 ---
-title: 编译协调 · reconciler
+title: reconciler · 编译协调
 description: 了解 @retikz/reconciler 如何编排全量编译、经 Weave 执行增量复用与场景补丁 diff，并通过会话向输出目标原子发布结果
 ---
 
@@ -8,7 +8,7 @@ description: 了解 @retikz/reconciler 如何编排全量编译、经 Weave 执�
   title="阅读前提"
   description={
     <>
-      本系列默认你已读过 <a href="/kernel/packages/core">编译核心 · core</a> 系列文档。
+      本系列默认你已读过 <a href="/kernel/packages/core">core · 编译核心</a> 系列文档。
     </>
   }
 />
@@ -109,7 +109,7 @@ try {
 
 ## 包边界与阅读顺序
 
-元素的几何、排版与连接面算法在[编译核心 · core](/kernel/packages/core)；将 `Scene` 或 `SceneOutputPatch` 绘制到 SVG / Canvas 在[渲染后端 · render](/kernel/packages/render)。Reconciler 位于两者之间，负责调度计算、复用产物并协调事务提交。
+元素的几何、排版与连接面算法在[core · 编译核心](/kernel/packages/core)；将 `Scene` 或 `SceneOutputPatch` 绘制到 SVG / Canvas 在[render · 渲染后端](/kernel/packages/render)。Reconciler 位于两者之间，负责调度计算、复用产物并协调事务提交。
 
 - **理解编译内核**：按「执行 → 增量 → 协调」顺读；
 - **接入宿主或自定义目标**：可直接从[协调 / 会话目标](/kernel/packages/reconciler/reconcile-session)与[协调 / 事务提交](/kernel/packages/reconciler/reconcile-commit)切入，再按需回看增量补丁生成。

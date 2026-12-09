@@ -4,10 +4,8 @@ import type { GroupPrimitive, ScenePrimitive, TextPrimitive } from '../../../../
 import type { IRScene } from '../../../../core/src/schemas';
 import { NodeLabelSchema } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
+import { fallbackLineCenterY } from '../../helpers/fallback-line';
 import { flattenPrims } from '../../helpers/flatten';
-
-// fallback measurer 不提供 ascent / descent，Node label 规范化为上下对称视觉盒
-const visualMiddle = (t: TextPrimitive): number => t.y;
 
 const scene = (children: IRScene['children']): IRScene => ({ version: 1, type: 'scene', children });
 
@@ -60,7 +58,7 @@ describe('Node 标签旋转', () => {
 
     // 绕 label 视觉中心自旋：cx = 文本水平锚点，cy = 文本视觉中心（alphabetic 基线上推回中心）
     expect(rot.cx).toBe(txt.x);
-    expect(rot.cy).toBeCloseTo(visualMiddle(txt), 2);
+    expect(rot.cy).toBeCloseTo(fallbackLineCenterY(txt), 2);
   });
 
   it("radial：position='bottom'（+y 方向，屏幕下）→ 角度 ≈ 90", () => {
@@ -198,7 +196,8 @@ describe('Node 标签旋转', () => {
     const a = labelText(compileTestResult(noRot, silent).scene.primitives, 'L')!;
     const b = labelText(compileTestResult(withRot, silent).scene.primitives, 'L')!;
 
-    expect(b.x - a.x).toBeCloseTo(5.5, 1);
+    const projectedWidth = (a.measuredWidth + a.measuredHeight) * Math.SQRT1_2;
+    expect(b.x - a.x).toBeCloseTo((projectedWidth - a.measuredWidth) / 2, 1);
     expect(b.y).toBeCloseTo(a.y);
   });
 });

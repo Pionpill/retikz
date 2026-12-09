@@ -44,10 +44,10 @@ Core `IRScene` 要求 100% JSON 可序列化，因此交互回调函数不能夹
 
 <ComponentPreview files="react-update-dispatch" mode="simple" type="flow" />
 
-1. **宿主或协调器变更 → 重建会话**：首次挂载、切换 `svg` / `canvas` 导致 DOM `host` 变化，或 `reconciler` 选项不等价时，新建 `SceneRuntime`（未显式传 `'full'` 时强制默认 `mode: 'incremental'`）并释放旧会话。
+1. **宿主或协调器变更 → 重建会话**：首次挂载、切换 `svg` / `canvas` 导致 DOM `host` 变化，或 `reconciler` 选项不等价时，新建 `SceneRuntime`（默认沿用底层 `full` 模式，仅显式传 `reconciler={{ mode: 'incremental' }}` 时启用增量会话）并释放旧会话。
 2. **输入与渲染配置都未变 → 直接返回**：场景输入同引用、`compile.compositeInputs`（调用方显式传入的复合运行时输入）同引用且 `compile` 在 2 层深度内属性等价，并且 `renderConfig` 同引用时跳过任何工作。
 3. **仅渲染配置变化 → `runtime.updateTarget()`**：场景输入与编译选项都没变，只是 `animate`、`snapshotAt`、`handlers` 或 Canvas `width` / `height` 变了，直接刷新渲染目标而不触发编译。
-4. **输入或选项变化 → 尝试增量批次，否则全量替换**：在非 `'full'` 模式、未传显式 `compile.compositeInputs`、且 `compile` 与归一化收集到的 Tier 2 依赖列表 `contributions` 都在 2 层深度内等价的前提下，调用 <ApiSourceLink label="buildElementBatch" path="packages/kernel/react/src/container/element-batch.ts" startLine={20}>`buildElementBatch`</ApiSourceLink> 对比新旧已归一化的 `IRScene` 与 `runtimeInputs`：
+4. **输入或选项变化 → 增量模式下尝试批次，否则全量替换**：在显式 `'incremental'` 模式、未传显式 `compile.compositeInputs`、且 `compile` 与归一化收集到的 Tier 2 依赖列表 `contributions` 都在 2 层深度内等价的前提下，调用 <ApiSourceLink label="buildElementBatch" path="packages/kernel/react/src/container/element-batch.ts" startLine={20}>`buildElementBatch`</ApiSourceLink> 对比新旧已归一化的 `IRScene` 与 `runtimeInputs`：
    - 返回有效批次且 `patched.length > 0`：调用 `runtime.update(batch)`；
    - 返回有效批次但 `patched.length === 0`（例如仅对象外壳新建、深层值完全相同）：若 `renderConfig` 变了则补调 `runtime.updateTarget()`，否则跳过提交；
    - 不满足上述前提或返回 `undefined`：回退 `runtime.replace()`，并经 `bindInputCompileOptions()` 将本次归一化依赖与运行时输入重新绑定到 `compile` 选项。
@@ -88,7 +88,7 @@ Core `IRScene` 要求 100% JSON 可序列化，因此交互回调函数不能夹
       url: '/kernel/packages/vanilla/mechanism',
     },
     {
-      title: '编译协调 · reconciler',
+      title: 'reconciler · 编译协调',
       description: '了解 WeaveBatch 增量补丁格式与底层协调器提交机制',
       url: '/kernel/packages/reconciler',
     },

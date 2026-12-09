@@ -127,9 +127,9 @@ describe('Node 多行文本', () => {
 
     expect(t?.lines).toEqual([{ text: 'ab' }, { text: 'longer line' }, { text: 'c' }]);
 
-    // fallback measurer: width = text.length × 16 × 0.55；'longer line' 11 字符 → 96.8
+    // 最宽行 'longer line' 的参考前进量为 4.435em。
     // 多行高度 = 3 × (16 × 1.2) = 57.6
-    expect(t?.measuredWidth).toBeCloseTo(96.8, 1);
+    expect(t?.measuredWidth).toBeCloseTo(70.96, 1);
     expect(t?.measuredHeight).toBeCloseTo(57.6, 1);
   });
 
@@ -314,17 +314,14 @@ describe('Node 多行文本', () => {
           type: 'node',
           id: 'A',
           position: [0, 0],
-          text: [
-            'aaaa', // 10 × 4 × 0.55 = 22
-            { text: 'aaaa', font: { size: 30 } }, // 30 × 4 × 0.55 = 66
-          ],
+          text: ['aaaa', { text: 'aaaa', font: { size: 30 } }],
           style: { font: { size: 10 } },
         },
       ],
     };
     const t = findText(compileTestResult(ir).scene.primitives);
 
-    expect(t?.measuredWidth).toBeCloseTo(66, 0);
+    expect(t?.measuredWidth).toBeCloseTo(60.48, 1);
   });
 
   it('节点 scale 会同步缩放行级显式 font.size', () => {

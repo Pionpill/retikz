@@ -103,7 +103,7 @@ Layout writes the theme into the input scene for later processing. It does not d
 Two further boundaries affect final colors:
 
 - **Composites still obey scope overrides**: an emitted Node with an explicit orange fill overrides the root Scope's blue default. Without a fill of its own, the emitted Node inherits blue, just like A and B in the first section.
-- **Light/dark mode can participate in color calculation**: with numeric colors (derived as a proportion of the master color), `mode` affects resolution. Explicit string colors such as `'darkorange'` retain their values. Changing the theme is not a blanket replacement of all element styles.
+- **Light/dark mode can participate in color calculation**: with numeric colors (a `0..1` fraction blending `style.color` onto white in light mode or black in dark mode; see [Node styling and stacking](/kernel/components/node/usage#styling-and-stacking)), `mode` affects resolution. Explicit string colors such as `'darkorange'` retain their values. Changing the theme is not a blanket replacement of all element styles.
 
 ## Further reading
 

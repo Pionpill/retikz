@@ -13,12 +13,12 @@ description: 语法糖简化绘图写法，在构建 IR 时展开为基础表达
 
 ## Kernel 与 Sugar
 
-| 层     | 例子                                                                                                                                                          | 是否直接进 IR | 说明                      |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------- |
-| Kernel | React `<Layout>` / `<Scope>` / `<Node>` / `<Coordinate>` / `<Path>` / `<Step>`；Vanilla `scene()` / `scope()` / `node()` / `coordinate()` / `path({ steps })` | 是            | 与 IR 节点一一对应        |
-| Sugar  | React `<Draw way={...}>` / `<StepLabel>`；Vanilla `path({ way })`、`DrawWay.*`、相对坐标字符串                                                                | 否            | 归一阶段同步展开为 Kernel |
+| 层     | 例子                                                                                                                                                             | 是否直接进 IR | 说明                      |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------- |
+| Kernel | React `<Layout>` / `<Scope>` / `<Node>` / `<Coordinate>` / `<Path>` / `<Step>`；Vanilla `scene()` / `scope()` / `node()` / `coordinate()` / `path({ children })` | 是            | 与 IR 节点一一对应        |
+| Sugar  | React `<Draw way={...}>` / `<StepLabel>`；Vanilla `path({ way })`、`DrawWay.*`、相对坐标字符串                                                                   | 否            | 归一阶段同步展开为 Kernel |
 
-Sugar 不引入新能力。能用 `<Draw>`（或 Vanilla `path({ way })`）画出来的图，也能用 `<Path>` + `<Step>`（或 `path({ steps })`）手写出来。下面两段编译结果完全一致：
+Sugar 不引入新能力。能用 `<Draw>`（或 Vanilla `path({ way })`）画出来的图，也能用 `<Path>` + `<Step>`（或 `path({ children })`）手写出来。下面两段编译结果完全一致：
 
 ```tsx
 // Sugar：一行 way 数组
@@ -35,7 +35,7 @@ Sugar 不引入新能力。能用 `<Draw>`（或 Vanilla `path({ way })`）画�
 
 ## 展开
 
-等价指相应写法得到相同的基础语义与绘制结果，不是简单的文本替换。上面的两点连线只证明该例；形状和其它简写各自通过对应的解析规则展开。
+等价指相应写法得到相同的基础语义与绘制结果，不是简单的文本替换。上面的两点连线只证明该例；其它简写各自通过对应的解析规则展开。
 
 图中的便捷写法先展开为基础 IR（可保存的图形声明），再交给共享编译链生成 Scene（渲染器执行的绘制结果）。SVG 与 Canvas 不需要识别 Draw 这样的作者写法。
 
@@ -45,12 +45,12 @@ Sugar 不引入新能力。能用 `<Draw>`（或 Vanilla `path({ way })`）画�
 
 ## 选择建议
 
-| 场景                                     | 推荐                                    |
-| ---------------------------------------- | --------------------------------------- |
-| 普通连线、流程图边、带箭头路径           | `<Draw>` / Vanilla `path({ way })`      |
-| 需要逐段控制 move / line / cycle / curve | `<Path>` + `<Step>` / `path({ steps })` |
-| 需要最接近 IR 的测试或转换器输出         | Kernel                                  |
-| 需要持久化、AI 生成或局部修改图          | IR                                      |
+| 场景                                     | 推荐                                       |
+| ---------------------------------------- | ------------------------------------------ |
+| 普通连线、流程图边、带箭头路径           | `<Draw>` / Vanilla `path({ way })`         |
+| 需要逐段控制 move / line / cycle / curve | `<Path>` + `<Step>` / `path({ children })` |
+| 需要最接近 IR 的测试或转换器输出         | Kernel                                     |
+| 需要持久化、AI 生成或局部修改图          | IR                                         |
 
 Sugar 的展开逻辑在归一化阶段同步调用，不能依赖 React hooks 或异步状态。完整根声明（`IRScene`）与各图元字段见 [Layout API 参考](/kernel/components/layout/reference)；它描述的是编译前的输入 IR，而非编译后的 Scene。
 
@@ -60,23 +60,19 @@ Composite 的高层节点保留在编译前的 IR 中，可以随 IR 一起持�
 
 React 组件不一定是语法糖；Scope 也不是语法糖，因为它在 IR 中保留分组。判断依据不是写成了什么组件，而是构建后是否仍有独立的高层节点。
 
-| 区别     | 语法糖       | Composite    |
-| -------- | ------------ | ------------ |
-| 保存结果 | 基础表达     | 高层意图     |
-| 展开时机 | 构建 IR 时   | 编译 IR 时   |
-| 适用任务 | 简化已有写法 | 生成领域结构 |
-
-需要把“这是一张图表”作为数据保存时，使用[复合](/kernel/components/design/composite)；只是把路径写短时，使用语法糖。二者最终都复用基础几何与渲染能力，不另造后端语义。
+需要把“这是一张图表”作为高层意图持久保存时，使用[复合](/kernel/components/design/composite#与-sugar-的区别)；只是把路径写短时，使用语法糖。二者最终都复用基础几何与渲染能力，不另造后端语义。
 
 ## Kernel 语法糖列表
 
 Kernel 通过 `@retikz/vanilla` 提供共享的作者输入语法糖，并通过 `@retikz/react` 提供对应的 React 糖组件；这里只列用途，具体写法见对应文档页。
 
-| 语法糖                                         | 所属入口          | 用途                                      |
-| ---------------------------------------------- | ----------------- | ----------------------------------------- |
-| [Draw](/kernel/components/path/usage)          | `@retikz/react`   | 将 `way` 简写路径展开为 Path 与 Step      |
-| [StepLabel](/kernel/components/path/step)      | `@retikz/react`   | 将子元素写法转换为 Step 的标签配置        |
-| `path({ way })` / `DrawWay.*` / 相对坐标字符串 | `@retikz/vanilla` | React 与 Vanilla 共享的路径序列与偏移简写 |
+| 语法糖                                                 | 所属入口          | 用途                                       |
+| ------------------------------------------------------ | ----------------- | ------------------------------------------ |
+| [Draw](/kernel/components/path/draw)                   | `@retikz/react`   | 将 `way` 简写路径展开为 Path 与 Step       |
+| [PathLabel / StepLabel](/kernel/components/path/label) | `@retikz/react`   | 将子元素写法转换为 Path 或 Step 的标签配置 |
+| [NodeLabel](/kernel/components/node/labels)            | `@retikz/react`   | 将子元素写法转换为 Node 的附加标签配置     |
+| [Text](/kernel/components/node/text)                   | `@retikz/react`   | 将 JSX 行标记展开为 Node 的 `text` 行数组  |
+| `path({ way })` / `DrawWay.*` / 相对坐标字符串         | `@retikz/vanilla` | React 与 Vanilla 共享的路径序列与偏移简写  |
 
 `Circle`、`Ellipse`、`Arc`、`Sector` 等独立几何形状属于 [Standard composite](/library/standard/shape/circle-ellipse)，在 IR 中保留形状意图，不属于 Kernel 语法糖。
 

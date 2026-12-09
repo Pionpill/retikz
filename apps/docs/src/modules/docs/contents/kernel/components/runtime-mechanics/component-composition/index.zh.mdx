@@ -1,120 +1,101 @@
 ---
 title: 组件组合
-description: 以带标题的折线图为例，追踪高层组件如何通过定义、子布局和尺寸反馈协作，最终进入同一个 Scene。
+description: 理解 JSX 封装、Sugar 语法糖与 Tier 2 Composite 三层组合能力如何跨越宿主、Reconciler 与 Core 汇入同一条渲染管线。
 ---
 
-一张带标题的折线图同时包含文字、绘图区和容器。Chart 知道标题放在哪里、哪些字段构成折线；布局组件知道怎样分配空间；Core 负责把文字和几何编译成 Scene。本页沿这张图追踪它们交接的数据，直到最终图元进入 Scene。
+Retikz 的图形能力不仅限于手写单个 `Node` 和 `Path`：上层包（如图表、关系图与表格）以及业务封装都可以直接嵌在同一张 `<Layout>` 或 `IRScene` 中，与基础图元自由组合，而不需要另造一套平行渲染器。
 
-阅读前先了解[渲染链路](/kernel/components/runtime-mechanics/rendering-pipeline)中的声明、IR 与 Scene。本文关注跨包组合；Core 内部如何隔离试算、重放资源与引用，见[复合编译](/kernel/packages/core/composite)。
+本文从跨包功能视角说明 Retikz 的三层组合方式在何时展开、是否进入 IR，以及它们如何与 Reconciler 缓存和 Core 编译协作。关于分层设计原则，可配合阅读[分层架构](/kernel/components/design/layers)、[语法糖](/kernel/components/design/sugar)与[复合组件](/kernel/components/design/composite)。
 
-## 整体流程
+## 组合示例
 
-本文使用三条示例数据：`(1, 2)`、`(2, 4)`、`(3, 3)`，标题为“观测值”，Chart 外部尺寸为 480 × 320。下面的画面由真实 ConnectedScatterChart 生成。标题与坐标轴文字最终都交给 Core；Plot 根据数据和可用绘图区计算三个点的位置，并按 x 的升序用折线连接。
+下面这幅折线图由上层图表组件 `ConnectedScatterChart` 直接放进内核 `<Layout>` 渲染。它没有绕开内核另画一份 SVG，而是作为 Tier 2 Composite 在编译期下沉为标准节点、路径与文本，再交由同一个渲染后端绘制。
 
-<ComponentPreview files="composition-example" hideCode type="illustration" size="lg" />
+<ComponentPreview files="composition-example" />
 
-先区分接下来会传递的对象：
+## 三层组合与汇聚路径
 
-- **Source IR**：描述这张图的可序列化输入，如折线类型、字段映射和标题。
-- **Definition**：注册到 Core 的能力定义，提供输入 schema 与编译回调。
-- **尺寸提案**（proposal）：父级询问子项在某个尺寸要求下如何布局。
-- **布局结果**：子项返回的占用尺寸、边界以及可以提交的编译结果。
+无论你在业务里写普通 React 组件、使用语法糖，还是嵌入图表这样的高层复合组件，最终都会汇入同一套 Reconciler 与 Core 编译管线：
 
-图中的箭头表示主要处理顺序。布局阶段会递归进入子项，并接收子项的尺寸反馈。
+<ComponentPreview files="composition-overview" mode="simple" type="flow" />
 
-<ComponentPreview files="composition-overview" hideCode type="flow" size="md" />
+三种组合机制在展开时机、IR 可见性与复用边界上各有侧重：
 
-能力定义在实例编译前装配。之后 Chart 生成组合结构，Surface 与 FlexLayout 分配空间，Plot 把数据映射成 Core 子声明，各层选中的结果共同组成 Scene。
+| 组合层级             | 展开时机                                         | IR 中是否可见                                   | 增量复用与跨包特征                                                                                |
+| -------------------- | ------------------------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| **JSX 封装**         | `<Layout>` 收集 JSX 时同步展开纯函数组件         | 不可见，仅留下展开后的基础图元                  | 适合组合静态或纯函数封装（子组件内不支持 React Hooks、状态与类组件）；无法脱离 React 用 JSON 表达 |
+| **Sugar 语法糖**     | 作者输入收集或规范化阶段直接展开                 | 不可见，编译前即等价为标准原语                  | 简化常见写法且与手写 Kernel IR 行为等价，不增加新的编译契约                                       |
+| **Tier 2 Composite** | 遵循 Core 契约，由 Reconciler 按注册定义下沉求值 | 可见，以命名空间高层 IR 节点保留在 `IRScene` 中 | 跨 React / Vanilla / JSON 通用；Reconciler 可围绕其输入身份独立缓存复用，Render 层保持无感知      |
 
-## 输入与定义
+## Composite 如何跨包协作
 
-React 或 Vanilla 接收作者输入后，由 Adapter 整理成高层组件的 Source IR，并提供本次编译需要的能力。对 Core 来说，接下来需要知道两件事：要编译什么，以及由哪个 Definition 处理。
+JSX 封装与 Sugar 在进入计算层之前就已经变成标准原语；真正跨越多个内核包协同工作的是 Tier 2 Composite，整个过程分为三步交接：
 
-提供者负责声明能力之间的依赖，并创建 Definition。本例中，Chart 依赖 Surface、FlexLayout 和 Plot；Vanilla 汇总这些提供者，Core 按依赖关系装配定义，供遍历子声明时调用。
+<DocSteps>
 
-| 交接物          | 本例内容                                | 后续消费者        |
-| --------------- | --------------------------------------- | ----------------- |
-| Source IR       | 图表配置、字段映射与标题                | Chart Definition  |
-| 数据集          | 图中的三条记录                          | Plot 数据处理     |
-| Definition 集合 | Chart、Surface、FlexLayout、Plot 及依赖 | Reconciler 遍历器 |
+<DocStep title="宿主规范化：拆分纯 IR 与运行时绑定">
 
-这些定义准备好后，Core 才能沿组件结构逐层调用编译能力；实际的尺寸分配与图形生成发生在后续编译中。
+在 React 或 Vanilla 中挂载包含 Composite 的场景时，宿主层会把两部分信息分开收集：
 
-## 组件展开
+- **可序列化的高层 IR**：带命名空间的 Composite 声明（如图表配置、尺寸与布局参数）留在 `IRScene` 中，保持 100% JSON 可序列化；
+- **扩展贡献与运行时输入**：Composite 自身附带的定义、样式扩展或不可序列化的运行时对象（例如数据表句柄）则通过宿主绑定通道随本次编译选项一起传给计算层，不污染 IR。
 
-Reconciler 遇到 Chart 声明后调用对应 Definition。Chart 解析主题、字段映射和折线配方，得到完整 Plot 声明，再组织标题与绘图区的结构。
+</DocStep>
 
-带标题时，`resolveChartPresentation` 创建一个 Surface，其内容为纵向 FlexLayout。FlexLayout 内，标题成为普通文字 Node，Plot 成为带 `grow: 1`、`min: 0` 的布局项。前者提供文字尺寸，后者参与剩余空间分配。可选的副标题、注释和来源按固定槽位插入；本例只有标题和 Plot。
+<DocStep title="Reconciler 调度与下沉：按复合边界复用产物">
 
-下图展示 Chart 生成的子声明关系。连线表示包含关系，省略了布局项包装字段；它们不是 React DOM 层级，也不是各层依次输出的多张画布。
+进入 `@retikz/reconciler` 后，协调器无需理解具体图表或表格的业务语义，而是按 `(namespace, type)` 从注册表中查找对应的 Composite 定义，把每个节点视为带稳定身份的计算单元：
 
-<ComponentPreview files="composition-tree" hideCode type="illustration" size="md" />
+- 当 Composite 的声明与运行时输入都未变化时，直接复用上次下沉得到的编译子树；
+- 只有当某个 Composite 的输入发生变化，或其所处作用域上下文发生变动时，才重新调用定义求值并递归下沉；
+- 在 React `<Layout>` 中，同一位置更新已有 Composite 的属性可走局部更新批次，新增、删除或重排 Composite 节点（或显式传入 `compile.compositeInputs`）则自动回退到完整替换。
 
-Surface 拥有背景、内边距等通用容器语义；FlexLayout 拥有子项排列与空间分配；Plot 拥有比例尺、坐标系、标记和坐标轴。这些能力分别来自 Standard、Layout 与 Plot 包，通过同一套 Core 复合契约协作。
+</DocStep>
 
-若 `presentation` 完全省略，Surface 直接包裹 Plot，不生成这一层 FlexLayout。这里展示的结构来自当前 Chart 实现，不要求每种高层组件都经过相同层级。
+<DocStep title="Core 契约编译与 Render 无感知绘制">
 
-主题也按职责消费：Chart 解析自身的展示默认值并生成标题样式，Plot 消费绘图区与标记的主题配置，Core 继续处理生成的 Node、Path 等声明。标题的显式局部样式覆盖对应展示默认值。
+`@retikz/core` 提供 Composite 绑定契约、参数解析以及标准 `Node`、`Path`、`Scope` 原语的单元素编译能力，与 Reconciler 协作把下沉后的原语同周围手写图元一起编译为统一坐标与样式。
 
-## 布局协作
+最终生成的 `Scene` 中不再区分“来自图表”还是“来自手写节点”，`@retikz/render` 只需按统一协议绘制到 SVG 或 Canvas。
 
-生成子声明后，还要确定每个子项能用多少空间。父级通过尺寸提案向子级传递要求，子级返回布局结果，父级据此安排最终位置。提案每个轴可以是自然尺寸、精确尺寸或范围约束；本例沿精确尺寸展开。
+</DocStep>
 
-Chart 显式设置 `layout.width: 480`、`layout.height: 320`，因此给 Surface 的提案为 480 × 320。Chart 自己未指定某一轴时，才使用父级的精确提案，或将偏好尺寸限制到父级给定的范围内。
+</DocSteps>
 
-本例同时显式设置四边 padding 为 16，因此 Surface 把 448 × 288 的内容空间交给 FlexLayout。计算是 `480 - 16 - 16` 与 `320 - 16 - 16`；这一步只扣除容器内边距，坐标轴等 Plot 内部空间尚未分配。
+## 选型指南
 
-| 层级       | 收到的要求                 | 交给下层的内容                       |
-| ---------- | -------------------------- | ------------------------------------ |
-| Chart      | 显式外部尺寸 480 × 320     | 给 Surface 的精确尺寸提案            |
-| Surface    | 480 × 320，四边 padding 16 | 给 FlexLayout 的 448 × 288 内容空间  |
-| FlexLayout | 内容空间、标题和 Plot      | 各子项的尺寸提案与最终平移           |
-| Plot       | 分配给它的宽高             | 按该尺寸生成的坐标轴和点等 Core 声明 |
-
-FlexLayout 先查询子项的尺寸贡献，再依据布局规则分配空间，并用最终提案取得子项结果。标题由 Core 度量；Plot 接受分配给它的尺寸，在内部继续预留坐标轴、图例等空间。因此 448 × 288 是整个 Flex 内容区，不能直接当作折线坐标的取值范围。正文高度和最终绘图区还取决于字体、主题及轴配置。
-
-对本例，标题与 Plot 上下排列；如果标题实际占用高度增加，在外部高度不变且仍能容纳内容时，Plot 可用高度会相应减少。这里的反馈发生在一次编译内；跨次更新如何调度，见[增量更新](/kernel/components/runtime-mechanics/incremental-updates)。
-
-布局返回后，FlexLayout 用平移放置子项；Surface 再把内容放到内边距内。空间不足也有明确边界：例如 Surface 收到的精确宽度小于左右 padding 总和，会直接失败。不能把尺寸提案理解为保证所有内容总能放下。
-
-## 编译输出
-
-标注会话类型时，直接写 `SceneReconciler` 即可，其泛型默认为 `AnyCompositeDefinition`。需要保留具体定义类型时，`SceneReconciler<TComposite>` 和 `CompileOptions<TComposite>` 中的 `TComposite` 表示 `composites` 只读数组的元素类型，例如 `typeof firstDefinition | typeof secondDefinition`。构造会话时通常可从传入的数组推断该类型，`SceneCompilationSnapshot<TComposite>` 据此推导 artifact 联合。
-
-Plot 确定尺寸后，根据比例尺和坐标系把三条数据映射到点的位置，按 x 的升序连接这些点，并生成 Scope、Node、Path 等 Core 声明。它通过 Core 编译这些子声明，返回选中的子布局结果。标题 Node 也走 Core 的文字和节点编译路径。
-
-各层通过 `replay` 提交选中的子布局结果。FlexLayout 附加子项平移，Surface 附加内边距平移和需要的背景、边框或裁切，Chart 返回整个容器的结果。这些结果最终汇入同一个 Scene，Render 消费其中的图元、分组变换和资源。
-
-布局占用边界用于父级排布，实际可见内容的边界用于描述绘制结果；两者可能不同。例如 Plot 向父级报告完整分配区域，但折线路径只覆盖其中一部分。理解这种差别后，才能判断一个空白区域是布局保留的空间，还是数据没有覆盖的区域。
-
-Reconciler 提供递归执行、试算与重放，Core 提供度量和绘图原子阶段；Chart、Surface、FlexLayout 与 Plot 决定各自领域的结构和布局策略。创建新的高层组件时，同样可以使用复合 Definition 接入。
-
-## 完整实现流程
-
-下图把主线对应到源码入口。中间一行在 Core 调用各组件编译回调时递归发生：Chart 进入 Surface，Surface 进入 FlexLayout，FlexLayout 再查询并编译标题与 Plot。箭头概括主调用方向，尺寸结果沿调用栈返回。
-
-<ComponentPreview files="composition-implementation" hideCode type="flow" size="lg" />
-
-阅读源码时，从 `connectedScatterChartInputEmbedAdapter` 看输入如何生成 Source IR 与依赖，再看 `createChartDefinition` 怎样得到展示结构并发起布局。接着沿 `compileSurface`、`compileFlexLayout` 和 `createPlotCompositeDefinitions` 查看子项提案与输出；最后回到 Reconciler 遍历器查看结果如何汇合。函数名是源码定位点，不要求应用直接调用这些内部入口。
+- **只在当前 React 应用内复用几段固定图元**：直接写纯函数 React JSX 组件封装，心智负担最低（注意不要在 `<Layout>` 子组件内使用 Hooks 或类组件）。
+- **想给常用基础原语提供跨宿主简写，且不需要在 JSON IR 中保留高层语义**：抽象为 Sugar，并在规范化期展开为等价 Kernel 原语。
+- **需要沉淀可序列化、跨 React / Vanilla / JSON 复用的高层组件**（如图表、表格、领域图块，并希望享受独立缓存与扩展注册）：定义为 Tier 2 Composite。
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
     {
-      title: '复合编译',
-      description: '继续查看 Core 内部的试算隔离、结果重放与资源合并',
+      title: '复合组件编译（Core）',
+      description: '了解 @retikz/core 如何解析 Composite 定义、隔离作用域并执行下沉。',
       url: '/kernel/packages/core/composite',
     },
     {
-      title: '文字度量',
-      description: '理解标题尺寸如何进入布局计算',
-      url: '/kernel/components/runtime-mechanics/text-metrics',
+      title: '执行 / 复合求值（Reconciler）',
+      description: '查看 Reconciler 在执行阶段如何调度 Composite 求值与输入绑定。',
+      url: '/kernel/packages/reconciler/execute-composite',
     },
     {
-      title: '编译产物',
-      description: '区分 Scene、布局边界与附属产物',
-      url: '/kernel/packages/core/compilation-output',
+      title: '增量 / 复合复用（Reconciler）',
+      description: '深入 Weave 增量模式下 Composite 子树的复用条件与失效边界。',
+      url: '/kernel/packages/reconciler/weave-composite-reuse',
+    },
+    {
+      title: '定义与注册表（Core）',
+      description: '了解 Composite 与其他扩展能力共用的统一定义与注册契约。',
+      url: '/kernel/packages/core/definitions',
+    },
+    {
+      title: 'React 适配原理',
+      description: '查看 React 宿主如何收集嵌套组件贡献并交接给 Vanilla 运行时。',
+      url: '/kernel/packages/react/mechanism',
     },
   ]}
 />

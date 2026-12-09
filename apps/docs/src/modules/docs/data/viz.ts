@@ -18,19 +18,19 @@ export const vizSection: Array<Section> = [
     pages: [
       {
         id: 'introduction',
-        label: 'viz.dataIntroduction',
+        label: 'common.introduction',
         difficulty: DocDifficulty.Beginner,
         meta: { pageType: 'entry', audience: 'user', capability: 'data.introduction', sourceOfTruth: 'runtime' },
       },
       {
         id: 'get-start',
-        label: 'viz.dataGetStart',
+        label: 'common.getStart',
         difficulty: DocDifficulty.Beginner,
         meta: { pageType: 'entry', audience: 'user', capability: 'data.get-start', sourceOfTruth: 'runtime' },
       },
       {
         id: 'changelog',
-        label: 'viz.changelog',
+        label: 'common.changelog',
         children: [
           { id: 'v0-2', label: 'viz.changelogV02' },
           { id: 'v0-1', label: 'viz.changelogV01' },
@@ -70,7 +70,7 @@ export const vizSection: Array<Section> = [
               sourceOfTruth: 'runtime',
             },
           },
-          { id: 'reference', label: 'viz.dataModelApiReference' },
+          { id: 'reference', label: 'common.apiReference' },
         ],
       },
       {
@@ -103,7 +103,7 @@ export const vizSection: Array<Section> = [
             },
           },
 
-          { id: 'reference', label: 'viz.dataTransformReference' },
+          { id: 'reference', label: 'common.apiReference' },
         ],
       },
       {
@@ -124,7 +124,7 @@ export const vizSection: Array<Section> = [
             difficulty: DocDifficulty.Advanced,
             meta: extensionGuide('data.scale.custom'),
           },
-          { id: 'reference', label: 'viz.dataScaleReference' },
+          { id: 'reference', label: 'common.apiReference' },
         ],
       },
       {
@@ -286,7 +286,7 @@ export const vizSection: Array<Section> = [
       },
       {
         id: 'reference',
-        label: 'viz.tableReference',
+        label: 'common.apiReference',
         children: [
           { id: 'contract-detail', label: 'viz.tableReferenceContractDetail' },
           { id: 'contract-table', label: 'viz.tableReferenceContractTable' },
@@ -297,7 +297,7 @@ export const vizSection: Array<Section> = [
       },
       {
         id: 'changelog',
-        label: 'viz.changelog',
+        label: 'common.changelog',
         children: [{ id: 'v0-1', label: 'viz.changelogV01' }],
         meta: {
           pageType: 'release',
@@ -315,19 +315,19 @@ export const vizSection: Array<Section> = [
     pages: [
       {
         id: 'introduction',
-        label: 'viz.chartIntroduction',
+        label: 'common.introduction',
         difficulty: DocDifficulty.Beginner,
         meta: { pageType: 'entry', audience: 'user', capability: 'chart.introduction', sourceOfTruth: 'runtime' },
       },
       {
         id: 'get-start',
-        label: 'viz.chartGetStart',
+        label: 'common.getStart',
         difficulty: DocDifficulty.Beginner,
         meta: { pageType: 'entry', audience: 'user', capability: 'chart.get-start', sourceOfTruth: 'runtime' },
       },
       {
         id: 'design',
-        label: 'viz.chartDesign',
+        label: 'common.designPhilosophy',
         children: [
           { id: 'encapsulation', label: 'viz.chartDesignEncapsulation', difficulty: DocDifficulty.Beginner },
           { id: 'data-model', label: 'viz.chartDesignDataModel', difficulty: DocDifficulty.Beginner },
@@ -341,7 +341,7 @@ export const vizSection: Array<Section> = [
       },
       {
         id: 'changelog',
-        label: 'viz.changelog',
+        label: 'common.changelog',
         children: [{ id: 'v0-1', label: 'viz.changelogV01' }],
         meta: {
           pageType: 'release',
@@ -353,7 +353,7 @@ export const vizSection: Array<Section> = [
       {
         id: 'points',
         label: 'viz.chartScatterPoints',
-        sidebarGroup: 'viz.chartComponents',
+        sidebarGroup: 'common.components',
         icon: 'chart-scatter',
         children: [
           {
@@ -446,7 +446,7 @@ export const vizSection: Array<Section> = [
         id: 'lines',
         label: 'viz.chartLines',
         icon: 'chart-paths',
-        sidebarGroup: 'viz.chartComponents',
+        sidebarGroup: 'common.components',
         children: [
           {
             id: 'line',
@@ -480,7 +480,7 @@ export const vizSection: Array<Section> = [
       {
         id: 'model',
         label: 'viz.chartModel',
-        sidebarGroup: 'viz.chartInternals',
+        sidebarGroup: 'common.internals',
         children: [
           { id: 'general-structure', label: 'viz.chartModelGeneralStructure', difficulty: DocDifficulty.Advanced },
           { id: 'core-structure', label: 'viz.chartModelCoreStructure', difficulty: DocDifficulty.Advanced },
@@ -502,19 +502,19 @@ export const vizSection: Array<Section> = [
     pages: [
       {
         id: 'introduction',
-        label: 'viz.plotIntroduction',
+        label: 'common.introduction',
         difficulty: DocDifficulty.Beginner,
         meta: { pageType: 'entry', audience: 'user', capability: 'plot.introduction', sourceOfTruth: 'runtime' },
       },
       {
         id: 'get-start',
-        label: 'viz.plotGetStart',
+        label: 'common.getStart',
         difficulty: DocDifficulty.Beginner,
         meta: { pageType: 'entry', audience: 'user', capability: 'plot.get-start', sourceOfTruth: 'runtime' },
       },
       {
         id: 'changelog',
-        label: 'viz.changelog',
+        label: 'common.changelog',
         children: [
           { id: 'v0-2', label: 'viz.changelogV02' },
           { id: 'v0-1', label: 'viz.changelogV01' },
@@ -541,7 +541,7 @@ export const vizSection: Array<Section> = [
           },
           {
             id: 'mechanism',
-            label: 'viz.grammarChannelMechanism',
+            label: 'common.implementation',
             difficulty: DocDifficulty.Internals,
             meta: {
               pageType: 'architecture',
@@ -550,7 +550,7 @@ export const vizSection: Array<Section> = [
               sourceOfTruth: 'runtime',
             },
           },
-          { id: 'reference', label: 'viz.grammarChannelReference' },
+          { id: 'reference', label: 'common.apiReference' },
         ],
       },
       {
@@ -584,7 +584,7 @@ export const vizSection: Array<Section> = [
         children: [
           { id: 'position', label: 'viz.grammarScalePosition', difficulty: DocDifficulty.Advanced },
           { id: 'mark-attributes', label: 'viz.grammarScaleAttributes', difficulty: DocDifficulty.Advanced },
-          { id: 'reference', label: 'viz.grammarScaleReference' },
+          { id: 'reference', label: 'common.apiReference' },
         ],
       },
       {
@@ -600,7 +600,7 @@ export const vizSection: Array<Section> = [
             difficulty: DocDifficulty.Advanced,
             meta: extensionGuide('plot.coordinate.extensions'),
           },
-          { id: 'reference', label: 'viz.grammarCoordinateReference' },
+          { id: 'reference', label: 'common.apiReference' },
         ],
       },
       {

@@ -41,7 +41,7 @@ rc 是公开 API 冻结后的验收窗口。目标是让外部用户能从 npm �
 - packaging：记录目标包、版本、环境、包管理器、框架版本。
 - 先看 `git status --short`，识别已有改动归属，不覆盖用户改动。
 
-发布组与包清单读取 scripts/release-groups.config.mjs 和 manifest，不维护静态副本。
+发布组与包清单读取 scripts/release-groups.config.js 和 manifest，不维护静态副本。
 
 ### Stage 2 实施
 

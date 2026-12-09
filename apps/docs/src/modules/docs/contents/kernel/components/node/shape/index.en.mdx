@@ -3,7 +3,7 @@ title: Node shapes
 description: Choose built-in Core node shapes and configure content sizing, corners, and anchors
 ---
 
-Building on [Usage](/kernel/components/node/usage), `shape` controls the visual outline, content sizing, and default connection boundary. Core includes rectangle, ellipse, and polygon; circle and diamond are presets of ellipse and polygon. For outlines alone, see [Path shape drawing](/library/standard/shape/circle-ellipse).
+Building on [Usage](/kernel/components/node/usage), `shape` controls the visual outline, content sizing, and default connection boundary. Core includes rectangle, ellipse, and polygon; circle and diamond are presets of ellipse and polygon. For standalone geometric outlines, see [Standard shape components](/library/standard/shape/circle-ellipse).
 
 ## Using this topic
 
@@ -88,7 +88,7 @@ The playground fixes the target rectangle at the origin. Adjust `cornerRadius` t
   defaultSourceFile="rectangle-node-connection-playground.preview.tsx"
 />
 
-Round corners with the top-level `cornerRadius`, or with `shape={{ type:'rectangle', params:{ cornerRadius } }}` (params win when both are present). See [Node geometry](/kernel/components/node/usage) for shared sizing, boundary, and anchor behavior.
+Round corners with the top-level `cornerRadius`, or with `shape={{ type:'rectangle', params:{ cornerRadius } }}` (params win when both are present). See [Node usage](/kernel/components/node/usage) for shared sizing, boundary, and anchor behavior.
 
 ### Shape options
 
@@ -108,7 +108,7 @@ Switch between `circle` and `ellipse` in the playground: the former is the isotr
   defaultSourceFile="circle-ellipse-node-connection-playground.preview.tsx"
 />
 
-The center and 8 directional anchors (`center` / `top` …) still apply. See [Node](/kernel/components/node/usage) for shared props such as `position` / `fill` / `padding` / `label`.
+The center and 8 directional anchors (`center` / `top` …) still apply. See [Node usage](/kernel/components/node/usage) for shared props such as `position` / `style.fill` / `layout.padding` / `label`.
 
 ### Shape options
 
@@ -129,7 +129,7 @@ The playground compares a hexagon with the `diamond` preset in one scene; the st
   defaultSourceFile="polygon-node-connection-playground.preview.tsx"
 />
 
-See [Node geometry](/kernel/components/node/usage) for shared sizing, boundary, and anchor behavior.
+See [Node usage](/kernel/components/node/usage) for shared sizing, boundary, and anchor behavior.
 
 ### Shape options
 

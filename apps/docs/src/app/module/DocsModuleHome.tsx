@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { cn } from '@/lib/utils';
 import type { ModuleLandingDemo } from '@/modules/docs/components';
-import { MODULE_LANDING_PREVIEW, ModuleLandingPage } from '@/modules/docs/components';
+import { MODULE_LANDING_PREVIEW } from '@/modules/docs/components/module-landing/constants';
+import { ModuleLandingPage } from '@/modules/docs/components/module-landing/ModuleLandingPage';
 import type { DocModuleId, I18nKey } from '@/modules/docs/data';
 import { modules } from '@/modules/docs/data';
 
@@ -105,10 +106,10 @@ const MODULE_HOME_CONFIGURATIONS: Record<DocModuleId, ModuleHomeConfiguration> =
         preview: { files: 'tex-formula-basics', size: 'md', ...MODULE_LANDING_PREVIEW },
       },
       {
-        id: 'inspect-node-geometry',
+        id: 'node-geometry',
         span: { columns: 1, rows: 1 },
-        location: ['kernel', 'packages', 'inspect', 'builtins'],
-        preview: { files: 'inspect-node-geometry', size: 'md', ...MODULE_LANDING_PREVIEW },
+        location: ['kernel', 'components', 'node', 'usage'],
+        preview: { files: 'node-geometry', size: 'md', ...MODULE_LANDING_PREVIEW },
       },
     ],
   },
@@ -251,7 +252,7 @@ const MODULE_HOME_CONFIGURATIONS: Record<DocModuleId, ModuleHomeConfiguration> =
       {
         id: 'coordinate-1d-composition',
         span: { columns: 4, rows: 2 },
-        location: ['viz', 'plot', 'coordinate', '1d'],
+        location: ['viz', 'plot', 'coordinate', 'dimension'],
         preview: { files: 'coordinate-1d-composition', size: 'md', ...MODULE_LANDING_PREVIEW },
       },
       {
