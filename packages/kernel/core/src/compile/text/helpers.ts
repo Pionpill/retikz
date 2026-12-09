@@ -4,6 +4,7 @@ import { DEG_TO_RAD, RAD_TO_DEG, normalizeDegrees } from '@retikz/math';
 import type { TextMeasurer } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { IRBoundaryLabel } from '../../schemas';
+import { estimateFallbackWidth } from './fallback-width';
 
 /** 默认字号，同时作为 preset 与 rem 的解析根字号 */
 export const DEFAULT_FONT_SIZE = 16;
@@ -49,7 +50,7 @@ export const calculateAlphabeticBaselineY = (input: InputAlphabeticBaseline): nu
 
 /**
  * 兜底文字度量
- * @description 基于平均字宽估算；非法字号会 throw
+ * @description 按参考字宽与字素估算前进量和基线；不查询系统字体。
  */
 export const fallbackMeasurer: TextMeasurer = (text, font) => {
   if (!Number.isFinite(font.size) || font.size < 0) {
@@ -60,8 +61,10 @@ export const fallbackMeasurer: TextMeasurer = (text, font) => {
   }
 
   return {
-    width: text.length * font.size * 0.55,
+    width: estimateFallbackWidth(text, font),
     height: font.size * 1.2,
+    ascent: font.size * ASCENT_FACTOR,
+    descent: font.size * DESCENT_FACTOR,
   };
 };
 

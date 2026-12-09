@@ -30,7 +30,9 @@ The default browser measurer uses the text’s explicit font family, then the co
 
 An explicit measurer takes precedence over environment detection. Without a browser or a usable Canvas context, the default measurer uses Core's `fallbackMeasurer`. Exceptions from custom measurers, invalid metrics and actual browser measurement failures are not silently replaced with estimates. Calling Core directly without a measurer also uses `fallbackMeasurer`.
 
-The fallback estimates width as `text.length × font.size × 0.55` and height as `font.size × 1.2`. It does not distinguish font family, weight or style. This allows compilation without a browser, but the result is not an exact measurement of the displayed font.
+The fallback uses fixed reference advances: `iiii` is narrower than `WWWW`, and spaces contribute to width. With the explicit generic family `monospace`, each printable ASCII character occupies 0.6em. A Han character, fullwidth punctuation mark or family emoji typically occupies 1em; a combining accent adds no width to its base letter. The estimate does not consult installed fonts or simulate weight or kerning.
+
+Estimated height is 1.2 times the font size, with ascent at 0.8 and descent at 0.2 times the font size. A vertically centered single line at 16px therefore has its baseline 4.8px below the node center.
 
 ## Content and nodes
 

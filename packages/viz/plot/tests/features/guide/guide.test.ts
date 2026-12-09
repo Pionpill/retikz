@@ -192,7 +192,7 @@ describe('lowerGuide（契约）', () => {
     const title = nodeByText(axisLayer as IRScope, 'Revenue');
 
     expect(title.rotate).toBe(90);
-    expect((title.position as [number, number])[0]).toBeCloseTo(7.3, 6);
+    expect((title.position as [number, number])[0]).toBeCloseTo(8.47, 6);
     expect((title.position as [number, number])[1]).toBe(135);
   });
 
@@ -204,7 +204,7 @@ describe('lowerGuide（契约）', () => {
     const title = nodeByText(axisLayer as IRScope, 'Revenue');
 
     expect(title.rotate).toBe(-90);
-    expect((title.position as [number, number])[0]).toBeCloseTo(472.7, 6);
+    expect((title.position as [number, number])[0]).toBeCloseTo(471.53, 6);
     expect((title.position as [number, number])[1]).toBe(135);
   });
 
@@ -381,16 +381,16 @@ describe('lowerGuide（契约）', () => {
     const top = nodeByText(axisLayer as IRScope, 'Top');
 
     expect(right.layout?.textAlign).toBe('start');
-    expect(right.position).toEqual([323.75, 200]);
+    expect(right.position).toEqual([310 + measureLabel(right, 10).width / 2, 200]);
     expect(diagonal.layout?.textAlign).toBe('start');
-    // Core 默认宽度为 14 × 10 × 0.55，行高为 12；矩形沿径向投影后与刻度间距相切
-    const diagonalRadius = 110 + (Math.cos(Math.PI / 6) * 77) / 2 + (Math.sin(Math.PI / 6) * 12) / 2;
+    const { width, height } = measureLabel(diagonal, 10);
+    const diagonalRadius = 110 + (Math.cos(Math.PI / 6) * width + Math.sin(Math.PI / 6) * height) / 2;
     expect((diagonal.position as [number, number])[0]).toBeCloseTo(200 + Math.cos(Math.PI / 6) * diagonalRadius, 6);
     expect((diagonal.position as [number, number])[1]).toBeCloseTo(200 + Math.sin(Math.PI / 6) * diagonalRadius, 6);
     expect(bottom.layout?.textAlign).toBe('middle');
     expect(bottom.position).toEqual([200, 316]);
     expect(left.layout?.textAlign).toBe('end');
-    expect(left.position).toEqual([79, 200]);
+    expect(left.position).toEqual([90 - measureLabel(left, 10).width / 2, 200]);
     expect(top.layout?.textAlign).toBe('middle');
     expect(top.position).toEqual([200, 84]);
   });
@@ -1059,7 +1059,7 @@ describe('lowerGuide（契约）', () => {
         tickLabels: { layout: { rotate: false, hide: { strategy: 'greedy', preserveEnds: true } } },
         grid: true,
       },
-      { ...ctx, xTicks: { values: [0, 1, 2, 3, 4], labels } },
+      { ...ctx, projectX: fakeScale(value => 40 + value * 22), xTicks: { values: [0, 1, 2, 3, 4], labels } },
     );
     const tickLabels = nodeChildren(axisLayer as IRScope).filter(node => labels.includes(String(node.text)));
 

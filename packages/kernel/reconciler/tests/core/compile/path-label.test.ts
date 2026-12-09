@@ -5,6 +5,7 @@ import { samplePathRoute, resolvePathLabelPlacement } from '../../../../core/src
 import type { GroupPrimitive, ScenePrimitive, TextPrimitive } from '../../../../core/src/contract';
 import type { IRScene } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
+import { fallbackLineCenterY } from '../../helpers/fallback-line';
 
 const findTextPrims = (prims: Array<ScenePrimitive>): Array<TextPrimitive> =>
   prims.filter((p): p is TextPrimitive => p.type === 'text');
@@ -19,11 +20,9 @@ const findLabelGroupPrim = (prims: Array<ScenePrimitive>): GroupPrimitive | unde
 
 // core 统一 emit alphabetic 基线，故按字体度量从基线 y 还原单行文本块视觉上/中/下边，
 // 用于验证 label 实际落点（与 baseline 编码方式解耦）
-const visualTop = (t: TextPrimitive): number => t.y - t.measuredHeight / 2;
+const visualTop = (t: TextPrimitive): number => fallbackLineCenterY(t) - t.measuredHeight / 2;
 
-const visualBottom = (t: TextPrimitive): number => t.y + t.measuredHeight / 2;
-
-const visualMiddle = (t: TextPrimitive): number => t.y;
+const visualBottom = (t: TextPrimitive): number => fallbackLineCenterY(t) + t.measuredHeight / 2;
 
 const linePathIR = (label: NonNullable<Parameters<typeof JSON.stringify>[0]>): IRScene => ({
   version: 1,
@@ -80,7 +79,7 @@ describe('path.label：stroke host label 几何', () => {
       }).scene;
       const label = findTextPrims(scene.primitives)[0];
       expect(label.x).toBeCloseTo(expected[0]);
-      expect(visualMiddle(label)).toBeCloseTo(expected[1]);
+      expect(fallbackLineCenterY(label)).toBeCloseTo(expected[1]);
     }
   });
 
@@ -104,7 +103,7 @@ describe('path.label：stroke host label 几何', () => {
     ).scene;
     const label = findTextPrims(scene.primitives)[0];
     expect(label.x).toBeCloseTo(50);
-    expect(visualMiddle(label)).toBeCloseTo(50);
+    expect(fallbackLineCenterY(label)).toBeCloseTo(50);
     expect(findLabelGroupPrim(scene.primitives)).toBeUndefined();
     expect(resolvePathLabelPlacement({ side: 'center', sloped: false }, true).interrupt).toBe(true);
   });
@@ -242,7 +241,7 @@ describe('step.label：line 段的 label 几何', () => {
     expect(t.align).toBe('middle');
     expect(t.baseline).toBe('alphabetic');
     expect(t.x).toBeLessThan(5);
-    expect(visualMiddle(t)).toBeCloseTo(0, 2);
+    expect(fallbackLineCenterY(t)).toBeCloseTo(0, 2);
   });
 
   it('side=right → align=start，垂直居中于中点，x 在中点右侧', () => {
@@ -252,7 +251,7 @@ describe('step.label：line 段的 label 几何', () => {
     expect(t.align).toBe('middle');
     expect(t.baseline).toBe('alphabetic');
     expect(t.x).toBeGreaterThan(5);
-    expect(visualMiddle(t)).toBeCloseTo(0, 2);
+    expect(fallbackLineCenterY(t)).toBeCloseTo(0, 2);
   });
 
   it('sloped=true → 外裹 group 旋转，水平段 angle=0', () => {
@@ -268,7 +267,7 @@ describe('step.label：line 段的 label 几何', () => {
 
     // 锚点不偏移：sloped 文本块底边落在采样点上（文字在线上方）
     expect(inner!.x).toBe(5);
-    expect(visualMiddle(inner!)).toBeCloseTo(0, 2);
+    expect(fallbackLineCenterY(inner!)).toBeCloseTo(0, 2);
   });
 
   it('sloped=true → 外裹 group 旋转，同时保留 side 定位', () => {
@@ -294,7 +293,7 @@ describe('step.label：line 段的 label 几何', () => {
     const inner = grp!.children.find((c): c is TextPrimitive => c.type === 'text');
 
     expect(inner).toBeDefined();
-    expect(visualMiddle(inner!)).toBeCloseTo(0, 2);
+    expect(fallbackLineCenterY(inner!)).toBeCloseTo(0, 2);
   });
 
   it('side distance 覆盖默认 top 偏移距离', () => {

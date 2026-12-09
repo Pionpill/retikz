@@ -13,7 +13,7 @@ A node must contain its text before satisfying shape and minimum-size constraint
 - **Content box**: the text box plus `padding` on each side
 - **Visual border**: the shape enclosing that content, with a size floor set by `minimumSize`
 
-In the browser, plain text is measured with Canvas `measureText` using its actual font, size, and weight, then wrapped to `maxTextWidth` (by word for Western text and by character for CJK). The text box uses the widest resulting line and a height of line count times `lineHeight` (1.2 times the font size by default), so it includes line spacing; glyph ascent and descent position the baseline. Without a browser measurer, average character widths provide an estimate. Formulas and mixed segments instead align baselines using each fragment's metrics.
+In the browser, plain text is measured with Canvas `measureText` using its actual font, size, and weight, then wrapped to `maxTextWidth` (by word for Western text and by character for CJK). The text box uses the widest resulting line and a height of line count times `lineHeight` (1.2 times the font size by default), so it includes line spacing; glyph ascent and descent position the baseline. Without a browser measurer, the default estimate uses reference advances for English and fullwidth advances for Han characters. Formulas and mixed segments instead align baselines using each fragment's metrics.
 
 Follow the same Hello node below. Padding enlarges the middle border; adding the label on the right leaves that border unchanged.
 
