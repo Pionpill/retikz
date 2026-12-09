@@ -29,4 +29,4 @@
 
 - **通用原则**：默认中性色组织全图，强调色只聚焦核心机制或对比，同一对象跨图保持同色；卡片优先短标题（14px）+ 一行次要说明或准确源码标识符（12–13px `gray`），不塞三行以上大卡片。
 - **响应式与尺寸**：根容器设 `style={{ maxWidth: '100%', height: 'auto' }}`，收紧多余空白；`mode="simple"` 按图自然高度展示，不设 `size`。
-- **视觉核验**：在桌面约 1440px（必要时加窄屏）及明暗主题下核对 `zh` / `en` 渲染（无横向滚动、重叠、裁切、跨线或失衡空白）；可用 [check-figure-preview.mjs](../scripts/check-figure-preview.mjs) 批量截屏（输出到被忽略的 `notes/reports/figure-preview/`）。未执行浏览器复核时必须显式说明。
+- **视觉核验**：在桌面约 1440px（必要时加窄屏）及明暗主题下核对 `zh` / `en` 渲染（无横向滚动、重叠、裁切、跨线或失衡空白）；可用 [check-figure-preview.js](../scripts/check-figure-preview.js) 批量截屏（输出到被忽略的 `notes/reports/figure-preview/`）。未执行浏览器复核时必须显式说明。

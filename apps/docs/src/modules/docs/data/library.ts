@@ -8,11 +8,11 @@ export const librarySection: Array<Section> = [
     navigationDescription: 'library.extensionNavigationDescription',
     document: true,
     pages: [
-      { id: 'introduction', label: 'library.introduction', difficulty: 'beginner' },
-      { id: 'get-start', label: 'library.getStart', difficulty: 'beginner' },
+      { id: 'introduction', label: 'common.introduction', difficulty: 'beginner' },
+      { id: 'get-start', label: 'common.getStart', difficulty: 'beginner' },
       {
         id: 'changelog',
-        label: 'library.changelog',
+        label: 'common.changelog',
         children: [{ id: 'v0-1', label: 'library.changelogV01' }],
         meta: { pageType: 'release', audience: 'user', capability: 'extension.release', sourceOfTruth: 'changelog' },
       },
@@ -26,7 +26,7 @@ export const librarySection: Array<Section> = [
           capability: 'extension.shape',
           sourceOfTruth: 'runtime',
         },
-        sidebarGroup: 'library.components',
+        sidebarGroup: 'common.components',
       },
       {
         id: 'arrow',
@@ -38,7 +38,7 @@ export const librarySection: Array<Section> = [
           capability: 'extension.arrow',
           sourceOfTruth: 'runtime',
         },
-        sidebarGroup: 'library.components',
+        sidebarGroup: 'common.components',
       },
       {
         id: 'clip',
@@ -50,12 +50,12 @@ export const librarySection: Array<Section> = [
           capability: 'extension.clip',
           sourceOfTruth: 'runtime',
         },
-        sidebarGroup: 'library.components',
+        sidebarGroup: 'common.components',
       },
       {
         id: 'ribbon',
         label: 'library.extensionRibbon',
-        sidebarGroup: 'library.components',
+        sidebarGroup: 'common.components',
         meta: {
           pageType: 'group',
           audience: 'user',
@@ -63,11 +63,11 @@ export const librarySection: Array<Section> = [
           sourceOfTruth: 'docs',
         },
         children: [
-          { id: 'usage', label: 'library.extensionRibbonBasicUsage', difficulty: 'beginner' },
-          { id: 'extended', label: 'library.extensionRibbonExtendedUsage', difficulty: 'beginner' },
+          { id: 'usage', label: 'common.basicUsage', difficulty: 'beginner' },
+          { id: 'extended', label: 'common.extendedUsage', difficulty: 'beginner' },
           {
             id: 'custom',
-            label: 'library.extensionRibbonCustomUsage',
+            label: 'common.customUsage',
             difficulty: 'advanced',
             meta: {
               pageType: 'extension',
@@ -76,10 +76,10 @@ export const librarySection: Array<Section> = [
               sourceOfTruth: 'runtime',
             },
           },
-          { id: 'mechanism', label: 'schematic.mechanism', difficulty: 'internals' },
+          { id: 'mechanism', label: 'common.implementation', difficulty: 'internals' },
           {
             id: 'reference',
-            label: 'schematic.apiReference',
+            label: 'common.apiReference',
             meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
           },
         ],
@@ -101,23 +101,23 @@ export const librarySection: Array<Section> = [
     pages: [
       {
         id: 'introduction',
-        label: 'library.standardIntroduction',
+        label: 'common.introduction',
         difficulty: 'beginner',
       },
       {
         id: 'get-start',
-        label: 'library.getStart',
+        label: 'common.getStart',
         difficulty: 'beginner',
       },
       {
         id: 'design',
-        label: 'library.design',
+        label: 'common.designPhilosophy',
         difficulty: 'beginner',
         meta: { pageType: 'concept', audience: 'user', sourceOfTruth: 'runtime' },
       },
       {
         id: 'changelog',
-        label: 'library.changelog',
+        label: 'common.changelog',
         children: [
           {
             id: 'v0-1',
@@ -134,7 +134,7 @@ export const librarySection: Array<Section> = [
       {
         id: 'shape',
         label: 'library.standardShapes',
-        sidebarGroup: 'library.components',
+        sidebarGroup: 'common.components',
         meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
         children: [
           {
@@ -167,17 +167,17 @@ export const librarySection: Array<Section> = [
       {
         id: 'block',
         label: 'library.standardBlocks',
-        sidebarGroup: 'library.components',
+        sidebarGroup: 'common.components',
         meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
         children: [
-          { id: 'custom', label: 'schematic.customUsage', difficulty: 'advanced' },
-          { id: 'reference', label: 'schematic.apiReference' },
+          { id: 'custom', label: 'common.customUsage', difficulty: 'advanced' },
+          { id: 'reference', label: 'common.apiReference' },
         ],
       },
       {
         id: 'collection',
         label: 'library.standardCollections',
-        sidebarGroup: 'library.components',
+        sidebarGroup: 'common.components',
         meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
         children: [
           { id: 'array', label: 'library.standardArray', difficulty: 'beginner' },
@@ -187,13 +187,13 @@ export const librarySection: Array<Section> = [
           { id: 'queue', label: 'library.standardQueue', difficulty: 'beginner' },
           { id: 'chain', label: 'library.standardChain', difficulty: 'beginner' },
           { id: 'tree', label: 'library.standardTree', difficulty: 'beginner' },
-          { id: 'mechanism', label: 'library.standardCollectionMechanism', difficulty: 'internals' },
+          { id: 'mechanism', label: 'common.implementation', difficulty: 'internals' },
         ],
       },
       {
         id: 'presentation',
         label: 'library.standardPresentation',
-        sidebarGroup: 'library.components',
+        sidebarGroup: 'common.components',
         meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
         children: [
           {
@@ -232,23 +232,23 @@ export const librarySection: Array<Section> = [
     pages: [
       {
         id: 'introduction',
-        label: 'library.introduction',
+        label: 'common.introduction',
         difficulty: 'beginner',
       },
       {
         id: 'get-start',
-        label: 'library.getStart',
+        label: 'common.getStart',
         difficulty: 'beginner',
       },
       {
         id: 'design',
-        label: 'library.design',
+        label: 'common.designPhilosophy',
         difficulty: 'beginner',
         meta: { pageType: 'concept', audience: 'user', sourceOfTruth: 'runtime' },
       },
       {
         id: 'changelog',
-        label: 'library.changelog',
+        label: 'common.changelog',
         children: [
           {
             id: 'v0-1',
@@ -265,15 +265,15 @@ export const librarySection: Array<Section> = [
       {
         id: 'flex-layout',
         label: 'library.flexLayout',
-        sidebarGroup: 'library.components',
+        sidebarGroup: 'common.components',
         meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
         children: [
           { id: 'usage', label: 'schematic.basicUsage', difficulty: 'beginner' },
           { id: 'extended', label: 'schematic.extensionUsage', difficulty: 'advanced' },
-          { id: 'mechanism', label: 'schematic.mechanism', difficulty: 'internals' },
+          { id: 'mechanism', label: 'common.implementation', difficulty: 'internals' },
           {
             id: 'reference',
-            label: 'schematic.apiReference',
+            label: 'common.apiReference',
             meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
           },
         ],
@@ -281,15 +281,15 @@ export const librarySection: Array<Section> = [
       {
         id: 'grid-layout',
         label: 'library.gridLayout',
-        sidebarGroup: 'library.components',
+        sidebarGroup: 'common.components',
         meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
         children: [
           { id: 'usage', label: 'schematic.basicUsage', difficulty: 'beginner' },
           { id: 'extended', label: 'schematic.extensionUsage', difficulty: 'advanced' },
-          { id: 'mechanism', label: 'schematic.mechanism', difficulty: 'internals' },
+          { id: 'mechanism', label: 'common.implementation', difficulty: 'internals' },
           {
             id: 'reference',
-            label: 'schematic.apiReference',
+            label: 'common.apiReference',
             meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
           },
         ],
@@ -297,15 +297,15 @@ export const librarySection: Array<Section> = [
       {
         id: 'overlay-layout',
         label: 'library.overlayLayout',
-        sidebarGroup: 'library.components',
+        sidebarGroup: 'common.components',
         meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
         children: [
           { id: 'usage', label: 'schematic.basicUsage', difficulty: 'beginner' },
           { id: 'extended', label: 'schematic.extensionUsage', difficulty: 'advanced' },
-          { id: 'mechanism', label: 'schematic.mechanism', difficulty: 'internals' },
+          { id: 'mechanism', label: 'common.implementation', difficulty: 'internals' },
           {
             id: 'reference',
-            label: 'schematic.apiReference',
+            label: 'common.apiReference',
             meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
           },
         ],

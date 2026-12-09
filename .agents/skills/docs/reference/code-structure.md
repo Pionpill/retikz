@@ -32,4 +32,5 @@ React 相关子目录按职责划分：
 
 - 场景内部可相邻导入或从本场景 barrel 导入；`components/`、`utils/`、`hooks/`、`context/`、`store/`、`commands/` 必须提供 `index.ts`，目录外只从 barrel 导入，不 deep import 私有子文件。
 - 模块外消费走拥有者 barrel，遵循 [导入导出](../../standard/organization/imports-exports.md)；不从 `components/shared` 转手 export docs-only 内容。
+- 模块为首屏依赖提供轻量公开入口，不经统一入口静态引入按需加载的工具。
 - 移动文件后同步更新 tests、scripts、MDX imports、glob key 与文档路径说明。

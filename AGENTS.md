@@ -68,6 +68,7 @@ retikz 是受 LaTeX TikZ 启发的 TypeScript 绘图库：用组件或 JSON IR �
 ## 文件与依赖
 
 - 文本文件统一 UTF-8 读写。PowerShell、脚本或编辑器写中文文档、JSDoc、MDX、skill 内容时必须显式指定 UTF-8。
+- JavaScript 脚本使用 `.js`，由所属包的 `"type": "module"` 按 ESM 加载；脚本及文档示例使用 `import` / `export`，不用 CommonJS（`require` / `module.exports` / `createRequire`）。
 - 共享依赖版本统一写在 `pnpm-workspace.yaml` 的 `catalog:`；子包 `package.json` 使用 `"catalog:"`，不要硬编码重复版本。
 - React / React-DOM 对库包是 peerDependencies，本地开发再通过 devDependencies 走 catalog。
 

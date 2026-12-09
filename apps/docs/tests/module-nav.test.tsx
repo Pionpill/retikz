@@ -23,11 +23,11 @@ vi.mock('react-i18next', async importOriginal => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: undefined } }),
 }));
 
-vi.mock('@/modules/docs/ai-chat', () => ({
+vi.mock('@/modules/docs/ai-chat/AiChatTrigger', () => ({
   AiChatTrigger: () => <button type="button">AI</button>,
 }));
 
-vi.mock('@/modules/docs/components', () => ({
+vi.mock('@/modules/docs/components/docs-search/DocsSearch', () => ({
   DocsSearch: () => <button type="button">Search</button>,
 }));
 
@@ -275,7 +275,7 @@ describe('<SectionNav>', () => {
 
     expect(getLinkLabel(packages)).toBe('kernel.packages');
     expect(packages?.getAttribute('aria-label')).toBe(`kernel.packages ${corePackage.version}`);
-    expect(getLinkLabel(components)).toBe('kernel.components');
+    expect(getLinkLabel(components)).toBe('common.components');
     expect(components?.getAttribute('aria-label')).toBeNull();
   });
 
@@ -291,7 +291,7 @@ describe('<SectionNav>', () => {
 
     const links = Array.from(container.querySelectorAll<HTMLAnchorElement>('a'));
 
-    expect(links.map(link => getLinkLabel(link))).toEqual(['kernel.components', 'kernel.packages', 'kernel.gallery']);
+    expect(links.map(link => getLinkLabel(link))).toEqual(['common.components', 'kernel.packages', 'kernel.gallery']);
     expect(links.map(link => link.getAttribute('href'))).toEqual([
       '/kernel/components',
       '/kernel/packages',

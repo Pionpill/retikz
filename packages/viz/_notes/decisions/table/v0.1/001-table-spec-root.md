@@ -55,8 +55,8 @@ type IRTable = {
 
 package scaffold 同时完成首阶段仓库治理接入；ADR-001 先以单成员建立 group，ADR-006 在 adapter package 出现的同一改动中扩成最终三成员，避免 release-group 配置引用尚不存在的 package：
 
-- `scripts/release-groups.config.mjs` 注册 feature group `table` 与 `@retikz/table`
-- `scripts/check-release-groups.test.mjs` 先验证 Table feature group；最终三包同组依赖测试由 ADR-006 扩展
+- `scripts/release-groups.config.js` 注册 feature group `table` 与 `@retikz/table`
+- `scripts/check-release-groups.test.js` 先验证 Table feature group；最终三包同组依赖测试由 ADR-006 扩展
 - `packages/viz/AGENTS.md` 与 `notes/architecture/capability-design.md` 从“未来 Table”更新为已建立的 Table 能力域、主责包与协作包
 
 理由：

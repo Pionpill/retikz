@@ -1,17 +1,21 @@
 import type { FC } from 'react';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
-import { AiChatPanel, useAiChatStore } from '@/modules/docs/ai-chat';
-import { SourcePanel } from '@/modules/docs/source-viewer';
+import { useAiChatStore } from '@/modules/docs/ai-chat/useAiChatStore';
 import type { ResolvedSourceViewerMode } from '@/modules/docs/store';
 import { useRightPanelStore } from '@/modules/docs/store';
 
 import { Header } from './header';
+
+const AiChatPanel = lazy(() => import('@/modules/docs/ai-chat/AiChatPanel').then(m => ({ default: m.AiChatPanel })));
+const SourcePanel = lazy(() =>
+  import('@/modules/docs/source-viewer/SourcePanel').then(m => ({ default: m.SourcePanel })),
+);
 
 const MIN_AI_PX = 320;
 
@@ -83,15 +87,17 @@ export const AppLayout: FC = () => {
                 className="overflow-x-clip! overflow-y-visible! min-w-0!"
               >
                 <div className="sticky top-14 h-[calc(100dvh-3.5rem)] min-w-0 max-w-full">
-                  {panel.kind === 'ai' ? (
-                    <AiChatPanel />
-                  ) : (
-                    <SourcePanel
-                      key={panel.source.path}
-                      source={panel.source}
-                      recommendedMode={recommendedSourceMode}
-                    />
-                  )}
+                  <Suspense fallback={null}>
+                    {panel.kind === 'ai' ? (
+                      <AiChatPanel />
+                    ) : (
+                      <SourcePanel
+                        key={panel.source.path}
+                        source={panel.source}
+                        recommendedMode={recommendedSourceMode}
+                      />
+                    )}
+                  </Suspense>
                 </div>
               </ResizablePanel>
             </>
@@ -112,9 +118,11 @@ export const AppLayout: FC = () => {
         >
           <DialogTitle className="sr-only">{t('sourceViewer.title')}</DialogTitle>
           <DialogDescription className="sr-only">{t('sourceViewer.description')}</DialogDescription>
-          {panel.kind === 'source' ? (
-            <SourcePanel key={panel.source.path} source={panel.source} recommendedMode={recommendedSourceMode} />
-          ) : null}
+          <Suspense fallback={null}>
+            {panel.kind === 'source' ? (
+              <SourcePanel key={panel.source.path} source={panel.source} recommendedMode={recommendedSourceMode} />
+            ) : null}
+          </Suspense>
         </DialogContent>
       </Dialog>
       {!isDesktop && (
@@ -138,11 +146,13 @@ export const AppLayout: FC = () => {
             <SheetDescription className="sr-only">
               {panel.kind === 'ai' ? t('ai.triggerHint') : t('sourceViewer.description')}
             </SheetDescription>
-            {panel.kind === 'ai' ? (
-              <AiChatPanel />
-            ) : panel.kind === 'source' ? (
-              <SourcePanel key={panel.source.path} source={panel.source} recommendedMode={recommendedSourceMode} />
-            ) : null}
+            <Suspense fallback={null}>
+              {panel.kind === 'ai' ? (
+                <AiChatPanel />
+              ) : panel.kind === 'source' ? (
+                <SourcePanel key={panel.source.path} source={panel.source} recommendedMode={recommendedSourceMode} />
+              ) : null}
+            </Suspense>
           </SheetContent>
         </Sheet>
       )}

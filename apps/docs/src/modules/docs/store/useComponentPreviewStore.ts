@@ -2,8 +2,8 @@ import type { AnimationMode } from '@retikz/react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import type { PreviewThemeName } from '@/modules/docs/components/component-preview/theme';
-import { PreviewTheme } from '@/modules/docs/components/component-preview/theme';
+import type { PreviewThemeName } from '@/modules/docs/components/component-preview/theme/constants';
+import { PreviewTheme } from '@/modules/docs/components/component-preview/theme/constants';
 import type { PreviewThemeMode } from '@/modules/docs/components/component-preview/types';
 
 /** ComponentPreview 全局开关 */

@@ -16,7 +16,7 @@ const kernelDemos: Array<ModuleLandingLayoutDemo> = [
   { id: 'math-bounds', span: { columns: 1, rows: 1 } },
   { id: 'math-curve', span: { columns: 2, rows: 1 } },
   { id: 'tex-formulas', span: { columns: 3, rows: 1 } },
-  { id: 'inspect-node-geometry', span: { columns: 1, rows: 1 } },
+  { id: 'node-geometry', span: { columns: 1, rows: 1 } },
 ];
 
 describe('resolveModuleLandingPlacements', () => {

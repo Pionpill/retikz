@@ -3,7 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { releaseGroups } from './release-groups.config.mjs';
+import { releaseGroups } from './release-groups.config.js';
 
 const dependencyFields = ['dependencies', 'peerDependencies', 'optionalDependencies'];
 
@@ -206,7 +206,7 @@ function validateReleaseGroupMetadata({ manifest, packageToGroup, releaseGroupsC
   const expectedGroupName = packageToGroup.get(manifest.name);
 
   if (!expectedGroupName) {
-    diagnostics.push(`${manifest.name} is not declared in release-groups.config.mjs`);
+    diagnostics.push(`${manifest.name} is not declared in release-groups.config.js`);
     return diagnostics;
   }
 
@@ -268,15 +268,13 @@ function validateGroupVersions({ packageRecords, packageToGroup }) {
   return diagnostics;
 }
 
-function validateDependencyPolicy({ manifest, packageToGroup, releaseGroupsConfig }) {
+function validateDependencyPolicy({ manifest, packageToGroup }) {
   const diagnostics = [];
   const sourceGroupName = packageToGroup.get(manifest.name);
 
   if (!sourceGroupName) {
     return diagnostics;
   }
-
-  const sourceGroup = releaseGroupsConfig[sourceGroupName];
 
   for (const dependency of getWorkspaceDependencies(manifest)) {
     const targetGroupName = packageToGroup.get(dependency.name);
@@ -285,7 +283,6 @@ function validateDependencyPolicy({ manifest, packageToGroup, releaseGroupsConfi
       continue;
     }
 
-    const targetGroup = releaseGroupsConfig[targetGroupName];
     const expectedRange = sourceGroupName === targetGroupName ? 'workspace:*' : 'workspace:^';
 
     if (dependency.range !== expectedRange) {
@@ -444,7 +441,6 @@ export function validateReleaseGroupPackages({ releaseGroups: releaseGroupsConfi
       ...validateDependencyPolicy({
         manifest: record.manifest,
         packageToGroup,
-        releaseGroupsConfig,
       }),
       ...validateEsmPublishContract(record.manifest),
     );

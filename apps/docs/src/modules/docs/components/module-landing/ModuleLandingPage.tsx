@@ -7,7 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
 import type { ComponentPreviewProps } from '../component-preview';
-import { ComponentPreview, DemoLocationContext } from '../component-preview';
+import { ComponentPreview } from '../component-preview/ComponentPreview';
+import { DemoLocationContext } from '../component-preview/context/useDemoLocationContext';
 import { resolveModuleLandingPlacements } from './utils';
 import type { ModuleLandingLayoutDemo } from './utils';
 

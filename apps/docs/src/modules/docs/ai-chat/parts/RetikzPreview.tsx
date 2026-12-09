@@ -8,8 +8,8 @@ import { cloneElement, Component as ReactComponent, isValidElement, useMemo, use
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
-import { parseRetikzJsx } from '@/lib';
 import { cn } from '@/lib';
+import { parseRetikzJsx } from '@/lib/jsx-to-ir';
 import type { ComponentRenderSource } from '@/modules/docs/components';
 import { CodeBlock, ComponentPreviewCard, formatIR } from '@/modules/docs/components';
 

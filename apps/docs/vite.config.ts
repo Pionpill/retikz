@@ -10,6 +10,7 @@ import { defineConfig } from 'vitest/config';
 import { createRetikzDevPlugin } from '../../config/vite/dev-plugin';
 import { resolveDocsPort } from '../dev-port';
 import { writeLlmsTxt } from './scripts/gen-llms-txt';
+import { searchIndexPlugin } from './scripts/search-index-plugin';
 
 const repoRoot = path.resolve(__dirname, '../..');
 
@@ -89,6 +90,7 @@ export default defineConfig(({ command, mode }) => ({
   base: command === 'build' ? '/retikz/' : '/',
   plugins: [
     createRetikzDevPlugin(),
+    searchIndexPlugin(__dirname),
     localSourcePlugin(),
     react(),
     tailwindcss(),

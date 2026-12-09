@@ -106,7 +106,7 @@ const isMainModule = process.argv[1] !== undefined && path.resolve(process.argv[
 if (isMainModule) {
   const args = new Set(process.argv.slice(2));
   if ([...args].some(arg => arg !== '--changed')) {
-    console.error('Usage: node scripts/check-deprecations.mjs [--changed]');
+    console.error('Usage: node scripts/check-deprecations.js [--changed]');
     process.exitCode = 1;
   } else {
     process.exitCode = runDeprecationCheck({ changed: args.has('--changed') });

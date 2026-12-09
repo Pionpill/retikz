@@ -5,8 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { readPackageRecords } from './check-release-groups.mjs';
-import { releaseGroups } from './release-groups.config.mjs';
+import { readPackageRecords } from './check-release-groups.js';
+import { releaseGroups } from './release-groups.config.js';
 
 const dependencyFields = ['dependencies', 'peerDependencies', 'optionalDependencies'];
 

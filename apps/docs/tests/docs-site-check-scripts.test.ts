@@ -16,16 +16,16 @@ describe('文档站点检查命令', () => {
     const rootPackage = readPackageJson(resolve(import.meta.dirname, '..', '..', '..', 'package.json'));
 
     expect(docsPackage.scripts).toMatchObject({
-      'check:static': 'node scripts/check-doc-static.mjs',
+      'check:static': 'node scripts/check-doc-static.js',
       'check:build': 'pnpm run build',
-      'check:runtime': 'node scripts/check-doc-runtime.mjs',
+      'check:runtime': 'node scripts/check-doc-runtime.js',
       'check:site': expect.any(String),
     });
     expect(rootPackage.scripts?.['check:docs']).toContain('@retikz/docs');
   });
 
   it('从 Docs 包目录运行静态检查器', () => {
-    const result = spawnSync(process.execPath, ['scripts/check-doc-static.mjs', '--scope', '__empty_scope__'], {
+    const result = spawnSync(process.execPath, ['scripts/check-doc-static.js', '--scope', '__empty_scope__'], {
       cwd: resolve(import.meta.dirname, '..'),
       encoding: 'utf8',
     });
@@ -45,7 +45,7 @@ describe('文档站点检查命令', () => {
   });
 
   it('检查生产文档清单而不是热重载开发服务器', () => {
-    const source = readFileSync(resolve(import.meta.dirname, '..', 'scripts/check-doc-runtime.mjs'), 'utf8');
+    const source = readFileSync(resolve(import.meta.dirname, '..', 'scripts/check-doc-runtime.js'), 'utf8');
 
     expect(source).toContain("import { preview } from 'vite'");
     expect(source).toContain("'dist', 'llms', 'manifest.json'");

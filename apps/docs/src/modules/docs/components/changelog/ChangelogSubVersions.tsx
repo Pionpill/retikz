@@ -1,7 +1,7 @@
 ﻿import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
-import { InlineMdx } from '@/modules/docs/components';
+import { InlineMdx } from '@/modules/docs/components/mdx-content/InlineMdx';
 import type { SubVersion } from '@/modules/docs/data';
 
 import { ChangelogItems } from './ChangelogItems';

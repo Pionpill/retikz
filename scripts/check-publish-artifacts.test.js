@@ -15,8 +15,8 @@ import {
   validatePackedDependencyRanges,
   validatePackedFiles,
   validatePackedManifestContract,
-} from './check-publish-artifacts.mjs';
-import { releaseGroups } from './release-groups.config.mjs';
+} from './check-publish-artifacts.js';
+import { releaseGroups } from './release-groups.config.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 

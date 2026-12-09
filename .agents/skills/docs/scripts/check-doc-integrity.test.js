@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { auditDocs } from './check-doc-integrity.mjs';
+import { auditDocs } from './check-doc-integrity.js';
 
 const createFixture = async () => {
   const repoRoot = await mkdtemp(path.join(tmpdir(), 'retikz-doc-integrity-'));

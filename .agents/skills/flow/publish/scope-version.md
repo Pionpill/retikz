@@ -1,6 +1,6 @@
 # 发布范围与版本
 
-读取 scripts/release-groups.config.mjs；包 manifest 的 retikz.domain / releaseGroup / layer / publishable 必须一致，运行 pnpm run check:release-groups 核验。配置或 manifest 不一致时先报告并对齐，不猜测发布组。private apps 不发布。
+读取 scripts/release-groups.config.js；包 manifest 的 retikz.domain / releaseGroup / layer / publishable 必须一致，运行 pnpm run check:release-groups 核验。配置或 manifest 不一致时先报告并对齐，不猜测发布组。private apps 不发布。
 
 同组所有 publishable 包 lockstep 同版本、同次发布，按配置依赖顺序执行；不同组版本独立，目录不等于发布单元。
 
@@ -9,7 +9,7 @@
 - Kernel 统一使用 `kernel-v<version>`，发布组配置中的全部 Kernel 包共享一个 tag。
 - 其他发布单元使用主包名作为 tag 前缀：去掉 `@retikz/` scope 后写成 `<main-package>-v<version>`，例如 Plot 使用 `plot-v<version>`、Standard 使用 `standard-v<version>`。不得再叠加 domain 或其他分组前缀。
 - 主包及其 React / Vanilla 适配包共享一个 tag；不得为 `plot-react`、`plot-vanilla` 等适配包分别打 tag。
-- tag 必须对应 `scripts/release-groups.config.mjs` 中完整的发布单元；只有 `pnpm run check:release-groups` 通过后才能创建。
+- tag 必须对应 `scripts/release-groups.config.js` 中完整的发布单元；只有 `pnpm run check:release-groups` 通过后才能创建。
 - 历史 Kernel 裸 `v<version>` tag 保持原样，不得迁移或补打同版本前缀 tag；新版本从本规范生效后改用 `kernel-v<version>`。
 - 必须创建 annotated tag：`git tag -a <tag-prefix>-v<version> -m "<tag-prefix> <version>"`，不得创建 lightweight tag。
 - tag 只指向已提交且工作树干净的发布提交；创建前确认组内版本、npm registry 连续性，以及本地和远端均不存在同名 tag。

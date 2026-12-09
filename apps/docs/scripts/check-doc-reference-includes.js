@@ -43,7 +43,7 @@ export const validateReferenceIncludes = (errors, files, contentsRoot) => {
     const raw = readFileSync(file, 'utf8');
     const content = expandSource(raw, language, contentsRoot);
     const links = new Set([
-      ...[...content.matchAll(/\]\(([\/#][^)\s]+)\)/gu)].map(match => match[1]),
+      ...[...content.matchAll(/\]\(([/#][^)\s]+)\)/gu)].map(match => match[1]),
       ...[...content.matchAll(/url:\s*['"](\/[^'"]+)['"]/gu)].map(match => match[1]),
     ]);
     for (const link of links) {

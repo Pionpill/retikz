@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { collectTestBoundaryDiagnostics, formatTestBoundaryDiagnostic } from './check-test-boundaries.mjs';
+import { collectTestBoundaryDiagnostics, formatTestBoundaryDiagnostic } from './check-test-boundaries.js';
 
 const source = (filePath, content, tracked = true) => ({ content, filePath, tracked });
 

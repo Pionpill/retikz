@@ -88,7 +88,7 @@ const collectPreviewMetrics = preview => {
 /**
  * 在真实文档页中检查同一叙述图的中英文宽屏布局
  *
- * 通过 Codex Node REPL 导入本模块；该运行时提供 Playwright
+ * 可在 Node.js 或 Codex Node REPL 中导入此模块。
  */
 export const checkFigurePreview = async options => {
   const {

@@ -5,8 +5,8 @@ import {
   readPackageRecords,
   validateEsmPublishContract,
   validateReleaseGroupPackages,
-} from './check-release-groups.mjs';
-import { releaseGroups } from './release-groups.config.mjs';
+} from './check-release-groups.js';
+import { releaseGroups as configuredReleaseGroups } from './release-groups.config.js';
 
 const createRootPublishContract = () => ({
   type: 'module',
@@ -652,7 +652,7 @@ test('真正的功能依赖必须由其发布组直接声明', () => {
 });
 
 test('Foundation 属于 kernel 发布组且发布契约仅依赖 Zod', async () => {
-  assert.ok(releaseGroups.kernel.packages.includes('@retikz/foundation'));
+  assert.ok(configuredReleaseGroups.kernel.packages.includes('@retikz/foundation'));
 
   const packageRecords = await readPackageRecords();
   const foundationRecord = packageRecords.find(({ manifest }) => manifest.name === '@retikz/foundation');
@@ -665,14 +665,16 @@ test('Foundation 属于 kernel 发布组且发布契约仅依赖 Zod', async () 
   assert.deepEqual(foundationRecord.manifest.dependencies ?? {}, { zod: 'catalog:' });
   assert.deepEqual(foundationRecord.manifest.peerDependencies ?? {}, {});
 
-  const kernelRecords = packageRecords.filter(({ manifest }) => releaseGroups.kernel.packages.includes(manifest.name));
+  const kernelRecords = packageRecords.filter(({ manifest }) =>
+    configuredReleaseGroups.kernel.packages.includes(manifest.name),
+  );
 
-  assert.equal(kernelRecords.length, releaseGroups.kernel.packages.length);
+  assert.equal(kernelRecords.length, configuredReleaseGroups.kernel.packages.length);
   assert.ok(kernelRecords.every(({ manifest }) => manifest.version === foundationRecord.manifest.version));
 });
 
 test('Diagram 是 Graph 之上的 Schematic 功能发布组', async () => {
-  assert.deepEqual(releaseGroups.diagram, {
+  assert.deepEqual(configuredReleaseGroups.diagram, {
     domain: 'schematic',
     kind: 'feature',
     packages: ['@retikz/diagram', '@retikz/diagram-react', '@retikz/diagram-vanilla'],
@@ -680,7 +682,7 @@ test('Diagram 是 Graph 之上的 Schematic 功能发布组', async () => {
 
   const packageRecords = await readPackageRecords();
   const diagramRecords = packageRecords.filter(({ manifest }) =>
-    releaseGroups.diagram.packages.includes(manifest.name),
+    configuredReleaseGroups.diagram.packages.includes(manifest.name),
   );
 
   assert.deepEqual(diagramRecords.map(({ manifest }) => manifest.name).sort(), [

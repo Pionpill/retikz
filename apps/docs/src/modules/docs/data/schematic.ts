@@ -10,25 +10,25 @@ export const schematicSection: Array<Section> = [
     pages: [
       {
         id: 'introduction',
-        label: 'schematic.introduction',
+        label: 'common.introduction',
         difficulty: DocDifficulty.Beginner,
         meta: { pageType: 'entry', audience: 'user', sourceOfTruth: 'runtime' },
       },
       {
         id: 'get-start',
-        label: 'schematic.getStart',
+        label: 'common.getStart',
         difficulty: DocDifficulty.Beginner,
         meta: { pageType: 'entry', audience: 'user', sourceOfTruth: 'runtime' },
       },
       {
         id: 'design',
-        label: 'schematic.design',
+        label: 'common.designPhilosophy',
         difficulty: DocDifficulty.Beginner,
         meta: { pageType: 'concept', audience: 'user', sourceOfTruth: 'runtime' },
       },
       {
         id: 'changelog',
-        label: 'schematic.changelog',
+        label: 'common.changelog',
         children: [{ id: 'v0-1', label: 'schematic.changelogV01' }],
         meta: {
           pageType: 'release',
@@ -40,13 +40,13 @@ export const schematicSection: Array<Section> = [
       {
         id: 'entity',
         label: 'schematic.entity',
-        sidebarGroup: 'schematic.components',
+        sidebarGroup: 'common.components',
         meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'runtime' },
         children: [
           { id: 'usage', label: 'schematic.basicUsage', difficulty: DocDifficulty.Beginner },
           {
             id: 'custom',
-            label: 'schematic.customUsage',
+            label: 'common.customUsage',
             difficulty: DocDifficulty.Advanced,
             meta: {
               pageType: 'extension',
@@ -57,13 +57,13 @@ export const schematicSection: Array<Section> = [
           },
           {
             id: 'mechanism',
-            label: 'schematic.mechanism',
+            label: 'common.implementation',
             difficulty: DocDifficulty.Internals,
             meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
           },
           {
             id: 'reference',
-            label: 'schematic.apiReference',
+            label: 'common.apiReference',
             meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
           },
         ],
@@ -71,13 +71,13 @@ export const schematicSection: Array<Section> = [
       {
         id: 'relation',
         label: 'schematic.relation',
-        sidebarGroup: 'schematic.components',
+        sidebarGroup: 'common.components',
         meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'runtime' },
         children: [
           { id: 'usage', label: 'schematic.basicUsage', difficulty: DocDifficulty.Beginner },
           {
             id: 'custom',
-            label: 'schematic.customUsage',
+            label: 'common.customUsage',
             difficulty: DocDifficulty.Advanced,
             meta: {
               pageType: 'extension',
@@ -88,13 +88,13 @@ export const schematicSection: Array<Section> = [
           },
           {
             id: 'mechanism',
-            label: 'schematic.mechanism',
+            label: 'common.implementation',
             difficulty: DocDifficulty.Internals,
             meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
           },
           {
             id: 'reference',
-            label: 'schematic.apiReference',
+            label: 'common.apiReference',
             meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
           },
         ],
@@ -103,7 +103,7 @@ export const schematicSection: Array<Section> = [
         id: 'group',
         label: 'schematic.group',
         difficulty: DocDifficulty.Beginner,
-        sidebarGroup: 'schematic.components',
+        sidebarGroup: 'common.components',
       },
     ],
   },
@@ -114,25 +114,25 @@ export const schematicSection: Array<Section> = [
     pages: [
       {
         id: 'introduction',
-        label: 'schematic.introduction',
+        label: 'common.introduction',
         difficulty: DocDifficulty.Beginner,
         meta: { pageType: 'entry', audience: 'user', sourceOfTruth: 'runtime' },
       },
       {
         id: 'get-start',
-        label: 'schematic.getStart',
+        label: 'common.getStart',
         difficulty: DocDifficulty.Beginner,
         meta: { pageType: 'entry', audience: 'user', sourceOfTruth: 'runtime' },
       },
       {
         id: 'design',
-        label: 'schematic.design',
+        label: 'common.designPhilosophy',
         difficulty: DocDifficulty.Beginner,
         meta: { pageType: 'concept', audience: 'user', sourceOfTruth: 'runtime' },
       },
       {
         id: 'changelog',
-        label: 'schematic.changelog',
+        label: 'common.changelog',
         children: [{ id: 'v0-1', label: 'schematic.changelogV01' }],
         meta: {
           pageType: 'release',
@@ -144,20 +144,20 @@ export const schematicSection: Array<Section> = [
       {
         id: 'flow',
         label: 'schematic.flowDiagram',
-        sidebarGroup: 'schematic.components',
+        sidebarGroup: 'common.components',
         meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'runtime' },
         children: [
           { id: 'usage', label: 'schematic.basicUsage', difficulty: DocDifficulty.Beginner },
           { id: 'extended', label: 'schematic.extensionUsage', difficulty: DocDifficulty.Beginner },
           {
             id: 'mechanism',
-            label: 'schematic.mechanism',
+            label: 'common.implementation',
             difficulty: DocDifficulty.Internals,
             meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
           },
           {
             id: 'reference',
-            label: 'schematic.apiReference',
+            label: 'common.apiReference',
             meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
           },
         ],
@@ -165,20 +165,20 @@ export const schematicSection: Array<Section> = [
       {
         id: 'branch',
         label: 'schematic.branchDiagram',
-        sidebarGroup: 'schematic.components',
+        sidebarGroup: 'common.components',
         meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'runtime' },
         children: [
           { id: 'usage', label: 'schematic.basicUsage', difficulty: DocDifficulty.Beginner },
           { id: 'extended', label: 'schematic.extensionUsage', difficulty: DocDifficulty.Beginner },
           {
             id: 'mechanism',
-            label: 'schematic.mechanism',
+            label: 'common.implementation',
             difficulty: DocDifficulty.Internals,
             meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
           },
           {
             id: 'reference',
-            label: 'schematic.apiReference',
+            label: 'common.apiReference',
             meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
           },
         ],

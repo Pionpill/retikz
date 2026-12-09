@@ -14,7 +14,7 @@
 
 - 性能作为目标或验收条件时，按 [性能测试](../../test/performance/SKILL.md) 明确操作 owner、负载、预算、对照与运行授权范围，不以复杂度分析替代耗时收益证据。
 - 中大型先写 plan，通常使用 `superpowers:writing-plans`；小型不强制临时 plan。
-- plan 放 `.gitignore` 已覆盖的临时目录：`notes/plans/` 或就近 `**/_notes/plans/`，默认不 stage / commit。
+- plan 产物按[计划归档](../SKILL.md#计划归档)存放。
 - plan 至少写清：目标、非目标、文件 scope、分步策略、行为等价性、验证命令、回滚点、预期提交粒度。
 - plan 自审与已授权整体与专项 reviewer 循环按 [常规评审](../../flow/review.md)，不另建 gate。
 

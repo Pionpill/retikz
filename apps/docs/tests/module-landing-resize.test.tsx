@@ -12,9 +12,8 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock('../src/modules/docs/components/component-preview', () => ({
+vi.mock('../src/modules/docs/components/component-preview/ComponentPreview', () => ({
   ComponentPreview: () => <div data-preview />,
-  DemoLocationContext: { Provider: ({ children }: { children: React.ReactNode }) => children },
 }));
 
 let containerWidth = 900;

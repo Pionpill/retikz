@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const scriptPath = fileURLToPath(import.meta.url);
 
-const repositoryRoot = path.resolve(path.dirname(scriptPath), '..');
+const repoRoot = path.resolve(path.dirname(scriptPath), '..');
 
 /** 判断目标是否位于指定目录内，且不是目录自身。 */
 const isDescendant = (directory, target) => {
@@ -22,7 +22,7 @@ const resolveRealPath = (candidatePath, label) => {
     return realpathSync.native(candidatePath);
   } catch (error) {
     if (error.code === 'ENOENT') {
-      throw new Error(`${label} does not exist: ${candidatePath}`);
+      throw new Error(`${label} does not exist: ${candidatePath}`, { cause: error });
     }
 
     throw error;
@@ -130,7 +130,7 @@ const runVitest = ({ workspaceRoot, testFile }) =>
         ? ['/d', '/s', '/c', 'pnpm.cmd', '--dir', workspaceRoot, 'exec', 'vitest', 'run', testFile]
         : ['--dir', workspaceRoot, 'exec', 'vitest', 'run', testFile];
     const child = spawn(command, args, {
-      cwd: repositoryRoot,
+      cwd: repoRoot,
       shell: false,
       stdio: 'inherit',
     });
@@ -178,7 +178,7 @@ const parseArguments = argumentsList => {
 const main = async () => {
   const options = parseArguments(process.argv.slice(2));
   const exitCode = await runTemporaryTest({
-    repositoryRoot,
+    repositoryRoot: repoRoot,
     workspace: options.workspace,
     file: options.file,
     keep: options.keep,

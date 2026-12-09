@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 
 import { access, readFile, readdir } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+import GithubSlugger from 'github-slugger';
+import ts from 'typescript';
 
 const exists = async target => {
   try {
@@ -32,12 +34,6 @@ const slash = value => value.split(path.sep).join('/');
 
 const relativeLabel = (repoRoot, target) => slash(path.relative(repoRoot, target));
 
-const physicalLineCount = content => {
-  const lines = content.split(/\r?\n/);
-  if (lines.at(-1) === '') lines.pop();
-  return lines.length;
-};
-
 const withoutFencedCode = content => content.replace(/```[\s\S]*?```/g, '');
 
 const headingText = value =>
@@ -48,21 +44,8 @@ const headingText = value =>
     .replace(/[`*_~]/g, '')
     .trim();
 
-let GithubSlugger;
-
-const getGithubSlugger = async () => {
-  if (GithubSlugger) return GithubSlugger;
-
-  const requireFromDocs = createRequire(path.join(process.cwd(), 'apps/docs/package.json'));
-  const modulePath = requireFromDocs.resolve('github-slugger');
-  ({ default: GithubSlugger } = await import(pathToFileURL(modulePath).href));
-
-  return GithubSlugger;
-};
-
-const collectHeadingData = async content => {
-  const Slugger = await getGithubSlugger();
-  const slugger = new Slugger();
+const collectHeadingData = content => {
+  const slugger = new GithubSlugger();
   const headings = [];
   const source = withoutFencedCode(content);
 
@@ -75,8 +58,8 @@ const collectHeadingData = async content => {
   return headings;
 };
 
-const collectAnchorIds = async content => {
-  const headings = await collectHeadingData(content);
+const collectAnchorIds = content => {
+  const headings = collectHeadingData(content);
   const anchors = new Set(headings.map(({ slug }) => slug));
   const source = withoutFencedCode(content);
 
@@ -173,18 +156,7 @@ const routeTarget = async ({ contentsRoot, language, registeredRoutes, route }) 
   };
 };
 
-let TypeScript;
-
-const getTypeScript = () => {
-  if (TypeScript) return TypeScript;
-
-  const requireFromRoot = createRequire(path.join(process.cwd(), 'package.json'));
-  TypeScript = requireFromRoot('typescript');
-
-  return TypeScript;
-};
-
-const property = (ts, object, name) =>
+const property = (object, name) =>
   object?.properties.find(
     item =>
       ts.isPropertyAssignment(item) &&
@@ -192,20 +164,20 @@ const property = (ts, object, name) =>
         (ts.isStringLiteral(item.name) && item.name.text === name)),
   );
 
-const stringProperty = (ts, object, name) => {
-  const item = property(ts, object, name);
+const stringProperty = (object, name) => {
+  const item = property(object, name);
   return item && ts.isStringLiteral(item.initializer) ? item.initializer.text : undefined;
 };
 
-const arrayProperty = (ts, object, name) => {
-  const item = property(ts, object, name);
+const arrayProperty = (object, name) => {
+  const item = property(object, name);
   return item && ts.isArrayLiteralExpression(item.initializer)
     ? item.initializer.elements.filter(ts.isObjectLiteralExpression)
     : [];
 };
 
-const objectProperty = (ts, object, name) => {
-  const item = property(ts, object, name);
+const objectProperty = (object, name) => {
+  const item = property(object, name);
   return item && ts.isObjectLiteralExpression(item.initializer) ? item.initializer : undefined;
 };
 
@@ -215,7 +187,6 @@ const collectDocsData = async repoRoot => {
     return { registeredRoutes: new Set(), showcaseDataErrors: new Map(), showcasePages: new Map() };
   }
 
-  const ts = getTypeScript();
   const routes = new Set();
   const showcaseDataErrors = new Map();
   const showcasePages = new Map();
@@ -237,16 +208,16 @@ const collectDocsData = async repoRoot => {
     routes.add(`/${moduleId}`);
 
     const visitPage = (page, base) => {
-      const pageId = stringProperty(ts, page, 'id');
+      const pageId = stringProperty(page, 'id');
       if (!pageId) return;
 
       const pageRoute = `${base}/${pageId}`;
       routes.add(pageRoute);
 
-      const meta = objectProperty(ts, page, 'meta');
-      const showcase = objectProperty(ts, meta, 'showcase');
-      const layout = stringProperty(ts, meta, 'layout');
-      const preview = stringProperty(ts, showcase, 'preview');
+      const meta = objectProperty(page, 'meta');
+      const showcase = objectProperty(meta, 'showcase');
+      const layout = stringProperty(meta, 'layout');
+      const preview = stringProperty(showcase, 'preview');
       const dataErrors = [];
       if (layout === 'showcase') {
         showcasePages.set(pageRoute, { preview });
@@ -261,17 +232,17 @@ const collectDocsData = async repoRoot => {
 
       if (dataErrors.length > 0) showcaseDataErrors.set(pageRoute, dataErrors);
 
-      for (const child of arrayProperty(ts, page, 'children')) visitPage(child, pageRoute);
+      for (const child of arrayProperty(page, 'children')) visitPage(child, pageRoute);
     };
 
     const visit = node => {
       if (ts.isVariableDeclaration(node) && ts.isArrayLiteralExpression(node.initializer)) {
         for (const section of node.initializer.elements.filter(ts.isObjectLiteralExpression)) {
-          const sectionId = stringProperty(ts, section, 'id');
+          const sectionId = stringProperty(section, 'id');
           const sectionBase = sectionId ? `/${moduleId}/${sectionId}` : `/${moduleId}`;
           if (sectionId) routes.add(sectionBase);
 
-          for (const page of arrayProperty(ts, section, 'pages')) visitPage(page, sectionBase);
+          for (const page of arrayProperty(section, 'pages')) visitPage(page, sectionBase);
         }
       }
 
@@ -381,7 +352,6 @@ const expressionAttribute = (tag, name) => {
 };
 
 const parseExpression = expression => {
-  const ts = getTypeScript();
   const sourceFile = ts.createSourceFile(
     'showcase-expression.ts',
     `const value = ${expression};`,
@@ -394,10 +364,10 @@ const parseExpression = expression => {
   return statement?.declarationList.declarations[0]?.initializer;
 };
 
-const collectPreviewFiles = (ts, preview, fieldPath) => {
+const collectPreviewFiles = (preview, fieldPath) => {
   const errors = [];
   const files = [];
-  const item = property(ts, preview, 'files');
+  const item = property(preview, 'files');
   if (!item) return { errors: [`${fieldPath}: static string or array is required`], files };
   if (ts.isStringLiteral(item.initializer)) return { errors, files: [item.initializer.text] };
   if (!ts.isArrayLiteralExpression(item.initializer)) {
@@ -412,7 +382,7 @@ const collectPreviewFiles = (ts, preview, fieldPath) => {
     }
 
     if (ts.isObjectLiteralExpression(element)) {
-      const file = stringProperty(ts, element, 'file');
+      const file = stringProperty(element, 'file');
       if (file !== undefined) {
         files.push(file);
         continue;
@@ -426,7 +396,6 @@ const collectPreviewFiles = (ts, preview, fieldPath) => {
 };
 
 const collectShowcaseExamples = content => {
-  const ts = getTypeScript();
   const examples = [];
   const errors = [];
 
@@ -446,28 +415,28 @@ const collectShowcaseExamples = content => {
         continue;
       }
 
-      const preview = objectProperty(ts, element, 'preview');
+      const preview = objectProperty(element, 'preview');
       if (preview === undefined) {
         errors.push(`${examplePath}.preview: static object is required`);
         continue;
       }
 
-      const fileResult = collectPreviewFiles(ts, preview, `${examplePath}.preview.files`);
+      const fileResult = collectPreviewFiles(preview, `${examplePath}.preview.files`);
       errors.push(...fileResult.errors);
-      const controlsItem = property(ts, preview, 'controls');
+      const controlsItem = property(preview, 'controls');
       let controls;
       if (controlsItem !== undefined) {
         if (!ts.isObjectLiteralExpression(controlsItem.initializer)) {
           errors.push(`${examplePath}.preview.controls: static object is required`);
         } else {
-          controls = stringProperty(ts, controlsItem.initializer, 'name');
+          controls = stringProperty(controlsItem.initializer, 'name');
           if (controls === undefined) {
             errors.push(`${examplePath}.preview.controls.name: static string is required`);
           }
         }
       }
 
-      const id = stringProperty(ts, element, 'id');
+      const id = stringProperty(element, 'id');
       if (id === undefined) errors.push(`${examplePath}.id: static string is required`);
       examples.push({
         id,
@@ -481,7 +450,7 @@ const collectShowcaseExamples = content => {
   return { errors, examples };
 };
 
-const constObjectValues = (ts, sourceFile, name) => {
+const constObjectValues = (sourceFile, name) => {
   const values = new Set();
 
   const visit = node => {
@@ -506,13 +475,12 @@ const collectShowcaseTaxonomy = async repoRoot => {
   const file = path.join(repoRoot, 'apps/docs/src/modules/docs/components/showcase/frontmatter.ts');
   if (!(await exists(file))) return undefined;
 
-  const ts = getTypeScript();
   const source = await readFile(file, 'utf8');
   const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 
   return {
-    family: constObjectValues(ts, sourceFile, 'ShowcaseFamily'),
-    usage: constObjectValues(ts, sourceFile, 'ShowcaseUsage'),
+    family: constObjectValues(sourceFile, 'ShowcaseFamily'),
+    usage: constObjectValues(sourceFile, 'ShowcaseUsage'),
   };
 };
 
@@ -754,7 +722,7 @@ const validateFile = async ({
       }
 
       const targetContent = await readFile(resolved.target, 'utf8');
-      const anchors = await collectAnchorIds(targetContent);
+      const anchors = collectAnchorIds(targetContent);
       if (!anchors.has(resolved.anchor)) {
         errors.push(`${label}: anchor does not exist: ${route}`);
       }
@@ -861,7 +829,7 @@ const validateFile = async ({
   return {
     content,
     errors,
-    headings: await collectHeadingData(content),
+    headings: collectHeadingData(content),
     previews: collectPreviewIds(content),
   };
 };
