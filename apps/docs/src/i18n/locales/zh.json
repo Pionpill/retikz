@@ -187,7 +187,6 @@
     "pkgCoreScopeCompilation": "元素 / Scope"
   },
   "library": {
-    "visual": "视觉",
     "label": "能力库",
     "navigationLabel": "能力库",
     "navigationDescription": "提供可复用的标准组件和布局能力，用于组合更完整的图形",
@@ -223,13 +222,16 @@
     "standardPolygon": "Polygon · 正多边形",
     "standardStar": "Star · 星形",
     "standardArcSector": "Arc / Sector · 圆弧与扇形",
-    "extensionShape": "shape · 节点形状",
+    "extensionBasicGroup": "基础拓展",
+    "extensionPathGroup": "路径拓展",
+    "extensionVisualGroup": "视觉拓展",
+    "extensionShape": "shape · 形状",
     "extensionArrow": "arrow · 箭头",
     "extensionClip": "clip · 裁剪",
     "extensionRibbon": "ribbon · 流带",
-    "extensionAnimation": "animation · 动画预设",
+    "extensionAnimation": "animation · 动画",
     "extension": "Extension · 拓展包",
-    "extensionNavigationDescription": "按需使用节点形状、箭头、裁剪、流带与动画预设"
+    "extensionNavigationDescription": "按需使用形状、箭头、裁剪、流带与动画"
   },
   "schematic": {
     "label": "结构库",

@@ -26,7 +26,7 @@ export const librarySection: Array<Section> = [
           capability: 'extension.shape',
           sourceOfTruth: 'runtime',
         },
-        sidebarGroup: 'common.components',
+        sidebarGroup: 'library.extensionBasicGroup',
       },
       {
         id: 'arrow',
@@ -38,7 +38,7 @@ export const librarySection: Array<Section> = [
           capability: 'extension.arrow',
           sourceOfTruth: 'runtime',
         },
-        sidebarGroup: 'common.components',
+        sidebarGroup: 'library.extensionBasicGroup',
       },
       {
         id: 'clip',
@@ -50,12 +50,12 @@ export const librarySection: Array<Section> = [
           capability: 'extension.clip',
           sourceOfTruth: 'runtime',
         },
-        sidebarGroup: 'common.components',
+        sidebarGroup: 'library.extensionBasicGroup',
       },
       {
         id: 'ribbon',
         label: 'library.extensionRibbon',
-        sidebarGroup: 'common.components',
+        sidebarGroup: 'library.extensionPathGroup',
         meta: {
           pageType: 'group',
           audience: 'user',
@@ -88,7 +88,7 @@ export const librarySection: Array<Section> = [
         id: 'animation',
         label: 'library.extensionAnimation',
         difficulty: 'beginner',
-        sidebarGroup: 'library.visual',
+        sidebarGroup: 'library.extensionVisualGroup',
         meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
       },
     ],

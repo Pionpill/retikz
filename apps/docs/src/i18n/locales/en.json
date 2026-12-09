@@ -187,7 +187,6 @@
     "pkgCoreScopeCompilation": "Element / Scope"
   },
   "library": {
-    "visual": "Visuals",
     "label": "Library",
     "navigationLabel": "Library",
     "navigationDescription": "Compose richer figures with reusable standard components and layout primitives",
@@ -223,13 +222,16 @@
     "standardPolygon": "Polygon",
     "standardStar": "Star",
     "standardArcSector": "Arc / Sector",
-    "extensionShape": "Node shapes",
+    "extensionBasicGroup": "Basic extensions",
+    "extensionPathGroup": "Path extensions",
+    "extensionVisualGroup": "Visual extensions",
+    "extensionShape": "Shapes",
     "extensionArrow": "Arrows",
     "extensionClip": "Clips",
     "extensionRibbon": "Ribbon",
-    "extensionAnimation": "Animation presets",
+    "extensionAnimation": "Animation",
     "extension": "Extension",
-    "extensionNavigationDescription": "Add optional node shapes, arrows, clips, ribbons, and animation presets"
+    "extensionNavigationDescription": "Add optional shapes, arrows, clips, ribbons, and animation"
   },
   "schematic": {
     "label": "Schematic",
