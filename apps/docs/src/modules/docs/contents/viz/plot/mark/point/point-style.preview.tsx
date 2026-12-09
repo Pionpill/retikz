@@ -93,7 +93,10 @@ export const PointStylePreview: FC<PointStylePreviewValues> = values => {
   };
 
   return (
-    <Layout viewBox={{ x: -40, y: -40, width: 480, height: 360 }}>
+    <Layout
+      viewBox={{ x: -40, y: -40, width: 480, height: 360 }}
+      rootScope={values.paintMode === 'weight' ? { defaults: { style: { color: '#38bdf8' } } } : undefined}
+    >
       <Plot
         rows={stylePoints}
         width={400}
