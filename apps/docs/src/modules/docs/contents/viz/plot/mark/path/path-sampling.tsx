@@ -1,6 +1,7 @@
 import type { Position } from '@retikz/math';
 import { Layout, Node, Path, Step } from '@retikz/react';
 import type { FC } from 'react';
+import { Fragment } from 'react';
 
 import type { Lang } from '@/i18n';
 
@@ -25,7 +26,7 @@ const PathSampling: FC<PathSamplingProps> = props => {
         const offset = panel * 320 + 100;
         const fractions = panel === 0 ? [0, 1] : Array.from({ length: 7 }, (_, index) => index / 6);
         return (
-          <>
+          <Fragment key={panel}>
             <Node
               key={`title-${panel}`}
               position={[panel * 320 + 160, 25]}
@@ -61,7 +62,7 @@ const PathSampling: FC<PathSamplingProps> = props => {
               text={panel === 0 ? text.direct : text.segments}
               style={{ font: { size: 12 }, textColor: 'gray', stroke: 'none', fill: 'none' }}
             />
-          </>
+          </Fragment>
         );
       })}
     </Layout>

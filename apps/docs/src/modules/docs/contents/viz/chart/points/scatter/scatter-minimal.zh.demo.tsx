@@ -12,6 +12,7 @@ const Demo: FC = () => {
 
 /** IR 与 Vanilla 预览使用的数据导入 */
 export const previewSource = {
+  canonicalRender: () => renderScatterMinimalPreview(),
   datasetImports: { 'chart.data': { name: 'scatterMinimalData', from: './scatter-minimal.data' } },
 };
 
