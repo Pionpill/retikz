@@ -155,11 +155,11 @@ const ExtensionRow: FC<{ content: string }> = ({ content }) => {
     <li className="flex items-start justify-between gap-1 px-2">
       <div className="pt-1">
         <Tooltip>
-          <TooltipTrigger asChild>
-            <Button type="button" variant="secondary" size="icon" className="h-8 w-8 shrink-0" onClick={handleSend}>
+          <Button asChild variant="secondary" size="icon" className="h-8 w-8 shrink-0">
+            <TooltipTrigger type="button" onClick={handleSend}>
               <Send className="size-3.5" />
-            </Button>
-          </TooltipTrigger>
+            </TooltipTrigger>
+          </Button>
           <TooltipContent>{t('examplePrompt.sendTooltip')}</TooltipContent>
         </Tooltip>
       </div>

@@ -274,7 +274,7 @@ describe('通道核心覆盖（契约）', () => {
     expect(nodes.map(node => node.style?.textColor)).toEqual(['#ef4444', '#2563eb']);
   });
 
-  it('节点标量和枚举通道传递到核心节点', () => {
+  it.each(['固定属性', '字段编码'] as const)('节点标量和枚举通道传递到核心节点：%s', alignment => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -287,8 +287,13 @@ describe('通道核心覆盖（契约）', () => {
       marks: [
         {
           type: 'point',
-          encodings: { align: 'align', text: 'label', position: { x: { field: 'x' }, y: { field: 'y' } } },
+          encodings: {
+            ...(alignment === '字段编码' ? { align: 'align' } : {}),
+            text: 'label',
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+          },
           properties: {
+            textAlign: 'end',
             lineHeight: 18,
             maxTextWidth: 72,
             cornerRadius: 4,
@@ -309,7 +314,7 @@ describe('通道核心覆盖（契约）', () => {
       scale: { default: 1.1, x: 1.2, y: 0.9 },
       style: { shadow: 'md', blendMode: 'multiply' },
       layout: {
-        textAlign: 'start',
+        textAlign: alignment === '字段编码' ? 'start' : 'end',
         lineHeight: 18,
         maxTextWidth: 72,
         minimumSize: { default: 14, width: 16 },
