@@ -14,3 +14,7 @@ description: Use for Retikz development activity standards and acceptance criter
 | 维护版本方向或登记未排期事项                   | [Roadmap](reference/roadmap.md) 或 [TODO](reference/todo.md)，不启动实施流程                   |
 | 仅恢复获批长任务，或执行明确获准的自动性能优化 | [长任务状态与恢复](feature/SKILL.md#长任务状态与恢复)，不因此启动 Feature 流程                 |
 | Beta 里程碑能力盘点                            | [代码完备审计](feature/architecture.md#代码完备审计)，按 [版本流程](../flow/SKILL.md) 确定时机 |
+
+## 计划归档
+
+临时 plan 放在已忽略的 `notes/plans/` 或就近的 `_notes/plans/`，默认不 stage / commit。同一任务会产出多个计划文档时，从一开始就建 `<task>/` 子目录集中存放，不平铺在 `plans/` 下；ADR 任务沿用已有镜像目录。
