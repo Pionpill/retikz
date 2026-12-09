@@ -123,9 +123,9 @@ describe('Layout Core 布局能力门', () => {
       { width: 80, height: 10 },
       { width: 50, height: 20 },
       { width: 80, height: 10 },
-      { width: 0, height: 30 },
+      { width: 0, height: 60 },
       { width: 40, height: 30 },
-      { width: 0, height: 30 },
+      { width: 0, height: 60 },
     ]);
     expect(results[5].allocationBounds).toMatchObject({ width: 20, height: 30 });
     expect(results[6].allocationBounds.width).toBeGreaterThan(results[6].slotSize.width);
@@ -285,7 +285,7 @@ describe('Layout Core 布局能力门', () => {
       height: 8,
       depth: 2,
     });
-    const exactAtomicProposal: LayoutProposal = {
+    const exactTextProposal: LayoutProposal = {
       x: { kind: LayoutAxisProposalKind.Exact, value: 20 },
       y: naturalAxis,
     };
@@ -294,7 +294,7 @@ describe('Layout Core 布局能力门', () => {
         ...plainNode(''),
         text: [{ segments: [{ text: 'aa ' }, { tex: 'x' }] }],
       },
-      exactAtomicProposal,
+      exactTextProposal,
       { lowerTex },
     );
     const tex = probeChild(
@@ -302,12 +302,12 @@ describe('Layout Core 布局能力门', () => {
         ...plainNode(''),
         text: [{ segments: [{ tex: 'x' }] }],
       },
-      exactAtomicProposal,
+      exactTextProposal,
       { lowerTex },
     );
 
     expect(mixed.slotSize.width).toBe(20);
-    expect(mixed.allocationBounds.width).toBe(60);
+    expect(mixed.allocationBounds).toMatchObject({ width: 30, height: 20 });
     expect(tex.slotSize.width).toBe(20);
     expect(tex.allocationBounds.width).toBe(30);
 

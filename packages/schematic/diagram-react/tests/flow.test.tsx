@@ -2,7 +2,7 @@ import { resolveCoreProviderDependencies } from '@retikz/core';
 import { normalizeFlowDiagram } from '@retikz/diagram-vanilla/flow';
 import { FlowDiagramSchema } from '@retikz/diagram/flow';
 import { convertReactToInputScene } from '@retikz/react';
-import { normalizeScene, compileToScene } from '@retikz/vanilla';
+import { normalizeScene, compileToScene, renderToSvg } from '@retikz/vanilla';
 import type { FC, ReactNode } from 'react';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -188,14 +188,7 @@ describe('@retikz/diagram-react/flow', () => {
     expect(normalizeScene(input).ir.children[0]).toEqual(vanilla);
     expect(FlowDiagramSchema.parse(vanilla).relations?.[0].routing).toEqual({ kind, cornerRadius: 3 });
 
-    const markup = renderToStaticMarkup(
-      createElement(
-        FlowReact.FlowDiagram,
-        null,
-        createElement(FlowReact.FlowEntities, { items: entities }),
-        createElement(FlowReact.FlowRelation, relation),
-      ),
-    );
+    const markup = renderToSvg(compileToScene(input).scene);
 
     expect(markup).toContain('<svg');
     expect(markup).toContain('<path');
@@ -742,7 +735,7 @@ describe('@retikz/diagram-react/flow', () => {
     );
   });
 
-  it('将 Layout 重用于独立 SSR，而不触发宿主生命周期回调', () => {
+  it('独立 SSR 输出带尺寸的空 SVG 宿主，不触发宿主生命周期回调', () => {
     const { FlowDiagram, FlowEntity } = components();
 
     expect(FlowDiagram).toBeDefined();
@@ -766,7 +759,9 @@ describe('@retikz/diagram-react/flow', () => {
     );
 
     expect(markup.match(/<svg/g)).toHaveLength(1);
-    expect(markup).toContain('Only');
+    expect(markup).toContain('width="240"');
+    expect(markup).toContain('height="120"');
+    expect(markup).toMatch(/><\/svg>$/);
     expect(compileResultCalls).toBe(0);
   });
 
