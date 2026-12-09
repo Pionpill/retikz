@@ -5,10 +5,10 @@
  * 零依赖：仅用 Node 22+ 自带的 WebSocket / http / child_process
  *
  * 用法：
- *   node grab-svg.mjs --url <文章 URL> --out <输出目录> --demos <name1,name2,...>
+ *   node grab-svg.js --url <文章 URL> --out <输出目录> --demos <name1,name2,...>
  *
  * 例：
- *   node .agents/skills/docs/scripts/grab-svg.mjs \
+ *   node .agents/skills/docs/scripts/grab-svg.js \
  *     --url http://localhost:7102/blog/journey/origin \
  *     --out .markdown/origin \
  *     --demos unit-circle,ir-centric,roadmap
@@ -32,7 +32,7 @@ const { values } = parseArgs({
 });
 
 if (!values.url || !values.out || !values.demos) {
-  console.error('usage: node grab-svg.mjs --url <URL> --out <dir> --demos <name1,name2,...>');
+  console.error('usage: node grab-svg.js --url <URL> --out <dir> --demos <name1,name2,...>');
   process.exit(2);
 }
 
@@ -90,11 +90,15 @@ const proc = spawn(
 const cleanup = () => {
   try {
     proc.kill('SIGKILL');
-  } catch {}
+  } catch {
+    // 浏览器可能已退出，继续清理临时目录。
+  }
 
   try {
     rmSync(userDataDir, { recursive: true, force: true });
-  } catch {}
+  } catch {
+    // 退出时尽力清理，不覆盖脚本的原始结果。
+  }
 };
 process.on('exit', cleanup);
 process.on('SIGINT', () => {

@@ -63,7 +63,7 @@ const readAdr = entry => {
   try {
     metadata = parse(frontmatter[1], { uniqueKeys: true, maxAliasCount: 0 });
   } catch (error) {
-    throw new Error(`${entry.path}: YAML 无效: ${error.message}`);
+    throw new Error(`${entry.path}: YAML 无效: ${error.message}`, { cause: error });
   }
 
   const keywords = typeof metadata?.keywords === 'string' ? metadata.keywords.split('、').map(word => word.trim()) : [];

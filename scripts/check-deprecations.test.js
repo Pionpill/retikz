@@ -10,7 +10,7 @@ import {
   collectDeprecatedDiagnostics,
   filterTypeScriptPaths,
   formatDeprecatedDiagnostic,
-} from './check-deprecations.mjs';
+} from './check-deprecations.js';
 
 test('报告标记为已弃用的消费声明', () => {
   const fixtureDirectory = mkdtempSync(path.join(os.tmpdir(), 'retikz-deprecation-'));

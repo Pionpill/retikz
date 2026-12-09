@@ -2,7 +2,7 @@ import { existsSync, globSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { validateReferenceIncludes } from './check-doc-reference-includes.mjs';
+import { validateReferenceIncludes } from './check-doc-reference-includes.js';
 
 const docsRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -10,7 +10,7 @@ const repoRoot = resolve(docsRoot, '..', '..');
 
 process.chdir(repoRoot);
 
-const { auditDocs } = await import('../../../.agents/skills/docs/scripts/check-doc-integrity.mjs');
+const { auditDocs } = await import('../../../.agents/skills/docs/scripts/check-doc-integrity.js');
 
 const scopeIndex = process.argv.findIndex(arg => arg === '--scope');
 

@@ -1,6 +1,6 @@
 # 包拓扑
 
-> **状态：当前包与发布组拓扑真源的可读说明。** 机器可读真源是 [`../../scripts/release-groups.config.mjs`](../../scripts/release-groups.config.mjs)；新增、删除或调整 release group 时必须同步本文。领域职责以根与就近 `AGENTS.md` 为准。
+> **状态：当前包与发布组拓扑真源的可读说明。** 机器可读真源是 [`../../scripts/release-groups.config.js`](../../scripts/release-groups.config.js)；新增、删除或调整 release group 时必须同步本文。领域职责以根与就近 `AGENTS.md` 为准。
 
 ---
 
@@ -25,7 +25,7 @@ Schematic 领域的 Graph package family 当前位于 `packages/schematic/*`，�
 
 ## 发布组
 
-`scripts/release-groups.config.mjs` 是机器可读的发布组真源。
+`scripts/release-groups.config.js` 是机器可读的发布组真源。
 
 | 发布组    | 包                                                                                                                                              | 版本策略                      |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |

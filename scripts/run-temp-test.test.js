@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { resolveTemporaryTest, runTemporaryTest } from './run-temp-test.mjs';
+import { resolveTemporaryTest, runTemporaryTest } from './run-temp-test.js';
 
 const createFixture = async () => {
   const repositoryRoot = await mkdtemp(path.join(os.tmpdir(), 'retikz-temp-test-'));

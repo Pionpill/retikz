@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util';
 
 import { chromium } from 'playwright';
 
-import { recommendPreviewLayout } from './figure-size-utils.mjs';
+import { recommendPreviewLayout } from './figure-size-utils.js';
 
 // pnpm --filter @retikz/docs check:figure-size --url http://localhost:7101/kernel/components/scope/mechanism
 const { values } = parseArgs({
@@ -57,11 +57,11 @@ try {
           if (await openControlPanel.isVisible().catch(() => false)) await openControlPanel.click();
 
           // 只测 SVG 图；Canvas、动画和 controls 的其它状态需要单独取样
-          const svg = frame
+          const svgLocator = frame
             .locator('svg')
             .filter({ has: page.locator('text, path, rect, g') })
             .first();
-          await svg.waitFor();
+          await svgLocator.waitFor();
           await page.evaluate(
             () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
           );
@@ -173,7 +173,7 @@ try {
               workspaceWidth: workspace.getBoundingClientRect().width,
               controlFieldCount,
               controlGroupCount,
-              recommended: measurements.find(measurement => measurement.fitsVertically)?.size ?? null,
+              recommended: measurements.find(candidate => candidate.fitsVertically)?.size ?? null,
               measurements,
               horizontalOverflow: bounds.left < panelBounds.left || bounds.right > panelBounds.right,
             };

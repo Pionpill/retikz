@@ -21,6 +21,6 @@
 | 全仓与 packed artifact 验证    | [验证](validation.md)        | 检查、dry-run、真实 registry consumer 证据 |
 | Commit / tag / publish / push  | [发布操作](execution.md)     | 逐项获得授权，发布后核对 registry 与远端   |
 
-顺序不能跳过；只查状态的任务停在只读检查。发布组/包列表以 scripts/release-groups.config.mjs 和 package manifest 为准，不复制静态发布清单。tag 为 <release-group>-v<version> 的 annotated tag；历史及已发布 tag 不移动、复用或覆盖。
+顺序不能跳过；只查状态的任务停在只读检查。发布组/包列表以 scripts/release-groups.config.js 和 package manifest 为准，不复制静态发布清单。tag 为 <release-group>-v<version> 的 annotated tag；历史及已发布 tag 不移动、复用或覆盖。
 
 任一步失败停止。部分包已发布时先查询 registry，再由实际状态决定剩余步骤，不重发同版本。完成后分别报告 npm、local tag、remote tag 与 push 状态，不把准备完成称为发布成功。
