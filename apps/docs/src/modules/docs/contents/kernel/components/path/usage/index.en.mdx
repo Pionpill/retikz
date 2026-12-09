@@ -190,7 +190,7 @@ import { Draw, DrawWay, Path, Step } from '@retikz/react';
 </Path>;
 ```
 
-`<Path>` also accepts `way` as an alternative to explicit steps. If both are supplied, explicit `<Step>` children take precedence.
+In React, `<Draw way={...}>` and `<Path><Step ... /></Path>` stay separate (`<Path>` does not accept `way`); in Vanilla, `path({ way })` and `path({ children })` are mutually exclusive.
 
 ## Additional notes
 
@@ -209,7 +209,7 @@ These are the props most relevant to this page. See the [API reference](/kernel/
       kind: 'property',
       type: 'WayDSL',
       description:
-        'Describes an entire path with relative cursor operations and endpoints; required on `Draw` and optional on `Path` (explicit `Step` children take precedence if supplied).',
+        'Describes an entire path with relative cursor operations and endpoints; required on `Draw` and mutually exclusive with `children` in Vanilla `path({ way })` (React `<Path>` does not accept `way`).',
     },
     {
       name: 'style',
@@ -265,6 +265,21 @@ These are the props most relevant to this page. See the [API reference](/kernel/
       title: 'Arrows',
       description: 'Direction, shape, and endpoint overlap',
       url: '/kernel/components/path/arrow',
+    },
+    {
+      title: 'Marks',
+      description: 'Place shapes anywhere along a path',
+      url: '/kernel/components/path/mark',
+    },
+    {
+      title: 'Path labels',
+      description: 'Scope, position, orientation, and stroke gaps',
+      url: '/kernel/components/path/label',
+    },
+    {
+      title: 'Implementation',
+      description: 'Understand path syntax, cursors, deferred endpoints, and stroke gaps',
+      url: '/kernel/components/path/mechanism',
     },
     {
       title: 'API reference',

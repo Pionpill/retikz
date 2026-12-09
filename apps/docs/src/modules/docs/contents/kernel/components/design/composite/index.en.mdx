@@ -3,9 +3,7 @@ title: Tier 2 Composites
 description: High-level objects preserve domain intent and compile into shared primitives.
 ---
 
-A composite represents several basic primitives as one meaningful object. Saving bar-chart data, for example, makes later edits easier than saving dozens of rectangles. Kernel primitives form Tier 1; higher-level objects form Tier 2. During compilation, those objects become primitives that share the same layout and rendering capabilities.
-
-For example, a bar chart saves the data `[4, 7]` in a high-level node (Tier 2). Expansion produces two rectangular Nodes (Tier 1). Converting a high-level declaration into primitives is called lowering; compilation then produces Scene for SVG / Canvas rendering. The savable drawing declaration is called IR.
+A composite preserves high-level domain intent in persistable IR and lowers it into shared base primitives during compilation. Kernel primitives form Tier 1 and high-level composites form Tier 2: for example, a bar chart stores `[4, 7]` in IR (Tier 2), expands into two rectangular Nodes during compilation (Tier 1), and shares the same Scene output for SVG / Canvas renderers.
 
 ## Why composites exist
 

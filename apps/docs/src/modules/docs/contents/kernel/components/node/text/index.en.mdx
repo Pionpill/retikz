@@ -92,19 +92,20 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 ## Multiple lines and wrapping
 
-The minimal example above establishes the line-level and block-level responsibilities. Now use the panel to compare multiline content: newlines create hard lines, while line 1, line 2, and line 3 onward can each change color, emphasis, and opacity. The same scene also compares `shape`, `align`, `lineHeight`, and `maxTextWidth` without moving the node or camera.
+The minimal example above establishes the line-level and block-level responsibilities. Now use the panel to compare multiline content: newlines create hard lines, while line 1, line 2, and line 3 onward can each change color, emphasis, and opacity. The same scene also compares `shape`, `textAlign`, `lineHeight`, and `maxTextWidth` without moving the node or camera.
 
 Select “Wrapping a long sentence”, then adjust `maxTextWidth` to compare the line count and node border.
 
 <ComponentPreview files={['node-text', 'node-text.preview.tsx']} size="md" defaultSourceFile="node-text.preview.tsx" />
 
-- `text` accepts a string or a IRLine array; `'\n'` creates hard breaks, while the array form gives each line independent styles
+- `text` accepts a string or an IRLine array; `'\n'` creates hard breaks, while the array form gives each line independent styles
 - `layout.textAlign` controls horizontal alignment within the block and `layout.lineHeight` controls spacing; both are block-level properties
 - `layout.maxTextWidth` is a wrapping threshold, not a fixed paragraph width; wrapping prefers word boundaries, oversized words split at grapheme boundaries, and indivisible formulas may overflow on their own line
+- `layout.textWrap` wraps to available width by default and accepts `'nowrap'` to disable soft wrapping (preserving hard `\n` breaks); `layout.textOverflow` (`{ mode: 'clip' | 'trim' | 'ellipsis', maxLines? }`) controls truncation and visible line limits within `maxTextWidth` or fixed `layout.width`
 - Each line can override `fill` / `opacity` / `font`; [`<Text>` children](#per-line-styles) express the same structure in JSX
 - Changing `shape` keeps the shape-specific circumscription rules around the multiline content
 
-Block-level `font` is `{ family?, size?, weight?, style? }`; the other shared visual properties remain in [Usage](/kernel/components/node/usage).
+Block-level `style.font` is `{ family?, size?, weight?, style? }`; the other shared visual properties remain in [Usage](/kernel/components/node/usage).
 
 ## Per-line styles
 
@@ -142,9 +143,11 @@ Both segments below remain on one line. Vanilla API and IR use the same `text` d
 <Node position={[0, 0]} text={[{ segments: [{ text: 'Status: ' }, { text: 'ready', fill: 'green' }] }]} />
 ```
 
+Both text lines and segmented lines accept `fill`, `opacity`, and `font`. Segmented lines inherit the block font, then apply line defaults and segment overrides; a segment that changes only weight keeps the line size and family. Math uses the effective line size unless `fontSize` overrides it (`em` is relative to that line and `rem` to the root size), while the TeX integration controls math fonts. Font resolution converts `normal` to `400` and `bold` to `700` while preserving numeric weights, so custom `measureText` callbacks should compare numeric weights.
+
 ## Automatic black-or-white contrast
 
-Set `textColor` to `NodeTextColor.Contrast` and Core selects pure black or white, whichever has higher contrast against the Node's final static opaque `fill`. The keyword resolves after style cascading and independently for each Node, so it can also live in `Scope.defaults.node.style`.
+Import `NodeTextColor` from `@retikz/core` and set `style.textColor` to `NodeTextColor.Contrast`. Core selects pure black or white—whichever has higher contrast against the Node's final static opaque `fill`. The keyword resolves after style cascading and independently for each Node, so it can also live in `Scope.defaults.node.style`.
 
 <ComponentPreview files="node-auto-contrast" size="sm" />
 
@@ -152,91 +155,96 @@ Set `textColor` to `NodeTextColor.Contrast` and Core selects pure black or white
 - Translucent / missing fills, `opacity.fill < 1`, gradients, patterns, images, `var()`, and `currentColor` use the fixed `currentColor` fallback and emit `TEXT_AUTO_CONTRAST_UNRESOLVED`
 - Per-line / segment `fill`, explicit label colors, and `defaults.node.label` still win. The keyword affects only body text, labels, and pins that ultimately inherit the Node text color
 
-Both text lines and segmented lines accept `fill`, `opacity`, and `font`. Segmented lines inherit the block font, then apply line defaults and segment overrides. A segment that changes only weight keeps the line size and family. Math uses the effective line size unless its `fontSize` overrides it; `em` is relative to that line and `rem` to the root size. The TeX integration controls math fonts.
-
-Font resolution converts `normal` to `400` and `bold` to `700`, while preserving numeric weights. Core passes numeric weights to text measurers and generated text primitives; custom `measureText` callbacks should compare numeric weights. An omitted weight inherits first; if no inherited value exists, the host default remains in effect.
-
 ## Errors and limitations
 
 Text only works inside Node and takes string or number children. Block alignment, line height, and wrapping width belong to `Node.layout.textAlign`, `lineHeight`, and `maxTextWidth`; per-line fonts belong to Text `font`.
 
-Plain text and mixed content both support automatic wrapping; formulas themselves remain indivisible. A fixed `layout.width` does not clip text: compilation fails if the content cannot fit.
+Plain text and mixed content both support automatic wrapping; formulas themselves remain indivisible. When `layout.textOverflow` is omitted, a fixed `layout.width` does not clip text and compilation fails if content cannot fit; with `textOverflow` configured, lines are truncated by `clip`, `trim`, or `ellipsis` within the width budget.
 
 ## Related props
 
 These members provide body text, wrapping, and per-line overrides. See the [API reference](/kernel/components/node/reference) for the complete field list and types.
 
 <ComponentProps
-    items={[
-      {
-        name: 'text',
-        kind: 'property',
-        type: 'string | Array<IRLine>',
-        description: `Supplies explicit node text instead of \`children\`:
-
-- \`string\`: one line by default; \`\\n\` makes hard breaks and \`$...$\` formula sugar is allowed
-- \`Array<IRLine>\`: a multiline array with at least one line. Each item may be \`string\`, \`{ text, fill?, opacity?, font? }\`, or \`{ segments: Array<IRTextSegment | IRMathSegment>, fill?, opacity?, font? }\`
-  - Text segment: \`{ text, fill?, opacity?, font? }\`
-  - Math segment: \`{ tex, displayMode?, fontSize?, fill?, opacity? }\`, which requires \`lowerTex\`
-  - \`segments\` lay out text and formulas in order on one baseline`,
-},
-{
-  name: 'children',
-  kind: 'property',
-  type: 'ReactNode',
-  description:
-    'Supplies React body text in JSX order. Strings and `<Text>`may mix, unless explicit`text` is present.',
-},
-{
-  name: 'layout.textAlign',
-  kind: 'property',
-  type: "'start' | 'middle' | 'end'",
-  defaultValue: "'middle'",
-  description:
-    'Sets horizontal alignment inside a multiline text block, not the Node position or label attachment point.',
-},
-{
-  name: 'layout.lineHeight',
-  kind: 'property',
-  type: 'number',
-  defaultValue: 'font.size × 1.2',
-  description: 'Sets the user-unit line height between adjacent body-text lines.',
-},
-{
-  name: 'layout.maxTextWidth',
-  kind: 'property',
-  type: 'number',
-    description: 'Sets the plain-text wrapping threshold; a fixed width also limits the available text width.',
-},
-{
-  name: 'Text.fill',
-  kind: 'property',
-  type: "TextProps['fill']",
-  description: 'Overrides the current line color; omitted values inherit the node text color.',
-},
-{
-  name: 'Text.opacity',
-  kind: 'property',
-  type: 'number',
-  description: 'Current line opacity, from 0 to 1.',
-},
-{
-  name: 'Text.font',
-  kind: 'property',
-  type: 'IRFont',
-  description:
-    '`{ family?: string, size?: number, weight?, style? }` overrides this line only. Missing fields inherit the node font; weight and style use the standard font options.',
-},
-{
-  name: 'style.textColor',
-  kind: 'property',
-  type: 'ContextualColor',
-  defaultValue: '`currentColor`',
-  description:
-    'Sets the inherited body-text color. `NodeTextColor.Contrast` derives black or white from a resolvable opaque fill.',
+  items={[
+    {
+      name: 'text',
+      kind: 'property',
+      type: 'string | Array<IRLine>',
+      description:
+        'Supplies explicit node text instead of `children`:\n\n- `string`: one line by default; `\\n` makes hard breaks and `$...$` formula sugar is allowed\n- `Array<IRLine>`: a multiline array with at least one line. Each item may be `string`, `{ text, fill?, opacity?, font? }`, or `{ segments: Array<IRTextSegment | IRMathSegment>, fill?, opacity?, font? }`\n  - Text segment: `{ text, fill?, opacity?, font? }`\n  - Math segment: `{ tex, displayMode?, fontSize?, fill?, opacity? }`, which requires `lowerTex`\n  - `segments` lay out text and formulas in order on one baseline',
     },
-    ]}
-    />
+    {
+      name: 'children',
+      kind: 'property',
+      type: 'ReactNode',
+      description:
+        'Supplies React body text in JSX order. Strings and `<Text>` may mix, and are mutually exclusive with explicit `text` (providing both throws; only `<NodeLabel>` children may accompany `text`).',
+    },
+    {
+      name: 'layout.textAlign',
+      kind: 'property',
+      type: "'start' | 'middle' | 'end'",
+      defaultValue: "'middle'",
+      description:
+        'Sets horizontal alignment inside a multiline text block, not the Node position or label attachment point.',
+    },
+    {
+      name: 'layout.lineHeight',
+      kind: 'property',
+      type: 'number',
+      defaultValue: 'font.size × 1.2',
+      description: 'Sets the user-unit line height between adjacent body-text lines.',
+    },
+    {
+      name: 'layout.maxTextWidth',
+      kind: 'property',
+      type: 'number',
+      description: 'Sets the plain-text wrapping threshold; a fixed width also limits the available text width.',
+    },
+    {
+      name: 'layout.textWrap',
+      kind: 'property',
+      type: "'wrap' | 'nowrap'",
+      defaultValue: "'wrap'",
+      description:
+        'Controls automatic wrapping to available width; `nowrap` disables soft wrapping while keeping hard breaks.',
+    },
+    {
+      name: 'layout.textOverflow',
+      kind: 'property',
+      type: "{ mode: 'clip' | 'trim' | 'ellipsis'; maxLines?: number }",
+      description: 'Controls width truncation (`clip`, `trim`, or `ellipsis`) and maximum visible line count.',
+    },
+    {
+      name: 'Text.fill',
+      kind: 'property',
+      type: "TextProps['fill']",
+      description: 'Overrides the current line color; omitted values inherit the node text color.',
+    },
+    {
+      name: 'Text.opacity',
+      kind: 'property',
+      type: 'number',
+      description: 'Current line opacity, from 0 to 1.',
+    },
+    {
+      name: 'Text.font',
+      kind: 'property',
+      type: 'IRFont',
+      description:
+        '`{ family?: string, size?: number, weight?, style? }`overrides this line only. Missing fields inherit the node font; weight and style use the standard font options.',
+    },
+    {
+      name: 'style.textColor',
+      kind: 'property',
+      type: 'ContextualColor',
+      defaultValue: "'currentColor'",
+      description:
+        'Sets the inherited body-text color.`NodeTextColor.Contrast` derives black or white from a resolvable opaque fill.',
+    },
+  ]}
+/>
 
 ## Further reading
 

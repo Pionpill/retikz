@@ -134,8 +134,9 @@ describe('<Layout> 的 Vanilla Input processing', () => {
     await act(() => root.unmount());
   });
 
-  it('Layout 将 JSX source 更新推入同一 Vanilla controller', async () => {
+  it('Layout 默认以 full 模式将 JSX source 更新通过 replace 推入同一 Vanilla controller', async () => {
     const mount = vi.spyOn(vanilla.SceneRuntime.prototype, 'subscribe');
+    const replace = vi.spyOn(vanilla.SceneRuntime.prototype, 'replace');
     const update = vi.spyOn(vanilla.SceneRuntime.prototype, 'update');
     const container = document.createElement('div');
     const root = createRoot(container);
@@ -151,6 +152,37 @@ describe('<Layout> 的 Vanilla Input processing', () => {
     await act(() =>
       root.render(
         <Layout>
+          <Node id="second" position={[20, 0]} />
+        </Layout>,
+      ),
+    );
+
+    expect(mount).toHaveBeenCalledTimes(initialSessions.length);
+    expect(replace).toHaveBeenCalledOnce();
+    expect(update).not.toHaveBeenCalled();
+    expect(initialSessions).toContain(replace.mock.contexts[0]);
+    expect(container.querySelector('[data-retikz-id="second"]')).not.toBeNull();
+
+    await act(() => root.unmount());
+  });
+
+  it('Layout 在显式开启 incremental 模式时将局部 JSX 更新通过 update 批次推入同一 Vanilla controller', async () => {
+    const mount = vi.spyOn(vanilla.SceneRuntime.prototype, 'subscribe');
+    const update = vi.spyOn(vanilla.SceneRuntime.prototype, 'update');
+    const container = document.createElement('div');
+    const root = createRoot(container);
+
+    await act(() =>
+      root.render(
+        <Layout reconciler={{ mode: 'incremental' }}>
+          <Node id="first" position={[0, 0]} />
+        </Layout>,
+      ),
+    );
+    const initialSessions = [...mount.mock.contexts];
+    await act(() =>
+      root.render(
+        <Layout reconciler={{ mode: 'incremental' }}>
           <Node id="second" position={[20, 0]} />
         </Layout>,
       ),

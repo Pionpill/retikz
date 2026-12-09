@@ -11,11 +11,9 @@ description: 用 defineMark 定义局部图元，注册后通过 shape 和 param
 
 普通标记不提供端点截断几何。如果同一造型还要作为端点箭头，请使用[自定义箭头](/kernel/components/path/custom-arrow)，注册后也能作为 mark 使用。
 
-## 定义能力
+## 最小闭环
 
-下面定义一个 `ring` 圆环：`baseSize: 10` 表示局部基准正方形边长，`anchor: [5, 5]` 把圆心对准路径采样点。这两项恰好也是默认值，示例显式写出以说明坐标关系。`hollow: true` 让外观解析提供描边主色与线宽。
-
-`emit(context)` 返回 `Iterable<ScenePrimitive>`，示例用一个椭圆图元绘制圆环。拖动局部半径可观察 `params.radius` 如何改变定义输出；整体缩放则作用于完整标记。
+下面的示例定义并注册一个 `ring` 圆环标记，并用 `params.radius` 动态控制圆环半径；拖动局部半径可观察定义输出变化，整体缩放作用于完整标记。
 
 <ComponentPreview
   files={['custom-mark', 'custom-mark.preview.tsx', 'ring-mark.ts']}
@@ -23,6 +21,10 @@ description: 用 defineMark 定义局部图元，注册后通过 shape 和 param
   size="sm"
   caption="圆环始终以圆心定位，穿过圆环的主线保持完整。示例使用 scale: 2 放大输出。"
 />
+
+## 定义能力
+
+`ring` 定义中，`baseSize: 10` 表示局部基准正方形边长，`anchor: [5, 5]` 把圆心对准路径采样点（两者也是默认值）；`hollow: true` 让外观解析提供描边主色与线宽，`emit(context)` 返回 `Iterable<ScenePrimitive>`。
 
 名称必须在合并后的标记注册表中唯一。`params` 是 JSON 对象，省略时上下文收到空对象；其字段含义与约束由定义负责。示例只接受大于 0 且不超过 5 的有限半径，其他值会产生领域错误。
 
@@ -80,7 +82,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input, {
 ```
 
 </DocTab>
-<DocTab value="ir" label="IR / Core">
+<DocTab value="ir" label="Vanilla + IR">
 
 IR 只保存名称和 JSON 参数，定义函数通过编译选项传入。下面的 `scene` 可交给 SVG 或 Canvas renderer。
 
@@ -169,6 +171,11 @@ const { scene } = compileToScene(
   items={[
     { title: 'mark · 标记', description: '内置形状、位置、尺寸与方向', url: '/kernel/components/path/mark' },
     { title: '自定义箭头', description: '需要端点截断时定义箭头几何', url: '/kernel/components/path/custom-arrow' },
+    {
+      title: '实现原理',
+      description: '解释路径写法、游标、端点引用与标记处理',
+      url: '/kernel/components/path/mechanism',
+    },
     { title: 'API 参考', description: '查询完整定义与输入契约', url: '/kernel/components/path/reference' },
   ]}
 />

@@ -1,104 +1,94 @@
 ---
-title: Incremental updates
-description: Follow a node color change through input preparation, the Reconciler session, Weave compilation and Render commits, distinguishing full replacement from basic-element batches.
+title: Incremental Updates
+description: Understand how post-mount updates route across target refresh, local element batches, and full replacement, with dependency reuse and atomic commits.
 ---
 
-<ComponentAlert
-  type="warn"
-  title="Experimental feature"
-  description="Incremental updates are experimental. Complete-input updates, basic-element batches and host commits have different boundaries; local recomputation is not guaranteed for every update."
-/>
+After a diagram mounts, most interactions touch only a small slice of it—highlighting one node, dragging a box, or toggling animation playback. Recompiling the entire scene on every minor change would quickly bottleneck larger graphics.
 
-When node A changes from orange to blue, what needs to run again? This page follows a Vanilla DOM session update: Vanilla prepares input, a Reconciler session invokes Core, Render prepares and commits the drawing, and the new result is published only after success. React supplies the host root and draws through the same DOM render target.
+This guide takes a cross-package view of how host adapters classify changes, when incremental reuse kicks in, how invalidation propagates along dependencies, and why failures never corrupt the previous frame. For single-package internals such as Weave transactions, queues, and diff algorithms, see [Reconciliation mechanics](/kernel/packages/reconciler).
 
-First read the IR, Scene and package roles in the [rendering pipeline](/kernel/components/runtime-mechanics/rendering-pipeline). For one compilation, see [Core compilation](/kernel/packages/core/compilation).
+## Change scenario
 
-## Overall flow
+This side-by-side example captures a typical local update: only `Node A` changes its fill from orange to blue, while `Node B` keeps its label, position, and style. Ideally, Kernel recomputes only `A` and refreshes the surface without relaying out the rest of the diagram.
 
-The example has two root nodes, A and B, with unique ids. The second input changes only A's `style.fill`, but still submits a complete document containing both nodes. The layout below places the results side by side for comparison.
+<ComponentPreview files="update-example" mode="simple" type="illustration" />
 
-<ComponentPreview files="update-example" size="md" hideCode type="illustration" />
+## Three update paths
 
-Ordinary React and Vanilla input updates use complete replacement. Reconciler batches require explicit operations on the current basic-element tree. Both return complete compilation output. Reusing element compilation state and updating part of a host are decisions made at different layers.
+A change after mount does not always require recompilation. Host adapters and `@retikz/reconciler` route updates along three paths of increasing cost, all converging on an atomic commit:
 
-<ComponentPreview files="update-overview" size="md" hideCode type="flow" />
+<ComponentPreview files="update-overview" mode="simple" type="flow" />
 
-## Input preparation
+| Update path                         | Typical triggers                                                                                                                | Cross-package cost                                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Target refresh** (`updateTarget`) | Only animation settings, snapshot time, event handlers, or Canvas size changed; scene input and compile options are unchanged   | Skips Reconciler and Core compilation; refreshes the render target with the current `Scene`  |
+| **Element batch** (`update(batch)`) | In `incremental` mode, only specific nodes, paths, scopes, or sibling children changed                                          | Marks changed elements and their dependents dirty; unrelated elements reuse cached artifacts |
+| **Full replace** (`replace`)        | Root scene config changed, compile options or extension contributions changed, composites were added/removed, or mode is `full` | Recompiles the scene from scratch and swaps in the new snapshot                              |
 
-React converts component declarations to an `InputScene`. `SceneRuntime` normalizes authoring input and binds Composite instance inputs; existing IR goes directly to the reconciler. Initial and subsequent full inputs both call `SceneReconciler.replace`: the first commit is a mount, and later commits are updates.
+## Host routing differences
 
-This path does not use the generic Runtime package's Source / Computation registry graph. `replace` explicitly rebuilds compilation output; it does not promise to skip compilation for equal document contents. Configuration-only changes can use `updateTarget` to retain compilation output.
+React and Vanilla share the same `SceneRuntime` and `@retikz/reconciler` foundation, and **both default to `full` mode** (no incremental cache retained; input updates go through `replace()`). Incremental reconciliation is opt-in via `reconciler={{ mode: 'incremental' }}`; the difference lies in how batches are built once enabled:
 
-## Compilation and reuse
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React (<Layout>)">
 
-A non-incremental session uses the full traversal driver for mount and replace. Weave independently handles initial construction, complete replacement, and batch updates in incremental sessions. Initial construction computes all authored elements in a new candidate tree; updates select invalid stages. Both drivers share Core stages and output assembly. Choosing `ReconcilerMode.Incremental` retains authored Weave nodes and actual stage products. With the default `ReconcilerMode.Full`, mount and replace run without session caches, and calling update throws. The options type uses `mode` as its discriminant: `updateStrategy` is available only in incremental mode, and TypeScript rejects invalid combinations. `@retikz/reconciler` also exports `FullSceneReconcilerOptions` and `IncrementalSceneReconcilerOptions` for declaring the options of each mode separately. Probes, instance inputs, and artifacts keep the same semantics in both modes.
+- **Full mode by default, incremental opt-in**: when `reconciler.mode` is omitted, `<Layout>` matches Vanilla by running in `full` mode (`runtime.replace()` on input changes). Pass `reconciler={{ mode: 'incremental' }}` to enable incremental sessions.
+- **Automatic element batching when enabled**: in `incremental` mode, when authored input changes while root scene config, compile options, and embedded contributions stay equal, `<Layout>` diffs the previous and next normalized IR by sibling `key` / `id` (or index for anonymous elements) and submits an element batch via `runtime.update(batch)`.
+- **Automatic fallback**: even in `incremental` mode, root config changes, inserting / removing / reordering composite nodes, explicit `compile.compositeInputs`, duplicate sibling identities, or compile option changes fall back transparently to `runtime.replace()`. When only render config changes, either mode calls `runtime.updateTarget()`.
 
-<ComponentPreview files="update-reuse" size="md" hideCode type="flow" />
+</DocTab>
+<DocTab value="vanilla" label="Vanilla (SceneView / SceneRuntime)">
 
-Each Weave node keeps committed and candidate states in current and pending, including input, stage products, dependencies, and completed local output contributions. Contributions are captured after deferred paths finish; reuse restores resources, ordering, and provenance. Scopes assemble child results without caching the complete descendant output at every level. `SceneReconciler.update(batch, expected)` applies a `WeaveBatch` to an existing basic-element tree. `expected` must be the current session result; stale results are rejected. Scenes containing Composites support edits to authored basic elements. Generated children cannot be addressed; use replace to change Composite author input. Empty batches retain the current result under the auto strategy. The full strategy forces recomputation, including for empty batches.
+- **Full replacement by default**: both `SceneView` and `SceneRuntime` default to `full` mode. `SceneView.replace()` always runs a full scene replacement and syncs animation options and host dimensions, while `hydrate()` and system reduced-motion updates call `updateTarget()` without recompiling.
+- **`SceneRuntime` exposes explicit batching**: integrators who want fine-grained incremental patches can hold `SceneRuntime` directly with `reconciler: { mode: 'incremental' }`, resolve scope addresses via `getScopeId()`, and submit patches via `update(batch)`.
 
-Session results contain only the revision and compilation output. Query scope identifiers for batches with `session.getScopeId(path, expected)`: omit the path or pass `[]` for the root; `[1, 0]` selects the second root child and then the first child of that Scope. Every step must select an authored Scope. The returned string can be used as `scopeId` for `scope`, `id`, and `child` targets, or as `parentId` for insertions.
+</DocTab>
+</DocTabs>
 
-Queries require a mounted, idle incremental session. `expected` defaults to the current result; an older result or one from another session is rejected. Paths refer to the currently published structure and cannot enter Composite-generated content. An identifier stays stable for the lifetime of its Scope, although inserting siblings can change the query path. Removing the Scope or replacing the complete scene invalidates its identifier. A failed transaction that rolls back successfully preserves the original identifiers.
+## Reuse boundaries and atomic commit
 
-`ReconcilerLifecyclePhase` defines mount, update, and unmount. A content batch runs during the update phase; `WeaveElementPatchKind.Insert`, `Update`, and `Remove` identify insertion, modification, and removal. Both constants are available from `@retikz/reconciler`, and patch payloads keep their existing contracts.
+Once an update enters an element batch, reuse depends on whether a change alters the **geometry contract** consumed by downstream elements:
 
-The `SceneReconciler` `trace` option reports these phases: the first successful publication reports `mount`, including a direct `replace()` that establishes the session; subsequent complete replacements, non-empty batch updates, and forced full updates report `update`. Compilation work retains the `element-compile` or `scene-compile` unit. Empty auto batches and output-target-only updates emit no compilation record. Successful cleanup of a mounted session reports `unmount` once, with `ReconcilerTraceUnit.Session` (`session`), `outcome: 'dispose'`, and counts of `visited: 1`, `reused: 0`, and `changed: 1`. Failed cleanup emits no success record; a successful retry emits it. Repeated cleanup and cleanup of a session that was never mounted emit no unmount record. Trace callback exceptions become diagnostics without affecting completed publication or cleanup.
+<ComponentPreview files="update-reuse" mode="simple" type="flow" />
 
-Batches enter Weave's synchronous queue through direct changes. After computation, Weave compares the actual products before notifying direct consumers. Each consumer checks the position, anchor, or boundary it reads. Changing a node's color does not recompile a path that reads only its connection geometry; changing text can also stop that dependency branch when the connection geometry stays equal. When computation is needed, Weave passes valid Core products through prepared inputs, preserving independent results such as text measurement.
-
-The internal <ApiSourceLink path="packages/kernel/reconciler/src/weave/schedule/queue.ts">`WeaveTaskQueue`</ApiSourceLink> deduplicates tasks by stable element identity and readiness phase. Execution environments come from candidate nodes and their parent Scope's preparation, without capturing them during an authored-subtree traversal. A read completes the producer's candidate stage before continuing the consumer. Nodes and Coordinates retain declaration-time name visibility, while Paths use names visible when their enclosing environment closes. Scheduling does not permit new forward references.
-
-A Scope prepares inheritance, computes its envelope and final projection from child layouts, then assembles Paths and grouped output. Composites retain their generated-subtree execution and isolated probes: generated names become ready before deferred Paths finish.
-
-Computation is separate from complete output assembly. Unrelated elements supply committed contributions without creating execution environments, checking reuse, or writing candidate state just for assembly. Clean Scopes assemble compiled results and child contributions without retaining another copy of all descendant output. Reads with multiple dependencies complete the relevant candidates first, avoiding a mix of old and new envelopes.
-
-Ordinary property updates retain address and name indexes. Insertions and removals refresh subsequent child addresses in the changed container; renaming and namespace changes maintain affected declarations and read subscriptions. Sorting, resources, diagnostics, and provenance for the complete Scene still require reading session products, so total update cost is not necessarily local. Ordinary React and Vanilla input updates do not yet use this batch entry.
-
-## Host commits
-
-Vanilla DOM uses `createRenderTarget` to participate in the Reconciler commit. Mounting or explicitly replacing a tree sends a `snapshot`; an incremental update sends a `patch` with the ordered changes to primitives and root state against the current revision. Configuration-only updates send an empty patch list without recompiling primitives.
-
-Scene snapshots record primitive identities, owners and topology from compilation provenance for Render validation and hydration. These identities are not Weave batch node addresses and do not guarantee local host updates.
-
-React Layout passes the mounted root to the DOM render target and subscribes to successfully published results. Reconciler target rollback guarantees do not cover React's own commit cycle.
-
-## Failure handling
-
-Preparation retains the previous result. The session prepares its output target, then commits candidate Weave state and the target. It publishes the new result only after both succeed. Complete replacement uses a new tree, leaving the previous tree in place until publication.
-
-<ComponentPreview files="update-commit" size="lg" hideCode type="flow" />
-
-On commit failure, the session rolls back the target before restoring candidate Weave state. Successful recovery leaves the previous result readable. Failed recovery puts the session into the broken state, blocking normal reads and writes until disposal. A preparation function that fails before returning its commit token must clean up resources it already acquired.
-
-Warning callbacks, tracing and commit-token cleanup failures after publication are recorded as diagnostics and do not undo the published revision. Vanilla notifies subscribers only of successfully published processing results; React retains the last successful result when an update fails.
-
-## Complete implementation flow
-
-This diagram locates an ordinary Vanilla DOM input replacement. Member names are source-reading anchors, not APIs an application must call one by one.
-
-<ComponentPreview files="update-implementation" size="lg" hideCode type="flow" />
-
-Start at `SceneRuntime.replace` for either authoring input or IR, then follow mode dispatch in `SceneReconciler.replace`: non-incremental sessions use full traversal, while incremental sessions create a new Weave tree and call `executeWeaveMount`. `publish` prepares and commits the target; the Render target materializes candidate output as a host frame. The session then publishes its result and the controller notifies subscribers.
+- **Pure visual changes stay local**: changing only `Node A`'s fill or stroke leaves its bounding box and anchors untouched, so `Path A → B` and independent `Node B` reuse their cached output.
+- **Geometry changes propagate along dependencies**: moving `Node A` or changing its text dimensions shifts its boundary intersections, so Reconciler invalidates and recomputes `Path A → B` while still reusing unrelated `Node B`.
+- **Stable sibling identity preserves cache hits**: giving dynamic list items stable `key` or `id` values avoids positional shifts that would force unnecessary recompiles.
+- **Failures never corrupt the screen**: across all three paths, compilation and render-target preparation finish before commit. If validation, anchor lookup, or target preparation throws, the pass rolls back, records diagnostics, and leaves the last committed frame intact.
 
 ## Further reading
 
 <LinkedSections
   items={[
     {
-      title: 'Core compilation',
-      description: 'Element compilation, assembly and Weave integration',
-      url: '/kernel/packages/core/compilation',
+      title: 'Reconciliation mechanics (Reconciler)',
+      description: 'Overview of execution, Weave incremental scheduling, and session layers in @retikz/reconciler.',
+      url: '/kernel/packages/reconciler',
     },
     {
-      title: 'Compilation output',
-      description: 'Scenes, artifacts, spatial handles and diagnostics',
-      url: '/kernel/packages/core/compilation-output',
+      title: 'Weave dependency scheduling',
+      description: 'Inspect dirty propagation order, dependency tracking, and queue scheduling internals.',
+      url: '/kernel/packages/reconciler/weave-scheduling',
     },
     {
-      title: 'Render',
-      description: 'SVG and Canvas consumption and commit boundaries',
-      url: '/kernel/packages/render',
+      title: 'Weave element reuse',
+      description: 'Review cache hit conditions for nodes, paths, and scopes during incremental updates.',
+      url: '/kernel/packages/reconciler/weave-element-reuse',
+    },
+    {
+      title: 'Atomic commit transaction',
+      description: 'See how two-phase prepare and commit guarantees rollback safety.',
+      url: '/kernel/packages/reconciler/reconcile-commit',
+    },
+    {
+      title: 'React internals',
+      description: 'Examine how <Layout> builds element batches and falls back within React renders.',
+      url: '/kernel/packages/react/mechanism',
+    },
+    {
+      title: 'Vanilla runtime',
+      description: 'Check the exact contracts of SceneRuntime replace, update, and updateTarget.',
+      url: '/kernel/packages/vanilla/runtime',
     },
   ]}
 />

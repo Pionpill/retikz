@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-const script = path.resolve('scripts/adr-search.mjs');
+const script = path.resolve('scripts/adr-search.js');
 
 /** 在隔离仓库中测试实际命令行行为 */
 const fixture = () => {

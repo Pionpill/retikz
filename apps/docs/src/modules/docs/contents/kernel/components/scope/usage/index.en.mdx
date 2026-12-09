@@ -160,16 +160,17 @@ Call `view.dispose()` before removing the container to release mounted resources
 
 ### When to use Scope
 
-| Category        | Property               | Effect                                                                    |
-| --------------- | ---------------------- | ------------------------------------------------------------------------- |
-| Group target    | `position`             | Set the parent-frame origin position or align the group by its own anchor |
-|                 | `id` + `boundingShape` | Make the group referenceable externally; path routes stay out of bounds   |
-| Subtree context | `transforms`           | Transform the whole subfigure; does not place raw children                |
-|                 | `localNamespace`       | Isolate reusable child ids; `scope.id` stays in the parent                |
-|                 | `theme`                | Switch a local domain theme; Core primitives are not recolored            |
-|                 | `defaults`             | Share defaults; explicit element values win                               |
-|                 | `clip`                 | Limit the subtree's visible area; no renderer-specific semantics          |
-|                 | `zIndex`               | Move the group among parent-level content; child order stays unchanged    |
+| Category        | Property                      | Effect                                                                      |
+| --------------- | ----------------------------- | --------------------------------------------------------------------------- |
+| Group target    | `position`                    | Set the parent-frame origin position or align the group by its own anchor   |
+|                 | `id` + `boundingShape`        | Make the group referenceable externally; path routes stay out of bounds     |
+| Subtree context | `transforms`                  | Transform the whole subfigure; does not place raw children                  |
+|                 | `localNamespace`              | Isolate reusable child ids; `scope.id` stays in the parent                  |
+|                 | `theme`                       | Switch a local domain theme; Core primitives are not recolored              |
+|                 | `defaults`                    | Share defaults; explicit element values win                                 |
+|                 | `clip`                        | Limit the subtree's visible area; no renderer-specific semantics            |
+|                 | `zIndex`                      | Move the group among parent-level content; child order stays unchanged      |
+|                 | `paintOnly` / `pointerEvents` | Draw as a guide layer (no names or viewport impact) or disable pointer hits |
 
 <ComponentAlert
   type="warn"
@@ -254,7 +255,7 @@ All clips use `{ kind, params }`: `kind` selects the clip definition, and the re
 
 ### Local theme and style defaults
 
-**Local Theme.** `<Scope theme>` writes sparse `name` / `mode` selectors to `IRScope.theme` and affects descendant composites only. Fields inherit independently: `{ mode: ThemeMode.Dark }` changes the light/dark environment while retaining the outer `name`. During compilation, Core regenerates shared colors through the current theme registry; an unregistered theme fails immediately. See [Layout: Theme configuration](/kernel/components/layout/usage#theme-configuration) for the complete example.
+**Local Theme.** `<Scope theme>` writes sparse `name` / `mode` selectors to `IRScope.theme` and affects descendant composites only. Fields inherit independently: `{ mode: 'dark' }` changes the light/dark environment while retaining the outer `name`. During compilation, Core regenerates shared colors through the current theme registry; an unregistered theme fails immediately. See [Layout: Theme configuration](/kernel/components/layout/usage#theme-configuration) for the complete example.
 
 Theme and style defaults are independent channels. `defaults.reset` does not reset Theme, and Theme does not fill Node or Path colors. Omitting `name` uses the owning package's default baseline; within a nested `Scope`, omitting `name` inherits the outer name and cannot reset to that baseline.
 
@@ -287,6 +288,19 @@ Shared stroke fields include `stroke`, `strokeWidth`, `dashPattern`, and `dashOf
   title="Shared defaults also reduce configuration size"
   description="Putting genuinely shared local styles on Scope avoids repeating the same fields on every child, often reducing both configuration objects and persisted JSON substantially. Tier 2 packages such as Plot also centralize series or layer styles as Scope defaults during lowering to keep generated IR compact."
 />
+
+### Guide overlays and pointer targeting
+
+When drawing guides, callout frames, or overlay layers, use `paintOnly` and `pointerEvents="none"` to control compilation participation and pointer targeting independently (Node and Path accept the same top-level properties):
+
+- **`paintOnly`**: Draw normally and allow descendants to reference existing nodes, without publishing names or contributing to outer layout bounds or the automatic viewport. Useful for guides and clickable editing handles.
+- **`pointerEvents="none"`**: Disable pointer hit-testing for the group and its subtree without changing layout, name publishing, or viewport framing.
+
+```tsx
+<Scope paintOnly pointerEvents="none">
+  <Draw way={['A', 'B']} style={{ stroke: '#94a3b8', dashPattern: [4, 4] }} />
+</Scope>
+```
 
 ### Visible containers
 
@@ -371,6 +385,20 @@ The following are the props most relevant to this page. See the [API reference](
       description:
         'Provide a local Theme override inherited by descendant composite elements; omitted fields continue using the outer Theme.',
     },
+    {
+      name: 'paintOnly',
+      kind: 'property',
+      type: 'true',
+      description:
+        'Draw without publishing names or contributing to outer layout bounds or the automatic viewport; descendants can still reference existing nodes.',
+    },
+    {
+      name: 'pointerEvents',
+      kind: 'property',
+      type: "'none'",
+      description:
+        'Disable pointer hit-testing for this Scope and its subtree without changing layout or name resolution.',
+    },
   ]}
 />
 
@@ -378,6 +406,16 @@ The following are the props most relevant to this page. See the [API reference](
 
 <LinkedSections
   items={[
+    {
+      title: 'Custom clipping',
+      description: 'Define and register a clip capability',
+      url: '/kernel/components/scope/custom',
+    },
+    {
+      title: 'Implementation',
+      description: 'Understand local coordinates, namespaces, and Scene groups',
+      url: '/kernel/components/scope/mechanism',
+    },
     {
       title: 'API Reference',
       description: 'Look up persisted structures',

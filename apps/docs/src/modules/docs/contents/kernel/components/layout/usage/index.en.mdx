@@ -149,7 +149,7 @@ See [Architecture](/kernel/components/design/principles) and [Tier 2 Composites]
 
 **Without `viewBox`, Layout automatically computes the output bounds from the content.** The demo initially contains only two circles. The gray dashed outline follows their combined extent, with no manual origin or dimensions.
 
-Use `viewBox` only for fixed framing or clipping. Ordinary component demos keep automatic framing so a fixed range does not add meaningless whitespace.
+Use `viewBox` only for fixed framing or clipping. Ordinary figures keep automatic framing so a fixed range does not add meaningless whitespace.
 
 <ComponentPreview
   files="layout-viewbox"
@@ -161,9 +161,9 @@ Use `viewBox` only for fixed framing or clipping. Ordinary component demos keep 
 
 Whole-figure defaults are defined by a root [Scope](/kernel/components/scope/usage) wrapping all primitives, available in React, Vanilla, and IR. Layout provides the `rootScope` shorthand for JSX: it creates this Scope and passes through `defaults`. In Vanilla, use `scope(...)`; in IR, declare `type: 'scope'` in the scene's `children` and wrap all primitives in it.
 
-| Property    | Type              | Description                                                                |
-| ----------- | ----------------- | -------------------------------------------------------------------------- |
-| `rootScope` | `ScopeStyleProps` | Figure-wide visual cascade, four default channels and inheritance barriers |
+| Property    | Type              | Description                                                                                                      |
+| ----------- | ----------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `rootScope` | `ScopeStyleProps` | Sets shared styles (`style`), host defaults (`node` / `path`), and inheritance barriers (`reset`) via `defaults` |
 
 The three Nodes and three Paths (declared with Draw) have no local styles. Change the stroke and opacity in `rootScope.defaults.style` to update every primitive; fill and padding in `rootScope.defaults.node` affect only the nodes. The blue color, stroke width, and padding are chosen for this demo, not library defaults.
 
@@ -209,7 +209,7 @@ The example displays the artifact count and the FlexLayout domain value outside 
 
 ### Execution modes and update strategies
 
-Layout retains an incremental session by default. Local inserts, edits, removals, and reorders from one JSX or IR update are submitted in one batch. Root configuration, definition, or composite structure changes that element operations cannot represent use full replacement. Explicit `full` mode does not retain incremental state.
+Layout uses `full` replacement mode by default and does not retain incremental cache. Passing `reconciler={{ mode: 'incremental' }}` opts into an incremental session where local inserts, edits, removals, and reorders from one JSX or IR update are submitted in one batch, while root configuration, definition, or composite structure changes fall back to full replacement.
 
 ```tsx
 <Layout><Node /></Layout>
@@ -225,7 +225,7 @@ If replacing the input fails, the last successful result stays visible. Both mod
 - **Animation toggle**: An explicit `animate={true}` or `animate={false}` overrides the nearest `AnimationModeProvider`; omit it to inherit the provider, or follow the system reduced-motion preference when no provider is present or in `system` mode.
 - **Asynchronous data sources**: Await external data outside the container before passing declarations; standalone components, embedded components, and SSR follow the same pattern without special Layout options. See [domain data computation](/viz/data/transform/computation).
 - **Choose one input**: Supply either `ir` or JSX `children`, never both or neither. Use `<Layout>{null}</Layout>` for an empty JSX scene.
-- **Root Scope and whole-figure defaults**: With complete `ir`, declare the root Scope in the IR itself; only the JSX children branch accepts `rootScope`. Omitting `rootScope.defaults` leaves children unwrapped, while passing `{}` still creates a root Scope.
+- **Root Scope and whole-figure defaults**: With complete `ir`, declare the root Scope in the IR itself; only the JSX children branch accepts `rootScope`. Omitting `rootScope.defaults` (including `rootScope={{}}`) leaves children unwrapped, while passing `rootScope={{ defaults: {} }}` still creates a root Scope.
 - **Style scope**: `Layout.style` always sets host CSS; use `rootScope.defaults.style` for primitive styles.
 
 ## Related props

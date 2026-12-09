@@ -92,7 +92,7 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 ## 多行与折行
 
-上面的最小写法确定了行级与块级职责；下面再用面板比较多行内容。换行符形成硬分行，第 1、2、3 行及以后可分别调整颜色、强调方式与透明度。`shape`、`align`、`lineHeight` 和 `maxTextWidth` 也在同一场景比较，节点位置与取景保持不变。
+上面的最小写法确定了行级与块级职责；下面再用面板比较多行内容。换行符形成硬分行，第 1、2、3 行及以后可分别调整颜色、强调方式与透明度。`shape`、`textAlign`、`lineHeight` 和 `maxTextWidth` 也在同一场景比较，节点位置与取景保持不变。
 
 选择“长句折行”预设，再调整 `maxTextWidth`，比较折行数量和节点边框的变化。
 
@@ -101,6 +101,7 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 - `text` 接字符串或 IRLine 数组；字符串里的 `'\n'` 是硬换行，数组则让每行拥有独立样式
 - `layout.textAlign` 控制多行块内的水平对齐，`layout.lineHeight` 控制行距；两者都是块级属性
 - `layout.maxTextWidth` 是文本的折行阈值，不是固定段落宽；优先按词折行，过长单词按完整字素拆分，公式不可拆分且可以单独溢出
+- `layout.textWrap` 默认按可用宽度折行，设为 `'nowrap'` 可关闭自动软换行（保留硬换行 `\n`）；`layout.textOverflow`（`{ mode: 'clip' | 'trim' | 'ellipsis', maxLines? }`）在固定宽度或 `maxTextWidth` 预算内控制超宽截断与最大行数，未配置时不会主动裁切内容
 - 每行可覆盖 `fill` / `opacity` / `font`，也可以用 [`<Text>` 子元素](#行级样式)表达相同结构
 - 多行内容换到不同 `shape` 后，外接边界继续遵循各形状自己的外接规则
 
@@ -142,9 +143,11 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 <Node position={[0, 0]} text={[{ segments: [{ text: 'Status: ' }, { text: 'ready', fill: 'green' }] }]} />
 ```
 
+单文本行与分段行都支持 `fill`、`opacity` 和 `font`。分段行先继承块级字体，再应用行级默认和片段覆盖；片段只改字重时，字号和字体族仍继承所在行。公式采用所在行的有效字号，也可用公式片段的 `fontSize` 单独设置；`em` 相对所在行字号，`rem` 相对根字号，公式字体由 TeX 接入方处理。字重在字体解析阶段统一为数值（`normal` 对应 `400`，`bold` 对应 `700`），自定义 `measureText` 应按数值判断粗细。
+
 ## 自动黑白对比色
 
-把 `textColor` 设为 `NodeTextColor.Contrast`，Core 会根据 Node 最终的静态不透明 `fill` 选择对比度更高的纯黑或纯白。关键字在样式级联后按每个 Node 独立解析，因此也可以放进 `Scope.defaults.node.style`。
+从 `@retikz/core` 导入 `NodeTextColor`，将 `style.textColor` 设为 `NodeTextColor.Contrast` 后，Core 会根据 Node 最终的静态不透明 `fill` 选择对比度更高的纯黑或纯白。关键字在样式级联后按每个 Node 独立解析，因此也可以放进 `Scope.defaults.node.style`。
 
 <ComponentPreview files="node-auto-contrast" size="sm" />
 
@@ -152,88 +155,93 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 - 透明 / 缺省 fill、`opacity.fill < 1`、gradient、pattern、image、`var()`、`currentColor` 等无法闭合求值的背景使用固定 `currentColor` fallback，并发出 `TEXT_AUTO_CONTRAST_UNRESOLVED`
 - 行 / segment 的 `fill`、label 的显式颜色和 `defaults.node.label` 仍优先；关键字只影响最终继承 Node 文字颜色的正文、label 与 pin
 
-单文本行与分段行都支持 `fill`、`opacity` 和 `font`。分段行先继承块级字体，再应用行级默认和片段覆盖；片段只改字重时，字号和字体族仍继承所在行。公式采用所在行的有效字号，也可用公式片段的 `fontSize` 单独设置；`em` 相对所在行字号，`rem` 相对根字号。公式字体由 TeX 接入方处理。
-
-字重在字体解析阶段统一为数值：`normal` 对应 `400`，`bold` 对应 `700`，数值字重保持原值。Core 调用文本测量器及生成文本图元时使用数值字重；自定义 `measureText` 应按数值判断粗细。未指定字重时先继承，仍无值则保留宿主默认行为。
-
 ## 错误与限制
 
 Text 只在 Node 中生效，每个 Text 的 children 是字符串或数字。块级对齐、行距与折行宽度分别写在 `Node.layout.textAlign`、`lineHeight` 与 `maxTextWidth`；行级字体写在 Text 的 `font`。
 
-普通文本与混排都支持自动折行，公式本身不拆分。固定 `layout.width` 不会裁切文字，若内容无法装入则编译报错。
+普通文本与混排都支持自动折行，公式本身不拆分。省略 `layout.textOverflow` 时，固定 `layout.width` 不会裁切文字，内容装不下会编译报错；配置 `textOverflow` 后则按 `clip` / `trim` / `ellipsis` 在宽度预算内截断。
 
 ## 相关属性
 
 以下列出正文内容、折行与行级覆盖直接使用的成员；完整字段与类型见 [API 参考](/kernel/components/node/reference)。
 
 <ComponentProps
-    items={[
-      {
-        name: 'text',
-        kind: 'property',
-        type: 'string | Array<IRLine>',
-        description: `显式提供节点正文，与 \`children\` 互斥：
-
-- \`string\`：普通字符串是一行；其中的 \`\\n\` 形成硬分行，也可含 \`$...$\` 公式 sugar
-- \`Array<IRLine>\`：多行数组至少包含一行；每项可为 \`string\`、\`{ text, fill?, opacity?, font? }\`，或 \`{ segments: Array<IRTextSegment | IRMathSegment>, fill?, opacity?, font? }\`
-  - 文字段：\`{ text, fill?, opacity?, font? }\`
-  - 公式段：\`{ tex, displayMode?, fontSize?, fill?, opacity? }\`，需要 \`lowerTex\`
-  - \`segments\` 在同一基线上依次排版文字和公式`,
-},
-{
-  name: 'children',
-  kind: 'property',
-  type: 'ReactNode',
-  description: 'React 中按 JSX 顺序提供正文；字符串与 `<Text>`可混排，显式`text` 存在时不再采用它。',
-},
-{
-  name: 'layout.textAlign',
-  kind: 'property',
-  type: "'start' | 'middle' | 'end'",
-  defaultValue: "'middle'",
-  description: '设置多行文本块内部的水平对齐，不影响节点的 position 或 label 附着点。',
-},
-{
-  name: 'layout.lineHeight',
-  kind: 'property',
-  type: 'number',
-  defaultValue: 'font.size × 1.2',
-  description: '设置相邻正文行的行高，单位为用户坐标。',
-},
-{
-  name: 'layout.maxTextWidth',
-  kind: 'property',
-  type: 'number',
-    description: '设置文本的折行阈值；固定宽度也会限制可用文字宽度。',
-},
-{
-  name: 'Text.fill',
-  kind: 'property',
-  type: "TextProps['fill']",
-  description: '覆盖当前行的文字颜色；省略时继承节点文字颜色。',
-},
-{
-  name: 'Text.opacity',
-  kind: 'property',
-  type: 'number',
-  description: '当前行透明度，范围 0..1。',
-},
-{
-  name: 'Text.font',
-  kind: 'property',
-  type: 'IRFont',
-  description:
-    '`{ family?: string, size?: number, weight?, style? }`；只覆盖当前行，未提供的字段继承节点字体。weight 和 style 的写法与基础字体配置相同。',
-},
-{
-  name: 'style.textColor',
-  kind: 'property',
-  type: 'ContextualColor',
-  defaultValue: '`currentColor`',
-  description: '设置正文的继承文字颜色；写 `NodeTextColor.Contrast` 时从可解析的不透明 fill 计算黑白对比色。',
+  items={[
+    {
+      name: 'text',
+      kind: 'property',
+      type: 'string | Array<IRLine>',
+      description:
+        '显式提供节点正文，与 `children` 互斥：\n\n- `string`：普通字符串是一行；其中的 `\\n` 形成硬分行，也可含 `$...$` 公式 sugar\n- `Array<IRLine>`：多行数组至少包含一行；每项可为 `string`、`{ text, fill?, opacity?, font? }`，或 `{ segments: Array<IRTextSegment | IRMathSegment>, fill?, opacity?, font? }`\n  - 文字段：`{ text, fill?, opacity?, font? }`\n  - 公式段：`{ tex, displayMode?, fontSize?, fill?, opacity? }`，需要 `lowerTex`\n  - `segments` 在同一基线上依次排版文字和公式',
     },
-    ]}
-    />
+    {
+      name: 'children',
+      kind: 'property',
+      type: 'ReactNode',
+      description:
+        'React 中按 JSX 顺序提供正文；字符串与 `<Text>` 可混排，与显式 `text` 互斥（同时指定正文会报错，仅 `<NodeLabel>` 子元素可与 `text` 共存）。',
+    },
+    {
+      name: 'layout.textAlign',
+      kind: 'property',
+      type: "'start' | 'middle' | 'end'",
+      defaultValue: "'middle'",
+      description: '设置多行文本块内部的水平对齐，不影响节点的 position 或 label 附着点。',
+    },
+    {
+      name: 'layout.lineHeight',
+      kind: 'property',
+      type: 'number',
+      defaultValue: 'font.size × 1.2',
+      description: '设置相邻正文行的行高，单位为用户坐标。',
+    },
+    {
+      name: 'layout.maxTextWidth',
+      kind: 'property',
+      type: 'number',
+      description: '设置文本的折行阈值；固定宽度也会限制可用文字宽度。',
+    },
+    {
+      name: 'layout.textWrap',
+      kind: 'property',
+      type: "'wrap' | 'nowrap'",
+      defaultValue: "'wrap'",
+      description: '控制是否按可用宽度自动折行；设为`nowrap` 时保留硬换行，不执行软折行。',
+    },
+    {
+      name: 'layout.textOverflow',
+      kind: 'property',
+      type: "{ mode: 'clip' | 'trim' | 'ellipsis'; maxLines?: number }",
+      description: '控制超宽截断方式（`clip` 裁绘、`trim` 保留完整字素、`ellipsis` 省略号）与最大可见行数。',
+    },
+    {
+      name: 'Text.fill',
+      kind: 'property',
+      type: "TextProps['fill']",
+      description: '覆盖当前行的文字颜色；省略时继承节点文字颜色。',
+    },
+    {
+      name: 'Text.opacity',
+      kind: 'property',
+      type: 'number',
+      description: '当前行透明度，范围 0..1。',
+    },
+    {
+      name: 'Text.font',
+      kind: 'property',
+      type: 'IRFont',
+      description:
+        '`{ family?: string, size?: number, weight?, style? }`；只覆盖当前行，未提供的字段继承节点字体。weight 和 style 的写法与基础字体配置相同。',
+    },
+    {
+      name: 'style.textColor',
+      kind: 'property',
+      type: 'ContextualColor',
+      defaultValue: "'currentColor'",
+      description: '设置正文的继承文字颜色；写 `NodeTextColor.Contrast` 时从可解析的不透明 fill 计算黑白对比色。',
+    },
+  ]}
+/>
 
 ## 延伸阅读
 

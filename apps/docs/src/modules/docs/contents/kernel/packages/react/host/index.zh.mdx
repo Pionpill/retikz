@@ -102,15 +102,15 @@ export const DashboardSection = () => (
 
 ## 客户端增量更新、事件合并与异步数据
 
-### 默认增量会话与更新分级
+### 会话模式与更新分级
 
 客户端挂载后，`<Layout>` 会为当前宿主创建一个 `@retikz/vanilla` 的 `SceneRuntime` 并在后续重新渲染中持续复用：
 
-- **默认开启增量模式**：只要未显式传 `reconciler={{ mode: 'full' }}`，`<Layout>` 默认以 `reconciler.mode = 'incremental'` 启动会话。
+- **默认采用 `full` 模式，按需开启增量**：未指定 `reconciler.mode` 时，`<Layout>` 与 Vanilla 一致，默认以 `full` 模式运行；显式传入 `reconciler={{ mode: 'incremental' }}` 时启用增量会话。
 - **自动选择最小提交路径**：
   - 仅 `animate`、`snapshotAt`、`handlers` 或 Canvas `width` / `height` 等渲染配置变化时，只调用 `runtime.updateTarget()` 刷新宿主目标，**不重新编译**。
-  - 图元增删改或重排且根配置、编译选项及 Composite（即 Tier 2 嵌入组件归一化后的复合节点）依赖贡献未变时，优先把差异组织为 `WeaveBatch` 走 `runtime.update(batch)` 增量协调。
-  - 根字段（如 `viewBox`、`theme`、`animations`）、`compile` 选项变化，或涉及 Composite 节点的直接插入/删除时，自动回退 `runtime.replace()` 全量替换。
+  - 在 `incremental` 模式下，当图元增删改或重排且根配置、编译选项及 Composite（即 Tier 2 嵌入组件归一化后的复合节点）依赖贡献未变时，优先把差异组织为 `WeaveBatch` 走 `runtime.update(batch)` 增量协调。
+  - 默认 `full` 模式，或 `incremental` 模式下根字段（如 `viewBox`、`theme`、`animations`）、`compile` 选项变化，或涉及 Composite 节点的直接插入/删除/重排时，走 `runtime.replace()` 全量替换。
   - 更换 `renderer`、`idPrefix` 或 `reconciler` 配置时，会销毁旧会话并重建新宿主与新会话；组件卸载时自动释放会话。
 
 ### 事件合并顺序

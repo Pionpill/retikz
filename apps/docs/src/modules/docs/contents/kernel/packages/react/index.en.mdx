@@ -61,7 +61,7 @@ export const PipelineDiagram = () => (
 </DocStep>
 <DocStep title="Bind interactions and reactive updates">
 
-Pass `onClick` or other event props directly on elements that have an `id`. When React state triggers a re-render, `<Layout>` submits minimal patches to its incremental session by default:
+Pass `onClick` or other event props directly on elements that have an `id`. When React state triggers a re-render, `<Layout>` reuses the active session for full replacement by default, and accepts `reconciler={{ mode: 'incremental' }}` when you opt into element-level batch updates:
 
 ```tsx
 import { Draw, Layout, Node } from '@retikz/react';

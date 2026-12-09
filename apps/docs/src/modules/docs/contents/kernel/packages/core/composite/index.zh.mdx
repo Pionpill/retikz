@@ -275,7 +275,7 @@ Node、Path、Scope 和 Composite 都可以在 Source IR 上直接设置这两�
 - **嵌套展开定位**：跨多层复合组件嵌套展开时，Core 通过统一的展开位置编码维持稳定的排序与诊断归属。
 - **未注册与试算失败分级**：未注册组件在普通编译中会告警并跳过，在隔离试算中则转为可恢复失败让父容器回退；隔离工作区与原子提交调度实现见 [执行 / 复合求值](/kernel/packages/reconciler/execute-composite)。
 
-至此，`@retikz/core` 从契约、扩展、编译主干到五类元素的完整机制已全部收束。若想继续追踪这些无状态纯阶段如何被编排成整树编译与增量更新，可以从 [编译协调 · reconciler](/kernel/packages/reconciler) 接着往下读。
+至此，`@retikz/core` 从契约、扩展、编译主干到五类元素的完整机制已全部收束。若想继续追踪这些无状态纯阶段如何被编排成整树编译与增量更新，可以从 [reconciler · 编译协调](/kernel/packages/reconciler) 接着往下读。
 
 ## 延伸阅读
 

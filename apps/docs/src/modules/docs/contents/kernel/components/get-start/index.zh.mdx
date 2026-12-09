@@ -51,8 +51,8 @@ const input = scene({
     node({ id: 'a', position: [0, 0], text: 'A' }),
     node({ id: 'b', position: [100, 0], text: 'B' }),
     node({ id: 'c', position: [200, 0], text: 'C' }),
-    path({ id: 'ab', way: ['a', 'b'], arrow: '->' }),
-    path({ id: 'bc', way: ['b', 'c'], arrow: '->' }),
+    path({ way: ['a', 'b'], arrow: '->' }),
+    path({ way: ['b', 'c'], arrow: '->' }),
   ],
 });
 
@@ -112,17 +112,22 @@ React 与 Vanilla 两种写法都会得到三个节点与两条带箭头的连�
 <LinkedSections
   items={[
     {
-      title: 'Layout',
-      description: '了解顶层容器、画布尺寸与直接渲染 IR',
-      url: '/kernel/components/layout',
+      title: '基础概念',
+      description: '理解坐标系、定位方式与常用位置写法',
+      url: '/kernel/components/basic',
     },
     {
-      title: 'Node',
+      title: 'Layout · 容器',
+      description: '了解顶层容器、画布尺寸与直接渲染 IR',
+      url: '/kernel/components/layout/usage',
+    },
+    {
+      title: 'Node · 节点',
       description: '学习节点形状、文字、样式、定位和标签',
       url: '/kernel/components/node/usage',
     },
     {
-      title: 'Path',
+      title: 'Path · 绘制',
       description: '继续学习折线、曲线、箭头、填充和边标注',
       url: '/kernel/components/path/usage',
     },

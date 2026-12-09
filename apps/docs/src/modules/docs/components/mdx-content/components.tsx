@@ -2,18 +2,16 @@
 import { Blocks, Braces, Layers, Monitor, Puzzle, Sparkles } from 'lucide-react';
 import type { MDXComponents } from 'mdx/types';
 import type { ComponentPropsWithoutRef, FC } from 'react';
+import { lazy, Suspense } from 'react';
 import { Link } from 'react-router';
 
 import { cn } from '@/lib';
 
-import { ComponentPreview } from '../component-preview';
+import { ComponentPreview } from '../component-preview/ComponentPreview';
 import { CodeBlock } from '../highlight-code';
-import { ShowcaseGallery, ShowcaseTabs } from '../showcase';
 import { ApiTable } from './api-table';
-import { ApiValues } from './api-values';
 import { Comparison } from './comparison';
 import { ComponentAlert } from './component-alert';
-import { ComponentPreviews } from './component-previews';
 import { ComponentProps } from './component-props';
 import { DocColumn, DocColumns } from './doc-columns';
 import { DocStep, DocSteps } from './doc-steps';
@@ -24,7 +22,20 @@ import { LinkedSections } from './linked-sections';
 import { PackageManagerInstall } from './package-manager-install';
 import { ApiSourceLink } from './source-links';
 import { StaticCssColorCatalog } from './static-css-color-catalog';
-import { ZodSchema } from './zod-schema';
+
+const ApiValues = lazy(() => import('./api-values').then(module => ({ default: module.ApiValues })));
+
+const ZodSchema = lazy(() => import('./zod-schema').then(module => ({ default: module.ZodSchema })));
+
+const ShowcaseGallery = lazy(() =>
+  import('../showcase/ShowcaseGallery').then(module => ({ default: module.ShowcaseGallery })),
+);
+
+const ComponentPreviews = lazy(() =>
+  import('./component-previews').then(module => ({ default: module.ComponentPreviews })),
+);
+
+const ShowcaseTabs = lazy(() => import('../showcase/ShowcaseTabs').then(module => ({ default: module.ShowcaseTabs })));
 
 const linkClass = 'font-medium underline underline-offset-4';
 
@@ -82,7 +93,11 @@ const Code: FC<CodeProps> = ({ className, children, showLineNumbers, ...rest }) 
 
 export const mdxComponents: MDXComponents = {
   ApiTable,
-  ApiValues,
+  ApiValues: props => (
+    <Suspense fallback={null}>
+      <ApiValues {...props} />
+    </Suspense>
+  ),
   ApiSourceLink,
   h1: ({ className, ...props }) => (
     <h1
@@ -196,7 +211,11 @@ export const mdxComponents: MDXComponents = {
   ComponentAlert,
   ComponentProps,
   ComponentPreview,
-  ComponentPreviews,
+  ComponentPreviews: props => (
+    <Suspense fallback={null}>
+      <ComponentPreviews {...props} />
+    </Suspense>
+  ),
   ExamplePrompt,
   LinkedCard,
   Blocks,
@@ -208,7 +227,19 @@ export const mdxComponents: MDXComponents = {
   LinkedSections,
   PackageManagerInstall,
   StaticCssColorCatalog,
-  ShowcaseGallery,
-  ShowcaseTabs,
-  ZodSchema,
+  ShowcaseGallery: props => (
+    <Suspense fallback={null}>
+      <ShowcaseGallery {...props} />
+    </Suspense>
+  ),
+  ShowcaseTabs: props => (
+    <Suspense fallback={null}>
+      <ShowcaseTabs {...props} />
+    </Suspense>
+  ),
+  ZodSchema: props => (
+    <Suspense fallback={null}>
+      <ZodSchema {...props} />
+    </Suspense>
+  ),
 };

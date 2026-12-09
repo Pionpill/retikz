@@ -1,121 +1,162 @@
 import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { BuiltinRelationRole } from '@retikz/graph';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import {
+  LogicFigureEntityKind,
+  LogicFigureRelationKind,
+  logicFigureGraphProps,
+  logicFigureRelationKinds,
+} from '@/modules/docs/components/logic-figure';
 
 import { pipelineOverviewI18n } from './pipeline-overview.i18n';
 
-/** 渲染链路总览的语言 */
+/** 渲染链路总览图的显示语言 */
 export type PipelineOverviewProps = { lang?: Lang };
 
-/** 展示输入汇合、包边界、编译产物与后端分流 */
+const lines = (pair: readonly [string, string]) => [
+  { text: pair[0], font: { size: 13 } },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+];
+
+/** 展示从作者输入经规范化、Reconciler 与 Core 编译到 Render 输出的跨包主链 */
 const PipelineOverview: FC<PipelineOverviewProps> = props => {
   const { lang = 'zh' } = props;
-  const text = pipelineOverviewI18n[lang];
+  const t = pipelineOverviewI18n[lang];
+
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
-      <FlowLayout id="pipeline" kind="linear" direction="right" gap={28} align="center">
-        <FlowLayout
-          id="inputs"
-          kind="linear"
-          direction="down"
-          gap={12}
-          itemWidth="match-largest"
-          excludeFromBounds={['react', 'external']}
+    <PreviewFlowDiagram
+      {...logicFigureGraphProps()}
+      relationKinds={logicFigureRelationKinds}
+      style={{ maxWidth: '100%', height: 'auto' }}
+    >
+      <FlowLayout id="pipeline-overview" kind="linear" direction="right" gap={20} align="center">
+        <FlowGroup
+          id="input-group"
+          caption={{
+            side: 'top',
+            title: { text: t.inputGroup, textColor: 'gray', font: { size: 12, weight: 'normal' } },
+          }}
+          border={{ stroke: 'lightgray', dashPattern: [4, 3] }}
+          padding={{ top: 8, right: 12, bottom: 10, left: 12 }}
+          cornerRadius={6}
         >
-          <FlowEntities
-            items={[
-              {
-                id: 'react',
-                text: [{ text: 'React JSX' }, { text: text.collect, font: { size: 12 }, fill: 'gray' }],
-                role: 'activity',
-                kind: LogicFigureEntityKind.Important,
-              },
-              { id: 'input', text: text.input, role: 'activity', kind: LogicFigureEntityKind.Important },
-              { id: 'external', text: text.external, role: 'resource', kind: LogicFigureEntityKind.ImportantData },
-            ]}
-          />
-        </FlowLayout>
+          <FlowLayout id="input-items" kind="linear" direction="down" gap={10} itemWidth="match-largest">
+            <FlowEntities
+              items={[
+                { id: 'react', role: 'activity', text: lines(t.react) },
+                { id: 'vanilla', role: 'activity', text: lines(t.vanilla) },
+              ]}
+            />
+          </FlowLayout>
+        </FlowGroup>
+
+        <FlowEntities
+          items={[
+            {
+              id: 'normalize',
+              role: 'activity',
+              text: lines(t.normalize),
+              kind: LogicFigureEntityKind.Important,
+            },
+          ]}
+        />
+
         <FlowLayout
-          id="vanilla-runtime"
+          id="compute-col"
           kind="linear"
           direction="down"
-          gap={28}
+          gap={14}
           align="center"
-          excludeFromBounds={['runtime']}
+          excludeFromBounds={['config']}
         >
           <FlowGroup
-            id="vanilla-group"
-            caption={{ title: { text: '@retikz/vanilla', textColor: 'gray', font: { size: 12, weight: 'normal' } } }}
+            id="compute-group"
+            caption={{
+              side: 'top',
+              title: { text: t.computeGroup, textColor: 'gray', font: { size: 12, weight: 'normal' } },
+            }}
             border={{ stroke: 'lightgray', dashPattern: [4, 3] }}
-            padding={{ top: 12, right: 12, bottom: 30, left: 12 }}
-            cornerRadius={4}
+            padding={{ top: 8, right: 12, bottom: 10, left: 12 }}
+            cornerRadius={6}
           >
-            <FlowEntities
-              items={[{ id: 'prepare', text: text.prepare, role: 'activity', kind: LogicFigureEntityKind.Important }]}
-            />
+            <FlowLayout id="compute-items" kind="linear" direction="down" gap={10} itemWidth="match-largest">
+              <FlowEntities
+                items={[
+                  { id: 'reconciler', role: 'activity', text: lines(t.reconciler) },
+                  { id: 'core', role: 'activity', text: lines(t.core) },
+                ]}
+              />
+            </FlowLayout>
           </FlowGroup>
+
           <FlowEntities
             items={[
               {
-                id: 'runtime',
-                text: [{ text: 'Runtime' }, { text: text.runtime, font: { size: 12 }, fill: 'gray' }],
+                id: 'config',
                 role: 'activity',
+                text: lines(t.config),
                 kind: LogicFigureEntityKind.Secondary,
               },
             ]}
           />
         </FlowLayout>
-        <FlowGroup
-          id="core-group"
-          layout={{ direction: 'right', rankGap: 24 }}
-          caption={{ title: { text: '@retikz/core', textColor: 'gray', font: { size: 12, weight: 'normal' } } }}
-          border={{ stroke: 'lightgray', dashPattern: [4, 3] }}
-          padding={{ top: 12, right: 12, bottom: 30, left: 12 }}
-          cornerRadius={4}
-        >
-          <FlowEntities
-            items={[
-              { id: 'ir', text: 'IR', role: 'resource', kind: LogicFigureEntityKind.ImportantData },
-              { id: 'compile', text: text.compile, role: 'activity' },
-              { id: 'scene', text: 'Scene', role: 'resource', kind: LogicFigureEntityKind.ImportantData },
-            ]}
-          />
-        </FlowGroup>
+
         <FlowEntities
-          items={[{ id: 'render', text: 'Render', role: 'activity', kind: LogicFigureEntityKind.Important }]}
+          items={[
+            {
+              id: 'scene',
+              role: 'activity',
+              text: lines(t.scene),
+              kind: LogicFigureEntityKind.Important,
+            },
+          ]}
         />
-        <FlowLayout id="outputs" kind="linear" direction="down" gap={12} itemWidth="match-largest">
-          <FlowEntities
-            items={[
-              { id: 'svg', text: 'SVG', role: 'activity' },
-              { id: 'canvas', text: 'Canvas', role: 'activity' },
-            ]}
-          />
-        </FlowLayout>
+
+        <FlowGroup
+          id="render-group"
+          caption={{
+            side: 'top',
+            title: { text: t.renderGroup, textColor: 'gray', font: { size: 12, weight: 'normal' } },
+          }}
+          border={{ stroke: 'lightgray', dashPattern: [4, 3] }}
+          padding={{ top: 8, right: 12, bottom: 10, left: 12 }}
+          cornerRadius={6}
+        >
+          <FlowLayout id="render-items" kind="linear" direction="down" gap={10} itemWidth="match-largest">
+            <FlowEntities
+              items={[
+                { id: 'draw', role: 'activity', text: lines(t.draw) },
+                {
+                  id: 'hydrate',
+                  role: 'activity',
+                  text: lines(t.hydrate),
+                  kind: LogicFigureEntityKind.Secondary,
+                },
+              ]}
+            />
+          </FlowLayout>
+        </FlowGroup>
       </FlowLayout>
+
       <FlowRelations
         items={[
-          { source: 'react', target: 'prepare' },
-          { source: 'input', target: 'prepare' },
-          { source: 'external', target: 'prepare' },
-          { source: 'prepare', target: 'ir' },
-          { source: 'ir', target: 'compile' },
-          { source: 'compile', target: 'scene' },
-          { source: 'scene', target: 'render' },
-          { source: 'render', target: 'svg' },
-          { source: 'render', target: 'canvas' },
+          { source: 'input-group', target: 'normalize' },
+          { source: 'normalize', target: 'compute-group' },
           {
-            source: 'prepare',
-            target: 'runtime',
-            routing: { kind: 'orthogonal', cornerRadius: 0 },
-            style: { dashPattern: [4, 3] },
+            source: { id: 'config', side: 'top' },
+            target: { id: 'compute-group', side: 'bottom' },
+            role: BuiltinRelationRole.Dependency,
+            kind: LogicFigureRelationKind.Secondary,
           },
+          { source: 'compute-group', target: 'scene' },
+          { source: 'scene', target: 'render-group' },
         ]}
       />
     </PreviewFlowDiagram>
   );
 };
+
 export default PipelineOverview;

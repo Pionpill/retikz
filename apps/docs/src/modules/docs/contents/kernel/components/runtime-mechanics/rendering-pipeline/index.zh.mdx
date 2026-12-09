@@ -1,113 +1,146 @@
 ---
 title: 渲染链路
-description: 用两个节点和一条连线，理解 React / Vanilla 输入如何经过 Core 编译和 Render 后端成为画面。
+description: 从作者声明到 SVG / Canvas 画面，追踪一幅 Retikz 图形跨越宿主、Reconciler、Core 与 Render 的完整执行路径。
 ---
 
-本文是 Kernel 模块的总览，介绍各个核心包的职责与协作关系，帮助理解从声明到画面的整体流程。具体机制与实现细节将在后续文档中展开。
+无论是 React 中的 `<Layout>`、Vanilla 的 `mountSceneView()`，还是离线导出的 `SceneRuntime.toSvgString()`（或 `compileToScene()` + `renderToSvg()`），背后都走同一条跨包主链。本文追踪一次完整渲染的输入、阶段交接与失败边界；若尚未了解节点、路径与容器的基础概念，可先阅读[图元模型](/kernel/components/core/primitive-model)。
 
-阅读前建议先完成[快速开始](/kernel/components/get-start)，并了解[分层](/kernel/components/design/layers)中的包职责。
+## 贯穿示例
 
-## 整体流程
-
-作者描述节点与连接关系，Core 计算绘制几何，Render 将结果交给 SVG 或 Canvas 显示。途中有两种重要数据：**IR** 是统一的图形声明，**Scene** 是已经完成几何计算的绘制结果。
-
-<ComponentPreview files="pipeline-overview" size="md" hideCode type="flow" />
-
-本例包含两个矩形节点 A、B，中心分别为 `[0, 0]`、`[180, 0]`，尺寸都是 `60 × 40`。路径通过节点名称连接，最终画面中的线段恰好连接两个矩形的边缘。
+下面这幅最小图形包含两个固定尺寸节点 `A`、`B` 和一条连接它们的路径。后文会一直用它追踪声明如何一步步变成固定坐标和最终像素。
 
 <ComponentPreview files="pipeline-example" size="xs" />
 
-预览源码可切换 React、Vanilla 与 IR。本例展示首帧的完整编译。
+## 端到端链路
 
-## 声明与输入
+下图展示一次完整渲染穿过四个内核层的流向：不同入口先在宿主层归一成同一份可序列化的 `IRScene`，再经计算层编排编译为 `Scene` 快照，最后交由渲染层输出到目标后端。
 
-**Vanilla 是上层绘图 API 的最终汇合入口，React API 是它之上的声明与宿主适配薄壳。** 两种写法都将图形配置交给 Vanilla 处理。
+<ComponentPreview files="pipeline-overview" mode="simple" type="flow" />
 
-React 中的 `Node`、`Path`、`Step` 只做声明。`Layout` 收集整棵声明树，将节点属性、子文本和路径步骤转换为 `InputScene` 配置，再连同处理选项交给 Vanilla。直接使用 Vanilla 时，应用自行提供配置。
+<DocSteps>
 
-<ComponentPreview files="pipeline-input" size="sm" hideCode type="flow" />
+<DocStep title="宿主收集与规范化（react / vanilla）">
 
-在本例中，两条入口交付的都是节点 A、B 和连接它们的路径。节点名称、位置、尺寸以及路径中的 `{ id: 'A' }`、`{ id: 'B' }` 都保留在配置中。使用 `<Layout ir={ir} />` 时，Layout 直接将已有 IR 交给同一处理入口。
+无论作者写的是 JSX 树、Vanilla 作者对象 `InputScene`，还是现成的 JSON `IRScene`，宿主层都会先把它收口为标准 `IRScene`：
 
-## Vanilla 处理
+- React `<Layout>` 在提交前收集子元素声明并展开语法糖；
+- Vanilla 规范化流程将纯数据与不可序列化的嵌入贡献（如扩展定义、Composite 运行时输入）分离开来，避免破坏 IR 的 JSON 可序列化边界；
+- 如果调用方未显式传入 `compile.measureText`，宿主会挂上惰性的默认文字测量器：在浏览器环境中通过 Canvas 2D API 测量，在无 DOM 的服务端 / SSR 环境中回退到 Core 兜底估算逻辑（详见[文字度量](/kernel/components/runtime-mechanics/text-metrics)）。
 
-Vanilla 在输入层统一处理配置：将 `InputScene` 归一化为 `IRScene`，整理编译选项，再安排 Core 执行。已有 IR 也从这里接入。本例经过输入准备后，IR 中仍保留 A、B 的名称引用，等待 Core 计算连接位置。
+</DocStep>
 
-Layout 首次渲染通过 `compileToScene` 获取画面。客户端挂载后建立 Vanilla 的 `SceneRuntime`；默认用 `update({ patched })` 提交一轮局部变化，仅渲染配置改变用 `updateTarget()`，需要完整替换才调用 `replace`。
+<DocStep title="调度与会话编排（reconciler）">
 
-<ComponentPreview files="pipeline-processing" size="sm" hideCode type="flow" />
+规范化后的 `IRScene` 与编译选项交由 `@retikz/reconciler` 统一编排：
 
-React 的 Layout 调用 Vanilla 提供的处理能力，将控制器的创建、更新和释放接入 React 生命周期。应用采用哪种声明方式，都复用这套输入准备与处理流程。
+- 首次挂载时执行完整编译并驱动已注册 Composite 的下沉求值，建立会话状态；
+- 后续更新时根据模式与改动范围，决定走增量复用还是完整替换（详见[增量更新](/kernel/components/runtime-mechanics/incremental-updates)）；
+- 协调器负责把编译结果按事务提交给渲染目标，确保只有准备成功的帧才会对外生效。
 
-## Core 编译
+</DocStep>
 
-SceneReconciler 接收 IR 与编译选项，调用 Core 原子阶段确定节点尺寸、位置、文字布局和连接边界，并组装 Scene。此时，“连接 A 与 B”已经变成可以直接绘制的数值几何。
+<DocStep title="几何与样式编译（core）">
 
-本例中，A 的中心是 `[0, 0]`，宽度为 60，右边界位于 `x = 30`；B 的中心是 `[180, 0]`，左边界位于 `x = 150`。因此，同一条路径在编译前后发生了这样的变化：
+`@retikz/core` 不接触 DOM，也不关心最终绘制到 SVG 还是 Canvas，只负责把稀疏的 `IRScene` 与下沉后的原语解析成确定坐标：
 
-<DocTabs defaultValue="ir">
-<DocTab value="ir" label="IR：名称引用">
+- 合并默认样式、作用域继承与显式属性；
+- 调用文字测量器确定节点包围盒，再计算路径上的节点引用与边缘交点（例如把 `A → B` 的端点自动收缩到矩形 `A` 右边缘与 `B` 左边缘）；
+- 提供 Composite 契约解析与单元素编译能力，最终与协调器共同汇总为包含布局边界、绘制指令和共享资源的 `Scene`。
 
-```ts
-{
-  type: 'path',
-  children: [
-    { type: 'step', kind: 'move', to: { id: 'A' } },
-    { type: 'step', kind: 'line', to: { id: 'B' } },
-  ],
-}
+</DocStep>
+
+<DocStep title="后端渲染与宿主接线（render）">
+
+`@retikz/render` 消费同一份 `Scene` 快照，按宿主选择的后端输出最终结果：
+
+- **SVG 后端**：生成或更新 DOM `<svg>` 节点树，或在无 DOM 环境下直接序列化为 SVG 字符串；
+- **Canvas 后端**：按设备像素比配置位图画布，按图层顺序重绘路径与文字；
+- **交互与动画**：在浏览器宿主中同步挂接命中测试、事件水合处理器与动画时钟控制。
+
+</DocStep>
+
+</DocSteps>
+
+## 三态数据边界
+
+以开篇的 `A → B` 示例为例，三层之间交接的数据形态有清晰的分工——上游不提前算几何，下游不回头猜声明：
+
+<DocColumns cols={3}>
+<DocColumn title="IRScene" description="宿主交出的稀疏声明">
+
+```text showLineNumbers={false}
+IRScene
+├── Node A @ [0, 0] (60×40)
+├── Node B @ [180, 0] (60×40)
+└── Path
+    ├── move -> { id: 'A' }
+    └── line -> { id: 'B' }
 ```
 
-</DocTab>
-<DocTab value="scene" label="Scene：绘制几何">
+</DocColumn>
+<DocColumn title="Scene" description="Core 产出的固定坐标">
 
-```ts
-{
-  type: 'path',
-  commands: [
-    { kind: 'move', to: [30, 0] },
-    { kind: 'line', to: [150, 0] },
-  ],
-}
+```text showLineNumbers={false}
+Scene
+├── layout (viewBox & bounds)
+├── elements
+│   ├── rect A (-30,-20,60,40)
+│   ├── rect B (150,-20,60,40)
+│   └── path (30,0) -> (150,0)
+└── resources (defs / markers)
 ```
 
-</DocTab>
-</DocTabs>
+</DocColumn>
+<DocColumn title="Rendered Output" description="Render 输出的后端产物">
 
-上面只摘录路径结构。完整 Scene 还包含两个节点的矩形、文字及画布信息。Reconciler 将 Scene 与 Composite artifacts 放在同一个编译结果中，Vanilla 直接交付原始 `CompileResult`。普通绘图从中取出 Scene，应用按需读取其他结果。
+```text showLineNumbers={false}
+Output
+├── DOM <svg> + 事件绑定
+├── <canvas> 位图 + 命中索引
+└── 静态 SVG 字符串（无 DOM）
+```
 
-## Render 与宿主
+</DocColumn>
+</DocColumns>
 
-Render 消费 Scene 中已经确定的几何。选择 SVG 时，它生成描述元素与属性的 `SvgNode` 树，由原生 SVG renderer 提交到 React 或 Vanilla 提供的根元素；选择 Canvas 时，它执行绘制操作，由 Canvas 宿主管理画布。
+## 失败与回退边界
 
-<ComponentPreview files="pipeline-output" size="sm" hideCode type="flow" />
+各层之间的校验与失败隔离遵循“早发现、不污染已提交画面”的原则：
 
-这两条分支消费相同的节点位置和路径端点。本例中的连线在两种后端下都是 `[30, 0] → [150, 0]`。宿主负责挂载、更新和释放显示资源，并接入应用需要的事件与动画。
-
-静态导出可以将 SVG 描述树序列化为字符串。应用已有 Scene 时，也可以直接从后端接入；需要修改声明时，则由 Vanilla 处理更新后的输入，再把新结果交给宿主。
-
-## 完整实现流程
-
-沿本例的 React JSX 首帧到 SVG 的路径阅读源码，可以依次追踪下面的入口。箭头表示执行阅读顺序；输入准备内部的调用也展开在图中。
-
-<ComponentPreview files="pipeline-implementation" size="lg" hideCode type="flow" />
-
-Layout 通过 `convertReactToInputScene` 收集 JSX，并通过 `compileToScene` 确定首次宿主尺寸。React 挂载空 SVG 根元素后，Layout 建立带 DOM 渲染目标的 `SceneRuntime`。原生 SVG renderer 提交子节点，并处理后续更新。
+| 失败阶段       | 典型原因                                                                 | 跨包表现与恢复语义                                                                                                |
+| -------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| 宿主规范化     | 非法节点结构、重复绑定路径或源 IR 不匹配                                 | 直接抛出宿主错误，不进入计算层                                                                                    |
+| 编译与调度     | 未知节点引用、非法样式值、非法 Composite 负载 / 超出嵌套深度或测量器抛错 | 中止本轮编译并记录诊断；会话中已提交的上一帧画面保持原样（未注册的 Composite 会记录告警并跳过该节点，不中止整帧） |
+| 目标准备与提交 | 渲染目标准备失败或宿主容器异常                                           | 触发目标回滚，不发布新快照                                                                                        |
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
     {
-      title: '编译流程',
-      description: '进入 Core 内部追踪上下文、遍历和结果装配',
-      url: '/kernel/packages/core/compilation',
+      title: '编译机制（Core）',
+      description: '深入 @retikz/core 的四态契约、解析规则与单元素编译源码细节。',
+      url: '/kernel/packages/core',
     },
     {
-      title: '编译产物',
-      description: '区分 Scene、附加产物、空间句柄与诊断出口',
-      url: '/kernel/packages/core/compilation-output',
+      title: '调度机制（Reconciler）',
+      description: '了解 @retikz/reconciler 的执行遍历、Weave 增量引擎与原子提交事务。',
+      url: '/kernel/packages/reconciler',
     },
-    { title: '渲染后端 · render', description: '继续阅读 SVG 与 Canvas 的后端实现', url: '/kernel/packages/render' },
+    {
+      title: '渲染引擎（Render）',
+      description: '查看 SVG 与 Canvas 双后端的绘制管线、资源映射与水合实现。',
+      url: '/kernel/packages/render',
+    },
+    {
+      title: 'React 适配原理',
+      description: '了解 JSX 收集、<Layout> 生命周期与更新调度如何衔接 Vanilla 运行时。',
+      url: '/kernel/packages/react/mechanism',
+    },
+    {
+      title: 'Vanilla 运行时',
+      description: '查阅 SceneRuntime 会话管理、嵌入绑定合并与默认文字测量策略。',
+      url: '/kernel/packages/vanilla/runtime',
+    },
   ]}
 />

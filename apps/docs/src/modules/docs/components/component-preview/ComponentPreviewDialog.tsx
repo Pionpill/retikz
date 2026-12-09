@@ -18,7 +18,7 @@ import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui
 import { ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
 import type { Lang } from '@/i18n';
 import { cn } from '@/lib';
-import { useAiChatStore } from '@/modules/docs/ai-chat';
+import { useAiChatStore } from '@/modules/docs/ai-chat/useAiChatStore';
 import { useComponentPreviewStore, useRightPanelStore } from '@/modules/docs/store';
 
 import { ComponentPreviewShowcase } from './ComponentPreviewShowcase';
@@ -37,7 +37,8 @@ import {
   usePreviewPanelState,
   ZOOM_FACTOR,
 } from './preview-panel';
-import { SourcePanel, useSourcePanelState } from './source-panel';
+import { SourcePanel } from './source-panel/SourcePanel';
+import { useSourcePanelState } from './source-panel/useSourcePanelState';
 import type {
   AlignKey,
   ComponentPreviewDemoComponent,

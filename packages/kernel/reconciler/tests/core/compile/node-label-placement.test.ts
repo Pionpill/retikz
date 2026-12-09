@@ -4,11 +4,10 @@ import type { ScenePrimitive, TextPrimitive } from '../../../../core/src/contrac
 import type { IRNode, IRNodeLabel, IRScene } from '../../../../core/src/schemas';
 import { NodeLabelSchema, SceneSchema } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
+import { fallbackLineCenterY } from '../../helpers/fallback-line';
 import { flattenPrims } from '../../helpers/flatten';
 
 const silent = { onWarn: () => {} };
-
-const visualMiddle = (t: TextPrimitive): number => t.y;
 
 const labelText = (prims: Array<ScenePrimitive>, text: string): TextPrimitive | undefined =>
   flattenPrims(prims).find(
@@ -118,7 +117,7 @@ describe('Node 标签放置', () => {
       const label = labelText(scene.primitives, 'L')!;
 
       expect(label.x).toBeCloseTo(0);
-      expect(visualMiddle(label)).toBeCloseTo(-14.4);
+      expect(fallbackLineCenterY(label)).toBeCloseTo(-14.4);
     });
 
     it('数字角度 + inside 沿径向向内偏移', () => {
@@ -128,8 +127,8 @@ describe('Node 标签放置', () => {
       ).scene;
       const label = labelText(scene.primitives, 'L')!;
 
-      expect(label.x).toBeCloseTo(37.6);
-      expect(visualMiddle(label)).toBeCloseTo(0);
+      expect(label.x).toBeCloseTo(50 - 8 - label.measuredWidth / 2);
+      expect(fallbackLineCenterY(label)).toBeCloseTo(0);
     });
   });
 
@@ -147,7 +146,7 @@ describe('Node 标签放置', () => {
       const label = labelText(scene.primitives, 'L')!;
 
       expect(label.x).toBeCloseTo(-25);
-      expect(visualMiddle(label)).toBeCloseTo(-14.4);
+      expect(fallbackLineCenterY(label)).toBeCloseTo(-14.4);
     });
 
     it('right boundary 缺省 fraction=0.5 并向内偏移', () => {
@@ -162,8 +161,8 @@ describe('Node 标签放置', () => {
       ).scene;
       const label = labelText(scene.primitives, 'L')!;
 
-      expect(label.x).toBeCloseTo(37.6);
-      expect(visualMiddle(label)).toBeCloseTo(0);
+      expect(label.x).toBeCloseTo(50 - 8 - label.measuredWidth / 2);
+      expect(fallbackLineCenterY(label)).toBeCloseTo(0);
     });
 
     it('boundary position 的端点 fraction=0 / fraction=1 落在同一条边界两端', () => {
@@ -180,8 +179,8 @@ describe('Node 标签放置', () => {
 
       expect(startLabel.x).toBeCloseTo(-50);
       expect(endLabel.x).toBeCloseTo(50);
-      expect(visualMiddle(startLabel)).toBeCloseTo(39.6);
-      expect(visualMiddle(endLabel)).toBeCloseTo(39.6);
+      expect(fallbackLineCenterY(startLabel)).toBeCloseTo(39.6);
+      expect(fallbackLineCenterY(endLabel)).toBeCloseTo(39.6);
     });
 
     it('非 box-like shape 使用 boundary position 时抛出诊断', () => {
@@ -232,8 +231,8 @@ describe('Node 标签放置', () => {
       const endLabel = labelText(end.primitives, 'End')!;
       const borderY = -30;
 
-      expect(startLabel.y - startLabel.measuredHeight / 2).toBeCloseTo(borderY);
-      expect(endLabel.y + endLabel.measuredHeight / 2).toBeCloseTo(borderY);
+      expect(fallbackLineCenterY(startLabel) - startLabel.measuredHeight / 2).toBeCloseTo(borderY);
+      expect(fallbackLineCenterY(endLabel) + endLabel.measuredHeight / 2).toBeCloseTo(borderY);
       expect(startLabel.x).toBeCloseTo(50 + startLabel.measuredWidth / 2);
       expect(endLabel.x).toBeCloseTo(50 + endLabel.measuredWidth / 2);
     });

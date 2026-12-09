@@ -60,6 +60,35 @@ export default () => (
 ```
 
 </DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { Layout } from '@retikz/react';
+
+const ir: IRScene = {
+  version: 1,
+  type: 'scene',
+  children: [
+    {
+      type: 'path',
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [200, 0] },
+      ],
+      marks: [
+        { pos: 0.2, shape: 'times', scale: 1.5 },
+        { pos: 0.4, shape: 'plus', scale: 1.5 },
+        { pos: 0.6, shape: 'check', scale: 1.5 },
+        { pos: 0.8, shape: 'star', scale: 1.5 },
+      ],
+    },
+  ],
+};
+export default () => <Layout ir={ir} />;
+```
+
+</DocTab>
 <DocTab value="vanilla-api" label="Vanilla API">
 
 ```ts
@@ -86,9 +115,38 @@ const view = mountSceneView(document.getElementById('diagram')!, input);
 ```
 
 </DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { mountSceneView } from '@retikz/vanilla/dom';
+
+const ir: IRScene = {
+  version: 1,
+  type: 'scene',
+  children: [
+    {
+      type: 'path',
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [200, 0] },
+      ],
+      marks: [
+        { pos: 0.2, shape: 'times', scale: 1.5 },
+        { pos: 0.4, shape: 'plus', scale: 1.5 },
+        { pos: 0.6, shape: 'check', scale: 1.5 },
+        { pos: 0.8, shape: 'star', scale: 1.5 },
+      ],
+    },
+  ],
+};
+const view = mountSceneView(document.getElementById('diagram')!, ir);
+```
+
+</DocTab>
 </DocTabs>
 
-Vanilla 挂载容器移除前调用 `view.dispose()` 释放资源；JSON IR 直接把同一 `marks` 数组放在 `type: 'path'` 上。
+Vanilla 挂载容器移除前调用 `view.dispose()` 释放资源。
 
 ## 形状与放置
 

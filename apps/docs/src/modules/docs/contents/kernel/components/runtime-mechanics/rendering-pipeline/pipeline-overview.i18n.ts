@@ -1,24 +1,30 @@
-import type { Lang } from '@/i18n';
-
-/** 渲染链路总览的双语文案 */
-export const pipelineOverviewI18n: Record<
-  Lang,
-  { collect: string; input: string; external: string; prepare: string; runtime: string; compile: string }
-> = {
+export const pipelineOverviewI18n = {
   zh: {
-    collect: 'Layout 收集',
-    input: 'Vanilla Input',
-    external: '已有 IR',
-    prepare: '输入处理',
-    runtime: '客户端提交后保留会话',
-    compile: '编译',
+    inputGroup: '作者输入',
+    react: ['React JSX', '<Layout> 收集声明'],
+    vanilla: ['InputScene / IR', 'Vanilla 或 JSON 入口'],
+    normalize: ['规范化为 IRScene', '剥离运行时绑定'],
+    config: ['编译配置与扩展', '测量器 / 定义 / 绑定'],
+    computeGroup: '调度与编译',
+    reconciler: ['Reconciler 调度', '全量或增量执行'],
+    core: ['Core 编译', '几何 / 锚点 / 样式'],
+    scene: ['Scene 快照', '稳定几何与绘制指令'],
+    renderGroup: '@retikz/render',
+    draw: ['SVG / Canvas 绘制', 'DOM 或 SVG 字符串'],
+    hydrate: ['水合与动画控制', '事件绑定与时钟驱动'],
   },
   en: {
-    collect: 'Layout collects',
-    input: 'Vanilla Input',
-    external: 'Existing IR',
-    prepare: 'Prepare input',
-    runtime: 'Retained after commit',
-    compile: 'Compile',
+    inputGroup: 'Author inputs',
+    react: ['React JSX', 'Collected by <Layout>'],
+    vanilla: ['InputScene / IR', 'Vanilla or JSON entry'],
+    normalize: ['Normalize to IRScene', 'Split runtime bindings'],
+    config: ['Compile options', 'Measurer / defs / bindings'],
+    computeGroup: 'Schedule & compile',
+    reconciler: ['Reconciler', 'Full or incremental run'],
+    core: ['Core compiler', 'Geometry / anchors / styles'],
+    scene: ['Scene snapshot', 'Resolved draw instructions'],
+    renderGroup: '@retikz/render',
+    draw: ['SVG / Canvas draw', 'DOM or SVG string'],
+    hydrate: ['Hydration & motion', 'Events & animation clock'],
   },
-};
+} as const;

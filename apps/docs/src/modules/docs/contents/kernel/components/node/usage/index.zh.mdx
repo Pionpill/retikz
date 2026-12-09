@@ -164,7 +164,7 @@ Node 需要提供 `id` 才会登记为可引用的节点；Coordinate 也会登�
 
 <ComponentPreview files="node-width-comparison" size="md" />
 
-固定宽度必须容纳有效最小尺寸、padding 和形状几何。不可拆分的字素或公式仍装不下时会报错，不会自动裁切或缩小字号。多行与混排规则见[文本](/kernel/components/node/text#多行与折行)。
+固定宽度必须容纳有效最小尺寸、padding 和形状几何。未配置 `textOverflow` 时，不可拆分的字素或公式仍装不下会直接报错，不会自动裁切或缩小字号；配置了 `textOverflow` 后则按其截断模式在宽度预算内裁切或省略。多行与混排规则见[文本](/kernel/components/node/text#多行与折行)。
 
 需要限制显示行数或控制超宽截断时，在正文布局中配置 `textWrap` 与 `textOverflow`：
 
@@ -185,7 +185,7 @@ Node 需要提供 `id` 才会登记为可引用的节点；Coordinate 也会登�
 />
 
 - **层级**：`zIndex` 只比较同层元素，数值较大者在上，同值保留声明顺序。
-- **颜色**：`style.color` 是主色；`fill`、`stroke` 的数值表示由主色派生的权重，不是透明度。
+- **颜色**：`style.color` 是主色；`fill`、`stroke` 与 `textColor` 也可传 `0..1` 数值，按该比例把主色与当前主题底色（浅色模式为白色、深色模式为黑色）混合成不透明颜色，而不是设置透明度（使用数值颜色时必须先提供主色 `style.color`）。
 - **图案填充**：`style.fill` 也可接收 `{ kind: 'pattern', shape: 'lines' }` 等图案对象，用线条、圆点或网格填充节点，详见[图案](/kernel/visual/style/pattern)。
 - **纯文字与坐标点**：隐藏边框的 Node 仍有文字尺寸；只需要不可见引用点时使用 [Coordinate](/kernel/components/node/coordinate)。
 - **效果**：参见[阴影](/kernel/visual/style/shadow)与[动画](/kernel/visual/animation/usage)。
@@ -239,21 +239,9 @@ Node 还支持第六种、依赖自身真实尺寸的锚点对齐。用面板切
 
 `anchor` 省略时，连线朝另一个端点自动贴边；标准命名 anchor（如 `top` / `right`）按 `boundary` 解析。`center` 会直接连到节点中心。形状专属 anchor 仍属于视觉 `shape`，具体名称见对应形状页。
 
-`layout.margin` 会外推自动端点、标准方位和角度锚点，并扩大布局占位；形状专属锚点与边上比例点仍沿视觉轮廓。连接面的 `gap` 只调整连接几何，不增加布局占位，两者都不改变可见形状。
+`layout.margin` 始终扩大布局占位，并对 rect 驱动的连接面（如矩形、圆、椭圆）外推自动端点、标准方位和角度锚点；参数驱动形状（如 `star` / `sector`）的默认轮廓仍按自身参数重建，不随 `margin` 外扩。形状专属锚点与边上比例点始终沿视觉轮廓。连接面的 `gap` 只调整连接几何，不增加布局占位，两者都不改变可见形状。
 
-`shape` 有两种写法：无必填参数的形状可用裸字符串；`polygon` / `sector` / `star` 等带参形状必须写成 `{ type, params }`。Core 默认提供 `rectangle` / `ellipse` / `polygon`，并把 `circle` / `diamond` 作为基础 preset；`sector` / `star` 等可选 Node shape 需先通过 `<Layout compile={{ shapes }}>` 或 `CompileOptions.shapes` 注入。按尺寸来源，它们又分为包住「文字 + padding」的文本容器形状，以及由半径 / 角度决定尺寸的几何形状。Sector 的 `innerRadius === outerRadius` 状态就是开放弧。
-
-每种形状的参数和专属 anchor 见对应页面：
-
-| shape             | 写法                                        | 文档                                                              |
-| ----------------- | ------------------------------------------- | ----------------------------------------------------------------- |
-| rectangle         | 默认 / `'rectangle'`                        | [Rectangle](/kernel/components/node/shape#rectangle)              |
-| circle / ellipse  | `'circle'` / `'ellipse'`                    | [Circle / Ellipse](/kernel/components/node/shape#circle--ellipse) |
-| sector            | `{ type: 'sector', params }`                | [Arc / Sector](/library/extension/shape)                          |
-| polygon / diamond | `{ type: 'polygon', params }` / `'diamond'` | [Polygon](/kernel/components/node/shape#polygon--diamond)         |
-| star              | `{ type: 'star', params }`                  | [Star](/library/extension/shape)                                  |
-
-`shape` 也接受经 `<Layout compile={{ shapes }}>` / `CompileOptions.shapes` 注册的名称，带参注册形状继续用 `{ type, params }`。详情见[自定义形状](/kernel/components/node/custom-shape)。
+无必填参数的形状直接写名称（如 `'rectangle'` / `'circle'`），带参形状写 `{ type, params }`（如 `polygon`、以及从 `@retikz/extension` 注入的 `sector` / `star`）。内置形状详见上方[选择形状](#选择形状)与 [shape · 节点形状](/kernel/components/node/shape)，可选拓展形状见 [Extension Shape](/library/extension/shape)，新增自定义形状见[自定义形状](/kernel/components/node/custom-shape)。
 
 `boundary` 默认为 `'shape'`，也可选 `'circle'` / `'rectangle'` / `'ellipse'` 或注册的连接面。它只改变自动端点与标准 anchor 的解析，不改节点占位和视觉轮廓。三个内置替代面都支持 `{ fit, gap }`：`fit: 'tight'`（默认）使用形状提供的外包轮廓尽量贴近，`fit: 'bounds'` 则包住视觉形状在水平和垂直方向的外接矩形（AABB）；`gap` 再向外（正数）或向内（负数）调整半径 / 半轴。矩形的两种 `fit` 结果相同。
 
@@ -288,14 +276,8 @@ Node 还支持第六种、依赖自身真实尺寸的锚点对齐。用面板切
       kind: 'property',
       type: "InputNode['position']",
       defaultValue: '[0, 0]',
-      description: `设置节点中心，可省略并默认位于当前局部坐标系原点。支持六种形态：
-
-- **笛卡尔**：\`[x, y]\` 直接指定坐标
-- **极坐标**：\`{ origin?, angle, radius }\`；\`origin\` 缺省 \`[0, 0]\`
-- **方向相对**：\`{ direction, of, distance? }\`；\`distance\` 依次回退到 \`nodeDistance\` 与 \`24\`
-- **引用点偏移**：\`{ of, offset: [dx, dy] }\`
-- **两点之间**：\`{ between: [a, b], fraction }\`；\`fraction\` 在 \`0..1\`，\`0.5\` 为中点
-- **锚点对齐**：\`{ kind: 'anchor', target: { id, anchor?, offset?, boundary? }, selfAnchor? }\`；双方 anchor 缺省 \`center\``,
+      description:
+        "设置节点中心，可省略并默认位于当前局部坐标系原点。支持六种形态：\n\n- **笛卡尔**：`[x, y]` 直接指定坐标\n- **极坐标**：`{ origin?, angle, radius }`；`origin` 缺省 `[0, 0]`\n- **方向相对**：`{ direction, of, distance? }`；`distance` 依次回退到 `nodeDistance` 与 `24`\n- **引用点偏移**：`{ of, offset: [dx, dy] }`\n- **两点之间**：`{ between: [a, b], fraction }`；`fraction` 在 `0..1`，`0.5` 为中点\n- **锚点对齐**：`{ kind: 'anchor', target: { id, anchor?, offset?, boundary? }, selfAnchor? }`；双方 anchor 缺省 `center`",
     },
     {
       name: 'shape',
@@ -317,7 +299,7 @@ Node 还支持第六种、依赖自身真实尺寸的锚点对齐。用面板切
       kind: 'property',
       type: "InputNode['layout']",
       description:
-        '本页使用的字段：\n\n- `padding`/`margin`：数字或 `{ default?, x?, y?, left?, right?, top?, bottom? }`；单边优先于轴，再到 `default`\n- `minimumSize`：数字或 `{ default?, width?, height? }`\n- `width?: number`：缩放前边框宽度，不含 `margin`，不能小于最小尺寸\n- `maxTextWidth?: number`：普通文本折行阈值，不是固定边框宽度\n- `textWrap?: "wrap" | "nowrap"`与`textOverflow?: { mode: "clip" | "trim" | "ellipsis", maxLines? }`：控制自动折行与溢出截断',
+        '本页使用的字段：\n\n- `padding`/`margin`：数字或 `{ default?, x?, y?, left?, right?, top?, bottom? }`；单边优先于轴，再到 `default`\n- `minimumSize`：数字或 `{ default?, width?, height? }`\n- `width?: number`：缩放前边框宽度，不含 `margin`，不能小于最小尺寸\n- `maxTextWidth?: number`：普通文本折行阈值，不是固定边框宽度\n- `textWrap?: "wrap" | "nowrap"` 与 `textOverflow?: { mode: "clip" | "trim" | "ellipsis", maxLines? }`：控制自动折行与溢出截断',
     },
     {
       name: 'cornerRadius',
@@ -329,7 +311,8 @@ Node 还支持第六种、依赖自身真实尺寸的锚点对齐。用面板切
       name: 'style',
       kind: 'property',
       type: "InputNode['style']",
-      description: '集中设置 `color`、`fill`、`stroke`、`strokeWidth`、`opacity`、`dashPattern`、`shadow`等视觉外观属性。',
+      description:
+        '集中设置 `color`、`fill`、`stroke`、`strokeWidth`、`opacity`、`dashPattern`、`shadow`等视觉外观属性。',
     },
     {
       name: 'scale',
@@ -337,24 +320,24 @@ Node 还支持第六种、依赖自身真实尺寸的锚点对齐。用面板切
       type: 'number | IRAxisScale',
       defaultValue: 'Scope.defaults.node.scale → 1',
       description:
-        '数字统一缩放；对象可写`{ default?: number, x?: number, y?: number }`，各轴优先于 `default`，倍率必须大于 0。',
-  },
-  {
-  name: 'rotate',
-  kind: 'property',
-  type: 'number',
-  defaultValue: 'Scope.defaults.node.rotate → 0',
-  description: '以度为单位绕节点中心旋转；正值在屏幕坐标中视觉顺时针。',
-  },
-  {
-  name: 'zIndex',
-  kind: 'property',
-  type: 'number',
-  defaultValue: '0',
-  description: '只在同一父级的兄弟元素之间比较；数值更大者绘制在上方。',
-  },
+        '数字统一缩放；对象可写 `{ default?: number, x?: number, y?: number }`，各轴优先于 `default`，倍率必须大于 0。',
+    },
+    {
+      name: 'rotate',
+      kind: 'property',
+      type: 'number',
+      defaultValue: 'Scope.defaults.node.rotate → 0',
+      description: '以度为单位绕节点中心旋转；正值在屏幕坐标中视觉顺时针。',
+    },
+    {
+      name: 'zIndex',
+      kind: 'property',
+      type: 'number',
+      defaultValue: '0',
+      description: '只在同一父级的兄弟元素之间比较；数值更大者绘制在上方。',
+    },
   ]}
-  />
+/>
 
 ## 延伸阅读
 

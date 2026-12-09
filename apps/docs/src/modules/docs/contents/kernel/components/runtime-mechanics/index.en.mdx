@@ -1,38 +1,45 @@
 ---
 title: Runtime Mechanics
-description: Follow a drawing through React, Vanilla, Core, Runtime and Render, tracing responsibilities and data handoffs.
+description: A cross-package functional guide to how the Retikz Kernel normalizes, schedules, compiles, and renders declarative graphics.
 ---
 
-A drawing reaches the screen through input preparation, geometry compilation and backend rendering. This group follows complete drawing tasks: when each package takes over, what it receives and how the result reaches the application. It is intended for readers who can already draw nodes and paths and want to understand execution across packages.
+The Retikz Kernel splits work across focused packages: the assembly layer collects and normalizes authored input, the computation layer schedules and compiles a backend-agnostic scene snapshot, the render layer draws that snapshot to SVG or Canvas while wiring interaction and animation, and the foundation layer supplies shared utilities, geometry, and formula support.
 
-## Responsibilities at a glance
+This section takes a **cross-package functional view**: it traces how a render pass or state change moves across packages and where each boundary sits. When you need single-package data structures or source-level analysis, jump straight to [Compilation mechanisms](/kernel/packages/core) (`@retikz/core`), [Reconciliation mechanics](/kernel/packages/reconciler) (`@retikz/reconciler`), or the individual package docs.
 
-| Package | Responsibility                                                                        | When to read about it                                       |
-| ------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| React   | Collect JSX declarations and connect processing results to a React host               | Tracing component input and SVG / Canvas display            |
-| Vanilla | Normalize authored input, organize processing and provide non-React mounting          | Tracing preparation and host execution                      |
-| Core    | Calculate positions, dimensions, connections and drawing resources, producing a Scene | Understanding how geometry is determined                    |
-| Runtime | Manage sources, computations and result commits during session execution              | Following changes across updates                            |
-| Render  | Convert a Scene into SVG descriptions or Canvas drawing operations                    | Understanding how backends consume the same compiled result |
+## Kernel layers and collaboration
 
-## Following a drawing
+As you read the diagram below, focus on the stable handoff between adjacent layers: the assembly layer hands over an `IRScene`, the computation layer emits a `Scene` snapshot, and the render layer consumes only that snapshot without inspecting authored input.
 
-Consider two nodes and a connecting line. The author supplies node positions and names; the path refers to those names. Core resolves the endpoints before Render draws the line. The diagram follows one result; it does not expand Runtime's work across updates.
+<ComponentPreview files="kernel-overview" mode="simple" type="flow" />
 
-<ComponentPreview
-  files="/kernel/components/runtime-mechanics/rendering-pipeline/pipeline-overview"
-  size="md"
-  hideCode
-  type="flow"
-/>
+| Layer             | Package              | Cross-package role                                                                                                                       | Package deep dive                                       |
+| ----------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Assembly layer    | `@retikz/react`      | Collect JSX declarations, expand pure wrappers and sugar, and manage `<Layout>` lifecycle and automatic element batching                 | [React adapter](/kernel/packages/react)                 |
+|                   | `@retikz/vanilla`    | Normalize authored inputs into `IRScene` and runtime bindings; provide `SceneRuntime`, `SceneView`, and default browser text measurement | [Vanilla runtime](/kernel/packages/vanilla)             |
+| Computation layer | `@retikz/reconciler` | Orchestrate full runs, composite lowering evaluation, and incremental reuse; propagate invalidation and commit targets atomically        | [Reconciliation mechanics](/kernel/packages/reconciler) |
+|                   | `@retikz/core`       | Define primitive and composite contracts; resolve styles, coordinates, anchors, and text layout into a standard `Scene`                  | [Compilation mechanisms](/kernel/packages/core)         |
+| Render layer      | `@retikz/render`     | Draw `Scene` into DOM SVG, Canvas bitmaps, or SVG strings, and bind event hydration and animation clocks                                 | [Render engine](/kernel/packages/render)                |
+| Foundation layer  | `@retikz/foundation` | Provide shared error contracts, structural equality, validation, and general utilities                                                   | [Foundation](/kernel/packages/foundation)               |
+|                   | `@retikz/math`       | Provide coordinate transforms, curve sampling, bounding boxes, and intersection algorithms                                               | [Math](/kernel/packages/math)                           |
+|                   | `@retikz/tex`        | Provide optional TeX math formula parsing and layout extensions                                                                          | [TeX](/kernel/packages/tex)                             |
 
-React reuses Vanilla's input processing. An application may also provide IR directly or send a precompiled Scene to a rendering entry point. These entries start at different points in the chain; JSX is not required for every drawing.
+## Topics at a glance
+
+Each topic below follows one cross-package capability end to end and links out to single-package internals for implementation detail:
+
+| Topic                                                                               | Question answered                                                                                               |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [Rendering Pipeline](/kernel/components/runtime-mechanics/rendering-pipeline)       | How authored input crosses the assembly, computation, and render layers to become pixels, and where errors stop |
+| [Incremental Updates](/kernel/components/runtime-mechanics/incremental-updates)     | How React and Vanilla route updates into target refresh, element batches, or full replacement                   |
+| [Text Metrics](/kernel/components/runtime-mechanics/text-metrics)                   | Why text is measured at compile time and how the three-tier fallback keeps environments consistent              |
+| [Component Composition](/kernel/components/runtime-mechanics/component-composition) | How JSX wrappers, sugar, and Tier 2 composites converge onto one pipeline without a parallel renderer           |
 
 ## Reading boundaries
 
-Start with Rendering Pipeline to distinguish authored declarations, IR and Scene. For Core's resolution, measurement, paths and composite expansion, continue to the [compilation mechanisms](/kernel/packages/core) series.
-
-This group explains cooperation across packages. Runtime transaction and scheduling algorithms, Core geometry algorithms and backend implementation details belong to their package documentation. Here, the focus is the information needed to understand each handoff.
+- **Building a cross-package mental model or debugging cross-layer behavior** (such as SSR text drift, unexpected recompiles, or composite cache reuse): start with the four advanced guides in this section.
+- **Inspecting single-package state machines, cache algorithms, or source code**: go straight to [Compilation mechanisms](/kernel/packages/core), [Reconciliation mechanics](/kernel/packages/reconciler), or [Render engine](/kernel/packages/render).
+- **Authoring diagrams with nodes, paths, and layouts**: stay in the [concepts and component guides](/kernel/components/introduction) first.
 
 ## Contents
 
@@ -40,22 +47,26 @@ This group explains cooperation across packages. Runtime transaction and schedul
   items={[
     {
       title: 'Rendering Pipeline',
-      description: 'Follow one drawing from authored declarations to SVG / Canvas output',
+      description:
+        'Trace a diagram from React or Vanilla input through normalization, reconciliation, and compilation to SVG or Canvas.',
       url: '/kernel/components/runtime-mechanics/rendering-pipeline',
     },
     {
       title: 'Incremental Updates',
-      description: 'Follow input changes, computation reuse, full fallback and display commits',
+      description:
+        'Understand target-only refresh, element batches, and full replacement alongside dependency reuse and atomic commits.',
       url: '/kernel/components/runtime-mechanics/incremental-updates',
     },
     {
       title: 'Text Metrics',
-      description: 'Follow text and formula metrics into layout, node bounds and rendering',
+      description:
+        'Learn how compile-time text measurement falls back across three tiers and stays aligned across SSR and browsers.',
       url: '/kernel/components/runtime-mechanics/text-metrics',
     },
     {
       title: 'Component Composition',
-      description: 'Follow input, size, and result handoffs between high-level components, layout, and Core',
+      description:
+        'Compare JSX wrappers, authoring sugar, and Tier 2 composites as they converge into the Kernel pipeline.',
       url: '/kernel/components/runtime-mechanics/component-composition',
     },
   ]}

@@ -67,7 +67,7 @@ const input = scene({
   children: [
     node({ id: 'a', position: [0, 0], text: 'A' }),
     node({ id: 'b', position: [120, 60], text: 'B' }),
-    path({ way: ['a', '-|', 'b'], arrow: { end: {} } }),
+    path({ way: ['a', '-|', 'b'], arrow: '->' }),
   ],
 });
 const view = mountSceneView(document.getElementById('diagram')!, input);
@@ -107,8 +107,8 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
   title="Draw and way are shorthand"
   description={
     <>
-      Core IR has no <code>Draw</code> or <code>way</code>. React <code>{'<Draw>'}</code> / <code>{'<Path way>'}</code>{' '}
-      and Vanilla <code>path({'{ way }'})</code> share the same <code>parseWay</code> normalization path that expands{' '}
+      Core IR has no <code>Draw</code> or <code>way</code>. React <code>{'<Draw>'}</code> and Vanilla{' '}
+      <code>path({'{ way }'})</code> share the same <code>parseWay</code> normalization path that expands{' '}
       <code>way</code> into underlying <code>path</code> steps. When authoring IR directly, use <code>path</code>.
     </>
   }
@@ -172,6 +172,8 @@ Both paths first move right by `[60, 0]`, then use the control-panel offset `[x,
 - **Orange `++`**: The first segment moves the cursor to the hollow dot. The second segment continues from that dot, so its endpoint is “start + `[60, 0]` + `[x, y]`”.
 - The gray dotted right-angle guides show the base for the second calculation: the upper one starts at the `+` box, and the lower one starts at the orange hollow dot. Solid dots are the final endpoints.
 
+Inside `way`, three equivalent notations express these two modes: string shorthands `'+60,0'` / `'++60,0'`, typed objects `{ position: [60, 0], type: DrawWay.Relative | DrawWay.Accumulate }`, and Core IR targets `{ relative: [60, 0] }` / `{ relativeAccumulate: [60, 0] }`.
+
 <ComponentPreview
   files={['way-relative', 'way-relative.preview.tsx', 'way-relative.data.ts']}
   size="sm"
@@ -187,10 +189,10 @@ These are the props most relevant to this page. See the [API reference](/kernel/
     {
       name: 'way',
       kind: 'property',
-      type: 'Array<WayItem>',
+      type: 'WayDSL (Array<WayItem>)',
       required: true,
       description:
-        "Requires at least two items, starting with a target; cannot accompany explicit Steps. Combine in route order:\n\n- Targets: node id, `[x, y]`, polar coordinates, or `{ id, anchor?, boundary? }`\n- Relative offsets: `{ position: [x, y], type: DrawWay.Relative | DrawWay.Accumulate }`, preserving or advancing the relative base\n- Folds: `'-|' | '|-' | '-|-' | '|-|'`; three-leg forms accept `{ via: '-|-' | '|-|', fraction?: number }`\n- Axis: `{ horizontalTo: target }` or `{ verticalTo: target }`, using only one target coordinate\n- Labels: `{ label: string | IRStepLabel }` for the following segment\n- Curves: `{ curve: [x, y] }`, `{ cubic: [[x1, y1], [x2, y2]] }`, or `{ bend: 'left' | 'right' }`, followed by an endpoint\n- Closure: `DrawWay.Cycle`, returning to the subpath start\n\nSee the API reference for arc and shape operators",
+        "Requires at least two items, starting with a target; used on `<Draw>` or Vanilla `path({ way })` (mutually exclusive with explicit steps; React `<Path>` does not accept `way`). Combine in route order:\n\n- Targets: node id, `[x, y]`, polar coordinates, or `{ id, anchor?, boundary? }`\n- Relative offsets: `{ position: [x, y], type: DrawWay.Relative | DrawWay.Accumulate }`, preserving or advancing the relative base\n- Folds: `'-|' | '|-' | '-|-' | '|-|'`; three-leg forms accept `{ via: '-|-' | '|-|', fraction?: number }`\n- Axis: `{ horizontalTo: target }` or `{ verticalTo: target }`, using only one target coordinate\n- Labels: `{ label: string | IRStepLabel }` for the following segment\n- Curves: `{ curve: [x, y] }`, `{ cubic: [[x1, y1], [x2, y2]] }`, or `{ bend: 'left' | 'right' }`, followed by an endpoint\n- Closure: `DrawWay.Cycle`, returning to the subpath start\n\nSee the API reference for arc and shape operators",
     },
     {
       name: 'DrawWay',

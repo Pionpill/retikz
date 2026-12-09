@@ -65,7 +65,7 @@ const input = scene({
   children: [
     coordinate({ id: 'start', position: [-60, 0] }),
     coordinate({ id: 'end', position: [60, 0] }),
-    path({ way: ['start', 'end'], arrow: { end: {} } }),
+    path({ way: ['start', 'end'], arrow: '->' }),
   ],
 });
 const view = mountSceneView(document.getElementById('diagram')!, input);
@@ -178,30 +178,23 @@ Position references must target objects whose layout and registration have compl
 Coordinate has only two public inputs: its name and placement. See the [API reference](/kernel/components/node/reference) for the complete field list and types.
 
 <ComponentProps
-    items={[
-      {
-        name: 'id',
-        kind: 'property',
-        type: 'string',
-        required: true,
-        description: 'Registers the coordinate name that path endpoints and other Node placements can reference.',
-      },
-      {
-        name: 'position',
-        kind: 'property',
-        type: 'IRPosition | IRPolarPosition | IRAtPosition | IROffsetPosition | IRBetweenPosition',
-        required: true,
-        description: `Choose one placement form:
-
-- **Cartesian**: \`[x, y]\` sets canvas coordinates directly
-- **Polar**: \`{ origin?, angle, radius }\`; origin defaults to \`[0, 0]\`
-- **Relative**: \`{ direction, of, distance? }\`; direction is one of eight named directions and omitted distance uses nodeDistance
-- **Offset**: \`{ of, offset: [dx, dy] }\`; adds a two-dimensional offset to a resolvable base point
-- **Between**: \`{ between: [a, b], fraction }\`; chooses a 0..1 fraction between two absolute endpoints
-
-Coordinate does not support Node-only self-anchor alignment.`,
-},
-]}
+  items={[
+    {
+      name: 'id',
+      kind: 'property',
+      type: 'string',
+      required: true,
+      description: 'Registers the coordinate name that path endpoints and other Node placements can reference.',
+    },
+    {
+      name: 'position',
+      kind: 'property',
+      type: 'IRPosition | IRPolarPosition | IRAtPosition | IROffsetPosition | IRBetweenPosition',
+      required: true,
+      description:
+        'Choose one placement form:\n\n- **Cartesian**: `[x, y]` sets canvas coordinates directly\n- **Polar**: `{ origin?, angle, radius }`; origin defaults to `[0, 0]`\n- **Relative**: `{ direction, of, distance? }`; direction is one of eight named directions and omitted distance uses nodeDistance\n- **Offset**: `{ of, offset: [dx, dy] }`; adds a two-dimensional offset to a resolvable base point\n- **Between**: `{ between: [a, b], fraction }`; chooses a 0..1 fraction between two absolute endpoints\n\nCoordinate does not support self-anchor alignment used by Node and Scope.',
+    },
+  ]}
 />
 
 ## Further reading

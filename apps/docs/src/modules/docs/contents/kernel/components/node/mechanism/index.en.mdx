@@ -9,11 +9,11 @@ This page explains the geometry and reference timing behind the usage guides. Re
 
 A node must contain its text before satisfying shape and minimum-size constraints:
 
-- **Text box**: the area occupied by the lines after wrapping
-- **Content box**: the text box plus `padding` on each side
-- **Visual border**: the shape enclosing that content, with a size floor set by `minimumSize`
+- **Content box**: the area occupied by the lines after wrapping
+- **Inner frame**: the content box plus `padding` on each side
+- **Visual border**: the shape enclosing that inner frame, with a size floor set by `minimumSize`
 
-In the browser, plain text is measured with Canvas `measureText` using its actual font, size, and weight, then wrapped to `maxTextWidth` (by word for Western text and by character for CJK). The text box uses the widest resulting line and a height of line count times `lineHeight` (1.2 times the font size by default), so it includes line spacing; glyph ascent and descent position the baseline. Without a browser measurer, average character widths provide an estimate. Formulas and mixed segments instead align baselines using each fragment's metrics.
+In the browser, plain text is measured with Canvas `measureText` using its actual font, size, and weight, then wrapped to `maxTextWidth` (by word for Western text and by character for CJK). The content box uses the widest resulting line and a height of line count times `lineHeight` (1.2 times the font size by default), so it includes line spacing; glyph ascent and descent position the baseline. Without a browser measurer, the default estimate uses reference advances for English and fullwidth advances for Han characters. Formulas and mixed segments instead align baselines using each fragment's metrics.
 
 Follow the same Hello node below. Padding enlarges the middle border; adding the label on the right leaves that border unchanged.
 
@@ -37,13 +37,13 @@ All three Q nodes keep the same visible circle and connection direction. The mid
 
 <ComponentPreview files="connection-surfaces" mode="simple" type="illustration" />
 
-| Reference form                              | Geometry used                    |
-| ------------------------------------------- | -------------------------------- |
-| Automatic endpoint, `.top`, or `.30`        | `boundary`, expanded by `margin` |
-| Shape-specific anchor such as `tip-0`       | Visual `shape`                   |
-| `{ anchor: { side, fraction } }` edge point | Visual `shape`                   |
+| Reference form                              | Geometry used                                      |
+| ------------------------------------------- | -------------------------------------------------- |
+| Automatic endpoint, `.top`, or `.30`        | `boundary` (`margin` expands rect-driven surfaces) |
+| Shape-specific anchor such as `tip-0`       | Visual `shape`                                     |
+| `{ anchor: { side, fraction } }` edge point | Visual `shape`                                     |
 
-As a result, `margin` pushes connection endpoints and standard border anchors outward and expands the node's layout footprint, but never redraws the visual shape. Shape-specific anchors and edge points stay on the original contour. If a shape does not implement a standard directional anchor, core falls back to its bounding rectangle.
+As a result, `margin` always expands the node's layout footprint and pushes connection endpoints and standard border anchors outward on rect-driven boundaries (param-driven shapes such as `star` / `sector` still rebuild their default contour from params), while never redrawing the visual shape. Shape-specific anchors and edge points stay on the original contour. If a shape does not implement a standard directional anchor, core falls back to its bounding rectangle.
 
 A regular connection surface first derives its rectangle from `fit`, then applies `gap`; automatic endpoints, numeric-angle anchors, and standard named anchors share that resolved result. Core ellipse and polygon, along with injected star and contour shapes, provide shape-aware `tight` envelopes. Rectangle gives the same result for `tight` and `bounds`, while injected Sector uses bounds in this release. If a custom shape omits `computeConnectionEnvelope`, `tight` safely falls back to bounds and emits one structured warning.
 
@@ -80,15 +80,11 @@ For example, placing `Node b` before `Node a` while making `b.position` refer to
 
 ### Scope controls entry visibility
 
-An ordinary Scope does not create a name map: its children keep writing to the current Map. Only `localNamespace: true` calls <ApiSourceLink label="pushFrame" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={285}>`pushFrame`</ApiSourceLink>, directing child registrations into a new top Map. Lookup searches inside first, then outside, so inner content can reference outer nodes while an inner name shadows an outer match (see [Scope Implementation](/kernel/components/scope/mechanism) for Scope's full frame lifecycle and envelope replacement).
-
-Here the outer Map already holds `a` and `b`; the local Scope `group` defines another `a` and a new `c`. Inside, querying `a` hits the local entry, while querying `b` continues outward. Leaving `group` pops the local Map: outside code sees the original `a` again and cannot see `c`. Local entries are not merged into the outer Map.
+An ordinary Scope shares the current name map; only `localNamespace: true` pushes an isolated frame (see [Scope Implementation](/kernel/components/scope/mechanism#namespaces-and-id-conflicts) for the full frame lifecycle, duplicate-id diagnostics, and placeholder envelope replacement). From a Node lookup perspective, compare outer and local visibility in `group` below:
 
 <ComponentPreview files="namespace-scope" mode="simple" type="illustration" />
 
-The id of `group` itself belongs to the parent frame and survives the local children. Compilation registers it as `scope-placeholder` before entering the Scope. Once the subtree layout is complete, the real bounds replace that entry with state `resolved`; the Scope's pending paths resolve before the local frame is popped. Outside content can therefore reference a closed `group` even when its child ids are hidden. A Node inside cannot use an unfinished ancestor Scope's bounds for anchor positioning. A closed empty Scope is a valid zero-size target, distinct from an unfinished one.
-
-Registering a duplicate id in the same frame replaces the old entry and emits a diagnostic. Shadowing across frames is not a same-map duplicate. Scope transforms and name isolation are independent: transforms affect stored and consumed geometry; only `localNamespace` decides whether to create another Map.
+Inside `group`, looking up `a` hits the local entry while `b` continues outward; leaving `group` pops the local frame, restoring the outer `a` and hiding `c`. `group`'s own `id` belongs to the parent frame and becomes referenceable once closed. An inner Node's anchor placement cannot reference an unfinished ancestor Scope (whereas a closed empty Scope is a valid zero-size target). Scope transforms and namespace isolation remain independent.
 
 ## Line normalization
 
@@ -120,7 +116,7 @@ After normalization, every line enters Core through the same color precedence. A
 
 When a Node uses `NodeTextColor.Contrast`, Core reads the final `fill` after style cascading. Only a static color with effective opacity 1 is used to compare black and white text against the background (using WCAG relative luminance) and resolves to `#000000` or `#ffffff`. Missing, translucent, gradient, `var()`, and other unresolved backgrounds use the fixed `currentColor` fallback and emit <ApiSourceLink label="TEXT_AUTO_CONTRAST_UNRESOLVED" path="packages/kernel/core/src/resolve/node/text.ts" startLine={56}>`TEXT_AUTO_CONTRAST_UNRESOLVED`</ApiSourceLink>. The Node's overall `opacity` does not participate in this background decision.
 
-A per-line `font` still participates in that line's width measurement; wrapping, `align`, and `lineHeight` remain Node block-level responsibilities. Use a `{ segments }` IRLine through `text` when one line needs multiple styles.
+A per-line `font` still participates in that line's width measurement; wrapping, `textAlign`, and `lineHeight` remain Node block-level responsibilities. Use a `{ segments }` IRLine through `text` when one line needs multiple styles.
 
 ## Coordinate registration and output
 
@@ -151,15 +147,15 @@ For `hub` with no Scope transform, the input position is `[40, 20]`. Its registe
 
 ### Circle and ellipse content bounds
 
-`<Node>` combines measured text and `padding` into a content box, then asks the shape definition to compute a visible boundary around that inner box. Both panels below start with the same content box and change only the circumscription policy:
+`<Node>` combines measured text and `padding` into an inner frame, then asks the shape definition to compute a visible boundary around that inner frame. Both panels below start with the same inner frame and change only the circumscription policy:
 
 <ComponentPreview files="circle-ellipse-circumscription" mode="simple" type="illustration" />
 
-The default <ApiSourceLink label="ellipseShape" path="packages/kernel/core/src/providers/shape/ellipse.ts" startLine={25}>`ellipseShape`</ApiSourceLink> multiplies each half-axis by √2. During compilation, `circle` resolves to `ellipse + circumscribe: 'equal'`, using the content-box half-diagonal as one shared radius. The same resolved geometry emits the visible ellipse primitive and provides anchors plus the connection boundary, so `<Draw>` / `<Path>` endpoints snap to the outer contour.
+The default <ApiSourceLink label="ellipseShape" path="packages/kernel/core/src/providers/shape/ellipse.ts" startLine={25}>`ellipseShape`</ApiSourceLink> multiplies each half-axis by √2. During compilation, `circle` resolves to `ellipse + circumscribe: 'equal'`, using the inner-frame half-diagonal as one shared radius. The same resolved geometry emits the visible ellipse primitive and provides anchors plus the connection boundary, so `<Draw>` / `<Path>` endpoints snap to the outer contour.
 
 ### Rectangle corners and connection boundaries
 
-Node uses a rectangle when <ApiSourceLink label="rectangle" path="packages/kernel/core/src/providers/shape/rectangle.ts" startLine={38}>`rectangle`</ApiSourceLink> is selected explicitly, or when neither an explicit nor an inherited shape is configured. Text measurement and `padding` first form the inner content box, which the rectangle shape uses to produce both the visible outline and connection geometry:
+Node uses a rectangle when <ApiSourceLink label="rectangle" path="packages/kernel/core/src/providers/shape/rectangle.ts" startLine={38}>`rectangle`</ApiSourceLink> is selected explicitly, or when neither an explicit nor an inherited shape is configured. Text measurement and `padding` first form the inner frame, which the rectangle shape uses to produce both the visible outline and connection geometry:
 
 <ComponentPreview files="rectangle-node-boundary" mode="simple" type="flow" />
 
@@ -173,7 +169,7 @@ Along the main path, the Node content determines what the polygon must contain, 
 
 <ComponentPreview files="polygon-node-flow" mode="simple" type="flow" />
 
-Text and `padding` first form the inner box. The <ApiSourceLink label="polygon" path="packages/kernel/core/src/providers/shape/polygon.ts" startLine={139}>`polygon`</ApiSourceLink> provider then derives the smallest circumradius that fully contains that box for the given `sides` and `rotate`. Every vertex still lies on one circle, so long text enlarges the regular polygon as a whole instead of stretching it into an irregular polygon.
+Text and `padding` first form the inner frame. The <ApiSourceLink label="polygon" path="packages/kernel/core/src/providers/shape/polygon.ts" startLine={139}>`polygon`</ApiSourceLink> provider then derives the smallest circumradius that fully contains that frame for the given `sides` and `rotate`. Every vertex still lies on one circle, so long text enlarges the regular polygon as a whole instead of stretching it into an irregular polygon.
 
 `cornerRadius` does not change the circumscribed size; it is applied after the vertex ring is available. The same vertex and fillet rules emit the Scene path and intersect a ray from the node center toward an automatic connection target, so an endpoint lands on the rounded arc. Standard directional anchors (`top`, `bottom`, and so on) still come from the external bounding box; they are not arbitrary-direction contour intersections.
 

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import type { Lang } from '@/i18n';
-import { InlineMdx } from '@/modules/docs/components';
+import { InlineMdx } from '@/modules/docs/components/mdx-content/InlineMdx';
 import type { PackageId, Release } from '@/modules/docs/data';
 import { changelogVersionSlug } from '@/modules/docs/data';
 

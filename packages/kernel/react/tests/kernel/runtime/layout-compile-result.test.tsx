@@ -151,9 +151,10 @@ it('同一轮声明增删改按一个输入批次发布，与全量结果相同'
   const updated = vi.spyOn(SceneRuntime.prototype, 'update');
   const replaced = vi.spyOn(SceneRuntime.prototype, 'replace');
   try {
-    await act(() => root.render(<Layout ir={before} onCompileResult={publish} />));
+    const reconciler = { mode: 'incremental' } as const;
+    await act(() => root.render(<Layout ir={before} reconciler={reconciler} onCompileResult={publish} />));
     publish.mockClear();
-    await act(() => root.render(<Layout ir={after} onCompileResult={publish} />));
+    await act(() => root.render(<Layout ir={after} reconciler={reconciler} onCompileResult={publish} />));
     expect(updated).toHaveBeenCalledTimes(1);
     expect(new Set(updated.mock.calls[0][0].patched.map(patch => patch.kind))).toEqual(
       new Set(['insert', 'update', 'remove']),

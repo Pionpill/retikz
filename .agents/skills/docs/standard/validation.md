@@ -24,7 +24,7 @@
   ```bash
   pnpm --filter @retikz/docs run check:static
   # 或指定子树快速检查：
-  node .agents/skills/docs/scripts/check-doc-integrity.mjs --scope <module-or-subtree>
+  node .agents/skills/docs/scripts/check-doc-integrity.js --scope <module-or-subtree>
   ```
 - **构建与运行时巡检**：`check:build`、`check:runtime`、`check:demos` 仅在用户明确要求时执行（完成后提示用户可选）。
 - **常见坑**：

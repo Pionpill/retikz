@@ -21,7 +21,7 @@ export const reactUpdateDispatchI18n: Record<Lang, ReactUpdateDispatchI18n> = {
   zh: {
     trigger: ['Layout useEffect', '比对宿主、输入与渲染配置'],
     rebuild: ['重建 SceneRuntime', '宿主或 reconciler 变更，释放旧会话'],
-    batchDiff: ['buildElementBatch()', '非 full 且选项等价时比对批次'],
+    batchDiff: ['buildElementBatch()', 'incremental 且选项等价时比对批次'],
     targetOnly: ['runtime.updateTarget()', '仅刷新事件、动画或画布尺寸'],
     incremental: ['runtime.update(batch)', '增量协调并提交补丁'],
     fullReplace: ['runtime.replace()', 'full、选项变或复杂结构回退全量'],

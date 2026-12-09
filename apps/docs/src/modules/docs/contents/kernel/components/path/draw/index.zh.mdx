@@ -67,7 +67,7 @@ const input = scene({
   children: [
     node({ id: 'a', position: [0, 0], text: 'A' }),
     node({ id: 'b', position: [120, 60], text: 'B' }),
-    path({ way: ['a', '-|', 'b'], arrow: { end: {} } }),
+    path({ way: ['a', '-|', 'b'], arrow: '->' }),
   ],
 });
 const view = mountSceneView(document.getElementById('diagram')!, input);
@@ -107,15 +107,14 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
   title="Draw 与 way 都是语法简写"
   description={
     <>
-      Core 的 IR 里没有 <code>Draw</code> 或 <code>way</code>。React 的 <code>{'<Draw>'}</code> /{' '}
-      <code>{'<Path way>'}</code> 与 Vanilla 的 <code>path({'{ way }'})</code> 共享同一套 <code>parseWay</code>{' '}
-      规范化逻辑，都会把 <code>way</code> 展开为底层 <code>path</code> 与 <code>step</code>；直接写 IR 时使用{' '}
-      <code>path</code>。
+      Core 的 IR 里没有 <code>Draw</code> 或 <code>way</code>。React 的 <code>{'<Draw>'}</code> 与 Vanilla 的{' '}
+      <code>path({'{ way }'})</code> 共享同一套 <code>parseWay</code> 规范化逻辑，都会把 <code>way</code> 展开为底层{' '}
+      <code>path</code> 与 <code>step</code>；直接写 IR 时使用 <code>path</code>。
     </>
   }
 />
 
-`way` 是 `<Draw>` 的路径简写：目标给出点，`-|` / `|-` 决定怎么转弯，`{ label }` 给下一段加文字，`DrawWay.Cycle` 把路径闭合。
+`way` 是 `<Draw>` 的核心路径简写：目标决定路径经过的点，折角与曲线算子决定相邻目标如何连接，`DrawWay.Cycle` 闭合路径，相对坐标则改变后续目标的计算基准。
 
 目标可以是坐标，也可以引用节点：`'-|'` / `'|-'` 改写前后两个点之间的段，`{ label }` 修饰下一段，`{ curve }` / `{ cubic }` / `{ bend }` 消耗下一项生成曲线，`{ arc }` / `{ circle }` / `{ ellipse }` 围绕上一点画形状而不消耗下一项。
 
@@ -173,6 +172,8 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 - **橙色 `++`**：第一段结束后，游标移到空心圆。因此第二段从空心圆继续计算，终点是“起点 + `[60, 0]` + `[x, y]`”
 - 灰色 dotted 直角辅助线标出第二段的计算基准：上方从 `+` 方框开始，下方从橙色空心圆开始；实心圆是各自的最终终点
 
+在 `way` 中，以下三种写法表达完全相同的两种模式：字符串简写 `'+60,0'` / `'++60,0'`、带类型提示的对象 `{ position: [60, 0], type: DrawWay.Relative | DrawWay.Accumulate }`，以及 Core IR 原生目标 `{ relative: [60, 0] }` / `{ relativeAccumulate: [60, 0] }`。
+
 <ComponentPreview
   files={['way-relative', 'way-relative.preview.tsx', 'way-relative.data.ts']}
   size="sm"
@@ -188,10 +189,10 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
     {
       name: 'way',
       kind: 'property',
-      type: 'Array<WayItem>',
+      type: 'WayDSL (Array<WayItem>)',
       required: true,
       description:
-        "至少包含两项，首项是目标；不能与显式 Step 同时提供。按路线顺序组合：\n\n- 目标：节点 id、`[x, y]`、极坐标或 `{ id, anchor?, boundary? }`\n- 相对偏移：`{ position: [x, y], type: DrawWay.Relative | DrawWay.Accumulate }`，分别保持或推进相对计算基点\n- 折角：`'-|' | '|-' | '-|-' | '|-|'`；三段可写 `{ via: '-|-' | '|-|', fraction?: number }`\n- 单轴：`{ horizontalTo: target }` 或 `{ verticalTo: target }`，只连接目标的一个坐标\n- 标签：`{ label: string | IRStepLabel }`，标注下一段\n- 曲线：`{ curve: [x, y] }`、`{ cubic: [[x1, y1], [x2, y2]] }` 或 `{ bend: 'left' | 'right' }`，随后给出终点\n- 闭合：`DrawWay.Cycle`，回到子路径起点\n\n完整圆弧与形状算子见 API 参考",
+        "至少包含两项，首项是目标；仅用于 `<Draw>` 或 Vanilla `path({ way })`（与显式步骤互斥，React `<Path>` 不接受 `way`）。按路线顺序组合：\n\n- 目标：节点 id、`[x, y]`、极坐标或 `{ id, anchor?, boundary? }`\n- 相对偏移：`{ position: [x, y], type: DrawWay.Relative | DrawWay.Accumulate }`，分别保持或推进相对计算基点\n- 折角：`'-|' | '|-' | '-|-' | '|-|'`；三段可写 `{ via: '-|-' | '|-|', fraction?: number }`\n- 单轴：`{ horizontalTo: target }` 或 `{ verticalTo: target }`，只连接目标的一个坐标\n- 标签：`{ label: string | IRStepLabel }`，标注下一段\n- 曲线：`{ curve: [x, y] }`、`{ cubic: [[x1, y1], [x2, y2]] }` 或 `{ bend: 'left' | 'right' }`，随后给出终点\n- 闭合：`DrawWay.Cycle`，回到子路径起点\n\n完整圆弧与形状算子见 API 参考",
     },
     {
       name: 'DrawWay',

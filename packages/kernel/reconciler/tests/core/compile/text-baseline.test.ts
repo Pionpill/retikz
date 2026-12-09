@@ -20,6 +20,7 @@ import type { TexLowerer } from '../../../../core/src/compile/text';
 import { calculateAlphabeticBaselineY } from '../../../../core/src/compile/text';
 import { ASCENT_FACTOR, DESCENT_FACTOR } from '../../../../core/src/compile/text/helpers';
 import { compileTestResult } from '../../helpers/compilation';
+import { sceneRectangles } from '../../helpers/scene-rectangles';
 
 const fixedMeasurer: TextMeasurer = text => ({
   width: text.length * 10,
@@ -200,6 +201,53 @@ describe('calculateAlphabeticBaselineY', () => {
 });
 
 describe('Node 布局对齐基线', () => {
+  it.each([
+    ['iiii', 15.744],
+    ['WWWW', 50.304],
+    ['输入 Input', 71.152],
+    ['输出 Output', 82.928],
+  ])('默认度量按「%s」正文定宽并将 alphabetic 基线置于中心下方', (text, width) => {
+    const { scene } = compileTestResult(
+      sceneOf({
+        type: 'node',
+        position: [0, 0],
+        text,
+        style: { font: { size: 16 } },
+        layout: { padding: 0 },
+      }),
+      { precision: 6 },
+    );
+
+    expect(sceneRectangles(scene).map(node => node.rect)).toMatchObject([{ x: 0, y: 0, width, height: 19.2 }]);
+    expect(emittedPhysicalBaselines(scene.primitives)).toEqual([4.8]);
+  });
+
+  it('同一宽度限制下窄字母保持单行、宽字母在空格处折行', () => {
+    const lines = (text: string) => {
+      const { scene } = compileTestResult(
+        sceneOf({
+          type: 'node',
+          position: [0, 0],
+          text,
+          style: { font: { size: 16 } },
+          layout: { padding: 0, maxTextWidth: 32 },
+        }),
+      );
+      return emittedTextPrimitives(scene.primitives).flatMap(primitive => primitive.lines.map(line => line.text));
+    };
+    expect(lines('ii ii')).toEqual(['ii ii']);
+    expect(lines('WW WW')).toEqual(['WW', 'WW']);
+  });
+
+  it('显式只返回宽高的测量器保留对称基线', () => {
+    const { scene } = compileTestResult(
+      sceneOf({ type: 'node', position: [0, 0], text: 'WWWW', layout: { padding: 0 } }),
+      { measureText: () => ({ width: 37, height: 20 }) },
+    );
+    expect(sceneRectangles(scene).map(node => node.rect)).toMatchObject([{ width: 37, height: 20 }]);
+    expect(emittedPhysicalBaselines(scene.primitives)).toEqual([0]);
+  });
+
   it('对相同的第一个和最后一个基线使用相同的单个物理线路度量', () => {
     const measureText = vi.fn<TextMeasurer>(fixedMeasurer);
 

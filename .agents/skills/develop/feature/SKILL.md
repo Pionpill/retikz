@@ -104,7 +104,7 @@
 
 ## 状态
 
-Alpha 使用 ADR 对应的 ignored 镜像 plan 目录，其他长任务使用 notes/plans/<task>/ 或就近 _notes/plans/。维护 TASK_STATE.md，记录：
+Alpha 使用 ADR 对应的镜像 plan 目录，其他长任务使用[按任务归档的 plan 子目录](../SKILL.md#计划归档)。维护 `TASK_STATE.md`，记录：
 
 - 目标/非目标、source docs、获批范围与操作权限。
 - 当前阶段、任务依赖、文件所有权、已完成与下一步。

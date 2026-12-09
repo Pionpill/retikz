@@ -103,11 +103,13 @@ const Demo = () => (
 import { compileToScene, node, renderToSvg, scene, scope } from '@retikz/vanilla';
 import { roundedRectClip } from './rounded-rect-clip';
 
-const input = scene([
-  scope({ clip: { kind: 'rounded-rect', params: { x: -150, y: -72, width: 300, height: 144, radius: 36 } } }, [
-    node({ position: [0, 0], text: 'custom clip' }),
-  ]),
-]);
+const input = scene({
+  children: [
+    scope({ clip: { kind: 'rounded-rect', params: { x: -150, y: -72, width: 300, height: 144, radius: 36 } } }, [
+      node({ position: [0, 0], text: 'custom clip' }),
+    ]),
+  ],
+});
 
 const { scene: compiled } = compileToScene(input, { compile: { clips: [roundedRectClip] } });
 const svg = renderToSvg(compiled);
@@ -125,7 +127,7 @@ import { roundedRectClip } from './rounded-rect-clip';
 const { scene } = compileToScene(ir, { compile: { clips: [roundedRectClip] } });
 ```
 
-provider graph 中的 `{ capability: 'clip', name: kind }` provider 同样产出完整 Definition，并与显式 `clips` 参与相同的冲突检查。
+[provider 体系](/kernel/packages/core/providers)中的 `{ capability: 'clip', name: kind }` provider 同样产出完整 Definition，并与显式 `clips` 参与相同的冲突检查。
 
 ## 错误与限制
 

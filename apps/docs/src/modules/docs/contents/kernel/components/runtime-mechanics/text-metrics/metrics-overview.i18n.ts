@@ -1,21 +1,24 @@
-import type { Lang } from '@/i18n';
-
-/** 文字度量总览的双语文案 */
-export const metricsOverviewI18n: Record<Lang, Record<string, [string, string]>> = {
+export const metricsOverviewI18n = {
   zh: {
-    input: ['文字与字体', '作者输入'],
-    provide: ['度量提供方', '文字尺寸／公式路径'],
-    content: ['Core 正文排版', '行宽、行高与基线'],
-    node: ['Core 节点与连接', '尺寸、边界和端点'],
-    scene: ['Scene', '文字与路径图元'],
-    render: ['Render', 'SVG / Canvas 画面'],
+    input: ['文本与字体声明', 'Node 内容与路径标签'],
+    measurer: ['文字测量器', '返回宽 / 高与上下行距'],
+    fallbackGroup: '三级测量回退',
+    explicit: ['1. 显式 measureText', '调用方注入，最高优先'],
+    canvas: ['2. 浏览器 Canvas 2D', '宿主默认惰性探测'],
+    fallback: ['3. Core 估算器', '无 DOM / Node 环境兜底'],
+    core: ['Core 布局与锚点', '计算尺寸、换行与边缘交点'],
+    scene: ['Scene 固定坐标', '锁定行布局与基线'],
+    render: ['SVG / Canvas 渲染', '直接绘制，不再重算'],
   },
   en: {
-    input: ['Text and font', 'Authored input'],
-    provide: ['Metric providers', 'Text sizes / formula paths'],
-    content: ['Core content layout', 'Lines and baselines'],
-    node: ['Core geometry', 'Node bounds and endpoints'],
-    scene: ['Scene', 'Text and path primitives'],
-    render: ['Render', 'SVG / Canvas output'],
+    input: ['Text & font specs', 'Node text & path labels'],
+    measurer: ['Text measurer', 'Width, height & baseline'],
+    fallbackGroup: 'Three-tier fallback',
+    explicit: ['1. Explicit measureText', 'Caller-injected, highest priority'],
+    canvas: ['2. Browser Canvas 2D', 'Lazy host default'],
+    fallback: ['3. Core estimator', 'Headless / SSR fallback'],
+    core: ['Core layout & anchors', 'Box size, wrapping & edges'],
+    scene: ['Resolved Scene', 'Locked lines & baselines'],
+    render: ['SVG / Canvas render', 'Draw directly, no re-measure'],
   },
-};
+} as const;

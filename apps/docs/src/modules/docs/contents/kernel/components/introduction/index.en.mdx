@@ -37,7 +37,7 @@ retikz describes figures with a small set of primitives whose semantics are shar
 | ---------------------- | ----------------------- | ----------------------- | --------------------------------------------------------------------------------------- |
 | **Canvas and groups**  | `<Layout>` `<Scope>`    | `scene()` `scope()`     | Host the figure, group local primitives, and apply styles or transforms                 |
 | **Objects and points** | `<Node>` `<Coordinate>` | `node()` `coordinate()` | Describe visible objects or named coordinates used for positioning and references       |
-| **Path relationships** | `<Path>` `<Step>`       | `path({ steps })`       | Precisely describe a path and its line, curve, or arc actions                           |
+| **Path relationships** | `<Path>` `<Step>`       | `path({ children })`    | Precisely describe a path and its line, curve, or arc actions                           |
 | **Path shorthand**     | `<Draw>`                | `path({ way })`         | Connect nodes or coordinates with a compact `way` sequence without adding new semantics |
 
 Standalone geometric contours (such as circles, ellipses, arcs, and rectangles) live in the [Standard](/library/standard/introduction) component library; Kernel focuses on base primitives and general path actions.
@@ -56,7 +56,7 @@ retikz's naming, path actions, and anchor model are direct tributes to LaTeX's T
 | Interactivity | None            | React / runtime events                   |
 | Persistence   | `.tex` source   | JSON IR                                  |
 
-You do not need to know TikZ to use retikz. retikz borrows naming vocabulary (node / path / anchor / step), while figures can be described with React components or a Vanilla `InputScene`.
+You do not need to know TikZ to use retikz. retikz borrows naming vocabulary (node / path / anchor / step), while figures can be described with React components or Vanilla `scene()` input.
 
 </Comparison>
 
