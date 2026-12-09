@@ -17,6 +17,7 @@ const FirstChart: FC<FirstChartProps> = props => {
 
 /** 源码视图复用散点图的经济体数据 */
 export const previewSource = {
+  canonicalRender: (lang: Lang = 'zh') => renderFirstChartPreview({ lang }),
   datasetImports: {
     'chart.data': { name: 'fertilityWorkData', from: '../points/scatter/scatter-fertility-work.data' },
   },

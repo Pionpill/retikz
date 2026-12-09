@@ -361,7 +361,7 @@ Plot
     └── PlotPathStep
 ```
 
-This example connects the before and after bars in each pair and labels their difference. Switch path types to compare straight lines, bends, and orthogonal routes above the bars:
+This example connects the before and after bars in each pair and labels their difference. Switch path types to compare straight lines, bends, and orthogonal routes above the bars. The corner radius affects joins between adjacent `line` steps, not corners within a single `fold` step:
 
 <ComponentPreview
   mode="showcase"
@@ -380,7 +380,6 @@ For common routes, `way` starts at its first target and connects subsequent targ
     { mark: 'bars', key: { field: 'targetId' }, anchor: 'top' },
   ]}
   arrow="->"
-  properties={{ cornerRadius: 5 }}
 />
 ```
 

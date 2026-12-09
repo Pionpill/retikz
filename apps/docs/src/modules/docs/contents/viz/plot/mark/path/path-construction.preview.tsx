@@ -64,7 +64,12 @@ export const PathConstructionPreview: FC<PathConstructionValues> = props => {
           }}
         >
           <PlotPathStep kind="move" to={{ mark: 'bars', key: { field: 'sourceId' }, anchor: 'top' }} />
-          {kind === 'fold' && <PlotPathStep kind="line" to={{ relative: [0, -60] }} />}
+          {kind === 'fold' && (
+            <>
+              <PlotPathStep kind="line" to={{ relative: [0, -60] }} />
+              <PlotPathStep kind="line" to={{ relative: [24, 0] }} />
+            </>
+          )}
           {kind === 'line' ? (
             <PlotPathStep kind="line" to={target} />
           ) : kind === 'bend' ? (
