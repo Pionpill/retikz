@@ -102,15 +102,15 @@ export const DashboardSection = () => (
 
 ## Client incremental updates, event merging, and async data
 
-### Default incremental session and update tiers
+### Session modes and update tiers
 
 After mounting on the client, `<Layout>` creates one `@retikz/vanilla` `SceneRuntime` per host and reuses it across re-renders:
 
-- **Incremental by default**: Unless `reconciler={{ mode: 'full' }}` is passed explicitly, `<Layout>` starts its session with `reconciler.mode = 'incremental'`.
+- **Full mode by default, incremental opt-in**: When `reconciler.mode` is omitted, `<Layout>` matches Vanilla by running in `full` mode. Pass `reconciler={{ mode: 'incremental' }}` explicitly to start an incremental session.
 - **Automatic minimal commit path**:
   - When only render config (`animate`, `snapshotAt`, `handlers`, or Canvas `width` / `height`) changes, `<Layout>` calls `runtime.updateTarget()` **without recompiling**.
-  - When primitives are inserted, updated, removed, or reordered while root options, `compile` options, and Composite (the lowered output of Tier 2 embedded components) contributions stay equivalent, `<Layout>` packs changes into a `WeaveBatch` and calls `runtime.update(batch)`.
-  - When root fields (`viewBox`, `theme`, `animations`), `compile` options, or Composite insertions/removals change, it falls back cleanly to `runtime.replace()`.
+  - In `incremental` mode, when primitives are inserted, updated, removed, or reordered while root options, `compile` options, and Composite (the lowered output of Tier 2 embedded components) contributions stay equivalent, `<Layout>` packs changes into a `WeaveBatch` and calls `runtime.update(batch)`.
+  - In default `full` mode, or in `incremental` mode when root fields (`viewBox`, `theme`, `animations`), `compile` options, or Composite insertions/removals/reorders change, it runs `runtime.replace()`.
   - Changing `renderer`, `idPrefix`, or `reconciler` options disposes the old session and mounts a fresh host and session; unmounting disposes the session automatically.
 
 ### Event merging order

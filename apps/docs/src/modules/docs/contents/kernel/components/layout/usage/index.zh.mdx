@@ -205,7 +205,7 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 ### 执行模式与更新策略
 
-Layout 默认采用增量会话。同一轮 JSX 或 IR 声明中的局部增、改、删和重排通过一个显式批次提交。无法用元素操作表达的根配置、Definition 或 Composite 结构变化走完整替换；显式选择 `full` 时不保留增量缓存。
+Layout 默认采用 `full` 全量替换模式，不保留增量缓存。显式传入 `reconciler={{ mode: 'incremental' }}` 开启增量会话后，同一轮 JSX 或 IR 声明中的局部增、改、删和重排会通过一个显式批次提交；无法用元素操作表达的根配置、Definition 或 Composite 结构变化仍会自动回退完整替换。
 
 ```tsx
 <Layout><Node /></Layout>

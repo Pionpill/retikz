@@ -209,10 +209,6 @@ export const Layout: FC<LayoutProps> = props => {
       const normalized = isInput ? normalizeScene(resolvedIR) : { ir: resolvedIR, contributions: [] };
       const runtimeOptions = {
         ...options,
-        reconciler:
-          options.reconciler?.mode === 'full'
-            ? options.reconciler
-            : { ...options.reconciler, mode: 'incremental' as const },
         createTarget: () => {
           target = createDomRenderTarget(rendererInput, () => config.current);
           return target.target;
@@ -253,7 +249,7 @@ export const Layout: FC<LayoutProps> = props => {
         if (sameInput) previous.runtime.updateTarget();
         else {
           const batch =
-            options.reconciler?.mode !== 'full' &&
+            options.reconciler?.mode === 'incremental' &&
             !options.compile?.compositeInputs &&
             !previous.options.compile?.compositeInputs &&
             compareProperties(previous.options.compile, options.compile, { depth: 2 }) &&

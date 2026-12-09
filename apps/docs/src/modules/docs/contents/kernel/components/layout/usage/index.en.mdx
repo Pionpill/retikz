@@ -209,7 +209,7 @@ The example displays the artifact count and the FlexLayout domain value outside 
 
 ### Execution modes and update strategies
 
-Layout retains an incremental session by default. Local inserts, edits, removals, and reorders from one JSX or IR update are submitted in one batch. Root configuration, definition, or composite structure changes that element operations cannot represent use full replacement. Explicit `full` mode does not retain incremental state.
+Layout uses `full` replacement mode by default and does not retain incremental cache. Passing `reconciler={{ mode: 'incremental' }}` opts into an incremental session where local inserts, edits, removals, and reorders from one JSX or IR update are submitted in one batch, while root configuration, definition, or composite structure changes fall back to full replacement.
 
 ```tsx
 <Layout><Node /></Layout>

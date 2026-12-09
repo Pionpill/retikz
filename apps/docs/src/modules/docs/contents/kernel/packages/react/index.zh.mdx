@@ -61,7 +61,7 @@ export const PipelineDiagram = () => (
 </DocStep>
 <DocStep title="绑定交互与响应更新">
 
-需要响应点击等交互时，直接给带 `id` 的图元传 `onClick` 等属性；组件状态变化触发重新渲染后，`<Layout>` 默认在既有增量会话上提交最小变更：
+需要响应点击等交互时，直接给带 `id` 的图元传 `onClick` 等属性；组件状态变化触发重新渲染后，`<Layout>` 默认复用同一会话执行完整替换，需要细粒度局部更新时可显式传入 `reconciler={{ mode: 'incremental' }}`：
 
 ```tsx
 import { Draw, Layout, Node } from '@retikz/react';

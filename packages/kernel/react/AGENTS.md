@@ -60,7 +60,7 @@ shared/                 跨模块共享的组件展示名、事件契约与嵌�
 ## Renderer 接线
 
 - 输入是 Vanilla readonly processing result，不在 renderer 里重做 IR -> Scene 编译或 Runtime session。
-- `Layout` 复用 Vanilla 的 `SceneViewOptions`，只补 JSX 与 React 生命周期属性；客户端复用 `SceneRuntime` 与 `@retikz/vanilla/dom` 的 `createDomRenderTarget`，未显式指定模式时默认启用增量协调器，能构造元素补丁时通过 `element-batch.ts` 提交 `update`，否则走 `replace`。
+- `Layout` 复用 Vanilla 的 `SceneViewOptions`，只补 JSX 与 React 生命周期属性；客户端复用 `SceneRuntime` 与 `@retikz/vanilla/dom` 的 `createDomRenderTarget`，默认沿用 `full` 模式，仅显式指定 `reconciler={{ mode: 'incremental' }}` 时启用增量协调器并在能构造元素补丁时通过 `element-batch.ts` 提交 `update`，否则走 `replace`。
 - SSR SVG 只输出 opaque seed，首次客户端 layout effect 以 `adopt` 接管；后续 render 不重写 Render-owned descendants。
 - 坐标、anchor、bbox 等几何计算属于 core；react renderer 不重复实现。
 - SVG 输出形态优先改 `@retikz/render/svg`；react 侧保持 `SvgNode -> ReactElement` 薄映射。
