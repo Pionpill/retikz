@@ -142,17 +142,17 @@ export const DocsHome: FC = () => {
       span: { columns: 4, rows: 3 },
       location: ['kernel', 'packages', 'core', 'compilation-output'],
       preview: {
-        files: 'output-implementation',
+        files: 'scene-lowering',
         size: 'md' as const,
         ...MODULE_LANDING_PREVIEW,
       },
     },
     {
-      id: 'coordinate-overview',
+      id: 'coordinate-flow',
       span: { columns: 2, rows: 3 },
-      location: ['kernel', 'packages', 'core', 'coordinates'],
+      location: ['kernel', 'packages', 'core', 'coordinate'],
       preview: {
-        files: 'coordinate-overview',
+        files: 'coordinate-flow',
         size: 'md' as const,
         ...MODULE_LANDING_PREVIEW,
       },

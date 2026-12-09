@@ -10,6 +10,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DocsHome } from '../src/app/home/DocsHome';
 import { DocsModuleHome } from '../src/app/module/DocsModuleHome';
 import { AppRoutes } from '../src/app/routes';
+import { resolvePreviewResourceTarget } from '../src/modules/docs/components/component-preview/registry';
+import { normalizeComponentPreviewFiles } from '../src/modules/docs/components/component-preview/utils/preview-files';
+import * as landing from '../src/modules/docs/components/module-landing/ModuleLandingPage';
 import { DOC_MODULE_IDS, isDocScopeId, modules } from '../src/modules/docs/data';
 import { useDocModuleStore } from '../src/modules/docs/store';
 
@@ -70,6 +73,42 @@ afterEach(() => {
 });
 
 describe('文档模块导航域', () => {
+  it('首页和模块主页的卡片在中英文均能解析到 demo 和源码', () => {
+    const page = vi.spyOn(landing, 'ModuleLandingPage').mockReturnValue(null);
+    try {
+      render(
+        <MemoryRouter>
+          <DocsHome />
+        </MemoryRouter>,
+      );
+      for (const moduleId of DOC_MODULE_IDS) {
+        render(
+          <MemoryRouter>
+            <DocsModuleHome moduleId={moduleId} />
+          </MemoryRouter>,
+        );
+      }
+      expect(page).toHaveBeenCalledTimes(DOC_MODULE_IDS.length + 1);
+      for (const [{ demos }] of page.mock.calls) {
+        for (const { location, preview } of demos) {
+          const files = normalizeComponentPreviewFiles(preview.files);
+          for (const lang of ['zh', 'en']) {
+            const target = resolvePreviewResourceTarget({
+              ...files,
+              segments: location,
+              lang,
+              controlsDisabled: false,
+              controlName: null,
+            });
+            expect(target.status, `${lang}: ${target.key}`).toBe('loadable');
+          }
+        }
+      }
+    } finally {
+      page.mockRestore();
+    }
+  });
+
   it('只暴露四个可切换模块，并将 About 排除在模块域之外', () => {
     expect(DOC_MODULE_IDS).toEqual(['kernel', 'library', 'schematic', 'viz']);
     expect(modules.map(module => module.id)).toEqual(DOC_MODULE_IDS);
